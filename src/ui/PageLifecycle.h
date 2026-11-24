@@ -39,6 +39,8 @@ class PageRouter {
 public:
     void registerPage(int view, PageLifecycle* page);
     void go(const Route& route);
+    // 宿主隐藏时通知当前页离开，但保留 current_ 以便再次 show 时重新进入。
+    void leave();
     void restore(int view, const PageMemory& memory);
     int current() const { return current_; }
     PageLifecycle* page(int view) const;

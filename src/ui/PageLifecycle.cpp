@@ -24,6 +24,10 @@ void PageRouter::go(const Route& route) {
     if (auto* next = page(view)) next->onEnter(route);
 }
 
+void PageRouter::leave() {
+    if (auto* previous = page(current_)) previous->onLeave();
+}
+
 void PageRouter::restore(int view, const PageMemory& memory) {
     if (auto* target = page(view)) target->onRestore(memory);
 }

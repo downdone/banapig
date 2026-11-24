@@ -309,7 +309,7 @@ add_executable(mlash_domain_contract_tests tests/DomainContractTests.cpp)
     add_test(NAME feedback_routing_tests COMMAND mlash_ui_tests rulesNextStepAlwaysReturnsToItsProfile operationResultsGoToTheirOwnPage feedbackTargetsStayExplicit -o "${CMAKE_BINARY_DIR}/feedback-routing-tests.xml,xml")
     set_tests_properties(feedback_routing_tests PROPERTIES TIMEOUT 60 ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
     # S1 页面生命周期：进入/离开各触发一次，视图 2 归一化不留双份副作用。
-    add_test(NAME page_lifecycle_tests COMMAND mlash_ui_tests pageObjectsDriveTheHostThroughServices viewSwitchingKeepsControllerSideEffects -o "${CMAKE_BINARY_DIR}/page-lifecycle-tests.xml,xml")
+    add_test(NAME page_lifecycle_tests COMMAND mlash_ui_tests showAndHideDriveThePageObjects pageObjectsDriveTheHostThroughServices viewSwitchingKeepsControllerSideEffects -o "${CMAKE_BINARY_DIR}/page-lifecycle-tests.xml,xml")
     set_tests_properties(page_lifecycle_tests PROPERTIES TIMEOUT 60 ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
     # S2 工具窗口：同键复用、对象删除关闭、失效指针不复用。
     add_test(NAME tool_window_tests COMMAND mlash_ui_tests toolWindowsAreReusedPerObject -o "${CMAKE_BINARY_DIR}/tool-window-tests.xml,xml")

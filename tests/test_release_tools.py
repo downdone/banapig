@@ -13,6 +13,30 @@ from package_payload import load_plan, stage_payload, verify_payload
 from ci_release_check import version_tag
 
 
+class SmokeScriptSyntaxTests(unittest.TestCase):
+    """脚本必须能通过 PowerShell 语法解析。
+
+    `ci_smoke.ps1` 曾在改造中留下一条位于循环体内、恒真的 `throw`：
+    脚本能加载，但每次运行都会失败，而没有任何门禁读过它。
+    """
+
+    def test_ci_smoke_parses(self):
+        import shutil
+        import subprocess
+
+        script = (Path(__file__).resolve().parents[1]/"scripts"/"ci_smoke.ps1").resolve()
+        pwsh = shutil.which("pwsh") or shutil.which("powershell")
+        if not pwsh:
+            self.skipTest("PowerShell 不可用，无法校验脚本语法")
+        quoted = str(script).replace("'", "''")
+        command = ("$e=$null; $t=$null; "
+                   f"[System.Management.Automation.Language.Parser]::ParseFile('{quoted}',[ref]$t,[ref]$e) | Out-Null; "
+                   "if ($e.Count -gt 0) { Write-Output $e[0].Message; exit 1 } else { exit 0 }")
+        result = subprocess.run([pwsh, "-NoProfile", "-Command", command],
+                                capture_output=True, text=True)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
+
 class PortablePayloadTests(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()

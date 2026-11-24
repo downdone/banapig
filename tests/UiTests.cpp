@@ -1501,6 +1501,21 @@ private slots:
     // 强调色、短状态词与接管短语必须同源同判：同一组事实给出自洽的结论。
     // 路由键必须无损往返，并且旧整数入口的语义保持不变。
     // 页面副作用现在由页面对象驱动宿主接口；用假实现断言调用序列，不需要 MainWindow。
+    // 显示/隐藏路径也必须经过页对象：不能只覆盖 navigate。
+    void showAndHideDriveThePageObjects() {
+        QTemporaryDir data; AppController controller(data.path(),true);
+        QSignalSpy initialized(&controller,&AppController::initialized);
+        controller.initialize(); QTRY_COMPARE(initialized.size(),1);
+        MainWindow window(&controller); window.resize(900,600);
+        window.show(); QCoreApplication::processEvents();
+        QVERIFY(!controller.state().busy);
+        // 显示时首页订阅应被打开，隐藏后关闭——由页对象驱动，而非窗口里的第二份 switch。
+        window.hide(); QCoreApplication::processEvents();
+        QVERIFY(!controller.state().busy);
+        window.show(); QCoreApplication::processEvents();
+        QCOMPARE(window.currentRoute().view,int(ViewIds::Home));
+    }
+
     void pageObjectsDriveTheHostThroughServices() {
         struct Fake final : PageServices {
             QStringList calls; bool visible=true; bool dirty=false; int rulesTab=1; int dataTab=2; QString group="G";

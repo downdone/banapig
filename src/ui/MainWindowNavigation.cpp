@@ -309,23 +309,8 @@ void MainWindow::showEvent(QShowEvent* event) {
     if (const int target = stackIndex(route_.view); target != pages_->currentIndex()) pages_->setCurrentIndex(target);
     updateTopbar();
     if (contentStack_&&contentStack_->currentIndex()!=0) return;
-    switch (route_.view) {
-    case ViewIds::Home:
-        controller_->setHomeVisible(true);
-        controller_->refresh();
-        refreshTimer_.start(8000);
-        applyHomeAnchor(route_.anchor);
-        break;
-    case ViewIds::Rules:
-        controller_->setRulesVisible(rulesTabs_->currentIndex() == 1);
-        if (rulesTabs_->currentIndex() == 1) controller_->refreshRules();
-        break;
-    case ViewIds::Data:
-        updateDataPanelVisibility();
-        break;
-    default:
-        break;
-    }
+    // 副作用由页面对象承担；同视图重入也经路由。
+    pageRouter_.go(route_);
 }
 void MainWindow::hideEvent(QHideEvent* event) {
     if (route_.view == ViewIds::Data && currentDataTab() == int(ViewIds::DataTab::Connections))
@@ -333,6 +318,8 @@ void MainWindow::hideEvent(QHideEvent* event) {
     homeOutboundSnapshot_={}; updateHomeOutbound();
     if (connectionOptions_) connectionOptions_->flushPreferences();
     if (outboundDialog_) outboundDialog_->close();
+    // 页面副作用统一由页对象承担；这里只做窗口级的收尾。
+    pageRouter_.leave();
     controller_->setHomeVisible(false); websitePage_->setActive(false);
     if (connectionDetail_) connectionDetail_->close(); if (configPreview_) configPreview_->close();
     refreshTimer_.stop(); controller_->setRulesVisible(false);

@@ -1,5 +1,34 @@
 # 验证报告
 
+## 独立复核后的修复（第 1 批）
+
+2026-11-25。复核判定"需修订"，指出三处高严重度问题。本批修掉两处。
+
+### ① `ci_smoke.ps1` 恒真失败（我引入的真 bug）
+
+改造冒烟清单时，`for` 循环里残留了旧版的一行 `throw`，且 `try` 块少一个闭合括号——脚本能加载，但**每次运行必失败**。因为没有任何门禁读过这个脚本，"93 条全绿"发现不了它。
+
+修复后新增 `test_release_tools.py::SmokeScriptSyntaxTests`：用 PowerShell 语法解析器校验 `ci_smoke.ps1`，解析失败即测试失败。`release_tools` 现为 18 条 unittest 全过。
+
+### ② U3b 副作用有两份
+
+`PageObjects.cpp` 落地后，`MainWindowNavigation.cpp` 的 `showEvent` 里仍保留同一段三分支 switch，`hideEvent` 又手写一遍 onLeave——**副作用从一处变两处**，而 `pageRouter_.go` 只覆盖 `navigate` 路径。
+
+修法：`PageRouter` 增加 `leave()`；`showEvent` 改调 `pageRouter_.go(route_)`（同视图会重入），`hideEvent` 改调 `pageRouter_.leave()`，两处手写块删除。
+
+新增用例 `showAndHideDriveThePageObjects` 覆盖"显示→隐藏→再显示"路径——这正是旧用例照不到的地方。
+
+**实测**：`ctest 100% tests passed, 0 failed out of 93   475.21 秒`
+
+### 未修（下一批）
+
+- 容器口径两套：`check_container_binding.py` 把 8 个 `settings:*` 判为非控件，`check_ui_states.py` 把它们当容器行；需统一到一份 taxonomy。
+- U5：`SummaryCardStyle.h` 仍在、`popupRadius` 无消费者、缺 `check_ui_colors.py`。
+- U9：缺 `ui_lower_includes` 度量与 u32↔token 脚本。
+- U7：冒烟 11/15（缺 4 个工作区页）；两份硬编码清单未合并。
+- U1：直读 12 处（需先设计"指标"访问器）。
+
+
 ## U1 尾巴续二：配置菜单与状态段改读投影
 
 2026-11-24。
