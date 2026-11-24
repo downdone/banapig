@@ -1,3 +1,4 @@
+#include "domain/LinkProjection.h"
 #include "domain/LinkState.h"
 
 #include "platform/GlobalHotkeys.h"
@@ -56,6 +57,92 @@ private slots:
         QVERIFY(!ownershipsNeedDistinctDisplay(OwnsLocalPort, OwnsLocalPort | OwnsRouteLease));
         QVERIFY(!ownershipsNeedDistinctDisplay(OwnsNothing, OwnsLocalPort));
         QVERIFY(!ownershipsNeedDistinctDisplay(OwnsSystemProxy, OwnsSystemProxy));
+    }
+
+    // 四态投影：代理接管 / TUN 运行 / 两者 / 全关，必须两两可区分。
+    void projectionSeparatesOwnershipStates() {
+        LinkInputs base;
+        base.core = CoreState::Running;
+        base.ready = true;
+        base.mode = QStringLiteral("rule");
+        base.activeProfileId = QStringLiteral("p1");
+        base.hasTunnelProfiles = true;
+
+        auto proxyOnly = base;
+        proxyOnly.proxy = ProxyState::Owned;
+        auto tunOnly = base;
+        tunOnly.proxy = ProxyState::Disabled;
+        tunOnly.tunnelActive = true;
+        auto both = proxyOnly;
+        both.tunnelActive = true;
+        auto none = base;
+        none.proxy = ProxyState::Disabled;
+
+        const auto key = [](const LinkInputs& in) {
+            const auto links = projectLinks(in);
+            return linkOwnershipKey(links.at(0).ownership) + QStringLiteral("|") +
+                   linkOwnershipKey(links.at(1).ownership);
+        };
+        QVERIFY(key(proxyOnly) != key(tunOnly));
+        QVERIFY(key(tunOnly) != key(both));
+        QVERIFY(key(proxyOnly) != key(both));
+        // 内核在跑就意味着本地端口在监听，所以"全关"仍有 local-port；隧道侧才是 none。
+        QCOMPARE(key(none), QStringLiteral("local-port|none"));
+        // 归属落在各自的链路上：系统代理属于代理链路，TUN 属于隧道链路。
+        QVERIFY(projectLinks(proxyOnly).at(0).owns(OwnsSystemProxy));
+        QVERIFY(!projectLinks(proxyOnly).at(1).owns(OwnsTun));
+        QVERIFY(projectLinks(tunOnly).at(1).owns(OwnsTun));
+        QVERIFY(!projectLinks(tunOnly).at(0).owns(OwnsSystemProxy));
+        // 代理链路自己不持有路由租约；租约只归隧道。
+        QVERIFY(!projectLinks(proxyOnly).at(0).owns(OwnsRouteLease));
+    }
+
+    // 隧道在跑但配置已消失：不能因此报"未配置"。
+    void projectionKeepsRunningTunnelWithoutProfiles() {
+        LinkInputs in;
+        in.core = CoreState::Running;
+        in.ready = true;
+        in.proxy = ProxyState::Disabled;
+        in.tunnelActive = true;
+        in.hasTunnelProfiles = false;
+        const auto links = projectLinks(in);
+        QCOMPARE(links.at(1).session, LinkSession::Running);
+        QVERIFY(links.at(1).owns(OwnsTun));
+        QVERIFY(links.at(1).owns(OwnsRouteLease));
+    }
+
+    void projectionDistinguishesUnconfiguredFromStopped() {
+        LinkInputs in;
+        in.core = CoreState::Stopped;
+        in.proxy = ProxyState::Disabled;
+        QCOMPARE(projectLinks(in).at(0).session, LinkSession::Unconfigured);
+        in.activeProfileId = QStringLiteral("p1");
+        QCOMPARE(projectLinks(in).at(0).session, LinkSession::Configured);
+    }
+
+    // 已接管但内核未就绪：会话是"已配置"，但所有权必须如实带上系统代理。
+    void projectionOwnedButNotReadyKeepsOwnership() {
+        LinkInputs in;
+        in.core = CoreState::Running;
+        in.ready = false;
+        in.proxy = ProxyState::Owned;
+        const auto proxy = projectLinks(in).at(0);
+        QCOMPARE(proxy.session, LinkSession::Configured);
+        QVERIFY(proxy.owns(OwnsSystemProxy));
+        QVERIFY(!proxy.active());
+    }
+
+    // 租约在隧道已停时表现为待清理，而不是"未配置"。
+    void projectionLeaseWithoutActiveTunnelIsCleanupPending() {
+        LinkInputs in;
+        in.core = CoreState::Running;
+        in.ready = true;
+        in.leaseHeld = true;
+        in.hasTunnelProfiles = true;
+        const auto tunnel = projectLinks(in).at(1);
+        QCOMPARE(tunnel.session, LinkSession::CleanupPending);
+        QVERIFY(tunnel.owns(OwnsRouteLease));
+        QVERIFY(!tunnel.owns(OwnsTun));
     }
 
     void keysAreStableAndTotal() {

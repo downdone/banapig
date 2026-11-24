@@ -222,6 +222,10 @@ def negation_kind(text: str, start: int, close: int) -> str | None:
         return "qtest"
     if ABSENCE_SUFFIX.match(text[close : close + 64]):
         return "absent"
+    # `!findChild<T>("x")->isVisible()` 里 `!` 作用于调用结果，findChild 的返回值**被解引用**：
+    # 名字失效不会得到"断言不存在"，而是空指针崩溃，因此必须仍按正引用要求存在。
+    if re.match(r"\s*(?:->|\.)", text[close + 1 : close + 8]):
+        return None
     bang = prefix.rfind("!")
     if bang < 0:
         return None

@@ -20,8 +20,23 @@ QT_METHODS = {"initTestCase", "cleanupTestCase", "init", "cleanup"}
 
 
 def strip_comments(text: str) -> str:
-    """去掉行注释，避免把注释里的 add_test 当成真实注册。"""
-    return re.sub(r"(?m)^\s*#.*$", "", text)
+    """去掉行内注释（尊重字符串字面量），避免注释里的内容被当成真实参数。
+
+    CMake 会把 `... readOnlyAlarmKeepsFailureDetails # 注释` 的注释部分忽略，
+    若这里只删整行注释，行尾注释会被误算成一个用例名，从而掩盖未接线。
+    """
+    out = []
+    for line in text.splitlines():
+        quoted = False
+        cut = len(line)
+        for index, char in enumerate(line):
+            if char == '"':
+                quoted = not quoted
+            elif char == "#" and not quoted:
+                cut = index
+                break
+        out.append(line[:cut])
+    return "\n".join(out)
 
 
 def add_test_cases(cmake_text: str, executable: str) -> list[tuple[str, list[str]]]:
@@ -158,26 +173,24 @@ def self_test() -> int:
         "};\n",
         encoding="utf-8",
     )
-    (root / "CMakeLists.txt").write_text(
-        'add_test(NAME a COMMAND mlash_ui_tests wiredCase -o "x.xml,xml")\n'
-        'add_test(NAME b COMMAND mlash_ui_tests\n'
-        '    sharedCase -o "x.xml,xml")\n'
-        'add_test(NAME c COMMAND mlash_ui_tests orphanCase sharedCase)\n',
-        encoding="utf-8",
-    )
     (root / "tests" / "findchild_deref_baseline.txt").write_text("0\n", encoding="utf-8")
+    cmake = root / "CMakeLists.txt"
     ratchet = root / "unwired.txt"
-    ratchet.write_text("", encoding="utf-8")
-    if analyse(root)[0] != []:
-        print("self-test: 全部接线时不应有未接线用例", file=sys.stderr)
-        return 1
-    if analyse(root)[1] != ["sharedCase"]:
-        print("self-test: 未识别重复接线", file=sys.stderr)
-        return 1
-    (root / "CMakeLists.txt").write_text(
-        'add_test(NAME a COMMAND mlash_ui_tests wiredCase sharedCase -o "x.xml,xml")\n',
-        encoding="utf-8",
+
+    def write(body: str) -> None:
+        cmake.write_text(body, encoding="utf-8")
+
+    # ① 全部接线、无重复
+    write(
+        'add_test(NAME a COMMAND mlash_ui_tests wiredCase sharedCase -o "x.xml,xml")\n'
+        'add_test(NAME b COMMAND mlash_ui_tests orphanCase -o "x.xml,xml")\n'
     )
+    if analyse(root)[:2] != ([], []):
+        print("self-test: 全部接线时不应有未接线或重复", file=sys.stderr)
+        return 1
+
+    # ② 出现未接线 → 必须识别
+    write('add_test(NAME a COMMAND mlash_ui_tests wiredCase sharedCase -o "x.xml,xml")\n')
     if analyse(root)[0] != ["orphanCase"]:
         print("self-test: 未识别未接线用例", file=sys.stderr)
         return 1
@@ -189,6 +202,28 @@ def self_test() -> int:
     if run(root, ratchet) != 1:
         print("self-test: 清空棘轮后应当失败", file=sys.stderr)
         return 1
+
+    # ③ 重复接线 → 必须识别
+    write(
+        'add_test(NAME a COMMAND mlash_ui_tests wiredCase sharedCase -o "x.xml,xml")\n'
+        'add_test(NAME b COMMAND mlash_ui_tests orphanCase sharedCase -o "x.xml,xml")\n'
+    )
+    if analyse(root)[1] != ["sharedCase"]:
+        print("self-test: 未识别重复接线", file=sys.stderr)
+        return 1
+
+    # ④ 行尾注释里的名字不得被当作接线
+    write(
+        'add_test(NAME a COMMAND mlash_ui_tests wiredCase sharedCase # ghostFromComment\n'
+        '    -o "x.xml,xml")\n'
+    )
+    if analyse(root)[0] != ["orphanCase"]:
+        print("self-test: 行尾注释中的名字被误算为接线", file=sys.stderr)
+        return 1
+    if "ghostFromComment" in analyse(root)[1]:
+        print("self-test: 行尾注释中的名字被误算为重复", file=sys.stderr)
+        return 1
+
     if run(root, root / "missing.txt") != 1:
         print("self-test: 缺失棘轮文件应当失败", file=sys.stderr)
         return 1

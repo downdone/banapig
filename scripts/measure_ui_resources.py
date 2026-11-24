@@ -101,7 +101,7 @@ WEBSITE_LRU = re.compile(r"cacheOrder_\.size\(\)\s*>\s*(\d+)")
 TRAY_MODE_LIST = re.compile(r"QStringList\s*\{([^}]*)\}")
 TRAY_PLAIN_KEY = re.compile(r'return\s*"([A-Za-z][\w-]*)"\s*;')
 TRAY_BARE_MODE = re.compile(r"return\s+state\.mode\s*;")
-TRAY_PREFIX_KEY = re.compile(r'return\s*"([\w-]+-)"\s*\+\s*state\.mode\s*;')
+TRAY_PREFIX_KEY = re.compile(r'return\s*"([\w+\-]+-)"\s*\+\s*state\.mode\s*;')
 CMAKE_EXECUTABLE = re.compile(r"add_executable\(\s*(\w+)")
 WINDOWS_SERVICE_NAME = re.compile(
     r'(?:RegisterServiceCtrlHandlerExW|CreateServiceW|OpenServiceW)\([^)]*?L"([A-Za-z0-9_.-]+)"'

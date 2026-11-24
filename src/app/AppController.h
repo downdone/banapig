@@ -1,4 +1,5 @@
 #pragma once
+#include "domain/LinkState.h"
 #include "domain/Types.h"
 #include "domain/ErrorCategory.h"
 #include "HomeMetrics.h"
@@ -32,8 +33,6 @@ class SubscriptionDownloader;
 class WebDavClient;
 class GlobalHotkeys;
 class ProxyCoordinator;
-struct LinkState;
-
 class AppController : public QObject {
     Q_OBJECT
 public:

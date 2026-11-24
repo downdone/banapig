@@ -43,6 +43,7 @@ add_library(mlash_domain STATIC
     src/domain/Types.h src/domain/ConnectionColumns.h
     src/domain/CleanupState.h src/domain/ErrorCategory.h src/domain/ErrorCategory.cpp
     src/domain/LinkState.h src/domain/LinkState.cpp
+    src/domain/LinkProjection.h src/domain/LinkProjection.cpp
     src/domain/ConnectionViewPrefs.h src/domain/ConnectionViewPrefs.cpp
     src/domain/WebsiteTargets.h src/domain/WebsiteTargets.cpp
     src/domain/TunOptions.h src/domain/TunOptions.cpp

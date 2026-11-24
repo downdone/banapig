@@ -1119,6 +1119,12 @@ private slots:
             tabs->setCurrentIndex(tab);
             next->click();
             QCOMPARE(window.currentRoute().view,int(ViewIds::Profiles));
+            // 上下文形如 profile:<id>:content；只回到列表时不会有任何工作区。
+            const auto expected = QStringLiteral("profile:") + controller.profiles().first().id + ":content";
+            TaskWorkspace* workspace=nullptr;
+            for (auto* candidate:window.findChildren<TaskWorkspace*>("taskWorkspace"))
+                if (candidate->context()==expected) workspace=candidate;
+            QVERIFY2(workspace, qPrintable("下一步应打开该配置的任务工作区：" + expected));
         }
     }
     void settingsSearchKeepsDirtyTaskVisible() {
@@ -2452,7 +2458,7 @@ private slots:
         QSignalSpy exited(&controller,&AppController::exitReady); controller.requestExit(); QTRY_COMPARE(exited.size(),1);
     }
     void homeOwnsNodeSectionInOneScrollView() {
-        QTemporaryDir data; AppController controller(data.path(),true); QSignalSpy initialized(&controller,&AppController::initialized); controller.initialize(); QTRY_COMPARE(initialized.size(),1);
+        QTemporaryDir data; QVERIFY(seedDashboardFixture(data.path())); AppController controller(data.path(),true); QSignalSpy initialized(&controller,&AppController::initialized); controller.initialize(); QTRY_COMPARE(initialized.size(),1);
         MainWindow window(&controller); window.resize(940,620); window.show(); QCoreApplication::processEvents();
         // ADR 0048 + K1：节点页并入首页、网站测试并入数据页签，页面栈只剩五个视图。
         auto* stack=window.findChild<QStackedWidget*>("mainPages"); QVERIFY(stack); QCOMPARE(stack->count(),ViewIds::Count);
@@ -2478,7 +2484,9 @@ private slots:
         window.setPage(2); QTRY_VERIFY_WITH_TIMEOUT(window.page()==0,2000); QCOMPARE(window.currentRoute().anchor,HomeAnchor::Nodes); QCOMPARE(stack->currentIndex(),0);
         if (scrollMax>0) QTRY_VERIFY_WITH_TIMEOUT(home->verticalScrollBar()->value()>0,2000);
         // 控制区在上、节点区在下：节点区顶边低于控制区顶边。
-        if (nodes->isVisible()) QVERIFY(nodes->mapTo(inner,QPoint(0,0)).y() > 0);
+        // 播种夹具后节点区必须可见，几何断言不能再被跳过。
+        QVERIFY2(nodes->isVisible(), "节点区应可见：空夹具会让几何断言失效");
+        QVERIFY(nodes->mapTo(inner,QPoint(0,0)).y() > 0);
         QCOMPARE(inner->height(),before);
         QSignalSpy exited(&controller,&AppController::exitReady); controller.requestExit(); QTRY_COMPARE(exited.size(),1);
     }
