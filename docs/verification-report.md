@@ -1,5 +1,23 @@
 # 验证报告
 
+## U9 收尾：视觉取值索引与比对脚本
+
+2026-11-25。
+
+`docs/design/u32-mlash-visual-identity.md` 原本是散文，无法机检。补了一节**机读取值索引**：语义角色 → token 字段（如"交互边界 → `Colors.track`"、"圆角 → `Radius.control`"）。
+
+`check_visual_tokens.py` 解析这张表，确认每个 `Struct.field` 在 `UiDesignTokens.h` 里真实存在（当前 **34 项引用，0 findings**）。改名或删除 token 而不同步文档即失败。
+
+**边界**（写进脚本注释）：它只验证引用完整性，不判断"这个 token 有没有用在该用的地方"。
+
+**实测**：
+```text
+python scripts/check_visual_tokens.py            34 项引用，0 findings
+python scripts/check_visual_tokens.py --self-test  OK
+ctest                                            100% tests passed, 0 failed out of 97   470.33 秒
+```
+
+
 ## U1 指标访问器：状态与流量分家
 
 2026-11-25。

@@ -101,3 +101,32 @@ U38 将卡内分为标题、来源与更新时间、状态与操作三行。内�
 - 数据、配置详情、备份及节点切换统一使用中性页签轨道，当前项用卡片色及加重正文区分。列表选中用中性填充和短标记，键盘焦点沿用蓝色描边。主操作沿用主题蓝。
 - 子页用左向箭头和一个稳定对象标题。配置内容用配置名，备份用“备份与恢复”；具体任务由页签命名。设置的搜索留在目录。备份表单在抬头下方紧凑排列，面板最大宽 640 DIP，字段和帮助可滚动。
 - 验收覆盖路由菜单右侧锚定、两列配置卡与独立动作、页签和布局在浅深色／窄窗口下正常、设置仅一处导航选中、工具子页无登录启动警告、备份输入与返回路径可用。
+
+## 取值索引（机读）
+
+下表把"界面上的语义角色"对应到代码里的 token 字段。`scripts/check_visual_tokens.py` 会校验每个 token 真实存在，
+因此**新增或改名 token 时必须同步这张表**，否则门禁失败。
+
+| 语义角色 | token | 说明 |
+|---|---|---|
+| 窗口底色 | `Colors.window` | 最外层背景 |
+| 侧栏底色 | `Colors.sidebar` | 与窗口区分 |
+| 内容面 | `Colors.surface` | 面板与列表底 |
+| 正文 | `Colors.ink` | 一级文字 |
+| 次级文字 | `Colors.secondary` | 说明与元信息 |
+| 禁用文字 | `Colors.disabled` | 不可用状态 |
+| 装饰分隔线 | `Colors.border` | 不承担 3:1 |
+| 交互边界 | `Colors.track` | 承担 outline 角色，≥3:1 |
+| 强调色 | `Colors.brand` | 主操作 |
+| 选中底色 | `Colors.selection` | 选中行 |
+| 主按钮文字 | `Colors.onPrimary` | 配 `Colors.primary` |
+| 成功 / 警告 / 错误 | `Colors.success` `Colors.warning` `Colors.error` | 语义状态 |
+| 开关开启 | `Colors.switchOn` | 非文本 ≥3:1 |
+| 焦点环 | `Colors.focus` | 键盘焦点 |
+| 正文边距 | `Geometry.contentInset` | 页级留白 |
+| 控件高度 | `Geometry.controlHeight` | 命中区基准 |
+| 圆角（控件/行/菜单/组/面板） | `Radius.control` `Radius.row` `Radius.menu` `Radius.group` `Radius.panel` | 严格递增 |
+| 图标尺寸 | `Icons.small` `Icons.nav` `Icons.body` `Icons.large` | 严格递增 |
+| 摘要卡尺寸 | `SummaryCard.minimumHeight` `SummaryCard.inset` `SummaryCard.rowGap` | 卡片几何 |
+| 字阶 | `Typography.bodyPointsWindows` `Typography.captionPoints` `Typography.sectionPoints` | 最小可读见 caption |
+
