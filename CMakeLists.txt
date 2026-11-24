@@ -42,6 +42,7 @@ target_include_directories(mlash_qrcode PUBLIC "${qrcodegen_SOURCE_DIR}/cpp")
 add_library(mlash_domain STATIC
     src/domain/Types.h src/domain/ConnectionColumns.h
     src/domain/CleanupState.h src/domain/ErrorCategory.h src/domain/ErrorCategory.cpp
+    src/domain/LinkState.h src/domain/LinkState.cpp
     src/domain/ConnectionViewPrefs.h src/domain/ConnectionViewPrefs.cpp
     src/domain/WebsiteTargets.h src/domain/WebsiteTargets.cpp
     src/domain/TunOptions.h src/domain/TunOptions.cpp
@@ -179,7 +180,12 @@ endif()
 include(CTest)
 if(BUILD_TESTING)
     find_package(Qt6 6.10.2 EXACT REQUIRED COMPONENTS Test)
-    add_executable(mlash_domain_contract_tests tests/DomainContractTests.cpp)
+    add_executable(mlash_link_state_tests tests/LinkStateTests.cpp)
+target_link_libraries(mlash_link_state_tests PRIVATE mlash_domain Qt6::Test)
+add_test(NAME link_state_tests COMMAND mlash_link_state_tests -o "${CMAKE_BINARY_DIR}/link-state-tests.xml,xml")
+set_tests_properties(link_state_tests PROPERTIES TIMEOUT 10 LABELS "unit")
+
+add_executable(mlash_domain_contract_tests tests/DomainContractTests.cpp)
     target_link_libraries(mlash_domain_contract_tests PRIVATE mlash_domain Qt6::Test)
     add_test(NAME domain_contract_tests COMMAND mlash_domain_contract_tests -o "${CMAKE_BINARY_DIR}/domain-contract-tests.xml,xml")
     set_tests_properties(domain_contract_tests PROPERTIES TIMEOUT 10 LABELS "unit")
