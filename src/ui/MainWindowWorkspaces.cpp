@@ -231,7 +231,7 @@ QWidget* MainWindow::workspaceNavigation() {
         button->setObjectName(names[i]);
         button->setProperty("workspaceLink",true);
         button->setCheckable(true);
-        button->setIconSize(QSize(16,16));
+        button->setIconSize(QSize(design::ShadowrocketStyle::icons.nav,design::ShadowrocketStyle::icons.nav));
         button->setFocusPolicy(Qt::StrongFocus);
         button->setCursor(Qt::PointingHandCursor);
         button->setSizePolicy(QSizePolicy::Ignored,QSizePolicy::Fixed);

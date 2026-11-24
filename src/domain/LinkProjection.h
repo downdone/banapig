@@ -29,6 +29,9 @@ struct LinkInputs {
     bool hasTunnelProfiles = false;
     QString tunnelProfileId;
     QString tunnelProfileName;
+    QString tunnelPhase;
+    QString tunnelBlockedReason;
+    QString tunnelError;
 };
 
 QVector<LinkState> projectLinks(const LinkInputs& inputs);

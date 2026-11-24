@@ -116,7 +116,7 @@ QWidget* MainWindow::profilesPage() {
     browse->setObjectName("profileBrowseImport");
     browse->setToolTip("选择 YAML 或 WireGuard CONF 文件");
     browse->setAccessibleName(browse->toolTip());
-    browse->setIconSize(QSize(16,16));
+    browse->setIconSize(QSize(design::ShadowrocketStyle::icons.nav,design::ShadowrocketStyle::icons.nav));
     browse->setFocusPolicy(Qt::StrongFocus);
     browse->setProperty("quiet",true);
     fieldRow->addWidget(browse);
@@ -129,7 +129,7 @@ QWidget* MainWindow::profilesPage() {
     advanced->setObjectName("importSubscription");
     advanced->setAccessibleName("高级新增配置");
     advanced->setLayoutDirection(Qt::RightToLeft);
-    advanced->setIconSize(QSize(14,14));
+    advanced->setIconSize(QSize(design::ShadowrocketStyle::icons.small,design::ShadowrocketStyle::icons.small));
     const auto updateIcons=[link,browse,advanced] {
         link->setPixmap(UiIcons::icon(UiIcons::Glyph::Link,UiTheme::Brand).pixmap(18,18));
         browse->setIcon(UiIcons::icon(UiIcons::Glyph::Folder,UiTheme::Secondary));

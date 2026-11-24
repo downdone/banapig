@@ -190,7 +190,7 @@ ProfileCardWidget::ProfileCardWidget(QWidget* parent) : QFrame(parent) {
         control->setProperty("profileCardIcon",true);
         control->setProperty("quiet",true);
         control->setFixedSize(toolSize,toolSize);
-        control->setIconSize(QSize(16,16));
+        control->setIconSize(QSize(design::ShadowrocketStyle::icons.nav,design::ShadowrocketStyle::icons.nav));
         control->setFocusPolicy(Qt::StrongFocus);
         control->setToolTip(name);
         control->setAccessibleName(name);

@@ -25,6 +25,10 @@ QVector<LinkState> AppController::linkStates() const {
     inputs.leaseHeld = sessionGate().leaseHeld;
     inputs.hasTunnelProfiles = !wireGuardProfiles_.isEmpty();
     // 运行中的隧道由 runningWireGuardProfile_ 决定；WireGuardProfile::active 是版本哈希，不是运行态。
+    const auto observation = wireGuard_.observation();
+    inputs.tunnelPhase = observation.value("phase").toString();
+    inputs.tunnelBlockedReason = observation.value("connect_block").toString();
+    inputs.tunnelError = observation.value("error").toString();
     inputs.tunnelProfileId = runningWireGuardProfile_;
     for (const auto& profile : wireGuardProfiles_) {
         if (profile.id == inputs.tunnelProfileId) {

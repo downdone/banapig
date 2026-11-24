@@ -82,6 +82,8 @@ def default_paths() -> list[Path]:
 # 圆角必须来自 token：样式表里出现数值圆角即失败（设计目录也不例外）。
 # 颜色/字号的豁免仍按 EXEMPT_DIRS 处理，这条规则单独检查。
 NUMERIC_RADIUS = re.compile(r"border-radius:\s*\d+px")
+# 图标尺寸也必须来自 token。
+NUMERIC_ICON = re.compile(r"setIconSize\(\s*QSize\(\s*\d+")
 
 
 def scan_numeric_radius(root: Path) -> list[tuple[Path, int, str, str]]:
@@ -90,6 +92,8 @@ def scan_numeric_radius(root: Path) -> list[tuple[Path, int, str, str]]:
         for number, line in enumerate(path.read_text(encoding="utf-8", errors="replace").splitlines(), 1):
             if NUMERIC_RADIUS.search(line):
                 findings.append((path, number, "numeric-radius", line.strip()))
+            if NUMERIC_ICON.search(line):
+                findings.append((path, number, "numeric-icon-size", line.strip()))
     return findings
 
 

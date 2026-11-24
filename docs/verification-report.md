@@ -1,5 +1,23 @@
 # 验证报告
 
+## U5 收尾（图标 token）与 U1 尾巴（托盘改读投影）
+
+2026-11-24。
+
+**图标 token**：`setIconSize` 原有 6 种散值（12/14/16/17/18/22）。新增 `Icons{small=14, nav=16, body=18, large=22}` 与编译期递增断言，5 个文件全部改为读 token；12→14、17→18。`check_ui_tokens.py` 增加"数值图标尺寸"规则，现 0 命中。
+
+**U1 尾巴**：`wireGuardObservation()` 的界面直读从 18 处降到 **16 处**。已迁移的部分：
+
+- `TrayController` 的两处（tooltip 与菜单）改读 `findLink(linkStates(), LinkKind::Tunnel)` 的 `session`/`ownership`/`blockedReason`。
+- 为此给 `LinkState` 增加 `blockedReason` / `lastError`，`LinkInputs` 增加 `tunnelPhase`/`tunnelBlockedReason`/`tunnelError`，由 `AppControllerLinkState.cpp` 从观测中提取——**提取只有一处**。
+
+托盘相关用例（`trayDistinguishesTunFromSystemProxy`、`trayMenuContainerIsAddressable`、`trayAppearancePriorityAndResources`）全部通过。
+
+**未完成（如实记录）**：仍有 16 处直读，集中在 `MainWindowWireGuard.cpp`(6)、`MainWindowHome.cpp`(2)、`MainWindowProfileActions.cpp`(2)、`MainWindowWorkspaces.cpp`(2)、`MainWindowData.cpp`(1)、`MainWindowState.cpp`(1)、`TunDialog.cpp`(2)。这些读的是详情面板需要的字段（phase/error/profile_id 等），下一轮继续收敛。
+
+**实测**：`ctest 100% tests passed, 0 failed out of 93   476.88 秒`
+
+
 ## U7 第三片：冒烟从"8 个旧页号"改为"主屏清单"
 
 2026-11-24。

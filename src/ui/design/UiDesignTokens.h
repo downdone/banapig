@@ -22,7 +22,12 @@ struct Geometry {
     int sidebarInset, sidebarGap, topbarHorizontalInset, topbarActionSlotWidth, topbarActionGap;
 };
 
-// 圆角阶梯：语义名固定，取值必须严格递增（见 ShadowrocketStyle.h 的 static_assert）。
+// 图标尺寸：四档语义值，页面不再写死像素。
+  struct Icons {
+  int small, nav, body, large;
+  };
+
+  // 圆角阶梯：语义名固定，取值必须严格递增（见 ShadowrocketStyle.h 的 static_assert）。
   struct Radius {
   int small, control, row, menu, group, panel;
   };

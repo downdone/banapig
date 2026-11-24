@@ -184,7 +184,7 @@ MainWindow::MainWindow(AppController* controller, QWidget* parent) : QMainWindow
     brandLayout->addWidget(makeBrandSignature(brandHeader,28,"sidebarBrand"),1);
     auto* toggleSidebar=new QToolButton(brandHeader); toggleSidebar->setAccessibleName(QStringLiteral("折叠或展开侧栏"));
     toggleSidebar->setObjectName("toggleSidebar"); toggleSidebar->setProperty("quiet",true);
-    toggleSidebar->setFixedSize(32,32); toggleSidebar->setIconSize(QSize(17,17));
+    toggleSidebar->setFixedSize(32,32); toggleSidebar->setIconSize(QSize(design::ShadowrocketStyle::icons.body,design::ShadowrocketStyle::icons.body));
     toggleSidebar->setFocusPolicy(Qt::StrongFocus);
     brandLayout->addWidget(toggleSidebar,0,Qt::AlignVCenter);
     sideLayout->addWidget(brandHeader); sideLayout->addSpacing(6);
@@ -209,7 +209,7 @@ MainWindow::MainWindow(AppController* controller, QWidget* parent) : QMainWindow
     sideLayout->addStretch(1);
     auto* divider=new QFrame(sidebar); divider->setObjectName("sidebarDivider"); divider->setFixedHeight(1); sideLayout->addWidget(divider); sideLayout->addSpacing(6);
     settingsNav_=new QToolButton(sidebar); settingsNav_->setObjectName("sidebarSettings"); settingsNav_->setText("设置");
-    settingsNav_->setIconSize(QSize(18,18)); settingsNav_->setToolButtonStyle(Qt::ToolButtonIconOnly); settingsNav_->setCheckable(true);
+    settingsNav_->setIconSize(QSize(design::ShadowrocketStyle::icons.body,design::ShadowrocketStyle::icons.body)); settingsNav_->setToolButtonStyle(Qt::ToolButtonIconOnly); settingsNav_->setCheckable(true);
     settingsNav_->setFixedSize(UiTheme::SidebarItemHeight,UiTheme::SidebarItemHeight);
     settingsNav_->setFocusPolicy(Qt::StrongFocus);
     settingsNav_->setAccessibleName("设置"); settingsNav_->setCursor(Qt::PointingHandCursor);
@@ -281,7 +281,7 @@ MainWindow::MainWindow(AppController* controller, QWidget* parent) : QMainWindow
     chromeTrailing_=trailingSlot;
     auto* trailingLayout = new QHBoxLayout(trailingSlot); trailingLayout->setContentsMargins(0,0,0,0); trailingLayout->setSpacing(design::ShadowrocketStyle::geometry.topbarActionGap);
     topbarLayout->addWidget(trailingSlot);
-    auto* addButton=new QToolButton; addButton->setObjectName("toolbarAdd"); addButton->setProperty("prototypeIcon",true); addButton->setIcon(UiIcons::icon(UiIcons::Glyph::Plus,UiTheme::Brand)); addButton->setIconSize(QSize(22,22)); addButton->setFixedSize(32,32); addButton->setToolTip("添加配置"); trailingLayout->addStretch(); trailingLayout->addWidget(addButton);
+    auto* addButton=new QToolButton; addButton->setObjectName("toolbarAdd"); addButton->setProperty("prototypeIcon",true); addButton->setIcon(UiIcons::icon(UiIcons::Glyph::Plus,UiTheme::Brand)); addButton->setIconSize(QSize(design::ShadowrocketStyle::icons.large,design::ShadowrocketStyle::icons.large)); addButton->setFixedSize(32,32); addButton->setToolTip("添加配置"); trailingLayout->addStretch(); trailingLayout->addWidget(addButton);
     connect(addButton,&QToolButton::clicked,this,&MainWindow::addUrl);
     const auto chromeButton=[this,trailingLayout](const QString& label,const QString& name,const QString& hint) {
         auto* control=new QToolButton(this); control->setObjectName(name); control->setProperty("windowChromeButton",true);
@@ -337,7 +337,7 @@ MainWindow::MainWindow(AppController* controller, QWidget* parent) : QMainWindow
         button->setProperty("statusAction",true);
         button->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
         button->setLayoutDirection(Qt::RightToLeft);
-        button->setIconSize(QSize(12,12));
+        button->setIconSize(QSize(design::ShadowrocketStyle::icons.small,design::ShadowrocketStyle::icons.small));
         button->setFocusPolicy(Qt::StrongFocus);
         alarmLayout->addWidget(button,0,Qt::AlignVCenter);
     }

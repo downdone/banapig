@@ -161,9 +161,11 @@ void TrayController::updateState() {
     const auto& state = controller_->state(); const auto key = appearance(state);
     if (key != visualKey_) { visualKey_ = key; tray_.setIcon(statusIcon(state)); }
     auto tooltip = statusTooltip(state, controller_->settings(), activeProfileName());
-    const auto tunnel=controller_->wireGuardObservation();
-    if (tunnel.value("cleanup_pending").toBool()) tooltip+="\nWireGuard · 待清理";
-    else if (tunnel.value("active").toBool()) tooltip+="\nWireGuard · 路由已生效";
+    // 隧道状态取自投影，不再直读观测 JSON。
+    if (const auto* link=findLink(controller_->linkStates(),LinkKind::Tunnel)) {
+        if (link->session==LinkSession::CleanupPending) tooltip+="\nWireGuard · 待清理";
+        else if (link->session==LinkSession::Running) tooltip+="\nWireGuard · 隧道生效";
+    }
     if (tray_.toolTip() != tooltip) tray_.setToolTip(tooltip);
     if (!state.ready || state.busy || state.exiting) { groupDwell_.stop(); controller_->cancelTrayTests(); }
     updateGroupMenu();
@@ -203,10 +205,9 @@ void TrayController::rebuildMenu() {
     connect(menu_.addAction("显示主窗口"), &QAction::triggered, this, &TrayController::showWindow);
     menu_.addSeparator();
 
-    const auto tunnel=controller_->wireGuardObservation();
-    const auto phase=tunnel.value("phase").toString();
-    const bool wireGuardBusy=!phase.isEmpty();
-    const bool ownsRoutes=tunnel.value("active").toBool()||tunnel.value("cleanup_pending").toBool()||wireGuardBusy;
+    const auto* tunnel=findLink(controller_->linkStates(),LinkKind::Tunnel);
+    const bool wireGuardBusy=tunnel && tunnel->session==LinkSession::Starting;
+    const bool ownsRoutes=tunnel && (tunnel->owns(OwnsRouteLease)||tunnel->owns(OwnsTun)||wireGuardBusy);
     const bool takingOver = state.proxy == ProxyState::Owned || state.tunObserved;
     auto* master = menu_.addAction(takingOver ? "关闭代理" : "开启代理"); master->setObjectName("trayProxyMaster");
     master->setEnabled(enabled && !ownsRoutes && !state.activeProfile.isEmpty());
@@ -230,14 +231,14 @@ void TrayController::rebuildMenu() {
     auto* tun=menu_.addAction("TUN 虚拟网卡"); tun->setObjectName("trayTunSwitch"); tun->setCheckable(true); tun->setChecked(state.tunObserved); tun->setEnabled(enabled&&!ownsRoutes&&!state.readOnly&&!state.activeProfile.isEmpty());
     connect(tun,&QAction::triggered,this,[this](bool checked) { controller_->setTunEnabled(checked); });
     if (wireGuardBusy) {
-        menu_.addAction(phase=="connecting"?"WireGuard 正在连接":"WireGuard 正在清理")->setEnabled(false);
+        menu_.addAction(tunnel && tunnel->detail=="connecting" ? "WireGuard · 正在连接" : "WireGuard · 正在断开")->setEnabled(false);
     } else if (ownsRoutes) {
-        auto* disconnect=menu_.addAction(tunnel.value("active").toBool()?"断开 WireGuard":"重试 WireGuard 清理");
+        auto* disconnect=menu_.addAction(tunnel && tunnel->session==LinkSession::Running ? "断开 WireGuard" : "继续 WireGuard 清理");
         disconnect->setObjectName("trayWireGuardAction");
         disconnect->setEnabled(enabled);
         connect(disconnect,&QAction::triggered,this,[this] { controller_->disconnectWireGuard(); });
     } else if (!controller_->wireGuardProfiles().isEmpty()) {
-        const auto block=tunnel.value("connect_block").toString();
+        const auto block=tunnel ? tunnel->blockedReason : QString();
         auto* available=menu_.addMenu(block.isEmpty()?"连接 WireGuard":"WireGuard · "+block);
         available->setObjectName("trayWireGuardProfiles");
         available->setEnabled(enabled&&!state.readOnly&&block.isEmpty());

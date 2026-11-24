@@ -45,6 +45,9 @@ QVector<LinkState> projectLinks(const LinkInputs& in) {
     tunnel.session = tunnelSession(in);
     tunnel.profileId = in.tunnelProfileId;
     tunnel.profileName = in.tunnelProfileName;
+    tunnel.detail = in.tunnelPhase;
+    tunnel.blockedReason = in.tunnelBlockedReason;
+    tunnel.lastError = in.tunnelError;
     if (in.tunnelActive) {
         tunnel.ownership |= OwnsTun;
         tunnel.ownership |= OwnsRouteLease;
