@@ -1,5 +1,26 @@
 # 验证报告
 
+## U3a 第二片：数据页签绑定与"路由状态"口径修正
+
+2026-11-24。
+
+**绑定**：`data:traffic` / `data:connections` / `data:tests` / `data:logs` 四个页签容器已绑定，`dataTabContainersAreAddressable` 逐项断言可寻址。
+
+过程中发现一个真实陷阱：`data:tests` 的页签先用占位 `QWidget` 占位，构造函数里再 `insertWidget` 换成 `WebsiteTestsPage` 并 `delete` 占位控件——**绑定落在被删掉的占位控件上**。已改为绑定真正的 `websitePage_`。
+
+**口径修正（重要）**：`proxy:run` / `proxy:members` / `tunnel:run` / `tunnel:members` 不是独立控件，而是**路由状态**——Run 与 Members 是同一视图的不同锚点（`Route.cpp` 的 `workspaceRoute`/`pageOf` 就是做这个映射）。把它们当容器绑定会制造"一个控件对应两个容器"的假模型，因此：
+
+- 门禁新增 `ROUTE_ONLY` 集合，排除这 4 个标识与 `infra`；
+- 可绑定容器口径由 32 改为 **28**；
+- 已写入方案文档，避免后续切片继续按 32 推进。
+
+**实测**：
+```text
+python scripts/check_container_binding.py   0 findings，17 未绑定（设置 8 / 配置任务 8 / 托盘 1）
+ctest                                       100% tests passed, 0 failed out of 87   471.48 秒
+```
+
+
 ## U3a 容器绑定：界面有了可寻址单位
 
 2026-11-24。

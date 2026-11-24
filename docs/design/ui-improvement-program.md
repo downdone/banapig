@@ -125,6 +125,8 @@
 
 **依据**：`ContainerIds::` 0 引用；`MainWindowData.cpp` 一个文件 5 个构建器；`proxy:members` 拆在两个文件。
 
+**口径修正**：`ContainerIds` 里 `proxy:run` / `proxy:members` / `tunnel:run` / `tunnel:members` 是**路由状态**（同一视图的不同锚点），不是独立控件；它们不参与容器绑定，单独登记。可绑定容器因此是 28 个（33 减 `infra` 与 4 个路由状态）。
+
 **措施**：`src/ui/ContainerBinding.{h,cpp}`（`bindContainer`/`containerWidget`/`boundContainerIds`）＋ `scripts/check_container_binding.py`（每容器至少一次绑定、每容器恰一个拥有文件、无字面量）＋ `tests/ContainerBindingTests.cpp`。`infra` 与短生命周期的 `tray:menu` 写明例外与绑定时机。
 
 **效果**：可寻址容器 0→32（33 减 `infra`）；孤儿容器 0。

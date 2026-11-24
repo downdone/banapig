@@ -1431,6 +1431,18 @@ private slots:
     // 外部代理的"需允许接管"提示属于就近提示，不得点亮全局运行告警（原内联改名用例一并保证过）。
     // 有实时投影时以投影为准，无投影时回落到字段；投影由控制器现算，不会过期。
     // 容器必须可按标识寻址：这是"从功能定位到代码"的下半段。
+    // 数据页签的四个容器同样要能按标识找到。
+    void dataTabContainersAreAddressable() {
+        QTemporaryDir data; AppController controller(data.path(),true);
+        QSignalSpy initialized(&controller,&AppController::initialized);
+        controller.initialize(); QTRY_COMPARE(initialized.size(),1);
+        MainWindow window(&controller); window.show();
+        for (const auto* id:{ContainerIds::DataTraffic,ContainerIds::DataConnections,
+                             ContainerIds::DataTests,ContainerIds::DataLogs}) {
+            QVERIFY2(ui::containerWidget(&window,id)!=nullptr,id);
+        }
+    }
+
     void viewContainersAreAddressable() {
         QTemporaryDir data; AppController controller(data.path(),true);
         QSignalSpy initialized(&controller,&AppController::initialized);

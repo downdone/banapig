@@ -1,6 +1,8 @@
 #include "app/AppController.h"
 #include "WindowUiFactories.h"
 #include "MainWindow.h"
+#include "ContainerBinding.h"
+#include "ContainerIds.h"
 #include "ViewIds.h"
 #include "PrototypeUi.h"
 #include "DetailsDrawer.h"
@@ -73,6 +75,7 @@
 
 namespace mlash {
 using namespace WindowParts;
+using ui::bindContainer;
 QWidget* MainWindow::dataPage() {
     // K6（原型 · 数据页）：一条页签行 + 一个面板栈。四个页签各自持有自己的面板，
     // 可见性由 updateDataPanelVisibility 按「当前页签」合成——不可见的面板不再接收采样。
@@ -85,10 +88,15 @@ QWidget* MainWindow::dataPage() {
     auto* copy = new QPushButton("复制诊断摘要"); copy->setObjectName("copyDiagnosticsSummary"); copy->setToolTip("复制当前流量、连接与日志的脱敏摘要，便于反馈问题");
     copy->hide(); layout->addLayout(heading);
     dataPanels_ = new QStackedWidget; dataPanels_->setObjectName("dataPanels");
-    dataPanels_->addWidget(trafficPanel());       // DataTab::Traffic
-    dataPanels_->addWidget(connectionsPanel());   // DataTab::Connections
-    dataPanels_->addWidget(new QWidget);          // DataTab::Tests：由构造函数装入 WebsiteTestsPage
-    dataPanels_->addWidget(diagnosticsPanel());   // DataTab::Logs
+    // 四个页签各自是一个容器：先取实例再绑定与挂载，避免调用两次生成两个控件。
+    auto* traffic = trafficPanel(); bindContainer(traffic, ContainerIds::DataTraffic);
+    dataPanels_->addWidget(traffic);              // DataTab::Traffic
+    auto* connections = connectionsPanel(); bindContainer(connections, ContainerIds::DataConnections);
+    dataPanels_->addWidget(connections);          // DataTab::Connections
+    auto* tests = new QWidget;  // 占位：构造时会被 WebsiteTestsPage 替换，绑定在真页上
+    dataPanels_->addWidget(tests);                // DataTab::Tests：由构造函数装入 WebsiteTestsPage
+    auto* logs = diagnosticsPanel(); bindContainer(logs, ContainerIds::DataLogs);
+    dataPanels_->addWidget(logs);                 // DataTab::Logs
     layout->addWidget(dataPanels_, 1);
     buildDataTabs(page);
     connect(copy, &QPushButton::clicked, this, [this] { copyDiagnosticsSummary(); });

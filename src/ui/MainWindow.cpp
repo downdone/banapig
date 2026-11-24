@@ -249,6 +249,7 @@ MainWindow::MainWindow(AppController* controller, QWidget* parent) : QMainWindow
     // K6：「测试」槽位是 dataPage() 里占位的空 QWidget。直接 addWidget 会把它留在末位，
     // 删掉占位控件后索引又会前移，页签与面板随即错位；所以按占位的位置 insertWidget。
     websitePage_=new WebsiteTestsPage(controller_);
+        bindContainer(websitePage_, ContainerIds::DataTests);
     if (auto* placeholder = dataPanels_->widget(int(ViewIds::DataTab::Tests))) {
         if (placeholder != websitePage_) { const int slot = dataPanels_->indexOf(placeholder); dataPanels_->insertWidget(slot, websitePage_); delete placeholder; }
     } else {

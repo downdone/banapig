@@ -23,6 +23,10 @@ BIND = re.compile(r"bindContainer\(\s*[^,]+,\s*ContainerIds::(\w+)\s*\)")
 # 视图根：从功能编号能直达的最小单位。
 REQUIRED = {"Home", "Profiles", "Rules", "Data", "Settings", "Overview", "Tunnel"}
 
+# 这些标识是"路由状态"而不是独立控件：Run/Members 是同一视图的不同锚点，
+# 绑定它们会制造一个控件对应两个容器的假模型，因此不要求绑定。
+ROUTE_ONLY = {"ProxyRun", "ProxyMembers", "TunnelRun", "TunnelMembers", "Infra"}
+
 
 def known_ids(root: Path) -> dict[str, str]:
     text = (root / "src" / "ui" / "ContainerIds.h").read_text(encoding="utf-8")
@@ -47,7 +51,7 @@ def check(root: Path) -> tuple[list[str], list[str]]:
     for name in sorted(REQUIRED):
         if name not in bound:
             problems.append(f"视图根未绑定容器：ContainerIds::{name}")
-    pending = sorted(name for name in known if name not in bound)
+    pending = sorted(name for name in known if name not in bound and name not in ROUTE_ONLY)
     return problems, pending
 
 
