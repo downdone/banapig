@@ -2,6 +2,8 @@
 #include "TaskDialog.h"
 #include "TaskWorkspace.h"
 #include "MainWindow.h"
+#include "ContainerBinding.h"
+#include "ContainerIds.h"
 #include "CompactComboBox.h"
 #include "DnsDialog.h"
 #include "DialogDraftGuard.h"
@@ -36,6 +38,7 @@
 #include "ImportSource.h"
 namespace mlash {
 using namespace WindowParts;
+using ui::bindContainer;
 
 void MainWindow::showProfileMenu(const QString& id, const QPoint& globalPoint) {
     if (id.isEmpty()) return;
@@ -135,13 +138,13 @@ void MainWindow::openProfileTask(const QString& id, const QString& task) {
         tasks.append({"source", "来源与更新", [this, id] { selectProfile(id); editProfilePolicy(); }});
     } else if (task == "candidate") {
         context = "profile:" + id + ":candidate";
-        tasks.append({"candidate", "更新变化", [this, id] { presentTask(new ProfileChangesDialog(controller_, id, this)); }});
+        tasks.append({"candidate", "更新变化", [this, id] { auto* dialog = new ProfileChangesDialog(controller_, id, this); bindContainer(dialog, ContainerIds::ProfileVersions); presentTask(dialog); }});
     } else {
         tasks = {
-            {"nodes", "节点与组", [this, id] { presentTask(new ProxyEditorDialog(controller_, id, this)); }},
-            {"rules", "规则", [this, id] { presentTask(new RuleOverlayDialog(controller_, id, this)); }},
-            {"dns", "DNS", [this, id] { presentTask(new DnsDialog(controller_, id, this)); }},
-            {"chain", "拨号链", [this, id] { presentTask(new ProxyChainDialog(controller_, id, this)); }},
+            {"nodes", "节点与组", [this, id] { auto* dialog = new ProxyEditorDialog(controller_, id, this); bindContainer(dialog, ContainerIds::ProfileNodes); presentTask(dialog); }},
+            {"rules", "规则", [this, id] { auto* dialog = new RuleOverlayDialog(controller_, id, this); bindContainer(dialog, ContainerIds::ProfileRules); presentTask(dialog); }},
+            {"dns", "DNS", [this, id] { auto* dialog = new DnsDialog(controller_, id, this); bindContainer(dialog, ContainerIds::ProfileDns); presentTask(dialog); }},
+            {"chain", "拨号链", [this, id] { auto* dialog = new ProxyChainDialog(controller_, id, this); bindContainer(dialog, ContainerIds::ProfileChain); presentTask(dialog); }},
             {"providers", "规则源/节点源", [this, id] { showProviders(id); }},
             {"compatibility", "兼容性", [this, id] { showProfileCompatibility(id); }}
         };
@@ -185,7 +188,7 @@ void MainWindow::shareProfileScheme() {
 
 
 void MainWindow::showProfileCompatibility(const QString& id) {
-    auto* dialog=new TaskDialog(this); dialog->setAttribute(Qt::WA_DeleteOnClose);
+    auto* dialog=new TaskDialog(this); bindContainer(dialog, ContainerIds::ProfileCompatibility); dialog->setAttribute(Qt::WA_DeleteOnClose);
     dialog->setObjectName("profileCompatibilityTask"); dialog->setWindowTitle("配置兼容性");
     auto* content=new QVBoxLayout(dialog);
     auto* report=new QPlainTextEdit(dialog); report->setObjectName("compatibilityReport");
@@ -210,7 +213,7 @@ void MainWindow::showProfileCompatibility(const QString& id) {
 
 void MainWindow::showProviders(const QString& id, const QString& kind) {
     if (id.isEmpty()) return;
-    auto* dialog = new TaskDialog(this); dialog->setAttribute(Qt::WA_DeleteOnClose); dialog->setObjectName("providersDialog"); dialog->setWindowTitle(kind=="rule-providers"?"规则源（Provider）":"节点源（Provider）"); dialog->resize(680, 410);
+    auto* dialog = new TaskDialog(this); bindContainer(dialog, ContainerIds::ProfileProviders); dialog->setAttribute(Qt::WA_DeleteOnClose); dialog->setObjectName("providersDialog"); dialog->setWindowTitle(kind=="rule-providers"?"规则源（Provider）":"节点源（Provider）"); dialog->resize(680, 410);
     auto* content = new QVBoxLayout(dialog); auto* versions=new CompactComboBox; versions->setObjectName("providerVersion"); versions->addItem("待使用版本",false); versions->addItem("上次使用版本",true); content->addWidget(versions);
     auto* hint = new QLabel("正在读取…"); hint->setTextFormat(Qt::PlainText); hint->setWordWrap(true); content->addWidget(hint);
     auto* table = new QTableWidget(0, 5); table->setObjectName("providersTable"); table->setHorizontalHeaderLabels({"名称", "类别", "条目", "快照时间", "状态"}); table->setSelectionBehavior(QAbstractItemView::SelectRows); table->setSelectionMode(QAbstractItemView::SingleSelection); table->setEditTriggers(QAbstractItemView::NoEditTriggers); table->verticalHeader()->hide(); styleTable(table); table->horizontalHeader()->setSectionResizeMode(0, QHeaderView::Stretch); table->setColumnWidth(2, 58); table->setColumnWidth(3, 125); content->addWidget(table, 1);
@@ -257,7 +260,7 @@ void MainWindow::editProfilePolicy() {
     const auto id = selectedProfile(); Profile profile; bool found = false;
     for (const auto& p : controller_->profiles()) if (p.id == id) { profile = p; found = true; break; }
     if (!found || controller_->state().busy) return;
-    auto* dialog = new TaskDialog(this); dialog->setAttribute(Qt::WA_DeleteOnClose); dialog->setObjectName("profilePolicyDialog"); dialog->setWindowTitle("订阅来源与维护"); dialog->resize(560, 540);
+    auto* dialog = new TaskDialog(this); bindContainer(dialog, ContainerIds::ProfileSource); dialog->setAttribute(Qt::WA_DeleteOnClose); dialog->setObjectName("profilePolicyDialog"); dialog->setWindowTitle("订阅来源与维护"); dialog->resize(560, 540);
     auto* outer=new QVBoxLayout(dialog); auto* scroll=new QScrollArea; scroll->setWidgetResizable(true); scroll->setFrameShape(QFrame::NoFrame); auto* body=new QWidget; auto* layout=new QVBoxLayout(body); scroll->setWidget(body); outer->addWidget(scroll,1); const auto expected=controller_->profileMaintenance(id);
     auto* form=new QFormLayout; auto* name=new QLineEdit(profile.name); name->setObjectName("profileEditName"); name->setMaxLength(120); form->addRow("名称",name);
     auto* source=new QLineEdit(profile.source); source->setObjectName("profileEditSource"); source->setMaxLength(4096); if (profile.sourceType=="url") source->setEchoMode(QLineEdit::Password); form->addRow(profile.sourceType=="url"?"订阅地址":"源文件",source); layout->addLayout(form);

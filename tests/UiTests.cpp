@@ -1,4 +1,5 @@
 #include "TestPorts.h"
+#include "UiTestHelpers.h"
 #include "app/AppController.h"
 #include "ui/ContainerBinding.h"
 #include "ui/ContainerIds.h"
@@ -1433,6 +1434,32 @@ private slots:
     // 容器必须可按标识寻址：这是"从功能定位到代码"的下半段。
     // 数据页签的四个容器同样要能按标识找到。
     // 托盘菜单是窗口树之外的容器，也要能按标识找到。
+    // 配置任务容器是懒创建的：打开前不存在，打开并选中任务后可按标识找到。
+    void profileTaskContainersAppearOnlyWhenOpened() {
+        QTemporaryDir data; QVERIFY(seedDashboardFixture(data.path()));
+        AppController controller(data.path(),true);
+        QSignalSpy initialized(&controller,&AppController::initialized);
+        controller.initialize(); QTRY_COMPARE(initialized.size(),1);
+        MainWindow window(&controller); window.resize(900,600); window.show();
+        window.setPage(1); QCoreApplication::processEvents();
+
+        const QList<const char*> ids{ContainerIds::ProfileSource,ContainerIds::ProfileVersions,
+                                     ContainerIds::ProfileNodes,ContainerIds::ProfileRules,
+                                     ContainerIds::ProfileDns,ContainerIds::ProfileChain,
+                                     ContainerIds::ProfileProviders,ContainerIds::ProfileCompatibility};
+        for (const auto* id:ids) QVERIFY2(ui::containerWidget(&window,id)==nullptr,id);
+
+        auto* list=mlash::test::requireChild<QListView>(&window,"profileList");
+        QVERIFY(list->model()->rowCount()>0);
+        QTest::mouseClick(qobject_cast<ProfileCardWidget*>(list->indexWidget(list->model()->index(0,0)))->button(ProfileCardWidget::Action::Menu),Qt::LeftButton);
+        auto* menu=mlash::test::requireChild<QMenu>(&window,"profileContextMenu");
+        menu->actions().first()->trigger();
+        auto* workspace=mlash::test::requireChild<TaskWorkspace>(&window,"taskWorkspace");
+        QTRY_VERIFY(workspace->isVisible());
+        workspace->select("nodes");
+        QTRY_VERIFY(ui::containerWidget(&window,ContainerIds::ProfileNodes)!=nullptr);
+    }
+
     void trayMenuContainerIsAddressable() {
         QTemporaryDir data; AppController controller(data.path(),true);
         QSignalSpy initialized(&controller,&AppController::initialized);

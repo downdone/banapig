@@ -1,5 +1,32 @@
 # 验证报告
 
+## U3a 收尾：配置任务容器与懒创建断言
+
+2026-11-24。
+
+8 个配置任务容器全部绑定，`check_container_binding.py` 从"17 未绑定"降到 **0 未绑定**：
+
+| 容器 | 绑定位置 |
+|---|---|
+| `profile:source` | `editProfilePolicy()` 内创建 `TaskDialog` 后 |
+| `profile:versions` | `openProfileTask` 的 candidate lambda |
+| `profile:nodes` / `rules` / `dns` / `chain` | 四个任务 lambda 内，构造后绑定再 `presentTask` |
+| `profile:providers` | `showProviders()` 内 |
+| `profile:compatibility` | `showProfileCompatibility()` 内 |
+
+**懒创建的双向断言**：`profileTaskContainersAppearOnlyWhenOpened` 先断言打开前八个容器**全不存在**，再经"卡片菜单 → 打开工作区 → 选中 nodes"后断言 `profile:nodes` 可按标识找到。这防止"容器被提前创建"或"绑定落在未挂载对象上"。
+
+过程中修了两处自身问题：`requireChild` 在 `mlash::test` 命名空间而测试用了 `ui::`；`UiTests.cpp` 未包含 `UiTestHelpers.h`。
+
+**实测**：
+```text
+python scripts/check_container_binding.py   0 findings，0 未绑定
+ctest                                       100% tests passed, 0 failed out of 87   470.98 秒
+```
+
+**U3a 完成度**：20 个可绑定容器全部绑定（视图 7 + 数据 4 + 配置任务 8 + 托盘 1），13 个路由状态与 `infra` 明确排除。剩余 U3b（页面生命周期归页）未开始。
+
+
 ## U3a 第三片：托盘容器与设置任务的分类修正
 
 2026-11-24。
