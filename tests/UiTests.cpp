@@ -1427,6 +1427,18 @@ private slots:
         const auto output=qEnvironmentVariable("MLASH_UI_SCREENSHOTS"); if (!output.isEmpty()) { QVERIFY(QDir().mkpath(output)); for (int page:{0,2,6}) { window.setPage(page); QCoreApplication::processEvents(); QVERIFY(window.grab().save(output+QString("/status-page-%1.png").arg(page))); } }
     }
     // 外部代理的"需允许接管"提示属于就近提示，不得点亮全局运行告警（原内联改名用例一并保证过）。
+    // 有实时投影时以投影为准，无投影时回落到字段；投影由控制器现算，不会过期。
+    void statusFactsPreferTheLiveProjection() {
+        AppState state; state.core=CoreState::Running; state.ready=true;
+        state.proxy=ProxyState::Disabled; state.tunObserved=false;
+        QVector<LinkState> links{LinkState{LinkKind::Proxy,LinkSession::Running,OwnsTun,"p","P","rule"},
+                                 LinkState{LinkKind::Tunnel,LinkSession::Stopped,OwnsNothing,{},{},{}}};
+        QVERIFY(statusFacts(state,Settings{},QStringLiteral("P"),links).tunObserved);
+        QVERIFY(!statusFacts(state,Settings{},QStringLiteral("P")).tunObserved);
+        links[0].ownership = OwnsNothing;
+        QVERIFY(!statusFacts(state,Settings{},QStringLiteral("P"),links).tunObserved);
+    }
+
     void externalProxyConsentDoesNotRaiseGlobalAlarm() {
         QTemporaryDir data; QVERIFY(seedDashboardFixture(data.path()));
         AppController controller(data.path(),true);

@@ -336,7 +336,7 @@ void MainWindow::updateTopbar() {
     // 顶栏只表达「现在在哪 + 现在什么状态」，与侧栏状态条共用同一句状态结论。
     if (!topbarTitle_) return;
     const auto& state = controller_->state();
-    const auto sentence = statusSentence(statusFacts(state, controller_->settings(), activeProfileName()));
+    const auto sentence = statusSentence(statusFacts(state, controller_->settings(), activeProfileName(), controller_->linkStates()));
     const auto dotState = state.core == CoreState::Failed ? QString("error")
         : state.core == CoreState::Starting || state.core == CoreState::Stopping || state.proxy == ProxyState::Unknown ? QString("warning")
         : state.ready && (state.proxy == ProxyState::Owned || state.tunObserved) ? QString("success")

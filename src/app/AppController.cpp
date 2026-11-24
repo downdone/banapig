@@ -92,7 +92,7 @@ AppController::AppController(QString root, bool smoke, QObject* parent, std::sha
         });
     });
 }
-void AppController::publish() { state_.links = linkStates(); if (hotkeyCaptureToken_&&(state_.busy||state_.exiting||state_.readOnly)) endHotkeyCapture(hotkeyCaptureToken_); if ((state_.busy&&!preferencesOnly_)||state_.exiting||(!state_.ready&&outboundDiagnostics_.result().value("route").toString()=="core")) outboundDiagnostics_.cancel(); homeMetrics_.setContext(state_.ready&&(!state_.busy||preferencesOnly_)&&!state_.exiting,core_.processId(),state_.generation); updateHomeProbeContext(); emit stateChanged(); }
+void AppController::publish() { if (hotkeyCaptureToken_&&(state_.busy||state_.exiting||state_.readOnly)) endHotkeyCapture(hotkeyCaptureToken_); if ((state_.busy&&!preferencesOnly_)||state_.exiting||(!state_.ready&&outboundDiagnostics_.result().value("route").toString()=="core")) outboundDiagnostics_.cancel(); homeMetrics_.setContext(state_.ready&&(!state_.busy||preferencesOnly_)&&!state_.exiting,core_.processId(),state_.generation); updateHomeProbeContext(); emit stateChanged(); }
 void AppController::setHomeVisible(bool visible) { homeMetrics_.setVisible(visible); homeProbe_.setVisible(visible); }
 void AppController::setHomeProbeGroup(const QString& group) { if (homeProbeGroup_==group) return; homeProbeGroup_=group; updateHomeProbeContext(); }
 void AppController::runConnectivityProbe() {

@@ -34,7 +34,7 @@ LARGE_FILE_LINES = 600
 # 基线绑定工作树快照（2026-11-24，未提交状态）；提交后需在目标提交上重算并更新。
 BASELINE: dict[str, int] = {
     "source_files": 319,
-    "source_lines": 26696,
+    "source_lines": 26703,
     "controller_header_lines": 447,
     "controller_public_prototypes": 119,
     "controller_public_inline": 4,
@@ -46,7 +46,7 @@ BASELINE: dict[str, int] = {
     "qjsonobject_rows": 418,
     "qjsonobject_files": 136,
     "qjsonobject_occurrences": 452,
-    "cross_module_edges": 308,
+    "cross_module_edges": 309,
     "layer_violations": 20,
     "controller_header_dependents": 41,
     "ctest_cases": 86,

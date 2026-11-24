@@ -632,11 +632,11 @@ void EngineTests::stateCarriesTheLinkProjection() {
     QTemporaryDir data; AppController controller(data.path(),true);
     QSignalSpy initialized(&controller,&AppController::initialized);
     controller.initialize(); QTRY_COMPARE(initialized.size(),1);
-    const auto links=controller.state().links;
+    // 投影是实时计算的，不作为状态快照保存，避免与字段分叉。
+    const auto links=controller.linkStates();
     QCOMPARE(links.size(),2);
     QCOMPARE(links.at(0).kind,LinkKind::Proxy);
     QCOMPARE(links.at(1).kind,LinkKind::Tunnel);
-    QCOMPARE(controller.linkStates().size(),2);
 }
 
 void EngineTests::fakeCoreLifecycleAndValidation() {

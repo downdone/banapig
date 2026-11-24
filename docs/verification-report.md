@@ -1,5 +1,32 @@
 # 验证报告
 
+## U1 消费打通：投影改为实时计算而非状态快照
+
+2026-11-24。
+
+上一轮曾把投影放进 `AppState` 随 `publish()` 发布，结果 `WorkflowDepthTests` 失败：测试直接改字段再手动发 `stateChanged()`，快照与字段分叉，读到的是旧归属。
+
+**更好解法**：删掉 `AppState.links` 这个快照，让 `AppController::linkStates()` 保持**实时计算**，UI 直接调用它。这样不存在过期问题，也不需要"让 publish 成为唯一出口"这类前置改造。
+
+具体改动：
+
+- `AppState` 移除 `links` 字段；`publish()` 不再写入。
+- `StatusFacts statusFacts(state, settings, profileName, links)` 新增重载：有投影时**以投影为准**判定 TUN 归属，无投影时回落到字段。旧签名保留，内部转调空投影。
+- `MainWindowNavigation` 的状态句改为传入 `controller_->linkStates()`。
+- `TrayController::statusTooltip` 是静态函数（拿不到控制器），继续用旧签名——这是**有意的边界**，不是遗漏。
+
+**新增用例** `statusFactsPreferTheLiveProjection`：同一份字段，投影说有 TUN 则报 TUN、无投影则回落字段、投影说没有则报没有。
+
+**实测**：
+```text
+mlash_workflow_depth_tests homeModeRulesMetricsAndTunMeaning   通过（曾因快照过期而失败）
+mlash_tests stateCarriesTheLinkProjection                     通过
+ctest   100% tests passed, 0 failed out of 85   474.03 秒
+```
+
+`wireGuardObservation()` 的 UI 直读仍未收敛（18 处），留待下一片。
+
+
 ## U5 第二片：圆角收敛为六档并禁止数值圆角
 
 2026-11-24。
