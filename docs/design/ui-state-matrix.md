@@ -52,6 +52,10 @@
 | `profile:chain` | N/A:任务页无空态 | N/A:任务页无筛选 | N/A:任务页无加载态 | impl:proxyChainDialog | N/A:拨号链无失败态 | N/A:任务页无取消 | N/A:任务页无权限态 | N/A:拨号链无过期态 | N/A:任务页无草稿 | impl:proxyChainDialog |
 | `profile:providers` | N/A:任务页无空态 | N/A:任务页无筛选 | N/A:任务页无加载态 | impl:providersTable | impl:providerVersion | N/A:任务页无取消 | N/A:任务页无权限态 | impl:providerVersion | N/A:任务页无草稿 | impl:refreshAllProviders |
 | `profile:compatibility` | N/A:任务页无空态 | N/A:任务页无筛选 | N/A:任务页无加载态 | impl:compatibilityReport | impl:compatibilityReport | N/A:任务页无取消 | N/A:任务页无权限态 | N/A:兼容性无过期态 | N/A:任务页无草稿 | N/A:只读报告 |
+| `proxy:run` | impl:workspaceTunnelEmpty | N/A:工作区无筛选 | impl:overviewProxyStatus | impl:overviewProxyProfile | impl:overviewProxyRoute | N/A:工作区无取消 | impl:overviewProxyRoute | N/A:工作区无过期态 | N/A:工作区无草稿 | impl:overviewProxyStatus |
+| `proxy:members` | N/A:成员页恒有内容 | N/A:成员页由总览呈现，无独立空匹配标记 | N/A:成员页无加载态 | impl:workspaceMembers | impl:workspaceMembers | N/A:成员页无取消 | N/A:成员页无权限态 | impl:workspaceMembers | N/A:成员页无草稿 | impl:workspaceMembers |
+| `tunnel:run` | impl:workspaceTunnelEmpty | N/A:隧道无筛选 | impl:workspaceTunnelPage | impl:workspaceTunnelStatus | impl:wireGuardNotice | impl:wireGuardImportStatus | impl:tunnelWorkspaceAction | N/A:隧道无过期态 | N/A:隧道无草稿 | impl:workspaceTunnelPage |
+| `tunnel:members` | N/A:成员页恒有内容 | N/A:隧道无筛选 | N/A:成员页无加载态 | impl:workspaceTunnelPeers | impl:workspaceTunnelStatus | N/A:成员页无取消 | N/A:成员页无权限态 | impl:workspaceTunnelPeerDetails | N/A:成员页无草稿 | impl:workspaceTunnelPeers |
 | `tray:menu` | N/A:托盘菜单恒有内容 | N/A:托盘无筛选 | N/A:托盘无加载态 | impl:trayStatusHeader | N/A:托盘无失败态 | N/A:托盘无取消 | impl:trayTunSwitch | N/A:托盘无过期态 | N/A:托盘无草稿 | impl:trayProxyMaster |
 
 ## 门禁的边界

@@ -39,8 +39,8 @@ NON_UI = ["infra"]
 
 # 说明：设置任务复用设置页、只按字段集过滤行；工作区 Run/Members 是同一视图的锚点。
 # 二者都不产生独立控件，因此不进入绑定门禁，但仍作为"屏幕"出现在状态矩阵里。
-SCREEN_ROWS = WIDGET_CONTAINERS + SETTINGS_TASKS
+SCREEN_ROWS = WIDGET_CONTAINERS + SETTINGS_TASKS + WORKSPACE_STATES
 
 assert len(WIDGET_CONTAINERS) == 20, len(WIDGET_CONTAINERS)
 assert len(ROUTE_STATES) == 12, len(ROUTE_STATES)
-assert len(SCREEN_ROWS) == 28, len(SCREEN_ROWS)
+assert len(SCREEN_ROWS) == 32, len(SCREEN_ROWS)

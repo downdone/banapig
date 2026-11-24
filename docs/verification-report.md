@@ -1,5 +1,29 @@
 # 验证报告
 
+## U7 闭合到 32 屏，偏离与未验项登记
+
+2026-11-25。
+
+### 状态矩阵从 28 屏扩到 32 屏
+
+复核指出方案写"33 容器 − infra = 32"，矩阵只有 28。差的 4 个是工作区锚点（`proxy:run`、`proxy:members`、`tunnel:run`、`tunnel:members`）——它们是同一视图的不同屏幕，之前只在绑定门禁里算"路由状态"、没进矩阵。
+
+现在矩阵 32 屏 × 10 态 = **320 格，0 待评审**。`container_taxonomy.py` 的 `SCREEN_ROWS` 补齐，两门禁仍同源。
+
+过程中门禁再次抓到我的问题：新写的 4 行里我编了 `proxyRunToggle`、`proxyMembersList` 等 6 个不存在的选择器，被逐个报出，改成 `overviewProxyStatus`、`workspaceMembers` 等真实名字。
+
+### 偏离与未验登记
+
+在 `docs/design/ui-improvement-program.md` 增加一节，逐条登记：
+
+- **D1/D2/D3**：三处口径偏离（32 屏的分类、`outline` 由 `track` 承担、冒烟"单一来源"实为三件套比对）
+- **V1–V4**：四项未验（原生截图、双链路并发实测、打包产物冒烟、发布资格）
+
+原则写在这一节开头：**未验不等于通过，标注未验的项不得在交付说明里写成完成。**
+
+**实测**：`ctest 100% tests passed, 0 failed out of 97   470.75 秒`
+
+
 ## 第三次复核后的收尾：Peer 编号、门禁失败化、达成度更正
 
 2026-11-25。复核判定"需修订"，三点属实，全部处理。

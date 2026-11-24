@@ -55,7 +55,7 @@ def parse_matrix(root: Path) -> tuple[dict[str, list[str]], list[str]]:
         if not match:
             continue
         container = match.group(1)
-        if not container.startswith(("view:", "data:", "settings:", "profile:", "tray:")):
+        if not container.startswith(("view:", "data:", "settings:", "profile:", "tray:", "proxy:", "tunnel:")):
             continue
         cells = [cell.strip() for cell in match.group(2).split("|")]
         rows[container] = cells
