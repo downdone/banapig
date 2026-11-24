@@ -35,11 +35,8 @@ DATA_TAB = re.compile(r"enum\s+class\s+DataTab\s*\{([^}]*)\}")
 # 剩余两类：结构性父容器（由下属页签/任务承载），以及 U40 清单未收录的隧道工作区。
 RESERVED: dict[str, str] = {
     "view:home": "结构性父容器：首页视图由 proxy:run 与 proxy:members 承载，功能引用这两个工作区页",
-    "view:overview": "U40 提案把总览并入连接页，35 条任务无总览条目；当前总览只做跨链路只读摘要，去留待决",
     "view:data": "结构性父容器：数据视图由流量、连接、测试、日志四个页签承载",
     "view:tunnel": "结构性父容器：隧道视图由 tunnel:run 与 tunnel:members 承载",
-    "tunnel:run": "U40 清单未收录隧道运行页，双内核设计另行维护，待新增编号",
-    "tunnel:members": "U40 清单未收录 Peer 列表，双内核设计另行维护，待新增编号",
 }
 
 
