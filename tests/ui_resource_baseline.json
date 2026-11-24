@@ -1,0 +1,561 @@
+{
+  "absent_chain_timers": [],
+  "cache_notes": {
+    "src/app/WebsiteTests.cpp::cachedResults_": "cacheOrder_ LRU 上限（while cacheOrder_.size() > N）",
+    "src/ui/NodePresentation.cpp::glyphs": "QCache 构造容量",
+    "src/ui/NodePresentation.cpp::locations": "QCache 构造容量",
+    "src/ui/TrayController.cpp::statusIconKeys": "appearance() 键空间推导：字面键 4 + 裸模式 1×3 + 前缀 external-,ready-×3"
+  },
+  "caches": {
+    "src/app/WebsiteTests.cpp::cachedResults_": 8,
+    "src/ui/NodePresentation.cpp::glyphs": 16,
+    "src/ui/NodePresentation.cpp::locations": 1024,
+    "src/ui/TrayController.cpp::statusIconKeys": 13
+  },
+  "chains": {
+    "connections": {
+      "absent": [],
+      "periods": [
+        "2000 ms"
+      ],
+      "samplers": 1,
+      "timers": [
+        "AppController::connectionsTimer_"
+      ]
+    },
+    "core-health": {
+      "absent": [],
+      "periods": [
+        "15000 ms"
+      ],
+      "samplers": 1,
+      "timers": [
+        "AppController::health_"
+      ]
+    },
+    "home-metrics": {
+      "absent": [],
+      "periods": [
+        "2000 ms"
+      ],
+      "samplers": 1,
+      "timers": [
+        "HomeMetrics::timer_"
+      ]
+    },
+    "home-probe": {
+      "absent": [],
+      "periods": [
+        "0/60/300 s ×unit"
+      ],
+      "samplers": 1,
+      "timers": [
+        "HomeNodeProbe::timer_"
+      ]
+    },
+    "lifecycle-watchdog": {
+      "absent": [],
+      "periods": [
+        "12000/20000 ms",
+        "2000 ms",
+        "120000 ms"
+      ],
+      "samplers": 0,
+      "timers": [
+        "CoreManager::deadline_",
+        "CoreManager::stopDeadline_",
+        "WebDavClient::deadline_"
+      ]
+    },
+    "local-maintenance": {
+      "absent": [],
+      "periods": [
+        "60000 ms"
+      ],
+      "samplers": 1,
+      "timers": [
+        "AppController::localBackupTimer_"
+      ]
+    },
+    "profile-maintenance": {
+      "absent": [],
+      "periods": [
+        "60000 ms",
+        "1000 ms"
+      ],
+      "samplers": 1,
+      "timers": [
+        "ProfileMaintenance::tick_",
+        "ProfileMaintenance::debounce_"
+      ]
+    },
+    "provider-maintenance": {
+      "absent": [],
+      "periods": [
+        "60000 ms"
+      ],
+      "samplers": 1,
+      "timers": [
+        "AppController::providerTimer_"
+      ]
+    },
+    "qualification": {
+      "absent": [],
+      "periods": [
+        "15000 ms",
+        "45000 ms",
+        "dynamic(int(remaining))"
+      ],
+      "samplers": 1,
+      "timers": [
+        "QualificationRun::timer_",
+        "QualificationRun::watchdog_",
+        "QualificationRun::deadline_"
+      ]
+    },
+    "remote-maintenance": {
+      "absent": [],
+      "periods": [
+        "60000 ms"
+      ],
+      "samplers": 1,
+      "timers": [
+        "AppController::remoteTimer_"
+      ]
+    },
+    "tray-interaction": {
+      "absent": [],
+      "periods": [
+        "dynamic(QApplication::doubleClickInterval())",
+        "300 ms"
+      ],
+      "samplers": 0,
+      "timers": [
+        "TrayController::clickTimer_",
+        "TrayController::groupDwell_"
+      ]
+    },
+    "tun-session": {
+      "absent": [],
+      "periods": [
+        "1000 ms",
+        "4500/10000/12000 ms"
+      ],
+      "samplers": 1,
+      "timers": [
+        "TunSession::heartbeat_",
+        "TunSession::deadline_"
+      ]
+    },
+    "ui-debounce": {
+      "absent": [],
+      "periods": [
+        "3000 ms",
+        "400 ms",
+        "1800 ms",
+        "160 ms"
+      ],
+      "samplers": 0,
+      "timers": [
+        "MainWindow::feedbackTimer_",
+        "ConnectionOptions::debounce_",
+        "SettingsSearch::markTimer_",
+        "YamlFormEditor::timer_"
+      ]
+    },
+    "window-refresh": {
+      "absent": [],
+      "periods": [
+        "8000 ms"
+      ],
+      "samplers": 1,
+      "timers": [
+        "MainWindow::refreshTimer_"
+      ]
+    },
+    "wireguard-session": {
+      "absent": [],
+      "periods": [
+        "1200 ms",
+        "6500/15000/24000 ms"
+      ],
+      "samplers": 1,
+      "timers": [
+        "WireGuardSession::heartbeat_",
+        "WireGuardSession::deadline_"
+      ]
+    }
+  },
+  "generated_utc": "2026-11-24T09:44:49+00:00",
+  "note": "由 scripts/measure_ui_resources.py --write 生成。只有 totals 与具名条目参与棘轮比较；file:line 与 cache_notes 仅作定位，不参与比较。",
+  "processes": [
+    "Mlash",
+    "MlashTunService"
+  ],
+  "runtime_probes": {
+    "implemented": false,
+    "items": [
+      {
+        "id": "live_resident_timer_count",
+        "reason": "进程内真实存在的常驻 QTimer 数量；静态扫描只给构造点，不能证明运行期是否 start。"
+      },
+      {
+        "id": "sampler_active_count",
+        "reason": "两条链路同时运行时实际活跃的采样器数量；需要在 GUI 冒烟里注入探针。"
+      },
+      {
+        "id": "cache_entries",
+        "reason": "NodePresentation 位置/字形缓存与托盘图标缓存的运行期条目数；静态只给上限。"
+      },
+      {
+        "id": "working_set_bytes",
+        "reason": "首页、托盘、连接页可见时的工作集与 CPU 时间；需要 Windows 性能计数器采样。"
+      },
+      {
+        "id": "process_tree",
+        "reason": "运行期真实子进程树（内核、MlashWireGuard 辅助进程是否在跑）；静态只能数启动点。"
+      }
+    ]
+  },
+  "schema_version": 1,
+  "services": [
+    "MlashTun"
+  ],
+  "spawn_files": {
+    "src/core/CoreManager.cpp": 1,
+    "src/core/CoreUpdate.cpp": 1,
+    "src/platform/windows/TunNative.cpp": 1,
+    "src/platform/windows/TunServiceMain.cpp": 1,
+    "src/platform/windows/WireGuardService.cpp": 1
+  },
+  "timers": {
+    "AppController::connectionsTimer_": {
+      "chain": "connections",
+      "decl": "src/app/AppController.h:427",
+      "interval_at": "src/app/AppController.cpp:78",
+      "kind": "periodic",
+      "member": "connectionsTimer_",
+      "owner": "AppController",
+      "period_ms": 2000,
+      "period_text": "2000 ms",
+      "rearmed": false,
+      "sampler": true
+    },
+    "AppController::health_": {
+      "chain": "core-health",
+      "decl": "src/app/AppController.h:404",
+      "interval_at": "src/app/AppController.cpp:73",
+      "kind": "periodic",
+      "member": "health_",
+      "owner": "AppController",
+      "period_ms": 15000,
+      "period_text": "15000 ms",
+      "rearmed": false,
+      "sampler": true
+    },
+    "AppController::localBackupTimer_": {
+      "chain": "local-maintenance",
+      "decl": "src/app/AppController.h:364",
+      "interval_at": "src/app/AppController.cpp:61",
+      "kind": "periodic",
+      "member": "localBackupTimer_",
+      "owner": "AppController",
+      "period_ms": 60000,
+      "period_text": "60000 ms",
+      "rearmed": false,
+      "sampler": true
+    },
+    "AppController::providerTimer_": {
+      "chain": "provider-maintenance",
+      "decl": "src/app/AppController.h:406",
+      "interval_at": "src/app/AppController.cpp:69",
+      "kind": "periodic",
+      "member": "providerTimer_",
+      "owner": "AppController",
+      "period_ms": 60000,
+      "period_text": "60000 ms",
+      "rearmed": false,
+      "sampler": true
+    },
+    "AppController::remoteTimer_": {
+      "chain": "remote-maintenance",
+      "decl": "src/app/AppController.h:367",
+      "interval_at": "src/app/AppController.cpp:62",
+      "kind": "periodic",
+      "member": "remoteTimer_",
+      "owner": "AppController",
+      "period_ms": 60000,
+      "period_text": "60000 ms",
+      "rearmed": false,
+      "sampler": true
+    },
+    "ConnectionOptions::debounce_": {
+      "chain": "ui-debounce",
+      "decl": "src/ui/ConnectionOptions.h:39",
+      "interval_at": "src/ui/ConnectionOptions.cpp:52",
+      "kind": "single-shot",
+      "member": "debounce_",
+      "owner": "ConnectionOptions",
+      "period_ms": 400,
+      "period_text": "400 ms",
+      "rearmed": false,
+      "sampler": false
+    },
+    "CoreManager::deadline_": {
+      "chain": "lifecycle-watchdog",
+      "decl": "src/core/CoreManager.h:36",
+      "interval_at": "src/core/CoreManager.cpp:72",
+      "kind": "single-shot",
+      "member": "deadline_",
+      "owner": "CoreManager",
+      "period_ms": null,
+      "period_text": "12000/20000 ms",
+      "rearmed": false,
+      "sampler": false
+    },
+    "CoreManager::stopDeadline_": {
+      "chain": "lifecycle-watchdog",
+      "decl": "src/core/CoreManager.h:36",
+      "interval_at": "src/core/CoreManager.cpp:137",
+      "kind": "single-shot",
+      "member": "stopDeadline_",
+      "owner": "CoreManager",
+      "period_ms": 2000,
+      "period_text": "2000 ms",
+      "rearmed": false,
+      "sampler": false
+    },
+    "HomeMetrics::timer_": {
+      "chain": "home-metrics",
+      "decl": "src/app/HomeMetrics.h:24",
+      "interval_at": "src/app/HomeMetrics.cpp:9",
+      "kind": "periodic",
+      "member": "timer_",
+      "owner": "HomeMetrics",
+      "period_ms": 2000,
+      "period_text": "2000 ms",
+      "rearmed": false,
+      "sampler": true
+    },
+    "HomeNodeProbe::timer_": {
+      "chain": "home-probe",
+      "decl": "src/app/HomeNodeProbe.h:20",
+      "interval_at": "src/app/HomeNodeProbe.cpp:10",
+      "kind": "single-shot",
+      "member": "timer_",
+      "owner": "HomeNodeProbe",
+      "period_ms": null,
+      "period_text": "0/60/300 s ×unit",
+      "rearmed": true,
+      "sampler": true
+    },
+    "MainWindow::feedbackTimer_": {
+      "chain": "ui-debounce",
+      "decl": "src/ui/MainWindow.h:297",
+      "interval_at": "src/ui/MainWindow.cpp:382",
+      "kind": "single-shot",
+      "member": "feedbackTimer_",
+      "owner": "MainWindow",
+      "period_ms": 3000,
+      "period_text": "3000 ms",
+      "rearmed": false,
+      "sampler": false
+    },
+    "MainWindow::refreshTimer_": {
+      "chain": "window-refresh",
+      "decl": "src/ui/MainWindow.h:296",
+      "interval_at": "src/ui/MainWindowNavigation.cpp:195",
+      "kind": "periodic",
+      "member": "refreshTimer_",
+      "owner": "MainWindow",
+      "period_ms": 8000,
+      "period_text": "8000 ms",
+      "rearmed": false,
+      "sampler": true
+    },
+    "ProfileMaintenance::debounce_": {
+      "chain": "profile-maintenance",
+      "decl": "src/app/ProfileMaintenance.h:25",
+      "interval_at": "src/app/ProfileMaintenance.cpp:15",
+      "kind": "single-shot",
+      "member": "debounce_",
+      "owner": "ProfileMaintenance",
+      "period_ms": 1000,
+      "period_text": "1000 ms",
+      "rearmed": false,
+      "sampler": false
+    },
+    "ProfileMaintenance::tick_": {
+      "chain": "profile-maintenance",
+      "decl": "src/app/ProfileMaintenance.h:25",
+      "interval_at": "src/app/ProfileMaintenance.cpp:14",
+      "kind": "periodic",
+      "member": "tick_",
+      "owner": "ProfileMaintenance",
+      "period_ms": 60000,
+      "period_text": "60000 ms",
+      "rearmed": false,
+      "sampler": true
+    },
+    "QualificationRun::deadline_": {
+      "chain": "qualification",
+      "decl": "src/diagnostics/QualificationRun.h:28",
+      "interval_at": "src/diagnostics/QualificationRun.cpp:51",
+      "kind": "single-shot",
+      "member": "deadline_",
+      "owner": "QualificationRun",
+      "period_ms": null,
+      "period_text": "dynamic(int(remaining))",
+      "rearmed": false,
+      "sampler": false
+    },
+    "QualificationRun::timer_": {
+      "chain": "qualification",
+      "decl": "src/diagnostics/QualificationRun.h:28",
+      "interval_at": "src/diagnostics/QualificationRun.cpp:48",
+      "kind": "periodic",
+      "member": "timer_",
+      "owner": "QualificationRun",
+      "period_ms": 15000,
+      "period_text": "15000 ms",
+      "rearmed": false,
+      "sampler": true
+    },
+    "QualificationRun::watchdog_": {
+      "chain": "qualification",
+      "decl": "src/diagnostics/QualificationRun.h:28",
+      "interval_at": "src/diagnostics/QualificationRun.cpp:58",
+      "kind": "single-shot",
+      "member": "watchdog_",
+      "owner": "QualificationRun",
+      "period_ms": 45000,
+      "period_text": "45000 ms",
+      "rearmed": false,
+      "sampler": false
+    },
+    "SettingsSearch::markTimer_": {
+      "chain": "ui-debounce",
+      "decl": "src/ui/SettingsSearch.h:41",
+      "interval_at": "src/ui/SettingsSearch.cpp:51",
+      "kind": "single-shot",
+      "member": "markTimer_",
+      "owner": "SettingsSearch",
+      "period_ms": 1800,
+      "period_text": "1800 ms",
+      "rearmed": false,
+      "sampler": false
+    },
+    "TrayController::clickTimer_": {
+      "chain": "tray-interaction",
+      "decl": "src/ui/TrayController.h:38",
+      "interval_at": "src/ui/TrayController.cpp:120",
+      "kind": "single-shot",
+      "member": "clickTimer_",
+      "owner": "TrayController",
+      "period_ms": null,
+      "period_text": "dynamic(QApplication::doubleClickInterval())",
+      "rearmed": false,
+      "sampler": false
+    },
+    "TrayController::groupDwell_": {
+      "chain": "tray-interaction",
+      "decl": "src/ui/TrayController.h:39",
+      "interval_at": "src/ui/TrayController.cpp:103",
+      "kind": "single-shot",
+      "member": "groupDwell_",
+      "owner": "TrayController",
+      "period_ms": 300,
+      "period_text": "300 ms",
+      "rearmed": false,
+      "sampler": false
+    },
+    "TunSession::deadline_": {
+      "chain": "tun-session",
+      "decl": "src/core/TunSession.h:35",
+      "interval_at": "src/core/TunSession.cpp:13",
+      "kind": "single-shot",
+      "member": "deadline_",
+      "owner": "TunSession",
+      "period_ms": null,
+      "period_text": "4500/10000/12000 ms",
+      "rearmed": false,
+      "sampler": false
+    },
+    "TunSession::heartbeat_": {
+      "chain": "tun-session",
+      "decl": "src/core/TunSession.h:35",
+      "interval_at": "src/core/TunSession.cpp:11",
+      "kind": "periodic",
+      "member": "heartbeat_",
+      "owner": "TunSession",
+      "period_ms": 1000,
+      "period_text": "1000 ms",
+      "rearmed": false,
+      "sampler": true
+    },
+    "WebDavClient::deadline_": {
+      "chain": "lifecycle-watchdog",
+      "decl": "src/profile/WebDavClient.h:28",
+      "interval_at": "src/profile/WebDavClient.cpp:19",
+      "kind": "single-shot",
+      "member": "deadline_",
+      "owner": "WebDavClient",
+      "period_ms": 120000,
+      "period_text": "120000 ms",
+      "rearmed": false,
+      "sampler": false
+    },
+    "WireGuardSession::deadline_": {
+      "chain": "wireguard-session",
+      "decl": "src/core/WireGuardSession.h:39",
+      "interval_at": "src/core/WireGuardSession.cpp:14",
+      "kind": "single-shot",
+      "member": "deadline_",
+      "owner": "WireGuardSession",
+      "period_ms": null,
+      "period_text": "6500/15000/24000 ms",
+      "rearmed": false,
+      "sampler": false
+    },
+    "WireGuardSession::heartbeat_": {
+      "chain": "wireguard-session",
+      "decl": "src/core/WireGuardSession.h:39",
+      "interval_at": "src/core/WireGuardSession.cpp:9",
+      "kind": "periodic",
+      "member": "heartbeat_",
+      "owner": "WireGuardSession",
+      "period_ms": 1200,
+      "period_text": "1200 ms",
+      "rearmed": false,
+      "sampler": true
+    },
+    "YamlFormEditor::timer_": {
+      "chain": "ui-debounce",
+      "decl": "src/ui/YamlFormEditor.h:30",
+      "interval_at": "src/ui/YamlFormEditor.cpp:36",
+      "kind": "single-shot",
+      "member": "timer_",
+      "owner": "YamlFormEditor",
+      "period_ms": 160,
+      "period_text": "160 ms",
+      "rearmed": false,
+      "sampler": false
+    }
+  },
+  "totals": {
+    "capped_caches": 4,
+    "processes": 2,
+    "resident_timers": 26,
+    "sampler_timers": 12,
+    "services": 1,
+    "spawn_files": 5
+  },
+  "unbounded_icon_caches": [
+    "src/ui/NodeNameDelegate.h::icons_",
+    "src/ui/NodePresentation.cpp::assets",
+    "src/ui/TrayController.cpp::icons",
+    "src/ui/TrayController.h::menuIcons_",
+    "src/ui/UiIcons.cpp::cache"
+  ],
+  "unclassified": []
+}

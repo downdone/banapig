@@ -33,7 +33,9 @@
 from __future__ import annotations
 
 import argparse
+import contextlib
 import datetime as _datetime
+import io
 import json
 import re
 import sys
@@ -351,6 +353,20 @@ def cache_caps(root: Path, files: list[Path]) -> tuple[dict[str, int], dict[str,
     return caps, notes
 
 
+def unbounded_icon_caches(root: Path, files: list[Path]) -> list[str]:
+    """没有容量上限的图标缓存（QHash/QMap 无淘汰）。只登记为已知缺口，不参与棘轮。
+
+    设计里 U10 的预算是"显式上限只减不增"；这些映射没有显式上限，静态无法证明其
+    条目数有界，因此单独列出，等 U1/U4 决定是否加界后再纳入棘轮。
+    """
+    pattern = re.compile(r"\b(?:QHash|QMap)\s*<\s*QString\s*,\s*QIcon\s*>\s+([A-Za-z_]\w*)")
+    found: list[str] = []
+    for path in files:
+        for match in pattern.finditer(read_text(path)):
+            found.append(f"{relative(root, path)}::{match.group(1)}")
+    return sorted(found)
+
+
 def process_surface(root: Path, files: list[Path]) -> tuple[list[str], list[str], dict[str, int]]:
     """进程/服务数：CMake 产物进程 + Windows 服务注册名 + 能启动子进程的生产文件。"""
     cmake = read_text(root / "CMakeLists.txt")
@@ -385,24 +401,35 @@ def build_report(root: Path) -> dict:
     member_chain: dict[str, str] = {}
     for chain, members in CHAIN_MEMBERS.items():
         for key in members:
-            if key not in timers:
-                raise ScanError(f"链路 {chain} 登记了不存在的 timer：{key}（请更新 CHAIN_MEMBERS）")
             if key in member_chain:
-                raise ScanError(f"timer 重复归类：{key}（先出现在 {member_chain[key]}，又出现在 {chain}）")
+                raise ScanError(f"脚本配置错误：timer 重复归类 {key}（{member_chain[key]} 与 {chain}）")
             member_chain[key] = chain
+    # 未归类的 timer 不静默丢弃：归入 unclassified 链路，--check 必然把它当新增项判失败。
     unfiled = sorted(set(timers) - set(member_chain))
-    if unfiled:
-        raise ScanError("未归类的常驻 timer：" + ", ".join(unfiled) + "（在 CHAIN_MEMBERS 里登记链路后才能计入预算）")
+    for key in unfiled:
+        member_chain[key] = "unclassified"
     for key, info in timers.items():
         info["chain"] = member_chain[key]
+    # 反向：CHAIN_MEMBERS 登记了、但源码里已经不存在的 timer（需要在脚本里清理条目）。
+    absent = sorted(key for key in member_chain if key not in timers and member_chain[key] != "unclassified")
 
     chains: dict[str, dict] = {}
     for chain, members in CHAIN_MEMBERS.items():
-        entries = [timers[key] for key in members]
+        present = [key for key in members if key in timers]
+        entries = [timers[key] for key in present]
         chains[chain] = {
             "samplers": sum(1 for entry in entries if entry["sampler"]),
-            "timers": list(members),
+            "timers": present,
             "periods": [entry["period_text"] for entry in entries],
+            "absent": [key for key in members if key not in timers],
+        }
+    if unfiled:
+        entries = [timers[key] for key in unfiled]
+        chains["unclassified"] = {
+            "samplers": sum(1 for entry in entries if entry["sampler"]),
+            "timers": unfiled,
+            "periods": [entry["period_text"] for entry in entries],
+            "absent": [],
         }
 
     caps, cache_notes = cache_caps(root, files)
@@ -411,8 +438,11 @@ def build_report(root: Path) -> dict:
         "schema_version": SCHEMA_VERSION,
         "timers": timers,
         "chains": chains,
+        "unclassified": unfiled,
+        "absent_chain_timers": absent,
         "caches": caps,
         "cache_notes": cache_notes,
+        "unbounded_icon_caches": unbounded_icon_caches(root, files),
         "processes": processes,
         "services": services,
         "spawn_files": spawn,
@@ -463,13 +493,22 @@ def compare(baseline: dict, actual: dict) -> tuple[list[str], list[str]]:
         drift.append(f"timers.{key}: 新增常驻 timer 未登记基线（新增必须替换旧 timer，不能叠加）")
     for key in sorted(set(expected_timers) - set(actual_timers)):
         hints.append(f"timers.{key}: 基线中的 timer 已消失，请运行 --write 并删除该条")
+    for key in actual.get("unclassified", []):
+        drift.append(f"timers.{key}: 未归类常驻 timer（在 CHAIN_MEMBERS 登记链路后重新 --write）")
+    for key in actual.get("absent_chain_timers", []):
+        hints.append(f"chains: 登记的 timer 在源码中已不存在 {key}（请清理脚本 CHAIN_MEMBERS）")
     for key in sorted(set(expected_timers) & set(actual_timers)):
         expected = expected_timers[key]
         found = actual_timers[key]
         if expected.get("chain") != found.get("chain"):
-            drift.append(
-                f"timers.{key}: 链路归属 {expected.get('chain')}→{found.get('chain')}，请复核采样预算"
-            )
+            if found.get("chain") == "unclassified":
+                drift.append(f"timers.{key}: 链路归属 {expected.get('chain')}→unclassified，请重新归类")
+            elif expected.get("chain") == "unclassified":
+                hints.append(f"timers.{key}: 已归类到 {found.get('chain')}，可运行 --write 固化")
+            else:
+                drift.append(
+                    f"timers.{key}: 链路归属 {expected.get('chain')}→{found.get('chain')}，请复核采样预算"
+                )
         if expected.get("kind") != found.get("kind"):
             drift.append(f"timers.{key}: 计时方式 {expected.get('kind')}→{found.get('kind')}")
         if expected.get("sampler") != found.get("sampler"):
@@ -489,11 +528,16 @@ def compare(baseline: dict, actual: dict) -> tuple[list[str], list[str]]:
 
     expected_chains = baseline.get("chains", {})
     actual_chains = actual["chains"]
+    # unclassified 是"未归类"的汇总槽，由上面的 timer 行判失败，这里不重复计数。
     for chain in sorted(set(actual_chains) - set(expected_chains)):
+        if chain == "unclassified":
+            continue
         drift.append(f"chains.{chain}: 新增链路未登记基线")
     for chain in sorted(set(expected_chains) - set(actual_chains)):
         hints.append(f"chains.{chain}: 基线中的链路已消失，请运行 --write 并删除该条")
     for chain in sorted(set(expected_chains) & set(actual_chains)):
+        if chain == "unclassified":
+            continue
         expected_samplers = expected_chains[chain].get("samplers")
         found_samplers = actual_chains[chain].get("samplers")
         if not isinstance(expected_samplers, int) or not isinstance(found_samplers, int):
@@ -554,9 +598,12 @@ def printable(report: dict) -> None:
     print(f"源根：{ROOT / 'src'}（只读扫描；不需要构建产物）")
     print()
 
+    def short(text: str, limit: int = 32) -> str:
+        return text if len(text) <= limit else text[: limit - 1] + "…"
+
     rows = []
     for key, info in sorted(report["timers"].items()):
-        rows.append((info["chain"], key, info["period_text"], info["interval_at"] or info["decl"]))
+        rows.append((info["chain"], key, short(info["period_text"]), info["interval_at"] or info["decl"]))
     width_chain = max((len(row[0]) for row in rows), default=8)
     width_key = max((len(row[1]) for row in rows), default=10)
     width_period = max((len(row[2]) for row in rows), default=6)
@@ -576,11 +623,19 @@ def printable(report: dict) -> None:
     over_budget = [name for name, info in report["chains"].items() if info["samplers"] > 1]
     if over_budget:
         print("注意：以下链路采样器 > 1（U1 采样合并的输入）：" + ", ".join(sorted(over_budget)))
+    if report["unclassified"]:
+        print("注意：未归类的常驻 timer：" + ", ".join(report["unclassified"]) + "（请在 CHAIN_MEMBERS 登记链路）")
+    if report["absent_chain_timers"]:
+        print("注意：CHAIN_MEMBERS 登记但源码中已不存在的 timer：" + ", ".join(report["absent_chain_timers"]))
     print()
 
     print(f"== 缓存上限：{totals['capped_caches']} 项 ==")
     for key, cap in sorted(report["caches"].items()):
         print(f"{str(cap).rjust(6)}  {key}  ← {report['cache_notes'].get(key, '')}")
+    unbounded = report.get("unbounded_icon_caches", [])
+    print(f"无上限图标缓存（登记为已知缺口，不参与棘轮）：{len(unbounded)} 处")
+    for key in unbounded:
+        print(f"       {key}")
     print()
 
     print("== 进程 / 服务 ==")
@@ -599,6 +654,15 @@ def printable(report: dict) -> None:
 
 
 def write_baseline(path: Path, report: dict) -> int:
+    if report["unclassified"]:
+        # 未归类的 timer 写进基线只会造出"写了也过不了"的假基线；先归类再写。
+        print(
+            "measure_ui_resources: 存在未归类的常驻 timer，拒绝写入基线："
+            + ", ".join(report["unclassified"])
+            + "（先在 CHAIN_MEMBERS 登记链路）",
+            file=sys.stderr,
+        )
+        return 1
     data = payload(report)
     data["generated_utc"] = _datetime.datetime.now(_datetime.timezone.utc).replace(microsecond=0).isoformat()
     data["note"] = (
@@ -659,7 +723,7 @@ def self_test() -> int:
             source += "    extraTimer_.setInterval(3000);\n"
         source += "}\n"
         (app / "HomeMetrics.cpp").write_text(source, encoding="utf-8")
-        (ui / "NodePresentation.cpp").write_text(cache_line.format(cap=cap), encoding="utf-8")
+        (ui / "NodePresentation.cpp").write_text(cache_line.replace("{cap}", str(cap)), encoding="utf-8")
 
     with tempfile.TemporaryDirectory() as temporary:
         base = Path(temporary) / "base"
@@ -696,6 +760,14 @@ def self_test() -> int:
             print(f"self-test: 缓存上限增加未被发现：{drift}", file=sys.stderr)
             return 1
 
+        # 守卫：未归类的 timer 必须拒绝写基线（否则会写出"写了也过不了"的假基线）。
+        refused = Path(temporary) / "refused.json"
+        with contextlib.redirect_stderr(io.StringIO()):
+            code = write_baseline(refused, build_report(more))
+        if code == 0 or refused.exists():
+            print("self-test: 存在未归类 timer 时仍写入了基线", file=sys.stderr)
+            return 1
+
     # 工作树自检：当前 src/ 必须能完整归类（新增 timer 忘记登记链路会在这里失败）。
     try:
         live = build_report(ROOT)
@@ -704,6 +776,12 @@ def self_test() -> int:
         return 1
     if live["totals"]["resident_timers"] == 0:
         print("self-test: 当前工作树没有扫描到任何常驻 timer", file=sys.stderr)
+        return 1
+    if live["unclassified"]:
+        print(f"self-test: 当前工作树有未归类的 timer：{live['unclassified']}", file=sys.stderr)
+        return 1
+    if live["absent_chain_timers"]:
+        print(f"self-test: CHAIN_MEMBERS 含已不存在的 timer：{live['absent_chain_timers']}", file=sys.stderr)
         return 1
     print(
         "UI resource budget self-test: OK"
