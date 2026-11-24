@@ -47,14 +47,22 @@ private slots:
 
     void callbackIsDroppedWhenReceiverIsDestroyed() {
         auto* owner = new QObject;
-        std::atomic<bool> workDone{false};
+        std::atomic<bool> started{false};
+        std::atomic<bool> release{false};
         bool called = false;
-        runTask(owner, [&workDone] { workDone = true; return 1; }, [&called](int) { called = true; });
-        // 先确认 work 真的跑完，再销毁接收者：否则用例可能在事件投递前结束，什么都没验证到。
-        QTRY_VERIFY_WITH_TIMEOUT(workDone.load(), 5000);
+        // 让 work 卡住直到接收者已销毁：否则 QTRY_VERIFY 转事件循环时，
+        // 完成回调可能先被投递，用例就会随机失败（实测约 1/6 概率）。
+        runTask(owner,
+                [&started, &release] {
+                    started = true;
+                    while (!release.load()) QThread::msleep(1);
+                    return 1;
+                },
+                [&called](int) { called = true; });
+        QTRY_VERIFY_WITH_TIMEOUT(started.load(), 5000);
         delete owner;
-        QCoreApplication::processEvents();
-        QTest::qWait(50);
+        release = true;
+        QTest::qWait(100);
         QVERIFY(!called);
     }
 
