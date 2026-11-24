@@ -127,6 +127,7 @@ private slots:
                 }
             }
         }
+        QVERIFY2(sawPeerRow, "peer 表格应有数据行，否则本用例什么也没验");
     }
 
     void runningTunnelShowsConnectedState() {

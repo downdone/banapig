@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""断言界面容器绑定是真实且受控的。
+"""校验容器绑定：每个可绑定容器恰好绑定一次，且只经常量绑定。
 
-两条判据：
-1. 代码里出现的 `bindContainer(..., ContainerIds::X)` 必须对应 ContainerIds.h 里真实存在的常量
-   （防止拼错名字后"看起来绑定了"）。
-2. 七个视图根必须绑定——它们是"从功能定位到代码"的入口，缺一个就断链。
-
-其余容器当前未绑定，只报告不失败（U3a 的后续切片逐个补齐）。
+判据（任一不满足即失败）：
+1. `bindContainer(..., ContainerIds::X)` 里的 X 必须在 ContainerIds.h 中声明；
+2. 七个视图根必须绑定；
+3. 声明的可绑定容器不得漏绑（路由状态与 infra 除外，见 container_taxonomy）；
+4. 同一容器不得绑两次、不得跨文件重复绑定；
+5. 不得直接传字面量，必须传 ContainerIds 常量。
 """
 
 from __future__ import annotations
@@ -21,7 +21,6 @@ CONSTANT = re.compile(r'inline constexpr char (\w+)\[\] = "([^"]+)"')
 BIND = re.compile(r"bindContainer\(\s*[^,]+,\s*ContainerIds::(\w+)\s*\)")
 BIND_LITERAL = re.compile(r'bindContainer\(\s*[^,]+,\s*"([^"]+)"\s*\)')
 # 直接传字面量：绕过了常量，改常量时不会同步。
-BIND_LITERAL = re.compile(r'bindContainer\(\s*[^,]+,\s*"([^"]+)"\s*\)')
 
 # 视图根：从功能编号能直达的最小单位。
 REQUIRED = {"Home", "Profiles", "Rules", "Data", "Settings", "Overview", "Tunnel"}
@@ -52,14 +51,6 @@ def literal_bounds(root: Path) -> list[str]:
     for path in sorted((root / "src" / "ui").rglob("*.cpp")):
         for value in BIND_LITERAL.findall(path.read_text(encoding="utf-8", errors="replace")):
             hits.append(f"{path.name}: bindContainer 用了字面量 \"{value}\"，应传 ContainerIds 常量")
-    return hits
-
-
-def literal_bounds(root: Path) -> list[str]:
-    hits: list[str] = []
-    for path in sorted((root / "src" / "ui").rglob("*.cpp")):
-        for value in BIND_LITERAL.findall(path.read_text(encoding="utf-8", errors="replace")):
-            hits.append(f'{path.name}: bindContainer 传了字面量 "{value}"，应传 ContainerIds 常量')
     return hits
 
 
