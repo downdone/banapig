@@ -1,4 +1,5 @@
 #include "BackupArchive.h"
+#include "domain/Validation.h"
 #include "ProviderEdits.h"
 #include "platform/PortableCrypto.h"
 #include "storage/Storage.h"

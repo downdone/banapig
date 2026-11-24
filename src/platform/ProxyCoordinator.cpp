@@ -1,4 +1,5 @@
 #include "ProxyCoordinator.h"
+#include "domain/Validation.h"
 #include "storage/Storage.h"
 #include <QFile>
 #include <QJsonDocument>

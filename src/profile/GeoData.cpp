@@ -1,4 +1,5 @@
 #include "GeoData.h"
+#include "domain/Validation.h"
 #include "storage/Storage.h"
 #include <QJsonArray>
 #include <QJsonDocument>

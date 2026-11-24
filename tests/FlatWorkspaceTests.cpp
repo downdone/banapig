@@ -1,4 +1,5 @@
 #include "app/AppController.h"
+#include "domain/Validation.h"
 #include "ui/MainWindow.h"
 #include "ui/NodeRowDelegate.h"
 #include "ui/NodeRowModel.h"

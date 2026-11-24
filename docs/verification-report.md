@@ -1,5 +1,25 @@
 # 验证报告
 
+## U9 依赖收敛：校验与身份函数归位 domain
+
+2026-11-24。
+
+界面层此前为了 5 个纯校验函数（外加 `newId`/`isId`）而 `#include "storage/Storage.h"`，实际只用到其中无 I/O 的部分——**为拿校验而依赖持久化模块**。
+
+**处置**：新建 `src/domain/Validation.{h,cpp}`，把 `normalizeProxyBypass`、`validTestUrl`、`validateNodePreferences`、`validateConnectionView`、`validAppearance`、`newId`、`isId` 七个纯函数从 `Storage.cpp` 整体搬过去（逐函数按花括号切出，未改写逻辑）；`Storage.h` 只保留 I/O 契约。
+
+**矩阵收紧**：`ui` 的允许依赖里删掉 `storage`，现在界面层只能经 `domain` 契约与 `app` 命令交互。
+
+**影响面**：25 个测试文件与 15 个源文件补 `#include "domain/Validation.h"`（脚本按"是否调用这些函数"批量判定，不是全量加）。四个界面文件（`ConnectionOptions`、`ProxyBypassDialog`、`UiTheme`、`WebsiteTargetsDialog`）删掉了 storage 依赖。
+
+**指标变化（如实记录）**：
+- `cross_module_edges` 310→325：移动后 app/profile/platform 各自多了一条指向 domain 的边——这是集中化的直接结果。
+- `qjsonobject_files` 136→137、`rows` 418→419：`Validation.cpp` 是新的使用点，代码未变、位置变了。
+- `ui → storage` 包含数：**4 → 0**。
+
+**实测**：`ctest 100% tests passed, 0 failed out of 91   478.31 秒`
+
+
 ## U3b 页面生命周期归页
 
 2026-11-24。`enterView/leaveView` 的 switch 被删掉，副作用搬进各页对象。

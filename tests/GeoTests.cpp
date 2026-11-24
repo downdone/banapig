@@ -1,4 +1,5 @@
 #include "app/AppController.h"
+#include "domain/Validation.h"
 #include "profile/GeoData.h"
 #include "profile/SubscriptionDownloader.h"
 #include "storage/Storage.h"

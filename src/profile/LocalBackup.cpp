@@ -1,4 +1,5 @@
 #include "LocalBackup.h"
+#include "domain/Validation.h"
 #include "storage/Storage.h"
 #include <QCryptographicHash>
 #include <QDir>

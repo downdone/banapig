@@ -1,4 +1,5 @@
 #include "TestPorts.h"
+#include "domain/Validation.h"
 #include "UiTestHelpers.h"
 #include "app/AppController.h"
 #include "ui/ContainerBinding.h"

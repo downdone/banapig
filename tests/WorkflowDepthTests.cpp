@@ -1,4 +1,5 @@
 #include "ui/SettingsSearch.h"
+#include "domain/Validation.h"
 #include "app/AppController.h"
 #include "profile/ProfileStore.h"
 #include "storage/Storage.h"

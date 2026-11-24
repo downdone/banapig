@@ -1,4 +1,5 @@
 #include "TestPorts.h"
+#include "domain/Validation.h"
 #include "app/AppController.h"
 #include "core/CoreUpdate.h"
 #include "storage/Storage.h"

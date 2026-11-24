@@ -1,4 +1,5 @@
 #include "TestPorts.h"
+#include "domain/Validation.h"
 #include "app/HomeNodeProbe.h"
 #include "app/ConnectivityProbe.h"
 #include "app/AppController.h"

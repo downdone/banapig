@@ -1,4 +1,5 @@
 #include "TestPorts.h"
+#include "domain/Validation.h"
 #include "profile/NodeLinks.h"
 #include "profile/ProfileStore.h"
 #include "storage/Storage.h"

@@ -1,4 +1,5 @@
 #include "TestPorts.h"
+#include "domain/Validation.h"
 #include "ui/UiTheme.h"
 #include "ui/WidgetStyle.h"
 #include "ui/ChainPreview.h"

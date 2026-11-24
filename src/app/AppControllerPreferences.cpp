@@ -1,4 +1,5 @@
 #include "profile/YamlFields.h"
+#include "domain/Validation.h"
 #include "profile/ProxyImpact.h"
 #include "profile/VersionChanges.h"
 #include "profile/RuleDraft.h"

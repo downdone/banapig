@@ -23,7 +23,8 @@ ALLOWED: dict[str, set[str]] = {
     "profile": {"domain", "platform", "storage", "common", "diagnostics"},
     "diagnostics": {"domain", "platform", "common"},
     "app": {"domain", "platform", "storage", "core", "profile", "diagnostics", "common"},
-    "ui": {"domain", "platform", "storage", "core", "profile", "diagnostics", "app", "common"},
+    # ui 不再允许依赖 storage：校验与身份函数已归 domain。
+    "ui": {"domain", "core", "app", "common", "platform", "diagnostics", "profile"},
 }
 PUBLIC_DIRS = set(ALLOWED)
 

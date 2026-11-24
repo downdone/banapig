@@ -1,4 +1,5 @@
 #include "TunNative.h"
+#include "domain/Validation.h"
 #include "WireGuardService.h"
 #include "wireguard_hash.h"
 #include "core/TunPolicy.h"

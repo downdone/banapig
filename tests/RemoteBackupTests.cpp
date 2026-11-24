@@ -1,4 +1,5 @@
 #include "TestPorts.h"
+#include "domain/Validation.h"
 #include "app/AppController.h"
 #include "profile/RemoteBackup.h"
 #include "platform/PortableCrypto.h"

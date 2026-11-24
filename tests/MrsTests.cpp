@@ -1,4 +1,5 @@
 #include "profile/MrsSnapshot.h"
+#include "domain/Validation.h"
 #include "profile/ConfigBuilder.h"
 #include "profile/ProfileStore.h"
 #include "profile/BackupArchive.h"

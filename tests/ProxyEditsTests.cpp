@@ -1,4 +1,5 @@
 #include "TestPorts.h"
+#include "domain/Validation.h"
 #include <QTcpServer>
 #include "app/AppController.h"
 #include "profile/ProxyEdits.h"

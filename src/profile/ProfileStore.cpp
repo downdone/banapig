@@ -1,4 +1,5 @@
 #include "ProviderEdits.h"
+#include "domain/Validation.h"
 #include "ProviderPolicy.h"
 #include "ProfileStore.h"
 #include "domain/TunOptions.h"

@@ -1,4 +1,5 @@
 #include "app/AppController.h"
+#include "domain/Validation.h"
 #include "storage/Storage.h"
 #include "profile/ConfigBuilder.h"
 #include "profile/SubscriptionInfo.h"

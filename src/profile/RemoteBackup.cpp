@@ -1,4 +1,5 @@
 #include "RemoteBackup.h"
+#include "domain/Validation.h"
 #include "storage/Storage.h"
 #include <QJsonDocument>
 #include <QUrl>

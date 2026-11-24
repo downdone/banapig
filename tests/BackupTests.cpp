@@ -1,4 +1,5 @@
 #include "app/AppController.h"
+#include "domain/Validation.h"
 #include "profile/BackupArchive.h"
 #include "platform/PortableCrypto.h"
 #include "storage/Storage.h"

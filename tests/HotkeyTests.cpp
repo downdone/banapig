@@ -1,4 +1,5 @@
 #include "TestPorts.h"
+#include "domain/Validation.h"
 #include "platform/GlobalHotkeys.h"
 #include "platform/HotkeyTestSupport.h"
 #include "app/AppController.h"

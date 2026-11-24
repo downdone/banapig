@@ -1,4 +1,5 @@
 #include "ConnectionSession.h"
+#include "domain/Validation.h"
 #include "storage/Storage.h"
 #include <QHash>
 #include <QDateTime>
