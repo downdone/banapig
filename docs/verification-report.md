@@ -1,5 +1,26 @@
 # 验证报告
 
+## U1 指标访问器：状态与流量分家
+
+2026-11-25。
+
+新增 `domain/TunnelMetrics.h`（peer 流量、采样时刻、路由前缀）与两个访问器：
+- `AppController::tunnelLink()`：隧道链路的投影（状态）
+- `AppController::tunnelMetrics()`：隧道的流量指标（数据）
+
+`wireGuardObservation()` 的界面直读 **12 → 10**（累计 18→16→15→12→10）。
+
+**一次回退（重要）**：我尝试把 `MainWindowWireGuard.cpp` 的 6 处也改掉，结果把详情面板用的整份观测对象当成了状态来源——面板还要渲染配置摘要（名称、地址、DNS、路由）。硬改成投影会把"数据"和"状态"揉在一起，编译期就报出一串 `seen->value(...)` 不成立。**整文件回退**，保留其余迁移。
+
+**一次真实回归**：`hasTunnelSection` 改成"投影非空即有隧道"后，四个测试同时失败（`flat_workspace_tests`、`subscription_cards_ui`、`ui_components`、`appearance_tests`）。原因是**投影总会给出一个隧道链路**（未配置时为 `Unconfigured`），指针非空不代表有隧道。改为按会话状态判定后全部恢复。
+
+**指标影响**：`TunnelMetrics` 用前置声明而非头包含，避免推高 `controller_direct_includes` 与闭包；`qjsonobject_occurrences` 反而从 453 降到 452（数据页不再持有原始观测对象）。
+
+**实测**：`ctest 100% tests passed, 0 failed out of 95   479.42 秒`
+
+**剩余 10 处**：`MainWindowWireGuard.cpp`(6，含配置摘要渲染)、`MainWindowWorkspaces.cpp`(2)、`TunDialog.cpp`(2)。它们需要"隧道详情视图"这类更完整的类型化接口，属于下一步设计。
+
+
 ## U5/U9 补齐：脱离 GUI 的配色审计
 
 2026-11-25。

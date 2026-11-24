@@ -29,9 +29,14 @@ void syncHomeChoices(QComboBox* combo, const QJsonArray& choices) {
         else combo->addItem(NodePresentation::icon(name,key=="group"),name,name);
     }
 }
-bool hasTunnelSection(const AppController& controller,const QJsonObject& observation) {
-    return !controller.wireGuardProfiles().isEmpty()||observation.value("active").toBool()||
-        observation.value("cleanup_pending").toBool()||!observation.value("phase").toString().isEmpty();
+bool hasTunnelSection(const AppController& controller) {
+    // 有配置，或隧道正在运行/待清理/正在连接，才显示隧道段。
+    // 注意：投影总会给出一个隧道链路（未配置时为 Unconfigured），不能只看指针非空。
+    const auto* link = controller.tunnelLink();
+    const bool busy = link && link->session != LinkSession::Unconfigured &&
+                      link->session != LinkSession::Configured &&
+                      link->session != LinkSession::Stopped;
+    return !controller.wireGuardProfiles().isEmpty() || busy;
 }
 }
 
@@ -317,7 +322,7 @@ void MainWindow::updateHome() {
     const auto& current=controller_->state();
     const bool hasActive=!current.activeProfile.isEmpty();
     const bool scoped=route_.area==WorkspaceArea::Proxy;
-    const bool dual=hasTunnelSection(*controller_,controller_->wireGuardObservation());
+    const bool dual=hasTunnelSection(*controller_);
     if (route_.view==ViewIds::Home) {
         const bool showNodesPage=scoped&&route_.anchor==HomeAnchor::Nodes;
         const bool noProfiles=controller_->profiles().isEmpty();

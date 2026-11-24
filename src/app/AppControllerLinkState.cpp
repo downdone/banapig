@@ -1,6 +1,7 @@
 #include "AppController.h"
 
 #include "domain/LinkProjection.h"
+#include "domain/TunnelMetrics.h"
 
 namespace mlash {
 
@@ -37,6 +38,30 @@ QVector<LinkState> AppController::linkStates() const {
         }
     }
     return projectLinks(inputs);
+}
+
+const LinkState* AppController::tunnelLink() const {
+    const auto links = linkStates();
+    for (const auto& link : links) {
+        if (link.kind == LinkKind::Tunnel) return &link;
+    }
+    return nullptr;
+}
+
+TunnelMetrics AppController::tunnelMetrics() const {
+    TunnelMetrics metrics;
+    const auto observation = wireGuard_.observation();
+    metrics.sampledAt = observation.value("sampled_at").toString();
+    for (const auto& value : observation.value("routes").toArray())
+        metrics.routes.append(value.toString());
+    const auto seen = observation.value("observation").toObject();
+    for (const auto& entry : seen.value("peers").toArray()) {
+        const auto peer = entry.toObject();
+        metrics.peers.append({peer.value("rx_bytes").toString(),
+                              peer.value("tx_bytes").toString(),
+                              peer.value("last_handshake").toString()});
+    }
+    return metrics;
 }
 
 } // namespace mlash

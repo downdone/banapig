@@ -33,6 +33,8 @@ class SubscriptionDownloader;
 class WebDavClient;
 class GlobalHotkeys;
 class ProxyCoordinator;
+struct TunnelMetrics;
+
 class AppController : public QObject {
     Q_OBJECT
 public:
@@ -47,6 +49,10 @@ public:
     const QVector<WireGuardProfile>& wireGuardProfiles() const { return wireGuardProfiles_; }
   // 唯一的链路投影：UI 只读这里，不再自行推导接管状态。
   QVector<LinkState> linkStates() const;
+  // 隧道链路的投影（无隧道时为 nullptr）。界面不再自行解析观测 JSON。
+  const LinkState* tunnelLink() const;
+  // 隧道的流量指标；与链路状态分开，避免把两类数据混进同一个值对象。
+  TunnelMetrics tunnelMetrics() const;
     const QString& wireGuardStoreError() const { return wireGuardStoreError_; }
     const QString& runningWireGuardProfile() const { return runningWireGuardProfile_; }
     QJsonObject wireGuardObservation() const;

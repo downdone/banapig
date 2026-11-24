@@ -1,6 +1,7 @@
 #include "app/AppController.h"
 #include "WindowUiFactories.h"
 #include "MainWindow.h"
+#include "domain/TunnelMetrics.h"
 #include "ContainerBinding.h"
 #include "ContainerIds.h"
 #include "ViewIds.h"
@@ -203,8 +204,8 @@ QWidget* MainWindow::trafficPanel() {
     layout->addWidget(direct);
     const auto recordTunnel=[this,links,proxyHeading,tunnelHeading,direct,wireTraffic,proxyFoot,inspectTunnel] {
         const auto* link=findLink(controller_->linkStates(),LinkKind::Tunnel);
-        // 状态字段走投影；peer 字节数与采样时刻属于"流量指标"，暂时仍取原始观测。
-        const auto observation=controller_->wireGuardObservation();
+        // 状态字段走投影；peer 字节数与采样时刻走指标访问器。
+        const auto metrics=controller_->tunnelMetrics();
         const auto& catalog=controller_->wireGuardProfiles();
         const bool cleanup=link&&link->session==LinkSession::CleanupPending;
         const bool active=link&&link->session==LinkSession::Running;
@@ -223,19 +224,18 @@ QWidget* MainWindow::trafficPanel() {
         proxyFoot->setText(QString(controller_->state().tunObserved?"含代理 TUN 流量 · 物理出口未确认":"按代理会话统计 · 物理出口未确认")+
             (proxySample.isValid()?" · "+proxySample.toString("HH:mm:ss"):QString()));
         if (!visible) return;
-        const auto peers=observation.value("observation").toObject().value("peers").toArray();
+        const auto& peers=metrics.peers;
         double received=0,sent=0;
         for (const auto& entry:peers) {
-            const auto peer=entry.toObject();
-            received+=peer.value("rx_bytes").toString().toDouble();
-            sent+=peer.value("tx_bytes").toString().toDouble();
+            received+=entry.rxBytes.toDouble();
+            sent+=entry.txBytes.toDouble();
         }
-        const auto sample=QDateTime::fromString(observation.value("sampled_at").toString(),Qt::ISODate).toLocalTime();
+        const auto sample=QDateTime::fromString(metrics.sampledAt,Qt::ISODate).toLocalTime();
         const QString summary=phase=="connecting"?"正在连接":phase=="disconnecting"?"正在清理":cleanup?"待清理":
             active&&sample.isValid()?QString("累计 ↓ %1  ↑ %2 · %3").arg(ActivityTableModel::formatBytes(received),
                 ActivityTableModel::formatBytes(sent),sample.toString("HH:mm:ss")):active?"已连接 · 等待采样":"未连接";
         wireTraffic->setText(summary);
-        const auto id=observation.value("profile_id").toString();
+        const auto id=link?link->profileId:QString();
         const auto selected=id.isEmpty()&&catalog.size()==1?catalog.first().id:id;
         inspectTunnel->setProperty("profileId",selected);
         inspectTunnel->setVisible(!selected.isEmpty());
