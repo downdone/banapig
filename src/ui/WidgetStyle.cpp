@@ -1,4 +1,5 @@
 #include "WidgetStyle.h"
+#include "design/ShadowrocketStyle.h"
 #include "UiTheme.h"
 #include <QApplication>
 #include <QComboBox>
@@ -118,7 +119,7 @@ void preparePopup(QWidget* widget,bool menu,QComboBox* combo=nullptr) {
     widget->setProperty("mlashPopup",true); widget->setWindowFlags(widget->windowFlags()|Qt::FramelessWindowHint|Qt::NoDropShadowWindowHint); widget->setAttribute(Qt::WA_TranslucentBackground);
     new PopupSurface(widget,combo);
     if (!menu) {
-        widget->setObjectName("mlashComboPopup"); widget->setStyleSheet(QString("QAbstractItemView {background:transparent;border:none;outline:none;color:palette(text);} QScrollBar:vertical {width:8px;background:transparent;} QScrollBar::handle:vertical {background:palette(mid);border-radius:4px;min-height:24px;} QScrollBar::add-line:vertical,QScrollBar::sub-line:vertical {height:0;}"));
+        widget->setObjectName("mlashComboPopup"); widget->setStyleSheet(QString("QAbstractItemView {background:transparent;border:none;outline:none;color:palette(text);} QScrollBar:vertical {width:8px;background:transparent;} QScrollBar::handle:vertical {background:palette(mid);border-radius:%1px;min-height:24px;} QScrollBar::add-line:vertical,QScrollBar::sub-line:vertical {height:0;}").arg(design::ShadowrocketStyle::radius.small));
     }
 }
 class ComboItemDelegate final : public QStyledItemDelegate {

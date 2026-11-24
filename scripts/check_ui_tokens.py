@@ -79,6 +79,20 @@ def default_paths() -> list[Path]:
     return paths
 
 
+# 圆角必须来自 token：样式表里出现数值圆角即失败（设计目录也不例外）。
+# 颜色/字号的豁免仍按 EXEMPT_DIRS 处理，这条规则单独检查。
+NUMERIC_RADIUS = re.compile(r"border-radius:\s*\d+px")
+
+
+def scan_numeric_radius(root: Path) -> list[tuple[Path, int, str, str]]:
+    findings = []
+    for path in sorted((root / "src" / "ui").rglob("*.cpp")):
+        for number, line in enumerate(path.read_text(encoding="utf-8", errors="replace").splitlines(), 1):
+            if NUMERIC_RADIUS.search(line):
+                findings.append((path, number, "numeric-radius", line.strip()))
+    return findings
+
+
 def scan(paths: list[Path]) -> list[tuple[Path, int, str, str]]:
     hits = []
     for path in paths:
@@ -117,6 +131,24 @@ def self_test() -> int:
     return 0
 
 
+def self_test_numeric_radius() -> int:
+    import tempfile
+    root = Path(tempfile.mkdtemp(prefix="mlash-radius-"))
+    target = root / "src" / "ui"
+    target.mkdir(parents=True)
+    bad = target / "Bad.cpp"
+    bad.write_text('sheet = "border-radius: 6px;"\n', encoding="utf-8")
+    if not scan_numeric_radius(root):
+        print("self-test: 数值圆角未被识别", file=sys.stderr)
+        return 1
+    bad.write_text('sheet = "border-radius: @RadiusControl;"\n', encoding="utf-8")
+    if scan_numeric_radius(root):
+        print("self-test: token 圆角被误报", file=sys.stderr)
+        return 1
+    print("UI radius self-test: OK")
+    return 0
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--files", nargs="*", help="以显式文件列表代替默认扫描范围")
@@ -128,6 +160,7 @@ def main() -> int:
 
     paths = [Path(name) for name in args.files] if args.files else default_paths()
     hits = scan(paths)
+    hits.extend(scan_numeric_radius(ROOT))
     for path, number, label, text in hits:
         try:
             shown = path.relative_to(ROOT).as_posix()

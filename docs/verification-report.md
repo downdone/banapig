@@ -1,5 +1,38 @@
 # 验证报告
 
+## U5 第二片：圆角收敛为六档并禁止数值圆角
+
+2026-11-24。
+
+**收敛**：QSS 原有 9 种圆角取值（4/5/6/7/8/9/10/13/15，共 42 处），无顺序约束。现收敛为 6 档语义阶梯：
+
+| token | 取值 | 原取值 |
+|---|---|---|
+| `small` | 4 | 4、5 |
+| `control` | 7 | 6、7 |
+| `row` | 8 | 8 |
+| `menu` | 10 | 9、10 |
+| `group` | 12 | 13 |
+| `panel` | 14 | 15 |
+
+用 `static_assert` 保证严格递增（`small < control < row < menu < group < panel`），编译期可判。
+
+**门禁**：`check_ui_tokens.py` 新增"数值圆角"规则，只针对 `border-radius: Npx`，覆盖 `src/ui` 全部（含此前的 design 整目录豁免）。它立刻抓到一处漏网：`WidgetStyle.cpp` 的内联滚动条样式里写死 `border-radius:4px`，已改为注入 token。规则带 `--self-test`（数值圆角必须被抓到、token 形式不得误报）。
+
+**实测**：
+```text
+python scripts/check_ui_tokens.py            0 hits
+python scripts/check_ui_tokens.py --self-test  UI radius self-test: OK
+mlash_appearance_tests                       13 passed（四套外观的精确色值与对比度）
+mlash_ui_tests popupSurfacesWithoutMainWindow / refinedTaskGeometryAndSemantics / quietMouseFocusAndGroupedSettings  通过
+ctest                                        100% tests passed, 0 failed out of 85   471.70 秒
+```
+
+圆角取值变化为 ±1px，像素级断言（弹层角落透明、几何稳定）全部保持通过。
+
+未做：图标尺寸仍未 token 化（`setIconSize` 有 12/14/16/17/18/22 六种取值）。
+
+
 ## U5 视觉取值第一片：交互边界与词表收敛
 
 2026-11-24。

@@ -104,6 +104,12 @@ QString styleSheet() {
     sheet.replace("@TitlePoints",points(TitlePoints));
     sheet.replace("@PanelBorder",high?QString("1px solid ")+Border:QStringLiteral("none"));
     sheet.replace("@SummaryBorder",high?QString(Border):QStringLiteral("transparent"));
+    sheet.replace("@RadiusSmall",QString::number(design::ShadowrocketStyle::radius.small));
+    sheet.replace("@RadiusControl",QString::number(design::ShadowrocketStyle::radius.control));
+    sheet.replace("@RadiusRow",QString::number(design::ShadowrocketStyle::radius.row));
+    sheet.replace("@RadiusMenu",QString::number(design::ShadowrocketStyle::radius.menu));
+    sheet.replace("@RadiusGroup",QString::number(design::ShadowrocketStyle::radius.group));
+    sheet.replace("@RadiusPanel",QString::number(design::ShadowrocketStyle::radius.panel));
     sheet.replace("@ControlMinimum",QString::number(ControlHeight-8)+"px");
     sheet.replace("@NavButtonInnerHeight",QString::number(SidebarItemHeight-2)+"px");
     // Qt's QPushButton style adds its vertical padding to min-height.

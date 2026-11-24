@@ -10,6 +10,10 @@ inline constexpr int minimumSidebarWindowWidth=840;
 inline constexpr int fullSidebarWindowWidth=1040;
 inline constexpr int collapsedSidebarWidth=60;
 inline constexpr int navigationRowHeight=38;
+inline constexpr Radius radius{4, 7, 8, 10, 12, 14};
+static_assert(radius.small < radius.control && radius.control < radius.row &&
+              radius.row < radius.menu && radius.menu < radius.group &&
+              radius.group < radius.panel, "圆角阶梯必须严格递增");
 inline constexpr Typography typography{10.5,10.5,9, 13,11.5,15,13};
 inline constexpr int brandPoints=16;
 inline constexpr const char* artworkSurface="#f2f3f6";
