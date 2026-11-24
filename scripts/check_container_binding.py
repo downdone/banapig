@@ -19,6 +19,9 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 CONSTANT = re.compile(r'inline constexpr char (\w+)\[\] = "([^"]+)"')
 BIND = re.compile(r"bindContainer\(\s*[^,]+,\s*ContainerIds::(\w+)\s*\)")
+BIND_LITERAL = re.compile(r'bindContainer\(\s*[^,]+,\s*"([^"]+)"\s*\)')
+# 直接传字面量：绕过了常量，改常量时不会同步。
+BIND_LITERAL = re.compile(r'bindContainer\(\s*[^,]+,\s*"([^"]+)"\s*\)')
 
 # 视图根：从功能编号能直达的最小单位。
 REQUIRED = {"Home", "Profiles", "Rules", "Data", "Settings", "Overview", "Tunnel"}
@@ -44,6 +47,22 @@ def bound_ids(root: Path) -> dict[str, list[str]]:
     return found
 
 
+def literal_bounds(root: Path) -> list[str]:
+    hits: list[str] = []
+    for path in sorted((root / "src" / "ui").rglob("*.cpp")):
+        for value in BIND_LITERAL.findall(path.read_text(encoding="utf-8", errors="replace")):
+            hits.append(f"{path.name}: bindContainer 用了字面量 \"{value}\"，应传 ContainerIds 常量")
+    return hits
+
+
+def literal_bounds(root: Path) -> list[str]:
+    hits: list[str] = []
+    for path in sorted((root / "src" / "ui").rglob("*.cpp")):
+        for value in BIND_LITERAL.findall(path.read_text(encoding="utf-8", errors="replace")):
+            hits.append(f'{path.name}: bindContainer 传了字面量 "{value}"，应传 ContainerIds 常量')
+    return hits
+
+
 def check(root: Path) -> tuple[list[str], list[str]]:
     known = known_ids(root)
     bound = bound_ids(root)
@@ -54,6 +73,10 @@ def check(root: Path) -> tuple[list[str], list[str]]:
     for name in sorted(REQUIRED):
         if name not in bound:
             problems.append(f"视图根未绑定容器：ContainerIds::{name}")
+    for name in sorted(bound):
+        if len(bound[name]) > 1:
+            problems.append(f"容器被绑定多次：ContainerIds::{name} 出现在 {'、'.join(bound[name])}")
+    problems.extend(literal_bounds(root))
     pending = sorted(name for name in known if name not in bound and name not in ROUTE_ONLY)
     return problems, pending
 
@@ -88,6 +111,26 @@ def self_test() -> int:
         print("self-test: 未发现缺失的必需容器", file=sys.stderr)
         return 1
 
+    # 重复绑定必须失败
+    other = root / "src" / "ui" / "Other.cpp"
+    other.write_text("void g() { bindContainer(home2, ContainerIds::Home); }\n", encoding="utf-8")
+    problems, _ = check(root)
+    if not any("多次" in item for item in problems):
+        print("self-test: 未发现重复绑定", file=sys.stderr)
+        return 1
+    other.unlink()
+
+    # 字面量绑定必须失败
+    src.write_text(
+        'void f() { bindContainer(home, ContainerIds::Home); '
+        'bindContainer(profiles, "view:profiles"); }\n',
+        encoding="utf-8",
+    )
+    problems, _ = check(root)
+    if not any("字面量" in item for item in problems):
+        print("self-test: 未发现字面量绑定", file=sys.stderr)
+        return 1
+    src.write_text(body, encoding="utf-8")
     src.write_text(body + "void g() { bindContainer(x, ContainerIds::Ghost); }\n", encoding="utf-8")
     problems, _ = check(root)
     if not any("Ghost" in p for p in problems):
