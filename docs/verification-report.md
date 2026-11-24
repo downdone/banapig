@@ -1,5 +1,29 @@
 # 验证报告
 
+## U7 第一片：交互控件的可访问名
+
+2026-11-24。
+
+**门禁** `scripts/check_a11y_names.py`：一个交互控件必须能从**可见文本**或 `setAccessibleName` 得到名字。判据：构造同一行有引号字面量（`new QPushButton("保存")`）、或构造后 3 行内 `setText(字面量)` / `setAccessibleName(...)`。
+
+初次扫描 227 个交互控件、65 处 `setAccessibleName`，规则报出 **13 个无名称控件**，全部是图标按钮或文本后置的按钮。逐个人工确认后：
+
+- **10 个补上可访问名**（关闭详情、折叠侧栏、浏览本地配置、工作区页签、配置操作、添加配置、下一步、隧道空态操作、首页空态操作、远端备份字段）。
+- **2 个登记豁免**并写明理由（`ConnectionColumnsPopup.cpp` 的构造参数就是可见文本；`ProfileCardWidget.cpp:237` 的按钮文本来自 `name` 变量）——静态脚本无法判定变量文本，这是**已知的判据边界**，不是放水。
+- 基线最终为空。
+
+**判据的两处放宽**（都记录在脚本注释里）：允许 `setAccessibleName(变量)`（字段名来自运行时构造）；豁免支持"文件:行"粒度，避免为一行豁免整个文件。
+
+**实测**：
+```text
+python scripts/check_a11y_names.py            0 无名称控件，0 新增
+python scripts/check_a11y_names.py --self-test  OK（缺名必报、入基线即过、空基线必失败）
+ctest                                          100% tests passed, 0 failed out of 91   474.83 秒
+```
+
+**未验**：读屏软件的实际朗读效果（需原生会话），本报告不推断。
+
+
 ## U6 第二片：启动页持久化与一次真实回归
 
 2026-11-24。

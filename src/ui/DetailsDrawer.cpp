@@ -34,7 +34,7 @@ DetailsDrawer::DetailsDrawer(QWidget* host) : QFrame(host), host_(host) {
     titles->addWidget(title_);
     titles->addWidget(subtitle_);
     header->addLayout(titles, 1);
-    auto* close = new QToolButton;
+    auto* close = new QToolButton; close->setAccessibleName(QStringLiteral("关闭详情"));
     close->setObjectName("drawerClose");
     close->setIcon(UiIcons::icon(UiIcons::Glyph::Close));
     close->setToolTip(QStringLiteral("关闭"));

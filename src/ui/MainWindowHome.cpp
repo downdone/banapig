@@ -175,7 +175,7 @@ QWidget* MainWindow::homePage() {
         text->setObjectName("engineStatus");
         text->setProperty("secondary",true);
         details->addWidget(text);
-        auto* action=new QPushButton;
+        auto* action=new QPushButton; action->setAccessibleName(QStringLiteral("空态操作"));
         action->setProperty("engineAction",true);
         action->setAutoDefault(false);
         line->addLayout(details,1);

@@ -112,7 +112,7 @@ QWidget* MainWindow::profilesPage() {
     quickImport_->setClearButtonEnabled(true);
     quickImport_->setAcceptDrops(false);
     fieldRow->addWidget(quickImport_,1);
-    auto* browse = new QToolButton(field);
+    auto* browse = new QToolButton(field); browse->setAccessibleName(QStringLiteral("浏览本地配置"));
     browse->setObjectName("profileBrowseImport");
     browse->setToolTip("选择 YAML 或 WireGuard CONF 文件");
     browse->setAccessibleName(browse->toolTip());

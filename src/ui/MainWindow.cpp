@@ -182,7 +182,7 @@ MainWindow::MainWindow(AppController* controller, QWidget* parent) : QMainWindow
     auto* brandHeader=new QWidget(sidebar); brandHeader->setObjectName("sidebarBrandHeader");
     auto* brandLayout=new QHBoxLayout(brandHeader); brandLayout->setContentsMargins(0,0,0,0); brandLayout->setSpacing(6);
     brandLayout->addWidget(makeBrandSignature(brandHeader,28,"sidebarBrand"),1);
-    auto* toggleSidebar=new QToolButton(brandHeader);
+    auto* toggleSidebar=new QToolButton(brandHeader); toggleSidebar->setAccessibleName(QStringLiteral("折叠或展开侧栏"));
     toggleSidebar->setObjectName("toggleSidebar"); toggleSidebar->setProperty("quiet",true);
     toggleSidebar->setFixedSize(32,32); toggleSidebar->setIconSize(QSize(17,17));
     toggleSidebar->setFocusPolicy(Qt::StrongFocus);

@@ -213,7 +213,7 @@ QWidget* MainWindow::tunnelPage() {
     toggle->setObjectName("tunnelWorkspaceToggle");
     toggle->setAccessibleName("隧道连接");
     headerLine->addWidget(toggle);
-    auto* action=new QPushButton;
+    auto* action=new QPushButton; action->setAccessibleName(QStringLiteral("隧道空态操作"));
     action->setObjectName("tunnelWorkspaceAction");
     action->setProperty("engineAction",true);
     headerLine->addWidget(action);

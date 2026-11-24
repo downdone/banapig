@@ -56,7 +56,7 @@ WebsiteTestsPage::WebsiteTestsPage(AppController* controller,QWidget* parent):QW
     setupReason->setObjectName("websiteSetupReason");
     setupReason->setAlignment(Qt::AlignLeft|Qt::AlignVCenter); setupReason->setWordWrap(true);
     setupLayout->addWidget(setupReason);
-    auto* next=new QPushButton;
+    auto* next=new QPushButton; next->setAccessibleName(QStringLiteral("下一步"));
     next->setObjectName("websiteNextStep"); next->setProperty("primary",true);
     setupLayout->addWidget(next,0,Qt::AlignLeft);
     connect(next,&QPushButton::clicked,this,[this] {

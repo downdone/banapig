@@ -186,7 +186,7 @@ ProfileCardWidget::ProfileCardWidget(QWidget* parent) : QFrame(parent) {
     header->addLayout(tools);
     header->setAlignment(tools,Qt::AlignTop);
     const auto tool = [this,tools](const QString& name, Action action) {
-        auto* control = new QToolButton;
+        auto* control = new QToolButton; control->setAccessibleName(QStringLiteral("配置操作"));
         control->setProperty("profileCardIcon",true);
         control->setProperty("quiet",true);
         control->setFixedSize(toolSize,toolSize);

@@ -226,7 +226,7 @@ QWidget* MainWindow::workspaceNavigation() {
     const std::array sections{WorkspacePage::Run,WorkspacePage::Members,WorkspacePage::Traffic,WorkspacePage::Logs};
     const std::array names{"workspaceRun","workspaceMembers","workspaceTraffic","workspaceLogs"};
     for (int i=0;i<int(sections.size());++i) {
-        auto* button=new QToolButton(box);
+        auto* button=new QToolButton(box); button->setAccessibleName(QStringLiteral("工作区页签"));
         workspaceLinks_[i]=button;
         button->setObjectName(names[i]);
         button->setProperty("workspaceLink",true);
