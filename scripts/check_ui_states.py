@@ -23,17 +23,10 @@ STATES = [
     "empty-none", "empty-filter", "loading", "content", "failed",
     "cancelled", "unavailable", "stale", "dirty", "disabled",
 ]
-# 只校验可绑定容器；路由状态（工作区 run/members）不在此列。
-CONTAINERS = [
-    "view:home", "view:overview", "view:profiles", "view:rules", "view:data",
-    "view:settings", "view:tunnel",
-    "data:traffic", "data:connections", "data:tests", "data:logs",
-    "settings:startup", "settings:network", "settings:engine", "settings:tools",
-    "settings:backup", "settings:tun", "settings:about", "settings:hotkeys",
-    "profile:source", "profile:versions", "profile:nodes", "profile:rules",
-    "profile:dns", "profile:chain", "profile:providers", "profile:compatibility",
-    "tray:menu",
-]
+import container_taxonomy as taxonomy
+
+# 矩阵的行 = 可绑定控件 + 设置任务（屏幕上的一屏）；工作区 Run/Members 是同一视图锚点，不单独成行。
+CONTAINERS = taxonomy.SCREEN_ROWS
 ROW = re.compile(r"^\|\s*`([^`]+)`\s*\|(.*)\|\s*$")
 OBJECT_NAME = re.compile(r'setObjectName\(\s*"([^"]+)"')
 

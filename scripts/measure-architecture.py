@@ -60,6 +60,8 @@ BASELINE: dict[str, int] = {
     "controller_direct_includes": 20,
     "error_codes_unwired": 6,
     "error_codes_unregistered": 0,
+    "ui_lower_includes": 12,
+    "ui_storage_includes": 0,
 }
 
 
@@ -214,6 +216,33 @@ def unregistered_producer_codes() -> list[str]:
     return sorted(missing)
 
 
+def ui_lower_includes() -> tuple[int, int]:
+    """界面层直接包含下层实现头的数量。
+
+    返回（去重后的下层头数，包含 storage/Storage.h 的文件数）。
+    下层 = storage / profile / platform / core / diagnostics；domain 与 app 是允许的契约层。
+    """
+    lower = {"storage", "profile", "platform", "core", "diagnostics"}
+    headers: set[str] = set()
+    storage_files = 0
+    include = re.compile(r'^\s*#\s*include\s+"([^"]+)"', re.MULTILINE)
+    for path in source_files():
+        try:
+            parts = path.resolve().relative_to(ROOT.resolve()).parts
+        except (ValueError, OSError):
+            continue
+        if len(parts) < 2 or parts[1] != "ui":
+            continue
+        text = path.read_text(encoding="utf-8", errors="replace")
+        for target in include.findall(text):
+            top = target.split("/", 1)[0]
+            if top in lower:
+                headers.add(target)
+            if target == "storage/Storage.h":
+                storage_files += 1
+    return len(headers), storage_files
+
+
 def debt_markers(files: list[Path]) -> dict[str, int]:
     """租约闸门直连点：应集中在 SessionGate 构造与适配器声明处（目标 ≤ 2）。"""
     calls = sum(
@@ -278,6 +307,7 @@ def collect() -> dict[str, int]:
     metrics["controller_direct_includes"] = direct_project_includes("src/app/AppController.h")
     metrics["error_codes_unwired"] = len(error_wiring(files))
     metrics["error_codes_unregistered"] = len(unregistered_producer_codes())
+    metrics["ui_lower_includes"], metrics["ui_storage_includes"] = ui_lower_includes()
     coverage = module_coverage(files)
     metrics["qobject_headers_without_impl"] = coverage["qobject_headers_without_impl"]
     metrics["files_over_600_lines"] = coverage["files_over_600_lines"]

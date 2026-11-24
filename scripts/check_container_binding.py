@@ -23,15 +23,12 @@ BIND = re.compile(r"bindContainer\(\s*[^,]+,\s*ContainerIds::(\w+)\s*\)")
 # 视图根：从功能编号能直达的最小单位。
 REQUIRED = {"Home", "Profiles", "Rules", "Data", "Settings", "Overview", "Tunnel"}
 
-# 这些标识是"路由状态"而不是独立控件：Run/Members 是同一视图的不同锚点，
-# 绑定它们会制造一个控件对应两个容器的假模型，因此不要求绑定。
-ROUTE_ONLY = {
-    "ProxyRun", "ProxyMembers", "TunnelRun", "TunnelMembers", "Infra",
-    # 设置任务不是独立控件：openSettingsTask 复用设置页、只按字段集过滤行，
-    # 绑定它们会把"同一页的不同筛选状态"当成不同容器。
-    "SettingsStartup", "SettingsNetwork", "SettingsEngine", "SettingsTools",
-    "SettingsBackup", "SettingsTun", "SettingsAbout", "SettingsHotkeys",
-}
+import container_taxonomy as taxonomy
+
+# 路由状态（工作区锚点、设置任务筛选）与 infra 不产生独立控件，见 taxonomy。
+_ROUTE_STATE_KEYS = {"".join(part.capitalize() for part in name.split(":"))
+                     for name in taxonomy.ROUTE_STATES}
+ROUTE_ONLY = _ROUTE_STATE_KEYS | {"ProxyRun", "ProxyMembers", "TunnelRun", "TunnelMembers", "Infra"}
 
 
 def known_ids(root: Path) -> dict[str, str]:
