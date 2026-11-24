@@ -58,6 +58,26 @@ struct LinkState {
     bool owns(LinkOwnership flag) const noexcept { return ownership.testFlag(flag); }
 };
 
+// 便捷查询：返回指定链路的投影，没有则 nullptr。UI 用它替代手写的字段判断。
+inline const LinkState* findLink(const QVector<LinkState>& links, LinkKind kind) noexcept {
+    for (const auto& link : links) {
+        if (link.kind == kind) return &link;
+    }
+    return nullptr;
+}
+
+// 系统代理是否由本程序接管；无投影时退回传入的兜底值。
+inline bool proxyOwnsSystemProxy(const QVector<LinkState>& links, bool fallback) noexcept {
+    const auto* proxy = findLink(links, LinkKind::Proxy);
+    return proxy ? proxy->owns(OwnsSystemProxy) : fallback;
+}
+
+// TUN 是否处于被接管状态（由本程序或外部）。
+inline bool proxyObservesTun(const QVector<LinkState>& links, bool fallback) noexcept {
+    const auto* proxy = findLink(links, LinkKind::Proxy);
+    return proxy ? proxy->owns(OwnsTun) : fallback;
+}
+
 // 稳定标识：日志、诊断导出与测试断言使用；不随界面文案变化。
 QString linkKindKey(LinkKind kind);
 QString linkSessionKey(LinkSession session);

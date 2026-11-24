@@ -161,7 +161,7 @@ void MainWindow::updateState() {
     // 首页状态点的颜色与字形同样交给 QSS：代码只声明状态，不写颜色与字号。
     const QString dotState = state.core == CoreState::Failed ? QString("error")
         : state.core == CoreState::Starting || state.core == CoreState::Stopping || state.proxy == ProxyState::Unknown ? QString("warning")
-        : state.ready && (state.proxy == ProxyState::Owned || state.tunObserved) ? QString("success")
+        : state.ready && (proxyOwnsSystemProxy(state.links, state.proxy == ProxyState::Owned) || proxyObservesTun(state.links, state.tunObserved)) ? QString("success")
         : state.ready ? QString("active") : QString("idle");
     statusDot_->setProperty("state", dotState);
     statusDot_->setPixmap(StatusShape::pixmap(dotState, statusDot_->devicePixelRatioF()));
@@ -176,8 +176,8 @@ void MainWindow::updateState() {
     const bool wireGuardOwnsRoutes=wg.value("active").toBool()||wg.value("cleanup_pending").toBool()||
         !wg.value("phase").toString().isEmpty();
     proxyEnabled_->setEnabled(!wireGuardOwnsRoutes && !state.busy && !state.exiting && !state.readOnly
-        && (activeProfileExists || state.proxy==ProxyState::Owned || state.tunObserved));
-    { const QSignalBlocker block(proxyEnabled_); proxyEnabled_->setChecked(state.proxy == ProxyState::Owned || state.tunObserved); }
+        && (activeProfileExists || proxyOwnsSystemProxy(state.links, state.proxy==ProxyState::Owned) || proxyObservesTun(state.links, state.tunObserved)));
+    { const QSignalBlocker block(proxyEnabled_); proxyEnabled_->setChecked(proxyOwnsSystemProxy(state.links, state.proxy == ProxyState::Owned) || state.tunObserved); }
     proxyEnabled_->setToolTip(wireGuardOwnsRoutes ? "隧道运行期间使用本地代理" :
         "代理总开关：接管系统代理（必要时先启动内核）；只影响遵循系统代理设置的应用。外部代理/PAC 需要确认接管。");
     autoStart_->setToolTip(!state.autoStartKnown ? "系统自启状态无法确认；应用设置时重新读取" : state.autoStartConflict ? "系统自启项指向其他路径，修改会被拒绝" : state.autoStartEnabled ? "系统当前已启用 Mlash 自启；勾选修改后点击应用" : "系统当前未启用 Mlash 自启；勾选修改后点击应用");
@@ -310,7 +310,7 @@ if (nodeList_)     nodeList_->setEnabled(!state.exiting); nodeCards_->setEnabled
     // 代理总开关（ADR 0048）：文案必须带动词与结果，执行中给出进行时；失败不在开关上虚报成功。
     // 内核启停不再是首页主控件，它只出现在「更多运行信息」与托盘。
     if (proxyMasterSwitch_) {
-        const bool on = state.proxy == ProxyState::Owned || state.tunObserved;
+        const bool on = proxyOwnsSystemProxy(state.links, state.proxy == ProxyState::Owned) || proxyObservesTun(state.links, state.tunObserved);
         const QString text = state.busy && proxyMasterSwitch_->property("pending").toBool()
             ? (on ? QString("正在关闭…") : QString("正在开启…")) : (on ? QString("关闭代理") : QString("开启代理"));
         if (proxyMasterSwitch_->text() != text) proxyMasterSwitch_->setText(text);
