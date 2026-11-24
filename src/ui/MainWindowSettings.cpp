@@ -76,7 +76,9 @@ void MainWindow::commitInstantSettings() {
     auto next=current;
     next.autoStart=autoStart_->isChecked(); next.silentStart=silentStart_->isChecked(); next.startCore=startCore_->isChecked();
     next.restoreProxy=restoreProxy_->isChecked(); next.lightweight=lightweight_->isChecked();
-    next.startupPage=startupPage_->currentData().toInt(); next.trayClick=trayClick_->currentData().toString();
+    next.startupPage=startupPage_->currentData().toInt();
+        // 只在启动页真正变化时写入路由键：否则 unchanged 判断会被新增字段打破，触发多余的一次应用。
+        if (next.startupPage != current.startupPage) { if (const auto key=routeKey(fromLegacyPage(next.startupPage)); !key.isEmpty()) next.startupRoute=key; } next.trayClick=trayClick_->currentData().toString();
     next.appearance=appearance_->currentData().toString(); next.textScale=textScale_->currentData().toInt(); next.windowChrome=windowChrome_->currentData().toString();
     const bool unchanged=next.autoStart==current.autoStart&&next.silentStart==current.silentStart&&next.startCore==current.startCore&&next.restoreProxy==current.restoreProxy&&next.lightweight==current.lightweight&&next.startupPage==current.startupPage&&next.trayClick==current.trayClick&&next.appearance==current.appearance&&next.textScale==current.textScale&&next.windowChrome==current.windowChrome&&next.testUrl==current.testUrl;
     if (unchanged) return;

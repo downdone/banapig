@@ -1,5 +1,27 @@
 # 验证报告
 
+## U6 第二片：启动页持久化与一次真实回归
+
+2026-11-24。
+
+**新增持久化键**：`Settings.startupRoute`（路由键），存储层只当**不透明字符串**读写——路由解析在 `ui` 层，存储层不得反向依赖。
+
+**启动恢复**：`GuiHost::show(-1)` 优先用 `startup_route` 解析并校验可路由性，失败或缺失时按 `startup_page` 的历史语义回退（0→总览、2→代理成员、其余 `fromLegacyPage`）。旧配置文件行为不变。
+
+**写入**：设置页保存时，仅当启动页**真正变化**才写入对应的路由键；旧字段保留供旧版本读取。
+
+**一次真实回归**：加上这个改动后，`AppearancePrefsTests::draftApplyFailureAndPersistence` 开始稳定失败（`generation` 期望 1、实际 2，单跑必现）。用 `git stash` 对照确认是本次改动引入。
+
+根因：设置保存路径先构造 `next=settings`，再逐字段赋值，然后用一串字段比较判断 `unchanged`。无条件写入 `startupRoute` 让"未变化"变成"有变化"，于是多触发一次应用，`generation` 自增。**新增持久化字段会悄悄改变"是否变化"的判断**——这是这类字段比较式代码的典型陷阱。修复为"仅在启动页变化时写入"，并保留原判断链。
+
+**验证**：
+```text
+mlash_appearance_prefs_tests draftApplyFailureAndPersistence   通过（修复前必现失败）
+mlash_tests startupRouteRoundTripsAndLegacyFallsBack          通过（新键往返 + 旧配置回退）
+ctest   100% tests passed, 0 failed out of 89   476.28 秒
+```
+
+
 ## U6 第一片：路由键（可往返的唯一表示）
 
 2026-11-24。

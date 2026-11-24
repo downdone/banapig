@@ -64,6 +64,8 @@ struct Settings {
     QString logLevel = "warning";
     QString testUrl = "https://www.gstatic.com/generate_204";
     int startupPage = 0;
+    // 新写入用路由键；旧文件只有 startup_page 时按它回退。存储层只当不透明字符串。
+    QString startupRoute;
     QString trayClick = "show", ipv6Mode = "source", unifiedDelayMode = "source";
     QString activeProfile;
     QString corePath;

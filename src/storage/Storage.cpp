@@ -100,6 +100,7 @@ QJsonObject Settings::toJson() const {
     return {{"schema_version", 2}, {"auto_start", autoStart}, {"silent_start", silentStart},
         {"start_core_on_launch", startCore}, {"restore_proxy_on_launch", restoreProxy},
         {"desired_proxy_enabled", desiredProxy}, {"lightweight_mode", lightweight}, {"tun_enabled",tunEnabled},{"tun_stack",tunStack},{"tun_strict_route",tunStrictRoute},{"tun_mtu",tunMtu},{"tun_dns_hijack",tunDnsHijack},{"tun_exclude_routes",QJsonArray::fromStringList(tunExcludeRoutes)}, {"mixed_port", mixedPort}, {"log_level", logLevel},
+        {"startup_route", startupRoute},
         {"active_profile_id", activeProfile}, {"core_path", corePath}, {"previous_core_path",previousCorePath}, {"core_history",history}, {"test_url", testUrl}, {"startup_page",startupPage},
         {"tray_click",trayClick},{"ipv6_mode",ipv6Mode},{"unified_delay_mode",unifiedDelayMode},{"website_targets",websiteTargets},{"hotkeys",hotkeys},{"connection_view",connectionView},{"appearance",appearance},{"window_chrome",windowChrome},{"text_scale",textScale},{"home_probe_seconds",homeProbeSeconds},{"proxy_bypass",proxyBypass},{"remote_backup",remoteBackup},{"local_backup",localBackup}};
 }
@@ -117,7 +118,7 @@ Settings Settings::fromJson(const QJsonObject& o) {
     s.previousCorePath=o.value("previous_core_path").toString();
     for (const auto& entry:o.value("core_history").toArray()) s.coreHistory.append(CoreHistoryEntry::fromJson(entry.toObject()));
     s.testUrl = o.value("test_url").toString(s.testUrl);
-    s.startupPage=o.value("startup_page").toInt(0); s.trayClick=o.value("tray_click").toString("show");
+    s.startupPage=o.value("startup_page").toInt(0); s.startupRoute=o.value("startup_route").toString(); s.trayClick=o.value("tray_click").toString("show");
     s.ipv6Mode=o.value("ipv6_mode").toString("source"); s.unifiedDelayMode=o.value("unified_delay_mode").toString("source");
     s.websiteTargets = o.value("website_targets").toArray();
     s.hotkeys = o.value("hotkeys").toObject();

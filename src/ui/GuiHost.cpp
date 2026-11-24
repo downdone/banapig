@@ -12,10 +12,18 @@ void GuiHost::show(int page) {
     if (page<0) {
         if (window_&&!retiring_) route_=window_->currentRoute();
         else if (!routeKnown_) {
-            const int startup=controller_->settings().startupPage;
-            if (startup==0) route_=Route{ViewIds::Overview};
-            else if (startup==2) route_=workspaceRoute(WorkspaceArea::Proxy,WorkspacePage::Members);
-            else route_=fromLegacyPage(startup);
+            // 新写入用路由键；旧配置没有这个键时，按 startup_page 的历史语义回退。
+            const auto& settings=controller_->settings();
+            bool restored=false;
+            if (!settings.startupRoute.isEmpty())
+                if (const auto parsed=routeFromKey(settings.startupRoute))
+                    if (isRoutableView(*parsed)) { route_=*parsed; restored=true; }
+            if (!restored) {
+                const int startup=settings.startupPage;
+                if (startup==0) route_=Route{ViewIds::Overview};
+                else if (startup==2) route_=workspaceRoute(WorkspaceArea::Proxy,WorkspacePage::Members);
+                else route_=fromLegacyPage(startup);
+            }
         }
     }
     else route_ = fromLegacyPage(page);

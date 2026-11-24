@@ -106,6 +106,7 @@ private slots:
     void privateAddresses();
     void downloadRedirectAndSize();
     void downloadPolicyRouteAndProtection();
+    void startupRouteRoundTripsAndLegacyFallsBack();
     void stateCarriesTheLinkProjection();
     void fakeCoreLifecycleAndValidation();
     void slowValidationTimeoutAndCancel();
@@ -628,6 +629,22 @@ void EngineTests::downloadPolicyRouteAndProtection() {
     controller.importUrl("Must not fall back", QUrl("https://example.invalid/config"), policy); QTRY_COMPARE(finished.size(), 1); QVERIFY(!finished[0][0].toBool()); QCOMPARE(controller.profiles().size(), 1); QCOMPARE(controller.profiles()[0].candidate, profile.candidate); QCOMPARE(platform->writes, 0);
     controller.updateProfilePolicy(profile.id, false, 12, invalid); QTRY_COMPARE(finished.size(), 2); QVERIFY(!finished[1][0].toBool()); QCOMPARE(controller.profiles()[0].download.toJson(), policy.toJson());
 }
+void EngineTests::startupRouteRoundTripsAndLegacyFallsBack() {
+    QTemporaryDir data; ProfileStore store(data.path(),createPlatformServices()); QVERIFY(store.load().result.ok);
+    Settings settings; settings.startCore=false; settings.startupPage=7;
+    settings.startupRoute=QStringLiteral("data:tests");
+    QVERIFY(store.save(settings,{}).ok);
+    const auto reloaded=store.load(); QVERIFY(reloaded.result.ok);
+    QCOMPARE(reloaded.settings.startupRoute,QStringLiteral("data:tests"));
+    QCOMPARE(reloaded.settings.startupPage,7);
+    // 旧文件只有 startup_page：不得被新键影响，仍按旧语义。
+    Settings legacy; legacy.startCore=false; legacy.startupPage=4; legacy.startupRoute.clear();
+    QVERIFY(store.save(legacy,{}).ok);
+    const auto back=store.load(); QVERIFY(back.result.ok);
+    QVERIFY(back.settings.startupRoute.isEmpty());
+    QCOMPARE(back.settings.startupPage,4);
+}
+
 void EngineTests::stateCarriesTheLinkProjection() {
     QTemporaryDir data; AppController controller(data.path(),true);
     QSignalSpy initialized(&controller,&AppController::initialized);
