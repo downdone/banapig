@@ -1,5 +1,31 @@
 # 验证报告
 
+## U7 第二片：界面状态矩阵
+
+2026-11-24。
+
+**产物**：`docs/design/ui-state-matrix.md` —— 28 个可绑定容器 × 10 个状态（空-无对象 / 空-无匹配 / 加载 / 内容 / 失败 / 取消 / 未就绪 / 过期 / 脏 / 禁用），共 280 格，每格给出真实选择器或"不适用的理由"。
+
+**门禁** `scripts/check_ui_states.py`：
+- 容器行齐全（与 `ContainerIds` 对齐）；
+- 每行十格、取值只能是 `impl:<选择器>` 或 `N/A:<理由>`；
+- `impl:` 的选择器必须在界面代码里真实存在；
+- `N/A:待评审` 计入待办，只许减少（棘轮）。
+
+**门禁立刻抓到我自己编造的选择器**：首版矩阵里 `emptyMatch`、`settingsFeedback`、`connectionTable`、`recordHotkey` 等十几个名字是我按语义"猜"的，源码里并不存在。逐个替换为真实名字或改成如实的 `N/A:<理由>`。
+
+**一处判据放宽**：选择器索引从"只看 `setObjectName("x")` 字面量"放宽为"界面里出现的标识字面量"——因为 `overviewProxyStatus` 这类名字是通过 `addSummary(..., "overviewProxyStatus")` 传给辅助函数、在内部 `setObjectName` 的，只看直接调用会误判为不存在。
+
+**如实记录边界**：门禁只验证**引用完整性**，不能判断"这个选择器是否真的代表该状态"。这一点写进了矩阵文档，避免后续把"门禁通过"当成"语义正确"。
+
+**实测**：
+```text
+python scripts/check_ui_states.py            28 容器 × 10 态，0 待评审，0 findings
+python scripts/check_ui_states.py --self-test  OK
+ctest                                        100% tests passed, 0 failed out of 93   467.26 秒
+```
+
+
 ## U9 依赖收敛：校验与身份函数归位 domain
 
 2026-11-24。
