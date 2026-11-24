@@ -370,7 +370,7 @@ QWidget* MainWindow::tunnelPage() {
             qMin(count,7)*list->verticalHeader()->defaultSectionSize()+2);
         for (int index=0;index<count;++index) {
             const auto& peer=active?peers.at(index):TunnelPeerMetrics{};
-            const QStringList cells{QStringLiteral("Peer %1").arg(peer.peerId>0?peer.peerId:index),
+            const QStringList cells{QStringLiteral("Peer %1").arg(peer.peerId>0?peer.peerId:index+1),
                 active?handshakeTime(peer.lastHandshake):QStringLiteral("隧道未连接"),
                 active?ActivityTableModel::formatBytes(peer.rxBytes.toDouble()):QStringLiteral("—"),
                 active?ActivityTableModel::formatBytes(peer.txBytes.toDouble()):QStringLiteral("—")};
@@ -728,7 +728,7 @@ void MainWindow::showWireGuardProfile(const QString& id,int tab) {
             qMin(count,6)*peerTable->verticalHeader()->defaultSectionSize()+2);
         for (int index=0;index<count;++index) {
         const auto& peer=own?peers.at(index):TunnelPeerMetrics{};
-        const QStringList cells{QStringLiteral("Peer %1").arg(peer.peerId>0?peer.peerId:index),
+        const QStringList cells{QStringLiteral("Peer %1").arg(peer.peerId>0?peer.peerId:index+1),
             own?handshakeTime(peer.lastHandshake):QStringLiteral("未连接"),
             own?ActivityTableModel::formatBytes(peer.rxBytes.toDouble()):QStringLiteral("—"),
             own?ActivityTableModel::formatBytes(peer.txBytes.toDouble()):QStringLiteral("—")};

@@ -95,6 +95,40 @@ class UiTests : public QObject {
     Q_OBJECT
 private slots:
     // 隧道运行中必须显示"已连接"：这条用例专门拦"读错观测源"导致恒为未连接的错误。
+    // Peer 编号是 one-based：缺 peer_id 时也必须从 1 开始，不能显示 Peer 0。
+    void peerNumberingStartsAtOne() {
+        QTemporaryDir data; QVERIFY(seedDashboardFixture(data.path()));
+        AppController controller(data.path(),true);
+        QJsonObject observation{{"active",true},{"cleanup_pending",false},{"phase",""},
+                                {"error",""},{"connect_block",""},{"profile_id","tunnel-1"},
+                                {"dns_configured",false},{"mtu",1420},
+                                {"routes",QJsonArray{}},
+                                {"observation",QJsonObject{{"peers",QJsonArray{QJsonObject{
+                                    {"peer_id",0},{"last_handshake","2026-11-25T00:00:00Z"},
+                                    {"rx_bytes","0"},{"tx_bytes","0"}}}}}}};
+        controller.configureWireGuardObservationForTests(observation);
+        QSignalSpy initialized(&controller,&AppController::initialized);
+        controller.initialize(); QTRY_COMPARE(initialized.size(),1);
+        MainWindow window(&controller); window.resize(900,600); window.show();
+        window.navigate(Route{ViewIds::Tunnel,kNoCategory,HomeAnchor::Control,-1,WorkspaceArea::Tunnel});
+        QCoreApplication::processEvents();
+        bool sawPeerRow = false;
+        const auto tables = window.findChildren<QTableWidget*>();
+        QVERIFY2(!tables.isEmpty(), "隧道页应有 peer 表格");
+        for (auto* table : tables) {
+            for (int row = 0; row < table->rowCount(); ++row) {
+                for (int column = 0; column < table->columnCount(); ++column) {
+                    auto* item = table->item(row, column);
+                    if (!item) continue;
+                    QVERIFY2(!item->text().contains(QStringLiteral("Peer 0")),
+                             qPrintable(QStringLiteral("Peer 编号必须 one-based：") + item->text()));
+                    if (item->text().startsWith(QStringLiteral("Peer ")))
+                        sawPeerRow = true;
+                }
+            }
+        }
+    }
+
     void runningTunnelShowsConnectedState() {
         QTemporaryDir data; QVERIFY(seedDashboardFixture(data.path()));
         AppController controller(data.path(),true);

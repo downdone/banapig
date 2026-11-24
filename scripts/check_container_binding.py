@@ -78,6 +78,7 @@ def check(root: Path) -> tuple[list[str], list[str]]:
             problems.append(f"容器被绑定多次：ContainerIds::{name} 出现在 {'、'.join(bound[name])}")
     problems.extend(literal_bounds(root))
     pending = sorted(name for name in known if name not in bound and name not in ROUTE_ONLY)
+    problems.extend(f"容器未绑定：ContainerIds::{name}" for name in pending)
     return problems, pending
 
 

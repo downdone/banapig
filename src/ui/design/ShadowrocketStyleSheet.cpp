@@ -81,8 +81,7 @@ QString templateStyleSheet() {
         QPushButton[controlRow="true"]:pressed { background: @Pressed; }
         QPushButton[controlRow="true"][expanded="true"] { background: @Selection; }
         QPushButton[controlRow="true"][keyboardFocus="true"]:focus { border: 1px solid @Focus; }
-        QWidget#homeInlineStat { border: none; }
-        QToolButton#homeStatDetails { color: @Brand; }
+                QToolButton#homeStatDetails { color: @Brand; }
         QLabel#currentMember { font-size: @BodyPoints; font-weight: 600; }
         QLabel#secondaryText, QLabel[secondary="true"] { color: @Secondary; font-size: @CaptionPoints; }
         QLabel#statusDot[state="success"] { color: @Success; }
