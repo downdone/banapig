@@ -25,7 +25,13 @@ REQUIRED = {"Home", "Profiles", "Rules", "Data", "Settings", "Overview", "Tunnel
 
 # 这些标识是"路由状态"而不是独立控件：Run/Members 是同一视图的不同锚点，
 # 绑定它们会制造一个控件对应两个容器的假模型，因此不要求绑定。
-ROUTE_ONLY = {"ProxyRun", "ProxyMembers", "TunnelRun", "TunnelMembers", "Infra"}
+ROUTE_ONLY = {
+    "ProxyRun", "ProxyMembers", "TunnelRun", "TunnelMembers", "Infra",
+    # 设置任务不是独立控件：openSettingsTask 复用设置页、只按字段集过滤行，
+    # 绑定它们会把"同一页的不同筛选状态"当成不同容器。
+    "SettingsStartup", "SettingsNetwork", "SettingsEngine", "SettingsTools",
+    "SettingsBackup", "SettingsTun", "SettingsAbout", "SettingsHotkeys",
+}
 
 
 def known_ids(root: Path) -> dict[str, str]:

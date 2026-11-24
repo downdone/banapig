@@ -1,5 +1,24 @@
 # 验证报告
 
+## U3a 第三片：托盘容器与设置任务的分类修正
+
+2026-11-24。
+
+**托盘菜单已绑定**：`tray:menu` 是窗口树之外的容器（`QMenu` 成员，父对象不是窗口），因此把绑定 API 从 `QWidget*` 放宽到 `QObject*`，并给 `TrayController` 加只读访问器 `menu()` 供测试与诊断定位。用例 `trayMenuContainerIsAddressable` 断言可按标识找到。
+
+**设置任务不是独立控件**：`openSettingsTask` 复用设置页、只按字段集过滤行（`MainWindowSettings.cpp:355-365`），没有第二份控件。把它们当容器绑定会造出"同一页的不同筛选状态 = 不同容器"的假模型。因此 8 个 `settings:*` 与 4 个工作区标识一并归入 `ROUTE_ONLY`。
+
+**当前口径**：33 个标识 = 28 可绑定（视图 7 + 数据 4 + 配置任务 8 + 设置 8 + 托盘 1）+ 13 路由状态与 `infra`... 实际为：已绑定 12（视图 7 + 数据 4 + 托盘 1），待绑定 8（配置任务），路由状态 13（工作区 4 + 设置 8 + `infra`）。
+
+**实测**：
+```text
+python scripts/check_container_binding.py   0 findings，8 未绑定（全部是配置任务）
+ctest                                       100% tests passed, 0 failed out of 87   472.36 秒
+```
+
+下一片：8 个配置任务容器（`profile:*`），它们在 `openProfileTask` 的按需 lambda 里创建，需要在构造点绑定并补"未打开为空 / 打开后存在"的双向断言。
+
+
 ## U3a 第二片：数据页签绑定与"路由状态"口径修正
 
 2026-11-24。

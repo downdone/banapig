@@ -10,34 +10,34 @@ constexpr const char* kBindingProperty = "mlashContainerId";
 
 } // namespace
 
-void bindContainer(QWidget* widget, const char* id) {
+void bindContainer(QObject* widget, const char* id) {
     if (!widget || !id || !*id) return;
     widget->setProperty(kBindingProperty, QString::fromUtf8(id));
 }
 
-QWidget* containerWidget(QWidget* root, const char* id) {
+QObject* containerWidget(QObject* root, const char* id) {
     if (!root || !id) return nullptr;
     const auto wanted = QString::fromUtf8(id);
     if (root->property(kBindingProperty).toString() == wanted) return root;
-    const auto found = root->findChildren<QWidget*>();
+    const auto found = root->findChildren<QObject*>();
     for (auto* widget : found) {
         if (widget->property(kBindingProperty).toString() == wanted) return widget;
     }
     return nullptr;
 }
 
-QStringList boundContainerIds(QWidget* root) {
+QStringList boundContainerIds(QObject* root) {
     QStringList ids;
     if (!root) return ids;
     QSet<QString> seen;
-    const auto record = [&ids, &seen](QWidget* widget) {
+    const auto record = [&ids, &seen](QObject* widget) {
         const auto id = widget->property(kBindingProperty).toString();
         if (id.isEmpty() || seen.contains(id)) return;
         seen.insert(id);
         ids.append(id);
     };
     record(root);
-    for (auto* widget : root->findChildren<QWidget*>()) record(widget);
+    for (auto* widget : root->findChildren<QObject*>()) record(widget);
     return ids;
 }
 

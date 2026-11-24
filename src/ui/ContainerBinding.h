@@ -8,17 +8,18 @@
 
 #include <QString>
 #include <QStringList>
+#include <QObject>
 #include <QWidget>
 
 namespace mlash::ui {
 
 // 把一个控件登记为界面容器。id 必须是 ContainerIds 里的常量。
-void bindContainer(QWidget* widget, const char* id);
+void bindContainer(QObject* widget, const char* id);
 
 // 查某个容器标识对应的控件；未绑定返回 nullptr。
-QWidget* containerWidget(QWidget* root, const char* id);
+QObject* containerWidget(QObject* root, const char* id);
 
 // 列出 root 子树里已绑定的容器标识（去重、按登记顺序）。
-QStringList boundContainerIds(QWidget* root);
+QStringList boundContainerIds(QObject* root);
 
 } // namespace mlash::ui

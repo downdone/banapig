@@ -1,5 +1,7 @@
 #include "app/AppController.h"
 #include "TrayController.h"
+#include "ContainerBinding.h"
+#include "ContainerIds.h"
 #include "StatusSentence.h"
 #include "FeedbackSync.h"
 #include "NodePresentation.h"
@@ -108,6 +110,7 @@ TrayController::TrayController(AppController* controller, QObject* parent)
     : QObject(parent), controller_(controller), tray_(this), available_(QSystemTrayIcon::isSystemTrayAvailable()) {
     WidgetStyle::install();
     tray_.setContextMenu(&menu_);
+    ui::bindContainer(&menu_, ContainerIds::TrayMenu);
     groupDwell_.setSingleShot(true); groupDwell_.setInterval(300);
     connect(&groupDwell_,&QTimer::timeout,this,[this] { if (autoTestGroups_ && activeGroupMenu_ && activeGroupMenu_->isVisible()) controller_->testTrayGroup(activeGroupMenu_->property("groupName").toString()); });
     connect(&menu_,&QMenu::aboutToHide,this,[this] { groupDwell_.stop(); activeGroupMenu_=nullptr; controller_->cancelTrayTests(); });

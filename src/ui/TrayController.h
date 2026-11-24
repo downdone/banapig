@@ -19,6 +19,8 @@ public:
     QString activeProfileName() const;
     QString visualKey() const { return visualKey_; }
     qint64 measureMenuPreparation();
+    // 只读访问器：容器绑定与诊断需要拿到菜单本体（它不在窗口树里）。
+    QMenu* menu() const { return const_cast<QMenu*>(&menu_); }
 signals:
     void exitRequested();
     void showWindow();

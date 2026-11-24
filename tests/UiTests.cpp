@@ -1432,6 +1432,18 @@ private slots:
     // 有实时投影时以投影为准，无投影时回落到字段；投影由控制器现算，不会过期。
     // 容器必须可按标识寻址：这是"从功能定位到代码"的下半段。
     // 数据页签的四个容器同样要能按标识找到。
+    // 托盘菜单是窗口树之外的容器，也要能按标识找到。
+    void trayMenuContainerIsAddressable() {
+        QTemporaryDir data; AppController controller(data.path(),true);
+        QSignalSpy initialized(&controller,&AppController::initialized);
+        controller.initialize(); QTRY_COMPARE(initialized.size(),1);
+        TrayController tray(&controller);
+        QObject* menu=tray.menu();
+        QVERIFY(menu);
+        QVERIFY(ui::containerWidget(menu,ContainerIds::TrayMenu)!=nullptr);
+        QVERIFY(ui::boundContainerIds(menu).contains(QString::fromUtf8(ContainerIds::TrayMenu)));
+    }
+
     void dataTabContainersAreAddressable() {
         QTemporaryDir data; AppController controller(data.path(),true);
         QSignalSpy initialized(&controller,&AppController::initialized);
