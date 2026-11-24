@@ -140,18 +140,6 @@ void MainWindow::showStatusAlarm() {
 }
 void MainWindow::updateState() {
     const auto& state = controller_->state();
-    if (statusLine1_ && statusLine2_ && statusHintDot_) {
-        const auto sentence = statusSentence(statusFacts(state, controller_->settings(), activeProfileName()));
-        statusLine1_->setText(sentence.line1); statusLine2_->setText(sentence.line2);
-        statusLine1_->setToolTip(sentence.line1); statusLine2_->setToolTip(sentence.line2);
-        // 状态点颜色由 QSS 状态选择器承担，不在代码里拼样式（分层设计 6.3 规则 7）。
-        // 形状 + 颜色双通道（P7）：颜色仍由 property 驱动 QSS，形状由 StatusShape 绘制。
-        statusHintDot_->setProperty("state", sentence.accent);
-        statusHintDot_->setPixmap(StatusShape::pixmap(sentence.accent, statusHintDot_->devicePixelRatioF()));
-        statusHintDot_->style()->unpolish(statusHintDot_); statusHintDot_->style()->polish(statusHintDot_);
-        statusButton_->setToolTip(sentence.line1 + QChar(10) + sentence.line2);
-        statusButton_->setAccessibleDescription(sentence.line1 + " " + sentence.line2);
-    }
     if (state.core == CoreState::Starting) model_.clearDelays();
     // 运行细节统一由固定状态栏和诊断入口承载，不塞进首页控制行。
     QString title = state.ready ? "内核运行中" : state.core==CoreState::Running ? "正在确认内核" : "内核已停止";
@@ -163,10 +151,6 @@ void MainWindow::updateState() {
         : state.core == CoreState::Starting || state.core == CoreState::Stopping || state.proxy == ProxyState::Unknown ? QString("warning")
         : state.ready && ((state.proxy == ProxyState::Owned || state.tunObserved)) ? QString("success")
         : state.ready ? QString("active") : QString("idle");
-    statusDot_->setProperty("state", dotState);
-    statusDot_->setPixmap(StatusShape::pixmap(dotState, statusDot_->devicePixelRatioF()));
-    statusDot_->style()->unpolish(statusDot_); statusDot_->style()->polish(statusDot_);
-    statusDot_->setToolTip(title); statusDot_->setAccessibleName(StatusShape::accessibleName(dotState));
     for (auto* widget : mutations_) widget->setEnabled(!state.busy && !state.exiting && !state.readOnly);
     nodeList_->setEnabled(!state.exiting); nodeCards_->setEnabled(!state.exiting);
     // 连接是用户意图；Controller 在必要时自行启动内核并处理回滚。
@@ -181,7 +165,6 @@ void MainWindow::updateState() {
     proxyEnabled_->setToolTip(wireGuardOwnsRoutes ? "隧道运行期间使用本地代理" :
         "代理总开关：接管系统代理（必要时先启动内核）；只影响遵循系统代理设置的应用。外部代理/PAC 需要确认接管。");
     autoStart_->setToolTip(!state.autoStartKnown ? "系统自启状态无法确认；应用设置时重新读取" : state.autoStartConflict ? "系统自启项指向其他路径，修改会被拒绝" : state.autoStartEnabled ? "系统当前已启用 Mlash 自启；勾选修改后点击应用" : "系统当前未启用 Mlash 自启；勾选修改后点击应用");
-    for (auto* control : proxyModes_) { const QSignalBlocker block(control); control->setChecked(control->property("mode").toString() == state.mode); control->setEnabled(state.ready && !state.busy && !state.exiting && !state.readOnly); }
     refreshStatusSegments();
     // 「最近操作」段不再被 lastError 覆盖：告警有自己的段（P4.1 / N10）。
     if (feedbackError_.isEmpty() && !recentFeedback_ && noticeOperation_ == OperationId::Unspecified && !state.busy) { message_->clear(); message_->setToolTip({}); }
@@ -309,18 +292,6 @@ if (rulesSkeleton_)             rulesSkeleton_->setVisible(loading);
 if (nodeList_)     nodeList_->setEnabled(!state.exiting); nodeCards_->setEnabled(!state.exiting);
     // 代理总开关（ADR 0048）：文案必须带动词与结果，执行中给出进行时；失败不在开关上虚报成功。
     // 内核启停不再是首页主控件，它只出现在「更多运行信息」与托盘。
-    if (proxyMasterSwitch_) {
-        const bool on = proxyOwnsSystemProxy(state.links, state.proxy == ProxyState::Owned) || proxyObservesTun(state.links, state.tunObserved);
-        const QString text = state.busy && proxyMasterSwitch_->property("pending").toBool()
-            ? (on ? QString("正在关闭…") : QString("正在开启…")) : (on ? QString("关闭代理") : QString("开启代理"));
-        if (proxyMasterSwitch_->text() != text) proxyMasterSwitch_->setText(text);
-        const bool usable = !state.busy && !state.exiting && !state.readOnly && !state.activeProfile.isEmpty();
-if (proxyMasterSwitch_)         proxyMasterSwitch_->setEnabled(usable);
-        proxyMasterSwitch_->setToolTip(on ? "撤销系统代理与 TUN 接管；内核继续运行。"
-                                         : "让设置允许的接管方式生效；内核未运行时会先启动内核。");
-        proxyMasterSwitch_->setAccessibleDescription(statusSentence(statusFacts(state, controller_->settings(), activeProfileName())).line1);
-        if (!state.busy) proxyMasterSwitch_->setProperty("pending", false);
-    }
     const auto group = controller_->proxies().value(selectedGroup_).toObject(); const auto type = group.value("type").toString();
     // 「选中了哪个成员」取决于当前显示的视图：行列表看 NodeRowModel 的成员行（组头不算），
     // 卡片视图看过滤模型的当前项。两者共用同一套动作启用条件。

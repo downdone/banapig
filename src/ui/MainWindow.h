@@ -198,10 +198,6 @@ private:
     // K3：节点详情的右侧抽屉。
     QPointer<QWidget> detailsDrawer_;
     Route route_;
-    QToolButton* statusButton_ = nullptr;   // 侧栏常驻状态条，单击回首页控制区
-    QLabel* statusHintDot_ = nullptr;
-    QLabel* statusLine1_ = nullptr;
-    QLabel* statusLine2_ = nullptr;
     QPointer<QWidget> homeScroll_;  // 首页唯一滚动容器，供锚点滚动使用
     QStackedWidget* proxyPages_ = nullptr;
     ProxyNodesPage* proxyNodesPage_ = nullptr;
@@ -223,7 +219,7 @@ private:
     QStringList pageFeedback_;   // 按页面序号缓存，切回该页时可见
     QString connectionFeedback_;  // 连接页当前操作的结论（与采样状态并存）
     OperationId noticeOperation_ = OperationId::Unspecified;
-    QLabel *proxyProfileHint_, *statusDot_;
+    QLabel *proxyProfileHint_;
     QComboBox* profilesCombo_;
     QLabel *message_, *groupHint_;
     QLabel *homeCurrentNode_ = nullptr, *homeTakeoverStatus_ = nullptr;
@@ -232,18 +228,15 @@ private:
     // 构造顺序敏感：这些指针在页面构造里赋值，updateActions 会在构造中调用，
     // 所以未赋值时必须是 nullptr 而不是堆垃圾（H3 曾因漏初始化 cancelTestAction_ 崩溃）。
     QAction *coreAction_ = nullptr, *testSelectedAction_ = nullptr, *cancelTestAction_ = nullptr;
-    QList<QPushButton*> proxyModes_;
     // 节点区的动作都收在「更多」溢出菜单里（ui-layered-design.md:622）。
     QAction *automaticAction_ = nullptr, *locateAction_ = nullptr, *recentNodes_ = nullptr,
         *backGroup_ = nullptr, *enterGroup_ = nullptr, *memberSort_ = nullptr;
     QPushButton *closeConnection_, *connectionPause_;
-    QPushButton *proxyMasterSwitch_ = nullptr;   // 更多运行信息里的代理总开关（ADR 0048）
     QLabel* homeControlHint_ = nullptr;          // 控制区：代理开关/切换的对象内结果
     QLabel* nodeGroupHint_ = nullptr;            // 节点区：选中策略组的选路说明
     // 首页控制区（H1）：三行的标签与动作，文案由 updateHome 统一写入。
     QLabel* homeRouteValue_ = nullptr;           // 第 2 行：当前路由方式
     QPushButton* homeRouteRow_ = nullptr;        // 第 2 行：整行点击弹出路由方式浮层
-    QLabel* homeInlineStat_ = nullptr;           // 列表底部一行摘要
     QToolButton* homeCoreToggle_ = nullptr;      // 抽屉：内核单独启停
     QLabel* homeRuntimeHead_ = nullptr;          // 抽屉：内核 / 接管 / 运行版本明细
     QPointer<QWidget> rulesSkeleton_;            // 内核实际规则读取中的骨架占位

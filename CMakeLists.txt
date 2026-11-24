@@ -259,7 +259,7 @@ add_executable(mlash_domain_contract_tests tests/DomainContractTests.cpp)
     add_test(NAME prototype_ui_tests COMMAND mlash_ui_tests prototypeSystemPagesAndResponsiveInspector -o "${CMAKE_BINARY_DIR}/prototype-ui-tests.xml,xml")
     set_tests_properties(prototype_ui_tests PROPERTIES TIMEOUT 60 ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
     add_test(NAME navigation_contract_tests COMMAND mlash_ui_tests
-        routesCarryHomeAnchorAndSettingsCategory titleSlotIsSingleAndWindowTitleFollowsRoute sidebarStatusIsPermanentAndSharesTrayWording
+        routesCarryHomeAnchorAndSettingsCategory titleSlotIsSingleAndWindowTitleFollowsRoute
         -o "${CMAKE_BINARY_DIR}/navigation-contract-tests.xml,xml")
     set_tests_properties(navigation_contract_tests PROPERTIES TIMEOUT 30 ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
     add_test(NAME ui_interactions COMMAND mlash_ui_tests currentGroupSelectionAndNativePreview -o "${CMAKE_BINARY_DIR}/ui-tests.xml,xml")

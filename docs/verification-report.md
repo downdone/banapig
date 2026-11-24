@@ -1,5 +1,34 @@
 # 验证报告
 
+## U8 死元素清理
+
+2026-11-24。删除五处"有界面、无来源"的元素，全部永久隐藏或从未创建。
+
+| 元素 | 原状 | 处置 |
+|---|---|---|
+| `proxyMasterSwitch_` | 声明后在 `if (proxyMasterSwitch_)` 里更新，但**从未创建** | 整块删除 |
+| `proxyModes_` | 列表遍历设置选中态，但**从未填充** | 循环与成员删除 |
+| `statusDot_` | `setFixedSize(0,0)` + `hide()` | 四处更新与成员删除 |
+| `homeInlineStat` | 永久 `hide()`，仍写入文本与 tooltip | 控件、标签、`homeStatDetails` 链接与填充逻辑删除 |
+| `sidebarStatus` | 整块永久 `hide()`（ADR 0050 之后无落点），仍每帧更新文案/图标/tooltip | 控件块、更新块、QSS 规则与 4 个成员删除 |
+
+配套测试改动（如实记录）：
+
+- `WorkflowDepthTests` 删除两处只针对 `homeInlineStatText` 的断言（该控件已不存在）。
+- `TunTests` 删除一处 `sidebarStatus` tooltip 断言。
+- `UiTests::sidebarStatusIsPermanentAndSharesTrayWording` **整条退役**——它断言的是一个永久隐藏的控件，随控件一起消失；已从 `add_test` 与用例表移除。
+- `AppearanceTests` 的可见性循环去掉对已删控件的引用。
+
+`findChild(...)->` 棘轮随之从 507 收紧到 **505**（删除的正是未校验解引用）。
+
+**实测**：
+```text
+ctest    100% tests passed, 0 tests failed out of 85    471.23 秒
+tun_tests 11 passed / workflow_depth_tests 17 passed
+ui_test_wiring 0 unwired；UI selectors PASS
+```
+
+
 ## 链路投影发布与一处真实 flake
 
 2026-11-24。U1 第三片的前置工作，以及全量回归暴露的一个既有竞态。

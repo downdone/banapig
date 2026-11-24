@@ -57,7 +57,7 @@ QWidget* MainWindow::homePage() {
     // 每行只表达一个任务；固定同一行高，状态变化不推动后续内容。
     auto* currentRow = new QWidget; currentRow->setObjectName("homeControlRow"); currentRow->setProperty("first", true); currentRow->setFixedHeight(UiTheme::RowHeight);
     auto* currentLayout = new QHBoxLayout(currentRow); currentLayout->setContentsMargins(0, 3, 0, 3); currentLayout->setSpacing(10);
-    statusDot_ = new QLabel; statusDot_->setObjectName("statusDot"); statusDot_->setFixedSize(0,0); statusDot_->hide(); auto* currentIcon=new QLabel; currentIcon->setPixmap(UiIcons::icon(UiIcons::Glyph::Rocket,UiTheme::Brand).pixmap(22,22)); currentIcon->setFixedSize(22,22); currentLayout->addWidget(currentIcon,0,Qt::AlignVCenter);
+    auto* currentIcon=new QLabel; currentIcon->setPixmap(UiIcons::icon(UiIcons::Glyph::Rocket,UiTheme::Brand).pixmap(22,22)); currentIcon->setFixedSize(22,22); currentLayout->addWidget(currentIcon,0,Qt::AlignVCenter);
     auto* proxyTitle = new QLabel("系统接管", currentRow);
     proxyTitle->setObjectName("homeControlTitle");
     homeCurrentNode_ = new ElidedLabel(currentRow);
@@ -289,12 +289,6 @@ QWidget* MainWindow::homePage() {
     connect(import,&QPushButton::clicked,this,&MainWindow::openProfileSetup);
     layout->addWidget(empty);
     // 列表底部一行轻量摘要（原型 01 的 inline-stat / 设计文档「只留一行」裁决）。
-    auto* stat = new QWidget; stat->setObjectName("homeInlineStat");
-    auto* statLayout = new QHBoxLayout(stat); statLayout->setContentsMargins(2, 8, 2, 0); statLayout->setSpacing(11);
-    homeInlineStat_ = new QLabel; homeInlineStat_->setObjectName("homeInlineStatText"); homeInlineStat_->setProperty("secondary", true); homeInlineStat_->setTextFormat(Qt::PlainText); homeInlineStat_->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred); statLayout->addWidget(homeInlineStat_, 1);
-    auto* statLink = new QToolButton(stat); statLink->setObjectName("homeStatDetails"); statLink->setText("数据详情 ›"); statLink->setProperty("quiet", true); statLayout->addWidget(statLink);
-    connect(statLink, &QToolButton::clicked, this, [this] { navigate(Route{ViewIds::Data, kNoCategory, HomeAnchor::Control, int(ViewIds::DataTab::Connections)}); });
-    layout->addWidget(stat);
     layout->addStretch();
 
     auto* scroll=new QScrollArea; scroll->setObjectName("homeScroll"); homeScroll_=scroll; scroll->setWidgetResizable(true); scroll->setFrameShape(QFrame::NoFrame); scroll->setWidget(page); auto* surface=new QWidget;
@@ -349,7 +343,6 @@ void MainWindow::updateHome() {
     }
     // 控制卡在任何状态下都保持三行；技术状态和测试进度不额外占行。
     findChild<QWidget*>("homeControlCard")->setVisible(true);
-    findChild<QWidget*>("homeInlineStat")->hide();
     const auto node = controller_->homeNode();
     homeCurrentNode_->setText(current.ready && !node.isEmpty() ? node : QString());
     const auto takeover = takeoverText(statusFacts(current, controller_->settings(), {}));
@@ -383,17 +376,7 @@ void MainWindow::updateHome() {
         homeConnectivityButton_->setEnabled(running || ready);
         homeConnectivityButton_->setToolTip(running?"停止本组测速":ready?"测试当前策略组所有可测成员":"连接并浏览当前配置后可测速");
     }
-    if (homeInlineStat_) {
-        int activeCount = 0; const auto metrics = controller_->homeMetrics()->snapshot();
-        if (metrics.value("active_count").isDouble()) activeCount = metrics.value("active_count").toInt();
-        const auto amount = [&metrics](const QString& key) { const auto value = metrics.value(key); return value.isDouble() ? ActivityTableModel::formatBytes(value.toDouble()) + "/s" : QString("—"); };
-        const auto mode = current.mode == "global" ? QString("全局") : current.mode == "direct" ? QString("直连") : QString("规则");
-        QStringList parts{ current.ready ? QString("内核运行中") : QString("内核未就绪"), mode + "模式" };
-        if (current.ready) parts << QString("↓%1").arg(amount("downloadTotal_rate")) << QString("↑%1").arg(amount("uploadTotal_rate")) << QString("%1 条连接").arg(activeCount);
-        else parts << QString("%1 个订阅").arg(controller_->profiles().size());
-        homeInlineStat_->setText(parts.join(" · "));
-        homeInlineStat_->setToolTip(homeInlineStat_->text());
-    }
+    
 }
 
 }

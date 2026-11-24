@@ -2441,43 +2441,6 @@ private slots:
         window.setPage(1);
         QSignalSpy exited(&controller,&AppController::exitReady); controller.requestExit(); QTRY_COMPARE(exited.size(),1);
     }
-    void sidebarStatusIsPermanentAndSharesTrayWording() {
-        // 纯函数：六个状态各自的两行文案与状态点角色（ADR 0048 六态之首）。
-        const auto sentence=[&](CoreState core,bool ready,ProxyState proxy,bool tun,bool tunRequested,const QString& profile) {
-            StatusFacts f; f.core=core; f.ready=ready; f.proxy=proxy; f.tunObserved=tun; f.tunRequested=tunRequested; f.profileName=profile; return statusSentence(f); };
-        QCOMPARE(sentence(CoreState::Running,true,ProxyState::Owned,false,false,"订阅 A").line1,QString("内核运行中 · 系统代理已接管"));
-        QCOMPARE(sentence(CoreState::Running,true,ProxyState::Owned,false,false,"订阅 A").line2,QString("TUN 未开启 · 订阅 A"));
-        QCOMPARE(sentence(CoreState::Running,true,ProxyState::Owned,false,false,"订阅 A").accent,QString("success"));
-        QCOMPARE(sentence(CoreState::Running,true,ProxyState::Disabled,true,true,"订阅 A").line1,QString("内核运行中 · TUN 已接管"));
-        // 内核在运行但没有接管：必须与「已关闭」区分开（ADR 0048）。
-        QCOMPARE(sentence(CoreState::Running,true,ProxyState::Disabled,false,false,"订阅 A").line1,QString("内核运行中 · 未接管流量"));
-        QCOMPARE(sentence(CoreState::Stopped,false,ProxyState::Disabled,false,false,"").line1,QString("内核已停止 · 未接管流量"));
-        QCOMPARE(sentence(CoreState::Stopped,false,ProxyState::Disabled,false,false,"").line2,QString("TUN 未开启 · 未选择订阅"));
-        QCOMPARE(sentence(CoreState::Stopped,false,ProxyState::Disabled,false,false,"").accent,QString("secondary"));
-        QCOMPARE(sentence(CoreState::Starting,false,ProxyState::Unknown,false,false,"订阅 A").accent,QString("warning"));
-        QCOMPARE(sentence(CoreState::Failed,false,ProxyState::Unknown,false,false,"订阅 A").accent,QString("error"));
-        // 意图已开但未观测到：只能说「未确认」，不能声称已开启。
-        QCOMPARE(sentence(CoreState::Running,true,ProxyState::Disabled,false,true,"订阅 A").line2,QString("TUN 未确认 · 订阅 A"));
-        QCOMPARE(sentence(CoreState::Running,true,ProxyState::External,false,false,"订阅 A").line1,QString("内核运行中 · 系统代理由其他程序管理"));
-
-        QTemporaryDir data; AppController controller(data.path(),true); QSignalSpy initialized(&controller,&AppController::initialized); controller.initialize(); QTRY_COMPARE(initialized.size(),1);
-        MainWindow window(&controller); window.resize(940,620); window.show(); QCoreApplication::processEvents();
-        auto* button=window.findChild<QToolButton*>("sidebarStatus"); auto* line1=window.findChild<QLabel*>("sidebarStatusLine1"); auto* line2=window.findChild<QLabel*>("sidebarStatusLine2");
-        QVERIFY(button&&line1&&line2); QVERIFY(!button->isVisible()); QVERIFY(window.findChild<QStatusBar*>("operationStatusBar")->isVisible()); QVERIFY(!line1->text().isEmpty()); QVERIFY(!line2->text().isEmpty());
-        // 每个视图都要能看见状态条（P1），包括设置页与首页。
-        for (const int page:{0,1,2,3,4,5,6,7}) { window.setPage(page); QCoreApplication::processEvents(); QVERIFY2(!button->isVisible(),qPrintable(QString::number(page))); QVERIFY(window.findChild<QStatusBar*>("operationStatusBar")->isVisible()); QVERIFY(!line1->text().isEmpty()); }
-        // 托盘前两行与侧栏逐字相同。
-        auto& state=const_cast<AppState&>(controller.state()); state.core=CoreState::Running; state.ready=true; state.proxy=ProxyState::Owned; controller.stateChanged(); QCoreApplication::processEvents();
-        const auto tooltip=TrayController::statusTooltip(controller.state(),controller.settings());
-        const auto lines=tooltip.split(QChar(10));
-        QVERIFY2(lines.size()>=3,qUtf8Printable(tooltip));
-        QCOMPARE(lines[1],line1->text()); QCOMPARE(lines[2],line2->text());
-        // 单击回首页控制区。
-        window.setPage(6); QCoreApplication::processEvents(); QTest::mouseClick(button,Qt::LeftButton); QCOMPARE(window.page(),0); QCOMPARE(window.currentRoute().anchor,HomeAnchor::Control);
-        const auto output=qEnvironmentVariable("MLASH_UI_SCREENSHOTS"); if (!output.isEmpty()) { QVERIFY(QDir().mkpath(output)); window.resize(840,560); QCoreApplication::processEvents(); QVERIFY(window.grab().save(output+"/sidebar-status-840x560.png")); }
-        state.core=CoreState::Stopped; state.ready=false; state.proxy=ProxyState::Disabled; controller.stateChanged(); QCoreApplication::processEvents();
-        QSignalSpy exited(&controller,&AppController::exitReady); controller.requestExit(); QTRY_COMPARE(exited.size(),1);
-    }
     void homeOwnsNodeSectionInOneScrollView() {
         QTemporaryDir data; QVERIFY(seedDashboardFixture(data.path())); AppController controller(data.path(),true); QSignalSpy initialized(&controller,&AppController::initialized); controller.initialize(); QTRY_COMPARE(initialized.size(),1);
         MainWindow window(&controller); window.resize(940,620); window.show(); QCoreApplication::processEvents();

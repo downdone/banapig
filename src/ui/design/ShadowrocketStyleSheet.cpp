@@ -97,14 +97,6 @@ QString templateStyleSheet() {
         QLabel#websiteDelay[state="cancelled"] { color: @Secondary; font-weight: 600; }
         QLabel#websiteDelay[state="untested"] { color: @Secondary; font-weight: 600; }
         QLabel#websiteDelay[state="pending"] { color: @Brand; font-weight: 600; }
-        QLabel#sidebarStatusDot[state="success"] { color: @Success; }
-        QLabel#sidebarStatusDot[state="warning"] { color: @Warning; }
-        QLabel#sidebarStatusDot[state="error"] { color: @Error; }
-        QLabel#sidebarStatusDot[state="secondary"] { color: @Secondary; }
-        QToolButton#sidebarStatus { background: transparent; border: none; border-top: 1px solid @Separator; border-radius: 0; text-align: left; }
-        QToolButton#sidebarStatus:hover { background: @Hover; }
-        QLabel#sidebarStatusLine1 { color: @Secondary; }
-        QLabel#sidebarStatusLine2 { color: @Secondary; }
         QLabel[role="headline"] { font-size: @ValuePoints; font-weight: 600; }
         QLabel#settingsSubheading { font-size: @BodyPoints; font-weight: 600; padding-bottom: 3px; }
         QPushButton#proxyManagement::menu-indicator { image: none; width: 0; height: 0; }

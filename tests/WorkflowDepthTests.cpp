@@ -398,13 +398,11 @@ private slots:
         MainWindow window(&c); window.show(); QCoreApplication::processEvents();
         auto* currentMember=window.findChild<QLabel*>("homeCurrentNode"); QVERIFY(currentMember);
         auto* takeover=window.findChild<QLabel*>("homeTakeoverStatus"); QVERIFY(takeover);
-        auto* inlineStat=window.findChild<QLabel*>("homeInlineStatText"); QVERIFY(inlineStat);
         QCOMPARE(c.homeNode(),QString("Leaf")); QTRY_COMPARE(currentMember->text(),QString("Leaf"));
         QCOMPARE(takeover->text(),QString("未接管流量"));
         state.mode="global"; emit c.stateChanged(); QCOMPARE(c.homeNode(),QString("Other")); QCOMPARE(currentMember->text(),QString("Other"));
         state.mode="direct"; emit c.stateChanged(); QCOMPARE(c.homeNode(),QString("DIRECT")); QCOMPARE(currentMember->text(),QString("DIRECT"));
         auto& metrics=const_cast<QJsonObject&>(c.homeMetrics()->snapshot()); metrics={{"active_count",7}}; emit const_cast<HomeMetrics*>(c.homeMetrics())->changed();
-        QTRY_VERIFY(inlineStat->text().contains("7 条连接"));
         state.proxy=ProxyState::Unknown; emit c.stateChanged();
         QCOMPARE(takeover->text(),QString("系统代理状态未知"));
         state.proxy=ProxyState::Owned; emit c.stateChanged();
@@ -422,7 +420,7 @@ private slots:
         QCOMPARE(rows[0]->height(),routeRow->height()); QCOMPARE(rows[1]->height(),routeRow->height());
         state.tunObserved=false; state.proxy=ProxyState::Disabled; state.ready=false; state.core=CoreState::Stopped;
         emit c.stateChanged(); QTRY_VERIFY(proxySwitch->isEnabled());
-        metrics={}; emit const_cast<HomeMetrics*>(c.homeMetrics())->changed(); QVERIFY(!inlineStat->text().contains("7 条连接")); QCOMPARE(platform->writes,0);
+        metrics={}; emit const_cast<HomeMetrics*>(c.homeMetrics())->changed(); QCOMPARE(platform->writes,0);
     }
     void profilePolicyFailureRetainsEditorAndOldIndex() {
         QTemporaryDir root; auto platform=std::make_shared<DepthPlatform>(); ProfileStore store(root.path(),platform); QVERIFY(store.load().result.ok); Settings settings; settings.startCore=false;

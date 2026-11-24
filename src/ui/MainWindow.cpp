@@ -204,15 +204,6 @@ MainWindow::MainWindow(AppController* controller, QWidget* parent) : QMainWindow
     sideLayout->addWidget(navigation_);
     sideLayout->addWidget(workspaceNavigation());
     sideLayout->addStretch(1);
-    // 常驻状态条（分层设计 P1）：四段文案由 statusSentence 统一产出，与托盘 tooltip 同源。
-    statusButton_ = new QToolButton(sidebar); statusButton_->setObjectName("sidebarStatus"); statusButton_->setAccessibleName("当前运行状态，单击返回首页"); statusButton_->setCursor(Qt::PointingHandCursor);
-    auto* statusLayout = new QHBoxLayout(statusButton_); statusLayout->setContentsMargins(10, 8, 8, 8); statusLayout->setSpacing(8);
-    statusHintDot_ = new QLabel(statusButton_); statusHintDot_->setObjectName("sidebarStatusDot"); statusHintDot_->setFixedSize(12, 12); statusLayout->addWidget(statusHintDot_, 0, Qt::AlignTop);
-    auto* statusLines = new QVBoxLayout; statusLines->setSpacing(1);
-    statusLine1_ = new ElidedLabel(statusButton_); statusLine1_->setObjectName("sidebarStatusLine1"); statusLines->addWidget(statusLine1_);
-    statusLine2_ = new ElidedLabel(statusButton_); statusLine2_->setObjectName("sidebarStatusLine2"); statusLines->addWidget(statusLine2_);
-    statusLayout->addLayout(statusLines, 1); statusButton_->hide();
-    connect(statusButton_, &QToolButton::clicked, this, [this] { navigate(Route{ViewIds::Overview}); });
     auto* divider=new QFrame(sidebar); divider->setObjectName("sidebarDivider"); divider->setFixedHeight(1); sideLayout->addWidget(divider); sideLayout->addSpacing(6);
     settingsNav_=new QToolButton(sidebar); settingsNav_->setObjectName("sidebarSettings"); settingsNav_->setText("设置");
     settingsNav_->setIconSize(QSize(18,18)); settingsNav_->setToolButtonStyle(Qt::ToolButtonIconOnly); settingsNav_->setCheckable(true);

@@ -187,7 +187,6 @@ private slots:
         QVERIFY(!window->findChild<QPushButton*>("homeTunSettings"));
         QVERIFY(!window->findChild<QLabel*>("homeStateLine"));
         auto* switchControl=window->findChild<QCheckBox*>("systemProxy"); QVERIFY(switchControl && switchControl->isChecked());
-        auto* status=window->findChild<QToolButton*>("sidebarStatus"); QVERIFY(status && status->toolTip().contains("TUN 已接管"));
         const auto shots=qEnvironmentVariable("MLASH_UI_SCREENSHOTS"); if (!shots.isEmpty()) { QDir().mkpath(shots); window->grab().save(shots+"/tun-home-minimum.png"); } delete window; QVERIFY(fake->active());
         c.setTunEnabled(false); QTRY_COMPARE_WITH_TIMEOUT(finished.size(),7,16000); QVERIFY2(finished.last()[0].toBool(),qUtf8Printable(finished.last()[1].toString())); QVERIFY(c.state().ready); QVERIFY(!c.settings().tunEnabled); QVERIFY(!c.state().tunObserved); QCOMPARE(c.profiles()[0].candidate,candidate);
         const auto ordinaryPid=c.coreProcessId(); c.updateTunOptions(false,"mixed",true); QTRY_COMPARE(finished.size(),8); QVERIFY(finished.last()[0].toBool()); QCOMPARE(c.coreProcessId(),ordinaryPid); QVERIFY(c.settings().tunStrictRoute);
