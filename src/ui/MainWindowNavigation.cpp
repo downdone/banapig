@@ -182,64 +182,6 @@ void MainWindow::navigate(Route route) {
     // 页面副作用集中在各页对象的 onEnter/onLeave（S1），这里只按顺序触发。
     pageRouter_.go(route);
 }
-void MainWindow::enterView(int view, const Route& route) {
-    if (contentStack_&&contentStack_->currentIndex()!=0) return;
-    // 进入某视图时的全部副作用都在这里；离开时的清理在 leaveView。
-    // 两个函数合起来就是设计文档的「页面生命周期契约」表，逐行对应。
-    switch (view) {
-    case ViewIds::Home:   // 首页 / 节点：刷新运行状态，可见时启动 8 秒轮询
-        updateHome();
-        updateActions();
-        controller_->setHomeVisible(isVisible());
-        controller_->refresh();
-        if (isVisible()) refreshTimer_.start(8000);
-        applyHomeAnchor(route.anchor);
-        break;
-    case ViewIds::Rules:  // 规则：草稿未脏时重载；「内核实际规则」分段还要刷新
-        controller_->setRulesVisible(isVisible() && rulesTabs_->currentIndex() == 1);
-        if (!rulesDirty_ && isVisible()) loadRuleDraft();
-        if (rulesTabs_->currentIndex() == 1) controller_->refreshRules();
-        break;
-    case ViewIds::Data:   // 数据：四个页签各自决定采样、连接、日志、测试的开关
-        // K6：页签状态由路由决定，先把面板与前缀页签对齐，再算各面板的开关，
-        // 否则从旧入口（5/7）进来时会用上一次停留的页签去算可见性。
-        if (dataTabs_ && dataPanels_) {
-            const int tab = currentDataTab();
-            if (tab >= 0 && tab < dataTabs_->count()) {
-                dataPanels_->setCurrentIndex(tab);
-                if (dataTabs_->currentIndex() != tab) { const QSignalBlocker block(dataTabs_); dataTabs_->setCurrentIndex(tab); }
-            }
-        }
-        updateDataPanelVisibility();
-        updateConnections();
-        updateLogs();
-        updateHome();
-        if (dataTabs_ && dataTabs_->currentIndex() == int(ViewIds::DataTab::Tests)) websitePage_->setActive(isVisible(), selectedGroup_);
-        break;
-    default:
-        break;
-    }
-}
-void MainWindow::leaveView(int view) {
-    switch (view) {
-    case ViewIds::Home:
-        refreshTimer_.stop();
-        controller_->setHomeVisible(false);
-        break;
-    case ViewIds::Rules:
-        controller_->setRulesVisible(false);
-        break;
-    case ViewIds::Data:
-        // 离开数据页时四个面板全部停用；页签选择保留在 dataTabs_ 里。
-        controller_->setHomeVisible(false);
-        controller_->setConnectionsVisible(false);
-        controller_->setDiagnosticsVisible(false);
-        websitePage_->setActive(false, selectedGroup_);
-        break;
-    default:
-        break;
-    }
-}
 QWidget* MainWindow::showTool(const QString& tool, const QString& objectKey, const std::function<QWidget*()>& factory) {
     // 唯一入口（S2）：同一「工具+对象」第二次打开时 raise 已有窗口，不再新建。
     // 单例工具把 objectKey 留空。
@@ -304,7 +246,7 @@ void MainWindow::returnFromWorkspace() {
     suspendedWorkspaces_.remove(route_.view);
     const bool returningProfile = route_.view == ViewIds::Profiles &&
         workspaces_.value(ViewIds::Profiles) && workspaces_.value(ViewIds::Profiles)->context().startsWith("profile:");
-    contentStack_->setCurrentIndex(0); enterView(route_.view,route_);
+    contentStack_->setCurrentIndex(0); pageRouter_.go(route_);
     if (returningProfile && profiles_) {
         const QPointer<QListView> list = profiles_;
         const int position = profileListReturnScroll_;

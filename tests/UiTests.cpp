@@ -1499,6 +1499,64 @@ private slots:
 
     // 强调色、短状态词与接管短语必须同源同判：同一组事实给出自洽的结论。
     // 路由键必须无损往返，并且旧整数入口的语义保持不变。
+    // 页面副作用现在由页面对象驱动宿主接口；用假实现断言调用序列，不需要 MainWindow。
+    void pageObjectsDriveTheHostThroughServices() {
+        struct Fake final : PageServices {
+            QStringList calls; bool visible=true; bool dirty=false; int rulesTab=1; int dataTab=2; QString group="G";
+            bool hostVisible() const override { return visible; }
+            void setHomeVisible(bool v) override { calls<<QString("home:")+(v?"true":"false"); }
+            void setRulesVisible(bool v) override { calls<<QString("rules:")+(v?"true":"false"); }
+            void setConnectionsVisible(bool v) override { calls<<QString("conn:")+(v?"true":"false"); }
+            void setDiagnosticsVisible(bool v) override { calls<<QString("diag:")+(v?"true":"false"); }
+            void setWebsiteTestsActive(bool a,const QString&) override { calls<<QString("tests:")+(a?"true":"false"); }
+            void refreshCore() override { calls<<"refresh-core"; }
+            void refreshRules() override { calls<<"refresh-rules"; }
+            void updateHome() override { calls<<"update-home"; }
+            void updateActions() override { calls<<"update-actions"; }
+            void applyHomeAnchor(HomeAnchor a) override { calls<<QString("anchor:%1").arg(int(a)); }
+            void startHomeTimer(int ms) override { calls<<QString("timer:%1").arg(ms); }
+            void stopHomeTimer() override { calls<<"timer-stop"; }
+            void loadRuleDraft() override { calls<<"load-draft"; }
+            bool rulesDraftDirty() const override { return dirty; }
+            int rulesTabIndex() const override { return rulesTab; }
+            int dataTabIndex() const override { return dataTab; }
+            void showDataTab(int tab) override { calls<<QString("data-tab:%1").arg(tab); }
+            void updateDataPanels() override { calls<<"data-panels"; }
+            void updateConnections() override { calls<<"connections"; }
+            void updateLogs() override { calls<<"logs"; }
+            QString selectedGroup() const override { return group; }
+        };
+
+        Fake fake;
+        std::unique_ptr<PageLifecycle> home(makeHomePage(fake));
+        home->onEnter(Route{ViewIds::Home,kNoCategory,HomeAnchor::Nodes});
+        QVERIFY2(fake.calls.contains("home:true"), qPrintable(fake.calls.join(",")));
+        QVERIFY(fake.calls.contains("timer:8000"));
+        QVERIFY(fake.calls.contains(QString("anchor:%1").arg(int(HomeAnchor::Nodes))));
+        home->onLeave();
+        QVERIFY(fake.calls.contains("timer-stop"));
+        QVERIFY(fake.calls.contains("home:false"));
+
+        Fake rules;
+        std::unique_ptr<PageLifecycle> rulesPage(makeRulesPage(rules));
+        rulesPage->onEnter(Route{ViewIds::Rules});
+        QVERIFY(rules.calls.contains("rules:true"));
+        QVERIFY(rules.calls.contains("refresh-rules"));
+        QVERIFY(rules.calls.contains("load-draft"));
+        rules.rulesTab=0; rules.dirty=true; rules.calls.clear();
+        rulesPage->onEnter(Route{ViewIds::Rules});
+        QVERIFY(!rules.calls.contains("load-draft"));
+
+        Fake data;
+        std::unique_ptr<PageLifecycle> dataPage(makeDataPage(data));
+        dataPage->onEnter(Route{ViewIds::Data});
+        QVERIFY(data.calls.contains("data-tab:2"));
+        QVERIFY(data.calls.contains("tests:true"));
+        dataPage->onLeave();
+        QVERIFY(data.calls.contains("tests:false"));
+        QVERIFY(data.calls.contains("conn:false"));
+    }
+
     void routeKeysRoundTripAndLegacyStaysStable() {
         const QList<Route> routes{
             Route{ViewIds::Home,kNoCategory,HomeAnchor::Control},

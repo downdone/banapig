@@ -422,17 +422,13 @@ MainWindow::MainWindow(AppController* controller, QWidget* parent) : QMainWindow
     connect(UiTheme::notifier(),&UiTheme::AppearanceNotifier::changed,this,&MainWindow::applyAppearance);
     // 所有页面都在上面建好了，这里才做第一次状态刷新（updateActions 依赖各页的控件）。
     updateProfiles(); updateRulesProfiles(); updateProxies(); updateState();
-    {
-        // 页面生命周期（S1）：每个视图一个对象，副作用写在它自己的 onEnter/onLeave 里。
-        // 视图 0/2 都指首页，统一注册在 0（PageRouter 也按 0 记账）。
-        struct Page final : PageLifecycle {
-            MainWindow* window;
-            int view;
-            explicit Page(MainWindow* w, int v) : window(w), view(v) {}
-            void onEnter(const Route& route) override { window->enterView(view, route); }
-            void onLeave() override { window->leaveView(view); }
-        };
-        for (int view=0;view<ViewIds::Count;++view) pageRouter_.registerPage(view, new Page(this, view));
+    // 页面对象的副作用各自实现（PageObjects.cpp），这里只做注册。
+    pageRouter_.registerPage(ViewIds::Home, makeHomePage(*this));
+    pageRouter_.registerPage(ViewIds::Rules, makeRulesPage(*this));
+    pageRouter_.registerPage(ViewIds::Data, makeDataPage(*this));
+    for (int view=0;view<ViewIds::Count;++view) {
+        if (view==ViewIds::Home||view==ViewIds::Rules||view==ViewIds::Data) continue;
+        pageRouter_.registerPage(view, makeQuietPage());
     }
 }
 void MainWindow::applyAppearance() {

@@ -1,5 +1,24 @@
 # 验证报告
 
+## U3b 页面生命周期归页
+
+2026-11-24。`enterView/leaveView` 的 switch 被删掉，副作用搬进各页对象。
+
+**设计选择**：页面需要访问 `updateHome`、`refreshTimer_` 等约 20 项宿主能力。选 **`PageServices` 端口接口**而不是 `friend`：页面只依赖抽象，能用假实现单测。
+
+**结构**：
+- `src/ui/PageServices.h`：21 个方法的纯接口（可见性、订阅开关、刷新、首页锚点与定时器、规则草稿、数据页签）。
+- `src/ui/PageObjects.cpp`：`HomePage` / `RulesPage` / `DataPage` 各自实现 `onEnter/onLeave`，其余视图用 `QuietPage` 空实现（显式保留，不落到 default 分支）。
+- `src/ui/MainWindowPageServices.cpp`：`MainWindow` 实现接口，全部转发到既有实现，不含判断。
+- `MainWindow.cpp` 的注册改为工厂；`MainWindowNavigation.cpp` 里的 switch 与 `enterView/leaveView` 删除，重入点改走 `pageRouter_.go(route)`。
+
+**过程中修的三处**：`applyHomeAnchorToView`/`loadRuleDraftForPage` 是我臆造的函数名（实际成员就叫 `applyHomeAnchor`/`loadRuleDraft`，直接作为覆写）；5 个方法与既有成员签名相同重复声明（改为给既有声明加 `override`）；新文件缺 `AppController` 与 Qt 头。
+
+**新增用例** `pageObjectsDriveTheHostThroughServices`：用假 `PageServices` 断言调用序列——首页进入会 `update-home → update-actions → home:true → refresh-core → timer:8000 → anchor:1`，离开会 `timer-stop`/`home:false`；规则页草稿脏时**不**重新载入；数据页离开会关掉测试/连接订阅。这条用例在旧结构下写不出来（逻辑埋在 MainWindow 的 switch 里）。
+
+**实测**：`ctest 100% tests passed, 0 failed out of 91   473.50 秒`
+
+
 ## U7 第一片：交互控件的可访问名
 
 2026-11-24。

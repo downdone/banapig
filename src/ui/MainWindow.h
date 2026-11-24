@@ -4,6 +4,7 @@
 #include "ProfileRowModel.h"
 #include "ActivityTableModel.h"
 #include "Route.h"
+#include "PageServices.h"
 #include "PageLifecycle.h"
 #include "ToolWindowRegistry.h"
 #include <QModelIndex>
@@ -26,7 +27,7 @@ namespace mlash {
 namespace WindowParts { class DetailsDrawer; }
 class TaskWorkspace;
 class ProxyNodesPage;
-class MainWindow : public QMainWindow {
+class MainWindow : public QMainWindow, public PageServices {
     Q_OBJECT
 public:
     explicit MainWindow(AppController* controller, QWidget* parent = nullptr);
@@ -75,14 +76,14 @@ private:
     int currentDataTab() const;
     void applyAppearance();
     void updateSidebar();
-    void updateRulesProfiles(); void loadRuleDraft();
-    void rebuildRuleList(); void updateConnections();
+    void updateRulesProfiles(); void loadRuleDraft() override;
+    void rebuildRuleList(); void updateConnections() override;
     void rememberConnectionPosition();
-    void updateHome();
+    void updateHome() override;
     void updateHomeOutbound(bool capture=false);
     void showOutboundDiagnostics();
     QPointer<QDialog> outboundDialog_;
-    void updateState(); void updateProfiles(); void updateProxies(); void updateGroup(); void updateLogs();
+    void updateState(); void updateProfiles(); void updateProxies(); void updateGroup(); void updateLogs() override;
     QString selectedProfile() const;
     void presentImport(ImportDialog* dialog);
     void addUrl(); void submitQuickImport(); void openAdvancedImport(); void applySettings();
@@ -94,8 +95,23 @@ private:
     void syncSectionNavigation(const Route& route);
     void updateTopbar();
     // 视图进入/离开的副作用实现（由 PageLifecycle 转调）。
-    void enterView(int view, const Route& route);
-    void leaveView(int view);
+    // PageServices：页面对象的宿主接口（实现见 MainWindowPageServices.cpp）。
+    bool hostVisible() const override;
+    void setHomeVisible(bool visible) override;
+    void setRulesVisible(bool visible) override;
+    void setConnectionsVisible(bool visible) override;
+    void setDiagnosticsVisible(bool visible) override;
+    void setWebsiteTestsActive(bool active, const QString& group) override;
+    void refreshCore() override;
+    void refreshRules() override;
+    void startHomeTimer(int intervalMs) override;
+    void stopHomeTimer() override;
+    bool rulesDraftDirty() const override;
+    int rulesTabIndex() const override;
+    int dataTabIndex() const override;
+    void showDataTab(int tab) override;
+    void updateDataPanels() override;
+    QString selectedGroup() const override;
     void updateWindowTitle();
     // 页面生命周期（S1）：副作用写在各页对象的 onEnter/onLeave 里，
     // navigate() 只负责顺序，不再逐视图加分支。
@@ -116,8 +132,8 @@ private:
     QWidget* showTool(const QString& tool, const QString& objectKey, const std::function<QWidget*()>& factory);
     static int stackIndex(int view);
     QString activeProfileName() const;
-    void applyHomeAnchor(HomeAnchor anchor);
-    void updateActions(); void updateCurrentMember(); void chooseSelectedNode(); void selectNodeInHome(const QModelIndex& index); void selectNodeInHomeFromCards(const QModelIndex& index); void commitMemberSelection(const QString& name); void locateCurrentNode();
+    void applyHomeAnchor(HomeAnchor anchor) override;
+    void updateActions() override; void updateCurrentMember(); void chooseSelectedNode(); void selectNodeInHome(const QModelIndex& index); void selectNodeInHomeFromCards(const QModelIndex& index); void commitMemberSelection(const QString& name); void locateCurrentNode();
     void showNodeDetails(const QString& name);   // 行尾信息按钮：只读说明 + 手动组的切换入口
     // Subscription cards retain one ordered model; actions pin the profile ID.
     static QString profileAt(const QModelIndex& index);

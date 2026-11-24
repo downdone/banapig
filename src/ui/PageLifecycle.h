@@ -49,4 +49,10 @@ private:
     int current_ = -1;
 };
 
+class PageServices;
+PageLifecycle* makeHomePage(PageServices& services);
+PageLifecycle* makeRulesPage(PageServices& services);
+PageLifecycle* makeDataPage(PageServices& services);
+PageLifecycle* makeQuietPage();
+
 } // namespace mlash
