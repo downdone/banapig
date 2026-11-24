@@ -14,6 +14,7 @@ namespace mlash {
 
 // Peer 的流量指标（不是链路状态）。
 struct TunnelPeerMetrics {
+    int peerId = 0;
     QString rxBytes;
     QString txBytes;
     QString lastHandshake;
@@ -27,6 +28,21 @@ struct TunnelMetrics {
     QVector<TunnelPeerMetrics> peers;
 
     bool hasPeers() const { return !peers.isEmpty(); }
+};
+
+// 隧道详情：面板需要的全部字段（配置摘要 + 实时状态 + 流量）。
+// 它存在的唯一理由是让界面不必解析原始观测 JSON——不是又一个状态来源。
+struct TunnelDetail {
+    bool active = false;
+    bool cleanupPending = false;
+    QString phase;
+    QString error;
+    QString blockedReason;
+    QString profileId;
+    QStringList routes;
+    QVector<TunnelPeerMetrics> peers;
+    bool dnsConfigured = false;
+    int mtu = 0;
 };
 
 } // namespace mlash

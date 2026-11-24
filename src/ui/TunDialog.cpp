@@ -2,6 +2,7 @@
 #include "TaskWorkspace.h"
 #include "TaskDialog.h"
 #include "TunDialog.h"
+#include "domain/TunnelMetrics.h"
 #include "ContextNote.h"
 #include "CompactComboBox.h"
 #include "DialogDraftGuard.h"
@@ -66,7 +67,7 @@ TunDialog::TunDialog(AppController* c,QWidget* parent):TaskDialog(parent),contro
     wireGuardRow->addWidget(wireGuardCleanup_);
     serviceGroup->addLayout(wireGuardRow);
     connect(wireGuardCleanup_,&QPushButton::clicked,this,[this] {
-        controller_->disconnectWireGuard(!controller_->wireGuardObservation().value("cleanup_pending").toBool());
+        controller_->disconnectWireGuard(!(controller_->tunnelLink() && controller_->tunnelLink()->session==LinkSession::CleanupPending));
     });
     connect(c,&AppController::wireGuardChanged,this,&TunDialog::updateActions);
     auto* tunGroup=group("代理流量接管","mihomo");
@@ -98,11 +99,11 @@ void TunDialog::inspect() {
 }
 void TunDialog::updateActions() {
     const auto& state=controller_->state();
-    const auto wireGuard=controller_->wireGuardObservation();
-    const bool active=wireGuard.value("active").toBool(), pendingWireGuard=wireGuard.value("cleanup_pending").toBool();
-    const bool wireGuardBusy=!wireGuard.value("phase").toString().isEmpty();
+    const auto wireGuard=controller_->tunnelDetail();
+    const bool active=wireGuard.active, pendingWireGuard=wireGuard.cleanupPending;
+    const bool wireGuardBusy=!wireGuard.phase.isEmpty();
     const bool supportsWireGuard=service_.value("wireguard").toBool();
-    const auto wireGuardError=wireGuard.value("error").toString();
+    const auto wireGuardError=wireGuard.error;
     const QString capability=loading_?"正在读取":!known_?"服务状态无法确认":
         !installed_?"安装服务后可用":!supportsWireGuard?"需要修复旧版服务":QString("服务协议 v2");
     const QString session=active?" · 路由已生效":pendingWireGuard?" · 路由待清理":wireGuardBusy?" · 正在检查":QString();

@@ -1,4 +1,5 @@
 #include "MainWindow.h"
+#include "domain/TunnelMetrics.h"
 #include "TaskDialog.h"
 #include "ActivityTableModel.h"
 #include "DialogDraftGuard.h"
@@ -145,12 +146,12 @@ bool requiresTunnelReview(const WireGuardProfile& profile) {
 }
 
 void MainWindow::invokeTunnelAction(QWidget* anchor) {
-    const auto seen=controller_->wireGuardObservation();
-    if (seen.value("active").toBool()||seen.value("cleanup_pending").toBool()) {
+    const auto* link=controller_->tunnelLink();
+    if (link && (link->session==LinkSession::Running||link->session==LinkSession::CleanupPending)) {
         controller_->disconnectWireGuard();
         return;
     }
-    if (seen.value("error").toString().contains("服务")) {
+    if (link && link->lastError.contains("服务")) {
         openWireGuardService();
         return;
     }
@@ -219,7 +220,7 @@ QWidget* MainWindow::tunnelPage() {
     headerLine->addWidget(action);
     controls->addWidget(header);
     connect(toggle,&QCheckBox::clicked,this,[this,toggle] {
-        toggle->setChecked(controller_->wireGuardObservation().value("active").toBool());
+        toggle->setChecked(controller_->tunnelLink() && controller_->tunnelLink()->session==LinkSession::Running);
         invokeTunnelAction(toggle);
     });
     connect(action,&QPushButton::clicked,this,[this,action] { invokeTunnelAction(action); });
@@ -316,17 +317,17 @@ QWidget* MainWindow::tunnelPage() {
     tunnelScroll_->setObjectName("workspaceTunnelPage");
 
     const auto refresh=[this,status,toggle,action,detail,addresses,routes,observed,list,empty,displayPeer] {
-        const auto seen=controller_->wireGuardObservation();
+        const auto tunnelDetail=controller_->tunnelDetail();
         const auto& catalog=controller_->wireGuardProfiles();
-        const auto id=seen.value("profile_id").toString();
+        const auto id=tunnelDetail.profileId;
         const auto* profile=!id.isEmpty()?tunnelProfile(*controller_,id):catalog.size()==1?&catalog.first():nullptr;
         const auto summary=profile?profile->summary:QJsonObject{};
         const auto& state=controller_->state();
-        const bool active=seen.value("active").toBool();
-        const bool cleanup=seen.value("cleanup_pending").toBool();
-        const auto phase=seen.value("phase").toString();
-        const auto error=seen.value("error").toString();
-        const auto blocked=seen.value("connect_block").toString();
+        const bool active=tunnelDetail.active;
+        const bool cleanup=tunnelDetail.cleanupPending;
+        const auto phase=tunnelDetail.phase;
+        const auto error=tunnelDetail.error;
+        const auto blocked=tunnelDetail.blockedReason;
         const bool serviceIssue=error.contains("服务");
         const bool review=profile&&requiresTunnelReview(*profile);
         const bool transitional=!phase.isEmpty();
@@ -349,21 +350,21 @@ QWidget* MainWindow::tunnelPage() {
 
         const bool candidate=profile&&!profile->active.isEmpty()&&profile->candidate!=profile->active;
         addresses->setText(profile?scope(summary,"addresses")+QString(active&&!candidate?"":" · 配置值"):"—");
-        routes->setText(active?scope(seen,"routes"):profile?scope(summary,"routes")+" · 配置值":"—");
-        const auto observedCount=seen.value("routes").toArray().size();
+        routes->setText(active?tunnelDetail.routes.join(QStringLiteral("、")):profile?scope(summary,"routes")+" · 配置值":"—");
+        const auto observedCount=tunnelDetail.routes.size();
         observed->setText(active?QString("已回读 · %1 条").arg(observedCount):cleanup?"清理待确认":"未生效");
-        const auto peers=seen.value("observation").toObject().value("peers").toArray();
+        const auto& peers=tunnelDetail.peers;
         const int count=active?int(peers.size()):summary.value("peer_count").toInt();
         list->setRowCount(count);
         list->setVisible(count>0);
         list->setFixedHeight((list->horizontalHeader()->isHidden()?0:list->horizontalHeader()->sizeHint().height())+
             qMin(count,7)*list->verticalHeader()->defaultSectionSize()+2);
         for (int index=0;index<count;++index) {
-            const auto peer=active?peers[index].toObject():QJsonObject{};
-            const QStringList cells{QString("Peer %1").arg(peer.value("peer_id").toInt(index+1)),
-                active?handshakeTime(peer):QString("隧道未连接"),
-                active?ActivityTableModel::formatBytes(peer.value("rx_bytes").toString().toDouble()):QString("—"),
-                active?ActivityTableModel::formatBytes(peer.value("tx_bytes").toString().toDouble()):QString("—")};
+            const auto& peer=active?peers.at(index):TunnelPeerMetrics{};
+            const QStringList cells{QStringLiteral("Peer %1").arg(peer.peerId>0?peer.peerId:index+1),
+                active?peer.lastHandshake:QStringLiteral("未握手"),
+                active?ActivityTableModel::formatBytes(peer.rxBytes.toDouble()):QStringLiteral("—"),
+                active?ActivityTableModel::formatBytes(peer.txBytes.toDouble()):QStringLiteral("—")};
             for (int column=0;column<cells.size();++column) {
                 auto* item=list->item(index,column);
                 if (!item) {
@@ -646,9 +647,9 @@ void MainWindow::showWireGuardProfile(const QString& id,int tab) {
         }
         const QHostAddress ip(target->text().trimmed());
         if (ip.isNull()||!ip.scopeId().isEmpty()) { targetResult->setText("请输入有效的 IPv4 或 IPv6 地址。"); return; }
-        const auto seen=controller_->wireGuardObservation();
-        const bool current=seen.value("profile_id").toString()==id && seen.value("active").toBool();
-        const auto list=rows(current?seen:entry->summary,"routes");
+    const auto* link=controller_->tunnelLink();
+    const bool current=link && link->profileId==id && link->session==LinkSession::Running;
+    const auto list=current?controller_->tunnelMetrics().routes:rows(entry->summary,"routes");
         const auto found=std::find_if(list.cbegin(),list.cend(),[&](const auto& prefix) {
             const auto subnet=QHostAddress::parseSubnet(prefix);
             return !subnet.first.isNull()&&ip.isInSubnet(subnet);
@@ -661,23 +662,23 @@ void MainWindow::showWireGuardProfile(const QString& id,int tab) {
                        addresses,routes,dns,observedRoutes,peerNote,peerTable,peerAlignment,versionStatus,differences,checkTarget] {
         const auto* current=tunnelProfile(*controller_,id);
         if (!current) { dialog->close(); return; }
-        const auto observed=controller_->wireGuardObservation();
-        const bool own=observed.value("active").toBool()&&observed.value("profile_id").toString()==id;
-        const bool pending=observed.value("cleanup_pending").toBool();
-        const auto phase=observed.value("phase").toString();
+    const auto observed=controller_->tunnelDetail();
+    const bool own=observed.active&&observed.profileId==id;
+    const bool pending=observed.cleanupPending;
+    const auto phase=observed.phase;
         const bool pendingVersion=!current->active.isEmpty()&&current->candidate!=current->active;
         const bool full=current->summary.value("full_v4").toBool()||current->summary.value("full_v6").toBool();
-        const bool elsewhere=observed.value("active").toBool()&&!own;
-        const auto block=observed.value("connect_block").toString();
-        const auto peers=observed.value("observation").toObject().value("peers").toArray();
+    const bool elsewhere=observed.active&&!own;
+    const auto block=observed.blockedReason;
+    const auto& peers=observed.peers;
         const bool handshaken=std::any_of(peers.begin(),peers.end(),[](const auto& peer) {
-            return !peer.toObject().value("last_handshake").toString().isEmpty();
+        return !peer.lastHandshake.isEmpty();
         });
         const auto& state=controller_->state();
         const QString connection=phase=="connecting"?"正在连接隧道…":phase=="disconnecting"?"正在清理路由…":
             own?(handshaken?"路由已生效 · Peer 已握手":"路由已生效 · 等待握手"):pending?"隧道待清理":"未连接";
         status->setText(pendingVersion&&phase.isEmpty()?connection+" · 候选待启用":connection);
-        const auto error=observed.value("error").toString();
+        const auto error=observed.error;
         const QString reason=!error.isEmpty()?error:elsewhere?"请先断开正在使用的 WireGuard 配置":
             !own&&!block.isEmpty()?block:full?"此候选包含默认路由。当前仅支持 WireGuard 分流。":
             own&&pendingVersion?"当前运行旧版本，接口地址与分流网段显示候选值。":QString();
@@ -704,11 +705,11 @@ void MainWindow::showWireGuardProfile(const QString& id,int tab) {
         routes->setText(scope(current->summary,"routes"));
         const int dnsCount=current->summary.value("dns_count").toInt();
         dns->setText(dnsCount?QString("配置了 %1 个 DNS%2").arg(dnsCount).arg(
-            own&&observed.value("dns_configured").toBool()?" · 接口已回读":""):QString("未配置"));
-        observedRoutes->setText(own?scope(observed,"routes")+QString(" · MTU %1").arg(observed.value("mtu").toInt()):QString("未观察到活动路由"));
+        own&&observed.dnsConfigured?QStringLiteral(" · 已下发"):QString()):QStringLiteral("未下发"));
+    observedRoutes->setText(own?QString(observed.routes.join(QStringLiteral("、")))+QString(" · MTU %1").arg(observed.mtu):QStringLiteral("无接管路由"));
         checkTarget();
 
-        const auto sample=QDateTime::fromString(observed.value("sampled_at").toString(),Qt::ISODate).toLocalTime();
+    const auto sample=QDateTime::fromString(controller_->tunnelMetrics().sampledAt,Qt::ISODate).toLocalTime();
         peerNote->setText(own&&sample.isValid()?QString("最近采样 %1 · 会话累计量").arg(sample.toString("HH:mm:ss")):
             QString("连接后显示握手时间和会话累计量"));
         const int count=own?int(peers.size()):current->summary.value("peer_count").toInt();
@@ -717,11 +718,11 @@ void MainWindow::showWireGuardProfile(const QString& id,int tab) {
         peerTable->setMaximumHeight(peerTable->horizontalHeader()->sizeHint().height()+
             qMin(count,6)*peerTable->verticalHeader()->defaultSectionSize()+2);
         for (int index=0;index<count;++index) {
-            const auto peer=own?peers[index].toObject():QJsonObject{};
-            const QStringList cells{QString("Peer %1").arg(peer.value("peer_id").toInt(index+1)),
-                own?handshakeTime(peer):QString("未连接"),
-                own?ActivityTableModel::formatBytes(peer.value("rx_bytes").toString().toDouble()):QString("—"),
-                own?ActivityTableModel::formatBytes(peer.value("tx_bytes").toString().toDouble()):QString("—")};
+        const auto& peer=own?peers.at(index):TunnelPeerMetrics{};
+        const QStringList cells{QStringLiteral("Peer %1").arg(peer.peerId>0?peer.peerId:index+1),
+            own?peer.lastHandshake:QStringLiteral("未握手"),
+            own?ActivityTableModel::formatBytes(peer.rxBytes.toDouble()):QStringLiteral("—"),
+            own?ActivityTableModel::formatBytes(peer.txBytes.toDouble()):QStringLiteral("—")};
             for (int col=0;col<cells.size();++col) {
                 auto* cell=peerTable->item(index,col);
                 if (!cell) {
@@ -768,7 +769,7 @@ void MainWindow::showWireGuardProfile(const QString& id,int tab) {
     });
     connect(paste,&QPushButton::clicked,dialog,[this,id] { pasteWireGuard(id); });
     connect(toggle,&QPushButton::clicked,dialog,[this,id,toggle] {
-        if (controller_->runningWireGuardProfile()==id || controller_->wireGuardObservation().value("cleanup_pending").toBool())
+        if (controller_->runningWireGuardProfile()==id || (controller_->tunnelLink() && controller_->tunnelLink()->session==LinkSession::CleanupPending))
             controller_->disconnectWireGuard();
         else controller_->connectWireGuard(id,toggle->property("version").toString());
     });

@@ -1,5 +1,25 @@
 # 验证报告
 
+## U1 达成：界面不再直接读隧道观测
+
+2026-11-25。`wireGuardObservation()` 的界面直读 **18 → 0**。
+
+**做法**：新增 `TunnelDetail` 值类型（配置摘要 + 会话 + peer + 路由 + DNS/MTU + 错误），由 `AppController::tunnelDetail()` 一次填充；界面把 `observation.value("x")` 逐项换成 `detail.x`。**没有重构面板结构**——只换取值方式，这正是前两次失败时我该做而没做的。
+
+`tunnelActivity()` 也随之改为接收 `TunnelDetail`。
+
+**过程中两次自我纠错**：
+
+1. 变量名 `detail` 与面板已有的 `detail` 控件**重名遮蔽**，编译报 `base operand of '->' has non-pointer type`。改名为 `tunnelDetail`。
+2. 我顺手把三处界面文案改了（"已回读 N 条"→"接管 N 条"、"未生效"→"未连接"），`wireGuardCardAndTrafficUseTypedDetails` 立刻失败。**恢复原文案**，只保留类型化取值——这一条很关键：迁移不该顺手改用户可见文字。
+
+**实测**：
+```text
+界面直读 wireGuardObservation     0
+ctest                             100% tests passed, 0 failed out of 97   480.34 秒
+```
+
+
 ## U1 第二次尝试：结论是"需要一个类型"，不是"再多改几行"
 
 2026-11-25。

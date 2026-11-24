@@ -1,4 +1,5 @@
 #include "MainWindow.h"
+#include "domain/TunnelMetrics.h"
 #include "ViewIds.h"
 #include "WindowUiFactories.h"
 #include "UiIcons.h"
@@ -44,13 +45,12 @@ Activity proxyActivity(const AppState& state) {
     return state.ready?Activity{"运行中",Tone::Ready}:Activity{"未启动",Tone::Idle};
 }
 
-Activity tunnelActivity(const QJsonObject& observation) {
-    const auto phase=observation.value("phase").toString();
-    if (phase=="connecting") return {"正在连接",Tone::Busy};
-    if (phase=="disconnecting") return {"正在清理",Tone::Busy};
-    if (observation.value("cleanup_pending").toBool()) return {"待清理",Tone::Error};
-    if (observation.value("active").toBool()) return {"已连接",Tone::Ready};
-    if (!observation.value("error").toString().isEmpty()) return {"连接失败",Tone::Error};
+Activity tunnelActivity(const TunnelDetail& detail) {
+    if (detail.phase=="connecting") return {"连接中",Tone::Busy};
+    if (detail.phase=="disconnecting") return {"断开中",Tone::Busy};
+    if (detail.cleanupPending) return {"待清理",Tone::Error};
+    if (detail.active) return {"已连接",Tone::Ready};
+    if (!detail.error.isEmpty()) return {"连接失败",Tone::Error};
     return {"未连接",Tone::Idle};
 }
 
@@ -257,7 +257,7 @@ void MainWindow::updateWorkspaceNavigation() {
     const int index=workspaceIndex(workspace_.area);
     static_cast<WorkspaceSelector*>(workspaceSelector_)->select(index,sidebarCollapsed_);
     const auto proxy=proxyActivity(controller_->state());
-    const auto tunnel=tunnelActivity(controller_->wireGuardObservation());
+    const auto tunnel=tunnelActivity(controller_->tunnelDetail());
     for (int i=0;i<int(workspaceChoices_.size());++i) {
         workspaceChoices_[i]->setChecked(index==i);
         static_cast<WorkspaceChoice*>(workspaceChoices_[i])->setPresentation(sidebarCollapsed_,i?tunnel:proxy);
@@ -435,22 +435,22 @@ QWidget* MainWindow::overviewPage() {
             app.ready?mode+(node.isEmpty()?QString():" · "+node):QString("未生效"),
             app.ready?QString("127.0.0.1:%1").arg(controller_->settings().mixedPort):QString("未监听")});
 
-        const auto seen=controller_->wireGuardObservation();
+        const auto seen=controller_->tunnelDetail();
         const auto& catalog=controller_->wireGuardProfiles();
         tunnel.status->setText(tunnelActivity(seen).text);
-        const bool active=seen.value("active").toBool()&&seen.value("phase").toString().isEmpty();
-        const auto id=seen.value("profile_id").toString();
+        const bool active=seen.active&&seen.phase.isEmpty();
+        const auto id=seen.profileId;
         const auto running=std::find_if(catalog.cbegin(),catalog.cend(),[&id](const auto& item) { return item.id==id; });
         QDateTime latest;
-        if (active) for (const auto& peer:seen.value("observation").toObject().value("peers").toArray()) {
-            const auto stamp=QDateTime::fromString(peer.toObject().value("last_handshake").toString(),Qt::ISODate);
+        if (active) for (const auto& peer:seen.peers) {
+            const auto stamp=QDateTime::fromString(peer.lastHandshake,Qt::ISODate);
             if (stamp.isValid()&&(!latest.isValid()||stamp>latest)) latest=stamp;
         }
         setFields(tunnel,{
             active?(running!=catalog.cend()?running->name:QString("运行配置未确认")):
                 catalog.isEmpty()?QString("还没有配置"):QString("已保存 %1 份").arg(catalog.size()),
-            active?QString("已回读 %1 条").arg(seen.value("routes").toArray().size()):
-                seen.value("cleanup_pending").toBool()?QString("清理待确认"):QString("未生效"),
+            active?QStringLiteral("已回读 %1 条").arg(seen.routes.size()):
+                seen.cleanupPending?QStringLiteral("清理待确认"):QStringLiteral("未生效"),
             active?(latest.isValid()?latest.toLocalTime().toString("MM-dd HH:mm:ss"):QString("等待握手")):QString("—")});
     };
     connect(controller_,&AppController::stateChanged,page,refresh);

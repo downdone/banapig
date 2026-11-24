@@ -33,6 +33,7 @@ class SubscriptionDownloader;
 class WebDavClient;
 class GlobalHotkeys;
 class ProxyCoordinator;
+struct TunnelDetail;
 struct TunnelMetrics;
 
 class AppController : public QObject {
@@ -53,6 +54,8 @@ public:
   const LinkState* tunnelLink() const;
   // 隧道的流量指标；与链路状态分开，避免把两类数据混进同一个值对象。
   TunnelMetrics tunnelMetrics() const;
+  // 面板用的完整隧道详情（类型化，界面不再解析原始 JSON）。
+  TunnelDetail tunnelDetail() const;
     const QString& wireGuardStoreError() const { return wireGuardStoreError_; }
     const QString& runningWireGuardProfile() const { return runningWireGuardProfile_; }
     QJsonObject wireGuardObservation() const;

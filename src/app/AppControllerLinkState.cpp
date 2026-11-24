@@ -57,11 +57,36 @@ TunnelMetrics AppController::tunnelMetrics() const {
     const auto seen = observation.value("observation").toObject();
     for (const auto& entry : seen.value("peers").toArray()) {
         const auto peer = entry.toObject();
-        metrics.peers.append({peer.value("rx_bytes").toString(),
-                              peer.value("tx_bytes").toString(),
-                              peer.value("last_handshake").toString()});
+        metrics.peers.append(TunnelPeerMetrics{peer.value("peer_id").toInt(),
+                                              peer.value("rx_bytes").toString(),
+                                              peer.value("tx_bytes").toString(),
+                                              peer.value("last_handshake").toString()});
     }
     return metrics;
+}
+
+TunnelDetail AppController::tunnelDetail() const {
+    TunnelDetail detail;
+    const auto observation = wireGuard_.observation();
+    detail.active = observation.value("active").toBool();
+    detail.cleanupPending = observation.value("cleanup_pending").toBool();
+    detail.phase = observation.value("phase").toString();
+    detail.error = observation.value("error").toString();
+    detail.blockedReason = observation.value("connect_block").toString();
+    detail.profileId = observation.value("profile_id").toString();
+    detail.dnsConfigured = observation.value("dns_configured").toBool();
+    detail.mtu = observation.value("mtu").toInt();
+    for (const auto& value : observation.value("routes").toArray())
+        detail.routes.append(value.toString());
+    const auto seen = observation.value("observation").toObject();
+    for (const auto& entry : seen.value("peers").toArray()) {
+        const auto peer = entry.toObject();
+        detail.peers.append(TunnelPeerMetrics{peer.value("peer_id").toInt(),
+                             peer.value("rx_bytes").toString(),
+                                                peer.value("tx_bytes").toString(),
+                                                peer.value("last_handshake").toString()});
+    }
+    return detail;
 }
 
 } // namespace mlash
