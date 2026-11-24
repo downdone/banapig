@@ -22,17 +22,17 @@ QVector<LinkState> AppController::linkStates() const {
             break;
         }
     }
-
-    inputs.tunnelActive = wireGuard_.active();
-    inputs.tunnelConnecting = wireGuardPhase_ == QStringLiteral("connecting");
-    inputs.leaseHeld = sessionGate().leaseHeld;
-    inputs.hasTunnelProfiles = !wireGuardProfiles_.isEmpty();
+    // 隧道状态统一取自合并观测（与面板、对话框同源），避免两套投影各算一遍。
+    const auto observation = wireGuardObservation();
+    inputs.tunnelActive = observation.value("active").toBool();
+    inputs.tunnelConnecting = observation.value("phase").toString() == QStringLiteral("connecting");
+    inputs.leaseHeld = observation.value("cleanup_pending").toBool();
     // 运行中的隧道由 runningWireGuardProfile_ 决定；WireGuardProfile::active 是版本哈希，不是运行态。
-    const auto observation = wireGuard_.observation();
+    // 运行态的 profile 同样取自观察，避免与 runningWireGuardProfile_ 各算一遍。
     inputs.tunnelPhase = observation.value("phase").toString();
     inputs.tunnelBlockedReason = observation.value("connect_block").toString();
     inputs.tunnelError = observation.value("error").toString();
-    inputs.tunnelProfileId = runningWireGuardProfile_;
+    inputs.tunnelProfileId = observation.value("profile_id").toString();
     for (const auto& profile : wireGuardProfiles_) {
         if (profile.id == inputs.tunnelProfileId) {
             inputs.tunnelProfileName = profile.name;
@@ -53,7 +53,7 @@ std::optional<LinkState> AppController::tunnelLink() const {
 
 TunnelMetrics AppController::tunnelMetrics() const {
     TunnelMetrics metrics;
-    const auto observation = wireGuard_.observation();
+    const auto observation = wireGuardObservation();
     metrics.sampledAt = observation.value("sampled_at").toString();
     for (const auto& value : observation.value("routes").toArray())
         metrics.routes.append(value.toString());

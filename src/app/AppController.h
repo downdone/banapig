@@ -145,6 +145,9 @@ public:
     // 仅供测试注入被测 API 端点：连通性探测走与该 API 相同的只读延迟请求，
     // 生产路径由 CoreManager 在启动内核时配置同一端点。
     void configureApiForTests(int port, const QString& secret) { api_.configure(port, secret); }
+    // 测试缝：注入一份"合并后"的隧道观测，用于覆盖"隧道运行中"的界面路径。
+    // 生产路径永不清空它；只在测试里设置一次。
+    void configureWireGuardObservationForTests(const QJsonObject& observation);
     const HomeMetrics* homeMetrics() const { return &homeMetrics_; }
     const OutboundDiagnostics* outboundDiagnostics() const { return &outboundDiagnostics_; }
     void startIpProbe(bool coreRoute=true);
@@ -388,6 +391,8 @@ private:
     std::shared_ptr<WireGuardStore> wireGuardStore_;
     WireGuardSession wireGuard_;
     QString runningWireGuardProfile_;
+    QJsonObject wireGuardObservationForTests_;
+    bool hasWireGuardObservationForTests_ = false;
     QString wireGuardPhase_, wireGuardError_, wireGuardSample_;
     QString wireGuardConnectBlock() const;
     // 租约闸门的唯一构造点：所有「是否被 WireGuard 租约拒绝」都经此判定。

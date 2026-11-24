@@ -27,7 +27,13 @@ SessionGate AppController::sessionGate() const {
     return {wireGuard_.leasePending(), wireGuard_.active(), wireGuardPhase_==QStringLiteral("connecting")};
 }
 
+void AppController::configureWireGuardObservationForTests(const QJsonObject& observation) {
+    wireGuardObservationForTests_ = observation;
+    hasWireGuardObservationForTests_ = true;
+}
+
 QJsonObject AppController::wireGuardObservation() const {
+    if (hasWireGuardObservationForTests_) return wireGuardObservationForTests_;
     auto seen=wireGuard_.observation();
     seen["active"]=wireGuard_.active();
     seen["cleanup_pending"]=sessionGate().cleanupPending();

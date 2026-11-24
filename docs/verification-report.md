@@ -1,5 +1,25 @@
 # 验证报告
 
+## 补上"隧道运行中"的用例，并把两套投影并成一个来源
+
+2026-11-25。复核指出 P0-1 之所以漏网，是因为**没有任何用例跑过"隧道已连接"**。本轮补上，并顺带修掉它暴露的同源问题。
+
+**测试缝**：`AppController::configureWireGuardObservationForTests(QJsonObject)` 注入一份**合并后**的观测。生产路径不设置它；测试里设置一次，整个界面就像隧道在跑。
+
+**统一来源**：投影原先从 `wireGuard_.active()` / `wireGuardPhase_` 自己取，与合并观测各算一遍。现在 `linkStates()`、`tunnelMetrics()`、`tunnelDetail()` **全部读 `wireGuardObservation()`**——这正是复核说的"两个投影必然互相矛盾"的根治。
+
+**新用例** `runningTunnelShowsConnectedState`：注入 `active=true`、`profile_id=tunnel-1`、`mtu=1420`、一个 peer，断言
+- 投影 `session == Running`；
+- `tunnelDetail().active == true`、`profileId`、`mtu` 正确；
+- `tunnelMetrics().peers` 有 1 条、`peerId == 7`。
+
+**这条用例能失败**：若访问器改回读原始载荷（P0-1 的写法），`detail.active` 会变 false 立即红；若投影改回读 session 内部状态，`session` 会变 `Unconfigured` 立即红。
+
+**代价（如实记录）**：`controller_public_prototypes` 119→120、`qjsonobject_occurrences` 449→452——测试缝增加了公开面与 JSON 用法。两个债务指标各涨一点，换来的是这一类错误可被自动发现。
+
+**实测**：`ctest 100% tests passed, 0 failed out of 97   470.43 秒`
+
+
 ## 复核发现的两个 P0 与一处不实陈述（已修）
 
 2026-11-25。最终复核判定"需修订"，指出本次迁移引入两个 P0 和一处文案变更。全部属实，已修。

@@ -1,6 +1,7 @@
 #include "TestPorts.h"
 #include "domain/Validation.h"
 #include "UiTestHelpers.h"
+#include "domain/TunnelMetrics.h"
 #include "app/AppController.h"
 #include "ui/ContainerBinding.h"
 #include "ui/ContainerIds.h"
@@ -93,6 +94,33 @@ static bool seedDashboardFixture(const QString& root) {
 class UiTests : public QObject {
     Q_OBJECT
 private slots:
+    // 隧道运行中必须显示"已连接"：这条用例专门拦"读错观测源"导致恒为未连接的错误。
+    void runningTunnelShowsConnectedState() {
+        QTemporaryDir data; QVERIFY(seedDashboardFixture(data.path()));
+        AppController controller(data.path(),true);
+        QJsonObject observation{{"active",true},{"cleanup_pending",false},{"phase",""},
+                                {"error",""},{"connect_block",""},{"profile_id","tunnel-1"},
+                                {"dns_configured",true},{"mtu",1420},
+                                {"routes",QJsonArray{"10.0.0.0/24"}},
+                                {"sampled_at","2026-11-25T00:00:00Z"},
+                                {"observation",QJsonObject{{"peers",QJsonArray{QJsonObject{
+                                    {"peer_id",7},{"last_handshake","2026-11-25T00:00:00Z"},
+                                    {"rx_bytes","1024"},{"tx_bytes","2048"}}}}}}};
+        controller.configureWireGuardObservationForTests(observation);
+        QSignalSpy initialized(&controller,&AppController::initialized);
+        controller.initialize(); QTRY_COMPARE(initialized.size(),1);
+        MainWindow window(&controller); window.resize(900,600); window.show();
+        window.navigate(Route{ViewIds::Tunnel,kNoCategory,HomeAnchor::Control,-1,WorkspaceArea::Tunnel});
+        QCoreApplication::processEvents();
+        QVERIFY2(controller.tunnelLink().has_value(),"投影必须给出隧道链路");
+        QCOMPARE(controller.tunnelLink()->session,LinkSession::Running);
+        QCOMPARE(controller.tunnelDetail().active,true);
+        QCOMPARE(controller.tunnelDetail().profileId,QStringLiteral("tunnel-1"));
+        QCOMPARE(controller.tunnelDetail().mtu,1420);
+        QCOMPARE(controller.tunnelMetrics().peers.size(),1);
+        QCOMPARE(controller.tunnelMetrics().peers.first().peerId,7);
+    }
+
     void wireGuardCardAndTrafficUseTypedDetails() {
         QTemporaryDir data;
         QVERIFY(data.isValid());
