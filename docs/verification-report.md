@@ -1,5 +1,30 @@
 # 验证报告
 
+## 复核修复第 3 批：冒烟 15 屏、摘要卡尺寸并入 token
+
+2026-11-25。
+
+### U7：冒烟 11 → 15 屏
+
+`SmokeRunner::units()` 增加四个工作区页（`proxy:run`、`proxy:members`、`tunnel:run`、`tunnel:members`），清单达 **15 屏**。源码级冒烟实测 `page-routes.json` 15 条、exit=0。
+
+**清单单一来源**：新增 `scripts/smoke-units.json`，`ci_smoke.ps1` 从它读取；`test_release_tools.py` 解析 `SmokeRunner.cpp` 的键序并与 JSON 比对——两边不一致即失败。原先"两份硬编码"的问题现在有门禁看守。
+
+### U5：第二套尺寸来源并入 token
+
+`SummaryCardStyle.h` 的 10 个常量并入 `design` 层的 `summaryCard` 结构，三个使用点改为读 token，头文件删除。现在尺寸只有一处定义。
+
+### 一次偶发失败（如实记录）
+
+第一次全量回归中 `subscription_cards_ui` 失败一次；重跑该用例 5 次（每次约 8.3 秒，超时上限 100 秒）全部通过，第二次全量回归 93/93 通过。**未定位到原因，记为间歇性失败**，不作为"已修复"。
+
+**实测**：
+```text
+ctest（第二次）   100% tests passed, 0 failed out of 93   471.80 秒
+Mlash --smoke-test  exit=0，15 条路由
+```
+
+
 ## 复核修复第 2 批：容器 taxonomy、依赖度量、超时预算
 
 2026-11-25。针对复核指出的"口径两套"与"U9 判据缺失"。

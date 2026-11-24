@@ -38,6 +38,11 @@ const QVector<SmokeRunner::Unit>& SmokeRunner::units() {
         {Route{ViewIds::Overview}, "view:overview"},
         {Route{ViewIds::Data, kNoCategory, HomeAnchor::Control, int(ViewIds::DataTab::Traffic)}, "data:traffic"},
         {Route{ViewIds::Tunnel, kNoCategory, HomeAnchor::Control, -1, WorkspaceArea::Tunnel}, "view:tunnel"},
+        // 工作区页：Run/Members 是同一视图的锚点，但它们是用户可到达的独立屏幕。
+        {workspaceRoute(WorkspaceArea::Proxy, WorkspacePage::Run), "proxy:run"},
+        {workspaceRoute(WorkspaceArea::Proxy, WorkspacePage::Members), "proxy:members"},
+        {workspaceRoute(WorkspaceArea::Tunnel, WorkspacePage::Run), "tunnel:run"},
+        {workspaceRoute(WorkspaceArea::Tunnel, WorkspacePage::Members), "tunnel:members"},
     };
     return list;
 }

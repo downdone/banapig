@@ -27,6 +27,12 @@ struct Geometry {
   int small, nav, body, large;
   };
 
+  // 摘要卡片尺寸（原先另有一份 SummaryCardStyle.h，已并入此处）。
+  struct SummaryCard {
+  int minimumHeight, minimumWidth, inset, topInset;
+  int markSize, markGap, detailSize, identityGap, rowGap, gridGap;
+  };
+
   // 圆角阶梯：语义名固定，取值必须严格递增（见 ShadowrocketStyle.h 的 static_assert）。
   struct Radius {
   int small, control, row, menu, group, panel;

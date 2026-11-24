@@ -13,6 +13,25 @@ from package_payload import load_plan, stage_payload, verify_payload
 from ci_release_check import version_tag
 
 
+class SmokeUnitsManifestTests(unittest.TestCase):
+    """冒烟清单只能有一份来源。
+
+    C++ 的 `SmokeRunner::units()` 与 `scripts/smoke-units.json` 必须逐项相同，
+    否则打包冒烟会按过期清单断言。
+    """
+
+    def test_manifest_matches_the_cpp_table(self):
+        import re
+
+        repo = Path(__file__).resolve().parents[1]
+        source = (repo/"src"/"ui"/"SmokeRunner.cpp").read_text(encoding="utf-8")
+        start = source.index("const QVector<SmokeRunner::Unit>& SmokeRunner::units()")
+        end = source.index("int SmokeRunner::expectedUnitCount()")
+        keys = re.findall(r'"([a-z]+:[a-z@:]+)"', source[start:end])
+        manifest = json.loads((repo/"scripts"/"smoke-units.json").read_text(encoding="utf-8"))["units"]
+        self.assertEqual(keys, manifest)
+
+
 class SmokeScriptSyntaxTests(unittest.TestCase):
     """脚本必须能通过 PowerShell 语法解析。
 

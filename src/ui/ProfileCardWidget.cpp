@@ -1,7 +1,7 @@
 #include "ProfileCardWidget.h"
+#include "design/ShadowrocketStyle.h"
 #include "ProfileRowModel.h"
 #include "StatusShape.h"
-#include "SummaryCardStyle.h"
 #include "UiIcons.h"
 #include "UiTheme.h"
 #include "WrapLayout.h"
@@ -146,7 +146,7 @@ ProfileCardWidget::ProfileCardWidget(QWidget* parent) : QFrame(parent) {
     auto* layout = new QVBoxLayout(this);
     cardLayout_ = layout;
     layout->setContentsMargins(HorizontalInset,VerticalInset,HorizontalInset,VerticalInset);
-    layout->setSpacing(SummaryCardStyle::RowGap);
+    layout->setSpacing(design::ShadowrocketStyle::summaryCard.rowGap);
 
     auto* header = new QHBoxLayout;
     header->setSpacing(0);

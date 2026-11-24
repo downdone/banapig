@@ -12,6 +12,7 @@ inline constexpr int collapsedSidebarWidth=60;
 inline constexpr int navigationRowHeight=38;
 inline constexpr Radius radius{4, 7, 8, 10, 12, 14};
 inline constexpr Icons icons{14, 16, 18, 22};
+inline constexpr SummaryCard summaryCard{92, 236, 12, 9, 32, 7, 28, 1, 4, 8};
 static_assert(icons.small < icons.nav && icons.nav < icons.body && icons.body < icons.large,
               "图标尺寸必须递增");
 static_assert(radius.small < radius.control && radius.control < radius.row &&

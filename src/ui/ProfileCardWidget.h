@@ -1,5 +1,4 @@
 #pragma once
-#include "SummaryCardStyle.h"
 #include <QFrame>
 #include <QModelIndex>
 

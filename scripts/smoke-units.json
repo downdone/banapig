@@ -1,0 +1,19 @@
+{
+  "units": [
+    "view:home",
+    "view:profiles",
+    "view:home@nodes",
+    "view:rules",
+    "data:connections",
+    "data:logs",
+    "view:settings",
+    "data:tests",
+    "view:overview",
+    "data:traffic",
+    "view:tunnel",
+    "proxy:run",
+    "proxy:members",
+    "tunnel:run",
+    "tunnel:members"
+  ]
+}

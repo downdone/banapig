@@ -1,8 +1,8 @@
 #include "app/AppController.h"
+#include "design/ShadowrocketStyle.h"
 #include "TaskWorkspace.h"
 #include "TaskDialog.h"
 #include "WebsiteTestsPage.h"
-#include "SummaryCardStyle.h"
 #include "NodePresentation.h"
 #include "WidgetStyle.h"
 #include "UiTheme.h"
@@ -44,7 +44,7 @@ WebsiteTestsPage::WebsiteTestsPage(AppController* controller,QWidget* parent):QW
     clear_=new QPushButton("清空结果"); clear_->setObjectName("clearWebsiteTests"); row->addWidget(clear_); controlLayout->addLayout(row);
     layout->addWidget(controls);
     auto* scroll=new QScrollArea; scroll->setObjectName("websiteScroll"); scroll->setWidgetResizable(true); scroll->setFrameShape(QFrame::NoFrame); scroll->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
-    cards_=new QWidget; cards_->setObjectName("websiteSurface"); cards_->setAttribute(Qt::WA_StyledBackground); grid_=new QGridLayout(cards_); grid_->setContentsMargins(0,0,0,0); grid_->setSpacing(SummaryCardStyle::GridGap); scroll->setWidget(cards_);
+    cards_=new QWidget; cards_->setObjectName("websiteSurface"); cards_->setAttribute(Qt::WA_StyledBackground); grid_=new QGridLayout(cards_); grid_->setContentsMargins(0,0,0,0); grid_->setSpacing(design::ShadowrocketStyle::summaryCard.gridGap); scroll->setWidget(cards_);
     auto* summary=new QHBoxLayout; progress_=new ElidedLabel; progress_->setObjectName("websiteProgress"); progress_->setAccessibleName("测试进度或未能开始的原因"); progress_->setProperty("secondary",true); progress_->setSizePolicy(QSizePolicy::Ignored,QSizePolicy::Preferred); summary->addWidget(progress_,1); lastTestIcon_=new QLabel; lastTestIcon_->setFixedSize(16,16); summary->addWidget(lastTestIcon_); lastTest_=new QLabel; lastTest_->setObjectName("lastWebsiteTest"); lastTest_->setProperty("secondary",true); summary->addWidget(lastTest_);
     auto* diagnostic=new QPushButton("出口诊断…"); diagnostic->setObjectName("websiteDiagnostics"); diagnostic->setProperty("quiet",true); summary->addWidget(diagnostic); connect(diagnostic,&QPushButton::clicked,this,&WebsiteTestsPage::diagnosticsRequested);
     auto* edit=new QPushButton("编辑目标"); edit->setObjectName("editWebsiteTargets"); edit->setProperty("quiet",true); summary->addWidget(edit); connect(edit,&QPushButton::clicked,this,[this] { presentTaskDialog(new WebsiteTargetsDialog(controller_,this)); });
@@ -93,11 +93,11 @@ void WebsiteTestsPage::rebuildCards() {
     if (resultDetails_) resultDetails_->close();
     for (const auto& card : cardWidgets_) { grid_->removeWidget(card.box); delete card.box; } cardWidgets_.clear(); columns_=0;
     for (const auto& target:controller_->websiteTests()->targets()) {
-        auto* box=new QFrame(cards_); box->setObjectName("websiteCard"); box->setProperty("summaryCard",true); box->setProperty("targetId",target.id); box->setMinimumHeight(SummaryCardStyle::MinimumHeight); box->setSizePolicy(QSizePolicy::Ignored,QSizePolicy::Preferred);
-        auto* content=new QVBoxLayout(box); content->setContentsMargins(SummaryCardStyle::Inset,SummaryCardStyle::TopInset,SummaryCardStyle::Inset,SummaryCardStyle::TopInset); content->setSpacing(SummaryCardStyle::RowGap); auto* top=new QHBoxLayout; top->setSpacing(SummaryCardStyle::MarkGap);
-        auto* mark=new QLabel; mark->setObjectName("websiteMark"); mark->setProperty("summaryMark",true); mark->setFixedSize(SummaryCardStyle::MarkSize,SummaryCardStyle::MarkSize); mark->setAlignment(Qt::AlignCenter); mark->setPixmap(UiIcons::service(target.id).pixmap(24,24)); mark->setAccessibleName(target.name+" 图标"); top->addWidget(mark);
-        auto* names=new QVBoxLayout; names->setSpacing(SummaryCardStyle::IdentityGap); auto* name=new ElidedLabel(target.name); name->setObjectName("websiteName"); name->setProperty("summaryTitle",true); name->setTextFormat(Qt::PlainText); name->setSizePolicy(QSizePolicy::Ignored,QSizePolicy::Preferred); auto* host=new ElidedLabel(QUrl(target.url).host()); host->setObjectName("secondaryText"); host->setSizePolicy(QSizePolicy::Ignored,QSizePolicy::Preferred); host->setToolTip(target.url); names->addWidget(name); names->addWidget(host); name->setToolTip(target.name+"\n"+target.url); top->addLayout(names,1);
-        auto* details=new QToolButton; details->setObjectName("websiteResultDetails"); details->setProperty("quiet",true); details->setProperty("targetId",target.id); details->setFixedSize(SummaryCardStyle::DetailSize,SummaryCardStyle::DetailSize); details->setIcon(UiIcons::icon(UiIcons::Glyph::Info)); details->setAccessibleName("查看 "+target.name+" 测试详情"); details->setToolTip("查看测试详情"); top->addWidget(details,0,Qt::AlignTop); content->addLayout(top); connect(details,&QToolButton::clicked,this,[this,id=target.id] { showResult(id); });
+        auto* box=new QFrame(cards_); box->setObjectName("websiteCard"); box->setProperty("summaryCard",true); box->setProperty("targetId",target.id); box->setMinimumHeight(design::ShadowrocketStyle::summaryCard.minimumHeight); box->setSizePolicy(QSizePolicy::Ignored,QSizePolicy::Preferred);
+        auto* content=new QVBoxLayout(box); content->setContentsMargins(design::ShadowrocketStyle::summaryCard.inset,design::ShadowrocketStyle::summaryCard.topInset,design::ShadowrocketStyle::summaryCard.inset,design::ShadowrocketStyle::summaryCard.topInset); content->setSpacing(design::ShadowrocketStyle::summaryCard.rowGap); auto* top=new QHBoxLayout; top->setSpacing(design::ShadowrocketStyle::summaryCard.markGap);
+        auto* mark=new QLabel; mark->setObjectName("websiteMark"); mark->setProperty("summaryMark",true); mark->setFixedSize(design::ShadowrocketStyle::summaryCard.markSize,design::ShadowrocketStyle::summaryCard.markSize); mark->setAlignment(Qt::AlignCenter); mark->setPixmap(UiIcons::service(target.id).pixmap(24,24)); mark->setAccessibleName(target.name+" 图标"); top->addWidget(mark);
+        auto* names=new QVBoxLayout; names->setSpacing(design::ShadowrocketStyle::summaryCard.identityGap); auto* name=new ElidedLabel(target.name); name->setObjectName("websiteName"); name->setProperty("summaryTitle",true); name->setTextFormat(Qt::PlainText); name->setSizePolicy(QSizePolicy::Ignored,QSizePolicy::Preferred); auto* host=new ElidedLabel(QUrl(target.url).host()); host->setObjectName("secondaryText"); host->setSizePolicy(QSizePolicy::Ignored,QSizePolicy::Preferred); host->setToolTip(target.url); names->addWidget(name); names->addWidget(host); name->setToolTip(target.name+"\n"+target.url); top->addLayout(names,1);
+        auto* details=new QToolButton; details->setObjectName("websiteResultDetails"); details->setProperty("quiet",true); details->setProperty("targetId",target.id); details->setFixedSize(design::ShadowrocketStyle::summaryCard.detailSize,design::ShadowrocketStyle::summaryCard.detailSize); details->setIcon(UiIcons::icon(UiIcons::Glyph::Info)); details->setAccessibleName("查看 "+target.name+" 测试详情"); details->setToolTip("查看测试详情"); top->addWidget(details,0,Qt::AlignTop); content->addLayout(top); connect(details,&QToolButton::clicked,this,[this,id=target.id] { showResult(id); });
         auto* status=new QHBoxLayout; auto* value=new QLabel("—"); value->setObjectName("websiteDelay"); auto* state=new QLabel("未测试"); state->setObjectName("secondaryText"); status->setSpacing(6); status->addWidget(value); auto* dot=new QLabel; dot->setObjectName("websiteStatusDot"); dot->setFixedSize(8,8); status->addWidget(dot); status->addWidget(state,1);
         auto* test=new QPushButton("测试"); test->setObjectName("testWebsite"); test->setProperty("quiet",true); test->setProperty("targetId",target.id); test->setAccessibleName("测试 "+target.name); status->addWidget(test); content->addLayout(status);
         cardWidgets_.append({target.id,box,value,state,dot,test,details});
@@ -191,9 +191,9 @@ bool WebsiteTestsPage::eventFilter(QObject* watched,QEvent* event) {
 }
 void WebsiteTestsPage::reflow() {
     auto* scroll=findChild<QScrollArea*>("websiteScroll"); const int available=scroll?scroll->viewport()->width():width();
-    const int cardWidth=qMax(SummaryCardStyle::MinimumWidth,fontMetrics().horizontalAdvance("9999 ms 已响应 重测")+80);
-    const int columns=qBound(1,(available+SummaryCardStyle::GridGap)/(cardWidth+SummaryCardStyle::GridGap),3); if (columns==columns_) return; columns_=columns;
-    cards_->setProperty("columns",columns); grid_->setSpacing(SummaryCardStyle::GridGap);
+    const int cardWidth=qMax(design::ShadowrocketStyle::summaryCard.minimumWidth,fontMetrics().horizontalAdvance("9999 ms 已响应 重测")+80);
+    const int columns=qBound(1,(available+design::ShadowrocketStyle::summaryCard.gridGap)/(cardWidth+design::ShadowrocketStyle::summaryCard.gridGap),3); if (columns==columns_) return; columns_=columns;
+    cards_->setProperty("columns",columns); grid_->setSpacing(design::ShadowrocketStyle::summaryCard.gridGap);
     for (const auto& card:cardWidgets_) grid_->removeWidget(card.box);
     for (int c=0;c<4;++c) grid_->setColumnStretch(c,c<columns?1:0);
     for (int i=0;i<cardWidgets_.size();++i) grid_->addWidget(cardWidgets_[i].box,i/columns,i%columns);

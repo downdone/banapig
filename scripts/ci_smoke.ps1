@@ -21,8 +21,8 @@ try {
     $runtime=Get-Content "$evidence/runtime.json" -Raw | ConvertFrom-Json
     if (!$runtime.tls_available -or $runtime.tls_backend -ne 'schannel') { throw 'Packaged TLS unavailable' }
     # 主屏清单由应用报告；这里只钉住条数与键序，避免两边各自硬编码后失配。
-    $expectedUnits=@('view:home','view:profiles','view:home@nodes','view:rules','data:connections',
-                     'data:logs','view:settings','data:tests','view:overview','data:traffic','view:tunnel')
+    $unitsFile=Join-Path $PSScriptRoot 'smoke-units.json'
+    $expectedUnits=@((Get-Content $unitsFile -Raw | ConvertFrom-Json).units)
     if (@(Get-ChildItem "$evidence/screenshots/page-*.png").Count -lt $expectedUnits.Count) {
         throw "Expected at least $($expectedUnits.Count) page screenshots"
     }
