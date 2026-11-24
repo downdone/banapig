@@ -16,7 +16,6 @@ copyConnection_|src/ui/ConnectionDetailsDialog.cpp|字段复制按钮按字段 k
 copyProxyEnvironment|src/ui/MainWindowSettings.cpp|环境变量复制动作按 shell 格式拼接（MainWindowSettings.cpp:151 "copyProxyEnvironment"+format）
 homeMetric|src/ui/HomeMetricsView.cpp|首页指标列按序号生成（HomeMetricsView.cpp:30 "homeMetric"+QString::number(i)）
 recordHotkey_|src/ui/HotkeysDialog.cpp|快捷键录制按钮按动作 id 生成（HotkeysDialog.cpp:70 "recordHotkey_"+action.id）
-settings*Row|src/ui/MainWindowSettings.cpp|设置目录行经 row/choice/taskRow/toggleRow 转发 name（MainWindowSettings.cpp:218-246）；这些名字本身是调用点字面量，本条为兜底
 yamlField_|src/ui/YamlFormEditor.cpp|YAML 字段控件按字段 key 生成（YamlFormEditor.cpp:32 "yamlField_"+field.key）
 yamlOrigin_|src/ui/YamlFormEditor.cpp|YAML 字段来源徽标按字段 key 生成（YamlFormEditor.cpp:32 "yamlOrigin_"+field.key）
 yamlReference_|src/ui/YamlFormEditor.cpp|YAML 引用链接按字段 key 生成（YamlFormEditor.cpp:32 "yamlReference_"+field.key）

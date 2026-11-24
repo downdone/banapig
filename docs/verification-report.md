@@ -1,5 +1,67 @@
 # 验证报告
 
+## U1 链路状态投影与托盘判别
+
+2026-11-24。界面改进方案 U1 的前两片，含一轮独立复核后的修正。
+
+**契约**：`domain/LinkState.h`（会话 8 态 + **位标志**归属）与 `domain/LinkProjection.h`（纯函数 `projectLinks`），带 `// CONTRACT` 头；决定见 [ADR 0061](adr/0061-link-state-projection.md)。
+
+**托盘**：`TrayController::appearance()` 原对 `ProxyState::Owned` 与 `tunObserved` 都返回 `state.mode`，两者不可区分。改为按归属派生（`tun-<mode>` / `tun+proxy-<mode>` / `<mode>` / `external-<mode>` / `ready-<mode>`），TUN 用**方形**徽标而非圆形，形状差异不依赖颜色。
+
+**先红后绿**：
+```text
+改动前  FAIL! trayDistinguishesTunFromSystemProxy 'proxyKey != tunKey' returned FALSE. (rule vs rule)
+改动后  PASS   trayDistinguishesTunFromSystemProxy / trayAppearancePriorityAndResources
+```
+`TunTests.cpp` 里把旧缺陷钉死的断言（`tunObserved=true` 时期望 `"rule"`）已更正为 `"tun-rule"`。
+
+**复核修正**（独立 agent 指出的阻断与高严重度问题，已全部修）：
+
+| 问题 | 修正 |
+|---|---|
+| 托盘键正则不认 `+`，键空间算成 16 | 修正后为 **19**，资源基线随之更新 |
+| `ui_resource_budget` 在 HEAD 上是红的 | 修正分母后 `--write`，现 0 drift |
+| 隧道用 `profile.active`（版本哈希）当运行态 | 改用 `runningWireGuardProfile_` |
+| 配置消失但隧道在跑时被标成"未配置" | 仅空闲时 Unconfigured |
+| 代理链路被记上隧道才有的路由租约 | 租约只归隧道 |
+| `CoreState::Stopped` 恒为"已配置" | 无配置 → Unconfigured |
+| 只前置声明 `LinkState`，新调用点编不过 | 改回直接包含 |
+| `linkStates()` 零调用零测试 | 投影抽成纯函数并补 6 条映射测试 |
+
+**实测**：
+```text
+mlash_link_state_tests                     12 passed, 0 failed
+link_state_tests / tun_tests / engine / ui_components / ui_test_wiring /
+ui_selector_contract / ui_resource_budget   7/7 passed
+architecture metrics                        0 drift
+```
+
+未验：`linkStates()` 尚未被界面消费（U1 第三片），`wireGuardObservation()` 的 18 处直读仍在。
+
+## U2 选择器契约
+
+2026-11-24。`scripts/check_ui_selectors.py` + `tests/ui_selector_allowlist.txt` + 违例棘轮。
+
+- 命名证据四类：direct 627 / forwarded 66 / array 4 / conditional 5，共 702 个唯一名。
+- 字面量引用 1237 条：正引用 1175、逻辑非 60、空集合 2、QTest 0。唯一名 510。
+- 抓到 1 个真违例：`WorkflowDepthTests.cpp` 的 `summary()` 是**从未被调用的死 helper**，读取 `statValue`，而样式表里有 3 条 `QLabel#statValue` 规则却没有任何控件设置该名。已删除死 helper 与死样式，基线清零。
+
+复核修正：`!findChild(...)->isVisible()` 这类**解引用**曾被当作"断言不存在"豁免（70 条），改名后会崩溃而非报错；现已按正引用要求存在。`QTest::` 的整语句豁免也取消了（实测 7 条名字都存在，取消后无新增违例）。冗余的 `settings*Row` allowlist 条目删除（删后仍 PASS，说明它是纯兜底）。
+
+## U10 资源预算
+
+2026-11-24。`scripts/measure_ui_resources.py` + `tests/ui_resource_baseline.json`，棘轮只许下降。
+
+| 项 | 实测 |
+|---|---|
+| 常驻 QTimer | 26（采样器 12，分 15 条链路） |
+| 缓存上限 | 4 项：`WebsiteTests` 8、`NodePresentation` 1024/16、托盘图标 19 |
+| 进程 / 服务 | 2 / 1 |
+| 可启动子进程的生产文件 | 5 |
+
+运行时探针**未实现**并在 `--json` 中显式标注（`runtime_probes.implemented=false`）：工作集、进程树、实际 start 的 timer 数都只有静态替代口径，不当作实测值。
+
+
 ## U0 用例接线与死用例归零
 
 2026-11-24。界面改进方案的第 0 项。

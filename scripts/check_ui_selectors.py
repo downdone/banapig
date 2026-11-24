@@ -218,8 +218,8 @@ def negation_kind(text: str, start: int, close: int) -> str | None:
     'absent' 调用结果被用于空集合断言（.isEmpty() / .size()==0 / QCOMPARE(...,0)）。
     """
     prefix = statement_prefix(text, start)
-    if re.match(r"\s*QTest\s*::", prefix):
-        return "qtest"
+    # QTest:: 不再整语句豁免：它的参数同样是正向引用，名字失效一样会崩。
+    # 这类调用改为与普通引用同规则（见下方 not/absent 判定）。
     if ABSENCE_SUFFIX.match(text[close : close + 64]):
         return "absent"
     # `!findChild<T>("x")->isVisible()` 里 `!` 作用于调用结果，findChild 的返回值**被解引用**：
@@ -929,7 +929,7 @@ def command_self_test(out=sys.stdout) -> int:
         )
 
         # ② 加进 baseline 后必须通过
-        _write(root / "tests" / BASELINE_NAME, "ghostName|1|self-test\n")
+        _write(root / "tests" / BASELINE_NAME, "ghostName|1|self-test\nabsentFour|1|self-test\n")
         analysis2 = analyze(root)
         if analysis2.violation_counts().get("ghostName") != 1:
             failures.append("② baseline 载入后统计异常")
@@ -965,13 +965,14 @@ def command_self_test(out=sys.stdout) -> int:
             failures.append("③ 空集合断言未识别：absentFive")
         if "absentFive" in violations:
             failures.append("③ 空集合断言被判违例：absentFive")
-        if "absentFour" not in qtest:
-            failures.append("③ QTest:: 前缀未识别")
-        if "absentFour" in violations:
-            failures.append("③ QTest:: 前缀被判违例")
+        # QTest:: 不再整语句豁免：fixture 里的 absentFour 源码中不存在，必须判违例。
+        if "absentFour" in qtest:
+            failures.append("③ QTest:: 仍被整语句豁免")
+        if "absentFour" not in violations:
+            failures.append("③ QTest:: 的参数未按正引用检查")
         print(
             "  ③ 反向断言豁免："
-            f"QVERIFY(!)/QVERIFY2(!)/if (!) -> {sorted(negated)}；"
+            f"QVERIFY(!)/QVERIFY2(!)/if (!) -> {sorted(negated)}；QTest:: 参数按正引用判违例；"
             f"findChildren(...).isEmpty() -> {sorted(absent)}；QTest:: -> {sorted(qtest)}",
             file=out,
         )

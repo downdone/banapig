@@ -1426,6 +1426,27 @@ private slots:
         detail->reject(); QTRY_VERIFY(detail.isNull());
         const auto output=qEnvironmentVariable("MLASH_UI_SCREENSHOTS"); if (!output.isEmpty()) { QVERIFY(QDir().mkpath(output)); for (int page:{0,2,6}) { window.setPage(page); QCoreApplication::processEvents(); QVERIFY(window.grab().save(output+QString("/status-page-%1.png").arg(page))); } }
     }
+    // 外部代理的"需允许接管"提示属于就近提示，不得点亮全局运行告警（原内联改名用例一并保证过）。
+    void externalProxyConsentDoesNotRaiseGlobalAlarm() {
+        QTemporaryDir data; QVERIFY(seedDashboardFixture(data.path()));
+        AppController controller(data.path(),true);
+        QSignalSpy initialized(&controller,&AppController::initialized);
+        controller.initialize(); QTRY_COMPARE(initialized.size(),1);
+        MainWindow window(&controller); window.resize(900,600); window.show();
+
+        auto& state=const_cast<AppState&>(controller.state());
+        state.core=CoreState::Running; state.ready=true;
+        state.proxy=ProxyState::External;
+        state.lastError=QStringLiteral("检测到系统已有代理，需明确允许接管");
+        controller.stateChanged(); QCoreApplication::processEvents();
+
+        auto* alarm=window.findChild<QWidget*>("operationAlarm");
+        auto* resolve=window.findChild<QWidget*>("statusResolve");
+        QVERIFY(alarm);
+        QVERIFY2(!alarm->isVisible(), "外部代理提示不应点亮全局运行告警");
+        QVERIFY(!resolve || !resolve->isVisible());
+    }
+
     void readOnlyAlarmKeepsFailureDetails() {
         QTemporaryDir data;
         QVERIFY(data.isValid());
