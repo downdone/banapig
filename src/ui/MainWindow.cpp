@@ -1,6 +1,8 @@
 #include "app/AppController.h"
 #include "TaskDialog.h"
 #include "MainWindow.h"
+#include "ContainerBinding.h"
+#include "ContainerIds.h"
 #include "ProxyNodesPage.h"
 #include "BrandSignature.h"
 #include "WindowChrome.h"
@@ -73,6 +75,7 @@
 
 namespace mlash {
 using namespace WindowParts;
+using ui::bindContainer;
 namespace {
 constexpr int sidebarControlOffset=(design::ShadowrocketStyle::collapsedSidebarWidth-UiTheme::SidebarItemHeight)/2
     - design::ShadowrocketStyle::geometry.sidebarInset;
@@ -229,13 +232,20 @@ MainWindow::MainWindow(AppController* controller, QWidget* parent) : QMainWindow
     proxyNodesPage_=new ProxyNodesPage;
     connect(proxyNodesPage_,&ProxyNodesPage::profileSetupRequested,this,&MainWindow::openProfileSetup);
     proxyPages_->addWidget(proxyNodesPage_);
+    bindContainer(proxyPages_, ContainerIds::Home);
     pages_->addWidget(proxyPages_);                // ViewIds::Home
-    pages_->addWidget(profilesPage());             // ViewIds::Profiles
-    pages_->addWidget(rulesPage());                // ViewIds::Rules
-    pages_->addWidget(dataPage());                 // ViewIds::Data
-    pages_->addWidget(settingsPage());             // ViewIds::Settings
-    pages_->addWidget(overviewPage());             // ViewIds::Overview
-    pages_->addWidget(tunnelPage());               // ViewIds::Tunnel
+    auto* profilesPageWidget = profilesPage(); bindContainer(profilesPageWidget, ContainerIds::Profiles);
+    pages_->addWidget(profilesPageWidget);             // ViewIds::Profiles
+    auto* rulesPageWidget = rulesPage(); bindContainer(rulesPageWidget, ContainerIds::Rules);
+    pages_->addWidget(rulesPageWidget);                // ViewIds::Rules
+    auto* dataPageWidget = dataPage(); bindContainer(dataPageWidget, ContainerIds::Data);
+    pages_->addWidget(dataPageWidget);                 // ViewIds::Data
+    auto* settingsPageWidget = settingsPage(); bindContainer(settingsPageWidget, ContainerIds::Settings);
+    pages_->addWidget(settingsPageWidget);             // ViewIds::Settings
+    auto* overviewPageWidget = overviewPage(); bindContainer(overviewPageWidget, ContainerIds::Overview);
+    pages_->addWidget(overviewPageWidget);             // ViewIds::Overview
+    auto* tunnelPageWidget = tunnelPage(); bindContainer(tunnelPageWidget, ContainerIds::Tunnel);
+    pages_->addWidget(tunnelPageWidget);               // ViewIds::Tunnel
     // K6：「测试」槽位是 dataPage() 里占位的空 QWidget。直接 addWidget 会把它留在末位，
     // 删掉占位控件后索引又会前移，页签与面板随即错位；所以按占位的位置 insertWidget。
     websitePage_=new WebsiteTestsPage(controller_);

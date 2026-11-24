@@ -1,5 +1,7 @@
 #include "TestPorts.h"
 #include "app/AppController.h"
+#include "ui/ContainerBinding.h"
+#include "ui/ContainerIds.h"
 #include "ui/MainWindow.h"
 #include "ui/ImportDialog.h"
 #include "ui/DialogDraftGuard.h"
@@ -1428,6 +1430,22 @@ private slots:
     }
     // 外部代理的"需允许接管"提示属于就近提示，不得点亮全局运行告警（原内联改名用例一并保证过）。
     // 有实时投影时以投影为准，无投影时回落到字段；投影由控制器现算，不会过期。
+    // 容器必须可按标识寻址：这是"从功能定位到代码"的下半段。
+    void viewContainersAreAddressable() {
+        QTemporaryDir data; AppController controller(data.path(),true);
+        QSignalSpy initialized(&controller,&AppController::initialized);
+        controller.initialize(); QTRY_COMPARE(initialized.size(),1);
+        MainWindow window(&controller); window.show();
+        const auto ids=ui::boundContainerIds(&window);
+        const QList<const char*> expected{ContainerIds::Home,ContainerIds::Profiles,ContainerIds::Rules,
+                                          ContainerIds::Data,ContainerIds::Settings,ContainerIds::Overview,
+                                          ContainerIds::Tunnel};
+        for (const auto* id:expected) {
+            QVERIFY2(ids.contains(QString::fromUtf8(id)),id);
+            QVERIFY2(ui::containerWidget(&window,id)!=nullptr,id);
+        }
+    }
+
     void statusFactsPreferTheLiveProjection() {
         AppState state; state.core=CoreState::Running; state.ready=true;
         state.proxy=ProxyState::Disabled; state.tunObserved=false;

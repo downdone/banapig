@@ -1,5 +1,34 @@
 # 验证报告
 
+## U3a 容器绑定：界面有了可寻址单位
+
+2026-11-24。
+
+此前 `ContainerIds` 的 33 个标识在代码中 **0 引用**——功能能查到容器名，容器名却查不到任何控件，"从功能定位到代码"在中间断开。
+
+**新模块** `src/ui/ContainerBinding.{h,cpp}`：`bindContainer(控件, ContainerIds 常量)` / `containerWidget(root, id)` / `boundContainerIds(root)`，标识挂在控件动态属性上，随控件销毁。带 `// CONTRACT` 头。
+
+**首片绑定 7 个视图根**：Home / Profiles / Rules / Data / Settings / Overview / Tunnel。它们是从功能编号直达的最小单位。
+
+**过程中抓到一个我自己的错误**：第一版写成 `bindContainer(profilesPage(), ...)` 后面又 `addWidget(profilesPage())`，两次调用生成两个不同控件——绑定落在临时对象上。用例 `viewContainersAreAddressable` 立刻报 `view:profiles` 不存在。改为先取局部变量、再绑定与挂载。
+
+**门禁** `scripts/check_container_binding.py`：
+- 绑定的标识必须真实存在（拼错名字不能"看起来绑定了"）；
+- 7 个视图根必须绑定；
+- 其余 26 个容器未绑定时只报告不失败（后续切片逐个补齐）。
+带 `--self-test`（缺必需容器 / 不存在标识 / 合法绑定不得误报）。
+
+**实测**：
+```text
+python scripts/check_container_binding.py              0 findings, 26 未绑定（待后续切片）
+python scripts/check_container_binding.py --self-test  OK
+ctest -R container_binding|ui_components               通过
+ctest                                                  100% tests passed, 0 failed out of 87   465.10 秒
+```
+
+另修一处契约头引用错误：`tests:` 字段多个用例名必须用逗号分隔，空格会被当成一个名字，导致 `contract_headers` 失败。
+
+
 ## U1 消费打通：投影改为实时计算而非状态快照
 
 2026-11-24。
