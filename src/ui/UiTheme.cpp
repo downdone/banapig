@@ -43,7 +43,7 @@ void applyAppearance(Qt::ColorScheme scheme,bool highContrast) {
     high=highContrast;
     const auto& c=design::ShadowrocketStyle::colors(dark,highContrast);
     Window=c.window; Sidebar=c.sidebar; Surface=c.surface;
-    Ink=c.ink; Secondary=c.secondary; Muted=c.muted; Disabled=c.disabled;
+    Ink=c.ink; Secondary=c.secondary; Disabled=c.disabled;
     Border=c.border; Separator=c.separator; Brand=c.brand; Selection=c.selection;
     Primary=c.primary; OnPrimary=c.onPrimary; Hover=c.hover; Focus=c.focus;
     Control=c.control; Pressed=c.pressed; PrimaryPressed=c.primaryPressed;
@@ -124,7 +124,6 @@ QString styleSheet() {
     sheet.replace("@Surface",Surface);
     sheet.replace("@Ink",Ink);
     sheet.replace("@Secondary",Secondary);
-    sheet.replace("@Muted",Muted);
     sheet.replace("@Border",Border);
     sheet.replace("@Brand",Brand);
     sheet.replace("@Selection",Selection);

@@ -291,7 +291,7 @@ private slots:
                 QCOMPARE(QColor(UiTheme::Brand),QColor(dark?"#83baff":"#0063cf"));
                 QCOMPARE(QColor(UiTheme::Selection),QColor(dark?"#263a52":"#eaf1fc"));
             }
-            for (const auto foreground:{UiTheme::Ink,UiTheme::Secondary,UiTheme::Muted,UiTheme::Brand,UiTheme::Success,UiTheme::Warning,UiTheme::Error}) for (const auto background:{UiTheme::Surface,UiTheme::Window,UiTheme::Sidebar}) QVERIFY2(contrast(foreground,background)>=4.5,qUtf8Printable(QString("%1 on %2: %3").arg(foreground,background).arg(contrast(foreground,background))));
+            for (const auto foreground:{UiTheme::Ink,UiTheme::Secondary,UiTheme::Brand,UiTheme::Success,UiTheme::Warning,UiTheme::Error}) for (const auto background:{UiTheme::Surface,UiTheme::Window,UiTheme::Sidebar}) QVERIFY2(contrast(foreground,background)>=4.5,qUtf8Printable(QString("%1 on %2: %3").arg(foreground,background).arg(contrast(foreground,background))));
             QVERIFY(contrast(UiTheme::OnPrimary,UiTheme::Primary)>=4.5); QVERIFY(contrast(UiTheme::Ink,UiTheme::Selection)>=4.5);
             QVERIFY(contrast(UiTheme::OnPrimary,UiTheme::PrimaryPressed)>=4.5);
             QVERIFY(contrast(UiTheme::Brand,UiTheme::Selection)>=4.5);
@@ -299,6 +299,10 @@ private slots:
             // 不能只靠加深边框（分层设计 6.3 规则 3）。
             QVERIFY2(contrast(UiTheme::Focus,UiTheme::Window)>=3.0,qUtf8Printable(QString("focus/canvas %1 (%2)").arg(contrast(UiTheme::Focus,UiTheme::Window)).arg(high?"high":"normal")));
             QVERIFY2(contrast(UiTheme::Ink,UiTheme::Hover)>=4.5,qUtf8Printable(QString("ink/hover %1").arg(contrast(UiTheme::Ink,UiTheme::Hover))));
+        // 输入框与可交互边界的静止边使用 outline 级取值（Track 承担该角色），
+        // 四套外观下都必须 ≥3:1；装饰性 Border 不承担该义务。
+        QVERIFY2(contrast(UiTheme::Track,UiTheme::Surface)>=3.0,
+                 qUtf8Printable(QString("track/surface %1 (%2)").arg(contrast(UiTheme::Track,UiTheme::Surface)).arg(high?"high":"normal")));
             if (high) {
                 QVERIFY(contrast(UiTheme::Border,UiTheme::Surface)>=3.0);
                 QVERIFY(contrast(UiTheme::Track,UiTheme::Surface)>=3.0);

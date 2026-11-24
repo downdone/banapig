@@ -31,7 +31,7 @@ QString templateStyleSheet() {
         QPushButton[directoryAction="true"]:hover { background: @Hover; }
         QPushButton[directoryAction="true"]:focus[keyboardFocus="true"] { border: 1px solid @Focus; border-radius: 5px; }
         QFrame#remoteProfileGroup, QFrame#localProfileGroup, QFrame#prototypeGroup { background: @Surface; border: @PanelBorder; border-radius: 8px; }
-        QLabel#remoteProfileHeading, QLabel#localProfileHeading, QLabel#prototypeSection { padding: 4px 12px 0px 12px; font-weight: 500; }
+        QLabel#remoteProfileHeading, QLabel#localProfileHeading, QLabel#prototypeSection { padding: 4px 12px 0px 12px; font-weight: 600; }
         QPushButton[prototypeRow="true"] { text-align: left; background: transparent; border: none; border-radius: 0; padding: 0; }
         QPushButton[taskBack="true"] { background: @Control; color: @Ink; padding: 0; min-width: 30px; min-height: 30px; }
         QPushButton[taskBack="true"]:hover { background: @Hover; }
@@ -68,10 +68,10 @@ QString templateStyleSheet() {
         QWidget#sidebar { background: @Sidebar; border: none; border-right: 1px solid @Border; }
         QLabel#brand { font-size: @SectionPoints; font-weight: 600; }
         QLabel#dialogTitle { font-size: @DialogPoints; font-weight: 600; }
-        QLabel#homeControlTitle { font-weight: 500; }
+        QLabel#homeControlTitle { font-weight: 600; }
         QLabel#homeControlValue { color: @Secondary; }
         QLabel#homeControlChevron { color: @Secondary; font-size: @SectionPoints; }
-        QPushButton[engineAction="true"]:enabled { color: @Brand; background: @Selection; border-color: @Border; font-weight: 500; }
+        QPushButton[engineAction="true"]:enabled { color: @Brand; background: @Selection; border-color: @Border; font-weight: 600; }
         QPushButton[engineAction="true"]:hover:enabled { background: @Hover; }
         QPushButton[engineAction="true"][keyboardFocus="true"]:focus:enabled { border-color: @Focus; }
         QWidget#homeControlRow[first="true"] { border: none; }
@@ -101,7 +101,7 @@ QString templateStyleSheet() {
         QLabel#settingsSubheading { font-size: @BodyPoints; font-weight: 600; padding-bottom: 3px; }
         QPushButton#proxyManagement::menu-indicator { image: none; width: 0; height: 0; }
         QLabel#sectionTitle, QLabel#proxyNodesSetupTitle { font-size: @SectionPoints; font-weight: 600; }
-        QLabel#settingName { font-weight: 500; }
+        QLabel#settingName { font-weight: 600; }
         QWidget#settingRow[located="true"] { background: @Selection; border-radius: 6px; }
         QLabel[summaryTitle="true"] { font-size: @BodyPoints; font-weight: 600; }
         QPushButton[quiet="true"], QToolButton[quiet="true"] { background: transparent; border-color: transparent; }
@@ -152,7 +152,7 @@ QString templateStyleSheet() {
         QPushButton[primary="true"]:pressed:enabled, QToolButton[primary="true"]:pressed:enabled, QPushButton[visualPrimary="true"]:pressed:enabled { background: @PrimaryPressed; border-color: @Focus; }
         QPushButton[primary="true"][keyboardFocus="true"]:focus:enabled, QToolButton[primary="true"][keyboardFocus="true"]:focus:enabled, QPushButton[visualPrimary="true"][keyboardFocus="true"]:focus:enabled { border-color: @OnPrimary; }
         QPushButton:checked, QToolButton:checked { background: @Selection; color: @Brand; border-color: @Brand; }
-        QLineEdit, QComboBox, QSpinBox { min-height: @ControlMinimum; padding: 3px 8px; border: 1px solid @Border; border-radius: 6px; background: @Surface; }
+        QLineEdit, QComboBox, QSpinBox { min-height: @ControlMinimum; padding: 3px 8px; border: 1px solid @Track; border-radius: 6px; background: @Surface; }
         QLineEdit[keyboardFocus="true"]:focus, QComboBox[keyboardFocus="true"]:focus, QSpinBox[keyboardFocus="true"]:focus { border: 1px solid @Focus; }
         QLineEdit QToolButton { min-width: 0; min-height: 0; padding: 0; margin: 0; border: none; background: transparent; }
         QLineEdit QToolButton:hover { background: @Hover; }
@@ -179,19 +179,19 @@ QString templateStyleSheet() {
         QTabBar::tab:hover:!selected { background: @Hover; }
         QTabBar[keyboardFocus="true"]::tab:selected { border-color: @Focus; }
         QTabBar[engineTabs="true"] { background: transparent; }
-        QTabBar[engineTabs="true"]::tab { font-weight: 500; }
+        QTabBar[engineTabs="true"]::tab { font-weight: 600; }
         QTabBar[engineTabs="true"]::tab:selected { background: @Selection; border-color: @Border; font-weight: 600; }
         QTabBar[engineTabs="true"][keyboardFocus="true"]::tab:selected { border-color: @Focus; }
         QWidget[engineFields="true"] QLabel, QTabWidget#wireGuardDetailTabs QPushButton,
         QPushButton#wireGuardOpenService, QLineEdit#wireGuardTarget,
-        QLabel#wireGuardProfileStatus, QTableWidget#wireGuardPeerTable { font-weight: 500; }
+        QLabel#wireGuardProfileStatus, QTableWidget#wireGuardPeerTable { font-weight: 600; }
         QTableWidget#wireGuardPeerTable::item { padding: 0 6px; }
         QLineEdit#wireGuardTarget { placeholder-text-color: @Secondary; }
         /* K8：设置页三组平铺行，52px 高，行间只用分隔线（原型 .setting-row）。 */
         QWidget#settingRow { min-height: @SettingRowHeight; }
         QLabel#settingIcon { background: transparent; border-radius: 7px; }
-        QLabel#settingChevron { color: @Muted; font-size: @BodyPoints; }
-        QLabel#settingValue { color: @Muted; }
+        QLabel#settingChevron { color: @Secondary; font-size: @BodyPoints; }
+        QLabel#settingValue { color: @Secondary; }
         QWidget#settingsActions { border-top: 1px solid @Separator; padding-top: 10px; }
         QDialog { background: @Window; }
         QDialogButtonBox QPushButton { min-width: 64px; }
@@ -208,7 +208,7 @@ QString templateStyleSheet() {
         QLabel#homeControlHint[state="error"] { color: @Error; }
         QLabel#nodeGroupHint { color: @Secondary; }
         /* 菜单分组标题（V4）：禁用 action 默认会被画成灰色，这里统一压低对比并缩小上下留白。 */
-        QMenu::item:disabled { color: @Muted; }
+        QMenu::item:disabled { color: @Disabled; }
         QFrame#statusAlarm { background: @Window; border: 1px solid @Border; border-radius: 6px; }
         QLabel#operationAlarm { color: @Ink; font-size: @CaptionPoints; font-weight: 600; }
         QTextEdit#statusAlarmReason { background: @Window; border: 1px solid @Border; border-radius: 6px; padding: 6px; }

@@ -10,7 +10,7 @@ namespace mlash::UiTheme {
 // Compatibility bridge for existing components. The specialization is the
 // sole source of values; applyAppearance updates these roles as one snapshot.
 inline const char *Window=design::ShadowrocketStyle::colors(false,false).window, *Sidebar=design::ShadowrocketStyle::colors(false,false).sidebar, *Surface=design::ShadowrocketStyle::colors(false,false).surface;
-inline const char *Ink=design::ShadowrocketStyle::colors(false,false).ink, *Secondary=design::ShadowrocketStyle::colors(false,false).secondary, *Muted=design::ShadowrocketStyle::colors(false,false).muted, *Disabled=design::ShadowrocketStyle::colors(false,false).disabled;
+inline const char *Ink=design::ShadowrocketStyle::colors(false,false).ink, *Secondary=design::ShadowrocketStyle::colors(false,false).secondary, *Disabled=design::ShadowrocketStyle::colors(false,false).disabled;
 inline const char *Border=design::ShadowrocketStyle::colors(false,false).border, *Separator=design::ShadowrocketStyle::colors(false,false).separator, *Brand=design::ShadowrocketStyle::colors(false,false).brand, *Selection=design::ShadowrocketStyle::colors(false,false).selection;
 inline const char *Primary=design::ShadowrocketStyle::colors(false,false).primary, *OnPrimary=design::ShadowrocketStyle::colors(false,false).onPrimary, *Hover=design::ShadowrocketStyle::colors(false,false).hover, *Focus=design::ShadowrocketStyle::colors(false,false).focus;
 inline const char *Control=design::ShadowrocketStyle::colors(false,false).control, *Pressed=design::ShadowrocketStyle::colors(false,false).pressed, *PrimaryPressed=design::ShadowrocketStyle::colors(false,false).primaryPressed;

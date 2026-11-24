@@ -5,7 +5,7 @@ namespace mlash::design {
 // Semantic colors describe component roles, independent of Qt's runtime palette.
 struct Colors {
     const char *window, *sidebar, *surface;
-    const char *ink, *secondary, *muted, *disabled;
+    const char *ink, *secondary, *disabled;
     const char *border, *separator, *brand, *selection;
     const char *primary, *onPrimary, *hover, *focus;
     const char *control, *pressed, *primaryPressed;
