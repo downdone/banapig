@@ -1,5 +1,25 @@
 # 验证报告
 
+## U1 尾巴续二：配置菜单与状态段改读投影
+
+2026-11-24。
+
+`wireGuardObservation()` 直读 **18 → 12**（累计）。本轮迁移：
+
+- `MainWindowProfileActions`：删除配置的可用性判断改用 `tunnelHoldsResources()`。
+- `MainWindowState`：代理开关的"隧道占用系统资源"判断改用投影的 `owns(Tun)/owns(RouteLease)/Starting`。
+
+新增 `src/ui/LinkHelpers.h/.cpp` 承载这一个判断。首版把它写成头文件里的 inline 函数，**被边界门禁拦下**（UI 头不得包含实现头）；改为"头只声明、cpp 实现"，`AppController` 在头里前置声明。
+
+**剩余 12 处**：`MainWindowWireGuard.cpp`(6)、`MainWindowWorkspaces.cpp`(2)、`TunDialog.cpp`(2)、`MainWindowHome.cpp`(1)、`MainWindowData.cpp`(1)。它们读的是隧道详情与 peer 流量，需要先为"指标"设计访问器，而不是继续往 `LinkState` 加字段。
+
+**实测**：
+```text
+architecture boundaries / contract headers / metrics / ui tokens / wiring   全部通过
+ctest   100% tests passed, 0 failed out of 93   468.70 秒
+```
+
+
 ## U1 尾巴续：首页与数据页改读投影
 
 2026-11-24。

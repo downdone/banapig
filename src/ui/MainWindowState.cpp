@@ -1,6 +1,7 @@
 #include "app/AppController.h"
 #include "WindowUiFactories.h"
 #include "MainWindow.h"
+#include "LinkHelpers.h"
 #include "StatusSentence.h"
 #include "ViewIds.h"
 #include "NodeCardView.h"
@@ -152,9 +153,9 @@ void MainWindow::updateState() {
     // 连接是用户意图；Controller 在必要时自行启动内核并处理回滚。
     const bool activeProfileExists=std::any_of(controller_->profiles().cbegin(),controller_->profiles().cend(),
         [&state](const Profile& profile) { return profile.id==state.activeProfile; });
-    const auto wg=controller_->wireGuardObservation();
-    const bool wireGuardOwnsRoutes=wg.value("active").toBool()||wg.value("cleanup_pending").toBool()||
-        !wg.value("phase").toString().isEmpty();
+    const auto* tunnelLink=findLink(controller_->linkStates(),LinkKind::Tunnel);
+    const bool wireGuardOwnsRoutes=tunnelLink && (tunnelLink->owns(OwnsTun)||
+        tunnelLink->owns(OwnsRouteLease)||tunnelLink->session==LinkSession::Starting);
     proxyEnabled_->setEnabled(!wireGuardOwnsRoutes && !state.busy && !state.exiting && !state.readOnly
         && (activeProfileExists || state.proxy==ProxyState::Owned || state.tunObserved));
     { const QSignalBlocker block(proxyEnabled_); proxyEnabled_->setChecked(state.proxy == ProxyState::Owned || state.tunObserved); }

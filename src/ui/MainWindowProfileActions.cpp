@@ -2,6 +2,7 @@
 #include "TaskDialog.h"
 #include "TaskWorkspace.h"
 #include "MainWindow.h"
+#include "LinkHelpers.h"
 #include "ContainerBinding.h"
 #include "ContainerIds.h"
 #include "CompactComboBox.h"
@@ -53,8 +54,7 @@ void MainWindow::showProfileMenu(const QString& id, const QPoint& globalPoint) {
         const auto& state=controller_->state();
         const bool writable=!state.busy&&!state.readOnly;
         replace->setEnabled(writable); rename->setEnabled(writable);
-        remove->setEnabled(writable&&!controller_->wireGuardObservation().value("active").toBool()&&
-            !controller_->wireGuardObservation().value("cleanup_pending").toBool());
+        remove->setEnabled(writable&&!tunnelHoldsResources(*controller_));
         connect(detail,&QAction::triggered,this,[this,id] { showWireGuardProfile(id); });
         connect(rename,&QAction::triggered,this,[this,id,name=configuration->name] {
             bool ok=false;
