@@ -41,6 +41,27 @@ int toLegacy(int view, DataTab tab, int category) {
     }
 }
 
+QString toKey(int view) {
+    switch (view) {
+    case Home:     return QStringLiteral("home");
+    case Overview: return QStringLiteral("overview");
+    case Profiles: return QStringLiteral("profiles");
+    case Rules:    return QStringLiteral("rules");
+    case Data:     return QStringLiteral("data");
+    case Settings: return QStringLiteral("settings");
+    case Tunnel:   return QStringLiteral("tunnel");
+    }
+    return {};
+}
+
+int fromKey(const QString& key) {
+    static const QHash<QString,int> map{{QStringLiteral("home"),Home},{QStringLiteral("overview"),Overview},
+                                        {QStringLiteral("profiles"),Profiles},{QStringLiteral("rules"),Rules},
+                                        {QStringLiteral("data"),Data},{QStringLiteral("settings"),Settings},
+                                        {QStringLiteral("tunnel"),Tunnel}};
+    return map.value(key, -1);
+}
+
 QString title(int view) {
     switch (view) {
     case Home:     return QStringLiteral("首页");

@@ -2,6 +2,7 @@
 #include <QMetaType>
 #include <QString>
 #include <array>
+#include <optional>
 namespace mlash {
 
 // category 的「未指定」取值：保留当前设置分类，或让调用方补。
@@ -53,6 +54,11 @@ int toLegacyPage(const Route& route);
 
 // 窗口标题「Mlash · 视图名」，设置页追加「› 分类名」；未知视图只有「Mlash」。
 QString routeTitle(const Route& route, const QString& categoryName = QString());
+
+// 唯一可往返的路由表示：view:<name>[@nodes] / data:<tab> / settings:<index>。
+QString routeKey(const Route& route);
+// 无法解析时返回 nullopt：不得用一个"看起来合理"的默认路由冒充成功。
+std::optional<Route> routeFromKey(QStringView key);
 
 } // namespace mlash
 

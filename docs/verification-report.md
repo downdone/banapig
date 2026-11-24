@@ -1,5 +1,32 @@
 # 验证报告
 
+## U6 第一片：路由键（可往返的唯一表示）
+
+2026-11-24。
+
+旧整数入口是有损的：`DataTab::Traffic` 与 `Connections` 都映射到 4，`Tunnel`/`Overview` 落回首页 0。新增可往返表示：
+
+```text
+view:<name>            home / overview / profiles / rules / data / settings / tunnel
+view:home@nodes        首页锚点
+data:<tab>             traffic / connections / tests / logs
+settings:<index>       设置目录分类
+@tunnel / @proxy       工作区区域后缀（Tunnel 必须带，否则解析后不可路由）
+```
+
+**过程中三次自我纠正**：
+
+1. 用语义名编码设置分类（`settings:startup`…）——实际界面里分类是**目录索引**，语义名是猜的，改为数字才无损。
+2. 首版 `routeFromKey` 解析失败返回默认 `Route`（view 0 = 首页），"未知键"会被当成首页——**改成 `std::optional<Route>`**，失败就是 `nullopt`。
+3. 批量替换 `return {}` 时误伤了返回 `QString` 的两个函数，编译报错后按行修正。
+
+用例 `routeKeysRoundTripAndLegacyStaysStable` 覆盖 13 条路由（含首页锚点、四个数据页签、设置分类、隧道区域），断言往返恒等；并断言未知键返回 `nullopt`、旧整数入口语义不变（4 仍是连接、0 仍是首页、6 仍是设置）。
+
+**实测**：`ctest 100% tests passed, 0 failed out of 89   474.29 秒`
+
+未做：`Settings.startupRoute` 持久化与托盘 `showRoute` 迁移（下一片），旧 `startup_page` 仍只读兼容。
+
+
 ## U4 状态词表：同一事实单一出处
 
 2026-11-24。

@@ -27,6 +27,11 @@ int toLegacy(int view, DataTab tab, int category);
 
 // 顶栏标题与副标题（原型 setPage）。
 QString title(int view);
+
+// 稳定标识：home/overview/profiles/rules/data/settings/tunnel；未知返回空。
+QString toKey(int view);
+// 未知返回 -1。
+int fromKey(const QString& key);
 QString subtitle(int view);
 
 // 数据页签名称。

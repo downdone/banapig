@@ -1498,6 +1498,42 @@ private slots:
     }
 
     // 强调色、短状态词与接管短语必须同源同判：同一组事实给出自洽的结论。
+    // 路由键必须无损往返，并且旧整数入口的语义保持不变。
+    void routeKeysRoundTripAndLegacyStaysStable() {
+        const QList<Route> routes{
+            Route{ViewIds::Home,kNoCategory,HomeAnchor::Control},
+            Route{ViewIds::Home,kNoCategory,HomeAnchor::Nodes},
+            Route{ViewIds::Overview},Route{ViewIds::Profiles},Route{ViewIds::Rules},
+            Route{ViewIds::Settings,0},
+            Route{ViewIds::Tunnel,kNoCategory,HomeAnchor::Control,-1,WorkspaceArea::Tunnel},
+            Route{ViewIds::Data,kNoCategory,HomeAnchor::Control,int(ViewIds::DataTab::Traffic)},
+            Route{ViewIds::Data,kNoCategory,HomeAnchor::Control,int(ViewIds::DataTab::Connections)},
+            Route{ViewIds::Data,kNoCategory,HomeAnchor::Control,int(ViewIds::DataTab::Tests)},
+            Route{ViewIds::Data,kNoCategory,HomeAnchor::Control,int(ViewIds::DataTab::Logs)},
+            Route{ViewIds::Settings,0},Route{ViewIds::Settings,3},
+        };
+        for (const auto& route:routes) {
+            const auto key=routeKey(route);
+            QVERIFY2(!key.isEmpty(),qPrintable(QString::number(route.view)));
+            const auto parsed=routeFromKey(key);
+            QVERIFY2(parsed.has_value(),qPrintable(key));
+            const auto back=*parsed;
+            QVERIFY2(isRoutableView(back),qPrintable(key));
+            QCOMPARE(back.view,route.view);
+            QCOMPARE(back.tab,route.tab);
+            QCOMPARE(int(back.anchor),int(route.anchor));
+            QCOMPARE(back.category,route.category);
+        }
+        // 未知键不得产出可路由结果。
+        QVERIFY(!routeFromKey(u"view:ghost").has_value());
+        QVERIFY(!routeFromKey(u"settings:-1").has_value());
+        // 旧整数入口的语义不变：4 仍是连接、0 仍是首页。
+        QCOMPARE(fromLegacyPage(4).view,int(ViewIds::Data));
+        QCOMPARE(int(fromLegacyPage(4).tab),int(ViewIds::DataTab::Connections));
+        QCOMPARE(fromLegacyPage(0).view,int(ViewIds::Home));
+        QCOMPARE(fromLegacyPage(6).view,int(ViewIds::Settings));
+    }
+
     void statusWordsAgreeWithEachOther() {
         struct Case { CoreState core; ProxyState proxy; bool ready; bool tunObserved; bool tunRequested; const char* accent; const char* shortText; };
         const QList<Case> cases{
