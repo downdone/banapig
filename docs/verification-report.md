@@ -1,5 +1,20 @@
 # 验证报告
 
+## U1 第二次尝试：结论是"需要一个类型"，不是"再多改几行"
+
+2026-11-25。
+
+我又尝试了一轮，想把 `MainWindowWireGuard.cpp` 剩下的 6 处直读改掉，**两次都在同一处失败**，并已回退。
+
+失败的具体位置：详情面板的 `refresh` lambda 与其他几个块不只读状态，还读 `routes`、`observation.peers`、`dns_configured`、`mtu`、`error`、`peer_count`——这些是**渲染整份隧道详情**所需的数据。把它们拆成"投影 + 指标"会让同一个面板从两个来源各取一半，比现在更难读。
+
+因此结论写死在这里：**要收到 0，需要新增一个 `TunnelDetail` 值类型**（把 profile 摘要 + 会话 + peer + 路由 + DNS/MTU 合成一份类型化视图），由 app 层填充、面板只读它。这是**一个独立的设计切片**，不是在本项里顺带能完成的改动。
+
+当前状态：`wireGuardObservation` 的界面直读 **18 → 10**（`MainWindowWireGuard.cpp` 6、`MainWindowWorkspaces.cpp` 2、`TunDialog.cpp` 2）。
+
+**测试**：`ctest 100% tests passed, 0 failed out of 97   472.21 秒`（回退后全绿，说明两次尝试没有留下半成品）
+
+
 ## U9 收尾：视觉取值索引与比对脚本
 
 2026-11-25。
