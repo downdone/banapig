@@ -1,0 +1,216 @@
+#!/usr/bin/env python3
+"""断言每个 UI 用例槽都被某个 add_test 引用，且没有用例被两个目标重复引用。
+
+只读解析，不依赖构建产物：新克隆即可运行。
+未接线的用例必须登记在 tests/unwired_ui_cases.txt（棘轮，只删不加）。
+"""
+
+from __future__ import annotations
+
+import argparse
+import re
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+SLOT = re.compile(r"(?m)^\s{4}void (\w+)\(\)")
+
+# 由 QTest 提供、不需要接线的方法。
+QT_METHODS = {"initTestCase", "cleanupTestCase", "init", "cleanup"}
+
+
+def strip_comments(text: str) -> str:
+    """去掉行注释，避免把注释里的 add_test 当成真实注册。"""
+    return re.sub(r"(?m)^\s*#.*$", "", text)
+
+
+def add_test_cases(cmake_text: str, executable: str) -> list[tuple[str, list[str]]]:
+    """返回 [(测试名, 用例名列表)]，只包含引用了目标可执行文件的 add_test。
+
+    用例名在 CMakeLists 里是裸词（不引号），因此按空白切分后再过滤；
+    `-o <path>` 之后的内容不属于用例名。
+    """
+    text = strip_comments(cmake_text)
+    results: list[tuple[str, list[str]]] = []
+    index = 0
+    while True:
+        start = text.find("add_test(", index)
+        if start < 0:
+            break
+        depth = 0
+        end = start + len("add_test(")
+        while end < len(text):
+            if text[end] == "(":
+                depth += 1
+            elif text[end] == ")":
+                if depth == 0:
+                    break
+                depth -= 1
+            end += 1
+        body = text[start:end]
+        index = end
+        if executable not in body:
+            continue
+        name = re.search(r"NAME\s+(\w+)", body)
+        tail = body.split(executable, 1)[1]
+        tail = tail.split("-o", 1)[0]
+        cases = [token for token in tail.split() if re.fullmatch(r"[A-Za-z]\w+", token)]
+        results.append((name.group(1) if name else "?", cases))
+    return results
+
+
+DEREF = re.compile(r"findChild<[^>]+>\([^)]*\)->")
+
+
+def deref_count(root: Path) -> int:
+    total = 0
+    for path in sorted((root / "tests").glob("*.cpp")):
+        total += len(DEREF.findall(path.read_text(encoding="utf-8", errors="replace")))
+    return total
+
+
+def check_deref(root: Path, baseline_path: Path) -> list[str]:
+    """棘轮：findChild(...)-> 的写法只许减少。
+
+    取不到子控件时直接解引用会让测试进程崩溃；新代码应用 requireChild。
+    """
+    problems: list[str] = []
+    actual = deref_count(root)
+    if not baseline_path.is_file():
+        return [f"缺少棘轮文件：{baseline_path.name}（用 --write-deref-baseline 生成）"]
+    baseline = int(baseline_path.read_text(encoding="utf-8").strip() or 0)
+    if actual > baseline:
+        problems.append(f"未校验的 findChild(...)-> 从 {baseline} 增到 {actual}，请改用 requireChild")
+    elif actual < baseline:
+        print(f"提示：findChild(...)-> 已降到 {actual}，可用 --write-deref-baseline 收紧棘轮", file=sys.stderr)
+    return problems
+    if not path.is_file():
+        return set()
+    allowed = set()
+    for line in path.read_text(encoding="utf-8").splitlines():
+        line = line.split("#", 1)[0].strip()
+        if line:
+            allowed.add(line)
+    return allowed
+
+
+def load_ratchet(path: Path) -> set[str]:
+    if not path.is_file():
+        return set()
+    allowed = set()
+    for line in path.read_text(encoding="utf-8").splitlines():
+        line = line.split("#", 1)[0].strip()
+        if line:
+            allowed.add(line)
+    return allowed
+
+
+def analyse(root: Path) -> tuple[list[str], list[str], list[str]]:
+    slots = SLOT.findall((root / "tests" / "UiTests.cpp").read_text(encoding="utf-8"))
+    slots = [name for name in dict.fromkeys(slots) if name not in QT_METHODS]
+    cmake = (root / "CMakeLists.txt").read_text(encoding="utf-8")
+    blocks = add_test_cases(cmake, "mlash_ui_tests")
+    referenced: dict[str, list[str]] = {}
+    for test_name, cases in blocks:
+        for case in cases:
+            if re.fullmatch(r"[A-Za-z]\w+", case):
+                referenced.setdefault(case, []).append(test_name)
+    unwired = [slot for slot in slots if slot not in referenced]
+    duplicated = [case for case, owners in referenced.items() if len(set(owners)) > 1]
+    unknown = [case for case in referenced if case not in slots]
+    return unwired, duplicated, unknown
+
+
+def run(root: Path, ratchet_path: Path) -> int:
+    unwired, duplicated, unknown = analyse(root)
+    allowed = load_ratchet(ratchet_path)
+    problems: list[str] = []
+    for case in unwired:
+        if case not in allowed:
+            problems.append(f"未接线用例：{case}（接到某个 add_test，或登记到 {ratchet_path.name}）")
+    for case in sorted(allowed):
+        if case not in unwired:
+            problems.append(f"已接线但仍在棘轮清单，请删除：{case}")
+    for case in duplicated:
+        problems.append(f"被多个 add_test 重复引用：{case}")
+    for case in unknown:
+        problems.append(f"add_test 引用了不存在的用例：{case}")
+    problems.extend(check_deref(root, root / "tests" / "findchild_deref_baseline.txt"))
+    for line in problems:
+        print(line, file=sys.stderr)
+    print(
+        f"UI test wiring: {len(unwired)} unwired, {len(duplicated)} duplicated, "
+        f"{len(unknown)} unknown, {len(problems)} findings"
+    )
+    return 1 if problems else 0
+
+
+def self_test() -> int:
+    import tempfile
+
+    root = Path(tempfile.mkdtemp(prefix="mlash-wiring-"))
+    (root / "tests").mkdir(parents=True)
+    (root / "tests" / "UiTests.cpp").write_text(
+        "class UiTests : public QObject {\n"
+        "    void wiredCase() {}\n"
+        "    void orphanCase() {}\n"
+        "    void sharedCase() {}\n"
+        "};\n",
+        encoding="utf-8",
+    )
+    (root / "CMakeLists.txt").write_text(
+        'add_test(NAME a COMMAND mlash_ui_tests wiredCase -o "x.xml,xml")\n'
+        'add_test(NAME b COMMAND mlash_ui_tests\n'
+        '    sharedCase -o "x.xml,xml")\n'
+        'add_test(NAME c COMMAND mlash_ui_tests orphanCase sharedCase)\n',
+        encoding="utf-8",
+    )
+    (root / "tests" / "findchild_deref_baseline.txt").write_text("0\n", encoding="utf-8")
+    ratchet = root / "unwired.txt"
+    ratchet.write_text("", encoding="utf-8")
+    if analyse(root)[0] != []:
+        print("self-test: 全部接线时不应有未接线用例", file=sys.stderr)
+        return 1
+    if analyse(root)[1] != ["sharedCase"]:
+        print("self-test: 未识别重复接线", file=sys.stderr)
+        return 1
+    (root / "CMakeLists.txt").write_text(
+        'add_test(NAME a COMMAND mlash_ui_tests wiredCase sharedCase -o "x.xml,xml")\n',
+        encoding="utf-8",
+    )
+    if analyse(root)[0] != ["orphanCase"]:
+        print("self-test: 未识别未接线用例", file=sys.stderr)
+        return 1
+    ratchet.write_text("orphanCase\n", encoding="utf-8")
+    if run(root, ratchet) != 0:
+        print("self-test: 登记棘轮后仍失败", file=sys.stderr)
+        return 1
+    ratchet.write_text("", encoding="utf-8")
+    if run(root, ratchet) != 1:
+        print("self-test: 清空棘轮后应当失败", file=sys.stderr)
+        return 1
+    if run(root, root / "missing.txt") != 1:
+        print("self-test: 缺失棘轮文件应当失败", file=sys.stderr)
+        return 1
+    print("UI test wiring self-test: OK")
+    return 0
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--self-test", action="store_true")
+    parser.add_argument("--write-deref-baseline", action="store_true")
+    parser.add_argument("--root", type=Path, default=ROOT)
+    args = parser.parse_args()
+    if args.write_deref_baseline:
+        (args.root / "tests" / "findchild_deref_baseline.txt").write_text(
+            str(deref_count(args.root)) + "\n", encoding="utf-8")
+        print("findChild deref baseline updated:", deref_count(args.root))
+        return 0
+    if args.self_test:
+        return self_test()
+    return run(args.root, args.root / "tests" / "unwired_ui_cases.txt")
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

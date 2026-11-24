@@ -269,18 +269,19 @@ if(BUILD_TESTING)
     set_tests_properties(node_view_navigation_ui PROPERTIES TIMEOUT 15 ENVIRONMENT "QT_QPA_PLATFORM=offscreen" LABELS "ui")
     add_test(NAME profile_import_ui COMMAND mlash_ui_tests fileProfileOffersSourceSyncAndReplacement -o "${CMAKE_BINARY_DIR}/profile-import-ui.xml,xml")
     set_tests_properties(profile_import_ui PROPERTIES TIMEOUT 25 ENVIRONMENT "QT_QPA_PLATFORM=offscreen" LABELS "ui")
-    add_test(NAME settings_inline_ui COMMAND mlash_ui_tests desktopPreferencesAndEnvironmentCopy settingsRowsShowCurrentValue -o "${CMAKE_BINARY_DIR}/settings-inline-ui.xml,xml")
+    add_test(NAME settings_inline_ui COMMAND mlash_ui_tests settingsDirectoryOwnsNetworkAndCoreTasks desktopPreferencesAndEnvironmentCopy -o "${CMAKE_BINARY_DIR}/settings-inline-ui.xml,xml")
     set_tests_properties(settings_inline_ui PROPERTIES TIMEOUT 25 ENVIRONMENT "QT_QPA_PLATFORM=offscreen" LABELS "ui")
     add_test(NAME tray_quick_menu_ui COMMAND mlash_ui_tests trayQuickSubscriptionsKeepCurrentAndBoundMenu -o "${CMAKE_BINARY_DIR}/tray-quick-menu-ui.xml,xml")
     set_tests_properties(tray_quick_menu_ui PROPERTIES TIMEOUT 100 ENVIRONMENT "QT_QPA_PLATFORM=offscreen" LABELS "ui")
     add_test(NAME log_pause_clear_ui COMMAND mlash_ui_tests logPauseClearAndDiagnosticPrivacy -o "${CMAKE_BINARY_DIR}/log-pause-clear-ui.xml,xml")
     set_tests_properties(log_pause_clear_ui PROPERTIES TIMEOUT 100 ENVIRONMENT "QT_QPA_PLATFORM=offscreen" LABELS "ui" RESOURCE_LOCK system_clipboard)
     add_test(NAME ui_components COMMAND mlash_ui_tests
-        compactNodeDelayDoesNotSelectAndProfileBrowseDoesNotApply popupSurfacesWithoutMainWindow groupPickerSearchKeepsStablePopupAndSelection desktopPreferencesAndEnvironmentCopy responsivePageGeometry
-        historyReadingAndDraftFeedback logPauseClearAndDiagnosticPrivacy profilePolicyDialogPersistsOnlyOnSave
+        groupedRowHoverCoversWholeInterior pageToolbarsStayHorizontal homeOwnsNodeSectionInOneScrollView
+        compactNodeDelayDoesNotSelectAndProfileBrowseDoesNotApply popupSurfacesWithoutMainWindow groupPickerSearchKeepsStablePopupAndSelection responsivePageGeometry
+        historyReadingAndDraftFeedback profilePolicyDialogPersistsOnlyOnSave
         providerAndCompatibilityDialogsRespectVersions
         trayGroupDwellCacheAndSelection trayAppearancePriorityAndResources lightweightLifecycleAndQuickReopen
-        importValidationAndSecretVisibility failedImportRetainsDraftUntilExplicitRetry unchangedSnapshotsPreserveRowsAndChoices refinedTaskGeometryAndSemantics refinedContextFitsAutomaticGroupsAndLargeText emptyStateCannotIssueInvalidCommands fileProfileOffersSourceSyncAndReplacement
+        importValidationAndSecretVisibility failedImportRetainsDraftUntilExplicitRetry unchangedSnapshotsPreserveRowsAndChoices refinedTaskGeometryAndSemantics refinedContextFitsAutomaticGroupsAndLargeText emptyStateCannotIssueInvalidCommands
         coherentActionsAndBilingualRuleTokens nodeLocationHints dashboardTabsAndSettingsFocus quietMouseFocusAndGroupedSettings emptyStatesOfferFocusableNextStep
         -o "${CMAKE_BINARY_DIR}/ui-components.xml,xml")
     # 该系统剪贴板是进程外共享资源：并行 ctest 时与其他用例互相覆盖。
@@ -288,7 +289,7 @@ if(BUILD_TESTING)
     set_tests_properties(ui_components PROPERTIES TIMEOUT 60 ENVIRONMENT "QT_QPA_PLATFORM=offscreen" RESOURCE_LOCK system_clipboard)
     add_test(NAME status_bar_tests COMMAND mlash_ui_tests persistentStatusBarDoesNotMovePages readOnlyAlarmKeepsFailureDetails -o "${CMAKE_BINARY_DIR}/status-bar-tests.xml,xml")
     # P4.1 反馈路由：页面级结果不进状态栏、告警与最近操作两段并存、归属表逐条固定。
-    add_test(NAME feedback_routing_tests COMMAND mlash_ui_tests operationResultsGoToTheirOwnPage feedbackTargetsStayExplicit -o "${CMAKE_BINARY_DIR}/feedback-routing-tests.xml,xml")
+    add_test(NAME feedback_routing_tests COMMAND mlash_ui_tests rulesNextStepAlwaysReturnsToItsProfile operationResultsGoToTheirOwnPage feedbackTargetsStayExplicit -o "${CMAKE_BINARY_DIR}/feedback-routing-tests.xml,xml")
     set_tests_properties(feedback_routing_tests PROPERTIES TIMEOUT 60 ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
     # S1 页面生命周期：进入/离开各触发一次，视图 2 归一化不留双份副作用。
     add_test(NAME page_lifecycle_tests COMMAND mlash_ui_tests viewSwitchingKeepsControllerSideEffects -o "${CMAKE_BINARY_DIR}/page-lifecycle-tests.xml,xml")
@@ -478,7 +479,9 @@ if(BUILD_TESTING)
         add_test(NAME feature_outline_self_test COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/scripts/check_feature_outline.py" --self-test)
         add_test(NAME documentation_links COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/scripts/check_docs.py")
         add_test(NAME document_privacy COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/scripts/check_document_privacy.py")
-        add_test(NAME documentation_tools COMMAND "${Python3_EXECUTABLE}" -m unittest discover -s "${CMAKE_SOURCE_DIR}/tests" -p test_documentation_tools.py)
+            add_test(NAME ui_test_wiring COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/scripts/check_test_wiring.py")
+    add_test(NAME ui_test_wiring_self_test COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/scripts/check_test_wiring.py" --self-test)
+add_test(NAME documentation_tools COMMAND "${Python3_EXECUTABLE}" -m unittest discover -s "${CMAKE_SOURCE_DIR}/tests" -p test_documentation_tools.py)
         add_test(NAME release_tools COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tests/test_release_tools.py")
         set_tests_properties(release_tools PROPERTIES TIMEOUT 20)
         set_tests_properties(architecture_boundaries architecture_boundaries_self_test

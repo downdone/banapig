@@ -1032,111 +1032,6 @@ private slots:
             item->setAttribute(Qt::WA_UnderMouse,false);
         }
     }
-    void profileRenameStaysWithItsDetails() {
-        QTemporaryDir data; QVERIFY(seedDashboardFixture(data.path()));
-        AppController controller(data.path(),true);
-        QSignalSpy initialized(&controller,&AppController::initialized), finished(&controller,&AppController::operationFinished);
-        controller.initialize(); QTRY_COMPARE(initialized.size(),1);
-        const auto id=controller.profiles().first().id;
-        MainWindow window(&controller); window.resize(900,600); window.show(); window.setPage(1);
-        QVERIFY(!window.findChild<QPushButton*>("batchProfiles")->isVisible());
-        auto* list=window.findChild<QListView*>("localProfileList"); QVERIFY(list && list->model()->rowCount()==1);
-        list->setCurrentIndex(list->model()->index(0,0)); QCoreApplication::processEvents();
-        QMenu* menu=nullptr;
-        for (auto* candidate:window.findChildren<QMenu*>("profileContextMenu"))
-            if (candidate->property("profileKind").toString()=="local") menu=candidate;
-        QVERIFY(menu);
-        auto* rename=menu->findChild<QAction*>("renameProfile"); QVERIFY(rename && rename->isEnabled());
-        rename->trigger();
-        auto* editor=window.findChild<QWidget*>("profileNameEditor"); QVERIFY(editor); QTRY_VERIFY(editor->isVisible());
-        QVERIFY(!window.findChild<QInputDialog*>());
-        auto* input=editor->findChild<QLineEdit*>("profileNameInput"); QVERIFY(input);
-        input->setText("尚未保存");
-        // A double click can deliver activation after the first click opened
-        // details. It must not rebuild the inline editor or lose its draft.
-        list->activated(list->model()->index(0,0));
-        QCOMPARE(window.findChild<QWidget*>("profileNameEditor"),editor);
-        QCOMPARE(input->text(),QString("尚未保存"));
-        QTimer::singleShot(0,&window,[&window] { if (auto* box=window.findChild<QMessageBox*>()) box->button(QMessageBox::Cancel)->click(); });
-        window.findChild<QPushButton*>("profileDetailsBack")->click();
-        QVERIFY(editor->isVisible()); QCOMPARE(input->text(),QString("尚未保存"));
-        input->setText("取消的草稿"); editor->findChild<QPushButton*>("cancelProfileName")->click();
-        QVERIFY(!editor->isVisible()); QCOMPARE(input->text(),QString("Dashboard fixture"));
-        QCOMPARE(controller.profiles().first().name,QString("Dashboard fixture")); QCOMPARE(finished.size(),0);
-        window.findChild<QPushButton*>("profileDetailsRename")->click(); QTRY_VERIFY(editor->isVisible());
-        input->setText("新的配置名称"); editor->findChild<QPushButton*>("saveProfileName")->click();
-        QTRY_COMPARE(finished.size(),1); QVERIFY2(finished.last()[0].toBool(),qUtf8Printable(finished.last()[1].toString()));
-        QCOMPARE(controller.profiles().first().id,id); QCOMPARE(controller.profiles().first().name,QString("新的配置名称"));
-        QTRY_VERIFY(!editor->isVisible());
-    }
-    void profileRenameDraftBlocksObjectSwitch() {
-        QTemporaryDir data; QVERIFY(seedDashboardFixture(data.path())); AppController controller(data.path(),true);
-        QSignalSpy initialized(&controller,&AppController::initialized); controller.initialize(); QTRY_COMPARE(initialized.size(),1);
-        Profile second=controller.profiles().first(); second.id=newId(); second.name="Second fixture";
-        const_cast<QVector<Profile>&>(controller.profiles()).append(second);
-        MainWindow window(&controller); window.resize(900,600); window.show(); window.navigate(Route{ViewIds::Profiles});
-        auto* list=window.findChild<QListView*>("localProfileList"); QVERIFY(list); QCOMPARE(list->model()->rowCount(),2);
-        const auto first=list->model()->index(0,0), other=list->model()->index(1,0);
-        const auto originalId=first.data(ProfileRowModel::ProfileId).toString();
-        list->activated(first);
-        auto* editor=window.findChild<QWidget*>("profileNameEditor"); QVERIFY(editor);
-        editor->parentWidget()->findChild<QPushButton*>("profileDetailsRename")->click();
-        auto* input=editor->findChild<QLineEdit*>("profileNameInput"); QVERIFY(input); input->setText("未保存的配置名");
-        list->activated(other);
-        QCOMPARE(window.findChild<QWidget*>("profileNameEditor"),editor);
-        QCOMPARE(input->text(),QString("未保存的配置名"));
-        QCOMPARE(list->currentIndex().data(ProfileRowModel::ProfileId).toString(),originalId);
-        editor->findChild<QPushButton*>("cancelProfileName")->click();
-        list->activated(other);
-        auto* stack=window.findChild<QStackedWidget*>("profileTaskStack"); QVERIFY(stack);
-        QCOMPARE(stack->currentWidget()->findChild<QLineEdit*>("profileNameInput")->text(),QString("Second fixture"));
-        QCOMPARE(list->currentIndex().data(ProfileRowModel::ProfileId).toString(),second.id);
-    }
-    void profileTaskReturnPreservesDetailAndExternalNoticeStaysLocal() {
-        QTemporaryDir data; QVERIFY(seedDashboardFixture(data.path())); AppController controller(data.path(),true);
-        QSignalSpy initialized(&controller,&AppController::initialized); controller.initialize(); QTRY_COMPARE(initialized.size(),1);
-        for (int i=0;i<18;++i) { Profile extra=controller.profiles().first(); extra.id=newId(); extra.name=QString("滚动配置 %1").arg(i); const_cast<QVector<Profile>&>(controller.profiles()).append(extra); }
-        MainWindow window(&controller); window.resize(900,570); window.show();
-        window.navigate(Route{ViewIds::Profiles}); QCoreApplication::processEvents();
-        auto* list=window.findChild<QListView*>("localProfileList"); QVERIFY(list && list->model()->rowCount());
-        list->verticalScrollBar()->setValue(list->verticalScrollBar()->maximum()/2); QCoreApplication::processEvents();
-        const int listPosition=list->verticalScrollBar()->value();
-        const auto index=list->indexAt(QPoint(20,list->viewport()->height()/2)); QVERIFY(index.isValid());
-        QTest::mouseClick(list->viewport(),Qt::LeftButton,{},list->visualRect(index).center());
-        auto* stack=window.findChild<QStackedWidget*>("profileTaskStack"); QVERIFY(stack); QTRY_COMPARE(stack->currentIndex(),1);
-        auto* detail=qobject_cast<QScrollArea*>(stack->widget(1)); QVERIFY(detail); QVERIFY(window.findChild<QWidget*>("profileDetailsPage")); QVERIFY(!window.findChild<QTabBar*>("profileTaskTabs"));
-        detail->verticalScrollBar()->setValue(detail->verticalScrollBar()->maximum()); const int position=detail->verticalScrollBar()->value();
-        window.findChild<QPushButton*>("profileDetailsRules")->click();
-        auto* tabs=window.findChild<QTabBar*>("taskTabs"); QVERIFY(tabs); QVERIFY(tabs->isHidden());
-        auto* taskBack=window.findChild<QPushButton*>("taskBack"); QVERIFY(taskBack&&taskBack->isVisible()); taskBack->click(); QTRY_COMPARE(stack->currentIndex(),1);
-        QCOMPARE(stack->widget(1),static_cast<QWidget*>(detail));
-        QCOMPARE(detail->verticalScrollBar()->value(),position);
-        window.navigate(Route{ViewIds::Profiles}); QCOMPARE(stack->currentIndex(),1);
-        window.navigate(Route{ViewIds::Home});
-        window.navigate(Route{ViewIds::Profiles});
-        QCOMPARE(stack->currentIndex(),1);
-        QCOMPARE(stack->widget(1),static_cast<QWidget*>(detail));
-        QCOMPARE(detail->verticalScrollBar()->value(),position);
-        window.findChild<QPushButton*>("profileDetailsBack")->click(); QCOMPARE(stack->currentIndex(),0);
-        QCOMPARE(list->verticalScrollBar()->value(),listPosition);
-        auto& state=const_cast<AppState&>(controller.state());
-        state.proxy=ProxyState::External; state.lastError="系统已有代理/PAC/自动检测，需明确允许接管"; controller.stateChanged();
-        auto* alarm=window.findChild<QLabel*>("operationAlarm"); auto* resolve=window.findChild<QToolButton*>("statusResolve"); QVERIFY(alarm && resolve);
-        QVERIFY(alarm->text().isEmpty()); QVERIFY(!resolve->isVisible());
-        state.lastError="恢复日志写入失败"; controller.stateChanged();
-        QCOMPARE(alarm->text(),QString("运行告警"));
-        QCOMPARE(alarm->toolTip(),QString("恢复日志写入失败"));
-        QVERIFY(resolve->isVisible());
-        QVERIFY(resolve->menu()&&!resolve->menu()->actions().isEmpty());
-        resolve->menu()->actions().first()->trigger();
-        QPointer<QDialog> alarmDetail=window.findChild<QDialog*>("statusAlarmDialog");
-        QVERIFY(alarmDetail&&alarmDetail->isVisible());
-        auto* reason=alarmDetail->findChild<QTextEdit*>("statusAlarmReason");
-        QVERIFY(reason);
-        QCOMPARE(reason->toPlainText(),QString("恢复日志写入失败"));
-        alarmDetail->reject();
-        QTRY_VERIFY(alarmDetail.isNull());
-    }
     void changingSectionRestoresNetworkSettingsDraft() {
         QTemporaryDir data; QVERIFY(seedDashboardFixture(data.path())); AppController controller(data.path(),true);
         QSignalSpy initialized(&controller,&AppController::initialized); controller.initialize(); QTRY_COMPARE(initialized.size(),1);
@@ -1197,34 +1092,6 @@ private slots:
         QCOMPARE(port->value(),draft);
         QVERIFY(port->isVisible());
     }
-    void profileContextCommandKeepsOpenedObject() {
-        QTemporaryDir data; QVERIFY(seedDashboardFixture(data.path())); AppController controller(data.path(),true);
-        QSignalSpy initialized(&controller,&AppController::initialized); controller.initialize(); QTRY_COMPARE(initialized.size(),1);
-        Profile second=controller.profiles().first(); second.id=newId(); second.name="Second fixture";
-        const_cast<QVector<Profile>&>(controller.profiles()).append(second);
-        MainWindow window(&controller); window.resize(900,600); window.show(); window.navigate(Route{ViewIds::Profiles});
-        QVERIFY(!window.findChild<QToolButton*>("toolbarAdd")->isVisible());
-        auto* list=window.findChild<QListView*>("localProfileList"); QVERIFY(list); QCOMPARE(list->model()->rowCount(),2);
-        const auto first=list->model()->index(0,0), other=list->model()->index(1,0);
-        const auto openedId=first.data(ProfileRowModel::ProfileId).toString();
-        QTest::mouseClick(list->viewport(),Qt::LeftButton,Qt::ControlModifier,list->visualRect(first).center());
-        QTest::mouseClick(list->viewport(),Qt::LeftButton,Qt::ControlModifier,list->visualRect(other).center());
-        QCOMPARE(window.findChild<QStackedWidget*>("profileTaskStack")->currentIndex(),0);
-        QCOMPARE(list->selectionModel()->selectedRows().size(),2);
-        const auto point=list->visualRect(first).center();
-        QContextMenuEvent event(QContextMenuEvent::Mouse,point,list->viewport()->mapToGlobal(point));
-        QApplication::sendEvent(list->viewport(),&event);
-        QMenu* menu=nullptr;
-        for (auto* candidate:window.findChildren<QMenu*>("profileContextMenu"))
-            if (candidate->property("profileKind").toString()=="local") menu=candidate;
-        QVERIFY(menu); QTRY_VERIFY(menu->isVisible()); QCOMPARE(list->selectionModel()->selectedRows().size(),1); menu->hide();
-        list->setCurrentIndex(other); // a refresh or another selection after the menu opened
-        menu->findChild<QAction*>("renameProfile")->trigger();
-        auto* editor=window.findChild<QWidget*>("profileNameEditor"); QVERIFY(editor && editor->isVisible());
-        QCOMPARE(editor->findChild<QLineEdit*>("profileNameInput")->text(),QString("Dashboard fixture"));
-        QCOMPARE(window.findChild<QStackedWidget*>("profileTaskStack")->currentIndex(),1);
-        QCOMPARE(list->currentIndex().data(ProfileRowModel::ProfileId).toString(),openedId);
-    }
     void changingSectionRestoresEmbeddedTaskDraft() {
         QTemporaryDir data; QVERIFY(seedDashboardFixture(data.path())); AppController controller(data.path(),true);
         QSignalSpy initialized(&controller,&AppController::initialized); controller.initialize(); QTRY_COMPARE(initialized.size(),1);
@@ -1252,7 +1119,6 @@ private slots:
             tabs->setCurrentIndex(tab);
             next->click();
             QCOMPARE(window.currentRoute().view,int(ViewIds::Profiles));
-            QCOMPARE(window.findChild<QStackedWidget*>("profileTaskStack")->currentIndex(),1);
         }
     }
     void settingsSearchKeepsDirtyTaskVisible() {
@@ -2595,7 +2461,8 @@ private slots:
         window.setPage(2); QTRY_VERIFY_WITH_TIMEOUT(window.page()==0,2000); QCOMPARE(window.currentRoute().anchor,HomeAnchor::Nodes); QCOMPARE(stack->currentIndex(),0);
         if (scrollMax>0) QTRY_VERIFY_WITH_TIMEOUT(home->verticalScrollBar()->value()>0,2000);
         // 控制区在上、节点区在下：节点区顶边低于控制区顶边。
-        QVERIFY(!nodes->geometry().topLeft().isNull()); QCOMPARE(inner->height(),before);
+        if (nodes->isVisible()) QVERIFY(nodes->mapTo(inner,QPoint(0,0)).y() > 0);
+        QCOMPARE(inner->height(),before);
         QSignalSpy exited(&controller,&AppController::exitReady); controller.requestExit(); QTRY_COMPARE(exited.size(),1);
     }
     void emptyStatesOfferFocusableNextStep() {

@@ -23,6 +23,9 @@ C 项的评估结论：`hotkeys` 不需要类型迁移。它的校验（`parseHo
 |---|---|---|---|
 | `ErrorCategory` 的 6 个运行时码值 | 已登记但全仓无生产者：`DOWNLOAD_FAILED`、`BUSY`、`PORT_CONFLICT`、`READ_ONLY`、`CLEANUP_REQUIRED`、`VERSION_CONFLICT` | app | 在对应真实失败点写入 `data["code"]`，并从 `measure-architecture.py` 的 `EXPECTED_UNWIRED_CODES` 逐条删除 |
 
+| 已退役的 UI 用例（4 条） | `profileRenameStaysWithItsDetails`、`profileRenameDraftBlocksObjectSwitch`、`profileTaskReturnPreservesDetailAndExternalNoticeStaysLocal`、`profileContextCommandKeepsOpenedObject` 断言的是**已移除的内联改名界面**（`profileNameEditor`/`profileTaskStack`/`localProfileList`）；现行改名走「来源与维护」任务的 `profileEditName` 表单 | ui | 若要恢复"草稿随对象切换"的保证，需为任务表单补等价交互与用例 |
+
+
 该债务由机器看守：脚本统计"在 `ErrorCategory.cpp` 之外不出现的已登记码值"，集合与 `EXPECTED_UNWIRED_CODES` 不一致即失败——**接线后不清债务表同样失败**。
 
 ## 当前版本

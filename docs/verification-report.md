@@ -1,5 +1,32 @@
 # 验证报告
 
+## U0 用例接线与死用例归零
+
+2026-11-24。界面改进方案的第 0 项。
+
+**门禁**：新增 `scripts/check_test_wiring.py`（槽 ↔ `add_test` 双向、重复接线、未接线棘轮、`findChild(...)->` 棘轮），带 `--self-test`，已注册为 `ui_test_wiring` / `ui_test_wiring_self_test`。
+
+过程中修正两处自身错误：初版脚本用引号解析用例名，而 `CMakeLists.txt` 里用例名是裸词，导致"65 条全部未接线"的假结果；改用"可执行文件之后、`-o` 之前按空白切分"。此前基于错误解析得出的"4 个用例被重复执行"经核实**确实存在**（`ui_components` 聚合重复收录了 4 条已专用化的用例），已从聚合块中删除。
+
+**实测**：
+```text
+python scripts/check_test_wiring.py            0 unwired, 0 duplicated, 0 unknown, 0 findings
+python scripts/check_test_wiring.py --self-test  UI test wiring self-test: OK
+ctest -R 'ui_test_wiring|ui_components|feedback_routing_tests|settings_inline_ui'   5/5 passed
+```
+
+**用例处置**（9 条未接线）：
+
+| 用例 | 结论 |
+|---|---|
+| `groupedRowHoverCoversWholeInterior`、`pageToolbarsStayHorizontal`、`homeOwnsNodeSectionInOneScrollView` | 接入 `ui_components`，实测通过 |
+| `rulesNextStepAlwaysReturnsToItsProfile` | 删除指向已退役 `profileTaskStack` 的断言后接入 `feedback_routing_tests`，实测通过（原本会崩溃） |
+| `settingsDirectoryOwnsNetworkAndCoreTasks` | 接入 `settings_inline_ui`，实测通过 |
+| `profileRenameStaysWithItsDetails`、`profileRenameDraftBlocksObjectSwitch`、`profileTaskReturnPreservesDetailAndExternalNoticeStaysLocal`、`profileContextCommandKeepsOpenedObject` | **退役**：断言的是已移除的内联改名界面；已在项目状态登记债务 |
+
+退役后的 5 条实跑：`Totals: 7 passed, 0 failed`，1.7 秒。
+
+
 ## 复核整改：契约语义与文档事实
 
 2026-11-24。两轮独立复核（重构复核、缺口分析）之后的修正。
