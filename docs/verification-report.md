@@ -1,5 +1,25 @@
 # 验证报告
 
+## 打包产物冒烟：真跑通过（V3 闭合）
+
+2026-11-25。此前 V3 记为"未验"，因为只做了脚本语法与清单校验。本轮实际出包并运行。
+
+```text
+scripts/package.ps1                          exit=0，40 文件完整性校验通过
+  dist/Mlash-1.23.0-windows-x64-portable     便携包
+scripts/ci_smoke.ps1（脱 PATH、无 QT_PLUGIN_PATH）  exit=0
+  runtime.json    tls_available=true  tls_backend=schannel  ready_ms=856
+  page-routes.json 15 条，与 scripts/smoke-units.json 逐项一致
+  screenshots      17 张 PNG
+```
+
+**这同时改变了 V1 的性质**：截图是在**原生平台插件**下渲染的（脚本清空了 `QT_QPA_PLATFORM`），不是离屏渲染。因此"原生截图"从"未产出"变为"**已产出、待目检**"。
+
+**仍然未做**：目检。本轮模型不支持读图，我无法判断截图里有没有布局错位或渲染异常。所以 V1 记"部分验"，不写"已验"。
+
+**V2/V4 不变**：双链路并发实测与发布资格仍需真机。
+
+
 ## U7 闭合到 32 屏，偏离与未验项登记
 
 2026-11-25。
