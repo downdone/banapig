@@ -1,5 +1,6 @@
 #pragma once
 #include <QJsonObject>
+#include "LinkState.h"
 #include <QJsonArray>
 #include <QString>
 #include <QVector>
@@ -110,6 +111,8 @@ struct AppState {
     bool autoStartKnown = false, autoStartEnabled = false, autoStartConflict = false;
     bool tunObserved = false;
     quint64 generation = 0;
+  // 由 AppController::publish() 统一填充；UI 只读，不自行推导链路归属。
+  QVector<LinkState> links;
 };
 QString coreStateText(CoreState state);
 QString proxyStateText(ProxyState state);

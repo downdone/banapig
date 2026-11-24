@@ -106,6 +106,7 @@ private slots:
     void privateAddresses();
     void downloadRedirectAndSize();
     void downloadPolicyRouteAndProtection();
+    void stateCarriesTheLinkProjection();
     void fakeCoreLifecycleAndValidation();
     void slowValidationTimeoutAndCancel();
     void geoSnapshotReuse();
@@ -627,6 +628,17 @@ void EngineTests::downloadPolicyRouteAndProtection() {
     controller.importUrl("Must not fall back", QUrl("https://example.invalid/config"), policy); QTRY_COMPARE(finished.size(), 1); QVERIFY(!finished[0][0].toBool()); QCOMPARE(controller.profiles().size(), 1); QCOMPARE(controller.profiles()[0].candidate, profile.candidate); QCOMPARE(platform->writes, 0);
     controller.updateProfilePolicy(profile.id, false, 12, invalid); QTRY_COMPARE(finished.size(), 2); QVERIFY(!finished[1][0].toBool()); QCOMPARE(controller.profiles()[0].download.toJson(), policy.toJson());
 }
+void EngineTests::stateCarriesTheLinkProjection() {
+    QTemporaryDir data; AppController controller(data.path(),true);
+    QSignalSpy initialized(&controller,&AppController::initialized);
+    controller.initialize(); QTRY_COMPARE(initialized.size(),1);
+    const auto links=controller.state().links;
+    QCOMPARE(links.size(),2);
+    QCOMPARE(links.at(0).kind,LinkKind::Proxy);
+    QCOMPARE(links.at(1).kind,LinkKind::Tunnel);
+    QCOMPARE(controller.linkStates().size(),2);
+}
+
 void EngineTests::fakeCoreLifecycleAndValidation() {
     QTemporaryDir dir; const int mixed = freePort(), apiPort = freePort(); const auto config = dir.path() + "/config.yaml";
     QVERIFY(writeAtomic(config, runnableYaml(mixed, apiPort)).ok);

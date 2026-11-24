@@ -49,7 +49,13 @@ StatusFacts statusFacts(const AppState& state, const Settings& settings, const Q
     facts.core = state.core;
     facts.ready = state.ready;
     facts.proxy = state.proxy;
+    // 有投影时以投影为准：它是"链路现在怎样"的唯一来源，字段只作无投影时的兜底。
     facts.tunObserved = state.tunObserved;
+    for (const auto& link : state.links) {
+        if (link.kind != LinkKind::Proxy) continue;
+        facts.tunObserved = link.owns(OwnsTun);
+        break;
+    }
     facts.tunRequested = settings.tunEnabled;
     facts.profileName = profileName;
     return facts;
