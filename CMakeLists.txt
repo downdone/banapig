@@ -283,6 +283,7 @@ add_executable(mlash_domain_contract_tests tests/DomainContractTests.cpp)
     add_test(NAME log_pause_clear_ui COMMAND mlash_ui_tests logPauseClearAndDiagnosticPrivacy -o "${CMAKE_BINARY_DIR}/log-pause-clear-ui.xml,xml")
     set_tests_properties(log_pause_clear_ui PROPERTIES TIMEOUT 100 ENVIRONMENT "QT_QPA_PLATFORM=offscreen" LABELS "ui" RESOURCE_LOCK system_clipboard)
     add_test(NAME ui_components COMMAND mlash_ui_tests
+        statusWordsAgreeWithEachOther
         profileTaskContainersAppearOnlyWhenOpened
         trayMenuContainerIsAddressable
         dataTabContainersAreAddressable
@@ -495,6 +496,8 @@ add_executable(mlash_domain_contract_tests tests/DomainContractTests.cpp)
         add_test(NAME document_privacy COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/scripts/check_document_privacy.py")
             add_test(NAME ui_resource_budget COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/scripts/measure_ui_resources.py" --check)
     add_test(NAME ui_resource_budget_self_test COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/scripts/measure_ui_resources.py" --self-test)
+    add_test(NAME ui_vocabulary COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/scripts/check_ui_vocabulary.py")
+    add_test(NAME ui_vocabulary_self_test COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/scripts/check_ui_vocabulary.py" --self-test)
     add_test(NAME container_binding COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/scripts/check_container_binding.py")
     add_test(NAME container_binding_self_test COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/scripts/check_container_binding.py" --self-test)
     add_test(NAME ui_selector_contract COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/scripts/check_ui_selectors.py" --check)

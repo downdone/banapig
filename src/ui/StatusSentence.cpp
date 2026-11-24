@@ -31,6 +31,15 @@ QString accentName(const StatusFacts& facts) {
 }
 } // namespace
 
+QString shortStatus(const StatusFacts& facts) {
+    if (facts.core == CoreState::Starting) return QStringLiteral("启动中");
+    if (facts.core == CoreState::Failed) return QStringLiteral("启动失败");
+    if (facts.core == CoreState::Stopping) return QStringLiteral("停止中");
+    if (!facts.ready) return QStringLiteral("未就绪");
+    if (facts.proxy == ProxyState::Owned || facts.tunObserved) return QStringLiteral("已接管");
+    return QStringLiteral("内核就绪");
+}
+
 QString takeoverText(const StatusFacts& facts) {
     QStringList observed;
     switch (facts.proxy) {

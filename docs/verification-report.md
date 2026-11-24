@@ -1,5 +1,27 @@
 # 验证报告
 
+## U4 状态词表：同一事实单一出处
+
+2026-11-24。
+
+**修正了一个错误前提**：方案原本要"把 5 套状态词表收敛成 1 套"。实际上它们描述的是**不同事实**——链路状态、网站测试结果、配置卡状态、反馈提示、托盘键。强行合并会破坏语义。正确的目标是：**同一事实只能有一个出处**，不同事实各守边界。
+
+**链路状态做到单一出处**：
+- 顶栏的强调色不再自行判断，改读 `statusSentence(facts).accent`（原来是一段独立的三元式，且与 `accentName` 判定不一致：它不把"外部代理"和"TUN 请求未观测"判为 warning）。
+- 顶栏的短状态词抽成 `shortStatus(facts)`，与 accent、`takeoverText` 同处一文件、同一组事实。
+- `MainWindowState.cpp` 里还留着一份 `dotState` 推导，其唯一消费者（`statusDot_`）上一轮已删——**死代码**，一并删除。
+
+**新增门禁** `scripts/check_ui_vocabulary.py`：`setProperty("state", "字面量")` 与 `StatusShape::pixmap("字面量")` 只允许出现在 6 个白名单文件里（每个写明理由），防止新增"自己拼状态字符串"的写法。带 `--self-test`。
+
+**新增用例** `statusWordsAgreeWithEachOther`：6 组事实断言 accent 与 shortStatus 自洽。第一次运行就抓到我写错的期望——我以为"TUN 请求过且已观测"应判 warning，实际是 success（`tunRequested && !tunObserved` 才升级）。**用例纠了我，而不是我改用例。**
+
+**实测**：
+```text
+python scripts/check_ui_vocabulary.py   0 findings；--self-test OK
+ctest                                   100% tests passed, 0 failed out of 89   470.17 秒
+```
+
+
 ## U3a 收尾：配置任务容器与懒创建断言
 
 2026-11-24。

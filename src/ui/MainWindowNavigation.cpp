@@ -336,15 +336,11 @@ void MainWindow::updateTopbar() {
     // 顶栏只表达「现在在哪 + 现在什么状态」，与侧栏状态条共用同一句状态结论。
     if (!topbarTitle_) return;
     const auto& state = controller_->state();
-    const auto sentence = statusSentence(statusFacts(state, controller_->settings(), activeProfileName(), controller_->linkStates()));
-    const auto dotState = state.core == CoreState::Failed ? QString("error")
-        : state.core == CoreState::Starting || state.core == CoreState::Stopping || state.proxy == ProxyState::Unknown ? QString("warning")
-        : state.ready && (state.proxy == ProxyState::Owned || state.tunObserved) ? QString("success")
-        : state.ready ? QString("active") : QString("idle");
-    const QString status = state.ready ? (state.proxy == ProxyState::Owned || state.tunObserved ? QString("已接管") : QString("内核就绪"))
-        : state.core == CoreState::Starting ? QString("启动中")
-        : state.core == CoreState::Failed ? QString("启动失败")
-        : state.core == CoreState::Stopping ? QString("停止中") : QString("未连接");
+    const auto facts = statusFacts(state, controller_->settings(), activeProfileName(), controller_->linkStates());
+    const auto sentence = statusSentence(facts);
+    // 强调色与短状态词都来自状态句的单一推导，不再在此重复判断。
+    const auto dotState = sentence.accent;
+    const QString status = shortStatus(facts);
     // 配置页已经有带来源选择的“导入…”行；顶栏 + 只作首页快捷入口。
     // With no configuration the Home empty state is the sole import action.
     const bool configActions=route_.view==ViewIds::Home && !controller_->profiles().isEmpty();

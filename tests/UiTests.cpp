@@ -1497,6 +1497,27 @@ private slots:
         }
     }
 
+    // 强调色、短状态词与接管短语必须同源同判：同一组事实给出自洽的结论。
+    void statusWordsAgreeWithEachOther() {
+        struct Case { CoreState core; ProxyState proxy; bool ready; bool tunObserved; bool tunRequested; const char* accent; const char* shortText; };
+        const QList<Case> cases{
+            {CoreState::Failed,ProxyState::Disabled,true,false,false,"error","启动失败"},
+            {CoreState::Starting,ProxyState::Disabled,false,false,false,"warning","启动中"},
+            {CoreState::Running,ProxyState::Owned,true,false,false,"success","已接管"},
+            {CoreState::Running,ProxyState::External,true,true,true,"warning","已接管"},
+            {CoreState::Running,ProxyState::Disabled,true,true,true,"success","已接管"},
+            {CoreState::Running,ProxyState::Disabled,true,false,false,"secondary","内核就绪"},
+        };
+        for (const auto& item:cases) {
+            StatusFacts facts; facts.core=item.core; facts.proxy=item.proxy; facts.ready=item.ready;
+            facts.tunObserved=item.tunObserved; facts.tunRequested=item.tunRequested;
+            const auto sentence=statusSentence(facts);
+            QCOMPARE(sentence.accent,QString::fromUtf8(item.accent));
+            QCOMPARE(shortStatus(facts),QString::fromUtf8(item.shortText));
+            QVERIFY(!takeoverText(facts).isEmpty());
+        }
+    }
+
     void statusFactsPreferTheLiveProjection() {
         AppState state; state.core=CoreState::Running; state.ready=true;
         state.proxy=ProxyState::Disabled; state.tunObserved=false;

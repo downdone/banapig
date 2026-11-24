@@ -147,10 +147,6 @@ void MainWindow::updateState() {
     if (state.core == CoreState::Failed) title = "内核启动或运行失败";
     if (state.core==CoreState::Stopping) title="正在停止内核…";
     // 首页状态点的颜色与字形同样交给 QSS：代码只声明状态，不写颜色与字号。
-    const QString dotState = state.core == CoreState::Failed ? QString("error")
-        : state.core == CoreState::Starting || state.core == CoreState::Stopping || state.proxy == ProxyState::Unknown ? QString("warning")
-        : state.ready && ((state.proxy == ProxyState::Owned || state.tunObserved)) ? QString("success")
-        : state.ready ? QString("active") : QString("idle");
     for (auto* widget : mutations_) widget->setEnabled(!state.busy && !state.exiting && !state.readOnly);
     nodeList_->setEnabled(!state.exiting); nodeCards_->setEnabled(!state.exiting);
     // 连接是用户意图；Controller 在必要时自行启动内核并处理回滚。

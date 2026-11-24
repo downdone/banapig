@@ -25,6 +25,8 @@ struct StatusFacts {
 
 StatusSentence statusSentence(const StatusFacts& facts);
 QString takeoverText(const StatusFacts& facts);
+// 顶栏等紧凑位置用的短状态词；与 accent/takeoverText 同源同判。
+QString shortStatus(const StatusFacts& facts);
 StatusFacts statusFacts(const AppState& state, const Settings& settings, const QString& profileName);
 // 有实时投影时优先用它判定接管归属；投影由 AppController::linkStates() 现算，不会过期。
 StatusFacts statusFacts(const AppState& state, const Settings& settings, const QString& profileName,
