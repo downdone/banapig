@@ -5,9 +5,11 @@
 // lifecycle: 仅在 --smoke-test 下由 main 创建；结束时发出 finished 并由调用方退出
 // tests: gui_smoke
 // spec: docs/engineering.md
+#include "Route.h"
 #include "domain/Types.h"
 #include <QJsonArray>
 #include <QObject>
+#include <QVector>
 #include <functional>
 
 namespace mlash {
@@ -30,8 +32,13 @@ public:
 
     SmokeRunner(GuiHost* gui, Options options, QObject* parent = nullptr);
 
-    // 旧页号总量：0..LegacyPageCount-1。路由清单条数必须等于它。
-    static int legacyPageCount();
+    // 冒烟单元：七个视图 + 四个数据页签。顺序即截图顺序。
+    struct Unit {
+        Route route;
+        const char* key;
+    };
+    static const QVector<Unit>& units();
+    static int expectedUnitCount();
 
     void start();
 

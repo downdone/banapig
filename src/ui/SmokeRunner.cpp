@@ -24,7 +24,25 @@ constexpr int kFirstPageDelayMs = 250;
 SmokeRunner::SmokeRunner(GuiHost* gui, Options options, QObject* parent)
     : QObject(parent), gui_(gui), options_(std::move(options)) {}
 
-int SmokeRunner::legacyPageCount() { return 8; }
+const QVector<SmokeRunner::Unit>& SmokeRunner::units() {
+    // 主屏清单：七个视图 + 四个数据页签。新增主屏必须加在这里，否则冒烟覆盖不到。
+    static const QVector<Unit> list{
+        {Route{ViewIds::Home}, "view:home"},
+        {Route{ViewIds::Profiles}, "view:profiles"},
+        {Route{ViewIds::Home, kNoCategory, HomeAnchor::Nodes}, "view:home@nodes"},
+        {Route{ViewIds::Rules}, "view:rules"},
+        {Route{ViewIds::Data, kNoCategory, HomeAnchor::Control, int(ViewIds::DataTab::Connections)}, "data:connections"},
+        {Route{ViewIds::Data, kNoCategory, HomeAnchor::Control, int(ViewIds::DataTab::Logs)}, "data:logs"},
+        {Route{ViewIds::Settings}, "view:settings"},
+        {Route{ViewIds::Data, kNoCategory, HomeAnchor::Control, int(ViewIds::DataTab::Tests)}, "data:tests"},
+        {Route{ViewIds::Overview}, "view:overview"},
+        {Route{ViewIds::Data, kNoCategory, HomeAnchor::Control, int(ViewIds::DataTab::Traffic)}, "data:traffic"},
+        {Route{ViewIds::Tunnel, kNoCategory, HomeAnchor::Control, -1, WorkspaceArea::Tunnel}, "view:tunnel"},
+    };
+    return list;
+}
+
+int SmokeRunner::expectedUnitCount() { return units().size(); }
 
 void SmokeRunner::start() {
     if (!options_.runtimeReportPath.isEmpty() && options_.write) {
@@ -39,10 +57,10 @@ void SmokeRunner::start() {
 }
 
 void SmokeRunner::capturePage(int page) {
-    if (page >= legacyPageCount()) {
+    if (page >= expectedUnitCount()) {
         // 条数断言：少跑一页是这套编排最危险的失败模式，不能只看"整体正常"。
-        if (pages_.size() != legacyPageCount()) {
-            qWarning("Smoke captured %d pages, expected %d", int(pages_.size()), legacyPageCount());
+        if (pages_.size() != expectedUnitCount()) {
+            qWarning("Smoke captured %d units, expected %d", int(pages_.size()), expectedUnitCount());
             finish(false);
             return;
         }
@@ -61,9 +79,10 @@ void SmokeRunner::capturePage(int page) {
         finish(false);
         return;
     }
-    window->setPage(page);
+    const auto& unit = units().at(page);
+    window->navigate(unit.route);
     // 切页、确认路由、截图必须串行；独立定时器会在慢布局时把下一页误存成上一页。
-    QTimer::singleShot(kPageSettleMs, this, [this, page] {
+    QTimer::singleShot(kPageSettleMs, this, [this, page, unit] {
         if (!verifyRoute(page)) {
             finish(false);
             return;
@@ -74,13 +93,13 @@ void SmokeRunner::capturePage(int page) {
             return;
         }
         const auto route = gui_->window()->currentRoute();
-        QJsonObject record{{"page", page}, {"view", route.view}, {"tab", route.tab},
+        QJsonObject record{{"page", page}, {"unit", QString::fromLatin1(unit.key)}, {"view", route.view}, {"tab", route.tab},
                            {"category", route.category}, {"anchor", int(route.anchor)},
                            {"area", int(route.area)}};
         if (!screenshotHash.isEmpty())
             record.insert("screenshot_sha256", QString::fromLatin1(screenshotHash.toHex()));
         pages_.append(record);
-        if (page == 6 && !checkSettingsSearch()) {
+        if (unit.route.view == ViewIds::Settings && !checkSettingsSearch()) {
             finish(false);
             return;
         }
@@ -90,11 +109,11 @@ void SmokeRunner::capturePage(int page) {
 
 bool SmokeRunner::verifyRoute(int page) {
     auto* window = gui_->window();
-    const auto expected = fromLegacyPage(page);
+    const auto expected = units().at(page).route;
     if (!window || window->currentRoute() != expected) {
         if (window) {
             const auto actual = window->currentRoute();
-            qWarning("Smoke route mismatch for page %d: expected %d/%d/%d/%d, actual %d/%d/%d/%d",
+            qWarning("Smoke route mismatch for unit %d: expected %d/%d/%d/%d, actual %d/%d/%d/%d",
                      page, expected.view, expected.category, int(expected.anchor), expected.tab,
                      actual.view, actual.category, int(actual.anchor), actual.tab);
         }

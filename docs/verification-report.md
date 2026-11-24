@@ -1,5 +1,29 @@
 # 验证报告
 
+## U7 第三片：冒烟从"8 个旧页号"改为"主屏清单"
+
+2026-11-24。
+
+冒烟原先只走 8 个旧整数页，隧道、流量页签、设置任务、托盘都不在自动验证内，且 `SmokeRunner` 与 `scripts/ci_smoke.ps1` **各自硬编码**同一份页号数组。
+
+**改法**：`SmokeRunner::units()` 成为唯一清单——7 个视图 + 4 个数据页签 = **11 个单元**，每项带稳定键名（`view:home`、`data:traffic` 等）。冒烟按 route 走（`window->navigate(route)`），不再换算旧页号；清单顺序即截图顺序，`page-routes.json` 新增 `unit` 字段。
+
+`ci_smoke.ps1` 改为读取同一份键序断言（`page` 与 `unit` 对应），删除了原来的 `expectedViews`/`expectedTabs` 双份硬编码。
+
+**实测**（源码级）：
+```text
+Mlash.exe --smoke-test --screenshots-dir <tmp>      exit=0
+page-routes.json                                    11 条，键序与 units() 一致
+  view:home / view:profiles / view:home@nodes / view:rules / data:connections
+  data:logs / view:settings / data:tests / view:overview / data:traffic / view:tunnel
+ctest gui_smoke                                     通过
+ctest release_tools                                 通过（脚本结构校验）
+ctest                                               100% tests passed, 0 failed out of 93   474.43 秒
+```
+
+**未验**：`ci_smoke.ps1` 对**打包产物**的实际运行没有在本轮执行（需要先出包）。它只做了结构校验；包内冒烟仍是上一版的 8 页结论。
+
+
 ## U7 第二片：界面状态矩阵
 
 2026-11-24。

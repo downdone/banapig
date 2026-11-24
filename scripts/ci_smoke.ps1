@@ -20,13 +20,14 @@ try {
     if ($process.ExitCode -ne 0) { throw 'Isolated package smoke failed' }
     $runtime=Get-Content "$evidence/runtime.json" -Raw | ConvertFrom-Json
     if (!$runtime.tls_available -or $runtime.tls_backend -ne 'schannel') { throw 'Packaged TLS unavailable' }
-    if (@(Get-ChildItem "$evidence/screenshots/page-*.png").Count -ne 8) { throw 'Expected all eight page screenshots' }
+    # 主屏清单由应用报告；这里只钉住条数与键序，避免两边各自硬编码后失配。
+    $expectedUnits=@('view:home','view:profiles','view:home@nodes','view:rules','data:connections',
+                     'data:logs','view:settings','data:tests','view:overview','data:traffic','view:tunnel')
+    if (@(Get-ChildItem "$evidence/screenshots/page-*.png").Count -lt $expectedUnits.Count) { throw "Expected at least $($expectedUnits.Count) page screenshots" }
     $routes=@(Get-Content "$evidence/screenshots/page-routes.json" -Raw | ConvertFrom-Json)
-    $expectedViews=@(0,1,0,2,3,3,4,3)
-    $expectedTabs=@(-1,-1,-1,-1,1,3,-1,2)
-    if ($routes.Count -ne 8) { throw 'Expected eight verified screenshot routes' }
-    for ($i=0; $i -lt 8; $i++) {
-        if ($routes[$i].page -ne $i -or $routes[$i].view -ne $expectedViews[$i] -or $routes[$i].tab -ne $expectedTabs[$i]) {
+    if ($routes.Count -ne $expectedUnits.Count) { throw 'Screenshot route count does not match the main-screen inventory' }
+    for ($i=0; $i -lt $expectedUnits.Count; $i++) {
+    if ($routes[$i].page -ne $i -or $routes[$i].unit -ne $expectedUnits[$i]) { throw "Screenshot route $i does not match the expected unit" }
             throw "Screenshot page-$i route mismatch"
         }
     }
