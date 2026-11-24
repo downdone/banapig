@@ -1,5 +1,26 @@
 # 验证报告
 
+## U5/U9 补齐：脱离 GUI 的配色审计
+
+2026-11-25。
+
+`check_ui_colors.py` 直接解析 `ShadowrocketStyle.h` 的四套调色板，按 WCAG 2.x 计算对比度——**不启动 Qt、不依赖构建产物**，任何机器上都能跑。
+
+审计 **4 套外观 × 17 对配色**：
+
+| 类别 | 判据 | 覆盖 |
+|---|---|---|
+| 正文与语义色 | ≥ 4.5:1 | `ink`/`secondary`/`brand`/`success`/`warning`/`error` 各自对 `surface`/`window`/`sidebar`/`hover`/`selection` |
+| 交互边界 | ≥ 3:1 | `track` 承担 outline 角色（对 surface 与 control）、`focus`、`switchOn` |
+| 装饰分隔线 | ≥ 1.2:1 | `border`（不承担 3:1 义务，只保证不完全不可见） |
+
+**当前实测 0 findings**：四套外观全部达标。这条审计能发现"输入框边框只有 1.21:1"那类问题——而它此前只被 `AppearanceTests` 的分支断言覆盖了一部分。
+
+**自检**：构造极端配色（全黑字/全白底）验证必然通过；把 `ink` 改成白色，验证必然报 20 条。
+
+**实测**：`ctest 100% tests passed, 0 failed out of 95   471.36 秒`
+
+
 ## 复核修复第 3 批：冒烟 15 屏、摘要卡尺寸并入 token
 
 2026-11-25。

@@ -49,7 +49,7 @@ BASELINE: dict[str, int] = {
     "cross_module_edges": 327,
     "layer_violations": 20,
     "controller_header_dependents": 43,
-    "ctest_cases": 94,
+    "ctest_cases": 96,
     "executables": 43,
     "test_executables": 39,
     "tests_linking_ui": 26,
