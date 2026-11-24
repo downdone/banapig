@@ -28,6 +28,7 @@ QIcon makeTrayBadge(const QIcon& mark, const QString& key) {
     const bool external = key.startsWith("external-");
     const QString mode = key.section('-', -1);
     const bool pending = key == "working" || key == "checking";
+    const bool tun = key.startsWith("tun-") || key.startsWith("tun+proxy-");
     const QColor fill(key == "attention" ? colors.error : pending ? colors.warning :
                       ready ? colors.focus : external ? colors.secondary : colors.switchOn);
     const QColor ink(colors.sidebar);
@@ -41,7 +42,9 @@ QIcon makeTrayBadge(const QIcon& mark, const QString& key) {
         painter.drawPixmap(QRect(0, 0, 52, 52), mark.pixmap(size, size));
         painter.setBrush(fill);
         painter.setPen(QPen(ink, 3));
-        painter.drawEllipse(QPointF(48, 48), 14, 14);
+        // TUN 用方形徽标，系统代理用圆形：形状差异不依赖颜色，色盲用户也能分辨。
+    if (tun) painter.drawRoundedRect(QRectF(34, 34, 28, 28), 6, 6);
+    else painter.drawEllipse(QPointF(48, 48), 14, 14);
         painter.setBrush(Qt::NoBrush);
         painter.setPen(QPen(ink, 4, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
         if (mode == "rule") {
@@ -75,7 +78,12 @@ QString TrayController::appearance(const AppState& state) {
     if (state.core == CoreState::Failed || (state.proxy == ProxyState::Owned && (!state.ready || state.core != CoreState::Running))) return "attention";
     if (state.core != CoreState::Running || !state.ready) return "idle";
     if (state.proxy == ProxyState::Unknown || !QStringList{"rule", "global", "direct"}.contains(state.mode)) return "checking";
-    if (state.proxy == ProxyState::Owned||state.tunObserved) return state.mode;
+    // U1：系统代理与 TUN 是两种不同的接管方式，必须给出不同的键，
+    // 否则"隧道在跑"与"系统代理在接管"在托盘上完全同形。
+    const bool ownsProxy = state.proxy == ProxyState::Owned;
+    if (ownsProxy && state.tunObserved) return "tun+proxy-" + state.mode;
+    if (state.tunObserved) return "tun-" + state.mode;
+    if (ownsProxy) return state.mode;
     if (state.proxy == ProxyState::External) return "external-" + state.mode;
     return "ready-" + state.mode;
 }
@@ -89,7 +97,7 @@ QString TrayController::statusTooltip(const AppState& state, const Settings& set
     const auto key = appearance(state);
     const QString title = key == "idle" ? "内核未就绪" : key == "working" ? "正在启停" :
         key == "attention" ? "内核或代理入口异常" : key == "checking" ? "状态待确认" :
-        key.startsWith("ready-") ? "系统代理未开启" : key.startsWith("external-") ? "系统代理由其他程序管理" :
+        key.startsWith("tun+proxy-") ? "TUN 与系统代理均已接管" : key.startsWith("tun-") ? "TUN 已接管" : key.startsWith("ready-") ? "系统代理未开启" : key.startsWith("external-") ? "系统代理由其他程序管理" :
         state.tunObserved ? "TUN 已开启" : "系统代理已接管";
     const QString mode = !state.ready ? "未就绪" : state.mode == "rule" ? "规则" : state.mode == "global" ? "全局" : state.mode == "direct" ? "直连" : "未知";
     // 前两行与侧栏状态条逐字相同（分层设计 P1/P2），第三行是托盘独有的内核模式。

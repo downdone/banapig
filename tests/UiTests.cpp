@@ -1678,6 +1678,7 @@ private slots:
             const auto image = icon.pixmap(16, 16).toImage(); QVERIFY(!image.isNull()); QVERIFY(!icon.pixmap(24, 24).isNull()); QVERIFY(!icon.pixmap(32, 32).isNull());
             if (!images.contains(item.second)) { for (const auto& previous : images) QVERIFY(previous != image); images.insert(item.second, image); }
         }
+
         QCOMPARE(images.size(), 13);
         QCOMPARE(images.value("idle"),TrayController::icon().pixmap(16,16).toImage());
         const QRect sharedMark(0,0,8,8);
@@ -1686,6 +1687,22 @@ private slots:
         QVERIFY(TrayController::statusTooltip(state(CoreState::Running, ProxyState::Disabled, "global"),Settings()).contains("系统代理未开启"));
         QVERIFY(TrayController::statusTooltip(state(CoreState::Running, ProxyState::External, "direct"),Settings()).contains("其他程序管理"));
         QVERIFY(TrayController::statusTooltip(state(CoreState::Running, ProxyState::Owned),Settings()).contains("内核模式：规则"));
+    }
+
+    // U1 判别性要求：TUN 接管与系统代理接管必须给出不同的托盘表现。
+    // 改动前两者都返回 state.mode，因此本用例在修复前必须失败。
+    void trayDistinguishesTunFromSystemProxy() {
+        AppState proxy; proxy.core = CoreState::Running; proxy.ready = true;
+        proxy.mode = "rule"; proxy.proxy = ProxyState::Owned;
+        AppState tun = proxy; tun.proxy = ProxyState::Disabled; tun.tunObserved = true;
+        AppState both = proxy; both.tunObserved = true;
+        const auto proxyKey = TrayController::appearance(proxy);
+        const auto tunKey = TrayController::appearance(tun);
+        const auto bothKey = TrayController::appearance(both);
+        QVERIFY2(proxyKey != tunKey, qPrintable(proxyKey + " vs " + tunKey));
+        QVERIFY2(tunKey != bothKey, qPrintable(tunKey + " vs " + bothKey));
+        QVERIFY(TrayController::statusIcon(tun).pixmap(16, 16).toImage() !=
+                TrayController::statusIcon(proxy).pixmap(16, 16).toImage());
     }
     void lightweightLifecycleAndQuickReopen() {
         QApplication::setQuitOnLastWindowClosed(false);

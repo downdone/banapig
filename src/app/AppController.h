@@ -32,6 +32,8 @@ class SubscriptionDownloader;
 class WebDavClient;
 class GlobalHotkeys;
 class ProxyCoordinator;
+struct LinkState;
+
 class AppController : public QObject {
     Q_OBJECT
 public:
@@ -44,6 +46,8 @@ public:
     const Settings& settings() const { return settings_; }
     const QVector<Profile>& profiles() const { return profiles_; }
     const QVector<WireGuardProfile>& wireGuardProfiles() const { return wireGuardProfiles_; }
+  // 唯一的链路投影：UI 只读这里，不再自行推导接管状态。
+  QVector<LinkState> linkStates() const;
     const QString& wireGuardStoreError() const { return wireGuardStoreError_; }
     const QString& runningWireGuardProfile() const { return runningWireGuardProfile_; }
     QJsonObject wireGuardObservation() const;

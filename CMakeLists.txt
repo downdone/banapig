@@ -51,7 +51,7 @@ target_include_directories(mlash_domain PUBLIC src)
 target_link_libraries(mlash_domain PUBLIC Qt6::Core Qt6::Network)
 
 add_library(mlash_engine STATIC
-    src/app/Async.h src/app/AppUpdateSource.h src/app/AppUpdateSource.cpp src/app/ConnectivityProbe.h src/app/ConnectivityProbe.cpp src/app/AppController.h src/app/AppController.cpp src/app/AppControllerLiveViews.cpp src/app/AppControllerRuntime.cpp src/app/AppControllerPreferences.cpp src/app/AppControllerDiagnostics.cpp src/app/AppControllerLifecycle.cpp src/app/AppControllerBackup.cpp src/app/AppControllerCoreUpdate.cpp src/app/AppControllerAppUpdate.cpp src/app/AppControllerProfiles.cpp src/app/AppControllerTransaction.cpp src/app/AppControllerProxySwitch.cpp
+    src/app/Async.h src/app/AppUpdateSource.h src/app/AppUpdateSource.cpp src/app/ConnectivityProbe.h src/app/ConnectivityProbe.cpp src/app/AppController.h src/app/AppController.cpp src/app/AppControllerLiveViews.cpp src/app/AppControllerLinkState.cpp src/app/AppControllerRuntime.cpp src/app/AppControllerPreferences.cpp src/app/AppControllerDiagnostics.cpp src/app/AppControllerLifecycle.cpp src/app/AppControllerBackup.cpp src/app/AppControllerCoreUpdate.cpp src/app/AppControllerAppUpdate.cpp src/app/AppControllerProfiles.cpp src/app/AppControllerTransaction.cpp src/app/AppControllerProxySwitch.cpp
     src/app/ProfileMaintenance.h src/app/ProfileMaintenance.cpp
     src/app/AppControllerWireGuard.cpp
     src/app/ConnectionSession.h src/app/ConnectionSession.cpp
@@ -282,6 +282,7 @@ add_executable(mlash_domain_contract_tests tests/DomainContractTests.cpp)
     add_test(NAME log_pause_clear_ui COMMAND mlash_ui_tests logPauseClearAndDiagnosticPrivacy -o "${CMAKE_BINARY_DIR}/log-pause-clear-ui.xml,xml")
     set_tests_properties(log_pause_clear_ui PROPERTIES TIMEOUT 100 ENVIRONMENT "QT_QPA_PLATFORM=offscreen" LABELS "ui" RESOURCE_LOCK system_clipboard)
     add_test(NAME ui_components COMMAND mlash_ui_tests
+        trayDistinguishesTunFromSystemProxy
         groupedRowHoverCoversWholeInterior pageToolbarsStayHorizontal homeOwnsNodeSectionInOneScrollView
         compactNodeDelayDoesNotSelectAndProfileBrowseDoesNotApply popupSurfacesWithoutMainWindow groupPickerSearchKeepsStablePopupAndSelection responsivePageGeometry
         historyReadingAndDraftFeedback profilePolicyDialogPersistsOnlyOnSave
