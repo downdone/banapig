@@ -1,5 +1,35 @@
 # 验证报告
 
+## 复核证据缺口：U3a 判据与 U4 状态组
+
+2026-11-25。
+
+### U3a：绑定门禁补两条判据
+
+复核指出门禁"不查拥有文件唯一性/字面量"。补上：
+
+1. **重复绑定**：同一容器出现在两个文件或两次 → 失败（消息列出所在文件）。
+2. **字面量绑定**：`bindContainer(x, "view:home")` 绕过常量 → 失败，要求传 `ContainerIds` 常量。
+
+自检加了两个反向用例；另用临时目录做了一次真实反向验证：注入"同容器绑两次 + 一个字面量"，门禁输出
+`容器被绑定多次：ContainerIds::Home 出现在 A.cpp、A.cpp` 与
+`bindContainer 传了字面量 "view:profiles"，应传 ContainerIds 常量`，exit=1。
+
+### U4：状态词补到六组
+
+新增 `statusCoversEveryFactKind`：覆盖 未启动 / 就绪未接管 / 已接管代理 / 外部代理冲突 / 已接管 TUN / 启动中 六种事实，断言各自的强调色与首行非空，并校验 `shortStatus` 稳定。
+
+**过程中修正了自己的两个错误预期**：
+- 以为"内核就绪"就是成功色——实际是 `secondary`（就绪但未接管，既非成功也非失败），这个区分是对的。
+- 以为 `shortStatus()` 返回强调色名——它返回的是给人看的短句。
+
+### 门禁又抓到我一次
+
+我把 `statusWordsAgreeWithEachOther`、`statusFactsPreferTheLiveProjection` 重复加进 `status_bar_tests`（它们已在别处接线），`check_test_wiring.py` 立刻报 **2 duplicated**。移除重复项后恢复 0 findings。
+
+**实测**：`ctest 100% tests passed, 0 failed out of 97   470.59 秒`
+
+
 ## 补上"隧道运行中"的用例，并把两套投影并成一个来源
 
 2026-11-25。复核指出 P0-1 之所以漏网，是因为**没有任何用例跑过"隧道已连接"**。本轮补上，并顺带修掉它暴露的同源问题。

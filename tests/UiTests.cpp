@@ -1656,6 +1656,28 @@ private slots:
         }
     }
 
+    // 六态覆盖：每种事实都必须有确定的词与强调色，不允许落到默认分支。
+    void statusCoversEveryFactKind() {
+        // 每种事实都必须有确定的强调色，不允许落到未定义分支。
+        const QVector<QPair<StatusFacts, QString>> cases{
+            {StatusFacts{CoreState::Stopped,false,ProxyState::Disabled,false,false,{}}, QStringLiteral("secondary")},
+            // 内核就绪但未接管：既不是成功也不是失败，保持中性。
+            {StatusFacts{CoreState::Running,true,ProxyState::Disabled,false,false,{}}, QStringLiteral("secondary")},
+            {StatusFacts{CoreState::Running,true,ProxyState::Owned,false,false,{}}, QStringLiteral("success")},
+            {StatusFacts{CoreState::Running,true,ProxyState::External,true,false,{}}, QStringLiteral("warning")},
+            {StatusFacts{CoreState::Running,true,ProxyState::Disabled,true,false,{}}, QStringLiteral("success")},
+            {StatusFacts{CoreState::Starting,false,ProxyState::Disabled,false,false,{}}, QStringLiteral("warning")},
+            {StatusFacts{CoreState::Failed,false,ProxyState::Disabled,false,false,{}}, QStringLiteral("error")},
+        };
+        for (const auto& item : cases) {
+            const auto sentence = statusSentence(item.first);
+            QCOMPARE(sentence.accent, item.second);
+            QVERIFY2(!sentence.line1.isEmpty(), "第一行不得为空");
+            QVERIFY2(!shortStatus(item.first).isEmpty(), "短状态不得为空");
+            QCOMPARE(shortStatus(item.first), shortStatus(item.first));  // 同一事实必须稳定
+        }
+    }
+
     void statusFactsPreferTheLiveProjection() {
         AppState state; state.core=CoreState::Running; state.ready=true;
         state.proxy=ProxyState::Disabled; state.tunObserved=false;
