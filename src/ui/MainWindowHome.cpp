@@ -212,14 +212,17 @@ QWidget* MainWindow::homePage() {
         else controller_->startCore(false);
     });
     const auto updateLinks=[this,tunnelLabel,tunnelAction,localLabel,localAction,localToggle] {
-        const auto obs=controller_->wireGuardObservation();
-        const bool on=obs.value("active").toBool(), cleanup=obs.value("cleanup_pending").toBool();
-        const auto phase=obs.value("phase").toString();
-        const auto error=obs.value("error").toString(),block=obs.value("connect_block").toString();
+        // 隧道状态取自投影：语义字段只有一处提取（AppControllerLinkState.cpp）。
+        const auto* link=findLink(controller_->linkStates(),LinkKind::Tunnel);
+        const bool on=link&&link->session==LinkSession::Running;
+        const bool cleanup=link&&link->session==LinkSession::CleanupPending;
+        const auto phase=link?link->detail:QString();
+        const auto error=link?link->lastError:QString();
+        const auto block=link?link->blockedReason:QString();
         const auto& state=controller_->state();
         const auto& profiles=controller_->wireGuardProfiles();
         const auto active=std::find_if(profiles.cbegin(),profiles.cend(),[&](const auto& profile) {
-            return profile.id==obs.value("profile_id").toString();
+            return link && profile.id==link->profileId;
         });
         const QString tunnelState=phase=="connecting"?"正在连接":phase=="disconnecting"?"正在清理":
             cleanup?"待清理":on&&active!=profiles.cend()?active->name+" · 已连接":on?"已连接":

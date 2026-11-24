@@ -1,5 +1,26 @@
 # 验证报告
 
+## U1 尾巴续：首页与数据页改读投影
+
+2026-11-24。
+
+`wireGuardObservation()` 的界面直读 **18 → 15**（累计）。
+
+- **首页**（`MainWindowHome.cpp`）：隧道行的 active / cleanup / phase / error / block / profile_id 全部改读投影里的隧道链路；两处读合并为一处。
+- **数据页**（`MainWindowData.cpp`）：状态标志改读投影，但 **peer 字节数与采样时刻仍取原始观测**——它们属于"流量指标"而不是"链路状态"，硬塞进 `LinkState` 会让投影混入两类数据。这一处保留直读，并在代码里写了原因。
+
+这是有意的边界：投影管"链路现在怎样"，指标管"流量多少"。之后的收敛方向是给指标单独开一个类型的访问器，而不是继续往 `LinkState` 里加字段。
+
+**剩余 15 处**分布：`MainWindowWireGuard.cpp`(6)、`MainWindowProfileActions.cpp`(2)、`MainWindowWorkspaces.cpp`(2)、`TunDialog.cpp`(2)、`MainWindowHome.cpp`(1)、`MainWindowData.cpp`(1)、`MainWindowState.cpp`(1)。
+
+**实测**：
+```text
+workflow_depth_tests homeModeRulesMetricsAndTunMeaning   通过
+mlash_ui_tests trayDistinguishesTunFromSystemProxy / dataTabContainersAreAddressable   通过
+ctest   100% tests passed, 0 failed out of 93   473.25 秒
+```
+
+
 ## U5 收尾（图标 token）与 U1 尾巴（托盘改读投影）
 
 2026-11-24。

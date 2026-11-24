@@ -202,11 +202,13 @@ QWidget* MainWindow::trafficPanel() {
     layout->addWidget(links);
     layout->addWidget(direct);
     const auto recordTunnel=[this,links,proxyHeading,tunnelHeading,direct,wireTraffic,proxyFoot,inspectTunnel] {
+        const auto* link=findLink(controller_->linkStates(),LinkKind::Tunnel);
+        // 状态字段走投影；peer 字节数与采样时刻属于"流量指标"，暂时仍取原始观测。
         const auto observation=controller_->wireGuardObservation();
         const auto& catalog=controller_->wireGuardProfiles();
-        const bool cleanup=observation.value("cleanup_pending").toBool();
-        const bool active=observation.value("active").toBool();
-        const auto phase=observation.value("phase").toString();
+        const bool cleanup=link&&link->session==LinkSession::CleanupPending;
+        const bool active=link&&link->session==LinkSession::Running;
+        const auto phase=link?link->detail:QString();
         const bool combined=route_.area==WorkspaceArea::Global;
         const bool proxy=route_.area!=WorkspaceArea::Tunnel;
         const bool available=!catalog.isEmpty()||cleanup||active||!phase.isEmpty();
