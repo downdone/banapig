@@ -51,7 +51,7 @@ public:
   // 唯一的链路投影：UI 只读这里，不再自行推导接管状态。
   QVector<LinkState> linkStates() const;
   // 隧道链路的投影（无隧道时为 nullptr）。界面不再自行解析观测 JSON。
-  const LinkState* tunnelLink() const;
+  std::optional<LinkState> tunnelLink() const;
   // 隧道的流量指标；与链路状态分开，避免把两类数据混进同一个值对象。
   TunnelMetrics tunnelMetrics() const;
   // 面板用的完整隧道详情（类型化，界面不再解析原始 JSON）。

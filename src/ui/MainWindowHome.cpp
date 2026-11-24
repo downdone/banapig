@@ -32,7 +32,7 @@ void syncHomeChoices(QComboBox* combo, const QJsonArray& choices) {
 bool hasTunnelSection(const AppController& controller) {
     // 有配置，或隧道正在运行/待清理/正在连接，才显示隧道段。
     // 注意：投影总会给出一个隧道链路（未配置时为 Unconfigured），不能只看指针非空。
-    const auto* link = controller.tunnelLink();
+    auto link = controller.tunnelLink();
     const bool busy = link && link->session != LinkSession::Unconfigured &&
                       link->session != LinkSession::Configured &&
                       link->session != LinkSession::Stopped;
@@ -218,7 +218,7 @@ QWidget* MainWindow::homePage() {
     });
     const auto updateLinks=[this,tunnelLabel,tunnelAction,localLabel,localAction,localToggle] {
         // 隧道状态取自投影：语义字段只有一处提取（AppControllerLinkState.cpp）。
-        const auto* link=findLink(controller_->linkStates(),LinkKind::Tunnel);
+        const auto link=controller_->tunnelLink();
         const bool on=link&&link->session==LinkSession::Running;
         const bool cleanup=link&&link->session==LinkSession::CleanupPending;
         const auto phase=link?link->detail:QString();

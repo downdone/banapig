@@ -46,8 +46,8 @@ Activity proxyActivity(const AppState& state) {
 }
 
 Activity tunnelActivity(const TunnelDetail& detail) {
-    if (detail.phase=="connecting") return {"连接中",Tone::Busy};
-    if (detail.phase=="disconnecting") return {"断开中",Tone::Busy};
+    if (detail.phase=="connecting") return {"正在连接",Tone::Busy};
+    if (detail.phase=="disconnecting") return {"正在清理",Tone::Busy};
     if (detail.cleanupPending) return {"待清理",Tone::Error};
     if (detail.active) return {"已连接",Tone::Ready};
     if (!detail.error.isEmpty()) return {"连接失败",Tone::Error};

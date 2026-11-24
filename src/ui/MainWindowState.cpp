@@ -153,7 +153,7 @@ void MainWindow::updateState() {
     // 连接是用户意图；Controller 在必要时自行启动内核并处理回滚。
     const bool activeProfileExists=std::any_of(controller_->profiles().cbegin(),controller_->profiles().cend(),
         [&state](const Profile& profile) { return profile.id==state.activeProfile; });
-    const auto* tunnelLink=findLink(controller_->linkStates(),LinkKind::Tunnel);
+    const auto tunnelLink=controller_->tunnelLink();
     const bool wireGuardOwnsRoutes=tunnelLink && (tunnelLink->owns(OwnsTun)||
         tunnelLink->owns(OwnsRouteLease)||tunnelLink->session==LinkSession::Starting);
     proxyEnabled_->setEnabled(!wireGuardOwnsRoutes && !state.busy && !state.exiting && !state.readOnly

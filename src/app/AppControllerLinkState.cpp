@@ -1,5 +1,7 @@
 #include "AppController.h"
 
+#include <optional>
+
 #include "domain/LinkProjection.h"
 #include "domain/TunnelMetrics.h"
 
@@ -40,12 +42,13 @@ QVector<LinkState> AppController::linkStates() const {
     return projectLinks(inputs);
 }
 
-const LinkState* AppController::tunnelLink() const {
+std::optional<LinkState> AppController::tunnelLink() const {
+    // 按值返回：若返回指向局部 QVector 元素的指针，调用方一引用就是悬垂指针。
     const auto links = linkStates();
     for (const auto& link : links) {
-        if (link.kind == LinkKind::Tunnel) return &link;
+        if (link.kind == LinkKind::Tunnel) return link;
     }
-    return nullptr;
+    return std::nullopt;
 }
 
 TunnelMetrics AppController::tunnelMetrics() const {
@@ -67,7 +70,7 @@ TunnelMetrics AppController::tunnelMetrics() const {
 
 TunnelDetail AppController::tunnelDetail() const {
     TunnelDetail detail;
-    const auto observation = wireGuard_.observation();
+    const auto observation = wireGuardObservation();
     detail.active = observation.value("active").toBool();
     detail.cleanupPending = observation.value("cleanup_pending").toBool();
     detail.phase = observation.value("phase").toString();

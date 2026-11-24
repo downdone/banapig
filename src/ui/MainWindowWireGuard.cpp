@@ -132,6 +132,15 @@ QString handshakeTime(const QJsonObject& peer) {
     const auto stamp=QDateTime::fromString(peer.value("last_handshake").toString(),Qt::ISODate).toLocalTime();
     return stamp.isValid()?stamp.toString("MM-dd HH:mm:ss"):QString("等待握手");
 }
+QString handshakeTime(const QString& stamp) {
+    const auto parsed = QDateTime::fromString(stamp, Qt::ISODate).toLocalTime();
+    return parsed.isValid() ? parsed.toString(QStringLiteral("MM-dd HH:mm:ss")) : QStringLiteral("等待握手");
+}
+
+QString scopeText(const QStringList& values) {
+    return values.isEmpty() ? QStringLiteral("—") : values.join(QStringLiteral("、"));
+}
+
 
 const WireGuardProfile* tunnelProfile(const AppController& controller,const QString& id) {
     const auto& catalog=controller.wireGuardProfiles();
@@ -146,7 +155,7 @@ bool requiresTunnelReview(const WireGuardProfile& profile) {
 }
 
 void MainWindow::invokeTunnelAction(QWidget* anchor) {
-    const auto* link=controller_->tunnelLink();
+    auto link=controller_->tunnelLink();
     if (link && (link->session==LinkSession::Running||link->session==LinkSession::CleanupPending)) {
         controller_->disconnectWireGuard();
         return;
@@ -350,7 +359,7 @@ QWidget* MainWindow::tunnelPage() {
 
         const bool candidate=profile&&!profile->active.isEmpty()&&profile->candidate!=profile->active;
         addresses->setText(profile?scope(summary,"addresses")+QString(active&&!candidate?"":" · 配置值"):"—");
-        routes->setText(active?tunnelDetail.routes.join(QStringLiteral("、")):profile?scope(summary,"routes")+" · 配置值":"—");
+        routes->setText(active?scopeText(tunnelDetail.routes):profile?scope(summary,"routes")+" · 配置值":"—");
         const auto observedCount=tunnelDetail.routes.size();
         observed->setText(active?QString("已回读 · %1 条").arg(observedCount):cleanup?"清理待确认":"未生效");
         const auto& peers=tunnelDetail.peers;
@@ -361,8 +370,8 @@ QWidget* MainWindow::tunnelPage() {
             qMin(count,7)*list->verticalHeader()->defaultSectionSize()+2);
         for (int index=0;index<count;++index) {
             const auto& peer=active?peers.at(index):TunnelPeerMetrics{};
-            const QStringList cells{QStringLiteral("Peer %1").arg(peer.peerId>0?peer.peerId:index+1),
-                active?peer.lastHandshake:QStringLiteral("未握手"),
+            const QStringList cells{QStringLiteral("Peer %1").arg(peer.peerId>0?peer.peerId:index),
+                active?handshakeTime(peer.lastHandshake):QStringLiteral("隧道未连接"),
                 active?ActivityTableModel::formatBytes(peer.rxBytes.toDouble()):QStringLiteral("—"),
                 active?ActivityTableModel::formatBytes(peer.txBytes.toDouble()):QStringLiteral("—")};
             for (int column=0;column<cells.size();++column) {
@@ -647,7 +656,7 @@ void MainWindow::showWireGuardProfile(const QString& id,int tab) {
         }
         const QHostAddress ip(target->text().trimmed());
         if (ip.isNull()||!ip.scopeId().isEmpty()) { targetResult->setText("请输入有效的 IPv4 或 IPv6 地址。"); return; }
-    const auto* link=controller_->tunnelLink();
+    auto link=controller_->tunnelLink();
     const bool current=link && link->profileId==id && link->session==LinkSession::Running;
     const auto list=current?controller_->tunnelMetrics().routes:rows(entry->summary,"routes");
         const auto found=std::find_if(list.cbegin(),list.cend(),[&](const auto& prefix) {
@@ -705,8 +714,8 @@ void MainWindow::showWireGuardProfile(const QString& id,int tab) {
         routes->setText(scope(current->summary,"routes"));
         const int dnsCount=current->summary.value("dns_count").toInt();
         dns->setText(dnsCount?QString("配置了 %1 个 DNS%2").arg(dnsCount).arg(
-        own&&observed.dnsConfigured?QStringLiteral(" · 已下发"):QString()):QStringLiteral("未下发"));
-    observedRoutes->setText(own?QString(observed.routes.join(QStringLiteral("、")))+QString(" · MTU %1").arg(observed.mtu):QStringLiteral("无接管路由"));
+        own&&observed.dnsConfigured?QStringLiteral(" · 接口已回读"):QString()):QStringLiteral("未配置"));
+    observedRoutes->setText(own?scopeText(observed.routes)+QString(" · MTU %1").arg(observed.mtu):QStringLiteral("未观察到活动路由"));
         checkTarget();
 
     const auto sample=QDateTime::fromString(controller_->tunnelMetrics().sampledAt,Qt::ISODate).toLocalTime();
@@ -719,8 +728,8 @@ void MainWindow::showWireGuardProfile(const QString& id,int tab) {
             qMin(count,6)*peerTable->verticalHeader()->defaultSectionSize()+2);
         for (int index=0;index<count;++index) {
         const auto& peer=own?peers.at(index):TunnelPeerMetrics{};
-        const QStringList cells{QStringLiteral("Peer %1").arg(peer.peerId>0?peer.peerId:index+1),
-            own?peer.lastHandshake:QStringLiteral("未握手"),
+        const QStringList cells{QStringLiteral("Peer %1").arg(peer.peerId>0?peer.peerId:index),
+            own?handshakeTime(peer.lastHandshake):QStringLiteral("未连接"),
             own?ActivityTableModel::formatBytes(peer.rxBytes.toDouble()):QStringLiteral("—"),
             own?ActivityTableModel::formatBytes(peer.txBytes.toDouble()):QStringLiteral("—")};
             for (int col=0;col<cells.size();++col) {

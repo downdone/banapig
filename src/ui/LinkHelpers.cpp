@@ -6,7 +6,7 @@
 namespace mlash {
 
 bool tunnelHoldsResources(const AppController& controller) {
-    const auto* link = findLink(controller.linkStates(), LinkKind::Tunnel);
+    const auto link = controller.tunnelLink();
     if (!link) return false;
     return link->owns(OwnsTun) || link->owns(OwnsRouteLease) ||
            link->session == LinkSession::Starting;

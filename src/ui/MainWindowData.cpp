@@ -203,7 +203,7 @@ QWidget* MainWindow::trafficPanel() {
     layout->addWidget(links);
     layout->addWidget(direct);
     const auto recordTunnel=[this,links,proxyHeading,tunnelHeading,direct,wireTraffic,proxyFoot,inspectTunnel] {
-        const auto* link=findLink(controller_->linkStates(),LinkKind::Tunnel);
+        const auto link=controller_->tunnelLink();
         // 状态字段走投影；peer 字节数与采样时刻走指标访问器。
         const auto metrics=controller_->tunnelMetrics();
         const auto& catalog=controller_->wireGuardProfiles();

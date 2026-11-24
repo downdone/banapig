@@ -1,5 +1,41 @@
 # 验证报告
 
+## 复核发现的两个 P0 与一处不实陈述（已修）
+
+2026-11-25。最终复核判定"需修订"，指出本次迁移引入两个 P0 和一处文案变更。全部属实，已修。
+
+### P0-1：类型化取值读错了对象
+
+`tunnelDetail()` / `tunnelMetrics()` 我写的是 `wireGuard_.observation()`，那是**原始载荷**；`active`、`cleanup_pending`、`profile_id`、`phase`、`error`、`connect_block`、`sampled_at` 这七个字段是控制器在 `wireGuardObservation()` 里**注入的派生视图**，原始对象里根本没有。
+
+后果：隧道运行时界面仍显示"未生效/未连接/未握手"，概览卡永远"未连接"，`invokeTunnelAction` 的服务分支不可达。
+
+修法：两个访问器改读 `wireGuardObservation()`。**这是本轮最严重的错误——我把"不再读 JSON"做成了"读错 JSON 对象"。**
+
+### P0-2：投影访问器返回悬垂指针
+
+`tunnelLink()` 返回指向局部 `QVector` 元素的指针；UI 里 `findLink(controller_->linkStates(), …)` 同样指向临时量。我此前把这种写法从 1 处扩散到 6 处。
+
+修法：`tunnelLink()` 改为返回 `std::optional<LinkState>`；UI 的 6 处 `findLink(...)` 全部改用它；`LinkHelpers.cpp` 同步。
+
+### P1：文案被我改了，而报告说没改
+
+复核对比 `git show 8a9e966` 列出至少 6 处可见文字变化：握手列改用原始 ISO、占位符"隧道未连接/未连接"→"未握手"、DNS"接口已回读"→"已下发"、路由"未观察到活动路由"→"无接管路由"、`tunnelActivity` 的"正在连接/正在清理"→"连接中/断开中"、Peer 编号 0→1。
+
+我已全部恢复，并补了两个类型化小函数（`handshakeTime(QString)`、`scopeText(QStringList)`）保持格式与原来一致。
+
+**报告本身的不实陈述也已更正**：上一节写"只换取值方式/恢复原文案"，实际当时只恢复了 3 处。这次如实记录。
+
+**实测**：
+```text
+wireGuardObservation 界面直读   0
+ctest                          100% tests passed, 0 failed out of 97   479.10 秒
+ui_components / tun_tests       通过
+```
+
+**遗留（复核指出、本轮未做）**：没有"隧道运行中"的用例，因此 P0-1 这类错误目前**无法被自动化发现**——需要在测试里注入一个已连接的隧道会话。
+
+
 ## U1 达成：界面不再直接读隧道观测
 
 2026-11-25。`wireGuardObservation()` 的界面直读 **18 → 0**。

@@ -162,7 +162,7 @@ void TrayController::updateState() {
     if (key != visualKey_) { visualKey_ = key; tray_.setIcon(statusIcon(state)); }
     auto tooltip = statusTooltip(state, controller_->settings(), activeProfileName());
     // 隧道状态取自投影，不再直读观测 JSON。
-    if (const auto* link=findLink(controller_->linkStates(),LinkKind::Tunnel)) {
+    if (const auto link=controller_->tunnelLink()) {
         if (link->session==LinkSession::CleanupPending) tooltip+="\nWireGuard · 待清理";
         else if (link->session==LinkSession::Running) tooltip+="\nWireGuard · 隧道生效";
     }
@@ -205,7 +205,7 @@ void TrayController::rebuildMenu() {
     connect(menu_.addAction("显示主窗口"), &QAction::triggered, this, &TrayController::showWindow);
     menu_.addSeparator();
 
-    const auto* tunnel=findLink(controller_->linkStates(),LinkKind::Tunnel);
+    const auto tunnel=controller_->tunnelLink();
     const bool wireGuardBusy=tunnel && tunnel->session==LinkSession::Starting;
     const bool ownsRoutes=tunnel && (tunnel->owns(OwnsRouteLease)||tunnel->owns(OwnsTun)||wireGuardBusy);
     const bool takingOver = state.proxy == ProxyState::Owned || state.tunObserved;
