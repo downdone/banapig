@@ -62,10 +62,6 @@ class WorkflowDepthTests final : public QObject {
     static void answer(QMessageBox::StandardButton button) {
         QTimer::singleShot(0,[button] { for (auto* widget:QApplication::topLevelWidgets()) if (auto* box=qobject_cast<QMessageBox*>(widget)) box->button(button)->click(); });
     }
-    static QString summary(MainWindow& window,int page) {
-        for (auto* label:window.findChildren<QLabel*>("statValue")) if (label->property("summaryPage").toInt()==page) return label->toolTip();
-        return {};
-    }
 private slots:
     void initTestCase() { WidgetStyle::install(); UiTheme::install(); }
     void settingsSearchLocatesWithoutEditingOrDiscardingDrafts() {

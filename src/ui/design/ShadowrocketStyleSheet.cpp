@@ -119,11 +119,8 @@ QString templateStyleSheet() {
         QLabel[summaryMark="true"] { background: @Control; border-radius: 9px; }
         QLabel#websiteMark[summaryMark="true"] { background: @ArtworkSurface; }
         QLabel#websiteDelay { font-size: @ValuePoints; font-weight: 600; }
-        QLabel#statValue[tier="primary"] { font-size: @ValuePoints; font-weight: 600; }
         QLabel[metricValue="true"] { font-size: @ValuePoints; font-weight: 600; }
-        QLabel#statValue[tier="secondary"] { font-size: @BodyPoints; font-weight: 600; }
         QListWidget#proxyGroups { border: none; background: transparent; outline: none; }
-        QLabel#statValue { font-size: @BodyPoints; font-weight: 600; }
         QFrame#sidebarDivider { background: @Separator; border: none; }
         QListWidget#navigation { border: none; background: transparent; outline: none; }
         QToolButton#sidebarSettings, QToolButton#toggleSidebar { min-height: @NavButtonInnerHeight; max-height: @NavButtonInnerHeight; padding: 0; border: 1px solid transparent; border-radius: 7px; }

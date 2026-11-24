@@ -1,0 +1,22 @@
+# UI 选择器动态族登记表（U2 / scripts/check_ui_selectors.py）
+#
+# 格式：前缀|生成文件|说明
+#   - 不含 * 时按前缀匹配；含 * 时按通配匹配（* 匹配任意字符，用于 settings*Row 这类后缀族）。
+#   - 只登记源码里动态生成、无法静态枚举的 objectName。
+#     setObjectName("字面量")、经 UI 辅助函数转发的字面量、数组表/条件式分支里的字面量，
+#     都算"已静态定义"，不要登记（脚本会报"条目未覆盖任何引用，考虑删除"）。
+#
+# 每行都用实际 grep 结果核对过：生成文件 + 行号见说明列。
+
+addYamlReference_|src/ui/YamlFormEditor.cpp|YAML 引用按钮按字段 key 生成（YamlFormEditor.cpp:32 "addYamlReference_"+field.key）
+connectionColumn|src/ui/ConnectionColumnsPopup.cpp|连接列可见性复选框按列 id 生成（ConnectionColumnsPopup.cpp:53 "connectionColumn"+QString::number(id)）
+connectionField_|src/ui/ConnectionDetailsDialog.cpp|连接详情字段行按字段 key 生成（ConnectionDetailsDialog.cpp:54 "connectionField_"+key）
+connectionRule_|src/ui/ConnectionDetailsDialog.cpp|规则建议动作按候选类型生成（ConnectionDetailsDialog.cpp:66 "connectionRule_"+candidate.type）
+copyConnection_|src/ui/ConnectionDetailsDialog.cpp|字段复制按钮按字段 key 生成（ConnectionDetailsDialog.cpp:55 "copyConnection_"+key）
+copyProxyEnvironment|src/ui/MainWindowSettings.cpp|环境变量复制动作按 shell 格式拼接（MainWindowSettings.cpp:151 "copyProxyEnvironment"+format）
+homeMetric|src/ui/HomeMetricsView.cpp|首页指标列按序号生成（HomeMetricsView.cpp:30 "homeMetric"+QString::number(i)）
+recordHotkey_|src/ui/HotkeysDialog.cpp|快捷键录制按钮按动作 id 生成（HotkeysDialog.cpp:70 "recordHotkey_"+action.id）
+settings*Row|src/ui/MainWindowSettings.cpp|设置目录行经 row/choice/taskRow/toggleRow 转发 name（MainWindowSettings.cpp:218-246）；这些名字本身是调用点字面量，本条为兜底
+yamlField_|src/ui/YamlFormEditor.cpp|YAML 字段控件按字段 key 生成（YamlFormEditor.cpp:32 "yamlField_"+field.key）
+yamlOrigin_|src/ui/YamlFormEditor.cpp|YAML 字段来源徽标按字段 key 生成（YamlFormEditor.cpp:32 "yamlOrigin_"+field.key）
+yamlReference_|src/ui/YamlFormEditor.cpp|YAML 引用链接按字段 key 生成（YamlFormEditor.cpp:32 "yamlReference_"+field.key）

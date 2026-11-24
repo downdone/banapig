@@ -34,7 +34,7 @@ LARGE_FILE_LINES = 600
 # 基线绑定工作树快照（2026-11-24，未提交状态）；提交后需在目标提交上重算并更新。
 BASELINE: dict[str, int] = {
     "source_files": 314,
-    "source_lines": 26471,
+    "source_lines": 26468,
     "controller_header_lines": 444,
     "controller_public_prototypes": 119,
     "controller_public_inline": 4,
@@ -49,7 +49,7 @@ BASELINE: dict[str, int] = {
     "cross_module_edges": 306,
     "layer_violations": 20,
     "controller_header_dependents": 41,
-    "ctest_cases": 83,
+    "ctest_cases": 85,
     "executables": 42,
     "test_executables": 38,
     "tests_linking_ui": 26,
