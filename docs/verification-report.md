@@ -1,5 +1,28 @@
 # 验证报告
 
+## 链路投影发布与一处真实 flake
+
+2026-11-24。U1 第三片的前置工作，以及全量回归暴露的一个既有竞态。
+
+**投影随状态发布**：`AppState` 增加 `links`，由 `AppController::publish()` 统一填充（唯一发布点）。`EngineTests::stateCarriesTheLinkProjection` 断言初始化后 `state().links` 恰为两条链路，且 `linkStates()` 与之一致。
+
+**消费迁移暂缓（有记录的取舍）**：把状态段与拓扑的归属判断改为读投影后，`WorkflowDepthTests` 立即失败。原因是**测试会直接改 `AppState` 字段再手动 `stateChanged()`**，此时投影仍是上一次发布的快照，与字段分叉。这不是测试的错，而是"发布不是唯一入口"的结构问题。因此回退消费方，保留投影发布；迁移的前置条件是让 publish 成为唯一状态出口（测试也走它）。该约束写进了提交说明。
+
+**修复一处真实 flake**：全量回归先后在 `workflow_depth_tests`（由上述迁移引起，已回退）与 `async_task_tests` 上失败。后者是既有竞态：
+
+```text
+FAIL!  : AsyncTaskTests::callbackIsDroppedWhenReceiverIsDestroyed() '!called' returned FALSE.
+实测复现率 约 1/6（连续 12 次运行中 2 次失败）
+```
+
+原因是 `QTRY_VERIFY_WITH_TIMEOUT` 会转事件循环，完成回调可能在 `delete owner` 之前就被投递。改为让 worker 阻塞到接收者销毁后再释放，连跑 10 次全部通过。
+
+**最终回归**：
+```text
+ctest    100% tests passed, 0 tests failed out of 85    466.93 秒
+```
+
+
 ## U1 链路状态投影与托盘判别
 
 2026-11-24。界面改进方案 U1 的前两片，含一轮独立复核后的修正。
