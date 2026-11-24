@@ -1,218 +1,283 @@
 # 界面改进方案
 
-本文把三份分析（界面结构、宏观 M 层、视觉参照）合并成可排期的优化项。体例照[架构优化项清单](architecture-optimization-program.md)：只回答"为什么改、改什么、怎样算完成、怎么验"。界面应当是什么样由[交互契约](../ui-interactions.md)、[视觉识别规范](u32-mlash-visual-identity.md)、[分层设计](../ui-layered-design.md)拥有；分析方法见[界面体系分析方法](ui-analysis-method.md)；执行结果只进[验证报告](../verification-report.md)。
+本文把三份分析（界面结构、宏观 M0、daymark 视觉参照）合并成可排期的优化项，并已按独立复核的 23 条意见修订。体例照[架构优化项清单](architecture-optimization-program.md)。界面应当是什么样由[交互契约](../ui-interactions.md)、[视觉识别规范](u32-mlash-visual-identity.md)、[分层设计](../ui-layered-design.md)拥有；分析方法见[界面体系分析方法](ui-analysis-method.md)。
+
+## 0. 证据纪律与已修正的错误
+
+首版方案有 9 处阻断级事实或逻辑错误，复核后逐条更正。**凡未给出复跑命令的数字，一律标"待测"，不得写入效果表。**
+
+| 首版断言 | 实测更正 |
+|---|---|
+| "托盘只表达代理，隧道运行与代理未接管一样" | **错**。`TrayController::appearance()` 在 `state.proxy==Owned \|\| state.tunObserved` 时都返回 `state.mode`——真正不可区分的是 **TUN 运行** 与 **系统代理接管** |
+| 输入框边框对比度 1.30 | **口径错**。输入框背景是 `@Surface`：浅 1.21、深 1.33；1.30/1.71 是相对 `@Window` |
+| `artworkSurface` 无深色配对是缺陷 | **错**。这是 ADR 0051 的决定（第三方原色图标用固定浅色底托），不改 |
+| UI 直接依赖下层 26 个头 | 实测 **21 个不同头**（104 条 include 边） |
+| `objectName` 614 定义 / 524 引用 | 实测 `setObjectName` 674 次 / **639 唯一名**；测试 `findChild` 995 行 / 1335 次 / 516 唯一名 |
+| 强调色推导 2 处 | 实测 **3 处**（`StatusSentence`、`MainWindowNavigation`、`MainWindowState`） |
+| 状态词表 4 套 | 实测 **5 处**（另含 `Storage::proxyStateText`） |
+| 删 4 个"重复槽" | **错**。重复的是 `add_test` 参数，删槽会打掉专用目标 |
+| "门禁禁止 `findChild("x")->`" | 实测会命中 **281+ 处**（`UiTests` 179、`AppearanceTests` 43、`ConnectionViewTests` 41、`WorkflowDepthTests` 18），必须做棘轮 |
+| "ADR↔token 对齐脚本" | `ADR` 是散文，不可机读；改为 **u32 取值表 ↔ token** |
+| G1–G9 | 该编号与既有文档撞名且未定义；本方案改用 **UG1–UG10**（§7） |
 
 ## 1. 判定标准
 
 ### 1.1 产品目的（M0）
 
-本产品的目的不是"做好一个界面"，而是**把多个内核融合进同一个软件**：减少并列实例、减少内存与 CPU 开销、降低长期维护成本，做到**简约而不简单**。由此派生四条判据：
+把多个内核融合进同一个软件：减少并列实例、减少内存与 CPU 开销、降低长期维护成本，**简约而不简单**。
 
-| 判据 | 含义 |
-|---|---|
-| 融合度 | 两条链路表现为"一个产品的两种链路"，而非"两个应用并排"——配置同一列表、状态同一套词、启停同一套心智、托盘一个入口 |
-| 实例与开销 | 进程/服务数、常驻定时器与采样、对象数与图标缓存；**任何"为一条链路再加一套轮询/缓存/图标"都要被质疑** |
-| 维护成本 | 同一事实几处维护；新增一类链路/状态/任务要改几处 |
-| 简约而不简单 | 默认面只回答当前问题；深度能力一次明确动作可达；不为"显得全"暴露低频危险操作 |
+| 判据 | 含义 | 本方案的承接项 |
+|---|---|---|
+| 融合度 | 一个产品的两种链路，而非两个应用并排 | U1、U4、U6、U8 |
+| 实例与开销 | 进程/服务数、常驻定时器、采样、对象数、图标缓存 | **U10（新增）** |
+| 维护成本 | 同一事实几处维护；新增链路/状态/任务的触点 | U1、U2、U3、U4、U6、U9 |
+| 简约而不简单 | 默认面只回答当前问题，深度能力一次可达 | U7、U8 |
 
-### 1.2 视觉判据（可机检）
+### 1.2 视觉判据
 
-**[C]** 对比度：正文 ≥4.5:1，大字与非文本边界 ≥3:1；**[G]** 页级间距为 4 的整数倍（行内 6/8、文字 2 为例外并登记）；**[S]** 取值只来自既定序列；**[H]** 同语义控件高度差 ≤1 DIP；**[R]** 圆角严格递增（编译期 static_assert）；**[P]** 同机同 DPI 截图 + 布局 JSON 比较。
+**[C]** 正文 ≥4.5:1、非文本边界 ≥3:1（**同一背景内两两比较**）；**[G]** 页级间距为 4 的倍数；**[S]** 取值只来自既定序列；**[H]** 同语义控件高度差 ≤1 DIP；**[R]** token 圆角严格递增（仅约束 C++ token，不宣称覆盖 QSS 字符串）；**[P]** 固定夹具 + 同机同 DPI 的**预期差异清单**，非预期区域零差异。
 
-## 2. 结论摘要
+## 2. 结构与视觉现状
 
-### 2.1 宏观判定
-
-**外壳已融合，链路尚未融合。** 两条链路共享窗口、配置列表、托盘与权限宿主，但状态词、启停心智、采样节奏、流量呈现各一套，且是硬编码的二元分支而非数据模型。
-
-最先该改的是**链路状态投影层**，不是导航：把链路建模成一份统一状态契约（会话/生效/归属/证据/下一步），导航、总览、托盘、状态句、采样范围全部从它派生。先合并导航只会把"两套状态"藏起来。
-
-支撑事实：托盘图标只表达代理（隧道在跑与代理未接管看起来一样）；"是否在接管"被手写 13 次 / 6 文件；隧道状态被 9 文件 19 处直读裸 JSON；接第三条链路约需 35 文件 + 33 处 `area` 分支 + 4 处定长数组。
-
-### 2.2 结构断裂
-
-`ContainerIds` 的 33 个标识在代码中 **0 引用**；页面与容器在代码里没有可寻址单位，影响域在"容器→代码"处断裂，只能退化为关键词 grep。
-
-### 2.3 视觉缺口（实测）
-
-输入框静止边框用 `@Border`（对比度 1.30/1.71），低于交互边界 3:1；`muted == secondary`（四套外观全等）；`popupRadius` 只有声明无消费者；圆角 9 种取值无顺序约束；`font-weight: 500` 6 处；图标尺寸 7 档散值；`artworkSurface` 无深色配对；`SummaryCardStyle.h` 是第二套尺寸来源。
+- **宏观**：外壳已融合，链路未融合。两条链路的接管状态在托盘同形同色；"是否在接管"手写 11 处字面谓词 / 4 文件（含文本派生共 13 处 / 6 文件）；`wireGuardObservation()` 有 18 个 UI 调用点 / 8 文件（另声明与定义各 1）。
+- **结构**：`ContainerIds` 33 个标识在代码中 0 引用；页面与容器无可寻址单位。
+- **视觉**：输入框静止边相对自身背景仅 1.21/1.33；`muted == secondary`（四套全等）；`popupRadius` 无消费者；QSS 圆角 9 种；`font-weight:500` 6 处；图标 `setIconSize` 6 档（12/14/16/17/18/22）；`SummaryCardStyle.h` 是第二套尺寸来源。
 
 ## 3. 优化项总览
 
-| 编号 | 名称 | 主题 | 规模 | 风险 | 顺序 |
+| 编号 | 名称 | 规模（估算） | 风险 | 顺序 | 依赖 |
 |---|---|---|---|---|---|
-| U0 | 用例接线与死用例归零 | 证据可信 | 3 切片 / ~6 文件 | 低 | 1 |
-| U1 | 链路状态投影层 | 融合（M0） | 4 切片 / ~18 文件 | 高 | 2 |
-| U2 | 选择器契约与存在性门禁 | 字符串契约 | 2 / ~8 | 中 | 3 |
-| U3 | 容器可寻址与页面生命周期转正 | 容器层 | 4 / ~20 | 中高 | 4 |
-| U4 | 状态词表与强调色单一推导 | 融合 | 2 / ~10 | 中 | 5 |
-| U5 | 视觉取值与 token 完整化 | 视觉 | 4 / ~12 | 中 | 6（可并行） |
-| U6 | 路由单一表示 | 语义收敛 | 2 / ~10 | 高 | 7 |
-| U7 | 状态矩阵、可访问名与冒烟覆盖 | 覆盖 | 3+3+2 / ~30 | 中 | 8 |
-| U8 | 死元素清理与一级入口收敛 | 简约 | 2 / ~8 | 低 | 9 |
-| U9 | 依赖收敛与门禁缺口 | 边界/门禁 | 2 / ~10 | 中 | 10 |
+| U0 | 用例接线与死用例归零 | 3 切片 / ~7 文件 | 低 | 1 | — |
+| U1 | 链路状态投影层 | 5 / ~20 | 高 | 2 | U0 |
+| U2 | 选择器契约与存在性棘轮 | 2 / ~8 | 中 | 3 | U0 |
+| U3a | 容器绑定与定位 | 3 / ~14 | 中 | 4 | U2 |
+| U3b | 页面生命周期归页 | 3 / ~10 | 中高 | 6 | U3a、U4 |
+| U4 | 状态词与强调色单一推导 | 2 / ~10 | 中 | 5 | U1、U2 |
+| U5 | 视觉取值与 token 完整化 | 4 / ~10 | 中 | 7 | U2 |
+| U6 | 路由单一表示 | 3 / ~12 | 高 | 8 | U3a、U4 |
+| U7 | 状态矩阵、a11y、冒烟 | 4 / ~28 | 中 | 9 | U3b、U6 |
+| U8 | 死元素与入口收敛 | 2 / ~9 | 低 | 10 | U7 |
+| U9 | 依赖收敛与门禁补齐 | 2 / ~8 | 中 | 11 | U3a |
+| U10 | 资源预算 | 2 / ~5 | 低 | 3（与 U1 同步） | — |
+
+串行主干：U0 → U1/U10 → U2 → U3a → U4 → U3b → U5 → U6 → U7 → U8 → U9。
 
 ## 4. 分项
 
+每项固定字段：目标 / 依据（`file:line`）/ 措施 / 切片 / 效果 / 验证 / 回滚 / DoD / 不改范围。
+
 ### U0 用例接线与死用例归零
 
-**目标**：让"写了用例"与"用例被执行"成为同一件事；清掉 9 条未接线用例中隐藏的失败与崩溃。
-
-**依据**：65 个槽、56 接线、9 未接线（实跑 3 过 / 5 败 / 1 崩溃，崩溃点 `UiTests.cpp:1255` 对已删除的 `profileTaskStack` 解引用）；4 个槽被两个 `add_test` 重复执行。
+**依据**：`UiTests.cpp` 65 槽、56 接线、9 未接线；4 个槽被两个 `add_test` 重复引用；未接线中 3 过 / 5 败 / 1 崩溃（`UiTests.cpp:1255` 对已删除的 `profileTaskStack` 未判空解引用）。
 
 **措施**：
-1. 新增 `scripts/check_test_wiring.py`：槽 ↔ `add_test` 双向，未接线与重复都失败；`tests/unwired_ui_cases.txt` 作棘轮（只删不加）。
-2. 删 4 个重复槽；3 个已过未接线槽接入既有目标。
-3. 按默认规则处理 5 败 1 崩溃：**能对准现行容器的重写**（崩溃条、几何条、详情条）；现行实现已无该语义的**退役并登记债务**。
-4. `tests/TestPorts.h` 增 `requireChild<T>()`；门禁禁止 `findChild<...>("x")->` 形式。
+1. `scripts/check_test_wiring.py`：槽 ↔ `add_test` 双向；未接线与重复接线失败；`tests/unwired_ui_cases.txt` 棘轮（只删不加）。
+2. **从聚合目标 `ui_components` 移除 4 个重复参数**，专用目标保留。
+3. 3 个已通过未接线槽接入既有目标；5 败 1 崩溃按规则处理：能对准现行容器（`profileList`、来源与维护任务的 `profileEditName`、`operationAlarm`）的重写，现行已无该语义的退役并在项目状态登记债务。
+4. `tests/UiTestHelpers.h` 增 `requireChild<T>()`（**不放进 `TestPorts.h`**，那是端口预留职责）；对 `findChild(...)->` 形态启用**棘轮**：先记录 281 处基线，只对新增行失败。
 
-**效果**：未接线 9→0；重复 4→0；失败/崩溃 6→0；`UiTests.cpp:1512` 未校验解引用 1→0。
+**切片**：0.1 门禁 + 去重参数（~4 文件）；0.2 六条用例重写/退役（~2 文件）；0.3 访问器 + 棘轮（~3 文件）。
 
-**DoD**：门禁正反例各一次；`ui_components`/`profile_navigation_ui` 等目标全绿；全量 78 条绿；退役项在项目状态有债务条目。
+**效果**：未接线 9→0；重复接线 4→0；失败/崩溃 6→0；未校验解引用新增 0。
 
-### U1 链路状态投影层（最高优先）
+**验证**：`python scripts/check_test_wiring.py`（正反例）；`ctest -R 'ui_components|profile_navigation_ui|profile_rename_ui|settings_value_tests'`；全量 CTest。
 
-**目标**：所有展示面从一份链路状态派生；托盘不再只表达代理。
+**回滚**：门禁与登记为纯新增；参数移除单行可还原；用例按槽提交。
 
-**依据**：M0 融合度判定；13 处手写接管谓词；`wireGuardObservation()` 9 文件 19 处直读；托盘 `appearance()` 不看 WireGuard。
+**DoD**：65 槽各自恰好被一个 `add_test` 引用；6 条损坏用例清零；全量 CTest 通过（当前 79 条，Windows 77 执行 + 1 门禁跳过，新增后以实际条数为准）。**不改范围**：不改产品行为。
+
+### U1 链路状态投影层
+
+**目标**：所有展示面从一份链路状态派生；**TUN 运行与系统代理接管在托盘可区分**。
+
+**依据**：`TrayController.cpp:78`（两者同返回 `state.mode`）；11 处字面谓词 / 4 文件；`wireGuardObservation()` 18 个 UI 调用点 / 8 文件。
 
 **措施**：
-1. 新增 `src/domain/LinkState.h`：`LinkKind`（proxy/tunnel）、`LinkSession`（未配置/已配置未选/选中未运行/启动中/运行/停止中/待清理/失败）、`LinkOwnership`（本地端口/系统代理/TUN/路由租约/外部管理）、`LinkEvidence`（来源与时间）、`LinkState` 聚合。**纯值对象，无 I/O**。
-2. Controller 增加 `QVector<LinkState> linkStates()` 单一投影，替换 `proxyActivity`/`tunnelActivity` 与各处手写谓词。
-3. 托盘、总览、状态句、运行页、采样范围全部改读 `linkStates()`；托盘的 `appearance()` 按"任一链路运行/接管"派生，不再只看代理。
-4. 采样按链路状态启停（未运行不轮询），把"每链路一套轮询"降到"按状态开一条"。
+1. 新增 `src/domain/LinkState.h`（纯值对象）：`LinkKind`、`LinkSession`（8 值）、**`LinkOwnership` 位标志**（本地端口 / 系统代理 / TUN / 路由租约 / 外部管理，可并存）、`LinkEvidence`、`LinkState`。单值枚举会把并存状态压扁，必须用位标志。
+2. 新增 `src/app/AppControllerLinkState.cpp`（原则 9：不追加进既有文件）承载唯一映射函数；`AppController` 新增 `QVector<LinkState> linkStates() const`。
+3. UI 对 `wireGuardObservation()` 的直读降到 0，全部改读 `linkStates()`；兼容期若需保留，必须写明退出条件。
+4. 托盘 `appearance()` 改为按 `LinkOwnership` 派生：`TUN` 与 `系统代理` 至少在一项上不同（图标键 / 徽标字形 / 颜色）。
+5. 采样按链路状态启停，并与 U10 的预算对齐。
 
-**效果**：接管谓词 13→1（`LinkState` 派生）；托盘对隧道可见；新增一条链路的 UI 触点从 17 文件降到"新增一个适配器 + 一条状态映射"。
+**切片**：1.1 契约与 ADR（~3 文件）；1.2 唯一映射 + Controller 投影（~4）；1.3 UI 全部改读（~10）；1.4 托盘派生 + 判别用例（~3）。
 
-**DoD**：`link_state_tests`（纯值对象）覆盖 8 状态 × 5 归属；控制器级用例断言"隧道运行时托盘与代理未接管可区分"；全量回归绿；托盘原生截图记录。
+**效果**：字面谓词 13→1；`wireGuardObservation` UI 直读 18→0；托盘四态（代理接管 / TUN 运行 / 两者 / 全关）可区分。
 
-### U2 选择器契约
+**验证**：`link_state_tests`（8 状态 × 位标志组合）；新增 `tray_ownership_distinct_ui`——**该用例在改动前必须失败**（当前两者同键），改后通过；全量回归。
 
-**目标**：改 `objectName` 从静默失效变成构建期失败。
+**回滚**：新文件可整体删除；UI 改读按文件提交。
 
-**依据**：614 个定义名 / 524 个测试引用 / 995 次查找；`updateActions` 按名查表、查不到静默跳过；崩溃条即过期名后果。
+**DoD**：判别用例先红后绿；四态原生截图；ADR 记录新增公开面（§6 不变量相应放宽为"除已登记 `linkStates()` 外不变"）。
 
-**措施**：`src/ui/UiSelector.h`（带 `// CONTRACT`）+ `scripts/check_ui_selectors.py`（正引用必须存在；动态前缀登记；反向断言不误报；`--self-test`）。
+### U2 选择器契约与存在性棘轮
 
-**效果**：正引用未声明 ≥10→0；未登记动态前缀 0。
+**依据**：`setObjectName` 674 次 / 639 唯一名；测试 `findChild` 995 行 / 1335 次 / 516 唯一名；22 处动态 `setObjectName`；87 行非字面量 `findChild`。
 
-**DoD**：门禁正反例；负向用例（改一个常量名必须失败）；全量回归绿。
+**措施**：`src/ui/UiSelector.h` 作为**常量注册表**（高频选择器常量化）＋ `scripts/check_ui_selectors.py`：正引用必须存在于 `src/ui`（排除 `design/`）或匹配登记前缀；22 个动态定义与 87 个动态查找进 allowlist；反向断言不误报；`--self-test`。
 
-### U3 容器可寻址与页面生命周期
+**效果**：正引用未声明 ≥10→0；allowlist 显式化 109 条。
 
-**目标**：让 33 个容器标识成为代码里可定位的单位；页面副作用各归其页。
+**验证**：门禁正反例；负向（改一个常量名必须失败）。
 
-**依据**：`ContainerIds::` 0 引用；`PageLifecycle` 7 个注册页均为 3 行转发器；`MainWindowData.cpp` 一个文件 5 个构建器。
+**DoD**：门禁注册为 CTest；**"构建期失败"表述改为"门禁失败"**。
 
-**措施**：`src/ui/ContainerBinding.{h,cpp}`（`bindContainer`/`containerWidget`/`boundContainerIds`）+ `scripts/check_container_binding.py`（每容器至少一次绑定、每容器恰一个拥有文件、无字面量）+ `PageServices` 纯接口 + 三个页面对象（Home/Rules/Data）+ `tests/ContainerBindingTests.cpp`。
+### U3a 容器绑定与定位
 
-**效果**：可寻址容器 0→32；`PageLifecycle` 转发器 7→0；新增视图触点 7→3。
+**依据**：`ContainerIds::` 0 引用；`MainWindowData.cpp` 一个文件 5 个构建器；`proxy:members` 拆在两个文件。
 
-**DoD**：门禁正反例；容器遍历用例按 ID 断言存在与归属；切页原生验证轮询随页启停。
+**措施**：`src/ui/ContainerBinding.{h,cpp}`（`bindContainer`/`containerWidget`/`boundContainerIds`）＋ `scripts/check_container_binding.py`（每容器至少一次绑定、每容器恰一个拥有文件、无字面量）＋ `tests/ContainerBindingTests.cpp`。`infra` 与短生命周期的 `tray:menu` 写明例外与绑定时机。
 
-### U4 状态词表与强调色单一推导
+**效果**：可寻址容器 0→32（33 减 `infra`）；孤儿容器 0。
 
-**目标**：一个状态事实只产生一个结论，三处展示同词。
+**DoD**：门禁正反例；容器遍历用例；`infra`/`tray:menu` 例外登记。
 
-**依据**：`statusSentence` 与 `MainWindowNavigation` 两套强调色推导；4 套状态词表。
+### U3b 页面生命周期归页
 
-**措施**：`StatusAccent` 枚举 + 单一 `statusAccent()`；`StatusShape` 与 QSS 消费同一枚举；`scripts/check_ui_vocabulary.py`（状态字面量只允许出现在 `StatusSentence.cpp` 与样式选择器白名单）；`status_bar_tests` 增 6 组事实一致性断言。
+**依据**：`MainWindow.cpp:426-433` 一个 8 行 `Page` 结构体注册 7 个视图，两个 override 各 1 行转发；副作用集中在 `MainWindowNavigation.cpp:185-242` 的 3 个分支。
 
-**效果**：推导处 2→1；散落字面量 2→0；一致性断言 0→6。
+**措施**：`PageServices` 纯接口（给出方法签名与测试替身）；**7 个页面各自实现 `onEnter/onLeave`**，其中 3 个重页（Home/Rules/Data）承载副作用，4 个薄页只做可见性与计时归零；`MainWindow` 实现 `PageServices` 薄转发；删除 `enterView/leaveView` 的 switch。
 
-**DoD**：负向用例（把"外部代理"判成 success 必须失败）；三处原生截图一致。
+**效果**：`MainWindow` 页面 switch 3 分支→0；转发结构体 1→0；新增视图触点 7→3。
+
+**DoD**：`page_lifecycle_tests` 用假 `PageServices` 断言调用序列；切页原生验证轮询随页启停；**效果不写"7→0"**（7 个页面仍各自存在）。
+
+### U4 状态词与强调色单一推导
+
+**依据**：3 处强调色推导；5 处状态词表；顶栏"已接管/内核就绪"与首页"系统代理已接管/未接管流量"措辞不同。
+
+**措施**：
+1. `StatusAccent` 枚举 + `statusAccent()` 单一推导；`accentName(StatusAccent)` 供 QSS property 与 `StatusShape` 共用（QSS 吃字符串，不能直连枚举）。
+2. **词也统一**：顶栏状态文字与首页接管文字改读 `statusSentence(statusFacts(...)).line1 / takeoverText`。
+3. `check_ui_vocabulary.py` 只约束**状态句词表**，显式豁免 `Storage::proxyStateText`、命令错误文案（如"内核未就绪"）等非状态词。
+
+**效果**：推导处 3→1；状态措辞来源 2→1。
+
+**DoD**：`status_bar_tests` 增 6 组事实一致性；负向（把"外部代理"判成 success 必须失败）。
 
 ### U5 视觉取值与 token 完整化
 
-**目标**：把视觉参照的取值落到 token，并让间距/圆角/字重/图标/控件高进入机检；同时修掉实测缺陷。
-
-**依据**：输入框边 1.30 低于交互边界 3:1；`muted==secondary`；`popupRadius` 无消费者；圆角 9 种；`font-weight:500` 6 处；图标 7 档；`artworkSurface` 无深色配对；`SummaryCardStyle.h` 第二套尺寸来源。
+**依据**：输入框边相对 `@Surface` 1.21/1.33；`muted==secondary`；`popupRadius` 无消费者；QSS 圆角 9 种；`font-weight:500` 6 处；图标 6 档；`SummaryCardStyle.h` 10 个尺寸常量。
 
 **措施**：
-1. 新增 `outline` 语义色（浅 `#787883`/深 `#8b8b97`/增强 `#626772`/`#a4afbe`），输入框静止边改用它；`border` 退回纯装饰。
-2. 删 `muted` 或改义为装饰级；`artworkSurface` 补深色配对。
+1. 新增 `outline` 语义色（浅 `#787883` / 深 `#8b8b97` / 增强 `#626772` / `#a4afbe`），输入框静止边改用它。相对 `@Surface` 由 1.21→**4.04**（浅）、1.33→**4.54**（深）。
+2. **删除 `muted`**：可读文字用 `secondary`，禁用文字用 `disabled`（`AppearanceTests` 要求 Muted ≥4.5，而它是重复值）。
 3. 圆角收敛 6 档 + `static_assert` 顺序；`popupRadius` 接线到 QSS 与自绘两处。
-4. 字重收敛 400/600；图标尺寸 token（14/16/18/28）；控件高 `max(32, 字高+12)`。
-5. `check_ui_tokens.py` 扩到间距/圆角/字重/图标/固定高；design 目录从"整体豁免"改为"只豁免取值定义"；新增 `scripts/check_ui_colors.py`（脱离 GUI 的对比度审计）。
+4. 字重收敛 400/600（品牌字重 700 登记为例外）；图标 token 14/16/18/28 并给出 12/17/22 的映射；控件高 `max(32, 字高+12)`。
+5. `SummaryCardStyle.h` 的 10 个常量并入 `Geometry` 语义名并删除该头。
+6. `check_ui_tokens.py`：**QSS 所在 `design/` 继续整体豁免**（单一 QSS 是设计决定），只检查页面代码；新增 `check_ui_colors.py` 做脱离 GUI 的对比度审计（按相邻背景两两比较）。
 
-**效果**：交互边界对比度 1.30→4.36；圆角 9→6 档；字重越界 6→0；图标散值 7→4 token；`popupRadius` 消费者 0→2。
+**效果**：输入框边界 1.21→4.04 / 1.33→4.54；圆角 9→6；字重越界 6→0；尺寸来源 2→1。
 
-**DoD**：`[C]` 四套外观全过；`[R]` 编译期成立；`[S]` 越界 0；`[P]` 同机截图零漂移；负向用例（写回 `8px` 必须失败）。
+**验证**：`[C]` 四套外观；`[R]` 编译期；`[S]` 越界 0；`[P]` 预期差异清单（描边/圆角/字重/图标/控件高）+ 非预期区域零差异。
+
+**回滚**：token 结构新增；QSS 替换按类提交。
+
+**DoD**：负向（写回 `8px` 必须失败）；预期差异清单入验证报告。
 
 ### U6 路由单一表示
 
-**目标**：路由只有一个可往返表示；整数只读不写。
+**依据**：`Traffic`/`Connections` 同映射 4；`Tunnel`/`Overview` 落 0；启动页下拉 8 项（0–7）；`GuiHost::show(-1)` 在 `startup==0` 落 `Overview`，而 `fromLegacy(0)` 是 `Home`。
 
-**依据**：`Traffic`/`Connections` 同映射 4；`Tunnel`/`Overview` 落到首页 0；启动页 8 项硬编码。
+**决定**：`startup_page=0` 的**启动语义为总览**（与 `GuiHost` 现行行为一致，也与 `F-U40-36` 一致）；`fromLegacy(0)=Home` 只服务旧页面导航，两者分开命名并在文档写明差异。
 
-**措施**：`routeKey`/`routeFromKey`（复用 `ContainerIds` 取值）；`Settings.startupRoute` 新键、旧 `startup_page` 只读；托盘改 `showRoute`；`RouteKeyTests` 覆盖全部可路由单元往返；旧值夹具。
+**措施**：`routeKey`/`routeFromKey` 覆盖 7 视图 + Home 锚点 + 4 工作区页 + 4 数据页签 + **设置分类**；`Settings.startupRoute` 新键 + schema 版本 + 未知键回退；旧 `startup_page` 只读并迁移；托盘改 `showRoute`。
 
-**效果**：往返冲突 2 组→0；旧七值语义不变。
+**效果**：往返冲突 2 组→0；旧 8 个整数入口（7 个不同落点）语义不变。
 
-**DoD**：往返用例全绿；升级夹具逐条断言；全量回归绿。
+**DoD**：`route_key_tests` 往返恒等；升级夹具逐条；`ui-interactions.md`/`requirements-traceability.md` 同步。
 
-### U7 覆盖：状态矩阵、可访问名、冒烟
+### U7 状态矩阵、可访问名、冒烟
 
-**目标**：六态与可访问名有清单；冒烟覆盖主屏。
+**依据**：六态分布不均；`setAccessibleName` 73 处 / 交互控件约 229；冒烟只走 8 个旧整数页；`scripts/ci_smoke.ps1:23,27-30` 硬编码 8 张截图与期望视图/页签。
 
-**依据**：六态分布不均（订阅/节点页缺失败与取消）；可访问名 66/223；冒烟只走 8 个旧整数页。
+**措施**：
+1. 状态矩阵：**十态 = 空(无对象)/空(无匹配)/加载中/有内容/失败/取消或冻结/未就绪(服务或权限)/过期/脏/禁用**；32 容器 × 10 态；缺省 `N/A:<理由>` 需评审。
+2. **主屏 15** = 7 视图 + 4 工作区页 + 4 数据页签；次级 16（8 设置任务 + 8 配置任务）每类 1 代表；托盘 1。
+3. a11y 分母定义为"可见、可聚焦、可点击的交互控件"，先由脚本产出清单与豁免表，目标 ≥90%。
+4. **`SmokeRunner`、`scripts/ci_smoke.ps1`、`ci_release_check.py` 的期望表抽到同一份 JSON**，否则改条数必失败。
 
-**措施**：`docs/design/ui-state-matrix.md`（32 容器 × 10 态，缺省 N/A 需理由）+ `scripts/check_ui_states.py`；`scripts/check_a11y_names.py`（交互控件必须有名称或登记豁免）；`SmokeRunner` 期望表改为路由单元（主屏 15 + 次级代表 + 托盘），条数由容器表派生。
+**效果**：矩阵缺格 0；a11y ≥90%；冒烟主屏 15 全覆且三处清单同源。
 
-**效果**：矩阵缺格 0；a11y 覆盖 ≥90%；冒烟主屏 15 全覆。
+**DoD**：三个门禁正反例；每容器至少 1 条状态注入；包内冒烟条数与 JSON 一致。
 
-**DoD**：三个门禁正反例；每容器至少 1 条状态注入断言；包内冒烟条数匹配。
+### U8 死元素与入口收敛
 
-### U8 死元素清理与入口收敛
+**依据**：`homeInlineStat` 永久隐藏（`WorkflowDepthTests.cpp:405,411` 依赖其存在）、`statusDot_` 0×0、`proxyModes_` 从未填充、`proxyMasterSwitch_` 从未创建、**`sidebarStatus` 整块永久隐藏**（`MainWindow.cpp:214`，但 `MainWindowState.cpp:143-153` 仍更新，`TunTests.cpp:190`、`UiTests.cpp:2534,2555` 有断言）。
 
-**目标**：删掉无来源的界面元素；一级入口按"有无配置"渐进披露。
+**决定**：数据容器**不新增一级入口**，保持工作区页签；但代理工作区内四个页签始终可见（隧道工作区仍隐藏"连接"，因无意义），写入 `ui-interactions.md`。
 
-**依据**：`homeInlineStat` 永久隐藏、`statusDot_` 0×0、`proxyModes_` 从未填充、`proxyMasterSwitch_` 从未创建；隧道一级段无条件常驻而托盘已做渐进披露；数据容器无一级入口。
+**措施**：删除 5 处死元素（含 `sidebarStatus`）及 `TunTests.cpp:190`、`UiTests.cpp:2534-2569`、`WorkflowDepthTests.cpp:405,411` 的对应断言；隧道段按"存在隧道配置"显示。
 
-**措施**：删除 4 处死元素及其残留断言；隧道段按"存在隧道配置"显示；数据容器补一级入口或明确不做并写入交互契约；修掉 `UiTests.cpp:2556` 被改成与实现一致的注释与断言。
+**效果**：死元素 5→0；无配置时一级可点导航 9→8（隐藏隧道选择，链接共享）。
 
-**前提（已确认）**：正式发行包**包含隧道**。因此隧道是一等能力，不得按"预览期功能"打折：它的状态必须在托盘中可见（U1）、必须有自己的功能编号（`F-U40-37/38`，已补）、必须进冒烟（U7）。但"一等能力"不等于"无条件常驻一级导航"——没有隧道配置的用户不应看到一个通往空态的入口，这与托盘已有的渐进披露规则一致。
+**DoD**：两种配置状态的原生截图；契约文档同步。
 
-**效果**：死元素 4→0；首次可见入口 9→7（无配置时）；隧道入口与托盘规则一致。
+### U9 依赖收敛与门禁补齐
 
-**DoD**：全量回归绿；无配置与有配置两种状态的原生截图；契约文档同步。
+**依据**：UI 直接包含 21 个下层头（104 条边）；4 个文件含 `storage/Storage.h`，其中 `UiTheme.cpp` 完全未使用。
 
-### U9 依赖收敛与门禁缺口
+**措施**：纯校验函数归 `domain`；度量增 `ui_lower_includes`/`ui_storage_includes` 棘轮；**u32 取值表 ↔ token** 比对脚本（不用 ADR）；删除不可实现的检查。
 
-**目标**：UI 不再为纯校验依赖 `storage`；补齐门禁缺口。
+**效果**：含 `storage/Storage.h` 的 UI 文件 4→0；UI 下层头 21→17。
 
-**依据**：UI 直接依赖下层 26 头，其中 4 个仅为 5 个纯校验函数；门禁缺口 G1–G9（容器绑定、objectName 存在性、状态词表、用例接线、ADR↔token 对齐、对比度审计）。
+**DoD**：棘轮只降不升；脚本带 `--self-test`。
 
-**措施**：纯校验归 `domain`；度量脚本增 `ui_lower_includes`/`ui_storage_includes` 棘轮；新增 ADR↔token 比对脚本；与 C3 的 `connection_view`/`hotkeys` 边界写死。
+### U10 资源预算（新增，承接 M0 第二条）
 
-**效果**：含 `storage/Storage.h` 的 UI 文件 4→0；门禁缺口 9→0。
+**目标**：把"少开销"变成可结算的数字，而不是感觉。
 
-**DoD**：棘轮生效；新增脚本带 `--self-test`；全量回归绿。
+**依据**：`AppController` 5 个常驻 timer（health 15s、connections 2s、localBackup/remote/provider 60s）、`HomeMetrics` 2s、`MainWindow` 8s、`WebsiteTests` 暂存、`NodePresentation` 位置/字形缓存、托盘图标缓存 13 键。
 
-## 5. 不做清单
+**措施**：
+1. 新增 `scripts/measure_ui_resources.py`：静态清单（timer 构造、缓存常量、采样间隔）+ 运行时探针（进程数、常驻 timer 数、缓存条目）。
+2. 预算写入不变量：常驻 timer **只减不增**（新增必须替换）；每条链路最多 1 条采样；`WebsiteTests` ≤8；`NodePresentation` 位置 ≤1024、字形 ≤16；图标缓存键不随链路数线性增长；进程/服务数不增。
 
-| 不做 | 理由 |
-|---|---|
-| 整体 PIMPL 化 `AppController` | 119 原型 + 21 信号 + 41 TU，收益只有重编时间，且无实测数据 |
-| 为行数拆 `WireGuardService.cpp` | 无测试目标链接它、无复用者；应按可测性抽 `WireGuardPlan` 而非按行数拆 |
-| 引入 QML 或更换 UI 框架 | 规格排除；78 条用例与原生截图会全部失效 |
-| 全量重命名 600+ `objectName` | 收益不可结算，风险最大；用登记 + 门禁固定现状 |
-| 合并两条链路的启停为一个总开关 | 两者在系统路由层互斥，合并会造假象；要统一的是词与状态 |
-| 恢复 28px 页标题 / 侧栏状态条 | 与 ADR 0047/0050 冲突 |
-| 引入阴影 / golden image 门禁 | 与 `NoDropShadowWindowHint` 决策冲突；跨机基线会假失败 |
-| 把夹具 CA 装进系统证书store / 强切 OpenSSL | 改用户系统状态；验证用户不会走的后端 |
-| 改 `operationFinished` 签名携带错误类别 | 打碎精确文案/tooltip 断言 |
+**效果**：形成可对比的前后基线；U1 的采样合并以本预算为 DoD。
 
-## 6. 不变量与门禁
+**验证**：`python scripts/measure_ui_resources.py --check`（棘轮）；两条链路同时运行的实测记录。
 
-每切片必须成立：78 条回归全绿；冒烟退出码 0/6 不变；`ui_tokens` 命中只降不升；`architecture_boundaries` 不新增允许边；`AppController` 公开面不变；路由旧整数语义不变；视觉零漂移（同机同 DPI）。新检查器一律带 `--self-test` 并注册 CTest。
+**DoD**：脚本入库并注册 CTest；基线写入验证报告；U1 完成后 timer/采样数不增。
 
-## 7. 未决与风险
+## 5. 共享文件与唯一写入者
+
+| 文件 | 涉及项 | 顺序 |
+|---|---|---|
+| `CMakeLists.txt` | U0、U2、U3a、U5、U7、U9、U10 | 检查器注册集中到各片末尾，串行 |
+| `tests/UiTests.cpp` | U0、U2、U3b、U6、U7、U8 | 串行 |
+| `MainWindowState.cpp` | U1、U4、U8 | U1→U4→U8 |
+| `MainWindowNavigation.cpp` | U1、U4、U6、U8 | U1→U4→U6→U8 |
+| `MainWindowHome.cpp` | U1、U3a、U8 | U1→U3a→U8 |
+| `UiTheme.*` / `ShadowrocketStyle*` | U4、U5、U9 | U4→U5→U9 |
+| `tests/AppearanceTests.cpp` | U4、U5、U7、U8 | 串行 |
+| `scripts/ci_smoke.ps1` | U6、U7 | U6→U7 |
+
+## 6. 不变量
+
+每个切片结束时：全部已注册 CTest 通过（当前 79 条，Windows 77 执行 + 1 门禁跳过）；冒烟退出码 0/6 不变；`ui_tokens` 命中不增；`architecture_boundaries` 不新增允许边；**除已登记的 `linkStates()` 外** `AppController` 公开面不变；旧整数入口语义不变；资源预算不破；新增检查器均带 `--self-test` 并注册 CTest。
+
+## 7. 门禁缺口清单（UG1–UG10）
+
+| 编号 | 判据 | 承接 |
+|---|---|---|
+| UG1 | 每个用例槽恰好被一个 `add_test` 引用 | U0 |
+| UG2 | 测试正引用的选择器在源码中存在（含动态前缀 allowlist） | U2 |
+| UG3 | 每个 `ContainerIds` 常量至少一处绑定，且每容器一个拥有文件 | U3a |
+| UG4 | 状态字面量只出现在状态句词表（显式豁免清单） | U4 |
+| UG5 | 状态矩阵每格有标记或 `N/A:<理由>` | U7 |
+| UG6 | 交互控件具有可访问名或登记豁免 | U7 |
+| UG7 | 冒烟清单与路由表同源 | U7 |
+| UG8 | 常驻 timer / 采样 / 缓存预算不破 | U10 |
+| UG9 | UI 下层依赖只降不升 | U9 |
+| UG10 | token 与 u32 取值表一致 | U9 |
+
+## 8. 不做清单
+
+整体 PIMPL 化 `AppController`；为行数拆 `WireGuardService.cpp`；引入 QML 或换 UI 框架；全量重命名 600+ `objectName`；合并两条链路的启停为一个总开关；恢复 28px 页标题或侧栏状态条；引入阴影或 golden image 门禁；把夹具 CA 装进系统证书 store 或强切 OpenSSL；改 `operationFinished` 签名携带类别；为 `artworkSurface` 补深色配对（ADR 0051 决定）。
+
+## 9. 未决
 
 | 项 | 处置 |
 |---|---|
-| 正式包范围 | **已确认包含隧道**。隧道按一等能力设计，但一级入口仍按"有无隧道配置"渐进披露。 |
-| U1 的采样合并 | 需实测两条链路同时运行的开销基线，不能只凭计数推断 |
-| U3 的短生命周期容器（托盘菜单、任务对话框） | 绑定在构造末尾；用"未打开为空/打开后存在"双向断言 |
-| U5 的截图对比 | 固定夹具数据目录；数据相关页（日志/连接）排除或使用期望哈希 |
-| 原生项（读屏、DPI、高对比） | 每片如实标注"未验"，不得由自动测试推断通过 |
+| 十态中"过期/脏"是否适用于全部 32 容器 | 由矩阵评审逐格判定，标 `N/A:<理由>` 不计入覆盖 |
+| U1 采样合并后的实测开销 | U10 建基线后再定上限，不先写数字 |
+| 原生项（读屏、DPI、高对比） | 每片如实标"未验"，不得由自动测试推断通过 |
