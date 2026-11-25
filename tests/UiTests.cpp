@@ -1423,6 +1423,14 @@ private slots:
         auto* inspector=window.findChild<QFrame*>("nodeDetailsDrawer"); QTRY_VERIFY(inspector&&inspector->isVisible());
         QCOMPARE(inspector->property("inspectorMode").toString(),QString("page")); QVERIFY(!window.findChild<QStackedWidget*>("mainPages")->isVisible()); save("inspector-page");
         window.resize(1440,900); QTest::qWait(40); QCOMPARE(inspector->property("inspectorMode").toString(),QString("side"));
+        // H1：抽屉表面必须是 Surface，且 side 模式有左边框（此前 QSS 选择器类型写错，整块不渲染）。
+        {
+            const auto image=window.grab().toImage();
+            const auto surfacePoint=inspector->mapTo(&window,QPoint(inspector->width()-6,inspector->height()-6));
+            const auto borderPoint=inspector->mapTo(&window,QPoint(0,inspector->height()/2));
+            QCOMPARE(QColor(image.pixel(surfacePoint)).name(),QColor(UiTheme::Surface).name());
+            QCOMPARE(QColor(image.pixel(borderPoint)).name(),QColor(UiTheme::Border).name());
+        }
         QVERIFY(window.findChild<QStackedWidget*>("mainPages")->isVisible()); QVERIFY(window.findChild<QStackedWidget*>("mainPages")->contentsMargins().right()>300); save("inspector-side");
         window.findChild<QToolButton*>("drawerClose")->click(); QVERIFY(!inspector->isVisible()); QCOMPARE(window.findChild<QStackedWidget*>("mainPages")->contentsMargins(),QMargins(UiTheme::ContentInset,UiTheme::ContentTop,UiTheme::ContentInset,UiTheme::ContentTop));
         for (const auto scheme:QStringList{"light","dark"}) {

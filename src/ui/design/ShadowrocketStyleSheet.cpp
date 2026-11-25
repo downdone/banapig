@@ -262,7 +262,10 @@ QString templateStyleSheet() {
         QPushButton[profileCardAction="true"] { font-size: @CaptionPoints; }
         QLabel#profileRowMark { background: @Control; border-radius: @RadiusMenu; }
         /* K3：右侧抽屉（410px），原型 .drawer。 */
-        QDialog#nodeDetailsDrawer { background: @Surface; border-left: 1px solid @Border; }
+        QFrame#nodeDetailsDrawer { background: @Surface; border: none; }
+QFrame#nodeDetailsDrawer[inspectorMode="side"] { border-left: 1px solid @Border; }
+QFrame#nodeDetailsDrawer QScrollArea#drawerScroll { background: transparent; border: none; }
+QFrame#nodeDetailsDrawer QWidget#drawerBody { background: transparent; }
         QLabel#drawerTitle { font-size: @SectionPoints; font-weight: 600; }
         QLabel#drawerSub { color: @Secondary; }
         QWidget#drawerKeyValue { border-bottom: 1px solid @Separator; min-height: 38px; }

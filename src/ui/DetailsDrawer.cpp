@@ -14,6 +14,8 @@ namespace mlash::WindowParts {
 
 DetailsDrawer::DetailsDrawer(QWidget* host) : QFrame(host), host_(host) {
     setObjectName("nodeDetailsDrawer");
+    // QFrame 子类要用 QSS 背景必须显式允许样式化背景（H1）。
+    setAttribute(Qt::WA_StyledBackground, true);
     setFrameShape(QFrame::NoFrame);
     pageHost_ = host->findChild<QStackedWidget*>("mainPages");
     setFocusPolicy(Qt::StrongFocus);
@@ -43,12 +45,13 @@ DetailsDrawer::DetailsDrawer(QWidget* host) : QFrame(host), host_(host) {
     header->addWidget(close, 0, Qt::AlignTop);
     outer->addLayout(header);
     outer->addSpacing(10);
-    auto* scroll = new QScrollArea;
+    auto* scroll = new QScrollArea; scroll->setObjectName("drawerScroll");
     scroll->setWidgetResizable(true);
     scroll->setFrameShape(QFrame::NoFrame);
     scroll->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
     auto* body = new QWidget;
     body->setMaximumWidth(540);
+    body->setObjectName("drawerBody");
     body_ = new QVBoxLayout(body);
     body_->setContentsMargins(0, 0, 0, 0);
     body_->setSpacing(0);
@@ -170,7 +173,14 @@ void DetailsDrawer::syncGeometry() {
     const int top = UiTheme::TopbarHeight + UiTheme::ContentInset;
     const bool wide = host_->width() - 2 * UiTheme::ContentInset >= 860;
     const int width = wide ? UiTheme::DrawerWidth : host_->width() - 2 * UiTheme::ContentInset;
-    setProperty("inspectorMode", wide ? "side" : "page");
+    const QString mode = wide ? QStringLiteral("side") : QStringLiteral("page");
+    if (property("inspectorMode").toString() != mode) {
+        // QSS 的属性选择器只在 polish 时求值，模式变化必须重刷（H1）。
+        setProperty("inspectorMode", mode);
+        style()->unpolish(this);
+        style()->polish(this);
+        update();
+    }
     if (pageHost_) {
         pageHost_->setContentsMargins(UiTheme::ContentInset, UiTheme::ContentTop,
                                       wide ? UiTheme::DrawerWidth + 2 * UiTheme::ContentInset : UiTheme::ContentInset,
