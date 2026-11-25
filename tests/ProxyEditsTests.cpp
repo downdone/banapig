@@ -15,6 +15,7 @@
 #include <QAction>
 #include <QTemporaryDir>
 #include <QListWidget>
+#include <QScrollBar>
 #include <QPlainTextEdit>
 #include <QLineEdit>
 #include <QPushButton>
@@ -91,6 +92,33 @@ private slots:
         QTemporaryDir data; auto platform=std::make_shared<EditPlatform>(); ProfileStore store(data.path(),platform); QVERIFY(store.load().result.ok); Profile p; p.id=newId(); p.name="Stale"; p.sourceType="file"; p.proxyEdits=edits(); const auto prepared=store.prepare(p,source,settings(),19090,QString(64,'a')); QVERIFY(prepared.result.ok); QVERIFY(store.save(settings(),{prepared.profile}).ok); AppController c(data.path(),true,nullptr,platform); QSignalSpy init(&c,&AppController::initialized),finished(&c,&AppController::operationFinished); c.initialize(); QTRY_COMPARE(init.size(),1); QByteArray before,after; QVERIFY(readFile(data.path()+"/state.dat",before).ok); c.updateProxyEdits(p.id,{},QJsonObject{}); QCOMPARE(finished.size(),1); QVERIFY(!finished[0][0].toBool()); QVERIFY(finished[0][1].toString().contains("其他窗口")); QVERIFY(readFile(data.path()+"/state.dat",after).ok); QCOMPARE(after,before); QCOMPARE(c.profiles()[0].proxyEdits,p.proxyEdits);
     }
     // M2：搜索无匹配时不能谎称"此配置没有节点"。
+    // M5：长列表必须逐像素滚动并固定行高（刷新时才不会跳顶、不必逐行重算）。
+    void longListsUsePixelScrolling() {
+        QTemporaryDir data; auto platform=std::make_shared<EditPlatform>(); ProfileStore store(data.path(),platform);
+        QVERIFY(store.load().result.ok);
+        Profile p; p.id=newId(); p.name="Scroll"; p.sourceType="file";
+        QByteArray manyNodes="proxies: [";
+        for (int i=0;i<120;++i) {
+            if (i) manyNodes+=", ";
+            manyNodes+=QStringLiteral("{name: N%1, type: http, server: 127.0.0.1, port: 9}").arg(i).toUtf8();
+        }
+        manyNodes+="]\nproxy-groups: [{name: Test, type: select, proxies: [DIRECT]}]\nrules: ['MATCH,DIRECT']\n";
+        const auto prepared=store.prepare(p,manyNodes,settings(),19090,QString(64,'a'));
+        QVERIFY(prepared.result.ok); QVERIFY(store.save(settings(),{prepared.profile}).ok); p=prepared.profile;
+        AppController c(data.path(),true,nullptr,platform);
+        QSignalSpy init(&c,&AppController::initialized); c.initialize(); QTRY_COMPARE(init.size(),1);
+        QPointer<ProxyEditorDialog> d=new ProxyEditorDialog(&c,p.id); d->show();
+        auto* nodes=d->findChild<QListWidget*>("editableNodes");
+        auto* groups=d->findChild<QListWidget*>("editableGroups");
+        QVERIFY(nodes && groups);
+        for (auto* view : {nodes, groups}) {
+            QCOMPARE(view->verticalScrollMode(), QAbstractItemView::ScrollPerPixel);
+            QVERIFY(view->uniformItemSizes());
+        }
+        QTRY_VERIFY(nodes->count() >= 100);
+        QVERIFY(nodes->verticalScrollBar()->maximum() > 0);
+    }
+
     void filteredEmptyHintDistinguishesNoMatch() {
         QTemporaryDir data; auto platform=std::make_shared<EditPlatform>(); ProfileStore store(data.path(),platform);
         QVERIFY(store.load().result.ok);

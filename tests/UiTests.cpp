@@ -1385,6 +1385,22 @@ private slots:
     // 四处使用点（YAML 列表编辑、TUN 排除路由、网站测试详情、流量图）都接在 AppearanceNotifier 上。
     // M6：多行控件高度必须由 UiTheme::linesHeight 计算并跟随字号，不允许写死像素。
     // M2：策略组选择器过滤无结果时必须给提示，而不是留一块空白。
+    // M3：规则行的键盘顺序必须与视觉顺序一致。
+    void rulesRowTabOrderMatchesLayout() {
+        QTemporaryDir data; QVERIFY(seedDashboardFixture(data.path()));
+        AppController controller(data.path(), true);
+        QSignalSpy initialized(&controller, &AppController::initialized);
+        controller.initialize(); QTRY_COMPARE(initialized.size(), 1);
+        MainWindow window(&controller); window.resize(1200, 800); window.show();
+        window.navigate(Route{ViewIds::Rules});
+        QCoreApplication::processEvents();
+        auto* advanced = window.findChild<QPushButton*>("advancedRules");
+        auto* providers = window.findChild<QPushButton*>("ruleProviders");
+        QVERIFY2(advanced && providers, "规则行缺少按钮");
+        QCOMPARE(advanced->nextInFocusChain(), providers);
+        QCOMPARE(providers->previousInFocusChain(), advanced);
+    }
+
     void groupPickerShowsNoMatchHint() {
         QWidget anchor; anchor.resize(120, 30); anchor.show();
         GroupPickerPopup picker(&anchor);

@@ -1,3 +1,4 @@
+#include <QScrollBar>
 #include "app/AppController.h"
 #include "TaskWorkspace.h"
 #include "TaskDialog.h"
@@ -83,7 +84,10 @@ ProxyEditorDialog::ProxyEditorDialog(AppController* controller,const QString& id
     auto* note=new QLabel("更改会在保存并校验后生效"); note->setObjectName("proxyEditScope"); note->setProperty("secondary",true); note->setToolTip(running?(pending?"编辑当前运行版本；待应用更新保持不变。":"编辑当前运行版本；保存后会重载。"):"编辑已保存版本；保存后可手动使用。"); layout->addWidget(note);
     tabs_=new QTabWidget; nodes_=new EntriesListWidget; groups_=new EntriesListWidget; nodes_->setObjectName("editableNodes"); groups_->setObjectName("editableGroups");
     nodes_->setProperty("emptyHint","正在读取节点…"); groups_->setProperty("emptyHint","正在读取策略组…");
-    for (auto* view:{nodes_,groups_}) { view->setAlternatingRowColors(false); view->setSpacing(0); view->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff); view->setTextElideMode(Qt::ElideRight); view->setItemDelegate(new EntryRowDelegate(view)); }
+    for (auto* view:{nodes_,groups_}) { view->setAlternatingRowColors(false);
+        // 长列表逐像素滚动 + 固定行高，避免刷新时行高重算与跳顶（M5）。
+        view->setVerticalScrollMode(QAbstractItemView::ScrollPerPixel);
+        view->setUniformItemSizes(true); view->setSpacing(0); view->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff); view->setTextElideMode(Qt::ElideRight); view->setItemDelegate(new EntryRowDelegate(view)); }
     tabs_->setObjectName("proxyEditorTabs"); tabs_->addTab(nodes_,"节点"); tabs_->addTab(groups_,"策略组");
     auto* row=new QHBoxLayout; row->setSpacing(8); search_=new QLineEdit; search_->setObjectName("proxyEntrySearch"); search_->setPlaceholderText("搜索节点或策略组"); search_->setClearButtonEnabled(true); row->addWidget(search_,1);
     add_=new QPushButton("新增…"); add_->setObjectName("addProxyEntry"); add_->setProperty("primary",true); row->addWidget(add_);
@@ -158,7 +162,7 @@ QString ProxyEditorDialog::key() const { return tabs_->currentIndex()==0?"nodes"
 QListWidget* ProxyEditorDialog::list() const { return tabs_->currentIndex()==0?nodes_:groups_; }
 void ProxyEditorDialog::change(const QString& key,const QJsonValue& value) { if ((value.isObject()&&value.toObject().isEmpty())||(value.isArray()&&value.toArray().isEmpty())) draft_.remove(key); else draft_[key]=value; }
 void ProxyEditorDialog::refresh() {
-    for (auto* view:{nodes_,groups_}) { const auto k=view==nodes_?"nodes":"groups"; const auto previous=view->currentItem()?view->currentItem()->data(Qt::UserRole).toString():QString(); view->clear(); const auto source=source_.value(k).toObject(),edits=draft_.value(k).toObject(); const auto removed=draft_.value(view==nodes_?"remove_nodes":"remove_groups").toArray(); QSet<QString> names; for (auto it=source.begin();it!=source.end();++it) names.insert(it.key()); for (auto it=edits.begin();it!=edits.end();++it) names.insert(it.key()); auto sorted=names.values(); sorted.sort(); for (const auto& name:sorted) { auto* item=new QListWidgetItem(name,view); item->setData(Qt::UserRole,name); item->setData(Qt::UserRole+1,removed.contains(name)?"已移除":edits.contains(name)?"已编辑":""); item->setSizeHint(QSize(0,46)); if (name==previous) view->setCurrentItem(item); } }
+    for (auto* view:{nodes_,groups_}) { const auto k=view==nodes_?"nodes":"groups"; const int scroll = view->verticalScrollBar()->value(); const auto previous=view->currentItem()?view->currentItem()->data(Qt::UserRole).toString():QString(); view->clear(); const auto source=source_.value(k).toObject(),edits=draft_.value(k).toObject(); const auto removed=draft_.value(view==nodes_?"remove_nodes":"remove_groups").toArray(); QSet<QString> names; for (auto it=source.begin();it!=source.end();++it) names.insert(it.key()); for (auto it=edits.begin();it!=edits.end();++it) names.insert(it.key()); auto sorted=names.values(); sorted.sort(); for (const auto& name:sorted) { auto* item=new QListWidgetItem(name,view); item->setData(Qt::UserRole,name); item->setData(Qt::UserRole+1,removed.contains(name)?"已移除":edits.contains(name)?"已编辑":""); item->setSizeHint(QSize(0,46)); if (name==previous) view->setCurrentItem(item); } view->verticalScrollBar()->setValue(scroll); }
     filterEntries();
     updateActions();
 }
