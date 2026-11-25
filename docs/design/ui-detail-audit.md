@@ -36,6 +36,15 @@
 - **最小修复（待 spike）**：验证"用 QStyle + palette 表达统一风格、减少 QSS 规则"能否拿回大部分 700 ms；不能则缩到"样式表只作用于窗口"。
 - **单点验证**：同一关断夹具对比 `after_home_page` / `after_tunnel` 时间。
 
+## 一之补：H2 与 M4 的实施结果（实测修正）
+
+- **H2 命中区**：实测违规只有 5 处——三个窗口按钮 `30×28`、`systemProxy` 高 28、`homeConnectivityTest` 高 30。
+  已全部提升到 32；**口径定为"独立图标按钮 ≥32，文字链与状态栏密集动作按 `@ControlMinimum`+白名单"**，
+  否则密集状态栏永远无法达标。行内按钮的 32 由 `28 内容 + 2 padding + 2 border` 精确构成，保持原有行高 36 与卡片密度（`homeControlCard ≤124` 断言仍通过）。
+- **M4 禁用态**：复核说"`ElidedLabel` 忽略 Disabled 组"——**实测不成立**，它的禁用色已是 `#989ca5`（正是 Disabled token），
+  因为 `palette().color(QPalette::WindowText)` 会按控件状态解析到 Disabled 组。
+  真正需要修的是 `MenuPushButton`：禁用态文字与箭头用的是 `Secondary`（`#5d5d66`），已改为 `Disabled`。
+
 ## 二、中严重度（经复核调整）
 
 | 编号 | 问题 | 复核状态 | 最小修复 | 验证 |

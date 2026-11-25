@@ -63,7 +63,7 @@ QWidget* MainWindow::homePage() {
 
     // 每行只表达一个任务；固定同一行高，状态变化不推动后续内容。
     auto* currentRow = new QWidget; currentRow->setObjectName("homeControlRow"); currentRow->setProperty("first", true); currentRow->setFixedHeight(UiTheme::RowHeight);
-    auto* currentLayout = new QHBoxLayout(currentRow); currentLayout->setContentsMargins(0, 3, 0, 3); currentLayout->setSpacing(10);
+    auto* currentLayout = new QHBoxLayout(currentRow); currentLayout->setContentsMargins(0, 2, 0, 2); currentLayout->setSpacing(10);
     auto* currentIcon=new QLabel; currentIcon->setPixmap(UiIcons::icon(UiIcons::Glyph::Rocket,UiTheme::Brand).pixmap(22,22)); currentIcon->setFixedSize(22,22); currentLayout->addWidget(currentIcon,0,Qt::AlignVCenter);
     auto* proxyTitle = new QLabel("系统接管", currentRow);
     proxyTitle->setObjectName("homeControlTitle");
@@ -100,7 +100,7 @@ QWidget* MainWindow::homePage() {
 
     // ② 路由方式：整行可点，行下方弹出浮层菜单（原型 03）；当前项带勾。
     homeRouteRow_ = new DashboardCardButton; homeRouteRow_->setObjectName("homeRouteRow"); homeRouteRow_->setProperty("controlRow", true); homeRouteRow_->setFixedHeight(UiTheme::RowHeight);
-    auto* routeLayout = new QHBoxLayout(homeRouteRow_); routeLayout->setContentsMargins(0, 3, 0, 3); routeLayout->setSpacing(10);
+    auto* routeLayout = new QHBoxLayout(homeRouteRow_); routeLayout->setContentsMargins(0, 2, 0, 2); routeLayout->setSpacing(10);
     auto* routeIcon=new QLabel; routeIcon->setFixedSize(22,22); routeIcon->setPixmap(UiIcons::icon(UiIcons::Glyph::Route,UiTheme::Brand).pixmap(22,22)); routeLayout->addWidget(routeIcon);
     auto* routeTitle = new QLabel("代理路由"); routeTitle->setObjectName("homeControlTitle"); routeTitle->setTextFormat(Qt::PlainText);
     connect(UiTheme::notifier(),&UiTheme::AppearanceNotifier::changed,routeIcon,[routeIcon] { routeIcon->setPixmap(UiIcons::icon(UiIcons::Glyph::Route,UiTheme::Brand).pixmap(22,22)); });
@@ -132,14 +132,13 @@ QWidget* MainWindow::homePage() {
 
     // ③ 连通性测试：只读测当前浏览策略组的所有可测成员。
     auto* connectivityRow = new QWidget; connectivityRow->setObjectName("homeControlRow"); connectivityRow->setFixedHeight(UiTheme::RowHeight);
-    auto* connectivityLayout = new QHBoxLayout(connectivityRow); connectivityLayout->setContentsMargins(0, 3, 0, 3); connectivityLayout->setSpacing(10);
+    auto* connectivityLayout = new QHBoxLayout(connectivityRow); connectivityLayout->setContentsMargins(0, 2, 0, 2); connectivityLayout->setSpacing(10);
     auto* probeIcon=new QLabel; probeIcon->setFixedSize(22,22); probeIcon->setPixmap(UiIcons::icon(UiIcons::Glyph::Gauge,UiTheme::Brand).pixmap(22,22)); connectivityLayout->addWidget(probeIcon);
     connect(UiTheme::notifier(),&UiTheme::AppearanceNotifier::changed,probeIcon,[probeIcon] { probeIcon->setPixmap(UiIcons::icon(UiIcons::Glyph::Gauge,UiTheme::Brand).pixmap(22,22)); });
     auto* connectivityLabel = new QLabel("节点连通性"); connectivityLabel->setObjectName("homeControlTitle"); connectivityLabel->setTextFormat(Qt::PlainText);
     connectivityLayout->addWidget(connectivityLabel, 1, Qt::AlignVCenter);
     startupProbeMark("home_connectivity");
-    homeConnectivityButton_ = new QPushButton("开始测试", this);
-    homeConnectivityButton_->setMinimumHeight(UiTheme::MinimumTarget); homeConnectivityButton_->setObjectName("homeConnectivityTest"); homeConnectivityButton_->setProperty("quiet", true); homeConnectivityButton_->setAutoDefault(false); connectivityLayout->addWidget(homeConnectivityButton_, 0, Qt::AlignVCenter);
+    homeConnectivityButton_ = new QPushButton("开始测试", this); homeConnectivityButton_->setObjectName("homeConnectivityTest"); homeConnectivityButton_->setProperty("quiet", true); homeConnectivityButton_->setAutoDefault(false); connectivityLayout->addWidget(homeConnectivityButton_, 0, Qt::AlignVCenter);
     connect(homeConnectivityButton_, &QPushButton::clicked, this, [this] {
         if (controller_->homeGroupTestStatus().value("running").toBool()) controller_->cancelHomeGroupTests();
         else controller_->startHomeGroupTests(selectedGroup_);
@@ -150,8 +149,8 @@ QWidget* MainWindow::homePage() {
     // 按三个实际控件的上界统一行高，避免 Qt 单独撑开首行。
     const auto syncControlRowHeight=[this,currentRow,connectivityRow,proxyTitle] {
         startupProbeMark("rowh_before");
-        const int height=std::max({UiTheme::RowHeight,proxyEnabled_->sizeHint().height()+6,
-            homeConnectivityButton_->sizeHint().height()+6,proxyTitle->sizeHint().height()+6});
+        // 行高由 token 决定：按钮最小命中区 32 + 上下内边距 2 = 36，保持原有密度不再随控件 sizeHint 漂移。
+        const int height=std::max(UiTheme::RowHeight,UiTheme::MinimumTarget+4);
         startupProbeMark("rowh_after");
         currentRow->setFixedHeight(height);
         homeRouteRow_->setFixedHeight(height);
