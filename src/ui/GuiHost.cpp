@@ -3,6 +3,10 @@
 #include "app/AppController.h"
 #include <QTimer>
 #include <QPixmapCache>
+#include <QElapsedTimer>
+#include <QFile>
+#include <QJsonDocument>
+#include <QJsonObject>
 
 namespace mlash {
 GuiHost::GuiHost(AppController* controller, bool trayAvailable, QObject* parent) : QObject(parent), controller_(controller), trayAvailable_(trayAvailable) {}
@@ -35,7 +39,19 @@ void GuiHost::show(Route route) {
     routeKnown_ = true;
     if (retiring_) { reopen_ = true; return; }
     if (!window_) {
-        window_ = new MainWindow(controller_); window_->setAttribute(Qt::WA_DeleteOnClose); window_->setTrayAvailable(trayAvailable_);
+        // 计时钩子：量化"窗口构建"的真实成本（默认关闭，仅 MLASH_WINDOW_TIMING 指定文件时记录）。
+        QElapsedTimer windowTimer;
+        windowTimer.start();
+        window_ = new MainWindow(controller_);
+        const qint64 windowBuildMs = windowTimer.elapsed();
+        const auto timingPath = QString::fromLocal8Bit(qgetenv("MLASH_WINDOW_TIMING"));
+        if (!timingPath.isEmpty()) {
+            QFile timing(timingPath);
+            if (timing.open(QIODevice::WriteOnly | QIODevice::Append)) {
+                timing.write(QJsonDocument(QJsonObject{{"event", "window_build"}, {"ms", double(windowBuildMs)}})
+                                 .toJson(QJsonDocument::Compact) + '\n');
+            }
+        } window_->setAttribute(Qt::WA_DeleteOnClose); window_->setTrayAvailable(trayAvailable_);
         if (!geometry_.isEmpty()) window_->restoreGeometry(geometry_);
         if (memberView_>=0) window_->setMemberView(memberView_);
         window_->restoreNodeBookmark(nodeBookmark_);

@@ -5,6 +5,8 @@
 #include <QCoreApplication>
 #include <QElapsedTimer>
 #include <QJsonObject>
+#include <QFile>
+#include <QJsonDocument>
 #include <QVector>
 
 namespace mlash {
@@ -51,6 +53,18 @@ void startupProbeMark(const char* name) {
         stage.workingMiB = counters.data.value("working_set").toDouble() / 1048576.0;
     }
     stages().append(stage);
+    // 生产环境可用：把每次打点追加到文件（MLASH_STAGE_OUT 指定路径），供原生平台测量。
+    const auto outPath = QString::fromLocal8Bit(qgetenv("MLASH_STAGE_OUT"));
+    if (!outPath.isEmpty()) {
+        QFile out(outPath);
+        if (out.open(QIODevice::WriteOnly | QIODevice::Append)) {
+            out.write(QJsonDocument(QJsonObject{{"stage", stage.name},
+                                                {"private_mib", stage.privateMiB},
+                                                {"working_mib", stage.workingMiB},
+                                                {"elapsed_ms", double(stage.elapsedMs)}})
+                          .toJson(QJsonDocument::Compact) + '\n');
+        }
+    }
 }
 
 QJsonArray startupProbeStages() {
