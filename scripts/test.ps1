@@ -35,7 +35,7 @@ try {
         # 间歇性失败必须先"复测一次"再判定：两次都失败才是真回归。
         # 复测通过时不静默放过——显式打印 FLAKY 并写入 build/test-temp/flaky.log，供验证报告引用。
         $failed = @()
-        $report = Join-Path (Join-Path $projectRoot 'build') 'Testing/Temporary/LastTestsFailed.log'
+        $report = Join-Path $projectRoot ("build/$Preset/Testing/Temporary/LastTestsFailed.log")
         if (Test-Path $report) {
             $failed = @(Get-Content $report | Where-Object { $_ -match '^\d+:' } | ForEach-Object { ($_ -split ':',2)[1] })
         }

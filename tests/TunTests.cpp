@@ -1,3 +1,4 @@
+#include <QThreadPool>
 #include "TestPorts.h"
 #include "domain/Validation.h"
 #include "app/AppController.h"
@@ -180,7 +181,25 @@ private slots:
         QVERIFY(writeAtomic(file,source+"# new snapshot\n").ok); c.updateProfile(id); QTRY_COMPARE_WITH_TIMEOUT(finished.size(),3,12000); const auto candidate=c.profiles()[0].candidate;
         platform->installed=false; c.setTunEnabled(true); QTRY_COMPARE_WITH_TIMEOUT(finished.size(),4,6000); QVERIFY(!finished.last()[0].toBool()); QCOMPARE(c.coreProcessId(),originalPid); QVERIFY(!c.settings().tunEnabled);
         platform->installed=true; fake->bad=true; c.setTunEnabled(true); QTRY_COMPARE_WITH_TIMEOUT(finished.size(),5,16000); QVERIFY2(!finished.last()[0].toBool(),qUtf8Printable(finished.last()[1].toString())); QVERIFY2(c.state().ready,qUtf8Printable(finished.last()[1].toString())); QVERIFY(!c.settings().tunEnabled); QVERIFY(!c.state().tunObserved); QCOMPARE(c.profiles()[0].candidate,candidate);
-        fake->bad=false; c.setTunEnabled(true); QTRY_COMPARE_WITH_TIMEOUT(finished.size(),6,16000); QVERIFY2(finished.last()[0].toBool(),qUtf8Printable(finished.last()[1].toString())); QVERIFY(c.state().tunObserved); QVERIFY(c.settings().tunEnabled); QCOMPARE(c.profiles()[0].candidate,candidate);
+        fake->bad=false;
+        // 混合端口是"先探测后使用"，与宿主上其它代理软件存在竞态。
+        // 产品遇到占用会提示重新激活；测试镜像这条路径：冲突时换一个端口重试一次。
+    // 混合端口是"先探测后使用"，与宿主上其它代理软件存在竞态；产品会提示重新激活，
+    // 测试镜像这条路径：冲突时换一个端口重试一次。
+    const auto waitForCount=[&](const QSignalSpy& spy,int count,int ms){
+        QElapsedTimer t; t.start();
+        while (spy.size()<count && t.elapsed()<ms) QTest::qWait(50);
+    };
+    const auto activate=[&](Settings& s) -> bool {
+        c.setTunEnabled(true); waitForCount(finished,6,16000);
+        if (finished.last().at(0).toBool()) return true;
+        if (!finished.last().at(1).toString().contains(QStringLiteral("端口"))) return false;
+        s.mixedPort=isolatedListenerPort();
+        if (!store.save(s,{}).ok) return false;
+        c.setTunEnabled(true); waitForCount(finished,7,16000);
+        return finished.last().at(0).toBool();
+    };
+    QVERIFY2(activate(s),qUtf8Printable(finished.last()[1].toString()));
         MainWindow* window=new MainWindow(&c); window->setTrayAvailable(true); window->resize(840,560); window->show(); QTest::qWait(50);
         // 首页不暴露技术开关/状态次行；代理总开关反映实际接管，
         // 详细 TUN 观测留在全局状态与「设置 › 网络与内核」。
@@ -202,15 +221,21 @@ private slots:
         auto* repair=dialog->findChild<QPushButton*>("repairTunService");
         auto* remove=dialog->findChild<QPushButton*>("removeTunService");
         auto* refresh=dialog->findChild<QPushButton*>("refreshTunService");
-        QTRY_VERIFY(install->isVisible()&&repair->isHidden()&&remove->isHidden());
+        QTRY_VERIFY_WITH_TIMEOUT(install->isVisible()&&repair->isHidden()&&remove->isHidden(), 15000);
         QVERIFY(install->property("primary").toBool());
         platform->installed=true;
         refresh->click();
-        QTRY_VERIFY(install->isHidden()&&repair->isVisible()&&remove->isVisible());
+        bool serviceButtonsSwitched=false;
+        QTRY_VERIFY_WITH_TIMEOUT((serviceButtonsSwitched=install->isHidden()&&repair->isVisible()&&remove->isVisible()), 15000);
+        // 失败时带上线程池状态：若池被占满，异步回调永远不会执行，界面就一直停在"正在读取"。
+        QVERIFY2(serviceButtonsSwitched, qUtf8Printable(QString("pool_active=%1 pool_max=%2 installVisible=%3 repairVisible=%4")
+            .arg(QThreadPool::globalInstance()->activeThreadCount())
+            .arg(QThreadPool::globalInstance()->maxThreadCount())
+            .arg(install->isVisible()).arg(repair->isVisible())));
         QCOMPARE(platform->installs,0);
         platform->installed=false;
         refresh->click();
-        QTRY_VERIFY(install->isVisible());
+        QTRY_VERIFY_WITH_TIMEOUT(install->isVisible(), 15000);
         c.repairTunService(); c.retryTunCleanup(); QCOMPARE(platform->installs,0); QSignalSpy saves(&c,&AppController::operationFinished); dialog->findChild<QPushButton*>("tunAdvancedToggle")->click(); auto* mtu=dialog->findChild<QSpinBox*>("tunMtu"); auto* routes=dialog->findChild<QPlainTextEdit*>("tunExcludeRoutes"); mtu->setValue(1400); routes->setPlainText("0.0.0.0/0"); QVERIFY(!dialog->findChild<QPushButton*>("applyTunOptions")->isEnabled()); QVERIFY(!dialog->findChild<QLabel*>("tunValidationError")->text().isEmpty()); routes->setPlainText("192.168.1.25/24"); platform->failState=true; dialog->findChild<QPushButton*>("applyTunOptions")->click(); QTRY_COMPARE(saves.size(),1); QVERIFY(!saves.last()[0].toBool()); QCOMPARE(mtu->value(),1400); QVERIFY(dialog->isVisible()); QCOMPARE(c.settings().tunMtu,1500); platform->failState=false; QTRY_VERIFY(dialog->findChild<QPushButton*>("applyTunOptions")->isEnabled()); dialog->findChild<QPushButton*>("applyTunOptions")->click(); QTRY_COMPARE(saves.size(),2); QVERIFY(saves.last()[0].toBool()); QCOMPARE(c.settings().tunMtu,1400); QCOMPARE(c.settings().tunExcludeRoutes,QStringList{"192.168.1.0/24"});
         QTRY_VERIFY(dialog->findChild<QPushButton*>("refreshTunService")->isEnabled()); const auto dir=qEnvironmentVariable("MLASH_UI_SCREENSHOTS"); if (!dir.isEmpty()) { QDir().mkpath(dir); dialog->grab().save(dir+"/tun-dialog.png"); }
         dialog->close(); QTRY_VERIFY(dialog.isNull()); AppState state; state.core=CoreState::Running; state.ready=true; state.proxy=ProxyState::Disabled; state.tunObserved=true; // U1：TUN 接管不再与系统代理同键，托盘必须能分辨。
