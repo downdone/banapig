@@ -49,6 +49,10 @@ void PerfGuiTests::measureGuiFootprint() {
     if (seconds <= 0) QSKIP("未设置 MLASH_PERF_GUI_SECONDS，跳过 GUI 性能采样");
     const int nodes = qMax(1, qEnvironmentVariableIntValue("MLASH_PERF_GUI_NODES"));
 
+    const qint64 appPid = QCoreApplication::applicationPid();
+    const auto appFloor = processCounters(appPid);
+    const double appFloorMiB = appFloor.ok ? appFloor.data.value("private_bytes").toDouble() / 1048576.0 : -1.0;
+
     QTemporaryDir data;
     QVERIFY(data.isValid());
     const auto path = data.filePath("perf-gui.yaml");
@@ -71,7 +75,20 @@ void PerfGuiTests::measureGuiFootprint() {
     QTRY_VERIFY_WITH_TIMEOUT(finished.size() >= 1, 60000);
     const qint64 importedMs = startup.elapsed();
 
+    const qint64 pid = QCoreApplication::applicationPid();
+    auto stage = [pid](const char* name) {
+        const auto counters = processCounters(pid);
+        return QJsonObject{{QString::fromLatin1(name),
+                            counters.ok ? counters.data.value("private_bytes").toDouble() / 1048576.0 : -1.0}};
+    };
+    QJsonObject stages{{"after_qapplication", appFloorMiB}};
+    const auto mergeStage = [&stages](const QJsonObject& one) {
+        for (auto it = one.constBegin(); it != one.constEnd(); ++it) stages.insert(it.key(), it.value());
+    };
+    mergeStage(stage("after_import"));
+
     MainWindow window(&controller);
+    mergeStage(stage("after_window_ctor"));
     window.resize(1000, 700);
     QElapsedTimer showTimer;
     showTimer.start();
@@ -80,8 +97,10 @@ void PerfGuiTests::measureGuiFootprint() {
     const qint64 shownMs = showTimer.elapsed();
     QCoreApplication::processEvents();
     const qint64 paintedMs = showTimer.elapsed();
+    mergeStage(stage("after_show"));
+    QTest::qWait(500);
+    mergeStage(stage("after_settle"));
 
-    const qint64 pid = QCoreApplication::applicationPid();
     QJsonArray samples;
     QElapsedTimer window_clock;
     window_clock.start();
@@ -134,6 +153,7 @@ void PerfGuiTests::measureGuiFootprint() {
                        {"logical_processors", QThread::idealThreadCount()},
                        {"seconds", seconds},
                        {"navigation_us", navigation},
+                       {"stages_mib", stages},
                        {"samples", samples}};
     const auto out = qEnvironmentVariable("MLASH_PERF_GUI_OUT");
     if (!out.isEmpty()) {
