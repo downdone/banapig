@@ -28,7 +28,9 @@ git rev-parse --short HEAD          # 记录 HEAD
 git status --porcelain | measure    # 必须为 0
 ```
 
-- 确认 `build/windows-mingw/bin/*.exe` 的修改时间**晚于**全部源码修改时间；否则判定"二进制不代表 HEAD"，停止复核。
+- 确认 `build/windows-mingw/bin/*.exe` 的修改时间**晚于全部编译输入**（`src/**`、`tests/**` 的 `.cpp/.h`）。
+  脚本（`scripts/*.py`）不参与编译，不得计入比较，否则改一次脚本就永远"必须重建"。
+  `CMakeLists.txt` 的变更通过 `ctest -N` 的登记条数验证；否则判定"二进制不代表 HEAD"，停止复核。
 - 记录到报告首行：`HEAD=<sha> 工作树=干净 二进制=<时间>`。
 
 **通过标准**：工作树干净且二进制新于源码。
