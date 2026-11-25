@@ -297,7 +297,11 @@ private slots:
                 QCOMPARE(QColor(UiTheme::Brand),QColor(dark?"#83baff":"#0063cf"));
                 QCOMPARE(QColor(UiTheme::Selection),QColor(dark?"#2b4257":"#dfe9f8"));
             }
-            for (const auto foreground:{UiTheme::Ink,UiTheme::Secondary,UiTheme::Brand,UiTheme::Success,UiTheme::Warning,UiTheme::Error}) for (const auto background:{UiTheme::Surface,UiTheme::Window,UiTheme::Sidebar}) QVERIFY2(contrast(foreground,background)>=4.5,qUtf8Printable(QString("%1 on %2: %3").arg(foreground,background).arg(contrast(foreground,background))));
+            // Apple 色彩规范：装饰分隔线必须比结构边框更淡，且两槽不能同值。
+        QVERIFY2(QColor(UiTheme::Separator) != QColor(UiTheme::Border), "separator 与 border 同色");
+        QVERIFY2(contrast(UiTheme::Border, UiTheme::Window) > contrast(UiTheme::Separator, UiTheme::Window),
+                 "分隔线应比结构边框更淡");
+        for (const auto foreground:{UiTheme::Ink,UiTheme::Secondary,UiTheme::Brand,UiTheme::Success,UiTheme::Warning,UiTheme::Error}) for (const auto background:{UiTheme::Surface,UiTheme::Window,UiTheme::Sidebar}) QVERIFY2(contrast(foreground,background)>=4.5,qUtf8Printable(QString("%1 on %2: %3").arg(foreground,background).arg(contrast(foreground,background))));
             QVERIFY(contrast(UiTheme::OnPrimary,UiTheme::Primary)>=4.5); QVERIFY(contrast(UiTheme::Ink,UiTheme::Selection)>=4.5);
             QVERIFY(contrast(UiTheme::OnPrimary,UiTheme::PrimaryPressed)>=4.5);
             QVERIFY(contrast(UiTheme::Brand,UiTheme::Selection)>=4.5);

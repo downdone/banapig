@@ -3,6 +3,10 @@
 #include <QPainter>
 #include <QPainterPath>
 #include <QHash>
+#include <QGuiApplication>
+#include <QScreen>
+#include <QSet>
+#include <algorithm>
 
 static void initializeServices() { Q_INIT_RESOURCE(services); }
 namespace mlash::UiIcons {
@@ -18,7 +22,17 @@ QIcon icon(Glyph glyph,const QString& color) {
         +QChar::Null+QString(UiTheme::Disabled)+QChar::Null+QString(UiTheme::Surface);
     if (const auto it=cache.constFind(key); it!=cache.cend()) return *it;
     QIcon result;
-    for (const auto mode:{QIcon::Normal,QIcon::Disabled}) for (const qreal dpr:{1.0,1.25,1.5,1.75,2.0,2.5,3.0}) {
+    // 只按实际存在的屏幕缩放生成位图：固定 7 档会在单屏机器上白白多生成 6 份，
+    // 而 QIcon 缺档时会自动缩放，因此按真实 DPR 集合生成既清晰又省内存。
+    static const QList<qreal> scales=[] {
+        QSet<int> percent{100};
+        for (const auto* screen:QGuiApplication::screens()) percent.insert(qRound(screen->devicePixelRatio()*100.0));
+        QList<qreal> values;
+        for (const int value:percent) values.append(value/100.0);
+        std::sort(values.begin(),values.end());
+        return values;
+    }();
+    for (const auto mode:{QIcon::Normal,QIcon::Disabled}) for (const qreal dpr:scales) {
         // Keep strokes in logical 24-DIP coordinates and rasterize for the
         // actual screen scale instead of scaling a single bitmap everywhere.
         const int side=qRound(24*dpr);
