@@ -38,7 +38,7 @@ public:
         choices_->setFrameShape(QFrame::NoFrame);
         choices_->setVerticalScrollMode(QAbstractItemView::ScrollPerPixel);
         choices_->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
-        choices_->setIconSize(QSize(16, 16));
+        choices_->setIconSize(QSize(design::ShadowrocketStyle::icons.nav, design::ShadowrocketStyle::icons.nav));
         layout->addWidget(choices_);
         // 过滤后没有任何可见项时必须给出提示，而不是留一块空白（M2）。
         empty_ = new QLabel(QStringLiteral("没有匹配的策略组"), this);

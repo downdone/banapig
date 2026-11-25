@@ -1,5 +1,47 @@
 # 验证报告
 
+## UI 精细化修复 · 批次 D + E（键盘顺序 / 长列表 / 两条门禁）
+
+2026-11-25。
+
+### M3 规则行 Tab 顺序
+
+- **RED**：临时回退后 `rulesRowTabOrderMatchesLayout` 失败（`nextInFocusChain` 不是 `ruleProviders`）。
+- **改动**：`MainWindowData.cpp` 在 `insertWidget` 之后补 `QWidget::setTabOrder(advanced,providers)`，让键盘顺序与视觉顺序一致。
+- **GREEN**：用例通过（`advanced->nextInFocusChain()==providers` 且反向成立）。
+
+### M5 长列表滚动
+
+- **改动**：代理编辑器两个列表、链路对话框、备份对话框统一 `ScrollPerPixel` + `setUniformItemSizes(true)`；
+  代理编辑器 `refresh()` 重建后恢复 `verticalScrollBar()->value()`（此前每次刷新跳回顶部）。
+- **用例** `longListsUsePixelScrolling`：120 个节点的配置下断言滚动模式与固定行高，且列表可滚动。
+- **说明**：`ProxyEditsTests` 全 10 项通过（含新用例）。
+
+### M11 头文件数值 token
+
+- **RED**：把 `check_ui_tokens.py` 的 `scan_numeric_radius` 从只扫 `*.cpp` 改为 `*.cpp + *.h` 后，立即报出
+  `src/ui/GroupPickerPopup.h:41 numeric-icon-size`。
+- **改动**：该处改用 `design::ShadowrocketStyle::icons.nav` token；扫描器同步扫头文件。
+- **GREEN**：`check_ui_tokens.py` 0 hits，`--self-test` 通过。
+
+### M10 QSS 选择器必须有创建点（新门禁）
+
+- **新增** `scripts/check_ui_qss_selectors.py`：抽取 QSS 里的 `#name` 与 `[prop="value"]`，
+  复用 `check_ui_selectors.py` 的 E1–E4 索引判断创建点；未命中进基线 `tests/ui_qss_selector_baseline.txt`（棘轮只减不增），
+  另有 `tests/ui_qss_selector_allowlist.txt` 记录必须保留但无法静态证明的条目。
+- **基线**：首次生成 22 条存量未命中选择器（对应审计的 21 个 objectName + 1 条属性选择器）。
+- **咬人性验证**：注入 `QLabel#zzzGhostSelector` → `exit=1` 并打印该名字；移除后 `0 findings`。
+- **注册**：CMake 新增 `qss_selector_contract` 与 `qss_selector_contract_self_test` 两条 CTest，并加入门禁清单。
+
+### 集成验证
+
+```text
+全量（含两条新门禁）107 条：
+  首轮 106/107 —— engine 偶发失败
+  engine 单跑通过（80.96 s）→ 判定为环境性偶发，非本次改动回归
+  正式门禁跑（scripts/test.ps1，带 flaky 复测）：100% tests passed, 0 failed out of 107，487.52 s
+```
+
 ## UI 精细化修复 · 批次 C 完成（M2-b 策略组选择器无匹配提示）
 
 - **改动**：`GroupPickerPopup` 增加居中提示 `groupPickerEmpty`，仅在"有搜索词且可见项为 0"时显示，恢复匹配后隐藏。

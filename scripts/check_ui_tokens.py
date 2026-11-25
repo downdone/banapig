@@ -88,7 +88,8 @@ NUMERIC_ICON = re.compile(r"setIconSize\(\s*QSize\(\s*\d+")
 
 def scan_numeric_radius(root: Path) -> list[tuple[Path, int, str, str]]:
     findings = []
-    for path in sorted((root / "src" / "ui").rglob("*.cpp")):
+    # 头文件里同样会出现 setIconSize/border-radius，必须一起扫（M11）。
+    for path in sorted(p for p in (root / "src" / "ui").rglob("*") if p.suffix in {".cpp", ".h"}):
         for number, line in enumerate(path.read_text(encoding="utf-8", errors="replace").splitlines(), 1):
             if NUMERIC_RADIUS.search(line):
                 findings.append((path, number, "numeric-radius", line.strip()))

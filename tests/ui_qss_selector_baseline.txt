@@ -1,0 +1,23 @@
+# QSS 选择器基线（棘轮：只减不增）
+brand
+currentMember
+homeStatDetails
+include
+localProfileGroup
+localProfileHeading
+overview
+profileDetailsPage
+profileImportGroup
+profileRowMark
+proxyGroups
+proxyManagement
+remoteProfileGroup
+remoteProfileHeading
+sectionCount
+sectionHeading
+settingChevron
+settingsSubheading
+statusDot
+testGroupButton
+topbarStatus
+trafficChart
