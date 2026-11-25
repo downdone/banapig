@@ -1,5 +1,36 @@
 # 验证报告
 
+## UI 精细化修复 · 批次 C（M6 固定高随字号 + M2-a 空态与无匹配）
+
+2026-11-25。
+
+### M6 多行高度随字号
+
+- **改动**：新增 `UiTheme::linesHeight(font, lines, padding)`；四处写死像素替换为按行距计算，并在 `AppearanceNotifier::changed` 时重算：
+  YAML 列表编辑（76→4 行）、TUN 排除路由（80→3 行）、网站测试详情（180→8 行）、首页流量图（26→2 行）。
+- **用例** `fixedHeightsFollowTextScale`：验证 100% 与 120% 下 `linesHeight` 增长 ≥15%，并静态守卫四处不再出现写死的 `setFixedHeight(<数字>)`。
+- **说明**：尝试用"构造控件后测量高度"的方式验证，但 `YamlFormEditor` 单独构造会在测试进程里崩溃（缺宿主），
+  因此降级为"机制 + 回归守卫"两条断言；控件级效果留给冒烟截图与真机目检。
+
+### M2-a 空态与无匹配分开
+
+- **RED（真跑出来的）**：临时回退改动后，`filteredEmptyHintDistinguishesNoMatch` 失败并打印
+  `此配置没有节点。可新增或导入链接。` —— 搜索无匹配被谎称成"没有节点"。
+- **改动**：`ProxyEditorDialog::filterEntries()` 按 `可见数 == 0 && 有查询` 与 `无查询` 分别设置 `emptyHint`：
+  无匹配提示"没有匹配的节点/策略组，按 Esc 清空搜索"，真空态保留原文案；有可见项时清空提示。
+- **GREEN**：同一用例通过（初始无提示 → 输入不存在的关键词出现"没有匹配"且不含"此配置没有节点" → 清空后提示为空）。
+
+### 集成验证
+
+```text
+全量 ctest  100% tests passed, 0 failed out of 105   504.86 s
+```
+
+### 批次 C 未完成
+
+- M2-b：`GroupPickerPopup` 过滤后空白无提示。
+- M2-c：`WebsiteTestsPage` 的 setup 与 progress 同屏重复原因。
+
 ## UI 精细化修复 · 批次 B（H2 命中区 + M4 禁用态）
 
 2026-11-25。延续"先红后绿、一点一提交"。
