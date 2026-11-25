@@ -115,7 +115,8 @@ U38 将卡内分为标题、来源与更新时间、状态与操作三行。内�
 | 正文 | `Colors.ink` | 一级文字 |
 | 次级文字 | `Colors.secondary` | 说明与元信息 |
 | 禁用文字 | `Colors.disabled` | 不可用状态 |
-| 装饰分隔线 | `Colors.border` | 不承担 3:1 |
+| 结构边框（面板/输入/卡片轮廓） | `Colors.border`（交互控件用 `Colors.track`） | 交互控件边界需 ≥3:1 |
+| 装饰分隔线（行间/区段） | `Colors.separator` | 不承担 3:1，须比 `border` 更淡 |
 | 交互边界 | `Colors.track` | 承担 outline 角色，≥3:1 |
 | 强调色 | `Colors.brand` | 主操作 |
 | 选中底色 | `Colors.selection` | 选中行 |

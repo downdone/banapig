@@ -6,7 +6,9 @@
 
 - **问题**：`UiIcons::icon()` 对每个图标固定生成 2 模式 × 7 档 DPR（最多 72×72），在 100% 屏幕上是 6/7 的浪费。
 - **改法**：改为按 `QGuiApplication::screens()` 的实际 DPR 集合生成（集合含 1.0 兜底），缺档由 QIcon 自动缩放。
-- **实测（80 个图标的私有内存增量）**：`11.3 MiB → 0.43 MiB`。
+- **实测（80 个图标的私有内存增量，离屏/100% 单屏口径）**：`11.3 MiB → 0.43 MiB`；
+  200%（`QT_SCALE_FACTOR=2`）下为 `0.50 → 2.34 MiB`，即约 5 倍，属预期（两档位图）。
+  复跑：`MLASH_STAGE_PROBE=1 MLASH_STAGE_ICONS=1 mlash_perf_gui_tests measureGuiFootprint`。
 - **连带收益**：
   | 口径 | 改前 | 改后 |
   |---|---|---|
@@ -26,8 +28,9 @@
 - **动机**：生产环境设置页构建约 400 ms。
 - **结果：回退**。原因：设置页成员指针此前总在构造期赋值，改为延迟后暴露出多处既有空指针路径
   （`networkSettingCount()`、`updateProfiles()` 同步块、`updateState()` 的自启/测试 URL 等），
-  且排查中发现 `rulesRuntimeContext` 这个 QLabel 在全仓没有创建点却被无条件解引用
-  （`MainWindowState.cpp:206`）——这是**既有潜在缺陷**，不是本次改动引入。
+  排查中发现部分设置相关成员此前总在构造期被赋值、**没有 `= nullptr` 初始化**，延迟后成为悬空判断；
+  另外 `MainWindowState.cpp:206` 的 `rulesRuntimeContext` 缺少空值保护（该标签由 `MainWindowData.cpp:363` 创建，
+  属"仅缺保护"而非"没有创建点"——上一版文档此处写错，已更正）。
 - **结论**：延迟构造需要先做一轮"设置页成员访问审计 + 全部空值保护"，并修复上述既有缺陷；
   它的收益（约 400 ms 首开延迟）与风险不匹配当前批次，登记为后续独立项。
 - **样式叠加 spike**：把全局 QSS 改为只挂到窗口，仅省约 96 ms（1800ms 量级），且会改变对话框/弹窗的样式作用域，

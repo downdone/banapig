@@ -164,8 +164,8 @@ QPushButton, QToolButton { min-height: @ControlMinimum; padding: 3px 10px; borde
         QTableView::item:selected { background: @Selection; color: @Ink; }
         QTableView::item:hover:!selected { background: @Hover; }
         QTableView::item { padding: 0px 4px; border-bottom: 1px solid @Separator; }
-        QPlainTextEdit { background: @Surface; border: 1px solid @Separator; border-radius: @RadiusControl; padding: 8px; font-family: @MonoFamily; }
-        QTextEdit#versionChangesDetails { background: @Surface; border: 1px solid @Separator; border-radius: @RadiusControl; padding: 8px; }
+        QPlainTextEdit { background: @Surface; border: 1px solid @Track; border-radius: @RadiusControl; padding: 8px; font-family: @MonoFamily; }
+        QTextEdit#versionChangesDetails { background: @Surface; border: 1px solid @Track; border-radius: @RadiusControl; padding: 8px; }
         QTextEdit#versionChangesDetails[keyboardFocus="true"]:focus { border: 1px solid @Focus; }
         QPlainTextEdit[formField="true"] { background: @Surface; border: 1px solid @Border; border-radius: @RadiusControl; padding: 6px; }
         QPlainTextEdit[keyboardFocus="true"]:focus { border: 1px solid @Focus; }
@@ -256,7 +256,7 @@ QPushButton, QToolButton { min-height: @ControlMinimum; padding: 3px 10px; borde
         QLabel[cardState="true"][tone="success"] { color: @Success; }
         QLabel[cardState="true"][tone="warning"] { color: @Warning; }
         QLabel[cardState="true"][tone="error"] { color: @Error; }
-        QFrame#proxyReadStatus { background: @Surface; border: 1px solid @Separator; border-radius: @RadiusRow; }
+        QFrame#proxyReadStatus { background: @Surface; border: 1px solid @Border; border-radius: @RadiusRow; }
         QToolButton[profileCardIcon="true"] { padding: 0; background: @Window; border-color: @Track; border-radius: @RadiusRow; }
         QToolButton[profileCardIcon="true"]:hover:enabled { background: @Hover; }
         QToolButton[profileCardIcon="true"]:pressed:enabled { background: @Pressed; }
