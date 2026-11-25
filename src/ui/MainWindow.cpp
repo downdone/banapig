@@ -1,6 +1,7 @@
 #include "app/AppController.h"
 #include "TaskDialog.h"
 #include "MainWindow.h"
+#include "diagnostics/StartupProbe.h"
 #include "ContainerBinding.h"
 #include "ContainerIds.h"
 #include "ProxyNodesPage.h"
@@ -176,6 +177,7 @@ MainWindow::MainWindow(AppController* controller, QWidget* parent) : QMainWindow
     setMinimumSize(design::ShadowrocketStyle::minimumSidebarWindowWidth,560);
 
     auto* central = new QWidget(this); auto* layout = new QHBoxLayout(central);
+    startupProbeMark("ctor_start");
     central->setObjectName("mainSurface"); central->setAttribute(Qt::WA_StyledBackground, true);
     layout->setContentsMargins(0,0,0,0); layout->setSpacing(0);
     auto* sidebar = new QWidget; sidebar->setObjectName("sidebar"); sidebar->setFixedWidth(UiTheme::SidebarWidth); sidebar->setAttribute(Qt::WA_StyledBackground); auto* sideLayout = new QVBoxLayout(sidebar); sideLayout->setContentsMargins(design::ShadowrocketStyle::geometry.sidebarInset,design::ShadowrocketStyle::geometry.sidebarInset,design::ShadowrocketStyle::geometry.sidebarInset,design::ShadowrocketStyle::geometry.sidebarInset); sideLayout->setSpacing(design::ShadowrocketStyle::geometry.sidebarGap);
@@ -227,25 +229,34 @@ MainWindow::MainWindow(AppController* controller, QWidget* parent) : QMainWindow
     pages_ = new QStackedWidget; pages_->setObjectName("mainPages");
     auto pagePolicy=pages_->sizePolicy(); pagePolicy.setRetainSizeWhenHidden(true); pages_->setSizePolicy(pagePolicy);
     proxyPages_=new QStackedWidget;
+    startupProbeMark("after_sidebar");
     proxyPages_->setObjectName("proxyPages");
     proxyPages_->addWidget(homePage());
+    startupProbeMark("after_home_page");
     proxyNodesPage_=new ProxyNodesPage;
     connect(proxyNodesPage_,&ProxyNodesPage::profileSetupRequested,this,&MainWindow::openProfileSetup);
     proxyPages_->addWidget(proxyNodesPage_);
     bindContainer(proxyPages_, ContainerIds::Home);
     pages_->addWidget(proxyPages_);                // ViewIds::Home
+    startupProbeMark("after_home");
     auto* profilesPageWidget = profilesPage(); bindContainer(profilesPageWidget, ContainerIds::Profiles);
     pages_->addWidget(profilesPageWidget);             // ViewIds::Profiles
+    startupProbeMark("after_profiles");
     auto* rulesPageWidget = rulesPage(); bindContainer(rulesPageWidget, ContainerIds::Rules);
     pages_->addWidget(rulesPageWidget);                // ViewIds::Rules
+    startupProbeMark("after_rules");
     auto* dataPageWidget = dataPage(); bindContainer(dataPageWidget, ContainerIds::Data);
     pages_->addWidget(dataPageWidget);                 // ViewIds::Data
+    startupProbeMark("after_data");
     auto* settingsPageWidget = settingsPage(); bindContainer(settingsPageWidget, ContainerIds::Settings);
     pages_->addWidget(settingsPageWidget);             // ViewIds::Settings
+    startupProbeMark("after_settings");
     auto* overviewPageWidget = overviewPage(); bindContainer(overviewPageWidget, ContainerIds::Overview);
     pages_->addWidget(overviewPageWidget);             // ViewIds::Overview
+    startupProbeMark("after_overview");
     auto* tunnelPageWidget = tunnelPage(); bindContainer(tunnelPageWidget, ContainerIds::Tunnel);
     pages_->addWidget(tunnelPageWidget);               // ViewIds::Tunnel
+    startupProbeMark("after_tunnel");
     // K6：「测试」槽位是 dataPage() 里占位的空 QWidget。直接 addWidget 会把它留在末位，
     // 删掉占位控件后索引又会前移，页签与面板随即错位；所以按占位的位置 insertWidget。
     websitePage_=new WebsiteTestsPage(controller_);

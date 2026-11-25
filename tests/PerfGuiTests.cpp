@@ -4,6 +4,7 @@
 #include "profile/SubscriptionDownloader.h"
 #include "profile/WebDavClient.h"
 #include "ui/MainWindow.h"
+#include "diagnostics/StartupProbe.h"
 #include "ui/ViewIds.h"
 #include <QApplication>
 #include <QElapsedTimer>
@@ -87,6 +88,7 @@ void PerfGuiTests::measureGuiFootprint() {
     };
     mergeStage(stage("after_import"));
 
+    startupProbeReset();
     MainWindow window(&controller);
     mergeStage(stage("after_window_ctor"));
     window.resize(1000, 700);
@@ -154,6 +156,7 @@ void PerfGuiTests::measureGuiFootprint() {
                        {"seconds", seconds},
                        {"navigation_us", navigation},
                        {"stages_mib", stages},
+                       {"ctor_stages", startupProbeStages()},
                        {"samples", samples}};
     const auto out = qEnvironmentVariable("MLASH_PERF_GUI_OUT");
     if (!out.isEmpty()) {

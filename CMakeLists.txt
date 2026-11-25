@@ -86,7 +86,7 @@ add_library(mlash_engine STATIC
     src/storage/Storage.h src/storage/Storage.cpp
     src/platform/PlatformServices.h src/platform/ProxyCoordinator.h src/platform/ProxyCoordinator.cpp
     src/platform/GlobalHotkeys.h
-    src/diagnostics/Diagnostics.h src/diagnostics/Diagnostics.cpp src/diagnostics/ProcessMetrics.h)
+    src/diagnostics/Diagnostics.h src/diagnostics/Diagnostics.cpp src/diagnostics/StartupProbe.h src/diagnostics/StartupProbe.cpp src/diagnostics/ProcessMetrics.h)
 target_include_directories(mlash_engine PUBLIC src)
 target_link_libraries(mlash_engine PUBLIC mlash_domain Qt6::Core Qt6::Network yaml-cpp::yaml-cpp libzstd_static ${MLASH_ZLIB_TARGET})
 target_compile_definitions(mlash_engine PUBLIC MLASH_VERSION="${PROJECT_VERSION}")
