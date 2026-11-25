@@ -1,234 +1,257 @@
-# 内存、性能与响应：全面审核方案（v2）
+# 内存、性能与响应：全面审核方案（v3）
 
-> v2 依据独立复核重写。v1 的主要错误是**凭空设计了一套采集层**，而仓库已有 `ProcessMetrics` + `QualificationRun` + `qualification.ps1` + `qualification_summary.py`，且 `release_gate.py` 已规定验收阈值。本版改为"在既有测量栈上扩展"，并修正 5 处口径冲突与 3 个不可测指标。
+> v3 依据两轮独立复核重写。
+> v1 的错误：凭空设计采集层，无视既有 `ProcessMetrics`/`QualificationRun`。
+> v2 的错误：把阈值写错 10 倍（托盘 ≤100 写成 ≤1000）、把 `processMetrics` 说成已返回创建时间、给了与 `release_gate` 不兼容的 schema、计数容差自相矛盾、预登记的白名单里混入真命中。
+> 本版**以 `scripts/release_gate.py` 与 `scripts/qualification_summary.py` 的实际代码为准**，所有阈值与字段名均可逐行核对。
 
-上游：`docs/design/performance-program.md`（切片顺序）。
-纪律：`docs/engineering.md` 原则 1–6；`docs/engineering/delivery-principles.md` VP1–VP10。
+## 一、既有资产（核对过的，不是设想）
 
-## 一、既有资产（先盘清，避免重复造）
-
-| 资产 | 位置 | 已提供 |
+| 资产 | 实际提供 | 实际不提供 |
 |---|---|---|
-| `processMetrics(pid)` | `src/diagnostics/ProcessMetrics.h` → `src/platform/windows/ProcessMetrics.cpp` | `working_set`、`private_bytes`、`handles`、`threads`、`cpu_seconds`、创建时间 |
-| `processMemory(pid)` | 同上 | `working_set`、`private_bytes` |
-| `measurementEnvironment()` | 同上 | 机器与环境指纹 |
-| `QualificationRun` | `src/diagnostics/QualificationRun.*` | 场景编排：准备 → 预热 GUI → 空闲采样 → 落盘；JSONL 流式写盘防爆内存 |
-| `qualification.ps1` / `qualification_summary.py` | `scripts/` | 采样聚合：`private_mib_p95`、`cpu_average_percent`、`max_sample_gap_seconds`、`core_ready_ms`、`ten_minute_idle_evidence` |
-| `release_gate.py` | `scripts/` | 验收阈值：`private_mib_p95 ≤ 55`；托盘空闲 `cpu_average_percent ≤ 0.5`；`scope ∈ {GUI idle, lightweight tray idle}`；`comparison` 需 `same_core_config_os`、`cold_start_measured`、`tray_interaction_p95_ms ≤ 1000` |
+| `processMetrics(pid)`（`src/platform/windows/ProcessMetrics.cpp:18-26`） | `pid`、`private_bytes`、`working_set`（**字节**）、`cpu_seconds`（秒）、`handles`、`threads` | **创建时间**（取了 `created` 但未返回）、GDI/user 对象、进程树枚举 |
+| `processMemory(pid)` | `working_set`、`private_bytes` | — |
+| `measurementEnvironment()` | 环境指纹（含 `logical_processors`） | — |
+| `QualificationRun`（`src/diagnostics/QualificationRun.h`） | 三阶段编排、JSONL 流式写盘（保留 32 行 / 积压上限 64）、`system_writes_blocked` 写阻断（`createMeasurementPlatform()`） | **场景参数**（构造只有 `report, seconds, retainGui`）、场景名、进程树、stall 指标 |
+| `qualification_summary.summarize()` | `private_mib_p95`、`cpu_average_percent`、`private_trend_mib_per_hour`、`last_vs_first_quarter_mib`、`max_sample_gap_seconds`、`core_ready_ms`、`menu_preparation_p95_ms`、`node_sort_p95_ms`、`ten_minute_idle_evidence` | 进程树、stall、投影耗时 |
+| `release_gate.py` | 验收阈值见 §三 | 读取 `fusion.*`（目前不读） |
 
-**结论**：本方案不新建 `ProcessCounters`；只对 `ProcessMetrics` 做**增量扩展**，对 `QualificationRun` 做**场景扩展**。
+**现有 CLI（`src/main.cpp`）**：`--silent`、`--import-url`、`--data-dir`、`--smoke-test`、`--screenshots-dir`、`--runtime-report`、`--qualification-seconds`、`--qualification-report`、`--qualification-gui`。
+**v2 写的 `--qualification-performance`、`--report <dir>` 不存在**——本版不再杜撰，改为"在既有参数族上新增 `--qualification-scenario`"。
 
-## 二、口径统一（v1 的三处冲突）
+## 二、口径（以既有实现为准）
 
-| 量 | v1 写法（错） | 统一为 | 依据 |
-|---|---|---|---|
-| CPU 百分比 | 单核百分比 | **总 CPU% = Δcpu_seconds / 墙钟 / 逻辑核数 × 100** | `qualification_summary.py:71` 既有实现；`release_gate.py:57` 的 0.5% 阈值按此口径 |
-| 内存增长 | 工作集 2 MiB/h | **私有字节 ≤ 1 MiB/h**，且以 `private_mib_p95` 为主要判据 | 工作集受 OS trim 与共享页影响；既有 72h 判据用私有字节 |
-| 稳态时长 | `soak30m` | **≥ 600 秒**才算证据；长跑用既有 10 min / 1 h 档位 | `ten_minute_idle_evidence` 要求 `duration ≥ 600` |
-
-**违反后果**：同一量两套分母会让容差含义漂移（1% 单核 ≈ 0.05% 总 CPU），属于 VP1 缺陷。
-
-## 三、指标字典 v2
-
-标注来源：`既有` = 现成实现可直接产出；`扩展` = 对既有实现加字段；`新增` = 需要新代码；`不测` = 当前环境下不可测，明确不承诺。
-
-### 3.1 内存
-
-| ID | 定义 | 来源 | 口径/判据 |
-|---|---|---|---|
-| `mem.client.private_p95` | 客户端进程私有字节 p95 | 既有 | ≤ 55 MiB（`release_gate.py`） |
-| `mem.client.working_set` | 工作集（参考值，不作判据） | 既有 | 仅记录 |
-| `mem.tree.private_p95` | **进程树**私有字节 p95（客户端 + core + TunService + WG 辅助） | 扩展 | 产品目的的核心指标 |
-| `mem.handles` | 句柄数（场景末 + 峰值） | 扩展 | 不得单调增长 |
-| `mem.threads` | 线程数 | 既有 | 不得单调增长 |
-| `mem.gdi_objects` / `mem.user_objects` | GDI / User 对象 | 新增（`GetGuiResources`） | **仅真窗场景**；不设"10000 硬上限"说法（配额可配），只判"不增长" |
-| `mem.cache_entries` | 5 处缓存条目总和 | 新增（各缓存开只读计数） | 与 `unbounded_icon_caches` 双向约束 |
-| `mem.growth_private_mib_per_h` | 私有字节线性斜率（最小二乘） | 既有（`qualification_summary.py`） | ≤ 1 MiB/h |
-
-### 3.2 性能
-
-| ID | 定义 | 来源 | 口径/判据 |
-|---|---|---|---|
-| `perf.startup.process_to_window_ms` | 进程创建 → 主窗口可见 | 扩展（用 `processMetrics` 的创建时间） | 记录；冷启动须先清 DLL 缓存，否则不算 |
-| `perf.startup.window_to_ready_ms` | 主窗口可见 → `initialized` | 既有（`initializationMs`） | 记录 |
-| `perf.startup.core_ready_ms` | 内核就绪 | 既有 | `release_gate` 有阈值 |
-| `perf.idle_cpu_total` | 空闲 60 s 的总 CPU%（见 §二） | 既有 | 托盘空闲 ≤ 0.5% |
-| `perf.tree_cpu_total` | 进程树总 CPU% | 扩展 | 产品目的的核心指标 |
-| `perf.sample_gap_s` | 采样最大间隔 | 既有（`max_sample_gap_seconds`） | 防"采样停了却显示正常" |
-| `perf.timer_callbacks` | 60 s 内 timer 回调次数 | 新增（计数器） | 计数类，零容差；按周期整除校验 |
-| `perf.model_rebuilds` | 60 s 内整表 reset 次数 | 新增（model 计数器） | 应与"数据真的变了"次数一致 |
-| `perf.projection_us.p50/p95` | **投影段**耗时（改名，见 §四） | 新增 | 只覆盖同步投影 |
-| `perf.log_throughput` | 注入 N 行后的处理速率 | 新增 | 记录 |
-
-### 3.3 响应
-
-| ID | 定义 | 来源 | 口径/判据 |
-|---|---|---|---|
-| `resp.stall_p99_ms` | 事件循环阻塞 **p99**（`Qt::PreciseTimer` 16 ms 心跳，`max(0, Δ−16)`） | 新增 | 需 `timeBeginPeriod(1)`；**只判 p99 与超阈次数，不判单次最大值** |
-| `resp.stall_over_100` | 阻塞 > 100 ms 的次数 | 新增 | 计数类，零容差 |
-| `resp.command_roundtrip_ms` | 命令 → `operationFinished` | 新增（信号已存在） | 按命令类型分组 |
-| `resp.page_switch_ms` | `navigate()` → **首次 `frameSwapped`** | 新增 | **仅真窗**；offscreen 下不测、不承诺 |
-| `resp.tray_interaction_p95_ms` | 托盘交互 p95 | 新增 | `release_gate` 要求 ≤ 1000 |
-| `resp.input_to_filter_ms` | 键入 → 搜索过滤完成（不含重绘） | 新增 | 仅同步段 |
-
-### 3.4 明确不测（v1 声称可测但实际不可测）
-
-| v1 声称 | 为什么不可行 | v2 处理 |
+| 量 | 既有实现 | 本方案采用 |
 |---|---|---|
-| `resp.tray_menu_ms`（右键 → 菜单可见） | 需要真实输入注入；ADR0016 明写"菜单预构建不冒充 OS 点击/绘制延迟" | 改测 `resp.tray_interaction_p95_ms`（既有口径），真实点击延迟归入真机人工 |
-| `resp.page_switch_ms`（含 paintEvent） | paint 发生在子控件，无统一回调；DWM 异步 | 改测 `frameSwapped`，且仅真窗 |
-| `perf.repaint_us`（整次刷新） | `refresh()` 不是单一入口，异步部分测不到 | 改名 `projection_us`，只声称同步投影 |
+| CPU 百分比 | `(cpu[-1]-cpu[0]) / duration / logical_processors * 100`（`qualification_summary.py:71`） | **总 CPU%**，不做单核换算 |
+| 内存主判据 | `private_mib_p95`（`qualification_summary.py:69`） | 同 |
+| 增长 | `private_trend_mib_per_hour ≤ 1` **且** `last_vs_first_quarter_mib ≤ 8`（`:79`） | 两条都要 |
+| 十分钟证据 | `completed && stable_window && duration ≥ 600`，其中 `stable_window = max_gap ≤ 45 && times[0] ≤ 1 && |times[-1] − elapsed| ≤ 5`（`:74-75`） | 完整引用，不只写 600 s |
+| 一小时证据 | 同上 + `duration ≥ 3600` + `system_writes_blocked`（`:77`） | 同 |
 
-## 四、场景矩阵（与字典一一对应）
+## 三、验收阈值（逐行摘自 `release_gate.py`）
 
-| 场景 | `scope` | 触发 | 时长 | 覆盖面 | 可跑环境 |
-|---|---|---|---|---|---|
-| `startup-cold` | — | 冷启动 | 至首屏 | `perf.startup.*` | 真窗（需清缓存） |
-| `startup-warm` | — | 热启动 | 至首屏 | 同上 | 真窗 |
-| `gui-idle` | GUI idle | 窗口可见不操作 | 600 s | CPU、内存、stall | 真窗 |
-| `tray-idle` | lightweight tray idle | 窗口隐藏常驻 | 600 s | CPU、内存 | 真窗 |
-| `home` | — | 停首页 | 60 s | `projection_us`、stall | offscreen 可 |
-| `data-connections` | — | 连接页 + 流量 | 60 s | `model_rebuilds`、`projection_us` | offscreen 可 |
-| `proxy-owned` | — | 系统代理接管 | 60 s | CPU、命令往返 | 真窗 |
-| `tun-tunnel` | — | TUN / 隧道运行 | 60 s | CPU、内存、stall | 真窗 |
-| `import-bulk` | — | 导入大配置（500 节点） | 60 s | 启动、内存峰值 | offscreen 可 |
-| `log-flood` | — | 注入 10 万行日志 | 60 s | `log_throughput`、内存 | offscreen 可 |
-| `settings-search` | — | 连续键入 | 30 s | `input_to_filter_ms` | offscreen 可 |
-| `theme-dpi` | — | 切换主题与 DPI | 30 s | 全量 re-polish、缓存重建 | 真窗 |
-| `sleep-wake` | — | 睡眠 30 s 后唤醒 | 60 s | stall、timer 追帧 | 真窗（人工） |
-| `soak-10m` / `soak-1h` | — | 空闲 + 周期刷新 | 600 s / 3600 s | 增长斜率、句柄 | 真窗 |
+### `checks.performance`（`release_gate.py:50-58`）
 
-**对齐规则**：字典里每个 ID 至少出现在一个场景的"覆盖面"列；矩阵里有场景但字典无指标，视为无意义场景（门禁检查双向）。
-
-## 五、融合价值指标（产品目的的直接回答）
-
-`release_gate.py` 的 `comparison` 已要求 `same_core_config_os` 与 `cold_start_measured`，但没有"融合更省"的数字。补三项：
-
-| ID | 定义 |
+| 条件 | 值 |
 |---|---|
-| `fusion.tree_1core` | 1 个内核运行时进程树私有字节 / CPU |
-| `fusion.tree_2core` | 2 个内核同时运行时同上 |
-| `fusion.ratio_vs_standalone` | `tree_2core ÷ (单独运行内核 A + 单独运行内核 B 之和)` |
+| artifact 形态 | `[{"path": ..., "sha256": ...}]`，路径可为相对，哈希必须匹配 |
+| scope 集合 | **恰好等于** `{"GUI idle", "lightweight tray idle"}`，两份报告都要 |
+| 每份报告 | `ten_minute_idle_evidence == true`；`executable_sha256`、`core_sha256` 与当前二进制一致 |
+| 客户端内存 | `client.private_mib_p95 ≤ 55` |
+| 托盘 CPU | 仅 `lightweight tray idle`：`cpu_average_percent ≤ 0.5` |
+| 内核就绪 | `core_ready_ms ≤ 5000` |
 
-判据：`ratio < 1.0` 才谈得上"融合更省"；`≥ 1.0` 必须如实写出，不得省略。
+### `checks.comparison`（`release_gate.py:85`）
 
-## 六、采集实现（在既有栈上扩展）
+artifact 是**单个 JSON**，字段必须写在**文件内**（不是 `checks` 下）：
 
-| 改动 | 文件 | 说明 |
-|---|---|---|
-| 扩展 `processMetrics` | `src/platform/windows/ProcessMetrics.cpp` | 加 `peak_working_set`、`gdi_objects`、`user_objects`（`GetGuiResources`）、进程树求和辅助 |
-| 扩展 `QualificationRun` | `src/diagnostics/QualificationRun.*` | 支持场景名与 `scope`、进程树采样、`projection_us`、stall 采样、命令往返 |
-| 新增场景驱动 | `src/diagnostics/PerfScenarios.*` | 只做"按场景脚本执行动作"（导航、键入、注入日志、导入），不承担采样与写盘 |
-| 新增 stall 看门狗 | `src/diagnostics/StallWatchdog.*` | `Qt::PreciseTimer` + `timeBeginPeriod(1)`，统计 p99 与超阈次数 |
-| 新增聚合脚本 | `scripts/measure_ui_perf.py` | 读 `QualificationRun` 产物，产出 `perf.json` 与 `checks.performance` / `checks.comparison` |
-
-**关于探针开关（v1 的错误）**：`--smoke-test` 是**运行期**参数，打包是同一份二进制，v1 的"编译期开关让生产零开销"不成立。
-v2 的规则改为：**探针只在 `--qualification-*` 运行时启用**（`QualificationRun` 已具备"普通启动从不实例化"的约定），生产路径不引用探针代码；静态审计检查 `src/ui`/`src/core` 不得出现 `PerfProbe`/`StallWatchdog` 引用。
-
-## 七、门禁
-
-### 7.1 与发布门对接
-
-`measure_ui_perf.py` 必须产出 `release_gate.py` 能消费的形态：
-
-```json
-{ "checks": { "performance": {"status": "pass", "artifacts": ["perf.json"]},
-              "comparison": {"same_core_config_os": true, "cold_start_measured": true,
-                             "tray_interaction_p95_ms": 320} } }
-```
-
-缺生产者时 `release_gate` 永远 block——这是当前真实状态，必须在 `project-status.md` 登记为债务。
-
-### 7.2 噪声判定（v1 缺失）
-
-| 规则 | 内容 |
+| 字段 | 要求 |
 |---|---|
-| 复测 | 超容差时**同场景再跑一次**；两次都超才判劣化 |
-| 统计量 | 延迟用 **p50/p95**，不用最大值；CPU/内存用中位数 |
-| 计数 | 按"周期整除"换算理论值（60 s 内 15 s timer 应为 4 次），±1 视为正常 |
-| 容差 | 内存 10% 或 8 MiB 取大；CPU 0.5 个百分点；延迟 20% 或 5 ms 取大；**计数零容差** |
-| 缺指标 | 失败（不允许跳过）；但**只在具备该场景环境时**要求（offscreen 下不要求 GDI） |
+| `executable_sha256` / `core_sha256` | 与当前二进制一致 |
+| `result` | `"pass"` |
+| `same_core_config_os` | 真 |
+| `cold_start_measured` | 真 |
+| `tray_interaction_p95_ms` | **≤ 100** |
+| `cold_tray_ready_p95_ms` | ≤ 1500 |
 
-### 7.3 静态审计
+### `summarize()` 需要的最小字段集（`qualification_summary.py:22-77`）
 
-`scripts/check_perf_antipatterns.py`：
+报告 JSON 顶层需含：`samples_file`、`sample_count`、`samples_sha256`、`executable_sha256`、`core_sha256`、`scope`、`elapsed_seconds`、`completed`、`gui_released`、`core_ready_ms`、`menu_preparation_p95_ms`、`node_sort_p95_ms`、`system_writes_blocked`、`environment.logical_processors`。
+样本行需含：`private_bytes`、`working_set`、`cpu_seconds`、`handles`、`threads`、`pid`（按进程分组，`client` / `core`）。
 
-| 模式 | 识别方式 | 例外 |
+**v2 的示例（`artifacts: ["perf.json"]`、把 `same_core_config_os` 放在 `checks.comparison` 下）与此不兼容，已废弃。**
+
+## 四、指标字典 v3
+
+标注：`既有` = 现在就能产出；`扩展` = 加字段；`新增` = 新代码；`不测` = 环境不可得，不承诺。
+
+### 4.1 内存
+
+| ID | 来源 | 采集点 | 判据 |
+|---|---|---|---|
+| `mem.client.private_p95` | 既有 | 报告结束 | ≤ 55 MiB |
+| `mem.core.private_p95` | 既有 | 同上 | 记录 |
+| `mem.tree.private_p95` | 扩展（枚举子树 + 求 `processMetrics`） | 同上 | 记录；与 `fusion.*` 联动 |
+| `mem.private_trend_mib_per_h` | 既有 | 长跑 | ≤ 1 |
+| `mem.last_vs_first_quarter_mib` | 既有 | 长跑 | ≤ 8 |
+| `mem.handles` / `mem.threads` | 既有 | 每样本 | 不得单调增长 |
+| `mem.gdi_objects` / `mem.user_objects` | 新增（`GetGuiResources`） | 真窗场景 | 不增长；**不写"10000 硬上限"**（配额可配） |
+| `mem.cache_entries` | 新增（5 处缓存各开只读计数） | 场景末 | 与 `unbounded_icon_caches` 双向约束 |
+
+### 4.2 性能
+
+| ID | 来源 | 判据 |
 |---|---|---|
-| UI 线程 `waitForFinished` / `waitForReadyRead` / `sleep` | 正则 + **上下文 5 行**（含 lambda、`Async.h` 包装） | 无 |
-| 运行期 `setStyleSheet` | 正则 + 排除启动装配段 | 启动阶段白名单按**函数**而非文件 |
-| `refresh()` 内 `reset()` / `setRowCount(0)` | 函数范围扫描（不按行） | 数据源更换 |
-| `paintEvent` 内分配 / `QJsonObject` / `QString::arg` 链 | 函数范围扫描 | 已缓存命中 |
-| UI 线程 `QFile` / 目录遍历 | 正则 + 上下文 | 无 |
-| 无界缓存成员 | 字段名 + 有无上限逻辑 | 键空间有界且已证明 |
+| `perf.startup.core_ready_ms` | 既有 | ≤ 5000 |
+| `perf.startup.window_to_ready_ms` | 既有（`initializationMs`） | 记录 |
+| `perf.startup.process_to_window_ms` | 扩展（**需先给 `processMetrics` 增加 `creation_time`**） | 记录 |
+| `perf.idle_cpu_total` | 既有 | 托盘空闲 ≤ 0.5 |
+| `perf.tree_cpu_total` | 扩展 | 记录 |
+| `perf.sample_gap_s` | 既有 | `≤ 45`（证据前置） |
+| `perf.timer_callbacks` | 新增（**常驻计数器**，见 §六） | 计数，见 §七容差 |
+| `perf.model_rebuilds` | 新增（同上） | 同上 |
+| `perf.projection_us_p50/p95` | 新增（挂点见 §六） | 记录 |
+| `perf.log_throughput` | 新增 | 记录 |
 
-**已知 4 处合法命中预先登记**：`UiTheme.cpp:53`、`WidgetStyle.cpp:122`、`CoreManager.cpp:57-58`（启动装配段），allowlist 用**函数级**条目。
+### 4.3 响应
 
-## 八、审核程序
+| ID | 来源 | 判据 |
+|---|---|---|
+| `resp.stall_p99_ms` | 新增（`Qt::PreciseTimer` + `timeBeginPeriod(1)`，取 `max(0, Δ−16)` 的 p99） | 见 §七 |
+| `resp.stall_over_100` | 新增（计数） | 见 §七 |
+| `resp.command_roundtrip_ms` | 新增（`operationFinished`） | 记录 |
+| `resp.tray_interaction_p95_ms` | **不测**（见下） | — |
+| `resp.page_switch_ms` | **暂不测**（见下） | — |
+| `resp.input_to_filter_ms` | 新增 | 记录 |
 
-### 8.1 前置
-- 构建 hash 与基线一致；机器空闲（CPU < 5%）；电源计划高性能；无调试器；证据目录为空。
-- **冷启动**场景须先重启或清 DLL 页缓存，否则不算冷启动。
+### 4.4 明确不测（v1/v2 都写错的地方）
 
-### 8.2 执行
-1. `Mlash.exe --qualification-performance --data-dir <隔离目录> --scenario <name> --report <dir>`（复用既有参数族，新增 `--scenario`）。
-2. 每个场景 3 次（`soak-1h` 1 次）；合并中位数并保留三次原始值。
+| 指标 | 为什么不测 |
+|---|---|
+| `tray_interaction_p95_ms` | 既有只产 `menu_preparation_p95_ms`（`TrayController.cpp:74`），ADR0016 已声明不等于 OS 点击/绘制延迟；真实点击延迟需输入注入，本项目无此能力。**但 `release_gate` 要求 ≤100**——因此这一项**只能人工测量并如实记录**，不得由自动脚本伪造 |
+| `page_switch_ms`（含 paint） | paint 发生在子控件，无统一回调；`frameSwapped` 在 QWidget 光栅窗口是否可用**未验证**。在验证前不承诺该指标 |
+| `repaint_us`（整次刷新） | `refresh()` 非单一入口，异步段测不到。只承诺 `projection_us` |
+
+## 五、场景矩阵（每个 ID 都有落点）
+
+| 场景 | scope / 参数 | 时长×次数 | 承载指标 | 环境 |
+|---|---|---|---|---|
+| `gui-idle` | `--qualification-gui`，scope=GUI idle | 600 s × 3 | `perf.idle_cpu_total`、`mem.client.private_p95`、`mem.handles`、`resp.stall_p99_ms` | 真窗 |
+| `tray-idle` | 默认（隐藏窗口），scope=lightweight tray idle | 600 s × 3 | `perf.idle_cpu_total`（判 ≤0.5）、同上 | 真窗 |
+| `soak-1h` | `--qualification-seconds 3600` | 3600 s × 1 | `mem.private_trend_mib_per_h`、`mem.last_vs_first_quarter_mib` | 真窗 |
+| `startup-cold` | 冷缓存启动 | 三次 | `perf.startup.*` | 真窗 |
+| `home` | offscreen 冒烟 | 60 s × 3 | `perf.projection_us_*`、`resp.stall_*` | offscreen |
+| `data-connections` | offscreen | 60 s × 3 | `perf.model_rebuilds`、`perf.projection_us_*` | offscreen |
+| `log-flood` | 注入 10 万行 | 60 s × 3 | `perf.log_throughput`、`mem.cache_entries` | offscreen |
+| `settings-search` | 连续键入 | 30 s × 3 | `resp.input_to_filter_ms` | offscreen |
+| `import-bulk` | 500 节点配置 | 60 s × 3 | `mem.peak`、`perf.projection_us_*` | offscreen |
+| `tun-tunnel` | 隧道运行 | 60 s × 3 | `perf.tree_cpu_total`、`mem.tree.private_p95`、`resp.stall_*` | 真窗 |
+| `proxy-owned` | 系统代理接管 | 60 s × 3 | `perf.tree_cpu_total`、`resp.command_roundtrip_ms` | 真窗（受控） |
+| `theme-dpi` | 切主题/DPI | 30 s × 3 | `mem.cache_entries`、`resp.stall_*` | 真窗 |
+| `sleep-wake` | 睡眠 30 s 后唤醒 | 60 s × 1 | `resp.stall_over_100`、`perf.sample_gap_s` | 真窗（人工） |
+| `fusion-1core` / `fusion-2core` | 1 / 2 个内核同时运行 | 600 s × 1 | `fusion.*` | 真窗 |
+
+**对齐规则**（门禁双向检查）：每个指标 ID 至少一个场景；每个场景至少一个 ID。
+
+## 六、实现方式（解决 v2 的自相矛盾）
+
+**v2 的矛盾**：一边禁止 `src/ui` 引用探针，一边要求统计 `model_rebuilds` 与投影耗时（只能埋在 `src/ui`）。
+
+**v3 的机制**（VP7 要求"不跳过被测主干"）：
+
+1. **常驻计数器**：`src/core/CounterBlock` 提供若干 `std::atomic<quint64>` 或普通 `quint64` 成员（单线程 UI 用普通整型即可）。`src/ui` 增加的是 `++counters_.modelRebuilds;` 这类**一行增量**，无条件执行、无分支、无探针引用——开销可忽略且**不会被条件编译删掉**（否则测试与生产不一致）。
+2. **读取方**：`QualificationRun` 通过 `AppController`/`MainWindow` 暴露的只读访问器读取计数，`src/ui` 不知道谁在读。
+3. **禁止项收窄**：禁止的是 `src/ui` 引用 `PerfProbe`/`StallWatchdog` 这类**会做 I/O、会开 timer 的模块**；计数器增量不在禁止之列。门禁检查的正是这个收窄后的规则。
+
+**投影耗时的挂点**（v2 只写"改名"，没给位置）：`HomePage::onEnter` 与 `DataPage::onEnter` 调用的同步投影函数处，用 `QElapsedTimer` 包一次，样本数 200，取 p50/p95。异步部分不计入，指标名即 `projection_us`。
+
+## 七、噪声与容差（v2 三处互斥的修正）
+
+v2 同时写了"±1 正常""计数零容差""stall>0 即不可交付"，互相矛盾。v3 统一为一条规则：
+
+| 指标类型 | 规则 |
+|---|---|
+| 延迟（`*_ms`、`*_us`） | 取 **p95**；容差 20% 或 5 ms 取大；超差**同场景复测一次**，两次都超才判劣化 |
+| 内存（MiB） | 取 **p95**；容差 10% 或 8 MiB 取大；复测同上 |
+| CPU（%） | 中位数；容差 0.5 个百分点；复测同上 |
+| 计数（`timer_callbacks`、`model_rebuilds`、`stall_over_100`） | **不做容差比较**；只校验"是否与理论值一致"：理论值 = `窗口时长 ÷ 周期` 的整数部分，允许 −0/+1（timer 相位）；超过 +1 才判异常 |
+| `stall_over_100` | 单独判据：**> 0 即需修订**（不是"不可交付"）；`≥ 500 ms 单次阻塞` 才升级为不可交付 |
+
+**"只降不升"的正确表述**：棘轮只针对**基线与容差之外的劣化**；容差内的波动不触发棘轮更新。
+
+## 八、静态审计
+
+`scripts/check_perf_antipatterns.py`，函数级作用域（不是行级）：
+
+| 模式 | 识别 | 例外 |
+|---|---|---|
+| UI 线程 `waitForFinished`/`waitForReadyRead`/`sleep` | 函数体扫描，含 lambda 与 `Async.h` 包装 | 析构函数的**限时**清理（见下） |
+| 运行期 `setStyleSheet` | 函数体扫描 | 启动装配函数 |
+| `reset()`/`setRowCount(0)` 在 refresh 内 | 函数体扫描 | 数据源更换 |
+| `paintEvent` 内分配 / JSON / `arg` 链 | 函数体扫描 | 已缓存命中 |
+| UI 线程 `QFile`/目录遍历 | 函数体扫描 | 无 |
+| 无界缓存成员 | 字段名 + 上限逻辑 | 键空间有界且已证明 |
+
+**预登记（已核对，v2 的第三条是错的）**：
+
+| 位置 | 实情 | 处置 |
+|---|---|---|
+| `src/ui/UiTheme.cpp:53` | `setStyleSheet`，启动装配 | 允许（函数级） |
+| `src/ui/WidgetStyle.cpp:122` | `setStyleSheet`，启动装配 | 允许（函数级） |
+| `src/core/CoreManager.cpp:57-58` | **`waitForFinished(1500)` / `waitForFinished(2000)`，在析构中** | **不是白名单**：按规则该报。处置：加注释说明"析构限时清理不可异步"，并进 allowlist 且**标注为技术债**，不得写成"合法无例外" |
+
+## 九、融合价值指标（产品目的）
+
+| ID | 定义 | 测量设置 |
+|---|---|---|
+| `fusion.tree_private_1core` | 1 个内核运行时进程树私有字节 p95 | `fusion-1core` 场景 |
+| `fusion.tree_private_2core` | 2 个内核同时运行 | `fusion-2core` 场景 |
+| `fusion.ratio` | `2core ÷ (A 单独 + B 单独)` | 分母由**两次单内核运行**测得（同机、同配置、同 OS），可复跑 |
+| `fusion.cpu_ratio` | 同上，CPU 版 | 同上 |
+
+**现状说明**：`release_gate.py` **不读** `fusion.*`。因此 v3 把它列为**建议性指标**：先产出数据，是否纳入发布门禁需另提 ADR 修改 `release_gate`。不得声称"已纳入验收"。
+
+## 十、审核程序
+
+### 10.1 前置
+- 构建 hash 与基线一致；机器空闲（CPU < 5%）；高性能电源计划；无调试器；证据目录为空。
+- 冷启动场景须先重启或清 DLL 缓存。
+
+### 10.2 执行（参数名以 `src/main.cpp` 为准）
+
+1. `Mlash.exe --data-dir <隔离目录> --qualification-seconds <N> --qualification-report <file> [--qualification-gui] [--qualification-scenario <name>]`
+   ——`--qualification-scenario` 为**待新增**参数，由 A2 交付；未交付前只能跑既有的两种 scope。
+2. 每个场景按 §五 的次数执行，保留原始 JSONL。
 3. `python scripts/measure_ui_perf.py --check --evidence <dir>`。
 4. `python scripts/check_perf_antipatterns.py`。
 
-### 8.3 判定
+### 10.3 判定
+
 | 结论 | 条件 |
 |---|---|
-| 通过 | 全部指标在容差内；静态审计 0 新命中 |
-| 需修订 | 任一指标超差且复测确认；或静态审计新命中 |
-| 不可交付 | `stall_over_100` > 0；或 `mem.growth_private_mib_per_h` > 1；或句柄单调增长；或 `fusion.ratio_vs_standalone ≥ 1.0` 且未如实披露 |
+| 通过 | §三阈值全满足；§七容差内；静态审计 0 新命中 |
+| 需修订 | 任一阈值或容差超限且复测确认；或 `stall_over_100 > 0`；或静态审计新命中 |
+| 不可交付 | 单次阻塞 ≥ 500 ms；或 `mem.private_trend_mib_per_h > 1`；或 `last_vs_first_quarter_mib > 8`；或句柄单调增长 |
 
-### 8.4 证据五件套
-`perf.json`（含三次原始值与 `executable_sha256`）、`environment.json`、`scenarios/<name>/`（JSONL 原始采样）、`antipatterns.txt`、`verdict.md`（逐项超差根因）。
+### 10.4 证据清单
 
-## 九、劣化定位顺序
-
-1. 看离散度（三次差异大 → 环境问题）
-2. 看场景相关性（只有某场景慢 → 定位该场景路径）
-3. 看原因指标（`model_rebuilds`、`timer_callbacks`）再看结果指标（`projection_us`）
-4. 与上一版 `perf.json` 逐指标差比
-5. 最后读代码，以静态审计新增命中为线索
-
-## 十、不做清单
-
-| 不做 | 理由 |
-|---|---|
-| ETW / WPA 深度剖析 | 本轮目标是基线，不是端到端剖析 |
-| 跨机器数字对比 | 不可复跑 |
-| 为过门禁放宽容差 | 属改判据，须进偏离登记 |
-| 用单次最大值判定卡顿 | 一次抖动即红，必然被绕过 |
-| 声称 offscreen 下的 GDI/帧同步指标 | 环境中不存在 |
+```
+<dir>/perf-gui-idle.json          summarize() 可直接解析（含 samples_file/hash）
+<dir>/perf-tray-idle.json         同上
+<dir>/comparison.json             含 tray_interaction_p95_ms 等字段
+<dir>/samples/<scope>.jsonl       原始样本
+<dir>/environment.json            measureEnvironment()
+<dir>/antipatterns.txt
+<dir>/verdict.md
+```
 
 ## 十一、交付物与 DoD
 
 | 编号 | 交付物 | DoD |
 |---|---|---|
-| A1 | `ProcessMetrics` 扩展（峰值、GDI/user、进程树） | 单测覆盖每字段；失败路径返回 Result 而非崩溃 |
-| A2 | `QualificationRun` 扩展（场景、进程树、stall、投影耗时） | 既有 10 分钟空闲证据不回归；新增字段进报告 |
-| A3 | `PerfScenarios` + `StallWatchdog` | 各有 CONTRACT 头与单测；生产路径 0 引用 |
-| A4 | `measure_ui_perf.py` | 产出 `checks.performance` / `checks.comparison`；`--check/--write/--self-test`；自检含"上升必报""复测防抖" |
-| A5 | `check_perf_antipatterns.py` | 六类模式；函数级 allowlist；自检含"新命中必报" |
-| A6 | `tests/perf_baseline.json` | 场景 × 指标；含三次原始值与环境指纹 |
-| A7 | 首次审核报告 | 超差项有根因；无超差则写"基线已建立" |
+| A1 | `ProcessMetrics` 扩展：`creation_time`、`peak_working_set`、GDI/user、子树枚举 | 每字段有单测；失败返回 `Result` |
+| A2 | `QualificationRun` 扩展：`--qualification-scenario`、进程树样本、stall、投影耗时 | 既有 10 分钟证据不回归；`summarize()` 能解析新报告 |
+| A3 | `CounterBlock` + 各模型的计数增量 + `StallWatchdog` | 计数器无条件执行；生产路径不引用 `PerfProbe`/`StallWatchdog` |
+| A4 | `measure_ui_perf.py` | 直接产出可过 `release_gate` 的 artifact（`{path,sha256}` 形态、两份 scope）；`--check/--write/--self-test`；自检含"超阈值必报""复测防抖" |
+| A5 | `check_perf_antipatterns.py` | 六类模式、函数级 allowlist、预登记三条（含标注为债务的一条） |
+| A6 | `tests/perf_baseline.json` | 场景 × 指标，含三次原始值与环境指纹 |
+| A7 | 首次审核报告 | 每项超差有根因；`tray_interaction_p95_ms` 如实标"人工测量" |
 
-**债务登记**：`release_gate.py` 的 `performance`/`comparison` 目前**无生产者**，是既有债务，本方案 A4 完成后消除。在此之前，任何"性能已达标"的表述都不成立（VP5）。
+**债务**：`release_gate` 的 `performance`/`comparison` 无生产者（已登记于 `project-status.md`）；A4 完成后消除。
 
-## 十二、v1 → v2 修正记录
+## 十二、v2 → v3 修正记录
 
-| v1 的问题 | v2 的处置 |
-|---|---|
-| 新建 `ProcessCounters`，与既有 `ProcessMetrics` 重复 | 删除，改为扩展既有模块 |
-| 未提 `QualificationRun` / `qualification_summary.py` / `release_gate` 阈值 | 全篇以其为准，阈值直接引用 |
-| CPU 用单核百分比 | 统一为总 CPU%（除以逻辑核数），与既有实现一致 |
-| 增长判据用工作集 2 MiB/h | 改为私有字节 1 MiB/h，与既有 72h 判据一致 |
-| `soak30m` 与"三次取中位数"自相矛盾 | 改为 ≥600 s 证据档位，长跑 1 h 跑 1 次 |
-| `if constexpr` 编译期探针 | 改为运行期 `--qualification-*` 门控 |
-| `page_switch_ms`/`tray_menu_ms`/`repaint_us` 不可测 | 改测 `frameSwapped`、既有托盘口径、`projection_us`，并把不可测项写进"不测"表 |
-| 场景矩阵与字典不对齐 | 双向对齐 + 14 个场景 |
-| 缺"融合更省"指标 | 新增 `fusion.*` 三项，直接回答产品目的 |
-| 门禁可能永远红 | 加复测规则、p50 统计、计数按周期整除、环境相关指标按环境要求 |
+| v2 的错误 | 证据 | v3 处置 |
+|---|---|---|
+| 托盘阈值写 ≤1000 | `release_gate.py:85` 实为 `> 100` | 改 ≤100，并注明该项须人工测量 |
+| 称 `processMetrics` 已返回创建时间 | `ProcessMetrics.cpp:25-26` 未返回 | 改为 A1 扩展项 |
+| 称 `QualificationRun` 支持场景参数 | 构造仅为 `(report, seconds, retainGui)` | 改为 A2 新增 `--qualification-scenario` |
+| CLI 写 `--qualification-performance`、`--report <dir>` | `main.cpp` 只有 `--qualification-seconds`、`--qualification-report <file>` | 全部改用真实参数名 |
+| schema `artifacts: ["perf.json"]` | `release_gate.py:36-39` 要求 `[{path, sha256}]` | 按真实形态重写 |
+| `same_core_config_os` 放在 `checks` 下 | `release_gate.py:74-85` 读 artifact 文件内字段 | 移入 artifact |
+| 缺 `core_ready_ms ≤ 5000`、`cold_tray_ready_p95_ms ≤ 1500`、两份 scope | `release_gate.py:52,57,85` | 全部补上 |
+| 增长只写 ≤1 MiB/h | `qualification_summary.py:79` 还有 `≤ 8 MiB` | 补上 |
+| 计数容差三处互斥 | v2 §7.2/§7.4 | 统一为"按周期整除 + −0/+1" |
+| 预登记含假命中 | `CoreManager.cpp:57-58` 是析构里的 `waitForFinished` | 改标为技术债，不再称"合法" |
+| `frameSwapped` 未验证 | `src` 内 0 处 | 降级为"待验证，暂不承诺" |
