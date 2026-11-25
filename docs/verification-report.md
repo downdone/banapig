@@ -1,3 +1,25 @@
+# 验证报告
+
+## 第五次复核（三路并行）发现的问题与修复
+
+2026-11-25 上午。三路复核分别覆盖门禁、代码正确性、文档一致性，共发现 4 个真问题，全部已修。
+
+**一、U1：`hasTunnelProfiles` 生产路径从未赋值（真缺陷）**
+`LinkProjection.cpp:22` 消费它，但 `AppController` 从未赋值 → 有配置未运行时恒判"未配置"。领域测试自己赋 `true` 所以全绿。已赋值，并新增 `configuredButIdleTunnelProjectsAsConfigured`：导入配置不启动，断言 `session == Configured`。
+
+**二、U6：路由键丢 `area` 与工作区 Run/Members 区分（真缺陷）**
+`routeKey` 只在首页编码 `@nodes`，导致 `tunnel` 的 Run 与 Members 共用 `view:tunnel@tunnel`；往返用例只比四个字段，删掉 `@tunnel` 照样绿。已改为：锚点对所有视图编码、`data:` 分支同样支持；用例**整体比较 `Route`**（含 `area`/`anchor`），并把 4 个工作区路由加进列表。
+
+**三、两个自检形同虚设**
+`check_ui_tokens.py` 的 `self_test_numeric_radius()` 无调用点（死代码）；`check_docs.py` 没有 `--self-test` 却对未知参数返回 0（假通过）。已分别接入与新增真实自检。
+
+**四、文档与交付声明不实（第三次同类）**
+"最后一次复核判可交付"与自身记录矛盾；U8/U10 标"达成"但 V1/V2 未验；"全库 0 命中 homeInlineStat"不实；`project-status.md` 仍写 78/78 与 8 条路由。四处已全部更正。
+
+新登记 D4/D5/D6（U2 无常量注册表、U6 无独立测试目标、a11y 未输出比例）。
+
+**实测**：`ctest` 97 条登记、96 条执行全部通过（`system_test_guard` 设计上禁用）；14 条 UI/结构门禁 + 4 条架构/文档校验 0 findings。
+
 ## 交付结论
 
 2026-11-25。十项实现完成；全量回归 **97 条登记、96 条执行通过**（`system_test_guard` 禁用）；14 条 UI/结构门禁 + 4 条架构/文档校验全部 0 findings。
