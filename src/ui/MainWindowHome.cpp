@@ -138,7 +138,8 @@ QWidget* MainWindow::homePage() {
     auto* connectivityLabel = new QLabel("节点连通性"); connectivityLabel->setObjectName("homeControlTitle"); connectivityLabel->setTextFormat(Qt::PlainText);
     connectivityLayout->addWidget(connectivityLabel, 1, Qt::AlignVCenter);
     startupProbeMark("home_connectivity");
-    homeConnectivityButton_ = new QPushButton("开始测试", this); homeConnectivityButton_->setObjectName("homeConnectivityTest"); homeConnectivityButton_->setProperty("quiet", true); homeConnectivityButton_->setAutoDefault(false); connectivityLayout->addWidget(homeConnectivityButton_, 0, Qt::AlignVCenter);
+    homeConnectivityButton_ = new QPushButton("开始测试", this);
+    homeConnectivityButton_->setMinimumHeight(UiTheme::MinimumTarget); homeConnectivityButton_->setObjectName("homeConnectivityTest"); homeConnectivityButton_->setProperty("quiet", true); homeConnectivityButton_->setAutoDefault(false); connectivityLayout->addWidget(homeConnectivityButton_, 0, Qt::AlignVCenter);
     connect(homeConnectivityButton_, &QPushButton::clicked, this, [this] {
         if (controller_->homeGroupTestStatus().value("running").toBool()) controller_->cancelHomeGroupTests();
         else controller_->startHomeGroupTests(selectedGroup_);

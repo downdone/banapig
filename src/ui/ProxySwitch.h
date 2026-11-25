@@ -8,7 +8,7 @@ public:
     using QCheckBox::QCheckBox;
     // K 版（U08 §7.3）：轨道 46×26、旋钮 20px，与原型 .switch 一致。
     static constexpr int TrackWidth = 46, TrackHeight = 26, Knob = 20, Inset = 3;
-    QSize sizeHint() const override { return {fontMetrics().horizontalAdvance(text()) + 62, qMax(28, TrackHeight + 2)}; }
+    QSize sizeHint() const override { return {fontMetrics().horizontalAdvance(text()) + 62, qMax(UiTheme::MinimumTarget, TrackHeight + 6)}; }
 protected:
     void focusInEvent(QFocusEvent* event) override { keyboardFocus_=event->reason()==Qt::TabFocusReason || event->reason()==Qt::BacktabFocusReason || event->reason()==Qt::ShortcutFocusReason; QCheckBox::focusInEvent(event); update(); }
     void focusOutEvent(QFocusEvent* event) override { keyboardFocus_=false; QCheckBox::focusOutEvent(event); update(); }

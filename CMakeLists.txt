@@ -300,7 +300,7 @@ add_executable(mlash_domain_contract_tests tests/DomainContractTests.cpp)
     set_tests_properties(tray_quick_menu_ui PROPERTIES TIMEOUT 100 ENVIRONMENT "QT_QPA_PLATFORM=offscreen" LABELS "ui")
     add_test(NAME log_pause_clear_ui COMMAND mlash_ui_tests logPauseClearAndDiagnosticPrivacy -o "${CMAKE_BINARY_DIR}/log-pause-clear-ui.xml,xml")
     set_tests_properties(log_pause_clear_ui PROPERTIES TIMEOUT 100 ENVIRONMENT "QT_QPA_PLATFORM=offscreen" LABELS "ui" RESOURCE_LOCK system_clipboard)
-    add_test(NAME ui_components COMMAND mlash_ui_tests
+    add_test(NAME ui_components COMMAND mlash_ui_tests disabledControlsUseDisabledColour interactiveTargetsMeetMinimum
         routeKeysRoundTripAndLegacyStaysStable
         statusWordsAgreeWithEachOther
         profileTaskContainersAppearOnlyWhenOpened

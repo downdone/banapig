@@ -12,9 +12,9 @@ protected:
         Q_UNUSED(event);
         QStyleOptionButton option; initStyleOption(&option); option.text.clear(); QPainter background(this); style()->drawControl(QStyle::CE_PushButton,&option,&background,this); background.end();
         if (!menu()) return;
-        QPainter p(this); p.setRenderHint(QPainter::Antialiasing); p.setPen(QPen(isEnabled()?QColor(UiTheme::Secondary):QColor(UiTheme::Secondary),1.2,Qt::SolidLine,Qt::RoundCap,Qt::RoundJoin));
+        QPainter p(this); p.setRenderHint(QPainter::Antialiasing); p.setPen(QPen(isEnabled()?QColor(UiTheme::Secondary):QColor(UiTheme::Disabled),1.2,Qt::SolidLine,Qt::RoundCap,Qt::RoundJoin));
         const qreal x=width()-12,y=height()/2.0; p.drawPolyline(QPolygonF{{x-3,y-1},{x,y+2},{x+3,y-1}});
-        p.setFont(font()); p.setPen(QColor(isEnabled()?UiTheme::Ink:UiTheme::Secondary)); const auto textRect=rect().adjusted(10,0,-28,0); p.drawText(textRect,Qt::AlignCenter,fontMetrics().elidedText(text(),Qt::ElideRight,textRect.width()));
+        p.setFont(font()); p.setPen(QColor(isEnabled()?UiTheme::Ink:UiTheme::Disabled)); const auto textRect=rect().adjusted(10,0,-28,0); p.drawText(textRect,Qt::AlignCenter,fontMetrics().elidedText(text(),Qt::ElideRight,textRect.width()));
     }
 };
 }

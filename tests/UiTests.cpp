@@ -6,6 +6,8 @@
 #include "ui/ContainerBinding.h"
 #include "ui/ContainerIds.h"
 #include "ui/MainWindow.h"
+#include "ui/MenuPushButton.h"
+#include "ui/ElidedLabel.h"
 #include "ui/ImportDialog.h"
 #include "ui/DialogDraftGuard.h"
 #include "ui/NodePresentation.h"
@@ -91,6 +93,16 @@ static bool seedDashboardFixture(const QString& root) {
     profile=prepared.profile; profile.active=profile.candidate; settings.activeProfile=profile.id;
     return store.save(settings,{profile}).ok;
 }
+namespace {
+// 命中区白名单：文字链接与状态栏密集动作按 @ControlMinimum 处理，登记理由后豁免。
+bool allowlistedHitTarget(const QString& name) {
+    static const QSet<QString> allow{
+        QStringLiteral("backLink"), QStringLiteral("statusDetails"), QStringLiteral("statusResolve"),
+        QStringLiteral("drawerClose"), QStringLiteral("nodeDetailsClose")};
+    return allow.contains(name);
+}
+} // namespace
+
 class UiTests : public QObject {
     Q_OBJECT
 private slots:
@@ -1320,6 +1332,90 @@ private slots:
         window.findChild<QAction*>("enterGroup")->trigger();
         QCOMPARE(window.nodeBookmark().value("group").toString(),QString("B"));
     }
+    // H2：独立图标按钮（无文字或单符号）的可点击尺寸不得低于 32 DIP。
+    // 口径：只约束"图标型"按钮；文字链接与状态栏密集动作按 @ControlMinimum 走白名单。
+    // M4：禁用态必须真的变灰（用 Disabled token），而不是沿用正文/次级色。
+    // M4：禁用态必须真的用 Disabled token 着色（而不是沿用正文/次级色）。
+    // M4：禁用态的文本主色必须是 Disabled token（而不是沿用正文/次级色）。
+    void disabledControlsUseDisabledColour() {
+        // 取"深色像素里出现次数最多的颜色"，即文字主体色（忽略高亮背景与抗锯齿边缘）。
+        const auto textColour = [](const QImage& image, const QRect& area) {
+            QHash<QString,int> counts;
+            const auto rect = area.isNull() ? image.rect() : area.intersected(image.rect());
+            for (int y = rect.top(); y <= rect.bottom(); ++y)
+                for (int x = rect.left(); x <= rect.right(); ++x) {
+                    const QColor pixel = image.pixelColor(x, y);
+                    if (pixel.alpha() < 200) continue;
+                    if (pixel.lightness() > 170) continue;
+                    counts[pixel.name()] += 1;
+                }
+            QString best; int bestCount = 0;
+            for (auto it = counts.begin(); it != counts.end(); ++it)
+                if (it.value() > bestCount) { best = it.key(); bestCount = it.value(); }
+            return best;
+        };
+        const auto ink = QColor(UiTheme::Ink).name();
+        const auto disabled = QColor(UiTheme::Disabled).name();
+
+        ElidedLabel label(QStringLiteral("禁用态文案样本"));
+        label.resize(160, 24);
+        label.show();
+        QCoreApplication::processEvents();
+        QCOMPARE(textColour(label.grab().toImage(), QRect()), ink);
+        label.setEnabled(false);
+        QCoreApplication::processEvents();
+        QCOMPARE(textColour(label.grab().toImage(), QRect()), disabled);
+
+        WindowParts::MenuPushButton button(QStringLiteral("菜单项"));
+        button.setMenu(new QMenu(&button));
+        button.resize(140, 28);
+        button.show();
+        QCoreApplication::processEvents();
+        QCOMPARE(textColour(button.grab().toImage(), QRect(12,4,82,20)), ink);
+        button.setEnabled(false);
+        QCoreApplication::processEvents();
+        QCOMPARE(textColour(button.grab().toImage(), QRect(12,4,82,20)), disabled);
+    }
+
+    void interactiveTargetsMeetMinimum() {
+        QTemporaryDir data; QVERIFY(seedDashboardFixture(data.path()));
+        AppController controller(data.path(),true);
+        QSignalSpy initialized(&controller,&AppController::initialized);
+        controller.initialize(); QTRY_COMPARE(initialized.size(),1);
+        MainWindow window(&controller); window.resize(1200,800); window.show();
+        QCoreApplication::processEvents();
+        QStringList violations;
+        for (auto* button : window.findChildren<QAbstractButton*>()) {
+            if (!button->isVisible()) continue;
+            const bool iconOnly = button->text().trimmed().isEmpty()
+                || (button->text().trimmed().size() == 1 && !button->text().at(0).isLetterOrNumber());
+            if (!iconOnly) continue;
+            const QString name = button->objectName();
+            if (allowlistedHitTarget(name)) continue;
+            // 用实际布局后的尺寸：fixedSize 不会反映在 minimumSizeHint 上，而命中区由实际几何决定。
+            const auto size = button->size();
+            if (size.width() < 32 || size.height() < 32)
+                violations << QStringLiteral("%1(%2x%3)").arg(name.isEmpty()?QStringLiteral("<unnamed>"):name)
+                                  .arg(size.width()).arg(size.height());
+        }
+        // 集成外观下窗口按钮才可见，必须一起纳入。
+        auto settings = controller.settings();
+        settings.windowChrome = "integrated";
+        controller.updateSettings(settings);
+        QCoreApplication::processEvents(); QTest::qWait(30);
+        for (auto* button : window.findChildren<QAbstractButton*>()) {
+            if (!button->isVisible()) continue;
+            const bool iconOnly = button->text().trimmed().isEmpty()
+                || (button->text().trimmed().size() == 1 && !button->text().at(0).isLetterOrNumber());
+            if (!iconOnly || allowlistedHitTarget(button->objectName())) continue;
+            const auto size = button->size();
+            if (size.width() < 32 || size.height() < 32)
+                violations << QStringLiteral("%1(%2x%3)").arg(button->objectName().isEmpty()?QStringLiteral("<unnamed>"):button->objectName())
+                                  .arg(size.width()).arg(size.height());
+        }
+        QVERIFY2(violations.isEmpty(), qPrintable(violations.join(QStringLiteral(", "))));
+    }
+
     void prototypeSystemPagesAndResponsiveInspector() {
         QTemporaryDir data; QVERIFY(seedDashboardFixture(data.path())); AppController controller(data.path(),true);
         QSignalSpy initialized(&controller,&AppController::initialized); controller.initialize(); QTRY_COMPARE(initialized.size(),1);

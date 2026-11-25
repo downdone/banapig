@@ -126,7 +126,8 @@ QString templateStyleSheet() {
         QToolButton#nodeSearchToggle:enabled, QToolButton#nodeLocateButton:enabled, QToolButton#nodeToolsButton:enabled { color: @Secondary; }
         QLabel#nodeHeadingTitle { font-size: @SectionPoints; font-weight: 600; }
         QLabel#nodeHeadingCount { color: @Secondary; font-size: @CaptionPoints; }
-        QPushButton, QToolButton { min-height: @ControlMinimum; padding: 3px 10px; border: 1px solid transparent; border-radius: @RadiusControl; background: @Control; }
+        QPushButton#homeConnectivityTest { min-height: @MinimumTarget; }
+QPushButton, QToolButton { min-height: @ControlMinimum; padding: 3px 10px; border: 1px solid transparent; border-radius: @RadiusControl; background: @Control; }
         QPushButton#homeRouteRow { min-height: @HomeControlRowMinimum; padding: 0; }
         QPushButton:hover, QToolButton:hover { background: @Hover; }
         QPushButton:pressed, QToolButton:pressed { background: @Pressed; }

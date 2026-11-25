@@ -20,6 +20,8 @@ inline constexpr auto ArtworkSurface=design::ShadowrocketStyle::artworkSurface;
 inline constexpr int ControlHeight = design::ShadowrocketStyle::geometry.controlHeight, TableRow = design::ShadowrocketStyle::geometry.tableRow, PanelGap = design::ShadowrocketStyle::geometry.panelGap, PopupRadius = design::ShadowrocketStyle::geometry.popupRadius;
 inline constexpr int ContentInset = design::ShadowrocketStyle::geometry.contentInset, ContentTop = design::ShadowrocketStyle::geometry.contentTop, PanelInset = design::ShadowrocketStyle::geometry.panelInset, SidebarWidth = design::ShadowrocketStyle::geometry.sidebarWidth;
 inline constexpr int TopbarHeight = design::ShadowrocketStyle::geometry.topbarHeight, SidebarItemHeight = design::ShadowrocketStyle::geometry.sidebarItemHeight, RowHeight = design::ShadowrocketStyle::geometry.rowHeight, NodeRowHeight = design::ShadowrocketStyle::geometry.nodeRowHeight;
+// 独立图标按钮的最小可点击尺寸（触摸与键盘可达性）。
+inline constexpr int MinimumTarget = 32;
 inline constexpr int SettingRowHeight = design::ShadowrocketStyle::geometry.settingRowHeight, ProfileRowHeight = design::ShadowrocketStyle::geometry.profileRowHeight, NodeCardHeight = design::ShadowrocketStyle::geometry.nodeCardHeight, DrawerWidth = design::ShadowrocketStyle::geometry.drawerWidth;
 #ifdef Q_OS_MACOS
 inline constexpr double BodyPoints=design::ShadowrocketStyle::typography.bodyPointsMac;

@@ -303,7 +303,7 @@ MainWindow::MainWindow(AppController* controller, QWidget* parent) : QMainWindow
         control->setText(label); control->setToolTip(hint);
         // 符号按钮的文字是 "−/□/×"，读屏需要描述性名字（H3）。
         control->setAccessibleName(hint);
-        control->setFixedSize(30,28);
+        control->setFixedSize(UiTheme::MinimumTarget,UiTheme::MinimumTarget);
         control->setFocusPolicy(Qt::StrongFocus); trailingLayout->addWidget(control); return control;
     };
     auto* minimize=chromeButton(QStringLiteral("−"),"windowMinimize","最小化");
