@@ -63,7 +63,10 @@ void applyAppearance(Qt::ColorScheme scheme,bool highContrast) {
     Success=c.success; Warning=c.warning; Error=c.error; Track=c.track;
     SwitchOn=c.switchOn;
     qApp->setFont(bodyFont());
-    qApp->setPalette(palette()); qApp->setStyleSheet(styleSheet()); qApp->style()->setObjectName("mlash-refined"); emit notifier()->changed();
+    qApp->setPalette(palette());
+    // 诊断开关：量化 QSS 解析 + 逐控件 polish 的耗时（MLASH_STAGE_NO_STYLESHEET=1）。
+    if (qEnvironmentVariableIntValue("MLASH_STAGE_NO_STYLESHEET") == 0) qApp->setStyleSheet(styleSheet());
+    qApp->style()->setObjectName("mlash-refined"); emit notifier()->changed();
     for (auto* widget:QApplication::topLevelWidgets()) widget->update();
 }
 void install() {

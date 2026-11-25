@@ -1,3 +1,4 @@
+#include "diagnostics/StartupProbe.h"
 #include "app/AppController.h"
 #include "MainWindow.h"
 #include "DashboardCardButton.h"
@@ -52,6 +53,7 @@ QWidget* MainWindow::homePage() {
     fields->setContentsMargins(0,0,0,0);
     fields->setSpacing(0);
     summary->addWidget(proxyRunFields_);
+    startupProbeMark("home_summary");
     auto* legacyTakeover=new QWidget;
     legacyTakeover->setObjectName("legacyTakeoverControls");
     auto* takeoverFields=new QVBoxLayout(legacyTakeover);
@@ -82,6 +84,7 @@ QWidget* MainWindow::homePage() {
     proxyEnabled_ = new ProxySwitch(""); proxyEnabled_->setObjectName("systemProxy"); proxyEnabled_->setAccessibleName("代理系统接管");
     currentLayout->addWidget(proxyEnabled_, 0, Qt::AlignVCenter);
     takeoverFields->addWidget(currentRow);
+    startupProbeMark("home_current_row");
     const auto toggleTakeover=[this](bool enabled) {
         const auto& state = controller_->state();
         // 这个开关是代理总开关：打开时若内核未运行，setProxyEnabled 内部会先启动内核（ADR 0048）。
@@ -124,6 +127,7 @@ QWidget* MainWindow::homePage() {
     });
     auto* firstSeparator=new QFrame; firstSeparator->setObjectName("homeControlSeparator"); firstSeparator->setFixedHeight(1); takeoverFields->addWidget(firstSeparator);
     fields->addWidget(homeRouteRow_);
+    startupProbeMark("home_route_row");
     auto* secondSeparator=new QFrame; secondSeparator->setObjectName("homeControlSeparator"); secondSeparator->setFixedHeight(1); fields->addWidget(secondSeparator);
 
     // ③ 连通性测试：只读测当前浏览策略组的所有可测成员。
@@ -133,6 +137,7 @@ QWidget* MainWindow::homePage() {
     connect(UiTheme::notifier(),&UiTheme::AppearanceNotifier::changed,probeIcon,[probeIcon] { probeIcon->setPixmap(UiIcons::icon(UiIcons::Glyph::Gauge,UiTheme::Brand).pixmap(22,22)); });
     auto* connectivityLabel = new QLabel("节点连通性"); connectivityLabel->setObjectName("homeControlTitle"); connectivityLabel->setTextFormat(Qt::PlainText);
     connectivityLayout->addWidget(connectivityLabel, 1, Qt::AlignVCenter);
+    startupProbeMark("home_connectivity");
     homeConnectivityButton_ = new QPushButton("开始测试", this); homeConnectivityButton_->setObjectName("homeConnectivityTest"); homeConnectivityButton_->setProperty("quiet", true); homeConnectivityButton_->setAutoDefault(false); connectivityLayout->addWidget(homeConnectivityButton_, 0, Qt::AlignVCenter);
     connect(homeConnectivityButton_, &QPushButton::clicked, this, [this] {
         if (controller_->homeGroupTestStatus().value("running").toBool()) controller_->cancelHomeGroupTests();
@@ -153,6 +158,7 @@ QWidget* MainWindow::homePage() {
     connect(UiTheme::notifier(),&UiTheme::AppearanceNotifier::changed,currentRow,syncControlRowHeight);
     fields->addWidget(connectivityRow);
     auto* tunnelCard=panel();
+    startupProbeMark("home_tunnel_card");
     legacyTunnelHome_=tunnelCard;
     tunnelCard->setSizePolicy(QSizePolicy::Preferred,QSizePolicy::Maximum);
     auto* tunnelLayout=new QVBoxLayout(tunnelCard);
@@ -205,6 +211,7 @@ QWidget* MainWindow::homePage() {
     localToggle->setObjectName("proxyWorkspaceToggle");
     localToggle->setAccessibleName("本地代理");
     localLine->addWidget(localToggle);
+    startupProbeMark("home_local_toggle");
     connect(tunnelAction,&QPushButton::clicked,tunnelCard,[this,tunnelAction] { invokeTunnelAction(tunnelAction); });
     connect(localToggle,&QCheckBox::clicked,localAction,[this,localToggle,localAction] {
         const auto& state=controller_->state();
@@ -274,8 +281,11 @@ QWidget* MainWindow::homePage() {
     connect(controller_,&AppController::wireGuardChanged,tunnelCard,updateLinks);
     connect(this,&MainWindow::displayRouteChanged,tunnelCard,updateLinks);
     updateLinks();
+    startupProbeMark("home_update_links");
     layout->addWidget(control);
+    startupProbeMark("home_control_done");
     layout->addWidget(tunnelCard);
+    startupProbeMark("home_tunnel_done");
     // 对象内结果（P4.1）：挂到「更多运行信息」抽屉之前的位置无法保证可见，改挂在控制区之后——
     // 「请先激活订阅」这类结论恰恰出现在控制区被隐藏的时候，所以它按原设计留在面板外。
     homeControlHint_ = new ElidedLabel; homeControlHint_->setObjectName("homeControlHint");
@@ -289,6 +299,7 @@ QWidget* MainWindow::homePage() {
     nodeSection_=nodeSection();
     nodeLayout->addWidget(nodeSection_);
     layout->addWidget(homeNodeHost_,1);
+    startupProbeMark("home_node_host");
     connect(nodeSection_->findChild<QAction*>("systemTakeoverInMenu"),&QAction::triggered,this,toggleTakeover);
     auto* empty=new QWidget; empty->setObjectName("prototypeHomeEmpty"); empty->setMaximumHeight(130); auto* emptyLayout=new QVBoxLayout(empty); emptyLayout->setContentsMargins(16,20,16,20);
     auto* emptyTitle=new QLabel; emptyTitle->setObjectName("homeSetupTitle"); emptyTitle->setAlignment(Qt::AlignCenter); emptyLayout->addWidget(emptyTitle);

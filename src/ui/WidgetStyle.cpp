@@ -214,7 +214,10 @@ void WidgetStyle::install() {
     QApplication::setEffectEnabled(Qt::UI_AnimateCombo,false);
     QApplication::setEffectEnabled(Qt::UI_AnimateMenu,false);
     QApplication::setEffectEnabled(Qt::UI_FadeMenu,false);
-    if (!qApp->property("mlashStyleInstalled").toBool()) { QApplication::setStyle(new RefinedStyle); new InputSource(qApp); qApp->setProperty("mlashStyleInstalled",true); }
+    if (!qApp->property("mlashStyleInstalled").toBool()) {
+    // 诊断开关：量化自定义 QProxyStyle 的构建/polish 成本（MLASH_STAGE_NO_CUSTOM_STYLE=1）。
+    if (qEnvironmentVariableIntValue("MLASH_STAGE_NO_CUSTOM_STYLE") == 0) QApplication::setStyle(new RefinedStyle);
+    new InputSource(qApp); qApp->setProperty("mlashStyleInstalled",true); }
     UiTheme::install();
 }
 void WidgetStyle::prepareCombo(QComboBox* combo) {
