@@ -148,13 +148,16 @@ QWidget* MainWindow::homePage() {
     // RowHeight 是视觉下限；开关和图标按钮含内边距后可能更高。
     // 按三个实际控件的上界统一行高，避免 Qt 单独撑开首行。
     const auto syncControlRowHeight=[this,currentRow,connectivityRow,proxyTitle] {
+        startupProbeMark("rowh_before");
         const int height=std::max({UiTheme::RowHeight,proxyEnabled_->sizeHint().height()+6,
             homeConnectivityButton_->sizeHint().height()+6,proxyTitle->sizeHint().height()+6});
+        startupProbeMark("rowh_after");
         currentRow->setFixedHeight(height);
         homeRouteRow_->setFixedHeight(height);
         connectivityRow->setFixedHeight(height);
     };
-    syncControlRowHeight();
+    // 诊断开关：跳过首次文本度量（行高沿用 token），用于量化其成本。
+    if (qEnvironmentVariableIntValue("MLASH_STAGE_SKIP_ROW_HINT") == 0) syncControlRowHeight();
     connect(UiTheme::notifier(),&UiTheme::AppearanceNotifier::changed,currentRow,syncControlRowHeight);
     fields->addWidget(connectivityRow);
     auto* tunnelCard=panel();

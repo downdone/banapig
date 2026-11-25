@@ -117,6 +117,55 @@
    - `websiteTests_` 的 `results_/cachedResults_`（8 项 LRU，`setWebsiteTestsVisible(false)` 只 `cancel()` 不 `clear()`）
    这三项合计量级需实测，但它们是"轻量模式释放"里**唯一成立的目标**。
 
+
+## 一之四：A 项的反证——"优化 syncControlRowHeight"是错误方向
+
+上一节把首页 498–591 ms 归因到 `syncControlRowHeight()` 里的首次 `sizeHint()`。**这个归因是错的**，本轮用反证推翻了它：
+
+| 运行 | home 完成 | 整窗完成 |
+|---|---|---|
+| 基准 | 1165 ms | 1530 ms |
+| **跳过 `syncControlRowHeight()`**（行高沿用 token） | **1201 ms** | **1572 ms** |
+| 基准（复跑） | 1193 ms | 1589 ms |
+| 跳过（复跑） | 1223 ms | 1610 ms |
+
+**跳过它不但没省，还略慢（噪声内）**。说明那 ~590 ms 不是这一行造成的，
+而是**"首次文本度量"这次一次性初始化恰好落在这一行**：不在这里付，也会在下一个需要文本尺寸的地方付。
+
+### 字体子集与系统字体对比（追这 590 ms 的真正来源）
+
+| 字体 | home 完成 | 整窗完成 |
+|---|---|---|
+| 内置静态 10.1 MB | 1188 ms | 1570 ms |
+| **子集 2.2 MB** | 1159 ms | 1519 ms |
+| 系统字体（不内置） | 1275 ms | **1643 ms** |
+
+- 子集只省约 **50 ms**（与"字体引擎按字形表规模初始化"相符，但规模不是主因）；
+- **系统字体反而更慢**（+70 ms），所以"改用系统字体"在时间上也是负收益。
+
+### 结论：真正的杠杆在"样式"而不是"字体"或"行高"
+
+综合本轮与前一轮的关断实验（整窗口径）：
+
+| 因素 | 关闭后的节省 |
+|---|---|
+| 自定义 `QProxyStyle`（`RefinedStyle`） | ≈250 ms |
+| QSS（`qApp->setStyleSheet`） | ≈190 ms |
+| 两者同时关闭 | ≈700 ms（非线性，互相放大） |
+| 字体（静态→子集） | ≈50 ms |
+| 行高 `sizeHint`（跳过） | **0（反证）** |
+
+**因此下一步不是"优化某个控件"，而是验证一个结构性问题：能否不用"全局 QSS + 全局 QProxyStyle 叠加"的方式表达统一风格。**
+最小验证实验（不实施）：在 `MLASH_STAGE_NO_STYLESHEET=1` 的前提下，把关键控件（QPushButton/QLineEdit/QCheckBox/QFrame）改用 `QStyle` 绘制（或直接用 Fusion + palette），测量首页与整窗耗时是否接近 700 ms 的降幅。
+
+**在这一点验证之前，按需构造（≈200 ms）与其余页面优化都不应启动**——它们的收益加起来不如这一个结构性问题的下限。
+
+### 本轮实施的代码现状（诊断开关，默认关闭）
+
+新增 4 个 env 开关用于关断归因：`MLASH_STAGE_NO_BUNDLED_FONT`、`MLASH_STAGE_NO_STYLESHEET`、`MLASH_STAGE_NO_CUSTOM_STYLE`、`MLASH_STAGE_SKIP_ROW_HINT`；
+以及 `GuiHost` 的 `MLASH_WINDOW_TIMING`、`StartupProbe` 的 `MLASH_STAGE_OUT`。
+这些是测量工具，**不是修复**；生产默认行为不变。
+
 ## 二、按需构造到底值不值
 
 ### 2.1 收益侧（离屏夹具的每页成本，仅作相对比较）
