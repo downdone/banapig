@@ -266,6 +266,11 @@ private slots:
         auto* maximize=window.findChild<QToolButton*>("windowMaximize");
         auto* close=window.findChild<QToolButton*>("windowClose");
         QVERIFY(minimize&&maximize&&close);
+    // H3：符号按钮必须有可读的名字，读屏不能念 "−/□/×"。
+    for (auto* button : {minimize, maximize, close}) {
+        QVERIFY2(!button->accessibleName().isEmpty(), qPrintable(button->objectName()));
+        QVERIFY2(button->accessibleName() != button->text(), qPrintable(button->objectName()));
+    }
         QVERIFY(!(window.windowFlags()&Qt::FramelessWindowHint)); QVERIFY(minimize->isHidden());
         auto integrated=controller.settings(); integrated.windowChrome="integrated";
         controller.updateSettings(integrated);

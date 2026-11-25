@@ -300,7 +300,10 @@ MainWindow::MainWindow(AppController* controller, QWidget* parent) : QMainWindow
     connect(addButton,&QToolButton::clicked,this,&MainWindow::addUrl);
     const auto chromeButton=[this,trailingLayout](const QString& label,const QString& name,const QString& hint) {
         auto* control=new QToolButton(this); control->setObjectName(name); control->setProperty("windowChromeButton",true);
-        control->setText(label); control->setToolTip(hint); control->setFixedSize(30,28);
+        control->setText(label); control->setToolTip(hint);
+        // 符号按钮的文字是 "−/□/×"，读屏需要描述性名字（H3）。
+        control->setAccessibleName(hint);
+        control->setFixedSize(30,28);
         control->setFocusPolicy(Qt::StrongFocus); trailingLayout->addWidget(control); return control;
     };
     auto* minimize=chromeButton(QStringLiteral("−"),"windowMinimize","最小化");
