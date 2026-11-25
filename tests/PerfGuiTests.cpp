@@ -103,6 +103,9 @@ void PerfGuiTests::measureGuiFootprint() {
     QTest::qWait(500);
     mergeStage(stage("after_settle"));
 
+    const bool loadMode = qEnvironmentVariableIntValue("MLASH_PERF_GUI_LOAD") != 0;
+    const QVector<int> loadViews{ViewIds::Home, ViewIds::Profiles, ViewIds::Rules, ViewIds::Data,
+                                 ViewIds::Settings, ViewIds::Overview, ViewIds::Tunnel};
     QJsonArray samples;
     QElapsedTimer window_clock;
     window_clock.start();
@@ -123,7 +126,16 @@ void PerfGuiTests::measureGuiFootprint() {
             sample.insert("cpu_delta_seconds", cpuSeconds - double(previousCpuMs) / 1000.0);
         previousCpuMs = qint64(cpuSeconds * 1000.0);
         samples.append(sample);
-        QTest::qWait(1000);
+        if (loadMode) {
+            // 运行态：每秒完整走一遍七个页面，模拟用户操作负载
+            for (int view : loadViews) {
+                window.navigate(Route{view});
+                QCoreApplication::processEvents();
+            }
+            QTest::qWait(900);
+        } else {
+            QTest::qWait(1000);
+        }
     }
 
     // 页面切换：同步段耗时（含布局与模型准备），每页 5 次取中位数
@@ -155,6 +167,9 @@ void PerfGuiTests::measureGuiFootprint() {
                        {"logical_processors", QThread::idealThreadCount()},
                        {"seconds", seconds},
                        {"navigation_us", navigation},
+                       {"load_mode", loadMode},
+                       {"qobject_count", window.findChildren<QObject*>().size()},
+                       {"widget_count", window.findChildren<QWidget*>().size()},
                        {"stages_mib", stages},
                        {"ctor_stages", startupProbeStages()},
                        {"samples", samples}};
