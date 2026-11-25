@@ -1,5 +1,45 @@
 # 验证报告
 
+## UI 精细化修复 · 批次 A（H1 抽屉渲染 + H3 读屏名）
+
+2026-11-25。按 `docs/design/ui-detail-audit.md` 与修复方案执行，**每点先写 RED、再改、一点一提交**。
+
+### H3 窗口按钮读屏名
+
+- **RED**：在 `AppearanceTests::windowChromePreferenceIsReversible` 加断言后跑出
+  `'!button->accessibleName().isEmpty()' returned FALSE (windowMinimize)`，证据存 `%TEMP%\h3-red.log`。
+- **改法**：`MainWindow.cpp` 的 `chromeButton` lambda 补 `setAccessibleName(hint)`（hint 已是"最小化/最大化或还原/关闭窗口"）。
+- **GREEN**：`appearance_tests` 3 passed。
+
+### H1 抽屉表面与左边框
+
+- **RED**：在 `prototypeSystemPagesAndResponsiveInspector` 的 side 模式取像素，断言失败：
+  `Actual #ffffff`（默认白）vs `Expected #f6f6f8`（`UiTheme::Surface`）——抽屉整块未渲染。
+- **改法（三处，缺一不可）**：
+  1. `ShadowrocketStyleSheet.cpp` 的 `QDialog#nodeDetailsDrawer` 改为 `QFrame#nodeDetailsDrawer`，并补
+     `[inspectorMode="side"]` 的左边框规则、内层 `drawerScroll`/`drawerBody` 透明规则；
+  2. `DetailsDrawer` 构造加 `setAttribute(Qt::WA_StyledBackground, true)`；
+  3. `syncGeometry()` 在 `inspectorMode` 变化时 `unpolish/polish`（属性选择器只在 polish 时求值）。
+- **GREEN**：同一用例通过（Surface 与 Border 两个像素断言都成立）。
+
+### 批次 A 集成验证
+
+```text
+prototype_ui_tests        通过 4.93 s
+appearance_tests          通过 35.39 s
+全量 ctest                100% tests passed, 0 failed out of 105   506.94 s
+冒烟 Mlash.exe --smoke-test  exit=0，17 张截图
+```
+
+### 基线更新（如实记录）
+
+新增代码使 `source_lines` 27538→27604、`qjsonobject_*` 与 `cross_module_edges` 各 +1；
+这是**新增功能与用例**带来的上升，已按快照更新，不是债务掩盖。
+
+### 未做
+
+- H1 的**视觉目检**（抽屉截图）未做——本机无法读图，需人工确认。
+
 ## 给文档装上校验器：`check_doc_claims.py`
 
 2026-11-25。四轮复核都在改同一类错误——**文档对既有代码的描述不属实**。本轮不再修文档，而是修这个"能写出不实文档"的结构。
