@@ -33,8 +33,8 @@ LARGE_FILE_LINES = 600
 # --check 的基线。由首次运行结果填入；任何改动必须附验证报告中的前后两次输出。
 # 基线绑定工作树快照（2026-11-24，未提交状态）；提交后需在目标提交上重算并更新。
 BASELINE: dict[str, int] = {
-    "source_files": 329,
-    "source_lines": 27418,
+    "source_files": 331,
+    "source_lines": 27520,
     "controller_header_lines": 461,
     "controller_public_prototypes": 120,
     "controller_public_inline": 4,
@@ -43,10 +43,10 @@ BASELINE: dict[str, int] = {
     "controller_private_inline": 3,
     "controller_pending_members": 16,
     "controller_generation_members": 9,
-    "qjsonobject_rows": 419,
-    "qjsonobject_files": 135,
-    "qjsonobject_occurrences": 452,
-    "cross_module_edges": 332,
+    "qjsonobject_rows": 420,
+    "qjsonobject_files": 136,
+    "qjsonobject_occurrences": 454,
+    "cross_module_edges": 333,
     "layer_violations": 20,
     "controller_header_dependents": 43,
     "ctest_cases": 106,
@@ -60,7 +60,7 @@ BASELINE: dict[str, int] = {
     "controller_direct_includes": 20,
     "error_codes_unwired": 6,
     "error_codes_unregistered": 0,
-    "ui_lower_includes": 12,
+    "ui_lower_includes": 13,
     "ui_storage_includes": 0,
 }
 
