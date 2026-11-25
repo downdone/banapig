@@ -42,6 +42,8 @@ QString routeKey(const Route& route) {
     if (route.view == ViewIds::Data && route.tab >= 0) {
         auto key = dataTabKey(route.tab);
         if (!key.isEmpty()) {
+            if (route.anchor == HomeAnchor::Nodes)
+                key += QLatin1String(kAnchorMark) + QStringLiteral("nodes");
             if (route.area != WorkspaceArea::Global)
                 key += QLatin1String(kAnchorMark) + (route.area == WorkspaceArea::Tunnel ? QStringLiteral("tunnel")
                                                                                          : QStringLiteral("proxy"));
@@ -53,7 +55,9 @@ QString routeKey(const Route& route) {
         if (!key.isEmpty()) return key;
     }
     QString key = QStringLiteral("view:") + ViewIds::toKey(route.view);
-    if (route.view == ViewIds::Home && route.anchor == HomeAnchor::Nodes)
+    // 锚点对所有视图都要编码：工作区的 Run/Members 就是靠它区分的，
+    // 只编码首页会让 proxy/tunnel 的 Members 与 Run 得到同一个键。
+    if (route.anchor == HomeAnchor::Nodes)
         key += QLatin1String(kAnchorMark) + QStringLiteral("nodes");
     if (route.area != WorkspaceArea::Global)
         key += QLatin1String(kAnchorMark) + (route.area == WorkspaceArea::Tunnel ? QStringLiteral("tunnel")
@@ -90,10 +94,19 @@ std::optional<Route> routeFromKey(QStringView key) {
         return route;
     }
     if (key.startsWith(u"data:")) {
-        const int tab = dataTabFromKey(key.mid(5).toString());
+        auto rest = key.mid(5).toString();
+        HomeAnchor anchor = HomeAnchor::Control;
+        const auto mark = rest.indexOf(QLatin1String(kAnchorMark));
+        if (mark >= 0) {
+            if (rest.mid(mark + 1) != QStringLiteral("nodes")) return std::nullopt;
+            anchor = HomeAnchor::Nodes;
+            rest.truncate(mark);
+        }
+        const int tab = dataTabFromKey(rest);
         if (tab < 0) return std::nullopt;
         route.view = ViewIds::Data;
         route.tab = tab;
+        route.anchor = anchor;
         return route;
     }
     if (key.startsWith(u"settings:")) {

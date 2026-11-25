@@ -48,7 +48,34 @@ def check(root,names):
     return len(markdown),errors
 
 
+def self_test() -> int:
+    """自检：故意造一个坏链接与一个不可达文档，确认校验器会报。"""
+    import tempfile
+    root = Path(tempfile.mkdtemp(prefix="mlash-docs-"))
+    (root/"docs").mkdir()
+    (root/"docs"/"README.md").write_text("[ok](ok.md)\n[bad](missing.md)\n", encoding="utf-8")
+    (root/"docs"/"ok.md").write_text("fine\n", encoding="utf-8")
+    (root/"docs"/"orphan.md").write_text("no inbound link\n", encoding="utf-8")
+    files = ["docs/README.md", "docs/ok.md", "docs/orphan.md"]
+    _, errors = check(root, files)
+    kinds = {message for _, message in errors}
+    if not any("broken file link" in m for m in kinds):
+        print("self-test: 未发现坏链接", file=sys.stderr)
+        return 1
+    if not any("not reachable" in m for m in kinds):
+        print("self-test: 未发现不可达文档", file=sys.stderr)
+        return 1
+    print("Document links self-test: OK")
+    return 0
+
+
 def main():
+    if "--self-test" in sys.argv[1:]:
+        return self_test()
+    unknown = [a for a in sys.argv[1:] if not a.startswith("-")]
+    if unknown:
+        print(f"未知参数：{' '.join(unknown)}", file=sys.stderr)
+        return 2
     names=subprocess.check_output(
         ['git', 'ls-files', '--cached', '--others', '--exclude-standard', '-z'], cwd=ROOT
     ).decode().split('\0')

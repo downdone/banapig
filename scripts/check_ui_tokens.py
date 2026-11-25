@@ -160,7 +160,10 @@ def main() -> int:
     args = parser.parse_args()
 
     if args.self_test:
-        return self_test()
+        # 两条自检都要跑：圆角与图标尺寸的规则此前从未被自检覆盖过。
+        if self_test() != 0:
+            return 1
+        return self_test_numeric_radius()
 
     paths = [Path(name) for name in args.files] if args.files else default_paths()
     hits = scan(paths)

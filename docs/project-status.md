@@ -4,7 +4,7 @@
 
 按[架构优化项清单](design/architecture-optimization-program.md)的层级顺序整改，用户已授权并行切片；每片仍须独立过门禁并在[验证报告](verification-report.md)留痕。
 
-整改资产已提交到 `feature/showroom-overhaul` 分支（共 10 个提交：1 个既有 UI 工作 + 9 个整改/测试/文档），原分支 `feature/daymark-ui-alignment` 保持在 `f18acad` 未动。新克隆可直接跑全部结构门禁，见验证报告首节。当前进度：L0–L4 完成；L5 进行中——内核补丁清单已按真实源码修正，便携包与包内冒烟通过（40 文件、8 条路由、exit 0），全量回归 78/78（77 项执行，`system_test_guard` 按门禁跳过）。功能映射 G1 完成：35 条 U40 任务全部映射，`RESERVED` 从 21 条降到 6 条。
+整改资产已提交到 `feature/showroom-overhaul` 分支（共 10 个提交：1 个既有 UI 工作 + 9 个整改/测试/文档），原分支 `feature/daymark-ui-alignment` 保持在 `f18acad` 未动。新克隆可直接跑全部结构门禁，见验证报告首节。当前进度：L0–L4 完成；L5 完成——内核补丁清单已按真实源码修正，便携包与包内冒烟通过（40 文件、15 条冒烟路由、exit 0），全量回归 97 条登记、96 条执行通过（`system_test_guard` 禁用） G1 完成：35 条 U40 任务全部映射，`RESERVED` 从 21 条降到 6 条。
 
 C 项的评估结论：`hotkeys` 不需要类型迁移。它的校验（`parseHotkeys`）本就在 `domain/HotkeyBindings.cpp`，`ProfileStore` 只是调用；与 `connection_view` 不同，后者此前把规则写在存储层、现已迁入类型。因此 C 的"校验归类型自身"对两处设置都已成立，不为此改动持久化结构。
 

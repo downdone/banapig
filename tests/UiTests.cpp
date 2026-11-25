@@ -96,6 +96,27 @@ class UiTests : public QObject {
 private slots:
     // 隧道运行中必须显示"已连接"：这条用例专门拦"读错观测源"导致恒为未连接的错误。
     // Peer 编号是 one-based：缺 peer_id 时也必须从 1 开始，不能显示 Peer 0。
+    // 有配置但未运行的隧道必须投影成"已配置"，而不是"未配置"。
+    void configuredButIdleTunnelProjectsAsConfigured() {
+        QTemporaryDir data; QVERIFY(data.isValid());
+        const QByteArray source =
+            "[Interface]\nPrivateKey = " + QByteArray(32,'a').toBase64() +
+            "\nAddress = 10.42.0.11/16\n\n[Peer]\nPublicKey = " + QByteArray(32,'b').toBase64() +
+            "\nAllowedIPs = 0.0.0.0/0\nEndpoint = 203.0.113.9:51820\n";
+        const auto path = data.filePath("office.conf");
+        QVERIFY(writeAtomic(path, source).ok);
+        AppController controller(data.path(),true);
+        QSignalSpy initialized(&controller,&AppController::initialized);
+        QSignalSpy finished(&controller,&AppController::operationFinished);
+        controller.initialize(); QTRY_COMPARE(initialized.size(),1);
+        controller.importFile("office", path);
+        QTRY_VERIFY(finished.size() >= 1);
+        QCOMPARE(controller.wireGuardProfiles().size(), 1);
+        // 未运行：session 必须是 Configured（不是 Unconfigured）
+        QVERIFY2(controller.tunnelLink().has_value(), "投影应给出隧道链路");
+        QCOMPARE(controller.tunnelLink()->session, LinkSession::Configured);
+    }
+
     void peerNumberingStartsAtOne() {
         QTemporaryDir data; QVERIFY(seedDashboardFixture(data.path()));
         AppController controller(data.path(),true);
@@ -1648,6 +1669,10 @@ private slots:
             Route{ViewIds::Data,kNoCategory,HomeAnchor::Control,int(ViewIds::DataTab::Tests)},
             Route{ViewIds::Data,kNoCategory,HomeAnchor::Control,int(ViewIds::DataTab::Logs)},
             Route{ViewIds::Settings,0},Route{ViewIds::Settings,3},
+            workspaceRoute(WorkspaceArea::Proxy,WorkspacePage::Run),
+            workspaceRoute(WorkspaceArea::Proxy,WorkspacePage::Members),
+            workspaceRoute(WorkspaceArea::Tunnel,WorkspacePage::Run),
+            workspaceRoute(WorkspaceArea::Tunnel,WorkspacePage::Members),
         };
         for (const auto& route:routes) {
             const auto key=routeKey(route);
@@ -1656,10 +1681,15 @@ private slots:
             QVERIFY2(parsed.has_value(),qPrintable(key));
             const auto back=*parsed;
             QVERIFY2(isRoutableView(back),qPrintable(key));
-            QCOMPARE(back.view,route.view);
-            QCOMPARE(back.tab,route.tab);
-            QCOMPARE(int(back.anchor),int(route.anchor));
-            QCOMPARE(back.category,route.category);
+            // 整体比较：area 也是路由的一部分，漏掉它就等于没验 @tunnel/@proxy 后缀。
+            QVERIFY2(back.view==route.view && back.tab==route.tab &&
+                     int(back.anchor)==int(route.anchor) && back.category==route.category &&
+                     int(back.area)==int(route.area),
+                     qPrintable(QStringLiteral("route=%1/%2/%3/%4/%5 key=%6 back=%7/%8/%9/%10/%11")
+                        .arg(route.view).arg(route.tab).arg(int(route.anchor)).arg(route.category)
+                        .arg(int(route.area)).arg(key)
+                        .arg(back.view).arg(back.tab).arg(int(back.anchor)).arg(back.category)
+                        .arg(int(back.area))));
         }
         // 未知键不得产出可路由结果。
         QVERIFY(!routeFromKey(u"view:ghost").has_value());
