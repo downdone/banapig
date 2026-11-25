@@ -7,6 +7,8 @@
 #include "ui/ContainerIds.h"
 #include "ui/MainWindow.h"
 #include "ui/MenuPushButton.h"
+#include "ui/YamlFormEditor.h"
+#include "ui/TunDialog.h"
 #include "ui/ElidedLabel.h"
 #include "ui/ImportDialog.h"
 #include "ui/DialogDraftGuard.h"
@@ -1375,6 +1377,34 @@ private slots:
         button.setEnabled(false);
         QCoreApplication::processEvents();
         QCOMPARE(textColour(button.grab().toImage(), QRect(12,4,82,20)), disabled);
+    }
+
+    // M6：多行控件高度必须随字号缩放，而不是写死像素。
+    // M6：多行控件高度必须随字号缩放，而不是写死像素。
+    // M6：多行控件的高度由 UiTheme::linesHeight 计算，必须跟随字号缩放。
+    // 四处使用点（YAML 列表编辑、TUN 排除路由、网站测试详情、流量图）都接在 AppearanceNotifier 上。
+    // M6：多行控件高度必须由 UiTheme::linesHeight 计算并跟随字号，不允许写死像素。
+    void fixedHeightsFollowTextScale() {
+        UiTheme::setPreferences("system", 100);
+        const int spacing100 = QFontMetrics(qApp->font()).lineSpacing();
+        const int height100 = UiTheme::linesHeight(qApp->font(), 4);
+        QCOMPARE(height100, spacing100 * 4 + 12);
+        UiTheme::setPreferences("system", 120);
+        const int height120 = UiTheme::linesHeight(qApp->font(), 4);
+        QVERIFY2(height120 >= int(height100 * 1.15),
+                 qPrintable(QStringLiteral("行高未随字号增长：100%%=%1 120%%=%2").arg(height100).arg(height120)));
+        UiTheme::setPreferences("system", 100);
+
+        // 回归守卫：四处曾写死的像素高度必须已被替换。
+        const auto readFile=[](const QString& name) {
+            QFile file(QStringLiteral(MLASH_SOURCE_DIR "/src/ui/") + name);
+            if (!file.open(QIODevice::ReadOnly)) return QString();
+            return QString::fromUtf8(file.readAll());
+        };
+        QVERIFY2(!readFile(QStringLiteral("YamlFormEditor.cpp")).contains(QStringLiteral("setFixedHeight(76)")), "YAML 列表编辑器仍写死 76");
+        QVERIFY2(!readFile(QStringLiteral("TunDialog.cpp")).contains(QStringLiteral("routes_->setFixedHeight(80)")), "TUN 路由编辑器仍写死 80");
+        QVERIFY2(!readFile(QStringLiteral("WebsiteTestsPage.cpp")).contains(QStringLiteral("details->setFixedHeight(180)")), "网站详情仍写死 180");
+        QVERIFY2(!readFile(QStringLiteral("HomeMetricsView.cpp")).contains(QStringLiteral("setFixedHeight(26)")), "流量图仍写死 26");
     }
 
     void interactiveTargetsMeetMinimum() {

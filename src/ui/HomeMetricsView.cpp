@@ -12,7 +12,9 @@ namespace {
 class TrafficGraph final : public QWidget {
 public:
     const HomeMetrics* metrics;
-    explicit TrafficGraph(const HomeMetrics* source) : metrics(source) { setObjectName("homeTrafficGraph"); setFixedHeight(26); setAccessibleName("最近60秒流量曲线，上传与下载"); }
+    explicit TrafficGraph(const HomeMetrics* source) : metrics(source) { setObjectName("homeTrafficGraph");
+        const auto applyHeight=[this] { setFixedHeight(qMax(26,QFontMetrics(font()).lineSpacing()*2)); };
+        applyHeight(); connect(UiTheme::notifier(),&UiTheme::AppearanceNotifier::changed,this,applyHeight); setAccessibleName("最近60秒流量曲线，上传与下载"); }
     void paintEvent(QPaintEvent*) override {
         QPainter painter(this); painter.setRenderHint(QPainter::Antialiasing); const auto& history=metrics->history(); double maximum=1;
         for (const auto& value:history) for (const auto* key:{"upload","download"}) maximum=qMax(maximum,value.toObject().value(key).toDouble());

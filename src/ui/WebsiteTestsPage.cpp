@@ -114,7 +114,8 @@ void WebsiteTestsPage::showResult(const QString& id) {
     auto* dialog=new TaskDialog(this); resultDetails_=dialog; dialog->setAttribute(Qt::WA_DeleteOnClose); dialog->setObjectName("websiteResultSnapshot"); dialog->setProperty("evidenceNode",node); dialog->setWindowTitle("测试详情 · 打开时快照"); dialog->resize(540,370); auto* layout=new QVBoxLayout(dialog); auto* note=new QLabel("打开时的结果快照；后续重测不会改变此处内容。"); note->setWordWrap(true); layout->addWidget(note); auto* details=new QPlainTextEdit(text); details->setObjectName("websiteResultEvidence"); details->setReadOnly(true); details->setWordWrapMode(QTextOption::WrapAnywhere); details->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff); layout->addWidget(details,1); auto* actions=new QDialogButtonBox(QDialogButtonBox::Close); actions->button(QDialogButtonBox::Close)->setText("完成"); auto* copy=actions->addButton("复制详情",QDialogButtonBox::ActionRole); copy->setObjectName("copyWebsiteResult"); layout->addWidget(actions); connect(actions,&QDialogButtonBox::rejected,dialog,&QDialog::reject); connect(copy,&QPushButton::clicked,dialog,[text] { QApplication::clipboard()->setText(text); }); // Read-only evidence stays with its card; opening it must not deactivate tests.
     for (const auto& card:cardWidgets_) if (card.id==id) {
         dialog->setParent(card.box,Qt::Widget); dialog->setMinimumSize(0,0);
-        details->setFixedHeight(180); card.box->layout()->addWidget(dialog); dialog->show(); break;
+        details->setFixedHeight(UiTheme::linesHeight(details->font(),8));
+            connect(UiTheme::notifier(),&UiTheme::AppearanceNotifier::changed,details,[details] { details->setFixedHeight(UiTheme::linesHeight(details->font(),8)); }); card.box->layout()->addWidget(dialog); dialog->show(); break;
     }
 }
 void WebsiteTestsPage::setActive(bool active,const QString& suggestedGroup) {

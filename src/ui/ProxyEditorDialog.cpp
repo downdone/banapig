@@ -167,6 +167,22 @@ void ProxyEditorDialog::filterEntries() {
     for (auto* view:{nodes_,groups_}) for (int row=0;row<view->count();++row) {
         auto* item=view->item(row); item->setHidden(!query.isEmpty()&&!item->data(Qt::UserRole).toString().contains(query,Qt::CaseInsensitive));
     }
+    // 空态分两种：真的没有条目 vs 搜索没有匹配（M2）。两者文案必须不同，不能把"没匹配"说成"没有节点"。
+    {
+        const auto applyHint=[&](QListWidget* view,bool isNodes) {
+            int total=view->count(), visible=0;
+            for (int row=0;row<total;++row) if (!view->item(row)->isHidden()) ++visible;
+            if (visible>0) { view->setProperty("emptyHint",QString()); return; }
+            if (!query.isEmpty())
+                view->setProperty("emptyHint",isNodes?QStringLiteral("没有匹配的节点。按 Esc 清空搜索。")
+                                                    :QStringLiteral("没有匹配的策略组。按 Esc 清空搜索。"));
+            else
+                view->setProperty("emptyHint",isNodes?QStringLiteral("此配置没有节点。可新增或导入链接。")
+                                                    :QStringLiteral("此配置没有策略组。可新增策略组。"));
+        };
+        applyHint(nodes_,true);
+        applyHint(groups_,false);
+    }
     if (list()->currentItem() && list()->currentItem()->isHidden()) list()->setCurrentRow(-1);
     int visible=0; for (int row=0;row<list()->count();++row) if (!list()->item(row)->isHidden()) ++visible;
     tabs_->setMaximumHeight(qBound(170,visible*46+54,620));

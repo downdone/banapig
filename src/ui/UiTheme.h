@@ -31,6 +31,10 @@ inline constexpr double BodyPoints=design::ShadowrocketStyle::typography.bodyPoi
 inline constexpr double DialogPoints=design::ShadowrocketStyle::typography.dialogPoints, SectionPoints=design::ShadowrocketStyle::typography.sectionPoints, ValuePoints=design::ShadowrocketStyle::typography.valuePoints, TitlePoints=design::ShadowrocketStyle::typography.titlePoints;
 inline constexpr double CaptionPoints=design::ShadowrocketStyle::typography.captionPoints;
 inline QFont rowCaptionFont(QFont font) { font.setPointSizeF(font.pointSizeF()*CaptionPoints/BodyPoints); font.setWeight(QFont::Normal); return font; }
+// 按"行数 × 行距 + 内距"算高度，供不应写死像素的多行控件使用（字号变化时重算）。
+inline int linesHeight(const QFont& font,int lines,int padding=12) {
+    return QFontMetrics(font).lineSpacing()*qMax(1,lines)+padding;
+}
 inline int twoLineRowHeight(const QFont& font,int minimum=NodeRowHeight) {
     return qMax(minimum,QFontMetrics(font).height()+QFontMetrics(rowCaptionFont(font)).height()+4);
 }

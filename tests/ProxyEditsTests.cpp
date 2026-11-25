@@ -90,6 +90,31 @@ private slots:
     void staleEditorDoesNotReplaceNewerEdits() {
         QTemporaryDir data; auto platform=std::make_shared<EditPlatform>(); ProfileStore store(data.path(),platform); QVERIFY(store.load().result.ok); Profile p; p.id=newId(); p.name="Stale"; p.sourceType="file"; p.proxyEdits=edits(); const auto prepared=store.prepare(p,source,settings(),19090,QString(64,'a')); QVERIFY(prepared.result.ok); QVERIFY(store.save(settings(),{prepared.profile}).ok); AppController c(data.path(),true,nullptr,platform); QSignalSpy init(&c,&AppController::initialized),finished(&c,&AppController::operationFinished); c.initialize(); QTRY_COMPARE(init.size(),1); QByteArray before,after; QVERIFY(readFile(data.path()+"/state.dat",before).ok); c.updateProxyEdits(p.id,{},QJsonObject{}); QCOMPARE(finished.size(),1); QVERIFY(!finished[0][0].toBool()); QVERIFY(finished[0][1].toString().contains("其他窗口")); QVERIFY(readFile(data.path()+"/state.dat",after).ok); QCOMPARE(after,before); QCOMPARE(c.profiles()[0].proxyEdits,p.proxyEdits);
     }
+    // M2：搜索无匹配时不能谎称"此配置没有节点"。
+    void filteredEmptyHintDistinguishesNoMatch() {
+        QTemporaryDir data; auto platform=std::make_shared<EditPlatform>(); ProfileStore store(data.path(),platform);
+        QVERIFY(store.load().result.ok);
+        Profile p; p.id=newId(); p.name="Hint"; p.sourceType="file";
+        const auto prepared=store.prepare(p,source,settings(),19090,QString(64,'a'));
+        QVERIFY(prepared.result.ok); QVERIFY(store.save(settings(),{prepared.profile}).ok); p=prepared.profile;
+        AppController c(data.path(),true,nullptr,platform);
+        QSignalSpy init(&c,&AppController::initialized); c.initialize(); QTRY_COMPARE(init.size(),1);
+        QPointer<ProxyEditorDialog> d=new ProxyEditorDialog(&c,p.id); d->show();
+        auto* nodes=d->findChild<QListWidget*>("editableNodes"); QVERIFY(nodes);
+        QTRY_VERIFY(nodes->count()>0);
+        auto* search=d->findChild<QLineEdit*>("proxyEntrySearch"); QVERIFY(search);
+        const auto baseline=nodes->property("emptyHint").toString();
+        QVERIFY2(!baseline.contains(QStringLiteral("没有匹配")), "初始不应显示无匹配提示");
+        search->setText(QStringLiteral("zzz-no-such-node"));
+        QCoreApplication::processEvents();
+        const auto noMatch=nodes->property("emptyHint").toString();
+        QVERIFY2(noMatch.contains(QStringLiteral("没有匹配")), qPrintable(noMatch));
+        QVERIFY2(!noMatch.contains(QStringLiteral("此配置没有节点")), "无匹配被说成了没有节点");
+        search->clear();
+        QCoreApplication::processEvents();
+        QVERIFY(nodes->property("emptyHint").toString().isEmpty());
+    }
+
     void draftErrorsCancelAndSave() {
         QTemporaryDir data; auto platform=std::make_shared<EditPlatform>(); ProfileStore store(data.path(),platform); QVERIFY(store.load().result.ok); Profile p; p.id=newId(); p.name="Draft"; p.sourceType="file"; auto prepared=store.prepare(p,source,settings(),19090,QString(64,'a')); QVERIFY(prepared.result.ok); QVERIFY(store.save(settings(),{prepared.profile}).ok); AppController c(data.path(),true,nullptr,platform); QSignalSpy init(&c,&AppController::initialized),finished(&c,&AppController::operationFinished); c.initialize(); QTRY_COMPARE(init.size(),1);
         QPointer<ProxyEditorDialog> d=new ProxyEditorDialog(&c,p.id); d->show(); auto* nodes=d->findChild<QListWidget*>("editableNodes"); QTRY_COMPARE(nodes->count(),1); const auto output=qEnvironmentVariable("MLASH_UI_SCREENSHOTS"); if (!output.isEmpty()) { QVERIFY(QDir().mkpath(output)); QVERIFY(d->grab().save(output+"/proxy-editor-with-nodes.png")); } auto* search=d->findChild<QLineEdit*>("proxyEntrySearch"); QVERIFY(search); search->setText("absent"); QVERIFY(nodes->item(0)->isHidden()); search->clear(); QVERIFY(!nodes->item(0)->isHidden()); auto* save=d->findChild<QPushButton*>("saveProxyEdits"); QVERIFY(!save->isEnabled()); nodes->setCurrentRow(0); d->findChild<QAction*>("removeProxyEntry")->trigger(); auto* removal=d->findChild<QDialog*>("proxyRemovalDialog"); QVERIFY(removal); auto* stageRemoval=removal->findChild<QPushButton*>("stageProxyRemoval"); QTRY_VERIFY(stageRemoval->isEnabled()); QVERIFY(!save->isEnabled()); QCOMPARE(removal->findChild<QListWidget*>("proxyRemovalReferences")->count(),1); QVERIFY(removal->findChild<QListWidget*>("proxyRemovalReferences")->item(0)->text().contains("Test")); if (!output.isEmpty()) { QVERIFY(QDir().mkpath(output)); QVERIFY(removal->grab().save(output+"/node-removal-impact.png")); } stageRemoval->click(); QTRY_VERIFY(d->findChild<QDialog*>("proxyRemovalDialog")==nullptr); QVERIFY(save->isEnabled()); save->click(); QTRY_COMPARE(finished.size(),1); QVERIFY(!finished[0][0].toBool()); QVERIFY(d); QVERIFY(d->findChild<QLabel*>("proxyEditorHint")->text().contains("引用")); d->findChild<QAction*>("resetProxyEdits")->trigger(); QVERIFY(!save->isEnabled());
