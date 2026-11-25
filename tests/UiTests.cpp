@@ -27,6 +27,7 @@
 #include <QListView>
 #include <QStandardItemModel>
 #include <QtTest>
+#include <cmath>
 #include <algorithm>
 #include <QToolButton>
 #include <QListWidget>
@@ -1386,6 +1387,29 @@ private slots:
     // M6：多行控件高度必须由 UiTheme::linesHeight 计算并跟随字号，不允许写死像素。
     // M2：策略组选择器过滤无结果时必须给提示，而不是留一块空白。
     // M3：规则行的键盘顺序必须与视觉顺序一致。
+    // 颜色审计 P1：浅色下 hover/pressed/selection 必须与静止态有可感知差异。
+    void stateFillStepsArePerceptible() {
+        const auto channel=[](double v) { v/=255.0; return v<=0.03928 ? v/12.92 : std::pow((v+0.055)/1.055, 2.4); };
+        const auto luminance=[&channel](const QColor& color) {
+            return 0.2126*channel(color.red())+0.7152*channel(color.green())+0.0722*channel(color.blue());
+        };
+        const auto lighten25=[](double y) { return y>0.008856 ? std::pow(y,1.0/3.0)*116.0-16.0 : y*903.3; };
+        const auto contrast=[&luminance](const QColor& a, const QColor& b) {
+            const auto la=luminance(a)+0.05, lb=luminance(b)+0.05;
+            return la>lb ? la/lb : lb/la;
+        };
+        const auto lstar25=[&luminance,&lighten25](const QColor& color) { return lighten25(luminance(color)); };
+
+        const QColor control(UiTheme::Control), hover(UiTheme::Hover), pressed(UiTheme::Pressed),
+                     selection(UiTheme::Selection), window(UiTheme::Window);
+        QVERIFY2(lstar25(control)-lstar25(hover) >= 2.0,
+                 qPrintable(QStringLiteral("hover 与 control 明度差过小: %1").arg(lstar25(control)-lstar25(hover))));
+        QVERIFY2(lstar25(control)-lstar25(pressed) >= 5.0,
+                 qPrintable(QStringLiteral("pressed 与 control 明度差过小: %1").arg(lstar25(control)-lstar25(pressed))));
+        QVERIFY2(contrast(selection, window) >= 1.18,
+                 qPrintable(QStringLiteral("selection 与 window 对比不足: %1").arg(contrast(selection, window))));
+    }
+
     void rulesRowTabOrderMatchesLayout() {
         QTemporaryDir data; QVERIFY(seedDashboardFixture(data.path()));
         AppController controller(data.path(), true);
@@ -1438,11 +1462,23 @@ private slots:
             if (!file.open(QIODevice::ReadOnly)) return QString();
             return QString::fromUtf8(file.readAll());
         };
+        for (const auto name : {QStringLiteral("YamlFormEditor.cpp"), QStringLiteral("TunDialog.cpp"),
+                                QStringLiteral("WebsiteTestsPage.cpp"), QStringLiteral("HomeMetricsView.cpp")}) {
+            QVERIFY2(!readFile(name).isEmpty(), qPrintable(QStringLiteral("守卫读不到源文件: ") + name));
+        }
         QVERIFY2(!readFile(QStringLiteral("YamlFormEditor.cpp")).contains(QStringLiteral("setFixedHeight(76)")), "YAML 列表编辑器仍写死 76");
         QVERIFY2(!readFile(QStringLiteral("TunDialog.cpp")).contains(QStringLiteral("routes_->setFixedHeight(80)")), "TUN 路由编辑器仍写死 80");
         QVERIFY2(!readFile(QStringLiteral("WebsiteTestsPage.cpp")).contains(QStringLiteral("details->setFixedHeight(180)")), "网站详情仍写死 180");
         QVERIFY2(!readFile(QStringLiteral("HomeMetricsView.cpp")).contains(QStringLiteral("setFixedHeight(26)")), "流量图仍写死 26");
     }
+
+    // H2：独立图标按钮（无文字或单符号）的可点击尺寸不得低于 32 DIP。
+    // 口径：只约束"图标型"按钮；文字链接与状态栏密集动作按 @ControlMinimum 走白名单。
+    // 覆盖：主窗口各页面（逐个导航后扫描），避免只看首页漏掉其它页。
+
+
+
+
 
     void interactiveTargetsMeetMinimum() {
         QTemporaryDir data; QVERIFY(seedDashboardFixture(data.path()));

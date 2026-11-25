@@ -295,7 +295,7 @@ private slots:
             QCOMPARE(QColor(UiTheme::Surface),QColor(dark?"#252527":"#f6f6f8"));
             if (!high) {
                 QCOMPARE(QColor(UiTheme::Brand),QColor(dark?"#83baff":"#0063cf"));
-                QCOMPARE(QColor(UiTheme::Selection),QColor(dark?"#263a52":"#eaf1fc"));
+                QCOMPARE(QColor(UiTheme::Selection),QColor(dark?"#2b4257":"#dfe9f8"));
             }
             for (const auto foreground:{UiTheme::Ink,UiTheme::Secondary,UiTheme::Brand,UiTheme::Success,UiTheme::Warning,UiTheme::Error}) for (const auto background:{UiTheme::Surface,UiTheme::Window,UiTheme::Sidebar}) QVERIFY2(contrast(foreground,background)>=4.5,qUtf8Printable(QString("%1 on %2: %3").arg(foreground,background).arg(contrast(foreground,background))));
             QVERIFY(contrast(UiTheme::OnPrimary,UiTheme::Primary)>=4.5); QVERIFY(contrast(UiTheme::Ink,UiTheme::Selection)>=4.5);

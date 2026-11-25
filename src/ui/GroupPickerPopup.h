@@ -55,7 +55,9 @@ public:
                 item->setHidden(!matches);
                 visible += matches;
             }
-            empty_->setVisible(!text.trimmed().isEmpty() && visible == 0);
+            const bool noMatch = !text.trimmed().isEmpty() && visible == 0;
+            empty_->setVisible(noMatch);
+            choices_->setVisible(!noMatch);
             if (visible) for (int row = 0; row < choices_->count(); ++row)
                 if (!choices_->item(row)->isHidden()) { choices_->setCurrentRow(row); break; }
         });
@@ -96,7 +98,8 @@ public:
         const int listHeight = rows * qMax(30, fontMetrics().height() + 10) + 4;
         choices_->setFixedHeight(qMin(listHeight, qMax(80, available.height() - 80)));
         const int width = qMin(300, available.width());
-        setFixedSize(width, choices_->height() + query_->sizeHint().height() + 22);
+        const int emptyHeight = empty_->sizeHint().height();
+        setFixedSize(width, choices_->height() + query_->sizeHint().height() + 22 + emptyHeight + 6);
         const int x = qBound(available.left(), global.x(), qMax(available.left(), available.right() - width + 1));
         const int below = global.y() + 4;
         const int above = anchor->mapToGlobal(QPoint(0, 0)).y() - height() - 4;

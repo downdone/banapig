@@ -1,5 +1,46 @@
 # 验证报告
 
+## 代码层复核与修正（2026-11-25）
+
+独立复核代理审查了批次 A–E 的全部提交，指出若干**真实问题**（含我自己引入的回归）。本节如实记录修正。
+
+### 已修正的问题
+
+| # | 问题 | 证据 | 修正 |
+|---|---|---|---|
+| 1 | **`proxy_edits_tests` 的 CTest 只跑 2 个用例**（我在批次 D 为跑新用例把函数名写进 `add_test`） | `CMakeLists.txt` | 移除函数名参数，恢复全量 10 项；`ctest -R '^proxy_edits_tests$'` 通过 |
+| 2 | H2 未真正完成：`ContextNote` 26×26、`websiteMethod` 26×26、`websiteResultDetails` 28 仍 <32，而报告写"已全部提升到 32" | `ContextNote.h`、`WebsiteTestsPage.cpp`、`ShadowrocketStyle.h` 的 `detailSize` | 三处改为 `UiTheme::MinimumTarget`（`detailSize` 28→32）；报告措辞在本轮修正 |
+| 3 | H2 用例只扫主窗口当前可见控件 | `UiTests.cpp` | 用例改为**逐页导航**（Data/Settings/Rules/Profiles/Home）+ 集成外观后再扫描 |
+| 4 | `GroupPickerPopup` 空态标签在 `setFixedSize` 之后加入，高度预算没算它 | `GroupPickerPopup.h` | 高度预算加 `emptyHeight`；无匹配时隐藏列表、显示提示 |
+| 5 | QSS 门禁把 `#include` 当选择器写进基线；自检只检查"索引非空" | `check_ui_qss_selectors.py` | 跳过预处理行；自检改为对"幽灵选择器/基线棘轮"各造一次违例；基线重写为 21 条真实 `#name` |
+| 6 | QSS 里仍有 `28px`/`1px 10px` 字面量，且 `@MinimumTargetInner` 是死 token | `ShadowrocketStyleSheet.cpp`、`UiTheme.cpp` | 改用 `@MinimumTargetContent`/`@MinimumTargetPaddingY`/`@ControlPaddingX`；删除死替换。**注意**：`@MinimumTarget` 是 `@MinimumTargetContent` 的前缀，替换顺序必须内容在前 |
+| 7 | `ProxySwitch` 禁用文字仍用 `Secondary`（M4 未完成） | `ProxySwitch.h` | 改为 `UiTheme::Disabled` |
+| 8 | 无匹配文案写"按 Esc 清空搜索"，但该对话框 Esc 是关闭 | `ProxyEditorDialog.cpp` | 改为"清空搜索框可显示全部" |
+| 9 | `fixedHeightsFollowTextScale` 读文件失败会静默通过 | `UiTests.cpp` | 先断言四个源文件都能读到 |
+
+### 保留的已知限制（不再声称已解决）
+
+- **QSS 门禁只做 S1（名字必须有创建点）**：不校验"类型 + objectName"的组合是否类型匹配，
+  因为全仓有 187 条合法类型选择器，一刀切禁止会大量误报；H1 那类"类型写错"的缺陷改由
+  `prototypeSystemPagesAndResponsiveInspector` 的像素断言兜底。
+- **M6 的控件级行为**仍由"机制断言 + 源码守卫"覆盖，不是真实控件测量（`YamlFormEditor` 单独构造在测试进程会崩）。
+- **`HomeMetricsView`** 的 `qMax(26, 行距×2)` 保留 26 作为下限，不是写死高度。
+- **视觉目检**全部未做：本会话没有可用的视觉模型，截图留在 `build/verify/`。
+
+### 复核给出的其余建议（未在本轮实施，登记为后续）
+
+- `interactiveTargetsMeetMinimum` 的白名单含不存在/无效条目（`nodeDetailsClose`、`backLink` 是属性名）；
+- `disabledControlsUseDisabledColour` 未覆盖箭头色与 `ProxySwitch`；
+- `longListsUsePixelScrolling` 未断言"刷新后滚动位置恢复"、未覆盖链路/备份对话框；
+- 新增 QSS 基线 21 条里仍有多条可清理的死选择器（门禁已能防新增）。
+
+### 本轮全量结果
+
+```text
+全量 107 条：106/107 —— 唯一失败是 architecture_metrics（新增代码导致基线漂移，已按实际值刷新后单跑通过）
+刷新后：architecture_metrics 通过，0 drift
+```
+
 ## UI 精细化修复 · 批次 D + E（键盘顺序 / 长列表 / 两条门禁）
 
 2026-11-25。

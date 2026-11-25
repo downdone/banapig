@@ -178,8 +178,8 @@ void ProxyEditorDialog::filterEntries() {
             for (int row=0;row<total;++row) if (!view->item(row)->isHidden()) ++visible;
             if (visible>0) { view->setProperty("emptyHint",QString()); return; }
             if (!query.isEmpty())
-                view->setProperty("emptyHint",isNodes?QStringLiteral("没有匹配的节点。按 Esc 清空搜索。")
-                                                    :QStringLiteral("没有匹配的策略组。按 Esc 清空搜索。"));
+                view->setProperty("emptyHint",isNodes?QStringLiteral("没有匹配的节点。清空搜索框可显示全部。")
+                                                    :QStringLiteral("没有匹配的策略组。清空搜索框可显示全部。"));
             else
                 view->setProperty("emptyHint",isNodes?QStringLiteral("此配置没有节点。可新增或导入链接。")
                                                     :QStringLiteral("此配置没有策略组。可新增策略组。"));

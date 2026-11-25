@@ -23,7 +23,7 @@ QString templateStyleSheet() {
         QFrame[summaryCard="true"] { background: @Surface; border: 1px solid @SummaryBorder; border-radius: @RadiusRow; }
         /* K1：内容区首行固定 72px（原型 topbar）。左标题/副标题，右状态胶囊与图标钮。 */
         QWidget#topbar { background: @Window; border: none; border-bottom: 1px solid @Separator; }
-        QToolButton[windowChromeButton="true"] { background: transparent; border: none; border-radius: @RadiusSmall; color: @Secondary; font-size: 14px; padding: 0; }
+        QToolButton[windowChromeButton="true"] { background: transparent; border: none; border-radius: @RadiusSmall; color: @Secondary; font-size: @BodyPoints; padding: 0; }
         QToolButton[windowChromeButton="true"]:hover { background: @Hover; color: @Ink; }
         QToolButton[windowChromeButton="true"]:pressed { background: @Pressed; }
         QToolButton[destructiveChrome="true"]:hover { background: @Error; color: @OnPrimary; }
@@ -71,7 +71,7 @@ QString templateStyleSheet() {
         QLabel#homeControlTitle { font-weight: 600; }
         QLabel#homeControlValue { color: @Secondary; }
         QLabel#homeControlChevron { color: @Secondary; font-size: @SectionPoints; }
-        QPushButton[engineAction="true"]:enabled { color: @Brand; background: @Selection; border-color: @Border; font-weight: 600; }
+        QPushButton[engineAction="true"]:enabled { color: @Brand; background: @Selection; border-color: @Track; font-weight: 600; }
         QPushButton[engineAction="true"]:hover:enabled { background: @Hover; }
         QPushButton[engineAction="true"][keyboardFocus="true"]:focus:enabled { border-color: @Focus; }
         QWidget#homeControlRow[first="true"] { border: none; }
@@ -127,7 +127,7 @@ QString templateStyleSheet() {
         QLabel#nodeHeadingTitle { font-size: @SectionPoints; font-weight: 600; }
         QLabel#nodeHeadingCount { color: @Secondary; font-size: @CaptionPoints; }
         /* 行内按钮：28 内容 + 2 padding + 2 border = 32（最小命中区），恰好放进行高 36 的控件行。 */
-QPushButton#homeConnectivityTest { min-height: 28px; padding: 1px 10px; }
+QPushButton#homeConnectivityTest { min-height: @MinimumTargetContent; padding: @MinimumTargetPaddingY @ControlPaddingX; }
 QPushButton, QToolButton { min-height: @ControlMinimum; padding: 3px 10px; border: 1px solid transparent; border-radius: @RadiusControl; background: @Control; }
         QPushButton#homeRouteRow { min-height: @HomeControlRowMinimum; padding: 0; }
         QPushButton:hover, QToolButton:hover { background: @Hover; }
@@ -181,7 +181,7 @@ QPushButton, QToolButton { min-height: @ControlMinimum; padding: 3px 10px; borde
         QTabBar[keyboardFocus="true"]::tab:selected { border-color: @Focus; }
         QTabBar[engineTabs="true"] { background: transparent; }
         QTabBar[engineTabs="true"]::tab { font-weight: 600; }
-        QTabBar[engineTabs="true"]::tab:selected { background: @Selection; border-color: @Border; font-weight: 600; }
+        QTabBar[engineTabs="true"]::tab:selected { background: @Selection; border-color: @Track; font-weight: 600; }
         QTabBar[engineTabs="true"][keyboardFocus="true"]::tab:selected { border-color: @Focus; }
         QWidget[engineFields="true"] QLabel, QTabWidget#wireGuardDetailTabs QPushButton,
         QPushButton#wireGuardOpenService, QLineEdit#wireGuardTarget,
@@ -227,7 +227,7 @@ QPushButton, QToolButton { min-height: @ControlMinimum; padding: 3px 10px; borde
         QPushButton[mode] { min-width: 35px; }
         /* 配置卡片内的名称、来源和动作。 */
         QWidget#profileQuickImport { background: @Selection; border-radius: @RadiusRow; }
-        QWidget#profileImportField { background: @Window; border: 1px solid @Border; border-radius: @RadiusControl; }
+        QWidget#profileImportField { background: @Window; border: 1px solid @Track; border-radius: @RadiusControl; }
         QWidget#profileImportField[editing="true"] { border-color: @Focus; }
         QLineEdit#profileImportInput, QLineEdit#profileImportInput[keyboardFocus="true"]:focus {
             min-height: 24px; padding: 3px 0; background: transparent; border: none;
@@ -236,7 +236,7 @@ QPushButton, QToolButton { min-height: @ControlMinimum; padding: 3px 10px; borde
         QPushButton#profileQuickSubmit, QPushButton#importSubscription { min-height: 24px; padding: 3px 10px; border-radius: @RadiusControl; }
         QPushButton#profileQuickSubmit { min-width: 44px; }
         QPushButton#importSubscription { min-width: 37px; }
-        QPushButton#importSubscription:enabled { background: @Window; border-color: @Border; }
+        QPushButton#importSubscription:enabled { background: @Window; border-color: @Track; }
         QPushButton#importSubscription:hover:enabled { background: @Hover; }
         QPushButton#importSubscription:pressed:enabled { background: @Pressed; }
         QPushButton#importSubscription[keyboardFocus="true"]:focus:enabled { border-color: @Focus; }
@@ -257,7 +257,7 @@ QPushButton, QToolButton { min-height: @ControlMinimum; padding: 3px 10px; borde
         QLabel[cardState="true"][tone="warning"] { color: @Warning; }
         QLabel[cardState="true"][tone="error"] { color: @Error; }
         QFrame#proxyReadStatus { background: @Surface; border: 1px solid @Separator; border-radius: @RadiusRow; }
-        QToolButton[profileCardIcon="true"] { padding: 0; background: @Window; border-color: @Border; border-radius: @RadiusRow; }
+        QToolButton[profileCardIcon="true"] { padding: 0; background: @Window; border-color: @Track; border-radius: @RadiusRow; }
         QToolButton[profileCardIcon="true"]:hover:enabled { background: @Hover; }
         QToolButton[profileCardIcon="true"]:pressed:enabled { background: @Pressed; }
         QToolButton[profileCardIcon="true"]:disabled { background: transparent; border-color: @Separator; }

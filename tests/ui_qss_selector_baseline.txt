@@ -1,8 +1,7 @@
-# QSS 选择器基线（棘轮：只减不增）
+# QSS 选择器基线（棘轮：只减不增；条目必须附在本次改动里能解释的来源）
 brand
 currentMember
 homeStatDetails
-include
 localProfileGroup
 localProfileHeading
 overview

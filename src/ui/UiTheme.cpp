@@ -127,8 +127,10 @@ QString styleSheet() {
     sheet.replace("@RadiusGroup",QString::number(design::ShadowrocketStyle::radius.group));
     sheet.replace("@RadiusPanel",QString::number(design::ShadowrocketStyle::radius.panel));
     sheet.replace("@ControlMinimum",QString::number(ControlHeight-8)+"px")
+        .replace("@MinimumTargetContent", QString::number(MinimumTarget - 4))
+        .replace("@MinimumTargetPaddingY", QStringLiteral("1px"))
         .replace("@MinimumTarget", QString::number(MinimumTarget))
-        .replace("@MinimumTargetInner", QString::number(MinimumTarget - 8));
+        .replace("@ControlPaddingX", QString::number(design::ShadowrocketStyle::geometry.panelInset - 2) + QStringLiteral("px"));
     sheet.replace("@NavButtonInnerHeight",QString::number(SidebarItemHeight-2)+"px");
     // Qt's QPushButton style adds its vertical padding to min-height.
     sheet.replace("@HomeControlRowMinimum",QString::number(RowHeight+2)+"px");
