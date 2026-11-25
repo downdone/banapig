@@ -1384,6 +1384,27 @@ private slots:
     // M6：多行控件的高度由 UiTheme::linesHeight 计算，必须跟随字号缩放。
     // 四处使用点（YAML 列表编辑、TUN 排除路由、网站测试详情、流量图）都接在 AppearanceNotifier 上。
     // M6：多行控件高度必须由 UiTheme::linesHeight 计算并跟随字号，不允许写死像素。
+    // M2：策略组选择器过滤无结果时必须给提示，而不是留一块空白。
+    void groupPickerShowsNoMatchHint() {
+        QWidget anchor; anchor.resize(120, 30); anchor.show();
+        GroupPickerPopup picker(&anchor);
+        picker.addChoice(QStringLiteral("香港 01"), false);
+        picker.addChoice(QStringLiteral("日本 02"), false);
+        picker.openBelow(&anchor);
+        QVERIFY(picker.isVisible());
+        auto* query = picker.findChild<QLineEdit*>("groupSearch");
+        auto* empty = picker.findChild<QLabel*>("groupPickerEmpty");
+        QVERIFY(query && empty);
+        QVERIFY(empty->isHidden());
+        query->setText(QStringLiteral("zzz-no-such-group"));
+        QCoreApplication::processEvents();
+        QVERIFY2(empty->isVisible(), "无匹配时应显示提示");
+        query->setText(QStringLiteral("香港"));
+        QCoreApplication::processEvents();
+        QVERIFY2(empty->isHidden(), "有匹配时不应显示提示");
+        picker.close();
+    }
+
     void fixedHeightsFollowTextScale() {
         UiTheme::setPreferences("system", 100);
         const int spacing100 = QFontMetrics(qApp->font()).lineSpacing();

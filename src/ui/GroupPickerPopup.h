@@ -6,6 +6,7 @@
 #include <QFrame>
 #include <QGuiApplication>
 #include <QKeySequence>
+#include <QLabel>
 #include <QLineEdit>
 #include <QListWidget>
 #include <QPainter>
@@ -39,6 +40,13 @@ public:
         choices_->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
         choices_->setIconSize(QSize(16, 16));
         layout->addWidget(choices_);
+        // 过滤后没有任何可见项时必须给出提示，而不是留一块空白（M2）。
+        empty_ = new QLabel(QStringLiteral("没有匹配的策略组"), this);
+        empty_->setObjectName("groupPickerEmpty");
+        empty_->setAlignment(Qt::AlignCenter);
+        empty_->setProperty("secondary", true);
+        empty_->hide();
+        layout->addWidget(empty_);
         connect(query_, &QLineEdit::textChanged, choices_, [this](const QString& text) {
             int visible = 0;
             for (int row = 0; row < choices_->count(); ++row) {
@@ -47,6 +55,7 @@ public:
                 item->setHidden(!matches);
                 visible += matches;
             }
+            empty_->setVisible(!text.trimmed().isEmpty() && visible == 0);
             if (visible) for (int row = 0; row < choices_->count(); ++row)
                 if (!choices_->item(row)->isHidden()) { choices_->setCurrentRow(row); break; }
         });
@@ -109,6 +118,7 @@ protected:
 private:
     QLineEdit* query_ = nullptr;
     QListWidget* choices_ = nullptr;
+    QLabel* empty_ = nullptr;
 };
 
 } // namespace mlash
