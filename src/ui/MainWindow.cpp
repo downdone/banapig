@@ -169,12 +169,16 @@ void MainWindow::updateSidebar() {
 }
 MainWindow::MainWindow(AppController* controller, QWidget* parent) : QMainWindow(parent), controller_(controller), model_(this), filter_(this) {
     setAcceptDrops(true);
+    startupProbeMark("after_base");
     // Use the same bundled Widgets style for the window and its dialogs on Windows.
     WidgetStyle::install();
+    startupProbeMark("after_widgetstyle");
     UiTheme::setPreferences(controller_->settings().appearance,controller_->settings().textScale);
     setWindowTitle("Mlash"); setWindowIcon(TrayController::icon());
+    startupProbeMark("after_icon");
     resize(design::ShadowrocketStyle::fullSidebarWindowWidth,720);
     setMinimumSize(design::ShadowrocketStyle::minimumSidebarWindowWidth,560);
+    startupProbeMark("after_geometry");
 
     auto* central = new QWidget(this); auto* layout = new QHBoxLayout(central);
     startupProbeMark("ctor_start");
@@ -375,6 +379,7 @@ MainWindow::MainWindow(AppController* controller, QWidget* parent) : QMainWindow
     connect(controller_, &AppController::wireGuardChanged, this, &MainWindow::updateState);
     connect(controller_, &AppController::stateChanged, this, &MainWindow::applyWindowChrome);
     connect(controller_,&AppController::stateChanged,this,[this] { UiTheme::setPreferences(controller_->settings().appearance,controller_->settings().textScale); });
+    startupProbeMark("after_prefs");
     connect(controller_, &AppController::profilesChanged, this, &MainWindow::updateProfiles);
     connect(controller_, &AppController::profilesChanged, this, &MainWindow::updateRulesProfiles);
     // 对象被删除时，按它打开的窗口（DNS/节点编辑/代理链）必须一起关闭，

@@ -4,11 +4,14 @@
 #include "profile/SubscriptionDownloader.h"
 #include "profile/WebDavClient.h"
 #include "ui/MainWindow.h"
+#include "ui/UiTheme.h"
 #include "diagnostics/StartupProbe.h"
 #include "ui/ViewIds.h"
 #include <QApplication>
 #include <QElapsedTimer>
 #include <QFile>
+#include <QLabel>
+#include <QFontDatabase>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
@@ -54,6 +57,30 @@ void PerfGuiTests::measureGuiFootprint() {
     const auto appFloor = processCounters(appPid);
     const double appFloorMiB = appFloor.ok ? appFloor.data.value("private_bytes").toDouble() / 1048576.0 : -1.0;
 
+    if (qEnvironmentVariableIntValue("MLASH_STAGE_EXPERIMENT")) {
+        // 隔离实验：分别量化"全局样式表"与"首次中文字形"的成本
+        startupProbeReset();
+        startupProbeMark("experiment_start");
+        // 隔离实验 4：内置字体与主题安装的成本
+        startupProbeMark("before_theme_install");
+        UiTheme::install();
+        startupProbeMark("after_theme_install");
+        QFontDatabase::addApplicationFont(":/fonts/NotoSansSC-variable.ttf");
+        startupProbeMark("after_raw_font_add");
+        qApp->setStyleSheet(UiTheme::styleSheet());
+        startupProbeMark("after_stylesheet");
+        auto* probe = new QLabel(QStringLiteral("代理节点 规则 延迟 测试"));
+        probe->setAttribute(Qt::WA_DontShowOnScreen);
+        probe->show();
+        QCoreApplication::processEvents();
+        startupProbeMark("after_label_show");
+        probe->grab();
+        startupProbeMark("after_label_render");
+        delete probe;
+        QCoreApplication::processEvents();
+        startupProbeMark("after_label_delete");
+    }
+
     QTemporaryDir data;
     QVERIFY(data.isValid());
     const auto path = data.filePath("perf-gui.yaml");
@@ -88,7 +115,6 @@ void PerfGuiTests::measureGuiFootprint() {
     };
     mergeStage(stage("after_import"));
 
-    startupProbeReset();
     MainWindow window(&controller);
     mergeStage(stage("after_window_ctor"));
     window.resize(1000, 700);
