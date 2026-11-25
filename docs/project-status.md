@@ -82,3 +82,11 @@ C 项的评估结论：`hotkeys` 不需要类型迁移。它的校验（`parseHo
 - macOS arm64 开发预览的阶段记录见[历史状态](archive/project-status-history.md#已完成历史)。平台能力以兼容矩阵为准。
 
 已实现范围见[总体架构](architecture.md)、[交互契约](ui-interactions.md)及[需求映射](requirements-traceability.md)。历史阶段进展在[历次实施记录](archive/project-status-history.md)。
+
+## 性能债务（已登记，未实现）
+
+| 项 | 现状 | 影响 | 计划 |
+|---|---|---|---|
+| `release_gate.py` 的 `performance` 检查 | **无生产者**：没有任何工件能通过 `qualification_summary` 满足 `private_mib_p95 ≤ 55` 等判据 | 发布资格永远 block | `docs/design/performance-audit-plan.md` 的 A4 |
+| `release_gate.py` 的 `comparison` 检查 | 同上，`same_core_config_os`/`cold_start_measured` 无产出 | 无法证明"融合更省" | 同方案 `fusion.*` 三项 |
+| 运行时探针 | `runtime_probes.implemented=false` | 只有静态基线 | 同方案 A1–A3 |
