@@ -1,5 +1,13 @@
 # 验证报告
 
+## UI 精细化修复 · 批次 C 完成（M2-b 策略组选择器无匹配提示）
+
+- **改动**：`GroupPickerPopup` 增加居中提示 `groupPickerEmpty`，仅在"有搜索词且可见项为 0"时显示，恢复匹配后隐藏。
+- **用例** `groupPickerShowsNoMatchHint`：先断言初始隐藏 → 输入不存在的关键词显示 → 换成能匹配的关键词后隐藏。
+- **M2-c（网站测试页同屏重复原因）复核为已正确**：`WebsiteTestsPage` 的 `reason` 在 `setupVisible` 时本就置空，
+  只有 setup 隐藏时才把内核状态写进进度行，不存在重复展示。与 M4 的 `ElidedLabel` 一样，属审计判断过时。
+- **全量**：`ui_components`、`proxy_edits_tests`、`architecture_metrics` 均通过；基线已按实际增长刷新。
+
 ## UI 精细化修复 · 批次 C（M6 固定高随字号 + M2-a 空态与无匹配）
 
 2026-11-25。
