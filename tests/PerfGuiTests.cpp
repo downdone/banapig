@@ -5,6 +5,7 @@
 #include "profile/WebDavClient.h"
 #include "ui/MainWindow.h"
 #include "ui/UiTheme.h"
+#include "ui/UiIcons.h"
 #include "diagnostics/StartupProbe.h"
 #include "ui/ViewIds.h"
 #include <QApplication>
@@ -12,6 +13,8 @@
 #include <QFile>
 #include <QLabel>
 #include <QFontDatabase>
+#include <QFontMetrics>
+#include <QPainterPath>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
@@ -65,6 +68,23 @@ void PerfGuiTests::measureGuiFootprint() {
         startupProbeMark("before_theme_install");
         UiTheme::install();
         startupProbeMark("after_theme_install");
+        {
+            const auto font = UiTheme::bodyFont();
+            qInfo("fontMetricsCheck family=%s pointSize=%.1f advance=%d",
+                  qPrintable(font.families().join(',')),
+                  font.pointSizeF(),
+                  QFontMetrics(font).horizontalAdvance(QString::fromUtf8("代理节点 规则 延迟 测试 500")));
+        }
+        // 区分"字体引擎实例化"与"字形位图"：只做度量，不绘制
+        startupProbeMark("before_metrics");
+        { volatile int width = QFontMetrics(UiTheme::bodyFont()).horizontalAdvance(QString::fromUtf8("代理节点规则延迟")); Q_UNUSED(width); }
+        startupProbeMark("after_metrics");
+        {
+            QFont f = UiTheme::bodyFont();
+            QPainterPath path;
+            path.addText(0, 20, f, QString::fromUtf8("代理节点规则延迟测试"));
+            startupProbeMark("after_glyph_path");
+        }
         QFontDatabase::addApplicationFont(":/fonts/NotoSansSC-variable.ttf");
         startupProbeMark("after_raw_font_add");
         qApp->setStyleSheet(UiTheme::styleSheet());
@@ -115,6 +135,22 @@ void PerfGuiTests::measureGuiFootprint() {
     };
     mergeStage(stage("after_import"));
 
+    if (qEnvironmentVariableIntValue("MLASH_STAGE_QSS_EARLY")) {
+        // 实验：在控件创建之前应用全局样式表，避免控件被 polish 两次
+        qApp->setStyleSheet(UiTheme::styleSheet());
+        startupProbeMark("after_early_stylesheet");
+    }
+    if (qEnvironmentVariableIntValue("MLASH_STAGE_ICONS")) {
+        startupProbeMark("before_icons");
+        int count = 0;
+        for (int glyph = 0; glyph < 40; ++glyph) {
+            UiIcons::icon(UiIcons::Glyph(glyph), UiTheme::Ink);
+            UiIcons::icon(UiIcons::Glyph(glyph), UiTheme::Secondary);
+            count += 2;
+        }
+        startupProbeMark("after_icons");
+        qInfo("icons generated: %d", count);
+    }
     MainWindow window(&controller);
     mergeStage(stage("after_window_ctor"));
     window.resize(1000, 700);

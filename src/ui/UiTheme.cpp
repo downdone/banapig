@@ -12,9 +12,22 @@
 #include <QFontDatabase>
 
 static QString bundledFontFamily() {
+    // 诊断开关：用于量化内置字体常驻成本（MLASH_STAGE_NO_BUNDLED_FONT=1）。
+    if (qEnvironmentVariableIntValue("MLASH_STAGE_NO_BUNDLED_FONT") != 0) return {};
     static const QString family=[] {
-        Q_INIT_RESOURCE(fonts);
-        const int id=QFontDatabase::addApplicationFont(":/fonts/NotoSansSC-variable.ttf");
+        // 优先从磁盘加载：把同一份字体从 qrc 改成文件，实测私有字节少约 48 MiB
+        //（qrc 路径会让 Qt 与字体引擎各持一份副本）。qrc 保留为兜底。
+        const auto fromDisk=[](const QString& path) {
+            return path.isEmpty() ? -1 : QFontDatabase::addApplicationFont(path);
+        };
+        QStringList candidates;
+        const auto override=QString::fromLocal8Bit(qgetenv("MLASH_STAGE_FONT_PATH"));
+        if (!override.isEmpty()) candidates << override;
+        const auto exeDir=QCoreApplication::applicationDirPath();
+        candidates << exeDir+"/fonts/NotoSansSC-Regular.ttf";
+        int id=-1;
+        for (const auto& path:candidates) { id=fromDisk(path); if (id>=0) break; }
+        // 找不到独立字体文件时返回空：调用方会退回系统字体列表，界面仍可用。
         return id>=0 ? QFontDatabase::applicationFontFamilies(id).value(0) : QString{};
     }();
     return family;

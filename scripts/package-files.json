@@ -17,7 +17,8 @@
     "Qt6Widgets.dll",
     "styles/qmodernwindowsstyle.dll",
     "tls/qcertonlybackend.dll",
-    "tls/qschannelbackend.dll"
+    "tls/qschannelbackend.dll",
+    "fonts/NotoSansSC-Regular.ttf"
   ],
   "assets": [
     {
