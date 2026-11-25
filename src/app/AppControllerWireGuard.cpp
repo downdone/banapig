@@ -28,12 +28,11 @@ SessionGate AppController::sessionGate() const {
 }
 
 void AppController::configureWireGuardObservationForTests(const QJsonObject& observation) {
-    wireGuardObservationForTests_ = observation;
-    hasWireGuardObservationForTests_ = true;
+    wireGuardObservationForTests_=observation;
+    hasWireGuardObservationForTests_=true;
 }
 
 QJsonObject AppController::wireGuardObservation() const {
-    if (hasWireGuardObservationForTests_) return wireGuardObservationForTests_;
     auto seen=wireGuard_.observation();
     seen["active"]=wireGuard_.active();
     seen["cleanup_pending"]=sessionGate().cleanupPending();
@@ -42,6 +41,11 @@ QJsonObject AppController::wireGuardObservation() const {
     seen["error"]=wireGuardError_;
     seen["sampled_at"]=wireGuardSample_;
     seen["connect_block"]=wireGuardConnectBlock();
+    // 测试缝只覆盖指定键，不跳过上面的合并：否则这段主干在测试里永不执行（VP7）。
+    if (hasWireGuardObservationForTests_) {
+        for (auto it=wireGuardObservationForTests_.constBegin();it!=wireGuardObservationForTests_.constEnd();++it)
+            seen[it.key()]=it.value();
+    }
     return seen;
 }
 

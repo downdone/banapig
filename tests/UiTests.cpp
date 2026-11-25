@@ -97,6 +97,25 @@ private slots:
     // 隧道运行中必须显示"已连接"：这条用例专门拦"读错观测源"导致恒为未连接的错误。
     // Peer 编号是 one-based：缺 peer_id 时也必须从 1 开始，不能显示 Peer 0。
     // 有配置但未运行的隧道必须投影成"已配置"，而不是"未配置"。
+    // 合并视图的每个注入键都必须真的被读取：只注入一个键，其余仍来自真实状态。
+    void observationKeysReachTheProjection() {
+        QTemporaryDir data; QVERIFY(seedDashboardFixture(data.path()));
+        AppController controller(data.path(),true);
+        controller.configureWireGuardObservationForTests(
+            QJsonObject{{"phase","connecting"},{"error","boom"},{"connect_block","需先安装服务"}});
+        QSignalSpy initialized(&controller,&AppController::initialized);
+        controller.initialize(); QTRY_COMPARE(initialized.size(),1);
+        // phase 生效：正在连接
+        QVERIFY(controller.tunnelLink().has_value());
+        QCOMPARE(controller.tunnelLink()->session, LinkSession::Starting);
+        QCOMPARE(controller.tunnelDetail().phase, QStringLiteral("connecting"));
+        // error / connect_block 也真的进了详情，而不是被丢掉
+        QCOMPARE(controller.tunnelDetail().error, QStringLiteral("boom"));
+        QCOMPARE(controller.tunnelDetail().blockedReason, QStringLiteral("需先安装服务"));
+        // 未注入的键仍取自真实状态（此处无配置 → 空）
+        QVERIFY(controller.tunnelDetail().profileId.isEmpty());
+    }
+
     void configuredButIdleTunnelProjectsAsConfigured() {
         QTemporaryDir data; QVERIFY(data.isValid());
         const QByteArray source =

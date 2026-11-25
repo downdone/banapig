@@ -1,4 +1,5 @@
-# VP3 豁免：逐字段比较是有意的（比较两个不同来源的对象，整体不可直接比较）。
-# 每行写文件名，行尾写理由。新增豁免必须在评审里说明。
-BackupTests.cpp        # restored 与 current 是两份独立快照，逐字段比较是断言点本身
-OfficialCoreTests.cpp  # c 与 settings 来自不同来源，逐字段对齐有意
+# VP3 豁免：必须是「文件:左/右」，整文件豁免不算（会让新增违例自动通过）。
+# 每行行尾写理由；新增豁免要在评审里说明。
+BackupTests.cpp:restored/current            # 两份独立快照，逐字段比较就是断言点本身
+BackupTests.cpp:copy/profile               # 断言副本必须与原配置不同（id/candidate/active）
+OfficialCoreTests.cpp:c/settings            # 同一 corePath 在两次失败操作下的不变性断言

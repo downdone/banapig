@@ -349,7 +349,7 @@ static QByteArray runnableYaml(int mixed, int api, bool crash = false) {
 }
 void EngineTests::settingsRoundTrip() {
     Settings settings; settings.mixedPort = 19001; settings.desiredProxy = true; settings.activeProfile = newId();
-    const auto copy = Settings::fromJson(settings.toJson()); QCOMPARE(copy.mixedPort, settings.mixedPort); QCOMPARE(copy.desiredProxy, true); QCOMPARE(copy.activeProfile, settings.activeProfile);
+    const auto copy = Settings::fromJson(settings.toJson()); QCOMPARE(copy, settings);  // 整体比较：逐字段比会漏掉新增字段
     auto object = settings.toJson(); object["mixed_port"] = -1; QCOMPARE(Settings::fromJson(object).mixedPort, 17890);
     QVERIFY(Settings::fromJson(QJsonObject{}).lightweight); settings.lightweight = false; QVERIFY(!Settings::fromJson(settings.toJson()).lightweight);
 }

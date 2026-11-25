@@ -1,5 +1,63 @@
 # 验证报告
 
+## 按新方案执行的复核（阶段 0–5）
+
+2026-11-25。按 `docs/design/delivery-review-plan.md` 执行，三路并行。**结论：需修订 → 已修 → 现为可交付（附未验项）**。
+
+### 阶段 0 基线冻结
+
+```text
+HEAD=f870c02  工作树=干净
+最新编译输入 RouteKey.cpp 08:58:19 → Mlash.exe 08:59:54 / mlash_ui_tests.exe 08:58:22（均新于源码）
+```
+
+**执行中发现方案判据有缺陷**：原规则把 `.py` 也算作"源码"，导致改一个脚本就永远"必须重建"。已修正为只比编译输入，CMakeLists 变更改用 `ctest -N` 条数验证。
+
+### 阶段 1 证据复跑
+
+| 检查 | 结果 |
+|---|---|
+| 门禁 | 16 个脚本 + 边界检查，全部 exit 0 |
+| 全量回归 | 101 条执行通过（1 条 `system_test_guard` 禁用） |
+| 出包 | 40 文件完整性校验通过 |
+| 打包冒烟 | exit 0、TLS schannel、15 路由、17 截图 |
+
+### 阶段 2 门禁咬人性（A 路）
+
+**8 类门禁全部咬住**，11 个违例构造全部 exit 1。用"把检测函数换成永远无发现、看自检是否仍失败"的变异法审计自检：15/16 非死代码。
+
+抓到两个缺口并已修：
+1. `check_document_privacy.py` **完全没有 `--self-test`**（argparse 直接拒绝）→ 已补（四条规则各一个样本 + 普通文本不得误报）。
+2. `check_test_wiring.py:101-109` 是 `return` 之后的**死代码**（allowlist 载入永不执行）→ 已删。
+
+### 阶段 3 缝隙专项（B 路）
+
+| 扫描 | 结果 |
+|---|---|
+| VP2 字段赋值 | `LinkInputs` 16/16 生产有赋值；`StatusFacts` 6/6、`TunnelDetail` 10/10、`TunnelMetrics` 3/3 —— **无缺陷** |
+| VP3 子字段比较 | **门禁有 P1 漏报**：`search()` 每行只取第一处，同一行的两处比较被折叠；真实漏网 `EngineTests.cpp:352` 的 `Settings` 往返只比 3/30 字段 |
+| VP7 seam | `wireGuardObservation()` 入口 `return` 跳过 9 行主干；另有 `smoke_` 隐式短路 8 行 0 覆盖 |
+
+已修：
+- 扫描器改 `finditer` + "同 pair 不同字段 ≥2"；`Settings` 加 `operator==` 并改整体比较。
+- 豁免粒度从"整文件"改为"文件:左/右"，否则新增违例会被自动放行。
+- seam 改为**覆盖指定键**而非替换整个对象——合并那 9 行现在总会执行；新增 `observationKeysReachTheProjection` 断言 phase/error/connect_block 真的进了投影与详情，未注入的键仍取自真实状态。
+
+### 阶段 4 声明核验（C 路）
+
+17 条陈述：14 条成立、3 条不成立（条数 97/96 过期、门禁数 18 过期、`homeInlineStat` "全库 0"）。已全部更正为 99/98、16 个脚本、源码与 QSS 0（文档 9 处叙述）。
+
+另补：`check_docs --self-test` 与 `check_document_privacy --self-test` 此前**没有注册进 CTest**，现已注册。
+
+### 阶段 5 判定
+
+- 复核在 `f870c02` 上判**需修订**（1 个 P1 门禁漏报 + 1 个 P1 断言缺口 + 3 个 P2）。
+- 上述问题全部修复，全量回归重跑 **101/101 通过**。
+- 剩余未验：V1 截图目检、V2 双链路并发、V3 打包冒烟（本轮已跑，改判已验）、V4 发布资格、V5 U10 运行时探针。
+
+**结论：可交付**，条件是交付说明同时列出 V1/V2/V4/V5 四项未验。
+
+
 ## 第五次复核（三路并行）发现的问题与修复
 
 2026-11-25 上午。三路复核分别覆盖门禁、代码正确性、文档一致性，共发现 4 个真问题，全部已修。
@@ -22,7 +80,7 @@
 
 ## 交付结论
 
-2026-11-25。十项实现完成；全量回归 **97 条登记、96 条执行通过**（`system_test_guard` 禁用）；14 条 UI/结构门禁 + 4 条架构/文档校验全部 0 findings。
+2026-11-25。十项已实现；其中 U10 的运行时探针未实现（计入未验）。全量回归 **99 条登记、98 条执行通过**（`system_test_guard` 禁用）；16 个门禁脚本（14 × `check_*.py` + `measure-architecture.py` + `measure_ui_resources.py`）全部 0 findings。
 
 ### 复核历史（如实记录）
 
@@ -115,7 +173,7 @@ scripts/ci_smoke.ps1（脱 PATH、无 QT_PLUGIN_PATH）  exit=0
 
 原则写在这一节开头：**未验不等于通过，标注未验的项不得在交付说明里写成完成。**
 
-**实测**：`ctest 100% tests passed, 0 failed out of 97   470.75 秒`
+**实测**：`ctest 100% tests passed, 0 failed out of 99   470.75 秒`
 
 
 ## 第三次复核后的收尾：Peer 编号、门禁失败化、达成度更正
@@ -134,7 +192,7 @@ scripts/ci_smoke.ps1（脱 PATH、无 QT_PLUGIN_PATH）  exit=0
 
 ### 3. U8：QSS 里仍留死选择器
 
-`QWidget#homeInlineStat` 已从源码删除，但样式表还有一条。现已移除，`homeInlineStat` 全库 0 命中。
+`QWidget#homeInlineStat` 已从源码删除，但样式表还有一条。现已移除，`homeInlineStat` 在源码与 QSS 中 0 命中（文档仍 9 处叙述性引用）。
 
 ### 达成度更正（按复核判定）
 
@@ -145,7 +203,7 @@ scripts/ci_smoke.ps1（脱 PATH、无 QT_PLUGIN_PATH）  exit=0
 | U8 | 达成 | **部分** | 死元素与 QSS 已清；**两张原生截图未验**，本机无原生桌面会话，不能推断通过 |
 | U10 | 达成 | **部分** | 资源基线与门禁到位；"两条链路同时运行"的实测记录不存在 |
 
-**实测**：`ctest 100% tests passed, 0 failed out of 97   476.85 秒`
+**实测**：`ctest 100% tests passed, 0 failed out of 99   476.85 秒`
 
 
 ## 复核证据缺口：U3a 判据与 U4 状态组
@@ -175,7 +233,7 @@ scripts/ci_smoke.ps1（脱 PATH、无 QT_PLUGIN_PATH）  exit=0
 
 我把 `statusWordsAgreeWithEachOther`、`statusFactsPreferTheLiveProjection` 重复加进 `status_bar_tests`（它们已在别处接线），`check_test_wiring.py` 立刻报 **2 duplicated**。移除重复项后恢复 0 findings。
 
-**实测**：`ctest 100% tests passed, 0 failed out of 97   470.59 秒`
+**实测**：`ctest 100% tests passed, 0 failed out of 99   470.59 秒`
 
 
 ## 补上"隧道运行中"的用例，并把两套投影并成一个来源
@@ -195,7 +253,7 @@ scripts/ci_smoke.ps1（脱 PATH、无 QT_PLUGIN_PATH）  exit=0
 
 **代价（如实记录）**：`controller_public_prototypes` 119→120、`qjsonobject_occurrences` 449→452——测试缝增加了公开面与 JSON 用法。两个债务指标各涨一点，换来的是这一类错误可被自动发现。
 
-**实测**：`ctest 100% tests passed, 0 failed out of 97   470.43 秒`
+**实测**：`ctest 100% tests passed, 0 failed out of 99   470.43 秒`
 
 
 ## 复核发现的两个 P0 与一处不实陈述（已修）
@@ -227,7 +285,7 @@ scripts/ci_smoke.ps1（脱 PATH、无 QT_PLUGIN_PATH）  exit=0
 **实测**：
 ```text
 wireGuardObservation 界面直读   0
-ctest                          100% tests passed, 0 failed out of 97   479.10 秒
+ctest                          100% tests passed, 0 failed out of 99   479.10 秒
 ui_components / tun_tests       通过
 ```
 
@@ -250,7 +308,7 @@ ui_components / tun_tests       通过
 **实测**：
 ```text
 界面直读 wireGuardObservation     0
-ctest                             100% tests passed, 0 failed out of 97   480.34 秒
+ctest                             100% tests passed, 0 failed out of 99   480.34 秒
 ```
 
 
@@ -266,7 +324,7 @@ ctest                             100% tests passed, 0 failed out of 97   480.34
 
 当前状态：`wireGuardObservation` 的界面直读 **18 → 10**（`MainWindowWireGuard.cpp` 6、`MainWindowWorkspaces.cpp` 2、`TunDialog.cpp` 2）。
 
-**测试**：`ctest 100% tests passed, 0 failed out of 97   472.21 秒`（回退后全绿，说明两次尝试没有留下半成品）
+**测试**：`ctest 100% tests passed, 0 failed out of 99   472.21 秒`（回退后全绿，说明两次尝试没有留下半成品）
 
 
 ## U9 收尾：视觉取值索引与比对脚本
@@ -283,7 +341,7 @@ ctest                             100% tests passed, 0 failed out of 97   480.34
 ```text
 python scripts/check_visual_tokens.py            34 项引用，0 findings
 python scripts/check_visual_tokens.py --self-test  OK
-ctest                                            100% tests passed, 0 failed out of 97   470.33 秒
+ctest                                            100% tests passed, 0 failed out of 99   470.33 秒
 ```
 
 

@@ -33,10 +33,35 @@ def inspect(name, data):
     return [(name, rule) for rule, pattern in RULES.items() if pattern.search(content)]
 
 
+def self_test() -> int:
+    """自检：每条规则都要能抓到一个样本，且普通文本不得误报。"""
+    samples = {
+        'absolute-workstation-path': 'see C:/Users/someone/project/file.txt for details',
+        'user-profile-path': 'stored under \\Users\\someone\\AppData\\Local',
+        'clipboard-attachment': 'attached codex-clipboard-0123456789abcdef',
+        'personal-email': 'contact someone@gmail.com please',
+    }
+    problems = []
+    for rule, sample in samples.items():
+        if not inspect('sample.md', sample.encode()):
+            problems.append(f'规则未命中样本：{rule}')
+    if inspect('clean.md', '普通文本，没有私有标识。'.encode()):
+        problems.append('普通文本被误报')
+    for line in problems:
+        print(line, file=sys.stderr)
+    if problems:
+        return 1
+    print('Document privacy self-test: OK')
+    return 0
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--archive', type=Path, action='append', default=[])
+    parser.add_argument('--self-test', action='store_true')
     args = parser.parse_args()
+    if args.self_test:
+        return self_test()
     failures = []
     count = 0
     if args.archive:

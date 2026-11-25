@@ -83,6 +83,7 @@ struct Settings {
     QJsonObject localBackup;
     QJsonObject toJson() const;
     static Settings fromJson(const QJsonObject& object);
+    bool operator==(const Settings& other) const = default;
 };
 struct Profile {
     QString id, name, sourceType, source, candidate, active, lastGood, updated;

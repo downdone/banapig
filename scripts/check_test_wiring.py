@@ -99,15 +99,6 @@ def check_deref(root: Path, baseline_path: Path) -> list[str]:
     elif actual < baseline:
         print(f"提示：findChild(...)-> 已降到 {actual}，可用 --write-deref-baseline 收紧棘轮", file=sys.stderr)
     return problems
-    if not path.is_file():
-        return set()
-    allowed = set()
-    for line in path.read_text(encoding="utf-8").splitlines():
-        line = line.split("#", 1)[0].strip()
-        if line:
-            allowed.add(line)
-    return allowed
-
 
 def load_ratchet(path: Path) -> set[str]:
     if not path.is_file():

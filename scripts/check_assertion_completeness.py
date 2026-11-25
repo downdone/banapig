@@ -27,18 +27,18 @@ def scan(root: Path) -> list[str]:
     findings: list[str] = []
     for path in sorted((root / "tests").glob("*.cpp")):
         text = path.read_text(encoding="utf-8", errors="replace")
-        pairs: dict[tuple[str, str], list[int]] = {}
+        pairs: dict[tuple[str, str], list[tuple[int, str]]] = {}
         for n, line in enumerate(text.splitlines(), 1):
-            match = FIELD_COMPARE.search(line)
-            if not match:
-                continue
-            left, right = match.group(1), match.group(3)
-            pairs.setdefault((left, right), []).append(n)
-        for (left, right), lines_hit in pairs.items():
-            if len(lines_hit) >= 2:
+            # 同一行可能写了两处比较，必须 finditer 而不是 search。
+            for match in FIELD_COMPARE.finditer(line):
+                left, right = match.group(1), match.group(3)
+                pairs.setdefault((left, right), []).append((n, match.group(2)))
+        for (left, right), hits in pairs.items():
+            # 同一字段比较两次不算"拆字段"；不同字段各一次（含同一行）才是。
+            if len({field for _, field in hits}) >= 2:
                 findings.append(
-                    f"{path.name}: {left} 与 {right} 被逐字段比较 {len(lines_hit)} 次"
-                    f"（首见第 {lines_hit[0]} 行），应比较整个结构体")
+                    f"{path.name}: {left} 与 {right} 被逐字段比较 {len(hits)} 次"
+                    f"（首见第 {hits[0][0]} 行），应比较整个结构体")
     return findings
 
 
@@ -53,7 +53,15 @@ def allowed(root: Path) -> set[str]:
 def run(root: Path) -> int:
     findings = scan(root)
     keep = allowed(root)
-    findings = [f for f in findings if f.split(":", 1)[0] not in keep]
+    # 豁免按「文件:左变量/右变量」精确匹配，整文件豁免会让新增违例自动通过。
+    kept = []
+    for finding in findings:
+        name = finding.split(":", 1)[0]
+        pair = finding.split(": ", 1)[1].split(" 被逐字段比较")[0].replace(" 与 ", "/")
+        if f"{name}:{pair}" in keep:
+            continue
+        kept.append(finding)
+    findings = kept
     for line in findings:
         print(line, file=sys.stderr)
     print(f"Assertion completeness: {len(findings)} findings")

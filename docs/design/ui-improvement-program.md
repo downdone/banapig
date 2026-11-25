@@ -204,11 +204,11 @@
 
 ### U8 死元素与入口收敛
 
-**依据**：`homeInlineStat` 永久隐藏（`WorkflowDepthTests.cpp:405,411` 依赖其存在）、`statusDot_` 0×0、`proxyModes_` 从未填充、`proxyMasterSwitch_` 从未创建、**`sidebarStatus` 整块永久隐藏**（`MainWindow.cpp:214`，但 `MainWindowState.cpp:143-153` 仍更新，`TunTests.cpp:190`、`UiTests.cpp:2534,2555` 有断言）。
+**依据**：`homeInlineStat` 永久隐藏（`WorkflowDepthTests.cpp:405,411（改动前）` 依赖其存在）、`statusDot_` 0×0、`proxyModes_` 从未填充、`proxyMasterSwitch_` 从未创建、**`sidebarStatus` 整块永久隐藏**（`MainWindow.cpp:214`，但 `MainWindowState.cpp:143-153` 仍更新，`TunTests.cpp:190`、`UiTests.cpp:2534,2555` 有断言）。
 
 **决定**：数据容器**不新增一级入口**，保持工作区页签；但代理工作区内四个页签始终可见（隧道工作区仍隐藏"连接"，因无意义），写入 `ui-interactions.md`。
 
-**措施**：删除 5 处死元素（含 `sidebarStatus`）及 `TunTests.cpp:190`、`UiTests.cpp:2534-2569`、`WorkflowDepthTests.cpp:405,411` 的对应断言；隧道段按"存在隧道配置"显示。
+**措施**：删除 5 处死元素（含 `sidebarStatus`）及 `TunTests.cpp:190`、`UiTests.cpp:2534-2569`、`WorkflowDepthTests.cpp:405,411（改动前）` 的对应断言；隧道段按"存在隧道配置"显示。
 
 **效果**：死元素 5→0；无配置时一级可点导航 9→8（隐藏隧道选择，链接共享）。
 
@@ -299,5 +299,6 @@
 | V1 | 部分验 | **原生外观截图**（U8）：打包产物在原生平台（`windows` 插件）冒烟时产出 **17 张**截图，非离屏渲染 | 截图存在但**目检未做**（本轮模型不支持读图）；需人眼确认后转为"已验" |
 | V2 | 未验 | **两条链路同时运行**的资源实测（U10）：静态基线与棘轮到齐，并发场景无实测记录 | 记为未验，需真机并发运行 |
 | V3 | **已验** | **打包产物冒烟**（U7）：`scripts/package.ps1` 出包（40 文件完整性校验）→ `scripts/ci_smoke.ps1` 在脱 PATH 环境实跑 | exit=0；TLS `schannel` 可用；15 条路由与 `smoke-units.json` 一致；17 张截图 |
+| V5 | 未验 | **U10 运行时探针未实现**：资源预算只有静态基线与棘轮 | 计入未验，不写"达成" |
 | V4 | 未验 | 发布资格（release-qualified）整体状态：Windows 构建与自动化测试为真跑，其余平台与真机项未跑 | 交付说明须区分"已跑"与"未跑" |
 
