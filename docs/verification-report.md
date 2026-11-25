@@ -1,5 +1,39 @@
 # 验证报告
 
+## UI 精细化修复 · 批次 B（H2 命中区 + M4 禁用态）
+
+2026-11-25。延续"先红后绿、一点一提交"。
+
+### H2 命中区 ≥32
+
+- **RED**：新增 `interactiveTargetsMeetMinimum`（遍历可见的图标型按钮，用**实际几何**而非 `minimumSizeHint`），首轮列出 5 处违规：
+  `windowMinimize/Maximize/Close 30×28`、`systemProxy 62×28`、`homeConnectivityTest 42×30`。
+- **改法**：新增 `UiTheme::MinimumTarget=32` 与 QSS `@MinimumTarget`/`@MinimumTargetInner` 替换；
+  窗口按钮 `30×28→32×32`；`ProxySwitch::sizeHint` 高度 `max(28,26+2)=28 → max(32,26+6)=32`；
+  连通性按钮用 QSS `28 内容 + 2 padding + 2 border = 32`（**恰好放进行高 36**，保持卡片密度）。
+- **两次连带回归（都修好）**：行高从 36 涨到 38 撑破 `homeControlCard ≤124`；按钮总高 40 超出父行 36。
+  修法是**行高改为 token 驱动**（`max(RowHeight, MinimumTarget+4)=36`）、行内边距 3→2。
+- **GREEN**：`interactiveTargetsMeetMinimum`、`flat_workspace_tests`、`appearance_tests` 均通过。
+
+### M4 禁用态
+
+- **RED**：新增 `disabledControlsUseDisabledColour`，按"深色像素中出现最多的颜色"取文字主体色。
+- **实测修正**：复核称"`ElidedLabel` 忽略 Disabled 组"**不成立**——它的禁用色实测就是 `#989ca5`（Disabled token），
+  因为 `palette().color(QPalette::WindowText)` 会按控件状态解析。真正不合规的是 `MenuPushButton`：
+  禁用态文字与箭头用 `Secondary`（`#5d5d66`），已改为 `UiTheme::Disabled`。
+- **GREEN**：启用态 `#1c1c1e`（Ink）、禁用态 `#989ca5`（Disabled），两者都与 token 完全一致。
+
+### 批次 B 集成验证
+
+```text
+全量 ctest                100% tests passed, 0 failed out of 105   483.42 s
+冒烟 Mlash.exe --smoke-test  exit=0，17 张截图（build/verify/shots-B）
+```
+
+### 未做
+
+- 命中区与禁用态的**视觉目检**未做（本机无可用视觉模型，截图留待人工确认）。
+
 ## UI 精细化修复 · 批次 A（H1 抽屉渲染 + H3 读屏名）
 
 2026-11-25。按 `docs/design/ui-detail-audit.md` 与修复方案执行，**每点先写 RED、再改、一点一提交**。
