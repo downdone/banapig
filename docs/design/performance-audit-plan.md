@@ -5,6 +5,29 @@
 
 依据（逐行可核对）：`scripts/release_gate.py`、`scripts/qualification_summary.py`、`src/main.cpp`、`src/diagnostics/QualificationRun.*`、`src/platform/windows/ProcessMetrics.cpp`、`src/platform/windows/ProxyCoordinator.cpp`、`src/platform/windows/TunNative.cpp`。
 
+## 事实核对表
+
+本表把方案里**引用既有代码的每一条事实**绑定到可执行核对。`scripts/check_doc_claims.py` 逐行验证；
+数值抄错、接口不存在、能力判断错误都会在此失败。**新增断言必须进表，否则等于没被核对。**
+
+| 断言 | 核对 | 期望 |
+|---|---|---|
+| 资格模式禁止写系统代理 | line:src/diagnostics/QualificationRun.cpp:27 | writeProxy |
+| 资格模式看门狗 45 秒 | line:src/diagnostics/QualificationRun.cpp:58 | 45000 |
+| 默认平台不支持 TUN 服务 | line:src/platform/PlatformServices.h:31 | tunServiceInfo |
+| processMetrics 用 QUERY_INFORMATION 取句柄 | line:src/platform/windows/ProcessMetrics.cpp:15 | PROCESS_QUERY_INFORMATION |
+| 托盘交互阈值 ≤ 100 ms | line:scripts/release_gate.py:85 | > 100 |
+| 客户端私有内存上限 55 MiB | line:scripts/release_gate.py:57 | > 55 |
+| 托盘空闲 CPU 上限 0.5% | line:scripts/release_gate.py:57 | .5 |
+| 内核就绪上限 5000 ms | line:scripts/release_gate.py:57 | 5000 |
+| CPU 百分比按逻辑核数归一 | line:scripts/qualification_summary.py:71 | logical |
+| 十分钟证据门槛 ≥600 秒 | line:scripts/qualification_summary.py:75 | >= 600 |
+| 增长判据含"首末四分位差 ≤8 MiB" | line:scripts/qualification_summary.py:79 | last_vs_first_quarter_mib |
+| 源码中没有 frameSwapped 信号 | grep:src:frameSwapped | 0 |
+| 源码中没有显式 timeBeginPeriod | grep:src:timeBeginPeriod | 0 |
+| 现有 CLI 是 --qualification-seconds | line:src/main.cpp:56 | qualification-seconds |
+| 资格运行要求 data-dir 与报告路径 | line:src/main.cpp:63 | qualification-report |
+
 ## 一、能力边界（先说做不到什么）
 
 | 限制 | 证据 | 后果 |
