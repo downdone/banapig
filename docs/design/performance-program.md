@@ -1,5 +1,7 @@
 # 性能优化方案
 
+> 本文件是切片与顺序；具体测什么、怎么测、多少算劣化见 [全面审核方案](performance-audit-plan.md)。
+
 产品目的是"把多个内核融合在一个软件里，减少实例、维护成本、内存与 CPU 开销"。性能不是附加项，是这个目的的**直接度量**。
 
 本方案遵循 `docs/engineering.md` 的七阶段流程与原则 1–6，验证纪律遵循 `docs/engineering/delivery-principles.md`（VP1–VP10）。
