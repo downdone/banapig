@@ -2461,9 +2461,10 @@ private slots:
         QVERIFY(QFile::exists(corePath)); QTemporaryDir data;
         auto platform = createPlatformServices(); ProfileStore store(data.path(), platform); QVERIFY(store.load().result.ok);
         Settings settings; settings.corePath = corePath; settings.startCore = false; settings.desiredProxy = false;
-        QTcpServer reservation;
-        for (int attempt = 0; attempt < 100; ++attempt) if (reservation.listen(QHostAddress::LocalHost, QRandomGenerator::global()->bounded(20000, 40000))) break;
-        QVERIFY(reservation.isListening()); settings.mixedPort = reservation.serverPort(); reservation.close();
+        // 与其余测试一致：用共享的端口选择器（它绕开系统代理并落在临时端口段之下），
+        // 不要在这里另写一套——重复实现在满载时会与其它用例抢端口。
+        settings.mixedPort = isolatedListenerPort();
+        QVERIFY(settings.mixedPort > 0);
         QVERIFY(store.save(settings, {}).ok);
         QByteArray yaml = "proxies:\n  - {name: 香港示例, type: http, server: 127.0.0.1, port: 9}\n  - {name: 日本示例, type: http, server: 127.0.0.1, port: 9}\n  - {name: 新加坡示例, type: http, server: 127.0.0.1, port: 9}\nproxy-groups:\n  - {name: 节点选择, type: select, proxies: [DIRECT, REJECT, 香港示例, 日本示例, 新加坡示例, HK]}\n  - {name: HK, type: select, proxies: [香港示例, DIRECT]}\nrules: [\"MATCH,节点选择\"]\n";
         QByteArray services; for (int i=0;i<22;++i) services+=QString("\n  - {name: 服务 %1, type: select, proxies: [DIRECT]}").arg(i,2,10,QChar('0')).toUtf8(); yaml.replace("\nrules:",services+"\nrules:");

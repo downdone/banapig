@@ -1,0 +1,148 @@
+#include "app/AppController.h"
+#include "diagnostics/ProcessMetrics.h"
+#include "platform/GlobalHotkeys.h"
+#include "profile/SubscriptionDownloader.h"
+#include "profile/WebDavClient.h"
+#include "ui/MainWindow.h"
+#include "ui/ViewIds.h"
+#include <QApplication>
+#include <QElapsedTimer>
+#include <QFile>
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QJsonObject>
+#include <QTemporaryDir>
+#include <QThread>
+#include <QtTest>
+
+using namespace mlash;
+
+// GUI 性能采样：真实 QApplication + MainWindow（offscreen 渲染），补上 headless 夹具测不到的那一半。
+// 默认跳过；MLASH_PERF_GUI_SECONDS 显式开启。
+class PerfGuiTests final : public QObject {
+    Q_OBJECT
+private slots:
+    void measureGuiFootprint();
+};
+
+namespace {
+QByteArray syntheticConfig(int nodes) {
+    QByteArray yaml;
+    yaml += "mixed-port: 17890\nmode: rule\nlog-level: info\n\nproxies:\n";
+    for (int index = 0; index < nodes; ++index) {
+        yaml += "  - { name: \"node-" + QByteArray::number(index) +
+                "\", type: ss, server: 127.0.0.1, port: " + QByteArray::number(20000 + index) +
+                ", cipher: aes-128-gcm, password: secret }\n";
+    }
+    yaml += "\nproxy-groups:\n  - { name: G, type: select, proxies: [";
+    for (int index = 0; index < nodes; ++index) {
+        if (index) yaml += ", ";
+        yaml += "\"node-" + QByteArray::number(index) + "\"";
+    }
+    yaml += "] }\n\nrules:\n  - MATCH,G\n";
+    return yaml;
+}
+} // namespace
+
+void PerfGuiTests::measureGuiFootprint() {
+    const int seconds = qEnvironmentVariableIntValue("MLASH_PERF_GUI_SECONDS");
+    if (seconds <= 0) QSKIP("未设置 MLASH_PERF_GUI_SECONDS，跳过 GUI 性能采样");
+    const int nodes = qMax(1, qEnvironmentVariableIntValue("MLASH_PERF_GUI_NODES"));
+
+    QTemporaryDir data;
+    QVERIFY(data.isValid());
+    const auto path = data.filePath("perf-gui.yaml");
+    {
+        QFile file(path);
+        QVERIFY(file.open(QIODevice::WriteOnly));
+        file.write(syntheticConfig(nodes));
+    }
+
+    AppController controller(data.path(), true);
+    QSignalSpy initialized(&controller, &AppController::initialized);
+    QSignalSpy finished(&controller, &AppController::operationFinished);
+    QElapsedTimer startup;
+    startup.start();
+    controller.initialize();
+    QTRY_COMPARE_WITH_TIMEOUT(initialized.size(), 1, 60000);
+    const qint64 initializedMs = startup.elapsed();
+
+    controller.importFile("perf", path);
+    QTRY_VERIFY_WITH_TIMEOUT(finished.size() >= 1, 60000);
+    const qint64 importedMs = startup.elapsed();
+
+    MainWindow window(&controller);
+    window.resize(1000, 700);
+    QElapsedTimer showTimer;
+    showTimer.start();
+    window.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&window, 5000));
+    const qint64 shownMs = showTimer.elapsed();
+    QCoreApplication::processEvents();
+    const qint64 paintedMs = showTimer.elapsed();
+
+    const qint64 pid = QCoreApplication::applicationPid();
+    QJsonArray samples;
+    QElapsedTimer window_clock;
+    window_clock.start();
+    qint64 previousCpuMs = -1;
+    while (window_clock.elapsed() < qint64(seconds) * 1000) {
+        const auto counters = processCounters(pid);
+        if (!counters.ok) {
+            QTest::qWait(1000);
+            continue;
+        }
+        const double cpuSeconds = counters.data.value("cpu_seconds").toDouble();
+        QJsonObject sample{{"t_ms", double(window_clock.elapsed())},
+                           {"private_bytes", counters.data.value("private_bytes").toDouble()},
+                           {"working_set", counters.data.value("working_set").toDouble()},
+                           {"handles", counters.data.value("handles").toDouble()},
+                           {"cpu_seconds", cpuSeconds}};
+        if (previousCpuMs >= 0)
+            sample.insert("cpu_delta_seconds", cpuSeconds - double(previousCpuMs) / 1000.0);
+        previousCpuMs = qint64(cpuSeconds * 1000.0);
+        samples.append(sample);
+        QTest::qWait(1000);
+    }
+
+    // 页面切换：同步段耗时（含布局与模型准备），每页 5 次取中位数
+    QJsonObject navigation;
+    const QVector<int> views{ViewIds::Home, ViewIds::Profiles, ViewIds::Rules, ViewIds::Data,
+                             ViewIds::Settings, ViewIds::Overview, ViewIds::Tunnel};
+    for (int view : views) {
+        QVector<qint64> costs;
+        for (int repeat = 0; repeat < 5; ++repeat) {
+            QElapsedTimer timer;
+            timer.start();
+            window.navigate(Route{view});
+            QCoreApplication::processEvents();
+            costs.append(timer.nsecsElapsed() / 1000);
+        }
+        std::sort(costs.begin(), costs.end());
+        navigation.insert(QString::number(view), double(costs.at(costs.size() / 2)));
+    }
+
+    const auto fullStart = processMetrics(pid);
+    const int threadsStart = fullStart.ok ? int(fullStart.data.value("threads").toDouble()) : 0;
+    QJsonObject report{{"nodes", nodes},
+                       {"profiles", controller.profiles().size()},
+                       {"initialize_ms", double(initializedMs)},
+                       {"import_ms", double(importedMs - initializedMs)},
+                       {"show_ms", double(shownMs)},
+                       {"first_paint_ms", double(paintedMs)},
+                       {"threads", threadsStart},
+                       {"logical_processors", QThread::idealThreadCount()},
+                       {"seconds", seconds},
+                       {"navigation_us", navigation},
+                       {"samples", samples}};
+    const auto out = qEnvironmentVariable("MLASH_PERF_GUI_OUT");
+    if (!out.isEmpty()) {
+        QFile file(out);
+        QVERIFY(file.open(QIODevice::WriteOnly));
+        file.write(QJsonDocument(report).toJson(QJsonDocument::Compact));
+    }
+    QVERIFY2(samples.size() >= seconds - 2, "采样点数量不足");
+}
+
+QTEST_MAIN(PerfGuiTests)
+#include "PerfGuiTests.moc"
