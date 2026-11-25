@@ -95,8 +95,29 @@ void QualificationRun::beginIdle() {
     report_["gui_released"]=!gui_->window(); phase_=4; startGeneration_=controller_->state().generation; clock_.start(); startedUtc_=QDateTime::currentDateTimeUtc().toString(Qt::ISODateWithMs);
     report_["started_utc"]=startedUtc_; sample(); if (phase_!=4) return; timer_.start(); deadline_.start(seconds_*1000);
 }
+
+namespace {
+// 线程数需要枚举系统全部线程（单次约 70 ms），而采样每秒一次。
+// 折中：每 60 次采样刷新一次线程数，其余样本沿用缓存值——否则测量本身会污染被测量的 CPU。
+struct ThreadCountCache { qint64 pid=-1; int threads=0; int age=0; };
+int threadsForProcess(qint64 pid, ThreadCountCache& cache) {
+    if (pid<=0) return 0;
+    if (cache.pid!=pid || cache.age>=60) {
+        const auto full=processMetrics(pid);
+        if (full.ok) { cache.threads=int(full.data.value("threads").toDouble()); cache.pid=pid; cache.age=0; }
+    }
+    ++cache.age;
+    return cache.threads;
+}
+} // namespace
+
 void QualificationRun::sample() {
-    if (phase_!=4) return; const auto client=processMetrics(QCoreApplication::applicationPid()), core=processMetrics(controller_->coreProcessId());
+    if (phase_!=4) return;
+    static ThreadCountCache clientCache, coreCache;
+    const qint64 clientPid=QCoreApplication::applicationPid(), corePid=controller_->coreProcessId();
+    auto client=processCounters(clientPid), core=processCounters(corePid);
+    if (client.ok) client.data["threads"]=threadsForProcess(clientPid,clientCache);
+    if (core.ok) core.data["threads"]=threadsForProcess(corePid,coreCache);
     if (!client.ok || !core.ok) { stop("资源采样失败"); return; }
     const auto sampledMs=clock_.elapsed(); if (firstSampleMs_<0) firstSampleMs_=sampledMs;
     const QJsonObject sample{{"elapsed_seconds",sampledMs/1000.0},{"utc",QDateTime::currentDateTimeUtc().toString(Qt::ISODateWithMs)},{"client",client.data},{"core",core.data}};

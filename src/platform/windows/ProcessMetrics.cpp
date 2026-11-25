@@ -11,6 +11,23 @@ Result processMemory(qint64 pid) {
     const bool ok=GetProcessMemoryInfo(process,reinterpret_cast<PROCESS_MEMORY_COUNTERS*>(&memory),sizeof(memory)); CloseHandle(process);
     return ok?Result{true,{},{{"working_set",double(memory.WorkingSetSize)},{"private_bytes",double(memory.PrivateUsage)}}}:Result::fail("内核内存读取失败");
 }
+Result processCounters(qint64 pid) {
+    HANDLE process=OpenProcess(PROCESS_QUERY_INFORMATION,FALSE,DWORD(pid));
+    if (!process) return Result::fail("无法打开进程");
+    PROCESS_MEMORY_COUNTERS_EX memory{}; memory.cb=sizeof(memory); DWORD handles=0;
+    FILETIME created{}, exited{}, kernel{}, user{};
+    const bool ok=GetProcessMemoryInfo(process,reinterpret_cast<PROCESS_MEMORY_COUNTERS*>(&memory),sizeof(memory))
+        && GetProcessHandleCount(process,&handles)
+        && GetProcessTimes(process,&created,&exited,&kernel,&user);
+    CloseHandle(process);
+    if (!ok) return Result::fail("无法读取进程计数");
+    const auto cpuSeconds=double((quint64(user.dwHighDateTime)<<32|user.dwLowDateTime)
+        +(quint64(kernel.dwHighDateTime)<<32|kernel.dwLowDateTime))/1e7;
+    return Result{true,{},{{"pid",double(pid)},{"private_bytes",double(memory.PrivateUsage)},
+                           {"working_set",double(memory.WorkingSetSize)},{"handles",double(handles)},
+                           {"cpu_seconds",cpuSeconds}}};
+}
+
 Result processMetrics(qint64 pid) {
     HANDLE process = OpenProcess(PROCESS_QUERY_INFORMATION | PROCESS_VM_READ, FALSE, DWORD(pid));
     if (!process) return Result::fail("无法读取测量进程");
