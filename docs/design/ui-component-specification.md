@@ -1,0 +1,329 @@
+# UI 控件与布局规范（唯一声明）
+
+日期：2026-11-26。适用：`src/ui/**` 全部 Widgets 代码与 QSS。上位文档：`docs/design/u32-mlash-visual-identity.md`（视觉识别）、`docs/engineering.md` 原则 11（token-only 样式、容器分层）。本文档**补充并取代**散落在实现里的尺寸/间距/状态约定；冲突时以本文为准，并同步修改实现与实现文档。
+
+度量脚本：`python scripts/measure_ui_spec.py`（本文所有"现状"数字都由它产出，可复跑）。
+
+---
+
+## 0. 三条元规则
+
+1. **一切数值来自 token**：颜色、字号、间距、高度、圆角、图标尺寸只能引用 `UiTheme` / `design::ShadowrocketStyle`，不允许在控件代码或 QSS 里写新数字。需要新值 → 先加 token，再使用。
+2. **只有四层容器**：Shell → Page → Section → Row/Item。任何新控件都必须能明确归属到某一层；不能确定归属即说明结构没想清楚。
+3. **一个语义一个值**：同一个用途（如"面板内距"）在全局只有一个数值；两个控件用不同值必须给出理由并登记例外。
+
+---
+
+## 1. 令牌总表（唯一来源）
+
+### 1.1 颜色（23 个语义槽，`design::Colors`）
+
+| 槽位 | 用途 | 禁止用法 |
+|---|---|---|
+| `window` | 页面底色 | 不用作卡片/面板填充 |
+| `surface` | 卡片、面板、弹窗、抽屉主体 | 不用于整页背景 |
+| `sidebar` | 侧栏、状态栏 | 不用于内容区 |
+| `ink` | 正文/标题文字 | 不用于禁用态 |
+| `secondary` | 次要文字、说明、图标默认色 | 不用于主操作 |
+| `disabled` | 禁用态文字与图标 | 不用于正文 |
+| `border` | **结构**边框：面板、卡片、只读区轮廓 | 不用于交互控件边界（用 `track`）；不用于分隔线（用 `separator`） |
+| `separator` | **装饰**分隔线：行间、区段间 | 不承担 3:1，不用于输入框/按钮轮廓 |
+| `brand` / `primary` | 主操作、选中态强调、链接 | 一个视图内主操作 ≤1 |
+| `onPrimary` | 主操作上的文字/图标 | 不用于背景 |
+| `selection` | 选中行/选中项底色 | 不用于装饰填充 |
+| `hover` / `pressed` | 悬停/按下填充 | 不与 `selection` 混用 |
+| `focus` | 焦点环 | 不用于填充 |
+| `control` | 静置控件底色（设置行、胶囊） | 不用于页面背景 |
+| `track` | **交互**控件边界（输入框、按钮轮廓）、滑轨 | 不用于分隔线 |
+| `primaryPressed` | 主操作按下 | — |
+| `success` / `warning` / `error` | 状态文字与图标 | 不做大面积填充 |
+| `artworkSurface` | 插画/头像底 | — |
+| `switchOn` | 开关打开色 | — |
+
+**明度层次（浅色，L\*，实测）**：window 100.0 > surface 96.9 > sidebar 96.2 > control 95.8 > hover 93.0 > selection 92.0 > pressed 88.1。
+静止 > 悬停 > 选中 > 按下 的顺序不可颠倒；深色同向。
+
+**对比度（浅色，实测最差组合）**：
+
+| 前景 | /window | /surface | 要求 |
+|---|---|---|---|
+| `ink` | 17.01 | 15.76 | ≥4.5 ✓ |
+| `secondary` | 6.52 | 6.04 | ≥3（实达 4.5）✓ |
+| `track`（交互边界） | 4.36 | 4.04 | ≥3 ✓ |
+| `brand` | 5.70 | 5.28 | ≥4.5 ✓ |
+| `success`/`warning`/`error` | 6.19/6.16/6.28 | 5.74/5.71/5.81 | ≥4.5 ✓ |
+| `border`（结构边框） | 1.30 | 1.21 | 装饰性，不作信息载体 |
+| `separator`（分隔线） | 1.16 | 1.08 | 必须比 `border` 更淡 ✓ |
+| `disabled` | 2.75 | 2.55 | 禁用态豁免 |
+
+复算：`python scripts/measure_ui_spec.py` 只给结构数据；对比度用 WCAG 相对亮度公式（本文档 §1.1 的数值即按该公式算出）。
+
+### 1.2 字体（`design::Typography`，单位 pt）
+
+| token | 值 | 用途 |
+|---|---|---|
+| `title` | 15 | 页面/对话框标题 |
+| `dialog` | 13 | 对话框正文、值文本 |
+| `section` | 11.5 | 区段标题（加粗 600） |
+| `body` | 10.5 | 正文、按钮、输入、列表 |
+| `caption` | 9 | 说明、状态栏、辅助文本 |
+
+规则：**字号只允许这 5 级**；百分比缩放由 `UiTheme` 统一乘系数完成，控件内不得自算。QSS 中字号一律 `@TitlePoints/@SectionPoints/@BodyPoints/@DialogPoints/@CaptionPoints`；现状 29/29 已达标。
+
+### 1.3 间距刻度（4 的倍数，唯一刻度）
+
+| 角色 | 值 | 用途 |
+|---|---|---|
+| `Space1` | 4 | 紧凑内联（图标与文字、徽标内距） |
+| `Space2` | 8 | 控件间距、行内元素间距 |
+| `Space3` | 12 | 面板内距、卡片内距 |
+| `Space4` | 16 | 对话框内距、页面横向内距 |
+| `Space5` | 24 | 区段之间 |
+| `Space6` | 32 | 页面顶部/大分隔 |
+| 例外 | 1、2 | **仅**用于 1px 描边与 hairline 补偿；不得用于内容间距 |
+
+> 现有 token：`geometry.contentInset=14`、`contentTop=12`、`panelInset=12`、`panelGap=8`、`sidebarInset=10`、`sidebarGap=2`、`topbarHorizontalInset=16`、`topbarActionGap=4`。
+> 规范目标是把 `14/10` 收敛到 `12/16`，见 §8 迁移表。
+
+### 1.4 尺寸与高度（`design::Geometry` 与派生）
+
+| 角色 | token/值 | 用途 |
+|---|---|---|
+| 标准控件高 | `controlHeight=30` | 输入框、下拉、紧凑按钮 |
+| 可点击底线 | `UiTheme::MinimumTarget=32` | 独立图标按钮（触摸/键盘下限） |
+| 行高 | `rowHeight=34` | 控件行（横向） |
+| 设置行 | `settingRowHeight=36` | `settingRow()` 行 |
+| 节点行 | `nodeRowHeight=36` | 列表行（委托绘制） |
+| 配置行 | `profileRowHeight=38` | 配置卡片行 |
+| 卡片高 | `nodeCardHeight=52` | 摘要卡 |
+| 顶栏 | `topbarHeight=42` | 顶栏 |
+| 侧栏 | `sidebarWidth=200`（窄 144/收起 60） | 侧栏 |
+| 表格行 | `tableRow=28` | 表格 |
+| 抽屉 | `drawerWidth=350` | 详情抽屉 |
+
+### 1.5 圆角（`design::Radius`）
+
+| token | 值 | 用途 |
+|---|---|---|
+| `small` | 4 | 徽标、chip、小图标按钮 |
+| `control` | 7 | 输入框、下拉、按钮 |
+| `row` | 8 | 列表行、卡片图标按钮 |
+| `menu` | 10 | 菜单、弹窗、卡片 |
+| `group` | 12 | 分组容器 |
+| `panel` | 14 | 面板、对话框 |
+
+规则：同一控件不得混用两档；卡片用 `menu`，面板用 `panel`，输入/按钮用 `control`。
+
+### 1.6 图标（`design::Icons`）
+
+| token | 值 | 用途 |
+|---|---|---|
+| `small` | 14 | 行内提示、状态点 |
+| `nav` | 16 | 导航、弹窗列表 |
+| `body` | 18 | 工具栏、行内主图标 |
+| `large` | 22 | 页面级图标、卡片主图标 |
+
+规则：图标只用四档；`QLabel` 显示图标时必须 `setFixedSize(token,token)`；不得把 24 位图压成 13×18 这类非等比尺寸。
+
+---
+
+## 2. 容器层级（四层，不可越级）
+
+```
+L0 Shell(MainWindow)
+ ├─ 侧栏 Sidebar(L1)          固定宽 token；导航列表
+ ├─ 内容区 Content(L1)
+ │   ├─ 顶栏 Topbar(L1)        高 topbarHeight
+ │   ├─ 页面 Pages(QStackedWidget, L1)
+ │   │   └─ Page(L1)           每路由一页，唯一滚动所有者
+ │   │       └─ Section(L2)    面板/分组，可多个
+ │   │           └─ Row(L3)    一行：设置行/工具行/表单行
+ │   │               └─ Item(L4) 行内控件或卡片单元格
+ │   └─ 状态栏 StatusBar(L1)
+ └─ 浮层 Dialogs/Popups/Menus(L2 级，独立窗口)
+```
+
+**归属规则**
+
+| 层 | 谁拥有边距 | 谁拥有滚动 | 允许的子元素 |
+|---|---|---|---|
+| Shell | 无（0） | 无 | 侧栏、内容区 |
+| Page | 页面内距 `Space4/ContentTop` | **仅页面级 QScrollArea** | Section 或直接 Row |
+| Section | 面板内距 `Space3` | 无（由页面滚动） | Row、Item |
+| Row | 无外边距，行内间距 `Space2` | 无 | 控件/图标/标签 |
+| Item | 内距 `Space3` 或委托绘制 | 无 | 文本/图标/子控件 |
+
+**禁止**：Section 内部再套垂直滚动；Page 之外再包滚动；Row 里放 Section。
+
+---
+
+## 3. 布局类型选择（决策表）
+
+| 场景 | 必须使用 | 禁止 |
+|---|---|---|
+| 纵向堆叠区段/行 | `QVBoxLayout` | 用 `addSpacing(大值)` 硬撑间距 |
+| 单行多个控件 | `QHBoxLayout` + 弹簧放中间 | 用固定宽度占位控件 |
+| 二维卡片/网格 | `QGridLayout` | 手工 `resize/move` 计算坐标 |
+| 表单标签+控件（仅对话框） | `QFormLayout`（`labelAlignment=AlignLeft`、`fieldGrowthPolicy=AllNonFixedFieldsGrow`、`rowWrapPolicy=DontWrapRows`） | 用 QHBox 模拟表单 |
+| 互斥视图/页签内容 | `QStackedWidget` | 用 show/hide 切换多页 |
+| 可拖拽分割 | `QSplitter`（仅工作区） | 自绘拖拽 |
+| 滚动区域 | `QScrollArea`（`widgetResizable=true`、`ScrollPerPixel`、无嵌套垂直滚动） | 默认按项滚动、嵌套滚动 |
+| 多页签 | `QTabWidget` | 自绘 tab 按钮条 |
+
+**布局通用规则**
+
+1. 布局对象必须设置 `setContentsMargins(...)`：页面/Section 用角色 token，Row 一律 `0,0,0,0`；
+2. `setSpacing` 只用 `Space2/Space3`，禁止 0 间距替代视觉分组（分组用 Section）；
+3. 拉伸只允许一个方向且必须有明确"谁吃掉剩余空间"（`addStretch` 或 stretch 因子）；
+4. 不得用 `setFixedWidth` 撑布局；宽度由内容或 token 决定。
+
+**现状（`scripts/measure_ui_spec.py`）**：QVBox 137 / QHBox 105 / QGrid 1 / QForm 19 / QStacked 8 / QSplitter 1 / QScrollArea 13 / QTabWidget 6。
+QGrid 几乎未用、QForm 集中在对话框，属符合预期；需要重点治理的是 Row 内间距被当作自由数值。
+
+---
+
+## 4. 边距矩阵（唯一答案）
+
+| 容器 | 上 | 右 | 下 | 左 | 间距 |
+|---|---|---|---|---|---|
+| Page（普通） | `contentTop`(12) | `contentInset`(14→目标16) | 0 | `contentInset`(14→目标16) | `Space2`(8) |
+| Page（带滚动） | 同上，作用在滚动内容上 | 同上 | 同上 | 同上 | 8 |
+| Section/panel | `panelInset`(12) | 12 | 12 | 12 | 6（行间）/8（组间） |
+| Row（设置行/工具行） | 0 | 0 | 0 | 0 | `Space2`(8) |
+| 卡片 | `Space3`(12) | 12 | 12 | 12 | 8 |
+| 对话框 | 12 | 16 | 12 | 16 | 10→目标 8 |
+| 弹窗/菜单 | 8 | 8 | 8 | 8 | 6 |
+| 列表项（委托） | 0 | 12 | 0 | 12 | — |
+| 侧栏 | `sidebarInset`(10→目标12) | 8 | 8 | 8 | `sidebarGap`(2) |
+
+---
+
+## 5. 控件规范（按类型）
+
+> 所有控件：必须有 `objectName`（可定位）、`accessibleName`（图标型必须）、键盘可达（`StrongFocus` 或随 Tab 链）、禁用态使用 `disabled` 色。
+
+### 5.1 按钮
+
+| 类型 | 字体 | 高度 | 水平内距 | 圆角 | 边框 | 图标 | 状态 |
+|---|---|---|---|---|---|---|---|
+| 主操作 `primary` | body | 32 | 12 | control | 无（填充 `primary`） | 无/16 | hover=primary→亮度↑、pressed=`primaryPressed`、focus=`focus` 环、disabled=文字 `disabled` + 底 `control` |
+| 次操作 | body | 32 | 12 | control | 1px `track` | 16 | hover=`hover`、pressed=`pressed`、disabled 同主操作 |
+| 安静图标按钮（工具栏） | — | 32 | 0 | control | 无 | 18 | hover=`hover`、pressed=`pressed`、focus 环 |
+| 窗口控制钮 | body | 32×32 | 0 | small | 无 | 无（字符） | hover=`hover`、pressed=`pressed`；**必须有 accessibleName** |
+| 行内文字按钮/链接 | body | 32 | 8 | control | 无 | 无 | hover=文字 `brand`、focus 环 |
+
+### 5.2 输入类
+
+| 类型 | 字体 | 高度 | 内距 | 圆角 | 边框 | 状态 |
+|---|---|---|---|---|---|---|
+| 单行输入 `QLineEdit` | body | `controlHeight`(30) | 3,8 | control | 1px `track` | hover=边框 `border`、focus=边框 `focus`、disabled=底 `control`+文字 `disabled`、error=边框 `error` |
+| 搜索框 | body | 30 | 3,8 | control | 1px `track` | 同上 + 清空按钮 18 |
+| 下拉 `QComboBox` | body | 30 | 3,8 | control | 1px `track` | 同上；弹层最大可视 10 项 |
+| 数字 `QSpinBox` | body | 30 | 3,8 | control | 1px `track` | 同上 |
+| 多行 `QPlainTextEdit` | body/mono | `linesHeight(行数)` | 6 | control | 1px `track` | 同上；行数必须来自内容语义（3/4/6/8 行） |
+
+### 5.3 选择类
+
+| 类型 | 尺寸 | 状态 | 规则 |
+|---|---|---|---|
+| 开关 `ProxySwitch` | 高 ≥32，轨 46×26 | on=`switchOn`、off=`track`、disabled=整体 `disabled` | 整行可点（`hitButton(rect)`）；禁用文字用 `disabled` |
+| 复选 `QCheckBox` | 指示器 18，整行高 ≥32 | 同上 | 文字与指示器间距 `Space1` |
+| 单选/标签页 | 高 30 | 选中=底 `selection`+字 `brand` | 不得自绘 |
+
+### 5.4 数据结构
+
+| 类型 | 行高 | 内距 | 规则 |
+|---|---|---|---|
+| 列表/表格行 | `tableRow`(28) 或 `nodeRowHeight`(36) | 水平 12 | 逐像素滚动、`setUniformItemSizes(true)`、固定行高 |
+| 卡片 `SummaryCard` | `nodeCardHeight`(52)+ | 12 | 图标 22、标题 body、副标题 caption |
+| 空态 `emptyState` | — | 16 | 居中，标题 `secondary`；**空态与无匹配必须文案不同** |
+
+### 5.5 文字与状态
+
+| 类型 | token | 规则 |
+|---|---|---|
+| 页面标题 | title | 每页唯一 |
+| 区段标题 | section（600） | 每 Section 唯一 |
+| 正文/值 | body/dialog | 值右对齐时用 `dialog` |
+| 说明 | caption + `secondary` | 不换行时 `ElideRight` + tooltip |
+| 状态点/徽标 | small 尺寸 | 底色来自状态槽，不做大面积填充 |
+
+---
+
+## 6. 状态矩阵（每个控件必须覆盖）
+
+| 状态 | 必须存在的控件 | 视觉来源 |
+|---|---|---|
+| 默认 | 全部 | 见 §5 |
+| 悬停 | 全部可交互 | `hover` |
+| 按下 | 全部可交互 | `pressed` |
+| 焦点（键盘） | 全部可交互 | `focus` 1–2px 环；自绘控件必须自己画 |
+| 禁用 | 全部可交互 | 文字/图标 `disabled`，底 `control`，不得沿用正文色 |
+| 选中 | 列表/表格/页签/开关 | `selection` + 文字 `brand`（列表）/`onPrimary`（主操作） |
+| 错误 | 输入、表单行、状态条 | `error` 描边或文字 |
+| 加载/进行中 | 列表、按钮、页面 | 文字或 `SkeletonBlock`；不得空白 |
+
+**自绘控件额外要求**：`paintEvent` 必须处理 `isEnabled()` 分支；`focusInEvent/focusOutEvent` 必须更新 `keyboardFocus_` 并 `update()`。
+
+---
+
+## 7. 配色使用规则（摘要）
+
+1. 背景只用 `window/surface/sidebar/control` 四者，且同一层级只用一种；
+2. 文字只用 `ink/secondary/disabled/brand/onPrimary/状态色`；
+3. 边框：结构 `border`、交互 `track`、装饰 `separator` —— 三者不可互换；
+4. 强调色 `primary` 每视图主操作 ≤1；
+5. 状态色只用于文字/图标/小徽标；大面积绿底必须用专门的 `*Fill` 槽（已有 `ProfileActiveFill`/`scheduleFill` 先例）。
+
+---
+
+## 8. 现状偏差与迁移表
+
+`scripts/measure_ui_spec.py` 在 166 个 `src/ui` 源文件上的结果：
+
+| 指标 | 现状 | 规范目标 |
+|---|---|---|
+| 边距/间距调用 | 267 次，其中纯零重置 87 | 纯零只允许 Row/委托 |
+| **非网格取值** | **174 次**：10(54)、14(35)、2(28)、6(22)、3(9)、7(7)、5(5)、18(4)、20(4)、9(3)、1(1)、13(1)、28(1) | 归零到 4/8/12/16/24/32（1/2 仅留给描边） |
+| `setFixed*` | 82 次；含 `setFixedHeight(1)` 7（分隔线）、`setFixedSize(22,22)` 7、`setFixedWidth(120/64)` | 分隔线改 `UiHairline`；尺寸改 token 或最小尺寸 |
+| 直接设字体 | `setFont` 23、`setPointSizeF` 3、`setPixelSize` 1 | 只允许 `UiTheme` 内部设置；控件内禁止 |
+| QSS `px` 数值 | 116 处（font-size 已 29/29 token） | 间距/尺寸逐步 token 化 |
+| 布局类 | QVBox 137/QHBox 105/QGrid 1/QForm 19/QStacked 8/QSplitter 1/QScrollArea 13/QTab 6 | 保持；新增页面按 §3 选择 |
+
+### 迁移映射（非网格 → 规范值）
+
+| 现值 | 出现 | 归入 |
+|---|---|---|
+| 10 | 54 | `Space2`(8) 或 `Space3`(12)，按"行内 vs 面板"判定 |
+| 14 | 35 | `Space3`(12) 或 `Space4`(16)；页面内距统一 16 |
+| 6 | 22 | `Space1`(4) 或 `Space2`(8) |
+| 5 / 7 / 9 / 13 | 20 | 最近的 4 的倍数 |
+| 18 / 20 | 8 | `Space4`(16) 或 `Space5`(24) |
+| 2 / 1 | 29 | 仅描边/hairline 例外，其余改 4 |
+| 28 | 1 | `Space5`(24) 或 `Space6`(32) |
+
+---
+
+## 9. 落地路径（每步可独立验证）
+
+| 阶段 | 内容 | 验证 |
+|---|---|---|
+| **S1 令牌补全** | 新增 `Space1..Space6` 具名 token；`UiTheme` 暴露 `Spacing::*`；QSS 增加对应 `@Space*` | `check_ui_tokens.py` 通过；新增 token 有引用 |
+| **S2 控件封装统一** | 把 `button()`/`settingRow()`/`panel()` 等 88/29/11 处调用收口到 §5 规格；主/次/安静按钮三档 | 组件级用例断言高度/字号/圆角 |
+| **S3 布局与边距迁移** | 按 §4 矩阵改页面/Section/Row 边距；174 处非网格值按 §8 映射 | `measure_ui_spec.py` 非网格值下降；截图对比 |
+| **S4 门禁** | `check_ui_component_spec.py`：非网格间距=0（白名单）、控件内禁止 `setFont`、固定尺寸需 token、布局类型白名单 | 注入违例必须失败；基线棘轮只减不增 |
+
+## 10. 门禁设计（S4 判据草案）
+
+1. **间距**：`setContentsMargins/setSpacing` 的整数字面量 ∈ {0,4,8,12,16,24,32}，或来自 token；违例进基线 `tests/ui_spacing_baseline.txt`（只减不增）。
+2. **字体**：`src/ui` 内除 `UiTheme.cpp` 外禁止 `setPointSizeF/setPixelSize`；`setFont` 仅允许继承/加粗。
+3. **尺寸**：`setFixedSize/FixedHeight` 的数字必须来自 token 或白名单（分隔线 1、图标档位）。
+4. **布局**：`new Q*Layout` 的类型必须在 §3 白名单内；`QScrollArea` 必须有 `ScrollPerPixel`。
+5. **状态**：自绘控件（含 `paintEvent`）必须有 `isEnabled()` 分支与 `focus` 处理，由现有 `check_ui_states.py` 扩展。
+
+## 11. 未决问题
+
+1. `contentInset=14` 与 4 网格冲突（§4 目标 16）——需确认是否接受 1–2px 的页面留白变化。
+2. 圆角 6 档中 `control=7`、`row=8` 相差 1px 不可辨，是否合并为 4 档（需同步 `u32` 与 `Radius` 结构体）。
+3. `QGridLayout` 仅 1 处、`QSplitter` 仅 1 处，是否属于"尚未需要"还是"用错了布局"，需逐页复核。
+4. 174 处非网格值的迁移会带来像素级视觉变化，需人工目检确认（本会话无可视化能力）。
