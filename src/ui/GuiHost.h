@@ -18,6 +18,8 @@ public:
 private:
     AppController* controller_;
     bool trayAvailable_, retiring_ = false, reopen_ = false;
+    // 之前至少显示过一次窗口（轻量模式释放后重开要提示「正在恢复界面…」）。
+    bool shown_ = false;
     Route route_{0, -1, HomeAnchor::Control};
     bool routeKnown_ = false;
     int memberView_ = -1;

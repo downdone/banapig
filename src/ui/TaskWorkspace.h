@@ -3,7 +3,7 @@
 #include <QPointer>
 #include <QList>
 #include <functional>
-class QTabBar; class QStackedWidget; class QLabel; class QPushButton; class QDialog; class QHBoxLayout;
+class QTabBar; class QStackedWidget; class QLabel; class QPushButton; class QDialog; class QHBoxLayout; class QShortcut;
 namespace mlash {
 // One bounded edit workspace in the main content area. Tabs retain their drafts.
 class TaskWorkspace final : public QWidget {
@@ -36,6 +36,7 @@ private:
     QStackedWidget* panels_;
     QLabel *title_, *hint_;
     QPushButton* back_;
+    QShortcut* backShortcut_ = nullptr;
     QHBoxLayout* header_;
     std::function<void()> backAction_;
     bool clearing_=false;

@@ -88,6 +88,45 @@ MainWindow::NavHighlight MainWindow::activeNavigation(const Route& route) const 
     default:              return {ViewIds::Overview,-1,-1};
     }
 }
+void MainWindow::showTransientNotice(const QString& text, int milliseconds) {
+    if (!transientNotice_ || text.isEmpty()) return;
+    transientNotice_->setText(text);
+    transientNotice_->setToolTip(text);
+    transientNotice_->setAccessibleDescription(text);
+    transientNotice_->show();
+    transientTimer_.stop();
+    if (milliseconds > 0) transientTimer_.start(milliseconds);
+    else QTimer::singleShot(0, this, [this] { if (transientNotice_) { transientNotice_->clear(); transientNotice_->hide(); } });
+}
+QWidget* MainWindow::firstInteractiveIn(QWidget* page) const {
+    if (!page) return nullptr;
+    for (auto* candidate : page->findChildren<QWidget*>()) {
+        if (!candidate || candidate->focusPolicy() == Qt::NoFocus) continue;
+        if (!candidate->isVisibleTo(page) || !candidate->isEnabled()) continue;
+        // 滚动条/视图内部控件不是页面入口；它们由滚动容器自己管理焦点。
+        if (qobject_cast<QScrollBar*>(candidate)) continue;
+        return candidate;
+    }
+    return page;
+}
+void MainWindow::focusFirstPageControl() {
+    auto* page = pages_ ? pages_->currentWidget() : nullptr;
+    if (!page) return;
+    auto* target = firstInteractiveIn(page);
+    if (!target) return;
+    if (target->focusPolicy() == Qt::NoFocus) target->setFocusPolicy(Qt::StrongFocus);
+    if (target != focusWidget()) target->setFocus(Qt::OtherFocusReason);
+}
+void MainWindow::restoreFocusSource() {
+    QPointer<QWidget> source = workspaceFocusSource_;
+    workspaceFocusSource_.clear();
+    if (!source) source = navigationFocusSource_;
+    if (source && isAncestorOf(source) && source->isVisible() && source->isEnabled()) {
+        source->setFocus(Qt::OtherFocusReason);
+        return;
+    }
+    focusFirstPageControl();
+}
 void MainWindow::syncSectionNavigation(const Route& route) {
     const auto highlight=activeNavigation(route);
     { const QSignalBlocker block(navigation_);
@@ -122,21 +161,35 @@ void MainWindow::navigate(Route route) {
     // 旧编号只允许出现在 setPage()/GuiHost 这类整数入口，那里已经过 fromLegacyPage()。
     // 这里不能再按 view==2 猜测「首页节点」：K 版起 2 是规则视图，按数字归一化会把规则页吞掉。
     if (!isRoutableView(route)) return;
+    // I3：目标就是当前页（且没有打开任务）时只给一句短提示，不重复跑页面副作用。
+    if (route == route_ && contentStack_ && contentStack_->currentIndex() == 0 && isVisible()) {
+        showTransientNotice("已在该页");
+        return;
+    }
     if (route.view != route_.view) {
         // Daymark's safe navigation keeps a draft in its owning task. Only an
         // in-flight write blocks navigation; switching sections never discards.
-        if (settingsApplying_ || rulesSaving_) { syncSectionNavigation(route_); return; }
+        if (settingsApplying_ || rulesSaving_) {
+            // I4：提交进行中被拒不是静默失败，状态栏要说明原因。
+            showTransientNotice("正在提交，请稍后");
+            syncSectionNavigation(route_); return;
+        }
         if (contentStack_ && contentStack_->currentIndex() != 0) {
             if (auto* workspace = qobject_cast<TaskWorkspace*>(contentStack_->currentWidget())) {
                 if (DialogDraftGuard::hasPending(workspace)) {
                     workspace->note("当前提交尚未结束，请稍后再切换页面。");
+                    showTransientNotice("正在提交，请稍后");
                     syncSectionNavigation(route_); return;
                 }
                 if (DialogDraftGuard::hasDrafts(workspace)) suspendedWorkspaces_[route_.view] = workspace;
             }
         }
         if (auto* workspace=workspaces_.value(ViewIds::Profiles); workspace && workspace->isVisible() && workspace->context().startsWith("profile:")) {
-            if (DialogDraftGuard::hasPending(workspace)) { workspace->note("当前提交尚未结束，请稍后再切换页面。"); syncSectionNavigation(route_); return; }
+            if (DialogDraftGuard::hasPending(workspace)) {
+                workspace->note("当前提交尚未结束，请稍后再切换页面。");
+                showTransientNotice("正在提交，请稍后");
+                syncSectionNavigation(route_); return;
+            }
             if (DialogDraftGuard::hasDrafts(workspace)) suspendedWorkspaces_[ViewIds::Profiles]=workspace;
             else suspendedWorkspaces_.remove(ViewIds::Profiles);
             workspace->hide();
@@ -198,6 +251,11 @@ void MainWindow::navigate(Route route) {
     syncSectionNavigation(route);
     // 页面副作用集中在各页对象的 onEnter/onLeave（S1），这里只按顺序触发。
     pageRouter_.go(route);
+    // I6：键盘用户切换页面后不再需要穿过剩余侧栏——焦点直接落到页面首个可交互控件。
+    if (isVisible()) {
+        if (auto* focused = QApplication::focusWidget(); focused && focused != this && pages_ && !pages_->isAncestorOf(focused)) navigationFocusSource_ = focused;
+        focusFirstPageControl();
+    }
 }
 QWidget* MainWindow::showTool(const QString& tool, const QString& objectKey, const std::function<QWidget*()>& factory) {
     // 唯一入口（S2）：同一「工具+对象」第二次打开时 raise 已有窗口，不再新建。
@@ -250,6 +308,11 @@ TaskWorkspace* MainWindow::taskWorkspaceFor(const QString& family) {
 }
 void MainWindow::showWorkspace(TaskWorkspace* workspace) {
     if (auto* drawer=qobject_cast<DetailsDrawer*>(detailsDrawer_.data())) drawer->closeDrawer();
+    if (contentStack_->currentWidget()!=workspace) {
+        // I8：进入任务前记住来源控件；关任务（Esc/返回）时焦点回到原处。
+        if (auto* focused = QApplication::focusWidget(); focused && focused != this && isAncestorOf(focused) && !workspace->isAncestorOf(focused))
+            workspaceFocusSource_ = focused;
+    }
     if (contentStack_->indexOf(workspace)<0) {
         workspace->hide(); workspace->setProperty("profileInspector",false);
         workspace->style()->unpolish(workspace); workspace->style()->polish(workspace);
@@ -273,6 +336,9 @@ void MainWindow::returnFromWorkspace() {
             list->verticalScrollBar()->setValue(position);
             list->setFocus(Qt::OtherFocusReason);
         });
+    } else {
+        // 非配置文件任务：焦点回到打开它之前的控件（找不到则回到页面首控件）。
+        restoreFocusSource();
     }
 }
 void MainWindow::presentTask(QDialog* editor,const QString& key,const QString& title) {
@@ -280,7 +346,11 @@ void MainWindow::presentTask(QDialog* editor,const QString& key,const QString& t
     workspace->mount(editor,key,title);
 }
 bool MainWindow::confirmDiscardEdits() {
-    if (DialogDraftGuard::hasPending(this) || rulesSaving_ || settingsApplying_) return false;
+    if (DialogDraftGuard::hasPending(this) || rulesSaving_ || settingsApplying_) {
+        // I5：窗口关闭与托盘退出共用这里；在途写入不是静默拒绝。
+        showTransientNotice("正在提交，请稍后");
+        return false;
+    }
     if (!rulesDirty_ && !settingsDirty() && !DialogDraftGuard::hasDrafts(this)) return true;
     return QMessageBox::question(this,"未保存的修改","继续会放弃主页面及编辑窗口中未保存的修改，是否继续？",QMessageBox::Yes|QMessageBox::No,QMessageBox::No)==QMessageBox::Yes;
 }

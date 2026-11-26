@@ -14,8 +14,14 @@ GuiHost::~GuiHost() { dispose(); }
 void GuiHost::requestExit() { if (!window_ || window_->confirmDiscardEdits()) controller_->requestExit(); }
 void GuiHost::show(int page) {
     if (page<0) {
-        if (window_&&!retiring_) route_=window_->currentRoute();
-        else if (!routeKnown_) {
+        if (window_&&!retiring_) {
+            // I9：托盘「显示主窗口」是纯 show：不改路由、不重置 contentStack，
+            // 打开中的设置/配置任务保持原样。
+            route_=window_->currentRoute();
+            window_->show(); window_->raise(); window_->activateWindow();
+            return;
+        }
+        if (!routeKnown_) {
             // 新写入用路由键；旧配置没有这个键时，按 startup_page 的历史语义回退。
             const auto& settings=controller_->settings();
             bool restored=false;
@@ -35,6 +41,7 @@ void GuiHost::show(int page) {
     show(route_);
 }
 void GuiHost::show(Route route) {
+    const bool restoring = !window_ && shown_;
     if (isRoutableView(route)) route_ = route;
     routeKnown_ = true;
     if (retiring_) { reopen_ = true; return; }
@@ -67,6 +74,9 @@ void GuiHost::show(Route route) {
         });
     } else window_->navigate(route_);
     window_->show(); window_->raise(); window_->activateWindow();
+    // 忙碌反馈（批 3）：轻量重开的首帧前给一句状态栏短提示，首帧后清除。
+    if (restoring) window_->showTransientNotice(QStringLiteral("正在恢复界面…"), 0);
+    shown_ = true;
 }
 void GuiHost::dispose() {
     reopen_ = false;

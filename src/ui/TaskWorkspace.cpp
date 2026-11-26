@@ -15,6 +15,9 @@
 #include <QTimer>
 #include <QSet>
 #include <QStyle>
+#include <QShortcut>
+#include <QApplication>
+#include <QKeyEvent>
 namespace mlash {
 void presentTaskDialog(QDialog* dialog) {
     for (auto* parent=dialog->parentWidget();parent;parent=parent->parentWidget()) {
@@ -40,6 +43,15 @@ TaskWorkspace::TaskWorkspace(QWidget* parent):QWidget(parent) {
         const auto back=backAction_;
         if (back) back();
         if (profile) clear();
+    });
+    // I8：Esc 返回上一级（目录）；复用返回按钮的同一套草稿/提交保护。
+    // 嵌入的编辑器对话框有自己的 Esc 语义（取消/关闭），焦点在对话框里时不抢。
+    backShortcut_ = new QShortcut(QKeySequence(Qt::Key_Escape), this);
+    backShortcut_->setContext(Qt::WidgetWithChildrenShortcut);
+    connect(backShortcut_,&QShortcut::activated,this,[this] {
+        for (auto* widget=QApplication::focusWidget(); widget && widget!=this; widget=widget->parentWidget())
+            if (qobject_cast<QDialog*>(widget)) return;
+        if (back_ && back_->isEnabled()) back_->click();
     });
 }
 TaskWorkspace::~TaskWorkspace() {

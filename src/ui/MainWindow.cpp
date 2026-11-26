@@ -348,6 +348,11 @@ MainWindow::MainWindow(AppController* controller, QWidget* parent) : QMainWindow
     operationStatus_=new QStatusBar(this); operationStatus_->setObjectName("operationStatusBar"); operationStatus_->setSizeGripEnabled(false); operationStatus_->setContentsMargins(0,0,12,0); contentLayout->addWidget(operationStatus_);
     // 两段并存（P4.1）：最近操作 = 跨页结果，当前告警 = 仍然成立的系统问题。两者互不覆盖。
     message_=new ElidedLabel("正在初始化"); message_->setObjectName("operationMessage"); message_->setAccessibleName("操作状态"); message_->setSizePolicy(QSizePolicy::Ignored,QSizePolicy::Expanding); operationStatus_->addWidget(message_,1);
+    // 瞬时提示与「最近操作」并列：导航/提交/恢复的短句只借这一格，操作结果原样保留。
+    transientNotice_=new ElidedLabel(operationStatus_); transientNotice_->setObjectName("transientNotice"); transientNotice_->setAccessibleName("瞬时提示"); transientNotice_->setSizePolicy(QSizePolicy::Preferred,QSizePolicy::Expanding); transientNotice_->hide();
+    operationStatus_->addPermanentWidget(transientNotice_);
+    transientTimer_.setSingleShot(true);
+    connect(&transientTimer_,&QTimer::timeout,this,[this] { if (transientNotice_) { transientNotice_->clear(); transientNotice_->hide(); } });
     auto* details=new QToolButton; details->setObjectName("statusDetails"); details->setText("详情"); details->setToolTip("查看及复制完整状态信息"); operationStatus_->addPermanentWidget(details);
     connect(details,&QToolButton::clicked,this,[this] {
         const auto text=message_->toolTip().isEmpty()?message_->text():message_->toolTip();

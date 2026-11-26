@@ -433,13 +433,16 @@ QWidget* MainWindow::overviewPage() {
     content->addStretch(1);
     const auto refresh=[this,proxy,tunnel] {
         const auto& app=controller_->state();
+        // 刷新性能（批 3）：字段值/状态未变化时不写 UI，避免 setText 触发重排。
+        // 错误行保持固定占位，不靠 setVisible 抖动布局。
         const auto setFields=[](const Summary& card,const std::array<QString,3>& values) {
             for (int i=0;i<int(values.size());++i) {
-                card.fields[i]->setText(values[i]);
-                card.fields[i]->setToolTip(values[i]);
+                if (card.fields[i]->text()!=values[i]) card.fields[i]->setText(values[i]);
+                if (card.fields[i]->toolTip()!=values[i]) card.fields[i]->setToolTip(values[i]);
             }
         };
-        proxy.status->setText(proxyActivity(app).text);
+        const auto statusText=proxyActivity(app).text;
+        if (proxy.status->text()!=statusText) proxy.status->setText(statusText);
         const auto profileName=activeProfileName();
         const auto mode=app.mode=="rule"?QString("规则模式"):app.mode=="global"?QString("全局模式"):
             app.mode=="direct"?QString("直连模式"):QString("模式未确认");
@@ -452,7 +455,8 @@ QWidget* MainWindow::overviewPage() {
 
         const auto seen=controller_->tunnelDetail();
         const auto& catalog=controller_->wireGuardProfiles();
-        tunnel.status->setText(tunnelActivity(seen).text);
+        const auto tunnelStatusText=tunnelActivity(seen).text;
+        if (tunnel.status->text()!=tunnelStatusText) tunnel.status->setText(tunnelStatusText);
         const bool active=seen.active&&seen.phase.isEmpty();
         const auto id=seen.profileId;
         const auto running=std::find_if(catalog.cbegin(),catalog.cend(),[&id](const auto& item) { return item.id==id; });

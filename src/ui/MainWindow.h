@@ -43,6 +43,9 @@ public:
     int memberView() const;
     void setMemberView(int mode);
     bool confirmDiscardEdits();
+    // 状态栏短提示（I3/I4/I5 与轻量重开共用）：独立于「最近操作」段，不覆盖操作结论。
+    // milliseconds<=0 表示在本轮事件循环结束后清除（用于「首帧后清除」的恢复提示）。
+    void showTransientNotice(const QString& text, int milliseconds = 2000);
     void presentTask(QDialog* editor, const QString& key={}, const QString& title={});
     QJsonObject nodeBookmark() const;
     void restoreNodeBookmark(const QJsonObject& value);
@@ -117,6 +120,12 @@ private:
     void updateDataPanels() override;
     QString selectedGroup() const override;
     void updateWindowTitle();
+    // I6：导航成功后把焦点送到页面首个可交互控件；记录来源控件供任务返回时恢复。
+    QWidget* firstInteractiveIn(QWidget* page) const;
+    void focusFirstPageControl();
+    void restoreFocusSource();
+    QPointer<QWidget> navigationFocusSource_;
+    QPointer<QWidget> workspaceFocusSource_;
     // 页面生命周期（S1）：副作用写在各页对象的 onEnter/onLeave 里，
     // navigate() 只负责顺序，不再逐视图加分支。
     PageRouter pageRouter_;
@@ -226,6 +235,9 @@ private:
     WebsiteTestsPage* websitePage_;
     QStatusBar* operationStatus_;
     QLabel* operationNotice_ = nullptr;   // 状态栏「最近操作」段：跨页操作结果
+    // 「瞬时提示」段：导航/提交/恢复的短句，2s 或首帧后自动清除，不打断操作消息。
+    QLabel* transientNotice_ = nullptr;
+    QTimer transientTimer_;
     QWidget* statusAlarm_ = nullptr;
     QLabel* statusAlarmMark_ = nullptr;
     QLabel* operationAlarm_ = nullptr;

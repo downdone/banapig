@@ -20,6 +20,7 @@
 #include <QLineEdit>
 #include <QFocusEvent>
 #include <QPushButton>
+#include <QToolButton>
 #include <QKeyEvent>
 #include <QDialog>
 #include <QDialogButtonBox>
@@ -71,6 +72,12 @@ protected:
             auto* button=qobject_cast<QPushButton*>(widget);
             if ((key->key()==Qt::Key_Return||key->key()==Qt::Key_Enter)&&button&&button->hasFocus()&&!button->autoDefault()&&!button->isDefault()) {
                 if (button->isEnabled()&&!key->isAutoRepeat()) { if (button->menu()) button->menu()->popup(button->mapToGlobal(QPoint(0,button->height()))); else button->click(); }
+                return true;
+            }
+            // I7：QToolButton（设置齿轮、工作区链接等）默认只响应 Space；导航类按钮补 Return/Enter。
+            auto* tool=qobject_cast<QToolButton*>(widget);
+            if ((key->key()==Qt::Key_Return||key->key()==Qt::Key_Enter)&&tool&&tool->hasFocus()&&tool->isEnabled()&&!key->isAutoRepeat()) {
+                if (tool->menu()) tool->menu()->popup(tool->mapToGlobal(QPoint(0,tool->height()))); else tool->click();
                 return true;
             }
         }

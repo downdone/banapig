@@ -86,6 +86,8 @@
 #include <QFile>
 #include <QImage>
 #include <QPainter>
+#include <QElapsedTimer>
+#include <QLayout>
 #include <QHBoxLayout>
 #include <QAbstractItemView>
 #include "ui/UiTheme.h"
@@ -121,6 +123,16 @@ struct DpiTestingGuard {
     ~DpiTestingGuard() { UiIcons::Testing::clear(); }
     DpiTestingGuard(const DpiTestingGuard&) = delete;
     DpiTestingGuard& operator=(const DpiTestingGuard&) = delete;
+};
+// 统计一个页面子树上真正发生的布局重排（Qt 6 用 LayoutRequest 事件，没有 QLayout::layoutRequested 信号）。
+class LayoutRequestCounter final : public QObject {
+public:
+    int count = 0;
+protected:
+    bool eventFilter(QObject*, QEvent* event) override {
+        if (event->type() == QEvent::LayoutRequest) ++count;
+        return false;
+    }
 };
 } // namespace
 
@@ -1663,6 +1675,172 @@ private slots:
         QVERIFY(!settingsNav->isChecked());
         clickNav(ViewIds::Settings);
         QVERIFY(settingsNav->isChecked());
+    }
+
+    // 批 3 I3：重复点击当前导航项给 2s 短提示；既有操作消息不被覆盖。
+    void repeatNavigationShowsTransientNotice() {
+        QTemporaryDir data; QVERIFY(seedDashboardFixture(data.path()));
+        AppController controller(data.path(),true); QSignalSpy initialized(&controller,&AppController::initialized);
+        controller.initialize(); QTRY_COMPARE(initialized.size(),1);
+        MainWindow window(&controller); window.resize(1040,720); window.show(); QTest::qWait(30);
+        auto* notice=mlash::test::requireChild<QLabel>(&window,"transientNotice");
+        auto* message=mlash::test::requireChild<QLabel>(&window,"operationMessage");
+        window.navigate(Route{ViewIds::Overview}); QCoreApplication::processEvents();
+        QVERIFY2(notice->text().isEmpty(),"首次导航不应产生「已在该页」提示");
+        const auto operation=message->text();
+        window.navigate(Route{ViewIds::Overview}); QCoreApplication::processEvents();
+        QCOMPARE(notice->text(),QString("已在该页"));
+        QCOMPARE(window.currentRoute().view,int(ViewIds::Overview));
+        // 独立短提示位：最近操作段原样保留。
+        QCOMPARE(message->text(),operation);
+        QTRY_VERIFY_WITH_TIMEOUT(notice->text().isEmpty(),2600);
+    }
+
+    // 批 3 I4/I5：在途写入时导航与关闭都被拒绝，并给出状态栏提示（窗口与托盘共用 confirmDiscardEdits）。
+    void navigationAndCloseDuringPendingWriteGiveFeedback() {
+        QTemporaryDir data; QVERIFY(seedDashboardFixture(data.path()));
+        AppController controller(data.path(),true); QSignalSpy initialized(&controller,&AppController::initialized);
+        controller.initialize(); QTRY_COMPARE(initialized.size(),1);
+        MainWindow window(&controller); window.resize(1040,720); window.show(); QTest::qWait(30);
+        auto* notice=mlash::test::requireChild<QLabel>(&window,"transientNotice");
+        auto* dialog=new QDialog(&window);
+        DialogDraftGuard::protect(dialog, [] { return false; }, [] { return true; });
+        window.presentTask(dialog,"pending-write","模拟提交中");
+        QCoreApplication::processEvents();
+        const auto before=window.currentRoute();
+        window.navigate(Route{ViewIds::Settings}); QCoreApplication::processEvents();
+        QCOMPARE(window.currentRoute(),before);
+        QCOMPARE(notice->text(),QString("正在提交，请稍后"));
+        QVERIFY(window.isVisible());
+        // 关闭路径（托盘退出也走 confirmDiscardEdits）：拒绝关闭但不再静默。
+        window.close(); QCoreApplication::processEvents();
+        QVERIFY2(window.isVisible(),"在途写入时窗口不得关闭");
+        QCOMPARE(notice->text(),QString("正在提交，请稍后"));
+        QVERIFY(!window.confirmDiscardEdits());
+        QCOMPARE(notice->text(),QString("正在提交，请稍后"));
+    }
+
+    // 批 3 I6：navigate() 后焦点落在当前页面内，不再停留在侧栏。
+    void navigationMovesFocusIntoPage() {
+        QTemporaryDir data; QVERIFY(seedDashboardFixture(data.path()));
+        AppController controller(data.path(),true); QSignalSpy initialized(&controller,&AppController::initialized);
+        controller.initialize(); QTRY_COMPARE(initialized.size(),1);
+        MainWindow window(&controller); window.resize(1200,800); window.show();
+        window.activateWindow(); QApplication::setActiveWindow(&window); QTest::qWait(30);
+        auto* pages=mlash::test::requireChild<QStackedWidget>(&window,"mainPages");
+        const auto focusInside=[&](QWidget* page) {
+            auto* focused=window.focusWidget();
+            return focused && (focused==page || page->isAncestorOf(focused));
+        };
+        for (const int view:{ViewIds::Overview,ViewIds::Profiles,ViewIds::Settings}) {
+            window.navigate(Route{view}); QCoreApplication::processEvents();
+            auto* page=pages->currentWidget();
+            QVERIFY2(page!=nullptr,"页面栈缺少当前页");
+            QVERIFY2(focusInside(page),qPrintable(QStringLiteral("视图 %1 导航后焦点仍在页面外").arg(view)));
+        }
+    }
+
+    // 批 3 I7：侧栏 QToolButton（设置齿轮）支持 Return 激活，与列表 Enter 一致。
+    void sidebarToolButtonsActivateWithReturn() {
+        QTemporaryDir data; QVERIFY(seedDashboardFixture(data.path()));
+        AppController controller(data.path(),true); QSignalSpy initialized(&controller,&AppController::initialized);
+        controller.initialize(); QTRY_COMPARE(initialized.size(),1);
+        MainWindow window(&controller); window.resize(1040,720); window.show();
+        window.activateWindow(); QApplication::setActiveWindow(&window); QTest::qWait(30);
+        window.navigate(Route{ViewIds::Overview}); QCoreApplication::processEvents();
+        auto* gear=mlash::test::requireChild<QToolButton>(&window,"sidebarSettings");
+        gear->setFocus(Qt::TabFocusReason); QCoreApplication::processEvents();
+        QTest::keyClick(gear,Qt::Key_Return); QCoreApplication::processEvents();
+        QCOMPARE(window.currentRoute().view,int(ViewIds::Settings));
+        QVERIFY(gear->isChecked());
+    }
+
+    // 批 3 I8：任务页 Esc 返回目录，焦点回到打开它之前的控件。
+    void taskWorkspaceEscapeReturnsAndRestoresFocus() {
+        QTemporaryDir data; QVERIFY(seedDashboardFixture(data.path()));
+        AppController controller(data.path(),true); QSignalSpy initialized(&controller,&AppController::initialized);
+        controller.initialize(); QTRY_COMPARE(initialized.size(),1);
+        MainWindow window(&controller); window.resize(1040,720); window.show();
+        window.activateWindow(); QApplication::setActiveWindow(&window); QTest::qWait(30);
+        window.navigate(Route{ViewIds::Settings}); QCoreApplication::processEvents();
+        auto* navigation=mlash::test::requireChild<QListWidget>(&window,"navigation");
+        navigation->setFocus(Qt::TabFocusReason); QCoreApplication::processEvents();
+        auto* dialog=new QDialog(&window);
+        window.presentTask(dialog,"escape-task","Esc 返回测试");
+        QCoreApplication::processEvents();
+        auto* workspace=mlash::test::requireChild<TaskWorkspace>(&window,"taskWorkspace");
+        QTRY_VERIFY(workspace->isVisible());
+        auto* stack=mlash::test::requireChild<QStackedWidget>(&window,"contentHost");
+        QVERIFY(stack->currentIndex()!=0);
+        workspace->setFocus(Qt::OtherFocusReason); QCoreApplication::processEvents();
+        QTest::keyClick(workspace,Qt::Key_Escape);
+        QTRY_COMPARE(stack->currentIndex(),0);
+        QTRY_COMPARE(window.focusWidget(),navigation);
+        QCOMPARE(window.currentRoute().view,int(ViewIds::Settings));
+    }
+
+    // 批 3 I9：托盘「显示主窗口」是纯 show，不重置 contentStack / 路由。
+    void trayShowKeepsOpenTask() {
+        QTemporaryDir data; QVERIFY(seedDashboardFixture(data.path()));
+        AppController controller(data.path(),true); QSignalSpy initialized(&controller,&AppController::initialized);
+        controller.initialize(); QTRY_COMPARE(initialized.size(),1);
+        GuiHost host(&controller,true); host.show(0); QVERIFY(host.window());
+        auto* window=host.window(); window->resize(1040,720); window->show(); QTest::qWait(30);
+        auto* dialog=new QDialog(window);
+        window->presentTask(dialog,"tray-task","托盘显示测试");
+        QCoreApplication::processEvents();
+        auto* stack=mlash::test::requireChild<QStackedWidget>(window,"contentHost");
+        QVERIFY(stack->currentIndex()!=0);
+        const auto route=window->currentRoute();
+        window->hide(); QCoreApplication::processEvents();
+        host.show(); QCoreApplication::processEvents(); QTest::qWait(20);
+        QVERIFY2(window->isVisible(),"托盘显示后窗口应可见");
+        QCOMPARE(window->currentRoute(),route);
+        QVERIFY2(stack->currentIndex()!=0,"托盘显示不得把任务踢回目录");
+        QVERIFY(dialog->isVisible());
+        host.dispose();
+    }
+
+    // 批 3 忙碌反馈：轻量重开（窗口已释放）在首帧前提示「正在恢复界面…」，首帧后清除。
+    void lightweightReopenShowsRestoreHint() {
+        QTemporaryDir data; QVERIFY(seedDashboardFixture(data.path()));
+        AppController controller(data.path(),true); QSignalSpy initialized(&controller,&AppController::initialized);
+        controller.initialize(); QTRY_COMPARE(initialized.size(),1);
+        GuiHost host(&controller,true); host.show(0); QVERIFY(host.window());
+        QCOMPARE(host.window()->findChild<QLabel*>("transientNotice")->text(),QString());
+        host.dispose(); QVERIFY(!host.window());
+        host.show(0); QVERIFY(host.window());
+        auto* notice=mlash::test::requireChild<QLabel>(host.window(),"transientNotice");
+        QCOMPARE(notice->text(),QString("正在恢复界面…"));
+        QTRY_VERIFY_WITH_TIMEOUT(notice->text().isEmpty(),1000);
+        host.dispose();
+    }
+
+    // 批 3 刷新性能：1000 次路由刷新信号后总览不重排（字段/状态未变化不写 UI）。
+    void overviewRefreshIsQuiet() {
+        QTemporaryDir data; QVERIFY(seedDashboardFixture(data.path()));
+        AppController controller(data.path(),true); QSignalSpy initialized(&controller,&AppController::initialized);
+        controller.initialize(); QTRY_COMPARE(initialized.size(),1);
+        MainWindow window(&controller); window.resize(1040,720); window.show();
+        window.navigate(Route{ViewIds::Overview}); QCoreApplication::processEvents(); QTest::qWait(30);
+        QCoreApplication::processEvents();
+        auto* page=mlash::test::requireChild<QWidget>(&window,"workspaceOverview");
+        QVERIFY(page->layout());
+        LayoutRequestCounter layoutCounter;
+        page->installEventFilter(&layoutCounter);
+        for (auto* child:page->findChildren<QWidget*>()) child->installEventFilter(&layoutCounter);
+        QStringList before;
+        for (const auto* name:{"overviewProxyStatus","overviewTunnelStatus","overviewProxyProfile","overviewTunnelProfile"})
+            before<<mlash::test::requireChild<QLabel>(&window,name)->text();
+        QElapsedTimer timer; timer.start();
+        for (int i=0;i<1000;++i) window.displayRouteChanged();
+        QCoreApplication::processEvents();
+        QCOMPARE(layoutCounter.count,0);
+        QStringList after;
+        for (const auto* name:{"overviewProxyStatus","overviewTunnelStatus","overviewProxyProfile","overviewTunnelProfile"})
+            after<<mlash::test::requireChild<QLabel>(&window,name)->text();
+        QCOMPARE(after,before);
+        QVERIFY2(timer.elapsed()<3000,qPrintable(QStringLiteral("1000 次刷新耗时 %1ms").arg(timer.elapsed())));
     }
 
     void dialogButtonsMeetControlHeight() {
