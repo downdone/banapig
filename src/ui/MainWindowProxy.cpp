@@ -34,7 +34,7 @@ QWidget* MainWindow::nodeSection() {
     nodeHeadingTitle_ = new QLabel("节点"); nodeHeadingTitle_->setObjectName("nodeHeadingTitle"); nodeHeadingTitle_->setSizePolicy(QSizePolicy::Preferred,QSizePolicy::Preferred);
     nodeCount_ = new QLabel; nodeCount_->setObjectName("nodeHeadingCount"); nodeCount_->setProperty("secondary", true);
     profilesCombo_ = new CompactComboBox; profilesCombo_->setObjectName("nodeProfile"); profilesCombo_->setSizeAdjustPolicy(QComboBox::AdjustToMinimumContentsLengthWithIcon); profilesCombo_->setMinimumContentsLength(4); profilesCombo_->setMaximumWidth(150); profilesCombo_->setToolTip("节点来源订阅；切换只改变浏览的订阅"); profilesCombo_->setParent(heading); profilesCombo_->hide();
-    auto* groupPicker=new QToolButton; groupPicker->setFixedHeight(UiTheme::MinimumTarget); groupPicker->setMinimumWidth(UiTheme::SettingFieldWidth); groupPicker->setObjectName("browseGroup"); groupPicker->setToolButtonStyle(Qt::ToolButtonTextBesideIcon); groupPicker->setToolTip("选择节点分组"); groupPicker->setIcon(UiIcons::icon(UiIcons::Glyph::Layers,UiTheme::Secondary)); groupPicker->setIconSize(QSize(design::ShadowrocketStyle::icons.nav,design::ShadowrocketStyle::icons.nav)); groupPicker->setText("选择策略组"); headingLayout->addWidget(groupPicker);
+    auto* groupPicker=new QToolButton; groupPicker->setFixedHeight(UiTheme::MinimumTarget); groupPicker->setMinimumWidth(UiTheme::CompactButtonWidth); groupPicker->setObjectName("browseGroup"); groupPicker->setToolButtonStyle(Qt::ToolButtonTextBesideIcon); groupPicker->setToolTip("选择节点分组"); groupPicker->setIcon(UiIcons::icon(UiIcons::Glyph::Layers,UiTheme::Secondary)); groupPicker->setIconSize(QSize(design::ShadowrocketStyle::icons.nav,design::ShadowrocketStyle::icons.nav)); groupPicker->setText("选择策略组"); headingLayout->addWidget(groupPicker);
     connect(groupPicker,&QToolButton::clicked,this,[this,groupPicker] {
         auto* popup=new GroupPickerPopup(groupPicker);
         for (auto* action:groupMenu_->actions())
@@ -42,7 +42,7 @@ QWidget* MainWindow::nodeSection() {
         popup->chosen=[this](const QString& group) { groupHistory_.clear(); selectGroup(group); };
         popup->openBelow(groupPicker);
     });
-    search_ = new QLineEdit; search_->setObjectName("nodeSearch"); search_->setPlaceholderText("搜索节点"); search_->setClearButtonEnabled(true); search_->setMinimumWidth(120); search_->setMaximumWidth(280); search_->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed); headingLayout->addWidget(search_); search_->hide();
+    search_ = new QLineEdit; search_->setObjectName("nodeSearch"); search_->setPlaceholderText("搜索节点"); search_->setClearButtonEnabled(true); search_->setMinimumWidth(UiTheme::CompactButtonWidth); search_->setMaximumWidth(280); search_->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed); headingLayout->addWidget(search_); search_->hide();
     auto* searchToggle=new QToolButton; searchToggle->setObjectName("nodeSearchToggle"); searchToggle->setProperty("prototypeIcon",true); searchToggle->setIcon(UiIcons::icon(UiIcons::Glyph::Search,UiTheme::Secondary)); searchToggle->setToolTip("搜索节点"); searchToggle->setCheckable(true);
     connect(searchToggle,&QToolButton::toggled,search_,[this](bool shown) { search_->setVisible(shown); if (shown) search_->setFocus(); else search_->clear(); });
     testSelectedAction_ = new QAction("测速所选", this);

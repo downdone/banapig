@@ -445,8 +445,18 @@ private slots:
                     }
                     for (auto* scroll:window.findChildren<QScrollArea*>()) {
                         if (!scroll->isVisible()) continue; // A hidden popup has not been measured against its anchor yet.
-                        QVERIFY2(scroll->horizontalScrollBar()->maximum()==0,qUtf8Printable(QString("page=%1 scale=%2 size=%3x%4 scroll=%5 overflow=%6")
-                            .arg(page).arg(scale).arg(size.width()).arg(size.height()).arg(scroll->objectName()).arg(scroll->horizontalScrollBar()->maximum())));
+                        if (scroll->horizontalScrollBar()->maximum()!=0) {
+            auto* content=scroll->widget(); QStringList dbg;
+            dbg << QStringLiteral("viewport=%1 content=%2 min=%3").arg(scroll->viewport()->width()).arg(content?content->width():-1).arg(content?content->minimumSizeHint().width():-1);
+            if (content) for (auto* child:content->findChildren<QWidget*>()) {
+                if (!child->isVisible()) continue;
+                if (child->minimumSizeHint().width()>scroll->viewport()->width())
+                    dbg << QStringLiteral("%1 min=%2 geom=%3,%4 %5x%6").arg(child->objectName().isEmpty()?QString(child->metaObject()->className()):child->objectName()).arg(child->minimumSizeHint().width()).arg(child->x()).arg(child->y()).arg(child->width()).arg(child->height());
+            }
+            qInfo().noquote() << "OVERFLOW-DETAIL " + dbg.join(" | ");
+        }
+        QVERIFY2(scroll->horizontalScrollBar()->maximum()==0,qUtf8Printable(QString("scheme=%0 page=%1 scale=%2 size=%3x%4 scroll=%5 overflow=%6")
+                            .arg(settings.appearance).arg(page).arg(scale).arg(size.width()).arg(size.height()).arg(scroll->objectName()).arg(scroll->horizontalScrollBar()->maximum())));
                     }
                     // Each visible button must fit its layout parent; controls may scroll vertically.
                     for (auto* button:window.findChildren<QAbstractButton*>()) {

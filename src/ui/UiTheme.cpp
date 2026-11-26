@@ -11,28 +11,6 @@
 #include <QWidget>
 #include <QFontDatabase>
 
-static QString bundledFontFamily() {
-    // 诊断开关：用于量化内置字体常驻成本（MLASH_STAGE_NO_BUNDLED_FONT=1）。
-    if (qEnvironmentVariableIntValue("MLASH_STAGE_NO_BUNDLED_FONT") != 0) return {};
-    static const QString family=[] {
-        // 优先从磁盘加载：把同一份字体从 qrc 改成文件，实测私有字节少约 48 MiB
-        //（qrc 路径会让 Qt 与字体引擎各持一份副本）。qrc 保留为兜底。
-        const auto fromDisk=[](const QString& path) {
-            return path.isEmpty() ? -1 : QFontDatabase::addApplicationFont(path);
-        };
-        QStringList candidates;
-        const auto override=QString::fromLocal8Bit(qgetenv("MLASH_STAGE_FONT_PATH"));
-        if (!override.isEmpty()) candidates << override;
-        const auto exeDir=QCoreApplication::applicationDirPath();
-        candidates << exeDir+"/fonts/NotoSansSC-Regular.ttf";
-        int id=-1;
-        for (const auto& path:candidates) { id=fromDisk(path); if (id>=0) break; }
-        // 找不到独立字体文件时返回空：调用方会退回系统字体列表，界面仍可用。
-        return id>=0 ? QFontDatabase::applicationFontFamilies(id).value(0) : QString{};
-    }();
-    return family;
-}
-
 namespace mlash::UiTheme {
 namespace { QPointer<AppearanceNotifier> changes; bool dark=false,high=false,installed=false; QString preferred="system"; int percent=100;
 void updatePreferred() { const auto* hints=qApp->styleHints(); const bool high=hints->accessibility()->contrastPreference()==Qt::ContrastPreference::HighContrast; const auto scheme=high||preferred=="system"?hints->colorScheme():preferred=="dark"?Qt::ColorScheme::Dark:Qt::ColorScheme::Light; applyAppearance(scheme,high); }
@@ -41,14 +19,13 @@ AppearanceNotifier* notifier() { if (!changes) changes=new AppearanceNotifier(qA
 bool isDark() { return dark; }
 int textScale() { return percent; }
 QFont bodyFont() {
-    auto font=QFontDatabase::systemFont(QFontDatabase::GeneralFont);
-    const auto bundled=bundledFontFamily();
-#ifdef Q_OS_MACOS
-    font.setFamilies({bundled,".AppleSystemUIFont","Helvetica Neue","PingFang SC"});
-#else
-    font.setFamilies({bundled,"Microsoft YaHei UI","Segoe UI","Noto Sans CJK SC"});
-#endif
-    font.setPointSizeF(BodyPoints*percent/100.0); font.setWeight(QFont::Normal); font.setStyleHint(QFont::SansSerif); return font;
+// 使用系统默认字体：不再随包分发或注册任何自有字体，中英文一致性与回退交给 Qt 的系统字体链。
+// 只控制字号（随 textScale）与字重，不覆盖 family。
+auto font=QFontDatabase::systemFont(QFontDatabase::GeneralFont);
+font.setPointSizeF(BodyPoints*percent/100.0);
+font.setWeight(QFont::Normal);
+font.setStyleHint(QFont::SansSerif);
+return font;
 }
 QFont brandFont() {
     // 品牌字：与正文同族、同缩放，仅字号更大；字重统一为 DemiBold（与标题一致），
@@ -89,11 +66,6 @@ void refreshAppearanceBindings() { emit notifier()->changed(); }
 void install() {
     if (installed) return;
     installed=true;
-#ifdef Q_OS_MACOS
-    QFontDatabase::setApplicationFallbackFontFamilies(QChar::Script_Han,{bundledFontFamily(),"PingFang SC","Heiti SC"});
-#else
-    QFontDatabase::setApplicationFallbackFontFamilies(QChar::Script_Han,{bundledFontFamily(),"Microsoft YaHei UI","Microsoft YaHei","Noto Sans CJK SC"});
-#endif
     qApp->setFont(bodyFont());
     const auto update=[] { updatePreferred(); };
     QObject::connect(qApp->styleHints(),&QStyleHints::colorSchemeChanged,notifier(),[update] { update(); });

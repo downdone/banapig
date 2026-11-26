@@ -71,8 +71,8 @@ QWidget* MainWindow::homePage() {
     homeCurrentNode_->setObjectName("homeCurrentNode");
     homeCurrentNode_->setProperty("secondary", true);
     homeCurrentNode_->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
-    homeTakeoverStatus_ = new QLabel(currentRow);
-    homeTakeoverStatus_->setTextFormat(Qt::PlainText);
+    homeTakeoverStatus_ = new ElidedLabel(currentRow);
+    homeTakeoverStatus_->setTextFormat(Qt::PlainText); homeTakeoverStatus_->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
     homeTakeoverStatus_->setObjectName("homeTakeoverStatus");
     homeTakeoverStatus_->setProperty("secondary", true);
     connect(UiTheme::notifier(),&UiTheme::AppearanceNotifier::changed,currentIcon,[currentIcon] { currentIcon->setPixmap(UiIcons::icon(UiIcons::Glyph::Rocket,UiTheme::Brand).pixmap(design::ShadowrocketStyle::icons.large,design::ShadowrocketStyle::icons.large)); });
@@ -106,7 +106,7 @@ QWidget* MainWindow::homePage() {
     connect(UiTheme::notifier(),&UiTheme::AppearanceNotifier::changed,routeIcon,[routeIcon] { routeIcon->setPixmap(UiIcons::icon(UiIcons::Glyph::Route,UiTheme::Brand).pixmap(design::ShadowrocketStyle::icons.large,design::ShadowrocketStyle::icons.large)); });
     homeRouteRow_->setToolTip("控制代理请求的分流行为");
     routeLayout->addWidget(routeTitle, 1, Qt::AlignVCenter);
-    homeRouteValue_ = new QLabel; homeRouteValue_->setObjectName("homeControlValue"); homeRouteValue_->setTextFormat(Qt::PlainText); routeLayout->addWidget(homeRouteValue_, 0, Qt::AlignVCenter);
+    homeRouteValue_ = new ElidedLabel; homeRouteValue_->setObjectName("homeControlValue"); homeRouteValue_->setTextFormat(Qt::PlainText); homeRouteValue_->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred); routeLayout->addWidget(homeRouteValue_, 0, Qt::AlignVCenter);
     auto* routeChevron = new QLabel("›"); routeChevron->setObjectName("homeControlChevron"); routeChevron->setTextFormat(Qt::PlainText); routeLayout->addWidget(routeChevron, 0, Qt::AlignVCenter);
     // 每次打开从观察状态重建；菜单是临时对象，避免嵌套事件循环。
     connect(homeRouteRow_, &QPushButton::clicked, this, [this] {

@@ -148,13 +148,6 @@ add_library(mlash_ui STATIC src/ui/LinkHelpers.h src/ui/LinkHelpers.cpp src/ui/P
 target_link_libraries(mlash_ui PUBLIC mlash_engine Qt6::Widgets mlash_qrcode)
 
 add_executable(Mlash WIN32 src/main.cpp src/diagnostics/QualificationRun.h src/diagnostics/QualificationRun.cpp)
-# 字体以独立文件随程序分发：从 qrc 读取会让 Qt 与字体引擎各持一份副本（实测多约 48 MiB）。
-add_custom_command(TARGET Mlash POST_BUILD
-    COMMAND ${CMAKE_COMMAND} -E make_directory "$<TARGET_FILE_DIR:Mlash>/fonts"
-    COMMAND ${CMAKE_COMMAND} -E copy_if_different
-            "${CMAKE_SOURCE_DIR}/resources/fonts/NotoSansSC-Regular.ttf"
-            "$<TARGET_FILE_DIR:Mlash>/fonts/NotoSansSC-Regular.ttf"
-    COMMENT "Deploying the UI font as a loose file")
 target_link_libraries(Mlash PRIVATE mlash_ui)
 if(WIN32)
     configure_file(resources/mlash_version.h.in "${CMAKE_CURRENT_BINARY_DIR}/generated/mlash_version.h" @ONLY)

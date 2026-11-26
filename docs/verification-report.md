@@ -1,5 +1,24 @@
 # 验证报告
 
+## 切换为系统默认字体（2026-11-26）
+
+按用户要求去掉随包字体，改用系统默认字体（Windows 为 Segoe UI + 系统 CJK 回退）。
+
+**改动**
+- `UiTheme::bodyFont()` 只设置字号与字重，不再 `setFamilies`；删除 `bundledFontFamily()`、`setApplicationFallbackFontFamilies`。
+- 删除字体部署：CMake 复制命令、`package.ps1` 字体拷贝、`package-files.json` 字体与字体许可条目、`resources/fonts/` 与 `licenses/NotoSansSC-OFL.txt`。
+- 包体积预计减少约 10 MB（字体不再随包）。
+
+**因字体变宽（系统字体比内置字体宽约 35%）做的布局/断言修复**
+- 首页 `nodeSection` 头部：分组选择与搜索的最小宽度从 `SettingFieldWidth`(120) 降到 `CompactButtonWidth`，消除 840 宽 + 120% 字号下 26px 横向溢出。
+- 首页可变长文本（接管状态、路由值）改为可省略并允许压缩。
+- `pageToolbarsStayHorizontal`：搜索框宽度阈值改为按字体度量计算（不再写死 150px）。
+- `subscriptionCardsRouteActionsWithoutChangingUse`：卡片流改为"能并排则同排、只能单列则必须放得进视口"的语义断言（列数本就随字宽变化）。
+
+**验证**：全量 ctest 110/110 通过。
+
+**取舍**：系统字体带来跨 Windows 版本的字形差异、以及部分标签更宽（需要省略），这是用户明确要求的统一方式；若后续要恢复一致性，可重新引入单一字体并同时恢复对应阈值。
+
 ## DPI 修复实施（2026-11-26，5 个提交：3 修复 + 1 文档 + 1 测试拆分）
 
 按 `docs/design/dpi-fix-plan.md` 的复核后方案实施，采用**更小的最优解**（不迁移 22 处 QLabel）。

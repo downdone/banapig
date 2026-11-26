@@ -40,11 +40,6 @@ if (Test-Path $stageDirectory) {
 New-Item -ItemType Directory -Force $stageDirectory | Out-Null
 Copy-Item -LiteralPath "$buildDirectory/bin/Mlash.exe" -Destination $stageDirectory
 Copy-Item -LiteralPath "$buildDirectory/bin/MlashTunService.exe" -Destination $stageDirectory
-# 字体以独立文件分发：qrc 内嵌会让 Qt 与字体引擎各持一份副本（实测多约 48 MiB）。
-$fontSource = Join-Path $buildDirectory "bin/fonts/NotoSansSC-Regular.ttf"
-if (!(Test-Path -LiteralPath $fontSource)) { throw "Missing deployed UI font: $fontSource" }
-New-Item -ItemType Directory -Force (Join-Path $stageDirectory "fonts") | Out-Null
-Copy-Item -LiteralPath $fontSource -Destination (Join-Path $stageDirectory "fonts/NotoSansSC-Regular.ttf")
 $wireGuardHelper = "$buildDirectory/bin/MlashWireGuard.exe"
 $wireGuardHashHeader = Get-Content -Raw -LiteralPath "$buildDirectory/generated/wireguard_hash.h"
 $wireGuardExpected = [regex]::Match($wireGuardHashHeader, 'MLASH_WIREGUARD_SHA256 "([0-9a-f]{64})"').Groups[1].Value
