@@ -22,6 +22,9 @@ inline constexpr int ContentInset = design::ShadowrocketStyle::geometry.contentI
 inline constexpr int TopbarHeight = design::ShadowrocketStyle::geometry.topbarHeight, SidebarItemHeight = design::ShadowrocketStyle::geometry.sidebarItemHeight, RowHeight = design::ShadowrocketStyle::geometry.rowHeight, NodeRowHeight = design::ShadowrocketStyle::geometry.nodeRowHeight;
 // 独立图标按钮的最小可点击尺寸（触摸与键盘可达性）。
 inline constexpr int MinimumTarget = 32;
+// 间距只用 4 的倍数；1/2 仅用于 1px 描边与 hairline 补偿。
+inline constexpr int Spacing1 = 4, Spacing2 = 8, Spacing3 = 12,
+                       Spacing4 = 16, Spacing5 = 24, Spacing6 = 32;
 inline constexpr int SettingRowHeight = design::ShadowrocketStyle::geometry.settingRowHeight, ProfileRowHeight = design::ShadowrocketStyle::geometry.profileRowHeight, NodeCardHeight = design::ShadowrocketStyle::geometry.nodeCardHeight, DrawerWidth = design::ShadowrocketStyle::geometry.drawerWidth;
 #ifdef Q_OS_MACOS
 inline constexpr double BodyPoints=design::ShadowrocketStyle::typography.bodyPointsMac;

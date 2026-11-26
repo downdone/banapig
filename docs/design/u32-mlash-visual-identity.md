@@ -126,7 +126,7 @@ U38 将卡内分为标题、来源与更新时间、状态与操作三行。内�
 | 焦点环 | `Colors.focus` | 键盘焦点 |
 | 正文边距 | `Geometry.contentInset` | 页级留白 |
 | 控件高度 | `Geometry.controlHeight` | 命中区基准 |
-| 圆角（控件/行/菜单/组/面板） | `Radius.control` `Radius.row` `Radius.menu` `Radius.group` `Radius.panel` | 严格递增 |
+| 圆角（四档） | `Radius.small`=4 `Radius.control`=8 `Radius.menu`=12 `Radius.panel`=16 | 严格递增；`@RadiusRow` 映射 control、`@RadiusGroup` 映射 menu（2026-11-26 由六档合并为四档） |
 | 图标尺寸 | `Icons.small` `Icons.nav` `Icons.body` `Icons.large` | 严格递增 |
 | 摘要卡尺寸 | `SummaryCard.minimumHeight` `SummaryCard.inset` `SummaryCard.rowGap` | 卡片几何 |
 | 字阶 | `Typography.bodyPointsWindows` `Typography.captionPoints` `Typography.sectionPoints` | 最小可读见 caption |

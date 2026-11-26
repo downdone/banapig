@@ -1,5 +1,35 @@
 # 验证报告
 
+## UI 规范落地 · S1（令牌补全与网格对齐）
+
+2026-11-26。依据 `docs/design/ui-component-specification.md` 与用户的决策（接受 contentInset 16、接受圆角四档、布局复核交由我方）。
+
+### 已完成
+
+| 项 | 改动 | 验证 |
+|---|---|---|
+| 间距刻度 | `UiTheme` 新增 `Spacing1..Spacing6`（4/8/12/16/24/32）与 QSS `@Space1..@Space6` | `check_ui_tokens` 0 hits |
+| 页面留白入网格 | `geometry.contentInset` **14 → 16**，`sidebarInset` **10 → 12** | 全量 107 条不受影响 |
+| 圆角四档 | `Radius` 结构体六字段 → **四字段**{4,8,12,16}；`@RadiusRow`→`control`、`@RadiusGroup`→`menu` 作为别名；`static_assert` 改为四档严格递增 | `check_visual_tokens` 0 findings（同步更新 u32 取值索引） |
+| 决策记录 | 规范 §11 记录三项决策；布局复核：`QGridLayout`（WebsiteTestsPage）与 `QSplitter`（RuleOverlayDialog）**均为正确用法**，不属布局选错 | 文档门禁 0 findings |
+
+### 可移植方法论
+
+新增 `docs/engineering/ui-method.md`（184 行，由独立 agent 编写并接入导航）：总则 5 条、设计原则 8 组、五阶段审查流程、15 条失效模式、门禁设计模板、交付物清单、案例出处。
+
+### 集成验证
+
+```text
+定向：prototype_ui_tests / ui_components / appearance_tests / ui_tokens / qss_selector_contract / architecture_metrics 全通过
+全量 107 条：唯一失败为 architecture_metrics 基线漂移（新增 token 行），按实际值刷新后通过
+```
+
+### 尚未落地（S2–S4）
+
+- **S2**：88 处 `button()` / 29 处 `settingRow()` / 11 处 `panel()` 收口到规范 §5；
+- **S3**：174 处非网格取值按映射表迁移（需人工目检）；
+- **S4**：`check_ui_component_spec.py` 门禁（间距网格、控件内禁设字体、尺寸须 token、布局白名单、自绘状态）。
+
 ## 性能与视觉收尾（2026-11-25）
 
 ### 1. 图标缓存：按真实屏幕缩放生成

@@ -122,11 +122,17 @@ QString styleSheet() {
     sheet.replace("@SummaryBorder",high?QString(Border):QStringLiteral("transparent"));
     sheet.replace("@RadiusSmall",QString::number(design::ShadowrocketStyle::radius.small));
     sheet.replace("@RadiusControl",QString::number(design::ShadowrocketStyle::radius.control));
-    sheet.replace("@RadiusRow",QString::number(design::ShadowrocketStyle::radius.row));
+    sheet.replace("@RadiusRow",QString::number(design::ShadowrocketStyle::radius.control));
     sheet.replace("@RadiusMenu",QString::number(design::ShadowrocketStyle::radius.menu));
-    sheet.replace("@RadiusGroup",QString::number(design::ShadowrocketStyle::radius.group));
+    sheet.replace("@RadiusGroup",QString::number(design::ShadowrocketStyle::radius.menu));
     sheet.replace("@RadiusPanel",QString::number(design::ShadowrocketStyle::radius.panel));
-    sheet.replace("@ControlMinimum",QString::number(ControlHeight-8)+"px")
+    sheet.replace("@Space1",QString::number(Spacing1)+"px")
+        .replace("@Space2",QString::number(Spacing2)+"px")
+        .replace("@Space3",QString::number(Spacing3)+"px")
+        .replace("@Space4",QString::number(Spacing4)+"px")
+        .replace("@Space5",QString::number(Spacing5)+"px")
+        .replace("@Space6",QString::number(Spacing6)+"px")
+        .replace("@ControlMinimum",QString::number(ControlHeight-8)+"px")
         .replace("@MinimumTargetContent", QString::number(MinimumTarget - 4))
         .replace("@MinimumTargetPaddingY", QStringLiteral("1px"))
         .replace("@MinimumTarget", QString::number(MinimumTarget))

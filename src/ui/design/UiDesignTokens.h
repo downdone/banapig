@@ -34,8 +34,10 @@ struct Geometry {
   };
 
   // 圆角阶梯：语义名固定，取值必须严格递增（见 ShadowrocketStyle.h 的 static_assert）。
+  // 圆角只用四档：小(徽标)/控件(输入按钮)/菜单(卡片弹窗)/面板(对话框)。
+  // 历史上 control=7 与 row=8 相差 1px 不可辨，已合并；row/group 作为别名映射到相邻档。
   struct Radius {
-  int small, control, row, menu, group, panel;
+  int small, control, menu, panel;
   };
 
   struct Typography {
