@@ -1430,6 +1430,47 @@ private slots:
     }
 
     // 规范 §5.1：对话框底部按钮与内容区按钮同高（32），不能一方 30 一方 32。
+    // 字体统一：所有字重（Normal/600/Bold）都必须解析到同一个内置字体族，
+    // 不能因为缺字重而回退到 Microsoft YaHei / Segoe UI（会与正文混排成两种字形）。
+    // 诊断：普查真实窗口中所有可见控件的有效字体（族/字号/字重），识破"看起来不统一"的来源。
+    // 字体统一门禁：可见控件的族必须与正文一致（等宽控件除外），字号只能是 5 档 + 品牌 16，字重只能 Normal/DemiBold。
+    void fontTiersAreUnified() {
+        QTemporaryDir data; QVERIFY(seedDashboardFixture(data.path()));
+        AppController controller(data.path(), true);
+        QSignalSpy initialized(&controller, &AppController::initialized);
+        controller.initialize(); QTRY_COMPARE(initialized.size(), 1);
+        MainWindow window(&controller); window.resize(1200, 800); window.show();
+        QCoreApplication::processEvents();
+        const auto bodyFamily = QFontInfo(UiTheme::bodyFont()).family();
+        const QSet<int> allowedSizes{9, 10, 11, 12, 13, 16};  // pt，取整后比较（9/10.5/11.5/13/15→四舍五入 9/11/12/13/15 不在集合内，改用浮点比较）
+        Q_UNUSED(allowedSizes);
+        const auto allowedPointSize = [](qreal points) {
+            for (const qreal allowed : {9.0, 10.5, 11.5, 13.0, 15.0, 16.0})
+                if (qAbs(points - allowed) < 0.01) return true;
+            return false;
+        };
+        QStringList offenders;
+        for (const auto route : {Route{ViewIds::Home}, Route{ViewIds::Profiles}, Route{ViewIds::Rules},
+                                 Route{ViewIds::Data}, Route{ViewIds::Settings}, Route{ViewIds::Tunnel}}) {
+            window.navigate(route);
+            QCoreApplication::processEvents(); QTest::qWait(15);
+            for (auto* widget : window.findChildren<QWidget*>()) {
+                if (!widget->isVisible()) continue;
+                const auto info = QFontInfo(widget->font());
+                if (!info.fixedPitch() && info.family() != bodyFamily)
+                    offenders << QStringLiteral("%1 族=%2").arg(widget->metaObject()->className(), info.family());
+                const qreal points = widget->font().pointSizeF();
+                if (points > 0 && !allowedPointSize(points))
+                    offenders << QStringLiteral("%1 字号=%2pt").arg(widget->metaObject()->className()).arg(points);
+                const int weight = int(widget->font().weight());
+                if (weight != int(QFont::Normal) && weight != int(QFont::DemiBold))
+                    offenders << QStringLiteral("%1 字重=%2").arg(widget->metaObject()->className()).arg(weight);
+            }
+        }
+        offenders.removeDuplicates();
+        QVERIFY2(offenders.isEmpty(), qPrintable(QStringLiteral("字体不统一: ") + offenders.join(QStringLiteral("; "))));
+    }
+
     void dialogButtonsMeetControlHeight() {
         QDialog dialog;
         auto* box=new QDialogButtonBox(QDialogButtonBox::Ok|QDialogButtonBox::Cancel,&dialog);

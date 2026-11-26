@@ -66,11 +66,10 @@ QString templateStyleSheet() {
         QLabel#sectionHeading { font-size: @SectionPoints; font-weight: 600; }
         QLabel#sectionCount { color: @Secondary; }
         QWidget#sidebar { background: @Sidebar; border: none; border-right: 1px solid @Border; }
-        QLabel#brand { font-size: @SectionPoints; font-weight: 600; }
-        QLabel#dialogTitle { font-size: @DialogPoints; font-weight: 600; }
+                QLabel#dialogTitle { font-size: @DialogPoints; font-weight: 600; }
         QLabel#homeControlTitle { font-weight: 600; }
         QLabel#homeControlValue { color: @Secondary; }
-        QLabel#homeControlChevron { color: @Secondary; font-size: @SectionPoints; }
+        QLabel#homeControlChevron { color: @Secondary; font-size: @BodyPoints; }
         QPushButton[engineAction="true"]:enabled { color: @Brand; background: @Selection; border-color: @Track; font-weight: 600; }
         QPushButton[engineAction="true"]:hover:enabled { background: @Hover; }
         QPushButton[engineAction="true"][keyboardFocus="true"]:focus:enabled { border-color: @Focus; }
@@ -253,7 +252,7 @@ QPushButton, QToolButton { min-height: @ControlMinimum; padding: @SpaceOpticalTe
         QFrame#profileCard[selected="true"] { background: @Selection; border-color: @Border; }
         QListView#profileList[keyboardFocus="true"]:focus QFrame#profileCard[selected="true"] { border: 1px solid @Focus; }
         QLabel#profileCardMark[summaryMark="true"] { background: @Selection; }
-        QLabel#profileCardTitle[summaryTitle="true"] { font-size: @SectionPoints; }
+        QLabel#profileCardTitle[summaryTitle="true"] { font-size: @SectionPoints; font-weight: 600; }
         QLabel[profileCardMetadataTag="true"] { background: @Control; border-radius: @RadiusMenu; color: @Secondary; padding: @SpaceHairline @Space2; font-size: @CaptionPoints; }
         QLabel#profileCardTime { color: @Secondary; font-size: @CaptionPoints; padding: @SpaceHairline 0; }
         QWidget[profileCardStateTag="true"] { background: @Control; border-radius: @RadiusMenu; }

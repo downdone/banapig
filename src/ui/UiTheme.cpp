@@ -50,10 +50,18 @@ QFont bodyFont() {
 #endif
     font.setPointSizeF(BodyPoints*percent/100.0); font.setWeight(QFont::Normal); font.setStyleHint(QFont::SansSerif); return font;
 }
+QFont brandFont() {
+    // 品牌字：与正文同族、同缩放，仅字号更大；字重统一为 DemiBold（与标题一致），
+    // 不再用合成 Bold/可变轴（当前随包字体是静态实例，没有 wght 轴）。
+    auto font=bodyFont();
+    font.setPointSizeF(design::ShadowrocketStyle::brandPoints*percent/100.0);
+    font.setWeight(QFont::DemiBold);
+    return font;
+}
 QFont badgeFont() {
     // 徽标文字画在 24×18、4x 缩放的固定像素画布上，必须用像素字号；字号来自
     // design::ShadowrocketStyle::typography.badgePixelSize，不随 textScale 漂移（零视觉变化）。
-    QFont font(QStringLiteral("Segoe UI"));
+    QFont font=bodyFont();
     font.setPixelSize(design::ShadowrocketStyle::typography.badgePixelSize);
     font.setBold(true);
     return font;

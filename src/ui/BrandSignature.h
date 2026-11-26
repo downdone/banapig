@@ -19,13 +19,7 @@ inline QWidget* makeBrandSignature(QWidget* parent, int iconSize, const QString&
 
     auto* wordmark = new QLabel(QStringLiteral("Mlash"), signature);
     wordmark->setObjectName(wordmarkName);
-    const auto updateFont = [wordmark] {
-        auto font = UiTheme::bodyFont();
-        font.setPointSizeF(design::ShadowrocketStyle::brandPoints * UiTheme::textScale() / 100.0);
-        font.setWeight(QFont::Bold);
-        font.setVariableAxis("wght", 700);
-        wordmark->setFont(font);
-    };
+    const auto updateFont = [wordmark] { wordmark->setFont(UiTheme::brandFont()); };
     updateFont();
     QObject::connect(UiTheme::notifier(), &UiTheme::AppearanceNotifier::changed, wordmark, updateFont);
     layout->addWidget(wordmark, 1);

@@ -112,8 +112,9 @@ private slots:
             preferences.appearance=theme;
             UiTheme::setPreferences(theme,120);
             QCoreApplication::processEvents();
-            QCOMPARE(brand->font().weight(),QFont::Bold);
-            QCOMPARE(brand->font().variableAxisValue("wght"),700.0f);
+            QCOMPARE(brand->font().weight(),QFont::DemiBold);
+            // 静态实例字体没有 wght 轴：品牌字统一用 DemiBold + 16pt，不再依赖可变轴。
+    QVERIFY(!brand->font().families().isEmpty());
             QCOMPARE(brand->font().pointSizeF(),19.2);
             const auto bounds=navigation->visualItemRect(navigation->item(0));
             const auto second=navigation->visualItemRect(navigation->item(1));

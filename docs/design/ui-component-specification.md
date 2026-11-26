@@ -72,7 +72,13 @@
 > 去重后共 **5 个不同字号**（9 / 10.5 / 11.5 / 13 / 15）；`title` 与 `dialog` 同为 13 但语义不同。
 > 实测来源：`ShadowrocketStyle.h` 的 `Typography{10.5,10.5,9, 13,11.5,15,13}` 与 `UiTheme.h` 的 `TitlePoints/ValuePoints` 映射。
 
-规则：**字号只允许这 5 级**；百分比缩放由 `UiTheme` 统一乘系数完成，控件内不得自算。QSS 中字号一律 `@TitlePoints/@SectionPoints/@BodyPoints/@DialogPoints/@CaptionPoints`；现状 29/29 已达标。
+规则：**字号只允许这 5 级 + 品牌 16**；百分比缩放由 `UiTheme` 统一乘系数完成，控件内不得自算。QSS 中字号一律 `@TitlePoints/@SectionPoints/@BodyPoints/@DialogPoints/@CaptionPoints`；现状 29/29 已达标。
+
+**字重只有两档**（2026-11-26 统一）：
+- `Normal(400)`：正文、次要说明、输入；
+- `DemiBold(600)`：标题、强调、选中态、品牌字（品牌为 16pt/600，不再使用合成 700 或可变轴）。
+
+门禁用例 `fontTiersAreUnified` 校验：可见控件字体族必须等于正文族（等宽控件除外）、字号 ∈ {9, 10.5, 11.5, 13, 15, 16}、字重 ∈ {400, 600}。
 
 ### 1.3 间距刻度（4 的倍数，唯一刻度）
 
