@@ -86,7 +86,7 @@ QWidget* MainWindow::dataPage() {
     dataTabs_->setProperty("engineTabs",true);
     for (int i = 0; i < ViewIds::DataTabCount; ++i) dataTabs_->addTab(ViewIds::dataTabName(ViewIds::dataTabFromIndex(i)));
     heading->addWidget(dataTabs_,0,Qt::AlignLeft); heading->addStretch();
-    auto* copy = new QPushButton("复制诊断摘要"); copy->setObjectName("copyDiagnosticsSummary"); copy->setToolTip("复制当前流量、连接与日志的脱敏摘要，便于反馈问题");
+    auto* copy = WindowParts::button("复制诊断摘要"); copy->setObjectName("copyDiagnosticsSummary"); copy->setToolTip("复制当前流量、连接与日志的脱敏摘要，便于反馈问题");
     copy->hide(); layout->addLayout(heading);
     dataPanels_ = new QStackedWidget; dataPanels_->setObjectName("dataPanels");
     // 四个页签各自是一个容器：先取实例再绑定与挂载，避免调用两次生成两个控件。
@@ -174,9 +174,8 @@ QWidget* MainWindow::trafficPanel() {
     wireTraffic->setWordWrap(true);
     wireTraffic->setSizePolicy(QSizePolicy::Ignored,QSizePolicy::Preferred);
     tunnelRow->addWidget(wireTraffic,1);
-    auto* inspectTunnel=new QPushButton("Peer 详情 ›");
+    auto* inspectTunnel = WindowParts::button("Peer 详情 ›", WindowParts::ButtonTier::Quiet);
     inspectTunnel->setObjectName("wireGuardTrafficDetails");
-    inspectTunnel->setProperty("quiet",true);
     tunnelRow->addWidget(inspectTunnel);
     linksLayout->addLayout(tunnelRow);
     auto* direct=new QLabel("Windows 直连 · 由系统选路，流量未采集");
@@ -192,7 +191,7 @@ QWidget* MainWindow::trafficPanel() {
         if (!id.isEmpty()) showWireGuardProfile(id,1);
     });
     auto* missing=new QLabel; missing->setObjectName("trafficNextReason"); missing->setWordWrap(true);
-    auto* next=new QPushButton; next->setObjectName("trafficNextStep"); next->setProperty("primary",true);
+    auto* next = WindowParts::button(QString(), WindowParts::ButtonTier::Primary); next->setObjectName("trafficNextStep");
     auto* empty=new QFrame; empty->setObjectName("panel"); auto* emptyLayout=new QHBoxLayout(empty);
     emptyLayout->setContentsMargins(UiTheme::Spacing3,UiTheme::Spacing3,UiTheme::Spacing3,UiTheme::Spacing3);
     missing->setAlignment(Qt::AlignLeft|Qt::AlignVCenter);
@@ -295,7 +294,7 @@ QWidget* MainWindow::diagnosticsPanel() {
     auto* logPanel = panel(); auto* logLayout = new QVBoxLayout(logPanel); logLayout->setContentsMargins(UiTheme::Spacing3, UiTheme::Spacing3, UiTheme::Spacing3, UiTheme::Spacing3); logLayout->setSpacing(UiTheme::Spacing2); layout->addWidget(logPanel, 1);
     logSearch_ = new QLineEdit; logSearch_->setObjectName("logSearch"); logSearch_->setPlaceholderText("搜索日志…"); logSearch_->setAccessibleName("搜索日志"); logSearch_->setClearButtonEnabled(true); actions->addWidget(logSearch_);
     logFilter_ = new CompactComboBox; logFilter_->setObjectName("logLevelFilter"); for (const auto& pair : QList<QPair<QString,QString>>{{"全部","all"},{"调试","debug"},{"信息","info"},{"警告","warning"},{"错误","error"},{"应用","app"},{"WireGuard","wireguard"}}) logFilter_->addItem(pair.first,pair.second); actions->addWidget(logFilter_);
-    auto* pause = new QPushButton("暂停显示"); actions->addWidget(pause); pause->setObjectName("pauseLogs"); pause->setCheckable(true);
+    auto* pause = WindowParts::button("暂停显示"); actions->addWidget(pause); pause->setObjectName("pauseLogs"); pause->setCheckable(true);
     auto* more = new MenuPushButton("日志选项"); actions->addWidget(more); auto* menu = new QMenu(more); menu->setObjectName("logOptionsMenu"); more->setMenu(menu);
     auto* report = new QAction("导出脱敏诊断…", this); report->setObjectName("exportDiagnostics");
     auto* exportButton=new QToolButton; exportButton->setObjectName("exportDiagnosticsButton"); exportButton->setToolButtonStyle(Qt::ToolButtonTextOnly); exportButton->setDefaultAction(report); exportButton->setText("导出诊断…"); actions->addWidget(exportButton);
@@ -321,7 +320,7 @@ QWidget* MainWindow::diagnosticsPanel() {
     logPlaceholder->addWidget(logEmpty_);
     logPlaceholder->addStretch();
     logEmpty_->hide();
-    followLogs_=new QPushButton("回到最新"); actions->addWidget(followLogs_); followLogs_->setObjectName("followLatestLogs"); followLogs_->setProperty("quiet",true); followLogs_->setToolTip("滚动到最新记录");
+    followLogs_ = WindowParts::button("回到最新", WindowParts::ButtonTier::Quiet); actions->addWidget(followLogs_); followLogs_->setObjectName("followLatestLogs"); followLogs_->setToolTip("滚动到最新记录");
     connect(followLogs_,&QPushButton::clicked,this,[this] { auto cursor=logView_->textCursor(); cursor.clearSelection(); logView_->setTextCursor(cursor); logView_->verticalScrollBar()->setValue(logView_->verticalScrollBar()->maximum()); });
     connect(logView_->verticalScrollBar(),&QScrollBar::valueChanged,this,[this](int value) { const bool history=value<logView_->verticalScrollBar()->maximum(); followLogs_->setEnabled(history); followLogs_->setVisible(history); });
     followLogs_->hide();
@@ -357,17 +356,17 @@ QWidget* MainWindow::rulesPage() {
     auto* noProfile=new QWidget; noProfile->setObjectName("rulesNoProfile"); auto* emptyLayout=new QVBoxLayout(noProfile); emptyLayout->addStretch(1);
     auto* emptyTitle=new QLabel("还没有配置"); emptyTitle->setAlignment(Qt::AlignCenter); emptyLayout->addWidget(emptyTitle);
     auto* emptyCaption=new QLabel("导入配置后可编辑优先规则并查看内核实际规则。"); emptyCaption->setProperty("secondary",true); emptyCaption->setAlignment(Qt::AlignCenter); emptyLayout->addWidget(emptyCaption);
-    auto* emptyImport=new QPushButton("导入配置"); emptyImport->setObjectName("rulesImportProfile"); emptyImport->setProperty("primary",true); emptyLayout->addWidget(emptyImport,0,Qt::AlignHCenter); emptyLayout->addStretch(2);
+    auto* emptyImport = WindowParts::button("导入配置", WindowParts::ButtonTier::Primary); emptyImport->setObjectName("rulesImportProfile"); emptyLayout->addWidget(emptyImport,0,Qt::AlignHCenter); emptyLayout->addStretch(2);
     connect(emptyImport,&QPushButton::clicked,this,[this] { navigate(Route{ViewIds::Profiles}); if (route_.view==ViewIds::Profiles) addUrl(); });
     contentStack->addWidget(noProfile);
-    auto* row = new QHBoxLayout; auto* profileLabel=new QLabel("订阅"); profileLabel->setObjectName("rulesProfileLabel"); row->addWidget(profileLabel); auto* actualProfile=new QLabel; actualProfile->setObjectName("rulesRuntimeContext"); actualProfile->setTextFormat(Qt::PlainText); actualProfile->setSizePolicy(QSizePolicy::Ignored,QSizePolicy::Preferred); row->addWidget(actualProfile,1); actualProfile->hide(); auto* ruleNext=new QPushButton("查看配置规则"); ruleNext->setObjectName("rulesNextStep"); row->addWidget(ruleNext); connect(ruleNext,&QPushButton::clicked,this,[this] { const auto id=rulesProfiles_->currentData().toString(); navigate(Route{ViewIds::Profiles}); if (route_.view==ViewIds::Profiles && !id.isEmpty()) openProfileTask(id,"rules"); }); rulesProfiles_ = new CompactComboBox; rulesProfiles_->setObjectName("rulesProfiles"); row->addWidget(rulesProfiles_, 1); content->addLayout(row);
+    auto* row = new QHBoxLayout; auto* profileLabel=new QLabel("订阅"); profileLabel->setObjectName("rulesProfileLabel"); row->addWidget(profileLabel); auto* actualProfile=new QLabel; actualProfile->setObjectName("rulesRuntimeContext"); actualProfile->setTextFormat(Qt::PlainText); actualProfile->setSizePolicy(QSizePolicy::Ignored,QSizePolicy::Preferred); row->addWidget(actualProfile,1); actualProfile->hide(); auto* ruleNext = WindowParts::button("查看配置规则"); ruleNext->setObjectName("rulesNextStep"); row->addWidget(ruleNext); connect(ruleNext,&QPushButton::clicked,this,[this] { const auto id=rulesProfiles_->currentData().toString(); navigate(Route{ViewIds::Profiles}); if (route_.view==ViewIds::Profiles && !id.isEmpty()) openProfileTask(id,"rules"); }); rulesProfiles_ = new CompactComboBox; rulesProfiles_->setObjectName("rulesProfiles"); row->addWidget(rulesProfiles_, 1); content->addLayout(row);
     auto* providers = button("规则源…", row); providers->setObjectName("ruleProviders"); connect(providers, &QPushButton::clicked, this, [this] { showProviders(rulesProfiles_->currentData().toString(), "rule-providers"); });
     auto* tabs = new QTabWidget; tabs->setObjectName("rulesTabs"); rulesTabs_ = tabs; content->addWidget(tabs, 1);
     auto* editPage = new QWidget; auto* edits = new QVBoxLayout(editPage); edits->setContentsMargins(UiTheme::Spacing2, UiTheme::Spacing2, UiTheme::Spacing2, UiTheme::Spacing2);
     auto* entrySurface=new QWidget; entrySurface->setObjectName("ruleBuilder"); auto* entry = new WrapLayout(entrySurface); auto* type = new CompactComboBox; type->setObjectName("ruleType"); type->setProperty("shortLabel",true); type->setMaximumWidth(150);
     for (const auto& code:RuleDraft::types()) type->addItem(RuleDraft::label(code),code);
     entry->addWidget(type);
-    auto* match = new QLineEdit; match->setObjectName("ruleMatch"); match->setPlaceholderText("域名，如 example.com"); entry->addWidget(match); ruleTarget_ = new CompactComboBox; ruleTarget_->setObjectName("ruleTarget"); ruleTarget_->setEditable(true); ruleTarget_->setMaximumWidth(160); ruleTarget_->addItem("直连 · DIRECT", "DIRECT"); ruleTarget_->addItem("阻断 · REJECT", "REJECT"); ruleTarget_->setToolTip("选择直连、阻断或策略组；也可输入该订阅的真实策略组名称"); auto* target = ruleTarget_; entry->addWidget(target); auto* add = new QPushButton("添加"); entry->addWidget(add); add->setObjectName("addCustomRule"); edits->addWidget(entrySurface);
+    auto* match = new QLineEdit; match->setObjectName("ruleMatch"); match->setPlaceholderText("域名，如 example.com"); entry->addWidget(match); ruleTarget_ = new CompactComboBox; ruleTarget_->setObjectName("ruleTarget"); ruleTarget_->setEditable(true); ruleTarget_->setMaximumWidth(160); ruleTarget_->addItem("直连 · DIRECT", "DIRECT"); ruleTarget_->addItem("阻断 · REJECT", "REJECT"); ruleTarget_->setToolTip("选择直连、阻断或策略组；也可输入该订阅的真实策略组名称"); auto* target = ruleTarget_; entry->addWidget(target); auto* add = WindowParts::button("添加"); entry->addWidget(add); add->setObjectName("addCustomRule"); edits->addWidget(entrySurface);
     rulesEditor_ = new QPlainTextEdit; rulesEditor_->setObjectName("customRulesEditor"); rulesEditor_->setPlaceholderText("每行一条规则"); rulesEditor_->setToolTip("例如：DOMAIN-SUFFIX,example.com,DIRECT\n最多 256 条；按从上到下的顺序优先匹配。留空沿用订阅。"); edits->addWidget(rulesEditor_, 1); rulesEditor_->hide();
     auto* list=new QTableWidget(0,4); list->setObjectName("customRulesList"); list->setHorizontalHeaderLabels({"类型","匹配内容","目标","选项"}); list->setSelectionBehavior(QAbstractItemView::SelectRows); list->setSelectionMode(QAbstractItemView::SingleSelection); list->setEditTriggers(QAbstractItemView::NoEditTriggers); list->setToolTip("双击规则打开完整编辑；删除和排序在保存后生效。"); connect(list,&QTableWidget::itemDoubleClicked,this,[this](QTableWidgetItem* item) { const int row=item->row(); findChild<QPushButton*>("advancedRules")->click(); if (auto* dialog=findChild<RuleOverlayDialog*>()) if (auto* table=dialog->findChild<QTableWidget*>("prependRulesTable")) table->selectRow(row); }); list->verticalHeader()->hide(); styleTable(list); list->horizontalHeader()->setSectionResizeMode(1,QHeaderView::Stretch); list->setColumnWidth(0,135); list->setColumnWidth(2,140); list->setColumnWidth(3,90); list->setColumnHidden(3,true); edits->insertWidget(1,list,1);
     auto* noRules=emptyState(list,"还没有优先规则\n在上方添加，或打开完整规则编辑");
@@ -384,10 +383,10 @@ QWidget* MainWindow::rulesPage() {
     auto* active = new QTableView; active->setObjectName("activeRulesTable"); active->setModel(&rulesFilter_); active->setEditTriggers(QAbstractItemView::NoEditTriggers); active->verticalHeader()->hide(); styleTable(active); active->horizontalHeader()->setSectionResizeMode(1, QHeaderView::Stretch); active->setColumnWidth(0, 130); active->setColumnWidth(2, 140); readLayout->addWidget(active); auto* emptyRuntime=emptyState(active,"暂未读取到内核规则"); emptyRuntime->setObjectName("rulesRuntimeEmpty"); tabs->addTab(readPage, "内核实际规则");
     connect(tabs, &QTabWidget::currentChanged, this, [this](int index) { controller_->setRulesVisible(isVisible() && route_.view == ViewIds::Rules && index == 1); if (index == 1) controller_->refreshRules(); updateActions(); });
     rulesHint_ = new ElidedLabel; rulesHint_->setObjectName("secondaryText"); rulesHint_->setSizePolicy(QSizePolicy::Ignored,QSizePolicy::Preferred);
-    auto* advanced = new QPushButton("完整规则编辑…"); advanced->setToolTip("推荐：按类型、匹配条件和目标分列编辑；也可查看订阅来源规则。下方文本保留高级编辑能力。"); advanced->setObjectName("advancedRules"); row->insertWidget(row->indexOf(providers),advanced);
+    auto* advanced = WindowParts::button("完整规则编辑…"); advanced->setToolTip("推荐：按类型、匹配条件和目标分列编辑；也可查看订阅来源规则。下方文本保留高级编辑能力。"); advanced->setObjectName("advancedRules"); row->insertWidget(row->indexOf(providers),advanced);
     // 视觉顺序是"完整规则编辑"在左、"规则源"在右，Tab 顺序必须一致（M3）。
     QWidget::setTabOrder(advanced,providers); connect(advanced,&QPushButton::clicked,this,[this] { if (controller_->state().busy || rulesDraftProfile_.isEmpty()) return; QStringList draft; for (const auto& raw:rulesEditor_->toPlainText().split('\n')) { const auto line=raw.trimmed(); if (line.isEmpty()||line.startsWith('#')) continue; if (line.size()>1024||line.split(',').size()>(line.section(',',0,0)=="MATCH"?3:4)||draft.size()>=256) { rulesHint_->setText("请先修正超长、额外字段或超过256条的文本，原草稿保留"); return; } draft.append(line); } auto* dialog=new RuleOverlayDialog(controller_,rulesDraftProfile_,this,{{"prepend",QJsonArray::fromStringList(draft)},{"expected",rulesExpected_}}); connect(dialog,&QDialog::accepted,this,[this] { rulesDirty_=false; loadRuleDraft(); }); presentTask(dialog); }); connect(tabs,&QTabWidget::currentChanged,advanced,[advanced](int index) { advanced->setVisible(index==0); });
-    auto* bottom = new QHBoxLayout; auto* reset = button("放弃修改", bottom); reset->setObjectName("resetCustomRules"); bottom->addWidget(rulesHint_,1); saveRules_ = button("保存规则", bottom); saveRules_->setObjectName("saveCustomRules"); saveRules_->setProperty("primary", true); content->addLayout(bottom); mutations_ += {saveRules_, reset, add, type, match, target};
+    auto* bottom = new QHBoxLayout; auto* reset = button("放弃修改", bottom); reset->setObjectName("resetCustomRules"); bottom->addWidget(rulesHint_,1); saveRules_ = button("保存规则", bottom, ButtonTier::Primary); saveRules_->setObjectName("saveCustomRules"); content->addLayout(bottom); mutations_ += {saveRules_, reset, add, type, match, target};
     connect(tabs, &QTabWidget::currentChanged, this, [this, reset](int index) { reset->setVisible(index == 0); saveRules_->setVisible(index == 0); rulesHint_->setText(index==0&&rulesDirty_?"有未保存修改":QString()); });
     connect(reset, &QPushButton::clicked, this, [this] { rulesDirty_ = false; loadRuleDraft(); });
     connect(rulesEditor_, &QPlainTextEdit::textChanged, this, [this] { QString saved; for (const auto& p:controller_->profiles()) if (p.id==rulesDraftProfile_) saved=p.customRules.join('\n'); rulesDirty_=rulesEditor_->toPlainText()!=saved; rulesHint_->setText(!rulesDirty_?QString():ruleDraftError().isEmpty()?"有未保存修改":ruleDraftError()); rulesHint_->setToolTip("最多 256 条；自定义规则优先于原规则，运行中订阅保存会安全重载"); updateActions(); });
@@ -435,7 +434,7 @@ QWidget* MainWindow::connectionsPanel() {
     auto* page = new QWidget; auto* layout = new QVBoxLayout(page); layout->setContentsMargins(0, 0, 0, 0); layout->setSpacing(UiTheme::PanelGap);
     auto* box = panel(); auto* content = new QVBoxLayout(box); content->setContentsMargins(UiTheme::Spacing3, UiTheme::Spacing3, UiTheme::Spacing3, UiTheme::Spacing3); layout->addWidget(box, 1);
     connectionSummary_=new QWidget(box); connectionSummary_->setObjectName("connectionSummary"); auto* summary=new QHBoxLayout(connectionSummary_); summary->setContentsMargins(0,0,0,0); connectionStats_=new ElidedLabel("流量 —"); connectionStats_->setObjectName("connectionStats"); connectionStats_->setSizePolicy(QSizePolicy::Ignored,QSizePolicy::Preferred); summary->addWidget(connectionStats_,1);
-    connectionPause_=new QPushButton("暂停刷新"); connectionPause_->setObjectName("pauseConnections"); connectionPause_->setCheckable(true); connectionPause_->setToolTip("暂停采样并保留阅读快照；恢复后先建立新基线"); summary->addWidget(connectionPause_); connect(connectionPause_,&QPushButton::clicked,controller_,&AppController::setConnectionsPaused);
+    connectionPause_ = WindowParts::button("暂停刷新"); connectionPause_->setObjectName("pauseConnections"); connectionPause_->setCheckable(true); connectionPause_->setToolTip("暂停采样并保留阅读快照；恢复后先建立新基线"); summary->addWidget(connectionPause_); connect(connectionPause_,&QPushButton::clicked,controller_,&AppController::setConnectionsPaused);
     auto* details=new QAction("详情",this); connectionDetailsAction_=details; details->setObjectName("connectionDetailsAction"); auto* copy=new QAction("复制详情",this); connectionCopyAction_=copy; auto* order=new QAction("恢复默认顺序",this); order->setObjectName("defaultConnectionOrder"); order->setToolTip("恢复内核返回的顺序");
     closeAllConnections_=new QAction("断开全部…",this); closeAllConnections_->setObjectName("closeAllConnections"); closeAllConnections_->setToolTip("关闭内核全部活动连接，需要确认"); auto* closeAll=actionButton(closeAllConnections_,summary,"closeAllConnectionsButton"); closeAll->setProperty("danger",true); content->addWidget(connectionSummary_);
     connect(details,&QAction::triggered,this,[this] { connectionDetails(); }); connect(copy,&QAction::triggered,this,[this] { connectionDetails(true); }); connect(order,&QAction::triggered,this,[this] { connectionsTable_->sortByColumn(-1,Qt::AscendingOrder); });

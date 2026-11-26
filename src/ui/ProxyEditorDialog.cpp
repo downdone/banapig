@@ -1,3 +1,4 @@
+#include "WindowUiFactories.h"
 #include <QScrollBar>
 #include "app/AppController.h"
 #include "TaskWorkspace.h"
@@ -90,8 +91,8 @@ ProxyEditorDialog::ProxyEditorDialog(AppController* controller,const QString& id
         view->setUniformItemSizes(true); view->setSpacing(0); view->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff); view->setTextElideMode(Qt::ElideRight); view->setItemDelegate(new EntryRowDelegate(view)); }
     tabs_->setObjectName("proxyEditorTabs"); tabs_->addTab(nodes_,"节点"); tabs_->addTab(groups_,"策略组");
     auto* row=new QHBoxLayout; row->setSpacing(8); search_=new QLineEdit; search_->setObjectName("proxyEntrySearch"); search_->setPlaceholderText("搜索节点或策略组"); search_->setClearButtonEnabled(true); row->addWidget(search_,1);
-    add_=new QPushButton("新增…"); add_->setObjectName("addProxyEntry"); add_->setProperty("primary",true); row->addWidget(add_);
-    edit_=new QPushButton("编辑"); edit_->setObjectName("editProxyEntry"); row->addWidget(edit_);
+    add_ = WindowParts::button("新增…", WindowParts::ButtonTier::Primary); add_->setObjectName("addProxyEntry"); row->addWidget(add_);
+    edit_ = WindowParts::button("编辑"); edit_->setObjectName("editProxyEntry"); row->addWidget(edit_);
     auto* more=new QToolButton; more->setObjectName("proxyEntryMore"); more->setText("更多"); more->setPopupMode(QToolButton::InstantPopup); auto* menu=new QMenu(more); more->setMenu(menu); row->addWidget(more);
     import_=menu->addAction("导入节点链接…"); import_->setObjectName("importNodeLinks"); remove_=menu->addAction("移除所选…"); remove_->setObjectName("removeProxyEntry"); restore_=menu->addAction("还原所选"); restore_->setObjectName("restoreProxyEntry"); menu->addSeparator(); reset_=menu->addAction("全部沿用订阅"); reset_->setObjectName("resetProxyEdits");
     layout->addLayout(row);
@@ -104,7 +105,7 @@ ProxyEditorDialog::ProxyEditorDialog(AppController* controller,const QString& id
     readFeedback_->setTextFormat(Qt::PlainText);
     readFeedback_->setWordWrap(true);
     readLayout->addWidget(readFeedback_,1);
-    retry_=new QPushButton("重新读取");
+    retry_ = WindowParts::button("重新读取");
     retry_->setObjectName("retryProxyEntries");
     retry_->setAutoDefault(false);
     readLayout->addWidget(retry_,0,Qt::AlignVCenter);

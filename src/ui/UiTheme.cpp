@@ -133,6 +133,7 @@ QString styleSheet() {
         .replace("@Space5",QString::number(Spacing5)+"px")
         .replace("@Space6",QString::number(Spacing6)+"px")
         .replace("@ControlMinimum",QString::number(ControlHeight-8)+"px")
+        .replace("@ButtonMinimum",QString::number(MinimumTarget-2)+"px")
         .replace("@MinimumTargetContent", QString::number(MinimumTarget - 4))
         .replace("@MinimumTargetPaddingY", QStringLiteral("1px"))
         .replace("@MinimumTarget", QString::number(MinimumTarget))

@@ -1,3 +1,4 @@
+#include "WindowUiFactories.h"
 #include "ConnectionColumnsPopup.h"
 #include "UiTheme.h"
 #include <QCheckBox>
@@ -61,9 +62,8 @@ QCheckBox* ConnectionColumnsPopup::addColumn(int id,const QString& title,bool vi
 }
 
 QPushButton* ConnectionColumnsPopup::addFooterAction(const QString& title,const QString& name) {
-    auto* action=new QPushButton(title,this);
+    auto* action = WindowParts::button(title, WindowParts::ButtonTier::Quiet);
     action->setObjectName(name);
-    action->setProperty("quiet",true);
     action->installEventFilter(this);
     footer_->addWidget(action);
     return action;

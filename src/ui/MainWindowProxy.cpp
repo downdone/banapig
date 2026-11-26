@@ -66,10 +66,10 @@ QWidget* MainWindow::nodeSection() {
     sort->setMenu(sortMenu); sort->setParent(heading); sort->hide();
     auto* tools = new QToolButton; tools->setObjectName("nodeToolsButton"); tools->setProperty("prototypeIcon",true); tools->setIcon(UiIcons::icon(UiIcons::Glyph::More)); tools->setPopupMode(QToolButton::InstantPopup); tools->setAutoRaise(true); tools->setToolTip("更多节点操作"); headingLayout->addWidget(tools);
     layout->addWidget(heading);
-    auto* restoreFilters=new QPushButton("已显示当前成员 · 恢复筛选"); restoreFilters->setObjectName("restoreNodeFilters"); restoreFilters->setProperty("backLink",true); restoreFilters->hide(); layout->addWidget(restoreFilters,0,Qt::AlignLeft);
+    auto* restoreFilters = WindowParts::button("已显示当前成员 · 恢复筛选", WindowParts::ButtonTier::Quiet); restoreFilters->setObjectName("restoreNodeFilters"); restoreFilters->setProperty("backLink",true); restoreFilters->hide(); layout->addWidget(restoreFilters,0,Qt::AlignLeft);
     connect(restoreFilters,&QPushButton::clicked,this,[this,restoreFilters] { const auto saved=revealedNodeFilters_; revealedNodeFilters_={}; restoreNodeBookmark(saved); restoreFilters->hide(); });
 
-    auto* useProfile = new QPushButton("使用此配置"); useProfile->setObjectName("useBrowsedProfile");
+    auto* useProfile = WindowParts::button("使用此配置"); useProfile->setObjectName("useBrowsedProfile");
     useProfile->setToolTip("显式使用所浏览配置并启动内核"); useProfile->setParent(heading); useProfile->hide();
     connect(useProfile, &QPushButton::clicked, this, [this] {
         const auto id = profilesCombo_->currentData().toString();

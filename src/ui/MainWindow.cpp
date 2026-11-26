@@ -1,3 +1,4 @@
+#include "WindowUiFactories.h"
 #include "app/AppController.h"
 #include "TaskDialog.h"
 #include "MainWindow.h"
@@ -327,7 +328,7 @@ MainWindow::MainWindow(AppController* controller, QWidget* parent) : QMainWindow
         auto* task=new TaskDialog(this); task->setObjectName("statusDetailsDialog"); task->setWindowTitle("操作信息");
         task->setAttribute(Qt::WA_DeleteOnClose);
         auto* box=new QVBoxLayout(task); auto* content=new QPlainTextEdit(text); content->setReadOnly(true); box->addWidget(content,1);
-        auto* copy=new QPushButton("复制消息"); box->addWidget(copy,0,Qt::AlignRight); connect(copy,&QPushButton::clicked,task,[text] { QApplication::clipboard()->setText(text); }); presentTask(task,"operation-details");
+        auto* copy = WindowParts::button("复制消息"); box->addWidget(copy,0,Qt::AlignRight); connect(copy,&QPushButton::clicked,task,[text] { QApplication::clipboard()->setText(text); }); presentTask(task,"operation-details");
     });
     statusAlarm_=new QFrame(operationStatus_);
     statusAlarm_->setObjectName("statusAlarm");

@@ -1,3 +1,4 @@
+#include "WindowUiFactories.h"
 #include "AppUpdateDialog.h"
 #include "app/AppController.h"
 #include <QDesktopServices>
@@ -20,11 +21,11 @@ AppUpdateDialog::AppUpdateDialog(AppController* controller,QWidget* parent)
     detail_=new QLabel("更新包会先验证大小和 SHA-256，保存为独立候选；当前程序继续运行。",this);
     detail_->setProperty("secondary",true); detail_->setWordWrap(true); layout->addWidget(detail_); layout->addStretch();
     auto* actions=new QHBoxLayout; actions->setSpacing(8); layout->addLayout(actions);
-    check_=new QPushButton("检查更新",this); actions->addWidget(check_);
-    download_=new QPushButton("下载并验证",this); download_->setEnabled(false); actions->addWidget(download_);
-    open_=new QPushButton("打开候选包",this); open_->setEnabled(false); actions->addWidget(open_);
-    release_=new QPushButton("发行说明",this); release_->setEnabled(false); actions->addWidget(release_);
-    cancel_=new QPushButton("取消",this); cancel_->setEnabled(false); actions->addWidget(cancel_);
+    check_ = WindowParts::button("检查更新"); actions->addWidget(check_);
+    download_ = WindowParts::button("下载并验证"); download_->setEnabled(false); actions->addWidget(download_);
+    open_ = WindowParts::button("打开候选包"); open_->setEnabled(false); actions->addWidget(open_);
+    release_ = WindowParts::button("发行说明"); release_->setEnabled(false); actions->addWidget(release_);
+    cancel_ = WindowParts::button("取消"); cancel_->setEnabled(false); actions->addWidget(cancel_);
     connect(check_,&QPushButton::clicked,this,&AppUpdateDialog::check);
     connect(download_,&QPushButton::clicked,this,&AppUpdateDialog::download);
     connect(open_,&QPushButton::clicked,this,[this] { const auto path=controller_->appUpdateCandidate().value("path").toString(); if (QFileInfo::exists(path)) QDesktopServices::openUrl(QUrl::fromLocalFile(path)); });

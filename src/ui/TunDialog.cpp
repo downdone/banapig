@@ -1,3 +1,4 @@
+#include "WindowUiFactories.h"
 #include "app/AppController.h"
 #include "TaskWorkspace.h"
 #include "TaskDialog.h"
@@ -45,10 +46,10 @@ TunDialog::TunDialog(AppController* c,QWidget* parent):TaskDialog(parent),contro
     status_->setObjectName("tunServiceStatus");
     serviceGroup->addWidget(status_);
     auto* tools=new QHBoxLayout;
-    install_=new QPushButton("安装服务…"); install_->setObjectName("installTunService"); install_->setProperty("primary",true);
-    repair_=new QPushButton("修复服务…"); repair_->setObjectName("repairTunService");
-    remove_=new QPushButton("移除服务…"); remove_->setObjectName("removeTunService"); remove_->setProperty("quiet",true);
-    refresh_=new QPushButton("刷新"); refresh_->setObjectName("refreshTunService"); refresh_->setProperty("quiet",true);
+    install_ = WindowParts::button("安装服务…", WindowParts::ButtonTier::Primary); install_->setObjectName("installTunService");
+    repair_ = WindowParts::button("修复服务…"); repair_->setObjectName("repairTunService");
+    remove_ = WindowParts::button("移除服务…", WindowParts::ButtonTier::Quiet); remove_->setObjectName("removeTunService");
+    refresh_ = WindowParts::button("刷新", WindowParts::ButtonTier::Quiet); refresh_->setObjectName("refreshTunService");
     tools->addWidget(install_); tools->addWidget(repair_); tools->addWidget(remove_); tools->addStretch(); tools->addWidget(refresh_);
     serviceGroup->addLayout(tools);
     auto* authorization=new QLabel("安装、修复和移除服务需要 Windows 管理员授权。");
@@ -62,7 +63,7 @@ TunDialog::TunDialog(AppController* c,QWidget* parent):TaskDialog(parent),contro
     wireGuardStatus_->setWordWrap(true);
     wireGuardStatus_->setSizePolicy(QSizePolicy::Ignored,QSizePolicy::Preferred);
     wireGuardRow->addWidget(wireGuardStatus_,1);
-    wireGuardCleanup_=new QPushButton("确认清理");
+    wireGuardCleanup_ = WindowParts::button("确认清理");
     wireGuardCleanup_->setObjectName("verifyWireGuardCleanup");
     wireGuardRow->addWidget(wireGuardCleanup_);
     serviceGroup->addLayout(wireGuardRow);
@@ -74,13 +75,13 @@ TunDialog::TunDialog(AppController* c,QWidget* parent):TaskDialog(parent),contro
     auto* form=new QFormLayout; form->setVerticalSpacing(10); enabled_=new QCheckBox("启用 TUN"); enabled_->setObjectName("tunEnabledDraft"); enabled_->setChecked(initial_.tunEnabled); form->addRow("接管方式",enabled_);
     stack_=new CompactComboBox; stack_->setObjectName("tunStack"); stack_->addItem("混合（推荐）","mixed"); stack_->addItem("系统","system"); stack_->addItem("gVisor","gvisor"); stack_->setCurrentIndex(stack_->findData(initial_.tunStack)); form->addRow("协议栈",stack_);
     strict_=new QCheckBox("减少绕过虚拟网卡的流量"); strict_->setObjectName("tunStrictRoute"); strict_->setChecked(initial_.tunStrictRoute); strict_->setToolTip("可能影响局域网或部分应用，默认关闭"); form->addRow("严格路由",strict_); tunGroup->addLayout(form);
-    auto* advancedToggle=new QPushButton("高级选项与诊断"); advancedToggle->setObjectName("tunAdvancedToggle"); advancedToggle->setCheckable(true); tunGroup->addWidget(advancedToggle,0,Qt::AlignLeft); auto* advanced=new QWidget; auto* advancedLayout=new QVBoxLayout(advanced); advancedLayout->setContentsMargins(0,0,0,0); auto* advancedForm=new QFormLayout;
+    auto* advancedToggle = WindowParts::button("高级选项与诊断"); advancedToggle->setObjectName("tunAdvancedToggle"); advancedToggle->setCheckable(true); tunGroup->addWidget(advancedToggle,0,Qt::AlignLeft); auto* advanced=new QWidget; auto* advancedLayout=new QVBoxLayout(advanced); advancedLayout->setContentsMargins(0,0,0,0); auto* advancedForm=new QFormLayout;
     mtu_=new QSpinBox; mtu_->setObjectName("tunMtu"); mtu_->setRange(1280,9000); mtu_->setButtonSymbols(QAbstractSpinBox::NoButtons); mtu_->setValue(initial_.tunMtu); mtu_->setMaximumWidth(130); advancedForm->addRow("MTU",mtu_);
     dnsHijack_=new QCheckBox("接管 DNS 53 端口（推荐）"); dnsHijack_->setObjectName("tunDnsHijack"); dnsHijack_->setChecked(initial_.tunDnsHijack); advancedForm->addRow("DNS",dnsHijack_);
     routes_=new QPlainTextEdit(initial_.tunExcludeRoutes.join('\n')); routes_->setObjectName("tunExcludeRoutes"); routes_->setPlaceholderText("每行一个网段，如 192.168.0.0/16 或 fd00::/8"); routes_->setFixedHeight(UiTheme::linesHeight(routes_->font(),3));
     connect(UiTheme::notifier(),&UiTheme::AppearanceNotifier::changed,routes_,[this] { routes_->setFixedHeight(UiTheme::linesHeight(routes_->font(),3)); }); advancedForm->addRow("排除网段",routes_); advancedLayout->addLayout(advancedForm);
     auto* routeNote=new QLabel("这些网段不经过 TUN，沿用原网络路由。"); routeNote->setWordWrap(true); advancedLayout->addWidget(routeNote);
-    auto* operations=new QHBoxLayout; auto* interfaces=new QPushButton("查看网络接口…"); interfaces->setObjectName("inspectNetworkInterfaces"); operations->addWidget(interfaces); cleanup_=new QPushButton("重试确认清理"); cleanup_->setObjectName("retryTunCleanup"); operations->addWidget(cleanup_); operations->addStretch(); advancedLayout->addLayout(operations);
+    auto* operations=new QHBoxLayout; auto* interfaces = WindowParts::button("查看网络接口…"); interfaces->setObjectName("inspectNetworkInterfaces"); operations->addWidget(interfaces); cleanup_ = WindowParts::button("重试确认清理"); cleanup_->setObjectName("retryTunCleanup"); operations->addWidget(cleanup_); operations->addStretch(); advancedLayout->addLayout(operations);
     details_=new QPlainTextEdit; details_->setObjectName("tunServiceDetails"); details_->setReadOnly(true); details_->setMinimumHeight(100); advancedLayout->addWidget(details_); tunGroup->addWidget(advanced); advanced->hide(); connect(advancedToggle,&QPushButton::toggled,advanced,&QWidget::setVisible);
     validation_=new QLabel; validation_->setObjectName("tunValidationError"); validation_->setTextFormat(Qt::PlainText); validation_->setWordWrap(true); tunGroup->addWidget(validation_);
     hint_=new QLabel; hint_->setTextFormat(Qt::PlainText); hint_->setWordWrap(true); hint_->setObjectName("secondaryText"); layout->addWidget(hint_); layout->addStretch(); scroll->setWidget(body); outer->addWidget(scroll,1);

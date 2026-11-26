@@ -1,3 +1,4 @@
+#include "WindowUiFactories.h"
 #include "HomeMetricsView.h"
 #include "ActivityTableModel.h"
 #include "UiTheme.h"
@@ -30,7 +31,7 @@ HomeMetricsView::HomeMetricsView(const HomeMetrics* metrics,QWidget* parent) : Q
     setObjectName("homeMetrics"); setProperty("panel",true); setFrameShape(QFrame::NoFrame); setSizePolicy(QSizePolicy::Expanding,QSizePolicy::Preferred);
     auto* layout=new QVBoxLayout(this); layout->setContentsMargins(14,9,14,8); layout->setSpacing(4); auto* stats=new QHBoxLayout; stats->setSpacing(14); const QStringList names{"↑ 上传","↓ 下载","活动连接","内核内存"};
     for (int i=0;i<names.size();++i) { auto* column=new QVBoxLayout; column->setSpacing(2); auto* title=new QLabel(names[i]); title->setObjectName("secondaryText"); column->addWidget(title); auto* value=new QLabel("—"); value->setObjectName("homeMetric"+QString::number(i)); value->setProperty("metricValue",true); value->setSizePolicy(QSizePolicy::Ignored,QSizePolicy::Preferred); value->setAccessibleName(names[i]); values_.append(value); column->addWidget(value); stats->addLayout(column,1); } layout->addLayout(stats);
-    graph_=new TrafficGraph(metrics); layout->addWidget(graph_); auto* footer=new QHBoxLayout; totals_=new QLabel; totals_->setObjectName("secondaryText"); totals_->setSizePolicy(QSizePolicy::Ignored,QSizePolicy::Preferred); footer->addWidget(totals_,1); auto* inspect=new QPushButton("网站测试 ›"); inspect->setObjectName("openOutboundDiagnostics"); connect(inspect,&QPushButton::clicked,this,&HomeMetricsView::inspectRequested); footer->addWidget(inspect); layout->addLayout(footer); connect(metrics,&HomeMetrics::changed,this,[this] { refresh(); }); connect(UiTheme::notifier(),&UiTheme::AppearanceNotifier::changed,this,[this] { graph_->update(); }); refresh();
+    graph_=new TrafficGraph(metrics); layout->addWidget(graph_); auto* footer=new QHBoxLayout; totals_=new QLabel; totals_->setObjectName("secondaryText"); totals_->setSizePolicy(QSizePolicy::Ignored,QSizePolicy::Preferred); footer->addWidget(totals_,1); auto* inspect = WindowParts::button("网站测试 ›"); inspect->setObjectName("openOutboundDiagnostics"); connect(inspect,&QPushButton::clicked,this,&HomeMetricsView::inspectRequested); footer->addWidget(inspect); layout->addLayout(footer); connect(metrics,&HomeMetrics::changed,this,[this] { refresh(); }); connect(UiTheme::notifier(),&UiTheme::AppearanceNotifier::changed,this,[this] { graph_->update(); }); refresh();
 }
 void HomeMetricsView::refresh() {
     const auto& snapshot=metrics_->snapshot(); const auto amount=[&](const QString& key,bool rate=false) { const auto value=snapshot.value(key); return value.isDouble()?ActivityTableModel::formatBytes(value.toDouble())+(rate?"/s":""):QString("—"); };

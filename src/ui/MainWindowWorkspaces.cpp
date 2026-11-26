@@ -363,8 +363,7 @@ QWidget* MainWindow::overviewPage() {
         title->setObjectName("sectionTitle");
         line->addWidget(title);
         line->addStretch();
-        auto* button=new QPushButton("运行 ›");
-        button->setProperty("quiet",true);
+        auto* button = WindowParts::button("运行 ›", WindowParts::ButtonTier::Quiet);
         button->setAccessibleName(area==WorkspaceArea::Proxy?"打开代理运行页":"打开隧道运行页");
         line->addWidget(button);
         connect(button,&QPushButton::clicked,this,[this,area] { navigate(workspaceRoute(area,WorkspacePage::Run)); });
@@ -410,8 +409,7 @@ QWidget* MainWindow::overviewPage() {
     direct->setProperty("secondary",true);
     direct->setWordWrap(true);
     footer->addWidget(direct,1);
-    auto* traffic=new QPushButton("流量总览 ›");
-    traffic->setProperty("quiet",true);
+    auto* traffic = WindowParts::button("流量总览 ›", WindowParts::ButtonTier::Quiet);
     footer->addWidget(traffic);
     content->addLayout(footer);
     connect(traffic,&QPushButton::clicked,this,[this] { navigate(Route{ViewIds::Data,kNoCategory,HomeAnchor::Control,int(ViewIds::DataTab::Traffic)}); });

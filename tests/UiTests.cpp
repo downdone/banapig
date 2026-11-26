@@ -78,6 +78,9 @@
 #include "storage/Storage.h"
 #include "MockHttp.h"
 #include "ui/WidgetStyle.h"
+#include "ui/WindowUiFactories.h"
+#include "ui/UiIcons.h"
+#include <QHBoxLayout>
 #include "ui/UiTheme.h"
 #include <QScreen>
 #include <QVBoxLayout>
@@ -1470,6 +1473,50 @@ private slots:
         QVERIFY2(!readFile(QStringLiteral("TunDialog.cpp")).contains(QStringLiteral("routes_->setFixedHeight(80)")), "TUN 路由编辑器仍写死 80");
         QVERIFY2(!readFile(QStringLiteral("WebsiteTestsPage.cpp")).contains(QStringLiteral("details->setFixedHeight(180)")), "网站详情仍写死 180");
         QVERIFY2(!readFile(QStringLiteral("HomeMetricsView.cpp")).contains(QStringLiteral("setFixedHeight(26)")), "流量图仍写死 26");
+
+        // S2 按钮三档（规范 §5.1）：工厂负责高度/内距/圆角/图标，调用点只选档位。
+        QWidget tierHost;
+        auto* tierRow = new QHBoxLayout(&tierHost);
+        auto* primary = WindowParts::button(QStringLiteral("保存"), tierRow, WindowParts::ButtonTier::Primary);
+        auto* secondary = WindowParts::button(QStringLiteral("取消"), tierRow, WindowParts::ButtonTier::Secondary);
+        auto* quiet = WindowParts::quietButton(UiIcons::icon(UiIcons::Glyph::Settings, UiTheme::Secondary),
+                                               QStringLiteral("设置"), tierRow);
+        tierHost.show();
+        QCoreApplication::processEvents();
+        // 主/次操作：高 32（MinimumTarget），安静图标钮：32×32 且图标 18（Icons::body）。
+        QCOMPARE(primary->height(), UiTheme::MinimumTarget);
+        QCOMPARE(secondary->height(), UiTheme::MinimumTarget);
+        QCOMPARE(quiet->width(), UiTheme::MinimumTarget);
+        QCOMPARE(quiet->height(), UiTheme::MinimumTarget);
+        QCOMPARE(quiet->iconSize(), QSize(design::ShadowrocketStyle::icons.body, design::ShadowrocketStyle::icons.body));
+        QVERIFY2(!quiet->accessibleName().isEmpty(), "安静图标按钮必须有 accessibleName");
+        QCOMPARE(primary->property("primary").toBool(), true);
+        QCOMPARE(primary->property("buttonTier").toString(), QStringLiteral("primary"));
+        QCOMPARE(secondary->property("buttonTier").toString(), QStringLiteral("secondary"));
+        QVERIFY(quiet->property("quiet").toBool());
+        // 水平内距 12 = Space3：按钮宽度至少是文字宽 + 两侧内距。
+        QVERIFY2(secondary->sizeHint().width() >= secondary->fontMetrics().horizontalAdvance(QStringLiteral("取消")) + 2 * UiTheme::Spacing3,
+                 qPrintable(QStringLiteral("次操作水平内距不足: %1").arg(secondary->sizeHint().width())));
+        // 圆角/内距必须来自 token：QSS 替换后的值应与 token 相等。
+        const QString sheet = qApp->styleSheet();
+        const auto ruleBody = [&sheet](const QString& selector) {
+            const int at = sheet.indexOf(selector);
+            if (at < 0) return QString();
+            const int open = sheet.indexOf(QLatin1Char('{'), at);
+            const int close = open < 0 ? -1 : sheet.indexOf(QLatin1Char('}'), open);
+            return open < 0 || close < 0 ? QString() : sheet.mid(open + 1, close - open - 1);
+        };
+        const auto baseRule = ruleBody(QStringLiteral("QPushButton, QToolButton"));
+        QVERIFY2(baseRule.contains(QStringLiteral("border-radius: %1;").arg(design::ShadowrocketStyle::radius.control)),
+                 qPrintable(QStringLiteral("按钮圆角不是 Radius::control: %1").arg(baseRule)));
+        for (const auto tier : {QStringLiteral("primary"), QStringLiteral("secondary")}) {
+            const auto body = ruleBody(QStringLiteral("QPushButton[buttonTier=\"%1\"]").arg(tier));
+            QVERIFY2(body.contains(QStringLiteral("padding: 0 %1px").arg(UiTheme::Spacing3)),
+                     qPrintable(QStringLiteral("%1 档水平内距不是 Space3: %2").arg(tier, body)));
+        }
+        QVERIFY2(ruleBody(QStringLiteral("QPushButton[buttonTier=\"secondary\"]"))
+                     .contains(QStringLiteral("border-color: %1").arg(QString::fromUtf8(UiTheme::Track))),
+                 "次操作轮廓必须用 track 色");
     }
 
     // H2：独立图标按钮（无文字或单符号）的可点击尺寸不得低于 32 DIP。

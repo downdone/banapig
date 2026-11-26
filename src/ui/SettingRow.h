@@ -2,6 +2,7 @@
 #include "UiTheme.h"
 #include "UiIcons.h"
 #include "UiHairline.h"
+#include "WindowUiFactories.h"
 #include <QtWidgets>
 
 namespace mlash::WindowParts {
@@ -35,7 +36,7 @@ inline void settingRow(QVBoxLayout* section, const QString& name, const QString&
     const bool explain=QStringList{"启动时恢复代理开关","关闭窗口时释放界面"}.contains(name);
     if (!description.isEmpty()) { control->setToolTip(control->toolTip().isEmpty()?description:control->toolTip()+"\n"+description); }
     if (explain&&!description.isEmpty()) { auto* detail = new QLabel(description); detail->setObjectName("secondaryText"); detail->setWordWrap(true); detail->setSizePolicy(QSizePolicy::Ignored,QSizePolicy::Preferred); labels->addWidget(detail); }
-    if (auto* button=qobject_cast<QPushButton*>(control)) button->setProperty("quiet",true);
+    if (auto* button=qobject_cast<QPushButton*>(control)) applyButtonTier(button, ButtonTier::Quiet);
     if (control->layout()) control->layout()->setSizeConstraint(QLayout::SetMinimumSize);
     control->setAccessibleName(name); control->setAccessibleDescription(description);
     row->setProperty("settingKind",stacked?"stacked":explain?"explained":"single");

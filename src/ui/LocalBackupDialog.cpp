@@ -1,3 +1,4 @@
+#include "WindowUiFactories.h"
 #include "app/AppController.h"
 #include "TaskWorkspace.h"
 #include "TaskDialog.h"
@@ -46,12 +47,12 @@ LocalBackupDialog::LocalBackupDialog(AppController* controller,QWidget* parent)
     hours_->setValue(saved_.value("interval_hours").toInt(24)); retain_->setValue(saved_.value("retain").toInt(7));
     password_->setText(saved_.value("password").toString()); confirm_->setText(password_->text()); displayed_=draft();
     auto* settings=new QHBoxLayout;
-    save_=new QPushButton("保存计划"); save_->setObjectName("saveLocalBackupSettings"); save_->setProperty("primary",true);
-    clear_=new QPushButton("停用并清除密码"); clear_->setObjectName("clearLocalBackupSettings");
+    save_ = WindowParts::button("保存计划", WindowParts::ButtonTier::Primary); save_->setObjectName("saveLocalBackupSettings");
+    clear_ = WindowParts::button("停用并清除密码"); clear_->setObjectName("clearLocalBackupSettings");
     settings->addWidget(save_); settings->addWidget(clear_); settings->addStretch(); layout->addLayout(settings);
     auto* tools=new QHBoxLayout;
-    run_=new QPushButton("立即备份"); run_->setObjectName("runLocalBackup"); refresh_=new QPushButton("刷新列表");
-    auto* directory=new QPushButton("打开目录"); restore_=new QPushButton("预览恢复…"); restore_->setObjectName("restoreLocalBackup");
+    run_ = WindowParts::button("立即备份"); run_->setObjectName("runLocalBackup"); refresh_ = WindowParts::button("刷新列表");
+    auto* directory = WindowParts::button("打开目录"); restore_ = WindowParts::button("预览恢复…"); restore_->setObjectName("restoreLocalBackup");
     tools->addWidget(run_); tools->addWidget(refresh_); tools->addStretch(); tools->addWidget(directory); tools->addWidget(restore_); layout->addLayout(tools);
     files_=new QTableWidget(0,4); files_->setObjectName("localBackupFiles"); files_->setHorizontalHeaderLabels({"创建时间","原因","订阅数","完整性"});
     files_->setShowGrid(false); files_->setFrameShape(QFrame::NoFrame); files_->verticalHeader()->setDefaultSectionSize(UiTheme::TableRow); files_->horizontalHeader()->setDefaultAlignment(Qt::AlignLeft|Qt::AlignVCenter);

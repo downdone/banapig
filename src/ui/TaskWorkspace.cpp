@@ -1,3 +1,4 @@
+#include "WindowUiFactories.h"
 #include "TaskWorkspace.h"
 #include "MainWindow.h"
 #include "DialogDraftGuard.h"
@@ -26,7 +27,7 @@ TaskWorkspace::TaskWorkspace(QWidget* parent):QWidget(parent) {
     setObjectName("taskWorkspace"); auto* layout=new QVBoxLayout(this);
     layout->setContentsMargins(12,8,12,12); layout->setSpacing(6);
     header_=new QHBoxLayout; header_->setSpacing(8);
-    back_=new QPushButton("←"); back_->setObjectName("taskBack"); back_->setProperty("taskBack",true);
+    back_ = WindowParts::button("←"); back_->setObjectName("taskBack"); back_->setProperty("taskBack",true);
     header_->addWidget(back_); title_=new QLabel; title_->setObjectName("taskTitle"); title_->setTextFormat(Qt::PlainText);
     header_->addWidget(title_,1); layout->addLayout(header_);
     tabs_=new QTabBar; tabs_->setObjectName("taskTabs"); tabs_->setExpanding(false); tabs_->setUsesScrollButtons(true); tabs_->setDrawBase(false); tabs_->setAccessibleName("当前对象的任务");

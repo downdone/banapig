@@ -11,7 +11,46 @@ inline ProfileSetupCopy profileSetupCopy(bool hasProfiles) {
     return hasProfiles ? ProfileSetupCopy{"还未使用配置","选择配置"}
                        : ProfileSetupCopy{"还没有配置","导入配置"};
 }
-inline QPushButton* button(const QString& text, QLayout* layout) { auto* b = new QPushButton(text); layout->addWidget(b); return b; }
+// S2：按钮三档（规范 §5.1）。工厂负责高度/内距/圆角/图标尺寸，调用点只表达档位与文本/图标。
+enum class ButtonTier { Primary, Secondary, Quiet };
+inline const char* buttonTierName(ButtonTier tier) {
+    switch (tier) {
+    case ButtonTier::Primary: return "primary";
+    case ButtonTier::Quiet: return "quiet";
+    case ButtonTier::Secondary: break;
+    }
+    return "secondary";
+}
+// 把档位落到控件上：primary/quiet 复用既有 QSS 属性选择器，高度取 MinimumTarget token。
+inline void applyButtonTier(QAbstractButton* control, ButtonTier tier) {
+    if (!control) return;
+    control->setProperty("buttonTier", buttonTierName(tier));
+    if (tier == ButtonTier::Primary) control->setProperty("primary", true);
+    if (tier == ButtonTier::Quiet) control->setProperty("quiet", true);
+    // 高度/内距/圆角由 QSS 的 [buttonTier] 规则按 MinimumTarget/Spacing/Radius token 给出；
+    // 工厂不再逐处 setFixedHeight，避免调用点各自维护尺寸。
+}
+inline QPushButton* button(const QString& text, ButtonTier tier = ButtonTier::Secondary) {
+    auto* b = new QPushButton(text);
+    applyButtonTier(b, tier);
+    return b;
+}
+inline QPushButton* button(const QString& text, QLayout* layout, ButtonTier tier = ButtonTier::Secondary) {
+    auto* b = button(text, tier);
+    layout->addWidget(b);
+    return b;
+}
+// 安静图标按钮：32×32 命中区 + body 档图标（规范 §5.1 第三档）。
+inline QPushButton* quietButton(const QIcon& icon, const QString& accessibleName, QLayout* layout = nullptr) {
+    auto* b = button(QString(), ButtonTier::Quiet);
+    b->setProperty("iconOnly", true);
+    b->setIcon(icon);
+    b->setIconSize(QSize(design::ShadowrocketStyle::icons.body, design::ShadowrocketStyle::icons.body));
+    b->setAccessibleName(accessibleName);
+    b->setToolTip(accessibleName);
+    if (layout) layout->addWidget(b);
+    return b;
+}
 inline QToolButton* actionButton(QAction* action, QLayout* layout, const QString& name) {
     auto* control = new ChevronToolButton; control->setObjectName(name); control->setToolButtonStyle(Qt::ToolButtonTextOnly); control->setDefaultAction(action); layout->addWidget(control); return control;
 }

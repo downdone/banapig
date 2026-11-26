@@ -1,3 +1,4 @@
+#include "WindowUiFactories.h"
 #include "app/AppController.h"
 #include "ChainPreview.h"
 #include "DialogDraftGuard.h"
@@ -16,7 +17,7 @@ ProxyChainDialog::ProxyChainDialog(AppController* controller,const QString& id,Q
     layout->addWidget(contextNote("为节点选择连接上游。","为静态节点指定连接其服务器时使用的上游节点或策略组。流量先经过上游，再连接所选节点；保存前检查间接循环。动态Provider节点沿用来源配置。"));
     nodes_=new QListWidget; nodes_->setObjectName("chainNodes"); nodes_->setVerticalScrollMode(QAbstractItemView::ScrollPerPixel); nodes_->setUniformItemSizes(true); layout->addWidget(nodes_,1); auto* row=new QHBoxLayout; row->addWidget(new QLabel("连接上游")); target_=new CompactComboBox; target_->setObjectName("chainTarget"); target_->addItem("沿用订阅或节点定义",QVariant()); target_->addItem("无上游（直接拨号）",QString()); row->addWidget(target_,1); layout->addLayout(row);
     preview_=new QLabel("选择节点以预览草稿路径"); preview_->setObjectName("chainFlowPreview"); preview_->setTextFormat(Qt::PlainText); preview_->setWordWrap(true); preview_->setAccessibleName("草稿中的代理链方向"); layout->addWidget(preview_);
-    reset_=new QPushButton("全部沿用来源"); reset_->setObjectName("resetProxyDialers"); layout->addWidget(reset_,0,Qt::AlignLeft); hint_=new QLabel("正在读取节点…"); hint_->setObjectName("chainHint"); hint_->setTextFormat(Qt::PlainText); hint_->setWordWrap(true); layout->addWidget(hint_);
+    reset_ = WindowParts::button("全部沿用来源"); reset_->setObjectName("resetProxyDialers"); layout->addWidget(reset_,0,Qt::AlignLeft); hint_=new QLabel("正在读取节点…"); hint_->setObjectName("chainHint"); hint_->setTextFormat(Qt::PlainText); hint_->setWordWrap(true); layout->addWidget(hint_);
     auto* buttons=new QDialogButtonBox(QDialogButtonBox::Save|QDialogButtonBox::Cancel); save_=buttons->button(QDialogButtonBox::Save); save_->setText("保存并校验"); save_->setObjectName("saveProxyDialers"); buttons->button(QDialogButtonBox::Cancel)->setText("取消"); layout->addWidget(buttons);
     connect(buttons,&QDialogButtonBox::rejected,this,&QDialog::reject); connect(buttons,&QDialogButtonBox::accepted,this,[this] { saving_=true; updateActions(); controller_->updateProxyDialers(id_,draft_,saved_); });
     connect(controller,&AppController::operationFinished,this,[this](bool ok,const QString& message) { if (!saving_) return; saving_=false; if (ok) accept(); else { hint_->setText(message); updateActions(); } }); connect(controller,&AppController::stateChanged,this,[this] { updateActions(); });

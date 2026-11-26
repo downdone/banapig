@@ -138,7 +138,7 @@ QWidget* MainWindow::homePage() {
     auto* connectivityLabel = new QLabel("节点连通性"); connectivityLabel->setObjectName("homeControlTitle"); connectivityLabel->setTextFormat(Qt::PlainText);
     connectivityLayout->addWidget(connectivityLabel, 1, Qt::AlignVCenter);
     startupProbeMark("home_connectivity");
-    homeConnectivityButton_ = new QPushButton("开始测试", this); homeConnectivityButton_->setObjectName("homeConnectivityTest"); homeConnectivityButton_->setProperty("quiet", true); homeConnectivityButton_->setAutoDefault(false); connectivityLayout->addWidget(homeConnectivityButton_, 0, Qt::AlignVCenter);
+    homeConnectivityButton_ = WindowParts::button("开始测试", WindowParts::ButtonTier::Quiet); homeConnectivityButton_->setObjectName("homeConnectivityTest"); homeConnectivityButton_->setAutoDefault(false); connectivityLayout->addWidget(homeConnectivityButton_, 0, Qt::AlignVCenter);
     connect(homeConnectivityButton_, &QPushButton::clicked, this, [this] {
         if (controller_->homeGroupTestStatus().value("running").toBool()) controller_->cancelHomeGroupTests();
         else controller_->startHomeGroupTests(selectedGroup_);
@@ -189,7 +189,7 @@ QWidget* MainWindow::homePage() {
         text->setObjectName("engineStatus");
         text->setProperty("secondary",true);
         details->addWidget(text);
-        auto* action=new QPushButton; action->setAccessibleName(QStringLiteral("空态操作"));
+        auto* action = WindowParts::button(QString()); action->setAccessibleName(QStringLiteral("空态操作"));
         action->setProperty("engineAction",true);
         action->setAutoDefault(false);
         line->addLayout(details,1);
@@ -307,7 +307,7 @@ QWidget* MainWindow::homePage() {
     auto* empty=new QWidget; empty->setObjectName("prototypeHomeEmpty"); empty->setMaximumHeight(130); auto* emptyLayout=new QVBoxLayout(empty); emptyLayout->setContentsMargins(UiTheme::Spacing4,UiTheme::Spacing4,UiTheme::Spacing4,UiTheme::Spacing4);
     auto* emptyTitle=new QLabel; emptyTitle->setObjectName("homeSetupTitle"); emptyTitle->setAlignment(Qt::AlignCenter); emptyLayout->addWidget(emptyTitle);
     auto* emptyText=new QLabel; emptyText->setObjectName("homeSetupHint"); emptyText->setAlignment(Qt::AlignCenter); emptyText->setWordWrap(true); emptyText->setProperty("secondary",true); emptyLayout->addWidget(emptyText);
-    auto* import=new QPushButton; import->setObjectName("homeSetupAction"); import->setProperty("primary",true); emptyLayout->addWidget(import,0,Qt::AlignHCenter);
+    auto* import = WindowParts::button(QString(), WindowParts::ButtonTier::Primary); import->setObjectName("homeSetupAction"); emptyLayout->addWidget(import,0,Qt::AlignHCenter);
     connect(import,&QPushButton::clicked,this,&MainWindow::openProfileSetup);
     layout->addWidget(empty);
     // 列表底部一行轻量摘要（原型 01 的 inline-stat / 设计文档「只留一行」裁决）。

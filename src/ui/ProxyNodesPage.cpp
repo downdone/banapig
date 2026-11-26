@@ -24,9 +24,8 @@ ProxyNodesPage::ProxyNodesPage(QWidget* parent) : QWidget(parent) {
     hint_->setProperty("secondary", true);
     hint_->setWordWrap(true);
     setupLayout->addWidget(hint_);
-    setup_ = new QPushButton(empty_); setup_->setAccessibleName(QStringLiteral("添加配置"));
+    setup_ = WindowParts::button(QString(), WindowParts::ButtonTier::Primary); setup_->setAccessibleName(QStringLiteral("添加配置"));
     setup_->setObjectName("proxyNodesSetupAction");
-    setup_->setProperty("primary", true);
     setupLayout->addWidget(setup_, 0, Qt::AlignLeft);
     layout->addWidget(empty_);
 

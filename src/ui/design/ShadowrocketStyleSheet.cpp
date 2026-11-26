@@ -129,6 +129,12 @@ QString templateStyleSheet() {
         /* 行内按钮：28 内容 + 2 padding + 2 border = 32（最小命中区），恰好放进行高 36 的控件行。 */
 QPushButton#homeConnectivityTest { min-height: @MinimumTargetContent; padding: @MinimumTargetPaddingY @ControlPaddingX; }
 QPushButton, QToolButton { min-height: @ControlMinimum; padding: 3px 10px; border: 1px solid transparent; border-radius: @RadiusControl; background: @Control; }
+        /* S2：按钮三档（规范 §5.1）。档位由 WindowParts::button 声明；这里只用 token 给
+           高度/内距/轮廓：内容 30 + 1px 描边 = 32（MinimumTarget），水平 12 = Space3。 */
+        QPushButton[buttonTier="primary"] { min-height: @ButtonMinimum; padding: 0 @Space3; }
+        QPushButton[buttonTier="secondary"] { min-height: @ButtonMinimum; padding: 0 @Space3; border-color: @Track; }
+        QPushButton[buttonTier="quiet"] { min-height: @ButtonMinimum; padding: 0 @Space2; }
+        QPushButton[buttonTier="quiet"][iconOnly="true"] { min-width: @ButtonMinimum; max-width: @ButtonMinimum; min-height: @ButtonMinimum; max-height: @ButtonMinimum; padding: 0; }
         QPushButton#homeRouteRow { min-height: @HomeControlRowMinimum; padding: 0; }
         QPushButton:hover, QToolButton:hover { background: @Hover; }
         QPushButton:pressed, QToolButton:pressed { background: @Pressed; }

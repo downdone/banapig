@@ -143,7 +143,7 @@ void MainWindow::showProfileBatch() {
     table->horizontalHeader()->setDefaultAlignment(Qt::AlignLeft|Qt::AlignVCenter);
     auto* note=new QLabel("更新结果保存为候选。停止后续更新会等待当前项完成；关闭工作区后队列继续。");
     note->setObjectName("profileBatchNote"); note->setWordWrap(true); note->setProperty("secondary",true); box->addWidget(note);
-    auto* actions=new QHBoxLayout; auto* run=button(QString("更新 %1 项").arg(ids.size()),actions); run->setObjectName("startProfileBatch"); run->setProperty("primary",true); run->setVisible(!monitoring); auto* cancel=button("停止后续更新",actions); cancel->setObjectName("cancelProfileBatch"); actions->addStretch(); auto* close=button("关闭",actions); box->addLayout(actions);
+    auto* actions=new QHBoxLayout; auto* run=button(QString("更新 %1 项").arg(ids.size()),actions,ButtonTier::Primary); run->setObjectName("startProfileBatch"); run->setVisible(!monitoring); auto* cancel=button("停止后续更新",actions); cancel->setObjectName("cancelProfileBatch"); actions->addStretch(); auto* close=button("关闭",actions); box->addLayout(actions);
     box->addStretch(1);
     const auto refresh=[this,table,hint,run,cancel,scope,scopeIds,plan,monitoring] {
         const auto status=controller_->profileBatch();
@@ -217,7 +217,7 @@ void MainWindow::openAdvancedImport() {
     if (profileImport_) { profileImport_->raise(); profileImport_->activateWindow(); return; }
     auto* dialog=new ImportDialog(this);
     dialog->setWindowTitle("高级新增配置 · Mlash");
-    auto* wireGuard=new QPushButton("粘贴 WireGuard 配置…",dialog);
+    auto* wireGuard = WindowParts::button("粘贴 WireGuard 配置…");
     wireGuard->setObjectName("pasteWireGuardConfig");
     dialog->layout()->addWidget(wireGuard);
     connect(wireGuard,&QPushButton::clicked,this,[this,dialog] { dialog->close(); pasteWireGuard(); });

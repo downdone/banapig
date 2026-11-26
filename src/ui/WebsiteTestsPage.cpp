@@ -40,14 +40,14 @@ WebsiteTestsPage::WebsiteTestsPage(AppController* controller,QWidget* parent):QW
     auto* layout=new QVBoxLayout(this); layout->setContentsMargins(0,0,0,0); layout->setSpacing(6);
     auto* controls=new QFrame; controls->setObjectName("panel"); auto* controlLayout=new QVBoxLayout(controls); controlLayout->setContentsMargins(12,8,12,8); controlLayout->setSpacing(6);
     auto* row=new QHBoxLayout; row->setSpacing(8); row->addWidget(new QLabel("测试节点")); nodes_=new CompactComboBox; nodes_->setPlaceholderText("选择节点"); nodes_->setObjectName("websiteNode"); nodes_->setAccessibleName("网站测试节点"); nodes_->setSizePolicy(QSizePolicy::Ignored,QSizePolicy::Fixed); row->addWidget(nodes_,1);
-    start_=new QPushButton("开始测试"); start_->setObjectName("startWebsiteTests"); start_->setProperty("primary",true); row->addWidget(start_);
-    clear_=new QPushButton("清空结果"); clear_->setObjectName("clearWebsiteTests"); row->addWidget(clear_); controlLayout->addLayout(row);
+    start_ = WindowParts::button("开始测试", WindowParts::ButtonTier::Primary); start_->setObjectName("startWebsiteTests"); row->addWidget(start_);
+    clear_ = WindowParts::button("清空结果"); clear_->setObjectName("clearWebsiteTests"); row->addWidget(clear_); controlLayout->addLayout(row);
     layout->addWidget(controls);
     auto* scroll=new QScrollArea; scroll->setObjectName("websiteScroll"); scroll->setWidgetResizable(true); scroll->setFrameShape(QFrame::NoFrame); scroll->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
     cards_=new QWidget; cards_->setObjectName("websiteSurface"); cards_->setAttribute(Qt::WA_StyledBackground); grid_=new QGridLayout(cards_); grid_->setContentsMargins(0,0,0,0); grid_->setSpacing(design::ShadowrocketStyle::summaryCard.gridGap); scroll->setWidget(cards_);
     auto* summary=new QHBoxLayout; progress_=new ElidedLabel; progress_->setObjectName("websiteProgress"); progress_->setAccessibleName("测试进度或未能开始的原因"); progress_->setProperty("secondary",true); progress_->setSizePolicy(QSizePolicy::Ignored,QSizePolicy::Preferred); summary->addWidget(progress_,1); lastTestIcon_=new QLabel; lastTestIcon_->setFixedSize(16,16); summary->addWidget(lastTestIcon_); lastTest_=new QLabel; lastTest_->setObjectName("lastWebsiteTest"); lastTest_->setProperty("secondary",true); summary->addWidget(lastTest_);
-    auto* diagnostic=new QPushButton("出口诊断…"); diagnostic->setObjectName("websiteDiagnostics"); diagnostic->setProperty("quiet",true); summary->addWidget(diagnostic); connect(diagnostic,&QPushButton::clicked,this,&WebsiteTestsPage::diagnosticsRequested);
-    auto* edit=new QPushButton("编辑目标"); edit->setObjectName("editWebsiteTargets"); edit->setProperty("quiet",true); summary->addWidget(edit); connect(edit,&QPushButton::clicked,this,[this] { presentTaskDialog(new WebsiteTargetsDialog(controller_,this)); });
+    auto* diagnostic = WindowParts::button("出口诊断…", WindowParts::ButtonTier::Quiet); diagnostic->setObjectName("websiteDiagnostics"); summary->addWidget(diagnostic); connect(diagnostic,&QPushButton::clicked,this,&WebsiteTestsPage::diagnosticsRequested);
+    auto* edit = WindowParts::button("编辑目标", WindowParts::ButtonTier::Quiet); edit->setObjectName("editWebsiteTargets"); summary->addWidget(edit); connect(edit,&QPushButton::clicked,this,[this] { presentTaskDialog(new WebsiteTargetsDialog(controller_,this)); });
     layout->addLayout(summary);
     auto* setup=new QWidget; setup->setObjectName("websiteSetup");
     auto* setupLayout=new QVBoxLayout(setup);
@@ -56,8 +56,8 @@ WebsiteTestsPage::WebsiteTestsPage(AppController* controller,QWidget* parent):QW
     setupReason->setObjectName("websiteSetupReason");
     setupReason->setAlignment(Qt::AlignLeft|Qt::AlignVCenter); setupReason->setWordWrap(true);
     setupLayout->addWidget(setupReason);
-    auto* next=new QPushButton; next->setAccessibleName(QStringLiteral("下一步"));
-    next->setObjectName("websiteNextStep"); next->setProperty("primary",true);
+    auto* next = WindowParts::button(QString(), WindowParts::ButtonTier::Primary); next->setAccessibleName(QStringLiteral("下一步"));
+    next->setObjectName("websiteNextStep");
     setupLayout->addWidget(next,0,Qt::AlignLeft);
     connect(next,&QPushButton::clicked,this,[this] {
         const auto& state=controller_->state();
@@ -99,7 +99,7 @@ void WebsiteTestsPage::rebuildCards() {
         auto* names=new QVBoxLayout; names->setSpacing(design::ShadowrocketStyle::summaryCard.identityGap); auto* name=new ElidedLabel(target.name); name->setObjectName("websiteName"); name->setProperty("summaryTitle",true); name->setTextFormat(Qt::PlainText); name->setSizePolicy(QSizePolicy::Ignored,QSizePolicy::Preferred); auto* host=new ElidedLabel(QUrl(target.url).host()); host->setObjectName("secondaryText"); host->setSizePolicy(QSizePolicy::Ignored,QSizePolicy::Preferred); host->setToolTip(target.url); names->addWidget(name); names->addWidget(host); name->setToolTip(target.name+"\n"+target.url); top->addLayout(names,1);
         auto* details=new QToolButton; details->setObjectName("websiteResultDetails"); details->setProperty("quiet",true); details->setProperty("targetId",target.id); details->setFixedSize(UiTheme::MinimumTarget,UiTheme::MinimumTarget); details->setIcon(UiIcons::icon(UiIcons::Glyph::Info)); details->setAccessibleName("查看 "+target.name+" 测试详情"); details->setToolTip("查看测试详情"); top->addWidget(details,0,Qt::AlignTop); content->addLayout(top); connect(details,&QToolButton::clicked,this,[this,id=target.id] { showResult(id); });
         auto* status=new QHBoxLayout; auto* value=new QLabel("—"); value->setObjectName("websiteDelay"); auto* state=new QLabel("未测试"); state->setObjectName("secondaryText"); status->setSpacing(6); status->addWidget(value); auto* dot=new QLabel; dot->setObjectName("websiteStatusDot"); dot->setFixedSize(8,8); status->addWidget(dot); status->addWidget(state,1);
-        auto* test=new QPushButton("测试"); test->setObjectName("testWebsite"); test->setProperty("quiet",true); test->setProperty("targetId",target.id); test->setAccessibleName("测试 "+target.name); status->addWidget(test); content->addLayout(status);
+        auto* test = WindowParts::button("测试", WindowParts::ButtonTier::Quiet); test->setObjectName("testWebsite"); test->setProperty("targetId",target.id); test->setAccessibleName("测试 "+target.name); status->addWidget(test); content->addLayout(status);
         cardWidgets_.append({target.id,box,value,state,dot,test,details});
         connect(test,&QPushButton::clicked,this,[this,id=target.id] { controller_->startWebsiteTests(nodes_->currentData().toString(),id); });
     }

@@ -170,7 +170,7 @@ void MainWindow::shareProfileScheme() {
     const auto data = controller_->profileMaintenance(selectedProfile()); if (data.value("source_type") != "url") return;
     auto* dialog = new TaskDialog(this); dialog->setAttribute(Qt::WA_DeleteOnClose); dialog->setObjectName("profileShareDialog"); dialog->setWindowTitle("分享订阅"); auto* box = new QVBoxLayout(dialog);
     auto* warning = new QLabel("订阅地址可能含私人令牌。二维码等同于完整地址，请仅向可信设备展示。"); warning->setWordWrap(true); box->addWidget(warning);
-    auto* reveal = new QPushButton("显示私人二维码"); reveal->setObjectName("revealProfileQr"); box->addWidget(reveal);
+    auto* reveal = WindowParts::button("显示私人二维码"); reveal->setObjectName("revealProfileQr"); box->addWidget(reveal);
     auto* image = new QLabel; image->setObjectName("profileQrImage"); image->setAlignment(Qt::AlignCenter); box->addWidget(image);
     connect(reveal, &QPushButton::clicked, dialog, [dialog, reveal, image, source = data.value("source").toString()] {
         const auto bytes = source.toUtf8(); if (bytes.size() > 2048) { image->setText("地址过长，无法生成适合扫描的二维码"); return; }
@@ -183,7 +183,7 @@ void MainWindow::shareProfileScheme() {
             painter.end(); image->setPixmap(QPixmap::fromImage(pixels)); image->setMinimumSize(pixels.size()); reveal->hide(); dialog->adjustSize();
         } catch (const std::exception&) { image->setText("地址无法编码为二维码"); }
     });
-    auto* close = new QPushButton("关闭"); box->addWidget(close); connect(close, &QPushButton::clicked, dialog, &QDialog::close); dialog->resize(380, 180); presentTask(dialog);
+    auto* close = WindowParts::button("关闭"); box->addWidget(close); connect(close, &QPushButton::clicked, dialog, &QDialog::close); dialog->resize(380, 180); presentTask(dialog);
 }
 
 
@@ -193,7 +193,7 @@ void MainWindow::showProfileCompatibility(const QString& id) {
     auto* content=new QVBoxLayout(dialog);
     auto* report=new QPlainTextEdit(dialog); report->setObjectName("compatibilityReport");
     report->setReadOnly(true); report->setPlainText("正在检查…"); content->addWidget(report,1);
-    auto* close=new QPushButton("关闭",dialog); content->addWidget(close,0,Qt::AlignRight);
+    auto* close = WindowParts::button("关闭"); content->addWidget(close,0,Qt::AlignRight);
     connect(close,&QPushButton::clicked,dialog,&QDialog::close);
     presentTask(dialog);
     controller_->inspectProfileCompatibility(id,[guard=QPointer<QPlainTextEdit>(report)](Result result) {
@@ -265,7 +265,7 @@ void MainWindow::editProfilePolicy() {
     auto* form=new QFormLayout; auto* name=new QLineEdit(profile.name); name->setObjectName("profileEditName"); name->setMaxLength(120); form->addRow("名称",name);
     auto* source=new QLineEdit(profile.source); source->setObjectName("profileEditSource"); source->setMaxLength(4096); if (profile.sourceType=="url") source->setEchoMode(QLineEdit::Password); form->addRow(profile.sourceType=="url"?"订阅地址":"源文件",source); layout->addLayout(form);
     if (profile.sourceType=="url") { auto* show=new QCheckBox("显示私人地址"); layout->addWidget(show); connect(show,&QCheckBox::toggled,source,[source](bool visible) { source->setEchoMode(visible?QLineEdit::Normal:QLineEdit::Password); }); }
-    else { auto* browse=new QPushButton("更换源文件…"); layout->addWidget(browse,0,Qt::AlignLeft); connect(browse,&QPushButton::clicked,dialog,[dialog,source] { const auto file=QFileDialog::getOpenFileName(dialog,"选择订阅来源",{},"YAML (*.yaml *.yml)"); if (!file.isEmpty()) source->setText(file); }); }
+    else { auto* browse = WindowParts::button("更换源文件…"); layout->addWidget(browse,0,Qt::AlignLeft); connect(browse,&QPushButton::clicked,dialog,[dialog,source] { const auto file=QFileDialog::getOpenFileName(dialog,"选择订阅来源",{},"YAML (*.yaml *.yml)"); if (!file.isEmpty()) source->setText(file); }); }
     auto* automatic = new QCheckBox(profile.sourceType == "url" ? "自动定时更新订阅" : "本地文件变化时更新候选"); automatic->setObjectName("profileAutoUpdate"); automatic->setChecked(profile.autoUpdate); layout->addWidget(automatic);
     const auto allowAutomatic=[automatic,source] { const bool enabled=!source->text().trimmed().isEmpty(); automatic->setEnabled(enabled); if (!enabled) automatic->setChecked(false); automatic->setToolTip(enabled?QString():QString("本地快照没有外部来源；选择源文件后可启用监测")); }; connect(source,&QLineEdit::textChanged,dialog,allowAutomatic); allowAutomatic();
     QSpinBox* hours = nullptr;
@@ -276,7 +276,7 @@ void MainWindow::editProfilePolicy() {
     auto* maintenance=new QLabel("最近成功："+(profile.updated.isEmpty()?QString("尚无"):profile.updated)+"\n最近尝试："+(profile.lastUpdateAttempt.isEmpty()?QString("尚无"):profile.lastUpdateAttempt)+"\n"+(expected.value("next").toString().isEmpty()?QString("无定时任务"):"下次检查："+expected.value("next").toString())+(profile.updateError.isEmpty()?QString():"\n上次失败："+profile.updateError)); maintenance->setTextFormat(Qt::PlainText); maintenance->setWordWrap(true); layout->addWidget(maintenance);
     QPushButton* rollback = nullptr;
     if (!profile.lastGood.isEmpty() && profile.lastGood != profile.active) {
-        rollback = new QPushButton("回滚上次良好版本…", body);
+        rollback = WindowParts::button("回滚上次良好版本…");
         rollback->setObjectName("rollbackProfile");
         rollback->setToolTip("切换此配置到上次验证成功的版本；当前运行版会经过安全校验与状态回读");
         layout->addWidget(rollback, 0, Qt::AlignLeft);

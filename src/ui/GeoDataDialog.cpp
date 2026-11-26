@@ -1,3 +1,4 @@
+#include "WindowUiFactories.h"
 #include "app/AppController.h"
 #include "GeoDataDialog.h"
 #include "ContextNote.h"
@@ -14,7 +15,7 @@ namespace mlash {
 GeoDataDialog::GeoDataDialog(AppController* controller,QWidget* parent) : TaskDialog(parent),controller_(controller) {
     setObjectName("geoDataDialog"); setAttribute(Qt::WA_DeleteOnClose); setWindowTitle("Geo 数据"); resize(720,420); auto* layout=new QVBoxLayout(this);
     layout->addWidget(contextNote("更新后重新加载订阅生效。","在线更新从 MetaCubeX GitHub 发布资产直连下载，经内核校验后保存为默认快照。当前运行文件保持不变；重新加载订阅后使用，来源自定义 Geo 地址优先。"));
-    auto* toolbar=new QHBoxLayout; file_=new CompactComboBox; file_->setObjectName("geoUpdateFile"); file_->addItems({"country.mmdb","geoip.dat","geosite.dat","asn.mmdb"}); toolbar->addWidget(file_); update_=new QPushButton("下载更新"); update_->setObjectName("updateGeoData"); toolbar->addWidget(update_); import_=new QPushButton("导入本地…"); toolbar->addWidget(import_); toolbar->addStretch(); refresh_=new QPushButton("刷新列表"); toolbar->addWidget(refresh_); layout->addLayout(toolbar);
+    auto* toolbar=new QHBoxLayout; file_=new CompactComboBox; file_->setObjectName("geoUpdateFile"); file_->addItems({"country.mmdb","geoip.dat","geosite.dat","asn.mmdb"}); toolbar->addWidget(file_); update_ = WindowParts::button("下载更新"); update_->setObjectName("updateGeoData"); toolbar->addWidget(update_); import_ = WindowParts::button("导入本地…"); toolbar->addWidget(import_); toolbar->addStretch(); refresh_ = WindowParts::button("刷新列表"); toolbar->addWidget(refresh_); layout->addLayout(toolbar);
     table_=new QTableWidget(0,5); table_->setObjectName("geoDataTable"); table_->setHorizontalHeaderLabels({"文件","位置","大小","更新时间","状态"}); table_->setEditTriggers(QAbstractItemView::NoEditTriggers); table_->setSelectionBehavior(QAbstractItemView::SelectRows); table_->verticalHeader()->hide(); table_->horizontalHeader()->setSectionResizeMode(QHeaderView::ResizeToContents); table_->horizontalHeader()->setStretchLastSection(true); layout->addWidget(table_,1);
     hint_=new QLabel; hint_->setObjectName("geoDataHint"); hint_->setTextFormat(Qt::PlainText); hint_->setWordWrap(true); layout->addWidget(hint_); auto* actions=new QDialogButtonBox(QDialogButtonBox::Close); actions->button(QDialogButtonBox::Close)->setText("关闭"); layout->addWidget(actions); connect(actions,&QDialogButtonBox::rejected,this,&QDialog::reject);
     connect(refresh_,&QPushButton::clicked,this,&GeoDataDialog::reload); connect(update_,&QPushButton::clicked,this,[this] { writing_=true; hint_->setText("正在下载、校验并保存默认快照…"); controller_->updateGeoData(file_->currentText()); updateActions(); });

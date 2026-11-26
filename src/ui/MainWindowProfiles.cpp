@@ -121,11 +121,10 @@ QWidget* MainWindow::profilesPage() {
     browse->setProperty("quiet",true);
     fieldRow->addWidget(browse);
     quickRow->addWidget(field,1);
-    auto* submit = new QPushButton("导入",quick);
+    auto* submit = WindowParts::button("导入", WindowParts::ButtonTier::Primary);
     submit->setObjectName("profileQuickSubmit");
-    submit->setProperty("primary",true);
     quickRow->addWidget(submit);
-    auto* advanced = new QPushButton("高级",quick);
+    auto* advanced = WindowParts::button("高级");
     advanced->setObjectName("importSubscription");
     advanced->setAccessibleName("高级新增配置");
     advanced->setLayoutDirection(Qt::RightToLeft);
@@ -224,7 +223,7 @@ QWidget* MainWindow::profilesPage() {
     });
     connect(moveUp, &QAction::triggered, this, [this, moveUp] { controller_->moveProfile(moveUp->data().toString(), -1); });
     connect(moveDown, &QAction::triggered, this, [this, moveDown] { controller_->moveProfile(moveDown->data().toString(), 1); });
-    auto* batch = new QPushButton("更新全部", page);
+    auto* batch = WindowParts::button("更新全部");
     batch->setObjectName("batchProfiles");
     batch->hide();
     listTools->addWidget(batch);

@@ -1,3 +1,4 @@
+#include "WindowUiFactories.h"
 #include "ProfileCardWidget.h"
 #include "design/ShadowrocketStyle.h"
 #include "ProfileRowModel.h"
@@ -234,10 +235,9 @@ ProfileCardWidget::ProfileCardWidget(QWidget* parent) : QFrame(parent) {
     addState(updateMark_,updateStatus_,"profileCardUpdate");
     footer->addWidget(statusLine_,1);
     const auto command = [this,footer](const QString& name, Action action) {
-        auto* control = new QPushButton(name);
+        auto* control = WindowParts::button(name, WindowParts::ButtonTier::Quiet);
         control->setAutoDefault(false);
         control->setProperty("profileCardAction",true);
-        control->setProperty("quiet",true);
         footer->addWidget(control,0,Qt::AlignRight|Qt::AlignVCenter);
         connect(control,&QPushButton::clicked,this,[this,action] { emit actionRequested(action); });
         return control;
