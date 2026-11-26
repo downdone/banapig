@@ -28,6 +28,16 @@ inline constexpr int Spacing1 = 4, Spacing2 = 8, Spacing3 = 12,
 inline constexpr int SettingRowHeight = design::ShadowrocketStyle::geometry.settingRowHeight, ProfileRowHeight = design::ShadowrocketStyle::geometry.profileRowHeight, NodeCardHeight = design::ShadowrocketStyle::geometry.nodeCardHeight, DrawerWidth = design::ShadowrocketStyle::geometry.drawerWidth;
 // 尺寸 token（规范 §3 规则 4）：宽度由内容或 token 决定，不再 setFixedWidth 字面量。
 inline constexpr int CompactButtonWidth = design::ShadowrocketStyle::geometry.compactButtonWidth, SettingFieldWidth = design::ShadowrocketStyle::geometry.settingFieldWidth;
+// 浮层/状态栏尺寸 token：弹窗列表上下限、屏幕预算、状态栏内按钮收进量与工作区选择器行距。
+inline constexpr int PopupMinListHeight = design::ShadowrocketStyle::geometry.popupMinListHeight,
+                     PopupScreenReserve = design::ShadowrocketStyle::geometry.popupScreenReserve,
+                     PopupMaxWidth = design::ShadowrocketStyle::geometry.popupMaxWidth;
+inline constexpr int ColumnsPopupMaxListHeight = design::ShadowrocketStyle::geometry.columnsPopupMaxListHeight,
+                     ColumnsPopupMaxHeight = design::ShadowrocketStyle::geometry.columnsPopupMaxHeight,
+                     ColumnsPopupWidth = design::ShadowrocketStyle::geometry.columnsPopupWidth;
+inline constexpr int StatusDetailsInset = design::ShadowrocketStyle::geometry.statusDetailsInset,
+                     StatusAlarmInset = design::ShadowrocketStyle::geometry.statusAlarmInset,
+                     WorkspaceSelectorGap = design::ShadowrocketStyle::geometry.workspaceSelectorGap;
 #ifdef Q_OS_MACOS
 inline constexpr double BodyPoints=design::ShadowrocketStyle::typography.bodyPointsMac;
 #else

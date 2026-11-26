@@ -1523,6 +1523,19 @@ private slots:
                      qPrintable(guard.first + QStringLiteral(" 仍写死尺寸: ") + guard.second));
         }
 
+        // C3 收口（规范 §3 规则 4）：浮层/状态栏/侧栏的尺寸字面量同样必须来自 token。
+        // 这些值位于表达式内部，静态门禁只认纯数字实参，因此由运行期守卫兜底。
+        for (const auto& guard : QList<QPair<QString, QString>>{
+                 {QStringLiteral("GroupPickerPopup.h"), QStringLiteral("qMax(80")},
+                 {QStringLiteral("ConnectionColumnsPopup.cpp"), QStringLiteral("qMin(360")},
+                 {QStringLiteral("MainWindow.cpp"), QStringLiteral("statusHeight-8")},
+                 {QStringLiteral("MainWindow.cpp"), QStringLiteral("statusHeight-6")},
+                 {QStringLiteral("MainWindow.cpp"), QStringLiteral("desired-2*style::geometry.sidebarInset")},
+                 {QStringLiteral("MainWindowWorkspaces.cpp"), QStringLiteral("SidebarItemHeight+6")}}) {
+            QVERIFY2(!readFile(guard.first).contains(guard.second),
+                     qPrintable(guard.first + QStringLiteral(" 仍写死尺寸表达式: ") + guard.second));
+        }
+
         // S2 按钮三档（规范 §5.1）：工厂负责高度/内距/圆角/图标，调用点只选档位。
         QWidget tierHost;
         auto* tierRow = new QHBoxLayout(&tierHost);

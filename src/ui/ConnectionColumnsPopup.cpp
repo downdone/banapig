@@ -87,10 +87,10 @@ void ConnectionColumnsPopup::openBelow(QWidget* anchor) {
     rowsLayout_->activate();
     const int rowsHeight=rows_->sizeHint().height();
     const int reserved=20+heading_->sizeHint().height()+footerHost_->sizeHint().height()+24;
-    scroll_->setFixedHeight(qMin(rowsHeight,qMin(360,qMax(0,available.height()-reserved))));
+    scroll_->setFixedHeight(qMin(rowsHeight,qMin(UiTheme::ColumnsPopupMaxListHeight,qMax(0,available.height()-reserved))));
     layout()->activate();
-    const int width=qMin(280,available.width());
-    const int height=qMin(480,qMin(sizeHint().height(),available.height()));
+    const int width=qMin(UiTheme::ColumnsPopupWidth,available.width());
+    const int height=qMin(UiTheme::ColumnsPopupMaxHeight,qMin(sizeHint().height(),available.height()));
     setFixedSize(width,height);
     const int x=qBound(available.left(),bottom.x()-width,qMax(available.left(),available.right()-width+1));
     const int below=bottom.y()+4;

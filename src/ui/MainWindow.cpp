@@ -140,13 +140,15 @@ void MainWindow::updateSidebar() {
     auto* header=toggle->parentWidget();
     const int headerInset=sidebarCollapsed_?sidebarControlOffset:0;
     header->layout()->setContentsMargins(headerInset,0,headerInset,0);
-    const int brandWidth=expandedWidth-2*style::geometry.sidebarInset-toggle->width()-header->layout()->spacing();
+    // 2：侧栏左右两侧各收进一个 sidebarInset（边距不属于内容宽度）。
+    const int horizontalInset=2*style::geometry.sidebarInset;
+    const int brandWidth=expandedWidth-horizontalInset-toggle->width()-header->layout()->spacing();
     const auto wordmarkSize=wordmark->sizeHint();
     const bool showWordmark=wordmarkSize.width()<=brandWidth;
     wordmark->setVisible(showWordmark);
     mark->setVisible(!showWordmark || wordmarkSize.width()+mark->width()+brand->layout()->spacing()<=brandWidth);
     brand->setVisible(!sidebarCollapsed_);
-    header->setFixedSize(desired-2*style::geometry.sidebarInset,qMax(toggle->height(),wordmarkSize.height()));
+    header->setFixedSize(desired-horizontalInset,qMax(toggle->height(),wordmarkSize.height()));
     header->layout()->setAlignment(toggle,sidebarCollapsed_?Qt::AlignCenter:Qt::AlignVCenter);
 
     if (navigation_->property("collapsedSidebar").toBool()!=sidebarCollapsed_) {
@@ -161,7 +163,7 @@ void MainWindow::updateSidebar() {
     toggle->setAccessibleName(label);
     toggle->setToolTip(label);
     settingsNav_->setToolButtonStyle(sidebarCollapsed_?Qt::ToolButtonIconOnly:Qt::ToolButtonTextBesideIcon);
-    settingsNav_->setFixedWidth(sidebarCollapsed_?UiTheme::SidebarItemHeight:desired-2*style::geometry.sidebarInset-sidebarControlOffset);
+    settingsNav_->setFixedWidth(sidebarCollapsed_?UiTheme::SidebarItemHeight:desired-horizontalInset-sidebarControlOffset);
     resizeWorkspaceNavigation();
     if (widthChanged && centralWidget()) {
         centralWidget()->layout()->activate();
@@ -453,8 +455,8 @@ MainWindow::MainWindow(AppController* controller, QWidget* parent) : QMainWindow
     }
 }
 void MainWindow::applyAppearance() {
-    const int statusHeight=qMax(30,QFontMetrics(qApp->font()).height()+10); operationStatus_->setFixedHeight(statusHeight); if (auto* details=findChild<QToolButton*>("statusDetails")) details->setFixedHeight(statusHeight-8);
-    statusAlarm_->setFixedHeight(statusHeight-6);
+    const int statusHeight=qMax(UiTheme::ControlHeight,QFontMetrics(qApp->font()).height()+10); operationStatus_->setFixedHeight(statusHeight); if (auto* details=findChild<QToolButton*>("statusDetails")) details->setFixedHeight(statusHeight-UiTheme::StatusDetailsInset);
+    statusAlarm_->setFixedHeight(statusHeight-UiTheme::StatusAlarmInset);
     statusAlarmDetails_->setIcon(UiIcons::icon(UiIcons::Glyph::ChevronRight,UiTheme::Secondary));
     statusResolve_->setIcon(UiIcons::icon(UiIcons::Glyph::ChevronDown,UiTheme::Secondary));
     if (auto* toggle=findChild<QToolButton*>("toggleSidebar")) toggle->setIcon(UiIcons::icon(UiIcons::Glyph::Sidebar));

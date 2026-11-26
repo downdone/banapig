@@ -95,9 +95,9 @@ public:
         if (!screen) screen = anchor->screen();
         const QRect available = screen->availableGeometry().adjusted(6, 6, -6, -6);
         const int rows = qMin(8, qMax(1, choices_->count()));
-        const int listHeight = rows * qMax(30, fontMetrics().height() + 10) + 4;
-        choices_->setFixedHeight(qMin(listHeight, qMax(80, available.height() - 80)));
-        const int width = qMin(300, available.width());
+        const int listHeight = rows * qMax(UiTheme::ControlHeight, fontMetrics().height() + 10) + UiTheme::Spacing1;
+        choices_->setFixedHeight(qMin(listHeight, qMax(UiTheme::PopupMinListHeight, available.height() - UiTheme::PopupScreenReserve)));
+        const int width = qMin(UiTheme::PopupMaxWidth, available.width());
         const int emptyHeight = empty_->sizeHint().height();
         setFixedSize(width, choices_->height() + query_->sizeHint().height() + 22 + emptyHeight + 6);
         const int x = qBound(available.left(), global.x(), qMax(available.left(), available.right() - width + 1));

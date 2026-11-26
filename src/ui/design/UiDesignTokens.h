@@ -23,6 +23,12 @@ struct Geometry {
     // 宽度 token（规范 §3 布局通用规则 4：宽度只由内容或 token 决定）：
     // 设置行右侧控件的最小宽度、行内紧凑按钮的最小宽度。
     int compactButtonWidth, settingFieldWidth;
+    // 浮层尺寸（规范 §3 规则 4）：屏幕内高度预算、列表上下限与浮层宽度。
+    // 这些值此前以内联表达式出现，静态门禁读不到，改为具名 token 后无魔法数字。
+    int popupMinListHeight, popupScreenReserve, popupMaxWidth;
+    int columnsPopupMaxListHeight, columnsPopupMaxHeight, columnsPopupWidth;
+    // 状态栏内按钮/告警相对状态栏高度的收进量，以及工作区选择器的额外行距。
+    int statusDetailsInset, statusAlarmInset, workspaceSelectorGap;
 };
 
 // 图标尺寸：四档语义值，页面不再写死像素。

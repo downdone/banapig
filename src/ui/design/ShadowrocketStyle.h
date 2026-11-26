@@ -4,7 +4,7 @@
 
 namespace mlash::design::ShadowrocketStyle {
 
-inline constexpr Geometry geometry{30,28,8,8, 16,12,12,200, 42,32,34,36, 36,38,52,350, 12,2,16,76,4, 64,120};
+inline constexpr Geometry geometry{30,28,8,8, 16,12,12,200, 42,32,34,36, 36,38,52,350, 12,2,16,76,4, 64,120, 80,80,300, 360,480,280, 8,6,6};
 inline constexpr int narrowSidebarWidth=144;
 inline constexpr int minimumSidebarWindowWidth=840;
 inline constexpr int fullSidebarWindowWidth=1040;

@@ -247,7 +247,7 @@ QWidget* MainWindow::workspaceNavigation() {
 void MainWindow::resizeWorkspaceNavigation() {
     if (!workspaceSelector_) return;
     workspaceSegments_->setDirection(sidebarCollapsed_?QBoxLayout::TopToBottom:QBoxLayout::LeftToRight);
-    workspaceSelector_->setFixedHeight((sidebarCollapsed_?2:1)*UiTheme::SidebarItemHeight+6);
+    workspaceSelector_->setFixedHeight((sidebarCollapsed_?2:1)*UiTheme::SidebarItemHeight+UiTheme::WorkspaceSelectorGap);
     for (auto* button:workspaceLinks_) button->setToolButtonStyle(sidebarCollapsed_?Qt::ToolButtonIconOnly:Qt::ToolButtonTextBesideIcon);
     updateWorkspaceNavigation();
 }
