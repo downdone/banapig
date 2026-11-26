@@ -210,3 +210,46 @@ activeNav(route):
 ### 8.4 口径修正
 
 - CTest 现为 **111 条**（含 `dpi_components`），方案中原写"110 项"统一改为 111。
+
+## 九、视觉系统审查补充（第四份独立分析：色彩 / 圆角 / 线条）
+
+方法：Pillow 对 `build/verify/manual-inspection-1.23.0/` 17 张截图（125% DPI）逐像素采样 + WCAG 相对亮度计算；模型无图像输入，结论均来自采样与 QSS/token 核对。
+
+### 9.1 实测问题（数值）
+
+| 类别 | 问题 | 证据 |
+|---|---|---|
+| 色彩层次 | `surface/window` 1.08、`sidebar/window` 1.10、`control/surface` 1.03、`control/sidebar` 1.01——相邻层全部 <1.15，层次靠"几乎看不见"的底色差 | 截图采样 + token |
+| 卡片无边界 | `QFrame#panel { border:none }` 同时盖掉了高对比模式下的 @PanelBorder；内容区结构性边框像素数为 0（page-4/5/6） | QSS:53、UiTheme.cpp:110 |
+| 语义色当装饰 | 导航徽标用 Success/Warning/Brand 表示"配置/数据/总览"；选中文字也用徽标色 → 同一"选中"在总览是蓝、配置是绿 | MainWindow.cpp:92,113 |
+| 一色多义 | 四套主题中 `brand = primary = focus` 完全同值；主按钮焦点被迫改用 `@OnPrimary` 描边，全应用出现"蓝焦点/白焦点"两套 | ShadowrocketStyle.h |
+| 暗色缺陷 | `artworkSurface` 为常量 #f2f3f6，暗色下压 #252527 = **13.79:1**（网站测试图标底必现白块） | ShadowrocketStyle.h:25、QSS:110 |
+| 圆角错配 | 卡片同时存在 8 与 12 两档；`@RadiusPanel(16)` 唯一使用者 topbarStatus 实测 **0 次出现**；代码里另有 6/5/3 三种非 token 圆角（约 12 处） | QSS 分布统计 |
+| 嵌套无规则 | 分段器外 8 / 内 6 / inset 3（应为 8−3=5，且应落回四档） | MainWindowWorkspaces.cpp:174,185 |
+| 线条分工漂移 | "结构边框"几乎全在壳层，内容区卡片 0 处；`track` 同时兼任按钮轮廓/输入框/滑轨/页签描边 | QSS 36 处 1px 统计 |
+| 浮层无阴影 | 所有弹层 `NoDropShadowWindowHint`，只有 1px border + 1.08 surface，压在同色卡片上会糊 | 多个 Popup 构造 |
+| 容器外观数量 | 配置页同屏 **7 种**容器外观，设置页 4 种，数据页 1 种 | 截图采样 |
+
+### 9.2 六条可落地改进（只动 token/QSS/委托常量）
+
+| # | 改动 | 当前 → 建议 | 影响 | 验证 |
+|---|---|---|---|---|
+| W1 | 恢复卡片结构边框 | 去掉 `QFrame#panel{border:none}` 与 transparent 分支；@PanelBorder=1px @Border；`border #e0e1e7 → #d8dae1` | 9 条 QSS 规则 | 总览卡左缘出现 1px #d8dae1；对比 ≥1.29 |
+| W2 | 卡片圆角 8→12 + 嵌套公式 | @RadiusRow→@RadiusMenu；代码 6/5 改 8；`inner = outer − inset` 且落回四档（8−3→4） | 约 12 处 | 卡片角轮廓从 r8 变 r12；嵌套角 ≤ 外角 |
+| W3 | 拆分 brand / primary / focus | light primary `#0063cf→#0055b4`、focus `#0050a8`；删除主按钮焦点特判 | 4 套主题 6 个值 | 主按钮焦点统一 @Focus；focus≠brand |
+| W4 | 暗色两处修正 | artworkSurface 改双值（dark `#2b2b30`）；dark selection `#2b4257→#26496b` | 2 个 token | 暗色下白块消失；selection 与 hover 可区分 |
+| W5 | 导航去类别色 | 徽标 tint 统一 Brand（或中性），选中文字统一 Brand | MainWindow.cpp 2 处 | 选中色不再随页面变 |
+| W6 | 分隔线与页签选中 | separator `#eceef2→#e4e6ed`；页签选中 `@Surface` → `@Window + 1px @Border` | 2 条规则 | 页签选中对比 1.03 → ≥1.11 |
+
+### 9.3 需要你拍板的视觉决策
+
+- **VD1 卡片是否恢复 1px 结构边框**（W1）：当前设计依赖 1.08:1 底色差，实测几乎无边界。恢复更清晰，但与"无卡片套卡片"的既有取向相反。
+- **VD2 是否拆分强调色**（W3）：会改变全应用主色（#0063cf → #0055b4）与焦点色，属于品牌级改动。
+- **VD3 卡片圆角是否统一 12**（W2）：需同步 u32 与所有卡片规则，视觉变化明显（r8→r12）。
+- 可直接做、无需拍板：**W4（暗色白块是缺陷）**、**W5（去类别色，符合"一义一色"）**、**W6（分隔线/页签对比度）**。
+
+### 9.4 与既有结论的冲突
+
+- 视觉分析建议"卡片加边框"，与 `ui-component-specification.md` §1.1"面板靠 3.06 L* 底色差分层、无卡片套卡片"不一致；需先更新规范再实现。
+- "拆分 brand/primary/focus"与 §7 配色规则（`primary` 每视图 ≤1）不冲突，但会改动 `u32` 的强调色定义。
+- W2 与 §1.5 四档体系一致，但需确认"卡片=12"（现规范写 menu=12，卡片实际 8）。
