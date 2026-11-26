@@ -82,6 +82,8 @@
 #include "ui/UiIcons.h"
 #include "ui/UiDpi.h"
 #include <QFile>
+#include <QImage>
+#include <QPainter>
 #include <QHBoxLayout>
 #include <QAbstractItemView>
 #include "ui/UiTheme.h"
@@ -3656,6 +3658,62 @@ private slots:
         QVERIFY2(!text.contains(QStringLiteral("static const QList<qreal> scales")),
                  "图标档位不得再冻结为 static const QList<qreal> scales");
         QVERIFY2(text.contains(QStringLiteral("devicePixelRatio")), "缓存必须按有效 DPR 分桶");
+    }
+
+    // DEF-4：弹层描边必须落在 1 个设备像素上。旧实现用 0.5 DIP 内距 + 1 DIP 画笔，
+    // 在 1.5 缩放下覆盖率 ≈1.5；新实现用 0.5/devicePixelRatioF() 内距 + 0 宽（cosmetic）画笔。
+    // WA_TranslucentBackground 下必须先用 Surface 填满画布再 render()，否则透明混合会让覆盖率失真。
+    void popupBorderStaysOneDevicePixel() {
+        QWidget anchor; anchor.resize(120, 30); anchor.show();
+        GroupPickerPopup picker(&anchor);
+        picker.addChoice(QStringLiteral("DIRECT"), true);
+        picker.addChoice(QStringLiteral("Proxy"), false);
+        picker.openBelow(&anchor);
+        QVERIFY(picker.isVisible());
+        QCoreApplication::processEvents();
+        const qreal dpr = picker.devicePixelRatioF();
+        QVERIFY2(dpr > 1.0, "本用例需要 >1 的缩放进程（ui_components 固定 QT_SCALE_FACTOR=1.5）");
+        const int physicalWidth = qRound(picker.width() * dpr);
+        const int physicalHeight = qRound(picker.height() * dpr);
+        QImage canvas(physicalWidth, physicalHeight, QImage::Format_ARGB32_Premultiplied);
+        canvas.fill(QColor(UiTheme::Surface));
+        QPainter painter(&canvas);
+        painter.scale(dpr, dpr);
+        picker.render(&painter);
+        painter.end();
+        const QColor surface(UiTheme::Surface), border(UiTheme::Border);
+        // 沿水平方向累加单行像素的覆盖率：每像素取与 surface 对比度最大的通道反解混合比例。
+        const auto edgeCoverage = [&](int y, int firstX, int step) {
+            double total = 0.0;
+            for (int i = 0; i < 6; ++i) {
+                const int x = firstX + i * step;
+                if (x < 0 || x >= canvas.width()) break;
+                const QColor pixel = canvas.pixelColor(x, y);
+                const int channels[3] = {pixel.red(), pixel.green(), pixel.blue()};
+                const int from[3] = {surface.red(), surface.green(), surface.blue()};
+                const int to[3] = {border.red(), border.green(), border.blue()};
+                int best = -1;
+                double coverage = 0.0;
+                for (int c = 0; c < 3; ++c) {
+                    const int delta = from[c] - to[c];
+                    if (qAbs(delta) < 8) continue;
+                    if (qAbs(delta) <= best) continue;
+                    best = qAbs(delta);
+                    coverage = qBound(0.0, double(from[c] - channels[c]) / double(delta), 1.0);
+                }
+                if (best < 0) continue;
+                total += coverage;
+            }
+            return total;
+        };
+        const int midY = canvas.height() / 2;
+        const double left = edgeCoverage(midY, 0, 1);
+        const double right = edgeCoverage(midY, canvas.width() - 1, -1);
+        QVERIFY2(left >= 0.9 && left <= 1.1,
+                 qPrintable(QString("左边框覆盖率 %1 应≈1 设备像素（旧实现 1.5 缩放下≈1.5）").arg(left)));
+        QVERIFY2(right >= 0.9 && right <= 1.1,
+                 qPrintable(QString("右边框覆盖率 %1 应≈1 设备像素（旧实现 1.5 缩放下≈1.5）").arg(right)));
+        picker.close();
     }
 
     // DEF-1/DEF-2 接线：MainWindow 必须创建并启动 watcher，且它驱动的是既有

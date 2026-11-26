@@ -113,9 +113,12 @@ protected:
     void paintEvent(QPaintEvent*) override {
         QPainter painter(this);
         painter.setRenderHint(QPainter::Antialiasing);
-        painter.setPen(QPen(QColor(UiTheme::Border), 1));
+        // 内距与画笔都按设备像素对齐：0.5 设备像素内距 + cosmetic（0 宽）画笔，
+        // 描边恒为 1 设备像素（与 NodeFilterPopup / WidgetStyle 同口径）。
+        const qreal inset=0.5/devicePixelRatioF();
+        painter.setPen(QPen(QColor(UiTheme::Border),0));
         painter.setBrush(QColor(UiTheme::Surface));
-        painter.drawRoundedRect(QRectF(rect()).adjusted(.5, .5, -.5, -.5), 8, 8);
+        painter.drawRoundedRect(QRectF(rect()).adjusted(inset,inset,-inset,-inset),8,8);
     }
 
 private:
