@@ -32,3 +32,4 @@ inline QWidget* makeBrandSignature(QWidget* parent, int iconSize, const QString&
     return signature;
 }
 }
+

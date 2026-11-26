@@ -60,13 +60,17 @@
 
 ### 1.2 字体（`design::Typography`，单位 pt）
 
-| token | 值 | 用途 |
+| token | 值(pt) | 用途 |
 |---|---|---|
-| `title` | 15 | 页面/对话框标题 |
-| `dialog` | 13 | 对话框正文、值文本 |
+| `title` | 13 | 页面/对话框标题 |
+| `dialog` | 13 | 对话框正文 |
+| `value` | 15 | 指标/数值展示 |
 | `section` | 11.5 | 区段标题（加粗 600） |
 | `body` | 10.5 | 正文、按钮、输入、列表 |
 | `caption` | 9 | 说明、状态栏、辅助文本 |
+
+> 去重后共 **5 个不同字号**（9 / 10.5 / 11.5 / 13 / 15）；`title` 与 `dialog` 同为 13 但语义不同。
+> 实测来源：`ShadowrocketStyle.h` 的 `Typography{10.5,10.5,9, 13,11.5,15,13}` 与 `UiTheme.h` 的 `TitlePoints/ValuePoints` 映射。
 
 规则：**字号只允许这 5 级**；百分比缩放由 `UiTheme` 统一乘系数完成，控件内不得自算。QSS 中字号一律 `@TitlePoints/@SectionPoints/@BodyPoints/@DialogPoints/@CaptionPoints`；现状 29/29 已达标。
 
@@ -82,8 +86,8 @@
 | `Space6` | 32 | 页面顶部/大分隔 |
 | 例外 | 1、2 | **仅**用于 1px 描边与 hairline 补偿；不得用于内容间距 |
 
-> 现有 token：`geometry.contentInset=14`、`contentTop=12`、`panelInset=12`、`panelGap=8`、`sidebarInset=10`、`sidebarGap=2`、`topbarHorizontalInset=16`、`topbarActionGap=4`。
-> 规范目标是把 `14/10` 收敛到 `12/16`，见 §8 迁移表。
+> 现有 token（2026-11-26 已落地）：`geometry.contentInset=16`、`contentTop=12`、`panelInset=12`、`panelGap=8`、`sidebarInset=12`、`sidebarGap=2`、`topbarHorizontalInset=16`、`topbarActionGap=4`。
+> 页面留白与侧栏内距已进入 4 网格；`Spacing1..Spacing6` 与 QSS `@Space1..@Space6` 已提供，但**尚未有消费者**（S3 迁移时接入）。
 
 ### 1.4 尺寸与高度（`design::Geometry` 与派生）
 
@@ -130,27 +134,40 @@ QSS 的 `@RadiusRow`/`@RadiusGroup` 作为别名分别映射到 `control`/`menu`
 
 ```
 L0 Shell(MainWindow)
- ├─ 侧栏 Sidebar(L1)          固定宽 token；导航列表
- ├─ 内容区 Content(L1)
- │   ├─ 顶栏 Topbar(L1)        高 topbarHeight
- │   ├─ 页面 Pages(QStackedWidget, L1)
- │   │   └─ Page(L1)           每路由一页，唯一滚动所有者
- │   │       └─ Section(L2)    面板/分组，可多个
- │   │           └─ Row(L3)    一行：设置行/工具行/表单行
- │   │               └─ Item(L4) 行内控件或卡片单元格
- │   └─ 状态栏 StatusBar(L1)
- └─ 浮层 Dialogs/Popups/Menus(L2 级，独立窗口)
+ ├─ L1 Sidebar               固定宽 token；导航列表
+ ├─ L1 Content
+ │   ├─ L1 Topbar            高 topbarHeight
+ │   ├─ L1 Pages(QStackedWidget) → L2 Page
+ │   │   └─ L3 Section/Group  面板/分组，可多个
+ │   │       └─ L4 Toolbar（工具带）/ Row（设置行、表单行）
+ │   │           └─ L5 Item    行内控件或卡片单元格
+ │   └─ L1 StatusBar
+ └─ L2 浮层：Dialog / Popup / Menu（独立窗口）；Drawer 为覆盖层；ToolWindow 为注册的顶层窗口
 ```
+
+**层级说明**：L0–L5 共 6 层，其中 Shell 与浮层不参与页面内边距分配；原则 11 的"工具带"在本规范中落到 **L4 Toolbar**，
+与 Row 同层但职责不同（Toolbar 放动作，Row 放字段/文本）。
 
 **归属规则**
 
 | 层 | 谁拥有边距 | 谁拥有滚动 | 允许的子元素 |
 |---|---|---|---|
 | Shell | 无（0） | 无 | 侧栏、内容区 |
-| Page | 页面内距 `Space4/ContentTop` | **仅页面级 QScrollArea** | Section 或直接 Row |
-| Section | 面板内距 `Space3` | 无（由页面滚动） | Row、Item |
-| Row | 无外边距，行内间距 `Space2` | 无 | 控件/图标/标签 |
-| Item | 内距 `Space3` 或委托绘制 | 无 | 文本/图标/子控件 |
+| Sidebar | `sidebarInset` | 自身列表可滚动 | 导航项 |
+| Topbar | `topbarHorizontalInset` | 无 | 标题、动作 |
+| StatusBar | `spacing(0)` + 行内 `Space2` | 无 | 状态段、按钮 |
+| Page | 页面内距 `Space4/ContentTop` | **每页每语义区一个 QScrollArea** | Section 或直接 Row |
+| Section | `panelInset` | 无（由页面滚动） | Toolbar、Row、Item |
+| Toolbar | `Space2` | 无 | 动作按钮/图标 |
+| Row | 无外边距，行内 `Space2` | 无 | 控件/图标/标签 |
+| Item | `Space3` 或委托绘制 | 无 | 文本/图标/子控件 |
+| Dialog | 12/16 | 内容区一个滚动 | 表单/列表 |
+| Popup/Menu | 8 | 列表可滚动 | 选项 |
+| Drawer（覆盖层） | `contentInset` | 内部一个滚动 | 分组行 |
+| ToolWindow | 12/16 | 内容区一个滚动 | 与 Page 同构 |
+
+> **例外（已登记）**：`pages_` 当前承载 `contentInset` 边距且下边距为 `contentTop`；设置页同时有 `settingsScroll` 与
+> `settingsDirectoryScroll` 两级滚动（目录栏 + 内容区，属"每语义区一个滚动"的合法形态）。两处将在 S3 迁移时收口或登记为长期例外。
 
 **禁止**：Section 内部再套垂直滚动；Page 之外再包滚动；Row 里放 Section。
 
@@ -187,11 +204,11 @@ QGrid 仅 1 处（`WebsiteTestsPage` 卡片网格，正是二维网格的正确�
 |---|---|---|---|---|---|
 | Page（普通） | `contentTop`(12) | `contentInset`(14→目标16) | 0 | `contentInset`(14→目标16) | `Space2`(8) |
 | Page（带滚动） | 同上，作用在滚动内容上 | 同上 | 同上 | 同上 | 8 |
-| Section/panel | `panelInset`(12) | 12 | 12 | 12 | 6（行间）/8（组间） |
+| Section/panel | `panelInset`(12) | 12 | 12 | 12 | `Space2`(8)（行间与组间统一） |
 | Row（设置行/工具行） | 0 | 0 | 0 | 0 | `Space2`(8) |
 | 卡片 | `Space3`(12) | 12 | 12 | 12 | 8 |
-| 对话框 | 12 | 16 | 12 | 16 | 10→目标 8 |
-| 弹窗/菜单 | 8 | 8 | 8 | 8 | 6 |
+| 对话框 | 12 | 16 | 12 | 16 | `Space2`(8) |
+| 弹窗/菜单 | 8 | 8 | 8 | 8 | `Space2`(8) |
 | 列表项（委托） | 0 | 12 | 0 | 12 | — |
 | 侧栏 | `sidebarInset`(10→目标12) | 8 | 8 | 8 | `sidebarGap`(2) |
 
@@ -219,7 +236,7 @@ QGrid 仅 1 处（`WebsiteTestsPage` 卡片网格，正是二维网格的正确�
 | 搜索框 | body | 30 | 3,8 | control | 1px `track` | 同上 + 清空按钮 18 |
 | 下拉 `QComboBox` | body | 30 | 3,8 | control | 1px `track` | 同上；弹层最大可视 10 项 |
 | 数字 `QSpinBox` | body | 30 | 3,8 | control | 1px `track` | 同上 |
-| 多行 `QPlainTextEdit` | body/mono | `linesHeight(行数)` | 6 | control | 1px `track` | 同上；行数必须来自内容语义（3/4/6/8 行） |
+| 多行 `QPlainTextEdit` | body/mono | `linesHeight(行数)` | `Space1`(4) | control | 1px `track` | 同上；行数必须来自内容语义（3/4/6/8 行） |
 
 ### 5.3 选择类
 
@@ -250,6 +267,11 @@ QGrid 仅 1 处（`WebsiteTestsPage` 卡片网格，正是二维网格的正确�
 ---
 
 ## 6. 状态矩阵（每个控件必须覆盖）
+
+> **两个矩阵，各有唯一 owner**：
+> - **控件交互态（本节，8 态）**：owner 为本规范，用于按钮/输入/列表项等"控件"；
+> - **容器语义态（10 态）**：owner 为 `docs/design/ui-state-matrix.md`，用于页面/Section 等"容器"（内核未启动、TUN 未装、候选过期、N/A 等）。
+> 二者不合并：一个描述"控件此刻可交互的样子"，一个描述"容器此刻表达的业务状态"。`check_ui_states.py` 只校验后者。
 
 | 状态 | 必须存在的控件 | 视觉来源 |
 |---|---|---|

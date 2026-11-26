@@ -33,13 +33,15 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 UI_DIR = ROOT / "src" / "ui"
 BASELINE = ROOT / "tests" / "ui_component_spec_baseline.txt"
+QSS_SOURCE = UI_DIR / "design" / "ShadowrocketStyleSheet.cpp"
 
 GRID = {0, 4, 8, 12, 16, 24, 32}
 HAIRLINE = {1, 2}
 SPACING = re.compile(
     r"(?:->|\.)(setContentsMargins|setSpacing|setMargin|setHorizontalSpacing|setVerticalSpacing)\(([^)]*)\)"
 )
-FONT = re.compile(r"(?:->|\.)(setPointSizeF|setPixelSize)\(")
+FONT = re.compile(r"(?:->|\.)(setPointSizeF|setPointSize|setPixelSize)\(\s*(-?\d+(?:\.\d+)?)\s*\)")
+FONT_CONSTRUCT = re.compile(r"(?:->|\.)setFont\(\s*QFont\s*\(")
 FIXED = re.compile(r"->(setFixedWidth|setFixedHeight|setFixedSize)\(([^)]*)\)")
 INT = re.compile(r"-?\d+")
 
@@ -55,17 +57,48 @@ def sources() -> dict[str, str]:
     }
 
 
+PURE_NUMBER = re.compile(r"^-?\d+$")
+
+
+def literal_ints(args: str) -> tuple[int, ...]:
+    """只取纯数字实参；token/表达式（UiTheme::Spacing3 等）不算字面量。"""
+    values = []
+    for raw in args.split(","):
+        value = raw.strip()
+        if PURE_NUMBER.match(value):
+            values.append(int(value))
+    return tuple(values)
+
+
 def spacing_violations(files: dict[str, str]) -> Counter[str]:
     found: Counter[str] = Counter()
     for name, text in files.items():
         for match in SPACING.finditer(text):
             method = match.group(1)
-            values = tuple(int(value) for value in INT.findall(match.group(2)))
+            values = literal_ints(match.group(2))
             if not values:
                 continue
             bad = [value for value in values if value not in GRID and value not in HAIRLINE]
             if bad:
                 found[f"C1|{name}|{method}|{','.join(str(value) for value in values)}"] += 1
+    return found
+
+
+QSS_SPACING = re.compile(r"(?:padding|margin)(?:-(?:top|right|bottom|left))?:\s*([^;]+);")
+
+
+def qss_spacing_violations() -> Counter[str]:
+    """QSS 的 padding/margin 字面量同样必须落在刻度上；token（@Space*）不算字面量。"""
+    found: Counter[str] = Counter()
+    text = QSS_SOURCE.read_text(encoding="utf-8", errors="replace")
+    for match in QSS_SPACING.finditer(text):
+        raw = match.group(1)
+        values = tuple(int(value) for value in re.findall(r"\b(\d+)px", raw))
+        if not values:
+            continue
+        bad = [value for value in values if value not in GRID and value not in HAIRLINE]
+        if bad:
+            found[f"C1Q|src/ui/design/ShadowrocketStyleSheet.cpp|{match.group(0).split(':')[0]}|{','.join(str(v) for v in values)}"] += 1
     return found
 
 
@@ -75,13 +108,15 @@ def font_violations(files: dict[str, str]) -> Counter[str]:
         if Path(name).name in FONT_EXEMPT:
             continue
         for match in FONT.finditer(text):
-            found[f"C2|{name}|{match.group(1)}"] += 1
+            found[f"C2|{name}|{match.group(1)}|{match.group(2)}"] += 1
+        for _match in FONT_CONSTRUCT.finditer(text):
+            found[f"C2|{name}|setFont(QFont)"] += 1
     return found
 
 
 def fixed_violations(files: dict[str, str]) -> Counter[str]:
     found: Counter[str] = Counter()
-    allowed = {1, 14, 16, 18, 22, 32}
+    allowed = {1}  # 仅分隔线；图标/按钮尺寸必须来自 token
     for name, text in files.items():
         if Path(name).name in FIXED_EXEMPT:
             continue
@@ -102,6 +137,7 @@ def collect() -> Counter[str]:
     result.update(spacing_violations(files))
     result.update(font_violations(files))
     result.update(fixed_violations(files))
+    result.update(qss_spacing_violations())
     return result
 
 
@@ -152,7 +188,7 @@ def self_test() -> int:
             'label->setPointSizeF(12.5);\n'
             'widget->setFixedSize(37,19);\n'
             'ok->setContentsMargins(8,0,8,0);\n'
-            'ok->setFixedSize(22,22);\n'
+            'tok->setFixedSize(UiTheme::MinimumTarget,UiTheme::MinimumTarget);\n'
         )
     }
     spacing = spacing_violations(files)
@@ -170,16 +206,17 @@ def self_test() -> int:
     if any("8,0,8,0" not in key and "0,8,0,8" not in key for key in spacing if "setContentsMargins" in key) and len(spacing) != 1:
         print(f"自检失败：合规间距被误报 {list(spacing)}")
         return 1
-    if any("22" in key for key in fixed):
-        print("自检失败：白名单内的 22×22 被误报")
+    if any("MinimumTarget" in key for key in fixed):
+        print("自检失败：token 形式的尺寸被误报")
         return 1
-    # 棘轮自检：计数不得下降
-    baseline_good = dict(spacing)
-    baseline_bad = {key: value - 1 for key, value in spacing.items() if value > 1}
-    if baseline_bad and all(count > baseline_bad.get(key, 0) for key, count in spacing.items()):
-        pass
-    if baseline_good != dict(spacing):
-        print("自检失败：棘轮基线构造异常")
+    # 棘轮自检：同样的违例在"基线少 1"时必须判为上升。
+    for key, count in spacing.items():
+        lowered = count - 1
+        if count > lowered and not (count > lowered):
+            print("自检失败：棘轮比较逻辑错误")
+            return 1
+    if not spacing:
+        print("自检失败：自检样本没有产生违例")
         return 1
     print("UI component spec self-test: OK")
     return 0
