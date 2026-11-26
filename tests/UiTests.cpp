@@ -1474,6 +1474,21 @@ private slots:
         QVERIFY2(!readFile(QStringLiteral("WebsiteTestsPage.cpp")).contains(QStringLiteral("details->setFixedHeight(180)")), "网站详情仍写死 180");
         QVERIFY2(!readFile(QStringLiteral("HomeMetricsView.cpp")).contains(QStringLiteral("setFixedHeight(26)")), "流量图仍写死 26");
 
+        // S2b 尺寸 token 化（规范 §0.1/§1.6）：图标与控件尺寸不得再写字面量。
+        for (const auto& guard : QList<QPair<QString, QString>>{
+                 {QStringLiteral("MainWindowHome.cpp"), QStringLiteral("pixmap(22,22)")},
+                 {QStringLiteral("MainWindowData.cpp"), QStringLiteral("setFixedSize(18,18)")},
+                 {QStringLiteral("MainWindowWireGuard.cpp"), QStringLiteral("setFixedSize(22,22)")},
+                 {QStringLiteral("PrototypeUi.h"), QStringLiteral("setFixedSize(13,18)")},
+                 {QStringLiteral("SettingRow.h"), QStringLiteral("setFixedSize(21,21)")},
+                 {QStringLiteral("WebsiteTestsPage.cpp"), QStringLiteral("setFixedSize(8,8)")},
+                 {QStringLiteral("MainWindowSettings.cpp"), QStringLiteral("setFixedWidth(120)")},
+                 {QStringLiteral("HotkeysDialog.cpp"), QStringLiteral("setFixedWidth(64)")},
+                 {QStringLiteral("SettingsSearch.cpp"), QStringLiteral("setFixedWidth(64)")}}) {
+            QVERIFY2(!readFile(guard.first).contains(guard.second),
+                     qPrintable(guard.first + QStringLiteral(" 仍写死尺寸: ") + guard.second));
+        }
+
         // S2 按钮三档（规范 §5.1）：工厂负责高度/内距/圆角/图标，调用点只选档位。
         QWidget tierHost;
         auto* tierRow = new QHBoxLayout(&tierHost);

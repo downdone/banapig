@@ -221,7 +221,7 @@ ProfileCardWidget::ProfileCardWidget(QWidget* parent) : QFrame(parent) {
         row->setContentsMargins(stateInset,stateVerticalInset,stateInset,stateVerticalInset);
         row->setSpacing(5);
         mark=new QLabel;
-        mark->setFixedSize(12,12);
+        mark->setFixedSize(design::ShadowrocketStyle::statusMark.badge,design::ShadowrocketStyle::statusMark.badge);
         row->addWidget(mark,0,Qt::AlignVCenter);
         text=new QLabel;
         text->setObjectName(name);

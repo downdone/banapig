@@ -64,7 +64,7 @@ QWidget* MainWindow::homePage() {
     // 每行只表达一个任务；固定同一行高，状态变化不推动后续内容。
     auto* currentRow = new QWidget; currentRow->setObjectName("homeControlRow"); currentRow->setProperty("first", true); currentRow->setFixedHeight(UiTheme::RowHeight);
     auto* currentLayout = new QHBoxLayout(currentRow); currentLayout->setContentsMargins(0, 2, 0, 2); currentLayout->setSpacing(UiTheme::Spacing2);
-    auto* currentIcon=new QLabel; currentIcon->setPixmap(UiIcons::icon(UiIcons::Glyph::Rocket,UiTheme::Brand).pixmap(22,22)); currentIcon->setFixedSize(22,22); currentLayout->addWidget(currentIcon,0,Qt::AlignVCenter);
+    auto* currentIcon=new QLabel; currentIcon->setPixmap(UiIcons::icon(UiIcons::Glyph::Rocket,UiTheme::Brand).pixmap(design::ShadowrocketStyle::icons.large,design::ShadowrocketStyle::icons.large)); currentIcon->setFixedSize(design::ShadowrocketStyle::icons.large,design::ShadowrocketStyle::icons.large); currentLayout->addWidget(currentIcon,0,Qt::AlignVCenter);
     auto* proxyTitle = new QLabel("系统接管", currentRow);
     proxyTitle->setObjectName("homeControlTitle");
     homeCurrentNode_ = new ElidedLabel(currentRow);
@@ -75,7 +75,7 @@ QWidget* MainWindow::homePage() {
     homeTakeoverStatus_->setTextFormat(Qt::PlainText);
     homeTakeoverStatus_->setObjectName("homeTakeoverStatus");
     homeTakeoverStatus_->setProperty("secondary", true);
-    connect(UiTheme::notifier(),&UiTheme::AppearanceNotifier::changed,currentIcon,[currentIcon] { currentIcon->setPixmap(UiIcons::icon(UiIcons::Glyph::Rocket,UiTheme::Brand).pixmap(22,22)); });
+    connect(UiTheme::notifier(),&UiTheme::AppearanceNotifier::changed,currentIcon,[currentIcon] { currentIcon->setPixmap(UiIcons::icon(UiIcons::Glyph::Rocket,UiTheme::Brand).pixmap(design::ShadowrocketStyle::icons.large,design::ShadowrocketStyle::icons.large)); });
     currentLayout->addWidget(proxyTitle);
     currentLayout->addWidget(homeCurrentNode_, 1);
     currentLayout->addWidget(homeTakeoverStatus_);
@@ -101,9 +101,9 @@ QWidget* MainWindow::homePage() {
     // ② 路由方式：整行可点，行下方弹出浮层菜单（原型 03）；当前项带勾。
     homeRouteRow_ = new DashboardCardButton; homeRouteRow_->setObjectName("homeRouteRow"); homeRouteRow_->setProperty("controlRow", true); homeRouteRow_->setFixedHeight(UiTheme::RowHeight);
     auto* routeLayout = new QHBoxLayout(homeRouteRow_); routeLayout->setContentsMargins(0, 2, 0, 2); routeLayout->setSpacing(UiTheme::Spacing2);
-    auto* routeIcon=new QLabel; routeIcon->setFixedSize(22,22); routeIcon->setPixmap(UiIcons::icon(UiIcons::Glyph::Route,UiTheme::Brand).pixmap(22,22)); routeLayout->addWidget(routeIcon);
+    auto* routeIcon=new QLabel; routeIcon->setFixedSize(design::ShadowrocketStyle::icons.large,design::ShadowrocketStyle::icons.large); routeIcon->setPixmap(UiIcons::icon(UiIcons::Glyph::Route,UiTheme::Brand).pixmap(design::ShadowrocketStyle::icons.large,design::ShadowrocketStyle::icons.large)); routeLayout->addWidget(routeIcon);
     auto* routeTitle = new QLabel("代理路由"); routeTitle->setObjectName("homeControlTitle"); routeTitle->setTextFormat(Qt::PlainText);
-    connect(UiTheme::notifier(),&UiTheme::AppearanceNotifier::changed,routeIcon,[routeIcon] { routeIcon->setPixmap(UiIcons::icon(UiIcons::Glyph::Route,UiTheme::Brand).pixmap(22,22)); });
+    connect(UiTheme::notifier(),&UiTheme::AppearanceNotifier::changed,routeIcon,[routeIcon] { routeIcon->setPixmap(UiIcons::icon(UiIcons::Glyph::Route,UiTheme::Brand).pixmap(design::ShadowrocketStyle::icons.large,design::ShadowrocketStyle::icons.large)); });
     homeRouteRow_->setToolTip("控制代理请求的分流行为");
     routeLayout->addWidget(routeTitle, 1, Qt::AlignVCenter);
     homeRouteValue_ = new QLabel; homeRouteValue_->setObjectName("homeControlValue"); homeRouteValue_->setTextFormat(Qt::PlainText); routeLayout->addWidget(homeRouteValue_, 0, Qt::AlignVCenter);
@@ -133,8 +133,8 @@ QWidget* MainWindow::homePage() {
     // ③ 连通性测试：只读测当前浏览策略组的所有可测成员。
     auto* connectivityRow = new QWidget; connectivityRow->setObjectName("homeControlRow"); connectivityRow->setFixedHeight(UiTheme::RowHeight);
     auto* connectivityLayout = new QHBoxLayout(connectivityRow); connectivityLayout->setContentsMargins(0, 2, 0, 2); connectivityLayout->setSpacing(UiTheme::Spacing2);
-    auto* probeIcon=new QLabel; probeIcon->setFixedSize(22,22); probeIcon->setPixmap(UiIcons::icon(UiIcons::Glyph::Gauge,UiTheme::Brand).pixmap(22,22)); connectivityLayout->addWidget(probeIcon);
-    connect(UiTheme::notifier(),&UiTheme::AppearanceNotifier::changed,probeIcon,[probeIcon] { probeIcon->setPixmap(UiIcons::icon(UiIcons::Glyph::Gauge,UiTheme::Brand).pixmap(22,22)); });
+    auto* probeIcon=new QLabel; probeIcon->setFixedSize(design::ShadowrocketStyle::icons.large,design::ShadowrocketStyle::icons.large); probeIcon->setPixmap(UiIcons::icon(UiIcons::Glyph::Gauge,UiTheme::Brand).pixmap(design::ShadowrocketStyle::icons.large,design::ShadowrocketStyle::icons.large)); connectivityLayout->addWidget(probeIcon);
+    connect(UiTheme::notifier(),&UiTheme::AppearanceNotifier::changed,probeIcon,[probeIcon] { probeIcon->setPixmap(UiIcons::icon(UiIcons::Glyph::Gauge,UiTheme::Brand).pixmap(design::ShadowrocketStyle::icons.large,design::ShadowrocketStyle::icons.large)); });
     auto* connectivityLabel = new QLabel("节点连通性"); connectivityLabel->setObjectName("homeControlTitle"); connectivityLabel->setTextFormat(Qt::PlainText);
     connectivityLayout->addWidget(connectivityLabel, 1, Qt::AlignVCenter);
     startupProbeMark("home_connectivity");
@@ -175,8 +175,8 @@ QWidget* MainWindow::homePage() {
         line->setSpacing(UiTheme::Spacing2);
         row->setMinimumHeight(UiTheme::RowHeight);
         auto* icon=new QLabel;
-        icon->setFixedSize(22,22);
-        const auto updateIcon=[icon,glyph] { icon->setPixmap(UiIcons::icon(glyph,UiTheme::Brand).pixmap(22,22)); };
+        icon->setFixedSize(design::ShadowrocketStyle::icons.large,design::ShadowrocketStyle::icons.large);
+        const auto updateIcon=[icon,glyph] { icon->setPixmap(UiIcons::icon(glyph,UiTheme::Brand).pixmap(design::ShadowrocketStyle::icons.large,design::ShadowrocketStyle::icons.large)); };
         updateIcon();
         connect(UiTheme::notifier(),&UiTheme::AppearanceNotifier::changed,icon,updateIcon);
         line->addWidget(icon);

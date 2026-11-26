@@ -20,11 +20,19 @@ struct Geometry {
     int topbarHeight, sidebarItemHeight, rowHeight, nodeRowHeight;
     int settingRowHeight, profileRowHeight, nodeCardHeight, drawerWidth;
     int sidebarInset, sidebarGap, topbarHorizontalInset, topbarActionSlotWidth, topbarActionGap;
+    // 宽度 token（规范 §3 布局通用规则 4：宽度只由内容或 token 决定）：
+    // 设置行右侧控件的最小宽度、行内紧凑按钮的最小宽度。
+    int compactButtonWidth, settingFieldWidth;
 };
 
 // 图标尺寸：四档语义值，页面不再写死像素。
   struct Icons {
   int small, nav, body, large;
+  };
+
+  // 状态点/徽标（规范 §5.5）：比图标档位更小，落在 4 网格上，不是图标不得复用 icons。
+  struct StatusMark {
+  int dot, badge;
   };
 
   // 摘要卡片尺寸（原先另有一份 SummaryCardStyle.h，已并入此处）。

@@ -34,7 +34,7 @@ QWidget* MainWindow::nodeSection() {
     nodeHeadingTitle_ = new QLabel("节点"); nodeHeadingTitle_->setObjectName("nodeHeadingTitle"); nodeHeadingTitle_->setSizePolicy(QSizePolicy::Preferred,QSizePolicy::Preferred);
     nodeCount_ = new QLabel; nodeCount_->setObjectName("nodeHeadingCount"); nodeCount_->setProperty("secondary", true);
     profilesCombo_ = new CompactComboBox; profilesCombo_->setObjectName("nodeProfile"); profilesCombo_->setSizeAdjustPolicy(QComboBox::AdjustToMinimumContentsLengthWithIcon); profilesCombo_->setMinimumContentsLength(4); profilesCombo_->setMaximumWidth(150); profilesCombo_->setToolTip("节点来源订阅；切换只改变浏览的订阅"); profilesCombo_->setParent(heading); profilesCombo_->hide();
-    auto* groupPicker=new QToolButton; groupPicker->setFixedSize(154,32); groupPicker->setObjectName("browseGroup"); groupPicker->setToolButtonStyle(Qt::ToolButtonTextBesideIcon); groupPicker->setToolTip("选择节点分组"); groupPicker->setIcon(UiIcons::icon(UiIcons::Glyph::Layers,UiTheme::Secondary)); groupPicker->setIconSize(QSize(design::ShadowrocketStyle::icons.nav,design::ShadowrocketStyle::icons.nav)); groupPicker->setText("选择策略组"); headingLayout->addWidget(groupPicker);
+    auto* groupPicker=new QToolButton; groupPicker->setFixedHeight(UiTheme::MinimumTarget); groupPicker->setMinimumWidth(UiTheme::SettingFieldWidth); groupPicker->setObjectName("browseGroup"); groupPicker->setToolButtonStyle(Qt::ToolButtonTextBesideIcon); groupPicker->setToolTip("选择节点分组"); groupPicker->setIcon(UiIcons::icon(UiIcons::Glyph::Layers,UiTheme::Secondary)); groupPicker->setIconSize(QSize(design::ShadowrocketStyle::icons.nav,design::ShadowrocketStyle::icons.nav)); groupPicker->setText("选择策略组"); headingLayout->addWidget(groupPicker);
     connect(groupPicker,&QToolButton::clicked,this,[this,groupPicker] {
         auto* popup=new GroupPickerPopup(groupPicker);
         for (auto* action:groupMenu_->actions())
@@ -172,7 +172,7 @@ QWidget* MainWindow::nodeSection() {
     tools->setText("更多");
     for (auto* control:QList<QToolButton*>{searchToggle,locate,update,tools}) {
         control->setToolButtonStyle(Qt::ToolButtonTextOnly);
-        control->setFixedHeight(32);
+        control->setFixedHeight(UiTheme::MinimumTarget);
         control->setAccessibleName(control->text());
     }
     headingLayout->removeWidget(search_);

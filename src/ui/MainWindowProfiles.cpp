@@ -102,7 +102,7 @@ QWidget* MainWindow::profilesPage() {
     fieldRow->setSpacing(UiTheme::Spacing2);
     auto* link = new QLabel(field);
     link->setObjectName("profileImportLink");
-    link->setFixedSize(18,18);
+    link->setFixedSize(design::ShadowrocketStyle::icons.body,design::ShadowrocketStyle::icons.body);
     fieldRow->addWidget(link);
     quickImport_ = new ProfileImportInput(field);
     quickImport_->setObjectName("profileImportInput");
@@ -130,7 +130,7 @@ QWidget* MainWindow::profilesPage() {
     advanced->setLayoutDirection(Qt::RightToLeft);
     advanced->setIconSize(QSize(design::ShadowrocketStyle::icons.small,design::ShadowrocketStyle::icons.small));
     const auto updateIcons=[link,browse,advanced] {
-        link->setPixmap(UiIcons::icon(UiIcons::Glyph::Link,UiTheme::Brand).pixmap(18,18));
+        link->setPixmap(UiIcons::icon(UiIcons::Glyph::Link,UiTheme::Brand).pixmap(design::ShadowrocketStyle::icons.body,design::ShadowrocketStyle::icons.body));
         browse->setIcon(UiIcons::icon(UiIcons::Glyph::Folder,UiTheme::Secondary));
         advanced->setIcon(UiIcons::icon(UiIcons::Glyph::ChevronRight,UiTheme::Secondary));
     };

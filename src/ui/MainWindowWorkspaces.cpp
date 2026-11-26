@@ -235,7 +235,7 @@ QWidget* MainWindow::workspaceNavigation() {
         button->setFocusPolicy(Qt::StrongFocus);
         button->setCursor(Qt::PointingHandCursor);
         button->setSizePolicy(QSizePolicy::Ignored,QSizePolicy::Fixed);
-        button->setFixedHeight(32);
+        button->setFixedHeight(UiTheme::MinimumTarget);
         layout->addWidget(button);
         connect(button,&QToolButton::clicked,this,[this,page=sections[i]] {
             navigate(workspaceRoute(workspace_.area,page));
@@ -354,8 +354,8 @@ QWidget* MainWindow::overviewPage() {
         layout->setSpacing(7);
         auto* line=new QHBoxLayout;
         auto* icon=new QLabel;
-        icon->setFixedSize(20,20);
-        const auto redraw=[icon,glyph] { icon->setPixmap(UiIcons::icon(glyph,UiTheme::Brand).pixmap(20,20)); };
+        icon->setFixedSize(design::ShadowrocketStyle::icons.large,design::ShadowrocketStyle::icons.large);
+        const auto redraw=[icon,glyph] { icon->setPixmap(UiIcons::icon(glyph,UiTheme::Brand).pixmap(design::ShadowrocketStyle::icons.large,design::ShadowrocketStyle::icons.large)); };
         redraw();
         connect(UiTheme::notifier(),&UiTheme::AppearanceNotifier::changed,icon,redraw);
         line->addWidget(icon);

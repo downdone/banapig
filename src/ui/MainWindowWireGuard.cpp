@@ -204,8 +204,8 @@ QWidget* MainWindow::tunnelPage() {
     auto* headerLine=new QHBoxLayout(header);
     headerLine->setContentsMargins(0,7,0,7);
     auto* icon=new QLabel;
-    icon->setFixedSize(22,22);
-    const auto redraw=[icon] { icon->setPixmap(UiIcons::icon(UiIcons::Glyph::Link,UiTheme::Brand).pixmap(22,22)); };
+    icon->setFixedSize(design::ShadowrocketStyle::icons.large,design::ShadowrocketStyle::icons.large);
+    const auto redraw=[icon] { icon->setPixmap(UiIcons::icon(UiIcons::Glyph::Link,UiTheme::Brand).pixmap(design::ShadowrocketStyle::icons.large,design::ShadowrocketStyle::icons.large)); };
     redraw();
     connect(UiTheme::notifier(),&UiTheme::AppearanceNotifier::changed,icon,redraw);
     headerLine->addWidget(icon);
@@ -247,8 +247,8 @@ QWidget* MainWindow::tunnelPage() {
         auto* line=new QHBoxLayout(row);
         line->setContentsMargins(0,4,0,4);
         auto* icon=new QLabel;
-        icon->setFixedSize(22,22);
-        const auto redraw=[icon,glyph] { icon->setPixmap(UiIcons::icon(glyph,UiTheme::Brand).pixmap(22,22)); };
+        icon->setFixedSize(design::ShadowrocketStyle::icons.large,design::ShadowrocketStyle::icons.large);
+        const auto redraw=[icon,glyph] { icon->setPixmap(UiIcons::icon(glyph,UiTheme::Brand).pixmap(design::ShadowrocketStyle::icons.large,design::ShadowrocketStyle::icons.large)); };
         redraw();
         QObject::connect(UiTheme::notifier(),&UiTheme::AppearanceNotifier::changed,icon,redraw);
         line->addWidget(icon);

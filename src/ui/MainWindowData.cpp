@@ -150,8 +150,8 @@ QWidget* MainWindow::trafficPanel() {
         line->setContentsMargins(2,0,2,0);
         line->setSpacing(8);
         auto* icon=new QLabel;
-        icon->setFixedSize(18,18);
-        const auto redraw=[icon,glyph] { icon->setPixmap(UiIcons::icon(glyph,UiTheme::Brand).pixmap(18,18)); };
+        icon->setFixedSize(design::ShadowrocketStyle::icons.body,design::ShadowrocketStyle::icons.body);
+        const auto redraw=[icon,glyph] { icon->setPixmap(UiIcons::icon(glyph,UiTheme::Brand).pixmap(design::ShadowrocketStyle::icons.body,design::ShadowrocketStyle::icons.body)); };
         redraw();
         connect(UiTheme::notifier(),&UiTheme::AppearanceNotifier::changed,icon,redraw);
         line->addWidget(icon);

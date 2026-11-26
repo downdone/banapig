@@ -26,6 +26,8 @@ inline constexpr int MinimumTarget = 32;
 inline constexpr int Spacing1 = 4, Spacing2 = 8, Spacing3 = 12,
                        Spacing4 = 16, Spacing5 = 24, Spacing6 = 32;
 inline constexpr int SettingRowHeight = design::ShadowrocketStyle::geometry.settingRowHeight, ProfileRowHeight = design::ShadowrocketStyle::geometry.profileRowHeight, NodeCardHeight = design::ShadowrocketStyle::geometry.nodeCardHeight, DrawerWidth = design::ShadowrocketStyle::geometry.drawerWidth;
+// 尺寸 token（规范 §3 规则 4）：宽度由内容或 token 决定，不再 setFixedWidth 字面量。
+inline constexpr int CompactButtonWidth = design::ShadowrocketStyle::geometry.compactButtonWidth, SettingFieldWidth = design::ShadowrocketStyle::geometry.settingFieldWidth;
 #ifdef Q_OS_MACOS
 inline constexpr double BodyPoints=design::ShadowrocketStyle::typography.bodyPointsMac;
 #else

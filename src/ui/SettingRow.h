@@ -40,9 +40,9 @@ inline void settingRow(QVBoxLayout* section, const QString& name, const QString&
     if (control->layout()) control->layout()->setSizeConstraint(QLayout::SetMinimumSize);
     control->setAccessibleName(name); control->setAccessibleDescription(description);
     row->setProperty("settingKind",stacked?"stacked":explain?"explained":"single");
-    auto* icon = new QLabel; icon->setObjectName("settingIcon"); icon->setFixedSize(21,21); icon->setPixmap(UiIcons::icon(glyph,UiTheme::Secondary).pixmap(16,16)); icon->setAlignment(Qt::AlignCenter);
+    auto* icon = new QLabel; icon->setObjectName("settingIcon"); icon->setFixedSize(design::ShadowrocketStyle::icons.large,design::ShadowrocketStyle::icons.large); icon->setPixmap(UiIcons::icon(glyph,UiTheme::Secondary).pixmap(design::ShadowrocketStyle::icons.nav,design::ShadowrocketStyle::icons.nav)); icon->setAlignment(Qt::AlignCenter);
     QObject::connect(UiTheme::notifier(),&UiTheme::AppearanceNotifier::changed,row,[icon,glyph] {
-        icon->setPixmap(UiIcons::icon(glyph,UiTheme::Secondary).pixmap(16,16));
+        icon->setPixmap(UiIcons::icon(glyph,UiTheme::Secondary).pixmap(design::ShadowrocketStyle::icons.nav,design::ShadowrocketStyle::icons.nav));
     });
     if (stacked) {
         auto* layout=new QVBoxLayout(row); layout->setContentsMargins(0,7,0,7); layout->setSpacing(6);

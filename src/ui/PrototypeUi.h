@@ -20,18 +20,18 @@ public:
         : QPushButton(parent) {
         setProperty("prototypeRow",true); setCursor(Qt::PointingHandCursor); setAccessibleName(title); setAutoDefault(false);
         auto* layout=new QHBoxLayout(this); layout->setContentsMargins(12,3,10,3); layout->setSpacing(9);
-        icon_=new QLabel; icon_->setFixedSize(22,22); icon_->setPixmap(UiIcons::icon(glyph,UiTheme::Secondary).pixmap(22,22));
+        icon_=new QLabel; icon_->setFixedSize(design::ShadowrocketStyle::icons.large,design::ShadowrocketStyle::icons.large); icon_->setPixmap(UiIcons::icon(glyph,UiTheme::Secondary).pixmap(design::ShadowrocketStyle::icons.large,design::ShadowrocketStyle::icons.large));
         icon_->setAttribute(Qt::WA_TransparentForMouseEvents); layout->addWidget(icon_);
         auto* text=new QVBoxLayout; text->setSpacing(1); title_=new ElidedLabel(title); title_->setObjectName("directoryTitle");
         title_->setAttribute(Qt::WA_TransparentForMouseEvents); text->addWidget(title_);
         subtitle_=new ElidedLabel(subtitle); subtitle_->setProperty("secondary",true); subtitle_->setProperty("caption",true);
         subtitle_->setAttribute(Qt::WA_TransparentForMouseEvents); subtitle_->setVisible(!subtitle.isEmpty()); text->addWidget(subtitle_); layout->addLayout(text,1);
         value_=new ElidedLabel(value); value_->setProperty("secondary",true); value_->setMaximumWidth(240); value_->setAttribute(Qt::WA_TransparentForMouseEvents); layout->addWidget(value_);
-        chevron_=new QLabel; chevron_->setFixedSize(13,18); chevron_->setPixmap(UiIcons::icon(UiIcons::Glyph::ChevronRight,UiTheme::Secondary).pixmap(13,18));
+        chevron_=new QLabel; chevron_->setFixedSize(design::ShadowrocketStyle::icons.small,design::ShadowrocketStyle::icons.small); chevron_->setPixmap(UiIcons::icon(UiIcons::Glyph::ChevronRight,UiTheme::Secondary).pixmap(design::ShadowrocketStyle::icons.small,design::ShadowrocketStyle::icons.small));
         chevron_->setAttribute(Qt::WA_TransparentForMouseEvents); layout->addWidget(chevron_);
         connect(UiTheme::notifier(),&UiTheme::AppearanceNotifier::changed,this,[this,glyph] {
-            icon_->setPixmap(UiIcons::icon(glyph,UiTheme::Secondary).pixmap(22,22));
-            chevron_->setPixmap(UiIcons::icon(UiIcons::Glyph::ChevronRight,UiTheme::Secondary).pixmap(13,18));
+            icon_->setPixmap(UiIcons::icon(glyph,UiTheme::Secondary).pixmap(design::ShadowrocketStyle::icons.large,design::ShadowrocketStyle::icons.large));
+            chevron_->setPixmap(UiIcons::icon(UiIcons::Glyph::ChevronRight,UiTheme::Secondary).pixmap(design::ShadowrocketStyle::icons.small,design::ShadowrocketStyle::icons.small));
         });
     }
     QPoint trailingMenuAnchor() const { return mapToGlobal(QPoint(chevron_->geometry().right()+1,height())); }

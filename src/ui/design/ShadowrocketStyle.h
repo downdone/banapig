@@ -4,7 +4,7 @@
 
 namespace mlash::design::ShadowrocketStyle {
 
-inline constexpr Geometry geometry{30,28,8,8, 16,12,12,200, 42,32,34,36, 36,38,52,350, 12,2,16,76,4};
+inline constexpr Geometry geometry{30,28,8,8, 16,12,12,200, 42,32,34,36, 36,38,52,350, 12,2,16,76,4, 64,120};
 inline constexpr int narrowSidebarWidth=144;
 inline constexpr int minimumSidebarWindowWidth=840;
 inline constexpr int fullSidebarWindowWidth=1040;
@@ -12,6 +12,7 @@ inline constexpr int collapsedSidebarWidth=60;
 inline constexpr int navigationRowHeight=38;
 inline constexpr Radius radius{4, 8, 12, 16};
 inline constexpr Icons icons{14, 16, 18, 22};
+inline constexpr StatusMark statusMark{8, 12};
 inline constexpr SummaryCard summaryCard{92, 236, 12, 9, 32, 7, 32, 1, 4, 8};
 static_assert(icons.small < icons.nav && icons.nav < icons.body && icons.body < icons.large,
               "图标尺寸必须递增");
