@@ -147,7 +147,7 @@ QWidget* MainWindow::trafficPanel() {
         auto* row=new QWidget;
         row->setObjectName(key);
         auto* line=new QHBoxLayout(row);
-        line->setContentsMargins(UiTheme::Spacing1,0,UiTheme::Spacing1,0);
+        line->setContentsMargins(2,0,2,0);
         line->setSpacing(8);
         auto* icon=new QLabel;
         icon->setFixedSize(18,18);
@@ -317,7 +317,7 @@ QWidget* MainWindow::diagnosticsPanel() {
     logEmpty_->setTextFormat(Qt::PlainText);
     logEmpty_->setAttribute(Qt::WA_TransparentForMouseEvents);
     auto* logPlaceholder=new QVBoxLayout(logView_->viewport());
-    logPlaceholder->setContentsMargins(12,12,12,0);
+    logPlaceholder->setContentsMargins(UiTheme::Spacing4,UiTheme::Spacing4,UiTheme::Spacing4,0);
     logPlaceholder->addWidget(logEmpty_);
     logPlaceholder->addStretch();
     logEmpty_->hide();
@@ -448,7 +448,7 @@ QWidget* MainWindow::connectionsPanel() {
     connectionEmpty_=emptyState(connectionsTable_,"暂无活动连接",true);
     connectionEmpty_->setAlignment(Qt::AlignLeft|Qt::AlignTop);
     auto* placeholder=connectionsTable_->viewport()->layout();
-    placeholder->setContentsMargins(UiTheme::Spacing3,UiTheme::Spacing3,UiTheme::Spacing3,0);
+    placeholder->setContentsMargins(UiTheme::Spacing4,UiTheme::Spacing4,UiTheme::Spacing4,0);
     placeholder->setAlignment(connectionEmpty_,Qt::AlignTop);
     placeholder->setAlignment(emptyStateAction(connectionsTable_),Qt::AlignLeft);
     auto* bottom = new QHBoxLayout; connectionsHint_ = new ElidedLabel("内核未就绪"); connectionsHint_->setObjectName("connectionSamplingStatus"); connectionsHint_->setProperty("secondary",true); connectionsHint_->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred); bottom->addWidget(connectionsHint_, 1); connectionDetailsButton_=actionButton(details,bottom,"connectionDetailsButton"); connectionCopyButton_=actionButton(copy,bottom,"connectionCopyButton"); closeConnection_ = button("断开选中", bottom); closeConnection_->setObjectName("closeSelectedConnection"); closeConnection_->setProperty("danger",true); closeConnection_->setEnabled(false); content->addLayout(bottom); connectionDetailsButton_->hide(); connectionCopyButton_->hide(); closeConnection_->hide();

@@ -112,7 +112,7 @@ QWidget* MainWindow::nodeSection() {
         label->setAlignment(Qt::AlignLeft|Qt::AlignVCenter);
         auto* viewport=label->parentWidget();
         viewport->layout()->setAlignment(label,Qt::AlignTop);
-        viewport->layout()->setContentsMargins(14,12,14,0);
+        viewport->layout()->setContentsMargins(UiTheme::Spacing4,UiTheme::Spacing3,UiTheme::Spacing4,0);
         auto* action=viewport->findChild<QPushButton*>("emptyStateAction");
         action->setProperty("quiet",false);
         viewport->layout()->setAlignment(action,Qt::AlignLeft);

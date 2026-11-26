@@ -304,7 +304,7 @@ QGrid 仅 1 处（`WebsiteTestsPage` 卡片网格，正是二维网格的正确�
 
 | 指标 | 现状 | 规范目标 |
 |---|---|---|
-| 边距/间距调用 | 267 次，其中纯零重置 94 | 纯零只允许 Row/委托 |
+| 边距/间距调用 | 267 次，其中纯零重置 95 | 纯零只允许 Row/委托 |
 | **非网格取值** | **129 次**（迁移前 174，−45）：10(33)、14(29)、2(24)、6(17)、3(8)、7(5)、5(4)、18(3)、9(2)、20(2)、1(1)、13(1) | 归零到 4/8/12/16/24/32（1/2 仅留给描边） |
 | `setFixed*` | 82 次；**42 次已用 token**（`setFixedHeight(token)` 25、`setFixedSize(token)` 11、`setFixedWidth(token)` 6）；余下字面量含 `setFixedHeight(1)` 7（分隔线）、`setFixedSize(22,22)` 7、`setFixedWidth(120)` 6 | 分隔线改 `UiHairline`；尺寸改 token 或最小尺寸 |
 | 直接设字体 | `setFont` 23、`setPointSizeF` 3、`setPixelSize` 1 | 只允许 `UiTheme` 内部设置；控件内禁止 |
@@ -320,7 +320,18 @@ QGrid 仅 1 处（`WebsiteTestsPage` 卡片网格，正是二维网格的正确�
 | `MainWindowData.cpp` | `0f6a756` | 9+1 | 117/143 → 110/134 |
 | `MainWindowProfiles.cpp` | `306019a` | 4 | 110/134 → 106/130 |
 
-跳过 3 处（`MainWindowHome.cpp` 的 `0,2,0,2`）：32px 命中区装进 36px 行高的 2px 补偿，改 4 会破坏行高与卡片密度不变量。
+跳过 1 类（`0,2,0,2` 共 3 处，home 页）：32px 命中区装进 36px 行高的 2px 光学补偿，改 4 会破坏行高与卡片密度不变量，登记为长期例外。
+
+### 复核后的修正（2026-11-26）
+
+独立复核判定迁移"可接受"，并给出 4 处语义建议，采纳 3 处：
+
+| 位置 | 原迁移 | 修正 | 理由 |
+|---|---|---|---|
+| `MainWindowSettings.cpp` 目录底距 | 0,0,0,8 | **0,0,0,0** | Page 角色底距为 0，8 既非 Page 也非 Panel |
+| `MainWindowData.cpp` / `MainWindowProxy.cpp` 空态内距 | 12,12,12,0 与 14,12,14,0 并存 | **16,16,16,0（Spacing4）** | §5.4 规定空态内距 16，并消除两处同型代码口径不一致 |
+| `MainWindowData.cpp` 行内补偿 | 4,0,4,0 | **2,0,2,0** | 与 home 的 2px 光学补偿一致，避免 18px 图标行被撑高 |
+| `MainWindowData.cpp` 规则编辑页内距 | 8,8,8,8 | **保持 8**（不采纳"改 12"） | 外层 `rulesEditorSurface` 已给 12，再叠加 12 会使编辑区明显内缩；8 已在网格上，登记为既有密度 |
 
 ### 迁移映射（非网格 → 规范值）
 

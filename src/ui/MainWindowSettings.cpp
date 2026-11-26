@@ -198,7 +198,7 @@ QWidget* MainWindow::settingsPage() {
     for (auto* combo:{logLevel_,ipv6Mode_,unifiedDelayMode_}) connect(combo,&QComboBox::currentIndexChanged,this,&MainWindow::updateActions);
     connect(mixedPort_,&QSpinBox::valueChanged,this,&MainWindow::updateActions); connect(corePath_,&QLineEdit::textChanged,this,&MainWindow::updateActions); connect(testUrl_,&QLineEdit::textChanged,this,&MainWindow::updateActions);
     settingsStack_=new QStackedWidget; settingsStack_->setObjectName("settingsTaskStack");
-    settingsDirectory_=new QWidget; settingsDirectory_->setObjectName("settingsDirectory"); auto* directory=new QVBoxLayout(settingsDirectory_); directory->setContentsMargins(0,0,0,UiTheme::Spacing2); directory->setSpacing(UiTheme::PanelGap);
+    settingsDirectory_=new QWidget; settingsDirectory_->setObjectName("settingsDirectory"); auto* directory=new QVBoxLayout(settingsDirectory_); directory->setContentsMargins(0,0,0,0); directory->setSpacing(UiTheme::PanelGap);
     using namespace PrototypeUi; using G=UiIcons::Glyph;
     auto* appearanceRows=group(directory,"常用");
     const auto choice=[this](QVBoxLayout* rows,const QString& name,const QString& title,G glyph,QComboBox* combo) {
