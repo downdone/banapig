@@ -70,6 +70,9 @@ struct OpticalSpacing {
   struct Typography {
     double bodyPointsWindows, bodyPointsMac, captionPoints;
     double dialogPoints, sectionPoints, valuePoints, titlePoints;
+    // 自绘小徽标（24×18 画布、4x 缩放）内的像素字号：徽标画在固定像素画布上，
+    // 点字号会随 DPI 与字号偏好漂移，因此这里锁定像素尺寸而非 pt。
+    int badgePixelSize;
 };
 
 } // namespace mlash::design

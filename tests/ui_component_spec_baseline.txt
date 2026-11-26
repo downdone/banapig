@@ -1,2 +1,1 @@
 # UI 控件规范门禁基线（棘轮：只减不增）
-C2|src/ui/NodePresentation.cpp|setPixelSize|9|1

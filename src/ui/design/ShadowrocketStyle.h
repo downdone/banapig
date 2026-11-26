@@ -20,7 +20,7 @@ static_assert(icons.small < icons.nav && icons.nav < icons.body && icons.body < 
               "图标尺寸必须递增");
 static_assert(radius.small < radius.control && radius.control < radius.menu &&
               radius.menu < radius.panel, "圆角四档必须严格递增");
-inline constexpr Typography typography{10.5,10.5,9, 13,11.5,15,13};
+inline constexpr Typography typography{10.5,10.5,9, 13,11.5,15,13, 9};
 inline constexpr int brandPoints=16;
 inline constexpr const char* artworkSurface="#f2f3f6";
 inline constexpr const char* scheduleFill(bool dark) { return dark ? "#173b29" : "#def3e6"; }

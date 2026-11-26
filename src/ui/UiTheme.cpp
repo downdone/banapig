@@ -50,6 +50,14 @@ QFont bodyFont() {
 #endif
     font.setPointSizeF(BodyPoints*percent/100.0); font.setWeight(QFont::Normal); font.setStyleHint(QFont::SansSerif); return font;
 }
+QFont badgeFont() {
+    // 徽标文字画在 24×18、4x 缩放的固定像素画布上，必须用像素字号；字号来自
+    // design::ShadowrocketStyle::typography.badgePixelSize，不随 textScale 漂移（零视觉变化）。
+    QFont font(QStringLiteral("Segoe UI"));
+    font.setPixelSize(design::ShadowrocketStyle::typography.badgePixelSize);
+    font.setBold(true);
+    return font;
+}
 void setPreferences(const QString& appearance,int scale) { if (!validAppearance(appearance,scale)) return; if (preferred==appearance&&percent==scale) { if (!installed) install(); return; } preferred=appearance; percent=scale; if (!installed) install(); else updatePreferred(); }
 void applyAppearance(Qt::ColorScheme scheme,bool highContrast) {
     dark=scheme==Qt::ColorScheme::Dark;

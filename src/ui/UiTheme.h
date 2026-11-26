@@ -78,6 +78,8 @@ void setPreferences(const QString& appearance,int percent);
 int textScale();
 bool isDark();
 QFont bodyFont();
+// 自绘小徽标内的文字字体：像素字号来自设计层 token，供固定像素画布使用（C2 例外由本文件承担）。
+QFont badgeFont();
 QPalette palette();
 QString styleSheet();
 }
