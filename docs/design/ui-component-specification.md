@@ -164,9 +164,9 @@ L0 Shell(MainWindow)
 | 纵向堆叠区段/行 | `QVBoxLayout` | 用 `addSpacing(大值)` 硬撑间距 |
 | 单行多个控件 | `QHBoxLayout` + 弹簧放中间 | 用固定宽度占位控件 |
 | 二维卡片/网格 | `QGridLayout` | 手工 `resize/move` 计算坐标 |
-| 表单标签+控件（仅对话框） | `QFormLayout`（`labelAlignment=AlignLeft`、`fieldGrowthPolicy=AllNonFixedFieldsGrow`、`rowWrapPolicy=DontWrapRows`） | 用 QHBox 模拟表单 |
+| 表单标签+控件 | `QFormLayout`（`labelAlignment=AlignLeft`、`fieldGrowthPolicy=AllNonFixedFieldsGrow`、`rowWrapPolicy=DontWrapRows`）；用于对话框与内嵌编辑器（现状 19 处：14 个对话框 + 5 处内嵌表单） | 用 QHBox 模拟表单 |
 | 互斥视图/页签内容 | `QStackedWidget` | 用 show/hide 切换多页 |
-| 可拖拽分割 | `QSplitter`（仅工作区） | 自绘拖拽 |
+| 可拖拽分割 | `QSplitter`（仅对话框内的可调分割；现状 1 处 `RuleOverlayDialog`） | 自绘拖拽；页面级布局用 QSplitter |
 | 滚动区域 | `QScrollArea`（`widgetResizable=true`、`ScrollPerPixel`、无嵌套垂直滚动） | 默认按项滚动、嵌套滚动 |
 | 多页签 | `QTabWidget` | 自绘 tab 按钮条 |
 
@@ -178,7 +178,7 @@ L0 Shell(MainWindow)
 4. 不得用 `setFixedWidth` 撑布局；宽度由内容或 token 决定。
 
 **现状（`scripts/measure_ui_spec.py`）**：QVBox 137 / QHBox 105 / QGrid 1 / QForm 19 / QStacked 8 / QSplitter 1 / QScrollArea 13 / QTabWidget 6。
-QGrid 几乎未用、QForm 集中在对话框，属符合预期；需要重点治理的是 Row 内间距被当作自由数值。
+QGrid 仅 1 处（`WebsiteTestsPage` 卡片网格，正是二维网格的正确用法）；QForm 19 处集中在对话框与内嵌编辑器，符合预期；QSplitter 1 处在对话框内，符合"页面不用可调分割"的约束。需要重点治理的是 Row 内间距被当作自由数值。
 
 ---
 
