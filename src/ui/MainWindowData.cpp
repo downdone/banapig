@@ -81,7 +81,7 @@ QWidget* MainWindow::dataPage() {
     // K6（原型 · 数据页）：一条页签行 + 一个面板栈。四个页签各自持有自己的面板，
     // 可见性由 updateDataPanelVisibility 按「当前页签」合成——不可见的面板不再接收采样。
     auto* page = new QWidget; auto* layout = new QVBoxLayout(page); layout->setContentsMargins(0,0,0,0); layout->setSpacing(UiTheme::PanelGap);
-    auto* heading = new QHBoxLayout; heading->setSpacing(10);
+    auto* heading = new QHBoxLayout; heading->setSpacing(UiTheme::Spacing2);
     dataTabs_ = new QTabBar; dataTabs_->setObjectName("dataTabs"); dataTabs_->setExpanding(false); dataTabs_->setDrawBase(false);
     dataTabs_->setProperty("engineTabs",true);
     for (int i = 0; i < ViewIds::DataTabCount; ++i) dataTabs_->addTab(ViewIds::dataTabName(ViewIds::dataTabFromIndex(i)));
@@ -147,7 +147,7 @@ QWidget* MainWindow::trafficPanel() {
         auto* row=new QWidget;
         row->setObjectName(key);
         auto* line=new QHBoxLayout(row);
-        line->setContentsMargins(2,0,2,0);
+        line->setContentsMargins(UiTheme::Spacing1,0,UiTheme::Spacing1,0);
         line->setSpacing(8);
         auto* icon=new QLabel;
         icon->setFixedSize(18,18);
@@ -165,7 +165,7 @@ QWidget* MainWindow::trafficPanel() {
     auto* metrics = new HomeMetricsView(controller_->homeMetrics()); connect(metrics,&HomeMetricsView::inspectRequested,this,&MainWindow::showOutboundDiagnostics); layout->addWidget(metrics);
     auto* links=WindowParts::panel();
     auto* linksLayout=new QVBoxLayout(links);
-    linksLayout->setContentsMargins(14,10,14,10);
+    linksLayout->setContentsMargins(UiTheme::Spacing3,UiTheme::Spacing3,UiTheme::Spacing3,UiTheme::Spacing3);
     linksLayout->setSpacing(8);
     auto* tunnelRow=new QHBoxLayout;
     auto* wireTraffic=new QLabel(links);
@@ -194,7 +194,7 @@ QWidget* MainWindow::trafficPanel() {
     auto* missing=new QLabel; missing->setObjectName("trafficNextReason"); missing->setWordWrap(true);
     auto* next=new QPushButton; next->setObjectName("trafficNextStep"); next->setProperty("primary",true);
     auto* empty=new QFrame; empty->setObjectName("panel"); auto* emptyLayout=new QHBoxLayout(empty);
-    emptyLayout->setContentsMargins(14,10,14,10);
+    emptyLayout->setContentsMargins(UiTheme::Spacing3,UiTheme::Spacing3,UiTheme::Spacing3,UiTheme::Spacing3);
     missing->setAlignment(Qt::AlignLeft|Qt::AlignVCenter);
     emptyLayout->addWidget(missing,1); emptyLayout->addWidget(next);
     layout->addWidget(empty);
@@ -292,7 +292,7 @@ void MainWindow::copyDiagnosticsSummary() {
 QWidget* MainWindow::diagnosticsPanel() {
     auto* page = new QWidget; auto* layout = new QVBoxLayout(page); layout->setContentsMargins(0, 0, 0, 0); layout->setSpacing(UiTheme::PanelGap);
     auto* toolbar=new QWidget; toolbar->setObjectName("logToolbar"); auto* actions = new WrapLayout(toolbar);
-    auto* logPanel = panel(); auto* logLayout = new QVBoxLayout(logPanel); logLayout->setContentsMargins(10, 8, 10, 8); logLayout->setSpacing(6); layout->addWidget(logPanel, 1);
+    auto* logPanel = panel(); auto* logLayout = new QVBoxLayout(logPanel); logLayout->setContentsMargins(UiTheme::Spacing3, UiTheme::Spacing3, UiTheme::Spacing3, UiTheme::Spacing3); logLayout->setSpacing(UiTheme::Spacing2); layout->addWidget(logPanel, 1);
     logSearch_ = new QLineEdit; logSearch_->setObjectName("logSearch"); logSearch_->setPlaceholderText("搜索日志…"); logSearch_->setAccessibleName("搜索日志"); logSearch_->setClearButtonEnabled(true); actions->addWidget(logSearch_);
     logFilter_ = new CompactComboBox; logFilter_->setObjectName("logLevelFilter"); for (const auto& pair : QList<QPair<QString,QString>>{{"全部","all"},{"调试","debug"},{"信息","info"},{"警告","warning"},{"错误","error"},{"应用","app"},{"WireGuard","wireguard"}}) logFilter_->addItem(pair.first,pair.second); actions->addWidget(logFilter_);
     auto* pause = new QPushButton("暂停显示"); actions->addWidget(pause); pause->setObjectName("pauseLogs"); pause->setCheckable(true);
@@ -353,7 +353,7 @@ QWidget* MainWindow::rulesPage() {
         if (route_.view==ViewIds::Profiles && profileDetailId_!=rulesDraftProfile_ && !rulesDraftProfile_.isEmpty()) showProfileDetails(rulesDraftProfile_);
     });
     auto* contentStack=new QStackedWidget; contentStack->setObjectName("rulesContentStack"); layout->addWidget(contentStack,1);
-    auto* box = panel(); box->setObjectName("rulesEditorSurface"); auto* content = new QVBoxLayout(box); content->setContentsMargins(12, 10, 12, 10); contentStack->addWidget(box);
+    auto* box = panel(); box->setObjectName("rulesEditorSurface"); auto* content = new QVBoxLayout(box); content->setContentsMargins(UiTheme::Spacing3, UiTheme::Spacing3, UiTheme::Spacing3, UiTheme::Spacing3); contentStack->addWidget(box);
     auto* noProfile=new QWidget; noProfile->setObjectName("rulesNoProfile"); auto* emptyLayout=new QVBoxLayout(noProfile); emptyLayout->addStretch(1);
     auto* emptyTitle=new QLabel("还没有配置"); emptyTitle->setAlignment(Qt::AlignCenter); emptyLayout->addWidget(emptyTitle);
     auto* emptyCaption=new QLabel("导入配置后可编辑优先规则并查看内核实际规则。"); emptyCaption->setProperty("secondary",true); emptyCaption->setAlignment(Qt::AlignCenter); emptyLayout->addWidget(emptyCaption);
@@ -363,7 +363,7 @@ QWidget* MainWindow::rulesPage() {
     auto* row = new QHBoxLayout; auto* profileLabel=new QLabel("订阅"); profileLabel->setObjectName("rulesProfileLabel"); row->addWidget(profileLabel); auto* actualProfile=new QLabel; actualProfile->setObjectName("rulesRuntimeContext"); actualProfile->setTextFormat(Qt::PlainText); actualProfile->setSizePolicy(QSizePolicy::Ignored,QSizePolicy::Preferred); row->addWidget(actualProfile,1); actualProfile->hide(); auto* ruleNext=new QPushButton("查看配置规则"); ruleNext->setObjectName("rulesNextStep"); row->addWidget(ruleNext); connect(ruleNext,&QPushButton::clicked,this,[this] { const auto id=rulesProfiles_->currentData().toString(); navigate(Route{ViewIds::Profiles}); if (route_.view==ViewIds::Profiles && !id.isEmpty()) openProfileTask(id,"rules"); }); rulesProfiles_ = new CompactComboBox; rulesProfiles_->setObjectName("rulesProfiles"); row->addWidget(rulesProfiles_, 1); content->addLayout(row);
     auto* providers = button("规则源…", row); providers->setObjectName("ruleProviders"); connect(providers, &QPushButton::clicked, this, [this] { showProviders(rulesProfiles_->currentData().toString(), "rule-providers"); });
     auto* tabs = new QTabWidget; tabs->setObjectName("rulesTabs"); rulesTabs_ = tabs; content->addWidget(tabs, 1);
-    auto* editPage = new QWidget; auto* edits = new QVBoxLayout(editPage); edits->setContentsMargins(8, 10, 8, 8);
+    auto* editPage = new QWidget; auto* edits = new QVBoxLayout(editPage); edits->setContentsMargins(UiTheme::Spacing2, UiTheme::Spacing2, UiTheme::Spacing2, UiTheme::Spacing2);
     auto* entrySurface=new QWidget; entrySurface->setObjectName("ruleBuilder"); auto* entry = new WrapLayout(entrySurface); auto* type = new CompactComboBox; type->setObjectName("ruleType"); type->setProperty("shortLabel",true); type->setMaximumWidth(150);
     for (const auto& code:RuleDraft::types()) type->addItem(RuleDraft::label(code),code);
     entry->addWidget(type);
@@ -433,7 +433,7 @@ void MainWindow::loadRuleDraft() {
 }
 QWidget* MainWindow::connectionsPanel() {
     auto* page = new QWidget; auto* layout = new QVBoxLayout(page); layout->setContentsMargins(0, 0, 0, 0); layout->setSpacing(UiTheme::PanelGap);
-    auto* box = panel(); auto* content = new QVBoxLayout(box); content->setContentsMargins(10, 8, 10, 8); layout->addWidget(box, 1);
+    auto* box = panel(); auto* content = new QVBoxLayout(box); content->setContentsMargins(UiTheme::Spacing3, UiTheme::Spacing3, UiTheme::Spacing3, UiTheme::Spacing3); layout->addWidget(box, 1);
     connectionSummary_=new QWidget(box); connectionSummary_->setObjectName("connectionSummary"); auto* summary=new QHBoxLayout(connectionSummary_); summary->setContentsMargins(0,0,0,0); connectionStats_=new ElidedLabel("流量 —"); connectionStats_->setObjectName("connectionStats"); connectionStats_->setSizePolicy(QSizePolicy::Ignored,QSizePolicy::Preferred); summary->addWidget(connectionStats_,1);
     connectionPause_=new QPushButton("暂停刷新"); connectionPause_->setObjectName("pauseConnections"); connectionPause_->setCheckable(true); connectionPause_->setToolTip("暂停采样并保留阅读快照；恢复后先建立新基线"); summary->addWidget(connectionPause_); connect(connectionPause_,&QPushButton::clicked,controller_,&AppController::setConnectionsPaused);
     auto* details=new QAction("详情",this); connectionDetailsAction_=details; details->setObjectName("connectionDetailsAction"); auto* copy=new QAction("复制详情",this); connectionCopyAction_=copy; auto* order=new QAction("恢复默认顺序",this); order->setObjectName("defaultConnectionOrder"); order->setToolTip("恢复内核返回的顺序");
@@ -448,7 +448,7 @@ QWidget* MainWindow::connectionsPanel() {
     connectionEmpty_=emptyState(connectionsTable_,"暂无活动连接",true);
     connectionEmpty_->setAlignment(Qt::AlignLeft|Qt::AlignTop);
     auto* placeholder=connectionsTable_->viewport()->layout();
-    placeholder->setContentsMargins(14,12,14,0);
+    placeholder->setContentsMargins(UiTheme::Spacing3,UiTheme::Spacing3,UiTheme::Spacing3,0);
     placeholder->setAlignment(connectionEmpty_,Qt::AlignTop);
     placeholder->setAlignment(emptyStateAction(connectionsTable_),Qt::AlignLeft);
     auto* bottom = new QHBoxLayout; connectionsHint_ = new ElidedLabel("内核未就绪"); connectionsHint_->setObjectName("connectionSamplingStatus"); connectionsHint_->setProperty("secondary",true); connectionsHint_->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred); bottom->addWidget(connectionsHint_, 1); connectionDetailsButton_=actionButton(details,bottom,"connectionDetailsButton"); connectionCopyButton_=actionButton(copy,bottom,"connectionCopyButton"); closeConnection_ = button("断开选中", bottom); closeConnection_->setObjectName("closeSelectedConnection"); closeConnection_->setProperty("danger",true); closeConnection_->setEnabled(false); content->addLayout(bottom); connectionDetailsButton_->hide(); connectionCopyButton_->hide(); closeConnection_->hide();
