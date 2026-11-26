@@ -7,7 +7,7 @@
 
 ## 开发与当前契约
 
-- [团队约束](../AGENTS.md) · [构建、测试和打包](development/build.md) · [工程方法](engineering.md) · [交付原则](engineering/delivery-principles.md) · [UI 审查方法与设计原则](engineering/ui-method.md) · [UI 方法套件](engineering/ui-method-kit/README.md) · [全审计域方法](engineering/audit-method.md) · [DPI 与高分辨率审计](design/dpi-audit-report.md) · [架构优化项清单](design/architecture-optimization-program.md)
+- [团队约束](../AGENTS.md) · [构建、测试和打包](development/build.md) · [工程方法](engineering.md) · [交付原则](engineering/delivery-principles.md) · [UI 审查方法与设计原则](engineering/ui-method.md) · [UI 方法套件](engineering/ui-method-kit/README.md) · [全审计域方法](engineering/audit-method.md) · [DPI 与高分辨率审计](design/dpi-audit-report.md) · [DPI 修复方案](design/dpi-fix-plan.md) · [架构优化项清单](design/architecture-optimization-program.md)
 - [总体架构](architecture.md) · [功能模块契约](development/feature-contracts.md) · [内核 API 契约](api-contracts.md)
 - [界面与交互](ui-interactions.md) · [视觉识别规范](design/u32-mlash-visual-identity.md) · [界面体系分析方法](design/ui-analysis-method.md) · [界面改进方案](design/ui-improvement-program.md) · [状态矩阵](design/ui-state-matrix.md) · [性能方案](design/performance-program.md) · [性能审核手册](design/performance-audit-plan.md) · [性能实测报告](design/performance-baseline-report.md) · [按需构造与轻量模式](design/lazy-construction-and-light-mode.md) · [界面精细化审计](design/ui-detail-audit.md) · [UI 控件与布局规范](design/ui-component-specification.md) · [多层内容大纲](design/u35-information-architecture.md)
 - [U40 全界面重新设计与验收](design/u40-ios-daymark-polish.md) · [全量功能清单](design/u40-feature-inventory.md) · [末级任务设计](design/u40-leaf-design.md)
