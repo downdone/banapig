@@ -1,5 +1,9 @@
 #include "MainWindow.h"
 #include "domain/TunnelMetrics.h"
+#include "ElidedLabel.h"
+#include "ImportDialog.h"
+#include "OverviewProjection.h"
+#include "StatusShape.h"
 #include "ViewIds.h"
 #include "WindowUiFactories.h"
 #include "UiIcons.h"
@@ -9,6 +13,7 @@
 #include <QComboBox>
 #include <QDateTime>
 #include <QFrame>
+#include <QGridLayout>
 #include <QHeaderView>
 #include <QJsonArray>
 #include <QKeyEvent>
@@ -358,105 +363,188 @@ QWidget* MainWindow::overviewPage() {
     content->setSpacing(UiTheme::PanelGap);
     auto* cards=new QHBoxLayout;
     cards->setSpacing(UiTheme::PanelGap);
-    struct Summary {
-        QLabel* status;
+    // 卡片拥有的控件集合：状态/字段/错误行/主行动。刷新只写变化的值。
+    struct Card {
+        WorkspaceArea area = WorkspaceArea::Proxy;
+        QLabel* dot = nullptr;
+        QLabel* status = nullptr;
+        QLabel* error = nullptr;
+        QPushButton* retry = nullptr;
+        QPushButton* action = nullptr;
         std::array<QLabel*,3> fields{};
     };
-    const auto addSummary=[this,cards](const QString& name,Glyph glyph,WorkspaceArea area,
-                                      const char* statusName,const std::array<const char*,3>& keys,
-                                      const std::array<const char*,3>& fieldNames) {
-        auto* card=WindowParts::panel();
-        auto* layout=new QVBoxLayout(card);
+    const auto addCard=[this,cards](const QString& name,Glyph glyph,WorkspaceArea area,
+                                   const char* prefix,
+                                   const std::array<const char*,3>& fieldLabels,
+                                   const std::array<const char*,3>& fieldNames) {
+        Card card; card.area=area;
+        const auto object=[prefix](const char* suffix) { return QString::fromLatin1(prefix)+QString::fromLatin1(suffix); };
+        auto* panel=WindowParts::panel();
+        panel->setObjectName(object("Card"));
+        auto* layout=new QVBoxLayout(panel);
         layout->setContentsMargins(UiTheme::Spacing3,UiTheme::Spacing3,UiTheme::Spacing3,UiTheme::Spacing3);
-        layout->setSpacing(UiTheme::OpticalRow);
-        auto* line=new QHBoxLayout;
+        layout->setSpacing(UiTheme::Spacing1);
+        // 标题行：图标 + 标题 + 状态点 + 状态文本（同一行），行尾是主行动。
+        auto* header=new QHBoxLayout;
+        header->setContentsMargins(0,0,0,0);
+        header->setSpacing(UiTheme::Spacing1);
         auto* icon=new QLabel;
         icon->setFixedSize(design::ShadowrocketStyle::icons.large,design::ShadowrocketStyle::icons.large);
         const auto redraw=[icon,glyph] { icon->setPixmap(UiIcons::icon(glyph,UiTheme::Brand).pixmap(design::ShadowrocketStyle::icons.large,design::ShadowrocketStyle::icons.large)); };
         redraw();
         connect(UiTheme::notifier(),&UiTheme::AppearanceNotifier::changed,icon,redraw);
-        line->addWidget(icon);
+        header->addWidget(icon,0,Qt::AlignVCenter);
         auto* title=new QLabel(name);
         title->setObjectName("sectionTitle");
-        line->addWidget(title);
-        line->addStretch();
-        auto* button = WindowParts::button("运行 ›", WindowParts::ButtonTier::Quiet);
-        button->setAccessibleName(area==WorkspaceArea::Proxy?"打开代理运行页":"打开隧道运行页");
-        line->addWidget(button);
-        connect(button,&QPushButton::clicked,this,[this,area] { navigate(workspaceRoute(area,WorkspacePage::Run)); });
-        layout->addLayout(line);
-        auto* status=new QLabel;
-        status->setObjectName(statusName);
-        status->setTextFormat(Qt::PlainText);
-        status->setProperty("secondary",true);
-        layout->addWidget(status);
+        header->addWidget(title,0,Qt::AlignVCenter);
+        card.dot=new QLabel;
+        card.dot->setObjectName(object("StatusDot"));
+        card.dot->setFixedSize(design::ShadowrocketStyle::statusMark.badge,design::ShadowrocketStyle::statusMark.badge);
+        card.dot->setAccessibleName("链路状态");
+        header->addWidget(card.dot,0,Qt::AlignVCenter);
+        card.status=new QLabel;
+        card.status->setObjectName(object("Status"));
+        card.status->setTextFormat(Qt::PlainText);
+        card.status->setFont(UiTheme::bodyFont());
+        // 首次应用状态时必须重画状态点：空字符串是合法状态（未运行），用哨兵区分「尚未绘制」。
+        card.status->setProperty("statusState",QStringLiteral("unset"));
+        header->addWidget(card.status,0,Qt::AlignVCenter);
+        header->addStretch(1);
+        card.action=WindowParts::button(QString(),WindowParts::ButtonTier::Secondary);
+        card.action->setObjectName(object("Action"));
+        card.action->setIcon(UiIcons::icon(UiIcons::Glyph::ChevronRight,UiTheme::Secondary));
+        card.action->setLayoutDirection(Qt::RightToLeft);
+        connect(card.action,&QPushButton::clicked,this,[this,area] {
+            const auto action=area==WorkspaceArea::Proxy
+                ? overviewProxyAction(!controller_->profiles().isEmpty(),controller_->state())
+                : overviewTunnelAction(!controller_->wireGuardProfiles().isEmpty(),controller_->tunnelDetail());
+            if (action.opensImport) { auto* dialog=new ImportDialog(this); presentImport(dialog); return; }
+            navigate(workspaceRoute(area,WorkspacePage::Run));
+        });
+        header->addWidget(card.action,0,Qt::AlignVCenter);
+        layout->addLayout(header);
         auto* divider=new QFrame;
         divider->setObjectName("sidebarDivider");
         divider->setFixedHeight(UiTheme::SpacingLineTight);
         layout->addWidget(divider);
-        Summary summary{status};
-        for (int i=0;i<int(keys.size());++i) {
-            auto* field=new QHBoxLayout;
-            auto* label=new QLabel(QString::fromUtf8(keys[i]));
+        // 字段：标签 + 左对齐的值（ElideRight + tooltip），行距 Space1。
+        auto* grid=new QGridLayout;
+        grid->setContentsMargins(0,0,0,0);
+        grid->setHorizontalSpacing(UiTheme::Spacing1);
+        grid->setVerticalSpacing(UiTheme::Spacing1);
+        for (int i=0;i<int(fieldLabels.size());++i) {
+            auto* label=new QLabel(QString::fromUtf8(fieldLabels[i]));
             label->setProperty("secondary",true);
-            field->addWidget(label);
-            auto* value=new QLabel;
+            grid->addWidget(label,i,0,Qt::AlignTop|Qt::AlignLeft);
+            auto* value=new ElidedLabel;
             value->setObjectName(fieldNames[i]);
-            value->setTextFormat(Qt::PlainText);
-            value->setWordWrap(true);
-            value->setAlignment(Qt::AlignRight|Qt::AlignVCenter);
+            value->setAlignment(Qt::AlignLeft|Qt::AlignVCenter);
             value->setSizePolicy(QSizePolicy::Ignored,QSizePolicy::Preferred);
-            field->addWidget(value,1);
-            layout->addLayout(field);
-            summary.fields[i]=value;
+            grid->addWidget(value,i,1,Qt::AlignTop);
+            card.fields[i]=value;
         }
-        layout->addStretch();
-        cards->addWidget(card,1);
-        return summary;
+        grid->setColumnStretch(1,1);
+        layout->addLayout(grid);
+        // 错误行固定占位：无错误时保留一行高度的占位符，不用 setVisible 抖动布局。
+        auto* errorRow=new QWidget;
+        errorRow->setObjectName(object("ErrorRow"));
+        errorRow->setFixedHeight(UiTheme::RowHeight);
+        auto* errorLayout=new QHBoxLayout(errorRow);
+        errorLayout->setContentsMargins(0,0,0,0);
+        errorLayout->setSpacing(UiTheme::Spacing1);
+        card.error=new ElidedLabel(errorRow);
+        card.error->setObjectName(object("Error"));
+        card.error->setAlignment(Qt::AlignLeft|Qt::AlignVCenter);
+        card.error->setSizePolicy(QSizePolicy::Ignored,QSizePolicy::Preferred);
+        errorLayout->addWidget(card.error,1);
+        card.retry=WindowParts::button(QString(),WindowParts::ButtonTier::Secondary);
+        card.retry->setObjectName(object("Retry"));
+        card.retry->hide();
+        connect(card.retry,&QPushButton::clicked,this,[this,area] {
+            // 重试命令与卡片语义一一对应：代理重试启动，隧道重试清理。
+            if (area==WorkspaceArea::Proxy) controller_->startCore();
+            else controller_->disconnectWireGuard();
+        });
+        errorLayout->addWidget(card.retry,0,Qt::AlignVCenter);
+        layout->addWidget(errorRow);
+        layout->addStretch(1);
+        cards->addWidget(panel,1);
+        return card;
     };
-    const auto proxy=addSummary("本地代理",Glyph::Globe,WorkspaceArea::Proxy,"overviewProxyStatus",
+    const auto proxy=addCard("本地代理",Glyph::Globe,WorkspaceArea::Proxy,"overviewProxy",
         {"配置","路由 / 节点","本地入口"},{"overviewProxyProfile","overviewProxyRoute","overviewProxyEndpoint"});
-    const auto tunnel=addSummary("分流隧道",Glyph::Link,WorkspaceArea::Tunnel,"overviewTunnelStatus",
+    const auto tunnel=addCard("分流隧道",Glyph::Link,WorkspaceArea::Tunnel,"overviewTunnel",
         {"配置","分流网段","最近握手"},{"overviewTunnelProfile","overviewTunnelRoutes","overviewTunnelHandshake"});
     content->addLayout(cards);
+    content->addSpacing(UiTheme::Spacing3);
     auto* footer=new QHBoxLayout;
-    footer->setContentsMargins(UiTheme::SpacingHairline,0,UiTheme::SpacingHairline,0);
+    footer->setContentsMargins(UiTheme::Spacing3,0,UiTheme::Spacing3,0);
     auto* direct=new QLabel("Windows 直连 · 系统选路 · 未统计");
     direct->setObjectName("overviewDirectStatus");
     direct->setProperty("secondary",true);
     direct->setWordWrap(true);
     footer->addWidget(direct,1);
-    auto* traffic = WindowParts::button("流量总览 ›", WindowParts::ButtonTier::Quiet);
-    footer->addWidget(traffic);
     content->addLayout(footer);
-    connect(traffic,&QPushButton::clicked,this,[this] { navigate(Route{ViewIds::Data,kNoCategory,HomeAnchor::Control,int(ViewIds::DataTab::Traffic)}); });
     content->addStretch(1);
     const auto refresh=[this,proxy,tunnel] {
         const auto& app=controller_->state();
-        // 刷新性能（批 3）：字段值/状态未变化时不写 UI，避免 setText 触发重排。
-        // 错误行保持固定占位，不靠 setVisible 抖动布局。
-        const auto setFields=[](const Summary& card,const std::array<QString,3>& values) {
-            for (int i=0;i<int(values.size());++i) {
-                if (card.fields[i]->text()!=values[i]) card.fields[i]->setText(values[i]);
-                if (card.fields[i]->toolTip()!=values[i]) card.fields[i]->setToolTip(values[i]);
+        const auto links=controller_->linkStates();
+        const auto applyStatus=[](QLabel* dot,QLabel* text,const OverviewStatus& status) {
+            if (text->text()!=status.text) {
+                text->setText(status.text);
+                text->setAccessibleName(status.text);
+                text->setToolTip(status.text);
+            }
+            if (text->property("statusState").toString()!=status.state) {
+                text->setProperty("statusState",status.state);
+                auto font=UiTheme::bodyFont();
+                font.setWeight(status.emphasized?QFont::DemiBold:QFont::Normal);
+                text->setFont(font);
+                const auto key=status.state.isEmpty()?QStringLiteral("idle"):status.state;
+                dot->setPixmap(StatusShape::pixmap(key,dot->devicePixelRatioF()));
+                dot->setAccessibleName(StatusShape::accessibleName(key));
             }
         };
-        const auto statusText=proxyActivity(app).text;
-        if (proxy.status->text()!=statusText) proxy.status->setText(statusText);
+        applyStatus(proxy.dot,proxy.status,overviewProxyStatus(app));
+        applyStatus(tunnel.dot,tunnel.status,overviewTunnelStatus(controller_->tunnelDetail()));
+        const auto setField=[](QLabel* value,const QString& text) {
+            if (value->text()!=text) { value->setText(text); value->setToolTip(text); }
+        };
+        const auto applyAlert=[this](const Card& card,const OverviewAlert& alert) {
+            const auto text=alert.reason.isEmpty()?QStringLiteral("—"):alert.reason;
+            if (card.error->text()!=text) { card.error->setText(text); card.error->setToolTip(alert.reason); }
+            const bool hasError=!alert.reason.isEmpty();
+            if (card.error->property("alertState").toBool()!=hasError) {
+                card.error->setProperty("alertState",hasError);
+                card.error->setProperty("secondary",!hasError);
+                card.error->style()->unpolish(card.error);
+                card.error->style()->polish(card.error);
+            }
+            if (!alert.retryText.isEmpty() && card.retry->text()!=alert.retryText) card.retry->setText(alert.retryText);
+            const bool enabled=!card.retry->text().isEmpty()&&!controller_->state().busy&&!controller_->state().exiting&&!controller_->state().readOnly;
+            if (card.retry->isEnabled()!=enabled) card.retry->setEnabled(enabled);
+            const bool show=hasError&&enabled;
+            if (card.retry->isHidden()!=!show) card.retry->setVisible(show);
+        };
+        const auto applyAction=[](QPushButton* button,const OverviewAction& action) {
+            if (button->text()!=action.text) button->setText(action.text);
+            button->setProperty("opensImport",action.opensImport);
+            button->setAccessibleName(action.opensImport?QStringLiteral("导入配置"):action.text);
+            button->setToolTip(action.opensImport?QStringLiteral("打开导入对话框"):QStringLiteral("进入该工作区的运行页"));
+        };
+        applyAction(proxy.action,overviewProxyAction(!controller_->profiles().isEmpty(),app));
+        applyAction(tunnel.action,overviewTunnelAction(!controller_->wireGuardProfiles().isEmpty(),controller_->tunnelDetail()));
         const auto profileName=activeProfileName();
         const auto mode=app.mode=="rule"?QString("规则模式"):app.mode=="global"?QString("全局模式"):
             app.mode=="direct"?QString("直连模式"):QString("模式未确认");
         const auto node=controller_->homeNode();
-        setFields(proxy,{
-            profileName.isEmpty()?WindowParts::profileSetupCopy(!controller_->profiles().isEmpty()).title:
-                app.ready?profileName:"已选用 · "+profileName,
-            app.ready?mode+(node.isEmpty()?QString():" · "+node):QString("未生效"),
-            app.ready?QString("127.0.0.1:%1").arg(controller_->settings().mixedPort):QString("未监听")});
+        setField(proxy.fields[0],profileName.isEmpty()?WindowParts::profileSetupCopy(!controller_->profiles().isEmpty()).title:
+            app.ready?profileName:"已选用 · "+profileName);
+        setField(proxy.fields[1],app.ready?mode+(node.isEmpty()?QString():" · "+node):QString("未生效"));
+        setField(proxy.fields[2],app.ready?QString("127.0.0.1:%1").arg(controller_->settings().mixedPort):QString("未监听"));
 
         const auto seen=controller_->tunnelDetail();
         const auto& catalog=controller_->wireGuardProfiles();
-        const auto tunnelStatusText=tunnelActivity(seen).text;
-        if (tunnel.status->text()!=tunnelStatusText) tunnel.status->setText(tunnelStatusText);
         const bool active=seen.active&&seen.phase.isEmpty();
         const auto id=seen.profileId;
         const auto running=std::find_if(catalog.cbegin(),catalog.cend(),[&id](const auto& item) { return item.id==id; });
@@ -465,18 +553,30 @@ QWidget* MainWindow::overviewPage() {
             const auto stamp=QDateTime::fromString(peer.lastHandshake,Qt::ISODate);
             if (stamp.isValid()&&(!latest.isValid()||stamp>latest)) latest=stamp;
         }
-        setFields(tunnel,{
-            active?(running!=catalog.cend()?running->name:QString("运行配置未确认")):
-                catalog.isEmpty()?QString("还没有配置"):QString("已保存 %1 份").arg(catalog.size()),
-            active?QStringLiteral("已回读 %1 条").arg(seen.routes.size()):
-                seen.cleanupPending?QStringLiteral("清理待确认"):QStringLiteral("未生效"),
-            active?(latest.isValid()?latest.toLocalTime().toString("MM-dd HH:mm:ss"):QString("等待握手")):QString("—")});
+        setField(tunnel.fields[0],active?(running!=catalog.cend()?running->name:QString("运行配置未确认")):
+            catalog.isEmpty()?QString("还没有配置"):QString("已保存 %1 份").arg(catalog.size()));
+        setField(tunnel.fields[1],active?QStringLiteral("已回读 %1 条").arg(seen.routes.size()):
+            seen.cleanupPending?QStringLiteral("清理待确认"):QStringLiteral("未生效"));
+        setField(tunnel.fields[2],active?(latest.isValid()?latest.toLocalTime().toString("MM-dd HH:mm:ss"):QString("等待握手")):QString("—"));
+
+        applyAlert(proxy,overviewProxyAlert(findLink(links,LinkKind::Proxy),app));
+        applyAlert(tunnel,overviewTunnelAlert(findLink(links,LinkKind::Tunnel),seen));
+        const bool idle=!app.busy&&!app.exiting&&!app.readOnly;
+        for (auto* button:{proxy.action,tunnel.action}) if (button->isEnabled()!=idle) button->setEnabled(idle);
     };
     connect(controller_,&AppController::stateChanged,page,refresh);
     connect(controller_,&AppController::profilesChanged,page,refresh);
     connect(controller_,&AppController::proxiesChanged,page,refresh,Qt::QueuedConnection);
     connect(controller_,&AppController::wireGuardChanged,page,refresh);
     connect(this,&MainWindow::displayRouteChanged,page,refresh);
+    // 外观/DPR 变化时状态点需要按新 token 重绘：清掉状态缓存键后整页刷新。
+    connect(UiTheme::notifier(),&UiTheme::AppearanceNotifier::changed,page,[this,proxy,tunnel,refresh] {
+        proxy.status->setProperty("statusState",QStringLiteral("unset"));
+        tunnel.status->setProperty("statusState",QStringLiteral("unset"));
+        proxy.action->setIcon(UiIcons::icon(UiIcons::Glyph::ChevronRight,UiTheme::Secondary));
+        tunnel.action->setIcon(UiIcons::icon(UiIcons::Glyph::ChevronRight,UiTheme::Secondary));
+        refresh();
+    });
     refresh();
     return page;
 }

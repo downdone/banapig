@@ -144,6 +144,7 @@ add_library(mlash_ui STATIC src/ui/LinkHelpers.h src/ui/LinkHelpers.cpp src/ui/P
     src/ui/design/UiDesignTokens.h src/ui/design/ShadowrocketStyle.h
     src/ui/design/ShadowrocketStyleSheet.h src/ui/design/ShadowrocketStyleSheet.cpp
     src/ui/UiIcons.h src/ui/UiIcons.cpp resources/services.qrc
+    src/ui/OverviewProjection.h src/ui/OverviewProjection.cpp
     src/ui/TrayController.h src/ui/TrayController.cpp)
 target_link_libraries(mlash_ui PUBLIC mlash_engine Qt6::Widgets mlash_qrcode)
 
@@ -300,6 +301,8 @@ add_executable(mlash_domain_contract_tests tests/DomainContractTests.cpp)
         navigationMovesFocusIntoPage sidebarToolButtonsActivateWithReturn
         taskWorkspaceEscapeReturnsAndRestoresFocus trayShowKeepsOpenTask
         lightweightReopenShowsRestoreHint overviewRefreshIsQuiet
+        overviewPrimaryActionFollowsConfigurationState overviewFailureRowsShowReasonAndRetry
+        overviewIsReadOnly overviewFieldsAlignAndElide
         routeKeysRoundTripAndLegacyStaysStable
         statusWordsAgreeWithEachOther
         profileTaskContainersAppearOnlyWhenOpened
