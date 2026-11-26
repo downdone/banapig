@@ -288,7 +288,7 @@ Qt 为每个字体请求（族匹配、回退匹配、不同 QFont 实例）创�
 ## 四、结论与后续
 
 **已达成**：
-- 得到首个可复现的实测基线（表一），可随时重跑：`MLASH_PERF_SECONDS=40 MLASH_PERF_NODES=500 MLASH_PERF_OUT=out.json mlash_perf_harness.exe`
+- 得到首个可复现的实测基线（表一），可随时重跑：`MLASH_PERF_SECONDS=40 MLASH_PERF_NODES=500 MLASH_PERF_OUT=out.json mlash_perf_tests.exe`
 - 修掉一个真实且严重的性能缺陷（`processMetrics` 56.6 ms/次），并把采样开销降低 86 倍
 
 **未解决 / 后续项**：
