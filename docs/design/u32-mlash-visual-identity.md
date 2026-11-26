@@ -126,8 +126,14 @@ U38 将卡内分为标题、来源与更新时间、状态与操作三行。内�
 | 焦点环 | `Colors.focus` | 键盘焦点 |
 | 正文边距 | `Geometry.contentInset` | 页级留白 |
 | 控件高度 | `Geometry.controlHeight` | 命中区基准 |
+| 侧栏徽标 | `UiTheme::SidebarBadge`=24（内 glyph 16） | 2026-11-26 新增 |
 | 圆角（四档） | `Radius.small`=4 `Radius.control`=8 `Radius.menu`=12 `Radius.panel`=16 | 严格递增；`@RadiusRow` 映射 control、`@RadiusGroup` 映射 menu（2026-11-26 由六档合并为四档） |
 | 图标尺寸 | `Icons.small` `Icons.nav` `Icons.body` `Icons.large` | 严格递增 |
 | 摘要卡尺寸 | `SummaryCard.minimumHeight` `SummaryCard.inset` `SummaryCard.rowGap` | 卡片几何 |
 | 字阶 | `Typography.bodyPointsWindows` `Typography.captionPoints` `Typography.sectionPoints` | 最小可读见 caption |
 
+
+## 导航入口（2026-11-26）
+
+侧栏一级入口 5 个：总览、配置、规则、数据、设置（设置由底部齿轮升入列表，齿轮保留为快捷方式）；
+工作区组保留「代理｜隧道」分段 + 运行/节点/流量/日志。详见 `docs/design/navigation-and-overview-fix-plan.md`。

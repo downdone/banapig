@@ -1,5 +1,19 @@
 # 验证报告
 
+## 导航与总览改造 · 批 1/2（2026-11-26）
+
+**批 1 `37a9121`** 视觉与选中态：一级文字改 bodyFont、未选中透明、徽标 24/内 16、图标统一 16、选中态统一为 Selection+Brand（去描边与白 pill）、组标题「页面/工作区」、裸间距 token 化；`activeNavigation()` 唯一派生，删除 Home/Data→Overview 与 Rules→Profiles 的临时映射。
+
+**批 2 `3985990`** 入口补齐：导航列表 5 项（总览/配置/规则/数据/设置）；设置齿轮保留为快捷方式并与列表项同步；`fromLegacyPage` 对 Home 归一化 `area=Proxy`；分段点击落 Run（D1）；托盘与窗口标题按 D2 统一「配置/节点/Peer」。
+
+**新增用例**（`ui_components`）：`navigationVisualHierarchyAndSelection`、`navigationEntryPointsReachEveryView`（5 项、7 视图 1 击可达、旧入口 area、齿轮同步、560/折叠预算、未选中像素=侧栏底色、图标 16/18）。
+
+**更新既有断言**：导航项数 2→5 与文案（AppearanceTests/UiTests/WebsiteTests）、设置行位置、`setPage(0/2)` 落点与 area、Rules/Data/Settings 行号改用 `navRow(view)`、托盘文案、空态改 legacy Home；受影响 5 个测试文件。
+
+**口径说明**：工作区页按"区域 + 页面"两个维度各有一处 Selection 填充（分段与链接），不视为"两处当前"；用例按维度断言唯一。
+
+**全量**：109/110 通过（1 skipped: system_test_guard；`architecture_metrics` 基线漂移已按 28104 刷新）。
+
 ## 切换为系统默认字体（2026-11-26）
 
 按用户要求去掉随包字体，改用系统默认字体（Windows 为 Segoe UI + 系统 CJK 回退）。
