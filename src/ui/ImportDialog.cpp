@@ -40,9 +40,9 @@ private:
 }
 ImportDialog::ImportDialog(QWidget* parent) : TaskDialog(parent) {
     setWindowTitle("添加订阅 · Mlash"); setObjectName("importDialog"); resize(520, 460); setMinimumSize(420,340);
-    auto* outer = new QVBoxLayout(this); WindowParts::dialogInsets(outer);  outer->setSpacing(10);
+    auto* outer = new QVBoxLayout(this); WindowParts::dialogInsets(outer);  outer->setSpacing(UiTheme::InlineGap2);
     auto* title = new QLabel("添加订阅"); title->setObjectName("dialogTitle"); outer->addWidget(title);
-    auto* scroll=new QScrollArea; scroll->setObjectName("importScroll"); scroll->setWidgetResizable(true); scroll->setFrameShape(QFrame::NoFrame); auto* body=new QWidget; body->setObjectName("importBody"); auto* layout=new QVBoxLayout(body); layout->setContentsMargins(0,0,0,0); layout->setSpacing(10); scroll->setWidget(body); outer->addWidget(scroll,1);
+    auto* scroll=new QScrollArea; scroll->setObjectName("importScroll"); scroll->setWidgetResizable(true); scroll->setFrameShape(QFrame::NoFrame); auto* body=new QWidget; body->setObjectName("importBody"); auto* layout=new QVBoxLayout(body); layout->setContentsMargins(0,0,0,0); layout->setSpacing(UiTheme::InlineGap2); scroll->setWidget(body); outer->addWidget(scroll,1);
     tabs_ = new ImportSourceTabs; tabs_->setObjectName("importTabs");
     auto* urlPage = new QWidget; urlPage->setObjectName("importSource"); urlPage->setAttribute(Qt::WA_StyledBackground, true); auto* urlForm = new QVBoxLayout(urlPage);
     urlForm->addWidget(new QLabel("订阅地址")); url_ = new QLineEdit; url_->setObjectName("subscriptionUrl");

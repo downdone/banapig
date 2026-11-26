@@ -23,9 +23,9 @@ DetailsDrawer::DetailsDrawer(QWidget* host) : QFrame(host), host_(host) {
     outer->setContentsMargins(UiTheme::ContentInset, UiTheme::Spacing3, UiTheme::ContentInset, UiTheme::Spacing3);
     outer->setSpacing(0);
     auto* header = new QHBoxLayout;
-    header->setSpacing(10);
+    header->setSpacing(UiTheme::InlineGap2);
     auto* titles = new QVBoxLayout;
-    titles->setSpacing(3);
+    titles->setSpacing(UiTheme::OpticalInset);
     title_ = new QLabel;
     title_->setObjectName("drawerTitle");
     title_->setWordWrap(true);
@@ -79,8 +79,8 @@ QLabel* DetailsDrawer::addKeyValue(const QString& key, const QString& value) {
     auto* layout = new QHBoxLayout(row);
     // 光学补偿：键值行上下各 6px，让单行文本在行内垂直居中；6 不在 4 网格，
     // 改成 4 或 8 会改变两行文本的视觉行距，因此作为登记例外保留在门禁基线。
-    layout->setContentsMargins(0, 6, 0, 6);
-    layout->setSpacing(10);
+    layout->setContentsMargins(0,UiTheme::InlineGap1,0,UiTheme::InlineGap1);
+    layout->setSpacing(UiTheme::InlineGap2);
     auto* keyLabel = new QLabel(key);
     keyLabel->setObjectName("drawerKey");
     keyLabel->setMinimumWidth(110);

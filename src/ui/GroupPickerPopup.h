@@ -28,7 +28,7 @@ public:
         setAttribute(Qt::WA_DeleteOnClose);
         auto* layout = new QVBoxLayout(this);
         layout->setContentsMargins(8, 8, 8, 8);
-        layout->setSpacing(6);
+        layout->setSpacing(UiTheme::InlineGap1);
         query_ = new QLineEdit(this);
         query_->setObjectName("groupSearch");
         query_->setPlaceholderText("搜索策略组");

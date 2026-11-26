@@ -25,6 +25,17 @@ inline constexpr int MinimumTarget = 32;
 // 间距只用 4 的倍数；1/2 仅用于 1px 描边与 hairline 补偿。
 inline constexpr int Spacing1 = 4, Spacing2 = 8, Spacing3 = 12,
                        Spacing4 = 16, Spacing5 = 24, Spacing6 = 32;
+// 行内密度刻度（第二套）：4k+2 半档，服务密集上下文；与 4/8/12/16 布局刻度并存。
+// 取值来自既有视觉，不得为了"落 4 网格"而改写（改写即改变设计值）。
+inline constexpr int InlineGap1 = 6,  // 密集行内间隙：比 Space1(4) 松、比 Space2(8) 紧
+                     InlineGap2 = 10, // 控件组与说明之间：介于 Space2(8) 与 Space3(12)
+                     InlineGap3 = 14; // 摘要/指标列之间：介于 Space3(12) 与 Space4(16)
+// 光学补偿值（第二套）：比布局刻度更细的视觉微调，每一档只补偿一种偏差。
+inline constexpr int OpticalInset = 3,      // 文字在带描边控件内的垂直光学补偿
+                     OpticalNudge = 5,      // 行内按钮/图标的微调间距，补偿字形上下留白
+                     OpticalRow = 7,        // 密集行（表头/设置行）的垂直节奏，保持行高不越 30/36
+                     OpticalTrack = 9,      // 图标与文字列之间的水平光学间距（目录行）
+                     OpticalInsetWide = 13; // 设置行 22px 图标列到文字列的宽光学间距
 inline constexpr int SettingRowHeight = design::ShadowrocketStyle::geometry.settingRowHeight, ProfileRowHeight = design::ShadowrocketStyle::geometry.profileRowHeight, NodeCardHeight = design::ShadowrocketStyle::geometry.nodeCardHeight, DrawerWidth = design::ShadowrocketStyle::geometry.drawerWidth;
 // 尺寸 token（规范 §3 规则 4）：宽度由内容或 token 决定，不再 setFixedWidth 字面量。
 inline constexpr int CompactButtonWidth = design::ShadowrocketStyle::geometry.compactButtonWidth, SettingFieldWidth = design::ShadowrocketStyle::geometry.settingFieldWidth;

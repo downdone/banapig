@@ -25,7 +25,7 @@ void presentTaskDialog(QDialog* dialog) {
 }
 TaskWorkspace::TaskWorkspace(QWidget* parent):QWidget(parent) {
     setObjectName("taskWorkspace"); auto* layout=new QVBoxLayout(this);
-    WindowParts::dialogInsets(layout);  layout->setSpacing(6);
+    WindowParts::dialogInsets(layout);  layout->setSpacing(UiTheme::InlineGap1);
     header_=new QHBoxLayout; header_->setSpacing(8);
     back_ = WindowParts::button("←"); back_->setObjectName("taskBack"); back_->setProperty("taskBack",true);
     header_->addWidget(back_); title_=new QLabel; title_->setObjectName("taskTitle"); title_->setTextFormat(Qt::PlainText);

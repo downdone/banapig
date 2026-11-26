@@ -22,7 +22,7 @@ public:
         setAttribute(Qt::WA_TranslucentBackground);
         auto* layout = new QVBoxLayout(this);
         WindowParts::popupInsets(layout); 
-        layout->setSpacing(6);
+        layout->setSpacing(UiTheme::InlineGap1);
         auto* heading = new QLabel("筛选节点", this);
         heading->setProperty("secondary", true);
         layout->addWidget(heading);

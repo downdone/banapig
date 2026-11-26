@@ -14,7 +14,7 @@ namespace mlash {
 AppUpdateDialog::AppUpdateDialog(AppController* controller,QWidget* parent)
     :TaskDialog(parent),controller_(controller) {
     setObjectName("appUpdateDialog"); setWindowTitle("Mlash 更新"); resize(470,230);
-    auto* layout=new QVBoxLayout(this); WindowParts::dialogInsets(layout);  layout->setSpacing(10);
+    auto* layout=new QVBoxLayout(this); WindowParts::dialogInsets(layout);  layout->setSpacing(UiTheme::InlineGap2);
     auto* title=new QLabel("应用更新",this); title->setObjectName("dialogTitle"); layout->addWidget(title);
     version_=new QLabel(QStringLiteral("当前版本：v" MLASH_VERSION),this); layout->addWidget(version_);
     status_=new QLabel("从 Mlash 官方发布检查新版本。",this); status_->setWordWrap(true); layout->addWidget(status_);

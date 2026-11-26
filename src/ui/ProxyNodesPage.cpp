@@ -16,7 +16,7 @@ ProxyNodesPage::ProxyNodesPage(QWidget* parent) : QWidget(parent) {
     empty_->setObjectName("proxyNodesSetup");
     auto* setupLayout = new QVBoxLayout(empty_);
     setupLayout->setContentsMargins(UiTheme::ContentInset, UiTheme::Spacing3, UiTheme::ContentInset, 0);
-    setupLayout->setSpacing(6);
+    setupLayout->setSpacing(UiTheme::InlineGap1);
     title_ = new QLabel(empty_);
     title_->setObjectName("proxyNodesSetupTitle");
     title_->setWordWrap(true);

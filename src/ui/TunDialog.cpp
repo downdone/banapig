@@ -26,7 +26,7 @@
 namespace mlash {
 TunDialog::TunDialog(AppController* c,QWidget* parent):TaskDialog(parent),controller_(c),initial_(c->settings()) {
     setAttribute(Qt::WA_DeleteOnClose); setObjectName("tunDialog"); setWindowTitle("TUN 与权限服务"); resize(640,500);
-    auto* outer=new QVBoxLayout(this); outer->setContentsMargins(0,0,0,0); auto* scroll=new QScrollArea; scroll->setWidgetResizable(true); scroll->setFrameShape(QFrame::NoFrame); auto* body=new QWidget; auto* layout=new QVBoxLayout(body); layout->setContentsMargins(4,4,4,4); layout->setSpacing(10);
+    auto* outer=new QVBoxLayout(this); outer->setContentsMargins(0,0,0,0); auto* scroll=new QScrollArea; scroll->setWidgetResizable(true); scroll->setFrameShape(QFrame::NoFrame); auto* body=new QWidget; auto* layout=new QVBoxLayout(body); layout->setContentsMargins(4,4,4,4); layout->setSpacing(UiTheme::InlineGap2);
     const auto group=[layout](const QString& name,const QString& key) {
         auto* heading=new QLabel(name);
         heading->setObjectName("sectionTitle");
@@ -73,7 +73,7 @@ TunDialog::TunDialog(AppController* c,QWidget* parent):TaskDialog(parent),contro
     });
     connect(c,&AppController::wireGuardChanged,this,&TunDialog::updateActions);
     auto* tunGroup=group("代理流量接管","mihomo");
-    auto* form=new QFormLayout; form->setVerticalSpacing(10); enabled_=new QCheckBox("启用 TUN"); enabled_->setObjectName("tunEnabledDraft"); enabled_->setChecked(initial_.tunEnabled); form->addRow("接管方式",enabled_);
+    auto* form=new QFormLayout; form->setVerticalSpacing(UiTheme::InlineGap2); enabled_=new QCheckBox("启用 TUN"); enabled_->setObjectName("tunEnabledDraft"); enabled_->setChecked(initial_.tunEnabled); form->addRow("接管方式",enabled_);
     stack_=new CompactComboBox; stack_->setObjectName("tunStack"); stack_->addItem("混合（推荐）","mixed"); stack_->addItem("系统","system"); stack_->addItem("gVisor","gvisor"); stack_->setCurrentIndex(stack_->findData(initial_.tunStack)); form->addRow("协议栈",stack_);
     strict_=new QCheckBox("减少绕过虚拟网卡的流量"); strict_->setObjectName("tunStrictRoute"); strict_->setChecked(initial_.tunStrictRoute); strict_->setToolTip("可能影响局域网或部分应用，默认关闭"); form->addRow("严格路由",strict_); tunGroup->addLayout(form);
     auto* advancedToggle = WindowParts::button("高级选项与诊断"); advancedToggle->setObjectName("tunAdvancedToggle"); advancedToggle->setCheckable(true); tunGroup->addWidget(advancedToggle,0,Qt::AlignLeft); auto* advanced=new QWidget; auto* advancedLayout=new QVBoxLayout(advanced); advancedLayout->setContentsMargins(0,0,0,0); auto* advancedForm=new QFormLayout;

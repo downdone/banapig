@@ -56,7 +56,7 @@ QFormLayout* groupedFields(QVBoxLayout* parent) {
     surface->setAttribute(Qt::WA_StyledBackground);
     auto* form=new QFormLayout(surface);
     form->setContentsMargins(UiTheme::Spacing3,UiTheme::Spacing3,UiTheme::Spacing3,UiTheme::Spacing3);
-    form->setVerticalSpacing(10);
+    form->setVerticalSpacing(UiTheme::InlineGap2);
     form->setHorizontalSpacing(16);
     form->setRowWrapPolicy(QFormLayout::WrapLongRows);
     form->setFieldGrowthPolicy(QFormLayout::AllNonFixedFieldsGrow);
@@ -204,7 +204,7 @@ QWidget* MainWindow::tunnelPage() {
     auto* headerLine=new QHBoxLayout(header);
     // 光学补偿：面板内标题行上下各 7px，与 22px 图标列一起把行高对齐到控件行；
     // 7 不在 4 网格，改成 8 会撑高首个表单行，因此作为登记例外保留在门禁基线。
-    headerLine->setContentsMargins(0,7,0,7);
+    headerLine->setContentsMargins(0,UiTheme::OpticalRow,0,UiTheme::OpticalRow);
     auto* icon=new QLabel;
     icon->setFixedSize(design::ShadowrocketStyle::icons.large,design::ShadowrocketStyle::icons.large);
     const auto redraw=[icon] { icon->setPixmap(UiIcons::icon(UiIcons::Glyph::Link,UiTheme::Brand).pixmap(design::ShadowrocketStyle::icons.large,design::ShadowrocketStyle::icons.large)); };
@@ -543,7 +543,7 @@ void MainWindow::showWireGuardProfile(const QString& id,int tab) {
     dialog->setWindowTitle(name);
     auto* layout=new QVBoxLayout(dialog);
     WindowParts::dialogInsets(layout); 
-    layout->setSpacing(10);
+    layout->setSpacing(UiTheme::InlineGap2);
     auto* header=WindowParts::panel();
     auto* headerLayout=new QVBoxLayout(header);
     headerLayout->setContentsMargins(UiTheme::Spacing3,UiTheme::Spacing3,UiTheme::Spacing3,UiTheme::Spacing3);

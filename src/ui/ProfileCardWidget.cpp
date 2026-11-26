@@ -220,7 +220,7 @@ ProfileCardWidget::ProfileCardWidget(QWidget* parent) : QFrame(parent) {
         tag->setSizePolicy(QSizePolicy::Fixed,QSizePolicy::Fixed);
         auto* row=new QHBoxLayout(tag);
         row->setContentsMargins(stateInset,stateVerticalInset,stateInset,stateVerticalInset);
-        row->setSpacing(5);
+        row->setSpacing(UiTheme::OpticalNudge);
         mark=new QLabel;
         mark->setFixedSize(design::ShadowrocketStyle::statusMark.badge,design::ShadowrocketStyle::statusMark.badge);
         row->addWidget(mark,0,Qt::AlignVCenter);

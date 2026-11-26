@@ -105,7 +105,7 @@ void MainWindow::showStatusAlarm() {
     outer->addStretch();
     auto* layout=new QVBoxLayout(panel);
     layout->setContentsMargins(UiTheme::Spacing3,UiTheme::Spacing3,UiTheme::Spacing3,UiTheme::Spacing3);
-    layout->setSpacing(10);
+    layout->setSpacing(UiTheme::InlineGap2);
     if (readOnly) {
         auto* summary=new QLabel("应用数据无法加载，写入已暂停。请先备份数据目录。",panel);
         summary->setWordWrap(true);

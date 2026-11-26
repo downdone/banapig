@@ -43,7 +43,7 @@ BackupDialog::BackupDialog(AppController* controller, bool restore, QWidget* par
     panel->setMaximumWidth(640);
     auto* layout=new QVBoxLayout(panel);
     layout->setContentsMargins(0,0,0,0);
-    layout->setSpacing(10);
+    layout->setSpacing(UiTheme::InlineGap2);
     auto* panelRow=new QHBoxLayout;
     panelRow->addWidget(panel,1);
     panelRow->addStretch(0);

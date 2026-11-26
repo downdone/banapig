@@ -291,7 +291,7 @@ void MainWindow::editNodePreferences() {
     auto* dialog=new TaskDialog(this); groupEditor_=dialog; dialog->setProperty("profileId",id); dialog->setProperty("groupName",group); dialog->setProperty("guardReject",true); dialog->setProperty("retainHiddenDraft",true); dialog->setAttribute(Qt::WA_DeleteOnClose); dialog->setObjectName("nodePreferencesDialog"); dialog->setWindowTitle("策略组设置 · "+group); dialog->resize(490,310);
     auto* box=new QVBoxLayout(dialog); WindowParts::dialogInsets(box);  box->setSpacing(12);
     auto* label=new QLabel(group); label->setTextFormat(Qt::PlainText); label->setObjectName("sectionTitle"); box->addWidget(label);
-    auto* form=new QFormLayout; form->setContentsMargins(0,0,0,0); form->setHorizontalSpacing(14); form->setVerticalSpacing(10);
+    auto* form=new QFormLayout; form->setContentsMargins(0,0,0,0); form->setHorizontalSpacing(UiTheme::InlineGap3); form->setVerticalSpacing(UiTheme::InlineGap2);
     auto* url=new QLineEdit(initial.value("test_url").toString()); url->setObjectName("groupTestUrl"); url->setMaxLength(2048); url->setPlaceholderText("使用默认测试地址"); form->addRow("测速地址",url);
     auto* view=new CompactComboBox; view->addItems({"行列表","卡片"}); view->setCurrentIndex(memberView()); form->addRow("显示方式",view); box->addLayout(form);
     auto* common=new QCheckBox("常用策略组"); common->setToolTip("在组列表和托盘中优先显示"); common->setChecked(expected.value("common_groups").toArray().contains(group)); box->addWidget(common);

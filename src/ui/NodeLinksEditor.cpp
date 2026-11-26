@@ -12,7 +12,7 @@
 
 namespace mlash {
 NodeLinksEditor::NodeLinksEditor(AppController* controller,QWidget* parent,const QStringList& reserved):QWidget(parent),controller_(controller),reserved_(reserved) {
-    setObjectName("nodeLinksEditor"); auto* layout=new QVBoxLayout(this); layout->setContentsMargins(0,0,0,0); layout->setSpacing(6);
+    setObjectName("nodeLinksEditor"); auto* layout=new QVBoxLayout(this); layout->setContentsMargins(0,0,0,0); layout->setSpacing(UiTheme::InlineGap1);
     auto* note=new QLabel("每行一个节点链接。",this); note->setWordWrap(true); note->setProperty("secondary",true); layout->addWidget(note);
     input_=new QPlainTextEdit; input_->setObjectName("nodeLinksInput"); input_->setAccessibleName("节点分享链接"); input_->setPlaceholderText("ss://…\nvmess://…\nvless://…\ntrojan://…\nhysteria2://…"); input_->setMinimumHeight(70); input_->setMaximumHeight(100); layout->addWidget(input_,1);
     auto* row=new QHBoxLayout; check_ = WindowParts::button("检查链接"); check_->setObjectName("checkNodeLinks"); check_->setAutoDefault(false); check_->setEnabled(false); row->addWidget(check_); hint_=new ElidedLabel("尚未检查；名称冲突会自动加后缀，不覆盖原节点。"); hint_->setObjectName("nodeLinksHint"); hint_->setSizePolicy(QSizePolicy::Ignored,QSizePolicy::Preferred); row->addWidget(hint_,1); layout->addLayout(row);

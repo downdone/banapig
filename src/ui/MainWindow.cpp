@@ -190,7 +190,7 @@ MainWindow::MainWindow(AppController* controller, QWidget* parent) : QMainWindow
     layout->setContentsMargins(0,0,0,0); layout->setSpacing(0);
     auto* sidebar = new QWidget; sidebar->setObjectName("sidebar"); sidebar->setFixedWidth(UiTheme::SidebarWidth); sidebar->setAttribute(Qt::WA_StyledBackground); auto* sideLayout = new QVBoxLayout(sidebar); sideLayout->setContentsMargins(design::ShadowrocketStyle::geometry.sidebarInset,design::ShadowrocketStyle::geometry.sidebarInset,design::ShadowrocketStyle::geometry.sidebarInset,design::ShadowrocketStyle::geometry.sidebarInset); sideLayout->setSpacing(design::ShadowrocketStyle::geometry.sidebarGap);
     auto* brandHeader=new QWidget(sidebar); brandHeader->setObjectName("sidebarBrandHeader");
-    auto* brandLayout=new QHBoxLayout(brandHeader); brandLayout->setContentsMargins(0,0,0,0); brandLayout->setSpacing(6);
+    auto* brandLayout=new QHBoxLayout(brandHeader); brandLayout->setContentsMargins(0,0,0,0); brandLayout->setSpacing(UiTheme::InlineGap1);
     brandLayout->addWidget(makeBrandSignature(brandHeader,28,"sidebarBrand"),1);
     auto* toggleSidebar=new QToolButton(brandHeader); toggleSidebar->setAccessibleName(QStringLiteral("折叠或展开侧栏"));
     toggleSidebar->setObjectName("toggleSidebar"); toggleSidebar->setProperty("quiet",true);
@@ -337,7 +337,7 @@ MainWindow::MainWindow(AppController* controller, QWidget* parent) : QMainWindow
     statusAlarm_->setObjectName("statusAlarm");
     auto* alarmLayout=new QHBoxLayout(statusAlarm_);
     alarmLayout->setContentsMargins(8,0,2,0);
-    alarmLayout->setSpacing(5);
+    alarmLayout->setSpacing(UiTheme::OpticalNudge);
     statusAlarmMark_=new QLabel(statusAlarm_);
     statusAlarmMark_->setFixedSize(design::ShadowrocketStyle::statusMark.badge,design::ShadowrocketStyle::statusMark.badge);
     alarmLayout->addWidget(statusAlarmMark_,0,Qt::AlignVCenter);
