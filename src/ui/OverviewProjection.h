@@ -7,7 +7,7 @@
 // forbidden: 在此包含 Widgets；在页面里重复 if/else 推导状态或重试动作
 // lifecycle: 纯函数，无状态
 // tests: ui_components
-// spec: docs/design/navigation-and-overview-fix-plan.md（批 4）
+// spec: docs/design/navigation-and-overview-fix-plan.md
 
 #include "domain/LinkState.h"
 #include "domain/TunnelMetrics.h"

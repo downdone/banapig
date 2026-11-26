@@ -351,8 +351,6 @@ MainWindow::MainWindow(AppController* controller, QWidget* parent) : QMainWindow
     // 瞬时提示与「最近操作」并列：导航/提交/恢复的短句只借这一格，操作结果原样保留。
     transientNotice_=new ElidedLabel(operationStatus_); transientNotice_->setObjectName("transientNotice"); transientNotice_->setAccessibleName("瞬时提示"); transientNotice_->setSizePolicy(QSizePolicy::Preferred,QSizePolicy::Expanding); transientNotice_->hide();
     operationStatus_->addPermanentWidget(transientNotice_);
-    transientTimer_.setSingleShot(true);
-    connect(&transientTimer_,&QTimer::timeout,this,[this] { if (transientNotice_) { transientNotice_->clear(); transientNotice_->hide(); } });
     auto* details=new QToolButton; details->setObjectName("statusDetails"); details->setText("详情"); details->setToolTip("查看及复制完整状态信息"); operationStatus_->addPermanentWidget(details);
     connect(details,&QToolButton::clicked,this,[this] {
         const auto text=message_->toolTip().isEmpty()?message_->text():message_->toolTip();

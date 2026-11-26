@@ -374,7 +374,7 @@ QWidget* MainWindow::overviewPage() {
         std::array<QLabel*,3> fields{};
     };
     const auto addCard=[this,cards](const QString& name,Glyph glyph,WorkspaceArea area,
-                                   const char* prefix,
+                                   const char* prefix,const char* statusName,
                                    const std::array<const char*,3>& fieldLabels,
                                    const std::array<const char*,3>& fieldNames) {
         Card card; card.area=area;
@@ -403,7 +403,7 @@ QWidget* MainWindow::overviewPage() {
         card.dot->setAccessibleName("链路状态");
         header->addWidget(card.dot,0,Qt::AlignVCenter);
         card.status=new QLabel;
-        card.status->setObjectName(object("Status"));
+        card.status->setObjectName(QString::fromLatin1(statusName));
         card.status->setTextFormat(Qt::PlainText);
         card.status->setFont(UiTheme::bodyFont());
         // 首次应用状态时必须重画状态点：空字符串是合法状态（未运行），用哨兵区分「尚未绘制」。
@@ -471,9 +471,9 @@ QWidget* MainWindow::overviewPage() {
         cards->addWidget(panel,1);
         return card;
     };
-    const auto proxy=addCard("本地代理",Glyph::Globe,WorkspaceArea::Proxy,"overviewProxy",
+    const auto proxy=addCard("本地代理",Glyph::Globe,WorkspaceArea::Proxy,"overviewProxy","overviewProxyStatus",
         {"配置","路由 / 节点","本地入口"},{"overviewProxyProfile","overviewProxyRoute","overviewProxyEndpoint"});
-    const auto tunnel=addCard("分流隧道",Glyph::Link,WorkspaceArea::Tunnel,"overviewTunnel",
+    const auto tunnel=addCard("分流隧道",Glyph::Link,WorkspaceArea::Tunnel,"overviewTunnel","overviewTunnelStatus",
         {"配置","分流网段","最近握手"},{"overviewTunnelProfile","overviewTunnelRoutes","overviewTunnelHandshake"});
     content->addLayout(cards);
     content->addSpacing(UiTheme::Spacing3);

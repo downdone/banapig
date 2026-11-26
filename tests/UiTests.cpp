@@ -1773,7 +1773,8 @@ private slots:
         QTRY_VERIFY(workspace->isVisible());
         auto* stack=mlash::test::requireChild<QStackedWidget>(&window,"contentHost");
         QVERIFY(stack->currentIndex()!=0);
-        workspace->setFocus(Qt::OtherFocusReason); QCoreApplication::processEvents();
+        // 打开任务后焦点进入任务（Esc 只在任务获得焦点时生效）。
+        QTRY_VERIFY(workspace->isAncestorOf(window.focusWidget()));
         QTest::keyClick(workspace,Qt::Key_Escape);
         QTRY_COMPARE(stack->currentIndex(),0);
         QTRY_COMPARE(window.focusWidget(),navigation);

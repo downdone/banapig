@@ -237,7 +237,8 @@ private:
     QLabel* operationNotice_ = nullptr;   // 状态栏「最近操作」段：跨页操作结果
     // 「瞬时提示」段：导航/提交/恢复的短句，2s 或首帧后自动清除，不打断操作消息。
     QLabel* transientNotice_ = nullptr;
-    QTimer transientTimer_;
+    // 用代次取代常驻 QTimer：同一格被新提示覆盖时旧定时器自然失效（见 showTransientNotice）。
+    quint64 transientGeneration_ = 0;
     QWidget* statusAlarm_ = nullptr;
     QLabel* statusAlarmMark_ = nullptr;
     QLabel* operationAlarm_ = nullptr;

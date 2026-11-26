@@ -90,13 +90,17 @@ MainWindow::NavHighlight MainWindow::activeNavigation(const Route& route) const 
 }
 void MainWindow::showTransientNotice(const QString& text, int milliseconds) {
     if (!transientNotice_ || text.isEmpty()) return;
+    const quint64 generation = ++transientGeneration_;
     transientNotice_->setText(text);
     transientNotice_->setToolTip(text);
     transientNotice_->setAccessibleDescription(text);
     transientNotice_->show();
-    transientTimer_.stop();
-    if (milliseconds > 0) transientTimer_.start(milliseconds);
-    else QTimer::singleShot(0, this, [this] { if (transientNotice_) { transientNotice_->clear(); transientNotice_->hide(); } });
+    // 代次保证「新提示覆盖旧提示」时旧定时器不会把新内容清掉；不新增常驻 QTimer。
+    QTimer::singleShot(milliseconds > 0 ? milliseconds : 0, this, [this, generation] {
+        if (generation != transientGeneration_ || !transientNotice_) return;
+        transientNotice_->clear();
+        transientNotice_->hide();
+    });
 }
 QWidget* MainWindow::firstInteractiveIn(QWidget* page) const {
     if (!page) return nullptr;
@@ -319,6 +323,13 @@ void MainWindow::showWorkspace(TaskWorkspace* workspace) {
         contentStack_->addWidget(workspace);
     }
     contentStack_->setCurrentWidget(workspace);
+    // I8：任务接管内容区后焦点也进入任务，Esc 返回才可用；落在首个可交互控件（返回钮/编辑器）。
+    if (!workspace->isAncestorOf(QApplication::focusWidget())) {
+        if (auto* target=firstInteractiveIn(workspace)) {
+            if (target->focusPolicy()==Qt::NoFocus) target->setFocusPolicy(Qt::StrongFocus);
+            target->setFocus(Qt::OtherFocusReason);
+        }
+    }
     refreshTimer_.stop(); controller_->setHomeVisible(false); controller_->setRulesVisible(false);
     controller_->setConnectionsVisible(false); controller_->setDiagnosticsVisible(false); websitePage_->setActive(false);
 }
