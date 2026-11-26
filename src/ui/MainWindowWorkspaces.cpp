@@ -209,6 +209,8 @@ QWidget* MainWindow::workspaceNavigation() {
     workspaceSelector_->setObjectName("workspaceSelector");
     workspaceSelector_->setAccessibleName("切换工作区");
     workspaceSegments_=new QBoxLayout(QBoxLayout::LeftToRight,workspaceSelector_);
+    // 光学补偿：分段控件内轨与按钮之间各留 3px，使选中块不贴圆角边框；
+    // 3 不在 4 网格，改成 4 会让内轨明显内缩，因此作为登记例外保留在门禁基线。
     workspaceSegments_->setContentsMargins(3,3,3,3);
     workspaceSegments_->setSpacing(0);
     const std::array areas{WorkspaceArea::Proxy,WorkspaceArea::Tunnel};

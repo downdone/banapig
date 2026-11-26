@@ -1,6 +1,7 @@
 #include "ProxyNodesPage.h"
 
 #include <QtWidgets>
+#include "UiTheme.h"
 #include "WindowUiFactories.h"
 
 namespace mlash {
@@ -14,7 +15,7 @@ ProxyNodesPage::ProxyNodesPage(QWidget* parent) : QWidget(parent) {
     empty_ = new QWidget(this);
     empty_->setObjectName("proxyNodesSetup");
     auto* setupLayout = new QVBoxLayout(empty_);
-    setupLayout->setContentsMargins(14, 12, 14, 0);
+    setupLayout->setContentsMargins(UiTheme::ContentInset, UiTheme::Spacing3, UiTheme::ContentInset, 0);
     setupLayout->setSpacing(6);
     title_ = new QLabel(empty_);
     title_->setObjectName("proxyNodesSetupTitle");

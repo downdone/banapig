@@ -19,7 +19,7 @@ public:
     ActionRow(const QString& title, UiIcons::Glyph glyph, const QString& value={}, const QString& subtitle={}, QWidget* parent=nullptr)
         : QPushButton(parent) {
         setProperty("prototypeRow",true); setCursor(Qt::PointingHandCursor); setAccessibleName(title); setAutoDefault(false);
-        auto* layout=new QHBoxLayout(this); layout->setContentsMargins(12,3,10,3); layout->setSpacing(9);
+        auto* layout=new QHBoxLayout(this); layout->setContentsMargins(UiTheme::Spacing3,UiTheme::Spacing1,UiTheme::Spacing3,UiTheme::Spacing1); layout->setSpacing(9);
         icon_=new QLabel; icon_->setFixedSize(design::ShadowrocketStyle::icons.large,design::ShadowrocketStyle::icons.large); icon_->setPixmap(UiIcons::icon(glyph,UiTheme::Secondary).pixmap(design::ShadowrocketStyle::icons.large,design::ShadowrocketStyle::icons.large));
         icon_->setAttribute(Qt::WA_TransparentForMouseEvents); layout->addWidget(icon_);
         auto* text=new QVBoxLayout; text->setSpacing(1); title_=new ElidedLabel(title); title_->setObjectName("directoryTitle");

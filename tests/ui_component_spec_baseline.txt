@@ -23,11 +23,9 @@ C1|src/ui/ConnectionColumnsPopup.cpp|setSpacing|6|1
 C1|src/ui/ConnectionOptions.cpp|setSpacing|3|1
 C1|src/ui/ContextNote.h|setSpacing|6|1
 C1|src/ui/DetailsDrawer.cpp|setContentsMargins|0,6,0,6|1
-C1|src/ui/DetailsDrawer.cpp|setContentsMargins|14,12,14,12|1
 C1|src/ui/DetailsDrawer.cpp|setSpacing|10|2
 C1|src/ui/DetailsDrawer.cpp|setSpacing|3|1
 C1|src/ui/GroupPickerPopup.h|setSpacing|6|1
-C1|src/ui/HomeMetricsView.cpp|setContentsMargins|14,9,14,8|1
 C1|src/ui/HomeMetricsView.cpp|setSpacing|14|1
 C1|src/ui/HotkeysDialog.cpp|setSpacing|6|1
 C1|src/ui/ImportDialog.cpp|setSpacing|10|2
@@ -44,13 +42,9 @@ C1|src/ui/MainWindowWorkspaces.cpp|setSpacing|7|1
 C1|src/ui/NodeFilterPopup.h|setSpacing|6|1
 C1|src/ui/NodeLinksEditor.cpp|setSpacing|6|1
 C1|src/ui/ProfileCardWidget.cpp|setSpacing|5|1
-C1|src/ui/PrototypeUi.h|setContentsMargins|12,3,10,3|1
 C1|src/ui/PrototypeUi.h|setSpacing|9|1
 C1|src/ui/ProxyEditorDialog.cpp|setSpacing|10|1
-C1|src/ui/ProxyNodesPage.cpp|setContentsMargins|14,12,14,0|1
 C1|src/ui/ProxyNodesPage.cpp|setSpacing|6|1
-C1|src/ui/SettingRow.h|setContentsMargins|0,5,0,5|1
-C1|src/ui/SettingRow.h|setContentsMargins|0,7,0,7|1
 C1|src/ui/SettingRow.h|setSpacing|10|1
 C1|src/ui/SettingRow.h|setSpacing|13|1
 C1|src/ui/SettingRow.h|setSpacing|6|1

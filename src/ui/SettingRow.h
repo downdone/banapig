@@ -45,12 +45,12 @@ inline void settingRow(QVBoxLayout* section, const QString& name, const QString&
         icon->setPixmap(UiIcons::icon(glyph,UiTheme::Secondary).pixmap(design::ShadowrocketStyle::icons.nav,design::ShadowrocketStyle::icons.nav));
     });
     if (stacked) {
-        auto* layout=new QVBoxLayout(row); layout->setContentsMargins(0,7,0,7); layout->setSpacing(6);
+        auto* layout=new QVBoxLayout(row); layout->setContentsMargins(0,UiTheme::Spacing2,0,UiTheme::Spacing2); layout->setSpacing(6);
         auto* head=new QHBoxLayout; head->setSpacing(13); head->addWidget(icon,0,Qt::AlignVCenter); head->addLayout(labels,1);
         layout->addLayout(head); layout->addWidget(control);
     }
     else {
-        auto* layout=new QHBoxLayout(row); layout->setContentsMargins(0,5,0,5); layout->setSpacing(10);
+        auto* layout=new QHBoxLayout(row); layout->setContentsMargins(0,UiTheme::Spacing1,0,UiTheme::Spacing1); layout->setSpacing(10);
         layout->addWidget(icon,0,Qt::AlignVCenter); layout->addLayout(labels,1);
         // 右侧「行尾」：值（若有）+ 控件 + ›。
         auto* trail=new QHBoxLayout; trail->setSpacing(8); if (current) { labels->removeWidget(current); trail->addWidget(current,0,Qt::AlignVCenter); }
