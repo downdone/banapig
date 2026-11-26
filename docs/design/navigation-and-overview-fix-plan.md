@@ -66,11 +66,14 @@
 **选中态规则（唯一派生函数）**
 ```
 activeNav(route):
-  area != Global        → 高亮「工作区」组 + 对应链接（运行/节点/流量/日志）
-  view == Rules         → 高亮「规则」
-  view == Data(Global)  → 高亮「数据」
-  view == Settings      → 高亮「设置」
-  else                  → 高亮「总览」或「配置」
+  area != Global                     → 高亮「工作区」组 + 对应链接（运行/节点/流量/日志）
+  view == Home(Global)               → 视为「代理工作区·运行」（并由批 2 把该路由归一化为 area=Proxy）
+  view == Data(Global)               → 高亮「数据」（全局数据页是合法目的地）
+  view == Rules                      → 高亮「规则」
+  view == Settings                   → 高亮「设置」
+  else                               → 高亮「总览」或「配置」
+
+> 归一化后 `Home@Global` 只可能来自 `setPage()`/`SmokeRunner` 等旧入口；批 2 统一其 area，activeNav 的该分支仅作兜底。
 ```
 删除现有 `Global+Home/Data → Overview` 的映射；Rules 映射到 Profiles 的临时规则随 S2 一并删除。
 
@@ -87,6 +90,11 @@ activeNav(route):
 | V4 | 选中态统一：`Selection` 底 + `Brand` 字，无描边；分段选中改 `Selection` 底（不做白 pill） | QSS、`MainWindowWorkspaces.cpp` | 像素断言：任一页只有一处 Selection 填充（遍历侧栏控件） |
 | V5 | 裸 6/4 改 `InlineGap1`/`Space1`；组标题「概览/工作区/管理」9pt Secondary；四链接缩进 8 | 上述文件 | 门禁 C1 零新增；截图 |
 | S4 | `syncSectionNavigation` 改为 `activeNav(route)` 统一派生 | `MainWindowNavigation.cpp` | 用例：全局数据入口进入后高亮「数据」；area 入口高亮工作区组 |
+| D3（前置决策） | 设置升入「管理」组后，组标题结构与 `settingsNav_` 相关断言同步改 | `MainWindow.cpp`、`AppearanceTests`/`UiTests` | 用例：设置入口在管理组内且仍可一键到达；`settingsNav` 尺寸断言更新 |
+| 既有断言 | 更新会随本批失败的断言：导航行高/字号、侧栏行数（`navigation->count()==2` 在 `AppearanceTests.cpp:564`、`UiTests.cpp:1754`、`WebsiteTests.cpp:150`）、`settingsNav` 尺寸（`UiTests.cpp:1767/1777`） | tests | 全量 ctest 绿 |
+| 可量化对比度 | V2 未选中行对比度、V6 卡片边框对比度改为数值断言（复用 `ui_colours`/`stateFillStepsArePerceptible` 的计算方式），不因“无视觉模型”跳过 | tests | 断言 >1.15:1（卡片边界）与未选中行不出现 `Surface` 填充 |
+| a11y | 组标题与新增项补 `accessibleName`；接线 `check_a11y_names` | `MainWindow.cpp` | 门禁 0 新增 |
+| token 登记 | 新 token `sidebarBadge=24` 写入 u32 取值索引与 `check_visual_tokens` 索引 | docs + gate | `visual_token_index` 0 findings |
 
 **风险**：一级字号变大后 38 行高偏挤 → 行高可同步 +2；折叠态宽度 60 需复测。
 **回滚**：本批一个 commit，单独 revert。
@@ -99,7 +107,11 @@ activeNav(route):
 | I2 | 分段点击 → `workspaceRoute(area, Run)` | 用例：从日志切到隧道，落点为隧道运行页 |
 | I12 | 词表统一：导航=配置文件语境用「配置」、成员语境代理用「节点」、隧道用「Peer」；窗口标题/托盘同步 | 文案断言（关键 4 处） |
 
-**风险**：主列表项数 2→4 会改变折叠态高度与键盘顺序 → 同步更新 `setFixedHeight` 与 focus 顺序测试。
+| 路由归一化（A1） | `fromLegacyPage(0/2)` 与 `setPage()` 统一给 `area=Proxy`（Data 保持 Global），消除 `Home@Global` | 用例：旧入口 0/2 的 `currentRoute().area==Proxy` |
+| 托盘入口 | 托盘仍用页号算术（`TrayController.cpp:319-324`），随主列表项数变化需复核映射；规则/数据入口同步到托盘菜单（若产品同意） | 用例：托盘"设置/连接"落点与侧栏一致 |
+| 既有断言 | 折叠态高度与 `ScrollBarAlwaysOff` 下 560 高的预算（A7）：主列表 2→4 + 3 个组标题需实测并固定预算 | 用例：840×560/560 高下列表无截断；截图 |
+
+**前置决策**：D1（分段语义）、D2（命名）必须在批 2 开工前拍板；D1 决定 I2 落点，D2 决定四处文案与标题/托盘改动。
 **回滚**：按项拆 2–3 个 commit（S2/S3 一项、I1 一项、I2+I12 一项）。
 
 ### 批 3：交互反馈与焦点（I3–I9）
@@ -112,6 +124,8 @@ activeNav(route):
 | I7 | 侧栏 QToolButton 补 Return 激活（`WidgetStyle` 现有 QPushButton 逻辑扩展） | 用例：对设置齿轮发 Return，页面切换 |
 | I8 | TaskWorkspace 支持 Esc 返回；关闭后焦点回到打开前控件 | 用例：Esc 返回目录；焦点恢复 |
 | I9 | 托盘"显示主窗口"改为纯 show（不 navigate，不重置 contentStack） | 用例：设置任务打开→隐藏→托盘显示，任务仍在 |
+| 忙碌反馈（视角 3） | 轻量重开期间在托盘/状态栏给"正在恢复界面…"直到首帧；复用 `MLASH_WINDOW_TIMING` 打点做超时保护 | 用例：关闭→重开路径出现提示并被清除 |
+| 刷新性能（视角 6） | 总览 `refresh` 改为"字段/状态未变化不写 UI"；错误行固定占位（不 `setVisible` 抖动） | 用例：1000 次 `stateChanged` 后无 `layoutRequested`、耗时阈值 |
 
 **风险**：焦点迁移可能干扰既有键盘测试（Tab 顺序断言）；状态栏提示可能与操作消息竞争 → 使用独立短提示位。
 **回滚**：每项一个 commit。
@@ -122,7 +136,9 @@ activeNav(route):
 | 状态层级 | 状态改「状态点（语义色）+ 10.5pt/600」并与卡片标题同行；图标颜色随状态 | 用例：运行中/未运行两种状态点颜色不同且来自 token |
 | 字段 | 值改左对齐；长值 Elide + tooltip；字段间距用 `Space1`（去掉 OpticalRow 充当布局） | 像素/几何断言：两卡同名字段顶对齐 |
 | 主行动 | 无配置 → 「导入配置」；有配置未运行 → 「启动」？**否**（ADR 0048）→ 「打开运行页」；运行中 → 「查看运行页」；统一 Secondary 档 + ChevronRight 图标 | 用例：三种状态下按钮文本与目标 route 不同 |
-| 错误摘要 | 卡片内新增一行「最近问题」，取首页同源错误；有错误时显示「查看原因 ›」跳到运行页 | 用例：注入错误后该行可见且目标正确 |
+| 错误摘要（分层） | 定义三层归属：页面提示（操作结果）/ 最近操作（可撤销或重试）/ 当前告警（阻塞）。代理卡取 `linkStates().lastError` 并提供「重试启动」；隧道卡取 `tunnelDetail` 的 phase/cleanupPending 并提供「重试清理」 | 用例：分别注入两类失败，卡片显示对应原因与重试按钮，重试发出同一 Controller 命令，失败后回到可操作态 |
+| 零写入断言 | 总览全程只读：用例用 mock/信号计数断言导航或刷新不发写命令 | 用例：进入/停留/刷新总览期间写命令计数为 0 |
+| 主行动区分（A5） | 三态：无配置→「导入配置」（打开导入对话框）；有配置未运行→「打开运行页」；运行中→「查看运行页」（后者可省略，只有两态也可） | 用例：无配置态的主行动目标存在且打开导入；有配置态目标为运行路由 |
 | 页脚 | 保留口径句，移入卡片下方 `Space3`；删除「流量总览 ›」（与侧栏重复） | 用例：页脚无按钮 |
 | 卡片边框 V6 | 总览卡改用 `Surface` + 1px `Border`（或改 `panel` 的语义为带描边） | 像素：卡左缘与页面底不同 |
 
@@ -148,3 +164,49 @@ activeNav(route):
 - 侧栏改图标栏/顶部 tab、引入新导航控件类型。
 - 新增日志/诊断入口（现有 5 处已偏多）。
 - 改动 `Route` 模型与 `routeKey`（阶段 3 独立立项，不在本方案）。
+
+## 八、复核补充：视角覆盖与悬空项闭合
+
+### 8.1 15 个视角的覆盖安排
+
+| # | 视角 | 落在哪 | 处理方式 |
+|---|---|---|---|
+| 1 | 首次使用 | 批 4 | 主行动三态 + 首页空态恢复（I10） |
+| 2 | 错误与恢复 | 批 4 | 三层归属 + 代理/隧道各自重试（上面已补） |
+| 3 | 加载与忙碌 | 批 3 | 轻量重开提示（见 8.2） |
+| 4 | 可访问性 | 批 1/2 | 组标题与新增项 accessibleName、键盘-only 用例、高对比走查、`check_a11y_names` |
+| 5 | 国际化 | 批 2（仅术语）；**其余登记为债务** | 源码 `tr()` 为 0 且无 .ts 文件，完整 i18n 不在本方案；只统一术语与标题，避免中英混排歧义 |
+| 6 | 性能 | 批 3/4 | 总览仅变化时刷新；导航行数与组标题的 560 高预算 |
+| 7 | 持久化与深链 | 批 2/3 | `area` 归一化；数据入口 `tab=-1` 语义写明"沿用上次页签"；侧栏滚动是否入 bookmark 另行登记 |
+| 8 | 多窗口/工具窗口 | 批 3 | I8 Esc/焦点；Rules 工具窗口归域与返回路径随 S2 一并修正 |
+| 9 | 托盘/通知 | 批 2 | 托盘映射随主列表项数复核；不加新通知 |
+| 10 | 破坏性动作/撤销 | 批 3 | I5；撤销**不做**（现有只有 YAML 局部撤销），删除类操作维持确认 |
+| 11 | 效率用户 | 批 2/3 | I7 Enter 激活；规则页随 S2 可达；侧栏搜索/数字跳转不做 |
+| 12 | 触摸/小屏/高 DPI | 批 1/2/4 | 840×560、1.5×、32px 命中区用例纳入每批验收 |
+| 13 | 数据完整性 | 批 4 | 总览零写入断言；导航副作用（8s 定时器、inspectRuleSource）在批 2 变更 I2 落点时复测 |
+| 14 | 测试与门禁 | 全部批次 | 更新 4 处既有断言 + `ui_test_wiring`/`check_visual_tokens`/`ui_vocabulary` |
+| 15 | 文档/契约同步 | 批 2/4 | 见 8.3 |
+
+### 8.2 悬空项闭合
+
+- **A2/D3**：设置入「管理」组已写入批 1 改动项。
+- **A3/D4**：轻量关闭首次说明需要新增持久化字段（`Types.h`/`Storage.cpp` 白名单），**移出本方案**，单独立项。
+- **A4**：隧道卡错误源明确为 `tunnelDetail` 的 phase/cleanupPending，不再"待确认"。
+- **A5/A6**：主行动改为两态（无配置→导入、有配置→运行页）；V1 验证改为"一级文字 pt 值 == BodyPoints 且 600 字重"等可区分断言。
+- **A7**：折叠态高度不随项数变，真实风险是 560 高下列表预算，已加用例。
+- **B**：V2/V6 改为数值对比度断言，不再以"无视觉模型"跳过。
+- **C**：D1/D2 阻塞批 2，D3 阻塞批 1；D4 移出。
+
+### 8.3 文档与契约同步（写入批次）
+
+| 文档 | 改什么 | 批次 |
+|---|---|---|
+| `docs/design/u32-mlash-visual-identity.md` | 导航入口数量与"设置固定底部"表述（与 D3 对齐）；新增 `sidebarBadge` | 批 1/2 |
+| `docs/ui-layered-design.md` | 导航层级与路由职责表 | 批 2 |
+| ADR | 新增 D1（分段语义）与 D3（设置位置）决策记录 | 批 2 |
+| `docs/verification-report.md` | 每批实测与截图 | 每批 |
+| feature inventory | 新增"规则/数据"主入口的映射 | 批 2 |
+
+### 8.4 口径修正
+
+- CTest 现为 **111 条**（含 `dpi_components`），方案中原写"110 项"统一改为 111。
