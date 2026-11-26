@@ -13,7 +13,7 @@
 namespace mlash {
 ProxyChainDialog::ProxyChainDialog(AppController* controller,const QString& id,QWidget* parent):TaskDialog(parent),controller_(controller),id_(id) {
     QString name; for (const auto& p:controller->profiles()) if (p.id==id) { name=p.name; saved_=draft_=p.proxyEdits.value("dialers").toObject(); }
-    setAttribute(Qt::WA_DeleteOnClose); setObjectName("proxyChainDialog"); setWindowTitle("上游代理链 · "+name); resize(600,430); auto* layout=new QVBoxLayout(this);
+    setAttribute(Qt::WA_DeleteOnClose); setObjectName("proxyChainDialog"); setWindowTitle("上游代理链 · "+name); resize(600,430); auto* layout=new QVBoxLayout(this); WindowParts::dialogInsets(layout); 
     layout->addWidget(contextNote("为节点选择连接上游。","为静态节点指定连接其服务器时使用的上游节点或策略组。流量先经过上游，再连接所选节点；保存前检查间接循环。动态Provider节点沿用来源配置。"));
     nodes_=new QListWidget; nodes_->setObjectName("chainNodes"); nodes_->setVerticalScrollMode(QAbstractItemView::ScrollPerPixel); nodes_->setUniformItemSizes(true); layout->addWidget(nodes_,1); auto* row=new QHBoxLayout; row->addWidget(new QLabel("连接上游")); target_=new CompactComboBox; target_->setObjectName("chainTarget"); target_->addItem("沿用订阅或节点定义",QVariant()); target_->addItem("无上游（直接拨号）",QString()); row->addWidget(target_,1); layout->addLayout(row);
     preview_=new QLabel("选择节点以预览草稿路径"); preview_->setObjectName("chainFlowPreview"); preview_->setTextFormat(Qt::PlainText); preview_->setWordWrap(true); preview_->setAccessibleName("草稿中的代理链方向"); layout->addWidget(preview_);

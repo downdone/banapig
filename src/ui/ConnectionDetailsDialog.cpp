@@ -47,8 +47,8 @@ ConnectionDetailsDialog::ConnectionDetailsDialog(AppController* controller,QJson
     :TaskDialog(parent),controller_(controller),row_(std::move(row)),profile_(std::move(profile)),version_(std::move(version)) {
     generation_=controller_->state().generation;
     setObjectName("connectionDetails"); setAttribute(Qt::WA_DeleteOnClose); setWindowTitle("连接详情 · 打开时快照"); resize(620,510);
-    auto* layout=new QVBoxLayout(this); auto* note=new QLabel("打开时的连接快照"); note->setWordWrap(true); layout->addWidget(note);
-    auto* scroll=new DetailViewport; scroll->setWidgetResizable(true); scroll->setFrameShape(QFrame::NoFrame); auto* body=new QWidget; body->setMaximumWidth(560); auto* fields=new QVBoxLayout(body); fields->setContentsMargins(4,4,4,4);
+    auto* layout=new QVBoxLayout(this); WindowParts::dialogInsets(layout); auto* note=new QLabel("打开时的连接快照"); note->setWordWrap(true); layout->addWidget(note);
+    auto* scroll=new DetailViewport; scroll->setWidgetResizable(true); scroll->setFrameShape(QFrame::NoFrame); auto* body=new QWidget; body->setMaximumWidth(560); auto* fields=new QVBoxLayout(body); fields->setContentsMargins(0,0,0,0);
     QFormLayout* form=nullptr;
     const auto section=[&](const QString& title) { auto* label=new QLabel(title); label->setObjectName("sectionTitle"); fields->addWidget(label); form=new QFormLayout; form->setFieldGrowthPolicy(QFormLayout::AllNonFixedFieldsGrow); form->setLabelAlignment(Qt::AlignLeft|Qt::AlignTop); form->setHorizontalSpacing(16); fields->addLayout(form); };
     const auto field=[&](const QString& key,const QString& label,const QString& value) {

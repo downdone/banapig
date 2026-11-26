@@ -40,6 +40,13 @@ inline QPushButton* button(const QString& text, QLayout* layout, ButtonTier tier
     layout->addWidget(b);
     return b;
 }
+// 对话框与弹窗内距（规范 §4）：对话框 上12 右16 下12 左16；弹窗/菜单 8 四边。
+inline void dialogInsets(QLayout* layout) {
+    if (layout) layout->setContentsMargins(UiTheme::Spacing3, UiTheme::Spacing4, UiTheme::Spacing3, UiTheme::Spacing4);
+}
+inline void popupInsets(QLayout* layout) {
+    if (layout) layout->setContentsMargins(UiTheme::Spacing2, UiTheme::Spacing2, UiTheme::Spacing2, UiTheme::Spacing2);
+}
 // 安静图标按钮：32×32 命中区 + body 档图标（规范 §5.1 第三档）。
 inline QPushButton* quietButton(const QIcon& icon, const QString& accessibleName, QLayout* layout = nullptr) {
     auto* b = button(QString(), ButtonTier::Quiet);

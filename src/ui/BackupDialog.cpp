@@ -34,7 +34,7 @@ public:
 }
 BackupDialog::BackupDialog(AppController* controller, bool restore, QWidget* parent) : TaskDialog(parent), controller_(controller), restore_(restore) {
     setAttribute(Qt::WA_DeleteOnClose); setObjectName("backupDialog"); setWindowTitle(restore ? "恢复本地备份" : "创建本地备份"); resize(520, 390);
-    auto* outer=new QVBoxLayout(this); auto* scroll=new BackupViewport; scroll->setObjectName("backupScroll"); scroll->setWidgetResizable(true); scroll->setFrameShape(QFrame::NoFrame); scroll->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff); auto* body=new QWidget;
+    auto* outer=new QVBoxLayout(this); WindowParts::dialogInsets(outer);  auto* scroll=new BackupViewport; scroll->setObjectName("backupScroll"); scroll->setWidgetResizable(true); scroll->setFrameShape(QFrame::NoFrame); scroll->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff); auto* body=new QWidget;
     auto* bodyLayout=new QVBoxLayout(body);
     bodyLayout->setContentsMargins(0,0,0,0);
     bodyLayout->setSizeConstraint(QLayout::SetMinimumSize);
@@ -42,7 +42,7 @@ BackupDialog::BackupDialog(AppController* controller, bool restore, QWidget* par
     panel->setObjectName("backupForm");
     panel->setMaximumWidth(640);
     auto* layout=new QVBoxLayout(panel);
-    layout->setContentsMargins(14,14,14,14);
+    layout->setContentsMargins(0,0,0,0);
     layout->setSpacing(10);
     auto* panelRow=new QHBoxLayout;
     panelRow->addWidget(panel,1);
@@ -70,7 +70,7 @@ BackupDialog::BackupDialog(AppController* controller, bool restore, QWidget* par
     auto* footer=new QWidget;
     footer->setMaximumWidth(640);
     auto* footerLayout=new QHBoxLayout(footer);
-    footerLayout->setContentsMargins(14,0,14,0);
+    footerLayout->setContentsMargins(0,0,0,0);
     footerLayout->addWidget(actions);
     auto* footerRow=new QHBoxLayout;
     footerRow->addWidget(footer,1);

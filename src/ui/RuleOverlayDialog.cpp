@@ -33,7 +33,7 @@ RuleOverlayDialog::RuleOverlayDialog(AppController* controller, const QString& p
     if (draft.contains("expected")) expected_=draft.value("expected").toObject();
     providerEdits_=savedProviderEdits_=profile.ruleProviderEdits;
     auto initial=profile.customRules; if (draft.value("prepend").isArray()&&draft.value("prepend").toArray().size()<=256) { initial.clear(); for (const auto& rule:draft.value("prepend").toArray()) initial.append(rule.toString()); }
-    auto* layout = new QVBoxLayout(this); auto* order = new QLabel("匹配顺序：前置 → 订阅原规则 → 追加"); order->setProperty("secondary",true); layout->addWidget(order);
+    auto* layout = new QVBoxLayout(this); WindowParts::dialogInsets(layout); auto* order = new QLabel("匹配顺序：前置 → 订阅原规则 → 追加"); order->setProperty("secondary",true); layout->addWidget(order);
     if (draft.value("contextNote").isString()) { auto* origin=new QLabel(draft.value("contextNote").toString().left(512)); origin->setObjectName("ruleDraftOrigin"); origin->setTextFormat(Qt::PlainText); origin->setWordWrap(true); layout->addWidget(origin); }
     auto* body = new QSplitter(Qt::Horizontal,this); body->setObjectName("ruleEditorSplit"); body->setChildrenCollapsible(false);
     auto* entry = new QWidget(body); entry->setObjectName("ruleEntryPanel"); entry->setMinimumWidth(250);

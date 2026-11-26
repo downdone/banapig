@@ -96,7 +96,7 @@ void MainWindow::showStatusAlarm() {
     task->setObjectName("statusAlarmDialog");
     task->setWindowTitle(readOnly?"只读保护":"运行告警");
     task->setAttribute(Qt::WA_DeleteOnClose);
-    auto* outer=new QVBoxLayout(task);
+    auto* outer=new QVBoxLayout(task); WindowParts::dialogInsets(outer); 
     auto* panel=new QFrame(task);
     panel->setObjectName("panel");
     panel->setMaximumWidth(600);
@@ -104,7 +104,7 @@ void MainWindow::showStatusAlarm() {
     outer->addWidget(panel);
     outer->addStretch();
     auto* layout=new QVBoxLayout(panel);
-    layout->setContentsMargins(16,14,16,14);
+    layout->setContentsMargins(UiTheme::Spacing3,UiTheme::Spacing3,UiTheme::Spacing3,UiTheme::Spacing3);
     layout->setSpacing(10);
     if (readOnly) {
         auto* summary=new QLabel("应用数据无法加载，写入已暂停。请先备份数据目录。",panel);

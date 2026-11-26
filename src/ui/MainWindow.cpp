@@ -327,7 +327,7 @@ MainWindow::MainWindow(AppController* controller, QWidget* parent) : QMainWindow
         if (auto* previous=qobject_cast<QDialog*>(taskWorkspace()->editor("operation-details"))) previous->reject();
         auto* task=new TaskDialog(this); task->setObjectName("statusDetailsDialog"); task->setWindowTitle("操作信息");
         task->setAttribute(Qt::WA_DeleteOnClose);
-        auto* box=new QVBoxLayout(task); auto* content=new QPlainTextEdit(text); content->setReadOnly(true); box->addWidget(content,1);
+        auto* box=new QVBoxLayout(task); WindowParts::dialogInsets(box); auto* content=new QPlainTextEdit(text); content->setReadOnly(true); box->addWidget(content,1);
         auto* copy = WindowParts::button("复制消息"); box->addWidget(copy,0,Qt::AlignRight); connect(copy,&QPushButton::clicked,task,[text] { QApplication::clipboard()->setText(text); }); presentTask(task,"operation-details");
     });
     statusAlarm_=new QFrame(operationStatus_);

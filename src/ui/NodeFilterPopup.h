@@ -1,5 +1,6 @@
 #pragma once
 
+#include "WindowUiFactories.h"
 #include "UiTheme.h"
 #include <QGuiApplication>
 #include <QKeyEvent>
@@ -20,7 +21,7 @@ public:
         setObjectName("nodeFilterPopup");
         setAttribute(Qt::WA_TranslucentBackground);
         auto* layout = new QVBoxLayout(this);
-        layout->setContentsMargins(10, 10, 10, 10);
+        WindowParts::popupInsets(layout); 
         layout->setSpacing(6);
         auto* heading = new QLabel("筛选节点", this);
         heading->setProperty("secondary", true);

@@ -21,7 +21,7 @@ ConnectionColumnsPopup::ConnectionColumnsPopup(QWidget* anchor)
     setObjectName("connectionColumnsPopup");
     setAttribute(Qt::WA_TranslucentBackground);
     auto* layout=new QVBoxLayout(this);
-    layout->setContentsMargins(10,10,10,10);
+    WindowParts::popupInsets(layout); 
     layout->setSpacing(6);
     heading_=new QLabel("显示列",this);
     heading_->setProperty("secondary",true);

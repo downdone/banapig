@@ -55,7 +55,7 @@ QFormLayout* groupedFields(QVBoxLayout* parent) {
     auto* surface=WindowParts::panel();
     surface->setAttribute(Qt::WA_StyledBackground);
     auto* form=new QFormLayout(surface);
-    form->setContentsMargins(14,10,14,10);
+    form->setContentsMargins(UiTheme::Spacing3,UiTheme::Spacing3,UiTheme::Spacing3,UiTheme::Spacing3);
     form->setVerticalSpacing(10);
     form->setHorizontalSpacing(16);
     form->setRowWrapPolicy(QFormLayout::WrapLongRows);
@@ -435,7 +435,7 @@ void MainWindow::reviewWireGuardImport(const QString& path,QByteArray pasted,QDi
     dialog->setObjectName("wireGuardImportPreview");
     dialog->setWindowTitle("WireGuard 导入预览");
     if (sourceEditor) connect(sourceEditor,&QDialog::rejected,dialog,[dialog] { dialog->reject(); });
-    auto* layout=new QVBoxLayout(dialog);
+    auto* layout=new QVBoxLayout(dialog); WindowParts::dialogInsets(layout); 
     auto* identity=groupedFields(layout);
     const auto* target=tunnelProfile(*controller_,id);
     if (!id.isEmpty()&&!target) { dialog->deleteLater(); pasted.fill('\0'); return; }
@@ -540,11 +540,11 @@ void MainWindow::showWireGuardProfile(const QString& id,int tab) {
     dialog->setProperty("editorOwnsScrolling",true);
     dialog->setWindowTitle(name);
     auto* layout=new QVBoxLayout(dialog);
-    layout->setContentsMargins(4,6,4,8);
+    WindowParts::dialogInsets(layout); 
     layout->setSpacing(10);
     auto* header=WindowParts::panel();
     auto* headerLayout=new QVBoxLayout(header);
-    headerLayout->setContentsMargins(14,10,14,10);
+    headerLayout->setContentsMargins(UiTheme::Spacing3,UiTheme::Spacing3,UiTheme::Spacing3,UiTheme::Spacing3);
     headerLayout->setSpacing(8);
     layout->addWidget(header);
     auto* status=textLabel("未连接");

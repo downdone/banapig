@@ -289,7 +289,7 @@ void MainWindow::editNodePreferences() {
     }
     const auto expected=controller_->nodePreferences(id),initial=expected.value("groups").toObject().value(group).toObject();
     auto* dialog=new TaskDialog(this); groupEditor_=dialog; dialog->setProperty("profileId",id); dialog->setProperty("groupName",group); dialog->setProperty("guardReject",true); dialog->setProperty("retainHiddenDraft",true); dialog->setAttribute(Qt::WA_DeleteOnClose); dialog->setObjectName("nodePreferencesDialog"); dialog->setWindowTitle("策略组设置 · "+group); dialog->resize(490,310);
-    auto* box=new QVBoxLayout(dialog); box->setContentsMargins(20,18,20,16); box->setSpacing(12);
+    auto* box=new QVBoxLayout(dialog); WindowParts::dialogInsets(box);  box->setSpacing(12);
     auto* label=new QLabel(group); label->setTextFormat(Qt::PlainText); label->setObjectName("sectionTitle"); box->addWidget(label);
     auto* form=new QFormLayout; form->setContentsMargins(0,0,0,0); form->setHorizontalSpacing(14); form->setVerticalSpacing(10);
     auto* url=new QLineEdit(initial.value("test_url").toString()); url->setObjectName("groupTestUrl"); url->setMaxLength(2048); url->setPlaceholderText("使用默认测试地址"); form->addRow("测速地址",url);

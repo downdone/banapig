@@ -1,3 +1,4 @@
+#include "WindowUiFactories.h"
 #include "app/AppController.h"
 #include "ProfileChangesDialog.h"
 #include "DialogDraftGuard.h"
@@ -59,7 +60,7 @@ ProfileChangesDialog::ProfileChangesDialog(AppController* controller, const QStr
     setObjectName("profileChangesDialog");
     setWindowTitle("候选版本变化");
     resize(720,510);
-    auto* layout = new QVBoxLayout(this);
+    auto* layout = new QVBoxLayout(this); WindowParts::dialogInsets(layout); 
 
     versions_ = new QLabel;
     versions_->setObjectName("versionChangesSummary");

@@ -350,7 +350,7 @@ QWidget* MainWindow::overviewPage() {
                                       const std::array<const char*,3>& fieldNames) {
         auto* card=WindowParts::panel();
         auto* layout=new QVBoxLayout(card);
-        layout->setContentsMargins(14,10,14,12);
+        layout->setContentsMargins(UiTheme::Spacing3,UiTheme::Spacing3,UiTheme::Spacing3,UiTheme::Spacing3);
         layout->setSpacing(7);
         auto* line=new QHBoxLayout;
         auto* icon=new QLabel;

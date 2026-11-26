@@ -81,7 +81,7 @@ ProxyEditorDialog::ProxyEditorDialog(AppController* controller,const QString& id
     const bool running=controller->state().ready&&controller->state().activeProfile==id;
     QString name; bool pending=false; for (const auto& profile:controller->profiles()) if (profile.id==id) { saved_=draft_=profile.proxyEdits; sourceExpected_={{"candidate",profile.candidate},{"active",profile.active}}; name=profile.name; editVersion_=running?profile.active:profile.candidate; pending=profile.active!=profile.candidate; }
     setAttribute(Qt::WA_DeleteOnClose); setObjectName("proxyEditorDialog"); setWindowTitle("节点与策略组 · "+name); resize(650,480);
-    auto* layout=new QVBoxLayout(this); layout->setContentsMargins(16,12,16,12); layout->setSpacing(10);
+    auto* layout=new QVBoxLayout(this); WindowParts::dialogInsets(layout);  layout->setSpacing(10);
     auto* note=new QLabel("更改会在保存并校验后生效"); note->setObjectName("proxyEditScope"); note->setProperty("secondary",true); note->setToolTip(running?(pending?"编辑当前运行版本；待应用更新保持不变。":"编辑当前运行版本；保存后会重载。"):"编辑已保存版本；保存后可手动使用。"); layout->addWidget(note);
     tabs_=new QTabWidget; nodes_=new EntriesListWidget; groups_=new EntriesListWidget; nodes_->setObjectName("editableNodes"); groups_->setObjectName("editableGroups");
     nodes_->setProperty("emptyHint","正在读取节点…"); groups_->setProperty("emptyHint","正在读取策略组…");
@@ -219,7 +219,7 @@ void ProxyEditorDialog::previewRemoval() {
     if (!list()->currentItem()||analyzing_) return;
     const auto name=list()->currentItem()->data(Qt::UserRole).toString(),kind=key(); const auto before=draft_; const auto ownDialerNote=kind=="nodes"&&before.value("dialers").toObject().contains(name)?QString(" 同时移除此节点自身的拨号覆盖。"):QString();
     auto* dialog=new TaskDialog(this); dialog->setAttribute(Qt::WA_DeleteOnClose); dialog->setObjectName("proxyRemovalDialog"); dialog->setWindowTitle("移除影响 · "+name); dialog->resize(560,400);
-    auto* layout=new QVBoxLayout(dialog); auto* summary=new QLabel("正在分析当前草稿的静态引用…"); summary->setTextFormat(Qt::PlainText); summary->setWordWrap(true); summary->setObjectName("proxyRemovalSummary"); layout->addWidget(summary);
+    auto* layout=new QVBoxLayout(dialog); WindowParts::dialogInsets(layout); auto* summary=new QLabel("正在分析当前草稿的静态引用…"); summary->setTextFormat(Qt::PlainText); summary->setWordWrap(true); summary->setObjectName("proxyRemovalSummary"); layout->addWidget(summary);
     auto* references=new QListWidget; references->setObjectName("proxyRemovalReferences"); references->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff); references->setTextElideMode(Qt::ElideRight); layout->addWidget(references,1);
     auto* boundary=new QLabel(QString("仅分析静态定义和已保存规则；最终保存仍检查全图并由内核校验。加入草稿不会修改运行配置。")+ownDialerNote); boundary->setTextFormat(Qt::PlainText); boundary->setWordWrap(true); boundary->setObjectName("proxyRemovalBoundary"); layout->addWidget(boundary);
     auto* actions=new QDialogButtonBox(QDialogButtonBox::Cancel); actions->button(QDialogButtonBox::Cancel)->setText("返回调整"); auto* stage=actions->addButton("加入移除草稿",QDialogButtonBox::AcceptRole); stage->setObjectName("stageProxyRemoval"); stage->setEnabled(false); layout->addWidget(actions);

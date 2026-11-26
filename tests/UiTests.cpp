@@ -1532,6 +1532,39 @@ private slots:
         QVERIFY2(ruleBody(QStringLiteral("QPushButton[buttonTier=\"secondary\"]"))
                      .contains(QStringLiteral("border-color: %1").arg(QString::fromUtf8(UiTheme::Track))),
                  "次操作轮廓必须用 track 色");
+
+        // S3 对话框内距（规范 §4）：对话框统一 12/16/12/16，由 WindowParts::dialogInsets 给出。
+        QWidget insetHost;
+        auto* insetLayout = new QVBoxLayout(&insetHost);
+        WindowParts::dialogInsets(insetLayout);
+        QCOMPARE(insetLayout->contentsMargins(),
+                 QMargins(UiTheme::Spacing3, UiTheme::Spacing4, UiTheme::Spacing3, UiTheme::Spacing4));
+        WindowParts::popupInsets(insetLayout);
+        QCOMPARE(insetLayout->contentsMargins(),
+                 QMargins(UiTheme::Spacing2, UiTheme::Spacing2, UiTheme::Spacing2, UiTheme::Spacing2));
+        for (const auto& dialogFile : {QStringLiteral("AppUpdateDialog.cpp"), QStringLiteral("BackupDialog.cpp"),
+                                       QStringLiteral("CoreUpdateDialog.cpp"), QStringLiteral("DnsDialog.cpp"),
+                                       QStringLiteral("GeoDataDialog.cpp"), QStringLiteral("HotkeysDialog.cpp"),
+                                       QStringLiteral("ImportDialog.cpp"), QStringLiteral("LocalBackupDialog.cpp"),
+                                       QStringLiteral("OutboundDialog.cpp"), QStringLiteral("ProxyEditorDialog.cpp"),
+                                       QStringLiteral("RemoteBackupDialog.cpp"), QStringLiteral("TaskWorkspace.cpp"),
+                                       QStringLiteral("TunDialog.cpp"), QStringLiteral("WebsiteTargetsDialog.cpp")}) {
+            QVERIFY2(readFile(dialogFile).contains(QStringLiteral("dialogInsets(")),
+                     qPrintable(dialogFile + QStringLiteral(" 未使用对话框内距 token")));
+        }
+        for (const auto& literal : {QStringLiteral("setContentsMargins(18,16,18,16)"), QStringLiteral("setContentsMargins(14,14,14,14)"),
+                                    QStringLiteral("setContentsMargins(16,16,16,14)"), QStringLiteral("setContentsMargins(16,12,16,12)"),
+                                    QStringLiteral("setContentsMargins(20,18,20,16)"), QStringLiteral("setContentsMargins(16,14,16,14)"),
+                                    QStringLiteral("setContentsMargins(12,8,12,12)"), QStringLiteral("setContentsMargins(14,10,14,10)"),
+                                    QStringLiteral("setContentsMargins(10,10,10,10)")}) {
+            for (const auto& dialogFile : {QStringLiteral("AppUpdateDialog.cpp"), QStringLiteral("BackupDialog.cpp"),
+                                           QStringLiteral("CoreUpdateDialog.cpp"), QStringLiteral("DnsDialog.cpp"),
+                                           QStringLiteral("ImportDialog.cpp"), QStringLiteral("ProxyEditorDialog.cpp"),
+                                           QStringLiteral("TunDialog.cpp")}) {
+                QVERIFY2(!readFile(dialogFile).contains(literal),
+                         qPrintable(dialogFile + QStringLiteral(" 仍写死对话框内距: ") + literal));
+            }
+        }
     }
 
     // H2：独立图标按钮（无文字或单符号）的可点击尺寸不得低于 32 DIP。
