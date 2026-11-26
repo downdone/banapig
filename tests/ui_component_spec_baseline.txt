@@ -56,11 +56,6 @@ C1|src/ui/MainWindowProxy.cpp|setContentsMargins|14,12,14,0|1
 C1|src/ui/MainWindowProxy.cpp|setContentsMargins|20,18,20,16|1
 C1|src/ui/MainWindowProxy.cpp|setHorizontalSpacing|14|1
 C1|src/ui/MainWindowProxy.cpp|setVerticalSpacing|10|1
-C1|src/ui/MainWindowSettings.cpp|setContentsMargins|0,0,0,10|1
-C1|src/ui/MainWindowSettings.cpp|setContentsMargins|0,0,10,3|1
-C1|src/ui/MainWindowSettings.cpp|setContentsMargins|12,10,12,5|1
-C1|src/ui/MainWindowSettings.cpp|setSpacing|10|1
-C1|src/ui/MainWindowSettings.cpp|setSpacing|6|2
 C1|src/ui/MainWindowState.cpp|setContentsMargins|16,14,16,14|1
 C1|src/ui/MainWindowState.cpp|setSpacing|10|1
 C1|src/ui/MainWindowWireGuard.cpp|setContentsMargins|0,7,0,7|1

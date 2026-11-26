@@ -102,7 +102,7 @@ QWidget* MainWindow::settingsPage() {
     // group() 建一张卡片并把「行容器」交回调用方。
     const auto editorGroup=[&column](const QString& title, const QString& name, QVBoxLayout*& rows) {
         auto* card = new QFrame; card->setObjectName("settingsGroup"); card->setProperty("settingsGroup", name); card->setAccessibleName(title);
-        auto* layout = new QVBoxLayout(card); layout->setContentsMargins(12, 10, 12, 5); layout->setSpacing(6);
+        auto* layout = new QVBoxLayout(card); layout->setContentsMargins(UiTheme::Spacing3, UiTheme::Spacing3, UiTheme::Spacing3, UiTheme::Spacing3); layout->setSpacing(UiTheme::Spacing2);
         auto* heading = new QLabel(title); heading->setObjectName("sectionTitle"); layout->addWidget(heading);
         rows = new QVBoxLayout; rows->setContentsMargins(0, 0, 0, 0); rows->setSpacing(0); layout->addLayout(rows);
         column->addWidget(card); return card;
@@ -137,7 +137,7 @@ QWidget* MainWindow::settingsPage() {
     testUrl_ = new QLineEdit; testUrl_->setObjectName("connectivityTestUrl"); testUrl_->setToolTip("手动 HTTP 连通测试，5 秒超时，不表示所有目的地址可用"); settingRow(networkRows,"节点延迟测试地址","仅用于手动延迟测试",testUrl_,true,{},UiIcons::Glyph::Gauge);
 
     // —— 内核与维护：内核路径/更新、高级开关、日志、工具与备份 ——
-    auto* coreRow = new QWidget; auto* coreLayout = new QHBoxLayout(coreRow); coreLayout->setContentsMargins(0,0,0,0); coreLayout->setSpacing(6); corePath_ = new QLineEdit; corePath_->setAccessibleName("mihomo 文件路径"); coreLayout->addWidget(corePath_,1); auto* browse=button("选择…",coreLayout); settingRow(coreRows,"mihomo 文件","应用后校验并安全重启",coreRow,true,{},UiIcons::Glyph::Folder);
+    auto* coreRow = new QWidget; auto* coreLayout = new QHBoxLayout(coreRow); coreLayout->setContentsMargins(0,0,0,0); coreLayout->setSpacing(UiTheme::Spacing2); corePath_ = new QLineEdit; corePath_->setAccessibleName("mihomo 文件路径"); coreLayout->addWidget(corePath_,1); auto* browse=button("选择…",coreLayout); settingRow(coreRows,"mihomo 文件","应用后校验并安全重启",coreRow,true,{},UiIcons::Glyph::Folder);
     connect(browse, &QPushButton::clicked, this, [this] { const auto path = QFileDialog::getOpenFileName(this, "选择可信 mihomo 文件", {}, "Executable (*.exe);;All files (*)"); if (!path.isEmpty()) corePath_->setText(path); });
     auto* coreUpdate=new QPushButton("管理…"); coreUpdate->setObjectName("manageCoreUpdate"); settingRow(coreRows,"内核更新","官方稳定版、本地预检与回退",coreUpdate,false,QStringLiteral("当前内核路径可在下方查看"),UiIcons::Glyph::Refresh); connect(coreUpdate,&QPushButton::clicked,this,[this] { showTool("core-update", {}, [this] { return new CoreUpdateDialog(controller_,this); }); });
     logLevel_ = new CompactComboBox; logLevel_->setFixedWidth(120); logLevel_->setObjectName("coreLogLevel"); for (const auto& option:QList<QPair<QString,QString>>{{"警告","warning"},{"信息","info"},{"错误","error"},{"调试","debug"},{"关闭日志","silent"}}) logLevel_->addItem(option.first,option.second); settingRow(coreRows,"日志等级","应用后校验并安全重启",logLevel_,false,{},UiIcons::Glyph::List);
@@ -167,7 +167,7 @@ QWidget* MainWindow::settingsPage() {
     column->addStretch(1);
 
     // 「应用网络设置 / 放弃修改」：只有需要重启内核的改动才会出现，位置固定在组末。
-    auto* actions=new QWidget; actions->setObjectName("settingsActions"); auto* actionsLayout=new QHBoxLayout(actions); actionsLayout->setContentsMargins(0,0,0,0); actionsLayout->setSpacing(10);
+    auto* actions=new QWidget; actions->setObjectName("settingsActions"); auto* actionsLayout=new QHBoxLayout(actions); actionsLayout->setContentsMargins(0,0,0,0); actionsLayout->setSpacing(UiTheme::Spacing2);
     settingsDraftHint_=new QLabel; settingsDraftHint_->setObjectName("settingsDraftHint"); settingsDraftHint_->setProperty("secondary",true); settingsDraftHint_->setSizePolicy(QSizePolicy::Ignored,QSizePolicy::Preferred); actionsLayout->addWidget(settingsDraftHint_,1);
     resetSettings_=button("取消",actionsLayout); resetSettings_->setObjectName("discardNetworkSettings"); connect(resetSettings_,&QPushButton::clicked,this,[this] { resetSettingsDraft(); returnToSettingsDirectory(); });
     auto* apply=button("保存并重启",actionsLayout); applySettings_=apply; apply->setObjectName("applySettings"); apply->setProperty("primary",true); mutations_ += {apply}; connect(apply,&QPushButton::clicked,this,&MainWindow::applySettings);
@@ -198,7 +198,7 @@ QWidget* MainWindow::settingsPage() {
     for (auto* combo:{logLevel_,ipv6Mode_,unifiedDelayMode_}) connect(combo,&QComboBox::currentIndexChanged,this,&MainWindow::updateActions);
     connect(mixedPort_,&QSpinBox::valueChanged,this,&MainWindow::updateActions); connect(corePath_,&QLineEdit::textChanged,this,&MainWindow::updateActions); connect(testUrl_,&QLineEdit::textChanged,this,&MainWindow::updateActions);
     settingsStack_=new QStackedWidget; settingsStack_->setObjectName("settingsTaskStack");
-    settingsDirectory_=new QWidget; settingsDirectory_->setObjectName("settingsDirectory"); auto* directory=new QVBoxLayout(settingsDirectory_); directory->setContentsMargins(0,0,0,10); directory->setSpacing(UiTheme::PanelGap);
+    settingsDirectory_=new QWidget; settingsDirectory_->setObjectName("settingsDirectory"); auto* directory=new QVBoxLayout(settingsDirectory_); directory->setContentsMargins(0,0,0,UiTheme::Spacing2); directory->setSpacing(UiTheme::PanelGap);
     using namespace PrototypeUi; using G=UiIcons::Glyph;
     auto* appearanceRows=group(directory,"常用");
     const auto choice=[this](QVBoxLayout* rows,const QString& name,const QString& title,G glyph,QComboBox* combo) {
@@ -275,7 +275,7 @@ QWidget* MainWindow::settingsPage() {
     connect(backButton,&QPushButton::clicked,this,&MainWindow::returnToSettingsDirectory);
     // The grouped directory owns search. Choosing a result can open its task.
     auto* root=new QWidget; root->setObjectName("settingsRoot"); auto* rootLayout=new QVBoxLayout(root); rootLayout->setContentsMargins(0,0,0,0); rootLayout->setSpacing(0);
-    auto* searchStrip=new QWidget; searchStrip->setObjectName("settingsSearchStrip"); auto* stripLayout=new QHBoxLayout(searchStrip); stripLayout->setContentsMargins(0,0,10,3); stripLayout->setSpacing(0);
+    auto* searchStrip=new QWidget; searchStrip->setObjectName("settingsSearchStrip"); auto* stripLayout=new QHBoxLayout(searchStrip); stripLayout->setContentsMargins(0,0,UiTheme::Spacing2,UiTheme::Spacing1); stripLayout->setSpacing(0);
     stripLayout->addWidget(locator,0,Qt::AlignRight); rootLayout->addWidget(searchStrip);
     auto* resultsBody=new QWidget(root);
     auto* resultsLayout=new QVBoxLayout(resultsBody);
