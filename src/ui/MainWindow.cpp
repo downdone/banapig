@@ -89,7 +89,8 @@ public:
     using QStyledItemDelegate::QStyledItemDelegate;
     void paint(QPainter* painter,const QStyleOptionViewItem& option,const QModelIndex& index) const override {
         const auto kind=navKindOfView(index.data(Qt::UserRole).toInt());
-        const QColor tint(kind==NavKind::Config?UiTheme::Success:kind==NavKind::Data?UiTheme::Warning:UiTheme::Brand);
+        // 一义一色：导航选中/徽标只用品牌强调色，不再用 Success/Warning 表达"类别"。
+        const QColor tint(UiTheme::Brand);
         const bool active=index.data(ActiveNavigationRole).toBool();
         const bool collapsed=option.widget&&option.widget->property("collapsedSidebar").toBool();
         const bool focus=option.state.testFlag(QStyle::State_HasFocus) && option.widget &&
