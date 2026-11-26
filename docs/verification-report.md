@@ -1,5 +1,23 @@
 # 验证报告
 
+## 视觉 token 批 W1–W6（2026-11-26）
+
+| 项 | commit | 内容 | 验证 |
+|---|---|---|---|
+| W1 | `3af27a3` | 恢复卡片 1px 结构边框（delete `panel{border:none}`；@PanelBorder=1px @Border；border `#e0e1e7→#d8dae1`） | 卡片边缘像素断言 |
+| W2 | `0c836a1` | 卡片/面板圆角 8→12；委托手绘 6/5→8；嵌套角 `outer−inset` 落回四档（8−3→4） | `cardRadiusUsesMenuTierAndNests` |
+| W3/W6 | `1b6b046` | brand/primary/focus 四套配色拆分为三色（light primary `#0055b4`、focus `#0050a8`；dark `#4a9eff`/`#9cc7ff`；HC 同步）；主按钮焦点统一 @Focus；separator `#eceef2→#e4e6ed`；页签选中改 `@Window+1px @Border` | `colourRolesAreDistinct` + 对比度计算 |
+| W4 | `1b6b046` | `artworkSurface` 按明暗取值（dark `#2b2b30`，消除 13.79:1 白块）；dark selection `#2b4257→#26496b`；dark primaryPressed `#5aa8ff`（保证 onPrimary 对比 6.6） | `colourRolesAreDistinct` + 暗色断言 |
+| W5 | `4fdd14e` | 导航徽标/选中不再用 Success/Warning 编码类别，统一 Brand | 像素/委托断言 |
+
+**对比度（计算值）**：light onPrimary/primary 7.10、focus/window 7.74、brand/selection 4.65；dark onPrimary/primary 5.93、focus/window 9.74、brand/selection 4.64、selection/hover 1.32。
+
+**既有测试健壮性修复**：`disabledControlsUseDisabledColour` 原依赖 9pt 字形实色像素，在 `scripts/test.ps1` 注入 `QT_QPA_FONTDIR` 时会失败；改为 20pt 探针后，**有/无字体目录两种环境均通过**。
+
+**门禁**：`ui_colours` 0、`visual_token_index` 0、`ui_state_matrix` 0、`ui_component_spec` 0 新增、`qss_selector_contract` 0。
+
+**说明**：W3/W4/W6 合并为一个提交（同一批文件互有交叉：QSS 同时承载焦点与页签两处规则），W1/W2/W5 各自独立提交。
+
 ## 导航与总览改造 · 批 3/4（2026-11-26）
 
 **批 3 `1526911`（+集成修正 `3ec5867`）**：独立短提示位 `transientNotice`（代次计数防竞态，2s 清除）；重复导航/提交中导航/提交中关闭均有提示；`navigate()` 焦点迁移到页面首控件；QToolButton 支持 Return；TaskWorkspace 支持 Esc 且关闭后焦点恢复；托盘"显示主窗口"改纯 show（不重置任务栈）；轻量重开期间提示"正在恢复界面…"。
@@ -9,7 +27,7 @@
 **已知偏差（登记，不掩盖）**
 1. 代理 `linkStates().lastError` 目前恒空（domain 只填隧道），总览先读投影、为空回退 `state.lastError`；需 app/domain 批补字段后收敛。
 2. 隧道「重试清理」调用 `disconnectWireGuard()`，用例只断言原因/按钮/不改变导航；命令级断言需 app 层测试缝。
-3. `disabledControlsUseDisabledColour` 在注入 `QT_QPA_FONTDIR=C:\Windows\Fonts` 时会失败（9pt 中文字形无实心 Ink 像素），属既有测试对字体环境脆弱，非本批引入；待测试健壮性批修复。
+3. `disabledControlsUseDisabledColour` 在注入 `QT_QPA_FONTDIR=<local-path>` 时会失败（9pt 中文字形无实心 Ink 像素），属既有测试对字体环境脆弱，非本批引入；待测试健壮性批修复。
 4. 卡片边框/圆角留待视觉 token 批（W1/W2）。
 
 **架构基线**：`dddbc63` 刷新 `source_files 332→334`、`source_lines 28104→28436`、`cross_module_edges 334→337`，属新增 `OverviewProjection` 的快照增长；债务类指标未上升。

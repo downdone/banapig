@@ -1405,8 +1405,11 @@ private slots:
         const auto ink = QColor(UiTheme::Ink).name();
         const auto disabled = QColor(UiTheme::Disabled).name();
 
+        // 大字号：确保字形核心有实色像素，断言不依赖字体 hinting/字体目录（test.ps1 会注入 QT_QPA_FONTDIR）。
+        const auto enlarge=[ ](QWidget* widget) { QFont font=widget->font(); font.setPointSizeF(20); widget->setFont(font); };
         ElidedLabel label(QStringLiteral("禁用态文案样本"));
-        label.resize(160, 24);
+        enlarge(&label);
+        label.resize(240, 40);
         label.show();
         QCoreApplication::processEvents();
         QCOMPARE(textColour(label.grab().toImage(), QRect()), ink);
@@ -1415,8 +1418,9 @@ private slots:
         QCOMPARE(textColour(label.grab().toImage(), QRect()), disabled);
 
         WindowParts::MenuPushButton button(QStringLiteral("菜单项"));
+        enlarge(&button);
         button.setMenu(new QMenu(&button));
-        button.resize(140, 28);
+        button.resize(200, 40);
         button.show();
         QCoreApplication::processEvents();
         QCOMPARE(textColour(button.grab().toImage(), QRect(12,4,82,20)), ink);
