@@ -113,8 +113,9 @@ QString styleSheet() {
     sheet.replace("@SectionPoints",points(SectionPoints));
     sheet.replace("@ValuePoints",points(ValuePoints));
     sheet.replace("@TitlePoints",points(TitlePoints));
-    sheet.replace("@PanelBorder",high?QString("1px solid ")+Border:QStringLiteral("none"));
-    sheet.replace("@SummaryBorder",high?QString(Border):QStringLiteral("transparent"));
+    // 卡片/摘要卡的结构边框在四套外观下都必须是真实 1px：浅色与高对比都不再回落 none/transparent。
+    sheet.replace("@PanelBorder",QStringLiteral("1px solid ")+Border);
+    sheet.replace("@SummaryBorder",Border);
     sheet.replace("@RadiusSmall",QString::number(design::ShadowrocketStyle::radius.small));
     sheet.replace("@RadiusControl",QString::number(design::ShadowrocketStyle::radius.control));
     sheet.replace("@RadiusRow",QString::number(design::ShadowrocketStyle::radius.control));

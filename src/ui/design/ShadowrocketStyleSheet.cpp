@@ -50,7 +50,6 @@ QString templateStyleSheet() {
         QToolButton#browseGroup:hover { background: @Hover; }
         QToolButton[prototypeIcon="true"]:hover { background: @Hover; }
         QWidget#settingsCanvas, QWidget#settingsDirectory, QWidget#profileDetailsPage { background: @Window; }
-        QFrame#panel { border: none; }
         QFrame#homeControlCard { border: @PanelBorder; border-radius: @RadiusRow; }
         QFrame#homeControlSeparator { background: @Separator; border: none; margin-left: @SpaceOpticalSeparatorInset; }
         QLabel#taskTitle { font-size: @TitlePoints; font-weight: 600; }

@@ -80,6 +80,14 @@ public:
 };
 double luminance(QColor color) { const auto channel=[](double x) { return x<=.04045?x/12.92:std::pow((x+.055)/1.055,2.4); }; return .2126*channel(color.redF())+.7152*channel(color.greenF())+.0722*channel(color.blueF()); }
 double contrast(const char* foreground,const char* background) { const double a=luminance(QColor(foreground)),b=luminance(QColor(background)); return (qMax(a,b)+.05)/(qMin(a,b)+.05); }
+// 取展开后样式表里某个选择器对应的声明块；找不到时返回空串，让断言给出可读失败。
+QString styleRule(const QString& sheet,const QString& selector) {
+    const int at=sheet.indexOf(selector);
+    if (at<0) return {};
+    const int open=sheet.indexOf('{',at);
+    const int close=open<0?-1:sheet.indexOf('}',open);
+    return open<0||close<0?QString{}:sheet.mid(open+1,close-open-1).trimmed();
+}
 int freePort() { return isolatedListenerPort(); }
 void save(QWidget* widget,const QString& name) { const auto output=qEnvironmentVariable("MLASH_UI_SCREENSHOTS"); if (!output.isEmpty()) { QVERIFY(QDir().mkpath(output)); QVERIFY(widget->grab().save(output+"/"+name+".png")); } }
 }
@@ -332,6 +340,34 @@ private slots:
         for (const auto& entry:files) { const auto object=entry.toObject(); const auto id=object.value("id").toString(); QVERIFY(!unique.contains(id)); unique.insert(id); QVERIFY(!UiIcons::service(id).isNull()); QFile asset(":/services/"+id+".png"); QVERIFY(asset.open(QIODevice::ReadOnly)); QCOMPARE(QString::fromLatin1(QCryptographicHash::hash(asset.readAll(),QCryptographicHash::Sha256).toHex()),object.value("sha256").toString()); QImage image; QVERIFY(image.loadFromData(asset.seek(0)?asset.readAll():QByteArray{})); QCOMPARE(image.size(),QSize(96,96)); }
         QVERIFY(!UiIcons::service("not-a-service").isNull());
         QVERIFY(UiIcons::service("not-a-service").pixmap(24,24).toImage()!=UiIcons::service("youtube").pixmap(24,24).toImage());
+    }
+    // W1：内容区卡片必须重新长出 1px 结构边框；@PanelBorder/@SummaryBorder 不得再回落 none/transparent。
+    void cardPanelsKeepStructuralBorder() {
+        for (const auto scheme:{Qt::ColorScheme::Light,Qt::ColorScheme::Dark}) for (bool high:{false,true}) {
+            UiTheme::applyAppearance(scheme,high);
+            const bool dark=scheme==Qt::ColorScheme::Dark;
+            const QString sheet=UiTheme::styleSheet();
+            const QString border=QString::fromLatin1(UiTheme::Border);
+            if (!high) QCOMPARE(border,QString(dark?"#3a3a40":"#d8dae1"));
+            QVERIFY2(!sheet.contains(QStringLiteral("QFrame#panel { border: none; }")),
+                     "QFrame#panel 不得再用 border:none 盖掉结构边框");
+            for (const auto& selector:{QStringLiteral("QFrame#panel"),QStringLiteral("QFrame[summaryCard=\"true\"]"),
+                     QStringLiteral("QFrame#homeControlCard"),QStringLiteral("QFrame#settingsGroup"),
+                     QStringLiteral("QFrame#trafficChart"),QStringLiteral("QFrame#backupForm"),
+                     QStringLiteral("QFrame#profileImportGroup"),QStringLiteral("QFrame#overview"),
+                     QStringLiteral("QFrame#proxyReadStatus")}) {
+                const auto rule=styleRule(sheet,selector);
+                QVERIFY2(!rule.isEmpty(),qUtf8Printable(selector+" 缺少样式规则"));
+                QVERIFY2(rule.contains(QStringLiteral("1px solid ")+border),
+                         qUtf8Printable(QString("%1 的边框不是 1px solid %2：%3").arg(selector,border,rule)));
+            }
+            // 像素级：真实 QFrame#panel 的左缘必须落在 Border 上，而非退回卡片底色。
+            QFrame panel; panel.setObjectName("panel"); panel.setAttribute(Qt::WA_StyledBackground,true);
+            panel.resize(120,60); panel.show(); QCoreApplication::processEvents();
+            const QImage image=panel.grab().toImage();
+            QCOMPARE(image.pixelColor(0,image.height()/2),QColor(UiTheme::Border));
+            panel.hide();
+        }
     }
     void themeChangesPreserveDraftAndPopupFirstFrame() {
         QTemporaryDir dir; AppController controller(dir.path(),true,nullptr,std::make_shared<ReviewPlatform>()); QSignalSpy init(&controller,&AppController::initialized); controller.initialize(); QTRY_COMPARE(init.size(),1); MainWindow window(&controller); window.show(); window.setPage(6); QCOMPARE(window.page(),6); auto* port=window.findChild<QSpinBox*>("mixedPort"); const int draft=port->value()+1; port->setValue(draft);

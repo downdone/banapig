@@ -29,14 +29,14 @@ inline constexpr const char* scheduleFill(bool dark) { return dark ? "#173b29" :
 inline constexpr Colors light{
     "#ffffff","#f3f4f6","#f6f6f8",
     "#1c1c1e","#5d5d66","#989ca5",
-    "#e0e1e7","#eceef2","#0063cf","#dfe9f8",
+    "#d8dae1","#eceef2","#0063cf","#dfe9f8",
     "#0063cf","#ffffff","#e9ebf0","#0063cf",
     "#f2f3f6","#dadde4","#005bbb",
     "#236e46","#945000","#b92330","#787883",artworkSurface,"#248a3d"};
 inline constexpr Colors dark{
     "#1c1c1e","#171719","#252527",
     "#f2f2f7","#b7b7c2","#6f7580",
-    "#424249","#383840","#83baff","#2b4257",
+    "#3a3a40","#383840","#83baff","#2b4257",
     "#83baff","#102038","#34343a","#83baff",
     "#2b2b30","#41414a","#90c5ff",
     "#83d6aa","#ffc18c","#ff9ca4","#8b8b97",artworkSurface,"#32d45a"};
