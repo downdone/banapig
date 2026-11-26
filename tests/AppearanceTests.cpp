@@ -301,6 +301,22 @@ private slots:
         QTRY_VERIFY(window.isVisible()); QTest::qWait(120);
         save(&window,"window-chrome-native");
     }
+    // W3/W4：brand/primary/focus 必须是三个不同色；暗色 artwork 底不得沿用浅色亮值。
+    void colourRolesAreDistinct() {
+        for (const bool dark : {false, true}) for (const bool high : {false, true}) {
+            UiTheme::applyAppearance(dark ? Qt::ColorScheme::Dark : Qt::ColorScheme::Light, high);
+            const QColor brand(UiTheme::Brand), primary(UiTheme::Primary), focus(UiTheme::Focus);
+            QVERIFY2(brand != primary, "brand 与 primary 同值");
+            QVERIFY2(primary != focus, "primary 与 focus 同值");
+            QVERIFY2(brand != focus, "brand 与 focus 同值");
+            if (!high) {
+                const QColor artwork(UiTheme::ArtworkSurface);
+                if (dark) QVERIFY2(artwork.lightness() < 100, "暗色 artwork 底仍是浅色");
+            }
+        }
+        UiTheme::applyAppearance(Qt::ColorScheme::Light, false);
+    }
+
     void semanticContrastAndArtwork() {
         for (const auto scheme:{Qt::ColorScheme::Light,Qt::ColorScheme::Dark}) for (bool high:{false,true}) {
             UiTheme::applyAppearance(scheme,high);
@@ -310,7 +326,7 @@ private slots:
             QCOMPARE(QColor(UiTheme::Surface),QColor(dark?"#252527":"#f6f6f8"));
             if (!high) {
                 QCOMPARE(QColor(UiTheme::Brand),QColor(dark?"#83baff":"#0063cf"));
-                QCOMPARE(QColor(UiTheme::Selection),QColor(dark?"#2b4257":"#dfe9f8"));
+                QCOMPARE(QColor(UiTheme::Selection),QColor(dark?"#26496b":"#dfe9f8"));
             }
             // Apple 色彩规范：装饰分隔线必须比结构边框更淡，且两槽不能同值。
         QVERIFY2(QColor(UiTheme::Separator) != QColor(UiTheme::Border), "separator 与 border 同色");

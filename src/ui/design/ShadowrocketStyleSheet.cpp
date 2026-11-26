@@ -156,7 +156,7 @@ QPushButton, QToolButton { min-height: @ControlMinimum; padding: @SpaceOpticalTe
         QPushButton[primary="true"]:enabled, QToolButton[primary="true"]:enabled, QPushButton[visualPrimary="true"]:enabled { background: @Primary; color: @OnPrimary; border-color: @Primary; font-weight: 600; }
         QPushButton[primary="true"]:hover:enabled, QToolButton[primary="true"]:hover:enabled, QPushButton[visualPrimary="true"]:hover:enabled { background: @PrimaryPressed; }
         QPushButton[primary="true"]:pressed:enabled, QToolButton[primary="true"]:pressed:enabled, QPushButton[visualPrimary="true"]:pressed:enabled { background: @PrimaryPressed; border-color: @Focus; }
-        QPushButton[primary="true"][keyboardFocus="true"]:focus:enabled, QToolButton[primary="true"][keyboardFocus="true"]:focus:enabled, QPushButton[visualPrimary="true"][keyboardFocus="true"]:focus:enabled { border-color: @OnPrimary; }
+        QPushButton[primary="true"][keyboardFocus="true"]:focus:enabled, QToolButton[primary="true"][keyboardFocus="true"]:focus:enabled, QPushButton[visualPrimary="true"][keyboardFocus="true"]:focus:enabled { border-color: @Focus; }
         QPushButton:checked, QToolButton:checked { background: @Selection; color: @Brand; border-color: @Brand; }
         QLineEdit, QComboBox, QSpinBox { min-height: @ControlMinimum; padding: @SpaceOpticalText @Space2; border: 1px solid @Track; border-radius: @RadiusControl; background: @Surface; }
         QLineEdit[keyboardFocus="true"]:focus, QComboBox[keyboardFocus="true"]:focus, QSpinBox[keyboardFocus="true"]:focus { border: 1px solid @Focus; }
@@ -181,7 +181,7 @@ QPushButton, QToolButton { min-height: @ControlMinimum; padding: @SpaceOpticalTe
         QTabWidget::pane { background: @Surface; border: none; border-radius: @RadiusControl; }
         QTabBar { background: @Control; border-radius: @RadiusControl; }
         QTabBar::tab { padding: @SpaceOpticalCompact @Space3; margin: @SpaceHairline; min-height: 18px; background: transparent; color: @Secondary; border: 1px solid transparent; border-radius: @RadiusSmall; }
-        QTabBar::tab:selected { background: @Surface; color: @Ink; font-weight: 600; }
+        QTabBar::tab:selected { background: @Window; color: @Ink; border: 1px solid @Border; font-weight: 600; }
         QTabBar::tab:hover:!selected { background: @Hover; }
         QTabBar[keyboardFocus="true"]::tab:selected { border-color: @Focus; }
         QTabBar[engineTabs="true"] { background: transparent; }

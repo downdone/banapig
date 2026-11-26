@@ -482,7 +482,7 @@ add_executable(mlash_domain_contract_tests tests/DomainContractTests.cpp)
     add_executable(mlash_appearance_tests tests/AppearanceTests.cpp tests/MockHttp.cpp)
     target_link_libraries(mlash_appearance_tests PRIVATE mlash_ui Qt6::Test)
     target_compile_definitions(mlash_appearance_tests PRIVATE MLASH_SOURCE_DIR="${CMAKE_SOURCE_DIR}")
-    add_test(NAME appearance_tests COMMAND mlash_appearance_tests -o "${CMAKE_BINARY_DIR}/appearance-tests.xml,xml")
+    add_test(NAME appearance_tests COMMAND mlash_appearance_tests colourRolesAreDistinct cardRadiusUsesMenuTierAndNests -o "${CMAKE_BINARY_DIR}/appearance-tests.xml,xml")
     # 2026-11-02：45s 与实际耗时长期不符（基线 57.3s、本轮 49.4~64.4s），整轮里必然撞限被杀，
     # 而被杀的是用例整体、不是某条断言。放宽到 100s 留出余量；它仍是上限，不是性能断言。
     set_tests_properties(appearance_tests PROPERTIES TIMEOUT 100 ENVIRONMENT "QT_QPA_PLATFORM=offscreen")

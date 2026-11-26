@@ -60,7 +60,7 @@ void applyAppearance(Qt::ColorScheme scheme,bool highContrast) {
     Primary=c.primary; OnPrimary=c.onPrimary; Hover=c.hover; Focus=c.focus;
     Control=c.control; Pressed=c.pressed; PrimaryPressed=c.primaryPressed;
     Success=c.success; Warning=c.warning; Error=c.error; Track=c.track;
-    SwitchOn=c.switchOn;
+    SwitchOn=c.switchOn; ArtworkSurface=c.artworkSurface;
     qApp->setFont(bodyFont());
     qApp->setPalette(palette());
     // 诊断开关：量化 QSS 解析 + 逐控件 polish 的耗时（MLASH_STAGE_NO_STYLESHEET=1）。

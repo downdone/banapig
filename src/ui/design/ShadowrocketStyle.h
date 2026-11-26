@@ -22,38 +22,37 @@ static_assert(radius.small < radius.control && radius.control < radius.menu &&
               radius.menu < radius.panel, "圆角四档必须严格递增");
 inline constexpr Typography typography{10.5,10.5,9, 13,11.5,15,13, 9};
 inline constexpr int brandPoints=16;
-inline constexpr const char* artworkSurface="#f2f3f6";
 inline constexpr const char* scheduleFill(bool dark) { return dark ? "#173b29" : "#def3e6"; }
 
 // Daymark DesignTokens colors, mapped to the existing Mlash widget roles.
 inline constexpr Colors light{
     "#ffffff","#f3f4f6","#f6f6f8",
     "#1c1c1e","#5d5d66","#989ca5",
-    "#d8dae1","#eceef2","#0063cf","#dfe9f8",
-    "#0063cf","#ffffff","#e9ebf0","#0063cf",
-    "#f2f3f6","#dadde4","#005bbb",
-    "#236e46","#945000","#b92330","#787883",artworkSurface,"#248a3d"};
+    "#d8dae1","#e4e6ed","#0063cf","#dfe9f8",
+    "#0055b4","#ffffff","#e9ebf0","#0050a8",
+    "#f2f3f6","#dadde4","#004a9e",
+    "#236e46","#945000","#b92330","#787883","#f2f3f6","#248a3d"};
 inline constexpr Colors dark{
     "#1c1c1e","#171719","#252527",
     "#f2f2f7","#b7b7c2","#6f7580",
-    "#3a3a40","#383840","#83baff","#2b4257",
-    "#83baff","#102038","#34343a","#83baff",
-    "#2b2b30","#41414a","#90c5ff",
-    "#83d6aa","#ffc18c","#ff9ca4","#8b8b97",artworkSurface,"#32d45a"};
+    "#3a3a40","#383840","#83baff","#26496b",
+    "#4a9eff","#102038","#34343a","#9cc7ff",
+    "#2b2b30","#41414a","#5aa8ff",
+    "#83d6aa","#ffc18c","#ff9ca4","#8b8b97","#2b2b30","#32d45a"};
 inline constexpr Colors highContrastLight{
     "#ffffff","#f3f4f6","#f6f6f8",
     "#1c1c1e","#484a50","#989ca5",
     "#626772","#9fa5b0","#004ca8","#d9e8ff",
-    "#004ca8","#ffffff","#e4e6ea","#004ca8",
-    "#f2f3f6","#d5d8df","#004ca8",
-    "#236e46","#945000","#b92330","#626772",artworkSurface,"#248a3d"};
+    "#003f88","#ffffff","#e4e6ea","#002f66",
+    "#f2f3f6","#d5d8df","#003572",
+    "#236e46","#945000","#b92330","#626772","#f2f3f6","#248a3d"};
 inline constexpr Colors highContrastDark{
     "#1c1c1e","#171719","#252527",
     "#f2f2f7","#ced2da","#6f7580",
     "#a4afbe","#77808d","#a7ceff","#2f4c72",
-    "#a7ceff","#102038","#3a3a42","#a7ceff",
-    "#2b2b30","#47474f","#a7ceff",
-    "#83d6aa","#ffc18c","#ff9ca4","#a4afbe",artworkSurface,"#32d45a"};
+    "#7fb6ff","#102038","#3a3a42","#cfe4ff",
+    "#2b2b30","#47474f","#8fc0ff",
+    "#83d6aa","#ffc18c","#ff9ca4","#a4afbe","#2b2b30","#32d45a"};
 
 constexpr const Colors& colors(bool isDark, bool highContrast) {
     if (highContrast) return isDark ? highContrastDark : highContrastLight;
