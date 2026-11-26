@@ -101,7 +101,7 @@
 任何间距调用只允许引用 token，不再允许裸数字（门禁 C1 已收紧到"只认 4 网格 + token"）。
 
 > 现有 token（2026-11-26 已落地）：`geometry.contentInset=16`、`contentTop=12`、`panelInset=12`、`panelGap=8`、`sidebarInset=12`、`sidebarGap=2`、`topbarHorizontalInset=16`、`topbarActionGap=4`。
-> 页面留白与侧栏内距已进入 4 网格；`Spacing1..Spacing6` 与 QSS `@Space1..@Space6` 已提供，但**尚未有消费者**（S3 迁移时接入）。
+> 页面留白与侧栏内距已进入 4 网格；`Spacing1..Spacing6` 与 QSS `@Space1..@Space6` 已被广泛消费（S3 迁移完成）。
 
 ### 1.4 尺寸与高度（`design::Geometry` 与派生）
 
@@ -321,7 +321,7 @@ QGrid 仅 1 处（`WebsiteTestsPage` 卡片网格，正是二维网格的正确�
 | 边距/间距调用 | 262 次，其中纯零重置 113 | 纯零只允许 Row/委托 |
 | **非网格字面量** | **0**（审计起点 174；全部改为 token） | 0（门禁 C1 咬新增） |
 | `setFixed*` | 70 次，**70 次全部用 token 或表达式**，字面量 0 | 0 |
-| QSS | `font-size` 29/29 token；`padding/margin` 已全部 token 化（C1Q=0）；余 74 个 px 为 1px 描边/边框与圆角（2 处 border-radius 数字） | 描边与圆角允许 |
+| QSS | `font-size` 29/29 token；`padding/margin` 中 **9 条仍为字面声明但落在 4 网格上**（如 `padding:8px`、`margin:8px`、`padding-left:4px`），门禁放行；C1Q 违例 0；px 总数 **74**，其余为 1px 描边/边框与 2 处 `border-radius` 数字 | 描边与圆角允许；网格内字面量属可选优化 |
 | 直接设字体 | `setFont` 23、`setPointSizeF` 3、`setPixelSize` 1 | 只允许 `UiTheme` 内部设置；控件内禁止 |
 | QSS `px` 数值 | 116 处（font-size 已 29/29 token） | 间距/尺寸逐步 token 化 |
 | 布局类 | QVBox 137/QHBox 105/QGrid 1/QForm 19/QStacked 8/QSplitter 1/QScrollArea 13/QTab 6 | 保持；新增页面按 §3 选择 |

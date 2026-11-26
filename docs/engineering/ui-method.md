@@ -63,7 +63,7 @@
 | 指标 | 怎么量 | Mlash 基线（出处） |
 |---|---|---|
 | 间距/边距 | 扫描 `setContentsMargins/setSpacing` 取值分布 | 262 次调用，纯零 113，非网格 0（已清零）（迁移前 174；`ui-component-specification.md` §8） |
-| 固定尺寸 | 扫描 `setFixed*/setMinimum*/setMaximum*` | 82 次；7 处 `setFixedHeight(1)` 做分隔线（同上） |
+| 固定尺寸 | 扫描 `setFixed*/setMinimum*/setMaximum*` | 70 次；7 处 `setFixedHeight(1)` 做分隔线（同上） |
 | 字号/字体 | 代码设字号 + QSS 字号是否走 token | QSS 字号 29/29 token 化；直接 `setFont` 23 处（同上） |
 | 布局类型 | 统计 `Q*Layout/QScrollArea/QStackedWidget` 构造 | QVBox 137/QHBox 105/QGrid 1/QForm 19/QStacked 8/QSplitter 1/QScrollArea 13/QTab 6（同上） |
 | 颜色 | 解析调色板算 WCAG 对比度 + 运行期色值断言，均按控件自身背景 | 正文 17.01/15.76，交互边界 4.36/4.04，分隔线 1.16/1.08（`ui-component-specification.md` §1.1） |

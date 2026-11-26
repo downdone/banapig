@@ -4,11 +4,12 @@
 判据
 ----
 C1 **间距网格**：`setContentsMargins/setSpacing/...` 的整数字面量必须落在
-   {0,4,8,12,16,24,32}；1/2 仅允许用于 hairline 补偿（白名单）。
+   {0,4,8,12,16,24,32}；hairline 与行内密度必须引用 token，不保留数字白名单。
 C2 **控件内禁止直接设字体**：`src/ui` 除 `UiTheme.cpp` 外不得出现
    `setPointSizeF` / `setPixelSize`；`setFont` 仅允许 UiTheme 与白名单。
-C3 **尺寸须来自 token**：`setFixedWidth/Height/Size` 的数字字面量必须来自 token
-   或白名单（{1} 分隔线；图标档位 14/16/18/22 允许，但应优先 token）。
+C3 **尺寸须来自 token**：`setFixedWidth/Height/Size` 不允许任何数字字面量，必须引用 token 或表达式。
+C4 **QSS token 覆盖率**：QSS 中出现的每个 `@Token` 必须在 `UiTheme.cpp` 有替换，
+   否则整条规则会静默失效。
 
 棘轮
 ----
@@ -131,6 +132,22 @@ def fixed_violations(files: dict[str, str]) -> Counter[str]:
     return found
 
 
+QSS_TOKEN = re.compile(r"@[A-Za-z0-9_]+")
+REPLACE_TOKEN = re.compile(r'\.replace\("(@[A-Za-z0-9_]+)"')
+
+
+def qss_token_violations() -> Counter[str]:
+    """QSS 里出现的每个 @Token 都必须有替换，否则规则静默失效（C4）。"""
+    qss = QSS_SOURCE.read_text(encoding="utf-8", errors="replace")
+    theme = (UI_DIR / "UiTheme.cpp").read_text(encoding="utf-8", errors="replace")
+    used = set(QSS_TOKEN.findall(qss))
+    replaced = set(REPLACE_TOKEN.findall(theme))
+    found: Counter[str] = Counter()
+    for token in sorted(used - replaced):
+        found[f"C4|src/ui/design/ShadowrocketStyleSheet.cpp|{token}"] += 1
+    return found
+
+
 def collect() -> Counter[str]:
     files = sources()
     result: Counter[str] = Counter()
@@ -138,6 +155,7 @@ def collect() -> Counter[str]:
     result.update(font_violations(files))
     result.update(fixed_violations(files))
     result.update(qss_spacing_violations())
+    result.update(qss_token_violations())
     return result
 
 
@@ -217,6 +235,15 @@ def self_test() -> int:
             return 1
     if not spacing:
         print("自检失败：自检样本没有产生违例")
+        return 1
+    ghost_qss = "QLabel#x { color: @GhostTokenZzz; }"
+    used = set(QSS_TOKEN.findall(ghost_qss))
+    replaced = set(REPLACE_TOKEN.findall('.replace("@Ink", x);'))
+    if not (used - replaced):
+        print("自检失败：C4 未识别未替换的 token")
+        return 1
+    if qss_token_violations():
+        print("自检失败：真实 QSS 存在未替换 token")
         return 1
     print("UI component spec self-test: OK")
     return 0

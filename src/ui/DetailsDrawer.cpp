@@ -78,7 +78,7 @@ QLabel* DetailsDrawer::addKeyValue(const QString& key, const QString& value) {
     row->setObjectName("drawerKeyValue");
     auto* layout = new QHBoxLayout(row);
     // 光学补偿：键值行上下各 6px，让单行文本在行内垂直居中；6 不在 4 网格，
-    // 改成 4 或 8 会改变两行文本的视觉行距，因此作为登记例外保留在门禁基线。
+    // 改成 4 或 8 会改变两行文本的视觉行距，因此作为已改为具名 token（见 UiTheme::InlineGap/Optical*）。
     layout->setContentsMargins(0,UiTheme::InlineGap1,0,UiTheme::InlineGap1);
     layout->setSpacing(UiTheme::InlineGap2);
     auto* keyLabel = new QLabel(key);

@@ -203,7 +203,7 @@ QWidget* MainWindow::tunnelPage() {
     auto* header=new QWidget;
     auto* headerLine=new QHBoxLayout(header);
     // 光学补偿：面板内标题行上下各 7px，与 22px 图标列一起把行高对齐到控件行；
-    // 7 不在 4 网格，改成 8 会撑高首个表单行，因此作为登记例外保留在门禁基线。
+    // 7 不在 4 网格，改成 8 会撑高首个表单行，因此作为已改为具名 token（见 UiTheme::OpticalRow）。
     headerLine->setContentsMargins(0,UiTheme::OpticalRow,0,UiTheme::OpticalRow);
     auto* icon=new QLabel;
     icon->setFixedSize(design::ShadowrocketStyle::icons.large,design::ShadowrocketStyle::icons.large);
