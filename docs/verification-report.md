@@ -1,6 +1,6 @@
 # 验证报告
 
-## DPI 修复实施（2026-11-26，3 个修复提交 + 1 个文档提交）
+## DPI 修复实施（2026-11-26，5 个提交：3 修复 + 1 文档 + 1 测试拆分）
 
 按 `docs/design/dpi-fix-plan.md` 的复核后方案实施，采用**更小的最优解**（不迁移 22 处 QLabel）。
 
@@ -10,10 +10,10 @@
 | 2 | `ec03f73` | 弹层边框 `0.5/devicePixelRatioF()`；`UiHairline` 注释更正（125% 交替） | `popupBorderStaysOneDevicePixel`：覆盖率 1.5 → 1.0 |
 | 3 | `f6eb2f1` | 状态点按 `devicePixelRatioF()`；`StatusShape` 删默认 dpr；保持 `websiteMark` 24 DIP | `ui_components`/`status_shape_tests` PASS |
 
-**关键前提修订**：Qt 6.10 的 `QLabel::setPixmap` 内部存 `QIcon`+逻辑尺寸，绘制时按 app DPR 解析，因此
-22 处 label 位图在窗口所在屏 DPR 变化时会由 `paintEvent` 按控件 DPR 重新取图（`QLabel::pixmap()` 访问器才用 app DPR）；真正需要重设的是持久 QIcon 副本（已补 5 处）。
+**关键前提修订**：Qt 6.10 的 `QLabel::setPixmap` 内部存 `QIcon`+逻辑尺寸，`paintEvent` 按控件 DPR 取图，因此
+22 处 label 位图在窗口所在屏 DPR 变化时由 `paintEvent` 按控件 DPR 重新取图（`QLabel::pixmap()` 访问器才用 app DPR）；真正需要重设的是持久 QIcon 副本（已补 5 处）。
 
-**测试口径变化**：`ui_components` 的测试环境固定 `QT_SCALE_FACTOR=1.5`（改动前二进制验证 40+ 存量用例在该缩放下全绿）；
+**测试口径变化**：4 条 DPI 用例拆到独立 `dpi_components`（`QT_SCALE_FACTOR=1.5`，带 `ui` 标签），`ui_components` 恢复默认 1.0 以保住存量用例的 1.0 基线；
 原计划中"运行时 dpr 断言"因该 Qt 行为（`paintEvent` 按控件 DPR 取图）无法在 label 上观测，改为链路断言（先 invalidate 后 emit 的 generation 顺序）+ 源守卫。
 
 **接受限制**：DEF-3（QSS 1px 在 125% 的 0.25px 抖动）、DEF-7（125% 图标 0.5px 重采样），登记于规范 §10bis。

@@ -321,7 +321,7 @@ add_executable(mlash_domain_contract_tests tests/DomainContractTests.cpp)
         -o "${CMAKE_BINARY_DIR}/ui-components.xml,xml")
     # 该系统剪贴板是进程外共享资源：并行 ctest 时与其他用例互相覆盖。
     # 用 RESOURCE_LOCK 串行化，而不是放宽断言。
-    # DPI 用例固定在 1.5 缩放进程里跑（离屏无法真实换屏；档位过渡由 test-only 覆盖点制造）。
+    # DPI 用例已拆到独立的 dpi_components（1.5 缩放）（离屏无法真实换屏；档位过渡由 test-only 覆盖点制造）。
     set_tests_properties(ui_components PROPERTIES TIMEOUT 60 ENVIRONMENT "QT_QPA_PLATFORM=offscreen" RESOURCE_LOCK system_clipboard)
     add_test(NAME status_bar_tests COMMAND mlash_ui_tests persistentStatusBarDoesNotMovePages readOnlyAlarmKeepsFailureDetails statusCoversEveryFactKind -o "${CMAKE_BINARY_DIR}/status-bar-tests.xml,xml")
     # P4.1 反馈路由：页面级结果不进状态栏、告警与最近操作两段并存、归属表逐条固定。
@@ -567,7 +567,7 @@ add_test(NAME documentation_tools COMMAND "${Python3_EXECUTABLE}" -m unittest di
         settings_value_tests menu_section_tests home_control_tests appearance_tests
         appearance_prefs_tests connection_view_tests PROPERTIES LABELS "ui")
 add_test(NAME dpi_components COMMAND mlash_ui_tests dpiIconCacheFollowsDpr dpiWatcherDrivesPixmapRefresh popupBorderStaysOneDevicePixel websiteStatusDotsFollowDevicePixelRatio)
-set_tests_properties(dpi_components PROPERTIES TIMEOUT 60 ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QT_SCALE_FACTOR=1.5")
+set_tests_properties(dpi_components PROPERTIES TIMEOUT 60 LABELS "ui" ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QT_SCALE_FACTOR=1.5")
     if(NOT WIN32)
         set_tests_properties(ui_refinement_tests PROPERTIES LABELS "ui")
     endif()
