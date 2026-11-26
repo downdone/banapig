@@ -282,7 +282,7 @@ QWidget* MainWindow::tunnelPage() {
         if (!id.isEmpty()) showWireGuardProfile(id,route_.anchor==HomeAnchor::Nodes?1:0);
     });
     layout->addLayout(heading);
-    auto* list=new QTableWidget(0,4);
+    auto* list=new QTableWidget(0,4); list->setVerticalScrollMode(QAbstractItemView::ScrollPerPixel);
     list->setObjectName("workspaceTunnelPeers");
     list->setHorizontalHeaderLabels({"Peer","最近握手","接收","发送"});
     list->setEditTriggers(QAbstractItemView::NoEditTriggers);
@@ -597,7 +597,7 @@ void MainWindow::showWireGuardProfile(const QString& id,int tab) {
     auto* peerNote=textLabel({},true);
     peerNote->setObjectName("wireGuardPeerNote");
     peerLayout->addWidget(peerNote);
-    auto* peerTable=new QTableWidget(0,4);
+    auto* peerTable=new QTableWidget(0,4); peerTable->setVerticalScrollMode(QAbstractItemView::ScrollPerPixel);
     peerTable->setObjectName("wireGuardPeerTable");
     peerTable->setHorizontalHeaderLabels({"Peer","最近握手","接收","发送"});
     const auto peerAlignment=[](int column) { return Qt::AlignVCenter|(column<2?Qt::AlignLeft:Qt::AlignRight); };

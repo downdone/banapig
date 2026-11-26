@@ -233,7 +233,7 @@ QWidget* MainWindow::profilesPage() {
 
     profileRowsModel_ = new ProfileRowModel(this);
     profileRowsModel_->setObjectName("profileRows");
-    profiles_ = new QListView(page);
+    profiles_ = new QListView(page); profiles_->setVerticalScrollMode(QAbstractItemView::ScrollPerPixel);
     profiles_->setObjectName("profileList");
     profiles_->setModel(profileRowsModel_);
     profiles_->setItemDelegate(new ProfileCardCell(profiles_));

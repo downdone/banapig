@@ -1,3 +1,4 @@
+#include <QAbstractItemView>
 #include "WindowUiFactories.h"
 #include "app/AppController.h"
 #include "ProfileChangesDialog.h"
@@ -74,7 +75,7 @@ ProfileChangesDialog::ProfileChangesDialog(AppController* controller, const QStr
     hint_->setTextFormat(Qt::PlainText);
     layout->addWidget(hint_);
 
-    table_ = new QTableWidget(0,6);
+    table_ = new QTableWidget(0,6); table_->setVerticalScrollMode(QAbstractItemView::ScrollPerPixel);
     table_->setObjectName("versionChangesTable");
     table_->setHorizontalHeaderLabels({"类别","已使用","候选","新增","移除","修改"});
     table_->setEditTriggers(QAbstractItemView::NoEditTriggers);

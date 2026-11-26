@@ -1,3 +1,4 @@
+#include <QAbstractItemView>
 #include "WindowUiFactories.h"
 #include "SettingsSearch.h"
 #include "UiIcons.h"
@@ -54,7 +55,7 @@ SettingsSearch::SettingsSearch(QWidget* catalog,QWidget* parent):QWidget(parent)
 }
 void SettingsSearch::installResults(QWidget* resultsParent,QWidget* taskBody) {
     taskBody_=taskBody;
-    results_=new QListWidget(resultsParent);
+    results_=new QListWidget(resultsParent); results_->setVerticalScrollMode(QAbstractItemView::ScrollPerPixel);
     results_->setObjectName("settingsInlineResults");
     results_->setAccessibleName("设置搜索结果");
     results_->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);

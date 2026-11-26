@@ -1,3 +1,4 @@
+#include <QAbstractItemView>
 #include "WindowUiFactories.h"
 #include "app/AppController.h"
 #include "TaskWorkspace.h"
@@ -54,7 +55,7 @@ LocalBackupDialog::LocalBackupDialog(AppController* controller,QWidget* parent)
     run_ = WindowParts::button("立即备份"); run_->setObjectName("runLocalBackup"); refresh_ = WindowParts::button("刷新列表");
     auto* directory = WindowParts::button("打开目录"); restore_ = WindowParts::button("预览恢复…"); restore_->setObjectName("restoreLocalBackup");
     tools->addWidget(run_); tools->addWidget(refresh_); tools->addStretch(); tools->addWidget(directory); tools->addWidget(restore_); layout->addLayout(tools);
-    files_=new QTableWidget(0,4); files_->setObjectName("localBackupFiles"); files_->setHorizontalHeaderLabels({"创建时间","原因","订阅数","完整性"});
+    files_=new QTableWidget(0,4); files_->setVerticalScrollMode(QAbstractItemView::ScrollPerPixel); files_->setObjectName("localBackupFiles"); files_->setHorizontalHeaderLabels({"创建时间","原因","订阅数","完整性"});
     files_->setShowGrid(false); files_->setFrameShape(QFrame::NoFrame); files_->verticalHeader()->setDefaultSectionSize(UiTheme::TableRow); files_->horizontalHeader()->setDefaultAlignment(Qt::AlignLeft|Qt::AlignVCenter);
     files_->setEditTriggers(QAbstractItemView::NoEditTriggers); files_->setSelectionBehavior(QAbstractItemView::SelectRows);
     files_->setSelectionMode(QAbstractItemView::SingleSelection); files_->verticalHeader()->hide(); files_->horizontalHeader()->setSectionResizeMode(QHeaderView::Stretch);

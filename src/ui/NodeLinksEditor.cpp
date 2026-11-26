@@ -1,3 +1,4 @@
+#include <QAbstractItemView>
 #include "WindowUiFactories.h"
 #include "app/AppController.h"
 #include "NodeLinksEditor.h"
@@ -15,7 +16,7 @@ NodeLinksEditor::NodeLinksEditor(AppController* controller,QWidget* parent,const
     auto* note=new QLabel("每行一个节点链接。",this); note->setWordWrap(true); note->setProperty("secondary",true); layout->addWidget(note);
     input_=new QPlainTextEdit; input_->setObjectName("nodeLinksInput"); input_->setAccessibleName("节点分享链接"); input_->setPlaceholderText("ss://…\nvmess://…\nvless://…\ntrojan://…\nhysteria2://…"); input_->setMinimumHeight(70); input_->setMaximumHeight(100); layout->addWidget(input_,1);
     auto* row=new QHBoxLayout; check_ = WindowParts::button("检查链接"); check_->setObjectName("checkNodeLinks"); check_->setAutoDefault(false); check_->setEnabled(false); row->addWidget(check_); hint_=new ElidedLabel("尚未检查；名称冲突会自动加后缀，不覆盖原节点。"); hint_->setObjectName("nodeLinksHint"); hint_->setSizePolicy(QSizePolicy::Ignored,QSizePolicy::Preferred); row->addWidget(hint_,1); layout->addLayout(row);
-    preview_=new QTableWidget(0,3); preview_->setObjectName("nodeLinksPreview"); preview_->setHorizontalHeaderLabels({"名称","类型","服务器 / 端口"}); preview_->setEditTriggers(QAbstractItemView::NoEditTriggers); preview_->setSelectionBehavior(QAbstractItemView::SelectRows); preview_->verticalHeader()->hide(); preview_->horizontalHeader()->setSectionResizeMode(0,QHeaderView::Stretch); preview_->horizontalHeader()->setSectionResizeMode(2,QHeaderView::Stretch); preview_->setColumnWidth(1,80); preview_->setMinimumHeight(70); preview_->setMaximumHeight(110); layout->addWidget(preview_,1);
+    preview_=new QTableWidget(0,3); preview_->setVerticalScrollMode(QAbstractItemView::ScrollPerPixel); preview_->setObjectName("nodeLinksPreview"); preview_->setHorizontalHeaderLabels({"名称","类型","服务器 / 端口"}); preview_->setEditTriggers(QAbstractItemView::NoEditTriggers); preview_->setSelectionBehavior(QAbstractItemView::SelectRows); preview_->verticalHeader()->hide(); preview_->horizontalHeader()->setSectionResizeMode(0,QHeaderView::Stretch); preview_->horizontalHeader()->setSectionResizeMode(2,QHeaderView::Stretch); preview_->setColumnWidth(1,80); preview_->setMinimumHeight(70); preview_->setMaximumHeight(110); layout->addWidget(preview_,1);
     connect(input_,&QPlainTextEdit::textChanged,this,[this] { ++revision_; result_={}; hint_->setAccessibleDescription({}); preview_->setRowCount(0); const bool fits=text().toUtf8().size()<=64*1024; check_->setEnabled(!checking_&&!text().trimmed().isEmpty()&&fits); hint_->setText(!fits?"链接总长度最多64KiB，请减少内容":checking_?"内容已修改；本次检查结束后请重新检查":"内容已修改，请先检查链接"); emit changed(); });
     connect(check_,&QPushButton::clicked,this,&NodeLinksEditor::check);
 }

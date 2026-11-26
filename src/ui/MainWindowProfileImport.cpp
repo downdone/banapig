@@ -1,3 +1,4 @@
+#include <QAbstractItemView>
 #include "app/AppController.h"
 #include "TaskDialog.h"
 #include "TaskWorkspace.h"
@@ -138,7 +139,7 @@ void MainWindow::showProfileBatch() {
     }
     auto* dialog=new TaskDialog(this); dialog->setAttribute(Qt::WA_DeleteOnClose); dialog->setObjectName("profileBatchDialog"); dialog->setWindowTitle("批量更新订阅"); dialog->resize(600,400); auto* box=new QVBoxLayout(dialog); WindowParts::dialogInsets(box); 
     auto* hint=new QLabel; hint->setObjectName("profileBatchStatus"); hint->setWordWrap(true); hint->setTextFormat(Qt::PlainText); box->addWidget(hint);
-    auto* table=new QTableWidget(0,3); table->setObjectName("profileBatchResults"); table->setHorizontalHeaderLabels({"配置","状态","说明"}); table->horizontalHeader()->setSectionResizeMode(2,QHeaderView::Stretch); table->verticalHeader()->hide(); table->setEditTriggers(QAbstractItemView::NoEditTriggers); box->addWidget(table);
+    auto* table=new QTableWidget(0,3); table->setVerticalScrollMode(QAbstractItemView::ScrollPerPixel); table->setObjectName("profileBatchResults"); table->setHorizontalHeaderLabels({"配置","状态","说明"}); table->horizontalHeader()->setSectionResizeMode(2,QHeaderView::Stretch); table->verticalHeader()->hide(); table->setEditTriggers(QAbstractItemView::NoEditTriggers); box->addWidget(table);
     table->setShowGrid(false);
     table->horizontalHeader()->setDefaultAlignment(Qt::AlignLeft|Qt::AlignVCenter);
     auto* note=new QLabel("更新结果保存为候选。停止后续更新会等待当前项完成；关闭工作区后队列继续。");

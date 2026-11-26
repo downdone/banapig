@@ -79,7 +79,7 @@ QWidget* MainWindow::nodeSection() {
 
     // 行列表（原型 01 的 list-card）：组头与成员行都由 NodeRowModel 拍平，
     // 视图只负责画与把点击分流到折叠、详情、切换三条路径。
-    nodeList_ = new NodeRowView; nodeList_->setObjectName("nodeList"); nodeList_->setUniformItemSizes(false);
+    nodeList_ = new NodeRowView; nodeList_->setVerticalScrollMode(QAbstractItemView::ScrollPerPixel); nodeList_->setObjectName("nodeList"); nodeList_->setUniformItemSizes(false);
     static_cast<NodeRowView*>(nodeList_)->delayClicked=[this](const QModelIndex& index) { if (nodeList_->property("nodeTestEnabled").toBool()) controller_->testNodes({nodeRows_->memberAt(index.row())},selectedGroup_); };
     static_cast<NodeRowView*>(nodeList_)->infoClicked=[this](const QModelIndex& index) { if (nodeRows_->rowIsHeader(index.row())) editNodePreferences(); else showNodeDetails(nodeRows_->memberAt(index.row())); };
     nodeList_->setItemDelegate(new NodeRowDelegate(nodeList_)); nodeList_->setSelectionMode(QAbstractItemView::SingleSelection);
@@ -92,7 +92,7 @@ QWidget* MainWindow::nodeSection() {
     connect(nodeList_,&QWidget::customContextMenuRequested,this,[this,favoriteMenu](const QPoint& p) { favoriteMenu(nodeList_,p); });
 
     // 卡片视图保留为工具条里的显示偏好（P0 推论一：不删能力）。
-    nodeCards_=new NodeCardView; nodeCards_->setObjectName("nodeCards"); nodeCards_->setProperty("flat", true); nodeCards_->setModel(&filter_);
+    nodeCards_=new NodeCardView; nodeCards_->setVerticalScrollMode(QAbstractItemView::ScrollPerPixel); nodeCards_->setObjectName("nodeCards"); nodeCards_->setProperty("flat", true); nodeCards_->setModel(&filter_);
     nodeCards_->setContextMenuPolicy(Qt::CustomContextMenu); connect(nodeCards_,&QWidget::customContextMenuRequested,this,[this,favoriteMenu](const QPoint& p) { favoriteMenu(nodeCards_,p); });
     nodeCards_->setItemDelegate(new NodeCardDelegate(nodeCards_)); nodeCards_->setViewMode(QListView::IconMode);
     nodeCards_->setResizeMode(QListView::Adjust); nodeCards_->setMovement(QListView::Static); nodeCards_->setUniformItemSizes(true);

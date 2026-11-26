@@ -81,6 +81,7 @@
 #include "ui/WindowUiFactories.h"
 #include "ui/UiIcons.h"
 #include <QHBoxLayout>
+#include <QAbstractItemView>
 #include "ui/UiTheme.h"
 #include <QScreen>
 #include <QVBoxLayout>
@@ -1612,6 +1613,16 @@ private slots:
                                   .arg(size.width()).arg(size.height());
         }
         QVERIFY2(violations.isEmpty(), qPrintable(violations.join(QStringLiteral(", "))));
+
+        // S4 列表滚动策略（规范 §3/§5.4）：数据视图逐像素滚动，避免按项跳动。
+        // 只纳入有 objectName 的地址化视图；下拉弹层由 WidgetStyle::prepareCombo 在 polish 时统一设置。
+        QStringList scrollViolations;
+        for (auto* view : window.findChildren<QAbstractItemView*>()) {
+            if (view->objectName().isEmpty()) continue;
+            if (qobject_cast<QComboBox*>(view->parentWidget())) continue;
+            if (view->verticalScrollMode() != QAbstractItemView::ScrollPerPixel) scrollViolations << view->objectName();
+        }
+        QVERIFY2(scrollViolations.isEmpty(), qPrintable(scrollViolations.join(QStringLiteral(", "))));
     }
 
     void prototypeSystemPagesAndResponsiveInspector() {

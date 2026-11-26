@@ -59,7 +59,8 @@ public:
 protected:
     void paintEvent(QPaintEvent*) override {
         QPainter painter(this);
-        painter.setPen(palette().color(QPalette::WindowText));
+        // 自绘文本必须自己处理禁用态（规范 §6）：禁用时用 Disabled token，而不是沿用正文色。
+        painter.setPen(isEnabled() ? palette().color(QPalette::WindowText) : QColor(UiTheme::Disabled));
         QTextLayout layout(displayText(),font(),this);
         const auto content = contentsRect();
         const auto height = arrange(layout,content.width());

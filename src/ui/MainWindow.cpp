@@ -1,3 +1,4 @@
+#include <QAbstractItemView>
 #include "WindowUiFactories.h"
 #include "app/AppController.h"
 #include "TaskDialog.h"
@@ -195,7 +196,7 @@ MainWindow::MainWindow(AppController* controller, QWidget* parent) : QMainWindow
     toggleSidebar->setFocusPolicy(Qt::StrongFocus);
     brandLayout->addWidget(toggleSidebar,0,Qt::AlignVCenter);
     sideLayout->addWidget(brandHeader); sideLayout->addSpacing(6);
-    navigation_ = new QListWidget(sidebar); navigation_->setObjectName("navigation"); navigation_->addItems({"总览", "配置"});
+    navigation_ = new QListWidget(sidebar); navigation_->setVerticalScrollMode(QAbstractItemView::ScrollPerPixel); navigation_->setObjectName("navigation"); navigation_->addItems({"总览", "配置"});
     navigation_->setItemDelegate(new SidebarNavigationDelegate(navigation_));
     navigation_->setViewMode(QListView::ListMode);
     navigation_->setSpacing(design::ShadowrocketStyle::geometry.sidebarGap);

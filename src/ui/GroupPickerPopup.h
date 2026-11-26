@@ -33,7 +33,7 @@ public:
         query_->setObjectName("groupSearch");
         query_->setPlaceholderText("搜索策略组");
         layout->addWidget(query_);
-        choices_ = new QListWidget(this);
+        choices_ = new QListWidget(this); choices_->setVerticalScrollMode(QAbstractItemView::ScrollPerPixel);
         choices_->setObjectName("groupChoices");
         choices_->setFrameShape(QFrame::NoFrame);
         choices_->setVerticalScrollMode(QAbstractItemView::ScrollPerPixel);
