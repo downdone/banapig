@@ -97,21 +97,27 @@ public:
         painter->save();
         painter->setRenderHint(QPainter::Antialiasing);
         painter->setPen(focus?QPen(QColor(UiTheme::Focus)):QPen(Qt::NoPen));
-        painter->setBrush(QColor(active?UiTheme::Selection:option.state.testFlag(QStyle::State_MouseOver)?UiTheme::Hover:UiTheme::Surface));
+        // 未选中项不画画布：侧栏底色本身就是静止态，只有 hover / 选中才叠加填充。
+        const QBrush fill = active?QBrush(QColor(UiTheme::Selection))
+            : option.state.testFlag(QStyle::State_MouseOver)?QBrush(QColor(UiTheme::Hover)):QBrush(Qt::NoBrush);
+        painter->setBrush(fill);
         const auto bounds=option.rect;
-        painter->drawRoundedRect(QRectF(bounds).adjusted(.5,.5,-.5,-.5),8,8);
-        const int badgeX=bounds.left()+(collapsed?(bounds.width()-20)/2:8);
-        const QRect badge(badgeX,bounds.top()+(bounds.height()-20)/2,20,20);
+        if (fill.style()!=Qt::NoBrush) painter->drawRoundedRect(QRectF(bounds).adjusted(.5,.5,-.5,-.5),8,8);
+        const int badgeSize=UiTheme::SidebarBadge;
+        const int glyphSize=design::ShadowrocketStyle::icons.nav;
+        const int badgeX=bounds.left()+(collapsed?(bounds.width()-badgeSize)/2:UiTheme::Spacing2);
+        const QRect badge(badgeX,bounds.top()+(bounds.height()-badgeSize)/2,badgeSize,badgeSize);
         painter->setPen(Qt::NoPen);
         painter->setBrush(tint);
         painter->drawEllipse(badge);
-        UiIcons::icon(navigationGlyph(kind),UiTheme::OnPrimary).paint(painter,badge.adjusted(3,3,-3,-3));
+        const int glyphInset=(badgeSize-glyphSize)/2;
+        UiIcons::icon(navigationGlyph(kind),UiTheme::OnPrimary).paint(painter,badge.adjusted(glyphInset,glyphInset,-glyphInset,-glyphInset));
         if (!collapsed) {
-            auto font=UiTheme::rowCaptionFont(UiTheme::bodyFont());
-            font.setWeight(active?QFont::DemiBold:QFont::Normal);
-            painter->setFont(font);
-            painter->setPen(active?tint:QColor(UiTheme::Ink));
-            painter->drawText(bounds.adjusted(36,0,-8,0),Qt::AlignLeft | Qt::AlignVCenter,index.data().toString());
+            painter->setFont(UiTheme::navigationFont(active));
+            // 选中态统一：Selection 底 + Brand 文字；不再按页面类别换文字色。
+            painter->setPen(active?QColor(UiTheme::Brand):QColor(UiTheme::Ink));
+            const int textLeft=badgeX+badgeSize+UiTheme::InlineGap1;
+            painter->drawText(bounds.adjusted(textLeft,0,-UiTheme::Spacing2,0),Qt::AlignLeft | Qt::AlignVCenter,index.data().toString());
         }
         painter->restore();
     }
@@ -160,6 +166,16 @@ void MainWindow::updateSidebar() {
         }
         navigation_->viewport()->update();
     }
+    // 折叠态宽度只有图标列：组标题留空但保留行高，避免裁字或让下方行位置跳动。
+    const int groupTitleHeight=QFontMetrics(UiTheme::rowCaptionFont(UiTheme::bodyFont())).height();
+    if (auto* title=findChild<QLabel*>("navigationGroupTitle")) {
+        title->setFixedHeight(groupTitleHeight);
+        title->setText(sidebarCollapsed_?QString():QStringLiteral("页面"));
+    }
+    if (auto* title=findChild<QLabel*>("workspaceGroupTitle")) {
+        title->setFixedHeight(groupTitleHeight);
+        title->setText(sidebarCollapsed_?QString():QStringLiteral("工作区"));
+    }
     const QString label=sidebarCollapsed_?QStringLiteral("展开导航"):QStringLiteral("收起导航");
     toggle->setAccessibleName(label);
     toggle->setToolTip(label);
@@ -198,16 +214,23 @@ MainWindow::MainWindow(AppController* controller, QWidget* parent) : QMainWindow
     toggleSidebar->setFixedSize(UiTheme::MinimumTarget,UiTheme::MinimumTarget); toggleSidebar->setIconSize(QSize(design::ShadowrocketStyle::icons.body,design::ShadowrocketStyle::icons.body));
     toggleSidebar->setFocusPolicy(Qt::StrongFocus);
     brandLayout->addWidget(toggleSidebar,0,Qt::AlignVCenter);
-    sideLayout->addWidget(brandHeader); sideLayout->addSpacing(6);
-    navigation_ = new QListWidget(sidebar); navigation_->setVerticalScrollMode(QAbstractItemView::ScrollPerPixel); navigation_->setObjectName("navigation"); navigation_->addItems({"总览", "配置"});
+    sideLayout->addWidget(brandHeader); sideLayout->addSpacing(UiTheme::InlineGap1);
+    auto* pageGroupTitle=new QLabel(QStringLiteral("页面"),sidebar);
+    pageGroupTitle->setObjectName("navigationGroupTitle");
+    pageGroupTitle->setProperty("secondary",true);
+    pageGroupTitle->setProperty("groupTitle",true);
+    pageGroupTitle->setAccessibleName(QStringLiteral("页面"));
+    sideLayout->addWidget(pageGroupTitle);
+    navigation_ = new QListWidget(sidebar); navigation_->setVerticalScrollMode(QAbstractItemView::ScrollPerPixel); navigation_->setObjectName("navigation");
+    const QList<int> pageOrder{ViewIds::Overview,ViewIds::Profiles,ViewIds::Settings};
+    for (const int view:pageOrder) navigation_->addItem(ViewIds::title(view));
     navigation_->setItemDelegate(new SidebarNavigationDelegate(navigation_));
     navigation_->setViewMode(QListView::ListMode);
     navigation_->setSpacing(design::ShadowrocketStyle::geometry.sidebarGap);
     navigation_->setResizeMode(QListView::Adjust); navigation_->setUniformItemSizes(true);
     navigation_->setFrameShape(QFrame::NoFrame); navigation_->setVerticalScrollBarPolicy(Qt::ScrollBarAlwaysOff); navigation_->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
     navigation_->setMouseTracking(true);
-    navigation_->setAccessibleName("工作区导航");
-    const QList<int> pageOrder{ViewIds::Overview,ViewIds::Profiles};
+    navigation_->setAccessibleName("页面导航");
     const int navigationRowHeight=design::ShadowrocketStyle::navigationRowHeight;
     for (int i=0;i<pageOrder.size();++i) {
         auto* item=navigation_->item(i);
@@ -218,7 +241,7 @@ MainWindow::MainWindow(AppController* controller, QWidget* parent) : QMainWindow
     sideLayout->addWidget(navigation_);
     sideLayout->addWidget(workspaceNavigation());
     sideLayout->addStretch(1);
-    auto* divider=new QFrame(sidebar); divider->setObjectName("sidebarDivider"); divider->setFixedHeight(UiTheme::SpacingLineTight); sideLayout->addWidget(divider); sideLayout->addSpacing(6);
+    auto* divider=new QFrame(sidebar); divider->setObjectName("sidebarDivider"); divider->setFixedHeight(UiTheme::SpacingLineTight); sideLayout->addWidget(divider); sideLayout->addSpacing(UiTheme::InlineGap1);
     settingsNav_=new QToolButton(sidebar); settingsNav_->setObjectName("sidebarSettings"); settingsNav_->setText("设置");
     settingsNav_->setIconSize(QSize(design::ShadowrocketStyle::icons.body,design::ShadowrocketStyle::icons.body)); settingsNav_->setToolButtonStyle(Qt::ToolButtonIconOnly); settingsNav_->setCheckable(true);
     settingsNav_->setFixedSize(UiTheme::SidebarItemHeight,UiTheme::SidebarItemHeight);

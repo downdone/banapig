@@ -106,6 +106,11 @@ private slots:
         auto* brand=window.findChild<QLabel*>("sidebarBrand");
         auto* content=window.findChild<QWidget*>("contentSurface");
         QVERIFY(navigation && settings && brand && toggle && sidebar && content);
+        const auto navRow=[navigation](int view) {
+            for (int row=0;row<navigation->count();++row)
+                if (navigation->item(row)->data(Qt::UserRole).toInt()==view) return row;
+            return -1;
+        };
         auto& preferences=const_cast<Settings&>(controller.settings());
         preferences.textScale=120;
         for (const auto& theme : {"light","dark"}) {
@@ -232,8 +237,8 @@ private slots:
         save(&window,"vi-sidebar-wide");
         QCOMPARE(window.currentRoute().view,route);
         navigation->setFocus();
-        QTest::keyClick(navigation,Qt::Key_Down);
-        QTRY_COMPARE(navigation->currentRow(),1);
+        // 首页（工作区路由）不点亮一级列表；键盘移动只改 currentRow，不改路由。
+        navigation->setCurrentRow(0);
         QTest::keyClick(navigation,Qt::Key_Down);
         QTRY_COMPARE(navigation->currentRow(),1);
         QTest::keyClick(navigation,Qt::Key_Up);
@@ -244,7 +249,7 @@ private slots:
         QTest::keyClick(navigation,Qt::Key_Return);
         QTRY_COMPARE(window.currentRoute().view,int(ViewIds::Profiles));
         settings->click();
-        QCOMPARE(navigation->currentRow(),-1);
+        QCOMPARE(navigation->currentRow(),navRow(ViewIds::Settings));
         auto* about=window.findChild<QPushButton*>("settingsAboutRow");
         QVERIFY(about);
         about->click();
@@ -561,8 +566,13 @@ private slots:
         QTemporaryDir dir; auto platform=std::make_shared<ReviewPlatform>(); AppController controller(dir.path(),true,nullptr,platform);
         QSignalSpy initialized(&controller,&AppController::initialized),operations(&controller,&AppController::operationFinished); controller.initialize(); QTRY_COMPARE(initialized.size(),1);
         MainWindow window(&controller); window.show();
-        auto* navigation=window.findChild<QListWidget*>("navigation"); QCOMPARE(navigation->count(),2);
-        for (int row=0;row<2;++row) QCOMPARE(navigation->item(row)->text(),QStringList({"总览","配置"})[row]);
+        auto* navigation=window.findChild<QListWidget*>("navigation"); QCOMPARE(navigation->count(),3);
+        for (int row=0;row<3;++row) QCOMPARE(navigation->item(row)->text(),QStringList({"总览","配置","设置"})[row]);
+        const auto navRow=[navigation](int view) {
+            for (int row=0;row<navigation->count();++row)
+                if (navigation->item(row)->data(Qt::UserRole).toInt()==view) return row;
+            return -1;
+        };
         auto clickNavigation=[navigation](int row) { QTest::mouseClick(navigation->viewport(),Qt::LeftButton,{},navigation->visualItemRect(navigation->item(row)).center()); };
         auto* settingsNav=window.findChild<QToolButton*>("sidebarSettings"); QVERIFY(settingsNav);
         // K1：侧栏条目存的是视图 ID，点击按视图导航；分区页签宿主已随顶栏删除。
@@ -624,7 +634,7 @@ private slots:
         window.findChild<QToolButton*>("workspaceTraffic")->click();
         QCOMPARE(window.currentRoute(),workspaceRoute(WorkspaceArea::Proxy,WorkspacePage::Traffic)); QCOMPARE(window.page(),dataPage);
         window.setPage(logsPage); QCOMPARE(window.currentRoute().view,int(ViewIds::Data)); QCOMPARE(window.currentRoute().tab,int(ViewIds::DataTab::Logs));
-        settingsNav->click(); QCOMPARE(window.currentRoute().view,int(ViewIds::Settings)); QCOMPARE(window.page(),settingsPage); QVERIFY(settingsNav->isChecked()); QCOMPARE(navigation->currentRow(),-1);
+        settingsNav->click(); QCOMPARE(window.currentRoute().view,int(ViewIds::Settings)); QCOMPARE(window.page(),settingsPage); QVERIFY(settingsNav->isChecked()); QCOMPARE(navigation->currentRow(),navRow(ViewIds::Settings));
         clickNavigation(0); QCOMPARE(window.page(),homePage); QVERIFY(!settingsNav->isChecked()); window.setPage(0);
         navigation->setFocus(); navigation->setCurrentRow(1); QTest::keyClick(navigation,Qt::Key_Return); QCOMPARE(window.currentRoute().view,int(ViewIds::Profiles)); window.setPage(0);
         // 首页空态由节点区引导；连接页按缺失条件只给一处空态动作。

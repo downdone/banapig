@@ -71,20 +71,37 @@
 
 namespace mlash {
 using namespace WindowParts;
+MainWindow::NavHighlight MainWindow::activeNavigation(const Route& route) const {
+    // 唯一派生：一个路由只点亮一个维度——要么一级列表项，要么工作区（区域+页面）。
+    // area != Global：工作区组承载选中，一级列表不亮。
+    if (route.area!=WorkspaceArea::Global) {
+        return {-1,int(route.area),int(workspacePage(route))};
+    }
+    switch (route.view) {
+    // 归一化后 Home@Global 只来自旧入口/冒烟清单；兜底视作「代理工作区 · 运行」。
+    case ViewIds::Home:   return {-1,int(WorkspaceArea::Proxy),int(WorkspacePage::Run)};
+    // 全局数据页是合法目的地，点亮「数据」而不是「总览」。
+    case ViewIds::Data:   return {ViewIds::Data,-1,-1};
+    case ViewIds::Rules:  return {ViewIds::Rules,-1,-1};
+    case ViewIds::Settings: return {ViewIds::Settings,-1,-1};
+    case ViewIds::Profiles: return {ViewIds::Profiles,-1,-1};
+    default:              return {ViewIds::Overview,-1,-1};
+    }
+}
 void MainWindow::syncSectionNavigation(const Route& route) {
-    const int row=route.view==ViewIds::Rules?ViewIds::Profiles:
-        (route.area==WorkspaceArea::Global&&(route.view==ViewIds::Home||route.view==ViewIds::Data)?ViewIds::Overview:route.view);
+    const auto highlight=activeNavigation(route);
     { const QSignalBlocker block(navigation_);
       int current=-1;
       for (int i=0;i<navigation_->count();++i) {
           auto* item=navigation_->item(i);
-          const bool active=item->data(Qt::UserRole).toInt()==row;
+          const bool active=item->data(Qt::UserRole).toInt()==highlight.listView;
           item->setData(ActiveNavigationRole,active);
           if (active) current=i;
       }
       if (current<0) navigation_->clearSelection();
       navigation_->setCurrentRow(current); }
-    settingsNav_->setChecked(row==ViewIds::Settings);
+    // 设置齿轮是列表项的快捷方式：两者的选中态永远同步。
+    settingsNav_->setChecked(highlight.listView==ViewIds::Settings);
     settingsNav_->setIcon(UiIcons::icon(UiIcons::Glyph::Settings,settingsNav_->isChecked()?UiTheme::Brand:UiTheme::Secondary));
     if (dataTabs_) {
         const QSignalBlocker block(dataTabs_);

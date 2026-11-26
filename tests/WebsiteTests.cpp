@@ -147,12 +147,17 @@ private slots:
         controller.importFile("Website fixture",path); QTRY_COMPARE(finished.size(),1); QVERIFY(finished.last()[0].toBool()); controller.activateProfile(controller.profiles().first().id); QTRY_COMPARE_WITH_TIMEOUT(finished.size(),2,15000); QVERIFY2(finished.last()[0].toBool(),qUtf8Printable(finished.last()[1].toString())); QTRY_VERIFY(controller.state().ready);
         auto* nodes=window->findChild<QComboBox*>("websiteNode"); QTRY_COMPARE(nodes->currentData().toString(),QString("n1")); QVERIFY(window->findChild<QPushButton*>("startWebsiteTests")->isEnabled()); QVERIFY(first.requests.isEmpty() && second.requests.isEmpty());
         QCOMPARE(controller.websiteNode("Nested"),QString("n1")); QVERIFY(controller.websiteNode("REJECT").isEmpty()); QVERIFY(controller.websiteNode("missing").isEmpty());
-        auto* navigation=window->findChild<QListWidget*>("navigation"); QCOMPARE(navigation->count(),2); QCOMPARE(navigation->item(1)->text(),QString("配置"));
-        window->setPage(3); QCOMPARE(navigation->currentRow(),1); window->setPage(4); QCOMPARE(navigation->currentRow(),0); QCOMPARE(window->page(),4);
+        auto* navigation=window->findChild<QListWidget*>("navigation"); QCOMPARE(navigation->count(),3); QCOMPARE(navigation->item(1)->text(),QString("配置"));
+        const auto navRow=[navigation](int view) {
+            for (int row=0;row<navigation->count();++row)
+                if (navigation->item(row)->data(Qt::UserRole).toInt()==view) return row;
+            return -1;
+        };
+        window->setPage(3); QCOMPARE(navigation->currentRow(),navRow(ViewIds::Rules)); window->setPage(4); QCOMPARE(navigation->currentRow(),navRow(ViewIds::Data)); QCOMPARE(window->page(),4);
         // 全局入口按视图 ID 导航，工作区数据走有作用域的同一数据视图。
         for (int row=0;row<navigation->count();++row) { QTest::mouseClick(navigation->viewport(),Qt::LeftButton,{},navigation->visualItemRect(navigation->item(row)).center()); QCOMPARE(window->currentRoute().view,int(navigation->item(row)->data(Qt::UserRole).toInt())); }
         window->findChild<QToolButton*>("workspaceTraffic")->click(); QCOMPARE(window->currentRoute(),workspaceRoute(WorkspaceArea::Proxy,WorkspacePage::Traffic));
-        auto* settingsNav=window->findChild<QToolButton*>("sidebarSettings"); QVERIFY(settingsNav); settingsNav->click(); QCOMPARE(window->currentRoute().view,int(ViewIds::Settings)); QCOMPARE(window->page(),6); QVERIFY(settingsNav->isChecked()); QCOMPARE(navigation->currentRow(),-1);
+        auto* settingsNav=window->findChild<QToolButton*>("sidebarSettings"); QVERIFY(settingsNav); settingsNav->click(); QCOMPARE(window->currentRoute().view,int(ViewIds::Settings)); QCOMPARE(window->page(),6); QVERIFY(settingsNav->isChecked()); QCOMPARE(navigation->currentRow(),navRow(ViewIds::Settings));
         auto* startup=window->findChild<QComboBox*>("startupPage"); QCOMPARE(startup->itemData(3).toInt(),7); QCOMPARE(startup->itemData(4).toInt(),3); QCOMPARE(startup->itemData(7).toInt(),6); QCOMPARE(startup->currentData().toInt(),7);
         controller.startWebsiteTests("n1","github"); QCOMPARE(finished.size(),3); QVERIFY(first.requests.isEmpty());
         controller.selectMember("A","n2"); QTRY_COMPARE(finished.size(),4); QVERIFY(finished.last()[0].toBool()); window->setPage(7); QTRY_COMPARE(nodes->currentData().toString(),QString("n2")); const auto pid=controller.coreProcessId();

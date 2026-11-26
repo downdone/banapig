@@ -92,6 +92,10 @@ private:
     void pasteWireGuard(const QString& id = {});
     void showWireGuardProfile(const QString& id, int tab = 0);
     void openWireGuardService();
+    // 选中态的唯一派生：路由 → 一级列表项 / 工作区（区域 + 页面）。
+    // listView=-1 表示不点亮一级列表；area=-1 表示不点亮工作区分段与链接。
+    struct NavHighlight { int listView = -1; int area = -1; int page = -1; };
+    NavHighlight activeNavigation(const Route& route) const;
     void syncSectionNavigation(const Route& route);
     void updateTopbar();
     // 视图进入/离开的副作用实现（由 PageLifecycle 转调）。

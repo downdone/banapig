@@ -177,7 +177,12 @@ private slots:
         answer(QMessageBox::Yes); bypass->reject(); QTRY_VERIFY(!window.findChild<ProxyBypassDialog*>());
         window.setPage(7);
         auto* nav=window.findChild<QListWidget*>("navigation");
-        QVERIFY(!nav->selectedItems().isEmpty());
+        const auto navRow=[nav](int view) {
+            for (int row=0;row<nav->count();++row)
+                if (nav->item(row)->data(Qt::UserRole).toInt()==view) return row;
+            return -1;
+        };
+        QCOMPARE(nav->currentRow(),navRow(ViewIds::Data));
         const_cast<AppState&>(controller.state()).autoStartConflict=true;
         emit controller.stateChanged();
         window.findChild<QToolButton*>("sidebarSettings")->click();
@@ -185,7 +190,7 @@ private slots:
         auto* startupHint=window.findChild<QLabel*>("startupLocationHint");
         QVERIFY(search->isVisible());
         QVERIFY(startupHint->isVisible());
-        QVERIFY(nav->selectedItems().isEmpty());
+        QCOMPARE(nav->currentRow(),navRow(ViewIds::Settings));
         window.findChild<QPushButton*>("settingsToolsRow")->click();
         QVERIFY(!search->isVisible());
         QVERIFY(!startupHint->isVisible());

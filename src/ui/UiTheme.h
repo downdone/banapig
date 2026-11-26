@@ -22,6 +22,8 @@ inline constexpr int ContentInset = design::ShadowrocketStyle::geometry.contentI
 inline constexpr int TopbarHeight = design::ShadowrocketStyle::geometry.topbarHeight, SidebarItemHeight = design::ShadowrocketStyle::geometry.sidebarItemHeight, RowHeight = design::ShadowrocketStyle::geometry.rowHeight, NodeRowHeight = design::ShadowrocketStyle::geometry.nodeRowHeight;
 // 独立图标按钮的最小可点击尺寸（触摸与键盘可达性）。
 inline constexpr int MinimumTarget = 32;
+// 侧栏一级导航的徽标直径：4 网格、固定像素画布（不是图标档位，不得复用 icons）。
+inline constexpr int SidebarBadge = 24;
 // 间距只用 4 的倍数；1/2 仅用于 1px 描边与 hairline 补偿。
 inline constexpr int Spacing1 = 4, Spacing2 = 8, Spacing3 = 12,
                        Spacing4 = 16, Spacing5 = 24, Spacing6 = 32;
@@ -84,6 +86,9 @@ void setPreferences(const QString& appearance,int percent);
 int textScale();
 bool isDark();
 QFont bodyFont();
+// 一级导航文字：与正文同字号（层级高于二级链接），选中态 DemiBold。
+// 自绘 delegate 与断言共用这一处，避免把字号/字重再写第二遍。
+QFont navigationFont(bool active);
 QFont brandFont();
 // 自绘小徽标内的文字字体：像素字号来自设计层 token，供固定像素画布使用（C2 例外由本文件承担）。
 QFont badgeFont();

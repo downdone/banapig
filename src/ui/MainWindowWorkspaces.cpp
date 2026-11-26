@@ -64,6 +64,8 @@ public:
         setCursor(Qt::PointingHandCursor);
         setSizePolicy(QSizePolicy::Ignored,QSizePolicy::Fixed);
         setFixedHeight(UiTheme::SidebarItemHeight);
+        // 分段与四链接同档图标（16）；即使自绘 paint 也保留 iconSize 供门禁/断言读取。
+        setIconSize(QSize(design::ShadowrocketStyle::icons.nav,design::ShadowrocketStyle::icons.nav));
     }
 
     void setPresentation(bool collapsed,const Activity& activity) {
@@ -106,7 +108,7 @@ protected:
         const int labelWidth=QFontMetrics(font).horizontalAdvance(name_);
         const bool drawLabel=!collapsed_;
         const bool drawIcon=collapsed_||labelWidth+30<=width();
-        const int iconSize=drawLabel?12:15;
+        const int iconSize=design::ShadowrocketStyle::icons.nav;
         const int iconLeft=drawLabel?(width()-(iconSize+3+labelWidth+10))/2:(width()-iconSize)/2;
         if (drawIcon)
             UiIcons::icon(glyph_,ink.name()).paint(&painter,QRect(iconLeft,(height()-iconSize)/2,iconSize,iconSize));
@@ -149,12 +151,13 @@ public:
         });
     }
 
-    void select(int index,bool collapsed) {
-        if (index!=selected_ || collapsed!=collapsed_) {
+    void select(int index,bool collapsed,bool active) {
+        if (index!=selected_ || collapsed!=collapsed_ || active!=active_) {
             motion_.stop();
-            const bool slide=isVisible()&&!collapsed&&!collapsed_;
+            const bool slide=isVisible()&&active&&active_&&!collapsed&&!collapsed_;
             selected_=index;
             collapsed_=collapsed;
+            active_=active;
             if (slide) {
                 motion_.setStartValue(position_);
                 motion_.setEndValue(qreal(selected_));
@@ -172,6 +175,7 @@ protected:
         const QRectF track(rect());
         painter.setBrush(QColor(UiTheme::Control));
         painter.drawRoundedRect(track,8,8);
+        if (!active_) return;
         QRectF selection=track.adjusted(3,3,-3,-3);
         if (collapsed_) {
             selection.setHeight(selection.height()/2);
@@ -180,8 +184,9 @@ protected:
             selection.setWidth(selection.width()/2);
             selection.translate(selection.width()*position_,0);
         }
-        painter.setPen(QPen(QColor(UiTheme::Border),1));
-        painter.setBrush(QColor(UiTheme::Window));
+        // 选中段与其他选中态同一语义：Selection 填充 + Brand 字，不再用白 pill + 描边。
+        painter.setPen(Qt::NoPen);
+        painter.setBrush(QColor(UiTheme::Selection));
         painter.drawRoundedRect(selection.adjusted(.5,.5,-.5,-.5),6,6);
     }
 private:
@@ -189,6 +194,7 @@ private:
     qreal position_=0;
     int selected_=0;
     bool collapsed_=false;
+    bool active_=false;
 };
 
 int workspaceIndex(WorkspaceArea area) { return area==WorkspaceArea::Tunnel?1:0; }
@@ -199,12 +205,18 @@ QWidget* MainWindow::workspaceNavigation() {
     box->setObjectName("workspaceNavigation");
     auto* layout=new QVBoxLayout(box);
     layout->setContentsMargins(0,0,0,0);
-    layout->setSpacing(4);
+    layout->setSpacing(UiTheme::Spacing1);
     auto* separator=new QFrame;
     separator->setObjectName("sidebarDivider");
     separator->setFixedHeight(UiTheme::SpacingLineTight);
     layout->addWidget(separator);
-    layout->addSpacing(4);
+    layout->addSpacing(UiTheme::Spacing1);
+    auto* groupTitle=new QLabel(QStringLiteral("工作区"));
+    groupTitle->setObjectName("workspaceGroupTitle");
+    groupTitle->setProperty("secondary",true);
+    groupTitle->setProperty("groupTitle",true);
+    groupTitle->setAccessibleName(QStringLiteral("工作区"));
+    layout->addWidget(groupTitle);
     workspaceSelector_=new WorkspaceSelector(box);
     workspaceSelector_->setObjectName("workspaceSelector");
     workspaceSelector_->setAccessibleName("切换工作区");
@@ -256,17 +268,20 @@ void MainWindow::resizeWorkspaceNavigation() {
 
 void MainWindow::updateWorkspaceNavigation() {
     if (!workspaceSelector_) return;
-    const int index=workspaceIndex(workspace_.area);
-    static_cast<WorkspaceSelector*>(workspaceSelector_)->select(index,sidebarCollapsed_);
+    // 选中态由 activeNavigation() 唯一派生：只有工作区路由才点亮分段与链接。
+    const auto highlight=activeNavigation(route_);
+    const bool workspaceActive=highlight.area>=0;
+    const int areaIndex=workspaceActive?workspaceIndex(WorkspaceArea(highlight.area)):workspaceIndex(workspace_.area);
+    static_cast<WorkspaceSelector*>(workspaceSelector_)->select(areaIndex,sidebarCollapsed_,workspaceActive);
     const auto proxy=proxyActivity(controller_->state());
     const auto tunnel=tunnelActivity(controller_->tunnelDetail());
     for (int i=0;i<int(workspaceChoices_.size());++i) {
-        workspaceChoices_[i]->setChecked(index==i);
+        workspaceChoices_[i]->setChecked(workspaceActive&&areaIndex==i);
         static_cast<WorkspaceChoice*>(workspaceChoices_[i])->setPresentation(sidebarCollapsed_,i?tunnel:proxy);
     }
-    const std::array labels{QString("运行"),index?QString("Peer"):QString("节点"),QString("流量"),QString("日志")};
-    const std::array glyphs{Glyph::Rocket,index?Glyph::Link:Glyph::Layers,Glyph::Chart,Glyph::List};
-    const int page=route_.area==WorkspaceArea::Global?-1:int(workspacePage(route_));
+    const std::array labels{QString("运行"),areaIndex?QString("Peer"):QString("节点"),QString("流量"),QString("日志")};
+    const std::array glyphs{Glyph::Rocket,areaIndex?Glyph::Link:Glyph::Layers,Glyph::Chart,Glyph::List};
+    const int page=workspaceActive?highlight.page:-1;
     for (int i=0;i<int(workspaceLinks_.size());++i) {
         auto* button=workspaceLinks_[i];
         const bool active=page==i;

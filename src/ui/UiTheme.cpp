@@ -27,6 +27,12 @@ font.setWeight(QFont::Normal);
 font.setStyleHint(QFont::SansSerif);
 return font;
 }
+QFont navigationFont(bool active) {
+    // 一级导航与正文同字号：导航是页面层级，不能比二级链接（10.5pt）更小。
+    auto font=bodyFont();
+    font.setWeight(active?QFont::DemiBold:QFont::Normal);
+    return font;
+}
 QFont brandFont() {
     // 品牌字：与正文同族、同缩放，仅字号更大；字重统一为 DemiBold（与标题一致），
     // 不再用合成 Bold/可变轴（当前随包字体是静态实例，没有 wght 轴）。

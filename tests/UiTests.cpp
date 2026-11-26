@@ -77,6 +77,7 @@
 #include "profile/ProfileStore.h"
 #include "storage/Storage.h"
 #include "MockHttp.h"
+#include "ui/WindowChrome.h"
 #include "ui/WidgetStyle.h"
 #include "ui/WindowUiFactories.h"
 #include "ui/UiIcons.h"
@@ -1498,6 +1499,96 @@ private slots:
         QVERIFY2(offenders.isEmpty(), qPrintable(QStringLiteral("字体不统一: ") + offenders.join(QStringLiteral("; "))));
     }
 
+    // 一级导航的层级与选中态：字号回到正文档、未选中不画画布、每个路由只点亮一个维度。
+    void navigationVisualHierarchyAndSelection() {
+        QTemporaryDir data; QVERIFY(seedDashboardFixture(data.path()));
+        AppController controller(data.path(),true); QSignalSpy initialized(&controller,&AppController::initialized);
+        controller.initialize(); QTRY_COMPARE(initialized.size(),1);
+        MainWindow window(&controller); window.resize(1040,720); window.show(); QTest::qWait(30);
+        auto* navigation=mlash::test::requireChild<QListWidget>(&window,"navigation");
+        auto* sidebar=mlash::test::requireChild<QWidget>(&window,"sidebar");
+        auto* settingsNav=mlash::test::requireChild<QToolButton>(&window,"sidebarSettings");
+        const auto navRow=[navigation](int view) {
+            for (int row=0;row<navigation->count();++row)
+                if (navigation->item(row)->data(Qt::UserRole).toInt()==view) return row;
+            return -1;
+        };
+        // 列表承载页面级目的地；工作区四项仍由分段器下的快捷链接承担。
+        QCOMPARE(navigation->count(),3);
+        QCOMPARE(navigation->item(navRow(ViewIds::Overview))->text(),QString("总览"));
+        QCOMPARE(navigation->item(navRow(ViewIds::Profiles))->text(),QString("配置"));
+        QCOMPARE(navigation->item(navRow(ViewIds::Settings))->text(),QString("设置"));
+        // 一级文字与正文同档（高于二级 10.5pt 的观感要求由同一 bodyFont 保证），选中 DemiBold。
+        QCOMPARE(UiTheme::navigationFont(false).pointSizeF(),UiTheme::BodyPoints);
+        QCOMPARE(UiTheme::navigationFont(true).pointSizeF(),UiTheme::BodyPoints);
+        QCOMPARE(UiTheme::navigationFont(true).weight(),QFont::DemiBold);
+        QCOMPARE(UiTheme::navigationFont(false).weight(),QFont::Normal);
+        QCOMPARE(UiTheme::SidebarBadge,24);
+        const auto activeRows=[navigation] {
+            QList<int> rows;
+            for (int row=0;row<navigation->count();++row)
+                if (navigation->item(row)->data(WindowParts::ActiveNavigationRole).toBool()) rows<<row;
+            return rows;
+        };
+        const auto uniqueHighlight=[&](int view) {
+            window.navigate(Route{view}); QCoreApplication::processEvents();
+            const auto rows=activeRows();
+            QCOMPARE(rows.size(),1);
+            QCOMPARE(rows.first(),navRow(view));
+        };
+        uniqueHighlight(ViewIds::Overview);
+        uniqueHighlight(ViewIds::Profiles);
+        uniqueHighlight(ViewIds::Settings);
+        QVERIFY(settingsNav->isChecked());
+        // 设置齿轮是快捷方式：点击后列表里的「设置」同步高亮。
+        window.navigate(Route{ViewIds::Overview}); QCoreApplication::processEvents();
+        QVERIFY(!settingsNav->isChecked());
+        settingsNav->click(); QCoreApplication::processEvents();
+        QCOMPARE(navigation->currentRow(),navRow(ViewIds::Settings));
+        QVERIFY(settingsNav->isChecked());
+        // 未选中行不画画布（侧栏底色即静止态）；选中行用 Selection 填充。
+        window.navigate(Route{ViewIds::Overview}); QCoreApplication::processEvents();
+        const auto sampleRow=[&](int view) {
+            const auto rect=navigation->visualItemRect(navigation->item(navRow(view)));
+            const QPoint local=navigation->viewport()->mapTo(sidebar,QPoint(rect.right()-6,rect.center().y()));
+            const auto image=sidebar->grab().toImage();
+            const qreal dpr=image.devicePixelRatio()>0?image.devicePixelRatio():1.0;
+            return image.pixelColor(qRound(local.x()*dpr),qRound(local.y()*dpr));
+        };
+        QCOMPARE(sampleRow(ViewIds::Profiles),QColor(UiTheme::Sidebar));
+        QCOMPARE(sampleRow(ViewIds::Overview),QColor(UiTheme::Selection));
+        // 工作区路由：一级列表不亮，工作区组内恰有一个分段与一个链接选中。
+        window.navigate(workspaceRoute(WorkspaceArea::Proxy,WorkspacePage::Run)); QCoreApplication::processEvents();
+        QVERIFY(activeRows().isEmpty());
+        QVERIFY(mlash::test::requireChild<QToolButton>(&window,"proxyWorkspaceChoice")->isChecked());
+        QVERIFY(!mlash::test::requireChild<QToolButton>(&window,"tunnelWorkspaceChoice")->isChecked());
+        QVERIFY(mlash::test::requireChild<QToolButton>(&window,"workspaceRun")->isChecked());
+        QVERIFY(!mlash::test::requireChild<QToolButton>(&window,"workspaceMembers")->isChecked());
+        QVERIFY(!settingsNav->isChecked());
+        // 图标档位：分段器与四链接统一 16，设置齿轮保持 18。
+        const QList<qreal> navIcons{QSize(16,16).width(),QSize(18,18).width()};
+        Q_UNUSED(navIcons);
+        for (const auto* name:{"proxyWorkspaceChoice","tunnelWorkspaceChoice","workspaceRun","workspaceMembers","workspaceTraffic","workspaceLogs"}) {
+            auto* button=mlash::test::requireChild<QToolButton>(&window,name);
+            QCOMPARE(button->iconSize(),QSize(16,16));
+        }
+        QCOMPARE(settingsNav->iconSize(),QSize(18,18));
+        // 组标题：9pt Secondary 的「页面 / 工作区」。
+        auto* pageGroupTitle=mlash::test::requireChild<QLabel>(&window,"navigationGroupTitle");
+        auto* workspaceGroupTitle=mlash::test::requireChild<QLabel>(&window,"workspaceGroupTitle");
+        QCOMPARE(pageGroupTitle->text(),QString("页面")); QCOMPARE(workspaceGroupTitle->text(),QString("工作区"));
+        QVERIFY(pageGroupTitle->property("secondary").toBool());
+        QVERIFY(workspaceGroupTitle->property("secondary").toBool());
+        // 560 高度预算：五个页面项 + 两个组标题 + 工作区组仍在侧栏内，滚动条不参与。
+        window.resize(840,560); QCoreApplication::processEvents();
+        QCOMPARE(navigation->verticalScrollBarPolicy(),Qt::ScrollBarAlwaysOff);
+        for (int row=0;row<navigation->count();++row)
+            QVERIFY(navigation->viewport()->rect().contains(navigation->visualItemRect(navigation->item(row))));
+        QVERIFY(settingsNav->isVisible());
+        QVERIFY2(settingsNav->geometry().bottom()<=sidebar->height(),
+                 qPrintable(QStringLiteral("settings bottom %1 > sidebar %2").arg(settingsNav->geometry().bottom()).arg(sidebar->height())));
+    }
+
     void dialogButtonsMeetControlHeight() {
         QDialog dialog;
         auto* box=new QDialogButtonBox(QDialogButtonBox::Ok|QDialogButtonBox::Cancel,&dialog);
@@ -1751,7 +1842,7 @@ private slots:
         QVERIFY(sidebar && navigation); QCOMPARE(sidebar->width(),200);
         const auto firstNav=navigation->visualItemRect(navigation->item(0));
         const auto secondNav=navigation->visualItemRect(navigation->item(1));
-        QCOMPARE(navigation->count(),2);
+        QCOMPARE(navigation->count(),3);
         QCOMPARE(firstNav.height(),38);
         QCOMPARE(secondNav.x(),firstNav.x());
         QCOMPARE(secondNav.width(),firstNav.width());
@@ -1763,7 +1854,11 @@ private slots:
         QVERIFY(brandHeader&&settingsNav);
         QVERIFY(!window.findChild<QLabel*>("sidebarVersion"));
         QVERIFY(brandHeader->y()<navigation->y());
-        QVERIFY(settingsNav->y()>navigation->y()+firstNav.height()*3);
+        QVERIFY(settingsNav->y()>navigation->y()+firstNav.height()*navigation->count());
+        auto* pageGroupTitle=window.findChild<QLabel*>("navigationGroupTitle"); auto* workspaceGroupTitle=window.findChild<QLabel*>("workspaceGroupTitle");
+        QVERIFY(pageGroupTitle && workspaceGroupTitle);
+        QCOMPARE(pageGroupTitle->text(),QString("页面")); QCOMPARE(workspaceGroupTitle->text(),QString("工作区"));
+        QVERIFY(pageGroupTitle->property("secondary").toBool() && workspaceGroupTitle->property("secondary").toBool());
         QCOMPARE(settingsNav->height(),32);
         QVERIFY(settingsNav->width()>32);
         auto& preferences=const_cast<Settings&>(controller.settings());

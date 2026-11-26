@@ -114,7 +114,11 @@ private slots:
         if (!output.isEmpty()) QVERIFY(window.grab().save(output+"/settings-search.png"));
         QTest::mouseClick(results->viewport(),Qt::LeftButton,{},results->visualItemRect(results->item(0)).center());
         QCOMPARE(window.currentRoute().view,int(ViewIds::Rules));
-        QCOMPARE(window.findChild<QListWidget*>("navigation")->currentRow(),1);
+        auto* navigation=window.findChild<QListWidget*>("navigation");
+        int rulesRow=-1;
+        for (int row=0;row<navigation->count();++row)
+            if (navigation->item(row)->data(Qt::UserRole).toInt()==ViewIds::Rules) rulesRow=row;
+        QCOMPARE(navigation->currentRow(),rulesRow);
 
         window.setPage(6);
         search->setText("本地端口");

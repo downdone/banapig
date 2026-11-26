@@ -113,13 +113,14 @@ QString templateStyleSheet() {
         QListWidget#proxyGroups { border: none; background: transparent; outline: none; }
         QFrame#sidebarDivider { background: @Separator; border: none; }
         QListWidget#navigation { border: none; background: transparent; outline: none; }
+        QLabel[groupTitle="true"] { padding-left: @Space2; }
         QToolButton#sidebarSettings, QToolButton#toggleSidebar { min-height: @NavButtonInnerHeight; max-height: @NavButtonInnerHeight; padding: 0; border: 1px solid transparent; border-radius: @RadiusControl; }
         QToolButton#sidebarSettings { background: transparent; text-align: left; }
         QToolButton#sidebarSettings:hover { background: @Hover; }
         QToolButton#sidebarSettings:checked { background: @Selection; color: @Brand; border-color: transparent; font-weight: 600; }
-        QToolButton[workspaceLink="true"] { background: transparent; border: 1px solid transparent; padding: 0 @SpaceOpticalRow; text-align: left; }
+        QToolButton[workspaceLink="true"] { background: transparent; border: 1px solid transparent; padding: 0 @SpaceOpticalRow; padding-left: @Space2; text-align: left; }
         QToolButton[workspaceLink="true"]:hover { background: @Hover; }
-        QToolButton[workspaceLink="true"]:checked { background: @Selection; color: @Brand; font-weight: 600; }
+        QToolButton[workspaceLink="true"]:checked { background: @Selection; color: @Brand; border-color: transparent; font-weight: 600; }
         QToolButton#sidebarSettings:checked:hover { background: @Selection; }
         QToolButton#sidebarSettings[keyboardFocus="true"]:focus { border-color: @Focus; }
         QToolButton#nodeSearchToggle:enabled, QToolButton#nodeLocateButton:enabled, QToolButton#nodeToolsButton:enabled { color: @Secondary; }
