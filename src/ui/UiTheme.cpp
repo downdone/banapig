@@ -85,6 +85,7 @@ void applyAppearance(Qt::ColorScheme scheme,bool highContrast) {
     qApp->style()->setObjectName("mlash-refined"); emit notifier()->changed();
     for (auto* widget:QApplication::topLevelWidgets()) widget->update();
 }
+void refreshAppearanceBindings() { emit notifier()->changed(); }
 void install() {
     if (installed) return;
     installed=true;

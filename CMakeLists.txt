@@ -140,6 +140,7 @@ add_library(mlash_ui STATIC src/ui/LinkHelpers.h src/ui/LinkHelpers.cpp src/ui/P
     src/ui/NodePresentation.h src/ui/NodePresentation.cpp
     src/ui/WidgetStyle.h src/ui/WidgetStyle.cpp
     src/ui/UiTheme.h src/ui/UiTheme.cpp
+    src/ui/UiDpi.h
     src/ui/design/UiDesignTokens.h src/ui/design/ShadowrocketStyle.h
     src/ui/design/ShadowrocketStyleSheet.h src/ui/design/ShadowrocketStyleSheet.cpp
     src/ui/UiIcons.h src/ui/UiIcons.cpp resources/services.qrc
@@ -300,7 +301,7 @@ add_executable(mlash_domain_contract_tests tests/DomainContractTests.cpp)
     set_tests_properties(tray_quick_menu_ui PROPERTIES TIMEOUT 100 ENVIRONMENT "QT_QPA_PLATFORM=offscreen" LABELS "ui")
     add_test(NAME log_pause_clear_ui COMMAND mlash_ui_tests logPauseClearAndDiagnosticPrivacy -o "${CMAKE_BINARY_DIR}/log-pause-clear-ui.xml,xml")
     set_tests_properties(log_pause_clear_ui PROPERTIES TIMEOUT 100 ENVIRONMENT "QT_QPA_PLATFORM=offscreen" LABELS "ui" RESOURCE_LOCK system_clipboard)
-    add_test(NAME ui_components COMMAND mlash_ui_tests disabledControlsUseDisabledColour interactiveTargetsMeetMinimum fixedHeightsFollowTextScale groupPickerShowsNoMatchHint rulesRowTabOrderMatchesLayout stateFillStepsArePerceptible dialogButtonsMeetControlHeight settingsRowsFitAtNarrowWidthAndLargeText fontTiersAreUnified
+    add_test(NAME ui_components COMMAND mlash_ui_tests disabledControlsUseDisabledColour interactiveTargetsMeetMinimum fixedHeightsFollowTextScale groupPickerShowsNoMatchHint rulesRowTabOrderMatchesLayout stateFillStepsArePerceptible dialogButtonsMeetControlHeight settingsRowsFitAtNarrowWidthAndLargeText fontTiersAreUnified dpiIconCacheFollowsDpr dpiWatcherDrivesPixmapRefresh
         routeKeysRoundTripAndLegacyStaysStable
         statusWordsAgreeWithEachOther
         profileTaskContainersAppearOnlyWhenOpened
@@ -320,7 +321,8 @@ add_executable(mlash_domain_contract_tests tests/DomainContractTests.cpp)
         -o "${CMAKE_BINARY_DIR}/ui-components.xml,xml")
     # 该系统剪贴板是进程外共享资源：并行 ctest 时与其他用例互相覆盖。
     # 用 RESOURCE_LOCK 串行化，而不是放宽断言。
-    set_tests_properties(ui_components PROPERTIES TIMEOUT 60 ENVIRONMENT "QT_QPA_PLATFORM=offscreen" RESOURCE_LOCK system_clipboard)
+    # DPI 用例固定在 1.5 缩放进程里跑（离屏无法真实换屏；档位过渡由 test-only 覆盖点制造）。
+    set_tests_properties(ui_components PROPERTIES TIMEOUT 60 ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QT_SCALE_FACTOR=1.5" RESOURCE_LOCK system_clipboard)
     add_test(NAME status_bar_tests COMMAND mlash_ui_tests persistentStatusBarDoesNotMovePages readOnlyAlarmKeepsFailureDetails statusCoversEveryFactKind -o "${CMAKE_BINARY_DIR}/status-bar-tests.xml,xml")
     # P4.1 反馈路由：页面级结果不进状态栏、告警与最近操作两段并存、归属表逐条固定。
     add_test(NAME feedback_routing_tests COMMAND mlash_ui_tests rulesNextStepAlwaysReturnsToItsProfile operationResultsGoToTheirOwnPage feedbackTargetsStayExplicit -o "${CMAKE_BINARY_DIR}/feedback-routing-tests.xml,xml")

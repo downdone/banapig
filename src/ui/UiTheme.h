@@ -77,6 +77,9 @@ signals:
 AppearanceNotifier* notifier();
 void install();
 void applyAppearance(Qt::ColorScheme scheme,bool highContrast=false);
+// 只重新广播外观绑定（配色/对比度/文字比例/DPR 任一变化），不重建样式表与调色板：
+// DPI 变化复用同一条刷新总线，消费者在 changed 里按当前有效 DPR 重取位图/图标。
+void refreshAppearanceBindings();
 void setPreferences(const QString& appearance,int percent);
 int textScale();
 bool isDark();

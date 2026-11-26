@@ -41,6 +41,9 @@ DetailsDrawer::DetailsDrawer(QWidget* host) : QFrame(host), host_(host) {
     close->setIcon(UiIcons::icon(UiIcons::Glyph::Close));
     close->setToolTip(QStringLiteral("关闭"));
     close->setAutoRaise(true);
+    // 抽屉按需创建后长期存在：DPR 变化时必须重设已存的 QIcon 副本。
+    QObject::connect(UiTheme::notifier(), &UiTheme::AppearanceNotifier::changed, close,
+                     [close] { close->setIcon(UiIcons::icon(UiIcons::Glyph::Close)); });
     connect(close, &QToolButton::clicked, this, &DetailsDrawer::closeDrawer);
     header->addWidget(close, 0, Qt::AlignTop);
     outer->addLayout(header);

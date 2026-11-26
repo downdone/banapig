@@ -1,5 +1,6 @@
 #include "UiIcons.h"
 #include "UiTheme.h"
+#include <QApplication>
 #include <QPainter>
 #include <QPainterPath>
 #include <QHash>
@@ -7,31 +8,32 @@
 #include <QScreen>
 #include <QSet>
 #include <algorithm>
+#include <utility>
 
 static void initializeServices() { Q_INIT_RESOURCE(services); }
 namespace mlash::UiIcons {
-QIcon service(const QString& id) {
-    static const bool initialized=[] { initializeServices(); return true; }(); Q_UNUSED(initialized);
-    const QIcon result(":/services/"+id+".png"); return result.isNull() ? icon(Glyph::Globe) : result;
+namespace {
+// 缓存与 test-only 覆盖点只服务 UI 线程：UiIcons 的全部调用点都在 src/ui，没有 worker 线程。
+QHash<QString,QIcon> cache;
+quint64 generation=0;
+qreal testDpr=0;
+QList<qreal> testScales;
+
+// 只按实际存在的屏幕缩放生成位图：每次建缓存时重算，不再冻结在首次调用。
+// 固定 7 档会在单屏机器上白白多生成 6 份，而 QIcon 缺档时会自动缩放。
+QList<qreal> screenScales() {
+    if (!testScales.isEmpty()) return testScales;
+    QSet<int> percent{100};
+    for (const auto* screen:QGuiApplication::screens()) percent.insert(qRound(screen->devicePixelRatio()*100.0));
+    QList<qreal> values;
+    for (const int value:percent) values.append(value/100.0);
+    std::sort(values.begin(),values.end());
+    return values;
 }
-QIcon icon(Glyph glyph,const QString& color) {
-    // Delegates request these icons while scrolling; keep each theme variant
-    // once instead of repainting six raster sizes per visible row.
-    static QHash<QString,QIcon> cache;
-    const QString key=QString::number(int(glyph))+QChar::Null+(color.isEmpty()?QString(UiTheme::Secondary):color)
-        +QChar::Null+QString(UiTheme::Disabled)+QChar::Null+QString(UiTheme::Surface);
-    if (const auto it=cache.constFind(key); it!=cache.cend()) return *it;
+
+// 纯渲染：档位由调用方给出，不读全局状态（cache 与测试覆盖都不经过这里）。
+QIcon iconForScales(Glyph glyph,const QString& color,const QList<qreal>& scales) {
     QIcon result;
-    // 只按实际存在的屏幕缩放生成位图：固定 7 档会在单屏机器上白白多生成 6 份，
-    // 而 QIcon 缺档时会自动缩放，因此按真实 DPR 集合生成既清晰又省内存。
-    static const QList<qreal> scales=[] {
-        QSet<int> percent{100};
-        for (const auto* screen:QGuiApplication::screens()) percent.insert(qRound(screen->devicePixelRatio()*100.0));
-        QList<qreal> values;
-        for (const int value:percent) values.append(value/100.0);
-        std::sort(values.begin(),values.end());
-        return values;
-    }();
     for (const auto mode:{QIcon::Normal,QIcon::Disabled}) for (const qreal dpr:scales) {
         // Keep strokes in logical 24-DIP coordinates and rasterize for the
         // actual screen scale instead of scaling a single bitmap everywhere.
@@ -78,7 +80,32 @@ QIcon icon(Glyph glyph,const QString& color) {
         }
         p.drawPath(path); result.addPixmap(image,mode);
     }
+    return result;
+}
+} // namespace
+
+QIcon service(const QString& id) {
+    static const bool initialized=[] { initializeServices(); return true; }(); Q_UNUSED(initialized);
+    const QIcon result(":/services/"+id+".png"); return result.isNull() ? icon(Glyph::Globe) : result;
+}
+QIcon icon(Glyph glyph,const QString& color) {
+    // Delegates request these icons while scrolling; keep each theme variant
+    // once per effective DPR instead of repainting six raster sizes per visible row.
+    const int percent=qRound(currentDevicePixelRatio()*100.0);
+    const QString key=QString::number(int(glyph))+QChar::Null+(color.isEmpty()?QString(UiTheme::Secondary):color)
+        +QChar::Null+QString(UiTheme::Disabled)+QChar::Null+QString(UiTheme::Surface)
+        +QChar::Null+QString::number(percent);
+    if (const auto it=cache.constFind(key); it!=cache.cend()) return *it;
+    QIcon result=iconForScales(glyph,color,screenScales());
     cache.insert(key,result);
     return result;
+}
+qreal currentDevicePixelRatio() { return testDpr>0 ? testDpr : qApp->devicePixelRatio(); }
+void invalidate() { cache.clear(); ++generation; }
+quint64 cacheGeneration() { return generation; }
+namespace Testing {
+void setDprOverride(qreal dpr) { testDpr=dpr; }
+void setScreenScalesOverride(QList<qreal> scales) { testScales=std::move(scales); }
+void clear() { testDpr=0; testScales.clear(); invalidate(); }
 }
 }

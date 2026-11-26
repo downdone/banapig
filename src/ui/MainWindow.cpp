@@ -19,6 +19,7 @@
 #include "WidgetStyle.h"
 #include "UiTheme.h"
 #include "WebsiteTestsPage.h"
+#include "UiDpi.h"
 #include "UiIcons.h"
 #include <QDragEnterEvent>
 #include <QDropEvent>
@@ -453,6 +454,10 @@ MainWindow::MainWindow(AppController* controller, QWidget* parent) : QMainWindow
         if (view==ViewIds::Home||view==ViewIds::Rules||view==ViewIds::Data) continue;
         pageRouter_.registerPage(view, makeQuietPage());
     }
+    // DPI 生命周期：页面都建好之后才起 watcher；父对象随窗口销毁，
+    // 变化时先失效图标缓存再走既有 changed 总线，持久 QIcon/位图消费者按新 DPR 重取。
+    auto* dpiWatcher=new UiDpi::DpiWatcher(&UiDpi::applyDpiRefresh,this);
+    dpiWatcher->start();
 }
 void MainWindow::applyAppearance() {
     const int statusHeight=qMax(UiTheme::ControlHeight,QFontMetrics(qApp->font()).height()+10); operationStatus_->setFixedHeight(statusHeight); if (auto* details=findChild<QToolButton*>("statusDetails")) details->setFixedHeight(statusHeight-UiTheme::StatusDetailsInset);
@@ -464,8 +469,10 @@ void MainWindow::applyAppearance() {
     navigation_->viewport()->update();
     settingsNav_->setIcon(UiIcons::icon(UiIcons::Glyph::Settings,settingsNav_->isChecked()?UiTheme::Brand:UiTheme::Secondary));
     using G=UiIcons::Glyph;
+    // QToolButton 保存 QIcon 值副本：DPR 变化后必须重设，否则一直画旧档位。
+    if (auto* button=findChild<QToolButton*>("toolbarAdd")) button->setIcon(UiIcons::icon(G::Plus,UiTheme::Brand));
     if (locateAction_) locateAction_->setIcon(UiIcons::icon(G::Locate,UiTheme::Secondary));
-    for (const auto& entry:QList<QPair<QString,G>>{{"browseGroup",G::Layers},{"nodeToolsButton",G::More},{"nodeSortButton",G::Sliders}}) if (auto* button=findChild<QToolButton*>(entry.first)) button->setIcon(UiIcons::icon(entry.second,UiTheme::Secondary));
+    for (const auto& entry:QList<QPair<QString,G>>{{"browseGroup",G::Layers},{"nodeToolsButton",G::More},{"nodeSortButton",G::Sliders},{"nodeSearchToggle",G::Search}}) if (auto* button=findChild<QToolButton*>(entry.first)) button->setIcon(UiIcons::icon(entry.second,UiTheme::Secondary));
     for (const auto& pair:QList<QPair<QString,G>>{{"addSubscription",G::Plus},{"updateProfile",G::Refresh},{"clearLogViewButton",G::Clear},{"followLatestLogs",G::Refresh},{"saveCustomRules",G::Save}}) if (auto* control=findChild<QAbstractButton*>(pair.first)) control->setIcon(UiIcons::icon(pair.second,control->property("primary").toBool()?UiTheme::OnPrimary:UiTheme::Secondary));
     for (const auto& name:{"nodeSearch","logSearch","connectionsSearch","activeRulesSearch"}) if (auto* field=findChild<QLineEdit*>(name)) {
         if (!field->property("searchGlyph").toBool()) { field->addAction(UiIcons::icon(G::Search),QLineEdit::LeadingPosition)->setObjectName("searchGlyph"); field->setProperty("searchGlyph",true); }

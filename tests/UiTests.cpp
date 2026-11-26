@@ -80,6 +80,8 @@
 #include "ui/WidgetStyle.h"
 #include "ui/WindowUiFactories.h"
 #include "ui/UiIcons.h"
+#include "ui/UiDpi.h"
+#include <QFile>
 #include <QHBoxLayout>
 #include <QAbstractItemView>
 #include "ui/UiTheme.h"
@@ -108,6 +110,14 @@ bool allowlistedHitTarget(const QString& name) {
         QStringLiteral("drawerClose"), QStringLiteral("nodeDetailsClose")};
     return allow.contains(name);
 }
+// 离屏进程无法真实换屏：用 test-only 覆盖制造 DPR 过渡；析构时复位，
+// 保证断言失败提前返回也不会把覆盖泄漏给后续用例。
+struct DpiTestingGuard {
+    DpiTestingGuard() { UiIcons::Testing::clear(); }
+    ~DpiTestingGuard() { UiIcons::Testing::clear(); }
+    DpiTestingGuard(const DpiTestingGuard&) = delete;
+    DpiTestingGuard& operator=(const DpiTestingGuard&) = delete;
+};
 } // namespace
 
 class UiTests : public QObject {
@@ -3607,6 +3617,80 @@ private slots:
         QVERIFY2(logBar->width() > 300, qUtf8Printable(QString("logToolbar too narrow: %1").arg(logBar->width())));
         QVERIFY2(logBar->height() < 60, qUtf8Printable(QString("logToolbar wrapped to %1px tall").arg(logBar->height())));
         QSignalSpy exited(&controller,&AppController::exitReady); controller.requestExit(); QTRY_COMPARE(exited.size(),1);
+    }
+
+    // DEF-1：图标缓存按「有效 DPR」分桶，档位不再在首次调用时冻结。
+    // 区分度只能来自 test-only 过渡：先在 1.5 下取图，再在不调用 invalidate() 的前提下
+    // 切到 2.0 —— 旧实现命中冻结档位的旧 QIcon（36@1.64 一类），必须拿到精确的 44@2.0。
+    void dpiIconCacheFollowsDpr() {
+        DpiTestingGuard guard;
+        UiIcons::invalidate();
+        UiIcons::Testing::setScreenScalesOverride({1.0, 1.5});
+        UiIcons::Testing::setDprOverride(1.5);
+        const auto iconAt15 = UiIcons::icon(UiIcons::Glyph::Play);
+        const auto first = iconAt15.pixmap(QSize(22, 22), 1.5);
+        QCOMPARE(first.size(), QSize(33, 33));
+        QCOMPARE(first.devicePixelRatio(), 1.5);
+        QVERIFY2(!iconAt15.availableSizes().contains(QSize(48, 48)), "1.5 档不应已含 2.0 物理位图");
+        // 不 invalidate：新 DPR 必须落到新桶，否则拿回 1.5 档的旧 QIcon。
+        UiIcons::Testing::setScreenScalesOverride({1.0, 2.0});
+        UiIcons::Testing::setDprOverride(2.0);
+        const auto iconAt20 = UiIcons::icon(UiIcons::Glyph::Play);
+        const auto second = iconAt20.pixmap(QSize(22, 22), 2.0);
+        QCOMPARE(second.size(), QSize(44, 44));
+        QCOMPARE(second.devicePixelRatio(), 2.0);
+        // 档位本身也必须按新屏幕集合重建：2.0 档物理位图（48）只在重建后出现。
+        QVERIFY2(iconAt20.availableSizes().contains(QSize(48, 48)),
+                 "屏幕集合变化后必须按新档位重建 QIcon");
+        // invalidate() 清缓存并递增代数，清空后仍按当前 DPR 重建。
+        const quint64 generation = UiIcons::cacheGeneration();
+        UiIcons::invalidate();
+        QCOMPARE(UiIcons::cacheGeneration(), generation + 1);
+        const auto rebuilt = UiIcons::icon(UiIcons::Glyph::Play).pixmap(QSize(22, 22), 2.0);
+        QCOMPARE(rebuilt.size(), QSize(44, 44));
+        QCOMPARE(rebuilt.devicePixelRatio(), 2.0);
+        // 源守卫：冻结档位的静态表不得复活。
+        QFile source(QStringLiteral(MLASH_SOURCE_DIR "/src/ui/UiIcons.cpp"));
+        QVERIFY2(source.open(QIODevice::ReadOnly | QIODevice::Text), qPrintable(source.errorString()));
+        const auto text = QString::fromUtf8(source.readAll());
+        QVERIFY2(!text.contains(QStringLiteral("static const QList<qreal> scales")),
+                 "图标档位不得再冻结为 static const QList<qreal> scales");
+        QVERIFY2(text.contains(QStringLiteral("devicePixelRatio")), "缓存必须按有效 DPR 分桶");
+    }
+
+    // DEF-1/DEF-2 接线：MainWindow 必须创建并启动 watcher，且它驱动的是既有
+    // AppearanceNotifier::changed 刷新总线（同一批消费者）：先 invalidate、再 emit；
+    // 生产 QIcon 消费者（toolbarAdd）必须在 changed 里按新 DPR 重设（QToolButton 保存的是
+    // QIcon 值副本，invalidate() 不会回写它）。
+    void dpiWatcherDrivesPixmapRefresh() {
+        DpiTestingGuard guard;
+        QTemporaryDir data; QVERIFY(data.isValid());
+        AppController controller(data.path(), true);
+        QSignalSpy initialized(&controller, &AppController::initialized);
+        controller.initialize(); QTRY_COMPARE(initialized.size(), 1);
+        MainWindow window(&controller);
+        auto* object = mlash::test::requireChild<QObject>(&window, "dpiWatcher");
+        // DpiWatcher 是 header-only、无 Q_OBJECT 的 QObject：用 dynamic_cast 而不是 qobject_cast。
+        auto* watcher = dynamic_cast<UiDpi::DpiWatcher*>(object);
+        QVERIFY2(watcher, "dpiWatcher 必须是 UiDpi::DpiWatcher");
+        QVERIFY2(watcher->isStarted(), "watcher 必须在窗口构造时启动");
+        QVERIFY2(watcher->triggerSourceCount() >= 2, "至少接入应用级信号与每屏信号");
+        auto* toolbar = mlash::test::requireChild<QToolButton>(&window, "toolbarAdd");
+        QVERIFY2(!toolbar->icon().availableSizes().contains(QSize(48, 48)),
+                 "基线档位已含 2.0 物理位图时本用例无法区分新旧接线");
+        quint64 generationSeenByConsumer = 0;
+        QObject::connect(UiTheme::notifier(), &UiTheme::AppearanceNotifier::changed, &window,
+                         [&generationSeenByConsumer] { generationSeenByConsumer = UiIcons::cacheGeneration(); });
+        const quint64 generation = UiIcons::cacheGeneration();
+        UiIcons::Testing::setScreenScalesOverride({1.0, 2.0});
+        UiIcons::Testing::setDprOverride(2.0);
+        watcher->refresh();
+        // 顺序写死：消费者看到 changed 时缓存必须已经失效（反了会拿回旧 QIcon）。
+        QCOMPARE(generationSeenByConsumer, generation + 1);
+        QCOMPARE(UiIcons::cacheGeneration(), generation + 1);
+        // 生产 QIcon 消费者按新 DPR 重设后，2.0 档物理位图必须出现在其 QIcon 里。
+        QVERIFY2(toolbar->icon().availableSizes().contains(QSize(48, 48)),
+                 "changed 后生产 QIcon 消费者必须按新 DPR 重设");
     }
 };
 QTEST_MAIN(UiTests)
