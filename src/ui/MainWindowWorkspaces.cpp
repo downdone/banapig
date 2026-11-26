@@ -202,7 +202,7 @@ QWidget* MainWindow::workspaceNavigation() {
     layout->setSpacing(4);
     auto* separator=new QFrame;
     separator->setObjectName("sidebarDivider");
-    separator->setFixedHeight(1);
+    separator->setFixedHeight(UiTheme::SpacingLineTight);
     layout->addWidget(separator);
     layout->addSpacing(4);
     workspaceSelector_=new WorkspaceSelector(box);
@@ -377,7 +377,7 @@ QWidget* MainWindow::overviewPage() {
         layout->addWidget(status);
         auto* divider=new QFrame;
         divider->setObjectName("sidebarDivider");
-        divider->setFixedHeight(1);
+        divider->setFixedHeight(UiTheme::SpacingLineTight);
         layout->addWidget(divider);
         Summary summary{status};
         for (int i=0;i<int(keys.size());++i) {

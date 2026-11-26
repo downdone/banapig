@@ -1,5 +1,56 @@
 # 验证报告
 
+## UI 技术债清零（2026-11-26）
+
+在"UI 收口四阶段"之后，用两轮共 7 个提交把门禁基线清空，且**零视觉变化**（替换前后数值逐一比对相等）。
+
+### 第一轮：C3/C1/QSS/死 token
+
+| commit | 内容 | 结果 |
+|---|---|---|
+| `078e50f` | 9 个具名 Geometry token 替换 7 处 C3 表达式 | 源守卫 RED→GREEN |
+| `f63c1bd` | 6 个 C1 非对话框边距改 token | 75 → 69 处 |
+| `a935ed2` | QSS padding/margin 全部 token 化（新增 OpticalSpacing 与 @SpaceOptical*/@Trailing*） | C1Q 18 键 → 0；69 → 42 处 |
+| `3a628ce` | 删除死替换 `@ButtonMinimumInner` | — |
+
+### 第二轮：行内密度刻度 + C2 + hairline
+
+| commit | 内容 | 结果 |
+|---|---|---|
+| `378fa31` | 新增**行内密度/光学第二套刻度**（`InlineGap1..3`=6/10/14、`OpticalInset/Nudge/Row/Track/InsetWide`=3/5/7/9/13）并替换 41 处 | C1 **37 键 → 0**，42 → 1 处 |
+| `bef14e0` | `NodePresentation` 的 `setPixelSize(9)` 改为 `UiTheme::badgeFont()`（工厂在 UiTheme.cpp 内，字号仍 9、family/bold 不变） | C2 1 键 → 0，基线空 |
+| `4de90d7` | 依赖 1/2 白名单的 20 处（16 C++ + 4 QSS）改 token；新增 `SpacingHairline`(2)/`SpacingLineTight`(1) | 基线 0 |
+
+### 门禁收紧（由我执行）
+
+- 删除 `HAIRLINE={1,2}` 白名单：1/2 也必须走 token；
+- C3 白名单置空：`setFixed*` 不允许任何数字字面量；
+- 收紧后立刻暴露 7 处遗留 `setFixedHeight(1)` 分隔线，已改用 `UiTheme::SpacingLineTight`，**最终 0 新增 / 0 存量**。
+
+### 最终度量
+
+```text
+check_ui_component_spec.py     0 新增（存量 0 处，基线为空）
+measure_ui_spec.py             262 调用 / 纯零 113 / 非网格字面量 0（审计起点 174）
+                               setFixed* 70 次全部 token/表达式，字面量 0
+                               QSS font-size 29/29 token，padding/margin token 化（C1Q=0）
+architecture_metrics           0 drift
+docs / privacy / claims       0 findings
+```
+
+### 例外登记（不再进基线，改为具名 token + 代码注释）
+
+| 位置 | 值 | 理由 |
+|---|---|---|
+| `DetailsDrawer` 键值行 | `0,6,0,6` | 单行文本垂直居中 |
+| `MainWindowWireGuard` 标题行 | `0,7,0,7` | 与 22px 图标列对齐 |
+| `MainWindowWorkspaces` 分段轨 | `3,3,3,3` | 选中块不贴圆角边框 |
+| home 页 3 处 `0,2,0,2` | `SpacingHairline` | 32px 命中区装进 36px 行高的补偿 |
+
+### 人工目检建议
+
+三轮替换均为**值等价**（逐条比对 0 差异），理论零视觉变化；建议抽查：设置页密集行、状态栏按钮、配置卡元数据、页签边距、7 处 1px 分隔线。
+
 ## UI 收口四阶段 + 复核修正（2026-11-26）
 
 由实施 agent 完成，我复核后修正了复核指出的问题。

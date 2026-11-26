@@ -76,15 +76,29 @@
 
 ### 1.3 间距刻度（4 的倍数，唯一刻度）
 
-| 角色 | 值 | 用途 |
-|---|---|---|
-| `Space1` | 4 | 紧凑内联（图标与文字、徽标内距） |
-| `Space2` | 8 | 控件间距、行内元素间距 |
-| `Space3` | 12 | 面板内距、卡片内距 |
-| `Space4` | 16 | 对话框内距、页面横向内距 |
-| `Space5` | 24 | 区段之间 |
-| `Space6` | 32 | 页面顶部/大分隔 |
-| 例外 | 1、2 | **仅**用于 1px 描边与 hairline 补偿；不得用于内容间距 |
+**两套刻度，各管一段语义**：
+
+| 刻度 | token | 值 | 用途 |
+|---|---|---|---|
+| 布局 | `Space1` | 4 | 紧凑内联 |
+| 布局 | `Space2` | 8 | 控件间距、行内元素间距 |
+| 布局 | `Space3` | 12 | 面板内距、卡片内距 |
+| 布局 | `Space4` | 16 | 对话框内距、页面横向内距 |
+| 布局 | `Space5` | 24 | 区段之间 |
+| 布局 | `Space6` | 32 | 页面顶部/大分隔 |
+| **行内密度** | `InlineGap1` | 6 | 密集行内间隙（4 与 8 之间的半档） |
+| **行内密度** | `InlineGap2` | 10 | 控件组与说明之间（8 与 12 之间的半档） |
+| **行内密度** | `InlineGap3` | 14 | 摘要/指标列之间（12 与 16 之间的半档） |
+| **光学补偿** | `OpticalInset` | 3 | 带描边控件的文字垂直补偿 |
+| **光学补偿** | `OpticalNudge` | 5 | 行内按钮/图标的字形留白补偿 |
+| **光学补偿** | `OpticalRow` | 7 | 密集行（表头/设置行）垂直节奏 |
+| **光学补偿** | `OpticalTrack` | 9 | 目录行图标列到文字列 |
+| **光学补偿** | `OpticalInsetWide` | 13 | 22px 图标列到文字列的宽间距 |
+| **hairline** | `SpacingHairline` | 2 | 1px 描边旁每侧 1px 亚像素补偿 |
+| **hairline** | `SpacingLineTight` | 1 | 双行文字紧排 / 1px 分隔线高度 |
+
+规则：**布局用 Space\*，行内/密集用 Inline\*，光学对齐用 Optical\*，hairline 用 SpacingHairline/SpacingLineTight**；
+任何间距调用只允许引用 token，不再允许裸数字（门禁 C1 已收紧到"只认 4 网格 + token"）。
 
 > 现有 token（2026-11-26 已落地）：`geometry.contentInset=16`、`contentTop=12`、`panelInset=12`、`panelGap=8`、`sidebarInset=12`、`sidebarGap=2`、`topbarHorizontalInset=16`、`topbarActionGap=4`。
 > 页面留白与侧栏内距已进入 4 网格；`Spacing1..Spacing6` 与 QSS `@Space1..@Space6` 已提供，但**尚未有消费者**（S3 迁移时接入）。
@@ -304,9 +318,10 @@ QGrid 仅 1 处（`WebsiteTestsPage` 卡片网格，正是二维网格的正确�
 
 | 指标 | 现状 | 规范目标 |
 |---|---|---|
-| 边距/间距调用 | 262 次，其中纯零重置 101 | 纯零只允许 Row/委托 |
-| **非网格取值** | **83 次**（审计起点 174）：2(22)、10(16)、6(16)、3(8)、14(8)、7(5)、5(4)、9(2)、1(1)、13(1) | 归零到 4/8/12/16/24/32（1/2 仅留给描边） |
-| `setFixed*` | 70 次；**63 次已用 token**（`setFixedHeight(token)` 29、`setFixedSize(token)` 28、`setFixedWidth(token)` 6）；余 7 处为 `setFixedHeight(1)` 分隔线 | 分隔线改 `UiHairline`；尺寸改 token 或最小尺寸 |
+| 边距/间距调用 | 262 次，其中纯零重置 113 | 纯零只允许 Row/委托 |
+| **非网格字面量** | **0**（审计起点 174；全部改为 token） | 0（门禁 C1 咬新增） |
+| `setFixed*` | 70 次，**70 次全部用 token 或表达式**，字面量 0 | 0 |
+| QSS | `font-size` 29/29 token；`padding/margin` 已全部 token 化（C1Q=0）；余 74 个 px 为 1px 描边/边框与圆角（2 处 border-radius 数字） | 描边与圆角允许 |
 | 直接设字体 | `setFont` 23、`setPointSizeF` 3、`setPixelSize` 1 | 只允许 `UiTheme` 内部设置；控件内禁止 |
 | QSS `px` 数值 | 116 处（font-size 已 29/29 token） | 间距/尺寸逐步 token 化 |
 | 布局类 | QVBox 137/QHBox 105/QGrid 1/QForm 19/QStacked 8/QSplitter 1/QScrollArea 13/QTab 6 | 保持；新增页面按 §3 选择 |
@@ -321,7 +336,10 @@ QGrid 仅 1 处（`WebsiteTestsPage` 卡片网格，正是二维网格的正确�
 | `MainWindowProfiles.cpp` | `306019a` | 4 | 110/134 → 106/130 |
 | 按钮/尺寸/对话框/滚动四阶段（S2+S4） | `6ebbe0b`/`c58e90d`/`3baa812`/`9ce40a3` | 119 文件次 | 105/129 → 82/96 → 69/82 |
 
-> 注：门禁基线在 C3 词法修正（表达式不再当字面量）后按新口径重建为 **62 键/75 处**；两个数字口径不同，各自以脚本输出为准，不在文档间混用。
+> 注：门禁基线在 C3 词法修正（表达式不再当字面量）后按新口径重建为 62 键/75 处；
+> 随后第二轮债务清理（`078e50f` 具名 C3 值、`f63c1bd` C1 迁移、`a935ed2` QSS token 化、`3a628ce` 死 token 清理、
+> `378fa31` 行内密度刻度、`bef14e0` 徽标字体、`4de90d7` hairline token 化）把基线清空：
+> **0 键/0 处**，且门禁进一步收紧（移除 1/2 白名单、C3 禁止任何字面量）。
 
 跳过 1 类（`0,2,0,2` 共 3 处，home 页）：32px 命中区装进 36px 行高的 2px 光学补偿，改 4 会破坏行高与卡片密度不变量，登记为长期例外。
 

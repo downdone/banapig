@@ -36,7 +36,6 @@ BASELINE = ROOT / "tests" / "ui_component_spec_baseline.txt"
 QSS_SOURCE = UI_DIR / "design" / "ShadowrocketStyleSheet.cpp"
 
 GRID = {0, 4, 8, 12, 16, 24, 32}
-HAIRLINE = {1, 2}
 SPACING = re.compile(
     r"(?:->|\.)(setContentsMargins|setSpacing|setMargin|setHorizontalSpacing|setVerticalSpacing)\(([^)]*)\)"
 )
@@ -78,7 +77,7 @@ def spacing_violations(files: dict[str, str]) -> Counter[str]:
             values = literal_ints(match.group(2))
             if not values:
                 continue
-            bad = [value for value in values if value not in GRID and value not in HAIRLINE]
+            bad = [value for value in values if value not in GRID]
             if bad:
                 found[f"C1|{name}|{method}|{','.join(str(value) for value in values)}"] += 1
     return found
@@ -96,7 +95,7 @@ def qss_spacing_violations() -> Counter[str]:
         values = tuple(int(value) for value in re.findall(r"\b(\d+)px", raw))
         if not values:
             continue
-        bad = [value for value in values if value not in GRID and value not in HAIRLINE]
+        bad = [value for value in values if value not in GRID]
         if bad:
             found[f"C1Q|src/ui/design/ShadowrocketStyleSheet.cpp|{match.group(0).split(':')[0]}|{','.join(str(v) for v in values)}"] += 1
     return found
@@ -116,7 +115,7 @@ def font_violations(files: dict[str, str]) -> Counter[str]:
 
 def fixed_violations(files: dict[str, str]) -> Counter[str]:
     found: Counter[str] = Counter()
-    allowed = {1}  # 仅分隔线；图标/按钮尺寸必须来自 token
+    allowed = set()  # 固定尺寸必须来自 token 或表达式；字面量一律禁止
     for name, text in files.items():
         if Path(name).name in FIXED_EXEMPT:
             continue

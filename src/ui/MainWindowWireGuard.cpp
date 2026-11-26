@@ -242,7 +242,7 @@ QWidget* MainWindow::tunnelPage() {
     const auto addField=[fields](const QString& name,UiIcons::Glyph glyph,const char* key) {
         auto* separator=new QFrame;
         separator->setObjectName("homeControlSeparator");
-        separator->setFixedHeight(1);
+        separator->setFixedHeight(UiTheme::SpacingLineTight);
         fields->addWidget(separator);
         auto* row=new QWidget;
         row->setMinimumHeight(UiTheme::RowHeight);

@@ -125,10 +125,10 @@ QWidget* MainWindow::homePage() {
         connect(menu,&QMenu::aboutToHide,menu,&QObject::deleteLater);
         WidgetStyle::popupMenu(menu,homeRouteRow_->mapToGlobal(QPoint(homeRouteRow_->width(),homeRouteRow_->height())),true);
     });
-    auto* firstSeparator=new QFrame; firstSeparator->setObjectName("homeControlSeparator"); firstSeparator->setFixedHeight(1); takeoverFields->addWidget(firstSeparator);
+    auto* firstSeparator=new QFrame; firstSeparator->setObjectName("homeControlSeparator"); firstSeparator->setFixedHeight(UiTheme::SpacingLineTight); takeoverFields->addWidget(firstSeparator);
     fields->addWidget(homeRouteRow_);
     startupProbeMark("home_route_row");
-    auto* secondSeparator=new QFrame; secondSeparator->setObjectName("homeControlSeparator"); secondSeparator->setFixedHeight(1); fields->addWidget(secondSeparator);
+    auto* secondSeparator=new QFrame; secondSeparator->setObjectName("homeControlSeparator"); secondSeparator->setFixedHeight(UiTheme::SpacingLineTight); fields->addWidget(secondSeparator);
 
     // ③ 连通性测试：只读测当前浏览策略组的所有可测成员。
     auto* connectivityRow = new QWidget; connectivityRow->setObjectName("homeControlRow"); connectivityRow->setFixedHeight(UiTheme::RowHeight);
@@ -204,7 +204,7 @@ QWidget* MainWindow::homePage() {
     auto* localSeparator=new QFrame;
     localProxyDivider_=localSeparator;
     localSeparator->setObjectName("homeControlSeparator");
-    localSeparator->setFixedHeight(1);
+    localSeparator->setFixedHeight(UiTheme::SpacingLineTight);
     summary->insertWidget(0,localRow);
     summary->insertWidget(1,localSeparator);
     tunnelLayout->addWidget(tunnelRow);
