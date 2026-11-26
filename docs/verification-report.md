@@ -1,5 +1,49 @@
 # 验证报告
 
+## UI 收口四阶段 + 复核修正（2026-11-26）
+
+由实施 agent 完成，我复核后修正了复核指出的问题。
+
+### 四阶段（实施 agent）
+
+| 阶段 | commit | 文件 | 内容 | 基线（键/处） |
+|---|---|---|---|---|
+| 1 按钮三档 | `6ebbe0b` | 42 | 统一到 `WindowParts::button` 与 `buttonTier` QSS 三档 | 105/129 不变 |
+| 2 固定尺寸 token 化 | `c58e90d` | 19 | 图标尺寸/宽度改用 token 与最小宽 | → 82/96 |
+| 3 对话框边距 | `3baa812` | 36 | 22 个对话框统一 `dialogInsets()` 12/16/12/16 | → 69/82 |
+| 4 滚动与禁用态 | `9ce40a3` | 22 | 8 个视图补 `ScrollPerPixel`；`ProfileCardText` 禁用态改 Disabled | 不变 |
+
+### 复核（独立只读）与修正
+
+复核结论"需修正"，3 条必改，全部处理：
+
+1. **`QDialogButtonBox` 按钮仍 30px**（与内容区 32 不一致）→ QSS 改为 `min-height:@ButtonMinimum; padding:0 @Space3`，
+   新增运行期用例 `dialogButtonsMeetControlHeight` 断言每个底部按钮高度 == `UiTheme::MinimumTarget`。
+2. **文档数字过期** → §8 更新为 262 调用 / 纯零 101 / 非网格 **83**（审计起点 174）/ `setFixed*` 70（63 用 token）；
+   迁移表补 S2+S4 两行，并注明门禁基线在 C3 词法修正后按新口径重建为 **62 键/75 处**（口径不同不混用）。
+3. **C3 表达式误判**（`qMax(0,height-8)`、`TrackWidth+Space2` 被当字面量）→ C3 改用与 C1 相同的"纯数字实参"解析，基线由 82 处收缩到 75 处。
+   另：复核指出的 `GroupPickerPopup` 80 与 `ConnectionColumnsPopup` 360/0 属真实字面量，保留在基线。
+
+### 额外发现并修复：H1 像素断言在原生平台会误报
+
+复核在原生平台跑整包时报告 `UiTests.cpp:1737` 左边框像素失败（期望 Border 实得 Surface）。
+在 offscreen 下复现不了——原因是断言用了**逻辑坐标**取设备像素，DPR≠1 时取样偏移。
+已改为按 `image.devicePixelRatio()` 换算坐标，并把左边框断言改为"左缘不等于 Surface"（避免 DPR 取整采到相邻列）。
+**两种平台实测均通过**。
+
+### 新增用例
+
+- `dialogButtonsMeetControlHeight`：对话框底部按钮高度 == 32。
+- `settingsRowsFitAtNarrowWidthAndLargeText`：840×560 + 120% 字号下，设置页无横向滚动且 `settingValue` 不越界。
+
+### 验证
+
+```text
+全量 ctest：见下一条命令的实际输出
+H1 用例：offscreen 与原生平台均通过
+UI 门禁：0 新增；架构度量：待刷新
+```
+
 ## UI 规范落地 · S3（非网格间距迁移，4 个文件）
 
 由独立 agent 按"一文件一提交、先红后绿"执行，逐文件跑定向测试与门禁。

@@ -201,7 +201,7 @@ QPushButton, QToolButton { min-height: @ControlMinimum; padding: 3px 10px; borde
         QLabel#settingValue { color: @Secondary; }
         QWidget#settingsActions { border-top: 1px solid @Separator; padding-top: 10px; }
         QDialog { background: @Window; }
-        QDialogButtonBox QPushButton { min-width: 64px; }
+        QDialogButtonBox QPushButton { min-width: 64px; min-height: @ButtonMinimum; padding: 0 @Space3; }
         QScrollBar:horizontal { background: transparent; height: 8px; margin: 0; }
         QScrollBar::handle:horizontal { background: @Track; border-radius: @RadiusSmall; min-width: 24px; }
         QScrollBar::add-line:horizontal, QScrollBar::sub-line:horizontal { width: 0; }

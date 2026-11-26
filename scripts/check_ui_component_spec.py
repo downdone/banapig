@@ -121,7 +121,8 @@ def fixed_violations(files: dict[str, str]) -> Counter[str]:
         if Path(name).name in FIXED_EXEMPT:
             continue
         for match in FIXED.finditer(text):
-            values = tuple(int(value) for value in INT.findall(match.group(2)))
+            # 只认纯数字实参：qMax(0,height-8)、TrackWidth+Space2 这类表达式不算字面量。
+            values = literal_ints(match.group(2))
             if not values:
                 continue
             # 允许"全部数值都命中白名单"的写法（如 22×22 图标、32×32 命中区）

@@ -304,9 +304,9 @@ QGrid 仅 1 处（`WebsiteTestsPage` 卡片网格，正是二维网格的正确�
 
 | 指标 | 现状 | 规范目标 |
 |---|---|---|
-| 边距/间距调用 | 267 次，其中纯零重置 95 | 纯零只允许 Row/委托 |
-| **非网格取值** | **129 次**（迁移前 174，−45）：10(33)、14(29)、2(24)、6(17)、3(8)、7(5)、5(4)、18(3)、9(2)、20(2)、1(1)、13(1) | 归零到 4/8/12/16/24/32（1/2 仅留给描边） |
-| `setFixed*` | 82 次；**42 次已用 token**（`setFixedHeight(token)` 25、`setFixedSize(token)` 11、`setFixedWidth(token)` 6）；余下字面量含 `setFixedHeight(1)` 7（分隔线）、`setFixedSize(22,22)` 7、`setFixedWidth(120)` 6 | 分隔线改 `UiHairline`；尺寸改 token 或最小尺寸 |
+| 边距/间距调用 | 262 次，其中纯零重置 101 | 纯零只允许 Row/委托 |
+| **非网格取值** | **83 次**（审计起点 174）：2(22)、10(16)、6(16)、3(8)、14(8)、7(5)、5(4)、9(2)、1(1)、13(1) | 归零到 4/8/12/16/24/32（1/2 仅留给描边） |
+| `setFixed*` | 70 次；**63 次已用 token**（`setFixedHeight(token)` 29、`setFixedSize(token)` 28、`setFixedWidth(token)` 6）；余 7 处为 `setFixedHeight(1)` 分隔线 | 分隔线改 `UiHairline`；尺寸改 token 或最小尺寸 |
 | 直接设字体 | `setFont` 23、`setPointSizeF` 3、`setPixelSize` 1 | 只允许 `UiTheme` 内部设置；控件内禁止 |
 | QSS `px` 数值 | 116 处（font-size 已 29/29 token） | 间距/尺寸逐步 token 化 |
 | 布局类 | QVBox 137/QHBox 105/QGrid 1/QForm 19/QStacked 8/QSplitter 1/QScrollArea 13/QTab 6 | 保持；新增页面按 §3 选择 |
@@ -319,6 +319,9 @@ QGrid 仅 1 处（`WebsiteTestsPage` 卡片网格，正是二维网格的正确�
 | `MainWindowHome.cpp` | `fbbd5f7` | 6+1 | 120/149 → 117/143 |
 | `MainWindowData.cpp` | `0f6a756` | 9+1 | 117/143 → 110/134 |
 | `MainWindowProfiles.cpp` | `306019a` | 4 | 110/134 → 106/130 |
+| 按钮/尺寸/对话框/滚动四阶段（S2+S4） | `6ebbe0b`/`c58e90d`/`3baa812`/`9ce40a3` | 119 文件次 | 105/129 → 82/96 → 69/82 |
+
+> 注：门禁基线在 C3 词法修正（表达式不再当字面量）后按新口径重建为 **62 键/75 处**；两个数字口径不同，各自以脚本输出为准，不在文档间混用。
 
 跳过 1 类（`0,2,0,2` 共 3 处，home 页）：32px 命中区装进 36px 行高的 2px 光学补偿，改 4 会破坏行高与卡片密度不变量，登记为长期例外。
 

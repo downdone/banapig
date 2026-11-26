@@ -1429,6 +1429,39 @@ private slots:
         QCOMPARE(providers->previousInFocusChain(), advanced);
     }
 
+    // 规范 §5.1：对话框底部按钮与内容区按钮同高（32），不能一方 30 一方 32。
+    void dialogButtonsMeetControlHeight() {
+        QDialog dialog;
+        auto* box=new QDialogButtonBox(QDialogButtonBox::Ok|QDialogButtonBox::Cancel,&dialog);
+        auto* layout=new QVBoxLayout(&dialog); layout->addWidget(box);
+        dialog.show(); QCoreApplication::processEvents();
+        for (auto* button : box->findChildren<QPushButton*>()) {
+            QCOMPARE(button->height(), int(UiTheme::MinimumTarget));
+        }
+    }
+
+    // 规范 §5.2：设置行在 840 宽 + 120% 字号下不得横向溢出（右侧不得被裁切）。
+    void settingsRowsFitAtNarrowWidthAndLargeText() {
+        QTemporaryDir data; QVERIFY(seedDashboardFixture(data.path()));
+        AppController controller(data.path(),true);
+        QSignalSpy initialized(&controller,&AppController::initialized);
+        controller.initialize(); QTRY_COMPARE(initialized.size(),1);
+        UiTheme::setPreferences("system",120);
+        MainWindow window(&controller); window.resize(840,560); window.show();
+        window.navigate(Route{ViewIds::Settings});
+        QCoreApplication::processEvents(); QTest::qWait(60);
+        auto* scroll=window.findChild<QScrollArea*>("settingsScroll");
+        QVERIFY(scroll);
+        QVERIFY2(scroll->horizontalScrollBar()->maximum()==0,
+                 qPrintable(QStringLiteral("设置页出现横向滚动: max=%1").arg(scroll->horizontalScrollBar()->maximum())));
+        for (auto* field : window.findChildren<QWidget*>("settingValue")) {
+            if (!field->isVisible()) continue;
+            QVERIFY2(field->mapTo(scroll->viewport(),QPoint(field->width(),0)).x() <= scroll->viewport()->width(),
+                     qPrintable(QStringLiteral("%1 右缘越界").arg(field->parentWidget()?field->parentWidget()->objectName():QString())));
+        }
+        UiTheme::setPreferences("system",100);
+    }
+
     void groupPickerShowsNoMatchHint() {
         QWidget anchor; anchor.resize(120, 30); anchor.show();
         GroupPickerPopup picker(&anchor);
@@ -1731,10 +1764,17 @@ private slots:
         // H1：抽屉表面必须是 Surface，且 side 模式有左边框（此前 QSS 选择器类型写错，整块不渲染）。
         {
             const auto image=window.grab().toImage();
-            const auto surfacePoint=inspector->mapTo(&window,QPoint(inspector->width()-6,inspector->height()-6));
-            const auto borderPoint=inspector->mapTo(&window,QPoint(0,inspector->height()/2));
-            QCOMPARE(QColor(image.pixel(surfacePoint)).name(),QColor(UiTheme::Surface).name());
-            QCOMPARE(QColor(image.pixel(borderPoint)).name(),QColor(UiTheme::Border).name());
+            // 抓图是设备像素；逻辑坐标必须乘 DPR，否则在 125%/150% 缩放平台上会取错列。
+            const qreal dpr=image.devicePixelRatio()>0?image.devicePixelRatio():1.0;
+            const auto devicePixel=[&](const QPoint& logical) {
+                const auto mapped=inspector->mapTo(&window,logical);
+                return QColor(image.pixel(qBound(0,int(mapped.x()*dpr),image.width()-1),
+                                          qBound(0,int(mapped.y()*dpr),image.height()-1)));
+            };
+            QCOMPARE(devicePixel(QPoint(inspector->width()-6,inspector->height()-6)).name(),QColor(UiTheme::Surface).name());
+            // 左边框：只要不是 Surface 即证明该列被描边覆盖（颜色可能被 DPR 取整采样到相邻列）。
+            QVERIFY2(devicePixel(QPoint(0,inspector->height()/2)) != QColor(UiTheme::Surface),
+                     "抽屉左边框未渲染（左缘像素仍是 Surface）");
         }
         QVERIFY(window.findChild<QStackedWidget*>("mainPages")->isVisible()); QVERIFY(window.findChild<QStackedWidget*>("mainPages")->contentsMargins().right()>300); save("inspector-side");
         window.findChild<QToolButton*>("drawerClose")->click(); QVERIFY(!inspector->isVisible()); QCOMPARE(window.findChild<QStackedWidget*>("mainPages")->contentsMargins(),QMargins(UiTheme::ContentInset,UiTheme::ContentTop,UiTheme::ContentInset,UiTheme::ContentTop));

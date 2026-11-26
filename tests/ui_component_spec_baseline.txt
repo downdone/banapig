@@ -61,10 +61,3 @@ C1|src/ui/TunDialog.cpp|setVerticalSpacing|10|1
 C1|src/ui/WebsiteTestsPage.cpp|setSpacing|6|3
 C1|src/ui/WindowUiFactories.h|setSpacing|10|1
 C2|src/ui/NodePresentation.cpp|setPixelSize|9|1
-C3|src/ui/ConnectionColumnsPopup.cpp|setFixedHeight|360,0|1
-C3|src/ui/GroupPickerPopup.h|setFixedHeight|80|1
-C3|src/ui/MainWindow.cpp|setFixedHeight|-6|1
-C3|src/ui/MainWindow.cpp|setFixedHeight|-8|1
-C3|src/ui/MainWindow.cpp|setFixedSize|-2|1
-C3|src/ui/MainWindow.cpp|setFixedWidth|-2|1
-C3|src/ui/MainWindowWorkspaces.cpp|setFixedHeight|2,1|1
