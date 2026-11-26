@@ -13,7 +13,9 @@ class StatusShape {
 public:
     enum class Kind { SolidCircle, Triangle, Square, Ring, Dot };
     static Kind kindOf(const QString& state);
-    static QPixmap pixmap(const QString& state, qreal devicePixelRatio = 2.0);
+    // 设备像素比必须由调用方显式给出（生产调用点都取控件实际 DPR；不设默认值，
+    // 免得忘记传参时静默按 2.0 生成而与真实渲染不一致）。
+    static QPixmap pixmap(const QString& state, qreal devicePixelRatio);
     // 读屏用：形状说出来的名字，与视觉通道一致。
     static QString accessibleName(const QString& state);
 };

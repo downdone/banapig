@@ -171,7 +171,10 @@ void WebsiteTestsPage::updateResults() {
         case WebsiteResult::Cancelled: label="已取消"; ++cancelled; break;
         default: break;
         }
-        QPixmap dotImage(16,16); dotImage.setDevicePixelRatio(2); dotImage.fill(Qt::transparent); { QPainter painter(&dotImage); painter.setRenderHint(QPainter::Antialiasing); painter.setPen(Qt::NoPen); painter.setBrush(QColor(color)); painter.drawEllipse(QRectF(0,0,8,8)); } card.dot->setPixmap(dotImage);
+        // 状态点按控件实际 DPR 生成：逻辑尺寸仍是 statusMark.dot（不随缩放变化）。
+        const qreal dotDpr=devicePixelRatioF();
+        const int dotSize=design::ShadowrocketStyle::statusMark.dot;
+        QPixmap dotImage(qRound(dotSize*dotDpr),qRound(dotSize*dotDpr)); dotImage.setDevicePixelRatio(dotDpr); dotImage.fill(Qt::transparent); { QPainter painter(&dotImage); painter.setRenderHint(QPainter::Antialiasing); painter.setPen(Qt::NoPen); painter.setBrush(QColor(color)); painter.drawEllipse(QRectF(0,0,dotSize,dotSize)); } card.dot->setPixmap(dotImage);
         if (result.measured>last) last=result.measured;
         card.box->setAccessibleName(card.test->accessibleName().mid(3)+" · "+label+(result.delay>=0?QString(" · %1 毫秒").arg(result.delay):QString()));
         card.value->setText(result.delay>=0?QString::number(result.delay)+" ms":"—"); // 延迟文字的颜色是状态，用属性 + QSS 选择器表达，不在每次刷新时覆盖样式。

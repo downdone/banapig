@@ -81,6 +81,7 @@
 #include "ui/WindowUiFactories.h"
 #include "ui/UiIcons.h"
 #include "ui/UiDpi.h"
+#include "ui/WebsiteTestsPage.h"
 #include <QFile>
 #include <QImage>
 #include <QPainter>
@@ -3714,6 +3715,35 @@ private slots:
         QVERIFY2(right >= 0.9 && right <= 1.1,
                  qPrintable(QString("右边框覆盖率 %1 应≈1 设备像素（旧实现 1.5 缩放下≈1.5）").arg(right)));
         picker.close();
+    }
+
+    // DEF-5：网站测试状态点必须按控件实际 DPR 生成（旧实现硬编码 setDevicePixelRatio(2)）。
+    // 注意 Qt 6.10 的 QLabel 把 setPixmap 存成 QIcon、读回时按 app DPR 重新解析，
+    // 「生成档位」无法在运行时观测，因此用源守卫断言生成方式，运行时只固定
+    // 「逻辑尺寸仍是 statusMark.dot、dpr 跟随 app」这两个不变量。
+    void websiteStatusDotsFollowDevicePixelRatio() {
+        QTemporaryDir data; QVERIFY(data.isValid());
+        AppController controller(data.path(), true);
+        WebsiteTestsPage page(&controller);
+        page.resize(900, 600);
+        page.show();
+        QCoreApplication::processEvents();
+        const auto dots = page.findChildren<QLabel*>("websiteStatusDot");
+        QVERIFY2(!dots.isEmpty(), "默认目标应生成状态点");
+        const int dot = design::ShadowrocketStyle::statusMark.dot;
+        for (auto* label : dots) {
+            QVERIFY(!label->pixmap().isNull());
+            QCOMPARE(label->pixmap().deviceIndependentSize(), QSizeF(dot, dot));
+            QCOMPARE(label->pixmap().devicePixelRatio(), page.devicePixelRatioF());
+            QCOMPARE(label->size(), QSize(dot, dot));
+        }
+        QFile source(QStringLiteral(MLASH_SOURCE_DIR "/src/ui/WebsiteTestsPage.cpp"));
+        QVERIFY2(source.open(QIODevice::ReadOnly | QIODevice::Text), qPrintable(source.errorString()));
+        const auto text = QString::fromUtf8(source.readAll());
+        QVERIFY2(text.contains(QStringLiteral("devicePixelRatioF()")),
+                 "状态点必须按控件实际 DPR 生成");
+        QVERIFY2(!text.contains(QStringLiteral("setDevicePixelRatio(2)")),
+                 "不得再把状态点位图的 DPR 硬编码为 2");
     }
 
     // DEF-1/DEF-2 接线：MainWindow 必须创建并启动 watcher，且它驱动的是既有
