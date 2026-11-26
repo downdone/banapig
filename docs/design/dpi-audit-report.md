@@ -2,7 +2,7 @@
 
 | 项 | 值 |
 | --- | --- |
-| 仓库 / 分支 | `<local-path>`，`feature/showroom-overhaul` |
+| 仓库 / 分支 | `$MLASH_ROOT`，`feature/showroom-overhaul` |
 | 审计基线 | HEAD `a82445d`（`fix: apply the review of the debt cleanup`，2026-11-26 14:07） |
 | 审计时间 | 2026-11-26 14:14–14:40（Asia/Shanghai） |
 | 方法 | 只读代码 + 运行已构建二进制 + `%TEMP%` 独立 Qt 探针；未改仓库文件、未构建仓库 |
@@ -24,10 +24,10 @@
 ### 最严重 3 条
 
 1. **DEF-1（高）图标 DPR 档位在首次调用时冻结，且全仓库没有任何屏幕/DPR 变化响应。**
-   `src/ui/UiIcons.cpp:27-34` 的 `static const QList<qreal> scales` 只统计首次调用时存在的屏幕。之后最高 DPR 上升（换显示器、改 Windows 缩放、RDP 重连）时 QIcon 缺档，实测 22 DIP 图标在 200% 下用 30 像素位图覆盖 44 设备像素（**1.47× 上采样**）。125%↔150% 稳态拖动在本机不会触发（启动时两屏都在集合里，实测已验证），属于**潜伏缺陷**，不是「一拖就坏」。
+   `src/ui/UiIcons.cpp:27-34` 的 `static const QList<qreal> scales` 只统计首次调用时存在的屏幕。之后最高 DPR 上升（换显示器、改 Windows 缩放、RDP 重连）时 QIcon 缺档，探针模拟（构造缺档）下 22 DIP 图标在 200% 下用 30 像素位图覆盖 44 设备像素（**1.47× 上采样**）。125%↔150% 稳态拖动在本机不会触发（启动时两屏都在集合里，实测已验证），属于**潜伏缺陷**，不是「一拖就坏」。
 2. **DEF-2（中）22 处 `QLabel::setPixmap` 位图在 DPR 变化后不会重取。**
    `UiIcons::icon(...).pixmap(...)` 返回值被烘焙进 QLabel（首页/节点/订阅/WireGuard/侧栏品牌/网站测试等）。稳态安全（`qApp->devicePixelRatio()` 是屏幕最大 DPR，只过采样不过采样），但最高 DPR 上升后旧位图会被拉伸（1.5→2.0 时 1.33×）。
-3. **DEF-3（中）36 处 QSS `1px` 描边是 DIP 而非设备像素；125% 下出现 1.00/1.25 px 交替。**
+3. **DEF-3（低-中）35 条 QSS `1px` 描边声明是 DIP 而非设备像素；125% 下出现 1.00/1.25 px 交替。**（*：源码中 `1px` 出现 36 次，其中 1 次是注释，实际声明 35 条）
    逐行实测像素覆盖：100% → 全 1.00；125% → `1.00, 1.25, 1.25, 1.25, 1.00, 1.25, 1.25, 1.25`（**相邻分隔线深浅差 25%，正是 `UiHairline` 想消除的现象**）；150% → 全 1.50；200% → 全 2.00。`UiHairline` 自身在全部 DPR 下恒为 1.00 px（8/8 行），实现正确。
 
 ---
@@ -48,7 +48,7 @@
 
 ### 2.2 工具链
 
-Qt 6.10.2（`<local-path>`），MinGW GCC 13.1（`<local-path>`），CMake 构建目录 `build/windows-mingw`。
+Qt 6.10.2（`$MLASH_QT`），MinGW GCC 13.1（`$MLASH_MINGW`），CMake 构建目录 `build/windows-mingw`。
 字体：应用通过 `src/ui/UiTheme.cpp:14-34` 从 `fonts/NotoSansSC-Regular.ttf` 加载；系统族 `Microsoft YaHei UI`。**offline 探针与 native 探针的字体族解析不同**，故字体「绝对」高度只在同一平台内横比有意义（本报告比较的都是同一平台内的比例）。
 
 ### 2.3 探针与命令（可复现）
@@ -57,18 +57,18 @@ Qt 6.10.2（`<local-path>`），MinGW GCC 13.1（`<local-path>`），CMake 构�
 
 ```powershell
 # 编译（不触碰仓库）
-& '<local-path>\bin\g++.exe' -std=c++20 -O1 -o probe.exe probe.cpp `
-  -I'<local-path>\src\ui' -I'<local-path>\include' `
-  -I'<local-path>\include\QtCore' -I'<local-path>\include\QtGui' `
-  -I'<local-path>\include\QtWidgets' `
-  -L'<local-path>\lib' -lQt6Widgets -lQt6Gui -lQt6Core
+& "$env:MLASH_MINGW\bin\g++.exe" -std=c++20 -O1 -o probe.exe probe.cpp `
+  -I"$env:MLASH_ROOT\src\ui" -I"$env:MLASH_QT\include" `
+  -I"$env:MLASH_QT\include\QtCore' -I"$env:MLASH_QT\include\QtGui' `
+  -I"$env:MLASH_QT\include\QtWidgets' `
+  -L"$env:MLASH_QT\lib" -lQt6Widgets -lQt6Gui -lQt6Core
 
 # 4 档缩放（离屏，字体族一致，用于比例测量）
 $env:QT_QPA_PLATFORM='offscreen'
 foreach ($s in '1','1.25','1.5','2') { $env:QT_SCALE_FACTOR=$s; .\probe.exe measure > "out-$s.json" }
 
 # 原生双屏（真实 DPR / 真实字体 / 真实 QMenu 换屏）
-Remove-Item En<local-path>; $env:QT_QPA_PLATFORM='windows'; .\probe.exe measure > out-native.json
+Remove-Item Env:QT_SCALE_FACTOR; $env:QT_QPA_PLATFORM='windows'; .\probe.exe measure > out-native.json
 .\probe.exe menus > out-menus.json
 
 # 现有 UI 用例在 DPR≠1 下跑（离屏夹具会读 QT_SCALE_FACTOR）
@@ -89,10 +89,10 @@ $env:MLASH_UI_SCREENSHOTS="$env:TEMP\dpi_shots\s1.5"
 
 ### A1 字号来源是否全部为 pt / token
 
-**结论：通过。** QSS `font-size` 共 **29 处，全部是 token**，无 px 字号残留；代码内设置字号仅 3 处且都有归属。
+**结论：通过。** QSS `font-size` 共 **28 处，全部是 token**，无 px 字号残留；代码内设置字号仅 3 处且都有归属。
 
 **证据**
-- `src/ui/design/ShadowrocketStyleSheet.cpp`：`font-size:` 29 匹配 = `@CaptionPoints`×10、`@SectionPoints`×8、`@BodyPoints`×5、`@ValuePoints`×3、`@TitlePoints`×2、`@DialogPoints`×1；`font-siz<local-path>]` 匹配 **0**。
+- `src/ui/design/ShadowrocketStyleSheet.cpp`：`font-size:` 28 匹配 = `@CaptionPoints`×10、`@SectionPoints`×6、`@BodyPoints`×6、`@ValuePoints`×3、`@TitlePoints`×2、`@DialogPoints`×1；`font-size:\s*[0-9]` 匹配 **0**。
 - 单位注入在 `src/ui/UiTheme.cpp:122-128`：`QString::number(value*percent/100.0,'f',2)+"pt"` → 一律 **pt**，随文字比例缩放一次。
 - 代码设字号只在 2 个文件：`src/ui/UiTheme.cpp`（`:51` `bodyFont()` pt ×percent、`:57` `badgeFont()` 的 `setPixelSize(9)`，仅用于固定 24×18、4× 画布）与 `src/ui/BrandSignature.h:24`（品牌字 `brandPoints * textScale()/100`，token 派生、随文字比例一次）。**实测 `setPixelSize(9)` 的 `QFontMetrics::height()` 在 dpr 1/1.25/1.5/2（离屏）与 native dpr 1.5/1.875/2.25 下恒为 9，即 Qt 6 不会按 DPR 放大像素字号**，4× 画布内文字与徽标比例恒定，不溢出。
 - 生产代码无内联 `font-size`：`src` 内仅 2 处 `setStyleSheet`（`UiTheme.cpp:84` 模板注入、`WidgetStyle.cpp:122` 下拉弹层滚动条，均无 font-size）。
@@ -598,3 +598,7 @@ QT_SCALE_FACTOR=1.25/1.5/2:
   refinedContextFitsAutomaticGroupsAndLargeText Totals: 3 passed, 0 failed (1.5)
   prototypeSystemPagesAndResponsiveInspector   Totals: 3 passed, 0 failed (1.5)
 ```
+
+## 附录：探针源码
+
+`docs/design/dpi-probe.cpp`（与本报告同提交）。运行方式：按 §2.1 的编译命令编译后，`probe.exe measure` 输出 JSON；`QT_SCALE_FACTOR`/`QT_SCREEN_SCALE_FACTORS` 的环境变量含义见 §2.1。

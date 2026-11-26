@@ -63,7 +63,7 @@ QFont badgeFont() {
     // design::ShadowrocketStyle::typography.badgePixelSize，不随 textScale 漂移（零视觉变化）。
     QFont font=bodyFont();
     font.setPixelSize(design::ShadowrocketStyle::typography.badgePixelSize);
-    font.setBold(true);
+    font.setWeight(QFont::DemiBold);
     return font;
 }
 void setPreferences(const QString& appearance,int scale) { if (!validAppearance(appearance,scale)) return; if (preferred==appearance&&percent==scale) { if (!installed) install(); return; } preferred=appearance; percent=scale; if (!installed) install(); else updatePreferred(); }

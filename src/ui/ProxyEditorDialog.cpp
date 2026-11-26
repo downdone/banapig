@@ -49,7 +49,7 @@ public:
         painter->setPen(Qt::NoPen); painter->setBrush(QColor(selected?UiTheme::Surface:UiTheme::Control)); painter->drawRoundedRect(emblem,6,6);
         UiIcons::icon(glyph,UiTheme::Secondary).paint(painter,emblem.adjusted(5,5,-5,-5));
         const auto status=index.data(Qt::UserRole+1).toString();
-        auto font=option.font; font.setWeight(QFont::Medium); painter->setFont(font); painter->setPen(QColor(UiTheme::Ink));
+        auto font=option.font; font.setWeight(QFont::DemiBold); painter->setFont(font); painter->setPen(QColor(UiTheme::Ink));
         const int right=status.isEmpty()?row.right()-18:row.right()-100;
         const auto name=index.data(Qt::UserRole).toString();
         painter->drawText(QRect(row.left()+50,row.top(),qMax(1,right-row.left()-50),row.height()),Qt::AlignVCenter,

@@ -20,7 +20,7 @@ public:
         const bool current=index.data(IsCurrent).toBool();
         UiIcons::icon(index.data(Kind).toString()=="remote"?UiIcons::Glyph::Globe:UiIcons::Glyph::Folder,UiTheme::Brand).paint(p,QRect(rect.left()+12,rect.center().y()-10,20,20));
         const auto caption=UiTheme::rowCaptionFont(option.font); const int left=rect.left()+46,width=qMax(0,rect.width()-(current?188:100)),line=QFontMetrics(option.font).height(),top=rect.center().y()-(line+QFontMetrics(caption).height()+1)/2;
-        auto title=option.font; title.setBold(current); p->setFont(title); p->setPen(QColor(UiTheme::Ink));
+        auto title=option.font; title.setWeight(current ? QFont::DemiBold : QFont::Normal); p->setFont(title); p->setPen(QColor(UiTheme::Ink));
         p->drawText(QRect(left,top,width,line),Qt::AlignVCenter,QFontMetrics(title).elidedText(index.data().toString(),Qt::ElideRight,width));
         auto small=UiTheme::rowCaptionFont(option.font); p->setFont(small); p->setPen(QColor(UiTheme::Secondary));
         const auto detail=index.data(Detail).toString();
