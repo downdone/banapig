@@ -78,7 +78,7 @@ QString title(int view) {
 QString subtitle(int view) {
     switch (view) {
     case Home:     return QStringLiteral("代理控制与节点选择");
-    case Profiles: return QStringLiteral("订阅与本地配置");
+    case Profiles: return QStringLiteral("配置与订阅管理");
     case Data:     return QStringLiteral("流量、连接与诊断");
     case Settings: return QStringLiteral("客户端偏好设置");
     case Rules:    return QStringLiteral("分流规则与匹配顺序");

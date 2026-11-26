@@ -1,5 +1,36 @@
 # 验证报告
 
+## 导航/视觉改造 · 三路复核后的收口（2026-11-26）
+
+复核（导航实现、视觉实现、交付声明）共提出 9 条必改，处理如下：
+
+| 类别 | 必改项 | 处理与证据 |
+|---|---|---|
+| 导航 | Home@Global 未彻底归一化 | `navigate()`/`routeFromKey`/设置搜索统一；`routeKey` 只为 Data 输出区域后缀，旧键稳定；`SmokeRunner` 改按 `routeKey` 比较（`gui_smoke` 由 exit 6 → 0） |
+| 导航 | I3 早退误判设置任务 | 设置任务打开时不再当作同一页 |
+| 导航 | 重开提示 0ms 即清 | 首帧后保留 1.2s「界面已恢复」；用例等待放宽到 2s |
+| 导航 | I10 空态被工作区隐藏 | 无配置时 `prototypeHomeEmpty` 在代理工作区可见 |
+| 导航 | 工作区模型下旧断言 | 外观/双内核用例改为 Proxy/Tunnel 两套期望（Home 只含本地代理；隧道开关在 Tunnel 页） |
+| 视觉 | 页签选中对比不足、engineTabs 不一致 | 页签选中 `@Window+1px @Border`（1.11），engineTabs 保留为分段样式并登记 |
+| 视觉 | 3px 圆角残留 | `WidgetStyle`、`NodePresentation` 归到 4 档（`SkeletonBlock` 已无 3px） |
+| 视觉 | 输入框边框分类 | `QPlainTextEdit[formField]` 改 `@Track`（与基类一致） |
+| 交付 | CMake 把 appearance 套件收窄为 2 槽 | 恢复跑整包；新槽随整包执行；`ui_test_wiring` 0 findings |
+| 交付 | 声明过度 | 本节按实测更正；此前"110/110"在 `document_privacy` 修复后未复跑，现以最终全量结果为准 |
+| 交付 | disabledControls 两环境 | 改为 20pt 探针后，有/无 `QT_QPA_FONTDIR` 均通过（可复现） |
+
+**已知缺口（登记，不声称已完成）**
+1. 托盘菜单未增加规则/数据入口；"7 视图 1 击可达"仅侧栏成立。
+2. 数据入口 `tab=-1` 沿用上次页签，未在 UI 上提示。
+3. 侧栏滚动位置未写入 bookmark。
+4. 总览在 840×560 下有卡片增高后的滚动风险，仅有字段对齐断言。
+5. 代理 `linkStates().lastError` 投影仍为空，总览回退 `state.lastError`。
+
+**文档同步**：新增 ADR 0062（侧栏入口收敛与路由归一化）；规范 §1.1 恢复卡片 1px 结构边框、§1.5 卡片=12 与嵌套公式；u32 入口数量/设置位置更正；方案 §八/§九/§十记录复核与 R1 补充。
+
+**门禁**：`ui_test_wiring` 0（新增查找改用 `requireChild`）、`ui_colours` 0、`visual_token_index` 0、`ui_component_spec` 0、`qss_selector_contract` 0、`document_privacy` 0、`documentation_links` 0。
+
+**全量 CTest**：以最后一次运行结果为准（见下方运行记录）。
+
 ## 视觉 token 批 W1–W6（2026-11-26）
 
 | 项 | commit | 内容 | 验证 |

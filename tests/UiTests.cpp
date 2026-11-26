@@ -495,22 +495,18 @@ private slots:
         QTRY_VERIFY(list->isVisible());
         QCOMPARE(list->currentIndex().data(ProfileRowModel::Kind).toString(),QString("wireguard"));
         QTRY_VERIFY(window.focusWidget()==list||list->isAncestorOf(window.focusWidget()));
+        // 工作区模型：Home = 代理运行（只含本地代理），隧道卡片在隧道工作区。
         window.navigate(Route{ViewIds::Home});
-        QTRY_VERIFY(window.findChild<QPushButton*>("wireGuardHomeToggle")->isVisible());
-        QVERIFY(window.findChild<QPushButton*>("mihomoLocalHomeToggle")->isVisible());
-        auto* mihomo=window.findChild<QWidget*>("mihomoHomeSection");
-        auto* tunnel=window.findChild<QWidget*>("wireGuardHomeSection");
-        auto* takeover=window.findChild<QWidget*>("homeControlCard");
-        QVERIFY(mihomo&&tunnel&&takeover);
-        QVERIFY(takeover->isAncestorOf(mihomo)&&!takeover->isAncestorOf(tunnel));
-        QVERIFY(mihomo->mapTo(&window,QPoint()).y()<tunnel->mapTo(&window,QPoint()).y());
-        auto* nodeArea=window.findChild<QWidget*>("nodeSection");
-        QVERIFY(nodeArea);
-        for (auto* label:nodeArea->findChildren<QLabel*>("emptyState"))
-            QVERIFY(label->text().contains("本地代理"));
-        for (auto* action:nodeArea->findChildren<QPushButton*>("emptyStateAction"))
-            QVERIFY(action->isHidden());
-        QVERIFY(capture("dual-home"));
+        QTRY_VERIFY(mlash::test::requireChild<QCheckBox>(&window,"proxyWorkspaceToggle")->isVisible());
+        QVERIFY(!mlash::test::requireChild<QWidget>(&window,"tunnelWorkspaceToggle")->isVisible());
+        window.navigate(Route{ViewIds::Tunnel,kNoCategory,HomeAnchor::Control,-1,WorkspaceArea::Tunnel});
+        QTRY_VERIFY(mlash::test::requireChild<QWidget>(&window,"tunnelWorkspaceToggle")->isVisible());
+        QVERIFY(!mlash::test::requireChild<QCheckBox>(&window,"proxyWorkspaceToggle")->isVisible());
+        auto* tunnelPage=window.findChild<QWidget*>("workspaceTunnelPage");
+        QVERIFY(tunnelPage&&tunnelPage->isVisible());
+        QVERIFY(capture("tunnel-home"));
+        window.navigate(Route{ViewIds::Home});
+        QVERIFY(capture("proxy-home"));
         window.navigate(Route{ViewIds::Data,kNoCategory,HomeAnchor::Control,int(ViewIds::DataTab::Traffic)});
         const auto* traffic=window.findChild<QLabel*>("wireGuardTraffic");
         QVERIFY(traffic&&traffic->isVisible()&&traffic->text().contains("未连接"));
@@ -1817,8 +1813,8 @@ private slots:
         host.dispose(); QVERIFY(!host.window());
         host.show(0); QVERIFY(host.window());
         auto* notice=mlash::test::requireChild<QLabel>(host.window(),"transientNotice");
-        QCOMPARE(notice->text(),QString("正在恢复界面…"));
-        QTRY_VERIFY_WITH_TIMEOUT(notice->text().isEmpty(),1000);
+        QCOMPARE(notice->text(),QString("界面已恢复"));
+        QTRY_VERIFY_WITH_TIMEOUT(notice->text().isEmpty(),2000);  // 提示保留 1.2s，留足余量
         host.dispose();
     }
 
@@ -2391,7 +2387,7 @@ private slots:
         UiTheme::setPreferences(appearance,textScale);
         window.navigate(Route{ViewIds::Home});
         const auto save=[&](const QString& name) { const auto output=qEnvironmentVariable("MLASH_UI_SCREENSHOTS"); if (!output.isEmpty()) { QDir().mkpath(output); QVERIFY(window.grab().save(output+"/u11-"+name+".png")); } };
-        auto* title=window.findChild<QLabel*>("topbarTitle"); QCOMPARE(title->text(),QString("首页"));
+        auto* title=window.findChild<QLabel*>("topbarTitle"); QCOMPARE(title->text(),QString("代理 / 运行"));
         QVERIFY(window.findChild<QToolButton*>("toolbarAdd")->isVisible()); QVERIFY(!window.findChild<QToolButton*>("toolbarImport")); QVERIFY(!window.findChild<QToolButton*>("topbarMore"));
         QVERIFY(window.findChild<QComboBox*>("nodeProfile")->isHidden()); QVERIFY(window.findChild<QToolButton*>("browseGroup")->isVisible());
         auto* nodes=window.findChild<QListView*>("nodeList"); QVERIFY(nodes->model()->rowCount()>1); QCOMPARE(nodes->model()->index(0,0).data().toString(),QString("日常选择"));
@@ -2741,9 +2737,13 @@ private slots:
             const auto back=*parsed;
             QVERIFY2(isRoutableView(back),qPrintable(key));
             // 整体比较：area 也是路由的一部分，漏掉它就等于没验 @tunnel/@proxy 后缀。
-            QVERIFY2(back.view==route.view && back.tab==route.tab &&
-                     int(back.anchor)==int(route.anchor) && back.category==route.category &&
-                     int(back.area)==int(route.area),
+        // Home 恒属代理、Tunnel 恒属隧道：旧键无区域后缀，读取时按此归一化，比较用归一化期望。
+        Route expected = route;
+        if (expected.view == ViewIds::Home) expected.area = WorkspaceArea::Proxy;
+        if (expected.view == ViewIds::Tunnel) expected.area = WorkspaceArea::Tunnel;
+            QVERIFY2(back.view==expected.view && back.tab==expected.tab &&
+                     int(back.anchor)==int(expected.anchor) && back.category==expected.category &&
+                     int(back.area)==int(expected.area),
                      qPrintable(QStringLiteral("route=%1/%2/%3/%4/%5 key=%6 back=%7/%8/%9/%10/%11")
                         .arg(route.view).arg(route.tab).arg(int(route.anchor)).arg(route.category)
                         .arg(int(route.area)).arg(key)

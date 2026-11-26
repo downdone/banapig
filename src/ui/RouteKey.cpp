@@ -59,7 +59,9 @@ QString routeKey(const Route& route) {
     // 只编码首页会让 proxy/tunnel 的 Members 与 Run 得到同一个键。
     if (route.anchor == HomeAnchor::Nodes)
         key += QLatin1String(kAnchorMark) + QStringLiteral("nodes");
-    if (route.area != WorkspaceArea::Global)
+    // 只有 Data 需要区域后缀来消歧（Global/Proxy/Tunnel 都合法）；Home 恒属 Proxy、
+    // Tunnel 恒属 Tunnel，后缀是冗余的，省略可保持旧键 "view:home" / "view:tunnel" 稳定。
+    if (route.view == ViewIds::Data && route.area != WorkspaceArea::Global)
         key += QLatin1String(kAnchorMark) + (route.area == WorkspaceArea::Tunnel ? QStringLiteral("tunnel")
                                                                                  : QStringLiteral("proxy"));
     return key;
@@ -90,6 +92,9 @@ std::optional<Route> routeFromKey(QStringView key) {
         if (view < 0) return std::nullopt;
         route.view = view;
         route.anchor = anchor;
+        // Home 始终属于代理工作区；旧键 "view:home" / "view:home@nodes" 兼容读取。
+        if (route.view == ViewIds::Home && route.area == WorkspaceArea::Global) route.area = WorkspaceArea::Proxy;
+        if (route.view == ViewIds::Tunnel && route.area == WorkspaceArea::Global) route.area = WorkspaceArea::Tunnel;
         if (!isRoutableView(route)) return std::nullopt;
         return route;
     }

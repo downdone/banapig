@@ -115,7 +115,8 @@ void SmokeRunner::capturePage(int page) {
 bool SmokeRunner::verifyRoute(int page) {
     auto* window = gui_->window();
     const auto expected = units().at(page).route;
-    if (!window || window->currentRoute() != expected) {
+    // 比较可持久化路由键：Home/Tunnel 的区域是隐含的，避免归一化导致结构体比较误报。
+    if (!window || routeKey(window->currentRoute()) != routeKey(expected)) {
         if (window) {
             const auto actual = window->currentRoute();
             qWarning("Smoke route mismatch for unit %d: expected %d/%d/%d/%d, actual %d/%d/%d/%d",

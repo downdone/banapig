@@ -182,7 +182,7 @@ QWidget* MainWindow::settingsPage() {
     connect(locator,&SettingsSearch::routeRequested,this,&MainWindow::navigate);
     locator->addRoute("订阅 › 来源与更新","订阅 URL provider 来源 更新 用量 subscription",1);
     locator->addRoute("订阅 › DNS 与上游代理链","DNS DNS覆盖 上游 拨号 链 chain",1);
-    locator->addRoute("节点 › 选择节点与策略组","代理 节点 策略组 proxy node",Route{0,-1,HomeAnchor::Nodes});
+    locator->addRoute("节点 › 选择节点与策略组","代理 节点 策略组 proxy node",workspaceRoute(WorkspaceArea::Proxy,WorkspacePage::Members));
     // K1：规则是独立视图（视图 ID 2）；这里的 2 过去被当成旧编号的「首页节点」。
     locator->addRoute("规则 › 自定义规则与规则集","规则 域名 自定义 规则集 DOMAIN rules",Route{ViewIds::Rules});
     locator->addRoute("连接 › 实时连接与进程","连接 进程 规则 流量 connection process",Route{ViewIds::Data,-1,HomeAnchor::Control,int(ViewIds::DataTab::Connections)});

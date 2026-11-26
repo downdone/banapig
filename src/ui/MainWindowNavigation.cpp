@@ -164,9 +164,13 @@ int MainWindow::stackIndex(int view) { return view; }
 void MainWindow::navigate(Route route) {
     // 旧编号只允许出现在 setPage()/GuiHost 这类整数入口，那里已经过 fromLegacyPage()。
     // 这里不能再按 view==2 猜测「首页节点」：K 版起 2 是规则视图，按数字归一化会把规则页吞掉。
+    // 路由归一化：Home@Global 是旧入口/旧 routeKey 的遗留形态，统一按代理工作区解释，
+    // 否则高亮会落在「运行」而实际内容滚在节点区（见复核 R1）。
+    if (route.view == ViewIds::Home && route.area == WorkspaceArea::Global) route.area = WorkspaceArea::Proxy;
     if (!isRoutableView(route)) return;
     // I3：目标就是当前页（且没有打开任务）时只给一句短提示，不重复跑页面副作用。
-    if (route == route_ && contentStack_ && contentStack_->currentIndex() == 0 && isVisible()) {
+    const bool insideSettingsTask = route.view == ViewIds::Settings && settingsStack_ && settingsStack_->currentIndex() != 0;
+    if (route == route_ && contentStack_ && contentStack_->currentIndex() == 0 && !insideSettingsTask && isVisible()) {
         showTransientNotice("已在该页");
         return;
     }

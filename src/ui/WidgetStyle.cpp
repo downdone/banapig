@@ -186,7 +186,7 @@ public:
             painter->save(); painter->setRenderHint(QPainter::Antialiasing);
             painter->setPen(QPen(QColor(enabled?(checked||partial?UiTheme::Primary:UiTheme::Secondary):UiTheme::Disabled),1));
             painter->setBrush(QColor(checked||partial?(enabled?UiTheme::Primary:UiTheme::Disabled):UiTheme::Surface));
-            painter->drawRoundedRect(QRectF(option->rect).adjusted(.5,.5,-.5,-.5),3,3);
+            painter->drawRoundedRect(QRectF(option->rect).adjusted(.5,.5,-.5,-.5),4,4);
             if (checked) checkmark(painter,option->rect.center(),QColor(UiTheme::OnPrimary));
             else if (partial) { painter->setPen(QPen(QColor(UiTheme::OnPrimary),1.5)); painter->drawLine(option->rect.center()+QPoint(-4,0),option->rect.center()+QPoint(4,0)); }
             painter->restore(); return;

@@ -209,7 +209,7 @@ activeNav(route):
 
 ### 8.4 口径修正
 
-- CTest 现为 **111 条**（含 `dpi_components`），方案中原写"110 项"统一改为 111。
+- CTest 在 Windows 上为 **110 条**（`ui_refinement_tests` 仅在非 Windows 注册；`system_test_guard` 走 SKIP）。
 
 ## 九、视觉系统审查补充（第四份独立分析：色彩 / 圆角 / 线条）
 
@@ -253,3 +253,18 @@ activeNav(route):
 - 视觉分析建议"卡片加边框"，与 `ui-component-specification.md` §1.1"面板靠 3.06 L* 底色差分层、无卡片套卡片"不一致；需先更新规范再实现。
 - "拆分 brand/primary/focus"与 §7 配色规则（`primary` 每视图 ≤1）不冲突，但会改动 `u32` 的强调色定义。
 - W2 与 §1.5 四档体系一致，但需确认"卡片=12"（现规范写 menu=12，卡片实际 8）。
+
+## 十、复核后的补充实施（R1，2026-11-26）
+
+复核三路（导航/视觉/交付）提出的必改项已实施：
+
+| 项 | 处理 |
+|---|---|
+| Home@Global 归一化不彻底 | `navigate()`、`routeFromKey`、设置搜索统一归一化；`routeKey` 只为 Data 输出区域后缀，旧键保持稳定；`SmokeRunner` 改按 `routeKey` 比较 |
+| I3 早退误判设置任务 | 设置任务打开时不再当作"已在该页"，点击设置可回目录 |
+| 重开提示 0ms 即清 | 改为首帧后保留 1.2s 的「界面已恢复」 |
+| I10 空态被 scoped 隐藏 | 无配置时 `prototypeHomeEmpty` 在代理工作区也显示 |
+| 工作区模型下的旧断言 | 外观/无配置/双内核用例改为 Proxy vs Tunnel 两套期望（Home 只含本地代理，隧道在 Tunnel 页） |
+| 视觉残留 | 3px 圆角归到 4；`formField` 输入框边框改 `@Track`；卡片圆角/边框规范同步 |
+
+**登记为已知缺口（未做）**：托盘未增加规则/数据入口；数据入口 `tab=-1` 沿用上次页签的语义仅在此文记录；侧栏滚动未入 bookmark；总览 840×560 高度仅字段对齐断言。

@@ -172,7 +172,7 @@ QPushButton, QToolButton { min-height: @ControlMinimum; padding: @SpaceOpticalTe
         QPlainTextEdit { background: @Surface; border: 1px solid @Track; border-radius: @RadiusControl; padding: 8px; font-family: @MonoFamily; }
         QTextEdit#versionChangesDetails { background: @Surface; border: 1px solid @Track; border-radius: @RadiusControl; padding: 8px; }
         QTextEdit#versionChangesDetails[keyboardFocus="true"]:focus { border: 1px solid @Focus; }
-        QPlainTextEdit[formField="true"] { background: @Surface; border: 1px solid @Border; border-radius: @RadiusControl; padding: @SpaceOpticalTight; }
+        QPlainTextEdit[formField="true"] { background: @Surface; border: 1px solid @Track; border-radius: @RadiusControl; padding: @SpaceOpticalTight; }
         QPlainTextEdit[keyboardFocus="true"]:focus { border: 1px solid @Focus; }
         QScrollBar:vertical { background: transparent; width: 8px; margin: 0; }
         QScrollBar::handle:vertical { background: @Track; border-radius: @RadiusSmall; min-height: 24px; }

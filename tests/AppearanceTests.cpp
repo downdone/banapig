@@ -811,7 +811,10 @@ private slots:
         // 首页空态由节点区引导；连接页按缺失条件只给一处空态动作。
         QVERIFY(!window.findChild<QPushButton*>("homeNextStep")); QCOMPARE(window.findChild<QLabel*>("homeTakeoverStatus")->text(),QString("未接管流量"));
         // K5：抽屉与代理总开关按钮都已删除，首屏的代理入口就是控制区第一行的行尾开关。
-        QVERIFY(!window.findChild<QPushButton*>("homeProxySwitch")); QVERIFY(window.findChild<QWidget*>("systemProxy")->isVisible());
+        QVERIFY(!window.findChild<QPushButton*>("homeProxySwitch"));
+        // 工作区模型：代理运行页用 proxyWorkspaceToggle 承担接管开关，legacy systemProxy 只在旧全局形态出现。
+        // 无配置时显示「启用」按钮而不是开关。
+        QVERIFY(window.findChild<QPushButton*>("mihomoLocalHomeToggle")->isVisible());
         // No configuration: the contextual empty-state action is the sole
         // import entry; the global + appears once there is content to browse.
         QVERIFY(!window.findChild<QToolButton*>("toolbarAdd")->isVisible());

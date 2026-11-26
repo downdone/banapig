@@ -361,7 +361,8 @@ void MainWindow::updateHome() {
         auto* action=empty->findChild<QPushButton*>("homeSetupAction");
         action->setText(copy.action);
         action->setEnabled(!current.busy && !current.exiting && (!noProfiles || !current.readOnly));
-        empty->setVisible(!hasActive&&!scoped&&!dual);
+        // I10：无配置时即使处于代理工作区（scoped）也要给出唯一行动「导入配置」。
+        empty->setVisible(!hasActive&&!dual);
     }
     // 控制卡在任何状态下都保持三行；技术状态和测试进度不额外占行。
     findChild<QWidget*>("homeControlCard")->setVisible(true);
