@@ -7,7 +7,7 @@ QString templateStyleSheet() {
         QWidget { color: @Ink; }
         QWidget#websiteSurface, QWidget#pageSurface, QWidget#mainSurface, QWidget#settingsSurface, QWidget#settingsCanvas, QWidget#profilesSurface, QStackedWidget, QScrollArea { background: @Window; }
         QScrollArea#connectionColumnScroll, QWidget#connectionColumnRows { background: transparent; border: none; }
-        QStackedWidget#nodeViews { background: @Surface; border-radius: @RadiusRow; }
+        QStackedWidget#nodeViews { background: @Surface; border-radius: @RadiusMenu; }
         QDialog#importDialog, QDialog#profilePolicyDialog { background: @Window; }
         QDialog#importDialog[inlineImport="true"] { background: transparent; }
         QFrame#homeMetrics { background: @Surface; border: 1px solid @Border; border-radius: @RadiusMenu; }
@@ -19,8 +19,8 @@ QString templateStyleSheet() {
         QLabel#profileCollectionHeading { font-size: @SectionPoints; font-weight: 600; }
         QLabel#profileCollectionCount { color: @Secondary; font-size: @CaptionPoints; padding-left: 4px; }
         QWidget#importSource { background: @Surface; }
-        QFrame#profileImportGroup, QFrame#backupForm, QFrame#overview, QFrame#panel, QFrame#homeControlCard, QFrame#settingsGroup, QFrame#trafficChart { background: @Surface; border: @PanelBorder; border-radius: @RadiusRow; }
-        QFrame[summaryCard="true"] { background: @Surface; border: 1px solid @SummaryBorder; border-radius: @RadiusRow; }
+        QFrame#profileImportGroup, QFrame#backupForm, QFrame#overview, QFrame#panel, QFrame#homeControlCard, QFrame#settingsGroup, QFrame#trafficChart { background: @Surface; border: @PanelBorder; border-radius: @RadiusMenu; }
+        QFrame[summaryCard="true"] { background: @Surface; border: 1px solid @SummaryBorder; border-radius: @RadiusMenu; }
         /* K1：内容区首行固定 72px（原型 topbar）。左标题/副标题，右状态胶囊与图标钮。 */
         QWidget#topbar { background: @Window; border: none; border-bottom: 1px solid @Separator; }
         QToolButton[windowChromeButton="true"] { background: transparent; border: none; border-radius: @RadiusSmall; color: @Secondary; font-size: @BodyPoints; padding: 0; }
@@ -30,7 +30,7 @@ QString templateStyleSheet() {
         QPushButton[directoryAction="true"] { text-align: left; background: transparent; border: none; border-bottom: 1px solid @Separator; border-radius: 0; padding: @Space2 @SpaceOpticalTight; }
         QPushButton[directoryAction="true"]:hover { background: @Hover; }
         QPushButton[directoryAction="true"]:focus[keyboardFocus="true"] { border: 1px solid @Focus; border-radius: @RadiusSmall; }
-        QFrame#remoteProfileGroup, QFrame#localProfileGroup, QFrame#prototypeGroup { background: @Surface; border: @PanelBorder; border-radius: @RadiusRow; }
+        QFrame#remoteProfileGroup, QFrame#localProfileGroup, QFrame#prototypeGroup { background: @Surface; border: @PanelBorder; border-radius: @RadiusMenu; }
         QLabel#remoteProfileHeading, QLabel#localProfileHeading, QLabel#prototypeSection { padding: 4px 12px 0px 12px; font-weight: 600; }
         QPushButton[prototypeRow="true"] { text-align: left; background: transparent; border: none; border-radius: 0; padding: 0; }
         QPushButton[taskBack="true"] { background: @Control; color: @Ink; padding: 0; min-width: 30px; min-height: 30px; }
@@ -50,7 +50,7 @@ QString templateStyleSheet() {
         QToolButton#browseGroup:hover { background: @Hover; }
         QToolButton[prototypeIcon="true"]:hover { background: @Hover; }
         QWidget#settingsCanvas, QWidget#settingsDirectory, QWidget#profileDetailsPage { background: @Window; }
-        QFrame#homeControlCard { border: @PanelBorder; border-radius: @RadiusRow; }
+        QFrame#homeControlCard { border: @PanelBorder; border-radius: @RadiusMenu; }
         QFrame#homeControlSeparator { background: @Separator; border: none; margin-left: @SpaceOpticalSeparatorInset; }
         QLabel#taskTitle { font-size: @TitlePoints; font-weight: 600; }
         QDialog[embeddedTask="true"] { background: @Window; }
@@ -261,7 +261,7 @@ QPushButton, QToolButton { min-height: @ControlMinimum; padding: @SpaceOpticalTe
         QLabel[cardState="true"][tone="success"] { color: @Success; }
         QLabel[cardState="true"][tone="warning"] { color: @Warning; }
         QLabel[cardState="true"][tone="error"] { color: @Error; }
-        QFrame#proxyReadStatus { background: @Surface; border: 1px solid @Border; border-radius: @RadiusRow; }
+        QFrame#proxyReadStatus { background: @Surface; border: 1px solid @Border; border-radius: @RadiusMenu; }
         QToolButton[profileCardIcon="true"] { padding: 0; background: @Window; border-color: @Track; border-radius: @RadiusRow; }
         QToolButton[profileCardIcon="true"]:hover:enabled { background: @Hover; }
         QToolButton[profileCardIcon="true"]:pressed:enabled { background: @Pressed; }

@@ -46,7 +46,7 @@ public:
         const auto* list=qobject_cast<const QListWidget*>(option.widget);
         const auto glyph=list&&list->objectName()=="editableGroups"?UiIcons::Glyph::Layers:UiIcons::Glyph::Globe;
         const QRect emblem(row.left()+14,row.top()+(row.height()-24)/2,24,24);
-        painter->setPen(Qt::NoPen); painter->setBrush(QColor(selected?UiTheme::Surface:UiTheme::Control)); painter->drawRoundedRect(emblem,6,6);
+        painter->setPen(Qt::NoPen); painter->setBrush(QColor(selected?UiTheme::Surface:UiTheme::Control)); painter->drawRoundedRect(emblem,8,8);
         UiIcons::icon(glyph,UiTheme::Secondary).paint(painter,emblem.adjusted(5,5,-5,-5));
         const auto status=index.data(Qt::UserRole+1).toString();
         auto font=option.font; font.setWeight(QFont::DemiBold); painter->setFont(font); painter->setPen(QColor(UiTheme::Ink));
@@ -59,7 +59,7 @@ public:
         if (option.state.testFlag(QStyle::State_HasFocus) && list && list->property("keyboardFocus").toBool()) {
             painter->setPen(QPen(QColor(UiTheme::Focus),1));
             painter->setBrush(Qt::NoBrush);
-            painter->drawRoundedRect(row.adjusted(2,2,-2,-2),6,6);
+            painter->drawRoundedRect(row.adjusted(2,2,-2,-2),8,8);
         }
         painter->restore();
     }

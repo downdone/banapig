@@ -369,6 +369,59 @@ private slots:
             panel.hide();
         }
     }
+    // W2：卡片/面板统一走 Radius.menu(12)；代码委托的非 token 6/5 圆角落回 8；嵌套角 = 外角 − inset 且落回四档。
+    void cardRadiusUsesMenuTierAndNests() {
+        namespace style=design::ShadowrocketStyle;
+        QCOMPARE(style::radius.small,4); QCOMPARE(style::radius.control,8);
+        QCOMPARE(style::radius.menu,12); QCOMPARE(style::radius.panel,16);
+        UiTheme::applyAppearance(Qt::ColorScheme::Light);
+        const QString sheet=UiTheme::styleSheet();
+        const auto ruleRadius=[&](const QString& selector) {
+            const auto rule=styleRule(sheet,selector);
+            QRegularExpression radius(QStringLiteral("border-radius:\\s*(\\d+)"));
+            const auto match=radius.match(rule);
+            return match.hasMatch()?match.captured(1).toInt():-1;
+        };
+        for (const auto& selector:{QStringLiteral("QStackedWidget#nodeViews"),QStringLiteral("QFrame#panel"),
+                 QStringLiteral("QFrame[summaryCard=\"true\"]"),QStringLiteral("QFrame#homeControlCard"),
+                 QStringLiteral("QFrame#settingsGroup"),QStringLiteral("QFrame#trafficChart"),
+                 QStringLiteral("QFrame#backupForm"),QStringLiteral("QFrame#profileImportGroup"),
+                 QStringLiteral("QFrame#overview"),QStringLiteral("QFrame#proxyReadStatus"),
+                 QStringLiteral("QFrame#remoteProfileGroup")})
+            QCOMPARE(ruleRadius(selector),style::radius.menu);
+        // 列表是卡片内层，圆角必须 ≤ 外角。
+        QVERIFY2(ruleRadius(QStringLiteral("QListView#nodeList"))<=style::radius.menu,"内层列表圆角不得大于卡片外角");
+        // 委托与自绘控件里的 5/6 圆角全部落回 8。
+        for (const auto& name:{"NodeCardDelegate.h","NodeRowDelegate.h","PrototypeUi.h","GroupCardDelegate.h",
+                 "ProxyEditorDialog.cpp","MainWindowWorkspaces.cpp","WidgetStyle.cpp"}) {
+            QFile file(QStringLiteral(MLASH_SOURCE_DIR "/src/ui/")+name);
+            QVERIFY2(file.open(QIODevice::ReadOnly|QIODevice::Text),qPrintable(name));
+            const auto text=QString::fromUtf8(file.readAll());
+            QVERIFY2(!text.contains(QStringLiteral(",5,5")),qPrintable(QString(name)+" 仍有 5px 圆角"));
+            QVERIFY2(!text.contains(QStringLiteral(",6,6")),qPrintable(QString(name)+" 仍有 6px 圆角"));
+        }
+        // 分段器嵌套公式：inner = outer − inset，且内角必须落在四档上（8−3 → 4）。
+        QFile workspace(QStringLiteral(MLASH_SOURCE_DIR "/src/ui/MainWindowWorkspaces.cpp"));
+        QVERIFY(workspace.open(QIODevice::ReadOnly|QIODevice::Text));
+        const auto text=QString::fromUtf8(workspace.readAll());
+        const QRegularExpression outer(QStringLiteral("drawRoundedRect\\(track,(\\d+),(\\d+)\\)"));
+        const QRegularExpression inner(QStringLiteral("drawRoundedRect\\(selection\\.adjusted\\([^)]*\\),(\\d+),(\\d+)\\)"));
+        const QRegularExpression inset(QStringLiteral("selection=track\\.adjusted\\((\\d+),"));
+        const auto outerMatch=outer.match(text),innerMatch=inner.match(text),insetMatch=inset.match(text);
+        QVERIFY2(outerMatch.hasMatch(),"找不到分段器外角绘制");
+        QVERIFY2(innerMatch.hasMatch(),"找不到分段器内角绘制");
+        QVERIFY2(insetMatch.hasMatch(),"找不到分段器 inset");
+        QCOMPARE(outerMatch.captured(1).toInt(),outerMatch.captured(2).toInt());
+        QCOMPARE(innerMatch.captured(1).toInt(),innerMatch.captured(2).toInt());
+        const int outerRadius=outerMatch.captured(1).toInt(),innerRadius=innerMatch.captured(1).toInt();
+        const int segmentInset=insetMatch.captured(1).toInt();
+        QCOMPARE(innerRadius,style::radius.small);
+        QVERIFY2(innerRadius<=outerRadius-segmentInset,
+                 qPrintable(QString("嵌套角 %1 应 ≤ 外角 %2 − inset %3").arg(innerRadius).arg(outerRadius).arg(segmentInset)));
+        for (const int tier:{style::radius.small,style::radius.control,style::radius.menu,style::radius.panel})
+            if (innerRadius==tier) return;
+        QFAIL(qPrintable(QString("嵌套角 %1 不在四档 4/8/12/16 上").arg(innerRadius)));
+    }
     void themeChangesPreserveDraftAndPopupFirstFrame() {
         QTemporaryDir dir; AppController controller(dir.path(),true,nullptr,std::make_shared<ReviewPlatform>()); QSignalSpy init(&controller,&AppController::initialized); controller.initialize(); QTRY_COMPARE(init.size(),1); MainWindow window(&controller); window.show(); window.setPage(6); QCOMPARE(window.page(),6); auto* port=window.findChild<QSpinBox*>("mixedPort"); const int draft=port->value()+1; port->setValue(draft);
         TrayController tray(&controller); auto* menu=tray.findChild<QSystemTrayIcon*>()->contextMenu();

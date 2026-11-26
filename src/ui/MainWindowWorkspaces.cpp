@@ -104,7 +104,7 @@ protected:
         if (hasFocus()&&property("keyboardFocus").toBool()) {
             painter.setBrush(Qt::NoBrush);
             painter.setPen(QColor(UiTheme::Focus));
-            painter.drawRoundedRect(inset,6,6);
+            painter.drawRoundedRect(inset,8,8);
         }
         auto font=UiTheme::rowCaptionFont(UiTheme::bodyFont());
         font.setWeight(isChecked()?QFont::DemiBold:QFont::Normal);
@@ -192,7 +192,7 @@ protected:
         // 选中段与其他选中态同一语义：Selection 填充 + Brand 字，不再用白 pill + 描边。
         painter.setPen(Qt::NoPen);
         painter.setBrush(QColor(UiTheme::Selection));
-        painter.drawRoundedRect(selection.adjusted(.5,.5,-.5,-.5),6,6);
+        painter.drawRoundedRect(selection.adjusted(.5,.5,-.5,-.5),4,4);
     }
 private:
     QVariantAnimation motion_;

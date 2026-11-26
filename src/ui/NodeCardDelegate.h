@@ -15,7 +15,7 @@ public:
     void paint(QPainter* p,const QStyleOptionViewItem& option,const QModelIndex& index) const override {
         p->save(); p->setRenderHint(QPainter::Antialiasing); const auto rect=option.rect.adjusted(3,3,-5,-5); const bool selected=option.state.testFlag(QStyle::State_Selected); const bool current=index.data(Qt::FontRole).value<QFont>().bold();
         const bool hover=option.state.testFlag(QStyle::State_MouseOver);
-        p->setPen(Qt::NoPen); p->setBrush(QColor(selected?UiTheme::Selection:hover?UiTheme::Hover:UiTheme::Control)); p->drawRoundedRect(rect,6,6);
+        p->setPen(Qt::NoPen); p->setBrush(QColor(selected?UiTheme::Selection:hover?UiTheme::Hover:UiTheme::Control)); p->drawRoundedRect(rect,8,8);
         if (current) { p->setPen(Qt::NoPen); p->setBrush(QColor(UiTheme::Brand)); p->drawEllipse(QPointF(rect.left()+6,rect.center().y()),2,2); }
         nodeIcon(index).paint(p,QRect(rect.left()+14,rect.center().y()-9,24,18)); auto font=option.font; font.setWeight(QFont::Normal); const auto delay=index.siblingAtColumn(2); const auto value=delay.data().toString(); const auto hit=delayRect(rect,font,value);
         const auto name=index.data(Qt::UserRole).toString(); const auto* view=qobject_cast<QListView*>(parent());

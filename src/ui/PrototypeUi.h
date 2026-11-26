@@ -51,7 +51,7 @@ protected:
             painter.fillPath(shape,QColor(isDown()?UiTheme::Pressed:UiTheme::Hover));
         }
         if (!property("lastRow").toBool()) UiHairline::bottom(&painter,rect(),46,QColor(UiTheme::Separator));
-        if (hasFocus()&&property("keyboardFocus").toBool()) { painter.setPen(QPen(QColor(UiTheme::Focus),1)); painter.setBrush(Qt::NoBrush); painter.drawRoundedRect(rect().adjusted(1,1,-2,-2),5,5); }
+        if (hasFocus()&&property("keyboardFocus").toBool()) { painter.setPen(QPen(QColor(UiTheme::Focus),1)); painter.setBrush(Qt::NoBrush); painter.drawRoundedRect(rect().adjusted(1,1,-2,-2),8,8); }
     }
     bool event(QEvent* event) override {
         const auto result=QPushButton::event(event);
