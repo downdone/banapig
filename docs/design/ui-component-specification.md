@@ -300,16 +300,27 @@ QGrid 仅 1 处（`WebsiteTestsPage` 卡片网格，正是二维网格的正确�
 
 ## 8. 现状偏差与迁移表
 
-`scripts/measure_ui_spec.py` 在 166 个 `src/ui` 源文件上的结果：
+`scripts/measure_ui_spec.py` 在 166 个 `src/ui` 源文件上的结果（**S3 迁移后，2026-11-26**）：
 
 | 指标 | 现状 | 规范目标 |
 |---|---|---|
-| 边距/间距调用 | 267 次，其中纯零重置 87 | 纯零只允许 Row/委托 |
-| **非网格取值** | **174 次**：10(54)、14(35)、2(28)、6(22)、3(9)、7(7)、5(5)、18(4)、20(4)、9(3)、1(1)、13(1)、28(1) | 归零到 4/8/12/16/24/32（1/2 仅留给描边） |
-| `setFixed*` | 82 次；含 `setFixedHeight(1)` 7（分隔线）、`setFixedSize(22,22)` 7、`setFixedWidth(120/64)` | 分隔线改 `UiHairline`；尺寸改 token 或最小尺寸 |
+| 边距/间距调用 | 267 次，其中纯零重置 94 | 纯零只允许 Row/委托 |
+| **非网格取值** | **129 次**（迁移前 174，−45）：10(33)、14(29)、2(24)、6(17)、3(8)、7(5)、5(4)、18(3)、9(2)、20(2)、1(1)、13(1) | 归零到 4/8/12/16/24/32（1/2 仅留给描边） |
+| `setFixed*` | 82 次；**42 次已用 token**（`setFixedHeight(token)` 25、`setFixedSize(token)` 11、`setFixedWidth(token)` 6）；余下字面量含 `setFixedHeight(1)` 7（分隔线）、`setFixedSize(22,22)` 7、`setFixedWidth(120)` 6 | 分隔线改 `UiHairline`；尺寸改 token 或最小尺寸 |
 | 直接设字体 | `setFont` 23、`setPointSizeF` 3、`setPixelSize` 1 | 只允许 `UiTheme` 内部设置；控件内禁止 |
 | QSS `px` 数值 | 116 处（font-size 已 29/29 token） | 间距/尺寸逐步 token 化 |
 | 布局类 | QVBox 137/QHBox 105/QGrid 1/QForm 19/QStacked 8/QSplitter 1/QScrollArea 13/QTab 6 | 保持；新增页面按 §3 选择 |
+
+### 迁移状态（S3 已完成 4 个文件）
+
+| 文件 | commit | 迁移处 | 基线变化（键/出现） |
+|---|---|---|---|
+| `MainWindowSettings.cpp` | `d1e7562` | 6 | 125/155 → 120/149 |
+| `MainWindowHome.cpp` | `fbbd5f7` | 6+1 | 120/149 → 117/143 |
+| `MainWindowData.cpp` | `0f6a756` | 9+1 | 117/143 → 110/134 |
+| `MainWindowProfiles.cpp` | `306019a` | 4 | 110/134 → 106/130 |
+
+跳过 3 处（`MainWindowHome.cpp` 的 `0,2,0,2`）：32px 命中区装进 36px 行高的 2px 补偿，改 4 会破坏行高与卡片密度不变量。
 
 ### 迁移映射（非网格 → 规范值）
 

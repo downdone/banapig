@@ -36,7 +36,17 @@ GRID = {0, 4, 8, 12, 16, 24, 32}
 SPACING_CALL = re.compile(
     r"(?:->|\.)(setContentsMargins|setSpacing|setMargin|setHorizontalSpacing|setVerticalSpacing)\(([^)]*)\)"
 )
-INT_ARG = re.compile(r"-?\d+")
+PURE_NUMBER = re.compile(r"^-?\d+$")
+
+
+def literal_ints(args: str) -> list[int]:
+    """只把纯数字实参当字面量；`UiTheme::Spacing3` 这类 token 不算数字。"""
+    values = []
+    for raw in args.split(","):
+        value = raw.strip()
+        if PURE_NUMBER.match(value):
+            values.append(int(value))
+    return values
 FIXED_CALL = re.compile(r"->(setFixedHeight|setFixedWidth|setFixedSize|setFixedSize)\(([^)]*)\)")
 MIN_CALL = re.compile(r"->(setMinimumHeight|setMinimumWidth|setMaximumHeight)\(([^)]*)\)")
 FONT_CALL = re.compile(r"(?:->|\.)(setPointSizeF|setPointSize|setPixelSize|setFont)\(")
@@ -64,7 +74,7 @@ def spacing_report(texts: dict[Path, str]) -> dict:
     calls: list[tuple[str, list[int], str]] = []
     for path, text in texts.items():
         for match in SPACING_CALL.finditer(text):
-            values = [int(value) for value in INT_ARG.findall(match.group(2))]
+            values = literal_ints(match.group(2))
             calls.append((match.group(1), values, path.name))
     zero_only = sum(1 for _, values, _ in calls if values and all(value == 0 for value in values))
     counter: Counter[int] = Counter()
@@ -85,7 +95,9 @@ def fixed_report(texts: dict[Path, str]) -> dict:
     fixed: Counter[str] = Counter()
     for path, text in texts.items():
         for name, args in FIXED_CALL.findall(text):
-            fixed[f"{name}({args.strip()})"] += 1
+            numeric = literal_ints(args)
+            label = f"{name}({','.join(str(v) for v in numeric)})" if numeric else f"{name}(token)"
+            fixed[label] += 1
     minimum: Counter[str] = Counter()
     for path, text in texts.items():
         for name, args in MIN_CALL.findall(text):

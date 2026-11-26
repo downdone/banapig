@@ -1,5 +1,21 @@
 # 验证报告
 
+## UI 规范落地 · S3（非网格间距迁移，4 个文件）
+
+由独立 agent 按"一文件一提交、先红后绿"执行，逐文件跑定向测试与门禁。
+
+| 文件 | commit | 迁移处 | 基线键/出现 |
+|---|---|---|---|
+| `MainWindowSettings.cpp` | `d1e7562` | 6 | 125/155 → 120/149 |
+| `MainWindowHome.cpp` | `fbbd5f7` | 6+1 | 120/149 → 117/143 |
+| `MainWindowData.cpp` | `0f6a756` | 9+1 | 117/143 → 110/134 |
+| `MainWindowProfiles.cpp` | `306019a` | 4 | 110/134 → 106/130 |
+
+- **度量修正**：`scripts/measure_ui_spec.py` 原先会把 `UiTheme::Spacing3` 里的 `3` 当字面量，导致官方命令显示 174→186（反向）；已改为只认纯数字实参，实测 **174 → 129（−45）**。
+- **定向测试**：`ui_components`、`prototype_ui_tests`、`home_control_tests`、`flat_workspace_tests`、`subscription_cards_ui`、`ui_component_spec`+`_self_test` 共 7 项通过。
+- **跳过 3 处**：`0,2,0,2` 是命中区与行高的补偿，改 4 会破坏 `homeControlCard ≤124` 与行高不变量，登记为长期例外。
+- **未做**：像素级目检；C3 固定尺寸字面量（如 120/64）仍留基线，属下一阶段。
+
 ## UI 规范落地 · S1（令牌补全与网格对齐）
 
 2026-11-26。依据 `docs/design/ui-component-specification.md` 与用户的决策（接受 contentInset 16、接受圆角四档、布局复核交由我方）。
