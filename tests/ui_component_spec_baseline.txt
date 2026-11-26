@@ -38,10 +38,6 @@ C1|src/ui/ImportDialog.cpp|setContentsMargins|16,16,16,14|1
 C1|src/ui/ImportDialog.cpp|setSpacing|10|2
 C1|src/ui/MainWindow.cpp|setSpacing|5|1
 C1|src/ui/MainWindow.cpp|setSpacing|6|1
-C1|src/ui/MainWindowProfiles.cpp|setContentsMargins|8,12,8,18|1
-C1|src/ui/MainWindowProfiles.cpp|setContentsMargins|9,0,6,0|1
-C1|src/ui/MainWindowProfiles.cpp|setSpacing|10|1
-C1|src/ui/MainWindowProfiles.cpp|setSpacing|6|1
 C1|src/ui/MainWindowProxy.cpp|setContentsMargins|14,12,14,0|1
 C1|src/ui/MainWindowProxy.cpp|setContentsMargins|20,18,20,16|1
 C1|src/ui/MainWindowProxy.cpp|setHorizontalSpacing|14|1

@@ -85,8 +85,8 @@ QWidget* MainWindow::profilesPage() {
     auto* page = new QWidget;
     page->setObjectName("profilesSurface");
     auto* layout = new QVBoxLayout(page);
-    layout->setContentsMargins(8,12,8,18);
-    layout->setSpacing(10);
+    layout->setContentsMargins(UiTheme::Spacing2,UiTheme::Spacing3,UiTheme::Spacing2,UiTheme::Spacing4);
+    layout->setSpacing(UiTheme::Spacing2);
 
     auto* quick = new QWidget(page);
     quick->setObjectName("profileQuickImport");
@@ -98,8 +98,8 @@ QWidget* MainWindow::profilesPage() {
     field->setObjectName("profileImportField");
     field->setAttribute(Qt::WA_StyledBackground);
     auto* fieldRow = new QHBoxLayout(field);
-    fieldRow->setContentsMargins(9,0,6,0);
-    fieldRow->setSpacing(6);
+    fieldRow->setContentsMargins(UiTheme::Spacing2,0,UiTheme::Spacing2,0);
+    fieldRow->setSpacing(UiTheme::Spacing2);
     auto* link = new QLabel(field);
     link->setObjectName("profileImportLink");
     link->setFixedSize(18,18);
