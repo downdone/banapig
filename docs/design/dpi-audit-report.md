@@ -606,8 +606,8 @@ QT_SCALE_FACTOR=1.25/1.5/2:
 ## 处置与修订（2026-11-26）
 
 - **DEF-1 已修**：`UiIcons` 档位按屏幕集合重算、缓存按有效 DPR 分桶、`invalidate()` + `DpiWatcher` 驱动刷新（commit `e4d1276`）。
-- **DEF-2 前提修订**：Qt 6.10 的 `QLabel::setPixmap` 内部存 `QIcon` + 逻辑尺寸，绘制时按 app DPR 重新解析——
-  22 处 label 位图**本就随真实 DPR 变化**，无需迁移；真正需要重设的是持久 `QIcon` 副本（5 处已补，`e4d1276`）。
+- **DEF-2 前提修订**：Qt 6.10 的 `QLabel::setPixmap` 内部存 `QIcon` + 逻辑尺寸，绘制时按**控件自身 devicePixelRatio()** 向 QIcon 取图（app DPR 只在 `QLabel::pixmap()` 走）；依据 qtbase v6.10.2 `qlabel.cpp` 的 `setPixmap`/`paintEvent`——
+  22 处 label 位图在**窗口所在屏的 DPR 变化**时会由 `paintEvent` 重新取图（`QLabel::pixmap()` 访问器才用 app DPR），因此无需迁移；清晰度依赖 `changed` 后重设。真正需要重设的是持久 `QIcon` 副本（5 处已补，`e4d1276`）。
 - **DEF-4 已修**：弹层边框改 `0.5/devicePixelRatioF()`，覆盖率测试从 1.5 降到 1.0（`ec03f73`）。
 - **DEF-5 已修**：网站测试状态点按 `devicePixelRatioF()` 生成（`f6eb2f1`）。
 - **DEF-6 已修**：`StatusShape` 删除默认 `dpr=2.0`，强制显式传参（`f6eb2f1`）。

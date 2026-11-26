@@ -396,7 +396,8 @@ QGrid 仅 1 处（`WebsiteTestsPage` 卡片网格，正是二维网格的正确�
 
 - **图标缓存**：`UiIcons::icon()` 的 DPR 档位按当前屏幕集合每次重算，缓存 key 含有效 DPR；
   `UiIcons::invalidate()` 后由 `UiDpi::DpiWatcher` 触发 `UiTheme::refreshAppearanceBindings()`。
-  持久 `QIcon` 副本（`setIcon/addAction`）不会自动更新，必须在 `changed` 回调里重设。
+  持久 `QIcon` 副本（`setIcon/addAction`）不会自动更新，必须在 `changed` 回调里重设；
+`QLabel::setPixmap` 存的是 QIcon，`paintEvent` 按**控件** DPR 取图（`QLabel::pixmap()` 访问器用 app DPR）。
 - **刷新顺序**：先 `invalidate()` 再发 `changed`；顺序反了消费者会拿回旧图。
 - **测试接缝**：`UiIcons::Testing::{setDprOverride,setScreenScalesOverride,clear}` 仅测试用。
 - **已接受限制**：

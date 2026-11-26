@@ -3779,6 +3779,30 @@ private slots:
         // 生产 QIcon 消费者按新 DPR 重设后，2.0 档物理位图必须出现在其 QIcon 里。
         QVERIFY2(toolbar->icon().availableSizes().contains(QSize(48, 48)),
                  "changed 后生产 QIcon 消费者必须按新 DPR 重设");
+   
+        // 先停掉本用例前半段创建的 watcher，避免它响应同一条信号影响"停用后不再失效"的断言。
+        watcher->stop();
+        // 真实接线断言：不手动调 refresh()，而是经 QGuiApplication::screenAdded 的真实信号路径触发；
+        // stop() 之后同一信号必须不再引起缓存失效。
+        UiIcons::Testing::setDprOverride(1.5);
+        int handlerCalls = 0;
+        UiDpi::DpiWatcher signalWatcher([&handlerCalls] { ++handlerCalls; UiDpi::applyDpiRefresh(); });
+        signalWatcher.start();
+        QVERIFY(signalWatcher.isStarted());
+        QVERIFY(signalWatcher.triggerSourceCount() >= 2);
+        const auto beforeSignal = UiIcons::cacheGeneration();
+        UiIcons::Testing::setDprOverride(2.0);  // 让快照与基线不同
+        QVERIFY(QMetaObject::invokeMethod(qApp, "screenAdded", Qt::DirectConnection, Q_ARG(QScreen*, nullptr)));
+        QTest::qWait(20);
+        QVERIFY2(handlerCalls >= 1, "screenAdded 信号未触发 watcher");
+        QVERIFY2(UiIcons::cacheGeneration() > beforeSignal, "信号路径未失效缓存");
+        signalWatcher.stop();
+        const auto afterStop = UiIcons::cacheGeneration();
+        UiIcons::Testing::setDprOverride(1.25);  // 再次改变快照，若仍连着就会刷新
+        QMetaObject::invokeMethod(qApp, "screenAdded", Qt::DirectConnection, Q_ARG(QScreen*, nullptr));
+        QTest::qWait(20);
+        QCOMPARE(UiIcons::cacheGeneration(), afterStop);
+        UiIcons::Testing::clear();
     }
 };
 QTEST_MAIN(UiTests)
