@@ -7,7 +7,7 @@ namespace {
 const char* viewName(int view) {
     switch (view) {
     case ViewIds::Home: return "首页";
-    case ViewIds::Profiles: return "订阅";
+    case ViewIds::Profiles: return "配置";
     case ViewIds::Rules: return "规则";
     case ViewIds::Data: return "数据";
     case ViewIds::Settings: return "设置";
@@ -56,7 +56,11 @@ Route fromLegacyPage(int page) {
     // 会让首页、规则、设置的 currentRoute() 各字段都不同（同一条路由比较不相等），
     // 还可能经 toLegacyPage() 往返成数据页的编号。非数据页一律留 -1（沿用）。
     const int tab = target.view == ViewIds::Data ? int(target.tab) : -1;
-    return Route{target.view, target.category, anchor, tab};
+    Route route{target.view, target.category, anchor, tab};
+    // 旧入口的「首页」统一指代理工作区（首页视图 = 代理区的运行页）；数据视图保持全局。
+    // 这样 0/2 与托盘、热键、启动页的「节点」入口落到同一区域，不再出现 Home@Global 的第三套落点。
+    if (route.view==ViewIds::Home) route.area=WorkspaceArea::Proxy;
+    return route;
 }
 
 bool isRoutableView(const Route& route) {

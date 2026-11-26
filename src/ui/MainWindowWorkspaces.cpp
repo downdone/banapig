@@ -232,7 +232,7 @@ QWidget* MainWindow::workspaceNavigation() {
         workspaceChoices_[index]=button;
         button->setObjectName(index?"tunnelWorkspaceChoice":"proxyWorkspaceChoice");
         workspaceSegments_->addWidget(button,1);
-        connect(button,&QToolButton::clicked,this,[this,index] { navigate(workspace_.routes[index]); });
+        connect(button,&QToolButton::clicked,this,[this,area] { navigate(workspaceRoute(area,WorkspacePage::Run)); });
     }
     static_cast<WorkspaceChoice*>(workspaceChoices_[0])->setPeer(static_cast<WorkspaceChoice*>(workspaceChoices_[1]),true);
     static_cast<WorkspaceChoice*>(workspaceChoices_[1])->setPeer(static_cast<WorkspaceChoice*>(workspaceChoices_[0]),false);

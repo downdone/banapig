@@ -147,7 +147,7 @@ private slots:
         controller.importFile("Website fixture",path); QTRY_COMPARE(finished.size(),1); QVERIFY(finished.last()[0].toBool()); controller.activateProfile(controller.profiles().first().id); QTRY_COMPARE_WITH_TIMEOUT(finished.size(),2,15000); QVERIFY2(finished.last()[0].toBool(),qUtf8Printable(finished.last()[1].toString())); QTRY_VERIFY(controller.state().ready);
         auto* nodes=window->findChild<QComboBox*>("websiteNode"); QTRY_COMPARE(nodes->currentData().toString(),QString("n1")); QVERIFY(window->findChild<QPushButton*>("startWebsiteTests")->isEnabled()); QVERIFY(first.requests.isEmpty() && second.requests.isEmpty());
         QCOMPARE(controller.websiteNode("Nested"),QString("n1")); QVERIFY(controller.websiteNode("REJECT").isEmpty()); QVERIFY(controller.websiteNode("missing").isEmpty());
-        auto* navigation=window->findChild<QListWidget*>("navigation"); QCOMPARE(navigation->count(),3); QCOMPARE(navigation->item(1)->text(),QString("配置"));
+        auto* navigation=window->findChild<QListWidget*>("navigation"); QCOMPARE(navigation->count(),5); QCOMPARE(navigation->item(1)->text(),QString("配置"));
         const auto navRow=[navigation](int view) {
             for (int row=0;row<navigation->count();++row)
                 if (navigation->item(row)->data(Qt::UserRole).toInt()==view) return row;

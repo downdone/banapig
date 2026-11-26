@@ -384,7 +384,7 @@ private slots:
         QVERIFY(window.findChild<QWidget*>("mihomoTrafficSection")->isVisible());
         QVERIFY(!window.findChild<QLabel*>("wireGuardTraffic")->isVisible());
         tunnelChoice->click();
-        QCOMPARE(window.currentRoute(),workspaceRoute(WorkspaceArea::Tunnel,WorkspacePage::Members));
+        QCOMPARE(window.currentRoute(),workspaceRoute(WorkspaceArea::Tunnel,WorkspacePage::Run));
         workTraffic->click();
         QVERIFY(window.findChild<QLabel*>("wireGuardTraffic")->isVisible());
         QVERIFY(!window.findChild<QWidget*>("mihomoTrafficSection")->isVisible());
@@ -396,7 +396,7 @@ private slots:
         QTRY_VERIFY(workLog->toPlainText().contains("tunnel work area fixture"));
         QVERIFY(!workLog->toPlainText().contains("proxy work area fixture"));
         proxyChoice->click();
-        QCOMPARE(window.currentRoute(),workspaceRoute(WorkspaceArea::Proxy,WorkspacePage::Traffic));
+        QCOMPARE(window.currentRoute(),workspaceRoute(WorkspaceArea::Proxy,WorkspacePage::Run));
         workLogs->click();
         QTRY_VERIFY(workLog->toPlainText().contains("proxy work area fixture"));
         QVERIFY(!workLog->toPlainText().contains("tunnel work area fixture"));
@@ -408,7 +408,7 @@ private slots:
         QCOMPARE(proxyChoice->property("observedStatus").toString(),QString("运行中"));
         QVERIFY(capture("workspace-folded"));
         QTest::keyClick(proxyChoice,Qt::Key_Down);
-        QCOMPARE(window.currentRoute(),workspaceRoute(WorkspaceArea::Tunnel,WorkspacePage::Logs));
+        QCOMPARE(window.currentRoute(),workspaceRoute(WorkspaceArea::Tunnel,WorkspacePage::Run));
         fold->click();
         QCOMPARE(contentSurface->x(),edge);
         if (!output.isEmpty()) {
@@ -482,7 +482,7 @@ private slots:
         QTRY_VERIFY(list->isVisible());
         QCOMPARE(list->currentIndex().data(ProfileRowModel::Kind).toString(),QString("wireguard"));
         QTRY_VERIFY(window.focusWidget()==list||list->isAncestorOf(window.focusWidget()));
-        window.setPage(0);
+        window.navigate(Route{ViewIds::Home});
         QTRY_VERIFY(window.findChild<QPushButton*>("wireGuardHomeToggle")->isVisible());
         QVERIFY(window.findChild<QPushButton*>("mihomoLocalHomeToggle")->isVisible());
         auto* mihomo=window.findChild<QWidget*>("mihomoHomeSection");
@@ -513,7 +513,7 @@ private slots:
             QCoreApplication::processEvents();
             QCOMPARE(window.size(),QSize(840,560));
             QVERIFY(capture("dual-traffic-compact"));
-            window.setPage(0);
+            window.navigate(Route{ViewIds::Home});
             QVERIFY(capture("dual-home-compact"));
             window.setPage(1);
             QVERIFY(capture("dual-profiles-compact"));
@@ -659,7 +659,7 @@ private slots:
         AppController controller(data.path(),true,nullptr,{},WebsiteTests::defaults(),{},{},{},std::move(downloader));
         QSignalSpy initialized(&controller,&AppController::initialized);
         controller.initialize(); QTRY_COMPARE(initialized.size(),1);
-        MainWindow window(&controller); window.resize(1400,720); window.show(); window.setPage(0);
+        MainWindow window(&controller); window.resize(1400,720); window.show(); window.navigate(Route{ViewIds::Home});
         auto* add=window.findChild<QPushButton*>("importSubscription"); QVERIFY(add);
         auto* input=window.findChild<QLineEdit*>("profileImportInput"); QVERIFY(input);
         auto* submit=window.findChild<QPushButton*>("profileQuickSubmit"); QVERIFY(submit);
@@ -705,7 +705,7 @@ private slots:
         if (!shots.isEmpty()) { QVERIFY(QDir().mkpath(shots)); QVERIFY(window.grab().save(shots+"/single-subscription-card.png")); }
         // The offscreen backend does not reactivate the owner after closing the advanced window.
         if (QGuiApplication::platformName()=="offscreen") QApplication::setActiveWindow(&window);
-        window.setPage(0);
+        window.navigate(Route{ViewIds::Home});
         QTRY_VERIFY(setup->isVisible()); QCOMPARE(setup->text(),QString("选择配置"));
         setup->click(); QCOMPARE(window.currentRoute().view,int(ViewIds::Profiles));
         const auto index=cards->model()->index(0,0);
@@ -1514,9 +1514,11 @@ private slots:
             return -1;
         };
         // 列表承载页面级目的地；工作区四项仍由分段器下的快捷链接承担。
-        QCOMPARE(navigation->count(),3);
+        QCOMPARE(navigation->count(),5);
         QCOMPARE(navigation->item(navRow(ViewIds::Overview))->text(),QString("总览"));
         QCOMPARE(navigation->item(navRow(ViewIds::Profiles))->text(),QString("配置"));
+        QCOMPARE(navigation->item(navRow(ViewIds::Rules))->text(),QString("规则"));
+        QCOMPARE(navigation->item(navRow(ViewIds::Data))->text(),QString("数据"));
         QCOMPARE(navigation->item(navRow(ViewIds::Settings))->text(),QString("设置"));
         // 一级文字与正文同档（高于二级 10.5pt 的观感要求由同一 bodyFont 保证），选中 DemiBold。
         QCOMPARE(UiTheme::navigationFont(false).pointSizeF(),UiTheme::BodyPoints);
@@ -1538,6 +1540,8 @@ private slots:
         };
         uniqueHighlight(ViewIds::Overview);
         uniqueHighlight(ViewIds::Profiles);
+        uniqueHighlight(ViewIds::Rules);
+        uniqueHighlight(ViewIds::Data);
         uniqueHighlight(ViewIds::Settings);
         QVERIFY(settingsNav->isChecked());
         // 设置齿轮是快捷方式：点击后列表里的「设置」同步高亮。
@@ -1566,8 +1570,6 @@ private slots:
         QVERIFY(!mlash::test::requireChild<QToolButton>(&window,"workspaceMembers")->isChecked());
         QVERIFY(!settingsNav->isChecked());
         // 图标档位：分段器与四链接统一 16，设置齿轮保持 18。
-        const QList<qreal> navIcons{QSize(16,16).width(),QSize(18,18).width()};
-        Q_UNUSED(navIcons);
         for (const auto* name:{"proxyWorkspaceChoice","tunnelWorkspaceChoice","workspaceRun","workspaceMembers","workspaceTraffic","workspaceLogs"}) {
             auto* button=mlash::test::requireChild<QToolButton>(&window,name);
             QCOMPARE(button->iconSize(),QSize(16,16));
@@ -1587,6 +1589,80 @@ private slots:
         QVERIFY(settingsNav->isVisible());
         QVERIFY2(settingsNav->geometry().bottom()<=sidebar->height(),
                  qPrintable(QStringLiteral("settings bottom %1 > sidebar %2").arg(settingsNav->geometry().bottom()).arg(sidebar->height())));
+        // 折叠态同样不得截断（组标题留空保留行高）。
+        auto* toggle=mlash::test::requireChild<QToolButton>(&window,"toggleSidebar");
+        toggle->click(); QCoreApplication::processEvents();
+        QCOMPARE(sidebar->width(),design::ShadowrocketStyle::collapsedSidebarWidth);
+        for (int row=0;row<navigation->count();++row)
+            QVERIFY(navigation->viewport()->rect().contains(navigation->visualItemRect(navigation->item(row))));
+        QVERIFY(settingsNav->isVisible());
+        QVERIFY2(settingsNav->geometry().bottom()<=sidebar->height(),
+                 qPrintable(QStringLiteral("collapsed settings bottom %1 > sidebar %2").arg(settingsNav->geometry().bottom()).arg(sidebar->height())));
+        toggle->click(); QCoreApplication::processEvents();
+    }
+
+    // 入口补齐：七个视图都能从侧栏一次点击到达，旧整数入口与 D1 分段语义落到同一工作区。
+    void navigationEntryPointsReachEveryView() {
+        QTemporaryDir data; QVERIFY(seedDashboardFixture(data.path()));
+        AppController controller(data.path(),true); QSignalSpy initialized(&controller,&AppController::initialized);
+        controller.initialize(); QTRY_COMPARE(initialized.size(),1);
+        MainWindow window(&controller); window.resize(1040,720); window.show(); QTest::qWait(30);
+        auto* navigation=mlash::test::requireChild<QListWidget>(&window,"navigation");
+        auto* settingsNav=mlash::test::requireChild<QToolButton>(&window,"sidebarSettings");
+        const auto navRow=[navigation](int view) {
+            for (int row=0;row<navigation->count();++row)
+                if (navigation->item(row)->data(Qt::UserRole).toInt()==view) return row;
+            return -1;
+        };
+        QCOMPARE(navigation->count(),5);
+        const auto clickNav=[&](int view) {
+            QTest::mouseClick(navigation->viewport(),Qt::LeftButton,{},navigation->visualItemRect(navigation->item(navRow(view))).center());
+            QCoreApplication::processEvents();
+        };
+        // 五个页面项 + 工作区「运行」链接 + 隧道分段（D1 落运行页）= 七个视图各一次点击可达。
+        for (const int view:{ViewIds::Overview,ViewIds::Profiles,ViewIds::Rules,ViewIds::Data,ViewIds::Settings}) {
+            clickNav(view);
+            QCOMPARE(window.currentRoute().view,view);
+        }
+        clickNav(ViewIds::Overview);
+        mlash::test::requireChild<QToolButton>(&window,"workspaceRun")->click(); QCoreApplication::processEvents();
+        QCOMPARE(window.currentRoute(),workspaceRoute(WorkspaceArea::Proxy,WorkspacePage::Run));
+        QCOMPARE(window.currentRoute().view,int(ViewIds::Home));
+        mlash::test::requireChild<QToolButton>(&window,"tunnelWorkspaceChoice")->click(); QCoreApplication::processEvents();
+        QCOMPARE(window.currentRoute(),workspaceRoute(WorkspaceArea::Tunnel,WorkspacePage::Run));
+        QCOMPARE(window.currentRoute().view,int(ViewIds::Tunnel));
+        // D1：从代理日志页点隧道分段，落到隧道运行页而不是该区上次页面。
+        window.navigate(workspaceRoute(WorkspaceArea::Proxy,WorkspacePage::Logs)); QCoreApplication::processEvents();
+        QCOMPARE(window.currentRoute().tab,int(ViewIds::DataTab::Logs));
+        mlash::test::requireChild<QToolButton>(&window,"tunnelWorkspaceChoice")->click(); QCoreApplication::processEvents();
+        QCOMPARE(window.currentRoute(),workspaceRoute(WorkspaceArea::Tunnel,WorkspacePage::Run));
+        // 旧整数入口归一化：0/2 → Home 代理区（0=控制、2=节点锚点）；数据保持全局。
+        window.setPage(0);
+        QCOMPARE(window.currentRoute().area,WorkspaceArea::Proxy);
+        QCOMPARE(window.currentRoute().view,int(ViewIds::Home));
+        window.setPage(2);
+        QCOMPARE(window.currentRoute().area,WorkspaceArea::Proxy);
+        QCOMPARE(window.currentRoute().anchor,HomeAnchor::Nodes);
+        for (const int page:{4,5,7}) {
+            window.setPage(page);
+            QCOMPARE(window.currentRoute().view,int(ViewIds::Data));
+            QCOMPARE(window.currentRoute().area,WorkspaceArea::Global);
+        }
+        // 托盘仍用页号算术，落点由 fromLegacyPage 决定，与侧栏一致。
+        QCOMPARE(fromLegacyPage(1).view,int(ViewIds::Profiles));
+        QCOMPARE(fromLegacyPage(4).view,int(ViewIds::Data));
+        QCOMPARE(fromLegacyPage(6).view,int(ViewIds::Settings));
+        QCOMPARE(fromLegacyPage(4).area,WorkspaceArea::Global);
+        // 设置齿轮与列表项选中态一致（点齿轮高亮列表项，点列表项点亮齿轮）。
+        window.setPage(3); QCoreApplication::processEvents();
+        QCOMPARE(navigation->currentRow(),navRow(ViewIds::Rules));
+        settingsNav->click(); QCoreApplication::processEvents();
+        QCOMPARE(navigation->currentRow(),navRow(ViewIds::Settings));
+        QVERIFY(settingsNav->isChecked());
+        clickNav(ViewIds::Overview);
+        QVERIFY(!settingsNav->isChecked());
+        clickNav(ViewIds::Settings);
+        QVERIFY(settingsNav->isChecked());
     }
 
     void dialogButtonsMeetControlHeight() {
@@ -1842,7 +1918,7 @@ private slots:
         QVERIFY(sidebar && navigation); QCOMPARE(sidebar->width(),200);
         const auto firstNav=navigation->visualItemRect(navigation->item(0));
         const auto secondNav=navigation->visualItemRect(navigation->item(1));
-        QCOMPARE(navigation->count(),3);
+        QCOMPARE(navigation->count(),5);
         QCOMPARE(firstNav.height(),38);
         QCOMPARE(secondNav.x(),firstNav.x());
         QCOMPARE(secondNav.width(),firstNav.width());
@@ -2504,11 +2580,11 @@ private slots:
         controller.initialize(); QTRY_COMPARE(initialized.size(),1);
         TrayController tray(&controller); tray.measureMenuPreparation();
         auto* root=tray.findChild<QSystemTrayIcon*>()->contextMenu(); QVERIFY(root);
-        QMenu* subscriptions=nullptr; for (auto* menu:root->findChildren<QMenu*>()) if (menu->title()=="订阅") subscriptions=menu;
+        QMenu* subscriptions=nullptr; for (auto* menu:root->findChildren<QMenu*>()) if (menu->title()=="配置") subscriptions=menu;
         QVERIFY(subscriptions); int quick=0; bool current=false;
         for (auto* action:subscriptions->actions()) if (action->isCheckable()) { ++quick; if (action->isChecked()&&action->text()==profiles.last().name) current=true; }
         QCOMPARE(quick,5); QVERIFY(current);
-        QVERIFY(subscriptions->actions().last()->text().contains("订阅页"));
+        QVERIFY(subscriptions->actions().last()->text().contains("配置页"));
         QSignalSpy exited(&controller,&AppController::exitReady); controller.requestExit(); QTRY_COMPARE(exited.size(),1);
     }
     void trayGroupDwellCacheAndSelection() {
@@ -2776,14 +2852,12 @@ private slots:
         proxies.insert("Test",QJsonObject{{"type","Selector"},{"all",members},{"now",members.first()}});
         MainWindow window(&controller); window.resize(940,620); window.show(); window.setPage(2); window.setMemberView(1); QCoreApplication::processEvents();
         // H3：显示方式收进「更多 › 显示方式」，节点区容器是 nodeSection（原 nodeContent 面板已删）。
-        // ADR 0048：节点区并入首页滚动视图后不再独占页高，改为断言「锚点把节点区带到视口内」
-        // 与「节点视口在 940×620 下至少占 60% 高度」——前者是入口 2 的可观察结果，后者是列表可用性。
+        // 旧入口 2 现在落到「代理工作区 › 节点」页，节点区由该页承载并占满可用高度。
         auto* cards=window.findChild<QListView*>("nodeCards"); auto* content=window.findChild<QWidget*>("nodeSection");
         // K1：页签宿主已删除；视图归属由固定的 72px 顶栏标题表达。
-        auto* title=window.findChild<QWidget*>("topbar"); auto* homeScroll=window.findChild<QScrollArea*>("homeScroll");
-        QVERIFY(title&&homeScroll&&content&&cards); QCOMPARE(title->height(),UiTheme::TopbarHeight);
-        QVERIFY2(homeScroll->viewport()->rect().contains(content->mapTo(homeScroll->viewport(),QPoint(0,0))),
-            qPrintable(QString("node section not scrolled into view: viewport %1x%2 top y=%3").arg(homeScroll->viewport()->width()).arg(homeScroll->viewport()->height()).arg(content->mapTo(homeScroll->viewport(),QPoint(0,0)).y())));
+        auto* title=window.findChild<QWidget*>("topbar"); auto* nodesPage=window.findChild<QWidget*>("proxyNodesPage");
+        QVERIFY(title&&content&&cards&&nodesPage); QCOMPARE(title->height(),UiTheme::TopbarHeight);
+        QVERIFY(nodesPage->isVisible()); QVERIFY(nodesPage->isAncestorOf(content));
         const int span=content->height();
         QVERIFY2(cards->viewport()->height()*100>=span*60,qPrintable(QString("node viewport %1 / content %2").arg(cards->viewport()->height()).arg(span)));
         QCOMPARE(cards->model()->rowCount(),500); const auto viewport=cards->viewport()->geometry();
@@ -3296,9 +3370,10 @@ private slots:
         QVERIFY(!window.findChild<QLabel*>("chromeBrand"));
         QVERIFY(!window.findChild<QLabel*>("topbarStatusText")->isVisible());
         QVERIFY(!window.findChild<QLabel*>("sidebarProduct"));
-        window.setPage(0); QCOMPARE(topbarTitle->text(),QString("首页")); QCOMPARE(window.windowTitle(),QString("Mlash · 首页"));
-        window.setPage(2); QCOMPARE(topbarTitle->text(),QString("首页")); QCOMPARE(window.windowTitle(),QString("Mlash · 首页"));
-        window.setPage(1); QCOMPARE(topbarTitle->text(),QString("配置")); QCOMPARE(window.windowTitle(),QString("Mlash · 订阅"));
+        // 旧入口 0/2 归一化为代理工作区的运行/节点页，标题沿用工作区口径。
+        window.setPage(0); QCOMPARE(topbarTitle->text(),QString("代理 / 运行")); QCOMPARE(window.windowTitle(),QString("Mlash · 代理 / 运行"));
+        window.setPage(2); QCOMPARE(topbarTitle->text(),QString("代理 / 节点")); QCOMPARE(window.windowTitle(),QString("Mlash · 代理 / 节点"));
+        window.setPage(1); QCOMPARE(topbarTitle->text(),QString("配置")); QCOMPARE(window.windowTitle(),QString("Mlash · 配置"));
         // 同一顶栏在所有视图里位置一致：不再由各页标题行替换。
         for (const int page:{3,4,5,7}) { window.setPage(page); QCoreApplication::processEvents(); QCOMPARE(topbar->geometry(),host); QVERIFY(topbar->isVisible()); }
         // 兼容入口 7 落到数据页的「测试」页签，主标题仍是「数据」。
@@ -3333,17 +3408,18 @@ private slots:
         QCOMPARE(window.windowTitle(),QString("Mlash · 数据"));
         QCOMPARE(window.findChild<QTabBar*>("dataTabs")->currentIndex(),int(ViewIds::DataTab::Tests));
         window.setPage(1); QCOMPARE(stack->currentIndex(),int(ViewIds::Profiles));
-        // 入口 2 落到首页并滚动到节点区首行，而不是切换到别的页面。
+        // 旧入口 2 落到「代理工作区 › 节点」页；首页自有的节点区仍由 legacy Home 路由验证。
         window.setPage(0); QCoreApplication::processEvents();
         auto* inner=home->widget(); QVERIFY(inner);
         const int before=inner->height();
-        // 空订阅时概览/仪表盘都隐藏，内容可能不足一屏；锚点因此只保证请求了「滚到节点区」，
-        // 滚动量取决于内容高度。这里断言路由与栈正确，并把可达时的滚动位置一并检查。
-        const int scrollMax=home->verticalScrollBar()->maximum();
-        // K1：旧入口 2 归一化为首页节点锚点，回显编号是 0，锚点单独表达。
-        window.setPage(2); QTRY_VERIFY_WITH_TIMEOUT(window.page()==0,2000); QCOMPARE(window.currentRoute().anchor,HomeAnchor::Nodes); QCOMPARE(stack->currentIndex(),0);
-        if (scrollMax>0) QTRY_VERIFY_WITH_TIMEOUT(home->verticalScrollBar()->value()>0,2000);
-        // 控制区在上、节点区在下：节点区顶边低于控制区顶边。
+        window.setPage(2); QTRY_VERIFY_WITH_TIMEOUT(window.page()==0,2000);
+        QCOMPARE(window.currentRoute().anchor,HomeAnchor::Nodes);
+        QCOMPARE(window.currentRoute().area,WorkspaceArea::Proxy);
+        QCOMPARE(stack->currentIndex(),0);
+        auto* nodesPage=window.findChild<QWidget*>("proxyNodesPage"); QVERIFY(nodesPage&&nodesPage->isVisible());
+        QVERIFY(nodesPage->isAncestorOf(nodes));
+        // legacy 首页：节点区重新挂回首页滚动视图，并位于控制区下方。
+        window.navigate(Route{ViewIds::Home}); QCoreApplication::processEvents();
         // 播种夹具后节点区必须可见，几何断言不能再被跳过。
         QVERIFY2(nodes->isVisible(), "节点区应可见：空夹具会让几何断言失效");
         QVERIFY(nodes->mapTo(inner,QPoint(0,0)).y() > 0);

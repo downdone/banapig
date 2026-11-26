@@ -222,7 +222,7 @@ MainWindow::MainWindow(AppController* controller, QWidget* parent) : QMainWindow
     pageGroupTitle->setAccessibleName(QStringLiteral("页面"));
     sideLayout->addWidget(pageGroupTitle);
     navigation_ = new QListWidget(sidebar); navigation_->setVerticalScrollMode(QAbstractItemView::ScrollPerPixel); navigation_->setObjectName("navigation");
-    const QList<int> pageOrder{ViewIds::Overview,ViewIds::Profiles,ViewIds::Settings};
+    const QList<int> pageOrder{ViewIds::Overview,ViewIds::Profiles,ViewIds::Rules,ViewIds::Data,ViewIds::Settings};
     for (const int view:pageOrder) navigation_->addItem(ViewIds::title(view));
     navigation_->setItemDelegate(new SidebarNavigationDelegate(navigation_));
     navigation_->setViewMode(QListView::ListMode);

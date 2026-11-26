@@ -224,7 +224,8 @@ void MainWindow::setPage(int index) { navigate(fromLegacyPage(index)); }
 Route MainWindow::currentRoute() const { return route_; }
 void MainWindow::applyHomeAnchor(HomeAnchor anchor) {
     if (route_.area==WorkspaceArea::Proxy || anchor != HomeAnchor::Nodes || !homeScroll_ || !nodeSection_) return;
-    // 节点区已并入首页（ADR 0048）：入口 2 把共用的滚动视图带到节点区首行。
+    // 代理工作区的节点入口由 area 选择专用节点页（proxyNodesPage），不滚动 legacy 首页；
+// 这里只服务 Home@Global 这一遗留形态：把首页滚动视图带到节点区首行。
     // 布局尚未完成时 ensureWidgetVisible 会算错位置，所以等一轮事件循环。
     const auto scroll = qobject_cast<QScrollArea*>(homeScroll_.data());
     const QPointer<QWidget> section = nodeSection_;

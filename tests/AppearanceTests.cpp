@@ -566,8 +566,8 @@ private slots:
         QTemporaryDir dir; auto platform=std::make_shared<ReviewPlatform>(); AppController controller(dir.path(),true,nullptr,platform);
         QSignalSpy initialized(&controller,&AppController::initialized),operations(&controller,&AppController::operationFinished); controller.initialize(); QTRY_COMPARE(initialized.size(),1);
         MainWindow window(&controller); window.show();
-        auto* navigation=window.findChild<QListWidget*>("navigation"); QCOMPARE(navigation->count(),3);
-        for (int row=0;row<3;++row) QCOMPARE(navigation->item(row)->text(),QStringList({"总览","配置","设置"})[row]);
+        auto* navigation=window.findChild<QListWidget*>("navigation"); QCOMPARE(navigation->count(),5);
+        for (int row=0;row<5;++row) QCOMPARE(navigation->item(row)->text(),QStringList({"总览","配置","规则","数据","设置"})[row]);
         const auto navRow=[navigation](int view) {
             for (int row=0;row<navigation->count();++row)
                 if (navigation->item(row)->data(Qt::UserRole).toInt()==view) return row;
@@ -611,7 +611,9 @@ private slots:
         QCOMPARE(window.currentRoute().view,int(ViewIds::Profiles));
         QTRY_VERIFY(window.findChild<QLineEdit*>("profileImportInput")->isVisible());
         window.setPage(2);
-        QVERIFY(runCard->isVisible()&&!nodesPage->isVisible());
+        QVERIFY(!runCard->isVisible()&&nodesPage->isVisible());
+        QCOMPARE(window.currentRoute().area,WorkspaceArea::Proxy);
+        QCOMPARE(window.currentRoute().anchor,HomeAnchor::Nodes);
         auto route=workspaceRoute(WorkspaceArea::Proxy,WorkspacePage::Traffic);
         window.navigate(route);
         auto* trafficReason=window.findChild<QLabel*>("trafficNextReason");
@@ -635,8 +637,8 @@ private slots:
         QCOMPARE(window.currentRoute(),workspaceRoute(WorkspaceArea::Proxy,WorkspacePage::Traffic)); QCOMPARE(window.page(),dataPage);
         window.setPage(logsPage); QCOMPARE(window.currentRoute().view,int(ViewIds::Data)); QCOMPARE(window.currentRoute().tab,int(ViewIds::DataTab::Logs));
         settingsNav->click(); QCOMPARE(window.currentRoute().view,int(ViewIds::Settings)); QCOMPARE(window.page(),settingsPage); QVERIFY(settingsNav->isChecked()); QCOMPARE(navigation->currentRow(),navRow(ViewIds::Settings));
-        clickNavigation(0); QCOMPARE(window.page(),homePage); QVERIFY(!settingsNav->isChecked()); window.setPage(0);
-        navigation->setFocus(); navigation->setCurrentRow(1); QTest::keyClick(navigation,Qt::Key_Return); QCOMPARE(window.currentRoute().view,int(ViewIds::Profiles)); window.setPage(0);
+        clickNavigation(0); QCOMPARE(window.page(),homePage); QVERIFY(!settingsNav->isChecked()); window.navigate(Route{ViewIds::Home});
+        navigation->setFocus(); navigation->setCurrentRow(1); QTest::keyClick(navigation,Qt::Key_Return); QCOMPARE(window.currentRoute().view,int(ViewIds::Profiles)); window.navigate(Route{ViewIds::Home});
         // 首页空态由节点区引导；连接页按缺失条件只给一处空态动作。
         QVERIFY(!window.findChild<QPushButton*>("homeNextStep")); QCOMPARE(window.findChild<QLabel*>("homeTakeoverStatus")->text(),QString("未接管流量"));
         // K5：抽屉与代理总开关按钮都已删除，首屏的代理入口就是控制区第一行的行尾开关。
@@ -651,7 +653,7 @@ private slots:
         QCOMPARE(window.currentRoute().view,int(ViewIds::Profiles));
         auto* quickImport=window.findChild<QLineEdit*>("profileImportInput"); QTRY_VERIFY(quickImport->isVisible());
         QVERIFY(!window.findChild<ImportDialog*>());
-        window.setPage(0);
+        window.navigate(Route{ViewIds::Home});
         homeEmpty->findChild<QPushButton*>()->click(); QTRY_VERIFY(quickImport->isVisible()); QVERIFY(!window.findChild<ImportDialog*>()); QCOMPARE(operations.size(),0); QVERIFY(!window.findChild<QAction*>("nodePreferences")->isEnabled()); QVERIFY(!window.findChild<QPushButton*>("ruleProviders")->isEnabled());
         auto& state=const_cast<AppState&>(controller.state()); state.busy=true; controller.stateChanged(); QVERIFY(!window.findChild<QAction*>("exportDiagnostics")->isEnabled()); state.busy=false; controller.stateChanged(); QVERIFY(window.findChild<QAction*>("exportDiagnostics")->isEnabled());
         // 无配置时连接页从同一空态动作进入配置，不再重复显示顶端跳转按钮。

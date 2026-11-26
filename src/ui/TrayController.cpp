@@ -301,7 +301,7 @@ void TrayController::rebuildMenu() {
     connect(core, &QAction::triggered, this, [this] { if (controller_->state().core == CoreState::Running) controller_->stopCore(); else controller_->startCore(); });
     menu_.addSeparator();
 
-    auto* subscriptions = menu_.addMenu("订阅"); subscriptions->setEnabled(enabled);
+    auto* subscriptions = menu_.addMenu("配置"); subscriptions->setEnabled(enabled);
     QList<QPair<QString,QString>> quickProfiles;
     const auto appendProfile=[&](const auto& profile) {
         if (quickProfiles.size()<5) quickProfiles.append({profile.id,profile.name});
@@ -312,11 +312,11 @@ void TrayController::rebuildMenu() {
         auto* action=subscriptions->addAction(name); action->setCheckable(true); action->setChecked(id==state.activeProfile);
         connect(action,&QAction::triggered,this,[this,id] { controller_->activateProfile(id); });
     }
-    subscriptions->addSeparator(); auto* update = subscriptions->addAction("更新当前订阅");
+    subscriptions->addSeparator(); auto* update = subscriptions->addAction("更新当前配置");
     bool canUpdate = false; for (const auto& p : controller_->profiles()) if (p.id == state.activeProfile && p.sourceType == "url") canUpdate = true;
     update->setEnabled(canUpdate);
     connect(update, &QAction::triggered, this, [this] { controller_->updateProfile(controller_->settings().activeProfile); });
-    connect(subscriptions->addAction("打开订阅页…"), &QAction::triggered, this, [this] { emit showPage(1); });
+    connect(subscriptions->addAction("打开配置页…"), &QAction::triggered, this, [this] { emit showPage(1); });
     menu_.addSeparator();
 
     // 页面只保留连接与设置；网站测试、规则、日志只走侧栏，不在托盘重复。
