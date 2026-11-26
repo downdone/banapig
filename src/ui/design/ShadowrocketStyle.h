@@ -35,7 +35,7 @@ inline constexpr Colors light{
 inline constexpr Colors dark{
     "#1c1c1e","#171719","#252527",
     "#f2f2f7","#b7b7c2","#6f7580",
-    "#3a3a40","#383840","#83baff","#26496b",
+    "#3a3a40","#33333a","#83baff","#26496b",
     "#4a9eff","#102038","#34343a","#9cc7ff",
     "#2b2b30","#41414a","#5aa8ff",
     "#83d6aa","#ffc18c","#ff9ca4","#8b8b97","#2b2b30","#32d45a"};

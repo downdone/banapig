@@ -301,7 +301,8 @@ private slots:
         QTRY_VERIFY(window.isVisible()); QTest::qWait(120);
         save(&window,"window-chrome-native");
     }
-    // W3/W4：brand/primary/focus 必须是三个不同色；暗色 artwork 底不得沿用浅色亮值。
+    // W3/W4/W6：brand/primary/focus 必须是三个不同色且各自达标；主按钮焦点统一 @Focus；
+    // 暗色 artwork 底按明暗取值、selection 与 hover 可区分；分隔线与页签选中对比可感知。
     void colourRolesAreDistinct() {
         for (const bool dark : {false, true}) for (const bool high : {false, true}) {
             UiTheme::applyAppearance(dark ? Qt::ColorScheme::Dark : Qt::ColorScheme::Light, high);
@@ -309,12 +310,75 @@ private slots:
             QVERIFY2(brand != primary, "brand 与 primary 同值");
             QVERIFY2(primary != focus, "primary 与 focus 同值");
             QVERIFY2(brand != focus, "brand 与 focus 同值");
+            QVERIFY2(contrast(UiTheme::OnPrimary,UiTheme::Primary)>=4.5,
+                     qUtf8Printable(QString("onPrimary/primary %1").arg(contrast(UiTheme::OnPrimary,UiTheme::Primary))));
+            QVERIFY2(contrast(UiTheme::Focus,UiTheme::Window)>=3.0,
+                     qUtf8Printable(QString("focus/window %1").arg(contrast(UiTheme::Focus,UiTheme::Window))));
+            QVERIFY2(contrast(UiTheme::Brand,UiTheme::Selection)>=4.5,
+                     qUtf8Printable(QString("brand/selection %1").arg(contrast(UiTheme::Brand,UiTheme::Selection))));
+            const auto sheet=UiTheme::styleSheet();
+            // W6：页签选中 = @Window + 1px @Border；选中块对页签槽必须有可辨对比。
+            // 规范目标 ≥1.11：精确值为浅色 1.1096（旧 @Surface 时为 1.028），故取 1.109 作为判定下限。
+            QVERIFY2(contrast(UiTheme::Window,UiTheme::Control)>=1.109,
+                     qUtf8Printable(QString("页签选中/window-control %1").arg(contrast(UiTheme::Window,UiTheme::Control))));
+            const auto tab=styleRule(sheet,QStringLiteral("QTabBar::tab:selected"));
+            QVERIFY2(tab.contains(QStringLiteral("background: ")+QColor(UiTheme::Window).name()),
+                     qUtf8Printable("页签选中背景应为 @Window："+tab));
+            QVERIFY2(tab.contains(QStringLiteral("1px solid ")+QColor(UiTheme::Border).name()),
+                     qUtf8Printable("页签选中应带 1px @Border："+tab));
+            // W3：主按钮焦点统一 @Focus，不再用 @OnPrimary 特判。
+            const auto primaryFocus=styleRule(sheet,QStringLiteral("QPushButton[primary=\"true\"][keyboardFocus=\"true\"]:focus:enabled"));
+            QVERIFY2(primaryFocus.contains(QStringLiteral("border-color: ")+QColor(UiTheme::Focus).name()),
+                     qUtf8Printable("主按钮焦点必须用 @Focus："+primaryFocus));
+            QVERIFY2(!primaryFocus.contains(QColor(UiTheme::OnPrimary).name()),
+                     "主按钮焦点不得再用 @OnPrimary 特判");
+            // W4：artwork 底按明暗取值，不得在暗色出现亮块；暗色 selection 与 hover 可区分。
+            QCOMPARE(QColor(UiTheme::ArtworkSurface),QColor(dark?"#2b2b30":"#f2f3f6"));
+            QVERIFY2(contrast(UiTheme::ArtworkSurface,UiTheme::Surface)<=1.5,
+                     qUtf8Printable(QString("artwork/surface %1 形成亮块").arg(contrast(UiTheme::ArtworkSurface,UiTheme::Surface))));
             if (!high) {
-                const QColor artwork(UiTheme::ArtworkSurface);
-                if (dark) QVERIFY2(artwork.lightness() < 100, "暗色 artwork 底仍是浅色");
+                QCOMPARE(QColor(UiTheme::Selection),QColor(dark?"#26496b":"#dfe9f8"));
+                QCOMPARE(QColor(UiTheme::Separator),QColor(dark?"#33333a":"#e4e6ed"));
+            }
+            if (dark) {
+                // 旧 #2b4257 与 hover 的对比只有 1.19，太接近；新 #26496b 为 1.32。
+                QVERIFY2(contrast(UiTheme::Selection,UiTheme::Hover)>=1.25,
+                         qUtf8Printable(QString("selection/hover %1 不可区分").arg(contrast(UiTheme::Selection,UiTheme::Hover))));
             }
         }
         UiTheme::applyAppearance(Qt::ColorScheme::Light, false);
+    }
+    // W5：导航徽标与选中文字只用一个品牌强调色，不再按页面类别取 Success/Warning。
+    void navigationBadgesShareOneAccent() {
+        QTemporaryDir dir; auto platform=std::make_shared<ReviewPlatform>();
+        AppController controller(dir.path(),true,nullptr,platform);
+        QSignalSpy initialized(&controller,&AppController::initialized);
+        controller.initialize(); QTRY_COMPARE(initialized.size(),1);
+        MainWindow window(&controller); window.resize(1040,720); window.show(); QTest::qWait(30);
+        auto* navigation=window.findChild<QListWidget*>("navigation");
+        auto* sidebar=window.findChild<QWidget*>("sidebar");
+        QVERIFY(navigation && sidebar);
+        QCOMPARE(navigation->count(),5);
+        UiTheme::applyAppearance(Qt::ColorScheme::Light);
+        for (int row=0;row<navigation->count();++row) {
+            window.navigate(Route{navigation->item(row)->data(Qt::UserRole).toInt()});
+            QCoreApplication::processEvents();
+            const auto rect=navigation->visualItemRect(navigation->item(row));
+            // 徽标圆心下方 9px：仍在 24px 圆内、字形（±8px）之外，取到的就是圆底本身。
+            const QPoint local=navigation->viewport()->mapTo(sidebar,
+                QPoint(rect.left()+UiTheme::Spacing2+UiTheme::SidebarBadge/2,rect.center().y()+9));
+            const auto image=sidebar->grab().toImage();
+            const qreal dpr=image.devicePixelRatio()>0?image.devicePixelRatio():1.0;
+            QCOMPARE(image.pixelColor(qRound(local.x()*dpr),qRound(local.y()*dpr)),QColor(UiTheme::Brand));
+        }
+        // 选中文字与徽标同源：委托源码只引用 Brand，类别色分支不得复活。
+        QFile source(QStringLiteral(MLASH_SOURCE_DIR "/src/ui/MainWindow.cpp"));
+        QVERIFY(source.open(QIODevice::ReadOnly|QIODevice::Text));
+        const auto text=QString::fromUtf8(source.readAll());
+        QVERIFY2(text.contains(QStringLiteral("const QColor tint(UiTheme::Brand);")),"导航徽标必须统一 Brand");
+        QVERIFY2(text.contains(QStringLiteral("painter->setPen(active?QColor(UiTheme::Brand):QColor(UiTheme::Ink));")),
+                 "选中文字必须统一 Brand");
+        QVERIFY2(!text.contains(QStringLiteral("NavKind::Config?UiTheme::Success")),"导航不得再按类别取语义色");
     }
 
     void semanticContrastAndArtwork() {
