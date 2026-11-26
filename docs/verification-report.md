@@ -1,5 +1,25 @@
 # 验证报告
 
+## DPI 修复实施（2026-11-26，3 个提交）
+
+按 `docs/design/dpi-fix-plan.md` 的复核后方案实施，采用**更小的最优解**（不迁移 22 处 QLabel）。
+
+| 批 | commit | 内容 | 验证 |
+|---|---|---|---|
+| 1 | `e4d1276` | 图标档位按屏幕集合重算 + 缓存按有效 DPR 分桶 + `invalidate()`/`cacheGeneration()`；新增 `UiDpi::DpiWatcher`（屏幕增删/几何变化/dpr 事件，先 invalidate 后 emit）；`MainWindow` 构造 `dpiWatcher`；补 5 处持久 `QIcon` 重设 | `dpiIconCacheFollowsDpr`、`dpiWatcherDrivesPixmapRefresh` PASS |
+| 2 | `ec03f73` | 弹层边框 `0.5/devicePixelRatioF()`；`UiHairline` 注释更正（125% 交替） | `popupBorderStaysOneDevicePixel`：覆盖率 1.5 → 1.0 |
+| 3 | `f6eb2f1` | 状态点按 `devicePixelRatioF()`；`StatusShape` 删默认 dpr；保持 `websiteMark` 24 DIP | `ui_components`/`status_shape_tests` PASS |
+
+**关键前提修订**：Qt 6.10 的 `QLabel::setPixmap` 内部存 `QIcon`+逻辑尺寸，绘制时按 app DPR 解析，因此
+22 处 label 位图本就随真实 DPR 变化；真正需要重设的是持久 QIcon 副本（已补 5 处）。
+
+**测试口径变化**：`ui_components` 的测试环境固定 `QT_SCALE_FACTOR=1.5`（改动前二进制验证 40+ 存量用例在该缩放下全绿）；
+原计划中"运行时 dpr 断言"因上述 Qt 行为无法观测，改为链路断言（先 invalidate 后 emit 的 generation 顺序）+ 源守卫。
+
+**接受限制**：DEF-3（QSS 1px 在 125% 的 0.25px 抖动）、DEF-7（125% 图标 0.5px 重采样），登记于规范 §10bis。
+
+**基线**：`source_files` 331→332、`source_lines` 27869→28056，已按脚本要求刷新。
+
 ## UI 技术债清零（2026-11-26）
 
 在"UI 收口四阶段"之后，用两轮共 8 个提交把门禁基线清空。

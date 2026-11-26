@@ -392,6 +392,17 @@ QGrid 仅 1 处（`WebsiteTestsPage` 卡片网格，正是二维网格的正确�
 4. **布局**：`new Q*Layout` 的类型必须在 §3 白名单内；`QScrollArea` 必须有 `ScrollPerPixel`。
 5. **状态**：自绘控件（含 `paintEvent`）必须有 `isEnabled()` 分支与 `focus` 处理，由现有 `check_ui_states.py` 扩展。
 
+## 10bis. DPI 约定（2026-11-26 落地）
+
+- **图标缓存**：`UiIcons::icon()` 的 DPR 档位按当前屏幕集合每次重算，缓存 key 含有效 DPR；
+  `UiIcons::invalidate()` 后由 `UiDpi::DpiWatcher` 触发 `UiTheme::refreshAppearanceBindings()`。
+  持久 `QIcon` 副本（`setIcon/addAction`）不会自动更新，必须在 `changed` 回调里重设。
+- **刷新顺序**：先 `invalidate()` 再发 `changed`；顺序反了消费者会拿回旧图。
+- **测试接缝**：`UiIcons::Testing::{setDprOverride,setScreenScalesOverride,clear}` 仅测试用。
+- **已接受限制**：
+  - DEF-3：QSS `1px` 在 125% 下相邻线为 1.00/1.25 设备像素交替（150%/200% 均匀 1.5/2.0）。纯装饰，不修；
+  - DEF-7：125% 下 14/16/18/22 DIP 图标重采样 0.5px，属 DPI 固有，不修。
+
 ## 11. 决策记录与未决问题
 
 **已决策（2026-11-26）**
