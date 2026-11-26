@@ -126,12 +126,25 @@ QString styleSheet() {
     sheet.replace("@RadiusMenu",QString::number(design::ShadowrocketStyle::radius.menu));
     sheet.replace("@RadiusGroup",QString::number(design::ShadowrocketStyle::radius.menu));
     sheet.replace("@RadiusPanel",QString::number(design::ShadowrocketStyle::radius.panel));
+    const auto& optical=design::ShadowrocketStyle::opticalSpacing;
     sheet.replace("@Space1",QString::number(Spacing1)+"px")
         .replace("@Space2",QString::number(Spacing2)+"px")
         .replace("@Space3",QString::number(Spacing3)+"px")
         .replace("@Space4",QString::number(Spacing4)+"px")
         .replace("@Space5",QString::number(Spacing5)+"px")
         .replace("@Space6",QString::number(Spacing6)+"px")
+        // 光学补偿间距（非 4 网格）：取值来自 design::ShadowrocketStyle::opticalSpacing，
+        // 只把 QSS 里的数字改为具名 token，不改设计值；4 的倍数仍必须用 @Space1..@Space6。
+        .replace("@SpaceOpticalHairline",QString::number(optical.hairline)+"px")
+        .replace("@SpaceOpticalText",QString::number(optical.text)+"px")
+        .replace("@SpaceOpticalCompact",QString::number(optical.compact)+"px")
+        .replace("@SpaceOpticalTight",QString::number(optical.tight)+"px")
+        .replace("@SpaceOpticalRow",QString::number(optical.row)+"px")
+        .replace("@SpaceOpticalInset",QString::number(optical.inset)+"px")
+        .replace("@SpaceOpticalSeparatorInset",QString::number(optical.separatorInset)+"px")
+        // 行尾图标预留宽度由图标档位推导：22 = icons.large，26 = icons.large + Space1。
+        .replace("@TrailingGlyphInset",QString::number(design::ShadowrocketStyle::icons.large)+"px")
+        .replace("@TrailingActionInset",QString::number(design::ShadowrocketStyle::icons.large+Spacing1)+"px")
         .replace("@ControlMinimum",QString::number(ControlHeight-8)+"px")
         .replace("@ButtonMinimum",QString::number(MinimumTarget-2)+"px")
         .replace("@ButtonMinimumInner", QString::number(MinimumTarget - 8))

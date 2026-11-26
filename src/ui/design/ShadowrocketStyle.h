@@ -10,6 +10,8 @@ inline constexpr int minimumSidebarWindowWidth=840;
 inline constexpr int fullSidebarWindowWidth=1040;
 inline constexpr int collapsedSidebarWidth=60;
 inline constexpr int navigationRowHeight=38;
+// 光学补偿间距：非 4 网格但属于既有设计值，见 UiDesignTokens.h 的说明。
+inline constexpr OpticalSpacing opticalSpacing{1,3,5,6,7,10,35};
 inline constexpr Radius radius{4, 8, 12, 16};
 inline constexpr Icons icons{14, 16, 18, 22};
 inline constexpr StatusMark statusMark{8, 12};

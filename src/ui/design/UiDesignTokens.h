@@ -31,6 +31,19 @@ struct Geometry {
     int statusDetailsInset, statusAlarmInset, workspaceSelectorGap;
 };
 
+// 光学补偿间距（非 4 网格）：既有视觉经人工目检确认，不为网格整齐而改动设计值。
+// 仅用于描边旁内距、文字垂直居中、紧凑控件内距、行尾图标预留等无法用 4 网格
+// 表达的场合；4 网格值仍走 Space1..Space6，不得用本结构替代。
+struct OpticalSpacing {
+    int hairline;       // 1：1px 描边旁的最小内距
+    int text;           // 3：单行文字在控件内的垂直光学补偿
+    int compact;        // 5：安静图标按钮/页签的内距
+    int tight;          // 6：紧凑行与单元格的横向内距
+    int row;            // 7：表格表头/导航行的内距
+    int inset;          // 10：控件与区段标题的横向内距
+    int separatorInset; // 35：首页控件分隔线对齐文字列的缩进
+};
+
 // 图标尺寸：四档语义值，页面不再写死像素。
   struct Icons {
   int small, nav, body, large;
