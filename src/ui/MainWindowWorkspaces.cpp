@@ -405,7 +405,7 @@ QWidget* MainWindow::overviewPage() {
         {"配置","分流网段","最近握手"},{"overviewTunnelProfile","overviewTunnelRoutes","overviewTunnelHandshake"});
     content->addLayout(cards);
     auto* footer=new QHBoxLayout;
-    footer->setContentsMargins(2,0,2,0);
+    footer->setContentsMargins(UiTheme::SpacingHairline,0,UiTheme::SpacingHairline,0);
     auto* direct=new QLabel("Windows 直连 · 系统选路 · 未统计");
     direct->setObjectName("overviewDirectStatus");
     direct->setProperty("secondary",true);

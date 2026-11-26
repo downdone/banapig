@@ -95,7 +95,7 @@ inline QFrame* panel() { auto* frame = new QFrame; frame->setObjectName("panel")
 // K7：配置页的分组标题（原型 .section-heading / .section-title），右侧可挂工具按钮。
 inline QWidget* sectionHeading(const QString& title, QLayout* tools = nullptr, QWidget* parent = nullptr) {
     auto* heading = new QWidget(parent); auto* layout = new QHBoxLayout(heading);
-    layout->setContentsMargins(2, 0, 2, 0); layout->setSpacing(UiTheme::InlineGap2);
+    layout->setContentsMargins(UiTheme::SpacingHairline, 0, UiTheme::SpacingHairline, 0); layout->setSpacing(UiTheme::InlineGap2);
     auto* label = new QLabel(title); label->setObjectName("sectionTitle"); layout->addWidget(label);
     layout->addStretch(1);
     if (tools) { auto* holder = new QWidget; holder->setLayout(tools); tools->setContentsMargins(0, 0, 0, 0); layout->addWidget(holder); }

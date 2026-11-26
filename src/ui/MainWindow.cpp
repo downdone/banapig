@@ -336,7 +336,7 @@ MainWindow::MainWindow(AppController* controller, QWidget* parent) : QMainWindow
     statusAlarm_=new QFrame(operationStatus_);
     statusAlarm_->setObjectName("statusAlarm");
     auto* alarmLayout=new QHBoxLayout(statusAlarm_);
-    alarmLayout->setContentsMargins(8,0,2,0);
+    alarmLayout->setContentsMargins(8,0,UiTheme::SpacingHairline,0);
     alarmLayout->setSpacing(UiTheme::OpticalNudge);
     statusAlarmMark_=new QLabel(statusAlarm_);
     statusAlarmMark_->setFixedSize(design::ShadowrocketStyle::statusMark.badge,design::ShadowrocketStyle::statusMark.badge);

@@ -36,7 +36,7 @@ ConnectionColumnsPopup::ConnectionColumnsPopup(QWidget* anchor)
     rows_->setObjectName("connectionColumnRows");
     rowsLayout_=new QVBoxLayout(rows_);
     rowsLayout_->setContentsMargins(0,0,0,0);
-    rowsLayout_->setSpacing(2);
+    rowsLayout_->setSpacing(UiTheme::SpacingHairline);
     scroll_->setWidget(rows_);
     layout->addWidget(scroll_);
     auto* separator=new QFrame(this);
@@ -45,7 +45,7 @@ ConnectionColumnsPopup::ConnectionColumnsPopup(QWidget* anchor)
     footerHost_=new QWidget(this);
     footer_=new QVBoxLayout(footerHost_);
     footer_->setContentsMargins(0,0,0,0);
-    footer_->setSpacing(2);
+    footer_->setSpacing(UiTheme::SpacingHairline);
     layout->addWidget(footerHost_);
 }
 

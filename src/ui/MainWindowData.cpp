@@ -148,7 +148,7 @@ QWidget* MainWindow::trafficPanel() {
         auto* row=new QWidget;
         row->setObjectName(key);
         auto* line=new QHBoxLayout(row);
-        line->setContentsMargins(2,0,2,0);
+        line->setContentsMargins(UiTheme::SpacingHairline,0,UiTheme::SpacingHairline,0);
         line->setSpacing(8);
         auto* icon=new QLabel;
         icon->setFixedSize(design::ShadowrocketStyle::icons.body,design::ShadowrocketStyle::icons.body);

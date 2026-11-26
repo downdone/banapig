@@ -22,7 +22,7 @@ public:
         auto* layout=new QHBoxLayout(this); layout->setContentsMargins(UiTheme::Spacing3,UiTheme::Spacing1,UiTheme::Spacing3,UiTheme::Spacing1); layout->setSpacing(UiTheme::OpticalTrack);
         icon_=new QLabel; icon_->setFixedSize(design::ShadowrocketStyle::icons.large,design::ShadowrocketStyle::icons.large); icon_->setPixmap(UiIcons::icon(glyph,UiTheme::Secondary).pixmap(design::ShadowrocketStyle::icons.large,design::ShadowrocketStyle::icons.large));
         icon_->setAttribute(Qt::WA_TransparentForMouseEvents); layout->addWidget(icon_);
-        auto* text=new QVBoxLayout; text->setSpacing(1); title_=new ElidedLabel(title); title_->setObjectName("directoryTitle");
+        auto* text=new QVBoxLayout; text->setSpacing(UiTheme::SpacingLineTight); title_=new ElidedLabel(title); title_->setObjectName("directoryTitle");
         title_->setAttribute(Qt::WA_TransparentForMouseEvents); text->addWidget(title_);
         subtitle_=new ElidedLabel(subtitle); subtitle_->setProperty("secondary",true); subtitle_->setProperty("caption",true);
         subtitle_->setAttribute(Qt::WA_TransparentForMouseEvents); subtitle_->setVisible(!subtitle.isEmpty()); text->addWidget(subtitle_); layout->addLayout(text,1);

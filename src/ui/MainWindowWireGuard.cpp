@@ -212,7 +212,7 @@ QWidget* MainWindow::tunnelPage() {
     connect(UiTheme::notifier(),&UiTheme::AppearanceNotifier::changed,icon,redraw);
     headerLine->addWidget(icon);
     auto* identity=new QVBoxLayout;
-    identity->setSpacing(2);
+    identity->setSpacing(UiTheme::SpacingHairline);
     auto* title=new QLabel("分流隧道");
     title->setObjectName("sectionTitle");
     identity->addWidget(title);

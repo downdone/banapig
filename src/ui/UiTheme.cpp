@@ -150,6 +150,8 @@ QString styleSheet() {
         .replace("@SpaceOpticalRow",QString::number(optical.row)+"px")
         .replace("@SpaceOpticalInset",QString::number(optical.inset)+"px")
         .replace("@SpaceOpticalSeparatorInset",QString::number(optical.separatorInset)+"px")
+        // hairline 补偿（原门禁白名单值 2）：1px 描边/分隔旁的亚像素内距，不再写裸数字。
+        .replace("@SpaceHairline",QString::number(SpacingHairline)+"px")
         // 行尾图标预留宽度由图标档位推导：22 = icons.large，26 = icons.large + Space1。
         .replace("@TrailingGlyphInset",QString::number(design::ShadowrocketStyle::icons.large)+"px")
         .replace("@TrailingActionInset",QString::number(design::ShadowrocketStyle::icons.large+Spacing1)+"px")

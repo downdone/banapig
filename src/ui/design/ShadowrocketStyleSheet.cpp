@@ -181,7 +181,7 @@ QPushButton, QToolButton { min-height: @ControlMinimum; padding: @SpaceOpticalTe
         QScrollBar::add-page:vertical, QScrollBar::sub-page:vertical { background: transparent; }
         QTabWidget::pane { background: @Surface; border: none; border-radius: @RadiusControl; }
         QTabBar { background: @Control; border-radius: @RadiusControl; }
-        QTabBar::tab { padding: @SpaceOpticalCompact @Space3; margin: 2px; min-height: 18px; background: transparent; color: @Secondary; border: 1px solid transparent; border-radius: @RadiusSmall; }
+        QTabBar::tab { padding: @SpaceOpticalCompact @Space3; margin: @SpaceHairline; min-height: 18px; background: transparent; color: @Secondary; border: 1px solid transparent; border-radius: @RadiusSmall; }
         QTabBar::tab:selected { background: @Surface; color: @Ink; font-weight: 600; }
         QTabBar::tab:hover:!selected { background: @Hover; }
         QTabBar[keyboardFocus="true"]::tab:selected { border-color: @Focus; }
@@ -227,7 +227,7 @@ QPushButton, QToolButton { min-height: @ControlMinimum; padding: @SpaceOpticalTe
         QToolButton#websiteResultDetails { min-height: 0; padding: @SpaceOpticalText; }
         QToolButton#contextHelp, QToolButton#websiteMethod { min-width: 0; min-height: 0; padding: 0; border-radius: @RadiusGroup; color: @Secondary; }
         QToolButton#websiteResultDetails[keyboardFocus="true"]:focus { padding: @SpaceOpticalText; }
-        QToolButton#statusDetails { min-height: 0; padding: 2px 8px; border-color: transparent; background: transparent; }
+        QToolButton#statusDetails { min-height: 0; padding: @SpaceHairline @Space2; border-color: transparent; background: transparent; }
         QToolButton#statusDetails:hover { background: @Hover; }
         QToolButton#statusDetails[keyboardFocus="true"]:focus { border-color: @Focus; }
         QPushButton[mode] { min-width: 35px; }
@@ -254,8 +254,8 @@ QPushButton, QToolButton { min-height: @ControlMinimum; padding: @SpaceOpticalTe
         QListView#profileList[keyboardFocus="true"]:focus QFrame#profileCard[selected="true"] { border: 1px solid @Focus; }
         QLabel#profileCardMark[summaryMark="true"] { background: @Selection; }
         QLabel#profileCardTitle[summaryTitle="true"] { font-size: @SectionPoints; }
-        QLabel[profileCardMetadataTag="true"] { background: @Control; border-radius: @RadiusMenu; color: @Secondary; padding: 2px 8px; font-size: @CaptionPoints; }
-        QLabel#profileCardTime { color: @Secondary; font-size: @CaptionPoints; padding: 2px 0px; }
+        QLabel[profileCardMetadataTag="true"] { background: @Control; border-radius: @RadiusMenu; color: @Secondary; padding: @SpaceHairline @Space2; font-size: @CaptionPoints; }
+        QLabel#profileCardTime { color: @Secondary; font-size: @CaptionPoints; padding: @SpaceHairline 0; }
         QWidget[profileCardStateTag="true"] { background: @Control; border-radius: @RadiusMenu; }
         QWidget[profileCardStateTag="true"][tone="success"] { background: @ProfileActiveFill; }
         QLabel[cardState="true"] { color: @Secondary; font-size: @CaptionPoints; }

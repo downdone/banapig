@@ -36,6 +36,9 @@ inline constexpr int OpticalInset = 3,      // 文字在带描边控件内的垂
                      OpticalRow = 7,        // 密集行（表头/设置行）的垂直节奏，保持行高不越 30/36
                      OpticalTrack = 9,      // 图标与文字列之间的水平光学间距（目录行）
                      OpticalInsetWide = 13; // 设置行 22px 图标列到文字列的宽光学间距
+// hairline 补偿（原门禁白名单值）：1px 描边/紧排造成的亚像素补偿，不再写裸数字。
+inline constexpr int SpacingHairline = 2;   // 带描边控件、页签与行与邻居之间每侧 1px 的补偿
+inline constexpr int SpacingLineTight = 1;  // 双行文字（标题/副标题）之间 1px 紧排，改用 Space1 会拉开行距
 inline constexpr int SettingRowHeight = design::ShadowrocketStyle::geometry.settingRowHeight, ProfileRowHeight = design::ShadowrocketStyle::geometry.profileRowHeight, NodeCardHeight = design::ShadowrocketStyle::geometry.nodeCardHeight, DrawerWidth = design::ShadowrocketStyle::geometry.drawerWidth;
 // 尺寸 token（规范 §3 规则 4）：宽度由内容或 token 决定，不再 setFixedWidth 字面量。
 inline constexpr int CompactButtonWidth = design::ShadowrocketStyle::geometry.compactButtonWidth, SettingFieldWidth = design::ShadowrocketStyle::geometry.settingFieldWidth;
