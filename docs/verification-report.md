@@ -1,5 +1,21 @@
 # 验证报告
 
+## 导航与总览改造 · 批 3/4（2026-11-26）
+
+**批 3 `1526911`（+集成修正 `3ec5867`）**：独立短提示位 `transientNotice`（代次计数防竞态，2s 清除）；重复导航/提交中导航/提交中关闭均有提示；`navigate()` 焦点迁移到页面首控件；QToolButton 支持 Return；TaskWorkspace 支持 Esc 且关闭后焦点恢复；托盘"显示主窗口"改纯 show（不重置任务栈）；轻量重开期间提示"正在恢复界面…"。
+
+**批 4 `73c10c4`**：总览改由新模块 `OverviewProjection` 计算（只读投影）；状态点 + 文本、字段左对齐/Elide、错误行固定占位、主行动两态（导入配置 / 打开运行页）、页脚去重复链接；`ui_components` 新增 12 条用例（三态、错误重试、零写入、对齐、刷新静默），timeout 60→120。
+
+**已知偏差（登记，不掩盖）**
+1. 代理 `linkStates().lastError` 目前恒空（domain 只填隧道），总览先读投影、为空回退 `state.lastError`；需 app/domain 批补字段后收敛。
+2. 隧道「重试清理」调用 `disconnectWireGuard()`，用例只断言原因/按钮/不改变导航；命令级断言需 app 层测试缝。
+3. `disabledControlsUseDisabledColour` 在注入 `QT_QPA_FONTDIR=C:\Windows\Fonts` 时会失败（9pt 中文字形无实心 Ink 像素），属既有测试对字体环境脆弱，非本批引入；待测试健壮性批修复。
+4. 卡片边框/圆角留待视觉 token 批（W1/W2）。
+
+**架构基线**：`dddbc63` 刷新 `source_files 332→334`、`source_lines 28104→28436`、`cross_module_edges 334→337`，属新增 `OverviewProjection` 的快照增长；债务类指标未上升。
+
+**全量**：110/110 通过（553s）。
+
 ## 导航与总览改造 · 批 1/2（2026-11-26）
 
 **批 1 `37a9121`** 视觉与选中态：一级文字改 bodyFont、未选中透明、徽标 24/内 16、图标统一 16、选中态统一为 Selection+Brand（去描边与白 pill）、组标题「页面/工作区」、裸间距 token 化；`activeNavigation()` 唯一派生，删除 Home/Data→Overview 与 Rules→Profiles 的临时映射。
