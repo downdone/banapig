@@ -509,6 +509,8 @@ add_executable(mlash_domain_contract_tests tests/DomainContractTests.cpp)
         add_test(NAME ui_tokens_self_test COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/scripts/check_ui_tokens.py" --self-test)
 add_test(NAME qss_selector_contract COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/scripts/check_ui_qss_selectors.py")
 add_test(NAME qss_selector_contract_self_test COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/scripts/check_ui_qss_selectors.py" --self-test)
+add_test(NAME ui_component_spec COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/scripts/check_ui_component_spec.py")
+add_test(NAME ui_component_spec_self_test COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/scripts/check_ui_component_spec.py" --self-test)
         add_test(NAME contract_headers COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/scripts/check_contract_headers.py")
         add_test(NAME contract_headers_self_test COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/scripts/check_contract_headers.py" --self-test)
         add_test(NAME feature_outline COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/scripts/check_feature_outline.py")
@@ -544,7 +546,7 @@ add_test(NAME documentation_tools COMMAND "${Python3_EXECUTABLE}" -m unittest di
         set_tests_properties(release_tools PROPERTIES TIMEOUT 20)
         set_tests_properties(architecture_boundaries architecture_boundaries_self_test
             architecture_metrics architecture_metrics_self_test
-            ui_tokens ui_tokens_self_test qss_selector_contract qss_selector_contract_self_test
+            ui_tokens ui_tokens_self_test qss_selector_contract qss_selector_contract_self_test ui_component_spec ui_component_spec_self_test
             contract_headers contract_headers_self_test
             feature_outline feature_outline_self_test
             documentation_links document_privacy PROPERTIES LABELS "unit" TIMEOUT 60)

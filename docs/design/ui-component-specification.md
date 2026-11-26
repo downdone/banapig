@@ -310,7 +310,7 @@ QGrid 仅 1 处（`WebsiteTestsPage` 卡片网格，正是二维网格的正确�
 | **S1 令牌补全** | 新增 `Space1..Space6` 具名 token；`UiTheme` 暴露 `Spacing::*`；QSS 增加对应 `@Space*` | `check_ui_tokens.py` 通过；新增 token 有引用 |
 | **S2 控件封装统一** | 把 `button()`/`settingRow()`/`panel()` 等 88/29/11 处调用收口到 §5 规格；主/次/安静按钮三档 | 组件级用例断言高度/字号/圆角 |
 | **S3 布局与边距迁移** | 按 §4 矩阵改页面/Section/Row 边距；174 处非网格值按 §8 映射 | `measure_ui_spec.py` 非网格值下降；截图对比 |
-| **S4 门禁** | `check_ui_component_spec.py`：非网格间距=0（白名单）、控件内禁止 `setFont`、固定尺寸需 token、布局类型白名单 | 注入违例必须失败；基线棘轮只减不增 |
+| **S4 门禁** | `scripts/check_ui_component_spec.py`（已落地，注册为 `ui_component_spec`/`_self_test`）：C1 间距网格、C2 控件内禁设字体、C3 固定尺寸须 token；基线 `tests/ui_component_spec_baseline.txt` 棘轮 | 注入 `setContentsMargins(7,3,7,3)` → exit=1；基线收缩提示 |
 
 ## 10. 门禁设计（S4 判据草案）
 

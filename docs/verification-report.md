@@ -28,7 +28,9 @@
 
 - **S2**：88 处 `button()` / 29 处 `settingRow()` / 11 处 `panel()` 收口到规范 §5；
 - **S3**：174 处非网格取值按映射表迁移（需人工目检）；
-- **S4**：`check_ui_component_spec.py` 门禁（间距网格、控件内禁设字体、尺寸须 token、布局白名单、自绘状态）。
+- **S4 已完成**：`scripts/check_ui_component_spec.py`（C1 间距网格 / C2 控件禁设字体 / C3 尺寸须 token），
+  存量 117 个违例键进基线棘轮，注入 `setContentsMargins(7,3,7,3)` 实测 exit=1；注册 `ui_component_spec` 与 `_self_test` 两条 CTest。
+- **S2/S3 未开始**：组件收口与 174 处非网格迁移，需按文件分批 + 人工目检。
 
 ## 性能与视觉收尾（2026-11-25）
 
