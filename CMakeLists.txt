@@ -55,7 +55,9 @@ target_include_directories(mlash_domain PUBLIC src)
 target_link_libraries(mlash_domain PUBLIC Qt6::Core Qt6::Network)
 
 add_library(mlash_engine STATIC
-    src/app/Async.h src/app/AppUpdateSource.h src/app/AppUpdateSource.cpp src/app/ConnectivityProbe.h src/app/ConnectivityProbe.cpp src/app/AppController.h src/app/AppController.cpp src/app/AppControllerLiveViews.cpp src/app/AppControllerLinkState.cpp src/app/AppControllerRuntime.cpp src/app/AppControllerPreferences.cpp src/app/AppControllerDiagnostics.cpp src/app/AppControllerLifecycle.cpp src/app/AppControllerBackup.cpp src/app/AppControllerCoreUpdate.cpp src/app/AppControllerAppUpdate.cpp src/app/AppControllerProfiles.cpp src/app/AppControllerTransaction.cpp src/app/AppControllerProxySwitch.cpp
+    src/app/Async.h src/app/AppUpdateSource.h src/app/AppUpdateSource.cpp src/app/ConnectivityProbe.h src/app/ConnectivityProbe.cpp src/app/AppController.h src/app/AppController.cpp
+    src/app/TrafficLedgerStore.cpp
+    src/app/TrafficLedgerStore.h src/app/AppControllerLiveViews.cpp src/app/AppControllerLinkState.cpp src/app/AppControllerRuntime.cpp src/app/AppControllerPreferences.cpp src/app/AppControllerDiagnostics.cpp src/app/AppControllerLifecycle.cpp src/app/AppControllerBackup.cpp src/app/AppControllerCoreUpdate.cpp src/app/AppControllerAppUpdate.cpp src/app/AppControllerProfiles.cpp src/app/AppControllerTransaction.cpp src/app/AppControllerProxySwitch.cpp
     src/app/ProfileMaintenance.h src/app/ProfileMaintenance.cpp
     src/app/AppControllerWireGuard.cpp
     src/app/ConnectionSession.h src/app/ConnectionSession.cpp
@@ -227,6 +229,11 @@ add_executable(mlash_domain_contract_tests tests/DomainContractTests.cpp)
 target_link_libraries(mlash_traffic_ledger_tests PRIVATE mlash_domain Qt6::Core Qt6::Test)
 add_test(NAME traffic_ledger_tests COMMAND mlash_traffic_ledger_tests -o "${CMAKE_BINARY_DIR}/traffic-ledger-tests.xml,xml")
 set_tests_properties(traffic_ledger_tests PROPERTIES TIMEOUT 30 LABELS "unit")
+
+add_executable(mlash_traffic_ledger_store_tests tests/TrafficLedgerStoreTests.cpp)
+target_link_libraries(mlash_traffic_ledger_store_tests PRIVATE mlash_engine Qt6::Test)
+add_test(NAME traffic_ledger_store_tests COMMAND mlash_traffic_ledger_store_tests -o "${CMAKE_BINARY_DIR}/traffic-ledger-store-tests.xml,xml")
+set_tests_properties(traffic_ledger_store_tests PROPERTIES TIMEOUT 30 LABELS "unit")
 
 add_executable(mlash_tests tests/EngineTests.cpp tests/MockHttp.h tests/MockHttp.cpp)
     target_link_libraries(mlash_tests PRIVATE mlash_engine Qt6::Test)
