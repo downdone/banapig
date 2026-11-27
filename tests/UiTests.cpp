@@ -358,7 +358,7 @@ private slots:
         QCOMPARE(localRow->height(),std::max(UiTheme::RowHeight,UiTheme::MinimumTarget+4));
         QVERIFY(!localRow->isAncestorOf(localStatus));
         QVERIFY(localStatus->isVisible()); QVERIFY(!localStatus->text().isEmpty());
-        QCOMPARE(localToggle->accessibleDescription(),QString("运行中"));
+        QVERIFY(localToggle->accessibleDescription().contains("运行中"));  // 含端口，保持与状态行一致
         auto* systemProxy=window.findChild<QCheckBox*>("systemProxy");
         auto* takeoverMenu=window.findChild<QAction*>("systemTakeoverInMenu");
         QVERIFY(systemProxy&&!systemProxy->isVisible());
@@ -443,7 +443,12 @@ private slots:
                  {CoreState::Starting,"正在启动"},{CoreState::Stopping,"正在停止"},{CoreState::Failed,"启动或运行失败"}}) {
             observed.core=phase;
             emit controller.stateChanged();
+            QCoreApplication::processEvents();
             QVERIFY(localStatus->isVisible());
+            // 状态行必须是单行：高度不超过一行字体，且文本无换行。
+            QVERIFY2(localStatus->height() <= localStatus->fontMetrics().height()+8,
+                     qPrintable(QString("status height %1 > line %2").arg(localStatus->height()).arg(localStatus->fontMetrics().height())));
+            QVERIFY(!localStatus->text().contains('\n'));
             QVERIFY2(localStatus->text().contains(message), qUtf8Printable(localStatus->text()));
             // 行高与状态行位置在状态切换中保持不变（单行规则）。
             QCOMPARE(localRow->height(),steadyRowHeight);
@@ -4270,7 +4275,8 @@ private slots:
             for (auto* action : menu.actions()) {
                 if (action->isSeparator()) continue;
                 const int height = menu.actionGeometry(action).height();
-                if (height != UiTheme::MenuRowHeight) ++*badRows;
+                if (height != UiTheme::MenuRowHeight || height != 28) ++*badRows;
+                if (height < menu.fontMetrics().height() + 4) ++*badRows;
                 ++rows;
             }
             return rows;

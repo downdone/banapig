@@ -241,9 +241,6 @@ QWidget* MainWindow::homePage() {
         const auto active=std::find_if(profiles.cbegin(),profiles.cend(),[&](const auto& profile) {
             return link && profile.id==link->profileId;
         });
-        const QString tunnelState=phase=="connecting"?"正在连接":phase=="disconnecting"?"正在清理":
-            cleanup?"待清理":on&&active!=profiles.cend()?active->name+" · 已连接":on?"已连接":
-            !error.isEmpty()?error:!block.isEmpty()?block:"未连接";
         const bool serviceIssue=error.contains("服务");
         tunnelAction->setText(on?"断开":cleanup?"重试清理":serviceIssue?"权限服务…":profiles.size()==1?"连接":"选择配置");
         tunnelAction->setEnabled(!state.busy&&!state.exiting&&phase.isEmpty()&&
@@ -262,15 +259,14 @@ QWidget* MainWindow::homePage() {
         localStatusLabel->setToolTip(localDetails);
         localStatusLabel->setAccessibleDescription(localDetails);
         localStatusLabel->setVisible(!localDetails.isEmpty());
-        localToggle->setToolTip(localDetails);
         localAction->setText(state.ready?"停止":state.activeProfile.isEmpty()?
             profileSetupCopy(!controller_->profiles().isEmpty()).action:failed?"重试启动":"启动");
         localAction->setEnabled(!state.busy&&!state.exiting&&!state.readOnly&&!starting&&!stopping&&
             (state.activeProfile.isEmpty()||(!requiresTun&&!state.tunObserved)));
         localToggle->setChecked(state.ready&&!state.tunObserved);
         localToggle->setEnabled(localAction->isEnabled());
-        localToggle->setAccessibleDescription(localStatus);
-        localToggle->setToolTip(localStatus);
+        localToggle->setAccessibleDescription(localDetails);
+        localToggle->setToolTip(localDetails);
     };
     connect(controller_,&AppController::stateChanged,tunnelCard,updateLinks);
     connect(controller_,&AppController::profilesChanged,tunnelCard,updateLinks);
