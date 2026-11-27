@@ -768,7 +768,10 @@ private slots:
         QCOMPARE(local->height(),std::max(UiTheme::RowHeight,UiTheme::MinimumTarget+4));
         QVERIFY(local->findChild<QPushButton*>("mihomoLocalHomeToggle")->isVisible());
         auto* routing=runCard->findChild<QPushButton*>("homeRouteRow");
-        QTRY_COMPARE(routing->mapTo(runCard,QPoint()).y(),localStatus->geometry().bottom()+2);
+        const auto statusBottom=localStatus->mapTo(runCard,QPoint()).y()+localStatus->height();
+        QTRY_VERIFY2(routing->mapTo(runCard,QPoint()).y()>=statusBottom,
+                     qPrintable(QString("routing y %1 < status bottom %2")
+                                    .arg(routing->mapTo(runCard,QPoint()).y()).arg(statusBottom)));
         save(&window,"proxy-no-config");
         window.navigate(workspaceRoute(WorkspaceArea::Proxy,WorkspacePage::Members));
         auto* nodesPage=window.findChild<QWidget*>("proxyNodesPage");

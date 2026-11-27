@@ -437,12 +437,17 @@ private slots:
         }
         window.navigate(workspaceRoute(WorkspaceArea::Proxy,WorkspacePage::Run));
         observed.ready=false;
+        const int steadyRowHeight=localRow->height();
+        const int steadyStatusY=localStatus->mapTo(&window,QPoint(0,0)).y();
         for (const auto& [phase,message]:QList<QPair<CoreState,QString>>{
                  {CoreState::Starting,"正在启动"},{CoreState::Stopping,"正在停止"},{CoreState::Failed,"启动或运行失败"}}) {
             observed.core=phase;
             emit controller.stateChanged();
             QVERIFY(localStatus->isVisible());
             QVERIFY2(localStatus->text().contains(message), qUtf8Printable(localStatus->text()));
+            // 行高与状态行位置在状态切换中保持不变（单行规则）。
+            QCOMPARE(localRow->height(),steadyRowHeight);
+            QCOMPARE(localStatus->mapTo(&window,QPoint(0,0)).y(),steadyStatusY);
         }
         observed.core=CoreState::Stopped;
         emit controller.stateChanged();
@@ -4243,31 +4248,45 @@ private slots:
 
 
     // 菜单项行高统一：不随字体、图标或勾选态漂移。
-    // 菜单项行高统一：样式对所有菜单项返回同一高度，不随图标/勾选/字体漂移。
+    // 真实菜单项行高统一：图标/勾选/快捷键都不改变行高，120% 字号也一致。
     void menuRowsShareOneHeight() {
         QTemporaryDir data; QVERIFY(seedDashboardFixture(data.path()));
         AppController controller(data.path(), true); QSignalSpy initialized(&controller, &AppController::initialized);
         controller.initialize(); QTRY_COMPARE(initialized.size(), 1);
         MainWindow window(&controller); window.resize(1040, 720); window.show();
         QCoreApplication::processEvents();
-        QStyle* style = QApplication::style();
-        QVERIFY(style);
-        const auto heightFor = [style, &window](bool icon, bool checkable, int tabs) {
-            QStyleOptionMenuItem option;
-            option.initFrom(&window);
-            option.menuItemType = QStyleOptionMenuItem::Normal;
-            option.font = UiTheme::bodyFont();
-            option.text = tabs > 0 ? QStringLiteral("规则模式\tCtrl+1") : QStringLiteral("规则模式 · 按配置规则分流");
-            option.maxIconWidth = icon ? design::ShadowrocketStyle::icons.body : 0;
-            option.checked = checkable;
-            option.checkType = checkable ? QStyleOptionMenuItem::Exclusive : QStyleOptionMenuItem::NotCheckable;
-            return style->sizeFromContents(QStyle::CT_MenuItem, &option, QSize(180, 0)).height();
+        QMenu menu(&window); menu.setObjectName("rowHeightProbe");
+        auto* plain = menu.addAction(QStringLiteral("规则模式 · 按配置规则分流"));
+        auto* withIcon = menu.addAction(QStringLiteral("带图标"));
+        withIcon->setIcon(UiIcons::icon(UiIcons::Glyph::Globe, UiTheme::Ink));
+        auto* checkable = menu.addAction(QStringLiteral("勾选项\tCtrl+1"));
+        checkable->setCheckable(true); checkable->setChecked(true);
+        menu.addSeparator();
+        auto* disabled = menu.addAction(QStringLiteral("禁用项")); disabled->setEnabled(false);
+        menu.popup(window.mapToGlobal(QPoint(40, 40)));
+        QTRY_VERIFY(menu.isVisible());
+        const auto assertHeights = [&menu](int* badRows) {
+            int rows = 0; *badRows = 0;
+            for (auto* action : menu.actions()) {
+                if (action->isSeparator()) continue;
+                const int height = menu.actionGeometry(action).height();
+                if (height != UiTheme::MenuRowHeight) ++*badRows;
+                ++rows;
+            }
+            return rows;
         };
-        const int plain = heightFor(false, false, 0);
-        QCOMPARE(plain, UiTheme::MenuRowHeight);
-        QCOMPARE(heightFor(true, false, 0), plain);
-        QCOMPARE(heightFor(false, true, 0), plain);
-        QCOMPARE(heightFor(true, true, 1), plain);
+        int badRows = 0;
+        QVERIFY(assertHeights(&badRows) >= 4);
+        QCOMPARE(badRows, 0);
+        Q_UNUSED(plain);
+        // 120% 字号：菜单项高度仍由 token 决定，不随字体度量漂移。
+        UiTheme::setPreferences("system", 120);
+        QCoreApplication::processEvents();
+        badRows = 0;
+        QVERIFY(assertHeights(&badRows) >= 4);
+        QCOMPARE(badRows, 0);
+        UiTheme::setPreferences("system", 100);
+        menu.close();
         QSignalSpy exited(&controller, &AppController::exitReady); controller.requestExit(); QTRY_COMPARE(exited.size(), 1);
     }
 

@@ -429,5 +429,7 @@ QGrid 仅 1 处（`WebsiteTestsPage` 卡片网格，正是二维网格的正确�
 ## 运行页行规则（2026-11-27）
 
 - 运行页的“本地代理 / WireGuard 分流隧道”行只放：图标 + 单个标题 + 动作/开关，行高固定 `max(rowHeight, MinimumTarget+4)`。
-- 状态（运行中/启动中/已连接/端口等）**不在行内**显示，改为行下方的独立状态行（`localProxyStatus` / `tunnelProxyStatus`），单行省略；行高在开关/启动过程中不变。
+- 状态（运行中/启动中/失败/端口等）**不在行内**显示，改为本地代理行下方的独立状态行（`localProxyStatus`，单行省略）；行高在开关/启动过程中不变。
+- 隧道工作区的运行页有自己的状态展示（`workspaceTunnelStatus`），不在代理工作区重复。
 - 弹出菜单项行高统一为 `UiTheme::MenuRowHeight`（28），不随图标、勾选态或字体漂移；分隔线仍为细线。
+- 组合框下拉行由 `ComboItemDelegate` 控制（约 26–31），与菜单行不共用 token，属预期差异。
