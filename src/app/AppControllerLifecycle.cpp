@@ -109,7 +109,8 @@ void AppController::requestExit() {
         if (!r.ok) diagnostics_.append("error", "退出恢复：" + r.error);
         core_.stop([this](Result r) {
             if (!r.ok) { state_.exiting=false; maintenance_.setEnabled(!smoke_&&!readOnly_); configureProviderMaintenance(); finish(Result::fail("退出前内核/TUN 清理未确认，请重试；恢复标记保留："+r.error)); return; }
-            emit exitReady();
+            // 退出前落盘账本（含最后一次采样），完成后再通知界面退出。
+            flushTrafficLedgerBeforeExit();
         });
     });
 }

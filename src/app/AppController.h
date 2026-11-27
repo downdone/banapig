@@ -10,6 +10,7 @@
 #include "ConnectionSession.h"
 #include "WebsiteTests.h"
 #include "GroupDelayTests.h"
+#include "AppControllerTraffic.h"
 #include <QElapsedTimer>
 #include <QDateTime>
 #include <QDeadlineTimer>
@@ -24,6 +25,7 @@
 #include "diagnostics/Diagnostics.h"
 #include <QTimer>
 #include <QJsonArray>
+#include <QByteArray>
 #include <optional>
 
 namespace mlash {
@@ -149,6 +151,18 @@ public:
     // 生产路径永不清空它；只在测试里设置一次。
     void configureWireGuardObservationForTests(const QJsonObject& observation);
     const HomeMetrics* homeMetrics() const { return &homeMetrics_; }
+    // 只读流量账本（代理/隧道 × 本次/今日）。不触发采样、不写盘；损坏时返回空账本。
+    TrafficSnapshot trafficSnapshot() const;
+    // 只读：最近一次采样推导的实时速率（字节/秒）；known=false 表示暂无可用样本。
+    TrafficRates trafficRates() const;
+    // 只读：账本加载/写入错误；空表示正常。损坏文件只在启动时上报一次。
+    QString trafficLedgerError() const { return trafficLedgerError_; }
+    // 只读：账本已加载且未损坏（总览用于区分“账本不可用”与“正常但无样本”）。
+    bool trafficLedgerReady() const;
+    // 测试缝：走与生产相同的差分/入账路径，时间由测试注入；不发网络请求。
+    void applyTrafficSampleForTests(const TrafficRawSample& raw, const QDateTime& now);
+    // 测试缝：同步落盘（生产只在节流或退出路径异步 flush）。
+    Result flushTrafficLedgerForTests();
     const OutboundDiagnostics* outboundDiagnostics() const { return &outboundDiagnostics_; }
     void startIpProbe(bool coreRoute=true);
     void startServiceProbe(bool coreRoute=true,const QString& id={});
@@ -253,6 +267,8 @@ signals:
     void operationStarted(const QString& message, OperationId id = OperationId::Unspecified);
     void nodeDelay(const QString& name, int delay, const QString& error);
     void delayProgress(int done, int total);
+    // 账本或速率发生变化（每个采样 tick 至多一次）；总览只读消费，不驱动采样。
+    void trafficChanged();
     void homeGroupTestsChanged();
     void trayDelaysChanged();
     void exitReady();
@@ -332,6 +348,16 @@ private:
     void updateProfileOverrides(Profile profile, const QString& operation,const QStringList& refreshProviders={});
     void verifyProfileOverrides(const Profile& profile,int expectedCount,Completion done);
     void updateHomeProbeContext();
+    // 流量账本接线：采样入口、差分入账、节流落盘与损坏上报都收在这里。
+    void sampleTrafficFromHomeMetrics();
+    void sampleTunnelTraffic();
+    void refreshProxyTrafficSample();
+    void captureFinalTrafficSample();
+    void commitTrafficSample(const TrafficRawSample& raw, const QDateTime& now);
+    void flushTrafficLedgerThrottled(bool force);
+    void flushTrafficLedgerBeforeExit();
+    void finishExitAfterLedgerFlush();
+    void reportTrafficErrorOnce(const QString& reason);
     void startOutboundProbe(bool coreRoute,bool services,const QString& id);
     void drainConnectionView();
     bool beginPreferences(const QString& operation);
@@ -408,6 +434,13 @@ private:
     OutboundDiagnostics outboundDiagnostics_{this};
     WebsiteTests websiteTests_;
     GroupDelayTests groupDelayTests_{&api_,this};
+    // 账本只在控制器线程采样；flush 在 worker 上执行，TrafficAccounting 内部互斥。
+    std::shared_ptr<TrafficAccounting> traffic_;
+    QString trafficLedgerError_;
+    QByteArray trafficLastFlushed_;
+    QElapsedTimer trafficFlushClock_;
+    bool trafficFlushPending_ = false, trafficExitPending_ = false,
+         trafficSamplingStopped_ = false, trafficErrorReported_ = false;
     bool websiteTestsVisible_=false;
     CoreManager core_;
     OfficialCoreSource officialCore_{this};

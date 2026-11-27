@@ -32,6 +32,7 @@
 #include <yaml-cpp/yaml.h>
 #include <QRegularExpression>
 #include <QNetworkReply>
+#include <tuple>
 
 namespace mlash {
 // 前置声明的成员在此处销毁；析构必须定义在能看到完整类型的翻译单元。
@@ -45,9 +46,13 @@ AppController::AppController(QString root, bool smoke, QObject* parent, std::sha
       proxy_(std::make_shared<ProxyCoordinator>(root_, platform_)),
       diagnostics_(root_, this), api_(this), websiteTests_(&api_,this,std::move(websiteTargets)), core_(&api_, platform_, this,std::move(tun)), officialCore_(this,std::move(officialDownloader)), downloader_(sourceDownloader?std::move(sourceDownloader):std::make_unique<SubscriptionDownloader>(this)) {
     downloader_->setParent(this);
+    trafficFlushClock_.start();
+    connect(&homeMetrics_,&HomeMetrics::changed,this,&AppController::sampleTrafficFromHomeMetrics);
     connect(&wireGuard_,&WireGuardSession::changed,this,[this] {
         if (!wireGuard_.active()) runningWireGuardProfile_.clear();
         wireGuardSample_=wireGuard_.active()?QDateTime::currentDateTimeUtc().toString(Qt::ISODate):QString{};
+        // 隧道采样跟现有观测心跳走（1.2s），不新增定时器；停止时清掉速率基准。
+        sampleTunnelTraffic();
         emit wireGuardChanged();
     });
     connect(&wireGuard_,&WireGuardSession::lost,this,[this](const QString& reason) {
@@ -69,6 +74,11 @@ AppController::AppController(QString root, bool smoke, QObject* parent, std::sha
     providerTimer_.setInterval(60000); providerTimer_.setTimerType(Qt::VeryCoarseTimer); connect(&providerTimer_,&QTimer::timeout,this,&AppController::runProviderMaintenance);
     connect(&core_, &CoreManager::stateChanged, this, [this](CoreState s) {
         state_.core = s; if (s != CoreState::Running) { state_.ready = false; state_.tunObserved=false; }
+        if (s != CoreState::Running) {
+            // 内核停止/重启后 mihomo 计数会清零：只清速率，保留差分基准，
+            // 重启后的首次采样走计数器回退分支，按新会话当前累计记入。
+            if (traffic_) { traffic_->markProxyStopped(); emit trafficChanged(); }
+        }
         if (s != CoreState::Running) { outboundDiagnostics_.cancel(); websiteTests_.clear(); groupDelayTests_.cancel(); cancelTrayTests(); trayDelays_.clear(); cancelConnectionRead(); connectionSession_.reset(); connections_ = {}; connectionError_.clear(); activeRules_ = {}; emit rulesChanged(); emit connectionsChanged(); }
         if (s == CoreState::Running && !smoke_) health_.start(15000); else health_.stop(); publish();
     });
@@ -85,6 +95,8 @@ AppController::AppController(QString root, bool smoke, QObject* parent, std::sha
             if (settings_.tunEnabled&&!observed.value.tunEnabled) { handleCrash("TUN 运行配置已改变，停止并恢复受控状态"); return; }
             state_.mode = observed.value.mode; state_.ready = true; publish();
             updateDiagnosticStream();
+            // 首页指标不可见时也要累计账本：借用既有的 15s 健康检查 tick，不新增定时器。
+            if (!homeMetrics_.sampling()) refreshProxyTrafficSample();
         });
         const auto proxy = proxy_;
         runTask(this, [proxy] { return proxy->inspect(); }, [this, generation](Result r) {
@@ -124,7 +136,8 @@ void AppController::initialize() {
     const auto store = store_; const auto proxy = proxy_; const auto platform = platform_;
     const auto wireGuardStore = wireGuardStore_;
     const auto executable = QCoreApplication::applicationFilePath();
-    runTask(this, [store, proxy, platform, wireGuardStore, executable] {
+    const auto root = root_;
+    runTask(this, [store, proxy, platform, wireGuardStore, executable, root] {
         auto snapshot = store->load();
         auto recovery = proxy->hasJournal() ? proxy->release() : proxy->inspect();
         snapshot.result.data["proxy_result"] = recovery.data;
@@ -134,11 +147,15 @@ void AppController::initialize() {
         snapshot.result.data["auto_start_enabled"] = startup.data.value("enabled").toBool();
         snapshot.result.data["auto_start_conflict"] = startup.data.value("conflict").toBool();
         snapshot.settings.autoStart = startup.ok && startup.data.value("enabled").toBool();
-        return std::pair{std::move(snapshot), wireGuardStore->load()};
-    }, [this](std::pair<StoreSnapshot, WireGuardCatalog> loaded) {
-        const auto& snapshot = loaded.first;
-        wireGuardProfiles_ = std::move(loaded.second.profiles);
-        wireGuardStoreError_ = loaded.second.result.error;
+        // 账本文件在工作线程读取，之后只由控制器线程采样、由 worker 节流落盘。
+        auto traffic = std::make_shared<TrafficAccounting>(root);
+        const auto trafficResult = traffic->load(QDateTime::currentDateTime());
+        return std::tuple{std::move(snapshot), wireGuardStore->load(), std::move(traffic), trafficResult};
+    }, [this](auto loaded) {
+        auto& [snapshot, wireGuardCatalog, traffic, trafficResult] = loaded;
+        traffic_ = std::move(traffic);
+        wireGuardProfiles_ = std::move(wireGuardCatalog.profiles);
+        wireGuardStoreError_ = wireGuardCatalog.result.error;
         readOnly_ = !snapshot.result.ok; state_.readOnly = readOnly_;
         readOnlyError_ = readOnly_ ? diagnostics_.sanitize(snapshot.result.error) : QString();
         settings_ = snapshot.settings; profiles_ = snapshot.profiles;
@@ -155,6 +172,11 @@ void AppController::initialize() {
         state_.activeProfile = settings_.activeProfile; state_.busy = false;
         state_.autoStartKnown = snapshot.result.data.value("auto_start_known").toBool(); state_.autoStartEnabled = snapshot.result.data.value("auto_start_enabled").toBool(); state_.autoStartConflict = snapshot.result.data.value("auto_start_conflict").toBool();
         state_.lastError = snapshot.result.ok ? snapshot.result.data.value("recovery_error").toString() : snapshot.result.error;
+        // 损坏的账本保持空账本并保留原文件；只在这里上报一次，走既有状态栏/操作反馈通道。
+        if (!trafficResult.ok) {
+            reportTrafficErrorOnce(trafficResult.error);
+            state_.lastError = state_.lastError.isEmpty() ? trafficLedgerError_ : state_.lastError + "；" + trafficLedgerError_;
+        }
         maintenance_.setProfiles(profiles_); maintenance_.setEnabled(!smoke_ && !readOnly_&&!startupSuppressed_); configureProviderMaintenance();
         diagnostics_.append("app", "Mlash " MLASH_VERSION " 初始化完成");
         if (!state_.lastError.isEmpty()) diagnostics_.append("error", state_.lastError);
