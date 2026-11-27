@@ -377,6 +377,78 @@ private slots:
         QVERIFY2(!text.contains(QStringLiteral("NavKind::Config?UiTheme::Success")),"导航不得再按类别取语义色");
     }
 
+    // 侧栏选中态：一个路由只点亮一个维度、一个页面项；影子/全局页不误点亮工作区。
+    void workspaceSidebarHighlightsExactlyOnePage() {
+        QTemporaryDir dir; auto platform=std::make_shared<ReviewPlatform>();
+        AppController controller(dir.path(),true,nullptr,platform);
+        QSignalSpy initialized(&controller,&AppController::initialized);
+        controller.initialize(); QTRY_COMPARE(initialized.size(),1);
+        MainWindow window(&controller); window.resize(1040,720); window.show(); QTest::qWait(30);
+        auto* proxyChoice=window.findChild<QToolButton*>("proxyWorkspaceChoice");
+        auto* tunnelChoice=window.findChild<QToolButton*>("tunnelWorkspaceChoice");
+        QVERIFY(proxyChoice&&tunnelChoice);
+        const std::array<QString,6> names{"workspaceRun","workspaceMembers","workspaceProfiles",
+            "workspaceConnections","workspaceTests","workspaceLogs"};
+        const auto checkedPages=[&] {
+            QStringList checked;
+            for (const auto& name:names) {
+                auto* button=window.findChild<QToolButton*>(name);
+                if (button&&button->isChecked()) checked<<name;
+            }
+            return checked;
+        };
+        struct Case { Route route; QStringList pages; bool proxy; bool tunnel; };
+        const auto proxyRoute=[](int view) { return Route{view,kNoCategory,HomeAnchor::Control,-1,WorkspaceArea::Proxy}; };
+        const auto tunnelRoute=[](int view) { return Route{view,kNoCategory,HomeAnchor::Control,-1,WorkspaceArea::Tunnel}; };
+        const QList<Case> cases{
+            {workspaceRoute(WorkspaceArea::Proxy,WorkspacePage::Run),{"workspaceRun"},true,false},
+            {workspaceRoute(WorkspaceArea::Proxy,WorkspacePage::Members),{"workspaceMembers"},true,false},
+            {proxyRoute(ViewIds::ProxyProfiles),{"workspaceProfiles"},true,false},
+            {proxyRoute(ViewIds::ProxyConnections),{"workspaceConnections"},true,false},
+            {proxyRoute(ViewIds::ProxyTests),{"workspaceTests"},true,false},
+            {proxyRoute(ViewIds::ProxyLogs),{"workspaceLogs"},true,false},
+            {workspaceRoute(WorkspaceArea::Tunnel,WorkspacePage::Run),{"workspaceRun"},false,true},
+            {workspaceRoute(WorkspaceArea::Tunnel,WorkspacePage::Members),{"workspaceMembers"},false,true},
+            {tunnelRoute(ViewIds::TunnelProfiles),{"workspaceProfiles"},false,true},
+            {tunnelRoute(ViewIds::TunnelLogs),{"workspaceLogs"},false,true},
+            // 影子配置页（含旧键带来的 @proxy/@tunnel 后缀）没有独立入口：不点亮任何项。
+            {Route{ViewIds::Profiles},{},false,false},
+            {Route{ViewIds::Profiles,kNoCategory,HomeAnchor::Control,-1,WorkspaceArea::Proxy},{},false,false},
+            {Route{ViewIds::Profiles,kNoCategory,HomeAnchor::Control,-1,WorkspaceArea::Tunnel},{},false,false},
+            {Route{ViewIds::Rules},{},false,false},
+            {Route{ViewIds::Settings},{},false,false},
+            {Route{ViewIds::Overview},{},false,false},
+        };
+        for (const auto& entry:cases) {
+            window.navigate(entry.route); QCoreApplication::processEvents();
+            QVERIFY2(checkedPages()==entry.pages,
+                     qPrintable(QStringLiteral("view=%1 area=%2 pages=%3")
+                         .arg(entry.route.view).arg(int(entry.route.area)).arg(checkedPages().join(','))));
+            QCOMPARE(proxyChoice->isChecked(),entry.proxy);
+            QCOMPARE(tunnelChoice->isChecked(),entry.tunnel);
+        }
+        // 旧键落点：解析出的路由仍要落到正确的页面项。
+        const QList<QPair<QString,QStringList>> legacy{
+            {"view:home@nodes",{"workspaceMembers"}},
+            {"view:tunnel@nodes",{"workspaceMembers"}},
+            {"view:profiles@proxy",{}},
+            {"view:profiles@tunnel",{}},
+            {"view:data",{}},
+            {"data:traffic",{}},
+            {"data:connections",{"workspaceConnections"}},
+            {"data:tests",{"workspaceTests"}},
+            {"data:logs",{"workspaceLogs"}},
+            {"data:logs@tunnel",{"workspaceLogs"}},
+        };
+        for (const auto& entry:legacy) {
+            const auto parsed=routeFromKey(entry.first);
+            QVERIFY2(parsed.has_value(),qPrintable(entry.first));
+            window.navigate(*parsed); QCoreApplication::processEvents();
+            QVERIFY2(checkedPages()==entry.second,
+                     qPrintable(QStringLiteral("key=%1 pages=%2").arg(entry.first,checkedPages().join(','))));
+        }
+    }
+
     void semanticContrastAndArtwork() {
         for (const auto scheme:{Qt::ColorScheme::Light,Qt::ColorScheme::Dark}) for (bool high:{false,true}) {
             UiTheme::applyAppearance(scheme,high);
