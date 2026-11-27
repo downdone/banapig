@@ -168,8 +168,10 @@ public:
         if (auto* combo=qobject_cast<QComboBox*>(widget)) WidgetStyle::prepareCombo(combo);
         if (qobject_cast<QMenu*>(widget)) preparePopup(widget,true);
     if (auto* table=qobject_cast<QTableView*>(widget)) {
+        // 只统一默认行高；保留 Interactive，允许个别表格按内容展开（如多行地址）。
         table->verticalHeader()->setDefaultSectionSize(UiTheme::TableRow);
-        table->verticalHeader()->setSectionResizeMode(QHeaderView::Fixed);
+        if (table->verticalHeader()->sectionResizeMode(0)==QHeaderView::Stretch)
+            table->verticalHeader()->setSectionResizeMode(QHeaderView::Interactive);
     }
     }
     int pixelMetric(PixelMetric metric,const QStyleOption* option=nullptr,const QWidget* widget=nullptr) const override {

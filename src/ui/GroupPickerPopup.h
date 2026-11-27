@@ -95,7 +95,7 @@ public:
         if (!screen) screen = anchor->screen();
         const QRect available = screen->availableGeometry().adjusted(6, 6, -6, -6);
         const int rows = qMin(8, qMax(1, choices_->count()));
-        const int listHeight = rows * qMax(UiTheme::ControlHeight, fontMetrics().height() + 10) + UiTheme::Spacing1;
+        const int listHeight = rows * UiTheme::MenuRowHeight + UiTheme::Spacing1;
         choices_->setFixedHeight(qMin(listHeight, qMax(UiTheme::PopupMinListHeight, available.height() - UiTheme::PopupScreenReserve)));
         const int width = qMin(UiTheme::PopupMaxWidth, available.width());
         const int emptyHeight = empty_->sizeHint().height();

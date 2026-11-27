@@ -31,6 +31,8 @@ inline constexpr int MenuRowHeight = 28;
 static_assert(RowSection==24 && MenuRowHeight==28 && RowControl==32 && RowStandard==36 && RowBar==42,
               "行高阶梯必须是 24/28/32/36/42");
 static_assert(MenuRowHeight==TableRow, "菜单与表格必须同为密集行 28");
+static_assert(RowSection < MenuRowHeight && MenuRowHeight < RowControl &&
+              RowControl < RowStandard && RowStandard < RowBar, "行高阶梯必须严格递增");
 static_assert(RowStandard==design::ShadowrocketStyle::geometry.rowHeight &&
               RowStandard==design::ShadowrocketStyle::geometry.settingRowHeight &&
               RowStandard==design::ShadowrocketStyle::geometry.nodeRowHeight &&

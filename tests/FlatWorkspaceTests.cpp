@@ -270,7 +270,7 @@ private slots:
         const auto header=densityNodes->visualRect(densityNodes->model()->index(0,0));
         qInfo()<<"Home density:"<<"control"<<window.findChild<QWidget*>("homeControlCard")->height()<<"headerY"<<densityNodes->viewport()->mapTo(&window,header.topLeft()).y()<<"nodeHeight"<<first.height()<<"viewport"<<densityNodes->viewport()->height()<<"visibleMembers"<<qMax(0,(densityNodes->viewport()->height()-header.height())/first.height());
         QVERIFY(window.findChild<QWidget*>("homeControlCard")->height()<=124);
-        QVERIFY(first.height()<=40); // 行高阶梯统一后节点区下移 2px：预算同步放宽到 224。
+        QVERIFY(first.height()<=40); // 行高阶梯统一后节点区下移 2px：预算同步放宽到 222。
     QVERIFY(densityNodes->viewport()->mapTo(&window,header.topLeft()).y()<=222);
         QVERIFY((densityNodes->viewport()->height()-header.height())/first.height()>=10);
         for (int scale:{100,120}) {

@@ -116,7 +116,7 @@
 
 | 角色 | token/值 | 用途 |
 |---|---|---|
-| 标准控件高 | `controlHeight=30` | 输入框、下拉、紧凑按钮 |
+| 标准控件高 | `controlHeight=32` | 输入框、下拉、紧凑按钮 |
 | 可点击底线 | `UiTheme::MinimumTarget=32` | 独立图标按钮（触摸/键盘下限） |
 | 行高 | `rowHeight=36` | 控件行（横向） |
 | 设置行 | `settingRowHeight=36` | `settingRow()` 行 |
