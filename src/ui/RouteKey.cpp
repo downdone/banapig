@@ -61,7 +61,7 @@ QString routeKey(const Route& route) {
         key += QLatin1String(kAnchorMark) + QStringLiteral("nodes");
     // 只有 Data 需要区域后缀来消歧（Global/Proxy/Tunnel 都合法）；Home 恒属 Proxy、
     // Tunnel 恒属 Tunnel，后缀是冗余的，省略可保持旧键 "view:home" / "view:tunnel" 稳定。
-    if (route.view == ViewIds::Data && route.area != WorkspaceArea::Global)
+    if ((route.view == ViewIds::Data || route.view == ViewIds::Profiles) && route.area != WorkspaceArea::Global)
         key += QLatin1String(kAnchorMark) + (route.area == WorkspaceArea::Tunnel ? QStringLiteral("tunnel")
                                                                                  : QStringLiteral("proxy"));
     return key;

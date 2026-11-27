@@ -1,5 +1,32 @@
 # 验证报告
 
+## 工作区页面重构 · W2（配置拆分，2026-11-27）
+
+- `a32c0e5` 抽出 `ProfileCardList`（卡片网格、事件/焦点/快捷键、滚动书签），两页只装配。
+- `f4b9e2f` 新增 `ProxyProfilesPage` / `TunnelProfilesPage`：代理页仅订阅/YAML（拒绝 .conf），隧道页仅 .conf/粘贴（无 URL、无规则右键）；替换占位页且页序=视图号；影子 `Profiles` 未改。
+- 路由：`view:profiles@proxy` / `view:profiles@tunnel` 现在可往返（Profiles 允许两区）。
+- 测试：`workspace_profiles_ui`、`legacy_profiles_shadow_ui`、`ui_components`、`appearance_tests`、`flat_workspace_tests`、`website_tests` 全部通过。
+- **已知跨批遗留（登记，不判完成）**：
+  1. `MainWindowWireGuard.cpp` 详情仍先落影子页（应在 W3 改为 `TunnelProfiles` 归属）；
+  2. 导入反馈 `setPageFeedback(Profiles)` 仍回影子页；
+  3. `activeNavigation`/侧栏尚未映射 8/13（W5）；
+  4. 功能映射表与状态矩阵仍把两页登记为预留（W5 文档批处理）。
+
+## 流量账本模块（2026-11-27）
+
+`src/domain/TrafficLedger.*` + `tests/TrafficLedgerTests.cpp`（CTest `traffic_ledger_tests`，unit 标签），契约与 schema 见 `docs/design/traffic-ledger.md`。
+
+- 语义：run 不落盘；today 落盘、任何日期变化清零（含回拨）；字节用十进制字符串（>2^53 数字拒绝）；溢出饱和。
+- 复核后补齐：日期回拨、漏调 rollover、>2^53 数字三个边界用例；`rollover` 语义写入契约；CMake 加 `unit` 标签。
+- 测试：18 passed。UI 接线与落盘（`traffic-ledger.json`）在 W4 完成。
+
+## 测试 flaky 根因（2026-11-27 诊断）
+
+全量 ctest 批量失败（ConnectedState/请求数不足/绑定地址占用）不是系统代理导致，而是**本机临时端口池耗尽**：
+Foxmail 持有约 1 万条 `CLOSE_WAIT → 127.0.0.1:7897`，动态端口段占用约 66%。
+修复计划（独立批次）：mock server 改用 `tests/TestPorts.h` 的隔离端口（20000–39999）并保持绑定；
+放宽 connection_view/home_metrics/workflow 等偏紧的 QTRY；`chooseApiPort()` 失败时重试并明确报"临时端口耗尽"。
+
 ## 工作区页面重构 · W1 基础层（2026-11-27）
 
 - 新增 8 个工作区独立视图（ProxyNodes / ProxyProfiles / ProxyConnections / ProxyTests / ProxyLogs /

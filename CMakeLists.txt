@@ -48,7 +48,9 @@ add_library(mlash_domain STATIC
     src/domain/ConnectionViewPrefs.h src/domain/ConnectionViewPrefs.cpp
     src/domain/WebsiteTargets.h src/domain/WebsiteTargets.cpp
     src/domain/TunOptions.h src/domain/TunOptions.cpp
-    src/domain/HotkeyBindings.h src/domain/HotkeyBindings.cpp)
+    src/domain/HotkeyBindings.h src/domain/HotkeyBindings.cpp
+    src/domain/TrafficLedger.cpp
+    src/domain/TrafficLedger.h)
 target_include_directories(mlash_domain PUBLIC src)
 target_link_libraries(mlash_domain PUBLIC Qt6::Core Qt6::Network)
 
@@ -221,7 +223,12 @@ add_executable(mlash_domain_contract_tests tests/DomainContractTests.cpp)
     add_dependencies(mlash_tun_tests fake_core)
     add_test(NAME tun_tests COMMAND mlash_tun_tests -o "${CMAKE_BINARY_DIR}/tun-tests.xml,xml")
     set_tests_properties(tun_tests PROPERTIES TIMEOUT 75 ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
-    add_executable(mlash_tests tests/EngineTests.cpp tests/MockHttp.h tests/MockHttp.cpp)
+    add_executable(mlash_traffic_ledger_tests tests/TrafficLedgerTests.cpp)
+target_link_libraries(mlash_traffic_ledger_tests PRIVATE mlash_domain Qt6::Core Qt6::Test)
+add_test(NAME traffic_ledger_tests COMMAND mlash_traffic_ledger_tests -o "${CMAKE_BINARY_DIR}/traffic-ledger-tests.xml,xml")
+set_tests_properties(traffic_ledger_tests PROPERTIES TIMEOUT 30 LABELS "unit")
+
+add_executable(mlash_tests tests/EngineTests.cpp tests/MockHttp.h tests/MockHttp.cpp)
     target_link_libraries(mlash_tests PRIVATE mlash_engine Qt6::Test)
     target_compile_definitions(mlash_tests PRIVATE MLASH_SOURCE_DIR="${CMAKE_SOURCE_DIR}")
     add_executable(fake_core tests/FakeCore.cpp tests/MockHttp.cpp)

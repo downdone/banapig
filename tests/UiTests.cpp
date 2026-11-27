@@ -2758,6 +2758,8 @@ private slots:
         Route{ViewIds::TunnelPeers, kNoCategory, HomeAnchor::Control, -1, WorkspaceArea::Tunnel},
         Route{ViewIds::TunnelProfiles, kNoCategory, HomeAnchor::Control, -1, WorkspaceArea::Tunnel},
         Route{ViewIds::TunnelLogs, kNoCategory, HomeAnchor::Control, -1, WorkspaceArea::Tunnel},
+        Route{ViewIds::Profiles, kNoCategory, HomeAnchor::Control, -1, WorkspaceArea::Proxy},
+        Route{ViewIds::Profiles, kNoCategory, HomeAnchor::Control, -1, WorkspaceArea::Tunnel},
 };
         for (const auto& route:routes) {
             const auto key=routeKey(route);
