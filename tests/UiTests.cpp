@@ -4813,8 +4813,7 @@ private slots:
         };
         for (const auto& item:cases) {
             window.navigate(item.route); QCoreApplication::processEvents();
-            QCOMPARE(window.currentRoute().view,item.route.view);
-            QCOMPARE(window.currentRoute().area,item.route.area);
+            QCOMPARE(window.currentRoute(),item.route);
             QCOMPARE(window.page(),item.legacy);
             auto* page=mlash::test::requireChild<QWidget>(&window,item.pageName);
             QVERIFY2(page->isVisible(),item.pageName);
