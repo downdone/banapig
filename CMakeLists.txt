@@ -331,6 +331,7 @@ add_executable(mlash_tests tests/EngineTests.cpp tests/MockHttp.h tests/MockHttp
     # W3：四个数据页退役 Data 视图后的独立可达、连接页离开停采样、两个日志页按工作区隔离。
     add_test(NAME workspace_pages_ui COMMAND mlash_ui_tests
         dataPagesAreIndependentAndRetireTheDataView
+        nodesAndPeersOwnIndependentPages
         connectionsPageStopsSamplingOnLeave
         logsPagesFilterByWorkspaceAndKeepOwnState
         -o "${CMAKE_BINARY_DIR}/workspace-pages-ui.xml,xml")

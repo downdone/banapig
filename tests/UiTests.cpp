@@ -1709,7 +1709,8 @@ private slots:
         QCOMPARE(window.currentRoute().view,int(ViewIds::TunnelLogs));
         // §10.1：切区恢复该区上次页面（取代 ADR 0062 §3 的「总回运行」）。
         window.navigate(workspaceRoute(WorkspaceArea::Tunnel,WorkspacePage::Members)); QCoreApplication::processEvents();
-        QCOMPARE(window.currentRoute().anchor,HomeAnchor::Nodes);
+        // 复核③：成员页是独立视图，不再用隧道锚点表达。
+        QCOMPARE(window.currentRoute().view,int(ViewIds::TunnelPeers));
         QCOMPARE(window.currentRoute().area,WorkspaceArea::Tunnel);
         window.navigate(workspaceRoute(WorkspaceArea::Proxy,WorkspacePage::Logs)); QCoreApplication::processEvents();
         QCOMPARE(window.currentRoute().view,int(ViewIds::ProxyLogs));
@@ -3432,9 +3433,9 @@ private slots:
         auto& proxies=const_cast<QJsonObject&>(controller.proxies()); QJsonArray members;
         for (int i=0;i<500;++i) { const auto name=QString("JP 日本节点 %1").arg(i,3,10,QChar('0')); members.append(name); proxies.insert(name,QJsonObject{{"type","Http"}}); }
         proxies.insert("Test",QJsonObject{{"type","Selector"},{"all",members},{"now",members.first()}});
-        MainWindow window(&controller); window.resize(940,620); window.show(); window.setPage(2); window.setMemberView(1); QCoreApplication::processEvents();
+        MainWindow window(&controller); window.resize(940,620); window.show(); window.navigate(workspaceRoute(WorkspaceArea::Proxy,WorkspacePage::Members)); window.setMemberView(1); QCoreApplication::processEvents();
         // H3：显示方式收进「更多 › 显示方式」，节点区容器是 nodeSection（原 nodeContent 面板已删）。
-        // 旧入口 2 现在落到「代理工作区 › 节点」页，节点区由该页承载并占满可用高度。
+        // 复核③：节点是独立页，节点区由 ProxyNodes 页承载并占满可用高度。
         auto* cards=window.findChild<QListView*>("nodeCards"); auto* content=window.findChild<QWidget*>("nodeSection");
         // K1：页签宿主已删除；视图归属由固定的 72px 顶栏标题表达。
         auto* title=window.findChild<QWidget*>("topbar"); auto* nodesPage=window.findChild<QWidget*>("proxyNodesPage");
@@ -3991,7 +3992,7 @@ private slots:
         QCOMPARE(window.windowTitle(),QString("Mlash · 代理 / 网站测试"));
         QVERIFY(window.findChild<QWidget*>("proxyTestsPage")->isVisible());
         window.setPage(1); QCOMPARE(stack->currentIndex(),int(ViewIds::Profiles));
-        // 旧入口 2 落到「代理工作区 › 节点」页；首页自有的节点区仍由 legacy Home 路由验证。
+        // 旧入口 2 仍是首页节点锚点（兼容键），节点区留在首页滚动视图内。
         window.setPage(0); QCoreApplication::processEvents();
         auto* inner=home->widget(); QVERIFY(inner);
         const int before=inner->height();
@@ -3999,6 +4000,11 @@ private slots:
         QCOMPARE(window.currentRoute().anchor,HomeAnchor::Nodes);
         QCOMPARE(window.currentRoute().area,WorkspaceArea::Proxy);
         QCOMPARE(stack->currentIndex(),0);
+        QVERIFY(home->isAncestorOf(nodes));
+        // 复核③：节点页是独立视图，侧栏 slot1 的路由把同一份节点区挂到 proxyNodesPage。
+        window.navigate(workspaceRoute(WorkspaceArea::Proxy,WorkspacePage::Members)); QCoreApplication::processEvents();
+        QCOMPARE(window.currentRoute().view,int(ViewIds::ProxyNodes));
+        QCOMPARE(stack->currentIndex(),int(ViewIds::ProxyNodes));
         auto* nodesPage=window.findChild<QWidget*>("proxyNodesPage"); QVERIFY(nodesPage&&nodesPage->isVisible());
         QVERIFY(nodesPage->isAncestorOf(nodes));
         // legacy 首页：节点区重新挂回首页滚动视图，并位于控制区下方。
@@ -4858,6 +4864,60 @@ private slots:
         window.navigate(Route{ViewIds::Data,kNoCategory,HomeAnchor::Control,int(ViewIds::DataTab::Logs)});
         QCOMPARE(window.currentRoute(),before);
         QVERIFY(!isRoutableView(Route{ViewIds::Data}));
+        QSignalSpy exited(&controller,&AppController::exitReady); controller.requestExit(); QTRY_COMPARE(exited.size(),1);
+    }
+
+    // 复核③：节点与 Peer 必须是独立页面，侧栏不再落 Home@Nodes / Tunnel@Nodes 锚点，
+    // 视图 7/12 由真实页面承载（不是占位），旧键保留兼容。
+    void nodesAndPeersOwnIndependentPages() {
+        QTemporaryDir data; QVERIFY(seedDashboardFixture(data.path()));
+        AppController controller(data.path(),true);
+        QSignalSpy initialized(&controller,&AppController::initialized);
+        controller.initialize(); QTRY_COMPARE(initialized.size(),1);
+        MainWindow window(&controller); window.resize(1040,720); window.show();
+        auto* stack=mlash::test::requireChild<QStackedWidget>(&window,"mainPages");
+        // 代理工作区 slot1：落到独立节点页，节点区归该页所有。
+        mlash::test::requireChild<QToolButton>(&window,"proxyWorkspaceChoice")->click();
+        mlash::test::requireChild<QToolButton>(&window,"workspaceMembers")->click();
+        QCoreApplication::processEvents();
+        QCOMPARE(window.currentRoute().view,int(ViewIds::ProxyNodes));
+        QCOMPARE(window.currentRoute().area,WorkspaceArea::Proxy);
+        QCOMPARE(window.currentRoute().anchor,HomeAnchor::Control);
+        QCOMPARE(stack->currentIndex(),int(ViewIds::ProxyNodes));
+        auto* nodesPage=mlash::test::requireChild<QWidget>(&window,"proxyNodesPage");
+        QVERIFY(nodesPage->isVisible());
+        auto* nodeSection=mlash::test::requireChild<QWidget>(&window,"nodeSection");
+        QVERIFY2(nodesPage->isAncestorOf(nodeSection),"ProxyNodes 必须承载真实节点区");
+        QVERIFY(!window.findChild<QWidget*>("pagePlaceholder7"));
+        QVERIFY(mlash::ui::containerWidget(&window,ContainerIds::ProxyNodes));
+        // 旧键仍可解析（兼容），但不再是侧栏落点。
+        QVERIFY(routeFromKey(QStringLiteral("view:home@nodes")).has_value());
+        QVERIFY(routeFromKey(QStringLiteral("view:tunnel@nodes")).has_value());
+        // 隧道工作区 slot1：落到独立 Peer 页，Peer 表随页迁移。
+        mlash::test::requireChild<QToolButton>(&window,"tunnelWorkspaceChoice")->click();
+        mlash::test::requireChild<QToolButton>(&window,"workspaceMembers")->click();
+        QCoreApplication::processEvents();
+        QCOMPARE(window.currentRoute().view,int(ViewIds::TunnelPeers));
+        QCOMPARE(window.currentRoute().area,WorkspaceArea::Tunnel);
+        QCOMPARE(stack->currentIndex(),int(ViewIds::TunnelPeers));
+        auto* peersPage=mlash::test::requireChild<QWidget>(&window,"tunnelPeersPage");
+        QVERIFY(peersPage->isVisible());
+        auto* peers=mlash::test::requireChild<QTableWidget>(&window,"workspaceTunnelPeers");
+        QVERIFY2(peersPage->isAncestorOf(peers),"TunnelPeers 必须承载 Peer 表");
+        QVERIFY(!peers->isColumnHidden(1));
+        QVERIFY(!peers->isColumnHidden(2));
+        QVERIFY(!peers->isColumnHidden(3));
+        QVERIFY(mlash::ui::containerWidget(&window,ContainerIds::TunnelPeers));
+        QVERIFY(!window.findChild<QWidget*>("pagePlaceholder12"));
+        // 回到隧道运行页：Peer 表回到运行页，节点页同理不带走节点区。
+        window.navigate(Route{ViewIds::Tunnel,kNoCategory,HomeAnchor::Control,-1,WorkspaceArea::Tunnel});
+        QCoreApplication::processEvents();
+        QCOMPARE(stack->currentIndex(),int(ViewIds::Tunnel));
+        QVERIFY(window.findChild<QWidget*>("workspaceTunnelPage")->isAncestorOf(peers));
+        window.navigate(Route{ViewIds::Home,kNoCategory,HomeAnchor::Control,-1,WorkspaceArea::Proxy});
+        QCoreApplication::processEvents();
+        QCOMPARE(stack->currentIndex(),int(ViewIds::Home));
+        QVERIFY2(window.findChild<QScrollArea*>("homeScroll")->isAncestorOf(nodeSection),"运行页仍可看节点区");
         QSignalSpy exited(&controller,&AppController::exitReady); controller.requestExit(); QTRY_COMPARE(exited.size(),1);
     }
 

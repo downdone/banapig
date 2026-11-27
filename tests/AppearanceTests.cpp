@@ -953,9 +953,14 @@ private slots:
         QTest::keyClick(nodesSetupAction,Qt::Key_Space);
         QCOMPARE(window.currentRoute().view,int(ViewIds::Profiles));
         QTRY_VERIFY(window.findChild<QLineEdit*>("profileImportInput")->isVisible());
-        window.setPage(2);
+        window.navigate(workspaceRoute(WorkspaceArea::Proxy,WorkspacePage::Members));
         QVERIFY(!runCard->isVisible()&&nodesPage->isVisible());
         QCOMPARE(window.currentRoute().area,WorkspaceArea::Proxy);
+        // 复核③：节点是独立视图（旧整数 2 仍按首页节点锚点兼容，不再由侧栏使用）。
+        QCOMPARE(window.currentRoute().view,int(ViewIds::ProxyNodes));
+        QCOMPARE(window.currentRoute().anchor,HomeAnchor::Control);
+        window.setPage(2);
+        QCOMPARE(window.currentRoute().view,int(ViewIds::Home));
         QCOMPARE(window.currentRoute().anchor,HomeAnchor::Nodes);
         // W3：连接/网站测试/日志三个独立页的空态都贴着视口顶部（流量面板改由总览承载）。
         window.navigate(Route{ViewIds::ProxyConnections,kNoCategory,HomeAnchor::Control,-1,WorkspaceArea::Proxy});

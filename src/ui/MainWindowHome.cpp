@@ -328,15 +328,17 @@ void MainWindow::updateHome() {
     const bool hasActive=!current.activeProfile.isEmpty();
     const bool scoped=route_.area==WorkspaceArea::Proxy;
     const bool dual=hasTunnelSection(*controller_);
+    // 复核③：节点是独立页面。节点区按路由在「首页运行页」与「节点页」之间迁移，
+    // 运行页本身不再维护节点子栈（旧 Home@Nodes 键兼容并复用同一份节点区）。
+    const bool nodesPage=route_.view==ViewIds::ProxyNodes;
+    const auto noProfiles=controller_->profiles().isEmpty();
+    if (nodesPage) proxyNodesPage_->attachNodes(nodeSection_);
+    else if (route_.view==ViewIds::Home && nodeSection_->parentWidget()!=homeNodeHost_)
+        homeNodeHost_->layout()->addWidget(nodeSection_);
+    nodeSection_->setVisible(hasActive);
+    proxyNodesPage_->setAvailability(hasActive,!noProfiles,!current.busy&&!current.exiting&&(!noProfiles||!current.readOnly));
     if (route_.view==ViewIds::Home) {
-        const bool showNodesPage=scoped&&route_.anchor==HomeAnchor::Nodes;
-        const bool noProfiles=controller_->profiles().isEmpty();
-        if (showNodesPage) proxyNodesPage_->attachNodes(nodeSection_);
-        else if (nodeSection_->parentWidget()!=homeNodeHost_) homeNodeHost_->layout()->addWidget(nodeSection_);
-        nodeSection_->setVisible(hasActive);
-        homeNodeHost_->setVisible(hasActive&&!showNodesPage);
-        proxyNodesPage_->setAvailability(hasActive,!noProfiles,!current.busy&&!current.exiting&&(!noProfiles||!current.readOnly));
-        proxyPages_->setCurrentIndex(showNodesPage?1:0);
+        homeNodeHost_->setVisible(hasActive);
         legacyTunnelHome_->setVisible(!scoped&&dual);
         localProxyHome_->setVisible(scoped||dual);
         localProxyDivider_->setVisible(scoped||dual);

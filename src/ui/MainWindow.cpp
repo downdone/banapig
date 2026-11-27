@@ -257,16 +257,15 @@ MainWindow::MainWindow(AppController* controller, QWidget* parent) : QMainWindow
     // 视图栈顺序与 ViewIds 一致。工作区流量和日志复用同一数据页。
     pages_ = new QStackedWidget; pages_->setObjectName("mainPages");
     auto pagePolicy=pages_->sizePolicy(); pagePolicy.setRetainSizeWhenHidden(true); pages_->setSizePolicy(pagePolicy);
-    proxyPages_=new QStackedWidget;
     startupProbeMark("after_sidebar");
-    proxyPages_->setObjectName("proxyPages");
-    proxyPages_->addWidget(homePage());
+    // 复核③：节点是独立页面。首页内部不再保留节点子栈，节点区与 Peer 表随路由迁移，
+    // 因此每个视图号都直接对应一个真实页面。
+    auto* homePageWidget=homePage();
+    bindContainer(homePageWidget, ContainerIds::Home);
+    pages_->addWidget(homePageWidget);             // ViewIds::Home
     startupProbeMark("after_home_page");
     proxyNodesPage_=new ProxyNodesPage;
     connect(proxyNodesPage_,&ProxyNodesPage::profileSetupRequested,this,&MainWindow::openProfileSetup);
-    proxyPages_->addWidget(proxyNodesPage_);
-    bindContainer(proxyPages_, ContainerIds::Home);
-    pages_->addWidget(proxyPages_);                // ViewIds::Home
     startupProbeMark("after_home");
     auto* profilesPageWidget = profilesPage(); bindContainer(profilesPageWidget, ContainerIds::Profiles);
     pages_->addWidget(profilesPageWidget);             // ViewIds::Profiles
@@ -286,15 +285,25 @@ MainWindow::MainWindow(AppController* controller, QWidget* parent) : QMainWindow
     startupProbeMark("after_overview");
     auto* tunnelPageWidget = tunnelPage(); bindContainer(tunnelPageWidget, ContainerIds::Tunnel);
     pages_->addWidget(tunnelPageWidget);               // ViewIds::Tunnel
-    // W3：四个数据页各有自己的文件；页序必须与视图号一致。
-    // 尚未拆分的 TunnelPeers 仍是占位页，随下批替换。
+    // W3 + 复核③：数据页与节点/Peer 页各有自己的文件或容器；页序必须与视图号一致。
     for (int view=ViewIds::ProxyNodes; view<=ViewIds::TunnelLogs; ++view) {
         QWidget* slot=nullptr;
         switch (view) {
+        case ViewIds::ProxyNodes: slot=proxyNodesPage_; break;
         case ViewIds::ProxyProfiles: slot=proxyProfilesPage(); break;
         case ViewIds::ProxyConnections: slot=proxyConnectionsPage_=new ProxyConnectionsPage(controller_); break;
         case ViewIds::ProxyTests: slot=proxyTestsPage_=new ProxyTestsPage(controller_); break;
         case ViewIds::ProxyLogs: slot=proxyLogsPage_=new ProxyLogsPage(controller_); break;
+        case ViewIds::TunnelPeers: {
+            // Peer 表由隧道页创建、随路由迁入本页（运行页与 Peer 页共用同一份表）。
+            auto* peers=new QWidget; peers->setObjectName("tunnelPeersPage");
+            auto* peersLayout=new QVBoxLayout(peers);
+            peersLayout->setContentsMargins(0,0,0,0);
+            peersLayout->setSpacing(UiTheme::PanelGap);
+            auto* peersTitle=new QLabel("Peer"); peersTitle->setObjectName("sectionTitle");
+            peersLayout->addWidget(peersTitle);
+            slot=peers; break;
+        }
         case ViewIds::TunnelProfiles: slot=tunnelProfilesPage(); break;
         case ViewIds::TunnelLogs: slot=tunnelLogsPage_=new TunnelLogsPage(controller_); break;
         default: slot=new QWidget; slot->setObjectName(QStringLiteral("pagePlaceholder%1").arg(view)); break;
@@ -498,17 +507,21 @@ MainWindow::MainWindow(AppController* controller, QWidget* parent) : QMainWindow
     // 所有页面都在上面建好了，这里才做第一次状态刷新（updateActions 依赖各页的控件）。
     updateProfiles(); updateRulesProfiles(); updateProxies(); updateState();
     // 页面对象的副作用各自实现（PageObjects.cpp），这里只做注册。
-    pageRouter_.registerPage(ViewIds::Home, makeHomePage(*this));
-    pageRouter_.registerPage(ViewIds::Rules, makeRulesPage(*this));
+    const auto registerPage=[this](int view, PageLifecycle* page) {
+        page->setParent(this);   // 页面生命周期对象由窗口持有，避免重建窗口时泄漏。
+        pageRouter_.registerPage(view, page);
+    };
+    registerPage(ViewIds::Home, makeHomePage(*this));
+    registerPage(ViewIds::Rules, makeRulesPage(*this));
     // W3：数据页拆成四页，各自一个生命周期对象；连接、测试、两个日志页分别声明进入/离开。
-    pageRouter_.registerPage(ViewIds::ProxyConnections, makeConnectionsPage(*this));
-    pageRouter_.registerPage(ViewIds::ProxyTests, makeTestsPage(*this));
-    pageRouter_.registerPage(ViewIds::ProxyLogs, makeLogsPage(*this, WorkspaceArea::Proxy));
-    pageRouter_.registerPage(ViewIds::TunnelLogs, makeLogsPage(*this, WorkspaceArea::Tunnel));
+    registerPage(ViewIds::ProxyConnections, makeConnectionsPage(*this));
+    registerPage(ViewIds::ProxyTests, makeTestsPage(*this));
+    registerPage(ViewIds::ProxyLogs, makeLogsPage(*this, WorkspaceArea::Proxy));
+    registerPage(ViewIds::TunnelLogs, makeLogsPage(*this, WorkspaceArea::Tunnel));
     for (int view=0;view<ViewIds::Count;++view) {
         if (view==ViewIds::Home||view==ViewIds::Rules||view==ViewIds::ProxyConnections
             ||view==ViewIds::ProxyTests||view==ViewIds::ProxyLogs||view==ViewIds::TunnelLogs) continue;
-        pageRouter_.registerPage(view, makeQuietPage());
+        registerPage(view, makeQuietPage());
     }
     // DPI 生命周期：页面都建好之后才起 watcher；父对象随窗口销毁，
     // 变化时先失效图标缓存再走既有 changed 总线，持久 QIcon/位图消费者按新 DPR 重取。

@@ -20,9 +20,13 @@ const char* viewName(int view) {
 
 Route workspaceRoute(WorkspaceArea area, WorkspacePage page) {
     if (area==WorkspaceArea::Global) return Route{ViewIds::Overview};
+    // 复核③：成员页（节点 / Peer）是独立视图，不再借 Home / Tunnel 的锚点表达。
+    if (page==WorkspacePage::Members)
+        return area==WorkspaceArea::Tunnel
+            ? Route{ViewIds::TunnelPeers,kNoCategory,HomeAnchor::Control,-1,WorkspaceArea::Tunnel}
+            : Route{ViewIds::ProxyNodes,kNoCategory,HomeAnchor::Control,-1,WorkspaceArea::Proxy};
     Route target{area==WorkspaceArea::Proxy?ViewIds::Home:ViewIds::Tunnel};
     target.area=area;
-    if (page==WorkspacePage::Members) target.anchor=HomeAnchor::Nodes;
     if (page==WorkspacePage::Traffic) {
         // W3：数据页退役，流量并入总览（W4 实现图表）；旧入口先落到总览，键本体不丢。
         return Route{ViewIds::Overview};
@@ -35,6 +39,7 @@ Route workspaceRoute(WorkspaceArea area, WorkspacePage page) {
 }
 
 WorkspacePage workspacePage(const Route& route) {
+    if (route.view==ViewIds::ProxyNodes || route.view==ViewIds::TunnelPeers) return WorkspacePage::Members;
     if (route.view==ViewIds::ProxyLogs || route.view==ViewIds::TunnelLogs) return WorkspacePage::Logs;
     return route.anchor==HomeAnchor::Nodes?WorkspacePage::Members:WorkspacePage::Run;
 }

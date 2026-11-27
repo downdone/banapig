@@ -4,6 +4,7 @@
 #include "ImportDialog.h"
 #include "OverviewProjection.h"
 #include "OverviewTrafficPanel.h"
+#include "ProxyNodesPage.h"
 #include "StatusShape.h"
 #include "ViewIds.h"
 #include "WindowUiFactories.h"
@@ -361,19 +362,39 @@ void MainWindow::updateWorkspaceNavigation() {
 }
 
 void MainWindow::updateWorkspacePage() {
-    if (tunnelControl_&&route_.view==ViewIds::Tunnel) {
-        const bool members=route_.anchor==HomeAnchor::Nodes;
-        tunnelControl_->setVisible(!members);
-        if (auto* peers=tunnelScroll_->findChild<QTableWidget*>("workspaceTunnelPeers")) {
-            peers->setColumnHidden(2,!members);
-            peers->setColumnHidden(3,!members);
-            peers->horizontalHeader()->setVisible(members);
-            peers->setFixedHeight((members?peers->horizontalHeader()->sizeHint().height():0)+
-                qMin(peers->rowCount(),7)*peers->verticalHeader()->defaultSectionSize()+2);
-            for (int row=0;row<peers->rowCount();++row)
-                if (auto* handshake=peers->item(row,1)) handshake->setTextAlignment((members?Qt::AlignLeft:Qt::AlignRight)|Qt::AlignVCenter);
-        }
+    // 复核③：节点与 Peer 是独立页面。节点区与 Peer 表随路由迁移到各自页面，
+    // 运行页与独立页共用同一份控件（不复制实现）；旧锚点键仍可看到同一份内容。
+    if (nodeSection_ && homeNodeHost_ && proxyNodesPage_) {
+        if (route_.view==ViewIds::ProxyNodes) proxyNodesPage_->attachNodes(nodeSection_);
+        else if (route_.view==ViewIds::Home && nodeSection_->parentWidget()!=homeNodeHost_)
+            homeNodeHost_->layout()->addWidget(nodeSection_);
     }
+    auto* tunnelBody=tunnelScroll_?tunnelScroll_->widget():nullptr;
+    // 表可能在 Peer 页上，必须以窗口为根查找，否则迁移一次后就再也找不到。
+    auto* peers=findChild<QTableWidget*>("workspaceTunnelPeers");
+    auto* peersPage=findChild<QWidget*>("tunnelPeersPage");
+    if (peers && peersPage && peersPage->layout()) {
+        // Tunnel@Nodes 是旧键兼容形态：仍让同一份 Peer 表在隧道页内展开列。
+        const bool onPeersPage=route_.view==ViewIds::TunnelPeers
+            ||(route_.view==ViewIds::Tunnel && route_.anchor==HomeAnchor::Nodes);
+        if (onPeersPage && peers->parentWidget()!=peersPage) peersPage->layout()->addWidget(peers);
+        else if (!onPeersPage && tunnelBody && peers->parentWidget()!=tunnelBody) {
+            auto* bodyLayout=qobject_cast<QBoxLayout*>(tunnelBody->layout());
+            auto* empty=tunnelBody->findChild<QLabel*>("workspaceTunnelEmpty");
+            const int before=(bodyLayout&&empty)?bodyLayout->indexOf(empty):-1;
+            if (bodyLayout && before>=0) bodyLayout->insertWidget(before,peers);
+            else if (bodyLayout) bodyLayout->addWidget(peers);
+        }
+        peers->setColumnHidden(2,!onPeersPage);
+        peers->setColumnHidden(3,!onPeersPage);
+        peers->horizontalHeader()->setVisible(onPeersPage);
+        peers->setFixedHeight((onPeersPage?peers->horizontalHeader()->sizeHint().height():0)+
+            qMin(peers->rowCount(),7)*peers->verticalHeader()->defaultSectionSize()+2);
+        for (int row=0;row<peers->rowCount();++row)
+            if (auto* handshake=peers->item(row,1))
+                handshake->setTextAlignment((onPeersPage?Qt::AlignLeft:Qt::AlignRight)|Qt::AlignVCenter);
+    }
+    if (tunnelControl_ && route_.view==ViewIds::Tunnel) tunnelControl_->setVisible(route_.anchor!=HomeAnchor::Nodes);
     // W3 起连接/测试/日志各有独立视图与页面对象：原「数据页」的页签与日志过滤分支已随 Data 退役删除。
     emit displayRouteChanged();
 }
