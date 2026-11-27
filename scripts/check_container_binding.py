@@ -3,9 +3,9 @@
 
 判据（任一不满足即失败）：
 1. `bindContainer(..., ContainerIds::X)` 里的 X 必须在 ContainerIds.h 中声明；
-2. 七个视图根必须绑定；
-3. 声明的可绑定容器不得漏绑（路由状态与 infra 除外，见 container_taxonomy）；
-4. 同一容器不得绑两次、不得跨文件重复绑定；
+2. 视图根必须绑定；
+3. 声明的可绑定容器不得漏绑（路由状态、infra 与 RETIRED 退役容器除外）；
+4. 同一容器不得绑两次、不得跨文件重复绑定，退役容器不得再绑定；
 5. 不得直接传字面量，必须传 ContainerIds 常量。
 """
 
@@ -23,7 +23,14 @@ BIND_LITERAL = re.compile(r'bindContainer\(\s*[^,]+,\s*"([^"]+)"\s*\)')
 # 直接传字面量：绕过了常量，改常量时不会同步。
 
 # 视图根：从功能编号能直达的最小单位。
-REQUIRED = {"Home", "Profiles", "Rules", "Data", "Settings", "Overview", "Tunnel"}
+# W3 起 Data 视图退役，四个数据页签改为工作区独立页，各自成为视图根。
+REQUIRED = {"Home", "Profiles", "Rules", "Settings", "Overview", "Tunnel",
+            "ProxyConnections", "ProxyTests", "ProxyLogs", "TunnelLogs"}
+
+# 退役容器：W3 起 Data 视图及其四个页签不再有独立控件。
+# 标识仍留在 ContainerIds.h（旧 data:* 路由键与"不可寻址"回归断言要按名字引用），
+# 但不再参与绑定门禁；退役原因见 ADR 0063 与 docs/design/workspace-pages-plan.md §六。
+RETIRED = {"Data", "DataTraffic", "DataConnections", "DataTests", "DataLogs"}
 
 import container_taxonomy as taxonomy
 
@@ -67,8 +74,11 @@ def check(root: Path) -> tuple[list[str], list[str]]:
     for name in sorted(bound):
         if len(bound[name]) > 1:
             problems.append(f"容器被绑定多次：ContainerIds::{name} 出现在 {'、'.join(bound[name])}")
+        if name in RETIRED:
+            problems.append(f"退役容器不得再绑定：ContainerIds::{name}（{bound[name][0]}）")
     problems.extend(literal_bounds(root))
-    pending = sorted(name for name in known if name not in bound and name not in ROUTE_ONLY)
+    pending = sorted(name for name in known
+                     if name not in bound and name not in ROUTE_ONLY and name not in RETIRED)
     problems.extend(f"容器未绑定：ContainerIds::{name}" for name in pending)
     return problems, pending
 

@@ -26,16 +26,19 @@
 | 容器 | empty-none | empty-filter | loading | content | failed | cancelled | unavailable | stale | dirty | disabled |
 |---|---|---|---|---|---|---|---|---|---|---|
 | `view:home` | impl:homeNodeEmptySpace | N/A:首页无筛选 | N/A:首页无异步加载 | impl:homeCurrentNode | impl:homeControlHint | N/A:首页无取消 | impl:homeSetupHint | impl:homeTakeoverStatus | N/A:首页无草稿 | impl:homeControlValue |
-| `view:overview` | N/A:总览恒有内容 | N/A:总览无筛选 | N/A:总览无加载 | impl:overviewProxyStatus | N/A:总览无失败态 | N/A:总览无取消 | N/A:总览无权限态 | impl:overviewTunnelStatus | N/A:总览无草稿 | N/A:总览只读展示 |
+| `view:overview` | impl:trafficEmptyState | N/A:总览无筛选 | N/A:总览无加载态 | impl:overviewTrafficPanel | N/A:总览无失败态 | N/A:总览无取消 | N/A:总览无权限态 | impl:overviewTunnelStatus | N/A:总览无草稿 | N/A:总览只读展示 |
 | `view:profiles` | impl:profileCollectionHeading | N/A:该容器没有独立的无匹配标记 | N/A:列表无加载态 | impl:profileList | impl:profileSubmitHint | N/A:列表无取消 | impl:profileImportField | impl:providerApplyCandidate | N/A:列表无草稿 | impl:profileUseAction |
 | `view:rules` | impl:rulesRuntimeEmpty | N/A:该容器没有独立的无匹配标记 | impl:rulesSkeleton | impl:rulesProfiles | impl:newRuleError | N/A:规则无取消 | impl:rulesRuntimeEmpty | N/A:规则无过期态 | impl:customRulesEditor | impl:newRuleTarget |
-| `view:data` | N/A:数据页恒有面板 | N/A:该容器没有独立的无匹配标记 | impl:skeletonBlock | impl:dataPanels | impl:closeAllConnections | impl:taskFeedback | N/A:数据页无权限态 | N/A:数据页无过期态 | N/A:数据页无草稿 | impl:logLevelFilter |
 | `view:settings` | N/A:设置恒有内容 | N/A:该容器没有独立的无匹配标记 | N/A:设置无加载态 | impl:settingsCanvas | N/A:设置页的失败在状态栏呈现 | N/A:设置无取消 | N/A:该行禁用态由设置页统一处理 | N/A:设置无过期态 | impl:settingsDraftHint | impl:applySettings |
 | `view:tunnel` | impl:workspaceTunnelEmpty | N/A:隧道无筛选 | impl:tunnelWorkspaceToggle | impl:workspaceTunnelStatus | impl:wireGuardNotice | impl:wireGuardImportStatus | impl:tunnelWorkspaceAction | N/A:隧道无过期态 | impl:wireGuardNotice | impl:tunnelWorkspaceToggle |
-| `data:traffic` | N/A:流量页无空态 | N/A:流量无筛选 | impl:skeletonBlock | impl:trafficPanel | N/A:流量无失败态 | N/A:流量无取消 | N/A:流量无权限态 | N/A:流量无过期态 | N/A:流量无草稿 | N/A:流量只读展示 |
-| `data:connections` | impl:logEmptyState | N/A:该容器没有独立的无匹配标记 | N/A:连接无加载态 | impl:connectionDetails | impl:closeAllConnections | N/A:连接无取消 | N/A:连接无权限态 | N/A:连接无过期态 | N/A:连接无草稿 | impl:closeSelectedConnection |
-| `data:tests` | impl:websiteCard | N/A:测试无筛选 | impl:websiteDelay | impl:websiteExplanation | impl:websiteExplanation | impl:copyWebsiteResult | N/A:测试无权限态 | impl:websiteDelay | N/A:测试无草稿 | impl:removeWebsiteTarget |
-| `data:logs` | impl:logSearch | N/A:日志无筛选 | N/A:日志无加载态 | impl:dataPanels | N/A:日志无失败态 | N/A:日志无取消 | N/A:日志无权限态 | N/A:日志无过期态 | N/A:日志无草稿 | impl:logLevelFilter |
+| `view:proxynodes` | N/A:占位视图：内容复用运行页成员锚点 | N/A:占位视图无筛选 | N/A:占位视图无加载态 | N/A:占位视图内容尚未迁移（ADR 0063 后续批次） | N/A:占位视图无失败态 | N/A:占位视图无取消 | N/A:占位视图无权限态 | N/A:占位视图无过期态 | N/A:占位视图无草稿 | N/A:占位视图无禁用态 |
+| `view:proxyprofiles` | impl:emptyState | N/A:该页无筛选 | impl:proxyProfileImportHint | impl:proxyProfileList | impl:proxyProfileImportHint | N/A:导入无取消入口 | impl:proxyProfileImportInput | N/A:代理配置无过期态 | N/A:该页无草稿 | impl:proxyProfileQuickSubmit |
+| `view:proxyconnections` | impl:emptyState | impl:emptyState | impl:connectionSamplingStatus | impl:connectionsTable | impl:connectionSamplingStatus | impl:pauseConnections | impl:connectionSamplingStatus | impl:connectionSamplingStatus | N/A:连接页无草稿 | impl:closeSelectedConnection |
+| `view:proxytests` | impl:websiteSetup | N/A:测试页无筛选 | impl:websiteProgress | impl:websiteSurface | impl:websiteProgress | impl:websiteProgress | impl:websiteSetupReason | N/A:测试结果无过期态 | N/A:目标编辑在独立对话框提交 | impl:startWebsiteTests |
+| `view:proxylogs` | impl:logEmptyState | impl:logEmptyState | N/A:日志流无加载态 | impl:logView | N/A:日志页无失败态 | impl:pauseLogs | impl:logEmptyState | N/A:日志无过期态 | N/A:日志无草稿 | N/A:日志控件不随状态禁用 |
+| `view:tunnelpeers` | N/A:占位视图：内容复用运行页成员锚点 | N/A:占位视图无筛选 | N/A:占位视图无加载态 | N/A:占位视图内容尚未迁移（ADR 0063 后续批次） | N/A:占位视图无失败态 | N/A:占位视图无取消 | N/A:占位视图无权限态 | N/A:占位视图无过期态 | N/A:占位视图无草稿 | N/A:占位视图无禁用态 |
+| `view:tunnelprofiles` | impl:emptyState | N/A:该页无筛选 | N/A:该页无异步加载 | impl:tunnelProfileList | N/A:导入失败在操作反馈呈现 | N/A:导入无取消入口 | impl:tunnelProfileBrowse | N/A:隧道配置无过期态 | N/A:该页无草稿 | impl:tunnelProfilePaste |
+| `view:tunnellogs` | impl:tunnelLogEmptyState | impl:tunnelLogEmptyState | N/A:日志流无加载态 | impl:tunnelLogView | N/A:日志页无失败态 | impl:tunnelPauseLogs | impl:tunnelLogEmptyState | N/A:日志无过期态 | N/A:日志无草稿 | N/A:日志控件不随状态禁用 |
 | `settings:startup` | N/A:设置任务复用设置页 | N/A:同左 | N/A:同左 | impl:startupPage | N/A:同左 | N/A:同左 | N/A:同左 | N/A:同左 | impl:settingsDraftHint | impl:silentStart |
 | `settings:network` | N/A:设置任务复用设置页 | N/A:同左 | N/A:同左 | impl:mixedPort | N/A:同左 | N/A:同左 | N/A:同左 | N/A:同左 | impl:settingsDraftHint | impl:mixedPort |
 | `settings:engine` | N/A:设置任务复用设置页 | N/A:同左 | N/A:同左 | impl:coreLogLevel | N/A:同左 | N/A:同左 | impl:manageTunService | N/A:同左 | impl:settingsDraftHint | impl:coreLogLevel |
@@ -57,6 +60,12 @@
 | `tunnel:run` | impl:workspaceTunnelEmpty | N/A:隧道无筛选 | impl:workspaceTunnelPage | impl:workspaceTunnelStatus | impl:wireGuardNotice | impl:wireGuardImportStatus | impl:tunnelWorkspaceAction | N/A:隧道无过期态 | N/A:隧道无草稿 | impl:workspaceTunnelPage |
 | `tunnel:members` | N/A:成员页恒有内容 | N/A:隧道无筛选 | N/A:成员页无加载态 | impl:workspaceTunnelPeers | impl:workspaceTunnelStatus | N/A:成员页无取消 | N/A:成员页无权限态 | impl:workspaceTunnelPeerDetails | N/A:成员页无草稿 | impl:workspaceTunnelPeers |
 | `tray:menu` | N/A:托盘菜单恒有内容 | N/A:托盘无筛选 | N/A:托盘无加载态 | impl:trayStatusHeader | N/A:托盘无失败态 | N/A:托盘无取消 | impl:trayTunSwitch | N/A:托盘无过期态 | N/A:托盘无草稿 | impl:trayProxyMaster |
+
+W3 起数据页退役：`view:data` 与 `data:traffic`/`data:connections`/`data:tests`/`data:logs` 四个页签容器不再有独立控件，
+其状态由 `view:overview`（流量）、`view:proxyconnections`、`view:proxytests`、`view:proxylogs`、`view:tunnellogs`
+各自的行承载；旧 `data:*` 路由键映射见 `docs/design/workspace-pages-plan.md` §六。
+`view:proxynodes` / `view:tunnelpeers` 仍是占位视图（内容复用运行页成员锚点），待 ADR 0063 后续批次迁移后再补实际标记。
+W4 的总览流量面板不再单列容器行，其空态/内容标记记在 `view:overview` 行（`trafficEmptyState` / `overviewTrafficPanel`）。
 
 ## 门禁的边界
 

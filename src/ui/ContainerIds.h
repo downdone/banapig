@@ -17,6 +17,8 @@ inline constexpr char Home[] = "view:home";
 inline constexpr char Overview[] = "view:overview";
 inline constexpr char Profiles[] = "view:profiles";
 inline constexpr char Rules[] = "view:rules";
+// 退役（W3）：Data 视图不再有独立页面，旧键 view:data 由 RouteKey 映射到工作区独立页。
+// 标识保留给旧路由键与"数据页控件不可寻址"回归断言，不再绑定控件（见 ADR 0063）。
 inline constexpr char Data[] = "view:data";
 inline constexpr char Settings[] = "view:settings";
 inline constexpr char Tunnel[] = "view:tunnel";
@@ -35,7 +37,9 @@ inline constexpr char ProxyMembers[] = "proxy:members";
 inline constexpr char TunnelRun[] = "tunnel:run";
 inline constexpr char TunnelMembers[] = "tunnel:members";
 
-// 数据页签（与 ViewIds::DataTab 对齐）。
+// 数据页签（与 ViewIds::DataTab 对齐）。退役（W3）：四个页签各有独立页面
+// （连接/网站测试/代理日志/隧道日志），以下标识仅保留给旧 data:* 路由键与
+// "数据页签控件不可寻址"回归断言，不再绑定控件（见 ADR 0063）。
 inline constexpr char DataTraffic[] = "data:traffic";
 inline constexpr char DataConnections[] = "data:connections";
 inline constexpr char DataTests[] = "data:tests";
