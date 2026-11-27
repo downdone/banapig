@@ -1,5 +1,28 @@
 # 验证报告
 
+## 工作区页面重构 · W3/W4/W5（2026-11-28）
+
+- **W3**（`cc7c78e`、`c998c88`）：数据页拆为 `ProxyConnections / ProxyTests / ProxyLogs / TunnelLogs`
+  四个独立页面；`PageServices` enter/leave 接替破坏性 setter；`Data` 退役（空槽，旧键映射到新页）。
+- **W4 前置**（`0fc544f`、`eabc0f1`）：账本接入 AppController（初始化 load、采样 tick 差分、退出 flush、
+  损坏只报一次）；`OverviewTrafficPanel` 只读双序列面板。
+- **W5**（`c1e8748`、`24f29e9`、`7eb7048`、`15fc172`、`38bcf1a`）：侧栏按工作区渲染 6/4 独立页面项、
+  组标题带区名、切区恢复上次页面、唯一高亮；总览装配流量面板（只读、无新定时器、840 不横滚）；
+  删除 Data 死分支。
+- 集成（`da8ad63`）：CMake 接线、`overview_traffic_tests`、连接/指标/性能用例适配 Data 退役。
+- 定向测试：10 个相关套件全绿（`overview_traffic_tests / ui_components / appearance_tests /
+  flat_workspace_tests / website_tests / workflow_depth_tests / ui_interactions / prototype_ui_tests /
+  connection_view_tests / home_metrics_tests`）。
+- **已知偏差（登记）**：节点/Peer 侧栏落点仍是 `Home@Nodes`/`Tunnel@Nodes` 的既有页面内容，
+  `ProxyNodes/TunnelPeers` 视图暂为占位；`view:profiles@tunnel` 仍落影子配置页；
+  功能映射/状态矩阵的部分预留项待文档批处理。
+
+## 测试基础设施（flaky 修复，2026-11-27）
+
+- `36aff33` 隔离监听 helper（127.0.0.1:20000–39999，32 次重试、保持绑定）；`afa47ca` 50 处替换 + 超时放宽；
+  `12726e5` `chooseApiPort` 重试与明确报错。
+- 合成端口耗尽探针：旧写法 50/50 失败、隔离监听 0/50 失败；受影响 15 项并发 15/15 通过。
+
 ## 工作区页面重构 · W2（配置拆分，2026-11-27）
 
 - `a32c0e5` 抽出 `ProfileCardList`（卡片网格、事件/焦点/快捷键、滚动书签），两页只装配。

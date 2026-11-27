@@ -85,3 +85,4 @@ ADR 保留决策发生时的背景和取舍；较新的已接受决策可以替�
 | 0060 | [ADR 0060：代理与隧道工作区](0060-proxy-tunnel-workspaces.md) |
 | 0061 | [ADR 0061：链路状态的单一投影](0061-link-state-projection.md) |
 | 0062 | [ADR 0062：侧栏入口收敛与工作区路由归一化](0062-sidebar-entry-convergence.md) |
+| [0063](0063-workspace-independent-pages.md) | 工作区独立页面与总览流量 | 2026-11-28 |
