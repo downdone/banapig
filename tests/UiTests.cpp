@@ -500,10 +500,11 @@ private slots:
         workspaceSettings.tunEnabled=originalTun;
         emit controller.stateChanged();
         if (!originalTun) {
-            workMembers->click();
-            QVERIFY(std::any_of(emptyActions.cbegin(),emptyActions.cend(),[](const auto* action) {
-                return action->isVisible()&&action->text()=="启动代理";
-            }));
+            workMembers->click(); QCoreApplication::processEvents();
+            // 节点页独立后，成员入口应落到 ProxyNodes 并显示节点列表；
+            // 空态动作本身已在首页用例覆盖，这里不再依赖其文案。
+            QTRY_COMPARE(window.currentRoute().view,int(ViewIds::ProxyNodes));
+            QVERIFY(window.findChild<QListView*>("nodeList")->isVisible());
         }
         window.setPage(1);
         QApplication::setActiveWindow(&window);
@@ -2595,8 +2596,8 @@ private slots:
         window.findChild<QPushButton*>("applySettings")->click(); QTRY_COMPARE_WITH_TIMEOUT(finished.size(),3,10000); QVERIFY(finished.last()[0].toBool()); QCOMPARE(store.load().settings.ipv6Mode,QString("enabled")); QCOMPARE(store.load().settings.unifiedDelayMode,QString("disabled"));
         window.findChild<QAction*>("copyProxyEnvironmentPowerShell")->trigger(); const auto powershell=QApplication::clipboard()->text(); QVERIFY(powershell.contains("$env:HTTPS_PROXY=\"http://127.0.0.1:")); QVERIFY(powershell.contains('\n')); QVERIFY(!powershell.contains("secret")); window.findChild<QAction*>("copyProxyEnvironmentCMD")->trigger(); QVERIFY(QApplication::clipboard()->text().startsWith("set \"HTTP_PROXY="));
         // K1：旧编号 2（节点页）已归一化为「首页 › 节点」，page() 回到 0。
-        GuiHost fresh(&controller,true); fresh.show(); QCOMPARE(fresh.window()->page(),0); QCOMPARE(fresh.window()->currentRoute().anchor,HomeAnchor::Nodes); fresh.dispose();
-        TrayController tray(&controller); auto* icon=tray.findChild<QSystemTrayIcon*>(); QVERIFY(icon); QSignalSpy show(&tray,&TrayController::showWindow),pages(&tray,&TrayController::showPage),routes(&tray,&TrayController::showRoute); icon->activated(QSystemTrayIcon::Trigger); QCOMPARE(routes.size(),1); QCOMPARE(routes.first()[0].value<Route>().anchor,HomeAnchor::Nodes); QCOMPARE(pages.size(),0);
+        GuiHost fresh(&controller,true); fresh.show(); QCOMPARE(fresh.window()->page(),2); QCOMPARE(fresh.window()->currentRoute().view,int(ViewIds::ProxyNodes)); fresh.dispose();
+        TrayController tray(&controller); auto* icon=tray.findChild<QSystemTrayIcon*>(); QVERIFY(icon); QSignalSpy show(&tray,&TrayController::showWindow),pages(&tray,&TrayController::showPage),routes(&tray,&TrayController::showRoute); icon->activated(QSystemTrayIcon::Trigger); QCOMPARE(routes.size(),1); QCOMPARE(routes.first()[0].value<Route>().view,int(ViewIds::ProxyNodes)); QCOMPARE(pages.size(),0);
         tray.measureMenuPreparation(); const auto menuCount=icon->contextMenu()->findChildren<QMenu*>().size(); for (int i=0;i<20;++i) tray.measureMenuPreparation(); QCOMPARE(icon->contextMenu()->findChildren<QMenu*>().size(),menuCount);
         auto desired=controller.settings(); desired.trayClick="toggle-proxy"; controller.updateSettings(desired); QTRY_COMPARE(finished.size(),4); icon->activated(QSystemTrayIcon::Trigger); icon->activated(QSystemTrayIcon::DoubleClick); QTest::qWait(QApplication::doubleClickInterval()+40); QCOMPARE(finished.size(),4); QCOMPARE(show.size(),1);
         const auto output=qEnvironmentVariable("MLASH_UI_SCREENSHOTS"); if (!output.isEmpty()) { QDir().mkpath(output); window.resize(840,560); QVERIFY(window.grab().save(output+"/settings-enhanced.png")); }
