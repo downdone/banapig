@@ -2847,6 +2847,9 @@ private slots:
         Route expected = route;
         if (expected.view == ViewIds::Home) expected.area = WorkspaceArea::Proxy;
         if (expected.view == ViewIds::Tunnel) expected.area = WorkspaceArea::Tunnel;
+        // 复核③：影子配置页带区域后缀时，生成键必须指向各自独立配置页。
+        if (expected.view == ViewIds::Profiles && expected.area == WorkspaceArea::Proxy) { expected.view = ViewIds::ProxyProfiles; expected.anchor = HomeAnchor::Control; }
+        if (expected.view == ViewIds::Profiles && expected.area == WorkspaceArea::Tunnel) { expected.view = ViewIds::TunnelProfiles; expected.anchor = HomeAnchor::Control; }
             QVERIFY2(back.view==expected.view && back.tab==expected.tab &&
                      int(back.anchor)==int(expected.anchor) && back.category==expected.category &&
                      int(back.area)==int(expected.area),
@@ -2883,6 +2886,17 @@ private slots:
         QCOMPARE(oldKey("data:logs@tunnel").view,int(ViewIds::TunnelLogs));
         QCOMPARE(oldKey("data:logs@tunnel").area,WorkspaceArea::Tunnel);
         QCOMPARE(oldKey("view:data@tunnel").view,int(ViewIds::TunnelLogs));
+        // 复核③：旧配置键带区域后缀时落到独立配置页；无后缀仍是影子页（兼容）。
+        QCOMPARE(oldKey("view:profiles@tunnel").view,int(ViewIds::TunnelProfiles));
+        QCOMPARE(oldKey("view:profiles@tunnel").area,WorkspaceArea::Tunnel);
+        QCOMPARE(oldKey("view:profiles@proxy").view,int(ViewIds::ProxyProfiles));
+        QCOMPARE(oldKey("view:profiles@proxy").area,WorkspaceArea::Proxy);
+        QCOMPARE(oldKey("view:profiles").view,int(ViewIds::Profiles));
+        QCOMPARE(oldKey("view:profiles").area,WorkspaceArea::Global);
+        QCOMPARE(routeKey(Route{ViewIds::Profiles,kNoCategory,HomeAnchor::Control,-1,WorkspaceArea::Tunnel}),
+                 QStringLiteral("view:tunnelprofiles"));
+        QCOMPARE(routeKey(Route{ViewIds::Profiles,kNoCategory,HomeAnchor::Control,-1,WorkspaceArea::Proxy}),
+                 QStringLiteral("view:proxyprofiles"));
         // Data 退役后不再产出可路由键（旧键只读兼容）。
         QVERIFY(routeKey(Route{ViewIds::Data,kNoCategory,HomeAnchor::Control,int(ViewIds::DataTab::Logs)}).isEmpty());
     }
@@ -4807,6 +4821,15 @@ private slots:
         auto* shadowMenu=mlash::test::requireChild<QMenu>(&window,"profileContextMenu");
         QVERIFY(!shadowMenu->findChild<QAction*>("proxyProfileRenameAction"));
         shadowMenu->hide();
+        // 复核③：旧键带 @tunnel 后缀时不再落影子页，而是隧道配置独立页；无后缀仍是影子页。
+        const auto tunnelLegacy=routeFromKey(QStringLiteral("view:profiles@tunnel"));
+        QVERIFY(tunnelLegacy.has_value());
+        QCOMPARE(int(tunnelLegacy->view),int(ViewIds::TunnelProfiles));
+        QCOMPARE(int(tunnelLegacy->area),int(WorkspaceArea::Tunnel));
+        window.navigate(*tunnelLegacy); QCoreApplication::processEvents();
+        QCOMPARE(int(window.currentRoute().view),int(ViewIds::TunnelProfiles));
+        QVERIFY(window.findChild<QWidget*>("tunnelProfilesPage")->isVisible());
+        QVERIFY(!shadow->isVisible());
         // 新页独立：代理页看不到 WireGuard，隧道页看不到订阅。
         window.navigate(Route{ViewIds::ProxyProfiles,kNoCategory,HomeAnchor::Control,-1,WorkspaceArea::Proxy});
         QCoreApplication::processEvents();

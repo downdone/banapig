@@ -38,22 +38,24 @@ QString settingsKey(int category) {
 
 // 唯一可往返的表示：持久化、收藏、冒烟清单都用它；旧整数只作读取兼容。
 QString routeKey(const Route& route) {
-    if (!isRoutableView(route)) return {};
-    if (route.view == ViewIds::Settings && route.category != kNoCategory) {
-        const auto key = settingsKey(route.category);
+    // 复核③：影子配置页带区域后缀时，键必须指向各自的独立配置页，
+    // 否则会生成一个自己解析不回来的键（view:profiles@tunnel）。
+    Route canonical=route;
+    if (canonical.view==ViewIds::Profiles) {
+        if (canonical.area==WorkspaceArea::Tunnel) { canonical.view=ViewIds::TunnelProfiles; canonical.anchor=HomeAnchor::Control; }
+        else if (canonical.area==WorkspaceArea::Proxy) { canonical.view=ViewIds::ProxyProfiles; canonical.anchor=HomeAnchor::Control; }
+    }
+    if (!isRoutableView(canonical)) return {};
+    if (canonical.view == ViewIds::Settings && canonical.category != kNoCategory) {
+        const auto key = settingsKey(canonical.category);
         if (!key.isEmpty()) return key;
     }
-    QString key = QStringLiteral("view:") + ViewIds::toKey(route.view);
-    if (key.endsWith(QLatin1Char(':')) || ViewIds::toKey(route.view).isEmpty()) return {};
+    QString key = QStringLiteral("view:") + ViewIds::toKey(canonical.view);
+    if (key.endsWith(QLatin1Char(':')) || ViewIds::toKey(canonical.view).isEmpty()) return {};
     // 锚点对所有视图都要编码：工作区的 Run/Members 就是靠它区分的，
     // 只编码首页会让 proxy/tunnel 的 Members 与 Run 得到同一个键。
-    if (route.anchor == HomeAnchor::Nodes)
+    if (canonical.anchor == HomeAnchor::Nodes)
         key += QLatin1String(kAnchorMark) + QStringLiteral("nodes");
-    // Profiles 在三个区域都有影子/独立页，需要区域后缀消歧；新工作区视图本身已隐含区域，
-    // 旧 Data 键的区域后缀由 routeFromKey 的兼容分支消化。
-    if (route.view == ViewIds::Profiles && route.area != WorkspaceArea::Global)
-        key += QLatin1String(kAnchorMark) + (route.area == WorkspaceArea::Tunnel ? QStringLiteral("tunnel")
-                                                                                 : QStringLiteral("proxy"));
     return key;
 }
 
@@ -90,6 +92,11 @@ std::optional<Route> routeFromKey(QStringView key) {
         }
         route.view = view;
         route.anchor = anchor;
+        // 复核③：旧配置键带区域后缀时落到各自独立配置页；无后缀 view:profiles 仍是影子页（兼容）。
+        if (view == ViewIds::Profiles && route.area == WorkspaceArea::Tunnel)
+            return Route{ViewIds::TunnelProfiles, kNoCategory, HomeAnchor::Control, -1, WorkspaceArea::Tunnel};
+        if (view == ViewIds::Profiles && route.area == WorkspaceArea::Proxy)
+            return Route{ViewIds::ProxyProfiles, kNoCategory, HomeAnchor::Control, -1, WorkspaceArea::Proxy};
         // Home 始终属于代理工作区；旧键 "view:home" / "view:home@nodes" 兼容读取。
         if (route.view == ViewIds::Home && route.area == WorkspaceArea::Global) route.area = WorkspaceArea::Proxy;
         if (route.view == ViewIds::Tunnel && route.area == WorkspaceArea::Global) route.area = WorkspaceArea::Tunnel;

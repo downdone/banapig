@@ -434,8 +434,8 @@ private slots:
         const QList<QPair<QString,QStringList>> legacy{
             {"view:home@nodes",{"workspaceMembers"}},
             {"view:tunnel@nodes",{"workspaceMembers"}},
-            {"view:profiles@proxy",{}},
-            {"view:profiles@tunnel",{}},
+            {"view:profiles@proxy",{"workspaceProfiles"}},
+            {"view:profiles@tunnel",{"workspaceProfiles"}},
             {"view:data",{}},
             {"data:traffic",{}},
             {"data:connections",{"workspaceConnections"}},
