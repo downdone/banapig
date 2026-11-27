@@ -142,6 +142,7 @@ void AppController::prepareRollback(Rollback transaction) {
     const auto profile=transaction->profiles[transaction->index];
     const auto settings=transaction->settings;
     const auto store=store_; const int port=chooseApiPort(); const auto secret=createSecret();
+    if (port<=0) { finish(Result::fail(transaction->failure+"；本机临时端口耗尽，无法重建管理端口")); return; }
     runTask(this,[store,profile,settings,port,secret] { return store->prepareExisting(profile,profile.active,settings,port,secret,false); },
         [this,transaction](PreparedProfile rollback) {
             if (!rollback.result.ok) { finish(Result::fail(transaction->failure+"；回滚准备失败："+rollback.result.error)); return; }

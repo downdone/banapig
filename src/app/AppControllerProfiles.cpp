@@ -37,6 +37,7 @@ void AppController::stageSource(Profile profile, QByteArray source) {
     rememberPrivateSource(profile);
     const auto generation = state_.generation; const auto store = store_; const auto settings = settings_;
     const auto port = chooseApiPort(); const auto secret = createSecret();
+    if (port<=0) { finish(Result::fail("本机临时端口耗尽，无法分配管理端口；请关闭占用本地回环端口的程序后重试")); return; }
     runTask(this, [store, profile, source, settings, port, secret]() mutable {
         profile.sourceHash = QString::fromLatin1(QCryptographicHash::hash(source, QCryptographicHash::Sha256).toHex());
         profile.lastUpdateAttempt = QDateTime::currentDateTimeUtc().toString(Qt::ISODate); profile.updateError.clear();
@@ -398,6 +399,7 @@ void AppController::refreshProviders(const QString& id, const QString& providerI
     if (!begin("正在刷新提供者候选；当前运行快照保持不变",background)) return;
     if (providerAttempts_.size()>=1024) providerAttempts_.erase(providerAttempts_.begin()); auto attempt=providerAttempts_.value(id+'/'+providerId); attempt["last_attempt"]=QDateTime::currentDateTimeUtc().toString(Qt::ISODate); providerAttempts_[id+'/'+providerId]=attempt;
     const auto profile = profiles_[index]; const auto store = store_; const auto settings = settings_; const int port = chooseApiPort(); const auto secret = createSecret();
+    if (port<=0) { finish(Result::fail("本机临时端口耗尽，无法分配管理端口；请关闭占用本地回环端口的程序后重试")); return; }
     runTask(this, [store, profile, settings, port, secret, providerId] { return store->prepareExisting(profile, profile.candidate, settings, port, secret, true, {providerId}); }, [this, id, providerId](PreparedProfile prepared) {
         QStringList requested; for (const auto& value:prepared.result.data.value("providers").toArray()) { const auto key=value.toObject().value("path").toString(); requested.append(key); if (providerAttempts_.size()>=1024&&!providerAttempts_.contains(id+'/'+key)) providerAttempts_.erase(providerAttempts_.begin()); auto attempt=providerAttempts_.value(id+'/'+key); attempt["last_attempt"]=QDateTime::currentDateTimeUtc().toString(Qt::ISODate); providerAttempts_[id+'/'+key]=attempt; }
         checkPrepared(prepared, [this, id, providerId,requested](PreparedProfile checked) {

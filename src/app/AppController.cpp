@@ -218,7 +218,18 @@ void AppController::finish(Result r) {
     else QTimer::singleShot(0, this, &AppController::runMaintenance);
 }
 int AppController::profileIndex(const QString& id) const { for (int i = 0; i < profiles_.size(); ++i) if (profiles_[i].id == id) return i; return -1; }
-int AppController::chooseApiPort() const { QTcpServer reservation; reservation.setProxy(QNetworkProxy::NoProxy); return reservation.listen(QHostAddress::LocalHost, 0) ? reservation.serverPort() : 0; }
+// 管理端口固定取自 20000-39999：系统动态端口段（Windows 默认 49152 起）在回环连接
+// 大量堆积时会被耗尽，绑 0 端口可能直接失败。失败时重试多个候选；全部失败才返回 0，
+// 由调用点用「本机临时端口耗尽」明确报错，而不是把 0 交给通用校验产生含糊提示。
+int AppController::chooseApiPort() const {
+    for (int attempt=0;attempt<32;++attempt) {
+        QTcpServer reservation; reservation.setProxy(QNetworkProxy::NoProxy);
+        const int candidate=QRandomGenerator::global()->bounded(20000,40000);
+        if (candidate==settings_.mixedPort) continue;
+        if (reservation.listen(QHostAddress::LocalHost,candidate)) return candidate;
+    }
+    return 0;
+}
 QString AppController::createSecret() const {
     QByteArray secret; for (int i = 0; i < 8; ++i) secret += QByteArray::number(QRandomGenerator::system()->generate(), 16).rightJustified(8, '0');
     return QString::fromLatin1(secret);

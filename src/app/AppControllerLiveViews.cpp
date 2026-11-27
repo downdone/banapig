@@ -73,6 +73,7 @@ void AppController::updateNodePreferences(const QString& id,const QJsonObject& p
 }
 void AppController::prepareActivation(Profile profile, const QString& version, Settings settings) {
     const auto store = store_; const int port = chooseApiPort(); const auto secret = createSecret();
+    if (port<=0) { finish(Result::fail("本机临时端口耗尽，无法分配管理端口；请关闭占用本地回环端口的程序后重试")); return; }
     runTask(this, [store, profile, version, settings, port, secret] { return store->prepareExisting(profile, version, settings, port, secret); },
         [this, settings](PreparedProfile prepared) {
             if (!prepared.result.ok) { finish(prepared.result); return; }
@@ -186,6 +187,7 @@ void AppController::updateProfileOverrides(Profile profile, const QString& opera
     const bool running = state_.ready && state_.activeProfile == id;
     const auto version = running ? profile.active : profile.candidate;
     const auto store = store_; const auto settings = settings_; const int port = chooseApiPort(); const auto secret = createSecret();
+    if (port<=0) { finish(Result::fail("本机临时端口耗尽，无法分配管理端口；请关闭占用本地回环端口的程序后重试")); return; }
     runTask(this, [store,profile,previous,version,settings,port,secret,refreshProviders] { if (profile.ruleProviderEdits!=previous.ruleProviderEdits) { const auto migrated=store->ensureVersionSnapshots(previous); if (!migrated.ok) { PreparedProfile failed; failed.result=migrated; return failed; } } return store->prepareExisting(profile,version,settings,port,secret,true,refreshProviders,true); },
         [this, previous, running](PreparedProfile prepared) {
             checkPrepared(prepared, [this, previous, running](PreparedProfile checked) {
