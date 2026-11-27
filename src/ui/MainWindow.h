@@ -205,7 +205,7 @@ private:
     QWidget* workspaceSelector_ = nullptr;
     QBoxLayout* workspaceSegments_ = nullptr;
     std::array<QToolButton*,2> workspaceChoices_{};
-    std::array<QToolButton*,4> workspaceLinks_{};
+    std::array<QToolButton*,2> workspaceLinks_{};
     WorkspaceBookmark workspace_;
     QScrollArea* tunnelScroll_ = nullptr;
     QWidget* tunnelControl_ = nullptr;

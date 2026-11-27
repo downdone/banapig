@@ -242,8 +242,9 @@ QWidget* MainWindow::workspaceNavigation() {
     static_cast<WorkspaceChoice*>(workspaceChoices_[0])->setPeer(static_cast<WorkspaceChoice*>(workspaceChoices_[1]),true);
     static_cast<WorkspaceChoice*>(workspaceChoices_[1])->setPeer(static_cast<WorkspaceChoice*>(workspaceChoices_[0]),false);
     layout->addWidget(workspaceSelector_);
-    const std::array sections{WorkspacePage::Run,WorkspacePage::Members,WorkspacePage::Traffic,WorkspacePage::Logs};
-    const std::array names{"workspaceRun","workspaceMembers","workspaceTraffic","workspaceLogs"};
+    // 数据类（流量/日志）统一收进「数据」页的页签，侧栏只保留运行与成员。
+    const std::array sections{WorkspacePage::Run,WorkspacePage::Members};
+    const std::array names{"workspaceRun","workspaceMembers"};
     for (int i=0;i<int(sections.size());++i) {
         auto* button=new QToolButton(box); button->setAccessibleName(QStringLiteral("工作区页签"));
         workspaceLinks_[i]=button;

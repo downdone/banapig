@@ -224,7 +224,8 @@ MainWindow::MainWindow(AppController* controller, QWidget* parent) : QMainWindow
     sideLayout->addWidget(pageGroupTitle);
     navigation_ = new QListWidget(sidebar); navigation_->setVerticalScrollMode(QAbstractItemView::ScrollPerPixel); navigation_->setObjectName("navigation");
     // 设置保留左下角齿轮入口（用户 2026-11-27 决定），一级列表只放四个页面。
-    const QList<int> pageOrder{ViewIds::Overview,ViewIds::Profiles,ViewIds::Rules,ViewIds::Data};
+    // 规则不再是一级入口：规则跟订阅走，从订阅右键进入。
+    const QList<int> pageOrder{ViewIds::Overview,ViewIds::Profiles,ViewIds::Data};
     for (const int view:pageOrder) navigation_->addItem(ViewIds::title(view));
     navigation_->setItemDelegate(new SidebarNavigationDelegate(navigation_));
     navigation_->setViewMode(QListView::ListMode);

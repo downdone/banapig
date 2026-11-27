@@ -194,11 +194,11 @@ private slots:
             QCOMPARE(window.currentRoute().view,int(ViewIds::Profiles));
             QTest::keyClick(navigation,Qt::Key_Return);
             QTRY_COMPARE(window.currentRoute().view,int(ViewIds::Overview));
-            auto* traffic=window.findChild<QToolButton*>("workspaceTraffic");
+            auto* traffic=window.findChild<QToolButton*>("workspaceRun");
             QVERIFY(traffic&&traffic->isVisible());
             traffic->setFocus();
             QTest::keyClick(traffic,Qt::Key_Space);
-            QCOMPARE(window.currentRoute(),workspaceRoute(WorkspaceArea::Proxy,WorkspacePage::Traffic));
+            QCOMPARE(window.currentRoute(),workspaceRoute(WorkspaceArea::Proxy,WorkspacePage::Run));
             window.setPage(7);
             QCOMPARE(content->x(),contentLeft);
             settings->click();
@@ -358,7 +358,7 @@ private slots:
         auto* navigation=window.findChild<QListWidget*>("navigation");
         auto* sidebar=window.findChild<QWidget*>("sidebar");
         QVERIFY(navigation && sidebar);
-        QCOMPARE(navigation->count(),4);
+        QCOMPARE(navigation->count(),3);
         UiTheme::applyAppearance(Qt::ColorScheme::Light);
         for (int row=0;row<navigation->count();++row) {
             window.navigate(Route{navigation->item(row)->data(Qt::UserRole).toInt()});
@@ -735,8 +735,8 @@ private slots:
         QTemporaryDir dir; auto platform=std::make_shared<ReviewPlatform>(); AppController controller(dir.path(),true,nullptr,platform);
         QSignalSpy initialized(&controller,&AppController::initialized),operations(&controller,&AppController::operationFinished); controller.initialize(); QTRY_COMPARE(initialized.size(),1);
         MainWindow window(&controller); window.show();
-        auto* navigation=window.findChild<QListWidget*>("navigation"); QCOMPARE(navigation->count(),4);
-        for (int row=0;row<4;++row) QCOMPARE(navigation->item(row)->text(),QStringList({"总览","配置","规则","数据"})[row]);
+        auto* navigation=window.findChild<QListWidget*>("navigation"); QCOMPARE(navigation->count(),3);
+        for (int row=0;row<3;++row) QCOMPARE(navigation->item(row)->text(),QStringList({"总览","配置","数据"})[row]);
         const auto navRow=[navigation](int view) {
             for (int row=0;row<navigation->count();++row)
                 if (navigation->item(row)->data(Qt::UserRole).toInt()==view) return row;
@@ -802,7 +802,7 @@ private slots:
         save(&window,"proxy-logs-empty");
         clickNavigation(1); QCOMPARE(window.currentRoute().view,int(ViewIds::Profiles)); QCOMPARE(window.page(),profilesPage);
         window.setPage(rulesPage); QCOMPARE(window.currentRoute().view,int(ViewIds::Rules));
-        window.findChild<QToolButton*>("workspaceTraffic")->click();
+        window.navigate(workspaceRoute(WorkspaceArea::Proxy,WorkspacePage::Traffic));
         QCOMPARE(window.currentRoute(),workspaceRoute(WorkspaceArea::Proxy,WorkspacePage::Traffic)); QCOMPARE(window.page(),dataPage);
         window.setPage(logsPage); QCOMPARE(window.currentRoute().view,int(ViewIds::Data)); QCOMPARE(window.currentRoute().tab,int(ViewIds::DataTab::Logs));
         settingsNav->click(); QCOMPARE(window.currentRoute().view,int(ViewIds::Settings)); QCOMPARE(window.page(),settingsPage); QVERIFY(settingsNav->isChecked()); QCOMPARE(navigation->currentRow(),-1);

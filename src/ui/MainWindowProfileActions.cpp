@@ -103,6 +103,15 @@ void MainWindow::showProfileMenu(const QString& id, const QPoint& globalPoint) {
             else controller_->activateProfile(id);
         });
     }
+    // 规则跟订阅走：从这个订阅直接打开它自己的分流规则（隧道配置没有代理规则）。
+    bool wireGuardProfile = false;
+    for (const auto& tunnel : controller_->wireGuardProfiles())
+        if (tunnel.id == id) { wireGuardProfile = true; break; }
+    if (!wireGuardProfile) {
+        auto* rules = menu->addAction(QStringLiteral("编辑分流规则…"));
+        rules->setObjectName("profileRulesAction");
+        connect(rules, &QAction::triggered, this, [this, id] { openProfileTask(id, "rules"); });
+    }
     if (remote) {
         auto* share = menu->addAction("分享配置…");
         connect(share, &QAction::triggered, this, [this, id] {

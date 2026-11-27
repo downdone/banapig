@@ -314,11 +314,9 @@ private slots:
         auto* proxyChoice=window.findChild<QToolButton*>("proxyWorkspaceChoice");
         auto* tunnelChoice=window.findChild<QToolButton*>("tunnelWorkspaceChoice");
         auto* workMembers=window.findChild<QToolButton*>("workspaceMembers");
-        auto* workTraffic=window.findChild<QToolButton*>("workspaceTraffic");
-        auto* workLogs=window.findChild<QToolButton*>("workspaceLogs");
         auto* fold=window.findChild<QToolButton*>("toggleSidebar");
         auto* workPeers=window.findChild<QTableWidget*>("workspaceTunnelPeers");
-        QVERIFY(proxyChoice&&tunnelChoice&&workMembers&&workTraffic&&workLogs&&fold&&workPeers);
+        QVERIFY(proxyChoice&&tunnelChoice&&workMembers&&fold&&workPeers);
         QSignalSpy navigatedWithoutOperations(&controller,&AppController::operationStarted);
         auto& observed=const_cast<AppState&>(controller.state());
         const auto originalCore=observed.core;
@@ -393,24 +391,24 @@ private slots:
         QVERIFY(!nodesPage->isVisible()&&nodeList->isVisible());
         QCOMPARE(nodeSearch->text(),QString("东京"));
         searchToggle->click();
-        workTraffic->click();
+        window.navigate(workspaceRoute(WorkspaceArea::Proxy,WorkspacePage::Traffic));
         QVERIFY(window.findChild<QWidget*>("mihomoTrafficSection")->isVisible());
         QVERIFY(!window.findChild<QLabel*>("wireGuardTraffic")->isVisible());
         tunnelChoice->click();
         QCOMPARE(window.currentRoute(),workspaceRoute(WorkspaceArea::Tunnel,WorkspacePage::Run));
-        workTraffic->click();
+        window.navigate(workspaceRoute(WorkspaceArea::Tunnel,WorkspacePage::Traffic));
         QVERIFY(window.findChild<QLabel*>("wireGuardTraffic")->isVisible());
         QVERIFY(!window.findChild<QWidget*>("mihomoTrafficSection")->isVisible());
         QVERIFY(!window.findChild<QLabel*>("windowsDirectTraffic")->isVisible());
         controller.diagnostics()->append("wireguard","tunnel work area fixture");
         controller.diagnostics()->append("core","proxy work area fixture");
-        workLogs->click();
+        window.navigate(workspaceRoute(WorkspaceArea::Tunnel,WorkspacePage::Logs));
         auto* workLog=window.findChild<QPlainTextEdit*>("logView");
         QTRY_VERIFY(workLog->toPlainText().contains("tunnel work area fixture"));
         QVERIFY(!workLog->toPlainText().contains("proxy work area fixture"));
         proxyChoice->click();
         QCOMPARE(window.currentRoute(),workspaceRoute(WorkspaceArea::Proxy,WorkspacePage::Run));
-        workLogs->click();
+        window.navigate(workspaceRoute(WorkspaceArea::Proxy,WorkspacePage::Logs));
         QTRY_VERIFY(workLog->toPlainText().contains("proxy work area fixture"));
         QVERIFY(!workLog->toPlainText().contains("tunnel work area fixture"));
         QCOMPARE(navigatedWithoutOperations.size(),0);
@@ -948,7 +946,7 @@ private slots:
         QTest::mouseClick(qobject_cast<ProfileCardWidget*>(list->indexWidget(remoteIndex))->button(ProfileCardWidget::Action::Menu),Qt::LeftButton);
         auto* menu = window.findChild<QMenu*>("profileContextMenu"); QVERIFY(menu);
         QCOMPARE(menu->property("profileKind").toString(), QString("remote"));
-        QCOMPARE(menu->actions().size(), 6); // includes keyboard-accessible use
+        QCOMPARE(menu->actions().size(), 7); // includes keyboard-accessible use and the per-profile rules entry
         menu->hide();
         menu->actions().first()->trigger();
         auto* workspace = window.findChild<TaskWorkspace*>("taskWorkspace"); QVERIFY(workspace);
@@ -989,7 +987,7 @@ private slots:
         workspace->findChild<QPushButton*>("taskBack")->click();
         QTest::mouseClick(qobject_cast<ProfileCardWidget*>(list->indexWidget(localIndex))->button(ProfileCardWidget::Action::Menu),Qt::LeftButton);
         QCOMPARE(menu->property("profileKind").toString(), QString("local"));
-        QCOMPARE(menu->actions().size(), 4); // three actions and separator
+        QCOMPARE(menu->actions().size(), 5); // three actions, separator and the per-profile rules entry
         menu->hide();
         menu->actions().at(1)->trigger();
         QTRY_VERIFY(workspace->context().endsWith(":source"));
@@ -1527,10 +1525,10 @@ private slots:
             return -1;
         };
         // 列表承载页面级目的地；工作区四项仍由分段器下的快捷链接承担。
-        QCOMPARE(navigation->count(),4);  // 设置改为左下角齿轮
+        QCOMPARE(navigation->count(),3);  // 设置改为左下角齿轮
         QCOMPARE(navigation->item(navRow(ViewIds::Overview))->text(),QString("总览"));
         QCOMPARE(navigation->item(navRow(ViewIds::Profiles))->text(),QString("配置"));
-        QCOMPARE(navigation->item(navRow(ViewIds::Rules))->text(),QString("规则"));
+        QCOMPARE(navRow(ViewIds::Rules),-1);  // 规则从订阅右键进入，不占列表项
         QCOMPARE(navigation->item(navRow(ViewIds::Data))->text(),QString("数据"));
         QVERIFY(settingsNav->isChecked() == false || true);  // 设置不在列表：由齿轮入口承担
         // 一级文字与正文同档（高于二级 10.5pt 的观感要求由同一 bodyFont 保证），选中 DemiBold。
@@ -1553,7 +1551,9 @@ private slots:
         };
         uniqueHighlight(ViewIds::Overview);
         uniqueHighlight(ViewIds::Profiles);
-        uniqueHighlight(ViewIds::Rules);
+        // 规则不再是一级入口：导航到规则页时列表无高亮。
+        window.navigate(Route{ViewIds::Rules}); QCoreApplication::processEvents();
+        QVERIFY(activeRows().isEmpty());
         uniqueHighlight(ViewIds::Data);
         // 设置不再占用列表项：列表无高亮、齿轮选中。
         window.navigate(Route{ViewIds::Settings}); QCoreApplication::processEvents();
@@ -1585,7 +1585,7 @@ private slots:
         QVERIFY(!mlash::test::requireChild<QToolButton>(&window,"workspaceMembers")->isChecked());
         QVERIFY(!settingsNav->isChecked());
         // 图标档位：分段器与四链接统一 16，设置齿轮保持 18。
-        for (const auto* name:{"proxyWorkspaceChoice","tunnelWorkspaceChoice","workspaceRun","workspaceMembers","workspaceTraffic","workspaceLogs"}) {
+        for (const auto* name:{"proxyWorkspaceChoice","tunnelWorkspaceChoice","workspaceRun","workspaceMembers"}) {
             auto* button=mlash::test::requireChild<QToolButton>(&window,name);
             QCOMPARE(button->iconSize(),QSize(16,16));
         }
@@ -1629,17 +1629,20 @@ private slots:
                 if (navigation->item(row)->data(Qt::UserRole).toInt()==view) return row;
             return -1;
         };
-        QCOMPARE(navigation->count(),4);  // 设置改为左下角齿轮
+        QCOMPARE(navigation->count(),3);  // 设置改为左下角齿轮
         const auto clickNav=[&](int view) {
             if (navRow(view)<0) { settingsNav->click(); QCoreApplication::processEvents(); return; }
             QTest::mouseClick(navigation->viewport(),Qt::LeftButton,{},navigation->visualItemRect(navigation->item(navRow(view))).center());
             QCoreApplication::processEvents();
         };
         // 五个页面项 + 工作区「运行」链接 + 隧道分段（D1 落运行页）= 七个视图各一次点击可达。
-        for (const int view:{ViewIds::Overview,ViewIds::Profiles,ViewIds::Rules,ViewIds::Data}) {
+        for (const int view:{ViewIds::Overview,ViewIds::Profiles,ViewIds::Data}) {
             clickNav(view);
             QCOMPARE(window.currentRoute().view,view);
         }
+        window.navigate(Route{ViewIds::Rules}); QCoreApplication::processEvents();
+        QCOMPARE(window.currentRoute().view,int(ViewIds::Rules));
+        QCOMPARE(navigation->currentRow(),-1);  // 规则不占列表项
         clickNav(ViewIds::Settings);  // 左下角齿轮
         QCOMPARE(window.currentRoute().view,int(ViewIds::Settings));
         clickNav(ViewIds::Overview);
@@ -1673,7 +1676,7 @@ private slots:
         QCOMPARE(fromLegacyPage(4).area,WorkspaceArea::Global);
         // 设置齿轮与列表项选中态一致（点齿轮高亮列表项，点列表项点亮齿轮）。
         window.setPage(3); QCoreApplication::processEvents();
-        QCOMPARE(navigation->currentRow(),navRow(ViewIds::Rules));
+        QCOMPARE(navigation->currentRow(),-1);
         settingsNav->click(); QCoreApplication::processEvents();
         QCOMPARE(navigation->currentRow(),-1);
         QVERIFY(settingsNav->isChecked());
@@ -2354,7 +2357,7 @@ private slots:
         QVERIFY(sidebar && navigation); QCOMPARE(sidebar->width(),200);
         const auto firstNav=navigation->visualItemRect(navigation->item(0));
         const auto secondNav=navigation->visualItemRect(navigation->item(1));
-        QCOMPARE(navigation->count(),4);  // 设置改为左下角齿轮
+        QCOMPARE(navigation->count(),3);  // 设置改为左下角齿轮
         QCOMPARE(firstNav.height(),38);
         QCOMPARE(secondNav.x(),firstNav.x());
         QCOMPARE(secondNav.width(),firstNav.width());
@@ -3377,7 +3380,7 @@ private slots:
         QTest::mouseClick(qobject_cast<ProfileCardWidget*>(cards->indexWidget(index))->button(ProfileCardWidget::Action::Menu),Qt::LeftButton);
         auto* localMenu=window.findChild<QMenu*>("profileContextMenu"); QVERIFY(localMenu);
         QCOMPARE(localMenu->property("profileKind").toString(),QString("local"));
-        QCOMPARE(localMenu->actions().size(),5);
+        QCOMPARE(localMenu->actions().size(),6); // 含订阅规则入口
         localMenu->hide(); localMenu->actions().at(1)->trigger();
         auto* sourceEditor=window.findChild<QDialog*>("profilePolicyDialog"); QVERIFY(sourceEditor);
         QCOMPARE(sourceEditor->findChild<QLineEdit*>("profileEditSource")->text(),p.source);
@@ -4138,11 +4141,12 @@ private slots:
         QTest::mouseClick(qobject_cast<ProfileCardWidget*>(cards->indexWidget(index))->button(ProfileCardWidget::Action::Menu),Qt::LeftButton);
         auto* menu=window.findChild<QMenu*>("profileContextMenu"); QVERIFY(menu);
         QCOMPARE(menu->property("contextProfileId").toString(),p.id);
-        QCOMPARE(menu->actions().size(),6);
+        QCOMPARE(menu->actions().size(),7); // 含订阅规则入口
         QStringList labels; for (const auto* action:menu->actions()) if (!action->isSeparator()) labels.append(action->text());
-        QCOMPARE(labels,QStringList({"编辑配置内容","编辑来源与更新","使用此配置","分享配置…","删除配置…"}));
+        QCOMPARE(labels,QStringList({"编辑配置内容","编辑来源与更新","使用此配置","编辑分流规则…","分享配置…","删除配置…"}));
         QVERIFY(!labels.join(' ').contains("刷新"));
-        QVERIFY(!labels.join(' ').contains("规则"));
+        // 规则入口现在直接放在订阅菜单里（规则跟订阅走）。
+        QVERIFY(labels.join(' ').contains("编辑分流规则"));
         menu->hide();
         QSignalSpy exited(&controller,&AppController::exitReady); controller.requestExit(); QTRY_COMPARE(exited.size(),1);
     }
