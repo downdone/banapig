@@ -584,7 +584,7 @@ QWidget* MainWindow::overviewPage() {
         data.sampledAt=controller_->trafficSampledAt();
         trafficPanel->setData(data);
     };
-    const auto refresh=[this,proxy,tunnel,refreshTraffic] {
+    const auto refresh=[this,proxy,tunnel] {
         const auto& app=controller_->state();
         const auto links=controller_->linkStates();
         const auto applyStatus=[](QLabel* dot,QLabel* text,const OverviewStatus& status) {
@@ -661,7 +661,6 @@ QWidget* MainWindow::overviewPage() {
         applyAlert(tunnel,overviewTunnelAlert(findLink(links,LinkKind::Tunnel),seen));
         const bool idle=!app.busy&&!app.exiting&&!app.readOnly;
         for (auto* button:{proxy.action,tunnel.action}) if (button->isEnabled()!=idle) button->setEnabled(idle);
-        refreshTraffic();
     };
     connect(controller_,&AppController::stateChanged,page,refresh);
     connect(controller_,&AppController::profilesChanged,page,refresh);
@@ -678,6 +677,9 @@ QWidget* MainWindow::overviewPage() {
         tunnel.action->setIcon(UiIcons::icon(UiIcons::Glyph::ChevronRight,UiTheme::Secondary));
         refresh();
     });
+    // 复核③：序列只由真实采样 tick 追加。首帧只同步一次只读快照（此时尚无样本，
+    // 不会产生伪样本）；stateChanged / displayRouteChanged 只刷新文字与状态，不碰序列。
+    refreshTraffic();
     refresh();
     return page;
 }

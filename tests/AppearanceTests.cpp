@@ -538,8 +538,22 @@ private slots:
         raw.proxy=TrafficProxySample{true,4096,16384};
         raw.tunnel.peers={{1,8192,4096}};
         controller.applyTrafficSampleForTests(raw,now.addSecs(4));
+        QCoreApplication::processEvents();
+        const int afterTick=panel->sampleCount(TrafficLink::Proxy);
+        QVERIFY(afterTick>proxySamples);
+        // 复核③：非采样信号不得追加伪样本——路由切换与状态变化只刷新展示。
         window.navigate(Route{ViewIds::Overview}); QCoreApplication::processEvents();
-        QVERIFY(panel->sampleCount(TrafficLink::Proxy)>proxySamples);
+        QCOMPARE(panel->sampleCount(TrafficLink::Proxy),afterTick);
+        emit controller.stateChanged(); QCoreApplication::processEvents();
+        QCOMPARE(panel->sampleCount(TrafficLink::Proxy),afterTick);
+        window.navigate(Route{ViewIds::Settings}); window.navigate(Route{ViewIds::Overview});
+        QCoreApplication::processEvents();
+        QCOMPARE(panel->sampleCount(TrafficLink::Proxy),afterTick);
+        // 只有真实采样 tick 才增加序列样本。
+        raw.proxy=TrafficProxySample{true,8192,32768};
+        controller.applyTrafficSampleForTests(raw,now.addSecs(6));
+        QCoreApplication::processEvents();
+        QCOMPARE(panel->sampleCount(TrafficLink::Proxy),afterTick+1);
         QVERIFY(panel->hasSeries(TrafficLink::Tunnel));
         QCOMPARE(operations.size(),0);
     }
