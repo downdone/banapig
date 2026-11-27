@@ -655,6 +655,11 @@ void EngineTests::downloadPolicyRouteAndProtection() {
     AppController controller(data.path(), true, nullptr, platform); QSignalSpy initialized(&controller, &AppController::initialized), finished(&controller, &AppController::operationFinished); controller.initialize(); QTRY_COMPARE(initialized.size(), 1);
     controller.importUrl("Must not fall back", QUrl("https://example.invalid/config"), policy); QTRY_COMPARE(finished.size(), 1); QVERIFY(!finished[0][0].toBool()); QCOMPARE(controller.profiles().size(), 1); QCOMPARE(controller.profiles()[0].candidate, profile.candidate); QCOMPARE(platform->writes, 0);
     controller.updateProfilePolicy(profile.id, false, 12, invalid); QTRY_COMPARE(finished.size(), 2); QVERIFY(!finished[1][0].toBool()); QCOMPARE(controller.profiles()[0].download.toJson(), policy.toJson());
+    // system/custom 路由不依赖应用内核：旧实现把所有非直连都当成 core。
+    DownloadPolicy proxyOnly; proxyOnly.route = "system"; proxyOnly.timeoutSeconds = 5;
+    controller.importUrl("System route", QUrl("https://example.invalid/config"), proxyOnly);
+    QTRY_COMPARE_WITH_TIMEOUT(finished.size(), 3, 15000); QVERIFY(!finished.last()[0].toBool());
+    QVERIFY2(!finished.last()[1].toString().contains("内核未启动"), qUtf8Printable(finished.last()[1].toString()));
 }
 void EngineTests::startupRouteRoundTripsAndLegacyFallsBack() {
     QTemporaryDir data; ProfileStore store(data.path(),createPlatformServices()); QVERIFY(store.load().result.ok);

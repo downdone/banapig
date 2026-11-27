@@ -242,7 +242,8 @@ void AppController::importNodeLinks(const QString& name,const QString& text) {
 }
 
 void AppController::downloadProfileSource(const Profile& profile, const QUrl& url, std::function<void(Result, QByteArray)> done) {
-    if (profile.download.route == "direct") { downloader_->download(url, std::move(done), profile.download); return; }
+    // 只有 core 路由需要应用内核；system/custom 由下载器自行处理代理。
+    if (profile.download.route != "core") { downloader_->download(url, std::move(done), profile.download); return; }
     if (!state_.ready || core_.processId() <= 0) { done(Result::fail("内核未启动，无法经应用内核下载；请先启动代理，或把下载路径改为「系统代理」/「自定义代理」"), {}); return; }
     const auto generation = state_.generation; const auto platform = platform_; const auto pid = core_.processId(); const int port = settings_.mixedPort;
     runTask(this, [platform, pid, port] { return platform->ownsTcpPort(pid, port); }, [this, profile, url, port, generation, done = std::move(done)](Result observed) mutable {
