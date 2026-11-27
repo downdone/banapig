@@ -399,26 +399,43 @@ private slots:
         QVERIFY(!nodesPage->isVisible()&&nodeList->isVisible());
         QCOMPARE(nodeSearch->text(),QString("东京"));
         searchToggle->click();
+        // W4：流量页已并入总览；代理/隧道两个旧入口都落到只读流量面板，旧分栏控件退役。
         window.navigate(workspaceRoute(WorkspaceArea::Proxy,WorkspacePage::Traffic));
-        QVERIFY(window.findChild<QWidget*>("mihomoTrafficSection")->isVisible());
-        QVERIFY(!window.findChild<QLabel*>("wireGuardTraffic")->isVisible());
+        QCOMPARE(window.currentRoute(),Route{ViewIds::Overview});
+        auto* trafficPanel=window.findChild<QWidget*>("overviewTrafficPanel");
+        QVERIFY(trafficPanel&&trafficPanel->isVisible());
+        auto* proxyRate=window.findChild<QLabel*>("trafficProxyRate");
+        auto* tunnelRate=window.findChild<QLabel*>("trafficTunnelRate");
+        QVERIFY(proxyRate&&tunnelRate);
+        QCOMPARE(window.findChild<QLabel*>("trafficProxyLegend")->text(),QString("本地代理"));
+        QCOMPARE(window.findChild<QLabel*>("trafficTunnelLegend")->text(),QString("分流隧道"));
+        // 只有本地代理在运行：两条速率序列独立，直连明确不计入。
+        QCOMPARE(proxyRate->text(),QString("—"));
+        QCOMPARE(tunnelRate->text(),QString("—"));
+        QCOMPARE(window.findChild<QLabel*>("overviewDirectStatus")->text(),QString("Windows 直连 · 系统选路 · 未统计"));
         tunnelChoice->click();
-        QCOMPARE(window.currentRoute(),workspaceRoute(WorkspaceArea::Tunnel,WorkspacePage::Run));
+        // 切回隧道区恢复该区最后停留的页面（前面停在 Peer 页），不是固定回运行页。
+        QCOMPARE(window.currentRoute(),workspaceRoute(WorkspaceArea::Tunnel,WorkspacePage::Members));
         window.navigate(workspaceRoute(WorkspaceArea::Tunnel,WorkspacePage::Traffic));
-        QVERIFY(window.findChild<QLabel*>("wireGuardTraffic")->isVisible());
-        QVERIFY(!window.findChild<QWidget*>("mihomoTrafficSection")->isVisible());
-        QVERIFY(!window.findChild<QLabel*>("windowsDirectTraffic")->isVisible());
+        // 隧道工作区的流量入口同样归到总览：两条序列都保留，不是二选一。
+        QCOMPARE(window.currentRoute(),Route{ViewIds::Overview});
+        QVERIFY(trafficPanel->isVisible());
+        QVERIFY(window.findChild<QLabel*>("trafficProxyLegend")->isVisible());
+        QVERIFY(window.findChild<QLabel*>("trafficTunnelLegend")->isVisible());
         controller.diagnostics()->append("wireguard","tunnel work area fixture");
         controller.diagnostics()->append("core","proxy work area fixture");
+        // W3：两个工作区各有独立日志页：隧道页是 tunnelLogView，代理页才是 logView。
         window.navigate(workspaceRoute(WorkspaceArea::Tunnel,WorkspacePage::Logs));
-        auto* workLog=window.findChild<QPlainTextEdit*>("logView");
-        QTRY_VERIFY(workLog->toPlainText().contains("tunnel work area fixture"));
-        QVERIFY(!workLog->toPlainText().contains("proxy work area fixture"));
+        QCOMPARE(window.currentRoute(),workspaceRoute(WorkspaceArea::Tunnel,WorkspacePage::Logs));
+        auto* tunnelLog=mlash::test::requireChild<QPlainTextEdit>(&window,"tunnelLogView");
+        QTRY_VERIFY(tunnelLog->toPlainText().contains("tunnel work area fixture"));
+        QVERIFY(!tunnelLog->toPlainText().contains("proxy work area fixture"));
         proxyChoice->click();
         QCOMPARE(window.currentRoute(),workspaceRoute(WorkspaceArea::Proxy,WorkspacePage::Run));
         window.navigate(workspaceRoute(WorkspaceArea::Proxy,WorkspacePage::Logs));
-        QTRY_VERIFY(workLog->toPlainText().contains("proxy work area fixture"));
-        QVERIFY(!workLog->toPlainText().contains("tunnel work area fixture"));
+        auto* proxyLog=mlash::test::requireChild<QPlainTextEdit>(&window,"logView");
+        QTRY_VERIFY(proxyLog->toPlainText().contains("proxy work area fixture"));
+        QVERIFY(!proxyLog->toPlainText().contains("tunnel work area fixture"));
         QCOMPARE(navigatedWithoutOperations.size(),0);
         window.setPage(1);
         fold->click();
@@ -427,7 +444,8 @@ private slots:
         QCOMPARE(proxyChoice->property("observedStatus").toString(),QString("运行中"));
         QVERIFY(capture("workspace-folded"));
         QTest::keyClick(proxyChoice,Qt::Key_Down);
-        QCOMPARE(window.currentRoute(),workspaceRoute(WorkspaceArea::Tunnel,WorkspacePage::Run));
+        // 键盘切换工作区同样恢复到该区最后停留的页面（此前是隧道日志页）。
+        QCOMPARE(window.currentRoute(),workspaceRoute(WorkspaceArea::Tunnel,WorkspacePage::Logs));
         fold->click();
         QCOMPARE(contentSurface->x(),edge);
         if (!output.isEmpty()) {
@@ -619,11 +637,11 @@ private slots:
         auto* capability=window.findChild<QLabel*>("wireGuardServiceCapability");
         QTRY_VERIFY(capability->text().startsWith("WireGuard ·")&&!capability->text().contains("正在读取"));
         if (!output.isEmpty()) QVERIFY(window.grab().save(output+"/wireguard-service.png"));
-        window.setPage(5);
-        auto* levels=window.findChild<QComboBox*>("logLevelFilter");
-        auto* logs=window.findChild<QPlainTextEdit*>("logView");
-        QVERIFY(levels&&logs);
-        levels->setCurrentIndex(levels->findData("wireguard"));
+        window.navigate(workspaceRoute(WorkspaceArea::Tunnel,WorkspacePage::Logs));
+        auto* levels=mlash::test::requireChild<QComboBox>(&window,"tunnelLogLevelFilter");
+        auto* logs=mlash::test::requireChild<QPlainTextEdit>(&window,"tunnelLogView");
+        // 隧道日志页只显示 WireGuard 来源，级别默认「全部」；应用来源的无关行不得混入。
+        QCOMPARE(levels->currentData().toString(),QString("all"));
         controller.diagnostics()->append("app","unrelated fixture");
         controller.diagnostics()->append("wireguard","tunnel fixture");
         QTRY_VERIFY(logs->toPlainText().contains("tunnel fixture"));
