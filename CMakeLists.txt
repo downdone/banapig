@@ -239,7 +239,7 @@ add_executable(mlash_domain_contract_tests tests/DomainContractTests.cpp)
     add_test(NAME wireguard_profile_tests COMMAND mlash_tests wireGuardConfigurationValidation wireGuardImportAndEncryptedCandidate wireGuardWindowsStorage wireGuardPreviewBindsInput wireGuardClientLeaseAndCleanup
         -o "${CMAKE_BINARY_DIR}/wireguard-profile-tests.xml,xml")
     set_tests_properties(wireguard_profile_tests PROPERTIES TIMEOUT 30 LABELS "integration")
-    set_tests_properties(engine PROPERTIES TIMEOUT 90 ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+    set_tests_properties(engine PROPERTIES TIMEOUT 180 ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
     add_executable(mlash_ui_model_tests tests/UiModelTests.cpp src/ui/ProxyTableModel.h src/ui/ProxyTableModel.cpp)
     target_link_libraries(mlash_ui_model_tests PRIVATE Qt6::Core Qt6::Gui Qt6::Test)
     target_include_directories(mlash_ui_model_tests PRIVATE src)

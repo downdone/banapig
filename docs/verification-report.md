@@ -1,5 +1,18 @@
 # 验证报告
 
+## 工作区页面重构 · W1 基础层（2026-11-27）
+
+- 新增 8 个工作区独立视图（ProxyNodes / ProxyProfiles / ProxyConnections / ProxyTests / ProxyLogs /
+  TunnelPeers / TunnelProfiles / TunnelLogs），`Count=15`；`Data` 保留为影子视图到 W3 末。
+- 路由真值表：标题/副标题/键/旧整数映射/可路由约束全部补齐；新视图无区域后缀时按视图恢复 area。
+- 8 个占位页按视图号加入 `pages_` 并绑定对应 ContainerIds；W2/W3 用真实页面替换。
+- 门禁：`feature_outline`、`container_binding` 0 findings；路由往返与旧入口契约用例通过。
+- `engine` 测试超时 90s→180s（用例增长后贴近上限）。
+
+**环境说明**：本机常驻 Clash/mihomo 占用大量回环端口，全量 ctest 中依赖 mock TCP/端口绑定的用例
+（ui_interactions、workflow_depth、engine 下载、outbound、website 等）出现批量 flaky；同一用例单独运行可通过。
+正式验收需在安静环境用 `scripts/test.ps1`（含首轮失败复测）复跑；W1 的路由/门禁/绑定证据独立于该 flaky。
+
 ## 全局行高阶梯（2026-11-27）
 
 行高收敛为唯一五级：**24 分区 / 28 密集 / 32 控件 / 36 标准行 / 42 顶栏**，删除 30/34/38。
