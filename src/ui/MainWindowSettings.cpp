@@ -78,7 +78,13 @@ void MainWindow::commitInstantSettings() {
     next.restoreProxy=restoreProxy_->isChecked(); next.lightweight=lightweight_->isChecked();
     next.startupPage=startupPage_->currentData().toInt();
         // 只在启动页真正变化时写入路由键：否则 unchanged 判断会被新增字段打破，触发多余的一次应用。
-        if (next.startupPage != current.startupPage) { if (const auto key=routeKey(fromLegacyPage(next.startupPage)); !key.isEmpty()) next.startupRoute=key; } next.trayClick=trayClick_->currentData().toString();
+        if (next.startupPage != current.startupPage) {
+            // 启动页下拉的 0 号是"总览"，旧整数 0 却是首页：显式映射，避免选总览后重启落首页。
+            Route startup = fromLegacyPage(next.startupPage);
+            if (next.startupPage == 0) startup = Route{ViewIds::Overview};
+            else if (next.startupPage == 2) startup = Route{ViewIds::ProxyNodes, kNoCategory, HomeAnchor::Control, -1, WorkspaceArea::Proxy};
+            if (const auto key=routeKey(startup); !key.isEmpty()) next.startupRoute=key;
+        } next.trayClick=trayClick_->currentData().toString();
     next.appearance=appearance_->currentData().toString(); next.textScale=textScale_->currentData().toInt(); next.windowChrome=windowChrome_->currentData().toString();
     const bool unchanged=next.autoStart==current.autoStart&&next.silentStart==current.silentStart&&next.startCore==current.startCore&&next.restoreProxy==current.restoreProxy&&next.lightweight==current.lightweight&&next.startupPage==current.startupPage&&next.trayClick==current.trayClick&&next.appearance==current.appearance&&next.textScale==current.textScale&&next.windowChrome==current.windowChrome&&next.testUrl==current.testUrl;
     if (unchanged) return;
