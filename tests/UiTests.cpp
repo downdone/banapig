@@ -21,6 +21,7 @@
 #include "ui/PrototypeUi.h"
 #include "ui/ProfileRowModel.h"
 #include "ui/ProfileCardWidget.h"
+#include "ui/ProfileCardList.h"
 #include "ui/TaskWorkspace.h"
 #include "ui/SettingsSearch.h"
 #include "ui/ViewIds.h"
@@ -4520,6 +4521,46 @@ private slots:
         QTest::qWait(20);
         QCOMPARE(UiIcons::cacheGeneration(), afterStop);
         UiIcons::Testing::clear();
+    }
+
+    // W2：两个配置页共用的卡片网格只呈现调用方给的数据集。
+    // 组件自己绝不把代理与隧道两个数据源合并，页面才因此互不串数据。
+    void profileCardListShowsOnlyTheGivenDataset() {
+        ProfileCardList list;
+        list.resize(900,480);
+        list.show();
+        QCoreApplication::processEvents();
+        auto* view = mlash::test::requireChild<QListView>(&list,"profileCardList");
+        auto* model = list.model(); QVERIFY(model);
+        QCOMPARE(view->model(),model);
+
+        Profile proxy; proxy.id="proxy-1"; proxy.name="订阅甲"; proxy.sourceType="url";
+        proxy.source="https://example.test/a"; proxy.active="v1"; proxy.candidate="v1";
+        Profile local=proxy; local.id="proxy-2"; local.name="本地 YAML"; local.sourceType="file";
+        local.source="/tmp/local.yaml";
+        WireGuardProfile tunnel; tunnel.id="tunnel-1"; tunnel.name="隧道甲";
+        tunnel.active="v1"; tunnel.candidate="v1";
+        tunnel.summary=QJsonObject{{"peer_count",2}};
+
+        list.setProfiles({proxy,local},{});
+        QCOMPARE(model->rowCount(),2);
+        for (int row=0;row<2;++row)
+            QVERIFY(model->index(row,0).data(ProfileRowModel::Kind).toString()!="wireguard");
+        QVERIFY(model->index(0,0).data(ProfileRowModel::ProfileId).toString()!="tunnel-1");
+
+        // 只喂隧道数据时，代理数据集必须完全消失（不残留上一批行）。
+        list.setProfiles({},{tunnel});
+        QCOMPARE(model->rowCount(),1);
+        QCOMPARE(model->index(0,0).data(ProfileRowModel::Kind).toString(),QString("wireguard"));
+        QCOMPARE(model->index(0,0).data(ProfileRowModel::ProfileId).toString(),QString("tunnel-1"));
+
+        // 返回列表时按 ID 恢复选择与滚动位置，而不是退回第一行。
+        list.setProfiles({proxy,local},{});
+        list.select("proxy-2");
+        QCOMPARE(list.currentId(),QString("proxy-2"));
+        list.view()->verticalScrollBar()->setValue(0);
+        list.setProfiles({proxy,local},{});
+        QCOMPARE(list.currentId(),QString("proxy-2"));
     }
 };
 QTEST_MAIN(UiTests)

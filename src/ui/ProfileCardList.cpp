@@ -1,0 +1,318 @@
+#include "ProfileCardList.h"
+
+#include "ProfileCardWidget.h"
+#include "UiTheme.h"
+#include "ViewIds.h"
+#include "WindowUiFactories.h"
+#include <QApplication>
+#include <QDebug>
+#include <QLabel>
+#include <QListView>
+#include <QPainter>
+#include <QScrollBar>
+#include <QShortcut>
+#include <QStyle>
+#include <QStyledItemDelegate>
+#include <QTimer>
+#include <QVBoxLayout>
+#include <algorithm>
+
+namespace mlash {
+namespace {
+// 卡片网格的几何代理：paint 为空，卡片控件由 setIndexWidget 负责绘制。
+class ProfileCardCell final : public QStyledItemDelegate {
+public:
+    using QStyledItemDelegate::QStyledItemDelegate;
+    bool setColumnSizes(int width,QList<int> heights) {
+        if (width_==width && heights_==heights) return false;
+        width_=width;
+        heights_=std::move(heights);
+        return true;
+    }
+    QSize sizeHint(const QStyleOptionViewItem&,const QModelIndex& index) const override {
+        const auto* list=qobject_cast<const QListView*>(parent());
+        if (list && list->gridSize().isValid()) return list->gridSize();
+        return {width_,heights_.value(index.row(),ProfileCardWidget::CellHeight)};
+    }
+    void paint(QPainter*,const QStyleOptionViewItem&,const QModelIndex&) const override {}
+private:
+    int width_=320;
+    QList<int> heights_;
+};
+}
+
+ProfileCardList::ProfileCardList(QWidget* parent) : QWidget(parent) {
+    setObjectName("profileCardGrid");
+    auto* layout = new QVBoxLayout(this);
+    layout->setContentsMargins(0,0,0,0);
+    layout->setSpacing(0);
+
+    model_ = new ProfileRowModel(this);
+    model_->setObjectName("profileCardRows");
+    list_ = new QListView(this);
+    list_->setObjectName("profileCardList");
+    list_->setModel(model_);
+    list_->setItemDelegate(new ProfileCardCell(list_));
+    list_->setFrameShape(QFrame::NoFrame);
+    list_->setEditTriggers(QAbstractItemView::NoEditTriggers);
+    list_->setSelectionMode(QAbstractItemView::ExtendedSelection);
+    list_->setSelectionBehavior(QAbstractItemView::SelectRows);
+    list_->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+    list_->setVerticalScrollMode(QAbstractItemView::ScrollPerPixel);
+    list_->setViewMode(QListView::IconMode);
+    list_->setFlow(QListView::LeftToRight);
+    list_->setWrapping(true);
+    list_->setResizeMode(QListView::Adjust);
+    list_->setMovement(QListView::Static);
+    list_->setSpacing(0);
+    list_->setUniformItemSizes(true);
+    list_->setGridSize(QSize(320,ProfileCardWidget::CellHeight));
+    list_->setMouseTracking(true);
+    layout->addWidget(list_,1);
+    WindowParts::emptyState(list_,capabilities_.emptyText,true);
+
+    using Action = ProfileCardWidget::Action;
+    connect(model_,&QAbstractItemModel::modelReset,this,[this] {
+        rebuildCards();
+        if (auto* label=view()->findChild<QLabel*>("emptyState"))
+            label->setVisible(model_->rowCount()==0);
+        emit rowCountChanged(model_->rowCount());
+    });
+    connect(model_,&QAbstractItemModel::dataChanged,this,[this](const QModelIndex& first,const QModelIndex& last) {
+        for (int row=first.row();row<=last.row();++row) syncCard(model_->index(row,0));
+    });
+    connect(list_->selectionModel(),&QItemSelectionModel::selectionChanged,this,
+            [this](const QItemSelection& selected,const QItemSelection& deselected) {
+        for (const auto& index:deselected.indexes())
+            if (auto* card=qobject_cast<ProfileCardWidget*>(list_->indexWidget(index))) card->setSelected(false);
+        for (const auto& index:selected.indexes())
+            if (auto* card=qobject_cast<ProfileCardWidget*>(list_->indexWidget(index))) card->setSelected(true);
+    });
+    connect(qApp,&QApplication::focusChanged,this,[this](QWidget*,QWidget* focused) {
+        const auto* card=focused?qobject_cast<ProfileCardWidget*>(focused->parentWidget()):nullptr;
+        if (!card || card->parentWidget()!=list_->viewport()) return;
+        for (int row=0;row<model_->rowCount();++row) {
+            const auto index=model_->index(row,0);
+            if (list_->indexWidget(index)!=card) continue;
+            list_->selectionModel()->setCurrentIndex(index,QItemSelectionModel::NoUpdate);
+            list_->scrollTo(index);
+            break;
+        }
+    });
+    // 单击卡片主体与回车都进入配置详情；菜单/刷新按钮各自吞掉自己的点击。
+    connect(list_,&QListView::clicked,this,[this](const QModelIndex& index) {
+        if (QApplication::keyboardModifiers() & (Qt::ControlModifier | Qt::ShiftModifier)) return;
+        const auto id=idAt(index);
+        if (!id.isEmpty()) emit openRequested(id);
+    });
+    connect(list_,&QAbstractItemView::activated,this,[this](const QModelIndex& index) {
+        const auto id=idAt(index);
+        if (!id.isEmpty()) emit openRequested(id);
+    });
+    list_->setContextMenuPolicy(Qt::CustomContextMenu);
+    connect(list_,&QWidget::customContextMenuRequested,this,[this](const QPoint& point) {
+        const auto index=list_->indexAt(point);
+        if (!index.isValid() || !ProfileCardWidget::surfaceRect(list_->visualRect(index)).contains(point)) return;
+        list_->setCurrentIndex(index);
+        emitMenuFor(index,list_->viewport()->mapToGlobal(point));
+    });
+    for (const auto& key : {QKeySequence(Qt::Key_Menu), QKeySequence(Qt::SHIFT | Qt::Key_F10)}) {
+        auto* shortcut = new QShortcut(key, list_);
+        shortcut->setContext(Qt::WidgetWithChildrenShortcut);
+        connect(shortcut,&QShortcut::activated,this,[this] {
+            const auto index=list_->currentIndex();
+            if (!index.isValid()) return;
+            emitMenuFor(index,list_->viewport()->mapToGlobal(list_->visualRect(index).center()));
+        });
+    }
+    auto* refresh = new QShortcut(QKeySequence(Qt::Key_F5), list_);
+    refresh->setContext(Qt::WidgetWithChildrenShortcut);
+    connect(refresh,&QShortcut::activated,this,[this] {
+        if (!capabilities_.refresh) return;
+        const auto index=list_->currentIndex();
+        if (index.isValid() && index.data(ProfileRowModel::CanRefresh).toBool()) emit refreshRequested(idAt(index));
+    });
+    for (const auto key : {Qt::Key_V,Qt::Key_A}) {
+        auto* review = new QShortcut(QKeySequence(Qt::CTRL | Qt::SHIFT | key),list_);
+        review->setContext(Qt::WidgetWithChildrenShortcut);
+        connect(review,&QShortcut::activated,this,[this] {
+            if (!capabilities_.reviewUpdate) return;
+            const auto index=list_->currentIndex();
+            if (index.isValid() && index.data(ProfileRowModel::HasCandidate).toBool()) emit reviewUpdateRequested(idAt(index));
+        });
+    }
+    connect(UiTheme::notifier(),&UiTheme::AppearanceNotifier::changed,this,&ProfileCardList::refreshLayout);
+}
+
+void ProfileCardList::setCapabilities(const Capabilities& capabilities) {
+    capabilities_=capabilities;
+    if (!capabilities_.accessibleName.isEmpty()) {
+        list_->setAccessibleName(capabilities_.accessibleName);
+        list_->setAccessibleDescription(capabilities_.accessibleName);
+    }
+    if (auto* label=list_->findChild<QLabel*>("emptyState")) {
+        label->setText(capabilities_.emptyText);
+        label->setVisible(model_->rowCount()==0);
+    }
+    refreshLayout();
+}
+
+void ProfileCardList::setProfiles(QVector<Profile> profiles, QVector<WireGuardProfile> tunnels) {
+    const auto selected=currentId();
+    const int scroll=scrollPosition();
+    model_->setProfiles(std::move(profiles),std::move(tunnels));
+    if (!selected.isEmpty()) select(selected);
+    restoreScroll(scroll);
+    refreshLayout();
+}
+
+void ProfileCardList::setState(const QString& activeId, bool ready) {
+    model_->setState(activeId,ready);
+}
+
+void ProfileCardList::setWireGuardState(const QString& runningId) {
+    model_->setWireGuardState(runningId);
+}
+
+void ProfileCardList::setWritable(bool writable) {
+    writable_=writable;
+    syncWritability();
+}
+
+QString ProfileCardList::currentId() const {
+    return list_ && list_->currentIndex().isValid() ? idAt(list_->currentIndex()) : QString();
+}
+
+QStringList ProfileCardList::selectedIds() const {
+    QStringList ids;
+    if (list_ && list_->selectionModel())
+        for (const auto& index : list_->selectionModel()->selectedRows()) ids.append(idAt(index));
+    return ids;
+}
+
+void ProfileCardList::select(const QString& id) {
+    if (!list_ || id.isEmpty()) return;
+    for (int row=0;row<model_->rowCount();++row) {
+        const auto index=model_->index(row,0);
+        if (idAt(index)!=id) continue;
+        list_->setCurrentIndex(index);
+        list_->scrollTo(index,QAbstractItemView::EnsureVisible);
+        return;
+    }
+}
+
+int ProfileCardList::scrollPosition() const {
+    return list_ && list_->verticalScrollBar() ? list_->verticalScrollBar()->value() : 0;
+}
+
+void ProfileCardList::restoreScroll(int position) {
+    if (!list_ || !list_->verticalScrollBar()) return;
+    list_->verticalScrollBar()->setValue(position);
+    QTimer::singleShot(0,this,[this,position] {
+        if (list_ && list_->verticalScrollBar()) list_->verticalScrollBar()->setValue(position);
+    });
+}
+
+void ProfileCardList::refreshLayout() {
+    if (!list_) return;
+    // 两种状态都预留滚动条宽度，增删卡片时列宽不跳。
+    const int scrollbar=list_->style()->pixelMetric(QStyle::PM_ScrollBarExtent,nullptr,list_);
+    const int available=qMax(1,list_->maximumViewportSize().width()-scrollbar-2);
+    QList<ProfileCardWidget*> cards;
+    for (int row=0;row<model_->rowCount();++row) {
+        auto* card=qobject_cast<ProfileCardWidget*>(list_->indexWidget(model_->index(row,0)));
+        if (card) cards.append(card);
+    }
+    const auto computeExtra=[&cards](int width) {
+        int extra=0;
+        for (auto* card:cards) extra=qMax(extra,card->extraTextHeight(width));
+        return extra;
+    };
+    const int minimumCellWidth=288;
+    int width=available>=2*minimumCellWidth?available/2:available;
+    // 双列会让每张卡都变高时退回整行，避免为了列数牺牲可读性。
+    if (width!=available && (computeExtra(width)>72 ||
+        std::any_of(cards.cbegin(),cards.cend(),[width](const auto* card) {
+            return width<card->minimumWidthForMetadata();
+        }))) width=available;
+    const bool single=width==available;
+    const int base=ProfileCardWidget::cellHeightForWidth(width);
+    int height=base;
+    QList<int> columnHeights;
+    for (auto* card:cards) {
+        const int cardHeight=qMax(base,card->fitText(width));
+        height=qMax(height,cardHeight);
+        if (single) columnHeights.append(cardHeight);
+    }
+    const auto mode=single?QListView::ListMode:QListView::IconMode;
+    if (list_->viewMode()!=mode) {
+        list_->setViewMode(mode);
+        list_->setFlow(single?QListView::TopToBottom:QListView::LeftToRight);
+        list_->setWrapping(!single);
+        list_->setUniformItemSizes(!single);
+    }
+    const QSize size=single?QSize():QSize(width,height);
+    if (list_->gridSize() != size) list_->setGridSize(size);
+    auto* delegate=static_cast<ProfileCardCell*>(list_->itemDelegate());
+    if (delegate->setColumnSizes(width,std::move(columnHeights)) && single)
+        QMetaObject::invokeMethod(list_,&QListView::doItemsLayout,Qt::QueuedConnection);
+}
+
+void ProfileCardList::rebuildCards() {
+    using Action = ProfileCardWidget::Action;
+    for (int row=0;row<model_->rowCount();++row) {
+        const QPersistentModelIndex index=model_->index(row,0);
+        auto* card=new ProfileCardWidget;
+        list_->setIndexWidget(index,card);
+        syncCard(index);
+        connect(card,&ProfileCardWidget::actionRequested,this,[this,index,card](Action action) {
+            if (!index.isValid()) return;
+            const auto id=idAt(index);
+            list_->setCurrentIndex(index);
+            switch (action) {
+            case Action::Menu: {
+                auto* button=card->button(action);
+                emitMenuFor(index,button->mapToGlobal(QPoint(0,button->height())));
+                break;
+            }
+            case Action::ReviewUpdate:
+                if (capabilities_.reviewUpdate && index.data(ProfileRowModel::HasCandidate).toBool())
+                    emit reviewUpdateRequested(id);
+                break;
+            case Action::Open:
+                emit openRequested(id);
+                break;
+            case Action::Refresh:
+                if (capabilities_.refresh && writable_ && index.data(ProfileRowModel::CanRefresh).toBool())
+                    emit refreshRequested(id);
+                break;
+            }
+        });
+    }
+    syncWritability();
+}
+
+void ProfileCardList::syncCard(const QModelIndex& index) {
+    if (auto* card=qobject_cast<ProfileCardWidget*>(list_->indexWidget(index))) {
+        card->setProfile(index);
+        card->setWritable(writable_);
+        card->setSelected(list_->selectionModel()->isSelected(index));
+    }
+}
+
+void ProfileCardList::syncWritability() {
+    for (int row=0;row<model_->rowCount();++row)
+        if (auto* card=qobject_cast<ProfileCardWidget*>(list_->indexWidget(model_->index(row,0))))
+            card->setWritable(writable_);
+}
+
+QString ProfileCardList::idAt(const QModelIndex& index) const {
+    return index.isValid() ? index.data(ProfileRowModel::ProfileId).toString() : QString();
+}
+
+void ProfileCardList::emitMenuFor(const QModelIndex& index, const QPoint& globalPoint) {
+    const auto id=idAt(index);
+    if (!id.isEmpty()) emit menuRequested(id,globalPoint);
+}
+
+} // namespace mlash
