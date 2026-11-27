@@ -3517,3 +3517,13 @@ Windows 10/11 干净部署、真实代理/PAC 与冲突恢复、强杀恢复、�
 `architecture_metrics` 基线相应上调并登记为**已知债务**：
 `controller_signals 21→22`、`controller_private_prototypes 57→66`、`files_over_600_lines 2→3`；
 后续拆分批次应优先回落这些指标。
+
+### 最终验收（2026-11-28）
+
+- 全量 CTest：**116/116 通过**（525.70 s），包含 workspace_pages_ui、overview_traffic_tests、
+  traffic_ledger(_store)_tests 与全部 Python 门禁。
+- 便携包：`dist/Mlash-1.23.0-windows-x64-portable.zip`，sha256
+  `218cf51f7485299002628a3505062c095438f2791f096c86ee85ce5df3bb1fc9`；smoke exit=0，17 张截图已刷新。
+- 节点/Peer 已是独立页面（容器绑定到真实页）；`view:profiles@tunnel`→TunnelProfiles；总览样本只由真实采样 tick 追加。
+- 剩余已知项：首页不可见时代理采样退到 15s 健康检查 tick；日志"离开即停流"仍无可观测 getter；
+  功能映射 RESERVED 与部分基线债务待后续清理。
