@@ -223,7 +223,8 @@ MainWindow::MainWindow(AppController* controller, QWidget* parent) : QMainWindow
     pageGroupTitle->setAccessibleName(QStringLiteral("页面"));
     sideLayout->addWidget(pageGroupTitle);
     navigation_ = new QListWidget(sidebar); navigation_->setVerticalScrollMode(QAbstractItemView::ScrollPerPixel); navigation_->setObjectName("navigation");
-    const QList<int> pageOrder{ViewIds::Overview,ViewIds::Profiles,ViewIds::Rules,ViewIds::Data,ViewIds::Settings};
+    // 设置保留左下角齿轮入口（用户 2026-11-27 决定），一级列表只放四个页面。
+    const QList<int> pageOrder{ViewIds::Overview,ViewIds::Profiles,ViewIds::Rules,ViewIds::Data};
     for (const int view:pageOrder) navigation_->addItem(ViewIds::title(view));
     navigation_->setItemDelegate(new SidebarNavigationDelegate(navigation_));
     navigation_->setViewMode(QListView::ListMode);

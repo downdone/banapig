@@ -257,7 +257,7 @@ private slots:
         QTest::keyClick(navigation,Qt::Key_Return);
         QTRY_COMPARE(window.currentRoute().view,int(ViewIds::Profiles));
         settings->click();
-        QCOMPARE(navigation->currentRow(),navRow(ViewIds::Settings));
+        QCOMPARE(navigation->currentRow(),-1);
         auto* about=window.findChild<QPushButton*>("settingsAboutRow");
         QVERIFY(about);
         about->click();
@@ -358,7 +358,7 @@ private slots:
         auto* navigation=window.findChild<QListWidget*>("navigation");
         auto* sidebar=window.findChild<QWidget*>("sidebar");
         QVERIFY(navigation && sidebar);
-        QCOMPARE(navigation->count(),5);
+        QCOMPARE(navigation->count(),4);
         UiTheme::applyAppearance(Qt::ColorScheme::Light);
         for (int row=0;row<navigation->count();++row) {
             window.navigate(Route{navigation->item(row)->data(Qt::UserRole).toInt()});
@@ -735,8 +735,8 @@ private slots:
         QTemporaryDir dir; auto platform=std::make_shared<ReviewPlatform>(); AppController controller(dir.path(),true,nullptr,platform);
         QSignalSpy initialized(&controller,&AppController::initialized),operations(&controller,&AppController::operationFinished); controller.initialize(); QTRY_COMPARE(initialized.size(),1);
         MainWindow window(&controller); window.show();
-        auto* navigation=window.findChild<QListWidget*>("navigation"); QCOMPARE(navigation->count(),5);
-        for (int row=0;row<5;++row) QCOMPARE(navigation->item(row)->text(),QStringList({"总览","配置","规则","数据","设置"})[row]);
+        auto* navigation=window.findChild<QListWidget*>("navigation"); QCOMPARE(navigation->count(),4);
+        for (int row=0;row<4;++row) QCOMPARE(navigation->item(row)->text(),QStringList({"总览","配置","规则","数据"})[row]);
         const auto navRow=[navigation](int view) {
             for (int row=0;row<navigation->count();++row)
                 if (navigation->item(row)->data(Qt::UserRole).toInt()==view) return row;
@@ -805,7 +805,7 @@ private slots:
         window.findChild<QToolButton*>("workspaceTraffic")->click();
         QCOMPARE(window.currentRoute(),workspaceRoute(WorkspaceArea::Proxy,WorkspacePage::Traffic)); QCOMPARE(window.page(),dataPage);
         window.setPage(logsPage); QCOMPARE(window.currentRoute().view,int(ViewIds::Data)); QCOMPARE(window.currentRoute().tab,int(ViewIds::DataTab::Logs));
-        settingsNav->click(); QCOMPARE(window.currentRoute().view,int(ViewIds::Settings)); QCOMPARE(window.page(),settingsPage); QVERIFY(settingsNav->isChecked()); QCOMPARE(navigation->currentRow(),navRow(ViewIds::Settings));
+        settingsNav->click(); QCOMPARE(window.currentRoute().view,int(ViewIds::Settings)); QCOMPARE(window.page(),settingsPage); QVERIFY(settingsNav->isChecked()); QCOMPARE(navigation->currentRow(),-1);
         clickNavigation(0); QCOMPARE(window.page(),homePage); QVERIFY(!settingsNav->isChecked()); window.navigate(Route{ViewIds::Home});
         navigation->setFocus(); navigation->setCurrentRow(1); QTest::keyClick(navigation,Qt::Key_Return); QCOMPARE(window.currentRoute().view,int(ViewIds::Profiles)); window.navigate(Route{ViewIds::Home});
         // 首页空态由节点区引导；连接页按缺失条件只给一处空态动作。

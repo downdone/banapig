@@ -15,8 +15,8 @@
 
 ## 决定
 
-1. **一级入口收敛为 5 个视图**：总览、配置、规则、数据、设置。设置从底部齿轮升入列表（齿轮保留为快捷方式，二者选中同步）。工作区四链接保留为组内快捷方式，不再承担一级导航语义。
-2. **选中态唯一派生**：`MainWindow::activeNavigation(route)` 是唯一实现——`area != Global` 时高亮工作区组与对应链接，其余按 `view` 匹配列表项。删除 `Global Home/Data→Overview`、`Rules→Profiles` 的临时映射。
+1. **一级入口收敛为 4 个视图 + 左下角齿轮**：总览、配置、规则、数据；设置在左下角齿轮（2026-11-27 按用户要求回退：设置不进入一级列表，齿轮为唯一入口）。工作区四链接保留为组内快捷方式，不再承担一级导航语义。
+2. **选中态唯一派生**：`MainWindow::activeNavigation(route)` 是唯一实现——`area != Global` 时高亮工作区组与对应链接；`Settings` 点亮齿轮且列表无高亮；其余按 `view` 匹配列表项。删除 `Global Home/Data→Overview`、`Rules→Profiles` 的临时映射。
 3. **分段器语义**：点击代理/隧道 = 切换到该区并落到 `WorkspacePage::Run`；"回到该区上次页面"由「运行」链接承担。
 4. **路由归一化**：`Home` 恒属代理工作区、`Tunnel` 恒属隧道工作区。`fromLegacyPage`、`routeFromKey`、设置搜索与 `navigate()` 统一归一化；`routeKey` 只为 `Data` 输出区域后缀，使旧键 `view:home` / `view:tunnel` 继续稳定解析。
 5. **冒烟按路由键比较**：`SmokeRunner` 用 `routeKey()` 而不是结构体相等判断落点，区域归一化不再误报。

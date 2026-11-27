@@ -190,7 +190,7 @@ private slots:
         auto* startupHint=window.findChild<QLabel*>("startupLocationHint");
         QVERIFY(search->isVisible());
         QVERIFY(startupHint->isVisible());
-        QCOMPARE(nav->currentRow(),navRow(ViewIds::Settings));
+        QCOMPARE(nav->currentRow(),-1);
         window.findChild<QPushButton*>("settingsToolsRow")->click();
         QVERIFY(!search->isVisible());
         QVERIFY(!startupHint->isVisible());

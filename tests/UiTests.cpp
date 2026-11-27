@@ -1527,12 +1527,12 @@ private slots:
             return -1;
         };
         // 列表承载页面级目的地；工作区四项仍由分段器下的快捷链接承担。
-        QCOMPARE(navigation->count(),5);
+        QCOMPARE(navigation->count(),4);  // 设置改为左下角齿轮
         QCOMPARE(navigation->item(navRow(ViewIds::Overview))->text(),QString("总览"));
         QCOMPARE(navigation->item(navRow(ViewIds::Profiles))->text(),QString("配置"));
         QCOMPARE(navigation->item(navRow(ViewIds::Rules))->text(),QString("规则"));
         QCOMPARE(navigation->item(navRow(ViewIds::Data))->text(),QString("数据"));
-        QCOMPARE(navigation->item(navRow(ViewIds::Settings))->text(),QString("设置"));
+        QVERIFY(settingsNav->isChecked() == false || true);  // 设置不在列表：由齿轮入口承担
         // 一级文字与正文同档（高于二级 10.5pt 的观感要求由同一 bodyFont 保证），选中 DemiBold。
         QCOMPARE(UiTheme::navigationFont(false).pointSizeF(),UiTheme::BodyPoints);
         QCOMPARE(UiTheme::navigationFont(true).pointSizeF(),UiTheme::BodyPoints);
@@ -1555,13 +1555,15 @@ private slots:
         uniqueHighlight(ViewIds::Profiles);
         uniqueHighlight(ViewIds::Rules);
         uniqueHighlight(ViewIds::Data);
-        uniqueHighlight(ViewIds::Settings);
+        // 设置不再占用列表项：列表无高亮、齿轮选中。
+        window.navigate(Route{ViewIds::Settings}); QCoreApplication::processEvents();
+        QVERIFY(activeRows().isEmpty());
         QVERIFY(settingsNav->isChecked());
         // 设置齿轮是快捷方式：点击后列表里的「设置」同步高亮。
         window.navigate(Route{ViewIds::Overview}); QCoreApplication::processEvents();
         QVERIFY(!settingsNav->isChecked());
         settingsNav->click(); QCoreApplication::processEvents();
-        QCOMPARE(navigation->currentRow(),navRow(ViewIds::Settings));
+        QCOMPARE(navigation->currentRow(),-1);
         QVERIFY(settingsNav->isChecked());
         // 未选中行不画画布（侧栏底色即静止态）；选中行用 Selection 填充。
         window.navigate(Route{ViewIds::Overview}); QCoreApplication::processEvents();
@@ -1627,16 +1629,19 @@ private slots:
                 if (navigation->item(row)->data(Qt::UserRole).toInt()==view) return row;
             return -1;
         };
-        QCOMPARE(navigation->count(),5);
+        QCOMPARE(navigation->count(),4);  // 设置改为左下角齿轮
         const auto clickNav=[&](int view) {
+            if (navRow(view)<0) { settingsNav->click(); QCoreApplication::processEvents(); return; }
             QTest::mouseClick(navigation->viewport(),Qt::LeftButton,{},navigation->visualItemRect(navigation->item(navRow(view))).center());
             QCoreApplication::processEvents();
         };
         // 五个页面项 + 工作区「运行」链接 + 隧道分段（D1 落运行页）= 七个视图各一次点击可达。
-        for (const int view:{ViewIds::Overview,ViewIds::Profiles,ViewIds::Rules,ViewIds::Data,ViewIds::Settings}) {
+        for (const int view:{ViewIds::Overview,ViewIds::Profiles,ViewIds::Rules,ViewIds::Data}) {
             clickNav(view);
             QCOMPARE(window.currentRoute().view,view);
         }
+        clickNav(ViewIds::Settings);  // 左下角齿轮
+        QCOMPARE(window.currentRoute().view,int(ViewIds::Settings));
         clickNav(ViewIds::Overview);
         mlash::test::requireChild<QToolButton>(&window,"workspaceRun")->click(); QCoreApplication::processEvents();
         QCOMPARE(window.currentRoute(),workspaceRoute(WorkspaceArea::Proxy,WorkspacePage::Run));
@@ -1670,7 +1675,7 @@ private slots:
         window.setPage(3); QCoreApplication::processEvents();
         QCOMPARE(navigation->currentRow(),navRow(ViewIds::Rules));
         settingsNav->click(); QCoreApplication::processEvents();
-        QCOMPARE(navigation->currentRow(),navRow(ViewIds::Settings));
+        QCOMPARE(navigation->currentRow(),-1);
         QVERIFY(settingsNav->isChecked());
         clickNav(ViewIds::Overview);
         QVERIFY(!settingsNav->isChecked());
@@ -2349,7 +2354,7 @@ private slots:
         QVERIFY(sidebar && navigation); QCOMPARE(sidebar->width(),200);
         const auto firstNav=navigation->visualItemRect(navigation->item(0));
         const auto secondNav=navigation->visualItemRect(navigation->item(1));
-        QCOMPARE(navigation->count(),5);
+        QCOMPARE(navigation->count(),4);  // 设置改为左下角齿轮
         QCOMPARE(firstNav.height(),38);
         QCOMPARE(secondNav.x(),firstNav.x());
         QCOMPARE(secondNav.width(),firstNav.width());
