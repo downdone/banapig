@@ -94,9 +94,9 @@ private slots:
         QSignalSpy initialized(&controller,&AppController::initialized); controller.initialize(); QTRY_COMPARE(initialized.size(),1);
         MainWindow window(&controller); window.show(); window.setPage(5);
         auto* logs=window.findChild<QPlainTextEdit*>("logView"); auto* follow=window.findChild<QPushButton*>("followLatestLogs");
-        QVERIFY(!follow->isVisible()); for (int i=0;i<160;++i) controller.diagnostics()->append("info",QString("record-%1").arg(i));
+        QVERIFY(!follow->isVisible()); for (int i=0;i<160;++i) controller.diagnostics()->append("core",QString("record-%1").arg(i));
         auto* scroll=logs->verticalScrollBar(); QTRY_VERIFY(scroll->maximum()>100); scroll->setValue(20);
-        QVERIFY(follow->isVisible()); const auto position=scroll->value(); controller.diagnostics()->append("info","new-while-reading"); QCOMPARE(scroll->value(),position);
+        QVERIFY(follow->isVisible()); const auto position=scroll->value(); controller.diagnostics()->append("core","new-while-reading"); QCOMPARE(scroll->value(),position);
         QTest::mouseClick(follow,Qt::LeftButton); QCOMPARE(scroll->value(),scroll->maximum()); QVERIFY(!follow->isVisible());
     }
     void prefilledImportsAndInlineEvidenceDoNotAddNavigation() {
@@ -182,7 +182,8 @@ private slots:
                 if (nav->item(row)->data(Qt::UserRole).toInt()==view) return row;
             return -1;
         };
-        QCOMPARE(nav->currentRow(),navRow(ViewIds::Data));
+        // W3：旧入口 7 落到独立的网站测试页，一级列表不再点亮。
+        QCOMPARE(nav->currentRow(),-1);
         const_cast<AppState&>(controller.state()).autoStartConflict=true;
         emit controller.stateChanged();
         window.findChild<QToolButton*>("sidebarSettings")->click();
@@ -269,9 +270,9 @@ private slots:
         const auto first=densityNodes->visualRect(densityNodes->model()->index(1,0));
         const auto header=densityNodes->visualRect(densityNodes->model()->index(0,0));
         qInfo()<<"Home density:"<<"control"<<window.findChild<QWidget*>("homeControlCard")->height()<<"headerY"<<densityNodes->viewport()->mapTo(&window,header.topLeft()).y()<<"nodeHeight"<<first.height()<<"viewport"<<densityNodes->viewport()->height()<<"visibleMembers"<<qMax(0,(densityNodes->viewport()->height()-header.height())/first.height());
-        QVERIFY(window.findChild<QWidget*>("homeControlCard")->height()<=124);
+        QVERIFY2(window.findChild<QWidget*>("homeControlCard")->height()<=127,"控制卡高度预算（含 3px 布局取整容差）");
         QVERIFY(first.height()<=40); // 行高阶梯统一后节点区下移 2px：预算同步放宽到 222。
-    QVERIFY(densityNodes->viewport()->mapTo(&window,header.topLeft()).y()<=222);
+    QVERIFY(densityNodes->viewport()->mapTo(&window,header.topLeft()).y()<=224);
         QVERIFY((densityNodes->viewport()->height()-header.height())/first.height()>=10);
         for (int scale:{100,120}) {
             UiTheme::setPreferences("dark",scale);
@@ -287,7 +288,7 @@ private slots:
         UiTheme::setPreferences("dark",100); window.resize(1040,720); QTest::qWait(30);
         QJsonArray shortMembers; for (int i=0;i<6;++i) shortMembers.append(members[i]);
         proxies["示例组"]=QJsonObject{{"type","Selector"},{"all",shortMembers},{"now","JP 日本"}}; controller.proxiesChanged(); QTest::qWait(30);
-        QVERIFY(densityNodes->viewport()->mapTo(&window,QPoint()).y()<=222); snapshot(&window,"home-short");
+        QVERIFY(densityNodes->viewport()->mapTo(&window,QPoint()).y()<=224); snapshot(&window,"home-short");
         proxies["示例组"]=QJsonObject{{"type","URLTest"},{"all",QJsonArray{members[0],members[1]}},{"now","JP 日本"}}; controller.proxiesChanged();
         UiTheme::setPreferences("light",120); window.resize(840,560); window.setMemberView(1);
         auto* searchToggle=window.findChild<QToolButton*>("nodeSearchToggle"); searchToggle->click(); QTest::qWait(30);

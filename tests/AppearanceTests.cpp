@@ -358,7 +358,7 @@ private slots:
         auto* navigation=window.findChild<QListWidget*>("navigation");
         auto* sidebar=window.findChild<QWidget*>("sidebar");
         QVERIFY(navigation && sidebar);
-        QCOMPARE(navigation->count(),3);
+        QCOMPARE(navigation->count(),2);
         UiTheme::applyAppearance(Qt::ColorScheme::Light);
         for (int row=0;row<navigation->count();++row) {
             window.navigate(Route{navigation->item(row)->data(Qt::UserRole).toInt()});
@@ -512,7 +512,7 @@ private slots:
             auto* combo=window.findChild<QComboBox*>("startupPage"); combo->showPopup(); QTRY_VERIFY(combo->view()->isVisible()); QCOMPARE(combo->view()->window()->grab().toImage().pixelColor(0,0).alpha(),0); save(combo->view()->window(),scheme==Qt::ColorScheme::Dark?"combo-dark":"combo-light"); QTest::keyClick(combo->view(),Qt::Key_Escape); QTRY_VERIFY(!combo->view()->isVisible()); QCOMPARE(port->value(),draft);
         }
         window.setPage(5); auto* logs=window.findChild<QPlainTextEdit*>("logView");
-        for (int i=0;i<150;++i) controller.diagnostics()->append("info",QString("read-history-%1").arg(i));
+        for (int i=0;i<150;++i) controller.diagnostics()->append("core",QString("read-history-%1").arg(i));
         QTRY_VERIFY(logs->verticalScrollBar()->maximum()>10);
         auto cursor=logs->textCursor(); cursor.setPosition(20); cursor.setPosition(30,QTextCursor::KeepAnchor); logs->setTextCursor(cursor); logs->verticalScrollBar()->setValue(10); const auto selection=logs->textCursor().selectedText();
         for (const auto scheme:{Qt::ColorScheme::Light,Qt::ColorScheme::Dark}) { UiTheme::applyAppearance(scheme); QCoreApplication::processEvents(); QCOMPARE(logs->textCursor().selectedText(),selection); QCOMPARE(logs->verticalScrollBar()->value(),10); }
@@ -735,8 +735,10 @@ private slots:
         QTemporaryDir dir; auto platform=std::make_shared<ReviewPlatform>(); AppController controller(dir.path(),true,nullptr,platform);
         QSignalSpy initialized(&controller,&AppController::initialized),operations(&controller,&AppController::operationFinished); controller.initialize(); QTRY_COMPARE(initialized.size(),1);
         MainWindow window(&controller); window.show();
-        auto* navigation=window.findChild<QListWidget*>("navigation"); QCOMPARE(navigation->count(),3);
-        for (int row=0;row<3;++row) QCOMPARE(navigation->item(row)->text(),QStringList({"总览","配置","数据"})[row]);
+        auto* navigation=window.findChild<QListWidget*>("navigation");
+        // W3：Data 退役，一级列表只剩总览与配置。
+        QCOMPARE(navigation->count(),2);
+        for (int row=0;row<2;++row) QCOMPARE(navigation->item(row)->text(),QStringList({"总览","配置"})[row]);
         const auto navRow=[navigation](int view) {
             for (int row=0;row<navigation->count();++row)
                 if (navigation->item(row)->data(Qt::UserRole).toInt()==view) return row;
@@ -746,7 +748,7 @@ private slots:
         auto* settingsNav=window.findChild<QToolButton*>("sidebarSettings"); QVERIFY(settingsNav);
         // K1：侧栏条目存的是视图 ID，点击按视图导航；分区页签宿主已随顶栏删除。
         QVERIFY(!window.findChild<QTabBar*>("sectionNavigation"));
-        const int homePage=0, profilesPage=1, rulesPage=3, dataPage=4, logsPage=5, settingsPage=6;
+        const int homePage=0, profilesPage=1, rulesPage=3, logsPage=5, settingsPage=6;
         clickNavigation(0); QCOMPARE(window.currentRoute().view,int(ViewIds::Overview)); QCOMPARE(window.page(),homePage);
         QCOMPARE(window.findChild<QLabel*>("overviewProxyEndpoint")->text(),QString("未监听"));
         QCOMPARE(window.findChild<QLabel*>("overviewTunnelProfile")->text(),QString("还没有配置"));
@@ -790,17 +792,12 @@ private slots:
         QVERIFY(!runCard->isVisible()&&nodesPage->isVisible());
         QCOMPARE(window.currentRoute().area,WorkspaceArea::Proxy);
         QCOMPARE(window.currentRoute().anchor,HomeAnchor::Nodes);
-        auto route=workspaceRoute(WorkspaceArea::Proxy,WorkspacePage::Traffic);
-        window.navigate(route);
-        auto* trafficReason=window.findChild<QLabel*>("trafficNextReason");
-        QVERIFY(trafficReason->isVisible()&&trafficReason->alignment().testFlag(Qt::AlignLeft));
-        route.tab=int(ViewIds::DataTab::Connections);
-        window.navigate(route);
+        // W3：连接/网站测试/日志三个独立页的空态都贴着视口顶部（流量面板改由总览承载）。
+        window.navigate(Route{ViewIds::ProxyConnections,kNoCategory,HomeAnchor::Control,-1,WorkspaceArea::Proxy});
         auto* table=window.findChild<QTableView*>("connectionsTable");
         auto* connectionReason=table->findChild<QLabel*>("emptyState");
         QTRY_VERIFY(connectionReason->isVisible()&&connectionReason->y()<=16);
-        route.tab=int(ViewIds::DataTab::Tests);
-        window.navigate(route);
+        window.navigate(Route{ViewIds::ProxyTests,kNoCategory,HomeAnchor::Control,-1,WorkspaceArea::Proxy});
         auto* testReason=window.findChild<QLabel*>("websiteSetupReason");
         QVERIFY(testReason->isVisible()&&testReason->alignment().testFlag(Qt::AlignLeft));
         window.navigate(workspaceRoute(WorkspaceArea::Proxy,WorkspacePage::Logs));
@@ -809,9 +806,10 @@ private slots:
         save(&window,"proxy-logs-empty");
         clickNavigation(1); QCOMPARE(window.currentRoute().view,int(ViewIds::Profiles)); QCOMPARE(window.page(),profilesPage);
         window.setPage(rulesPage); QCOMPARE(window.currentRoute().view,int(ViewIds::Rules));
+        // W3：流量键落到总览（W4 接图表）；日志键落到代理日志页。
         window.navigate(workspaceRoute(WorkspaceArea::Proxy,WorkspacePage::Traffic));
-        QCOMPARE(window.currentRoute(),workspaceRoute(WorkspaceArea::Proxy,WorkspacePage::Traffic)); QCOMPARE(window.page(),dataPage);
-        window.setPage(logsPage); QCOMPARE(window.currentRoute().view,int(ViewIds::Data)); QCOMPARE(window.currentRoute().tab,int(ViewIds::DataTab::Logs));
+        QCOMPARE(window.currentRoute().view,int(ViewIds::Overview));
+        window.setPage(logsPage); QCOMPARE(window.currentRoute().view,int(ViewIds::ProxyLogs)); QCOMPARE(window.currentRoute().area,WorkspaceArea::Proxy);
         settingsNav->click(); QCOMPARE(window.currentRoute().view,int(ViewIds::Settings)); QCOMPARE(window.page(),settingsPage); QVERIFY(settingsNav->isChecked()); QCOMPARE(navigation->currentRow(),-1);
         clickNavigation(0); QCOMPARE(window.page(),homePage); QVERIFY(!settingsNav->isChecked()); window.navigate(Route{ViewIds::Home});
         navigation->setFocus(); navigation->setCurrentRow(1); QTest::keyClick(navigation,Qt::Key_Return); QCOMPARE(window.currentRoute().view,int(ViewIds::Profiles)); window.navigate(Route{ViewIds::Home});
