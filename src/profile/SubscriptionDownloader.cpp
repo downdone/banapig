@@ -147,8 +147,9 @@ void SubscriptionDownloader::fetch(const QUrl& url, int redirects, std::function
                 fetch(next, redirects + 1, std::move(done)); return;
             } else if (reply->error() != QNetworkReply::NoError || status < 200 || status >= 300) {
                 const QString cause = reply->errorString();
-                result = Result::fail(status > 0 ? QString("订阅下载失败 (HTTP %1)，检查网络与证书").arg(status)
-                                                 : QString("订阅下载失败（无响应：%1）").arg(cause));
+                const QString hint = policy_.route == "direct" ? QString("；如网络需要代理，请把下载路径改为「系统代理」或「自定义代理」") : QString();
+                result = Result::fail(status > 0 ? QString("订阅下载失败 (HTTP %1)，检查网络与证书%2").arg(status).arg(hint)
+                                                 : QString("订阅下载失败（无响应：%1）%2").arg(cause, hint));
             }
             else if (bytes->isEmpty()) result = Result::fail("订阅内容为空");
             if (result.ok) { result.data["subscription_info"] = SubscriptionInfo::parse(reply->rawHeader("subscription-userinfo")); result.data["response_host"]=url.host(); result.data["response_address"]=address.toString(); }

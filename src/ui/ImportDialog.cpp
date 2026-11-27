@@ -12,6 +12,9 @@
 #include <QPushButton>
 #include <QDialogButtonBox>
 #include <QCheckBox>
+#include <QToolButton>
+#include <QPlainTextEdit>
+#include <QButtonGroup>
 #include <QCloseEvent>
 #include <QFileDialog>
 #include <QFormLayout>
@@ -53,7 +56,47 @@ ImportDialog::ImportDialog(QWidget* parent) : TaskDialog(parent) {
     auto* fileRow = new QHBoxLayout; file_ = new QLineEdit; file_->setObjectName("subscriptionFile"); file_->setPlaceholderText("选择 YAML 或 WireGuard CONF"); file_->setClearButtonEnabled(true);
     fileRow->addWidget(file_, 1); auto* browse = WindowParts::button("浏览…"); browse->setAutoDefault(false); fileRow->addWidget(browse); fileLayout->addLayout(fileRow);
     connect(browse, &QPushButton::clicked, this, [this] { const auto path = QFileDialog::getOpenFileName(this, "选择配置", {}, "配置文件 (*.yaml *.yml *.conf)"); if (!path.isEmpty()) file_->setText(path); });
-    urlForm->addStretch(1); fileLayout->addStretch(1); tabs_->addTab(urlPage, "订阅链接"); tabs_->addTab(filePage, "配置文件"); links_=new NodeLinksEditor(nullptr); tabs_->addTab(links_,"节点链接"); static_cast<ImportSourceTabs*>(tabs_)->fitCurrent(); layout->addWidget(tabs_,0,Qt::AlignTop);
+    urlForm->addStretch(1); fileLayout->addStretch(1); tabs_->addTab(urlPage, "订阅链接"); tabs_->addTab(filePage, "配置文件"); links_=new NodeLinksEditor(nullptr); tabs_->addTab(links_,"节点链接");
+    // 显式类型：高级导入在 mihomo 与 WireGuard 之间切换；默认只显示 mihomo。
+    typeRow_ = new QWidget;
+    auto* typeLayout = new QHBoxLayout(typeRow_); typeLayout->setContentsMargins(0,0,0,0);
+    typeLayout->addWidget(new QLabel("类型"));
+    auto* mihomoType = new QToolButton; mihomoType->setObjectName("importTypeMihomo"); mihomoType->setText("Mihomo 订阅/配置");
+    mihomoType->setCheckable(true); mihomoType->setChecked(true); mihomoType->setAutoRaise(true);
+    auto* wireGuardType = new QToolButton; wireGuardType->setObjectName("importTypeWireGuard"); wireGuardType->setText("WireGuard 配置");
+    wireGuardType->setCheckable(true); wireGuardType->setAutoRaise(true);
+    auto* typeGroup = new QButtonGroup(this); typeGroup->setExclusive(true); typeGroup->addButton(mihomoType); typeGroup->addButton(wireGuardType);
+    typeLayout->addWidget(mihomoType); typeLayout->addWidget(wireGuardType); typeLayout->addStretch(1);
+    layout->insertWidget(1, typeRow_);
+    wireGuardPage_ = new QWidget; wireGuardPage_->setObjectName("importWireGuardPage");
+    auto* wgLayout = new QVBoxLayout(wireGuardPage_); wgLayout->setContentsMargins(0,0,0,0);
+    auto* wgForm = new QVBoxLayout;
+    wireGuardPaste_ = new QPlainTextEdit; wireGuardPaste_->setObjectName("wireGuardPaste"); wireGuardPaste_->setPlaceholderText("[Interface]\nPrivateKey = ...");
+    wireGuardPaste_->setMinimumHeight(UiTheme::linesHeight(UiTheme::bodyFont(), 4)); wgForm->addWidget(new QLabel("粘贴 WireGuard 配置")); wgForm->addWidget(wireGuardPaste_);
+    auto* fileRow2 = new QHBoxLayout; wireGuardFile_ = new QLineEdit; wireGuardFile_->setObjectName("wireGuardFile"); wireGuardFile_->setReadOnly(true); wireGuardFile_->setPlaceholderText("选择 .conf 文件");
+    auto* pick = WindowParts::button("选择…"); pick->setObjectName("wireGuardFileBrowse"); fileRow2->addWidget(wireGuardFile_,1); fileRow2->addWidget(pick);
+    wgForm->addLayout(fileRow2); wgLayout->addLayout(wgForm);
+    wireGuardHint_ = new QLabel("WireGuard 配置保存为隧道配置，不会创建 mihomo 订阅。"); wireGuardHint_->setProperty("secondary", true); wireGuardHint_->setWordWrap(true);
+    wgLayout->addWidget(wireGuardHint_); wireGuardPage_->hide();
+    layout->insertWidget(2, wireGuardPage_);
+    connect(pick, &QPushButton::clicked, this, [this] { const auto path = QFileDialog::getOpenFileName(this, "选择 WireGuard 配置", {}, "WireGuard 配置 (*.conf)"); if (!path.isEmpty()) { wireGuardFile_->setText(path); inputChanged(); } });
+    connect(wireGuardPaste_, &QPlainTextEdit::textChanged, this, &ImportDialog::inputChanged);
+    const auto applyType=[this,mihomoType,wireGuardType] {
+        wireGuardMode_ = wireGuardType->isChecked();
+        tabs_->setVisible(!wireGuardMode_);
+        if (auto* h = findChild<QLabel*>("importTypeHint")) h->setVisible(!wireGuardMode_);
+        wireGuardPage_->setVisible(wireGuardMode_);
+        if (wireGuardMode_) { download_->hide(); if (auto* adv = findChild<QWidget*>("importAdvanced")) adv->hide(); }
+        else if (auto* adv = findChild<QWidget*>("importAdvanced")) adv->show();
+        import_->setText(wireGuardMode_ ? "继续导入" : "确认导入");
+        inputChanged();
+    };
+    connect(mihomoType, &QToolButton::toggled, this, [applyType](bool) { applyType(); });
+    connect(wireGuardType, &QToolButton::toggled, this, [applyType](bool) { applyType(); });
+    typeRow_->hide();
+    auto* typeHint = new QLabel("URL 仅支持 mihomo 订阅；WireGuard 请选择 .conf 文件（会按内容自动识别）或使用首页的「粘贴 WireGuard 配置」。");
+    typeHint->setObjectName("importTypeHint"); typeHint->setProperty("secondary", true); typeHint->setWordWrap(true);
+    layout->insertWidget(layout->count() - 2, typeHint); static_cast<ImportSourceTabs*>(tabs_)->fitCurrent(); layout->addWidget(tabs_,0,Qt::AlignTop);
     auto* form = new QFormLayout; name_ = new QLineEdit; name_->setObjectName("subscriptionName"); name_->setMaxLength(120); name_->setPlaceholderText("可选，留空使用默认名称"); form->addRow("名称", name_); layout->addLayout(form);
     auto* advanced = WindowParts::button("下载设置"); advanced->setObjectName("importAdvanced"); advanced->setCheckable(true); advanced->setAutoDefault(false); layout->addWidget(advanced, 0, Qt::AlignLeft);
     download_ = new DownloadPolicyEditor; download_->hide(); layout->addWidget(download_); connect(advanced, &QPushButton::toggled, download_, &QWidget::setVisible);
@@ -76,6 +119,11 @@ bool ImportDialog::acceptsUrl(const QUrl& url) {
     return url.isValid() && (url.scheme()=="http" || url.scheme()=="https") &&
            !url.host().isEmpty() && url.userInfo().isEmpty() && !url.hasFragment();
 }
+void ImportDialog::enableWireGuardImport(std::function<void(const QString&,const QByteArray&)> handler) {
+    wireGuardHandler_ = std::move(handler);
+    if (typeRow_) typeRow_->setVisible(bool(wireGuardHandler_));
+}
+bool ImportDialog::isWireGuard() const { return wireGuardMode_; }
 bool ImportDialog::isUrl() const { return tabs_->currentIndex() == 0; }
 bool ImportDialog::isNodeLinks() const { return tabs_->currentIndex()==2; }
 void ImportDialog::bindController(AppController* controller) {
@@ -98,6 +146,17 @@ void ImportDialog::bindController(AppController* controller) {
     update();
 }
 void ImportDialog::accept() {
+    if (wireGuardMode_) {
+        if (!wireGuardHandler_) return;
+        const auto path = wireGuardFile_ ? wireGuardFile_->text().trimmed() : QString();
+        const QByteArray pasted = wireGuardPaste_ ? wireGuardPaste_->toPlainText().trimmed().toUtf8() : QByteArray();
+        if (path.isEmpty() && pasted.isEmpty()) return;
+        auto handler = wireGuardHandler_;
+        QDialog::accept();
+        if (handler) handler(path, pasted);
+        return;
+    }
+
     if (!controller_) { QDialog::accept(); return; }
     if (!import_->isEnabled()||pending_) return;
     pending_=true; failure_.clear();
@@ -130,6 +189,17 @@ void ImportDialog::setNodeLinks(const QString& text) { tabs_->setCurrentIndex(2)
 void ImportDialog::setProtocolSource(const QString& url,const QString& name) { setWindowTitle("确认链接订阅 · Mlash"); setSourceTab(true); url_->setText(url); name_->setText(name); rememberInputs(); auto* origin=new QLabel("网站请求添加来自 "+QUrl(url).host()+" 的订阅；只有点击“导入并校验”才会下载，不会自动启动或切换订阅。"); origin->setTextFormat(Qt::PlainText); origin->setWordWrap(true); qobject_cast<QVBoxLayout*>(tabs_->parentWidget()->layout())->insertWidget(0,origin); }
 QStringList ImportDialog::inputs() const { return {url_->text(),file_->text(),links_->text(),name_->text(),download_->userAgentEditor()->text()}; }
 void ImportDialog::validateInput() {
+    if (wireGuardMode_) {
+        const bool ready = wireGuardPaste_ && !wireGuardPaste_->toPlainText().trimmed().isEmpty();
+        const bool fileReady = wireGuardFile_ && !wireGuardFile_->text().trimmed().isEmpty();
+        import_->setEnabled(available_ && (ready || fileReady));
+        if (!wireGuardHandler_) { import_->setEnabled(false); wireGuardHint_->setText("未启用 WireGuard 导入。"); }
+        else if (!ready && !fileReady) wireGuardHint_->setText("粘贴 WireGuard 配置或选择 .conf 文件；保存为隧道配置。");
+        else wireGuardHint_->setText("WireGuard 配置保存为隧道配置，不会创建 mihomo 订阅。");
+        hint_->clear();
+        return;
+    }
+
     bool valid = !source().isEmpty(); QString hint;
     if (isNodeLinks()) { valid=links_->ready(); hint=valid?"检查已完成；导入后创建本地订阅快照，仍需明确使用。":"请先检查链接并确认节点预览。"; }
     else if (isUrl()) {

@@ -218,10 +218,10 @@ void MainWindow::openAdvancedImport() {
     if (profileImport_) { profileImport_->raise(); profileImport_->activateWindow(); return; }
     auto* dialog=new ImportDialog(this);
     dialog->setWindowTitle("高级新增配置 · Mlash");
-    auto* wireGuard = WindowParts::button("粘贴 WireGuard 配置…");
-    wireGuard->setObjectName("pasteWireGuardConfig");
-    dialog->layout()->addWidget(wireGuard);
-    connect(wireGuard,&QPushButton::clicked,this,[this,dialog] { dialog->close(); pasteWireGuard(); });
+    // 显式类型：在对话框内区分 mihomo 与 WireGuard，WireGuard 走既有预览/保存流程。
+    dialog->enableWireGuardImport([this](const QString& path, const QByteArray& pasted) {
+        reviewWireGuardImport(path, pasted);
+    });
     const auto text=quickImport_->text().trimmed();
     const auto source=classifyImport(text);
     if (!source.value.isEmpty()) dialog->setPrefill(source.value,source.remote);

@@ -12,8 +12,8 @@ public:
     explicit DownloadPolicyEditor(const DownloadPolicy& policy = {}, QWidget* parent = nullptr) : QWidget(parent) {
         auto* form = new QFormLayout(this); form->setContentsMargins(0, 0, 0, 0);
         route_ = new CompactComboBox; route_->setObjectName("downloadRoute");
-        route_->addItem("直连", "direct"); route_->addItem("经本地代理", "core");
-        route_->addItem("系统代理", "system"); route_->addItem("自定义代理", "custom");
+        route_->addItem("直连（不使用代理）", "direct"); route_->addItem("经应用内核（需先启动代理）", "core");
+        route_->addItem("系统代理（Windows 设置）", "system"); route_->addItem("自定义代理（主机与端口）", "custom");
         route_->setCurrentIndex(qMax(0, route_->findData(policy.route)));  // 未知 route 回落到第一项
         route_->setToolTip("直连会固定已校验的公网地址；代理路径把域名交给代理解析（HTTP 绝对 URI，HTTPS 走 CONNECT）。系统代理读取 Windows 代理设置。");
         form->addRow("下载路径", route_);
