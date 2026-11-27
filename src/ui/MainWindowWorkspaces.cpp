@@ -3,6 +3,7 @@
 #include "ElidedLabel.h"
 #include "ImportDialog.h"
 #include "OverviewProjection.h"
+#include "OverviewTrafficPanel.h"
 #include "StatusShape.h"
 #include "ViewIds.h"
 #include "WindowUiFactories.h"
@@ -422,7 +423,20 @@ void MainWindow::restoreWorkspaceBookmark(const WorkspaceBookmark& value) {
 QWidget* MainWindow::overviewPage() {
     auto* page=new QWidget;
     page->setObjectName("workspaceOverview");
-    auto* content=new QVBoxLayout(page);
+    // 总览是单一滚动仪表盘：840×560 由纵向滚动承载，永不横向滚动（§四.5）。
+    auto* pageLayout=new QVBoxLayout(page);
+    pageLayout->setContentsMargins(0,0,0,0);
+    pageLayout->setSpacing(0);
+    auto* scroll=new QScrollArea(page);
+    scroll->setObjectName("overviewScroll");
+    scroll->setWidgetResizable(true);
+    scroll->setFrameShape(QFrame::NoFrame);
+    scroll->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+    pageLayout->addWidget(scroll);
+    auto* surface=new QWidget;
+    surface->setObjectName("overviewSurface");
+    scroll->setWidget(surface);
+    auto* content=new QVBoxLayout(surface);
     content->setContentsMargins(0,0,0,0);
     content->setSpacing(UiTheme::PanelGap);
     auto* cards=new QHBoxLayout;
@@ -541,6 +555,10 @@ QWidget* MainWindow::overviewPage() {
         {"配置","分流网段","最近握手"},{"overviewTunnelProfile","overviewTunnelRoutes","overviewTunnelHandshake"});
     content->addLayout(cards);
     content->addSpacing(UiTheme::Spacing3);
+    // 流量区：代理与隧道两条独立序列（不求和），直连不计入；面板只读、不自建定时器。
+    auto* trafficPanel=new OverviewTrafficPanel;
+    content->addWidget(trafficPanel);
+    content->addSpacing(UiTheme::Spacing3);
     auto* footer=new QHBoxLayout;
     footer->setContentsMargins(UiTheme::Spacing3,0,UiTheme::Spacing3,0);
     auto* direct=new QLabel("Windows 直连 · 系统选路 · 未统计");
@@ -550,7 +568,26 @@ QWidget* MainWindow::overviewPage() {
     footer->addWidget(direct,1);
     content->addLayout(footer);
     content->addStretch(1);
-    const auto refresh=[this,proxy,tunnel] {
+    // 总览不驱动采样：数据只从控制器的账本/速率快照读取，离开总览后采样照常继续。
+    const auto refreshTraffic=[this,trafficPanel] {
+        OverviewTrafficPanel::Data data;
+        const auto& app=controller_->state();
+        const auto rates=controller_->trafficRates();
+        data.totals=controller_->trafficSnapshot();
+        data.proxyUpRate=rates.proxyUp;
+        data.proxyDownRate=rates.proxyDown;
+        data.tunnelUpRate=rates.tunnelUp;
+        data.tunnelDownRate=rates.tunnelDown;
+        data.proxyRateKnown=rates.proxyKnown;
+        data.tunnelRateKnown=rates.tunnelKnown;
+        // 空态区分「未启动」与「已启动但还没有采样」：只看链路运行态，不猜数据。
+        data.proxyRunning=app.core==CoreState::Running;
+        const auto link=controller_->tunnelLink();
+        data.tunnelRunning=link&&link->session==LinkSession::Running;
+        data.sampledAt=controller_->trafficSampledAt();
+        trafficPanel->setData(data);
+    };
+    const auto refresh=[this,proxy,tunnel,refreshTraffic] {
         const auto& app=controller_->state();
         const auto links=controller_->linkStates();
         const auto applyStatus=[](QLabel* dot,QLabel* text,const OverviewStatus& status) {
@@ -627,11 +664,14 @@ QWidget* MainWindow::overviewPage() {
         applyAlert(tunnel,overviewTunnelAlert(findLink(links,LinkKind::Tunnel),seen));
         const bool idle=!app.busy&&!app.exiting&&!app.readOnly;
         for (auto* button:{proxy.action,tunnel.action}) if (button->isEnabled()!=idle) button->setEnabled(idle);
+        refreshTraffic();
     };
     connect(controller_,&AppController::stateChanged,page,refresh);
     connect(controller_,&AppController::profilesChanged,page,refresh);
     connect(controller_,&AppController::proxiesChanged,page,refresh,Qt::QueuedConnection);
     connect(controller_,&AppController::wireGuardChanged,page,refresh);
+    // 采样不等总览可见：页面对控制器信号保持订阅，离开总览期间的样本照样进面板序列。
+    connect(controller_,&AppController::trafficChanged,page,refreshTraffic);
     connect(this,&MainWindow::displayRouteChanged,page,refresh);
     // 外观/DPR 变化时状态点需要按新 token 重绘：清掉状态缓存键后整页刷新。
     connect(UiTheme::notifier(),&UiTheme::AppearanceNotifier::changed,page,[this,proxy,tunnel,refresh] {

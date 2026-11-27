@@ -1,7 +1,9 @@
 #include "app/AppController.h"
+#include "app/AppControllerTraffic.h"
 #include "domain/Validation.h"
 #include "TestPorts.h"
 #include "ui/MainWindow.h"
+#include "ui/OverviewTrafficPanel.h"
 #include "ui/ProfileCardWidget.h"
 #include "ui/UiTheme.h"
 #include "ui/UiIcons.h"
@@ -39,6 +41,7 @@
 #include <QSpinBox>
 #include <QTemporaryDir>
 #include <QJsonDocument>
+#include <QJsonArray>
 #include <QCryptographicHash>
 #include <QScreen>
 #include <QAbstractItemView>
@@ -449,6 +452,98 @@ private slots:
         }
     }
 
+    // 总览装配：流量面板随采样信号刷新、空态/运行态可区分、只读、840×560 不横向滚动，
+    // 并证明离开总览后采样继续（面板不是采样的可见性门控）。
+    void overviewTrafficPanelIsWiredReadOnly() {
+        // 空态一：两条链路都没启动 → 「未启动」，且面板里没有任何可发命令的按钮。
+        {
+            QTemporaryDir emptyDir; auto emptyPlatform=std::make_shared<ReviewPlatform>();
+            AppController emptyController(emptyDir.path(),true,nullptr,emptyPlatform);
+            QSignalSpy emptyInit(&emptyController,&AppController::initialized);
+            emptyController.initialize(); QTRY_COMPARE(emptyInit.size(),1);
+            MainWindow emptyWindow(&emptyController); emptyWindow.resize(840,560); emptyWindow.show(); QTest::qWait(20);
+            emptyWindow.navigate(Route{ViewIds::Overview}); QCoreApplication::processEvents();
+            auto* emptyPanel=dynamic_cast<OverviewTrafficPanel*>(
+                emptyWindow.findChild<QFrame*>("overviewTrafficPanel"));
+            QVERIFY(emptyPanel);
+            QCOMPARE(emptyPanel->emptyState(),OverviewTrafficPanel::EmptyState::NotStarted);
+            QVERIFY(emptyPanel->findChild<QLabel*>("trafficEmptyState")->text().contains("启动"));
+            QVERIFY(emptyPanel->findChildren<QAbstractButton*>().isEmpty());
+        }
+        QTemporaryDir dir; auto platform=std::make_shared<ReviewPlatform>();
+        AppController controller(dir.path(),true,nullptr,platform);
+        // 运行中的隧道观测：tunnelLink() 必须投影为 Running，第二条序列才可能成立。
+        controller.configureWireGuardObservationForTests(QJsonObject{
+            {"active",true},{"cleanup_pending",false},{"phase",""},{"error",""},{"connect_block",""},
+            {"profile_id","tunnel-1"},{"dns_configured",false},{"mtu",1420},{"routes",QJsonArray{}},
+            {"observation",QJsonObject{{"peers",QJsonArray{QJsonObject{
+                {"peer_id",1},{"last_handshake","2026-11-25T00:00:00Z"},
+                {"rx_bytes","0"},{"tx_bytes","0"}}}}}}});
+        QSignalSpy initialized(&controller,&AppController::initialized);
+        QSignalSpy operations(&controller,&AppController::operationStarted);
+        controller.initialize(); QTRY_COMPARE(initialized.size(),1);
+        MainWindow window(&controller); window.resize(840,560); window.show(); QTest::qWait(30);
+        window.navigate(Route{ViewIds::Overview}); QCoreApplication::processEvents();
+        auto* panelFrame=window.findChild<QFrame*>("overviewTrafficPanel");
+        auto* scroll=window.findChild<QScrollArea*>("overviewScroll");
+        auto* panel=panelFrame?dynamic_cast<OverviewTrafficPanel*>(panelFrame):nullptr;
+        QVERIFY(panel&&scroll);
+        QVERIFY(panel->isVisible());
+        // 未启动（代理未运行、隧道运行中但还没有采样）：空态文案 + 不画曲线。
+        QCOMPARE(panel->emptyState(),OverviewTrafficPanel::EmptyState::AwaitingSample);
+        QVERIFY(panel->findChildren<QAbstractButton*>().isEmpty());
+        auto* empty=panel->findChild<QLabel*>("trafficEmptyState");
+        QVERIFY(empty&&empty->isVisible());
+        QVERIFY(empty->text().contains("等待"));
+        // 840×560：纵向滚动承载，横向既不滚动也不溢出。
+        QCOMPARE(scroll->horizontalScrollBar()->maximum(),0);
+        QVERIFY2(scroll->widget()->minimumSizeHint().width()<=scroll->viewport()->width(),
+                 qPrintable(QStringLiteral("surface min %1 > viewport %2")
+                     .arg(scroll->widget()->minimumSizeHint().width()).arg(scroll->viewport()->width())));
+        // 代理运行 + 两次采样：第一次只建基准（等待采样），第二次起两条序列各自出现。
+        auto& state=const_cast<AppState&>(controller.state());
+        state.core=CoreState::Running; state.ready=true;
+        emit controller.stateChanged();
+        QCoreApplication::processEvents();
+        QCOMPARE(panel->emptyState(),OverviewTrafficPanel::EmptyState::AwaitingSample);
+        QVERIFY(empty->text().contains("等待"));
+        QVERIFY(controller.tunnelLink().has_value());
+        QCOMPARE(controller.tunnelLink()->session,LinkSession::Running);
+        const auto now=QDateTime::currentDateTime();
+        TrafficRawSample raw;
+        raw.proxy=TrafficProxySample{true,1024,4096};
+        raw.tunnel.available=true;
+        raw.tunnel.peers={{1,2048,1024}};
+        controller.applyTrafficSampleForTests(raw,now);
+        QCoreApplication::processEvents();
+        QCOMPARE(panel->emptyState(),OverviewTrafficPanel::EmptyState::AwaitingSample);
+        raw.proxy=TrafficProxySample{true,2048,8192};
+        raw.tunnel.peers={{1,4096,2048}};
+        controller.applyTrafficSampleForTests(raw,now.addSecs(2));
+        QCoreApplication::processEvents();
+        QCOMPARE(panel->emptyState(),OverviewTrafficPanel::EmptyState::Ready);
+        QVERIFY(panel->hasSeries(TrafficLink::Proxy));
+        QVERIFY(panel->hasSeries(TrafficLink::Tunnel));
+        // 两条序列独立计账：代理与隧道各自累计，不存在合计数。
+        const auto snapshot=controller.trafficSnapshot();
+        QCOMPARE(snapshot.proxy.todayUp,2048LL);
+        QCOMPARE(snapshot.proxy.todayDown,8192LL);
+        QCOMPARE(snapshot.tunnel.todayDown,4096LL);
+        QCOMPARE(snapshot.tunnel.todayUp,2048LL);
+        QVERIFY(panel->findChild<QLabel*>("trafficProxyToday")->text().contains("今日"));
+        QCOMPARE(operations.size(),0);
+        // 离开总览后采样继续：样本与面板序列都不因可见性停止。
+        const int proxySamples=panel->sampleCount(TrafficLink::Proxy);
+        window.navigate(Route{ViewIds::Settings}); QCoreApplication::processEvents();
+        raw.proxy=TrafficProxySample{true,4096,16384};
+        raw.tunnel.peers={{1,8192,4096}};
+        controller.applyTrafficSampleForTests(raw,now.addSecs(4));
+        window.navigate(Route{ViewIds::Overview}); QCoreApplication::processEvents();
+        QVERIFY(panel->sampleCount(TrafficLink::Proxy)>proxySamples);
+        QVERIFY(panel->hasSeries(TrafficLink::Tunnel));
+        QCOMPARE(operations.size(),0);
+    }
+
     void semanticContrastAndArtwork() {
         for (const auto scheme:{Qt::ColorScheme::Light,Qt::ColorScheme::Dark}) for (bool high:{false,true}) {
             UiTheme::applyAppearance(scheme,high);
@@ -615,8 +710,9 @@ private slots:
                 save(&window,QString("%1-%2x%3-page-%4").arg(scheme==Qt::ColorScheme::Dark?"dark":"light").arg(size.width()).arg(size.height()).arg(page));
             }
             for (auto* scroll:window.findChildren<QScrollArea*>()) {
-                // The columns popup is sized on open and checked at 120% in the populated-page fixture.
-                if (scroll->objectName()=="connectionColumnScroll" && !scroll->isVisible()) continue;
+                // 只检查当前布局过的可见页面：隐藏页面的滚动范围来自上一次布局，
+                // 不能作为 840 宽度的证据（总览的可见宽度由专门用例覆盖）。
+                if (!scroll->isVisible()) continue;
                 QVERIFY2(scroll->horizontalScrollBar()->maximum()==0,qUtf8Printable(QString("%1 at %2: %3 px")
                     .arg(scroll->objectName()).arg(size.width()).arg(scroll->horizontalScrollBar()->maximum())));
             }
@@ -822,7 +918,8 @@ private slots:
         QCOMPARE(window.findChild<QLabel*>("overviewTunnelProfile")->text(),QString("还没有配置"));
         auto* overview=window.findChild<QWidget*>("workspaceOverview");
         auto* direct=overview->findChild<QLabel*>("overviewDirectStatus");
-        QTRY_VERIFY(direct->y()<overview->height()/2);
+        // 总览由纵向滚动承载：直连口径行仍在视口内可见。
+        QTRY_VERIFY(!direct->visibleRegion().isEmpty());
         save(&window,"overview-empty");
         auto* homeScroll=window.findChild<QScrollArea*>("homeScroll");
         auto* runCard=window.findChild<QWidget*>("homeControlCard");
