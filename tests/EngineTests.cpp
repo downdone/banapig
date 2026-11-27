@@ -397,6 +397,10 @@ void EngineTests::compatibilityReportNoSecrets() {
     QVERIFY(!result.result.ok); QCOMPARE(result.result.data.value("code").toString(), QString("YAML_SYNTAX")); QVERIFY(result.result.data.value("line").toInt() > 0); QVERIFY(!result.result.error.contains("private-token"));
     result = ConfigBuilder::build(minimalYaml() + "secret: private-password\nallow-lan: true\n", Settings{}, 19090, secret);
     QVERIFY(result.result.ok); QVERIFY(result.result.data.value("managed_fields").toArray().contains("secret")); QVERIFY(result.result.data.value("managed_fields").toArray().contains("allow-lan")); QVERIFY(!QJsonDocument(result.result.data).toJson().contains("private-password"));
+    // 常见 mihomo 顶层字段 ntp 不应被兼容性白名单拒绝。
+    result = ConfigBuilder::build(minimalYaml() + "ntp: {enable: true, server: time.example.com, port: 123}\n", Settings{}, 19090, secret);
+    QVERIFY2(result.result.ok, qUtf8Printable(result.result.error));
+    QVERIFY(result.yaml.contains("ntp:"));
     QTemporaryDir directory; auto platform = std::make_shared<MemoryPlatform>(); ProfileStore store(directory.path(), platform);
     Profile profile; profile.id = newId(); profile.name = "Report"; profile.sourceType = "file";
     auto prepared = store.prepare(profile, minimalYaml(), Settings{}, 19090, secret); QVERIFY(prepared.result.ok); QVERIFY(store.save(Settings{}, {prepared.profile}).ok);

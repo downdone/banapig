@@ -678,7 +678,7 @@ private slots:
 
         QSignalSpy imported(&controller,&AppController::operationFinished);
         input->setText("http://127.0.0.1:1/subscription?token=fixture-secret");
-        QCOMPARE(input->echoMode(),QLineEdit::Password);
+        QCOMPARE(input->echoMode(),QLineEdit::Normal);  // URL 明文可见
         QTest::keyClick(input,Qt::Key_Return);
         QTRY_COMPARE(imported.size(),1);
         QCOMPARE(qvariant_cast<OperationId>(imported.first()[2]),OperationId::ProfileImport);
@@ -3149,13 +3149,13 @@ private slots:
         ImportDialog dialog;
         auto* url = dialog.findChild<QLineEdit*>("subscriptionUrl"); auto* submit = dialog.findChild<QPushButton*>("importSubmit");
         QCOMPARE(dialog.findChild<QLabel*>("importHint")->textFormat(),Qt::PlainText);
-        QCOMPARE(url->echoMode(), QLineEdit::Password); QVERIFY(!submit->isEnabled());
+        QCOMPARE(url->echoMode(), QLineEdit::Normal); QVERIFY(!submit->isEnabled());  // 默认明文
         url->setText("invalid"); QVERIFY(!submit->isEnabled());
         url->setText("https://user:pass@example.test/sub"); QVERIFY(!submit->isEnabled());
         url->setText("https://example.test/sub#fragment"); QVERIFY(!submit->isEnabled());
         url->setText("https://example.test/sub?token=private"); QVERIFY(submit->isEnabled());
         dialog.findChild<QLineEdit*>("subscriptionName")->setText("  我的订阅  "); QCOMPARE(dialog.profileName(), QString("我的订阅"));
-        dialog.findChild<QCheckBox*>()->setChecked(true); QCOMPARE(url->echoMode(), QLineEdit::Normal);
+        dialog.findChild<QCheckBox*>()->setChecked(true); QCOMPARE(url->echoMode(), QLineEdit::Password);  // 勾选“隐藏地址”才打码
         dialog.findChild<QLineEdit*>("downloadUserAgent")->setText("无效代理头"); QVERIFY(!submit->isEnabled());
         dialog.setSourceTab(false); QVERIFY(!dialog.isUrl()); QVERIFY(!submit->isEnabled());
         dialog.findChild<QLineEdit*>("subscriptionFile")->setText("  C:/test/config.yaml  "); QVERIFY(submit->isEnabled()); QCOMPARE(dialog.source(), QString("C:/test/config.yaml"));

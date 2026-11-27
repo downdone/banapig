@@ -1,5 +1,33 @@
 # 验证报告
 
+## 订阅导入修复（2026-11-27）
+
+实测导入失败原因（`%LOCALAPPDATA%\Mlash\logs\app.log`）：
+
+```
+ntp：顶层字段尚未经过兼容性验证。核对字段拼写；移除该字段或使用不包含此能力的配置
+```
+
+订阅 YAML 含顶层 `ntp:` 字段，被 `ConfigBuilder` 的兼容性白名单拒绝。
+
+**修复**
+1. `ConfigBuilder` 白名单加入 `ntp`（`src/profile/ConfigBuilder.cpp`），并新增用例：含 `ntp` 的来源构建成功且输出保留该字段（`EngineTests::compatibilityReportNoSecrets`）。
+2. URL 输入不再自动打码：
+   - 快速导入框固定 `Normal`（不再按 scheme 切换为 Password）；
+   - 高级导入的地址框默认 `Normal`，复选框改为「隐藏地址」（勾选才打码）。
+   对应测试（`UiTests`、`WorkflowDepthTests`、`ProtocolTests`）同步。
+
+**说明**：此前 URL 显示为圆点是 `QLineEdit::Password` 回显（防肩窥），不是加密；订阅地址本身仍按敏感数据处理（日志不记录、备份加密）。
+
+**另一条日志**：`订阅下载失败 (HTTP 0)，检查网络与证书（直连）` —— 应用直连下载订阅，若当前网络需要代理，请先让应用代理生效，或改用本地 YAML 文件导入。
+
+**导入类型判定**（回答"如何区分 WG 与 mihomo"）
+- 远程 `http/https` URL：一律按 **mihomo 订阅**下载并校验（不支持远程 WireGuard 地址）。
+- 本地文件：读内容后判定——含 `[Interface]` 头 → WireGuard；`.yaml/.yml` → mihomo；`.conf` 先尝试 YAML 解析（是映射则 mihomo，否则 WireGuard）。
+- 节点分享链接（`vmess://`、`ss://`、`trojan://` 等）→ 节点导入，不是订阅。
+
+**全量**：110/110 通过（518.51 s）。
+
 ## 侧栏最终结构（2026-11-27 定稿）
 
 用户定稿结构：

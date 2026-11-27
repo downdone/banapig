@@ -46,9 +46,9 @@ ImportDialog::ImportDialog(QWidget* parent) : TaskDialog(parent) {
     tabs_ = new ImportSourceTabs; tabs_->setObjectName("importTabs");
     auto* urlPage = new QWidget; urlPage->setObjectName("importSource"); urlPage->setAttribute(Qt::WA_StyledBackground, true); auto* urlForm = new QVBoxLayout(urlPage);
     urlForm->addWidget(new QLabel("订阅地址")); url_ = new QLineEdit; url_->setObjectName("subscriptionUrl");
-    url_->setPlaceholderText("https://example.com/subscription"); url_->setClearButtonEnabled(true); url_->setEchoMode(QLineEdit::Password);
-    urlForm->addWidget(url_); auto* show = new QCheckBox("显示地址"); urlForm->addWidget(show);
-    connect(show, &QCheckBox::toggled, this, [this](bool visible) { url_->setEchoMode(visible ? QLineEdit::Normal : QLineEdit::Password); });
+    url_->setPlaceholderText("https://example.com/subscription"); url_->setClearButtonEnabled(true); url_->setEchoMode(QLineEdit::Normal);
+    urlForm->addWidget(url_); auto* show = new QCheckBox("隐藏地址"); urlForm->addWidget(show);
+    connect(show, &QCheckBox::toggled, this, [this](bool hidden) { url_->setEchoMode(hidden ? QLineEdit::Password : QLineEdit::Normal); });
     auto* filePage = new QWidget; filePage->setObjectName("importSource"); filePage->setAttribute(Qt::WA_StyledBackground, true); auto* fileLayout = new QVBoxLayout(filePage); fileLayout->addWidget(new QLabel("配置文件"));
     auto* fileRow = new QHBoxLayout; file_ = new QLineEdit; file_->setObjectName("subscriptionFile"); file_->setPlaceholderText("选择 YAML 或 WireGuard CONF"); file_->setClearButtonEnabled(true);
     fileRow->addWidget(file_, 1); auto* browse = WindowParts::button("浏览…"); browse->setAutoDefault(false); fileRow->addWidget(browse); fileLayout->addLayout(fileRow);

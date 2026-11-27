@@ -127,7 +127,7 @@ BuiltConfig ConfigBuilder::buildProfile(const QByteArray& source, const Settings
             "ss-config","vmess-config","tuic-server","iptables","dns","hosts","proxies","proxy-groups","proxy-providers","rule-providers",
             "rules","sub-rules","sniffer","profile","unified-delay","tcp-concurrent","find-process-mode","keep-alive-idle","keep-alive-interval",
             "disable-keep-alive","tcp-half-close-timeout","geodata-mode","geodata-loader","geo-auto-update","geo-update-interval","geox-url","geosite-matcher",
-            "global-client-fingerprint","global-ua","etag-support","experimental","routing-mark","interface-name"};
+            "global-client-fingerprint","global-ua","etag-support","experimental","routing-mark","interface-name","ntp"};
         for (const auto& item : config) {
             if (!supported.contains(QString::fromStdString(item.first.Scalar()))) reject("UNSUPPORTED_FIELD", fieldKey(item.first.Scalar()), "顶层字段尚未经过兼容性验证", "核对字段拼写；移除该字段或使用不包含此能力的配置");
         }

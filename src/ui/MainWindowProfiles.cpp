@@ -171,13 +171,9 @@ QWidget* MainWindow::profilesPage() {
         submit->setText(quickImportPending_?"导入中…":"导入");
     };
     connect(controller_,&AppController::stateChanged,quick,syncImport);
-    connect(quickImport_,&QLineEdit::textChanged,quick,[this,syncImport](const QString& text) {
-        auto input=text.trimmed();
-        if (input.startsWith('"')) input.remove(0,1);
-        const auto scheme=input.section(':',0,0).toLower();
-        const bool sensitive=scheme=="https" || scheme=="http" || NodeLinks::acceptsScheme(scheme);
-        if (quickImport_->echoMode()!=(sensitive?QLineEdit::Password:QLineEdit::Normal))
-            quickImport_->setEchoMode(sensitive?QLineEdit::Password:QLineEdit::Normal);
+    connect(quickImport_,&QLineEdit::textChanged,quick,[this,syncImport](const QString&) {
+        // 用户要求 URL 明文可见（订阅地址常含 token，但输入时需能核对）；不再自动打码。
+        if (quickImport_->echoMode()!=QLineEdit::Normal) quickImport_->setEchoMode(QLineEdit::Normal);
         syncImport();
     });
     connect(controller_,&AppController::operationFinished,quick,[this,syncImport](bool ok,const QString& notice,OperationId operation) {

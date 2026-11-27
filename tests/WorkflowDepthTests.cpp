@@ -322,7 +322,7 @@ private slots:
         QMimeData mime; mime.setUrls({QUrl("https://example.test/sub?token=PRIVATE")}); QDragEnterEvent enter(QPoint(20,20),Qt::CopyAction,&mime,Qt::LeftButton,Qt::NoModifier); QApplication::sendEvent(&window,&enter); QVERIFY(enter.isAccepted()); QDropEvent drop(QPointF(20,20),Qt::CopyAction,&mime,Qt::LeftButton,Qt::NoModifier); QApplication::sendEvent(&window,&drop);
         auto* input=window.findChild<QLineEdit*>("profileImportInput"); QVERIFY(input&&input->isVisible());
         QCOMPARE(input->text(),QString("https://example.test/sub?token=PRIVATE"));
-        QCOMPARE(input->echoMode(),QLineEdit::Password);
+        QCOMPARE(input->echoMode(),QLineEdit::Normal);  // URL 明文可见
         QVERIFY(!window.findChild<QDialog*>("importDialog"));
         QVERIFY(!c.state().busy); QCOMPARE(c.profiles().size(),0);
         Profile p; p.id=newId(); p.name="Share"; p.sourceType="url"; p.source="https://example.test/sub?token=PRIVATE"; const_cast<QVector<Profile>&>(c.profiles()).append(p); emit c.profilesChanged(); window.setPage(1);
