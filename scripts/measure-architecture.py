@@ -35,8 +35,8 @@ LARGE_FILE_LINES = 600
 BASELINE: dict[str, int] = {
     "source_files": 358,
     "source_lines": 31895,
-    "controller_header_lines": 461,
-    "controller_public_prototypes": 120,
+    "controller_header_lines": 496,
+    "controller_public_prototypes": 122,
     "controller_public_inline": 4,
     "controller_signals": 22,
     "controller_private_prototypes": 66,
