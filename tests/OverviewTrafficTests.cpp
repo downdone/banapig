@@ -5,6 +5,8 @@
 #include "platform/GlobalHotkeys.h"
 #include "profile/SubscriptionDownloader.h"
 #include "profile/WebDavClient.h"
+#include "ui/OverviewTrafficPanel.h"
+#include "UiTestHelpers.h"
 
 #include <QAbstractButton>
 #include <QDateTime>
@@ -13,12 +15,14 @@
 #include <QFileInfo>
 #include <QImage>
 #include <QLabel>
+#include <QLineEdit>
 #include <QScrollArea>
 #include <QScrollBar>
 #include <QSignalSpy>
 #include <QTemporaryDir>
 #include <QTest>
 #include <QTimeZone>
+#include <QTimer>
 
 #include <memory>
 
@@ -60,6 +64,44 @@ TrafficRawSample tunnelSample(std::initializer_list<TrafficTunnelPeerSample> pee
     raw.tunnel.available = true;
     raw.tunnel.peers = QVector<TrafficTunnelPeerSample>(peers);
     return raw;
+}
+
+OverviewTrafficPanel::Data panelData(bool proxyRunning, bool tunnelRunning, bool ratesKnown) {
+    OverviewTrafficPanel::Data data;
+    data.proxyRunning = proxyRunning;
+    data.tunnelRunning = tunnelRunning;
+    data.proxyRateKnown = ratesKnown;
+    data.tunnelRateKnown = ratesKnown;
+    data.proxyUpRate = 1024;
+    data.proxyDownRate = 4096;
+    data.tunnelUpRate = 512;
+    data.tunnelDownRate = 2048;
+    data.totals.proxy.runUp = 1536;
+    data.totals.proxy.runDown = 8192;
+    data.totals.proxy.todayUp = 10240;
+    data.totals.proxy.todayDown = 20480;
+    data.totals.tunnel.runUp = 4096;
+    data.totals.tunnel.runDown = 2048;
+    data.totals.tunnel.todayUp = 8192;
+    data.totals.tunnel.todayDown = 4096;
+    data.sampledAt = QDateTime::currentDateTime();
+    return data;
+}
+
+// 把控件渲染到透明画布，返回实际绘制过的像素数：用于证明“无数据不画任何线”。
+int paintedPixels(QWidget* widget) {
+    if (!widget || widget->size().isEmpty()) return 0;
+    QImage image(widget->size(), QImage::Format_ARGB32);
+    image.fill(Qt::transparent);
+    widget->render(&image, QPoint(), QRegion(), QWidget::DrawChildren);
+    int painted = 0;
+    for (int y = 0; y < image.height(); ++y) {
+        const auto* line = reinterpret_cast<const QRgb*>(image.constScanLine(y));
+        for (int x = 0; x < image.width(); ++x) {
+            if (qAlpha(line[x]) != 0) ++painted;
+        }
+    }
+    return painted;
 }
 
 } // namespace
@@ -294,6 +336,97 @@ private slots:
         QCOMPARE(snapshot.tunnel.todayDown, 4096LL);
         QCOMPARE(snapshot.proxy.runUp, 0LL);
         QCOMPARE(snapshot.tunnel.runUp, 0LL);
+    }
+
+    // 空态区分“未启动”和“已启动但无采样”；无样本时曲线控件不绘制任何像素（不画 0 线）。
+    void panelEmptyStateDistinguishesNotStartedAndAwaitingSample() {
+        OverviewTrafficPanel panel;
+        panel.resize(720, 320);
+        panel.show();
+        QTest::qWait(0);
+        auto* empty = mlash::test::requireChild<QLabel>(&panel, "trafficEmptyState");
+        auto* chart = mlash::test::requireChild<QWidget>(&panel, "overviewTrafficChart");
+        QCOMPARE(panel.emptyState(), OverviewTrafficPanel::EmptyState::NotStarted);
+        QVERIFY(empty->isVisible());
+        QVERIFY(empty->text().contains(QStringLiteral("启动")));
+        QVERIFY(!chart->isVisible());
+        QCOMPARE(paintedPixels(chart), 0);
+
+        panel.setData(panelData(true, false, false));
+        QCOMPARE(panel.emptyState(), OverviewTrafficPanel::EmptyState::AwaitingSample);
+        QVERIFY(empty->isVisible());
+        QVERIFY(empty->text().contains(QStringLiteral("等待")));
+        QVERIFY(!chart->isVisible());
+        QCOMPARE(panel.sampleCount(TrafficLink::Proxy), 0);
+        QCOMPARE(paintedPixels(chart), 0);
+
+        panel.setData(panelData(true, false, true));
+        QCOMPARE(panel.emptyState(), OverviewTrafficPanel::EmptyState::Ready);
+        QVERIFY(!empty->isVisible());
+        QVERIFY(chart->isVisible());
+        QVERIFY(panel.sampleCount(TrafficLink::Proxy) > 0);
+        QVERIFY(paintedPixels(chart) > 0);
+    }
+
+    // 两条序列同时出现；颜色之外线型与标记也必须不同（ADR 0061）。
+    void panelRendersTwoSeriesWithColorAndShapeEncoding() {
+        OverviewTrafficPanel panel;
+        panel.resize(840, 360);
+        panel.show();
+        const auto data = panelData(true, true, true);
+        for (int tick = 0; tick < 3; ++tick) panel.setData(data);
+        QTest::qWait(0);
+
+        QCOMPARE(panel.emptyState(), OverviewTrafficPanel::EmptyState::Ready);
+        QCOMPARE(panel.sampleCount(TrafficLink::Proxy), 3);
+        QCOMPARE(panel.sampleCount(TrafficLink::Tunnel), 3);
+        QVERIFY(panel.hasSeries(TrafficLink::Proxy));
+        QVERIFY(panel.hasSeries(TrafficLink::Tunnel));
+
+        auto* chart = mlash::test::requireChild<QWidget>(&panel, "overviewTrafficChart");
+        QVERIFY(paintedPixels(chart) > 0);
+        QVERIFY(mlash::test::requireChild<QLabel>(&panel, "trafficProxyRate")->text().contains(QStringLiteral("/s")));
+        QVERIFY(mlash::test::requireChild<QLabel>(&panel, "trafficTunnelRate")->text().contains(QStringLiteral("/s")));
+        QVERIFY(mlash::test::requireChild<QLabel>(&panel, "trafficProxyRun")->text().contains(QStringLiteral("本次")));
+        QVERIFY(mlash::test::requireChild<QLabel>(&panel, "trafficTunnelToday")->text().contains(QStringLiteral("今日")));
+
+        const auto proxyStyle = OverviewTrafficPanel::seriesStyle(TrafficLink::Proxy);
+        const auto tunnelStyle = OverviewTrafficPanel::seriesStyle(TrafficLink::Tunnel);
+        QVERIFY(proxyStyle.color != tunnelStyle.color);
+        QVERIFY(proxyStyle.line != tunnelStyle.line);
+        QVERIFY(proxyStyle.marker != tunnelStyle.marker);
+    }
+
+    // 只读：面板里没有可触发控制命令的按钮，也没有自建定时器。
+    void panelIsReadOnlyAndStartsNoTimer() {
+        OverviewTrafficPanel panel;
+        panel.setData(panelData(true, true, true));
+        QVERIFY(panel.findChildren<QAbstractButton*>().isEmpty());
+        QVERIFY(panel.findChildren<QTimer*>().isEmpty());
+        // 只有一个图表控件是自绘的，不存在输入框或命令入口。
+        QVERIFY(panel.findChildren<QLineEdit*>().isEmpty());
+    }
+
+    // 840 宽不出现横向滚动：面板的布局最小宽度不超过视口，滚动条最大值为 0。
+    void panelFitsEightFortyWithoutHorizontalScroll() {
+        auto* panel = new OverviewTrafficPanel;
+        QScrollArea scroll;
+        scroll.setWidgetResizable(true);
+        scroll.setWidget(panel);
+        scroll.resize(840, 560);
+        scroll.show();
+        auto data = panelData(true, true, true);
+        data.proxyUpRate = 987654321;
+        data.proxyDownRate = 987654321;
+        data.tunnelUpRate = 987654321;
+        data.tunnelDownRate = 987654321;
+        data.totals.proxy.todayUp = 987654321987LL;
+        data.totals.proxy.todayDown = 987654321987LL;
+        panel->setData(data);
+        QTest::qWait(0);
+        QCOMPARE(scroll.horizontalScrollBar()->maximum(), 0);
+        QVERIFY(panel->minimumSizeHint().width() <= 840);
+        QVERIFY(panel->sizeHint().width() <= 840);
     }
 
 private:

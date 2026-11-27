@@ -162,6 +162,13 @@ TrafficRates TrafficAccounting::rates() const {
     return rates_;
 }
 
+QDateTime TrafficAccounting::lastSampleAt() const {
+    QMutexLocker lock(&mutex_);
+    if (!proxySampledAt_.isValid()) return tunnelSampledAt_;
+    if (!tunnelSampledAt_.isValid()) return proxySampledAt_;
+    return proxySampledAt_ >= tunnelSampledAt_ ? proxySampledAt_ : tunnelSampledAt_;
+}
+
 bool TrafficAccounting::loaded() const {
     QMutexLocker lock(&mutex_);
     return loaded_;
@@ -267,6 +274,10 @@ TrafficSnapshot AppController::trafficSnapshot() const {
 
 TrafficRates AppController::trafficRates() const {
     return traffic_ ? traffic_->rates() : TrafficRates{};
+}
+
+QDateTime AppController::trafficSampledAt() const {
+    return traffic_ ? traffic_->lastSampleAt() : QDateTime{};
 }
 
 bool AppController::trafficLedgerReady() const {

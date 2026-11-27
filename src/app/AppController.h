@@ -155,6 +155,8 @@ public:
     TrafficSnapshot trafficSnapshot() const;
     // 只读：最近一次采样推导的实时速率（字节/秒）；known=false 表示暂无可用样本。
     TrafficRates trafficRates() const;
+    // 只读：最近一次成功采样的本地时间；尚未采样时无效。
+    QDateTime trafficSampledAt() const;
     // 只读：账本加载/写入错误；空表示正常。损坏文件只在启动时上报一次。
     QString trafficLedgerError() const { return trafficLedgerError_; }
     // 只读：账本已加载且未损坏（总览用于区分“账本不可用”与“正常但无样本”）。

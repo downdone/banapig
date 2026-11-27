@@ -75,6 +75,8 @@ public:
 
     TrafficSnapshot snapshot(const QDateTime& now) const;
     TrafficRates rates() const;
+    // 两条链路里最近一次成功采样的时间；从未采样时无效。
+    QDateTime lastSampleAt() const;
     bool loaded() const;
     bool corrupt() const;
     QString error() const;
