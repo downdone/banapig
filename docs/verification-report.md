@@ -1,5 +1,35 @@
 # 验证报告
 
+## 订阅下载路径扩展（2026-11-27）
+
+用户网络需要代理，而原下载器"直连"强制 `NoProxy`，导致 `HTTP 0`。新增两条下载路径：
+
+| route | 说明 |
+|---|---|
+| `direct` | 直连；仍把 URL 钉扎到已校验公网 IP，防 DNS 重绑定 |
+| `core` | 经应用内核（127.0.0.1:mixedPort，CONNECT） |
+| `system` | 读取 Windows 系统代理（`QNetworkProxyFactory::systemProxyForQuery`），未配置时明确报错 |
+| `custom` | 自定义代理主机 + 端口（HTTP CONNECT） |
+
+实现要点
+- `DownloadPolicy` 增加 `proxyHost`/`proxyPort` 与 `system`/`custom` 路由；JSON 往返与校验（`custom` 必须合法 IP + 端口 1–65535）有测试。
+- **代理路径不再钉扎到 IP**：CONNECT 到 IP 会丢失域名路由/SNI，在 Clash 下表现为间歇超时；直连仍钉扎。
+- 传输超时改为跟随策略超时（原先固定 15 秒，代理冷启动会先于策略超时失败）。
+- 重定向时清空连接池，避免代理连接复用挂起。
+- UI：下载路径下拉新增「系统代理」「自定义代理」，自定义时显示主机与端口。
+
+实测（本机，Clash Verge 系统代理 127.0.0.1:7897）
+- 订阅 `https://1.7898.ru/414258870430acedy`：系统代理下载成功（120850 字节）；直连首次观测为 302 后失败，复测环境可 200，属网络环境相关。
+- 下载到的配置交给随包 mihomo 内核启动成功，经其混合端口访问 `https://www.gstatic.com/generate_204` 返回 **204**。
+- 探针（直接链接 `SubscriptionDownloader` 源码）验证 `system` 路由真实下载成功；`custom` 仅有 HTTP mock 单测通过（真实 HTTPS 未在最终构建复测）。
+
+**已知边界**
+- `ntp` 仅加入顶层白名单、子字段原样透传（含 `write-to-system`），由内核 `-t` 预检兜底；未逐字段校验。
+- 代理路径仍先做本地 DNS 解析并拒绝 198.18.0.0/15 等保留地址，Clash TUN/fake-ip 用户可能仍被拒。
+- 应用更新、Geo、官方内核下载仍走默认直连，未纳入本次路由扩展。
+
+**全量**：110/110 通过。
+
 ## 订阅导入修复（2026-11-27）
 
 实测导入失败原因（`%LOCALAPPDATA%\Mlash\logs\app.log`）：

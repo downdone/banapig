@@ -123,7 +123,8 @@ StoreSnapshot ProfileStore::load() {
         if (fields.contains("download_policy")) {
             const auto policy = fields.value("download_policy"); const auto object = policy.toObject();
             if (!policy.isObject() || (object.contains("route") && !object.value("route").isString()) || (object.contains("user_agent") && !object.value("user_agent").isString()) ||
-                (object.contains("timeout_seconds") && (!object.value("timeout_seconds").isDouble() || object.value("timeout_seconds").toDouble() != p.download.timeoutSeconds))) {
+                (object.contains("timeout_seconds") && (!object.value("timeout_seconds").isDouble() || object.value("timeout_seconds").toDouble() != p.download.timeoutSeconds)) ||
+            (object.contains("proxy_host") && !object.value("proxy_host").isString()) || (object.contains("proxy_port") && !object.value("proxy_port").isDouble())) {
                 result.result = Result::fail("订阅下载设置损坏，未加载"); return result;
             }
         }

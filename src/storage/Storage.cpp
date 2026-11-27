@@ -1,3 +1,4 @@
+#include <QHostAddress>
 #include "Storage.h"
 #include "domain/ConnectionColumns.h"
 #include "domain/ConnectionViewPrefs.h"
@@ -14,13 +15,24 @@
 
 namespace mlash {
 bool DownloadPolicy::valid() const {
-    if (!QStringList{"direct", "core"}.contains(route) || timeoutSeconds < 5 || timeoutSeconds > 120 || userAgent.size() > 256) return false;
+    if (!QStringList{"direct", "core", "system", "custom"}.contains(route) || timeoutSeconds < 5 || timeoutSeconds > 120 || userAgent.size() > 256) return false;
     for (const auto ch : userAgent) if (ch.unicode() < 32 || ch.unicode() > 126) return false;
+    if (route == "custom") {
+        QHostAddress address;
+        if (!address.setAddress(proxyHost) || proxyPort < 1 || proxyPort > 65535) return false;
+    }
     return true;
 }
-QJsonObject DownloadPolicy::toJson() const { return {{"route", route}, {"user_agent", userAgent}, {"timeout_seconds", timeoutSeconds}}; }
+QJsonObject DownloadPolicy::toJson() const {
+    QJsonObject object{{"route", route}, {"user_agent", userAgent}, {"timeout_seconds", timeoutSeconds}};
+    if (route == "custom") { object["proxy_host"] = proxyHost; object["proxy_port"] = proxyPort; }
+    return object;
+}
 DownloadPolicy DownloadPolicy::fromJson(const QJsonObject& object) {
-    DownloadPolicy policy; policy.route = object.value("route").toString("direct"); policy.userAgent = object.value("user_agent").toString(); policy.timeoutSeconds = object.value("timeout_seconds").toInt(30); return policy;
+    DownloadPolicy policy; policy.route = object.value("route").toString("direct"); policy.userAgent = object.value("user_agent").toString();
+    policy.proxyHost = object.value("proxy_host").toString("127.0.0.1");
+    policy.proxyPort = object.value("proxy_port").toInt(0);
+    policy.timeoutSeconds = object.value("timeout_seconds").toInt(30); return policy;
 }
 Result writeAtomic(const QString& path, const QByteArray& data) {
     if (!QDir().mkpath(QFileInfo(path).absolutePath())) return Result::fail("无法创建数据目录");

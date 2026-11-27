@@ -42,7 +42,7 @@ G04：`exportBackup`为串行写命令，`previewBackup`为单个在途只读wor
 
 G03：`inspectProviders(id)`返回所选候选版本的`providers`数组（id/name/kind/type/format/count/updated_utc/status/sha256/source_host/error）及version，只读、一个在途worker、不回显URL查询。`refreshProviders(id, providerId)`接受源生成的相对快照ID、`kind:proxy-providers`/`kind:rule-providers`或`*`；非来源ID不能构造任意路径。刷新由客户端建立新候选，不对冻结file Provider调用内核更新冒充远程下载。清单落盘和复制校验均在worker，成功后仍需用户明确使用更新。
 
-G02：`DownloadPolicy` 持久化到每订阅可选 `download_policy`（route、user_agent、timeout_seconds）；默认值兼容旧索引。`SubscriptionDownloader.download` 返回 `download_route`，错误标注实际路径；同实例仅一个完整下载在途。`updateProfilePolicy` 可选下载策略参数，旧调用不覆盖已有策略；`importUrl` 可传初始策略。代理不可用、PID归属不明或不安全目的地直接失败，不试其他路由。core代理仅开放Qt TunnelingCapability，使明文HTTP也经CONNECT固定已检查IP；不允许HTTP缓存代理再次按Host解析。依据[Qt 6.10.2实际代理选择源码](https://raw.githubusercontent.com/qt/qtbase/v6.10.2/src/network/access/qnetworkreplyhttpimpl.cpp)。
+G02：`DownloadPolicy` 持久化到每订阅可选 `download_policy`（route、user_agent、timeout_seconds（custom 另含 proxy_host/proxy_port））；默认值兼容旧索引。`SubscriptionDownloader.download` 返回 `download_route`，错误标注实际路径；同实例仅一个完整下载在途。`updateProfilePolicy` 可选下载策略参数，旧调用不覆盖已有策略；`importUrl` 可传初始策略。代理不可用、PID归属不明或不安全目的地直接失败，不试其他路由。core代理仅开放Qt TunnelingCapability，使明文HTTP也经CONNECT固定已检查IP；不允许HTTP缓存代理再次按Host解析。依据[Qt 6.10.2实际代理选择源码](https://raw.githubusercontent.com/qt/qtbase/v6.10.2/src/network/access/qnetworkreplyhttpimpl.cpp)。
 
 G01 兼容性检查：`ConfigBuilder::build` 的明确能力拒绝返回 `Result.data.code/path/reason/suggestion`，YAML解析错误仅带 `code=YAML_SYNTAX` 和1起始行列。成功的 `managed_fields` 只列源中被覆盖/移除的字段名，不含值。`AppController.inspectProfileCompatibility` 在有界worker读取所选候选（缺失则active）的source并静态构建；不联网、不创建版本、不写入。代次变化报告过期；最多一个在途检查。内核实际校验/激活仍独立执行。
 
@@ -151,3 +151,7 @@ H03 半关闭回收（2026-10-19，实施前契约）：ConfigBuilder开放顶�
 2026-10-20本地备份：local_backup默认空，包含enabled/before_changes布尔、interval_hours整数1–168、retain整数1–30、password字符串8–1024字符，以及Controller维护的last_success_utc/next_due_utc。完整对象校验拒绝未知字段、错误类型和非法时间。保存采用期望用户字段快照；密码仅账户加密索引保存，便携备份移除该对象，恢复保留本机计划。重大变更备份失败阻止删除/恢复/设置及运行配置/内核切换，既有索引和运行态保持；无GUI时同一Controller执行计划，失败15分钟退避。
 
 官方内核：检查只读元数据，下载完成worker验证大小/SHA/ZIP目录和CRC后复用stageBytes/版本预检；官方声明版本须等于实际-v，才返回一次性预检token。应用仍是独立命令。TUN启用时仅接受TunCoreSha256，网络和解包取消不变更当前核心/订阅/系统。源API限流等失败明确返回，不使用镜像或缺失哈希资产。
+
+
+> 2026-11-27 扩展：`download_policy.route` 新增 `system`（Windows 系统代理）与 `custom`（`proxy_host`/`proxy_port`，HTTP CONNECT）。
+> 直连仍把 URL 钉扎到已校验公网 IP；代理路径保留域名交给代理解析（HTTP 使用绝对 URI，HTTPS 使用 CONNECT）。

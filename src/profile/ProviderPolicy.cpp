@@ -11,7 +11,15 @@ Result validateProviderPolicies(const QJsonObject& policies) {
         const auto row=it.value().toObject(); for (auto field=row.begin();field!=row.end();++field) if (!QStringList{"download","automatic","hours"}.contains(field.key())) return Result::fail("提供者策略含未知字段");
         if (row.contains("automatic")&&!row.value("automatic").isBool()) return Result::fail("提供者自动更新必须为开关");
         if (row.contains("hours")&&(!row.value("hours").isDouble()||std::floor(row.value("hours").toDouble())!=row.value("hours").toDouble()||row.value("hours").toInt()<1||row.value("hours").toInt()>168)) return Result::fail("提供者更新周期须为1–168小时");
-        if (row.contains("download")) { if (!row.value("download").isObject()) return Result::fail("提供者下载策略格式无效"); const auto object=row.value("download").toObject(); if (object.size()!=3||!object.value("route").isString()||!object.value("user_agent").isString()||!object.value("timeout_seconds").isDouble()||object.value("timeout_seconds").toDouble()!=object.value("timeout_seconds").toInt()||!DownloadPolicy::fromJson(object).valid()) return Result::fail("提供者下载路径、UA或超时无效"); }
+        if (row.contains("download")) {
+    if (!row.value("download").isObject()) return Result::fail("提供者下载策略格式无效");
+    const auto object=row.value("download").toObject();
+    const QStringList allowed{"route","user_agent","timeout_seconds","proxy_host","proxy_port"};
+    for (const auto& key : object.keys()) if (!allowed.contains(key)) return Result::fail("提供者下载策略含未知字段");
+    if (!object.value("route").isString()||!object.value("user_agent").isString()||
+        !object.value("timeout_seconds").isDouble()||object.value("timeout_seconds").toDouble()!=object.value("timeout_seconds").toInt()||
+        !DownloadPolicy::fromJson(object).valid()) return Result::fail("提供者下载路径、UA、超时或代理端口无效");
+}
     }
     return {};
 }

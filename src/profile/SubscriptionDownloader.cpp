@@ -1,8 +1,10 @@
 #include "SubscriptionDownloader.h"
 #include "SubscriptionInfo.h"
 #include <QHostInfo>
+#include <QAbstractSocket>
 #include <QNetworkReply>
 #include <QNetworkProxy>
+#include <QNetworkProxyFactory>
 #include <QTimer>
 
 namespace mlash {
@@ -37,7 +39,10 @@ void SubscriptionDownloader::resolve(const QUrl& url, std::function<void(Result,
         for (const auto& address : addresses) if (!allowPrivateForTests_ && !publicAddress(address)) {
             done(Result::fail("订阅/Provider URL 指向回环、内网或保留地址，已拒绝"), {}); return;
         }
-        done({}, addresses.first());
+        // 优先 IPv4：本机 IPv6 不可达时，取到 AAAA 会表现为"无响应"。
+        QHostAddress chosen = addresses.first();
+        for (const auto& address : addresses) if (address.protocol() == QAbstractSocket::IPv4Protocol) { chosen = address; break; }
+        done({}, chosen);
     };
     QHostAddress literal;
     if (literal.setAddress(url.host())) { deliver({literal}); return; }
@@ -59,17 +64,38 @@ void SubscriptionDownloader::cancel() { ++generation_; if (reply_) reply_->abort
 void SubscriptionDownloader::download(const QUrl& url, std::function<void(Result, QByteArray)> done, const DownloadPolicy& policy, int corePort, qint64 maximumBytes, bool inspectResponse) {
     if (downloading_) { done(Result::fail("已有下载正在执行"), {}); return; }
     if (!policy.valid() || (policy.route == "core" && (corePort < 1024 || corePort > 65535))) { done(Result::fail("下载设置无效，或本地代理尚未就绪"), {}); return; }
+    QNetworkProxy systemProxy = QNetworkProxy::NoProxy;
+    if (policy.route == "system") {
+        const auto system = QNetworkProxyFactory::systemProxyForQuery(QNetworkProxyQuery(url));
+        if (!system.isEmpty()) systemProxy = system.first();
+        if (systemProxy.type() == QNetworkProxy::NoProxy) {
+            done(Result::fail("系统未配置代理或该地址被代理绕过；请改用直连或自定义代理端口"), {});
+            return;
+        }
+    }
     if (maximumBytes<1 || maximumBytes>128*1024*1024) { done(Result::fail("下载大小预算无效"),{}); return; }
     inspectResponse_=inspectResponse; maximumBytes_=maximumBytes; policy_ = policy; clock_.start(); downloading_ = true;
-    QNetworkProxy proxy=policy.route == "core" ? QNetworkProxy(QNetworkProxy::HttpProxy, "127.0.0.1", quint16(corePort)) : QNetworkProxy(QNetworkProxy::NoProxy);
-    // HTTP must also use CONNECT to the validated IP. A caching HTTP proxy
-    // may otherwise dial Host again, invalidating our DNS/address check.
-    if (policy.route=="core") proxy.setCapabilities(QNetworkProxy::TunnelingCapability);
+    QNetworkProxy proxy = QNetworkProxy::NoProxy;
+    QString routeLabel = "（直连）";
+    if (policy.route == "core") {
+        proxy = QNetworkProxy(QNetworkProxy::HttpProxy, "127.0.0.1", quint16(corePort));
+        routeLabel = "（经本地代理）";
+    } else if (policy.route == "custom") {
+        proxy = QNetworkProxy(QNetworkProxy::HttpProxy, policy.proxyHost, quint16(policy.proxyPort));
+        routeLabel = QString("（自定义代理 %1:%2）").arg(policy.proxyHost).arg(policy.proxyPort);
+    } else if (policy.route == "system") {
+        // 复用上面的查询结果；重建代理对象以免平台特定状态丢失连接能力。
+        proxy = QNetworkProxy(systemProxy.type() == QNetworkProxy::Socks5Proxy ? QNetworkProxy::Socks5Proxy : QNetworkProxy::HttpProxy,
+                              systemProxy.hostName(), systemProxy.port(), systemProxy.user(), systemProxy.password());
+        routeLabel = "系统代理";
+    }
+    // 直连：钉扎到已校验公网 IP；代理：域名交给代理解析（HTTP 用绝对 URI，HTTPS 用 CONNECT）。
+    if (url.scheme() == "https" && proxy.type() != QNetworkProxy::NoProxy) proxy.setCapabilities(proxy.capabilities() | QNetworkProxy::TunnelingCapability);
     network_.setProxy(proxy);
-    fetch(url, 0, [this, done = std::move(done), route = policy.route](Result result, QByteArray bytes) mutable {
+    fetch(url, 0, [this, done = std::move(done), route = policy.route, routeLabel](Result result, QByteArray bytes) mutable {
         downloading_ = false;
         result.data["download_route"] = route;
-        if (!result.ok) result.error += route == "core" ? "（经本地代理）" : "（直连）";
+        if (!result.ok) result.error += routeLabel;
         done(result, std::move(bytes));
     });
 }
@@ -79,15 +105,20 @@ void SubscriptionDownloader::fetch(const QUrl& url, int redirects, std::function
         if (generation != generation_) { done(Result::fail("下载已取消"), {}); return; }
         if (clock_.elapsed() >= policy_.timeoutSeconds * 1000) { done(Result::fail("订阅下载超时"), {}); return; }
         if (!r.ok) { done(r, {}); return; }
-        QUrl pinned = url; pinned.setHost(address.toString());
-        QNetworkRequest request(pinned);
-        const QString host = url.host().contains(':') ? "[" + url.host() + "]" : url.host();
-        const auto authority = host + (url.port() > 0 ? ":" + QString::number(url.port()) : QString());
-        request.setRawHeader("Host", authority.toUtf8()); request.setPeerVerifyName(url.host());
+        // 直连：钉扎到已校验的公网 IP，防止 DNS 重绑定到内网。
+        // 代理：保持域名，由代理解析；CONNECT 到 IP 会丢失域名路由/SNI，Clash 下表现为间歇超时。
+        QUrl target = url;
+        if (policy_.route == "direct") target.setHost(address.toString());
+        QNetworkRequest request(target);
+        if (policy_.route == "direct") {
+            const QString host = url.host().contains(':') ? "[" + url.host() + "]" : url.host();
+            const auto authority = host + (url.port() > 0 ? ":" + QString::number(url.port()) : QString());
+            request.setRawHeader("Host", authority.toUtf8()); request.setPeerVerifyName(url.host());
+        }
         request.setRawHeader("User-Agent", policy_.userAgent.isEmpty() ? QByteArray("Mlash/" MLASH_VERSION) : policy_.userAgent.toLatin1());
         request.setRawHeader("Accept", "application/yaml,text/yaml,text/plain,*/*");
         request.setAttribute(QNetworkRequest::RedirectPolicyAttribute, QNetworkRequest::ManualRedirectPolicy);
-        request.setTransferTimeout(15000);
+        request.setTransferTimeout(policy_.timeoutSeconds * 1000);
         auto* reply = network_.get(request); reply_ = reply;
         auto bytes = std::make_shared<QByteArray>();
         auto* timer = new QTimer(reply); timer->setSingleShot(true);
@@ -111,8 +142,14 @@ void SubscriptionDownloader::fetch(const QUrl& url, int redirects, std::function
             else if (status >= 300 && status < 400 && !location.isEmpty()) {
                 const auto next = url.resolved(location); reply->deleteLater();
                 if (redirects >= 4 || (url.scheme() == "https" && next.scheme() != "https")) { done(Result::fail("重定向过多或 HTTPS 降级"), {}); return; }
+                // 302 之后复用代理连接在部分代理上会挂起：丢弃连接池再跟随。
+                network_.clearConnectionCache();
                 fetch(next, redirects + 1, std::move(done)); return;
-            } else if (reply->error() != QNetworkReply::NoError || status < 200 || status >= 300) result = Result::fail(QString("订阅下载失败 (HTTP %1)，检查网络与证书").arg(status));
+            } else if (reply->error() != QNetworkReply::NoError || status < 200 || status >= 300) {
+                const QString cause = reply->errorString();
+                result = Result::fail(status > 0 ? QString("订阅下载失败 (HTTP %1)，检查网络与证书").arg(status)
+                                                 : QString("订阅下载失败（无响应：%1）").arg(cause));
+            }
             else if (bytes->isEmpty()) result = Result::fail("订阅内容为空");
             if (result.ok) { result.data["subscription_info"] = SubscriptionInfo::parse(reply->rawHeader("subscription-userinfo")); result.data["response_host"]=url.host(); result.data["response_address"]=address.toString(); }
             reply->deleteLater(); done(result, result.ok ? *bytes : QByteArray{});

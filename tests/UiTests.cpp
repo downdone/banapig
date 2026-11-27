@@ -2975,6 +2975,13 @@ private slots:
         openSource();
         QCoreApplication::processEvents();
         QPointer<QDialog> dialog = window.findChild<QDialog*>("profilePolicyDialog"); QVERIFY(dialog);
+        // 下载策略新增系统代理/自定义代理：四项，且自定义时才显示主机与端口。
+        {
+            auto* route = dialog->findChild<QComboBox*>("downloadRoute"); QVERIFY(route); QCOMPARE(route->count(), 4);
+            route->setCurrentIndex(3); QCOMPARE(route->currentData().toString(), QString("custom"));
+            QVERIFY(dialog->findChild<QLineEdit*>("downloadProxyHost")->isVisible());
+            route->setCurrentIndex(1);
+        }
         auto* automatic = dialog->findChild<QCheckBox*>("profileAutoUpdate"); auto* hours = dialog->findChild<QSpinBox*>("profileUpdateHours"); QVERIFY(!automatic->isChecked()); QVERIFY(!hours->isEnabled()); automatic->setChecked(true); hours->setValue(3);
         dialog->findChild<QComboBox*>("downloadRoute")->setCurrentIndex(1); dialog->findChild<QLineEdit*>("downloadUserAgent")->setText("Cancelled-Agent/1");
         QTimer::singleShot(0,[] { if (auto* box=qobject_cast<QMessageBox*>(QApplication::activeModalWidget())) box->button(QMessageBox::Yes)->click(); }); dialog->findChild<QDialogButtonBox*>()->button(QDialogButtonBox::Cancel)->click(); QTRY_VERIFY(dialog.isNull()); QCOMPARE(finished.size(), 0); QVERIFY(!controller.profiles()[0].autoUpdate); QCOMPARE(controller.profiles()[0].download.route, QString("direct")); QVERIFY(controller.profiles()[0].download.userAgent.isEmpty());

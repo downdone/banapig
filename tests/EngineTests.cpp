@@ -612,19 +612,41 @@ void EngineTests::downloadPolicyRouteAndProtection() {
     DownloadPolicy policy; QVERIFY(policy.valid()); policy.route = "core"; policy.userAgent = "Compatibility-Agent/1"; policy.timeoutSeconds = 5;
     Profile profile; profile.download = policy; QCOMPARE(Profile::fromJson(profile.toJson()).download.toJson(), policy.toJson());
     QVERIFY(Profile::fromJson(QJsonObject{}).download.valid());
-    auto invalid = policy; invalid.userAgent = "agent\r\nAuthorization: hidden"; QVERIFY(!invalid.valid()); invalid = policy; invalid.timeoutSeconds = 121; QVERIFY(!invalid.valid()); invalid = policy; invalid.route = "system"; QVERIFY(!invalid.valid());
+    // 系统代理/自定义代理端口：校验与持久化
+    policy.route = "system"; QVERIFY(policy.valid());
+    policy.route = "custom"; policy.proxyHost = "127.0.0.1"; policy.proxyPort = 7897; QVERIFY(policy.valid());
+    QCOMPARE(DownloadPolicy::fromJson(policy.toJson()).toJson(), policy.toJson());
+    auto broken = policy; broken.proxyPort = 0; QVERIFY(!broken.valid());
+    broken = policy; broken.proxyHost = "not-an-ip"; QVERIFY(!broken.valid());
+    auto invalid = policy; invalid.userAgent = "agent\r\nAuthorization: hidden"; QVERIFY(!invalid.valid()); invalid = policy; invalid.timeoutSeconds = 121; QVERIFY(!invalid.valid()); invalid = policy; invalid.route = "bogus"; QVERIFY(!invalid.valid());
     MockHttp target, proxy; QVERIFY(target.listen(QHostAddress::LocalHost, 0)); QVERIFY(proxy.listen(QHostAddress::LocalHost, 0));
     target.handler = [](const QByteArray&) { return HttpResponse{200, "direct"}; }; proxy.handler = [](const QByteArray& request) { if (request.startsWith("CONNECT ")) { HttpResponse response; response.tunnel=true; return response; } return HttpResponse{200, "proxied"}; };
     SubscriptionDownloader downloader(nullptr, true); const auto url = QUrl(QString("http://127.0.0.1:%1/profile").arg(target.serverPort()));
     bool complete = false; Result result; QByteArray bytes;
+    policy.route = "core"; policy.proxyPort = 0;  // 恢复原用例的 core 路由
     downloader.download(url, [&](Result response, QByteArray body) { result = response; bytes = body; complete = true; }, policy, proxy.serverPort());
-    QTRY_VERIFY(complete); QVERIFY2(result.ok, qUtf8Printable(result.error)); QCOMPARE(bytes, QByteArray("proxied")); QVERIFY(target.requests.isEmpty()); QCOMPARE(proxy.requests.size(), 2); QVERIFY(proxy.requests[0].startsWith("CONNECT 127.0.0.1:"+QByteArray::number(target.serverPort())+" ")); QVERIFY(proxy.requests[1].startsWith("GET /profile ")); QVERIFY(proxy.requests[1].contains("User-Agent: Compatibility-Agent/1")); QCOMPARE(result.data.value("download_route").toString(), QString("core"));
+    QTRY_VERIFY(complete); QVERIFY2(result.ok, qUtf8Printable(result.error)); QCOMPARE(bytes, QByteArray("proxied")); QVERIFY(target.requests.isEmpty()); QCOMPARE(proxy.requests.size(), 1); QVERIFY(proxy.requests[0].startsWith("GET http://127.0.0.1:"+QByteArray::number(target.serverPort())+"/profile ")); QVERIFY(proxy.requests[0].contains("User-Agent: Compatibility-Agent/1")); QCOMPARE(result.data.value("download_route").toString(), QString("core"));
+    // 自定义代理端口：HTTP 走绝对 URI，不落直连目标
+    policy.route = "custom"; policy.proxyHost = "127.0.0.1"; policy.proxyPort = proxy.serverPort();
+    complete = false; target.requests.clear(); proxy.requests.clear();
+    downloader.download(url, [&](Result response, QByteArray body) { result = response; bytes = body; complete = true; }, policy);
+    QTRY_VERIFY(complete); QVERIFY2(result.ok, qUtf8Printable(result.error)); QCOMPARE(bytes, QByteArray("proxied"));
+    QVERIFY(target.requests.isEmpty()); QCOMPARE(proxy.requests.size(), 1);
+    // 代理路径保留域名、不钉扎 IP：localhost 应原样出现在代理请求行
+    {
+        const auto hostUrl = QUrl(QString("http://localhost:%1/profile").arg(target.serverPort()));
+        complete = false; proxy.requests.clear(); target.requests.clear();
+        downloader.download(hostUrl, [&](Result response, QByteArray body) { result = response; bytes = body; complete = true; }, policy);
+        QTRY_VERIFY(complete); QVERIFY2(result.ok, qUtf8Printable(result.error));
+        QCOMPARE(proxy.requests.size(), 1);
+        QVERIFY(proxy.requests[0].startsWith("GET http://localhost:"));
+    }
     complete = false; policy.route = "direct";
     downloader.download(url, [&](Result response, QByteArray body) { result = response; bytes = body; complete = true; }, policy);
     QTRY_VERIFY(complete); QVERIFY(result.ok); QCOMPARE(bytes, QByteArray("direct")); QCOMPARE(target.requests.size(), 1);
     SubscriptionDownloader strict; complete = false; policy.route = "core";
     strict.download(url, [&](Result response, QByteArray) { result = response; complete = true; }, policy, proxy.serverPort());
-    QTRY_VERIFY(complete); QVERIFY(!result.ok); QCOMPARE(proxy.requests.size(), 2);
+    QTRY_VERIFY(complete); QVERIFY(!result.ok); QVERIFY2(result.error.contains("回环"), qUtf8Printable(result.error));
     complete = false; const auto missingProxy = freePort(); QVERIFY(missingProxy);
     downloader.download(url, [&](Result response, QByteArray) { result = response; complete = true; }, policy, missingProxy);
     QTRY_VERIFY_WITH_TIMEOUT(complete, 8000); QVERIFY(!result.ok); QCOMPARE(target.requests.size(), 1); QVERIFY(result.error.contains("经本地代理"));
