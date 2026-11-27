@@ -328,6 +328,13 @@ add_executable(mlash_tests tests/EngineTests.cpp tests/MockHttp.h tests/MockHttp
     set_tests_properties(tray_quick_menu_ui PROPERTIES TIMEOUT 100 ENVIRONMENT "QT_QPA_PLATFORM=offscreen" LABELS "ui")
     add_test(NAME log_pause_clear_ui COMMAND mlash_ui_tests logPauseClearAndDiagnosticPrivacy -o "${CMAKE_BINARY_DIR}/log-pause-clear-ui.xml,xml")
     set_tests_properties(log_pause_clear_ui PROPERTIES TIMEOUT 100 ENVIRONMENT "QT_QPA_PLATFORM=offscreen" LABELS "ui" RESOURCE_LOCK system_clipboard)
+    # W3：四个数据页退役 Data 视图后的独立可达、连接页离开停采样、两个日志页按工作区隔离。
+    add_test(NAME workspace_pages_ui COMMAND mlash_ui_tests
+        dataPagesAreIndependentAndRetireTheDataView
+        connectionsPageStopsSamplingOnLeave
+        logsPagesFilterByWorkspaceAndKeepOwnState
+        -o "${CMAKE_BINARY_DIR}/workspace-pages-ui.xml,xml")
+    set_tests_properties(workspace_pages_ui PROPERTIES TIMEOUT 100 ENVIRONMENT "QT_QPA_PLATFORM=offscreen" LABELS "ui")
     add_test(NAME ui_components COMMAND mlash_ui_tests disabledControlsUseDisabledColour interactiveTargetsMeetMinimum fixedHeightsFollowTextScale groupPickerShowsNoMatchHint rulesRowTabOrderMatchesLayout stateFillStepsArePerceptible dialogButtonsMeetControlHeight settingsRowsFitAtNarrowWidthAndLargeText fontTiersAreUnified menuRowsShareOneHeight
         navigationVisualHierarchyAndSelection navigationEntryPointsReachEveryView
         repeatNavigationShowsTransientNotice navigationAndCloseDuringPendingWriteGiveFeedback
