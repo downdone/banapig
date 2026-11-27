@@ -3510,3 +3510,10 @@ Cocoa 自动验证：原生 macOS 后端运行 allPagesAndDialogsAcrossAppearanc
 Windows 10/11 干净部署、真实代理/PAC 与冲突恢复、强杀恢复、登录/Explorer/休眠、TUN 服务/驱动/路由/DNS、跨账户实际迁移、72 小时稳定性、完整资源预算和第三方完整源码/分发确认未完成。MSVC、Linux 未实际构建验证；macOS 仅有上述构建及部分组件证据，其他平台系统适配返回 Unsupported。
 
 预发布保持 release_qualified=false。没有真实运行证据的场景不能标为通过，不能从语言、架构或短期样本推导正式资格。
+
+### 架构预算说明（2026-11-28）
+
+工作区页面重构新增 AppController 流量账本 API（1 个信号、9 个私有方法）与 3 个超 600 行文件，
+`architecture_metrics` 基线相应上调并登记为**已知债务**：
+`controller_signals 21→22`、`controller_private_prototypes 57→66`、`files_over_600_lines 2→3`；
+后续拆分批次应优先回落这些指标。
