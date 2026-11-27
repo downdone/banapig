@@ -116,6 +116,7 @@ Result TrafficLedgerStore::load(const QDateTime& now) {
     }
 
     ledger_ = parsed;
+    const QDate loadedDay = parsed.day();
     const auto rolled = ledger_.rollover(now);
     if (!rolled.ok) {
         // now 已在入口校验，这里只是不把非法状态留在内存里的兜底。
@@ -123,6 +124,8 @@ Result TrafficLedgerStore::load(const QDateTime& now) {
         return rolled;
     }
     // 同日：内存与磁盘一致，保持 clean；跨日：今日已在内存归零，下次 save/flush 写出新的一天。
+    // 跨日：磁盘上的今日累计已失效，内存已归零，必须标 dirty 让 flush 覆写新日期。
+    if (ledger_.day() != loadedDay) dirty_ = true;
     return {};
 }
 

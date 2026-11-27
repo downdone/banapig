@@ -73,6 +73,24 @@ private slots:
     }
 
     // add + flush 落盘；重启后今日累计保留、本次运行累计归零，并可在磁盘值上继续累加。
+    // 跨日 load：磁盘上的今日累计失效，内存归零后必须标 dirty，flush 覆写新日期。
+    void loadAcrossDayFlushesZeroedLedger() {
+        const QJsonObject stale{{"schema", 1}, {"date", "2031-03-01"},
+                                {"proxy", QJsonObject{{"up", "100"}, {"down", "200"}}},
+                                {"tunnel", QJsonObject{{"up", "0"}, {"down", "0"}}}};
+        QVERIFY(writeAll(QDir(root()).filePath(TrafficLedgerStore::fileName()),
+                         QJsonDocument(stale).toJson(QJsonDocument::Compact)));
+        TrafficLedgerStore store(root());
+        QVERIFY(store.load(dayTwo()).ok);
+        QVERIFY(store.dirty());
+        QCOMPARE(store.ledger().day(), dayTwo().date());
+        QCOMPARE(store.ledger().snapshot(dayTwo()).proxy.todayUp, qint64(0));
+        QVERIFY(store.flush().ok);
+        const auto saved = QJsonDocument::fromJson(readAll(store.filePath())).object();
+        QCOMPARE(saved.value("date").toString(), QStringLiteral("2031-03-02"));
+        QCOMPARE(saved.value("proxy").toObject().value("up").toString(), QStringLiteral("0"));
+    }
+
     void addFlushPersistsTodayAndRestartResetsRun() {
         const auto now = dayOne();
         {

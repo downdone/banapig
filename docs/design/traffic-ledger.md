@@ -40,3 +40,10 @@
 
 1. 日期倒退按"新的一天"清零——时钟回拨会丢当日累计；若未来需要单调时钟语义，应改为记录 UTC 日并与当前日取最大。
 2. 日累计只覆盖本模块接入后的采样；历史数据不回溯。
+
+## 持久化层（TrafficLedgerStore）
+
+- 文件：数据根下 `traffic-ledger.json`，明文 JSON；只写这一个文件，不碰 `state.dat` 与订阅目录。
+- 上限 64 KiB；超大/损坏/符号链接/目录占位：load 报错并保持原文件不动，`add/save/flush` 全部拒绝，只有 `reset(now)` 能解锁。
+- `load`：缺失=空账本（不建文件）；**跨日时内存归零并标 dirty**，下次 `flush` 覆写新日期。
+- `add` 内部先 `rollover`；`flush` 仅在 dirty 时原子写；`save` 不隐式 rollover；`reset` 清空并允许重新落盘。
