@@ -38,25 +38,18 @@ private slots:
         // K5/K6：流量指标与曲线移进「数据 › 流量」，首页不再有指标段与展开入口。
         // 采样仍然只在指标可见时进行，这条才是本用例的要点。
         QTemporaryDir root; AppController controller(root.path(),true); MainWindow window(&controller); window.resize(840,560); window.show(); QTest::qWait(50);
-        auto* metrics=window.findChild<HomeMetricsView*>(); QVERIFY(metrics); QVERIFY(!metrics->isVisible());
+        auto* metrics=window.findChild<QWidget*>("overviewTrafficPanel"); QVERIFY(metrics); QVERIFY(!metrics->isVisible());
         QVERIFY(!window.findChild<QToolButton*>("homeDetailsDisclosure"));
         QVERIFY(!window.findChild<QWidget*>("homeOnboarding"));
-        // K6：指标块在「数据 › 流量」面板里，四个页签共用一个 QStackedWidget；
-        // 显示与否由「视图可见 && 当前页签」两块决定，所以先挑到一个数据页签，再决定显示窗口。
+        // 流量已并入总览：进入总览后流量面板可见且为空态；离开后隐藏。
         window.setPage(4); QCoreApplication::processEvents();
-        QCOMPARE(window.currentRoute().view,int(ViewIds::Data));
-        // 旧编号 4 是「数据 · 连接」，所以进来先停在连接页签；指标块在「流量」页签。
-        window.navigate(Route{ViewIds::Data, kNoCategory, HomeAnchor::Control, int(ViewIds::DataTab::Traffic)});
+        window.navigate(Route{ViewIds::Overview, kNoCategory, HomeAnchor::Control});
         QCoreApplication::processEvents();
-        QCOMPARE(window.currentRoute().tab,int(ViewIds::DataTab::Traffic));
-        QVERIFY(metrics->isHidden());
-        QVERIFY(!window.findChild<QPushButton*>("trafficDetails"));
-        window.show(); QTRY_VERIFY(window.findChild<QPushButton*>("trafficNextStep")->isVisible());
-        const_cast<QJsonObject&>(controller.homeMetrics()->snapshot())={{"active_count",0}};
-        emit const_cast<HomeMetrics*>(controller.homeMetrics())->changed();
+        QCOMPARE(window.currentRoute().view,int(ViewIds::Overview));
         QTRY_VERIFY(metrics->isVisible());
-        QVERIFY(!window.findChild<QPushButton*>("trafficNextStep")->isVisible());
-        // 首页不含指标块；切回合页后它随数据页一起隐藏。
+        QVERIFY(window.findChild<QWidget*>("trafficEmptyState"));
+        QVERIFY(!window.findChild<QPushButton*>("trafficNextStep"));
+
         window.setPage(0); QCoreApplication::processEvents();
         QCOMPARE(window.currentRoute().view,int(ViewIds::Home));
         QVERIFY(!metrics->isVisible());

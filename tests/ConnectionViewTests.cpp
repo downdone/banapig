@@ -62,8 +62,7 @@ private slots:
         MainWindow window(&c); window.resize(850,540); window.show(); window.setPage(4);
         auto* table=window.findChild<QTableView*>("connectionsTable");
         auto* search=window.findChild<QLineEdit*>("connectionsSearch");
-        auto* tabs=window.findChild<QTabBar*>("dataTabs");
-        QVERIFY(table && search && tabs && c.connectionsVisible());
+        QVERIFY(table && search && c.connectionsVisible());
         QJsonArray snapshot;
         for (int i=0;i<60;++i)
             snapshot.append(QJsonObject{{"id",QString("connection-%1").arg(i)},
@@ -78,11 +77,11 @@ private slots:
         scroll->setValue(qMin(250,scroll->maximum())); const int position=scroll->value(); QVERIFY(position>0);
         window.setPage(0); QVERIFY(!c.connectionsVisible());
         window.setPage(4); QVERIFY(c.connectionsVisible()); refresh();
+        window.setPage(5); QVERIFY(!c.connectionsVisible());   // 独立页：离开即隐藏
+        window.setPage(4); QVERIFY(c.connectionsVisible()); refresh();
         QCOMPARE(search->text(),QString("match-")); QCOMPARE(scroll->value(),position);
         QCOMPARE(table->selectionModel()->selectedRows().first().data(Qt::UserRole).toString(),selected);
         scroll->setValue(qMin(330,scroll->maximum())); const int tabPosition=scroll->value();
-        tabs->setCurrentIndex(3); QVERIFY(!c.connectionsVisible());
-        tabs->setCurrentIndex(1); QVERIFY(c.connectionsVisible()); refresh();
         QCOMPARE(scroll->value(),tabPosition);
         QCOMPARE(search->text(),QString("match-"));
         QVERIFY(!window.findChild<QDialog*>("connectionDetails"));
@@ -98,7 +97,7 @@ private slots:
         QVERIFY(view && menu && exportButton && exportButton->isVisible());
         // The export belongs to the same local toolbar as the log filters.
         QVERIFY(window.findChild<QWidget*>("logToolbar")->isAncestorOf(exportButton));
-        c.diagnostics()->append("app", "Log page remains readable before core startup");
+        c.diagnostics()->append("core", "Log page remains readable before core startup");
         QTRY_VERIFY(view->toPlainText().contains("Log page remains readable"));
         QVERIFY(!window.findChild<QLabel*>("logEmptyState")->isVisible());
         QVERIFY(!window.findChild<QToolButton*>("clearLogViewButton"));

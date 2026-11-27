@@ -166,7 +166,7 @@ void PerfGuiTests::measureGuiFootprint() {
     mergeStage(stage("after_settle"));
 
     const bool loadMode = qEnvironmentVariableIntValue("MLASH_PERF_GUI_LOAD") != 0;
-    const QVector<int> loadViews{ViewIds::Home, ViewIds::Profiles, ViewIds::Rules, ViewIds::Data,
+    const QVector<int> loadViews{ViewIds::Home, ViewIds::Profiles, ViewIds::Rules, ViewIds::Overview,
                                  ViewIds::Settings, ViewIds::Overview, ViewIds::Tunnel};
     QJsonArray samples;
     QElapsedTimer window_clock;
