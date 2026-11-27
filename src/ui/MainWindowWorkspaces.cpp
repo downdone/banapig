@@ -10,8 +10,6 @@
 #include "UiIcons.h"
 #include "UiTheme.h"
 #include "app/AppController.h"
-#include <QCheckBox>
-#include <QComboBox>
 #include <QDateTime>
 #include <QFrame>
 #include <QGridLayout>
@@ -20,13 +18,10 @@
 #include <QKeyEvent>
 #include <QLabel>
 #include <QLineEdit>
-#include <QListView>
 #include <QPainter>
 #include <QPushButton>
 #include <QScrollArea>
 #include <QScrollBar>
-#include <QSignalBlocker>
-#include <QTabBar>
 #include <QTableWidget>
 #include <QToolButton>
 #include <QVariantAnimation>
@@ -377,28 +372,7 @@ void MainWindow::updateWorkspacePage() {
                 if (auto* handshake=peers->item(row,1)) handshake->setTextAlignment((members?Qt::AlignLeft:Qt::AlignRight)|Qt::AlignVCenter);
         }
     }
-    if (dataTabs_ && route_.view==ViewIds::Data) {
-        const QSignalBlocker guard(dataTabs_);
-        const bool shared=route_.area!=WorkspaceArea::Tunnel;
-        dataTabs_->setTabVisible(int(ViewIds::DataTab::Connections),shared);
-        dataTabs_->setTabVisible(int(ViewIds::DataTab::Tests),shared);
-        if (route_.tab>=0) dataTabs_->setCurrentIndex(route_.tab);
-    }
-    if (route_.view==ViewIds::Data && logArea_!=route_.area) {
-        logQueries_[int(logArea_)]=logSearch_->text();
-        logLevels_[int(logArea_)]=logFilter_->currentIndex();
-        logArea_=route_.area;
-        const QSignalBlocker searchGuard(logSearch_);
-        const QSignalBlocker filterGuard(logFilter_);
-        logSearch_->setText(logQueries_[int(logArea_)]);
-        logFilter_->setCurrentIndex(logLevels_[int(logArea_)]);
-        if (auto* filterList=qobject_cast<QListView*>(logFilter_->view())) {
-            for (const auto* filter:{"app","wireguard"}) {
-                const int index=logFilter_->findData(QString::fromLatin1(filter));
-                if (index>=0) filterList->setRowHidden(index,logArea_!=WorkspaceArea::Global);
-            }
-        }
-    }
+    // W3 起连接/测试/日志各有独立视图与页面对象：原「数据页」的页签与日志过滤分支已随 Data 退役删除。
     emit displayRouteChanged();
 }
 

@@ -231,10 +231,7 @@ private:
     QLabel* topbarSubtitle_ = nullptr;
     QLabel* topbarDot_ = nullptr;
     QLabel* topbarStatusText_ = nullptr;
-    // K6：数据页的四个页签与面板已随 W3 退役。这两个声明只剩 MainWindowWorkspaces.cpp
-    // （不在本批文件所有权内）在引用，恒为空指针；待该文件迁移后一并删除。
-    QTabBar* dataTabs_ = nullptr;
-    QStackedWidget* dataPanels_ = nullptr;
+    // K6：数据页的四个页签在 W3 随 Data 视图退役；侧栏改为工作区页面项。
     // K3：节点详情的右侧抽屉。
     QPointer<QWidget> detailsDrawer_;
     Route route_;
@@ -320,13 +317,7 @@ private:
     QAction* updateAllAction_ = nullptr;     // 标题行「更新全部」
     QAction* addProfileAction_ = nullptr;    // 标题行「添加订阅」
     QLineEdit *search_, *corePath_, *testUrl_;
-    // 数据页日志控件已由 LogPanel 接管；以下声明只剩 MainWindowWorkspaces.cpp
-    // （不在本批所有权内）在引用，恒为空；待该文件迁移后一并删除。
-    QLineEdit* logSearch_ = nullptr;
-    QComboBox* logFilter_ = nullptr;
-    WorkspaceArea logArea_ = WorkspaceArea::Global;
-    std::array<QString,3> logQueries_{};
-    std::array<int,3> logLevels_{};
+    // 数据页日志控件已由各工作区页面的 LogPanel 接管（W3）；这里不再保留单例引用。
     QCheckBox *autoStart_, *silentStart_, *startCore_, *restoreProxy_, *lightweight_;
     QSpinBox* mixedPort_;
     QVector<QWidget*> mutations_;
