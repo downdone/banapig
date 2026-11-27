@@ -27,7 +27,6 @@ const QList<ErrorCodeEntry> kCodes = {
     {"RULE_SET_REFERENCE", ErrorCategory::Rejected},
     {"DISABLED_RULE", ErrorCategory::Rejected},
     {"DNS_SHAPE", ErrorCategory::Rejected},
-    {"DNS_LISTENER", ErrorCategory::Rejected},
     {"DNS_OVERRIDE_SHAPE", ErrorCategory::Rejected},
     {"DNS_OVERRIDE_FIELD", ErrorCategory::Rejected},
     {"DNS_OVERRIDE_SIZE", ErrorCategory::Rejected},

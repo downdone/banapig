@@ -179,7 +179,12 @@ BuiltConfig ConfigBuilder::buildProfile(const QByteArray& source, const Settings
         if (settings.tunEnabled&&config["ipv6"]&&config["ipv6"].as<bool>(false)) config["tun"]["inet6-address"].push_back("fdfe:dcba:9876::1/126");
         if (settings.unifiedDelayMode!="source") config["unified-delay"]=settings.unifiedDelayMode=="enabled";
         auto dns = config["dns"];
-        if (dns && dns["listen"] && !dns["listen"].as<std::string>().empty()) reject("DNS_LISTENER", "dns.listen", "独立 DNS 监听未开放", "移除 listen；DNS 上游和策略仍可沿用订阅配置");
+        // 应用自己管理 DNS 监听：移除订阅里的 dns.listen，保留上游与策略，并在兼容性报告里注明。
+    if (dns && dns.IsMap() && dns["listen"] && !dns["listen"].as<std::string>("").empty()) {
+        dns.remove("listen");
+        managed.append("dns.listen");
+        result.result.data["managed_fields"] = managed;
+    }
         QJsonArray downloads, summaries;
         for (const char* kind : {"proxy-providers","rule-providers"}) {
             auto providers = config[kind];

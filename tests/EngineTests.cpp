@@ -387,8 +387,10 @@ void EngineTests::halfCloseDefaultsAndSourceOverrides() {
 }
 void EngineTests::compatibilityReportNoSecrets() {
     const auto secret = QString(64, 'a');
-    auto result = ConfigBuilder::build(minimalYaml() + "dns: {listen: '0.0.0.0:53'}\n", Settings{}, 19090, secret);
-    QVERIFY(!result.result.ok); QCOMPARE(result.result.data.value("code").toString(), QString("DNS_LISTENER")); QCOMPARE(result.result.data.value("path").toString(), QString("dns.listen")); QVERIFY(!result.result.data.value("suggestion").toString().isEmpty());
+    auto result = ConfigBuilder::build(minimalYaml() + "dns: {listen: '0.0.0.0:53', nameserver: [https://1.1.1.1/dns-query]}\n", Settings{}, 19090, secret);
+    QVERIFY2(result.result.ok, qUtf8Printable(result.result.error));
+    QVERIFY(!result.yaml.contains("listen:"));
+    QVERIFY(result.result.data.value("managed_fields").toArray().contains("dns.listen"));
     result = ConfigBuilder::build("proxy-providers: {private-name: {type: file, path: 'C:/private-key-secret'}}\n", Settings{}, 19090, secret);
     QVERIFY(!result.result.ok); QCOMPARE(result.result.data.value("path").toString(), QString("proxy-providers[0].type")); QVERIFY(!result.result.error.contains("private-name")); QVERIFY(!result.result.error.contains("private-key-secret"));
     result = ConfigBuilder::build("proxies: [{name: hidden, type: unknown, password: private-password}]", Settings{}, 19090, secret);
@@ -432,7 +434,6 @@ void EngineTests::customRulesOverlayAndIsolation() {
 void EngineTests::unsafeConfigurationRejected_data() {
     QTest::addColumn<QByteArray>("source");
     QTest::newRow("listener") << QByteArray("listeners: [{name: evil, type: http, port: 1337}]\n");
-    QTest::newRow("dns-listener") << QByteArray("dns: {listen: 0.0.0.0:53}\n");
     QTest::newRow("file-provider") << QByteArray("proxy-providers: {x: {type: file, path: ../../secret}}\n");
     QTest::newRow("merge") << QByteArray("x: &x {mode: direct}\n<<: *x\n");
     QTest::newRow("duplicate") << QByteArray("mode: rule\nmode: direct\n");
