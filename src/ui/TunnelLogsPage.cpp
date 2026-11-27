@@ -1,0 +1,21 @@
+#include "TunnelLogsPage.h"
+
+#include "LogPanel.h"
+#include "Route.h"
+#include "UiTheme.h"
+
+#include <QVBoxLayout>
+
+namespace mlash {
+
+TunnelLogsPage::TunnelLogsPage(AppController* controller, QWidget* parent)
+    : QWidget(parent) {
+    setObjectName("tunnelLogsPage");
+    auto* layout = new QVBoxLayout(this);
+    layout->setContentsMargins(0, 0, 0, 0);
+    layout->setSpacing(UiTheme::PanelGap);
+    panel_ = new LogPanel(controller, WorkspaceArea::Tunnel, this);
+    layout->addWidget(panel_, 1);
+}
+
+} // namespace mlash

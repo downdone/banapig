@@ -185,9 +185,10 @@ QWidget* MainWindow::settingsPage() {
     locator->addRoute("节点 › 选择节点与策略组","代理 节点 策略组 proxy node",workspaceRoute(WorkspaceArea::Proxy,WorkspacePage::Members));
     // K1：规则是独立视图（视图 ID 2）；这里的 2 过去被当成旧编号的「首页节点」。
     locator->addRoute("规则 › 自定义规则与规则集","规则 域名 自定义 规则集 DOMAIN rules",Route{ViewIds::Rules});
-    locator->addRoute("连接 › 实时连接与进程","连接 进程 规则 流量 connection process",Route{ViewIds::Data,-1,HomeAnchor::Control,int(ViewIds::DataTab::Connections)});
-    locator->addRoute("网站测试 › 响应延迟","网站 测速 目标 YouTube ChatGPT Google",Route{ViewIds::Data,-1,HomeAnchor::Control,int(ViewIds::DataTab::Tests)});
-    locator->addRoute("日志 › 筛选与诊断","日志 错误 诊断 脱敏 导出 log",Route{ViewIds::Data,-1,HomeAnchor::Control,int(ViewIds::DataTab::Logs)});
+    // W3：数据页退役，搜索入口直接落到三个独立页（区域后缀由 Route 明示）。
+    locator->addRoute("连接 › 实时连接与进程","连接 进程 规则 流量 connection process",Route{ViewIds::ProxyConnections,kNoCategory,HomeAnchor::Control,-1,WorkspaceArea::Proxy});
+    locator->addRoute("网站测试 › 响应延迟","网站 测速 目标 YouTube ChatGPT Google",Route{ViewIds::ProxyTests,kNoCategory,HomeAnchor::Control,-1,WorkspaceArea::Proxy});
+    locator->addRoute("日志 › 筛选与诊断","日志 错误 诊断 脱敏 导出 log",Route{ViewIds::ProxyLogs,kNoCategory,HomeAnchor::Control,-1,WorkspaceArea::Proxy});
     outer->addWidget(scroll,1); outer->addWidget(actions);
     settingsSections_={generalCard,networkCard,coreCard}; settingsScroll_=scroll; settingsPage_=page;
     // Preference rows commit immediately; only core-restart rows wait for the explicit action bar.

@@ -12,6 +12,7 @@
 #include "WrapLayout.h"
 #include "RuleOverlayDialog.h"
 #include "ConnectionDetailsDialog.h"
+#include "ProxyConnectionsPage.h"
 #include "HomeMetricsView.h"
 #include "ConnectionOptions.h"
 #include "UiTheme.h"
@@ -78,204 +79,6 @@
 namespace mlash {
 using namespace WindowParts;
 using ui::bindContainer;
-QWidget* MainWindow::dataPage() {
-    // K6（原型 · 数据页）：一条页签行 + 一个面板栈。四个页签各自持有自己的面板，
-    // 可见性由 updateDataPanelVisibility 按「当前页签」合成——不可见的面板不再接收采样。
-    auto* page = new QWidget; auto* layout = new QVBoxLayout(page); layout->setContentsMargins(0,0,0,0); layout->setSpacing(UiTheme::PanelGap);
-    auto* heading = new QHBoxLayout; heading->setSpacing(UiTheme::Spacing2);
-    dataTabs_ = new QTabBar; dataTabs_->setObjectName("dataTabs"); dataTabs_->setExpanding(false); dataTabs_->setDrawBase(false);
-    dataTabs_->setProperty("engineTabs",true);
-    for (int i = 0; i < ViewIds::DataTabCount; ++i) dataTabs_->addTab(ViewIds::dataTabName(ViewIds::dataTabFromIndex(i)));
-    heading->addWidget(dataTabs_,0,Qt::AlignLeft); heading->addStretch();
-    auto* copy = WindowParts::button("复制诊断摘要"); copy->setObjectName("copyDiagnosticsSummary"); copy->setToolTip("复制当前流量、连接与日志的脱敏摘要，便于反馈问题");
-    copy->hide(); layout->addLayout(heading);
-    dataPanels_ = new QStackedWidget; dataPanels_->setObjectName("dataPanels");
-    // 四个页签各自是一个容器：先取实例再绑定与挂载，避免调用两次生成两个控件。
-    auto* traffic = trafficPanel(); bindContainer(traffic, ContainerIds::DataTraffic);
-    dataPanels_->addWidget(traffic);              // DataTab::Traffic
-    auto* connections = connectionsPanel(); bindContainer(connections, ContainerIds::DataConnections);
-    dataPanels_->addWidget(connections);          // DataTab::Connections
-    auto* tests = new QWidget;  // 占位：构造时会被 WebsiteTestsPage 替换，绑定在真页上
-    dataPanels_->addWidget(tests);                // DataTab::Tests：由构造函数装入 WebsiteTestsPage
-    auto* logs = diagnosticsPanel(); bindContainer(logs, ContainerIds::DataLogs);
-    dataPanels_->addWidget(logs);                 // DataTab::Logs
-    layout->addWidget(dataPanels_, 1);
-    buildDataTabs(page);
-    connect(copy, &QPushButton::clicked, this, [this] { copyDiagnosticsSummary(); });
-    return page;
-}
-void MainWindow::buildDataTabs(QWidget*) {
-    connect(dataTabs_, &QTabBar::currentChanged, this, [this](int index) {
-        if (!dataPanels_ || index < 0) return;
-        if (route_.view == ViewIds::Data && route_.tab == int(ViewIds::DataTab::Connections)
-            && index != int(ViewIds::DataTab::Connections)) rememberConnectionPosition();
-        dataPanels_->setCurrentIndex(index);
-        route_.tab = index;
-        syncSectionNavigation(route_);
-        updateWorkspacePage();
-        updateDataPanelVisibility();
-        // 同一视图内换页签不走 PageRouter 的离开/进入（视图没变），
-        // 所以这里显式再跑一次 enterView(Data) 让副作用按新页签重算。
-        pageRouter_.go(route_);
-    });
-}
-int MainWindow::currentDataTab() const {
-    if (route_.view != ViewIds::Data) return -1;
-    return route_.tab >= 0 ? route_.tab : (dataTabs_ ? dataTabs_->currentIndex() : int(ViewIds::DataTab::Traffic));
-}
-void MainWindow::selectDataTab(int tab) {
-    if (!dataTabs_ || tab < 0 || tab >= dataTabs_->count()) return;
-    dataPanels_->setCurrentIndex(tab);
-    if (dataTabs_->currentIndex() != tab) dataTabs_->setCurrentIndex(tab);   // 交给 currentChanged 统一收尾
-}
-void MainWindow::updateDataPanelVisibility() {
-    // 四个面板的可见性互相独立，且每个 setter 都有破坏性副作用
-    // （连接会清快照、日志会停流、测试会取消、首页会停采样），所以一律用
-    // 「视图可见 && 当前页签」合成，不能直接传 false 再传 true。
-    const bool showing = isVisible() && route_.view == ViewIds::Data && (!contentStack_||contentStack_->currentIndex()==0);
-    const int tab = currentDataTab();
-    if (tab >= 0 && dataPanels_) dataPanels_->setCurrentIndex(tab);
-    const bool proxyData=route_.area!=WorkspaceArea::Tunnel;
-    if (showing&&proxyData&&tab==int(ViewIds::DataTab::Logs)) controller_->setDiagnosticsLevel(logFilter_->currentData().toString());
-    controller_->setHomeVisible(showing && proxyData && tab == int(ViewIds::DataTab::Traffic));
-    controller_->setConnectionsVisible(showing && proxyData && tab == int(ViewIds::DataTab::Connections));
-    controller_->setDiagnosticsVisible(showing && proxyData && tab == int(ViewIds::DataTab::Logs) && !logsPaused_);
-    websitePage_->setActive(showing && proxyData && tab == int(ViewIds::DataTab::Tests), selectedGroup_);
-}
-QWidget* MainWindow::trafficPanel() {
-    auto* panel = new QWidget; panel->setObjectName("trafficPanel"); auto* layout = new QVBoxLayout(panel); layout->setContentsMargins(0,0,0,0); layout->setSpacing(12);
-    const auto heading=[layout](const QString& title,UiIcons::Glyph glyph,const QString& key) {
-        auto* row=new QWidget;
-        row->setObjectName(key);
-        auto* line=new QHBoxLayout(row);
-        line->setContentsMargins(UiTheme::SpacingHairline,0,UiTheme::SpacingHairline,0);
-        line->setSpacing(8);
-        auto* icon=new QLabel;
-        icon->setFixedSize(design::ShadowrocketStyle::icons.body,design::ShadowrocketStyle::icons.body);
-        const auto redraw=[icon,glyph] { icon->setPixmap(UiIcons::icon(glyph,UiTheme::Brand).pixmap(design::ShadowrocketStyle::icons.body,design::ShadowrocketStyle::icons.body)); };
-        redraw();
-        connect(UiTheme::notifier(),&UiTheme::AppearanceNotifier::changed,icon,redraw);
-        line->addWidget(icon);
-        auto* label=new QLabel(title);
-        label->setObjectName("sectionTitle");
-        line->addWidget(label,1);
-        layout->addWidget(row);
-        return row;
-    };
-    auto* proxyHeading=heading("本地代理",UiIcons::Glyph::Globe,"mihomoTrafficSection");
-    auto* metrics = new HomeMetricsView(controller_->homeMetrics()); connect(metrics,&HomeMetricsView::inspectRequested,this,&MainWindow::showOutboundDiagnostics); layout->addWidget(metrics);
-    auto* links=WindowParts::panel();
-    auto* linksLayout=new QVBoxLayout(links);
-    linksLayout->setContentsMargins(UiTheme::Spacing3,UiTheme::Spacing3,UiTheme::Spacing3,UiTheme::Spacing3);
-    linksLayout->setSpacing(8);
-    auto* tunnelRow=new QHBoxLayout;
-    auto* wireTraffic=new QLabel(links);
-    wireTraffic->setObjectName("wireGuardTraffic");
-    wireTraffic->setTextFormat(Qt::PlainText);
-    wireTraffic->setWordWrap(true);
-    wireTraffic->setSizePolicy(QSizePolicy::Ignored,QSizePolicy::Preferred);
-    tunnelRow->addWidget(wireTraffic,1);
-    auto* inspectTunnel = WindowParts::button("Peer 详情 ›", WindowParts::ButtonTier::Quiet);
-    inspectTunnel->setObjectName("wireGuardTrafficDetails");
-    tunnelRow->addWidget(inspectTunnel);
-    linksLayout->addLayout(tunnelRow);
-    auto* direct=new QLabel("Windows 直连 · 由系统选路，流量未采集");
-    direct->setObjectName("windowsDirectTraffic");
-    direct->setProperty("secondary",true);
-    direct->setWordWrap(true);
-    auto* proxyFoot=new QLabel("按代理会话统计 · 物理出口未确认");
-    proxyFoot->setObjectName("mihomoTrafficScope");
-    proxyFoot->setProperty("secondary",true);
-    proxyFoot->setWordWrap(true);
-    connect(inspectTunnel,&QPushButton::clicked,panel,[this,inspectTunnel] {
-        const auto id=inspectTunnel->property("profileId").toString();
-        if (!id.isEmpty()) showWireGuardProfile(id,1);
-    });
-    auto* missing=new QLabel; missing->setObjectName("trafficNextReason"); missing->setWordWrap(true);
-    auto* next = WindowParts::button(QString(), WindowParts::ButtonTier::Primary); next->setObjectName("trafficNextStep");
-    auto* empty=new QFrame; empty->setObjectName("panel"); auto* emptyLayout=new QHBoxLayout(empty);
-    emptyLayout->setContentsMargins(UiTheme::Spacing3,UiTheme::Spacing3,UiTheme::Spacing3,UiTheme::Spacing3);
-    missing->setAlignment(Qt::AlignLeft|Qt::AlignVCenter);
-    emptyLayout->addWidget(missing,1); emptyLayout->addWidget(next);
-    layout->addWidget(empty);
-    layout->addWidget(proxyFoot);
-    auto* tunnelHeading=heading("分流隧道",UiIcons::Glyph::Link,"wireGuardTrafficSection");
-    layout->addWidget(links);
-    layout->addWidget(direct);
-    const auto recordTunnel=[this,links,proxyHeading,tunnelHeading,direct,wireTraffic,proxyFoot,inspectTunnel] {
-        const auto link=controller_->tunnelLink();
-        // 状态字段走投影；peer 字节数与采样时刻走指标访问器。
-        const auto metrics=controller_->tunnelMetrics();
-        const auto& catalog=controller_->wireGuardProfiles();
-        const bool cleanup=link&&link->session==LinkSession::CleanupPending;
-        const bool active=link&&link->session==LinkSession::Running;
-        const auto phase=link?link->detail:QString();
-        const bool combined=route_.area==WorkspaceArea::Global;
-        const bool proxy=route_.area!=WorkspaceArea::Tunnel;
-        const bool available=!catalog.isEmpty()||cleanup||active||!phase.isEmpty();
-        const bool visible=route_.area==WorkspaceArea::Tunnel || (combined&&available);
-        links->setVisible(visible);
-        proxyHeading->setVisible(proxy&&(!combined||available));
-        tunnelHeading->setVisible(visible);
-        direct->setVisible(combined&&available);
-        proxyFoot->setVisible(proxy&&(!combined||available)&&controller_->state().ready);
-        const auto proxySample=QDateTime::fromString(controller_->homeMetrics()->snapshot().value("measured_utc").toString(),
-                                                     Qt::ISODateWithMs).toLocalTime();
-        proxyFoot->setText(QString(controller_->state().tunObserved?"含代理 TUN 流量 · 物理出口未确认":"按代理会话统计 · 物理出口未确认")+
-            (proxySample.isValid()?" · "+proxySample.toString("HH:mm:ss"):QString()));
-        if (!visible) return;
-        const auto& peers=metrics.peers;
-        double received=0,sent=0;
-        for (const auto& entry:peers) {
-            received+=entry.rxBytes.toDouble();
-            sent+=entry.txBytes.toDouble();
-        }
-        const auto sample=QDateTime::fromString(metrics.sampledAt,Qt::ISODate).toLocalTime();
-        const QString summary=phase=="connecting"?"正在连接":phase=="disconnecting"?"正在清理":cleanup?"待清理":
-            active&&sample.isValid()?QString("累计 ↓ %1  ↑ %2 · %3").arg(ActivityTableModel::formatBytes(received),
-                ActivityTableModel::formatBytes(sent),sample.toString("HH:mm:ss")):active?"已连接 · 等待采样":"未连接";
-        wireTraffic->setText(summary);
-        const auto id=link?link->profileId:QString();
-        const auto selected=id.isEmpty()&&catalog.size()==1?catalog.first().id:id;
-        inspectTunnel->setProperty("profileId",selected);
-        inspectTunnel->setVisible(!selected.isEmpty());
-    };
-    connect(controller_,&AppController::wireGuardChanged,panel,recordTunnel);
-    connect(controller_,&AppController::stateChanged,panel,recordTunnel);
-    connect(controller_,&AppController::profilesChanged,panel,recordTunnel);
-    connect(controller_->homeMetrics(),&HomeMetrics::changed,panel,recordTunnel);
-    connect(this,&MainWindow::displayRouteChanged,panel,recordTunnel);
-    recordTunnel();
-    connect(next,&QPushButton::clicked,this,[this] {
-        if (controller_->state().activeProfile.isEmpty()) openProfileSetup();
-        else navigate(workspaceRoute(WorkspaceArea::Proxy,WorkspacePage::Run));
-    });
-    const auto refresh=[this,metrics,empty,missing,next] {
-        const auto& state=controller_->state();
-        const bool hasProfile=!state.activeProfile.isEmpty();
-        const bool waiting=state.core==CoreState::Starting || state.core==CoreState::Stopping ||
-            (state.core==CoreState::Running&&!state.ready);
-        const bool sampled=!controller_->homeMetrics()->snapshot().isEmpty();
-        const bool proxy=route_.area!=WorkspaceArea::Tunnel;
-        metrics->setVisible(proxy&&sampled);
-        empty->setVisible(proxy&&!sampled);
-        const auto copy=profileSetupCopy(!controller_->profiles().isEmpty());
-        missing->setText(!hasProfile?copy.title:waiting?"正在等待连接…":
-            !state.ready?"启动本地代理后即可查看流量。":
-            controller_->homeMetrics()->error().isEmpty()?"正在采集流量…":"暂时无法读取流量，正在等待下次采集。");
-        next->setText(hasProfile?(route_.area==WorkspaceArea::Proxy?"前往运行":"前往首页"):copy.action);
-        next->setVisible(!sampled && (!hasProfile || (!waiting && !state.ready)));
-    };
-    connect(controller_,&AppController::stateChanged,panel,refresh);
-    connect(controller_,&AppController::profilesChanged,panel,refresh);
-    connect(controller_->homeMetrics(),&HomeMetrics::changed,panel,refresh);
-    connect(this,&MainWindow::displayRouteChanged,panel,refresh);
-    refresh();
-    homeOutboundSummary_ = new QLabel; homeOutboundSummary_->setObjectName("outboundSummary"); homeOutboundSummary_->setProperty("secondary", true); homeOutboundSummary_->setWordWrap(true); layout->addWidget(homeOutboundSummary_);
-    connect(this,&MainWindow::displayRouteChanged,homeOutboundSummary_,[this] { updateHomeOutbound(); });
-    layout->addStretch();
-    return panel;
-}
 void MainWindow::copyDiagnosticsSummary() {
     // 只拼可公开的事实：计数、速率、状态词。订阅、令牌与原始 YAML 都不进入这里。
     const auto& state = controller_->state();
@@ -288,61 +91,6 @@ void MainWindow::copyDiagnosticsSummary() {
              QString::number(controller_->connections().size()), QString::number(controller_->diagnostics()->lines().size()));
     QApplication::clipboard()->setText(text);
     message_->setText("诊断摘要已复制到剪贴板"); message_->setToolTip(text);
-}
-QWidget* MainWindow::diagnosticsPanel() {
-    auto* page = new QWidget; auto* layout = new QVBoxLayout(page); layout->setContentsMargins(0, 0, 0, 0); layout->setSpacing(UiTheme::PanelGap);
-    auto* toolbar=new QWidget; toolbar->setObjectName("logToolbar"); auto* actions = new WrapLayout(toolbar);
-    auto* logPanel = panel(); auto* logLayout = new QVBoxLayout(logPanel); logLayout->setContentsMargins(UiTheme::Spacing3, UiTheme::Spacing3, UiTheme::Spacing3, UiTheme::Spacing3); logLayout->setSpacing(UiTheme::Spacing2); layout->addWidget(logPanel, 1);
-    logSearch_ = new QLineEdit; logSearch_->setObjectName("logSearch"); logSearch_->setPlaceholderText("搜索日志…"); logSearch_->setAccessibleName("搜索日志"); logSearch_->setClearButtonEnabled(true); actions->addWidget(logSearch_);
-    logFilter_ = new CompactComboBox; logFilter_->setObjectName("logLevelFilter"); for (const auto& pair : QList<QPair<QString,QString>>{{"全部","all"},{"调试","debug"},{"信息","info"},{"警告","warning"},{"错误","error"},{"应用","app"},{"WireGuard","wireguard"}}) logFilter_->addItem(pair.first,pair.second); actions->addWidget(logFilter_);
-    auto* pause = WindowParts::button("暂停显示"); actions->addWidget(pause); pause->setObjectName("pauseLogs"); pause->setCheckable(true);
-    auto* more = new MenuPushButton("日志选项"); actions->addWidget(more); auto* menu = new QMenu(more); menu->setObjectName("logOptionsMenu"); more->setMenu(menu);
-    auto* report = new QAction("导出脱敏诊断…", this); report->setObjectName("exportDiagnostics");
-    auto* exportButton=new QToolButton; exportButton->setObjectName("exportDiagnosticsButton"); exportButton->setToolButtonStyle(Qt::ToolButtonTextOnly); exportButton->setDefaultAction(report); exportButton->setText("导出诊断…"); actions->addWidget(exportButton);
-    connect(controller_, &AppController::stateChanged, report, [this, report] { report->setEnabled(!controller_->state().busy && !controller_->state().exiting); });
-    report->setEnabled(!controller_->state().busy && !controller_->state().exiting);
-    logLayout->addWidget(toolbar);
-    logView_ = new QPlainTextEdit; logView_->setObjectName("logView"); logView_->setReadOnly(true); logView_->setLineWrapMode(QPlainTextEdit::NoWrap); logView_->setMaximumBlockCount(2000); logLayout->addWidget(logView_, 1);
-    auto* wrap=menu->addAction("自动换行"); wrap->setObjectName("wrapLogs"); wrap->setCheckable(true); connect(wrap,&QAction::toggled,logView_,[this](bool enabled) { const auto cursor=logView_->textCursor(); logView_->setLineWrapMode(enabled?QPlainTextEdit::WidgetWidth:QPlainTextEdit::NoWrap); logView_->setTextCursor(cursor); });
-    menu->addSeparator(); auto* copyLogAction=menu->addAction("复制选中"); copyLogAction->setEnabled(false);
-    connect(logView_,&QPlainTextEdit::copyAvailable,copyLogAction,&QAction::setEnabled);
-    connect(copyLogAction,&QAction::triggered,logView_,&QPlainTextEdit::copy);
-    auto* clear=menu->addAction("清空视图"); clear->setObjectName("clearLogView");
-    menu->addSeparator(); auto* directory=menu->addAction("日志目录");
-    logView_->setToolTip("仅日志页可见时接收内核日志；最多保留 2000 行。");
-    // 日志页的空/无匹配/未就绪不能表现为一块空白面板（状态呈现规格：禁止空表格）。
-    logEmpty_=new QLabel(logView_->viewport());
-    logEmpty_->setObjectName("logEmptyState");
-    logEmpty_->setWordWrap(true);
-    logEmpty_->setTextFormat(Qt::PlainText);
-    logEmpty_->setAttribute(Qt::WA_TransparentForMouseEvents);
-    auto* logPlaceholder=new QVBoxLayout(logView_->viewport());
-    logPlaceholder->setContentsMargins(UiTheme::Spacing4,UiTheme::Spacing4,UiTheme::Spacing4,0);
-    logPlaceholder->addWidget(logEmpty_);
-    logPlaceholder->addStretch();
-    logEmpty_->hide();
-    followLogs_ = WindowParts::button("回到最新", WindowParts::ButtonTier::Quiet); actions->addWidget(followLogs_); followLogs_->setObjectName("followLatestLogs"); followLogs_->setToolTip("滚动到最新记录");
-    connect(followLogs_,&QPushButton::clicked,this,[this] { auto cursor=logView_->textCursor(); cursor.clearSelection(); logView_->setTextCursor(cursor); logView_->verticalScrollBar()->setValue(logView_->verticalScrollBar()->maximum()); });
-    connect(logView_->verticalScrollBar(),&QScrollBar::valueChanged,this,[this](int value) { const bool history=value<logView_->verticalScrollBar()->maximum(); followLogs_->setEnabled(history); followLogs_->setVisible(history); });
-    followLogs_->hide();
-    connect(logSearch_, &QLineEdit::textChanged, this, &MainWindow::updateLogs);
-    controller_->setDiagnosticsLevel("all");
-    connect(logFilter_, &QComboBox::currentIndexChanged, this, [this] { updateDataPanelVisibility(); updateLogs(); });
-    connect(pause, &QPushButton::toggled, this, [this, pause](bool paused) {
-        logsPaused_=paused;
-        pause->setText(paused?"恢复显示":"暂停显示");
-        pausedLogs_=paused?controller_->diagnostics()->lines():QStringList{};
-        updateDataPanelVisibility();
-        updateLogs();
-    });
-    connect(clear, &QAction::triggered, this, [this] {
-        pausedLogs_.clear();
-        controller_->clearLogView();
-        updateLogs();
-    });
-    connect(directory, &QAction::triggered, this, [this] { openDirectory(controller_->dataRoot() + "/logs"); });
-    connect(report, &QAction::triggered, this, [this] { const auto path = QFileDialog::getSaveFileName(this, "导出脱敏诊断（不含订阅配置/连接快照）", QDir::homePath()+"/Mlash-diagnostics.json", "JSON (*.json)"); if (!path.isEmpty()) controller_->exportDiagnostics(path); });
-    return page;
 }
 QWidget* MainWindow::rulesPage() {
     auto* page = new QWidget; auto* layout = new QVBoxLayout(page); layout->setContentsMargins(0, 0, 0, 0); layout->setSpacing(UiTheme::PanelGap);
@@ -431,66 +179,6 @@ void MainWindow::loadRuleDraft() {
     const auto index = ruleTarget_->findData(target); if (index >= 0) ruleTarget_->setCurrentIndex(index); else if (!target.isEmpty()) ruleTarget_->setEditText(target); updateActions();
     if (isVisible() && route_.view == ViewIds::Rules && !rulesDraftProfile_.isEmpty()) controller_->inspectRuleSource(rulesDraftProfile_,[guard=QPointer<MainWindow>(this),id=rulesDraftProfile_,reference](Result result) { if (!guard||guard->rulesDraftProfile_!=id||guard->rulesReferenceGeneration_!=reference||!result.ok) return; guard->ruleTargets_.clear(); guard->ruleProviders_.clear(); const auto current=ruleTargetValue(guard->ruleTarget_); const QSignalBlocker block(guard->ruleTarget_); guard->ruleTarget_->clear(); for (const auto& value:result.data.value("targets").toArray()) { const auto code=value.toString(); guard->ruleTargets_.insert(code); guard->ruleTarget_->addItem(code=="DIRECT"?QString("直连 · DIRECT"):code=="REJECT"?QString("阻断 · REJECT"):code,code); } for (const auto& value:result.data.value("rule_providers").toArray()) guard->ruleProviders_.insert(value.toString()); const auto index=guard->ruleTarget_->findData(current); if (index>=0) guard->ruleTarget_->setCurrentIndex(index); else guard->ruleTarget_->setEditText(current); guard->ruleReferencesKnown_=true; if (guard->rulesDirty_) guard->rulesHint_->setText(guard->ruleDraftError().isEmpty()?QString("有未保存修改"):guard->ruleDraftError()); guard->updateActions(); });
 }
-QWidget* MainWindow::connectionsPanel() {
-    auto* page = new QWidget; auto* layout = new QVBoxLayout(page); layout->setContentsMargins(0, 0, 0, 0); layout->setSpacing(UiTheme::PanelGap);
-    auto* box = panel(); auto* content = new QVBoxLayout(box); content->setContentsMargins(UiTheme::Spacing3, UiTheme::Spacing3, UiTheme::Spacing3, UiTheme::Spacing3); layout->addWidget(box, 1);
-    connectionSummary_=new QWidget(box); connectionSummary_->setObjectName("connectionSummary"); auto* summary=new QHBoxLayout(connectionSummary_); summary->setContentsMargins(0,0,0,0); connectionStats_=new ElidedLabel("流量 —"); connectionStats_->setObjectName("connectionStats"); connectionStats_->setSizePolicy(QSizePolicy::Ignored,QSizePolicy::Preferred); summary->addWidget(connectionStats_,1);
-    connectionPause_ = WindowParts::button("暂停刷新"); connectionPause_->setObjectName("pauseConnections"); connectionPause_->setCheckable(true); connectionPause_->setToolTip("暂停采样并保留阅读快照；恢复后先建立新基线"); summary->addWidget(connectionPause_); connect(connectionPause_,&QPushButton::clicked,controller_,&AppController::setConnectionsPaused);
-    auto* details=new QAction("详情",this); connectionDetailsAction_=details; details->setObjectName("connectionDetailsAction"); auto* copy=new QAction("复制详情",this); connectionCopyAction_=copy; auto* order=new QAction("恢复默认顺序",this); order->setObjectName("defaultConnectionOrder"); order->setToolTip("恢复内核返回的顺序");
-    closeAllConnections_=new QAction("断开全部…",this); closeAllConnections_->setObjectName("closeAllConnections"); closeAllConnections_->setToolTip("关闭内核全部活动连接，需要确认"); auto* closeAll=actionButton(closeAllConnections_,summary,"closeAllConnectionsButton"); closeAll->setProperty("danger",true); content->addWidget(connectionSummary_);
-    connect(details,&QAction::triggered,this,[this] { connectionDetails(); }); connect(copy,&QAction::triggered,this,[this] { connectionDetails(true); }); connect(order,&QAction::triggered,this,[this] { connectionsTable_->sortByColumn(-1,Qt::AscendingOrder); });
-    connect(closeAllConnections_,&QAction::triggered,this,[this] { if (QMessageBox::question(this,"关闭全部活动连接","将关闭内核当前的全部活动连接，正在进行的请求可能中断。继续？",QMessageBox::Yes|QMessageBox::No,QMessageBox::No)==QMessageBox::Yes) controller_->closeAllConnections(); });
-    auto* tabsRow=new QHBoxLayout; connectionView_=new QTabBar; connectionView_->setObjectName("connectionView"); connectionView_->setExpanding(false); connectionView_->setDrawBase(false); connectionView_->addTab("活动连接"); connectionView_->addTab("已结束"); connectionView_->setToolTip("离开快照仅表示本页观察到条目消失；最多保留 1000 条，隐藏后清空"); delete tabsRow; auto* searchToolbar=new QWidget; searchToolbar->setObjectName("connectionToolbar"); auto* tools=new WrapLayout(searchToolbar); tools->addWidget(connectionView_); tools->addWidget(connectionPause_);
-    auto* search = new QLineEdit; search->setObjectName("connectionsSearch"); search->setPlaceholderText("搜索目标、规则、链路或进程…"); search->setClearButtonEnabled(true); tools->addWidget(search); content->addWidget(searchToolbar);
-    connectionsFilter_.setSourceModel(&connectionsModel_); connectionsFilter_.setFilterKeyColumn(0); connectionsFilter_.setFilterRole(Qt::UserRole+2); connectionsFilter_.setSortRole(Qt::UserRole+1); connectionsFilter_.setFilterCaseSensitivity(Qt::CaseInsensitive); connect(connectionView_,&QTabBar::currentChanged,this,&MainWindow::updateConnections);
-    connectionsTable_ = new QTableView; connectionsTable_->setVerticalScrollMode(QAbstractItemView::ScrollPerPixel); connectionsTable_->setObjectName("connectionsTable"); connectionsTable_->setModel(&connectionsFilter_); connectionsTable_->setEditTriggers(QAbstractItemView::NoEditTriggers); connectionsTable_->setSelectionBehavior(QAbstractItemView::SelectRows); connectionsTable_->setSelectionMode(QAbstractItemView::SingleSelection); connectionsTable_->verticalHeader()->hide(); styleTable(connectionsTable_); connectionsTable_->setSortingEnabled(true); connectionsTable_->sortByColumn(-1,Qt::AscendingOrder); content->addWidget(connectionsTable_, 1);
-    connectionOptions_=new ConnectionOptions(controller_,connectionsTable_,&connectionsFilter_,search,nullptr); tools->addWidget(connectionOptions_); connectionOptions_->addViewAction(order); connect(connectionsTable_->horizontalHeader(),&QHeaderView::sortIndicatorChanged,order,[this,order] { order->setEnabled(connectionsFilter_.sortColumn()>=0); }); order->setEnabled(false);
-    connectionEmpty_=emptyState(connectionsTable_,"暂无活动连接",true);
-    connectionEmpty_->setAlignment(Qt::AlignLeft|Qt::AlignTop);
-    auto* placeholder=connectionsTable_->viewport()->layout();
-    placeholder->setContentsMargins(UiTheme::Spacing4,UiTheme::Spacing4,UiTheme::Spacing4,0);
-    placeholder->setAlignment(connectionEmpty_,Qt::AlignTop);
-    placeholder->setAlignment(emptyStateAction(connectionsTable_),Qt::AlignLeft);
-    auto* bottom = new QHBoxLayout; connectionsHint_ = new ElidedLabel("内核未就绪"); connectionsHint_->setObjectName("connectionSamplingStatus"); connectionsHint_->setProperty("secondary",true); connectionsHint_->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred); bottom->addWidget(connectionsHint_, 1); connectionDetailsButton_=actionButton(details,bottom,"connectionDetailsButton"); connectionCopyButton_=actionButton(copy,bottom,"connectionCopyButton"); closeConnection_ = button("断开选中", bottom); closeConnection_->setObjectName("closeSelectedConnection"); closeConnection_->setProperty("danger",true); closeConnection_->setEnabled(false); content->addLayout(bottom); connectionDetailsButton_->hide(); connectionCopyButton_->hide(); closeConnection_->hide();
-    auto* inspectKey=new QShortcut(QKeySequence(Qt::Key_Return),connectionsTable_); inspectKey->setContext(Qt::WidgetWithChildrenShortcut); connect(inspectKey,&QShortcut::activated,this,[this] { connectionDetails(); });
-    connect(connectionsTable_->selectionModel(), &QItemSelectionModel::selectionChanged, this, &MainWindow::updateActions);
-    connect(closeConnection_, &QPushButton::clicked, this, [this] { const auto selected = connectionsTable_->selectionModel()->selectedRows(); if (!selected.isEmpty()) controller_->closeConnection(selected.first().data(Qt::UserRole).toString()); }); connect(connectionsTable_,&QTableView::doubleClicked,this,[this] { connectionDetails(); });
-    connectionsTable_->setContextMenuPolicy(Qt::CustomContextMenu); connect(connectionsTable_,&QWidget::customContextMenuRequested,this,[this](const QPoint& point) {
-        const auto index=connectionsTable_->indexAt(point);
-        if (!index.isValid()) return;
-        const QString id=index.data(Qt::UserRole).toString();
-        if (id.isEmpty()) return;
-        for (auto* old:connectionsTable_->findChildren<QMenu*>("connectionContextMenu")) { old->setObjectName({}); old->close(); }
-        connectionsTable_->selectRow(index.row());
-        auto* menu=new QMenu(connectionsTable_); menu->setObjectName("connectionContextMenu");
-        // Sampling can replace/sort rows while the menu is open. Resolve the ID again at activation.
-        const auto locate=[this,id] {
-            for (int row=0;row<connectionsFilter_.rowCount();++row)
-                if (connectionsFilter_.index(row,0).data(Qt::UserRole).toString()==id) { connectionsTable_->selectRow(row); return true; }
-            return false;
-        };
-        auto* inspect=menu->addAction("详情"); connect(inspect,&QAction::triggered,this,[this,locate] { if (locate()) connectionDetails(); });
-        auto* duplicate=menu->addAction("复制详情"); connect(duplicate,&QAction::triggered,this,[this,locate] { if (locate()) connectionDetails(true); });
-        menu->addSeparator();
-        auto* close=menu->addAction("断开选中"); close->setEnabled(closeConnection_->isEnabled());
-        connect(close,&QAction::triggered,this,[this,locate] { if (locate() && closeConnection_->isEnabled()) closeConnection_->click(); });
-        connect(menu,&QMenu::aboutToHide,menu,&QObject::deleteLater);
-        WidgetStyle::popupMenu(menu,connectionsTable_->viewport()->mapToGlobal(point));
-    });
-    connect(connectionOptions_,&ConnectionOptions::searchFeedback,this,[this](const QString& error) { connectionSearchError_=error; updateConnections(); }); connect(search,&QLineEdit::textChanged,this,&MainWindow::updateActions); connect(&connectionsFilter_,&QAbstractItemModel::rowsRemoved,this,&MainWindow::updateActions); connect(&connectionsFilter_,&QAbstractItemModel::rowsInserted,this,&MainWindow::updateActions); connect(&connectionsFilter_,&QAbstractItemModel::modelReset,this,&MainWindow::updateActions); connect(connectionsTable_->horizontalHeader(),&QHeaderView::sortIndicatorChanged,this,[this](int,Qt::SortOrder) { updateActions(); }); return page;
-}
-void MainWindow::connectionDetails(bool copy) {
-    const auto selected=connectionsTable_->selectionModel()->selectedRows(); if (selected.isEmpty()) return; const auto text=selected.first().data(Qt::ToolTipRole).toString();
-    if (copy) { QApplication::clipboard()->setText(text); return; }
-    if (connectionDetail_) connectionDetail_->close(); const auto row=selected.first().data(Qt::UserRole+3).value<QJsonObject>(); const auto profile=controller_->state().activeProfile; QString version; for (const auto& item:controller_->profiles()) if (item.id==profile) version=item.active;
-    auto* dialog=new ConnectionDetailsDialog(controller_,row,profile,version,this); connectionDetail_=dialog;
-    connect(dialog,&ConnectionDetailsDialog::browseGroup,this,[this,profile,version](const QString& group) { bool current=false; for (const auto& item:controller_->profiles()) if (item.id==profile) current=item.active==version; if (!current||controller_->state().activeProfile!=profile) return; const auto index=profilesCombo_->findData(profile); if (index<0) return; const auto destination=workspaceRoute(WorkspaceArea::Proxy,WorkspacePage::Members); navigate(destination); if (route_!=destination) return; profilesCombo_->setCurrentIndex(index); selectGroup(group); }); connect(dialog,&ConnectionDetailsDialog::createRule,this,&MainWindow::prefillConnectionRule);
-    auto* drawer=qobject_cast<DetailsDrawer*>(detailsDrawer_.data()); if (!drawer) { drawer=new DetailsDrawer(findChild<QWidget*>("contentSurface")); detailsDrawer_=drawer; }
-    drawer->clearContent(); drawer->setHeader("连接详情","打开时的观察快照");
-    dialog->setParent(drawer,Qt::Widget); dialog->setMinimumWidth(0); dialog->setSizePolicy(QSizePolicy::Ignored,QSizePolicy::Preferred);
-    for (auto* box:dialog->findChildren<QDialogButtonBox*>()) box->setOrientation(Qt::Vertical);
-    connect(dialog,&QDialog::finished,drawer,[drawer] { drawer->closeDrawer(); }); drawer->addWidget(dialog); dialog->show(); drawer->open();
-}
 void MainWindow::prefillConnectionRule(const QJsonObject& suggestion) {
     const auto id=suggestion.value("profile").toString(); Profile profile; bool found=false; for (const auto& item:controller_->profiles()) if (item.id==id) { profile=item; found=true; }
     const auto refuse=[this](const QString& error) { message_->setText(error); message_->setToolTip(error); };
@@ -512,43 +200,6 @@ void MainWindow::prefillConnectionRule(const QJsonObject& suggestion) {
     profileDetailId_=id; presentTask(dialog,"rules","规则");
 }
 
-void MainWindow::updateConnections() {
-    QString selected; const auto rows = connectionsTable_->selectionModel()->selectedRows(); if (!rows.isEmpty()) selected = rows.first().data(Qt::UserRole).toString();
-    const auto position = connectionsTable_->verticalScrollBar()->value();
-    const bool closed=connectionView_->currentIndex()==1; connectionsFilter_.setDynamicSortFilter(!controller_->connectionsPaused()&&!controller_->connectionTotals().value("_paused").toBool()); connectionsModel_.setRows(closed?controller_->closedConnections():controller_->connections()); const auto error = controller_->connectionError();
-    const bool paused=controller_->connectionsPaused();
-    { const QSignalBlocker block(connectionPause_); connectionPause_->setChecked(paused); connectionPause_->setText(paused?"恢复刷新":"暂停刷新"); }
-    { const QSignalBlocker block(connectionView_); const auto totals=controller_->connectionTotals(); const auto count=totals.contains("active_count")?QString::number(totals.value("active_count").toInt()):QString("—"); connectionView_->setTabText(0,(paused||totals.value("_paused").toBool()?QString("快照 "):QString("活动 "))+count); connectionView_->setTabText(1,QString("已结束 %1").arg(controller_->closedConnections().size())); }
-    const auto totals=controller_->connectionTotals(); const auto amount=[&totals](const QString& key,bool rate=false) { return totals.value(key).isDouble()?ActivityTableModel::formatBytes(totals.value(key).toDouble())+(rate?"/s":""):QString("—"); };
-    connectionStats_->setText(QString("↑ %1  ·  ↓ %2     上传 %3  ·  下载 %4").arg(amount("_uploadTotal_rate",true),amount("_downloadTotal_rate",true),amount("uploadTotal"),amount("downloadTotal"))); connectionStats_->setToolTip("累计量来自内核启动至今的计数；速率由连续可见快照差值计算，首次或计数回退为未知");
-    int restorePosition = position;
-    if (controller_->connectionsVisible() && connectionReturnScroll_ >= 0 && connectionsFilter_.rowCount() > 0) {
-        selected = connectionReturnSelection_;
-        // 模型重置会延后重算滚动范围；先同步完成表格布局再恢复书签。
-        connectionsTable_->doItemsLayout();
-        restorePosition = connectionReturnScroll_;
-        connectionReturnScroll_ = -1;
-        connectionReturnSelection_.clear();
-    }
-    for (int row = 0; !selected.isEmpty() && row < connectionsFilter_.rowCount(); ++row)
-        if (connectionsFilter_.index(row,0).data(Qt::UserRole).toString() == selected) { connectionsTable_->selectRow(row); break; }
-    connectionsTable_->verticalScrollBar()->setValue(restorePosition);
-    updateActions();
-    const auto measured=QDateTime::fromString(controller_->connectionSampleTime(),Qt::ISODateWithMs).toLocalTime();
-    // 采样状态与时间分开表达：过期数据必须带「已过期」，不能用旧值冒充当前值。
-    const auto sampling=paused?QString("已暂停")
-        :totals.value("_paused").toBool()?QString("正在恢复…")
-        :!error.isEmpty()?(controller_->connectionsStale()?QString("刷新失败 · 显示上次快照"):QString("采样失败"))
-        :QString();
-    connectionsHint_->setText((connectionSearchError_.isEmpty()?sampling:QString("搜索条件无效"))+(measured.isValid()?(sampling.isEmpty()&&connectionSearchError_.isEmpty()?QString("更新于 "):QString(" · "))+measured.toString("HH:mm:ss"):QString())+(error.isEmpty()?QString():" · "+error)+(connectionFeedback_.isEmpty()?QString():" · "+connectionFeedback_)); connectionsHint_->setToolTip(connectionsHint_->text()+(measured.isValid()?"\n上次成功采样："+measured.toString("yyyy-MM-dd HH:mm:ss t"):QString())+(connectionSearchError_.isEmpty()?QString():"\n"+connectionSearchError_)+"\n采样时间为本机成功接收时间；累计量来自内核。离开快照不代表TCP断开原因，暂停间隙不推断离开，隐藏后清空。");
-}
-void MainWindow::rememberConnectionPosition() {
-    if (!connectionsTable_ || !controller_->connectionsVisible()) return;
-    connectionReturnScroll_ = connectionsTable_->verticalScrollBar()->value();
-    connectionReturnSelection_.clear();
-    const auto rows = connectionsTable_->selectionModel()->selectedRows();
-    if (!rows.isEmpty()) connectionReturnSelection_ = rows.first().data(Qt::UserRole).toString();
-}
 QString MainWindow::ruleDraftError() const {
     QStringList rules; QList<int> lines; int row=0; for (const auto& raw:rulesEditor_->toPlainText().split('\n')) { ++row; const auto value=raw.trimmed(); if (value.isEmpty()||value.startsWith('#')) continue; rules.append(value); lines.append(row); }
     if (rules.size()+rulesExpected_.value("append").toArray().size()>256) return "前置和追加规则合计最多256条";
@@ -559,5 +210,53 @@ QString MainWindow::activeProfileName() const {
     if (id.isEmpty()) return {};
     for (const auto& profile : controller_->profiles()) if (profile.id == id) return profile.name;
     return {};
+}
+
+// W3：连接页的刷新由页面自己做；宿主只把 controller 的快照变化转给当前页面。
+void MainWindow::updateConnections() {
+    if (proxyConnectionsPage_) proxyConnectionsPage_->refresh();
+}
+void MainWindow::connectionDetails(bool copy) {
+    // 连接页拥有表格与选择；详情证据抽屉与规则预填仍属于宿主（跨页动作）。
+    if (!proxyConnectionsPage_) return;
+    const auto id = proxyConnectionsPage_->selectedId();
+    if (id.isEmpty()) return;
+    if (copy) {
+        const auto text = proxyConnectionsPage_->selectedEvidence();
+        if (!text.isEmpty()) QApplication::clipboard()->setText(text);
+        return;
+    }
+    if (connectionDetail_) connectionDetail_->close();
+    const auto row = proxyConnectionsPage_->selectedRow();
+    const auto profile = controller_->state().activeProfile;
+    QString version;
+    for (const auto& item : controller_->profiles()) if (item.id == profile) version = item.active;
+    auto* dialog = new ConnectionDetailsDialog(controller_, row, profile, version, this);
+    connectionDetail_ = dialog;
+    connect(dialog, &ConnectionDetailsDialog::browseGroup, this, [this, profile, version](const QString& group) {
+        bool current = false;
+        for (const auto& item : controller_->profiles()) if (item.id == profile) current = item.active == version;
+        if (!current || controller_->state().activeProfile != profile) return;
+        const auto index = profilesCombo_->findData(profile);
+        if (index < 0) return;
+        const auto destination = workspaceRoute(WorkspaceArea::Proxy, WorkspacePage::Members);
+        navigate(destination);
+        if (route_ != destination) return;
+        profilesCombo_->setCurrentIndex(index);
+        selectGroup(group);
+    });
+    connect(dialog, &ConnectionDetailsDialog::createRule, this, &MainWindow::prefillConnectionRule);
+    auto* drawer = qobject_cast<DetailsDrawer*>(detailsDrawer_.data());
+    if (!drawer) { drawer = new DetailsDrawer(findChild<QWidget*>("contentSurface")); detailsDrawer_ = drawer; }
+    drawer->clearContent();
+    drawer->setHeader("连接详情", "打开时的观察快照");
+    dialog->setParent(drawer, Qt::Widget);
+    dialog->setMinimumWidth(0);
+    dialog->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
+    for (auto* box : dialog->findChildren<QDialogButtonBox*>()) box->setOrientation(Qt::Vertical);
+    connect(dialog, &QDialog::finished, drawer, [drawer] { drawer->closeDrawer(); });
+    drawer->addWidget(dialog);
+    dialog->show();
+    drawer->open();
 }
 }

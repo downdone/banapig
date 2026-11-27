@@ -317,6 +317,8 @@ void MainWindow::updateHomeOutbound(bool capture) {
     QString text,tooltip="不会自动查询公网；通过右侧出口诊断选择传输路径并显式检测。隐藏界面或运行上下文变化清空摘要。";
     if (!homeOutboundSnapshot_.isEmpty()) { const auto& value=homeOutboundSnapshot_; const auto time=QDateTime::fromString(value.value("measured_utc").toString(),Qt::ISODateWithMs).toLocalTime(); const auto path=value.value("route")=="core"?QString("经内核 · %1模式").arg(value.value("mode").toString("未知")):QString("直连"); text=QString("上次出口：%1 · %2 · %3 · %4 · %5").arg(value.value("ip").toString(),value.value("country").toString("地区未知"),value.value("asn").toString("ASN未知"),path,time.isValid()?time.toString("HH:mm:ss"):QString("时间未知")); tooltip=text+"\n地区："+value.value("region").toString("未知")+"\n采样："+(time.isValid()?time.toString("yyyy-MM-dd HH:mm:ss t"):QString("未知"))+"\n打开界面期间的上次检测快照；经内核按当时模式/规则分流，不代表指定叶子出口。"; }
     else if (diagnostics->busy()) text="诊断进行中 · 暂无出口快照";
+    // W3：出口摘要原属数据页流量面板；该页退役后由 Total 总览（W4）接管，这里只保留快照状态，不建控件。
+    if (!homeOutboundSummary_) return;
     homeOutboundSummary_->setText(text); homeOutboundSummary_->setToolTip(tooltip);
     homeOutboundSummary_->setVisible(!text.isEmpty()&&route_.area!=WorkspaceArea::Tunnel);
 }

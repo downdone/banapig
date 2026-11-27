@@ -4,7 +4,7 @@
 // forbidden: 页面对象直接持有 MainWindow 引用或访问其成员；在此接口加入页面自身的状态
 // lifecycle: 由 MainWindow 实现并随窗口存活；页面对象不拥有它
 // tests: page_lifecycle_tests
-// spec: docs/design/ui-improvement-program.md
+// spec: docs/design/workspace-pages-plan.md
 
 #include "Route.h"
 #include <QString>
@@ -22,9 +22,6 @@ public:
     // 可见性/刷新：controller 侧的订阅开关。
     virtual void setHomeVisible(bool visible) = 0;
     virtual void setRulesVisible(bool visible) = 0;
-    virtual void setConnectionsVisible(bool visible) = 0;
-    virtual void setDiagnosticsVisible(bool visible) = 0;
-    virtual void setWebsiteTestsActive(bool active, const QString& group) = 0;
     virtual void refreshCore() = 0;
     virtual void refreshRules() = 0;
 
@@ -40,12 +37,16 @@ public:
     virtual bool rulesDraftDirty() const = 0;
     virtual int rulesTabIndex() const = 0;
 
-    // 数据页
-    virtual int dataTabIndex() const = 0;
-    virtual void showDataTab(int tab) = 0;
-    virtual void updateDataPanels() = 0;
-    virtual void updateConnections() = 0;
-    virtual void updateLogs() = 0;
+    // W3：工作区数据页的进入/离开契约。接替旧数据页 updateDataPanelVisibility() 里
+    // 按「视图可见 && 当前页签」合成的四条破坏性 setter（连接清快照、日志停流、
+    // 测试取消、区域切换重设级别）：页面只声明自己是谁，由宿主决定采样与取消。
+    virtual void connectionsPageEntered() = 0;
+    virtual void connectionsPageLeft() = 0;
+    virtual void testsPageEntered(const QString& group) = 0;
+    virtual void testsPageLeft() = 0;
+    virtual void logsPageEntered(WorkspaceArea area) = 0;
+    virtual void logsPageLeft(WorkspaceArea area) = 0;
+
     virtual QString selectedGroup() const = 0;
 };
 

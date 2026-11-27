@@ -40,28 +40,38 @@ private:
     PageServices& services_;
 };
 
-// 数据页：进入时把路由页签与控件页签对齐，并刷新可见面板。
-class DataPage final : public PageLifecycle {
+// 连接页：进入时打开采样，离开时停采样并清空快照（PageServices 承担破坏性副作用）。
+class ConnectionsPage final : public PageLifecycle {
 public:
-    explicit DataPage(PageServices& services) : services_(services) {}
-    void onEnter(const Route&) override {
-        const int tab = services_.dataTabIndex();
-        if (tab >= 0) services_.showDataTab(tab);
-        services_.updateDataPanels();
-        services_.updateConnections();
-        services_.updateLogs();
-        services_.updateHome();
-        services_.setWebsiteTestsActive(tab == 2, services_.selectedGroup());
-    }
-    void onLeave() override {
-        services_.setHomeVisible(false);
-        services_.setConnectionsVisible(false);
-        services_.setDiagnosticsVisible(false);
-        services_.setWebsiteTestsActive(false, services_.selectedGroup());
-    }
+    explicit ConnectionsPage(PageServices& services) : services_(services) {}
+    void onEnter(const Route&) override { services_.connectionsPageEntered(); }
+    void onLeave() override { services_.connectionsPageLeft(); }
 
 private:
     PageServices& services_;
+};
+
+// 网站测试页：进入时允许测试并给出建议组，离开即取消（保留"离开即取消"生命周期）。
+class TestsPage final : public PageLifecycle {
+public:
+    explicit TestsPage(PageServices& services) : services_(services) {}
+    void onEnter(const Route&) override { services_.testsPageEntered(services_.selectedGroup()); }
+    void onLeave() override { services_.testsPageLeft(); }
+
+private:
+    PageServices& services_;
+};
+
+// 日志页：代理与隧道各一个生命周期对象，带区域参数；进入开流、离开停流。
+class LogsPage final : public PageLifecycle {
+public:
+    LogsPage(PageServices& services, WorkspaceArea area) : services_(services), area_(area) {}
+    void onEnter(const Route&) override { services_.logsPageEntered(area_); }
+    void onLeave() override { services_.logsPageLeft(area_); }
+
+private:
+    PageServices& services_;
+    WorkspaceArea area_;
 };
 
 // 其余视图没有进入/离开副作用，显式保留空实现而不是让它们落到 default 分支。
@@ -75,7 +85,9 @@ public:
 
 PageLifecycle* makeHomePage(PageServices& services) { return new HomePage(services); }
 PageLifecycle* makeRulesPage(PageServices& services) { return new RulesPage(services); }
-PageLifecycle* makeDataPage(PageServices& services) { return new DataPage(services); }
+PageLifecycle* makeConnectionsPage(PageServices& services) { return new ConnectionsPage(services); }
+PageLifecycle* makeTestsPage(PageServices& services) { return new TestsPage(services); }
+PageLifecycle* makeLogsPage(PageServices& services, WorkspaceArea area) { return new LogsPage(services, area); }
 PageLifecycle* makeQuietPage() { return new QuietPage; }
 
 } // namespace mlash

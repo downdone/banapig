@@ -3,6 +3,7 @@
 #include "FeedbackSync.h"
 #include "StatusSentence.h"
 #include "ViewIds.h"
+#include "ProxyConnectionsPage.h"
 #include "profile/RuleDraft.h"
 #include <QDragEnterEvent>
 #include <QDropEvent>
@@ -125,8 +126,8 @@ void MainWindow::setPageFeedback(int page, const QString& text) {
         homeControlHint_->setProperty("state", text.isEmpty() ? "idle" : "error");
         homeControlHint_->setAccessibleName(text.isEmpty() ? QString() : QString("代理开关结果：") + text);
     }
-    // 连接页的结论行是 connectionsHint_（R5 已建立），这里只借它多带一句操作结论，
-    // 采样状态本身仍由 updateConnections 负责，两者不互相覆盖。
-    if (page == 4 && connectionsHint_) { connectionFeedback_ = text; updateConnections(); }
+    // 连接页的结论行由 ProxyConnectionsPage 持有，这里只借它多带一句操作结论；
+    // 采样状态本身仍由页面 refresh() 负责，两者不互相覆盖。
+    if (page == 4 && proxyConnectionsPage_) proxyConnectionsPage_->setFeedback(text);
 }
 }

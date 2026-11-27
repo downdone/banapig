@@ -23,16 +23,19 @@ Route workspaceRoute(WorkspaceArea area, WorkspacePage page) {
     Route target{area==WorkspaceArea::Proxy?ViewIds::Home:ViewIds::Tunnel};
     target.area=area;
     if (page==WorkspacePage::Members) target.anchor=HomeAnchor::Nodes;
-    if (page==WorkspacePage::Traffic || page==WorkspacePage::Logs) {
-        target.view=ViewIds::Data;
-        target.tab=int(page==WorkspacePage::Traffic?ViewIds::DataTab::Traffic:ViewIds::DataTab::Logs);
+    if (page==WorkspacePage::Traffic) {
+        // W3：数据页退役，流量并入总览（W4 实现图表）；旧入口先落到总览，键本体不丢。
+        return Route{ViewIds::Overview};
+    }
+    if (page==WorkspacePage::Logs) {
+        target.view=area==WorkspaceArea::Tunnel?ViewIds::TunnelLogs:ViewIds::ProxyLogs;
+        target.anchor=HomeAnchor::Control;
     }
     return target;
 }
 
 WorkspacePage workspacePage(const Route& route) {
-    if (route.view==ViewIds::Data)
-        return route.tab==int(ViewIds::DataTab::Logs)?WorkspacePage::Logs:WorkspacePage::Traffic;
+    if (route.view==ViewIds::ProxyLogs || route.view==ViewIds::TunnelLogs) return WorkspacePage::Logs;
     return route.anchor==HomeAnchor::Nodes?WorkspacePage::Members:WorkspacePage::Run;
 }
 
@@ -41,7 +44,17 @@ QString workspaceTitle(const Route& route) {
     const bool tunnel=route.area==WorkspaceArea::Tunnel;
     const QString name=tunnel?"隧道":"代理";
     const auto label=[&] {
-        if (route.view==ViewIds::Data) return ViewIds::dataTabName(ViewIds::dataTabFromIndex(route.tab));
+        switch (route.view) {
+        case ViewIds::ProxyNodes: return QString("节点");
+        case ViewIds::ProxyProfiles: return QString("代理配置");
+        case ViewIds::ProxyConnections: return QString("连接");
+        case ViewIds::ProxyTests: return QString("网站测试");
+        case ViewIds::ProxyLogs: return QString("日志");
+        case ViewIds::TunnelPeers: return QString("Peer");
+        case ViewIds::TunnelProfiles: return QString("隧道配置");
+        case ViewIds::TunnelLogs: return QString("日志");
+        default: break;
+        }
         if (route.anchor==HomeAnchor::Nodes) return tunnel?QString("Peer"):QString("节点");
         return QString("运行");
     }();
@@ -52,41 +65,40 @@ Route fromLegacyPage(int page) {
     const auto target = ViewIds::fromLegacy(page);
     // 旧编号 2 是「首页节点列表」，落到节点锚点而不是控制区。
     const auto anchor = page == 2 ? HomeAnchor::Nodes : HomeAnchor::Control;
-    // 页签只属于数据页：旧编号 0/1/2/3/6 落到别的视图时带上页签，
-    // 会让首页、规则、设置的 currentRoute() 各字段都不同（同一条路由比较不相等），
-    // 还可能经 toLegacyPage() 往返成数据页的编号。非数据页一律留 -1（沿用）。
-    const int tab = target.view == ViewIds::Data ? int(target.tab) : -1;
-    Route route{target.view, target.category, anchor, tab};
-    // 旧入口的「首页」统一指代理工作区（首页视图 = 代理区的运行页）；数据视图保持全局。
+    // W3：旧编号 4/5/7 分别落到连接/日志/网站测试三个独立页；页签字段不再使用（-1）。
+    Route route{target.view, target.category, anchor, -1};
+    // 旧入口的「首页」统一指代理工作区（首页视图 = 代理区的运行页）；数据视图保持退役。
     // 这样 0/2 与托盘、热键、启动页的「节点」入口落到同一区域，不再出现 Home@Global 的第三套落点。
     if (route.view==ViewIds::Home) route.area=WorkspaceArea::Proxy;
+    if (route.view==ViewIds::ProxyConnections||route.view==ViewIds::ProxyTests||route.view==ViewIds::ProxyLogs)
+        route.area=WorkspaceArea::Proxy;
+    if (route.view==ViewIds::TunnelLogs) route.area=WorkspaceArea::Tunnel;
     return route;
 }
 
 bool isRoutableView(const Route& route) {
     if (route.area!=WorkspaceArea::Global && route.area!=WorkspaceArea::Proxy && route.area!=WorkspaceArea::Tunnel) return false;
-    // 工作区独立页（W1）：代理页只在代理/全局，隧道页只在隧道/全局。
-    const bool proxyPage = route.view==ViewIds::Home || route.view==ViewIds::Data || route.view==ViewIds::Profiles || route.view==ViewIds::ProxyNodes ||
+    // 工作区独立页（W1/W3）：代理页只在代理/全局，隧道页只在隧道/全局。
+    const bool proxyPage = route.view==ViewIds::Home || route.view==ViewIds::Profiles || route.view==ViewIds::ProxyNodes ||
         route.view==ViewIds::ProxyProfiles || route.view==ViewIds::ProxyConnections || route.view==ViewIds::ProxyTests ||
         route.view==ViewIds::ProxyLogs;
-    const bool tunnelPage = route.view==ViewIds::Tunnel || route.view==ViewIds::Data || route.view==ViewIds::Profiles || route.view==ViewIds::TunnelPeers ||
+    const bool tunnelPage = route.view==ViewIds::Tunnel || route.view==ViewIds::Profiles || route.view==ViewIds::TunnelPeers ||
         route.view==ViewIds::TunnelProfiles || route.view==ViewIds::TunnelLogs;
     if (route.area==WorkspaceArea::Proxy && !proxyPage) return false;
     if (route.area==WorkspaceArea::Tunnel && !tunnelPage) return false;
-    if (route.area==WorkspaceArea::Tunnel && route.view==ViewIds::Data && route.tab!=int(ViewIds::DataTab::Traffic)
-        && route.tab!=int(ViewIds::DataTab::Logs)) return false;
     if (route.view==ViewIds::Tunnel && route.area!=WorkspaceArea::Tunnel) return false;
     if (route.view == ViewIds::Home || route.view==ViewIds::Tunnel)
         return route.anchor == HomeAnchor::Control || route.anchor == HomeAnchor::Nodes;
     // Profiles 在两个工作区都有影子/独立页，允许带区域后缀的旧键。
     if (route.view == ViewIds::Profiles) return route.area == WorkspaceArea::Global || route.area == WorkspaceArea::Proxy || route.area == WorkspaceArea::Tunnel;
-    const bool known = route.view == ViewIds::Profiles || route.view == ViewIds::Rules
-        || route.view == ViewIds::Data || route.view == ViewIds::Settings || route.view==ViewIds::Overview
+    // Data 已退役：不再可路由（旧键由 routeFromKey 映射到新页）。
+    const bool known = route.view == ViewIds::Rules
+        || route.view == ViewIds::Settings || route.view==ViewIds::Overview
         || route.view==ViewIds::ProxyNodes || route.view==ViewIds::ProxyProfiles || route.view==ViewIds::ProxyConnections
         || route.view==ViewIds::ProxyTests || route.view==ViewIds::ProxyLogs || route.view==ViewIds::TunnelPeers
         || route.view==ViewIds::TunnelProfiles || route.view==ViewIds::TunnelLogs;
     if (!known) return false;
-    if (route.tab >= 0 && route.tab >= ViewIds::DataTabCount) return false;
+    if (route.tab >= 0) return false;
     return true;
 }
 

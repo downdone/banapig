@@ -2,6 +2,8 @@
 #include "domain/Types.h"
 namespace mlash { class AppController; }
 #include <QWidget>
+#include <QDialog>
+#include <QPointer>
 
 class QDialog; class QToolButton; class QComboBox; class QLabel; class QPushButton; class QGridLayout; class QFrame;
 namespace mlash {

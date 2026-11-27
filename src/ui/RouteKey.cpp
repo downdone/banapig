@@ -39,29 +39,19 @@ QString settingsKey(int category) {
 // 唯一可往返的表示：持久化、收藏、冒烟清单都用它；旧整数只作读取兼容。
 QString routeKey(const Route& route) {
     if (!isRoutableView(route)) return {};
-    if (route.view == ViewIds::Data && route.tab >= 0) {
-        auto key = dataTabKey(route.tab);
-        if (!key.isEmpty()) {
-            if (route.anchor == HomeAnchor::Nodes)
-                key += QLatin1String(kAnchorMark) + QStringLiteral("nodes");
-            if (route.area != WorkspaceArea::Global)
-                key += QLatin1String(kAnchorMark) + (route.area == WorkspaceArea::Tunnel ? QStringLiteral("tunnel")
-                                                                                         : QStringLiteral("proxy"));
-            return key;
-        }
-    }
     if (route.view == ViewIds::Settings && route.category != kNoCategory) {
         const auto key = settingsKey(route.category);
         if (!key.isEmpty()) return key;
     }
     QString key = QStringLiteral("view:") + ViewIds::toKey(route.view);
+    if (key.endsWith(QLatin1Char(':')) || ViewIds::toKey(route.view).isEmpty()) return {};
     // 锚点对所有视图都要编码：工作区的 Run/Members 就是靠它区分的，
     // 只编码首页会让 proxy/tunnel 的 Members 与 Run 得到同一个键。
     if (route.anchor == HomeAnchor::Nodes)
         key += QLatin1String(kAnchorMark) + QStringLiteral("nodes");
-    // 只有 Data 需要区域后缀来消歧（Global/Proxy/Tunnel 都合法）；Home 恒属 Proxy、
-    // Tunnel 恒属 Tunnel，后缀是冗余的，省略可保持旧键 "view:home" / "view:tunnel" 稳定。
-    if ((route.view == ViewIds::Data || route.view == ViewIds::Profiles) && route.area != WorkspaceArea::Global)
+    // Profiles 在三个区域都有影子/独立页，需要区域后缀消歧；新工作区视图本身已隐含区域，
+    // 旧 Data 键的区域后缀由 routeFromKey 的兼容分支消化。
+    if (route.view == ViewIds::Profiles && route.area != WorkspaceArea::Global)
         key += QLatin1String(kAnchorMark) + (route.area == WorkspaceArea::Tunnel ? QStringLiteral("tunnel")
                                                                                  : QStringLiteral("proxy"));
     return key;
@@ -90,6 +80,14 @@ std::optional<Route> routeFromKey(QStringView key) {
         }
         const int view = ViewIds::fromKey(rest);
         if (view < 0) return std::nullopt;
+        // W3：Data 退役，旧键 view:data 按区域映射到新页（traffic→Overview 由 W4 完成图表）：
+        // 无后缀→总览；@proxy→代理日志；@tunnel→隧道日志；@nodes→节点页（旧锚点语义）。
+        if (view == ViewIds::Data) {
+            if (route.area == WorkspaceArea::Tunnel) return Route{ViewIds::TunnelLogs, kNoCategory, HomeAnchor::Control, -1, WorkspaceArea::Tunnel};
+            if (route.area == WorkspaceArea::Proxy) return Route{ViewIds::ProxyLogs, kNoCategory, HomeAnchor::Control, -1, WorkspaceArea::Proxy};
+            if (anchor == HomeAnchor::Nodes) return Route{ViewIds::ProxyNodes, kNoCategory, HomeAnchor::Control, -1, WorkspaceArea::Proxy};
+            return Route{ViewIds::Overview};
+        }
         route.view = view;
         route.anchor = anchor;
         // Home 始终属于代理工作区；旧键 "view:home" / "view:home@nodes" 兼容读取。
@@ -106,19 +104,25 @@ std::optional<Route> routeFromKey(QStringView key) {
     }
     if (key.startsWith(u"data:")) {
         auto rest = key.mid(5).toString();
-        HomeAnchor anchor = HomeAnchor::Control;
+        // 旧的 @nodes 锚点不属于新独立页；保留解析但落到对应视图本身。
         const auto mark = rest.indexOf(QLatin1String(kAnchorMark));
-        if (mark >= 0) {
-            if (rest.mid(mark + 1) != QStringLiteral("nodes")) return std::nullopt;
-            anchor = HomeAnchor::Nodes;
-            rest.truncate(mark);
-        }
+        if (mark >= 0) rest.truncate(mark);
         const int tab = dataTabFromKey(rest);
         if (tab < 0) return std::nullopt;
-        route.view = ViewIds::Data;
-        route.tab = tab;
-        route.anchor = anchor;
-        return route;
+        // W3 旧键映射（§六）：traffic→Overview（W4 接入图表）；connections→ProxyConnections；
+        // tests→ProxyTests；logs→ProxyLogs（无 area 或 @proxy）/ TunnelLogs（@tunnel）。
+        switch (ViewIds::dataTabFromIndex(tab)) {
+        case ViewIds::DataTab::Traffic: return Route{ViewIds::Overview};
+        case ViewIds::DataTab::Connections:
+            return Route{ViewIds::ProxyConnections, kNoCategory, HomeAnchor::Control, -1, WorkspaceArea::Proxy};
+        case ViewIds::DataTab::Tests:
+            return Route{ViewIds::ProxyTests, kNoCategory, HomeAnchor::Control, -1, WorkspaceArea::Proxy};
+        case ViewIds::DataTab::Logs:
+            return route.area == WorkspaceArea::Tunnel
+                ? Route{ViewIds::TunnelLogs, kNoCategory, HomeAnchor::Control, -1, WorkspaceArea::Tunnel}
+                : Route{ViewIds::ProxyLogs, kNoCategory, HomeAnchor::Control, -1, WorkspaceArea::Proxy};
+        }
+        return std::nullopt;
     }
     if (key.startsWith(u"settings:")) {
         bool ok = false;

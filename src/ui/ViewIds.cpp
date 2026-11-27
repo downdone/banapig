@@ -12,9 +12,9 @@ Legacy legacy(int value) {
     case 2:  return {Home, DataTab::Traffic, kNoCategory};       // 节点视图 → 首页节点区
     case 1:  return {Profiles, DataTab::Traffic, kNoCategory};
     case 3:  return {Rules, DataTab::Traffic, kNoCategory};
-    case 4:  return {Data, DataTab::Connections, kNoCategory};
-    case 5:  return {Data, DataTab::Logs, kNoCategory};
-    case 7:  return {Data, DataTab::Tests, kNoCategory};
+    case 4:  return {ProxyConnections, DataTab::Connections, kNoCategory};
+    case 5:  return {ProxyLogs, DataTab::Logs, kNoCategory};
+    case 7:  return {ProxyTests, DataTab::Tests, kNoCategory};
     case 6:  return {Settings, DataTab::Traffic, kNoCategory};              // 设置固定落第 0 组「通用」
     default: return {Home, DataTab::Traffic, kNoCategory};
     }
@@ -56,7 +56,7 @@ QString toKey(int view) {
     case Overview: return QStringLiteral("overview");
     case Profiles: return QStringLiteral("profiles");
     case Rules:    return QStringLiteral("rules");
-    case Data:     return QStringLiteral("data");
+    // W3：Data 视图退役，不再产出可路由的 "view:data" 键；旧键由 RouteKey 映射到新页。
     case Settings: return QStringLiteral("settings");
     case Tunnel:   return QStringLiteral("tunnel");
     case ProxyNodes: return QStringLiteral("proxynodes");

@@ -19,6 +19,11 @@
 #include "WidgetStyle.h"
 #include "UiTheme.h"
 #include "WebsiteTestsPage.h"
+#include "LogPanel.h"
+#include "ProxyConnectionsPage.h"
+#include "ProxyLogsPage.h"
+#include "ProxyTestsPage.h"
+#include "TunnelLogsPage.h"
 #include "UiDpi.h"
 #include "UiIcons.h"
 #include <QDragEnterEvent>
@@ -223,9 +228,10 @@ MainWindow::MainWindow(AppController* controller, QWidget* parent) : QMainWindow
     pageGroupTitle->setAccessibleName(QStringLiteral("页面")); pageGroupTitle->setFixedHeight(UiTheme::RowSection);
     sideLayout->addWidget(pageGroupTitle);
     navigation_ = new QListWidget(sidebar); navigation_->setVerticalScrollMode(QAbstractItemView::ScrollPerPixel); navigation_->setObjectName("navigation");
-    // 设置保留左下角齿轮入口（用户 2026-11-27 决定），一级列表只放四个页面。
+    // 设置保留左下角齿轮入口（用户 2026-11-27 决定），一级列表只放全局页面。
     // 规则不再是一级入口：规则跟订阅走，从订阅右键进入。
-    const QList<int> pageOrder{ViewIds::Overview,ViewIds::Profiles,ViewIds::Data};
+    // W3：Data 退役，一级列表只剩「总览 / 配置」；连接/网站测试/日志进工作区页面。
+    const QList<int> pageOrder{ViewIds::Overview,ViewIds::Profiles};
     for (const int view:pageOrder) navigation_->addItem(ViewIds::title(view));
     navigation_->setItemDelegate(new SidebarNavigationDelegate(navigation_));
     navigation_->setViewMode(QListView::ListMode);
@@ -280,8 +286,9 @@ MainWindow::MainWindow(AppController* controller, QWidget* parent) : QMainWindow
     auto* rulesPageWidget = rulesPage(); bindContainer(rulesPageWidget, ContainerIds::Rules);
     pages_->addWidget(rulesPageWidget);                // ViewIds::Rules
     startupProbeMark("after_rules");
-    auto* dataPageWidget = dataPage(); bindContainer(dataPageWidget, ContainerIds::Data);
-    pages_->addWidget(dataPageWidget);                 // ViewIds::Data
+    // W3：Data 视图退役。视图号 3 保留为一个不可路由的空槽，只为维持「视图号 = 页栈下标」
+    // （MainWindowWorkspaces.cpp 不在本批所有权内，仍按该编号书写死分支）；不再登记容器。
+    pages_->addWidget(new QWidget);                    // ViewIds::Data（退役）
     startupProbeMark("after_data");
     auto* settingsPageWidget = settingsPage(); bindContainer(settingsPageWidget, ContainerIds::Settings);
     pages_->addWidget(settingsPageWidget);             // ViewIds::Settings
@@ -291,14 +298,18 @@ MainWindow::MainWindow(AppController* controller, QWidget* parent) : QMainWindow
     startupProbeMark("after_overview");
     auto* tunnelPageWidget = tunnelPage(); bindContainer(tunnelPageWidget, ContainerIds::Tunnel);
     pages_->addWidget(tunnelPageWidget);               // ViewIds::Tunnel
-    // W1：工作区独立页先占位，W2/W3 用真实页面替换；页序必须与视图号一致。
+    // W3：四个数据页各有自己的文件；页序必须与视图号一致。
+    // 尚未拆分的 TunnelPeers 仍是占位页，随下批替换。
     for (int view=ViewIds::ProxyNodes; view<=ViewIds::TunnelLogs; ++view) {
         QWidget* slot=nullptr;
-        if (view==ViewIds::ProxyProfiles) slot=proxyProfilesPage();
-        else if (view==ViewIds::TunnelProfiles) slot=tunnelProfilesPage();
-        else {
-            slot=new QWidget;
-            slot->setObjectName(QStringLiteral("pagePlaceholder%1").arg(view));
+        switch (view) {
+        case ViewIds::ProxyProfiles: slot=proxyProfilesPage(); break;
+        case ViewIds::ProxyConnections: slot=proxyConnectionsPage_=new ProxyConnectionsPage(controller_); break;
+        case ViewIds::ProxyTests: slot=proxyTestsPage_=new ProxyTestsPage(controller_); break;
+        case ViewIds::ProxyLogs: slot=proxyLogsPage_=new ProxyLogsPage(controller_); break;
+        case ViewIds::TunnelProfiles: slot=tunnelProfilesPage(); break;
+        case ViewIds::TunnelLogs: slot=tunnelLogsPage_=new TunnelLogsPage(controller_); break;
+        default: slot=new QWidget; slot->setObjectName(QStringLiteral("pagePlaceholder%1").arg(view)); break;
         }
         switch (view) {
         case ViewIds::ProxyNodes: ui::bindContainer(slot, ContainerIds::ProxyNodes); break;
@@ -314,22 +325,16 @@ MainWindow::MainWindow(AppController* controller, QWidget* parent) : QMainWindow
         pages_->addWidget(slot);
     }
     startupProbeMark("after_tunnel");
-    // K6：「测试」槽位是 dataPage() 里占位的空 QWidget。直接 addWidget 会把它留在末位，
-    // 删掉占位控件后索引又会前移，页签与面板随即错位；所以按占位的位置 insertWidget。
-    websitePage_=new WebsiteTestsPage(controller_);
-        bindContainer(websitePage_, ContainerIds::DataTests);
-    if (auto* placeholder = dataPanels_->widget(int(ViewIds::DataTab::Tests))) {
-        if (placeholder != websitePage_) { const int slot = dataPanels_->indexOf(placeholder); dataPanels_->insertWidget(slot, websitePage_); delete placeholder; }
-    } else {
-        dataPanels_->addWidget(websitePage_);
-    }
-    Q_ASSERT(dataPanels_->indexOf(websitePage_) == int(ViewIds::DataTab::Tests));
-    dataPanels_->setCurrentIndex(int(ViewIds::DataTab::Traffic));
+    websitePage_=proxyTestsPage_->tests();
     connect(websitePage_,&WebsiteTestsPage::pageRequested,this,[this](int page) {
         if (page==1) openProfileSetup();
         else setPage(page);
     });
     connect(websitePage_,&WebsiteTestsPage::diagnosticsRequested,this,&MainWindow::showOutboundDiagnostics);
+    connect(proxyConnectionsPage_,&ProxyConnectionsPage::detailsRequested,this,&MainWindow::connectionDetails);
+    connect(proxyConnectionsPage_,&ProxyConnectionsPage::logRequested,this,[this] { navigate(Route{ViewIds::ProxyLogs,kNoCategory,HomeAnchor::Control,-1,WorkspaceArea::Proxy}); });
+    connect(proxyConnectionsPage_,&ProxyConnectionsPage::profileSetupRequested,this,&MainWindow::openProfileSetup);
+    connect(controller_,&AppController::stateChanged,proxyConnectionsPage_,&ProxyConnectionsPage::syncState);
     for (int page = 0; page < pages_->count(); ++page) { if (pages_->widget(page)->objectName().isEmpty()) pages_->widget(page)->setObjectName("pageSurface"); pages_->widget(page)->setProperty("pageSurface",true); pages_->widget(page)->setAttribute(Qt::WA_StyledBackground, true); pages_->widget(page)->setAutoFillBackground(true); }
     layout->addWidget(sidebar);
     // 共享框架的顶栏高度和两侧动作槽由风格几何规格统一提供。
@@ -419,7 +424,7 @@ MainWindow::MainWindow(AppController* controller, QWidget* parent) : QMainWindow
     auto* resolveMenu=new QMenu(statusResolve_);
     statusResolve_->setMenu(resolveMenu);
     resolveMenu->addAction("查看告警详情…",this,&MainWindow::showStatusAlarm);
-    resolveMenu->addAction("查看日志",this,[this] { navigate(Route{ViewIds::Data,kNoCategory,HomeAnchor::Control,int(ViewIds::DataTab::Logs)}); });
+    resolveMenu->addAction("查看日志",this,[this] { navigate(Route{ViewIds::ProxyLogs,kNoCategory,HomeAnchor::Control,-1,WorkspaceArea::Proxy}); });
     resolveMenu->addAction("订阅管理",this,[this] { navigate(Route{ViewIds::Profiles}); });
     resolveMenu->addAction("TUN 与服务…",this,[this] { showTool("tun",{},[this] { return new TunDialog(controller_,this); }); });
     resolveMenu->addAction("刷新运行状态",controller_,&AppController::refresh);
@@ -488,10 +493,17 @@ MainWindow::MainWindow(AppController* controller, QWidget* parent) : QMainWindow
     // 测速进度只落在状态栏：节点区不再有底部按钮条（H3），单独一行进度会随列表变化跳位。
     connect(controller_, &AppController::delayProgress, this, [this](int done, int total) { message_->setText(QString("测延迟 %1 / %2").arg(done).arg(total)); message_->setToolTip(message_->text()); updateActions(); });
     connect(controller_->diagnostics(), &Diagnostics::lineAdded, this, [this](const QString& line) {
-        if (!logsPaused_ && isVisible() && route_.view == ViewIds::Data && currentDataTab() == int(ViewIds::DataTab::Logs) && logMatches(line)) appendLogLine(line);
-        if (isVisible() && (route_.view == ViewIds::Home || currentDataTab() == int(ViewIds::DataTab::Traffic))) updateHome();
+        // W3：每一行只进当前可见的日志页；隐藏的页面不维持第二份模型状态。
+        if (isVisible()) {
+            if (onLogsPage(WorkspaceArea::Proxy)) { if (proxyLogsPage_) proxyLogsPage_->panel()->appendLine(line); }
+            else if (onLogsPage(WorkspaceArea::Tunnel)) { if (tunnelLogsPage_) tunnelLogsPage_->panel()->appendLine(line); }
+        }
+        if (isVisible() && route_.view == ViewIds::Home) updateHome();
     });
-    connect(controller_->diagnostics(), &Diagnostics::viewCleared, this, [this] { pausedLogs_.clear(); displayedLogLines_.clear(); logView_->clear(); });
+    connect(controller_->diagnostics(), &Diagnostics::viewCleared, this, [this] {
+        if (proxyLogsPage_) proxyLogsPage_->panel()->refresh();
+        if (tunnelLogsPage_) tunnelLogsPage_->panel()->refresh();
+    });
     applyWindowChrome();
     applyAppearance();
     connect(UiTheme::notifier(),&UiTheme::AppearanceNotifier::changed,this,&MainWindow::applyAppearance);
@@ -500,9 +512,14 @@ MainWindow::MainWindow(AppController* controller, QWidget* parent) : QMainWindow
     // 页面对象的副作用各自实现（PageObjects.cpp），这里只做注册。
     pageRouter_.registerPage(ViewIds::Home, makeHomePage(*this));
     pageRouter_.registerPage(ViewIds::Rules, makeRulesPage(*this));
-    pageRouter_.registerPage(ViewIds::Data, makeDataPage(*this));
+    // W3：数据页拆成四页，各自一个生命周期对象；连接、测试、两个日志页分别声明进入/离开。
+    pageRouter_.registerPage(ViewIds::ProxyConnections, makeConnectionsPage(*this));
+    pageRouter_.registerPage(ViewIds::ProxyTests, makeTestsPage(*this));
+    pageRouter_.registerPage(ViewIds::ProxyLogs, makeLogsPage(*this, WorkspaceArea::Proxy));
+    pageRouter_.registerPage(ViewIds::TunnelLogs, makeLogsPage(*this, WorkspaceArea::Tunnel));
     for (int view=0;view<ViewIds::Count;++view) {
-        if (view==ViewIds::Home||view==ViewIds::Rules||view==ViewIds::Data) continue;
+        if (view==ViewIds::Home||view==ViewIds::Rules||view==ViewIds::ProxyConnections
+            ||view==ViewIds::ProxyTests||view==ViewIds::ProxyLogs||view==ViewIds::TunnelLogs) continue;
         pageRouter_.registerPage(view, makeQuietPage());
     }
     // DPI 生命周期：页面都建好之后才起 watcher；父对象随窗口销毁，
@@ -529,11 +546,12 @@ void MainWindow::applyAppearance() {
         if (!field->property("searchGlyph").toBool()) { field->addAction(UiIcons::icon(G::Search),QLineEdit::LeadingPosition)->setObjectName("searchGlyph"); field->setProperty("searchGlyph",true); }
         else if (auto* action=field->findChild<QAction*>("searchGlyph")) action->setIcon(UiIcons::icon(G::Search));
     }
-    for (auto* view:QList<QAbstractItemView*>{nodeList_,nodeCards_,connectionsTable_}) view->viewport()->update();
+    for (auto* view:QList<QAbstractItemView*>{nodeList_,nodeCards_}) view->viewport()->update();
+    if (proxyConnectionsPage_ && proxyConnectionsPage_->table()) proxyConnectionsPage_->table()->viewport()->update();
     updateState();
 }
 MainWindow::~MainWindow() {
     // End diagnostic callbacks while the main page widgets still exist.
     if (outboundDialog_) delete outboundDialog_.data();
-    NodePresentation::clearTransientCache(); if (connectionOptions_) connectionOptions_->flushPreferences(); controller_->setHomeVisible(false); controller_->setWebsiteTestsVisible(false); controller_->clearWebsiteTests(); controller_->setRulesVisible(false); controller_->setConnectionsVisible(false); controller_->setDiagnosticsVisible(false); }
+    NodePresentation::clearTransientCache(); if (proxyConnectionsPage_) proxyConnectionsPage_->flushPreferences(); controller_->setHomeVisible(false); controller_->setWebsiteTestsVisible(false); controller_->clearWebsiteTests(); controller_->setRulesVisible(false); controller_->setConnectionsVisible(false); controller_->setDiagnosticsVisible(false); }
 }

@@ -54,7 +54,10 @@ private:
 class PageServices;
 PageLifecycle* makeHomePage(PageServices& services);
 PageLifecycle* makeRulesPage(PageServices& services);
-PageLifecycle* makeDataPage(PageServices& services);
+// W3：数据页拆成四页后，每页只声明自己的进入/离开；破坏性副作用由 PageServices 承担。
+PageLifecycle* makeConnectionsPage(PageServices& services);
+PageLifecycle* makeTestsPage(PageServices& services);
+PageLifecycle* makeLogsPage(PageServices& services, WorkspaceArea area);
 PageLifecycle* makeQuietPage();
 
 } // namespace mlash

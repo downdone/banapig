@@ -25,18 +25,19 @@ SmokeRunner::SmokeRunner(GuiHost* gui, Options options, QObject* parent)
     : QObject(parent), gui_(gui), options_(std::move(options)) {}
 
 const QVector<SmokeRunner::Unit>& SmokeRunner::units() {
-    // 主屏清单：七个视图 + 四个数据页签。新增主屏必须加在这里，否则冒烟覆盖不到。
+    // 主屏清单：一级视图 + 工作区独立页 + 两个工作区锚点。新增主屏必须加在这里，否则冒烟覆盖不到。
+    // W3：数据页四页签退役，改为三个独立页 + 隧道日志页（条数保持 15，脚本无需改断言）。
     static const QVector<Unit> list{
         {Route{ViewIds::Home}, "view:home"},
         {Route{ViewIds::Profiles}, "view:profiles"},
         {Route{ViewIds::Home, kNoCategory, HomeAnchor::Nodes}, "view:home@nodes"},
         {Route{ViewIds::Rules}, "view:rules"},
-        {Route{ViewIds::Data, kNoCategory, HomeAnchor::Control, int(ViewIds::DataTab::Connections)}, "data:connections"},
-        {Route{ViewIds::Data, kNoCategory, HomeAnchor::Control, int(ViewIds::DataTab::Logs)}, "data:logs"},
+        {Route{ViewIds::ProxyConnections, kNoCategory, HomeAnchor::Control, -1, WorkspaceArea::Proxy}, "view:proxyconnections"},
+        {Route{ViewIds::ProxyLogs, kNoCategory, HomeAnchor::Control, -1, WorkspaceArea::Proxy}, "view:proxylogs"},
         {Route{ViewIds::Settings}, "view:settings"},
-        {Route{ViewIds::Data, kNoCategory, HomeAnchor::Control, int(ViewIds::DataTab::Tests)}, "data:tests"},
+        {Route{ViewIds::ProxyTests, kNoCategory, HomeAnchor::Control, -1, WorkspaceArea::Proxy}, "view:proxytests"},
         {Route{ViewIds::Overview}, "view:overview"},
-        {Route{ViewIds::Data, kNoCategory, HomeAnchor::Control, int(ViewIds::DataTab::Traffic)}, "data:traffic"},
+        {Route{ViewIds::TunnelLogs, kNoCategory, HomeAnchor::Control, -1, WorkspaceArea::Tunnel}, "view:tunnellogs"},
         {Route{ViewIds::Tunnel, kNoCategory, HomeAnchor::Control, -1, WorkspaceArea::Tunnel}, "view:tunnel"},
         // 工作区页：Run/Members 是同一视图的锚点，但它们是用户可到达的独立屏幕。
         {workspaceRoute(WorkspaceArea::Proxy, WorkspacePage::Run), "proxy:run"},

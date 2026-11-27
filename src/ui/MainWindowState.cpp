@@ -8,6 +8,7 @@
 #include "NodeRowView.h"
 #include "StatusShape.h"
 #include "SkeletonBlock.h"
+#include "ProxyConnectionsPage.h"
 #include "TaskDialog.h"
 #include <algorithm>
 #include <QDragEnterEvent>
@@ -171,7 +172,7 @@ void MainWindow::updateState() {
 void MainWindow::updateActions() {
     // updateActions 依赖所有页面的控件：页面全部构造完成（updateState 的首次调用）之后才可能
     // 有意义地被调用。构造期任何提前刷新都在这里被挡住，避免半构造状态下的空指针。
-    if (!saveRules_ || !rulesEditor_ || !nodeList_ || !connectionsTable_) return;
+    if (!saveRules_ || !rulesEditor_ || !nodeList_ || !proxyConnectionsPage_) return;
     // 构造期 updateState() 会调用这里，而订阅/设置页此时可能还没建出来：所有查找都判空，
     // 让「哪些控件存在」不成为初始化顺序的隐含依赖（H3 删掉表格视图后暴露过一次空指针崩溃）。
     const auto enable=[this](const char* name, bool on) { if (auto* action=findChild<QAction*>(name)) action->setEnabled(on); else if (auto* button=findChild<QPushButton*>(name)) button->setEnabled(on); };
@@ -343,90 +344,7 @@ if (homeControlHint_)         homeControlHint_->setVisible(show);
     bool hasRecent = false;
     if (const auto* activeProfile = findProfile(state.activeProfile)) for (const auto& value : activeProfile->recentSelections) { const auto pair = value.toObject(); if (pair.value("group").toString() == selectedGroup_ && group.value("all").toArray().contains(pair.value("member"))) hasRecent = true; }
     if (recentNodes_) recentNodes_->setEnabled(idle && state.ready && viewingActive && hasRecent && QStringList{"Selector","URLTest","Fallback"}.contains(type));
-    if (closeConnection_) closeConnection_->setEnabled(idle && state.ready && controller_->connectionsCurrent() && connectionView_->currentIndex()==0 && !connectionsTable_->selectionModel()->selectedRows().isEmpty());
-    const bool connectionSelected=!connectionsTable_->selectionModel()->selectedRows().isEmpty();
-    if (connectionDetailsAction_) connectionDetailsAction_->setEnabled(connectionSelected);
-    if (connectionCopyAction_) connectionCopyAction_->setEnabled(connectionSelected);
-    const auto connectionTotals=controller_->connectionTotals();
-    const bool hasConnectionMetrics=connectionTotals.value("uploadTotal").isDouble() || connectionTotals.value("downloadTotal").isDouble()
-        || connectionTotals.value("_uploadTotal_rate").isDouble() || connectionTotals.value("_downloadTotal_rate").isDouble();
-    const bool canCloseAll=state.ready && controller_->connectionsCurrent() && !controller_->connections().isEmpty() && connectionView_->currentIndex()==0;
-    if (closeAllConnections_) closeAllConnections_->setEnabled(idle && canCloseAll);
-    if (auto* closeAllButton=findChild<QToolButton*>("closeAllConnectionsButton")) closeAllButton->setVisible(canCloseAll);
-    if (connectionStats_) connectionStats_->setVisible(hasConnectionMetrics);
-    if (connectionSummary_) connectionSummary_->setVisible(hasConnectionMetrics || canCloseAll);
-    if (connectionPause_) connectionPause_->setEnabled(!state.exiting&&state.ready&&!state.busy&&controller_->connectionsVisible());
-    if (connectionEmpty_) connectionEmpty_->setVisible(connectionsFilter_.rowCount()==0);
-    const auto setup=profileSetupCopy(!controller_->profiles().isEmpty());
-    connectionEmpty_->setText(!controller_->connectionError().isEmpty()
-        ? (controller_->connectionsStale() ? QString("刷新失败 · 下方保留上次快照") + QChar(10) + QString("详情见状态栏或日志页") : QString("连接读取失败"))
-        : !state.ready ? (state.activeProfile.isEmpty()?setup.title:state.core==CoreState::Starting?QString("正在启动内核…"):state.core==CoreState::Running?QString("正在确认内核…"):state.core==CoreState::Stopping?QString("正在停止内核…"):QString("内核未就绪"))
-        : connectionsModel_.rowCount()>0 ? QString("没有匹配的连接") + QChar(10) + QString("请调整搜索条件")
-        : connectionView_->currentIndex()==1 ? QString("内核已就绪，暂无已结束的连接")
-        : controller_->connectionsPaused() ? QString("已暂停") + QChar(10) + QString("恢复刷新后继续采样")
-        : !controller_->connectionsCurrent() ? QString("正在读取连接…")
-        : QString("内核已就绪，暂无活动连接"));
-    // 连接空态：失败给「查看日志」，无匹配给「清除筛选」，未就绪说明缺什么（R7）。
-    {
-        const bool failed = !controller_->connectionError().isEmpty(), noMatch = connectionsModel_.rowCount() > 0;
-        const bool canStartCore=state.core==CoreState::Stopped || state.core==CoreState::Failed;
-        const bool needsSetup=!failed && !noMatch && !state.ready && state.activeProfile.isEmpty();
-        if (auto* action=emptyStateAction(connectionsTable_)) {
-            if (action->property("primary").toBool()!=needsSetup) {
-                action->setProperty("primary",needsSetup);
-                action->setProperty("quiet",!needsSetup);
-                action->style()->unpolish(action);
-                action->style()->polish(action);
-            }
-        }
-        const QString text = connectionsFilter_.rowCount()>0 ? QString() : failed ? QString("查看日志") : noMatch ? QString("清除筛选") : !state.ready ? (needsSetup?setup.action:canStartCore?QString("启动内核"):QString()) : QString("刷新");
-        setEmptyStateAction(connectionsTable_, text, [this, failed, noMatch] {
-            if (failed) navigate(Route{ViewIds::Data, kNoCategory, HomeAnchor::Control, int(ViewIds::DataTab::Logs)});
-            else if (noMatch) connectionsFilter_.setFilterFixedString({});
-            else if (!controller_->state().ready) { const auto& st = controller_->state(); if (st.activeProfile.isEmpty()) openProfileSetup(); else if (st.core==CoreState::Stopped || st.core==CoreState::Failed) controller_->startCore(); }
-            else controller_->refresh();
-        });
-    }}
-bool MainWindow::logMatches(const QString& line) const {
-    if (!line.contains(logSearch_->text(),Qt::CaseInsensitive)) return false;
-    const auto group=QStringView(line).sliced(qMin(qsizetype{20},line.size()));
-    const bool tunnel=group.startsWith(u"[wireguard] ");
-    const bool proxy=group.startsWith(u"[core] ")||group.startsWith(u"[core-log] ");
-    if ((route_.area==WorkspaceArea::Tunnel&&!tunnel)||(route_.area==WorkspaceArea::Proxy&&!proxy)) return false;
-    const auto filter=logFilter_->currentData().toString();
-    return filter=="all" || (filter=="wireguard" ? tunnel : Diagnostics::levelOf(line)==filter);
-}
-void MainWindow::updateLogs() {
-    const auto& all = logsPaused_ ? pausedLogs_ : controller_->diagnostics()->lines();
-    QStringList filtered; for (const auto& line : all) if (logMatches(line)) filtered.append(line);
-    if (logEmpty_) {
-        QString reason;
-        if (filtered.isEmpty() && (!logSearch_->text().isEmpty() || logFilter_->currentData()!="all")) reason = QString("没有匹配的日志") + QChar(10) + QString("请调整搜索或级别");
-        else if (filtered.isEmpty() && route_.area==WorkspaceArea::Tunnel) reason="还没有隧道日志";
-        else if (filtered.isEmpty() && !controller_->state().ready) reason = QString("代理未就绪") + QChar(10) + QString("启动后才会收到代理日志");
-        else if (filtered.isEmpty() && logsPaused_) reason = QString("已暂停") + QChar(10) + QString("恢复显示后继续接收");
-        else if (filtered.isEmpty()) reason = QString("还没有日志");
-        logEmpty_->setText(reason);
-        logEmpty_->setVisible(!reason.isEmpty());
-    }
-    if (filtered==displayedLogLines_) return;
-    bool prefix=filtered.size()>=displayedLogLines_.size();
-    for (int i=0;prefix && i<displayedLogLines_.size();++i) prefix=filtered[i]==displayedLogLines_[i];
-    if (prefix) { const int before=displayedLogLines_.size(); for (int i=before;i<filtered.size();++i) appendLogLine(filtered[i]); return; }
-    const auto text=filtered.join('\n'); displayedLogLines_=filtered;
-    auto* scroll=logView_->verticalScrollBar(); const int position=scroll->value(); const bool follow=position==scroll->maximum() && !logView_->textCursor().hasSelection();
-    logView_->setPlainText(text); scroll->setValue(follow?scroll->maximum():position);
-    if (followLogs_) { const bool history=scroll->value()<scroll->maximum(); followLogs_->setEnabled(history); followLogs_->setVisible(history); }
-}
-void MainWindow::appendLogLine(const QString& line) {
-    if (logEmpty_) logEmpty_->hide();
-    displayedLogLines_.append(line); if (displayedLogLines_.size()>2000) displayedLogLines_.removeFirst();
-    auto* scroll=logView_->verticalScrollBar(); const int position=scroll->value();
-    const bool follow=position==scroll->maximum() && !logView_->textCursor().hasSelection();
-    auto cursor=QTextCursor(logView_->document()); cursor.movePosition(QTextCursor::End);
-    if (!logView_->document()->isEmpty()) cursor.insertBlock();
-    cursor.insertText(line);
-    scroll->setValue(follow?scroll->maximum():position);
-    if (followLogs_) { const bool history=scroll->value()<scroll->maximum(); followLogs_->setEnabled(history); followLogs_->setVisible(history); }
+    // W3：连接页自己刷新统计/空态/动作；这里只把状态变化转给页面，不再持有连接控件。
+    if (proxyConnectionsPage_) proxyConnectionsPage_->syncState();
 }
 }

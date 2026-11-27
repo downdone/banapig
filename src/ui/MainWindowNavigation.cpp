@@ -2,6 +2,7 @@
 #include "MainWindow.h"
 #include "ViewIds.h"
 #include "WebsiteTestsPage.h"
+#include "ProxyConnectionsPage.h"
 #include "ConnectionOptions.h"
 #include "StatusSentence.h"
 #include "WindowChrome.h"
@@ -80,8 +81,6 @@ MainWindow::NavHighlight MainWindow::activeNavigation(const Route& route) const 
     switch (route.view) {
     // 归一化后 Home@Global 只来自旧入口/冒烟清单；兜底视作「代理工作区 · 运行」。
     case ViewIds::Home:   return {-1,int(WorkspaceArea::Proxy),int(WorkspacePage::Run)};
-    // 全局数据页是合法目的地，点亮「数据」而不是「总览」。
-    case ViewIds::Data:   return {ViewIds::Data,-1,-1};
     case ViewIds::Rules:  return {ViewIds::Rules,-1,-1};
     case ViewIds::Settings: return {ViewIds::Settings,-1,-1};
     case ViewIds::Profiles: return {ViewIds::Profiles,-1,-1};
@@ -146,11 +145,6 @@ void MainWindow::syncSectionNavigation(const Route& route) {
     // 设置齿轮是列表项的快捷方式：两者的选中态永远同步。
     settingsNav_->setChecked(highlight.listView==ViewIds::Settings);
     settingsNav_->setIcon(UiIcons::icon(UiIcons::Glyph::Settings,settingsNav_->isChecked()?UiTheme::Brand:UiTheme::Secondary));
-    if (dataTabs_) {
-        const QSignalBlocker block(dataTabs_);
-        const int tab = route.view == ViewIds::Data ? currentDataTab() : dataTabs_->currentIndex();
-        if (tab >= 0 && tab < dataTabs_->count() && dataTabs_->currentIndex() != tab) dataTabs_->setCurrentIndex(tab);
-    }
     if (route.area!=WorkspaceArea::Global) {
         workspace_.area=route.area;
         workspace_.routes[route.area==WorkspaceArea::Tunnel?1:0]=route;
@@ -167,6 +161,15 @@ void MainWindow::navigate(Route route) {
     // 路由归一化：Home@Global 是旧入口/旧 routeKey 的遗留形态，统一按代理工作区解释，
     // 否则高亮会落在「运行」而实际内容滚在节点区（见复核 R1）。
     if (route.view == ViewIds::Home && route.area == WorkspaceArea::Global) route.area = WorkspaceArea::Proxy;
+    // W3：工作区独立页自身隐含区域；无后缀的 Route{ProxyConnections} 等按视图补全，
+    // 与 routeFromKey 的归一化保持同一条规则（否则高亮会落到「总览」）。
+    if (route.area == WorkspaceArea::Global) {
+        const bool proxyView = route.view==ViewIds::ProxyNodes || route.view==ViewIds::ProxyProfiles
+            || route.view==ViewIds::ProxyConnections || route.view==ViewIds::ProxyTests || route.view==ViewIds::ProxyLogs;
+        const bool tunnelView = route.view==ViewIds::TunnelPeers || route.view==ViewIds::TunnelProfiles || route.view==ViewIds::TunnelLogs;
+        if (proxyView) route.area = WorkspaceArea::Proxy;
+        if (tunnelView) route.area = WorkspaceArea::Tunnel;
+    }
     if (!isRoutableView(route)) return;
     // I3：目标就是当前页（且没有打开任务）时只给一句短提示，不重复跑页面副作用。
     const bool insideSettingsTask = route.view == ViewIds::Settings && settingsStack_ && settingsStack_->currentIndex() != 0;
@@ -205,13 +208,10 @@ void MainWindow::navigate(Route route) {
     }
     if (route!=route_) {
         if (homeRouteRow_) for (auto* menu:homeRouteRow_->findChildren<QMenu*>("routeModeMenu")) menu->close();
-        if (connectionsTable_) for (auto* menu:connectionsTable_->findChildren<QMenu*>("connectionContextMenu")) menu->close();
+        if (auto* table=proxyConnectionsPage_?proxyConnectionsPage_->table():nullptr) for (auto* menu:table->findChildren<QMenu*>("connectionContextMenu")) menu->close();
         if (auto* filters=findChild<QWidget*>("nodeFilterPopup")) filters->close();
         if (auto* columns=findChild<QWidget*>("connectionColumnsPopup")) columns->close();
     }
-    if (route_.view == ViewIds::Data && currentDataTab() == int(ViewIds::DataTab::Connections)
-        && (route.view != ViewIds::Data || (route.tab >= 0 && route.tab != int(ViewIds::DataTab::Connections))))
-        rememberConnectionPosition();
     if (contentStack_) contentStack_->setCurrentIndex(0);
     // Returning from another section resumes the profile object. The explicit
     // “返回配置” control is the only normal path back to the profile list.
@@ -230,22 +230,12 @@ void MainWindow::navigate(Route route) {
             QTimer::singleShot(0, this, [this, category] { ensureSettingsGroupVisible(category); });
         }
     }
-    // 数据页页签：未指定时沿用当前页签；离开数据页后仍记住上次停在哪一页。
-    if (route.view == ViewIds::Data && dataTabs_) {
-        const int tab = route.tab >= 0 && route.tab < dataTabs_->count() ? route.tab : dataTabs_->currentIndex();
-        route.tab = tab;
-        if (dataPanels_) dataPanels_->setCurrentIndex(tab);
-        { const QSignalBlocker block(dataTabs_); dataTabs_->setCurrentIndex(tab); }
-    }
+    // W3：数据页页签已退役，路由不再携带 tab；连接/测试/日志各是一个视图。
     route_ = route;
     updateWorkspacePage();
 
-    if (route.view != ViewIds::Data) {
-        // K6：四个页签的「正在采样」状态必须随视图一起收尾，否则从旧入口
-        // （5/7）切走后，连接或日志采集会留在后台继续跑。
-        if (connectionDetail_) connectionDetail_->close();
-        if (dataPanels_) updateDataPanelVisibility();
-    }
+    // 离开连接页时关闭详情抽屉；采样/日志流的收尾由页面生命周期对象负责。
+    if (route.view != ViewIds::ProxyConnections && connectionDetail_) connectionDetail_->close();
     if (groupEditor_) groupEditor_->setVisible(route.view == ViewIds::Home &&
         groupEditor_->property("profileId").toString() == profilesCombo_->currentData().toString() &&
         groupEditor_->property("groupName").toString() == selectedGroup_);
@@ -416,12 +406,10 @@ void MainWindow::showEvent(QShowEvent* event) {
     pageRouter_.go(route_);
 }
 void MainWindow::hideEvent(QHideEvent* event) {
-    if (route_.view == ViewIds::Data && currentDataTab() == int(ViewIds::DataTab::Connections))
-        rememberConnectionPosition();
     homeOutboundSnapshot_={}; updateHomeOutbound();
-    if (connectionOptions_) connectionOptions_->flushPreferences();
+    if (proxyConnectionsPage_) proxyConnectionsPage_->flushPreferences();
     if (outboundDialog_) outboundDialog_->close();
-    // 页面副作用统一由页对象承担；这里只做窗口级的收尾。
+    // 页面副作用统一由页对象承担；这里只做窗口级的收尾（连接书签在 connectionsPageLeft 里记录）。
     pageRouter_.leave();
     controller_->setHomeVisible(false); websitePage_->setActive(false);
     if (connectionDetail_) connectionDetail_->close(); if (configPreview_) configPreview_->close();

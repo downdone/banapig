@@ -29,6 +29,11 @@ class TaskWorkspace;
 class ProxyNodesPage;
 class ProxyProfilesPage;
 class TunnelProfilesPage;
+class ProxyConnectionsPage;
+class ProxyTestsPage;
+class ProxyLogsPage;
+class TunnelLogsPage;
+class LogPanel;
 class MainWindow : public QMainWindow, public PageServices {
     Q_OBJECT
 public:
@@ -64,11 +69,9 @@ protected:
     void dragEnterEvent(QDragEnterEvent* event) override;
     void dropEvent(QDropEvent* event) override;
 private:
-    QWidget* homePage(); QWidget* nodeSection(); QWidget* profilesPage(); QWidget* dataPage(); QWidget* settingsPage(); QWidget* rulesPage();
+    QWidget* homePage(); QWidget* nodeSection(); QWidget* profilesPage(); QWidget* settingsPage(); QWidget* rulesPage();
     // W2：工作区配置页；现有 profilesPage() 保留为兼容旧键 view:profiles 的影子页。
     QWidget* proxyProfilesPage(); QWidget* tunnelProfilesPage();
-    // 数据页的四个面板由 dataPage() 组装后再拆进 QStackedWidget（K6）。
-    QWidget* connectionsPanel(); QWidget* diagnosticsPanel(); QWidget* trafficPanel();
     QWidget* overviewPage(); QWidget* tunnelPage();
     QWidget* workspaceNavigation();
     void updateWorkspaceNavigation();
@@ -77,20 +80,15 @@ private:
     void invokeTunnelAction(QWidget* anchor);
     // K6：数据页顶部的「复制诊断摘要」；只拼可公开的计数与状态词。
     void copyDiagnosticsSummary();
-    void buildDataTabs(QWidget* page);
-    void selectDataTab(int tab);
-    void updateDataPanelVisibility();
-    int currentDataTab() const;
     void applyAppearance();
     void updateSidebar();
     void updateRulesProfiles(); void loadRuleDraft() override;
-    void rebuildRuleList(); void updateConnections() override;
-    void rememberConnectionPosition();
+    void rebuildRuleList(); void updateConnections();
     void updateHome() override;
     void updateHomeOutbound(bool capture=false);
     void showOutboundDiagnostics();
     QPointer<QDialog> outboundDialog_;
-    void updateState(); void updateProfiles(); void updateProxies(); void updateGroup(); void updateLogs() override;
+    void updateState(); void updateProfiles(); void updateProxies(); void updateGroup();
     QString selectedProfile() const;
     void presentImport(ImportDialog* dialog);
     void addUrl(); void submitQuickImport(); void openAdvancedImport(); void applySettings();
@@ -110,19 +108,23 @@ private:
     bool hostVisible() const override;
     void setHomeVisible(bool visible) override;
     void setRulesVisible(bool visible) override;
-    void setConnectionsVisible(bool visible) override;
-    void setDiagnosticsVisible(bool visible) override;
-    void setWebsiteTestsActive(bool active, const QString& group) override;
     void refreshCore() override;
     void refreshRules() override;
     void startHomeTimer(int intervalMs) override;
     void stopHomeTimer() override;
     bool rulesDraftDirty() const override;
     int rulesTabIndex() const override;
-    int dataTabIndex() const override;
-    void showDataTab(int tab) override;
-    void updateDataPanels() override;
+    // W3：数据页四页的进入/离开契约。
+    void connectionsPageEntered() override;
+    void connectionsPageLeft() override;
+    void testsPageEntered(const QString& group) override;
+    void testsPageLeft() override;
+    void logsPageEntered(WorkspaceArea area) override;
+    void logsPageLeft(WorkspaceArea area) override;
     QString selectedGroup() const override;
+    LogPanel* logPanelFor(WorkspaceArea area) const;
+    // 当前路由是否落在该工作区的日志页（用于逐行日志的增量追加）。
+    bool onLogsPage(WorkspaceArea area) const;
     void updateWindowTitle();
     // I6：导航成功后把焦点送到页面首个可交互控件；记录来源控件供任务返回时恢复。
     QWidget* firstInteractiveIn(QWidget* page) const;
@@ -181,7 +183,6 @@ private:
     void showProfileBatch();
     void showProviders(const QString& id, const QString& kind = {});
     void showProfileCompatibility(const QString& id);
-    bool logMatches(const QString& line) const;
     void rebuildRecentMenu();
     void connectionDetails(bool copy=false);
     void prefillConnectionRule(const QJsonObject& suggestion);
@@ -189,7 +190,6 @@ private:
     int networkSettingCount() const;
     void commitInstantSettings();
     QString ruleDraftError() const;
-    void appendLogLine(const QString& line);
     void resetSettingsDraft();
     void selectSettingsCategory(int index);
     // 把第 index 组滚进视口（滚到组顶），「视野定位」与窗口标题共用同一处几何计算。
@@ -228,7 +228,8 @@ private:
     QLabel* topbarSubtitle_ = nullptr;
     QLabel* topbarDot_ = nullptr;
     QLabel* topbarStatusText_ = nullptr;
-    // K6：数据页的四个页签与面板（流量/连接/测试/日志）。
+    // K6：数据页的四个页签与面板已随 W3 退役。这两个声明只剩 MainWindowWorkspaces.cpp
+    // （不在本批文件所有权内）在引用，恒为空指针；待该文件迁移后一并删除。
     QTabBar* dataTabs_ = nullptr;
     QStackedWidget* dataPanels_ = nullptr;
     // K3：节点详情的右侧抽屉。
@@ -240,6 +241,11 @@ private:
     QWidget* homeNodeHost_ = nullptr;
     QPointer<QWidget> nodeSection_;
     WebsiteTestsPage* websitePage_;
+    // W3：数据页拆分的四个独立页面（页序 = 视图号）。
+    ProxyConnectionsPage* proxyConnectionsPage_ = nullptr;
+    ProxyTestsPage* proxyTestsPage_ = nullptr;
+    ProxyLogsPage* proxyLogsPage_ = nullptr;
+    TunnelLogsPage* tunnelLogsPage_ = nullptr;
     QStatusBar* operationStatus_;
     QLabel* operationNotice_ = nullptr;   // 状态栏「最近操作」段：跨页操作结果
     // 「瞬时提示」段：导航/提交/恢复的短句，2s 或首帧后自动清除，不打断操作消息。
@@ -257,7 +263,6 @@ private:
     void refreshStatusSegments();
     void showStatusAlarm();
     QStringList pageFeedback_;   // 按页面序号缓存，切回该页时可见
-    QString connectionFeedback_;  // 连接页当前操作的结论（与采样状态并存）
     OperationId noticeOperation_ = OperationId::Unspecified;
     QLabel *proxyProfileHint_;
     QComboBox* profilesCombo_;
@@ -271,7 +276,7 @@ private:
     // 节点区的动作都收在「更多」溢出菜单里（ui-layered-design.md:622）。
     QAction *automaticAction_ = nullptr, *locateAction_ = nullptr, *recentNodes_ = nullptr,
         *backGroup_ = nullptr, *enterGroup_ = nullptr, *memberSort_ = nullptr;
-    QPushButton *closeConnection_, *connectionPause_;
+    QPushButton *coreButton_ = nullptr, *cancelTestButton_ = nullptr;
     QLabel* homeControlHint_ = nullptr;          // 控制区：代理开关/切换的对象内结果
     QLabel* nodeGroupHint_ = nullptr;            // 节点区：选中策略组的选路说明
     // 首页控制区（H1）：三行的标签与动作，文案由 updateHome 统一写入。
@@ -281,16 +286,11 @@ private:
     QLabel* homeRuntimeHead_ = nullptr;          // 抽屉：内核 / 接管 / 运行版本明细
     QPointer<QWidget> rulesSkeleton_;            // 内核实际规则读取中的骨架占位
     QPushButton* homeConnectivityButton_ = nullptr;
-    QToolButton *coreButton_, *cancelTestButton_, *connectionDetailsButton_, *connectionCopyButton_;
-    QLabel *nodeEmpty_, *connectionEmpty_, *logEmpty_ = nullptr;
-    QAction *connectionDetailsAction_ = nullptr, *connectionCopyAction_ = nullptr;
+    QLabel *nodeEmpty_ = nullptr;
     QPushButton *applySettings_, *resetSettings_;
     QMenu* recentMenu_;
     QCheckBox *proxyEnabled_;   // 首页行尾的代理总开关（ADR 0048）
     QComboBox* logLevel_;
-    WorkspaceArea logArea_ = WorkspaceArea::Global;
-    std::array<QString,3> logQueries_{};
-    std::array<int,3> logLevels_{};
     QString selectedGroup_;
     QStringList groupHistory_;
     QPointer<QDialog> groupEditor_;
@@ -316,13 +316,14 @@ private:
     QAction* importFilesAction_ = nullptr;   // 标题行「导入文件」
     QAction* updateAllAction_ = nullptr;     // 标题行「更新全部」
     QAction* addProfileAction_ = nullptr;    // 标题行「添加订阅」
-    QLineEdit *search_, *logSearch_, *corePath_, *testUrl_;
-    QComboBox* logFilter_;
-    bool logsPaused_ = false;
-    QPushButton* followLogs_ = nullptr;
-    QStringList pausedLogs_;
-    QStringList displayedLogLines_;
-    QPlainTextEdit* logView_;
+    QLineEdit *search_, *corePath_, *testUrl_;
+    // 数据页日志控件已由 LogPanel 接管；以下声明只剩 MainWindowWorkspaces.cpp
+    // （不在本批所有权内）在引用，恒为空；待该文件迁移后一并删除。
+    QLineEdit* logSearch_ = nullptr;
+    QComboBox* logFilter_ = nullptr;
+    WorkspaceArea logArea_ = WorkspaceArea::Global;
+    std::array<QString,3> logQueries_{};
+    std::array<int,3> logLevels_{};
     QCheckBox *autoStart_, *silentStart_, *startCore_, *restoreProxy_, *lightweight_;
     QSpinBox* mixedPort_;
     QVector<QWidget*> mutations_;
@@ -332,20 +333,13 @@ private:
     QString settingsFeedback_, feedbackError_;
     // 结构化失败的恢复提示，只进状态栏 hint，不改变可见文案。
     QString statusCategoryHint_;
-    ActivityTableModel connectionsModel_{true, this}, rulesModel_{false, this};
-    QSortFilterProxyModel connectionsFilter_{this};
+    ActivityTableModel rulesModel_{false, this};
     QSortFilterProxyModel rulesFilter_{this};
     QTabWidget* rulesTabs_;
     QComboBox *rulesProfiles_, *ruleTarget_;
     QPlainTextEdit* rulesEditor_;
     QPushButton* saveRules_ = nullptr;
-    QLabel *rulesHint_, *connectionsHint_;
-    QTableView* connectionsTable_;
-    int connectionReturnScroll_ = -1;
-    QString connectionReturnSelection_;
-    ConnectionOptions* connectionOptions_=nullptr;
-    QString connectionSearchError_;
-    QTabBar* connectionView_;
+    QLabel* rulesHint_;
     QComboBox *startupPage_, *trayClick_, *ipv6Mode_, *unifiedDelayMode_;
     QComboBox *appearance_,*textScale_;
     QComboBox* windowChrome_ = nullptr;
@@ -357,7 +351,7 @@ private:
     bool nativeEvent(const QByteArray& eventType, void* message, qintptr* result) override;
     QComboBox *homeProbeInterval_;
     QLabel* homeProbeResult_;
-    QLabel* homeOutboundSummary_;
+    QLabel* homeOutboundSummary_ = nullptr;
     QJsonObject homeOutboundSnapshot_;
     quint64 homeOutboundGeneration_=0;
     bool homeOutboundReady_=false;
@@ -366,9 +360,6 @@ private:
     QPointer<QScrollArea> settingsScroll_;
     QPointer<QWidget> settingsPage_;
     bool settingsSyncing_ = false;
-    QWidget* connectionSummary_ = nullptr;
-    QLabel* connectionStats_;
-    QAction* closeAllConnections_ = nullptr;
     QPointer<QDialog> connectionDetail_;
     QPointer<QDialog> configPreview_;
     QString rulesDraftProfile_;
