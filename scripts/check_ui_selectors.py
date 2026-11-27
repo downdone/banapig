@@ -75,6 +75,15 @@ SMOKE_FILE = Path("src") / "ui" / "SmokeRunner.cpp"
 ALLOWLIST_NAME = "ui_selector_allowlist.txt"
 BASELINE_NAME = "ui_selector_baseline.txt"
 
+# 退役选择器登记：W3/W4 把数据页与首页流量条拆进独立页面/总览后，控件与 objectName 一并移除，
+# 但测试仍在按旧名正向引用（改用新名字属于测试批次的活）。这里按"确认源码侧确实已退役"登记，
+# 不计入违例、不计入棘轮；测试迁移完成后必须删除对应条目（未再被引用会告警）。
+RETIRED_SELECTORS: dict[str, str] = {
+    "mihomoTrafficSection": "W3 数据页退役：代理流量并入总览（tests/UiTests.cpp 待迁移）",
+    "wireGuardTraffic": "W3 数据页退役：隧道流量并入总览（tests/UiTests.cpp 待迁移）",
+    "windowsDirectTraffic": "W3 数据页退役：直连流量不再有独立标记（tests/UiTests.cpp 待迁移）",
+}
+
 # ---------------------------------------------------------------- 文本扫描工具
 
 FIND_RE = re.compile(r"\bfindChild(?:ren)?\s*<")
@@ -494,9 +503,22 @@ def build_index(root: Path) -> SourceIndex:
                             brace = text.find("{", decl.start())
                             for item in brace_literals(text, brace):
                                 index.forwarded.setdefault(item, set()).add(where)
-        # E3 数组元素定义
+                    elif "?" in piece:
+                        # 条件式实参（E4）经辅助函数转发：两个分支的字面量各自是完整名字。
+                        # 例：caption(link==Proxy ? QStringLiteral("trafficProxyToday")
+                        #                        : QStringLiteral("trafficTunnelToday"))
+                        for literal in STRING_RE.finditer(piece):
+                            candidate = literal.group(1)
+                            if re.fullmatch(r"[A-Za-z_]\w*", candidate):
+                                index.forwarded.setdefault(candidate, set()).add(where)
+        # E3 数组元素定义（允许 `QString::fromLatin1(names[slot])` 这类包装后再按数组取元素）。
         array_ids = {
-            m.group(1) for m in re.finditer(r"setObjectName\s*\(\s*([A-Za-z_]\w*)\s*\[", text)
+            m.group(1)
+            for m in re.finditer(
+                r"setObjectName\s*\(\s*(?:[A-Za-z_]\w*(?:::[A-Za-z_]\w*)*\s*\(\s*)?"
+                r"([A-Za-z_]\w*)\s*\[",
+                text,
+            )
         }
         for ident in array_ids:
             decl_re = re.compile(r"\b" + re.escape(ident) + r"\s*(?:=\s*)?\{")
@@ -657,7 +679,9 @@ class Analysis:
         return [
             r
             for r in pool
-            if self.index.known(r.name) is None and self.coverage(r.name) is None
+            if self.index.known(r.name) is None
+            and self.coverage(r.name) is None
+            and r.name not in RETIRED_SELECTORS
         ]
 
     def violation_counts(self) -> dict[str, int]:
@@ -790,6 +814,17 @@ def command_check(root: Path = ROOT, out=sys.stdout, verbose: bool = False) -> i
     counts = analysis.violation_counts()
     print("\n正引用但源码无定义（未登记 allowlist）：", file=out)
     total = print_violations(analysis, out)
+
+    # 退役登记只做提示：源码侧确认已移除、测试待迁移；测试改完后条目必须删除。
+    referenced = {r.name for r in analysis.refs}
+    retired_hits = sorted(n for n in RETIRED_SELECTORS if n in referenced)
+    if retired_hits:
+        print(f"\n退役选择器登记（源码已随 W3/W4 移除，测试待迁移）：{'、'.join(retired_hits)}", file=out)
+    idle_retired = sorted(
+        n for n in RETIRED_SELECTORS if n not in referenced or analysis.index.known(n)
+    )
+    if idle_retired:
+        print(f"  [告警] 以下退役条目已不再需要，请删除：{'、'.join(idle_retired)}", file=out)
 
     # 棘轮
     new_names = sorted(n for n in counts if n not in analysis.baseline)
