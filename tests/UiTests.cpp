@@ -3046,17 +3046,31 @@ private slots:
         QTemporaryDir data; ProfileStore store(data.path(), createPlatformServices()); QVERIFY(store.load().result.ok); Settings settings; settings.startCore = false;
         Profile p; p.id = newId(); p.candidate = newId(); p.name = "private-profile-name"; p.sourceType = "url"; p.source = "https://example.invalid/private-path-token?token=query-private"; QVERIFY(store.save(settings,{p}).ok);
         AppController controller(data.path(),true); QSignalSpy init(&controller,&AppController::initialized), finished(&controller,&AppController::operationFinished); controller.initialize(); QTRY_COMPARE(init.size(),1);
-        MainWindow window(&controller); window.show(); window.setPage(5); auto* logs = window.findChild<QPlainTextEdit*>("logView"); auto* level = window.findChild<QComboBox*>("logLevelFilter"); auto* pause = window.findChild<QPushButton*>("pauseLogs"); QVERIFY(logs && level && pause);
-        controller.diagnostics()->setSecrets({"test-node-password"}); controller.diagnostics()->append("app",p.source+" test-node-password"); QVERIFY(!logs->toPlainText().contains("private-path-token")); QVERIFY(!logs->toPlainText().contains("test-node-password"));
+        MainWindow window(&controller); window.show();
+        // W3：日志页从退役的 Data 视图迁到 ProxyLogs；暂停/清空/复制与失败-恢复语义保持不变。
+        const Route proxyLogs{ViewIds::ProxyLogs,kNoCategory,HomeAnchor::Control,-1,WorkspaceArea::Proxy};
+        window.navigate(proxyLogs); QCoreApplication::processEvents();
+        auto* page = mlash::test::requireChild<ProxyLogsPage>(&window,"proxyLogsPage"); QVERIFY(page->isVisible());
+        auto* logs = mlash::test::requireChild<QPlainTextEdit>(page,"logView"); auto* level = mlash::test::requireChild<QComboBox>(page,"logLevelFilter"); auto* pause = mlash::test::requireChild<QPushButton>(page,"pauseLogs");
+        // 代理日志页只收 [core] 来源：路径令牌与口令都登记为 secret，证明显示层脱敏而不是把整行过滤掉。
+        controller.diagnostics()->setSecrets({"test-node-password","private-path-token"}); controller.diagnostics()->append("core",p.source+" test-node-password");
+        QVERIFY(logs->toPlainText().contains("[core]")); QVERIFY(logs->toPlainText().contains("[redacted]")); QVERIFY(!logs->toPlainText().contains("private-path-token")); QVERIFY(!logs->toPlainText().contains("query-private")); QVERIFY(!logs->toPlainText().contains("test-node-password"));
         controller.diagnostics()->append("core","level=info info-only"); controller.diagnostics()->append("core","level=warning warning-only"); level->setCurrentIndex(level->findData("warning")); QVERIFY(logs->toPlainText().contains("warning-only")); QVERIFY(!logs->toPlainText().contains("info-only"));
-        QTest::mouseClick(pause,Qt::LeftButton); const auto frozen = logs->toPlainText(); controller.diagnostics()->append("error","paused-error"); QCOMPARE(logs->toPlainText(),frozen); window.setPage(0); window.setPage(5); QCOMPARE(logs->toPlainText(),frozen);
-        window.findChild<QAction*>("clearLogView")->trigger(); QVERIFY(logs->toPlainText().isEmpty()); QVERIFY(controller.diagnostics()->lines().isEmpty()); QVERIFY(pause->isChecked());
-        controller.diagnostics()->append("error","new-after-clear"); QVERIFY(logs->toPlainText().isEmpty());
+        QTest::mouseClick(pause,Qt::LeftButton); const auto frozen = logs->toPlainText(); controller.diagnostics()->append("core","level=error paused-error"); QCOMPARE(logs->toPlainText(),frozen); window.navigate(Route{ViewIds::Home}); QCoreApplication::processEvents(); window.navigate(proxyLogs); QCOMPARE(logs->toPlainText(),frozen);
+        mlash::test::requireChild<QAction>(page,"clearLogView")->trigger(); QVERIFY(logs->toPlainText().isEmpty()); QVERIFY(controller.diagnostics()->lines().isEmpty()); QVERIFY(pause->isChecked());
+        controller.diagnostics()->append("core","level=error new-after-clear"); QVERIFY(logs->toPlainText().isEmpty());
         QTest::mouseClick(pause,Qt::LeftButton); level->setCurrentIndex(level->findData("error")); QVERIFY(logs->toPlainText().contains("new-after-clear")); QVERIFY(!logs->toPlainText().contains("paused-error"));
+        // 复制选中仍从日志选项菜单进入，且只把选中的一行写进剪贴板。
+        auto cursor = logs->textCursor(); cursor.movePosition(QTextCursor::Start); cursor.movePosition(QTextCursor::EndOfLine,QTextCursor::KeepAnchor); logs->setTextCursor(cursor);
+        QVERIFY(logs->textCursor().hasSelection());
+        QAction* copy = nullptr; for (auto* action : page->findChildren<QAction*>()) if (action->text()==QStringLiteral("复制选中")) copy = action; QVERIFY(copy); QTRY_VERIFY(copy->isEnabled());
+        const auto oldClipboard = QApplication::clipboard()->text(); copy->trigger(); QCOMPARE(QApplication::clipboard()->text(),logs->textCursor().selectedText()); QApplication::clipboard()->setText(oldClipboard);
+        // 导出前再次记录同一条订阅信息：日志已被清空过，这里确保隐私断言面对的是真实日志行。
+        controller.diagnostics()->append("core",p.source+" test-node-password");
         const auto report = data.path()+"/diagnostics.json"; controller.exportDiagnostics(report); QTRY_COMPARE(finished.size(),1); QVERIFY(finished.last()[0].toBool()); QByteArray exported; QVERIFY(readFile(report,exported).ok);
-        for (const auto& privateValue : {"private-path-token","query-private","test-node-password","private-profile-name","source.yaml","subscription_info"}) QVERIFY(!exported.contains(privateValue)); QVERIFY(QJsonDocument::fromJson(exported).object().value("logs").isArray());
-        QTRY_VERIFY(QFileInfo(data.path()+"/logs/app.log").size()>0); window.findChild<QAction*>("clearLogView")->trigger(); QVERIFY(controller.diagnostics()->lines().isEmpty()); QVERIFY(logs->toPlainText().isEmpty()); QVERIFY(QFileInfo(data.path()+"/logs/app.log").size()>0);
-        window.setPage(0); window.setPage(5); QVERIFY(logs->toPlainText().isEmpty()); controller.diagnostics()->append("error","after-clear"); QVERIFY(logs->toPlainText().contains("after-clear"));
+        for (const auto& privateValue : {"private-path-token","query-private","test-node-password","private-profile-name","source.yaml","subscription_info"}) QVERIFY(!exported.contains(privateValue)); QVERIFY(exported.contains("new-after-clear")); QVERIFY(QJsonDocument::fromJson(exported).object().value("logs").isArray());
+        QTRY_VERIFY(QFileInfo(data.path()+"/logs/app.log").size()>0); mlash::test::requireChild<QAction>(page,"clearLogView")->trigger(); QVERIFY(controller.diagnostics()->lines().isEmpty()); QVERIFY(logs->toPlainText().isEmpty()); QVERIFY(QFileInfo(data.path()+"/logs/app.log").size()>0);
+        window.navigate(Route{ViewIds::Home}); QCoreApplication::processEvents(); window.navigate(proxyLogs); QVERIFY(logs->toPlainText().isEmpty()); controller.diagnostics()->append("core","level=error after-clear"); QVERIFY(logs->toPlainText().contains("after-clear"));
         window.setPage(6); auto* port = window.findChild<QSpinBox*>("mixedPort"); const auto draft = port->value()+1; port->setValue(draft); controller.renameProfile(p.id,"Renamed"); QTRY_COMPARE(finished.size(),2); QCOMPARE(port->value(),draft); QCOMPARE(controller.settings().mixedPort,settings.mixedPort);
         QSignalSpy exited(&controller,&AppController::exitReady); controller.requestExit(); QTRY_COMPARE(exited.size(),1);
     }
