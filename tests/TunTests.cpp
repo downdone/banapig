@@ -146,7 +146,7 @@ private slots:
         QVERIFY(!allowedTunApi("PUT","/configs","{\"payload\":\"x\"}")); QVERIFY(!allowedTunApi("PATCH","/configs","{\"mode\":\"rule\",\"tun\":{\"enable\":true}}")); QVERIFY(!allowedTunApi("GET","/configs","{}"));
     }
     void gateAuthenticatesAndBlocksPrivilegeOperations() {
-        MockHttp backend; QVERIFY(backend.listen(QHostAddress::LocalHost,0)); backend.handler=[](const QByteArray& request) { return request.contains("Bearer private-key")?HttpResponse{200,"{\"version\":\"test\"}"}:HttpResponse{401,{}}; };
+        MockHttp backend; QVERIFY(listenIsolated(backend)); backend.handler=[](const QByteArray& request) { return request.contains("Bearer private-key")?HttpResponse{200,"{\"version\":\"test\"}"}:HttpResponse{401,{}}; };
         TunApiGate gate; const auto port=freePort(); QVERIFY(gate.listen(port,backend.serverPort(),"public-key","private-key").ok);
         gate.setBackendVerifier([](int client,int server) {
 #ifdef Q_OS_WIN

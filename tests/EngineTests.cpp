@@ -546,13 +546,13 @@ void EngineTests::redaction() {
     QVERIFY(!line.contains("jwt-private"));
 }
 void EngineTests::api204AndEncodedNames() {
-    MockHttp server; QVERIFY(server.listen(QHostAddress::LocalHost, 0)); server.handler = [](const QByteArray&) { return HttpResponse{204, {}}; };
+    MockHttp server; QVERIFY(listenIsolated(server)); server.handler = [](const QByteArray&) { return HttpResponse{204, {}}; };
     MihomoClient api; api.configure(server.serverPort(), "test-secret"); bool complete = false; Result result;
     api.select("香港/组 ?#%", "DIRECT", [&](Result r) { result = r; complete = true; }); QTRY_VERIFY(complete); QVERIFY(result.ok);
     QVERIFY(server.requests[0].startsWith("PUT /proxies/" + MihomoClient::segment("香港/组 ?#%"))); QVERIFY(server.requests[0].contains("Bearer test-secret"));
 }
 void EngineTests::apiTimeoutInvalidJsonAndCancel() {
-    MockHttp server; QVERIFY(server.listen(QHostAddress::LocalHost, 0)); server.handler = [](const QByteArray&) { return HttpResponse{200, "not json"}; };
+    MockHttp server; QVERIFY(listenIsolated(server)); server.handler = [](const QByteArray&) { return HttpResponse{200, "not json"}; };
     MihomoClient api; api.configure(server.serverPort(), "secret"); bool complete = false; Result result;
     api.version([&](Result r) { result = r; complete = true; }); QTRY_VERIFY(complete); QVERIFY(!result.ok);
     server.handler = [](const QByteArray&) { return HttpResponse{200, "{}", 500}; }; complete = false;
@@ -560,7 +560,7 @@ void EngineTests::apiTimeoutInvalidJsonAndCancel() {
     complete = false; api.version([&](Result r) { result = r; complete = true; }); api.cancelAll(); QTRY_VERIFY(complete); QVERIFY(!result.ok);
 }
 void EngineTests::logStreamStopsWhenHidden() {
-    MockHttp server; QVERIFY(server.listen(QHostAddress::LocalHost, 0));
+    MockHttp server; QVERIFY(listenIsolated(server));
     server.handler = [](const QByteArray&) { return HttpResponse{200, "{\"type\":\"info\",\"payload\":\"stream line\"}\n", 0, {}, true}; };
     MihomoClient api; api.configure(server.serverPort(), "secret"); QSignalSpy lines(&api, &MihomoClient::logReceived);
     api.setLogsVisible(true); QTRY_COMPARE(lines.size(), 1); QCOMPARE(server.activeConnections(), 1);
@@ -570,7 +570,7 @@ void EngineTests::diagnosticApiPreferencesAndRecentMembers() {
     const QString target = "https://example.test/check?a=1&b=2"; QVERIFY(validTestUrl(target));
     for (const auto& invalid : {QString("file:///secret"), QString("https://user:pass@example.test/"), QString("https://example.test/#fragment"), QString(2049,'x')}) QVERIFY(!validTestUrl(invalid));
     Settings settings; settings.testUrl = target; QCOMPARE(Settings::fromJson(settings.toJson()).testUrl,target);
-    MockHttp server; QVERIFY(server.listen(QHostAddress::LocalHost,0)); server.handler = [](const QByteArray&) { return HttpResponse{200,"{\"delay\":42}"}; };
+    MockHttp server; QVERIFY(listenIsolated(server)); server.handler = [](const QByteArray&) { return HttpResponse{200,"{\"delay\":42}"}; };
     MihomoClient api; api.configure(server.serverPort(),"test-secret"); bool done = false; Result result;
     api.delay("香港/节点",[&](Result r) { result = r; done = true; },30,target); QTRY_VERIFY(done); QVERIFY(result.ok); QCOMPARE(result.data.value("delay").toInt(),42);
     const auto request = server.requests.last().split(' ')[1]; const QUrl requestUrl(QString("http://test")+QString::fromLatin1(request)); QCOMPARE(QUrlQuery(requestUrl).queryItemValue("url",QUrl::FullyDecoded),target);
@@ -598,7 +598,7 @@ void EngineTests::privateAddresses() { QFETCH(QString, address); QFETCH(bool, al
 void EngineTests::downloadRedirectAndSize() {
     SubscriptionDownloader boundary; bool rejected = false;
     boundary.checkPublicUrl(QUrl("https://example.test/"+QString(4096,'x')),[&](Result r) { rejected = !r.ok; }); QVERIFY(rejected);
-    MockHttp server; QVERIFY(server.listen(QHostAddress::LocalHost, 0));
+    MockHttp server; QVERIFY(listenIsolated(server));
     server.handler = [](const QByteArray& request) { return request.startsWith("GET /start ") ? HttpResponse{302, {}, 0, "Location: /final\r\n"} : HttpResponse{200, "mode: rule\n"}; };
     SubscriptionDownloader downloader(nullptr, true); bool complete = false; Result result; QByteArray bytes;
     downloader.download(QUrl(QString("http://127.0.0.1:%1/start").arg(server.serverPort())), [&](Result r, QByteArray b) { result = r; bytes = b; complete = true; });
@@ -620,7 +620,7 @@ void EngineTests::downloadPolicyRouteAndProtection() {
     auto broken = policy; broken.proxyPort = 0; QVERIFY(!broken.valid());
     broken = policy; broken.proxyHost = "not-an-ip"; QVERIFY(!broken.valid());
     auto invalid = policy; invalid.userAgent = "agent\r\nAuthorization: hidden"; QVERIFY(!invalid.valid()); invalid = policy; invalid.timeoutSeconds = 121; QVERIFY(!invalid.valid()); invalid = policy; invalid.route = "bogus"; QVERIFY(!invalid.valid());
-    MockHttp target, proxy; QVERIFY(target.listen(QHostAddress::LocalHost, 0)); QVERIFY(proxy.listen(QHostAddress::LocalHost, 0));
+    MockHttp target, proxy; QVERIFY(listenIsolated(target)); QVERIFY(listenIsolated(proxy));
     target.handler = [](const QByteArray&) { return HttpResponse{200, "direct"}; }; proxy.handler = [](const QByteArray& request) { if (request.startsWith("CONNECT ")) { HttpResponse response; response.tunnel=true; return response; } return HttpResponse{200, "proxied"}; };
     SubscriptionDownloader downloader(nullptr, true); const auto url = QUrl(QString("http://127.0.0.1:%1/profile").arg(target.serverPort()));
     bool complete = false; Result result; QByteArray bytes;
@@ -748,7 +748,7 @@ void EngineTests::fakeCoreUnexpectedExit() {
 void EngineTests::realCoreApi() {
     const auto executable = QString(MLASH_SOURCE_DIR) + "/cores/mihomo.exe"; if (!QFile::exists(executable)) QSKIP("Real core unavailable");
     QTemporaryDir dir; Settings settings; settings.mixedPort = freePort(); const int apiPort = freePort(); const auto config = dir.path() + "/config.yaml";
-    MockHttp latency; QVERIFY(latency.listen(QHostAddress::LocalHost, 0)); latency.handler = [](const QByteArray&) { return HttpResponse{204, {}}; };
+    MockHttp latency; QVERIFY(listenIsolated(latency)); latency.handler = [](const QByteArray&) { return HttpResponse{204, {}}; };
     auto source = minimalYaml(); source.replace("rules:", "  - name: 香港/组\n    type: select\n    proxies: [DIRECT, REJECT]\n  - name: Auto\n    type: url-test\n    proxies: [DIRECT, REJECT]\n    url: http://127.0.0.1:" + QByteArray::number(latency.serverPort()) + "/generate_204\n    interval: 3600\n    lazy: true\nrules:");
     auto built = ConfigBuilder::build(source, settings, apiPort, QString(64, 'a')); QVERIFY(built.result.ok); QVERIFY(writeAtomic(config, built.yaml).ok);
     MihomoClient api; auto platform = createPlatformServices(); CoreManager core(&api, platform); bool complete = false; Result result;
@@ -781,7 +781,7 @@ void EngineTests::controllerImportActivateRollback() {
     const auto active = controller.profiles()[0].active; const auto candidate = controller.profiles()[0].candidate;
     QVERIFY(writeAtomic(file, "<html>not YAML</html>").ok); controller.importFile({}, file, id);
     QTRY_COMPARE_WITH_TIMEOUT(finished.size(), 4, 25000); QVERIFY(!finished.last()[0].toBool()); QCOMPARE(controller.profiles()[0].active, active); QCOMPARE(controller.profiles()[0].candidate, candidate); QVERIFY(controller.state().ready);
-    QTcpServer occupied; QVERIFY(occupied.listen(QHostAddress::LocalHost, 0)); auto changed = controller.settings(); changed.mixedPort = occupied.serverPort();
+    QTcpServer occupied; QVERIFY(listenIsolated(occupied)); auto changed = controller.settings(); changed.mixedPort = occupied.serverPort();
     controller.updateSettings(changed); QTRY_COMPARE_WITH_TIMEOUT(finished.size(), 5, 35000); QVERIFY(!finished.last()[0].toBool()); QVERIFY2(controller.state().ready, qUtf8Printable(finished.last()[1].toString())); QCOMPARE(controller.settings().mixedPort, settings.mixedPort); QTRY_COMPARE(controller.proxies().value("Test").toObject().value("now").toString(), "REJECT");
     QVERIFY(writeAtomic(file, minimalYaml()).ok); controller.importFile("Second", file); QTRY_COMPARE_WITH_TIMEOUT(finished.size(), 6, 25000); QVERIFY(finished.last()[0].toBool()); QCOMPARE(controller.profiles().size(), 2);
     const auto second = controller.profiles()[1].id; controller.activateProfile(second); QTRY_COMPARE_WITH_TIMEOUT(finished.size(), 7, 25000); QVERIFY2(finished.last()[0].toBool(), qUtf8Printable(finished.last()[1].toString())); QCOMPARE(controller.settings().activeProfile, second); QVERIFY(controller.state().ready);
@@ -883,7 +883,7 @@ void EngineTests::subscriptionInfoAndPolicyCompatibility() {
     QByteArray sealed; QVERIFY(platform->seal(QJsonDocument(QJsonObject{{"schema", 1}, {"settings", Settings{}.toJson()}, {"profiles", QJsonArray{QJsonObject{{"id",profile.id},{"candidate",profile.candidate},{"source_type","url"},{"auto_update","true"}}}}}).toJson(), sealed).ok);
     QVERIFY(writeAtomic(root.path()+"/state.dat", sealed).ok); QVERIFY(!store.load().result.ok);
     Diagnostics diagnostics(root.path()); diagnostics.setSecrets({"private-example-credential"}); QVERIFY(!diagnostics.sanitize("failure private-example-credential").contains("private-example-credential"));
-    MockHttp server; QVERIFY(server.listen(QHostAddress::LocalHost, 0)); server.handler = [](const QByteArray&) { return HttpResponse{200,"mode: rule\n",0,"subscription-userinfo: upload=1; download=2; total=3; expire=4\r\n"}; };
+    MockHttp server; QVERIFY(listenIsolated(server)); server.handler = [](const QByteArray&) { return HttpResponse{200,"mode: rule\n",0,"subscription-userinfo: upload=1; download=2; total=3; expire=4\r\n"}; };
     SubscriptionDownloader downloader(nullptr, true); bool done = false; Result result;
     downloader.download(QUrl(QString("http://127.0.0.1:%1/").arg(server.serverPort())), [&](Result r, QByteArray) { result = r; done = true; });
     QTRY_VERIFY(done); QVERIFY(result.ok); QCOMPARE(result.data.value("subscription_info").toObject().value("expire").toString(), "4");

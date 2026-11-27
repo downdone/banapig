@@ -44,7 +44,7 @@ class WebsiteTestCases : public QObject {
 private slots:
     void initTestCase() { QApplication::setFont(QFont("Microsoft YaHei UI",9)); }
     void nodeSwitchKeepsBoundedResultsUntilExplicitClear() {
-        MockHttp server; QVERIFY(server.listen(QHostAddress::LocalHost,0));
+        MockHttp server; QVERIFY(listenIsolated(server));
         server.handler=[](const QByteArray& request) {
             const auto node=requestUrl(request).path().contains("/node-B/") ? 91 : 42;
             return HttpResponse{200,QJsonDocument(QJsonObject{{"delay",node}}).toJson()};
@@ -65,7 +65,7 @@ private slots:
         tests.selectNode("node-B"); QCOMPARE(tests.result("0").status,WebsiteResult::Untested);
     }
     void resultDetailsAreFrozenAndDoNotStartRequests() {
-        QTemporaryDir data; AppController c(data.path(),true); QSignalSpy initialized(&c,&AppController::initialized); c.initialize(); QTRY_COMPARE(initialized.size(),1); MockHttp server; QVERIFY(server.listen(QHostAddress::LocalHost)); int delay=42; server.handler=[&](const QByteArray&) { return HttpResponse{200,QJsonDocument(QJsonObject{{"delay",delay}}).toJson()}; }; c.findChild<MihomoClient*>()->configure(server.serverPort(),"fixture"); auto& state=const_cast<AppState&>(c.state()); state.ready=true; state.core=CoreState::Running; const_cast<QJsonObject&>(c.proxies())={{"Leaf",QJsonObject{{"type","Http"}}}};
+        QTemporaryDir data; AppController c(data.path(),true); QSignalSpy initialized(&c,&AppController::initialized); c.initialize(); QTRY_COMPARE(initialized.size(),1); MockHttp server; QVERIFY(listenIsolated(server)); int delay=42; server.handler=[&](const QByteArray&) { return HttpResponse{200,QJsonDocument(QJsonObject{{"delay",delay}}).toJson()}; }; c.findChild<MihomoClient*>()->configure(server.serverPort(),"fixture"); auto& state=const_cast<AppState&>(c.state()); state.ready=true; state.core=CoreState::Running; const_cast<QJsonObject&>(c.proxies())={{"Leaf",QJsonObject{{"type","Http"}}}};
         WebsiteTestsPage page(&c); page.resize(900,600); page.show(); page.setActive(true); QToolButton* button=nullptr; for (auto* item:page.findChildren<QToolButton*>("websiteResultDetails")) if (item->property("targetId").toString()=="github") button=item; QVERIFY(button); QVERIFY(!button->icon().isNull()); QVERIFY(button->accessibleName().contains("GitHub")); button->click(); QPointer<QDialog> dialog=page.findChild<QDialog*>("websiteResultSnapshot"); QVERIFY(dialog); auto* evidence=dialog->findChild<QPlainTextEdit*>("websiteResultEvidence"); QVERIFY(evidence->isReadOnly()); QVERIFY(evidence->toPlainText().contains("尚未开始")); QVERIFY(evidence->toPlainText().contains("https://github.com")); QVERIFY(server.requests.isEmpty()); dialog->reject(); QTRY_VERIFY(dialog.isNull());
         c.startWebsiteTests("Leaf","github"); QTRY_VERIFY(!c.websiteTests()->running()); QCOMPARE(c.websiteTests()->result("github").status,WebsiteResult::Responded); button->click(); dialog=page.findChild<QDialog*>("websiteResultSnapshot"); QVERIFY(dialog); evidence=dialog->findChild<QPlainTextEdit*>("websiteResultEvidence"); const auto frozen=evidence->toPlainText(); QVERIFY(frozen.contains("指定节点：Leaf")); QVERIFY(frozen.contains("42 ms")); QVERIFY(frozen.contains("HTTP 状态：未知")); QVERIFY(frozen.contains("不证明解锁")); QVERIFY(frozen.contains("测试时间：")); const auto reads=server.requests.size(); QTest::qWait(60); QCOMPARE(server.requests.size(),reads);
         const auto output=qEnvironmentVariable("MLASH_UI_SCREENSHOTS"); if (!output.isEmpty()) { QVERIFY(QDir().mkpath(output)); QVERIFY(dialog->grab().save(output+"/website-result-details.png")); QVERIFY(page.grab().save(output+"/website-result-cards.png")); }
@@ -75,7 +75,7 @@ private slots:
         QJsonArray definitions{WebsiteTarget{"custom-check","自定义服务","https://example.test/check?sample=1",""}.toJson()}; QVERIFY(WebsiteTests::validateTargets(definitions).ok);
         auto invalid = definitions; auto item = invalid[0].toObject(); item["url"] = "http://example.test/"; invalid[0] = item; QVERIFY(!WebsiteTests::validateTargets(invalid).ok); item["url"] = "https://user:secret@example.test/"; invalid[0] = item; QVERIFY(!WebsiteTests::validateTargets(invalid).ok); invalid = definitions; invalid.append(definitions[0]); QVERIFY(!WebsiteTests::validateTargets(invalid).ok);
         invalid = {}; for (int i=0;i<25;++i) { auto entry = definitions[0].toObject(); entry["id"] = "target-"+QString::number(i); invalid.append(entry); } QVERIFY(!WebsiteTests::validateTargets(invalid).ok); QVERIFY(!UiIcons::service("custom-check").isNull());
-        MockHttp server; QVERIFY(server.listen(QHostAddress::LocalHost,0)); server.handler=[](const QByteArray&) { return HttpResponse{200,"{\"delay\":42}",250}; }; MihomoClient api; api.configure(server.serverPort(),"isolated"); WebsiteTests tests(&api);
+        MockHttp server; QVERIFY(listenIsolated(server)); server.handler=[](const QByteArray&) { return HttpResponse{200,"{\"delay\":42}",250}; }; MihomoClient api; api.configure(server.serverPort(),"isolated"); WebsiteTests tests(&api);
         tests.configureTargets(definitions); QCOMPARE(tests.targets().size(),1); QVERIFY(server.requests.isEmpty()); tests.start("Leaf"); QTRY_COMPARE(server.requests.size(),1); QCOMPARE(QUrlQuery(requestUrl(server.requests[0])).queryItemValue("url"),QString("https://example.test/check?sample=1")); QVERIFY(tests.running());
         tests.configureTargets({}); QVERIFY(!tests.running()); QCOMPARE(tests.targets().size(),12); QVERIFY(tests.node().isEmpty()); QTest::qWait(300); QCOMPARE(server.requests.size(),1); QCOMPARE(tests.result("custom-check").status,WebsiteResult::Untested);
     }
@@ -91,7 +91,7 @@ private slots:
     void boundedRequestsResultsAndRetest() {
         const auto defaults=WebsiteTests::defaults(); QCOMPARE(defaults.size(),12); QSet<QString> ids;
         for (const auto& item:defaults) { QVERIFY(!ids.contains(item.id)); ids.insert(item.id); QCOMPARE(QUrl(item.url).scheme(),QString("https")); QVERIFY(QUrl(item.url).userInfo().isEmpty()); }
-        MockHttp server; QVERIFY(server.listen(QHostAddress::LocalHost,0));
+        MockHttp server; QVERIFY(listenIsolated(server));
         server.handler=[](const QByteArray& request) {
             const auto url=QUrlQuery(requestUrl(request)).queryItemValue("url");
             if (url.contains("target-2.")) return HttpResponse{504,"{\"message\":\"timeout\"}",50};
@@ -112,7 +112,7 @@ private slots:
         tests.clear(); QVERIFY(tests.node().isEmpty()); QCOMPARE(tests.result("1").status,WebsiteResult::Untested);
     }
     void cancellationGenerationAndDestruction() {
-        MockHttp server; QVERIFY(server.listen(QHostAddress::LocalHost,0)); int latency=250;
+        MockHttp server; QVERIFY(listenIsolated(server)); int latency=250;
         server.handler=[&](const QByteArray&) { return HttpResponse{200,"{\"delay\":42}",latency}; };
         MihomoClient api; api.configure(server.serverPort(),"test"); WebsiteTests tests(&api,nullptr,targets(30)); QCOMPARE(tests.targets().size(),24);
         tests.start("old"); QTRY_COMPARE(server.requests.size(),3); tests.cancel(); QVERIFY(!tests.running()); for (int i=0;i<24;++i) QCOMPARE(tests.result(QString::number(i)).status,WebsiteResult::Cancelled);
@@ -122,7 +122,7 @@ private slots:
     }
     void realCoreFixedNodeAndHttpStatusMeaning() {
         const auto executable=QString(MLASH_SOURCE_DIR)+"/cores/mihomo.exe"; QVERIFY(QFile::exists(executable));
-        MockHttp first,second; QVERIFY(first.listen(QHostAddress::LocalHost,0)); QVERIFY(second.listen(QHostAddress::LocalHost,0));
+        MockHttp first,second; QVERIFY(listenIsolated(first)); QVERIFY(listenIsolated(second));
         const auto handler=[](const QByteArray& request) { if (request.startsWith("CONNECT")) { HttpResponse r; r.tunnel=true; return r; } return HttpResponse{request.contains("blocked")?403:204,{},40}; };
         first.handler=handler; second.handler=handler; QTemporaryDir dir; Settings settings; settings.mixedPort=freePort(); settings.unifiedDelayMode="disabled"; const int port=freePort();
         const auto yaml=QString("proxies:\n  - {name: n1, type: http, server: 127.0.0.1, port: %1}\n  - {name: n2, type: http, server: 127.0.0.1, port: %2}\nproxy-groups:\n  - {name: A, type: select, proxies: [n1, n2]}\nrules: [\"MATCH,DIRECT\"]\n").arg(first.serverPort()).arg(second.serverPort()).toUtf8();
@@ -136,7 +136,7 @@ private slots:
         done=false; core.stop([&](Result r) { response=r; done=true; }); QTRY_VERIFY(done); QVERIFY(response.ok);
     }
     void controllerNavigationAndGuiLifetime() {
-        QTemporaryDir dir; MockHttp first,second; QVERIFY(first.listen(QHostAddress::LocalHost,0)); QVERIFY(second.listen(QHostAddress::LocalHost,0)); int latency=20;
+        QTemporaryDir dir; MockHttp first,second; QVERIFY(listenIsolated(first)); QVERIFY(listenIsolated(second)); int latency=20;
         const auto handler=[&](const QByteArray&) { return HttpResponse{503,{},latency}; }; first.handler=handler; second.handler=handler;
         ProfileStore store(dir.path(),createPlatformServices()); QVERIFY(store.load().result.ok); Settings settings; settings.startCore=false; settings.desiredProxy=false; settings.mixedPort=freePort(); settings.corePath=QString(MLASH_SOURCE_DIR)+"/cores/mihomo.exe"; settings.startupPage=7; QVERIFY(store.save(settings,{}).ok);
         const auto yaml=QString("proxies:\n  - {name: n1, type: http, server: 127.0.0.1, port: %1}\n  - {name: n2, type: http, server: 127.0.0.1, port: %2}\nproxy-groups:\n  - {name: A, type: select, proxies: [n1, n2, DIRECT, REJECT]}\n  - {name: Nested, type: select, proxies: [A]}\n  - {name: Cycle1, type: select, proxies: [Cycle2]}\n  - {name: Cycle2, type: select, proxies: [Cycle1]}\nrules: [\"MATCH,DIRECT\"]\n").arg(first.serverPort()).arg(second.serverPort()).toUtf8();

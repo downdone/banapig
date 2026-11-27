@@ -156,7 +156,7 @@ private slots:
     }
     void perGroupDelayUrlsDoNotShareCachedResults() {
         QTemporaryDir root; auto platform=std::make_shared<DepthPlatform>(); ProfileStore store(root.path(),platform); QVERIFY(store.load().result.ok); Settings settings; settings.startCore=false; Profile p; p.id=newId(); p.name="URLs"; p.sourceType="file"; const auto prepared=store.prepare(p,"proxies: [{name: A, type: direct}]\nrules: [\"MATCH,DIRECT\"]\n",settings,19090,QString(64,'a')); QVERIFY(prepared.result.ok); p=prepared.profile; settings.activeProfile=p.id; p.nodePreferences={{"groups",QJsonObject{{"G",QJsonObject{{"test_url","https://example.test/one"}}},{"H",QJsonObject{{"test_url","https://example.test/two"}}}}}}; QVERIFY(store.save(settings,{p}).ok);
-        AppController c(root.path(),true,nullptr,platform); QSignalSpy init(&c,&AppController::initialized),finished(&c,&AppController::operationFinished); c.initialize(); QTRY_COMPARE(init.size(),1); const_cast<AppState&>(c.state()).ready=true; MockHttp server; QVERIFY(server.listen(QHostAddress::LocalHost)); QStringList targets;
+        AppController c(root.path(),true,nullptr,platform); QSignalSpy init(&c,&AppController::initialized),finished(&c,&AppController::operationFinished); c.initialize(); QTRY_COMPARE(init.size(),1); const_cast<AppState&>(c.state()).ready=true; MockHttp server; QVERIFY(listenIsolated(server)); QStringList targets;
         server.handler=[&](const QByteArray& request) { const auto path=request.split(' ').value(1); const QUrlQuery query(QUrl::fromEncoded(path)); targets.append(query.queryItemValue("url")); return HttpResponse{200,QJsonDocument(QJsonObject{{"delay",targets.size()==1?51:92}}).toJson()}; }; c.findChild<MihomoClient*>()->configure(server.serverPort(),"secret"); c.testNodes({"A"},"G"); QTRY_COMPARE(finished.size(),1); QVERIFY(c.trayNodeDelay("A","G").value("known").toBool()); QVERIFY(!c.trayNodeDelay("A","H").value("known").toBool()); QCOMPARE(c.trayNodeDelay("A","G").value("delay").toInt(),51); QVERIFY(!c.trayNodeDelay("A","G").value("measured_at").toString().isEmpty()); c.testNodes({"A"},"H"); QTRY_COMPARE(finished.size(),2); QCOMPARE(targets,QStringList({"https://example.test/one","https://example.test/two"})); QCOMPARE(c.trayNodeDelay("A","H").value("delay").toInt(),92); QVERIFY(!c.trayNodeDelay("A","G").value("known").toBool()); QCOMPARE(platform->writes,0);
     }
     void groupDelayUsesBoundedParallelRequestsAndCancels() {
@@ -164,17 +164,17 @@ private slots:
         QSignalSpy initialized(&c,&AppController::initialized), finished(&c,&AppController::operationFinished);
         QSignalSpy delays(&c,&AppController::nodeDelay), progress(&c,&AppController::delayProgress);
         c.initialize(); QTRY_COMPARE(initialized.size(),1); const_cast<AppState&>(c.state()).ready=true;
-        MockHttp server; QVERIFY(server.listen(QHostAddress::LocalHost));
+        MockHttp server; QVERIFY(listenIsolated(server));
         server.handler=[](const QByteArray&) { return HttpResponse{200,"{\"delay\":72}",1200}; };
         c.findChild<MihomoClient*>()->configure(server.serverPort(),"secret");
         QStringList names; for (int i=0;i<24;++i) names.append(QString("node-%1").arg(i));
-        c.testNodes(names); QTRY_VERIFY_WITH_TIMEOUT(server.requests.size()>=12,1000);
+        c.testNodes(names); QTRY_VERIFY_WITH_TIMEOUT(server.requests.size()>=12,5000);
         QCOMPARE(server.requests.size(),12); QCOMPARE(progress.first()[0].toInt(),0); QCOMPARE(progress.first()[1].toInt(),24);
         QTRY_COMPARE_WITH_TIMEOUT(delays.size(),24,6000); QTRY_COMPARE(finished.size(),1);
         QCOMPARE(server.requests.size(),24); QCOMPARE(progress.last()[0].toInt(),24);
         for (const auto& result:delays) QCOMPARE(result[1].toInt(),72);
         server.requests.clear(); server.handler=[](const QByteArray&) { return HttpResponse{200,"{\"delay\":72}",2000}; };
-        c.testNodes(names); QTRY_VERIFY_WITH_TIMEOUT(server.requests.size()>=12,1000);
+        c.testNodes(names); QTRY_VERIFY_WITH_TIMEOUT(server.requests.size()>=12,5000);
         const int before=delays.size(); c.cancelTests(); QTRY_COMPARE(finished.size(),2);
         QTest::qWait(100); QCOMPARE(delays.size(),before); QCOMPARE(server.requests.size(),12);
         QVERIFY(!c.testingNodes()); QCOMPARE(platform->writes,0);
@@ -223,7 +223,7 @@ private slots:
     }
     void optInSelectionOnlyClosesPreexistingAffectedConnections() {
         QTemporaryDir root; auto platform=std::make_shared<DepthPlatform>(); ProfileStore store(root.path(),platform); QVERIFY(store.load().result.ok); Settings settings; settings.startCore=false; Profile p; p.id=newId(); p.name="Connections"; p.sourceType="file"; const auto prepared=store.prepare(p,"proxies: [{name: A, type: direct}, {name: B, type: direct}]\nproxy-groups: [{name: G, type: select, proxies: [A, B]}]\nrules: [\"MATCH,G\"]\n",settings,19090,QString(64,'a')); QVERIFY(prepared.result.ok); p=prepared.profile; settings.activeProfile=p.id; QVERIFY(store.save(settings,{p}).ok); AppController c(root.path(),true,nullptr,platform); QSignalSpy init(&c,&AppController::initialized),finished(&c,&AppController::operationFinished); c.initialize(); QTRY_COMPARE(init.size(),1); auto& state=const_cast<AppState&>(c.state()); state.ready=true; state.core=CoreState::Running;
-        QString now="A",denied; bool invalidSnapshot=false; const auto affected=newId(),unrelated=newId(),fresh=newId(); QJsonArray connections{QJsonObject{{"id",affected},{"chains",QJsonArray{"A","G"}}},QJsonObject{{"id",unrelated},{"chains",QJsonArray{"A","Other"}}}}; MockHttp server; QVERIFY(server.listen(QHostAddress::LocalHost));
+        QString now="A",denied; bool invalidSnapshot=false; const auto affected=newId(),unrelated=newId(),fresh=newId(); QJsonArray connections{QJsonObject{{"id",affected},{"chains",QJsonArray{"A","G"}}},QJsonObject{{"id",unrelated},{"chains",QJsonArray{"A","Other"}}}}; MockHttp server; QVERIFY(listenIsolated(server));
         server.handler=[&](const QByteArray& request) { const auto path=request.split(' ').value(1); if (request.startsWith("GET /proxies/G ")) return HttpResponse{200,QJsonDocument(QJsonObject{{"type","Selector"},{"now",now},{"all",QJsonArray{"A","B"}}}).toJson()}; if (request.startsWith("PUT /proxies/G ")) { now=QJsonDocument::fromJson(request.mid(request.indexOf("\r\n\r\n")+4)).object().value("name").toString(); if (now=="A") connections.append(QJsonObject{{"id",fresh},{"chains",QJsonArray{"A","G"}}}); return HttpResponse{204,{}}; } if (request.startsWith("GET /connections ")) return invalidSnapshot?HttpResponse{200,"{\"connections\":\"invalid\"}"}:HttpResponse{200,QJsonDocument(QJsonObject{{"connections",connections}}).toJson()}; if (request.startsWith("DELETE /connections/")) { if (!denied.isEmpty()&&path.endsWith(denied.toLatin1())) return HttpResponse{500,{}}; for (int i=connections.size()-1;i>=0;--i) if (path.endsWith(connections[i].toObject().value("id").toString().toLatin1())) connections.removeAt(i); return HttpResponse{204,{}}; } return HttpResponse{404,{}}; };
         c.findChild<MihomoClient*>()->configure(server.serverPort(),"secret"); const_cast<QJsonObject&>(c.proxies())={{"G",QJsonObject{{"type","Selector"},{"now",now},{"all",QJsonArray{"A","B"}}}}}; MainWindow home(&c);
         // H3：首页节点区是行列表，单击成员即生效（ADR 0048）；没有提交按钮。

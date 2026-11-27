@@ -572,7 +572,7 @@ private slots:
         QJsonObject proxies{{"日常选择",QJsonObject{{"type","Selector"},{"all",members},{"now",members[0]}}},{"DIRECT",QJsonObject{{"type","Direct"}}}};
         for (const auto& member:members) if (member!="DIRECT") proxies[member.toString()]=QJsonObject{{"type","Shadowsocks"}};
         const_cast<QJsonObject&>(controller.proxies())=proxies;
-        MockHttp api; QVERIFY(api.listen(QHostAddress::LocalHost));
+        MockHttp api; QVERIFY(listenIsolated(api));
         api.handler=[proxies](const QByteArray& request) {
             if (request.contains("/connections")) return HttpResponse{200,"{\"connections\":[],\"uploadTotal\":2048,\"downloadTotal\":8192}"};
             if (request.contains("/rules")) return HttpResponse{200,"{\"rules\":[{\"type\":\"Match\",\"payload\":\"\",\"proxy\":\"日常选择\"}]}"};
@@ -887,7 +887,7 @@ private slots:
         AppController controller(dir.path(),true,nullptr,platform); QSignalSpy initialized(&controller,&AppController::initialized),operations(&controller,&AppController::operationFinished); controller.initialize(); QTRY_COMPARE(initialized.size(),1);
         auto& state=const_cast<AppState&>(controller.state()); state.core=CoreState::Running; state.ready=true; state.activeProfile=profile.id; state.mode="rule";
         QJsonObject proxies{{"Test",QJsonObject{{"type","Selector"},{"all",QJsonArray{"Node A","Node B"}},{"now","Node A"}}},{"Node A",QJsonObject{{"type","Http"}}},{"Node B",QJsonObject{{"type","Http"}}}}; const_cast<QJsonObject&>(controller.proxies())=proxies;
-        MockHttp api; QVERIFY(api.listen(QHostAddress::LocalHost)); int writes=0; api.handler=[&](const QByteArray& request) { if (request.startsWith("PUT /proxies/")) { ++writes; auto group=proxies["Test"].toObject(); group["now"]=QJsonDocument::fromJson(request.mid(request.indexOf("\r\n\r\n")+4)).object().value("name"); proxies["Test"]=group; } if (request.startsWith("GET /proxies/Test ")) return HttpResponse{200,QJsonDocument(proxies["Test"].toObject()).toJson()}; if (request.contains("/proxies")) return HttpResponse{200,QJsonDocument(QJsonObject{{"proxies",proxies}}).toJson()}; return HttpResponse{200,"{}"}; }; controller.findChild<MihomoClient*>()->configure(api.serverPort(),"UI fixture");
+        MockHttp api; QVERIFY(listenIsolated(api)); int writes=0; api.handler=[&](const QByteArray& request) { if (request.startsWith("PUT /proxies/")) { ++writes; auto group=proxies["Test"].toObject(); group["now"]=QJsonDocument::fromJson(request.mid(request.indexOf("\r\n\r\n")+4)).object().value("name"); proxies["Test"]=group; } if (request.startsWith("GET /proxies/Test ")) return HttpResponse{200,QJsonDocument(proxies["Test"].toObject()).toJson()}; if (request.contains("/proxies")) return HttpResponse{200,QJsonDocument(QJsonObject{{"proxies",proxies}}).toJson()}; return HttpResponse{200,"{}"}; }; controller.findChild<MihomoClient*>()->configure(api.serverPort(),"UI fixture");
         // H3：首页节点区是行列表，单击成员即生效（ADR 0048），没有「切换节点」提交按钮。
         MainWindow window(&controller); window.show(); window.setPage(0);
         auto* rows=window.findChild<QListView*>("nodeList"); QVERIFY(rows); auto* model=rows->model();
@@ -913,7 +913,7 @@ private slots:
         automatic["fixed"]="Node B"; const_cast<QJsonObject&>(controller.proxies())["Test"]=automatic; controller.proxiesChanged(); QVERIFY(restore->isEnabled()); QCOMPARE(restore->text(),QString("恢复自动选择")); QCOMPARE(writes,1); QCOMPARE(platform->writes,0);
     }
     void websiteResponseCardsUseRealFixtureAndButtons() {
-        QTemporaryDir dir; MockHttp proxy; QVERIFY(proxy.listen(QHostAddress::LocalHost,0)); proxy.handler=[](const QByteArray& request) { if (request.startsWith("CONNECT")) { HttpResponse r; r.tunnel=true; return r; } const bool blocked=request.contains("chatgpt.com"),slow=request.contains("netflix.com"); return HttpResponse{blocked?403:204,{},slow?5300:45}; };
+        QTemporaryDir dir; MockHttp proxy; QVERIFY(listenIsolated(proxy)); proxy.handler=[](const QByteArray& request) { if (request.startsWith("CONNECT")) { HttpResponse r; r.tunnel=true; return r; } const bool blocked=request.contains("chatgpt.com"),slow=request.contains("netflix.com"); return HttpResponse{blocked?403:204,{},slow?5300:45}; };
         ProfileStore store(dir.path(),createPlatformServices()); QVERIFY(store.load().result.ok); Settings settings; settings.startCore=false; settings.desiredProxy=false; settings.mixedPort=freePort(); settings.corePath=QString(MLASH_SOURCE_DIR)+"/cores/mihomo.exe"; QVERIFY(store.save(settings,{}).ok);
         const auto yaml=QString("proxies:\n  - {name: 'JP 日本 测试节点', type: http, server: 127.0.0.1, port: %1}\nproxy-groups:\n  - {name: 默认节点, type: select, proxies: ['JP 日本 测试节点', DIRECT]}\nrules: [\"MATCH,DIRECT\"]\n").arg(proxy.serverPort()).toUtf8(); const auto path=dir.path()+"/source.yaml"; QVERIFY(writeAtomic(path,yaml).ok);
         auto targets=WebsiteTests::defaults(); for (auto& target:targets) target.url.replace("https://","http://");

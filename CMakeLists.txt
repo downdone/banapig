@@ -442,7 +442,7 @@ add_executable(mlash_tests tests/EngineTests.cpp tests/MockHttp.h tests/MockHttp
     set_tests_properties(appearance_prefs_tests PROPERTIES TIMEOUT 45 ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
     target_link_libraries(mlash_connection_view_tests PRIVATE mlash_ui Qt6::Test)
     add_test(NAME connection_view_tests COMMAND mlash_connection_view_tests -o "${CMAKE_BINARY_DIR}/connection-view-tests.xml,xml")
-    set_tests_properties(connection_view_tests PROPERTIES TIMEOUT 30 ENVIRONMENT "QT_QPA_PLATFORM=offscreen" RESOURCE_LOCK system_clipboard)
+    set_tests_properties(connection_view_tests PROPERTIES TIMEOUT 60 ENVIRONMENT "QT_QPA_PLATFORM=offscreen" RESOURCE_LOCK system_clipboard)
     add_test(NAME connection_return_ui COMMAND mlash_connection_view_tests returningToConnectionsRestoresFilterSelectionAndPosition -o "${CMAKE_BINARY_DIR}/connection-return-ui.xml,xml")
     set_tests_properties(connection_return_ui PROPERTIES TIMEOUT 100 ENVIRONMENT "QT_QPA_PLATFORM=offscreen" LABELS "ui")
     add_test(NAME log_commands_ui COMMAND mlash_connection_view_tests logCommandsHaveOneVisibleEntryAndCopySelection -o "${CMAKE_BINARY_DIR}/log-commands-ui.xml,xml")

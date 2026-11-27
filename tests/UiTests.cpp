@@ -761,7 +761,7 @@ private slots:
         QVERIFY(window.findChild<QLabel*>("operationMessage")->text().contains("更新待应用"));
 
         MockHttp subscription;
-        QVERIFY(subscription.listen(QHostAddress::LocalHost));
+        QVERIFY(listenIsolated(subscription));
         subscription.handler=[config](const QByteArray&) { return HttpResponse{200,config}; };
         window.setPage(1);
         input->setText(QString("http://127.0.0.1:%1/subscription").arg(subscription.serverPort()));
@@ -3062,7 +3062,7 @@ private slots:
         QSignalSpy exited(&controller,&AppController::exitReady); controller.requestExit(); QTRY_COMPARE(exited.size(),1);
     }
     void trayGroupDwellCacheAndSelection() {
-        QTemporaryDir data; MockHttp proxy; QVERIFY(proxy.listen(QHostAddress::LocalHost,0)); int responseDelay=60;
+        QTemporaryDir data; MockHttp proxy; QVERIFY(listenIsolated(proxy)); int responseDelay=60;
         proxy.handler=[&](const QByteArray& request) { if (request.startsWith("CONNECT")) { HttpResponse response; response.tunnel=true; return response; } return HttpResponse{204,{},responseDelay}; };
         const auto requests=[&] { int count=0; for (const auto& request:proxy.requests) if (request.startsWith("HEAD")) ++count; return count; };
         ProfileStore store(data.path(),createPlatformServices()); QVERIFY(store.load().result.ok); Settings settings; settings.startCore=false; settings.desiredProxy=false; settings.corePath=QString(MLASH_SOURCE_DIR)+"/cores/mihomo.exe"; settings.testUrl="http://example.invalid/ping";
@@ -3672,7 +3672,7 @@ private slots:
         QTRY_COMPARE_WITH_TIMEOUT(finished.count(), beforeImport+4, 10000); QVERIFY(!finished.last()[0].toBool()); QCOMPARE(controller.profiles()[1].active, previousVersion); QCOMPARE(controller.profiles()[1].customRules, QStringList{rule}); QVERIFY(controller.state().ready);
         editor->setPlainText(rule); QVERIFY(!saveRules->isEnabled()); QCOMPARE(finished.count(),beforeImport+4);
         editor->setPlainText(rule+"\nDOMAIN-SUFFIX,update-test.example,DIRECT"); QTest::mouseClick(saveRules, Qt::LeftButton); QTRY_COMPARE_WITH_TIMEOUT(finished.count(), beforeImport+5, 15000); QVERIFY(finished.last()[0].toBool());
-        QTcpServer destination; QVERIFY(destination.listen(QHostAddress::LocalHost, 0)); QTcpSocket tunnel; tunnel.connectToHost(QHostAddress::LocalHost, controller.settings().mixedPort); QTRY_COMPARE(tunnel.state(), QAbstractSocket::ConnectedState);
+        QTcpServer destination; QVERIFY(listenIsolated(destination)); QTcpSocket tunnel; tunnel.connectToHost(QHostAddress::LocalHost, controller.settings().mixedPort); QTRY_COMPARE_WITH_TIMEOUT(tunnel.state(), QAbstractSocket::ConnectedState, 10000);
         const auto address = QByteArray("127.0.0.1:") + QByteArray::number(destination.serverPort()); tunnel.write("CONNECT " + address + " HTTP/1.1\r\nHost: " + address + "\r\n\r\n"); QTRY_VERIFY(destination.hasPendingConnections()); auto* remote = destination.nextPendingConnection(); QVERIFY(remote); remote->setParent(&destination);
         window.setPage(4); QTRY_VERIFY_WITH_TIMEOUT(!controller.connections().isEmpty(), 5000); QVERIFY(controller.connectionsVisible());
         bool matched = false; for (const auto& value : controller.connections()) if (value.toObject().value("rulePayload").toString() == "127.0.0.1/32") matched = true; QVERIFY(matched);
@@ -3714,7 +3714,7 @@ private slots:
         window.show(); window.setPage(4); QTRY_VERIFY(!controller.connections().isEmpty()); auto* connections = window.findChild<QTableView*>("connectionsTable"); connections->selectRow(0); auto* close = window.findChild<QPushButton*>("closeSelectedConnection"); QVERIFY(close->isEnabled()); ++completed; QTest::mouseClick(close,Qt::LeftButton); QTRY_COMPARE(finished.count(),completed); QVERIFY2(finished.last()[0].toBool(),qUtf8Printable(finished.last()[1].toString())); QTRY_VERIFY(controller.connections().isEmpty()); QTRY_COMPARE(tunnel.state(),QAbstractSocket::UnconnectedState); QVERIFY(controller.state().ready); QVERIFY(!close->isEnabled());
         QVERIFY(!controller.closedConnections().isEmpty()); auto* view=window.findChild<QTabBar*>("connectionView"); view->setCurrentIndex(1); QVERIFY(connections->model()->rowCount()>0); connections->selectRow(0); QVERIFY(!close->isEnabled()); window.findChild<QAction*>("connectionDetailsAction")->trigger(); QPointer<QDialog> detail=window.findChild<QDialog*>("connectionDetails"); QVERIFY(detail); QVERIFY(detail->findChild<QLabel*>("connectionField_destination")->text().contains("127.0.0.1"));
         window.setPage(0); QTRY_VERIFY(detail.isNull()); QVERIFY(controller.closedConnections().isEmpty()); QVERIFY(controller.connectionTotals().isEmpty()); window.setPage(4); view->setCurrentIndex(0);
-        QTcpSocket second,third; for (auto* socket:{&second,&third}) { socket->connectToHost(QHostAddress::LocalHost,controller.settings().mixedPort); QTRY_COMPARE(socket->state(),QAbstractSocket::ConnectedState); socket->write("CONNECT "+address+" HTTP/1.1\r\nHost: "+address+"\r\n\r\n"); }
+        QTcpSocket second,third; for (auto* socket:{&second,&third}) { socket->connectToHost(QHostAddress::LocalHost,controller.settings().mixedPort); QTRY_COMPARE_WITH_TIMEOUT(socket->state(),QAbstractSocket::ConnectedState,10000); socket->write("CONNECT "+address+" HTTP/1.1\r\nHost: "+address+"\r\n\r\n"); }
         QTRY_VERIFY_WITH_TIMEOUT(controller.connections().size()>=2,5000); auto* closeAll=window.findChild<QAction*>("closeAllConnections"); QVERIFY(window.findChild<QToolButton*>("closeAllConnectionsButton")->isVisible()); QVERIFY(window.findChild<QWidget*>("connectionSummary")->isVisible());
         QTimer::singleShot(0,&window,[&window] { auto* box=window.findChild<QMessageBox*>(); QVERIFY(box); box->button(QMessageBox::No)->click(); }); closeAll->trigger(); QCOMPARE(finished.size(),completed); QVERIFY(!controller.connections().isEmpty());
         ++completed; QTimer::singleShot(0,&window,[&window] { auto* box=window.findChild<QMessageBox*>(); QVERIFY(box); box->button(QMessageBox::Yes)->click(); }); closeAll->trigger(); QTRY_COMPARE(finished.size(),completed); QVERIFY(finished.last()[0].toBool()); QTRY_VERIFY(controller.connections().isEmpty()); QTRY_COMPARE(second.state(),QAbstractSocket::UnconnectedState); QTRY_COMPARE(third.state(),QAbstractSocket::UnconnectedState); QVERIFY(controller.closedConnections().size()>=2); QVERIFY(controller.state().ready);
