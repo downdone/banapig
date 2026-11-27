@@ -35,6 +35,7 @@ using namespace WindowParts;
 ProxyConnectionsPage::ProxyConnectionsPage(AppController* controller, QWidget* parent)
     : QWidget(parent), controller_(controller) {
     setObjectName("proxyConnectionsPage");
+    setAccessibleName(QStringLiteral("代理连接页"));
     buildUi();
     refresh();
     syncState();
@@ -100,6 +101,7 @@ void ProxyConnectionsPage::buildUi() {
     tools->addWidget(pause_);
     search_ = new QLineEdit;
     search_->setObjectName("connectionsSearch");
+    search_->setAccessibleName(QStringLiteral("搜索活动与已结束连接"));
     search_->setPlaceholderText("搜索目标、规则、链路或进程…");
     search_->setClearButtonEnabled(true);
     tools->addWidget(search_);
@@ -131,6 +133,7 @@ void ProxyConnectionsPage::buildUi() {
     connect(table_->horizontalHeader(), &QHeaderView::sortIndicatorChanged, orderAction_, [this] { orderAction_->setEnabled(filter_.sortColumn() >= 0); });
     orderAction_->setEnabled(false);
     empty_ = emptyState(table_, "暂无活动连接", true);
+    empty_->setAccessibleName(QStringLiteral("连接空态说明"));
     empty_->setAlignment(Qt::AlignLeft | Qt::AlignTop);
     if (auto* placeholder = table_->viewport()->layout()) {
         placeholder->setContentsMargins(UiTheme::Spacing4, UiTheme::Spacing4, UiTheme::Spacing4, 0);
@@ -341,6 +344,9 @@ void ProxyConnectionsPage::syncState() {
         : noMatch ? QString("清除筛选")
         : !state.ready ? (needsSetup ? setup.action : canStartCore ? QString("启动内核") : QString())
         : QString("刷新");
+    // 空态按钮随原因改文案：可访问名与文案同源，读屏不能只听到通用"按钮"。
+    if (auto* action = emptyStateAction(table_))
+        action->setAccessibleName(text.isEmpty() ? QStringLiteral("连接空态操作") : text);
     setEmptyStateAction(table_, text, [this, failed, noMatch] {
         if (failed) emit logRequested();
         else if (noMatch) filter_.setFilterFixedString({});

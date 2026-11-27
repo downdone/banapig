@@ -11,6 +11,7 @@ namespace mlash {
 ProxyTestsPage::ProxyTestsPage(AppController* controller, QWidget* parent)
     : QWidget(parent) {
     setObjectName("proxyTestsPage");
+    setAccessibleName(QStringLiteral("网站测试页"));
     auto* layout = new QVBoxLayout(this);
     layout->setContentsMargins(0, 0, 0, 0);
     layout->setSpacing(UiTheme::PanelGap);

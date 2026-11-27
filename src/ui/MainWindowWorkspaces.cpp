@@ -298,6 +298,8 @@ QWidget* MainWindow::workspaceNavigation() {
     for (int slot=0;slot<int(workspacePages_.size());++slot) {
         auto* button=new QToolButton(box);
         workspacePages_[slot]=button;
+        // 初次构造即可有名字：updateWorkspaceNavigation 会按当前区/槽位覆盖成正式标签。
+        button->setAccessibleName(workspacePageLabel(WorkspaceArea::Proxy,slot));
         button->setObjectName(QString::fromLatin1(names[slot]));
         button->setProperty("workspaceLink",true);
         button->setProperty("workspacePage",slot);

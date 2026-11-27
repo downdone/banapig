@@ -11,6 +11,7 @@ namespace mlash {
 ProxyLogsPage::ProxyLogsPage(AppController* controller, QWidget* parent)
     : QWidget(parent) {
     setObjectName("proxyLogsPage");
+    setAccessibleName(QStringLiteral("代理日志页"));
     auto* layout = new QVBoxLayout(this);
     layout->setContentsMargins(0, 0, 0, 0);
     layout->setSpacing(UiTheme::PanelGap);

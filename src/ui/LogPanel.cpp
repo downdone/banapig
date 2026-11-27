@@ -34,6 +34,7 @@ LogPanel::LogPanel(AppController* controller, WorkspaceArea area, QWidget* paren
     : QWidget(parent), controller_(controller), area_(area) {
     const bool tunnel = area_ == WorkspaceArea::Tunnel;
     setObjectName(tunnel ? "tunnelLogPanel" : "proxyLogPanel");
+    setAccessibleName(tunnel ? QStringLiteral("隧道日志面板") : QStringLiteral("代理日志面板"));
     auto* layout = new QVBoxLayout(this);
     layout->setContentsMargins(0, 0, 0, 0);
     layout->setSpacing(UiTheme::PanelGap);
@@ -77,6 +78,7 @@ LogPanel::LogPanel(AppController* controller, WorkspaceArea area, QWidget* paren
     exportAction->setObjectName(tunnel ? "tunnelExportDiagnostics" : "exportDiagnostics");
     auto* exportButton = new QToolButton;
     exportButton->setObjectName(tunnel ? "tunnelExportDiagnosticsButton" : "exportDiagnosticsButton");
+    exportButton->setAccessibleName(QStringLiteral("导出脱敏诊断"));
     exportButton->setToolButtonStyle(Qt::ToolButtonTextOnly);
     exportButton->setDefaultAction(exportAction);
     exportButton->setText("导出诊断…");
@@ -90,6 +92,7 @@ LogPanel::LogPanel(AppController* controller, WorkspaceArea area, QWidget* paren
     logLayout->addWidget(toolbar);
     view_ = new QPlainTextEdit;
     view_->setObjectName(tunnel ? "tunnelLogView" : "logView");
+    view_->setAccessibleName(tunnel ? QStringLiteral("隧道日志内容") : QStringLiteral("代理日志内容"));
     view_->setReadOnly(true);
     view_->setLineWrapMode(QPlainTextEdit::NoWrap);
     view_->setMaximumBlockCount(2000);
@@ -117,6 +120,7 @@ LogPanel::LogPanel(AppController* controller, WorkspaceArea area, QWidget* paren
     // 空/无匹配/未就绪不能表现为一块空白面板（状态呈现规格：禁止空表格）。
     empty_ = new QLabel(view_->viewport());
     empty_->setObjectName(tunnel ? "tunnelLogEmptyState" : "logEmptyState");
+    empty_->setAccessibleName(QStringLiteral("日志空态说明"));
     empty_->setWordWrap(true);
     empty_->setTextFormat(Qt::PlainText);
     empty_->setAttribute(Qt::WA_TransparentForMouseEvents);

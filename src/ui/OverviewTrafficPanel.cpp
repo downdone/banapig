@@ -196,6 +196,7 @@ OverviewTrafficPanel::OverviewTrafficPanel(QWidget* parent) : QFrame(parent) {
 
     empty_ = new QLabel;
     empty_->setObjectName(QStringLiteral("trafficEmptyState"));
+    empty_->setAccessibleName(QStringLiteral("流量空态说明"));
     empty_->setProperty("secondary", true);
     empty_->setWordWrap(true);
     empty_->setAlignment(Qt::AlignLeft | Qt::AlignVCenter);
