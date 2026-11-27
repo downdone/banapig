@@ -203,6 +203,51 @@ private:
 };
 
 int workspaceIndex(WorkspaceArea area) { return area==WorkspaceArea::Tunnel?1:0; }
+
+QString areaCaption(WorkspaceArea area) { return area==WorkspaceArea::Tunnel?QStringLiteral("隧道"):QStringLiteral("代理"); }
+
+// 工作区页面槽位（§10.1 固定位置）：运行(0) / 成员(1) / 配置(2) / 连接(3) / 测试(4) / 日志(5)。
+// 隧道工作区没有连接与测试，但日志仍占末位槽 5；切回代理时六项顺序不重排。
+QString workspacePageLabel(WorkspaceArea area,int slot) {
+    const bool tunnel=area==WorkspaceArea::Tunnel;
+    switch (slot) {
+    case 0: return QStringLiteral("运行");
+    case 1: return tunnel?QStringLiteral("Peer"):QStringLiteral("节点");
+    case 2: return tunnel?QStringLiteral("隧道配置"):QStringLiteral("代理配置");
+    case 3: return QStringLiteral("连接");
+    case 4: return QStringLiteral("网站测试");
+    default: return QStringLiteral("日志");
+    }
+}
+
+Glyph workspacePageGlyph(WorkspaceArea area,int slot) {
+    switch (slot) {
+    case 0: return Glyph::Rocket;
+    case 1: return area==WorkspaceArea::Tunnel?Glyph::Link:Glyph::Layers;
+    case 2: return Glyph::Sliders;
+    case 3: return Glyph::Route;
+    case 4: return Glyph::Globe;
+    default: return Glyph::List;
+    }
+}
+
+bool workspacePageVisible(WorkspaceArea area,int slot) {
+    // 隧道工作区没有「连接 / 网站测试」两种能力：直接不渲染，而不是渲染成禁用项。
+    return area==WorkspaceArea::Proxy || (slot!=3 && slot!=4);
+}
+
+Route workspacePageRoute(WorkspaceArea area,int slot) {
+    switch (slot) {
+    case 0: return workspaceRoute(area,WorkspacePage::Run);
+    case 1: return workspaceRoute(area,WorkspacePage::Members);
+    case 2: return area==WorkspaceArea::Tunnel
+        ? Route{ViewIds::TunnelProfiles,kNoCategory,HomeAnchor::Control,-1,WorkspaceArea::Tunnel}
+        : Route{ViewIds::ProxyProfiles,kNoCategory,HomeAnchor::Control,-1,WorkspaceArea::Proxy};
+    case 3: return Route{ViewIds::ProxyConnections,kNoCategory,HomeAnchor::Control,-1,WorkspaceArea::Proxy};
+    case 4: return Route{ViewIds::ProxyTests,kNoCategory,HomeAnchor::Control,-1,WorkspaceArea::Proxy};
+    default: return workspaceRoute(area,WorkspacePage::Logs);
+    }
+}
 }
 
 QWidget* MainWindow::workspaceNavigation() {
@@ -216,12 +261,13 @@ QWidget* MainWindow::workspaceNavigation() {
     separator->setFixedHeight(UiTheme::SpacingLineTight);
     layout->addWidget(separator);
     layout->addSpacing(UiTheme::Spacing1);
-    auto* groupTitle=new QLabel(QStringLiteral("工作区"));
-    groupTitle->setObjectName("workspaceGroupTitle");
-    groupTitle->setProperty("secondary",true);
-    groupTitle->setProperty("groupTitle",true);
-    groupTitle->setAccessibleName(QStringLiteral("工作区")); groupTitle->setFixedHeight(UiTheme::RowSection);
-    layout->addWidget(groupTitle);
+    // 组标题写当前工作区名（代理工作区 / 隧道工作区）：页面项的区名靠它，折叠态改为 tooltip。
+    workspaceGroupTitle_=new QLabel(box);
+    workspaceGroupTitle_->setObjectName("workspaceGroupTitle");
+    workspaceGroupTitle_->setProperty("secondary",true);
+    workspaceGroupTitle_->setProperty("groupTitle",true);
+    workspaceGroupTitle_->setFixedHeight(UiTheme::RowSection);
+    layout->addWidget(workspaceGroupTitle_);
     workspaceSelector_=new WorkspaceSelector(box);
     workspaceSelector_->setObjectName("workspaceSelector");
     workspaceSelector_->setAccessibleName("切换工作区");
@@ -237,28 +283,37 @@ QWidget* MainWindow::workspaceNavigation() {
         workspaceChoices_[index]=button;
         button->setObjectName(index?"tunnelWorkspaceChoice":"proxyWorkspaceChoice");
         workspaceSegments_->addWidget(button,1);
-        connect(button,&QToolButton::clicked,this,[this,area] { navigate(workspaceRoute(area,WorkspacePage::Run)); });
+        // §10.1：切区恢复该区上次页面（显式取代 ADR 0062 §3 的「总回运行」）。
+        // 书签里保存的是该区最近一次实际路由（syncSectionNavigation 写入），
+        // 从未进入过的区保持默认「运行」。
+        connect(button,&QToolButton::clicked,this,[this,area] {
+            const int index=workspaceIndex(area);
+            const Route stored=workspace_.routes[index];
+            navigate(stored.area==area?stored:workspaceRoute(area,WorkspacePage::Run));
+        });
     }
     static_cast<WorkspaceChoice*>(workspaceChoices_[0])->setPeer(static_cast<WorkspaceChoice*>(workspaceChoices_[1]),true);
     static_cast<WorkspaceChoice*>(workspaceChoices_[1])->setPeer(static_cast<WorkspaceChoice*>(workspaceChoices_[0]),false);
     layout->addWidget(workspaceSelector_);
-    // 数据类（流量/日志）统一收进「数据」页的页签，侧栏只保留运行与成员。
-    const std::array sections{WorkspacePage::Run,WorkspacePage::Members};
-    const std::array names{"workspaceRun","workspaceMembers"};
-    for (int i=0;i<int(sections.size());++i) {
-        auto* button=new QToolButton(box); button->setAccessibleName(QStringLiteral("工作区页签"));
-        workspaceLinks_[i]=button;
-        button->setObjectName(names[i]);
+    // 页面项按区渲染：代理六项、隧道四项，槽位固定；点击直达对应视图。
+    // 数据类页面（连接 / 测试 / 日志）自此各有独立视图，侧栏不再有旧的四链接数组。
+    const std::array names{"workspaceRun","workspaceMembers","workspaceProfiles",
+                           "workspaceConnections","workspaceTests","workspaceLogs"};
+    for (int slot=0;slot<int(workspacePages_.size());++slot) {
+        auto* button=new QToolButton(box);
+        workspacePages_[slot]=button;
+        button->setObjectName(QString::fromLatin1(names[slot]));
         button->setProperty("workspaceLink",true);
+        button->setProperty("workspacePage",slot);
         button->setCheckable(true);
         button->setIconSize(QSize(design::ShadowrocketStyle::icons.nav,design::ShadowrocketStyle::icons.nav));
         button->setFocusPolicy(Qt::StrongFocus);
         button->setCursor(Qt::PointingHandCursor);
         button->setSizePolicy(QSizePolicy::Ignored,QSizePolicy::Fixed);
-        button->setFixedHeight(UiTheme::MinimumTarget);
+        button->setFixedHeight(UiTheme::RowStandard);
         layout->addWidget(button);
-        connect(button,&QToolButton::clicked,this,[this,page=sections[i]] {
-            navigate(workspaceRoute(workspace_.area,page));
+        connect(button,&QToolButton::clicked,this,[this,slot] {
+            navigate(workspacePageRoute(workspace_.area,slot));
         });
     }
     return box;
@@ -268,13 +323,13 @@ void MainWindow::resizeWorkspaceNavigation() {
     if (!workspaceSelector_) return;
     workspaceSegments_->setDirection(sidebarCollapsed_?QBoxLayout::TopToBottom:QBoxLayout::LeftToRight);
     workspaceSelector_->setFixedHeight((sidebarCollapsed_?2:1)*UiTheme::SidebarItemHeight+UiTheme::WorkspaceSelectorGap);
-    for (auto* button:workspaceLinks_) button->setToolButtonStyle(sidebarCollapsed_?Qt::ToolButtonIconOnly:Qt::ToolButtonTextBesideIcon);
+    for (auto* button:workspacePages_) button->setToolButtonStyle(sidebarCollapsed_?Qt::ToolButtonIconOnly:Qt::ToolButtonTextBesideIcon);
     updateWorkspaceNavigation();
 }
 
 void MainWindow::updateWorkspaceNavigation() {
-    if (!workspaceSelector_) return;
-    // 选中态由 activeNavigation() 唯一派生：只有工作区路由才点亮分段与链接。
+    if (!workspaceSelector_||!workspaceGroupTitle_) return;
+    // 选中态由 activeNavigation() 唯一派生：只有工作区路由才点亮分段与页面项。
     const auto highlight=activeNavigation(route_);
     const bool workspaceActive=highlight.area>=0;
     const int areaIndex=workspaceActive?workspaceIndex(WorkspaceArea(highlight.area)):workspaceIndex(workspace_.area);
@@ -285,17 +340,25 @@ void MainWindow::updateWorkspaceNavigation() {
         workspaceChoices_[i]->setChecked(workspaceActive&&areaIndex==i);
         static_cast<WorkspaceChoice*>(workspaceChoices_[i])->setPresentation(sidebarCollapsed_,i?tunnel:proxy);
     }
-    const std::array labels{QString("运行"),areaIndex?QString("Peer"):QString("节点"),QString("流量"),QString("日志")};
-    const std::array glyphs{Glyph::Rocket,areaIndex?Glyph::Link:Glyph::Layers,Glyph::Chart,Glyph::List};
-    const int page=workspaceActive?highlight.page:-1;
-    for (int i=0;i<int(workspaceLinks_.size());++i) {
-        auto* button=workspaceLinks_[i];
-        const bool active=page==i;
-        button->setChecked(active);
-        button->setText(labels[i]);
-        button->setAccessibleName(labels[i]);
-        button->setToolTip(labels[i]);
-        button->setIcon(UiIcons::icon(glyphs[i],active?UiTheme::Brand:UiTheme::Secondary));
+    // 组标题随区名变化；折叠态不显示文字（保留行高），但 tooltip 与可访问名仍带区名。
+    const auto area=areaIndex==1?WorkspaceArea::Tunnel:WorkspaceArea::Proxy;
+    const auto caption=areaCaption(area)+QStringLiteral("工作区");
+    workspaceGroupTitle_->setText(sidebarCollapsed_?QString():caption);
+    workspaceGroupTitle_->setToolTip(caption);
+    workspaceGroupTitle_->setAccessibleName(caption);
+    // 页面项：可见性、文案、图标、选中与 tooltip 全部由「当前区域 + 固定槽位」派生。
+    for (int slot=0;slot<int(workspacePages_.size());++slot) {
+        auto* button=workspacePages_[slot];
+        button->setVisible(workspacePageVisible(area,slot));
+        const auto label=workspacePageLabel(area,slot);
+        const bool active=workspaceActive&&highlight.page==slot;
+        if (button->text()!=label) button->setText(label);
+        button->setAccessibleName(label);
+        // 折叠态看不到组标题，tooltip 必须带区名才能区分同名的「运行 / 配置 / 日志」。
+        const auto tooltip=sidebarCollapsed_?areaCaption(area)+QStringLiteral("工作区 · ")+label:label;
+        if (button->toolTip()!=tooltip) button->setToolTip(tooltip);
+        if (button->isChecked()!=active) button->setChecked(active);
+        button->setIcon(UiIcons::icon(workspacePageGlyph(area,slot),active?UiTheme::Brand:UiTheme::Secondary));
     }
 }
 

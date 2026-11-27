@@ -1501,12 +1501,11 @@ private slots:
                 if (navigation->item(row)->data(Qt::UserRole).toInt()==view) return row;
             return -1;
         };
-        // 列表承载页面级目的地；工作区四项仍由分段器下的快捷链接承担。
-        QCOMPARE(navigation->count(),2);  // 设置改为左下角齿轮；W3 起 Data 退役
+        // 一级列表只剩「总览」：配置已拆进工作区，规则从订阅右键进入，设置是左下角齿轮。
+        QCOMPARE(navigation->count(),1);
         QCOMPARE(navigation->item(navRow(ViewIds::Overview))->text(),QString("总览"));
-        QCOMPARE(navigation->item(navRow(ViewIds::Profiles))->text(),QString("配置"));
+        QCOMPARE(navRow(ViewIds::Profiles),-1);
         QCOMPARE(navRow(ViewIds::Rules),-1);  // 规则从订阅右键进入，不占列表项
-        QVERIFY(settingsNav->isChecked() == false || true);  // 设置不在列表：由齿轮入口承担
         // 一级文字与正文同档（高于二级 10.5pt 的观感要求由同一 bodyFont 保证），选中 DemiBold。
         QCOMPARE(UiTheme::navigationFont(false).pointSizeF(),UiTheme::BodyPoints);
         QCOMPARE(UiTheme::navigationFont(true).pointSizeF(),UiTheme::BodyPoints);
@@ -1526,7 +1525,9 @@ private slots:
             QCOMPARE(rows.first(),navRow(view));
         };
         uniqueHighlight(ViewIds::Overview);
-        uniqueHighlight(ViewIds::Profiles);
+        // 配置影子页没有独立入口：旧键落到影子页时不点亮任何一级项。
+        window.navigate(Route{ViewIds::Profiles}); QCoreApplication::processEvents();
+        QVERIFY(activeRows().isEmpty());
         // 规则不再是一级入口：导航到规则页时列表无高亮。
         window.navigate(Route{ViewIds::Rules}); QCoreApplication::processEvents();
         QVERIFY(activeRows().isEmpty());
@@ -1540,7 +1541,7 @@ private slots:
         settingsNav->click(); QCoreApplication::processEvents();
         QCOMPARE(navigation->currentRow(),-1);
         QVERIFY(settingsNav->isChecked());
-        // 未选中行不画画布（侧栏底色即静止态）；选中行用 Selection 填充。
+        // 选中行用 Selection 填充（一级列表只剩「总览」一项）。
         window.navigate(Route{ViewIds::Overview}); QCoreApplication::processEvents();
         const auto sampleRow=[&](int view) {
             const auto rect=navigation->visualItemRect(navigation->item(navRow(view)));
@@ -1549,9 +1550,23 @@ private slots:
             const qreal dpr=image.devicePixelRatio()>0?image.devicePixelRatio():1.0;
             return image.pixelColor(qRound(local.x()*dpr),qRound(local.y()*dpr));
         };
-        QCOMPARE(sampleRow(ViewIds::Profiles),QColor(UiTheme::Sidebar));
         QCOMPARE(sampleRow(ViewIds::Overview),QColor(UiTheme::Selection));
-        // 工作区路由：一级列表不亮，工作区组内恰有一个分段与一个链接选中。
+        // 工作区路由：一级列表不亮，工作区组内恰有一个分段与一个页面项选中。
+        const std::array<QString,6> pageNames{"workspaceRun","workspaceMembers","workspaceProfiles",
+            "workspaceConnections","workspaceTests","workspaceLogs"};
+        const auto visiblePages=[&] {
+            QStringList names;
+            for (const auto& name:pageNames) if (window.findChild<QToolButton*>(name)->isVisible()) names<<name;
+            return names;
+        };
+        const auto pageLabels=[&] {
+            QStringList labels;
+            for (const auto& name:pageNames) {
+                auto* button=window.findChild<QToolButton*>(name);
+                if (button->isVisible()) labels<<button->text();
+            }
+            return labels;
+        };
         window.navigate(workspaceRoute(WorkspaceArea::Proxy,WorkspacePage::Run)); QCoreApplication::processEvents();
         QVERIFY(activeRows().isEmpty());
         QVERIFY(mlash::test::requireChild<QToolButton>(&window,"proxyWorkspaceChoice")->isChecked());
@@ -1559,19 +1574,38 @@ private slots:
         QVERIFY(mlash::test::requireChild<QToolButton>(&window,"workspaceRun")->isChecked());
         QVERIFY(!mlash::test::requireChild<QToolButton>(&window,"workspaceMembers")->isChecked());
         QVERIFY(!settingsNav->isChecked());
-        // 图标档位：分段器与四链接统一 16，设置齿轮保持 18。
-        for (const auto* name:{"proxyWorkspaceChoice","tunnelWorkspaceChoice","workspaceRun","workspaceMembers"}) {
+        // 代理工作区六项、位置固定（运行/节点/代理配置/连接/网站测试/日志）。
+        QCOMPARE(visiblePages(),QStringList({"workspaceRun","workspaceMembers","workspaceProfiles",
+            "workspaceConnections","workspaceTests","workspaceLogs"}));
+        QCOMPARE(pageLabels(),QStringList({"运行","节点","代理配置","连接","网站测试","日志"}));
+        // 图标档位：分段器与页面项统一 16，设置齿轮保持 18。
+        for (const auto* name:{"proxyWorkspaceChoice","tunnelWorkspaceChoice","workspaceRun","workspaceMembers",
+                               "workspaceProfiles","workspaceConnections","workspaceTests","workspaceLogs"}) {
             auto* button=mlash::test::requireChild<QToolButton>(&window,name);
             QCOMPARE(button->iconSize(),QSize(16,16));
         }
         QCOMPARE(settingsNav->iconSize(),QSize(18,18));
-        // 组标题：9pt Secondary 的「页面 / 工作区」。
-        auto* pageGroupTitle=mlash::test::requireChild<QLabel>(&window,"navigationGroupTitle");
+        // 组标题：只保留工作区组标题并写区名；单项目的「页面」组标题已删除。
+        QVERIFY(!window.findChild<QLabel*>("navigationGroupTitle"));
         auto* workspaceGroupTitle=mlash::test::requireChild<QLabel>(&window,"workspaceGroupTitle");
-        QCOMPARE(pageGroupTitle->text(),QString("页面")); QCOMPARE(workspaceGroupTitle->text(),QString("工作区"));
-        QVERIFY(pageGroupTitle->property("secondary").toBool());
+        QCOMPARE(workspaceGroupTitle->text(),QString("代理工作区"));
         QVERIFY(workspaceGroupTitle->property("secondary").toBool());
-        // 560 高度预算：五个页面项 + 两个组标题 + 工作区组仍在侧栏内，滚动条不参与。
+        // 切到隧道工作区：只渲染四项（连接/网站测试在隧道里没有对应能力），日志仍是末位。
+        mlash::test::requireChild<QToolButton>(&window,"tunnelWorkspaceChoice")->click(); QCoreApplication::processEvents();
+        QCOMPARE(visiblePages(),QStringList({"workspaceRun","workspaceMembers","workspaceProfiles","workspaceLogs"}));
+        QCOMPARE(pageLabels(),QStringList({"运行","Peer","隧道配置","日志"}));
+        QCOMPARE(workspaceGroupTitle->text(),QString("隧道工作区"));
+        for (int slot=0;slot<int(pageNames.size());++slot) {
+            auto* button=window.findChild<QToolButton*>(pageNames[slot]);
+            if (!button->isVisible()) continue;
+            // 固定位置：可见项自上而下按槽位递增。
+            for (int previous=0;previous<slot;++previous) {
+                auto* before=window.findChild<QToolButton*>(pageNames[previous]);
+                if (before->isVisible()) QVERIFY(before->y()<button->y());
+            }
+            QCOMPARE(button->height(),UiTheme::RowStandard);
+        }
+        // 560 高度预算：工作区页面项 + 组标题 + 分段仍在侧栏内，滚动条不参与。
         window.resize(840,560); QCoreApplication::processEvents();
         QCOMPARE(navigation->verticalScrollBarPolicy(),Qt::ScrollBarAlwaysOff);
         for (int row=0;row<navigation->count();++row)
@@ -1579,16 +1613,26 @@ private slots:
         QVERIFY(settingsNav->isVisible());
         QVERIFY2(settingsNav->geometry().bottom()<=sidebar->height(),
                  qPrintable(QStringLiteral("settings bottom %1 > sidebar %2").arg(settingsNav->geometry().bottom()).arg(sidebar->height())));
-        // 折叠态同样不得截断（组标题留空保留行高）。
+        // 折叠态同样不得截断（组标题留空保留行高；页面项 tooltip 必须带区名）。
         auto* toggle=mlash::test::requireChild<QToolButton>(&window,"toggleSidebar");
         toggle->click(); QCoreApplication::processEvents();
         QCOMPARE(sidebar->width(),design::ShadowrocketStyle::collapsedSidebarWidth);
+        QVERIFY(workspaceGroupTitle->text().isEmpty());
+        QCOMPARE(workspaceGroupTitle->toolTip(),QString("隧道工作区"));
+        for (const auto& name:visiblePages()) {
+            auto* button=window.findChild<QToolButton*>(name);
+            QVERIFY2(button->toolTip().startsWith(QString("隧道工作区 · ")),qPrintable(button->toolTip()));
+        }
         for (int row=0;row<navigation->count();++row)
             QVERIFY(navigation->viewport()->rect().contains(navigation->visualItemRect(navigation->item(row))));
         QVERIFY(settingsNav->isVisible());
         QVERIFY2(settingsNav->geometry().bottom()<=sidebar->height(),
                  qPrintable(QStringLiteral("collapsed settings bottom %1 > sidebar %2").arg(settingsNav->geometry().bottom()).arg(sidebar->height())));
         toggle->click(); QCoreApplication::processEvents();
+        // 回到代理工作区，六项恢复（位置固定，不因切区重排）。
+        mlash::test::requireChild<QToolButton>(&window,"proxyWorkspaceChoice")->click(); QCoreApplication::processEvents();
+        QCOMPARE(visiblePages().size(),6);
+        QCOMPARE(workspaceGroupTitle->text(),QString("代理工作区"));
     }
 
     // 入口补齐：七个视图都能从侧栏一次点击到达，旧整数入口与 D1 分段语义落到同一工作区。
@@ -1604,35 +1648,58 @@ private slots:
                 if (navigation->item(row)->data(Qt::UserRole).toInt()==view) return row;
             return -1;
         };
-        QCOMPARE(navigation->count(),2);  // 设置改为左下角齿轮；W3 起 Data 退役
+        QCOMPARE(navigation->count(),1);  // 一级列表只剩「总览」；配置已拆进工作区页面
         const auto clickNav=[&](int view) {
             if (navRow(view)<0) { settingsNav->click(); QCoreApplication::processEvents(); return; }
             QTest::mouseClick(navigation->viewport(),Qt::LeftButton,{},navigation->visualItemRect(navigation->item(navRow(view))).center());
             QCoreApplication::processEvents();
         };
-        // 五个页面项 + 工作区「运行」链接 + 隧道分段（D1 落运行页）= 七个视图各一次点击可达。
-        for (const int view:{ViewIds::Overview,ViewIds::Profiles}) {
-            clickNav(view);
-            QCOMPARE(window.currentRoute().view,view);
-        }
+        clickNav(ViewIds::Overview);
+        QCOMPARE(window.currentRoute().view,int(ViewIds::Overview));
+        // 工作区页面项：每一项一次点击直达对应视图（代理六项 / 隧道四项）。
+        auto* proxyChoice=mlash::test::requireChild<QToolButton>(&window,"proxyWorkspaceChoice");
+        auto* tunnelChoice=mlash::test::requireChild<QToolButton>(&window,"tunnelWorkspaceChoice");
+        const auto clickPage=[&](const char* name,const Route& expected) {
+            mlash::test::requireChild<QToolButton>(&window,name)->click(); QCoreApplication::processEvents();
+            QCOMPARE(window.currentRoute(),expected);
+        };
+        proxyChoice->click(); QCoreApplication::processEvents();
+        clickPage("workspaceRun",workspaceRoute(WorkspaceArea::Proxy,WorkspacePage::Run));
+        clickPage("workspaceMembers",workspaceRoute(WorkspaceArea::Proxy,WorkspacePage::Members));
+        clickPage("workspaceProfiles",Route{ViewIds::ProxyProfiles,kNoCategory,HomeAnchor::Control,-1,WorkspaceArea::Proxy});
+        clickPage("workspaceConnections",Route{ViewIds::ProxyConnections,kNoCategory,HomeAnchor::Control,-1,WorkspaceArea::Proxy});
+        clickPage("workspaceTests",Route{ViewIds::ProxyTests,kNoCategory,HomeAnchor::Control,-1,WorkspaceArea::Proxy});
+        clickPage("workspaceLogs",Route{ViewIds::ProxyLogs,kNoCategory,HomeAnchor::Control,-1,WorkspaceArea::Proxy});
+        tunnelChoice->click(); QCoreApplication::processEvents();
+        clickPage("workspaceRun",workspaceRoute(WorkspaceArea::Tunnel,WorkspacePage::Run));
+        clickPage("workspaceMembers",workspaceRoute(WorkspaceArea::Tunnel,WorkspacePage::Members));
+        clickPage("workspaceProfiles",Route{ViewIds::TunnelProfiles,kNoCategory,HomeAnchor::Control,-1,WorkspaceArea::Tunnel});
+        clickPage("workspaceLogs",Route{ViewIds::TunnelLogs,kNoCategory,HomeAnchor::Control,-1,WorkspaceArea::Tunnel});
         window.navigate(Route{ViewIds::Rules}); QCoreApplication::processEvents();
         QCOMPARE(window.currentRoute().view,int(ViewIds::Rules));
         QCOMPARE(navigation->currentRow(),-1);  // 规则不占列表项
         clickNav(ViewIds::Settings);  // 左下角齿轮
         QCOMPARE(window.currentRoute().view,int(ViewIds::Settings));
         clickNav(ViewIds::Overview);
+        proxyChoice->click(); QCoreApplication::processEvents();
         mlash::test::requireChild<QToolButton>(&window,"workspaceRun")->click(); QCoreApplication::processEvents();
         QCOMPARE(window.currentRoute(),workspaceRoute(WorkspaceArea::Proxy,WorkspacePage::Run));
         QCOMPARE(window.currentRoute().view,int(ViewIds::Home));
         mlash::test::requireChild<QToolButton>(&window,"tunnelWorkspaceChoice")->click(); QCoreApplication::processEvents();
-        QCOMPARE(window.currentRoute(),workspaceRoute(WorkspaceArea::Tunnel,WorkspacePage::Run));
-        QCOMPARE(window.currentRoute().view,int(ViewIds::Tunnel));
-        // D1：从代理日志页点隧道分段，落到隧道运行页而不是该区上次页面。
+        // 切区恢复的是该区上次页面（这里的隧道区上次停在日志页），不再一律回运行页。
+        QCOMPARE(window.currentRoute(),workspaceRoute(WorkspaceArea::Tunnel,WorkspacePage::Logs));
+        QCOMPARE(window.currentRoute().view,int(ViewIds::TunnelLogs));
+        // §10.1：切区恢复该区上次页面（取代 ADR 0062 §3 的「总回运行」）。
+        window.navigate(workspaceRoute(WorkspaceArea::Tunnel,WorkspacePage::Members)); QCoreApplication::processEvents();
+        QCOMPARE(window.currentRoute().anchor,HomeAnchor::Nodes);
+        QCOMPARE(window.currentRoute().area,WorkspaceArea::Tunnel);
         window.navigate(workspaceRoute(WorkspaceArea::Proxy,WorkspacePage::Logs)); QCoreApplication::processEvents();
         QCOMPARE(window.currentRoute().view,int(ViewIds::ProxyLogs));
         QCOMPARE(window.currentRoute().area,WorkspaceArea::Proxy);
-        mlash::test::requireChild<QToolButton>(&window,"tunnelWorkspaceChoice")->click(); QCoreApplication::processEvents();
-        QCOMPARE(window.currentRoute(),workspaceRoute(WorkspaceArea::Tunnel,WorkspacePage::Run));
+        tunnelChoice->click(); QCoreApplication::processEvents();
+        QCOMPARE(window.currentRoute(),workspaceRoute(WorkspaceArea::Tunnel,WorkspacePage::Members));
+        proxyChoice->click(); QCoreApplication::processEvents();
+        QCOMPARE(window.currentRoute(),workspaceRoute(WorkspaceArea::Proxy,WorkspacePage::Logs));
         // 旧整数入口归一化：0/2 → Home 代理区（0=控制、2=节点锚点）；数据保持全局。
         window.setPage(0);
         QCOMPARE(window.currentRoute().area,WorkspaceArea::Proxy);
@@ -2332,24 +2399,22 @@ private slots:
         auto* sidebar=window.findChild<QWidget*>("sidebar"); auto* navigation=window.findChild<QListWidget*>("navigation");
         QVERIFY(sidebar && navigation); QCOMPARE(sidebar->width(),200);
         const auto firstNav=navigation->visualItemRect(navigation->item(0));
-        const auto secondNav=navigation->visualItemRect(navigation->item(1));
-        QCOMPARE(navigation->count(),3);  // 设置改为左下角齿轮
+        QCOMPARE(navigation->count(),1);  // 一级列表只剩总览；设置是左下角齿轮
         QCOMPARE(firstNav.height(),UiTheme::RowStandard);
-        QCOMPARE(secondNav.x(),firstNav.x());
-        QCOMPARE(secondNav.width(),firstNav.width());
         QVERIFY(firstNav.width()>=navigation->viewport()->width()-8);
-        QVERIFY(firstNav.bottom()<secondNav.top());
-        QVERIFY(navigation->viewport()->rect().contains(secondNav));
+        QVERIFY(navigation->viewport()->rect().contains(firstNav));
         auto* brandHeader=window.findChild<QWidget*>("sidebarBrandHeader");
         auto* settingsNav=window.findChild<QToolButton*>("sidebarSettings");
         QVERIFY(brandHeader&&settingsNav);
         QVERIFY(!window.findChild<QLabel*>("sidebarVersion"));
         QVERIFY(brandHeader->y()<navigation->y());
         QVERIFY(settingsNav->y()>navigation->y()+firstNav.height()*navigation->count());
-        auto* pageGroupTitle=window.findChild<QLabel*>("navigationGroupTitle"); auto* workspaceGroupTitle=window.findChild<QLabel*>("workspaceGroupTitle");
-        QVERIFY(pageGroupTitle && workspaceGroupTitle);
-        QCOMPARE(pageGroupTitle->text(),QString("页面")); QCOMPARE(workspaceGroupTitle->text(),QString("工作区"));
-        QVERIFY(pageGroupTitle->property("secondary").toBool() && workspaceGroupTitle->property("secondary").toBool());
+        // 单项目分组不加组标题；工作区组标题写区名。
+        QVERIFY(!window.findChild<QLabel*>("navigationGroupTitle"));
+        auto* workspaceGroupTitle=window.findChild<QLabel*>("workspaceGroupTitle");
+        QVERIFY(workspaceGroupTitle);
+        QCOMPARE(workspaceGroupTitle->text(),QString("代理工作区"));
+        QVERIFY(workspaceGroupTitle->property("secondary").toBool());
         QCOMPARE(settingsNav->height(),32);
         QVERIFY(settingsNav->width()>32);
         auto& preferences=const_cast<Settings&>(controller.settings());

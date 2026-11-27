@@ -212,7 +212,10 @@ private:
     QWidget* workspaceSelector_ = nullptr;
     QBoxLayout* workspaceSegments_ = nullptr;
     std::array<QToolButton*,2> workspaceChoices_{};
-    std::array<QToolButton*,2> workspaceLinks_{};
+    // 工作区页面项固定六个槽位：运行 / 成员 / 配置 / 连接 / 测试 / 日志。
+    // 代理工作区六项全显，隧道工作区隐藏连接与测试（仍保槽位，切回代理时位置不变）。
+    QLabel* workspaceGroupTitle_ = nullptr;
+    std::array<QToolButton*,6> workspacePages_{};
     WorkspaceBookmark workspace_;
     QScrollArea* tunnelScroll_ = nullptr;
     QWidget* tunnelControl_ = nullptr;

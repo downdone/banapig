@@ -131,11 +131,7 @@ private slots:
     QCOMPARE(brand->font().pointSizeF(), design::ShadowrocketStyle::brandPoints * UiTheme::textScale() / 100.0);
             QCOMPARE(brand->font().pointSizeF(),19.2);
             const auto bounds=navigation->visualItemRect(navigation->item(0));
-            const auto second=navigation->visualItemRect(navigation->item(1));
-            QCOMPARE(bounds.left(),second.left());
-            QCOMPARE(bounds.width(),second.width());
-            QVERIFY(bounds.bottom()<second.top());
-            QVERIFY(navigation->viewport()->rect().contains(second));
+            QVERIFY(navigation->viewport()->rect().contains(bounds));
             QTest::mouseClick(navigation->viewport(),Qt::LeftButton,{},QPoint(bounds.right()-5,bounds.center().y()));
             QTRY_VERIFY(!navigation->property("keyboardFocus").toBool());
             const auto includesFocus=[](const QImage& image) {
@@ -183,12 +179,14 @@ private slots:
             QCOMPARE(navigation->viewport()->mapTo(sidebar,home.topLeft()).y(),rowY);
             QCOMPARE(window.currentRoute().view,int(ViewIds::Overview));
             const int contentLeft=content->x();
-            const auto profiles=navigation->visualItemRect(navigation->item(1));
-            QTest::mouseClick(navigation->viewport(),Qt::LeftButton,{},profiles.center());
-            QTRY_COMPARE(window.currentRoute().view,int(ViewIds::Profiles));
+            // 一级列表只剩「总览」：点它即回到总览；配置影子页只经旧键/任务进入。
+            const auto overview=navigation->visualItemRect(navigation->item(0));
+            QTest::mouseClick(navigation->viewport(),Qt::LeftButton,{},overview.center());
+            QTRY_COMPARE(window.currentRoute().view,int(ViewIds::Overview));
             QCOMPARE(content->x(),contentLeft);
             save(&window,QString("vi-%1-collapsed").arg(theme));
 
+            window.navigate(Route{ViewIds::Profiles}); QCoreApplication::processEvents();
             navigation->setFocus();
             QTest::keyClick(navigation,Qt::Key_Up);
             QCOMPARE(window.currentRoute().view,int(ViewIds::Profiles));
@@ -245,17 +243,15 @@ private slots:
         save(&window,"vi-sidebar-wide");
         QCOMPARE(window.currentRoute().view,route);
         navigation->setFocus();
-        // 首页（工作区路由）不点亮一级列表；键盘移动只改 currentRow，不改路由。
+        // 一级列表只有「总览」：键盘移动不越界，也不改路由；回车落到总览。
         navigation->setCurrentRow(0);
         QTest::keyClick(navigation,Qt::Key_Down);
-        QTRY_COMPARE(navigation->currentRow(),1);
+        QTRY_COMPARE(navigation->currentRow(),0);
         QTest::keyClick(navigation,Qt::Key_Up);
         QTRY_COMPARE(navigation->currentRow(),0);
-        QTest::keyClick(navigation,Qt::Key_Down);
-        QTRY_COMPARE(navigation->currentRow(),1);
         QCOMPARE(window.currentRoute().view,route);
         QTest::keyClick(navigation,Qt::Key_Return);
-        QTRY_COMPARE(window.currentRoute().view,int(ViewIds::Profiles));
+        QTRY_COMPARE(window.currentRoute().view,int(ViewIds::Overview));
         settings->click();
         QCOMPARE(navigation->currentRow(),-1);
         auto* about=window.findChild<QPushButton*>("settingsAboutRow");
@@ -358,7 +354,7 @@ private slots:
         auto* navigation=window.findChild<QListWidget*>("navigation");
         auto* sidebar=window.findChild<QWidget*>("sidebar");
         QVERIFY(navigation && sidebar);
-        QCOMPARE(navigation->count(),2);
+        QCOMPARE(navigation->count(),1);
         UiTheme::applyAppearance(Qt::ColorScheme::Light);
         for (int row=0;row<navigation->count();++row) {
             window.navigate(Route{navigation->item(row)->data(Qt::UserRole).toInt()});
@@ -736,9 +732,9 @@ private slots:
         QSignalSpy initialized(&controller,&AppController::initialized),operations(&controller,&AppController::operationFinished); controller.initialize(); QTRY_COMPARE(initialized.size(),1);
         MainWindow window(&controller); window.show();
         auto* navigation=window.findChild<QListWidget*>("navigation");
-        // W3：Data 退役，一级列表只剩总览与配置。
-        QCOMPARE(navigation->count(),2);
-        for (int row=0;row<2;++row) QCOMPARE(navigation->item(row)->text(),QStringList({"总览","配置"})[row]);
+        // W3：Data 退役；配置已拆进工作区页面，一级列表只剩总览。
+        QCOMPARE(navigation->count(),1);
+        QCOMPARE(navigation->item(0)->text(),QString("总览"));
         const auto navRow=[navigation](int view) {
             for (int row=0;row<navigation->count();++row)
                 if (navigation->item(row)->data(Qt::UserRole).toInt()==view) return row;
@@ -804,7 +800,10 @@ private slots:
         auto* logReason=window.findChild<QLabel*>("logEmptyState");
         QTRY_VERIFY(logReason->isVisible()&&logReason->y()<=16);
         save(&window,"proxy-logs-empty");
-        clickNavigation(1); QCOMPARE(window.currentRoute().view,int(ViewIds::Profiles)); QCOMPARE(window.page(),profilesPage);
+        // 配置不再是独立一级入口：代理配置由工作区页面项进入。
+        window.navigate(workspaceRoute(WorkspaceArea::Proxy,WorkspacePage::Run));
+        auto* profilesPageButton=window.findChild<QToolButton*>("workspaceProfiles"); QVERIFY(profilesPageButton);
+        profilesPageButton->click(); QCOMPARE(window.currentRoute().view,int(ViewIds::ProxyProfiles)); QCOMPARE(window.page(),profilesPage);
         window.setPage(rulesPage); QCOMPARE(window.currentRoute().view,int(ViewIds::Rules));
         // W3：流量键落到总览（W4 接图表）；日志键落到代理日志页。
         window.navigate(workspaceRoute(WorkspaceArea::Proxy,WorkspacePage::Traffic));
@@ -812,7 +811,7 @@ private slots:
         window.setPage(logsPage); QCOMPARE(window.currentRoute().view,int(ViewIds::ProxyLogs)); QCOMPARE(window.currentRoute().area,WorkspaceArea::Proxy);
         settingsNav->click(); QCOMPARE(window.currentRoute().view,int(ViewIds::Settings)); QCOMPARE(window.page(),settingsPage); QVERIFY(settingsNav->isChecked()); QCOMPARE(navigation->currentRow(),-1);
         clickNavigation(0); QCOMPARE(window.page(),homePage); QVERIFY(!settingsNav->isChecked()); window.navigate(Route{ViewIds::Home});
-        navigation->setFocus(); navigation->setCurrentRow(1); QTest::keyClick(navigation,Qt::Key_Return); QCOMPARE(window.currentRoute().view,int(ViewIds::Profiles)); window.navigate(Route{ViewIds::Home});
+        navigation->setFocus(); navigation->setCurrentRow(0); QTest::keyClick(navigation,Qt::Key_Return); QCOMPARE(window.currentRoute().view,int(ViewIds::Overview)); window.navigate(Route{ViewIds::Home});
         // 首页空态由节点区引导；连接页按缺失条件只给一处空态动作。
         QVERIFY(!window.findChild<QPushButton*>("homeNextStep")); QCOMPARE(window.findChild<QLabel*>("homeTakeoverStatus")->text(),QString("未接管流量"));
         // K5：抽屉与代理总开关按钮都已删除，首屏的代理入口就是控制区第一行的行尾开关。

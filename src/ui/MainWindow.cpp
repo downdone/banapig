@@ -173,15 +173,9 @@ void MainWindow::updateSidebar() {
         navigation_->viewport()->update();
     }
     // 折叠态宽度只有图标列：组标题留空但保留行高，避免裁字或让下方行位置跳动。
+    // 标题文字（代理工作区 / 隧道工作区）由 updateWorkspaceNavigation 统一写入。
     const int groupTitleHeight=QFontMetrics(UiTheme::rowCaptionFont(UiTheme::bodyFont())).height();
-    if (auto* title=findChild<QLabel*>("navigationGroupTitle")) {
-        title->setFixedHeight(groupTitleHeight);
-        title->setText(sidebarCollapsed_?QString():QStringLiteral("页面"));
-    }
-    if (auto* title=findChild<QLabel*>("workspaceGroupTitle")) {
-        title->setFixedHeight(groupTitleHeight);
-        title->setText(sidebarCollapsed_?QString():QStringLiteral("工作区"));
-    }
+    if (workspaceGroupTitle_) workspaceGroupTitle_->setFixedHeight(groupTitleHeight);
     const QString label=sidebarCollapsed_?QStringLiteral("展开导航"):QStringLiteral("收起导航");
     toggle->setAccessibleName(label);
     toggle->setToolTip(label);
@@ -221,17 +215,11 @@ MainWindow::MainWindow(AppController* controller, QWidget* parent) : QMainWindow
     toggleSidebar->setFocusPolicy(Qt::StrongFocus);
     brandLayout->addWidget(toggleSidebar,0,Qt::AlignVCenter);
     sideLayout->addWidget(brandHeader); sideLayout->addSpacing(UiTheme::InlineGap1);
-    auto* pageGroupTitle=new QLabel(QStringLiteral("页面"),sidebar);
-    pageGroupTitle->setObjectName("navigationGroupTitle");
-    pageGroupTitle->setProperty("secondary",true);
-    pageGroupTitle->setProperty("groupTitle",true);
-    pageGroupTitle->setAccessibleName(QStringLiteral("页面")); pageGroupTitle->setFixedHeight(UiTheme::RowSection);
-    sideLayout->addWidget(pageGroupTitle);
     navigation_ = new QListWidget(sidebar); navigation_->setVerticalScrollMode(QAbstractItemView::ScrollPerPixel); navigation_->setObjectName("navigation");
-    // 设置保留左下角齿轮入口（用户 2026-11-27 决定），一级列表只放全局页面。
-    // 规则不再是一级入口：规则跟订阅走，从订阅右键进入。
-    // W3：Data 退役，一级列表只剩「总览 / 配置」；连接/网站测试/日志进工作区页面。
-    const QList<int> pageOrder{ViewIds::Overview,ViewIds::Profiles};
+    // 设置保留左下角齿轮入口（用户 2026-11-27 决定），一级列表只放「总览」。
+    // 规则跟订阅右键进入；配置已在工作区内拆成代理配置 / 隧道配置，不再占一级入口。
+    // 既然一级列表只有一项，就不再加「页面」组标题——单项目分组只是噪声（§10.1）。
+    const QList<int> pageOrder{ViewIds::Overview};
     for (const int view:pageOrder) navigation_->addItem(ViewIds::title(view));
     navigation_->setItemDelegate(new SidebarNavigationDelegate(navigation_));
     navigation_->setViewMode(QListView::ListMode);

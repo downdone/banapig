@@ -72,18 +72,40 @@
 
 namespace mlash {
 using namespace WindowParts;
+namespace {
+// 侧栏页面槽位：与 MainWindowWorkspaces.cpp 的固定顺序一致（运行/成员/配置/连接/测试/日志）。
+// 返回 -1 表示该视图没有对应页面项（影子 Profiles、已退役 Data、全局页面）。
+int sidebarPageSlot(const Route& route) {
+    switch (route.view) {
+    case ViewIds::Home: return route.anchor==HomeAnchor::Nodes?1:0;
+    case ViewIds::ProxyNodes: return 1;
+    case ViewIds::ProxyProfiles: return 2;
+    case ViewIds::ProxyConnections: return 3;
+    case ViewIds::ProxyTests: return 4;
+    case ViewIds::ProxyLogs: return 5;
+    case ViewIds::Tunnel: return route.anchor==HomeAnchor::Nodes?1:0;
+    case ViewIds::TunnelPeers: return 1;
+    case ViewIds::TunnelProfiles: return 2;
+    case ViewIds::TunnelLogs: return 5;
+    default: return -1;
+    }
+}
+} // namespace
 MainWindow::NavHighlight MainWindow::activeNavigation(const Route& route) const {
     // 唯一派生：一个路由只点亮一个维度——要么一级列表项，要么工作区（区域+页面）。
     // area != Global：工作区组承载选中，一级列表不亮。
     if (route.area!=WorkspaceArea::Global) {
-        return {-1,int(route.area),int(workspacePage(route))};
+        if (const int page=sidebarPageSlot(route); page>=0) return {-1,int(route.area),page};
+        // 影子页（旧键 view:profiles@proxy/@tunnel）与不可路由页没有独立入口：不点亮任何项，
+        // 否则「配置影子」会误点亮工作区里的运行页。
+        return {-1,-1,-1};
     }
     switch (route.view) {
     // 归一化后 Home@Global 只来自旧入口/冒烟清单；兜底视作「代理工作区 · 运行」。
     case ViewIds::Home:   return {-1,int(WorkspaceArea::Proxy),int(WorkspacePage::Run)};
     case ViewIds::Rules:  return {ViewIds::Rules,-1,-1};
     case ViewIds::Settings: return {ViewIds::Settings,-1,-1};
-    case ViewIds::Profiles: return {ViewIds::Profiles,-1,-1};
+    case ViewIds::Profiles: return {-1,-1,-1};
     default:              return {ViewIds::Overview,-1,-1};
     }
 }
