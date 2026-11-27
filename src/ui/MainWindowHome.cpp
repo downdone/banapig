@@ -167,46 +167,52 @@ QWidget* MainWindow::homePage() {
     auto* tunnelLayout=new QVBoxLayout(tunnelCard);
     tunnelLayout->setContentsMargins(12,0,12,0);
     tunnelLayout->setSpacing(0);
-    auto addLink=[this](const QString& name,UiIcons::Glyph glyph,const QString& key) {
+    // 行内只放图标 + 标题 + 动作；状态单独一行管理，开关/启动过程中不改变行高。
+    const int linkRowHeight=std::max(UiTheme::RowHeight,UiTheme::MinimumTarget+4);
+    auto addLink=[this,linkRowHeight](const QString& name,UiIcons::Glyph glyph,const QString& key) {
         auto* row=new QWidget;
         row->setObjectName(key);
+        row->setFixedHeight(linkRowHeight);
         auto* line=new QHBoxLayout(row);
-        line->setContentsMargins(0,UiTheme::Spacing2,0,UiTheme::Spacing2);
+        line->setContentsMargins(0,0,0,0);
         line->setSpacing(UiTheme::Spacing2);
-        row->setMinimumHeight(UiTheme::RowHeight);
         auto* icon=new QLabel;
         icon->setFixedSize(design::ShadowrocketStyle::icons.large,design::ShadowrocketStyle::icons.large);
         const auto updateIcon=[icon,glyph] { icon->setPixmap(UiIcons::icon(glyph,UiTheme::Brand).pixmap(design::ShadowrocketStyle::icons.large,design::ShadowrocketStyle::icons.large)); };
         updateIcon();
         connect(UiTheme::notifier(),&UiTheme::AppearanceNotifier::changed,icon,updateIcon);
         line->addWidget(icon);
-        auto* details=new QVBoxLayout;
-        details->setSpacing(UiTheme::Spacing1);
         auto* title=new QLabel(name);
         title->setObjectName("sectionTitle");
-        details->addWidget(title);
-        auto* text=new ElidedLabel;
-        text->setObjectName("engineStatus");
-        text->setProperty("secondary",true);
-        details->addWidget(text);
+        line->addWidget(title,1);
         auto* action = WindowParts::button(QString()); action->setAccessibleName(QStringLiteral("空态操作"));
         action->setProperty("engineAction",true);
         action->setAutoDefault(false);
-        line->addLayout(details,1);
         line->addWidget(action);
-        return std::tuple{row,line,text,action};
+        return std::tuple{row,title,line,action};
     };
-    auto [localRow,localLine,localLabel,localAction]=addLink("本地代理",UiIcons::Glyph::Globe,"mihomoHomeSection");
-    auto [tunnelRow,tunnelLine,tunnelLabel,tunnelAction]=addLink("WireGuard 分流隧道",UiIcons::Glyph::Link,"wireGuardHomeSection");
-    localRow->setSizePolicy(QSizePolicy::Preferred,QSizePolicy::Fixed);
+    auto [localRow,localTitle,localLine,localAction]=addLink("本地代理",UiIcons::Glyph::Globe,"mihomoHomeSection");
+    auto [tunnelRow,tunnelTitle,tunnelLine,tunnelAction]=addLink("WireGuard 分流隧道",UiIcons::Glyph::Link,"wireGuardHomeSection");
     Q_UNUSED(tunnelLine);
+    localRow->setSizePolicy(QSizePolicy::Preferred,QSizePolicy::Fixed);
+    Q_UNUSED(tunnelTitle);
+    // 状态单独一行：位于行下方，不参与行布局，也不推高行高。
+    auto* localStatusLabel=new ElidedLabel;
+    localStatusLabel->setObjectName("localProxyStatus");
+    localStatusLabel->setProperty("secondary",true);
+    localStatusLabel->setContentsMargins(UiTheme::Spacing2+design::ShadowrocketStyle::icons.large,0,0,0);
+    auto* tunnelStatusLabel=new ElidedLabel;
+    tunnelStatusLabel->setObjectName("tunnelProxyStatus");
+    tunnelStatusLabel->setProperty("secondary",true);
     localProxyHome_=localRow;
     auto* localSeparator=new QFrame;
     localProxyDivider_=localSeparator;
     localSeparator->setObjectName("homeControlSeparator");
     localSeparator->setFixedHeight(UiTheme::SpacingLineTight);
     summary->insertWidget(0,localRow);
-    summary->insertWidget(1,localSeparator);
+    summary->insertWidget(1,localStatusLabel);
+    summary->insertWidget(2,localSeparator);
+    tunnelLayout->addWidget(tunnelStatusLabel);
     tunnelLayout->addWidget(tunnelRow);
     tunnelAction->setObjectName("wireGuardHomeToggle");
     localAction->setObjectName("mihomoLocalHomeToggle");
@@ -226,7 +232,7 @@ QWidget* MainWindow::homePage() {
         if (controller_->state().ready) controller_->stopCore();
         else controller_->startCore(false);
     });
-    const auto updateLinks=[this,tunnelLabel,tunnelAction,localLabel,localAction,localToggle] {
+    const auto updateLinks=[this,tunnelStatusLabel,tunnelAction,localStatusLabel,localAction,localToggle] {
         // 隧道状态取自投影：语义字段只有一处提取（AppControllerLinkState.cpp）。
         const auto link=controller_->tunnelLink();
         const bool on=link&&link->session==LinkSession::Running;
@@ -242,8 +248,9 @@ QWidget* MainWindow::homePage() {
         const QString tunnelState=phase=="connecting"?"正在连接":phase=="disconnecting"?"正在清理":
             cleanup?"待清理":on&&active!=profiles.cend()?active->name+" · 已连接":on?"已连接":
             !error.isEmpty()?error:!block.isEmpty()?block:"未连接";
-        tunnelLabel->setText(tunnelState);
-        tunnelLabel->setToolTip(tunnelLabel->text());
+        tunnelStatusLabel->setText(tunnelState);
+        tunnelStatusLabel->setToolTip(tunnelState);
+        tunnelStatusLabel->setVisible(!tunnelState.isEmpty());
         const bool serviceIssue=error.contains("服务");
         tunnelAction->setText(on?"断开":cleanup?"重试清理":serviceIssue?"权限服务…":profiles.size()==1?"连接":"选择配置");
         tunnelAction->setEnabled(!state.busy&&!state.exiting&&phase.isEmpty()&&
@@ -255,23 +262,15 @@ QWidget* MainWindow::homePage() {
         const bool scoped=route_.area==WorkspaceArea::Proxy;
         const QString localStatus=starting?"正在启动":stopping?"正在停止":state.tunObserved?"TUN 正在接管":
             state.ready?"运行中":failed?"启动或运行失败":requiresTun?"通过系统接管启动":"未启动";
-        if (scoped) {
-            const bool needsExplanation=starting||stopping||state.tunObserved||failed||
-                (requiresTun&&!state.ready&&!state.activeProfile.isEmpty());
-            localLabel->setText(localStatus);
-            localLabel->setVisible(needsExplanation);
-        } else {
-            auto details=localStatus;
-            if (state.ready&&!state.tunObserved&&!starting&&!stopping)
-                details+=QString(" · 127.0.0.1:%1").arg(controller_->settings().mixedPort);
-            const auto profileName=activeProfileName();
-            if (!profileName.isEmpty()) details.prepend(profileName+" · ");
-            localLabel->setText(details);
-            localLabel->show();
-        }
+        // 状态单独一行：只显示一行文本，开关/启动/停止过程中行高不变。
+        QString localDetails=localStatus;
+        if (state.ready&&!state.tunObserved&&!starting&&!stopping)
+            localDetails+=QString(" · 127.0.0.1:%1").arg(controller_->settings().mixedPort);
+        localStatusLabel->setText(localDetails);
+        localStatusLabel->setToolTip(localDetails);
+        localStatusLabel->setVisible(!localDetails.isEmpty());
         localAction->setText(state.ready?"停止":state.activeProfile.isEmpty()?
             profileSetupCopy(!controller_->profiles().isEmpty()).action:failed?"重试启动":"启动");
-        localLabel->setToolTip(localLabel->text());
         localAction->setEnabled(!state.busy&&!state.exiting&&!state.readOnly&&!starting&&!stopping&&
             (state.activeProfile.isEmpty()||(!requiresTun&&!state.tunObserved)));
         localToggle->setChecked(state.ready&&!state.tunObserved);

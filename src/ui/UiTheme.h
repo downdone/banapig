@@ -22,6 +22,8 @@ inline constexpr int ContentInset = design::ShadowrocketStyle::geometry.contentI
 inline constexpr int TopbarHeight = design::ShadowrocketStyle::geometry.topbarHeight, SidebarItemHeight = design::ShadowrocketStyle::geometry.sidebarItemHeight, RowHeight = design::ShadowrocketStyle::geometry.rowHeight, NodeRowHeight = design::ShadowrocketStyle::geometry.nodeRowHeight;
 // 独立图标按钮的最小可点击尺寸（触摸与键盘可达性）。
 inline constexpr int MinimumTarget = 32;
+// 弹出菜单行高：所有菜单项统一，避免随字体/图标/勾选态漂移。
+inline constexpr int MenuRowHeight = 28;
 // 侧栏一级导航的徽标直径：4 网格、固定像素画布（不是图标档位，不得复用 icons）。
 inline constexpr int SidebarBadge = 24;
 // 间距只用 4 的倍数；1/2 仅用于 1px 描边与 hairline 补偿。

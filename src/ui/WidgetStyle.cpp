@@ -175,7 +175,7 @@ public:
             if (item->menuItemType==QStyleOptionMenuItem::Separator) return QSize(24,9);
             const QFontMetrics metrics(item->font); const auto parts=item->text.split('\t');
             const int width=28+(item->maxIconWidth>0?24:0)+metrics.size(Qt::TextHideMnemonic,parts.first()).width()+(parts.size()>1?22+metrics.horizontalAdvance(parts.last()):0)+22;
-            return QSize(qBound(180,width,460),qMax(26,metrics.height()+10));
+            return QSize(qBound(180,width,460),UiTheme::MenuRowHeight);
         }
         return QProxyStyle::sizeFromContents(type,option,size,widget);
     }

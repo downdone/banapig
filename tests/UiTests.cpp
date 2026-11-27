@@ -350,9 +350,14 @@ private slots:
         proxyChoice->click();
         QCOMPARE(window.currentRoute(),workspaceRoute(WorkspaceArea::Proxy,WorkspacePage::Run));
         auto* localToggle=window.findChild<QCheckBox*>("proxyWorkspaceToggle");
-        auto* localStatus=window.findChild<QWidget*>("mihomoHomeSection")->findChild<QLabel*>("engineStatus");
+        auto* localRow=window.findChild<QWidget*>("mihomoHomeSection");
+        auto* localStatus=window.findChild<QLabel*>("localProxyStatus");
         QVERIFY(localToggle->isVisible()&&localToggle->isChecked());
-        QVERIFY(!localStatus->isVisible());
+        // 行内只有一行文字；状态是独立标签，且不改变行高。
+        QVERIFY(localRow&&localStatus);
+        QCOMPARE(localRow->height(),std::max(UiTheme::RowHeight,UiTheme::MinimumTarget+4));
+        QVERIFY(!localRow->isAncestorOf(localStatus));
+        QVERIFY(localStatus->isVisible()); QVERIFY(!localStatus->text().isEmpty());
         QCOMPARE(localToggle->accessibleDescription(),QString("运行中"));
         auto* systemProxy=window.findChild<QCheckBox*>("systemProxy");
         auto* takeoverMenu=window.findChild<QAction*>("systemTakeoverInMenu");
@@ -437,11 +442,11 @@ private slots:
             observed.core=phase;
             emit controller.stateChanged();
             QVERIFY(localStatus->isVisible());
-            QCOMPARE(localStatus->text(),message);
+            QVERIFY2(localStatus->text().contains(message), qUtf8Printable(localStatus->text()));
         }
         observed.core=CoreState::Stopped;
         emit controller.stateChanged();
-        QVERIFY(!localStatus->isVisible()&&!localToggle->isChecked());
+        QVERIFY(localStatus->isVisible()); QCOMPARE(localStatus->text(),QString("未启动")); QVERIFY(!localToggle->isChecked());
         observed.core=originalCore;
         observed.ready=originalReady;
         runningGroups=originalGroups;
@@ -4236,6 +4241,35 @@ private slots:
 
 
 
+
+    // 菜单项行高统一：不随字体、图标或勾选态漂移。
+    // 菜单项行高统一：样式对所有菜单项返回同一高度，不随图标/勾选/字体漂移。
+    void menuRowsShareOneHeight() {
+        QTemporaryDir data; QVERIFY(seedDashboardFixture(data.path()));
+        AppController controller(data.path(), true); QSignalSpy initialized(&controller, &AppController::initialized);
+        controller.initialize(); QTRY_COMPARE(initialized.size(), 1);
+        MainWindow window(&controller); window.resize(1040, 720); window.show();
+        QCoreApplication::processEvents();
+        QStyle* style = QApplication::style();
+        QVERIFY(style);
+        const auto heightFor = [style, &window](bool icon, bool checkable, int tabs) {
+            QStyleOptionMenuItem option;
+            option.initFrom(&window);
+            option.menuItemType = QStyleOptionMenuItem::Normal;
+            option.font = UiTheme::bodyFont();
+            option.text = tabs > 0 ? QStringLiteral("规则模式\tCtrl+1") : QStringLiteral("规则模式 · 按配置规则分流");
+            option.maxIconWidth = icon ? design::ShadowrocketStyle::icons.body : 0;
+            option.checked = checkable;
+            option.checkType = checkable ? QStyleOptionMenuItem::Exclusive : QStyleOptionMenuItem::NotCheckable;
+            return style->sizeFromContents(QStyle::CT_MenuItem, &option, QSize(180, 0)).height();
+        };
+        const int plain = heightFor(false, false, 0);
+        QCOMPARE(plain, UiTheme::MenuRowHeight);
+        QCOMPARE(heightFor(true, false, 0), plain);
+        QCOMPARE(heightFor(false, true, 0), plain);
+        QCOMPARE(heightFor(true, true, 1), plain);
+        QSignalSpy exited(&controller, &AppController::exitReady); controller.requestExit(); QTRY_COMPARE(exited.size(), 1);
+    }
 
     void pageToolbarsStayHorizontal() {
         QTemporaryDir data; AppController controller(data.path(),true);
