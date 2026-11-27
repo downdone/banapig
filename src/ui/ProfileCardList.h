@@ -12,7 +12,7 @@ namespace mlash {
 // forbidden: 在此合并代理与隧道数据集；在此导航页面或弹菜单（必须经信号交给宿主）
 // lifecycle: 随所属配置页构造/销毁；模型与卡片由本对象持有
 // tests: ui_components, workspace_profiles_ui
-// spec: docs/design/workspace-pages-plan.md §10.4
+// spec: docs/design/workspace-pages-plan.md
 
 // 两个配置页共用的卡片网格：代理配置页与隧道配置页只装配它，不再各写一份列表逻辑。
 class ProfileCardList final : public QWidget {

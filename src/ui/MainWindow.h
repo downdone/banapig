@@ -27,6 +27,8 @@ namespace mlash {
 namespace WindowParts { class DetailsDrawer; }
 class TaskWorkspace;
 class ProxyNodesPage;
+class ProxyProfilesPage;
+class TunnelProfilesPage;
 class MainWindow : public QMainWindow, public PageServices {
     Q_OBJECT
 public:
@@ -63,6 +65,8 @@ protected:
     void dropEvent(QDropEvent* event) override;
 private:
     QWidget* homePage(); QWidget* nodeSection(); QWidget* profilesPage(); QWidget* dataPage(); QWidget* settingsPage(); QWidget* rulesPage();
+    // W2：工作区配置页；现有 profilesPage() 保留为兼容旧键 view:profiles 的影子页。
+    QWidget* proxyProfilesPage(); QWidget* tunnelProfilesPage();
     // 数据页的四个面板由 dataPage() 组装后再拆进 QStackedWidget（K6）。
     QWidget* connectionsPanel(); QWidget* diagnosticsPanel(); QWidget* trafficPanel();
     QWidget* overviewPage(); QWidget* tunnelPage();
@@ -155,7 +159,10 @@ private:
     void showProfileDetails(const QString& id);
     void shareProfileScheme();
     void wireProfileList(QListView* list);
-    void showProfileMenu(const QString& id, const QPoint& globalPoint);
+    void showProfileMenu(const QString& id, const QPoint& globalPoint, bool includeRename = false);
+    // 隧道配置页的右键菜单：与影子列表同源的 WireGuard 条目，另加「使用此配置」。
+    void showTunnelProfileMenu(const QString& id, const QPoint& globalPoint);
+    void addTunnelProfileMenuActions(QMenu* menu,const QString& id,bool includeUse);
     void openProfileSetup();
     void updateProfileGrid();
     QStringList selectedProfileIds() const;

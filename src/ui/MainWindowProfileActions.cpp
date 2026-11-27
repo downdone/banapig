@@ -42,47 +42,25 @@ namespace mlash {
 using namespace WindowParts;
 using ui::bindContainer;
 
-void MainWindow::showProfileMenu(const QString& id, const QPoint& globalPoint) {
+void MainWindow::showProfileMenu(const QString& id, const QPoint& globalPoint, bool includeRename) {
     if (id.isEmpty()) return;
     const auto& tunnels=controller_->wireGuardProfiles();
     const auto configuration=std::find_if(tunnels.begin(),tunnels.end(),[&](const auto& item) { return item.id==id; });
     if (configuration!=tunnels.end()) {
+        // 影子列表里的 WireGuard 条目保持原能力集；隧道配置页另用 showTunnelProfileMenu。
         auto* menu=new QMenu(this);
-        auto* detail=menu->addAction("查看隧道");
-        auto* replace=menu->addAction("替换配置文件…");
-        auto* rename=menu->addAction("重命名…");
-        auto* remove=menu->addAction("删除配置…");
-        const auto& state=controller_->state();
-        const bool writable=!state.busy&&!state.readOnly;
-        replace->setEnabled(writable); rename->setEnabled(writable);
-        remove->setEnabled(writable&&!tunnelHoldsResources(*controller_));
-        connect(detail,&QAction::triggered,this,[this,id] { showWireGuardProfile(id); });
-        connect(rename,&QAction::triggered,this,[this,id,name=configuration->name] {
-            bool ok=false;
-            const auto next=QInputDialog::getText(this,"重命名 WireGuard","配置名称",QLineEdit::Normal,name,&ok);
-            if (ok&&!next.trimmed().isEmpty()) controller_->renameProfile(id,next);
-        });
-        connect(remove,&QAction::triggered,this,[this,id,name=configuration->name] {
-            if (QMessageBox::question(this,"删除 WireGuard 配置","删除配置「"+name+"」以及本地版本？",
-                QMessageBox::Yes|QMessageBox::No,QMessageBox::No)==QMessageBox::Yes) controller_->deleteProfile(id);
-        });
-        connect(replace,&QAction::triggered,this,[this,id] {
-            const auto& catalog=controller_->wireGuardProfiles();
-            const auto profile=std::find_if(catalog.begin(),catalog.end(),[&](const auto& p) { return p.id==id; });
-            if (profile==catalog.end()) return;
-            const auto expected=profile->candidate;
-            const auto path=QFileDialog::getOpenFileName(this,"选择 WireGuard 配置",{},"WireGuard (*.conf);;所有文件 (*)");
-            if (!path.isEmpty()) reviewWireGuardImport(path,{},nullptr,id,expected);
-        });
+        addTunnelProfileMenuActions(menu,id,false);
         connect(menu,&QMenu::aboutToHide,menu,&QObject::deleteLater);
         WidgetStyle::popupMenu(menu,globalPoint);
         return;
     }
     bool remote = false;
     bool pending = false;
+    QString profileName;
     for (const auto& profile : controller_->profiles()) if (profile.id == id) {
         remote = profile.sourceType == "url";
         pending = !profile.active.isEmpty() && !profile.candidate.isEmpty() && profile.active!=profile.candidate;
+        profileName = profile.name;
         break;
     }
     auto* menu = profileContextMenu_;
@@ -94,6 +72,18 @@ void MainWindow::showProfileMenu(const QString& id, const QPoint& globalPoint) {
     connect(content, &QAction::triggered, this, [this, id] { showProfileDetails(id); });
     auto* edit = menu->addAction(remote ? "编辑来源与更新" : "管理本地文件");
     connect(edit, &QAction::triggered, this, [this, id] { openProfileTask(id, "source"); });
+    // 代理配置页的能力集含重命名；影子列表保持原菜单，只由调用方显式要求时追加。
+    if (includeRename) {
+        auto* rename=menu->addAction(QStringLiteral("重命名…"));
+        rename->setObjectName("proxyProfileRenameAction");
+        const auto& state=controller_->state();
+        rename->setEnabled(!state.busy&&!state.readOnly&&!state.exiting);
+        connect(rename,&QAction::triggered,this,[this,id,name=profileName] {
+            bool ok=false;
+            const auto next=QInputDialog::getText(this,"重命名配置","配置名称",QLineEdit::Normal,name,&ok);
+            if (ok&&!next.trimmed().isEmpty()) controller_->renameProfile(id,next);
+        });
+    }
     if (pending || id!=controller_->state().activeProfile) {
         auto* use=menu->addAction(pending ? "查看更新…" : "使用此配置");
         use->setObjectName("profileUseAction");
@@ -128,6 +118,64 @@ void MainWindow::showProfileMenu(const QString& id, const QPoint& globalPoint) {
             controller_->deleteProfile(id);
     });
     WidgetStyle::popupMenu(menu, globalPoint);
+}
+
+// WireGuard 右键条目只在这里生成一次：影子列表与隧道配置页共用同一组文案与校验。
+void MainWindow::addTunnelProfileMenuActions(QMenu* menu,const QString& id,bool includeUse) {
+    const auto& tunnels=controller_->wireGuardProfiles();
+    const auto configuration=std::find_if(tunnels.begin(),tunnels.end(),[&](const auto& item) { return item.id==id; });
+    if (configuration==tunnels.end()) return;
+    const auto& state=controller_->state();
+    const bool writable=!state.busy&&!state.readOnly&&!state.exiting;
+    if (includeUse) {
+        auto* use=menu->addAction(QStringLiteral("使用此配置"));
+        use->setObjectName("tunnelProfileUseAction");
+        const bool running=controller_->runningWireGuardProfile()==id;
+        use->setEnabled(writable&&!running);
+        use->setToolTip(running?QStringLiteral("该隧道正在使用"):QStringLiteral("连接该 WireGuard 配置"));
+        connect(use,&QAction::triggered,this,[this,id,candidate=configuration->candidate] {
+            if (candidate.isEmpty()) return;
+            controller_->connectWireGuard(id,candidate);
+        });
+    }
+    auto* detail=menu->addAction(QStringLiteral("查看隧道"));
+    detail->setObjectName("tunnelProfileDetailAction");
+    auto* replace=menu->addAction(QStringLiteral("替换配置文件…"));
+    replace->setObjectName("tunnelProfileReplaceAction");
+    auto* rename=menu->addAction(QStringLiteral("重命名…"));
+    rename->setObjectName("tunnelProfileRenameAction");
+    auto* remove=menu->addAction(QStringLiteral("删除配置…"));
+    remove->setObjectName("tunnelProfileDeleteAction");
+    replace->setEnabled(writable); rename->setEnabled(writable);
+    remove->setEnabled(writable&&!tunnelHoldsResources(*controller_));
+    connect(detail,&QAction::triggered,this,[this,id] { showWireGuardProfile(id); });
+    connect(rename,&QAction::triggered,this,[this,id,name=configuration->name] {
+        bool ok=false;
+        const auto next=QInputDialog::getText(this,"重命名 WireGuard","配置名称",QLineEdit::Normal,name,&ok);
+        if (ok&&!next.trimmed().isEmpty()) controller_->renameProfile(id,next);
+    });
+    connect(remove,&QAction::triggered,this,[this,id,name=configuration->name] {
+        if (QMessageBox::question(this,"删除 WireGuard 配置","删除配置「"+name+"」以及本地版本？",
+            QMessageBox::Yes|QMessageBox::No,QMessageBox::No)==QMessageBox::Yes) controller_->deleteProfile(id);
+    });
+    connect(replace,&QAction::triggered,this,[this,id] {
+        const auto& catalog=controller_->wireGuardProfiles();
+        const auto profile=std::find_if(catalog.begin(),catalog.end(),[&](const auto& p) { return p.id==id; });
+        if (profile==catalog.end()) return;
+        const auto expected=profile->candidate;
+        const auto path=QFileDialog::getOpenFileName(this,"选择 WireGuard 配置",{},"WireGuard (*.conf);;所有文件 (*)");
+        if (!path.isEmpty()) reviewWireGuardImport(path,{},nullptr,id,expected);
+    });
+}
+
+void MainWindow::showTunnelProfileMenu(const QString& id,const QPoint& globalPoint) {
+    const auto& tunnels=controller_->wireGuardProfiles();
+    if (std::none_of(tunnels.begin(),tunnels.end(),[&](const auto& item) { return item.id==id; })) return;
+    auto* menu=new QMenu(this);
+    menu->setObjectName("tunnelProfileContextMenu");
+    addTunnelProfileMenuActions(menu,id,true);
+    connect(menu,&QMenu::aboutToHide,menu,&QObject::deleteLater);
+    WidgetStyle::popupMenu(menu,globalPoint);
 }
 
 void MainWindow::openProfileTask(const QString& id, const QString& task) {

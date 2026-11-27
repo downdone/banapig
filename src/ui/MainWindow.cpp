@@ -293,19 +293,25 @@ MainWindow::MainWindow(AppController* controller, QWidget* parent) : QMainWindow
     pages_->addWidget(tunnelPageWidget);               // ViewIds::Tunnel
     // W1：工作区独立页先占位，W2/W3 用真实页面替换；页序必须与视图号一致。
     for (int view=ViewIds::ProxyNodes; view<=ViewIds::TunnelLogs; ++view) {
-        auto* placeholder=new QWidget; placeholder->setObjectName(QStringLiteral("pagePlaceholder%1").arg(view));
+        QWidget* slot=nullptr;
+        if (view==ViewIds::ProxyProfiles) slot=proxyProfilesPage();
+        else if (view==ViewIds::TunnelProfiles) slot=tunnelProfilesPage();
+        else {
+            slot=new QWidget;
+            slot->setObjectName(QStringLiteral("pagePlaceholder%1").arg(view));
+        }
         switch (view) {
-        case ViewIds::ProxyNodes: ui::bindContainer(placeholder, ContainerIds::ProxyNodes); break;
-        case ViewIds::ProxyProfiles: ui::bindContainer(placeholder, ContainerIds::ProxyProfiles); break;
-        case ViewIds::ProxyConnections: ui::bindContainer(placeholder, ContainerIds::ProxyConnections); break;
-        case ViewIds::ProxyTests: ui::bindContainer(placeholder, ContainerIds::ProxyTests); break;
-        case ViewIds::ProxyLogs: ui::bindContainer(placeholder, ContainerIds::ProxyLogs); break;
-        case ViewIds::TunnelPeers: ui::bindContainer(placeholder, ContainerIds::TunnelPeers); break;
-        case ViewIds::TunnelProfiles: ui::bindContainer(placeholder, ContainerIds::TunnelProfiles); break;
-        case ViewIds::TunnelLogs: ui::bindContainer(placeholder, ContainerIds::TunnelLogs); break;
+        case ViewIds::ProxyNodes: ui::bindContainer(slot, ContainerIds::ProxyNodes); break;
+        case ViewIds::ProxyProfiles: ui::bindContainer(slot, ContainerIds::ProxyProfiles); break;
+        case ViewIds::ProxyConnections: ui::bindContainer(slot, ContainerIds::ProxyConnections); break;
+        case ViewIds::ProxyTests: ui::bindContainer(slot, ContainerIds::ProxyTests); break;
+        case ViewIds::ProxyLogs: ui::bindContainer(slot, ContainerIds::ProxyLogs); break;
+        case ViewIds::TunnelPeers: ui::bindContainer(slot, ContainerIds::TunnelPeers); break;
+        case ViewIds::TunnelProfiles: ui::bindContainer(slot, ContainerIds::TunnelProfiles); break;
+        case ViewIds::TunnelLogs: ui::bindContainer(slot, ContainerIds::TunnelLogs); break;
         default: break;
         }
-        pages_->addWidget(placeholder);
+        pages_->addWidget(slot);
     }
     startupProbeMark("after_tunnel");
     // K6：「测试」槽位是 dataPage() 里占位的空 QWidget。直接 addWidget 会把它留在末位，

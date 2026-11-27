@@ -9,6 +9,7 @@
 #include "ImportDialog.h"
 #include "ProfileChangesDialog.h"
 #include "ProfileCardWidget.h"
+#include "ProfileCardList.h"
 #include "ProviderPolicyDialog.h"
 #include "PrototypeUi.h"
 #include "ProxyChainDialog.h"
@@ -34,6 +35,8 @@
 #include <algorithm>
 
 #include "ImportSource.h"
+#include "ProxyProfilesPage.h"
+#include "TunnelProfilesPage.h"
 namespace mlash {
 using namespace WindowParts;
 namespace {
@@ -546,5 +549,34 @@ QString MainWindow::selectedProfile() const {
     if (profiles_ && profiles_->currentIndex().isValid())
         return profiles_->currentIndex().data(ProfileRowModel::ProfileId).toString();
     return {};
+}
+
+// W2：代理配置页只装配共享卡片网格，列表逻辑与数据都在 ProfileCardList/AppController。
+QWidget* MainWindow::proxyProfilesPage() {
+    auto* page=new ProxyProfilesPage(controller_);
+    connect(page,&ProxyProfilesPage::openRequested,this,[this](const QString& id) { openProfileTask(id,"nodes"); });
+    connect(page,&ProxyProfilesPage::reviewUpdateRequested,this,[this](const QString& id) { openProfileTask(id,"candidate"); });
+    connect(page,&ProxyProfilesPage::menuRequested,this,[this](const QString& id,const QPoint& point) {
+        showProfileMenu(id,point,true);
+    });
+    connect(page,&ProxyProfilesPage::refreshRequested,this,[this](const QString& id) {
+        const auto& state=controller_->state();
+        if (!state.busy&&!state.readOnly&&!state.exiting) controller_->updateProfile(id);
+    });
+    return page;
+}
+
+// W2：隧道配置页只装配 WireGuard 数据集；详情/菜单条目交给既有 WireGuard 流程。
+QWidget* MainWindow::tunnelProfilesPage() {
+    auto* page=new TunnelProfilesPage(controller_);
+    connect(page,&TunnelProfilesPage::openRequested,this,[this](const QString& id) { showWireGuardProfile(id); });
+    connect(page,&TunnelProfilesPage::menuRequested,this,[this](const QString& id,const QPoint& point) {
+        showTunnelProfileMenu(id,point);
+    });
+    connect(page,&TunnelProfilesPage::importFileRequested,this,[this](const QString& path) {
+        reviewWireGuardImport(path);
+    });
+    connect(page,&TunnelProfilesPage::pasteRequested,this,[this] { pasteWireGuard(); });
+    return page;
 }
 }

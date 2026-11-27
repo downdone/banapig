@@ -22,6 +22,8 @@
 #include "ui/ProfileRowModel.h"
 #include "ui/ProfileCardWidget.h"
 #include "ui/ProfileCardList.h"
+#include "ui/ProxyProfilesPage.h"
+#include "ui/TunnelProfilesPage.h"
 #include "ui/TaskWorkspace.h"
 #include "ui/SettingsSearch.h"
 #include "ui/ViewIds.h"
@@ -4561,6 +4563,158 @@ private slots:
         list.view()->verticalScrollBar()->setValue(0);
         list.setProfiles({proxy,local},{});
         QCOMPARE(list.currentId(),QString("proxy-2"));
+    }
+
+    // W2：代理配置页只显示 mihomo 数据集；WireGuard 配置留在隧道配置页。
+    // 导入入口只收订阅 URL 与 YAML：`.conf` 既不展示入口也不触发导入。
+    void proxyProfilesPageKeepsWireGuardOutAndAcceptsOnlyUrlOrYaml() {
+        QTemporaryDir data; QVERIFY(seedDashboardFixture(data.path()));
+        AppController controller(data.path(),true);
+        QSignalSpy initialized(&controller,&AppController::initialized);
+        controller.initialize(); QTRY_COMPARE(initialized.size(),1);
+        WireGuardProfile tunnel; tunnel.id="tunnel-fixture"; tunnel.name="办公隧道";
+        tunnel.active="v1"; tunnel.candidate="v1"; tunnel.summary=QJsonObject{{"peer_count",2}};
+        const_cast<QVector<WireGuardProfile>&>(controller.wireGuardProfiles()).append(tunnel);
+        controller.wireGuardChanged();
+        MainWindow window(&controller); window.resize(1040,720); window.show();
+        window.navigate(Route{ViewIds::ProxyProfiles,kNoCategory,HomeAnchor::Control,-1,WorkspaceArea::Proxy});
+        QCoreApplication::processEvents();
+        auto* page=mlash::test::requireChild<QWidget>(&window,"proxyProfilesPage");
+        QVERIFY(page->isVisible());
+        QCOMPARE(window.currentRoute().view,int(ViewIds::ProxyProfiles));
+        auto* list=mlash::test::requireChild<QListView>(page,"proxyProfileList");
+        QCOMPARE(list->model()->rowCount(),1);
+        for (int row=0;row<list->model()->rowCount();++row) {
+            const auto index=list->model()->index(row,0);
+            QVERIFY(index.data(ProfileRowModel::Kind).toString()!="wireguard");
+            QVERIFY(index.data(ProfileRowModel::ProfileId).toString()!="tunnel-fixture");
+        }
+        auto* input=mlash::test::requireChild<QLineEdit>(page,"proxyProfileImportInput");
+        auto* browse=mlash::test::requireChild<QToolButton>(page,"proxyProfileBrowse");
+        auto* submit=mlash::test::requireChild<QPushButton>(page,"proxyProfileQuickSubmit");
+        QVERIFY(input->isVisible()&&browse->isVisible());
+        QCOMPARE(browse->property("importKinds").toString(),QString("url,yaml"));
+        QVERIFY(!page->findChild<QWidget*>("proxyProfilePaste"));
+        QVERIFY(!page->findChild<QWidget*>("tunnelProfilePaste"));
+        // .conf 路径被代理页拒绝：既不接受扩展名，也不发起导入。
+        QSignalSpy started(&controller,&AppController::operationStarted);
+        input->setText(QDir::toNativeSeparators(data.filePath("office.conf")));
+        submit->click();
+        QCoreApplication::processEvents();
+        QCOMPARE(started.size(),0);
+        auto* hint=mlash::test::requireChild<QLabel>(page,"proxyProfileImportHint");
+        QVERIFY(!hint->text().isEmpty());
+        QVERIFY(hint->text().contains("YAML"));
+        input->clear(); QCoreApplication::processEvents();
+        QVERIFY(!submit->isEnabled());
+    }
+
+    // W2：隧道配置页只显示 WireGuard 数据集；导入入口只有 .conf 选择与粘贴，
+    // 右键能力集为使用/查看隧道/替换/重命名/删除，且没有规则入口。
+    void tunnelProfilesPageKeepsSubscriptionsOutAndOffersOnlyConfOrPaste() {
+        QTemporaryDir data; QVERIFY(seedDashboardFixture(data.path()));
+        AppController controller(data.path(),true);
+        QSignalSpy initialized(&controller,&AppController::initialized);
+        controller.initialize(); QTRY_COMPARE(initialized.size(),1);
+        const auto proxyId=controller.profiles().first().id;
+        WireGuardProfile first; first.id="tunnel-a"; first.name="办公隧道";
+        first.active="v1"; first.candidate="v1"; first.summary=QJsonObject{{"peer_count",2}};
+        WireGuardProfile second=first; second.id="tunnel-b"; second.name="家庭隧道";
+        const_cast<QVector<WireGuardProfile>&>(controller.wireGuardProfiles())={first,second};
+        controller.wireGuardChanged();
+        MainWindow window(&controller); window.resize(1040,720); window.show();
+        window.navigate(Route{ViewIds::TunnelProfiles,kNoCategory,HomeAnchor::Control,-1,WorkspaceArea::Tunnel});
+        QCoreApplication::processEvents();
+        auto* page=mlash::test::requireChild<QWidget>(&window,"tunnelProfilesPage");
+        QVERIFY(page->isVisible());
+        QCOMPARE(window.currentRoute().view,int(ViewIds::TunnelProfiles));
+        auto* list=mlash::test::requireChild<QListView>(page,"tunnelProfileList");
+        QCOMPARE(list->model()->rowCount(),2);
+        for (int row=0;row<list->model()->rowCount();++row) {
+            const auto index=list->model()->index(row,0);
+            QCOMPARE(index.data(ProfileRowModel::Kind).toString(),QString("wireguard"));
+            QVERIFY(index.data(ProfileRowModel::ProfileId).toString()!=proxyId);
+        }
+        // 入口分离：没有 URL 输入框；只有 .conf 选择与粘贴。
+        QVERIFY(!page->findChild<QLineEdit*>());
+        QVERIFY(!page->findChild<QWidget*>("tunnelProfileImportInput"));
+        auto* browse=mlash::test::requireChild<QToolButton>(page,"tunnelProfileBrowse");
+        QCOMPARE(browse->property("importKinds").toString(),QString("conf"));
+        auto* paste=mlash::test::requireChild<QPushButton>(page,"tunnelProfilePaste");
+        QVERIFY(paste->isVisible());
+        QVERIFY(browse->isVisible());
+        // 右键能力集：隧道没有规则入口。
+        QCoreApplication::processEvents();
+        auto* card=qobject_cast<ProfileCardWidget*>(list->indexWidget(list->model()->index(0,0)));
+        QVERIFY(card);
+        QTest::mouseClick(card->button(ProfileCardWidget::Action::Menu),Qt::LeftButton);
+        auto* menu=mlash::test::requireChild<QMenu>(&window,"tunnelProfileContextMenu");
+        QStringList labels;
+        for (auto* action:menu->actions()) if (!action->isSeparator()) labels.append(action->text());
+        QVERIFY2(labels.contains(QStringLiteral("使用此配置")),qPrintable(labels.join('|')));
+        QVERIFY2(labels.contains(QStringLiteral("查看隧道")),qPrintable(labels.join('|')));
+        QVERIFY2(labels.contains(QStringLiteral("替换配置文件…")),qPrintable(labels.join('|')));
+        QVERIFY2(labels.contains(QStringLiteral("重命名…")),qPrintable(labels.join('|')));
+        QVERIFY2(labels.contains(QStringLiteral("删除配置…")),qPrintable(labels.join('|')));
+        QVERIFY(!menu->findChild<QAction*>("profileRulesAction"));
+        for (auto* action:menu->actions()) QVERIFY(!action->text().contains(QStringLiteral("规则")));
+        menu->hide();
+    }
+
+    // W2 不撤掉旧配置页：view:profiles 仍落在混合两类数据的影子页；
+    // 两个新页各自独立，且规则右键只出现在代理配置卡。
+    void legacyProfilesPageRemainsAShadowForOldKey() {
+        QTemporaryDir data; QVERIFY(seedDashboardFixture(data.path()));
+        AppController controller(data.path(),true);
+        QSignalSpy initialized(&controller,&AppController::initialized);
+        controller.initialize(); QTRY_COMPARE(initialized.size(),1);
+        WireGuardProfile tunnel; tunnel.id="tunnel-shadow"; tunnel.name="影子隧道";
+        tunnel.active="v1"; tunnel.candidate="v1"; tunnel.summary=QJsonObject{{"peer_count",1}};
+        const_cast<QVector<WireGuardProfile>&>(controller.wireGuardProfiles()).append(tunnel);
+        controller.wireGuardChanged();
+        controller.profilesChanged();
+        MainWindow window(&controller); window.resize(1040,720); window.show();
+        // 旧键仍可解析并落到影子页；影子页保持两类数据混合。
+        const auto legacy=routeFromKey(QStringLiteral("view:profiles"));
+        QVERIFY(legacy.has_value());
+        window.navigate(*legacy);
+        QCOMPARE(window.currentRoute().view,int(ViewIds::Profiles));
+        auto* shadow=mlash::test::requireChild<QWidget>(&window,"profilesSurface");
+        QVERIFY(shadow->isVisible());
+        auto* shadowList=mlash::test::requireChild<QListView>(&window,"profileList");
+        QTRY_COMPARE(shadowList->model()->rowCount(),2);
+        // 影子页菜单内容不变：不在共享菜单里凭空多出代理页才有的重命名。
+        auto* shadowCard=qobject_cast<ProfileCardWidget*>(shadowList->indexWidget(shadowList->model()->index(0,0)));
+        QVERIFY(shadowCard);
+        QTest::mouseClick(shadowCard->button(ProfileCardWidget::Action::Menu),Qt::LeftButton);
+        auto* shadowMenu=mlash::test::requireChild<QMenu>(&window,"profileContextMenu");
+        QVERIFY(!shadowMenu->findChild<QAction*>("proxyProfileRenameAction"));
+        shadowMenu->hide();
+        // 新页独立：代理页看不到 WireGuard，隧道页看不到订阅。
+        window.navigate(Route{ViewIds::ProxyProfiles,kNoCategory,HomeAnchor::Control,-1,WorkspaceArea::Proxy});
+        QCoreApplication::processEvents();
+        QVERIFY(!shadow->isVisible());
+        auto* proxyList=mlash::test::requireChild<QListView>(&window,"proxyProfileList");
+        QCOMPARE(proxyList->model()->rowCount(),1);
+        for (int row=0;row<proxyList->model()->rowCount();++row)
+            QVERIFY(proxyList->model()->index(row,0).data(ProfileRowModel::ProfileId).toString()!="tunnel-shadow");
+        window.navigate(Route{ViewIds::TunnelProfiles,kNoCategory,HomeAnchor::Control,-1,WorkspaceArea::Tunnel});
+        QCoreApplication::processEvents();
+        auto* tunnelList=mlash::test::requireChild<QListView>(&window,"tunnelProfileList");
+        QCOMPARE(tunnelList->model()->rowCount(),1);
+        QCOMPARE(tunnelList->model()->index(0,0).data(ProfileRowModel::ProfileId).toString(),QString("tunnel-shadow"));
+        // 规则右键只在代理配置卡出现。
+        window.navigate(Route{ViewIds::ProxyProfiles,kNoCategory,HomeAnchor::Control,-1,WorkspaceArea::Proxy});
+        QCoreApplication::processEvents();
+        auto* card=qobject_cast<ProfileCardWidget*>(proxyList->indexWidget(proxyList->model()->index(0,0)));
+        QVERIFY(card);
+        QTest::mouseClick(card->button(ProfileCardWidget::Action::Menu),Qt::LeftButton);
+        auto* menu=mlash::test::requireChild<QMenu>(&window,"profileContextMenu");
+        auto* rules=menu->findChild<QAction*>("profileRulesAction");
+        QVERIFY2(rules,"代理配置卡的右键必须有规则入口");
+        QCOMPARE(rules->text(),QStringLiteral("编辑分流规则…"));
+        QVERIFY2(menu->findChild<QAction*>("proxyProfileRenameAction"),"代理配置卡的右键必须有重命名");
+        menu->hide();
     }
 };
 QTEST_MAIN(UiTests)
