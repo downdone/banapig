@@ -6,6 +6,8 @@
 #include <QFrame>
 #include <QListView>
 #include <QMenu>
+#include <QHeaderView>
+#include <QTableView>
 #include <QPainter>
 #include <QPainterPath>
 #include <QPointer>
@@ -165,6 +167,10 @@ public:
         QProxyStyle::polish(widget);
         if (auto* combo=qobject_cast<QComboBox*>(widget)) WidgetStyle::prepareCombo(combo);
         if (qobject_cast<QMenu*>(widget)) preparePopup(widget,true);
+    if (auto* table=qobject_cast<QTableView*>(widget)) {
+        table->verticalHeader()->setDefaultSectionSize(UiTheme::TableRow);
+        table->verticalHeader()->setSectionResizeMode(QHeaderView::Fixed);
+    }
     }
     int pixelMetric(PixelMetric metric,const QStyleOption* option=nullptr,const QWidget* widget=nullptr) const override {
         if (qobject_cast<const QMenu*>(widget)) { if (metric==PM_MenuPanelWidth) return 5; if (metric==PM_MenuHMargin || metric==PM_MenuVMargin) return 0; if (metric==PM_SmallIconSize) return 18; }

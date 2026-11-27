@@ -81,7 +81,7 @@ public:
     void addChoice(const QString& name, bool current) {
         auto* item = new QListWidgetItem(name, choices_);
         item->setData(Qt::UserRole, name);
-        item->setSizeHint(QSize(0, qMax(30, fontMetrics().height() + 10)));
+        item->setSizeHint(QSize(0, UiTheme::MenuRowHeight));
         if (current) {
             item->setIcon(UiIcons::icon(UiIcons::Glyph::Check, UiTheme::Brand));
             choices_->setCurrentItem(item);

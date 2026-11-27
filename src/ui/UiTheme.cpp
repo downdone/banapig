@@ -143,6 +143,7 @@ QString styleSheet() {
         // 行尾图标预留宽度由图标档位推导：22 = icons.large，26 = icons.large + Space1。
         .replace("@TrailingGlyphInset",QString::number(design::ShadowrocketStyle::icons.large)+"px")
         .replace("@TrailingActionInset",QString::number(design::ShadowrocketStyle::icons.large+Spacing1)+"px")
+        .replace("@ControlInnerHeight",QString::number(ControlHeight-2)+"px")
         .replace("@ControlMinimum",QString::number(ControlHeight-8)+"px")
         .replace("@ButtonMinimum",QString::number(MinimumTarget-2)+"px")
         .replace("@MinimumTargetContent", QString::number(MinimumTarget - 4))
@@ -152,7 +153,8 @@ QString styleSheet() {
     sheet.replace("@NavButtonInnerHeight",QString::number(SidebarItemHeight-2)+"px");
     // Qt's QPushButton style adds its vertical padding to min-height.
     sheet.replace("@HomeControlRowMinimum",QString::number(RowHeight)+"px");
-    sheet.replace("@SettingRowHeight",QString::number(SettingRowHeight)+"px");
+    sheet.replace("@RowStandard",QString::number(RowStandard)+"px")
+        .replace("@SettingRowHeight",QString::number(SettingRowHeight)+"px");
     sheet.replace("@PrimaryPressed",PrimaryPressed);
     sheet.replace("@Control",Control); sheet.replace("@Pressed",Pressed);
     sheet.replace("@ArtworkSurface",ArtworkSurface);

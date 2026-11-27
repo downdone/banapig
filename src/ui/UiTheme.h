@@ -28,6 +28,15 @@ inline constexpr int RowStandard = 36;
 inline constexpr int RowControl = 32;
 inline constexpr int RowBar = 42;
 inline constexpr int MenuRowHeight = 28;
+static_assert(RowSection==24 && MenuRowHeight==28 && RowControl==32 && RowStandard==36 && RowBar==42,
+              "行高阶梯必须是 24/28/32/36/42");
+static_assert(MenuRowHeight==TableRow, "菜单与表格必须同为密集行 28");
+static_assert(RowStandard==design::ShadowrocketStyle::geometry.rowHeight &&
+              RowStandard==design::ShadowrocketStyle::geometry.settingRowHeight &&
+              RowStandard==design::ShadowrocketStyle::geometry.nodeRowHeight &&
+              RowStandard==design::ShadowrocketStyle::geometry.profileRowHeight,
+              "标准行别名必须与 geometry 一致");
+static_assert(RowControl==MinimumTarget && RowBar==TopbarHeight, "控件/顶栏别名必须与基础 token 一致");
 // 侧栏一级导航的徽标直径：4 网格、固定像素画布（不是图标档位，不得复用 icons）。
 inline constexpr int SidebarBadge = 24;
 // 间距只用 4 的倍数；1/2 仅用于 1px 描边与 hairline 补偿。

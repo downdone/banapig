@@ -43,6 +43,9 @@ SPACING = re.compile(
 FONT = re.compile(r"(?:->|\.)(setPointSizeF|setPointSize|setPixelSize)\(\s*(-?\d+(?:\.\d+)?)\s*\)")
 FONT_CONSTRUCT = re.compile(r"(?:->|\.)setFont\(\s*QFont\s*\(")
 FIXED = re.compile(r"->(setFixedWidth|setFixedHeight|setFixedSize)\(([^)]*)\)")
+# 行高阶梯外的残留值：只拦 30/34/38（旧夹缝值），内容区尺寸不在此列。
+MINIMUM_ROW = re.compile(r"->setMinimumHeight\(\s*(30|34|38)\s*\)")
+QSS_MINIMUM_ROW = re.compile(r"min-height:\s*(30|34|38)px")
 INT = re.compile(r"-?\d+")
 
 FONT_EXEMPT = {"UiTheme.cpp"}
@@ -129,11 +132,22 @@ def fixed_violations(files: dict[str, str]) -> Counter[str]:
             if all(value in allowed for value in values):
                 continue
             found[f"C3|{name}|{match.group(1)}|{','.join(str(value) for value in values)}"] += 1
+        for match in MINIMUM_ROW.finditer(text):
+            found[f"C3|{name}|setMinimumHeight|{match.group(1)}"] += 1
     return found
 
 
 QSS_TOKEN = re.compile(r"@[A-Za-z0-9_]+")
 REPLACE_TOKEN = re.compile(r'\.replace\("(@[A-Za-z0-9_]+)"')
+
+
+def qss_row_height_violations() -> Counter[str]:
+    """QSS 中残留的 30/34/38 行高（旧夹缝值）一律报错。"""
+    found: Counter[str] = Counter()
+    text = QSS_SOURCE.read_text(encoding="utf-8", errors="replace")
+    for match in QSS_MINIMUM_ROW.finditer(text):
+        found[f"C3Q|ShadowrocketStyleSheet.cpp|{match.group(1)}"] += 1
+    return found
 
 
 def qss_token_violations() -> Counter[str]:
@@ -156,6 +170,7 @@ def collect() -> Counter[str]:
     result.update(fixed_violations(files))
     result.update(qss_spacing_violations())
     result.update(qss_token_violations())
+    result.update(qss_row_height_violations())
     return result
 
 
@@ -244,6 +259,16 @@ def self_test() -> int:
         return 1
     if qss_token_violations():
         print("自检失败：真实 QSS 存在未替换 token")
+        return 1
+    # C3 行高残留：30/34/38 必须被拦住，token 表达不得误报。
+    if not MINIMUM_ROW.search("widget->setMinimumHeight(38);"):
+        print("自检失败：C3 未识别 setMinimumHeight 残留行高")
+        return 1
+    if MINIMUM_ROW.search("widget->setMinimumHeight(RowStandard);"):
+        print("自检失败：C3 误报 token 形式的行高")
+        return 1
+    if not QSS_MINIMUM_ROW.search("min-height: 34px;"):
+        print("自检失败：C3 未识别 QSS 残留行高")
         return 1
     print("UI component spec self-test: OK")
     return 0

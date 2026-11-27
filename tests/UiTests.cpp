@@ -4260,6 +4260,17 @@ private slots:
         controller.initialize(); QTRY_COMPARE(initialized.size(), 1);
         MainWindow window(&controller); window.resize(1040, 720); window.show();
         QCoreApplication::processEvents();
+        // 阶梯绝对值与单源校验：token 改动必须同时改测试与设计文档。
+        QCOMPARE(UiTheme::RowSection, 24);
+        QCOMPARE(UiTheme::MenuRowHeight, 28);
+        QCOMPARE(UiTheme::RowControl, 32);
+        QCOMPARE(UiTheme::RowStandard, 36);
+        QCOMPARE(UiTheme::RowBar, 42);
+        QVERIFY(UiTheme::RowSection < UiTheme::MenuRowHeight);
+        QVERIFY(UiTheme::MenuRowHeight < UiTheme::RowControl);
+        QVERIFY(UiTheme::RowControl < UiTheme::RowStandard);
+        QVERIFY(UiTheme::RowStandard < UiTheme::RowBar);
+        QCOMPARE(UiTheme::TableRow, UiTheme::MenuRowHeight);
         QMenu menu(&window); menu.setObjectName("rowHeightProbe");
         auto* plain = menu.addAction(QStringLiteral("规则模式 · 按配置规则分流"));
         auto* withIcon = menu.addAction(QStringLiteral("带图标"));

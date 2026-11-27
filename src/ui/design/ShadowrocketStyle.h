@@ -16,6 +16,9 @@ inline constexpr Radius radius{4, 8, 12, 16};
 inline constexpr Icons icons{14, 16, 18, 22};
 inline constexpr StatusMark statusMark{8, 12};
 inline constexpr SummaryCard summaryCard{92, 236, 12, 9, 32, 7, 32, 1, 4, 8};
+static_assert(geometry.controlHeight==32 && geometry.tableRow==28 && geometry.rowHeight==36 &&
+                  geometry.settingRowHeight==36 && geometry.nodeRowHeight==36 && geometry.profileRowHeight==36 &&
+                  geometry.topbarHeight==42, "行高阶梯必须为 24/28/32/36/42");
 static_assert(icons.small < icons.nav && icons.nav < icons.body && icons.body < icons.large,
               "图标尺寸必须递增");
 static_assert(radius.small < radius.control && radius.control < radius.menu &&

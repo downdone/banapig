@@ -33,7 +33,7 @@ QString templateStyleSheet() {
         QFrame#remoteProfileGroup, QFrame#localProfileGroup, QFrame#prototypeGroup { background: @Surface; border: @PanelBorder; border-radius: @RadiusMenu; }
         QLabel#remoteProfileHeading, QLabel#localProfileHeading, QLabel#prototypeSection { padding: 4px 12px 0px 12px; font-weight: 600; }
         QPushButton[prototypeRow="true"] { text-align: left; background: transparent; border: none; border-radius: 0; padding: 0; }
-        QPushButton[taskBack="true"] { background: @Control; color: @Ink; padding: 0; min-width: 30px; min-height: 30px; }
+        QPushButton[taskBack="true"] { background: @Control; color: @Ink; padding: 0; min-width: @ControlInnerHeight; min-height: @ControlInnerHeight; }
         QPushButton[taskBack="true"]:hover { background: @Hover; }
         QPushButton[backLink="true"] { background: transparent; border: none; color: @Brand; padding: @SpaceOpticalText 0; }
         QWidget#settingsSearchStrip { background: @Window; }
@@ -275,7 +275,7 @@ QFrame#nodeDetailsDrawer QScrollArea#drawerScroll { background: transparent; bor
 QFrame#nodeDetailsDrawer QWidget#drawerBody { background: transparent; }
         QLabel#drawerTitle { font-size: @SectionPoints; font-weight: 600; }
         QLabel#drawerSub { color: @Secondary; }
-        QWidget#drawerKeyValue { border-bottom: 1px solid @Separator; min-height: 38px; }
+        QWidget#drawerKeyValue { border-bottom: 1px solid @Separator; min-height: @RowStandard; }
         QLabel#drawerKey { color: @Secondary; }
     )");
 }

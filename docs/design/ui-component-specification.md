@@ -118,10 +118,10 @@
 |---|---|---|
 | 标准控件高 | `controlHeight=30` | 输入框、下拉、紧凑按钮 |
 | 可点击底线 | `UiTheme::MinimumTarget=32` | 独立图标按钮（触摸/键盘下限） |
-| 行高 | `rowHeight=34` | 控件行（横向） |
+| 行高 | `rowHeight=36` | 控件行（横向） |
 | 设置行 | `settingRowHeight=36` | `settingRow()` 行 |
 | 节点行 | `nodeRowHeight=36` | 列表行（委托绘制） |
-| 配置行 | `profileRowHeight=38` | 配置卡片行 |
+| 配置行 | `profileRowHeight=36` | 配置卡片行 |
 | 卡片高 | `nodeCardHeight=52` | 摘要卡 |
 | 顶栏 | `topbarHeight=42` | 顶栏 |
 | 侧栏 | `sidebarWidth=200`（窄 144/收起 60） | 侧栏 |
