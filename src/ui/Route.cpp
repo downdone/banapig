@@ -65,15 +65,24 @@ Route fromLegacyPage(int page) {
 
 bool isRoutableView(const Route& route) {
     if (route.area!=WorkspaceArea::Global && route.area!=WorkspaceArea::Proxy && route.area!=WorkspaceArea::Tunnel) return false;
-    if (route.area==WorkspaceArea::Proxy && route.view!=ViewIds::Home && route.view!=ViewIds::Data) return false;
-    if (route.area==WorkspaceArea::Tunnel && route.view!=ViewIds::Tunnel && route.view!=ViewIds::Data) return false;
+    // 工作区独立页（W1）：代理页只在代理/全局，隧道页只在隧道/全局。
+    const bool proxyPage = route.view==ViewIds::Home || route.view==ViewIds::Data || route.view==ViewIds::ProxyNodes ||
+        route.view==ViewIds::ProxyProfiles || route.view==ViewIds::ProxyConnections || route.view==ViewIds::ProxyTests ||
+        route.view==ViewIds::ProxyLogs;
+    const bool tunnelPage = route.view==ViewIds::Tunnel || route.view==ViewIds::Data || route.view==ViewIds::TunnelPeers ||
+        route.view==ViewIds::TunnelProfiles || route.view==ViewIds::TunnelLogs;
+    if (route.area==WorkspaceArea::Proxy && !proxyPage) return false;
+    if (route.area==WorkspaceArea::Tunnel && !tunnelPage) return false;
     if (route.area==WorkspaceArea::Tunnel && route.view==ViewIds::Data && route.tab!=int(ViewIds::DataTab::Traffic)
         && route.tab!=int(ViewIds::DataTab::Logs)) return false;
     if (route.view==ViewIds::Tunnel && route.area!=WorkspaceArea::Tunnel) return false;
     if (route.view == ViewIds::Home || route.view==ViewIds::Tunnel)
         return route.anchor == HomeAnchor::Control || route.anchor == HomeAnchor::Nodes;
     const bool known = route.view == ViewIds::Profiles || route.view == ViewIds::Rules
-        || route.view == ViewIds::Data || route.view == ViewIds::Settings || route.view==ViewIds::Overview;
+        || route.view == ViewIds::Data || route.view == ViewIds::Settings || route.view==ViewIds::Overview
+        || route.view==ViewIds::ProxyNodes || route.view==ViewIds::ProxyProfiles || route.view==ViewIds::ProxyConnections
+        || route.view==ViewIds::ProxyTests || route.view==ViewIds::ProxyLogs || route.view==ViewIds::TunnelPeers
+        || route.view==ViewIds::TunnelProfiles || route.view==ViewIds::TunnelLogs;
     if (!known) return false;
     if (route.tab >= 0 && route.tab >= ViewIds::DataTabCount) return false;
     return true;

@@ -2746,7 +2746,16 @@ private slots:
             workspaceRoute(WorkspaceArea::Proxy,WorkspacePage::Members),
             workspaceRoute(WorkspaceArea::Tunnel,WorkspacePage::Run),
             workspaceRoute(WorkspaceArea::Tunnel,WorkspacePage::Members),
-        };
+        
+        Route{ViewIds::ProxyNodes, kNoCategory, HomeAnchor::Control, -1, WorkspaceArea::Proxy},
+        Route{ViewIds::ProxyProfiles, kNoCategory, HomeAnchor::Control, -1, WorkspaceArea::Proxy},
+        Route{ViewIds::ProxyConnections, kNoCategory, HomeAnchor::Control, -1, WorkspaceArea::Proxy},
+        Route{ViewIds::ProxyTests, kNoCategory, HomeAnchor::Control, -1, WorkspaceArea::Proxy},
+        Route{ViewIds::ProxyLogs, kNoCategory, HomeAnchor::Control, -1, WorkspaceArea::Proxy},
+        Route{ViewIds::TunnelPeers, kNoCategory, HomeAnchor::Control, -1, WorkspaceArea::Tunnel},
+        Route{ViewIds::TunnelProfiles, kNoCategory, HomeAnchor::Control, -1, WorkspaceArea::Tunnel},
+        Route{ViewIds::TunnelLogs, kNoCategory, HomeAnchor::Control, -1, WorkspaceArea::Tunnel},
+};
         for (const auto& route:routes) {
             const auto key=routeKey(route);
             QVERIFY2(!key.isEmpty(),qPrintable(QString::number(route.view)));
@@ -3779,7 +3788,7 @@ private slots:
         // K1：视图编号只剩 0–4；旧入口 2 与越界编号都不是视图 ID，只能经 fromLegacyPage 解释。
         // 首页两种锚点都合法；旧编号 2 已被翻译成「首页 + 节点锚点」。
         QVERIFY(!isRoutableView(Route{ViewIds::Count,-1,HomeAnchor::Control}));
-        QVERIFY(!isRoutableView(Route{8,-1,HomeAnchor::Control})); QVERIFY(!isRoutableView(Route{-1,-1,HomeAnchor::Control}));
+        QVERIFY(!isRoutableView(Route{ViewIds::Count,-1,HomeAnchor::Control})); QVERIFY(!isRoutableView(Route{-1,-1,HomeAnchor::Control}));
         QVERIFY(isRoutableView(Route{ViewIds::Home,-1,HomeAnchor::Nodes}));
         QVERIFY(isRoutableView(fromLegacyPage(2))); QCOMPARE(fromLegacyPage(2).view, int(ViewIds::Home));
         QCOMPARE(fromLegacyPage(2).anchor, HomeAnchor::Nodes);
@@ -3790,7 +3799,7 @@ private slots:
         window.setPage(0); QCOMPARE(window.page(),0); QCOMPARE(window.currentRoute(),fromLegacyPage(0));
         window.navigate(Route{0,-1,HomeAnchor::Nodes}); QCOMPARE(window.page(),0); QCOMPARE(window.currentRoute().anchor,HomeAnchor::Nodes);
         // 非法路由被忽略，不改变当前路由。
-        window.navigate(Route{9,-1,HomeAnchor::Control}); QCOMPARE(window.page(),0); QCOMPARE(window.currentRoute().anchor,HomeAnchor::Nodes);
+        window.navigate(Route{ViewIds::Count,-1,HomeAnchor::Control}); QCOMPARE(window.page(),0); QCOMPARE(window.currentRoute().anchor,HomeAnchor::Nodes);
         // K1 修正：视图 2 现在是规则视图，navigate 不再按数字猜「首页节点」。
         // 旧编号 2 只能经 fromLegacyPage 归一化；直接给 Route{2} 就是规则页。
         window.navigate(Route{2,-1,HomeAnchor::Control}); QCOMPARE(window.currentRoute().view,int(ViewIds::Rules)); QCOMPARE(window.page(),3);

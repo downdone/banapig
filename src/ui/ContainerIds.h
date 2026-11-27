@@ -20,6 +20,14 @@ inline constexpr char Rules[] = "view:rules";
 inline constexpr char Data[] = "view:data";
 inline constexpr char Settings[] = "view:settings";
 inline constexpr char Tunnel[] = "view:tunnel";
+inline constexpr char ProxyNodes[] = "view:proxynodes";
+inline constexpr char ProxyProfiles[] = "view:proxyprofiles";
+inline constexpr char ProxyConnections[] = "view:proxyconnections";
+inline constexpr char ProxyTests[] = "view:proxytests";
+inline constexpr char ProxyLogs[] = "view:proxylogs";
+inline constexpr char TunnelPeers[] = "view:tunnelpeers";
+inline constexpr char TunnelProfiles[] = "view:tunnelprofiles";
+inline constexpr char TunnelLogs[] = "view:tunnellogs";
 
 // 代理 / 隧道工作区页面（与 Route.h 的 WorkspaceArea + WorkspacePage 对齐）。
 inline constexpr char ProxyRun[] = "proxy:run";

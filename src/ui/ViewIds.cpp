@@ -29,6 +29,15 @@ int toLegacy(int view, DataTab tab, int category) {
     case Profiles: return 1;
     case Rules:    return 3;
     case Settings: return 6;
+    // 新工作区页面回映到最接近的旧入口，供启动页/托盘整数入口兼容。
+    case ProxyNodes: return 2;
+    case ProxyProfiles: return 1;
+    case ProxyConnections: return 4;
+    case ProxyTests: return 7;
+    case ProxyLogs: return 5;
+    case TunnelPeers: return 6;
+    case TunnelProfiles: return 6;
+    case TunnelLogs: return 5;
     case Data:
         switch (tab) {
         case DataTab::Traffic:     return 4;
@@ -50,6 +59,14 @@ QString toKey(int view) {
     case Data:     return QStringLiteral("data");
     case Settings: return QStringLiteral("settings");
     case Tunnel:   return QStringLiteral("tunnel");
+    case ProxyNodes: return QStringLiteral("proxynodes");
+    case ProxyProfiles: return QStringLiteral("proxyprofiles");
+    case ProxyConnections: return QStringLiteral("proxyconnections");
+    case ProxyTests: return QStringLiteral("proxytests");
+    case ProxyLogs: return QStringLiteral("proxylogs");
+    case TunnelPeers: return QStringLiteral("tunnelpeers");
+    case TunnelProfiles: return QStringLiteral("tunnelprofiles");
+    case TunnelLogs: return QStringLiteral("tunnellogs");
     }
     return {};
 }
@@ -58,7 +75,15 @@ int fromKey(const QString& key) {
     static const QHash<QString,int> map{{QStringLiteral("home"),Home},{QStringLiteral("overview"),Overview},
                                         {QStringLiteral("profiles"),Profiles},{QStringLiteral("rules"),Rules},
                                         {QStringLiteral("data"),Data},{QStringLiteral("settings"),Settings},
-                                        {QStringLiteral("tunnel"),Tunnel}};
+                                        {QStringLiteral("tunnel"),Tunnel},
+                                        {QStringLiteral("proxynodes"),ProxyNodes},
+                                        {QStringLiteral("proxyprofiles"),ProxyProfiles},
+                                        {QStringLiteral("proxyconnections"),ProxyConnections},
+                                        {QStringLiteral("proxytests"),ProxyTests},
+                                        {QStringLiteral("proxylogs"),ProxyLogs},
+                                        {QStringLiteral("tunnelpeers"),TunnelPeers},
+                                        {QStringLiteral("tunnelprofiles"),TunnelProfiles},
+                                        {QStringLiteral("tunnellogs"),TunnelLogs}};
     return map.value(key, -1);
 }
 
@@ -71,6 +96,14 @@ QString title(int view) {
     case Rules:    return QStringLiteral("规则");
     case Overview: return QStringLiteral("总览");
     case Tunnel:   return QStringLiteral("隧道");
+    case ProxyNodes: return QStringLiteral("节点");
+    case ProxyProfiles: return QStringLiteral("代理配置");
+    case ProxyConnections: return QStringLiteral("连接");
+    case ProxyTests: return QStringLiteral("网站测试");
+    case ProxyLogs: return QStringLiteral("日志");
+    case TunnelPeers: return QStringLiteral("Peer");
+    case TunnelProfiles: return QStringLiteral("隧道配置");
+    case TunnelLogs: return QStringLiteral("日志");
     default:       return QStringLiteral("Mlash");
     }
 }
@@ -78,6 +111,14 @@ QString title(int view) {
 QString subtitle(int view) {
     switch (view) {
     case Home:     return QStringLiteral("代理控制与节点选择");
+    case ProxyNodes: return QStringLiteral("节点列表与测速");
+    case ProxyProfiles: return QStringLiteral("订阅与本地配置");
+    case ProxyConnections: return QStringLiteral("活动连接");
+    case ProxyTests: return QStringLiteral("网站连通性测试");
+    case ProxyLogs: return QStringLiteral("代理日志");
+    case TunnelPeers: return QStringLiteral("隧道 Peer 与握手");
+    case TunnelProfiles: return QStringLiteral("WireGuard 配置");
+    case TunnelLogs: return QStringLiteral("隧道日志");
     case Profiles: return QStringLiteral("配置与订阅管理");
     case Data:     return QStringLiteral("流量、连接与诊断");
     case Settings: return QStringLiteral("客户端偏好设置");

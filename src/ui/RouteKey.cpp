@@ -95,6 +95,12 @@ std::optional<Route> routeFromKey(QStringView key) {
         // Home 始终属于代理工作区；旧键 "view:home" / "view:home@nodes" 兼容读取。
         if (route.view == ViewIds::Home && route.area == WorkspaceArea::Global) route.area = WorkspaceArea::Proxy;
         if (route.view == ViewIds::Tunnel && route.area == WorkspaceArea::Global) route.area = WorkspaceArea::Tunnel;
+        // 工作区独立页：视图本身已隐含区域，无后缀时按视图恢复。
+        const bool proxyView = route.view==ViewIds::ProxyNodes || route.view==ViewIds::ProxyProfiles ||
+            route.view==ViewIds::ProxyConnections || route.view==ViewIds::ProxyTests || route.view==ViewIds::ProxyLogs;
+        const bool tunnelView = route.view==ViewIds::TunnelPeers || route.view==ViewIds::TunnelProfiles || route.view==ViewIds::TunnelLogs;
+        if (proxyView && route.area == WorkspaceArea::Global) route.area = WorkspaceArea::Proxy;
+        if (tunnelView && route.area == WorkspaceArea::Global) route.area = WorkspaceArea::Tunnel;
         if (!isRoutableView(route)) return std::nullopt;
         return route;
     }

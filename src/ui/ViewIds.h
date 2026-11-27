@@ -12,11 +12,20 @@ inline constexpr int Data = 3;
 inline constexpr int Settings = 4;
 inline constexpr int Overview = 5;
 inline constexpr int Tunnel = 6;
+// 工作区独立页面（2026-11-27 方案 W1）。Data 保留为影子视图直到 W3 末。
+inline constexpr int ProxyNodes = 7;
+inline constexpr int ProxyProfiles = 8;
+inline constexpr int ProxyConnections = 9;
+inline constexpr int ProxyTests = 10;
+inline constexpr int ProxyLogs = 11;
+inline constexpr int TunnelPeers = 12;
+inline constexpr int TunnelProfiles = 13;
+inline constexpr int TunnelLogs = 14;
 // 数据页的四个页签。顺序与原型一致：流量 / 连接 / 测试 / 日志。
 enum class DataTab { Traffic = 0, Connections = 1, Tests = 2, Logs = 3 };
 inline constexpr int DataTabCount = 4;
 
-inline constexpr int Count = 7;
+inline constexpr int Count = 15;
 
 // 旧入口 0–7 → 新视图 + 数据页签 + 分类。旧编号只在这里出现一次，用于持久化与快捷键兼容。
 struct LegacyTarget { int view; DataTab tab; int category; };

@@ -291,6 +291,22 @@ MainWindow::MainWindow(AppController* controller, QWidget* parent) : QMainWindow
     startupProbeMark("after_overview");
     auto* tunnelPageWidget = tunnelPage(); bindContainer(tunnelPageWidget, ContainerIds::Tunnel);
     pages_->addWidget(tunnelPageWidget);               // ViewIds::Tunnel
+    // W1：工作区独立页先占位，W2/W3 用真实页面替换；页序必须与视图号一致。
+    for (int view=ViewIds::ProxyNodes; view<=ViewIds::TunnelLogs; ++view) {
+        auto* placeholder=new QWidget; placeholder->setObjectName(QStringLiteral("pagePlaceholder%1").arg(view));
+        switch (view) {
+        case ViewIds::ProxyNodes: ui::bindContainer(placeholder, ContainerIds::ProxyNodes); break;
+        case ViewIds::ProxyProfiles: ui::bindContainer(placeholder, ContainerIds::ProxyProfiles); break;
+        case ViewIds::ProxyConnections: ui::bindContainer(placeholder, ContainerIds::ProxyConnections); break;
+        case ViewIds::ProxyTests: ui::bindContainer(placeholder, ContainerIds::ProxyTests); break;
+        case ViewIds::ProxyLogs: ui::bindContainer(placeholder, ContainerIds::ProxyLogs); break;
+        case ViewIds::TunnelPeers: ui::bindContainer(placeholder, ContainerIds::TunnelPeers); break;
+        case ViewIds::TunnelProfiles: ui::bindContainer(placeholder, ContainerIds::TunnelProfiles); break;
+        case ViewIds::TunnelLogs: ui::bindContainer(placeholder, ContainerIds::TunnelLogs); break;
+        default: break;
+        }
+        pages_->addWidget(placeholder);
+    }
     startupProbeMark("after_tunnel");
     // K6：「测试」槽位是 dataPage() 里占位的空 QWidget。直接 addWidget 会把它留在末位，
     // 删掉占位控件后索引又会前移，页签与面板随即错位；所以按占位的位置 insertWidget。
