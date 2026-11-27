@@ -2368,7 +2368,7 @@ private slots:
         const auto firstNav=navigation->visualItemRect(navigation->item(0));
         const auto secondNav=navigation->visualItemRect(navigation->item(1));
         QCOMPARE(navigation->count(),3);  // 设置改为左下角齿轮
-        QCOMPARE(firstNav.height(),38);
+        QCOMPARE(firstNav.height(),UiTheme::RowStandard);
         QCOMPARE(secondNav.x(),firstNav.x());
         QCOMPARE(secondNav.width(),firstNav.width());
         QVERIFY(firstNav.width()>=navigation->viewport()->width()-8);
@@ -2394,7 +2394,7 @@ private slots:
             preferences.textScale=scale;
             UiTheme::setPreferences(theme,scale);
             window.navigate(Route{ViewIds::Home});
-            QTRY_COMPARE(navigation->visualItemRect(navigation->item(0)).height(),38);
+            QTRY_COMPARE(navigation->visualItemRect(navigation->item(0)).height(),UiTheme::RowStandard);
             QVERIFY(!settingsNav->isChecked());
             QTest::mouseClick(settingsNav,Qt::LeftButton,Qt::NoModifier,QPoint(8,settingsNav->height()-3));
             QVERIFY(settingsNav->isChecked());
@@ -2415,7 +2415,7 @@ private slots:
         auto* searchStrip=window.findChild<QWidget*>("settingsSearchStrip");
         auto* locator=window.findChild<QWidget*>("settingsLocator");
         QVERIFY(locator->width()<=320);
-        QVERIFY(searchStrip->height()<=38);
+        QVERIFY(searchStrip->height()<=UiTheme::RowStandard);
         for (const auto* name:{"settingsAppearanceRow","settingsTextSizeRow","settingsWindowChromeRow"}) {
             auto* row=window.findChild<QPushButton*>(name);
             QVERIFY(row);

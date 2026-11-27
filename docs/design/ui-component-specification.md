@@ -110,7 +110,9 @@
 > 现有 token（2026-11-26 已落地）：`geometry.contentInset=16`、`contentTop=12`、`panelInset=12`、`panelGap=8`、`sidebarInset=12`、`sidebarGap=2`、`topbarHorizontalInset=16`、`topbarActionGap=4`。
 > 页面留白与侧栏内距已进入 4 网格；`Spacing1..Spacing6` 与 QSS `@Space1..@Space6` 已被广泛消费（S3 迁移完成）。
 
-### 1.4 尺寸与高度（`design::Geometry` 与派生）
+### 1.4 尺寸
+
+> 行高阶梯与归属见 [全局行高系统](row-height-system.md)：24 / 28 / 32 / 36 / 42。与高度（`design::Geometry` 与派生）
 
 | 角色 | token/值 | 用途 |
 |---|---|---|

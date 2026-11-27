@@ -4,12 +4,12 @@
 
 namespace mlash::design::ShadowrocketStyle {
 
-inline constexpr Geometry geometry{30,28,8,8, 16,12,12,200, 42,32,34,36, 36,38,52,350, 12,2,16,76,4, 64,120, 80,80,300, 360,480,280, 8,6,6};
+inline constexpr Geometry geometry{32,28,8,8, 16,12,12,200, 42,32,36,36, 36,36,52,350, 12,2,16,76,4, 64,120, 80,80,300, 360,480,280, 8,6,6};
 inline constexpr int narrowSidebarWidth=144;
 inline constexpr int minimumSidebarWindowWidth=840;
 inline constexpr int fullSidebarWindowWidth=1040;
 inline constexpr int collapsedSidebarWidth=60;
-inline constexpr int navigationRowHeight=38;
+inline constexpr int navigationRowHeight=36;
 // 光学补偿间距：非 4 网格但属于既有设计值，见 UiDesignTokens.h 的说明。
 inline constexpr OpticalSpacing opticalSpacing{1,3,5,6,7,10,35};
 inline constexpr Radius radius{4, 8, 12, 16};

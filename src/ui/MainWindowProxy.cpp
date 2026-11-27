@@ -29,7 +29,7 @@ QWidget* MainWindow::nodeSection() {
     auto* page = new QWidget; page->setObjectName("nodeSection"); auto* layout = new QVBoxLayout(page);
     layout->setContentsMargins(0, 0, 0, 0); layout->setSpacing(4);
     // 标题行（原型 01）：左「节点选择 + 计数」，右订阅选择 / 搜索 / 测速 / 更多。
-    auto* heading = new QWidget; heading->setObjectName("nodeHeading"); heading->setSizePolicy(QSizePolicy::Preferred,QSizePolicy::Fixed);
+    auto* heading = new QWidget; heading->setObjectName("nodeHeading"); heading->setFixedHeight(UiTheme::RowStandard); heading->setSizePolicy(QSizePolicy::Preferred,QSizePolicy::Fixed);
     auto* headingLayout = new QHBoxLayout(heading); headingLayout->setContentsMargins(UiTheme::SpacingHairline, 0, UiTheme::SpacingHairline, 0); headingLayout->setSpacing(8);
     nodeHeadingTitle_ = new QLabel("节点"); nodeHeadingTitle_->setObjectName("nodeHeadingTitle"); nodeHeadingTitle_->setSizePolicy(QSizePolicy::Preferred,QSizePolicy::Preferred);
     nodeCount_ = new QLabel; nodeCount_->setObjectName("nodeHeadingCount"); nodeCount_->setProperty("secondary", true);

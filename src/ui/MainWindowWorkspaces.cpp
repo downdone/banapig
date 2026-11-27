@@ -220,7 +220,7 @@ QWidget* MainWindow::workspaceNavigation() {
     groupTitle->setObjectName("workspaceGroupTitle");
     groupTitle->setProperty("secondary",true);
     groupTitle->setProperty("groupTitle",true);
-    groupTitle->setAccessibleName(QStringLiteral("工作区"));
+    groupTitle->setAccessibleName(QStringLiteral("工作区")); groupTitle->setFixedHeight(UiTheme::RowSection);
     layout->addWidget(groupTitle);
     workspaceSelector_=new WorkspaceSelector(box);
     workspaceSelector_->setObjectName("workspaceSelector");

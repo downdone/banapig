@@ -133,7 +133,7 @@ class ComboItemDelegate final : public QStyledItemDelegate {
 public:
     ComboItemDelegate(QComboBox* combo,QObject* parent):QStyledItemDelegate(parent),combo_(combo) {}
     QSize sizeHint(const QStyleOptionViewItem& option,const QModelIndex& index) const override {
-        auto size=QStyledItemDelegate::sizeHint(option,index); size.setHeight(qMax(26,option.fontMetrics.height()+10)); size.rwidth()+=28; return size;
+        auto size=QStyledItemDelegate::sizeHint(option,index); size.setHeight(UiTheme::MenuRowHeight); size.rwidth()+=28; return size;
     }
     void paint(QPainter* painter,const QStyleOptionViewItem& option,const QModelIndex& index) const override {
         QStyleOptionViewItem item=option; initStyleOption(&item,index); const auto rect=item.rect.adjusted(4,1,-4,-1);
