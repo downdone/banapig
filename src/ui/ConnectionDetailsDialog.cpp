@@ -198,11 +198,11 @@ void ConnectionDetailsInspector::addField(const QString& key, const QString& lab
                                   ? QStringLiteral("<br>显示已省略；复制取得完整原值。")
                                   : QStringLiteral(""))
                            + QStringLiteral("</qt>"));
-    auto* copy = new QToolButton;
+    auto* copy = new QToolButton; copy->setAccessibleName(QStringLiteral("复制字段"));
     copy->setObjectName(QStringLiteral("copyConnection_") + key);
     copy->setProperty("quiet", true);
     copy->setIcon(UiIcons::icon(UiIcons::Glyph::Copy));
-    copy->setAccessibleName(QStringLiteral("复制") + label);
+    copy->setAccessibleDescription(label);
     copy->setToolTip(QStringLiteral("复制完整原值"));
     copy->setEnabled(!value.isEmpty() && value != QStringLiteral("—"));
     // 抽屉长期存在：DPR 变化时必须重设已存的 QIcon 副本（与抽屉关闭按钮同一规则）。

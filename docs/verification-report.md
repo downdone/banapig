@@ -1,5 +1,11 @@
 # 验证报告
 
+## 双链路 UI/UX 接手设计版 1（2026-11-28）
+
+独立只读复核提出四项修订，已分别纳入设计第 3、4、7 节。复核者逐项回查修订后，确认端口归属、部分回滚、Peer 与前缀的同版本关联、跨工作区映射均有明确反例和退出判据，同意作为接手设计与验收基准。这四项的产品表现仍待候选版本验证。
+
+文档交付。按 ADR 0061、0063、工程原则、控件规范及 P2 结果核对[设计基准](design/dual-link-ui-ux-baseline.md)。覆盖两个全局常驻页、代理六页、隧道四页、运行规则二级页和六条含失败/返回路径的验收旅程。运行 `python scripts/check_docs.py`、`python scripts/check_document_privacy.py`，均为 0 findings。本次验证范围为文档；接手时对最终提交重新建立实现、原生和包内证据。
+
 ## 工作区页面重构 · W3/W4/W5（2026-11-28）
 
 - **W3**（`cc7c78e`、`c998c88`）：数据页拆为 `ProxyConnections / ProxyTests / ProxyLogs / TunnelLogs`

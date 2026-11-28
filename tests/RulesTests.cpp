@@ -1,3 +1,4 @@
+#include "UiTestHelpers.h"
 #include "TestPorts.h"
 #include "domain/Validation.h"
 #include <QTcpServer>
@@ -118,7 +119,7 @@ private slots:
         QSignalSpy initialized(&controller,&AppController::initialized); controller.initialize(); QTRY_COMPARE(initialized.size(),1);
         MainWindow window(&controller); window.resize(1000,700); window.show(); window.setPage(3); QCoreApplication::processEvents();
         QCOMPARE(window.currentRoute().view,int(ViewIds::Rules));
-        QVERIFY(window.findChild<QWidget*>("rulesReadOnlySurface")->isVisible());
+        QVERIFY(mlash::test::requireChild<QWidget>(&window,"rulesReadOnlySurface")->isVisible());
         auto* tabs=window.findChild<QTabWidget*>("rulesTabs"); QVERIFY(tabs);
         QCOMPARE(tabs->count(),2); QCOMPARE(tabs->tabText(1),QString("内核实际规则")); QCOMPARE(tabs->currentIndex(),1);
         QVERIFY(window.findChild<QTableView*>("activeRulesTable"));
@@ -169,7 +170,7 @@ private slots:
         const auto legacy=routeFromKey(QStringLiteral("view:rules")); QVERIFY(legacy.has_value()); QCOMPARE(int(legacy->view),int(ViewIds::Rules));
         window.navigate(*legacy); QCoreApplication::processEvents();
         QCOMPARE(window.currentRoute().view,int(ViewIds::Rules));
-        QVERIFY(window.findChild<QWidget*>("rulesReadOnlySurface")->isVisible());
+        QVERIFY(mlash::test::requireChild<QWidget>(&window,"rulesReadOnlySurface")->isVisible());
         // 启动页旧整数 3（规则）落到同一只读页。
         window.setPage(3); QCOMPARE(window.currentRoute().view,int(ViewIds::Rules));
         // 设置搜索「规则」也落只读页，不打开编辑覆盖层。
@@ -187,7 +188,7 @@ private slots:
         QTest::mouseClick(results->viewport(),Qt::LeftButton,{},results->visualItemRect(results->item(rulesRow)).center());
         QTRY_COMPARE(int(window.currentRoute().view),int(ViewIds::Rules));
         QVERIFY(!window.findChild<RuleOverlayDialog*>());
-        QVERIFY(window.findChild<QWidget*>("rulesReadOnlySurface")->isVisible());
+        QVERIFY(mlash::test::requireChild<QWidget>(&window,"rulesReadOnlySurface")->isVisible());
     }
     void readOnlyPageShowsKernelSourceAndUpdatedAt() {
         QTemporaryDir data; ReadOnlySeed seed(data.path(),source,settings(),"Kernel source"); QVERIFY(seed.ok);

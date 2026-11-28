@@ -40,10 +40,10 @@
 | `view:tunnellogs` | impl:tunnelLogEmptyState | impl:tunnelLogEmptyState | N/A:日志流无加载态 | impl:tunnelLogView | N/A:日志页无失败态 | impl:tunnelPauseLogs | impl:tunnelLogEmptyState | N/A:日志无过期态 | N/A:日志无草稿 | N/A:日志控件不随状态禁用 |
 | `settings:startup` | N/A:设置任务复用设置页 | N/A:同左 | N/A:同左 | impl:startupPage | N/A:同左 | N/A:同左 | N/A:同左 | N/A:同左 | impl:settingsDraftHint | impl:silentStart |
 | `settings:network` | N/A:设置任务复用设置页 | N/A:同左 | N/A:同左 | impl:mixedPort | N/A:同左 | N/A:同左 | N/A:同左 | N/A:同左 | impl:settingsDraftHint | impl:mixedPort |
-| `settings:engine` | N/A:设置任务复用设置页 | N/A:同左 | N/A:同左 | impl:coreLogLevel | N/A:同左 | N/A:同左 | impl:manageTunService | N/A:同左 | impl:settingsDraftHint | impl:coreLogLevel |
-| `settings:tools` | N/A:设置任务复用设置页 | N/A:同左 | N/A:同左 | impl:configureHotkeys | N/A:同左 | N/A:同左 | N/A:同左 | N/A:同左 | impl:settingsDraftHint | impl:configureHotkeys |
+| `settings:engine` | N/A:设置任务复用设置页 | N/A:同左 | N/A:同左 | impl:coreLogLevel | N/A:同左 | N/A:同左 | impl:settingsTunRow | N/A:同左 | impl:settingsDraftHint | impl:coreLogLevel |
+| `settings:tools` | N/A:设置任务复用设置页 | N/A:同左 | N/A:同左 | impl:settingsHotkeysRow | N/A:同左 | N/A:同左 | N/A:同左 | N/A:同左 | impl:settingsDraftHint | impl:settingsHotkeysRow |
 | `settings:backup` | impl:localBackupHint | N/A:同左 | N/A:同左 | impl:localBackupDialog | impl:remoteBackupHint | N/A:同左 | impl:restorePrerequisite | N/A:同左 | impl:settingsDraftHint | impl:restoreLocalBackup |
-| `settings:tun` | N/A:设置任务复用设置页 | N/A:同左 | N/A:同左 | impl:tunServiceDetails | impl:retryTunCleanup | N/A:同左 | impl:manageTunService | N/A:同左 | impl:tunEnabledDraft | impl:tunStrictRoute |
+| `settings:tun` | N/A:设置任务复用设置页 | N/A:同左 | N/A:同左 | impl:tunServiceDetails | impl:retryTunCleanup | N/A:同左 | impl:settingsTunRow | N/A:同左 | impl:tunEnabledDraft | impl:tunStrictRoute |
 | `settings:about` | N/A:设置任务复用设置页 | N/A:同左 | N/A:同左 | impl:aboutTask | N/A:同左 | N/A:同左 | N/A:同左 | impl:appUpdateDialog | N/A:同左 | N/A:只读展示 |
 | `settings:hotkeys` | impl:hotkeyScroll | N/A:同左 | N/A:同左 | impl:hotkeyScroll | impl:newRuleError | N/A:同左 | N/A:同左 | N/A:同左 | impl:settingsDraftHint | impl:hotkeyScroll |
 | `profile:source` | N/A:任务页无空态 | N/A:任务页无筛选 | N/A:任务页无加载态 | impl:profileEditSource | impl:profileEditName | N/A:任务页无取消 | N/A:任务页无权限态 | impl:profileAutoUpdate | impl:profileEditName | impl:profileUpdateHours |

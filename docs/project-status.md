@@ -1,5 +1,9 @@
 # 项目状态
 
+## 双链路 UI/UX 接手设计
+
+已完成[接手设计版 1](design/dual-link-ui-ux-baseline.md)。两工作区与维护任务已有页面归属、状态语义、六条旅程及分片验收。后续由接手负责人核验本批最终提交和候选包。待验项由 domain/app 核对跨表面链路状态、app/ui 核对同类迟到回执与对象身份、ui 核对跨页返回与呈现；退出判据见基准第七节。
+
 ## 整改进行中（样板间）
 
 按[架构优化项清单](design/architecture-optimization-program.md)的层级顺序整改，用户已授权并行切片；每片仍须独立过门禁并在[验证报告](verification-report.md)留痕。
