@@ -34,9 +34,9 @@ namespace mlash {
 // 保存时由 Controller 比对；期间任何其他窗口先写入都会以「其他窗口」冲突被拒绝，
 // 本窗口保留草稿并显示原因，绝不会把旧快照覆盖到新版本上。
 RuleOverlayDialog::RuleOverlayDialog(AppController* controller, const QString& profileId, QWidget* parent,const QJsonObject& draft) : TaskDialog(parent), controller_(controller), id_(profileId) {
-    setAttribute(Qt::WA_DeleteOnClose); setObjectName("ruleOverlayDialog"); setWindowTitle("规则编辑"); setAccessibleName("规则编辑（唯一写入口）"); resize(1040,650);
+    setAttribute(Qt::WA_DeleteOnClose); setObjectName("ruleOverlayDialog"); setWindowTitle("分流规则"); setAccessibleName("分流规则编辑（唯一写入口）"); resize(1040,650);
     Profile profile; for (const auto& item : controller_->profiles()) if (item.id == id_) profile = item; savedDisabled_ = profile.disabledRules;
-    savedPrepend_=profile.customRules; savedAppend_=profile.appendRules; expected_=RuleDraft::snapshot(profile); setWindowTitle("规则编辑 · "+profile.name);
+    savedPrepend_=profile.customRules; savedAppend_=profile.appendRules; expected_=RuleDraft::snapshot(profile); setWindowTitle("分流规则 · "+profile.name);
     if (draft.contains("expected")) expected_=draft.value("expected").toObject();
     providerEdits_=savedProviderEdits_=profile.ruleProviderEdits;
     auto initial=profile.customRules; if (draft.value("prepend").isArray()&&draft.value("prepend").toArray().size()<=256) { initial.clear(); for (const auto& rule:draft.value("prepend").toArray()) initial.append(rule.toString()); }

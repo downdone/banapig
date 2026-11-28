@@ -1685,10 +1685,10 @@ private slots:
         QVERIFY(mlash::test::requireChild<QToolButton>(&window,"workspaceRun")->isChecked());
         QVERIFY(!mlash::test::requireChild<QToolButton>(&window,"workspaceMembers")->isChecked());
         QVERIFY(!settingsNav->isChecked());
-        // 代理工作区六项、位置固定（运行/节点/代理配置/连接/网站测试/日志）。
+        // 代理工作区六项、位置固定（运行/节点与组/代理配置/连接/网站测试/日志）。
         QCOMPARE(visiblePages(),QStringList({"workspaceRun","workspaceMembers","workspaceProfiles",
             "workspaceConnections","workspaceTests","workspaceLogs"}));
-        QCOMPARE(pageLabels(),QStringList({"运行","节点","代理配置","连接","网站测试","日志"}));
+        QCOMPARE(pageLabels(),QStringList({"运行","节点与组","代理配置","连接","网站测试","日志"}));
         // 图标档位：分段器与页面项统一 16，设置齿轮保持 18。
         for (const auto* name:{"proxyWorkspaceChoice","tunnelWorkspaceChoice","workspaceRun","workspaceMembers",
                                "workspaceProfiles","workspaceConnections","workspaceTests","workspaceLogs"}) {
@@ -5533,6 +5533,10 @@ private slots:
         MainWindow window(&controller); window.resize(1040,720); window.show();
         auto* stack=mlash::test::requireChild<QStackedWidget>(&window,"mainPages");
         // 代理工作区 slot1：落到独立节点页，节点区归该页所有。
+        // P5 命名收敛：同一页在侧栏与配置右键里只有一个名字（「节点与组」），不再三套叫法并存。
+        auto* membersButton=mlash::test::requireChild<QToolButton>(&window,"workspaceMembers");
+        QCOMPARE(membersButton->text(),QStringLiteral("节点与组"));
+        QCOMPARE(membersButton->accessibleName(),membersButton->text());
         mlash::test::requireChild<QToolButton>(&window,"proxyWorkspaceChoice")->click();
         mlash::test::requireChild<QToolButton>(&window,"workspaceMembers")->click();
         QCoreApplication::processEvents();

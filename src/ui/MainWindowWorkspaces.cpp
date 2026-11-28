@@ -228,7 +228,7 @@ QString workspacePageLabel(WorkspaceArea area,int slot) {
     const bool tunnel=area==WorkspaceArea::Tunnel;
     switch (slot) {
     case 0: return QStringLiteral("运行");
-    case 1: return tunnel?QStringLiteral("Peer"):QStringLiteral("节点");
+    case 1: return tunnel?QStringLiteral("Peer"):QStringLiteral("节点与组");
     case 2: return tunnel?QStringLiteral("隧道配置"):QStringLiteral("代理配置");
     case 3: return QStringLiteral("连接");
     case 4: return QStringLiteral("网站测试");
