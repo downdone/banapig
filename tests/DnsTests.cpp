@@ -88,6 +88,17 @@ private slots:
         QTemporaryDir data; auto platform=std::make_shared<DnsPlatform>(); ProfileStore store(data.path(),platform); QVERIFY(store.load().result.ok); Profile p; p.id=newId(); p.sourceType="file"; p.name="Private"; auto prepared=store.prepare(p,base+"dns: {enable: true, nameserver: ['https://user:password@dns.example/query?token=secret']}\n",settings(),19090,QString(64,'a')); QVERIFY(prepared.result.ok); QVERIFY(store.save(settings(),{prepared.profile}).ok);
         AppController c(data.path(),true,nullptr,platform); QSignalSpy initialized(&c,&AppController::initialized),finished(&c,&AppController::operationFinished); c.initialize(); QTRY_COMPARE(initialized.size(),1); QPointer<DnsDialog> dialog=new DnsDialog(&c,p.id); dialog->show(); auto* preview=dialog->findChild<QPlainTextEdit*>("sourceDnsPreview"); QTRY_VERIFY(preview->toPlainText().contains("dns.example")); QVERIFY(!preview->toPlainText().contains("password")); QVERIFY(!preview->toPlainText().contains("secret")); auto* save=dialog->findChild<QPushButton*>("saveDnsOverride"); QVERIFY(!save->isEnabled()); QVERIFY(!dialog->findChild<QPushButton*>("queryDns")->isEnabled()); auto* editor=dialog->findChild<QPlainTextEdit*>("dnsOverrideEditor"); dialog->findChild<QCheckBox*>("dnsOverrideEnabled")->setChecked(true); editor->setPlainText("listen: :53"); QTRY_VERIFY(save->isEnabled()); save->click(); QTRY_COMPARE(finished.size(),1); QVERIFY(!finished[0][0].toBool()); QVERIFY(dialog); QCOMPARE(editor->toPlainText(),QString("listen: :53")); dialog->findChild<QPushButton*>("resetDnsOverride")->click(); QVERIFY(!save->isEnabled()); dialog->reject(); QTRY_VERIFY(dialog.isNull()); QVERIFY(!c.profiles()[0].dnsOverrideEnabled); QCOMPARE(platform->writes,0);
     }
+    // P1.1b：无关操作结束不认领本次 DNS 覆盖保存。
+    void dialogClaimIgnoresUnrelatedOperationFinished() {
+        QTemporaryDir data; auto platform=std::make_shared<DnsPlatform>(); ProfileStore store(data.path(),platform); QVERIFY(store.load().result.ok); Profile p; p.id=newId(); p.sourceType="file"; p.name="Claim"; auto prepared=store.prepare(p,base+"dns: {enable: true, nameserver: ['127.0.0.1:5353']}\n",settings(),19090,QString(64,'a')); QVERIFY(prepared.result.ok); QVERIFY(store.save(settings(),{prepared.profile}).ok);
+        AppController c(data.path(),true,nullptr,platform); QSignalSpy initialized(&c,&AppController::initialized),finished(&c,&AppController::operationFinished); c.initialize(); QTRY_COMPARE(initialized.size(),1);
+        QPointer<DnsDialog> dialog=new DnsDialog(&c,p.id); dialog->show(); auto* save=dialog->findChild<QPushButton*>("saveDnsOverride"); auto* editor=dialog->findChild<QPlainTextEdit*>("dnsOverrideEditor");
+        dialog->findChild<QCheckBox*>("dnsOverrideEnabled")->setChecked(true); editor->setPlainText("ipv6: false"); QTRY_VERIFY(save->isEnabled());
+        save->click();
+        emit c.operationFinished(false,"无关操作",OperationId::CoreUpdate);
+        QVERIFY(dialog); QVERIFY(!save->isEnabled()); QCOMPARE(finished.size(),1); QVERIFY(!finished[0][0].toBool());
+        QTRY_VERIFY(dialog.isNull()); QTRY_COMPARE(finished.size(),2); QVERIFY(finished[1][0].toBool());
+    }
 };
 QTEST_MAIN(DnsTests)
 #include "DnsTests.moc"

@@ -9,6 +9,7 @@
 #include "ui/MenuPushButton.h"
 #include "ui/YamlFormEditor.h"
 #include "ui/TunDialog.h"
+#include "ui/OperationClaim.h"
 #include "ui/ElidedLabel.h"
 #include "ui/ImportDialog.h"
 #include "ui/DialogDraftGuard.h"
@@ -5006,6 +5007,26 @@ private slots:
         QCOMPARE(tunnelSearch->text(),QString("tunnel"));
         QTRY_VERIFY(proxyView->toPlainText().contains("proxy source line"));
         QSignalSpy exited(&controller,&AppController::exitReady); controller.requestExit(); QTRY_COMPARE(exited.size(),1);
+    }
+    // P1.1b：对话框只兑现自己提交时记下的 OperationId；无关操作结束不得触发回调。
+    void operationClaimOnlyAdmitsItsOwnOperation() {
+        QObject context,other; int calls=0; bool lastOk=false; QString lastMessage;
+        OperationClaim claim(OperationId::CoreUpdate,&context,[&](bool ok,const QString& message) { ++calls; lastOk=ok; lastMessage=message; });
+        QVERIFY(claim.active());
+        QVERIFY(!claim.onFinished(true,"其它操作",OperationId::ProfileActivate));
+        QCOMPARE(calls,0); QVERIFY(claim.active());
+        QVERIFY(claim.onFinished(false,"自己的结果",OperationId::CoreUpdate));
+        QCOMPARE(calls,1); QVERIFY(!lastOk); QCOMPARE(lastMessage,QString("自己的结果")); QVERIFY(!claim.active());
+        QVERIFY(!claim.onFinished(true,"重复结果",OperationId::CoreUpdate)); QCOMPARE(calls,1);
+        // 提交命令未标注归属时只接受无归属结果，仍拒绝其它操作带明确 id 的结果。
+        claim.arm(OperationId::Unspecified,&context);
+        QVERIFY(!claim.onFinished(true,"带归属",OperationId::SettingsApply)); QCOMPARE(calls,1);
+        QVERIFY(claim.onFinished(true,"无归属",OperationId::Unspecified)); QCOMPARE(calls,2); QVERIFY(lastOk);
+        // 上下文销毁（对话框关闭/嵌入任务移除）后自动失效。
+        auto* temporary=new QObject; claim.arm(OperationId::Backup,temporary); QVERIFY(claim.active());
+        delete temporary; QVERIFY(!claim.active()); QVERIFY(!claim.onFinished(true,"销毁后",OperationId::Backup)); QCOMPARE(calls,2);
+        // finished 时显式 disarm 之后不再兑现。
+        claim.arm(OperationId::Restore,&other); claim.disarm(); QVERIFY(!claim.onFinished(true,"关闭后",OperationId::Restore)); QCOMPARE(calls,2);
     }
 };
 QTEST_MAIN(UiTests)

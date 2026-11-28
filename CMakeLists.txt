@@ -117,6 +117,7 @@ add_library(mlash_ui STATIC src/ui/LinkHelpers.h src/ui/LinkHelpers.cpp src/ui/P
     src/ui/ConnectionDetailsDialog.h src/ui/ConnectionDetailsDialog.cpp src/ui/ProviderDefinitionDialog.cpp src/ui/ProviderPolicyDialog.cpp
     src/ui/TaskWorkspace.h src/ui/TaskWorkspace.cpp
     src/ui/DialogDraftGuard.h src/ui/DialogDraftGuard.cpp
+    src/ui/OperationClaim.h src/ui/OperationClaim.cpp
     src/ui/ProfileChangesDialog.h src/ui/ProfileChangesDialog.cpp
     src/ui/TunDialog.h src/ui/TunDialog.cpp
     src/ui/BackupDialog.h src/ui/BackupDialog.cpp src/ui/LocalBackupDialog.h src/ui/LocalBackupDialog.cpp
@@ -365,6 +366,8 @@ add_executable(mlash_tests tests/EngineTests.cpp tests/MockHttp.h tests/MockHttp
     # 用 RESOURCE_LOCK 串行化，而不是放宽断言。
     # DPI 用例已拆到独立的 dpi_components（1.5 缩放）（离屏无法真实换屏；档位过渡由 test-only 覆盖点制造）。
     set_tests_properties(ui_components PROPERTIES TIMEOUT 120 ENVIRONMENT "QT_QPA_PLATFORM=offscreen" RESOURCE_LOCK system_clipboard)
+    add_test(NAME operation_claim COMMAND mlash_ui_tests operationClaimOnlyAdmitsItsOwnOperation -o "${CMAKE_BINARY_DIR}/operation-claim.xml,xml")
+    set_tests_properties(operation_claim PROPERTIES TIMEOUT 30 ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
     add_test(NAME status_bar_tests COMMAND mlash_ui_tests persistentStatusBarDoesNotMovePages readOnlyAlarmKeepsFailureDetails statusCoversEveryFactKind -o "${CMAKE_BINARY_DIR}/status-bar-tests.xml,xml")
     # P4.1 反馈路由：页面级结果不进状态栏、告警与最近操作两段并存、归属表逐条固定。
     add_test(NAME feedback_routing_tests COMMAND mlash_ui_tests rulesNextStepAlwaysReturnsToItsProfile operationResultsGoToTheirOwnPage feedbackTargetsStayExplicit -o "${CMAKE_BINARY_DIR}/feedback-routing-tests.xml,xml")

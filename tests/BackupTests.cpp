@@ -232,6 +232,19 @@ private slots:
         QVERIFY(finished.last()[0].toBool());          // 任务照常完成，未被中止
         QVERIFY(QFile::exists(target.path() + "/closing.mlashbackup"));
     }
+    // P1.1b：无关操作结束不认领本次备份创建。
+    void dialogClaimIgnoresUnrelatedOperationFinished() {
+        QTemporaryDir data, target; auto platform = std::make_shared<BackupPlatform>(); ProfileStore source(data.path(), platform); QVERIFY(source.load().result.ok);
+        AppController controller(target.path(), true, nullptr, platform); QSignalSpy initialized(&controller, &AppController::initialized), finished(&controller, &AppController::operationFinished); controller.initialize(); QTRY_COMPARE(initialized.size(), 1);
+        const auto path = target.path() + "/claim.mlashbackup"; QPointer<BackupDialog> dialog = new BackupDialog(&controller, false); dialog->show();
+        dialog->findChild<QLineEdit*>("backupPath")->setText(path); dialog->findChild<QLineEdit*>("backupPassword")->setText("fixture-password"); dialog->findChild<QLineEdit*>("backupPasswordConfirm")->setText("fixture-password");
+        QTRY_VERIFY(dialog->findChild<QPushButton*>("submitBackup")->isEnabled()); dialog->findChild<QPushButton*>("submitBackup")->click();
+        emit controller.operationFinished(true, "无关操作", OperationId::CoreUpdate);
+        QVERIFY(dialog);                                   // 无关结果不关闭对话框
+        QVERIFY(!dialog->findChild<QPushButton*>("submitBackup")->isEnabled());
+        QTRY_VERIFY(dialog.isNull());                      // 真正的导出结果才被认领
+        QTRY_COMPARE_WITH_TIMEOUT(finished.size(), 2, 15000); QVERIFY(finished[1][0].toBool()); QVERIFY(QFile::exists(path)); QCOMPARE(platform->writes, 0);
+    }
 };
 QTEST_MAIN(BackupTests)
 #include "BackupTests.moc"

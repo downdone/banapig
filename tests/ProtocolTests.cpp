@@ -43,6 +43,18 @@ private slots:
         const auto native=testIsolatedProtocolRegistry(); QVERIFY2(native.ok,qUtf8Printable(native.error));
 #endif
     }
+    // P1.1b：无关操作结束不认领本次关联写入。
+    void dialogClaimIgnoresUnrelatedOperationFinished() {
+        QTemporaryDir data; auto platform=std::make_shared<ProtocolPlatform>(); AppController c(data.path(),true,nullptr,platform); QSignalSpy init(&c,&AppController::initialized); c.initialize(); QTRY_COMPARE(init.size(),1);
+        QPointer<ProtocolSettingsDialog> dialog=new ProtocolSettingsDialog(&c); dialog->show(); auto* enable=dialog->findChild<QPushButton*>("enableUrlProtocol"); QTRY_VERIFY(enable->isEnabled());
+        enable->click();
+        QVERIFY(!enable->isEnabled());
+        emit c.operationFinished(true,"无关操作",OperationId::CoreUpdate);
+        QVERIFY(!enable->isEnabled());
+        QVERIFY(dialog->isVisible());
+        QTRY_VERIFY(dialog->findChild<QPushButton*>("disableUrlProtocol")->isEnabled()); QCOMPARE(platform->associations,1);
+        dialog->reject(); QTRY_VERIFY(dialog.isNull()); QCOMPARE(platform->writes,0);
+    }
 };
 QTEST_MAIN(ProtocolTests)
 #include "ProtocolTests.moc"
