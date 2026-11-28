@@ -6,8 +6,8 @@
   2. 容器标识必须来自 `src/ui/ContainerIds.h` 的登记值，或显式写 `infra`（非界面能力）。
   3. 每个登记容器要么被至少一个功能引用，要么列入 RESERVED 并写明原因。两侧都不占的容器视为孤儿。
   4. RESERVED 中的容器一旦被功能引用，必须从 RESERVED 删除。
-  5. 功能不得映射到 RETIRED 容器（view:data / data:*，W3 已退役），也不得新映射到
-     待迁移旧容器（view:profiles，P2.4 后只作旧键别名）。存量旧映射登记在
+  5. 功能不得映射到 RETIRED 容器（view:data / data:*，以及只作旧键别名的
+     view:profiles），也不得新映射到待迁移旧容器。存量旧映射登记在
      `tests/feature_outline_pending.txt`（PENDING 棘轮：只减不增）。
 
 用法：
@@ -265,19 +265,23 @@ def self_test() -> int:
         print(f"self-test: 基线外的退役映射未被拦下：{problems}", file=sys.stderr)
         return 1
 
-    # 待迁移旧容器（view:profiles）同规则：新映射报错，存量入基线后放行。
-    migrate_registry = registry + 'inline constexpr char P[] = "view:profiles";\n'
-    migrate_views = views + "inline constexpr int Profiles = 1;\n"
-    migrate = ("| F-1 | x |\n| F-2 | y |\n\n## 主容器映射\n\n| 功能 | 主容器 |\n|---|---|\n"
-               "| F-1 | `view:profiles` |\n| F-2 | `view:a` |\n")
-    problems, _ = check(migrate_registry, migrate, migrate_views, reserved={})
-    if not any("待迁移旧容器" in item for item in problems):
-        print(f"self-test: 未拦下待迁移旧容器映射：{problems}", file=sys.stderr)
+    # 旧键别名（view:profiles）已随影子配置页退役：新映射按退役容器报错，
+    # 文案以 taxonomy 的当前分类为准；存量映射入基线后放行并记为 PENDING。
+    alias_registry = registry + 'inline constexpr char P[] = "view:profiles";\n'
+    alias_views = views + "inline constexpr int Profiles = 1;\n"
+    alias = ("| F-1 | x |\n| F-2 | y |\n\n## 主容器映射\n\n| 功能 | 主容器 |\n|---|---|\n"
+             "| F-1 | `view:profiles` |\n| F-2 | `view:a` |\n")
+    problems, hits = check(alias_registry, alias, alias_views, reserved={})
+    if not any("F-1" in item and "退役容器 view:profiles" in item for item in problems):
+        print(f"self-test: 未拦下退役别名容器映射：{problems}", file=sys.stderr)
         return 1
-    problems, hits = check(migrate_registry, migrate, migrate_views, reserved={},
-                           pending={"F-1|view:profiles": "P2.4 待迁移"})
+    if hits:
+        print("self-test: 无基线时仍判 PENDING", file=sys.stderr)
+        return 1
+    problems, hits = check(alias_registry, alias, alias_views, reserved={},
+                           pending={"F-1|view:profiles": "旧键别名待迁移"})
     if problems or hits != ["F-1|view:profiles"]:
-        print(f"self-test: 待迁移基线未生效：{problems}", file=sys.stderr)
+        print(f"self-test: 退役别名基线未生效：{problems} hits={hits}", file=sys.stderr)
         return 1
 
     # 基线只减不增：映射消失后条目必须删除；无基线时不得误报。
