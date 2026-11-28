@@ -167,8 +167,18 @@ QWidget* MainWindow::nodeSection() {
     nodeFavoritesOnly_ = new QCheckBox("仅收藏"); nodeFavoritesOnly_->setObjectName("nodeFavoritesOnly");
     for (auto* field:QList<QWidget*>{nodeRegion_, nodeProtocol_, nodeHealth_, nodeMaximum_, nodeFavoritesOnly_}) filterPanel->addField(field);
     connect(filterAction,&QAction::triggered,filterPanel,[filterPanel,tools] { QTimer::singleShot(0,filterPanel,[filterPanel,tools] { filterPanel->openBelow(tools); }); });
-    for (auto* field:{nodeRegion_,nodeProtocol_,nodeHealth_,nodeMaximum_}) connect(field,&QComboBox::currentIndexChanged,this,&MainWindow::applyNodeFilters);
-    connect(nodeFavoritesOnly_,&QCheckBox::toggled,this,&MainWindow::applyNodeFilters);
+    for (auto* field:{nodeRegion_,nodeProtocol_,nodeHealth_,nodeMaximum_})
+        connect(field,&QComboBox::currentIndexChanged,this,[this,filterPanel](int) { filterPanel->clearNotice(); applyNodeFilters(); });
+    connect(nodeFavoritesOnly_,&QCheckBox::toggled,this,[this,filterPanel](bool) { filterPanel->clearNotice(); applyNodeFilters(); });
+    // P2.7：弹层内唯一的重置入口；与逐项修改走同一条 applyNodeFilters 路径。
+    auto* resetFilters=filterPanel->addFooterAction("重置筛选","resetNodeFilters");
+    connect(resetFilters,&QPushButton::clicked,this,[this,filterPanel] {
+        filterPanel->clearNotice();
+        const QSignalBlocker b1(nodeRegion_),b2(nodeProtocol_),b3(nodeHealth_),b4(nodeMaximum_),b5(nodeFavoritesOnly_);
+        nodeRegion_->setCurrentIndex(0); nodeProtocol_->setCurrentIndex(0);
+        nodeHealth_->setCurrentIndex(0); nodeMaximum_->setCurrentIndex(0); nodeFavoritesOnly_->setChecked(false);
+        applyNodeFilters();
+    });
     auto* viewMenu = more->addMenu("显示方式"); viewMenu->setObjectName("nodeViewMenu");
     for (const auto& item:QList<QPair<QString,int>>{{"行列表",0},{"卡片",1}}) {
         auto* action = viewMenu->addAction(item.first); action->setCheckable(true); action->setChecked(item.second==0);
@@ -391,16 +401,24 @@ void MainWindow::updateGroup() {
             for (int i=0;i<values.size();++i) if (combo->itemData(i+1).toString()!=values[i]) return false;
             return true;
         };
+        // P2.7：失效筛选值不再静默回落——回落必须留下可见归因，否则用户以为筛选仍然生效。
+        QStringList dropped;
         if (!matches(nodeRegion_,regionList)) {
             nodeRegion_->clear(); nodeRegion_->addItem("全部地区","");
             for (const auto& code:regionList) nodeRegion_->addItem(NodePresentation::icon(code),NodePresentation::location(code).label+" ("+code+")",code);
-            nodeRegion_->setCurrentIndex(qMax(0,nodeRegion_->findData(oldRegion)));
+            const int index=nodeRegion_->findData(oldRegion);
+            nodeRegion_->setCurrentIndex(qMax(0,index));
+            if (!oldRegion.isEmpty() && index<0) dropped.append("地区 "+oldRegion);
         }
         if (!matches(nodeProtocol_,protocolList)) {
             nodeProtocol_->clear(); nodeProtocol_->addItem("全部协议","");
             for (const auto& type:protocolList) nodeProtocol_->addItem(type,type);
-            nodeProtocol_->setCurrentIndex(qMax(0,nodeProtocol_->findData(oldProtocol)));
+            const int index=nodeProtocol_->findData(oldProtocol);
+            nodeProtocol_->setCurrentIndex(qMax(0,index));
+            if (!oldProtocol.isEmpty() && index<0) dropped.append("协议 "+oldProtocol);
         }
+        if (auto* panel=findChild<QWidget*>("nodeFilterPopup"))
+            if (!dropped.isEmpty()) static_cast<NodeFilterPopup*>(panel)->reportDroppedFilters(dropped);
     }
     // 组类型决定整段归到「手动选择」还是「自动策略组」（原型 01 的两个分组）。
     nodeRows_->setGroupContext(group,object.value("now").toString());

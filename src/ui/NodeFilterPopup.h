@@ -1,94 +1,88 @@
 #pragma once
 
-#include "WindowUiFactories.h"
+#include "PopupShell.h"
 #include "UiTheme.h"
-#include <QGuiApplication>
-#include <QKeyEvent>
+#include "WindowUiFactories.h"
 #include <QLabel>
-#include <QPainter>
-#include <QPointer>
-#include <QScreen>
+#include <QPushButton>
 #include <QVBoxLayout>
-#include <QWidget>
 
 namespace mlash {
 
 // Persistent controls in a transient surface: hiding the popup never resets filters.
-class NodeFilterPopup final : public QWidget {
+// P2.7：壳统一 Esc/外点/焦点；这里只补两条被复核指出的行为：
+// - 页脚「重置筛选」是唯一的重置入口（不再只能逐项手动改回）。
+// - 失效的筛选值不再静默回落到「全部」，而是在弹层内留下可见归因。
+class NodeFilterPopup final : public PopupShell {
 public:
-    explicit NodeFilterPopup(QWidget* anchor)
-        : QWidget(anchor, Qt::Popup | Qt::FramelessWindowHint | Qt::NoDropShadowWindowHint), anchor_(anchor) {
+    explicit NodeFilterPopup(QWidget* anchor) : PopupShell(anchor) {
         setObjectName("nodeFilterPopup");
-        setAttribute(Qt::WA_TranslucentBackground);
-        auto* layout = new QVBoxLayout(this);
-        WindowParts::popupInsets(layout); 
-        layout->setSpacing(UiTheme::InlineGap1);
         auto* heading = new QLabel("筛选节点", this);
         heading->setProperty("secondary", true);
-        layout->addWidget(heading);
+        body()->addWidget(heading);
+        notice_ = new QLabel(this);
+        notice_->setObjectName("nodeFilterNotice");
+        notice_->setProperty("secondary", true);
+        notice_->setWordWrap(true);
+        notice_->setTextFormat(Qt::PlainText);
+        notice_->hide();
+        body()->addWidget(notice_);
+        footerHost_ = new QWidget(this);
+        footer_ = new QVBoxLayout(footerHost_);
+        footer_->setContentsMargins(0, 0, 0, 0);
+        footer_->setSpacing(UiTheme::SpacingHairline);
+        body()->addWidget(footerHost_);
     }
 
-    void addField(QWidget* field) { layout()->addWidget(field); field->installEventFilter(this); }
+    // 字段按加入顺序排在标题之后、页脚之前；首个字段就是打开后的焦点目标。
+    void addField(QWidget* field) {
+        if (!field) return;
+        body()->insertWidget(body()->count() - 1, field);
+        if (!focusTarget()) setFocusTarget(field);
+    }
 
-    void openBelow(QWidget* anchor) {
-        if (!anchor || !anchor->isVisible()) return;
-        auto* host=anchor->window();
-        if (host_ != host) {
-            if (host_) host_->removeEventFilter(this);
-            host_=host;
-            if (host_) host_->installEventFilter(this);
+    QPushButton* addFooterAction(const QString& title, const QString& name) {
+        auto* action = WindowParts::button(title, WindowParts::ButtonTier::Secondary);
+        action->setObjectName(name);
+        action->setAccessibleName(title);
+        footer_->addWidget(action);
+        return action;
+    }
+
+    // 失效值归因：例如地区列表刷新后当前筛选值已不存在，已回到「全部」。
+    // 空列表清除提示；可见时立即重定高度，避免裁掉提示或页脚。
+    void reportDroppedFilters(const QStringList& labels) {
+        if (labels.isEmpty()) {
+            clearNotice();
+            return;
         }
-        const QPoint point=anchor->mapToGlobal(QPoint(0,anchor->height()));
-        auto* screen=QGuiApplication::screenAt(point);
-        if (!screen) screen=anchor->screen();
-        if (!screen) screen=QGuiApplication::primaryScreen();
-        if (!screen) return;
-        const QRect available=screen->availableGeometry().adjusted(6,6,-6,-6);
-        layout()->activate();
-        const QSize wanted(qMin(240,available.width()),qMin(sizeHint().height(),available.height()));
-        setFixedSize(wanted);
-        const int x=qBound(available.left(),point.x(),qMax(available.left(),available.right()-wanted.width()+1));
-        const int above=anchor->mapToGlobal(QPoint(0,0)).y()-wanted.height()-4;
-        const int below=point.y()+4;
-        const int y=below+wanted.height()<=available.bottom()+1?below:qMax(available.top(),above);
-        move(x,y);
-        show();
-        if (auto* field=findChild<QWidget*>("nodeRegion")) {
-            field->setFocus(Qt::PopupFocusReason);
-        }
+        notice_->setText(QStringLiteral("筛选值已失效，已回到全部：%1").arg(labels.join(QStringLiteral("、"))));
+        notice_->show();
+        refit();
+    }
+    void clearNotice() {
+        if (notice_->isHidden()) return;
+        notice_->hide();
+        refit();
     }
 
 protected:
-    bool eventFilter(QObject* watched,QEvent* event) override {
-        if (watched==host_ && isVisible()
-            && (event->type()==QEvent::Move || event->type()==QEvent::Resize || event->type()==QEvent::Hide)) {
-            close();
-        }
-        if (isVisible() && event->type()==QEvent::KeyPress && static_cast<QKeyEvent*>(event)->key()==Qt::Key_Escape) {
-            close();
-            return true;
-        }
-        return QWidget::eventFilter(watched,event);
+    QSize measurePopup(const QRect& available) override {
+        body()->activate();
+        const QSize hint = body()->sizeHint();
+        // 提示文字会换行：先定宽，再按 heightForWidth 取真实高度，避免长提示被裁掉。
+        const int width = qMin(qMax(UiTheme::SettingFieldWidth, hint.width()),
+                               qMin(UiTheme::PopupMaxWidth, available.width()));
+        int height = hint.height();
+        if (body()->hasHeightForWidth())
+            height = qMax(height, body()->heightForWidth(width));
+        return QSize(width, height);
     }
-    void keyPressEvent(QKeyEvent* event) override {
-        if (event->key()==Qt::Key_Escape) { close(); event->accept(); return; }
-        QWidget::keyPressEvent(event);
-    }
-    void paintEvent(QPaintEvent*) override {
-        QPainter painter(this);
-        painter.setRenderHint(QPainter::Antialiasing);
-        painter.setPen(QPen(QColor(UiTheme::Border),0));
-        painter.setBrush(QColor(UiTheme::Surface));
-        const qreal inset=0.5/devicePixelRatioF();
-        painter.drawRoundedRect(QRectF(rect()).adjusted(inset,inset,-inset,-inset),8,8);
-    }
-    void hideEvent(QHideEvent* event) override {
-        QWidget::hideEvent(event);
-        if (anchor_ && anchor_->isVisible()) anchor_->setFocus(Qt::PopupFocusReason);
-    }
+
 private:
-    QPointer<QWidget> anchor_;
-    QPointer<QWidget> host_;
+    QLabel* notice_ = nullptr;
+    QWidget* footerHost_ = nullptr;
+    QVBoxLayout* footer_ = nullptr;
 };
 
 } // namespace mlash

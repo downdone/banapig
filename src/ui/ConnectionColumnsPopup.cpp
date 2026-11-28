@@ -1,132 +1,90 @@
-#include "WindowUiFactories.h"
 #include "ConnectionColumnsPopup.h"
 #include "UiTheme.h"
+#include "WindowUiFactories.h"
 #include <QCheckBox>
-#include <QEvent>
 #include <QFrame>
-#include <QGuiApplication>
-#include <QHideEvent>
-#include <QKeyEvent>
 #include <QLabel>
-#include <QPainter>
 #include <QPushButton>
-#include <QScreen>
 #include <QScrollArea>
 #include <QVBoxLayout>
 
 namespace mlash {
 
 ConnectionColumnsPopup::ConnectionColumnsPopup(QWidget* anchor)
-    : QWidget(anchor, Qt::Popup | Qt::FramelessWindowHint | Qt::NoDropShadowWindowHint), anchor_(anchor) {
+    : PopupShell(anchor) {
     setObjectName("connectionColumnsPopup");
-    setAttribute(Qt::WA_TranslucentBackground);
-    auto* layout=new QVBoxLayout(this);
-    WindowParts::popupInsets(layout); 
-    layout->setSpacing(UiTheme::InlineGap1);
-    heading_=new QLabel("显示列",this);
-    heading_->setProperty("secondary",true);
-    layout->addWidget(heading_);
-    scroll_=new QScrollArea(this);
+    // 尺寸只来自 token：宽度 280、高度上限 480（规范 §3 规则 4）。
+    setWidthCap(UiTheme::ColumnsPopupWidth);
+    setHeightCap(UiTheme::ColumnsPopupMaxHeight);
+    setAnchorEdge(AnchorEdge::Right);
+
+    heading_ = new QLabel("显示列", this);
+    heading_->setProperty("secondary", true);
+    body()->addWidget(heading_);
+    scroll_ = new QScrollArea(this);
     scroll_->setObjectName("connectionColumnScroll");
     scroll_->setFrameShape(QFrame::NoFrame);
     scroll_->setWidgetResizable(true);
     scroll_->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
     scroll_->setVerticalScrollBarPolicy(Qt::ScrollBarAsNeeded);
-    rows_=new QWidget;
+    rows_ = new QWidget;
     rows_->setObjectName("connectionColumnRows");
-    rowsLayout_=new QVBoxLayout(rows_);
-    rowsLayout_->setContentsMargins(0,0,0,0);
+    rowsLayout_ = new QVBoxLayout(rows_);
+    rowsLayout_->setContentsMargins(0, 0, 0, 0);
     rowsLayout_->setSpacing(UiTheme::SpacingHairline);
     scroll_->setWidget(rows_);
-    layout->addWidget(scroll_);
-    auto* separator=new QFrame(this);
+    body()->addWidget(scroll_);
+    auto* separator = new QFrame(this);
     separator->setFrameShape(QFrame::HLine);
-    layout->addWidget(separator);
-    footerHost_=new QWidget(this);
-    footer_=new QVBoxLayout(footerHost_);
-    footer_->setContentsMargins(0,0,0,0);
+    separator_ = separator;
+    body()->addWidget(separator);
+    footerHost_ = new QWidget(this);
+    footer_ = new QVBoxLayout(footerHost_);
+    footer_->setContentsMargins(0, 0, 0, 0);
     footer_->setSpacing(UiTheme::SpacingHairline);
-    layout->addWidget(footerHost_);
+    body()->addWidget(footerHost_);
 }
 
-QCheckBox* ConnectionColumnsPopup::addColumn(int id,const QString& title,bool visible,bool required) {
-    auto* option=new QCheckBox(title,rows_);
-    option->setObjectName("connectionColumn"+QString::number(id));
+QCheckBox* ConnectionColumnsPopup::addColumn(int id, const QString& title, bool visible, bool required) {
+    auto* option = new QCheckBox(title, rows_);
+    option->setObjectName("connectionColumn" + QString::number(id));
     option->setChecked(visible);
     option->setEnabled(!required);
-    option->setMinimumHeight(qMax(28,fontMetrics().height()+8));
+    option->setMinimumHeight(qMax(UiTheme::MinimumTarget - UiTheme::Spacing1, fontMetrics().height() + UiTheme::Spacing2));
     option->setAccessibleName(title);
-    option->installEventFilter(this);
     rowsLayout_->addWidget(option);
+    // 焦点落在第一个可用列（必需列是禁用的，不能作为初始焦点）。
+    if (option->isEnabled() && !focusTarget()) setFocusTarget(option);
     return option;
 }
 
-QPushButton* ConnectionColumnsPopup::addFooterAction(const QString& title,const QString& name) {
-    auto* action = WindowParts::button(title, WindowParts::ButtonTier::Quiet);
+QPushButton* ConnectionColumnsPopup::addFooterAction(const QString& title, const QString& name) {
+    // 页脚是动作区，不是说明文字：用次级按钮（Control 底 + Track 描边）保证可发现与对比度，
+    // 并让文字/可访问名同时可见（复核：页脚按钮可见文案缺失）。
+    auto* action = WindowParts::button(title, WindowParts::ButtonTier::Secondary);
     action->setObjectName(name);
-    action->installEventFilter(this);
+    action->setAccessibleName(title);
+    action->setToolTip(title);
     footer_->addWidget(action);
     return action;
 }
 
-void ConnectionColumnsPopup::openBelow(QWidget* anchor) {
-    if (!anchor || !anchor->isVisible()) return;
-    anchor_=anchor;
-    auto* host=anchor->window();
-    if (host_!=host) {
-        if (host_) host_->removeEventFilter(this);
-        host_=host;
-        if (host_) host_->installEventFilter(this);
-    }
-    const QPoint bottom=anchor->mapToGlobal(QPoint(anchor->width(),anchor->height()));
-    auto* screen=QGuiApplication::screenAt(bottom);
-    if (!screen) screen=anchor->screen();
-    if (!screen) screen=QGuiApplication::primaryScreen();
-    if (!screen) return;
-    const QRect available=screen->availableGeometry().adjusted(6,6,-6,-6);
+QSize ConnectionColumnsPopup::measurePopup(const QRect& available) {
+    body()->activate();
     rowsLayout_->activate();
-    const int rowsHeight=rows_->sizeHint().height();
-    const int reserved=20+heading_->sizeHint().height()+footerHost_->sizeHint().height()+24;
-    scroll_->setFixedHeight(qMin(rowsHeight,qMin(UiTheme::ColumnsPopupMaxListHeight,qMax(0,available.height()-reserved))));
-    layout()->activate();
-    const int width=qMin(UiTheme::ColumnsPopupWidth,available.width());
-    const int height=qMin(UiTheme::ColumnsPopupMaxHeight,qMin(sizeHint().height(),available.height()));
-    setFixedSize(width,height);
-    const int x=qBound(available.left(),bottom.x()-width,qMax(available.left(),available.right()-width+1));
-    const int below=bottom.y()+4;
-    const int above=anchor->mapToGlobal(QPoint(0,0)).y()-height-4;
-    const int y=below+height<=available.bottom()+1?below:qMax(available.top(),above);
-    move(x,y);
-    show();
-    if (auto* first=findChild<QCheckBox*>("connectionColumn1")) first->setFocus(Qt::PopupFocusReason);
-}
-
-bool ConnectionColumnsPopup::eventFilter(QObject* watched,QEvent* event) {
-    if (watched==host_ && isVisible()
-        && (event->type()==QEvent::Move || event->type()==QEvent::Resize || event->type()==QEvent::Hide)) close();
-    if (isVisible() && event->type()==QEvent::KeyPress && static_cast<QKeyEvent*>(event)->key()==Qt::Key_Escape) {
-        close(); return true;
-    }
-    return QWidget::eventFilter(watched,event);
-}
-
-void ConnectionColumnsPopup::keyPressEvent(QKeyEvent* event) {
-    if (event->key()==Qt::Key_Escape) { close(); event->accept(); return; }
-    QWidget::keyPressEvent(event);
-}
-
-void ConnectionColumnsPopup::paintEvent(QPaintEvent*) {
-    QPainter painter(this);
-    painter.setRenderHint(QPainter::Antialiasing);
-    painter.setPen(QPen(QColor(UiTheme::Border),0));
-    painter.setBrush(QColor(UiTheme::Surface));
-    const qreal inset=0.5/devicePixelRatioF();
-    painter.drawRoundedRect(QRectF(rect()).adjusted(inset,inset,-inset,-inset),8,8);
-}
-
-void ConnectionColumnsPopup::hideEvent(QHideEvent* event) {
-    QWidget::hideEvent(event);
-    if (anchor_ && anchor_->isVisible()) anchor_->setFocus(Qt::PopupFocusReason);
+    const int rowsHeight = rows_->sizeHint().height();
+    const int cap = qMin(UiTheme::ColumnsPopupMaxHeight, available.height());
+    // 布局 sizeHint 不反映子控件的 setFixedHeight，因此「列表之外」的固定开销
+    // （内距 + 标题 + 分隔线 + 页脚 + 间距）逐项累加，再由上限反推列表高度：
+    // 页脚必须始终留在弹层可视区内，不能被固定高度裁掉。
+    const auto margins = body()->contentsMargins();
+    const int chrome = margins.top() + margins.bottom() + heading_->sizeHint().height()
+                       + separator_->sizeHint().height() + footerHost_->sizeHint().height()
+                       + body()->spacing() * 3;
+    const int listHeight = qMin(rowsHeight, qMax(0, cap - chrome));
+    scroll_->setFixedHeight(listHeight);
+    body()->activate();
+    return QSize(UiTheme::ColumnsPopupWidth, chrome + listHeight);
 }
 
 } // namespace mlash
