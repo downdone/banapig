@@ -53,7 +53,9 @@ PAGE_FACTORY = re.compile(r"(?:Page|Dialog|Menu|View|Panel|Popup|Drawer)$")
 
 # 视图根：从功能编号能直达的最小单位。
 # W3 起 Data 视图退役，四个数据页签改为工作区独立页，各自成为视图根。
-REQUIRED = {"Home", "Profiles", "Rules", "Settings", "Overview", "Tunnel",
+# view:profiles 已退役（只作旧键别名），不再是视图根；其别名绑定由 PENDING
+# 基线与退役分支单独校验，不得再要求它必须绑定。
+REQUIRED = {"Home", "Rules", "Settings", "Overview", "Tunnel",
             "ProxyConnections", "ProxyTests", "ProxyLogs", "TunnelLogs"}
 
 import container_taxonomy as taxonomy
@@ -317,14 +319,19 @@ def self_test() -> int:
     root = Path(tempfile.mkdtemp(prefix="mlash-bind-"))
     (root / "src" / "ui").mkdir(parents=True)
     ids = root / "src" / "ui" / "ContainerIds.h"
+    # 夹具只用未退役容器：view:profiles 已退役（taxonomy.RETIRED_VALUES），
+    # 旧键别名场景在下面单独构造，不再混进"正常绑定"用例。
     required = {
-        "Home": "view:home", "Profiles": "view:profiles", "Rules": "view:rules",
+        "Home": "view:home", "Rules": "view:rules",
         "Settings": "view:settings", "Overview": "view:overview", "Tunnel": "view:tunnel",
         "ProxyConnections": "view:proxyconnections", "ProxyTests": "view:proxytests",
         "ProxyLogs": "view:proxylogs", "TunnelLogs": "view:tunnellogs",
     }
-    ids.write_text("".join(f'inline constexpr char {name}[] = "{value}";\n'
-                           for name, value in required.items()), encoding="utf-8")
+    # 非视图根容器：供裸 QWidget 与失效基线用例使用，避免借用旧键别名。
+    non_root = {"Tray": "tray:menu"}
+    base_ids = "".join(f'inline constexpr char {name}[] = "{value}";\n'
+                       for name, value in {**required, **non_root}.items())
+    ids.write_text(base_ids, encoding="utf-8")
     src = root / "src" / "ui" / "Page.cpp"
     baseline = root / "pending.txt"
 
@@ -332,7 +339,7 @@ def self_test() -> int:
         return "void f() { " + " ".join(
             f"auto* {name.lower()}Page_ = new {name}Page; "
             f"bindContainer({name.lower()}Page_, ContainerIds::{name});"
-            for name in required) + " " + extra + " }\n"
+            for name in {**required, **non_root}) + " " + extra + " }\n"
 
     src.write_text(valid_body(), encoding="utf-8")
     problems, unbound, baselined = check(root, baseline)
@@ -344,7 +351,7 @@ def self_test() -> int:
     src.write_text("void f() { auto* home = new HomePage; bindContainer(home, ContainerIds::Home); }\n",
                    encoding="utf-8")
     problems, _, _ = check(root, baseline)
-    if not any("Profiles" in item for item in problems):
+    if not any("Rules" in item and "未绑定" in item for item in problems):
         print("self-test: 未发现缺失的必需容器", file=sys.stderr)
         return 1
     src.write_text(valid_body(), encoding="utf-8")
@@ -359,10 +366,10 @@ def self_test() -> int:
         return 1
     other.unlink()
 
-    # 字面量绑定必须失败
+    # 字面量绑定必须失败（用未退役容器 Rules）。
     src.write_text(valid_body().replace(
-        "bindContainer(profilesPage_, ContainerIds::Profiles);",
-        'bindContainer(profilesPage_, "view:profiles");'), encoding="utf-8")
+        "bindContainer(rulesPage_, ContainerIds::Rules);",
+        'bindContainer(rulesPage_, "view:rules");'), encoding="utf-8")
     problems, _, _ = check(root, baseline)
     if not any("字面量" in item for item in problems):
         print("self-test: 未发现字面量绑定", file=sys.stderr)
@@ -378,7 +385,8 @@ def self_test() -> int:
         return 1
 
     # 在 pagePlaceholder 占位 QWidget 上绑定必须失败（P1.4a 反向检查）。
-    src.write_text(valid_body(
+    src.write_text(valid_body().replace(
+        "bindContainer(tunnelPage_, ContainerIds::Tunnel);",
         'auto* slot = new QWidget; slot->setObjectName(QStringLiteral("pagePlaceholder1")); '
         'bindContainer(slot, ContainerIds::Tunnel);'), encoding="utf-8")
     problems, _, _ = check(root, baseline)
@@ -394,17 +402,16 @@ def self_test() -> int:
         return 1
 
     # 裸 QWidget 占位页：未入基线必须失败，入基线后允许但计数。
-    src.write_text("void f() { " + " ".join(
-        f"auto* {name.lower()}Page_ = new {name}Page; "
-        f"bindContainer({name.lower()}Page_, ContainerIds::{name});"
-        for name in required if name != "Profiles") +
-        ' auto* slot = new QWidget; slot->setObjectName("tunnelPeersPage"); '
-        "bindContainer(slot, ContainerIds::Profiles); }\n", encoding="utf-8")
+    # 用未退役容器 Tray，避免把"失效基线"用例和旧键别名混在一起。
+    src.write_text(valid_body().replace(
+        "bindContainer(trayPage_, ContainerIds::Tray);",
+        'auto* slot = new QWidget; slot->setObjectName("trayMenuSlot"); '
+        "bindContainer(slot, ContainerIds::Tray);"), encoding="utf-8")
     problems, _, _ = check(root, baseline)
     if not any("裸 QWidget" in item for item in problems):
         print(f"self-test: 未拦下裸 QWidget 占位页：{problems}", file=sys.stderr)
         return 1
-    baseline.write_text("src/ui/Page.cpp#ContainerIds::Profiles#bare|占位页待迁移\n", encoding="utf-8")
+    baseline.write_text("src/ui/Page.cpp#ContainerIds::Tray#bare|占位页待迁移\n", encoding="utf-8")
     problems, _, baselined = check(root, baseline)
     if problems or baselined != 1:
         print(f"self-test: PENDING 基线未生效：{problems} baselined={baselined}", file=sys.stderr)
@@ -419,6 +426,30 @@ def self_test() -> int:
     problems, unbound, baselined = check(root, baseline)
     if problems or unbound or baselined:
         print(f"self-test: 收缩基线后仍未变绿：{problems}", file=sys.stderr)
+        return 1
+
+    # 旧键别名单独构造：view:profiles 退役后仍登记、仍允许绑定，但必须在
+    # PENDING 基线显式登记；基线命中时不得误报，也不得算失效条目。
+    ids.write_text(base_ids + 'inline constexpr char Profiles[] = "view:profiles";\n',
+                   encoding="utf-8")
+    src.write_text(valid_body("auto* alias = new RulesPage; "
+                              "bindContainer(alias, ContainerIds::Profiles);"), encoding="utf-8")
+    problems, _, _ = check(root, baseline)
+    if not any("退役容器不得再绑定" in item and "Profiles" in item for item in problems):
+        print(f"self-test: 未拦下未入基线的退役别名绑定：{problems}", file=sys.stderr)
+        return 1
+    baseline.write_text("Page.cpp#ContainerIds::Profiles#bare|旧键别名：退役容器仍指向代理配置页\n",
+                        encoding="utf-8")
+    problems, unbound, baselined = check(root, baseline)
+    if problems or unbound or baselined:
+        print(f"self-test: 旧键别名基线未生效：{problems}", file=sys.stderr)
+        return 1
+    baseline.unlink()
+    ids.write_text(base_ids, encoding="utf-8")
+    src.write_text(valid_body(), encoding="utf-8")
+    problems, unbound, baselined = check(root, baseline)
+    if problems or unbound or baselined:
+        print(f"self-test: 别名清理后仍未变绿：{problems}", file=sys.stderr)
         return 1
     print("Container binding self-test: OK")
     return 0
