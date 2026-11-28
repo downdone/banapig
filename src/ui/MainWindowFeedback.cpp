@@ -1,3 +1,4 @@
+#include "ProxyProfilesPage.h"
 #include "app/AppController.h"
 #include "MainWindow.h"
 #include "FeedbackSync.h"
@@ -111,14 +112,9 @@ void MainWindow::setPageFeedback(int page, const QString& text) {
     if (page < 0) return;
     while (pageFeedback_.size() <= page) pageFeedback_.append(QString());
     pageFeedback_[page] = text;
-    if (page == 1) {
-        // 订阅页的结果写到提交区旁的提示里（proxyProfileImportHint，P2.4 起归代理配置页），
-        // 对象说明（profileDetails_）保持不动，因此「哪次更新失败」不会把那行「当前运行版本 · 有无待应用更新」冲掉。
-        if (auto* hint = findChild<QLabel*>("proxyProfileImportHint")) {
-            const bool show = route_.view == ViewIds::Profiles && !text.isEmpty();
-            if (show && hint->text() != text) hint->setText(text);
-            hint->setVisible(show); hint->setToolTip(text);
-        }
+    if (page == 1 && proxyProfilesPage_) {
+        // 统一走配置页 setFeedback，避免直接改 hint 导致旧语义色滞留。
+        proxyProfilesPage_->setFeedback(text);
     }
     if (page == 6 && settingsDraftHint_) settingsDraftHint_->setToolTip(text.isEmpty() ? QString() : text);
     if (page == 0 && homeControlHint_) {
