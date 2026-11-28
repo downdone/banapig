@@ -5,10 +5,9 @@
 namespace mlash::SettingsCatalog {
 // CONTRACT owner=ui layer=ui
 // invariant: 设置目录的任务与字段、以及显式登记的“搜索专用”行，只在这里定义一次；
-//            每个隐藏的 settingRow 都必须落到任务字段或这里的登记项。
 // forbidden: 不得在页面实现或测试里另抄一份任务/字段清单来绕过登记检查
 // lifecycle: 纯常量表，无运行时状态
-// tests: settings_row_registry_ui
+// tests: flat_workspace_tests, settings_inline_ui
 // spec: docs/design/page-optimization-plan.md
 //
 // 设置页把「任务」实现为同一编辑面的行过滤：fields 是任务的可见行

@@ -284,7 +284,6 @@ void MainWindow::updateNodeCount() {
         if (memberView()==1) {
             rows=(filter_.rowCount()+columns-1)/columns;
             // QListView may have wrapped before the new viewport width was available.
-            // Use the laid-out vertical extent when it needs more rows than the estimate.
             if (filter_.rowCount()>0) {
                 const auto last=nodeCards_->visualRect(filter_.index(filter_.rowCount()-1,0));
                 const int extent=last.bottom()+1+nodeCards_->verticalScrollBar()->value();
@@ -305,7 +304,6 @@ void MainWindow::restoreNodeBookmark(const QJsonObject& value) {
     if (value.value("profile").toString()!=controller_->state().activeProfile || value.value("group").toString().isEmpty()) return;
     selectGroup(value.value("group").toString()); setMemberView(value.value("view").toInt()); search_->setText(value.value("search").toString().left(512));
     nodeRegion_->setCurrentIndex(qMax(0,nodeRegion_->findData(value.value("region").toString()))); nodeProtocol_->setCurrentIndex(qMax(0,nodeProtocol_->findData(value.value("protocol").toString()))); nodeHealth_->setCurrentIndex(qBound(0,value.value("health").toInt(),3)); nodeMaximum_->setCurrentIndex(qMax(0,nodeMaximum_->findData(value.value("maximum").toInt()))); nodeFavoritesOnly_->setChecked(value.value("favorites").toBool());
-    // 行列表在 updateProxies 之后才填好；恢复书签要等它出现，否则选中位会落空。
     const auto member=value.value("member").toString();
     const auto scrollTo=qMax(0,value.value("scroll").toInt());
     const auto restore=[this,member,scrollTo] {
@@ -367,7 +365,6 @@ void MainWindow::updateProxies() {
             if (count > largest) { selectedGroup_ = name; largest = count; }
         }
     }
-    // 组菜单随可用组刷新；勾选表示当前浏览的组。空组列表时整个子菜单禁用。
     groupMenu_->clear();
     for (const auto& name : groups) {
         auto* action = groupMenu_->addAction(name); action->setCheckable(true); action->setChecked(name == selectedGroup_);
@@ -401,7 +398,6 @@ void MainWindow::updateGroup() {
             for (int i=0;i<values.size();++i) if (combo->itemData(i+1).toString()!=values[i]) return false;
             return true;
         };
-        // P2.7：失效筛选值不再静默回落——回落必须留下可见归因，否则用户以为筛选仍然生效。
         QStringList dropped;
         if (!matches(nodeRegion_,regionList)) {
             nodeRegion_->clear(); nodeRegion_->addItem("全部地区","");
@@ -420,7 +416,6 @@ void MainWindow::updateGroup() {
         if (auto* panel=findChild<QWidget*>("nodeFilterPopup"))
             if (!dropped.isEmpty()) static_cast<NodeFilterPopup*>(panel)->reportDroppedFilters(dropped);
     }
-    // 组类型决定整段归到「手动选择」还是「自动策略组」（原型 01 的两个分组）。
     nodeRows_->setGroupContext(group,object.value("now").toString());
     for (const auto& source:controller_->profiles()) if (source.id==profilesCombo_->currentData().toString()) {
         const auto when=QDateTime::fromString(source.updated,Qt::ISODate).toLocalTime();
@@ -441,7 +436,6 @@ void MainWindow::updateGroup() {
     nodeList_->setToolTip(nodeGroupHint_->text()); nodeCards_->setToolTip(nodeGroupHint_->text());
     updateCurrentMember();
     updateNodeCount();
-    // 构造期 updateProxies() 会走到这里，此时订阅/设置页可能还不存在，updateActions 自己判空。
     updateActions(); updateHome();
 }
 
@@ -473,8 +467,6 @@ QString MainWindow::selectedVisibleNode() const {
 void MainWindow::updateCurrentMember() {
     const auto now = controller_->proxies().value(selectedGroup_).toObject().value("now").toString();
     const bool viewingActive = profilesCombo_->currentData().toString() == controller_->state().activeProfile;
-    // 底部状态条已删除（H3）：当前成员与选路说明改由组头（计数 + 「内核自动选路」）
-    // 与成员行勾选表达；这里只维护行的当前标记与组的选路提示。
     nodeRows_->setCurrent(viewingActive ? now : QString());
     if (nodeGroupHint_) {
         const auto type = controller_->proxies().value(selectedGroup_).toObject().value("type").toString();
@@ -482,7 +474,6 @@ void MainWindow::updateCurrentMember() {
             : (type == "URLTest" || type == "Fallback") ? QString("自动策略组由内核选路，不能手动切换组内成员。") : QString();
         nodeGroupHint_->setText(hint); nodeGroupHint_->hide();
     }
-    // P3-A：动作归因行只由状态派生——测速中显示进度；一次被拒的切换在条件消失后自动收起。
     if (controller_->testingNodes()) setNodeActionHint(this,QStringLiteral("正在测速：可按「取消测速」停止，已写入的结果保留"),false);
     else if (auto* hint=findChild<QLabel*>("nodeActionHint"); hint&&hint->property("blocked").toBool()) {
         const auto blocked=nodeSwitchBlock(controller_->state()); setNodeActionHint(this,blocked,!blocked.isEmpty());
@@ -498,33 +489,26 @@ void MainWindow::rebuildRecentMenu() {
     if (recentMenu_->isEmpty()) recentMenu_->addAction("暂无最近选择")->setEnabled(false);
 }
 
-// 行列表的写入入口：只有手动组（Selector）单击/Enter 才提交；自动组只移动高亮。
-// index 是 NodeRowModel 的行号，成员名经 memberAt 取回。
 void MainWindow::selectNodeInHome(const QModelIndex& index) {
     if (!index.isValid()) return;
     const auto name=nodeRows_->memberAt(index.row()); if (nodeRows_->rowAutomatic(index.row())) { showNodeDetails(name); return; } commitMemberSelection(name);
 }
-// 卡片视图的 index 直接带成员名（过滤模型的 UserRole），与行列表共用同一条守卫。
 void MainWindow::selectNodeInHomeFromCards(const QModelIndex& index) {
     if (!index.isValid()) return;
     const auto name=index.data(Qt::UserRole).toString(); if (controller_->proxies().value(selectedGroup_).toObject().value("type").toString()!="Selector") { showNodeDetails(name); return; } commitMemberSelection(name);
 }
-// 唯一的切换守卫：自动组不提交，重复点当前成员不提交，忙碌/只读不提交。
 void MainWindow::commitMemberSelection(const QString& name) {
     if (name.isEmpty()) return;
     const auto& state = controller_->state();
     const auto group = controller_->proxies().value(selectedGroup_).toObject();
     if (group.value("type").toString() != "Selector") { updateActions(); return; }
     if (name == group.value("now").toString()) { updateActions(); return; }
-    // P3-A：忙碌/只读/退出时必须给出可见归因，不能静默 return（用户会以为点击没生效）。
     if (const auto blocked=nodeSwitchBlock(state); !blocked.isEmpty()) { setNodeActionHint(this,blocked,true); updateActions(); return; }
     setNodeActionHint(this,QString(),false);
     controller_->selectMember(selectedGroup_, name);
 }
 
 void MainWindow::chooseSelectedNode() {
-    // Enter and double click must address the visible view, never a stale row
-    // selection in the other view. Reuse the same write guard as a single click.
     const bool inCards = memberView() == 1;
     const auto index = inCards ? nodeCards_->currentIndex() : nodeList_->currentIndex();
     if (!index.isValid()) return;
@@ -550,8 +534,6 @@ void MainWindow::locateCurrentNode() {
 }
 
 
-// 「节点详情」（原型 04）：行尾信息按钮打开右侧抽屉（410px，贴主窗右缘），
-// 不再用模态对话框。自动组不提供切换入口，只给一条说明。
 void MainWindow::showNodeDetails(const QString& name) {
     if (name.isEmpty()) return;
     const auto group = selectedGroup_;
