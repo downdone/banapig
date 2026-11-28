@@ -65,7 +65,8 @@ class TrafficSeriesChart final : public QWidget {
 public:
     explicit TrafficSeriesChart(QWidget* parent = nullptr) : QWidget(parent) {
         setObjectName(QStringLiteral("overviewTrafficChart"));
-        setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
+        setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Preferred);
+        // 840×560 下高度被压缩到约四档间距；高度仍可随可用空间增长，但不设固定上限。
         setMinimumHeight(UiTheme::Spacing5 * 4);
         setAccessibleName(QStringLiteral("最近流量曲线：代理实线圆点，隧道点划线方点"));
     }

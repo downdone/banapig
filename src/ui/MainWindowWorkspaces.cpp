@@ -12,6 +12,8 @@
 #include "UiTheme.h"
 #include "app/AppController.h"
 #include <QDateTime>
+#include <QEvent>
+#include <QBoxLayout>
 #include <QFrame>
 #include <QGridLayout>
 #include <QHeaderView>
@@ -27,12 +29,29 @@
 #include <QToolButton>
 #include <QVariantAnimation>
 #include <QVBoxLayout>
+#include <QTimer>
 #include <algorithm>
+#include <functional>
 
 namespace mlash {
 namespace {
 using Glyph=UiIcons::Glyph;
 enum class Tone { Idle, Ready, Busy, Error };
+
+// 总览状态卡断点（P4.2）：内容宽度低于该值时两张卡改为上下堆叠，让 840×560 与
+// 120% 字号下的状态/行动仍有完整宽度；这是布局断点，不随主题或 DPI 变化。
+inline constexpr int kOverviewCardsStackBelow = 760;
+
+// 尺寸变化转发器：QBoxLayout 不监听父窗口尺寸，用它把视口 resize 转成重排动作。
+class ResizeRelay final : public QObject {
+public:
+    std::function<void()> onResize;
+protected:
+    bool eventFilter(QObject* watched,QEvent* event) override {
+        if (event->type()==QEvent::Resize&&onResize) onResize();
+        return QObject::eventFilter(watched,event);
+    }
+};
 
 struct Activity {
     QString text;
@@ -436,7 +455,8 @@ QWidget* MainWindow::overviewPage() {
     auto* content=new QVBoxLayout(surface);
     content->setContentsMargins(0,0,0,0);
     content->setSpacing(UiTheme::PanelGap);
-    auto* cards=new QHBoxLayout;
+    auto* cards=new QBoxLayout(QBoxLayout::LeftToRight);
+    cards->setObjectName("overviewCards");
     cards->setSpacing(UiTheme::PanelGap);
     // 卡片拥有的控件集合：状态/字段/错误行/主行动。刷新只写变化的值。
     struct Card {
@@ -477,10 +497,13 @@ QWidget* MainWindow::overviewPage() {
         card.dot->setFixedSize(design::ShadowrocketStyle::statusMark.badge,design::ShadowrocketStyle::statusMark.badge);
         card.dot->setAccessibleName("链路状态");
         header->addWidget(card.dot,0,Qt::AlignVCenter);
-        card.status=new QLabel;
+        // 状态文本是可变的（运行中/未启动/清理待确认…）：用 ElidedLabel 收缩，
+        // 长状态只省略自身，不把标题、状态点或主行动挤出卡片。
+        card.status=new ElidedLabel;
         card.status->setObjectName(QString::fromLatin1(statusName));
         card.status->setTextFormat(Qt::PlainText);
         card.status->setFont(UiTheme::bodyFont());
+        card.status->setSizePolicy(QSizePolicy::Ignored,QSizePolicy::Preferred);
         // 首次应用状态时必须重画状态点：空字符串是合法状态（未运行），用哨兵区分「尚未绘制」。
         card.status->setProperty("statusState",QStringLiteral("unset"));
         header->addWidget(card.status,0,Qt::AlignVCenter);
@@ -565,6 +588,22 @@ QWidget* MainWindow::overviewPage() {
     footer->addWidget(direct,1);
     content->addLayout(footer);
     content->addStretch(1);
+    // 断点重排：视口变窄时两张状态卡上下堆叠（每卡保持完整宽度），变宽后恢复并排。
+    // 单滚动源仍是 overviewScroll；重排只改方向与伸缩，不新增滚动区域。
+    auto* reflow=new ResizeRelay;
+    reflow->setParent(scroll->viewport());
+    reflow->onResize=[surface,cards] {
+        const int available=surface->width();
+        const bool stacked=available>0&&available<kOverviewCardsStackBelow;
+        const auto direction=stacked?QBoxLayout::TopToBottom:QBoxLayout::LeftToRight;
+        if (cards->direction()!=direction) {
+            cards->setDirection(direction);
+            cards->setStretch(0,stacked?0:1);
+            cards->setStretch(1,stacked?0:1);
+        }
+    };
+    scroll->viewport()->installEventFilter(reflow);
+    QTimer::singleShot(0,reflow,[reflow] { if (reflow->onResize) reflow->onResize(); });
     // 总览不驱动采样：数据只从控制器的账本/速率快照读取，离开总览后采样照常继续。
     const auto refreshTraffic=[this,trafficPanel] {
         OverviewTrafficPanel::Data data;

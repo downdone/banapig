@@ -10,6 +10,7 @@
 #include "ui/UiIcons.h"
 #include "ui/WidgetStyle.h"
 #include "ui/ViewIds.h"
+#include "ui/ElidedLabel.h"
 #include "ui/ImportDialog.h"
 #include "ui/GuiHost.h"
 #include "ui/HotkeysDialog.h"
@@ -56,6 +57,7 @@
 #include <QStackedWidget>
 #include <QStatusBar>
 #include <QToolButton>
+#include <QBoxLayout>
 #include <QDialogButtonBox>
 #include <QMessageBox>
 #include <QTabBar>
@@ -564,6 +566,53 @@ private slots:
         QCOMPARE(operations.size(),0);
     }
 
+    // P4.2：总览在 840×560 与 120% 字号下必须重排而不是横向溢出：状态卡在窄内容宽度
+    // 上下堆叠、状态文本按 Elide 收缩；100%/120% × 明/暗 × 840/1440 四档几何一致。
+    void overviewCardsReflowAndElideAtNarrowWidths() {
+        QTemporaryDir data; auto platform=std::make_shared<ReviewPlatform>();
+        AppController controller(data.path(),true,nullptr,platform);
+        QSignalSpy initialized(&controller,&AppController::initialized);
+        controller.initialize(); QTRY_COMPARE(initialized.size(),1);
+        MainWindow window(&controller); window.show();
+        for (const auto& theme:QStringList{"light","dark"}) for (const int scale:{100,120}) {
+            UiTheme::setPreferences(theme,scale);
+            for (const auto size:{QSize(840,560),QSize(1440,900)}) {
+                window.resize(size); window.navigate(Route{ViewIds::Overview});
+                QCoreApplication::processEvents(); QTest::qWait(40);
+                auto* scroll=mlash::test::requireChild<QScrollArea>(&window,"overviewScroll");
+                QCOMPARE(scroll->horizontalScrollBar()->maximum(),0);
+                QVERIFY2(scroll->widget()->minimumSizeHint().width()<=scroll->viewport()->width(),
+                         qPrintable(QStringLiteral("%1/%2 %3: surface min %4 > viewport %5").arg(theme).arg(scale).arg(size.width())
+                             .arg(scroll->widget()->minimumSizeHint().width()).arg(scroll->viewport()->width())));
+                auto* cards=window.findChild<QBoxLayout*>("overviewCards"); QVERIFY(cards);
+                // 断点：840 窗口（内容 ~696 DIP）上下堆叠；1440 窗口并排。120% 不改变断点。
+                QCOMPARE(cards->direction(),size.width()==840?QBoxLayout::TopToBottom:QBoxLayout::LeftToRight);
+                // 状态文本必须可 Elide：ElidedLabel + 忽略水平尺寸，长状态不撑破卡片。
+                for (const auto* name:{"overviewProxyStatus","overviewTunnelStatus"}) {
+                    auto* status=mlash::test::requireChild<QLabel>(&window,name);
+                    QVERIFY2(dynamic_cast<ElidedLabel*>(status)!=nullptr,qPrintable(QStringLiteral("%1 不是 ElidedLabel").arg(name)));
+                    QCOMPARE(status->sizePolicy().horizontalPolicy(),QSizePolicy::Ignored);
+                    QCOMPARE(status->minimumSizeHint().width(),0);
+                }
+                auto* surface=scroll->widget();
+                const auto inside=[](QWidget* parent,QWidget* child) {
+                    return parent->rect().contains(QRect(child->mapTo(parent,QPoint()),child->size()));
+                };
+                const QList<QPair<const char*,const char*>> cardActions{
+                    {"overviewProxyCard","overviewProxyAction"},{"overviewTunnelCard","overviewTunnelAction"}};
+                for (const auto& entry:cardActions) {
+                    auto* card=mlash::test::requireChild<QWidget>(&window,entry.first);
+                    QVERIFY(card->isVisible());
+                    QVERIFY2(inside(surface,card),qPrintable(QStringLiteral("%1 %2 超出 surface %3").arg(QString::fromLatin1(entry.first),QString::number(size.width()),QString::number(surface->width()))));
+                    QVERIFY(card->width()<=surface->width());
+                    auto* action=mlash::test::requireChild<QPushButton>(card,entry.second);
+                    QVERIFY(action->isVisible());
+                    QVERIFY2(inside(card,action),qPrintable(QStringLiteral("%1 的 %2 被挤出卡片").arg(QString::fromLatin1(entry.first),QString::fromLatin1(entry.second))));
+                }
+            }
+        }
+        UiTheme::setPreferences("system",100);
+    }
     void semanticContrastAndArtwork() {
         for (const auto scheme:{Qt::ColorScheme::Light,Qt::ColorScheme::Dark}) for (bool high:{false,true}) {
             UiTheme::applyAppearance(scheme,high);

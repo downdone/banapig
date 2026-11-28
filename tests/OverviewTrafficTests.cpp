@@ -6,6 +6,7 @@
 #include "profile/SubscriptionDownloader.h"
 #include "profile/WebDavClient.h"
 #include "ui/OverviewTrafficPanel.h"
+#include "ui/UiTheme.h"
 #include "UiTestHelpers.h"
 
 #include <QAbstractButton>
@@ -23,6 +24,7 @@
 #include <QTest>
 #include <QTimeZone>
 #include <QTimer>
+#include <QVBoxLayout>
 
 #include <memory>
 
@@ -427,6 +429,39 @@ private slots:
         QCOMPARE(scroll.horizontalScrollBar()->maximum(), 0);
         QVERIFY(panel->minimumSizeHint().width() <= 840);
         QVERIFY(panel->sizeHint().width() <= 840);
+    }
+
+// P4.2：840 宽与 120% 字号下流量图高度必须压缩到可读窗口内（仍能画线），
+    // 而不是把面板撑满整屏或缩成不可读的细条。
+    void panelKeepsReadableCompressedChartAtEightForty() {
+        auto* host = new QWidget;
+        auto* layout = new QVBoxLayout(host);
+        layout->setContentsMargins(0, 0, 0, 0);
+        auto* panel = new OverviewTrafficPanel;
+        layout->addWidget(panel);
+        layout->addStretch(1);
+        host->resize(840, 560);
+        host->show();
+        const auto data = panelData(true, true, true);
+        for (int tick = 0; tick < 4; ++tick) panel->setData(data);
+        QTest::qWait(20);
+        auto* chart = mlash::test::requireChild<QWidget>(panel, "overviewTrafficChart");
+        const int readable = UiTheme::Spacing5 * 4;
+        const int compressed = UiTheme::Spacing5 * 10;
+        for (const auto& theme : QStringList{"light", "dark"}) for (const int scale : {100, 120}) {
+            UiTheme::setPreferences(theme, scale);
+            host->resize(840, 560);
+            QTest::qWait(20);
+            QVERIFY(chart->isVisible());
+            QVERIFY2(chart->height() >= readable,
+                     qUtf8Printable(QStringLiteral("%1/%2 chart %3 < %4").arg(theme).arg(scale).arg(chart->height()).arg(readable)));
+            QVERIFY2(chart->height() <= compressed,
+                     qUtf8Printable(QStringLiteral("%1/%2 chart %3 > %4").arg(theme).arg(scale).arg(chart->height()).arg(compressed)));
+            QVERIFY(chart->width() <= panel->width());
+            QVERIFY(paintedPixels(chart) > 0);
+        }
+        UiTheme::setPreferences("system", 100);
+        delete host;
     }
 
 private:
