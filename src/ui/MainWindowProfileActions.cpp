@@ -102,6 +102,8 @@ void MainWindow::showProfileMenu(const QString& id, const QPoint& globalPoint, b
     if (!wireGuardProfile) {
         auto* rules = menu->addAction(QStringLiteral("编辑分流规则…"));
         rules->setObjectName("profileRulesAction");
+        // P2.1：这是分流规则的唯一编辑入口；规则页只是内核实际规则的只读视图。
+        rules->setToolTip(QStringLiteral("在规则覆盖层中编辑前置、追加与屏蔽规则；规则页只读"));
         connect(rules, &QAction::triggered, this, [this, id] { openProfileTask(id, "rules"); });
     }
     if (remote) {

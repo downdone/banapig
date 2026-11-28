@@ -410,9 +410,10 @@ void MainWindow::updateTopbar() {
     const bool configActions=route_.view==ViewIds::Home && !controller_->profiles().isEmpty();
     if (auto* button=findChild<QToolButton*>("toolbarAdd")) { button->setVisible(configActions); button->setIcon(UiIcons::icon(UiIcons::Glyph::Plus,UiTheme::Brand)); }
     const auto scopedTitle=workspaceTitle(route_);
-    const auto title=!scopedTitle.isEmpty()?scopedTitle:
-        route_.view==ViewIds::Rules?QString("配置"):ViewIds::title(route_.view);
-    WindowParts::updateTopbar(this,title,ViewIds::subtitle(route_.view),status,dotState);
+    // P2.1：规则页是独立只读视图（不再是「配置」的附属页），标题与副标题直接说明其只读性。
+    const auto title=!scopedTitle.isEmpty()?scopedTitle:ViewIds::title(route_.view);
+    const auto subtitle=route_.view==ViewIds::Rules?QStringLiteral("内核实际规则（只读）"):ViewIds::subtitle(route_.view);
+    WindowParts::updateTopbar(this,title,subtitle,status,dotState);
     if (topbarStatusText_) topbarStatusText_->setToolTip(sentence.line1);
 }
 void MainWindow::updateWindowTitle() {
