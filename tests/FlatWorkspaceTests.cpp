@@ -1,6 +1,7 @@
 #include "app/AppController.h"
 #include "domain/Validation.h"
 #include "ui/MainWindow.h"
+#include "UiTestHelpers.h"
 #include "ui/NodeRowDelegate.h"
 #include "ui/NodeRowModel.h"
 #include "ui/NodeRowView.h"
@@ -247,6 +248,38 @@ private slots:
         QCOMPARE(tabs->currentIndex(),restore);
         QVERIFY(workspace->isVisible());
         // The isolated window is disposed without issuing an OS exit or real write.
+    }
+// P2.3：关于/更新合并为「维护与数据 › 更新与版本」一个任务；版本事实只维护一处。
+    void aboutAndUpdateShareOneTaskAndOneVersionFact() {
+        QTemporaryDir data; AppController controller(data.path(),true);
+        QSignalSpy initialized(&controller,&AppController::initialized); controller.initialize(); QTRY_COMPARE(initialized.size(),1);
+        MainWindow window(&controller); window.resize(940,700); window.show(); window.setPage(6); QCoreApplication::processEvents();
+        // 旧的双入口（关于窗 + 独立更新窗）删除，只保留一个目录入口。
+        QVERIFY(!window.findChild<QPushButton*>("settingsAboutRow"));
+        QVERIFY(!window.findChild<QPushButton*>("settingsAppUpdateRow"));
+        auto* entry=mlash::test::requireChild<QPushButton>(&window,"settingsUpdateRow");
+        QCOMPARE(window.findChildren<QPushButton*>("settingsUpdateRow").size(),1);
+        entry->click(); QCoreApplication::processEvents();
+        auto* stack=mlash::test::requireChild<QStackedWidget>(&window,"settingsTaskStack");
+        QCOMPARE(stack->currentWidget()->objectName(),QString("settingsUpdatePage"));
+        auto* page=stack->currentWidget();
+        auto* about=mlash::test::requireChild<QWidget>(&window,"aboutTask");
+        QVERIFY(about->isVisible()); QVERIFY(page->isAncestorOf(about));
+        auto* version=mlash::test::requireChild<QLabel>(&window,"aboutVersion");
+        QVERIFY(version->isVisible()); QVERIFY(version->text().contains(QStringLiteral(MLASH_VERSION)));
+        // 更新面板并入同一任务：不是独立窗口，也不再重复版本行。
+        auto* panel=mlash::test::requireChild<QWidget>(&window,"appUpdateDialog");
+        QVERIFY(panel->isVisible()); QVERIFY(!panel->isWindow()); QVERIFY(page->isAncestorOf(panel));
+        bool hasCheck=false; for (auto* button:panel->findChildren<QPushButton*>()) if (button->text()==QString("检查更新")) hasCheck=true;
+        QVERIFY2(hasCheck,"更新任务里必须有检查更新入口");
+        int panelVersions=0; for (auto* label:panel->findChildren<QLabel*>()) if (label->text().contains(QStringLiteral(MLASH_VERSION))) ++panelVersions;
+        QCOMPARE(panelVersions,0);
+        int taskVersions=0; for (auto* label:page->findChildren<QLabel*>()) if (label->text().contains(QStringLiteral(MLASH_VERSION))) ++taskVersions;
+        QCOMPARE(taskVersions,1);
+        // 仍留在设置页内：没有另开任务工作区或独立工具窗。
+        auto* host=mlash::test::requireChild<QStackedWidget>(&window,"contentHost");
+        QCOMPARE(host->currentIndex(),0);
+        QSignalSpy exited(&controller,&AppController::exitReady); controller.requestExit(); QTRY_COMPARE(exited.size(),1);
     }
     void profileContentAndInspectorKeepShellGeometry() {
         QTemporaryDir root; auto platform=std::make_shared<WorkspacePlatform>(); ProfileStore store(root.path(),platform); QVERIFY(store.load().result.ok);

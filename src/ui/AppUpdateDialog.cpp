@@ -13,19 +13,20 @@
 namespace mlash {
 AppUpdateDialog::AppUpdateDialog(AppController* controller,QWidget* parent)
     :TaskDialog(parent),controller_(controller) {
-    setObjectName("appUpdateDialog"); setWindowTitle("Mlash 更新"); resize(470,230);
+    // P2.3：并入设置「更新与版本」任务。这里只承载更新动作与回执，
+    // 不再单独开窗，也不再重复版本行（版本事实只由任务的只读区提供）。
+    setObjectName("appUpdateDialog"); setAccessibleName("应用更新");
     auto* layout=new QVBoxLayout(this); WindowParts::dialogInsets(layout);  layout->setSpacing(UiTheme::InlineGap2);
-    auto* title=new QLabel("应用更新",this); title->setObjectName("dialogTitle"); layout->addWidget(title);
-    version_=new QLabel(QStringLiteral("当前版本：v" MLASH_VERSION),this); layout->addWidget(version_);
-    status_=new QLabel("从 Mlash 官方发布检查新版本。",this); status_->setWordWrap(true); layout->addWidget(status_);
+    status_=new QLabel("从 Mlash 官方发布检查新版本。",this); status_->setWordWrap(true); status_->setAccessibleName("更新状态"); layout->addWidget(status_);
     detail_=new QLabel("更新包会先验证大小和 SHA-256，保存为独立候选；当前程序继续运行。",this);
-    detail_->setProperty("secondary",true); detail_->setWordWrap(true); layout->addWidget(detail_); layout->addStretch();
+    detail_->setProperty("secondary",true); detail_->setWordWrap(true); detail_->setAccessibleName("更新说明"); layout->addWidget(detail_);
     auto* actions=new QHBoxLayout; actions->setSpacing(8); layout->addLayout(actions);
     check_ = WindowParts::button("检查更新"); actions->addWidget(check_);
     download_ = WindowParts::button("下载并验证"); download_->setEnabled(false); actions->addWidget(download_);
     open_ = WindowParts::button("打开候选包"); open_->setEnabled(false); actions->addWidget(open_);
     release_ = WindowParts::button("发行说明"); release_->setEnabled(false); actions->addWidget(release_);
     cancel_ = WindowParts::button("取消"); cancel_->setEnabled(false); actions->addWidget(cancel_);
+    for (auto* button:{check_,download_,open_,release_,cancel_}) button->setAutoDefault(false);
     connect(check_,&QPushButton::clicked,this,&AppUpdateDialog::check);
     connect(download_,&QPushButton::clicked,this,&AppUpdateDialog::download);
     connect(open_,&QPushButton::clicked,this,[this] { const auto path=controller_->appUpdateCandidate().value("path").toString(); if (QFileInfo::exists(path)) QDesktopServices::openUrl(QUrl::fromLocalFile(path)); });

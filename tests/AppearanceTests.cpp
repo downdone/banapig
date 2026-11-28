@@ -258,11 +258,15 @@ private slots:
         QTRY_COMPARE(window.currentRoute().view,int(ViewIds::Overview));
         settings->click();
         QCOMPARE(navigation->currentRow(),-1);
-        auto* about=window.findChild<QPushButton*>("settingsAboutRow");
-        QVERIFY(about);
-        about->click();
+        // P2.3：关于/更新合并为一个目录入口；旧独立关于窗与更新窗删除。
+        QVERIFY(!window.findChild<QPushButton*>("settingsAboutRow"));
+        QVERIFY(!window.findChild<QPushButton*>("settingsAppUpdateRow"));
+        auto* update=window.findChild<QPushButton*>("settingsUpdateRow");
+        QVERIFY(update);
+        update->click();
         auto* aboutBrand=window.findChild<QLabel*>("aboutBrand");
         QVERIFY(aboutBrand && aboutBrand->isVisible());
+        QVERIFY(window.findChild<QLabel*>("aboutVersion") && window.findChild<QLabel*>("aboutVersion")->isVisible());
         QCOMPARE(aboutBrand->font(),brand->font());
         const auto* mainMark=brand->parentWidget()->findChild<QLabel*>("brandMark");
         const auto* aboutMark=aboutBrand->parentWidget()->findChild<QLabel*>("brandMark");

@@ -15,7 +15,7 @@ private:
     void showCandidate(const QJsonObject& candidate);
     AppController* controller_;
     QJsonObject available_;
-    QLabel *status_,*version_,*detail_;
+    QLabel *status_,*detail_;
     QPushButton *check_,*download_,*open_,*release_,*cancel_;
     bool working_=false;
 };

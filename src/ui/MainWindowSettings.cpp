@@ -35,7 +35,9 @@ const QHash<QString,SettingsTaskSpec>& settingsTasks() {
         {"startup",{"启动与托盘",{"启动时隐藏窗口","启动内核","启动时恢复代理开关","启动页面","托盘单击","链接导入"}}},
         {"network",{"本地代理",{"本地端口","节点延迟测试地址","本地代理地址","代理环境变量"}}},
         {"engine",{"内核管理",{"mihomo 文件","内核更新","日志等级","IPv6","统一延迟","当前运行配置","内核目录"}}},
-        {"tools",{"文件目录",{"数据目录","日志目录"}}}
+        {"tools",{"文件目录",{"数据目录","日志目录"}}},
+        // P2.3：关于/更新合并为一个任务；版本只读，更新入口唯一。
+        {"update",{"更新与版本",{"版本信息","应用更新"}}}
     };
     return tasks;
 }
@@ -247,22 +249,10 @@ QWidget* MainWindow::settingsPage() {
     auto* geoRow=row(maintain,"settingsGeoRow","Geo 数据",G::Globe); connect(geoRow,&QPushButton::clicked,geo,&QAction::trigger);
     auto* diagnostics=row(maintain,"settingsDiagnosticsRow","诊断",G::Gauge); connect(diagnostics,&QPushButton::clicked,this,&MainWindow::showOutboundDiagnostics);
     taskRow(maintain,"settingsToolsRow","文件目录",G::Folder,"tools");
-    auto* aboutRows=group(directory,"关于");
-    auto* about=row(aboutRows,"settingsAboutRow","Mlash",G::Info,MLASH_VERSION);
-    connect(about,&QPushButton::clicked,this,[this] {
-        auto* task=new TaskDialog(this);
-        task->setWindowTitle("关于 Mlash");
-        task->setObjectName("aboutTask");
-        auto* box=new QVBoxLayout(task); WindowParts::dialogInsets(box); 
-        box->addWidget(makeBrandSignature(task,40,"aboutBrand"));
-        auto* text=new QLabel("版本 " MLASH_VERSION "\nQt " QT_VERSION_STR "\n代理与隧道客户端",task);
-        text->setProperty("secondary",true);
-        text->setWordWrap(true);
-        box->addWidget(text);
-        box->addStretch();
-        presentTask(task,"about");
-    });
-    auto* appUpdateTask=row(aboutRows,"settingsAppUpdateRow","Mlash 更新",G::Refresh); connect(appUpdateTask,&QPushButton::clicked,this,[this] { showTool("app-update",{},[this] { return new AppUpdateDialog(controller_,this); }); });
+    // P2.3：关于/更新合并后的唯一入口。版本事实由 MLASH_VERSION 一处提供。
+    auto* updateRow=row(maintain,"settingsUpdateRow","更新与版本",G::Refresh,MLASH_VERSION);
+    updateRow->setValue(MLASH_VERSION);
+    connect(updateRow,&QPushButton::clicked,this,[this] { openSettingsTask("update"); });
     directory->addStretch(1);
     auto* directoryScroll=new QScrollArea; directoryScroll->setObjectName("settingsDirectoryScroll"); directoryScroll->setFrameShape(QFrame::NoFrame); directoryScroll->setWidgetResizable(true); directoryScroll->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff); directoryScroll->setWidget(settingsDirectory_);
     settingsStack_->addWidget(directoryScroll); settingsStack_->addWidget(surface);
@@ -358,6 +348,40 @@ void MainWindow::openSettingsTask(const QString& task) {
     if (!settingsTask_.isEmpty()&&settingsTask_!=task&&settingsDirty()) {
         if (QMessageBox::question(this,"未保存的修改","放弃尚未应用的网络设置，进入其他设置？",QMessageBox::Yes|QMessageBox::No,QMessageBox::No)!=QMessageBox::Yes) return;
         resetSettingsDraft();
+    }
+    // P2.3：更新与版本是合并后的单一任务。它不与编辑面共用行过滤，
+    // 因此单独成页并懒创建；目录里的三个编辑卡片数量与分类深链保持不变。
+    if (task=="update") {
+        auto* updatePage=settingsStack_->findChild<QWidget*>("settingsUpdatePage");
+        if (!updatePage) {
+            updatePage=new QWidget(settingsStack_); updatePage->setObjectName("settingsUpdatePage");
+            auto* outer=new QVBoxLayout(updatePage); outer->setContentsMargins(0,0,0,0); outer->setSpacing(8);
+            auto* card=new QFrame; card->setObjectName("settingsGroup"); card->setProperty("settingsGroup","update"); card->setAccessibleName("更新与版本");
+            auto* cardLayout=new QVBoxLayout(card); cardLayout->setContentsMargins(UiTheme::Spacing3,UiTheme::Spacing3,UiTheme::Spacing3,UiTheme::Spacing3); cardLayout->setSpacing(UiTheme::Spacing2);
+            auto* heading=new QLabel("更新与版本"); heading->setObjectName("sectionTitle"); cardLayout->addWidget(heading);
+            auto* rows=new QVBoxLayout; rows->setContentsMargins(0,0,0,0); rows->setSpacing(0); cardLayout->addLayout(rows);
+            auto* aboutBlock=new QWidget(card);
+            // 合并后的只读“关于”内容块。状态矩阵沿用 aboutTask 选择器定位它，版本与许可只读。
+            aboutBlock->setObjectName("aboutTask");
+            auto* aboutLayout=new QVBoxLayout(aboutBlock); aboutLayout->setContentsMargins(0,0,0,0); aboutLayout->setSpacing(UiTheme::Spacing2);
+            aboutLayout->addWidget(makeBrandSignature(aboutBlock,40,"aboutBrand"));
+            auto* aboutVersion=new QLabel(QStringLiteral("版本 " MLASH_VERSION " · Qt " QT_VERSION_STR "\nGPL-3.0-or-later · 代理与隧道客户端；第三方许可见发行包 licenses/README.md"),aboutBlock);
+            aboutVersion->setObjectName("aboutVersion"); aboutVersion->setProperty("secondary",true); aboutVersion->setTextFormat(Qt::PlainText);
+            aboutVersion->setWordWrap(true); aboutVersion->setSizePolicy(QSizePolicy::Ignored,QSizePolicy::Preferred); aboutVersion->setAccessibleName("应用版本与许可");
+            aboutLayout->addWidget(aboutVersion);
+            settingRow(rows,"版本信息","应用版本、运行环境与许可（只读）",aboutBlock,true,{},UiIcons::Glyph::Info);
+            auto* updatePanel=new AppUpdateDialog(controller_,this);
+            // 更新面板并入设置任务，不再作为独立工具窗打开，也不再重复版本行。
+            updatePanel->setWindowFlags(Qt::Widget);
+            settingRow(rows,"应用更新","检查、下载并验证候选包；当前运行版本不会被替换",updatePanel,true,{},UiIcons::Glyph::Refresh);
+            if (auto* last=rows->itemAt(rows->count()-1)->widget()) last->setProperty("last",true);
+            auto* canvas=new QWidget; canvas->setObjectName("settingsUpdateCanvas"); auto* centering=new QHBoxLayout(canvas); centering->setContentsMargins(0,0,0,0); centering->addWidget(card,1,Qt::AlignTop);
+            auto* scroll=new QScrollArea; scroll->setObjectName("settingsUpdateScroll"); scroll->setWidgetResizable(true); scroll->setFrameShape(QFrame::NoFrame); scroll->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff); scroll->setWidget(canvas);
+            outer->addWidget(scroll,1);
+            settingsStack_->addWidget(updatePage);
+        }
+        settingsTask_=task; settingsTaskTitle_->setText("更新与版本"); settingsStack_->setCurrentWidget(updatePage); updateActions();
+        return;
     }
     const auto spec=settingsTasks().value(task);
     if (spec.title.isEmpty()) return;
