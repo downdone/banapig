@@ -193,3 +193,72 @@
 ### 11.6 修订后执行顺序
 
 P0 → P1.1a → P1.1b/P1.2/P1.3/P1.4a（可并行，文件不重叠）→ P3 高严重度 → P2 结构收敛 → P4 布局 → P5 信息/a11y → P6 门禁与全量。
+
+
+## 十二、页面处置矩阵（每页先定处置，再谈细节）
+
+分类：**D 删除/退役**、**M 合并**、**I 改交互**、**R 重构**、**K 保留微调**。
+
+### 12.1 导航页
+
+| 页面 | 处置 | 理由 | 批次 |
+|---|---|---|---|
+| 运行（代理） | I/K | 单行行已修；剩余：错误源隔离、空态主动作 | P3/P5 |
+| 节点 | I | 测速/取消无页内入口、busy 无归因；节点区与运行页共用需收敛 | P3 |
+| 代理配置 | K | 拆分已成立；整表重建丢焦点 → 增量更新；导入回执 | P3/P5 |
+| 连接 | I | 隐藏动作控件、暂停 CTA 失效、采样状态无错误色 | P3/P5 |
+| 网站测试 | K | 内联快照宽度、被拒原因、空态文案 | P4/P5 |
+| 代理日志 | R | 级别/来源/视图三义混用，两页动作复制 | P2/P5 |
+| 隧道运行 | I/R | 空态/错误与总览重复、系统路由只读缺失、状态色 | P2/P3 |
+| Peer | K | 空态死路、缺列（不扩域则只做空态）；必要性保留 | P4 |
+| 隧道配置 | I/K | 非主流程落点、空态无 Primary、恒禁用"检查更新" | P2/P5 |
+| 隧道日志 | R | 同代理日志 | P2/P5 |
+| 总览 | I | 只读契约、错误源、840/120%、横轴时间 | P3/P4 |
+| 设置 | R | 11 孤儿行、目录行无状态、即时项失败不回滚、搜索定位 | P2/P3/P5 |
+| 规则 | R | 双编辑面、无产品入口、类型/计数/错误提示 | P2/P3 |
+
+### 12.2 隐藏界面
+
+| 界面 | 处置 | 理由 | 批次 |
+|---|---|---|---|
+| ImportDialog | R | 模态/内嵌两种呈现、标题三套、WG 绕过预览 | P2/P3 |
+| DownloadPolicyEditor | I | 字段无提示、宿主归因错、dirty 不含 policy | P3/P5 |
+| DnsDialog | I/K | 撤销无确认、结果归属、失败原因 | P3/P5 |
+| WebsiteTargetsDialog | I | 保存不比较初始值/不接 busy、错误合并 | P3 |
+| GeoDataDialog | I | 回执归属、导入确认、来源可见 | P3 |
+| RuleOverlayDialog | M | 与规则页双编辑面 → 合并为唯一编辑入口（P0 裁决 B） | P2 |
+| ProviderPolicyDialog | I/K | 回执归属、术语/归属标题、静默变灰 | P1/P5 |
+| ProxyChainDialog | I | 保存校验 candidate/active、无搜索/状态列 | P3 |
+| ProxyBypassDialog | K | 非法输入低风险；恢复默认确认 | P3 |
+| ProviderDefinitionDialog | I | 默认目标不可见、追加后不定位 | P3/P5 |
+| ProxyEditorDialog | I | reset 与 dialers 耦合、固定像素/双滚动 | P3/P4 |
+| YamlFormEditor | K | 滚动所有权、错误只底部、规则不全 | P4/P5 |
+| NodeLinksEditor | K | 继承旧高度上限、pending 取消静默 | P4/P5 |
+| TunDialog | I | 未就绪空转、回执归属、双 Primary、重复清理入口 | P1/P3 |
+| BackupDialog | M/R | 与本地/远程合并为统一恢复任务；objectName 撞键 | P2/P3 |
+| LocalBackupDialog | R | 计划状态/首开引导/列宽/视觉语法 | P3/P4 |
+| RemoteBackupDialog | I | 下载完成回调以 isVisible 判定、失败清空、空态 | P3/P4 |
+| CoreUpdateDialog | I | TUN 不兼容未禁用、入口/容器登记、信息分散 | P3/P5 |
+| AppUpdateDialog | M | 与"关于"合并为一个更新任务；候选可恢复 | P2/P3 |
+| ProtocolSettingsDialog | I | 冲突占用方、回执归属、嵌入尺寸 | P1/P3 |
+| HotkeysDialog | K | 冲突整组回滚归因、逐行错误、清除入口 | P3/P5 |
+| ConnectionDetailsDialog | M | 内容迁入 DetailsDrawer，QDialog 包装删除 | P2 |
+| OutboundDialog | I | 重测清空全部结果、快照自动关、无 Primary | P3 |
+| TaskDialog/TaskWorkspace | R | pending 关闭静默、960 硬宽、反馈样式/位置、容器登记 | P1/P2/P4 |
+| ProfileChangesDialog | K | 关闭在应用中被吞、失败文案位置 | P3 |
+| ConnectionColumnsPopup | K | 页脚按钮文案/a11y、目标列字号、描边对比 | P5 |
+| NodeFilterPopup | I | 空态 CTA 死动作、无重置、失效值静默 | P3 |
+| GroupPickerPopup | M | 与筛选/列弹层共用壳；空态留白、Esc/焦点 | P2 |
+| DetailsDrawer | I | 魔法几何、连接详情内容、快照不刷新 | P2/P3 |
+| 影子配置页 Profiles | D | 能力迁到两个新页后退役（保留旧键别名） | P2 |
+| Data 空槽 | D | 删除空槽，改显式 view→index 表 | P1/P2 |
+| 关于窗（内联） | M | 版本/更新并入更新任务 | P2 |
+
+### 12.3 处置原则
+
+- **D**：只在不损失登记能力时执行；执行前补迁移测试与旧键。
+- **M**：合并必须有唯一主容器，另一个降为 secondary 或删除；同步 inventory/route/state matrix。
+- **I**：优先修"静默/无归因/无入口"，不重画整体。
+- **R**：仅对"信息架构或容器边界错误"的页面（设置、日志、备份族、任务壳、规则）。
+- **K**：只做 token/文案/a11y/几何修正。
+- 每页处置随批次完成后在本表更新状态（待办/进行/完成）。
