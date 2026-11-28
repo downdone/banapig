@@ -14,6 +14,7 @@
 #include <QDir>
 #include <QEvent>
 #include <QFileDialog>
+#include <QHBoxLayout>
 #include <QLabel>
 #include <QLineEdit>
 #include <QMenu>
@@ -56,13 +57,27 @@ LogPanel::LogPanel(AppController* controller, WorkspaceArea area, QWidget* paren
 
     // 级别只表达「日志级别」这一个事实：来源由本实例在构造时固定，选择具体级别不再改订阅或
     // 隐藏 WireGuard 行（隧道页把未带级别标记的事件按「信息」归级，级别下拉对两页同样生效）。
-    filter_ = new CompactComboBox;
+    // 下拉需要可见标签：此前只有 tooltip/可访问名，看得见控件的人都不知道它在筛哪一维（P5）。
+    auto* levelGroup = new QWidget;
+    levelGroup->setObjectName(tunnel ? "tunnelLogLevelGroup" : "logLevelGroup");
+    auto* levelRow = new QHBoxLayout(levelGroup);
+    levelRow->setContentsMargins(0, 0, 0, 0);
+    levelRow->setSpacing(UiTheme::InlineGap1);
+    auto* levelLabel = new QLabel(QStringLiteral("级别"), levelGroup);
+    levelLabel->setObjectName(tunnel ? "tunnelLogLevelLabel" : "logLevelLabel");
+    levelLabel->setProperty("secondary", true);
+    levelLabel->setAccessibleName(QStringLiteral("日志级别"));
+    filter_ = new CompactComboBox(levelGroup);
     filter_->setObjectName(tunnel ? "tunnelLogLevelFilter" : "logLevelFilter");
     filter_->setAccessibleName("日志级别筛选");
+    filter_->setAccessibleDescription("只筛选本页来源，不改变内核日志订阅");
     filter_->setToolTip("只筛选本页来源的日志级别；不改变内核日志订阅");
     for (const auto& pair : QList<QPair<QString, QString>>{{"全部", "all"}, {"调试", "debug"}, {"信息", "info"}, {"警告", "warning"}, {"错误", "error"}})
         filter_->addItem(pair.first, pair.second);
-    actions->addWidget(filter_);
+    levelLabel->setBuddy(filter_);
+    levelRow->addWidget(levelLabel);
+    levelRow->addWidget(filter_);
+    actions->addWidget(levelGroup);
 
     pause_ = button("暂停显示");
     pause_->setObjectName(tunnel ? "tunnelPauseLogs" : "pauseLogs");

@@ -63,6 +63,7 @@
 #include <QTableWidget>
 #include <QTableView>
 #include <QComboBox>
+#include <QFormLayout>
 #include <QAction>
 #include <QDir>
 #include <QTcpServer>
@@ -3478,8 +3479,23 @@ private slots:
         // 下载策略新增系统代理/自定义代理：四项，且自定义时才显示主机与端口。
         {
             auto* route = dialog->findChild<QComboBox*>("downloadRoute"); QVERIFY(route); QCOMPARE(route->count(), 4);
+            QVERIFY2(!route->accessibleName().isEmpty(), "下载路径下拉必须能从可见标签之外得到名字");
             route->setCurrentIndex(3); QCOMPARE(route->currentData().toString(), QString("custom"));
-            QVERIFY(dialog->findChild<QLineEdit*>("downloadProxyHost")->isVisible());
+            auto* host = dialog->findChild<QLineEdit*>("downloadProxyHost");
+            auto* port = dialog->findChild<QSpinBox*>("downloadProxyPort");
+            QVERIFY(host && port); QVERIFY(host->isVisible() && port->isVisible());
+            // P5：主机与端口各自有标签，端口不再是无标签的裸数值框；两者都有读屏名字。
+            QCOMPARE(host->accessibleName(), QString("下载代理主机"));
+            QCOMPARE(port->accessibleName(), QString("下载代理端口"));
+            QVERIFY2(!port->toolTip().isEmpty(), "端口需要范围/用途提示");
+            QVERIFY2(!host->placeholderText().isEmpty(), "主机需要输入示例");
+            auto* policyForm = qobject_cast<QFormLayout*>(host->parentWidget()->layout()); QVERIFY(policyForm);
+            QStringList policyRowLabels;
+            for (int row = 0; row < policyForm->rowCount(); ++row)
+                if (auto* item = policyForm->itemAt(row, QFormLayout::LabelRole))
+                    if (auto* label = qobject_cast<QLabel*>(item->widget())) policyRowLabels << label->text();
+            QVERIFY2(policyRowLabels.contains("代理主机"), qPrintable(policyRowLabels.join(",")));
+            QVERIFY2(policyRowLabels.contains("代理端口"), qPrintable(policyRowLabels.join(",")));
             route->setCurrentIndex(1);
         }
         auto* automatic = dialog->findChild<QCheckBox*>("profileAutoUpdate"); auto* hours = dialog->findChild<QSpinBox*>("profileUpdateHours"); QVERIFY(!automatic->isChecked()); QVERIFY(!hours->isEnabled()); automatic->setChecked(true); hours->setValue(3);

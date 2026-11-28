@@ -15,20 +15,25 @@ public:
         route_->addItem("直连（不使用代理）", "direct"); route_->addItem("经应用内核（需先启动代理）", "core");
         route_->addItem("系统代理（Windows 设置）", "system"); route_->addItem("自定义代理（主机与端口）", "custom");
         route_->setCurrentIndex(qMax(0, route_->findData(policy.route)));  // 未知 route 回落到第一项
+        route_->setAccessibleName("下载路径");
         route_->setToolTip("直连会固定已校验的公网地址；代理路径把域名交给代理解析（HTTP 绝对 URI，HTTPS 走 CONNECT）。系统代理读取 Windows 代理设置。");
         form->addRow("下载路径", route_);
         proxyHost_ = new QLineEdit(policy.proxyHost.isEmpty() ? "127.0.0.1" : policy.proxyHost);
         proxyHost_->setObjectName("downloadProxyHost"); proxyHost_->setMaxLength(255);
+        proxyHost_->setAccessibleName("下载代理主机");
+        proxyHost_->setPlaceholderText("主机名或 IP，例如 127.0.0.1");
         proxyPort_ = new QSpinBox; proxyPort_->setObjectName("downloadProxyPort");
         proxyPort_->setButtonSymbols(QAbstractSpinBox::NoButtons); proxyPort_->setRange(1, 65535);
         proxyPort_->setValue(policy.proxyPort);
-        proxyHostRow_ = new QWidget; auto* hostLayout = new QHBoxLayout(proxyHostRow_); hostLayout->setContentsMargins(0,0,0,0);
-        hostLayout->addWidget(proxyHost_, 1); hostLayout->addWidget(proxyPort_, 0);
-        form->addRow("代理主机", proxyHostRow_);
-        const auto syncProxyRows = [this] {
+        // 主机与端口各占一行：此前端口挤在「代理主机」行里没有标签，读屏只能报「数值框」。
+        proxyPort_->setAccessibleName("下载代理端口");
+        proxyPort_->setToolTip("1–65535；与上面的代理主机一起构成自定义代理地址");
+        const int proxyHostRow = form->rowCount(); form->addRow("代理主机", proxyHost_);
+        const int proxyPortRow = form->rowCount(); form->addRow("代理端口", proxyPort_);
+        const auto syncProxyRows = [this, form, proxyHostRow, proxyPortRow] {
             const bool custom = route_->currentData().toString() == "custom";
-            if (auto* form = qobject_cast<QFormLayout*>(layout())) form->setRowVisible(proxyHostRow_, custom);
-            else proxyHostRow_->setVisible(custom);
+            form->setRowVisible(proxyHostRow, custom);
+            form->setRowVisible(proxyPortRow, custom);
         };
         connect(route_, &QComboBox::currentIndexChanged, this, [syncProxyRows](int) { syncProxyRows(); });
         syncProxyRows();
@@ -43,6 +48,5 @@ private:
     QSpinBox* timeout_;
     QLineEdit* proxyHost_ = nullptr;
     QSpinBox* proxyPort_ = nullptr;
-    QWidget* proxyHostRow_ = nullptr;
 };
 }

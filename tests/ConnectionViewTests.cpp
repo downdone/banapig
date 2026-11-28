@@ -114,6 +114,15 @@ private slots:
         QCOMPARE(tunnelPage->findChildren<QAction*>("tunnelExportDiagnostics").size(),1);
         QCOMPARE(tunnelPage->findChildren<QAction*>("tunnelClearLogView").size(),1);
         QCOMPARE(tunnelPage->findChildren<QComboBox*>("tunnelLogLevelFilter").size(),1);
+        // P5：级别下拉有可见标签（而不只有 tooltip），标签 buddy 指向下拉，两页都有可读名字。
+        for (const auto& pair:QList<QPair<QString,QString>>{{"logLevelFilter","logLevelLabel"},{"tunnelLogLevelFilter","tunnelLogLevelLabel"}}) {
+            auto* combo=window.findChild<QComboBox*>(pair.first); QVERIFY(combo);
+            auto* label=window.findChild<QLabel*>(pair.second);
+            QVERIFY2(label,qUtf8Printable(pair.second));
+            QCOMPARE(label->text(),QString("级别"));
+            QCOMPARE(label->buddy(),static_cast<QWidget*>(combo));
+            QVERIFY2(combo->accessibleName().contains("日志级别"),qUtf8Printable(combo->accessibleName()));
+        }
         // 导出是控制器级全来源快照：入口必须明示范围，不能暗示"只导出本页来源"。
         auto* exportAction=window.findChild<QAction*>("exportDiagnostics"); QVERIFY(exportAction);
         QVERIFY(exportAction->text().contains("全部来源")); QVERIFY(exportAction->toolTip().contains("全部来源"));
