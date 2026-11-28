@@ -535,10 +535,10 @@ QWidget* MainWindow::overviewPage() {
         card.retry=WindowParts::button(QString(),WindowParts::ButtonTier::Secondary);
         card.retry->setObjectName(object("Retry"));
         card.retry->hide();
+        // 总览只读（ADR 0063）：错误行的入口只导航到该工作区的运行页，
+        // 启动/清理等命令一律在运行页执行，总览不再直发任何控制器命令。
         connect(card.retry,&QPushButton::clicked,this,[this,area] {
-            // 重试命令与卡片语义一一对应：代理重试启动，隧道重试清理。
-            if (area==WorkspaceArea::Proxy) controller_->startCore();
-            else controller_->disconnectWireGuard();
+            navigate(workspaceRoute(area,WorkspacePage::Run));
         });
         errorLayout->addWidget(card.retry,0,Qt::AlignVCenter);
         layout->addWidget(errorRow);
@@ -612,16 +612,18 @@ QWidget* MainWindow::overviewPage() {
             const auto text=alert.reason.isEmpty()?QStringLiteral("—"):alert.reason;
             if (card.error->text()!=text) { card.error->setText(text); card.error->setToolTip(alert.reason); }
             const bool hasError=!alert.reason.isEmpty();
-            if (card.error->property("alertState").toBool()!=hasError) {
-                card.error->setProperty("alertState",hasError);
+            // 错误行只靠 text + secondary 两个实际被读的属性表达状态；
+            // 以前的 alertState 没有任何 QSS 选择器读它，是死属性，已删除。
+            if (card.error->property("secondary").toBool()!=!hasError) {
                 card.error->setProperty("secondary",!hasError);
                 card.error->style()->unpolish(card.error);
                 card.error->style()->polish(card.error);
             }
-            if (!alert.retryText.isEmpty() && card.retry->text()!=alert.retryText) card.retry->setText(alert.retryText);
-            const bool enabled=!card.retry->text().isEmpty()&&!controller_->state().busy&&!controller_->state().exiting&&!controller_->state().readOnly;
+            if (!alert.actionText.isEmpty() && card.retry->text()!=alert.actionText) card.retry->setText(alert.actionText);
+            // 入口是纯导航：不随内核忙碌/只读禁用，只在退出流程中不再导航。
+            const bool show=hasError&&!card.retry->text().isEmpty();
+            const bool enabled=!controller_->state().exiting;
             if (card.retry->isEnabled()!=enabled) card.retry->setEnabled(enabled);
-            const bool show=hasError&&enabled;
             if (card.retry->isHidden()!=!show) card.retry->setVisible(show);
         };
         const auto applyAction=[](QPushButton* button,const OverviewAction& action) {
@@ -657,10 +659,16 @@ QWidget* MainWindow::overviewPage() {
             seen.cleanupPending?QStringLiteral("清理待确认"):QStringLiteral("未生效"));
         setField(tunnel.fields[2],active?(latest.isValid()?latest.toLocalTime().toString("MM-dd HH:mm:ss"):QString("等待握手")):QString("—"));
 
-        applyAlert(proxy,overviewProxyAlert(findLink(links,LinkKind::Proxy),app));
+        applyAlert(proxy,overviewProxyAlert(findLink(links,LinkKind::Proxy)));
         applyAlert(tunnel,overviewTunnelAlert(findLink(links,LinkKind::Tunnel),seen));
+        // 主行动是纯导航（「导入配置」除外）：导航不因内核忙碌/只读而失效，
+        // 否则总览在操作进行中连「看一眼运行页」都做不到。
         const bool idle=!app.busy&&!app.exiting&&!app.readOnly;
-        for (auto* button:{proxy.action,tunnel.action}) if (button->isEnabled()!=idle) button->setEnabled(idle);
+        for (auto* button:{proxy.action,tunnel.action}) {
+            const bool navigation=!button->property("opensImport").toBool();
+            const bool enabled=navigation||idle;
+            if (button->isEnabled()!=enabled) button->setEnabled(enabled);
+        }
     };
     connect(controller_,&AppController::stateChanged,page,refresh);
     connect(controller_,&AppController::profilesChanged,page,refresh);

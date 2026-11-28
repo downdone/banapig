@@ -32,22 +32,28 @@ OverviewAction overviewTunnelAction(bool hasTunnelProfiles, const TunnelDetail& 
     return {QStringLiteral("打开运行页"), false};
 }
 
-OverviewAlert overviewProxyAlert(const LinkState* proxy, const AppState& state) {
-    QString reason = proxy ? proxy->lastError : QString();
-    // 链路投影目前只转发隧道 lastError；代理失败时以运行错误作为本卡的当前告警，
-    // 不去读别的来源，也不在页面层自行拼装。只读保护另有全局告警段，不在这里重复。
-    if (reason.isEmpty() && !state.readOnly) reason = state.lastError;
+OverviewAlert overviewProxyAlert(const LinkState* proxy) {
+    // 代理卡只认代理链路自己的事实：LinkState::lastError。
+    // 刻意不接收 AppState——全局 lastError 可能属于隧道，回退到它正是"串卡"的来源；
+    // 全局运行告警由状态栏「运行告警」段承载，总览卡不重复也不借用。
+    // 遗留：AppControllerLinkState 目前只把隧道错误填进投影，代理链路 lastError 仍为空，
+    // 所以这张卡暂时只显示状态不提卡片级原因；生产端补字段后即可直接生效（不改本函数）。
+    const QString reason = proxy ? proxy->lastError : QString();
     if (reason.isEmpty()) return {};
-    return {reason, QStringLiteral("重试启动")};
+    // 只给导航入口：真正的启动/停止在运行页里执行，总览自己不发命令。
+    return {reason, QStringLiteral("前往运行页")};
 }
 
 OverviewAlert overviewTunnelAlert(const LinkState* tunnel, const TunnelDetail& detail) {
+    // 隧道卡只读隧道来源（链路投影 + 隧道观测）；不读全局 lastError，
+    // 也不借用代理的失败原因：两卡的错误由此彼此独立。
     QString reason = tunnel ? tunnel->lastError : QString();
     if (reason.isEmpty()) reason = detail.error;
     if (reason.isEmpty() && detail.cleanupPending) reason = QStringLiteral("上次清理未确认");
     if (reason.isEmpty() && detail.phase == QStringLiteral("disconnecting")) reason = QStringLiteral("正在确认清理");
     if (reason.isEmpty()) return {};
-    return {reason, QStringLiteral("重试清理")};
+    // 清理的确认/重试只在运行页（TunDialog/隧道运行页）执行，总览只导航。
+    return {reason, QStringLiteral("前往运行页")};
 }
 
 } // namespace mlash

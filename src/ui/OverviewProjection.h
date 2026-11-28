@@ -31,16 +31,19 @@ struct OverviewAction {
 };
 
 struct OverviewAlert {
-    QString reason;     // 空 = 无错误；错误行显示固定占位，避免抖动
-    QString retryText;  // 空 = 无重试动作
+    QString reason;      // 空 = 无错误；错误行显示固定占位，避免抖动
+    // 空 = 无动作。非空时是**导航**入口文案：总览只解释原因并带去运行页，
+    // 绝不在这里直发启停/清理命令（ADR 0063「总览零控制命令」）。
+    QString actionText;
 };
 
 OverviewStatus overviewProxyStatus(const AppState& state);
 OverviewStatus overviewTunnelStatus(const TunnelDetail& detail);
 OverviewAction overviewProxyAction(bool hasProfiles, const AppState& state);
 OverviewAction overviewTunnelAction(bool hasTunnelProfiles, const TunnelDetail& detail);
-// proxy 允许为空（投影缺失时按无错误处理）。
-OverviewAlert overviewProxyAlert(const LinkState* proxy, const AppState& state);
+// proxy 允许为空（投影缺失时按无错误处理）。函数不接收 AppState：
+// 代理卡只能看到代理链路自己的事实，全局 lastError 不是它的输入（否则隧道错误会串卡）。
+OverviewAlert overviewProxyAlert(const LinkState* proxy);
 OverviewAlert overviewTunnelAlert(const LinkState* tunnel, const TunnelDetail& detail);
 
 } // namespace mlash

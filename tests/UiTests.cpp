@@ -1945,7 +1945,7 @@ private slots:
         QVERIFY(overviewTunnelStatus(tunnelIdle).emphasized);
         TunnelDetail tunnelError; tunnelError.cleanupPending=true;
         QCOMPARE(overviewTunnelStatus(tunnelError).state,QString("error"));
-        QCOMPARE(overviewTunnelAlert(nullptr,tunnelError).retryText,QString("重试清理"));
+        QCOMPARE(overviewTunnelAlert(nullptr,tunnelError).actionText,QString("前往运行页"));
         QVERIFY(overviewTunnelAlert(nullptr,tunnelError).reason.contains("清理"));
 
         // UI：无配置 → 导入配置，点击后落在导入对话框。
@@ -2030,8 +2030,8 @@ private slots:
         }
     }
 
-    // 批 4：代理/隧道失败各自显示原因与重试；代理重试确实再次发出启动命令。
-    void overviewFailureRowsShowReasonAndRetry() {
+    // 批 4 + P3-A：代理/隧道失败各自显示原因；错误行入口只导航到运行页，不发任何命令。
+    void overviewFailureRowsExplainWithoutCommands() {
         // 代理：用不存在的内核路径制造真实失败（只写临时数据目录，不启动任何进程）。
         QTemporaryDir proxyData; QVERIFY(proxyData.isValid());
         auto platform=createPlatformServices();
@@ -2062,17 +2062,26 @@ private slots:
         QVERIFY2(!finished.last()[0].toBool(),"注入缺失内核应失败");
         QCoreApplication::processEvents();
         QVERIFY(!controller.state().lastError.isEmpty());
-        QCOMPARE(proxyError->text(),controller.state().lastError);
-        QVERIFY(proxyError->property("alertState").toBool());
+        // P3-A 错误源隔离：代理卡不再借用全局 lastError（它可能属于隧道），卡片保持占位；
+        // 原因由状态栏「运行告警」段承载，不会静默丢失。
+        QCOMPARE(proxyError->text(),QString("—"));
+        QVERIFY(proxyError->property("secondary").toBool());
         QCOMPARE(proxyRow->height(),placeholderHeight);
-        QVERIFY(!proxyRetry->isHidden());
-        QCOMPARE(proxyRetry->text(),QString("重试启动"));
-        const int retried=started.size();
-        proxyRetry->click();
-        QTRY_VERIFY(started.size()>retried||finished.size()>completed+1);
-        QTRY_VERIFY(!controller.state().busy);
+        QVERIFY(proxyRetry->isHidden());
+        auto* alarm=mlash::test::requireChild<QLabel>(&window,"operationAlarm");
+        QVERIFY(alarm->isVisible());
+        QCOMPARE(alarm->text(),QString("运行告警"));
+        QVERIFY2(alarm->toolTip().contains(controller.state().lastError),qPrintable(alarm->toolTip()));
+        // 总览零命令：可见且可点的非导入按钮都只导航，不发任何控制命令。
+        const int startedBefore=started.size(), finishedBefore=finished.size();
+        for (auto* button:page->findChildren<QPushButton*>())
+            if (button->isVisible()&&button->isEnabled()&&!button->property("opensImport").toBool())
+                button->click();
+        QCoreApplication::processEvents();
+        QCOMPARE(started.size(),startedBefore);
+        QCOMPARE(finished.size(),finishedBefore);
 
-        // 隧道：注入清理未确认，卡片显示原因与「重试清理」。
+        // 隧道：注入清理未确认，卡片显示原因与「前往运行页」导航入口。
         QTemporaryDir tunnelData; QVERIFY(tunnelData.isValid());
         const QByteArray source =
             "[Interface]\nPrivateKey = " + QByteArray(32,'a').toBase64() +
@@ -2081,6 +2090,7 @@ private slots:
         const auto tunnelPath=tunnelData.filePath("office.conf"); QVERIFY(writeAtomic(tunnelPath,source).ok);
         AppController tunnelController(tunnelData.path(),true);
         QSignalSpy tunnelInit(&tunnelController,&AppController::initialized);
+        QSignalSpy tunnelFinished(&tunnelController,&AppController::operationFinished);
         tunnelController.initialize(); QTRY_COMPARE(tunnelInit.size(),1);
         tunnelController.importFile("office",tunnelPath); QTRY_VERIFY(tunnelController.wireGuardProfiles().size()==1);
         tunnelController.configureWireGuardObservationForTests(QJsonObject{{"active",false},{"cleanup_pending",true},
@@ -2092,7 +2102,7 @@ private slots:
         QCOMPARE(mlash::test::requireChild<QLabel>(&tunnelWindow,"overviewTunnelStatus")->property("statusState").toString(),QString("error"));
         auto* tunnelRetry=mlash::test::requireChild<QPushButton>(&tunnelWindow,"overviewTunnelRetry");
         QVERIFY(!tunnelRetry->isHidden());
-        QCOMPARE(tunnelRetry->text(),QString("重试清理"));
+        QCOMPARE(tunnelRetry->text(),QString("前往运行页"));
         auto* tunnelRow=mlash::test::requireChild<QWidget>(&tunnelWindow,"overviewTunnelErrorRow");
         QVERIFY(tunnelRow->isVisible());
         QCOMPARE(tunnelRow->height(),placeholderHeight);
@@ -2103,10 +2113,129 @@ private slots:
             errorPixel=pixel.alpha()>0&&pixel.rgb()==QColor(UiTheme::Error).rgb();
         }
         QVERIFY2(errorPixel,"异常状态点应使用 Error 语义色");
-        const auto before=tunnelWindow.currentRoute();
+        // P3-A：隧道卡的错误入口同样只导航，不在总览里重发 disconnectWireGuard。
+        const int tunnelCommands=tunnelFinished.size();
         tunnelRetry->click(); QCoreApplication::processEvents();
-        QCOMPARE(tunnelWindow.currentRoute(),before);
+        QCOMPARE(tunnelWindow.currentRoute(),workspaceRoute(WorkspaceArea::Tunnel,WorkspacePage::Run));
+        QCoreApplication::processEvents();
+        QCOMPARE(tunnelFinished.size(),tunnelCommands);
         Q_UNUSED(page);
+    }
+
+    // CMakeLists 的 ui_components 仍以旧槽位名引用这条用例（CMake 不可改），
+    // 这里保留同名薄用例承接重命名后的实现，避免用例名与门禁脱钩。
+    void overviewFailureRowsShowReasonAndRetry() { overviewFailureRowsExplainWithoutCommands(); }
+
+    // P3-A 错误源隔离：代理卡只读代理链路，隧道卡只读隧道来源，全局 lastError 不串卡。
+    void overviewCardsKeepTheirOwnErrorSource() {
+        // 0. 纯函数层：代理卡不认识 AppState，两卡的错误来源因此在接口上就分开。
+        LinkState proxyOk; proxyOk.kind=LinkKind::Proxy; proxyOk.session=LinkSession::Configured;
+        QVERIFY(overviewProxyAlert(&proxyOk).reason.isEmpty());
+        QVERIFY(overviewProxyAlert(nullptr).reason.isEmpty());
+        auto proxyFault=proxyOk; proxyFault.session=LinkSession::Failed; proxyFault.lastError=QString("代理启动失败：内核缺失");
+        QCOMPARE(overviewProxyAlert(&proxyFault).reason,QString("代理启动失败：内核缺失"));
+        QCOMPARE(overviewProxyAlert(&proxyFault).actionText,QString("前往运行页"));
+        TunnelDetail tunnelClean;
+        QVERIFY(overviewTunnelAlert(nullptr,tunnelClean).reason.isEmpty());
+        // 1. 全局 lastError 装着隧道错误、代理链路自身正常 → 代理卡必须保持占位。
+        QTemporaryDir data; QVERIFY(data.isValid());
+        const QByteArray source =
+            "[Interface]\nPrivateKey = " + QByteArray(32,'a').toBase64() +
+            "\nAddress = 10.42.0.11/16\n\n[Peer]\nPublicKey = " + QByteArray(32,'b').toBase64() +
+            "\nAllowedIPs = 0.0.0.0/0\nEndpoint = 203.0.113.9:51820\n";
+        const auto path=data.filePath("office.conf"); QVERIFY(writeAtomic(path,source).ok);
+        AppController controller(data.path(),true);
+        QSignalSpy initialized(&controller,&AppController::initialized);
+        controller.initialize(); QTRY_COMPARE(initialized.size(),1);
+        controller.importFile("office",path); QTRY_VERIFY(controller.wireGuardProfiles().size()==1);
+        controller.configureWireGuardObservationForTests(QJsonObject{{"active",false},{"cleanup_pending",true},
+            {"phase",""},{"error","隧道清理未确认"},{"profile_id",controller.wireGuardProfiles().first().id}});
+        auto& state=const_cast<AppState&>(controller.state());
+        state.lastError=QString("隧道链路失败：握手超时");
+        emit controller.stateChanged(); QCoreApplication::processEvents();
+        MainWindow window(&controller); window.resize(1040,720); window.show();
+        window.navigate(Route{ViewIds::Overview}); QCoreApplication::processEvents(); QTest::qWait(30);
+        auto* proxyError=mlash::test::requireChild<QLabel>(&window,"overviewProxyError");
+        auto* tunnelError=mlash::test::requireChild<QLabel>(&window,"overviewTunnelError");
+        QCOMPARE(tunnelError->text(),QString("隧道清理未确认"));
+        QVERIFY2(proxyError->text()==QString("—"),qPrintable(QStringLiteral("代理卡串到了隧道错误：")+proxyError->text()));
+        auto* proxyRetry=mlash::test::requireChild<QPushButton>(&window,"overviewProxyRetry");
+        QVERIFY(proxyRetry->isHidden());
+        QVERIFY(!mlash::test::requireChild<QPushButton>(&window,"overviewTunnelRetry")->isHidden());
+
+        // 2. 代理启动失败、隧道没有错误 → 隧道卡保持占位，代理卡显示自己的失败原因。
+        QTemporaryDir proxyData; QVERIFY(proxyData.isValid());
+        auto platform=createPlatformServices();
+        ProfileStore store(proxyData.path(),platform); QVERIFY(store.load().result.ok);
+        Settings settings; settings.startCore=false; settings.desiredProxy=false;
+        settings.corePath=proxyData.filePath("no-such-core.exe");
+        Profile profile; profile.id=newId(); profile.name="代理失败注入"; profile.sourceType="file";
+        auto prepared=store.prepare(profile,"proxies: []\nrules: ['MATCH,DIRECT']\n",settings,19090,QString(64,'a'));
+        QVERIFY2(prepared.result.ok,qPrintable(QStringLiteral("prepare 失败：")+prepared.result.error));
+        profile=prepared.profile; profile.active=profile.candidate; settings.activeProfile=profile.id;
+        QVERIFY(store.save(settings,{profile}).ok);
+        AppController proxyController(proxyData.path(),true);
+        QSignalSpy proxyInit(&proxyController,&AppController::initialized);
+        QSignalSpy proxyFinished(&proxyController,&AppController::operationFinished);
+        proxyController.initialize(); QTRY_COMPARE(proxyInit.size(),1);
+        MainWindow proxyWindow(&proxyController); proxyWindow.resize(1040,720); proxyWindow.show();
+        proxyWindow.navigate(Route{ViewIds::Overview}); QCoreApplication::processEvents(); QTest::qWait(20);
+        proxyController.startCore();
+        QTRY_VERIFY_WITH_TIMEOUT(proxyFinished.size()>0,10000);
+        QVERIFY(!proxyFinished.last()[0].toBool());
+        QCoreApplication::processEvents();
+        QVERIFY(!proxyController.state().lastError.isEmpty());
+        // 代理链路投影目前不携带 lastError（生产端遗留），所以两卡都保持占位：
+        // 代理卡不借用全局错误，隧道卡也不会显示代理的错误。原因留在状态栏告警里。
+        QCOMPARE(mlash::test::requireChild<QLabel>(&proxyWindow,"overviewProxyError")->text(),QString("—"));
+        QCOMPARE(mlash::test::requireChild<QLabel>(&proxyWindow,"overviewTunnelError")->text(),QString("—"));
+        QVERIFY(mlash::test::requireChild<QPushButton>(&proxyWindow,"overviewProxyRetry")->isHidden());
+        QVERIFY(mlash::test::requireChild<QPushButton>(&proxyWindow,"overviewTunnelRetry")->isHidden());
+        auto* proxyAlarm=mlash::test::requireChild<QLabel>(&proxyWindow,"operationAlarm");
+        QVERIFY(proxyAlarm->isVisible());
+        QVERIFY2(proxyAlarm->toolTip().contains(proxyController.state().lastError),qPrintable(proxyAlarm->toolTip()));
+    }
+
+    // P3-A：总览零控制命令。错误入口与主行动都只做导航；忙碌中导航仍可用（导航不是命令）。
+    void overviewIssuesNoCommands() {
+        // 隧道清理未确认：隧道卡有错误行 + 「前往运行页」入口，用它验证入口不发命令。
+        QTemporaryDir data; QVERIFY(data.isValid());
+        const QByteArray source =
+            "[Interface]\nPrivateKey = " + QByteArray(32,'a').toBase64() +
+            "\nAddress = 10.42.0.11/16\n\n[Peer]\nPublicKey = " + QByteArray(32,'b').toBase64() +
+            "\nAllowedIPs = 0.0.0.0/0\nEndpoint = 203.0.113.9:51820\n";
+        const auto path=data.filePath("office.conf"); QVERIFY(writeAtomic(path,source).ok);
+        AppController controller(data.path(),true);
+        QSignalSpy initialized(&controller,&AppController::initialized);
+        QSignalSpy started(&controller,&AppController::operationStarted),finished(&controller,&AppController::operationFinished);
+        controller.initialize(); QTRY_COMPARE(initialized.size(),1);
+        controller.importFile("office",path); QTRY_VERIFY(controller.wireGuardProfiles().size()==1);
+        controller.configureWireGuardObservationForTests(QJsonObject{{"active",false},{"cleanup_pending",true},
+            {"phase",""},{"error","上次清理未确认"},{"profile_id",controller.wireGuardProfiles().first().id}});
+        MainWindow window(&controller); window.resize(1040,720); window.show();
+        window.navigate(Route{ViewIds::Overview}); QCoreApplication::processEvents(); QTest::qWait(30);
+        auto* retry=mlash::test::requireChild<QPushButton>(&window,"overviewTunnelRetry");
+        QVERIFY(!retry->isHidden());
+        QCOMPARE(retry->text(),QString("前往运行页"));
+        const int startedBefore=started.size(), finishedBefore=finished.size();
+        // 1. 错误入口：只导航到隧道运行页，不重发 disconnectWireGuard。
+        retry->click(); QCoreApplication::processEvents();
+        QCOMPARE(window.currentRoute(),workspaceRoute(WorkspaceArea::Tunnel,WorkspacePage::Run));
+        QCOMPARE(started.size(),startedBefore);
+        QCOMPARE(finished.size(),finishedBefore);
+        // 2. 主行动：纯导航不受 idle 门禁；忙碌中依然可点，且仍然零命令。
+        window.navigate(Route{ViewIds::Overview}); QCoreApplication::processEvents(); QTest::qWait(20);
+        auto* action=mlash::test::requireChild<QPushButton>(&window,"overviewTunnelAction");
+        const_cast<AppState&>(controller.state()).busy=true;
+        emit controller.stateChanged(); QCoreApplication::processEvents();
+        QVERIFY2(action->isEnabled(),"纯导航按钮不应因内核忙碌而禁用");
+        QVERIFY2(!retry->isHidden()&&retry->isEnabled(),"错误入口是导航，忙碌中也应可用");
+        action->click(); QCoreApplication::processEvents();
+        QCOMPARE(window.currentRoute(),workspaceRoute(WorkspaceArea::Tunnel,WorkspacePage::Run));
+        const_cast<AppState&>(controller.state()).busy=false;
+        emit controller.stateChanged(); QCoreApplication::processEvents();
+        QCOMPARE(started.size(),startedBefore);
+        QCOMPARE(finished.size(),finishedBefore);
     }
 
     // 批 4：总览全程只读；页脚保留口径句且不再重复「流量总览」入口。
