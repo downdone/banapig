@@ -96,13 +96,13 @@ RESERVED: dict[str, str] = {
     "view:data": "结构性父容器：数据视图由流量、连接、测试、日志四个页签承载",
     "view:tunnel": "结构性父容器：隧道视图由 tunnel:run 与 tunnel:members 承载",
 "view:proxynodes": "W1 预留：代理工作区独立页，W3 接线后登记功能映射",
-"view:proxyprofiles": "W1 预留：代理工作区独立页，W2 接线后登记功能映射",
 "view:proxyconnections": "W1 预留：代理工作区独立页，W3 接线后登记功能映射",
 "view:proxytests": "W1 预留：代理工作区独立页，W3 接线后登记功能映射",
 "view:proxylogs": "W1 预留：代理工作区独立页，W3 接线后登记功能映射",
 "view:tunnelpeers": "W1 预留：隧道工作区独立页，W3 接线后登记功能映射",
-"view:tunnelprofiles": "W1 预留：隧道工作区独立页，W2 接线后登记功能映射",
 "view:tunnellogs": "W1 预留：隧道工作区独立页，W3 接线后登记功能映射",
+    "view:profiles": "旧键别名：影子配置页已退役，归一化到 view:proxyprofiles / view:tunnelprofiles",
+    "view:tunnelprofiles": "结构性容器：隧道配置页，由 view:profiles@tunnel 归一化进入，功能映射主容器暂为 view:proxyprofiles",
 }
 
 

@@ -90,9 +90,9 @@ U40 提案把用户任务编号为 `F01`–`F35`（见 [U40 功能清单](design
 | F-PROXY-03 | `proxy:members` |
 | F-PROXY-04 | `proxy:members` |
 | F-PROXY-05 | `proxy:members` |
-| F-PROFILE-01 | `view:profiles` |
-| F-PROFILE-02 | `view:profiles` |
-| F-PROFILE-03 | `view:profiles` |
+| F-PROFILE-01 | `view:proxyprofiles` |
+| F-PROFILE-02 | `view:proxyprofiles` |
+| F-PROFILE-03 | `view:proxyprofiles` |
 | F-PROFILE-04 | `profile:versions` |
 | F-DIAG-01 | `data:logs` |
 | F-SETTING-01 | `settings:startup` |
@@ -107,8 +107,8 @@ U40 提案把用户任务编号为 `F01`–`F35`（见 [U40 功能清单](design
 | F-U40-04 | `proxy:members` |
 | F-U40-05 | `proxy:members` |
 | F-U40-06 | `proxy:members` |
-| F-U40-07 | `view:profiles` |
-| F-U40-08 | `view:profiles` |
+| F-U40-07 | `view:proxyprofiles` |
+| F-U40-08 | `view:proxyprofiles` |
 | F-U40-09 | `profile:source` |
 | F-U40-10 | `profile:versions` |
 | F-U40-11 | `profile:nodes` |
