@@ -280,8 +280,11 @@ void LogPanel::updateEmptyState() {
             title = "视图已清空";
             detail = "新日志会继续出现；磁盘日志未删除";
         } else if (area_ == WorkspaceArea::Tunnel) {
-            title = "还没有隧道日志";
-            detail = "连接隧道后这里记录 WireGuard 事件";
+            // 「未连接」与「已连接但还没有事件」是两种结论，不能共用一句「还没有隧道日志」。
+            const auto tunnel = controller_->tunnelLink();
+            const bool connected = tunnel && tunnel->active();
+            title = connected ? "还没有隧道日志" : "隧道未连接";
+            detail = connected ? "连接建立后这里记录 WireGuard 事件" : "连接隧道后这里记录 WireGuard 事件";
         } else if (!controller_->state().ready) {
             title = "代理未就绪";
             detail = "启动内核后才会收到代理日志";
