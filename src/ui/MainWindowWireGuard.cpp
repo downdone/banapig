@@ -29,6 +29,7 @@
 #include <QResizeEvent>
 #include <QScrollArea>
 #include <QScrollBar>
+#include <QSet>
 #include <QStackedWidget>
 #include <QTabBar>
 #include <QTableWidget>
@@ -435,6 +436,9 @@ void MainWindow::reviewWireGuardImport(const QString& path,QByteArray pasted,QDi
         pasted.fill('\0');
         return;
     }
+    // 保存成功后要定位「新」配置：预览打开时先记下已有 id，保存回执里按差集找。
+    QSet<QString> known;
+    for (const auto& profile:controller_->wireGuardProfiles()) known.insert(profile.id);
     auto* dialog=new TaskDialog(this);
     dialog->setAttribute(Qt::WA_DeleteOnClose);
     dialog->setObjectName("wireGuardImportPreview");
@@ -467,7 +471,7 @@ void MainWindow::reviewWireGuardImport(const QString& path,QByteArray pasted,QDi
     connect(dialog,&QDialog::rejected,controller_,&AppController::cancelWireGuardPreview);
     DialogDraftGuard::protect(dialog,[] { return false; },[dialog] { return dialog->property("saving").toBool(); });
     dialog->resize(500,315);
-    auto resultHandler=[this,path,id,expected,guard=QPointer<QDialog>(dialog),source=QPointer<QDialog>(sourceEditor),
+    auto resultHandler=[this,path,id,expected,known,guard=QPointer<QDialog>(dialog),source=QPointer<QDialog>(sourceEditor),
         name,preview,save,fields,addresses,routes,peers](Result result) {
         if (!guard) return;
         if (id.isEmpty()&&result.data.value("file_read_failed").toBool()) {
@@ -498,12 +502,21 @@ void MainWindow::reviewWireGuardImport(const QString& path,QByteArray pasted,QDi
         fields->parentWidget()->show();
         const auto token=result.data.value("preview_token").toString();
         save->setEnabled(!token.isEmpty());
-        connect(controller_,&AppController::operationFinished,guard,[guard,source,preview](bool ok,const QString& message,OperationId operation) {
+        connect(controller_,&AppController::operationFinished,guard,[this,guard,source,preview,known,id](bool ok,const QString& message,OperationId operation) {
             if (!guard||operation!=OperationId::ProfileImport||!guard->property("saving").toBool()) return;
             guard->setProperty("saving",false);
             if (!ok) { preview->setText(message+"。请返回并重新预览。"); return; }
             guard->accept();
             if (source) source->accept();
+            if (!id.isEmpty()) return;
+            // P2 复核①：新 WireGuard 配置的落点固定是隧道配置页。代理配置页「高级」新增与
+            // 隧道上下文导入共用这条回执，保存成功后统一导航并选中新配置，不再停在代理页。
+            const Route target{ViewIds::TunnelProfiles,kNoCategory,HomeAnchor::Control,-1,WorkspaceArea::Tunnel};
+            const bool insideTask=contentStack_&&contentStack_->currentIndex()!=0;
+            if (route_!=target||insideTask) navigate(target);
+            if (!tunnelProfilesPage_) return;
+            for (const auto& profile:controller_->wireGuardProfiles())
+                if (!known.contains(profile.id)) { tunnelProfilesPage_->select(profile.id); break; }
         });
         connect(save,&QPushButton::clicked,guard,[this,guard,name,preview,save,token,id,expected] {
             if (!guard || controller_->state().busy || name->text().trimmed().isEmpty()) return;

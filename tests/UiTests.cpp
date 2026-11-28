@@ -678,6 +678,47 @@ private slots:
         controller.diagnostics()->append("wireguard","tunnel fixture");
         QTRY_VERIFY(logs->toPlainText().contains("tunnel fixture"));
         QVERIFY(!logs->toPlainText().contains("unrelated fixture"));
+        // P2 复核①：代理配置页「高级」新增 WireGuard 保存成功后必须落到隧道配置页并选中新配置，
+        // 不能停在代理配置页（旧实现只按「新 mihomo 配置」分流，WireGuard 分支没有落点）。
+        window.navigate(Route{ViewIds::ProxyProfiles,kNoCategory,HomeAnchor::Control,-1,WorkspaceArea::Proxy});
+        QCoreApplication::processEvents();
+        mlash::test::requireChild<QPushButton>(&window,"importSubscription")->click();
+        QPointer<ImportDialog> advanced=window.findChild<ImportDialog*>();
+        QTRY_VERIFY(advanced&&advanced->isVisible());
+        advanced->findChild<QToolButton*>("importTypeWireGuard")->click();
+        auto* advancedPaste=advanced->findChild<QPlainTextEdit*>("wireGuardPaste");
+        QVERIFY(advancedPaste);
+        const auto extra=QByteArray("[Interface]\nAddress=10.60.0.2/32\nPrivateKey=")+QByteArray(32,'d').toBase64()+
+            "\n[Peer]\nPublicKey="+QByteArray(32,'e').toBase64()+"\nEndpoint=192.0.2.9:51820\nAllowedIPs=10.60.0.0/16\n";
+        advancedPaste->setPlainText(QString::fromUtf8(extra));
+        advanced->findChild<QPushButton*>("importSubmit")->click();
+        QTRY_VERIFY(window.findChild<QDialog*>("wireGuardImportPreview"));
+        auto* advancedPreview=window.findChild<QDialog*>("wireGuardImportPreview");
+        auto* advancedSave=advancedPreview->findChild<QDialogButtonBox*>()->button(QDialogButtonBox::Save);
+        QTRY_VERIFY(advancedSave->isEnabled());
+        advancedSave->click();
+        QTRY_COMPARE(controller.wireGuardProfiles().size(),2);
+        QTRY_COMPARE(int(window.currentRoute().view),int(ViewIds::TunnelProfiles));
+        auto* tunnelProfiles=mlash::test::requireChild<TunnelProfilesPage>(&window,"tunnelProfilesPage");
+        QTRY_COMPARE(tunnelProfiles->currentId(),controller.wireGuardProfiles().last().id);
+        // 隧道上下文导入同理：从隧道配置页粘贴新配置，保存后仍停在隧道配置页并选中新配置。
+        mlash::test::requireChild<QPushButton>(&window,"tunnelProfilePaste")->click();
+        QPointer<QDialog> pasteEditor=window.findChild<QDialog*>("wireGuardPaste");
+        QTRY_VERIFY(pasteEditor);
+        auto* tunnelDraft=pasteEditor->findChild<QPlainTextEdit*>();
+        QVERIFY(tunnelDraft);
+        const auto third=QByteArray("[Interface]\nAddress=10.70.0.2/32\nPrivateKey=")+QByteArray(32,'f').toBase64()+
+            "\n[Peer]\nPublicKey="+QByteArray(32,'1').toBase64()+"\nEndpoint=192.0.2.10:51820\nAllowedIPs=10.70.0.0/16\n";
+        tunnelDraft->setPlainText(QString::fromUtf8(third));
+        pasteEditor->findChild<QDialogButtonBox*>()->button(QDialogButtonBox::Ok)->click();
+        QTRY_VERIFY(window.findChild<QDialog*>("wireGuardImportPreview"));
+        auto* tunnelPreview=window.findChild<QDialog*>("wireGuardImportPreview");
+        auto* tunnelSave=tunnelPreview->findChild<QDialogButtonBox*>()->button(QDialogButtonBox::Save);
+        QTRY_VERIFY(tunnelSave->isEnabled());
+        tunnelSave->click();
+        QTRY_COMPARE(controller.wireGuardProfiles().size(),3);
+        QTRY_COMPARE(int(window.currentRoute().view),int(ViewIds::TunnelProfiles));
+        QTRY_COMPARE(tunnelProfiles->currentId(),controller.wireGuardProfiles().last().id);
     }
     void quickImportCreatesProfileAndOffersAdvancedWindow() {
         QTemporaryDir data; ProfileStore store(data.path(),createPlatformServices());
