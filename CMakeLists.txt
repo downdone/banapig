@@ -317,12 +317,13 @@ add_executable(mlash_tests tests/EngineTests.cpp tests/MockHttp.h tests/MockHttp
         profileCardListShowsOnlyTheGivenDataset
         proxyProfilesPageKeepsWireGuardOutAndAcceptsOnlyUrlOrYaml
         tunnelProfilesPageKeepsSubscriptionsOutAndOffersOnlyConfOrPaste
+        retiredProfileCapabilitiesLiveOnTheSplitPages
         -o "${CMAKE_BINARY_DIR}/workspace-profiles-ui.xml,xml")
-    set_tests_properties(workspace_profiles_ui PROPERTIES TIMEOUT 60 ENVIRONMENT "QT_QPA_PLATFORM=offscreen" LABELS "ui")
-    add_test(NAME legacy_profiles_shadow_ui COMMAND mlash_ui_tests
-        legacyProfilesPageRemainsAShadowForOldKey
-        -o "${CMAKE_BINARY_DIR}/legacy-profiles-shadow-ui.xml,xml")
-    set_tests_properties(legacy_profiles_shadow_ui PROPERTIES TIMEOUT 30 ENVIRONMENT "QT_QPA_PLATFORM=offscreen" LABELS "ui")
+    set_tests_properties(workspace_profiles_ui PROPERTIES TIMEOUT 90 ENVIRONMENT "QT_QPA_PLATFORM=offscreen" LABELS "ui")
+    add_test(NAME legacy_profile_key_ui COMMAND mlash_ui_tests
+        legacyProfileKeyLandsOnSplitPages
+        -o "${CMAKE_BINARY_DIR}/legacy-profile-key-ui.xml,xml")
+    set_tests_properties(legacy_profile_key_ui PROPERTIES TIMEOUT 30 ENVIRONMENT "QT_QPA_PLATFORM=offscreen" LABELS "ui")
     add_test(NAME settings_inline_ui COMMAND mlash_ui_tests settingsDirectoryOwnsNetworkAndCoreTasks desktopPreferencesAndEnvironmentCopy -o "${CMAKE_BINARY_DIR}/settings-inline-ui.xml,xml")
     set_tests_properties(settings_inline_ui PROPERTIES TIMEOUT 25 ENVIRONMENT "QT_QPA_PLATFORM=offscreen" LABELS "ui")
     add_test(NAME tray_quick_menu_ui COMMAND mlash_ui_tests trayQuickSubscriptionsKeepCurrentAndBoundMenu -o "${CMAKE_BINARY_DIR}/tray-quick-menu-ui.xml,xml")

@@ -304,7 +304,7 @@ private slots:
         snapshot(&window,"compact-card-search"); searchToggle->click(); window.setMemberView(0); UiTheme::setPreferences("dark",100); window.resize(1040,720);
         proxies["示例组"]=QJsonObject{{"type","Selector"},{"all",members},{"now","JP 日本"}}; controller.proxiesChanged();
         window.setPage(1);
-        auto* list=window.findChild<QListView*>("profileList"); QVERIFY(list);
+        auto* list=window.findChild<QListView*>("proxyProfileList"); QVERIFY(list);
         const auto index=list->model()->index(0,0); QVERIFY(index.isValid());
         QVERIFY(!list->findChild<QPushButton*>("emptyStateAction")->isVisible()); snapshot(&window,"profiles");
         QTest::mouseClick(qobject_cast<ProfileCardWidget*>(list->indexWidget(index))->button(ProfileCardWidget::Action::Menu),Qt::LeftButton);

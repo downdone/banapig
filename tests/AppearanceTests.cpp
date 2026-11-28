@@ -380,7 +380,7 @@ private slots:
         QVERIFY2(!text.contains(QStringLiteral("NavKind::Config?UiTheme::Success")),"导航不得再按类别取语义色");
     }
 
-    // 侧栏选中态：一个路由只点亮一个维度、一个页面项；影子/全局页不误点亮工作区。
+    // 侧栏选中态：一个路由只点亮一个维度、一个页面项；P2.4 起旧配置键也落到工作区配置项。
     void workspaceSidebarHighlightsExactlyOnePage() {
         QTemporaryDir dir; auto platform=std::make_shared<ReviewPlatform>();
         AppController controller(dir.path(),true,nullptr,platform);
@@ -414,10 +414,10 @@ private slots:
             {workspaceRoute(WorkspaceArea::Tunnel,WorkspacePage::Members),{"workspaceMembers"},false,true},
             {tunnelRoute(ViewIds::TunnelProfiles),{"workspaceProfiles"},false,true},
             {tunnelRoute(ViewIds::TunnelLogs),{"workspaceLogs"},false,true},
-            // 影子配置页（含旧键带来的 @proxy/@tunnel 后缀）没有独立入口：不点亮任何项。
-            {Route{ViewIds::Profiles},{},false,false},
-            {Route{ViewIds::Profiles,kNoCategory,HomeAnchor::Control,-1,WorkspaceArea::Proxy},{},false,false},
-            {Route{ViewIds::Profiles,kNoCategory,HomeAnchor::Control,-1,WorkspaceArea::Tunnel},{},false,false},
+            // 影子配置页已退役：旧键 view:profiles 归一化到两个配置页，因此点亮对应工作区的「配置」项。
+            {Route{ViewIds::Profiles},{"workspaceProfiles"},true,false},
+            {Route{ViewIds::Profiles,kNoCategory,HomeAnchor::Control,-1,WorkspaceArea::Proxy},{"workspaceProfiles"},true,false},
+            {Route{ViewIds::Profiles,kNoCategory,HomeAnchor::Control,-1,WorkspaceArea::Tunnel},{"workspaceProfiles"},false,true},
             {Route{ViewIds::Rules},{},false,false},
             {Route{ViewIds::Settings},{},false,false},
             {Route{ViewIds::Overview},{},false,false},
@@ -966,7 +966,7 @@ private slots:
         nodesSetupAction->setFocus(Qt::TabFocusReason);
         QTest::keyClick(nodesSetupAction,Qt::Key_Space);
         QCOMPARE(window.currentRoute().view,int(ViewIds::Profiles));
-        QTRY_VERIFY(window.findChild<QLineEdit*>("profileImportInput")->isVisible());
+        QTRY_VERIFY(window.findChild<QLineEdit*>("proxyProfileImportInput")->isVisible());
         window.navigate(workspaceRoute(WorkspaceArea::Proxy,WorkspacePage::Members));
         QVERIFY(!runCard->isVisible()&&nodesPage->isVisible());
         QCOMPARE(window.currentRoute().area,WorkspaceArea::Proxy);
@@ -1015,7 +1015,7 @@ private slots:
         QVERIFY(!window.findChild<QWidget*>("rulesEditorSurface")->isVisible());
         window.findChild<QPushButton*>("rulesImportProfile")->click();
         QCOMPARE(window.currentRoute().view,int(ViewIds::Profiles));
-        auto* quickImport=window.findChild<QLineEdit*>("profileImportInput"); QTRY_VERIFY(quickImport->isVisible());
+        auto* quickImport=window.findChild<QLineEdit*>("proxyProfileImportInput"); QTRY_VERIFY(quickImport->isVisible());
         QVERIFY(!window.findChild<ImportDialog*>());
         window.navigate(Route{ViewIds::Home});
         homeEmpty->findChild<QPushButton*>()->click(); QTRY_VERIFY(quickImport->isVisible()); QVERIFY(!window.findChild<ImportDialog*>()); QCOMPARE(operations.size(),0); QVERIFY(!window.findChild<QAction*>("nodePreferences")->isEnabled()); QVERIFY(!window.findChild<QPushButton*>("ruleProviders")->isEnabled());
@@ -1055,7 +1055,7 @@ private slots:
         QCOMPARE(nodesSetupAction->text(),QString("选择配置"));
         nodesSetupAction->click();
         QCOMPARE(window.currentRoute().view,int(ViewIds::Profiles));
-        auto* cards=window.findChild<QListView*>("profileList"); QVERIFY(cards);
+        auto* cards=window.findChild<QListView*>("proxyProfileList"); QVERIFY(cards);
         QTRY_COMPARE(cards->model()->rowCount(),2);
         QTest::mouseClick(qobject_cast<ProfileCardWidget*>(cards->indexWidget(cards->model()->index(0,0)))->button(ProfileCardWidget::Action::Menu),Qt::LeftButton);
         auto* cardMenu=window.findChild<QMenu*>("profileContextMenu"); QVERIFY(cardMenu);

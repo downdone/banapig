@@ -269,7 +269,7 @@ private slots:
         }
         MainWindow window(&c); window.show(); window.setPage(1);
         auto* batch=window.findChild<QPushButton*>("batchProfiles"); QVERIFY(batch && batch->isVisible());
-        auto* list=window.findChild<QListView*>("profileList"); QVERIFY(list);
+        auto* list=window.findChild<QListView*>("proxyProfileList"); QVERIFY(list);
         auto* selection=list->selectionModel();
         const auto item=[list](int row) { return list->model()->index(row,0); };
         selection->clearSelection();
@@ -320,13 +320,13 @@ private slots:
     void droppedImportsAndQrShareRequireExplicitAction() {
         QTemporaryDir root; auto platform=std::make_shared<DepthPlatform>(); AppController c(root.path(),true,nullptr,platform); QSignalSpy init(&c,&AppController::initialized); c.initialize(); QTRY_COMPARE(init.size(),1); MainWindow window(&c); window.show();
         QMimeData mime; mime.setUrls({QUrl("https://example.test/sub?token=PRIVATE")}); QDragEnterEvent enter(QPoint(20,20),Qt::CopyAction,&mime,Qt::LeftButton,Qt::NoModifier); QApplication::sendEvent(&window,&enter); QVERIFY(enter.isAccepted()); QDropEvent drop(QPointF(20,20),Qt::CopyAction,&mime,Qt::LeftButton,Qt::NoModifier); QApplication::sendEvent(&window,&drop);
-        auto* input=window.findChild<QLineEdit*>("profileImportInput"); QVERIFY(input&&input->isVisible());
+        auto* input=window.findChild<QLineEdit*>("proxyProfileImportInput"); QVERIFY(input&&input->isVisible());
         QCOMPARE(input->text(),QString("https://example.test/sub?token=PRIVATE"));
         QCOMPARE(input->echoMode(),QLineEdit::Normal);  // URL 明文可见
         QVERIFY(!window.findChild<QDialog*>("importDialog"));
         QVERIFY(!c.state().busy); QCOMPARE(c.profiles().size(),0);
         Profile p; p.id=newId(); p.name="Share"; p.sourceType="url"; p.source="https://example.test/sub?token=PRIVATE"; const_cast<QVector<Profile>&>(c.profiles()).append(p); emit c.profilesChanged(); window.setPage(1);
-        auto* remote=window.findChild<QListView*>("profileList"); QVERIFY(remote); QTRY_COMPARE(remote->model()->rowCount(),1);
+        auto* remote=window.findChild<QListView*>("proxyProfileList"); QVERIFY(remote); QTRY_COMPARE(remote->model()->rowCount(),1);
         QTest::mouseClick(qobject_cast<ProfileCardWidget*>(remote->indexWidget(remote->model()->index(0,0)))->button(ProfileCardWidget::Action::Menu),Qt::LeftButton);
         auto* detailsMenu=window.findChild<QMenu*>("profileContextMenu"); QVERIFY(detailsMenu);
         QAction* shareAction=nullptr;
@@ -432,7 +432,7 @@ private slots:
         Profile p; p.id=newId(); p.name="Policy"; p.sourceType="url"; p.source="https://example.test/subscription";
         const auto prepared=store.prepare(p,"proxies: [{name: Leaf, type: direct}]\nproxy-groups: [{name: Test, type: select, proxies: [Leaf]}]\nrules: [\"MATCH,Test\"]\n",settings,19090,QString(64,'a')); QVERIFY(prepared.result.ok); QVERIFY(store.save(settings,{prepared.profile}).ok);
         AppController c(root.path(),true,nullptr,platform); QSignalSpy init(&c,&AppController::initialized),finished(&c,&AppController::operationFinished); c.initialize(); QTRY_COMPARE(init.size(),1); MainWindow window(&c); window.show(); window.setPage(1);
-        auto* list=window.findChild<QListView*>("profileList"); QVERIFY(list); QTRY_COMPARE(list->model()->rowCount(),1);
+        auto* list=window.findChild<QListView*>("proxyProfileList"); QVERIFY(list); QTRY_COMPARE(list->model()->rowCount(),1);
         QTest::mouseClick(qobject_cast<ProfileCardWidget*>(list->indexWidget(list->model()->index(0,0)))->button(ProfileCardWidget::Action::Menu),Qt::LeftButton);
         auto* menu=window.findChild<QMenu*>("profileContextMenu"); QVERIFY(menu); menu->hide(); menu->actions().at(1)->trigger();
         auto* dialog=window.findChild<QDialog*>("profilePolicyDialog"); QVERIFY(dialog); auto* automatic=dialog->findChild<QCheckBox*>("profileAutoUpdate"); const auto output=qEnvironmentVariable("MLASH_UI_SCREENSHOTS"); if (!output.isEmpty()) { QCoreApplication::processEvents(); QVERIFY(dialog->grab().save(output+"/subscription-details.png")); } automatic->setChecked(true); dialog->findChild<QSpinBox*>("profileUpdateHours")->setValue(6); platform->failSeal=true; dialog->findChild<QDialogButtonBox*>()->button(QDialogButtonBox::Save)->click(); QTRY_COMPARE(finished.size(),1); QVERIFY(!finished.last()[0].toBool()); QVERIFY(dialog->isVisible()); QVERIFY(automatic->isChecked()); QVERIFY(!c.profiles()[0].autoUpdate); QVERIFY(!store.load().profiles[0].autoUpdate);
