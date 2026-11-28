@@ -85,6 +85,62 @@ private slots:
         QTRY_VERIFY(!window.findChild<OutboundDialog*>("outboundDialog"));
         QVERIFY(!controller.outboundDiagnostics()->busy());
     }
+// P3-B：单项重测不再清空整张服务表——prepare() 清空诊断结果时，对话框保留其它已完成行，
+    // 只把本轮返回的那一项覆盖进去；重测失败也只给提示，不抹掉其它行。
+    void singleServiceRetestKeepsOtherRows() {
+        QTemporaryDir root;
+        AppController controller(root.path(),true);
+        QSignalSpy initialized(&controller,&AppController::initialized);
+        controller.initialize(); QTRY_COMPARE(initialized.size(),1);
+        OutboundDialog dialog(&controller);
+        dialog.resize(700,470); dialog.show();
+        auto* diagnostics=const_cast<OutboundDiagnostics*>(controller.outboundDiagnostics());
+        auto& result=const_cast<QJsonObject&>(diagnostics->result());
+        const auto serviceRow=[](const QString& id,const QString& name,int status,const QString& evidence) {
+            return QJsonObject{{"id",id},{"name",name},{"state",status==403?"restricted":"supported"},
+                               {"http_status",status},{"target","https://example.test/"+id},{"evidence",evidence},
+                               {"destination_ip","192.0.2.1"},{"measured_utc","2026-10-17T01:02:03.000Z"}};
+        };
+        result={{"kind","services"},{"route","direct"},{"services",QJsonArray{
+            serviceRow("youtube","YouTube",403,"最初依据"),serviceRow("netflix","Netflix",200,"最初依据"),
+            serviceRow("chatgpt","ChatGPT",200,"最初依据")}}};
+        diagnostics->changed();
+        auto* tabs=dialog.findChild<QTabWidget*>("outboundTabs"); QVERIFY(tabs); tabs->setCurrentIndex(1);
+        auto* table=dialog.findChild<QTableWidget*>("serviceDiagnosticsTable"); QVERIFY(table);
+        QCOMPARE(table->rowCount(),3);
+        const auto beforeEvidence=table->item(1,3)->text();
+        QCOMPARE(table->item(2,3)->text(),beforeEvidence);
+        // 重测入口就在服务页：先走 direct 路径（不需要内核就绪）。
+        auto* route=dialog.findChild<QComboBox*>("outboundRoute"); QVERIFY(route);
+        route->setCurrentIndex(route->findData("direct"));
+        auto* servicePage=tabs->widget(1); QVERIFY(servicePage);
+        QPushButton* retest=nullptr;
+        for (auto* button:servicePage->findChildren<QPushButton*>()) if (button->text().contains(QStringLiteral("重测"))) retest=button;
+        QVERIFY2(retest,"缺少单项重测入口");
+        table->selectRow(0); QCoreApplication::processEvents();
+        QVERIFY(retest->isEnabled());
+        retest->click();
+        // prepare() 已清空诊断结果；这里模拟本轮唯一一行结果落地。
+        result={{"kind","services"},{"route","direct"},{"services",QJsonArray{serviceRow("youtube","YouTube",200,"重测后依据")}}};
+        diagnostics->changed();
+        QCOMPARE(table->rowCount(),3);
+        QCOMPARE(table->item(0,3)->text(),QString("重测后依据"));
+        QCOMPARE(table->item(0,1)->text(),QString("疑似支持"));
+        QCOMPARE(table->item(1,3)->text(),beforeEvidence);
+        QCOMPARE(table->item(2,3)->text(),beforeEvidence);
+        // 重测失败保留其它行，页面给出明确提示。
+        diagnostics->cancel();
+        QCOMPARE(table->rowCount(),3);
+        result={{"kind","services"},{"route","direct"},{"error","网络不可达"}};
+        diagnostics->changed();
+        QCOMPARE(table->rowCount(),3);
+        auto* serviceHint=servicePage->findChild<QLabel*>(); QVERIFY(serviceHint);
+        QVERIFY2(serviceHint->text().contains(QStringLiteral("网络不可达")),qUtf8Printable(serviceHint->text()));
+        // 换成出口 IP 结果后不再残留服务行。
+        result={{"route","direct"},{"kind","ip"},{"ip","8.8.8.8"}};
+        diagnostics->changed();
+        QCOMPARE(table->rowCount(),0);
+    }
 };
 QTEST_MAIN(OutboundTests)
 #include "OutboundTests.moc"
