@@ -337,7 +337,10 @@ add_executable(mlash_tests tests/EngineTests.cpp tests/MockHttp.h tests/MockHttp
         logsPagesFilterByWorkspaceAndKeepOwnState
         -o "${CMAKE_BINARY_DIR}/workspace-pages-ui.xml,xml")
     set_tests_properties(workspace_pages_ui PROPERTIES TIMEOUT 100 ENVIRONMENT "QT_QPA_PLATFORM=offscreen" LABELS "ui")
-    add_test(NAME ui_components COMMAND mlash_ui_tests disabledControlsUseDisabledColour interactiveTargetsMeetMinimum fixedHeightsFollowTextScale groupPickerShowsNoMatchHint rulesRowTabOrderMatchesLayout stateFillStepsArePerceptible dialogButtonsMeetControlHeight settingsRowsFitAtNarrowWidthAndLargeText fontTiersAreUnified menuRowsShareOneHeight
+    add_test(NAME overview_readonly_tests COMMAND mlash_ui_tests overviewIssuesNoCommands overviewFailureRowsExplainWithoutCommands overviewCardsKeepTheirOwnErrorSource -o "${CMAKE_BINARY_DIR}/overview-readonly-tests.xml,xml")
+set_tests_properties(overview_readonly_tests PROPERTIES TIMEOUT 60 ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+
+add_test(NAME ui_components COMMAND mlash_ui_tests disabledControlsUseDisabledColour interactiveTargetsMeetMinimum fixedHeightsFollowTextScale groupPickerShowsNoMatchHint rulesRowTabOrderMatchesLayout stateFillStepsArePerceptible dialogButtonsMeetControlHeight settingsRowsFitAtNarrowWidthAndLargeText fontTiersAreUnified menuRowsShareOneHeight
         navigationVisualHierarchyAndSelection navigationEntryPointsReachEveryView
         repeatNavigationShowsTransientNotice navigationAndCloseDuringPendingWriteGiveFeedback
         navigationMovesFocusIntoPage sidebarToolButtonsActivateWithReturn
