@@ -1,12 +1,12 @@
-# 功能映射 PENDING 基线（P1.4a 棘轮：只减不增，P1.4b/P2 迁移后逐条删除）
+# 功能映射 PENDING 基线（P1.4a 棘轮：只减不增，P1.4b/P2/P6 迁移后逐条删除）
 #
 # 格式：`功能号|容器|迁移去向`
 # 只登记 W3 退役 / P2.4 待迁移造成的存量旧映射。规则本身是硬失败：
 # 不能加基线绕过。迁移完成后旧条目会自然失配，脚本提示删除。
-
-F-DIAG-01|data:logs|W3 数据页签退役：日志迁 view:proxylogs / view:tunnellogs（P2.2 评估合并）
-F-U40-17|data:traffic|W3 数据页签退役：流量并入 view:overview
-F-U40-18|data:connections|W3 数据页签退役：连接迁 view:proxyconnections
-F-U40-19|data:tests|W3 数据页签退役：网站测试迁 view:proxytests
-F-U40-20|data:tests|W3 数据页签退役：出口诊断迁 view:proxytests
-F-U40-22|data:logs|W3 数据页签退役：日志迁 view:proxylogs / view:tunnellogs（P2.2 评估合并）
+#
+# P6：6 行 data:* 旧映射已按当前实现迁到独立页，存量清零：
+#   F-DIAG-01 / F-U40-22 → view:proxylogs（次要入口 view:tunnellogs）
+#   F-U40-17 → view:overview
+#   F-U40-18 → view:proxyconnections
+#   F-U40-19 / F-U40-20 → view:proxytests
+# 现在不允许再登记任何退役容器映射；新映射到 data:* 直接失败。

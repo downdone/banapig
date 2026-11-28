@@ -63,17 +63,22 @@
 W3 起数据页退役：`view:data` 与 `data:traffic`/`data:connections`/`data:tests`/`data:logs` 四个页签容器不再有独立控件，
 其状态由 `view:overview`（流量）、`view:proxyconnections`、`view:proxytests`、`view:proxylogs`、`view:tunnellogs`
 各自的行承载；旧 `data:*` 路由键映射见 `docs/design/workspace-pages-plan.md` §六。
+日志保留代理/隧道双页（ADR 0063）：主容器是 `view:proxylogs`，`view:tunnellogs` 只作次要入口，两行都要维护。
 `view:proxynodes` / `view:tunnelpeers` 仍是占位视图（内容复用运行页成员锚点），待 ADR 0063 后续批次迁移后再补实际标记。
 W4 的总览流量面板不再单列容器行，其空态/内容标记记在 `view:overview` 行（`trafficEmptyState` / `overviewTrafficPanel`）。
 
+容器标识与实现名的对应：`settings:about` 是 `ContainerIds.h` 的登记值，但设置目录在 P2.3 已把“关于/更新”合并为
+任务键 `update`（内容落在 `settingsUpdatePage`，只读版本块仍用 `aboutTask` 定位）。改名需要先改 `ContainerIds.h`
+并与功能映射同步，因此矩阵暂沿用登记值，不能只改本文。
+
 ## 门禁的边界
 
-`check_ui_states.py` 只验证**引用完整性**：容器行齐全、十格合法、`impl:` 的选择器真实存在。
-它无法判断"这个选择器是否真的代表该状态"——那是评审的事。因此新增格值时仍需读一遍对应代码，
-不能只靠门禁通过。
+`check_ui_states.py` 只验证**引用完整性**：容器行齐全且每容器恰好一行（重复行失败）、十格合法、
+`impl:` 的选择器真实存在。它无法判断"这个选择器是否真的代表该状态"——那是评审的事。
+因此新增格值时仍需读一遍对应代码，不能只靠门禁通过。
 
 ## 维护方式
 
-- 新增容器必须在本文加一行，否则 `check_ui_states.py` 失败。
+- 新增容器必须在本文加一行，否则 `check_ui_states.py` 失败；同一容器只允许一行，重复行按失败处理。
 - 标记选择器必须在 `src/ui` 里真实存在（门禁会验证），否则按拼写错误处理。
 - `N/A:待评审` 仅用于尚未定案的格，计入待办、不计入覆盖；评审后必须给出确定结论。

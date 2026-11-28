@@ -82,67 +82,67 @@ U40 提案把用户任务编号为 `F01`–`F35`（见 [U40 功能清单](design
 
 功能与界面容器的双向映射（原则 12）。容器标识的唯一定义处是 [ContainerIds.h](../src/ui/ContainerIds.h)；`infra` 表示非界面能力（持久化、恢复、生命周期）。检查脚本 `scripts/check_feature_outline.py` 校验未登记标识、孤儿容器与重复映射。
 
-| 功能 | 主容器 |
-|---|---|
-| F-CORE-01 | `proxy:run` |
-| F-PROXY-01 | `proxy:run` |
-| F-PROXY-02 | `proxy:run` |
-| F-PROXY-03 | `proxy:members` |
-| F-PROXY-04 | `proxy:members` |
-| F-PROXY-05 | `proxy:members` |
-| F-PROFILE-01 | `view:proxyprofiles` |
-| F-PROFILE-02 | `view:proxyprofiles` |
-| F-PROFILE-03 | `view:proxyprofiles` |
-| F-PROFILE-04 | `profile:versions` |
-| F-DIAG-01 | `data:logs` |
-| F-SETTING-01 | `settings:startup` |
-| F-SETTING-02 | `settings:startup` |
-| F-SETTING-03 | `settings:network` |
-| F-SETTING-04 | `settings:about` |
-| F-DESKTOP-01 | `tray:menu` |
-| F-STATE-01 | `infra` |
-| F-U40-01 | `proxy:run` |
-| F-U40-02 | `proxy:run` |
-| F-U40-03 | `proxy:members` |
-| F-U40-04 | `proxy:members` |
-| F-U40-05 | `proxy:members` |
-| F-U40-06 | `proxy:members` |
-| F-U40-07 | `view:proxyprofiles` |
-| F-U40-08 | `view:proxyprofiles` |
-| F-U40-09 | `profile:source` |
-| F-U40-10 | `profile:versions` |
-| F-U40-11 | `profile:nodes` |
-| F-U40-12 | `profile:rules` |
-| F-U40-13 | `profile:dns` |
-| F-U40-14 | `profile:chain` |
-| F-U40-15 | `profile:providers` |
-| F-U40-16 | `profile:compatibility` |
-| F-U40-17 | `data:traffic` |
-| F-U40-18 | `data:connections` |
-| F-U40-19 | `data:tests` |
-| F-U40-20 | `data:tests` |
-| F-U40-21 | `view:rules` |
-| F-U40-22 | `data:logs` |
-| F-U40-23 | `settings:backup` |
-| F-U40-24 | `settings:backup` |
-| F-U40-25 | `settings:backup` |
-| F-U40-26 | `settings:engine` |
-| F-U40-27 | `settings:tools` |
-| F-U40-28 | `settings:about` |
-| F-U40-29 | `settings:network` |
-| F-U40-30 | `settings:tun` |
-| F-U40-31 | `settings:startup` |
-| F-U40-32 | `settings:hotkeys` |
-| F-U40-33 | `view:settings` |
-| F-U40-34 | `tray:menu` |
-| F-U40-35 | `infra` |
-| F-U40-36 | `view:overview` |
-| F-U40-37 | `tunnel:run` |
-| F-U40-38 | `tunnel:members` |
+| 功能 | 主容器 | 次要入口 |
+|---|---|---|
+| F-CORE-01 | `proxy:run` | — |
+| F-PROXY-01 | `proxy:run` | — |
+| F-PROXY-02 | `proxy:run` | — |
+| F-PROXY-03 | `proxy:members` | — |
+| F-PROXY-04 | `proxy:members` | — |
+| F-PROXY-05 | `proxy:members` | — |
+| F-PROFILE-01 | `view:proxyprofiles` | — |
+| F-PROFILE-02 | `view:proxyprofiles` | — |
+| F-PROFILE-03 | `view:proxyprofiles` | — |
+| F-PROFILE-04 | `profile:versions` | — |
+| F-DIAG-01 | `view:proxylogs` | `view:tunnellogs` |
+| F-SETTING-01 | `settings:startup` | — |
+| F-SETTING-02 | `settings:startup` | — |
+| F-SETTING-03 | `settings:network` | — |
+| F-SETTING-04 | `settings:about` | — |
+| F-DESKTOP-01 | `tray:menu` | — |
+| F-STATE-01 | `infra` | — |
+| F-U40-01 | `proxy:run` | — |
+| F-U40-02 | `proxy:run` | — |
+| F-U40-03 | `proxy:members` | — |
+| F-U40-04 | `proxy:members` | — |
+| F-U40-05 | `proxy:members` | — |
+| F-U40-06 | `proxy:members` | — |
+| F-U40-07 | `view:proxyprofiles` | — |
+| F-U40-08 | `view:proxyprofiles` | — |
+| F-U40-09 | `profile:source` | — |
+| F-U40-10 | `profile:versions` | — |
+| F-U40-11 | `profile:nodes` | — |
+| F-U40-12 | `profile:rules` | — |
+| F-U40-13 | `profile:dns` | — |
+| F-U40-14 | `profile:chain` | — |
+| F-U40-15 | `profile:providers` | — |
+| F-U40-16 | `profile:compatibility` | — |
+| F-U40-17 | `view:overview` | — |
+| F-U40-18 | `view:proxyconnections` | — |
+| F-U40-19 | `view:proxytests` | — |
+| F-U40-20 | `view:proxytests` | — |
+| F-U40-21 | `view:rules` | — |
+| F-U40-22 | `view:proxylogs` | `view:tunnellogs` |
+| F-U40-23 | `settings:backup` | — |
+| F-U40-24 | `settings:backup` | — |
+| F-U40-25 | `settings:backup` | — |
+| F-U40-26 | `settings:engine` | — |
+| F-U40-27 | `settings:tools` | — |
+| F-U40-28 | `settings:about` | — |
+| F-U40-29 | `settings:network` | — |
+| F-U40-30 | `settings:tun` | — |
+| F-U40-31 | `settings:startup` | — |
+| F-U40-32 | `settings:hotkeys` | — |
+| F-U40-33 | `view:settings` | — |
+| F-U40-34 | `tray:menu` | — |
+| F-U40-35 | `infra` | — |
+| F-U40-36 | `view:overview` | — |
+| F-U40-37 | `tunnel:run` | — |
+| F-U40-38 | `tunnel:members` | — |
 
-同一容器承载多条任务是允许的：`proxy:run` 收拢连接页的接管、模式与内核状态，`proxy:members` 收拢节点与策略组，`settings:backup` 收拢备份的三个同级页签，`data:tests` 收拢网站测试与出口诊断。
+同一容器承载多条任务是允许的：`proxy:run` 收拢连接页的接管、模式与内核状态，`proxy:members` 收拢节点与策略组，`settings:backup` 收拢备份的三个同级页签，`view:proxytests` 收拢网站测试与出口诊断。日志按 ADR 0063 保留代理/隧道双页：F-DIAG-01 与 F-U40-22 的主容器是 `view:proxylogs`，`view:tunnellogs` 登记为次要入口（两页共用同一 `LogPanel`，仅按工作区过滤）。
 
-仍未被任何功能引用的容器在检查脚本的 `RESERVED` 中登记原因与去向；`RESERVED` 只保留结构性父容器、待定的总览视图和 U40 清单未收录的隧道工作区，已映射的条目在合并时逐条删除。`F14`、`F32`、`F33` 的落点需要新增容器标识后才能登记，见上节说明。
+仍未被任何功能引用为主容器的容器在检查脚本的 `RESERVED` 中登记原因与去向：结构性父容器（`view:home`/`view:data`/`view:tunnel`）、旧键别名 `view:profiles`、仍是占位视图的 `view:proxynodes`/`view:tunnelpeers`，以及由旧键归一化进入的 `view:tunnelprofiles`。`view:proxylogs`/`view:proxyconnections`/`view:proxytests` 已随本次 `data:*` 迁移成为主容器，`view:tunnellogs` 作为日志功能的次要入口被引用，条目均从 `RESERVED` 删除。设置任务标识 `settings:about` 仍是 `ContainerIds.h` 的登记值，但其实现入口已按 P2.3 合并为设置目录任务键 `update`（见 [状态矩阵](design/ui-state-matrix.md)）；改名需同步 `ContainerIds.h`，不在文档批次内单独改。
 
 ## 原验收场景
 

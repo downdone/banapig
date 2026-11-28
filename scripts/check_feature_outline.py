@@ -2,13 +2,15 @@
 """功能大纲与界面容器双向映射检查（原则 12，优化项 G）。
 
 规则：
-  1. `docs/requirements-traceability.md` 的「主容器映射」表每行必须给出一个容器标识。
+  1. `docs/requirements-traceability.md` 的「主容器映射」表每行必须给出一个主容器标识；
+     可选的「次要入口」列只登记同一功能的次要容器（不重复主容器）。
   2. 容器标识必须来自 `src/ui/ContainerIds.h` 的登记值，或显式写 `infra`（非界面能力）。
-  3. 每个登记容器要么被至少一个功能引用，要么列入 RESERVED 并写明原因。两侧都不占的容器视为孤儿。
+  3. 每个登记容器要么被至少一个功能引用（主容器或次要入口），要么列入 RESERVED
+     并写明原因。两侧都不占的容器视为孤儿。
   4. RESERVED 中的容器一旦被功能引用，必须从 RESERVED 删除。
   5. 功能不得映射到 RETIRED 容器（view:data / data:*，以及只作旧键别名的
-     view:profiles），也不得新映射到待迁移旧容器。存量旧映射登记在
-     `tests/feature_outline_pending.txt`（PENDING 棘轮：只减不增）。
+     view:profiles）——主容器和次要入口都算；也不得新映射到待迁移旧容器。
+     存量旧映射登记在 `tests/feature_outline_pending.txt`（PENDING 棘轮：只减不增）。
 
 用法：
   python scripts/check_feature_outline.py
@@ -29,10 +31,12 @@ OUTLINE = ROOT / "docs" / "requirements-traceability.md"
 PENDING_BASELINE = ROOT / "tests" / "feature_outline_pending.txt"
 
 CONSTANT = re.compile(r'inline\s+constexpr\s+char\s+(\w+)\[\]\s*=\s*"([^"]+)"\s*;')
-ROW = re.compile(r"^\|\s*(F-[A-Z0-9-]+)\s*\|\s*`?([a-z:_-]+)`?\s*\|", re.MULTILINE)
+ROW = re.compile(r"^\|\s*(F-[A-Z0-9-]+)\s*\|\s*`?([a-z:_-]+)`?\s*\|(.*)$", re.MULTILINE)
 FEATURE_ROW = re.compile(r"^\|\s*(F-[A-Z0-9-]+)\s*\|", re.MULTILINE)
 VIEW = re.compile(r"^inline\s+constexpr\s+int\s+(\w+)\s*=\s*(-?\d+)\s*;", re.MULTILINE)
 DATA_TAB = re.compile(r"enum\s+class\s+DataTab\s*\{([^}]*)\}")
+# 次要入口列里的反引号容器；`—` 等占位不计。
+SECONDARY = re.compile(r"`([a-z:_-]+)`")
 
 import container_taxonomy as taxonomy
 
@@ -88,19 +92,16 @@ def stale_baseline(pending: dict[str, str], hits: list[str]) -> list[str]:
             f"请从 tests/feature_outline_pending.txt 删除（基线只减不增）"
             for key in pending if key not in hits]
 
-# 已登记但尚未被功能引用的容器。每条必须说明去向。
+# 已登记但尚未被功能引用（主容器或次要入口）的容器。每条必须说明去向。
 # G1 已把 U40 的 32 条任务并入主容器映射，对应条目在合并时逐条删除。
-# 剩余两类：结构性父容器（由下属页签/任务承载），以及 U40 清单未收录的隧道工作区。
+# P6：data:* 六个旧映射迁到独立页后，view:proxylogs / view:proxyconnections /
+# view:proxytests 已是主容器；view:tunnellogs 已由日志功能的次要入口引用。条目均删除。
 RESERVED: dict[str, str] = {
     "view:home": "结构性父容器：首页视图由 proxy:run 与 proxy:members 承载，功能引用这两个工作区页",
-    "view:data": "结构性父容器：数据视图由流量、连接、测试、日志四个页签承载",
+    "view:data": "结构性父容器：W3 已退役，旧 data:* 键由 RouteKey 归一化到独立页",
     "view:tunnel": "结构性父容器：隧道视图由 tunnel:run 与 tunnel:members 承载",
-"view:proxynodes": "W1 预留：代理工作区独立页，W3 接线后登记功能映射",
-"view:proxyconnections": "W1 预留：代理工作区独立页，W3 接线后登记功能映射",
-"view:proxytests": "W1 预留：代理工作区独立页，W3 接线后登记功能映射",
-"view:proxylogs": "W1 预留：代理工作区独立页，W3 接线后登记功能映射",
-"view:tunnelpeers": "W1 预留：隧道工作区独立页，W3 接线后登记功能映射",
-"view:tunnellogs": "W1 预留：隧道工作区独立页，W3 接线后登记功能映射",
+    "view:proxynodes": "占位视图：内容复用运行页成员锚点，ADR 0063 后续批次迁移后再登记功能映射",
+    "view:tunnelpeers": "占位视图：内容复用运行页成员锚点，ADR 0063 后续批次迁移后再登记功能映射",
     "view:profiles": "旧键别名：影子配置页已退役，归一化到 view:proxyprofiles / view:tunnelprofiles",
     "view:tunnelprofiles": "结构性容器：隧道配置页，由 view:profiles@tunnel 归一化进入，功能映射主容器暂为 view:proxyprofiles",
 }
@@ -111,11 +112,17 @@ def registry_values(text: str) -> dict[str, str]:
     return {value: name for name, value in CONSTANT.findall(text)}
 
 
-def outline_rows(text: str) -> list[tuple[str, str]]:
+def outline_rows(text: str) -> list[tuple[str, str, list[str]]]:
+    """返回（功能号, 主容器, 次要入口列表）。"""
     section = text.split("## 主容器映射", 1)
     if len(section) < 2:
         return []
-    return [(code, container.strip("`")) for code, container in ROW.findall(section[1])]
+    rows: list[tuple[str, str, list[str]]] = []
+    for code, container, rest in ROW.findall(section[1]):
+        secondary = [value for value in SECONDARY.findall(rest)
+                     if value != container]
+        rows.append((code, container.strip("`"), secondary))
+    return rows
 
 
 def declared_features(text: str) -> list[str]:
@@ -154,7 +161,7 @@ def check(registry_text: str, outline_text: str, view_text: str,
     declared = declared_features(outline_text)
     if not declared:
         return ["需求主表未解析到任何功能编号"], []
-    mapped = [code for code, _ in rows]
+    mapped = [code for code, _, _ in rows]
     for code in declared:
         if code not in mapped:
             problems.append(f"{code}: 需求主表有该功能，但「主容器映射」缺行")
@@ -182,15 +189,20 @@ def check(registry_text: str, outline_text: str, view_text: str,
         if expected not in values:
             problems.append(f"{expected}: ViewIds.h 有 {name} 页签，但注册表缺对应标识")
 
-    for code, container in rows:
-        if container not in values and container != "infra":
-            problems.append(f"{code}: 未登记的容器标识 {container}")
-        if container in reserved:
-            problems.append(f"{code}: 引用了仍标记为预留的容器 {container}，请从 RESERVED 删除登记")
+    references: list[tuple[str, str]] = []
+    for code, container, secondary in rows:
+        for entry in [container, *secondary]:
+            if entry == "infra":
+                continue
+            if entry not in values:
+                problems.append(f"{code}: 未登记的容器标识 {entry}")
+            if entry in reserved:
+                problems.append(f"{code}: 引用了仍标记为预留的容器 {entry}，请从 RESERVED 删除登记")
+            references.append((code, entry))
 
-    referenced = {container for _, container in rows}
+    referenced = {container for _, container in references}
     for value in sorted(values):
-        if value == "infra" or value in referenced:
+        if value == "infra" or value in referenced or value in RETIRED_VALUES:
             continue
         if value not in reserved:
             problems.append(f"{value}: 孤儿容器，既无功能引用也未登记原因")
@@ -203,7 +215,9 @@ def check(registry_text: str, outline_text: str, view_text: str,
         if len(reason.strip()) < 8:
             problems.append(f"{value}: RESERVED 理由过于空泛（需写明 U40 编号或去向）")
 
-    retired_problems, pending_hits = retired_row_findings(rows, pending)
+    # 退役检查覆盖主容器与次要入口，并按（功能, 容器）去重，避免同一行重复报错。
+    retired_rows = list(dict.fromkeys(references))
+    retired_problems, pending_hits = retired_row_findings(retired_rows, pending)
     problems.extend(retired_problems)
     return problems, pending_hits
 
@@ -293,6 +307,38 @@ def self_test() -> int:
     if stale_baseline({}, ["F-2|data:logs"]):
         print("self-test: 无基线时误判失效条目", file=sys.stderr)
         return 1
+
+    # 次要入口列：view:b 只作次要入口也算被引用（不报孤儿），且不重复主容器。
+    registry_b = registry + 'inline constexpr char B[] = "view:b";\n'
+    views_b = views + "inline constexpr int B = 1;\n"
+    good_secondary = ("| F-1 | x |\n\n## 主容器映射\n\n| 功能 | 主容器 | 次要入口 |\n|---|---|---|\n"
+                      "| F-1 | `view:a` | `view:b` |\n")
+    problems, _ = check(registry_b, good_secondary, views_b, reserved={})
+    if problems:
+        print(f"self-test: 次要入口被误判：{problems}", file=sys.stderr)
+        return 1
+    problems, _ = check(registry_b, good.replace("| F-1 | `view:a` |", "| F-1 | `view:a` | — |"),
+                        views_b, reserved={})
+    if not any("view:b" in item and "孤儿" in item for item in problems):
+        print(f"self-test: 未发现只登记在注册表的孤儿容器：{problems}", file=sys.stderr)
+        return 1
+    problems, _ = check(registry_b, good_secondary, views_b,
+                        reserved={"view:b": "仍标记预留，但已被功能引用"})
+    if not any("view:b" in item and "已被功能引用" in item for item in problems):
+        print(f"self-test: 次要入口未触发 RESERVED 收缩：{problems}", file=sys.stderr)
+        return 1
+
+    # 次要入口同样不得指向退役容器（主容器与次要入口一体检查）。
+    retired_secondary = ("| F-1 | x |\n| F-2 | y |\n\n## 主容器映射\n\n| 功能 | 主容器 | 次要入口 |\n|---|---|---|\n"
+                         "| F-1 | `view:a` | `data:logs` |\n| F-2 | `view:a` | — |\n")
+    problems, hits = check(retired_registry, retired_secondary, views, reserved={})
+    if not any("F-1" in item and "退役容器" in item for item in problems):
+        print(f"self-test: 未拦下次要入口映射到退役容器：{problems}", file=sys.stderr)
+        return 1
+    if hits:
+        print("self-test: 退役次要入口无基线时仍判 PENDING", file=sys.stderr)
+        return 1
+
     print("Feature outline self-test: OK")
     return 0
 
