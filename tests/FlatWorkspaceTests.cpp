@@ -1,6 +1,7 @@
 #include "app/AppController.h"
 #include "domain/Validation.h"
 #include "ui/MainWindow.h"
+#include "ui/MainWindowSettings.h"
 #include "UiTestHelpers.h"
 #include "ui/NodeRowDelegate.h"
 #include "ui/NodeRowModel.h"
@@ -40,6 +41,7 @@
 #include <QScrollArea>
 #include <QScrollBar>
 #include <QStandardItemModel>
+#include <QSet>
 #include "platform/GlobalHotkeys.h"
 #include "profile/WebDavClient.h"
 #include "profile/SubscriptionDownloader.h"
@@ -249,7 +251,7 @@ private slots:
         QVERIFY(workspace->isVisible());
         // The isolated window is disposed without issuing an OS exit or real write.
     }
-// P2.3：关于/更新合并为「维护与数据 › 更新与版本」一个任务；版本事实只维护一处。
+    // P2.3：关于/更新合并为「维护与数据 › 更新与版本」一个任务；版本事实只维护一处。
     void aboutAndUpdateShareOneTaskAndOneVersionFact() {
         QTemporaryDir data; AppController controller(data.path(),true);
         QSignalSpy initialized(&controller,&AppController::initialized); controller.initialize(); QTRY_COMPARE(initialized.size(),1);
@@ -279,6 +281,59 @@ private slots:
         // 仍留在设置页内：没有另开任务工作区或独立工具窗。
         auto* host=mlash::test::requireChild<QStackedWidget>(&window,"contentHost");
         QCOMPARE(host->currentIndex(),0);
+        QSignalSpy exited(&controller,&AppController::exitReady); controller.requestExit(); QTRY_COMPARE(exited.size(),1);
+    }
+    // P2.5：每个 settingRow 要么属于任务字段、要么显式登记为搜索专用；目录行有状态与可访问名。
+    void settingsRowsAreReachableOrRegistered() {
+        QTemporaryDir data; AppController controller(data.path(),true);
+        QSignalSpy initialized(&controller,&AppController::initialized); controller.initialize(); QTRY_COMPARE(initialized.size(),1);
+        MainWindow window(&controller); window.resize(940,700); window.show(); window.setPage(6); QCoreApplication::processEvents();
+        // 合并后的更新任务懒创建：先打开一次，让它的两行也进入登记检查。
+        mlash::test::requireChild<QPushButton>(&window,"settingsUpdateRow")->click(); QCoreApplication::processEvents();
+        mlash::test::requireChild<QPushButton>(&window,"settingsBack")->click(); QCoreApplication::processEvents();
+        QSet<QString> fields, searchOnly;
+        for (const auto& task:SettingsCatalog::tasks()) for (const auto& field:task.fields) fields.insert(field);
+        for (const auto& row:SettingsCatalog::searchOnlyRows()) searchOnly.insert(row.name);
+        QSet<QString> seen;
+        for (auto* row:window.findChildren<QWidget*>("settingRow")) {
+            const auto name=row->property("settingSearchName").toString(); QVERIFY(!name.isEmpty());
+            seen.insert(name);
+            QVERIFY2(fields.contains(name)||searchOnly.contains(name),qPrintable(QStringLiteral("孤儿设置行：%1").arg(name)));
+            QCOMPARE(row->property("settingsEntry").toString(),searchOnly.contains(name)?QString("search"):QString("task"));
+        }
+        for (const auto& field:fields) QVERIFY2(seen.contains(field),qPrintable(QStringLiteral("任务字段没有对应行：%1").arg(field)));
+        QVERIFY2(seen.size()>=24,qPrintable(QStringLiteral("设置行只剩 %1 行").arg(seen.size())));
+        // 目录行统一带「分组 › 标题」可访问名与可核对状态。
+        int directoryRows=0;
+        for (auto* action:window.findChildren<QPushButton*>()) {
+            if (action->property("settingsDirectorySection").toString().isEmpty()) continue;
+            ++directoryRows;
+            QVERIFY2(action->accessibleName().contains(QStringLiteral("›")),qPrintable(action->accessibleName()));
+            QVERIFY2(!action->accessibleDescription().isEmpty(),qPrintable(action->accessibleName()));
+        }
+        QVERIFY2(directoryRows>=15,qPrintable(QStringLiteral("目录行只剩 %1 行").arg(directoryRows)));
+        auto* update=mlash::test::requireChild<QPushButton>(&window,"settingsUpdateRow");
+        QVERIFY2(update->accessibleDescription().contains(QStringLiteral(MLASH_VERSION)),qPrintable(update->accessibleDescription()));
+        auto* startup=mlash::test::requireChild<QPushButton>(&window,"settingsStartupRow");
+        QVERIFY2(startup->accessibleDescription().startsWith(QStringLiteral("启动页：")),qPrintable(startup->accessibleDescription()));
+        auto* hotkeys=mlash::test::requireChild<QPushButton>(&window,"settingsHotkeysRow");
+        QVERIFY(!hotkeys->accessibleDescription().isEmpty());
+        auto* backup=mlash::test::requireChild<QPushButton>(&window,"settingsBackupRow");
+        QVERIFY2(backup->accessibleDescription().contains(QStringLiteral("备份")),qPrintable(backup->accessibleDescription()));
+        // 搜索专用的四个备份行仍能到达各自的备份任务页（不是死入口）。
+        for (const auto& entry:SettingsCatalog::searchOnlyRows()) {
+            window.setPage(6); QCoreApplication::processEvents();
+            auto* search=mlash::test::requireChild<QLineEdit>(&window,"settingsSearch");
+            search->clear(); search->setText(entry.name); QTest::keyClick(search,Qt::Key_Return); QCoreApplication::processEvents();
+            TaskWorkspace* workspace=nullptr;
+            for (auto* candidate:window.findChildren<TaskWorkspace*>()) if (candidate->isVisible()) workspace=candidate;
+            QVERIFY2(workspace,qPrintable(entry.name));
+            auto* tabs=workspace->findChild<QTabBar*>("taskTabs"); QVERIFY(tabs);
+            int index=-1; for (int i=0;i<tabs->count();++i) if (tabs->tabText(i)==entry.title) index=i;
+            QVERIFY2(index>=0,qPrintable(entry.title));
+            QCOMPARE(tabs->currentIndex(),index);
+            auto* back=workspace->findChild<QPushButton*>("taskBack"); QVERIFY(back); back->click(); QCoreApplication::processEvents();
+        }
         QSignalSpy exited(&controller,&AppController::exitReady); controller.requestExit(); QTRY_COMPARE(exited.size(),1);
     }
     void profileContentAndInspectorKeepShellGeometry() {

@@ -4570,14 +4570,15 @@ private slots:
         MainWindow window(&controller); window.resize(940,700); window.show(); window.setPage(6); QCoreApplication::processEvents();
         const auto values = window.findChildren<QLabel*>("settingValue");
         QVERIFY(!values.isEmpty());
-        bool hasTun = false, hasCore = false;
+        bool hasCore = false;
         for (auto* label : values) {
-            if (label->text().contains("未启用") || label->text().contains("已启用")) hasTun = true;
             if (label->text().contains("内核") || label->text().endsWith(".exe") || label->text().contains("尚未设置")) hasCore = true;
             QVERIFY(!label->text().isEmpty());
         }
-        QVERIFY2(hasTun, "TUN 行应显示当前是否启用");
         QVERIFY2(hasCore, "内核行应显示当前路径状态");
+        // P2.5：TUN 状态改由目录行承载（隐藏的 TUN 任务行已删除）。
+        auto* tunRow=mlash::test::requireChild<QPushButton>(&window,"settingsTunRow");
+        QVERIFY2(tunRow->accessibleDescription().contains("启用"), qPrintable(tunRow->accessibleDescription()));
         // 下拉/数字框本身显示值的行不应再挂一个当前值标签，避免同一事实两处。
         for (auto* row : window.findChildren<QWidget*>("settingRow")) {
             const auto name = row->property("settingSearchName").toString();
