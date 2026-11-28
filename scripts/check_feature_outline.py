@@ -279,6 +279,16 @@ def self_test() -> int:
         print(f"self-test: 基线外的退役映射未被拦下：{problems}", file=sys.stderr)
         return 1
 
+    # 基线按（功能, 容器）精确匹配：另一容器（data:logs）的存量条目不得豁免
+    # data:traffic 的新映射。
+    other_container = ("| F-1 | x |\n| F-2 | y |\n\n## 主容器映射\n\n| 功能 | 主容器 |\n|---|---|\n"
+                       "| F-1 | `data:traffic` |\n| F-2 | `view:a` |\n")
+    problems, hits = check(retired_registry, other_container, views, reserved={},
+                           pending={"F-1|data:logs": "W3 退役待迁移"})
+    if not any("F-1" in item and "退役容器 data:traffic" in item for item in problems):
+        print(f"self-test: 基线条目跨容器误放行：{problems}", file=sys.stderr)
+        return 1
+
     # 旧键别名（view:profiles）已随影子配置页退役：新映射按退役容器报错，
     # 文案以 taxonomy 的当前分类为准；存量映射入基线后放行并记为 PENDING。
     alias_registry = registry + 'inline constexpr char P[] = "view:profiles";\n'

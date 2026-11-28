@@ -139,6 +139,10 @@ def classify_rhs(root: Path, text: str, ident: str, rhs: str, members: dict[str,
         name = object_name_after(text, ident, pos)
         if name is None:
             return [("anonymous", "new QWidget 没有 setObjectName")]
+        if not name.strip():
+            # 空 objectName 与占位名同罪：既不可按名寻址，也无法静态确认是页面；
+            # 若不在这里拦下，它会落进 "bare" 分支被 PENDING 基线吸收成假绿。
+            return [("anonymous", "new QWidget 的 objectName 为空")]
         if PLACEHOLDER_NAME.search(name):
             return [("placeholder", name)]
         return [("bare", name)]
@@ -400,6 +404,17 @@ def self_test() -> int:
     if problems or unbound or baselined:
         print(f"self-test: 恢复合法绑定后仍未变绿：{problems}", file=sys.stderr)
         return 1
+
+    # 空 objectName 的 QWidget 同样是"空占位绑定"：必须硬失败，不能被 bare 基线吸收。
+    src.write_text(valid_body().replace(
+        "bindContainer(tunnelPage_, ContainerIds::Tunnel);",
+        'auto* slot = new QWidget; slot->setObjectName(QStringLiteral("")); '
+        'bindContainer(slot, ContainerIds::Tunnel);'), encoding="utf-8")
+    problems, _, _ = check(root, baseline)
+    if not any("不是真实页面" in item and "objectName 为空" in item for item in problems):
+        print(f"self-test: 未拦下空 objectName 占位绑定：{problems}", file=sys.stderr)
+        return 1
+    src.write_text(valid_body(), encoding="utf-8")
 
     # 裸 QWidget 占位页：未入基线必须失败，入基线后允许但计数。
     # 用未退役容器 Tray，避免把"失效基线"用例和旧键别名混在一起。

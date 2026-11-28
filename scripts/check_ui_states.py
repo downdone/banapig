@@ -352,10 +352,11 @@ def self_test() -> int:
     root = Path(tempfile.mkdtemp(prefix="mlash-states-"))
     sources = root / "src" / "ui"
     sources.mkdir(parents=True)
-    (sources / "FakeHome.cpp").write_text(
+    home_source = (
         'void f() { auto* shown = new QLabel; shown->setObjectName("homeVisible"); '
         'shown->show(); auto* hidden = new QLabel; hidden->setObjectName("homeHidden"); '
-        'hidden->hide(); }\n', encoding="utf-8")
+        'hidden->hide(); }\n')
+    (sources / "FakeHome.cpp").write_text(home_source, encoding="utf-8")
     (sources / "OtherPage.cpp").write_text(
         'void g() { auto* w = new QLabel; w->setObjectName("foreignMarker"); w->show(); }\n',
         encoding="utf-8")
@@ -396,6 +397,15 @@ def self_test() -> int:
         return 1
     matrix.write_text("\n".join(lines) + "\n", encoding="utf-8")
 
+    # 退役容器（data:*）不得再作为矩阵行；旧页签行必须由新页的行承载。
+    retired_row = "| `data:logs` | " + " | ".join(["N/A:已迁到 view:proxylogs"] * 10) + " |"
+    matrix.write_text("\n".join(lines + [retired_row]) + "\n", encoding="utf-8")
+    problems, _, _ = run_check()
+    if not any("未登记的容器行" in item and "data:logs" in item for item in problems):
+        print(f"self-test: 未拦下退役容器的矩阵行：{problems}", file=sys.stderr)
+        return 1
+    matrix.write_text("\n".join(lines) + "\n", encoding="utf-8")
+
     # 不存在选择器必须失败
     matrix.write_text("\n".join(lines).replace("homeVisible", "ghostMarker", 1) + "\n", encoding="utf-8")
     problems, _, _ = run_check()
@@ -422,6 +432,17 @@ def self_test() -> int:
     if not any("永久隐藏" in item for item in problems):
         print(f"self-test: 未发现永久隐藏控件：{problems}", file=sys.stderr)
         return 1
+
+    # 有可见路径就不算永久隐藏：`findChild("x")->setVisible(true)` 必须被识别，
+    # 否则会把正常控件误判成隐藏（旧实现只看变量名调用）。
+    (sources / "FakeHome.cpp").write_text(
+        home_source.rstrip()[:-2].rstrip() + ' findChild<QLabel*>("homeHidden")->setVisible(true); }\n',
+        encoding="utf-8")
+    problems, _, _ = run_check()
+    if any("永久隐藏" in item for item in problems):
+        print(f"self-test: 有可见路径仍误判为永久隐藏：{problems}", file=sys.stderr)
+        return 1
+    (sources / "FakeHome.cpp").write_text(home_source, encoding="utf-8")
 
     # 恢复后必须重新变绿。
     matrix.write_text("\n".join(lines) + "\n", encoding="utf-8")

@@ -218,6 +218,23 @@ def self_test() -> int:
     if run(root, root / "missing.txt") != 1:
         print("self-test: 缺失棘轮文件应当失败", file=sys.stderr)
         return 1
+
+    # findChild 棘轮必须咬人：新增一处未校验解引用即失败，收紧到实际值才通过。
+    (root / "tests" / "deref_case.cpp").write_text(
+        'void h() { findChild<QWidget*>("x")->show(); }\n', encoding="utf-8")
+    ratchet_baseline = root / "tests" / "findchild_deref_baseline.txt"
+    ratchet_baseline.write_text("0\n", encoding="utf-8")
+    if not check_deref(root, ratchet_baseline):
+        print("self-test: 未拦下新增的 findChild(...)->", file=sys.stderr)
+        return 1
+    ratchet_baseline.write_text("1\n", encoding="utf-8")
+    if check_deref(root, ratchet_baseline):
+        print("self-test: 棘轮与实际值一致时仍报错", file=sys.stderr)
+        return 1
+    if not check_deref(root, root / "missing_baseline.txt"):
+        print("self-test: 缺失 findChild 棘轮文件应当失败", file=sys.stderr)
+        return 1
+
     print("UI test wiring self-test: OK")
     return 0
 
