@@ -31,7 +31,7 @@ WebsiteTargetsDialog::WebsiteTargetsDialog(AppController* controller, QWidget* p
         auto targets = definitions(); if (targets.isEmpty()) { hint_->setText("至少保留一个目标，或恢复默认列表"); return; }
         const auto valid = WebsiteTests::validateTargets(targets); if (!valid.ok) { hint_->setText(valid.error); return; }
         QJsonArray defaults; for (const auto& item : WebsiteTests::defaults()) defaults.append(item.toJson()); if (targets == defaults) targets = {};
-        saving_ = true; claim_.arm(OperationId::Unspecified,this); for (auto* control : mutations_) control->setEnabled(false); controller_->updateWebsiteTargets(targets);
+        saving_ = true; claim_.arm(OperationId::WebsiteTargetsSave,this); for (auto* control : mutations_) control->setEnabled(false); controller_->updateWebsiteTargets(targets);
     });
     connect(controller_,&AppController::operationFinished,this,[this](bool ok,const QString& message,OperationId id) { if (!claim_.onFinished(ok,message,id)||!saving_) return; saving_ = false; if (ok) accept(); else { for (auto* control : mutations_) control->setEnabled(true); hint_->setText(message); } }); connect(this,&QDialog::finished,this,[this] { claim_.disarm(); });
 }

@@ -24,6 +24,6 @@ private:
     Settings initial_;
     OperationClaim claim_;
     QJsonObject service_;
-    bool installed_=false,known_=false,loading_=false,waiting_=false,applyingOptions_=false,cleaning_=false;
+    bool installed_=false,known_=false,loading_=false,waiting_=false,applyingOptions_=false,cleaning_=false,wireGuardCleanupPending_=false;
 };
 }

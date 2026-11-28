@@ -73,6 +73,7 @@ void AppController::selectWebsiteTestNode(const QString& node) {
 void AppController::cancelWebsiteTests() { websiteTests_.cancel(); }
 void AppController::clearWebsiteTests() { websiteTests_.clear(); }
 void AppController::updateWebsiteTargets(const QJsonArray& targets) {
+    const OperationScope operation(this, OperationId::WebsiteTargetsSave);
     const auto valid = WebsiteTests::validateTargets(targets); if (!valid.ok) { emit operationFinished(false,valid.error); return; }
     if (!begin("正在保存测速目标")) return;
     auto next = settings_; next.websiteTargets = targets; saveSnapshot(next,profiles_,[this](Result result) { finish(result); });

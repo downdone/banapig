@@ -13,6 +13,7 @@
 
 namespace mlash {
 void AppController::updateLocalBackupConfig(const QJsonObject& config,const QJsonObject& expected) {
+    const OperationScope operation(this, OperationId::LocalBackupConfig);
     if (localBackupUserFields(settings_.localBackup)!=localBackupUserFields(expected)) {
         emit operationFinished(false,"本地备份设置已在其他窗口修改，请重新打开；草稿保留"); return;
     }
@@ -74,6 +75,7 @@ void AppController::protectMajorChange(std::function<void()> action) {
         });
 }
 void AppController::exportBackup(const QString& path, const QString& password, bool includeProfiles) {
+    const OperationScope operation(this, OperationId::BackupExport);
     if (!begin("正在加密备份订阅与偏好")) return;
     const auto store = store_; const auto settings = settings_; const auto profiles = profiles_;
     runTask(this, [store, settings, profiles, path, password, includeProfiles] { return BackupArchive::create(*store, settings, profiles, path, password, includeProfiles); }, [this](Result result) { finish(result); });
@@ -104,6 +106,7 @@ void AppController::restoreBackup(const QString& path, const QString& password, 
 void AppController::rememberRemoteSecrets() { const auto config=settings_.remoteBackup; diagnostics_.setSecrets({config.value("password").toString(),config.value("backup_password").toString(),config.value("username").toString(),config.value("url").toString()}); }
 
 void AppController::updateRemoteBackupConfig(const QJsonObject& config,const QJsonObject& expected) {
+    const OperationScope operation(this, OperationId::RemoteBackupConfig);
     if (remoteBackupUserFields(settings_.remoteBackup)!=remoteBackupUserFields(expected)) { emit operationFinished(false,"远端备份设置已在其他窗口修改，请重新打开；草稿保留"); return; } auto nextConfig=remoteBackupUserFields(config); const auto checked=validateRemoteBackup(nextConfig); if (!checked.ok) { emit operationFinished(false,checked.error); return; } if (!beginPreferences("正在加密保存远端备份设置")) { emit operationFinished(false,"当前不能保存远端备份设置"); return; }
     if (!nextConfig.isEmpty()) { nextConfig["next_due_utc"]=QDateTime::currentDateTimeUtc().addSecs(nextConfig.value("interval_hours").toInt(24)*3600).toString(Qt::ISODate); if (nextConfig.value("url")==settings_.remoteBackup.value("url")) nextConfig["last_success_utc"]=settings_.remoteBackup.value("last_success_utc").toString(); }
     auto next=settings_; next.remoteBackup=nextConfig; saveSnapshot(next,profiles_,[this](Result result) { if (result.ok) { rememberRemoteSecrets(); remoteRetryAfter_={}; if (!smoke_&&!startupSuppressed_&&settings_.remoteBackup.value("enabled").toBool()) remoteTimer_.start(); else remoteTimer_.stop(); remoteBackupStatus_={}; emit remoteBackupChanged(); } finish(result); });

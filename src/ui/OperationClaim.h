@@ -16,12 +16,11 @@ namespace mlash {
 // 成本次提交的结果。OperationClaim 把「本次提交归属哪个 OperationId」记录下来，只有
 // 该 id（或提交命令本身未标注时的 Unspecified）才允许兑现。
 //
-// Unspecified 的窄场景：部分命令尚未在 AppController 里声明 OperationScope
-// （updateTunSettings/manageTunService/setUrlProtocol/updateGeoData/updateDnsOverride/
-// updateProviderPolicy/updateWebsiteTargets/updateLocalBackupConfig 等），提交时只能记
-// Unspecified。此时 claim 仍拒绝所有带明确归属的结果（例如 CoreStart、SettingsApply），
-// 只接受「控制器自己没有更具体归属」的结果，以保持旧语义；要彻底消除残余歧义需给这些
-// 命令补 OperationScope（属于 AppController.cpp 的后续项）。
+// 归属匹配：带明确 id 的提交只认同一个 id；提交命令尚未声明归属时才记为 Unspecified，
+// 此时 claim 仍拒绝所有带明确归属的结果（例如 CoreStart、SettingsApply），只接受
+// 「控制器自己没有更具体归属」的结果。P1 收口后，对话框提交的命令（Tun/Geo/DNS/
+// 协议/提供者策略/网站目标/本地与远端备份/备份导出/WireGuard 清理）都已有具名
+// OperationId，因此正常路径不再需要 Unspecified；该分支只为未标注的旧调用保留。
 class OperationClaim {
 public:
     using Handler = std::function<void(bool ok, const QString& message)>;

@@ -56,7 +56,7 @@ DnsDialog::DnsDialog(AppController* controller, const QString& profileId, QWidge
     connect(fields_,&YamlFormEditor::activityChanged,this,[this] { updateActions(); });
     connect(enabled_,&QCheckBox::toggled,this,[this] { updateSourceHint(); updateActions(); }); connect(editor_,&QPlainTextEdit::textChanged,this,[this] { updateActions(); }); connect(inherit_,&QPushButton::clicked,this,[this] { enabled_->setChecked(false); editor_->clear(); });
     connect(controller_,&AppController::stateChanged,this,[this] { updateActions(); }); connect(actions,&QDialogButtonBox::rejected,this,&QDialog::reject);
-    connect(actions,&QDialogButtonBox::accepted,this,[this] { if (saving_) return; saving_=true; claim_.arm(OperationId::Unspecified,this); updateActions(); controller_->updateDnsOverride(id_,editor_->toPlainText(),enabled_->isChecked(),expected_); });
+    connect(actions,&QDialogButtonBox::accepted,this,[this] { if (saving_) return; saving_=true; claim_.arm(OperationId::DnsSave,this); updateActions(); controller_->updateDnsOverride(id_,editor_->toPlainText(),enabled_->isChecked(),expected_); });
     connect(controller_,&AppController::operationFinished,this,[this](bool ok,const QString& message,OperationId id) { if (!claim_.onFinished(ok,message,id)||!saving_) return; saving_=false; if (ok) accept(); else { hint_->setText(message); updateActions(); } }); connect(this,&QDialog::finished,this,[this] { claim_.disarm(); });
     connect(query_,&QPushButton::clicked,this,[this] {
         const QPointer<DnsDialog> guard(this); answer_->setPlainText("查询中…");

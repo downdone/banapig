@@ -23,7 +23,15 @@ enum class OperationId : quint8 {
     ProfileUpdate, ProfileActivate, ProfileBatch, ProfileImport,
     ConnectionClose, ConnectionCloseAll,
     ProxyToggle, TunToggle, ModeSwitch, MemberSelect,
-    CoreStart, CoreStop, CoreUpdate, Backup, Restore, SettingsApply, RulesSave
+    CoreStart, CoreStop, CoreUpdate, Backup, Restore, SettingsApply, RulesSave,
+    // 对话框/页面的具名提交（P1 收口）。这些命令原先不带归属，对话框只能按
+    // 「我是否在等待」认领广播，任何无关回执都会被误认成本次提交；逐命令声明后，
+    // 提交方按同一 id 精确认领，Unspecified 回执不再触碰它们。
+    TunSettings, TunServiceManage, TunServiceRepair, TunCleanupRetry,
+    ProtocolSettings, GeoUpdate, GeoImport, DnsSave,
+    ProviderPolicySave, WebsiteTargetsSave,
+    LocalBackupConfig, RemoteBackupConfig, BackupExport,
+    WireGuardDisconnect, SystemProxy
 };
 struct DownloadPolicy {
     // route: direct（直连）/ core（经应用内核）/ system（系统代理）/ custom（自定义代理端口）

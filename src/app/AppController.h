@@ -73,7 +73,9 @@ public:
     void stopCore();
     void setTunEnabled(bool enabled);
     void updateTunOptions(bool enabled,const QString& stack,bool strictRoute);
-    void updateTunSettings(const Settings& options,const QJsonValue& expected=QJsonValue(QJsonValue::Undefined));
+    // id 让「应用 TUN 选项」与首页 TUN 开关（TunToggle）区分开：默认是对话框提交，
+    // updateTunOptions 复用本命令时显式传 TunToggle，避免套用内层标识。
+    void updateTunSettings(const Settings& options,const QJsonValue& expected=QJsonValue(QJsonValue::Undefined),OperationId id=OperationId::TunSettings);
     void inspectTunService(Completion done);
     void manageTunService(bool install);
     void repairTunService();

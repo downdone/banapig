@@ -172,6 +172,7 @@ void AppController::connectWireGuard(const QString& id,const QString& expected) 
 }
 
 void AppController::disconnectWireGuard(bool verifyIdle) {
+    const OperationScope operation(this, OperationId::WireGuardDisconnect);
     const auto gate=sessionGate();
     if (verifyIdle ? gate.tunnelActive||settings_.tunEnabled||state_.tunObserved : !gate.leaseHeld) return;
     if (verifyIdle&&smoke_) return;

@@ -101,7 +101,7 @@ BackupDialog::BackupDialog(AppController* controller, bool restore, QWidget* par
     });
     connect(submit_,&QPushButton::clicked,this,[this] {
         if (!restore_ && QFileInfo::exists(path_->text()) && QMessageBox::question(this,"覆盖备份","替换现有备份文件？",QMessageBox::Yes|QMessageBox::No,QMessageBox::No)!=QMessageBox::Yes) return;
-        submitted_ = true; claim_.arm(restore_?OperationId::Restore:OperationId::Unspecified,this); updateActions();
+        submitted_ = true; claim_.arm(restore_?OperationId::Restore:OperationId::BackupExport,this); updateActions();
         if (restore_) { QJsonArray selected; for (int i=0;i<selection_->count();++i) if (selection_->item(i)->checkState()==Qt::Checked) selected.append(i); controller_->restoreBackup(path_->text(),password_->text(),digest_,settings_->isChecked(),selected); } else controller_->exportBackup(path_->text(),password_->text(),profiles_->isChecked());
     });
     connect(controller_,&AppController::operationFinished,this,[this](bool ok,const QString& message,OperationId id) {

@@ -34,6 +34,7 @@
 
 namespace mlash {
 void AppController::importGeoData(const QString& sourceDirectory) {
+    const OperationScope operation(this, OperationId::GeoImport);
     if (!begin("正在导入本地 Geo 数据；当前内核运行版本保持不变")) return;
     const auto store=store_; runTask(this,[store,sourceDirectory] { return store->importGeoData(sourceDirectory); },[this](Result r) { finish(r); });
 }
@@ -133,6 +134,7 @@ void AppController::inspectGeoData(Completion done) {
     runTask(this,[root=root_,work] { return GeoData::inspect(root,work); },[this,generation,done=std::move(done)](Result result) mutable { geoPreviewPending_=false; done(generation==state_.generation&&!state_.exiting?result:Result::fail("运行版本已变化，请刷新Geo列表")); });
 }
 void AppController::updateGeoData(const QString& name) {
+    const OperationScope operation(this, OperationId::GeoUpdate);
     const auto url=GeoData::source(name); if (url.isEmpty()) { emit operationFinished(false,"不支持的Geo在线数据类型"); return; }
     if (!begin("正在下载Geo默认快照；当前运行版本保持不变")) return;
     DownloadPolicy policy; policy.timeoutSeconds=120;

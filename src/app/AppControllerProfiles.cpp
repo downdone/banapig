@@ -426,6 +426,7 @@ void AppController::completeProviderRefresh(const QString& id,const QString& pro
 }
 
 void AppController::updateProviderPolicy(const QString& id,const QString& providerId,const QJsonObject& policy,const QJsonValue& expected) {
+    const OperationScope operation(this, OperationId::ProviderPolicySave);
     const int index=profileIndex(id); if (index<0) { emit operationFinished(false,"订阅不存在"); return; } const auto previous=profiles_[index].providerPolicies.value(providerId).toObject();
     if (!expected.isUndefined()&&(!expected.isObject()||expected.toObject()!=previous)) { emit operationFinished(false,"提供者策略已变化，请重新打开"); return; }
     auto policies=profiles_[index].providerPolicies; if (policy.isEmpty()) policies.remove(providerId); else policies[providerId]=policy; auto checked=validateProviderPolicies({{providerId,policy}}); if (checked.ok) checked=validateProviderPolicies(policies); if (!checked.ok) { emit operationFinished(false,checked.error); return; }

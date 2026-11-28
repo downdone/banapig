@@ -29,6 +29,23 @@ FeedbackTarget feedbackTarget(OperationId id) {
     case OperationId::CoreUpdate:
     case OperationId::Backup:
     case OperationId::Restore:
+    // 对话框/页面的具名结果由提交方自己的 hint 展示（P1 收口）；这里沿用旧的
+    // Unspecified 落点，只在窗口外失败时由托盘气泡提示，不额外写页面提示。
+    case OperationId::TunSettings:
+    case OperationId::TunServiceManage:
+    case OperationId::TunServiceRepair:
+    case OperationId::TunCleanupRetry:
+    case OperationId::ProtocolSettings:
+    case OperationId::GeoUpdate:
+    case OperationId::GeoImport:
+    case OperationId::DnsSave:
+    case OperationId::ProviderPolicySave:
+    case OperationId::WebsiteTargetsSave:
+    case OperationId::LocalBackupConfig:
+    case OperationId::RemoteBackupConfig:
+    case OperationId::BackupExport:
+    case OperationId::WireGuardDisconnect:
+    case OperationId::SystemProxy:
     case OperationId::Unspecified:
         break;
     }

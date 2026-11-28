@@ -91,6 +91,7 @@ void AppController::inspectTunService(Completion done) {
 }
 void AppController::inspectNetworkInterfaces(Completion done) { const auto platform=platform_; runTask(this,[platform] { return platform->networkInterfaces(); },[done=std::move(done)](Result result) mutable { done(result); }); }
 void AppController::repairTunService() {
+    const OperationScope operation(this, OperationId::TunServiceRepair);
     if (sessionGate().blocks(SessionIntent::TunServiceMaintenance)) { emit operationFinished(false,sessionGate().reason(SessionIntent::TunServiceMaintenance)); return; }
     if (smoke_||state_.tunObserved||settings_.tunEnabled||state_.core==CoreState::Failed) { emit operationFinished(false,"请先关闭 TUN 并确认清理，再修复服务；冒烟模式不执行安装"); return; }
     if (!begin("正在修复 TUN 服务，请确认 Windows 管理员授权")) return;
@@ -98,11 +99,13 @@ void AppController::repairTunService() {
     runTask(this,[platform,helper] { return platform->repairTunService(helper); },[this](Result result) { finish(result); });
 }
 void AppController::retryTunCleanup() {
+    const OperationScope operation(this, OperationId::TunCleanupRetry);
     if (smoke_||state_.ready||state_.core==CoreState::Starting||state_.core==CoreState::Stopping) { emit operationFinished(false,"请先停止内核，再确认 TUN 清理；冒烟模式不操作真实服务"); return; }
     if (!begin("正在确认旧 TUN 会话和路由清理")) return;
     core_.confirmTunCleanup([this](Result stopped) { if (!stopped.ok) { finish(stopped); return; } const auto proxy=proxy_; runTask(this,[proxy] { return proxy->release(); },[this](Result released) { applyProxyObservation(released); if (!released.ok) { finish(released); return; } auto next=settings_; next.tunEnabled=false; next.desiredProxy=false; saveSnapshot(next,profiles_,[this](Result saved) { finish(saved); }); }); });
 }
 void AppController::manageTunService(bool install) {
+    const OperationScope operation(this, OperationId::TunServiceManage);
     if (sessionGate().blocks(SessionIntent::TunServiceMaintenance)) { emit operationFinished(false,sessionGate().reason(SessionIntent::TunServiceMaintenance)); return; }
     if (smoke_||state_.tunObserved||settings_.tunEnabled||state_.core==CoreState::Failed) { emit operationFinished(false,"请先关闭 TUN 并确认内核已停止，再安装或移除服务；隔离冒烟不执行系统安装"); return; }
     if (!begin(install?"正在安装 TUN 服务，请确认 Windows 管理员授权":"正在移除 TUN 服务，请确认 Windows 管理员授权")) return;
@@ -111,9 +114,10 @@ void AppController::manageTunService(bool install) {
 }
 void AppController::updateTunOptions(bool enabled,const QString& stack,bool strictRoute) {
     const OperationScope operation(this, OperationId::TunToggle);
-    auto next=settings_; next.tunEnabled=enabled; next.tunStack=stack; next.tunStrictRoute=strictRoute; updateTunSettings(next);
+    auto next=settings_; next.tunEnabled=enabled; next.tunStack=stack; next.tunStrictRoute=strictRoute; updateTunSettings(next,QJsonValue(QJsonValue::Undefined),OperationId::TunToggle);
 }
-void AppController::updateTunSettings(const Settings& options,const QJsonValue& expected) {
+void AppController::updateTunSettings(const Settings& options,const QJsonValue& expected,OperationId id) {
+    const OperationScope operation(this, id);
     if (options.tunEnabled&&sessionGate().blocks(SessionIntent::TunEnable)) { emit operationFinished(false,sessionGate().reason(SessionIntent::TunEnable)); return; }
     if (!expected.isUndefined()&&(!expected.isObject()||expected.toObject()!=tunOptionsJson(settings_))) { emit operationFinished(false,"TUN 设置已在其他窗口修改，请重新打开；当前草稿保留"); return; }
     auto next=settings_; next.tunEnabled=options.tunEnabled; next.tunStack=options.tunStack; next.tunStrictRoute=options.tunStrictRoute; next.tunExcludeRoutes=options.tunExcludeRoutes; next.tunMtu=options.tunMtu; next.tunDnsHijack=options.tunDnsHijack; const bool enabled=next.tunEnabled;
@@ -141,6 +145,7 @@ void AppController::updateTunSettings(const Settings& options,const QJsonValue& 
     });
 }
 void AppController::setSystemProxy(bool enabled, bool allowExternal) {
+    const OperationScope operation(this, OperationId::SystemProxy);
     if (enabled&&sessionGate().blocks(SessionIntent::ProxyTakeover)) { emit operationFinished(false,sessionGate().reason(SessionIntent::ProxyTakeover)); return; }
     if (enabled && (!state_.ready || core_.state() != CoreState::Running)) { emit operationFinished(false, "内核尚未就绪，系统代理保持不变"); return; }
     if (!begin(enabled ? "正在接管系统代理" : "正在恢复系统代理")) return;
