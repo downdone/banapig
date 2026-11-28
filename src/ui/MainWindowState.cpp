@@ -347,7 +347,7 @@ if (nodeList_)     nodeList_->setEnabled(!state.exiting); nodeCards_->setEnabled
     if (auto* action = findChild<QAction*>("replaceProfileSource")) action->setEnabled(valid && profile->sourceType == "file");
     updateProfileBatchAction();
     // 页面级反馈（P4.1）：订阅页最近一次更新/激活/批量更新的结论。空串表示没有待说明的结果。
-    if (auto* hint = findChild<QLabel*>("profileSubmitHint"); hint && pageFeedback_.size() > 1) {
+    if (auto* hint = findChild<QLabel*>("proxyProfileImportHint"); hint && pageFeedback_.size() > 1) {
         const bool show = route_.view == ViewIds::Profiles && !pageFeedback_[1].isEmpty();
         if (hint->isVisible() != show) hint->setVisible(show);
         if (show && hint->text() != pageFeedback_[1]) hint->setText(pageFeedback_[1]);

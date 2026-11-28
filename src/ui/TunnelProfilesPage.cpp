@@ -69,12 +69,14 @@ TunnelProfilesPage::TunnelProfilesPage(AppController* controller, QWidget* paren
     capabilities.accessibleName=QStringLiteral("隧道配置卡片");
     capabilities.emptyText=QStringLiteral("还没有隧道配置");
     capabilities.refresh=false;
-    capabilities.reviewUpdate=false;
+    // 候选对比（更新变化）属于隧道能力：详情第 3 个页签展示新增网段/密钥变更。
+    capabilities.reviewUpdate=true;
     cards_->setCapabilities(capabilities);
     layout->addWidget(cards_,1);
 
     connect(cards_,&ProfileCardList::openRequested,this,&TunnelProfilesPage::openRequested);
     connect(cards_,&ProfileCardList::menuRequested,this,&TunnelProfilesPage::menuRequested);
+    connect(cards_,&ProfileCardList::reviewUpdateRequested,this,&TunnelProfilesPage::reviewUpdateRequested);
     connect(cards_,&ProfileCardList::rowCountChanged,this,[this](int count) {
         if (auto* label=findChild<QLabel*>("tunnelProfileCollectionCount"))
             label->setText(QStringLiteral("%1 个").arg(count));
@@ -86,6 +88,9 @@ TunnelProfilesPage::TunnelProfilesPage(AppController* controller, QWidget* paren
     });
     connect(paste_,&QPushButton::clicked,this,&TunnelProfilesPage::pasteRequested);
     connect(controller_,&AppController::wireGuardChanged,this,&TunnelProfilesPage::refreshProfiles);
+    // 保存 WireGuard 候选只发 profilesChanged（控制器既有行为），隧道页也必须跟着刷新，
+    // 否则导入成功后卡片要等下一次状态变化才出现。
+    connect(controller_,&AppController::profilesChanged,this,&TunnelProfilesPage::refreshProfiles);
     connect(controller_,&AppController::stateChanged,this,[this] {
         syncAvailability();
         syncRunningState();
@@ -114,5 +119,14 @@ void TunnelProfilesPage::syncAvailability() {
     paste_->setEnabled(writable);
     cards_->setWritable(writable);
 }
+
+void TunnelProfilesPage::focusImport() {
+    browse_->setFocus(Qt::ShortcutFocusReason);
+}
+
+void TunnelProfilesPage::select(const QString& id) { cards_->select(id); }
+QString TunnelProfilesPage::currentId() const { return cards_->currentId(); }
+int TunnelProfilesPage::scrollPosition() const { return cards_->scrollPosition(); }
+void TunnelProfilesPage::restoreScroll(int position) { cards_->restoreScroll(position); }
 
 } // namespace mlash

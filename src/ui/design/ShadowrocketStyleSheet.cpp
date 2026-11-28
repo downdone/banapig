@@ -5,7 +5,7 @@ QString templateStyleSheet() {
     return QString::fromUtf8(R"(
         /* The application font owns the fallback list; a global QSS family would discard it. */
         QWidget { color: @Ink; }
-        QWidget#websiteSurface, QWidget#pageSurface, QWidget#mainSurface, QWidget#settingsSurface, QWidget#settingsCanvas, QWidget#profilesSurface, QStackedWidget, QScrollArea { background: @Window; }
+        QWidget#websiteSurface, QWidget#pageSurface, QWidget#mainSurface, QWidget#settingsSurface, QWidget#settingsCanvas, QWidget#proxyProfilesPage, QWidget#tunnelProfilesPage, QStackedWidget, QScrollArea { background: @Window; }
         QScrollArea#connectionColumnScroll, QWidget#connectionColumnRows { background: transparent; border: none; }
         QStackedWidget#nodeViews { background: @Surface; border-radius: @RadiusMenu; }
         QDialog#importDialog, QDialog#profilePolicyDialog { background: @Window; }
@@ -16,8 +16,8 @@ QString templateStyleSheet() {
         QListWidget#editableNodes, QListWidget#editableGroups { background: @Surface; border: 1px solid @Border; border-radius: @RadiusMenu; outline: none; }
         QScrollArea#importScroll { background: transparent; border: none; }
         QWidget#importBody, QTabWidget#importTabs, QTabWidget#importTabs::pane { background: @Surface; border: none; }
-        QLabel#profileCollectionHeading { font-size: @SectionPoints; font-weight: 600; }
-        QLabel#profileCollectionCount { color: @Secondary; font-size: @CaptionPoints; padding-left: 4px; }
+        QLabel#proxyProfileCollectionHeading, QLabel#tunnelProfileCollectionHeading { font-size: @SectionPoints; font-weight: 600; }
+        QLabel#proxyProfileCollectionCount, QLabel#tunnelProfileCollectionCount { color: @Secondary; font-size: @CaptionPoints; padding-left: 4px; }
         QWidget#importSource { background: @Surface; }
         QFrame#profileImportGroup, QFrame#backupForm, QFrame#overview, QFrame#panel, QFrame#homeControlCard, QFrame#settingsGroup, QFrame#trafficChart { background: @Surface; border: @PanelBorder; border-radius: @RadiusMenu; }
         QFrame[summaryCard="true"] { background: @Surface; border: 1px solid @SummaryBorder; border-radius: @RadiusMenu; }
@@ -231,26 +231,26 @@ QPushButton, QToolButton { min-height: @ControlMinimum; padding: @SpaceOpticalTe
         QToolButton#statusDetails[keyboardFocus="true"]:focus { border-color: @Focus; }
         QPushButton[mode] { min-width: 35px; }
         /* 配置卡片内的名称、来源和动作。 */
-        QWidget#profileQuickImport { background: @Selection; border-radius: @RadiusRow; }
-        QWidget#profileImportField { background: @Window; border: 1px solid @Track; border-radius: @RadiusControl; }
-        QWidget#profileImportField[editing="true"] { border-color: @Focus; }
-        QLineEdit#profileImportInput, QLineEdit#profileImportInput[keyboardFocus="true"]:focus {
+        QWidget#proxyProfileQuickImport { background: @Selection; border-radius: @RadiusRow; }
+        QWidget#proxyProfileImportField { background: @Window; border: 1px solid @Track; border-radius: @RadiusControl; }
+        QWidget#proxyProfileImportField[editing="true"] { border-color: @Focus; }
+        QLineEdit#proxyProfileImportInput, QLineEdit#proxyProfileImportInput[keyboardFocus="true"]:focus {
             min-height: 24px; padding: @SpaceOpticalText 0; background: transparent; border: none;
         }
-        QToolButton#profileBrowseImport { min-height: 24px; min-width: 26px; padding: 0; }
-        QPushButton#profileQuickSubmit, QPushButton#importSubscription { min-height: 24px; padding: @SpaceOpticalText @SpaceOpticalInset; border-radius: @RadiusControl; }
-        QPushButton#profileQuickSubmit { min-width: 44px; }
+        QToolButton#proxyProfileBrowse { min-height: 24px; min-width: 26px; padding: 0; }
+        QPushButton#proxyProfileQuickSubmit, QPushButton#importSubscription { min-height: 24px; padding: @SpaceOpticalText @SpaceOpticalInset; border-radius: @RadiusControl; }
+        QPushButton#proxyProfileQuickSubmit { min-width: 44px; }
         QPushButton#importSubscription { min-width: 37px; }
         QPushButton#importSubscription:enabled { background: @Window; border-color: @Track; }
         QPushButton#importSubscription:hover:enabled { background: @Hover; }
         QPushButton#importSubscription:pressed:enabled { background: @Pressed; }
         QPushButton#importSubscription[keyboardFocus="true"]:focus:enabled { border-color: @Focus; }
-        QListView#profileList { border: none; background: transparent; outline: none; }
-        QListView#profileList::item { border: none; background: transparent; }
+        QListView#proxyProfileList, QListView#tunnelProfileList { border: none; background: transparent; outline: none; }
+        QListView#proxyProfileList::item, QListView#tunnelProfileList::item { border: none; background: transparent; }
         QFrame#profileCard { margin: 8px; border-color: @Border; border-radius: @RadiusMenu; }
         QFrame#profileCard:hover { border-color: @Track; }
         QFrame#profileCard[selected="true"] { background: @Selection; border-color: @Border; }
-        QListView#profileList[keyboardFocus="true"]:focus QFrame#profileCard[selected="true"] { border: 1px solid @Focus; }
+        QListView#proxyProfileList[keyboardFocus="true"]:focus QFrame#profileCard[selected="true"], QListView#tunnelProfileList[keyboardFocus="true"]:focus QFrame#profileCard[selected="true"] { border: 1px solid @Focus; }
         QLabel#profileCardMark[summaryMark="true"] { background: @Selection; }
         QLabel#profileCardTitle[summaryTitle="true"] { font-size: @SectionPoints; font-weight: 600; }
         QLabel[profileCardMetadataTag="true"] { background: @Control; border-radius: @RadiusMenu; color: @Secondary; padding: @SpaceHairline @Space2; font-size: @CaptionPoints; }

@@ -69,8 +69,8 @@ protected:
     void dragEnterEvent(QDragEnterEvent* event) override;
     void dropEvent(QDropEvent* event) override;
 private:
-    QWidget* homePage(); QWidget* nodeSection(); QWidget* profilesPage(); QWidget* settingsPage(); QWidget* rulesPage();
-    // W2：工作区配置页；现有 profilesPage() 保留为兼容旧键 view:profiles 的影子页。
+    QWidget* homePage(); QWidget* nodeSection(); QWidget* settingsPage(); QWidget* rulesPage();
+    // 两个工作区配置页。旧键 view:profiles 只是别名，解析后归一化到这两页之一。
     QWidget* proxyProfilesPage(); QWidget* tunnelProfilesPage();
     QWidget* overviewPage(); QWidget* tunnelPage();
     QWidget* workspaceNavigation();
@@ -91,7 +91,7 @@ private:
     void updateState(); void updateProfiles(); void updateProxies(); void updateGroup();
     QString selectedProfile() const;
     void presentImport(ImportDialog* dialog);
-    void addUrl(); void submitQuickImport(); void openAdvancedImport(); void applySettings();
+    void addUrl(); void openAdvancedImport(); void applySettings();
     void reviewWireGuardImport(const QString& path,QByteArray pasted={},QDialog* sourceEditor=nullptr,
                                const QString& id = {}, const QString& expected = {});
     void pasteWireGuard(const QString& id = {});
@@ -155,14 +155,12 @@ private:
     void updateActions() override; void updateCurrentMember(); void chooseSelectedNode(); void selectNodeInHome(const QModelIndex& index); void selectNodeInHomeFromCards(const QModelIndex& index); void commitMemberSelection(const QString& name); void locateCurrentNode();
     void showNodeDetails(const QString& name);   // 行尾信息按钮：只读说明 + 手动组的切换入口
     // Subscription cards retain one ordered model; actions pin the profile ID.
-    static QString profileAt(const QModelIndex& index);
     void selectProfile(const QString& id);
     bool canOpenProfile(const QString& id);
     void showProfileDetails(const QString& id);
     void shareProfileScheme();
-    void wireProfileList(QListView* list);
     void showProfileMenu(const QString& id, const QPoint& globalPoint, bool includeRename = false);
-    // 隧道配置页的右键菜单：与影子列表同源的 WireGuard 条目，另加「使用此配置」。
+    // 隧道配置页的右键菜单：WireGuard 条目，另加「使用此配置」。
     void showTunnelProfileMenu(const QString& id, const QPoint& globalPoint);
     void addTunnelProfileMenuActions(QMenu* menu,const QString& id,bool includeUse);
     void openProfileSetup();
@@ -305,13 +303,12 @@ private:
     NodeFilter filter_;
     QComboBox *nodeRegion_=nullptr,*nodeProtocol_=nullptr,*nodeHealth_=nullptr,*nodeMaximum_=nullptr;
     QCheckBox* nodeFavoritesOnly_=nullptr;
-    // One visible list for URL and file profiles; source capability remains in the model.
-    ProfileRowModel* profileRowsModel_ = nullptr;
+    // One visible list per workspace: 代理配置页的卡片视图同时供窗口级键盘焦点与尺寸事件使用。
     QListView* profiles_ = nullptr;
-    QLineEdit* quickImport_ = nullptr;
-    bool quickImportPending_ = false;
     QPointer<ImportDialog> profileImport_;
     QMenu* profileContextMenu_ = nullptr;
+    ProxyProfilesPage* proxyProfilesPage_ = nullptr;
+    TunnelProfilesPage* tunnelProfilesPage_ = nullptr;
     QPointer<QWidget> profileDrawer_;
     QAction* importFilesAction_ = nullptr;   // 标题行「导入文件」
     QAction* updateAllAction_ = nullptr;     // 标题行「更新全部」

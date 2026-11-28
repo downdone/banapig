@@ -10,6 +10,9 @@
 #include "DetailsDrawer.h"
 #include "DialogDraftGuard.h"
 #include "OutboundDialog.h"
+#include "ProxyProfilesPage.h"
+#include "TunnelProfilesPage.h"
+#include "ProfileCardList.h"
 #include "UiTheme.h"
 #include "UiIcons.h"
 #include "profile/RuleDraft.h"
@@ -105,7 +108,6 @@ MainWindow::NavHighlight MainWindow::activeNavigation(const Route& route) const 
     case ViewIds::Home:   return {-1,int(WorkspaceArea::Proxy),int(WorkspacePage::Run)};
     case ViewIds::Rules:  return {ViewIds::Rules,-1,-1};
     case ViewIds::Settings: return {ViewIds::Settings,-1,-1};
-    case ViewIds::Profiles: return {-1,-1,-1};
     default:              return {ViewIds::Overview,-1,-1};
     }
 }
@@ -183,6 +185,8 @@ void MainWindow::navigate(Route route) {
     // 路由归一化：Home@Global 是旧入口/旧 routeKey 的遗留形态，统一按代理工作区解释，
     // 否则高亮会落在「运行」而实际内容滚在节点区（见复核 R1）。
     if (route.view == ViewIds::Home && route.area == WorkspaceArea::Global) route.area = WorkspaceArea::Proxy;
+    // P2.4：旧键 view:profiles 是别名（值等同 ProxyProfiles）；带隧道上下文时归一化到隧道配置页。
+    if (route.view == ViewIds::ProxyProfiles && route.area == WorkspaceArea::Tunnel) route.view = ViewIds::TunnelProfiles;
     // W3：工作区独立页自身隐含区域；无后缀的 Route{ProxyConnections} 等按视图补全，
     // 与 routeFromKey 的归一化保持同一条规则（否则高亮会落到「总览」）。
     if (route.area == WorkspaceArea::Global) {
@@ -352,16 +356,19 @@ void MainWindow::showWorkspace(TaskWorkspace* workspace) {
 void MainWindow::returnFromWorkspace() {
     if (outboundDialog_) outboundDialog_->close();
     suspendedWorkspaces_.remove(route_.view);
-    const bool returningProfile = route_.view == ViewIds::Profiles &&
-        workspaces_.value(ViewIds::Profiles) && workspaces_.value(ViewIds::Profiles)->context().startsWith("profile:");
+    const auto* profileWorkspace = workspaces_.value(route_.view);
+    const bool returningProfile = proxyProfilesPage_ && contentStack_ && !profileDetailId_.isEmpty() &&
+        profileWorkspace && profileWorkspace->context().startsWith("profile:");
     contentStack_->setCurrentIndex(0); pageRouter_.go(route_);
-    if (returningProfile && profiles_) {
-        const QPointer<QListView> list = profiles_;
+    if (returningProfile) {
+        // 回到开任务前的列表位置与焦点：代理配置页 / 隧道配置页各自持有滚动与选择。
+        auto* page = route_.view==ViewIds::TunnelProfiles && tunnelProfilesPage_
+            ? static_cast<QWidget*>(tunnelProfilesPage_) : static_cast<QWidget*>(proxyProfilesPage_);
         const int position = profileListReturnScroll_;
-        QTimer::singleShot(0, this, [list, position] {
-            if (!list||!list->isVisible()) return;
-            list->verticalScrollBar()->setValue(position);
-            list->setFocus(Qt::OtherFocusReason);
+        QTimer::singleShot(0, this, [page, position] {
+            if (!page || !page->isVisible()) return;
+            if (auto* proxy = qobject_cast<ProxyProfilesPage*>(page)) { proxy->restoreScroll(position); proxy->cards()->view()->setFocus(Qt::OtherFocusReason); }
+            else if (auto* tunnel = qobject_cast<TunnelProfilesPage*>(page)) { tunnel->restoreScroll(position); tunnel->cards()->view()->setFocus(Qt::OtherFocusReason); }
         });
     } else {
         // 非配置文件任务：焦点回到打开它之前的控件（找不到则回到页面首控件）。

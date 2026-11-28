@@ -75,6 +75,7 @@ Route fromLegacyPage(int page) {
     // 旧入口的「首页」统一指代理工作区（首页视图 = 代理区的运行页）；数据视图保持退役。
     // 这样 0/2 与托盘、热键、启动页的「节点」入口落到同一区域，不再出现 Home@Global 的第三套落点。
     if (route.view==ViewIds::Home) route.area=WorkspaceArea::Proxy;
+    if (route.view==ViewIds::ProxyProfiles) route.area=WorkspaceArea::Proxy;
     if (route.view==ViewIds::ProxyConnections||route.view==ViewIds::ProxyTests||route.view==ViewIds::ProxyLogs)
         route.area=WorkspaceArea::Proxy;
     if (route.view==ViewIds::TunnelLogs) route.area=WorkspaceArea::Tunnel;
@@ -84,18 +85,16 @@ Route fromLegacyPage(int page) {
 bool isRoutableView(const Route& route) {
     if (route.area!=WorkspaceArea::Global && route.area!=WorkspaceArea::Proxy && route.area!=WorkspaceArea::Tunnel) return false;
     // 工作区独立页（W1/W3）：代理页只在代理/全局，隧道页只在隧道/全局。
-    const bool proxyPage = route.view==ViewIds::Home || route.view==ViewIds::Profiles || route.view==ViewIds::ProxyNodes ||
+    const bool proxyPage = route.view==ViewIds::Home || route.view==ViewIds::ProxyNodes ||
         route.view==ViewIds::ProxyProfiles || route.view==ViewIds::ProxyConnections || route.view==ViewIds::ProxyTests ||
         route.view==ViewIds::ProxyLogs;
-    const bool tunnelPage = route.view==ViewIds::Tunnel || route.view==ViewIds::Profiles || route.view==ViewIds::TunnelPeers ||
+    const bool tunnelPage = route.view==ViewIds::Tunnel || route.view==ViewIds::TunnelPeers ||
         route.view==ViewIds::TunnelProfiles || route.view==ViewIds::TunnelLogs;
     if (route.area==WorkspaceArea::Proxy && !proxyPage) return false;
     if (route.area==WorkspaceArea::Tunnel && !tunnelPage) return false;
     if (route.view==ViewIds::Tunnel && route.area!=WorkspaceArea::Tunnel) return false;
     if (route.view == ViewIds::Home || route.view==ViewIds::Tunnel)
         return route.anchor == HomeAnchor::Control || route.anchor == HomeAnchor::Nodes;
-    // Profiles 在两个工作区都有影子/独立页，允许带区域后缀的旧键。
-    if (route.view == ViewIds::Profiles) return route.area == WorkspaceArea::Global || route.area == WorkspaceArea::Proxy || route.area == WorkspaceArea::Tunnel;
     // Data 已退役：不再可路由（旧键由 routeFromKey 映射到新页）。
     const bool known = route.view == ViewIds::Rules
         || route.view == ViewIds::Settings || route.view==ViewIds::Overview

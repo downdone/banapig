@@ -15,6 +15,8 @@ namespace mlash::ContainerIds {
 // 一级视图（与 ViewIds 的视图常量一一对应）。
 inline constexpr char Home[] = "view:home";
 inline constexpr char Overview[] = "view:overview";
+// P2.4：影子配置页退役。view:profiles 仅作旧键别名，仍登记并按别名绑定到代理配置页，
+// 旧路由键与旧断言可按名寻址；页面实体只有 ProxyProfiles / TunnelProfiles 两套。
 inline constexpr char Profiles[] = "view:profiles";
 inline constexpr char Rules[] = "view:rules";
 // 退役（W3）：Data 视图不再有独立页面，旧键 view:data 由 RouteKey 映射到工作区独立页。

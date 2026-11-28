@@ -23,9 +23,17 @@ public:
     explicit TunnelProfilesPage(AppController* controller, QWidget* parent = nullptr);
     ProfileCardList* cards() const { return cards_; }
 
+    // 宿主的落点入口：隧道上下文（首页 +/拖放 .conf/WireGuard 详情返回）落在本页。
+    void focusImport();
+    void select(const QString& id);
+    QString currentId() const;
+    int scrollPosition() const;
+    void restoreScroll(int position);
+
 signals:
     void openRequested(const QString& id);
     void menuRequested(const QString& id, const QPoint& globalPoint);
+    void reviewUpdateRequested(const QString& id);
     void importFileRequested(const QString& path);
     void pasteRequested();
 

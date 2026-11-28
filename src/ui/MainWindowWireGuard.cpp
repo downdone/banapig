@@ -5,6 +5,8 @@
 #include "DialogDraftGuard.h"
 #include "ProxySwitch.h"
 #include "TunDialog.h"
+#include "ProxyProfilesPage.h"
+#include "TunnelProfilesPage.h"
 #include "ViewIds.h"
 #include "WindowUiFactories.h"
 #include "UiIcons.h"
@@ -166,8 +168,9 @@ void MainWindow::invokeTunnelAction(QWidget* anchor) {
     }
     const auto& catalog=controller_->wireGuardProfiles();
     if (catalog.isEmpty()) {
-        navigate(Route{ViewIds::Profiles});
-        if (route_.view==ViewIds::Profiles) addUrl();
+        // 隧道上下文没有配置：落到隧道配置页的导入入口，而不是代理配置页。
+        navigate(Route{ViewIds::TunnelProfiles,kNoCategory,HomeAnchor::Control,-1,WorkspaceArea::Tunnel});
+        if (tunnelProfilesPage_) tunnelProfilesPage_->focusImport();
         return;
     }
     const auto activate=[this](const QString& id) {
@@ -468,7 +471,9 @@ void MainWindow::reviewWireGuardImport(const QString& path,QByteArray pasted,QDi
         name,preview,save,fields,addresses,routes,peers](Result result) {
         if (!guard) return;
         if (id.isEmpty()&&result.data.value("file_read_failed").toBool()) {
-            setPageFeedback(ViewIds::Profiles,result.error);
+            // 读取失败属于代理配置页的导入回执；落点回到代理配置页。
+            navigate(Route{ViewIds::ProxyProfiles,kNoCategory,HomeAnchor::Control,-1,WorkspaceArea::Proxy});
+            if (proxyProfilesPage_) proxyProfilesPage_->setFeedback(result.error);
             guard->accept();
             return;
         }
@@ -479,8 +484,8 @@ void MainWindow::reviewWireGuardImport(const QString& path,QByteArray pasted,QDi
                 return;
             }
             guard->accept();
-            quickImportPending_=true;
-            controller_->importFile({},path);
+            navigate(Route{ViewIds::ProxyProfiles,kNoCategory,HomeAnchor::Control,-1,WorkspaceArea::Proxy});
+            if (proxyProfilesPage_) proxyProfilesPage_->importFile(path);
             return;
         }
         presentTask(guard);
@@ -505,7 +510,6 @@ void MainWindow::reviewWireGuardImport(const QString& path,QByteArray pasted,QDi
             guard->setProperty("saving",true);
             preview->setText("正在保存…");
             save->setEnabled(false);
-            quickImportPending_=id.isEmpty();
             controller_->saveWireGuardPreview(name->text(),token,id,expected);
         });
     };
@@ -519,15 +523,17 @@ void MainWindow::showWireGuardProfile(const QString& id,int tab) {
     if (!profile) return;
     const auto name=profile->name;
     const auto origin=route_;
-    if (route_.view!=ViewIds::Profiles) navigate(Route{ViewIds::Profiles});
-    if (route_.view!=ViewIds::Profiles) return;
+    // WireGuard 详情属于隧道上下文：宿主页固定为隧道配置页，返回时恢复到打开前的路由。
+    if (route_.view!=ViewIds::TunnelProfiles)
+        navigate(Route{ViewIds::TunnelProfiles,kNoCategory,HomeAnchor::Control,-1,WorkspaceArea::Tunnel});
+    if (route_.view!=ViewIds::TunnelProfiles) return;
     const bool returningToList=contentStack_->currentIndex()==0;
     auto* workspace=taskWorkspaceFor("wireguard");
     if (!workspace->configure("profile:"+id+":wireguard",name,{},[this,origin] {
         returnFromWorkspace();
-        if (origin.view!=ViewIds::Profiles) navigate(origin);
+        if (origin.view!=ViewIds::TunnelProfiles) navigate(origin);
     })) return;
-    if (returningToList) profileListReturnScroll_=profiles_->verticalScrollBar()->value();
+    if (returningToList && tunnelProfilesPage_) profileListReturnScroll_=tunnelProfilesPage_->scrollPosition();
     profileDetailId_=id;
     selectProfile(id);
     if (auto* existing=workspace->editor("wireGuardProfileDetail")) {

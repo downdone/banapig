@@ -1,64 +1,29 @@
-#include <QAbstractItemView>
 #include "app/AppController.h"
 #include "TaskDialog.h"
 #include "TaskWorkspace.h"
 #include "MainWindow.h"
-#include "CompactComboBox.h"
-#include "DnsDialog.h"
-#include "DialogDraftGuard.h"
-#include "DownloadPolicyEditor.h"
 #include "ImportDialog.h"
-#include "ProfileChangesDialog.h"
 #include "ProfileCardWidget.h"
-#include "ProviderPolicyDialog.h"
-#include "PrototypeUi.h"
-#include "ProxyChainDialog.h"
-#include "ProxyEditorDialog.h"
-#include "RuleOverlayDialog.h"
-#include "UiIcons.h"
+#include "ProxyProfilesPage.h"
+#include "TunnelProfilesPage.h"
 #include "UiTheme.h"
-#include "WidgetStyle.h"
 #include "ViewIds.h"
 #include "WindowUiFactories.h"
-#include "profile/SubscriptionInfo.h"
-#include "qrcodegen.hpp"
 #include <QtWidgets>
-#include "MenuSection.h"
-#include "ProfileRowModel.h"
-#include <QFileInfo>
-#include <QUrl>
-#include "profile/NodeLinks.h"
-#include "WrapLayout.h"
-#include <QSet>
-#include <QStyledItemDelegate>
-#include <QTimer>
-#include <algorithm>
 
 #include "ImportSource.h"
 namespace mlash {
 using namespace WindowParts;
 
+// P2.4：所有「+ / 拖放 / 高级新增」落点统一到两个配置页：
+// 订阅 URL 与 YAML → 代理配置页的导入框；WireGuard CONF → 隧道配置页的既有预览/保存流程。
 void MainWindow::addUrl() {
-    navigate(Route{ViewIds::Profiles});
-    if (quickImport_->isVisible()) quickImport_->setFocus(Qt::ShortcutFocusReason);
-}
-
-void MainWindow::submitQuickImport() {
-    const auto& state=controller_->state();
-    if (quickImportPending_ || state.busy || state.readOnly || state.exiting || quickImport_->text().trimmed().isEmpty()) return;
-    const auto source=classifyImport(quickImport_->text());
-    if (source.value.isEmpty()) {
-        setPageFeedback(ViewIds::Profiles,isNodeImport(quickImport_->text().trimmed())?
-            "节点链接请从「高级新增」检查后导入":"请输入订阅地址或本地配置文件的完整路径");
-        return;
-    }
-    if (!source.remote) {
-        reviewWireGuardImport(source.value);
-        return;
-    }
-    quickImportPending_=true;
-    setPageFeedback(ViewIds::Profiles,{});
-    controller_->importUrl({},QUrl(source.value));
+    const Route target{ViewIds::ProxyProfiles,kNoCategory,HomeAnchor::Control,-1,WorkspaceArea::Proxy};
+    // 同页但打开了任务工作区时仍要导航一次：navigate 会收起任务并回到列表，
+    // 否则导入框被任务挡住（旧配置页入口同样依赖这一点）。
+    const bool insideTask = contentStack_ && contentStack_->currentIndex() != 0;
+    if (route_!=target || insideTask) navigate(target);
+    if (proxyProfilesPage_) proxyProfilesPage_->focusImport();
 }
 
 void MainWindow::importPayload(const QString& input) {
@@ -71,14 +36,33 @@ void MainWindow::importPayload(const QString& input) {
         presentImport(dialog);
         return;
     }
-    addUrl();
-    if (!quickImport_->isVisible()) return;
     const auto source=classifyImport(text);
+    const auto refuse=[this](const QString& message) {
+        const Route target{ViewIds::ProxyProfiles,kNoCategory,HomeAnchor::Control,-1,WorkspaceArea::Proxy};
+        if (route_!=target) navigate(target);
+        if (proxyProfilesPage_) proxyProfilesPage_->setFeedback(message);
+    };
     if (source.value.isEmpty()) {
-        setPageFeedback(ViewIds::Profiles,"仅支持一个 HTTP/HTTPS 订阅或本地 YAML／CONF 文件");
+        refuse(QStringLiteral("仅支持一个 HTTP/HTTPS 订阅或本地 YAML／CONF 文件"));
         return;
     }
-    quickImport_->setText(source.remote?source.value:QDir::toNativeSeparators(source.value));
+    if (!source.remote) {
+        const auto suffix=QFileInfo(source.value).suffix().toLower();
+        if (suffix==QStringLiteral("conf")) {
+            // 隧道上下文：落到隧道配置页，再走既有预览；不在代理页接受 .conf。
+            const Route tunnel{ViewIds::TunnelProfiles,kNoCategory,HomeAnchor::Control,-1,WorkspaceArea::Tunnel};
+            if (route_!=tunnel) navigate(tunnel);
+            reviewWireGuardImport(source.value);
+            return;
+        }
+        if (suffix!=QStringLiteral("yaml")&&suffix!=QStringLiteral("yml")) {
+            refuse(QStringLiteral("仅支持一个 HTTP/HTTPS 订阅或本地 YAML／CONF 文件"));
+            return;
+        }
+    }
+    addUrl();
+    if (!proxyProfilesPage_) return;
+    proxyProfilesPage_->prefillImport(source.remote?source.value:QDir::toNativeSeparators(source.value));
 }
 
 void MainWindow::dragEnterEvent(QDragEnterEvent* event) {
@@ -93,35 +77,16 @@ void MainWindow::dropEvent(QDropEvent* event) {
 }
 
 MainWindow::ProfileBatchScope MainWindow::profileBatchScope() const {
-    const auto selection = selectedProfileIds();
-    const QSet<QString> selected(selection.cbegin(), selection.cend());
+    // 作用域来自代理配置页当前选择；批量更新只针对 mihomo 配置。
     ProfileBatchScope scope;
-    scope.selected = selected.size() > 1;
-    for (const auto& profile : controller_->profiles()) {
-        if (scope.selected && !selected.contains(profile.id)) continue;
-        if (profile.source.isEmpty()) ++scope.skipped;
-        else scope.ids.append(profile.id);
-    }
+    if (!proxyProfilesPage_) return scope;
+    const auto page=proxyProfilesPage_->batchScope();
+    scope.ids=page.ids; scope.skipped=page.skipped; scope.selected=page.selected;
     return scope;
 }
 
 void MainWindow::updateProfileBatchAction() {
-    auto* button = findChild<QPushButton*>("batchProfiles");
-    if (!button) return;
-    const auto scope = profileBatchScope();
-    const auto& state = controller_->state();
-    const bool active = controller_->profileBatch().value("active").toBool();
-    button->setVisible(active || scope.selected || scope.ids.size() > 1);
-    button->setEnabled(!state.exiting && (active || (!state.busy && !state.readOnly && !scope.ids.isEmpty())));
-    button->setText(active ? QString("查看更新进度…") : scope.selected
-        ? scope.ids.isEmpty() ? QString("更新所选…") : QString("更新所选 %1 项…").arg(scope.ids.size())
-        : QString("更新全部…"));
-    const auto hint = active ? QString("查看进行中的批量更新，可停止后续项。")
-        : scope.ids.isEmpty() ? QString("所选配置没有可更新的来源。")
-        : QString("可更新 %1 项。").arg(scope.ids.size())
-            + (scope.skipped ? QString("跳过 %1 项无来源快照。").arg(scope.skipped) : QString());
-    button->setToolTip(hint);
-    button->setAccessibleDescription(hint);
+    if (proxyProfilesPage_) proxyProfilesPage_->syncBatchActions();
 }
 
 void MainWindow::showProfileBatch() {
@@ -137,7 +102,7 @@ void MainWindow::showProfileBatch() {
     for (const auto& profile : controller_->profiles()) {
         if (scopedIds.contains(profile.id)) plan.append(QJsonObject{{"name",profile.name}});
     }
-    auto* dialog=new TaskDialog(this); dialog->setAttribute(Qt::WA_DeleteOnClose); dialog->setObjectName("profileBatchDialog"); dialog->setWindowTitle("批量更新订阅"); dialog->resize(600,400); auto* box=new QVBoxLayout(dialog); WindowParts::dialogInsets(box); 
+    auto* dialog=new TaskDialog(this); dialog->setAttribute(Qt::WA_DeleteOnClose); dialog->setObjectName("profileBatchDialog"); dialog->setWindowTitle("批量更新订阅"); dialog->resize(600,400); auto* box=new QVBoxLayout(dialog); WindowParts::dialogInsets(box);
     auto* hint=new QLabel; hint->setObjectName("profileBatchStatus"); hint->setWordWrap(true); hint->setTextFormat(Qt::PlainText); box->addWidget(hint);
     auto* table=new QTableWidget(0,3); table->setVerticalScrollMode(QAbstractItemView::ScrollPerPixel); table->setObjectName("profileBatchResults"); table->setHorizontalHeaderLabels({"配置","状态","说明"}); table->horizontalHeader()->setSectionResizeMode(2,QHeaderView::Stretch); table->verticalHeader()->hide(); table->setEditTriggers(QAbstractItemView::NoEditTriggers); box->addWidget(table);
     table->setShowGrid(false);
@@ -197,23 +162,29 @@ void MainWindow::presentImport(ImportDialog* dialog) {
     QSet<QString> before; for (const auto& profile:controller_->profiles()) before.insert(profile.id);
     for (const auto& profile:controller_->wireGuardProfiles()) before.insert(profile.id);
     dialog->setAttribute(Qt::WA_DeleteOnClose); dialog->bindController(controller_);
-    // 导入成功后在统一卡片网格中定位新对象，不以来源类型改变落点。
+    // 导入成功后在各自的配置页定位新对象：mihomo → 代理配置，WireGuard → 隧道配置。
     connect(dialog,&QDialog::accepted,this,[this,before] {
-        navigate(Route{ViewIds::Profiles});
-        if (route_.view!=ViewIds::Profiles) return;
-        for (const auto& profile:controller_->profiles()) if (!before.contains(profile.id)) { selectProfile(profile.id); return; }
-        for (const auto& profile:controller_->wireGuardProfiles()) if (!before.contains(profile.id)) { selectProfile(profile.id); return; }
+        for (const auto& profile:controller_->profiles()) if (!before.contains(profile.id)) {
+            navigate(Route{ViewIds::ProxyProfiles,kNoCategory,HomeAnchor::Control,-1,WorkspaceArea::Proxy});
+            if (proxyProfilesPage_) proxyProfilesPage_->select(profile.id);
+            return;
+        }
+        for (const auto& profile:controller_->wireGuardProfiles()) if (!before.contains(profile.id)) {
+            navigate(Route{ViewIds::TunnelProfiles,kNoCategory,HomeAnchor::Control,-1,WorkspaceArea::Tunnel});
+            if (tunnelProfilesPage_) tunnelProfilesPage_->select(profile.id);
+            return;
+        }
     });
-    navigate(Route{ViewIds::Profiles});
-    if (route_.view!=ViewIds::Profiles) { dialog->deleteLater(); return; }
+    navigate(Route{ViewIds::ProxyProfiles,kNoCategory,HomeAnchor::Control,-1,WorkspaceArea::Proxy});
     profileImport_=dialog;
     dialog->setProperty("guardReject",true);
     connect(dialog,&QDialog::finished,this,[this] {
         profileImport_=nullptr;
-        if (quickImport_->isVisible()) quickImport_->setFocus(Qt::OtherFocusReason);
+        if (proxyProfilesPage_) proxyProfilesPage_->focusImport();
     });
     dialog->open();
 }
+
 void MainWindow::openAdvancedImport() {
     if (profileImport_) { profileImport_->raise(); profileImport_->activateWindow(); return; }
     auto* dialog=new ImportDialog(this);
@@ -222,7 +193,7 @@ void MainWindow::openAdvancedImport() {
     dialog->enableWireGuardImport([this](const QString& path, const QByteArray& pasted) {
         reviewWireGuardImport(path, pasted);
     });
-    const auto text=quickImport_->text().trimmed();
+    const auto text=proxyProfilesPage_?proxyProfilesPage_->importText():QString();
     const auto source=classifyImport(text);
     if (!source.value.isEmpty()) dialog->setPrefill(source.value,source.remote);
     else if (isNodeImport(text)) dialog->setNodeLinks(text);

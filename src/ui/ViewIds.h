@@ -6,7 +6,6 @@ namespace mlash::ViewIds {
 // 页面栈里的视图 ID（GPT 原型 K 版：数据页合并为四页签后重新编号）。
 // 这里的数字只在这一个文件里赋予含义；其余代码一律用常量，禁止写字面量。
 inline constexpr int Home = 0;
-inline constexpr int Profiles = 1;
 inline constexpr int Rules = 2;
 inline constexpr int Data = 3;
 inline constexpr int Settings = 4;
@@ -21,6 +20,12 @@ inline constexpr int ProxyLogs = 11;
 inline constexpr int TunnelPeers = 12;
 inline constexpr int TunnelProfiles = 13;
 inline constexpr int TunnelLogs = 14;
+// P2.4：影子配置页退役。Profiles 保留为**旧键别名**，值等同规范化后的代理配置页；
+// 旧键 view:profiles / 整数入口 1 由 RouteKey / fromLegacyPage 归一化到
+// ProxyProfiles（带隧道上下文时到 TunnelProfiles），不再有独立页面。
+// 数值写成字面量是为了让 ViewIds/ContainerIds 一致性门禁仍能解析到该常量（见 static_assert）。
+inline constexpr int Profiles = 8;
+static_assert(Profiles == ProxyProfiles, "Profiles 必须保持为 ProxyProfiles 的旧键别名");
 // 数据页的四个页签。顺序与原型一致：流量 / 连接 / 测试 / 日志。
 enum class DataTab { Traffic = 0, Connections = 1, Tests = 2, Logs = 3 };
 inline constexpr int DataTabCount = 4;

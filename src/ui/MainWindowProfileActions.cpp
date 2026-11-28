@@ -13,6 +13,8 @@
 #include "ImportDialog.h"
 #include "ProfileChangesDialog.h"
 #include "ProfileCardWidget.h"
+#include "ProxyProfilesPage.h"
+#include "TunnelProfilesPage.h"
 #include "ProviderPolicyDialog.h"
 #include "PrototypeUi.h"
 #include "ProxyChainDialog.h"
@@ -47,7 +49,7 @@ void MainWindow::showProfileMenu(const QString& id, const QPoint& globalPoint, b
     const auto& tunnels=controller_->wireGuardProfiles();
     const auto configuration=std::find_if(tunnels.begin(),tunnels.end(),[&](const auto& item) { return item.id==id; });
     if (configuration!=tunnels.end()) {
-        // 影子列表里的 WireGuard 条目保持原能力集；隧道配置页另用 showTunnelProfileMenu。
+        // 隧道配置仍走隧道页的菜单；代理配置页的菜单不含 WireGuard 条目，这里只是防御。
         auto* menu=new QMenu(this);
         addTunnelProfileMenuActions(menu,id,false);
         connect(menu,&QMenu::aboutToHide,menu,&QObject::deleteLater);
@@ -208,8 +210,8 @@ void MainWindow::openProfileTask(const QString& id, const QString& task) {
         };
     }
     if (!workspace->configure(context, profile.name, tasks, [this] { returnFromWorkspace(); })) return;
-    if (profiles_ && contentStack_->currentIndex() == 0)
-        profileListReturnScroll_ = profiles_->verticalScrollBar()->value();
+    if (proxyProfilesPage_ && contentStack_->currentIndex() == 0)
+        profileListReturnScroll_ = proxyProfilesPage_->scrollPosition();
     profileDetailId_ = id;
     selectProfile(id);
     workspace->select(task);

@@ -10,7 +10,7 @@ Legacy legacy(int value) {
     switch (value) {
     case 0:  return {Home, DataTab::Traffic, kNoCategory};
     case 2:  return {Home, DataTab::Traffic, kNoCategory};       // 节点视图 → 首页节点区
-    case 1:  return {Profiles, DataTab::Traffic, kNoCategory};
+    case 1:  return {ProxyProfiles, DataTab::Traffic, kNoCategory}; // P2.4：旧整数 1 → 代理配置页
     case 3:  return {Rules, DataTab::Traffic, kNoCategory};
     case 4:  return {ProxyConnections, DataTab::Connections, kNoCategory};
     case 5:  return {ProxyLogs, DataTab::Logs, kNoCategory};
@@ -26,7 +26,6 @@ LegacyTarget fromLegacy(int value) { const auto target = legacy(value); return {
 int toLegacy(int view, DataTab tab, int category) {
     switch (view) {
     case Home:     return 0;
-    case Profiles: return 1;
     case Rules:    return 3;
     case Settings: return 6;
     // 新工作区页面回映到最接近的旧入口，供启动页/托盘整数入口兼容。
@@ -36,7 +35,8 @@ int toLegacy(int view, DataTab tab, int category) {
     case ProxyTests: return 7;
     case ProxyLogs: return 5;
     case TunnelPeers: return 6;
-    case TunnelProfiles: return 6;
+    // 两个配置页在旧的整数空间里都只是「配置」（1）；隧道上下文无法用整数表达。
+    case TunnelProfiles: return 1;
     case TunnelLogs: return 5;
     case Data:
         switch (tab) {
@@ -54,7 +54,6 @@ QString toKey(int view) {
     switch (view) {
     case Home:     return QStringLiteral("home");
     case Overview: return QStringLiteral("overview");
-    case Profiles: return QStringLiteral("profiles");
     case Rules:    return QStringLiteral("rules");
     // W3：Data 视图退役，不再产出可路由的 "view:data" 键；旧键由 RouteKey 映射到新页。
     case Settings: return QStringLiteral("settings");
@@ -90,7 +89,6 @@ int fromKey(const QString& key) {
 QString title(int view) {
     switch (view) {
     case Home:     return QStringLiteral("首页");
-    case Profiles: return QStringLiteral("配置");
     case Data:     return QStringLiteral("数据");
     case Settings: return QStringLiteral("设置");
     case Rules:    return QStringLiteral("规则");
@@ -119,7 +117,6 @@ QString subtitle(int view) {
     case TunnelPeers: return QStringLiteral("隧道 Peer 与握手");
     case TunnelProfiles: return QStringLiteral("WireGuard 配置");
     case TunnelLogs: return QStringLiteral("隧道日志");
-    case Profiles: return QStringLiteral("配置与订阅管理");
     case Data:     return QStringLiteral("流量、连接与诊断");
     case Settings: return QStringLiteral("客户端偏好设置");
     case Rules:    return QStringLiteral("分流规则与匹配顺序");

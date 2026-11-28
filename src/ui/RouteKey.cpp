@@ -38,7 +38,7 @@ QString settingsKey(int category) {
 
 // 唯一可往返的表示：持久化、收藏、冒烟清单都用它；旧整数只作读取兼容。
 QString routeKey(const Route& route) {
-    // 复核③：影子配置页带区域后缀时，键必须指向各自的独立配置页，
+    // P2.4：旧键别名（Profiles == ProxyProfiles）带隧道上下文时，键必须指向隧道配置页，
     // 否则会生成一个自己解析不回来的键（view:profiles@tunnel）。
     Route canonical=route;
     if (canonical.view==ViewIds::Profiles) {
@@ -82,6 +82,13 @@ std::optional<Route> routeFromKey(QStringView key) {
         }
         const int view = ViewIds::fromKey(rest);
         if (view < 0) return std::nullopt;
+        // P2.4：view:profiles 只是旧键别名，解析后归一化到两个配置页；
+        // 无区域后缀按代理配置页处理，带 @tunnel 的旧键落到隧道配置页。
+        if (rest == QStringLiteral("profiles")) {
+            if (route.area == WorkspaceArea::Tunnel)
+                return Route{ViewIds::TunnelProfiles, kNoCategory, HomeAnchor::Control, -1, WorkspaceArea::Tunnel};
+            return Route{ViewIds::ProxyProfiles, kNoCategory, HomeAnchor::Control, -1, WorkspaceArea::Proxy};
+        }
         // W3：Data 退役，旧键 view:data 按区域映射到新页（traffic→Overview 由 W4 完成图表）：
         // 无后缀→总览；@proxy→代理日志；@tunnel→隧道日志；@nodes→节点页（旧锚点语义）。
         if (view == ViewIds::Data) {
@@ -92,11 +99,6 @@ std::optional<Route> routeFromKey(QStringView key) {
         }
         route.view = view;
         route.anchor = anchor;
-        // 复核③：旧配置键带区域后缀时落到各自独立配置页；无后缀 view:profiles 仍是影子页（兼容）。
-        if (view == ViewIds::Profiles && route.area == WorkspaceArea::Tunnel)
-            return Route{ViewIds::TunnelProfiles, kNoCategory, HomeAnchor::Control, -1, WorkspaceArea::Tunnel};
-        if (view == ViewIds::Profiles && route.area == WorkspaceArea::Proxy)
-            return Route{ViewIds::ProxyProfiles, kNoCategory, HomeAnchor::Control, -1, WorkspaceArea::Proxy};
         // Home 始终属于代理工作区；旧键 "view:home" / "view:home@nodes" 兼容读取。
         if (route.view == ViewIds::Home && route.area == WorkspaceArea::Global) route.area = WorkspaceArea::Proxy;
         if (route.view == ViewIds::Tunnel && route.area == WorkspaceArea::Global) route.area = WorkspaceArea::Tunnel;

@@ -267,8 +267,9 @@ MainWindow::MainWindow(AppController* controller, QWidget* parent) : QMainWindow
     proxyNodesPage_=new ProxyNodesPage;
     connect(proxyNodesPage_,&ProxyNodesPage::profileSetupRequested,this,&MainWindow::openProfileSetup);
     startupProbeMark("after_home");
-    auto* profilesPageWidget = profilesPage(); bindContainer(profilesPageWidget, ContainerIds::Profiles);
-    pages_->addWidget(profilesPageWidget);             // ViewIds::Profiles
+    // P2.4：影子配置页退役。视图号 1 保留为空槽以维持「视图号 = 页栈下标」；
+    // ViewIds::Profiles 只是旧键别名（值等同 ProxyProfiles），解析后归一化到两个配置页。
+    pages_->addWidget(new QWidget);                    // ViewIds::Profiles（退役别名槽）
     startupProbeMark("after_profiles");
     auto* rulesPageWidget = rulesPage(); bindContainer(rulesPageWidget, ContainerIds::Rules);
     pages_->addWidget(rulesPageWidget);                // ViewIds::Rules
@@ -290,7 +291,14 @@ MainWindow::MainWindow(AppController* controller, QWidget* parent) : QMainWindow
         QWidget* slot=nullptr;
         switch (view) {
         case ViewIds::ProxyNodes: slot=proxyNodesPage_; break;
-        case ViewIds::ProxyProfiles: slot=proxyProfilesPage(); break;
+        case ViewIds::ProxyProfiles: {
+            // 规范容器 + 旧键别名（view:profiles）绑定同一个页面实体：旧键仍可按名寻址。
+            auto* page=proxyProfilesPage();
+            ui::bindContainer(page, ContainerIds::ProxyProfiles);
+            ui::bindContainer(page, ContainerIds::Profiles);
+            slot=page;
+            break;
+        }
         case ViewIds::ProxyConnections: slot=proxyConnectionsPage_=new ProxyConnectionsPage(controller_); break;
         case ViewIds::ProxyTests: slot=proxyTestsPage_=new ProxyTestsPage(controller_); break;
         case ViewIds::ProxyLogs: slot=proxyLogsPage_=new ProxyLogsPage(controller_); break;
@@ -310,7 +318,8 @@ MainWindow::MainWindow(AppController* controller, QWidget* parent) : QMainWindow
         }
         switch (view) {
         case ViewIds::ProxyNodes: ui::bindContainer(slot, ContainerIds::ProxyNodes); break;
-        case ViewIds::ProxyProfiles: ui::bindContainer(slot, ContainerIds::ProxyProfiles); break;
+        // ProxyProfiles 已在构造分支里连同旧键别名一起绑定。
+        case ViewIds::ProxyProfiles: break;
         case ViewIds::ProxyConnections: ui::bindContainer(slot, ContainerIds::ProxyConnections); break;
         case ViewIds::ProxyTests: ui::bindContainer(slot, ContainerIds::ProxyTests); break;
         case ViewIds::ProxyLogs: ui::bindContainer(slot, ContainerIds::ProxyLogs); break;
@@ -422,7 +431,7 @@ MainWindow::MainWindow(AppController* controller, QWidget* parent) : QMainWindow
     statusResolve_->setMenu(resolveMenu);
     resolveMenu->addAction("查看告警详情…",this,&MainWindow::showStatusAlarm);
     resolveMenu->addAction("查看日志",this,[this] { navigate(Route{ViewIds::ProxyLogs,kNoCategory,HomeAnchor::Control,-1,WorkspaceArea::Proxy}); });
-    resolveMenu->addAction("订阅管理",this,[this] { navigate(Route{ViewIds::Profiles}); });
+    resolveMenu->addAction("订阅管理",this,[this] { navigate(Route{ViewIds::ProxyProfiles,kNoCategory,HomeAnchor::Control,-1,WorkspaceArea::Proxy}); });
     resolveMenu->addAction("TUN 与服务…",this,[this] { showTool("tun",{},[this] { return new TunDialog(controller_,this); }); });
     resolveMenu->addAction("刷新运行状态",controller_,&AppController::refresh);
     operationStatus_->addPermanentWidget(statusAlarm_);
