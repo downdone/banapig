@@ -1,11 +1,24 @@
 #!/usr/bin/env python3
-"""校验界面状态矩阵的完整性。
+"""校验界面状态矩阵的完整性，并核对选择器确实属于该容器。
 
 判据：
 1. 每个可绑定容器在矩阵里恰有一行（容器清单来自 ContainerIds.h 与绑定门禁）。
 2. 每行十格齐全，取值只能是 `impl:<选择器>` 或 `N/A:<理由>`。
-3. `impl:` 的选择器必须在 `src/ui` 里真实存在（`setObjectName("...")`）。
-4. `N/A:待评审` 计入待办并输出计数；待办数只许下降（棘轮）。
+3. `impl:` 的选择器必须在 `src/ui` 里真实存在（`setObjectName("...")` / 辅助函数转发的字面量）。
+4. **选择器必须定义在该容器所属页面的文件里**：只在别的页面出现的同名字面量
+   不算数——这正是 Data 退役后"矩阵仍写着旧页标记、门禁却全绿"的假绿来源。
+5. **永久隐藏的控件不算可见状态**：直接 `setObjectName` 的控件若在所属文件里
+   只有 `hide()` 而没有 `show()`/`setVisible(...)`，判为"存在但控件永久隐藏"。
+6. `N/A:待评审` 计入待办并输出计数；待办数只许下降（数值棘轮）。
+7. 判据 4/5 产生的存量问题登记在 `tests/ui_state_selector_baseline.txt`
+   （PENDING 棘轮：新增即失败，迁移后删除条目）。
+
+用法
+----
+    python scripts/check_ui_states.py
+    python scripts/check_ui_states.py --self-test
+    python scripts/check_ui_states.py --write-baseline          # 待评审计数
+    python scripts/check_ui_states.py --write-selector-baseline # 存量归属/隐藏问题
 """
 
 from __future__ import annotations
@@ -18,6 +31,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 MATRIX = ROOT / "docs" / "design" / "ui-state-matrix.md"
 PENDING_BASELINE = ROOT / "tests" / "ui_state_pending.txt"
+SELECTOR_BASELINE = ROOT / "tests" / "ui_state_selector_baseline.txt"
 
 STATES = [
     "empty-none", "empty-filter", "loading", "content", "failed",
@@ -29,43 +43,176 @@ import container_taxonomy as taxonomy
 CONTAINERS = taxonomy.SCREEN_ROWS
 ROW = re.compile(r"^\|\s*`([^`]+)`\s*\|(.*)\|\s*$")
 OBJECT_NAME = re.compile(r'setObjectName\(\s*"([^"]+)"')
+LITERAL = re.compile(r'"([A-Za-z][\w:-]*)"')
+# 直接命名的控件：`var->setObjectName("x")`（含 QStringLiteral/QLatin1String 包裹）。
+DIRECT_NAME = re.compile(
+    r"\b(\w+)\s*->\s*setObjectName\(\s*(?:(?:QStringLiteral|QLatin1String)\(\s*)?\"([^\"]+)\""
+)
+# 可见性调用：`x->show()` / `x->setVisible(...)` / `findChild("x")->setVisible(...)`。
+VISIBILITY_CALL = re.compile(r"(?:->|\.)(?:show|setVisible|setHidden)\s*\(")
+
+# 容器 → 页面实现文件（selector 归属的唯一判据）。新增容器必须在这里登记归属，
+# 否则门禁报"未声明所属页面"，避免又回到"任意字面量都算"的假绿。
+PAGE_SOURCES: dict[str, list[str]] = {
+    "view:home": ["src/ui/MainWindowHome.cpp", "src/ui/MainWindowProxy.cpp"],
+    "view:overview": ["src/ui/MainWindowWorkspaces.cpp", "src/ui/OverviewTrafficPanel.cpp"],
+    "view:profiles": ["src/ui/MainWindowProfiles.cpp", "src/ui/MainWindowProfileActions.cpp",
+                      "src/ui/MainWindowProfileImport.cpp"],
+    "view:rules": ["src/ui/MainWindowData.cpp", "src/ui/MainWindowState.cpp",
+                   "src/ui/RuleOverlayDialog.cpp"],
+    "view:settings": ["src/ui/MainWindowSettings.cpp"],
+    "view:tunnel": ["src/ui/MainWindowWireGuard.cpp"],
+    "view:proxynodes": ["src/ui/ProxyNodesPage.cpp", "src/ui/MainWindowProxy.cpp"],
+    "view:proxyprofiles": ["src/ui/ProxyProfilesPage.cpp"],
+    "view:proxyconnections": ["src/ui/ProxyConnectionsPage.cpp"],
+    "view:proxytests": ["src/ui/ProxyTestsPage.cpp", "src/ui/WebsiteTestsPage.cpp"],
+    "view:proxylogs": ["src/ui/ProxyLogsPage.cpp", "src/ui/LogPanel.cpp"],
+    "view:tunnelpeers": ["src/ui/MainWindow.cpp"],
+    "view:tunnelprofiles": ["src/ui/TunnelProfilesPage.cpp"],
+    "view:tunnellogs": ["src/ui/TunnelLogsPage.cpp", "src/ui/LogPanel.cpp"],
+    "settings:startup": ["src/ui/MainWindowSettings.cpp"],
+    "settings:network": ["src/ui/MainWindowSettings.cpp"],
+    "settings:engine": ["src/ui/MainWindowSettings.cpp"],
+    "settings:tools": ["src/ui/MainWindowSettings.cpp"],
+    "settings:backup": ["src/ui/MainWindowSettings.cpp", "src/ui/LocalBackupDialog.cpp",
+                        "src/ui/RemoteBackupDialog.cpp", "src/ui/BackupDialog.cpp"],
+    "settings:tun": ["src/ui/MainWindowSettings.cpp", "src/ui/TunDialog.cpp"],
+    "settings:about": ["src/ui/MainWindowSettings.cpp", "src/ui/AppUpdateDialog.cpp"],
+    "settings:hotkeys": ["src/ui/MainWindowSettings.cpp", "src/ui/HotkeysDialog.cpp"],
+    "profile:source": ["src/ui/MainWindowProfileActions.cpp"],
+    "profile:versions": ["src/ui/MainWindowProfileActions.cpp", "src/ui/ProfileChangesDialog.cpp"],
+    "profile:nodes": ["src/ui/MainWindowProfileActions.cpp", "src/ui/ProxyEditorDialog.cpp"],
+    "profile:rules": ["src/ui/RuleOverlayDialog.cpp", "src/ui/MainWindowData.cpp"],
+    "profile:dns": ["src/ui/DnsDialog.cpp"],
+    "profile:chain": ["src/ui/ProxyChainDialog.cpp"],
+    "profile:providers": ["src/ui/MainWindowProfileActions.cpp"],
+    "profile:compatibility": ["src/ui/MainWindowProfileActions.cpp"],
+    "proxy:run": ["src/ui/MainWindowWorkspaces.cpp", "src/ui/MainWindowWireGuard.cpp"],
+    "proxy:members": ["src/ui/MainWindowWorkspaces.cpp"],
+    "tunnel:run": ["src/ui/MainWindowWireGuard.cpp"],
+    "tunnel:members": ["src/ui/MainWindowWireGuard.cpp"],
+    "tray:menu": ["src/ui/TrayController.cpp"],
+}
+
+# 共享 UI 基础设施：这里的选择器被多个页面合法复用（例如 emptyState 工厂）。
+SHARED_SOURCES = {
+    "src/ui/WindowUiFactories.h",
+}
 
 
-def known_selectors(root: Path) -> set[str]:
-    """收集界面里出现的标识字面量。
+def ui_files(root: Path) -> list[Path]:
+    return sorted(path for path in (root / "src" / "ui").rglob("*")
+                  if path.suffix in {".cpp", ".h"})
 
-    既包括直接 `setObjectName("x")`，也包括经由辅助函数传入的名字
-    （例如 `addSummary(..., "overviewProxyStatus")` 在内部 setObjectName），
-    后者只按字面量存在性判定——这是有意的宽松，避免把辅助构造误判为不存在。
-    """
-    names: set[str] = set()
-    literal = re.compile(r'"([A-Za-z][\w:-]*)"')
-    for path in (root / "src" / "ui").rglob("*.cpp"):
+
+def selector_index(root: Path) -> tuple[dict[str, set[str]], list[tuple[str, str, str]]]:
+    """返回（选择器 → 定义文件, 直接命名记录 [(文件, 选择器, 变量)])。"""
+    defined: dict[str, set[str]] = {}
+    direct: list[tuple[str, str, str]] = []
+    for path in ui_files(root):
+        name = path.relative_to(root).as_posix()
         text = path.read_text(encoding="utf-8", errors="replace")
-        names.update(OBJECT_NAME.findall(text))
-        names.update(literal.findall(text))
-    return names
+        for selector in OBJECT_NAME.findall(text):
+            defined.setdefault(selector, set()).add(name)
+        for selector in LITERAL.findall(text):
+            defined.setdefault(selector, set()).add(name)
+        for match in DIRECT_NAME.finditer(text):
+            direct.append((name, match.group(2), match.group(1)))
+    return defined, direct
 
 
-def parse_matrix(root: Path) -> tuple[dict[str, list[str]], list[str]]:
+def parse_matrix(matrix: Path) -> dict[str, list[str]]:
     rows: dict[str, list[str]] = {}
-    problems: list[str] = []
-    for line in MATRIX.read_text(encoding="utf-8").splitlines():
+    for line in matrix.read_text(encoding="utf-8").splitlines():
         match = ROW.match(line.strip())
         if not match:
             continue
         container = match.group(1)
         if not container.startswith(("view:", "data:", "settings:", "profile:", "tray:", "proxy:", "tunnel:")):
             continue
-        cells = [cell.strip() for cell in match.group(2).split("|")]
-        rows[container] = cells
-    return rows, problems
+        rows[container] = [cell.strip() for cell in match.group(2).split("|")]
+    return rows
 
 
-def check(root: Path) -> tuple[list[str], int]:
-    rows, problems = parse_matrix(root)
-    selectors = known_selectors(root)
+def load_pending(path: Path) -> dict[str, str]:
+    """读取选择器 PENDING 基线：`容器|选择器|种类|理由`。"""
+    if not path.is_file():
+        return {}
+    entries: dict[str, str] = {}
+    for line in path.read_text(encoding="utf-8", errors="replace").splitlines():
+        line = line.strip()
+        if not line or line.startswith("#"):
+            continue
+        parts = [part.strip() for part in line.split("|", 3)]
+        if len(parts) < 4:
+            continue
+        entries[f"{parts[0]}|{parts[1]}|{parts[2]}"] = parts[3]
+    return entries
+
+
+def hidden_selectors(root: Path) -> set[tuple[str, str, str]]:
+    """返回"创建后永久隐藏"的（文件, 选择器, 变量）。
+
+    判据：该变量在定义文件里先 hide，且全 `src/ui` 内都没有 show/setVisible 调用；
+    同时选择器名字附近也没有可见性调用（覆盖 `findChild("x")->setVisible(...)` 写法）。
+    只有 hide 没有可见路径的控件不能充当矩阵里的可见状态。
+    """
+    texts: dict[str, str] = {}
+    for path in ui_files(root):
+        texts[path.relative_to(root).as_posix()] = path.read_text(encoding="utf-8", errors="replace")
+    sites: list[tuple[str, str, str]] = []
+    for name, text in texts.items():
+        for match in DIRECT_NAME.finditer(text):
+            sites.append((name, match.group(2), match.group(1)))
+    hidden: set[tuple[str, str, str]] = set()
+    for name, selector, ident in sites:
+        escaped = re.escape(ident)
+        if not re.search(r"\b" + escaped + r"\s*->\s*hide\s*\(", texts[name]):
+            continue
+        if any(re.search(r"\b" + escaped + r"\s*->\s*(?:show|setVisible|setHidden)\s*\(", text)
+               for text in texts.values()):
+            continue
+        shown = False
+        quoted = "\"" + selector + "\""
+        for text in texts.values():
+            for match in re.finditer(re.escape(quoted), text):
+                # 只看向后的可见性调用：`findChild("x")->setVisible(...)` 这类写法。
+                if VISIBILITY_CALL.search(text[match.end():match.end() + 300]):
+                    shown = True
+                    break
+            if shown:
+                break
+        if not shown:
+            hidden.add((name, selector, ident))
+    return hidden
+
+
+def check(root: Path, matrix: Path | None = None, pending_path: Path | None = None,
+          selector_baseline: Path | None = None,
+          page_sources: dict[str, list[str]] | None = None,
+          shared: set[str] | None = None) -> tuple[list[str], int, int]:
+    """返回（问题, 待评审计数, 基线内归属/隐藏问题计数）。"""
+    matrix = MATRIX if matrix is None else matrix
+    pending_path = PENDING_BASELINE if pending_path is None else pending_path
+    selector_baseline = SELECTOR_BASELINE if selector_baseline is None else selector_baseline
+    page_sources = PAGE_SOURCES if page_sources is None else page_sources
+    shared = SHARED_SOURCES if shared is None else shared
+    rows = parse_matrix(matrix)
+    defined, _direct = selector_index(root)
+    hidden = hidden_selectors(root)
+    baseline = load_pending(selector_baseline)
+    problems: list[str] = []
+    legacy: list[str] = []
     pending = 0
+
+    missing_sources = [container for container in CONTAINERS if container not in page_sources]
+    for container in missing_sources:
+        problems.append(f"矩阵容器未声明所属页面：{container}（在 PAGE_SOURCES 登记实现文件）")
+    for container, files in sorted(page_sources.items()):
+        for name in files:
+            if not (root / name).is_file():
+                problems.append(f"PAGE_SOURCES 指向不存在的文件：{container} → {name}")
+
     for container in CONTAINERS:
         if container not in rows:
             problems.append(f"矩阵缺少容器行：{container}")
@@ -74,13 +221,37 @@ def check(root: Path) -> tuple[list[str], int]:
         if len(cells) != len(STATES):
             problems.append(f"{container} 的格子数是 {len(cells)}，应为 {len(STATES)}")
             continue
+        owners = page_sources.get(container, [])
+        allowed = set(owners) | shared
         for state, cell in zip(STATES, cells):
             if cell.startswith("impl:"):
                 selector = cell[len("impl:"):].strip()
                 if not selector:
                     problems.append(f"{container}/{state}: impl 后没有选择器")
-                elif selector not in selectors:
+                    continue
+                files = defined.get(selector)
+                if not files:
                     problems.append(f"{container}/{state}: 选择器不存在：{selector}")
+                    continue
+                if owners and not (files & allowed):
+                    key = f"{container}|{selector}|ownership"
+                    if key in baseline:
+                        legacy.append(key)
+                    else:
+                        where = "、".join(sorted(files))
+                        problems.append(
+                            f"{container}/{state}: 选择器 {selector} 只在 {where} 定义，"
+                            f"不在该容器页面（{'、'.join(owners) or '未声明'}）")
+                hidden_hits = [(name, ident) for name, hit_selector, ident in hidden
+                               if hit_selector == selector and name in owners]
+                for name, ident in hidden_hits:
+                    key = f"{container}|{selector}|hidden"
+                    if key in baseline:
+                        legacy.append(key)
+                    else:
+                        problems.append(
+                            f"{container}/{state}: 选择器 {selector} 在 {name} 创建后永久隐藏"
+                            f"（{ident} 只有 hide 没有 show），不能当作可见状态")
             elif cell.startswith("N/A:"):
                 reason = cell[len("N/A:"):].strip()
                 if not reason:
@@ -92,29 +263,57 @@ def check(root: Path) -> tuple[list[str], int]:
     extra = set(rows) - set(CONTAINERS)
     for container in sorted(extra):
         problems.append(f"矩阵有未登记的容器行：{container}")
-    return problems, pending
+
+    baseline_number = 0
+    if pending_path.is_file():
+        text = pending_path.read_text(encoding="utf-8").strip()
+        baseline_number = int(text) if text else 0
+    if pending > baseline_number:
+        problems.append(f"待评审格从 {baseline_number} 增到 {pending}，只能减少")
+
+    if selector_baseline is not None and selector_baseline.is_file():
+        stale = [key for key in baseline if key not in legacy]
+        for key in stale:
+            print(f"PENDING 基线可收缩：{key} 已不再出现，请从 tests/ui_state_selector_baseline.txt 删除",
+                  file=sys.stderr)
+    return problems, pending, len(legacy)
 
 
 def run(root: Path) -> int:
-    problems, pending = check(root)
+    problems, pending, baselined = check(root)
     for line in problems:
         print(line, file=sys.stderr)
-    baseline = 0
-    if PENDING_BASELINE.is_file():
-        text = PENDING_BASELINE.read_text(encoding="utf-8").strip()
-        baseline = int(text) if text else 0
-    if pending > baseline:
-        problems.append(f"待评审格从 {baseline} 增到 {pending}，只能减少")
-        print(problems[-1], file=sys.stderr)
     print(f"UI state matrix: {len(CONTAINERS)} 容器 × {len(STATES)} 态，"
-          f"{pending} 格待评审（基线 {baseline}），{len(problems)} findings")
+          f"{pending} 格待评审（基线 0 待评审），{baselined} 项选择器归属/隐藏问题（基线），"
+          f"{len(problems)} findings")
     return 1 if problems else 0
 
 
 def write_baseline(root: Path) -> int:
-    _, pending = check(root)
+    _, pending, _ = check(root)
     PENDING_BASELINE.write_text(str(pending) + "\n", encoding="utf-8")
     print("pending baseline written:", pending)
+    return 0
+
+
+def write_selector_baseline(root: Path) -> int:
+    """把当前存量归属/隐藏问题写成 PENDING 基线（迁移用，只允许存量）。"""
+    problems, _, _ = check(root, selector_baseline=Path("/nonexistent"))
+    lines = [
+        "# UI 状态矩阵选择器归属/隐藏 PENDING 基线（棘轮：只减不增）",
+        "# 格式：容器|选择器|种类(ownership/hidden)|理由",
+        "# 只登记存量：新问题必须修代码或改矩阵，不能加基线。",
+    ]
+    for problem in problems:
+        match = re.match(r"(\S+)/\S+: 选择器 (\S+) 只在", problem)
+        if match:
+            lines.append(f"{match.group(1)}|{match.group(2)}|ownership|待迁移到正确页面/矩阵")
+            continue
+        match = re.match(r"(\S+)/\S+: 选择器 (\S+) 在 ", problem)
+        if match:
+            lines.append(f"{match.group(1)}|{match.group(2)}|hidden|控件永久隐藏，待补可见入口或改矩阵")
+    SELECTOR_BASELINE.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    print(f"selector baseline written: {len(lines) - 3}")
     return 0
 
 
@@ -122,31 +321,83 @@ def self_test() -> int:
     import tempfile
 
     root = Path(tempfile.mkdtemp(prefix="mlash-states-"))
-    (root / "src" / "ui").mkdir(parents=True)
-    (root / "src" / "ui" / "Sample.cpp").write_text(
-        'w->setObjectName("knownMarker");\n', encoding="utf-8"
-    )
-    problems = []
-    cells = ["impl:knownMarker"] + ["N/A:自检"] * 9
-    row = "| `view:home` | " + " | ".join(cells) + " |"
-    global MATRIX, PENDING_BASELINE
+    sources = root / "src" / "ui"
+    sources.mkdir(parents=True)
+    (sources / "FakeHome.cpp").write_text(
+        'void f() { auto* shown = new QLabel; shown->setObjectName("homeVisible"); '
+        'shown->show(); auto* hidden = new QLabel; hidden->setObjectName("homeHidden"); '
+        'hidden->hide(); }\n', encoding="utf-8")
+    (sources / "OtherPage.cpp").write_text(
+        'void g() { auto* w = new QLabel; w->setObjectName("foreignMarker"); w->show(); }\n',
+        encoding="utf-8")
     matrix = root / "matrix.md"
-    matrix.write_text(row + "\n", encoding="utf-8")
-    saved = (MATRIX, PENDING_BASELINE)
-    MATRIX, PENDING_BASELINE = matrix, root / "pending.txt"
-    try:
-        problems, pending = check(root)
-        if not any("缺少容器行" in p for p in problems):
-            print("self-test: 未发现缺失容器", file=sys.stderr)
-            return 1
-        bad = row.replace("impl:knownMarker", "impl:ghostMarker")
-        matrix.write_text(bad + "\n", encoding="utf-8")
-        problems, _ = check(root)
-        if not any("选择器不存在" in p for p in problems):
-            print("self-test: 未发现不存在的选择器", file=sys.stderr)
-            return 1
-    finally:
-        MATRIX, PENDING_BASELINE = saved
+    page_sources = {container: ["src/ui/FakeHome.cpp"] for container in CONTAINERS}
+    cells = ["impl:homeVisible"] + ["N/A:自检"] * 9
+    lines = ["| 容器 | " + " | ".join(STATES) + " |", "|---|---|---|---|---|---|---|---|---|---|---|"]
+    for container in CONTAINERS:
+        row_cells = cells if container == "view:home" else ["N/A:自检"] * 10
+        lines.append(f"| `{container}` | " + " | ".join(row_cells) + " |")
+    row = f"| `view:home` | " + " | ".join(cells) + " |"
+    matrix.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    numeric = root / "pending.txt"
+    numeric.write_text("0\n", encoding="utf-8")
+    selector_base = root / "selector_base.txt"
+
+    def run_check() -> tuple[list[str], int, int]:
+        return check(root, matrix, numeric, selector_base, page_sources, set())
+
+    problems, pending, baselined = run_check()
+    if problems or pending or baselined:
+        print(f"self-test: 合法矩阵被误判：{problems}", file=sys.stderr)
+        return 1
+
+    # 缺行必须失败
+    matrix.write_text("\n".join(lines[:-1]) + "\n", encoding="utf-8")
+    problems, _, _ = run_check()
+    if not any("缺少容器行" in item for item in problems):
+        print("self-test: 未发现缺失容器", file=sys.stderr)
+        return 1
+
+    # 不存在选择器必须失败
+    matrix.write_text("\n".join(lines).replace("homeVisible", "ghostMarker", 1) + "\n", encoding="utf-8")
+    problems, _, _ = run_check()
+    if not any("选择器不存在" in item for item in problems):
+        print(f"self-test: 未发现不存在的选择器：{problems}", file=sys.stderr)
+        return 1
+
+    # 选择器只在别的页面存在 → 归属违例（旧实现只查字面量，会假绿）。
+    matrix.write_text("\n".join(lines).replace("homeVisible", "foreignMarker", 1) + "\n", encoding="utf-8")
+    problems, _, _ = run_check()
+    if not any("不在该容器页面" in item for item in problems):
+        print(f"self-test: 未发现跨页面选择器：{problems}", file=sys.stderr)
+        return 1
+    selector_base.write_text("view:home|foreignMarker|ownership|自检基线\n", encoding="utf-8")
+    problems, _, baselined = run_check()
+    if problems or baselined != 1:
+        print(f"self-test: 选择器归属基线未生效：{problems}", file=sys.stderr)
+        return 1
+    selector_base.unlink()
+
+    # 选择器存在但控件永久隐藏 → 隐藏违例。
+    matrix.write_text("\n".join(lines).replace("homeVisible", "homeHidden", 1) + "\n", encoding="utf-8")
+    problems, _, _ = run_check()
+    if not any("永久隐藏" in item for item in problems):
+        print(f"self-test: 未发现永久隐藏控件：{problems}", file=sys.stderr)
+        return 1
+
+    # 恢复后必须重新变绿。
+    matrix.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    problems, _, _ = run_check()
+    if problems:
+        print(f"self-test: 恢复后仍有问题：{problems}", file=sys.stderr)
+        return 1
+
+    # 未声明所属页面的新容器必须失败。
+    problems, _, _ = check(root, matrix, numeric, selector_base,
+                           {k: v for k, v in page_sources.items() if k != "tray:menu"}, set())
+    if not any("未声明所属页面" in item for item in problems):
+        print(f"self-test: 未发现未声明所属页面的容器：{problems}", file=sys.stderr)
+        return 1
     print("UI state matrix self-test: OK")
     return 0
 
@@ -155,11 +406,14 @@ def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--self-test", action="store_true")
     parser.add_argument("--write-baseline", action="store_true")
+    parser.add_argument("--write-selector-baseline", action="store_true")
     args = parser.parse_args()
     if args.self_test:
         return self_test()
     if args.write_baseline:
         return write_baseline(ROOT)
+    if args.write_selector_baseline:
+        return write_selector_baseline(ROOT)
     return run(ROOT)
 
 
