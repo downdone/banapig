@@ -25,15 +25,13 @@
 namespace mlash {
 using namespace WindowParts;
 namespace {
-// 节点切换被挡住时唯一的一处归因：写入被拒必须有理由，不允许静默 return。
-// （请求归因与"进行中"共用 nodeActionHint，见 updateCurrentMember。）
+// 节点切换被拒的唯一归因：写入被拒必须有理由、不许静默 return（与"进行中"共用 nodeActionHint）。
 QString nodeSwitchBlock(const AppState& state) {
     if (state.exiting) return QStringLiteral("正在退出应用，暂不能切换节点");
     if (state.readOnly) return QStringLiteral("只读保护中，不能切换节点");
     if (state.busy) return QStringLiteral("当前有任务进行中（内核启停／测速／订阅更新），完成后才能切换节点");
     return {};
 }
-// 空文本 = 收起；blocked 记录"这次提示来自一次被拒的切换"，条件消失后自动收起。
 void setNodeActionHint(QWidget* root,const QString& text,bool blocked) {
     auto* hint=root->findChild<QLabel*>("nodeActionHint");
     if (!hint) return;
@@ -65,14 +63,9 @@ QWidget* MainWindow::nodeSection() {
     connect(searchToggle,&QToolButton::toggled,search_,[this](bool shown) { search_->setVisible(shown); if (shown) search_->setFocus(); else search_->clear(); });
     testSelectedAction_ = new QAction("测速所选", this);
     cancelTestAction_ = new QAction("取消测速", this); cancelTestAction_->setObjectName("cancelNodeTests");
-    // P3-A：测速/取消必须有页内可见入口——原来只有「更多 › 测速操作 › …」两层菜单，
-    // 取消入口实际不可发现。工具条上的同一个按钮按状态切换：测速 ↔ 取消测速。
-    auto* testButton=new QToolButton; testButton->setObjectName("nodeTestButton"); testButton->setProperty("prototypeIcon",true);
-    testButton->setText("测速"); testButton->setToolTip("测试所选节点的延迟；不会切换节点");
-    connect(testButton,&QToolButton::clicked,this,[this] {
-        if (controller_->testingNodes()) { controller_->cancelTests(); return; }
-        if (testSelectedAction_->isEnabled()) testSelectedAction_->trigger();
-    });
+    // P3-A：测速/取消必须有页内可见入口（原来只在「更多 › 测速操作」两层菜单里，取消不可发现）。
+    auto* testButton=new QToolButton; testButton->setObjectName("nodeTestButton"); testButton->setProperty("prototypeIcon",true); testButton->setText("测速"); testButton->setToolTip("测试所选节点的延迟；不会切换节点");
+    connect(testButton,&QToolButton::clicked,this,[this] { if (controller_->testingNodes()) { controller_->cancelTests(); return; } if (testSelectedAction_->isEnabled()) testSelectedAction_->trigger(); });
     auto* testMenu = new QMenu(this); testMenu->addAction(testSelectedAction_); testMenu->addAction(cancelTestAction_);
     connect(cancelTestAction_, &QAction::triggered, controller_, &AppController::cancelTests);
     auto* update=new QToolButton; update->setObjectName("nodeUpdateProfile"); update->setProperty("prototypeIcon",true);
@@ -92,8 +85,7 @@ QWidget* MainWindow::nodeSection() {
     sort->setMenu(sortMenu); sort->setParent(heading); sort->hide();
     auto* tools = new QToolButton; tools->setObjectName("nodeToolsButton"); tools->setProperty("prototypeIcon",true); tools->setIcon(UiIcons::icon(UiIcons::Glyph::More)); tools->setPopupMode(QToolButton::InstantPopup); tools->setAutoRaise(true); tools->setToolTip("更多节点操作"); headingLayout->addWidget(tools);
     layout->addWidget(heading);
-    // 测速进度只走 delayProgress，它不改变 AppState.busy 的取值时刻，
-// 所以进行中状态/取消入口不能只靠 stateChanged 刷新（P3-A）。
+    // 测速进度只走 delayProgress（不改 AppState.busy 的取值时刻），进行中状态须单独刷新。
     connect(controller_,&AppController::delayProgress,this,[this](int,int) { updateCurrentMember(); });
     auto* restoreFilters = WindowParts::button("已显示当前成员 · 恢复筛选", WindowParts::ButtonTier::Quiet); restoreFilters->setObjectName("restoreNodeFilters"); restoreFilters->setProperty("backLink",true); restoreFilters->hide(); layout->addWidget(restoreFilters,0,Qt::AlignLeft);
     connect(restoreFilters,&QPushButton::clicked,this,[this,restoreFilters] { const auto saved=revealedNodeFilters_; revealedNodeFilters_={}; restoreNodeBookmark(saved); restoreFilters->hide(); });
@@ -212,8 +204,7 @@ QWidget* MainWindow::nodeSection() {
     nodeGroupHint_ = new QLabel; nodeGroupHint_->setObjectName("nodeGroupHint"); nodeGroupHint_->setProperty("secondary", true); nodeGroupHint_->setSizePolicy(QSizePolicy::Preferred,QSizePolicy::Maximum); nodeGroupHint_->setTextFormat(Qt::PlainText);
     layout->addWidget(nodeGroupHint_);
     // P3-A：节点区唯一的"动作归因"行：测速进行中 / 切换被拒的原因。
-    auto* actionHint=new QLabel; actionHint->setObjectName("nodeActionHint"); actionHint->setProperty("secondary", true);
-    actionHint->setProperty("blocked", false); actionHint->setTextFormat(Qt::PlainText);
+    auto* actionHint=new QLabel; actionHint->setObjectName("nodeActionHint"); actionHint->setProperty("secondary", true); actionHint->setProperty("blocked", false); actionHint->setTextFormat(Qt::PlainText);
     actionHint->setSizePolicy(QSizePolicy::Preferred,QSizePolicy::Maximum); actionHint->setWordWrap(true); actionHint->hide();
     layout->addWidget(actionHint);
     layout->addStretch(0); // Absorb surplus below short lists, never between the toolbar and group.
@@ -470,8 +461,7 @@ void MainWindow::updateCurrentMember() {
     if (controller_->testingNodes())
         setNodeActionHint(this,QStringLiteral("正在测速：可按「取消测速」停止，已写入的结果保留"),false);
     else if (auto* hint=findChild<QLabel*>("nodeActionHint"); hint&&hint->property("blocked").toBool()) {
-        const auto blocked=nodeSwitchBlock(controller_->state());
-        setNodeActionHint(this,blocked,!blocked.isEmpty());
+        const auto blocked=nodeSwitchBlock(controller_->state()); setNodeActionHint(this,blocked,!blocked.isEmpty());
     }
 }
 
