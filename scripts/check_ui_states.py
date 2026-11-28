@@ -2,7 +2,8 @@
 """校验界面状态矩阵的完整性，并核对选择器确实属于该容器。
 
 判据：
-1. 每个可绑定容器在矩阵里恰有一行（容器清单来自 ContainerIds.h 与绑定门禁）。
+1. 每个可绑定容器在矩阵里恰有一行（容器清单来自 ContainerIds.h 与绑定门禁）；
+   同一容器出现两行即失败——重复行会让"以哪行为准"退化成解析顺序。
 2. 每行十格齐全，取值只能是 `impl:<选择器>` 或 `N/A:<理由>`。
 3. `impl:` 的选择器必须在 `src/ui` 里真实存在（`setObjectName("...")` / 辅助函数转发的字面量）。
 4. **选择器必须定义在该容器所属页面的文件里**：只在别的页面出现的同名字面量
@@ -121,8 +122,14 @@ def selector_index(root: Path) -> tuple[dict[str, set[str]], list[tuple[str, str
     return defined, direct
 
 
-def parse_matrix(matrix: Path) -> dict[str, list[str]]:
+def parse_matrix(matrix: Path) -> tuple[dict[str, list[str]], list[str]]:
+    """返回（容器 → 十格, 重复出现的容器列表）。
+
+    重复行必须单独报告：旧实现用 dict 直接覆盖，后一行会悄悄遮蔽前一行，
+    于是"每容器恰好一行"实际退化为"最后一行恰好十格"。
+    """
     rows: dict[str, list[str]] = {}
+    duplicates: list[str] = []
     for line in matrix.read_text(encoding="utf-8").splitlines():
         match = ROW.match(line.strip())
         if not match:
@@ -130,8 +137,11 @@ def parse_matrix(matrix: Path) -> dict[str, list[str]]:
         container = match.group(1)
         if not container.startswith(("view:", "data:", "settings:", "profile:", "tray:", "proxy:", "tunnel:")):
             continue
+        if container in rows:
+            duplicates.append(container)
+            continue
         rows[container] = [cell.strip() for cell in match.group(2).split("|")]
-    return rows
+    return rows, duplicates
 
 
 def load_pending(path: Path) -> dict[str, str]:
@@ -213,13 +223,16 @@ def check(root: Path, matrix: Path | None = None, pending_path: Path | None = No
     selector_baseline = SELECTOR_BASELINE if selector_baseline is None else selector_baseline
     page_sources = PAGE_SOURCES if page_sources is None else page_sources
     shared = SHARED_SOURCES if shared is None else shared
-    rows = parse_matrix(matrix)
+    rows, duplicates = parse_matrix(matrix)
     defined, _direct = selector_index(root)
     hidden = hidden_selectors(root)
     baseline = load_pending(selector_baseline)
     problems: list[str] = []
     legacy: list[str] = []
     pending = 0
+
+    for container in duplicates:
+        problems.append(f"矩阵容器重复：{container} 出现了不止一行（每个容器恰好一行）")
 
     missing_sources = [container for container in CONTAINERS if container not in page_sources]
     for container in missing_sources:
@@ -373,6 +386,15 @@ def self_test() -> int:
     if not any("缺少容器行" in item for item in problems):
         print("self-test: 未发现缺失容器", file=sys.stderr)
         return 1
+
+    # 同一容器出现两行必须失败（旧实现被 dict 覆盖后无声通过）。
+    duplicate_lines = lines + [row]
+    matrix.write_text("\n".join(duplicate_lines) + "\n", encoding="utf-8")
+    problems, _, _ = run_check()
+    if not any("矩阵容器重复" in item and "view:home" in item for item in problems):
+        print(f"self-test: 未发现重复的容器行：{problems}", file=sys.stderr)
+        return 1
+    matrix.write_text("\n".join(lines) + "\n", encoding="utf-8")
 
     # 不存在选择器必须失败
     matrix.write_text("\n".join(lines).replace("homeVisible", "ghostMarker", 1) + "\n", encoding="utf-8")
