@@ -270,11 +270,19 @@ P0 → P1.1a → P1.1b/P1.2/P1.3/P1.4a（可并行，文件不重叠）→ P3 �
 |---|---|
 | P0 文档裁决（对话框回执、总览只读、规则默认 B） | ✅ |
 | P1.1a begin 拒绝带 OperationId | ✅（`d1ebeb9`，复核发现首次未落地，已修） |
-| P1.1b OperationClaim + 10 对话框接线 | ✅（`5738b7c`/`8d9e269`/`a00007c`），7 个 Unspecified 命令待补 OperationScope |
+| P1.1b OperationClaim + 10 对话框接线 | ✅（`5738b7c`/`8d9e269`/`a00007c`）；15 条命令已补 `OperationId`（`1cce25f`）|
 | P1.2 拒绝出口 sink | ⏳ |
 | P1.3 滚动所有权 | ⏳ |
-| P1.4a 门禁反向检查 + PENDING 棘轮 | ✅（`cb25f33`/`d9d7215`/`5a3f084`）；棘轮"只减"需补硬校验 |
+| P1.4a 门禁反向检查 + PENDING 棘轮 | ✅（`cb25f33`/`d9d7215`/`5a3f084`；`021d96d` 硬校验）|
 | P1.4b 映射迁移 | ⏳（随 P2） |
 
 **P1 复核结论**：可合入但需补——① 7 个 Unspecified 对话框加 OperationScope + 注入无关 Unspecified 回执用例；
 ② 门禁棘轮基线只减硬校验、ui_states 输出真实基线；③ TunDialog `wireGuardCleanup_` 提交未 arm。
+
+
+## 十四、P3 实施状态（2026-11-28）
+
+- P3-A：总览只读/错误隔离（`97298d8`）、连接页（`e1aefcc`）、节点页（`80fc162`）、棘轮收口（`90a5620`、`6386bd7`）。
+- P3-B：代理编辑器 reset（`a92e86b`）、出口诊断保行（`c310f06`）、配置增量刷新（`036290e`、`82b391f`）。
+- 回归：840×560/120% `homeScroll` 横向溢出 59px → p3-a 修复中。
+- 遗留：生产端 `AppControllerLinkState` 未填代理链路 `lastError`（代理卡原因暂由状态栏承载）。

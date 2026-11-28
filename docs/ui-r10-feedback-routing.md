@@ -99,3 +99,10 @@ void operationFinished(bool ok, const QString& message, OperationId id = Operati
 - 真实 Windows 托盘气泡与页面提示同时出现时的观感；
 - 读屏对两段状态栏的播报顺序；
 - 21 个对话框内部 hint 是否还有重复（它们保持 `Unspecified`，本次未逐个复核）。
+
+
+## 修订（2026-11-28）
+
+对话框级异步提交已改为按 `OperationId` 认领（`OperationClaim`），15 条命令新增具名 `OperationId`；
+"对话框内部动作保持 Unspecified" 仅适用于同步/自带 hint 的轻量动作。`begin()` 的 busy/只读拒绝带
+`operationId` 返回。见 ADR 0046 修订与 `page-optimization-plan.md` §十三。
