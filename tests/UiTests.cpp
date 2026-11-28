@@ -312,6 +312,8 @@ private slots:
         QTRY_VERIFY(save && save->isEnabled());
         save->click();
         QTRY_COMPARE(controller.wireGuardProfiles().size(),1);
+        // P5：宿主回执现在带结论——保存成功用成功色（不是仅靠文字差异）。
+        QTRY_COMPARE(mlash::test::requireChild<QLabel>(&window,"tunnelProfileImportHint")->property("tone").toString(),QString("success"));
         QCOMPARE(window.currentRoute().view,int(ViewIds::TunnelProfiles));
         auto* tunnelList=window.findChild<QListView*>("tunnelProfileList");
         QVERIFY(tunnelList);
@@ -712,6 +714,7 @@ private slots:
         auto* tunnelReceipt=mlash::test::requireChild<QLabel>(&window,"tunnelProfileImportHint");
         QTRY_VERIFY(tunnelReceipt->isVisible());
         QVERIFY2(tunnelReceipt->text().contains(QStringLiteral("已保存")),qUtf8Printable(tunnelReceipt->text()));
+        QCOMPARE(tunnelReceipt->property("tone").toString(),QString("success"));
         auto* proxyReceipt=mlash::test::requireChild<QLabel>(&window,"proxyProfileImportHint");
         QVERIFY2(!proxyReceipt->isVisible()||!proxyReceipt->text().contains(QStringLiteral("WireGuard")),qUtf8Printable(proxyReceipt->text()));
         // 隧道上下文导入同理：从隧道配置页粘贴新配置，保存后仍停在隧道配置页并选中新配置。
@@ -5419,6 +5422,17 @@ private slots:
         QCOMPARE(input->echoMode(),QLineEdit::Normal);
         QVERIFY(!window.findChild<QDialog*>("importDialog"));
         QVERIFY(!controller.state().busy);
+        // P5：宿主拒绝类回执（拖入不支持的文件）与页内导入共用同一条 hint，必须带错误色。
+        {
+            const auto unsupported=data.filePath("notes.txt");
+            QMimeData mime; mime.setUrls({QUrl::fromLocalFile(unsupported)});
+            QDragEnterEvent enter(QPoint(20,20),Qt::CopyAction,&mime,Qt::LeftButton,Qt::NoModifier);
+            QApplication::sendEvent(&window,&enter); QVERIFY(enter.isAccepted());
+            QDropEvent drop(QPointF(20,20),Qt::CopyAction,&mime,Qt::LeftButton,Qt::NoModifier);
+            QApplication::sendEvent(&window,&drop);
+        }
+        QCoreApplication::processEvents();
+        QCOMPARE(mlash::test::requireChild<QLabel>(&window,"proxyProfileImportHint")->property("tone").toString(),QString("error"));
         // 首页 + 落点：顶栏加号回代理配置页并聚焦导入框。
         window.navigate(Route{ViewIds::Home}); QCoreApplication::processEvents();
         auto* add=mlash::test::requireChild<QToolButton>(&window,"toolbarAdd");

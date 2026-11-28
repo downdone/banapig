@@ -41,7 +41,7 @@ void MainWindow::importPayload(const QString& input) {
     const auto refuse=[this](const QString& message) {
         const Route target{ViewIds::ProxyProfiles,kNoCategory,HomeAnchor::Control,-1,WorkspaceArea::Proxy};
         if (route_!=target) navigate(target);
-        if (proxyProfilesPage_) proxyProfilesPage_->setFeedback(message);
+        if (proxyProfilesPage_) proxyProfilesPage_->setFeedback(message,QStringLiteral("error"));
     };
     if (source.value.isEmpty()) {
         refuse(QStringLiteral("仅支持一个 HTTP/HTTPS 订阅或本地 YAML／CONF 文件"));
@@ -169,7 +169,7 @@ void MainWindow::presentImport(ImportDialog* dialog) {
         for (const auto& profile:controller_->profiles()) if (!before.contains(profile.id)) {
             const auto target=feedbackTarget(OperationId::ProfileImport,WorkspaceArea::Proxy);
             navigate(Route{target.page,kNoCategory,HomeAnchor::Control,-1,WorkspaceArea::Proxy});
-            if (proxyProfilesPage_) { proxyProfilesPage_->select(profile.id); proxyProfilesPage_->setFeedback(QStringLiteral("代理配置已导入")); }
+            if (proxyProfilesPage_) { proxyProfilesPage_->select(profile.id); proxyProfilesPage_->setFeedback(QStringLiteral("代理配置已导入"),QStringLiteral("success")); }
             return;
         }
         for (const auto& profile:controller_->wireGuardProfiles()) if (!before.contains(profile.id)) {

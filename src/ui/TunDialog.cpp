@@ -79,7 +79,16 @@ TunDialog::TunDialog(AppController* c,QWidget* parent):TaskDialog(parent),contro
     stack_=new CompactComboBox; stack_->setObjectName("tunStack"); stack_->addItem("混合（推荐）","mixed"); stack_->addItem("系统","system"); stack_->addItem("gVisor","gvisor"); stack_->setCurrentIndex(stack_->findData(initial_.tunStack)); form->addRow("协议栈",stack_);
     strict_=new QCheckBox("减少绕过虚拟网卡的流量"); strict_->setObjectName("tunStrictRoute"); strict_->setChecked(initial_.tunStrictRoute); strict_->setToolTip("可能影响局域网或部分应用，默认关闭"); form->addRow("严格路由",strict_); tunGroup->addLayout(form);
     auto* advancedToggle = WindowParts::button("高级选项与诊断"); advancedToggle->setObjectName("tunAdvancedToggle"); advancedToggle->setCheckable(true); tunGroup->addWidget(advancedToggle,0,Qt::AlignLeft); auto* advanced=new QWidget; auto* advancedLayout=new QVBoxLayout(advanced); advancedLayout->setContentsMargins(0,0,0,0); auto* advancedForm=new QFormLayout;
-    mtu_=new QSpinBox; mtu_->setObjectName("tunMtu"); mtu_->setRange(1280,9000); mtu_->setButtonSymbols(QAbstractSpinBox::NoButtons); mtu_->setValue(initial_.tunMtu); mtu_->setMaximumWidth(130); advancedForm->addRow("MTU",mtu_);
+    mtu_=new QSpinBox; mtu_->setObjectName("tunMtu"); mtu_->setRange(1280,9000); mtu_->setButtonSymbols(QAbstractSpinBox::NoButtons); mtu_->setValue(initial_.tunMtu); mtu_->setMaximumWidth(130);
+    // P5 单位/建议值：此前 MTU 是一个没有单位的裸数字。后缀给单位，旁边的说明给建议区间，
+    // 读屏从可访问名里也能读到单位。
+    mtu_->setSuffix(" 字节"); mtu_->setAccessibleName("接口 MTU（字节）");
+    mtu_->setToolTip("1280–9000 字节；有线/无线以太网通常 1500，PPPoE 常用 1492，跨境或叠加隧道可从 1420 起试");
+    auto* mtuRow=new QWidget; auto* mtuLayout=new QHBoxLayout(mtuRow); mtuLayout->setContentsMargins(0,0,0,0); mtuLayout->setSpacing(UiTheme::InlineGap2);
+    mtuLayout->addWidget(mtu_);
+    auto* mtuHint=new QLabel("建议 1420–1500"); mtuHint->setObjectName("tunMtuHint"); mtuHint->setProperty("secondary",true); mtuHint->setWordWrap(true);
+    mtuLayout->addWidget(mtuHint,1);
+    advancedForm->addRow("MTU",mtuRow);
     dnsHijack_=new QCheckBox("接管 DNS 53 端口（推荐）"); dnsHijack_->setObjectName("tunDnsHijack"); dnsHijack_->setChecked(initial_.tunDnsHijack); advancedForm->addRow("DNS",dnsHijack_);
     routes_=new QPlainTextEdit(initial_.tunExcludeRoutes.join('\n')); routes_->setObjectName("tunExcludeRoutes"); routes_->setPlaceholderText("每行一个网段，如 192.168.0.0/16 或 fd00::/8"); routes_->setFixedHeight(UiTheme::linesHeight(routes_->font(),3));
     connect(UiTheme::notifier(),&UiTheme::AppearanceNotifier::changed,routes_,[this] { routes_->setFixedHeight(UiTheme::linesHeight(routes_->font(),3)); }); advancedForm->addRow("排除网段",routes_); advancedLayout->addLayout(advancedForm);
