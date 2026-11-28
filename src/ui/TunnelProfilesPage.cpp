@@ -10,6 +10,7 @@
 #include <QHBoxLayout>
 #include <QLabel>
 #include <QPushButton>
+#include <QStyle>
 #include <QToolButton>
 #include <QVBoxLayout>
 
@@ -56,6 +57,8 @@ TunnelProfilesPage::TunnelProfilesPage(AppController* controller, QWidget* paren
     hint_ = new ElidedLabel(this);
     hint_->setObjectName("tunnelProfileImportHint");
     hint_->setProperty("secondary",true);
+    // P5 错误语义色：与代理配置页同一条 QSS 状态色规则（QLabel[cardState][tone]）。
+    hint_->setProperty("cardState",true);
     hint_->setAccessibleName(QStringLiteral("隧道配置操作结果"));
     hint_->setSizePolicy(QSizePolicy::Ignored,QSizePolicy::Preferred);
     hint_->hide();
@@ -136,9 +139,14 @@ void TunnelProfilesPage::focusImport() {
 }
 
 void TunnelProfilesPage::select(const QString& id) { cards_->select(id); }
-void TunnelProfilesPage::setFeedback(const QString& text) {
+void TunnelProfilesPage::setFeedback(const QString& text, const QString& tone) {
     hint_->setText(text);
     hint_->setToolTip(text);
+    if (hint_->property("tone").toString()!=tone) {
+        hint_->setProperty("tone",tone);
+        hint_->style()->unpolish(hint_);
+        hint_->style()->polish(hint_);
+    }
     hint_->setVisible(!text.isEmpty());
 }
 QString TunnelProfilesPage::currentId() const { return cards_->currentId(); }

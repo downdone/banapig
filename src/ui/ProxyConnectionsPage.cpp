@@ -142,6 +142,9 @@ void ProxyConnectionsPage::buildUi() {
     hint_ = new ElidedLabel("内核未就绪");
     hint_->setObjectName("connectionSamplingStatus");
     hint_->setProperty("secondary", true);
+    // P5 错误语义色：采样/搜索失败时这一行用既有 QSS 状态色（QLabel[cardState][tone]）标记，
+    // 与配置卡同一套 token；正常情况下仍是次级文字。
+    hint_->setProperty("cardState", true);
     hint_->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
     bottom->addWidget(hint_, 1);
     // P3-A：底栏只留真正可见且有语义的写动作（断开选中）。详情/复制详情由右键菜单、
@@ -276,6 +279,13 @@ void ProxyConnectionsPage::refresh() {
         + (measured.isValid() ? (sampling.isEmpty() && searchError_.isEmpty() ? QString("更新于 ") : QString(" · ")) + measured.toString("HH:mm:ss") : QString())
         + (error.isEmpty() ? QString() : " · " + error)
         + (feedback_.isEmpty() ? QString() : " · " + feedback_));
+    // 失败（采样失败/搜索条件无效）用错误色，其余保持次级文字；不新增颜色字面量。
+    const auto hintTone = !searchError_.isEmpty() || !error.isEmpty() ? QStringLiteral("error") : QString();
+    if (hint_->property("tone").toString() != hintTone) {
+        hint_->setProperty("tone", hintTone);
+        hint_->style()->unpolish(hint_);
+        hint_->style()->polish(hint_);
+    }
     hint_->setToolTip(hint_->text()
         + (measured.isValid() ? "\n上次成功采样：" + measured.toString("yyyy-MM-dd HH:mm:ss t") : QString())
         + (searchError_.isEmpty() ? QString() : "\n" + searchError_)

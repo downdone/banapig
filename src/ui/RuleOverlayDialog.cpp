@@ -22,6 +22,7 @@
 #include <QSet>
 #include <QSignalBlocker>
 #include <QSplitter>
+#include <QStyle>
 #include <QTableWidget>
 #include <QTabWidget>
 #include <QVBoxLayout>
@@ -69,7 +70,11 @@ RuleOverlayDialog::RuleOverlayDialog(AppController* controller, const QString& p
     connect(resetProvider,&QPushButton::clicked,this,[this] { const auto* item=providerDefinitions_->item(providerDefinitions_->currentRow(),0); if (!item) return; providerEdits_.remove(item->data(Qt::UserRole).toString()); operationError_.clear(); rebuildProviderDefinitions(); updateSave(); });
     auto* row = new QHBoxLayout; auto* add = WindowParts::button("添加空白行"); add->setObjectName("addOverlayRule"); row->addWidget(add); auto* remove = WindowParts::button("删除"); row->addWidget(remove); auto* up = WindowParts::button("上移"); row->addWidget(up); auto* down = WindowParts::button("下移"); row->addWidget(down); row->addStretch(); resultsLayout->addLayout(row);
     body->addWidget(entry); body->addWidget(results); body->setStretchFactor(1,1); body->setSizes({280,700}); layout->addWidget(body,1);
-    hint_ = new QLabel("正在读取规则来源…"); hint_->setObjectName("ruleOverlayHint"); hint_->setTextFormat(Qt::PlainText); hint_->setWordWrap(true); layout->addWidget(hint_);
+    hint_ = new QLabel("正在读取规则来源…"); hint_->setObjectName("ruleOverlayHint"); hint_->setTextFormat(Qt::PlainText); hint_->setWordWrap(true);
+    // P5 错误语义色：校验错误/写入失败用既有 QSS 状态色（QLabel[cardState][tone]），
+    // 与配置卡同一套 token；正常说明保持次级文字。
+    hint_->setProperty("cardState",true);
+    layout->addWidget(hint_);
     auto* actions = new QDialogButtonBox(QDialogButtonBox::Save|QDialogButtonBox::Cancel); save_ = actions->button(QDialogButtonBox::Save); save_->setText("保存规则"); save_->setObjectName("saveRuleOverlay"); save_->setEnabled(false); actions->button(QDialogButtonBox::Cancel)->setText("取消"); layout->addWidget(actions);
     mutations_ = {prepend_,source_,append_,add,remove,up,down,save_,addFirst,addLast};
     mutations_.append(providerDefinitions_); mutations_.append(providerActions_);
@@ -108,7 +113,7 @@ RuleOverlayDialog::RuleOverlayDialog(AppController* controller, const QString& p
     connect(controller_,&AppController::operationFinished,this,[this](bool ok,const QString& message) { if (!saving_) return; saving_ = false; if (ok) accept(); else { for (auto* control : mutations_) control->setEnabled(true); operationError_=message; updateSave(); } });
     const QPointer<RuleOverlayDialog> guard(this);
     controller_->inspectRuleSource(id_,[guard,target,filterRules](Result result) {
-        if (!guard) return; if (!result.ok) { guard->hint_->setText(result.error); return; }
+        if (!guard) return; if (!result.ok) { guard->setHint(result.error,QStringLiteral("error")); return; }
         const QSignalBlocker block(guard->source_); QSet<QString> present;
         const auto add = [&](const QString& rule, bool stale) { const int row = guard->source_->rowCount(); guard->source_->insertRow(row); auto* keep=new QTableWidgetItem; keep->setFlags(Qt::ItemIsEnabled | (rule.size()<=1024?Qt::ItemIsUserCheckable:Qt::NoItemFlags)); keep->setCheckState(guard->savedDisabled_.contains(rule)?Qt::Unchecked:Qt::Checked); guard->source_->setItem(row,0,keep); guard->source_->setItem(row,1,new QTableWidgetItem(rule)); guard->source_->setItem(row,2,new QTableWidgetItem(stale?"不在当前来源":rule.size()>1024?"超长只读":"订阅")); };
         for (const auto& value : result.data.value("rules").toArray()) { const auto rule=value.toString(); present.insert(rule); add(rule,false); }
@@ -148,14 +153,21 @@ QStringList RuleOverlayDialog::rules(QTableWidget* table) const {
 void RuleOverlayDialog::moveRow(QTableWidget* table, int delta) {
     const int source=table->currentRow(), target=source+delta; if (source<0 || target<0 || target>=table->rowCount() || saving_) return; for (int column=0;column<4;++column) { auto* first=table->takeItem(source,column); auto* second=table->takeItem(target,column); table->setItem(source,column,second); table->setItem(target,column,first); } table->setCurrentCell(target,0); updateSave();
 }
+void RuleOverlayDialog::setHint(const QString& text,const QString& tone) {
+    hint_->setText(text);
+    if (hint_->property("tone").toString()==tone) return;
+    hint_->setProperty("tone",tone);
+    hint_->style()->unpolish(hint_);
+    hint_->style()->polish(hint_);
+}
 void RuleOverlayDialog::updateSave() {
     if (!loaded_ || saving_ || controller_->state().busy || controller_->state().readOnly || controller_->state().exiting) { save_->setEnabled(false); return; }
-    if (prepend_->rowCount()+append_->rowCount()>256) { hint_->setText("前置和追加规则合计最多256条"); save_->setEnabled(false); return; }
+    if (prepend_->rowCount()+append_->rowCount()>256) { setHint("前置和追加规则合计最多256条",QStringLiteral("error")); save_->setEnabled(false); return; }
     for (int i=0;i<providerActions_.size();++i) providerActions_[i]->setEnabled(i==0||providerDefinitions_->currentRow()>=0);
     const QSet<QString> targets(targets_.begin(),targets_.end()),providers(providers_.begin(),providers_.end());
     Result first; for (auto* table:{prepend_,append_}) { const auto checked=RuleDraft::check(rules(table),targets,providers,true,table==prepend_?"custom_rules":"append_rules"); const QSignalBlocker block(table); for (int row=0;row<table->rowCount();++row) for (int column=0;column<4;++column) { auto* cell=table->item(row,column); if (!cell) continue; const bool error=!checked.ok&&row==checked.data.value("row").toInt()-1&&column==checked.data.value("column").toInt(); QColor background(UiTheme::Error); background.setAlpha(error?25:0); cell->setBackground(error?QBrush(background):QBrush()); cell->setToolTip(error?checked.error:QString()); } if (!checked.ok&&first.ok) first=checked; }
-    if (!first.ok) { hint_->setText(first.error); save_->setEnabled(false); return; }
-    hint_->setText(operationError_.isEmpty()?sourceHint_:operationError_);
+    if (!first.ok) { setHint(first.error,QStringLiteral("error")); save_->setEnabled(false); return; }
+    setHint(operationError_.isEmpty()?sourceHint_:operationError_,operationError_.isEmpty()?QString():QStringLiteral("error"));
     QSet<QString> disabled, original(savedDisabled_.begin(),savedDisabled_.end()); for (int row=0;row<source_->rowCount();++row) if (source_->item(row,0) && source_->item(row,1) && source_->item(row,0)->checkState()==Qt::Unchecked) disabled.insert(source_->item(row,1)->text());
     save_->setEnabled(rules(prepend_)!=savedPrepend_ || rules(append_)!=savedAppend_ || disabled!=original || providerEdits_!=savedProviderEdits_);
 }

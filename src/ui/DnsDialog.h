@@ -17,6 +17,7 @@ signals:
 private:
     void updateActions();
     void updateSourceHint();
+    void setHint(const QString& text, const QString& tone = QString());
     void inspectSource();
     AppController* controller_;
     QString id_, saved_, sourceError_;

@@ -28,7 +28,8 @@ public:
     void focusImport();
     void select(const QString& id);
     // 页内结果行：WireGuard 导入/保存回执写这一处（与代理配置页同一职责，P2 复核②）。
-    void setFeedback(const QString& text);
+    // tone 取 ""（中性）/ "success" / "error"；着色沿用 QSS 既有 QLabel[cardState][tone] 规则。
+    void setFeedback(const QString& text, const QString& tone = QString());
     QString currentId() const;
     int scrollPosition() const;
     void restoreScroll(int position);

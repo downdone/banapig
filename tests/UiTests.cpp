@@ -5218,6 +5218,9 @@ private slots:
         auto* hint=mlash::test::requireChild<QLabel>(page,"proxyProfileImportHint");
         QVERIFY(!hint->text().isEmpty());
         QVERIFY(hint->text().contains("YAML"));
+        // P5：hint 行统一支持语义 tone——拒绝/失败是可辨的错误色，进行中保持次级文字。
+        QCOMPARE(hint->property("tone").toString(),QString("error"));
+        QVERIFY(hint->property("cardState").toBool());
         input->clear(); QCoreApplication::processEvents();
         QVERIFY(!submit->isEnabled());
         // P3-B：代理配置页刷新（profilesChanged）后选中、当前项、键盘焦点与滚动位置保持，

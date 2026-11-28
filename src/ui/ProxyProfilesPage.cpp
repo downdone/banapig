@@ -18,6 +18,7 @@
 #include <QMenu>
 #include <QPushButton>
 #include <QSet>
+#include <QStyle>
 #include <QTimer>
 #include <QToolButton>
 #include <QUrl>
@@ -111,6 +112,9 @@ ProxyProfilesPage::ProxyProfilesPage(AppController* controller, QWidget* parent)
     hint_ = new ElidedLabel(this);
     hint_->setObjectName("proxyProfileImportHint");
     hint_->setProperty("secondary",true);
+    // P5 错误语义色：结果行复用既有 QSS 状态色规则（QLabel[cardState][tone]，与配置卡同源），
+    // 失败/成功用同一套 token，不新增颜色字面量。
+    hint_->setProperty("cardState",true);
     hint_->setAccessibleName(QStringLiteral("代理配置操作结果"));
     hint_->setSizePolicy(QSizePolicy::Ignored,QSizePolicy::Preferred);
     hint_->hide();
@@ -192,9 +196,9 @@ ProxyProfilesPage::ProxyProfilesPage(AppController* controller, QWidget* parent)
             importInput_->clear();
             // 新导入的配置自动成为当前项（与旧配置页一致），右栏动作立即作用于它。
             if (!controller_->profiles().isEmpty()) cards_->select(controller_->profiles().back().id);
-            setFeedback(QStringLiteral("代理配置已导入"));
+            setFeedback(QStringLiteral("代理配置已导入"),QStringLiteral("success"));
         }
-        else setFeedback(message);
+        else setFeedback(message,QStringLiteral("error"));
         syncAvailability();
     });
     refreshProfiles();
@@ -272,9 +276,14 @@ void ProxyProfilesPage::syncAvailability() {
     syncBatchActions();
 }
 
-void ProxyProfilesPage::setFeedback(const QString& text) {
+void ProxyProfilesPage::setFeedback(const QString& text, const QString& tone) {
     hint_->setText(text);
     hint_->setToolTip(text);
+    if (hint_->property("tone").toString()!=tone) {
+        hint_->setProperty("tone",tone);
+        hint_->style()->unpolish(hint_);
+        hint_->style()->polish(hint_);
+    }
     hint_->setVisible(!text.isEmpty());
 }
 
@@ -318,7 +327,7 @@ void ProxyProfilesPage::submitImport() {
     const auto suffix=source.remote?QString():QFileInfo(source.value).suffix().toLower();
     const bool yaml=!source.remote&&(suffix==QStringLiteral("yaml")||suffix==QStringLiteral("yml"));
     if (source.value.isEmpty() || (!source.remote&&!yaml)) {
-        setFeedback(QStringLiteral("代理配置只支持订阅 URL 或 YAML 文件"));
+        setFeedback(QStringLiteral("代理配置只支持订阅 URL 或 YAML 文件"),QStringLiteral("error"));
         return;
     }
     importPending_=true;

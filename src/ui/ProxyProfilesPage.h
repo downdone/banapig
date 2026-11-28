@@ -41,7 +41,8 @@ public:
     void importFile(const QString& path);
     QString importText() const;
     // 页内结果行：导入/批量/更新回执都写这一处（旧 pageFeedback 的落点）。
-    void setFeedback(const QString& text);
+    // tone 取 ""（中性）/ "success" / "error"，着色沿用 QSS 既有 QLabel[cardState][tone] 规则。
+    void setFeedback(const QString& text, const QString& tone = QString());
 
     // 供宿主批量面板与测试读取的当前选择；排序也在本页直接调用 controller。
     BatchScope batchScope() const;

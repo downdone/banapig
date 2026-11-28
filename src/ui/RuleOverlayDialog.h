@@ -15,6 +15,7 @@ private:
     QStringList rules(QTableWidget* table) const;
     void moveRow(QTableWidget* table, int delta);
     void updateSave();
+    void setHint(const QString& text, const QString& tone = QString());
     void rebuildProviderDefinitions();
     void editProviderDefinition(bool adding);
     AppController* controller_;

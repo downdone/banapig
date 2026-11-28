@@ -12,6 +12,7 @@
 #include <QLineEdit>
 #include <QPlainTextEdit>
 #include <QPushButton>
+#include <QStyle>
 #include <QMenu>
 #include <QTabBar>
 #include <QTabWidget>
@@ -34,7 +35,11 @@ DnsDialog::DnsDialog(AppController* controller, const QString& profileId, QWidge
     auto* layout=new QVBoxLayout(this); WindowParts::dialogInsets(layout); setMinimumSize(560,400);
     auto* viewRow=new QHBoxLayout; auto* viewTitle=new QLabel("当前 DNS"); viewTitle->setObjectName("dnsViewTitle"); viewRow->addWidget(viewTitle); viewRow->addStretch(); auto* views = WindowParts::button("查看…", WindowParts::ButtonTier::Quiet); views->setObjectName("dnsViews"); viewRow->addWidget(views); layout->addLayout(viewRow);
     tabs_=new DnsTabs; auto* tabs=tabs_; tabs->setObjectName("dnsTabs"); auto* edit=new QWidget; auto* editLayout=new QVBoxLayout(edit); enabled_=new QCheckBox("自定义 DNS"); enabled_->setObjectName("dnsOverrideEnabled"); enabled_->setChecked(savedEnabled_); editLayout->addWidget(enabled_);
-    hint_=new QLabel("正在读取当前 DNS…"); hint_->setObjectName("dnsHint"); hint_->setTextFormat(Qt::PlainText); hint_->setWordWrap(true); editLayout->addWidget(hint_);
+    hint_=new QLabel("正在读取当前 DNS…"); hint_->setObjectName("dnsHint"); hint_->setTextFormat(Qt::PlainText); hint_->setWordWrap(true);
+    // P5 错误语义色：读取/保存失败时用既有 QSS 状态色（QLabel[cardState][tone]），
+    // 与配置卡同一套 token，失败与普通说明可辨。
+    hint_->setProperty("cardState",true);
+    editLayout->addWidget(hint_);
     retry_ = WindowParts::button("重新读取 DNS"); retry_->setObjectName("retryDnsSource"); retry_->hide();
     editLayout->addWidget(retry_,0,Qt::AlignLeft);
     connect(retry_,&QPushButton::clicked,this,&DnsDialog::inspectSource);
@@ -57,7 +62,7 @@ DnsDialog::DnsDialog(AppController* controller, const QString& profileId, QWidge
     connect(enabled_,&QCheckBox::toggled,this,[this] { updateSourceHint(); updateActions(); }); connect(editor_,&QPlainTextEdit::textChanged,this,[this] { updateActions(); }); connect(inherit_,&QPushButton::clicked,this,[this] { enabled_->setChecked(false); editor_->clear(); });
     connect(controller_,&AppController::stateChanged,this,[this] { updateActions(); }); connect(actions,&QDialogButtonBox::rejected,this,&QDialog::reject);
     connect(actions,&QDialogButtonBox::accepted,this,[this] { if (saving_) return; saving_=true; claim_.arm(OperationId::DnsSave,this); updateActions(); controller_->updateDnsOverride(id_,editor_->toPlainText(),enabled_->isChecked(),expected_); });
-    connect(controller_,&AppController::operationFinished,this,[this](bool ok,const QString& message,OperationId id) { if (!claim_.onFinished(ok,message,id)||!saving_) return; saving_=false; if (ok) accept(); else { hint_->setText(message); updateActions(); } }); connect(this,&QDialog::finished,this,[this] { claim_.disarm(); });
+    connect(controller_,&AppController::operationFinished,this,[this](bool ok,const QString& message,OperationId id) { if (!claim_.onFinished(ok,message,id)||!saving_) return; saving_=false; if (ok) accept(); else { setHint(message,QStringLiteral("error")); updateActions(); } }); connect(this,&QDialog::finished,this,[this] { claim_.disarm(); });
     connect(query_,&QPushButton::clicked,this,[this] {
         const QPointer<DnsDialog> guard(this); answer_->setPlainText("查询中…");
         queryToken_=controller_->queryDns(name_->text(),type_->currentText(),[guard](Result result) {
@@ -93,11 +98,18 @@ void DnsDialog::inspectSource() {
         guard->updateSourceHint();
     });
 }
+void DnsDialog::setHint(const QString& text,const QString& tone) {
+    hint_->setText(text);
+    if (hint_->property("tone").toString()==tone) return;
+    hint_->setProperty("tone",tone);
+    hint_->style()->unpolish(hint_);
+    hint_->style()->polish(hint_);
+}
 void DnsDialog::updateSourceHint() {
-    if (!sourceError_.isEmpty()) hint_->setText("读取当前 DNS 失败："+sourceError_);
-    else if (enabled_->isChecked()!=savedEnabled_) hint_->setText(enabled_->isChecked()?"保存后使用自定义 DNS":"保存后沿用来源 DNS");
-    else if (inspected_) hint_->setText(observedOverridden_?"当前使用自定义 DNS":"当前沿用来源 DNS");
-    else hint_->setText("正在读取当前 DNS…");
+    if (!sourceError_.isEmpty()) { setHint("读取当前 DNS 失败："+sourceError_,QStringLiteral("error")); return; }
+    if (enabled_->isChecked()!=savedEnabled_) setHint(enabled_->isChecked()?"保存后使用自定义 DNS":"保存后沿用来源 DNS");
+    else if (inspected_) setHint(observedOverridden_?"当前使用自定义 DNS":"当前沿用来源 DNS");
+    else setHint("正在读取当前 DNS…");
 }
 void DnsDialog::updateActions() {
     const bool available=!controller_->state().busy&&!controller_->state().exiting&&!saving_;
