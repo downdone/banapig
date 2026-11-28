@@ -182,7 +182,10 @@ void MainWindow::updateActions() {
     }
     const auto& state = controller_->state(); const bool idle = !state.busy && !state.exiting && !state.readOnly;
     const auto& profiles=controller_->profiles();
+    // 导出脱敏诊断是控制器级全来源快照：代理页与隧道页的两个入口受同一 busy/exiting 门控，
+    // 写盘期间不弹保存对话框（P2 复核③）。
     enable("exportDiagnostics", !state.busy&&!state.exiting);
+    enable("tunnelExportDiagnostics", !state.busy&&!state.exiting);
     enable("nodePreferences", idle&&!selectedGroup_.isEmpty()&&profilesCombo_->currentData().toString()==state.activeProfile);
     enable("ruleProviders", !state.busy&&!state.exiting&&!rulesProfiles_->currentData().toString().isEmpty());
     if (auto* objectActions=findChild<QWidget*>("profileObjectActions")) objectActions->setVisible(!selectedProfile().isEmpty());

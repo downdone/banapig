@@ -109,6 +109,19 @@ private slots:
         // 导出是控制器级全来源快照：入口必须明示范围，不能暗示"只导出本页来源"。
         auto* exportAction=window.findChild<QAction*>("exportDiagnostics"); QVERIFY(exportAction);
         QVERIFY(exportAction->text().contains("全部来源")); QVERIFY(exportAction->toolTip().contains("全部来源"));
+        // P2 复核③：可见按钮文案本身也要写明「全部来源」，不能只藏在 tooltip/a11y 里。
+        QVERIFY2(exportButton->text().contains("全部来源"),qUtf8Printable(exportButton->text()));
+        auto* tunnelExportButton=window.findChild<QToolButton*>("tunnelExportDiagnosticsButton"); QVERIFY(tunnelExportButton);
+        QVERIFY2(tunnelExportButton->text().contains("全部来源"),qUtf8Printable(tunnelExportButton->text()));
+        auto* tunnelExportAction=window.findChild<QAction*>("tunnelExportDiagnostics"); QVERIFY(tunnelExportAction);
+        // 隧道页导出与代理页一样受 busy/exiting 门控：导入/退出进行中不得弹出保存对话框。
+        auto& logState=const_cast<AppState&>(c.state());
+        logState.busy=true; c.stateChanged(); QCoreApplication::processEvents();
+        QVERIFY(!exportAction->isEnabled()); QVERIFY(!tunnelExportAction->isEnabled());
+        logState.busy=false; logState.exiting=true; c.stateChanged(); QCoreApplication::processEvents();
+        QVERIFY(!exportAction->isEnabled()); QVERIFY(!tunnelExportAction->isEnabled());
+        logState.exiting=false; c.stateChanged(); QCoreApplication::processEvents();
+        QVERIFY(exportAction->isEnabled()); QVERIFY(tunnelExportAction->isEnabled());
         // 回到最新是视口浮层胶囊，不占工具条骨架行；两页实现同一个契约。
         auto* follow=window.findChild<QPushButton*>("followLatestLogs"); QVERIFY(follow);
         QVERIFY(!logToolbar->isAncestorOf(follow));

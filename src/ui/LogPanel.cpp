@@ -86,7 +86,8 @@ LogPanel::LogPanel(AppController* controller, WorkspaceArea area, QWidget* paren
     exportButton->setAccessibleName(QStringLiteral("导出脱敏诊断（全部来源）"));
     exportButton->setToolButtonStyle(Qt::ToolButtonTextOnly);
     exportButton->setDefaultAction(export_);
-    exportButton->setText("导出诊断…");
+    // 可见文案必须写明范围：导出的是控制器全部来源，不只是本页来源（P2 复核③）。
+    exportButton->setText("导出全部来源…");
     actions->addWidget(exportButton);
     connect(export_, &QAction::triggered, this, [this] {
         const auto path = QFileDialog::getSaveFileName(this, "导出脱敏诊断（全部来源）",
