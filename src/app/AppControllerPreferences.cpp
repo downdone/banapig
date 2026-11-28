@@ -135,7 +135,7 @@ void AppController::inspectGeoData(Completion done) {
 }
 void AppController::updateGeoData(const QString& name) {
     const OperationScope operation(this, OperationId::GeoUpdate);
-    const auto url=GeoData::source(name); if (url.isEmpty()) { emit operationFinished(false,"不支持的Geo在线数据类型"); return; }
+    const auto url=GeoData::source(name); if (url.isEmpty()) { refuseOperation("不支持的Geo在线数据类型"); return; }
     if (!begin("正在下载Geo默认快照；当前运行版本保持不变")) return;
     DownloadPolicy policy; policy.timeoutSeconds=120;
     downloader_->download(url,[this,name](Result downloaded,QByteArray bytes) {

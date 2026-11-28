@@ -427,10 +427,10 @@ void AppController::completeProviderRefresh(const QString& id,const QString& pro
 
 void AppController::updateProviderPolicy(const QString& id,const QString& providerId,const QJsonObject& policy,const QJsonValue& expected) {
     const OperationScope operation(this, OperationId::ProviderPolicySave);
-    const int index=profileIndex(id); if (index<0) { emit operationFinished(false,"订阅不存在"); return; } const auto previous=profiles_[index].providerPolicies.value(providerId).toObject();
-    if (!expected.isUndefined()&&(!expected.isObject()||expected.toObject()!=previous)) { emit operationFinished(false,"提供者策略已变化，请重新打开"); return; }
-    auto policies=profiles_[index].providerPolicies; if (policy.isEmpty()) policies.remove(providerId); else policies[providerId]=policy; auto checked=validateProviderPolicies({{providerId,policy}}); if (checked.ok) checked=validateProviderPolicies(policies); if (!checked.ok) { emit operationFinished(false,checked.error); return; }
-    if (!beginPreferences("正在保存提供者下载与更新策略")) return; const auto profile=profiles_[index]; const auto store=store_; const auto settings=settings_;
+    const int index=profileIndex(id); if (index<0) { refuseOperation("订阅不存在"); return; } const auto previous=profiles_[index].providerPolicies.value(providerId).toObject();
+    if (!expected.isUndefined()&&(!expected.isObject()||expected.toObject()!=previous)) { refuseOperation("提供者策略已变化，请重新打开"); return; }
+    auto policies=profiles_[index].providerPolicies; if (policy.isEmpty()) policies.remove(providerId); else policies[providerId]=policy; auto checked=validateProviderPolicies({{providerId,policy}}); if (checked.ok) checked=validateProviderPolicies(policies); if (!checked.ok) { refuseOperation(checked.error); return; }
+    if (!beginPreferences("正在保存提供者下载与更新策略")) { refuseOperation("当前操作尚未结束"); return; } const auto profile=profiles_[index]; const auto store=store_; const auto settings=settings_;
     runTask(this,[store,profile,settings,providerId,policy] { if (policy.isEmpty()) return Result{}; const auto inspected=store->inspectProviders(profile,profile.candidate,settings); if (!inspected.ok) return inspected; for (const auto& value:inspected.data.value("providers").toArray()) { const auto row=value.toObject(); if (row.value("id")==providerId&&row.value("type")=="http") return Result{}; } return Result::fail("候选中没有此远程提供者；旧策略可明确清除"); },[this,id,policies,providerId](Result result) { if (!result.ok) { finish(result); return; } auto next=profiles_; const int index=profileIndex(id); if (index<0) { finish(Result::fail("订阅不存在")); return; } next[index].providerPolicies=policies; saveSnapshot(settings_,next,[this,id,providerId](Result saved) { if (saved.ok) providerAttempts_.remove(id+'/'+providerId); finish(saved); }); });
 }
 

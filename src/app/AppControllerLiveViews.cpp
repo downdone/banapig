@@ -128,8 +128,8 @@ void AppController::updateRuleDefinitions(const QString& id,const QStringList& r
 }
 void AppController::updateDnsOverride(const QString& id, const QString& yaml, bool enabled,const QJsonValue& expected) {
     const OperationScope operation(this, OperationId::DnsSave);
-    const int index=profileIndex(id); if (index<0 || yaml.toUtf8().size()>64*1024 || yaml.contains(QChar::Null)) { emit operationFinished(false,"订阅不可用或DNS覆盖超过64KiB"); return; }
-    const auto& current=profiles_[index]; const QJsonObject actual{{"yaml",current.dnsOverride},{"enabled",current.dnsOverrideEnabled},{"candidate",current.candidate},{"active",current.active}}; if (!expected.isUndefined()&&(!expected.isObject()||expected.toObject()!=actual)) { emit operationFinished(false,"DNS覆盖或来源版本已变化，请重新打开；本窗口草稿保留"); return; }
+    const int index=profileIndex(id); if (index<0 || yaml.toUtf8().size()>64*1024 || yaml.contains(QChar::Null)) { refuseOperation("订阅不可用或DNS覆盖超过64KiB"); return; }
+    const auto& current=profiles_[index]; const QJsonObject actual{{"yaml",current.dnsOverride},{"enabled",current.dnsOverrideEnabled},{"candidate",current.candidate},{"active",current.active}}; if (!expected.isUndefined()&&(!expected.isObject()||expected.toObject()!=actual)) { refuseOperation("DNS覆盖或来源版本已变化，请重新打开；本窗口草稿保留"); return; }
     auto profile=profiles_[index]; profile.dnsOverride=yaml; profile.dnsOverrideEnabled=enabled; updateProfileOverrides(profile,"正在校验订阅DNS覆盖");
 }
 void AppController::updateProxyEdits(const QString& id,const QJsonObject& edits,const QJsonValue& expected,const QJsonValue& sourceExpected) {
