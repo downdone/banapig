@@ -387,6 +387,14 @@ private slots:
         const int narrow=stretchScroll->height();
         workspace.resize(1440,900); QTest::qWait(40);
         QVERIFY2(stretchScroll->height()>narrow,qPrintable(QStringLiteral("backupScroll %1 → %2").arg(narrow).arg(stretchScroll->height())));
+        // P6 几何断言：编辑器装进 840×560 工作区后不得产生横向滚动——滚动区
+        // 视口与内容同宽、横条不可见；"只查纵向滚动条"会漏掉内容被横向裁切。
+        workspace.resize(840,560); QTest::qWait(40);
+        QVERIFY2(stretchScroll->viewport()->width()<=workspace.width(),
+                 qPrintable(QStringLiteral("backupScroll 视口 %1 > 工作区 %2")
+                                .arg(stretchScroll->viewport()->width()).arg(workspace.width())));
+        QVERIFY2(!stretchScroll->horizontalScrollBar()->isVisible(),
+                 qUtf8Printable(QStringLiteral("备份编辑器在 840×560 出现横向滚动条")));
         backup->close(); QCoreApplication::sendPostedEvents(nullptr,QEvent::DeferredDelete); QTest::qWait(10);
         // 未声明者：工作区提供唯一滚动源，编辑器自身不再含滚动区。
         QPointer<TaskDialog> plain=new TaskDialog; plain->setObjectName("plainEditor");
@@ -420,6 +428,18 @@ private slots:
             QVERIFY(!text->text().isEmpty()); QVERIFY(text->toolTip()==text->text());
             auto* next=mlash::test::requireChild<QPushButton>(empty,"tunnelPeerEmptyAction");
             QVERIFY(next->isVisible()); QCOMPARE(next->text(),QStringLiteral("导入配置"));
+            // P6 几何断言：空态整体落在 Peer 页可视区内，主行动不小于最小点击高度，
+            // 不能出现"空态存在但被页边裁掉/按钮缩成小条"的假通过。
+            const QRect emptyInPage(empty->mapTo(page,QPoint()),empty->size());
+            QVERIFY2(page->rect().contains(emptyInPage),
+                     qPrintable(QStringLiteral("Peer 空态超出页面：empty %1x%2 @%3,%4 / page %5x%6")
+                                    .arg(empty->width()).arg(empty->height())
+                                    .arg(emptyInPage.x()).arg(emptyInPage.y())
+                                    .arg(page->width()).arg(page->height())));
+            QVERIFY2(next->height()>=int(UiTheme::MinimumTarget),
+                     qPrintable(QStringLiteral("导入配置高 %1 < 最小点击高度 %2")
+                                    .arg(next->height()).arg(UiTheme::MinimumTarget)));
+            QVERIFY(empty->width()<=page->width());
             auto* peers=mlash::test::requireChild<QTableWidget>(&window,"workspaceTunnelPeers");
             QVERIFY(peers->isHidden());
             QVERIFY(page->width()<=window.width());
