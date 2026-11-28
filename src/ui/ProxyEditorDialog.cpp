@@ -121,7 +121,7 @@ ProxyEditorDialog::ProxyEditorDialog(AppController* controller,const QString& id
     connect(import_,&QAction::triggered,this,&ProxyEditorDialog::importLinks);
     connect(remove_,&QAction::triggered,this,&ProxyEditorDialog::previewRemoval);
     connect(restore_,&QAction::triggered,this,[this] { if (!list()->currentItem()) return; const auto name=list()->currentItem()->data(Qt::UserRole).toString(); auto entries=draft_.value(key()).toObject(); entries.remove(name); change(key(),entries); const auto removeKey=key()=="nodes"?"remove_nodes":"remove_groups"; auto removed=draft_.value(removeKey).toArray(); for (int i=removed.size()-1;i>=0;--i) if (removed[i].toString()==name) removed.removeAt(i); change(removeKey,removed); refresh(); });
-    connect(reset_,&QAction::triggered,this,[this] { draft_={}; refresh(); }); connect(tabs_,&QTabWidget::currentChanged,this,[this] { filterEntries(); updateActions(); }); connect(search_,&QLineEdit::textChanged,this,&ProxyEditorDialog::filterEntries);
+    connect(reset_,&QAction::triggered,this,&ProxyEditorDialog::resetDraft); connect(tabs_,&QTabWidget::currentChanged,this,[this] { filterEntries(); updateActions(); }); connect(search_,&QLineEdit::textChanged,this,&ProxyEditorDialog::filterEntries);
     for (auto* view:{nodes_,groups_}) { connect(view,&QListWidget::itemSelectionChanged,this,[this] { updateActions(); }); connect(view,&QListWidget::itemDoubleClicked,this,[this] { if (edit_->isEnabled()) edit(false); }); }
     loadEntries();
     DialogDraftGuard::protect(this,[this] { return draft_!=saved_; },[this] { return saving_||analyzing_; });
@@ -200,6 +200,31 @@ bool ProxyEditorDialog::sourceCurrent() const {
     return false;
 }
 void ProxyEditorDialog::updateActions() { const bool fresh=sourceCurrent(); const bool available=loaded_&&fresh&&!saving_&&!analyzing_&&!controller_->state().busy&&!controller_->state().readOnly&&!controller_->state().exiting; if (loaded_&&!fresh&&!saving_) { hint_->setText("运行状态或来源版本已变化，请重新打开；当前草稿仍保留。"); hint_->show(); } const bool selected=list()->currentItem(); const auto removed=draft_.value(key()=="nodes"?"remove_nodes":"remove_groups").toArray(); add_->setEnabled(available); import_->setVisible(key()=="nodes"); import_->setEnabled(available&&key()=="nodes"); edit_->setEnabled(available&&selected); remove_->setEnabled(available&&selected&&!removed.contains(list()->currentItem()?list()->currentItem()->data(Qt::UserRole).toString():QString())); restore_->setEnabled(available&&selected); reset_->setEnabled(available&&!draft_.isEmpty()); save_->setEnabled(available&&draft_!=saved_); }
+// 「全部沿用订阅」原本只是 `draft_={}`：连同草稿里的拨号链覆盖一起静默消失，
+// 用户既不知道丢了什么，也看不出保存按钮为何忽然可用/不可用。这里把拨号链的处置说清楚：
+// 重置后生效的节点集合就是订阅静态节点，草稿新增的节点（以及指向它们的覆盖）会一起失效，
+// 因此随草稿清除并显式提示；其余覆盖本就不存在（draft_ 清空即可达成订阅原样）。
+void ProxyEditorDialog::resetDraft() {
+    const auto before=draft_;
+    const auto dialers=before.value("dialers").toObject();
+    const auto sourceNodes=source_.value("nodes").toObject(),sourceGroups=source_.value("groups").toObject();
+    int orphaned=0;
+    for (auto it=dialers.begin();it!=dialers.end();++it) {
+        const auto target=it.value().toString();
+        const bool ownerDraftOnly=!sourceNodes.contains(it.key());
+        const bool targetDraftOnly=!target.isEmpty()&&!sourceNodes.contains(target)&&!sourceGroups.contains(target);
+        if (ownerDraftOnly||targetDraftOnly) ++orphaned;
+    }
+    draft_={};
+    QString text=QStringLiteral("已恢复为订阅的节点与策略组");
+    if (!dialers.isEmpty()) {
+        text+=QStringLiteral("；%1 项拨号链覆盖随草稿一并清除").arg(dialers.size());
+        if (orphaned>0) text+=QStringLiteral("（其中 %1 项指向草稿中已不存在的节点）").arg(orphaned);
+    }
+    text+=draft_==saved_?QStringLiteral("。当前没有待保存的更改。"):QStringLiteral("。保存并校验后生效。");
+    hint_->setText(text); hint_->show();
+    refresh();
+}
 void ProxyEditorDialog::importLinks() {
     if (!import_->isEnabled()) return; const auto before=draft_; QStringList names;
     for (const auto* kind:{"nodes","groups"}) { const auto original=source_.value(kind).toObject(),edited=draft_.value(kind).toObject(); names.append(original.keys()); names.append(edited.keys()); }
@@ -230,7 +255,21 @@ void ProxyEditorDialog::previewRemoval() {
         if (!current||before!=draft_||controller_->state().busy||controller_->state().exiting||controller_->state().readOnly) { summary->setText("来源或保存状态已变化，请返回并重新打开；当前草稿保留。"); stage->setEnabled(false); return; }
         auto entries=draft_.value(kind).toObject(); entries.remove(name); change(kind,entries);
         const auto removeKey=kind=="nodes"?"remove_nodes":"remove_groups"; auto removed=draft_.value(removeKey).toArray(); if (source_.value(kind).toObject().contains(name)&&!removed.contains(name)) removed.append(name); change(removeKey,removed);
-        if (kind=="nodes") { auto dialers=draft_.value("dialers").toObject(); dialers.remove(name); change("dialers",dialers); }
+        // 拨号链覆盖只能落在当前静态节点上：节点被移除后，它自己的覆盖与指向它的覆盖都必须一起裁剪，
+        // 否则保存会被内核校验拒绝（"拨号链只能配置当前静态节点"），把可解释的删除变成难懂的失败。
+        if (kind=="nodes") {
+            auto dialers=draft_.value("dialers").toObject(); QStringList dropped;
+            if (dialers.contains(name)) { dialers.remove(name); dropped.append(name); }
+            for (auto it=dialers.begin();it!=dialers.end();) {
+                if (it.value().toString()==name) { dropped.append(it.key()); it=dialers.erase(it); }
+                else ++it;
+            }
+            change("dialers",dialers);
+            if (!dropped.isEmpty()) {
+                hint_->setText(QString("已移除「%1」，并同时裁剪 %2 项拨号链覆盖（避免保存时引用已移除的节点）。").arg(name).arg(dropped.size()));
+                hint_->show();
+            }
+        }
         dialog->accept(); refresh();
     });
     const QPointer<ProxyEditorDialog> owner(this); const QPointer<QDialog> guard(dialog);

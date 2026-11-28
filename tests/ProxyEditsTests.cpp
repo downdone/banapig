@@ -148,6 +148,50 @@ private slots:
         QPointer<ProxyEditorDialog> d=new ProxyEditorDialog(&c,p.id); d->show(); auto* nodes=d->findChild<QListWidget*>("editableNodes"); QTRY_COMPARE(nodes->count(),1); const auto output=qEnvironmentVariable("MLASH_UI_SCREENSHOTS"); if (!output.isEmpty()) { QVERIFY(QDir().mkpath(output)); QVERIFY(d->grab().save(output+"/proxy-editor-with-nodes.png")); } auto* search=d->findChild<QLineEdit*>("proxyEntrySearch"); QVERIFY(search); search->setText("absent"); QVERIFY(nodes->item(0)->isHidden()); search->clear(); QVERIFY(!nodes->item(0)->isHidden()); auto* save=d->findChild<QPushButton*>("saveProxyEdits"); QVERIFY(!save->isEnabled()); nodes->setCurrentRow(0); d->findChild<QAction*>("removeProxyEntry")->trigger(); auto* removal=d->findChild<QDialog*>("proxyRemovalDialog"); QVERIFY(removal); auto* stageRemoval=removal->findChild<QPushButton*>("stageProxyRemoval"); QTRY_VERIFY(stageRemoval->isEnabled()); QVERIFY(!save->isEnabled()); QCOMPARE(removal->findChild<QListWidget*>("proxyRemovalReferences")->count(),1); QVERIFY(removal->findChild<QListWidget*>("proxyRemovalReferences")->item(0)->text().contains("Test")); if (!output.isEmpty()) { QVERIFY(QDir().mkpath(output)); QVERIFY(removal->grab().save(output+"/node-removal-impact.png")); } stageRemoval->click(); QTRY_VERIFY(d->findChild<QDialog*>("proxyRemovalDialog")==nullptr); QVERIFY(save->isEnabled()); save->click(); QTRY_COMPARE(finished.size(),1); QVERIFY(!finished[0][0].toBool()); QVERIFY(d); QVERIFY(d->findChild<QLabel*>("proxyEditorHint")->text().contains("引用")); d->findChild<QAction*>("resetProxyEdits")->trigger(); QVERIFY(!save->isEnabled());
         nodes->setCurrentRow(0); d->findChild<QPushButton*>("editProxyEntry")->click(); auto* editor=d->findChild<QDialog*>("proxyEntryDialog"); QVERIFY(editor); editor->findChild<QPlainTextEdit*>("proxyEntryYaml")->setPlainText("name: Leaf\ntype: socks5\nserver: 127.0.0.1\nport: 9"); QTRY_VERIFY(editor->findChild<QPushButton*>("acceptProxyEntry")->isEnabled()); editor->findChild<QPushButton*>("acceptProxyEntry")->click(); save->click(); QTRY_VERIFY_WITH_TIMEOUT(d.isNull(),15000); QVERIFY(finished.last()[0].toBool()); QVERIFY(!c.profiles()[0].proxyEdits.isEmpty()); d=new ProxyEditorDialog(&c,p.id); d->show(); QTRY_COMPARE(d->findChild<QListWidget*>("editableNodes")->count(),1); d->findChild<QAction*>("resetProxyEdits")->trigger(); d->reject(); QTRY_VERIFY(d.isNull()); QVERIFY(!c.profiles()[0].proxyEdits.isEmpty()); QCOMPARE(platform->writes,0);
     }
+
+    // P3-B：「全部沿用订阅」不能把草稿里的拨号链覆盖静默清掉；提示必须点明拨号链，
+    // 且重置后的草稿仍能保存（清空已保存的覆盖是合法且可落地的编辑）。
+    void resetExplainsDialerOverridesAndStillSaves() {
+        QTemporaryDir data; auto platform=std::make_shared<EditPlatform>(); ProfileStore store(data.path(),platform); QVERIFY(store.load().result.ok);
+        Profile p; p.id=newId(); p.name="Reset"; p.sourceType="file"; p.proxyEdits={{"dialers",QJsonObject{{"Leaf","DIRECT"}}}};
+        const auto prepared=store.prepare(p,source,settings(),19090,QString(64,'a')); QVERIFY(prepared.result.ok); QVERIFY(store.save(settings(),{prepared.profile}).ok);
+        AppController c(data.path(),true,nullptr,platform); QSignalSpy init(&c,&AppController::initialized),finished(&c,&AppController::operationFinished); c.initialize(); QTRY_COMPARE(init.size(),1);
+        QPointer<ProxyEditorDialog> d=new ProxyEditorDialog(&c,p.id); d->show();
+        auto* nodes=d->findChild<QListWidget*>("editableNodes"); QVERIFY(nodes); QTRY_COMPARE(nodes->count(),1);
+        auto* reset=d->findChild<QAction*>("resetProxyEdits"); QVERIFY(reset&&reset->isEnabled());
+        auto* save=d->findChild<QPushButton*>("saveProxyEdits"); QVERIFY(save&&!save->isEnabled());
+        reset->trigger();
+        auto* hint=d->findChild<QLabel*>("proxyEditorHint"); QVERIFY(hint);
+        QVERIFY2(hint->text().contains(QStringLiteral("拨号链")),qUtf8Printable(hint->text()));
+        QVERIFY2(save->isEnabled(),"清空已保存的拨号链覆盖后必须允许保存");
+        save->click(); QTRY_COMPARE_WITH_TIMEOUT(finished.size(),1,15000); QVERIFY2(finished[0][0].toBool(),qUtf8Printable(finished[0][1].toString()));
+        QTRY_VERIFY(d.isNull()); QVERIFY(c.profiles()[0].proxyEdits.isEmpty()); QCOMPARE(platform->writes,0);
+    }
+
+    // P3-B：删除节点时，指向它的拨号链覆盖也要一起裁剪——否则保存会被内核校验拒绝
+    // （"拨号链只能配置当前静态节点"），用户只看到一句难懂的失败。
+    void removingANodeAlsoPrunesDialersPointingAtIt() {
+        QTemporaryDir data; auto platform=std::make_shared<EditPlatform>(); ProfileStore store(data.path(),platform); QVERIFY(store.load().result.ok);
+        const QByteArray graph="proxies: [{name: Leaf, type: http, server: 127.0.0.1, port: 9}, {name: Hop, type: http, server: 127.0.0.1, port: 9}]\nproxy-groups: [{name: Test, type: select, proxies: [Hop, DIRECT]}]\nrules: [\"MATCH,Test\"]\n";
+        Profile p; p.id=newId(); p.name="Prune"; p.sourceType="file"; p.proxyEdits={{"dialers",QJsonObject{{"Hop","Leaf"}}}};
+        const auto prepared=store.prepare(p,graph,settings(),19090,QString(64,'a')); QVERIFY(prepared.result.ok); QVERIFY(store.save(settings(),{prepared.profile}).ok);
+        AppController c(data.path(),true,nullptr,platform); QSignalSpy init(&c,&AppController::initialized),finished(&c,&AppController::operationFinished); c.initialize(); QTRY_COMPARE(init.size(),1);
+        QPointer<ProxyEditorDialog> d=new ProxyEditorDialog(&c,p.id); d->show();
+        auto* nodes=d->findChild<QListWidget*>("editableNodes"); QVERIFY(nodes); QTRY_COMPARE(nodes->count(),2);
+        for (int index=0;index<nodes->count();++index) if (nodes->item(index)->data(Qt::UserRole).toString()=="Leaf") nodes->setCurrentRow(index);
+        d->findChild<QAction*>("removeProxyEntry")->trigger();
+        auto* removal=d->findChild<QDialog*>("proxyRemovalDialog"); QVERIFY(removal);
+        auto* stageRemoval=removal->findChild<QPushButton*>("stageProxyRemoval"); QTRY_VERIFY(stageRemoval->isEnabled());
+        stageRemoval->click(); QTRY_VERIFY(d->findChild<QDialog*>("proxyRemovalDialog")==nullptr);
+        auto* hint=d->findChild<QLabel*>("proxyEditorHint"); QVERIFY(hint);
+        QVERIFY2(hint->text().contains(QStringLiteral("拨号链")),qUtf8Printable(hint->text()));
+        auto* save=d->findChild<QPushButton*>("saveProxyEdits"); QVERIFY(save&&save->isEnabled());
+        save->click(); QTRY_COMPARE_WITH_TIMEOUT(finished.size(),1,15000); QVERIFY2(finished[0][0].toBool(),qUtf8Printable(finished[0][1].toString()));
+        QTRY_VERIFY(d.isNull());
+        QCOMPARE(c.profiles()[0].proxyEdits.value("remove_nodes").toArray(),QJsonArray{"Leaf"});
+        QVERIFY2(!c.profiles()[0].proxyEdits.contains("dialers"),"指向已移除节点的拨号链覆盖必须被裁剪");
+        QCOMPARE(platform->writes,0);
+    }
 };
 QTEST_MAIN(ProxyEditsTests)
 #include "ProxyEditsTests.moc"

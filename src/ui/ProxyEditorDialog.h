@@ -15,6 +15,8 @@ private:
     void updateActions();
     void edit(bool create);
     void previewRemoval();
+    // 「全部沿用订阅」：清空节点/策略组草稿，并显式处理随之失效的拨号链覆盖。
+    void resetDraft();
     void importLinks();
     bool sourceCurrent() const;
     void change(const QString& key,const QJsonValue& value);
