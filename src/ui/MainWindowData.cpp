@@ -92,118 +92,171 @@ void MainWindow::copyDiagnosticsSummary() {
     QApplication::clipboard()->setText(text);
     message_->setText("诊断摘要已复制到剪贴板"); message_->setToolTip(text);
 }
+namespace {
+// P2.1：规则页只读。来源、读取时间与唯一编辑入口说明都由 Controller 快照推导，
+// 不在 UI 保存第二份规则状态；写入仍然只发生在 RuleOverlayDialog（订阅卡右键）。
+void refreshRulesReadOnlyCaptions(MainWindow* window, AppController* controller) {
+    if (!window || !controller) return;
+    const auto& state = controller->state();
+    Profile running; bool hasRunning = false;
+    for (const auto& profile : controller->profiles())
+        if (profile.id == state.activeProfile) { running = profile; hasRunning = true; break; }
+    if (auto* caption = window->findChild<QLabel*>("rulesSourceCaption")) {
+        QString text = QStringLiteral("来源：内核 API");
+        if (hasRunning) {
+            const auto version = running.active.isEmpty() ? running.candidate : running.active;
+            text += QStringLiteral(" · 当前运行配置「%1」").arg(running.name);
+            if (!version.isEmpty()) text += QStringLiteral(" · 版本 %1").arg(version.left(8));
+        } else {
+            text += QStringLiteral(" · 当前没有正在运行的配置");
+        }
+        caption->setText(text); caption->setToolTip(text);
+    }
+    if (auto* updated = window->findChild<QLabel*>("rulesUpdatedAt")) {
+        const auto readAt = updated->property("readAt").toString();
+        const auto& error = controller->rulesError();
+        QString text;
+        if (!state.ready) text = QStringLiteral("读取时间：内核未就绪");
+        else if (!readAt.isEmpty()) text = QStringLiteral("读取时间：") + readAt + (error.isEmpty() ? QString() : QStringLiteral(" · 最近一次读取失败"));
+        else if (!error.isEmpty()) text = QStringLiteral("读取时间：读取失败");
+        else text = QStringLiteral("读取时间：尚未读取");
+        updated->setText(text);
+        updated->setToolTip(error.isEmpty() ? text : QStringLiteral("读取失败：") + error);
+    }
+}
+} // namespace
 QWidget* MainWindow::rulesPage() {
     auto* page = new QWidget; auto* layout = new QVBoxLayout(page); layout->setContentsMargins(0, 0, 0, 0); layout->setSpacing(UiTheme::PanelGap);
     auto* back=PrototypeUi::back(layout,"rulesBack","返回订阅"); connect(back,&QPushButton::clicked,this,[this] {
         if (rulesSaving_) return;
-        if (rulesDirty_) { if (QMessageBox::question(this,"未保存的规则","放弃当前规则修改并返回？",QMessageBox::Yes|QMessageBox::No,QMessageBox::No)!=QMessageBox::Yes) return; rulesDirty_=false; loadRuleDraft(); }
+        // 只读页没有草稿可丢弃：返回只恢复来源配置，不再有"放弃修改"分支。
         navigate(Route{ViewIds::Profiles});
         if (route_.view==ViewIds::Profiles && profileDetailId_!=rulesDraftProfile_ && !rulesDraftProfile_.isEmpty()) showProfileDetails(rulesDraftProfile_);
     });
     auto* contentStack=new QStackedWidget; contentStack->setObjectName("rulesContentStack"); layout->addWidget(contentStack,1);
-    auto* box = panel(); box->setObjectName("rulesEditorSurface"); auto* content = new QVBoxLayout(box); content->setContentsMargins(UiTheme::Spacing3, UiTheme::Spacing3, UiTheme::Spacing3, UiTheme::Spacing3); contentStack->addWidget(box);
+    auto* box = panel(); box->setObjectName("rulesReadOnlySurface"); auto* content = new QVBoxLayout(box); content->setContentsMargins(UiTheme::Spacing3, UiTheme::Spacing3, UiTheme::Spacing3, UiTheme::Spacing3); contentStack->addWidget(box);
     auto* noProfile=new QWidget; noProfile->setObjectName("rulesNoProfile"); auto* emptyLayout=new QVBoxLayout(noProfile); emptyLayout->addStretch(1);
     auto* emptyTitle=new QLabel("还没有配置"); emptyTitle->setAlignment(Qt::AlignCenter); emptyLayout->addWidget(emptyTitle);
-    auto* emptyCaption=new QLabel("导入配置后可编辑优先规则并查看内核实际规则。"); emptyCaption->setProperty("secondary",true); emptyCaption->setAlignment(Qt::AlignCenter); emptyLayout->addWidget(emptyCaption);
+    auto* emptyCaption=new QLabel("导入配置后可查看内核实际规则。编辑请从配置卡右键「编辑分流规则…」。"); emptyCaption->setProperty("secondary",true); emptyCaption->setAlignment(Qt::AlignCenter); emptyCaption->setWordWrap(true); emptyLayout->addWidget(emptyCaption);
     auto* emptyImport = WindowParts::button("导入配置", WindowParts::ButtonTier::Primary); emptyImport->setObjectName("rulesImportProfile"); emptyLayout->addWidget(emptyImport,0,Qt::AlignHCenter); emptyLayout->addStretch(2);
     connect(emptyImport,&QPushButton::clicked,this,[this] { navigate(Route{ViewIds::Profiles}); if (route_.view==ViewIds::Profiles) addUrl(); });
     contentStack->addWidget(noProfile);
-    auto* row = new QHBoxLayout; auto* profileLabel=new QLabel("订阅"); profileLabel->setObjectName("rulesProfileLabel"); row->addWidget(profileLabel); auto* actualProfile=new QLabel; actualProfile->setObjectName("rulesRuntimeContext"); actualProfile->setTextFormat(Qt::PlainText); actualProfile->setSizePolicy(QSizePolicy::Ignored,QSizePolicy::Preferred); row->addWidget(actualProfile,1); actualProfile->hide(); auto* ruleNext = WindowParts::button("查看配置规则"); ruleNext->setObjectName("rulesNextStep"); row->addWidget(ruleNext); connect(ruleNext,&QPushButton::clicked,this,[this] { const auto id=rulesProfiles_->currentData().toString(); navigate(Route{ViewIds::Profiles}); if (route_.view==ViewIds::Profiles && !id.isEmpty()) openProfileTask(id,"rules"); }); rulesProfiles_ = new CompactComboBox; rulesProfiles_->setObjectName("rulesProfiles"); row->addWidget(rulesProfiles_, 1); content->addLayout(row);
-    auto* providers = button("规则源…", row); providers->setObjectName("ruleProviders"); connect(providers, &QPushButton::clicked, this, [this] { showProviders(rulesProfiles_->currentData().toString(), "rule-providers"); });
+    // 来源 + 读取时间 + 唯一编辑入口：页面只复述内核事实，不承载第二个写入口。
+    auto* sourceCaption=new QLabel("来源：内核 API"); sourceCaption->setObjectName("rulesSourceCaption"); sourceCaption->setProperty("secondary",true); sourceCaption->setTextFormat(Qt::PlainText); sourceCaption->setWordWrap(true); content->addWidget(sourceCaption);
+    auto* updatedAt=new QLabel("读取时间：尚未读取"); updatedAt->setObjectName("rulesUpdatedAt"); updatedAt->setProperty("secondary",true); updatedAt->setTextFormat(Qt::PlainText); content->addWidget(updatedAt);
+    auto* editHint=new QLabel("编辑请从配置卡右键「编辑分流规则…」。本页只读，没有保存按钮。"); editHint->setObjectName("rulesEditHint"); editHint->setWordWrap(true); content->addWidget(editHint);
+    auto* headerRow=new QHBoxLayout; auto* actualProfile=new QLabel; actualProfile->setObjectName("rulesRuntimeContext"); actualProfile->setTextFormat(Qt::PlainText); actualProfile->setSizePolicy(QSizePolicy::Ignored,QSizePolicy::Preferred); headerRow->addWidget(actualProfile,1);
+    auto* ruleNext=WindowParts::button("前往订阅",WindowParts::ButtonTier::Quiet); ruleNext->setObjectName("rulesNextStep"); headerRow->addWidget(ruleNext);
+    // 只做导航：编辑入口唯一（配置卡右键 → RuleOverlayDialog），本页不再打开覆盖层。
+    connect(ruleNext,&QPushButton::clicked,this,[this] { if (!controller_->state().ready) navigate(Route{ViewIds::Home}); else navigate(Route{ViewIds::Profiles}); });
+    content->addLayout(headerRow);
     auto* tabs = new QTabWidget; tabs->setObjectName("rulesTabs"); rulesTabs_ = tabs; content->addWidget(tabs, 1);
-    auto* editPage = new QWidget; auto* edits = new QVBoxLayout(editPage); edits->setContentsMargins(UiTheme::Spacing2, UiTheme::Spacing2, UiTheme::Spacing2, UiTheme::Spacing2);
-    auto* entrySurface=new QWidget; entrySurface->setObjectName("ruleBuilder"); auto* entry = new WrapLayout(entrySurface); auto* type = new CompactComboBox; type->setObjectName("ruleType"); type->setProperty("shortLabel",true); type->setMaximumWidth(150);
-    for (const auto& code:RuleDraft::types()) type->addItem(RuleDraft::label(code),code);
-    entry->addWidget(type);
-    auto* match = new QLineEdit; match->setObjectName("ruleMatch"); match->setPlaceholderText("域名，如 example.com"); entry->addWidget(match); ruleTarget_ = new CompactComboBox; ruleTarget_->setObjectName("ruleTarget"); ruleTarget_->setEditable(true); ruleTarget_->setMaximumWidth(160); ruleTarget_->addItem("直连 · DIRECT", "DIRECT"); ruleTarget_->addItem("阻断 · REJECT", "REJECT"); ruleTarget_->setToolTip("选择直连、阻断或策略组；也可输入该订阅的真实策略组名称"); auto* target = ruleTarget_; entry->addWidget(target); auto* add = WindowParts::button("添加"); entry->addWidget(add); add->setObjectName("addCustomRule"); edits->addWidget(entrySurface);
-    rulesEditor_ = new QPlainTextEdit; rulesEditor_->setObjectName("customRulesEditor"); rulesEditor_->setPlaceholderText("每行一条规则"); rulesEditor_->setToolTip("例如：DOMAIN-SUFFIX,example.com,DIRECT\n最多 256 条；按从上到下的顺序优先匹配。留空沿用订阅。"); edits->addWidget(rulesEditor_, 1); rulesEditor_->hide();
-    auto* list=new QTableWidget(0,4); list->setVerticalScrollMode(QAbstractItemView::ScrollPerPixel); list->setObjectName("customRulesList"); list->setHorizontalHeaderLabels({"类型","匹配内容","目标","选项"}); list->setSelectionBehavior(QAbstractItemView::SelectRows); list->setSelectionMode(QAbstractItemView::SingleSelection); list->setEditTriggers(QAbstractItemView::NoEditTriggers); list->setToolTip("双击规则打开完整编辑；删除和排序在保存后生效。"); connect(list,&QTableWidget::itemDoubleClicked,this,[this](QTableWidgetItem* item) { const int row=item->row(); findChild<QPushButton*>("advancedRules")->click(); if (auto* dialog=findChild<RuleOverlayDialog*>()) if (auto* table=dialog->findChild<QTableWidget*>("prependRulesTable")) table->selectRow(row); }); list->verticalHeader()->hide(); styleTable(list); list->horizontalHeader()->setSectionResizeMode(1,QHeaderView::Stretch); list->setColumnWidth(0,135); list->setColumnWidth(2,140); list->setColumnWidth(3,90); list->setColumnHidden(3,true); edits->insertWidget(1,list,1);
-    auto* noRules=emptyState(list,"还没有优先规则\n在上方添加，或打开完整规则编辑");
-    auto* listActions=new QHBoxLayout; auto* removeRule=button("删除选中",listActions); removeRule->setObjectName("removeQuickRule"); auto* moveUp=button("上移",listActions); moveUp->setObjectName("moveQuickRuleUp"); auto* moveDown=button("下移",listActions); moveDown->setObjectName("moveQuickRuleDown"); listActions->addStretch(); auto* textMode=new QToolButton; textMode->setObjectName("ruleTextMode"); textMode->setText("高级文本"); textMode->setCheckable(true); listActions->addWidget(textMode); edits->addLayout(listActions);
-    connect(rulesEditor_,&QPlainTextEdit::textChanged,this,&MainWindow::rebuildRuleList); rebuildRuleList();
-    connect(list,&QTableWidget::itemSelectionChanged,this,&MainWindow::updateActions);
-    for (auto* control:{removeRule,moveUp,moveDown}) connect(control,&QPushButton::clicked,this,[this,list,control,removeRule,moveUp] { const int row=list->currentRow(); if (rulesEditor_->isReadOnly()||row<0||!control->isEnabled()) return; auto lines=rulesEditor_->toPlainText().split('\n'); const int line=list->item(row,0)->data(Qt::UserRole).toInt(); int wanted=row; if (control==removeRule) lines.removeAt(line); else { wanted=row+(control==moveUp?-1:1); const int other=list->item(wanted,0)->data(Qt::UserRole).toInt(); lines.swapItemsAt(line,other); } rulesEditor_->setPlainText(lines.join('\n')); if (list->rowCount()) list->selectRow(qBound(0,wanted,list->rowCount()-1)); });
-    connect(textMode,&QToolButton::toggled,this,[list,this,removeRule,moveUp,moveDown](bool text) { list->setVisible(!text); rulesEditor_->setVisible(text); for (auto* control:{removeRule,moveUp,moveDown}) control->setVisible(!text); });
-    connect(type, &QComboBox::currentIndexChanged, match, [type, match](int) { const auto value = type->currentData().toString(); match->setEnabled(value != "MATCH"); match->setPlaceholderText(value == "MATCH" ? "无需匹配内容" : value.contains("CIDR") ? "IP 段，如 192.0.2.0/24" : value.contains("PORT") ? "端口，如 443" : value.contains("PROCESS") ? "进程名称或完整路径" : value == "GEOIP" ? "地区代码，如 CN" : value == "GEOSITE" ? "域名分类，如 google" : "域名或关键词，如 example.com"); });
-    connect(add, &QPushButton::clicked, this, [this, type, match, target] { const auto code = type->currentData().toString(), destination = ruleTargetValue(target); if (destination.isEmpty() || (code != "MATCH" && match->text().trimmed().isEmpty())) { rulesHint_->setText("请填写匹配内容和目标策略"); return; } rulesEditor_->appendPlainText(code + "," + (code == "MATCH" ? QString() : match->text().trimmed() + ",") + destination); match->clear(); match->setFocus(); });
-    tabs->addTab(editPage, "优先规则");
-    auto* readPage = new QWidget; auto* readLayout = new QVBoxLayout(readPage); auto* filter = new QLineEdit; filter->setObjectName("activeRulesSearch"); filter->setPlaceholderText("检索规则类型 / 匹配内容 / 目标策略"); filter->setClearButtonEnabled(true); readLayout->addWidget(filter);
+    // 页签 0：订阅来源的只读镜像；页签 1：内核实际规则（页面生命周期按 rulesTabIndex()==1 订阅刷新）。
+    auto* sourcePage = new QWidget; auto* sourceLayout = new QVBoxLayout(sourcePage); sourceLayout->setContentsMargins(UiTheme::Spacing2, UiTheme::Spacing2, UiTheme::Spacing2, UiTheme::Spacing2);
+    auto* sourceRow = new QHBoxLayout; auto* profileLabel=new QLabel("订阅"); profileLabel->setObjectName("rulesProfileLabel"); sourceRow->addWidget(profileLabel);
+    rulesProfiles_ = new CompactComboBox; rulesProfiles_->setObjectName("rulesProfiles"); sourceRow->addWidget(rulesProfiles_, 1);
+    auto* providers = button("规则源…"); providers->setObjectName("ruleProviders"); sourceRow->addWidget(providers);
+    connect(providers, &QPushButton::clicked, this, [this] { showProviders(rulesProfiles_->currentData().toString(), "rule-providers"); });
+    sourceLayout->addLayout(sourceRow);
+    auto* mirrorCaption=new QLabel("以下为该订阅已保存的优先规则镜像（只读）。保存、排序与校验只在右键覆盖层里发生。"); mirrorCaption->setProperty("secondary",true); mirrorCaption->setWordWrap(true); sourceLayout->addWidget(mirrorCaption);
+    auto* mirrorSummary=new QLabel; mirrorSummary->setObjectName("rulesMirrorSummary"); mirrorSummary->setProperty("secondary",true); mirrorSummary->setTextFormat(Qt::PlainText); sourceLayout->addWidget(mirrorSummary);
+    auto* mirror=new QTableWidget(0,4); mirror->setVerticalScrollMode(QAbstractItemView::ScrollPerPixel); mirror->setObjectName("customRulesList"); mirror->setHorizontalHeaderLabels({"顺序","类型","匹配内容","目标"}); mirror->setSelectionBehavior(QAbstractItemView::SelectRows); mirror->setSelectionMode(QAbstractItemView::SingleSelection); mirror->setEditTriggers(QAbstractItemView::NoEditTriggers); mirror->verticalHeader()->hide(); styleTable(mirror); mirror->horizontalHeader()->setSectionResizeMode(2,QHeaderView::Stretch); mirror->setColumnWidth(0,64); mirror->setColumnWidth(1,135); mirror->setColumnWidth(3,140); emptyState(mirror,"该订阅没有保存的优先规则"); sourceLayout->addWidget(mirror,1);
+    tabs->addTab(sourcePage, "订阅来源");
+    auto* readPage = new QWidget; auto* readLayout = new QVBoxLayout(readPage); readLayout->setContentsMargins(UiTheme::Spacing2,UiTheme::Spacing2,UiTheme::Spacing2,UiTheme::Spacing2); auto* filter = new QLineEdit; filter->setObjectName("activeRulesSearch"); filter->setPlaceholderText("检索规则类型 / 匹配内容 / 目标策略"); filter->setClearButtonEnabled(true); readLayout->addWidget(filter);
     rulesFilter_.setSourceModel(&rulesModel_); rulesFilter_.setFilterKeyColumn(-1); rulesFilter_.setFilterCaseSensitivity(Qt::CaseInsensitive); connect(filter, &QLineEdit::textChanged, &rulesFilter_, &QSortFilterProxyModel::setFilterFixedString);
     auto* active = new QTableView; active->setVerticalScrollMode(QAbstractItemView::ScrollPerPixel); active->setObjectName("activeRulesTable"); active->setModel(&rulesFilter_); active->setEditTriggers(QAbstractItemView::NoEditTriggers); active->verticalHeader()->hide(); styleTable(active); active->horizontalHeader()->setSectionResizeMode(1, QHeaderView::Stretch); active->setColumnWidth(0, 130); active->setColumnWidth(2, 140); readLayout->addWidget(active); auto* emptyRuntime=emptyState(active,"暂未读取到内核规则"); emptyRuntime->setObjectName("rulesRuntimeEmpty"); tabs->addTab(readPage, "内核实际规则");
+    tabs->setCurrentIndex(1);
     connect(tabs, &QTabWidget::currentChanged, this, [this](int index) { controller_->setRulesVisible(isVisible() && route_.view == ViewIds::Rules && index == 1); if (index == 1) controller_->refreshRules(); updateActions(); });
-    rulesHint_ = new ElidedLabel; rulesHint_->setObjectName("secondaryText"); rulesHint_->setSizePolicy(QSizePolicy::Ignored,QSizePolicy::Preferred);
-    auto* advanced = WindowParts::button("完整规则编辑…"); advanced->setToolTip("推荐：按类型、匹配条件和目标分列编辑；也可查看订阅来源规则。下方文本保留高级编辑能力。"); advanced->setObjectName("advancedRules"); row->insertWidget(row->indexOf(providers),advanced);
-    // 视觉顺序是"完整规则编辑"在左、"规则源"在右，Tab 顺序必须一致（M3）。
-    QWidget::setTabOrder(advanced,providers); connect(advanced,&QPushButton::clicked,this,[this] { if (controller_->state().busy || rulesDraftProfile_.isEmpty()) return; QStringList draft; for (const auto& raw:rulesEditor_->toPlainText().split('\n')) { const auto line=raw.trimmed(); if (line.isEmpty()||line.startsWith('#')) continue; if (line.size()>1024||line.split(',').size()>(line.section(',',0,0)=="MATCH"?3:4)||draft.size()>=256) { rulesHint_->setText("请先修正超长、额外字段或超过256条的文本，原草稿保留"); return; } draft.append(line); } auto* dialog=new RuleOverlayDialog(controller_,rulesDraftProfile_,this,{{"prepend",QJsonArray::fromStringList(draft)},{"expected",rulesExpected_}}); connect(dialog,&QDialog::accepted,this,[this] { rulesDirty_=false; loadRuleDraft(); }); presentTask(dialog); }); connect(tabs,&QTabWidget::currentChanged,advanced,[advanced](int index) { advanced->setVisible(index==0); });
-    auto* bottom = new QHBoxLayout; auto* reset = button("放弃修改", bottom); reset->setObjectName("resetCustomRules"); bottom->addWidget(rulesHint_,1); saveRules_ = button("保存规则", bottom, ButtonTier::Primary); saveRules_->setObjectName("saveCustomRules"); content->addLayout(bottom); mutations_ += {saveRules_, reset, add, type, match, target};
-    connect(tabs, &QTabWidget::currentChanged, this, [this, reset](int index) { reset->setVisible(index == 0); saveRules_->setVisible(index == 0); rulesHint_->setText(index==0&&rulesDirty_?"有未保存修改":QString()); });
-    connect(reset, &QPushButton::clicked, this, [this] { rulesDirty_ = false; loadRuleDraft(); });
-    connect(rulesEditor_, &QPlainTextEdit::textChanged, this, [this] { QString saved; for (const auto& p:controller_->profiles()) if (p.id==rulesDraftProfile_) saved=p.customRules.join('\n'); rulesDirty_=rulesEditor_->toPlainText()!=saved; rulesHint_->setText(!rulesDirty_?QString():ruleDraftError().isEmpty()?"有未保存修改":ruleDraftError()); rulesHint_->setToolTip("最多 256 条；自定义规则优先于原规则，运行中订阅保存会安全重载"); updateActions(); });
-    connect(rulesProfiles_, &QComboBox::currentIndexChanged, this, [this] { if (rulesDirty_) { const QSignalBlocker block(rulesProfiles_); rulesProfiles_->setCurrentIndex(rulesProfiles_->findData(rulesDraftProfile_)); rulesHint_->setText("尚有未保存修改，请保存或还原后再切换订阅"); return; } loadRuleDraft(); });
-    connect(saveRules_, &QPushButton::clicked, this, [this] { QStringList rules; for (const auto& line : rulesEditor_->toPlainText().split('\n')) { const auto value = line.trimmed(); if (!value.isEmpty() && !value.startsWith('#')) rules.append(value); } rulesSaving_ = true; rulesHint_->setText("正在校验并保存…"); controller_->updateCustomRules(rulesProfiles_->currentData().toString(), rules,rulesExpected_); });
+    connect(rulesProfiles_, &QComboBox::currentIndexChanged, this, [this] { loadRuleDraft(); });
+    // 兼容外壳：MainWindowState.cpp / MainWindowFeedback.cpp（本切片无写权限）仍按成员名启停
+    // 旧编辑控件；把它们放进隐藏容器，只保留指针可达，页面上不存在第二个写入口。
+    // 后续批次应把这两个文件中的旧规则草稿分支删掉并移除这些占位。
+    auto* legacy=new QWidget(page); legacy->setObjectName("rulesLegacyHandles"); legacy->setVisible(false);
+    rulesEditor_ = new QPlainTextEdit(legacy); rulesEditor_->setObjectName("customRulesEditor"); rulesEditor_->setReadOnly(true); rulesEditor_->setVisible(false);
+    ruleTarget_ = new CompactComboBox(legacy); ruleTarget_->setObjectName("ruleTarget"); ruleTarget_->addItem("直连 · DIRECT","DIRECT"); ruleTarget_->addItem("阻断 · REJECT","REJECT"); ruleTarget_->setVisible(false);
+    saveRules_ = WindowParts::button("保存规则"); saveRules_->setParent(legacy); saveRules_->setObjectName("saveCustomRules"); saveRules_->setVisible(false);
+    auto* statusRow=new QHBoxLayout; rulesHint_ = new ElidedLabel; rulesHint_->setObjectName("secondaryText"); rulesHint_->setSizePolicy(QSizePolicy::Ignored,QSizePolicy::Preferred); rulesHint_->setText("只读视图"); statusRow->addWidget(rulesHint_,1); content->addLayout(statusRow);
+    connect(controller_,&AppController::stateChanged,page,[this,page] { refreshRulesReadOnlyCaptions(this,controller_); });
+    connect(controller_,&AppController::profilesChanged,page,[this,page] { refreshRulesReadOnlyCaptions(this,controller_); });
+    connect(controller_,&AppController::rulesChanged,page,[this,page] {
+        if (auto* updated=page->findChild<QLabel*>("rulesUpdatedAt")) {
+            const bool snapshot=controller_->rulesLoaded() || !controller_->rulesError().isEmpty() || !controller_->activeRules().isEmpty();
+            if (snapshot) updated->setProperty("readAt",QDateTime::currentDateTime().toString("yyyy-MM-dd HH:mm:ss"));
+        }
+        refreshRulesReadOnlyCaptions(this,controller_);
+    });
+    refreshRulesReadOnlyCaptions(this,controller_);
+    updateRulesProfiles();
     return page;
 }
 void MainWindow::rebuildRuleList() {
+    // 只读镜像：展示所选订阅已保存的前置/追加规则；不接收任何编辑，也不产生草稿。
+    Profile profile; bool found=false;
+    for (const auto& candidate:controller_->profiles()) if (candidate.id==rulesDraftProfile_) { profile=candidate; found=true; break; }
+    if (auto* summary=findChild<QLabel*>("rulesMirrorSummary"))
+        summary->setText(found ? QString("前置 %1 条 · 追加 %2 条 · 屏蔽 %3 条").arg(profile.customRules.size()).arg(profile.appendRules.size()).arg(profile.disabledRules.size())
+                               : QString("没有可显示的订阅规则"));
     auto* list=findChild<QTableWidget*>("customRulesList"); if (!list) return;
-    const int selected=list->currentRow(); const QSignalBlocker block(list); list->setRowCount(0);
-    const auto lines=rulesEditor_->toPlainText().split('\n'); bool hasOptions=false;
-    for (int line=0;line<lines.size()&&list->rowCount()<256;++line) {
-        const auto raw=lines[line].trimmed(); if (raw.isEmpty()||raw.startsWith('#')) continue;
-        const auto fields=raw.split(','); const int row=list->rowCount(); list->insertRow(row);
-        auto* type=new QTableWidgetItem(RuleDraft::label(fields.value(0))); type->setData(Qt::UserRole,line); list->setItem(row,0,type);
-        list->setItem(row,1,new QTableWidgetItem(fields.value(0)=="MATCH"?QString("全部请求"):fields.value(1)));
-        list->setItem(row,2,new QTableWidgetItem(fields.value(fields.value(0)=="MATCH"?1:2)));
-        const auto options=fields.mid(fields.value(0)=="MATCH"?2:3).join(','); hasOptions|=!options.isEmpty(); list->setItem(row,3,new QTableWidgetItem(options));
-        for (int col=0;col<4;++col) list->item(row,col)->setToolTip(raw);
-    }
-    list->setColumnHidden(3,!hasOptions); if (list->rowCount()) list->selectRow(qBound(0,selected,list->rowCount()-1));
-    list->findChild<QLabel*>("emptyState")->setVisible(list->rowCount()==0);
-    setEmptyStateAction(list, list->rowCount()==0 && !rulesDraftProfile_.isEmpty() ? QString("打开完整规则编辑…") : QString(), [this] { if (auto* advanced = findChild<QPushButton*>("advancedRules")) advanced->click(); });
+    const QSignalBlocker block(list); list->setRowCount(0);
+    if (!found) return;
+    const auto append=[list](const QString& group,const QString& definition) {
+        const auto fields=RuleDraft::fields(definition); const int row=list->rowCount(); list->insertRow(row);
+        list->setItem(row,0,new QTableWidgetItem(group));
+        list->setItem(row,1,new QTableWidgetItem(RuleDraft::label(fields.value(0))));
+        list->setItem(row,2,new QTableWidgetItem(fields.value(0)=="MATCH"?QString("全部请求"):fields.value(1)));
+        list->setItem(row,3,new QTableWidgetItem(fields.value(fields.value(0)=="MATCH"?1:2)));
+        for (int column=0;column<4;++column) list->item(row,column)->setToolTip(definition);
+    };
+    for (const auto& rule:profile.customRules) append("前置",rule);
+    for (const auto& rule:profile.appendRules) append("追加",rule);
 }
 void MainWindow::updateRulesProfiles() {
-    const auto selected = rulesProfiles_->currentData().toString(); const QSignalBlocker block(rulesProfiles_); rulesProfiles_->clear();
-    for (const auto& p : controller_->profiles()) rulesProfiles_->addItem(p.name + (p.id == controller_->state().activeProfile ? " · 当前" : ""), p.id);
-    auto index = rulesProfiles_->findData(selected); if (index < 0) index = rulesProfiles_->findData(controller_->state().activeProfile); rulesProfiles_->setCurrentIndex(index < 0 && rulesProfiles_->count() ? 0 : index);
-    if (rulesDirty_ && rulesProfiles_->findData(rulesDraftProfile_) >= 0) rulesProfiles_->setCurrentIndex(rulesProfiles_->findData(rulesDraftProfile_)); else { rulesDirty_ = false; loadRuleDraft(); }
+    if (!rulesProfiles_) return;
+    const auto selected = rulesProfiles_->currentData().toString();
+    { const QSignalBlocker block(rulesProfiles_); rulesProfiles_->clear();
+      for (const auto& p : controller_->profiles()) rulesProfiles_->addItem(p.name + (p.id == controller_->state().activeProfile ? " · 当前" : ""), p.id);
+      auto index = rulesProfiles_->findData(selected); if (index < 0) index = rulesProfiles_->findData(controller_->state().activeProfile); rulesProfiles_->setCurrentIndex(index < 0 && rulesProfiles_->count() ? 0 : index); }
     const bool hasProfile=rulesProfiles_->count()>0;
     if (auto* stack=findChild<QStackedWidget*>("rulesContentStack")) stack->setCurrentIndex(hasProfile?0:1);
     if (auto* back=findChild<QPushButton*>("rulesBack")) back->setVisible(hasProfile);
+    loadRuleDraft();
+    refreshRulesReadOnlyCaptions(this,controller_);
 }
 void MainWindow::loadRuleDraft() {
-    const QSignalBlocker block(rulesEditor_); rulesDraftProfile_ = rulesProfiles_->currentData().toString(); QStringList rules;
-    for (const auto& p : controller_->profiles()) if (p.id == rulesDraftProfile_) { rules=p.customRules; rulesExpected_=RuleDraft::snapshot(p); }
-    ruleReferencesKnown_=false; ruleTargets_.clear(); ruleProviders_.clear(); const auto reference=++rulesReferenceGeneration_;
-    rulesEditor_->setPlainText(rules.join('\n')); rebuildRuleList(); rulesDirty_ = false; rulesHint_->clear();
-    const auto target = ruleTargetValue(ruleTarget_); ruleTarget_->clear(); ruleTarget_->addItem("直连 · DIRECT", "DIRECT"); ruleTarget_->addItem("阻断 · REJECT", "REJECT");
-    if (rulesDraftProfile_ == controller_->state().activeProfile) for (auto it = controller_->proxies().begin(); it != controller_->proxies().end(); ++it) if (it.value().toObject().value("all").isArray()) ruleTarget_->addItem(it.key(), it.key());
-    const auto index = ruleTarget_->findData(target); if (index >= 0) ruleTarget_->setCurrentIndex(index); else if (!target.isEmpty()) ruleTarget_->setEditText(target); updateActions();
-    if (isVisible() && route_.view == ViewIds::Rules && !rulesDraftProfile_.isEmpty()) controller_->inspectRuleSource(rulesDraftProfile_,[guard=QPointer<MainWindow>(this),id=rulesDraftProfile_,reference](Result result) { if (!guard||guard->rulesDraftProfile_!=id||guard->rulesReferenceGeneration_!=reference||!result.ok) return; guard->ruleTargets_.clear(); guard->ruleProviders_.clear(); const auto current=ruleTargetValue(guard->ruleTarget_); const QSignalBlocker block(guard->ruleTarget_); guard->ruleTarget_->clear(); for (const auto& value:result.data.value("targets").toArray()) { const auto code=value.toString(); guard->ruleTargets_.insert(code); guard->ruleTarget_->addItem(code=="DIRECT"?QString("直连 · DIRECT"):code=="REJECT"?QString("阻断 · REJECT"):code,code); } for (const auto& value:result.data.value("rule_providers").toArray()) guard->ruleProviders_.insert(value.toString()); const auto index=guard->ruleTarget_->findData(current); if (index>=0) guard->ruleTarget_->setCurrentIndex(index); else guard->ruleTarget_->setEditText(current); guard->ruleReferencesKnown_=true; if (guard->rulesDirty_) guard->rulesHint_->setText(guard->ruleDraftError().isEmpty()?QString("有未保存修改"):guard->ruleDraftError()); guard->updateActions(); });
+    // 名字保留以兼容 PageServices 契约，但只读页没有草稿：这里只同步来源对象与只读镜像。
+    rulesDirty_ = false; rulesSaving_ = false;
+    if (!rulesProfiles_) return;
+    rulesDraftProfile_ = rulesProfiles_->currentData().toString();
+    Profile profile; bool found=false;
+    for (const auto& candidate:controller_->profiles()) if (candidate.id==rulesDraftProfile_) { profile=candidate; found=true; break; }
+    rulesExpected_ = found ? RuleDraft::snapshot(profile) : QJsonObject{};
+    if (rulesEditor_) { const QSignalBlocker block(rulesEditor_); rulesEditor_->setPlainText(profile.customRules.join('\n')); rulesEditor_->setReadOnly(true); }
+    ruleTargets_.clear(); ruleProviders_.clear(); ruleReferencesKnown_=false;
+    rebuildRuleList(); updateActions();
+    refreshRulesReadOnlyCaptions(this,controller_);
 }
 void MainWindow::prefillConnectionRule(const QJsonObject& suggestion) {
     const auto id=suggestion.value("profile").toString(); Profile profile; bool found=false; for (const auto& item:controller_->profiles()) if (item.id==id) { profile=item; found=true; }
     const auto refuse=[this](const QString& error) { message_->setText(error); message_->setToolTip(error); };
     if ((suggestion.contains("generation")&&static_cast<quint64>(suggestion.value("generation").toInteger())!=controller_->state().generation)||!found||!controller_->state().ready||controller_->state().activeProfile!=id||profile.active!=suggestion.value("active_version").toString()||controller_->state().busy||controller_->state().exiting||controller_->state().readOnly) { refuse("连接来源已变化或当前不可编辑；没有修改规则草稿。"); return; }
     const auto type=suggestion.value("type").toString(),payload=suggestion.value("payload").toString(),option=suggestion.value("option").toString(); auto target=suggestion.value("target").toString();
-    if (!QStringList{"DOMAIN","IP-CIDR","IP-CIDR6","PROCESS-NAME"}.contains(type)||!RuleDraft::check({RuleDraft::compose({type,payload,"DIRECT",option})},{},{},false).ok) { refuse("该连接字段无法安全预填规则，请在规则页手动编辑。"); return; }
+    if (!QStringList{"DOMAIN","IP-CIDR","IP-CIDR6","PROCESS-NAME"}.contains(type)||!RuleDraft::check({RuleDraft::compose({type,payload,"DIRECT",option})},{},{},false).ok) { refuse("该连接字段无法安全预填规则，请在配置卡右键打开覆盖层后手动编辑。"); return; }
     if (target=="GLOBAL"||target.contains(',')||(!QStringList{"DIRECT","REJECT"}.contains(target)&&!controller_->proxies().contains(target))) target.clear();
-    const auto text=rulesEditor_->toPlainText(); const auto expectedMain=rulesExpected_; auto expected=RuleDraft::snapshot(profile); QStringList prepend=profile.customRules; const bool shared=rulesDraftProfile_==id&&rulesDirty_;
-    if (shared) { prepend.clear(); for (const auto& line:text.split('\n')) { const auto value=line.trimmed(); if (!value.isEmpty()&&!value.startsWith('#')) prepend.append(value); } if (!RuleDraft::check(prepend,{},{},false).ok) { refuse("当前规则草稿存在错误，已保留；请先修正后再带入连接规则。"); return; } expected=rulesExpected_; }
+    const auto expected=RuleDraft::snapshot(profile); QStringList prepend=profile.customRules;
     const auto candidate=RuleDraft::compose({type,payload,target,option}); const bool exists=prepend.contains(candidate);
-    if (!exists&&prepend.size()+profile.appendRules.size()>=256) { refuse("前置和追加已达256条，当前草稿保留；请先减少条目。"); return; } if (!exists) prepend.prepend(candidate);
+    if (!exists&&prepend.size()+profile.appendRules.size()>=256) { refuse("前置和追加已达256条；请先在覆盖层里减少条目。"); return; } if (!exists) prepend.prepend(candidate);
     auto* dialog=new RuleOverlayDialog(controller_,id,this,{{"prepend",QJsonArray::fromStringList(prepend)},{"expected",expected},{"contextNote",QString("来自连接观察快照 · 采样 %1。%2请核对匹配范围和目标，点击保存前不会改变网络。").arg(suggestion.value("observed_at").toString("未知"),exists?QString("已定位已有同样条目；"):QString("新条目置于前置首行；"))}});
     if (auto* table=dialog->findChild<QTableWidget*>("prependRulesTable")) table->setCurrentCell(prepend.indexOf(candidate),2);
-    connect(dialog,&QDialog::accepted,this,[this,id,text,expectedMain] { if (rulesDraftProfile_!=id) return; if (rulesEditor_->toPlainText()==text&&rulesExpected_==expectedMain) { rulesDirty_=false; loadRuleDraft(); } else if (rulesDirty_) rulesHint_->setText("规则列表已保存，当前窗口另有草稿，已保留；请核对后重新载入。"); });
+    connect(dialog,&QDialog::accepted,this,[this,id] { if (rulesDraftProfile_!=id) return; loadRuleDraft(); if (route_.view==ViewIds::Rules) controller_->refreshRules(); });
     navigate(Route{ViewIds::Profiles});
     if (route_.view != ViewIds::Profiles) { dialog->deleteLater(); return; }
     auto* workspace=taskWorkspace();
     if (!workspace->configure("profile:"+id,profile.name,{},[this] { returnFromWorkspace(); })) { dialog->deleteLater(); return; }
     profileDetailId_=id; presentTask(dialog,"rules","规则");
 }
-
 QString MainWindow::ruleDraftError() const {
-    QStringList rules; QList<int> lines; int row=0; for (const auto& raw:rulesEditor_->toPlainText().split('\n')) { ++row; const auto value=raw.trimmed(); if (value.isEmpty()||value.startsWith('#')) continue; rules.append(value); lines.append(row); }
-    if (rules.size()+rulesExpected_.value("append").toArray().size()>256) return "前置和追加规则合计最多256条";
-    const auto result=RuleDraft::check(rules,ruleTargets_,ruleProviders_,ruleReferencesKnown_); if (result.ok) return {}; return QString("第 %1 行：%2。%3").arg(lines.value(result.data.value("row").toInt()-1,result.data.value("row").toInt())).arg(result.data.value("reason").toString(),result.data.value("suggestion").toString());
+    // 只读页没有草稿，也没有页内提交；校验错误只在 RuleOverlayDialog 内出现。
+    return {};
 }
 QString MainWindow::activeProfileName() const {
     const auto id = controller_->state().activeProfile;
