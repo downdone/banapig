@@ -29,9 +29,7 @@ ADR 0062 收敛了侧栏入口，但工作区仍只有"运行/成员"两个入�
 - 页面构造体量上升，需以 `window_build_ms`/内存/widget 数做回归预算（W1 起）。
 - 旧深链/托盘/启动页整数入口通过映射表兼容；`view:profiles` 影子页在 W5 后仅作兼容落点。
 
-## 未完成/后续
+## 未完成/后续（2026-11-29 更新）
 
-- `ProxyNodes`/`TunnelPeers` 视图目前复用 `Home@Nodes`/`Tunnel@Nodes` 的既有页面内容（页面容器尚未物理迁移），
-  侧栏落点为成员槽；后续批次将内容迁移为真正的独立页。
-- `view:profiles@tunnel` 仍落影子配置页；迁移到 `ProxyProfiles/TunnelProfiles` 的映射在后续批次完成。
-- 功能映射表/状态矩阵仍把部分新页登记为预留，文档批处理待补。
+- 节点/Peer 已迁移为独立视图页；`view:profiles@tunnel` 已归一化到 TunnelProfiles；功能映射 PENDING 清零。
+- 剩余：`TunnelPeers` 容器仍是占位实现的 PENDING 基线；`settings:about`→`settings:update` 容器改名待 ADR。
