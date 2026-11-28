@@ -56,8 +56,12 @@ signals:
 
 private:
     void rebuildCards();
+    void createCard(int row);
     void syncCard(const QModelIndex& index);
     void syncWritability();
+    void syncRowCount();
+    QModelIndex indexOfId(const QString& id) const;
+    void restoreState(const QString& current,const QStringList& selected,int scroll);
     QString idAt(const QModelIndex& index) const;
     void emitMenuFor(const QModelIndex& index, const QPoint& globalPoint);
 

@@ -3,6 +3,8 @@
 #include "profile/SubscriptionInfo.h"
 #include "profile/WireGuardStore.h"
 #include <QAbstractListModel>
+#include <QHash>
+#include <QSet>
 #include <QDateTime>
 #include <QFileInfo>
 #include <QUrl>
@@ -18,6 +20,75 @@ public:
     explicit ProfileRowModel(QObject* parent = nullptr) : QAbstractListModel(parent) {}
     void setProfiles(QVector<Profile> profiles,QVector<WireGuardProfile> tunnels={}) {
         beginResetModel(); profiles_=std::move(profiles); tunnels_=std::move(tunnels); endResetModel();
+    }
+    // 增量刷新：行身份是稳定 id，只对真正变动的行发 dataChanged，新增/删除走
+    // beginInsertRows/beginRemoveRows；只有行顺序发生改变时才退回整表重置。
+    // 卡片控件因此不会在普通刷新里被销毁重建，选中/焦点/滚动位置天然保留。
+    void applySnapshot(QVector<Profile> profiles,QVector<WireGuardProfile> tunnels={}) {
+        const QVector<Profile> previousProfiles=profiles_;
+        const QVector<WireGuardProfile> previousTunnels=tunnels_;
+        QStringList current,next;
+        for (const auto& profile:profiles_) current.append(profile.id);
+        for (const auto& tunnel:tunnels_) current.append(tunnel.id);
+        for (const auto& profile:profiles) next.append(profile.id);
+        for (const auto& tunnel:tunnels) next.append(tunnel.id);
+        const QSet<QString> incoming(next.cbegin(),next.cend()),existing(current.cbegin(),current.cend());
+        QStringList survivors,kept;
+        for (const auto& id:current) if (incoming.contains(id)) survivors.append(id);
+        for (const auto& id:next) if (existing.contains(id)) kept.append(id);
+        // 行顺序变化不做增量（会产生移动信号）；退回重置是安全且少见的分支。
+        if (survivors!=kept) { setProfiles(std::move(profiles),std::move(tunnels)); return; }
+        QHash<QString,Profile> profileById; for (const auto& profile:profiles) profileById.insert(profile.id,profile);
+        QHash<QString,WireGuardProfile> tunnelById; for (const auto& tunnel:tunnels) tunnelById.insert(tunnel.id,tunnel);
+        // 删除：从后往前，相邻的合成一段。
+        for (int row=current.size()-1;row>=0;) {
+            if (incoming.contains(current.at(row))) { --row; continue; }
+            int first=row; while (first>0&&!incoming.contains(current.at(first-1))) --first;
+            beginRemoveRows({},first,row);
+            for (int index=row;index>=first;--index) {
+                if (index<profiles_.size()) profiles_.removeAt(index); else tunnels_.removeAt(index-profiles_.size());
+            }
+            endRemoveRows();
+            row=first-1;
+        }
+        // 插入：按目标顺序把连续新增的一段插到它该在的位置。
+        int row=0;
+        for (int index=0;index<next.size();++index) {
+            if (row<profiles_.size()+tunnels_.size()&&rowIdAt(row)==next.at(index)) { ++row; continue; }
+            int run=1; while (index+run<next.size()&&!existing.contains(next.at(index+run))) ++run;
+            beginInsertRows({},row,row+run-1);
+            for (int offset=0;offset<run;++offset) {
+                const auto& id=next.at(index+offset);
+                if (profileById.contains(id)) profiles_.insert(qMin(row,profiles_.size()),profileById.value(id));
+                else tunnels_.insert(qMax(0,row-profiles_.size()),tunnelById.value(id));
+                ++row;
+            }
+            endInsertRows();
+            index+=run-1;
+        }
+        // 变更：按 id 比较新旧条目，只对真正变化的行发 dataChanged（相邻的合成一段）。
+        // 结构同步阶段只负责增删与顺序，这里一次性换上完整新快照。
+        QHash<QString,QJsonObject> previousProfilesById;
+        for (const auto& profile:previousProfiles) previousProfilesById.insert(profile.id,profile.toJson());
+        QHash<QString,WireGuardProfile> previousTunnelsById;
+        for (const auto& tunnel:previousTunnels) previousTunnelsById.insert(tunnel.id,tunnel);
+        const bool mixedChanged=previousTunnels.isEmpty()!=tunnels.isEmpty();
+        profiles_=std::move(profiles); tunnels_=std::move(tunnels);
+        int runStart=-1;
+        for (int position=0;position<=profiles_.size()+tunnels_.size();++position) {
+            bool differs=false;
+            if (position<profiles_.size()+tunnels_.size()) {
+                const auto id=rowIdAt(position);
+                const bool profile=position<profiles_.size();
+                const auto profileIndex=position;
+                const auto tunnelIndex=position-profiles_.size();
+                if (profile) differs=previousProfilesById.contains(id)&&previousProfilesById.value(id)!=profiles_[profileIndex].toJson();
+                else differs=previousTunnelsById.contains(id)&&!sameTunnel(previousTunnelsById.value(id),tunnels_[tunnelIndex]);
+                if (mixedChanged) differs=true;
+            }
+            if (differs&&runStart<0) runStart=position;
+            if (!differs&&runStart>=0) { emit dataChanged(index(runStart),index(position-1)); runStart=-1; }
+        }
     }
     void setWireGuardState(const QString& id) {
         if (wireGuardId_==id) return;
@@ -105,6 +176,17 @@ public:
         }
     }
 private:
+    // applySnapshot 的行身份与内容比较：只在这些字段变化时才算"该行变了"。
+    QString rowIdAt(int row) const {
+        if (row<0) return {};
+        if (row<profiles_.size()) return profiles_[row].id;
+        const auto index=row-profiles_.size();
+        return index<tunnels_.size()?tunnels_[index].id:QString();
+    }
+    static bool sameTunnel(const WireGuardProfile& a,const WireGuardProfile& b) {
+        return a.id==b.id&&a.name==b.name&&a.active==b.active&&a.candidate==b.candidate
+            &&a.updated==b.updated&&a.summary==b.summary;
+    }
     QVector<Profile> profiles_;
     QVector<WireGuardProfile> tunnels_;
     QString wireGuardId_;

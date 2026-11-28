@@ -74,10 +74,14 @@ ProfileCardList::ProfileCardList(QWidget* parent) : QWidget(parent) {
     using Action = ProfileCardWidget::Action;
     connect(model_,&QAbstractItemModel::modelReset,this,[this] {
         rebuildCards();
-        if (auto* label=view()->findChild<QLabel*>("emptyState"))
-            label->setVisible(model_->rowCount()==0);
-        emit rowCountChanged(model_->rowCount());
+        syncRowCount();
     });
+    // 增量刷新：新行只建它自己的卡片，旧卡片与焦点、滚动位置都不动。
+    connect(model_,&QAbstractItemModel::rowsInserted,this,[this](const QModelIndex&,int first,int last) {
+        for (int row=first;row<=last;++row) createCard(row);
+        syncRowCount();
+    });
+    connect(model_,&QAbstractItemModel::rowsRemoved,this,[this] { syncRowCount(); });
     connect(model_,&QAbstractItemModel::dataChanged,this,[this](const QModelIndex& first,const QModelIndex& last) {
         for (int row=first.row();row<=last.row();++row) syncCard(model_->index(row,0));
     });
@@ -158,12 +162,14 @@ void ProfileCardList::setCapabilities(const Capabilities& capabilities) {
 }
 
 void ProfileCardList::setProfiles(QVector<Profile> profiles, QVector<WireGuardProfile> tunnels) {
-    const auto selected=currentId();
+    // 增量刷新：模型按稳定 id 更新行（数据结构不变的刷新不发 reset），卡片控件因此不重建；
+    // 选中、当前项与滚动位置按 id 保存→恢复，焦点留在原卡片控件上。
+    const auto current=currentId();
+    const auto selected=selectedIds();
     const int scroll=scrollPosition();
-    model_->setProfiles(std::move(profiles),std::move(tunnels));
-    if (!selected.isEmpty()) select(selected);
-    restoreScroll(scroll);
+    model_->applySnapshot(std::move(profiles),std::move(tunnels));
     refreshLayout();
+    restoreState(current,selected,scroll);
 }
 
 void ProfileCardList::setState(const QString& activeId, bool ready) {
@@ -259,37 +265,75 @@ void ProfileCardList::refreshLayout() {
 }
 
 void ProfileCardList::rebuildCards() {
-    using Action = ProfileCardWidget::Action;
-    for (int row=0;row<model_->rowCount();++row) {
-        const QPersistentModelIndex index=model_->index(row,0);
-        auto* card=new ProfileCardWidget;
-        list_->setIndexWidget(index,card);
-        syncCard(index);
-        connect(card,&ProfileCardWidget::actionRequested,this,[this,index,card](Action action) {
-            if (!index.isValid()) return;
-            const auto id=idAt(index);
-            list_->setCurrentIndex(index);
-            switch (action) {
-            case Action::Menu: {
-                auto* button=card->button(action);
-                emitMenuFor(index,button->mapToGlobal(QPoint(0,button->height())));
-                break;
-            }
-            case Action::ReviewUpdate:
-                if (capabilities_.reviewUpdate && index.data(ProfileRowModel::HasCandidate).toBool())
-                    emit reviewUpdateRequested(id);
-                break;
-            case Action::Open:
-                emit openRequested(id);
-                break;
-            case Action::Refresh:
-                if (capabilities_.refresh && writable_ && index.data(ProfileRowModel::CanRefresh).toBool())
-                    emit refreshRequested(id);
-                break;
-            }
-        });
-    }
+    for (int row=0;row<model_->rowCount();++row) createCard(row);
     syncWritability();
+}
+
+void ProfileCardList::createCard(int row) {
+    using Action = ProfileCardWidget::Action;
+    const QPersistentModelIndex index=model_->index(row,0);
+    if (!index.isValid()) return;
+    auto* card=new ProfileCardWidget;
+    list_->setIndexWidget(index,card);
+    syncCard(index);
+    connect(card,&ProfileCardWidget::actionRequested,this,[this,index,card](Action action) {
+        if (!index.isValid()) return;
+        const auto id=idAt(index);
+        list_->setCurrentIndex(index);
+        switch (action) {
+        case Action::Menu: {
+            auto* button=card->button(action);
+            emitMenuFor(index,button->mapToGlobal(QPoint(0,button->height())));
+            break;
+        }
+        case Action::ReviewUpdate:
+            if (capabilities_.reviewUpdate && index.data(ProfileRowModel::HasCandidate).toBool())
+                emit reviewUpdateRequested(id);
+            break;
+        case Action::Open:
+            emit openRequested(id);
+            break;
+        case Action::Refresh:
+            if (capabilities_.refresh && writable_ && index.data(ProfileRowModel::CanRefresh).toBool())
+                emit refreshRequested(id);
+            break;
+        }
+    });
+}
+
+void ProfileCardList::syncRowCount() {
+    if (auto* label=view()->findChild<QLabel*>("emptyState")) label->setVisible(model_->rowCount()==0);
+    emit rowCountChanged(model_->rowCount());
+}
+
+QModelIndex ProfileCardList::indexOfId(const QString& id) const {
+    if (!model_||id.isEmpty()) return {};
+    for (int row=0;row<model_->rowCount();++row) {
+        const auto index=model_->index(row,0);
+        if (idAt(index)==id) return index;
+    }
+    return {};
+}
+
+void ProfileCardList::restoreState(const QString& current,const QStringList& selected,int scroll) {
+    auto* selection=list_?list_->selectionModel():nullptr;
+    if (selection) {
+        if (!current.isEmpty()) {
+            const auto index=indexOfId(current);
+            if (index.isValid()&&selection->currentIndex()!=index)
+                selection->setCurrentIndex(index,QItemSelectionModel::NoUpdate);
+        }
+        // 整表重置（行序变化）后选择会丢；按 id 重建一次。未变化时这个选择是幂等的。
+        if (!selected.isEmpty()) {
+            QItemSelection ranges;
+            for (const auto& id : selected) {
+                const auto index=indexOfId(id);
+                if (index.isValid()) ranges.select(index,index);
+            }
+            if (!ranges.isEmpty()) selection->select(ranges,QItemSelectionModel::ClearAndSelect|QItemSelectionModel::Rows);
+        }
+    }
+    restoreScroll(scroll);
 }
 
 void ProfileCardList::syncCard(const QModelIndex& index) {

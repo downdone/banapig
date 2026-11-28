@@ -21,6 +21,7 @@
 #include "ui/GroupPickerPopup.h"
 #include "ui/PrototypeUi.h"
 #include "ui/ProfileRowModel.h"
+#include "profile/SubscriptionInfo.h"
 #include "ui/ProfileCardWidget.h"
 #include "ui/ProfileCardList.h"
 #include "ui/ProxyProfilesPage.h"
@@ -4696,6 +4697,42 @@ private slots:
         list.view()->verticalScrollBar()->setValue(0);
         list.setProfiles({proxy,local},{});
         QCOMPARE(list.currentId(),QString("proxy-2"));
+
+        // P3-B 增量刷新：同一批稳定 id 只更新行数据，卡片控件不重建，
+        // 当前项、多选、键盘焦点与滚动位置都保留。
+        QVector<Profile> many{proxy,local};
+        for (int index=3;index<=14;++index) {
+            Profile extra=proxy; extra.id=QString("proxy-%1").arg(index); extra.name=QString("订阅 %1").arg(index);
+            many.append(extra);
+        }
+        list.setProfiles(many,{});
+        QCOMPARE(model->rowCount(),14);
+        QCoreApplication::processEvents();
+        list.select("proxy-2");
+        auto* stableCard=list.view()->indexWidget(model->index(1,0));
+        QVERIFY(stableCard);
+        auto* focusedButton=qobject_cast<ProfileCardWidget*>(stableCard)->button(ProfileCardWidget::Action::Menu);
+        QVERIFY(focusedButton);
+        QApplication::setActiveWindow(&list);
+        focusedButton->setFocus(Qt::TabFocusReason);
+        QTRY_VERIFY(focusedButton->hasFocus());
+        list.view()->selectionModel()->select(model->index(1,0),QItemSelectionModel::ClearAndSelect|QItemSelectionModel::Rows);
+        list.view()->verticalScrollBar()->setValue(list.view()->verticalScrollBar()->maximum());
+        QCoreApplication::processEvents();
+        const int keptScroll=list.scrollPosition();
+        QVERIFY2(keptScroll>0,"用例需要可滚动的内容才有意义");
+        QVector<Profile> refreshed=many;
+        const auto usageInfo=SubscriptionInfo::parse("upload=1024; download=2048; total=4096; expire=2000000000");
+        for (auto& item:refreshed) { item.updated="2026-11-28T03:04:05Z"; item.subscriptionInfo=usageInfo; }
+        list.setProfiles(refreshed,{});
+        QCoreApplication::processEvents();
+        QCOMPARE(list.view()->indexWidget(model->index(1,0)),stableCard);
+        QVERIFY2(stableCard->isVisible(),"刷新不应销毁并重建卡片");
+        QCOMPARE(list.currentId(),QString("proxy-2"));
+        QCOMPARE(list.selectedIds(),(QStringList{"proxy-2"}));
+        QVERIFY2(focusedButton->hasFocus(),"刷新后键盘焦点必须留在原卡片上");
+        QCOMPARE(list.scrollPosition(),keptScroll);
+        QVERIFY2(!model->index(1,0).data(ProfileRowModel::UsageText).toString().isEmpty(),"刷新后的数据必须进入卡片");
     }
 
     // W2：代理配置页只显示 mihomo 数据集；WireGuard 配置留在隧道配置页。
@@ -4740,6 +4777,46 @@ private slots:
         QVERIFY(hint->text().contains("YAML"));
         input->clear(); QCoreApplication::processEvents();
         QVERIFY(!submit->isEnabled());
+        // P3-B：代理配置页刷新（profilesChanged）后选中、当前项、键盘焦点与滚动位置保持，
+        // 卡片控件不重建——页面只把新数据集交给共享网格，不需要重新装配。
+        QVector<Profile> moreProfiles=controller.profiles();
+        for (int index=0;index<8;++index) {
+            Profile extra=moreProfiles.first(); extra.id=QString("proxy-extra-%1").arg(index);
+            extra.name=QString("额外订阅 %1").arg(index); extra.updated="2026-11-27T01:00:00Z";
+            moreProfiles.append(extra);
+        }
+        const_cast<QVector<Profile>&>(controller.profiles())=moreProfiles;
+        emit controller.profilesChanged();
+        QCoreApplication::processEvents();
+        auto* cards=mlash::test::requireChild<ProfileCardList>(page,"profileCardGrid");
+        QCOMPARE(list->model()->rowCount(),moreProfiles.size());
+        const auto selectedId=moreProfiles.at(4).id;
+        cards->select(selectedId);
+        QCOMPARE(cards->currentId(),selectedId);
+        const auto row=list->model()->index(4,0);
+        auto* stableCard=list->indexWidget(row);
+        QVERIFY(stableCard);
+        auto* focusedButton=qobject_cast<ProfileCardWidget*>(stableCard)->button(ProfileCardWidget::Action::Menu);
+        QApplication::setActiveWindow(&window);
+        focusedButton->setFocus(Qt::TabFocusReason);
+        QTRY_VERIFY(focusedButton->hasFocus());
+        list->verticalScrollBar()->setValue(list->verticalScrollBar()->maximum());
+        QCoreApplication::processEvents();
+        const int keptScroll=cards->scrollPosition();
+        QVERIFY2(keptScroll>0,"代理配置页需要可滚动的内容才有意义");
+        const auto previousLabel=row.data(ProfileRowModel::UpdatedLabel).toString();
+        auto refreshed=moreProfiles; refreshed[4].updated="2026-11-28T09:08:07Z";
+        const_cast<QVector<Profile>&>(controller.profiles())=refreshed;
+        emit controller.profilesChanged();
+        QCoreApplication::processEvents();
+        QCOMPARE(list->model()->rowCount(),refreshed.size());
+        QCOMPARE(list->indexWidget(list->model()->index(4,0)),stableCard);
+        QCOMPARE(cards->currentId(),selectedId);
+        QCOMPARE(cards->selectedIds(),QStringList{selectedId});
+        QVERIFY2(focusedButton->hasFocus(),"代理配置页刷新后焦点必须留在原卡片上");
+        QCOMPARE(cards->scrollPosition(),keptScroll);
+        QVERIFY2(list->model()->index(4,0).data(ProfileRowModel::UpdatedLabel).toString()!=previousLabel,
+                 "刷新后的数据必须进入卡片");
     }
 
     // W2：隧道配置页只显示 WireGuard 数据集；导入入口只有 .conf 选择与粘贴，
@@ -4792,6 +4869,45 @@ private slots:
         QVERIFY(!menu->findChild<QAction*>("profileRulesAction"));
         for (auto* action:menu->actions()) QVERIFY(!action->text().contains(QStringLiteral("规则")));
         menu->hide();
+        // P3-B：隧道配置页刷新（wireGuardChanged）后同样保留选中/焦点/滚动，卡片不重建。
+        QVector<WireGuardProfile> moreTunnels=controller.wireGuardProfiles();
+        for (int index=0;index<8;++index) {
+            WireGuardProfile extra=first; extra.id=QString("tunnel-extra-%1").arg(index);
+            extra.name=QString("额外隧道 %1").arg(index); extra.updated="2026-11-27T01:00:00Z";
+            moreTunnels.append(extra);
+        }
+        const_cast<QVector<WireGuardProfile>&>(controller.wireGuardProfiles())=moreTunnels;
+        emit controller.wireGuardChanged();
+        QCoreApplication::processEvents();
+        auto* cards=mlash::test::requireChild<ProfileCardList>(page,"profileCardGrid");
+        QCOMPARE(list->model()->rowCount(),moreTunnels.size());
+        const auto selectedId=moreTunnels.at(3).id;
+        cards->select(selectedId);
+        const auto row=list->model()->index(3,0);
+        QCOMPARE(row.data(ProfileRowModel::ProfileId).toString(),selectedId);
+        auto* stableCard=list->indexWidget(row);
+        QVERIFY(stableCard);
+        auto* focusedButton=qobject_cast<ProfileCardWidget*>(stableCard)->button(ProfileCardWidget::Action::Menu);
+        QApplication::setActiveWindow(&window);
+        focusedButton->setFocus(Qt::TabFocusReason);
+        QTRY_VERIFY(focusedButton->hasFocus());
+        list->verticalScrollBar()->setValue(list->verticalScrollBar()->maximum());
+        QCoreApplication::processEvents();
+        const int keptScroll=cards->scrollPosition();
+        QVERIFY2(keptScroll>0,"隧道配置页需要可滚动的内容才有意义");
+        const auto previousLabel=row.data(ProfileRowModel::UpdatedLabel).toString();
+        auto refreshed=moreTunnels; refreshed[3].updated="2026-11-28T09:08:07Z";
+        const_cast<QVector<WireGuardProfile>&>(controller.wireGuardProfiles())=refreshed;
+        emit controller.wireGuardChanged();
+        QCoreApplication::processEvents();
+        QCOMPARE(list->model()->rowCount(),refreshed.size());
+        QCOMPARE(list->indexWidget(list->model()->index(3,0)),stableCard);
+        QCOMPARE(cards->currentId(),selectedId);
+        QCOMPARE(cards->selectedIds(),QStringList{selectedId});
+        QVERIFY2(focusedButton->hasFocus(),"隧道配置页刷新后焦点必须留在原卡片上");
+        QCOMPARE(cards->scrollPosition(),keptScroll);
+        QVERIFY2(list->model()->index(3,0).data(ProfileRowModel::UpdatedLabel).toString()!=previousLabel,
+                 "刷新后的数据必须进入卡片");
     }
 
     // W2 不撤掉旧配置页：view:profiles 仍落在混合两类数据的影子页；
