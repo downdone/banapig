@@ -189,7 +189,7 @@ void AppController::initialize() {
 }
 bool AppController::begin(const QString& operation, bool background, bool allowReadOnly) {
     if ((state_.busy && !profileBatchDispatch_) || state_.exiting || (readOnly_ && !allowReadOnly)) {
-        emit operationFinished(false, readOnly_ ? "状态文件不可用，已进入只读保护；请检查数据目录" : "当前操作尚未结束"); return false;
+        emit operationFinished(false, readOnly_ ? "状态文件不可用，已进入只读保护；请检查数据目录" : "当前操作尚未结束", operationId_); return false;
     }
     cancelTrayTests();
     if (operationId_ != OperationId::MemberSelect) groupDelayTests_.cancel();

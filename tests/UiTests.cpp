@@ -5022,6 +5022,8 @@ private slots:
         claim.arm(OperationId::Unspecified,&context);
         QVERIFY(!claim.onFinished(true,"带归属",OperationId::SettingsApply)); QCOMPARE(calls,1);
         QVERIFY(claim.onFinished(true,"无归属",OperationId::Unspecified)); QCOMPARE(calls,2); QVERIFY(lastOk);
+        // Unspecified 提交无法区分噪声回执与自己的结果：匹配后保持 armed，由调用方 disarm。
+        QVERIFY(claim.active()); claim.disarm();
         // 上下文销毁（对话框关闭/嵌入任务移除）后自动失效。
         auto* temporary=new QObject; claim.arm(OperationId::Backup,temporary); QVERIFY(claim.active());
         delete temporary; QVERIFY(!claim.active()); QVERIFY(!claim.onFinished(true,"销毁后",OperationId::Backup)); QCOMPARE(calls,2);
