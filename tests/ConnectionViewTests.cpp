@@ -10,9 +10,11 @@
 #include <QComboBox>
 #include <QPlainTextEdit>
 #include <QTableWidget>
+#include <QDialog>
 #include <QDialogButtonBox>
 #include <QMessageBox>
 #include <QScopeGuard>
+#include <type_traits>
 #include "ui/ActivityTableModel.h"
 #include "ui/MainWindow.h"
 #include "ui/WidgetStyle.h"
@@ -306,6 +308,82 @@ private slots:
         QVERIFY2(visibleScrollbars<=1,qUtf8Printable(QStringLiteral("抽屉内可见滚动轴 %1 个，应为 0 或 1").arg(visibleScrollbars)));
         QVERIFY(areas.first()->widget()->width()<=areas.first()->viewport()->width());
         QVERIFY(drawer->width()<=window.width());
+        QCOMPARE(platform->writes,0); window.hide();
+    }
+    // P2.6：抽屉里的「断开连接」沿用确认框 + OperationId 回执；取消不发 DELETE，
+    // 确认后以回读快照为准给出成功回执（旧 QDialog 的行为必须原样保留）。
+    void connectionDetailsDisconnectConfirmsAndReportsReadBack() {
+        QTemporaryDir root; auto platform=std::make_shared<ViewPlatform>(); ProfileStore store(root.path(),platform); QVERIFY(store.load().result.ok); Settings settings; settings.startCore=false; Profile p; p.id=newId(); p.name="Fixture"; p.sourceType="file";
+        const auto prepared=store.prepare(p,"proxies: [{name: Leaf, type: http, server: 127.0.0.1, port: 9}]\nproxy-groups: [{name: G, type: select, proxies: [Leaf, DIRECT]}]\nrules: ['MATCH,G']\n",settings,19090,QString(64,'a')); QVERIFY2(prepared.result.ok,qUtf8Printable(prepared.result.error)); auto profile=prepared.profile; profile.active=prepared.version; settings.activeProfile=p.id; QVERIFY(store.save(settings,{profile}).ok);
+        AppController c(root.path(),true,nullptr,platform); QSignalSpy initialized(&c,&AppController::initialized),finished(&c,&AppController::operationFinished); c.initialize(); QTRY_COMPARE(initialized.size(),1);
+        const auto id=newId(); bool deleted=false; int deletes=0; MockHttp server; QVERIFY(listenIsolated(server));
+        server.handler=[&](const QByteArray& request) {
+            if (request.startsWith("DELETE /connections/")) { ++deletes; deleted=true; return HttpResponse{200,"{}"}; }
+            if (request.startsWith("GET /connections ")) return HttpResponse{200,QJsonDocument(QJsonObject{{"connections",deleted?QJsonArray{}:QJsonArray{QJsonObject{{"id",id},{"metadata",QJsonObject{{"host","example.test"}}},{"upload",0},{"download",0}}}},{"uploadTotal",0},{"downloadTotal",0}}).toJson()};
+            return HttpResponse{200,R"({"proxies":{"G":{"all":["Leaf","DIRECT"],"now":"Leaf","type":"Selector"},"Leaf":{"type":"Http"}}})"};
+        };
+        c.findChild<MihomoClient*>()->configure(server.serverPort(),"fixture");
+        auto& state=const_cast<AppState&>(c.state()); state.ready=true; state.core=CoreState::Running; state.activeProfile=p.id; const_cast<QJsonObject&>(c.proxies())={{"G",QJsonObject{{"all",QJsonArray{"Leaf","DIRECT"}},{"now","Leaf"}}},{"Leaf",QJsonObject{{"type","Http"}}}};
+        MainWindow window(&c); window.resize(1200,800); window.show(); window.setPage(4); QTRY_VERIFY(c.connectionsCurrent());
+        auto* table=window.findChild<QTableView*>("connectionsTable"); QVERIFY(table); QTRY_COMPARE(table->model()->rowCount(),1);
+        table->selectRow(0); mlash::test::requireChild<QAction>(&window,"connectionDetailsAction")->trigger();
+        auto* drawer=window.findChild<QFrame*>("nodeDetailsDrawer"); QTRY_VERIFY(drawer&&drawer->isVisible());
+        auto* disconnect=drawer->findChild<QPushButton*>("disconnectConnection"); QVERIFY(disconnect); QTRY_VERIFY(disconnect->isEnabled());
+        // 取消：不写内核、不发回执，按钮保持可用。
+        QTimer::singleShot(0,[] { if (auto* box=qobject_cast<QMessageBox*>(QApplication::activeModalWidget())) box->button(QMessageBox::No)->click(); });
+        QTest::mouseClick(disconnect,Qt::LeftButton);
+        QCOMPARE(deletes,0); QCOMPARE(finished.size(),0); QVERIFY(disconnect->isEnabled());
+        // 确认：DELETE 后回读空快照 → 成功回执 + 快照过期说明；不得再可用。
+        QTimer::singleShot(0,[] { if (auto* box=qobject_cast<QMessageBox*>(QApplication::activeModalWidget())) box->button(QMessageBox::Yes)->click(); });
+        QTest::mouseClick(disconnect,Qt::LeftButton);
+        QTRY_COMPARE(finished.size(),1); QVERIFY2(finished[0][0].toBool(),qUtf8Printable(finished[0][1].toString()));
+        QTRY_COMPARE(deletes,1);
+        auto* hint=drawer->findChild<QLabel*>("drawerHint"); QVERIFY(hint);
+        QTRY_VERIFY(hint->text().contains("连接关闭已回读确认"));
+        QCOMPARE(hint->property("tone").toString(),QString("success"));
+        // 回读快照里已经没有该连接：成功来自实际回读，而不是 DELETE 返回 200。
+        QTRY_COMPARE(table->model()->rowCount(),0);
+        QTRY_VERIFY(!disconnect->isEnabled());
+        QCOMPARE(platform->writes,0); window.hide();
+    }
+    // P2.6 验收：抽屉是唯一 QScrollArea 所有者；19 个字段都在抽屉里，字段与动作按钮
+    // 都不依赖 QDialog 外壳就能完整可见（旧 QDialog 几何断言改写到这里）。
+    void connectionDetailsInspectorHasNoDialogShellAndOneScrollOwner() {
+        QTemporaryDir root; auto platform=std::make_shared<ViewPlatform>(); AppController c(root.path(),true,nullptr,platform); QSignalSpy initialized(&c,&AppController::initialized); c.initialize(); QTRY_COMPARE(initialized.size(),1);
+        // 编译期锁定：Inspector 不再是 QDialog，只是依附抽屉的 QObject。
+        static_assert(!std::is_base_of_v<QDialog,ConnectionDetailsInspector>,"连接详情不得再是 QDialog");
+        static_assert(std::is_base_of_v<QObject,ConnectionDetailsInspector>);
+        const QJsonObject row{{"id",newId()},{"metadata",QJsonObject{{"host","example.test"},{"destinationIP","2001:db8::1"},{"destinationPort",443},{"network","tcp"},{"sourceIP","::1"},{"sourcePort",5555},{"processPath","C:/Apps/browser.exe"}}},{"rule","Domain"},{"rulePayload","example.test"},{"_observed_at","2026-10-17T01:02:03Z"}};
+        MainWindow window(&c); window.resize(1200,800); window.show(); window.setPage(4);
+        auto* table=window.findChild<QTableView*>("connectionsTable"); QVERIFY(table); auto* filter=qobject_cast<QSortFilterProxyModel*>(table->model()); QVERIFY(filter);
+        auto* model=static_cast<ActivityTableModel*>(filter->sourceModel()); QVERIFY(model); model->setRows(QJsonArray{row}); QTRY_COMPARE(table->model()->rowCount(),1);
+        table->selectRow(0); mlash::test::requireChild<QAction>(&window,"connectionDetailsAction")->trigger();
+        auto* drawer=window.findChild<QFrame*>("nodeDetailsDrawer"); QTRY_VERIFY(drawer&&drawer->isVisible()); QTest::qWait(60);
+        // 不是独立窗口，也没有第二层 QDialog 包装。
+        QVERIFY(!drawer->isWindow());
+        QVERIFY(drawer->findChildren<QDialog*>().isEmpty());
+        QVERIFY(!window.findChild<QDialog*>("connectionDetails"));
+        // 19 个键值行、19 个复制动作、4 个分区：字段没有藏在第二个骨架里。
+        QCOMPARE(drawer->findChildren<QLabel*>("drawerKey").size(),19);
+        int fields=0; for (auto* label:drawer->findChildren<QLabel*>()) if (label->objectName().startsWith("connectionField_")) ++fields;
+        QCOMPARE(fields,19);
+        int copies=0; for (auto* button:drawer->findChildren<QToolButton*>()) if (button->objectName().startsWith("copyConnection_")) ++copies;
+        QCOMPARE(copies,19);
+        QCOMPARE(drawer->findChildren<QLabel*>("sectionTitle").size(),4);
+        // 单滚动源：每个字段值向上只有 drawerScroll 一个滚动区域。
+        auto* scroll=drawer->findChild<QScrollArea*>("drawerScroll"); QVERIFY(scroll);
+        for (auto* label:drawer->findChildren<QLabel*>("drawerValue")) {
+            int owners=0;
+            for (QWidget* w=label; w; w=w->parentWidget()) if (qobject_cast<QScrollArea*>(w)) ++owners;
+            QCOMPARE(owners,1);
+        }
+        // 底部动作在抽屉内可见，不靠对话框按钮盒。
+        for (const auto& name:{QString("createConnectionRule"),QString("disconnectConnection")}) {
+            auto* button=drawer->findChild<QPushButton*>(name); QVERIFY(button);
+            QVERIFY(button->isVisible());
+            QVERIFY2(drawer->rect().contains(button->geometry().bottomRight()),qUtf8Printable(name+" 超出抽屉可见区域"));
+            QVERIFY(!qobject_cast<QDialogButtonBox*>(button->parentWidget()));
+        }
         QCOMPARE(platform->writes,0); window.hide();
     }
     void connectionContextMenuKeepsItsOriginalIdentity() {
