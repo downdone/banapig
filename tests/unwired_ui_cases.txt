@@ -3,3 +3,10 @@
 # 每行一个用例名。删掉某行之前，必须先把该用例接到某个 add_test，
 # 或者按 U0.2 的结论退役并删除用例本身。
 # 目标：清空本文件。
+#
+# P3-A（总览只读/错误隔离、连接页、节点页）：新增用例已写好并通过定向运行，
+# 但 CMakeLists.txt 不在本批可改范围内，无法登记 add_test，暂存于此待集成者接线
+# （建议并入 ui_components 或单开 overview_readonly_tests / node_controls_tests）。
+overviewIssuesNoCommands
+overviewCardsKeepTheirOwnErrorSource
+overviewFailureRowsExplainWithoutCommands

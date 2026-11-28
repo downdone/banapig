@@ -336,12 +336,12 @@ private slots:
         emit controller.stateChanged();
         emit controller.proxiesChanged();
         window.navigate(Route{ViewIds::Overview});
-        QVERIFY(window.findChild<QWidget*>("workspaceOverview")->isVisible());
-        QCOMPARE(window.findChild<QLabel*>("overviewProxyProfile")->text(),QString("Dashboard fixture"));
-        QVERIFY(window.findChild<QLabel*>("overviewProxyEndpoint")->text().startsWith("127.0.0.1:"));
-        QCOMPARE(window.findChild<QLabel*>("overviewTunnelProfile")->text(),QString("已保存 1 份"));
-        QCOMPARE(window.findChild<QLabel*>("overviewTunnelRoutes")->text(),QString("未生效"));
-        QCOMPARE(window.findChild<QLabel*>("overviewTunnelHandshake")->text(),QString("—"));
+        QVERIFY(mlash::test::requireChild<QWidget>(&window,"workspaceOverview")->isVisible());
+        QCOMPARE(mlash::test::requireChild<QLabel>(&window,"overviewProxyProfile")->text(),QString("Dashboard fixture"));
+        QVERIFY(mlash::test::requireChild<QLabel>(&window,"overviewProxyEndpoint")->text().startsWith("127.0.0.1:"));
+        QCOMPARE(mlash::test::requireChild<QLabel>(&window,"overviewTunnelProfile")->text(),QString("已保存 1 份"));
+        QCOMPARE(mlash::test::requireChild<QLabel>(&window,"overviewTunnelRoutes")->text(),QString("未生效"));
+        QCOMPARE(mlash::test::requireChild<QLabel>(&window,"overviewTunnelHandshake")->text(),QString("—"));
         QCOMPARE(proxyChoice->property("observedStatus").toString(),QString("运行中"));
         QCOMPARE(tunnelChoice->property("observedStatus").toString(),QString("未连接"));
         QVERIFY(proxyChoice->accessibleName().contains("运行中"));
@@ -414,7 +414,7 @@ private slots:
         // 只有本地代理在运行：两条速率序列独立，直连明确不计入。
         QCOMPARE(proxyRate->text(),QString("—"));
         QCOMPARE(tunnelRate->text(),QString("—"));
-        QCOMPARE(window.findChild<QLabel*>("overviewDirectStatus")->text(),QString("Windows 直连 · 系统选路 · 未统计"));
+        QCOMPARE(mlash::test::requireChild<QLabel>(&window,"overviewDirectStatus")->text(),QString("Windows 直连 · 系统选路 · 未统计"));
         tunnelChoice->click();
         // 切回隧道区恢复该区最后停留的页面（前面停在 Peer 页），不是固定回运行页。
         QCOMPARE(window.currentRoute(),workspaceRoute(WorkspaceArea::Tunnel,WorkspacePage::Members));
