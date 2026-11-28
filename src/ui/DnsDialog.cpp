@@ -34,7 +34,10 @@ DnsDialog::DnsDialog(AppController* controller, const QString& profileId, QWidge
     TaskScrolling::declareEditorOwnsScrolling(this);
     auto* layout=new QVBoxLayout(this); WindowParts::dialogInsets(layout); setMinimumSize(560,400);
     auto* viewRow=new QHBoxLayout; auto* viewTitle=new QLabel("当前 DNS"); viewTitle->setObjectName("dnsViewTitle"); viewRow->addWidget(viewTitle); viewRow->addStretch(); auto* views = WindowParts::button("查看…", WindowParts::ButtonTier::Quiet); views->setObjectName("dnsViews"); viewRow->addWidget(views); layout->addLayout(viewRow);
-    tabs_=new DnsTabs; auto* tabs=tabs_; tabs->setObjectName("dnsTabs"); auto* edit=new QWidget; auto* editLayout=new QVBoxLayout(edit); enabled_=new QCheckBox("自定义 DNS"); enabled_->setObjectName("dnsOverrideEnabled"); enabled_->setChecked(savedEnabled_); editLayout->addWidget(enabled_);
+    tabs_=new DnsTabs; auto* tabs=tabs_; tabs->setObjectName("dnsTabs"); auto* edit=new QWidget; auto* editLayout=new QVBoxLayout(edit); enabled_=new QCheckBox("自定义 DNS"); enabled_->setObjectName("dnsOverrideEnabled"); enabled_->setChecked(savedEnabled_);
+    // 初始焦点落在本对话框唯一的开关上；读屏先听到它，Tab 再进编辑区。
+    enabled_->setAccessibleDescription("关闭时沿用来源 DNS");
+    editLayout->addWidget(enabled_);
     hint_=new QLabel("正在读取当前 DNS…"); hint_->setObjectName("dnsHint"); hint_->setTextFormat(Qt::PlainText); hint_->setWordWrap(true);
     // P5 错误语义色：读取/保存失败时用既有 QSS 状态色（QLabel[cardState][tone]），
     // 与配置卡同一套 token，失败与普通说明可辨。
@@ -43,7 +46,7 @@ DnsDialog::DnsDialog(AppController* controller, const QString& profileId, QWidge
     retry_ = WindowParts::button("重新读取 DNS"); retry_->setObjectName("retryDnsSource"); retry_->hide();
     editLayout->addWidget(retry_,0,Qt::AlignLeft);
     connect(retry_,&QPushButton::clicked,this,&DnsDialog::inspectSource);
-    editor_=new QPlainTextEdit; editor_->setObjectName("dnsOverrideEditor"); editor_->setPlaceholderText("例如：\nenable: true\nnameserver:\n  - https://dns.google/dns-query\n\n直接填写字段，不再包裹 dns 层"); editor_->setPlainText(saved_); fields_=new YamlFormEditor("dns",editor_,this); editLayout->addWidget(fields_,1); inherit_ = WindowParts::button("撤销自定义"); inherit_->setObjectName("resetDnsOverride"); editLayout->addWidget(inherit_,0,Qt::AlignLeft); editLayout->addStretch(1); tabs->addTab(edit,"当前 DNS");
+    editor_=new QPlainTextEdit; editor_->setObjectName("dnsOverrideEditor"); editor_->setAccessibleName("自定义 DNS 内容"); editor_->setPlaceholderText("例如：\nenable: true\nnameserver:\n  - https://dns.google/dns-query\n\n直接填写字段，不再包裹 dns 层"); editor_->setPlainText(saved_); fields_=new YamlFormEditor("dns",editor_,this); editLayout->addWidget(fields_,1); inherit_ = WindowParts::button("撤销自定义"); inherit_->setObjectName("resetDnsOverride"); editLayout->addWidget(inherit_,0,Qt::AlignLeft); editLayout->addStretch(1); tabs->addTab(edit,"当前 DNS");
     auto* editYaml = WindowParts::button(QString(), WindowParts::ButtonTier::Quiet); editYaml->setObjectName("dnsEditMode");
     viewRow->insertWidget(2,editYaml);
     fields_->useModeButton(editYaml);
@@ -51,8 +54,8 @@ DnsDialog::DnsDialog(AppController* controller, const QString& profileId, QWidge
     connect(tabs,&QTabWidget::currentChanged,this,showMode);
     connect(enabled_,&QCheckBox::toggled,this,showMode);
     showMode();
-    source_=new QPlainTextEdit; source_->setObjectName("sourceDnsPreview"); source_->setReadOnly(true); tabs->addTab(source_,"来源 DNS"); effective_=new QPlainTextEdit; effective_->setObjectName("effectiveDnsPreview"); effective_->setReadOnly(true); tabs->addTab(effective_,"已保存配置预览");
-    auto* diagnostic=new QWidget; auto* diagnosticLayout=new QVBoxLayout(diagnostic); auto* row=new QHBoxLayout; name_=new QLineEdit("example.com"); name_->setObjectName("dnsQueryName"); name_->setMaxLength(253); row->addWidget(name_,1); type_=new CompactComboBox; type_->addItems({"A","AAAA"}); row->addWidget(type_); query_ = WindowParts::button("解析"); query_->setObjectName("queryDns"); row->addWidget(query_); diagnosticLayout->addLayout(row); auto* queryNote=new QLabel("使用当前配置进行解析。"); queryNote->setWordWrap(true); diagnosticLayout->addWidget(queryNote); answer_=new QPlainTextEdit; answer_->setObjectName("dnsQueryResult"); answer_->setReadOnly(true); diagnosticLayout->addWidget(answer_,1); tabs->addTab(diagnostic,"解析测试"); tabs->tabBar()->hide(); layout->addWidget(tabs,1);
+    source_=new QPlainTextEdit; source_->setObjectName("sourceDnsPreview"); source_->setAccessibleName("来源 DNS 预览"); source_->setReadOnly(true); tabs->addTab(source_,"来源 DNS"); effective_=new QPlainTextEdit; effective_->setObjectName("effectiveDnsPreview"); effective_->setAccessibleName("已保存配置预览"); effective_->setReadOnly(true); tabs->addTab(effective_,"已保存配置预览");
+    auto* diagnostic=new QWidget; auto* diagnosticLayout=new QVBoxLayout(diagnostic); auto* row=new QHBoxLayout; name_=new QLineEdit("example.com"); name_->setObjectName("dnsQueryName"); name_->setAccessibleName("解析测试域名"); name_->setMaxLength(253); row->addWidget(name_,1); type_=new CompactComboBox; type_->setObjectName("dnsQueryType"); type_->setAccessibleName("解析记录类型"); type_->addItems({"A","AAAA"}); row->addWidget(type_); query_ = WindowParts::button("解析"); query_->setObjectName("queryDns"); row->addWidget(query_); diagnosticLayout->addLayout(row); auto* queryNote=new QLabel("使用当前配置进行解析。"); queryNote->setWordWrap(true); diagnosticLayout->addWidget(queryNote); answer_=new QPlainTextEdit; answer_->setObjectName("dnsQueryResult"); answer_->setAccessibleName("解析结果"); answer_->setReadOnly(true); diagnosticLayout->addWidget(answer_,1); tabs->addTab(diagnostic,"解析测试"); tabs->tabBar()->hide(); layout->addWidget(tabs,1);
     auto* viewMenu=new QMenu(views); viewMenu->setObjectName("dnsViewsMenu"); for (int i=0;i<tabs->count();++i) { auto* action=viewMenu->addAction(tabs->tabText(i)); action->setCheckable(true); action->setChecked(i==0); action->setData(i); connect(action,&QAction::triggered,tabs,[tabs,i] { tabs->setCurrentIndex(i); }); }
     connect(tabs,&QTabWidget::currentChanged,this,[tabs,viewMenu,viewTitle](int index) { viewTitle->setText(tabs->tabText(index)); for (auto* action:viewMenu->actions()) action->setChecked(action->data().toInt()==index); });
     connect(tabs,&QTabWidget::currentChanged,this,[this] { updateActions(); });
@@ -73,7 +76,17 @@ DnsDialog::DnsDialog(AppController* controller, const QString& profileId, QWidge
         }); updateActions();
     });
     inspectSource(); updateActions();
+    // Enter 的默认动作：在解析域名框里回车=点「解析」，而不是触发对话框的保存按钮。
+    connect(name_,&QLineEdit::returnPressed,query_,&QPushButton::click);
     DialogDraftGuard::protect(this,[this] { return enabled_->isChecked()!=savedEnabled_ || editor_->toPlainText()!=saved_ || fields_->unapplied(); },[this] { return saving_; }); ensurePolished(); layout->activate(); resize(640,500);
+}
+void DnsDialog::showEvent(QShowEvent* event) {
+    TaskDialog::showEvent(event);
+    // 初始焦点：对话框打开即落在唯一开关上（Tab 再进编辑区），不是「查看…」这类次要按钮。
+    // 只在首次显示时放置，之后不覆盖用户已经移动过的焦点。
+    if (focusPlaced_) return;
+    focusPlaced_=true;
+    enabled_->setFocus(Qt::OtherFocusReason);
 }
 DnsDialog::~DnsDialog() { if (queryToken_) controller_->cancelDnsQuery(queryToken_); }
 void DnsDialog::inspectSource() {

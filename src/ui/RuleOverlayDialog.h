@@ -3,12 +3,14 @@
 namespace mlash { class AppController; }
 #include "TaskDialog.h"
 
-class QTableWidget; class QLabel; class QTabWidget; class QPushButton;
+class QTableWidget; class QLabel; class QTabWidget; class QPushButton; class QLineEdit;
 namespace mlash {
 class RuleOverlayDialog final : public TaskDialog {
     Q_OBJECT
 public:
     RuleOverlayDialog(AppController* controller, const QString& profileId, QWidget* parent = nullptr,const QJsonObject& draft={});
+protected:
+    void showEvent(QShowEvent* event) override;
 private:
     QTableWidget* editableTable(const QString& name, const QStringList& rules);
     void appendRule(QTableWidget* table, const QString& rule);
@@ -23,6 +25,8 @@ private:
     QStringList savedDisabled_;
     QStringList savedPrepend_, savedAppend_;
     QTableWidget *prepend_, *append_, *source_;
+    QLineEdit* value_ = nullptr;
+    bool focusPlaced_ = false;
     QTabWidget* tabs_;
     QLabel* hint_;
     QPushButton* save_;

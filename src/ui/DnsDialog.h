@@ -14,6 +14,8 @@ public:
     ~DnsDialog() override;
 signals:
     void compactModeChanged();
+protected:
+    void showEvent(QShowEvent* event) override;
 private:
     void updateActions();
     void updateSourceHint();
@@ -23,6 +25,7 @@ private:
     QString id_, saved_, sourceError_;
     QJsonObject expected_;
     bool savedEnabled_ = false, saving_ = false;
+    bool focusPlaced_ = false;
     OperationClaim claim_;
     bool inspected_ = false, observedOverridden_ = false;
     quint64 queryToken_ = 0;

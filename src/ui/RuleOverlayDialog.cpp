@@ -48,9 +48,12 @@ RuleOverlayDialog::RuleOverlayDialog(AppController* controller, const QString& p
     auto* entryTitle = new QLabel("添加规则",entry); entryTitle->setProperty("sectionTitle",true); entryLayout->addWidget(entryTitle);
     auto* form = new QFormLayout; form->setLabelAlignment(Qt::AlignLeft);
     auto* type = new QComboBox(entry); type->setObjectName("newRuleType");
+    type->setAccessibleName("新规则类型");
     type->addItems({"DOMAIN-SUFFIX","DOMAIN","DOMAIN-KEYWORD","PROCESS-NAME","IP-CIDR","GEOIP","RULE-SET"});
     auto* value = new QLineEdit(entry); value->setObjectName("newRuleValue"); value->setPlaceholderText("example.com");
-    auto* target = new QComboBox(entry); target->setObjectName("newRuleTarget"); target->addItem("DIRECT");
+    value->setAccessibleName("规则内容");
+    value_=value;
+    auto* target = new QComboBox(entry); target->setObjectName("newRuleTarget"); target->setAccessibleName("目标策略"); target->addItem("DIRECT");
     form->addRow("规则类型",type); form->addRow("规则内容",value); form->addRow("代理策略",target);
     entryLayout->addLayout(form);
     auto* entryError = new QLabel(entry); entryError->setObjectName("newRuleError"); entryError->setProperty("error",true); entryError->setWordWrap(true); entryError->hide(); entryLayout->addWidget(entryError);
@@ -59,7 +62,7 @@ RuleOverlayDialog::RuleOverlayDialog(AppController* controller, const QString& p
     entryLayout->addWidget(addFirst); entryLayout->addWidget(addLast); entryLayout->addStretch();
     auto* results = new QWidget(body); results->setObjectName("ruleResultsPanel"); results->setMinimumWidth(360);
     auto* resultsLayout = new QVBoxLayout(results); resultsLayout->setContentsMargins(0,0,0,0);
-    auto* search = new QLineEdit(results); search->setObjectName("ruleSearch"); search->setPlaceholderText("搜索规则"); resultsLayout->addWidget(search);
+    auto* search = new QLineEdit(results); search->setObjectName("ruleSearch"); search->setPlaceholderText("搜索规则"); search->setAccessibleName("搜索规则"); resultsLayout->addWidget(search);
     tabs_ = new QTabWidget; tabs_->setObjectName("ruleOverlayTabs"); prepend_ = editableTable("prependRulesTable",initial); source_ = new QTableWidget(0,3); source_->setVerticalScrollMode(QAbstractItemView::ScrollPerPixel); source_->setObjectName("sourceRulesTable"); source_->setHorizontalHeaderLabels({"保留","来源规则","状态"}); source_->verticalHeader()->hide(); source_->setEditTriggers(QAbstractItemView::NoEditTriggers); source_->setColumnWidth(0,50); source_->setColumnWidth(2,95); source_->horizontalHeader()->setSectionResizeMode(1,QHeaderView::Stretch); append_ = editableTable("appendRulesTable",profile.appendRules);
     tabs_->addTab(prepend_,"优先规则"); tabs_->addTab(source_,"订阅原规则"); tabs_->addTab(append_,"追加规则"); resultsLayout->addWidget(tabs_,1);
     providerDefinitions_=new QTableWidget(0,4); providerDefinitions_->setVerticalScrollMode(QAbstractItemView::ScrollPerPixel); providerDefinitions_->setObjectName("ruleProviderDefinitions"); providerDefinitions_->setHorizontalHeaderLabels({"规则集名称","声明","行为 / 格式","已显示引用"}); providerDefinitions_->setEditTriggers(QAbstractItemView::NoEditTriggers); providerDefinitions_->setSelectionBehavior(QAbstractItemView::SelectRows); providerDefinitions_->setSelectionMode(QAbstractItemView::SingleSelection); providerDefinitions_->verticalHeader()->hide(); providerDefinitions_->horizontalHeader()->setSectionResizeMode(0,QHeaderView::Stretch); providerDefinitions_->setColumnWidth(1,105); providerDefinitions_->setColumnWidth(2,145); providerDefinitions_->setColumnWidth(3,90); providerDefinitions_->setShowGrid(false); tabs_->addTab(providerDefinitions_,"规则集声明");
@@ -78,6 +81,11 @@ RuleOverlayDialog::RuleOverlayDialog(AppController* controller, const QString& p
     auto* actions = new QDialogButtonBox(QDialogButtonBox::Save|QDialogButtonBox::Cancel); save_ = actions->button(QDialogButtonBox::Save); save_->setText("保存规则"); save_->setObjectName("saveRuleOverlay"); save_->setEnabled(false); actions->button(QDialogButtonBox::Cancel)->setText("取消"); layout->addWidget(actions);
     mutations_ = {prepend_,source_,append_,add,remove,up,down,save_,addFirst,addLast};
     mutations_.append(providerDefinitions_); mutations_.append(providerActions_);
+    // 键盘契约：只有「保存规则」是 Enter 默认动作；行内按钮在 QDialog 里默认 autoDefault，
+    // 焦点在表格/下拉时回车会误触删除/上移。输入框里的回车另显式绑到「添加前置规则」。
+    for (auto* control:mutations_) if (auto* button=qobject_cast<QPushButton*>(control)) button->setAutoDefault(false);
+    save_->setAutoDefault(true);
+    connect(value,&QLineEdit::returnPressed,addFirst,&QPushButton::click);
     for (auto* control:mutations_) control->setEnabled(false);
     const auto selected = [this] { return tabs_->currentIndex() == 0 ? prepend_ : tabs_->currentIndex() == 2 ? append_ : nullptr; };
     const auto appendFromForm=[this,type,value,target,entryError](QTableWidget* table,int tab) {
@@ -126,6 +134,13 @@ RuleOverlayDialog::RuleOverlayDialog(AppController* controller, const QString& p
         guard->loaded_=true; for (auto* control:guard->mutations_) control->setEnabled(true); guard->rebuildProviderDefinitions(); filterRules(); guard->updateSave();
     });
     DialogDraftGuard::protect(this,[this] { if (!loaded_) return false; QSet<QString> disabled,original(savedDisabled_.begin(),savedDisabled_.end()); for (int row=0;row<source_->rowCount();++row) if (source_->item(row,0)->checkState()==Qt::Unchecked) disabled.insert(source_->item(row,1)->text()); return rules(prepend_)!=savedPrepend_ || rules(append_)!=savedAppend_ || disabled!=original || providerEdits_!=savedProviderEdits_; },[this] { return saving_; });
+}
+void RuleOverlayDialog::showEvent(QShowEvent* event) {
+    TaskDialog::showEvent(event);
+    // 初始焦点：打开即可输入规则内容，Tab 再依次到类型/策略/列表；不覆盖用户之后移动的焦点。
+    if (focusPlaced_) return;
+    focusPlaced_=true;
+    value_->setFocus(Qt::OtherFocusReason);
 }
 void RuleOverlayDialog::rebuildProviderDefinitions() {
     auto effective=sourceProviderDefinitions_; for (auto it=providerEdits_.begin();it!=providerEdits_.end();++it) { if (it.value().isNull()) effective.remove(it.key()); else effective[it.key()]=it.value(); } providers_=effective.keys();

@@ -124,6 +124,8 @@ void ProxyConnectionsPage::buildUi() {
     table_->setSortingEnabled(true);
     table_->sortByColumn(-1, Qt::AscendingOrder);
     content->addWidget(table_, 1);
+    // 初始焦点：进入本页时焦点落到列表（方向键选行、Enter 看详情），不落在底栏按钮上。
+    setFocusProxy(table_);
 
     options_ = new ConnectionOptions(controller_, table_, &filter_, search_, nullptr);
     tools->addWidget(options_);

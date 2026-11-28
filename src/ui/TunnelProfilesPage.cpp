@@ -38,6 +38,7 @@ TunnelProfilesPage::TunnelProfilesPage(AppController* controller, QWidget* paren
     row->addWidget(hint,1);
     browse_ = new QToolButton(importRow);
     browse_->setAccessibleName(QStringLiteral("选择 WireGuard CONF 文件"));
+    browse_->setAccessibleDescription(QStringLiteral("打开文件选择器，导入 .conf 或粘贴配置"));
     browse_->setObjectName("tunnelProfileBrowse");
     browse_->setProperty("quiet",true);
     browse_->setProperty("importKinds",QStringLiteral("conf"));
@@ -49,6 +50,7 @@ TunnelProfilesPage::TunnelProfilesPage(AppController* controller, QWidget* paren
     paste_ = WindowParts::button(QStringLiteral("粘贴配置…"),WindowParts::ButtonTier::Secondary);
     paste_->setObjectName("tunnelProfilePaste");
     paste_->setAccessibleName(QStringLiteral("粘贴 WireGuard 配置"));
+    paste_->setAccessibleDescription(QStringLiteral("从剪贴板读取完整的 .conf 文本并预览"));
     row->addWidget(paste_);
     layout->addWidget(importRow);
 

@@ -423,11 +423,31 @@ private slots:
         QCOMPARE(details->findChild<QLabel*>("drawerTitle")->text(),QString("连接详情"));
         const auto screenshot=qEnvironmentVariable("MLASH_UI_SCREENSHOTS"); if (!screenshot.isEmpty()) { QDir().mkpath(screenshot); QTest::qWait(40); QVERIFY(window.grab().save(screenshot+"/connection-inspector-page.png")); window.resize(1440,900); QTest::qWait(40); QVERIFY(window.grab().save(screenshot+"/connection-inspector-side.png")); }
         details->findChild<QAction*>("connectionRule_DOMAIN")->trigger(); QPointer<RuleOverlayDialog> overlay=window.findChild<RuleOverlayDialog*>(); QVERIFY(overlay); auto* rules=overlay->findChild<QTableWidget*>("prependRulesTable"); QCOMPARE(rules->rowCount(),1); QCOMPARE(rules->item(0,1)->text(),QString("example.test")); QCOMPARE(rules->item(0,2)->text(),QString("G")); QVERIFY(overlay->findChild<QLabel*>("ruleDraftOrigin")->text().contains("快照"));
-        // P5 命名/归属：标题是「对象 · 归属」，且与唯一的入口文案（编辑分流规则…）同名，不再叫「规则编辑」。
-        QVERIFY2(overlay->windowTitle().startsWith(QStringLiteral("分流规则 · ")),qUtf8Printable(overlay->windowTitle()));
-        QVERIFY(overlay->accessibleName().startsWith(QStringLiteral("分流规则"))); QTRY_VERIFY(!overlay->findChild<QLabel*>("ruleOverlayHint")->text().contains("正在"));
         // Reject dirty child through the real discard guard, never save or mutate the parent draft.
-        QTimer::singleShot(0,[] { if (auto* box=qobject_cast<QMessageBox*>(QApplication::activeModalWidget())) box->button(QMessageBox::Yes)->click(); }); overlay->close(); QTRY_VERIFY(overlay.isNull()); QCOMPARE(c.profiles()[0].customRules,QStringList{}); QCOMPARE(c.profiles()[0].active,prepared.version); QCOMPARE(finished.size(),0); for (const auto& request:server.requests) QVERIFY(request.startsWith("GET ")); QCOMPARE(platform->writes,0); window.hide();
+        QTimer::singleShot(0,[] { if (auto* box=qobject_cast<QMessageBox*>(QApplication::activeModalWidget())) box->button(QMessageBox::Yes)->click(); }); overlay->close();
+        QTRY_VERIFY(overlay.isNull()); QCOMPARE(c.profiles()[0].customRules,QStringList{}); QCOMPARE(c.profiles()[0].active,prepared.version); QCOMPARE(finished.size(),0); for (const auto& request:server.requests) QVERIFY(request.startsWith("GET ")); QCOMPARE(platform->writes,0); window.hide();
+        // P5 键盘/a11y：独立窗口形态下断言初始焦点、Enter 默认动作与可访问名
+        // （嵌入任务的焦点由 TaskWorkspace 决定，不在本用例覆盖）。
+        {
+            RuleOverlayDialog standalone(&c,p.id);
+            standalone.show(); standalone.activateWindow(); QApplication::setActiveWindow(&standalone);
+            auto* editor=standalone.findChild<QLineEdit*>("newRuleValue"); QVERIFY(editor);
+            QTRY_VERIFY(editor->hasFocus());
+            QVERIFY(!standalone.findChild<QComboBox*>("newRuleType")->accessibleName().isEmpty());
+            QVERIFY(!standalone.findChild<QComboBox*>("newRuleTarget")->accessibleName().isEmpty());
+            QVERIFY(!standalone.findChild<QLineEdit*>("ruleSearch")->accessibleName().isEmpty());
+            auto* addProviderButton=standalone.findChild<QPushButton*>("addRuleProvider"); QVERIFY(addProviderButton);
+            QVERIFY2(!addProviderButton->isVisible(),"隐藏的规则集动作不得出现在当前视图（也不进 Tab 链）");
+            QVERIFY2(standalone.windowTitle().startsWith(QStringLiteral("分流规则 · ")),qUtf8Printable(standalone.windowTitle()));
+            auto* table=standalone.findChild<QTableWidget*>("prependRulesTable"); QVERIFY(table);
+            QTRY_VERIFY(!standalone.findChild<QLabel*>("ruleOverlayHint")->text().contains("正在"));
+            const int before=table->rowCount();
+            editor->setText("enter.test");
+            QTest::keyClick(editor,Qt::Key_Return);
+            QCoreApplication::processEvents();
+            QCOMPARE(table->rowCount(),before+1);
+            QVERIFY(editor->text().isEmpty());
+        }
     }
     void optionalColumnsAndLegacyPreferences() {
         QTemporaryDir root; auto platform=std::make_shared<ViewPlatform>(); ProfileStore store(root.path(),platform); QVERIFY(store.load().result.ok);

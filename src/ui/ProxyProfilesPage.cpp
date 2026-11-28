@@ -77,12 +77,14 @@ ProxyProfilesPage::ProxyProfilesPage(AppController* controller, QWidget* parent)
     importInput_ = new ProxyImportInput(field);
     importInput_->setObjectName("proxyProfileImportInput");
     importInput_->setAccessibleName("订阅地址或 YAML 文件路径");
+    importInput_->setAccessibleDescription("粘贴订阅 URL 或 YAML 路径后按 Enter 导入");
     importInput_->setMaxLength(4096);
     importInput_->setClearButtonEnabled(true);
     importInput_->setAcceptDrops(false);
     fieldRow->addWidget(importInput_,1);
     browse_ = new QToolButton(field);
     browse_->setAccessibleName(QStringLiteral("选择 YAML 文件"));
+    browse_->setAccessibleDescription(QStringLiteral("打开文件选择器，路径会预填到导入框"));
     browse_->setObjectName("proxyProfileBrowse");
     browse_->setProperty("quiet",true);
     browse_->setProperty("importKinds",QStringLiteral("url,yaml"));
@@ -101,6 +103,7 @@ ProxyProfilesPage::ProxyProfilesPage(AppController* controller, QWidget* parent)
     advanced_ = WindowParts::button(QStringLiteral("高级"));
     advanced_->setObjectName("importSubscription");
     advanced_->setAccessibleName(QStringLiteral("高级新增配置"));
+    advanced_->setAccessibleDescription(QStringLiteral("打开高级新增，可手动选择订阅、YAML 或 WireGuard"));
     advanced_->setLayoutDirection(Qt::RightToLeft);
     advanced_->setIconSize(QSize(design::ShadowrocketStyle::icons.small,design::ShadowrocketStyle::icons.small));
     advanced_->setIcon(UiIcons::icon(UiIcons::Glyph::ChevronRight,UiTheme::Secondary));
