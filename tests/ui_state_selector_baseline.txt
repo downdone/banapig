@@ -3,10 +3,10 @@
 # 格式：`容器|选择器|种类(ownership/hidden)|理由`
 # 只登记存量问题：新出现的"选择器不属于该容器页面"或"控件永久隐藏却当可见状态"
 # 必须修代码/改矩阵，不能加基线绕过。迁移后条目会自然失配，脚本提示删除。
-
+#
 # P3-A 已修：连接页底栏「断开选中」不再是创建即 hide 的控件，改为常驻可见（无选中时禁用），
 # 详情/复制详情改由右键菜单与 Enter 提供，原来的 hidden 基线条目已收缩删除。
-
-# settings:hotkeys 的 failed 格引用了规则编辑器的 newRuleError（定义在 RuleOverlayDialog.cpp），
-# 属复制错误：快捷键失败应指向 HotkeysDialog 自己的失败标记。待 P2 随设置页收敛修正。
-settings:hotkeys|newRuleError|ownership|快捷键任务的 failed 格引用了规则编辑器选择器，待 P2 修正
+#
+# P6 已修：settings:hotkeys 的 failed 格原引用规则编辑器的 newRuleError（跨页复制错误），
+# 现改为快捷键对话框自己的 hotkeyHint（显示录制中/校验失败/注册冲突/已启用计数）。
+# 基线当前为空：不允许再登记任何归属或隐藏问题。

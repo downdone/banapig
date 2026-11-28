@@ -45,7 +45,7 @@
 | `settings:backup` | impl:localBackupHint | N/A:同左 | N/A:同左 | impl:localBackupDialog | impl:remoteBackupHint | N/A:同左 | impl:restorePrerequisite | N/A:同左 | impl:settingsDraftHint | impl:restoreLocalBackup |
 | `settings:tun` | N/A:设置任务复用设置页 | N/A:同左 | N/A:同左 | impl:tunServiceDetails | impl:retryTunCleanup | N/A:同左 | impl:settingsTunRow | N/A:同左 | impl:tunEnabledDraft | impl:tunStrictRoute |
 | `settings:about` | N/A:设置任务复用设置页 | N/A:同左 | N/A:同左 | impl:aboutTask | N/A:同左 | N/A:同左 | N/A:同左 | impl:appUpdateDialog | N/A:同左 | N/A:只读展示 |
-| `settings:hotkeys` | impl:hotkeyScroll | N/A:同左 | N/A:同左 | impl:hotkeyScroll | impl:newRuleError | N/A:同左 | N/A:同左 | N/A:同左 | impl:settingsDraftHint | impl:hotkeyScroll |
+| `settings:hotkeys` | impl:hotkeyScroll | N/A:同左 | N/A:同左 | impl:hotkeyScroll | impl:hotkeyHint | N/A:同左 | N/A:同左 | N/A:同左 | impl:settingsDraftHint | impl:hotkeyScroll |
 | `profile:source` | N/A:任务页无空态 | N/A:任务页无筛选 | N/A:任务页无加载态 | impl:profileEditSource | impl:profileEditName | N/A:任务页无取消 | N/A:任务页无权限态 | impl:profileAutoUpdate | impl:profileEditName | impl:profileUpdateHours |
 | `profile:versions` | N/A:任务页无空态 | N/A:任务页无筛选 | N/A:任务页无加载态 | impl:profileChangesDialog | impl:versionChangesDetails | N/A:任务页无取消 | N/A:任务页无权限态 | impl:reloadComparedVersion | N/A:任务页无草稿 | impl:profilePolicyDialog |
 | `profile:nodes` | N/A:任务页无空态 | N/A:该容器没有独立的无匹配标记 | N/A:任务页无加载态 | impl:proxyEditorTabs | impl:proxyEntryFeedback | N/A:任务页无取消 | N/A:任务页无权限态 | impl:proxyReadStatus | impl:proxyEditScope | impl:addProxyEntry |
