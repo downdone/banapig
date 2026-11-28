@@ -55,6 +55,17 @@ private slots:
         QTRY_VERIFY(dialog->findChild<QPushButton*>("disableUrlProtocol")->isEnabled()); QCOMPARE(platform->associations,1);
         dialog->reject(); QTRY_VERIFY(dialog.isNull()); QCOMPARE(platform->writes,0);
     }
+    // P1 收口：begin() 的只读拒绝也必须携带命令自己的 OperationId，
+    // 否则对话框拿到无归属结果仍无法判断是不是自己的提交。
+    void beginRefusalCarriesOperationId() {
+        QTemporaryDir data; auto platform=std::make_shared<ProtocolPlatform>(); QVERIFY(writeAtomic(data.path()+"/state.dat","damaged-index").ok);
+        AppController c(data.path(),true,nullptr,platform); QSignalSpy init(&c,&AppController::initialized),finished(&c,&AppController::operationFinished); c.initialize(); QTRY_COMPARE(init.size(),1);
+        QVERIFY(c.state().readOnly);
+        c.setUrlProtocol(true);
+        QCOMPARE(finished.size(),1); QVERIFY(!finished[0][0].toBool());
+        QCOMPARE(qvariant_cast<OperationId>(finished[0][2]),OperationId::ProtocolSettings);
+        QCOMPARE(platform->associations,0);
+    }
 };
 QTEST_MAIN(ProtocolTests)
 #include "ProtocolTests.moc"

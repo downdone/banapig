@@ -242,6 +242,29 @@ private slots:
         QCOMPARE(TrayController::appearance(state),QString("tun-rule")); QVERIFY(TrayController::statusTooltip(state,Settings()).contains("TUN"));
         QSignalSpy exit(&c,&AppController::exitReady); c.requestExit(); QTRY_COMPARE(exit.size(),1); QCOMPARE(platform->writes,0);
     }
+// P1 收口：对话框提交带具名归属后，注入的无关 Unspecified 回执不得被误认。
+    void dialogIgnoresUnspecifiedReceipt() {
+        QTemporaryDir data; auto platform=std::make_shared<TunPlatform>(); AppController c(data.path(),true,nullptr,platform);
+        QSignalSpy initialized(&c,&AppController::initialized); c.initialize(); QTRY_COMPARE(initialized.size(),1);
+        QPointer<TunDialog> dialog=new TunDialog(&c); dialog->show();
+        QTRY_VERIFY(dialog->findChild<QLabel*>("tunServiceStatus")->text().contains("权限服务"));
+        dialog->findChild<QPushButton*>("tunAdvancedToggle")->click();
+        dialog->findChild<QSpinBox*>("tunMtu")->setValue(1400);
+        auto* apply=dialog->findChild<QPushButton*>("applyTunOptions");
+        QTRY_VERIFY(apply->isEnabled());
+        platform->failState=true;
+        QSignalSpy finished(&c,&AppController::operationFinished);
+        apply->click();
+        emit c.operationFinished(true,"无归属噪声",OperationId::Unspecified);
+        // 噪声不是本次提交的结果：仍在等待，hint 不显示"操作完成"。
+        QVERIFY(dialog);
+        QVERIFY(!apply->isEnabled());
+        QVERIFY(dialog->findChild<QLabel*>("secondaryText")->text().isEmpty());
+        QTRY_COMPARE(finished.size(),2);
+        QVERIFY(!finished.last()[0].toBool());
+        QTRY_VERIFY(dialog->findChild<QLabel*>("secondaryText")->text().contains("injected save failure"));
+        dialog->close(); QTRY_VERIFY(dialog.isNull()); QCOMPARE(platform->writes,0);
+    }
 };
 QTEST_MAIN(TunTests)
 #include "TunTests.moc"

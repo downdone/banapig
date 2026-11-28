@@ -123,6 +123,27 @@ private slots:
         controller.activateProfile(p.id); QTRY_COMPARE_WITH_TIMEOUT(finished.size(),6,15000); QVERIFY2(finished.last()[0].toBool(),qUtf8Printable(finished.last()[1].toString())); QCOMPARE(network->requests,count); QVERIFY(controller.state().ready);
         QSignalSpy exited(&controller,&AppController::exitReady); controller.requestExit(); QTRY_COMPARE_WITH_TIMEOUT(exited.size(),1,10000); QCOMPARE(platform->writes,0);
     }
+    // P1 收口：策略对话框提交带具名归属后，无关 Unspecified 回执不得被误认。
+    void providerPolicyDialogIgnoresUnspecifiedReceipt() {
+        QTemporaryDir data; auto platform=std::make_shared<ProviderPlatform>(); ProfileStore store(data.path(),platform); QVERIFY(store.load().result.ok); auto p=seed(store); QVERIFY(store.save(settings(),{p}).ok);
+        AppController controller(data.path(),true,nullptr,platform); QSignalSpy initialized(&controller,&AppController::initialized); controller.initialize(); QTRY_COMPARE(initialized.size(),1);
+        const QString providerId="providers/0123456789abcdef01234567.cache"; const QJsonObject row{{"id",providerId},{"name","Sites"},{"policy",QJsonObject{}}};
+        QPointer<ProviderPolicyDialog> dialog=new ProviderPolicyDialog(&controller,p.id,row); dialog->show();
+        dialog->findChild<QCheckBox*>("automaticProviderUpdate")->setChecked(true);
+        auto* save=dialog->findChild<QPushButton*>("saveProviderPolicy"); QTRY_VERIFY(save->isEnabled());
+        QSignalSpy finished(&controller,&AppController::operationFinished);
+        save->click();
+        emit controller.operationFinished(true,"无归属噪声",OperationId::Unspecified);
+        QVERIFY(dialog);                                   // 噪声不关闭对话框
+        QVERIFY(!save->isEnabled());                       // 仍处于提交等待
+        QTRY_COMPARE(finished.size(),2);                   // 噪声 + 本次真实结果
+        QVERIFY(!finished.last()[0].toBool());
+        QVERIFY(dialog);
+        // 真实失败被本次提交认领并写进窗口提示；噪声没有抢走 pending。
+        QTRY_VERIFY(!dialog->findChild<QLabel*>("providerPolicyHint")->text().isEmpty());
+        QVERIFY(dialog->findChild<QLabel*>("providerPolicyHint")->text() != QString("无归属噪声"));
+        dialog->close(); QTRY_VERIFY(dialog.isNull()); QCOMPARE(platform->writes,0);
+    }
 };
 QTEST_MAIN(ProviderEditsTests)
 #include "ProviderEditsTests.moc"
