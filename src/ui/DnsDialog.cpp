@@ -30,7 +30,7 @@ public:
 DnsDialog::DnsDialog(AppController* controller, const QString& profileId, QWidget* parent) : TaskDialog(parent), controller_(controller), id_(profileId) {
     Profile profile; for (const auto& item : controller_->profiles()) if (item.id==id_) profile=item; saved_=profile.dnsOverride; savedEnabled_=profile.dnsOverrideEnabled; expected_={{"yaml",profile.dnsOverride},{"enabled",profile.dnsOverrideEnabled},{"candidate",profile.candidate},{"active",profile.active}};
     setAttribute(Qt::WA_DeleteOnClose); setObjectName("dnsDialog"); setWindowTitle("DNS · "+profile.name); resize(640,460);
-    setProperty("editorOwnsScrolling",true);
+    TaskScrolling::declareEditorOwnsScrolling(this);
     auto* layout=new QVBoxLayout(this); WindowParts::dialogInsets(layout); setMinimumSize(560,400);
     auto* viewRow=new QHBoxLayout; auto* viewTitle=new QLabel("当前 DNS"); viewTitle->setObjectName("dnsViewTitle"); viewRow->addWidget(viewTitle); viewRow->addStretch(); auto* views = WindowParts::button("查看…", WindowParts::ButtonTier::Quiet); views->setObjectName("dnsViews"); viewRow->addWidget(views); layout->addLayout(viewRow);
     tabs_=new DnsTabs; auto* tabs=tabs_; tabs->setObjectName("dnsTabs"); auto* edit=new QWidget; auto* editLayout=new QVBoxLayout(edit); enabled_=new QCheckBox("自定义 DNS"); enabled_->setObjectName("dnsOverrideEnabled"); enabled_->setChecked(savedEnabled_); editLayout->addWidget(enabled_);

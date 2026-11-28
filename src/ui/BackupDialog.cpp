@@ -22,19 +22,12 @@
 #include <QVBoxLayout>
 
 namespace mlash {
-namespace {
-class BackupViewport final : public QScrollArea {
-public:
-    BackupViewport() { setMaximumHeight(240); }
-    QSize sizeHint() const override { return {480,maximumHeight()}; }
-    QSize minimumSizeHint() const override { return {160,80}; }
-    bool hasHeightForWidth() const override { return false; }
-    int heightForWidth(int) const override { return -1; }
-};
-}
 BackupDialog::BackupDialog(AppController* controller, bool restore, QWidget* parent) : TaskDialog(parent), controller_(controller), restore_(restore) {
     setAttribute(Qt::WA_DeleteOnClose); setObjectName("backupDialog"); setWindowTitle(restore ? "恢复本地备份" : "创建本地备份"); resize(520, 390);
-    auto* outer=new QVBoxLayout(this); WindowParts::dialogInsets(outer);  auto* scroll=new BackupViewport; scroll->setObjectName("backupScroll"); scroll->setWidgetResizable(true); scroll->setFrameShape(QFrame::NoFrame); scroll->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff); auto* body=new QWidget;
+    // 备份窗自管滚动：唯一的滚动源是 backupScroll，任务工作区不再外包 taskScroll。
+    // 高度按可用高度分配，不再有 240/360 像素上限。
+    TaskScrolling::declareEditorOwnsScrolling(this);
+    auto* outer=new QVBoxLayout(this); WindowParts::dialogInsets(outer);  auto* scroll=new QScrollArea; scroll->setObjectName("backupScroll"); scroll->setWidgetResizable(true); scroll->setFrameShape(QFrame::NoFrame); scroll->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff); auto* body=new QWidget;
     auto* bodyLayout=new QVBoxLayout(body);
     bodyLayout->setContentsMargins(0,0,0,0);
     bodyLayout->setSizeConstraint(QLayout::SetMinimumSize);
@@ -127,7 +120,6 @@ void BackupDialog::updateActions() {
     const bool stopped=state.core==CoreState::Stopped&&state.proxy!=ProxyState::Owned;
     const bool previewed=restore_&&!digest_.isEmpty();
     if (restore_) {
-        findChild<QScrollArea*>("backupScroll")->setMaximumHeight(previewed?360:240);
         findChild<QWidget*>("restorePrerequisite")->setVisible(!stopped);
         contents_->setVisible(previewed);
         settings_->setVisible(previewed);

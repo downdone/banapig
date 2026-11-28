@@ -19,6 +19,12 @@
 #include <QApplication>
 #include <QKeyEvent>
 namespace mlash {
+void TaskScrolling::declareEditorOwnsScrolling(QWidget* editor) {
+    if (editor) editor->setProperty(OwnerProperty, true);
+}
+bool TaskScrolling::editorOwnsScrolling(const QWidget* editor) {
+    return editor && editor->property(OwnerProperty).toBool();
+}
 void presentTaskDialog(QDialog* dialog) {
     for (auto* parent=dialog->parentWidget();parent;parent=parent->parentWidget()) {
         if (auto* workspace=dynamic_cast<TaskWorkspace*>(parent)) { workspace->mount(dialog); return; }
@@ -137,12 +143,18 @@ void TaskWorkspace::mount(QWidget* editor,const QString& requestedKey,const QStr
             dialog->setModal(false);
             connect(dialog,&QDialog::finished,this,[this,key] { removeEditor(key); });
         }
-        editor->setMinimumSize(0,0); editor->setMaximumWidth(960); editor->setSizePolicy(QSizePolicy::Ignored,QSizePolicy::Preferred);
+        editor->setMinimumSize(0,0);
+        // 编辑器可用最大宽度仍受工作区约束，但已声明的更窄上限（例如更新窗的自然宽度）
+        // 必须被保留，否则嵌入后会被拉到 960 DIP。
+        if (editor->maximumWidth()>960) editor->setMaximumWidth(960);
+        editor->setSizePolicy(QSizePolicy::Ignored,QSizePolicy::Preferred);
         if (editor->layout()) editor->layout()->setSizeConstraint(QLayout::SetNoConstraint);
         center->addWidget(editor,1);
         center->addStretch(0);
         QWidget* surface=canvas;
-        if (!editor->property("editorOwnsScrolling").toBool()) {
+        // 契约：声明了 editorOwnsScrolling 的编辑器自己填满可用高度；未声明者在这里
+        // 获得唯一的外层滚动源。mount 不允许“已声明却又被包一层”的双源。
+        if (!TaskScrolling::editorOwnsScrolling(editor)) {
             auto* scroll=new QScrollArea; scroll->setFrameShape(QFrame::NoFrame); scroll->setObjectName("taskScroll");
             scroll->setWidgetResizable(true); scroll->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
             scroll->setWidget(canvas);

@@ -21,13 +21,6 @@
 #include <QTimer>
 namespace mlash {
 namespace {
-class HotkeyViewport final : public QScrollArea {
-public:
-    QSize sizeHint() const override { return {480,240}; }
-    QSize minimumSizeHint() const override { return {160,80}; }
-    bool hasHeightForWidth() const override { return false; }
-    int heightForWidth(int) const override { return -1; }
-};
 class CaptureEdit final : public QLineEdit {
     QPointer<AppController> controller_;
     quint64 token_=0;
@@ -61,9 +54,11 @@ protected:
 }
 HotkeysDialog::HotkeysDialog(AppController* controller,QWidget* parent):TaskDialog(parent) {
     setAttribute(Qt::WA_DeleteOnClose); setObjectName("hotkeysDialog"); setWindowTitle("全局快捷键"); resize(620,440); setMinimumSize(480,340);
+    // 自管滚动：快捷键窗唯一的滚动源是 hotkeyScroll；高度按可用高度分配，不写死 240。
+    TaskScrolling::declareEditorOwnsScrolling(this);
     const auto expected=controller->settings().hotkeys; auto* layout=new QVBoxLayout(this); WindowParts::dialogInsets(layout); 
     layout->addWidget(contextNote("录制组合键，或留空停用。","留空关闭，支持手填或录制单组合。至少包含Ctrl或Alt，可加Shift和字母、数字、F键（F12/Win保留）。网络动作须空闲且状态允许；不自动接管外部代理或安装TUN服务。重载只使用运行版，模式按该版配置初始化。"));
-    auto* scroll=new HotkeyViewport; scroll->setObjectName("hotkeyScroll"); scroll->setWidgetResizable(true); scroll->setFrameShape(QFrame::NoFrame); auto* body=new QWidget; auto* fields=new QVBoxLayout(body); fields->setContentsMargins(0,0,0,0); QFormLayout* form=nullptr; bool previousNetwork=true;
+    auto* scroll=new QScrollArea; scroll->setObjectName("hotkeyScroll"); scroll->setWidgetResizable(true); scroll->setFrameShape(QFrame::NoFrame); scroll->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff); auto* body=new QWidget; auto* fields=new QVBoxLayout(body); fields->setContentsMargins(0,0,0,0); QFormLayout* form=nullptr; bool previousNetwork=true;
     QMap<QString,CaptureEdit*> inputs; QMap<QString,QLabel*> observed; QList<QPushButton*> records;
     for (const auto& action:hotkeyActions()) {
         if (!form||action.network!=previousNetwork) { auto* label=new QLabel(action.network?"网络动作":"打开界面"); label->setObjectName("sectionTitle"); fields->addWidget(label); form=new QFormLayout; form->setFieldGrowthPolicy(QFormLayout::AllNonFixedFieldsGrow); fields->addLayout(form); previousNetwork=action.network; }

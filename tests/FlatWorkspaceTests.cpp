@@ -17,6 +17,10 @@
 #include "ui/CoreUpdateDialog.h"
 #include "ui/ProxyBypassDialog.h"
 #include "ui/BackupDialog.h"
+#include "ui/LocalBackupDialog.h"
+#include "ui/RemoteBackupDialog.h"
+#include "ui/HotkeysDialog.h"
+#include "ui/DnsDialog.h"
 #include "ui/OutboundDialog.h"
 #include "app/OutboundDiagnostics.h"
 #include "ui/UiTheme.h"
@@ -335,6 +339,65 @@ private slots:
             auto* back=workspace->findChild<QPushButton*>("taskBack"); QVERIFY(back); back->click(); QCoreApplication::processEvents();
         }
         QSignalSpy exited(&controller,&AppController::exitReady); controller.requestExit(); QTRY_COMPARE(exited.size(),1);
+    }
+    // P4.1：滚动所有权显式化。自管滚动的编辑器声明 editorOwnsScrolling，任务工作区
+    // 不再外包 taskScroll；未声明者恰好只有一个外层滚动源。备份/更新/DNS/快捷键等
+    // 不得再出现双层滚动，也不得用固定像素上限代替可用高度。
+    void scrollingOwnershipIsDeclaredAndNeverNested() {
+        QTemporaryDir root; auto platform=std::make_shared<WorkspacePlatform>();
+        AppController controller(root.path(),true,nullptr,platform);
+        QSignalSpy initialized(&controller,&AppController::initialized); controller.initialize(); QTRY_COMPARE(initialized.size(),1);
+        const auto countScrolling=[](QWidget* host,int& visibleBars,int& areas) {
+            visibleBars=0; areas=0;
+            for (auto* scroll:host->findChildren<QScrollArea*>()) {
+                ++areas;
+                if (scroll->isVisible()&&scroll->verticalScrollBar()->isVisible()) ++visibleBars;
+            }
+        };
+        TaskWorkspace workspace; workspace.resize(840,560); workspace.show();
+        QVERIFY(workspace.configure("settings","维护与数据",{},[] {}));
+        struct EditorCase { QString key; std::function<QWidget*()> create; };
+        const QList<EditorCase> cases{
+            {QStringLiteral("backup-create"),[&] { return static_cast<QWidget*>(new BackupDialog(&controller,false)); }},
+            {QStringLiteral("backup-local"),[&] { return static_cast<QWidget*>(new LocalBackupDialog(&controller)); }},
+            {QStringLiteral("backup-remote"),[&] { return static_cast<QWidget*>(new RemoteBackupDialog(&controller)); }},
+            {QStringLiteral("hotkeys"),[&] { return static_cast<QWidget*>(new HotkeysDialog(&controller)); }},
+            {QStringLiteral("core-update"),[&] { return static_cast<QWidget*>(new CoreUpdateDialog(&controller)); }},
+            {QStringLiteral("dns"),[&] { return static_cast<QWidget*>(new DnsDialog(&controller,QStringLiteral("missing-profile"))); }},
+        };
+        for (const auto& item:cases) {
+            UiTheme::setPreferences("dark",120);
+            QWidget* editor=item.create(); QVERIFY(editor);
+            workspace.mount(editor,item.key,item.key); QTest::qWait(40);
+            QVERIFY2(TaskScrolling::editorOwnsScrolling(editor),qPrintable(item.key+QStringLiteral(" 未声明滚动所有权")));
+            for (auto* parent=editor->parentWidget();parent;parent=parent->parentWidget())
+                QVERIFY2(parent->objectName()!=QStringLiteral("taskScroll"),qPrintable(item.key+QStringLiteral(" 被外层再包一层滚动")));
+            int visible=0,areas=0; countScrolling(editor,visible,areas);
+            QVERIFY2(visible<=1,qPrintable(QStringLiteral("%1 可见垂直滚动条 %2 条（共 %3 个滚动区）").arg(item.key).arg(visible).arg(areas)));
+            if (auto* scroll=editor->findChild<QScrollArea*>("backupScroll")) QVERIFY2(scroll->maximumHeight()>1000,"备份滚动区仍受固定像素上限");
+            if (auto* scroll=editor->findChild<QScrollArea*>("hotkeyScroll")) QVERIFY2(scroll->maximumHeight()>1000,"快捷键滚动区仍受固定像素上限");
+            if (auto* history=editor->findChild<QTableWidget*>("coreHistory")) QVERIFY2(history->maximumHeight()!=112,"内核历史仍保留 112 硬上限");
+            editor->close(); QCoreApplication::sendPostedEvents(nullptr,QEvent::DeferredDelete); QTest::qWait(10);
+        }
+        // 按可用高度伸缩：同一编辑器在更高窗口里获得更高的滚动视口，而不是停在 240。
+        QWidget* backup=new BackupDialog(&controller,false);
+        workspace.mount(backup,QStringLiteral("backup-stretch"),QStringLiteral("本地备份")); QTest::qWait(40);
+        auto* stretchScroll=backup->findChild<QScrollArea*>("backupScroll"); QVERIFY(stretchScroll);
+        const int narrow=stretchScroll->height();
+        workspace.resize(1440,900); QTest::qWait(40);
+        QVERIFY2(stretchScroll->height()>narrow,qPrintable(QStringLiteral("backupScroll %1 → %2").arg(narrow).arg(stretchScroll->height())));
+        backup->close(); QCoreApplication::sendPostedEvents(nullptr,QEvent::DeferredDelete); QTest::qWait(10);
+        // 未声明者：工作区提供唯一滚动源，编辑器自身不再含滚动区。
+        QPointer<TaskDialog> plain=new TaskDialog; plain->setObjectName("plainEditor");
+        workspace.mount(plain,QStringLiteral("plain"),QStringLiteral("普通任务")); QTest::qWait(20);
+        QVERIFY(!TaskScrolling::editorOwnsScrolling(plain));
+        bool wrapped=false;
+        for (auto* parent=plain->parentWidget();parent;parent=parent->parentWidget())
+            if (parent->objectName()==QStringLiteral("taskScroll")) wrapped=true;
+        QVERIFY(wrapped);
+        QVERIFY(plain->findChildren<QScrollArea*>().isEmpty());
+        plain->close(); QCoreApplication::sendPostedEvents(nullptr,QEvent::DeferredDelete);
+        UiTheme::setPreferences("system",100);
     }
     void profileContentAndInspectorKeepShellGeometry() {
         QTemporaryDir root; auto platform=std::make_shared<WorkspacePlatform>(); ProfileStore store(root.path(),platform); QVERIFY(store.load().result.ok);
