@@ -63,17 +63,19 @@ LocalBackupDialog::LocalBackupDialog(AppController* controller,QWidget* parent)
     hint_=new QLabel; hint_->setObjectName("localBackupHint"); hint_->setTextFormat(Qt::PlainText); hint_->setWordWrap(true); layout->addWidget(hint_);
     auto* buttons=new QDialogButtonBox(QDialogButtonBox::Close); buttons->button(QDialogButtonBox::Close)->setText("关闭"); outer->addWidget(buttons);
     connect(buttons,&QDialogButtonBox::rejected,this,&QDialog::reject);
-    const auto saveConfig=[this](const QJsonObject& config) { saving_=true; updateActions(); controller_->updateLocalBackupConfig(config,saved_); };
+    const auto saveConfig=[this](const QJsonObject& config) { saving_=true; claim_.arm(OperationId::Unspecified,this); updateActions(); controller_->updateLocalBackupConfig(config,saved_); };
     connect(save_,&QPushButton::clicked,this,[this,saveConfig] { saveConfig(draft()); });
     connect(clear_,&QPushButton::clicked,this,[this,saveConfig] { if (QMessageBox::question(this,"停用本地备份","停止计划并清除本机保存的备份密码？已有快照保留，恢复时仍需原密码。",QMessageBox::Yes|QMessageBox::No,QMessageBox::No)==QMessageBox::Yes) saveConfig({}); });
-    connect(run_,&QPushButton::clicked,this,[this] { working_=true; updateActions(); controller_->startLocalBackup(); });
+    connect(run_,&QPushButton::clicked,this,[this] { working_=true; claim_.arm(OperationId::Backup,this); updateActions(); controller_->startLocalBackup(); });
     connect(refresh_,&QPushButton::clicked,this,&LocalBackupDialog::refresh);
     connect(directory,&QPushButton::clicked,this,[this] { QDesktopServices::openUrl(QUrl::fromLocalFile(controller_->dataRoot()+"/backups/local")); });
     connect(restore_,&QPushButton::clicked,this,[this] {
         const auto row=files_->currentRow(); if (row<0) return;
         auto* dialog=new BackupDialog(controller_,true,this); dialog->setBackupPath(files_->item(row,0)->data(Qt::UserRole).toString()); presentTaskDialog(dialog);
     });
-    connect(controller_,&AppController::operationFinished,this,[this](bool ok,const QString& message) {
+    connect(this,&QDialog::finished,this,[this] { claim_.disarm(); });
+    connect(controller_,&AppController::operationFinished,this,[this](bool ok,const QString& message,OperationId id) {
+        if (!claim_.onFinished(ok,message,id)) return;
         if (!saving_&&!working_) return;
         const bool saving=saving_; saving_=working_=false; hint_->setText(message);
         if (ok&&saving) {

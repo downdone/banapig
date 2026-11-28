@@ -2,6 +2,7 @@
 #include "domain/Types.h"
 namespace mlash { class AppController; }
 #include "TaskDialog.h"
+#include "OperationClaim.h"
 
 class QCheckBox; class QPlainTextEdit; class QLineEdit; class QComboBox; class QPushButton; class QLabel; class QTabWidget;
 namespace mlash {
@@ -21,6 +22,7 @@ private:
     QString id_, saved_, sourceError_;
     QJsonObject expected_;
     bool savedEnabled_ = false, saving_ = false;
+    OperationClaim claim_;
     bool inspected_ = false, observedOverridden_ = false;
     quint64 queryToken_ = 0;
     QCheckBox* enabled_;

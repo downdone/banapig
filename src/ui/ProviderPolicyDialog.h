@@ -1,5 +1,6 @@
 #pragma once
 #include "TaskDialog.h"
+#include "OperationClaim.h"
 #include "domain/Types.h"
 namespace mlash { class AppController; }
 namespace mlash {
@@ -9,5 +10,6 @@ public:
     void reject() override;
 private:
     std::shared_ptr<bool> pending_=std::make_shared<bool>(false);
+    OperationClaim claim_;
 };
 }

@@ -2,6 +2,7 @@
 #include "domain/Types.h"
 namespace mlash { class AppController; }
 #include "TaskDialog.h"
+#include "OperationClaim.h"
 class QTableWidget; class QLabel; class QPushButton; class QComboBox;
 namespace mlash {
 class GeoDataDialog final : public TaskDialog {
@@ -16,6 +17,7 @@ private:
     QLabel* hint_;
     QPushButton *refresh_,*update_,*import_;
     QComboBox* file_;
+    OperationClaim claim_;
     bool loading_=false,writing_=false;
 };
 }

@@ -2,6 +2,7 @@
 #include "domain/Types.h"
 namespace mlash { class AppController; }
 #include "TaskDialog.h"
+#include "OperationClaim.h"
 class QCheckBox; class QSpinBox; class QLineEdit; class QPushButton; class QLabel; class QTableWidget;
 namespace mlash {
 class LocalBackupDialog final : public TaskDialog {
@@ -15,6 +16,7 @@ private:
     AppController* controller_;
     QJsonObject saved_,displayed_;
     bool saving_=false,working_=false,listing_=false;
+    OperationClaim claim_;
     QCheckBox *enabled_,*before_;
     QSpinBox *hours_,*retain_;
     QLineEdit *password_,*confirm_;

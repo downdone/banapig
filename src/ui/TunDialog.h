@@ -2,6 +2,7 @@
 #include "domain/Types.h"
 namespace mlash { class AppController; }
 #include "TaskDialog.h"
+#include "OperationClaim.h"
 class QLabel; class QPushButton; class QComboBox; class QCheckBox; class QPlainTextEdit; class QSpinBox;
 namespace mlash {
 class TunDialog final : public TaskDialog {
@@ -21,6 +22,7 @@ private:
     QCheckBox *enabled_,*strict_,*dnsHijack_;
     QPushButton *install_,*remove_,*refresh_,*apply_,*repair_,*cleanup_,*wireGuardCleanup_;
     Settings initial_;
+    OperationClaim claim_;
     QJsonObject service_;
     bool installed_=false,known_=false,loading_=false,waiting_=false,applyingOptions_=false,cleaning_=false;
 };

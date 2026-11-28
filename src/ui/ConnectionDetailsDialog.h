@@ -2,6 +2,7 @@
 #include "domain/Types.h"
 namespace mlash { class AppController; }
 #include "TaskDialog.h"
+#include "OperationClaim.h"
 class QComboBox; class QLabel; class QPushButton; class QToolButton;
 namespace mlash {
 class ConnectionDetailsDialog final : public TaskDialog {
@@ -23,6 +24,7 @@ private:
     QLabel* hint_;
     QPushButton *locate_,*rule_,*disconnect_;
     QList<QToolButton*> copies_;
+    OperationClaim claim_;
     bool disconnecting_=false;
     quint64 generation_=0;
 };

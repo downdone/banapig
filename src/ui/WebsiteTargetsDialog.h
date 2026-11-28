@@ -3,6 +3,7 @@
 #include "domain/WebsiteTargets.h"
 namespace mlash { class AppController; }
 #include "TaskDialog.h"
+#include "OperationClaim.h"
 
 class QTableWidget; class QLabel;
 namespace mlash {
@@ -18,6 +19,7 @@ private:
     QTableWidget* table_;
     QLabel* hint_;
     bool saving_ = false;
+    OperationClaim claim_;
     QList<QWidget*> mutations_;
 };
 }

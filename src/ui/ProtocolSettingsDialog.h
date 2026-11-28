@@ -2,6 +2,7 @@
 #include "domain/Types.h"
 namespace mlash { class AppController; }
 #include "TaskDialog.h"
+#include "OperationClaim.h"
 class QLabel; class QPushButton;
 namespace mlash {
 class ProtocolSettingsDialog final:public TaskDialog {
@@ -10,6 +11,6 @@ public:
     ProtocolSettingsDialog(AppController* controller,QWidget* parent=nullptr);
 private:
     void refresh(const QString& feedback={});
-    AppController* controller_; QLabel* status_; QPushButton *enable_,*disable_; bool saving_=false,reading_=false;
+    AppController* controller_; QLabel* status_; QPushButton *enable_,*disable_; OperationClaim claim_; bool saving_=false,reading_=false;
 };
 }

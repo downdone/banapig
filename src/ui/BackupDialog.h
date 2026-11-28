@@ -2,6 +2,7 @@
 #include "domain/Types.h"
 namespace mlash { class AppController; }
 #include "TaskDialog.h"
+#include "OperationClaim.h"
 
 class QListWidget; class QLineEdit; class QCheckBox; class QLabel; class QPushButton; class QPlainTextEdit;
 namespace mlash {
@@ -15,6 +16,7 @@ private:
     AppController* controller_;
     bool restore_, previewing_ = false, submitted_ = false;
     bool stopping_ = false;
+    OperationClaim claim_;
     QString digest_;
     QLineEdit *path_, *password_, *confirm_;
     QCheckBox *profiles_, *settings_;

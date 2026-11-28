@@ -79,7 +79,7 @@ BackupDialog::BackupDialog(AppController* controller, bool restore, QWidget* par
     outer->addStretch(0);
     connect(actions, &QDialogButtonBox::rejected, this, &QDialog::reject);
     connect(stopCore_,&QPushButton::clicked,this,[this] {
-        stopping_=true; updateActions();
+        stopping_=true; claim_.arm(OperationId::CoreStop,this); updateActions();
         controller_->stopCore();
     });
     connect(browse, &QPushButton::clicked, this, [this] { const auto path = restore_ ? QFileDialog::getOpenFileName(this,"选择备份",{},"Mlash 备份 (*.mlashbackup)") : QFileDialog::getSaveFileName(this,"保存备份","Mlash-"+QDateTime::currentDateTime().toString("yyyyMMdd-HHmmss")+".mlashbackup","Mlash 备份 (*.mlashbackup)"); if (!path.isEmpty()) path_->setText(path); });
@@ -89,6 +89,7 @@ BackupDialog::BackupDialog(AppController* controller, bool restore, QWidget* par
         updateActions();
     });
     connect(controller_,&AppController::stateChanged,this,[this] { updateActions(); });
+    connect(this,&QDialog::finished,this,[this] { claim_.disarm(); });
     connect(preview_,&QPushButton::clicked,this,[this] {
         previewing_ = true; updateActions(); const QPointer<BackupDialog> guard(this);
         controller_->previewBackup(path_->text(),password_->text(),[guard](Result result) {
@@ -100,10 +101,11 @@ BackupDialog::BackupDialog(AppController* controller, bool restore, QWidget* par
     });
     connect(submit_,&QPushButton::clicked,this,[this] {
         if (!restore_ && QFileInfo::exists(path_->text()) && QMessageBox::question(this,"覆盖备份","替换现有备份文件？",QMessageBox::Yes|QMessageBox::No,QMessageBox::No)!=QMessageBox::Yes) return;
-        submitted_ = true; updateActions();
+        submitted_ = true; claim_.arm(restore_?OperationId::Restore:OperationId::Unspecified,this); updateActions();
         if (restore_) { QJsonArray selected; for (int i=0;i<selection_->count();++i) if (selection_->item(i)->checkState()==Qt::Checked) selected.append(i); controller_->restoreBackup(path_->text(),password_->text(),digest_,settings_->isChecked(),selected); } else controller_->exportBackup(path_->text(),password_->text(),profiles_->isChecked());
     });
-    connect(controller_,&AppController::operationFinished,this,[this](bool ok,const QString& message) {
+    connect(controller_,&AppController::operationFinished,this,[this](bool ok,const QString& message,OperationId id) {
+        if (!claim_.onFinished(ok,message,id)) return;
         if (controller_->state().busy) return;
         if (stopping_) {
             stopping_=false;
