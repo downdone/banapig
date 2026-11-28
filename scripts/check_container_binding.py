@@ -281,10 +281,11 @@ def check(root: Path, pending_path: Path | None = None) -> tuple[list[str], int,
         file, container, _kind = key.split("#")
         problems.append(f"{file}: {container} 绑定的是裸 QWidget 占位页，须换成页面类或加入 PENDING 基线")
     stale = [key for key in baseline if key not in bare]
-    if pending_path is None:
-        for key in stale:
-            print(f"PENDING 基线可收缩：{key} 已不再出现，请从 tests/container_binding_pending.txt 删除",
-                  file=sys.stderr)
+    for key in stale:
+        # 棘轮硬校验：条目消失后基线必须收缩，不能留在文件里冒充"仍有存量"。
+        problems.append(
+            f"PENDING 基线条目已失效：{key} 已不再出现，请从 tests/container_binding_pending.txt 删除"
+            "（基线只减不增）")
     unbound = sorted(name for name in known
                      if name not in bound and name not in ROUTE_ONLY and name not in retired)
     return problems, len(unbound), len(bare) - len(unknown)
@@ -405,8 +406,14 @@ def self_test() -> int:
         return 1
     src.write_text(valid_body(), encoding="utf-8")
     problems, _, _ = check(root, baseline)
-    if problems:
-        print(f"self-test: 恢复后仍有问题：{problems}", file=sys.stderr)
+    # 占位页消失后基线必须收缩：条目还在就是硬失败。
+    if not any("基线" in item and "只减不增" in item for item in problems):
+        print(f"self-test: 未拦下失效的 PENDING 基线：{problems}", file=sys.stderr)
+        return 1
+    baseline.unlink()
+    problems, unbound, baselined = check(root, baseline)
+    if problems or unbound or baselined:
+        print(f"self-test: 收缩基线后仍未变绿：{problems}", file=sys.stderr)
         return 1
     print("Container binding self-test: OK")
     return 0

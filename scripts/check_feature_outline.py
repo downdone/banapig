@@ -77,6 +77,17 @@ def retired_row_findings(rows: list[tuple[str, str]],
         problems.append(f"{code}: 功能映射到{kind}")
     return problems, hits
 
+
+def stale_baseline(pending: dict[str, str], hits: list[str]) -> list[str]:
+    """基线只减不增：映射已消失的条目必须从基线删除。
+
+    保留失效条目会让基线看起来"仍有存量"，棘轮从此形同虚设；因此这是硬失败，
+    不是提示。迁移完成后由实施者删除条目，脚本不允许悄悄放行。
+    """
+    return [f"PENDING 基线条目已失效：{key} 已不再映射到旧容器，"
+            f"请从 tests/feature_outline_pending.txt 删除（基线只减不增）"
+            for key in pending if key not in hits]
+
 # 已登记但尚未被功能引用的容器。每条必须说明去向。
 # G1 已把 U40 的 32 条任务并入主容器映射，对应条目在合并时逐条删除。
 # 剩余两类：结构性父容器（由下属页签/任务承载），以及 U40 清单未收录的隧道工作区。
@@ -268,6 +279,16 @@ def self_test() -> int:
     if problems or hits != ["F-1|view:profiles"]:
         print(f"self-test: 待迁移基线未生效：{problems}", file=sys.stderr)
         return 1
+
+    # 基线只减不增：映射消失后条目必须删除；无基线时不得误报。
+    stale = stale_baseline({"F-1|data:logs": "W3 退役待迁移", "F-9|data:logs": "已迁移"},
+                           ["F-1|data:logs"])
+    if len(stale) != 1 or "F-9" not in stale[0] or "只减不增" not in stale[0]:
+        print(f"self-test: 未拦下失效的 PENDING 基线：{stale}", file=sys.stderr)
+        return 1
+    if stale_baseline({}, ["F-2|data:logs"]):
+        print("self-test: 无基线时误判失效条目", file=sys.stderr)
+        return 1
     print("Feature outline self-test: OK")
     return 0
 
@@ -286,12 +307,9 @@ def main() -> int:
         VIEW_IDS.read_text(encoding="utf-8", errors="replace"),
         pending=pending,
     )
+    problems.extend(stale_baseline(pending, pending_hits))
     for problem in problems:
         print(problem, file=sys.stderr)
-    stale = [key for key in pending if key not in pending_hits]
-    for key in stale:
-        print(f"PENDING 基线可收缩：{key} 已不再映射到旧容器，请从 tests/feature_outline_pending.txt 删除",
-              file=sys.stderr)
     print(f"Feature outline: {'OK' if not problems else f'{len(problems)} problems'}"
           f"（{len(pending_hits)} 行旧映射在 PENDING 基线）")
     return 1 if problems else 0

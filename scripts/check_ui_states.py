@@ -150,6 +150,22 @@ def load_pending(path: Path) -> dict[str, str]:
     return entries
 
 
+def numeric_baseline(path: Path) -> int:
+    """读取待评审计数基线；文件缺失或为空按 0。"""
+    if not path.is_file():
+        return 0
+    text = path.read_text(encoding="utf-8").strip()
+    return int(text) if text else 0
+
+
+def summary(pending: int, baseline_number: int, baselined: int, findings: int) -> str:
+    """门禁摘要必须报告真实基线值，不能写死 0（否则基线漂移无法从输出发现）。"""
+    return (f"UI state matrix: {len(CONTAINERS)} 容器 × {len(STATES)} 态，"
+            f"{pending} 格待评审（基线 {baseline_number} 待评审），"
+            f"{baselined} 项选择器归属/隐藏问题（基线），"
+            f"{findings} findings")
+
+
 def hidden_selectors(root: Path) -> set[tuple[str, str, str]]:
     """返回"创建后永久隐藏"的（文件, 选择器, 变量）。
 
@@ -264,18 +280,20 @@ def check(root: Path, matrix: Path | None = None, pending_path: Path | None = No
     for container in sorted(extra):
         problems.append(f"矩阵有未登记的容器行：{container}")
 
-    baseline_number = 0
-    if pending_path.is_file():
-        text = pending_path.read_text(encoding="utf-8").strip()
-        baseline_number = int(text) if text else 0
+    baseline_number = numeric_baseline(pending_path)
     if pending > baseline_number:
         problems.append(f"待评审格从 {baseline_number} 增到 {pending}，只能减少")
+    elif pending < baseline_number:
+        # 棘轮硬校验：计数下降后基线必须收缩，运行 --write-baseline 落盘。
+        problems.append(f"待评审格从 {baseline_number} 降到 {pending}，基线可收缩；"
+                        f"请运行 python scripts/check_ui_states.py --write-baseline")
 
     if selector_baseline is not None and selector_baseline.is_file():
         stale = [key for key in baseline if key not in legacy]
         for key in stale:
-            print(f"PENDING 基线可收缩：{key} 已不再出现，请从 tests/ui_state_selector_baseline.txt 删除",
-                  file=sys.stderr)
+            # 条目已失效却留在基线里，会让"仍有存量"变成假事实：必须删除。
+            problems.append(f"PENDING 基线条目已失效：{key} 已不再出现，"
+                            f"请从 tests/ui_state_selector_baseline.txt 删除（基线只减不增）")
     return problems, pending, len(legacy)
 
 
@@ -283,9 +301,7 @@ def run(root: Path) -> int:
     problems, pending, baselined = check(root)
     for line in problems:
         print(line, file=sys.stderr)
-    print(f"UI state matrix: {len(CONTAINERS)} 容器 × {len(STATES)} 态，"
-          f"{pending} 格待评审（基线 0 待评审），{baselined} 项选择器归属/隐藏问题（基线），"
-          f"{len(problems)} findings")
+    print(summary(pending, numeric_baseline(PENDING_BASELINE), baselined, len(problems)))
     return 1 if problems else 0
 
 
@@ -397,6 +413,37 @@ def self_test() -> int:
                            {k: v for k, v in page_sources.items() if k != "tray:menu"}, set())
     if not any("未声明所属页面" in item for item in problems):
         print(f"self-test: 未发现未声明所属页面的容器：{problems}", file=sys.stderr)
+        return 1
+
+    # 待评审计数棘轮：增长必须失败；下降后基线必须收缩（硬校验）。
+    numeric.write_text("0\n", encoding="utf-8")
+    matrix.write_text("\n".join(lines).replace("| N/A:自检 |", "| N/A:待评审 |", 1) + "\n",
+                      encoding="utf-8")
+    problems, pending, _ = run_check()
+    if pending != 1 or not any("只能减少" in item for item in problems):
+        print(f"self-test: 未拦下待评审计数增长：{problems} pending={pending}", file=sys.stderr)
+        return 1
+    numeric.write_text("2\n", encoding="utf-8")
+    matrix.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    problems, pending, _ = run_check()
+    if pending or not any("基线可收缩" in item for item in problems):
+        print(f"self-test: 未要求收缩计数基线：{problems}", file=sys.stderr)
+        return 1
+    numeric.write_text("0\n", encoding="utf-8")
+    # 摘要必须输出真实基线值，而不是写死 0。
+    if "基线 3 待评审" not in summary(0, 3, 0, 0):
+        print("self-test: 摘要未报告真实基线", file=sys.stderr)
+        return 1
+    # 选择器基线里的失效条目必须硬失败，而不是只打印提示。
+    selector_base.write_text("view:home|homeVisible|ownership|已迁移\n", encoding="utf-8")
+    problems, _, _ = run_check()
+    if not any("已失效" in item and "只减不增" in item for item in problems):
+        print(f"self-test: 未拦下失效的选择器基线：{problems}", file=sys.stderr)
+        return 1
+    selector_base.unlink()
+    problems, _, _ = run_check()
+    if problems:
+        print(f"self-test: 清理基线后仍未变绿：{problems}", file=sys.stderr)
         return 1
     print("UI state matrix self-test: OK")
     return 0
