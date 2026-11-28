@@ -1,0 +1,9 @@
+# 容器绑定 PENDING 基线（P1.4a 棘轮：只减不增）
+#
+# 格式：`文件#ContainerIds::常量#种类|原因`
+# 只登记"确认是占位/裸控件、但迁移不在本切片"的存量绑定。
+# 新增占位绑定（pagePlaceholder、匿名 QWidget、无法静态确认的对象）一律硬失败，
+# 不能靠加基线绕过；这里只收"裸 QWidget 但有 objectName"的占位页。
+# 迁移后条目会自然失配，脚本提示从本文件删除。
+
+src/ui/MainWindow.cpp#ContainerIds::TunnelPeers#bare|占位视图：内联 QWidget + tunnelPeersPage，待 P2.4 换成独立页面类

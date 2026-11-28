@@ -39,6 +39,19 @@ ROUTE_STATES = SETTINGS_TASKS + WORKSPACE_STATES
 
 NON_UI = ["infra"]
 
+# 退役容器的标识值（W3）：标识仍在 ContainerIds.h 登记（旧路由键与"不可寻址"
+# 回归断言按名字引用），但不再绑定控件，也不得再被功能映射引用。
+# 两个门禁共同从这里取退役集合，避免各自维护一份名单而出现"一边退役一边绿"。
+RETIRED_VALUES = [
+    "view:data", "data:traffic", "data:connections", "data:tests", "data:logs",
+]
+
+# 旧键别名/影子页：尚未退役，但功能映射须在 P2.4 迁到独立页面；迁移完成前
+# 新映射到这些容器同样报错（P1.4a 的 PENDING 棘轮只保留存量）。
+PENDING_MIGRATION_VALUES = [
+    "view:profiles",  # P2.4：影子配置页退役后仅作旧键别名
+]
+
 # 说明：设置任务复用设置页、只按字段集过滤行；工作区 Run/Members 是同一视图的锚点。
 # 二者都不产生独立控件，因此不进入绑定门禁，但仍作为"屏幕"出现在状态矩阵里。
 SCREEN_ROWS = WIDGET_CONTAINERS + SETTINGS_TASKS + WORKSPACE_STATES
