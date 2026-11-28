@@ -6,6 +6,9 @@
   2. 容器标识必须来自 `src/ui/ContainerIds.h` 的登记值，或显式写 `infra`（非界面能力）。
   3. 每个登记容器要么被至少一个功能引用，要么列入 RESERVED 并写明原因。两侧都不占的容器视为孤儿。
   4. RESERVED 中的容器一旦被功能引用，必须从 RESERVED 删除。
+  5. 功能不得映射到 RETIRED 容器（view:data / data:*，W3 已退役），也不得新映射到
+     待迁移旧容器（view:profiles，P2.4 后只作旧键别名）。存量旧映射登记在
+     `tests/feature_outline_pending.txt`（PENDING 棘轮：只减不增）。
 
 用法：
   python scripts/check_feature_outline.py
@@ -23,12 +26,56 @@ ROOT = Path(__file__).resolve().parents[1]
 REGISTRY = ROOT / "src" / "ui" / "ContainerIds.h"
 VIEW_IDS = ROOT / "src" / "ui" / "ViewIds.h"
 OUTLINE = ROOT / "docs" / "requirements-traceability.md"
+PENDING_BASELINE = ROOT / "tests" / "feature_outline_pending.txt"
 
 CONSTANT = re.compile(r'inline\s+constexpr\s+char\s+(\w+)\[\]\s*=\s*"([^"]+)"\s*;')
 ROW = re.compile(r"^\|\s*(F-[A-Z0-9-]+)\s*\|\s*`?([a-z:_-]+)`?\s*\|", re.MULTILINE)
 FEATURE_ROW = re.compile(r"^\|\s*(F-[A-Z0-9-]+)\s*\|", re.MULTILINE)
 VIEW = re.compile(r"^inline\s+constexpr\s+int\s+(\w+)\s*=\s*(-?\d+)\s*;", re.MULTILINE)
 DATA_TAB = re.compile(r"enum\s+class\s+DataTab\s*\{([^}]*)\}")
+
+import container_taxonomy as taxonomy
+
+# 退役容器的标识值：W3 起 Data 视图与四个页签不再有独立控件（ADR 0063）。
+RETIRED_VALUES = set(taxonomy.RETIRED_VALUES)
+# 待迁移旧容器：尚未退役，但映射须在 P2.4 迁走；迁移前新映射同样报错。
+PENDING_MIGRATION_VALUES = set(taxonomy.PENDING_MIGRATION_VALUES)
+
+
+def load_pending(path: Path) -> dict[str, str]:
+    """读取旧映射 PENDING 基线：`功能号|容器|原因`。"""
+    if not path.is_file():
+        return {}
+    entries: dict[str, str] = {}
+    for line in path.read_text(encoding="utf-8", errors="replace").splitlines():
+        line = line.strip()
+        if not line or line.startswith("#"):
+            continue
+        parts = [part.strip() for part in line.split("|", 2)]
+        if len(parts) < 3:
+            continue
+        entries[f"{parts[0]}|{parts[1]}"] = parts[2]
+    return entries
+
+
+def retired_row_findings(rows: list[tuple[str, str]],
+                         pending: dict[str, str]) -> tuple[list[str], list[str]]:
+    """返回（未入基线的映射问题, 命中基线的 PENDING 键）。"""
+    problems: list[str] = []
+    hits: list[str] = []
+    for code, container in rows:
+        if container in RETIRED_VALUES:
+            kind = f"退役容器 {container}（W3 已退役，主容器须迁到对应独立页）"
+        elif container in PENDING_MIGRATION_VALUES:
+            kind = f"待迁移旧容器 {container}（P2.4 后只作旧键别名）"
+        else:
+            continue
+        key = f"{code}|{container}"
+        if key in pending:
+            hits.append(key)
+            continue
+        problems.append(f"{code}: 功能映射到{kind}")
+    return problems, hits
 
 # 已登记但尚未被功能引用的容器。每条必须说明去向。
 # G1 已把 U40 的 32 条任务并入主容器映射，对应条目在合并时逐条删除。
@@ -79,20 +126,23 @@ def view_ids(text: str) -> tuple[list[str], list[str]]:
     return names, tabs
 
 
-def check(registry_text: str, outline_text: str, view_text: str, reserved: dict[str, str] | None = None) -> list[str]:
+def check(registry_text: str, outline_text: str, view_text: str,
+          reserved: dict[str, str] | None = None,
+          pending: dict[str, str] | None = None) -> tuple[list[str], list[str]]:
     reserved = RESERVED if reserved is None else reserved
     problems: list[str] = []
+    pending = {} if pending is None else pending
     values = registry_values(registry_text)
     if not values:
-        return ["ContainerIds.h 未解析到任何登记标识"]
+        return ["ContainerIds.h 未解析到任何登记标识"], []
     rows = outline_rows(outline_text)
     if not rows:
-        return ["需求映射缺少「主容器映射」表或表为空"]
+        return ["需求映射缺少「主容器映射」表或表为空"], []
 
     # 双向：主表每个功能恰好一行映射，映射不得出现主表之外的功能。
     declared = declared_features(outline_text)
     if not declared:
-        return ["需求主表未解析到任何功能编号"]
+        return ["需求主表未解析到任何功能编号"], []
     mapped = [code for code, _ in rows]
     for code in declared:
         if code not in mapped:
@@ -141,28 +191,82 @@ def check(registry_text: str, outline_text: str, view_text: str, reserved: dict[
             problems.append(f"{value}: 已被功能引用，必须从 RESERVED 删除")
         if len(reason.strip()) < 8:
             problems.append(f"{value}: RESERVED 理由过于空泛（需写明 U40 编号或去向）")
-    return problems
+
+    retired_problems, pending_hits = retired_row_findings(rows, pending)
+    problems.extend(retired_problems)
+    return problems, pending_hits
 
 
 def self_test() -> int:
-    registry = 'inline constexpr char A[] = "view:a";\ninline constexpr char I[] = "infra";\n'
+    registry = ('inline constexpr char A[] = "view:a";\n'
+                'inline constexpr char I[] = "infra";\n')
+    retired_registry = registry + 'inline constexpr char D[] = "data:logs";\n'
     views = "inline constexpr int A = 0;\ninline constexpr int Count = 1;\n"
     good = "| F-1 | x |\n\n## 主容器映射\n\n| 功能 | 主容器 |\n|---|---|\n| F-1 | `view:a` |\n"
-    if check(registry, good, views, reserved={}):
-        print(f"self-test: 合法映射被误判：{check(registry, good, views, reserved={})}", file=sys.stderr)
+    problems, hits = check(registry, good, views, reserved={})
+    if problems or hits:
+        print(f"self-test: 合法映射被误判：{problems}", file=sys.stderr)
         return 1
+
     unknown = "| F-1 | x |\n\n## 主容器映射\n\n| 功能 | 主容器 |\n|---|---|\n| F-1 | `view:missing` |\n"
-    if not check(registry, unknown, views, reserved={}):
+    problems, _ = check(registry, unknown, views, reserved={})
+    if not problems:
         print("self-test: 未拦下未登记容器", file=sys.stderr)
         return 1
+
     # 主表有功能但映射缺行 —— 这是上一版漏掉的方向。
     missing_row = "| F-1 | x |\n| F-2 | y |\n\n## 主容器映射\n\n| 功能 | 主容器 |\n|---|---|\n| F-1 | `view:a` |\n"
-    if not check(registry, missing_row, views, reserved={}):
+    problems, _ = check(registry, missing_row, views, reserved={})
+    if not problems:
         print("self-test: 未发现缺失映射行", file=sys.stderr)
         return 1
+
     # 注册表与 ViewIds 不一致。
-    if not check(registry, good, "inline constexpr int B = 0;\ninline constexpr int Count = 1;\n", reserved={}):
+    problems, _ = check(registry, good, "inline constexpr int B = 0;\ninline constexpr int Count = 1;\n", reserved={})
+    if not problems:
         print("self-test: 未发现注册表与 ViewIds 不一致", file=sys.stderr)
+        return 1
+
+    # 功能映射到退役容器必须报错（P1.4a 反向检查）。
+    retired = ("| F-1 | x |\n| F-2 | y |\n\n## 主容器映射\n\n| 功能 | 主容器 |\n|---|---|\n"
+               "| F-1 | `data:logs` |\n| F-2 | `view:a` |\n")
+    problems, hits = check(retired_registry, retired, views, reserved={})
+    if not any("F-1" in item and "退役容器" in item for item in problems):
+        print(f"self-test: 未拦下退役容器映射：{problems}", file=sys.stderr)
+        return 1
+    if hits:
+        print("self-test: 无基线时仍判 PENDING", file=sys.stderr)
+        return 1
+
+    # 基线内的旧映射不得误报，且记为 PENDING。
+    problems, hits = check(retired_registry, retired, views, reserved={},
+                           pending={"F-1|data:logs": "W3 退役待迁移"})
+    if problems or hits != ["F-1|data:logs"]:
+        print(f"self-test: PENDING 基线未生效：{problems} hits={hits}", file=sys.stderr)
+        return 1
+
+    # 基线只覆盖旧行：新映射到退役容器仍必须报错。
+    two_rows = ("| F-1 | x |\n| F-2 | y |\n| F-3 | z |\n\n## 主容器映射\n\n| 功能 | 主容器 |\n|---|---|\n"
+                "| F-1 | `data:logs` |\n| F-2 | `data:logs` |\n| F-3 | `view:a` |\n")
+    problems, hits = check(retired_registry, two_rows, views, reserved={},
+                           pending={"F-1|data:logs": "W3 退役待迁移"})
+    if not any("F-2" in item for item in problems) or hits != ["F-1|data:logs"]:
+        print(f"self-test: 基线外的退役映射未被拦下：{problems}", file=sys.stderr)
+        return 1
+
+    # 待迁移旧容器（view:profiles）同规则：新映射报错，存量入基线后放行。
+    migrate_registry = registry + 'inline constexpr char P[] = "view:profiles";\n'
+    migrate_views = views + "inline constexpr int Profiles = 1;\n"
+    migrate = ("| F-1 | x |\n| F-2 | y |\n\n## 主容器映射\n\n| 功能 | 主容器 |\n|---|---|\n"
+               "| F-1 | `view:profiles` |\n| F-2 | `view:a` |\n")
+    problems, _ = check(migrate_registry, migrate, migrate_views, reserved={})
+    if not any("待迁移旧容器" in item for item in problems):
+        print(f"self-test: 未拦下待迁移旧容器映射：{problems}", file=sys.stderr)
+        return 1
+    problems, hits = check(migrate_registry, migrate, migrate_views, reserved={},
+                           pending={"F-1|view:profiles": "P2.4 待迁移"})
+    if problems or hits != ["F-1|view:profiles"]:
+        print(f"self-test: 待迁移基线未生效：{problems}", file=sys.stderr)
         return 1
     print("Feature outline self-test: OK")
     return 0
@@ -175,14 +279,21 @@ def main() -> int:
     if args.self_test:
         return self_test()
 
-    problems = check(
+    pending = load_pending(PENDING_BASELINE)
+    problems, pending_hits = check(
         REGISTRY.read_text(encoding="utf-8", errors="replace"),
         OUTLINE.read_text(encoding="utf-8", errors="replace"),
         VIEW_IDS.read_text(encoding="utf-8", errors="replace"),
+        pending=pending,
     )
     for problem in problems:
         print(problem, file=sys.stderr)
-    print(f"Feature outline: {'OK' if not problems else f'{len(problems)} problems'}")
+    stale = [key for key in pending if key not in pending_hits]
+    for key in stale:
+        print(f"PENDING 基线可收缩：{key} 已不再映射到旧容器，请从 tests/feature_outline_pending.txt 删除",
+              file=sys.stderr)
+    print(f"Feature outline: {'OK' if not problems else f'{len(problems)} problems'}"
+          f"（{len(pending_hits)} 行旧映射在 PENDING 基线）")
     return 1 if problems else 0
 
 
