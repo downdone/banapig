@@ -152,7 +152,8 @@ void DetailsDrawer::addWidget(QWidget* widget) {
 }
 
 void DetailsDrawer::open() {
-    previousFocus_ = QApplication::focusWidget();
+    // 已在打开状态时只刷新内容：焦点来源必须保留最初的打开者，不能记成抽屉内的控件。
+    if (!isVisible()) previousFocus_ = QApplication::focusWidget();
     syncGeometry();
     show();
     raise();
