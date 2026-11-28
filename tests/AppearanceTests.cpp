@@ -25,6 +25,7 @@
 #include "profile/ProfileStore.h"
 #include "storage/Storage.h"
 #include "MockHttp.h"
+#include <QAction>
 #include <QtTest>
 #include <algorithm>
 #include <QListView>
@@ -988,6 +989,16 @@ private slots:
         auto* logReason=window.findChild<QLabel*>("logEmptyState");
         QTRY_VERIFY(logReason->isVisible()&&logReason->y()<=16);
         save(&window,"proxy-logs-empty");
+        // 清空是独立空态：仍贴视口顶部，新行到达后立即让位给正文。
+        auto* clearLogs=window.findChild<QAction*>("clearLogView"); QVERIFY(clearLogs);
+        clearLogs->trigger();
+        QTRY_VERIFY(logReason->isVisible()&&logReason->text().contains("视图已清空")&&logReason->y()<=16);
+        controller.diagnostics()->append("core","appearance-after-clear");
+        QTRY_VERIFY(!logReason->isVisible());
+        // 隧道页同一契约：未连接空态贴顶，不靠空白面板表达状态。
+        window.navigate(workspaceRoute(WorkspaceArea::Tunnel,WorkspacePage::Logs));
+        auto* tunnelReason=window.findChild<QLabel*>("tunnelLogEmptyState");
+        QTRY_VERIFY(tunnelReason->isVisible()&&tunnelReason->text().contains("隧道未连接")&&tunnelReason->y()<=16);
         // 配置不再是独立一级入口：代理配置由工作区页面项进入。
         window.navigate(workspaceRoute(WorkspaceArea::Proxy,WorkspacePage::Run));
         auto* profilesPageButton=window.findChild<QToolButton*>("workspaceProfiles"); QVERIFY(profilesPageButton);

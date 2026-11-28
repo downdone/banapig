@@ -3253,14 +3253,24 @@ private slots:
         window.navigate(proxyLogs); QCoreApplication::processEvents();
         auto* page = mlash::test::requireChild<ProxyLogsPage>(&window,"proxyLogsPage"); QVERIFY(page->isVisible());
         auto* logs = mlash::test::requireChild<QPlainTextEdit>(page,"logView"); auto* level = mlash::test::requireChild<QComboBox>(page,"logLevelFilter"); auto* pause = mlash::test::requireChild<QPushButton>(page,"pauseLogs");
+        auto* empty = mlash::test::requireChild<QLabel>(page,"logEmptyState");
+        auto* search = mlash::test::requireChild<QLineEdit>(page,"logSearch");
+        // 未就绪与无匹配彼此区分：空面板不再顶替任何状态。
+        QTRY_VERIFY(empty->isVisible()); QVERIFY(empty->text().contains("代理未就绪"));
         // 代理日志页只收 [core] 来源：路径令牌与口令都登记为 secret，证明显示层脱敏而不是把整行过滤掉。
         controller.diagnostics()->setSecrets({"test-node-password","private-path-token"}); controller.diagnostics()->append("core",p.source+" test-node-password");
         QVERIFY(logs->toPlainText().contains("[core]")); QVERIFY(logs->toPlainText().contains("[redacted]")); QVERIFY(!logs->toPlainText().contains("private-path-token")); QVERIFY(!logs->toPlainText().contains("query-private")); QVERIFY(!logs->toPlainText().contains("test-node-password"));
         controller.diagnostics()->append("core","level=info info-only"); controller.diagnostics()->append("core","level=warning warning-only"); level->setCurrentIndex(level->findData("warning")); QVERIFY(logs->toPlainText().contains("warning-only")); QVERIFY(!logs->toPlainText().contains("info-only"));
-        QTest::mouseClick(pause,Qt::LeftButton); const auto frozen = logs->toPlainText(); controller.diagnostics()->append("core","level=error paused-error"); QCOMPARE(logs->toPlainText(),frozen); window.navigate(Route{ViewIds::Home}); QCoreApplication::processEvents(); window.navigate(proxyLogs); QCOMPARE(logs->toPlainText(),frozen);
+        search->setText("no-such-log"); QTRY_VERIFY(empty->isVisible()); QVERIFY(empty->text().contains("没有匹配的日志")); search->clear();
+        QTest::mouseClick(pause,Qt::LeftButton); const auto frozen = logs->toPlainText(); controller.diagnostics()->append("core","level=info during-pause"); QCOMPARE(logs->toPlainText(),frozen); window.navigate(Route{ViewIds::Home}); QCoreApplication::processEvents(); window.navigate(proxyLogs); QCOMPARE(logs->toPlainText(),frozen);
         mlash::test::requireChild<QAction>(page,"clearLogView")->trigger(); QVERIFY(logs->toPlainText().isEmpty()); QVERIFY(controller.diagnostics()->lines().isEmpty()); QVERIFY(pause->isChecked());
+        QTRY_VERIFY(empty->isVisible()); QVERIFY(empty->text().contains("已暂停")); QVERIFY(empty->text().contains("已清空"));
         controller.diagnostics()->append("core","level=error new-after-clear"); QVERIFY(logs->toPlainText().isEmpty());
-        QTest::mouseClick(pause,Qt::LeftButton); level->setCurrentIndex(level->findData("error")); QVERIFY(logs->toPlainText().contains("new-after-clear")); QVERIFY(!logs->toPlainText().contains("paused-error"));
+        QTest::mouseClick(pause,Qt::LeftButton); level->setCurrentIndex(level->findData("error")); QVERIFY(logs->toPlainText().contains("new-after-clear")); QVERIFY(!logs->toPlainText().contains("during-pause"));
+        // 恢复后可回：暂停期间只写入模型的行在恢复显示时重新出现，而不是永久丢失。
+        QTest::mouseClick(pause,Qt::LeftButton); QVERIFY(pause->isChecked());
+        controller.diagnostics()->append("core","level=error kept-during-pause"); QVERIFY(!logs->toPlainText().contains("kept-during-pause"));
+        QTest::mouseClick(pause,Qt::LeftButton); QTRY_VERIFY(logs->toPlainText().contains("kept-during-pause"));
         // 复制选中仍从日志选项菜单进入，且只把选中的一行写进剪贴板。
         auto cursor = logs->textCursor(); cursor.movePosition(QTextCursor::Start); cursor.movePosition(QTextCursor::EndOfLine,QTextCursor::KeepAnchor); logs->setTextCursor(cursor);
         QVERIFY(logs->textCursor().hasSelection());
@@ -3271,7 +3281,9 @@ private slots:
         const auto report = data.path()+"/diagnostics.json"; controller.exportDiagnostics(report); QTRY_COMPARE(finished.size(),1); QVERIFY(finished.last()[0].toBool()); QByteArray exported; QVERIFY(readFile(report,exported).ok);
         for (const auto& privateValue : {"private-path-token","query-private","test-node-password","private-profile-name","source.yaml","subscription_info"}) QVERIFY(!exported.contains(privateValue)); QVERIFY(exported.contains("new-after-clear")); QVERIFY(QJsonDocument::fromJson(exported).object().value("logs").isArray());
         QTRY_VERIFY(QFileInfo(data.path()+"/logs/app.log").size()>0); mlash::test::requireChild<QAction>(page,"clearLogView")->trigger(); QVERIFY(controller.diagnostics()->lines().isEmpty()); QVERIFY(logs->toPlainText().isEmpty()); QVERIFY(QFileInfo(data.path()+"/logs/app.log").size()>0);
-        window.navigate(Route{ViewIds::Home}); QCoreApplication::processEvents(); window.navigate(proxyLogs); QVERIFY(logs->toPlainText().isEmpty()); controller.diagnostics()->append("core","level=error after-clear"); QVERIFY(logs->toPlainText().contains("after-clear"));
+        // 「刚清空」是独立状态：既不是「没有匹配」，也不是「还没有日志」。
+        QTRY_VERIFY(empty->isVisible()); QVERIFY(empty->text().contains("视图已清空"));
+        window.navigate(Route{ViewIds::Home}); QCoreApplication::processEvents(); window.navigate(proxyLogs); QVERIFY(logs->toPlainText().isEmpty()); QVERIFY(empty->isVisible()); QVERIFY(empty->text().contains("视图已清空")); controller.diagnostics()->append("core","level=error after-clear"); QVERIFY(logs->toPlainText().contains("after-clear")); QTRY_VERIFY(!empty->isVisible());
         window.setPage(6); auto* port = window.findChild<QSpinBox*>("mixedPort"); const auto draft = port->value()+1; port->setValue(draft); controller.renameProfile(p.id,"Renamed"); QTRY_COMPARE(finished.size(),2); QCOMPARE(port->value(),draft); QCOMPARE(controller.settings().mixedPort,settings.mixedPort);
         QSignalSpy exited(&controller,&AppController::exitReady); controller.requestExit(); QTRY_COMPARE(exited.size(),1);
     }
@@ -4682,6 +4694,15 @@ private slots:
         QVERIFY(logBar->isVisible());
         QVERIFY2(logBar->width() > 300, qUtf8Printable(QString("logToolbar too narrow: %1").arg(logBar->width())));
         QVERIFY2(logBar->height() < 60, qUtf8Printable(QString("logToolbar wrapped to %1px tall").arg(logBar->height())));
+        // P2.2：回到最新是视口浮层胶囊，不占工具条骨架行（出现/消失都不改变工具条高度）。
+        auto* logView = window.findChild<QPlainTextEdit*>("logView"); QVERIFY(logView);
+        auto* follow = window.findChild<QPushButton*>("followLatestLogs"); QVERIFY(follow);
+        QVERIFY(!logBar->isAncestorOf(follow)); QCOMPARE(follow->parentWidget(), logView->viewport());
+        const int toolbarHeight = logBar->height();
+        for (int i=0;i<160;++i) controller.diagnostics()->append("core",QString("record-%1").arg(i));
+        QTRY_VERIFY(logView->verticalScrollBar()->maximum()>0);
+        logView->verticalScrollBar()->setValue(20);
+        QTRY_VERIFY(follow->isVisible()); QCOMPARE(logBar->height(), toolbarHeight);
         QSignalSpy exited(&controller,&AppController::exitReady); controller.requestExit(); QTRY_COMPARE(exited.size(),1);
     }
 
@@ -5400,6 +5421,76 @@ private slots:
         QCOMPARE(proxySearch->text(),QString("proxy source"));
         QCOMPARE(tunnelSearch->text(),QString("tunnel"));
         QTRY_VERIFY(proxyView->toPlainText().contains("proxy source line"));
+        QSignalSpy exited(&controller,&AppController::exitReady); controller.requestExit(); QTRY_COMPARE(exited.size(),1);
+    }
+    // P2.2：级别只过滤本页视图（不改订阅/来源），来源按页面固定；两页动作与暂停状态各自独立。
+    void logLevelsStayViewOnlyAndPagesShareOneActionSet() {
+        QTemporaryDir data; AppController controller(data.path(),true);
+        QSignalSpy initialized(&controller,&AppController::initialized);
+        controller.initialize(); QTRY_COMPARE(initialized.size(),1);
+        MainWindow window(&controller); window.resize(900,600); window.show();
+        const Route proxyLogs{ViewIds::ProxyLogs,kNoCategory,HomeAnchor::Control,-1,WorkspaceArea::Proxy};
+        const Route tunnelLogs{ViewIds::TunnelLogs,kNoCategory,HomeAnchor::Control,-1,WorkspaceArea::Tunnel};
+        // 隧道页「未连接」与「已连接但还没有事件」是两种结论。
+        window.navigate(tunnelLogs); QCoreApplication::processEvents();
+        auto* tunnelPage=mlash::test::requireChild<TunnelLogsPage>(&window,"tunnelLogsPage");
+        auto* tunnelView=mlash::test::requireChild<QPlainTextEdit>(tunnelPage,"tunnelLogView");
+        auto* tunnelLevel=mlash::test::requireChild<QComboBox>(tunnelPage,"tunnelLogLevelFilter");
+        auto* tunnelEmpty=mlash::test::requireChild<QLabel>(tunnelPage,"tunnelLogEmptyState");
+        QTRY_VERIFY(tunnelEmpty->isVisible()); QVERIFY(tunnelEmpty->text().contains("隧道未连接"));
+        window.navigate(proxyLogs); QCoreApplication::processEvents();
+        auto* proxyPage=mlash::test::requireChild<ProxyLogsPage>(&window,"proxyLogsPage");
+        auto* proxyView=mlash::test::requireChild<QPlainTextEdit>(proxyPage,"logView");
+        auto* proxyLevel=mlash::test::requireChild<QComboBox>(proxyPage,"logLevelFilter");
+        // 级别下拉只表达级别：5 项都是级别，不再混入 app/wireguard 之类的来源值。
+        QStringList levelValues; for (int i=0;i<proxyLevel->count();++i) levelValues<<proxyLevel->itemData(i).toString();
+        QCOMPARE(levelValues, QStringList({"all","debug","info","warning","error"}));
+        controller.diagnostics()->append("core","level=debug proxy-debug");
+        controller.diagnostics()->append("core","level=info proxy-info");
+        controller.diagnostics()->append("core","level=warning proxy-warning");
+        controller.diagnostics()->append("core","level=error proxy-error");
+        controller.diagnostics()->append("wireguard","level=info tunnel-source-line");
+        QTRY_VERIFY(proxyView->toPlainText().contains("proxy-debug"));
+        QVERIFY(!proxyView->toPlainText().contains("tunnel-source-line"));
+        const auto showsOnly=[&](const QString& filterValue,const QStringList& shown,const QStringList& hidden) {
+            proxyLevel->setCurrentIndex(proxyLevel->findData(filterValue));
+            const auto text=proxyView->toPlainText();
+            for (const auto& value:shown) if (!text.contains(value)) return false;
+            for (const auto& value:hidden) if (text.contains(value)) return false;
+            return true;
+        };
+        QVERIFY(showsOnly("debug",{"proxy-debug"},{"proxy-info","proxy-warning","proxy-error"}));
+        QVERIFY(showsOnly("info",{"proxy-info"},{"proxy-debug","proxy-warning","proxy-error"}));
+        QVERIFY(showsOnly("warning",{"proxy-warning"},{"proxy-debug","proxy-info","proxy-error"}));
+        QVERIFY(showsOnly("error",{"proxy-error"},{"proxy-debug","proxy-info","proxy-warning"}));
+        // 切换级别不改变来源归属：隧道行永远不进代理页；切回「全部」调试行立即回来。
+        QVERIFY(showsOnly("all",{"proxy-debug","proxy-info","proxy-warning","proxy-error"},{"tunnel-source-line"}));
+        // 级别选择不写订阅：模型仍保留全部级别（不是"选了错误级就丢调试行"）。
+        QVERIFY(controller.diagnostics()->lines().size()>=5);
+        // 隧道页：选择任何具体级别都不再清空全部 WireGuard 行；未带级别标记的事件按信息级生效。
+        window.navigate(tunnelLogs); QCoreApplication::processEvents();
+        controller.diagnostics()->append("wireguard","tunnel-connected");
+        controller.diagnostics()->append("wireguard","level=warning tunnel-warning");
+        QTRY_VERIFY(tunnelView->toPlainText().contains("tunnel-connected"));
+        QVERIFY(!tunnelView->toPlainText().contains("proxy-debug"));
+        tunnelLevel->setCurrentIndex(tunnelLevel->findData("info"));
+        QVERIFY(tunnelView->toPlainText().contains("tunnel-connected"));
+        QVERIFY(!tunnelView->toPlainText().contains("tunnel-warning"));
+        tunnelLevel->setCurrentIndex(tunnelLevel->findData("warning"));
+        QVERIFY(!tunnelView->toPlainText().contains("tunnel-connected"));
+        QVERIFY(tunnelView->toPlainText().contains("tunnel-warning"));
+        tunnelLevel->setCurrentIndex(tunnelLevel->findData("all"));
+        QVERIFY(tunnelView->toPlainText().contains("tunnel-connected"));
+        // 两页状态独立：隧道页的级别与暂停不冻结代理页，代理页的级别选择也没被改写。
+        window.navigate(proxyLogs); QCoreApplication::processEvents();
+        QCOMPARE(proxyLevel->currentData().toString(),QString("all"));
+        auto* tunnelPause=mlash::test::requireChild<QPushButton>(tunnelPage,"tunnelPauseLogs");
+        QVERIFY(!tunnelPause->isChecked());
+        window.navigate(tunnelLogs); QCoreApplication::processEvents();
+        QTest::mouseClick(tunnelPause,Qt::LeftButton); QVERIFY(tunnelPause->isChecked());
+        window.navigate(proxyLogs); QCoreApplication::processEvents();
+        controller.diagnostics()->append("core","level=error proxy-after-tunnel-pause");
+        QTRY_VERIFY(proxyView->toPlainText().contains("proxy-after-tunnel-pause"));
         QSignalSpy exited(&controller,&AppController::exitReady); controller.requestExit(); QTRY_COMPARE(exited.size(),1);
     }
     // P1.1b：对话框只兑现自己提交时记下的 OperationId；无关操作结束不得触发回调。
