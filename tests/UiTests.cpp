@@ -4038,7 +4038,7 @@ private slots:
         auto* hiddenRulesEditor=window.findChild<QPlainTextEdit*>("customRulesEditor"); QVERIFY(!hiddenRulesEditor || !hiddenRulesEditor->isVisible());
         const QString rule = "IP-CIDR,127.0.0.1/32,DIRECT,no-resolve";
         const auto activeId = controller.state().activeProfile;
-        const auto editId = controller.profiles()[1].id;
+        const auto editId = activeId;   // 只读页展示“当前生效规则”，编辑必须落到活动配置
         QPointer<RuleOverlayDialog> rulesDialog = new RuleOverlayDialog(&controller, editId); rulesDialog->show();
         QTRY_VERIFY(rulesDialog->findChild<QPushButton*>("addOverlayRule")->isEnabled());
         QTest::mouseClick(rulesDialog->findChild<QPushButton*>("addOverlayRule"), Qt::LeftButton);
@@ -4046,7 +4046,7 @@ private slots:
         overlayTable->item(0,0)->setText("IP-CIDR"); overlayTable->item(0,1)->setText("127.0.0.1/32"); overlayTable->item(0,2)->setText("DIRECT"); overlayTable->item(0,3)->setText("no-resolve");
         auto* overlaySave = rulesDialog->findChild<QPushButton*>("saveRuleOverlay"); QVERIFY(overlaySave->isEnabled());
         QTest::mouseClick(overlaySave, Qt::LeftButton); QTRY_COMPARE_WITH_TIMEOUT(finished.count(), beforeImport+3, 15000); QVERIFY2(finished.last()[0].toBool(), qUtf8Printable(finished.last()[1].toString()));
-        QTRY_VERIFY(rulesDialog.isNull()); rulesTabs->setCurrentIndex(1);
+        QTRY_VERIFY(rulesDialog.isNull()); rulesTabs->setCurrentIndex(0); rulesTabs->setCurrentIndex(1);
         if (controller.activeRules().isEmpty()) { QString st; for (int i=0;i<200 && controller.activeRules().isEmpty();++i) { QTest::qWait(50); st=QString("ready=%1 busy=%2 view=%3 err=%4 stateText=%5 tab=%6").arg(controller.state().ready).arg(controller.state().busy).arg(window.currentRoute().view).arg(controller.rulesError()).arg(window.findChild<QLabel*>("operationMessage")?window.findChild<QLabel*>("operationMessage")->text():QString("?")) .arg(rulesTabs->currentIndex()); } qWarning("%s",qUtf8Printable(st)); }
         QTRY_VERIFY(!controller.activeRules().isEmpty()); QCOMPARE(controller.activeRules()[0].toObject().value("payload").toString(), QString("127.0.0.1/32")); QCOMPARE(controller.activeRules()[0].toObject().value("proxy").toString(), QString("DIRECT"));
         QVERIFY(controller.profiles()[0].customRules.isEmpty()); QCOMPARE(controller.profiles()[1].customRules, QStringList{rule});
