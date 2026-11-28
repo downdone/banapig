@@ -27,8 +27,13 @@
 #include <QVBoxLayout>
 
 namespace mlash {
+// P2.1：RuleOverlayDialog 是分流规则的唯一写入口（入口只有订阅卡右键「编辑分流规则…」，
+// 连接详情也只是预填同一覆盖层）。规则页只读。写入沿用 expected_ 快照保护：
+// 打开时记录 overlay 期望（candidate/active/prepend/append/disabled/provider_edits），
+// 保存时由 Controller 比对；期间任何其他窗口先写入都会以「其他窗口」冲突被拒绝，
+// 本窗口保留草稿并显示原因，绝不会把旧快照覆盖到新版本上。
 RuleOverlayDialog::RuleOverlayDialog(AppController* controller, const QString& profileId, QWidget* parent,const QJsonObject& draft) : TaskDialog(parent), controller_(controller), id_(profileId) {
-    setAttribute(Qt::WA_DeleteOnClose); setObjectName("ruleOverlayDialog"); setWindowTitle("规则编辑"); resize(1040,650);
+    setAttribute(Qt::WA_DeleteOnClose); setObjectName("ruleOverlayDialog"); setWindowTitle("规则编辑"); setAccessibleName("规则编辑（唯一写入口）"); resize(1040,650);
     Profile profile; for (const auto& item : controller_->profiles()) if (item.id == id_) profile = item; savedDisabled_ = profile.disabledRules;
     savedPrepend_=profile.customRules; savedAppend_=profile.appendRules; expected_=RuleDraft::snapshot(profile); setWindowTitle("规则编辑 · "+profile.name);
     if (draft.contains("expected")) expected_=draft.value("expected").toObject();
@@ -37,7 +42,7 @@ RuleOverlayDialog::RuleOverlayDialog(AppController* controller, const QString& p
     auto* layout = new QVBoxLayout(this); WindowParts::dialogInsets(layout); auto* order = new QLabel("匹配顺序：前置 → 订阅原规则 → 追加"); order->setProperty("secondary",true); layout->addWidget(order);
     if (draft.value("contextNote").isString()) { auto* origin=new QLabel(draft.value("contextNote").toString().left(512)); origin->setObjectName("ruleDraftOrigin"); origin->setTextFormat(Qt::PlainText); origin->setWordWrap(true); layout->addWidget(origin); }
     auto* body = new QSplitter(Qt::Horizontal,this); body->setObjectName("ruleEditorSplit"); body->setChildrenCollapsible(false);
-    auto* entry = new QWidget(body); entry->setObjectName("ruleEntryPanel"); entry->setMinimumWidth(250);
+    auto* entry = new QWidget(body); entry->setObjectName("ruleBuilder"); entry->setMinimumWidth(250);
     auto* entryLayout = new QVBoxLayout(entry); entryLayout->setContentsMargins(0,0,12,0);
     auto* entryTitle = new QLabel("添加规则",entry); entryTitle->setProperty("sectionTitle",true); entryLayout->addWidget(entryTitle);
     auto* form = new QFormLayout; form->setLabelAlignment(Qt::AlignLeft);
