@@ -17,12 +17,9 @@ namespace mlash {
 class AppController;
 
 // CONTRACT owner=ui layer=ui
-// invariant: 一个实例只呈现一个固定工作区来源（代理核心日志 / WireGuard 日志）；级别下拉只过滤本实例
-//            视图，不改 controller 的日志订阅或来源；导出/日志目录/清空/暂停/回到最新只在本类定义一次；
-//            导出固定为控制器级全来源脱敏快照并在入口文案标注「全部来源」。
-// forbidden: 用级别选择改变内核日志订阅或隐藏 WireGuard 行；在页面/设置重复定义日志动作；
-//            在实例之间共享过滤/暂停/滚动状态；改读另一工作区的日志行；缓存跨页日志
-// lifecycle: 随所属页面构造/销毁；激活时订阅本页来源，离开时停流但保留本页筛选项
+// invariant: 实例只呈现固定来源；级别下拉只过滤本视图、不改订阅；动作只在本类定义一次；导出为全来源脱敏快照
+// forbidden: 用级别改订阅或来源；在页面或设置重复定义日志动作；共享过滤/暂停/滚动状态；改读另一来源；跨页缓存日志
+// lifecycle: 随所属页面构造/销毁；激活时订阅本页来源，离开停流但保留本页筛选项
 // tests: ui_components, log_pause_clear_ui, log_commands_ui, appearance_tests
 // spec: docs/design/workspace-pages-plan.md
 
