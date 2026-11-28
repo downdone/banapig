@@ -25,7 +25,6 @@
 #include <QDropEvent>
 #include <QMimeData>
 #include <QDialog>
-#include <QDialogButtonBox>
 #include <QApplication>
 #include <QCheckBox>
 #include <QClipboard>
@@ -270,7 +269,7 @@ void MainWindow::updateConnections() {
     if (proxyConnectionsPage_) proxyConnectionsPage_->refresh();
 }
 void MainWindow::connectionDetails(bool copy) {
-    // 连接页拥有表格与选择；详情证据抽屉与规则预填仍属于宿主（跨页动作）。
+    // 连接页拥有表格与选择；详情内容由抽屉承载（P2.6），规则预填仍属于宿主（跨页动作）。
     if (!proxyConnectionsPage_) return;
     const auto id = proxyConnectionsPage_->selectedId();
     if (id.isEmpty()) return;
@@ -279,14 +278,26 @@ void MainWindow::connectionDetails(bool copy) {
         if (!text.isEmpty()) QApplication::clipboard()->setText(text);
         return;
     }
-    if (connectionDetail_) connectionDetail_->close();
     const auto row = proxyConnectionsPage_->selectedRow();
     const auto profile = controller_->state().activeProfile;
     QString version;
     for (const auto& item : controller_->profiles()) if (item.id == profile) version = item.active;
-    auto* dialog = new ConnectionDetailsDialog(controller_, row, profile, version, this);
-    connectionDetail_ = dialog;
-    connect(dialog, &ConnectionDetailsDialog::browseGroup, this, [this, profile, version](const QString& group) {
+    auto* drawer = qobject_cast<DetailsDrawer*>(detailsDrawer_.data());
+    if (!drawer) {
+        drawer = new DetailsDrawer(findChild<QWidget*>("contentSurface"));
+        detailsDrawer_ = drawer;
+    }
+    // 抽屉是所有详情共用的外壳：QWidget::close() 隐藏它，同时触发 closed() 释放快照内容。
+    // MainWindowNavigation 的离开页面/退出路径仍按 QWidget 关闭详情，不需要第二套开关。
+    connectionDetail_ = drawer;
+    if (!connectionDetailsCloseConnected_) {
+        connectionDetailsCloseConnected_ = true;
+        connect(drawer, &DetailsDrawer::closed, this, [this] { connectionDetail_ = nullptr; });
+    }
+    drawer->clearContent();
+    drawer->setHeader("连接详情", "打开时的观察快照");
+    auto* inspector = new ConnectionDetailsInspector(controller_, drawer, row, profile, version, drawer);
+    connect(inspector, &ConnectionDetailsInspector::browseGroup, this, [this, profile, version](const QString& group) {
         bool current = false;
         for (const auto& item : controller_->profiles()) if (item.id == profile) current = item.active == version;
         if (!current || controller_->state().activeProfile != profile) return;
@@ -298,18 +309,7 @@ void MainWindow::connectionDetails(bool copy) {
         profilesCombo_->setCurrentIndex(index);
         selectGroup(group);
     });
-    connect(dialog, &ConnectionDetailsDialog::createRule, this, &MainWindow::prefillConnectionRule);
-    auto* drawer = qobject_cast<DetailsDrawer*>(detailsDrawer_.data());
-    if (!drawer) { drawer = new DetailsDrawer(findChild<QWidget*>("contentSurface")); detailsDrawer_ = drawer; }
-    drawer->clearContent();
-    drawer->setHeader("连接详情", "打开时的观察快照");
-    dialog->setParent(drawer, Qt::Widget);
-    dialog->setMinimumWidth(0);
-    dialog->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
-    for (auto* box : dialog->findChildren<QDialogButtonBox*>()) box->setOrientation(Qt::Vertical);
-    connect(dialog, &QDialog::finished, drawer, [drawer] { drawer->closeDrawer(); });
-    drawer->addWidget(dialog);
-    dialog->show();
+    connect(inspector, &ConnectionDetailsInspector::createRule, this, &MainWindow::prefillConnectionRule);
     drawer->open();
 }
 }

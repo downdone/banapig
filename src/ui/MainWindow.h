@@ -351,7 +351,9 @@ private:
     QPointer<QScrollArea> settingsScroll_;
     QPointer<QWidget> settingsPage_;
     bool settingsSyncing_ = false;
-    QPointer<QDialog> connectionDetail_;
+    // 连接详情与节点详情共用右侧抽屉：这里存已打开的抽屉，供离开页面/退出时关闭。
+    QPointer<QWidget> connectionDetail_;
+    bool connectionDetailsCloseConnected_ = false;
     QPointer<QDialog> configPreview_;
     QString rulesDraftProfile_;
     bool rulesDirty_ = false;

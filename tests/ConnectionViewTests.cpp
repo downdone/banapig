@@ -4,6 +4,7 @@
 #include "ui/ConnectionOptions.h"
 #include "ui/ConnectionDetailsDialog.h"
 #include "ui/RuleOverlayDialog.h"
+#include "ui/DetailsDrawer.h"
 #include <QClipboard>
 #include <QComboBox>
 #include <QPlainTextEdit>
@@ -31,6 +32,8 @@
 #include <QPushButton>
 #include <QJsonDocument>
 #include <QScrollBar>
+#include <QFrame>
+#include <QScrollArea>
 #include <QMenu>
 #include <QContextMenuEvent>
 #include "platform/GlobalHotkeys.h"
@@ -84,7 +87,9 @@ private slots:
         scroll->setValue(qMin(330,scroll->maximum())); const int tabPosition=scroll->value();
         QCOMPARE(scroll->value(),tabPosition);
         QCOMPARE(search->text(),QString("match-"));
-        QVERIFY(!window.findChild<QDialog*>("connectionDetails"));
+        // P2.6：详情不再是独立 QDialog；抽屉在离开页面后关闭，且不会自动重开。
+        auto* detailDrawer=window.findChild<QFrame*>("nodeDetailsDrawer");
+        QVERIFY(!detailDrawer || !detailDrawer->isVisible());
         QCOMPARE(platform->writes,0);
     }
     void logCommandsHaveOneVisibleEntryAndCopySelection() {
@@ -159,25 +164,28 @@ private slots:
         QCOMPARE(platform->writes,0);
     }
     void ruleSuggestionsUseOnlySafeObservedFields() {
-        const auto suggestions=ConnectionDetailsDialog::ruleSuggestions({{"metadata",QJsonObject{{"host","Example.TEST."},{"destinationIP","2001:db8::1"},{"processPath","C:\\Apps\\browser.exe"}}}});
+        const auto suggestions=ConnectionDetailsInspector::ruleSuggestions({{"metadata",QJsonObject{{"host","Example.TEST."},{"destinationIP","2001:db8::1"},{"processPath","C:\\Apps\\browser.exe"}}}});
         QCOMPARE(suggestions.size(),3); QCOMPARE(suggestions[0].toObject().value("payload").toString(),QString("example.test")); QCOMPARE(suggestions[1].toObject().value("type").toString(),QString("IP-CIDR6")); QCOMPARE(suggestions[1].toObject().value("payload").toString(),QString("2001:db8::1/128")); QCOMPARE(suggestions[1].toObject().value("option").toString(),QString("no-resolve")); QCOMPARE(suggestions[2].toObject().value("payload").toString(),QString("browser.exe"));
-        for (const auto& host:QStringList{"127.0.0.1","bad,example.test","bad\nexample.test",QString(254,'a')}) QVERIFY(ConnectionDetailsDialog::ruleSuggestions({{"metadata",QJsonObject{{"host",host}}}}).isEmpty());
-        for (const auto& process:QStringList{"a,b.exe","a\nb.exe",QString(257,'a')}) QVERIFY(ConnectionDetailsDialog::ruleSuggestions({{"metadata",QJsonObject{{"process",process}}}}).isEmpty());
-        QVERIFY(ConnectionDetailsDialog::ruleSuggestions({{"metadata",QJsonObject{{"destinationIP","fe80::1%4"}}}}).isEmpty()); QVERIFY(ConnectionDetailsDialog::ruleSuggestions({}).isEmpty());
-        const auto v4=ConnectionDetailsDialog::ruleSuggestions({{"metadata",QJsonObject{{"destinationIP","192.0.2.1"}}}}); QCOMPARE(v4[0].toObject().value("payload").toString(),QString("192.0.2.1/32"));
+        for (const auto& host:QStringList{"127.0.0.1","bad,example.test","bad\nexample.test",QString(254,'a')}) QVERIFY(ConnectionDetailsInspector::ruleSuggestions({{"metadata",QJsonObject{{"host",host}}}}).isEmpty());
+        for (const auto& process:QStringList{"a,b.exe","a\nb.exe",QString(257,'a')}) QVERIFY(ConnectionDetailsInspector::ruleSuggestions({{"metadata",QJsonObject{{"process",process}}}}).isEmpty());
+        QVERIFY(ConnectionDetailsInspector::ruleSuggestions({{"metadata",QJsonObject{{"destinationIP","fe80::1%4"}}}}).isEmpty()); QVERIFY(ConnectionDetailsInspector::ruleSuggestions({}).isEmpty());
+        const auto v4=ConnectionDetailsInspector::ruleSuggestions({{"metadata",QJsonObject{{"destinationIP","192.0.2.1"}}}}); QCOMPARE(v4[0].toObject().value("payload").toString(),QString("192.0.2.1/32"));
     }
+    // P2.6：详情内容写进 DetailsDrawer（与节点详情同一外壳），字段/复制/上下文禁用在
+    // 打开时快照上仍然成立；不再有 QDialog 包装与第二套滚动。
     void structuredSnapshotCopyAndStaleContext() {
         QTemporaryDir root; auto platform=std::make_shared<ViewPlatform>(); AppController c(root.path(),true,nullptr,platform); QSignalSpy initialized(&c,&AppController::initialized); c.initialize(); QTRY_COMPARE(initialized.size(),1);
         Profile profile; profile.id=newId(); profile.name="Fixture"; profile.active="v1"; const_cast<QVector<Profile>&>(c.profiles()).append(profile); auto& state=const_cast<AppState&>(c.state()); state.ready=true; state.core=CoreState::Running; state.activeProfile=profile.id;
         const_cast<QJsonObject&>(c.proxies())=QJsonObject{{"G",QJsonObject{{"all",QJsonArray{"Leaf"}},{"now","Leaf"}}},{"Leaf",QJsonObject{{"type","Http"}}}};
         const QString path="C:/"+QString(900,'x')+"/browser.exe"; const QJsonObject row{{"id",newId()},{"metadata",QJsonObject{{"host","example.test"},{"destinationIP","2001:db8::1"},{"destinationPort",443},{"processPath",path}}},{"chains",QJsonArray{"Leaf","G","Missing"}},{"_observed_at","2026-10-17T01:02:03.000Z"},{"rule","Domain"},{"rulePayload","example.test"},{"_active",false}};
         ActivityTableModel model(true); model.setRows({row}); QCOMPARE(model.index(0,0).data(Qt::UserRole+3).value<QJsonObject>(),row);
-        QPointer<ConnectionDetailsDialog> dialog=new ConnectionDetailsDialog(&c,row,profile.id,profile.active); dialog->show(); QTest::qWait(100); QVERIFY(dialog->height()<=540); auto* groups=dialog->findChild<QComboBox*>("connectionGroups"); QCOMPARE(groups->count(),1); QCOMPARE(groups->currentData().toString(),QString("G")); QVERIFY(dialog->findChild<QPushButton*>("locateConnectionGroup")->isEnabled()); QVERIFY(dialog->findChild<QPushButton*>("createConnectionRule")->isEnabled()); QVERIFY(!dialog->findChild<QPushButton*>("disconnectConnection")->isEnabled()); QCOMPARE(dialog->findChild<QLabel*>("connectionField_destination")->text(),QString("[2001:db8::1]:443"));
-        auto* displayed=dialog->findChild<QLabel*>("connectionField_processPath"); QCOMPARE(displayed->text(),path.left(512)+"…");
-        dialog->resize(560,400); QTest::qWait(80); QVERIFY(dialog->height()<=430); auto* actions=dialog->findChild<QDialogButtonBox*>(); QVERIFY(actions->geometry().bottom()<dialog->height()); const auto output=qEnvironmentVariable("MLASH_UI_SCREENSHOTS"); if (!output.isEmpty()) { QVERIFY(QDir().mkpath(output)); QVERIFY(dialog->grab().save(output+"/connection-details-small.png")); }
-        QSignalSpy suggestion(dialog,&ConnectionDetailsDialog::createRule); dialog->findChild<QAction*>("connectionRule_DOMAIN")->trigger(); QCOMPARE(suggestion.size(),1); QCOMPARE(suggestion[0][0].toJsonObject().value("target").toString(),QString("G")); QCOMPARE(suggestion[0][0].toJsonObject().value("active_version").toString(),profile.active);
-        const_cast<QVector<Profile>&>(c.profiles())[0].active="v2"; c.stateChanged(); QVERIFY(!dialog->findChild<QPushButton*>("locateConnectionGroup")->isEnabled()); QVERIFY(!dialog->findChild<QPushButton*>("createConnectionRule")->isEnabled()); dialog->findChild<QAction*>("connectionRule_DOMAIN")->trigger(); QCOMPARE(suggestion.size(),1); QCOMPARE(displayed->text(),path.left(512)+"…"); QVERIFY(dialog->findChild<QLabel*>("connectionDetailsHint")->text().contains("上下文")); dialog->reject(); QTRY_VERIFY(dialog.isNull());
-        const_cast<QVector<Profile>&>(c.profiles())[0].active="v1"; dialog=new ConnectionDetailsDialog(&c,row,profile.id,profile.active); QSignalSpy browse(dialog,&ConnectionDetailsDialog::browseGroup); dialog->findChild<QPushButton*>("locateConnectionGroup")->click(); QCOMPARE(browse.size(),1); QCOMPARE(browse[0][0].toString(),QString("G")); QTRY_VERIFY(dialog.isNull()); QCOMPARE(c.proxies().value("G").toObject().value("now").toString(),QString("Leaf")); QCOMPARE(platform->writes,0);
+        QWidget host; host.resize(1200,800); auto* drawer=new WindowParts::DetailsDrawer(&host); QPointer<ConnectionDetailsInspector> inspector=new ConnectionDetailsInspector(&c,drawer,row,profile.id,profile.active,drawer); drawer->setHeader("连接详情","打开时的观察快照"); host.show(); drawer->open(); QTest::qWait(80);
+        QVERIFY(drawer->isVisible()); QCOMPARE(drawer->findChildren<QScrollArea*>().size(),1);
+        auto* groups=drawer->findChild<QComboBox*>("connectionGroups"); QCOMPARE(groups->count(),1); QCOMPARE(groups->currentData().toString(),QString("G")); QVERIFY(drawer->findChild<QPushButton*>("locateConnectionGroup")->isEnabled()); QVERIFY(drawer->findChild<QPushButton*>("createConnectionRule")->isEnabled()); QVERIFY(!drawer->findChild<QPushButton*>("disconnectConnection")->isEnabled()); QCOMPARE(drawer->findChild<QLabel*>("connectionField_destination")->text(),QString("[2001:db8::1]:443"));
+        auto* displayed=drawer->findChild<QLabel*>("connectionField_processPath"); QCOMPARE(displayed->text(),path.left(512)+"…");
+        QSignalSpy suggestion(inspector,&ConnectionDetailsInspector::createRule); drawer->findChild<QAction*>("connectionRule_DOMAIN")->trigger(); QCOMPARE(suggestion.size(),1); QCOMPARE(suggestion[0][0].toJsonObject().value("target").toString(),QString("G")); QCOMPARE(suggestion[0][0].toJsonObject().value("active_version").toString(),profile.active);
+        const_cast<QVector<Profile>&>(c.profiles())[0].active="v2"; c.stateChanged(); QVERIFY(!drawer->findChild<QPushButton*>("locateConnectionGroup")->isEnabled()); QVERIFY(!drawer->findChild<QPushButton*>("createConnectionRule")->isEnabled()); drawer->findChild<QAction*>("connectionRule_DOMAIN")->trigger(); QCOMPARE(suggestion.size(),1); QCOMPARE(displayed->text(),path.left(512)+"…"); QVERIFY(drawer->findChild<QLabel*>("drawerHint")->text().contains("上下文")); drawer->closeDrawer(); QTRY_VERIFY(inspector.isNull());
+        const_cast<QVector<Profile>&>(c.profiles())[0].active="v1"; inspector=new ConnectionDetailsInspector(&c,drawer,row,profile.id,profile.active,drawer); QSignalSpy browse(inspector,&ConnectionDetailsInspector::browseGroup); drawer->open(); QTest::qWait(40); drawer->findChild<QPushButton*>("locateConnectionGroup")->click(); QCOMPARE(browse.size(),1); QCOMPARE(browse[0][0].toString(),QString("G")); QCOMPARE(c.proxies().value("G").toObject().value("now").toString(),QString("Leaf")); QCOMPARE(platform->writes,0);
     }
     void connectionGenerationInvalidatesAssociatedCommands() {
         QTemporaryDir root; auto platform=std::make_shared<ViewPlatform>(); AppController c(root.path(),true,nullptr,platform);
@@ -186,15 +194,86 @@ private slots:
         auto& state=const_cast<AppState&>(c.state()); state.ready=true; state.activeProfile=profile.id;
         const_cast<QJsonObject&>(c.proxies())={{"G",QJsonObject{{"all",QJsonArray{"Leaf"}},{"now","Leaf"}}},{"Leaf",QJsonObject{{"type","Http"}}}};
         const QJsonObject row{{"id",newId()},{"metadata",QJsonObject{{"host","example.test"}}},{"chains",QJsonArray{"Leaf","G"}},{"_active",false}};
-        QPointer<ConnectionDetailsDialog> dialog=new ConnectionDetailsDialog(&c,row,profile.id,"v1");
-        QSignalSpy suggestions(dialog,&ConnectionDetailsDialog::createRule); auto* rule=dialog->findChild<QAction*>("connectionRule_DOMAIN"); QVERIFY(rule); rule->trigger(); QCOMPARE(suggestions.size(),1);
+        QWidget host; host.resize(1200,800); auto* drawer=new WindowParts::DetailsDrawer(&host); QPointer<ConnectionDetailsInspector> inspector=new ConnectionDetailsInspector(&c,drawer,row,profile.id,"v1",drawer); drawer->setHeader("连接详情","打开时的观察快照"); host.show(); drawer->open();
+        QSignalSpy suggestions(inspector,&ConnectionDetailsInspector::createRule); auto* rule=drawer->findChild<QAction*>("connectionRule_DOMAIN"); QVERIFY(rule); rule->trigger(); QCOMPARE(suggestions.size(),1);
         QCOMPARE(suggestions[0][0].toJsonObject().value("generation").toInteger(),qint64(state.generation));
-        ++state.generation; c.stateChanged(); QVERIFY(!dialog->findChild<QPushButton*>("createConnectionRule")->isEnabled()); QVERIFY(!dialog->findChild<QPushButton*>("locateConnectionGroup")->isEnabled()); rule->trigger(); QCOMPARE(suggestions.size(),1); QCOMPARE(platform->writes,0);
-        dialog->reject(); QTRY_VERIFY(dialog.isNull());
+        ++state.generation; c.stateChanged(); QVERIFY(!drawer->findChild<QPushButton*>("createConnectionRule")->isEnabled()); QVERIFY(!drawer->findChild<QPushButton*>("locateConnectionGroup")->isEnabled()); rule->trigger(); QCOMPARE(suggestions.size(),1); QCOMPARE(platform->writes,0);
+        drawer->closeDrawer(); QTRY_VERIFY(inspector.isNull());
     }
     void fullFieldCopyPreservesUnabridgedText() {
         QTemporaryDir root; auto platform=std::make_shared<ViewPlatform>(); AppController c(root.path(),true,nullptr,platform); QSignalSpy init(&c,&AppController::initialized); c.initialize(); QTRY_COMPARE(init.size(),1);
-        const QString path="C:/"+QString(900,'x')+"/browser.exe"; QPointer<ConnectionDetailsDialog> dialog=new ConnectionDetailsDialog(&c,{{"metadata",QJsonObject{{"processPath",path}}}},{},{}); const auto old=QApplication::clipboard()->text(); const auto restore=qScopeGuard([old] { QApplication::clipboard()->setText(old); }); dialog->findChild<QToolButton*>("copyConnection_processPath")->click(); QCOMPARE(QApplication::clipboard()->text(),path); dialog->reject(); QTRY_VERIFY(dialog.isNull()); QCOMPARE(platform->writes,0);
+        const QString path="C:/"+QString(900,'x')+"/browser.exe"; QWidget host; host.resize(1200,800); auto* drawer=new WindowParts::DetailsDrawer(&host); QPointer<ConnectionDetailsInspector> inspector=new ConnectionDetailsInspector(&c,drawer,{{"metadata",QJsonObject{{"processPath",path}}}},{}, {},drawer); host.show(); drawer->open();
+        const auto old=QApplication::clipboard()->text(); const auto restore=qScopeGuard([old] { QApplication::clipboard()->setText(old); }); drawer->findChild<QToolButton*>("copyConnection_processPath")->click(); QCOMPARE(QApplication::clipboard()->text(),path); QVERIFY(drawer->findChild<QLabel*>("drawerHint")->text().contains("已复制进程路径")); drawer->closeDrawer(); QTRY_VERIFY(inspector.isNull()); QCOMPARE(platform->writes,0);
+    }
+    // P2.6：抽屉里必须展示全部 19 个字段，且每行都有复制完整原值的按钮。
+    void connectionDetailsDrawerShowsEveryFieldAndCopyAffordance() {
+        QTemporaryDir root; auto platform=std::make_shared<ViewPlatform>(); AppController c(root.path(),true,nullptr,platform); QSignalSpy init(&c,&AppController::initialized); c.initialize(); QTRY_COMPARE(init.size(),1);
+        const QJsonObject row{{"id",newId()},{"metadata",QJsonObject{{"host","example.test"},{"destinationIP","2001:db8::1"},{"destinationPort",443},{"network","tcp"},{"type","socks5"},{"sourceIP","::1"},{"sourcePort",5555},{"process","browser.exe"},{"processPath","C:/Apps/browser.exe"}}},{"chains",QJsonArray{"G","Leaf"}},{"rule","Domain"},{"rulePayload","example.test"},{"upload",2048},{"download",4096},{"_upload_rate",1500},{"_download_rate",2500},{"start","2026-10-17T01:02:03Z"},{"_observed_at","2026-10-17T01:02:04Z"},{"_left_at","2026-10-17T01:03:05Z"}};
+        QWidget host; host.resize(1200,800); auto* drawer=new WindowParts::DetailsDrawer(&host); auto* inspector=new ConnectionDetailsInspector(&c,drawer,row,{}, {},drawer); drawer->setHeader("连接详情","打开时的观察快照"); host.show(); drawer->open(); QTest::qWait(40);
+        const QStringList keys{"host","destination","network","inbound","source","process","processPath","profile","rule","rulePayload","chain","state","upload","download","rates","start","observed","left","id"};
+        for (const auto& key:keys) {
+            QVERIFY2(drawer->findChild<QLabel*>("connectionField_"+key),qUtf8Printable("缺少字段："+key));
+            QVERIFY2(drawer->findChild<QToolButton*>("copyConnection_"+key),qUtf8Printable("缺少复制按钮："+key));
+        }
+        QCOMPARE(drawer->findChildren<QLabel*>("sectionTitle").size(),4);
+        QCOMPARE(drawer->findChild<QLabel*>("connectionField_destination")->text(),QString("[2001:db8::1]:443"));
+        QCOMPARE(drawer->findChild<QLabel*>("connectionField_state")->text(),QString("活动观察快照"));
+        // 空字段统一显示「—」且复制禁用；不是隐藏控件，也不是不可达的死入口。
+        QVERIFY(!drawer->findChild<QToolButton*>("copyConnection_profile")->isEnabled());
+        QCOMPARE(drawer->findChild<QLabel*>("connectionField_profile")->text(),QString("—"));
+        QCOMPARE(drawer->findChild<QLabel*>("connectionField_left")->text(),QString("2026-10-17T01:03:05Z"));
+        QCOMPARE(platform->writes,0); drawer->closeDrawer(); Q_UNUSED(inspector);
+    }
+    // P2.6：右键 / Enter / 双击 / 程序化 action 都打开同一个抽屉；Esc 关闭并归还焦点，
+    // 切页关闭（ADR 0017），不再有独立 QDialog 残留。
+    void connectionDetailsDrawerEntrypointsCloseOnExitAndReturnFocus() {
+        QTemporaryDir root; auto platform=std::make_shared<ViewPlatform>(); AppController c(root.path(),true,nullptr,platform); QSignalSpy initialized(&c,&AppController::initialized); c.initialize(); QTRY_COMPARE(initialized.size(),1);
+        const QJsonObject row{{"id",newId()},{"metadata",QJsonObject{{"host","example.test"},{"destinationPort",443}}},{"_active",true}};
+        MainWindow window(&c); window.resize(1200,800); window.show(); window.setPage(4);
+        auto* table=window.findChild<QTableView*>("connectionsTable"); QVERIFY(table); auto* filter=qobject_cast<QSortFilterProxyModel*>(table->model()); QVERIFY(filter);
+        auto* model=static_cast<ActivityTableModel*>(filter->sourceModel()); QVERIFY(model); model->setRows(QJsonArray{row}); QTRY_COMPARE(table->model()->rowCount(),1);
+        window.activateWindow(); QApplication::setActiveWindow(&window); QTest::qWait(40);
+        table->selectRow(0); table->setFocus(Qt::OtherFocusReason); QCoreApplication::processEvents();
+        QTest::keyClick(table,Qt::Key_Return);
+        auto* drawer=window.findChild<QFrame*>("nodeDetailsDrawer"); QTRY_VERIFY(drawer&&drawer->isVisible());
+        QCOMPARE(drawer->findChild<QLabel*>("drawerTitle")->text(),QString("连接详情"));
+        QCOMPARE(drawer->findChild<QLabel*>("connectionField_host")->text(),QString("example.test"));
+        QTest::keyClick(drawer,Qt::Key_Escape); QTRY_VERIFY(!drawer->isVisible());
+        QTRY_COMPARE(window.focusWidget(),table);
+        const auto index=table->model()->index(0,0); const auto center=table->visualRect(index).center();
+        QVERIFY2(table->visualRect(index).isValid(),"row 0 must be laid out");
+        // QTest::mouseDClick 在 offscreen 下不会把 MouseButtonDblClick 交给 QAbstractItemView；
+        // 这里直接送同一个平台事件，验证双击入口真的打开抽屉（不是绕过页面直调槽）。
+        QTest::mouseClick(table->viewport(),Qt::LeftButton,{},center);
+        QMouseEvent dblEvent(QEvent::MouseButtonDblClick,QPointF(center),QPointF(table->viewport()->mapToGlobal(center)),Qt::LeftButton,Qt::LeftButton,Qt::NoModifier);
+        QApplication::sendEvent(table->viewport(),&dblEvent);
+        QTRY_VERIFY(drawer->isVisible()); window.findChild<QToolButton*>("drawerClose")->click(); QTRY_VERIFY(!drawer->isVisible());
+        QContextMenuEvent context(QContextMenuEvent::Mouse,center,table->viewport()->mapToGlobal(center)); QApplication::sendEvent(table->viewport(),&context);
+        QPointer<QMenu> menu=table->findChild<QMenu*>("connectionContextMenu"); QVERIFY(menu); QTRY_VERIFY(menu->isVisible());
+        QCOMPARE(menu->actions().first()->text(),QString("详情")); menu->actions().first()->trigger(); QTRY_VERIFY(drawer->isVisible()); if (menu) menu->close();
+        window.findChild<QAction*>("connectionDetailsAction")->trigger(); QVERIFY(drawer->isVisible());
+        window.setPage(0); QTRY_VERIFY(!drawer->isVisible());
+        QCOMPARE(platform->writes,0);
+    }
+    // P2.6 验收：840×560 只有抽屉自己的一个滚动轴，没有 QDialog 造成的第二层滚动。
+    void connectionDetailsDrawerKeepsSingleScrollAtNarrowWidth() {
+        QTemporaryDir root; auto platform=std::make_shared<ViewPlatform>(); AppController c(root.path(),true,nullptr,platform); QSignalSpy initialized(&c,&AppController::initialized); c.initialize(); QTRY_COMPARE(initialized.size(),1);
+        const QString longPath="C:/"+QString(700,'x')+"/browser.exe";
+        const QJsonObject row{{"id",newId()},{"metadata",QJsonObject{{"host","example.test"},{"destinationIP","2001:db8::1"},{"destinationPort",443},{"network","tcp"},{"sourceIP","::1"},{"sourcePort",5555},{"processPath",longPath}}},{"rule","Domain"},{"rulePayload","example.test"},{"_observed_at","2026-10-17T01:02:03Z"},{"start","2026-10-17T01:02:03Z"}};
+        MainWindow window(&c); window.resize(840,560); window.show(); window.setPage(4);
+        auto* table=window.findChild<QTableView*>("connectionsTable"); QVERIFY(table); auto* filter=qobject_cast<QSortFilterProxyModel*>(table->model()); QVERIFY(filter);
+        auto* model=static_cast<ActivityTableModel*>(filter->sourceModel()); QVERIFY(model); model->setRows(QJsonArray{row}); QTRY_COMPARE(table->model()->rowCount(),1);
+        table->selectRow(0); window.findChild<QAction*>("connectionDetailsAction")->trigger();
+        auto* drawer=window.findChild<QFrame*>("nodeDetailsDrawer"); QTRY_VERIFY(drawer&&drawer->isVisible()); QTest::qWait(60);
+        const auto areas=drawer->findChildren<QScrollArea*>();
+        QCOMPARE(areas.size(),1); QCOMPARE(areas.first()->objectName(),QString("drawerScroll"));
+        QVERIFY(!areas.first()->horizontalScrollBar()->isVisible());
+        int visibleScrollbars=0;
+        for (auto* bar:drawer->findChildren<QScrollBar*>()) if (bar->isVisible()) { ++visibleScrollbars; QCOMPARE(bar->orientation(),Qt::Vertical); }
+        QVERIFY2(visibleScrollbars<=1,qUtf8Printable(QStringLiteral("抽屉内可见滚动轴 %1 个，应为 0 或 1").arg(visibleScrollbars)));
+        QVERIFY(areas.first()->widget()->width()<=areas.first()->viewport()->width());
+        QVERIFY(drawer->width()<=window.width());
+        QCOMPARE(platform->writes,0); window.hide();
     }
     void connectionContextMenuKeepsItsOriginalIdentity() {
         QTemporaryDir root; auto platform=std::make_shared<ViewPlatform>(); AppController c(root.path(),true,nullptr,platform);
@@ -220,7 +299,8 @@ private slots:
         const auto prepared=store.prepare(p,"proxies: [{name: Leaf, type: http, server: 127.0.0.1, port: 9}]\nproxy-groups: [{name: G, type: select, proxies: [Leaf, DIRECT]}]\nrules: ['MATCH,G']\n",settings,19090,QString(64,'a')); QVERIFY2(prepared.result.ok,qUtf8Printable(prepared.result.error)); auto profile=prepared.profile; profile.active=prepared.version; settings.activeProfile=p.id; QVERIFY(store.save(settings,{profile}).ok);
         AppController c(root.path(),true,nullptr,platform); QSignalSpy initialized(&c,&AppController::initialized),finished(&c,&AppController::operationFinished); c.initialize(); QTRY_COMPARE(initialized.size(),1);
         MockHttp server; QVERIFY(listenIsolated(server)); const auto row=QJsonObject{{"id",newId()},{"metadata",QJsonObject{{"host","example.test"}}},{"chains",QJsonArray{"G","Leaf"}},{"upload",0},{"download",0}}; server.handler=[&](const QByteArray& request) { if (request.startsWith("GET /connections ")) return HttpResponse{200,QJsonDocument(QJsonObject{{"connections",QJsonArray{row}},{"uploadTotal",0},{"downloadTotal",0}}).toJson()}; return HttpResponse{200,R"({"proxies":{"G":{"all":["Leaf","DIRECT"],"now":"Leaf","type":"Selector"},"Leaf":{"type":"Http"}}})"}; }; c.findChild<MihomoClient*>()->configure(server.serverPort(),"fixture"); auto& state=const_cast<AppState&>(c.state()); state.ready=true; state.core=CoreState::Running; state.activeProfile=p.id; const_cast<QJsonObject&>(c.proxies())={{"G",QJsonObject{{"all",QJsonArray{"Leaf","DIRECT"}},{"now","Leaf"}}},{"Leaf",QJsonObject{{"type","Http"}}}};
-        MainWindow window(&c); window.show(); window.setPage(4); QTRY_VERIFY(c.connectionsCurrent()); auto* table=window.findChild<QTableView*>("connectionsTable"); table->selectRow(0); window.findChild<QAction*>("connectionDetailsAction")->trigger(); auto* details=window.findChild<ConnectionDetailsDialog*>(); QVERIFY(details);
+        MainWindow window(&c); window.show(); window.setPage(4); QTRY_VERIFY(c.connectionsCurrent()); auto* table=window.findChild<QTableView*>("connectionsTable"); table->selectRow(0); window.findChild<QAction*>("connectionDetailsAction")->trigger(); auto* details=window.findChild<QFrame*>("nodeDetailsDrawer"); QVERIFY(details&&details->isVisible());
+        QCOMPARE(details->findChild<QLabel*>("drawerTitle")->text(),QString("连接详情"));
         const auto screenshot=qEnvironmentVariable("MLASH_UI_SCREENSHOTS"); if (!screenshot.isEmpty()) { QDir().mkpath(screenshot); QTest::qWait(40); QVERIFY(window.grab().save(screenshot+"/connection-inspector-page.png")); window.resize(1440,900); QTest::qWait(40); QVERIFY(window.grab().save(screenshot+"/connection-inspector-side.png")); }
         details->findChild<QAction*>("connectionRule_DOMAIN")->trigger(); QPointer<RuleOverlayDialog> overlay=window.findChild<RuleOverlayDialog*>(); QVERIFY(overlay); auto* rules=overlay->findChild<QTableWidget*>("prependRulesTable"); QCOMPARE(rules->rowCount(),1); QCOMPARE(rules->item(0,1)->text(),QString("example.test")); QCOMPARE(rules->item(0,2)->text(),QString("G")); QVERIFY(overlay->findChild<QLabel*>("ruleDraftOrigin")->text().contains("快照")); QTRY_VERIFY(!overlay->findChild<QLabel*>("ruleOverlayHint")->text().contains("正在"));
         // Reject dirty child through the real discard guard, never save or mutate the parent draft.
