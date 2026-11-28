@@ -341,7 +341,7 @@ add_executable(mlash_tests tests/EngineTests.cpp tests/MockHttp.h tests/MockHttp
     add_test(NAME overview_readonly_tests COMMAND mlash_ui_tests overviewIssuesNoCommands overviewFailureRowsExplainWithoutCommands overviewCardsKeepTheirOwnErrorSource -o "${CMAKE_BINARY_DIR}/overview-readonly-tests.xml,xml")
 set_tests_properties(overview_readonly_tests PROPERTIES TIMEOUT 60 ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
 
-add_test(NAME ui_components COMMAND mlash_ui_tests disabledControlsUseDisabledColour interactiveTargetsMeetMinimum fixedHeightsFollowTextScale groupPickerShowsNoMatchHint rulesReadOnlyPageHasSingleSurface stateFillStepsArePerceptible dialogButtonsMeetControlHeight settingsRowsFitAtNarrowWidthAndLargeText fontTiersAreUnified menuRowsShareOneHeight
+add_test(NAME ui_components COMMAND mlash_ui_tests disabledControlsUseDisabledColour interactiveTargetsMeetMinimum fixedHeightsFollowTextScale groupPickerShowsNoMatchHint popupShellSharesDismissalAndFocusContract groupPickerEmptyStateDoesNotReserveBottomSpace rulesReadOnlyPageHasSingleSurface stateFillStepsArePerceptible dialogButtonsMeetControlHeight settingsRowsFitAtNarrowWidthAndLargeText fontTiersAreUnified menuRowsShareOneHeight
         navigationVisualHierarchyAndSelection navigationEntryPointsReachEveryView
         repeatNavigationShowsTransientNotice navigationAndCloseDuringPendingWriteGiveFeedback
         navigationMovesFocusIntoPage sidebarToolButtonsActivateWithReturn
@@ -395,7 +395,7 @@ add_test(NAME ui_components COMMAND mlash_ui_tests disabledControlsUseDisabledCo
     add_test(NAME menu_section_tests COMMAND mlash_ui_tests menuSectionsLabelGroupsWithoutAddingCommands -o "${CMAKE_BINARY_DIR}/menu-section-tests.xml,xml")
     set_tests_properties(menu_section_tests PROPERTIES TIMEOUT 60 ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
     # V5 首页控制区：组选路说明、控制区失败原因。
-    add_test(NAME home_control_tests COMMAND mlash_ui_tests homeControlAreaStatesRoutingRulesAndFailure -o "${CMAKE_BINARY_DIR}/home-control-tests.xml,xml")
+    add_test(NAME home_control_tests COMMAND mlash_ui_tests homeControlAreaStatesRoutingRulesAndFailure nodeFilterResetAndStaleValuesStayVisible -o "${CMAKE_BINARY_DIR}/home-control-tests.xml,xml")
     set_tests_properties(home_control_tests PROPERTIES TIMEOUT 60 ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
     set_tests_properties(status_bar_tests PROPERTIES TIMEOUT 100 ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
     add_executable(mlash_website_tests tests/WebsiteTests.cpp tests/MockHttp.cpp)

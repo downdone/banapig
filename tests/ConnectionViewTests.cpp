@@ -368,9 +368,25 @@ private slots:
     void searchFlagsErrorsAndColumnPersistence() {
         QTemporaryDir root; auto platform=std::make_shared<ViewPlatform>(); AppController c(root.path(),true,nullptr,platform); QSignalSpy initialized(&c,&AppController::initialized),finished(&c,&AppController::operationFinished); c.initialize(); QTRY_COMPARE(initialized.size(),1); ActivityTableModel model(true); QJsonArray rows; for (const auto& host:QStringList{"alpha.example","AlphaBeta.example","beta.example"}) rows.append(QJsonObject{{"id",newId()},{"metadata",QJsonObject{{"host",host},{"destinationPort",443},{"process","browser.exe"}}},{"upload",0},{"download",0}}); model.setRows(rows); QSortFilterProxyModel filter; filter.setSourceModel(&model); filter.setFilterKeyColumn(0); filter.setFilterRole(Qt::UserRole+2);
         QWidget host; host.resize(700,400); auto* table=new QTableView(&host); table->setModel(&filter); table->resize(680,240); auto* search=new QLineEdit(&host); auto* error=new QLabel(&host); ConnectionOptions options(&c,table,&filter,search,error,&host); options.show(); host.show(); UiTheme::setPreferences("light",120); QCoreApplication::processEvents(); QVERIFY(options.findChild<QToolButton*>("connectionCase")->isVisible()); QVERIFY(options.findChild<QToolButton*>("connectionWholeWord")->isVisible()); QVERIFY(options.findChild<QToolButton*>("connectionRegex")->isVisible()); auto* chooser=options.findChild<QWidget*>("connectionColumnsPopup"); QVERIFY(chooser); QCOMPARE(chooser->findChildren<QCheckBox*>().size(),int(ConnectionColumns::Count)); QVERIFY(table->columnWidth(6)>=table->fontMetrics().horizontalAdvance("暂停快照")+12); QVERIFY(!options.preferences().contains("columns")); UiTheme::setPreferences("system",100); QCoreApplication::processEvents(); search->setText("alpha"); QCOMPARE(filter.rowCount(),2); options.findChild<QToolButton*>("connectionCase")->click(); QCOMPARE(filter.rowCount(),1); options.findChild<QToolButton*>("connectionCase")->click(); options.findChild<QToolButton*>("connectionWholeWord")->click(); QCOMPARE(filter.rowCount(),1); options.findChild<QToolButton*>("connectionRegex")->click(); search->setText("^beta"); QCOMPARE(filter.rowCount(),1); search->setText("["); QVERIFY(error->isVisible()); QCOMPARE(filter.rowCount(),1); search->setText("(*ACCEPT)"); QVERIFY(error->isVisible()); QCOMPARE(filter.rowCount(),1); search->setText("alpha"); QVERIFY(!error->isVisible()); QCOMPARE(filter.rowCount(),1);
-        auto* columnsButton=options.findChild<QToolButton*>("connectionColumns"); QVERIFY(columnsButton); columnsButton->click();
+        auto* columnsButton=options.findChild<QToolButton*>("connectionColumns"); QVERIFY(columnsButton);
+        QAction orderAction(QStringLiteral("恢复默认顺序")); options.addViewAction(&orderAction);
+        columnsButton->click();
         QTRY_VERIFY(chooser->isVisible()); QVERIFY(chooser->height()<=480);
         QCOMPARE(chooser->grab().toImage().pixelColor(0,0).alpha(),0);
+        // P2.7：页脚动作要有可见文案/可访问名，且不能被高度上限裁出弹层。
+        auto* resetColumns=chooser->findChild<QPushButton*>("resetConnectionColumns"); QVERIFY(resetColumns);
+        QVERIFY2(!resetColumns->text().isEmpty(),"恢复默认列必须有可见文案");
+        QCOMPARE(resetColumns->property("buttonTier").toString(),QString("secondary"));
+        QVERIFY2(!resetColumns->accessibleName().isEmpty(),"页脚动作必须有可访问名");
+        auto* viewAction=chooser->findChild<QPushButton*>("connectionViewAction"); QVERIFY(viewAction);
+        QVERIFY2(!viewAction->text().isEmpty(),"页脚视图动作必须有可见文案");
+        for (auto* footerAction:{resetColumns,viewAction}) {
+            QVERIFY(footerAction->isVisible());
+            const QPoint topLeft=footerAction->mapTo(chooser,QPoint(0,0));
+            QVERIFY2(topLeft.y()>=0 && topLeft.y()+footerAction->height()<=chooser->height(),
+                     qUtf8Printable(QStringLiteral("页脚动作被裁切：%1 y=%2 h=%3 popup=%4")
+                         .arg(footerAction->objectName()).arg(topLeft.y()).arg(footerAction->height()).arg(chooser->height())));
+        }
         const auto position=chooser->geometry(); QTest::qWait(60); QCOMPARE(chooser->geometry(),position);
         if (const auto output=qEnvironmentVariable("MLASH_UI_SCREENSHOTS"); !output.isEmpty()) { QVERIFY(QDir().mkpath(output)); QVERIFY(chooser->grab().save(output+"/connection-columns.png")); }
         auto* column7=options.findChild<QCheckBox*>("connectionColumn7"); auto* column8=options.findChild<QCheckBox*>("connectionColumn8"); QVERIFY(column7 && column8);

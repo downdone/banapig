@@ -866,6 +866,42 @@ private slots:
         host.show(2); QTRY_VERIFY(host.window()); QPointer<MainWindow> old=host.window(); old->close(); QTRY_VERIFY(old.isNull()); host.show(2); QTRY_VERIFY(host.window()); QCOMPARE(host.window()->page(),0); QCOMPARE(host.window()->currentRoute().anchor,HomeAnchor::Nodes); host.dispose(); }
         QCOMPARE(platform->writes,0); settings.appearance="system"; settings.textScale=100; UiTheme::setPreferences("system",100);
     }
+    // P2.7：840×560 + 120% 下，三个弹层都必须夹在屏幕内，且页脚动作不被高度上限裁掉。
+    void popupShellsStayInsideNarrowScreen() {
+        QTemporaryDir dir;
+        AppController controller(dir.path(),true);
+        QSignalSpy init(&controller,&AppController::initialized); controller.initialize(); QTRY_COMPARE(init.size(),1);
+        Profile profile; profile.id=newId(); profile.name="日常网络"; profile.sourceType="file";
+        profile.candidate=newId(); profile.active=profile.candidate; profile.updated="2026-10-28T00:00:00Z";
+        const_cast<QVector<Profile>&>(controller.profiles()).append(profile);
+        auto& state=const_cast<AppState&>(controller.state());
+        state.activeProfile=profile.id; state.ready=true;
+        auto& proxies=const_cast<QJsonObject&>(controller.proxies());
+        proxies={{"香港 01",QJsonObject{{"type","ss"}}},{"日本 02",QJsonObject{{"type","trojan"}}},
+                 {"手动组",QJsonObject{{"type","Selector"},{"all",QJsonArray{"香港 01","日本 02"}},{"now","香港 01"}}}};
+        MainWindow window(&controller); window.resize(840,560); window.show(); window.setPage(0);
+        UiTheme::setPreferences("system",120); QCoreApplication::processEvents();
+        auto* screen=window.screen(); QVERIFY(screen);
+        const QRect available=screen->availableGeometry();
+        auto* browse=window.findChild<QToolButton*>("browseGroup"); QVERIFY(browse); QVERIFY(browse->isVisible());
+        browse->click();
+        auto* picker=window.findChild<QWidget*>("groupPickerPopup"); QVERIFY(picker); QTRY_VERIFY(picker->isVisible());
+        QVERIFY2(available.contains(picker->geometry()),qUtf8Printable(QStringLiteral("策略组弹层越屏：%1,%2 %3x%4").arg(picker->x()).arg(picker->y()).arg(picker->width()).arg(picker->height())));
+        QVERIFY2(picker->width()<=UiTheme::PopupMaxWidth,"策略组弹层宽度必须受 token 限制");
+        picker->close();
+        QTRY_VERIFY(!picker->isVisible());
+        // 关闭带 WA_DeleteOnClose 的弹层后让位：紧接着在同一事件循环里开第二个弹层，
+        // 平台插件可能仍把第一个当活动弹层，导致后开的被判为重复而收起。
+        QTest::qWait(100);
+        auto* filterAction=window.findChild<QAction*>("nodeFilterAction"); QVERIFY(filterAction); filterAction->trigger();
+        auto* panel=window.findChild<QWidget*>("nodeFilterPopup"); QVERIFY(panel); QTRY_VERIFY(panel->isVisible());
+        QVERIFY2(available.contains(panel->geometry()),qUtf8Printable(QStringLiteral("筛选弹层越屏：%1,%2 %3x%4").arg(panel->x()).arg(panel->y()).arg(panel->width()).arg(panel->height())));
+        auto* reset=panel->findChild<QPushButton*>("resetNodeFilters"); QVERIFY(reset); QVERIFY(reset->isVisible());
+        const QPoint footer=reset->mapTo(panel,QPoint(0,0));
+        QVERIFY2(footer.y()+reset->height()<=panel->height(),"筛选弹层页脚动作被裁切");
+        QTest::keyClick(panel,Qt::Key_Escape); QTRY_VERIFY(!panel->isVisible());
+        window.hide();
+    }
     void toolWindowsKeepActionsAndDraftsAccessible() {
         QTemporaryDir dir; auto platform=std::make_shared<ReviewPlatform>();
         AppController controller(dir.path(),true,nullptr,platform); QSignalSpy init(&controller,&AppController::initialized); controller.initialize(); QTRY_COMPARE(init.size(),1);

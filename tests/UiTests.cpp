@@ -21,6 +21,10 @@
 #include "ui/NodeRowModel.h"
 #include "ui/NodeRowView.h"
 #include "ui/GroupPickerPopup.h"
+#include "ui/NodeFilterPopup.h"
+#include "ui/ConnectionColumnsPopup.h"
+#include "ui/PopupShell.h"
+#include "ui/CompactComboBox.h"
 #include "ui/PrototypeUi.h"
 #include "ui/ProfileRowModel.h"
 #include "profile/SubscriptionInfo.h"
@@ -2434,6 +2438,119 @@ private slots:
         QCoreApplication::processEvents();
         QVERIFY2(empty->isHidden(), "有匹配时不应显示提示");
         picker.close();
+    }
+
+    // P2.7：三个弹层共用一套壳——Esc/外点/焦点归还必须完全一致，且 token 宽度不越屏。
+    void popupShellSharesDismissalAndFocusContract() {
+        QWidget anchor; anchor.setFocusPolicy(Qt::StrongFocus); anchor.resize(160, 32); anchor.move(120, 160); anchor.show();
+        QApplication::setActiveWindow(&anchor); anchor.setFocus(); QTRY_VERIFY(anchor.hasFocus());
+        auto* picker = new GroupPickerPopup(&anchor);
+        // 用例内保留对象以便重复断言；生产路径仍由 WA_DeleteOnClose 回收。
+        picker->setAttribute(Qt::WA_DeleteOnClose, false);
+        picker->addChoice(QStringLiteral("香港 01"), true);
+        NodeFilterPopup filter(&anchor);
+        auto* region = new CompactComboBox(&filter); region->setObjectName("nodeRegion");
+        region->addItem(QStringLiteral("全部地区"), QString()); filter.addField(region);
+        ConnectionColumnsPopup columns(&anchor); columns.addColumn(1, QStringLiteral("网络"), true, false);
+        for (QWidget* popup : {static_cast<QWidget*>(picker), static_cast<QWidget*>(&filter),
+                               static_cast<QWidget*>(&columns)}) {
+            auto* shell = dynamic_cast<PopupShell*>(popup);
+            QVERIFY2(shell, "三个弹层必须共用 PopupShell");
+            shell->openBelow(&anchor);
+            QTRY_VERIFY(popup->isVisible());
+            QWidget* focused = popup->focusWidget();
+            QVERIFY2(focused, "打开后必须落到初始焦点");
+            QTest::keyClick(focused, Qt::Key_Escape);
+            QTRY_VERIFY(!popup->isVisible());
+            QTRY_VERIFY2(anchor.hasFocus(), "关闭后焦点必须归还锚点");
+        }
+        // 外点关闭：宿主（弹层之外的锚点）收到按下就必须关闭；与 Esc 一样不动锚点。
+        filter.openBelow(&anchor); QTRY_VERIFY(filter.isVisible());
+        QMouseEvent outside(QEvent::MouseButtonPress, QPointF(4, 4), QPointF(4, 4),
+                            Qt::LeftButton, Qt::LeftButton, Qt::NoModifier);
+        QCoreApplication::sendEvent(&anchor, &outside);
+        QTRY_VERIFY(!filter.isVisible());
+    }
+
+    // P2.7：空态与列表互斥时不保留底部空白（旧实现按固定预算把空态高度常驻）。
+    void groupPickerEmptyStateDoesNotReserveBottomSpace() {
+        QWidget anchor; anchor.resize(140, 30); anchor.show();
+        GroupPickerPopup picker(&anchor);
+        picker.addChoice(QStringLiteral("香港 01"), false);
+        picker.addChoice(QStringLiteral("日本 02"), false);
+        picker.openBelow(&anchor);
+        QTRY_VERIFY(picker.isVisible());
+        auto* query = mlash::test::requireChild<QLineEdit>(&picker, "groupSearch");
+        auto* empty = mlash::test::requireChild<QLabel>(&picker, "groupPickerEmpty");
+        auto* choices = mlash::test::requireChild<QListWidget>(&picker, "groupChoices");
+        const auto bottomGap = [&picker](QWidget* last) {
+            return picker.height() - last->mapTo(&picker, QPoint(0, last->height())).y();
+        };
+        QVERIFY(empty->isHidden());
+        QVERIFY2(bottomGap(choices) <= UiTheme::Spacing2 + 1,
+                 qPrintable(QStringLiteral("列表底部留白 %1 DIP").arg(bottomGap(choices))));
+        query->setText(QStringLiteral("zzz-no-such-group"));
+        QCoreApplication::processEvents();
+        QVERIFY2(empty->isVisible(), "无匹配时应显示提示");
+        QVERIFY2(bottomGap(empty) <= UiTheme::Spacing2 + 1,
+                 qPrintable(QStringLiteral("空态底部留白 %1 DIP").arg(bottomGap(empty))));
+        query->clear();
+        QCoreApplication::processEvents();
+        QVERIFY(empty->isHidden());
+        QVERIFY2(bottomGap(choices) <= UiTheme::Spacing2 + 1,
+                 qPrintable(QStringLiteral("恢复列表后底部留白 %1 DIP").arg(bottomGap(choices))));
+    }
+
+    // P2.7：筛选重置有唯一入口；失效的筛选值回落时留下可见归因而不是静默。
+    void nodeFilterResetAndStaleValuesStayVisible() {
+        QTemporaryDir data; QVERIFY(seedDashboardFixture(data.path()));
+        AppController controller(data.path(),true);
+        QSignalSpy initialized(&controller,&AppController::initialized); controller.initialize(); QTRY_COMPARE(initialized.size(),1);
+        auto& state=const_cast<AppState&>(controller.state()); state.ready=true;
+        auto& proxies=const_cast<QJsonObject&>(controller.proxies());
+        proxies={{"香港 01",QJsonObject{{"type","ss"}}},{"日本 02",QJsonObject{{"type","trojan"}}},
+                 {"手动组",QJsonObject{{"type","Selector"},{"all",QJsonArray{"香港 01","日本 02"}},{"now","香港 01"}}}};
+        MainWindow window(&controller); window.resize(940,700); window.show(); window.setPage(0); QCoreApplication::processEvents();
+        auto* region=mlash::test::requireChild<QComboBox>(&window,"nodeRegion");
+        auto* protocol=mlash::test::requireChild<QComboBox>(&window,"nodeProtocol");
+        auto* health=mlash::test::requireChild<QComboBox>(&window,"nodeHealth");
+        auto* maximum=mlash::test::requireChild<QComboBox>(&window,"nodeMaximumDelay");
+        auto* favorites=mlash::test::requireChild<QCheckBox>(&window,"nodeFavoritesOnly");
+        auto* count=mlash::test::requireChild<QLabel>(&window,"nodeHeadingCount");
+        auto* panel=mlash::test::requireChild<QWidget>(&window,"nodeFilterPopup");
+        auto* reset=mlash::test::requireChild<QPushButton>(panel,"resetNodeFilters");
+        auto* notice=mlash::test::requireChild<QLabel>(panel,"nodeFilterNotice");
+        QTRY_COMPARE(region->count(),3);
+        auto* filterAction=mlash::test::requireChild<QAction>(&window,"nodeFilterAction");
+        filterAction->trigger();
+        QTRY_VERIFY(panel->isVisible());
+        const QString unfiltered=count->text();
+        region->setCurrentIndex(region->findData(QStringLiteral("HK")));
+        protocol->setCurrentIndex(protocol->findData(QStringLiteral("ss")));
+        health->setCurrentIndex(2); maximum->setCurrentIndex(2); favorites->setChecked(true);
+        QCoreApplication::processEvents();
+        QVERIFY(reset->isVisible());
+        QVERIFY2(!reset->text().isEmpty(), "重置按钮必须有可见文案");
+        reset->click(); QCoreApplication::processEvents();
+        QCOMPARE(region->currentIndex(),0); QCOMPARE(protocol->currentIndex(),0);
+        QCOMPARE(health->currentIndex(),0); QCOMPARE(maximum->currentIndex(),0);
+        QVERIFY(!favorites->isChecked());
+        QCOMPARE(count->text(),unfiltered);
+        // 让当前地区筛选值失效：列表里不再有香港，回落必须可见。
+        region->setCurrentIndex(region->findData(QStringLiteral("HK")));
+        QCoreApplication::processEvents();
+        proxies={{"日本 02",QJsonObject{{"type","trojan"}}},
+                 {"手动组",QJsonObject{{"type","Selector"},{"all",QJsonArray{"日本 02"}},{"now","日本 02"}}}};
+        emit controller.proxiesChanged(); emit controller.stateChanged(); QCoreApplication::processEvents();
+        QTRY_VERIFY(region->currentData().toString().isEmpty());
+        if (!panel->isVisible()) filterAction->trigger();
+        QTRY_VERIFY(panel->isVisible());
+        QVERIFY2(notice->isVisible(), "失效筛选值必须留下可见归因");
+        QVERIFY2(notice->text().contains(QStringLiteral("HK")), qUtf8Printable(notice->text()));
+        region->setCurrentIndex(1); QCoreApplication::processEvents();
+        QVERIFY2(notice->isHidden(), "用户改选有效值后提示应收起");
+        state.ready=false; QSignalSpy exited(&controller,&AppController::exitReady);
+        controller.requestExit(); QTRY_COMPARE(exited.size(),1);
     }
 
     void fixedHeightsFollowTextScale() {
