@@ -312,6 +312,8 @@ if (nodeList_)     nodeList_->setEnabled(!state.exiting); nodeCards_->setEnabled
         const QString label=testing?QString("取消测速"):QString("测速");
         if (testButton->text()!=label) testButton->setText(label);
         testButton->setAccessibleName(testing?QString("取消进行中的节点测速"):label);
+        testButton->setIcon(UiIcons::icon(testing?UiIcons::Glyph::Close:UiIcons::Glyph::Gauge,
+            testing?UiTheme::Error:UiTheme::Secondary));
         testButton->setEnabled(testing||(canTest&&hasNode));
         testButton->setToolTip(testing?QString("取消进行中的测速；已写入的延迟结果保留")
             : !state.ready?QString("内核未就绪，暂不能测速")

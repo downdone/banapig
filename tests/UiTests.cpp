@@ -4046,6 +4046,15 @@ private slots:
         QTRY_COMPARE(nodeTestButton->text(),QString("测速"));
         QTRY_VERIFY(!nodeHint->isVisible());
         QVERIFY(controller.state().lastError.isEmpty()); QVERIFY(finished.last()[0].toBool()); QCOMPARE(finished.last()[1].toString(),QString("测速已取消"));
+        // P3-A 窄窗回归：节点工具条新增入口不得把首页挤出横向滚动（840×560 / 120% / light）。
+        UiTheme::setPreferences("light",120); window.resize(840,560);
+        window.setPage(0); QCoreApplication::processEvents(); QTest::qWait(30);
+        auto* narrowScroll=window.findChild<QScrollArea*>("homeScroll"); QVERIFY(narrowScroll);
+        auto* nodeHeading=window.findChild<QWidget*>("nodeHeading"); QVERIFY(nodeHeading);
+        QVERIFY2(narrowScroll->horizontalScrollBar()->maximum()==0,
+            qPrintable(QStringLiteral("homeScroll 横向溢出 %1px（节点工具条过宽）").arg(narrowScroll->horizontalScrollBar()->maximum())));
+        QVERIFY2(nodeHeading->width()>=nodeHeading->minimumSizeHint().width(),"节点标题行必须容得下自己的最小宽度");
+        UiTheme::setPreferences("system",100); window.resize(940,620); QCoreApplication::processEvents();
 
         // 卡片视图保留为「更多 › 显示方式」，测速热区与行列表的点击语义一致。
         auto* cards=window.findChild<QListView*>("nodeCards"); QVERIFY(cards);
