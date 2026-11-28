@@ -3699,7 +3699,12 @@ private slots:
         QTRY_VERIFY_WITH_TIMEOUT(target->findData("GLOBAL")>=0, 5000); QVERIFY(!window.findChild<QPushButton*>("saveCustomRules")->isEnabled()); QCOMPARE(finished.size(),0); QVERIFY(!editor->isReadOnly()); QVERIFY(editor->toPlainText().contains("自定义组"));
         window.setPage(6); window.findChild<QPushButton*>("settingsNetworkRow")->click(); auto* apply=window.findChild<QPushButton*>("applySettings"); QVERIFY(apply->isVisible()); QVERIFY(!apply->isEnabled()); auto* port=window.findChild<QSpinBox*>("mixedPort"); port->setValue(port->value()+1); QVERIFY(apply->isEnabled()); auto* reset=window.findChild<QPushButton*>("discardNetworkSettings"); QVERIFY(reset&&reset->isVisible()); reset->click(); QCOMPARE(port->value(),settings.mixedPort); QVERIFY(!apply->isVisible()); QCOMPARE(finished.size(),0);
         window.findChild<QPushButton*>("settingsNetworkRow")->click(); port->setValue(port->value()+1); QVERIFY(apply->isVisible()); QVERIFY(window.rect().contains(apply->mapTo(&window,apply->rect().bottomRight())));
-        window.setPage(4); QVERIFY(!window.findChild<QToolButton*>("closeAllConnectionsButton")->isVisible()); QVERIFY(!window.findChild<QWidget*>("connectionSummary")->isVisible()); QVERIFY(!window.findChild<QToolButton*>("connectionDetailsButton")->isVisible()); auto* detailsAction=window.findChild<QAction*>("connectionDetailsAction"); QVERIFY(detailsAction); QVERIFY(!detailsAction->isEnabled()); QVERIFY(!window.findChild<QAction*>("defaultConnectionOrder")->isEnabled());
+        window.setPage(4); QVERIFY(!window.findChild<QToolButton*>("closeAllConnectionsButton")->isVisible()); QVERIFY(!window.findChild<QWidget*>("connectionSummary")->isVisible());
+        // P3-A：底栏不再有"创建即隐藏"的详情/复制按钮；断开选中是常驻可见入口（无选中时禁用）。
+        QVERIFY(!window.findChild<QToolButton*>("connectionDetailsButton"));
+        QVERIFY(!window.findChild<QToolButton*>("connectionCopyButton"));
+        auto* closeSelected=window.findChild<QPushButton*>("closeSelectedConnection"); QVERIFY(closeSelected); QVERIFY(!closeSelected->isEnabled());
+        auto* detailsAction=window.findChild<QAction*>("connectionDetailsAction"); QVERIFY(detailsAction); QVERIFY(!detailsAction->isEnabled()); QVERIFY(!window.findChild<QAction*>("defaultConnectionOrder")->isEnabled());
         const auto output=qEnvironmentVariable("MLASH_UI_SCREENSHOTS"); if (!output.isEmpty()) { window.setPage(3); QVERIFY(window.grab().save(output+"/rules-bilingual.png")); window.setPage(6); QVERIFY(window.grab().save(output+"/settings-footer.png")); }
         QSignalSpy exited(&controller,&AppController::exitReady); controller.requestExit(); QTRY_COMPARE(exited.size(),1);
     }

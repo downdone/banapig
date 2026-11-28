@@ -75,11 +75,10 @@ private:
     QLabel* empty_ = nullptr;
     ElidedLabel* hint_ = nullptr;
     QAction* detailsAction_ = nullptr;
-    QAction* copyAction_ = nullptr;
     QAction* closeAll_ = nullptr;
     QAction* orderAction_ = nullptr;
-    QToolButton* detailsButton_ = nullptr;
-    QToolButton* copyButton_ = nullptr;
+    // 底栏唯一可见的写动作：断开选中。详情/复制详情由右键菜单与 Enter 提供，
+    // 不再构造"创建即 hide"的按钮（那样既不可发现，又会被状态矩阵误当可见状态）。
     QPushButton* closeButton_ = nullptr;
     int returnScroll_ = -1;
     QString returnSelection_;

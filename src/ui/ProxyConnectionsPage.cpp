@@ -67,7 +67,6 @@ void ProxyConnectionsPage::buildUi() {
 
     detailsAction_ = new QAction("详情", this);
     detailsAction_->setObjectName("connectionDetailsAction");
-    copyAction_ = new QAction("复制详情", this);
     orderAction_ = new QAction("恢复默认顺序", this);
     orderAction_->setObjectName("defaultConnectionOrder");
     orderAction_->setToolTip("恢复内核返回的顺序");
@@ -79,7 +78,6 @@ void ProxyConnectionsPage::buildUi() {
     content->addWidget(summary_);
 
     connect(detailsAction_, &QAction::triggered, this, [this] { emit detailsRequested(false); });
-    connect(copyAction_, &QAction::triggered, this, [this] { emit detailsRequested(true); });
     connect(orderAction_, &QAction::triggered, this, [this] { if (table_) table_->sortByColumn(-1, Qt::AscendingOrder); });
     connect(closeAll_, &QAction::triggered, this, [this] {
         if (QMessageBox::question(this, "关闭全部活动连接",
@@ -146,16 +144,14 @@ void ProxyConnectionsPage::buildUi() {
     hint_->setProperty("secondary", true);
     hint_->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
     bottom->addWidget(hint_, 1);
-    detailsButton_ = actionButton(detailsAction_, bottom, "connectionDetailsButton");
-    copyButton_ = actionButton(copyAction_, bottom, "connectionCopyButton");
+    // P3-A：底栏只留真正可见且有语义的写动作（断开选中）。详情/复制详情由右键菜单、
+    // Enter 与双击提供；原来在这里创建后立刻 hide 的 details/copy 按钮已删除。
     closeButton_ = button("断开选中", bottom);
     closeButton_->setObjectName("closeSelectedConnection");
     closeButton_->setProperty("danger", true);
+    closeButton_->setToolTip("关闭所选的当前连接；已结束的连接不需要断开");
     closeButton_->setEnabled(false);
     content->addLayout(bottom);
-    detailsButton_->hide();
-    copyButton_->hide();
-    closeButton_->hide();
 
     auto* inspectKey = new QShortcut(QKeySequence(Qt::Key_Return), table_);
     inspectKey->setContext(Qt::WidgetWithChildrenShortcut);
@@ -303,7 +299,6 @@ void ProxyConnectionsPage::syncState() {
     const bool selected = table_->selectionModel() && !table_->selectionModel()->selectedRows().isEmpty();
     if (closeButton_) closeButton_->setEnabled(idle && state.ready && controller_->connectionsCurrent() && viewTabs_->currentIndex() == 0 && selected);
     if (detailsAction_) detailsAction_->setEnabled(selected);
-    if (copyAction_) copyAction_->setEnabled(selected);
     const auto totals = controller_->connectionTotals();
     const bool hasMetrics = totals.value("uploadTotal").isDouble() || totals.value("downloadTotal").isDouble()
         || totals.value("_uploadTotal_rate").isDouble() || totals.value("_downloadTotal_rate").isDouble();
@@ -327,9 +322,11 @@ void ProxyConnectionsPage::syncState() {
         : controller_->connectionsPaused() ? QString("已暂停") + QChar(10) + QString("恢复刷新后继续采样")
         : !controller_->connectionsCurrent() ? QString("正在读取连接…")
         : QString("内核已就绪，暂无活动连接"));
-    // 连接空态：失败给「查看日志」，无匹配给「清除筛选」，未就绪说明缺什么（R7）。
+    // 连接空态：失败给「查看日志」，无匹配给「清除筛选」，暂停给「恢复刷新」，
+    // 未就绪说明缺什么（R7）。已就绪且未暂停时不放死按钮：采样本来就是自动的。
     const bool failed = !controller_->connectionError().isEmpty();
     const bool noMatch = model_.rowCount() > 0;
+    const bool paused = controller_->connectionsPaused();
     const bool canStartCore = state.core == CoreState::Stopped || state.core == CoreState::Failed;
     const bool needsSetup = !failed && !noMatch && !state.ready && state.activeProfile.isEmpty();
     if (auto* action = emptyStateAction(table_)) {
@@ -343,18 +340,22 @@ void ProxyConnectionsPage::syncState() {
     const QString text = filter_.rowCount() > 0 ? QString() : failed ? QString("查看日志")
         : noMatch ? QString("清除筛选")
         : !state.ready ? (needsSetup ? setup.action : canStartCore ? QString("启动内核") : QString())
-        : QString("刷新");
+        : paused ? QString("恢复刷新")
+        : QString();
     // 空态按钮随原因改文案：可访问名与文案同源，读屏不能只听到通用"按钮"。
     if (auto* action = emptyStateAction(table_))
         action->setAccessibleName(text.isEmpty() ? QStringLiteral("连接空态操作") : text);
-    setEmptyStateAction(table_, text, [this, failed, noMatch] {
+    setEmptyStateAction(table_, text, [this, failed, noMatch, paused] {
         if (failed) emit logRequested();
         else if (noMatch) filter_.setFilterFixedString({});
+        // P3-A：暂停态的空态动作必须是真正的刷新——切回未暂停会重启采样并立刻重读一次；
+        // 以前这里调的是只刷新代理组的 refresh()，对连接没有任何作用。
+        else if (paused) controller_->setConnectionsPaused(false);
         else if (!controller_->state().ready) {
             const auto& current = controller_->state();
             if (current.activeProfile.isEmpty()) emit profileSetupRequested();
             else if (current.core == CoreState::Stopped || current.core == CoreState::Failed) controller_->startCore();
-        } else controller_->refresh();
+        }
     });
 }
 

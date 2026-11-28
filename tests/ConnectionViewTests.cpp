@@ -201,7 +201,9 @@ private slots:
         QTemporaryDir root; auto platform=std::make_shared<ViewPlatform>(); AppController c(root.path(),true,nullptr,platform); QSignalSpy init(&c,&AppController::initialized),finished(&c,&AppController::operationFinished); c.initialize(); QTRY_COMPARE(init.size(),1);
         const auto first=newId(),next=newId(); int reads=0; bool fail=false; MockHttp server; QVERIFY(listenIsolated(server)); server.handler=[&](const QByteArray& request) { if (!request.startsWith("GET /connections ")) return HttpResponse{200,"{\"proxies\":{}}"}; ++reads; if (fail) return HttpResponse{500,"{}"}; const auto name=reads==1?"first.example":reads==2?"late.example":"next.example"; const auto id=reads<3?first:next; const auto row=QJsonObject{{"id",id},{"metadata",QJsonObject{{"host",name},{"network","tcp"}}},{"upload",100*reads},{"download",200*reads}}; return HttpResponse{200,QJsonDocument(QJsonObject{{"connections",QJsonArray{row}},{"uploadTotal",100*reads},{"downloadTotal",200*reads}}).toJson(),reads==2?350:0}; };
         c.findChild<MihomoClient*>()->configure(server.serverPort(),"fixture"); auto& state=const_cast<AppState&>(c.state()); state.ready=true; state.core=CoreState::Running;
-        MainWindow window(&c); window.setPage(4); window.show(); QTRY_COMPARE(c.connections().size(),1); QVERIFY(c.connectionsCurrent()); const auto observed=c.connectionTotals().value("_observed_at"); auto* table=window.findChild<QTableView*>("connectionsTable"); table->selectRow(0); auto* pause=window.findChild<QPushButton*>("pauseConnections"); QVERIFY(pause->isEnabled()); QTRY_COMPARE_WITH_TIMEOUT(reads,2,10000); pause->click(); QVERIFY(c.connectionsPaused()); QVERIFY(!c.connectionsCurrent()); QTest::qWait(450); QCOMPARE(c.connections()[0].toObject().value("metadata").toObject().value("host").toString(),QString("first.example")); QCOMPARE(c.connectionTotals().value("_observed_at"),observed); QCOMPARE(table->model()->index(0,6).data().toString(),QString("暂停快照")); QVERIFY(table->columnWidth(6)>=table->fontMetrics().horizontalAdvance("暂停快照")+12); QVERIFY(!window.findChild<QPushButton*>("closeSelectedConnection")->isEnabled()); QVERIFY(!window.findChild<QAction*>("closeAllConnections")->isEnabled()); QVERIFY(window.findChild<QLabel*>("connectionSamplingStatus")->text().contains("已暂停")); const auto geometry=table->geometry(); auto* search=window.findChild<QLineEdit*>("connectionsSearch"); window.findChild<QToolButton*>("connectionRegex")->click(); search->setText("["); QCoreApplication::processEvents(); QCOMPARE(table->geometry(),geometry); QVERIFY(window.findChild<QLabel*>("connectionSamplingStatus")->text().contains("搜索条件无效")); search->clear(); QVERIFY(window.findChild<QLabel*>("connectionSamplingStatus")->text().contains("已暂停"));
+        MainWindow window(&c); window.setPage(4); window.show(); QTRY_COMPARE(c.connections().size(),1); QVERIFY(c.connectionsCurrent()); const auto observed=c.connectionTotals().value("_observed_at"); auto* table=window.findChild<QTableView*>("connectionsTable"); table->selectRow(0); auto* pause=window.findChild<QPushButton*>("pauseConnections"); QVERIFY(pause->isEnabled());
+        // P3-A：断开选中是常驻可见入口（创建后不再 hide），无选中/暂停时禁用。
+        auto* visibleClose=window.findChild<QPushButton*>("closeSelectedConnection"); QVERIFY(visibleClose); QVERIFY(visibleClose->isVisible()); QTRY_COMPARE_WITH_TIMEOUT(reads,2,10000); pause->click(); QVERIFY(c.connectionsPaused()); QVERIFY(!c.connectionsCurrent()); QTest::qWait(450); QCOMPARE(c.connections()[0].toObject().value("metadata").toObject().value("host").toString(),QString("first.example")); QCOMPARE(c.connectionTotals().value("_observed_at"),observed); QCOMPARE(table->model()->index(0,6).data().toString(),QString("暂停快照")); QVERIFY(table->columnWidth(6)>=table->fontMetrics().horizontalAdvance("暂停快照")+12); QVERIFY(!window.findChild<QPushButton*>("closeSelectedConnection")->isEnabled()); QVERIFY(!window.findChild<QAction*>("closeAllConnections")->isEnabled()); QVERIFY(window.findChild<QLabel*>("connectionSamplingStatus")->text().contains("已暂停")); const auto geometry=table->geometry(); auto* search=window.findChild<QLineEdit*>("connectionsSearch"); window.findChild<QToolButton*>("connectionRegex")->click(); search->setText("["); QCoreApplication::processEvents(); QCOMPARE(table->geometry(),geometry); QVERIFY(window.findChild<QLabel*>("connectionSamplingStatus")->text().contains("搜索条件无效")); search->clear(); QVERIFY(window.findChild<QLabel*>("connectionSamplingStatus")->text().contains("已暂停"));
         const auto beforeClose=finished.size(); c.closeConnection(first); c.closeAllConnections(); QCOMPARE(finished.size(),beforeClose+2); QVERIFY(!finished[beforeClose][0].toBool()); QVERIFY(!finished[beforeClose+1][0].toBool()); QTest::qWait(2100); QCOMPARE(reads,2); const auto output=qEnvironmentVariable("MLASH_UI_SCREENSHOTS"); if (!output.isEmpty()) { QVERIFY(QDir().mkpath(output)); QVERIFY(window.grab().save(output+"/connections-paused.png")); }
         pause->click(); QVERIFY(!c.connectionsPaused()); QVERIFY(!c.connectionsCurrent()); QTRY_VERIFY(c.connectionsCurrent()); QCOMPARE(c.connections()[0].toObject().value("id").toString(),next); QVERIFY(c.closedConnections().isEmpty()); QVERIFY(c.connections()[0].toObject().value("_download_rate").isNull()); table->selectRow(0); QVERIFY(window.findChild<QPushButton*>("closeSelectedConnection")->isEnabled()); fail=true; const auto lastSuccess=c.connectionSampleTime(); QTRY_VERIFY_WITH_TIMEOUT(!c.connectionError().isEmpty(),15000);
         // 刷新失败保留上一份快照并标注过期，而不是清空列表（状态呈现规格「通用约束」）。
@@ -209,6 +211,36 @@ private slots:
         QVERIFY(c.connectionsStale());
         QCOMPARE(c.connections().size(),1);
         QCOMPARE(c.connectionSampleTime(),lastSuccess); QVERIFY(window.findChild<QLabel*>("connectionSamplingStatus")->text().contains("失败")); window.hide(); QVERIFY(c.connectionSampleTime().isEmpty()); QVERIFY(!c.connectionsVisible()); QVERIFY(!c.connectionsPaused()); QVERIFY(c.connections().isEmpty()); const int stopped=reads; QTest::qWait(2100); QCOMPARE(reads,stopped); for (const auto& request:server.requests) QVERIFY(!request.startsWith("DELETE")); QByteArray persisted; QVERIFY(readFile(root.path()+"/state.dat",persisted).ok); QVERIFY(!persisted.contains("first.example")); QVERIFY(!persisted.contains("_observed_at")); QCOMPARE(platform->writes,0);
+    }
+    // P3-A：暂停态的空态 CTA 必须真的恢复采样（切回未暂停 → 立刻重读一次），
+    // 而不是调用只刷新代理组的 refresh()。
+    void pausedEmptyStateResumeRefreshesConnections() {
+        QTemporaryDir root; auto platform=std::make_shared<ViewPlatform>();
+        AppController c(root.path(),true,nullptr,platform);
+        QSignalSpy initialized(&c,&AppController::initialized); c.initialize(); QTRY_COMPARE(initialized.size(),1);
+        int reads=0; MockHttp server; QVERIFY(listenIsolated(server));
+        server.handler=[&](const QByteArray& request) {
+            if (!request.startsWith("GET /connections ")) return HttpResponse{200,"{\"proxies\":{}}"};
+            ++reads;
+            return HttpResponse{200,QJsonDocument(QJsonObject{{"connections",QJsonArray{}},{"uploadTotal",0},{"downloadTotal",0}}).toJson()};
+        };
+        auto* client=c.findChild<MihomoClient*>(); QVERIFY(client); client->configure(server.serverPort(),"fixture");
+        auto& state=const_cast<AppState&>(c.state()); state.ready=true; state.core=CoreState::Running;
+        MainWindow window(&c); window.resize(850,540); window.show(); window.setPage(4);
+        auto* table=window.findChild<QTableView*>("connectionsTable"); QVERIFY(table);
+        QTRY_VERIFY_WITH_TIMEOUT(reads>0,5000);
+        auto* pause=window.findChild<QPushButton*>("pauseConnections"); QVERIFY(pause&&pause->isEnabled());
+        pause->click(); QVERIFY(c.connectionsPaused());
+        auto* action=table->viewport()->findChild<QPushButton*>("emptyStateAction"); QVERIFY(action);
+        QCOMPARE(action->text(),QString("恢复刷新"));
+        QVERIFY(action->isVisible());
+        const int before=reads;
+        QTest::mouseClick(action,Qt::LeftButton);
+        QVERIFY(!c.connectionsPaused());
+        QTRY_VERIFY_WITH_TIMEOUT(reads>before,5000);
+        // 恢复后不再留一个没有语义的「刷新」死按钮：采样本来就是自动的。
+        QVERIFY(!action->isVisible()||action->text()!=QString("刷新"));
+        window.hide();
     }
     void searchFlagsErrorsAndColumnPersistence() {
         QTemporaryDir root; auto platform=std::make_shared<ViewPlatform>(); AppController c(root.path(),true,nullptr,platform); QSignalSpy initialized(&c,&AppController::initialized),finished(&c,&AppController::operationFinished); c.initialize(); QTRY_COMPARE(initialized.size(),1); ActivityTableModel model(true); QJsonArray rows; for (const auto& host:QStringList{"alpha.example","AlphaBeta.example","beta.example"}) rows.append(QJsonObject{{"id",newId()},{"metadata",QJsonObject{{"host",host},{"destinationPort",443},{"process","browser.exe"}}},{"upload",0},{"download",0}}); model.setRows(rows); QSortFilterProxyModel filter; filter.setSourceModel(&model); filter.setFilterKeyColumn(0); filter.setFilterRole(Qt::UserRole+2);
