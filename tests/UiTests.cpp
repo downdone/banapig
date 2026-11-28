@@ -701,6 +701,12 @@ private slots:
         QTRY_COMPARE(int(window.currentRoute().view),int(ViewIds::TunnelProfiles));
         auto* tunnelProfiles=mlash::test::requireChild<TunnelProfilesPage>(&window,"tunnelProfilesPage");
         QTRY_COMPARE(tunnelProfiles->currentId(),controller.wireGuardProfiles().last().id);
+        // P2 复核②：回执按 area 分流——隧道导入的保存结果落在隧道配置页，不能写到代理页的导入提示。
+        auto* tunnelReceipt=mlash::test::requireChild<QLabel>(&window,"tunnelProfileImportHint");
+        QTRY_VERIFY(tunnelReceipt->isVisible());
+        QVERIFY2(tunnelReceipt->text().contains(QStringLiteral("已保存")),qUtf8Printable(tunnelReceipt->text()));
+        auto* proxyReceipt=mlash::test::requireChild<QLabel>(&window,"proxyProfileImportHint");
+        QVERIFY2(!proxyReceipt->isVisible()||!proxyReceipt->text().contains(QStringLiteral("WireGuard")),qUtf8Printable(proxyReceipt->text()));
         // 隧道上下文导入同理：从隧道配置页粘贴新配置，保存后仍停在隧道配置页并选中新配置。
         mlash::test::requireChild<QPushButton>(&window,"tunnelProfilePaste")->click();
         QPointer<QDialog> pasteEditor=window.findChild<QDialog*>("wireGuardPaste");
@@ -4395,8 +4401,15 @@ private slots:
     // 归属表本身是纯函数，逐条钉住，避免以后把页面级结果悄悄挪回状态栏。
     void feedbackTargetsStayExplicit() {
         using namespace mlash;
-        for (const auto id:{OperationId::ProfileUpdate,OperationId::ProfileActivate,OperationId::ProfileBatch,OperationId::ProfileImport})
+        for (const auto id:{OperationId::ProfileUpdate,OperationId::ProfileActivate,OperationId::ProfileBatch})
             QCOMPARE(feedbackTarget(id).page, 1);
+        // P2 复核②：导入回执不再固定 page=1。它属于发起导入的配置页，由页面自身承接；
+        // 带 area 的查询返回归属视图 ID（两个配置页在旧整数空间里都映射到 1，只有视图 ID 能区分）。
+        QCOMPARE(feedbackTarget(OperationId::ProfileImport).kind, FeedbackTarget::PageHint);
+        QCOMPARE(feedbackTarget(OperationId::ProfileImport).page, kSurfaceOwnedPage);
+        QCOMPARE(feedbackTarget(OperationId::ProfileImport, WorkspaceArea::Proxy).page, int(ViewIds::ProxyProfiles));
+        QCOMPARE(feedbackTarget(OperationId::ProfileImport, WorkspaceArea::Tunnel).page, int(ViewIds::TunnelProfiles));
+        QCOMPARE(feedbackTarget(OperationId::ProfileImport, WorkspaceArea::Tunnel).kind, FeedbackTarget::PageHint);
         for (const auto id:{OperationId::ProxyToggle,OperationId::ModeSwitch,OperationId::MemberSelect,OperationId::TunToggle})
             QCOMPARE(feedbackTarget(id).page, 0);
         for (const auto id:{OperationId::ConnectionClose,OperationId::ConnectionCloseAll})

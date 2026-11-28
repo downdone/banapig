@@ -2,6 +2,7 @@
 #include "TaskDialog.h"
 #include "TaskWorkspace.h"
 #include "MainWindow.h"
+#include "FeedbackSync.h"
 #include "ImportDialog.h"
 #include "ProfileCardWidget.h"
 #include "ProxyProfilesPage.h"
@@ -163,10 +164,12 @@ void MainWindow::presentImport(ImportDialog* dialog) {
     for (const auto& profile:controller_->wireGuardProfiles()) before.insert(profile.id);
     dialog->setAttribute(Qt::WA_DeleteOnClose); dialog->bindController(controller_);
     // 导入成功后在各自的配置页定位新对象：mihomo → 代理配置，WireGuard → 隧道配置。
+    // 页面回执的归属由 FeedbackSync 的 area 路由决定，不在这里写死视图。
     connect(dialog,&QDialog::accepted,this,[this,before] {
         for (const auto& profile:controller_->profiles()) if (!before.contains(profile.id)) {
-            navigate(Route{ViewIds::ProxyProfiles,kNoCategory,HomeAnchor::Control,-1,WorkspaceArea::Proxy});
-            if (proxyProfilesPage_) proxyProfilesPage_->select(profile.id);
+            const auto target=feedbackTarget(OperationId::ProfileImport,WorkspaceArea::Proxy);
+            navigate(Route{target.page,kNoCategory,HomeAnchor::Control,-1,WorkspaceArea::Proxy});
+            if (proxyProfilesPage_) { proxyProfilesPage_->select(profile.id); proxyProfilesPage_->setFeedback(QStringLiteral("代理配置已导入")); }
             return;
         }
         for (const auto& profile:controller_->wireGuardProfiles()) if (!before.contains(profile.id)) {

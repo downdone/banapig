@@ -1,5 +1,6 @@
 #include "MainWindow.h"
 #include "domain/TunnelMetrics.h"
+#include "FeedbackSync.h"
 #include "TaskDialog.h"
 #include "ActivityTableModel.h"
 #include "DialogDraftGuard.h"
@@ -439,6 +440,13 @@ void MainWindow::reviewWireGuardImport(const QString& path,QByteArray pasted,QDi
     // 保存成功后要定位「新」配置：预览打开时先记下已有 id，保存回执里按差集找。
     QSet<QString> known;
     for (const auto& profile:controller_->wireGuardProfiles()) known.insert(profile.id);
+    // 回执归属（P2 复核②）：WireGuard 导入的对象是隧道配置，回执归隧道配置页；无论从代理
+    // 配置页「高级」还是隧道入口发起，都不能再把结果写到代理页的导入提示里。
+    const auto importArea=WorkspaceArea::Tunnel;
+    const auto receipt=[this](WorkspaceArea area,const QString& text) {
+        if (area==WorkspaceArea::Tunnel) { if (tunnelProfilesPage_) tunnelProfilesPage_->setFeedback(text); }
+        else if (proxyProfilesPage_) proxyProfilesPage_->setFeedback(text);
+    };
     auto* dialog=new TaskDialog(this);
     dialog->setAttribute(Qt::WA_DeleteOnClose);
     dialog->setObjectName("wireGuardImportPreview");
@@ -471,13 +479,14 @@ void MainWindow::reviewWireGuardImport(const QString& path,QByteArray pasted,QDi
     connect(dialog,&QDialog::rejected,controller_,&AppController::cancelWireGuardPreview);
     DialogDraftGuard::protect(dialog,[] { return false; },[dialog] { return dialog->property("saving").toBool(); });
     dialog->resize(500,315);
-    auto resultHandler=[this,path,id,expected,known,guard=QPointer<QDialog>(dialog),source=QPointer<QDialog>(sourceEditor),
+    auto resultHandler=[this,path,id,expected,known,importArea,receipt,guard=QPointer<QDialog>(dialog),source=QPointer<QDialog>(sourceEditor),
         name,preview,save,fields,addresses,routes,peers](Result result) {
         if (!guard) return;
         if (id.isEmpty()&&result.data.value("file_read_failed").toBool()) {
-            // 读取失败属于代理配置页的导入回执；落点回到代理配置页。
-            navigate(Route{ViewIds::ProxyProfiles,kNoCategory,HomeAnchor::Control,-1,WorkspaceArea::Proxy});
-            if (proxyProfilesPage_) proxyProfilesPage_->setFeedback(result.error);
+            // 读取失败属于发起导入的配置页的回执：按 area 回到对应配置页，而不是固定代理页。
+            const auto target=feedbackTarget(OperationId::ProfileImport,importArea);
+            navigate(Route{target.page,kNoCategory,HomeAnchor::Control,-1,importArea});
+            receipt(importArea,result.error);
             guard->accept();
             return;
         }
@@ -502,10 +511,10 @@ void MainWindow::reviewWireGuardImport(const QString& path,QByteArray pasted,QDi
         fields->parentWidget()->show();
         const auto token=result.data.value("preview_token").toString();
         save->setEnabled(!token.isEmpty());
-        connect(controller_,&AppController::operationFinished,guard,[this,guard,source,preview,known,id](bool ok,const QString& message,OperationId operation) {
+        connect(controller_,&AppController::operationFinished,guard,[this,guard,source,preview,known,id,importArea,receipt](bool ok,const QString& message,OperationId operation) {
             if (!guard||operation!=OperationId::ProfileImport||!guard->property("saving").toBool()) return;
             guard->setProperty("saving",false);
-            if (!ok) { preview->setText(message+"。请返回并重新预览。"); return; }
+            if (!ok) { preview->setText(message+"。请返回并重新预览。"); receipt(importArea,message); return; }
             guard->accept();
             if (source) source->accept();
             if (!id.isEmpty()) return;
@@ -514,6 +523,7 @@ void MainWindow::reviewWireGuardImport(const QString& path,QByteArray pasted,QDi
             const Route target{ViewIds::TunnelProfiles,kNoCategory,HomeAnchor::Control,-1,WorkspaceArea::Tunnel};
             const bool insideTask=contentStack_&&contentStack_->currentIndex()!=0;
             if (route_!=target||insideTask) navigate(target);
+            receipt(WorkspaceArea::Tunnel,message);
             if (!tunnelProfilesPage_) return;
             for (const auto& profile:controller_->wireGuardProfiles())
                 if (!known.contains(profile.id)) { tunnelProfilesPage_->select(profile.id); break; }

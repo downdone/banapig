@@ -1,5 +1,6 @@
 #include "TunnelProfilesPage.h"
 
+#include "ElidedLabel.h"
 #include "ProfileCardList.h"
 #include "UiIcons.h"
 #include "UiTheme.h"
@@ -49,6 +50,16 @@ TunnelProfilesPage::TunnelProfilesPage(AppController* controller, QWidget* paren
     paste_->setAccessibleName(QStringLiteral("粘贴 WireGuard 配置"));
     row->addWidget(paste_);
     layout->addWidget(importRow);
+
+    // 页面级操作回执（P2 复核②）：WireGuard 导入/保存的结果由本页承接，
+    // 不能写到代理配置页的导入提示里。
+    hint_ = new ElidedLabel(this);
+    hint_->setObjectName("tunnelProfileImportHint");
+    hint_->setProperty("secondary",true);
+    hint_->setAccessibleName(QStringLiteral("隧道配置操作结果"));
+    hint_->setSizePolicy(QSizePolicy::Ignored,QSizePolicy::Preferred);
+    hint_->hide();
+    layout->addWidget(hint_);
 
     auto* tools = new QHBoxLayout;
     tools->setSpacing(UiTheme::InlineGap2);
@@ -125,6 +136,11 @@ void TunnelProfilesPage::focusImport() {
 }
 
 void TunnelProfilesPage::select(const QString& id) { cards_->select(id); }
+void TunnelProfilesPage::setFeedback(const QString& text) {
+    hint_->setText(text);
+    hint_->setToolTip(text);
+    hint_->setVisible(!text.isEmpty());
+}
 QString TunnelProfilesPage::currentId() const { return cards_->currentId(); }
 int TunnelProfilesPage::scrollPosition() const { return cards_->scrollPosition(); }
 void TunnelProfilesPage::restoreScroll(int position) { cards_->restoreScroll(position); }

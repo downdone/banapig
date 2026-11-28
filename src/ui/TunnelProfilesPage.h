@@ -1,6 +1,7 @@
 #pragma once
 #include <QWidget>
 
+class QLabel;
 class QPushButton;
 class QToolButton;
 
@@ -26,6 +27,8 @@ public:
     // 宿主的落点入口：隧道上下文（首页 +/拖放 .conf/WireGuard 详情返回）落在本页。
     void focusImport();
     void select(const QString& id);
+    // 页内结果行：WireGuard 导入/保存回执写这一处（与代理配置页同一职责，P2 复核②）。
+    void setFeedback(const QString& text);
     QString currentId() const;
     int scrollPosition() const;
     void restoreScroll(int position);
@@ -44,6 +47,7 @@ private:
 
     AppController* controller_;
     ProfileCardList* cards_ = nullptr;
+    QLabel* hint_ = nullptr;
     QToolButton* browse_ = nullptr;
     QPushButton* paste_ = nullptr;
 };
