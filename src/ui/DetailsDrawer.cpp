@@ -13,6 +13,7 @@
 namespace mlash::WindowParts {
 
 DetailsDrawer::DetailsDrawer(QWidget* host) : QFrame(host), host_(host) {
+    // objectName 沿用 nodeDetailsDrawer：抽屉是节点/连接详情共用的同一外壳（K3）。
     setObjectName("nodeDetailsDrawer");
     // QFrame 子类要用 QSS 背景必须显式允许样式化背景（H1）。
     setAttribute(Qt::WA_StyledBackground, true);
@@ -76,7 +77,21 @@ void DetailsDrawer::setHeader(const QString& title, const QString& subtitle) {
     subtitle_->setVisible(!subtitle.isEmpty());
 }
 
+void DetailsDrawer::addSection(const QString& title) {
+    auto* label = new QLabel(title);
+    label->setObjectName("sectionTitle");
+    label->setContentsMargins(0, UiTheme::InlineGap2, 0, UiTheme::SpacingHairline);
+    body_->insertWidget(qMax(0, body_->count() - 1), label);
+}
+
 QLabel* DetailsDrawer::addKeyValue(const QString& key, const QString& value) {
+    QLabel* valueLabel = nullptr;
+    addKeyValueRow(key, value, &valueLabel);
+    return valueLabel;
+}
+
+QHBoxLayout* DetailsDrawer::addKeyValueRow(const QString& key, const QString& value,
+                                           QLabel** valueLabel) {
     auto* row = new QWidget;
     row->setObjectName("drawerKeyValue");
     auto* layout = new QHBoxLayout(row);
@@ -88,31 +103,38 @@ QLabel* DetailsDrawer::addKeyValue(const QString& key, const QString& value) {
     keyLabel->setObjectName("drawerKey");
     keyLabel->setMinimumWidth(110);
     layout->addWidget(keyLabel);
-    auto* valueLabel = new QLabel(value.isEmpty() ? QStringLiteral("—") : value);
-    valueLabel->setObjectName("drawerValue");
-    valueLabel->setTextFormat(Qt::PlainText);
-    valueLabel->setWordWrap(true);
-    valueLabel->setAlignment(Qt::AlignLeft | Qt::AlignVCenter);
-    layout->addWidget(valueLabel, 1);
+    auto* valueLabelWidget = new QLabel(value.isEmpty() ? QStringLiteral("—") : value);
+    valueLabelWidget->setObjectName("drawerValue");
+    valueLabelWidget->setTextFormat(Qt::PlainText);
+    valueLabelWidget->setWordWrap(true);
+    valueLabelWidget->setAlignment(Qt::AlignLeft | Qt::AlignVCenter);
+    layout->addWidget(valueLabelWidget, 1);
     body_->insertWidget(qMax(0, body_->count() - 1), row);
-    return valueLabel;
+    if (valueLabel) *valueLabel = valueLabelWidget;
+    return layout;
 }
 
-void DetailsDrawer::addHint(const QString& text) {
+QLabel* DetailsDrawer::addHint(const QString& text) {
     auto* hint = new QLabel(text);
     hint->setObjectName("drawerHint");
     hint->setProperty("secondary", true);
+    // 复用既有状态色规则（QLabel[cardState][tone]）：只在调用方要求时由 tone 着色，
+    // 不在抽屉里写第二套颜色/字号。
+    hint->setProperty("cardState", true);
     hint->setWordWrap(true);
     hint->setTextFormat(Qt::PlainText);
     body_->insertWidget(qMax(0, body_->count() - 1), hint);
+    return hint;
 }
 
 void DetailsDrawer::clearActions() {
-    while (actions_->count() > 1) {
+    // 动作区永远保留一个前置 stretch：清空后再追加的按钮仍在右侧，和第一次打开一致。
+    while (actions_->count() > 0) {
         auto* item = actions_->takeAt(0);
         if (auto* widget = item->widget()) widget->deleteLater();
         delete item;
     }
+    actions_->addStretch(1);
 }
 
 void DetailsDrawer::clearContent() {
@@ -122,6 +144,7 @@ void DetailsDrawer::clearContent() {
         delete item;
     }
     body_->addStretch(1);
+    emit contentCleared();
 }
 
 void DetailsDrawer::addWidget(QWidget* widget) {
@@ -164,6 +187,8 @@ void DetailsDrawer::keyPressEvent(QKeyEvent* event) {
 void DetailsDrawer::hideEvent(QHideEvent* event) {
     restorePage();
     QFrame::hideEvent(event);
+    // 隐藏即关闭（ADR 0017：连接详情在离开页面/隐藏时关闭）；内容所有者据此释放快照状态。
+    emit closed();
 }
 
 void DetailsDrawer::restorePage() {
