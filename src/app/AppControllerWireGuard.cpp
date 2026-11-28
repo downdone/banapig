@@ -174,8 +174,10 @@ void AppController::connectWireGuard(const QString& id,const QString& expected) 
 void AppController::disconnectWireGuard(bool verifyIdle) {
     const OperationScope operation(this, OperationId::WireGuardDisconnect);
     const auto gate=sessionGate();
-    if (verifyIdle ? gate.tunnelActive||settings_.tunEnabled||state_.tunObserved : !gate.leaseHeld) return;
-    if (verifyIdle&&smoke_) return;
+    if (verifyIdle ? gate.tunnelActive||settings_.tunEnabled||state_.tunObserved : !gate.leaseHeld) {
+        refuseOperation("当前没有可断开的分流隧道"); return;
+    }
+    if (verifyIdle&&smoke_) { refuseOperation("冒烟模式不执行隧道断开"); return; }
     if (!begin("正在断开 WireGuard",false,true)) return;
     wireGuardPhase_="disconnecting";
     wireGuardError_.clear();
