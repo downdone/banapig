@@ -10,9 +10,9 @@
 
 addYamlReference_|src/ui/YamlFormEditor.cpp|YAML 引用按钮按字段 key 生成（YamlFormEditor.cpp:32 "addYamlReference_"+field.key）
 connectionColumn|src/ui/ConnectionColumnsPopup.cpp|连接列可见性复选框按列 id 生成（ConnectionColumnsPopup.cpp:53 "connectionColumn"+QString::number(id)）
-connectionField_|src/ui/ConnectionDetailsDialog.cpp|连接详情字段行按字段 key 生成（ConnectionDetailsDialog.cpp:54 "connectionField_"+key）
-connectionRule_|src/ui/ConnectionDetailsDialog.cpp|规则建议动作按候选类型生成（ConnectionDetailsDialog.cpp:66 "connectionRule_"+candidate.type）
-copyConnection_|src/ui/ConnectionDetailsDialog.cpp|字段复制按钮按字段 key 生成（ConnectionDetailsDialog.cpp:55 "copyConnection_"+key）
+connectionField_|src/ui/ConnectionDetailsDialog.cpp|连接详情字段值标签按字段 key 生成（ConnectionDetailsDialog.cpp:189 "connectionField_"+key）
+connectionRule_|src/ui/ConnectionDetailsDialog.cpp|规则建议动作按候选类型生成（ConnectionDetailsDialog.cpp:63 "connectionRule_"+candidate.type）
+copyConnection_|src/ui/ConnectionDetailsDialog.cpp|字段复制按钮按字段 key 生成（ConnectionDetailsDialog.cpp:202 "copyConnection_"+key）
 copyProxyEnvironment|src/ui/MainWindowSettings.cpp|环境变量复制动作按 shell 格式拼接（MainWindowSettings.cpp:151 "copyProxyEnvironment"+format）
 homeMetric|src/ui/HomeMetricsView.cpp|首页指标列按序号生成（HomeMetricsView.cpp:30 "homeMetric"+QString::number(i)）
 recordHotkey_|src/ui/HotkeysDialog.cpp|快捷键录制按钮按动作 id 生成（HotkeysDialog.cpp:70 "recordHotkey_"+action.id）
