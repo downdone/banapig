@@ -305,6 +305,21 @@ if (nodeList_)     nodeList_->setEnabled(!state.exiting); nodeCards_->setEnabled
     if (testSelectedAction_) testSelectedAction_->setEnabled(canTest && hasNode);
     static_cast<NodeCardView*>(nodeCards_)->setTestEnabled(canTest);
     static_cast<NodeRowView*>(nodeList_)->setTestEnabled(canTest);
+    // P3-A：节点工具条的可见测速/取消入口与进行中状态。同一个按钮按状态换语义，
+    // 取消不再只藏在「更多 › 测速操作」两层菜单里；测速中按钮始终可用（可取消）。
+    if (auto* testButton=findChild<QToolButton*>("nodeTestButton")) {
+        const bool testing=controller_->testingNodes();
+        const QString label=testing?QString("取消测速"):QString("测速");
+        if (testButton->text()!=label) testButton->setText(label);
+        testButton->setAccessibleName(testing?QString("取消进行中的节点测速"):label);
+        testButton->setEnabled(testing||(canTest&&hasNode));
+        testButton->setToolTip(testing?QString("取消进行中的测速；已写入的延迟结果保留")
+            : !state.ready?QString("内核未就绪，暂不能测速")
+            : !viewingActive?QString("先切到正在运行的订阅再测速")
+            : !hasNode?QString("先选择一个节点")
+            : QString("测试所选节点的延迟；不会切换节点"));
+        if (testButton->property("testing").toBool()!=testing) testButton->setProperty("testing",testing);
+    }
     if (auto* update=findChild<QToolButton*>("nodeUpdateProfile")) {
         const auto* active=findProfile(state.activeProfile);
         const bool canUpdate=active && !active->source.isEmpty();

@@ -4004,17 +4004,47 @@ private slots:
             QContextMenuEvent blankMenu(QContextMenuEvent::Mouse,blankPoint,profiles->viewport()->mapToGlobal(blankPoint)); QApplication::sendEvent(profiles->viewport(),&blankMenu); QVERIFY(!menu->isVisible());
         }   // 列表恰好铺满视口（无留白）时不构造该事件，避免点中最后一行本身。
 
-        // H3：节点区改为行列表。测速入口是标题行的「测速」按钮，进度只进状态栏。
+        // H3：节点区改为行列表。P3-A：测速/取消是工具条上的可见入口，进行中状态与
+        // 「为什么切不动」都由 nodeActionHint 明说。
         window.setPage(2);
         auto* nodeRowsView = window.findChild<QListView*>("nodeList"); QVERIFY(nodeRowsView);
         auto* viewsRows = nodeRowsView->model(); QVERIFY(viewsRows);
         QTRY_VERIFY(viewsRows->rowCount() >= 6);
+        auto* nodeTestButton=window.findChild<QToolButton*>("nodeTestButton"); QVERIFY(nodeTestButton);
+        QVERIFY2(nodeTestButton->isVisible(),"节点工具条必须有可见的测速入口（不能只藏在更多菜单里）");
+        QVERIFY(!nodeTestButton->text().isEmpty());
+        auto* nodeHint=window.findChild<QLabel*>("nodeActionHint"); QVERIFY(nodeHint);
+        // 选中一个成员后才可测速。
+        nodeRowsView->setCurrentIndex(viewsRows->index(memberRow("香港示例"),0));
+        QTRY_COMPARE(nodeTestButton->text(),QString("测速"));
+        QVERIFY(nodeTestButton->isEnabled());
+        const auto nowBeforeTest=controller.proxies().value("节点选择").toObject().value("now").toString();
         controller.testNodes({"香港示例","日本示例","新加坡示例"}); QVERIFY(controller.state().busy); QVERIFY(controller.testingNodes());
         QVERIFY(nodeRowsView->isEnabled()); QVERIFY(window.findChild<QLineEdit*>("nodeSearch")->isEnabled()); QVERIFY(!window.findChild<QPushButton*>("chooseMember"));
-        // 「更多」菜单里的「恢复自动」在手动组上不可用；测速按钮在测速中仍可用（可再次发起另一组）。
+        // 进行中状态：同一个入口变成「取消测速」，并给出可见进度说明。
+        QTRY_COMPARE(nodeTestButton->text(),QString("取消测速"));
+        QVERIFY(nodeTestButton->isEnabled());
+        QVERIFY2(nodeHint->isVisible(),"测速进行中必须有可见的状态说明");
+        QVERIFY2(nodeHint->text().contains("测速"),qPrintable(nodeHint->text()));
+        // P3-A：busy 时切换节点不得静默 return——点击后给出可见归因，且真的没有切换。
+        QString blockedMember;
+        for (int row=1;row<viewsRows->rowCount()&&blockedMember.isEmpty();++row) {
+            if (viewsRows->data(viewsRows->index(row,0),NodeRowModel::RowKind).toInt()!=1) continue;
+            const auto candidate=viewsRows->data(viewsRows->index(row,0),Qt::DisplayRole).toString();
+            if (candidate!=nowBeforeTest&&candidate!="HK") blockedMember=candidate;
+        }
+        QVERIFY(!blockedMember.isEmpty());
+        clickRow(memberRow(blockedMember));
+        QTRY_VERIFY2(nodeHint->isVisible(),"被拒的切换必须给出可见归因");
+        QVERIFY2(nodeHint->text().contains("任务进行中"),qPrintable(nodeHint->text()));
+        QCOMPARE(controller.proxies().value("节点选择").toObject().value("now").toString(),nowBeforeTest);
+        // 「更多」菜单里的「恢复自动」在手动组上不可用。
         QVERIFY(!window.findChild<QAction*>("automaticAction")->isEnabled());
         if (!output.isEmpty()) QVERIFY(window.grab().save(output+"/proxy-testing.png"));
-        controller.cancelTests(); QTRY_VERIFY(!controller.state().busy); QVERIFY(!controller.testingNodes());
+        // 可见入口自己就能取消：取消后文案回到「测速」，归因行收起。
+        nodeTestButton->click(); QTRY_VERIFY(!controller.state().busy); QVERIFY(!controller.testingNodes());
+        QTRY_COMPARE(nodeTestButton->text(),QString("测速"));
+        QTRY_VERIFY(!nodeHint->isVisible());
         QVERIFY(controller.state().lastError.isEmpty()); QVERIFY(finished.last()[0].toBool()); QCOMPARE(finished.last()[1].toString(),QString("测速已取消"));
 
         // 卡片视图保留为「更多 › 显示方式」，测速热区与行列表的点击语义一致。
