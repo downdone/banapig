@@ -22,6 +22,7 @@ private:
     QCheckBox *profiles_, *settings_;
     QLabel* hint_;
     QLabel* contents_;
+    QLabel* emptyState_;
     QListWidget* selection_;
     QStringList previewNames_;
     QPushButton *selectAll_, *selectNone_;

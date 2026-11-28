@@ -52,16 +52,22 @@ LocalBackupDialog::LocalBackupDialog(AppController* controller,QWidget* parent)
     auto* settings=new QHBoxLayout;
     save_ = WindowParts::button("保存计划", WindowParts::ButtonTier::Primary); save_->setObjectName("saveLocalBackupSettings");
     clear_ = WindowParts::button("停用并清除密码"); clear_->setObjectName("clearLocalBackupSettings");
+    settings->setProperty("backupActionRow",true);
     settings->addWidget(save_); settings->addWidget(clear_); settings->addStretch(); layout->addLayout(settings);
     auto* tools=new QHBoxLayout;
+    tools->setProperty("backupActionRow",true);
     run_ = WindowParts::button("立即备份"); run_->setObjectName("runLocalBackup"); refresh_ = WindowParts::button("刷新列表");
     auto* directory = WindowParts::button("打开目录"); restore_ = WindowParts::button("预览恢复…"); restore_->setObjectName("restoreLocalBackup");
     tools->addWidget(run_); tools->addWidget(refresh_); tools->addStretch(); tools->addWidget(directory); tools->addWidget(restore_); layout->addLayout(tools);
     files_=new QTableWidget(0,4); files_->setVerticalScrollMode(QAbstractItemView::ScrollPerPixel); files_->setObjectName("localBackupFiles"); files_->setHorizontalHeaderLabels({"创建时间","原因","订阅数","完整性"});
     files_->setShowGrid(false); files_->setFrameShape(QFrame::NoFrame); files_->verticalHeader()->setDefaultSectionSize(UiTheme::TableRow); files_->horizontalHeader()->setDefaultAlignment(Qt::AlignLeft|Qt::AlignVCenter);
     files_->setEditTriggers(QAbstractItemView::NoEditTriggers); files_->setSelectionBehavior(QAbstractItemView::SelectRows);
-    files_->setSelectionMode(QAbstractItemView::SingleSelection); files_->verticalHeader()->hide(); files_->horizontalHeader()->setSectionResizeMode(QHeaderView::Stretch);
-    files_->setMinimumHeight(120); layout->addWidget(files_,1);
+    files_->setSelectionMode(QAbstractItemView::SingleSelection); files_->verticalHeader()->hide();
+    // 备份族统一列宽：首列吸收剩余宽度，时间/计数/状态列按内容收紧；横向永不滚动。
+    files_->horizontalHeader()->setSectionResizeMode(0,QHeaderView::Stretch);
+    for (int column=1;column<files_->columnCount();++column) files_->horizontalHeader()->setSectionResizeMode(column,QHeaderView::ResizeToContents);
+    files_->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff); files_->setMinimumHeight(UiTheme::TableRow*3); layout->addWidget(files_,1);
+    empty_=new QLabel("还没有本地快照。点「立即备份」创建第一份。"); empty_->setObjectName("localBackupEmpty"); empty_->setTextFormat(Qt::PlainText); empty_->setWordWrap(true); empty_->setProperty("secondary",true); empty_->setVisible(false); layout->addWidget(empty_);
     hint_=new QLabel; hint_->setObjectName("localBackupHint"); hint_->setTextFormat(Qt::PlainText); hint_->setWordWrap(true); layout->addWidget(hint_);
     auto* buttons=new QDialogButtonBox(QDialogButtonBox::Close); buttons->button(QDialogButtonBox::Close)->setText("关闭"); outer->addWidget(buttons);
     connect(buttons,&QDialogButtonBox::rejected,this,&QDialog::reject);
@@ -126,6 +132,9 @@ void LocalBackupDialog::refresh() {
             for (int col=0;col<4;++col) { auto* cell=new QTableWidgetItem(columns[col]); cell->setToolTip(value.value("valid").toBool()?QString("文件SHA-256匹配；恢复时还会验证密码和档案认证"):value.value("error").toString()); guard->files_->setItem(row,col,cell); }
             guard->files_->item(row,0)->setData(Qt::UserRole,value.value("path")); guard->files_->item(row,0)->setData(Qt::UserRole+1,value.value("valid"));
         }
+        const bool empty=guard->files_->rowCount()==0;
+        guard->files_->setVisible(!empty);
+        guard->empty_->setVisible(empty);
         guard->updateActions();
     });
 }

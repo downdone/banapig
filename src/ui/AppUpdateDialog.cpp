@@ -16,16 +16,19 @@ AppUpdateDialog::AppUpdateDialog(AppController* controller,QWidget* parent)
     // P2.3：并入设置「更新与版本」任务。这里只承载更新动作与回执，
     // 不再单独开窗，也不再重复版本行（版本事实只由任务的只读区提供）。
     setObjectName("appUpdateDialog"); setAccessibleName("应用更新");
+    // P4.3：更新任务不再拉满整页宽度；按钮行使用自然宽度，不随面板拉伸。
+    setMaximumWidth(680);
     auto* layout=new QVBoxLayout(this); WindowParts::dialogInsets(layout);  layout->setSpacing(UiTheme::InlineGap2);
     status_=new QLabel("从 Mlash 官方发布检查新版本。",this); status_->setWordWrap(true); status_->setAccessibleName("更新状态"); layout->addWidget(status_);
     detail_=new QLabel("更新包会先验证大小和 SHA-256，保存为独立候选；当前程序继续运行。",this);
     detail_->setProperty("secondary",true); detail_->setWordWrap(true); detail_->setAccessibleName("更新说明"); layout->addWidget(detail_);
-    auto* actions=new QHBoxLayout; actions->setSpacing(8); layout->addLayout(actions);
+    auto* actions=new QHBoxLayout; actions->setSpacing(UiTheme::Spacing2); actions->setProperty("updateActionRow",true); layout->addLayout(actions);
     check_ = WindowParts::button("检查更新"); actions->addWidget(check_);
     download_ = WindowParts::button("下载并验证"); download_->setEnabled(false); actions->addWidget(download_);
     open_ = WindowParts::button("打开候选包"); open_->setEnabled(false); actions->addWidget(open_);
     release_ = WindowParts::button("发行说明"); release_->setEnabled(false); actions->addWidget(release_);
     cancel_ = WindowParts::button("取消"); cancel_->setEnabled(false); actions->addWidget(cancel_);
+    actions->addStretch(1);
     for (auto* button:{check_,download_,open_,release_,cancel_}) button->setAutoDefault(false);
     connect(check_,&QPushButton::clicked,this,&AppUpdateDialog::check);
     connect(download_,&QPushButton::clicked,this,&AppUpdateDialog::download);

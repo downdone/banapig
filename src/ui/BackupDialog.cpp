@@ -55,6 +55,10 @@ BackupDialog::BackupDialog(AppController* controller, bool restore, QWidget* par
     stopCore_ = WindowParts::button("停止内核"); stopCore_->setObjectName("backupStopCore"); stopCore_->setAutoDefault(false); prerequisiteRow->addWidget(stopCore_); auto reserved=stopCore_->sizePolicy(); reserved.setRetainSizeWhenHidden(true); stopCore_->setSizePolicy(reserved); prerequisite->setVisible(restore); layout->addWidget(prerequisite);
     hint_ = new ElidedLabel(restore ? "先预览校验，再确认恢复。" : "请妥善保存密码；无法找回备份密码。"); hint_->setObjectName("backupHint"); hint_->setSizePolicy(QSizePolicy::Ignored,QSizePolicy::Preferred); hint_->setMinimumHeight(hint_->fontMetrics().height()+6); hint_->setProperty("secondary",true); layout->addWidget(hint_);
     contents_ = new QLabel; contents_->setObjectName("backupContents"); contents_->setTextFormat(Qt::PlainText); contents_->setWordWrap(true); contents_->setProperty("secondary",true); contents_->setVisible(restore); layout->addWidget(contents_);
+    // 恢复空态（P4.3）：预览前给出明确的下一步，而不是一片空白。
+    emptyState_=new QLabel("尚未预览：填写备份文件与密码后点「预览校验」，再勾选要恢复的订阅。");
+    emptyState_->setObjectName("backupEmptyState"); emptyState_->setTextFormat(Qt::PlainText); emptyState_->setWordWrap(true); emptyState_->setProperty("secondary",true);
+    emptyState_->setVisible(restore); layout->addWidget(emptyState_);
     auto* selectionTools=new QWidget; auto* toolRow=new QHBoxLayout(selectionTools); toolRow->setContentsMargins(0,0,0,0); toolRow->addWidget(new QLabel("选择新增订阅")); toolRow->addStretch(); selectAll_ = WindowParts::button("全选"); selectAll_->setAutoDefault(false); selectNone_ = WindowParts::button("清空"); selectNone_->setAutoDefault(false); toolRow->addWidget(selectAll_); toolRow->addWidget(selectNone_); selectionTools->hide(); layout->addWidget(selectionTools);
     selection_=new QListWidget; selection_->setVerticalScrollMode(QAbstractItemView::ScrollPerPixel); selection_->setUniformItemSizes(true); selection_->setObjectName("backupSelection"); selection_->setAccessibleName("选择恢复的订阅及新增名称"); selection_->setMinimumHeight(70); selection_->setWordWrap(true); selection_->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff); selection_->setVisible(restore); layout->addWidget(selection_);
     connect(selection_,&QListWidget::itemChanged,this,[this] { updateActions(); }); connect(settings_,&QCheckBox::toggled,this,[this] { updateActions(); });
@@ -64,6 +68,7 @@ BackupDialog::BackupDialog(AppController* controller, bool restore, QWidget* par
     footer->setMaximumWidth(640);
     auto* footerLayout=new QHBoxLayout(footer);
     footerLayout->setContentsMargins(0,0,0,0);
+    footerLayout->setProperty("backupActionRow",true);
     footerLayout->addWidget(actions);
     auto* footerRow=new QHBoxLayout;
     footerRow->addWidget(footer,1);
@@ -122,6 +127,7 @@ void BackupDialog::updateActions() {
     if (restore_) {
         findChild<QWidget*>("restorePrerequisite")->setVisible(!stopped);
         contents_->setVisible(previewed);
+        emptyState_->setVisible(!previewed);
         settings_->setVisible(previewed);
         selectAll_->parentWidget()->setVisible(previewed&&!previewNames_.isEmpty());
         selection_->setVisible(previewed&&!previewNames_.isEmpty());

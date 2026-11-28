@@ -14,7 +14,7 @@ private:
     AppController* controller_; QJsonObject saved_,displayed_; bool saving_=false,listing_=false; OperationClaim claim_;
     QLineEdit *url_,*user_,*password_,*backupPassword_,*confirm_;
     QComboBox* route_; QSpinBox* hours_; QCheckBox *enabled_,*private_;
-    QPushButton *save_,*clear_,*upload_,*list_,*download_,*cancel_; QLabel *hint_,*last_;
+    QPushButton *save_,*clear_,*upload_,*list_,*download_,*cancel_; QLabel *hint_,*last_,*empty_;
     QTableWidget* files_;
 };
 }

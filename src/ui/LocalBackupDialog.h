@@ -22,6 +22,7 @@ private:
     QLineEdit *password_,*confirm_;
     QPushButton *save_,*clear_,*run_,*refresh_,*restore_;
     QLabel* hint_;
+    QLabel* empty_;
     QTableWidget* files_;
 };
 }

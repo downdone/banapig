@@ -13,12 +13,18 @@
 #include <QFileInfo>
 #include <QListWidget>
 #include <QCheckBox>
+#include <QDialog>
+#include <QLabel>
+#include <QScrollBar>
 #include "ui/WidgetStyle.h"
 #include "ui/UiTheme.h"
 #include "ui/LocalBackupDialog.h"
+#include "ui/RemoteBackupDialog.h"
 #include "profile/LocalBackup.h"
 #include <QSpinBox>
 #include <QTableWidget>
+#include <QLayout>
+#include <QHeaderView>
 #include "platform/GlobalHotkeys.h"
 #include "profile/WebDavClient.h"
 #include "profile/SubscriptionDownloader.h"
@@ -244,6 +250,75 @@ private slots:
         QVERIFY(!dialog->findChild<QPushButton*>("submitBackup")->isEnabled());
         QTRY_VERIFY(dialog.isNull());                      // 真正的导出结果才被认领
         QTRY_COMPARE_WITH_TIMEOUT(finished.size(), 2, 15000); QVERIFY(finished[1][0].toBool()); QVERIFY(QFile::exists(path)); QCOMPARE(platform->writes, 0);
+    }
+// P4.3：备份三件套（创建/恢复、本地计划、远端）统一空态、列宽与操作按钮行：
+    // 空表的空态必须可见并有下一步，首列吸收宽度、其余按内容收紧、横向不滚动，
+    // 操作按钮按自然宽度排布（不被行布局拉宽）。
+    void backupFamilyEmptyStatesColumnsAndActionRows() {
+        QTemporaryDir data; auto platform=std::make_shared<BackupPlatform>();
+        AppController controller(data.path(),true,nullptr,platform);
+        QSignalSpy initialized(&controller,&AppController::initialized);
+        controller.initialize(); QTRY_COMPARE(initialized.size(),1);
+        const auto actionRows=[](QDialog* dialog) {
+            QList<QLayout*> found;
+            for (auto* layout:dialog->findChildren<QLayout*>())
+                if (layout->property("backupActionRow").toBool()) found.append(layout);
+            return found;
+        };
+        const auto checkActionRows=[&](QDialog* dialog,const QString& face) {
+            const auto rows=actionRows(dialog);
+            QVERIFY2(!rows.isEmpty(),qPrintable(face+" 没有登记操作按钮行"));
+            for (auto* row:rows) {
+                auto* host=row->parentWidget(); QVERIFY(host);
+                for (auto* button:host->findChildren<QPushButton*>()) {
+                    if (!button->isVisible()) continue;
+                    QVERIFY2(button->height()>=UiTheme::ControlHeight,qPrintable(face+"/"+button->text()));
+                    QVERIFY2(button->width()<=button->sizeHint().width()+UiTheme::Spacing6,
+                             qPrintable(QStringLiteral("%1/%2 被行布局拉宽：%3 > %4").arg(face,button->text()).arg(button->width()).arg(button->sizeHint().width())));
+                }
+            }
+        };
+        {
+            QPointer<LocalBackupDialog> dialog=new LocalBackupDialog(&controller); dialog->show(); QCoreApplication::processEvents();
+            auto* table=dialog->findChild<QTableWidget*>("localBackupFiles"); auto* empty=dialog->findChild<QLabel*>("localBackupEmpty");
+            QVERIFY(table&&empty);
+            QTRY_VERIFY_WITH_TIMEOUT(empty->isVisible(),10000);
+            QVERIFY(table->isHidden());
+            QVERIFY(empty->text().contains(QStringLiteral("快照")));
+            QCOMPARE(table->horizontalHeader()->sectionResizeMode(0),QHeaderView::Stretch);
+            for (int column=1;column<table->columnCount();++column)
+                QCOMPARE(table->horizontalHeader()->sectionResizeMode(column),QHeaderView::ResizeToContents);
+            QCOMPARE(table->horizontalScrollBar()->maximum(),0);
+            checkActionRows(dialog,"localBackup");
+            dialog->reject(); QTRY_VERIFY(dialog.isNull());
+        }
+        {
+            QPointer<RemoteBackupDialog> dialog=new RemoteBackupDialog(&controller); dialog->show(); QCoreApplication::processEvents();
+            auto* table=dialog->findChild<QTableWidget*>("remoteBackupFiles"); auto* empty=dialog->findChild<QLabel*>("remoteBackupEmpty");
+            QVERIFY(table&&empty);
+            QVERIFY(empty->isVisible()); QVERIFY(table->isHidden());
+            QVERIFY(empty->text().contains(QStringLiteral("读取")));
+            QCOMPARE(table->horizontalHeader()->sectionResizeMode(0),QHeaderView::Stretch);
+            for (int column=1;column<table->columnCount();++column)
+                QCOMPARE(table->horizontalHeader()->sectionResizeMode(column),QHeaderView::ResizeToContents);
+            QCOMPARE(table->horizontalScrollBar()->maximum(),0);
+            checkActionRows(dialog,"remoteBackup");
+            dialog->reject(); QTRY_VERIFY(dialog.isNull());
+        }
+        {
+            QPointer<BackupDialog> dialog=new BackupDialog(&controller,true); dialog->show(); QCoreApplication::processEvents();
+            auto* empty=dialog->findChild<QLabel*>("backupEmptyState");
+            QVERIFY(empty&&empty->isVisible());
+            QVERIFY(empty->text().contains(QStringLiteral("预览")));
+            checkActionRows(dialog,"backupRestore");
+            // 填写路径/密码不会吞掉空态；只有预览成功才换成预览结果。
+            dialog->findChild<QLineEdit*>("backupPath")->setText(QStringLiteral("missing.mlashbackup"));
+            dialog->findChild<QLineEdit*>("backupPassword")->setText(password);
+            QCoreApplication::processEvents();
+            QVERIFY(empty->isVisible());
+            dialog->reject(); QTRY_VERIFY(dialog.isNull());
+        }
+        QCOMPARE(platform->writes,0);
     }
 };
 QTEST_MAIN(BackupTests)

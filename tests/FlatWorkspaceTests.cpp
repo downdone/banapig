@@ -45,6 +45,7 @@
 #include <QScrollArea>
 #include <QScrollBar>
 #include <QStandardItemModel>
+#include <QTableWidget>
 #include <QSet>
 #include "platform/GlobalHotkeys.h"
 #include "profile/WebDavClient.h"
@@ -397,6 +398,39 @@ private slots:
         QVERIFY(wrapped);
         QVERIFY(plain->findChildren<QScrollArea*>().isEmpty());
         plain->close(); QCoreApplication::sendPostedEvents(nullptr,QEvent::DeferredDelete);
+        UiTheme::setPreferences("system",100);
+    }
+    // P4.3：Peer 页空态 + 下一步。没有隧道配置时不再只剩标题：空态说明与
+    // 「导入配置」在主行动位；离开 Peer 页后空态收起，表归运行页。
+    void peerPageOffersEmptyStateAndNextStep() {
+        QTemporaryDir root; auto platform=std::make_shared<WorkspacePlatform>();
+        AppController controller(root.path(),true,nullptr,platform);
+        QSignalSpy initialized(&controller,&AppController::initialized); controller.initialize(); QTRY_COMPARE(initialized.size(),1);
+        MainWindow window(&controller); window.resize(840,560); window.show();
+        const auto peerRoute=Route{ViewIds::TunnelPeers,kNoCategory,HomeAnchor::Control,-1,WorkspaceArea::Tunnel};
+        for (int scale:{100,120}) {
+            UiTheme::setPreferences("dark",scale);
+            window.resize(840,560);
+            window.navigate(peerRoute); QCoreApplication::processEvents(); QTest::qWait(30);
+            auto* page=mlash::test::requireChild<QWidget>(&window,"tunnelPeersPage");
+            QVERIFY(page->isVisible());
+            auto* empty=mlash::test::requireChild<QWidget>(page,"tunnelPeerEmptyState");
+            QVERIFY2(empty->isVisible(),qPrintable(QStringLiteral("Peer 空态在 %1%% 不可见").arg(scale)));
+            auto* text=mlash::test::requireChild<QLabel>(empty,"tunnelPeerEmptyText");
+            QVERIFY(!text->text().isEmpty()); QVERIFY(text->toolTip()==text->text());
+            auto* next=mlash::test::requireChild<QPushButton>(empty,"tunnelPeerEmptyAction");
+            QVERIFY(next->isVisible()); QCOMPARE(next->text(),QStringLiteral("导入配置"));
+            auto* peers=mlash::test::requireChild<QTableWidget>(&window,"workspaceTunnelPeers");
+            QVERIFY(peers->isHidden());
+            QVERIFY(page->width()<=window.width());
+        }
+        // 下一步真的落到导入入口，而不是死按钮。
+        auto* next=mlash::test::requireChild<QPushButton>(&window,"tunnelPeerEmptyAction");
+        next->click(); QCoreApplication::processEvents();
+        QPointer<ImportDialog> import=window.findChild<ImportDialog*>(); QVERIFY(import);
+        import->reject(); QCoreApplication::sendPostedEvents(nullptr,QEvent::DeferredDelete); QTest::qWait(10);
+        window.navigate(Route{ViewIds::Tunnel,kNoCategory,HomeAnchor::Control,-1,WorkspaceArea::Tunnel}); QCoreApplication::processEvents();
+        QVERIFY(!mlash::test::requireChild<QWidget>(&window,"tunnelPeerEmptyState")->isVisible());
         UiTheme::setPreferences("system",100);
     }
     void profileContentAndInspectorKeepShellGeometry() {

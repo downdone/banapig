@@ -412,6 +412,54 @@ void MainWindow::updateWorkspacePage() {
         for (int row=0;row<peers->rowCount();++row)
             if (auto* handshake=peers->item(row,1))
                 handshake->setTextAlignment((onPeersPage?Qt::AlignLeft:Qt::AlignRight)|Qt::AlignVCenter);
+        // Peer 页空态 + 下一步（P4.3）：表为空时不能只剩一个标题。空态与表互斥，
+        // 下一步按真实状态给出：导入配置 / 打开隧道配置 / 查看运行页。
+        const auto syncPeerEmpty=[this,peers,peersPage] {
+            auto* peerEmpty=peersPage->findChild<QWidget*>("tunnelPeerEmptyState");
+            if (!peerEmpty) return;
+            const bool empty=route_.view==ViewIds::TunnelPeers&&peers->rowCount()==0;
+            peerEmpty->setVisible(empty);
+            if (!empty) return;
+            const auto& catalog=controller_->wireGuardProfiles();
+            const auto detail=controller_->tunnelDetail();
+            const auto text=catalog.isEmpty()?QStringLiteral("导入隧道配置后即可查看 Peer。"):
+                detail.active?QStringLiteral("隧道已连接，正在等待 Peer 握手。"):
+                QStringLiteral("连接隧道或打开对应配置查看 Peer。");
+            auto* copy=peerEmpty->findChild<QLabel*>("tunnelPeerEmptyText");
+            copy->setText(text); copy->setToolTip(text);
+            auto* next=peerEmpty->findChild<QPushButton*>("tunnelPeerEmptyAction");
+            next->setText(catalog.isEmpty()?QStringLiteral("导入配置"):
+                detail.active?QStringLiteral("查看运行页"):QStringLiteral("打开隧道配置"));
+            next->setAccessibleName(next->text());
+            next->setToolTip(text);
+        };
+        if (!peersPage->findChild<QWidget*>("tunnelPeerEmptyState")) {
+            auto* peerEmpty=new QWidget(peersPage);
+            peerEmpty->setObjectName("tunnelPeerEmptyState");
+            auto* emptyLayout=new QVBoxLayout(peerEmpty);
+            emptyLayout->setContentsMargins(0,UiTheme::Spacing4,0,0);
+            emptyLayout->setSpacing(UiTheme::InlineGap1);
+            auto* copy=new QLabel;
+            copy->setObjectName("tunnelPeerEmptyText");
+            copy->setTextFormat(Qt::PlainText); copy->setWordWrap(true); copy->setProperty("secondary",true);
+            copy->setSizePolicy(QSizePolicy::Ignored,QSizePolicy::Preferred);
+            emptyLayout->addWidget(copy);
+            auto* next=WindowParts::button(QString(),WindowParts::ButtonTier::Secondary);
+            next->setObjectName("tunnelPeerEmptyAction");
+            emptyLayout->addWidget(next,0,Qt::AlignLeft);
+            emptyLayout->addStretch(1);
+            peersPage->layout()->addWidget(peerEmpty);
+            connect(next,&QPushButton::clicked,this,[this] {
+                if (controller_->wireGuardProfiles().isEmpty()) { auto* dialog=new ImportDialog(this); presentImport(dialog); return; }
+                navigate(controller_->tunnelDetail().active
+                    ?Route{ViewIds::Tunnel,kNoCategory,HomeAnchor::Control,-1,WorkspaceArea::Tunnel}
+                    :Route{ViewIds::TunnelProfiles,kNoCategory,HomeAnchor::Control,-1,WorkspaceArea::Tunnel});
+            });
+            const auto refresh=[syncPeerEmpty] { syncPeerEmpty(); };
+            connect(controller_,&AppController::wireGuardChanged,peerEmpty,refresh);
+            connect(controller_,&AppController::profilesChanged,peerEmpty,refresh);
+        }
+        syncPeerEmpty();
     }
     if (tunnelControl_ && route_.view==ViewIds::Tunnel) tunnelControl_->setVisible(route_.anchor!=HomeAnchor::Nodes);
     // W3 起连接/测试/日志各有独立视图与页面对象：原「数据页」的页签与日志过滤分支已随 Data 退役删除。

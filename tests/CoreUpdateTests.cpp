@@ -4,6 +4,9 @@
 #include "core/CoreUpdate.h"
 #include "storage/Storage.h"
 #include "ui/CoreUpdateDialog.h"
+#include "ui/AppUpdateDialog.h"
+#include "ui/TaskWorkspace.h"
+#include "ui/UiTheme.h"
 #include <QtTest>
 #include <QTcpServer>
 #include <QTemporaryDir>
@@ -13,6 +16,8 @@
 #include <QPlainTextEdit>
 #include <QLabel>
 #include <QtEndian>
+#include <QLayout>
+#include <QScrollArea>
 #include <QTableWidget>
 #include "platform/GlobalHotkeys.h"
 #include "profile/WebDavClient.h"
@@ -72,6 +77,45 @@ private slots:
         auto next=store.load().settings; next.coreHistory=history; QVERIFY(store.save(next,{}).ok); QCOMPARE(ProfileStore(data.path(),platform).load().settings.coreHistory.size(),8);
         auto bad=next.toJson(); auto rows=bad.value("core_history").toArray(); auto row=rows[0].toObject(); row["sha256"]="not-a-digest"; rows[0]=row; bad["core_history"]=rows; QVERIFY(!ProfileStore(data.path(),platform).save(Settings::fromJson(bad),{}).ok);
         auto dup=next.toJson(); auto dupRows=dup.value("core_history").toArray(); dupRows[1]=dupRows[0]; dup["core_history"]=dupRows; QVERIFY(!ProfileStore(data.path(),platform).save(Settings::fromJson(dup),{}).ok);
+        QCOMPARE(platform->writes,0);
+    }
+// P4.3：更新窗按钮行与尺寸不再拉满：嵌入任务工作区后保留自然宽度上限，
+    // 内容在唯一滚动源里滚动；操作按钮按自然宽度排布，历史表不再有 112 硬上限。
+    void updateWindowsKeepNaturalWidthAndActionRows() {
+        QTemporaryDir data; auto platform=std::make_shared<UpdatePlatform>();
+        AppController c(data.path(),true,nullptr,platform);
+        QSignalSpy init(&c,&AppController::initialized); c.initialize(); QTRY_COMPARE(init.size(),1);
+        const auto checkNatural=[&](QDialog* dialog,const QString& face,const char* property) {
+            bool found=false;
+            for (auto* layout:dialog->findChildren<QLayout*>()) {
+                if (!layout->property(property).toBool()) continue;
+                found=true;
+                auto* host=layout->parentWidget(); QVERIFY(host);
+                for (auto* button:host->findChildren<QPushButton*>()) {
+                    if (!button->isVisible()) continue;
+                    QVERIFY2(button->width()<=button->sizeHint().width()+UiTheme::Spacing6,
+                             qPrintable(QStringLiteral("%1/%2 被拉宽：%3 > %4").arg(face,button->text()).arg(button->width()).arg(button->sizeHint().width())));
+                }
+            }
+            QVERIFY2(found,qPrintable(face+" 没有登记操作按钮行"));
+        };
+        TaskWorkspace workspace; workspace.resize(1440,900); workspace.show();
+        QVERIFY(workspace.configure("settings","维护与数据",{},[] {}));
+        auto* core=new CoreUpdateDialog(&c); core->show();
+        workspace.mount(core,"core-update",QStringLiteral("内核管理")); QTest::qWait(40);
+        QVERIFY(core->isVisible()); QVERIFY(!core->isWindow());
+        QVERIFY2(core->width()<=680,qPrintable(QStringLiteral("update width %1").arg(core->width())));
+        QVERIFY(core->width()<workspace.width());
+        checkNatural(core,"coreUpdate","updateActionRow");
+        auto* history=core->findChild<QTableWidget*>("coreHistory"); QVERIFY(history);
+        QVERIFY2(history->maximumHeight()!=112,qPrintable(QStringLiteral("history max %1").arg(history->maximumHeight())));
+        QCOMPARE(history->verticalScrollBarPolicy(),Qt::ScrollBarAlwaysOff);
+        QVERIFY(core->findChild<QScrollArea*>("coreUpdateScroll")->isVisible());
+        workspace.clear(); QCoreApplication::sendPostedEvents(nullptr,QEvent::DeferredDelete);
+        auto* app=new AppUpdateDialog(&c); app->show(); QCoreApplication::processEvents();
+        QVERIFY2(app->maximumWidth()<=680,qPrintable(QStringLiteral("app update width %1").arg(app->maximumWidth())));
+        checkNatural(app,"appUpdate","updateActionRow");
+        app->close(); QCoreApplication::sendPostedEvents(nullptr,QEvent::DeferredDelete);
         QCOMPARE(platform->writes,0);
     }
 };
