@@ -4,11 +4,12 @@
 #include "domain/Types.h"
 
 namespace mlash {
-// CONTRACT(owner=src/ui/OperationClaim.cpp; invariant=对话框只兑现自己提交时记下的
-// OperationId；forbidden=未 arm 时兑现任何结果、上下文销毁后兑现；lifecycle=提交时
-// arm、匹配后自动 disarm、对话框 finished 时 disarm；tests=ui_components、
-// tun_tests、geo_tests、protocol_tests、backup_tests、provider_edits_tests、
-// connection_view_tests、dns_tests；spec=docs/design/page-optimization-plan.md §11.2 P1.1b)
+// CONTRACT owner=ui layer=ui
+// invariant: 对话框只兑现自己提交时记下的 OperationId；未 arm 或上下文已销毁时一律不兑现
+// forbidden: 未 arm 时兑现任何结果；上下文销毁后兑现；跨对话框共享 claim
+// lifecycle: 提交前 arm、匹配后自动 disarm、对话框 finished 时 disarm；上下文由 QPointer 守卫
+// tests: operation_claim, protocol_tests, dns_tests, backup_tests
+// spec: docs/design/page-optimization-plan.md
 //
 // 对话框级回执归属：AppController::operationFinished 是全局面板广播，所有页面/对话框
 // 都会收到。P1.1b 之前对话框只按「我是否在等待」判断，于是任何无关操作结束都会被误认
