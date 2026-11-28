@@ -341,7 +341,7 @@ add_executable(mlash_tests tests/EngineTests.cpp tests/MockHttp.h tests/MockHttp
     add_test(NAME overview_readonly_tests COMMAND mlash_ui_tests overviewIssuesNoCommands overviewFailureRowsExplainWithoutCommands overviewCardsKeepTheirOwnErrorSource -o "${CMAKE_BINARY_DIR}/overview-readonly-tests.xml,xml")
 set_tests_properties(overview_readonly_tests PROPERTIES TIMEOUT 60 ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
 
-add_test(NAME ui_components COMMAND mlash_ui_tests disabledControlsUseDisabledColour interactiveTargetsMeetMinimum fixedHeightsFollowTextScale groupPickerShowsNoMatchHint rulesRowTabOrderMatchesLayout stateFillStepsArePerceptible dialogButtonsMeetControlHeight settingsRowsFitAtNarrowWidthAndLargeText fontTiersAreUnified menuRowsShareOneHeight
+add_test(NAME ui_components COMMAND mlash_ui_tests disabledControlsUseDisabledColour interactiveTargetsMeetMinimum fixedHeightsFollowTextScale groupPickerShowsNoMatchHint rulesReadOnlyPageHasSingleSurface stateFillStepsArePerceptible dialogButtonsMeetControlHeight settingsRowsFitAtNarrowWidthAndLargeText fontTiersAreUnified menuRowsShareOneHeight
         navigationVisualHierarchyAndSelection navigationEntryPointsReachEveryView
         repeatNavigationShowsTransientNotice navigationAndCloseDuringPendingWriteGiveFeedback
         navigationMovesFocusIntoPage sidebarToolButtonsActivateWithReturn
@@ -374,7 +374,7 @@ add_test(NAME ui_components COMMAND mlash_ui_tests disabledControlsUseDisabledCo
     set_tests_properties(operation_claim PROPERTIES TIMEOUT 30 ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
     add_test(NAME status_bar_tests COMMAND mlash_ui_tests persistentStatusBarDoesNotMovePages readOnlyAlarmKeepsFailureDetails statusCoversEveryFactKind -o "${CMAKE_BINARY_DIR}/status-bar-tests.xml,xml")
     # P4.1 反馈路由：页面级结果不进状态栏、告警与最近操作两段并存、归属表逐条固定。
-    add_test(NAME feedback_routing_tests COMMAND mlash_ui_tests rulesNextStepAlwaysReturnsToItsProfile operationResultsGoToTheirOwnPage feedbackTargetsStayExplicit -o "${CMAKE_BINARY_DIR}/feedback-routing-tests.xml,xml")
+    add_test(NAME feedback_routing_tests COMMAND mlash_ui_tests rulesNextStepOnlyNavigatesWithoutOpeningTheEditor operationResultsGoToTheirOwnPage feedbackTargetsStayExplicit -o "${CMAKE_BINARY_DIR}/feedback-routing-tests.xml,xml")
     set_tests_properties(feedback_routing_tests PROPERTIES TIMEOUT 60 ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
     # S1 页面生命周期：进入/离开各触发一次，视图 2 归一化不留双份副作用。
     add_test(NAME page_lifecycle_tests COMMAND mlash_ui_tests showAndHideDriveThePageObjects pageObjectsDriveTheHostThroughServices viewSwitchingKeepsControllerSideEffects -o "${CMAKE_BINARY_DIR}/page-lifecycle-tests.xml,xml")

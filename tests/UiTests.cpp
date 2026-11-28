@@ -6,6 +6,8 @@
 #include "ui/ContainerBinding.h"
 #include "ui/ContainerIds.h"
 #include "ui/MainWindow.h"
+#include "ui/RuleOverlayDialog.h"
+#include "profile/RuleDraft.h"
 #include "ui/MenuPushButton.h"
 #include "ui/YamlFormEditor.h"
 #include "ui/TunDialog.h"
@@ -1341,25 +1343,26 @@ private slots:
         QCOMPARE(window.currentRoute().view,int(ViewIds::Settings));
         QVERIFY(editor->isVisible()); QCOMPARE(input->text(),QString("unsaved"));
     }
-    void rulesNextStepAlwaysReturnsToItsProfile() {
+    void rulesNextStepOnlyNavigatesWithoutOpeningTheEditor() {
         QTemporaryDir data; QVERIFY(seedDashboardFixture(data.path())); AppController controller(data.path(),true);
         QSignalSpy initialized(&controller,&AppController::initialized); controller.initialize(); QTRY_COMPARE(initialized.size(),1);
         MainWindow window(&controller); window.resize(900,600); window.show();
+        window.navigate(Route{ViewIds::Rules}); QCoreApplication::processEvents();
         auto* tabs=window.findChild<QTabWidget*>("rulesTabs");
         auto* next=window.findChild<QPushButton*>("rulesNextStep");
         QVERIFY(tabs); QVERIFY(next);
-        for (int tab=0; tab<tabs->count(); ++tab) {
-            window.navigate(Route{ViewIds::Rules});
-            tabs->setCurrentIndex(tab);
-            next->click();
-            QCOMPARE(window.currentRoute().view,int(ViewIds::Profiles));
-            // 上下文形如 profile:<id>:content；只回到列表时不会有任何工作区。
-            const auto expected = QStringLiteral("profile:") + controller.profiles().first().id + ":content";
-            TaskWorkspace* workspace=nullptr;
-            for (auto* candidate:window.findChildren<TaskWorkspace*>("taskWorkspace"))
-                if (candidate->context()==expected) workspace=candidate;
-            QVERIFY2(workspace, qPrintable("下一步应打开该配置的任务工作区：" + expected));
-        }
+        QCOMPARE(tabs->currentIndex(),1);
+        // 未就绪时下一步只导航到启动位置，不打开规则覆盖层。
+        QVERIFY(next->isVisible()); QCOMPARE(next->text(),QString("前往首页启动"));
+        next->click();
+        QCOMPARE(window.currentRoute().view,int(ViewIds::Home));
+        QVERIFY(!window.findChild<RuleOverlayDialog*>());
+        // 来源页签同样没有编辑/提交入口。
+        window.navigate(Route{ViewIds::Rules}); QCoreApplication::processEvents();
+        tabs->setCurrentIndex(0); QCoreApplication::processEvents();
+        QVERIFY(!next->isVisible());
+        QVERIFY(!window.findChild<QPushButton*>("saveCustomRules") || !window.findChild<QPushButton*>("saveCustomRules")->isVisible());
+        QVERIFY(!window.findChild<QPushButton*>("addCustomRule"));
     }
     void settingsSearchKeepsDirtyTaskVisible() {
         QTemporaryDir data; QVERIFY(seedDashboardFixture(data.path())); AppController controller(data.path(),true);
@@ -1526,7 +1529,7 @@ private slots:
                  qPrintable(QStringLiteral("selection 与 window 对比不足: %1").arg(contrast(selection, window))));
     }
 
-    void rulesRowTabOrderMatchesLayout() {
+    void rulesReadOnlyPageHasSingleSurface() {
         QTemporaryDir data; QVERIFY(seedDashboardFixture(data.path()));
         AppController controller(data.path(), true);
         QSignalSpy initialized(&controller, &AppController::initialized);
@@ -1534,11 +1537,17 @@ private slots:
         MainWindow window(&controller); window.resize(1200, 800); window.show();
         window.navigate(Route{ViewIds::Rules});
         QCoreApplication::processEvents();
-        auto* advanced = window.findChild<QPushButton*>("advancedRules");
-        auto* providers = window.findChild<QPushButton*>("ruleProviders");
-        QVERIFY2(advanced && providers, "规则行缺少按钮");
-        QCOMPARE(advanced->nextInFocusChain(), providers);
-        QCOMPARE(providers->previousInFocusChain(), advanced);
+        auto* tabs=window.findChild<QTabWidget*>("rulesTabs"); QVERIFY(tabs);
+        QCOMPARE(tabs->count(),2); QCOMPARE(tabs->tabText(1),QString("内核实际规则"));
+        QVERIFY2(!window.findChild<QPushButton*>("advancedRules"),"规则页不应再有「完整规则编辑」入口");
+        QVERIFY(!window.findChild<QPushButton*>("addCustomRule"));
+        QVERIFY(!window.findChild<QPushButton*>("resetCustomRules"));
+        auto* save=window.findChild<QPushButton*>("saveCustomRules"); QVERIFY(!save || !save->isVisible());
+        auto* hint=window.findChild<QLabel*>("rulesEditHint"); QVERIFY(hint&&hint->isVisible());
+        QVERIFY(hint->text().contains("配置卡右键"));
+        tabs->setCurrentIndex(0); QCoreApplication::processEvents();
+        auto* combo=window.findChild<QComboBox*>("rulesProfiles"); QVERIFY(combo&&combo->isVisible());
+        auto* providers=window.findChild<QPushButton*>("ruleProviders"); QVERIFY(providers&&providers->isVisible());
     }
 
     // 规范 §5.1：对话框底部按钮与内容区按钮同高（32），不能一方 30 一方 32。
@@ -3654,8 +3663,12 @@ private slots:
         QCOMPARE(window.currentRoute().view,int(ViewIds::Profiles));
         auto* input=window.findChild<QLineEdit*>("proxyProfileImportInput"); QVERIFY(input&&input->isVisible());
         QCOMPARE(noStart.size(),0); QVERIFY(!controller.state().ready);
-        QVERIFY(!window.findChild<QPushButton*>("saveCustomRules")->isEnabled());
-        QVERIFY(!window.findChild<QPushButton*>("addCustomRule")->isEnabled()); QVERIFY(!window.findChild<QComboBox*>("ruleType")->isEnabled());
+        // P2.1：规则页没有页内提交/写入控件；空态下也不存在可触发的规则写入。
+        window.navigate(Route{ViewIds::Rules}); QCoreApplication::processEvents();
+        QVERIFY(window.findChild<QWidget*>("rulesNoProfile")->isVisible());
+        QVERIFY(!window.findChild<QPushButton*>("addCustomRule"));
+        QVERIFY(!window.findChild<QComboBox*>("ruleType"));
+        auto* emptySave=window.findChild<QPushButton*>("saveCustomRules"); QVERIFY(!emptySave || !emptySave->isVisible());
         for (int page = 0; page < 8; ++page) { window.setPage(page); QCoreApplication::processEvents(); }
         auto* startup = window.findChild<QCheckBox*>("startCore");
         QVERIFY(startup); const auto checked = startup->isChecked(); QTest::mouseClick(startup, Qt::LeftButton, {}, QPoint(startup->width() - 5, startup->height() / 2)); QCOMPARE(startup->isChecked(), !checked); QTest::mouseClick(startup, Qt::LeftButton, {}, QPoint(startup->width() - 5, startup->height() / 2)); QCOMPARE(startup->isChecked(), checked);
@@ -3785,13 +3798,18 @@ private slots:
         QVERIFY(window.findChild<QWidget*>("homeControlCard")->isVisible()); QVERIFY(!window.findChild<QPushButton*>("homeNextStep"));
         // 首屏行尾开关是唯一代理入口；没有订阅时它会把这个动作退回引导。
         QVERIFY(window.findChild<QAbstractButton*>("systemProxy"));
-        window.setPage(3); QCoreApplication::processEvents(); auto* type=window.findChild<QComboBox*>("ruleType"); auto* target=window.findChild<QComboBox*>("ruleTarget"); auto* match=window.findChild<QLineEdit*>("ruleMatch"); auto* add=window.findChild<QPushButton*>("addCustomRule"); auto* editor=window.findChild<QPlainTextEdit*>("customRulesEditor");
-        auto* save=window.findChild<QPushButton*>("saveCustomRules"); editor->setPlainText("DOMAIN-SUFFIX,example.com,,no-resolve"); QVERIFY(!save->isEnabled()); QVERIFY(save->toolTip().contains("第 1 行")); editor->clear(); QVERIFY(!save->isEnabled());
-        QVERIFY(type->currentText().contains("域名后缀")); QVERIFY(target->currentText().contains("直连")); match->setText("example.com"); add->click(); QCOMPARE(editor->toPlainText(),QString("DOMAIN-SUFFIX,example.com,DIRECT"));
-        type->setCurrentIndex(type->findData("MATCH")); QVERIFY(!match->isEnabled()); target->setCurrentIndex(target->findData("REJECT")); add->click(); QVERIFY(editor->toPlainText().endsWith("MATCH,REJECT"));
-        type->setCurrentIndex(type->findData("PROCESS-NAME")); match->setText("sample.exe"); target->setEditText("自定义组"); add->click(); QVERIFY(editor->toPlainText().endsWith("PROCESS-NAME,sample.exe,自定义组"));
-        // K6：规则编辑不依赖数据页；目标集由内核实时读取（inspectRuleSource）异步补全。
-        QTRY_VERIFY_WITH_TIMEOUT(target->findData("GLOBAL")>=0, 5000); QVERIFY(!window.findChild<QPushButton*>("saveCustomRules")->isEnabled()); QCOMPARE(finished.size(),0); QVERIFY(!editor->isReadOnly()); QVERIFY(editor->toPlainText().contains("自定义组"));
+        window.setPage(3); QCoreApplication::processEvents();
+        QCOMPARE(window.currentRoute().view,int(ViewIds::Rules));
+        // P2.1：规则页只读，没有第二编辑面；双语类型标签由 RuleDraft 单点提供。
+        auto* rulesTabs=window.findChild<QTabWidget*>("rulesTabs"); QVERIFY(rulesTabs); QCOMPARE(rulesTabs->currentIndex(),1);
+        QVERIFY(!window.findChild<QPushButton*>("addCustomRule"));
+        QVERIFY(!window.findChild<QPushButton*>("advancedRules"));
+        QVERIFY(!window.findChild<QPushButton*>("resetCustomRules"));
+        auto* hiddenSave=window.findChild<QPushButton*>("saveCustomRules"); QVERIFY(!hiddenSave || !hiddenSave->isVisible());
+        auto* hiddenEditor=window.findChild<QPlainTextEdit*>("customRulesEditor"); QVERIFY(!hiddenEditor || !hiddenEditor->isVisible());
+        auto* editHint=window.findChild<QLabel*>("rulesEditHint"); QVERIFY(editHint&&editHint->isVisible()); QVERIFY(editHint->text().contains("配置卡右键"));
+        QVERIFY(RuleDraft::label("DOMAIN-SUFFIX").contains("域名后缀"));
+        QCOMPARE(finished.size(),0);
         window.setPage(6); window.findChild<QPushButton*>("settingsNetworkRow")->click(); auto* apply=window.findChild<QPushButton*>("applySettings"); QVERIFY(apply->isVisible()); QVERIFY(!apply->isEnabled()); auto* port=window.findChild<QSpinBox*>("mixedPort"); port->setValue(port->value()+1); QVERIFY(apply->isEnabled()); auto* reset=window.findChild<QPushButton*>("discardNetworkSettings"); QVERIFY(reset&&reset->isVisible()); reset->click(); QCOMPARE(port->value(),settings.mixedPort); QVERIFY(!apply->isVisible()); QCOMPARE(finished.size(),0);
         window.findChild<QPushButton*>("settingsNetworkRow")->click(); port->setValue(port->value()+1); QVERIFY(apply->isVisible()); QVERIFY(window.rect().contains(apply->mapTo(&window,apply->rect().bottomRight())));
         window.setPage(4); QVERIFY(!window.findChild<QToolButton*>("closeAllConnectionsButton")->isVisible()); QVERIFY(!window.findChild<QWidget*>("connectionSummary")->isVisible());
@@ -4012,22 +4030,29 @@ private slots:
         auto* backGroup = window.findChild<QAction*>("backGroup"); QVERIFY(backGroup->isVisible()); backGroup->trigger(); QTRY_VERIFY(listModel()->rowCount() >= 6); QCOMPARE(finished.count(), beforeBrowse);
         window.setPage(3);
         QCOMPARE(window.currentRoute().view,int(ViewIds::Rules));
-        auto* rulesProfiles = window.findChild<QComboBox*>("rulesProfiles"); rulesProfiles->setCurrentIndex(rulesProfiles->findData(controller.state().activeProfile));
-        auto* editor = window.findChild<QPlainTextEdit*>("customRulesEditor"); auto* saveRules = window.findChild<QPushButton*>("saveCustomRules");
-        const QString rule = "IP-CIDR,127.0.0.1/32,DIRECT,no-resolve"; editor->setPlainText(rule); QVERIFY(saveRules->isEnabled());
-        const auto activeId = controller.state().activeProfile; rulesProfiles->setCurrentIndex(0); QCOMPARE(rulesProfiles->currentData().toString(), activeId); QCOMPARE(editor->toPlainText(), rule);
-        QTest::mouseClick(saveRules, Qt::LeftButton); QTRY_COMPARE_WITH_TIMEOUT(finished.count(), beforeImport+3, 15000); QVERIFY2(finished.last()[0].toBool(), qUtf8Printable(finished.last()[1].toString()));
-        auto* rulesTabs = window.findChild<QTabWidget*>("rulesTabs"); rulesTabs->setCurrentIndex(1);
+        auto* rulesTabs = window.findChild<QTabWidget*>("rulesTabs"); QVERIFY(rulesTabs); QCOMPARE(rulesTabs->currentIndex(),1);
+        // P2.1：规则页只读；唯一写入口是订阅右键的 RuleOverlayDialog。
+        QVERIFY(!window.findChild<QPushButton*>("addCustomRule"));
+        QVERIFY(!window.findChild<QPushButton*>("advancedRules"));
+        auto* hiddenSaveRules=window.findChild<QPushButton*>("saveCustomRules"); QVERIFY(!hiddenSaveRules || !hiddenSaveRules->isVisible());
+        auto* hiddenRulesEditor=window.findChild<QPlainTextEdit*>("customRulesEditor"); QVERIFY(!hiddenRulesEditor || !hiddenRulesEditor->isVisible());
+        const QString rule = "IP-CIDR,127.0.0.1/32,DIRECT,no-resolve";
+        const auto activeId = controller.state().activeProfile;
+        const auto editId = controller.profiles()[1].id;
+        QPointer<RuleOverlayDialog> rulesDialog = new RuleOverlayDialog(&controller, editId); rulesDialog->show();
+        QTRY_VERIFY(rulesDialog->findChild<QPushButton*>("addOverlayRule")->isEnabled());
+        QTest::mouseClick(rulesDialog->findChild<QPushButton*>("addOverlayRule"), Qt::LeftButton);
+        auto* overlayTable = rulesDialog->findChild<QTableWidget*>("prependRulesTable"); QVERIFY(overlayTable); QCOMPARE(overlayTable->rowCount(),1);
+        overlayTable->item(0,0)->setText("IP-CIDR"); overlayTable->item(0,1)->setText("127.0.0.1/32"); overlayTable->item(0,2)->setText("DIRECT"); overlayTable->item(0,3)->setText("no-resolve");
+        auto* overlaySave = rulesDialog->findChild<QPushButton*>("saveRuleOverlay"); QVERIFY(overlaySave->isEnabled());
+        QTest::mouseClick(overlaySave, Qt::LeftButton); QTRY_COMPARE_WITH_TIMEOUT(finished.count(), beforeImport+3, 15000); QVERIFY2(finished.last()[0].toBool(), qUtf8Printable(finished.last()[1].toString()));
+        QTRY_VERIFY(rulesDialog.isNull()); rulesTabs->setCurrentIndex(1);
         if (controller.activeRules().isEmpty()) { QString st; for (int i=0;i<200 && controller.activeRules().isEmpty();++i) { QTest::qWait(50); st=QString("ready=%1 busy=%2 view=%3 err=%4 stateText=%5 tab=%6").arg(controller.state().ready).arg(controller.state().busy).arg(window.currentRoute().view).arg(controller.rulesError()).arg(window.findChild<QLabel*>("operationMessage")?window.findChild<QLabel*>("operationMessage")->text():QString("?")) .arg(rulesTabs->currentIndex()); } qWarning("%s",qUtf8Printable(st)); }
         QTRY_VERIFY(!controller.activeRules().isEmpty()); QCOMPARE(controller.activeRules()[0].toObject().value("payload").toString(), QString("127.0.0.1/32")); QCOMPARE(controller.activeRules()[0].toObject().value("proxy").toString(), QString("DIRECT"));
         QVERIFY(controller.profiles()[0].customRules.isEmpty()); QCOMPARE(controller.profiles()[1].customRules, QStringList{rule});
         auto* ruleSearch = window.findChild<QLineEdit*>("activeRulesSearch"); auto* ruleTable = window.findChild<QTableView*>("activeRulesTable"); ruleSearch->setText("no-rule-match-example"); QCOMPARE(ruleTable->model()->rowCount(),0); ruleSearch->setText("127.0.0.1/32"); QCOMPARE(ruleTable->model()->rowCount(),1);
         const auto rulesPreview = qEnvironmentVariable("MLASH_UI_SCREENSHOTS"); if (!rulesPreview.isEmpty()) { QDir().mkpath(rulesPreview); window.grab().save(rulesPreview+"/rules-readonly.png"); }
         ruleSearch->clear(); rulesTabs->setCurrentIndex(0); QVERIFY(controller.activeRules().isEmpty());
-        const auto previousVersion = controller.profiles()[1].active; editor->setPlainText("IP-CIDR,invalid,DIRECT"); QTest::mouseClick(saveRules, Qt::LeftButton);
-        QTRY_COMPARE_WITH_TIMEOUT(finished.count(), beforeImport+4, 10000); QVERIFY(!finished.last()[0].toBool()); QCOMPARE(controller.profiles()[1].active, previousVersion); QCOMPARE(controller.profiles()[1].customRules, QStringList{rule}); QVERIFY(controller.state().ready);
-        editor->setPlainText(rule); QVERIFY(!saveRules->isEnabled()); QCOMPARE(finished.count(),beforeImport+4);
-        editor->setPlainText(rule+"\nDOMAIN-SUFFIX,update-test.example,DIRECT"); QTest::mouseClick(saveRules, Qt::LeftButton); QTRY_COMPARE_WITH_TIMEOUT(finished.count(), beforeImport+5, 15000); QVERIFY(finished.last()[0].toBool());
         QTcpServer destination; QVERIFY(listenIsolated(destination)); QTcpSocket tunnel; tunnel.connectToHost(QHostAddress::LocalHost, controller.settings().mixedPort); QTRY_COMPARE_WITH_TIMEOUT(tunnel.state(), QAbstractSocket::ConnectedState, 10000);
         const auto address = QByteArray("127.0.0.1:") + QByteArray::number(destination.serverPort()); tunnel.write("CONNECT " + address + " HTTP/1.1\r\nHost: " + address + "\r\n\r\n"); QTRY_VERIFY(destination.hasPendingConnections()); auto* remote = destination.nextPendingConnection(); QVERIFY(remote); remote->setParent(&destination);
         window.setPage(4); QTRY_VERIFY_WITH_TIMEOUT(!controller.connections().isEmpty(), 5000); QVERIFY(controller.connectionsVisible());

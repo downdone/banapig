@@ -1023,7 +1023,7 @@ private slots:
         QVERIFY(!window.findChild<QToolButton*>("toolbarAdd")->isVisible());
         auto* homeEmpty=window.findChild<QWidget*>("prototypeHomeEmpty"); QVERIFY(homeEmpty&&homeEmpty->isVisible());
         window.setPage(3); QVERIFY(window.findChild<QWidget*>("rulesNoProfile")->isVisible());
-        QVERIFY(!window.findChild<QWidget*>("rulesEditorSurface")->isVisible());
+        QVERIFY(!window.findChild<QWidget*>("rulesReadOnlySurface")->isVisible());
         window.findChild<QPushButton*>("rulesImportProfile")->click();
         QCOMPARE(window.currentRoute().view,int(ViewIds::Profiles));
         auto* quickImport=window.findChild<QLineEdit*>("proxyProfileImportInput"); QTRY_VERIFY(quickImport->isVisible());
@@ -1095,14 +1095,26 @@ private slots:
         QTRY_COMPARE(writes,1); QTRY_COMPARE(operations.size(),1); QVERIFY(operations.last()[0].toBool());
         QCOMPARE(controller.proxies()["Test"].toObject()["now"].toString(),QString("Node B"));
         QVERIFY(!window.findChild<QPushButton*>("homeSwitchNode"));
-        window.setPage(3); auto* text=window.findChild<QPlainTextEdit*>("customRulesEditor"); auto* list=window.findChild<QTableWidget*>("customRulesList"); QTRY_COMPARE(list->rowCount(),1); QVERIFY(list->isVisible()); QVERIFY(!text->isVisible());
-        auto* match=window.findChild<QLineEdit*>("ruleMatch"); auto* type=window.findChild<QComboBox*>("ruleType"); type->setCurrentIndex(type->findData("DOMAIN-SUFFIX")); match->setText("new.example"); QTest::mouseClick(window.findChild<QPushButton*>("addCustomRule"),Qt::LeftButton); QCOMPARE(list->rowCount(),2); QVERIFY(text->toPlainText().contains("new.example"));
-        list->selectRow(1); QTest::mouseClick(window.findChild<QPushButton*>("moveQuickRuleUp"),Qt::LeftButton); QVERIFY(text->toPlainText().startsWith("DOMAIN-SUFFIX,new.example")); QTest::mouseClick(window.findChild<QPushButton*>("removeQuickRule"),Qt::LeftButton); QCOMPARE(list->rowCount(),1); QVERIFY(!text->toPlainText().contains("new.example"));
-        auto* advanced=window.findChild<QToolButton*>("ruleTextMode"); QTest::mouseClick(advanced,Qt::LeftButton); QVERIFY(text->isVisible()); text->setPlainText("DOMAIN-SUFFIX,draft.example,DIRECT"); QTest::mouseClick(advanced,Qt::LeftButton); QCOMPARE(list->item(0,1)->text(),QString("draft.example")); QCOMPARE(controller.profiles().first().customRules,QStringList{"DOMAIN-SUFFIX,old.example,DIRECT"});
-        window.setPage(1); window.setPage(3); QCOMPARE(list->item(0,1)->text(),QString("draft.example")); QTest::mouseClick(window.findChild<QPushButton*>("resetCustomRules"),Qt::LeftButton); QCOMPARE(list->item(0,1)->text(),QString("old.example"));
-        text->setPlainText("IP-CIDR,192.0.2.0/24,DIRECT,no-resolve"); QVERIFY(!list->isColumnHidden(3)); QCOMPARE(list->item(0,3)->text(),QString("no-resolve"));
-        QStringList tooMany; for (int i=0;i<257;++i) tooMany.append(QString("DOMAIN-SUFFIX,site%1.example,DIRECT").arg(i)); text->setPlainText(tooMany.join('\n')); QCOMPARE(list->rowCount(),256); QCOMPARE(text->toPlainText().split('\n').size(),257); QVERIFY(!window.findChild<QPushButton*>("saveCustomRules")->isEnabled());
-        QTest::mouseClick(window.findChild<QPushButton*>("resetCustomRules"),Qt::LeftButton);
+        window.setPage(3); QCoreApplication::processEvents();
+        QCOMPARE(window.currentRoute().view,int(ViewIds::Rules));
+        auto* tabs=window.findChild<QTabWidget*>("rulesTabs"); QVERIFY(tabs);
+        QCOMPARE(tabs->currentIndex(),1);
+        auto* text=window.findChild<QPlainTextEdit*>("customRulesEditor"); QVERIFY(!text || !text->isVisible());
+        auto* saveRules=window.findChild<QPushButton*>("saveCustomRules"); QVERIFY(!saveRules || !saveRules->isVisible());
+        QVERIFY(!window.findChild<QPushButton*>("addCustomRule"));
+        QVERIFY(!window.findChild<QPushButton*>("advancedRules"));
+        QVERIFY(!window.findChild<QToolButton*>("ruleTextMode"));
+        auto* hint=window.findChild<QLabel*>("rulesEditHint"); QVERIFY(hint&&hint->isVisible()); QVERIFY(hint->text().contains("配置卡右键"));
+        // P2.1：只读镜像展示订阅已保存的优先规则；页面不提供任何就地写入。
+        tabs->setCurrentIndex(0); QCoreApplication::processEvents();
+        auto* list=window.findChild<QTableWidget*>("customRulesList"); QVERIFY(list); QTRY_COMPARE(list->rowCount(),1);
+        QCOMPARE(list->item(0,0)->text(),QString("前置"));
+        QCOMPARE(list->item(0,1)->text(),QString("域名后缀 · DOMAIN-SUFFIX"));
+        QCOMPARE(list->item(0,2)->text(),QString("old.example"));
+        QCOMPARE(list->editTriggers(),QAbstractItemView::NoEditTriggers);
+        window.setPage(1); window.setPage(3); QCoreApplication::processEvents();
+        QCOMPARE(list->rowCount(),1); QCOMPARE(list->item(0,2)->text(),QString("old.example"));
+        QCOMPARE(controller.profiles().first().customRules,QStringList{"DOMAIN-SUFFIX,old.example,DIRECT"});
         auto automatic=controller.proxies()["Test"].toObject(); automatic["type"]="URLTest"; automatic["fixed"]=""; const_cast<QJsonObject&>(controller.proxies())["Test"]=automatic; controller.proxiesChanged(); window.setPage(2);
         // 提交条已取消（ADR 0048）：自动组行内没有「切换/固定」按钮，只由 automaticAction 表达固定状态。
         QVERIFY(!window.findChild<QPushButton*>("chooseMember")); auto* restore=window.findChild<QAction*>("automaticAction"); QVERIFY(restore); QVERIFY(!restore->isEnabled()); QCOMPARE(restore->text(),QString("自动选择中"));

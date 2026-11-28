@@ -22,6 +22,17 @@
 #include <QLabel>
 #include <QMessageBox>
 #include <QPlainTextEdit>
+#include <QListView>
+#include <QListWidget>
+#include <QMenu>
+#include <QAction>
+#include <QToolButton>
+#include <QStackedWidget>
+#include <QDateTime>
+#include "ui/Route.h"
+#include "ui/SettingsSearch.h"
+#include "ui/ProfileCardWidget.h"
+#include "ui/ViewIds.h"
 #include <yaml-cpp/yaml.h>
 #include "platform/GlobalHotkeys.h"
 #include "profile/WebDavClient.h"
@@ -43,6 +54,29 @@ public:
     Result attachChild(qint64) override { return {}; }
     Result ownsTcpPort(qint64,int) override { return {true,{},{{"owned",true}}}; }
 };
+// P2.1：规则页只保留内核实际规则只读视图；编辑统一到订阅卡右键 -> RuleOverlayDialog。
+    struct ReadOnlySeed {
+        std::shared_ptr<RulesPlatform> platform=std::make_shared<RulesPlatform>();
+        std::unique_ptr<ProfileStore> store;
+        Profile profile;
+        bool ok=false;
+        ReadOnlySeed(const QString& root,const QByteArray& yaml,const Settings& base,const QString& name,const QStringList& custom={},const QStringList& append={}) {
+            store=std::make_unique<ProfileStore>(root,platform); if (!store->load().result.ok) return;
+            Profile seed; seed.id=newId(); seed.sourceType="file"; seed.name=name;
+            auto prepared=store->prepare(seed,yaml,base,19090,QString(64,'a')); if (!prepared.result.ok) return;
+            seed=prepared.profile; seed.active=seed.candidate; seed.customRules=custom; seed.appendRules=append;
+            auto settings=base; settings.activeProfile=seed.id;
+            if (!store->save(settings,{seed}).ok) return;
+            profile=seed; ok=true;
+        }
+    };
+    static void writeKernelRules(AppController& controller) {
+        auto& rows=const_cast<QJsonArray&>(controller.activeRules());
+        rows=QJsonArray{QJsonObject{{"type","DomainSuffix"},{"payload","example.test"},{"proxy","DIRECT"}},
+                        QJsonObject{{"type","Match"},{"payload",""},{"proxy","REJECT"}}};
+        emit controller.rulesChanged();
+    }
+
 class RulesTests : public QObject {
     Q_OBJECT
     const QByteArray source="proxies: []\nproxy-groups: [{name: Test, type: select, proxies: [DIRECT, REJECT]}]\nrule-providers: {sites: {type: inline, behavior: domain, payload: [example.test]}}\nrules: [\"DOMAIN,source.test,DIRECT\", \"MATCH,Test\"]\n";
@@ -59,7 +93,7 @@ private slots:
         controller.initialize(); QTRY_COMPARE(initialized.size(),1);
         QPointer<RuleOverlayDialog> dialog=new RuleOverlayDialog(&controller,profile.id); dialog->show();
         auto* split=dialog->findChild<QSplitter*>("ruleEditorSplit"); QVERIFY(split);
-        QVERIFY(split->findChild<QWidget*>("ruleEntryPanel")); QVERIFY(split->findChild<QWidget*>("ruleResultsPanel"));
+        QVERIFY(split->findChild<QWidget*>("ruleBuilder")); QVERIFY(split->findChild<QWidget*>("ruleResultsPanel"));
         auto* sourceTable=dialog->findChild<QTableWidget*>("sourceRulesTable"); QTRY_COMPARE(sourceTable->rowCount(),2);
         auto* value=dialog->findChild<QLineEdit*>("newRuleValue"); auto* search=dialog->findChild<QLineEdit*>("ruleSearch");
         auto* prepend=dialog->findChild<QTableWidget*>("prependRulesTable"); auto* append=dialog->findChild<QTableWidget*>("appendRulesTable");
@@ -76,13 +110,103 @@ private slots:
         QCOMPARE(store.load().profiles[0].appendRules.size(),0);
         QCOMPARE(platform->writes,0);
     }
-    void plainTextAndListShareTheSameDraft() {
-        QTemporaryDir data; auto platform=std::make_shared<RulesPlatform>(); ProfileStore store(data.path(),platform); QVERIFY(store.load().result.ok); Profile profile; profile.id=newId(); profile.sourceType="file"; profile.name="Shared"; const auto prepared=store.prepare(profile,source,settings(),19090,QString(64,'a')); QVERIFY(prepared.result.ok); profile=prepared.profile; QVERIFY(store.save(settings(),{profile}).ok);
-        AppController controller(data.path(),true,nullptr,platform); QSignalSpy init(&controller,&AppController::initialized),finished(&controller,&AppController::operationFinished); controller.initialize(); QTRY_COMPARE(init.size(),1); MainWindow window(&controller); window.show(); window.setPage(3); auto* editor=window.findChild<QPlainTextEdit*>("customRulesEditor"); auto* advanced=window.findChild<QPushButton*>("advancedRules");
-        const auto original=QString("# local note\nDOMAIN-SUFFIX,task.test,DIRECT\n"); editor->setPlainText(original); QVERIFY(advanced->isEnabled()); advanced->click(); auto* dialog=window.findChild<RuleOverlayDialog*>("ruleOverlayDialog"); QVERIFY(dialog); auto* table=dialog->findChild<QTableWidget*>("prependRulesTable"); QCOMPARE(table->rowCount(),1); QCOMPARE(table->item(0,1)->text(),QString("task.test")); QTRY_COMPARE(dialog->findChild<QTableWidget*>("sourceRulesTable")->rowCount(),2); table->item(0,1)->setText("cancelled.test"); QTimer::singleShot(0,[] { if (auto* box=qobject_cast<QMessageBox*>(QApplication::activeModalWidget())) box->button(QMessageBox::Yes)->click(); }); dialog->reject(); QCoreApplication::sendPostedEvents(nullptr,QEvent::DeferredDelete); QCOMPARE(editor->toPlainText(),original); QCOMPARE(finished.size(),0);
-        advanced->click(); QPointer<RuleOverlayDialog> shared=window.findChild<RuleOverlayDialog*>("ruleOverlayDialog"); QVERIFY(shared); QTRY_COMPARE(shared->findChild<QTableWidget*>("sourceRulesTable")->rowCount(),2); table=shared->findChild<QTableWidget*>("prependRulesTable"); table->item(0,1)->setText("form.test"); shared->findChild<QPushButton*>("saveRuleOverlay")->click(); QTRY_COMPARE_WITH_TIMEOUT(finished.size(),1,15000); QVERIFY(finished.last()[0].toBool()); QTRY_VERIFY(shared.isNull()); QCOMPARE(editor->toPlainText(),QString("DOMAIN-SUFFIX,form.test,DIRECT"));
-        editor->setPlainText("DOMAIN,private.test,Missing"); auto* target=window.findChild<QComboBox*>("ruleTarget"); QTRY_VERIFY(target->findData("GLOBAL")>=0); QVERIFY(!window.findChild<QPushButton*>("saveCustomRules")->isEnabled()); advanced->click(); shared=window.findChild<RuleOverlayDialog*>("ruleOverlayDialog"); QVERIFY(shared); QTRY_COMPARE(shared->findChild<QTableWidget*>("sourceRulesTable")->rowCount(),2); table=shared->findChild<QTableWidget*>("prependRulesTable"); QCOMPARE(table->item(0,2)->text(),QString("Missing")); QVERIFY(!shared->findChild<QPushButton*>("saveRuleOverlay")->isEnabled()); table->item(0,2)->setText("Test"); QVERIFY(shared->findChild<QPushButton*>("saveRuleOverlay")->isEnabled()); shared->findChild<QPushButton*>("saveRuleOverlay")->click(); QTRY_COMPARE_WITH_TIMEOUT(finished.size(),2,15000); QVERIFY(finished.last()[0].toBool()); QTRY_VERIFY(shared.isNull()); QCOMPARE(editor->toPlainText(),QString("DOMAIN,private.test,Test")); QCOMPARE(controller.profiles()[0].customRules,QStringList{"DOMAIN,private.test,Test"});
-        QByteArray preserved; QVERIFY(readFile(store.versionRoot(profile.id,controller.profiles()[0].candidate)+"/source.yaml",preserved).ok); QCOMPARE(preserved,source); QCOMPARE(platform->writes,0);
+    void rulesPageIsReadOnlyAndPointsAtTheOverlay() {
+        QTemporaryDir data; ReadOnlySeed seed(data.path(),source,settings(),"Readonly",
+            {"DOMAIN-SUFFIX,old.example,DIRECT"},{"DOMAIN,tail.example,DIRECT"});
+        QVERIFY(seed.ok);
+        AppController controller(data.path(),true,nullptr,seed.platform);
+        QSignalSpy initialized(&controller,&AppController::initialized); controller.initialize(); QTRY_COMPARE(initialized.size(),1);
+        MainWindow window(&controller); window.resize(1000,700); window.show(); window.setPage(3); QCoreApplication::processEvents();
+        QCOMPARE(window.currentRoute().view,int(ViewIds::Rules));
+        QVERIFY(window.findChild<QWidget*>("rulesReadOnlySurface")->isVisible());
+        auto* tabs=window.findChild<QTabWidget*>("rulesTabs"); QVERIFY(tabs);
+        QCOMPARE(tabs->count(),2); QCOMPARE(tabs->tabText(1),QString("内核实际规则")); QCOMPARE(tabs->currentIndex(),1);
+        QVERIFY(window.findChild<QTableView*>("activeRulesTable"));
+        // 页内没有第二个编辑/提交面。
+        auto* save=window.findChild<QPushButton*>("saveCustomRules"); QVERIFY(!save || !save->isVisible());
+        auto* editor=window.findChild<QPlainTextEdit*>("customRulesEditor"); QVERIFY(!editor || !editor->isVisible());
+        QVERIFY(!window.findChild<QPushButton*>("addCustomRule"));
+        QVERIFY(!window.findChild<QPushButton*>("advancedRules"));
+        QVERIFY(!window.findChild<QPushButton*>("resetCustomRules"));
+        QVERIFY(!window.findChild<QToolButton*>("ruleTextMode"));
+        auto* hint=window.findChild<QLabel*>("rulesEditHint"); QVERIFY(hint&&hint->isVisible()); QVERIFY(hint->text().contains("配置卡右键"));
+        // 来源页签是只读镜像，不改订阅规则。
+        tabs->setCurrentIndex(0); QCoreApplication::processEvents();
+        auto* mirror=window.findChild<QTableWidget*>("customRulesList"); QVERIFY(mirror);
+        QTRY_COMPARE(mirror->rowCount(),2);
+        QCOMPARE(mirror->item(0,0)->text(),QString("前置")); QCOMPARE(mirror->item(0,1)->text(),RuleDraft::label("DOMAIN-SUFFIX"));
+        QCOMPARE(mirror->item(0,2)->text(),QString("old.example"));
+        QCOMPARE(mirror->item(1,0)->text(),QString("追加"));
+        QCOMPARE(mirror->editTriggers(),QAbstractItemView::NoEditTriggers);
+        QCOMPARE(controller.profiles()[0].customRules,QStringList{"DOMAIN-SUFFIX,old.example,DIRECT"});
+        QCOMPARE(seed.platform->writes,0);
+    }
+    void profileCardRuleEntryIsTheOnlyOverlayEntry() {
+        QTemporaryDir data; ReadOnlySeed seed(data.path(),source,settings(),"Card entry"); QVERIFY(seed.ok);
+        AppController controller(data.path(),true,nullptr,seed.platform);
+        QSignalSpy initialized(&controller,&AppController::initialized); controller.initialize(); QTRY_COMPARE(initialized.size(),1);
+        MainWindow window(&controller); window.resize(1000,700); window.show();
+        window.navigate(Route{ViewIds::ProxyProfiles,kNoCategory,HomeAnchor::Control,-1,WorkspaceArea::Proxy}); QCoreApplication::processEvents();
+        auto* list=window.findChild<QListView*>("proxyProfileList"); QVERIFY(list); QTRY_COMPARE(list->model()->rowCount(),1);
+        auto* card=qobject_cast<ProfileCardWidget*>(list->indexWidget(list->model()->index(0,0))); QVERIFY(card);
+        QTest::mouseClick(card->button(ProfileCardWidget::Action::Menu),Qt::LeftButton);
+        auto* menu=window.findChild<QMenu*>("profileContextMenu"); QTRY_VERIFY(menu&&menu->isVisible());
+        auto* action=menu->findChild<QAction*>("profileRulesAction"); QVERIFY2(action,"订阅右键必须有唯一的规则编辑入口");
+        QCOMPARE(action->text(),QString("编辑分流规则…"));
+        menu->hide(); action->trigger();
+        QPointer<RuleOverlayDialog> dialog=window.findChild<RuleOverlayDialog*>("ruleOverlayDialog");
+        QTRY_VERIFY(dialog&&dialog->isVisible());
+        QVERIFY(dialog->findChild<QPushButton*>("saveRuleOverlay"));
+        QTRY_VERIFY(dialog->findChild<QPushButton*>("addOverlayRule")->isEnabled());
+        dialog->reject(); QTRY_VERIFY(dialog.isNull());
+        QCOMPARE(seed.platform->writes,0);
+    }
+    void viewRulesKeyAndSettingsSearchLandOnReadOnlyPage() {
+        QTemporaryDir data; ReadOnlySeed seed(data.path(),source,settings(),"Legacy key"); QVERIFY(seed.ok);
+        AppController controller(data.path(),true,nullptr,seed.platform);
+        QSignalSpy initialized(&controller,&AppController::initialized); controller.initialize(); QTRY_COMPARE(initialized.size(),1);
+        MainWindow window(&controller); window.resize(1000,700); window.show();
+        const auto legacy=routeFromKey(QStringLiteral("view:rules")); QVERIFY(legacy.has_value()); QCOMPARE(int(legacy->view),int(ViewIds::Rules));
+        window.navigate(*legacy); QCoreApplication::processEvents();
+        QCOMPARE(window.currentRoute().view,int(ViewIds::Rules));
+        QVERIFY(window.findChild<QWidget*>("rulesReadOnlySurface")->isVisible());
+        // 启动页旧整数 3（规则）落到同一只读页。
+        window.setPage(3); QCOMPARE(window.currentRoute().view,int(ViewIds::Rules));
+        // 设置搜索「规则」也落只读页，不打开编辑覆盖层。
+        window.navigate(Route{ViewIds::Settings}); QCoreApplication::processEvents();
+        auto* search=window.findChild<QLineEdit*>("settingsSearch"); QVERIFY(search);
+        QVERIFY(search->isVisible());
+        window.activateWindow(); QApplication::setActiveWindow(&window);
+        search->setFocus(); QTRY_VERIFY(search->hasFocus());
+        search->setText("规则");
+        auto* results=window.findChild<QListWidget*>("settingsInlineResults"); QVERIFY(results);
+        QTRY_VERIFY(results->isVisible() && results->count()>0);
+        int rulesRow=-1;
+        for (int row=0;row<results->count();++row) if (results->item(row)->text().startsWith("规则 ›")) rulesRow=row;
+        QVERIFY2(rulesRow>=0,"设置搜索必须能检索到规则入口");
+        QTest::mouseClick(results->viewport(),Qt::LeftButton,{},results->visualItemRect(results->item(rulesRow)).center());
+        QTRY_COMPARE(int(window.currentRoute().view),int(ViewIds::Rules));
+        QVERIFY(!window.findChild<RuleOverlayDialog*>());
+        QVERIFY(window.findChild<QWidget*>("rulesReadOnlySurface")->isVisible());
+    }
+    void readOnlyPageShowsKernelSourceAndUpdatedAt() {
+        QTemporaryDir data; ReadOnlySeed seed(data.path(),source,settings(),"Kernel source"); QVERIFY(seed.ok);
+        AppController controller(data.path(),true,nullptr,seed.platform);
+        QSignalSpy initialized(&controller,&AppController::initialized); controller.initialize(); QTRY_COMPARE(initialized.size(),1);
+        MainWindow window(&controller); window.resize(1000,700); window.show(); window.setPage(3); QCoreApplication::processEvents();
+        writeKernelRules(controller);
+        auto* table=window.findChild<QTableView*>("activeRulesTable"); QVERIFY(table); QTRY_COMPARE(table->model()->rowCount(),2);
+        auto* source=window.findChild<QLabel*>("rulesSourceCaption"); QVERIFY(source);
+        QVERIFY(source->text().contains("内核 API")); QVERIFY(source->text().contains(seed.profile.name));
+        auto* updated=window.findChild<QLabel*>("rulesUpdatedAt"); QVERIFY(updated);
+        QTRY_VERIFY(updated->text().startsWith("读取时间："));
+        QVERIFY(!updated->text().contains("尚未读取"));
+        auto* search=window.findChild<QLineEdit*>("activeRulesSearch"); QVERIFY(search);
+        search->setText("example.test"); QCOMPARE(table->model()->rowCount(),1);
+        search->clear(); QCOMPARE(table->model()->rowCount(),2);
+        // 离开内核页签即取消订阅并清空快照（页面不保留第二份规则状态）。
+        auto* tabs=window.findChild<QTabWidget*>("rulesTabs"); QVERIFY(tabs); tabs->setCurrentIndex(0); QCoreApplication::processEvents();
+        QVERIFY(controller.activeRules().isEmpty());
     }
     void sharedDraftChecksAndStaleEditors() {
         const QSet<QString> targets{"DIRECT","Test"},providers{"sites"};
