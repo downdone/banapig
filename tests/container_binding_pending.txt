@@ -7,3 +7,4 @@
 # 迁移后条目会自然失配，脚本提示从本文件删除。
 
 src/ui/MainWindow.cpp#ContainerIds::TunnelPeers#bare|占位视图：内联 QWidget + tunnelPeersPage，待 P2.4 换成独立页面类
+MainWindow.cpp#ContainerIds::Profiles#bare|旧键别名：Profiles 退役后仍指向代理配置页

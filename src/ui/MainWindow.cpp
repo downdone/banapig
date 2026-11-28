@@ -295,8 +295,8 @@ MainWindow::MainWindow(AppController* controller, QWidget* parent) : QMainWindow
             // 规范容器 + 旧键别名（view:profiles）绑定同一个页面实体：旧键仍可按名寻址。
             auto* page=proxyProfilesPage();
             ui::bindContainer(page, ContainerIds::ProxyProfiles);
-            ui::bindContainer(page, ContainerIds::Profiles);
-            slot=page;
+    ui::bindContainer(page, ContainerIds::Profiles);   // 旧键别名
+                    slot=page;
             break;
         }
         case ViewIds::ProxyConnections: slot=proxyConnectionsPage_=new ProxyConnectionsPage(controller_); break;

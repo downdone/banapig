@@ -27,7 +27,8 @@
 |---|---|---|---|---|---|---|---|---|---|---|
 | `view:home` | impl:homeNodeEmptySpace | N/A:首页无筛选 | N/A:首页无异步加载 | impl:homeCurrentNode | impl:homeControlHint | N/A:首页无取消 | impl:homeSetupHint | impl:homeTakeoverStatus | N/A:首页无草稿 | impl:homeControlValue |
 | `view:overview` | impl:trafficEmptyState | N/A:总览无筛选 | N/A:总览无加载态 | impl:overviewTrafficPanel | N/A:总览无失败态 | N/A:总览无取消 | N/A:总览无权限态 | impl:overviewTunnelStatus | N/A:总览无草稿 | N/A:总览只读展示 |
-| `view:profiles` | impl:profileCollectionHeading | N/A:该容器没有独立的无匹配标记 | N/A:列表无加载态 | impl:profileList | impl:profileSubmitHint | N/A:列表无取消 | impl:profileImportField | impl:providerApplyCandidate | N/A:列表无草稿 | impl:profileUseAction |
+| `view:proxyprofiles` | impl:proxyProfileList | N/A:空态由页内空态行承载 | N/A:无加载态 | impl:proxyProfileImportHint | N/A:列表无禁用态 | impl:proxyProfileQuickImport | impl:proxyProfileCollectionHeading | N/A:列表无只读态 | impl:proxyProfileList | N/A:离页无额外动作 |
+| `view:tunnelprofiles` | impl:tunnelProfileList | N/A:空态由页内空态行承载 | N/A:无加载态 | impl:tunnelProfileImportRow | N/A:列表无禁用态 | impl:tunnelProfileBrowse | impl:tunnelProfileCollectionHeading | N/A:列表无只读态 | impl:tunnelProfileList | N/A:离页无额外动作 |
 | `view:rules` | impl:rulesRuntimeEmpty | N/A:该容器没有独立的无匹配标记 | impl:rulesSkeleton | impl:rulesProfiles | impl:newRuleError | N/A:规则无取消 | impl:rulesRuntimeEmpty | N/A:规则无过期态 | impl:customRulesEditor | impl:newRuleTarget |
 | `view:settings` | N/A:设置恒有内容 | N/A:该容器没有独立的无匹配标记 | N/A:设置无加载态 | impl:settingsCanvas | N/A:设置页的失败在状态栏呈现 | N/A:设置无取消 | N/A:该行禁用态由设置页统一处理 | N/A:设置无过期态 | impl:settingsDraftHint | impl:applySettings |
 | `view:tunnel` | impl:workspaceTunnelEmpty | N/A:隧道无筛选 | impl:tunnelWorkspaceToggle | impl:workspaceTunnelStatus | impl:wireGuardNotice | impl:wireGuardImportStatus | impl:tunnelWorkspaceAction | N/A:隧道无过期态 | impl:wireGuardNotice | impl:tunnelWorkspaceToggle |

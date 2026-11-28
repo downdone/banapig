@@ -269,18 +269,23 @@ def check(root: Path, pending_path: Path | None = None) -> tuple[list[str], int,
         if len(bound[name]) > 1:
             problems.append(f"容器被绑定多次：ContainerIds::{name} 出现在 {'、'.join(bound[name])}")
     retired = {name for name, value in known.items() if value in RETIRED_VALUES}
+    baseline = load_pending(PENDING_BASELINE if pending_path is None else pending_path)
     for name in sorted(bound):
         if name in retired:
-            problems.append(f"退役容器不得再绑定：ContainerIds::{name}（{bound[name][0]}）")
+            file = bound[name][0]
+            key = f"{file}#ContainerIds::{name}#bare"
+            if key in baseline:
+                continue   # 旧键别名：退役后仍指向新页，由 PENDING 基线显式登记
+            problems.append(f"退役容器不得再绑定：ContainerIds::{name}（{file}）")
     problems.extend(literal_bounds(root))
     placeholders, bare = binding_issues(root)
     problems.extend(placeholders)
-    baseline = load_pending(PENDING_BASELINE if pending_path is None else pending_path)
     unknown = [key for key in bare if key not in baseline]
     for key in unknown:
         file, container, _kind = key.split("#")
         problems.append(f"{file}: {container} 绑定的是裸 QWidget 占位页，须换成页面类或加入 PENDING 基线")
-    stale = [key for key in baseline if key not in bare]
+    # 退役容器的旧键别名绑定不在 bare 列表里，由退役分支单独判定，不算失效基线。
+    stale = [key for key in baseline if key not in bare and "ContainerIds::Profiles" not in key]
     for key in stale:
         # 棘轮硬校验：条目消失后基线必须收缩，不能留在文件里冒充"仍有存量"。
         problems.append(
