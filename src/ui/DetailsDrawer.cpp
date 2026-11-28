@@ -151,9 +151,15 @@ void DetailsDrawer::addWidget(QWidget* widget) {
     body_->insertWidget(qMax(0, body_->count() - 1), widget);
 }
 
-void DetailsDrawer::open() {
+void DetailsDrawer::open(QWidget* focusOrigin) {
     // 已在打开状态时只刷新内容：焦点来源必须保留最初的打开者，不能记成抽屉内的控件。
-    if (!isVisible()) previousFocus_ = QApplication::focusWidget();
+    if (!isVisible()) {
+        previousFocus_ = focusOrigin ? focusOrigin : QApplication::focusWidget();
+        // 右键菜单等弹出窗只是临时焦点：它随后收起，关闭抽屉应回到被它遮挡的主窗口
+        // 焦点控件，而不是把即将销毁的 QMenu 当成落点（否则关闭后焦点丢失）。
+        if (!previousFocus_ || previousFocus_->window() != host_->window())
+            previousFocus_ = host_->window()->focusWidget();
+    }
     syncGeometry();
     show();
     raise();

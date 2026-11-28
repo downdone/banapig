@@ -24,7 +24,10 @@ public:
     void clearActions();
     void clearContent();
     void addWidget(QWidget* widget);
-    void open();
+    // focusOrigin：关闭后要归还焦点的来源控件。连接详情必须显式传连接表——右键菜单
+    // 打开时焦点在弹出菜单上，程序化 action 也可能从搜索框触发，都不能记成来源。
+    // 传 nullptr 时沿用打开瞬间的焦点控件（节点详情等既有调用）。
+    void open(QWidget* focusOrigin = nullptr);
     void closeDrawer();
     void toggle();
 

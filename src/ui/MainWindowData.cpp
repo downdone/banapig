@@ -310,6 +310,8 @@ void MainWindow::connectionDetails(bool copy) {
         selectGroup(group);
     });
     connect(inspector, &ConnectionDetailsInspector::createRule, this, &MainWindow::prefillConnectionRule);
-    drawer->open();
+    // 关闭后焦点必须回到来源行/表格：右键菜单、Enter、双击与程序化 action 的当前
+    // 焦点各不相同（菜单/搜索框），显式指定连接表作为归还目标。
+    drawer->open(proxyConnectionsPage_->table());
 }
 }

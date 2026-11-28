@@ -256,6 +256,38 @@ private slots:
         window.setPage(0); QTRY_VERIFY(!drawer->isVisible());
         QCOMPARE(platform->writes,0);
     }
+    // P2.6：右键菜单打开时焦点在弹出菜单上，程序化 action 可能从搜索框触发；这两种入口
+    // 都必须把焦点来源记成连接表，关闭抽屉后回到来源行，而不是落到临时/无关控件。
+    void connectionDetailsDrawerReturnsFocusToTableForEveryEntry() {
+        QTemporaryDir root; auto platform=std::make_shared<ViewPlatform>(); AppController c(root.path(),true,nullptr,platform); QSignalSpy initialized(&c,&AppController::initialized); c.initialize(); QTRY_COMPARE(initialized.size(),1);
+        const QJsonObject row{{"id",newId()},{"metadata",QJsonObject{{"host","example.test"},{"destinationPort",443}}},{"_active",true}};
+        MainWindow window(&c); window.resize(1200,800); window.show(); window.setPage(4);
+        auto* table=window.findChild<QTableView*>("connectionsTable"); QVERIFY(table); auto* filter=qobject_cast<QSortFilterProxyModel*>(table->model()); QVERIFY(filter);
+        auto* model=static_cast<ActivityTableModel*>(filter->sourceModel()); QVERIFY(model); model->setRows(QJsonArray{row}); QTRY_COMPARE(table->model()->rowCount(),1);
+        window.activateWindow(); QApplication::setActiveWindow(&window); QTest::qWait(40);
+        // 抽屉按需创建：第一次打开后才有可查询的实例。
+        QPointer<QFrame> drawer;
+        auto* search=window.findChild<QLineEdit*>("connectionsSearch"); QVERIFY(search);
+        const auto closeWithEsc=[&] { QTest::keyClick(drawer,Qt::Key_Escape); QTRY_VERIFY(!drawer->isVisible()); };
+        const auto openFromContextMenu=[&] {
+            table->selectRow(0); table->setFocus(Qt::OtherFocusReason); QCoreApplication::processEvents();
+            const auto center=table->visualRect(table->model()->index(0,0)).center();
+            QContextMenuEvent context(QContextMenuEvent::Mouse,center,table->viewport()->mapToGlobal(center)); QApplication::sendEvent(table->viewport(),&context);
+            QPointer<QMenu> menu=table->findChild<QMenu*>("connectionContextMenu"); QVERIFY(menu); QTRY_VERIFY(menu->isVisible());
+            menu->actions().first()->trigger(); if (!drawer) drawer=window.findChild<QFrame*>("nodeDetailsDrawer"); QTRY_VERIFY(drawer&&drawer->isVisible());
+        };
+        // 右键菜单打开 → Esc 关闭：来源是连接表，不是已经收起的 QMenu。
+        openFromContextMenu(); closeWithEsc(); QTRY_COMPARE(window.focusWidget(),table);
+        // 右键菜单打开 → 关闭钮关闭：同样回到连接表。
+        openFromContextMenu();
+        mlash::test::requireChild<QToolButton>(&window,"drawerClose")->click(); QTRY_VERIFY(!drawer->isVisible());
+        QTRY_COMPARE(window.focusWidget(),table);
+        // 程序化 action（焦点在搜索框）打开 → Esc 关闭：仍回到来源行/表格。
+        table->selectRow(0); search->setFocus(Qt::OtherFocusReason); QCoreApplication::processEvents();
+        mlash::test::requireChild<QAction>(&window,"connectionDetailsAction")->trigger(); QTRY_VERIFY(drawer->isVisible());
+        closeWithEsc(); QTRY_COMPARE(window.focusWidget(),table);
+        QCOMPARE(platform->writes,0);
+    }
     // P2.6 验收：840×560 只有抽屉自己的一个滚动轴，没有 QDialog 造成的第二层滚动。
     void connectionDetailsDrawerKeepsSingleScrollAtNarrowWidth() {
         QTemporaryDir root; auto platform=std::make_shared<ViewPlatform>(); AppController c(root.path(),true,nullptr,platform); QSignalSpy initialized(&c,&AppController::initialized); c.initialize(); QTRY_COMPARE(initialized.size(),1);
