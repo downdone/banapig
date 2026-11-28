@@ -94,9 +94,28 @@ private slots:
         auto* view=window.findChild<QPlainTextEdit*>("logView");
         auto* menu=window.findChild<QMenu*>("logOptionsMenu");
         auto* exportButton=window.findChild<QToolButton*>("exportDiagnosticsButton");
-        QVERIFY(view && menu && exportButton && exportButton->isVisible());
+        auto* logToolbar=window.findChild<QWidget*>("logToolbar");
+        QVERIFY(view && menu && exportButton && exportButton->isVisible() && logToolbar);
         // The export belongs to the same local toolbar as the log filters.
-        QVERIFY(window.findChild<QWidget*>("logToolbar")->isAncestorOf(exportButton));
+        QVERIFY(logToolbar->isAncestorOf(exportButton));
+        // 动作唯一所有权：每页只有一套导出/清空/暂停/回到最新，且各自只定义一次。
+        auto* proxyPage=window.findChild<QWidget*>("proxyLogsPage"); QVERIFY(proxyPage);
+        auto* tunnelPage=window.findChild<QWidget*>("tunnelLogsPage"); QVERIFY(tunnelPage);
+        QCOMPARE(proxyPage->findChildren<QAction*>("exportDiagnostics").size(),1);
+        QCOMPARE(proxyPage->findChildren<QAction*>("clearLogView").size(),1);
+        QCOMPARE(tunnelPage->findChildren<QAction*>("tunnelExportDiagnostics").size(),1);
+        QCOMPARE(tunnelPage->findChildren<QAction*>("tunnelClearLogView").size(),1);
+        QCOMPARE(tunnelPage->findChildren<QComboBox*>("tunnelLogLevelFilter").size(),1);
+        // 导出是控制器级全来源快照：入口必须明示范围，不能暗示"只导出本页来源"。
+        auto* exportAction=window.findChild<QAction*>("exportDiagnostics"); QVERIFY(exportAction);
+        QVERIFY(exportAction->text().contains("全部来源")); QVERIFY(exportAction->toolTip().contains("全部来源"));
+        // 回到最新是视口浮层胶囊，不占工具条骨架行；两页实现同一个契约。
+        auto* follow=window.findChild<QPushButton*>("followLatestLogs"); QVERIFY(follow);
+        QVERIFY(!logToolbar->isAncestorOf(follow));
+        QCOMPARE(follow->parentWidget(),view->viewport());
+        auto* tunnelFollow=window.findChild<QPushButton*>("tunnelFollowLatestLogs"); QVERIFY(tunnelFollow);
+        auto* tunnelToolbar=window.findChild<QWidget*>("tunnelLogToolbar"); QVERIFY(tunnelToolbar);
+        QVERIFY(!tunnelToolbar->isAncestorOf(tunnelFollow));
         c.diagnostics()->append("core", "Log page remains readable before core startup");
         QTRY_VERIFY(view->toPlainText().contains("Log page remains readable"));
         QVERIFY(!window.findChild<QLabel*>("logEmptyState")->isVisible());
@@ -113,6 +132,17 @@ private slots:
         QVERIFY(copy->isEnabled());
         const auto old=QApplication::clipboard()->text(); const auto restore=qScopeGuard([old] { QApplication::clipboard()->setText(old); });
         copy->trigger(); QCOMPARE(QApplication::clipboard()->text(),QString("line one"));
+        // 导出范围=全部来源：本页固定的代理来源不显示的隧道/应用行也必须出现在导出快照里。
+        c.diagnostics()->append("wireguard","all-source tunnel line");
+        c.diagnostics()->append("app","all-source app line");
+        QVERIFY(!view->toPlainText().contains("all-source tunnel line"));
+        QVERIFY(!view->toPlainText().contains("all-source app line"));
+        QSignalSpy finished(&c,&AppController::operationFinished);
+        const auto report=root.path()+"/diagnostics-all-sources.json";
+        c.exportDiagnostics(report); QTRY_COMPARE(finished.size(),1); QVERIFY(finished.last()[0].toBool());
+        QByteArray exported; QVERIFY(readFile(report,exported).ok);
+        QVERIFY(exported.contains("all-source tunnel line")); QVERIFY(exported.contains("all-source app line"));
+        QVERIFY(QJsonDocument::fromJson(exported).object().value("logs").isArray());
         QCOMPARE(platform->writes,0);
     }
     void ruleSuggestionsUseOnlySafeObservedFields() {

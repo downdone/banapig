@@ -11,10 +11,9 @@
 
 #include <QAction>
 #include <QComboBox>
-#include <QDateTime>
 #include <QDir>
+#include <QEvent>
 #include <QFileDialog>
-#include <QHBoxLayout>
 #include <QLabel>
 #include <QLineEdit>
 #include <QMenu>
@@ -55,9 +54,12 @@ LogPanel::LogPanel(AppController* controller, WorkspaceArea area, QWidget* paren
     search_->setClearButtonEnabled(true);
     actions->addWidget(search_);
 
+    // 级别只表达「日志级别」这一个事实：来源由本实例在构造时固定，选择具体级别不再改订阅或
+    // 隐藏 WireGuard 行（隧道页把未带级别标记的事件按「信息」归级，级别下拉对两页同样生效）。
     filter_ = new CompactComboBox;
     filter_->setObjectName(tunnel ? "tunnelLogLevelFilter" : "logLevelFilter");
-    // 代理页只排除隧道来源，保留应用/错误行；隧道页只有 WireGuard 来源，级别之外不再提供来源项。
+    filter_->setAccessibleName("日志级别筛选");
+    filter_->setToolTip("只筛选本页来源的日志级别；不改变内核日志订阅");
     for (const auto& pair : QList<QPair<QString, QString>>{{"全部", "all"}, {"调试", "debug"}, {"信息", "info"}, {"警告", "warning"}, {"错误", "error"}})
         filter_->addItem(pair.first, pair.second);
     actions->addWidget(filter_);
@@ -65,26 +67,29 @@ LogPanel::LogPanel(AppController* controller, WorkspaceArea area, QWidget* paren
     pause_ = button("暂停显示");
     pause_->setObjectName(tunnel ? "tunnelPauseLogs" : "pauseLogs");
     pause_->setCheckable(true);
+    pause_->setToolTip("冻结当前视图并停止详细日志流；恢复后继续接收");
     actions->addWidget(pause_);
 
     auto* more = new MenuPushButton("日志选项");
     more->setObjectName(tunnel ? "tunnelLogOptionsButton" : "logOptionsButton");
     actions->addWidget(more);
-    auto* menu = new QMenu(more);
-    menu->setObjectName(tunnel ? "tunnelLogOptionsMenu" : "logOptionsMenu");
-    more->setMenu(menu);
+    menu_ = new QMenu(more);
+    menu_->setObjectName(tunnel ? "tunnelLogOptionsMenu" : "logOptionsMenu");
+    more->setMenu(menu_);
 
-    auto* exportAction = new QAction("导出脱敏诊断…", this);
-    exportAction->setObjectName(tunnel ? "tunnelExportDiagnostics" : "exportDiagnostics");
+    // 唯一所有权：导出/目录/清空/暂停/回到最新只在这里定义，两个实例复用同一实现。
+    export_ = new QAction("导出脱敏诊断（全部来源）…", this);
+    export_->setObjectName(tunnel ? "tunnelExportDiagnostics" : "exportDiagnostics");
+    export_->setToolTip("导出控制器记录的全部来源（代理核心/隧道/应用/错误）最近日志；已脱敏，不含订阅配置或连接快照");
     auto* exportButton = new QToolButton;
     exportButton->setObjectName(tunnel ? "tunnelExportDiagnosticsButton" : "exportDiagnosticsButton");
-    exportButton->setAccessibleName(QStringLiteral("导出脱敏诊断"));
+    exportButton->setAccessibleName(QStringLiteral("导出脱敏诊断（全部来源）"));
     exportButton->setToolButtonStyle(Qt::ToolButtonTextOnly);
-    exportButton->setDefaultAction(exportAction);
+    exportButton->setDefaultAction(export_);
     exportButton->setText("导出诊断…");
     actions->addWidget(exportButton);
-    connect(exportAction, &QAction::triggered, this, [this] {
-        const auto path = QFileDialog::getSaveFileName(this, "导出脱敏诊断（不含订阅配置/连接快照）",
+    connect(export_, &QAction::triggered, this, [this] {
+        const auto path = QFileDialog::getSaveFileName(this, "导出脱敏诊断（全部来源）",
             QDir::homePath() + "/Mlash-diagnostics.json", "JSON (*.json)");
         if (!path.isEmpty()) controller_->exportDiagnostics(path);
     });
@@ -98,7 +103,7 @@ LogPanel::LogPanel(AppController* controller, WorkspaceArea area, QWidget* paren
     view_->setMaximumBlockCount(2000);
     logLayout->addWidget(view_, 1);
 
-    auto* wrap = menu->addAction("自动换行");
+    auto* wrap = menu_->addAction("自动换行");
     wrap->setObjectName(tunnel ? "tunnelWrapLogs" : "wrapLogs");
     wrap->setCheckable(true);
     connect(wrap, &QAction::toggled, view_, [this](bool enabled) {
@@ -106,18 +111,20 @@ LogPanel::LogPanel(AppController* controller, WorkspaceArea area, QWidget* paren
         view_->setLineWrapMode(enabled ? QPlainTextEdit::WidgetWidth : QPlainTextEdit::NoWrap);
         view_->setTextCursor(cursor);
     });
-    menu->addSeparator();
-    auto* copyAction = menu->addAction("复制选中");
+    menu_->addSeparator();
+    auto* copyAction = menu_->addAction("复制选中");
     copyAction->setEnabled(false);
     connect(view_, &QPlainTextEdit::copyAvailable, copyAction, &QAction::setEnabled);
     connect(copyAction, &QAction::triggered, view_, &QPlainTextEdit::copy);
-    auto* clear = menu->addAction("清空视图");
-    clear->setObjectName(tunnel ? "tunnelClearLogView" : "clearLogView");
-    menu->addSeparator();
-    auto* directory = menu->addAction("日志目录");
+    clear_ = menu_->addAction("清空视图");
+    clear_->setObjectName(tunnel ? "tunnelClearLogView" : "clearLogView");
+    clear_->setToolTip("只清除内存中的共享视图，不删除磁盘日志；未暂停时新日志继续出现");
+    menu_->addSeparator();
+    directory_ = menu_->addAction("日志目录");
     view_->setToolTip("仅日志页可见时接收日志；最多保留 2000 行。");
+    connect(directory_, &QAction::triggered, this, [this] { openDirectory(controller_->dataRoot() + "/logs"); });
 
-    // 空/无匹配/未就绪不能表现为一块空白面板（状态呈现规格：禁止空表格）。
+    // 空/无匹配/未连接/已暂停/刚清空彼此区分，不再用一块空白面板顶替状态（状态呈现规格：禁止空表格）。
     empty_ = new QLabel(view_->viewport());
     empty_->setObjectName(tunnel ? "tunnelLogEmptyState" : "logEmptyState");
     empty_->setAccessibleName(QStringLiteral("日志空态说明"));
@@ -130,69 +137,73 @@ LogPanel::LogPanel(AppController* controller, WorkspaceArea area, QWidget* paren
     placeholder->addStretch();
     empty_->hide();
 
-    follow_ = button("回到最新", WindowParts::ButtonTier::Quiet);
+    // 回到最新是浮层胶囊：贴在文本视口右下角，不占工具条骨架行，收起/显示都不改变页面几何。
+    follow_ = button("回到最新");
     follow_->setObjectName(tunnel ? "tunnelFollowLatestLogs" : "followLatestLogs");
+    follow_->setAccessibleName(QStringLiteral("回到最新"));
     follow_->setToolTip("滚动到最新记录");
-    actions->addWidget(follow_);
-    connect(follow_, &QPushButton::clicked, this, &LogPanel::followLatest);
-    connect(view_->verticalScrollBar(), &QScrollBar::valueChanged, this, [this](int value) {
-        if (!follow_) return;
-        const bool history = value < view_->verticalScrollBar()->maximum();
-        follow_->setEnabled(history);
-        follow_->setVisible(history);
-    });
+    follow_->setParent(view_->viewport());
     follow_->hide();
+    view_->viewport()->installEventFilter(this);
+    connect(follow_, &QPushButton::clicked, this, &LogPanel::followLatest);
 
+    connect(view_->verticalScrollBar(), &QScrollBar::valueChanged, this, [this] { updateFollowVisibility(); });
     connect(search_, &QLineEdit::textChanged, this, &LogPanel::refresh);
-    connect(filter_, &QComboBox::currentIndexChanged, this, [this] {
-        applyFilterLevel();
-        refresh();
-    });
+    connect(filter_, &QComboBox::currentIndexChanged, this, [this] { refresh(); });
     connect(pause_, &QPushButton::toggled, this, [this](bool paused) {
         paused_ = paused;
         pause_->setText(paused ? "恢复显示" : "暂停显示");
         pausedLines_ = paused ? controller_->diagnostics()->lines() : QStringList{};
-        controller_->setDiagnosticsVisible(active_ && isVisible() && !paused_);
+        applyStream();
         refresh();
     });
-    connect(clear, &QAction::triggered, this, [this] {
+    connect(clear_, &QAction::triggered, this, [this] {
+        cleared_ = true;
         pausedLines_.clear();
         controller_->clearLogView();
         refresh();
     });
-    connect(directory, &QAction::triggered, this, [this] { openDirectory(controller_->dataRoot() + "/logs"); });
 }
 
-QString LogPanel::streamLevel() const {
-    if (area_ == WorkspaceArea::Tunnel) return QStringLiteral("wireguard");
-    return filter_ ? filter_->currentData().toString() : QStringLiteral("all");
+QString LogPanel::levelOfLine(const QString& line) {
+    const auto level = Diagnostics::levelOf(line);
+    // 未带级别标记的来源行（WireGuard 事件、部分内核输出）按「信息」呈现；否则级别下拉会像旧实现
+    // 那样「选任何具体级别都把隧道页清空」。
+    return level.isEmpty() || level == QStringLiteral("app") ? QStringLiteral("info") : level;
 }
 
-void LogPanel::setActive(bool active) {
-    active_ = active;
-    if (active_) applyFilterLevel();
-    controller_->setDiagnosticsVisible(active_ && isVisible() && !paused_);
-    if (active_) refresh();
-}
-
-void LogPanel::applyFilterLevel() {
-    if (area_ == WorkspaceArea::Tunnel) {
-        controller_->setDiagnosticsLevel(QStringLiteral("wireguard"));
-        return;
-    }
-    controller_->setDiagnosticsLevel(streamLevel());
+bool LogPanel::matchesSource(const QString& line) const {
+    const auto group = QStringView(line).sliced(qMin(qsizetype{20}, line.size()));
+    if (area_ == WorkspaceArea::Tunnel) return group.startsWith(u"[wireguard] ");
+    // 代理页只收代理核心来源；应用/错误/隧道行属于其他来源，导出时才按「全部来源」一并带走。
+    return group.startsWith(u"[core] ") || group.startsWith(u"[core-log] ");
 }
 
 bool LogPanel::matches(const QString& line) const {
     if (!line.contains(search_->text(), Qt::CaseInsensitive)) return false;
-    const auto group = QStringView(line).sliced(qMin(qsizetype{20}, line.size()));
-    const bool tunnel = group.startsWith(u"[wireguard] ");
-    // 来源归属：代理页只代理核心来源（[core]/[core-log]），隧道页只 WireGuard 来源；
-    // 应用层消息不属于任何工作区日志页（旧数据页的 Global 形态已随 Data 退役）。
-    const bool proxy = group.startsWith(u"[core] ") || group.startsWith(u"[core-log] ");
-    if (area_ == WorkspaceArea::Tunnel ? !tunnel : !proxy) return false;
-    const auto filter = filter_->currentData().toString();
-    return filter == "all" || Diagnostics::levelOf(line) == filter;
+    if (!matchesSource(line)) return false;
+    const auto level = filter_->currentData().toString();
+    return level == QStringLiteral("all") || levelOfLine(line) == level;
+}
+
+bool LogPanel::streamWanted() const {
+    // 隧道页的 WireGuard 行由应用侧写入模型，不依赖内核日志流；代理页才需要内核流。
+    return active_ && isVisible() && !paused_ && area_ == WorkspaceArea::Proxy;
+}
+
+void LogPanel::applyStream() {
+    if (area_ == WorkspaceArea::Proxy) {
+        // 订阅始终请求完整（debug）流，级别只在视图内过滤，避免「选了错误级就再也收不到调试行」。
+        controller_->setDiagnosticsLevel(QStringLiteral("all"));
+    }
+    controller_->setDiagnosticsVisible(streamWanted());
+}
+
+void LogPanel::setActive(bool active) {
+    active_ = active;
+    if (active_ && !controller_->diagnostics()->lines().isEmpty()) cleared_ = false;
+    applyStream();
+    if (active_) refresh();
 }
 
 void LogPanel::refresh() {
@@ -200,21 +211,27 @@ void LogPanel::refresh() {
     QStringList filtered;
     for (const auto& line : all) if (matches(line)) filtered.append(line);
     updateEmptyState();
-    if (filtered == displayed_) return;
-    bool prefix = filtered.size() >= displayed_.size();
-    for (int i = 0; prefix && i < displayed_.size(); ++i) prefix = filtered[i] == displayed_[i];
-    if (prefix) {
-        const int before = displayed_.size();
-        for (int i = before; i < filtered.size(); ++i) appendToView(filtered[i]);
-        return;
+    if (filtered != displayed_) {
+        bool prefix = filtered.size() >= displayed_.size();
+        for (int i = 0; prefix && i < displayed_.size(); ++i) prefix = filtered[i] == displayed_[i];
+        if (prefix) {
+            const int before = displayed_.size();
+            for (int i = before; i < filtered.size(); ++i) appendToView(filtered[i]);
+        } else {
+            rebuildView(filtered);
+        }
     }
-    rebuildView(filtered);
+    updateFollowVisibility();
 }
 
 void LogPanel::appendLine(const QString& line) {
-    if (!active_ || paused_ || !view_ || !matches(line)) return;
-    updateEmptyState();
+    if (!active_ || !matchesSource(line)) return;
+    if (!paused_) cleared_ = false;
+    if (paused_) return;
+    if (!matches(line)) { updateEmptyState(); return; }
     appendToView(line);
+    updateEmptyState();
+    updateFollowVisibility();
 }
 
 void LogPanel::appendToView(const QString& line) {
@@ -229,11 +246,6 @@ void LogPanel::appendToView(const QString& line) {
     if (!view_->document()->isEmpty()) cursor.insertBlock();
     cursor.insertText(line);
     scroll->setValue(follow ? scroll->maximum() : position);
-    if (follow_) {
-        const bool history = scroll->value() < scroll->maximum();
-        follow_->setEnabled(history);
-        follow_->setVisible(history);
-    }
 }
 
 void LogPanel::rebuildView(const QStringList& lines) {
@@ -243,34 +255,74 @@ void LogPanel::rebuildView(const QStringList& lines) {
     const bool follow = position == scroll->maximum() && !view_->textCursor().hasSelection();
     view_->setPlainText(lines.join('\n'));
     scroll->setValue(follow ? scroll->maximum() : position);
-    if (follow_) {
-        const bool history = scroll->value() < scroll->maximum();
-        follow_->setEnabled(history);
-        follow_->setVisible(history);
-    }
 }
 
 void LogPanel::updateEmptyState() {
     if (!empty_) return;
     const auto& all = paused_ ? pausedLines_ : controller_->diagnostics()->lines();
-    bool any = false;
-    for (const auto& line : all) if (matches(line)) { any = true; break; }
-    QString reason;
-    if (any) reason.clear();
-    else if (!search_->text().isEmpty() || filter_->currentData() != "all") reason = QString("没有匹配的日志") + QChar(10) + QString("请调整搜索或级别");
-    else if (area_ == WorkspaceArea::Tunnel) reason = "还没有隧道日志";
-    else if (!controller_->state().ready) reason = QString("代理未就绪") + QChar(10) + QString("启动后才会收到代理日志");
-    else if (paused_) reason = QString("已暂停") + QChar(10) + QString("恢复显示后继续接收");
-    else reason = QString("还没有日志");
-    empty_->setText(reason);
-    empty_->setVisible(!reason.isEmpty());
+    bool anySource = false, anyMatch = false;
+    for (const auto& line : all) {
+        if (!matchesSource(line)) continue;
+        anySource = true;
+        if (matches(line)) { anyMatch = true; break; }
+    }
+    const bool filtered = !search_->text().isEmpty() || filter_->currentData().toString() != QStringLiteral("all");
+    QString title, detail;
+    if (!anyMatch) {
+        if (paused_) {
+            title = "已暂停";
+            detail = cleared_ ? "视图已清空，恢复显示后继续接收"
+                              : filtered ? "当前筛选没有匹配的日志；恢复显示后继续接收" : "恢复显示后继续接收";
+        } else if (anySource && filtered) {
+            title = "没有匹配的日志";
+            detail = "请调整搜索或级别";
+        } else if (cleared_) {
+            title = "视图已清空";
+            detail = "新日志会继续出现；磁盘日志未删除";
+        } else if (area_ == WorkspaceArea::Tunnel) {
+            title = "还没有隧道日志";
+            detail = "连接隧道后这里记录 WireGuard 事件";
+        } else if (!controller_->state().ready) {
+            title = "代理未就绪";
+            detail = "启动内核后才会收到代理日志";
+        } else {
+            title = "还没有日志";
+            detail = "内核输出出现后这里会记录";
+        }
+    }
+    empty_->setText(anyMatch ? QString() : title + QChar(10) + detail);
+    empty_->setVisible(!anyMatch);
+}
+
+void LogPanel::updateFollowVisibility() {
+    if (!follow_) return;
+    const bool history = view_->verticalScrollBar()->value() < view_->verticalScrollBar()->maximum();
+    follow_->setEnabled(history);
+    follow_->setVisible(history);
+    if (history) { positionFollow(); follow_->raise(); }
+}
+
+void LogPanel::positionFollow() {
+    if (!follow_ || !view_) return;
+    follow_->adjustSize();
+    const auto area = view_->viewport()->rect().adjusted(
+        UiTheme::Spacing3, UiTheme::Spacing3, -UiTheme::Spacing3, -UiTheme::Spacing3);
+    follow_->move(area.right() - follow_->width(), area.bottom() - follow_->height());
+}
+
+bool LogPanel::eventFilter(QObject* watched, QEvent* event) {
+    if (watched == view_->viewport() && (event->type() == QEvent::Resize || event->type() == QEvent::Show))
+        positionFollow();
+    return QWidget::eventFilter(watched, event);
 }
 
 void LogPanel::followLatest() {
     auto cursor = view_->textCursor();
     cursor.clearSelection();
     view_->setTextCursor(cursor);
-    view_->verticalScrollBar()->setValue(view_->verticalScrollBar()->maximum());
+    auto* scroll = view_->verticalScrollBar();
+    scroll->setValue(scroll->maximum());
+    updateFollowVisibility();
 }
 
 } // namespace mlash

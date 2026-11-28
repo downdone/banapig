@@ -6,13 +6,14 @@ class AppController;
 class LogPanel;
 
 // CONTRACT owner=ui layer=ui
-// invariant: 本页只呈现代理核心来源的日志；日志组件实例与筛选项属于本页
-// forbidden: 读取 WireGuard 来源的日志行；与隧道日志页共享过滤/暂停状态
+// invariant: 本页只呈现代理核心来源的日志；日志组件实例与筛选项属于本页；导出/目录/清空/暂停/
+//            回到最新只由 LogPanel 定义一次，本页不重复定义任何日志动作
+// forbidden: 读取 WireGuard 来源的日志行；与隧道日志页共享过滤/暂停状态；在本页重建日志动作
 // lifecycle: 随 MainWindow 构造/销毁；进入时打开日志流、离开时停流
-// tests: ui_components
+// tests: ui_components, log_commands_ui
 // spec: docs/design/workspace-pages-plan.md
 
-// 代理工作区 · 日志页（W3）：装配一个 area=Proxy 的 LogPanel。
+// 代理工作区 · 日志页（W3）：装配一个 area=Proxy 的 LogPanel，不定义日志动作。
 class ProxyLogsPage final : public QWidget {
     Q_OBJECT
 public:
