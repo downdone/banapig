@@ -14,7 +14,7 @@ private:
     void showServiceEvidence();
     // 单项重测只替换当前行：诊断对象在 prepare() 时清空 result_，
     // 对话框自己保存已完成的每项结果，收到本轮结果后按服务 id 覆盖。
-    void mergeServiceRow(const QJsonObject& row);
+    void mergeServiceRow(const QJsonValue& row);
     void clearServiceRows();
     QJsonArray serviceRows_;
     bool retesting_=false;

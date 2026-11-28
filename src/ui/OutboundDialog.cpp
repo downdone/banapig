@@ -35,8 +35,9 @@ OutboundDialog::OutboundDialog(AppController* controller,QWidget* parent) : Task
     QObject::connect(UiTheme::notifier(),&UiTheme::AppearanceNotifier::changed,this,&OutboundDialog::updateView);
 }
 OutboundDialog::~OutboundDialog() { controller_->cancelOutboundDiagnostics(); }
-void OutboundDialog::mergeServiceRow(const QJsonObject& row) {
-    const auto id=row.value("id").toString();
+void OutboundDialog::mergeServiceRow(const QJsonValue& row) {
+    const auto entry=row.toObject();
+    const auto id=entry.value("id").toString();
     for (int index=0;index<serviceRows_.size();++index) {
         if (serviceRows_.at(index).toObject().value("id").toString()!=id) continue;
         auto rows=serviceRows_; rows.replace(index,row); serviceRows_=rows;

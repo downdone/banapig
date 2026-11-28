@@ -68,8 +68,8 @@ public:
         }
         // 变更：按 id 比较新旧条目，只对真正变化的行发 dataChanged（相邻的合成一段）。
         // 结构同步阶段只负责增删与顺序，这里一次性换上完整新快照。
-        QHash<QString,QJsonObject> previousProfilesById;
-        for (const auto& profile:previousProfiles) previousProfilesById.insert(profile.id,profile.toJson());
+        QHash<QString,int> previousProfileIndex;
+        for (int index=0;index<previousProfiles.size();++index) previousProfileIndex.insert(previousProfiles[index].id,index);
         QHash<QString,WireGuardProfile> previousTunnelsById;
         for (const auto& tunnel:previousTunnels) previousTunnelsById.insert(tunnel.id,tunnel);
         const bool mixedChanged=previousTunnels.isEmpty()!=tunnels.isEmpty();
@@ -80,10 +80,10 @@ public:
             if (position<profiles_.size()+tunnels_.size()) {
                 const auto id=rowIdAt(position);
                 const bool profile=position<profiles_.size();
-                const auto profileIndex=position;
                 const auto tunnelIndex=position-profiles_.size();
-                if (profile) differs=previousProfilesById.contains(id)&&previousProfilesById.value(id)!=profiles_[profileIndex].toJson();
-                else differs=previousTunnelsById.contains(id)&&!sameTunnel(previousTunnelsById.value(id),tunnels_[tunnelIndex]);
+                if (profile) differs=previousProfileIndex.contains(id)
+                    &&previousProfiles.at(previousProfileIndex.value(id)).toJson()!=profiles_.at(position).toJson();
+                else differs=previousTunnelsById.contains(id)&&!sameTunnel(previousTunnelsById.value(id),tunnels_.at(tunnelIndex));
                 if (mixedChanged) differs=true;
             }
             if (differs&&runStart<0) runStart=position;
