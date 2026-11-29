@@ -71,6 +71,17 @@ inline constexpr int ColumnsPopupMaxListHeight = design::ShadowrocketStyle::geom
 inline constexpr int StatusDetailsInset = design::ShadowrocketStyle::geometry.statusDetailsInset,
                      StatusAlarmInset = design::ShadowrocketStyle::geometry.statusAlarmInset,
                      WorkspaceSelectorGap = design::ShadowrocketStyle::geometry.workspaceSelectorGap;
+// 详情抽屉几何（§3 规则 4）：抽屉文件只引用这几个 token，不再就地写数字。
+// 540 = 正文单列的最大阅读宽度；110 = 键列宽度，值列以此为对齐基线；
+// 860 = 侧栏 + 抽屉仍放得下内容的最小宿主宽度（更低即整页显示）；22/30 = 滚动区到
+// 底部动作区、动作区到宿主底边的间距（既有视觉值，不落 4 网格，故单独具名）。
+inline constexpr int DrawerContentMaxWidth = 540;
+inline constexpr int DrawerLabelMinWidth = 110;
+inline constexpr int DrawerStackBreakpoint = 860;
+inline constexpr int DrawerActionsGap = 22;
+inline constexpr int DrawerBottomInset = 30;
+static_assert(DrawerLabelMinWidth < DrawerContentMaxWidth, "抽屉键列必须窄于正文列");
+static_assert(DrawerContentMaxWidth < DrawerStackBreakpoint, "抽屉断点必须大于正文列宽");
 #ifdef Q_OS_MACOS
 inline constexpr double BodyPoints=design::ShadowrocketStyle::typography.bodyPointsMac;
 #else

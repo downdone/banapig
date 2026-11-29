@@ -117,6 +117,7 @@
 #include "platform/GlobalHotkeys.h"
 #include "profile/WebDavClient.h"
 #include "profile/SubscriptionDownloader.h"
+#include <QRegularExpression>
 
 using namespace mlash;
 static bool seedDashboardFixture(const QString& root) {
@@ -2961,7 +2962,33 @@ private slots:
         }
         QSignalSpy exited(&controller,&AppController::exitReady); controller.requestExit(); QTRY_COMPARE(exited.size(),1);
     }
-    void persistentStatusBarDoesNotMovePages() {
+    // 原则 11/§3 规则 4：抽屉是布局容器，几何（间距/宽度/断点/内距）只能来自 token。
+    // 抽屉里写裸数字时，改一次视觉值就要跨文件找常数，且设计层无法看出这处用了哪一档；
+    // 这条守卫把"就地改数"挡在提交前。
+    void drawerGeometryUsesNamedTokens() {
+        QFile source(QStringLiteral(MLASH_SOURCE_DIR "/src/ui/DetailsDrawer.cpp"));
+        QVERIFY2(source.open(QIODevice::ReadOnly | QIODevice::Text), qPrintable(source.errorString()));
+        const auto text = QString::fromUtf8(source.readAll());
+        QVERIFY2(!text.isEmpty(), "守卫读不到 DetailsDrawer.cpp");
+        // 调用类：整数字面量一律不许（0 表示"无间距"，仍允许）。
+        const QList<QRegularExpression> bareCalls{
+            QRegularExpression(QStringLiteral(R"(\baddSpacing\(\s*-?[1-9]\d*\s*\))")),
+            QRegularExpression(QStringLiteral(R"(\bsetMaximumWidth\(\s*-?[1-9]\d*\s*\))")),
+            QRegularExpression(QStringLiteral(R"(\bsetMinimumWidth\(\s*-?[1-9]\d*\s*\))")),
+            QRegularExpression(QStringLiteral(R"(\bsetSpacing\(\s*-?[1-9]\d*\s*\))")),
+        };
+        for (const auto& pattern : bareCalls) {
+            const auto match = pattern.match(text);
+            QVERIFY2(!match.hasMatch(),
+                     qPrintable(QStringLiteral("抽屉几何仍是裸数字，请改为 UiTheme token：") + match.captured(0)));
+        }
+        // 表达式里的字面量：断点与底边收进量同样必须具名。
+        for (const auto* literal : {"addSpacing(10)", "addSpacing(22)", "setMaximumWidth(540)",
+                                    "setMinimumWidth(110)", ">= 860", "- 30"}) {
+            QVERIFY2(!text.contains(QString::fromLatin1(literal)),
+                     qPrintable(QStringLiteral("抽屉仍保留旧字面量：") + QString::fromLatin1(literal)));
+        }
+    }    void persistentStatusBarDoesNotMovePages() {
         QTemporaryDir data; AppController controller(data.path(),true); QSignalSpy initialized(&controller,&AppController::initialized); controller.initialize(); QTRY_COMPARE(initialized.size(),1);
         MainWindow window(&controller); window.resize(840,560); window.show(); auto* status=window.findChild<QStatusBar*>("operationStatusBar"); auto* message=window.findChild<QLabel*>("operationMessage"); auto* pages=window.findChild<QStackedWidget*>("mainPages"); auto* details=window.findChild<QToolButton*>("statusDetails"); QVERIFY(status&&message&&pages&&details); QVERIFY(!message->wordWrap());
         const QString longMessage="连接失败 <原始文本>\n"+QString(4096,QChar(0x6D4B));

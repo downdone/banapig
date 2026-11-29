@@ -48,13 +48,14 @@ DetailsDrawer::DetailsDrawer(QWidget* host) : QFrame(host), host_(host) {
     connect(close, &QToolButton::clicked, this, &DetailsDrawer::closeDrawer);
     header->addWidget(close, 0, Qt::AlignTop);
     outer->addLayout(header);
-    outer->addSpacing(10);
+    // 标题行与滚动区之间沿用行内间隙档（10）：与「控件组 + 说明」同源，不新开一档。
+    outer->addSpacing(UiTheme::InlineGap2);
     auto* scroll = new QScrollArea; scroll->setObjectName("drawerScroll");
     scroll->setWidgetResizable(true);
     scroll->setFrameShape(QFrame::NoFrame);
     scroll->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
     auto* body = new QWidget;
-    body->setMaximumWidth(540);
+    body->setMaximumWidth(UiTheme::DrawerContentMaxWidth);
     body->setObjectName("drawerBody");
     body_ = new QVBoxLayout(body);
     body_->setContentsMargins(0, 0, 0, 0);
@@ -63,9 +64,9 @@ DetailsDrawer::DetailsDrawer(QWidget* host) : QFrame(host), host_(host) {
     scroll->setWidget(body);
     outer->addWidget(scroll, 1);
     actions_ = new QHBoxLayout;
-    actions_->setSpacing(8);
+    actions_->setSpacing(UiTheme::Spacing2);
     actions_->addStretch(1);
-    outer->addSpacing(22);
+    outer->addSpacing(UiTheme::DrawerActionsGap);
     outer->addLayout(actions_);
     hide();
     host_->installEventFilter(this);
@@ -101,7 +102,7 @@ QHBoxLayout* DetailsDrawer::addKeyValueRow(const QString& key, const QString& va
     layout->setSpacing(UiTheme::InlineGap2);
     auto* keyLabel = new QLabel(key);
     keyLabel->setObjectName("drawerKey");
-    keyLabel->setMinimumWidth(110);
+    keyLabel->setMinimumWidth(UiTheme::DrawerLabelMinWidth);
     layout->addWidget(keyLabel);
     auto* valueLabelWidget = new QLabel(value.isEmpty() ? QStringLiteral("—") : value);
     valueLabelWidget->setObjectName("drawerValue");
@@ -208,7 +209,7 @@ void DetailsDrawer::restorePage() {
 
 void DetailsDrawer::syncGeometry() {
     const int top = UiTheme::TopbarHeight + UiTheme::ContentInset;
-    const bool wide = host_->width() - 2 * UiTheme::ContentInset >= 860;
+    const bool wide = host_->width() - 2 * UiTheme::ContentInset >= UiTheme::DrawerStackBreakpoint;
     const int width = wide ? UiTheme::DrawerWidth : host_->width() - 2 * UiTheme::ContentInset;
     const QString mode = wide ? QStringLiteral("side") : QStringLiteral("page");
     if (property("inspectorMode").toString() != mode) {
@@ -225,7 +226,7 @@ void DetailsDrawer::syncGeometry() {
         pageHost_->setVisible(wide);
     }
     setGeometry(host_->width() - UiTheme::ContentInset - width, top, width,
-                qMax(1, host_->height() - top - UiTheme::ContentInset - 30));
+                qMax(1, host_->height() - top - UiTheme::ContentInset - UiTheme::DrawerBottomInset));
 }
 
 } // namespace mlash::WindowParts
