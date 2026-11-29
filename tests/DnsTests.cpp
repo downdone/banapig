@@ -102,12 +102,44 @@ private slots:
     void dialogClaimIgnoresUnrelatedOperationFinished() {
         QTemporaryDir data; auto platform=std::make_shared<DnsPlatform>(); ProfileStore store(data.path(),platform); QVERIFY(store.load().result.ok); Profile p; p.id=newId(); p.sourceType="file"; p.name="Claim"; auto prepared=store.prepare(p,base+"dns: {enable: true, nameserver: ['127.0.0.1:5353']}\n",settings(),19090,QString(64,'a')); QVERIFY(prepared.result.ok); QVERIFY(store.save(settings(),{prepared.profile}).ok);
         AppController c(data.path(),true,nullptr,platform); QSignalSpy initialized(&c,&AppController::initialized),finished(&c,&AppController::operationFinished); c.initialize(); QTRY_COMPARE(initialized.size(),1);
-        QPointer<DnsDialog> dialog=new DnsDialog(&c,p.id); dialog->show(); auto* save=dialog->findChild<QPushButton*>("saveDnsOverride"); auto* editor=dialog->findChild<QPlainTextEdit*>("dnsOverrideEditor");
+        QPointer<DnsDialog> dialog=new DnsDialog(&c,p.id); dialog->show(); auto* save=dialog->findChild<QPushButton*>("saveDnsOverride"); auto* editor=dialog->findChild<QPlainTextEdit*>("dnsOverrideEditor"); auto* dnsHint=dialog->findChild<QLabel*>("dnsHint");
         dialog->findChild<QCheckBox*>("dnsOverrideEnabled")->setChecked(true); editor->setPlainText("ipv6: false"); QTRY_VERIFY(save->isEnabled());
         save->click();
+        // 带别的归属：不认领，仍停在"保存中"，提示不染错误色。
         emit c.operationFinished(false,"无关操作",OperationId::CoreUpdate);
         QVERIFY(dialog); QVERIFY(!save->isEnabled()); QCOMPARE(finished.size(),1); QVERIFY(!finished[0][0].toBool());
-        QTRY_VERIFY(dialog.isNull()); QTRY_COMPARE(finished.size(),2); QVERIFY(finished[1][0].toBool());
+        QVERIFY2(dnsHint->property("tone").toString().isEmpty(),"无关归属的失败不得改写本次提示色");
+        // 无归属回执：提交已带 DnsSave，只认同一个 id，同样不得认领（更不能当成保存成功而关闭）。
+        emit c.operationFinished(true,"无归属噪声",OperationId::Unspecified);
+        QCOMPARE(finished.size(),2);
+        QVERIFY(dialog); QVERIFY(dialog->isVisible()); QVERIFY(!save->isEnabled());
+        QCOMPARE(editor->toPlainText(),QString("ipv6: false"));
+        QVERIFY2(dnsHint->property("tone").toString().isEmpty(),"无归属回执不得改写本次提示色");
+        // 自己的结果才兑现：保存成功 → 关闭。
+        QTRY_VERIFY(dialog.isNull()); QTRY_COMPARE(finished.size(),3); QVERIFY(finished[2][0].toBool());
+    }
+    // P1 收口：忙时 begin() 的拒绝也必须是一条带归属的回执。没有它，对话框会一直停在
+    // "保存中"（按钮永久禁用），用户既看不到原因也无法重试；有它则解除等待并可再次提交。
+    void busyRejectionCarriesItsOperationId() {
+        QTemporaryDir data; auto platform=std::make_shared<DnsPlatform>(); ProfileStore store(data.path(),platform); QVERIFY(store.load().result.ok); Profile p; p.id=newId(); p.sourceType="file"; p.name="Busy"; auto prepared=store.prepare(p,base+"dns: {enable: true, nameserver: ['127.0.0.1:5353']}\n",settings(),19090,QString(64,'a')); QVERIFY(prepared.result.ok); QVERIFY(store.save(settings(),{prepared.profile}).ok);
+        AppController c(data.path(),true,nullptr,platform); QSignalSpy initialized(&c,&AppController::initialized),finished(&c,&AppController::operationFinished); c.initialize(); QTRY_COMPARE(initialized.size(),1);
+        QPointer<DnsDialog> dialog=new DnsDialog(&c,p.id); dialog->show();
+        auto* save=dialog->findChild<QPushButton*>("saveDnsOverride"); auto* editor=dialog->findChild<QPlainTextEdit*>("dnsOverrideEditor"); auto* dnsHint=dialog->findChild<QLabel*>("dnsHint");
+        dialog->findChild<QCheckBox*>("dnsOverrideEnabled")->setChecked(true); editor->setPlainText("ipv6: false"); QTRY_VERIFY(save->isEnabled());
+        // 忙状态直接置位、不 publish：按钮仍可点击，等价于"提交发生在忙判断之前"的竞态。
+        auto& state=const_cast<AppState&>(c.state()); state.busy=true;
+        save->click();
+        QCOMPARE(finished.size(),1);
+        QVERIFY(!finished[0][0].toBool());
+        QCOMPARE(qvariant_cast<OperationId>(finished[0][2]),OperationId::DnsSave);
+        QVERIFY2(finished[0][1].toString().contains("尚未结束"),qUtf8Printable(finished[0][1].toString()));
+        QVERIFY(dialog); QVERIFY(dialog->isVisible());
+        QVERIFY2(dnsHint->text().contains("尚未结束"),qUtf8Printable(dnsHint->text()));
+        QCOMPARE(dnsHint->property("tone").toString(),QString("error"));
+        // 忙结束后 claim 已兑现、saving_ 归零：保存按钮回到可提交，而不是永久禁用。
+        state.busy=false; emit c.stateChanged(); QCoreApplication::processEvents();
+        QVERIFY2(save->isEnabled(),"忙拒绝后必须解除\"保存中\"的等待");
+        dialog->reject(); QTRY_VERIFY(dialog.isNull());
     }
 };
 QTEST_MAIN(DnsTests)
