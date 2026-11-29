@@ -21,6 +21,8 @@ struct LinkInputs {
     QString mode;
     QString activeProfileId;
     QString activeProfileName;
+    // 代理链路自己的失败原因。只由 app 侧从代理来源填入；隧道错误不得写入这里。
+    QString proxyError;
 
     // 隧道链路
     bool tunnelActive = false;

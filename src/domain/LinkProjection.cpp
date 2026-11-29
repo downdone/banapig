@@ -33,6 +33,8 @@ QVector<LinkState> projectLinks(const LinkInputs& in) {
     proxy.profileId = in.activeProfileId;
     proxy.profileName = in.activeProfileName;
     proxy.detail = in.mode;
+    // 与隧道链路对称：各自的错误只从各自的输入来，投影层不做任何回退或串用。
+    proxy.lastError = in.proxyError;
     if (proxy.active()) proxy.ownership |= OwnsLocalPort;
     if (in.proxy == ProxyState::Owned) proxy.ownership |= OwnsSystemProxy;
     if (in.tunObserved) proxy.ownership |= OwnsTun;

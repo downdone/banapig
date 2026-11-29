@@ -2,6 +2,7 @@
 #include "domain/Validation.h"
 #include "UiTestHelpers.h"
 #include "domain/TunnelMetrics.h"
+#include "domain/LinkProjection.h"
 #include "app/AppController.h"
 #include "ui/ContainerBinding.h"
 #include "ui/ContainerIds.h"
@@ -2156,13 +2157,20 @@ private slots:
         QTRY_VERIFY_WITH_TIMEOUT(finished.size()>completed,10000);
         QVERIFY2(!finished.last()[0].toBool(),"注入缺失内核应失败");
         QCoreApplication::processEvents();
-        QVERIFY(!controller.state().lastError.isEmpty());
-        // P3-A 错误源隔离：代理卡不再借用全局 lastError（它可能属于隧道），卡片保持占位；
-        // 原因由状态栏「运行告警」段承载，不会静默丢失。
-        QCOMPARE(proxyError->text(),QString("—"));
-        QVERIFY(proxyError->property("secondary").toBool());
+        const auto reason=controller.state().lastError;
+        QVERIFY(!reason.isEmpty());
+        // 代理链路投影携带代理自己的失败原因：卡片显示原因而不是占位。
+        const auto links=controller.linkStates();
+        QCOMPARE(findLink(links,LinkKind::Proxy)->lastError,reason);
+        QVERIFY(findLink(links,LinkKind::Tunnel)->lastError.isEmpty());
+        QCOMPARE(proxyError->text(),reason);
+        QVERIFY(!proxyError->property("secondary").toBool());
         QCOMPARE(proxyRow->height(),placeholderHeight);
-        QVERIFY(proxyRetry->isHidden());
+        QCOMPARE(proxyRetry->text(),QString("前往运行页"));
+        QVERIFY(!proxyRetry->isHidden());
+        // 代理失败不得串到隧道卡：隧道来源为空，隧道卡保持占位。
+        QCOMPARE(mlash::test::requireChild<QLabel>(&window,"overviewTunnelError")->text(),QString("—"));
+        QVERIFY(mlash::test::requireChild<QPushButton>(&window,"overviewTunnelRetry")->isHidden());
         auto* alarm=mlash::test::requireChild<QLabel>(&window,"operationAlarm");
         QVERIFY(alarm->isVisible());
         QCOMPARE(alarm->text(),QString("运行告警"));
@@ -2232,7 +2240,16 @@ private slots:
         QCOMPARE(overviewProxyAlert(&proxyFault).actionText,QString("前往运行页"));
         TunnelDetail tunnelClean;
         QVERIFY(overviewTunnelAlert(nullptr,tunnelClean).reason.isEmpty());
-        // 1. 全局 lastError 装着隧道错误、代理链路自身正常 → 代理卡必须保持占位。
+        // 投影层：两条链路各自只携带自己的错误来源，投影本身不做回退。
+        LinkInputs proxyOnlyInput; proxyOnlyInput.proxyError=QString("代理启动失败：内核缺失");
+        const auto proxyOnlyLinks=projectLinks(proxyOnlyInput);
+        QCOMPARE(proxyOnlyLinks.at(0).lastError,QString("代理启动失败：内核缺失"));
+        QVERIFY(proxyOnlyLinks.at(1).lastError.isEmpty());
+        LinkInputs tunnelOnlyInput; tunnelOnlyInput.tunnelError=QString("隧道握手超时");
+        const auto tunnelOnlyLinks=projectLinks(tunnelOnlyInput);
+        QVERIFY(tunnelOnlyLinks.at(0).lastError.isEmpty());
+        QCOMPARE(tunnelOnlyLinks.at(1).lastError,QString("隧道握手超时"));
+        // 1. 全局 lastError 就是隧道自己的最近错误、代理链路自身正常 → 代理卡必须保持占位。
         QTemporaryDir data; QVERIFY(data.isValid());
         const QByteArray source =
             "[Interface]\nPrivateKey = " + QByteArray(32,'a').toBase64() +
@@ -2243,16 +2260,22 @@ private slots:
         QSignalSpy initialized(&controller,&AppController::initialized);
         controller.initialize(); QTRY_COMPARE(initialized.size(),1);
         controller.importFile("office",path); QTRY_VERIFY(controller.wireGuardProfiles().size()==1);
+        // 生产端的隧道失败会同时写 wireGuard 观测的 error 与全局 lastError；
+        // 这里按同一来源构造，验证代理卡不会借用隧道原因。
+        const auto tunnelReason=QString("隧道链路失败：握手超时");
         controller.configureWireGuardObservationForTests(QJsonObject{{"active",false},{"cleanup_pending",true},
-            {"phase",""},{"error","隧道清理未确认"},{"profile_id",controller.wireGuardProfiles().first().id}});
+            {"phase",""},{"error",tunnelReason},{"profile_id",controller.wireGuardProfiles().first().id}});
         auto& state=const_cast<AppState&>(controller.state());
-        state.lastError=QString("隧道链路失败：握手超时");
+        state.lastError=tunnelReason;
         emit controller.stateChanged(); QCoreApplication::processEvents();
         MainWindow window(&controller); window.resize(1040,720); window.show();
         window.navigate(Route{ViewIds::Overview}); QCoreApplication::processEvents(); QTest::qWait(30);
+        const auto links=controller.linkStates();
+        QVERIFY(findLink(links,LinkKind::Proxy)->lastError.isEmpty());
+        QCOMPARE(findLink(links,LinkKind::Tunnel)->lastError,tunnelReason);
         auto* proxyError=mlash::test::requireChild<QLabel>(&window,"overviewProxyError");
         auto* tunnelError=mlash::test::requireChild<QLabel>(&window,"overviewTunnelError");
-        QCOMPARE(tunnelError->text(),QString("隧道清理未确认"));
+        QCOMPARE(tunnelError->text(),tunnelReason);
         QVERIFY2(proxyError->text()==QString("—"),qPrintable(QStringLiteral("代理卡串到了隧道错误：")+proxyError->text()));
         auto* proxyRetry=mlash::test::requireChild<QPushButton>(&window,"overviewProxyRetry");
         QVERIFY(proxyRetry->isHidden());
@@ -2279,12 +2302,19 @@ private slots:
         QTRY_VERIFY_WITH_TIMEOUT(proxyFinished.size()>0,10000);
         QVERIFY(!proxyFinished.last()[0].toBool());
         QCoreApplication::processEvents();
-        QVERIFY(!proxyController.state().lastError.isEmpty());
-        // 代理链路投影目前不携带 lastError（生产端遗留），所以两卡都保持占位：
-        // 代理卡不借用全局错误，隧道卡也不会显示代理的错误。原因留在状态栏告警里。
-        QCOMPARE(mlash::test::requireChild<QLabel>(&proxyWindow,"overviewProxyError")->text(),QString("—"));
+        const auto reason=proxyController.state().lastError;
+        QVERIFY(!reason.isEmpty());
+        // 代理链路投影携带代理自己的失败原因，隧道链路不带任何代理原因。
+        const auto proxyLinks=proxyController.linkStates();
+        QCOMPARE(findLink(proxyLinks,LinkKind::Proxy)->lastError,reason);
+        QVERIFY(findLink(proxyLinks,LinkKind::Tunnel)->lastError.isEmpty());
+        auto* proxyCardError=mlash::test::requireChild<QLabel>(&proxyWindow,"overviewProxyError");
+        QCOMPARE(proxyCardError->text(),reason);
+        QVERIFY(!proxyCardError->property("secondary").toBool());
+        auto* proxyCardRetry=mlash::test::requireChild<QPushButton>(&proxyWindow,"overviewProxyRetry");
+        QCOMPARE(proxyCardRetry->text(),QString("前往运行页"));
+        QVERIFY(!proxyCardRetry->isHidden());
         QCOMPARE(mlash::test::requireChild<QLabel>(&proxyWindow,"overviewTunnelError")->text(),QString("—"));
-        QVERIFY(mlash::test::requireChild<QPushButton>(&proxyWindow,"overviewProxyRetry")->isHidden());
         QVERIFY(mlash::test::requireChild<QPushButton>(&proxyWindow,"overviewTunnelRetry")->isHidden());
         auto* proxyAlarm=mlash::test::requireChild<QLabel>(&proxyWindow,"operationAlarm");
         QVERIFY(proxyAlarm->isVisible());

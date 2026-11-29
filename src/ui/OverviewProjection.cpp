@@ -36,8 +36,7 @@ OverviewAlert overviewProxyAlert(const LinkState* proxy) {
     // 代理卡只认代理链路自己的事实：LinkState::lastError。
     // 刻意不接收 AppState——全局 lastError 可能属于隧道，回退到它正是"串卡"的来源；
     // 全局运行告警由状态栏「运行告警」段承载，总览卡不重复也不借用。
-    // 遗留：AppControllerLinkState 目前只把隧道错误填进投影，代理链路 lastError 仍为空，
-    // 所以这张卡暂时只显示状态不提卡片级原因；生产端补字段后即可直接生效（不改本函数）。
+    // 该字段由 AppControllerLinkState 只从代理来源填入，隧道错误不会出现在这里。
     const QString reason = proxy ? proxy->lastError : QString();
     if (reason.isEmpty()) return {};
     // 只给导航入口：真正的启动/停止在运行页里执行，总览自己不发命令。

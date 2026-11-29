@@ -41,6 +41,19 @@ QVector<LinkState> AppController::linkStates() const {
             break;
         }
     }
+    // 代理链路的卡片级失败原因。state_.lastError 是全局单槽：隧道失败也会写它
+    // （WireGuardSession::lost 与 finishWireGuard），所以它不能无条件借给代理卡。
+    // 只在「代理链路没在运行」且「最近错误不属于隧道」时才记到代理名下：
+    // 运行中的全局错误（备份、DNS、配置保存等）与代理链路无关；
+    // 只读保护有独立告警，不在这里重复。归属判断集中在 app 层，UI 不再回退全局
+    // lastError；更精确的按 OperationId 归属需新增状态字段，属后续收敛项。
+    const QString tunnelError = observation.value("error").toString();
+    const bool tunnelOwnsError = !tunnelError.isEmpty() &&
+        (state_.lastError == tunnelError || state_.lastError == wireGuardError_ ||
+         state_.lastError == diagnostics_.sanitize(tunnelError));
+    if (!state_.readOnly && !state_.lastError.isEmpty() && !tunnelOwnsError &&
+        state_.core != CoreState::Running && !state_.ready)
+        inputs.proxyError = state_.lastError;
     return projectLinks(inputs);
 }
 
