@@ -58,9 +58,16 @@ void OutboundDialog::updateView() {
     if (serviceHint_) serviceHint_->setText(running?"检测进行中 · "+result.value("current_service").toString("确认路径"):(result.contains("error")?result.value("error").toString():QString()));
     start_->setText(tabs_->currentIndex()==1?"检测全部服务":"检测出口"); cancel_->setText("取消并清空"); retest_->setEnabled(services_->currentRow()>=0&&start_->isEnabled()); evidence_->setEnabled(services_->currentRow()>=0);
     // 单项重测前 prepare() 会清空诊断结果（并先发一次空结果的 changed）；行快照留在对话框里，
-    // 只把本轮返回的条目覆盖进去。清空只由用户动作（新一轮检测/取消/换路径）触发，
-    // 或在拿到非服务类结果时发生——不能因为结果暂时为空就把其它行抹掉。
-    if (result.value("kind")=="services") { if (!retesting_) clearServiceRows(); for (const auto& value:result.value("services").toArray()) mergeServiceRow(value.toObject()); }
+    // 只把本轮返回的条目覆盖进去。清空点固定在「新一轮服务检测的第一个空结果」：重测轮次不清，
+    // 因此不会因为结果暂时为空就把其它行抹掉，也不会把上一轮的行带进新一轮。
+    if (result.value("kind")=="services") {
+        const auto incoming=result.value("services").toArray();
+        if (running&&incoming.isEmpty()&&!retesting_) clearServiceRows();
+        for (const auto& value:incoming) mergeServiceRow(value.toObject());
+        // 一轮结束即复位：复位后下一轮（即使由控制器侧发起）重新走清空分支，
+        // 否则重测过的对话框会一直把新结果并进上一轮的行里。
+        if (!running) retesting_=false;
+    }
     else if (!running&&!result.isEmpty()) clearServiceRows();
     const auto rows=serviceRows_; const QSignalBlocker block(services_); const int selected=services_->currentRow(); services_->setRowCount(rows.size()); for (int i=0;i<rows.size();++i) { const auto row=rows[i].toObject(); const auto state=row.value("state").toString(); const QStringList values{row.value("name").toString(),state=="restricted"?"受限":state=="supported"?"疑似支持":"未知",row.value("region").toString("—"),row.value("evidence").toString()}; for (int col=0;col<values.size();++col) { auto* item=new QTableWidgetItem(values[col]); item->setToolTip(values[3]+"\n目标："+row.value("target").toString()+"\n时间："+row.value("measured_utc").toString()+"\n路径："+result.value("route").toString()+" · "+result.value("mode").toString()+"\n实际请求地址："+row.value("destination_ip").toString()); if (!col) { item->setData(Qt::UserRole,row.value("id")); item->setIcon(UiIcons::service(row.value("id").toString())); } services_->setItem(i,col,item); } } if (selected>=0&&selected<rows.size()) services_->selectRow(selected);
     value_->setText(running&&result.value("kind")!="services"?"检测中…":result.contains("ip")?result.value("ip").toString():result.contains("error")?"未获得结果":"未检测");

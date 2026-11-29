@@ -160,7 +160,8 @@ void AppController::setSystemProxy(bool enabled, bool allowExternal) {
 }
 void AppController::setMode(const QString& mode) {
     const OperationScope operation(this, OperationId::ModeSwitch);
-    if (!QStringList{"rule","global","direct"}.contains(mode) || !state_.ready) { emit operationFinished(false, "内核未就绪或模式不合法"); return; }
+    // P3 遗留：早退拒绝也带当前操作归属，否则页面级结果会按 Unspecified 落进状态栏。
+    if (!QStringList{"rule","global","direct"}.contains(mode) || !state_.ready) { refuseOperation("内核未就绪或模式不合法"); return; }
     if (!begin("正在切换模式")) return;
     api_.setMode(mode, [this, mode](Result written) {
         api_.configInfo([this, mode, written](CoreObservation<CoreConfigInfo> observed) {
@@ -171,10 +172,10 @@ void AppController::setMode(const QString& mode) {
 }
 void AppController::selectMember(const QString& group, const QString& member) {
     const OperationScope operation(this, OperationId::MemberSelect);
-    if (!state_.ready) { emit operationFinished(false, "内核未就绪"); return; }
+    if (!state_.ready) { refuseOperation("内核未就绪"); return; }
     const auto selected = proxies_.value(group).toObject();
-    if (!QStringList{"Selector","URLTest","Fallback"}.contains(selected.value("type").toString())) { emit operationFinished(false, "此策略组不支持手动选择"); return; }
-    if (!selected.value("all").toArray().contains(member)) { emit operationFinished(false, "组成员不可用"); return; }
+    if (!QStringList{"Selector","URLTest","Fallback"}.contains(selected.value("type").toString())) { refuseOperation("此策略组不支持手动选择"); return; }
+    if (!selected.value("all").toArray().contains(member)) { refuseOperation("组成员不可用"); return; }
     if (!begin("正在切换策略组成员")) return;
     const auto apply=[this,group,member](QStringList affected,int skipped) {
     const auto complete=[this,affected,skipped](Result stored) { if (!stored.ok) { finish(stored); return; } closeAffectedConnections(affected,skipped,[this](Result result) { finish(result); }); };

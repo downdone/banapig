@@ -21,9 +21,55 @@
 #include "ui/HomeMetricsView.h"
 #include "storage/Storage.h"
 #include "platform/GlobalHotkeys.h"
+#include "platform/PlatformServices.h"
+#include "profile/ProfileStore.h"
 #include "profile/WebDavClient.h"
 #include "profile/SubscriptionDownloader.h"
+#include <QTcpServer>
+#include <QTcpSocket>
+#include <QMap>
+#include <QDir>
 using namespace mlash;
+namespace {
+// 本文件的最小平台替身：只回答"受控内核端口归属"，禁止真实写入系统代理/自启。
+class OutboundPlatform final : public PlatformServices {
+public:
+    int writes=0;
+    Result readProxy() override { return {true,{},{{"flags",1},{"server",""},{"bypass",""},{"pac",""}}}; }
+    Result writeProxy(const QJsonObject&) override { ++writes; return Result::fail("proxy write prohibited"); }
+    QJsonObject proxyTarget(int) const override { return {}; }
+    bool proxyEnabled(const QJsonObject&) const override { return false; }
+    Result autoStart(bool,const QString&) override { ++writes; return Result::fail("run write prohibited"); }
+    Result readAutoStart(const QString&) override { return {true,{},{{"enabled",false}}}; }
+    Result seal(const QByteArray& in,QByteArray& out) override { out="sealed:"+in.toBase64(); return {}; }
+    Result open(const QByteArray& in,QByteArray& out) override { if (!in.startsWith("sealed:")) return Result::fail("bad index"); out=QByteArray::fromBase64(in.mid(7)); return {}; }
+    Result secureDirectory(const QString& path) override { return QDir().mkpath(path)?Result{}:Result::fail("mkdir"); }
+    Result attachChild(qint64) override { return {}; }
+    Result ownsTcpPort(qint64,int) override { return {true,{},{{"owned",true}}}; }
+};
+// 受控内核混合端口的替身：接受 CONNECT 后立刻断开，使每项服务检测都以"无响应"失败落地。
+// 单项重测的判据因此不依赖公网，也不依赖 TLS。
+class TunnelRefuser final : public QTcpServer {
+public:
+    QMap<QString,int> connects;
+    explicit TunnelRefuser() {
+        connect(this,&QTcpServer::newConnection,this,[this] {
+            while (hasPendingConnections()) {
+                auto* socket=nextPendingConnection();
+                connect(socket,&QTcpSocket::disconnected,socket,&QObject::deleteLater);
+                connect(socket,&QTcpSocket::readyRead,this,[this,socket] {
+                    const auto request=socket->readAll();
+                    if (!request.startsWith("CONNECT ")) return;
+                    const auto host=QString::fromLatin1(request.mid(8)).section(':',0,0); ++connects[host];
+                    socket->write("HTTP/1.1 200 Connection established\r\n\r\n");
+                    socket->disconnectFromHost();
+                });
+            }
+        });
+    }
+    int total() const { int sum=0; for (auto value:connects) sum+=value; return sum; }
+};
+} // namespace
 class OutboundTests final : public QObject {
     Q_OBJECT
     const QByteArray payload="{\"ip\":\"8.8.8.8\",\"country\":\"Fixture country\",\"country_code\":\"US\",\"region\":\"Fixture region\",\"asn\":15169,\"asn_organization\":\"Fixture ASN\"}";
@@ -141,6 +187,66 @@ private slots:
         result={{"route","direct"},{"kind","ip"},{"ip","8.8.8.8"}};
         diagnostics->changed();
         QCOMPARE(table->rowCount(),0);
+    }
+    // P3-B 遗留：真实单项重测走生产路径（对话框按钮 → AppController 命令 → 真实
+    // OutboundDiagnostics，只把"受控内核混合端口"换成本地夹具），不再用 const_cast 直写结果。
+    // 断言：其余行保留、失败保行、一轮结束后 retesting_ 复位——复位后控制器侧发起的下一轮
+    // 服务检测必须替换旧行，而不是把上一轮的行并进新结果。
+    void realServiceRetestKeepsRowsAndResetsRetestMode() {
+        TunnelRefuser core; QVERIFY(core.listen(QHostAddress::LocalHost,0));
+        const int corePort=core.serverPort(); QVERIFY(corePort>=1024);
+        auto platform=std::make_shared<OutboundPlatform>();
+        QTemporaryDir root;
+        {
+            ProfileStore store(root.path(),platform); QVERIFY(store.load().result.ok);
+            Settings settings; settings.startCore=false; settings.mixedPort=corePort;
+            QVERIFY(store.save(settings,{}).ok);
+        }
+        AppController controller(root.path(),true,nullptr,platform);
+        QSignalSpy initialized(&controller,&AppController::initialized);
+        controller.initialize(); QTRY_COMPARE(initialized.size(),1);
+        // 只读替身不启动内核：内核就绪状态由夹具声明，端口归属由平台替身确认。
+        const_cast<AppState&>(controller.state()).ready=true;
+        OutboundDialog dialog(&controller); dialog.resize(700,470); dialog.show();
+        emit controller.stateChanged();
+        auto* tabs=dialog.findChild<QTabWidget*>("outboundTabs"); QVERIFY(tabs); tabs->setCurrentIndex(1);
+        auto* table=dialog.findChild<QTableWidget*>("serviceDiagnosticsTable"); QVERIFY(table);
+        auto* start=dialog.findChild<QPushButton*>("startIpProbe"); QVERIFY(start);
+        auto* route=dialog.findChild<QComboBox*>("outboundRoute"); QVERIFY(route);
+        QCOMPARE(route->currentData().toString(),QString("core"));
+        QPushButton* retest=nullptr;
+        for (auto* button:tabs->widget(1)->findChildren<QPushButton*>()) if (button->text().contains(QStringLiteral("重测"))) retest=button;
+        QVERIFY2(retest,"缺少单项重测入口");
+        QVERIFY(start->isEnabled());
+        // 第一轮：真实整轮检测。夹具拒绝隧道，5 项都以失败行落地（失败保行同时被钉住）。
+        start->click();
+        QTRY_VERIFY_WITH_TIMEOUT(table->rowCount()==5,15000);
+        QTRY_VERIFY_WITH_TIMEOUT(core.connects.size()==5,15000);
+        QCOMPARE(controller.outboundDiagnostics()->result().value("kind").toString(),QString("services"));
+        for (int row=0;row<5;++row) QCOMPARE(table->item(row,1)->text(),QString("未知"));
+        // 单项重测：只重测所选行，其它行逐字保留。
+        QCOMPARE(table->item(2,0)->text(),QString("Netflix"));
+        const auto keptEvidence=table->item(1,3)->text();
+        const auto keptTooltip=table->item(1,0)->toolTip();
+        const auto retestedBefore=table->item(2,0)->toolTip();
+        const auto countsBefore=core.connects;
+        table->selectRow(2); QCoreApplication::processEvents();
+        QVERIFY2(retest->isEnabled(),"重测入口应在选中且就绪时可用");
+        retest->click();
+        QTRY_VERIFY_WITH_TIMEOUT(core.connects.value("www.netflix.com")>=countsBefore.value("www.netflix.com")+1,15000);
+        QTRY_VERIFY(!controller.outboundDiagnostics()->busy());
+        QCoreApplication::processEvents();
+        QCOMPARE(table->rowCount(),5);                                   // 其它行保留
+        QCOMPARE(table->item(1,3)->text(),keptEvidence);
+        QCOMPARE(table->item(1,0)->toolTip(),keptTooltip);
+        QVERIFY2(table->item(2,0)->toolTip()!=retestedBefore,"本轮结果必须覆盖所选行");
+        for (auto it=countsBefore.cbegin();it!=countsBefore.cend();++it)
+            if (it.key()!=QString("www.netflix.com")) QCOMPARE(core.connects.value(it.key()),it.value());
+        // 复位：一轮结束即归位；控制器侧发起的下一轮替换旧行而不并入上一轮。
+        controller.startServiceProbe(true,"netflix");
+        QTRY_VERIFY_WITH_TIMEOUT(!controller.outboundDiagnostics()->busy(),15000);
+        QTRY_COMPARE(table->rowCount(),1);
+        QCOMPARE(table->item(0,0)->data(Qt::UserRole).toString(),QString("netflix"));
     }
 };
 QTEST_MAIN(OutboundTests)

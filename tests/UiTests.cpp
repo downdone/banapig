@@ -4639,6 +4639,50 @@ private slots:
         QCOMPARE(statusNoticeText(false,"失败"), QString("操作未完成 · 失败"));
         QCOMPARE(statusNoticeText(true,"完成"), QString("完成"));
     }
+    // P3 遗留：setMode/selectMember 的早退拒绝也要带当前操作归属。启动中（忙但未就绪）
+    // 或已有操作在跑时，拒绝文案必须落在首页控制区提示行；按 Unspecified 发出时它会被
+    // 反馈路由当成跨页结果塞进状态栏，控制区因此没有原因——这就是本用例钉住的缺陷。
+    void homeControlRejectionsCarryTheirOperationAttribution() {
+        QTemporaryDir data; AppController controller(data.path(),true);
+        QSignalSpy initialized(&controller,&AppController::initialized);
+        controller.initialize(); QTRY_COMPARE(initialized.size(),1);
+        MainWindow window(&controller); window.resize(940,640); window.show();
+        window.setPage(0); QCoreApplication::processEvents();
+        auto* notice=window.findChild<QLabel*>("operationMessage"); QVERIFY(notice);
+        auto* hint=window.findChild<QLabel*>("homeControlHint"); QVERIFY(hint);
+        auto& state=const_cast<AppState&>(controller.state());
+        QSignalSpy finished(&controller,&AppController::operationFinished);
+        // 1) 启动中：忙且未就绪——旧实现这条早退发 2 参 Unspecified，结论只进状态栏。
+        state.busy=true; state.ready=false;
+        const auto noticeBefore=notice->text();
+        controller.setMode("global");
+        QCOMPARE(finished.size(),1);
+        QVERIFY(!finished[0][0].toBool());
+        QCOMPARE(qvariant_cast<OperationId>(finished[0][2]),OperationId::ModeSwitch);
+        QCoreApplication::processEvents();
+        QVERIFY2(hint->isVisible(),"首页控制区必须显示带归属的拒绝原因");
+        QCOMPARE(hint->property("state").toString(),QString("error"));
+        QVERIFY2(hint->text().contains("未就绪"),qUtf8Printable(hint->text()));
+        QCOMPARE(notice->text(),noticeBefore);                 // 归属明确的结论不进「最近操作」
+        // 2) 已就绪但忙：begin() 的拒绝同样按 ModeSwitch 落到控制区。
+        state.ready=true;
+        controller.setMode("global");
+        QCOMPARE(finished.size(),2);
+        QCOMPARE(qvariant_cast<OperationId>(finished[1][2]),OperationId::ModeSwitch);
+        QCoreApplication::processEvents();
+        QVERIFY2(hint->text().contains("尚未结束"),qUtf8Printable(hint->text()));
+        QCOMPARE(notice->text(),noticeBefore);
+        // 3) 组成员选择：早退（组不支持手动选择）同样带 MemberSelect 归属。
+        controller.selectMember("G","M");
+        QCOMPARE(finished.size(),3);
+        QVERIFY(!finished[2][0].toBool());
+        QCOMPARE(qvariant_cast<OperationId>(finished[2][2]),OperationId::MemberSelect);
+        QCoreApplication::processEvents();
+        QVERIFY2(hint->text().contains("策略组"),qUtf8Printable(hint->text()));
+        QCOMPARE(notice->text(),noticeBefore);
+        state.busy=false; state.ready=false;
+        QSignalSpy exited(&controller,&AppController::exitReady); controller.requestExit(); QTRY_COMPARE(exited.size(),1);
+    }
     // 窗口层面：切到连接页会打开采样，离开会关闭——S1 搬迁后必须仍成立。
     void viewSwitchingKeepsControllerSideEffects() {
         QTemporaryDir data; AppController controller(data.path(),true);
@@ -5236,6 +5280,85 @@ private slots:
         QVERIFY2(focusedButton->hasFocus(),"刷新后键盘焦点必须留在原卡片上");
         QCOMPARE(list.scrollPosition(),keptScroll);
         QVERIFY2(!model->index(1,0).data(ProfileRowModel::UsageText).toString().isEmpty(),"刷新后的数据必须进入卡片");
+    }
+
+    // P3-B 遗留：结构变化下增量刷新的边界必须可预期。删行仍是增量——其它卡片控件不重建，
+    // 当前项/选中/键盘焦点/滚动保留；换序退回整表重置——选中与滚动按 id/位置恢复，
+    // 旧卡片随之销毁，不会留一张挂在新行上、内容却属于上一份快照的控件（行身份始终是 ProfileId）。
+    void profileCardListKeepsStateThroughRemovalAndReorder() {
+        ProfileCardList list;
+        list.resize(900,480);
+        list.show();
+        QCoreApplication::processEvents();
+        auto* view=mlash::test::requireChild<QListView>(&list,"profileCardList");
+        auto* model=list.model(); QVERIFY(model);
+        const auto makeProfile=[](int index) {
+            Profile profile; profile.id=QString("proxy-%1").arg(index); profile.name=QString("订阅 %1").arg(index);
+            profile.sourceType="url"; profile.source="https://example.test/"+profile.id;
+            profile.active="v1"; profile.candidate="v1"; profile.updated="2026-11-27T01:00:00Z";
+            return profile;
+        };
+        QVector<Profile> snapshot;
+        for (int index=0;index<16;++index) snapshot.append(makeProfile(index));
+        list.setProfiles(snapshot,{});
+        QCoreApplication::processEvents();
+        QCOMPARE(model->rowCount(),16);
+        // 固定可观察状态：当前项、选中、键盘焦点、滚动位置。
+        list.select("proxy-6");
+        QCOMPARE(list.currentId(),QString("proxy-6"));
+        auto* card=qobject_cast<ProfileCardWidget*>(view->indexWidget(model->index(6,0)));
+        QVERIFY(card);
+        auto* focusedButton=card->button(ProfileCardWidget::Action::Menu);
+        QVERIFY(focusedButton);
+        QApplication::setActiveWindow(&list);
+        focusedButton->setFocus(Qt::TabFocusReason);
+        QTRY_VERIFY(focusedButton->hasFocus());
+        view->selectionModel()->select(model->index(6,0),QItemSelectionModel::ClearAndSelect|QItemSelectionModel::Rows);
+        view->verticalScrollBar()->setValue(view->verticalScrollBar()->maximum()/3);
+        QCoreApplication::processEvents();
+        const int keptScroll=list.scrollPosition();
+        QVERIFY2(keptScroll>0,"用例需要可滚动的内容才有意义");
+        // 删除一行（在焦点行之前）：行号前移，其它卡片控件与其焦点不重建。
+        QPointer<ProfileCardWidget> removedCard(qobject_cast<ProfileCardWidget*>(view->indexWidget(model->index(2,0))));
+        QVERIFY(removedCard);
+        auto shrunk=snapshot; shrunk.removeAt(2);
+        list.setProfiles(shrunk,{});
+        QCoreApplication::processEvents();
+        QCOMPARE(model->rowCount(),15);
+        QCOMPARE(model->index(2,0).data(ProfileRowModel::ProfileId).toString(),QString("proxy-3"));
+        QCOMPARE(model->index(5,0).data(ProfileRowModel::ProfileId).toString(),QString("proxy-6"));
+        QCOMPARE(view->indexWidget(model->index(5,0)),static_cast<QWidget*>(card));
+        QVERIFY2(card->isVisible(),"删行不应销毁其它卡片");
+        QVERIFY2(focusedButton->hasFocus(),"删行不应把键盘焦点甩掉");
+        QCOMPARE(list.currentId(),QString("proxy-6"));
+        QCOMPARE(list.selectedIds(),(QStringList{"proxy-6"}));
+        QCOMPARE(list.scrollPosition(),keptScroll);
+        QVERIFY2(removedCard.isNull()||!removedCard->isVisible(),"被删除的行不能留下可见的旧卡片");
+        // 交换前两行：行序变化故意退回整表重置。
+        const auto firstCardBefore=view->indexWidget(model->index(0,0));
+        QPointer<ProfileCardWidget> cardGuard(card);
+        QPointer<QAbstractButton> focusedGuard(focusedButton);
+        auto swapped=shrunk; swapped.swapItemsAt(0,1);
+        list.setProfiles(swapped,{});
+        QCoreApplication::processEvents();
+        QCOMPARE(model->rowCount(),15);
+        QCOMPARE(model->index(0,0).data(ProfileRowModel::ProfileId).toString(),QString("proxy-1"));
+        QCOMPARE(model->index(1,0).data(ProfileRowModel::ProfileId).toString(),QString("proxy-0"));
+        QVERIFY2(view->indexWidget(model->index(0,0))!=firstCardBefore,"换序走整表重置，卡片按新顺序重建");
+        // 重置是登记的退化分支：旧卡片控件不重建也不复用，但绝不能再显示在新行上。
+        // （重置后旧控件仍以隐藏状态挂住，属 ProfileCardList 的既有债务，已在回归里登记。）
+        QVERIFY2(!cardGuard||!cardGuard->isVisible(),"旧卡片不能继续显示在新顺序的行上");
+        QVERIFY2(QApplication::focusWidget()!=focusedGuard.data(),"焦点不能留在已被替换的旧卡片上");
+        // 重置后选中/当前项按 id 恢复，滚动按位置恢复（因此行序变化时不丢用户上下文）。
+        QCOMPARE(list.currentId(),QString("proxy-6"));
+        QCOMPARE(list.selectedIds(),(QStringList{"proxy-6"}));
+        QTRY_COMPARE(list.scrollPosition(),keptScroll);
+        // 重建的卡片必须显示自己的新行，而不是上一份快照的旧行。
+        auto* reorderedCard=qobject_cast<ProfileCardWidget*>(view->indexWidget(model->index(0,0)));
+        QVERIFY(reorderedCard);
+        auto* reorderedTitle=reorderedCard->findChild<QLabel*>("profileCardTitle");
+        QVERIFY(reorderedTitle);
+        QCOMPARE(reorderedTitle->text(),QString("订阅 1"));
     }
 
     // W2：代理配置页只显示 mihomo 数据集；WireGuard 配置留在隧道配置页。
