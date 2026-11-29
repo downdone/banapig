@@ -287,6 +287,7 @@ private slots:
         QTRY_VERIFY(dialog->findChild<QLabel*>("tunServiceStatus")->text().contains("权限服务"));
         dialog->findChild<QPushButton*>("tunAdvancedToggle")->click();
         dialog->findChild<QSpinBox*>("tunMtu")->setValue(1400);
+        auto* mtu=dialog->findChild<QSpinBox*>("tunMtu");
         auto* apply=dialog->findChild<QPushButton*>("applyTunOptions");
         auto* hint=dialog->findChild<QLabel*>("secondaryText");
         QTRY_VERIFY(apply->isEnabled());
@@ -303,7 +304,7 @@ private slots:
         // 忙结束后 waiting_ 已解除：草稿保留、按钮回到可提交。
         state.busy=false; emit c.stateChanged(); QCoreApplication::processEvents();
         QVERIFY2(apply->isEnabled(),"忙拒绝后必须解除\"应用中\"的等待");
-        QCOMPARE(dialog->findChild<QSpinBox*>("tunMtu")->value(),1400);
+        QCOMPARE(mtu->value(),1400);
         dialog->close(); QTRY_VERIFY(dialog.isNull()); QCOMPARE(platform->writes,0);
     }
 };
