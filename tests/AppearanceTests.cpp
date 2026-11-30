@@ -24,6 +24,7 @@
 #include "ui/ProxyBypassDialog.h"
 #include "ui/ProtocolSettingsDialog.h"
 #include "ui/TrayController.h"
+#include "ui/DetailsDrawer.h"
 #include "profile/ProfileStore.h"
 #include "storage/Storage.h"
 #include "MockHttp.h"
@@ -42,6 +43,7 @@
 #include <QScrollArea>
 #include <QScrollBar>
 #include <QSpinBox>
+#include <QStackedWidget>
 #include <QTemporaryDir>
 #include <QJsonDocument>
 #include <QJsonArray>
@@ -954,6 +956,39 @@ private slots:
         QVERIFY2(footer.y()+reset->height()<=panel->height(),"筛选弹层页脚动作被裁切");
         QTest::keyClick(panel,Qt::Key_Escape); QTRY_VERIFY(!panel->isVisible());
         window.hide();
+    }
+    // 2026-11-30：抽屉的宽/窄两种模式是公式而不是像素巧合：内容区宽 >= 860 取 side，
+    // 少 1 像素落 page；两种模式的宽度、x 与右边距都必须由 token 推导。
+    void drawerGeometryFollowsBreakpointFormulas() {
+        QWidget host;
+        auto* pages=new QStackedWidget(&host);
+        pages->setObjectName("mainPages"); pages->addWidget(new QWidget);
+        host.resize(UiTheme::DrawerStackBreakpoint+2*UiTheme::ContentInset,640);
+        host.show();
+        WindowParts::DetailsDrawer drawer(&host);
+        const auto margins=[pages] { return pages->contentsMargins(); };
+        // 边界值 860 取 side：宽度是 token，x 由「宿主宽 - 内距 - 宽度」得到，右边距恒为内距。
+        drawer.open(); QTRY_VERIFY(drawer.isVisible());
+        QCOMPARE(drawer.property("inspectorMode").toString(),QStringLiteral("side"));
+        QCOMPARE(drawer.width(),UiTheme::DrawerWidth);
+        QCOMPARE(drawer.x(),host.width()-UiTheme::ContentInset-UiTheme::DrawerWidth);
+        QCOMPARE(drawer.x()+drawer.width()+UiTheme::ContentInset,host.width());
+        QCOMPARE(drawer.y(),UiTheme::TopbarHeight+UiTheme::ContentInset);
+        QCOMPARE(drawer.height(),host.height()-drawer.y()-UiTheme::ContentInset-UiTheme::DrawerBottomInset);
+        QVERIFY(pages->isVisible());
+        QCOMPARE(margins().right(),UiTheme::DrawerWidth+2*UiTheme::ContentInset);
+        drawer.closeDrawer();
+        // 窄 1 像素落 page：抽屉铺满内容区，页面宿主隐藏并恢复原边距。
+        host.resize(UiTheme::DrawerStackBreakpoint-1+2*UiTheme::ContentInset,640);
+        drawer.open(); QTRY_VERIFY(drawer.isVisible());
+        QCOMPARE(drawer.property("inspectorMode").toString(),QStringLiteral("page"));
+        QCOMPARE(drawer.width(),host.width()-2*UiTheme::ContentInset);
+        QCOMPARE(drawer.x(),UiTheme::ContentInset);
+        QCOMPARE(drawer.x()+drawer.width()+UiTheme::ContentInset,host.width());
+        QCOMPARE(drawer.y(),UiTheme::TopbarHeight+UiTheme::ContentInset);
+        QVERIFY(pages->isHidden());
+        QCOMPARE(margins().right(),UiTheme::ContentInset);
+        drawer.closeDrawer();
     }
     void toolWindowsKeepActionsAndDraftsAccessible() {
         QTemporaryDir dir; auto platform=std::make_shared<ReviewPlatform>();
