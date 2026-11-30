@@ -77,7 +77,8 @@ void MainWindow::routeOperationFeedback(bool ok, const QString& message, Operati
     // 文案连同 tone 缓存进 pageFeedback_/pageFeedbackTone_，切回该页即可见，因此不会因为
     // 「用户当时不在这页」而丢失——也不会在重放时丢掉失败/成功的语义色。
     const auto target = feedbackTarget(id);
-    const auto text = ok ? message : QString("操作未完成 · ") + message;
+    // 前缀只有 statusNoticeText 一个来源：这里不再复制「操作未完成 · 」字面量。
+    const auto text = statusNoticeText(ok, message);
     const auto tone = feedbackTone(ok);
     switch (id) {
     case OperationId::RulesSave:
