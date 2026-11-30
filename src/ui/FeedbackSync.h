@@ -32,4 +32,8 @@ FeedbackTarget feedbackTarget(OperationId id, WorkspaceArea area);
 // 跨页操作结果的状态栏文案。失败保留前缀，便于与「当前告警」段区分。
 QString statusNoticeText(bool ok, const QString& message);
 
+// 页面级回执的语义色：成功/失败各一档，其余为中性空串。取值与 QSS 的
+// QLabel[cardState][tone] 规则同源，页面侧只设置属性，不再各自拼颜色判断。
+QString feedbackTone(bool ok);
+
 } // namespace mlash

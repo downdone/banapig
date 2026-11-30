@@ -63,11 +63,22 @@
 
 namespace mlash {
 using namespace WindowParts;
+namespace {
+// 语义色只在不同档位之间切换时才重新抛光样式，避免每条回执都触发一次 QSS 重算。
+void setHintTone(QLabel* label, const QString& tone) {
+    if (!label || label->property("tone").toString() == tone) return;
+    label->setProperty("tone", tone);
+    label->style()->unpolish(label);
+    label->style()->polish(label);
+}
+} // namespace
 void MainWindow::routeOperationFeedback(bool ok, const QString& message, OperationId id) {
     // 页面级结果落到所属页面，不写全局状态栏（P4.1 反馈路由）。目标页此刻不可见时先把
-    // 文案缓存进 pageFeedback_，切回该页即可见，因此不会因为「用户当时不在这页」而丢失。
+    // 文案连同 tone 缓存进 pageFeedback_/pageFeedbackTone_，切回该页即可见，因此不会因为
+    // 「用户当时不在这页」而丢失——也不会在重放时丢掉失败/成功的语义色。
     const auto target = feedbackTarget(id);
     const auto text = ok ? message : QString("操作未完成 · ") + message;
+    const auto tone = feedbackTone(ok);
     switch (id) {
     case OperationId::RulesSave:
         // 规则页的结论行是 rulesHint_（未保存/校验错误/读取失败共用），保存结果写回同一处。
@@ -77,12 +88,14 @@ void MainWindow::routeOperationFeedback(bool ok, const QString& message, Operati
         break;
     case OperationId::SettingsApply:
         settingsApplying_ = false;
-        settingsFeedback_ = ok ? QString() : QString("应用失败：") + message;
+        // 结论统一由下面的 setPageFeedback(6, ...) 写进 settingsFeedback_，这里只收尾应用态。
         break;
     case OperationId::ProxyToggle:
         // 必须先扩到下标 0 再写：pageFeedback_ 首次使用时是空的，operator[] 越界是未定义行为。
         while (pageFeedback_.size() < 1) pageFeedback_.append(QString());
+        while (pageFeedbackTone_.size() < 1) pageFeedbackTone_.append(QString());
         pageFeedback_[0] = ok ? QString() : text;
+        pageFeedbackTone_[0] = ok ? QString() : tone;
         break;
     default: break;
     }
@@ -90,7 +103,16 @@ void MainWindow::routeOperationFeedback(bool ok, const QString& message, Operati
     const bool fromHome=id==OperationId::ProfileUpdate && homeUpdate && homeUpdate->property("pendingProfileUpdate").toBool();
     if (fromHome) homeUpdate->setProperty("pendingProfileUpdate",false);
     if (target.kind == FeedbackTarget::PageHint && !fromHome) {
-        setPageFeedback(target.page, ok ? QString() : text);
+        // 只有真正拥有结果行的页面（订阅/连接/设置）把成功也留在页面上，避免「成功即静默」；
+        // 首页控制区只在失败时占用提示行，规则页由 rulesHint_ 自己承接。
+        const bool keepSuccess = target.page == 1 || target.page == 4 || target.page == 6;
+        const bool discard = ok && !keepSuccess;
+        // page6 的设置条保留自己的失败前缀：它是「应用失败」而不是跨页的「操作未完成」。
+        const auto pageText = discard ? QString()
+            : (target.page == 6 && !ok) ? QStringLiteral("应用失败：") + message : text;
+        setPageFeedback(target.page, pageText, discard ? QString() : tone);
+        // 设置页的成功回执沿用「最近操作」段的 3s 自动清除，避免动作条长期挂着「操作完成」。
+        if (ok && target.page == 6) feedbackTimer_.start();
     } else {
         // 跨页操作：仍进「最近操作」段，成功随时间消失，失败保留。
         QString notice=message;
@@ -108,22 +130,55 @@ void MainWindow::routeOperationFeedback(bool ok, const QString& message, Operati
     }
     updateState(); updateActions();
 }
-void MainWindow::setPageFeedback(int page, const QString& text) {
+void MainWindow::setPageFeedback(int page, const QString& text, const QString& tone) {
     if (page < 0) return;
-    while (pageFeedback_.size() <= page) pageFeedback_.append(QString());
-    pageFeedback_[page] = text;
-    if (page == 1 && proxyProfilesPage_) {
-        // 统一走配置页 setFeedback，避免直接改 hint 导致旧语义色滞留。
-        proxyProfilesPage_->setFeedback(text);
+    const auto storedTone = text.isEmpty() ? QString() : tone;
+    while (pageFeedbackTone_.size() <= page) pageFeedbackTone_.append(QString());
+    pageFeedbackTone_[page] = storedTone;
+    if (page == 6) {
+        // page6 的文案唯一来源仍是 settingsFeedback_：updateState 要用它区分「正在应用」
+        // 与「最近一次应用结论」，因此只把 tone 并行缓存在这里，不复制第二份文案。
+        settingsFeedback_ = text;
+    } else {
+        while (pageFeedback_.size() <= page) pageFeedback_.append(QString());
+        pageFeedback_[page] = text;
     }
-    if (page == 6 && settingsDraftHint_) settingsDraftHint_->setToolTip(text.isEmpty() ? QString() : text);
-    if (page == 0 && homeControlHint_) {
+    applyPageFeedback(page, text, storedTone);
+}
+QString MainWindow::pageFeedbackTone(int page) const {
+    return page >= 0 && page < pageFeedbackTone_.size() ? pageFeedbackTone_.at(page) : QString();
+}
+void MainWindow::applyPageFeedback(int page, const QString& text, const QString& tone) {
+    const auto shownTone = text.isEmpty() ? QString() : tone;
+    switch (page) {
+    case 0:
+        if (!homeControlHint_) return;
         homeControlHint_->setText(text); homeControlHint_->setToolTip(text); homeControlHint_->setVisible(!text.isEmpty());
-        homeControlHint_->setProperty("state", text.isEmpty() ? "idle" : "error");
         homeControlHint_->setAccessibleName(text.isEmpty() ? QString() : QString("代理开关结果：") + text);
+        // 首页控制区沿用既有的 state 属性（QSS #homeControlHint[state="error"]）。
+        if (homeControlHint_->property("state").toString() != (shownTone.isEmpty() ? QStringLiteral("idle") : shownTone)) {
+            homeControlHint_->setProperty("state", shownTone.isEmpty() ? QStringLiteral("idle") : shownTone);
+            homeControlHint_->style()->unpolish(homeControlHint_);
+            homeControlHint_->style()->polish(homeControlHint_);
+        }
+        break;
+    case 1:
+        // 统一走配置页 setFeedback，避免直接改 hint 导致旧语义色滞留。
+        if (proxyProfilesPage_) proxyProfilesPage_->setFeedback(text, shownTone);
+        break;
+    case 4:
+        // 连接页的结论行由 ProxyConnectionsPage 持有，这里只借它多带一句操作结论及其 tone；
+        // 采样状态本身仍由页面 refresh() 负责，两者不互相覆盖。
+        if (proxyConnectionsPage_) proxyConnectionsPage_->setFeedback(text, shownTone);
+        break;
+    case 6:
+        if (!settingsDraftHint_) return;
+        settingsDraftHint_->setText(text);
+        settingsDraftHint_->setToolTip(text);
+        setHintTone(settingsDraftHint_, shownTone);
+        break;
+    default:
+        break;
     }
-    // 连接页的结论行由 ProxyConnectionsPage 持有，这里只借它多带一句操作结论；
-    // 采样状态本身仍由页面 refresh() 负责，两者不互相覆盖。
-    if (page == 4 && proxyConnectionsPage_) proxyConnectionsPage_->setFeedback(text);
 }
-}
+} // namespace mlash

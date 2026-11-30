@@ -68,4 +68,8 @@ QString statusNoticeText(bool ok, const QString& message) {
     return ok ? message : QStringLiteral("操作未完成 · ") + message;
 }
 
+QString feedbackTone(bool ok) {
+    return ok ? QStringLiteral("success") : QStringLiteral("error");
+}
+
 } // namespace mlash

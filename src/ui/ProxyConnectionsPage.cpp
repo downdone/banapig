@@ -281,8 +281,9 @@ void ProxyConnectionsPage::refresh() {
         + (measured.isValid() ? (sampling.isEmpty() && searchError_.isEmpty() ? QString("更新于 ") : QString(" · ")) + measured.toString("HH:mm:ss") : QString())
         + (error.isEmpty() ? QString() : " · " + error)
         + (feedback_.isEmpty() ? QString() : " · " + feedback_));
-    // 失败（采样失败/搜索条件无效）用错误色，其余保持次级文字；不新增颜色字面量。
-    const auto hintTone = !searchError_.isEmpty() || !error.isEmpty() ? QStringLiteral("error") : QString();
+    // 失败（采样失败/搜索条件无效/操作失败）用错误色，操作成功用成功色；其余保持次级文字。
+    const auto hintTone = !searchError_.isEmpty() || !error.isEmpty() ? QStringLiteral("error")
+        : feedbackTone_;
     if (hint_->property("tone").toString() != hintTone) {
         hint_->setProperty("tone", hintTone);
         hint_->style()->unpolish(hint_);
@@ -371,8 +372,10 @@ void ProxyConnectionsPage::syncState() {
     });
 }
 
-void ProxyConnectionsPage::setFeedback(const QString& text) {
+void ProxyConnectionsPage::setFeedback(const QString& text, const QString& tone) {
     feedback_ = text;
+    // 文案与 tone 一起缓存：离开再回来由 refresh() 重放，语义色不随重放丢失。
+    feedbackTone_ = text.isEmpty() ? QString() : tone;
     refresh();
 }
 

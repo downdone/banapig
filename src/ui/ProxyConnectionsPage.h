@@ -36,8 +36,9 @@ public:
     void refresh();
     // 按内核状态刷新统计/动作/空态；不触发模型重建。
     void syncState();
-    // 页面级操作结论（与采样状态并存，不互相覆盖）。
-    void setFeedback(const QString& text);
+    // 页面级操作结论（与采样状态并存，不互相覆盖）。tone 取 ""（中性）/ "success" / "error"，
+    // 着色沿用 QSS 既有 QLabel[cardState][tone] 规则；结论与 tone 一起缓存，refresh() 重放。
+    void setFeedback(const QString& text, const QString& tone = QString());
     // 离开页面时记住滚动位置与选中连接；返回时由 refresh() 恢复。
     void rememberBookmark();
     void flushPreferences();
@@ -84,6 +85,7 @@ private:
     QString returnSelection_;
     QString searchError_;
     QString feedback_;
+    QString feedbackTone_;
 };
 
 } // namespace mlash

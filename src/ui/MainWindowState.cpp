@@ -245,7 +245,13 @@ if (rulesSkeleton_)             rulesSkeleton_->setVisible(loading);
     if (resetSettings_) { resetSettings_->setEnabled(!state.exiting && networkChanges>0); }
     // K8：动作条整体按需出现——没有重启类改动时不留一条空带（原型设置页没有常驻底栏）。
     if (auto* bar=findChild<QWidget*>("settingsActions")) bar->setVisible(settingsTask_=="network"||settingsTask_=="core"||networkChanges>0||!settingsFeedback_.isEmpty()||settingsApplying_);
-    if (settingsDraftHint_) settingsDraftHint_->setText(settingsApplying_?"正在校验并应用…":!settingsFeedback_.isEmpty()?settingsFeedback_:networkChanges>0?QString("有 %1 项未保存的网络设置").arg(networkChanges):QString()); settingsDraftHint_->setToolTip(settingsDraftHint_->text());
+    // page6 的结论行：应用态与「未保存项」是中性说明，只有最近一次应用结论带语义色。
+    // 与实时回执共用 applyPageFeedback，切页回来不会因为缓存重放而退化成中性。
+    const bool hasApplyFeedback = !settingsApplying_ && !settingsFeedback_.isEmpty();
+    applyPageFeedback(6, settingsApplying_ ? QString("正在校验并应用…")
+        : hasApplyFeedback ? settingsFeedback_
+        : networkChanges>0 ? QString("有 %1 项未保存的网络设置").arg(networkChanges) : QString(),
+        hasApplyFeedback ? pageFeedbackTone(6) : QString());
     enable("importGeoData", idle); enable("previewActiveConfig", !state.busy && !state.exiting && !state.activeProfile.isEmpty());
     if (cancelTestAction_) cancelTestAction_->setEnabled(controller_->testingNodes());
     {
@@ -349,17 +355,15 @@ if (nodeList_)     nodeList_->setEnabled(!state.exiting); nodeCards_->setEnabled
     enable("profileUpdatePolicy", valid);
     if (auto* action = findChild<QAction*>("replaceProfileSource")) action->setEnabled(valid && profile->sourceType == "file");
     updateProfileBatchAction();
-    // 页面级反馈（P4.1）：订阅页最近一次更新/激活/批量更新的结论。空串表示没有待说明的结果。
-    if (auto* hint = findChild<QLabel*>("proxyProfileImportHint"); hint && pageFeedback_.size() > 1) {
+    // 页面级反馈（P4.1）：实时回执与缓存重放共用 applyPageFeedback；直接改 hint 会丢掉 tone。
+    if (pageFeedback_.size() > 1) {
         const bool show = route_.view == ViewIds::Profiles && !pageFeedback_[1].isEmpty();
-        if (hint->isVisible() != show) hint->setVisible(show);
-        if (show && hint->text() != pageFeedback_[1]) hint->setText(pageFeedback_[1]);
+        applyPageFeedback(1, show ? pageFeedback_[1] : QString(), show ? pageFeedbackTone(1) : QString());
     }
     // 首页控制区同理：代理总开关/路由方式/节点切换的失败结论。
-    if (homeControlHint_) {
-        const bool show = !pageFeedback_.isEmpty() && !pageFeedback_[0].isEmpty();
-if (homeControlHint_)         homeControlHint_->setVisible(show);
-        if (show && homeControlHint_->text() != pageFeedback_[0]) { homeControlHint_->setText(pageFeedback_[0]); homeControlHint_->setToolTip(pageFeedback_[0]); }
+    if (!pageFeedback_.isEmpty()) {
+        const bool show = !pageFeedback_[0].isEmpty();
+        applyPageFeedback(0, show ? pageFeedback_[0] : QString(), show ? pageFeedbackTone(0) : QString());
     }
     bool hasRecent = false;
     if (const auto* activeProfile = findProfile(state.activeProfile)) for (const auto& value : activeProfile->recentSelections) { const auto pair = value.toObject(); if (pair.value("group").toString() == selectedGroup_ && group.value("all").toArray().contains(pair.value("member"))) hasRecent = true; }

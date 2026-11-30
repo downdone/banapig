@@ -256,10 +256,16 @@ private:
     QToolButton* statusResolve_ = nullptr;
     // 页面级提示：操作结果按 OperationId 落到所属页面，不写全局状态栏（P4.1 反馈路由）。
     void routeOperationFeedback(bool ok, const QString& message, OperationId id);
-    void setPageFeedback(int page, const QString& text);
+    // tone 取 ""（中性）/ "success" / "error"；文案与 tone 一起缓存，切回该页时重放。
+    void setPageFeedback(int page, const QString& text, const QString& tone = QString());
+    // 只渲染、不写缓存：实时回执与缓存重放共用这一处，重放不再绕过页面的 setFeedback。
+    void applyPageFeedback(int page, const QString& text, const QString& tone);
+    QString pageFeedbackTone(int page) const;
     void refreshStatusSegments();
     void showStatusAlarm();
     QStringList pageFeedback_;   // 按页面序号缓存，切回该页时可见
+    // 与 pageFeedback_ 同下标并行；page6 的文案缓存在 settingsFeedback_（见 setPageFeedback）。
+    QStringList pageFeedbackTone_;
     OperationId noticeOperation_ = OperationId::Unspecified;
     QLabel *proxyProfileHint_;
     QComboBox* profilesCombo_;
