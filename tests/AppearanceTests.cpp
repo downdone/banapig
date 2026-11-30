@@ -25,6 +25,7 @@
 #include "ui/ProtocolSettingsDialog.h"
 #include "ui/TrayController.h"
 #include "ui/DetailsDrawer.h"
+#include "ui/ConnectionColumnsPopup.h"
 #include "profile/ProfileStore.h"
 #include "storage/Storage.h"
 #include "MockHttp.h"
@@ -938,10 +939,22 @@ private slots:
         UiTheme::setPreferences("system",120); QCoreApplication::processEvents();
         auto* screen=window.screen(); QVERIFY(screen);
         const QRect available=screen->availableGeometry();
+        // 弹层夹取的同一定义：外框完整落在可用区内，宽度不超过 min(460, 可用宽)。
+        // 460 是 ADR 0024 给弹层的总体宽度预算；具体 token（PopupMaxWidth / ColumnsPopupWidth）更严格。
+        const auto assertClamped=[&](QWidget* popup,const char* what) {
+            QVERIFY2(available.contains(popup->geometry()),
+                     qUtf8Printable(QStringLiteral("%1 越出可用区：%2,%3 %4x%5 / available %6x%7")
+                         .arg(QString::fromUtf8(what)).arg(popup->x()).arg(popup->y())
+                         .arg(popup->width()).arg(popup->height())
+                         .arg(available.width()).arg(available.height())));
+            QVERIFY2(popup->width()<=qMin(460,available.width()),
+                     qUtf8Printable(QStringLiteral("%1 宽度 %2 超过 min(460, available=%3)")
+                         .arg(QString::fromUtf8(what)).arg(popup->width()).arg(available.width())));
+        };
         auto* browse=window.findChild<QToolButton*>("browseGroup"); QVERIFY(browse); QVERIFY(browse->isVisible());
         browse->click();
         auto* picker=window.findChild<QWidget*>("groupPickerPopup"); QVERIFY(picker); QTRY_VERIFY(picker->isVisible());
-        QVERIFY2(available.contains(picker->geometry()),qUtf8Printable(QStringLiteral("策略组弹层越屏：%1,%2 %3x%4").arg(picker->x()).arg(picker->y()).arg(picker->width()).arg(picker->height())));
+        assertClamped(picker,"策略组弹层");
         QVERIFY2(picker->width()<=UiTheme::PopupMaxWidth,"策略组弹层宽度必须受 token 限制");
         picker->close();
         QTRY_VERIFY(!picker->isVisible());
@@ -950,11 +963,22 @@ private slots:
         QTest::qWait(100);
         auto* filterAction=window.findChild<QAction*>("nodeFilterAction"); QVERIFY(filterAction); filterAction->trigger();
         auto* panel=window.findChild<QWidget*>("nodeFilterPopup"); QVERIFY(panel); QTRY_VERIFY(panel->isVisible());
-        QVERIFY2(available.contains(panel->geometry()),qUtf8Printable(QStringLiteral("筛选弹层越屏：%1,%2 %3x%4").arg(panel->x()).arg(panel->y()).arg(panel->width()).arg(panel->height())));
+        assertClamped(panel,"筛选弹层");
         auto* reset=panel->findChild<QPushButton*>("resetNodeFilters"); QVERIFY(reset); QVERIFY(reset->isVisible());
         const QPoint footer=reset->mapTo(panel,QPoint(0,0));
         QVERIFY2(footer.y()+reset->height()<=panel->height(),"筛选弹层页脚动作被裁切");
         QTest::keyClick(panel,Qt::Key_Escape); QTRY_VERIFY(!panel->isVisible());
+        // 连接列弹层用独立宽度 token：它不随内容膨胀，窄屏下仍被壳夹进可用区。
+        // 锚点贴右缘，横向夹取才有意义（右对齐弹层会越过 left 边界）。
+        QWidget columnAnchor; columnAnchor.resize(160,32);
+        columnAnchor.move(available.right()-UiTheme::Spacing2,300); columnAnchor.show();
+        ConnectionColumnsPopup columns(&columnAnchor);
+        columns.setAttribute(Qt::WA_DeleteOnClose,false);
+        columns.addColumn(1,QStringLiteral("网络"),true,false);
+        columns.openBelow(&columnAnchor); QTRY_VERIFY(columns.isVisible());
+        assertClamped(&columns,"连接列弹层");
+        QCOMPARE(columns.width(),UiTheme::ColumnsPopupWidth);
+        columns.close();
         window.hide();
     }
     // 2026-11-30：抽屉的宽/窄两种模式是公式而不是像素巧合：内容区宽 >= 860 取 side，
