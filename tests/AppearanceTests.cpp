@@ -413,7 +413,8 @@ private slots:
         const auto tunnelRoute=[](int view) { return Route{view,kNoCategory,HomeAnchor::Control,-1,WorkspaceArea::Tunnel}; };
         const QList<Case> cases{
             {workspaceRoute(WorkspaceArea::Proxy,WorkspacePage::Run),{"workspaceRun"},true,false},
-            {workspaceRoute(WorkspaceArea::Proxy,WorkspacePage::Members),{"workspaceMembers"},true,false},
+            // 2026-11-30：代理成员页并入运行页——旧 Members 路由点亮「运行」，成员槽只服务隧道。
+            {workspaceRoute(WorkspaceArea::Proxy,WorkspacePage::Members),{"workspaceRun"},true,false},
             {proxyRoute(ViewIds::ProxyProfiles),{"workspaceProfiles"},true,false},
             {proxyRoute(ViewIds::ProxyConnections),{"workspaceConnections"},true,false},
             {proxyRoute(ViewIds::ProxyTests),{"workspaceTests"},true,false},
@@ -440,7 +441,9 @@ private slots:
         }
         // 旧键落点：解析出的路由仍要落到正确的页面项。
         const QList<QPair<QString,QStringList>> legacy{
-            {"view:home@nodes",{"workspaceMembers"}},
+            // 2026-11-30：view:home@nodes 归一化到运行页（节点区在运行页内）；隧道的 @nodes 仍是 Peer。
+            {"view:home@nodes",{"workspaceRun"}},
+            {"view:proxynodes",{"workspaceRun"}},
             {"view:tunnel@nodes",{"workspaceMembers"}},
             {"view:profiles@proxy",{"workspaceProfiles"}},
             {"view:profiles@tunnel",{"workspaceProfiles"}},
@@ -1045,28 +1048,33 @@ private slots:
                      qPrintable(QString("routing y %1 < status bottom %2")
                                     .arg(routing->mapTo(runCard,QPoint()).y()).arg(statusBottom)));
         save(&window,"proxy-no-config");
+        // 2026-11-30：节点信息在运行页内，不再有独立节点页；无配置时运行页给出唯一的导入空态。
         window.navigate(workspaceRoute(WorkspaceArea::Proxy,WorkspacePage::Members));
-        auto* nodesPage=window.findChild<QWidget*>("proxyNodesPage");
-        auto* nodesSetup=nodesPage->findChild<QWidget*>("proxyNodesSetup");
-        auto* nodesSetupAction=nodesSetup->findChild<QPushButton*>("proxyNodesSetupAction");
-        QVERIFY(nodesPage->isVisible()&&!runCard->isVisible()&&nodesSetupAction->isVisible());
-        QTRY_COMPARE(nodesSetup->y(),0);
-        QVERIFY(nodesSetup->height()<nodesPage->height()/2);
-        QCOMPARE(nodesSetupAction->text(),QString("导入配置"));
-        save(&window,"proxy-nodes-no-config");
-        nodesSetupAction->setFocus(Qt::TabFocusReason);
-        QTest::keyClick(nodesSetupAction,Qt::Key_Space);
+        QCoreApplication::processEvents();
+        QCOMPARE(window.currentRoute().view,int(ViewIds::Home));
+        QVERIFY(runCard->isVisible());
+        QVERIFY(!window.findChild<QWidget*>("proxyNodesPage"));
+        QVERIFY(!mlash::test::requireChild<QWidget>(&window,"nodeSection")->isVisible());
+        auto* runEmpty=window.findChild<QWidget*>("prototypeHomeEmpty");
+        QVERIFY(runEmpty&&runEmpty->isVisible());
+        save(&window,"proxy-run-no-config");
+        auto* setupAction=mlash::test::requireChild<QPushButton>(&window,"homeSetupAction");
+        QVERIFY(setupAction->isVisible());
+        QCOMPARE(setupAction->text(),QString("导入配置"));
+        setupAction->setFocus(Qt::TabFocusReason);
+        QTest::keyClick(setupAction,Qt::Key_Space);
         QCOMPARE(window.currentRoute().view,int(ViewIds::Profiles));
         QTRY_VERIFY(mlash::test::requireChild<QLineEdit>(&window,"proxyProfileImportInput")->isVisible());
         window.navigate(workspaceRoute(WorkspaceArea::Proxy,WorkspacePage::Members));
-        QVERIFY(!runCard->isVisible()&&nodesPage->isVisible());
+        QCoreApplication::processEvents();
+        QVERIFY(runCard->isVisible());
         QCOMPARE(window.currentRoute().area,WorkspaceArea::Proxy);
-        // 复核③：节点是独立视图（旧整数 2 仍按首页节点锚点兼容，不再由侧栏使用）。
-        QCOMPARE(window.currentRoute().view,int(ViewIds::ProxyNodes));
+        // 旧成员路由归一化到运行页；旧整数 2（节点入口）同样落到运行页。
+        QCOMPARE(window.currentRoute().view,int(ViewIds::Home));
         QCOMPARE(window.currentRoute().anchor,HomeAnchor::Control);
         window.setPage(2);
         QCOMPARE(window.currentRoute().view,int(ViewIds::Home));
-        QCOMPARE(window.currentRoute().anchor,HomeAnchor::Nodes);
+        QCOMPARE(window.currentRoute().anchor,HomeAnchor::Control);
         // W3：连接/网站测试/日志三个独立页的空态都贴着视口顶部（流量面板改由总览承载）。
         window.navigate(Route{ViewIds::ProxyConnections,kNoCategory,HomeAnchor::Control,-1,WorkspaceArea::Proxy});
         auto* table=window.findChild<QTableView*>("connectionsTable");
@@ -1152,9 +1160,12 @@ private slots:
         // K7：远程和本地使用同一张卡片网格；卡片激活配置，就近菜单进入内容工作区。
         Profile first; first.id=newId(); first.name="订阅甲"; first.sourceType="url"; first.source="https://example.test/a"; first.candidate=newId(); Profile second=first; second.id=newId(); second.name="订阅乙"; const_cast<QVector<Profile>&>(controller.profiles())={first,second}; controller.profilesChanged();
         window.navigate(workspaceRoute(WorkspaceArea::Proxy,WorkspacePage::Members));
-        QVERIFY(nodesSetupAction->isVisible()&&!runCard->isVisible());
-        QCOMPARE(nodesSetupAction->text(),QString("选择配置"));
-        nodesSetupAction->click();
+        QCoreApplication::processEvents();
+        QVERIFY(runCard->isVisible());
+        auto* chooseAction=mlash::test::requireChild<QPushButton>(&window,"homeSetupAction");
+        QVERIFY(chooseAction->isVisible());
+        QCOMPARE(chooseAction->text(),QString("选择配置"));
+        chooseAction->click();
         QCOMPARE(window.currentRoute().view,int(ViewIds::Profiles));
         auto* cards=window.findChild<QListView*>("proxyProfileList"); QVERIFY(cards);
         QTRY_COMPARE(cards->model()->rowCount(),2);

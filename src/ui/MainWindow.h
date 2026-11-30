@@ -26,7 +26,6 @@ namespace mlash {
 // 抽屉组件只在使用它的实现文件中包含完整定义。
 namespace WindowParts { class DetailsDrawer; }
 class TaskWorkspace;
-class ProxyNodesPage;
 class ProxyProfilesPage;
 class TunnelProfilesPage;
 class ProxyConnectionsPage;
@@ -236,7 +235,6 @@ private:
     Route route_;
     QPointer<QWidget> homeScroll_;  // 首页唯一滚动容器，供锚点滚动使用
     QStackedWidget* proxyPages_ = nullptr;
-    ProxyNodesPage* proxyNodesPage_ = nullptr;
     QWidget* homeNodeHost_ = nullptr;
     QPointer<QWidget> nodeSection_;
     WebsiteTestsPage* websitePage_;

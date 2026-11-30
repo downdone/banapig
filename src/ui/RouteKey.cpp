@@ -45,6 +45,14 @@ QString routeKey(const Route& route) {
         if (canonical.area==WorkspaceArea::Tunnel) { canonical.view=ViewIds::TunnelProfiles; canonical.anchor=HomeAnchor::Control; }
         else if (canonical.area==WorkspaceArea::Proxy) { canonical.view=ViewIds::ProxyProfiles; canonical.anchor=HomeAnchor::Control; }
     }
+    // 2026-11-30：ProxyNodes 退役为旧键别名——节点信息归运行页，键不再产出 view:proxynodes。
+    if (canonical.view==ViewIds::ProxyNodes) {
+        canonical.view=ViewIds::Home;
+        canonical.anchor=HomeAnchor::Control;
+        canonical.area=WorkspaceArea::Proxy;
+    }
+    // 代理运行页是单一屏幕：Home 不再用锚点编码（旧 view:home@nodes 读取时归一化到运行页）。
+    if (canonical.view==ViewIds::Home) canonical.anchor=HomeAnchor::Control;
     if (!isRoutableView(canonical)) return {};
     if (canonical.view == ViewIds::Settings && canonical.category != kNoCategory) {
         const auto key = settingsKey(canonical.category);
@@ -89,21 +97,25 @@ std::optional<Route> routeFromKey(QStringView key) {
                 return Route{ViewIds::TunnelProfiles, kNoCategory, HomeAnchor::Control, -1, WorkspaceArea::Tunnel};
             return Route{ViewIds::ProxyProfiles, kNoCategory, HomeAnchor::Control, -1, WorkspaceArea::Proxy};
         }
+        // 2026-11-30：view:proxynodes 退役为旧键别名——节点信息归运行页，不再有独立节点页。
+        if (rest == QStringLiteral("proxynodes"))
+            return Route{ViewIds::Home, kNoCategory, HomeAnchor::Control, -1, WorkspaceArea::Proxy};
         // W3：Data 退役，旧键 view:data 按区域映射到新页（traffic→Overview 由 W4 完成图表）：
-        // 无后缀→总览；@proxy→代理日志；@tunnel→隧道日志；@nodes→节点页（旧锚点语义）。
+        // 无后缀→总览；@proxy→代理日志；@tunnel→隧道日志；@nodes→运行页（节点区在运行页内）。
         if (view == ViewIds::Data) {
             if (route.area == WorkspaceArea::Tunnel) return Route{ViewIds::TunnelLogs, kNoCategory, HomeAnchor::Control, -1, WorkspaceArea::Tunnel};
             if (route.area == WorkspaceArea::Proxy) return Route{ViewIds::ProxyLogs, kNoCategory, HomeAnchor::Control, -1, WorkspaceArea::Proxy};
-            if (anchor == HomeAnchor::Nodes) return Route{ViewIds::ProxyNodes, kNoCategory, HomeAnchor::Control, -1, WorkspaceArea::Proxy};
+            if (anchor == HomeAnchor::Nodes) return Route{ViewIds::Home, kNoCategory, HomeAnchor::Control, -1, WorkspaceArea::Proxy};
             return Route{ViewIds::Overview};
         }
         route.view = view;
         route.anchor = anchor;
         // Home 始终属于代理工作区；旧键 "view:home" / "view:home@nodes" 兼容读取。
-        if (route.view == ViewIds::Home && route.area == WorkspaceArea::Global) route.area = WorkspaceArea::Proxy;
+        // 代理运行页已包含节点区：Home 的锚点归一化为控制区（单一屏幕，不留可导航空页）。
+        if (route.view == ViewIds::Home) { route.area = WorkspaceArea::Proxy; route.anchor = HomeAnchor::Control; }
         if (route.view == ViewIds::Tunnel && route.area == WorkspaceArea::Global) route.area = WorkspaceArea::Tunnel;
         // 工作区独立页：视图本身已隐含区域，无后缀时按视图恢复。
-        const bool proxyView = route.view==ViewIds::ProxyNodes || route.view==ViewIds::ProxyProfiles ||
+        const bool proxyView = route.view==ViewIds::ProxyProfiles ||
             route.view==ViewIds::ProxyConnections || route.view==ViewIds::ProxyTests || route.view==ViewIds::ProxyLogs;
         const bool tunnelView = route.view==ViewIds::TunnelPeers || route.view==ViewIds::TunnelProfiles || route.view==ViewIds::TunnelLogs;
         if (proxyView && route.area == WorkspaceArea::Global) route.area = WorkspaceArea::Proxy;

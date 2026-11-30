@@ -20,11 +20,13 @@ const char* viewName(int view) {
 
 Route workspaceRoute(WorkspaceArea area, WorkspacePage page) {
     if (area==WorkspaceArea::Global) return Route{ViewIds::Overview};
-    // 复核③：成员页（节点 / Peer）是独立视图，不再借 Home / Tunnel 的锚点表达。
-    if (page==WorkspacePage::Members)
-        return area==WorkspaceArea::Tunnel
-            ? Route{ViewIds::TunnelPeers,kNoCategory,HomeAnchor::Control,-1,WorkspaceArea::Tunnel}
-            : Route{ViewIds::ProxyNodes,kNoCategory,HomeAnchor::Control,-1,WorkspaceArea::Proxy};
+    // 2026-11-30：代理的节点列表/搜索/筛选/测速/选择回到运行页内，不再是独立成员页；
+    // 成员页只剩隧道侧（Peer 有独立页，Peer 表在运行页与 Peer 页之间共用）。
+    if (page==WorkspacePage::Members) {
+        if (area==WorkspaceArea::Tunnel)
+            return Route{ViewIds::TunnelPeers,kNoCategory,HomeAnchor::Control,-1,WorkspaceArea::Tunnel};
+        return Route{ViewIds::Home,kNoCategory,HomeAnchor::Control,-1,WorkspaceArea::Proxy};
+    }
     Route target{area==WorkspaceArea::Proxy?ViewIds::Home:ViewIds::Tunnel};
     target.area=area;
     if (page==WorkspacePage::Traffic) {
@@ -39,7 +41,9 @@ Route workspaceRoute(WorkspaceArea area, WorkspacePage page) {
 }
 
 WorkspacePage workspacePage(const Route& route) {
-    if (route.view==ViewIds::ProxyNodes || route.view==ViewIds::TunnelPeers) return WorkspacePage::Members;
+    // 代理节点视图退役后归一到运行页：Home 的任何锚点与旧视图号都按运行页处理。
+    if (route.view==ViewIds::Home || route.view==ViewIds::ProxyNodes) return WorkspacePage::Run;
+    if (route.view==ViewIds::TunnelPeers) return WorkspacePage::Members;
     if (route.view==ViewIds::ProxyLogs || route.view==ViewIds::TunnelLogs) return WorkspacePage::Logs;
     return route.anchor==HomeAnchor::Nodes?WorkspacePage::Members:WorkspacePage::Run;
 }
@@ -50,7 +54,6 @@ QString workspaceTitle(const Route& route) {
     const QString name=tunnel?"隧道":"代理";
     const auto label=[&] {
         switch (route.view) {
-        case ViewIds::ProxyNodes: return QString("节点");
         case ViewIds::ProxyProfiles: return QString("代理配置");
         case ViewIds::ProxyConnections: return QString("连接");
         case ViewIds::ProxyTests: return QString("网站测试");
@@ -60,7 +63,8 @@ QString workspaceTitle(const Route& route) {
         case ViewIds::TunnelLogs: return QString("日志");
         default: break;
         }
-        if (route.anchor==HomeAnchor::Nodes) return tunnel?QString("Peer"):QString("节点");
+        // 代理运行页已包含节点区：Home 的任何锚点都显示为「运行」。
+        if (route.anchor==HomeAnchor::Nodes) return tunnel?QString("Peer"):QString("运行");
         return QString("运行");
     }();
     return name+" / "+label;
@@ -68,10 +72,9 @@ QString workspaceTitle(const Route& route) {
 
 Route fromLegacyPage(int page) {
     const auto target = ViewIds::fromLegacy(page);
-    // 旧编号 2 是「首页节点列表」，落到节点锚点而不是控制区。
-    const auto anchor = page == 2 ? HomeAnchor::Nodes : HomeAnchor::Control;
-    // W3：旧编号 4/5/7 分别落到连接/日志/网站测试三个独立页；页签字段不再使用（-1）。
-    Route route{target.view, target.category, anchor, -1};
+    // 旧编号 2 曾是「首页节点列表」；节点区回到运行页后，旧整数入口统一落到运行页
+    // （不再借 Home@Nodes 锚点表达一个不存在的独立屏幕）。
+    Route route{target.view, target.category, HomeAnchor::Control, -1};
     // 旧入口的「首页」统一指代理工作区（首页视图 = 代理区的运行页）；数据视图保持退役。
     // 这样 0/2 与托盘、热键、启动页的「节点」入口落到同一区域，不再出现 Home@Global 的第三套落点。
     if (route.view==ViewIds::Home) route.area=WorkspaceArea::Proxy;
@@ -85,7 +88,8 @@ Route fromLegacyPage(int page) {
 bool isRoutableView(const Route& route) {
     if (route.area!=WorkspaceArea::Global && route.area!=WorkspaceArea::Proxy && route.area!=WorkspaceArea::Tunnel) return false;
     // 工作区独立页（W1/W3）：代理页只在代理/全局，隧道页只在隧道/全局。
-    const bool proxyPage = route.view==ViewIds::Home || route.view==ViewIds::ProxyNodes ||
+    // ProxyNodes 已退役：节点信息归运行页，视图号不再可路由（旧键由 RouteKey 归一化）。
+    const bool proxyPage = route.view==ViewIds::Home ||
         route.view==ViewIds::ProxyProfiles || route.view==ViewIds::ProxyConnections || route.view==ViewIds::ProxyTests ||
         route.view==ViewIds::ProxyLogs;
     const bool tunnelPage = route.view==ViewIds::Tunnel || route.view==ViewIds::TunnelPeers ||
@@ -98,7 +102,7 @@ bool isRoutableView(const Route& route) {
     // Data 已退役：不再可路由（旧键由 routeFromKey 映射到新页）。
     const bool known = route.view == ViewIds::Rules
         || route.view == ViewIds::Settings || route.view==ViewIds::Overview
-        || route.view==ViewIds::ProxyNodes || route.view==ViewIds::ProxyProfiles || route.view==ViewIds::ProxyConnections
+        || route.view==ViewIds::ProxyProfiles || route.view==ViewIds::ProxyConnections
         || route.view==ViewIds::ProxyTests || route.view==ViewIds::ProxyLogs || route.view==ViewIds::TunnelPeers
         || route.view==ViewIds::TunnelProfiles || route.view==ViewIds::TunnelLogs;
     if (!known) return false;

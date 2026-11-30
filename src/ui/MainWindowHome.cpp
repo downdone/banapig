@@ -6,7 +6,6 @@
 #include "HomeMetricsView.h"
 #include "NodePresentation.h"
 #include "ProxySwitch.h"
-#include "ProxyNodesPage.h"
 #include "StatusSentence.h"
 #include "UiIcons.h"
 #include "UiTheme.h"
@@ -284,7 +283,7 @@ QWidget* MainWindow::homePage() {
     homeControlHint_->setAccessibleName("代理开关与切换结果"); homeControlHint_->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
     homeControlHint_->hide(); layout->addWidget(homeControlHint_);
 
-    // 运行页下方提供同一份策略组和节点视图，切页时节点页接管它。
+    // 运行页下方承载策略组与节点视图（2026-11-30：节点信息回到运行页，不再有独立节点页）。
     homeNodeHost_=new QWidget;
     auto* nodeLayout=new QVBoxLayout(homeNodeHost_);
     nodeLayout->setContentsMargins(0,0,0,0);
@@ -328,15 +327,11 @@ void MainWindow::updateHome() {
     const bool hasActive=!current.activeProfile.isEmpty();
     const bool scoped=route_.area==WorkspaceArea::Proxy;
     const bool dual=hasTunnelSection(*controller_);
-    // 复核③：节点是独立页面。节点区按路由在「首页运行页」与「节点页」之间迁移，
-    // 运行页本身不再维护节点子栈（旧 Home@Nodes 键兼容并复用同一份节点区）。
-    const bool nodesPage=route_.view==ViewIds::ProxyNodes;
-    const auto noProfiles=controller_->profiles().isEmpty();
-    if (nodesPage) proxyNodesPage_->attachNodes(nodeSection_);
-    else if (route_.view==ViewIds::Home && nodeSection_->parentWidget()!=homeNodeHost_)
+    // 2026-11-30：节点信息回到运行页，节点区固定挂在运行页内（不再有独立节点页可接管）。
+    // 旧 Home@Nodes 键仍按运行页处理；节点区的可见性只由「是否有生效配置」决定。
+    if (route_.view==ViewIds::Home && nodeSection_->parentWidget()!=homeNodeHost_)
         homeNodeHost_->layout()->addWidget(nodeSection_);
     nodeSection_->setVisible(hasActive);
-    proxyNodesPage_->setAvailability(hasActive,!noProfiles,!current.busy&&!current.exiting&&(!noProfiles||!current.readOnly));
     if (route_.view==ViewIds::Home) {
         homeNodeHost_->setVisible(hasActive);
         legacyTunnelHome_->setVisible(!scoped&&dual);

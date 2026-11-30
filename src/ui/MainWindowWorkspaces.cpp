@@ -4,7 +4,6 @@
 #include "ImportDialog.h"
 #include "OverviewProjection.h"
 #include "OverviewTrafficPanel.h"
-#include "ProxyNodesPage.h"
 #include "StatusShape.h"
 #include "ViewIds.h"
 #include "WindowUiFactories.h"
@@ -369,11 +368,14 @@ void MainWindow::updateWorkspaceNavigation() {
     workspaceGroupTitle_->setToolTip(caption);
     workspaceGroupTitle_->setAccessibleName(caption);
     // 页面项：可见性、文案、图标、选中与 tooltip 全部由「当前区域 + 固定槽位」派生。
+    // 2026-11-30：代理运行页是代理工作区唯一的节点屏幕；旧 Home@Nodes 兼容路由仍可能带
+    // Nodes 锚点，但侧栏只有「运行」一项可点亮（成员槽只属于隧道，代理不渲染）。
+    const int activeSlot=workspaceActive&&route_.view==ViewIds::Home?0:highlight.page;
     for (int slot=0;slot<int(workspacePages_.size());++slot) {
         auto* button=workspacePages_[slot];
         button->setVisible(workspacePageVisible(area,slot));
         const auto label=workspacePageLabel(area,slot);
-        const bool active=workspaceActive&&highlight.page==slot;
+        const bool active=workspaceActive&&activeSlot==slot;
         if (button->text()!=label) button->setText(label);
         button->setAccessibleName(label);
         // 折叠态看不到组标题，tooltip 必须带区名才能区分同名的「运行 / 配置 / 日志」。
@@ -385,13 +387,10 @@ void MainWindow::updateWorkspaceNavigation() {
 }
 
 void MainWindow::updateWorkspacePage() {
-    // 复核③：节点与 Peer 是独立页面。节点区与 Peer 表随路由迁移到各自页面，
-    // 运行页与独立页共用同一份控件（不复制实现）；旧锚点键仍可看到同一份内容。
-    if (nodeSection_ && homeNodeHost_ && proxyNodesPage_) {
-        if (route_.view==ViewIds::ProxyNodes) proxyNodesPage_->attachNodes(nodeSection_);
-        else if (route_.view==ViewIds::Home && nodeSection_->parentWidget()!=homeNodeHost_)
-            homeNodeHost_->layout()->addWidget(nodeSection_);
-    }
+    // 2026-11-30：代理节点信息回到运行页，节点区固定留在首页（由 homePage 构造时挂载）；
+    // Peer 表仍按路由在「隧道运行页」与「Peer 页」之间共用同一份控件（不复制实现）。
+    if (nodeSection_ && homeNodeHost_ && nodeSection_->parentWidget()!=homeNodeHost_)
+        homeNodeHost_->layout()->addWidget(nodeSection_);
     auto* tunnelBody=tunnelScroll_?tunnelScroll_->widget():nullptr;
     // 表可能在 Peer 页上，必须以窗口为根查找，否则迁移一次后就再也找不到。
     auto* peers=findChild<QTableWidget*>("workspaceTunnelPeers");
