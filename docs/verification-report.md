@@ -3604,3 +3604,12 @@ Windows 10/11 干净部署、真实代理/PAC 与冲突恢复、强杀恢复、�
 - 性能：window_build 1252 ms，smoke 峰值私有内存 37.8 MiB。
 - 收尾批：总览代理错误源、Drawer token、OperationClaim 集成用例、增量删行/换序、真实重测、2 参拒绝归属、解引用棘轮 328。
 - 已知非阻断：TunnelPeers 占位基线、页级回执中性 tone、MainWindowWorkspaces 单文件行数棘轮、其余旧命令 2 参 Unspecified。
+
+
+### 最终验收更新（2026-11-30，最终树）
+
+- 全量 CTest：**118/118 通过**（548.28 s）。
+- container_binding：**0 findings / 0 占位基线**（TunnelPeers 已改为真实页面类型）。
+- 便携包：dist/Mlash-1.23.0-windows-x64-portable.zip，sha256 $sha；smoke exit=0，17 张截图刷新。
+- 收尾完成：总览代理错误源、Drawer token、回执集成用例、增量删行/换序、真实重测、2 参拒绝归属、解引用棘轮 328、Peers 页面类型。
+- 性能：window_build 1252 ms，smoke 峰值 37.8 MiB。
