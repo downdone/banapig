@@ -4692,6 +4692,65 @@ private slots:
         // 5. 告警段与最近操作段互不覆盖：注入告警后，跨页结果仍然在「最近操作」段。
         QSignalSpy exited(&controller,&AppController::exitReady); controller.requestExit(); QTRY_COMPARE(exited.size(),1);
     }
+    // 页级回执 tone 贯通（页1）：失败/成功都能从结果行读出语义色，且切页后由缓存重放，
+    // 不是重放一次就把错误/成功色退化成中性（旧 setPageFeedback 只带文案，重放直接 setText）。
+    void pageFeedbackKeepsToneAcrossPages() {
+        QTemporaryDir data; AppController controller(data.path(),true);
+        QSignalSpy initialized(&controller,&AppController::initialized); controller.initialize(); QTRY_COMPARE(initialized.size(),1);
+        MainWindow window(&controller); window.resize(940,640); window.show();
+        window.setPage(1); QCoreApplication::processEvents();
+        auto* hint=mlash::test::requireChild<QLabel>(&window,"proxyProfileImportHint");
+        // 1. 订阅更新失败：结果行必须是错误色，而不是中性文字。
+        controller.operationFinished(false,"订阅源返回 404",OperationId::ProfileUpdate);
+        QCoreApplication::processEvents();
+        QVERIFY(hint->isVisible());
+        QVERIFY2(hint->text().contains("404"),qUtf8Printable(hint->text()));
+        QCOMPARE(hint->property("tone").toString(),QString("error"));
+        // 2. 成功回执同样是可辨的成功色，不能清空、也不能沿用上一次的错误色。
+        controller.operationFinished(true,"操作完成",OperationId::ProfileUpdate);
+        QCoreApplication::processEvents();
+        QVERIFY(hint->isVisible());
+        QCOMPARE(hint->property("tone").toString(),QString("success"));
+        // 3. 切走再切回：文案与 tone 一起从缓存重放。
+        controller.operationFinished(false,"订阅已在其他窗口删除",OperationId::ProfileUpdate);
+        QCoreApplication::processEvents();
+        window.setPage(5); QCoreApplication::processEvents();
+        QTRY_VERIFY(!hint->isVisible());
+        window.setPage(1); QCoreApplication::processEvents();
+        QVERIFY(hint->isVisible());
+        QVERIFY2(hint->text().contains("其他窗口删除"),qUtf8Printable(hint->text()));
+        QCOMPARE(hint->property("tone").toString(),QString("error"));
+        QSignalSpy exited(&controller,&AppController::exitReady); controller.requestExit(); QTRY_COMPARE(exited.size(),1);
+    }
+    // 页级回执 tone 贯通（页6）：设置应用结论落在 settingsDraftHint，失败/成功可辨，
+    // 且切换页面后仍由同一份缓存重放；「正在应用」「未保存项」这类说明保持中性。
+    void settingsApplyFeedbackKeepsTone() {
+        QTemporaryDir data; AppController controller(data.path(),true);
+        QSignalSpy initialized(&controller,&AppController::initialized); controller.initialize(); QTRY_COMPARE(initialized.size(),1);
+        MainWindow window(&controller); window.resize(940,640); window.show();
+        window.setPage(6); QCoreApplication::processEvents();
+        // 打开网络设置任务：动作条（结论行的父级）只在设置任务内可见。
+        mlash::test::requireChild<QPushButton>(&window,"settingsNetworkRow")->click();
+        QCoreApplication::processEvents();
+        auto* hint=mlash::test::requireChild<QLabel>(&window,"settingsDraftHint");
+        QVERIFY2(hint->property("cardState").toBool(),"设置条必须声明 cardState 才能复用 QSS 的 tone 规则");
+        controller.operationFinished(false,"端口 7890 已被占用",OperationId::SettingsApply);
+        QCoreApplication::processEvents();
+        QVERIFY2(hint->isVisible(),"网络设置任务里失败结论必须可见");
+        QVERIFY2(hint->text().contains("占用"),qUtf8Printable(hint->text()));
+        QCOMPARE(hint->property("tone").toString(),QString("error"));
+        // 切页再回来：文案与 tone 一起重放；失败结论不被 3s 计时器清除。
+        window.setPage(0); QCoreApplication::processEvents();
+        window.setPage(6); QCoreApplication::processEvents();
+        QVERIFY2(hint->text().contains("占用"),qUtf8Printable(hint->text()));
+        QCOMPARE(hint->property("tone").toString(),QString("error"));
+        // 成功回执可辨为成功色，而不是沿用上一次的错误色。
+        controller.operationFinished(true,"设置已应用",OperationId::SettingsApply);
+        QCoreApplication::processEvents();
+        QVERIFY2(hint->text().contains("设置已应用"),qUtf8Printable(hint->text()));
+        QCOMPARE(hint->property("tone").toString(),QString("success"));
+        QSignalSpy exited(&controller,&AppController::exitReady); controller.requestExit(); QTRY_COMPARE(exited.size(),1);
+    }
     // 归属表本身是纯函数，逐条钉住，避免以后把页面级结果悄悄挪回状态栏。
     void feedbackTargetsStayExplicit() {
         using namespace mlash;

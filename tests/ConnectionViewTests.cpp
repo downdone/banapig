@@ -95,6 +95,36 @@ private slots:
         QVERIFY(!detailDrawer || !detailDrawer->isVisible());
         QCOMPARE(platform->writes,0);
     }
+    // 页级回执 tone 贯通（页4）：断开/关闭连接的结论与采样状态共用一条 hint。
+    // 失败必须错误色、成功必须成功色，切页后由页面缓存重放而不能退化成中性。
+    void connectionFeedbackKeepsToneAcrossPages() {
+        QTemporaryDir root; auto platform=std::make_shared<ViewPlatform>();
+        AppController c(root.path(),true,nullptr,platform); QSignalSpy init(&c,&AppController::initialized); c.initialize(); QTRY_COMPARE(init.size(),1);
+        MockHttp server; QVERIFY(listenIsolated(server));
+        server.handler=[&](const QByteArray& request) {
+            if (request.startsWith("GET /connections ")) return HttpResponse{200,QJsonDocument(QJsonObject{{"connections",QJsonArray{}},{"uploadTotal",0},{"downloadTotal",0}}).toJson()};
+            return HttpResponse{200,QByteArray("{\"proxies\":{}}")};
+        };
+        c.findChild<MihomoClient*>()->configure(server.serverPort(),"fixture");
+        auto& state=const_cast<AppState&>(c.state()); state.ready=true; state.core=CoreState::Running;
+        MainWindow window(&c); window.resize(850,540); window.show(); window.setPage(4);
+        QTRY_VERIFY(c.connectionsCurrent());
+        auto* hint=mlash::test::requireChild<QLabel>(&window,"connectionSamplingStatus");
+        c.operationFinished(false,"连接已离开当前快照，请重新选择",OperationId::ConnectionClose);
+        QCoreApplication::processEvents();
+        QVERIFY2(hint->text().contains("重新选择"),qUtf8Printable(hint->text()));
+        QCOMPARE(hint->property("tone").toString(),QString("error"));
+        c.operationFinished(true,"连接已关闭",OperationId::ConnectionClose);
+        QCoreApplication::processEvents();
+        QVERIFY2(hint->text().contains("连接已关闭"),qUtf8Printable(hint->text()));
+        QCOMPARE(hint->property("tone").toString(),QString("success"));
+        // 离开再回来：页面 refresh() 用同一份缓存重放结论，tone 不退化。
+        window.setPage(0); QCoreApplication::processEvents();
+        window.setPage(4); QCoreApplication::processEvents();
+        QVERIFY2(hint->text().contains("连接已关闭"),qUtf8Printable(hint->text()));
+        QCOMPARE(hint->property("tone").toString(),QString("success"));
+        QCOMPARE(platform->writes,0); window.hide();
+    }
     void logCommandsHaveOneVisibleEntryAndCopySelection() {
         QTemporaryDir root; auto platform=std::make_shared<ViewPlatform>(); AppController c(root.path(),true,nullptr,platform);
         QSignalSpy initialized(&c,&AppController::initialized); c.initialize(); QTRY_COMPARE(initialized.size(),1);
