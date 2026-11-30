@@ -286,14 +286,12 @@ MainWindow::MainWindow(AppController* controller, QWidget* parent) : QMainWindow
     auto* tunnelPageWidget = tunnelPage(); bindContainer(tunnelPageWidget, ContainerIds::Tunnel);
     pages_->addWidget(tunnelPageWidget);               // ViewIds::Tunnel
     // W3 + 2026-11-30：数据页退役、节点区回到运行页；页序必须与视图号一致。
-    for (int view=ViewIds::ProxyNodes; view<=ViewIds::TunnelLogs; ++view) {
+    // ProxyNodes 退役后视图号只保留不可路由空槽（旧键与旧整数入口都已归一化到运行页），
+    // 不再进入下面的页面构造分支。
+    pages_->addWidget(new QWidget);                     // ViewIds::ProxyNodes（退役空槽）
+    for (int view=ViewIds::ProxyProfiles; view<=ViewIds::TunnelLogs; ++view) {
         QWidget* slot=nullptr;
         switch (view) {
-        case ViewIds::ProxyNodes:
-            // 退役视图号：节点信息在运行页内。保留空槽以维持「视图号 = 页栈下标」，
-            // 该槽不可达（旧键与旧整数入口都已归一化到运行页）。
-            slot=new QWidget;
-            break;
         case ViewIds::ProxyProfiles: {
             // 规范容器 + 旧键别名（view:profiles）绑定同一个页面实体：旧键仍可按名寻址。
             auto* page=proxyProfilesPage();
@@ -320,8 +318,6 @@ MainWindow::MainWindow(AppController* controller, QWidget* parent) : QMainWindow
         default: slot=new QWidget; slot->setObjectName(QStringLiteral("pagePlaceholder%1").arg(view)); break;
         }
         switch (view) {
-        // ProxyNodes 已退役：视图号只保留空槽，不再绑定容器（见 container_taxonomy）。
-        case ViewIds::ProxyNodes: break;
         // ProxyProfiles 已在构造分支里连同旧键别名一起绑定。
         case ViewIds::ProxyProfiles: break;
         case ViewIds::ProxyConnections: ui::bindContainer(slot, ContainerIds::ProxyConnections); break;

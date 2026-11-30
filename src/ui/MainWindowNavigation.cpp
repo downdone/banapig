@@ -80,8 +80,9 @@ namespace {
 // 返回 -1 表示该视图没有对应页面项（影子 Profiles、已退役 Data、全局页面）。
 int sidebarPageSlot(const Route& route) {
     switch (route.view) {
-    case ViewIds::Home: return route.anchor==HomeAnchor::Nodes?1:0;
-    case ViewIds::ProxyNodes: return 1;
+    // 2026-11-30：节点区回到代理运行页，代理侧栏只有「运行」一项（成员槽只属于隧道）；
+    // 旧 Home@Nodes 锚点仅用于读取旧键，不改变高亮槽位。
+    case ViewIds::Home: return 0;
     case ViewIds::ProxyProfiles: return 2;
     case ViewIds::ProxyConnections: return 3;
     case ViewIds::ProxyTests: return 4;
@@ -190,7 +191,7 @@ void MainWindow::navigate(Route route) {
     // W3：工作区独立页自身隐含区域；无后缀的 Route{ProxyConnections} 等按视图补全，
     // 与 routeFromKey 的归一化保持同一条规则（否则高亮会落到「总览」）。
     if (route.area == WorkspaceArea::Global) {
-        const bool proxyView = route.view==ViewIds::ProxyNodes || route.view==ViewIds::ProxyProfiles
+        const bool proxyView = route.view==ViewIds::ProxyProfiles
             || route.view==ViewIds::ProxyConnections || route.view==ViewIds::ProxyTests || route.view==ViewIds::ProxyLogs;
         const bool tunnelView = route.view==ViewIds::TunnelPeers || route.view==ViewIds::TunnelProfiles || route.view==ViewIds::TunnelLogs;
         if (proxyView) route.area = WorkspaceArea::Proxy;
@@ -305,15 +306,9 @@ QWidget* MainWindow::showTool(const QString& tool, const QString& objectKey, con
 void MainWindow::setPage(int index) { navigate(fromLegacyPage(index)); }
 Route MainWindow::currentRoute() const { return route_; }
 void MainWindow::applyHomeAnchor(HomeAnchor anchor) {
-    if (route_.area==WorkspaceArea::Proxy || anchor != HomeAnchor::Nodes || !homeScroll_ || !nodeSection_) return;
-    // 代理工作区的节点入口由 area 选择专用节点页（proxyNodesPage），不滚动 legacy 首页；
-// 这里只服务 Home@Global 这一遗留形态：把首页滚动视图带到节点区首行。
-    // 布局尚未完成时 ensureWidgetVisible 会算错位置，所以等一轮事件循环。
-    const auto scroll = qobject_cast<QScrollArea*>(homeScroll_.data());
-    const QPointer<QWidget> section = nodeSection_;
-    QTimer::singleShot(0, this, [scroll, section] {
-        if (scroll && section && scroll->isAncestorOf(section)) scroll->ensureWidgetVisible(section, 0, 0);
-    });
+    // 2026-11-30：代理节点区回到运行页，Home@Nodes 只是旧键读取形态（Route 侧已归一化为
+    // Control），运行页是单一屏幕，不再需要按锚点滚动。保留入口以维持 PageServices 契约。
+    Q_UNUSED(anchor)
 }
 void MainWindow::showOutboundDiagnostics() { showTool("outbound",{},[this] { outboundDialog_=new OutboundDialog(controller_,this); return outboundDialog_.data(); }); }
 TaskWorkspace* MainWindow::taskWorkspace() {

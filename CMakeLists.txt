@@ -136,7 +136,6 @@ add_library(mlash_ui STATIC src/ui/LinkHelpers.h src/ui/LinkHelpers.cpp src/ui/P
     src/ui/CoreUpdateDialog.h src/ui/CoreUpdateDialog.cpp
     src/ui/MainWindowWireGuard.cpp
     src/ui/MainWindowWorkspaces.cpp
-    src/ui/ProxyNodesPage.h src/ui/ProxyNodesPage.cpp
     src/ui/AppUpdateDialog.h src/ui/AppUpdateDialog.cpp
     src/ui/RemoteBackupDialog.h src/ui/RemoteBackupDialog.cpp
     src/ui/GeoDataDialog.h src/ui/GeoDataDialog.cpp
