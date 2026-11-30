@@ -3622,3 +3622,12 @@ Windows 10/11 干净部署、真实代理/PAC 与冲突恢复、强杀恢复、�
 - 16 处「已有 OperationScope 却 2 参早退」改 refuse/report，回执按归属投递；全局快捷键/托盘语义保持不变。
 - 抽屉 860 断点与弹层夹取几何断言、`ProxyNodesPage` 死代码清理。
 - 全量结果见下节。
+
+
+### 收尾最终验收（2026-11-30，最终树）
+
+- 代理工作区侧栏 5 项（运行/代理配置/连接/网站测试/日志），节点信息归入运行页；隧道 4 项（Peer 保留）。
+- 回执 tone 贯通、16 处 scope 绕过修复、抽屉/弹层几何断言、ProxyNodesPage 死代码与 QSS 死选择器清理、启动页下拉移除“节点”。
+- 全量 CTest：118/118 通过（517.87 s）；工作树干净。
+- 便携包：dist/Mlash-1.23.0-windows-x64-portable.zip，sha256 `82dc345dc0652b65ef61221a119386bff200966711590d398cc7e2e110d03cb6`；smoke exit=0，17 张截图刷新。
+- 复核遗留：updateConnectionView 拒绝归属仍为 SettingsApply→设置页（连接页发起场景待定）；页 6 回执 3s 清除无计时断言。
