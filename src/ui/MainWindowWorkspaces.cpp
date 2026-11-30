@@ -224,11 +224,13 @@ QString areaCaption(WorkspaceArea area) { return area==WorkspaceArea::Tunnel?QSt
 
 // 工作区页面槽位（§10.1 固定位置）：运行(0) / 成员(1) / 配置(2) / 连接(3) / 测试(4) / 日志(5)。
 // 隧道工作区没有连接与测试，但日志仍占末位槽 5；切回代理时六项顺序不重排。
+// 2026-11-30：代理工作区不再有「节点与组」入口——节点列表/搜索/筛选/测速/选择已回到运行页，
+// 因此成员槽 1 只服务隧道工作区的 Peer 页；代理侧栏渲染为五项（运行/代理配置/连接/网站测试/日志）。
 QString workspacePageLabel(WorkspaceArea area,int slot) {
     const bool tunnel=area==WorkspaceArea::Tunnel;
     switch (slot) {
     case 0: return QStringLiteral("运行");
-    case 1: return tunnel?QStringLiteral("Peer"):QStringLiteral("节点与组");
+    case 1: return QStringLiteral("Peer");
     case 2: return tunnel?QStringLiteral("隧道配置"):QStringLiteral("代理配置");
     case 3: return QStringLiteral("连接");
     case 4: return QStringLiteral("网站测试");
@@ -248,6 +250,8 @@ Glyph workspacePageGlyph(WorkspaceArea area,int slot) {
 }
 
 bool workspacePageVisible(WorkspaceArea area,int slot) {
+    // 成员槽 1（Peer）只属于隧道工作区：代理的节点信息就在运行页内，不再单列为入口。
+    if (slot==1) return area==WorkspaceArea::Tunnel;
     // 隧道工作区没有「连接 / 网站测试」两种能力：直接不渲染，而不是渲染成禁用项。
     return area==WorkspaceArea::Proxy || (slot!=3 && slot!=4);
 }
@@ -311,7 +315,7 @@ QWidget* MainWindow::workspaceNavigation() {
     static_cast<WorkspaceChoice*>(workspaceChoices_[0])->setPeer(static_cast<WorkspaceChoice*>(workspaceChoices_[1]),true);
     static_cast<WorkspaceChoice*>(workspaceChoices_[1])->setPeer(static_cast<WorkspaceChoice*>(workspaceChoices_[0]),false);
     layout->addWidget(workspaceSelector_);
-    // 页面项按区渲染：代理六项、隧道四项，槽位固定；点击直达对应视图。
+    // 页面项按区渲染：代理五项、隧道四项，槽位固定；点击直达对应视图。
     // 数据类页面（连接 / 测试 / 日志）自此各有独立视图，侧栏不再有旧的四链接数组。
     const std::array names{"workspaceRun","workspaceMembers","workspaceProfiles",
                            "workspaceConnections","workspaceTests","workspaceLogs"};

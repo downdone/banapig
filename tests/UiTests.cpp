@@ -1690,10 +1690,12 @@ private slots:
         QVERIFY(mlash::test::requireChild<QToolButton>(&window,"workspaceRun")->isChecked());
         QVERIFY(!mlash::test::requireChild<QToolButton>(&window,"workspaceMembers")->isChecked());
         QVERIFY(!settingsNav->isChecked());
-        // 代理工作区六项、位置固定（运行/节点与组/代理配置/连接/网站测试/日志）。
-        QCOMPARE(visiblePages(),QStringList({"workspaceRun","workspaceMembers","workspaceProfiles",
+        // 代理工作区五项、位置固定（运行/代理配置/连接/网站测试/日志）。
+        // 节点与组入口已删除：节点列表/搜索/筛选/测速/选择都在运行页内。
+        QCOMPARE(visiblePages(),QStringList({"workspaceRun","workspaceProfiles",
             "workspaceConnections","workspaceTests","workspaceLogs"}));
-        QCOMPARE(pageLabels(),QStringList({"运行","节点与组","代理配置","连接","网站测试","日志"}));
+        QCOMPARE(pageLabels(),QStringList({"运行","代理配置","连接","网站测试","日志"}));
+        QVERIFY(!mlash::test::requireChild<QToolButton>(&window,"workspaceMembers")->isVisible());
         // 图标档位：分段器与页面项统一 16，设置齿轮保持 18。
         for (const auto* name:{"proxyWorkspaceChoice","tunnelWorkspaceChoice","workspaceRun","workspaceMembers",
                                "workspaceProfiles","workspaceConnections","workspaceTests","workspaceLogs"}) {
@@ -1745,9 +1747,9 @@ private slots:
         QVERIFY2(settingsNav->geometry().bottom()<=sidebar->height(),
                  qPrintable(QStringLiteral("collapsed settings bottom %1 > sidebar %2").arg(settingsNav->geometry().bottom()).arg(sidebar->height())));
         toggle->click(); QCoreApplication::processEvents();
-        // 回到代理工作区，六项恢复（位置固定，不因切区重排）。
+        // 回到代理工作区，五项恢复（位置固定，不因切区重排）。
         mlash::test::requireChild<QToolButton>(&window,"proxyWorkspaceChoice")->click(); QCoreApplication::processEvents();
-        QCOMPARE(visiblePages().size(),6);
+        QCOMPARE(visiblePages().size(),5);
         QCOMPARE(workspaceGroupTitle->text(),QString("代理工作区"));
     }
 
@@ -1772,7 +1774,8 @@ private slots:
         };
         clickNav(ViewIds::Overview);
         QCOMPARE(window.currentRoute().view,int(ViewIds::Overview));
-        // 工作区页面项：每一项一次点击直达对应视图（代理六项 / 隧道四项）。
+        // 工作区页面项：每一项一次点击直达对应视图（代理五项 / 隧道四项）。
+        // 代理没有独立的节点与组页：节点列表在运行页内，成员槽只服务隧道的 Peer 页。
         auto* proxyChoice=mlash::test::requireChild<QToolButton>(&window,"proxyWorkspaceChoice");
         auto* tunnelChoice=mlash::test::requireChild<QToolButton>(&window,"tunnelWorkspaceChoice");
         const auto clickPage=[&](const char* name,const Route& expected) {
@@ -1781,7 +1784,6 @@ private slots:
         };
         proxyChoice->click(); QCoreApplication::processEvents();
         clickPage("workspaceRun",workspaceRoute(WorkspaceArea::Proxy,WorkspacePage::Run));
-        clickPage("workspaceMembers",workspaceRoute(WorkspaceArea::Proxy,WorkspacePage::Members));
         clickPage("workspaceProfiles",Route{ViewIds::ProxyProfiles,kNoCategory,HomeAnchor::Control,-1,WorkspaceArea::Proxy});
         clickPage("workspaceConnections",Route{ViewIds::ProxyConnections,kNoCategory,HomeAnchor::Control,-1,WorkspaceArea::Proxy});
         clickPage("workspaceTests",Route{ViewIds::ProxyTests,kNoCategory,HomeAnchor::Control,-1,WorkspaceArea::Proxy});

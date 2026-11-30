@@ -211,7 +211,8 @@ private:
     QBoxLayout* workspaceSegments_ = nullptr;
     std::array<QToolButton*,2> workspaceChoices_{};
     // 工作区页面项固定六个槽位：运行 / 成员 / 配置 / 连接 / 测试 / 日志。
-    // 代理工作区六项全显，隧道工作区隐藏连接与测试（仍保槽位，切回代理时位置不变）。
+    // 代理工作区渲染五项（运行/代理配置/连接/网站测试/日志，成员槽不渲染：节点信息在运行页内）；
+    // 隧道工作区渲染四项（运行/Peer/隧道配置/日志）。槽位固定，切区不重排位置。
     QLabel* workspaceGroupTitle_ = nullptr;
     std::array<QToolButton*,6> workspacePages_{};
     WorkspaceBookmark workspace_;
