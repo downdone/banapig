@@ -23,6 +23,7 @@
 #include "ProxyConnectionsPage.h"
 #include "ProxyLogsPage.h"
 #include "ProxyTestsPage.h"
+#include "TunnelPeersPage.h"
 #include "TunnelLogsPage.h"
 #include "UiDpi.h"
 #include "UiIcons.h"
@@ -304,7 +305,7 @@ MainWindow::MainWindow(AppController* controller, QWidget* parent) : QMainWindow
         case ViewIds::ProxyLogs: slot=proxyLogsPage_=new ProxyLogsPage(controller_); break;
         case ViewIds::TunnelPeers: {
             // Peer 表由隧道页创建、随路由迁入本页（运行页与 Peer 页共用同一份表）。
-            auto* peers=new QWidget; peers->setObjectName("tunnelPeersPage");
+            auto* peers=new TunnelPeersPage;
             auto* peersLayout=new QVBoxLayout(peers);
             peersLayout->setContentsMargins(0,0,0,0);
             peersLayout->setSpacing(UiTheme::PanelGap);

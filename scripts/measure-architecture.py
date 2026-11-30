@@ -33,8 +33,8 @@ LARGE_FILE_LINES = 600
 # --check 的基线。由首次运行结果填入；任何改动必须附验证报告中的前后两次输出。
 # 基线绑定工作树快照（2026-11-24，未提交状态）；提交后需在目标提交上重算并更新。
 BASELINE: dict[str, int] = {
-    "source_files": 362,
-    "source_lines": 33170,
+    "source_files": 363,
+    "source_lines": 33192,
     "controller_header_lines": 498,
     "controller_public_prototypes": 122,
     "controller_public_inline": 4,
