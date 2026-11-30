@@ -97,7 +97,6 @@ QString templateStyleSheet() {
         QLabel[role="headline"] { font-size: @ValuePoints; font-weight: 600; }
         QLabel#settingsSubheading { font-size: @BodyPoints; font-weight: 600; padding-bottom: @SpaceOpticalText; }
         QPushButton#proxyManagement::menu-indicator { image: none; width: 0; height: 0; }
-        QLabel#sectionTitle, QLabel#proxyNodesSetupTitle { font-size: @SectionPoints; font-weight: 600; }
         QLabel#settingName { font-weight: 600; }
         QWidget#settingRow[located="true"] { background: @Selection; border-radius: @RadiusControl; }
         QLabel[summaryTitle="true"] { font-size: @BodyPoints; font-weight: 600; }

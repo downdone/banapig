@@ -63,7 +63,6 @@ PAGE_SOURCES: dict[str, list[str]] = {
                    "src/ui/RuleOverlayDialog.cpp"],
     "view:settings": ["src/ui/MainWindowSettings.cpp"],
     "view:tunnel": ["src/ui/MainWindowWireGuard.cpp"],
-    "view:proxynodes": ["src/ui/ProxyNodesPage.cpp", "src/ui/MainWindowProxy.cpp"],
     "view:proxyprofiles": ["src/ui/ProxyProfilesPage.cpp"],
     "view:proxyconnections": ["src/ui/ProxyConnectionsPage.cpp"],
     "view:proxytests": ["src/ui/ProxyTestsPage.cpp", "src/ui/WebsiteTestsPage.cpp"],
