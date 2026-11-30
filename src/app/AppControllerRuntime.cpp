@@ -34,7 +34,7 @@ void AppController::startCore(bool allowProxyRestore) {
     const OperationScope operation(this, OperationId::CoreStart);
     if (core_.state() == CoreState::Running) return;
     const int i = profileIndex(settings_.activeProfile);
-    if (i < 0) { emit operationFinished(false, "先导入并激活一个订阅"); return; }
+    if (i < 0) { refuseOperation("先导入并激活一个订阅"); return; }
     if (!begin("正在启动内核")) return;
     restartAttempts_ = 0;
     proxyRestoreAllowed_ = allowProxyRestore;

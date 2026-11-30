@@ -81,7 +81,7 @@ void AppController::updateHotkeys(const QJsonObject& bindings,const QJsonValue& 
 }
 void AppController::updateConnectionView(const QJsonObject& preferences) {
     const OperationScope operation(this, OperationId::SettingsApply);
-    const auto valid=validateConnectionView(preferences); if (!valid.ok) { emit operationFinished(false,valid.error); return; }
+    const auto valid=validateConnectionView(preferences); if (!valid.ok) { refuseOperation(valid.error); return; }
     if (state_.exiting||state_.readOnly) return;
     if (state_.busy) { pendingConnectionView_=preferences; return; }
     pendingConnectionView_.reset();
@@ -91,8 +91,8 @@ void AppController::updateConnectionView(const QJsonObject& preferences) {
 }
 void AppController::updateProxyBypass(const QString& text,const std::optional<QString>& expected) {
     const OperationScope operation(this, OperationId::SettingsApply);
-    if (expected&&*expected!=settings_.proxyBypass) { emit operationFinished(false,"排除列表已在其他窗口修改，请重新打开；草稿保留"); return; }
-    const auto checked=normalizeProxyBypass(text); if (!checked.ok) { emit operationFinished(false,checked.error); return; } const auto bypass=checked.data.value("bypass").toString(); if (bypass==settings_.proxyBypass) { emit operationFinished(true,"排除列表未变化"); return; } if (!begin("正在更新系统代理排除列表")) return;
+    if (expected&&*expected!=settings_.proxyBypass) { refuseOperation("排除列表已在其他窗口修改，请重新打开；草稿保留"); return; }
+    const auto checked=normalizeProxyBypass(text); if (!checked.ok) { refuseOperation(checked.error); return; } const auto bypass=checked.data.value("bypass").toString(); if (bypass==settings_.proxyBypass) { reportOperation(true,"排除列表未变化"); return; } if (!begin("正在更新系统代理排除列表")) return;
     const auto proxy=proxy_; const auto previous=settings_.proxyBypass; const int port=settings_.mixedPort;
     runTask(this,[proxy,port,bypass,previous] { auto observed=proxy->inspect(); if (!observed.ok) return observed; const bool owned=observed.data.value("state").toString()=="owned"; if (owned) { observed=proxy->acquire(port,false,bypass); if (!observed.ok) { const auto rollback=proxy->acquire(port,false,previous); observed.error+=rollback.ok?"；旧排除目标已恢复":"；保留恢复日志："+rollback.error; observed.data=rollback.data; return observed; } } observed.data["updated_os"]=owned&&observed.ok; return observed; },[this,proxy,previous,port,bypass](Result applied) {
         applyProxyObservation(applied); if (!applied.ok) { finish(applied); return; } auto next=settings_; next.proxyBypass=bypass;
@@ -102,7 +102,7 @@ void AppController::updateProxyBypass(const QString& text,const std::optional<QS
 void AppController::updateAppearance(const QString& appearance,int scale,const QString& windowChrome) {
     const OperationScope operation(this, OperationId::SettingsApply);
     const auto chrome=windowChrome.isEmpty()?settings_.windowChrome:windowChrome;
-    if (!validAppearance(appearance,scale) || !QStringList{"native","integrated"}.contains(chrome)) { emit operationFinished(false,"外观、文字比例或窗口栏选项无效"); return; }
+    if (!validAppearance(appearance,scale) || !QStringList{"native","integrated"}.contains(chrome)) { refuseOperation("外观、文字比例或窗口栏选项无效"); return; }
     if (!beginPreferences("正在保存外观设置")) return;
     auto next=settings_; next.appearance=appearance; next.textScale=scale; next.windowChrome=chrome;
     saveSnapshot(next,profiles_,[this](Result result) { finish(result); });

@@ -85,6 +85,7 @@
 #include "ui/TrayController.h"
 #include "ui/TrayController.h"
 #include <QSpinBox>
+#include <functional>
 #include <QMessageBox>
 #include <QDialogButtonBox>
 #include <QTabWidget>
@@ -1326,6 +1327,21 @@ private slots:
         auto* autostart=window.findChild<QCheckBox*>("autoStart");
         QVERIFY(autostart&&autostart->isVisible());
         QVERIFY(mlash::test::requireChild<QWidget>(&window,"settingsDirectory")->isAncestorOf(autostart));
+        // P3：设置页的早退拒绝必须带 SettingsApply 归属，落到设置页提示而不是全局状态栏。
+        // 否则同一句「参数无效」会在别的页面看起来像跨页故障，设置页自身却没有原因。
+        QSignalSpy finished(&controller,&AppController::operationFinished);
+        auto* notice=window.findChild<QLabel*>("operationMessage"); auto* draftHint=window.findChild<QLabel*>("settingsDraftHint"); QVERIFY(notice&&draftHint);
+        const auto noticeBefore=notice->text();
+        const auto rejectsOnSettings=[&](std::function<void()> submit) {
+            const auto before=finished.size(); submit(); QCOMPARE(finished.size(),before+1);
+            QVERIFY(!finished.last()[0].toBool());
+            QCOMPARE(qvariant_cast<OperationId>(finished.last()[2]),OperationId::SettingsApply);
+            QVERIFY2(draftHint->toolTip().contains(finished.last()[1].toString()),qUtf8Printable(draftHint->toolTip()));
+            QCOMPARE(notice->text(),noticeBefore);
+        };
+        rejectsOnSettings([&] { controller.updateConnectionView(QJsonObject{{"regex",QStringLiteral("not-a-bool")}}); });
+        rejectsOnSettings([&] { controller.updateProxyBypass(QStringLiteral("http://example.test/path")); });
+        rejectsOnSettings([&] { controller.updateAppearance(QStringLiteral("neon"),100); });
     }
     void settingsSearchDoesNotRearrangeDirtyNetworkTask() {
         QTemporaryDir data; QVERIFY(seedDashboardFixture(data.path())); AppController controller(data.path(),true);
@@ -4650,6 +4666,29 @@ private slots:
         auto* control=window.findChild<QLabel*>("homeControlHint");
         QVERIFY(control && control->isVisible()); QVERIFY(control->text().contains("激活"));
         QCOMPARE(notice->text(),noticeAfterCrossPage);
+        // 4b. 真实命令路径：代理总开关被拒绝时回执必须带 ProxyToggle 归属，由首页控制区承接；
+        // 作用域若在拒绝分支之后建立，回执会掉成 Unspecified 并被状态栏当成跨页结果。
+        QSignalSpy rejected(&controller,&AppController::operationFinished);
+        controller.setProxyEnabled(true);
+        QCOMPARE(rejected.size(),1);
+        QVERIFY(!rejected.last()[0].toBool());
+        QCOMPARE(qvariant_cast<OperationId>(rejected.last()[2]),OperationId::ProxyToggle);
+        QVERIFY(control->text().contains(rejected.last()[1].toString()));
+        QCOMPARE(notice->text(),noticeAfterCrossPage);
+        // 4c. 同一条根因的其余命令：早退拒绝也要带自己的归属（页面级/对象级）。
+        rejected.clear(); controller.updateCustomRules("missing",{},QJsonValue());
+        QCOMPARE(rejected.size(),1); QVERIFY(!rejected.last()[0].toBool());
+        QCOMPARE(qvariant_cast<OperationId>(rejected.last()[2]),OperationId::RulesSave);
+        rejected.clear(); controller.updateProfile("missing");
+        QCOMPARE(rejected.size(),1); QVERIFY(!rejected.last()[0].toBool());
+        QCOMPARE(qvariant_cast<OperationId>(rejected.last()[2]),OperationId::ProfileUpdate);
+        rejected.clear(); controller.updateProfilesBatch({"missing"});
+        QCOMPARE(rejected.size(),1); QVERIFY(!rejected.last()[0].toBool());
+        QCOMPARE(qvariant_cast<OperationId>(rejected.last()[2]),OperationId::ProfileBatch);
+        DownloadPolicy invalidDownload; invalidDownload.timeoutSeconds=0; QVERIFY(!invalidDownload.valid());
+        rejected.clear(); controller.importUrl("bad",QUrl("https://example.test/source.yaml"),invalidDownload);
+        QCOMPARE(rejected.size(),1); QVERIFY(!rejected.last()[0].toBool());
+        QCOMPARE(qvariant_cast<OperationId>(rejected.last()[2]),OperationId::ProfileImport);
         // 5. 告警段与最近操作段互不覆盖：注入告警后，跨页结果仍然在「最近操作」段。
         QSignalSpy exited(&controller,&AppController::exitReady); controller.requestExit(); QTRY_COMPARE(exited.size(),1);
     }

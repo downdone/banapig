@@ -56,7 +56,7 @@ void AppController::stageSource(Profile profile, QByteArray source) {
 
 void AppController::importUrl(const QString& name, const QUrl& url, const DownloadPolicy& policy) {
     const OperationScope operation(this, OperationId::ProfileImport);
-    if (!policy.valid()) { emit operationFinished(false, "下载策略无效：超时须为 5–120 秒，UA 须为单行 ASCII"); return; }
+    if (!policy.valid()) { refuseOperation("下载策略无效：超时须为 5–120 秒，UA 须为单行 ASCII"); return; }
     if (!begin("正在下载订阅")) return;
     Profile profile; profile.id = newId(); profile.name = name.trimmed().isEmpty() ? url.host() : name.trimmed().left(120);
     profile.sourceType = "url"; profile.source = url.toString(QUrl::FullyEncoded);
@@ -233,7 +233,7 @@ void AppController::previewNodeLinks(const QString& text,const QStringList& rese
 
 void AppController::importNodeLinks(const QString& name,const QString& text) {
     const OperationScope operation(this, OperationId::ProfileImport);
-    if (text.size()>64*1024) { emit operationFinished(false,"节点链接超过64KiB"); return; }
+    if (text.size()>64*1024) { refuseOperation("节点链接超过64KiB"); return; }
     if (!begin("正在校验节点链接")) return;
     Profile profile; profile.id=newId(); profile.name=name.trimmed().isEmpty()?QString("节点链接"):name.trimmed().left(120); profile.sourceType="file";
     runTask(this,[text] { return NodeLinks::parse(text); },[this,profile](Result result) {
@@ -260,9 +260,9 @@ void AppController::updateProfile(const QString& id) {
 
 void AppController::updateProfilesBatch(const QStringList& ids) {
     const OperationScope operation(this, OperationId::ProfileBatch);
-    // 批量本身是跨页操作（结果进状态栏），逐项结果另外汇总进订阅页的聚合提示。
+    // 批量回执按 ProfileBatch 归属落到订阅页聚合提示；逐项进度另经 profileBatchChanged 更新。
     QStringList unique;
-    for (const auto& id:ids) { if (profileIndex(id)<0 || unique.size()>=256) { emit operationFinished(false,"批量更新包含无效订阅或超过 256 项"); return; } if (!unique.contains(id)) unique.append(id); }
+    for (const auto& id:ids) { if (profileIndex(id)<0 || unique.size()>=256) { refuseOperation("批量更新包含无效订阅或超过 256 项"); return; } if (!unique.contains(id)) unique.append(id); }
     if (unique.isEmpty() || !begin("正在批量更新订阅候选")) return;
     profileBatchActive_=true; profileBatchCancelled_=false; profileBatchQueue_=unique;
     profileBatch_={{"active",true},{"cancel_requested",false},{"ids",QJsonArray::fromStringList(unique)},
@@ -318,7 +318,7 @@ void AppController::moveProfile(const QString& id,int direction) {
 void AppController::refreshSource(const QString& id, bool background) {
     const OperationScope operation(this, OperationId::ProfileUpdate);
     const int i = profileIndex(id);
-    if (i < 0) { emit operationFinished(false, "订阅不存在"); return; }
+    if (i < 0) { refuseOperation("订阅不存在"); return; }
     if (!begin("正在更新候选订阅，运行版本保持不变", background)) return;
     sourceUpdateId_ = id;
     auto profile = profiles_[i];

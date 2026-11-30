@@ -99,7 +99,7 @@ void AppController::activateProfile(const QString& id, bool lastGood, const QStr
 }
 void AppController::updateCustomRules(const QString& id, const QStringList& rules,const QJsonValue& expected) {
     const OperationScope operation(this, OperationId::RulesSave);
-    const int index = profileIndex(id); if (index < 0) { emit operationFinished(false,"订阅不存在"); return; }
+    const int index = profileIndex(id); if (index < 0) { refuseOperation("订阅不存在"); return; }
     updateRuleOverlay(id, rules, profiles_[index].appendRules, profiles_[index].disabledRules,expected);
 }
 void AppController::inspectRuleSource(const QString& id, Completion done) {

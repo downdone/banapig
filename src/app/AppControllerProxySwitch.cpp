@@ -15,8 +15,10 @@ namespace mlash {
 //  - 失败 = 回到点击前快照：desiredProxy / tunEnabled 复原，系统代理由协调器
 //    在「当前完整快照 == 我们最后写入的快照」时恢复（AGENTS.md 的恢复前提）。
 void AppController::setProxyEnabled(bool enabled, bool allowExternal) {
-    if (enabled&&sessionGate().blocks(SessionIntent::ProxyTakeover)) { emit operationFinished(false,sessionGate().reason(SessionIntent::ProxyTakeover)); return; }
+    // 作用域必须先于任何拒绝分支建立，否则被拒绝的开关请求会以 Unspecified 发回执，
+    // 首页控制区拿不到原因、状态栏却显示一条跨页结果。
     const OperationScope operation(this, OperationId::ProxyToggle);
+    if (enabled&&sessionGate().blocks(SessionIntent::ProxyTakeover)) { refuseOperation(sessionGate().reason(SessionIntent::ProxyTakeover)); return; }
     if (state_.exiting) { refuseOperation("正在退出"); return; }
     const int index = profileIndex(settings_.activeProfile);
     const bool tunOn = state_.tunObserved || settings_.tunEnabled;
