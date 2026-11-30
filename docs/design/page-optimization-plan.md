@@ -355,3 +355,10 @@ P0 → P1.1a → P1.1b/P1.2/P1.3/P1.4a（可并行，文件不重叠）→ P3 �
 - 已闭合：总览代理错误源、Drawer token 化、OperationClaim 集成用例、增量删行/换序与真实重测、2 参拒绝归属、测试解引用棘轮。
 - 仍登记：TunnelPeers 占位基线（ADR0063 后续）、页级回执中性 tone、MainWindowWorkspaces 单文件行数棘轮、其余旧命令 2 参 Unspecified。
 - 性能：window_build 1252 ms、smoke 峰值 37.8 MiB。
+
+
+## 二十一、节点页移除（2026-11-30，用户决定）
+
+- 代理工作区不再有「节点与组」页：侧栏 5 项；节点信息在运行页。
+- `ProxyNodes` 退役为旧键别名；容器/状态矩阵/taxonomy/QSS 同步；隧道 Peer 不变。
+- 相关提交：`c4a8046`、`3126ab1`、`e0a02e7`、`0fe3b2a`。

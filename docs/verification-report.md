@@ -3613,3 +3613,12 @@ Windows 10/11 干净部署、真实代理/PAC 与冲突恢复、强杀恢复、�
 - 便携包：dist/Mlash-1.23.0-windows-x64-portable.zip，sha256 $sha；smoke exit=0，17 张截图刷新。
 - 收尾完成：总览代理错误源、Drawer token、回执集成用例、增量删行/换序、真实重测、2 参拒绝归属、解引用棘轮 328、Peers 页面类型。
 - 性能：window_build 1252 ms，smoke 峰值 37.8 MiB。
+
+## 收尾批二：节点页移除与债务修复（2026-11-30）
+
+- 代理工作区侧栏改为 **5 项**（运行/代理配置/连接/网站测试/日志），「节点与组」独立页移除；节点列表/搜索/筛选/测速/选择归入运行页；隧道 Peer 保留 4 项。
+- `ProxyNodesPage` 删除、视图/容器退役为旧键别名（`view:proxynodes`、`home@nodes`、旧整数 2 → 运行页）；状态矩阵/taxonomy/QSS 死选择器同步清理。
+- 回执 tone 贯通：`setPageFeedback(text,tone)` + 并行 tone 缓存，实时与重放共用；页 1/4/6 成功/失败可辨、切页保持。
+- 16 处「已有 OperationScope 却 2 参早退」改 refuse/report，回执按归属投递；全局快捷键/托盘语义保持不变。
+- 抽屉 860 断点与弹层夹取几何断言、`ProxyNodesPage` 死代码清理。
+- 全量结果见下节。
