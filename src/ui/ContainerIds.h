@@ -24,6 +24,9 @@ inline constexpr char Rules[] = "view:rules";
 inline constexpr char Data[] = "view:data";
 inline constexpr char Settings[] = "view:settings";
 inline constexpr char Tunnel[] = "view:tunnel";
+// 退役（2026-11-30）：代理节点信息回到运行页（Home），ProxyNodes 不再有独立页面。
+// 标识保留给旧路由键（view:proxynodes / view:home@nodes）与"不可寻址"回归断言，
+// 由 RouteKey 归一化到运行页；不再绑定控件（见 container_taxonomy.RETIRED_VALUES）。
 inline constexpr char ProxyNodes[] = "view:proxynodes";
 inline constexpr char ProxyProfiles[] = "view:proxyprofiles";
 inline constexpr char ProxyConnections[] = "view:proxyconnections";

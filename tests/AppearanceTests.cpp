@@ -915,8 +915,8 @@ private slots:
         const auto area=window.centralWidget()->geometry(); controller.operationFinished(false,"验证错误："+QString(2048,QChar(0x6d4b))); QCoreApplication::processEvents(); QCOMPARE(window.centralWidget()->geometry(),area);
         window.hide(); QVERIFY(!controller.connectionsVisible()); QVERIFY(controller.connections().isEmpty());
         state.core=CoreState::Stopped; state.ready=false;
-        { GuiHost host(&controller,true); // K1：旧入口 2 是「首页节点区」，回显编号 0、锚点在 currentRoute 上。
-        host.show(2); QTRY_VERIFY(host.window()); QPointer<MainWindow> old=host.window(); old->close(); QTRY_VERIFY(old.isNull()); host.show(2); QTRY_VERIFY(host.window()); QCOMPARE(host.window()->page(),0); QCOMPARE(host.window()->currentRoute().anchor,HomeAnchor::Nodes); host.dispose(); }
+        { GuiHost host(&controller,true); // 2026-11-30：旧入口 2 现落到运行页（节点信息在运行页内），回显编号 0。
+        host.show(2); QTRY_VERIFY(host.window()); QPointer<MainWindow> old=host.window(); old->close(); QTRY_VERIFY(old.isNull()); host.show(2); QTRY_VERIFY(host.window()); QCOMPARE(host.window()->page(),0); QCOMPARE(host.window()->currentRoute().anchor,HomeAnchor::Control); host.dispose(); }
         QCOMPARE(platform->writes,0); settings.appearance="system"; settings.textScale=100; UiTheme::setPreferences("system",100);
     }
     // P2.7：840×560 + 120% 下，三个弹层都必须夹在屏幕内，且页脚动作不被高度上限裁掉。

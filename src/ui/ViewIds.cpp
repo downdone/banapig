@@ -9,7 +9,7 @@ struct Legacy { int view; DataTab tab; int category; };
 Legacy legacy(int value) {
     switch (value) {
     case 0:  return {Home, DataTab::Traffic, kNoCategory};
-    case 2:  return {Home, DataTab::Traffic, kNoCategory};       // 节点视图 → 首页节点区
+    case 2:  return {Home, DataTab::Traffic, kNoCategory};       // 节点视图 → 运行页（节点区在运行页内）
     case 1:  return {ProxyProfiles, DataTab::Traffic, kNoCategory}; // P2.4：旧整数 1 → 代理配置页
     case 3:  return {Rules, DataTab::Traffic, kNoCategory};
     case 4:  return {ProxyConnections, DataTab::Connections, kNoCategory};
@@ -58,7 +58,8 @@ QString toKey(int view) {
     // W3：Data 视图退役，不再产出可路由的 "view:data" 键；旧键由 RouteKey 映射到新页。
     case Settings: return QStringLiteral("settings");
     case Tunnel:   return QStringLiteral("tunnel");
-    case ProxyNodes: return QStringLiteral("proxynodes");
+    // 2026-11-30：ProxyNodes 退役为旧键别名（节点信息回到运行页），不再产出可路由的
+    // "view:proxynodes" 键；旧键由 RouteKey 归一化到 view:home。
     case ProxyProfiles: return QStringLiteral("proxyprofiles");
     case ProxyConnections: return QStringLiteral("proxyconnections");
     case ProxyTests: return QStringLiteral("proxytests");

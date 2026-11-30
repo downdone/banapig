@@ -30,7 +30,6 @@
 | `view:rules` | impl:rulesRuntimeEmpty | N/A:该容器没有独立的无匹配标记 | impl:rulesSkeleton | impl:rulesProfiles | impl:newRuleError | N/A:规则无取消 | impl:rulesRuntimeEmpty | N/A:规则无过期态 | N/A:只读页无草稿（编辑走覆盖层） | impl:newRuleTarget |
 | `view:settings` | N/A:设置恒有内容 | N/A:该容器没有独立的无匹配标记 | N/A:设置无加载态 | impl:settingsCanvas | N/A:设置页的失败在状态栏呈现 | N/A:设置无取消 | N/A:该行禁用态由设置页统一处理 | N/A:设置无过期态 | impl:settingsDraftHint | impl:applySettings |
 | `view:tunnel` | impl:workspaceTunnelEmpty | N/A:隧道无筛选 | impl:tunnelWorkspaceToggle | impl:workspaceTunnelStatus | impl:wireGuardNotice | impl:wireGuardImportStatus | impl:tunnelWorkspaceAction | N/A:隧道无过期态 | impl:wireGuardNotice | impl:tunnelWorkspaceToggle |
-| `view:proxynodes` | N/A:占位视图：内容复用运行页成员锚点 | N/A:占位视图无筛选 | N/A:占位视图无加载态 | N/A:占位视图内容尚未迁移（ADR 0063 后续批次） | N/A:占位视图无失败态 | N/A:占位视图无取消 | N/A:占位视图无权限态 | N/A:占位视图无过期态 | N/A:占位视图无草稿 | N/A:占位视图无禁用态 |
 | `view:proxyprofiles` | impl:emptyState | N/A:该页无筛选 | impl:proxyProfileImportHint | impl:proxyProfileList | impl:proxyProfileImportHint | N/A:导入无取消入口 | impl:proxyProfileImportInput | N/A:代理配置无过期态 | N/A:该页无草稿 | impl:proxyProfileQuickSubmit |
 | `view:proxyconnections` | impl:emptyState | impl:emptyState | impl:connectionSamplingStatus | impl:connectionsTable | impl:connectionSamplingStatus | impl:pauseConnections | impl:connectionSamplingStatus | impl:connectionSamplingStatus | N/A:连接页无草稿 | impl:closeSelectedConnection |
 | `view:proxytests` | impl:websiteSetup | N/A:测试页无筛选 | impl:websiteProgress | impl:websiteSurface | impl:websiteProgress | impl:websiteProgress | impl:websiteSetupReason | N/A:测试结果无过期态 | N/A:目标编辑在独立对话框提交 | impl:startWebsiteTests |
@@ -55,7 +54,7 @@
 | `profile:providers` | N/A:任务页无空态 | N/A:任务页无筛选 | N/A:任务页无加载态 | impl:providersTable | impl:providerVersion | N/A:任务页无取消 | N/A:任务页无权限态 | impl:providerVersion | N/A:任务页无草稿 | impl:refreshAllProviders |
 | `profile:compatibility` | N/A:任务页无空态 | N/A:任务页无筛选 | N/A:任务页无加载态 | impl:compatibilityReport | impl:compatibilityReport | N/A:任务页无取消 | N/A:任务页无权限态 | N/A:兼容性无过期态 | N/A:任务页无草稿 | N/A:只读报告 |
 | `proxy:run` | impl:workspaceTunnelEmpty | N/A:工作区无筛选 | impl:overviewProxyStatus | impl:overviewProxyProfile | impl:overviewProxyRoute | N/A:工作区无取消 | impl:overviewProxyRoute | N/A:工作区无过期态 | N/A:工作区无草稿 | impl:overviewProxyStatus |
-| `proxy:members` | N/A:成员页恒有内容 | N/A:成员页由总览呈现，无独立空匹配标记 | N/A:成员页无加载态 | impl:workspaceMembers | impl:workspaceMembers | N/A:成员页无取消 | N/A:成员页无权限态 | impl:workspaceMembers | N/A:成员页无草稿 | impl:workspaceMembers |
+| `proxy:members` | N/A:运行页空态由首页空态（view:home）承载 | N/A:节点筛选无匹配在节点区就地提示（view:home 行） | N/A:运行页无加载态 | impl:workspaceRun | N/A:失败原因在运行页控制区与节点区就地提示 | N/A:运行页无取消 | N/A:运行页无权限态 | N/A:运行页无过期态 | N/A:运行页无草稿 | impl:workspaceRun |
 | `tunnel:run` | impl:workspaceTunnelEmpty | N/A:隧道无筛选 | impl:workspaceTunnelPage | impl:workspaceTunnelStatus | impl:wireGuardNotice | impl:wireGuardImportStatus | impl:tunnelWorkspaceAction | N/A:隧道无过期态 | N/A:隧道无草稿 | impl:workspaceTunnelPage |
 | `tunnel:members` | N/A:成员页恒有内容 | N/A:隧道无筛选 | N/A:成员页无加载态 | impl:workspaceTunnelPeers | impl:workspaceTunnelStatus | N/A:成员页无取消 | N/A:成员页无权限态 | impl:workspaceTunnelPeerDetails | N/A:成员页无草稿 | impl:workspaceTunnelPeers |
 | `tray:menu` | N/A:托盘菜单恒有内容 | N/A:托盘无筛选 | N/A:托盘无加载态 | impl:trayStatusHeader | N/A:托盘无失败态 | N/A:托盘无取消 | impl:trayTunSwitch | N/A:托盘无过期态 | N/A:托盘无草稿 | impl:trayProxyMaster |
@@ -64,7 +63,7 @@ W3 起数据页退役：`view:data` 与 `data:traffic`/`data:connections`/`data:
 其状态由 `view:overview`（流量）、`view:proxyconnections`、`view:proxytests`、`view:proxylogs`、`view:tunnellogs`
 各自的行承载；旧 `data:*` 路由键映射见 `docs/design/workspace-pages-plan.md` §六。
 日志保留代理/隧道双页（ADR 0063）：主容器是 `view:proxylogs`，`view:tunnellogs` 只作次要入口，两行都要维护。
-`view:proxynodes` / `view:tunnelpeers` 仍是占位视图（内容复用运行页成员锚点），待 ADR 0063 后续批次迁移后再补实际标记。
+`view:proxynodes` 已于 2026-11-30 退役：代理的节点列表/搜索/筛选/测速/选择回到运行页，`view:home@nodes` 与旧整数 2 归一化到 `view:home`，不留可导航空页；`view:tunnelpeers` 仍是占位视图（内容复用运行页成员锚点），待 ADR 0063 后续批次迁移后再补实际标记。
 W4 的总览流量面板不再单列容器行，其空态/内容标记记在 `view:overview` 行（`trafficEmptyState` / `overviewTrafficPanel`）。
 
 容器标识与实现名的对应：`settings:about` 是 `ContainerIds.h` 的登记值，但设置目录在 P2.3 已把“关于/更新”合并为

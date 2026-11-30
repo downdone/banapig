@@ -12,6 +12,8 @@ inline constexpr int Settings = 4;
 inline constexpr int Overview = 5;
 inline constexpr int Tunnel = 6;
 // 工作区独立页面（2026-11-27 方案 W1）。Data 保留为影子视图直到 W3 末。
+// 退役（2026-11-30）：ProxyNodes 不再有独立页面——节点列表/搜索/筛选/测速/选择回到运行页，
+// 常量保留为旧键别名（view:proxynodes / view:home@nodes / 旧整数 2 归一化到运行页）。
 inline constexpr int ProxyNodes = 7;
 inline constexpr int ProxyProfiles = 8;
 inline constexpr int ProxyConnections = 9;

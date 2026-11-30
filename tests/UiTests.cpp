@@ -4434,18 +4434,19 @@ private slots:
         QTemporaryDir data; AppController controller(data.path(),true); QSignalSpy initialized(&controller,&AppController::initialized); controller.initialize(); QTRY_COMPARE(initialized.size(),1);
         // 纯转换：入口 ID ↔ 路由。
         QCOMPARE(toLegacyPage(fromLegacyPage(0)),0);
-        // K1：旧编号 2 是首页节点锚点的写法；回显统一回到首页（0），锚点单独表达。
+        // 2026-11-30：旧编号 2 曾表达「首页节点锚点」；节点信息回到运行页后，旧入口 2 落到运行页
+        // （控制区锚点），page() 仍回显 0。
         QCOMPARE(toLegacyPage(fromLegacyPage(2)),0);
-        QCOMPARE(fromLegacyPage(2).view,int(ViewIds::Home)); QCOMPARE(fromLegacyPage(2).anchor,HomeAnchor::Nodes);
+        QCOMPARE(fromLegacyPage(2).view,int(ViewIds::Home)); QCOMPARE(fromLegacyPage(2).anchor,HomeAnchor::Control);
         QCOMPARE(fromLegacyPage(6).category,-1); QCOMPARE(fromLegacyPage(6).view,int(ViewIds::Settings));
         QVERIFY(isRoutableView(fromLegacyPage(0))); QVERIFY(isRoutableView(fromLegacyPage(2))); QVERIFY(isRoutableView(fromLegacyPage(7)));
         // K1：视图编号只剩 0–4；旧入口 2 与越界编号都不是视图 ID，只能经 fromLegacyPage 解释。
-        // 首页两种锚点都合法；旧编号 2 已被翻译成「首页 + 节点锚点」。
+        // 2026-11-30：Home@Nodes 仅作旧路由兼容（键读取时归一化到运行页），旧整数 2 已落到控制区。
         QVERIFY(!isRoutableView(Route{ViewIds::Count,-1,HomeAnchor::Control}));
         QVERIFY(!isRoutableView(Route{ViewIds::Count,-1,HomeAnchor::Control})); QVERIFY(!isRoutableView(Route{-1,-1,HomeAnchor::Control}));
         QVERIFY(isRoutableView(Route{ViewIds::Home,-1,HomeAnchor::Nodes}));
         QVERIFY(isRoutableView(fromLegacyPage(2))); QCOMPARE(fromLegacyPage(2).view, int(ViewIds::Home));
-        QCOMPARE(fromLegacyPage(2).anchor, HomeAnchor::Nodes);
+        QCOMPARE(fromLegacyPage(2).anchor, HomeAnchor::Control);
 
         MainWindow window(&controller); window.show(); QCoreApplication::processEvents();
         // 侧栏「首页」回显入口 0；显式节点入口回显 2，且 currentRoute 才是权威。
@@ -4493,9 +4494,9 @@ private slots:
         QVERIFY(!window.findChild<QLabel*>("chromeBrand"));
         QVERIFY(!mlash::test::requireChild<QLabel>(&window,"topbarStatusText")->isVisible());
         QVERIFY(!window.findChild<QLabel*>("sidebarProduct"));
-        // 旧入口 0/2 归一化为代理工作区的运行/节点页，标题沿用工作区口径。
+        // 旧入口 0/2 归一化为代理工作区的运行页（节点信息在运行页内），标题沿用工作区口径。
         window.setPage(0); QCOMPARE(topbarTitle->text(),QString("代理 / 运行")); QCOMPARE(window.windowTitle(),QString("Mlash · 代理 / 运行"));
-        window.setPage(2); QCOMPARE(topbarTitle->text(),QString("代理 / 节点")); QCOMPARE(window.windowTitle(),QString("Mlash · 代理 / 节点"));
+        window.setPage(2); QCOMPARE(topbarTitle->text(),QString("代理 / 运行")); QCOMPARE(window.windowTitle(),QString("Mlash · 代理 / 运行"));
         window.setPage(1); QCOMPARE(topbarTitle->text(),QString("代理 / 代理配置")); QCOMPARE(window.windowTitle(),QString("Mlash · 代理 / 代理配置"));
         // 同一顶栏在所有视图里位置一致：不再由各页标题行替换。
         for (const int page:{3,4,5,7}) { window.setPage(page); QCoreApplication::processEvents(); QCOMPARE(topbar->geometry(),host); QVERIFY(topbar->isVisible()); }
