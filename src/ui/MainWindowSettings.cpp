@@ -114,7 +114,7 @@ void MainWindow::commitInstantSettings() {
             // 启动页下拉的 0 号是"总览"，旧整数 0 却是首页：显式映射，避免选总览后重启落首页。
             Route startup = fromLegacyPage(next.startupPage);
             if (next.startupPage == 0) startup = Route{ViewIds::Overview};
-            else if (next.startupPage == 2) startup = Route{ViewIds::ProxyNodes, kNoCategory, HomeAnchor::Control, -1, WorkspaceArea::Proxy};
+            
             if (const auto key=routeKey(startup); !key.isEmpty()) next.startupRoute=key;
         } next.trayClick=trayClick_->currentData().toString();
     next.appearance=appearance_->currentData().toString(); next.textScale=textScale_->currentData().toInt(); next.windowChrome=windowChrome_->currentData().toString();
@@ -162,7 +162,7 @@ QWidget* MainWindow::settingsPage() {
     settingRow(generalRows,"启动内核","自动运行上次使用的订阅",startCore_,false,{},UiIcons::Glyph::Play);
     settingRow(generalRows,"启动时恢复代理开关","按上次的开关状态恢复，不接管其他程序的代理",restoreProxy_,false,{},UiIcons::Glyph::Refresh);
     lightweight_->setToolTip("托盘打开时重新创建界面；未保存内容会提示确认");
-    startupPage_=new CompactComboBox; startupPage_->setObjectName("startupPage"); for (const auto& pair:QList<QPair<QString,int>>{{"总览",0},{"配置",1},{"节点",2},{"网站测试",7},{"规则",3},{"连接",4},{"日志",5},{"设置",6}}) startupPage_->addItem(pair.first,pair.second); startupPage_->setMinimumWidth(UiTheme::SettingFieldWidth); settingRow(generalRows,"启动页面","首次打开主界面时显示",startupPage_,false,{},UiIcons::Glyph::Home);
+    startupPage_=new CompactComboBox; startupPage_->setObjectName("startupPage"); for (const auto& pair:QList<QPair<QString,int>>{{"总览",0},{"配置",1},{"网站测试",7},{"规则",3},{"连接",4},{"日志",5},{"设置",6}}) startupPage_->addItem(pair.first,pair.second); startupPage_->setMinimumWidth(UiTheme::SettingFieldWidth); settingRow(generalRows,"启动页面","首次打开主界面时显示",startupPage_,false,{},UiIcons::Glyph::Home);
     trayClick_=new CompactComboBox; trayClick_->setObjectName("trayClick"); trayClick_->addItem("显示主窗口","show"); trayClick_->addItem("打开节点页","proxy-page"); trayClick_->addItem("切换系统代理","toggle-proxy"); trayClick_->setMinimumWidth(UiTheme::SettingFieldWidth); trayClick_->setToolTip("切换代理不会自动覆盖外部程序的代理"); settingRow(generalRows,"托盘单击","双击始终显示主界面",trayClick_,false,{},UiIcons::Glyph::List);
     auto* protocol = WindowParts::button("管理…"); protocol->setObjectName("configureUrlProtocol"); settingRow(generalRows,"链接导入","mlash协议与订阅确认",protocol,false,{},UiIcons::Glyph::Globe); connect(protocol,&QPushButton::clicked,this,[this] { showTool("protocol", {}, [this] { return new ProtocolSettingsDialog(controller_,this); }); });
     auto* locationHint=new QLabel; locationHint->setObjectName("startupLocationHint"); locationHint->setWordWrap(true); locationHint->setProperty("secondary",true);

@@ -742,7 +742,7 @@ private slots:
     }
     void themeChangesPreserveDraftAndPopupFirstFrame() {
         QTemporaryDir dir; AppController controller(dir.path(),true,nullptr,std::make_shared<ReviewPlatform>()); QSignalSpy init(&controller,&AppController::initialized); controller.initialize(); QTRY_COMPARE(init.size(),1); MainWindow window(&controller); window.show(); window.setPage(6); QCOMPARE(window.page(),6); auto* port=window.findChild<QSpinBox*>("mixedPort"); const int draft=port->value()+1; port->setValue(draft);
-        TrayController tray(&controller); auto* trayIcon=tray.findChild<QSystemTrayIcon*>(); auto* menu=trayIcon->contextMenu();
+        TrayController tray(&controller); auto* trayIcon=tray.findChild<QSystemTrayIcon*>(); QVERIFY(trayIcon); auto* menu=trayIcon->contextMenu();
         for (const auto scheme:{Qt::ColorScheme::Light,Qt::ColorScheme::Dark}) {
             UiTheme::applyAppearance(scheme); QCoreApplication::processEvents(); QCOMPARE(port->value(),draft); QCOMPARE(controller.settings().mixedPort,draft-1); QCOMPARE(window.page(),6); QCOMPARE(mlash::test::requireChild<QLabel>(&window,"settingsDraftHint")->text(),QString("有 1 项未保存的网络设置"));
             menu->popup(QPoint(180,100)); QTRY_VERIFY(menu->isVisible()); const auto before=menu->geometry();
