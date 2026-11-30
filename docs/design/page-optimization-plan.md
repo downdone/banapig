@@ -348,3 +348,10 @@ P0 → P1.1a → P1.1b/P1.2/P1.3/P1.4a（可并行，文件不重叠）→ P3 �
 - P6：状态矩阵唯一性、功能映射 6 行迁移且 PENDING 清零、反向门禁（空 objectName/退役映射/隐藏控件）、
   findChild 棘轮 505→363、Peer/备份像素断言。提交 `ac3dd2a`、`56b9bc6`、`d6dfddf`、`5f87876`、`7bb9c3c`。
 - 遗留：container_binding 1 条 TunnelPeers 占位基线（ADR0063 后续）；`settings:about`→`settings:update` 容器改名待 ADR。
+
+
+## 二十、收尾清理（2026-11-30）
+
+- 已闭合：总览代理错误源、Drawer token 化、OperationClaim 集成用例、增量删行/换序与真实重测、2 参拒绝归属、测试解引用棘轮。
+- 仍登记：TunnelPeers 占位基线（ADR0063 后续）、页级回执中性 tone、MainWindowWorkspaces 单文件行数棘轮、其余旧命令 2 参 Unspecified。
+- 性能：window_build 1252 ms、smoke 峰值 37.8 MiB。

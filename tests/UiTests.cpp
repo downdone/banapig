@@ -3018,7 +3018,8 @@ private slots:
             QVERIFY2(!text.contains(QString::fromLatin1(literal)),
                      qPrintable(QStringLiteral("抽屉仍保留旧字面量：") + QString::fromLatin1(literal)));
         }
-    }    void persistentStatusBarDoesNotMovePages() {
+    }
+    void persistentStatusBarDoesNotMovePages() {
         QTemporaryDir data; AppController controller(data.path(),true); QSignalSpy initialized(&controller,&AppController::initialized); controller.initialize(); QTRY_COMPARE(initialized.size(),1);
         MainWindow window(&controller); window.resize(840,560); window.show(); auto* status=window.findChild<QStatusBar*>("operationStatusBar"); auto* message=window.findChild<QLabel*>("operationMessage"); auto* pages=window.findChild<QStackedWidget*>("mainPages"); auto* details=window.findChild<QToolButton*>("statusDetails"); QVERIFY(status&&message&&pages&&details); QVERIFY(!message->wordWrap());
         const QString longMessage="连接失败 <原始文本>\n"+QString(4096,QChar(0x6D4B));
@@ -3731,17 +3732,17 @@ private slots:
     void importValidationAndSecretVisibility() {
         ImportDialog dialog;
         auto* url = dialog.findChild<QLineEdit*>("subscriptionUrl"); auto* submit = dialog.findChild<QPushButton*>("importSubmit");
-        QCOMPARE(dialog.findChild<QLabel*>("importHint")->textFormat(),Qt::PlainText);
+        QCOMPARE(mlash::test::requireChild<QLabel>(&dialog,"importHint")->textFormat(),Qt::PlainText);
         QCOMPARE(url->echoMode(), QLineEdit::Normal); QVERIFY(!submit->isEnabled());  // 默认明文
         url->setText("invalid"); QVERIFY(!submit->isEnabled());
         url->setText("https://user:pass@example.test/sub"); QVERIFY(!submit->isEnabled());
         url->setText("https://example.test/sub#fragment"); QVERIFY(!submit->isEnabled());
         url->setText("https://example.test/sub?token=private"); QVERIFY(submit->isEnabled());
-        dialog.findChild<QLineEdit*>("subscriptionName")->setText("  我的订阅  "); QCOMPARE(dialog.profileName(), QString("我的订阅"));
+        mlash::test::requireChild<QLineEdit>(&dialog,"subscriptionName")->setText("  我的订阅  "); QCOMPARE(dialog.profileName(), QString("我的订阅"));
         dialog.findChild<QCheckBox*>()->setChecked(true); QCOMPARE(url->echoMode(), QLineEdit::Password);  // 勾选“隐藏地址”才打码
-        dialog.findChild<QLineEdit*>("downloadUserAgent")->setText("无效代理头"); QVERIFY(!submit->isEnabled());
+        mlash::test::requireChild<QLineEdit>(&dialog,"downloadUserAgent")->setText("无效代理头"); QVERIFY(!submit->isEnabled());
         dialog.setSourceTab(false); QVERIFY(!dialog.isUrl()); QVERIFY(!submit->isEnabled());
-        dialog.findChild<QLineEdit*>("subscriptionFile")->setText("  C:/test/config.yaml  "); QVERIFY(submit->isEnabled()); QCOMPARE(dialog.source(), QString("C:/test/config.yaml"));
+        mlash::test::requireChild<QLineEdit>(&dialog,"subscriptionFile")->setText("  C:/test/config.yaml  "); QVERIFY(submit->isEnabled()); QCOMPARE(dialog.source(), QString("C:/test/config.yaml"));
         dialog.setSourceTab(true); QVERIFY(!submit->isEnabled());
     }
     void failedImportRetainsDraftUntilExplicitRetry() {

@@ -1,5 +1,9 @@
 # 验证报告
 
+## 逐屏成品规格（2026-11-29）
+
+对照提交 `94abc26` 及 P4–P6 验收记录细化[设计基准](design/dual-link-ui-ux-baseline.md)第 8–10 节。通过标题清点核对 13 个目的地；独立复核后修正节点选择部分成功、出口检测路径、规则覆盖与独立下载候选的关系，以及导入错误行号的适用条件。文档链接及隐私检查均通过。本次交付为设计示意及可复演脚本，未执行新版逐屏原生验收。
+
 ## 双链路 UI/UX 接手设计版 1（2026-11-28）
 
 独立只读复核提出四项修订，已分别纳入设计第 3、4、7 节。复核者逐项回查修订后，确认端口归属、部分回滚、Peer 与前缀的同版本关联、跨工作区映射均有明确反例和退出判据，同意作为接手设计与验收基准。这四项的产品表现仍待候选版本验证。
@@ -3581,3 +3585,13 @@ Windows 10/11 干净部署、真实代理/PAC 与冲突恢复、强杀恢复、�
   `fa37470715f92c6086dab121996a26b95d09ba2529f2d04c3ab68d310278ce17`，smoke exit=0，17 张截图刷新。
 - 最终遗留（不阻断）：总览代理卡原因依赖生产端字段、OperationClaim 对话框级集成用例、DetailsDrawer 几何 token 化、
   增量删行/换序与真实重测用例、TunnelPeers 占位基线、启动性能实测。
+
+## 收尾清理与性能实测（2026-11-30）
+
+- 总览代理卡错误源：`LinkInputs.proxyError` + 投影隔离（`c67e018`），失败原因上卡、两卡不串。
+- DetailsDrawer 几何 token 化（`29113d3`）：`DrawerContentMaxWidth=540 / DrawerLabelMinWidth=110 / DrawerStackBreakpoint=860 / DrawerActionsGap=22 / DrawerBottomInset=30`，无裸数字。
+- OperationClaim 对话框级集成用例（Tun/Dns 噪声回执 + busy 拒绝回执，`bd693c8`/`e131c87`）。
+- 增量删行/换序、真实单项重测与 `retesting_` 复位、`setMode/selectMember` 2 参拒绝归属（`ec8c41a`）。
+- 测试解引用棘轮 363→328（补齐 `requireChild` 与 include）。
+- **性能实测**（`MLASH_WINDOW_TIMING`，Release/Windows）：`window_build=1252 ms`，smoke 峰值私有内存 `37.8 MiB`。
+- 全量 CTest：见下节最终结果；便携包同步重建。

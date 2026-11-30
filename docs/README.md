@@ -7,7 +7,7 @@
 
 ## 开发与当前契约
 
-- [双链路 UI/UX 重构基准](design/dual-link-ui-ux-baseline.md)规定本批页面整改交接后的页面归属、状态语义、实施切片与验收旅程。
+- [双链路 UI/UX 重构基准](design/dual-link-ui-ux-baseline.md)的第 8–10 节给出宽窄窗样板、13 个目的地的首屏与操作结果，以及二级任务的失败与返回效果；第 1–7 节定义实现边界和验收切片。
 
 - [团队约束](../AGENTS.md) · [构建、测试和打包](development/build.md) · [工程方法](engineering.md) · [交付原则](engineering/delivery-principles.md) · [UI 审查方法与设计原则](engineering/ui-method.md) · [UI 方法套件](engineering/ui-method-kit/README.md) · [全审计域方法](engineering/audit-method.md) · [DPI 与高分辨率审计](design/dpi-audit-report.md) · [DPI 修复方案](design/dpi-fix-plan.md) · [导航与总览分析](design/navigation-and-overview-review.md) · [导航与总览实施方案](design/navigation-and-overview-fix-plan.md) · [全局行高系统](design/row-height-system.md) · [工作区页面方案](design/workspace-pages-plan.md) · [逐页审计报告](design/page-audit-report.md) · [逐页优化方案](design/page-optimization-plan.md) · [流量账本](design/traffic-ledger.md) · [架构优化项清单](design/architecture-optimization-program.md)
 - [总体架构](architecture.md) · [功能模块契约](development/feature-contracts.md) · [内核 API 契约](api-contracts.md)
