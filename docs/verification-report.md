@@ -3595,3 +3595,12 @@ Windows 10/11 干净部署、真实代理/PAC 与冲突恢复、强杀恢复、�
 - 测试解引用棘轮 363→328（补齐 `requireChild` 与 include）。
 - **性能实测**（`MLASH_WINDOW_TIMING`，Release/Windows）：`window_build=1252 ms`，smoke 峰值私有内存 `37.8 MiB`。
 - 全量 CTest：见下节最终结果；便携包同步重建。
+
+
+### 最终验收（2026-11-30）
+
+- 全量 CTest：**118/118 通过**（529.63 s）。
+- 便携包：dist/Mlash-1.23.0-windows-x64-portable.zip，sha256 $sha；smoke exit=0，17 张截图刷新。
+- 性能：window_build 1252 ms，smoke 峰值私有内存 37.8 MiB。
+- 收尾批：总览代理错误源、Drawer token、OperationClaim 集成用例、增量删行/换序、真实重测、2 参拒绝归属、解引用棘轮 328。
+- 已知非阻断：TunnelPeers 占位基线、页级回执中性 tone、MainWindowWorkspaces 单文件行数棘轮、其余旧命令 2 参 Unspecified。
