@@ -212,7 +212,7 @@ QWidget* MainWindow::settingsPage() {
 
     // 「应用网络设置 / 放弃修改」：只有需要重启内核的改动才会出现，位置固定在组末。
     auto* actions=new QWidget; actions->setObjectName("settingsActions"); auto* actionsLayout=new QHBoxLayout(actions); actionsLayout->setContentsMargins(0,0,0,0); actionsLayout->setSpacing(UiTheme::Spacing2);
-    settingsDraftHint_=new QLabel; settingsDraftHint_->setObjectName("settingsDraftHint"); settingsDraftHint_->setProperty("secondary",true); settingsDraftHint_->setSizePolicy(QSizePolicy::Ignored,QSizePolicy::Preferred); actionsLayout->addWidget(settingsDraftHint_,1);
+    settingsDraftHint_=new QLabel; settingsDraftHint_->setObjectName("settingsDraftHint"); settingsDraftHint_->setProperty("secondary",true); settingsDraftHint_->setProperty("cardState",true); settingsDraftHint_->setSizePolicy(QSizePolicy::Ignored,QSizePolicy::Preferred); actionsLayout->addWidget(settingsDraftHint_,1);
     resetSettings_=button("取消",actionsLayout); resetSettings_->setObjectName("discardNetworkSettings"); connect(resetSettings_,&QPushButton::clicked,this,[this] { resetSettingsDraft(); returnToSettingsDirectory(); });
     auto* apply=button("保存并重启",actionsLayout,ButtonTier::Primary); applySettings_=apply; apply->setObjectName("applySettings"); mutations_ += {apply}; connect(apply,&QPushButton::clicked,this,&MainWindow::applySettings);
     actions->hide();
