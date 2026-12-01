@@ -6,7 +6,7 @@
 
 安装后固定根入口启动。关于页检查GitHub Release、下载并安装，用户选择重启更新或稍后重开。旧版本运行文件不被替换，安装失败保留active，新版本启动异常且未健康确认时回退previous。用户数据不跟随程序版本回滚。旧便携模式继续下载候选，安装版获得自动安装/重启切换。
 
-根包含Banapig.exe启动器、BanapigUpdater.exe、Uninstall.exe、config和versions。完整GUI/Qt/核心/许可放versions/<semver>。缓存、状态、卸载证明在config。%LOCALAPPDATA%/Banapig及--data-dir为唯一数据入口，不迁移秘密或覆盖恢复记录。
+分版本程序根包含Banapig.exe启动器、BanapigUpdater.exe、config和versions；NSIS安装后额外包含Uninstall.exe。完整GUI/Qt/核心/许可放versions/<semver>。缓存、状态、卸载证明在config。%LOCALAPPDATA%/Banapig及--data-dir为唯一数据入口，不迁移秘密或覆盖恢复记录。
 
 ## 2. 技术选型
 
@@ -49,7 +49,7 @@ GitHub摘要不是代码签名，不宣称已签名。根/版本reparse拒绝；
 3. 用户双击 `Banapig-<version>-windows-x64-installer.msi`，默认当前用户 `%LOCALAPPDATA%/Programs/Banapig`，开始菜单入口指向根启动器。安装不自动启动、不更改代理、自启、协议或服务。NSIS EXE支持 `INSTALLDIR`；卸载在 Windows 应用列表进行，用户配置保留。未知或已修改的版本文件保留，避免误删。
 4. 设置 → 应用与版本：检查更新 → 下载并安装 → 重启并更新。也可稍后正常关闭并重开。安装完成与切换版本是两个独立步骤；旧版本不在后台被覆盖。
 5. `.github/workflows/windows.yml` 将 update ZIP、NSIS EXE、managed/portable ZIP 随 Release 发布。更新客户端只取固定仓库 Release asset；尚未发布的新包不会被客户端发现。代码未签名，GitHub digest只验证资产一致性。
-6. `scripts/build-installer.ps1 -TestProduct` + `scripts/test-managed-install.ps1 -Installer <test-exe>` 使用独立产品证明/HKCU键、隔离目录、禁用快捷方式，实际验证安装/根入口/GUI冒烟/非NSIS EXE版本清理/用户数据保留。普通产品不会被测试安装。NSIS不再依赖Windows Installer服务，旧NSIS EXE链仅为历史证据。
+6. `scripts/build-installer.ps1 -TestProduct` + `scripts/test-managed-install.ps1 -Installer <test-exe>` 使用独立产品证明/HKCU键、隔离目录、禁用快捷方式，实际验证安装/根入口/GUI冒烟/非NSIS EXE版本清理/用户数据保留。普通产品不会被测试安装。NSIS不再依赖Windows Installer服务，旧MSI链仅为历史证据。
 
 首次启动失败且没有 previous 时保留该版本供重试；存在 previous 才回退。启动失败回退在下次启动生效，异常退出当次不会自动重新打开旧GUI。旧版便携进程仍占用相同数据目录时应先正常退出；安装器不强杀旧版。
 

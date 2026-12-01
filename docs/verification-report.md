@@ -2,6 +2,8 @@
 
 ## 2026-12-01 NSIS EXE 与 Release 自动构建
 
+[安装器下载](https://github.com/downdone/banapig/releases/download/v0.1.0/Banapig-0.1.0-windows-x64-installer.exe)已公开；6个新增附件的远程SHA256和大小逐项核对通过，原MSI及SHA256侧车已撤下。原0.1.0标签不移动，便携/更新附件不覆盖；NSIS修订对应源码f3b308a及单独nsis-source.zip。旧MSI发布任务46557910700已取消，避免再次上传；[新工作流实际执行](https://github.com/downdone/banapig/actions/runs/46560193115)已完成准备并进入Windows构建，publish_assets=false，远程尚未完成，不记作成功。该手动验证明确关闭默认回归，复用本地完整回归和本轮定向证据；真实Release事件未来版本才验证，不通过修改旧标签制造事件。
+
 用户报告MSI无法安装，按ADR0075改用固定NSIS3.13中文EXE；不将此前隔离MSI通过视为用户端成功。Windows当前用户无提权安装，根入口/版本事务不变，新增Uninstall.exe与HKCU卸载信息。原生更新器stage-root复用同一验证事务，空闲检查增加safeTree；不强杀宿主应用、不修改系统代理、保留用户数据/未知文件。移除MSI构建入口，Release流水线只收集正式installer.exe。
 
 实际：公开Qt构建通过；安装/更新/文档等9项定向全部通过（14.95秒），含新显式目标根发布成功和摘要错误拒绝测试。actionlint零错误，21项发布工具单测通过。NSIS工具官方ZIP SHA256已核对；首次中文脚本按ACP导致编译失败，显式UTF8后编译成功。隔离测试产品在中文含空格目录真实安装、同版本修复、GUI启动/托盘图标、拒绝其他目录、拒绝运行中安装/卸载、发布99.0.0在线负载、卸载及用户数据/未知文件保留全部通过；证据build/nsis-install-test.log，无系统代理写入。正式安装器与同源测试安装器均实际编译，正式产品未在开发机安装。
