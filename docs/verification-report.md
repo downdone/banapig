@@ -1,6 +1,10 @@
 # 验证报告
 
-## 2026-12-01 Banapig 0.1.0 冻结候选
+## 2026-12-01 Banapig 0.1.0 发布
+
+[新仓库预发布](https://github.com/downdone/banapig/releases/tag/v0.1.0)已公开，draft=false、prerelease=true。标签绑定冻结提交 `150e0dc488a27f1b0c051594ef382981de76be85`；14个实际上传附件的GitHub digest、字节大小与本地文件逐项相符。源码ZIP从该冻结提交git archive生成，对应内核源码固定于依赖锁。远程origin只指向新仓库，旧仓库无本轮推送。发布后仅补此证据记录，不移动标签或更换已验二进制。
+
+### 冻结候选验收
 
 按用户要求全面统一源码命名空间、宏/环境变量、构建目标、资源、服务/管道/数据目录及辅助程序身份；删除旧品牌程序回退与旧负载解析，只接受 BANAPIG-PAYLOAD-2。新仓库 downdone/banapig，旧仓库不再维护。窗口轻圆角4 DIP、柔灰边线、DWM小圆角写后回读；共享白色配置/节点选中轨及圆形彩色工作区图标，托盘PNG不依赖可选ICO解码插件。
 
