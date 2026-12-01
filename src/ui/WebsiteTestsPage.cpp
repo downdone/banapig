@@ -166,8 +166,10 @@ void WebsiteTestsPage::updateResults() {
     const bool allowed=active_ && isVisible() && state.ready && !state.busy && !state.exiting && !state.readOnly && !nodes_->currentData().toString().isEmpty();
     nodes_->setEnabled(state.ready && !state.busy && !running && !state.exiting); nodes_->setToolTip(nodes_->currentText()); start_->setEnabled(running||allowed); clear_->setEnabled(!running && !tests->node().isEmpty());
     start_->setText(running?"停止测试":"开始测试"); start_->setIcon(UiIcons::icon(running?UiIcons::Glyph::Close:UiIcons::Glyph::Play,running?UiTheme::Secondary:UiTheme::OnPrimary));
-    start_->setMinimumWidth(start_->fontMetrics().horizontalAdvance("开始测试")+48);
     if (start_->property("primary").toBool()==running) { start_->setProperty("primary",!running); start_->style()->unpolish(start_); start_->style()->polish(start_); }
+    auto actionFont=start_->font();int labelWidth=0;
+    for(const auto weight:{QFont::Normal,QFont::DemiBold}) { actionFont.setWeight(weight);const QFontMetrics metrics(actionFont);labelWidth=qMax(labelWidth,qMax(metrics.horizontalAdvance("开始测试"),metrics.horizontalAdvance("停止测试"))); }
+    start_->setFixedWidth(labelWidth+UiTheme::Spacing6+UiTheme::Spacing4);
     const bool canStartCore=state.core==CoreState::Stopped || state.core==CoreState::Failed;
     const auto copy=WindowParts::profileSetupCopy(!controller_->profiles().isEmpty());
     const bool setupVisible=!state.ready && (state.activeProfile.isEmpty() || canStartCore);

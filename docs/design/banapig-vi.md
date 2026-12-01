@@ -141,3 +141,5 @@ UI 保留 Microsoft YaHei UI/Segoe UI 或平台系统字体，使用现有 capti
 快捷方式属于安装发现路径，不是应用弹窗：默认桌面Banapig.lnk及开始菜单Programs根目录Banapig.lnk，均指向固定启动器，工作目录为安装根。TestProduct重定向到独立测试目录，但调用同一创建/删除宏，验证链接真实存在、目标、工作目录及卸载后仅移除本应用链接。Windows开始菜单固定区由用户确认，不通过私有Shell verb或设备策略强制修改；开始菜单“所有应用”入口不等于固定区。依据：[Microsoft 开始菜单自定义](https://support.microsoft.com/en-us/windows/experience/personalization/customize-the-windows-start-menu)。
 
 0.1.1节点首屏预算：标题区下移后，节点分区首行实测y=236 DIP，预算240（此前224）；标准720高窗仍至少10个成员可见，密集行高不变。
+
+网站测试主动作宽度按开始/停止两标签及Normal/DemiBold字重最大值一次预留；样式切换后重算同一预算，字体回退不再造成按钮3px横跳。

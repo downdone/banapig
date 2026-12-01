@@ -25,8 +25,8 @@
 | 增长判据含"首末四分位差 ≤8 MiB" | line:scripts/qualification_summary.py:79 | last_vs_first_quarter_mib |
 | 源码中没有 frameSwapped 信号 | grep:src:frameSwapped | 0 |
 | 源码中没有显式 timeBeginPeriod | grep:src:timeBeginPeriod | 0 |
-| 现有 CLI 是 --qualification-seconds | line:src/main.cpp:57 | qualification-seconds |
-| 资格运行要求 data-dir 与报告路径 | line:src/main.cpp:64 | qualification-report |
+| 现有 CLI 是 --qualification-seconds | line:src/main.cpp:63 | qualification-seconds |
+| 资格运行要求 data-dir 与报告路径 | line:src/main.cpp:70 | qualification-report |
 
 ## 一、组织方式
 
