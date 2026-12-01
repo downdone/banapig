@@ -1,5 +1,18 @@
 # 验证报告
 
+## 2026-12-01 0.1.1 轮廓、导航与安装入口
+
+VI §12.2先审视后修改：窗口DWM从小圆角改标准ROUND、描边ControlRadius10；顶栏42→56、内容上距20→24、侧栏上距12/品牌最小40/品牌至总览12/切区前24/工作区间隔12，设置仍留底部。所有页面共享外壳，不改行内密度或路由。NSIS默认桌面/开始菜单Programs根目录双链接，固定区由用户确认，TestProduct重定向目录但共享同一创建删除逻辑。
+
+验证：公开Qt完整构建和最后增量构建通过；14项相关回归首轮两项失败为旧42顶栏断言及节点首屏224预算。更新拥有文档及断言后，ui_components完整通过42.22秒、appearance完整通过53.60秒，长/短列表240预算及至少10行可见断言最终通过13.86秒，8项其余门禁通过。Windows原生圆角/窗口状态/十二目的地明暗宽窄/有内容页面共6记录通过23.83秒，实际总览截图build/011-shell-native/rounded-window-light.png确认边缘与导航节奏。没有把自动原生截图称为人工操作验收。
+
+安装修复中的真实失败：新增链接断言发现NSIS对未创建目录GetFullPathName返回空，测试链接误落驱动器根；改为显式测试路径并拒绝空值后，按目标归属清理了本轮错误链接。0.1.1同包测试最终验证两链接实际存在、启动器目标/工作目录正确、卸载移除链接且保留其他文件，全部通过。上一轮远程46560193115安装探测超时的根因是无控制台--version触发Qt信息框，main在QApplication前直接输出并退出，测试增加无控制台10秒退出反例且通过。CLI、GUI启动、重复安装、运行中拒绝、未知目录拒绝、99.0.0更新及卸载/数据保留均通过（build/011-installer-test.log）。未操作用户当前运行实例或普通产品注册项。
+
+最终包12目的地19单元干净PATH冒烟和39文件完整性通过，托盘PNG/Schannel可用。未重跑与UI/入口无关的网络及长期测试，复用未改范围证据；未做Win10/干净VM/真实网络/签名/长期资格，release_qualified=false。
+
+NSIS EXE 33004219字节，SHA256 `64bc6ebd8844c140a7258bdcf3a056b78d7dc4789fa87d2d67671855210cedf4`；GUI `91a6f19c025904cfdf4c018da0ce980db9e0d276f47738860c000b81e73074ab`；便携ZIP `c50f0e304dbdf98e2d29d2ee797027082f78bdfffdf82bbba3a39f6bac66c39d`。源码401文件不变，34823→34831行，跨模块边/Controller/timer无增加。
+
+
 ## 2026-12-01 NSIS EXE 与 Release 自动构建
 
 [安装器下载](https://github.com/downdone/banapig/releases/download/v0.1.0/Banapig-0.1.0-windows-x64-installer.exe)已公开；6个新增附件的远程SHA256和大小逐项核对通过，原MSI及SHA256侧车已撤下。原0.1.0标签不移动，便携/更新附件不覆盖；NSIS修订对应源码f3b308a及单独nsis-source.zip。旧MSI发布任务46557910700已取消，避免再次上传；[新工作流实际执行](https://github.com/downdone/banapig/actions/runs/46560193115)已完成准备并进入Windows构建，publish_assets=false，远程尚未完成，不记作成功。该手动验证明确关闭默认回归，复用本地完整回归和本轮定向证据；真实Release事件未来版本才验证，不通过修改旧标签制造事件。

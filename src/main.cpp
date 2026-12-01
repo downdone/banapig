@@ -34,8 +34,14 @@
 #include <QSslSocket>
 #include <QStackedWidget>
 #include <functional>
+#include <cstdio>
+#include <string_view>
 
 int main(int argc, char** argv) {
+    // Version probes must not initialize a GUI or show Qt's no-console message box.
+    if(argc==2&&(std::string_view(argv[1])=="--version"||std::string_view(argv[1])=="-v")) {
+        std::fputs("Banapig " BANAPIG_VERSION "\n",stdout);return 0;
+    }
     QElapsedTimer startup; startup.start();
 #ifdef Q_OS_WIN
     // Choose Qt's gray-scale FreeType rasterizer before QPA initializes. Explicit

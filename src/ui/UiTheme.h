@@ -24,14 +24,14 @@ inline constexpr int ContentInset = design::ShadowrocketStyle::geometry.contentI
 inline constexpr int TopbarHeight = design::ShadowrocketStyle::geometry.topbarHeight, SidebarItemHeight = design::ShadowrocketStyle::geometry.sidebarItemHeight, RowHeight = design::ShadowrocketStyle::geometry.rowHeight, NodeRowHeight = design::ShadowrocketStyle::geometry.nodeRowHeight;
 // 独立图标按钮的最小可点击尺寸（触摸与键盘可达性）。
 inline constexpr int MinimumTarget = 32;
-// 全局行高阶梯（2026-11-27）：24 分区标题 / 28 密集（菜单、表格）/ 32 控件 / 36 标准行 / 42 顶栏。
+// 全局行高阶梯（2026-11-27）：24 分区标题 / 28 密集（菜单、表格）/ 32 控件 / 36 标准行 / 56 顶栏。
 inline constexpr int RowSection = 24;
 inline constexpr int RowStandard = 36;
 inline constexpr int RowControl = 32;
-inline constexpr int RowBar = 42;
+inline constexpr int RowBar = 56;
 inline constexpr int MenuRowHeight = 28;
-static_assert(RowSection==24 && MenuRowHeight==28 && RowControl==32 && RowStandard==36 && RowBar==42,
-              "行高阶梯必须是 24/28/32/36/42");
+static_assert(RowSection==24 && MenuRowHeight==28 && RowControl==32 && RowStandard==36 && RowBar==56,
+              "行高阶梯必须是 24/28/32/36/56");
 static_assert(MenuRowHeight==TableRow, "菜单与表格必须同为密集行 28");
 static_assert(RowSection < MenuRowHeight && MenuRowHeight < RowControl &&
               RowControl < RowStandard && RowStandard < RowBar, "行高阶梯必须严格递增");

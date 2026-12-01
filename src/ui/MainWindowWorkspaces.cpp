@@ -123,13 +123,13 @@ QWidget* MainWindow::workspaceNavigation() {
     box->setSizePolicy(QSizePolicy::Preferred,QSizePolicy::Maximum);
     auto* layout=new QVBoxLayout(box);
     layout->setContentsMargins(0,0,0,0);
-    layout->setSpacing(UiTheme::Spacing2);
+    layout->setSpacing(design::ShadowrocketStyle::sidebarNavigationGap);
     layout->setAlignment(Qt::AlignTop);
     auto* separator=new QFrame(box);
     separator->setObjectName("sidebarDivider");
     separator->setFixedHeight(UiTheme::SpacingLineTight);
     separator->hide();
-    layout->addSpacing(UiTheme::Spacing4);
+    layout->addSpacing(design::ShadowrocketStyle::sidebarWorkspaceGap);
     // 组标题写当前工作区名（代理工作区 / 隧道工作区）：页面项的区名靠它，折叠态改为 tooltip。
     workspaceGroupTitle_=new QLabel(box);
     workspaceGroupTitle_->setObjectName("workspaceGroupTitle");

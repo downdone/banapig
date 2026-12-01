@@ -623,3 +623,7 @@
 增加窗口轮廓、共享选中轨、辅助程序身份模块六文件，源码395→401、34687→34821行；新增product_identity守卫，CTest124→125。WindowOutline通过既有WindowsWindowChrome适配系统圆角，跨模块包含边355→356；Controller命令面、轮询与权限服务范围不变；所有目标/命名空间/环境变量统一新身份。实际验证在verification-report.md。
 
 NSIS安装器切片：不新增源码文件，源码34821→34823（显式stage-root复用事务、checkIdle拒绝重定向）；无新增Controller命令、timer或跨模块边。
+
+0.1.1：顶栏/导航/圆角沿现有token和平台适配，不新增模块/定时器/Controller命令；源码34823→34825行，新增两条具名外壳间距token定义，无新增跨模块包含边。
+
+0.1.1：顶栏/导航/圆角沿现有token和平台适配，不新增模块/定时器/Controller命令；源码34823→34831行，新增两条具名外壳间距token定义，无新增跨模块包含边。

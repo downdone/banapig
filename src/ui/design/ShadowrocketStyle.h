@@ -4,12 +4,14 @@
 
 namespace banapig::design::ShadowrocketStyle {
 
-inline constexpr Geometry geometry{32,28,16,16, 24,20,16,200, 42,32,36,36, 36,36,52,350, 12,2,24,76,4, 64,120, 80,80,300, 360,480,280, 8,6,6};
+inline constexpr Geometry geometry{32,28,16,16, 24,24,16,200, 56,32,36,36, 36,36,52,350, 12,2,24,76,4, 64,120, 80,80,300, 360,480,280, 8,6,6};
 inline constexpr int narrowSidebarWidth=144;
 inline constexpr int minimumSidebarWindowWidth=840;
 inline constexpr int fullSidebarWindowWidth=1040;
 inline constexpr int collapsedSidebarWidth=60;
 inline constexpr int navigationRowHeight=36;
+inline constexpr int sidebarTopInset=12, sidebarBrandHeight=40, sidebarBrandGap=12;
+inline constexpr int sidebarWorkspaceGap=24, sidebarNavigationGap=12;
 // 光学补偿间距：非 4 网格但属于既有设计值，见 UiDesignTokens.h 的说明。
 inline constexpr OpticalSpacing opticalSpacing{1,3,5,6,7,10,35};
 inline constexpr Radius radius{4, 10, 16, 20};
@@ -22,14 +24,14 @@ inline constexpr StatusMark statusMark{8, 12};
 inline constexpr SummaryCard summaryCard{92, 236, 16, 12, 32, 7, 32, 1, 4, 8};
 static_assert(geometry.controlHeight==32 && geometry.tableRow==28 && geometry.rowHeight==36 &&
                   geometry.settingRowHeight==36 && geometry.nodeRowHeight==36 && geometry.profileRowHeight==36 &&
-                  geometry.topbarHeight==42, "行高阶梯必须为 24/28/32/36/42");
+                  geometry.topbarHeight==56, "行高阶梯必须为 24/28/32/36/56");
 static_assert(icons.small < icons.nav && icons.nav < icons.body && icons.body < icons.large,
               "图标尺寸必须递增");
 static_assert(radius.small < radius.control && radius.control < radius.menu &&
               radius.menu < radius.panel, "圆角四档必须严格递增");
 inline constexpr Typography typography{10.5,10.5,9, 14,12,20,18, 9};
 inline constexpr int brandPoints=16;
-inline constexpr int windowCornerRadius=radius.small;
+inline constexpr int windowCornerRadius=radius.control;
 inline constexpr const char* windowEdgeLight="#d1d1cb";
 inline constexpr const char* windowEdgeDark="#54544f";
 // Banapig VI §10: brand-only accents; never used as health status colors.

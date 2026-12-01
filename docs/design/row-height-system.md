@@ -12,11 +12,11 @@
 | 密集行 | **28** | `UiTheme::MenuRowHeight` | 弹出菜单项、组合框下拉项、表格行（`TableRow`） |
 | 控件 | **32** | `UiTheme::RowControl`（`MinimumTarget`/`SidebarItemHeight`） | 按钮/链接/开关/设置齿轮等交互控件 |
 | 标准行 | **36** | `UiTheme::RowStandard`（`RowHeight`/`SettingRowHeight`/`NodeRowHeight`/`ProfileRowHeight`/`navigationRowHeight`） | 列表行、设置行、节点行、配置行、侧栏一级项、运行页控制行 |
-| 顶栏 | **42** | `UiTheme::RowBar`（`TopbarHeight`） | 顶栏 |
+| 顶栏 | **56** | `UiTheme::RowBar`（`TopbarHeight`） | 顶栏 |
 
 规则：
 
-1. 同一层级的所有行必须同高；不得新增 24/28/32/36/42 之外的行高。
+1. 同一层级的所有行必须同高；不得新增 24/28/32/36/56 之外的行高。
 2. 阶梯严格递增；不允许出现 30/34/38 等"夹缝值"（2026-11-27 已删除）。
 3. 行高用 token；`setFixed*` 与 `setMinimumHeight(30|34|38)`、QSS `min-height: 30|34|38px` 由 `check_ui_component_spec.py` C3 拦截（含自检）。
 4. 120% 字号下，密集行 28 必须能容纳单行文字（字体度量 ≤ 约 21px）；放不下的内容改用标准行 36，而不是加高菜单。
@@ -35,7 +35,7 @@
 | 表格行 | 28 | `TableRow` |
 | 运行页控制行（本地代理/路由/连通性） | 36 | `RowStandard`；状态另起一行 |
 | 设置行 / 节点行 / 配置行 | 36 | 统一为 `RowStandard` |
-| 顶栏 | 42 | `RowBar` |
+| 顶栏 | 56 | `RowBar` |
 
 ## 运行页行规则
 
@@ -56,3 +56,4 @@
 - 全量 CTest 通过；`check_ui_component_spec` 0 违规。
 - 关键行高用例：侧栏 36/32/24、菜单与下拉 28、运行页行 36 且状态切换行高不变、设置/节点/配置行 36。
 - 目检：120% 字号下无文字裁切；同屏同级行高一致。
+0.1.1：应用一体化顶栏调整为56 DIP，以容纳标题、窗口按钮与留白；其余密集/控件/标准行高不变。

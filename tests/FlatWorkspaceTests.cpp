@@ -478,7 +478,7 @@ private slots:
         QVERIFY2(banapig::test::requireChild<QWidget>(&window,"homeControlCard")->height()<=127,"控制卡高度预算（含 3px 布局取整容差）");
         QVERIFY(first.height()<=40); // 行高阶梯统一后节点区下移 2px：预算同步放宽到 222。
         QVERIFY(!window.findChild<QWidget*>("proxyRunContext"));
-        QVERIFY(densityNodes->viewport()->mapTo(&window,header.topLeft()).y()<=224);
+        QVERIFY(densityNodes->viewport()->mapTo(&window,header.topLeft()).y()<=240); // 0.1.1: 56 DIP顶栏+24 DIP上距；仍保留下面10行可见预算。
         QVERIFY((densityNodes->viewport()->height()-header.height())/first.height()>=10);
         for (int scale:{100,120}) {
             UiTheme::setPreferences("dark",scale);
@@ -494,7 +494,7 @@ private slots:
         UiTheme::setPreferences("dark",100); window.resize(1040,720); QTest::qWait(30);
         QJsonArray shortMembers; for (int i=0;i<6;++i) shortMembers.append(members[i]);
         proxies["示例组"]=QJsonObject{{"type","Selector"},{"all",shortMembers},{"now","JP 日本"}}; controller.proxiesChanged(); QTest::qWait(30);
-        QVERIFY(densityNodes->viewport()->mapTo(&window,QPoint()).y()<=224); snapshot(&window,"home-short");
+        QVERIFY(densityNodes->viewport()->mapTo(&window,QPoint()).y()<=240); snapshot(&window,"home-short");
         proxies["示例组"]=QJsonObject{{"type","URLTest"},{"all",QJsonArray{members[0],members[1]}},{"now","JP 日本"}}; controller.proxiesChanged();
         UiTheme::setPreferences("light",120); window.resize(840,560); window.setMemberView(1);
         auto* searchToggle=window.findChild<QToolButton*>("nodeSearchToggle"); searchToggle->click(); QTest::qWait(30);

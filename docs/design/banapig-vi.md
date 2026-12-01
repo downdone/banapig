@@ -133,3 +133,11 @@ UI 保留 Microsoft YaHei UI/Segoe UI 或平台系统字体，使用现有 capti
 ### 12.1 轻圆角外框修订（用户追加）
 
 审视：1 DIP直角灰框形成了硬矩形轮廓，与柔和的导航/卡片不协调。最终窗口使用轻微4 DIP圆角（复用SmallRadius），浅色边线减轻至中性浅灰，深色也降低对比；不使用大圆角或彩色框。Windows 11通过DWM DWMWCP_ROUNDSMALL让系统裁切真正的窗口四角，避免只画圆线却露出方形底色；不使用位图透明窗或QRegion掩码，维持缩放、托盘恢复与系统合成。最大化/全屏取消描边及圆角，还原后恢复。平台API写后读回，仅确认设置接受；旧系统不支持时保持可用外框，不声称系统圆角已生效。依据：[Microsoft 窗口圆角说明](https://learn.microsoft.com/en-us/windows/apps/desktop/modernize/ui/apply-rounded-corners)。
+
+### 12.2 标准圆角与顶部节奏（0.1.1，先设计后修改）
+
+审视：4 DIP外角在大窗几乎仍呈直角；品牌、总览与切区紧贴顶部，导航末项停在上半屏。成品使用DWM ROUND标准圆角，描边用ControlRadius10的柔角；最大化无多余描边。共享顶栏42→56 DIP，正文/按钮字阶不改；内容上距20→24，侧栏上距12、品牌行最小40、品牌至总览12，切区前24，工作区项间12。入口仍固定有序、设置留左下，窄窗/120%靠内容滚动与既有折叠，不把导航动态垂直居中导致位置漂移。普通/暗色保持同一几何，用户实图的总览品牌面与内容随顶栏向下留白。
+
+快捷方式属于安装发现路径，不是应用弹窗：默认桌面Banapig.lnk及开始菜单Programs根目录Banapig.lnk，均指向固定启动器，工作目录为安装根。TestProduct重定向到独立测试目录，但调用同一创建/删除宏，验证链接真实存在、目标、工作目录及卸载后仅移除本应用链接。Windows开始菜单固定区由用户确认，不通过私有Shell verb或设备策略强制修改；开始菜单“所有应用”入口不等于固定区。依据：[Microsoft 开始菜单自定义](https://support.microsoft.com/en-us/windows/experience/personalization/customize-the-windows-start-menu)。
+
+0.1.1节点首屏预算：标题区下移后，节点分区首行实测y=236 DIP，预算240（此前224）；标准720高窗仍至少10个成员可见，密集行高不变。

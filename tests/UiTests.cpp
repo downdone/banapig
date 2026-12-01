@@ -5173,7 +5173,7 @@ private slots:
         QCOMPARE(UiTheme::MenuRowHeight, 28);
         QCOMPARE(UiTheme::RowControl, 32);
         QCOMPARE(UiTheme::RowStandard, 36);
-        QCOMPARE(UiTheme::RowBar, 42);
+        QCOMPARE(UiTheme::RowBar, 56);
         QVERIFY(UiTheme::RowSection < UiTheme::MenuRowHeight);
         QVERIFY(UiTheme::MenuRowHeight < UiTheme::RowControl);
         QVERIFY(UiTheme::RowControl < UiTheme::RowStandard);

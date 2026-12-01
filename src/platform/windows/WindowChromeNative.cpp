@@ -10,11 +10,11 @@
 #include <dwmapi.h>
 
 namespace banapig::WindowsWindowChrome {
-bool setSmallRoundedCorners(quintptr windowId,bool enabled) {
+bool setRoundedCorners(quintptr windowId,bool enabled) {
     const auto window=reinterpret_cast<HWND>(windowId);
     if(!IsWindow(window))return false;
-    // DWMWA_WINDOW_CORNER_PREFERENCE / DWMWCP_ROUNDSMALL, Windows 11 SDK values.
-    const DWORD preference=enabled?3:1;DWORD observed=0;
+    // DWMWA_WINDOW_CORNER_PREFERENCE / DWMWCP_ROUND, Windows 11 SDK values.
+    const DWORD preference=enabled?2:1;DWORD observed=0;
     return SUCCEEDED(DwmSetWindowAttribute(window,33,&preference,sizeof(preference))) &&
         SUCCEEDED(DwmGetWindowAttribute(window,33,&observed,sizeof(observed))) && observed==preference;
 }

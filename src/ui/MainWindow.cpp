@@ -140,7 +140,7 @@ void MainWindow::updateSidebar() {
     wordmark->setVisible(showWordmark);
     mark->setVisible(!showWordmark || wordmarkSize.width()+mark->width()+brand->layout()->spacing()<=brandWidth);
     brand->setVisible(!sidebarCollapsed_);
-    header->setFixedSize(desired-horizontalInset,qMax(toggle->height(),wordmarkSize.height()));
+    header->setFixedSize(desired-horizontalInset,qMax(style::sidebarBrandHeight,qMax(toggle->height(),wordmarkSize.height())));
     header->layout()->setAlignment(toggle,sidebarCollapsed_?Qt::AlignCenter:Qt::AlignVCenter);
 
     if (navigation_->property("collapsedSidebar").toBool()!=sidebarCollapsed_) {
@@ -185,7 +185,7 @@ MainWindow::MainWindow(AppController* controller, QWidget* parent) : QMainWindow
     startupProbeMark("ctor_start");
     central->setObjectName("mainSurface"); central->setAttribute(Qt::WA_StyledBackground, true);
     layout->setContentsMargins(0,0,0,0); layout->setSpacing(0);
-    auto* sidebar = new QWidget; sidebar->setObjectName("sidebar"); sidebar->setFixedWidth(UiTheme::SidebarWidth); sidebar->setAttribute(Qt::WA_StyledBackground); auto* sideLayout = new QVBoxLayout(sidebar); sideLayout->setContentsMargins(design::ShadowrocketStyle::geometry.sidebarInset,design::ShadowrocketStyle::opticalSpacing.compact,design::ShadowrocketStyle::geometry.sidebarInset,design::ShadowrocketStyle::geometry.sidebarInset); sideLayout->setSpacing(design::ShadowrocketStyle::geometry.sidebarGap);
+    auto* sidebar = new QWidget; sidebar->setObjectName("sidebar"); sidebar->setFixedWidth(UiTheme::SidebarWidth); sidebar->setAttribute(Qt::WA_StyledBackground); auto* sideLayout = new QVBoxLayout(sidebar); sideLayout->setContentsMargins(design::ShadowrocketStyle::geometry.sidebarInset,design::ShadowrocketStyle::sidebarTopInset,design::ShadowrocketStyle::geometry.sidebarInset,design::ShadowrocketStyle::geometry.sidebarInset); sideLayout->setSpacing(design::ShadowrocketStyle::geometry.sidebarGap);
     auto* brandHeader=new QWidget(sidebar); brandHeader->setObjectName("sidebarBrandHeader");
     auto* brandLayout=new QHBoxLayout(brandHeader); brandLayout->setContentsMargins(0,0,0,0); brandLayout->setSpacing(UiTheme::InlineGap1);
     brandLayout->addWidget(makeBrandSignature(brandHeader,28,"sidebarBrand"),1);
@@ -196,7 +196,7 @@ MainWindow::MainWindow(AppController* controller, QWidget* parent) : QMainWindow
     brandLayout->addWidget(toggleSidebar,0,Qt::AlignVCenter);
     brandHeader->setProperty("windowDragRegion",true); brandHeader->installEventFilter(this);
     for (auto* label:brandHeader->findChildren<QLabel*>()) { label->setProperty("windowDragRegion",true); label->installEventFilter(this); }
-    sideLayout->addWidget(brandHeader); sideLayout->addSpacing(UiTheme::InlineGap1);
+    sideLayout->addWidget(brandHeader); sideLayout->addSpacing(design::ShadowrocketStyle::sidebarBrandGap);
     navigation_ = new QListWidget(sidebar); navigation_->setVerticalScrollMode(QAbstractItemView::ScrollPerPixel); navigation_->setObjectName("navigation");
     // 设置保留左下角齿轮入口（用户 2026-11-27 决定），一级列表只放「总览」。
     // 规则跟订阅右键进入；配置已在工作区内拆成代理配置 / 隧道配置，不再占一级入口。

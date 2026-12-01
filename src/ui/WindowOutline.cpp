@@ -16,7 +16,7 @@ bool WindowOutline::eventFilter(QObject* source,QEvent* event) {
         setGeometry(parentWidget()->rect());raise();update();
 #ifdef Q_OS_WIN
         if((event->type()==QEvent::Show||event->type()==QEvent::WinIdChange||event->type()==QEvent::WindowStateChange) && parentWidget()->testAttribute(Qt::WA_WState_Created))
-            setProperty("nativeRoundedCorners",WindowsWindowChrome::setSmallRoundedCorners(parentWidget()->effectiveWinId(),!parentWidget()->isMaximized()&&!parentWidget()->isFullScreen()));
+            setProperty("nativeRoundedCorners",WindowsWindowChrome::setRoundedCorners(parentWidget()->effectiveWinId(),!parentWidget()->isMaximized()&&!parentWidget()->isFullScreen()));
 #endif
     }
     return false;

@@ -56,3 +56,7 @@ GitHub摘要不是代码签名，不宣称已签名。根/版本reparse拒绝；
 ## 0.1.0 单一品牌身份（ADR0074）
 
 当前只接受 BANAPIG-PAYLOAD-2、BanapigTunService.exe、BanapigWireGuard.exe；启动器拒绝旧负载，不存在旧文件名回退。数据目录、权限服务、管道、注册表和安装产品 GUID 全部采用新身份；不提供旧安装或旧数据迁移。新产品的版本事务、启动失败回退和恢复日志仍然保留。发布与在线更新统一使用 downdone/banapig，旧仓库不再维护。
+
+0.1.1：桌面和开始菜单Programs根目录均默认创建Banapig.lnk，指向稳定根启动器。TestProduct只重定向快捷方式目录，使用同一创建/删除代码验证目标及工作目录，不再跳过这条真实动线。固定到开始菜单由用户在Windows中确认。
+
+版本探测（--version/-v）在创建QApplication前直接输出并退出；安装验收显式重定向标准输出/错误。无控制台环境也不得出现Qt版本信息对话框阻塞安装或CI。

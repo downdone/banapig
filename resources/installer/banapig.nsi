@@ -22,7 +22,7 @@ VIAddVersionKey /LANG=2052 "LegalCopyright" "Banapig Contributors"
 !define MUI_ABORTWARNING
 !define MUI_WELCOMEPAGE_TITLE "安装 Banapig"
 !define MUI_WELCOMEPAGE_TEXT "代理与隧道，一处管理。$\r$\n$\r$\n将为当前用户安装 Banapig，无需管理员权限。"
-!define MUI_FINISHPAGE_TEXT "Banapig 已安装。可从开始菜单打开。$\r$\n用户配置独立保存，卸载时会保留。"
+!define MUI_FINISHPAGE_TEXT "Banapig 已安装。已创建桌面和开始菜单快捷方式。$\r$\n用户配置独立保存，卸载时会保留。"
 !insertmacro MUI_PAGE_WELCOME
 !insertmacro MUI_PAGE_DIRECTORY
 !insertmacro MUI_PAGE_INSTFILES
@@ -33,6 +33,17 @@ VIAddVersionKey /LANG=2052 "LegalCopyright" "Banapig Contributors"
 Var MutexHandle
 Var Result
 Var Detail
+Var ShortcutDesktop
+Var ShortcutPrograms
+!macro ShortcutRoots
+ !ifdef TEST_PRODUCT
+  StrCpy $ShortcutDesktop "$INSTDIR\..\shortcuts\Desktop"
+  StrCpy $ShortcutPrograms "$INSTDIR\..\shortcuts\Programs"
+ !else
+  StrCpy $ShortcutDesktop "$DESKTOP"
+  StrCpy $ShortcutPrograms "$SMPROGRAMS"
+ !endif
+!macroend
 !macro InstallerMutex
  System::Call 'kernel32::CreateMutexW(p 0, i 0, w "Local\Banapig.Installer${PRODUCT_SUFFIX}") p.r0 ?e'
  Pop $1
@@ -107,11 +118,17 @@ Section "Banapig"
  WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\Banapig${PRODUCT_SUFFIX}" "QuietUninstallString" '$\"$INSTDIR\Uninstall.exe$\" /S'
  WriteRegDWORD HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\Banapig${PRODUCT_SUFFIX}" "NoModify" 1
  WriteRegDWORD HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\Banapig${PRODUCT_SUFFIX}" "NoRepair" 1
- !ifndef TEST_PRODUCT
-  CreateDirectory "$SMPROGRAMS\Banapig"
-  CreateShortcut "$SMPROGRAMS\Banapig\Banapig.lnk" "$INSTDIR\Banapig.exe"
-  CreateShortcut "$SMPROGRAMS\Banapig\卸载 Banapig.lnk" "$INSTDIR\Uninstall.exe"
- !endif
+ !insertmacro ShortcutRoots
+ ${If} $ShortcutDesktop == ""
+ ${OrIf} $ShortcutPrograms == ""
+  Goto install_failed
+ ${EndIf}
+ ClearErrors
+ CreateDirectory "$ShortcutDesktop"
+ CreateDirectory "$ShortcutPrograms"
+ CreateShortcut "$ShortcutDesktop\Banapig.lnk" "$INSTDIR\Banapig.exe" "" "$INSTDIR\Banapig.exe" 0
+ CreateShortcut "$ShortcutPrograms\Banapig.lnk" "$INSTDIR\Banapig.exe" "" "$INSTDIR\Banapig.exe" 0
+ IfErrors install_failed
  Goto install_done
  install_failed:
  MessageBox MB_OK|MB_ICONSTOP "无法写入启动器或卸载程序，请关闭占用文件的程序后重试。" /SD IDOK
@@ -153,11 +170,9 @@ Section "Uninstall"
  Delete "$INSTDIR\Banapig.exe.uninstall"
  Delete "$INSTDIR\BanapigUpdater.exe"
  Delete "$INSTDIR\Uninstall.exe"
- !ifndef TEST_PRODUCT
-  Delete "$SMPROGRAMS\Banapig\Banapig.lnk"
-  Delete "$SMPROGRAMS\Banapig\卸载 Banapig.lnk"
-  RMDir "$SMPROGRAMS\Banapig"
- !endif
+ !insertmacro ShortcutRoots
+ Delete "$ShortcutDesktop\Banapig.lnk"
+ Delete "$ShortcutPrograms\Banapig.lnk"
  DeleteRegKey HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\Banapig${PRODUCT_SUFFIX}"
  DeleteRegKey HKCU "Software\Banapig${PRODUCT_SUFFIX}"
  RMDir "$INSTDIR"
