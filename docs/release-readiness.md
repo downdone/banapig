@@ -53,3 +53,16 @@ Banapig 源码归档执行文档隐私检查。第三方完整对应源码与声
 新建公开仓库以已审阅的干净初始快照建立，后续变更正常提交。第三方许可署名必须保留；不得为消除个人信息破坏许可材料或夸大验证结果。
 
 WireGuard 正式资格要求 wireguard_split、wireguard_dns、wireguard_coexistence、wireguard_recovery 四项材料，除外层 EXE/Core/材料哈希校验，还绑定运行时指纹及 GUI、服务、helper、mihomo、Wintun 资产。每项附受控 VM 身份和 before/during/after 网络快照；三路请求含 request_id 与目的端观测，双栈分流含 Peer 观测，DNS 含恢复确认，异常恢复含断开、服务异常、切网、外部改动及日志归属。合成材料只验证检查器的拒绝行为。
+
+
+## Release 发布事件构建（2026-12-01）
+
+功能沿用既有Windows发布链：GitHub Release点击Publish（含预发布）后，由release.published触发，检出该tag对应源码，校验tag与CMake版本一致，Windows2022编译/完整隔离测试/便携与NSIS EXE打包/包内原生冒烟/安装卸载/源码归档，成功后回传同一个Release。普通main/PR仍只构建测试；不再用tag push预先发布，避免双次构建。标签必须包含本版工作流，已冻结0.1.0不移动标签。
+
+模块仍为windows.yml的build/publish，两者传递实际checkout SHA，上传前确认tag仍绑定该SHA；build只读仓库，publish独享contents:write。已发布Release保持原正文、正式/预发布属性，不改写为预发布。同名已存在附件仅允许摘要完全一致，拒绝替换不同内容，失败保留诊断Artifact。构建/发布按标签串行且不取消在途发布，不被main新提交取消。
+
+手动入口release_tag沿用CMake精确校验，新增publish_assets开关（默认true）；false仍执行完整构建/产物验收和Artifact上传，但不改远程Release，用于验证当前工作流。手动入口检出所选workflow ref；发布已有标签必须指向相同源码，否则拒绝，不能用main偷偷替代冻结版本。
+
+验收为actionlint、发布工具单测和新工作流实际Windows运行；没有创建伪造版本或重新发布既有0.1.0来制造事件证据。
+
+当前安装器产物为Banapig-<version>-windows-x64-installer.exe，NSIS编译器固定版本与SHA256见dependencies.lock.json。发布入口不再生成MSI，隔离安装测试使用独立测试产品EXE及元数据。

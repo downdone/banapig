@@ -57,5 +57,12 @@
     "go": "go1.26.8",
     "asset_url": "https://github.com/downdone/mihomo/releases/download/v1.19.32-halfclose.1/mihomo-windows-amd64-v1.19.32-halfclose.1.exe",
     "repository": "https://github.com/downdone/mihomo.git"
+  },
+  "nsis": {
+    "version": "3.13",
+    "archive_url": "https://downloads.sourceforge.net/project/nsis/NSIS%203/3.13/nsis-3.13.zip",
+    "archive_sha256": "ba63dffc4410ee89193e1cb5a41989991bd77c61068da17e3156d136b7b0b3d8",
+    "license": "zlib/libpng (core); individual component notices",
+    "use": "Windows installer compiler; build-only"
   }
 }

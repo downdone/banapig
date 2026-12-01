@@ -10,7 +10,7 @@ Windows x64 双链路网络助手。在同一个窗口管理 mihomo 代理与 Wi
 
 ## 开始使用
 
-1. 下载 Windows x64 MSI 安装程序，或完整解压便携 ZIP 后运行 `Banapig.exe`。
+1. 下载 Windows x64 EXE 安装程序（NSIS），或完整解压便携 ZIP 后运行 `Banapig.exe`。
 2. 在「配置」导入订阅 URL 或本地 YAML，点击新配置的「使用」。
 3. 进入「代理 / 运行」选择节点，按需开启代理。
 

@@ -1,7 +1,7 @@
 // CONTRACT owner=platform layer=platform
-// invariant: post-MSI cleanup requires matching proof and absent stable launcher
+// invariant: post-installer cleanup requires matching proof and absent stable launcher
 // forbidden: remove unknown payloads, user data, services or redirected paths
-// lifecycle: cached MSI helper runs after successful uninstall commit
+// lifecycle: copied updater runs after launcher is held aside for uninstall
 // tests: managed_install_tests
 // spec: docs/design/managed-installation-update.md
 #include "Native.h"
@@ -18,7 +18,7 @@ Outcome cleanup(const fs::path& root,const std::string& product){
   for(const auto&e:fs::directory_iterator(versions)){
    auto version=e.path().filename().string();if(!e.is_directory()||!validVersion(version)||!safeTree(e.path()))continue;
    if(verify(e.path(),version))fs::remove_all(e.path());
-   else{ // MSI has already removed its own immutable files; remove empty directories only.
+   else{ // A partial installation may have already lost immutable files; remove empty directories only.
     std::vector<fs::path> emptyCandidates;
     for(const auto&d:fs::recursive_directory_iterator(e.path()))if(d.is_directory()&&safeTree(d.path()))emptyCandidates.push_back(d.path());
     std::sort(emptyCandidates.rbegin(),emptyCandidates.rend());for(const auto&d:emptyCandidates)if(fs::is_empty(d))fs::remove(d);if(fs::is_empty(e.path()))fs::remove(e.path());

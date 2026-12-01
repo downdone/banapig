@@ -26,8 +26,8 @@ $update=Join-Path $dist "Banapig-$version-windows-x64-update.zip"
 [IO.Compression.ZipFile]::CreateFromDirectory($versionDir,$update,[IO.Compression.CompressionLevel]::Optimal,$false)
 $managedZip="$managed.zip"
 [IO.Compression.ZipFile]::CreateFromDirectory($managed,$managedZip,[IO.Compression.CompressionLevel]::Optimal,$false)
-& "$PSScriptRoot/build-msi.ps1" -ManagedDirectory $managed -Version $version -TestProduct:$TestProduct
-foreach($file in @($update,$managedZip,(Join-Path $dist "Banapig-$version-windows-x64$(if($TestProduct){'-test'}else{''})-installer.msi"))){
+& "$PSScriptRoot/build-installer.ps1" -ManagedDirectory $managed -Version $version -TestProduct:$TestProduct
+foreach($file in @($update,$managedZip,(Join-Path $dist "Banapig-$version-windows-x64$(if($TestProduct){'-test'}else{''})-installer.exe"))){
  $hash=(Get-FileHash -LiteralPath $file).Hash.ToLowerInvariant();[IO.File]::WriteAllText("$file.sha256","$hash  $([IO.Path]::GetFileName($file))`n")
 }
 Write-Output "Managed directory: $managed"

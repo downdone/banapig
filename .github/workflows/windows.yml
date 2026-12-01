@@ -1,9 +1,8 @@
-name: Windows build and prerelease
+name: Windows build and release
 
 on:
   push:
     branches: [main]
-    tags: ['v*']
     paths-ignore:
       - 'docs/**'
       - 'README.md'
@@ -21,12 +20,19 @@ on:
       - 'tests/README.md'
       - 'licenses/README.md'
       - 'resources/releases/**'
+  release:
+    types: [published]
   workflow_dispatch:
     inputs:
       release_tag:
-        description: '发布预发布版本，例如 v0.1.0；必须匹配 CMake 版本'
+        description: '构建版本标签，例如 v0.1.0；必须匹配 CMake 版本'
         required: true
         type: string
+      publish_assets:
+        description: '上传到 Release（关闭仅构建验收并保存 Artifact）'
+        required: true
+        default: true
+        type: boolean
       run_windows_regression:
         description: '执行 Windows 完整回归；macOS 开发且本机检查已通过时可关闭，发布记录必须注明平台'
         required: true
@@ -37,8 +43,8 @@ permissions:
   contents: read
 
 concurrency:
-  group: windows-${{ github.ref }}
-  cancel-in-progress: true
+  group: windows-${{ github.event_name == 'release' && github.event.release.tag_name || (github.event_name == 'workflow_dispatch' && inputs.release_tag || github.ref) }}
+  cancel-in-progress: false
 
 jobs:
   build:
@@ -46,31 +52,36 @@ jobs:
     timeout-minutes: 60
     outputs:
       version: ${{ steps.version.outputs.version }}
+      commit: ${{ steps.source.outputs.commit }}
     defaults:
       run:
         shell: pwsh
     env:
-      RELEASE_TAG: ${{ github.event_name == 'workflow_dispatch' && inputs.release_tag || (startsWith(github.ref, 'refs/tags/') && github.ref_name || '') }}
+      RELEASE_TAG: ${{ github.event_name == 'release' && github.event.release.tag_name || (github.event_name == 'workflow_dispatch' && inputs.release_tag || '') }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: ${{ github.event_name == 'release' && format('refs/tags/{0}', github.event.release.tag_name) || github.ref }}
           fetch-depth: 0
           persist-credentials: false
       - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
         with:
           python-version: '3.12'
+      - name: Record checked-out source
+        id: source
+        run: '"commit=$(& git rev-parse HEAD)" >> $env:GITHUB_OUTPUT'
       - name: Validate version and release tag
         id: version
         run: python scripts/ci_release_check.py
       - name: Check distributable document privacy
-        if: github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/tags/')
+        if: github.event_name == 'workflow_dispatch' || github.event_name == 'release'
         run: |
           python scripts/check_docs.py
           python scripts/check_document_privacy.py
           python -m unittest discover -s tests -p test_documentation_tools.py
       - name: Prepare pinned public toolchain and optional source
         env:
-          RELEASE_BUILD: ${{ github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/tags/') }}
+          RELEASE_BUILD: ${{ github.event_name == 'workflow_dispatch' || github.event_name == 'release' }}
         run: |
           $prepareArgs = @()
           if ($env:RELEASE_BUILD -eq 'true') { $prepareArgs += '--include-source' }
@@ -81,7 +92,7 @@ jobs:
         if: github.event_name != 'workflow_dispatch' || inputs.run_windows_regression
         run: ./scripts/test.ps1 -Preset windows-ci
       - name: Package and isolated native smoke
-        if: github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/tags/')
+        if: github.event_name == 'workflow_dispatch' || github.event_name == 'release'
         run: |
           $PSNativeCommandUseErrorActionPreference=$true
           $version='${{ steps.version.outputs.version }}'
@@ -92,15 +103,15 @@ jobs:
           python scripts/verify-exe-icon.py "$package/Banapig.exe" --report build/ci-evidence/app-icon.json
           python scripts/verify-exe-icon.py "$package/BanapigTunService.exe" --report build/ci-evidence/service-icon.json
           ./scripts/package-managed.ps1 -Preset windows-ci -PayloadDirectory $package
-          ./scripts/build-msi.ps1 -ManagedDirectory "dist/Banapig-$version-windows-x64-managed" -Version $version -TestProduct -OutputName installer-ci-test.msi
-          ./scripts/test-managed-install.ps1 -Msi dist/installer-ci-test.msi
+          ./scripts/build-installer.ps1 -ManagedDirectory "dist/Banapig-$version-windows-x64-managed" -Version $version -TestProduct -OutputName installer-ci-test.exe
+          ./scripts/test-managed-install.ps1 -Installer dist/installer-ci-test.exe
           ./scripts/package-source.ps1 -CoreRepository build/_deps/mihomo-source -OutputName "Banapig-$version-source"
           New-Item -ItemType Directory -Force build/release-assets | Out-Null
-          Copy-Item dist/Banapig-*.zip,dist/Banapig-*.msi,dist/Banapig-*.sha256,dist/Banapig-*-source.json build/release-assets
+          Copy-Item dist/Banapig-*.zip,dist/Banapig-*-installer.exe,dist/Banapig-*.sha256,dist/Banapig-*-source.json build/release-assets
           Copy-Item "resources/releases/$version.md" build/release-assets/release-notes.md
           Copy-Item build/ci-evidence/package-verification.json build/release-assets
       - name: Upload verified version assets
-        if: github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/tags/')
+        if: github.event_name == 'workflow_dispatch' || github.event_name == 'release'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: release-assets
@@ -123,7 +134,7 @@ jobs:
           retention-days: 14
 
   publish:
-    if: github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/tags/')
+    if: github.event_name == 'release' || (github.event_name == 'workflow_dispatch' && inputs.publish_assets)
     needs: build
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -132,14 +143,15 @@ jobs:
     env:
       GH_TOKEN: ${{ github.token }}
       GH_REPO: ${{ github.repository }}
-      RELEASE_TAG: ${{ github.event_name == 'workflow_dispatch' && inputs.release_tag || github.ref_name }}
-      BUILD_SHA: ${{ github.sha }}
+      RELEASE_TAG: ${{ github.event_name == 'release' && github.event.release.tag_name || inputs.release_tag }}
+      BUILD_SHA: ${{ needs.build.outputs.commit }}
+      RELEASE_EVENT: ${{ github.event_name == 'release' }}
     steps:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: release-assets
           path: assets
-      - name: Bind tag to the build and publish as prerelease
+      - name: Verify frozen tag and attach Windows assets
         shell: bash
         run: |
           set -euo pipefail
@@ -153,12 +165,15 @@ jobs:
             fi
             test "$sha" = "$BUILD_SHA"
           else
+            test "$RELEASE_EVENT" != true
             gh api "repos/$GH_REPO/git/refs" -f "ref=refs/tags/$RELEASE_TAG" -f "sha=$BUILD_SHA"
           fi
           if gh release view "$RELEASE_TAG" --json isPrerelease > release.json 2>/dev/null; then
-            test "$(jq -r '.isPrerelease' release.json)" = true
+            if [ "$RELEASE_EVENT" != true ]; then
+              test "$(jq -r '.isPrerelease' release.json)" = true
+            fi
             gh api "repos/$GH_REPO/releases/tags/$RELEASE_TAG" > release-assets.json
-            for asset in assets/*.zip assets/*.msi assets/*.sha256 assets/*-source.json assets/package-verification.json; do
+            for asset in assets/*.zip assets/*-installer.exe assets/*.sha256 assets/*-source.json assets/package-verification.json; do
               name=$(basename "$asset")
               expected="sha256:$(sha256sum "$asset" | cut -d' ' -f1)"
               actual=$(jq -r --arg name "$name" '.assets[] | select(.name == $name) | .digest' release-assets.json)
@@ -168,7 +183,10 @@ jobs:
                 gh release upload "$RELEASE_TAG" "$asset"
               fi
             done
-            gh release edit "$RELEASE_TAG" --prerelease --latest=false --notes-file assets/release-notes.md
+            if [ "$RELEASE_EVENT" != true ]; then
+              gh release edit "$RELEASE_TAG" --prerelease --latest=false --notes-file assets/release-notes.md
+            fi
           else
-            gh release create "$RELEASE_TAG" assets/*.zip assets/*.msi assets/*.sha256 assets/*-source.json assets/package-verification.json --verify-tag --title "Banapig $RELEASE_TAG · 预发布" --notes-file assets/release-notes.md --prerelease --latest=false
+            test "$RELEASE_EVENT" != true
+            gh release create "$RELEASE_TAG" assets/*.zip assets/*-installer.exe assets/*.sha256 assets/*-source.json assets/package-verification.json --verify-tag --title "Banapig $RELEASE_TAG · 预发布" --notes-file assets/release-notes.md --prerelease --latest=false
           fi

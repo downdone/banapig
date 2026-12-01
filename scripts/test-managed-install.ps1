@@ -1,41 +1,62 @@
-param([string]$Msi='dist/Banapig-0.1.0-windows-x64-test-installer.msi')
+param([Parameter(Mandatory)][string]$Installer)
 $ErrorActionPreference='Stop'
 $repo=Split-Path $PSScriptRoot -Parent
-$msi=(Resolve-Path -LiteralPath $Msi).Path
-$engine=New-Object -ComObject WindowsInstaller.Installer
-$db=$engine.OpenDatabase($msi,0)
-function ReadMsiProperty([string]$propertyName){$view=$db.OpenView("SELECT ``Value`` FROM ``Property`` WHERE ``Property``='$propertyName'");$view.Execute() | Out-Null;$r=$view.Fetch();$result=[string]$r.StringData(1);$view.Close() | Out-Null;return $result}
-$product=ReadMsiProperty 'ProductCode';$name=ReadMsiProperty 'ProductName';$version=ReadMsiProperty 'ProductVersion'
-if(!$name.EndsWith('-test') -or $engine.ProductState($product) -ne -1){throw 'Only a fresh isolated test product is authorized'}
-[Runtime.InteropServices.Marshal]::FinalReleaseComObject($db)|Out-Null
+$setup=(Resolve-Path -LiteralPath $Installer).Path
+$metadata=Get-Content -LiteralPath "$setup.json" -Raw | ConvertFrom-Json
+if($metadata.kind -ne 'nsis' -or !$metadata.test_product -or (Get-FileHash -LiteralPath $setup).Hash -ine $metadata.sha256){throw 'Only the verified isolated NSIS test product is authorized'}
+$reg='HKCU:\Software\Banapig-test'
+if(Test-Path -LiteralPath $reg){throw 'Test product already installed; do not overwrite another run'}
 $testRoot=Join-Path $repo ('build/installer-smoke/'+[guid]::NewGuid().ToString('N'))
-$install=Join-Path $testRoot 'app';$data=Join-Path $testRoot 'data'
+$install=Join-Path $testRoot '中文 安装目录';$data=Join-Path $testRoot 'data'
 New-Item -ItemType Directory -Force $data | Out-Null
 [IO.File]::WriteAllText("$data/preserved.txt",'preserved')
-function RunMsi([string[]]$arguments){$p=Start-Process msiexec.exe -ArgumentList $arguments -WindowStyle Hidden -PassThru -Wait;return $p.ExitCode}
-$code=RunMsi @('/i',('"'+$msi+'"'),'/qn','/norestart',('INSTALLDIR="'+$install+'"'),'BANAPIG_NOSHORTCUTS=1','/l*v',('"'+$testRoot+'/install.log"'))
-if($code -ne 0){throw "Isolated MSI install failed: $code; log $testRoot/install.log"}
-$expected=@('Banapig.exe','BanapigUpdater.exe','config','versions')
+function RunExe([string]$exe,[string[]]$arguments,[int]$timeout=60000){
+ $p=Start-Process -FilePath $exe -ArgumentList $arguments -WindowStyle Hidden -PassThru
+ if(!$p.WaitForExit($timeout)){throw "Installer test process timed out; PID $($p.Id)"}
+ return $p.ExitCode
+}
+# /D must be last and unquoted, per the NSIS installer command-line contract.
+$code=RunExe $setup @('/S',('/D='+$install))
+if($code -ne 0){throw "NSIS install failed: $code"}
+$expected=@('Banapig.exe','BanapigUpdater.exe','Uninstall.exe','config','versions')|Sort-Object
 $actual=@(Get-ChildItem -LiteralPath $install | Select-Object -ExpandProperty Name | Sort-Object)
-if(Compare-Object $expected $actual){throw 'Root layout differs from the managed contract'}
-if(!(Test-Path "$install/config/install-proof.ini")){throw 'MSI install proof missing'}
-$versionProcess=Start-Process -FilePath "$install/Banapig.exe" -ArgumentList '--version' -RedirectStandardOutput "$testRoot/version.txt" -WindowStyle Hidden -PassThru -Wait
-if($versionProcess.ExitCode -ne 0 -or (Get-Content "$testRoot/version.txt" -Raw) -notmatch [regex]::Escape($version)){throw 'Stable launcher version probe failed'}
+if(Compare-Object $expected $actual){throw 'Root layout differs from NSIS contract'}
+if((Get-ItemProperty -LiteralPath $reg).InstallLocation -ne $install){throw 'Current-user install registration mismatch'}
+if((Get-Content "$install/config/install-proof.ini" -Raw) -notmatch [regex]::Escape($metadata.product)){throw 'NSIS ownership proof missing'}
+$version=$metadata.version
+if((RunExe "$install/Banapig.exe" @('--version')) -ne 0){throw 'Stable launcher version probe failed'}
 $qualificationData="$testRoot/qualification-data";$report="$testRoot/runtime.json"
-$run=Start-Process -FilePath "$install/Banapig.exe" -ArgumentList @('--smoke-test','--data-dir',('"'+$qualificationData+'"'),'--runtime-report',('"'+$report+'"')) -WindowStyle Hidden -PassThru -Wait
-if($run.ExitCode -ne 0 -or !(Test-Path $report)){throw 'Installed GUI isolated runtime probe failed'}
-$state=Get-Content "$install/config/install-state.ini" -Raw
-if($state -notmatch "pending=$([regex]::Escape($version))"){throw 'Diagnostic smoke must not consume the pending version'}
-# Emulate a complete newer online payload. Its immutable files are not MSI-owned.
+if((RunExe "$install/Banapig.exe" @('--smoke-test','--data-dir',('"'+$qualificationData+'"'),'--runtime-report',('"'+$report+'"'))) -ne 0 -or !(Test-Path $report)){throw 'Installed GUI runtime probe failed'}
+if(!(Get-Content $report -Raw | ConvertFrom-Json).tray_icon_ready){throw 'Installed tray icon missing'}
+if((RunExe $setup @('/S',('/D='+$install))) -ne 0){throw 'Same-version installer repair failed'}
+# An unrelated directory is never adopted or cleared.
+$foreign=Join-Path $testRoot 'foreign';New-Item -ItemType Directory $foreign | Out-Null
+[IO.File]::WriteAllText("$foreign/keep.txt",'keep')
+if((RunExe $setup @('/S',('/D='+$foreign))) -eq 0 -or (Get-Content "$foreign/keep.txt" -Raw) -ne 'keep'){throw 'Unowned directory was not rejected'}
+# Retain a diagnostic GUI briefly: install and uninstall must reject a running payload.
+$running=Start-Process -FilePath "$install/versions/$version/Banapig.exe" -ArgumentList @('--qualification-seconds','15','--data-dir',('"'+$testRoot+'/running-data"'),'--qualification-report',('"'+$testRoot+'/running.json"')) -WindowStyle Hidden -PassThru
+try {
+ $started=$false
+ for($i=0;$i -lt 50;$i++){if(Test-Path "$testRoot/running-data/instance.lock"){$started=$true;break};Start-Sleep -Milliseconds 100}
+ if(!$started){throw 'Running GUI did not initialize'}
+ if((RunExe $setup @('/S',('/D='+$install))) -eq 0){throw 'Installer modified a running payload'}
+ if((RunExe "$install/Uninstall.exe" @('/S',('_?='+$install))) -eq 0){throw 'Uninstaller accepted a running GUI'}
+ if(!$running.WaitForExit(30000)){throw 'Qualification process did not finish'}
+} finally {
+ if(!$running.HasExited -and (Get-Process -Id $running.Id -ErrorAction SilentlyContinue).Path -eq "$install/versions/$version/Banapig.exe"){Stop-Process -Id $running.Id}
+}
+# A complete online payload is staged independently of NSIS file ownership.
 $source="$testRoot/online-source";New-Item -ItemType Directory -Force $source | Out-Null
 Get-ChildItem -LiteralPath "$install/versions/$version" | Copy-Item -Destination $source -Recurse
 $text=[IO.File]::ReadAllText("$source/payload.manifest").Replace("version`t$version`n","version`t99.0.0`n")
 [IO.File]::WriteAllText("$source/payload.manifest",$text,[Text.UTF8Encoding]::new($false))
 $hash=(Get-FileHash "$source/payload.manifest").Hash.ToLowerInvariant()
-$stage=Start-Process -FilePath "$install/BanapigUpdater.exe" -ArgumentList @('--stage',('"'+$source+'"'),'99.0.0',$hash) -WindowStyle Hidden -PassThru -Wait
-if($stage.ExitCode -ne 0 -or !(Test-Path "$install/versions/99.0.0/Banapig.exe")){throw 'Online payload installation probe failed'}
-$code=RunMsi @('/x',$product,'/qn','/norestart','/l*v',('"'+$testRoot+'/uninstall.log"'))
-if($code -ne 0){throw "Isolated MSI uninstall failed: $code; log $testRoot/uninstall.log"}
-if((Test-Path $install) -or (Get-Content "$data/preserved.txt" -Raw) -ne 'preserved'){throw 'Uninstall cleanup/data preservation failed'}
-[ordered]@{installed=$true;stable_launcher=$true;isolated_gui=$true;online_version_installed=$true;uninstalled=$true;data_preserved=$true;product=$product;test_root=$testRoot;system_proxy_writes=$false} | ConvertTo-Json | Set-Content "$testRoot/result.json"
+if((RunExe "$install/BanapigUpdater.exe" @('--stage',('"'+$source+'"'),'99.0.0',$hash)) -ne 0){throw 'Online payload installation failed'}
+[IO.File]::WriteAllText("$install/personal.txt",'owned-by-user')
+# Copy uninstaller outside the root and set _?= to wait for the actual uninstaller process.
+Copy-Item "$install/Uninstall.exe" "$testRoot/remove.exe"
+if((RunExe "$testRoot/remove.exe" @('/S',('_?='+$install))) -ne 0){throw 'Isolated NSIS uninstall failed'}
+if((Test-Path "$install/Banapig.exe") -or (Test-Path "$install/versions") -or (Test-Path $reg)){throw 'Owned files or registration remain after uninstall'}
+if((Get-Content "$install/personal.txt" -Raw) -ne 'owned-by-user' -or (Get-Content "$data/preserved.txt" -Raw) -ne 'preserved'){throw 'Uninstall changed user data'}
+[ordered]@{kind='nsis';installed=$true;stable_launcher=$true;isolated_gui=$true;repair=$true;unknown_directory_rejected=$true;running_install_rejected=$true;running_uninstall_rejected=$true;online_version_installed=$true;uninstalled=$true;unknown_file_preserved=$true;data_preserved=$true;test_root=$testRoot;system_proxy_writes=$false} | ConvertTo-Json | Set-Content "$testRoot/result.json"
 Get-Content "$testRoot/result.json"

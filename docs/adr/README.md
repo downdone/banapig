@@ -106,3 +106,5 @@ ADR 保留决策发生时的背景和取舍；较新的已接受决策可以替�
 - [0073 分发辅助程序品牌与负载v2](0073-branded-helpers-and-payload-v2.md)
 
 - [ADR0074：Banapig 单一身份](0074-banapig-clean-identity.md)
+
+- [ADR0075：NSIS 用户安装器](0075-nsis-user-installer.md)

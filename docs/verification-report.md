@@ -1,5 +1,16 @@
 # 验证报告
 
+## 2026-12-01 NSIS EXE 与 Release 自动构建
+
+用户报告MSI无法安装，按ADR0075改用固定NSIS3.13中文EXE；不将此前隔离MSI通过视为用户端成功。Windows当前用户无提权安装，根入口/版本事务不变，新增Uninstall.exe与HKCU卸载信息。原生更新器stage-root复用同一验证事务，空闲检查增加safeTree；不强杀宿主应用、不修改系统代理、保留用户数据/未知文件。移除MSI构建入口，Release流水线只收集正式installer.exe。
+
+实际：公开Qt构建通过；安装/更新/文档等9项定向全部通过（14.95秒），含新显式目标根发布成功和摘要错误拒绝测试。actionlint零错误，21项发布工具单测通过。NSIS工具官方ZIP SHA256已核对；首次中文脚本按ACP导致编译失败，显式UTF8后编译成功。隔离测试产品在中文含空格目录真实安装、同版本修复、GUI启动/托盘图标、拒绝其他目录、拒绝运行中安装/卸载、发布99.0.0在线负载、卸载及用户数据/未知文件保留全部通过；证据build/nsis-install-test.log，无系统代理写入。正式安装器与同源测试安装器均实际编译，正式产品未在开发机安装。
+
+GitHub工作流新增release.published（正式和预发布均触发），检出tag源码、传递实际checkout SHA、保留Release原正文/类型；取消tag push重复构建触发，同名不同摘要附件拒绝覆盖。手动publish_assets=false可完整构建验收保存Artifact而不改旧发布。本轮代码已本地验证；远程运行状态单独记录，不声明尚未完成的云端成功。
+
+正式EXE 32997935字节，SHA256 `26e1f5202c41ec82df432928a184579460a69bf0b64b37712f33b9a7976df876`。release_qualified=false，未签名、干净VM/Win10/真实网络/长期资格未验。源码401文件不变，34821→34823行，Controller/timer/跨模块边无增加。
+
+
 ## 2026-12-01 Banapig 0.1.0 发布
 
 [新仓库预发布](https://github.com/downdone/banapig/releases/tag/v0.1.0)已公开，draft=false、prerelease=true。标签绑定冻结提交 `150e0dc488a27f1b0c051594ef382981de76be85`；14个实际上传附件的GitHub digest、字节大小与本地文件逐项相符。源码ZIP从该冻结提交git archive生成，对应内核源码固定于依赖锁。远程origin只指向新仓库，旧仓库无本轮推送。发布后仅补此证据记录，不移动标签或更换已验二进制。

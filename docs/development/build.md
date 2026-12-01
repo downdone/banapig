@@ -85,3 +85,6 @@ Windows 构建需要 Go 1.23.1 或更新版本。Go 模块依赖版本和校验�
 便携白名单由 `scripts/package-files.json` 拥有，源码归档只读取已提交版本。文件 SHA256、源码来源及固定内核记录随产物输出；不能把工作目录、构建缓存、个人配置或原始测试报告作为源码附件。输出目录正在运行时请使用新的 OutputName。
 
 `package.ps1 -Release` 是额外的正式资格门禁，普通打包不代表正式资格。流水线、触发方式和门禁见 [构建与发布验收](../release-readiness.md)，验证结果只记录在 [验证报告](../verification-report.md)。
+
+
+安装器：`scripts/package-managed.ps1 -PayloadDirectory <portable-dir>` 调用固定NSIS生成EXE。单独重建用 `scripts/build-installer.ps1 -ManagedDirectory <managed-dir> -Version <semver>`；隔离验收必须加 `-TestProduct`，再运行 `scripts/test-managed-install.ps1 -Installer <test-exe>`。
