@@ -1,6 +1,6 @@
 # 第三方组件与资源
 
-Mlash 自有代码采用 GPL-3.0-or-later，完整文本见包根目录 LICENSE；第三方组件保留各自许可与署名。
+Banapig 自有代码采用 GPL-3.0-or-later，完整文本见包根目录 LICENSE；第三方组件保留各自许可与署名。
 
 | 组件 | 随包形式 | 许可及来源 |
 |---|---|---|
@@ -20,4 +20,4 @@ Mlash 自有代码采用 GPL-3.0-or-later，完整文本见包根目录 LICENSE�
 
 固定版本、仓库、提交和归档 SHA256 见 dependencies.lock.json。Qt 官方公开 SDK 由 scripts/prepare_open_qt.py 准备；运行包文件清单由 scripts/package-files.json 管理。
 
-Mlash 采用 GPL-3.0-or-later，第三方代码与资源保留各自许可。随包提供许可文本不替代完整的对应源码和分发义务核对；正式发布资格见 docs/release-readiness.md。
+Banapig 采用 GPL-3.0-or-later，第三方代码与资源保留各自许可。随包提供许可文本不替代完整的对应源码和分发义务核对；正式发布资格见 docs/release-readiness.md。

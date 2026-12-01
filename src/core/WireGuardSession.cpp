@@ -2,7 +2,7 @@
 #include "app/Async.h"
 #include <QJsonDocument>
 
-namespace mlash {
+namespace banapig {
 WireGuardSession::WireGuardSession(std::shared_ptr<PlatformServices> platform,QObject* parent,QString pipeName)
     : QObject(parent),platform_(std::move(platform)),pipeName_(std::move(pipeName)) {
     deadline_.setSingleShot(true);

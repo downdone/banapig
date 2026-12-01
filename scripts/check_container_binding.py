@@ -320,7 +320,7 @@ def run(root: Path) -> int:
 def self_test() -> int:
     import tempfile
 
-    root = Path(tempfile.mkdtemp(prefix="mlash-bind-"))
+    root = Path(tempfile.mkdtemp(prefix="banapig-bind-"))
     (root / "src" / "ui").mkdir(parents=True)
     ids = root / "src" / "ui" / "ContainerIds.h"
     # 夹具只用未退役容器：view:profiles 已退役（taxonomy.RETIRED_VALUES），

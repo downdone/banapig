@@ -61,7 +61,7 @@
 #include <functional>
 #include <algorithm>
 
-namespace mlash {
+namespace banapig {
 using namespace WindowParts;
 namespace {
 // 语义色只在不同档位之间切换时才重新抛光样式，避免每条回执都触发一次 QSS 重算。
@@ -78,7 +78,8 @@ void MainWindow::routeOperationFeedback(bool ok, const QString& message, Operati
     // 「用户当时不在这页」而丢失——也不会在重放时丢掉失败/成功的语义色。
     const auto target = feedbackTarget(id);
     // 前缀只有 statusNoticeText 一个来源：这里不再复制「操作未完成 · 」字面量。
-    const auto text = statusNoticeText(ok, message);
+    const auto text = ok && id==OperationId::ConnectionViewSave
+        ? QString("显示偏好已保存") : statusNoticeText(ok, message);
     const auto tone = feedbackTone(ok);
     switch (id) {
     case OperationId::RulesSave:
@@ -182,4 +183,4 @@ void MainWindow::applyPageFeedback(int page, const QString& text, const QString&
         break;
     }
 }
-} // namespace mlash
+} // namespace banapig

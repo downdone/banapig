@@ -22,7 +22,7 @@
 #include "profile/SubscriptionDownloader.h"
 #include "platform/ProxyCoordinator.h"
 
-using namespace mlash;
+using namespace banapig;
 namespace {
 // Simulate an external editor: Windows read handles/AV may briefly deny rename.
 // This is fixture input setup, not a change to production atomic-write semantics.
@@ -290,7 +290,7 @@ void EngineTests::wireGuardWindowsStorage() {
 void EngineTests::wireGuardClientLeaseAndCleanup() {
     auto platform=std::make_shared<MemoryPlatform>();
     platform->wireGuardFixture=true;
-    const auto pipe="Mlash.Wg.Test."+newId();
+    const auto pipe="Banapig.Wg.Test."+newId();
     QLocalServer service;
     QVERIFY(service.listen(pipe));
     WireGuardSession session(platform,nullptr,pipe);
@@ -746,14 +746,14 @@ void EngineTests::fakeCoreUnexpectedExit() {
     QVERIFY(crashed.first().first().toString().contains("(17, exit)"));
 }
 void EngineTests::realCoreApi() {
-    const auto executable = QString(MLASH_SOURCE_DIR) + "/cores/mihomo.exe"; if (!QFile::exists(executable)) QSKIP("Real core unavailable");
+    const auto executable = QString(BANAPIG_SOURCE_DIR) + "/cores/mihomo.exe"; if (!QFile::exists(executable)) QSKIP("Real core unavailable");
     QTemporaryDir dir; Settings settings; settings.mixedPort = freePort(); const int apiPort = freePort(); const auto config = dir.path() + "/config.yaml";
     MockHttp latency; QVERIFY(listenIsolated(latency)); latency.handler = [](const QByteArray&) { return HttpResponse{204, {}}; };
     auto source = minimalYaml(); source.replace("rules:", "  - name: 香港/组\n    type: select\n    proxies: [DIRECT, REJECT]\n  - name: Auto\n    type: url-test\n    proxies: [DIRECT, REJECT]\n    url: http://127.0.0.1:" + QByteArray::number(latency.serverPort()) + "/generate_204\n    interval: 3600\n    lazy: true\nrules:");
     auto built = ConfigBuilder::build(source, settings, apiPort, QString(64, 'a')); QVERIFY(built.result.ok); QVERIFY(writeAtomic(config, built.yaml).ok);
     MihomoClient api; auto platform = createPlatformServices(); CoreManager core(&api, platform); bool complete = false; Result result;
     core.validate(executable, config, dir.path(), [&](Result r) { result = r; complete = true; }); QTRY_VERIFY_WITH_TIMEOUT(complete, 25000); QVERIFY2(result.ok, qUtf8Printable(result.error));
-    complete = false; core.start(executable, config, dir.path(), settings.mixedPort, apiPort, QString(64, 'a'), [&](Result r) { result = r; complete = true; }); QTRY_VERIFY_WITH_TIMEOUT(complete, 15000); QVERIFY2(result.ok, qUtf8Printable(result.error)); QByteArray lockedCore; QVERIFY(readFile(QString(MLASH_SOURCE_DIR)+"/dependencies.lock.json",lockedCore).ok); QCOMPARE(result.data.value("version").toString(), QJsonDocument::fromJson(lockedCore).object().value("mihomo-release").toObject().value("version").toString());
+    complete = false; core.start(executable, config, dir.path(), settings.mixedPort, apiPort, QString(64, 'a'), [&](Result r) { result = r; complete = true; }); QTRY_VERIFY_WITH_TIMEOUT(complete, 15000); QVERIFY2(result.ok, qUtf8Printable(result.error)); QByteArray lockedCore; QVERIFY(readFile(QString(BANAPIG_SOURCE_DIR)+"/dependencies.lock.json",lockedCore).ok); QCOMPARE(result.data.value("version").toString(), QJsonDocument::fromJson(lockedCore).object().value("mihomo-release").toObject().value("version").toString());
     complete = false; api.request("PATCH", "/configs", {{"mode", "direct"}}, [&](Result r) { result = r; complete = true; }); QTRY_VERIFY(complete); QVERIFY(result.ok);
     complete = false; api.config([&](Result r) { result = r; complete = true; }); QTRY_VERIFY(complete); QCOMPARE(result.data.value("mode").toString().toLower(), "direct"); QCOMPARE(result.data.value("tcp-half-close-timeout").toObject().value("client").toInt(),300); QCOMPARE(result.data.value("tcp-half-close-timeout").toObject().value("server").toInt(),30);
     complete = false; api.select("Test", "REJECT", [&](Result r) { result = r; complete = true; }); QTRY_VERIFY(complete); QVERIFY(result.ok);
@@ -767,7 +767,7 @@ void EngineTests::realCoreApi() {
     complete = false; core.stop([&](Result r) { result = r; complete = true; }); QTRY_VERIFY_WITH_TIMEOUT(complete, 5000); QVERIFY(result.ok);
 }
 void EngineTests::controllerImportActivateRollback() {
-    const auto executable = QString(MLASH_SOURCE_DIR) + "/cores/mihomo.exe"; if (!QFile::exists(executable)) QSKIP("Real core unavailable");
+    const auto executable = QString(BANAPIG_SOURCE_DIR) + "/cores/mihomo.exe"; if (!QFile::exists(executable)) QSKIP("Real core unavailable");
     QTemporaryDir directory; auto platform = createPlatformServices(); ProfileStore store(directory.path(), platform); QVERIFY(store.load().result.ok);
     Settings settings; settings.corePath = executable; settings.mixedPort = freePort(); settings.startCore = false; settings.desiredProxy = false;
     QVERIFY(store.save(settings, {}).ok); AppController controller(directory.path(), true); QSignalSpy initialized(&controller, &AppController::initialized); QSignalSpy finished(&controller, &AppController::operationFinished);
@@ -789,7 +789,7 @@ void EngineTests::controllerImportActivateRollback() {
     QSignalSpy exited(&controller, &AppController::exitReady); controller.requestExit(); QTRY_COMPARE_WITH_TIMEOUT(exited.size(), 1, 5000); QCOMPARE(controller.state().core, CoreState::Stopped);
 }
 void EngineTests::pendingCandidateSurvivesRuntimeChanges() {
-    const auto executable = QString(MLASH_SOURCE_DIR)+"/cores/mihomo.exe"; QVERIFY(QFile::exists(executable)); QTemporaryDir root;
+    const auto executable = QString(BANAPIG_SOURCE_DIR)+"/cores/mihomo.exe"; QVERIFY(QFile::exists(executable)); QTemporaryDir root;
     ProfileStore store(root.path(),createPlatformServices()); QVERIFY(store.load().result.ok); Settings settings; settings.corePath = executable; settings.startCore = false; settings.mixedPort = freePort(); QVERIFY(store.save(settings,{}).ok);
     AppController controller(root.path(),true); QSignalSpy init(&controller,&AppController::initialized), finished(&controller,&AppController::operationFinished); controller.initialize(); QTRY_COMPARE(init.size(),1); int completed = 0;
     const auto file = root.path()+"/candidate.yaml"; QVERIFY(writeAtomic(file,minimalYaml()).ok); controller.importFile("Pending",file); ++completed; QTRY_COMPARE(finished.size(),completed); const auto id = controller.profiles()[0].id;
@@ -832,7 +832,7 @@ void EngineTests::connectionSessionRatesClosureAndBounds() {
 }
 void EngineTests::coreOptionsAndGeoSnapshots() {
     QTemporaryDir root,source; auto platform=createPlatformServices(); ProfileStore store(root.path(),platform); QVERIFY(store.load().result.ok);
-    Settings settings; settings.startCore=false; settings.mixedPort=freePort(); settings.corePath=QString(MLASH_SOURCE_DIR)+"/cores/mihomo.exe"; QVERIFY(store.save(settings,{}).ok);
+    Settings settings; settings.startCore=false; settings.mixedPort=freePort(); settings.corePath=QString(BANAPIG_SOURCE_DIR)+"/cores/mihomo.exe"; QVERIFY(store.save(settings,{}).ok);
     AppController controller(root.path(),true); QSignalSpy initialized(&controller,&AppController::initialized),finished(&controller,&AppController::operationFinished); controller.initialize(); QTRY_COMPARE(initialized.size(),1);
     const auto yaml=minimalYaml()+"ipv6: false\nunified-delay: false\n"; QVERIFY(writeAtomic(source.path()+"/profile.yaml",yaml).ok); controller.importFile("fixture",source.path()+"/profile.yaml"); QTRY_COMPARE_WITH_TIMEOUT(finished.size(),1,15000); QVERIFY(finished.last()[0].toBool()); const auto id=controller.profiles()[0].id;
     controller.activateProfile(id); QTRY_COMPARE_WITH_TIMEOUT(finished.size(),2,15000); QVERIFY(finished.last()[0].toBool()); const auto original=controller.profiles()[0].active;
@@ -853,7 +853,7 @@ void EngineTests::autoStartObservationSurvivesIndexFailure() {
     QSignalSpy exited(&controller,&AppController::exitReady); controller.requestExit(); QTRY_COMPARE(exited.size(),1);
 }
 void EngineTests::recentMembersBoundedAndRestored() {
-    const auto executable = QString(MLASH_SOURCE_DIR)+"/cores/mihomo.exe"; QVERIFY(QFile::exists(executable)); QTemporaryDir root;
+    const auto executable = QString(BANAPIG_SOURCE_DIR)+"/cores/mihomo.exe"; QVERIFY(QFile::exists(executable)); QTemporaryDir root;
     ProfileStore store(root.path(),createPlatformServices()); QVERIFY(store.load().result.ok); Settings settings; settings.corePath = executable; settings.startCore = false; settings.mixedPort = freePort(); QVERIFY(store.save(settings,{}).ok);
     QByteArray yaml = "proxies: []\nproxy-groups:\n";
     for (int i = 0; i < 40; ++i) yaml += "  - {name: G"+QByteArray::number(i).rightJustified(2,'0')+", type: select, proxies: [DIRECT, REJECT]}\n";
@@ -915,7 +915,7 @@ void EngineTests::fixtureRewriteWaitsForShortReadHandle() {
     QByteArray after; QVERIFY(readFile(path,after).ok); QCOMPARE(after,QByteArray("next input"));
 }
 void EngineTests::localMaintenancePreservesActive() {
-    const auto executable = QString(MLASH_SOURCE_DIR) + "/cores/mihomo.exe"; QVERIFY(QFile::exists(executable));
+    const auto executable = QString(BANAPIG_SOURCE_DIR) + "/cores/mihomo.exe"; QVERIFY(QFile::exists(executable));
     QTemporaryDir root; ProfileStore store(root.path(), createPlatformServices()); QVERIFY(store.load().result.ok);
     Settings settings; settings.corePath = executable; settings.mixedPort = freePort(); settings.startCore = false; QVERIFY(store.save(settings, {}).ok);
     AppController controller(root.path()); QSignalSpy initialized(&controller, &AppController::initialized), finished(&controller, &AppController::operationFinished);

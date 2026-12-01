@@ -1,4 +1,4 @@
-# U40 Mlash 全界面重新设计与验收标准
+# U40 Banapig 全界面重新设计与验收标准
 
 状态为设计方案。基线是 1.22.0 工作区的 U39 界面，现有一级分区、页面容器和控件组合均可重做。以 Apple HIG 的信息层级、可恢复操作、反馈和适应性为目标，借鉴 Daymark 已验证的固定操作位置、就近详情和大字重排。设计按功能盘点、功能大纲、UI 布局、UI 功能、UI/UX 精修依次展开。
 
@@ -8,7 +8,7 @@
 
 - 用户沿「导入配置 → 使用配置 → 开启代理 → 确认接管」完成首次连接，每步都能看见对象、实际状态和下一步。
 - 使用 Qt Widgets，遵循 Windows 原生窗口交互与桌面输入习惯。业务状态继续由 Controller 串行写入，沿用状态回读、独立候选与回滚机制。内容区采用实色层级，材质效果在功能和无障碍验收后评估。
-- Mlash 保留炭黑 M 路径。Daymark 用于参考图标小尺寸校验、版式、操作回位和反馈方法。Apple HIG 提供原则，本方案的尺寸和门槛由 Mlash 自行确定。[Apple 布局](https://developer.apple.com/design/human-interface-guidelines/layout) · [Apple 排版](https://developer.apple.com/design/human-interface-guidelines/typography) · [Apple 反馈](https://developer.apple.com/design/human-interface-guidelines/feedback/) · [Apple 无障碍](https://developer.apple.com/design/human-interface-guidelines/accessibility)
+- Banapig 保留炭黑 M 路径。Daymark 用于参考图标小尺寸校验、版式、操作回位和反馈方法。Apple HIG 提供原则，本方案的尺寸和门槛由 Banapig 自行确定。[Apple 布局](https://developer.apple.com/design/human-interface-guidelines/layout) · [Apple 排版](https://developer.apple.com/design/human-interface-guidelines/typography) · [Apple 反馈](https://developer.apple.com/design/human-interface-guidelines/feedback/) · [Apple 无障碍](https://developer.apple.com/design/human-interface-guidelines/accessibility)
 
 ## 1 全量功能
 
@@ -167,19 +167,19 @@ git diff --check
 
 ```powershell
 $stamp = Get-Date -Format 'yyyyMMdd-HHmmss'
-$outputName = "Mlash-U40-$stamp-portable"
+$outputName = "Banapig-U40-$stamp-portable"
 $evidence = "build/u40-$stamp"
 ./scripts/package.ps1 -Preset $preset -OutputName $outputName
 New-Item -ItemType Directory -Path "$evidence/extracted" -Force | Out-Null
 Expand-Archive -LiteralPath "dist/$outputName.zip" -DestinationPath "$evidence/extracted"
 python scripts/package_payload.py verify --root "$evidence/extracted" --plan scripts/package-files.json
 ./scripts/ci_smoke.ps1 -PackageDirectory "$evidence/extracted" -EvidenceDirectory "$evidence/smoke"
-python scripts/verify-exe-icon.py "$evidence/extracted/Mlash.exe" --report "$evidence/app-icon.json"
-python scripts/verify-exe-icon.py "$evidence/extracted/MlashTunService.exe" --report "$evidence/service-icon.json"
+python scripts/verify-exe-icon.py "$evidence/extracted/Banapig.exe" --report "$evidence/app-icon.json"
+python scripts/verify-exe-icon.py "$evidence/extracted/BanapigTunService.exe" --report "$evidence/service-icon.json"
 Get-FileHash "dist/$outputName.zip" -Algorithm SHA256
 ```
 
-以归档内含 `Mlash.exe` 的根目录为 `-PackageDirectory`。每条证据记录源码标识、构建预设、EXE 或包哈希、环境、夹具、操作步骤、期望/实测、通过/失败/未验及对应文件。失败先保留复现和日志，修复后按同一场景复测，结果落入[验证报告](../verification-report.md)。截图、日志与合成夹具留在忽略的证据目录，使用脱敏内容。常规测试走隔离替身，真实 WinINet 或 TUN 写入仅使用项目规则允许的受控 VM。
+以归档内含 `Banapig.exe` 的根目录为 `-PackageDirectory`。每条证据记录源码标识、构建预设、EXE 或包哈希、环境、夹具、操作步骤、期望/实测、通过/失败/未验及对应文件。失败先保留复现和日志，修复后按同一场景复测，结果落入[验证报告](../verification-report.md)。截图、日志与合成夹具留在忽略的证据目录，使用脱敏内容。常规测试走隔离替身，真实 WinINet 或 TUN 写入仅使用项目规则允许的受控 VM。
 
 ## 实施与完成标准 DoD
 

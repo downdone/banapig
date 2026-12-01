@@ -5,7 +5,7 @@
 #include <QPointer>
 #include <QStringList>
 
-namespace mlash {
+namespace banapig {
 // Independent, bounded read-only probes. Member selection remains a separate
 // serialized write in AppController and never waits for these requests.
 class GroupDelayTests final : public QObject {

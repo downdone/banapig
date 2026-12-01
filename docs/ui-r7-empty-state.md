@@ -25,7 +25,7 @@ void         setEmptyStateAction(QAbstractItemView*, const QString& text, const 
 
 ## 3. 一次失败的尝试（记录在案）
 
-第一版把空态做成带 `Q_OBJECT` 的 `EmptyState : QWidget`，并**塞进视图视口的新布局**。结果 `mlash_appearance_tests themeChangesPreserveDraftAndPopupFirstFrame` 在 `UiTheme::applyAppearance` 内稳定段错误（`QScrollbarStyleAnimation` 虚表损坏），且与改动前基线对比可复现。改成 overlay + eventFilter 后仍崩溃。最终放弃该结构，回到「标签 + 按钮」的最小改动，问题消失。
+第一版把空态做成带 `Q_OBJECT` 的 `EmptyState : QWidget`，并**塞进视图视口的新布局**。结果 `banapig_appearance_tests themeChangesPreserveDraftAndPopupFirstFrame` 在 `UiTheme::applyAppearance` 内稳定段错误（`QScrollbarStyleAnimation` 虚表损坏），且与改动前基线对比可复现。改成 overlay + eventFilter 后仍崩溃。最终放弃该结构，回到「标签 + 按钮」的最小改动，问题消失。
 
 结论：**不要在 `QAbstractItemView::viewport()` 里再建一层布局来承载空态**；Qt 的样式重算会遍历到它。
 
@@ -40,6 +40,6 @@ void         setEmptyStateAction(QAbstractItemView*, const QString& text, const 
 
 **已实施并自动测试（2026-10-29）。**
 
-`setEmptyStateAction()` 接在四处刷新点；新增 `mlash_ui_tests emptyStatesOfferFocusableNextStep`：订阅页空态动作文案为「添加订阅…」、`focusPolicy == StrongFocus`、点击后打开导入对话框；连接页空态动作可见且有文案、可聚焦。完整 `ctest` 34 项中 33 通过、0 失败、1 跳过。
+`setEmptyStateAction()` 接在四处刷新点；新增 `banapig_ui_tests emptyStatesOfferFocusableNextStep`：订阅页空态动作文案为「添加订阅…」、`focusPolicy == StrongFocus`、点击后打开导入对话框；连接页空态动作可见且有文案、可聚焦。完整 `ctest` 34 项中 33 通过、0 失败、1 跳过。
 
 **未验**：真实读屏下的焦点顺序；空态图标的视觉复核（当前沿用 `UiIcons::Glyph::Info`，未新增绘制规格）。

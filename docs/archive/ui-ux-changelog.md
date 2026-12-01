@@ -30,7 +30,7 @@
 
 共享视觉：`src/ui/UiTheme.*` 集中颜色、主窗口 QSS、层级、控件 32 DIP 与表格 30 DIP；独立菜单和下拉复用同一语义色。保留 9pt 正文、原生标题栏与小象图标。菜单展开/淡入关闭，首帧就是透明圆角；无需持续动画、模糊或新依赖。
 
-主要文件：`src/ui/UiTheme.h/.cpp`（新增 Token/样式），`src/ui/MainWindow.h/.cpp`（七页/反馈/阅读），`src/ui/WidgetStyle.cpp`（弹出效果），`tests/UiTests.cpp`（交互/图像/尺寸回归），`CMakeLists.txt`、`resources/mlash.rc`（编译与版本），`scripts/package.ps1`（独立包和随包变更记录）、`measure.ps1`/`qualification.ps1`（默认包路径）。文档同步 README、architecture、ui-interactions、project-status、verification-report 与 ADR 0025。
+主要文件：`src/ui/UiTheme.h/.cpp`（新增 Token/样式），`src/ui/MainWindow.h/.cpp`（七页/反馈/阅读），`src/ui/WidgetStyle.cpp`（弹出效果），`tests/UiTests.cpp`（交互/图像/尺寸回归），`CMakeLists.txt`、`resources/banapig.rc`（编译与版本），`scripts/package.ps1`（独立包和随包变更记录）、`measure.ps1`/`qualification.ps1`（默认包路径）。文档同步 README、architecture、ui-interactions、project-status、verification-report 与 ADR 0025。
 
 截图与构建/测试实际结果见 [verification-report](../verification-report.md) 的 U16；截图是 Windows Widgets 原生渲染和 QtTest 驱动，不能当作用户手动验收。用户系统代理、自启/登录、真实多显示器 DPI 切换、屏幕阅读器、Windows 10、干净机器、72h 与性能预算尚无本轮实测。缩放检查使用独立进程 QT_SCREEN_SCALE_FACTORS / QT_SCALE_FACTOR，实际 DPR 为 1/1.25/1.5/2，不等同改变 Windows 显示设置。原生环境变量复制测试遇到 Qt 无法取得 Windows 剪贴板，原生复制未验证通过；离屏复制/脱敏回归通过，未隐藏该原生失败。深色风格与额外统计图不在本轮范围。
 

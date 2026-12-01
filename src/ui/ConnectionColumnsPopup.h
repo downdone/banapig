@@ -10,7 +10,7 @@ class QPushButton;
 class QScrollArea;
 class QVBoxLayout;
 
-namespace mlash {
+namespace banapig {
 
 // A persistent, bounded chooser. Checking several columns does not close it.
 // P2.7：开合/外点/Esc/焦点归还/描边圆角走 PopupShell；页脚动作改为可见的次级按钮，
@@ -34,4 +34,4 @@ private:
     QVBoxLayout* footer_ = nullptr;
 };
 
-} // namespace mlash
+} // namespace banapig

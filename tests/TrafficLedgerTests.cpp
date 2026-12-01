@@ -7,7 +7,7 @@
 #include <QTest>
 #include <QTimeZone>
 
-using namespace mlash;
+using namespace banapig;
 
 namespace {
 

@@ -7,7 +7,7 @@
 #include <QAbstractNativeEventFilter>
 #include <QMap>
 #include <atomic>
-namespace mlash {
+namespace banapig {
 namespace {
 class NativeState final : public QAbstractNativeEventFilter {
 public:
@@ -46,7 +46,7 @@ public:
         if (pending_) { done(Result::fail("快捷键注册尚未结束")); return; }
         if (!worker_&&values.isEmpty()) { done({true,{},{{"bindings",QJsonObject{}}}}); return; }
         if (!worker_) {
-            worker_=new QObject; worker_->moveToThread(&thread_); connect(&thread_,&QThread::finished,worker_,&QObject::deleteLater); thread_.setObjectName("MlashHotkeys"); thread_.start();
+            worker_=new QObject; worker_->moveToThread(&thread_); connect(&thread_,&QThread::finished,worker_,&QObject::deleteLater); thread_.setObjectName("BanapigHotkeys"); thread_.start();
             const QPointer<WindowsHotkeys> guard(this); const auto native=native_;
             QMetaObject::invokeMethod(worker_,[native,guard] { QAbstractEventDispatcher::instance()->installNativeEventFilter(native.get()); const std::weak_ptr<NativeState> weak=native; native->action=[guard,weak](QString action) { const auto source=weak.lock(); if (!source||!guard) return; const auto generation=source->generation.load(std::memory_order_relaxed); QMetaObject::invokeMethod(guard,[guard,weak,action,generation] { const auto source=weak.lock(); if (guard&&source&&!guard->pending_&&source->generation.load(std::memory_order_relaxed)==generation) emit guard->activated(action); },Qt::QueuedConnection); }; },Qt::QueuedConnection);
         }

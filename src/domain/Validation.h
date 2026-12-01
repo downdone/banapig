@@ -10,7 +10,7 @@
 #include <QJsonObject>
 #include <QString>
 
-namespace mlash {
+namespace banapig {
 
 Result normalizeProxyBypass(const QString& text);
 bool validTestUrl(const QString& text);
@@ -20,4 +20,4 @@ bool validAppearance(const QString& appearance, int scale);
 QString newId();
 bool isId(const QString& id);
 
-} // namespace mlash
+} // namespace banapig

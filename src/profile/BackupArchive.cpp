@@ -11,7 +11,7 @@
 #include <QSet>
 #include <QTemporaryDir>
 
-namespace mlash {
+namespace banapig {
 namespace {
 constexpr qint64 ArchiveLimit = 64 * 1024 * 1024;
 QString hash(const QByteArray& bytes) { return QString::fromLatin1(QCryptographicHash::hash(bytes, QCryptographicHash::Sha256).toHex()); }
@@ -31,7 +31,7 @@ QByteArray decode(const QJsonValue& value) {
 }
 }
 Result BackupArchive::create(ProfileStore& store, const Settings& settings, const QVector<Profile>& profiles, const QString& path, const QString& password, bool includeProfiles) {
-    if (QFileInfo(path).suffix().toLower() != "mlashbackup") return Result::fail("备份文件请使用 .mlashbackup 扩展名");
+    if (QFileInfo(path).suffix().toLower() != "banapigbackup") return Result::fail("备份文件请使用 .banapigbackup 扩展名");
     QJsonArray bundles; qint64 bytesRead = 0;
     if (includeProfiles) for (const auto& profile : profiles) {
         QJsonArray versions; QSet<QString> included;

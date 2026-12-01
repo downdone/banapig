@@ -3,7 +3,7 @@
 #include "profile/SubscriptionDownloader.h"
 #include "MockHttp.h"
 #include <QtTest>
-using namespace mlash;
+using namespace banapig;
 class ServiceTests final : public QObject {
     Q_OBJECT
 private slots:

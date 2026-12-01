@@ -18,7 +18,7 @@
 #include "platform/GlobalHotkeys.h"
 #include "profile/WebDavClient.h"
 #include "profile/SubscriptionDownloader.h"
-using namespace mlash;
+using namespace banapig;
 class HomeMetricsTests final : public QObject {
     Q_OBJECT
 private slots:
@@ -29,7 +29,7 @@ private slots:
         upload=1; metrics.refresh(); QTRY_COMPARE(metrics.snapshot()["uploadTotal"].toDouble(),upload); QVERIFY(metrics.snapshot()["uploadTotal_rate"].isNull()); metrics.setVisible(false); QVERIFY(metrics.snapshot().isEmpty()); QVERIFY(metrics.history().isEmpty()); const auto requests=server.requests.size(); const auto calls=memoryCalls; QTest::qWait(2100); QCOMPARE(server.requests.size(),requests); QCOMPARE(memoryCalls,calls); metrics.setVisible(true); QTRY_VERIFY(!metrics.snapshot().isEmpty()); QVERIFY(metrics.snapshot()["downloadTotal_rate"].isNull()); metrics.setVisible(false);
     }
     void errorsGenerationsAndUnknownDisplay() {
-        MockHttp server; QVERIFY(listenIsolated(server)); bool bad=false; int delay=0; server.handler=[&](const QByteArray&) { return HttpResponse{200,bad?QByteArray("{\"connections\":[],\"uploadTotal\":-1,\"downloadTotal\":2}"):QByteArray("{\"connections\":null,\"uploadTotal\":100,\"downloadTotal\":200}"),delay}; }; MihomoClient api; api.configure(server.serverPort(),"test"); HomeMetrics metrics(&api,nullptr,[](qint64) { return Result::fail("unavailable"); }); metrics.setContext(true,1,1); HomeMetricsView view(&metrics); view.show(); metrics.setVisible(true); QTRY_VERIFY(metrics.snapshot().contains("active_count")); QCOMPARE(mlash::test::requireChild<QLabel>(&view,"homeMetric3")->text(),QString("—")); QVERIFY(!metrics.error().isEmpty()); bad=true; metrics.refresh(); QTRY_VERIFY(metrics.snapshot().isEmpty()); QVERIFY(!metrics.error().isEmpty()); QCOMPARE(mlash::test::requireChild<QLabel>(&view,"homeMetric2")->text(),QString("—"));
+        MockHttp server; QVERIFY(listenIsolated(server)); bool bad=false; int delay=0; server.handler=[&](const QByteArray&) { return HttpResponse{200,bad?QByteArray("{\"connections\":[],\"uploadTotal\":-1,\"downloadTotal\":2}"):QByteArray("{\"connections\":null,\"uploadTotal\":100,\"downloadTotal\":200}"),delay}; }; MihomoClient api; api.configure(server.serverPort(),"test"); HomeMetrics metrics(&api,nullptr,[](qint64) { return Result::fail("unavailable"); }); metrics.setContext(true,1,1); HomeMetricsView view(&metrics); view.show(); metrics.setVisible(true); QTRY_VERIFY(metrics.snapshot().contains("active_count")); QCOMPARE(banapig::test::requireChild<QLabel>(&view,"homeMetric3")->text(),QString("—")); QVERIFY(!metrics.error().isEmpty()); bad=true; metrics.refresh(); QTRY_VERIFY(metrics.snapshot().isEmpty()); QVERIFY(!metrics.error().isEmpty()); QCOMPARE(banapig::test::requireChild<QLabel>(&view,"homeMetric2")->text(),QString("—"));
         bad=false; delay=200; metrics.refresh(); QTRY_VERIFY(server.requests.size()>=3); metrics.setContext(false,0,2); QTest::qWait(300); QVERIFY(metrics.snapshot().isEmpty()); QVERIFY(metrics.history().isEmpty()); metrics.setContext(true,2,3); QTRY_VERIFY_WITH_TIMEOUT(metrics.snapshot().contains("active_count"),8000); QCOMPARE(metrics.snapshot()["active_count"].toInt(),0); metrics.setVisible(false);
     }
     void nativeMemoryAndPageVisibility() {

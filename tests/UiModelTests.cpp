@@ -5,7 +5,7 @@
 #include <QSortFilterProxyModel>
 #include <QtTest>
 
-using namespace mlash;
+using namespace banapig;
 
 class UiModelTests final : public QObject {
     Q_OBJECT

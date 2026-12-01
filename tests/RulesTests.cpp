@@ -39,7 +39,7 @@
 #include "profile/WebDavClient.h"
 #include "profile/SubscriptionDownloader.h"
 
-using namespace mlash;
+using namespace banapig;
 class RulesPlatform final : public PlatformServices {
 public:
     int writes=0; bool failSeal=false;
@@ -81,7 +81,7 @@ public:
 class RulesTests : public QObject {
     Q_OBJECT
     const QByteArray source="proxies: []\nproxy-groups: [{name: Test, type: select, proxies: [DIRECT, REJECT]}]\nrule-providers: {sites: {type: inline, behavior: domain, payload: [example.test]}}\nrules: [\"DOMAIN,source.test,DIRECT\", \"MATCH,Test\"]\n";
-    Settings settings() const { static const int isolatedPort=isolatedListenerPort(); Settings settings; settings.mixedPort=isolatedPort; settings.startCore=false; settings.corePath=QString(MLASH_SOURCE_DIR)+"/cores/mihomo.exe"; return settings; }
+    Settings settings() const { static const int isolatedPort=isolatedListenerPort(); Settings settings; settings.mixedPort=isolatedPort; settings.startCore=false; settings.corePath=QString(BANAPIG_SOURCE_DIR)+"/cores/mihomo.exe"; return settings; }
 private slots:
     void initTestCase() { WidgetStyle::install(); UiTheme::install(); }
     void ruleEntryAndExistingRulesStayInOneWorkspace() {
@@ -119,7 +119,7 @@ private slots:
         QSignalSpy initialized(&controller,&AppController::initialized); controller.initialize(); QTRY_COMPARE(initialized.size(),1);
         MainWindow window(&controller); window.resize(1000,700); window.show(); window.setPage(3); QCoreApplication::processEvents();
         QCOMPARE(window.currentRoute().view,int(ViewIds::Rules));
-        QVERIFY(mlash::test::requireChild<QWidget>(&window,"rulesReadOnlySurface")->isVisible());
+        QVERIFY(banapig::test::requireChild<QWidget>(&window,"rulesReadOnlySurface")->isVisible());
         auto* tabs=window.findChild<QTabWidget*>("rulesTabs"); QVERIFY(tabs);
         QCOMPARE(tabs->count(),2); QCOMPARE(tabs->tabText(1),QString("内核实际规则")); QCOMPARE(tabs->currentIndex(),1);
         QVERIFY(window.findChild<QTableView*>("activeRulesTable"));
@@ -130,7 +130,7 @@ private slots:
         QVERIFY(!window.findChild<QPushButton*>("advancedRules"));
         QVERIFY(!window.findChild<QPushButton*>("resetCustomRules"));
         QVERIFY(!window.findChild<QToolButton*>("ruleTextMode"));
-        auto* hint=window.findChild<QLabel*>("rulesEditHint"); QVERIFY(hint&&hint->isVisible()); QVERIFY(hint->text().contains("配置卡右键"));
+        auto* hint=window.findChild<QLabel*>("rulesEditHint"); QVERIFY(hint&&!hint->isVisible()); QVERIFY(hint->text().contains("配置卡右键"));
         // 来源页签是只读镜像，不改订阅规则。
         tabs->setCurrentIndex(0); QCoreApplication::processEvents();
         auto* mirror=window.findChild<QTableWidget*>("customRulesList"); QVERIFY(mirror);
@@ -170,7 +170,7 @@ private slots:
         const auto legacy=routeFromKey(QStringLiteral("view:rules")); QVERIFY(legacy.has_value()); QCOMPARE(int(legacy->view),int(ViewIds::Rules));
         window.navigate(*legacy); QCoreApplication::processEvents();
         QCOMPARE(window.currentRoute().view,int(ViewIds::Rules));
-        QVERIFY(mlash::test::requireChild<QWidget>(&window,"rulesReadOnlySurface")->isVisible());
+        QVERIFY(banapig::test::requireChild<QWidget>(&window,"rulesReadOnlySurface")->isVisible());
         // 启动页旧整数 3（规则）落到同一只读页。
         window.setPage(3); QCOMPARE(window.currentRoute().view,int(ViewIds::Rules));
         // 设置搜索「规则」也落只读页，不打开编辑覆盖层。
@@ -182,13 +182,18 @@ private slots:
         search->setText("规则");
         auto* results=window.findChild<QListWidget*>("settingsInlineResults"); QVERIFY(results);
         QTRY_VERIFY(results->isVisible() && results->count()>0);
-        int rulesRow=-1;
-        for (int row=0;row<results->count();++row) if (results->item(row)->text().startsWith("规则 ›")) rulesRow=row;
-        QVERIFY2(rulesRow>=0,"设置搜索必须能检索到规则入口");
+        int rulesRow=-1, editRow=-1;
+        for (int row=0;row<results->count();++row) {
+            const auto title=results->item(row)->text();
+            if (title.contains("内核实际规则（只读）")) rulesRow=row;
+            if (title.startsWith("代理配置 › 自定义规则")) editRow=row;
+        }
+        QVERIFY2(rulesRow>=0,"设置搜索必须提供明确的只读运行规则入口");
+        QVERIFY2(editRow>=0&&editRow!=rulesRow,"配置规则编辑与运行规则诊断必须分开");
         QTest::mouseClick(results->viewport(),Qt::LeftButton,{},results->visualItemRect(results->item(rulesRow)).center());
         QTRY_COMPARE(int(window.currentRoute().view),int(ViewIds::Rules));
         QVERIFY(!window.findChild<RuleOverlayDialog*>());
-        QVERIFY(mlash::test::requireChild<QWidget>(&window,"rulesReadOnlySurface")->isVisible());
+        QVERIFY(banapig::test::requireChild<QWidget>(&window,"rulesReadOnlySurface")->isVisible());
     }
     void readOnlyPageShowsKernelSourceAndUpdatedAt() {
         QTemporaryDir data; ReadOnlySeed seed(data.path(),source,settings(),"Kernel source"); QVERIFY(seed.ok);
@@ -220,7 +225,7 @@ private slots:
         QPointer<RuleOverlayDialog> first=new RuleOverlayDialog(&controller,profile.id),second=new RuleOverlayDialog(&controller,profile.id); first->show(); second->show(); QTRY_COMPARE(first->findChild<QTableWidget*>("sourceRulesTable")->rowCount(),2); QTRY_COMPARE(second->findChild<QTableWidget*>("sourceRulesTable")->rowCount(),2);
         first->findChild<QPushButton*>("addOverlayRule")->click(); second->findChild<QPushButton*>("addOverlayRule")->click(); auto* table=second->findChild<QTableWidget*>("prependRulesTable"); table->editItem(table->item(0,0)); QTRY_VERIFY(table->findChild<QComboBox*>("ruleCellEditor")); auto* editor=table->findChild<QComboBox*>("ruleCellEditor"); QCOMPARE(editor->currentData().toString(),QString("DOMAIN-SUFFIX")); QVERIFY(editor->currentText().contains("域名后缀")); QTest::keyClick(editor,Qt::Key_Return);
         first->findChild<QPushButton*>("saveRuleOverlay")->click(); QTRY_COMPARE_WITH_TIMEOUT(finished.size(),1,15000); QVERIFY(finished.last()[0].toBool()); QTRY_VERIFY(first.isNull()); table->item(0,1)->setText("unsaved.test"); second->findChild<QPushButton*>("saveRuleOverlay")->click(); QCOMPARE(finished.size(),2); QVERIFY(!finished.last()[0].toBool()); QVERIFY(second); QVERIFY(finished.last()[1].toString().contains("其他窗口")); QVERIFY(second->findChild<QLabel*>("ruleOverlayHint")->text().contains("其他窗口")); QCOMPARE(table->item(0,1)->text(),QString("unsaved.test")); QCOMPARE(store.load().profiles[0].customRules,QStringList{"DOMAIN-SUFFIX,example.com,DIRECT"});
-        const auto output=qEnvironmentVariable("MLASH_UI_SCREENSHOTS"); if (!output.isEmpty()) { QVERIFY(QDir().mkpath(output)); QCoreApplication::processEvents(); QVERIFY(second->grab().save(output+"/rule-stale-draft.png")); } second->reject(); QCOMPARE(platform->writes,0);
+        const auto output=qEnvironmentVariable("BANAPIG_UI_SCREENSHOTS"); if (!output.isEmpty()) { QVERIFY(QDir().mkpath(output)); QCoreApplication::processEvents(); QVERIFY(second->grab().save(output+"/rule-stale-draft.png")); } second->reject(); QCOMPARE(platform->writes,0);
     }
     void overlayOrderReferenceAndPersistence() {
         const auto built=ConfigBuilder::build(source,settings(),19090,QString(64,'a'),{"RULE-SET,sites,Test"},{"DOMAIN-SUFFIX,tail.test,REJECT"},{"MATCH,Test"}); QVERIFY2(built.result.ok,qUtf8Printable(built.result.error)); const auto config=YAML::Load(built.yaml.toStdString()); QCOMPARE(config["rules"].size(),size_t(3)); QCOMPARE(config["rules"][0].as<std::string>(),std::string("RULE-SET,sites,Test")); QCOMPARE(config["rules"][1].as<std::string>(),std::string("DOMAIN,source.test,DIRECT")); QCOMPARE(config["rules"][2].as<std::string>(),std::string("DOMAIN-SUFFIX,tail.test,REJECT")); QCOMPARE(built.result.data.value("rule_count").toInt(),3);

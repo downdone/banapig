@@ -2,8 +2,8 @@
 #include "TaskDialog.h"
 #include "OperationClaim.h"
 #include "domain/Types.h"
-namespace mlash { class AppController; }
-namespace mlash {
+namespace banapig { class AppController; }
+namespace banapig {
 class ProviderPolicyDialog final : public TaskDialog {
 public:
     ProviderPolicyDialog(AppController* controller,const QString& profileId,const QJsonObject& provider,QWidget* parent=nullptr);

@@ -14,7 +14,7 @@
 #include <QString>
 #include <QVector>
 
-namespace mlash {
+namespace banapig {
 
 // 一次原始采样。两条链路分别可用：没有运行的内核/隧道不产生样本。
 struct TrafficProxySample {
@@ -106,4 +106,4 @@ private:
     bool loaded_ = false;
 };
 
-} // namespace mlash
+} // namespace banapig

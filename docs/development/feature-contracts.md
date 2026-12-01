@@ -175,3 +175,7 @@ API端口预留、Mixed/API预留监听和Mixed TCP探测显式NoProxy，避免�
 ## 激活与回滚事务
 
 AppControllerTransaction.cpp持有ActivationTransaction（Release→Stop→Start→Verify→Select→Save→Resume→Completed）和RollbackTransaction快照；原异步工作仍由同一Controller/CoreManager/MihomoClient执行。每个激活阶段只接受预期阶段的单次完成，失败进入原版本恢复；只有实际核心选项/规则/节点回读并完成选择恢复后才提交索引。恢复停止、准备、启动和提交分别具名；释放失败/停止失败的终止边界、来源/候选/活动/lastGood、代理恢复意图及完整快照冲突规则保持。未增加全局重试、强制GC、系统工作集裁剪或放宽超时。
+
+## F28 安装版应用更新
+
+检查按安装形态选择精确 update/portable 资产；Controller 下载并校验，worker 安装后发布 pending，UI 显示重启入口。取消在提交之前生效；已提交结果不得伪报取消。重启先守卫草稿，等待 Controller 完成原有恢复/退出；helper 等待旧 PID，不强杀。启动器切换与回退协议见 [ADR0072](../adr/0072-managed-version-installation.md)。

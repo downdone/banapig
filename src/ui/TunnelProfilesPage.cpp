@@ -14,7 +14,7 @@
 #include <QToolButton>
 #include <QVBoxLayout>
 
-namespace mlash {
+namespace banapig {
 namespace {
 const char* const kTunnelFileFilter = "WireGuard (*.conf)";
 }
@@ -23,7 +23,7 @@ TunnelProfilesPage::TunnelProfilesPage(AppController* controller, QWidget* paren
     : QWidget(parent), controller_(controller) {
     setObjectName("tunnelProfilesPage");
     auto* layout = new QVBoxLayout(this);
-    layout->setContentsMargins(UiTheme::Spacing2,UiTheme::Spacing3,UiTheme::Spacing2,UiTheme::Spacing4);
+    layout->setContentsMargins(0,0,0,0);
     layout->setSpacing(UiTheme::Spacing2);
 
     // 导入入口：只收 .conf 或粘贴，没有订阅 URL 输入。
@@ -31,11 +31,11 @@ TunnelProfilesPage::TunnelProfilesPage(AppController* controller, QWidget* paren
     importRow->setObjectName("tunnelProfileImportRow");
     importRow->setAttribute(Qt::WA_StyledBackground);
     auto* row = new QHBoxLayout(importRow);
-    row->setContentsMargins(UiTheme::Spacing3,UiTheme::Spacing2,UiTheme::Spacing3,UiTheme::Spacing2);
+    row->setContentsMargins(0,0,0,0);
     row->setSpacing(UiTheme::Spacing2);
     auto* hint = new QLabel(QStringLiteral("导入 WireGuard 配置"),importRow);
     hint->setProperty("secondary",true);
-    row->addWidget(hint,1);
+    hint->hide();
     browse_ = new QToolButton(importRow);
     browse_->setAccessibleName(QStringLiteral("选择 WireGuard CONF 文件"));
     browse_->setAccessibleDescription(QStringLiteral("打开文件选择器，导入 .conf 或粘贴配置"));
@@ -46,12 +46,15 @@ TunnelProfilesPage::TunnelProfilesPage(AppController* controller, QWidget* paren
     browse_->setFocusPolicy(Qt::StrongFocus);
     browse_->setIcon(UiIcons::icon(UiIcons::Glyph::Folder,UiTheme::Secondary));
     browse_->setIconSize(QSize(design::ShadowrocketStyle::icons.nav,design::ShadowrocketStyle::icons.nav));
+    browse_->setText("选择文件…");
+    browse_->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
     row->addWidget(browse_);
     paste_ = WindowParts::button(QStringLiteral("粘贴配置…"),WindowParts::ButtonTier::Secondary);
     paste_->setObjectName("tunnelProfilePaste");
     paste_->setAccessibleName(QStringLiteral("粘贴 WireGuard 配置"));
     paste_->setAccessibleDescription(QStringLiteral("从剪贴板读取完整的 .conf 文本并预览"));
     row->addWidget(paste_);
+    row->addStretch(1);
     layout->addWidget(importRow);
 
     // 页面级操作回执（P2 复核②）：WireGuard 导入/保存的结果由本页承接，
@@ -68,7 +71,7 @@ TunnelProfilesPage::TunnelProfilesPage(AppController* controller, QWidget* paren
 
     auto* tools = new QHBoxLayout;
     tools->setSpacing(UiTheme::InlineGap2);
-    auto* heading = new QLabel(QStringLiteral("隧道配置"),this);
+    auto* heading = new QLabel(QStringLiteral("已保存"),this);
     heading->setObjectName("tunnelProfileCollectionHeading");
     tools->addWidget(heading);
     auto* count = new QLabel(this);
@@ -155,4 +158,4 @@ QString TunnelProfilesPage::currentId() const { return cards_->currentId(); }
 int TunnelProfilesPage::scrollPosition() const { return cards_->scrollPosition(); }
 void TunnelProfilesPage::restoreScroll(int position) { cards_->restoreScroll(position); }
 
-} // namespace mlash
+} // namespace banapig

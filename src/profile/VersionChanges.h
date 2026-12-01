@@ -1,6 +1,6 @@
 #pragma once
 #include "ProfileStore.h"
-namespace mlash {
+namespace banapig {
 // Bounded metadata-only comparison. Never returns YAML, credentials or node definitions.
 class VersionChanges final {
 public:

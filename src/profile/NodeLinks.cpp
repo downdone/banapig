@@ -8,7 +8,7 @@
 #include <QUrlQuery>
 #include <yaml-cpp/yaml.h>
 
-namespace mlash {
+namespace banapig {
 namespace {
 struct Invalid { QString reason; };
 [[noreturn]] void bad(const QString& reason) { throw Invalid{reason}; }

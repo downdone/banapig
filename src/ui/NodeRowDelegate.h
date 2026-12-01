@@ -5,7 +5,7 @@
 #include "NodeRowModel.h"
 #include "UiHairline.h"
 
-namespace mlash {
+namespace banapig {
 // Compact two-line rows expand from actual title/caption metrics (ADR 0053).
 class NodeRowDelegate final : public QStyledItemDelegate {
 public:
@@ -36,7 +36,7 @@ public:
         if (numeric) color=QColor(ms<=300?UiTheme::Success:UiTheme::Warning);
         if (latency.contains("失败")||latency.contains("超时")) color=QColor(UiTheme::Error);
         if (const auto* view=qobject_cast<const QListView*>(option.widget); view&&view->property("nodeTestEnabled").toBool()&&view->property("nodeDelayHover").toString()==name) {
-            p->setPen(Qt::NoPen); p->setBrush(QColor(UiTheme::Control)); p->drawRoundedRect(delayRect(rect),8,8);
+            p->setPen(Qt::NoPen); p->setBrush(QColor(UiTheme::Control)); p->drawRoundedRect(delayRect(rect),UiTheme::ControlRadius,UiTheme::ControlRadius);
         }
         p->setFont(small); p->setPen(color);
         p->drawText(delayRect(rect).adjusted(3,0,-3,0),Qt::AlignRight|Qt::AlignVCenter,latency.isEmpty()?QStringLiteral("—"):latency);
@@ -53,7 +53,7 @@ public:
         p->setFont(small); p->setPen(QColor(UiTheme::Secondary));
         const auto sub=index.data(NodeRowModel::IsAutoGroup).toBool()?QString("自动选路 · 不可手动切换"):index.data(NodeRowModel::Subtitle).toString();
         p->drawText(QRect(left,top+line+1,width,QFontMetrics(small).height()),Qt::AlignLeft|Qt::AlignVCenter,QFontMetrics(small).elidedText(sub,Qt::ElideRight,width));
-        if (option.state.testFlag(QStyle::State_HasFocus)&&option.widget&&option.widget->property("keyboardFocus").toBool()) { p->setPen(QPen(QColor(UiTheme::Focus),1)); p->setBrush(Qt::NoBrush); p->drawRoundedRect(rect.adjusted(1,1,-2,-2),8,8); }
+        if (option.state.testFlag(QStyle::State_HasFocus)&&option.widget&&option.widget->property("keyboardFocus").toBool()) { p->setPen(QPen(QColor(UiTheme::Focus),UiTheme::EmphasisStroke)); p->setBrush(Qt::NoBrush); p->drawRoundedRect(rect.adjusted(1,1,-1,-1),UiTheme::nestedRadius(UiTheme::ControlRadius,UiTheme::SpacingLineTight),UiTheme::nestedRadius(UiTheme::ControlRadius,UiTheme::SpacingLineTight)); }
         p->restore();
     }
 private:

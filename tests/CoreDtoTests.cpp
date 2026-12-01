@@ -5,7 +5,7 @@ class CoreDtoTests final : public QObject {
     Q_OBJECT
 private slots:
     void versionRequiresAString() {
-        using namespace mlash;
+        using namespace banapig;
         QVERIFY(!parseMihomoVersion({true, {}, {}}).ok());
         QVERIFY(!parseMihomoVersion({true, {}, {{"version", 123}}}).ok());
         const auto observed = parseMihomoVersion({true, {}, {{"version", "v1.19.32"}}});
@@ -13,7 +13,7 @@ private slots:
         QCOMPARE(observed.value.version, QString("v1.19.32"));
     }
     void configRejectsMissingAndMalformedObservations() {
-        using namespace mlash;
+        using namespace banapig;
         QVERIFY(!parseMihomoConfig({true, {}, {{"mode", "rule"}}}).ok());
         QVERIFY(!parseMihomoConfig({true, {}, {{"mixed-port", 17890.5}, {"mode", "rule"}}}).ok());
         QVERIFY(!parseMihomoConfig({true, {}, {{"mixed-port", 17890}, {"mode", "rule"}, {"tun", QJsonObject{{"enable", "yes"}}}}}).ok());
@@ -24,7 +24,7 @@ private slots:
         QVERIFY(observed.value.tunEnabled);
     }
     void proxyGroupsRejectMissingButPreserveTransportError() {
-        using namespace mlash;
+        using namespace banapig;
         QVERIFY(!parseMihomoProxies({true, {}, {}}).ok());
         const auto failed = parseMihomoProxies(Result::fail("read failed"));
         QVERIFY(!failed.ok());

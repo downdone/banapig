@@ -10,7 +10,7 @@
 #include <QToolButton>
 #include <QVBoxLayout>
 
-namespace mlash::WindowParts {
+namespace banapig::WindowParts {
 
 DetailsDrawer::DetailsDrawer(QWidget* host) : QFrame(host), host_(host) {
     // objectName 沿用 nodeDetailsDrawer：抽屉是节点/连接详情共用的同一外壳（K3）。
@@ -29,6 +29,7 @@ DetailsDrawer::DetailsDrawer(QWidget* host) : QFrame(host), host_(host) {
     titles->setSpacing(UiTheme::OpticalInset);
     title_ = new QLabel;
     title_->setObjectName("drawerTitle");
+    UiTheme::applyTextRole(title_,UiTheme::TextRole::Section);
     title_->setWordWrap(true);
     subtitle_ = new QLabel;
     subtitle_->setObjectName("drawerSub");
@@ -229,4 +230,4 @@ void DetailsDrawer::syncGeometry() {
                 qMax(1, host_->height() - top - UiTheme::ContentInset - UiTheme::DrawerBottomInset));
 }
 
-} // namespace mlash::WindowParts
+} // namespace banapig::WindowParts

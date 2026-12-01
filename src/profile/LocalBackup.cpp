@@ -9,13 +9,13 @@
 #include <QRegularExpression>
 #include <algorithm>
 
-namespace mlash {
+namespace banapig {
 namespace {
 QString digest(const QByteArray& bytes) {
     return QString::fromLatin1(QCryptographicHash::hash(bytes, QCryptographicHash::Sha256).toHex());
 }
 bool ownedName(const QString& name) {
-    static const QRegularExpression pattern("^snapshot-[0-9]{8}T[0-9]{6}Z-[a-f0-9-]{36}\\.mlashbackup$");
+    static const QRegularExpression pattern("^snapshot-[0-9]{8}T[0-9]{6}Z-[a-f0-9-]{36}\\.banapigbackup$");
     return pattern.match(name).hasMatch();
 }
 Result directory(ProfileStore& store, QString& base) {
@@ -76,7 +76,7 @@ bool LocalBackup::due(const QJsonObject& config,const QDateTime& now) {
 Result LocalBackup::list(ProfileStore& store) {
     QString base; auto result=directory(store,base); if (!result.ok) return result;
     QList<QJsonObject> records;
-    const auto files=QDir(base).entryInfoList({"snapshot-*.mlashbackup"},QDir::Files|QDir::NoSymLinks,QDir::Name|QDir::Reversed);
+    const auto files=QDir(base).entryInfoList({"snapshot-*.banapigbackup"},QDir::Files|QDir::NoSymLinks,QDir::Name|QDir::Reversed);
     for (const auto& file:files) {
         if (!ownedName(file.fileName())) continue;
         if (records.size()>=128) return Result::fail("备份目录快照超过128份，请手动整理后重试");
@@ -101,7 +101,7 @@ Result LocalBackup::create(ProfileStore& store,const Settings& settings,const QV
     QString base; result=directory(store,base); if (!result.ok) return result;
     const auto previous=list(store); if (!previous.ok) return previous;
     const auto now=QDateTime::currentDateTimeUtc();
-    const auto name="snapshot-"+now.toString("yyyyMMddTHHmmssZ")+'-'+newId()+".mlashbackup";
+    const auto name="snapshot-"+now.toString("yyyyMMddTHHmmssZ")+'-'+newId()+".banapigbackup";
     const auto path=base+'/'+name;
     result=BackupArchive::create(store,settings,profiles,path,config.value("password").toString());
     if (!result.ok) return result;

@@ -3,7 +3,7 @@
 #include <QByteArray>
 #include <QStringList>
 
-namespace mlash {
+namespace banapig {
 struct BuiltConfig { Result result; QByteArray yaml; QStringList secrets, remoteUrls; };
 class ConfigBuilder {
 public:

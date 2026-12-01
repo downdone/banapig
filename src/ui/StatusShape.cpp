@@ -4,11 +4,11 @@
 #include <QPixmap>
 #include <QPolygonF>
 
-namespace mlash {
+namespace banapig {
 
 namespace {
 constexpr qreal kSize = 12.0;
-constexpr qreal kStroke = 1.6;
+constexpr qreal kStroke = UiTheme::IconStroke;
 constexpr qreal kGap = 1.6;   // 形状与描边之间留的空隙，让两个通道都看得见
 }
 
@@ -65,4 +65,4 @@ QString StatusShape::accessibleName(const QString& state) {
     return {};
 }
 
-} // namespace mlash
+} // namespace banapig

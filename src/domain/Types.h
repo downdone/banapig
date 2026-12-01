@@ -7,7 +7,7 @@
 #include <algorithm>
 #include <iterator>
 
-namespace mlash {
+namespace banapig {
 struct Result {
     bool ok = true;
     QString error;
@@ -31,7 +31,7 @@ enum class OperationId : quint8 {
     ProtocolSettings, GeoUpdate, GeoImport, DnsSave,
     ProviderPolicySave, WebsiteTargetsSave,
     LocalBackupConfig, RemoteBackupConfig, BackupExport,
-    WireGuardDisconnect, SystemProxy
+    WireGuardDisconnect, SystemProxy, ConnectionViewSave
 };
 struct DownloadPolicy {
     // route: direct（直连）/ core（经应用内核）/ system（系统代理）/ custom（自定义代理端口）
@@ -125,9 +125,11 @@ struct AppState {
     bool autoStartKnown = false, autoStartEnabled = false, autoStartConflict = false;
     bool tunObserved = false;
     quint64 generation = 0;
+    QString lastObservedMode;
+    QStringList unconfirmedGroups;
 };
 QString coreStateText(CoreState state);
 QString proxyStateText(ProxyState state);
 }
 // 信号签名进入 moc 元对象，QSignalSpy 与跨 TU 取用都要求它是已注册类型。
-Q_DECLARE_METATYPE(mlash::OperationId)
+Q_DECLARE_METATYPE(banapig::OperationId)

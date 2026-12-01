@@ -1,7 +1,7 @@
 #pragma once
 #include <QWidget>
 
-namespace mlash {
+namespace banapig {
 class AppController;
 class LogPanel;
 
@@ -23,4 +23,4 @@ private:
     LogPanel* panel_;
 };
 
-} // namespace mlash
+} // namespace banapig

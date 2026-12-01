@@ -29,7 +29,7 @@
 #include <QRegularExpression>
 #include <QNetworkReply>
 
-namespace mlash {
+namespace banapig {
 void AppController::updateDiagnosticStream() {
     const bool coreLogs=diagnosticsLevel_!="app"&&diagnosticsLevel_!="wireguard";
     api_.setLogsVisible(diagnosticsVisible_&&state_.ready&&coreLogs,diagnosticsLevel_=="all"||!coreLogs?"debug":diagnosticsLevel_);
@@ -39,13 +39,17 @@ void AppController::setDiagnosticsLevel(const QString& level) {
     if (!QStringList{"all", "debug", "info", "warning", "error", "app","wireguard"}.contains(level) || level == diagnosticsLevel_) return;
     diagnosticsLevel_ = level; updateDiagnosticStream();
 }
-void AppController::clearLogView() { diagnostics_.clearView(); }
+void AppController::clearLogView(const QString& sourceGroup) {
+    if (sourceGroup == "proxy") diagnostics_.clearView({"core", "core-log"});
+    else if (sourceGroup == "tunnel") diagnostics_.clearView({"wireguard"});
+    else if (sourceGroup.isEmpty()) diagnostics_.clearView();
+}
 void AppController::exportDiagnostics(const QString& path) {
     if (QFileInfo(path).suffix().compare("json", Qt::CaseInsensitive) != 0) { emit operationFinished(false, "请选择 .json 诊断文件"); return; }
     const auto lastError = diagnostics_.sanitize(state_.lastError);
     if (!begin("正在导出脱敏诊断", false, true)) return;
     const auto snapshot = diagnostics_.snapshot();
-    const QJsonObject report{{"report_format",1},{"client_version",MLASH_VERSION},{"qt_version",QT_VERSION_STR},{"core_version",state_.coreVersion},
+    const QJsonObject report{{"report_format",1},{"client_version",BANAPIG_VERSION},{"qt_version",QT_VERSION_STR},{"core_version",state_.coreVersion},
         {"core_state",coreStateText(state_.core)},{"core_ready",state_.ready},{"proxy_state",proxyStateText(state_.proxy)},
         {"mode",state_.mode},{"mixed_port",settings_.mixedPort},{"profile_count",profiles_.size()},{"read_only",readOnly_},
         {"auto_start_known",state_.autoStartKnown},{"auto_start_enabled",state_.autoStartEnabled},

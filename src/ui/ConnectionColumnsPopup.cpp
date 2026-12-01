@@ -8,7 +8,7 @@
 #include <QScrollArea>
 #include <QVBoxLayout>
 
-namespace mlash {
+namespace banapig {
 
 ConnectionColumnsPopup::ConnectionColumnsPopup(QWidget* anchor)
     : PopupShell(anchor) {
@@ -87,4 +87,4 @@ QSize ConnectionColumnsPopup::measurePopup(const QRect& available) {
     return QSize(UiTheme::ColumnsPopupWidth, chrome + listHeight);
 }
 
-} // namespace mlash
+} // namespace banapig

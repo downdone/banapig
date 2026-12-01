@@ -8,7 +8,7 @@
 #include <QUrl>
 #include <QUuid>
 
-namespace mlash {
+namespace banapig {
 
 Result normalizeProxyBypass(const QString& text) {
     if (text.size()>2048||text.contains(QChar::Null)) return Result::fail("代理排除列表最多2048字符"); QString input=text; input.replace('\r','\n'); input.replace('\n',';'); QStringList entries; QSet<QString> seen; static const QRegularExpression token("^[A-Za-z0-9.*_:\\[\\]-]{1,253}$");
@@ -60,4 +60,4 @@ bool isId(const QString& id) {
     return expression.match(id).hasMatch();
 }
 
-} // namespace mlash
+} // namespace banapig

@@ -107,6 +107,7 @@ WINDOWS_SERVICE_NAME = re.compile(
     r'(?:RegisterServiceCtrlHandlerExW|CreateServiceW|OpenServiceW)\([^)]*?L"([A-Za-z0-9_.-]+)"'
 )
 SPAWN_APIS = (
+    ("QProcess::startDetached", re.compile(r"\bQProcess::startDetached\(")),
     ("QProcess", re.compile(r"\bnew QProcess\(")),
     ("CreateProcessW", re.compile(r"\bCreateProcessW\(")),
     ("ShellExecuteExW", re.compile(r"\bShellExecuteExW\(")),
@@ -131,7 +132,7 @@ RUNTIME_PROBES = (
     ("sampler_active_count", "两条链路同时运行时实际活跃的采样器数量；需要在 GUI 冒烟里注入探针。"),
     ("cache_entries", "NodePresentation 位置/字形缓存与托盘图标缓存的运行期条目数；静态只给上限。"),
     ("working_set_bytes", "首页、托盘、连接页可见时的工作集与 CPU 时间；需要 Windows 性能计数器采样。"),
-    ("process_tree", "运行期真实子进程树（内核、MlashWireGuard 辅助进程是否在跑）；静态只能数启动点。"),
+    ("process_tree", "运行期真实子进程树（内核、BanapigWireGuard 辅助进程是否在跑）；静态只能数启动点。"),
 )
 
 

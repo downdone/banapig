@@ -2,9 +2,9 @@
 
 #include "UiDesignTokens.h"
 
-namespace mlash::design::ShadowrocketStyle {
+namespace banapig::design::ShadowrocketStyle {
 
-inline constexpr Geometry geometry{32,28,8,8, 16,12,12,200, 42,32,36,36, 36,36,52,350, 12,2,16,76,4, 64,120, 80,80,300, 360,480,280, 8,6,6};
+inline constexpr Geometry geometry{32,28,16,16, 24,20,16,200, 42,32,36,36, 36,36,52,350, 12,2,24,76,4, 64,120, 80,80,300, 360,480,280, 8,6,6};
 inline constexpr int narrowSidebarWidth=144;
 inline constexpr int minimumSidebarWindowWidth=840;
 inline constexpr int fullSidebarWindowWidth=1040;
@@ -12,10 +12,14 @@ inline constexpr int collapsedSidebarWidth=60;
 inline constexpr int navigationRowHeight=36;
 // 光学补偿间距：非 4 网格但属于既有设计值，见 UiDesignTokens.h 的说明。
 inline constexpr OpticalSpacing opticalSpacing{1,3,5,6,7,10,35};
-inline constexpr Radius radius{4, 8, 12, 16};
+inline constexpr Radius radius{4, 10, 16, 20};
+// VI §11: semantic strokes and view-box optical details are single-source.
+inline constexpr Stroke stroke{1.0,1.7,2.0,0.0};
+inline constexpr int iconCorner=2, chartMarkerCorner=1, trayBadgeCorner=6;
+inline constexpr double trayOutlineStroke=3.0, traySymbolStroke=4.0;
 inline constexpr Icons icons{14, 16, 18, 22};
 inline constexpr StatusMark statusMark{8, 12};
-inline constexpr SummaryCard summaryCard{92, 236, 12, 9, 32, 7, 32, 1, 4, 8};
+inline constexpr SummaryCard summaryCard{92, 236, 16, 12, 32, 7, 32, 1, 4, 8};
 static_assert(geometry.controlHeight==32 && geometry.tableRow==28 && geometry.rowHeight==36 &&
                   geometry.settingRowHeight==36 && geometry.nodeRowHeight==36 && geometry.profileRowHeight==36 &&
                   geometry.topbarHeight==42, "行高阶梯必须为 24/28/32/36/42");
@@ -23,25 +27,41 @@ static_assert(icons.small < icons.nav && icons.nav < icons.body && icons.body < 
               "图标尺寸必须递增");
 static_assert(radius.small < radius.control && radius.control < radius.menu &&
               radius.menu < radius.panel, "圆角四档必须严格递增");
-inline constexpr Typography typography{10.5,10.5,9, 13,11.5,15,13, 9};
+inline constexpr Typography typography{10.5,10.5,9, 14,12,20,18, 9};
 inline constexpr int brandPoints=16;
+inline constexpr int windowCornerRadius=radius.small;
+inline constexpr const char* windowEdgeLight="#d1d1cb";
+inline constexpr const char* windowEdgeDark="#54544f";
+// Banapig VI §10: brand-only accents; never used as health status colors.
+struct OverviewColors { const char* proxy; const char* tunnel; const char* cream; const char* blush; };
+inline constexpr OverviewColors overviewLight{"#b98100","#c75883","#fff7e3","#fff0f5"};
+inline constexpr OverviewColors overviewDark{"#ffd66e","#f3a9c6","#302a20","#32252c"};
 inline constexpr const char* scheduleFill(bool dark) { return dark ? "#173b29" : "#def3e6"; }
 
-// Daymark DesignTokens colors, mapped to the existing Mlash widget roles.
+// Daymark DesignTokens colors, mapped to the existing Banapig widget roles.
+// iOS 参考：分组背景/内容面与语义强调分离，文字蓝保留对比度。
+inline constexpr int iconTileSize=24;
+inline constexpr int iconTileInset=4;
+inline constexpr const char* iconTileInk="#ffffff";
+inline constexpr const char* iconTileColors[]{"#007aff","#5e5ce6","#af52de","#e87900","#8e8e93","#24a865"};
+// 分类标题与正文都须可辨；图标块的鲜艳色不直接用作小字。
+inline constexpr const char* headingColorsLight[]{"#005bbb","#7346c8","#9d5700","#54545c","#c02b58"};
+inline constexpr const char* headingColorsDark[]{"#92c2ff","#c4a8ff","#ffc28b","#c5c5cd","#ff9db9"};
+// Banapig VI §9: warm neutral canvas, white content, restrained category accents.
 inline constexpr Colors light{
-    "#ffffff","#f3f4f6","#f6f6f8",
-    "#1c1c1e","#5d5d66","#989ca5",
-    "#d8dae1","#e4e6ed","#0063cf","#dfe9f8",
-    "#0055b4","#ffffff","#e9ebf0","#0050a8",
-    "#f2f3f6","#dadde4","#004a9e",
-    "#236e46","#945000","#b92330","#787883","#f2f3f6","#248a3d"};
+    "#fafaf9","#f4f4f2","#ffffff",
+    "#282827","#62625e","#969690",
+    "#deded9","#e9e9e5","#005bbb","#e0e0dc",
+    "#006cde","#ffffff","#e5e5e0","#00489c",
+    "#ededea","#d1d1cc","#0058bb",
+    "#247746","#965300","#c32c45","#808079","#f4f4f1","#24a450"};
 inline constexpr Colors dark{
-    "#1c1c1e","#171719","#252527",
-    "#f2f2f7","#b7b7c2","#6f7580",
-    "#3a3a40","#33333a","#83baff","#26496b",
-    "#4a9eff","#102038","#34343a","#9cc7ff",
-    "#2b2b30","#41414a","#5aa8ff",
-    "#83d6aa","#ffc18c","#ff9ca4","#8b8b97","#2b2b30","#32d45a"};
+    "#191919","#222222","#292929",
+    "#f2f2ef","#bdbdb7","#7d7d77",
+    "#454541","#383835","#92c2ff","#464642",
+    "#298aff","#0c2340","#353532","#c5ddff",
+    "#30302d","#4d4d48","#aad1ff",
+    "#91d5ad","#ffc28b","#ff9cae","#989891","#30302d","#30c859"};
 inline constexpr Colors highContrastLight{
     "#ffffff","#f3f4f6","#f6f6f8",
     "#1c1c1e","#484a50","#989ca5",
@@ -62,4 +82,4 @@ constexpr const Colors& colors(bool isDark, bool highContrast) {
     return isDark ? dark : light;
 }
 
-} // namespace mlash::design::ShadowrocketStyle
+} // namespace banapig::design::ShadowrocketStyle

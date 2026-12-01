@@ -1,7 +1,7 @@
 #pragma once
 #include "domain/Types.h"
 
-namespace mlash {
+namespace banapig {
 // Private editor result: definitions/yaml contain credentials. Never log this data.
 class NodeLinks {
 public:

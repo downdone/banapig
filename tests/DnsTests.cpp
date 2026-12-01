@@ -21,7 +21,7 @@
 #include "profile/WebDavClient.h"
 #include "profile/SubscriptionDownloader.h"
 
-using namespace mlash;
+using namespace banapig;
 class DnsPlatform final : public PlatformServices {
 public:
     int writes=0;
@@ -60,7 +60,7 @@ public:
 class DnsTests final : public QObject {
     Q_OBJECT
     const QByteArray base="proxies: []\nproxy-groups: [{name: Test, type: select, proxies: [DIRECT, REJECT]}]\nrules: ['MATCH,DIRECT']\n";
-    Settings settings() const { static const int isolatedPort=isolatedListenerPort(); Settings s; s.mixedPort=isolatedPort; s.startCore=false; s.corePath=QString(MLASH_SOURCE_DIR)+"/cores/mihomo.exe"; return s; }
+    Settings settings() const { static const int isolatedPort=isolatedListenerPort(); Settings s; s.mixedPort=isolatedPort; s.startCore=false; s.corePath=QString(BANAPIG_SOURCE_DIR)+"/cores/mihomo.exe"; return s; }
     QByteArray source(int port) const { return base+"dns:\n  enable: true\n  enhanced-mode: normal\n  use-hosts: false\n  use-system-hosts: false\n  nameserver: ['127.0.0.1:"+QByteArray::number(port)+"']\n  nameserver-policy: {example.test: '127.0.0.1:"+QByteArray::number(port)+"'}\n"; }
 private slots:
     void mergeBoundsAndPersistence() {

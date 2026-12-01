@@ -13,7 +13,7 @@
 #include <QStringDecoder>
 #include <QRegularExpression>
 
-namespace mlash {
+namespace banapig {
 namespace {
 struct CompatibilityError { QString code, path, reason, suggestion; };
 [[noreturn]] void reject(const QString& code, const QString& path, const QString& reason, const QString& suggestion) {
@@ -147,7 +147,7 @@ BuiltConfig ConfigBuilder::buildProfile(const QByteArray& source, const Settings
         for (const char* key : blocked) {
             const auto node = config[key];
             if (node && !node.IsNull() && ((node.IsScalar() && !node.Scalar().empty()) || (node.IsMap() && node.size()) || (node.IsSequence() && node.size())))
-                reject("ADDITIONAL_LISTENER", key, "配置要求额外监听或服务", "删除此字段；Mlash 只管理本机 Mixed 代理及私有控制接口");
+                reject("ADDITIONAL_LISTENER", key, "配置要求额外监听或服务", "删除此字段；Banapig 只管理本机 Mixed 代理及私有控制接口");
             config.remove(key);
         }
         QJsonArray managed;
@@ -165,7 +165,7 @@ BuiltConfig ConfigBuilder::buildProfile(const QByteArray& source, const Settings
         if (!validTunOptions(settings)) throw std::runtime_error("Invalid TUN stack");
         if (settings.tunEnabled) {
             config["geo-auto-update"]=false;
-            auto tun=config["tun"]; tun["enable"]=true; tun["device"]="Mlash"; tun["stack"]=settings.tunStack.toStdString();
+            auto tun=config["tun"]; tun["enable"]=true; tun["device"]="Banapig"; tun["stack"]=settings.tunStack.toStdString();
             tun["auto-route"]=true; tun["auto-detect-interface"]=true; tun["strict-route"]=settings.tunStrictRoute;
             tun["mtu"]=settings.tunMtu; tun["dns-hijack"]=YAML::Node(YAML::NodeType::Sequence); if (settings.tunDnsHijack) tun["dns-hijack"].push_back("any:53");
             if (!settings.tunExcludeRoutes.isEmpty()) { tun["route-exclude-address"]=YAML::Node(YAML::NodeType::Sequence); for (const auto& route:settings.tunExcludeRoutes) tun["route-exclude-address"].push_back(route.toStdString()); }

@@ -2,7 +2,7 @@
 
 #include <QHash>
 
-namespace mlash::ViewIds {
+namespace banapig::ViewIds {
 namespace {
 // 旧入口（0–7，R3 之前的历史编号）→ 新视图。
 struct Legacy { int view; DataTab tab; int category; };
@@ -92,7 +92,7 @@ QString title(int view) {
     case Home:     return QStringLiteral("首页");
     case Data:     return QStringLiteral("数据");
     case Settings: return QStringLiteral("设置");
-    case Rules:    return QStringLiteral("规则");
+    case Rules:    return QStringLiteral("运行规则");
     case Overview: return QStringLiteral("总览");
     case Tunnel:   return QStringLiteral("隧道");
     case ProxyNodes: return QStringLiteral("节点");
@@ -103,7 +103,7 @@ QString title(int view) {
     case TunnelPeers: return QStringLiteral("Peer");
     case TunnelProfiles: return QStringLiteral("隧道配置");
     case TunnelLogs: return QStringLiteral("日志");
-    default:       return QStringLiteral("Mlash");
+    default:       return QStringLiteral("Banapig");
     }
 }
 
@@ -143,4 +143,4 @@ DataTab dataTabFromIndex(int index) {
     default: return DataTab::Traffic;
     }
 }
-} // namespace mlash::ViewIds
+} // namespace banapig::ViewIds

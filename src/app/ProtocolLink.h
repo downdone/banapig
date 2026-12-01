@@ -1,5 +1,5 @@
 #pragma once
 #include "domain/Types.h"
-namespace mlash {
+namespace banapig {
 Result parseProtocolLink(const QString& link);
 }

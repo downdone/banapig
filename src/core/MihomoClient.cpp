@@ -5,7 +5,7 @@
 #include <QNetworkProxy>
 #include <QTimer>
 
-namespace mlash {
+namespace banapig {
 MihomoClient::MihomoClient(QObject* parent) : QObject(parent) {
     for (auto* pool : {&network_, &delayNetworkA_, &delayNetworkB_}) pool->setProxy(QNetworkProxy::NoProxy);
 }

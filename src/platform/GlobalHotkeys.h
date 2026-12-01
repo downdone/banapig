@@ -4,7 +4,7 @@
 #include <QList>
 #include <functional>
 #include <memory>
-namespace mlash {
+namespace banapig {
 class GlobalHotkeys : public QObject {
     Q_OBJECT
 public:

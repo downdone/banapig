@@ -1,7 +1,7 @@
 #include "PlatformServices.h"
 #include <QDir>
 
-namespace mlash {
+namespace banapig {
 class UnsupportedServices final : public PlatformServices {
 public:
     Result readProxy() override { return Result::fail("此平台的系统代理尚未支持"); }

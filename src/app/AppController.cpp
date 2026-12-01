@@ -5,6 +5,8 @@
 #include "profile/ProviderEdits.h"
 #include "profile/ProviderPolicy.h"
 #include "AppController.h"
+#include "ManagedAppUpdate.h"
+#include "ListenerObservation.h"
 #include "Async.h"
 #include "platform/GlobalHotkeys.h"
 #include "platform/ProxyCoordinator.h"
@@ -34,7 +36,7 @@
 #include <QNetworkReply>
 #include <tuple>
 
-namespace mlash {
+namespace banapig {
 // 前置声明的成员在此处销毁；析构必须定义在能看到完整类型的翻译单元。
 AppController::~AppController() = default;
 
@@ -47,6 +49,9 @@ AppController::AppController(QString root, bool smoke, QObject* parent, std::sha
       diagnostics_(root_, this), api_(this), websiteTests_(&api_,this,std::move(websiteTargets)), core_(&api_, platform_, this,std::move(tun)), officialCore_(this,std::move(officialDownloader)), downloader_(sourceDownloader?std::move(sourceDownloader):std::make_unique<SubscriptionDownloader>(this)) {
     downloader_->setParent(this);
     trafficFlushClock_.start();
+    listener_ = std::make_unique<ListenerObservation>(
+        [platform=platform_](qint64 pid, int port) { return platform->ownsTcpPort(pid, port); }, this);
+    connect(listener_.get(), &ListenerObservation::changed, this, &AppController::publish);
     connect(&homeMetrics_,&HomeMetrics::changed,this,&AppController::sampleTrafficFromHomeMetrics);
     connect(&wireGuard_,&WireGuardSession::changed,this,[this] {
         if (!wireGuard_.active()) runningWireGuardProfile_.clear();
@@ -73,7 +78,13 @@ AppController::AppController(QString root, bool smoke, QObject* parent, std::sha
     connect(&maintenance_, &ProfileMaintenance::workAvailable, this, &AppController::runMaintenance);
     providerTimer_.setInterval(60000); providerTimer_.setTimerType(Qt::VeryCoarseTimer); connect(&providerTimer_,&QTimer::timeout,this,&AppController::runProviderMaintenance);
     connect(&core_, &CoreManager::stateChanged, this, [this](CoreState s) {
-        state_.core = s; if (s != CoreState::Running) { state_.ready = false; state_.tunObserved=false; }
+        state_.core = s;
+        if (s == CoreState::Starting) listener_->reset();
+        const auto pid = core_.processId();
+        if (pid > 0) listener_->follow(pid, core_.mixedPort());
+        else if (s == CoreState::Stopped) listener_->ownerExited();
+        else listener_->refresh();
+        if (s != CoreState::Running) { state_.ready = false; state_.tunObserved=false; }
         if (s != CoreState::Running) {
             // 内核停止/重启后 mihomo 计数会清零：只清速率，保留差分基准，
             // 重启后的首次采样走计数器回退分支，按新会话当前累计记入。
@@ -93,7 +104,7 @@ AppController::AppController(QString root, bool smoke, QObject* parent, std::sha
             if (generation != state_.generation || state_.busy || state_.exiting) return;
             if (!observed.ok()) { handleCrash("内核控制面健康检查失败"); return; }
             if (settings_.tunEnabled&&!observed.value.tunEnabled) { handleCrash("TUN 运行配置已改变，停止并恢复受控状态"); return; }
-            state_.mode = observed.value.mode; state_.ready = true; publish();
+            state_.mode = observed.value.mode; state_.lastObservedMode.clear(); state_.ready = true; listener_->refresh(); publish();
             updateDiagnosticStream();
             // 首页指标不可见时也要累计账本：借用既有的 15s 健康检查 tick，不新增定时器。
             if (!homeMetrics_.sampling()) refreshProxyTrafficSample();
@@ -120,14 +131,14 @@ void AppController::runConnectivityProbe() {
 }
 void AppController::cancelConnectivityProbe() { connectivity_.cancel(); }
 QString AppController::homeNode() const {
-    if (!state_.ready) return {}; QString node=state_.mode=="global"?QString("GLOBAL"):state_.mode=="direct"?QString("DIRECT"):homeProbeGroup_; QSet<QString> visited;
-    for (int hop=0;hop<16&&!visited.contains(node);++hop) { visited.insert(node); const auto object=proxies_.value(node).toObject(); if (object.isEmpty()) return {}; if (!object.value("all").isArray()) return node; if (!QStringList{"Selector","URLTest","Fallback"}.contains(object.value("type").toString())) return {}; const auto next=object.value("now").toString(); if (next.isEmpty()||!object.value("all").toArray().contains(next)) return {}; node=next; }
+    if (!state_.ready || state_.mode.isEmpty()) return {}; QString node=state_.mode=="global"?QString("GLOBAL"):state_.mode=="direct"?QString("DIRECT"):homeProbeGroup_; QSet<QString> visited;
+    for (int hop=0;hop<16&&!visited.contains(node);++hop) { if (state_.unconfirmedGroups.contains(node)) return {}; visited.insert(node); const auto object=proxies_.value(node).toObject(); if (object.isEmpty()) return {}; if (!object.value("all").isArray()) return node; if (!QStringList{"Selector","URLTest","Fallback"}.contains(object.value("type").toString())) return {}; const auto next=object.value("now").toString(); if (next.isEmpty()||!object.value("all").toArray().contains(next)) return {}; node=next; }
     return {};
 }
 void AppController::updateHomeProbeContext() { homeProbe_.setContext(state_.ready&&(!state_.busy||preferencesOnly_)&&!state_.exiting&&!state_.readOnly,websiteNode(homeNode()),state_.generation,settings_.testUrl,settings_.homeProbeSeconds); }
 void AppController::updateHomeProbe(int seconds) { if (!QList<int>{0,60,300}.contains(seconds)) { emit operationFinished(false,"首页探测周期无效"); return; } if (settings_.homeProbeSeconds==seconds) return; if (!beginPreferences("正在保存首页探测偏好")) return; auto next=settings_; next.homeProbeSeconds=seconds; saveSnapshot(next,profiles_,[this](Result result) { finish(result); }); }
-void AppController::inspectUrlProtocol(Completion done) { if (protocolPreviewPending_||state_.exiting) { done(Result::fail("关联状态正在读取或即将退出")); return; } protocolPreviewPending_=true; const auto platform=platform_; const auto exe=QCoreApplication::applicationFilePath(); runTask(this,[platform,exe] { return platform->readUrlProtocol(exe); },[this,done=std::move(done)](Result result) mutable { protocolPreviewPending_=false; done(result); }); }
-void AppController::setUrlProtocol(bool enabled) { const OperationScope operation(this, OperationId::ProtocolSettings); if (!begin("正在更新Mlash链接关联")) return; const auto platform=platform_; const auto exe=QCoreApplication::applicationFilePath(); runTask(this,[platform,exe,enabled] { const auto written=platform->setUrlProtocol(enabled,exe); if (!written.ok) return written; const auto observed=platform->readUrlProtocol(exe); if (!observed.ok||observed.data.value("enabled").toBool()!=enabled||observed.data.value("conflict").toBool()) return Result::fail("链接关联回读不一致"); return observed; },[this](Result result) { finish(result); }); }
+void AppController::inspectUrlProtocol(Completion done) { if (protocolPreviewPending_||state_.exiting) { done(Result::fail("关联状态正在读取或即将退出")); return; } protocolPreviewPending_=true; const auto platform=platform_; const auto exe=ManagedAppUpdate::entryExecutable(); runTask(this,[platform,exe] { return platform->readUrlProtocol(exe); },[this,done=std::move(done)](Result result) mutable { protocolPreviewPending_=false; done(result); }); }
+void AppController::setUrlProtocol(bool enabled) { const OperationScope operation(this, OperationId::ProtocolSettings); if (!begin("正在更新Banapig链接关联")) return; const auto platform=platform_; const auto exe=ManagedAppUpdate::entryExecutable(); runTask(this,[platform,exe,enabled] { const auto written=platform->setUrlProtocol(enabled,exe); if (!written.ok) return written; const auto observed=platform->readUrlProtocol(exe); if (!observed.ok||observed.data.value("enabled").toBool()!=enabled||observed.data.value("conflict").toBool()) return Result::fail("链接关联回读不一致"); return observed; },[this](Result result) { finish(result); }); }
 void AppController::applyProxyObservation(const Result& r) {
     const auto text = r.data.value("state").toString();
     state_.proxy = text == "owned" ? ProxyState::Owned : text == "disabled" ? ProxyState::Disabled : text == "external" ? ProxyState::External : ProxyState::Unknown;
@@ -135,7 +146,7 @@ void AppController::applyProxyObservation(const Result& r) {
 void AppController::initialize() {
     const auto store = store_; const auto proxy = proxy_; const auto platform = platform_;
     const auto wireGuardStore = wireGuardStore_;
-    const auto executable = QCoreApplication::applicationFilePath();
+    const auto executable = ManagedAppUpdate::entryExecutable();
     const auto root = root_;
     runTask(this, [store, proxy, platform, wireGuardStore, executable, root] {
         auto snapshot = store->load();
@@ -178,7 +189,7 @@ void AppController::initialize() {
             state_.lastError = state_.lastError.isEmpty() ? trafficLedgerError_ : state_.lastError + "；" + trafficLedgerError_;
         }
         maintenance_.setProfiles(profiles_); maintenance_.setEnabled(!smoke_ && !readOnly_&&!startupSuppressed_); configureProviderMaintenance();
-        diagnostics_.append("app", "Mlash " MLASH_VERSION " 初始化完成");
+        diagnostics_.append("app", "Banapig " BANAPIG_VERSION " 初始化完成");
         if (!state_.lastError.isEmpty()) diagnostics_.append("error", state_.lastError);
         if (!smoke_&&!readOnly_&&!settings_.hotkeys.isEmpty()) { hotkeysLoading_=true; hotkeys_->configure(settings_.hotkeys,[this](Result result) { hotkeysLoading_=false; activeHotkeys_=result.data.value("bindings").toObject(); hotkeyError_=result.ok?QString():result.error; if (!result.ok) diagnostics_.append("error",result.error); publish(); }); }
         remoteInitialized_=true; diagnostics_.setSecrets({settings_.localBackup.value("password").toString()}); if (!smoke_&&!readOnly_&&!startupSuppressed_&&!settings_.localBackup.isEmpty()) localBackupTimer_.start(); if (!smoke_&&!readOnly_&&!startupSuppressed_&&settings_.remoteBackup.value("enabled").toBool()) remoteTimer_.start(); emit profilesChanged(); publish(); emit initialized();

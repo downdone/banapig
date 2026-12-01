@@ -62,7 +62,7 @@ git grep -n "tcp-half-close-timeout" <patch-commit>   # 补丁应命中 config/
 4. 更新 `dependencies.lock.json` 的 `mihomo-release`（版本、提交、SHA）与 `cores/manifest.json`。
 5. 若变更涉及 TUN，同步 `TunCoreSha256`；打包会拒绝不符的内核。
 6. 跑定向回归与默认回归，结果写入验证报告。
-7. 便携包白名单、`Mlash.exe` 哈希与八路由冒烟通过后，才更新发布记录。
+7. 便携包白名单、`Banapig.exe` 哈希与八路由冒烟通过后，才更新发布记录。
 
 ## 5. 去留结论
 

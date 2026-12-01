@@ -2,7 +2,7 @@
 #include "ConfigBuilder.h"
 #include "platform/PlatformServices.h"
 
-namespace mlash {
+namespace banapig {
 struct StoreSnapshot { Result result; Settings settings; QVector<Profile> profiles; };
 struct PreparedProfile {
     Result result;

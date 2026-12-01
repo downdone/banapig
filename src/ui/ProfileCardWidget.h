@@ -7,7 +7,7 @@ class QLabel;
 class QHBoxLayout;
 class QVBoxLayout;
 
-namespace mlash {
+namespace banapig {
 class ProfileCardText;
 class WrapLayout;
 
@@ -33,7 +33,9 @@ signals:
     void actionRequested(Action action);
 protected:
     void resizeEvent(QResizeEvent* event) override;
+    void paintEvent(QPaintEvent* event) override;
 private:
+    QLabel *activeVersion_=nullptr,*candidateVersion_=nullptr;
     void arrangeFooter();
     void updateAppearance();
     struct TextHeights { int title,metadata; };

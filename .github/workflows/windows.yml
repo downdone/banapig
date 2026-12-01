@@ -24,7 +24,7 @@ on:
   workflow_dispatch:
     inputs:
       release_tag:
-        description: '发布预发布版本，例如 v1.17.1；必须匹配 CMake 版本'
+        description: '发布预发布版本，例如 v0.1.0；必须匹配 CMake 版本'
         required: true
         type: string
       run_windows_regression:
@@ -85,15 +85,18 @@ jobs:
         run: |
           $PSNativeCommandUseErrorActionPreference=$true
           $version='${{ steps.version.outputs.version }}'
-          $package="dist/Mlash-$version-windows-x64-portable"
-          ./scripts/package.ps1 -Preset windows-ci -OutputName "Mlash-$version-windows-x64-portable"
+          $package="dist/Banapig-$version-windows-x64-portable"
+          ./scripts/package.ps1 -Preset windows-ci -OutputName "Banapig-$version-windows-x64-portable"
           ./scripts/ci_smoke.ps1 -PackageDirectory $package -EvidenceDirectory build/ci-evidence
           python scripts/ci_release_check.py --package $package --output build/ci-evidence/package-verification.json
-          python scripts/verify-exe-icon.py "$package/Mlash.exe" --report build/ci-evidence/app-icon.json
-          python scripts/verify-exe-icon.py "$package/MlashTunService.exe" --report build/ci-evidence/service-icon.json
-          ./scripts/package-source.ps1 -CoreRepository build/_deps/mihomo-source -OutputName "Mlash-$version-source"
+          python scripts/verify-exe-icon.py "$package/Banapig.exe" --report build/ci-evidence/app-icon.json
+          python scripts/verify-exe-icon.py "$package/BanapigTunService.exe" --report build/ci-evidence/service-icon.json
+          ./scripts/package-managed.ps1 -Preset windows-ci -PayloadDirectory $package
+          ./scripts/build-msi.ps1 -ManagedDirectory "dist/Banapig-$version-windows-x64-managed" -Version $version -TestProduct -OutputName installer-ci-test.msi
+          ./scripts/test-managed-install.ps1 -Msi dist/installer-ci-test.msi
+          ./scripts/package-source.ps1 -CoreRepository build/_deps/mihomo-source -OutputName "Banapig-$version-source"
           New-Item -ItemType Directory -Force build/release-assets | Out-Null
-          Copy-Item dist/Mlash-*.zip,dist/Mlash-*.sha256,dist/Mlash-*-source.json build/release-assets
+          Copy-Item dist/Banapig-*.zip,dist/Banapig-*.msi,dist/Banapig-*.sha256,dist/Banapig-*-source.json build/release-assets
           Copy-Item "resources/releases/$version.md" build/release-assets/release-notes.md
           Copy-Item build/ci-evidence/package-verification.json build/release-assets
       - name: Upload verified version assets
@@ -155,7 +158,7 @@ jobs:
           if gh release view "$RELEASE_TAG" --json isPrerelease > release.json 2>/dev/null; then
             test "$(jq -r '.isPrerelease' release.json)" = true
             gh api "repos/$GH_REPO/releases/tags/$RELEASE_TAG" > release-assets.json
-            for asset in assets/*.zip assets/*.sha256 assets/*-source.json assets/package-verification.json; do
+            for asset in assets/*.zip assets/*.msi assets/*.sha256 assets/*-source.json assets/package-verification.json; do
               name=$(basename "$asset")
               expected="sha256:$(sha256sum "$asset" | cut -d' ' -f1)"
               actual=$(jq -r --arg name "$name" '.assets[] | select(.name == $name) | .digest' release-assets.json)
@@ -167,5 +170,5 @@ jobs:
             done
             gh release edit "$RELEASE_TAG" --prerelease --latest=false --notes-file assets/release-notes.md
           else
-            gh release create "$RELEASE_TAG" assets/*.zip assets/*.sha256 assets/*-source.json assets/package-verification.json --verify-tag --title "Mlash $RELEASE_TAG · 预发布" --notes-file assets/release-notes.md --prerelease --latest=false
+            gh release create "$RELEASE_TAG" assets/*.zip assets/*.msi assets/*.sha256 assets/*-source.json assets/package-verification.json --verify-tag --title "Banapig $RELEASE_TAG · 预发布" --notes-file assets/release-notes.md --prerelease --latest=false
           fi

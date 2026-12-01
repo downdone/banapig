@@ -1,5 +1,7 @@
-<RCC>
-  <qresource prefix="/brand">
-    <file alias="mlash-app-icon.png">../docs/design/u32-assets/mlash-app-icon.png</file>
-  </qresource>
-</RCC>
+<RCC><qresource prefix="/brand">
+<file alias="banapig-app-icon.ico">../docs/design/banapig-assets/banapig-app-icon.ico</file>
+<file alias="banapig-app-icon.png">../docs/design/banapig-assets/banapig-icon-256.png</file>
+<file alias="banapig-symbol.png">../docs/design/banapig-assets/banapig-symbol.png</file>
+<file alias="banapig-wordmark-dark.png">../docs/design/banapig-assets/banapig-wordmark-dark.png</file>
+<file alias="banapig-wordmark-white.png">../docs/design/banapig-assets/banapig-wordmark-white.png</file>
+</qresource></RCC>

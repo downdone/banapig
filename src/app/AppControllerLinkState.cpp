@@ -1,11 +1,12 @@
 #include "AppController.h"
+#include "ListenerObservation.h"
 
 #include <optional>
 
 #include "domain/LinkProjection.h"
 #include "domain/TunnelMetrics.h"
 
-namespace mlash {
+namespace banapig {
 
 // 唯一的链路投影入口：这里只收集事实，判断全部在 domain 的纯函数里。
 QVector<LinkState> AppController::linkStates() const {
@@ -13,6 +14,9 @@ QVector<LinkState> AppController::linkStates() const {
     inputs.core = state_.core;
     inputs.proxy = state_.proxy;
     inputs.ready = state_.ready;
+    inputs.listener = listener_->state();
+    inputs.listenerSampledAt = listener_->sampledAt();
+    inputs.listenerPort = listener_->port();
     inputs.tunObserved = state_.tunObserved;
     inputs.mode = state_.mode;
     inputs.activeProfileId = state_.activeProfile;
@@ -92,6 +96,11 @@ TunnelDetail AppController::tunnelDetail() const {
     detail.error = observation.value("error").toString();
     detail.blockedReason = observation.value("connect_block").toString();
     detail.profileId = observation.value("profile_id").toString();
+    detail.sampledAt = observation.value("sampled_at").toString();
+    for (const auto& profile:wireGuardProfiles_) if (profile.id==detail.profileId) {
+        detail.version=profile.active;
+        break;
+    }
     detail.dnsConfigured = observation.value("dns_configured").toBool();
     detail.mtu = observation.value("mtu").toInt();
     for (const auto& value : observation.value("routes").toArray())
@@ -107,4 +116,4 @@ TunnelDetail AppController::tunnelDetail() const {
     return detail;
 }
 
-} // namespace mlash
+} // namespace banapig

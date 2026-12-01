@@ -3,7 +3,7 @@
 #include <QtEndian>
 #include <memory>
 
-namespace mlash {
+namespace banapig {
 namespace {
 constexpr qsizetype maxDecoded=64*1024*1024;
 struct Reader {

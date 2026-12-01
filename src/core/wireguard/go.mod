@@ -1,4 +1,4 @@
-module mlash.local/wireguard
+module banapig.local/wireguard
 
 go 1.23.1
 

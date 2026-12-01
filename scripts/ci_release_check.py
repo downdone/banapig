@@ -10,7 +10,7 @@ from package_payload import load_plan, verify_payload
 
 
 def version_tag(source, requested=""):
-    match = re.search(r"project\(Mlash VERSION ([0-9]+\.[0-9]+\.[0-9]+) LANGUAGES", source)
+    match = re.search(r"project\(Banapig VERSION ([0-9]+\.[0-9]+\.[0-9]+) LANGUAGES", source)
     if not match:
         raise ValueError("CMake version missing")
     version = match[1]
@@ -25,7 +25,7 @@ def verify(root, build, expected):
     count = verify_payload(root, load_plan("scripts/package-files.json"))
     if manifest["version"] != expected or manifest["release_qualified"]:
         raise ValueError("CI only prepares explicitly unqualified prereleases")
-    for name in ("Mlash.exe", "MlashTunService.exe"):
+    for name in ("Banapig.exe", "BanapigTunService.exe"):
         if sha(root/name) != sha(build/"bin"/name):
             raise ValueError("packaged EXE differs from build")
     lock = json.loads(Path("dependencies.lock.json").read_text(encoding="utf-8"))["mihomo-release"]

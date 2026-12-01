@@ -2,7 +2,7 @@
 #include "domain/Types.h"
 #include <QList>
 
-namespace mlash {
+namespace banapig {
 struct HotkeyAction { QString id,title; bool network=false; };
 const QList<HotkeyAction>& hotkeyActions();
 int hotkeyActionIndex(const QString& action);

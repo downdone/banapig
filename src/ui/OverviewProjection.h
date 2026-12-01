@@ -14,7 +14,7 @@
 #include "domain/Types.h"
 #include <QString>
 
-namespace mlash {
+namespace banapig {
 
 struct OverviewStatus {
     QString text;
@@ -46,4 +46,4 @@ OverviewAction overviewTunnelAction(bool hasTunnelProfiles, const TunnelDetail& 
 OverviewAlert overviewProxyAlert(const LinkState* proxy);
 OverviewAlert overviewTunnelAlert(const LinkState* tunnel, const TunnelDetail& detail);
 
-} // namespace mlash
+} // namespace banapig

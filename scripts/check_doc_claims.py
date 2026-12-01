@@ -160,7 +160,7 @@ def write_baseline(root: Path) -> int:
 def self_test() -> int:
     import tempfile
 
-    root = Path(tempfile.mkdtemp(prefix="mlash-claims-"))
+    root = Path(tempfile.mkdtemp(prefix="banapig-claims-"))
     (root / "docs/design").mkdir(parents=True)
     (root / "src").mkdir()
     (root / "src/Sample.cpp").write_text("int value = 100;\n", encoding="utf-8")

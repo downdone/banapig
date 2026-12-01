@@ -3,7 +3,7 @@
 #include <QSet>
 #include <QHash>
 #include <stdexcept>
-namespace mlash {
+namespace banapig {
 QVector<YamlField> yamlFields(const QString& kind) {
     if (kind=="nodes") return {{"name","名称","text",{}},{"type","协议","choice",{"http","socks5","ss","trojan","vless","vmess","hysteria2","tuic","anytls"}},{"server","服务器","text",{}},{"port","端口","integer",{}},{"username","用户名","text",{}},{"password","密码","secret",{}},{"uuid","UUID","secret",{}},{"cipher","加密方式","text",{}},{"tls","TLS","bool",{}},{"servername","TLS服务器名 · servername","text",{}},{"sni","TLS服务器名 · sni","text",{}},{"skip-cert-verify","跳过证书验证","bool",{}},{"udp","UDP","bool",{}}};
     if (kind=="groups") return {{"name","名称","text",{}},{"type","组类型","choice",{"select","url-test","fallback","load-balance"}},{"proxies","成员（每行一个，按顺序）","list",{}},{"use","Provider（每行一个）","list",{}},{"url","测试地址","text",{}},{"interval","测试周期（秒）","integer",{}},{"tolerance","容差（毫秒）","integer",{}},{"lazy","按需测试","bool",{}}};

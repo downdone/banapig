@@ -3,7 +3,14 @@
 #include <QPointer>
 #include "MainWindow.h"
 
-namespace mlash {
+namespace banapig {
+// CONTRACT owner=ui layer=ui
+// invariant: 同一宿主最多一个主窗口；构建重入只记录路由，销毁期间延后重开
+// forbidden: 在构建或退役期间创建第二个窗口
+// lifecycle: Controller 与托盘长于本宿主；dispose 撤销排队重开
+// tests: ui_components
+// spec: docs/design/dual-link-ui-ux-baseline.md
+
 // Owns only a live window and a small session bookmark; Controller and tray outlive it.
 class GuiHost final : public QObject {
 public:
@@ -20,6 +27,7 @@ private:
     bool trayAvailable_, retiring_ = false, reopen_ = false;
     // 之前至少显示过一次窗口（轻量模式释放后重开要提示「正在恢复界面…」）。
     bool shown_ = false;
+    bool constructing_ = false;
     Route route_{0, -1, HomeAnchor::Control};
     bool routeKnown_ = false;
     int memberView_ = -1;

@@ -1,7 +1,7 @@
 #pragma once
 #include <QtWidgets>
 
-namespace mlash::WindowParts {
+namespace banapig::WindowParts {
 class DashboardCardButton final : public QPushButton {
 public:
     using QPushButton::QPushButton;

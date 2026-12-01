@@ -2,7 +2,7 @@
 #include "platform/ProxyCoordinator.h"
 #include "Async.h"
 
-namespace mlash {
+namespace banapig {
 
 // 代理总开关（ADR 0048）。存在的理由：UI 层无法在 begin() 的忙碌互斥下编排
 // startCore → setSystemProxy → setTunEnabled，也无法在失败时回到「点击前快照」。
@@ -76,4 +76,4 @@ void AppController::setProxyEnabled(bool enabled, bool allowExternal) {
     });
 }
 
-} // namespace mlash
+} // namespace banapig

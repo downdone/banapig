@@ -1,7 +1,7 @@
 #include "HotkeyBindings.h"
 #include <QSet>
 #include <QRegularExpression>
-namespace mlash {
+namespace banapig {
 const QList<HotkeyAction>& hotkeyActions() {
     // Append only: Windows registration IDs retain these indices.
     static const QList<HotkeyAction> actions{{"show-window","打开主窗口"},{"show-proxy","打开代理页"},{"show-connections","打开连接页"},{"cycle-mode","循环代理模式",true},{"toggle-system-proxy","切换本程序系统代理",true},{"toggle-tun","切换 TUN",true},{"reload-active","重载当前运行版",true}}; return actions;

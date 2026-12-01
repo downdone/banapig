@@ -23,7 +23,7 @@
 #include <QFrame>
 #include <QPointer>
 #include <QStyle>
-namespace mlash {
+namespace banapig {
 TunDialog::TunDialog(AppController* c,QWidget* parent):TaskDialog(parent),controller_(c),initial_(c->settings()) {
     setAttribute(Qt::WA_DeleteOnClose); setObjectName("tunDialog"); setWindowTitle("TUN 与权限服务"); resize(640,500);
     auto* outer=new QVBoxLayout(this); outer->setContentsMargins(0,0,0,0); auto* scroll=new QScrollArea; scroll->setWidgetResizable(true); scroll->setFrameShape(QFrame::NoFrame); auto* body=new QWidget; auto* layout=new QVBoxLayout(body); layout->setContentsMargins(4,4,4,4); layout->setSpacing(UiTheme::InlineGap2);

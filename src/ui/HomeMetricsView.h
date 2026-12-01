@@ -2,7 +2,7 @@
 #include "app/HomeMetrics.h"
 #include <QFrame>
 class QLabel;
-namespace mlash {
+namespace banapig {
 class HomeMetricsView final : public QFrame {
     Q_OBJECT
 public:

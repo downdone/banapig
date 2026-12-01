@@ -56,7 +56,7 @@ QML 更便于声明组件、视觉迭代与连续动效，但不会自动修复�
 ## 6. 若选择 QML：迁移方案
 
 1. 新 ADR 替代“无 QML”的具体限制，仅表现层允许；用户已允许评估。WebView、数据库、外部任意脚本仍不引入。本轮不把评估写成已实施决策。
-2. 保留 mlash_engine，通过只读 QAbstractItemModel/PresentationSession 和有限 command adapter 暴露；不公开可写 AppController，不在 QML 做文件/网络/进程或保存凭据。
+2. 保留 banapig_engine，通过只读 QAbstractItemModel/PresentationSession 和有限 command adapter 暴露；不公开可写 AppController，不在 QML 做文件/网络/进程或保存凭据。
 3. 独立 QQuickWindow/QQmlApplicationEngine；过渡期 QApplication 可因托盘/现有工具保留。避免每页 QQuickWidget，跨窗归属、模态、焦点与关闭统一定义。
 4. 按完整任务迁移，旧 UI 仅作对照或编译开关，最终一个默认主界面，不长期维护两套业务状态。
 5. 先探测 Quick/Qml/Controls 可用性，再改公开 SDK 获取、CMake、部署扫描、包白名单与源码/许可。当前 34 文件包契约须重算，不能把新必需依赖删成“额外文件”。

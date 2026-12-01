@@ -2,7 +2,7 @@
 #include <QTest>
 #include <QWidget>
 
-namespace mlash::test {
+namespace banapig::test {
 
 // 按对象名取子控件，取不到就直接失败并打印名字。
 // 直接写 findChild<T>(...)-> 会在控件改名后变成空指针解引用（历史上让测试进程崩溃过），
@@ -17,4 +17,4 @@ T* requireChild(QObject* root, const char* name) {
     return child;
 }
 
-} // namespace mlash::test
+} // namespace banapig::test

@@ -2,7 +2,7 @@
 #include "DialogDraftGuard.h"
 #include "TaskWorkspace.h"
 #include <QDialog>
-namespace mlash {
+namespace banapig {
 // A reusable form can run standalone in tests or inside the main workspace.
 class TaskDialog : public QDialog {
 public:

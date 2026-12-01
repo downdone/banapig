@@ -4,7 +4,7 @@
 #include <QHash>
 #include <QDateTime>
 #include <cmath>
-namespace mlash {
+namespace banapig {
 void ConnectionSession::invalidate() { active_={}; totals_={}; previousMs_=-1; }
 void ConnectionSession::reset() { invalidate(); closed_={}; observedAt_.clear(); }
 void ConnectionSession::suspend() {

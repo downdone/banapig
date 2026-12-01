@@ -1,6 +1,6 @@
 #pragma once
 #include "BackupArchive.h"
-namespace mlash {
+namespace banapig {
 Result validateRemoteBackup(const QJsonObject& config);
 QJsonObject remoteBackupUserFields(QJsonObject config);
 bool remoteBackupFileName(const QString& name);

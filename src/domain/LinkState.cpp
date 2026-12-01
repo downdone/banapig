@@ -1,6 +1,6 @@
 #include "LinkState.h"
 
-namespace mlash {
+namespace banapig {
 
 QString linkKindKey(LinkKind kind) {
     switch (kind) {
@@ -42,4 +42,4 @@ bool ownershipsNeedDistinctDisplay(LinkOwnerships a, LinkOwnerships b) noexcept 
     return (a & mask) != (b & mask);
 }
 
-} // namespace mlash
+} // namespace banapig

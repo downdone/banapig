@@ -3,9 +3,9 @@
 #include <QByteArray>
 #include <QStringList>
 
-namespace mlash {
+namespace banapig {
 inline constexpr auto TunCoreSha256 = "951bfd2f513ac7de486e53f2bbf1bf804e0a903bb19b237a744d11ca49023755";
-inline constexpr auto TunPipeName = "Mlash.Tun.v1";
+inline constexpr auto TunPipeName = "Banapig.Tun.v1";
 // Revalidate a frozen runtime before it crosses the privilege boundary.
 // Output is regenerated; no caller-supplied listener/path is preserved unchecked.
 Result prepareTunRuntime(const QByteArray& input, QByteArray& output, QStringList& files);

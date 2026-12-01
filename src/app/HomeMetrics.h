@@ -3,7 +3,7 @@
 #include <QPointer>
 #include <QTimer>
 #include <QElapsedTimer>
-namespace mlash {
+namespace banapig {
 class HomeMetrics final : public QObject {
     Q_OBJECT
 public:

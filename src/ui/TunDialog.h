@@ -1,10 +1,10 @@
 #pragma once
 #include "domain/Types.h"
-namespace mlash { class AppController; }
+namespace banapig { class AppController; }
 #include "TaskDialog.h"
 #include "OperationClaim.h"
 class QLabel; class QPushButton; class QComboBox; class QCheckBox; class QPlainTextEdit; class QSpinBox;
-namespace mlash {
+namespace banapig {
 class TunDialog final : public TaskDialog {
     Q_OBJECT
 public:

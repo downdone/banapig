@@ -11,7 +11,7 @@
 #include <QWidget>
 #include <QFontDatabase>
 
-namespace mlash::UiTheme {
+namespace banapig::UiTheme {
 namespace { QPointer<AppearanceNotifier> changes; bool dark=false,high=false,installed=false; QString preferred="system"; int percent=100;
 void updatePreferred() { const auto* hints=qApp->styleHints(); const bool high=hints->accessibility()->contrastPreference()==Qt::ContrastPreference::HighContrast; const auto scheme=high||preferred=="system"?hints->colorScheme():preferred=="dark"?Qt::ColorScheme::Dark:Qt::ColorScheme::Light; applyAppearance(scheme,high); }
 }
@@ -19,13 +19,54 @@ AppearanceNotifier* notifier() { if (!changes) changes=new AppearanceNotifier(qA
 bool isDark() { return dark; }
 int textScale() { return percent; }
 QFont bodyFont() {
-// 使用系统默认字体：不再随包分发或注册任何自有字体，中英文一致性与回退交给 Qt 的系统字体链。
-// 只控制字号（随 textScale）与字重，不覆盖 family。
 auto font=QFontDatabase::systemFont(QFontDatabase::GeneralFont);
+#ifdef Q_OS_WIN
+font.setFamilies({QStringLiteral("Microsoft YaHei UI"),QStringLiteral("Segoe UI"),font.family()});
+#elif defined(Q_OS_MACOS)
+font.setFamilies({QStringLiteral("PingFang SC"),font.family()});
+#endif
 font.setPointSizeF(BodyPoints*percent/100.0);
 font.setWeight(QFont::Normal);
 font.setStyleHint(QFont::SansSerif);
 return font;
+}
+QFont textFont(TextRole role) {
+    auto result=bodyFont();
+    qreal points=BodyPoints;
+    switch (role) {
+    case TextRole::Caption: points=CaptionPoints; break;
+    case TextRole::Section: points=SectionPoints; break;
+    case TextRole::DialogTitle: points=DialogPoints; break;
+    case TextRole::PageTitle: points=TitlePoints; break;
+    case TextRole::Metric: points=ValuePoints; break;
+    case TextRole::Code: result=QFontDatabase::systemFont(QFontDatabase::FixedFont); break;
+    case TextRole::Body: break;
+    }
+    result.setPointSizeF(points*percent/100.0);
+    result.setWeight(role==TextRole::Section||role==TextRole::DialogTitle||role==TextRole::PageTitle||role==TextRole::Metric?QFont::DemiBold:QFont::Normal);
+    return result;
+}
+QFont rowCaptionFont(QFont) { return textFont(TextRole::Caption); }
+void applyTextRole(QWidget* widget,TextRole role) {
+    if (!widget) return;
+    static const char* names[]{"body","caption","section","dialogTitle","pageTitle","metric","code"};
+    widget->setProperty("textRole",QString::fromLatin1(names[int(role)]));
+    widget->setProperty("_banapigTextRole",int(role));
+    widget->setFont(textFont(role));
+    if (!widget->property("_banapigTextRoleBound").toBool()) {
+        widget->setProperty("_banapigTextRoleBound",true);
+        QObject::connect(notifier(),&AppearanceNotifier::changed,widget,[widget] {
+            widget->setFont(textFont(static_cast<TextRole>(widget->property("_banapigTextRole").toInt())));
+        });
+    }
+    widget->style()->unpolish(widget); widget->style()->polish(widget);
+}
+void applySurface(QWidget* widget,SurfaceRole role) {
+    if (!widget) return;
+    static const char* names[]{"panel","card","inset"};
+    widget->setProperty("surfaceRole",QString::fromLatin1(names[int(role)]));
+    widget->setAttribute(Qt::WA_StyledBackground);
+    widget->style()->unpolish(widget); widget->style()->polish(widget);
 }
 QFont navigationFont(bool active) {
     // 一级导航与正文同字号：导航是页面层级，不能比二级链接（10.5pt）更小。
@@ -63,9 +104,9 @@ void applyAppearance(Qt::ColorScheme scheme,bool highContrast) {
     SwitchOn=c.switchOn; ArtworkSurface=c.artworkSurface;
     qApp->setFont(bodyFont());
     qApp->setPalette(palette());
-    // 诊断开关：量化 QSS 解析 + 逐控件 polish 的耗时（MLASH_STAGE_NO_STYLESHEET=1）。
-    if (qEnvironmentVariableIntValue("MLASH_STAGE_NO_STYLESHEET") == 0) qApp->setStyleSheet(styleSheet());
-    qApp->style()->setObjectName("mlash-refined"); emit notifier()->changed();
+    // 诊断开关：量化 QSS 解析 + 逐控件 polish 的耗时（BANAPIG_STAGE_NO_STYLESHEET=1）。
+    if (qEnvironmentVariableIntValue("BANAPIG_STAGE_NO_STYLESHEET") == 0) qApp->setStyleSheet(styleSheet());
+    qApp->style()->setObjectName("banapig-refined"); emit notifier()->changed();
     for (auto* widget:QApplication::topLevelWidgets()) widget->update();
 }
 void refreshAppearanceBindings() { emit notifier()->changed(); }
@@ -101,6 +142,12 @@ QPalette palette() {
 }
 QString styleSheet() {
     QString sheet=design::ShadowrocketStyle::templateStyleSheet();
+    const auto& headings=dark?design::ShadowrocketStyle::headingColorsDark:design::ShadowrocketStyle::headingColorsLight;
+    sheet.replace("@HeadingBlue",high?Ink:headings[0]);
+    sheet.replace("@HeadingPurple",high?Ink:headings[1]);
+    sheet.replace("@HeadingOrange",high?Ink:headings[2]);
+    sheet.replace("@HeadingGray",high?Ink:headings[3]);
+    sheet.replace("@HeadingPink",high?Ink:headings[4]);
 #ifdef Q_OS_MACOS
     sheet.replace("@MonoFamily","\"Menlo\", \"PingFang SC\"");
 #else
@@ -114,8 +161,10 @@ QString styleSheet() {
     sheet.replace("@ValuePoints",points(ValuePoints));
     sheet.replace("@TitlePoints",points(TitlePoints));
     // 卡片/摘要卡的结构边框在四套外观下都必须是真实 1px：浅色与高对比都不再回落 none/transparent。
-    sheet.replace("@PanelBorder",QStringLiteral("1px solid ")+Border);
+    sheet.replace("@PanelBorder",QString::number(BorderStroke)+"px solid "+Border);
     sheet.replace("@SummaryBorder",Border);
+    sheet.replace("@StrokeOutline",QString::number(BorderStroke)+"px");
+    sheet.replace("@RadiusTab",QString::number(nestedRadius(ControlRadius,SpacingHairline)));
     sheet.replace("@RadiusSmall",QString::number(design::ShadowrocketStyle::radius.small));
     sheet.replace("@RadiusControl",QString::number(design::ShadowrocketStyle::radius.control));
     sheet.replace("@RadiusRow",QString::number(design::ShadowrocketStyle::radius.control));

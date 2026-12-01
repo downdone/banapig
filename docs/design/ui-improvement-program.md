@@ -1,6 +1,6 @@
 # 界面改进方案
 
-本文把三份分析（界面结构、宏观 M0、daymark 视觉参照）合并成可排期的优化项，并已按独立复核的 23 条意见修订。体例照[架构优化项清单](architecture-optimization-program.md)。界面应当是什么样由[交互契约](../ui-interactions.md)、[视觉识别规范](u32-mlash-visual-identity.md)、[分层设计](../ui-layered-design.md)拥有；分析方法见[界面体系分析方法](ui-analysis-method.md)。
+本文把三份分析（界面结构、宏观 M0、daymark 视觉参照）合并成可排期的优化项，并已按独立复核的 23 条意见修订。体例照[架构优化项清单](architecture-optimization-program.md)。界面应当是什么样由[交互契约](../ui-interactions.md)、[视觉识别规范](u32-banapig-visual-identity.md)、[分层设计](../ui-layered-design.md)拥有；分析方法见[界面体系分析方法](ui-analysis-method.md)。
 
 ## 0. 证据纪律与已修正的错误
 
@@ -302,3 +302,7 @@
 | V5 | 未验 | **U10 运行时探针未实现**：资源预算只有静态基线与棘轮 | 计入未验，不写"达成" |
 | V4 | 未验 | 发布资格（release-qualified）整体状态：Windows 构建与自动化测试为真跑，其余平台与真机项未跑 | 交付说明须区分"已跑"与"未跑" |
 
+
+### ADR0072 分发入口资源预算
+
+分版本安装显式新增两个原生入口（Launcher长期监督GUI、Updater仅更新/重启期间运行），生产可执行目标2→4、子进程启动文件5→7；不新增服务、采样器或周期timer。MSI是一次性系统安装事务。测试fixture使用fake_目标排除分发统计。静态scanner补计QProcess::startDetached，避免隐藏更新器启动点；实际进程树不冒充静态目标数。此授权新增能力预算与原UI常驻预算分开登记。

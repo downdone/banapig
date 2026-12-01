@@ -14,6 +14,109 @@
     "proxy:run",
     "proxy:members",
     "tunnel:run",
-    "tunnel:members"
+    "tunnel:members",
+    "view:tunnelprofiles",
+    "legacy:proxynodes",
+    "legacy:tunnelprofiles",
+    "legacy:two"
+  ],
+  "destinations": [
+    {
+      "unit": "view:home",
+      "view": 0,
+      "area": 1
+    },
+    {
+      "unit": "view:profiles",
+      "view": 8,
+      "area": 1
+    },
+    {
+      "unit": "view:rules",
+      "view": 2,
+      "area": 0
+    },
+    {
+      "unit": "view:proxyconnections",
+      "view": 9,
+      "area": 1
+    },
+    {
+      "unit": "view:proxylogs",
+      "view": 11,
+      "area": 1
+    },
+    {
+      "unit": "view:settings",
+      "view": 4,
+      "area": 0
+    },
+    {
+      "unit": "view:proxytests",
+      "view": 10,
+      "area": 1
+    },
+    {
+      "unit": "view:overview",
+      "view": 5,
+      "area": 0
+    },
+    {
+      "unit": "view:tunnellogs",
+      "view": 14,
+      "area": 2
+    },
+    {
+      "unit": "view:tunnel",
+      "view": 6,
+      "area": 2
+    },
+    {
+      "unit": "tunnel:members",
+      "view": 12,
+      "area": 2
+    },
+    {
+      "unit": "view:tunnelprofiles",
+      "view": 13,
+      "area": 2
+    }
+  ],
+  "compatibility": [
+    {
+      "unit": "view:home@nodes",
+      "view": 0,
+      "area": 1
+    },
+    {
+      "unit": "proxy:run",
+      "view": 0,
+      "area": 1
+    },
+    {
+      "unit": "proxy:members",
+      "view": 0,
+      "area": 1
+    },
+    {
+      "unit": "tunnel:run",
+      "view": 6,
+      "area": 2
+    },
+    {
+      "unit": "legacy:proxynodes",
+      "view": 0,
+      "area": 1
+    },
+    {
+      "unit": "legacy:tunnelprofiles",
+      "view": 13,
+      "area": 2
+    },
+    {
+      "unit": "legacy:two",
+      "view": 0,
+      "area": 1
+    }
   ]
 }

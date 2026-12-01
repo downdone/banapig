@@ -7,7 +7,7 @@
 #include <QNetworkProxyFactory>
 #include <QTimer>
 
-namespace mlash {
+namespace banapig {
 SubscriptionDownloader::SubscriptionDownloader(QObject* parent, bool allowPrivateForTests)
     : QObject(parent), allowPrivateForTests_(allowPrivateForTests) { network_.setProxy(QNetworkProxy::NoProxy); }
 bool SubscriptionDownloader::publicAddress(const QHostAddress& address) {
@@ -115,7 +115,7 @@ void SubscriptionDownloader::fetch(const QUrl& url, int redirects, std::function
             const auto authority = host + (url.port() > 0 ? ":" + QString::number(url.port()) : QString());
             request.setRawHeader("Host", authority.toUtf8()); request.setPeerVerifyName(url.host());
         }
-        request.setRawHeader("User-Agent", policy_.userAgent.isEmpty() ? QByteArray("Mlash/" MLASH_VERSION) : policy_.userAgent.toLatin1());
+        request.setRawHeader("User-Agent", policy_.userAgent.isEmpty() ? QByteArray("Banapig/" BANAPIG_VERSION) : policy_.userAgent.toLatin1());
         request.setRawHeader("Accept", "application/yaml,text/yaml,text/plain,*/*");
         request.setAttribute(QNetworkRequest::RedirectPolicyAttribute, QNetworkRequest::ManualRedirectPolicy);
         request.setTransferTimeout(policy_.timeoutSeconds * 1000);

@@ -1,9 +1,9 @@
 #pragma once
 #include "domain/Types.h"
-namespace mlash { class AppController; }
+namespace banapig { class AppController; }
 #include <QWidget>
 class QPlainTextEdit; class QTableWidget; class QPushButton; class QLabel;
-namespace mlash {
+namespace banapig {
 class NodeLinksEditor final : public QWidget {
     Q_OBJECT
 public:

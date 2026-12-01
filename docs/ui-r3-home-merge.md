@@ -99,8 +99,8 @@
 
 ### 6.3 复核
 
-- 新增 `mlash_tun_tests proxyMasterSwitchRollsBackAndKeepsCoreRunning`：无订阅拒绝且零系统写入；接管成功且内核进程不变；关闭后系统代理还原、内核仍在运行、`desiredProxy` 为假；重复关闭幂等；注入写入失败后开关失败、意图复原、仍可重新开启；退出还原。全部走注入的 `PlatformServices`，`autoWrites==0`。
-- 新增 `mlash_ui_tests homeOwnsNodeSectionInOneScrollView`：栈 7 页、首页含节点区、设置/网站测试映射到正确栈页、入口 2 回到首页并请求滚动。
+- 新增 `banapig_tun_tests proxyMasterSwitchRollsBackAndKeepsCoreRunning`：无订阅拒绝且零系统写入；接管成功且内核进程不变；关闭后系统代理还原、内核仍在运行、`desiredProxy` 为假；重复关闭幂等；注入写入失败后开关失败、意图复原、仍可重新开启；退出还原。全部走注入的 `PlatformServices`，`autoWrites==0`。
+- 新增 `banapig_ui_tests homeOwnsNodeSectionInOneScrollView`：栈 7 页、首页含节点区、设置/网站测试映射到正确栈页、入口 2 回到首页并请求滚动。
 - 改写五处几何前提：`refinedTaskGeometryAndSemantics`（改为「节点区被滚入视口」+ 视口高度占比）、`currentGroupSelectionAndNativePreview`（展开策略组不再挤压节点视口，改为不增高）、`OutboundTests` 的 `homeMetrics` 高度对比（改为最小尺寸一致）、`WebsiteTests` 两处、`AppearanceTests`/`UiTests` 中 `homeCoreControl` → `homeProxySwitch`。
 - 完整 `ctest`：34 项中 33 通过、0 失败、`system_test_guard` 跳过，用时 107 秒。
 - 截图复核：940×620 与 840×560 下首页为单一滚动视图，控制区在上、节点区在下，页签行位置不变。

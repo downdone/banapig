@@ -4,7 +4,7 @@
 #include <QStringDecoder>
 #include <QUrl>
 
-namespace mlash {
+namespace banapig {
 namespace {
 constexpr int maxPeers = 32;
 constexpr int maxPeerPrefixes = 64;

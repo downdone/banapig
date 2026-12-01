@@ -9,7 +9,7 @@
 #include <zlib.h>
 #endif
 
-namespace mlash {
+namespace banapig {
 namespace {
 QString hash(const QByteArray& bytes) {
     return QString::fromLatin1(QCryptographicHash::hash(bytes,QCryptographicHash::Sha256).toHex());

@@ -5,7 +5,7 @@
 #include <QCryptographicHash>
 #include <QJsonDocument>
 
-namespace mlash {
+namespace banapig {
 TunSession::~TunSession() { socket_.disconnect(this); socket_.abort(); }
 TunSession::TunSession(std::shared_ptr<PlatformServices> platform,QObject* parent,QString pipeName):QObject(parent),platform_(std::move(platform)),pipeName_(std::move(pipeName)) {
     deadline_.setSingleShot(true); heartbeat_.setInterval(1000);

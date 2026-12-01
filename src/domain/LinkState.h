@@ -10,7 +10,9 @@
 #include <QVector>
 #include <QtGlobal>
 
-namespace mlash {
+namespace banapig {
+
+enum class ListenerState : quint8 { Unknown, Owned, Released };
 
 enum class LinkKind : quint8 {
     Proxy = 0,   // mihomo 链路
@@ -52,6 +54,10 @@ struct LinkState {
     QString blockedReason;  // 无法启动/连接的原因（可空）
     QString lastError;      // 最近一次失败（可空）
 
+    ListenerState listener = ListenerState::Unknown;
+    QString listenerSampledAt;
+    int listenerPort = 0;
+
     bool active() const noexcept {
         return session == LinkSession::Starting || session == LinkSession::Running ||
                session == LinkSession::Stopping;
@@ -88,4 +94,4 @@ QString linkOwnershipKey(LinkOwnerships ownership);
 // 托盘/状态需要区分的两类接管：系统代理与 TUN 不能显示成同一个样子。
 bool ownershipsNeedDistinctDisplay(LinkOwnerships a, LinkOwnerships b) noexcept;
 
-} // namespace mlash
+} // namespace banapig

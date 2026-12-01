@@ -1,6 +1,6 @@
 # U25：更明亮的 macOS 式语义配色
 
-2026-11-19。用户指出 U24 后整体偏灰，要求全局提亮并参考 macOS 配色。先核对 Mlash 当前 `Colors`、样式表与明暗页面截图，再依 [Apple 色彩指南](https://developer.apple.com/design/human-interface-guidelines/color) 的语义颜色、界面层级及明暗/增强对比原则设计。这里借用表面层级，不声称复制某个固定 macOS 系统颜色值；Windows 上仍由 Qt Widgets 语义 token 渲染。
+2026-11-19。用户指出 U24 后整体偏灰，要求全局提亮并参考 macOS 配色。先核对 Banapig 当前 `Colors`、样式表与明暗页面截图，再依 [Apple 色彩指南](https://developer.apple.com/design/human-interface-guidelines/color) 的语义颜色、界面层级及明暗/增强对比原则设计。这里借用表面层级，不声称复制某个固定 macOS 系统颜色值；Windows 上仍由 Qt Widgets 语义 token 渲染。
 
 ## 页面任务与原则审视
 

@@ -16,10 +16,10 @@
 #include "profile/WebDavClient.h"
 #include "profile/SubscriptionDownloader.h"
 
-using namespace mlash;
+using namespace banapig;
 
 
-// 性能采样夹具：默认跳过，只有显式设置 MLASH_PERF_SECONDS 才运行。
+// 性能采样夹具：默认跳过，只有显式设置 BANAPIG_PERF_SECONDS 才运行。
 // 采样的是本进程的真实私有字节、工作集、句柄、线程与 CPU 时间，逐秒记录。
 class PerfHarnessTests final : public QObject {
     Q_OBJECT
@@ -51,8 +51,8 @@ QByteArray syntheticConfig(int nodes) {
 } // namespace
 
 void PerfHarnessTests::benchProcessMetrics() {
-    const int calls = qEnvironmentVariableIntValue("MLASH_PERF_METRICS_CALLS");
-    if (calls <= 0) QSKIP("未设置 MLASH_PERF_METRICS_CALLS");
+    const int calls = qEnvironmentVariableIntValue("BANAPIG_PERF_METRICS_CALLS");
+    if (calls <= 0) QSKIP("未设置 BANAPIG_PERF_METRICS_CALLS");
     const qint64 pid = QCoreApplication::applicationPid();
     QElapsedTimer timer;
     timer.start();
@@ -63,7 +63,7 @@ void PerfHarnessTests::benchProcessMetrics() {
     const double metricsMs = double(timer.elapsed()) / calls;
     qInfo("processCounters %.3f ms/次；processMetrics %.3f ms/次；比值 %.0fx",
           countersMs, metricsMs, metricsMs / qMax(countersMs, 0.001));
-    const auto out = qEnvironmentVariable("MLASH_PERF_OUT");
+    const auto out = qEnvironmentVariable("BANAPIG_PERF_OUT");
     if (!out.isEmpty()) {
         QFile file(out);
         QVERIFY(file.open(QIODevice::WriteOnly));
@@ -74,9 +74,9 @@ void PerfHarnessTests::benchProcessMetrics() {
 }
 
 void PerfHarnessTests::measureIdleFootprint() {
-    const int seconds = qEnvironmentVariableIntValue("MLASH_PERF_SECONDS");
-    if (seconds <= 0) QSKIP("未设置 MLASH_PERF_SECONDS，跳过性能采样");
-    const int nodes = qMax(1, qEnvironmentVariableIntValue("MLASH_PERF_NODES"));
+    const int seconds = qEnvironmentVariableIntValue("BANAPIG_PERF_SECONDS");
+    if (seconds <= 0) QSKIP("未设置 BANAPIG_PERF_SECONDS，跳过性能采样");
+    const int nodes = qMax(1, qEnvironmentVariableIntValue("BANAPIG_PERF_NODES"));
 
     QTemporaryDir data;
     QVERIFY(data.isValid());
@@ -87,13 +87,13 @@ void PerfHarnessTests::measureIdleFootprint() {
         file.write(syntheticConfig(nodes));
     }
 
-    if (qEnvironmentVariableIntValue("MLASH_PERF_NOCONTROLLER")) {
+    if (qEnvironmentVariableIntValue("BANAPIG_PERF_NOCONTROLLER")) {
         // 基线：只跑采样循环本身，用于扣除采样器开销
     }
 
     QElapsedTimer startup;
     startup.start();
-    static const bool withController = !qEnvironmentVariableIntValue("MLASH_PERF_NOCONTROLLER");
+    static const bool withController = !qEnvironmentVariableIntValue("BANAPIG_PERF_NOCONTROLLER");
     std::unique_ptr<AppController> owner;
     if (withController) owner = std::make_unique<AppController>(data.path(), true);
     AppController& controller = *owner;
@@ -158,7 +158,7 @@ void PerfHarnessTests::measureIdleFootprint() {
                        {"seconds", seconds},
                        {"samples", samples}};
     // 线程数单独取一次（昂贵，只取首尾）
-    const auto out = qEnvironmentVariable("MLASH_PERF_OUT");
+    const auto out = qEnvironmentVariable("BANAPIG_PERF_OUT");
     if (!out.isEmpty()) {
         QFile file(out);
         QVERIFY(file.open(QIODevice::WriteOnly));

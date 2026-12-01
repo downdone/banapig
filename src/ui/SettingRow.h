@@ -5,7 +5,7 @@
 #include "WindowUiFactories.h"
 #include <QtWidgets>
 
-namespace mlash::WindowParts {
+namespace banapig::WindowParts {
 class SettingRowSurface final : public QWidget {
 public:
     using QWidget::QWidget;

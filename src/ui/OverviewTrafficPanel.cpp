@@ -1,4 +1,5 @@
 #include "OverviewTrafficPanel.h"
+#include "OverviewTrafficChart.h"
 
 #include "ActivityTableModel.h"
 #include "UiTheme.h"
@@ -11,7 +12,7 @@
 
 #include <algorithm>
 
-namespace mlash {
+namespace banapig {
 namespace {
 
 QString rateText(qint64 up, qint64 down, bool known) {
@@ -31,25 +32,26 @@ QString totalsText(const TrafficLinkTotals& totals, bool today) {
 // 图例色块：同时画出线型与标记，确保“不只是颜色”在最小的图例里也成立。
 class SeriesSwatch final : public QWidget {
 public:
-    explicit SeriesSwatch(OverviewTrafficPanel::SeriesStyle style, QWidget* parent = nullptr)
-        : QWidget(parent), style_(style) {
+    explicit SeriesSwatch(TrafficLink link, QWidget* parent = nullptr)
+        : QWidget(parent), link_(link) {
         setFixedSize(UiTheme::Spacing5, UiTheme::Spacing2);
-        setAccessibleName(style.marker == OverviewTrafficPanel::Marker::Circle
+        setAccessibleName(OverviewTrafficPanel::seriesStyle(link_).marker == OverviewTrafficPanel::Marker::Circle
                               ? QStringLiteral("实线圆点")
                               : QStringLiteral("点划线方点"));
     }
 
 protected:
     void paintEvent(QPaintEvent*) override {
+        const auto style=OverviewTrafficPanel::seriesStyle(link_);
         QPainter painter(this);
         painter.setRenderHint(QPainter::Antialiasing);
-        painter.setPen(QPen(style_.color, 2.0, style_.line, Qt::RoundCap, Qt::RoundJoin));
+        painter.setPen(QPen(style.color, UiTheme::EmphasisStroke, style.line, Qt::RoundCap, Qt::RoundJoin));
         const auto middle = qreal(height()) / 2.0;
         painter.drawLine(QPointF(0, middle), QPointF(width(), middle));
         const QPointF center(qreal(width()) / 2.0, middle);
-        painter.setBrush(style_.color);
+        painter.setBrush(style.color);
         painter.setPen(Qt::NoPen);
-        if (style_.marker == OverviewTrafficPanel::Marker::Circle) {
+        if (style.marker == OverviewTrafficPanel::Marker::Circle) {
             painter.drawEllipse(center, 2.0, 2.0);
         } else {
             painter.drawRect(QRectF(center.x() - 2.0, center.y() - 2.0, 4.0, 4.0));
@@ -57,81 +59,14 @@ protected:
     }
 
 private:
-    OverviewTrafficPanel::SeriesStyle style_;
-};
-
-// 只读曲线：没有样本时不绘制任何内容（包括 0 线）；有样本时按最大值自适应。
-class TrafficSeriesChart final : public QWidget {
-public:
-    explicit TrafficSeriesChart(QWidget* parent = nullptr) : QWidget(parent) {
-        setObjectName(QStringLiteral("overviewTrafficChart"));
-        setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Preferred);
-        // 840×560 下高度被压缩到约四档间距；高度仍可随可用空间增长，但不设固定上限。
-        setMinimumHeight(UiTheme::Spacing5 * 4);
-        setAccessibleName(QStringLiteral("最近流量曲线：代理实线圆点，隧道点划线方点"));
-    }
-
-    void setSeries(const QVector<qreal>& proxy, const QVector<qreal>& tunnel) {
-        proxy_ = proxy;
-        tunnel_ = tunnel;
-        update();
-    }
-
-    bool hasData() const { return !proxy_.isEmpty() || !tunnel_.isEmpty(); }
-    int seriesCount() const { return int(!proxy_.isEmpty()) + int(!tunnel_.isEmpty()); }
-
-protected:
-    void paintEvent(QPaintEvent*) override {
-        if (!hasData()) return;
-        QPainter painter(this);
-        painter.setRenderHint(QPainter::Antialiasing);
-        const auto inset = qreal(UiTheme::Spacing2);
-        const auto drawableWidth = qreal(width()) - 2 * inset;
-        const auto drawableHeight = qreal(height()) - 2 * inset;
-        if (drawableWidth <= 0 || drawableHeight <= 0) return;
-
-        qreal maximum = 0;
-        for (const auto& value : proxy_) maximum = std::max(maximum, value);
-        for (const auto& value : tunnel_) maximum = std::max(maximum, value);
-        // 有样本但全是 0：画贴合底部的真实 0 值线，而不是伪造的“无数据”。
-        const qreal scale = maximum > 0 ? maximum : 1.0;
-        const auto paint = [&](const QVector<qreal>& series, TrafficLink link) {
-            if (series.isEmpty()) return;
-            const auto style = OverviewTrafficPanel::seriesStyle(link);
-            painter.setPen(QPen(style.color, 2.0, style.line, Qt::RoundCap, Qt::RoundJoin));
-            painter.setBrush(Qt::NoBrush);
-            QPolygonF points;
-            points.reserve(series.size());
-            const auto step = series.size() > 1 ? drawableWidth / qreal(series.size() - 1) : 0.0;
-            for (int index = 0; index < series.size(); ++index) {
-                const auto x = series.size() > 1 ? inset + step * index : inset + drawableWidth;
-                const auto y = inset + drawableHeight - (series[index] / scale) * drawableHeight;
-                points.append(QPointF(x, y));
-            }
-            if (points.size() > 1) painter.drawPolyline(points);
-            painter.setBrush(style.color);
-            painter.setPen(Qt::NoPen);
-            for (const auto& point : points) {
-                if (style.marker == OverviewTrafficPanel::Marker::Circle) {
-                    painter.drawEllipse(point, 2.0, 2.0);
-                } else {
-                    painter.drawRect(QRectF(point.x() - 2.0, point.y() - 2.0, 4.0, 4.0));
-                }
-            }
-        };
-        paint(proxy_, TrafficLink::Proxy);
-        paint(tunnel_, TrafficLink::Tunnel);
-    }
-
-private:
-    QVector<qreal> proxy_;
-    QVector<qreal> tunnel_;
+    TrafficLink link_;
 };
 
 QLabel* caption(const QString& objectName) {
     auto* label = new QLabel;
     label->setObjectName(objectName);
     label->setProperty("secondary", true);
+    UiTheme::applyTextRole(label,UiTheme::TextRole::Caption);
     label->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
     return label;
 }
@@ -145,29 +80,30 @@ OverviewTrafficPanel::OverviewTrafficPanel(QWidget* parent) : QFrame(parent) {
     setAccessibleName(QStringLiteral("实时流量（只读）"));
 
     auto* layout = new QVBoxLayout(this);
-    layout->setContentsMargins(UiTheme::ContentInset, UiTheme::Spacing2, UiTheme::ContentInset, UiTheme::Spacing2);
+    layout->setContentsMargins(UiTheme::PanelInset, UiTheme::PanelInset, UiTheme::PanelInset, UiTheme::PanelInset);
     layout->setSpacing(UiTheme::Spacing2);
 
     auto* header = new QHBoxLayout;
     header->setSpacing(UiTheme::Spacing2);
-    auto* title = new QLabel(QStringLiteral("实时流量"));
+    auto* title = new QLabel(QStringLiteral("链路流量"));
     title->setObjectName(QStringLiteral("sectionTitle"));
     header->addWidget(title);
     header->addStretch(1);
     sampledAt_ = new QLabel(QStringLiteral("尚无采样"));
     sampledAt_->setObjectName(QStringLiteral("trafficSampledAt"));
     sampledAt_->setProperty("secondary", true);
+    UiTheme::applyTextRole(sampledAt_,UiTheme::TextRole::Caption);
     header->addWidget(sampledAt_);
     layout->addLayout(header);
 
     auto* links = new QHBoxLayout;
     links->setSpacing(UiTheme::Spacing3);
-    const auto addLink = [this, links](TrafficLink link, const QString& name, QLabel*& rate, QLabel*& run, QLabel*& today) {
+    const auto addLink = [this, links](TrafficLink link, const QString& name, QLabel*& rate, QLabel*& direction, QLabel*& run, QLabel*& today) {
         auto* column = new QVBoxLayout;
         column->setSpacing(UiTheme::Spacing1);
         auto* legend = new QHBoxLayout;
         legend->setSpacing(UiTheme::Spacing1);
-        auto* swatch = new SeriesSwatch(seriesStyle(link));
+        auto* swatch = new SeriesSwatch(link);
         swatches_.append(swatch);
         legend->addWidget(swatch);
         auto* legendText = new QLabel(name);
@@ -179,9 +115,12 @@ OverviewTrafficPanel::OverviewTrafficPanel(QWidget* parent) : QFrame(parent) {
         rate->setObjectName(link == TrafficLink::Proxy ? QStringLiteral("trafficProxyRate")
                                                        : QStringLiteral("trafficTunnelRate"));
         rate->setProperty("metricValue", true);
-        rate->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
-        legend->addWidget(rate);
+        UiTheme::applyTextRole(rate,UiTheme::TextRole::Metric);
+        rate->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Preferred);
         column->addLayout(legend);
+        column->addWidget(rate);
+        direction=caption(link==TrafficLink::Proxy?"trafficProxyDirection":"trafficTunnelDirection");
+        column->addWidget(direction);
 
         run = caption(link == TrafficLink::Proxy ? QStringLiteral("trafficProxyRun")
                                                  : QStringLiteral("trafficTunnelRun"));
@@ -191,8 +130,8 @@ OverviewTrafficPanel::OverviewTrafficPanel(QWidget* parent) : QFrame(parent) {
         column->addWidget(today);
         links->addLayout(column, 1);
     };
-    addLink(TrafficLink::Proxy, QStringLiteral("本地代理"), proxyRate_, proxyRun_, proxyToday_);
-    addLink(TrafficLink::Tunnel, QStringLiteral("分流隧道"), tunnelRate_, tunnelRun_, tunnelToday_);
+    addLink(TrafficLink::Proxy, QStringLiteral("本地代理"), proxyRate_, proxyDirection_, proxyRun_, proxyToday_);
+    addLink(TrafficLink::Tunnel, QStringLiteral("分流隧道"), tunnelRate_, tunnelDirection_, tunnelRun_, tunnelToday_);
     layout->addLayout(links);
 
     empty_ = new QLabel;
@@ -204,8 +143,8 @@ OverviewTrafficPanel::OverviewTrafficPanel(QWidget* parent) : QFrame(parent) {
     empty_->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
     layout->addWidget(empty_);
 
-    chart_ = new TrafficSeriesChart;
-    layout->addWidget(chart_, 1);
+    chart_ = new OverviewTrafficChart;
+    layout->addWidget(chart_);
 
     connect(UiTheme::notifier(), &UiTheme::AppearanceNotifier::changed, this, [this] {
         chart_->update();
@@ -231,7 +170,7 @@ void OverviewTrafficPanel::setData(const Data& data) {
     }
     refreshText();
     refreshVisibility();
-    static_cast<TrafficSeriesChart*>(chart_)->setSeries(proxySeries_, tunnelSeries_);
+    static_cast<OverviewTrafficChart*>(chart_)->setSeries(proxySeries_, tunnelSeries_);
 }
 
 OverviewTrafficPanel::EmptyState OverviewTrafficPanel::emptyState() const {
@@ -246,12 +185,12 @@ bool OverviewTrafficPanel::hasSeries(TrafficLink link) const { return !seriesFor
 OverviewTrafficPanel::SeriesStyle OverviewTrafficPanel::seriesStyle(TrafficLink link) {
     SeriesStyle style;
     if (link == TrafficLink::Proxy) {
-        // 代理：品牌色 + 实线 + 圆点；隧道：警告色 + 点划线 + 方点。
-        style.color = QColor(UiTheme::Brand);
+        // 品牌编码独立于健康/警告语义；线型与末端形状保持双编码。
+        style.color = QColor(UiTheme::overviewColors().proxy);
         style.line = Qt::SolidLine;
         style.marker = Marker::Circle;
     } else {
-        style.color = QColor(UiTheme::Warning);
+        style.color = QColor(UiTheme::overviewColors().tunnel);
         style.line = Qt::DashDotLine;
         style.marker = Marker::Square;
     }
@@ -259,8 +198,12 @@ OverviewTrafficPanel::SeriesStyle OverviewTrafficPanel::seriesStyle(TrafficLink 
 }
 
 void OverviewTrafficPanel::refreshText() {
-    proxyRate_->setText(rateText(data_.proxyUpRate, data_.proxyDownRate, data_.proxyRateKnown));
-    tunnelRate_->setText(rateText(data_.tunnelUpRate, data_.tunnelDownRate, data_.tunnelRateKnown));
+    proxyRate_->setText(data_.proxyRateKnown?ActivityTableModel::formatBytes(double(data_.proxyUpRate+data_.proxyDownRate))+"/s":"—");
+    proxyDirection_->setText(rateText(data_.proxyUpRate,data_.proxyDownRate,data_.proxyRateKnown));
+    proxyDirection_->setVisible(data_.proxyRateKnown);
+    tunnelRate_->setText(data_.tunnelRateKnown?ActivityTableModel::formatBytes(double(data_.tunnelUpRate+data_.tunnelDownRate))+"/s":"—");
+    tunnelDirection_->setText(rateText(data_.tunnelUpRate,data_.tunnelDownRate,data_.tunnelRateKnown));
+    tunnelDirection_->setVisible(data_.tunnelRateKnown);
     proxyRun_->setText(totalsText(data_.totals.proxy, false));
     tunnelRun_->setText(totalsText(data_.totals.tunnel, false));
     proxyToday_->setText(totalsText(data_.totals.proxy, true));
@@ -275,9 +218,9 @@ void OverviewTrafficPanel::refreshVisibility() {
     empty_->setVisible(state != EmptyState::Ready);
     chart_->setVisible(state == EmptyState::Ready);
     if (state == EmptyState::NotStarted) {
-        empty_->setText(QStringLiteral("启动本地代理或分流隧道后显示实时流量"));
+        empty_->setText(QStringLiteral("暂无流量"));
     } else if (state == EmptyState::AwaitingSample) {
-        empty_->setText(QStringLiteral("链路已启动，等待下一次流量采样"));
+        empty_->setText(QStringLiteral("等待采样"));
     }
     empty_->setToolTip(QStringLiteral("代理与隧道分别计数、不相加；Windows 直连未统计"));
 }
@@ -291,4 +234,4 @@ const QVector<qreal>& OverviewTrafficPanel::seriesFor(TrafficLink link) const {
     return link == TrafficLink::Proxy ? proxySeries_ : tunnelSeries_;
 }
 
-} // namespace mlash
+} // namespace banapig

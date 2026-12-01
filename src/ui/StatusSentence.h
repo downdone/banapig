@@ -3,7 +3,7 @@
 #include "domain/Types.h"
 #include <QString>
 
-namespace mlash {
+namespace banapig {
 
 // 常驻状态句的唯一实现：侧栏状态条与托盘 tooltip 都从这里取文案（分层设计 P1/P2）。
 // 纯函数，只读 state 与 settings，不缓存、不判断可见性。
@@ -23,6 +23,8 @@ struct StatusFacts {
     QString profileName;
 };
 
+QString listenerText(const LinkState* link);
+
 StatusSentence statusSentence(const StatusFacts& facts);
 QString takeoverText(const StatusFacts& facts);
 // 顶栏等紧凑位置用的短状态词；与 accent/takeoverText 同源同判。
@@ -32,4 +34,4 @@ StatusFacts statusFacts(const AppState& state, const Settings& settings, const Q
 StatusFacts statusFacts(const AppState& state, const Settings& settings, const QString& profileName,
                         const QVector<LinkState>& links);
 
-} // namespace mlash
+} // namespace banapig

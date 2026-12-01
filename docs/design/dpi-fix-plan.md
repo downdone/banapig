@@ -48,7 +48,7 @@
 **DoD**
 
 - `cmake --build` 绿。
-- `build/windows-mingw/bin/mlash_ui_tests.exe dpiIconCacheFollowsDpr dpiWatcherNotifiesOnSnapshotChange dpiWatcherDrivesPixmapRefresh dpiIconConsumersFollowDpr`（`QT_QPA_PLATFORM=offscreen;QT_SCALE_FACTOR=1.5`）全绿。**区分度只能来自 test-only DPR 过渡**（离屏进程不能真实换屏/改缩放；1.5 稳态下旧代码本来就返回 33×33@1.5，禁止再用稳态断言冒充修复验证）：
+- `build/windows-mingw/bin/banapig_ui_tests.exe dpiIconCacheFollowsDpr dpiWatcherNotifiesOnSnapshotChange dpiWatcherDrivesPixmapRefresh dpiIconConsumersFollowDpr`（`QT_QPA_PLATFORM=offscreen;QT_SCALE_FACTOR=1.5`）全绿。**区分度只能来自 test-only DPR 过渡**（离屏进程不能真实换屏/改缩放；1.5 稳态下旧代码本来就返回 33×33@1.5，禁止再用稳态断言冒充修复验证）：
   - `dpiIconCacheFollowsDpr`：① `Testing` 覆盖 `dpr=1.5`、档位 `{1,1.5}` → `UiIcons::pixmap(Play,"",22)` 为 33×33@1.5；② **不调用 `invalidate()`**，覆盖切到 `dpr=2.0`、档位 `{1,2}` → 再取必须为 **44×44@2.0**。缓存未按 dpr 分桶时这里会拿到 1.5 的旧 QIcon（≈30@1.36）→ 失败；无 `pixmap()/Testing` API 的旧实现编译失败。③ `invalidate()` 后 `cacheGeneration()` +1，且清空后仍为 44@2.0。④ 源守卫：`UiIcons.cpp` 必须含 `devicePixelRatio`、不得再含 `static const QList<qreal> scales`。
   - `dpiWatcherNotifiesOnSnapshotChange`：handler 用 `applyDpiRefresh`；`observe(基线)` 不触发；`observe(合成快照)` 触发 1 次 `changed` 且 generation +1；重复同一快照不再触发。
   - `dpiWatcherDrivesPixmapRefresh`：构造 `MainWindow` → 断言存在 `findChild<QObject*>("dpiWatcher")`、`isStarted()` 为真、`triggerSourceCount() >= 2`（证明 watcher 创建并接线，防止整条链路没接也绿）；取 `settingIcon` 位图 dpr=1.5，覆盖切 2.0 后 `watcher->observe({200,{100,200}})`，断言同一 label 的位图 **dpr==2.0、尺寸 `icons.nav*2`**（旧实现无 watcher；接线断了则保持 1.5）。
@@ -87,12 +87,12 @@
 ### 构建/测试环境（本机已核对 `build/windows-mingw/CMakeCache.txt`）
 
 ```powershell
-$env:MLASH_MINGW='<local-path>'
-$env:MLASH_QT='<local-path>'
+$env:BANAPIG_MINGW='<local-path>'
+$env:BANAPIG_QT='<local-path>'
 powershell -NoProfile -File scripts/build.ps1 -Preset windows-mingw
 # 定向（批次 1）
 $env:QT_QPA_PLATFORM='offscreen'; $env:QT_SCALE_FACTOR='1.5'
-build\windows-mingw\bin\mlash_ui_tests.exe dpiIconCacheFollowsDpr dpiWatcherNotifiesOnSnapshotChange dpiWatcherDrivesPixmapRefresh dpiIconConsumersFollowDpr
+build\windows-mingw\bin\banapig_ui_tests.exe dpiIconCacheFollowsDpr dpiWatcherNotifiesOnSnapshotChange dpiWatcherDrivesPixmapRefresh dpiIconConsumersFollowDpr
 # 全量（每批收尾）
 powershell -NoProfile -File scripts/test.ps1 -Preset windows-mingw
 ```
@@ -196,7 +196,7 @@ void invalidate() { cache.clear(); ++generation; }
 **最小实现**（`src/ui/UiDpi.h`，header-only，无 `Q_OBJECT`，不需要改 CMake 源码表）：
 
 ```cpp
-namespace mlash::UiDpi {
+namespace banapig::UiDpi {
 struct Snapshot { int appPercent=0; QList<int> screenPercents;
                   bool operator==(const Snapshot&) const = default; };
 inline Snapshot currentSnapshot();                    // currentDevicePixelRatio()/每屏 percent，排序去重
@@ -380,10 +380,10 @@ private:
 
 ## 11. 测试与门禁注册
 
-**新增 CTest（`CMakeLists.txt:259` 之后，`mlash_ui_tests`）**
+**新增 CTest（`CMakeLists.txt:259` 之后，`banapig_ui_tests`）**
 
 ```cmake
-add_test(NAME dpi_components COMMAND mlash_ui_tests
+add_test(NAME dpi_components COMMAND banapig_ui_tests
   dpiIconCacheFollowsDpr dpiWatcherNotifiesOnSnapshotChange
   dpiWatcherDrivesPixmapRefresh dpiIconConsumersFollowDpr
   hairlineStaysOneDevicePixel popupBorderStaysOneDevicePixel
@@ -407,7 +407,7 @@ LITERAL_DPR = re.compile(r"setDevicePixelRatio\s*\(\s*\d")   # 只允许 deviceP
 ```
 两条各配 `--self-test`（命中注入样例、不误报正确写法）。`DPR_PIXMAP` 在旧 22 处上命中 → 迁移前 RED；`LITERAL_DPR` 在旧 `WebsiteTestsPage.cpp:174` 上命中 → DEF-5 修复前 RED，因此二者各自与对应 commit 同批。
 
-**其他门禁**：`python scripts/check_test_wiring.py`（新用例必须接线且不重复）、`python scripts/check_ui_component_spec.py`、`python scripts/check_contract_headers.py`、`python scripts/check_docs.py`。新测试取子控件用 `mlash::test::requireChild`（`tests/UiTestHelpers.h:11`），不用 `findChild(...)->`（deref 棘轮）。
+**其他门禁**：`python scripts/check_test_wiring.py`（新用例必须接线且不重复）、`python scripts/check_ui_component_spec.py`、`python scripts/check_contract_headers.py`、`python scripts/check_docs.py`。新测试取子控件用 `banapig::test::requireChild`（`tests/UiTestHelpers.h:11`），不用 `findChild(...)->`（deref 棘轮）。
 
 **探针（仅补充，不作 DoD）**：`docs/design/dpi-probe.cpp` 按审计 §2.3 编译后 `probe.exe measure`，人工复核图标档位/覆盖率。
 

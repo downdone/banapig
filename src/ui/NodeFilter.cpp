@@ -1,7 +1,7 @@
 #include "ProxyTableModel.h"
 #include "NodePresentation.h"
 
-namespace mlash {
+namespace banapig {
 bool NodeFilter::filterAcceptsRow(int row,const QModelIndex& parent) const {
     if (!QSortFilterProxyModel::filterAcceptsRow(row,parent)) return false;
     const auto name=sourceModel()->index(row,0,parent).data(Qt::UserRole).toString(),protocol=sourceModel()->index(row,1,parent).data(Qt::UserRole).toString(); const auto delay=sourceModel()->index(row,2,parent).data(Qt::UserRole).toInt();

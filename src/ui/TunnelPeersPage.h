@@ -8,14 +8,16 @@
 
 #include <QWidget>
 
-namespace mlash {
+namespace banapig {
+class AppController;
 
 // 独立页面类型：让容器绑定门禁能区分"真实页面"与占位 QWidget。
 class TunnelPeersPage final : public QWidget {
+    Q_OBJECT
 public:
-    explicit TunnelPeersPage(QWidget* parent = nullptr) : QWidget(parent) {
-        setObjectName(QStringLiteral("tunnelPeersPage"));
-    }
+    explicit TunnelPeersPage(AppController* controller, QWidget* parent = nullptr);
+signals:
+    void runPageRequested();
 };
 
-} // namespace mlash
+} // namespace banapig

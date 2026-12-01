@@ -9,7 +9,7 @@
 #include "LinkState.h"
 #include "Types.h"
 
-namespace mlash {
+namespace banapig {
 
 // 代理与隧道两条链路的可观测事实。调用方只负责填值，不参与判断。
 struct LinkInputs {
@@ -17,6 +17,9 @@ struct LinkInputs {
     CoreState core = CoreState::Stopped;
     ProxyState proxy = ProxyState::Unknown;
     bool ready = false;
+    ListenerState listener = ListenerState::Unknown;
+    QString listenerSampledAt;
+    int listenerPort = 0;
     bool tunObserved = false;
     QString mode;
     QString activeProfileId;
@@ -38,4 +41,4 @@ struct LinkInputs {
 
 QVector<LinkState> projectLinks(const LinkInputs& inputs);
 
-} // namespace mlash
+} // namespace banapig

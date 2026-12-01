@@ -4,7 +4,7 @@
 #include <QJsonObject>
 #include <QVector>
 
-namespace mlash {
+namespace banapig {
 
 struct ConnectionColumnPref {
     int id = -1;
@@ -28,4 +28,4 @@ struct ConnectionViewPrefs {
     static ConnectionViewPrefs fromJson(const QJsonObject& object);
 };
 
-} // namespace mlash
+} // namespace banapig

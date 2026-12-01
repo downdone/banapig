@@ -9,14 +9,15 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
-$work = Join-Path ([System.IO.Path]::GetTempPath()) ("mlash-portable-" + [guid]::NewGuid().ToString('N').Substring(0, 8))
+$work = Join-Path ([System.IO.Path]::GetTempPath()) ("banapig-portable-" + [guid]::NewGuid().ToString('N').Substring(0, 8))
 New-Item -ItemType Directory -Path $work -Force | Out-Null
+if ($EvidenceDirectory -and (Test-Path $EvidenceDirectory) -and @(Get-ChildItem $EvidenceDirectory -Force).Count) { throw 'Evidence directory must be empty' }
 
 try {
     Expand-Archive -Path $Zip -DestinationPath $work -Force
 
-    $exe = Join-Path $work 'Mlash.exe'
-    if (-not (Test-Path $exe)) { throw "包内缺少 Mlash.exe" }
+    $exe = Join-Path $work 'Banapig.exe'
+    if (-not (Test-Path $exe)) { throw "包内缺少 Banapig.exe" }
     if (-not (Test-Path (Join-Path $work 'platforms/qwindows.dll'))) {
         throw "包内缺少 platforms/qwindows.dll：平台插件目录未随包分发"
     }
@@ -38,7 +39,8 @@ try {
     $count = if (Test-Path $routes) { (Get-Content $routes -Raw | ConvertFrom-Json).Count } else { 0 }
 
     if ($process.ExitCode -ne 0) { throw "包内冒烟退出码 $($process.ExitCode)（预期 0）" }
-    if ($count -ne 8) { throw "路由清单 $count 条（预期 8）" }
+    python "$PSScriptRoot/smoke_coverage.py" --screenshots $shots
+    if ($LASTEXITCODE -ne 0) { throw "实际页面覆盖或截图校验失败" }
 
     if ($EvidenceDirectory) {
         New-Item -ItemType Directory -Path $EvidenceDirectory -Force | Out-Null

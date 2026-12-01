@@ -21,7 +21,7 @@
 
 ## 一之补：生产口径实测（推翻离屏结论）
 
-用 `MLASH_STAGE_PROBE=1 MLASH_STAGE_OUT=<file>` 跑**打包产物**的 `--smoke-test`，得到原生 DWM 平台的真实逐页成本：
+用 `BANAPIG_STAGE_PROBE=1 BANAPIG_STAGE_OUT=<file>` 跑**打包产物**的 `--smoke-test`，得到原生 DWM 平台的真实逐页成本：
 
 | 阶段 | 私有增量 | 耗时 |
 |---|---|---|
@@ -35,7 +35,7 @@
 | 总览 / 隧道 | +0.28 / +0.70 | 2 / 12 ms |
 | **合计** | **≈29 MiB** | **1964 ms** |
 
-`GuiHost::show()` 打点（`MLASH_WINDOW_TIMING`）显示整窗构建 **1881–1985 ms**，且**同一进程内第二次构建同样约 1.9 s**（说明不是一次性缓存，而是每次重建都重付）。
+`GuiHost::show()` 打点（`BANAPIG_WINDOW_TIMING`）显示整窗构建 **1881–1985 ms**，且**同一进程内第二次构建同样约 1.9 s**（说明不是一次性缓存，而是每次重建都重付）。
 不加载内置字体时整窗构建降到 **1217–1317 ms**——字体约占 600 ms，但**仍有 1.2 s 在别处**。
 
 ### 由此推翻的三个结论
@@ -156,14 +156,14 @@
 | 行高 `sizeHint`（跳过） | **0（反证）** |
 
 **因此下一步不是"优化某个控件"，而是验证一个结构性问题：能否不用"全局 QSS + 全局 QProxyStyle 叠加"的方式表达统一风格。**
-最小验证实验（不实施）：在 `MLASH_STAGE_NO_STYLESHEET=1` 的前提下，把关键控件（QPushButton/QLineEdit/QCheckBox/QFrame）改用 `QStyle` 绘制（或直接用 Fusion + palette），测量首页与整窗耗时是否接近 700 ms 的降幅。
+最小验证实验（不实施）：在 `BANAPIG_STAGE_NO_STYLESHEET=1` 的前提下，把关键控件（QPushButton/QLineEdit/QCheckBox/QFrame）改用 `QStyle` 绘制（或直接用 Fusion + palette），测量首页与整窗耗时是否接近 700 ms 的降幅。
 
 **在这一点验证之前，按需构造（≈200 ms）与其余页面优化都不应启动**——它们的收益加起来不如这一个结构性问题的下限。
 
 ### 本轮实施的代码现状（诊断开关，默认关闭）
 
-新增 4 个 env 开关用于关断归因：`MLASH_STAGE_NO_BUNDLED_FONT`、`MLASH_STAGE_NO_STYLESHEET`、`MLASH_STAGE_NO_CUSTOM_STYLE`、`MLASH_STAGE_SKIP_ROW_HINT`；
-以及 `GuiHost` 的 `MLASH_WINDOW_TIMING`、`StartupProbe` 的 `MLASH_STAGE_OUT`。
+新增 4 个 env 开关用于关断归因：`BANAPIG_STAGE_NO_BUNDLED_FONT`、`BANAPIG_STAGE_NO_STYLESHEET`、`BANAPIG_STAGE_NO_CUSTOM_STYLE`、`BANAPIG_STAGE_SKIP_ROW_HINT`；
+以及 `GuiHost` 的 `BANAPIG_WINDOW_TIMING`、`StartupProbe` 的 `BANAPIG_STAGE_OUT`。
 这些是测量工具，**不是修复**；生产默认行为不变。
 
 ## 二、按需构造到底值不值
@@ -271,8 +271,8 @@ MainWindow 构造
 
 | 片 | 内容 | DoD |
 |---|---|---|
-| **S0** | **首页 1.48 s 归因**：用现有开关（`MLASH_STAGE_NO_BUNDLED_FONT`、`MLASH_STAGE_QSS_EARLY`）与新增的"样式表应用范围"实验，分离 字体引擎 / QSS polish / 控件创建 三段 | 给出三段的毫秒数与占比；若 QSS polish 为主，则改样式表应用范围而不是做懒构建 |
-| S1 | ~~度量~~ **已完成**：`GuiHost::show()` 已有 `MLASH_WINDOW_TIMING` 打点；生产整窗 1881–1985 ms | 记录 p50/p95；作为后续对比基准 |
+| **S0** | **首页 1.48 s 归因**：用现有开关（`BANAPIG_STAGE_NO_BUNDLED_FONT`、`BANAPIG_STAGE_QSS_EARLY`）与新增的"样式表应用范围"实验，分离 字体引擎 / QSS polish / 控件创建 三段 | 给出三段的毫秒数与占比；若 QSS polish 为主，则改样式表应用范围而不是做懒构建 |
+| S1 | ~~度量~~ **已完成**：`GuiHost::show()` 已有 `BANAPIG_WINDOW_TIMING` 打点；生产整窗 1881–1985 ms | 记录 p50/p95；作为后续对比基准 |
 | S1b | 托盘态释放三项（`proxies_`/`trayDelays_`/`websiteTests_`） | 释放前后托盘态私有字节对比；`proxies_` 需先改成惰性重取并有用例 |
 | S2 | 占位控件协议：`ViewIds` → 占位 `QWidget`；`ensureBuilt(view)` 幂等 | 未构建视图可被导航到而不崩；重复进入只构建一次；用例覆盖 |
 | S3 | 设置页延迟构造 | 首次进入构建设置页；重开只建首页；用例断言"未访问前设置页控件不存在，访问后存在" |

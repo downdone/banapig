@@ -25,7 +25,7 @@
 #include <QTimer>
 #include <algorithm>
 
-namespace mlash {
+namespace banapig {
 using namespace WindowParts;
 
 // 代理配置页：唯一装配 mihomo 配置的页面；能力（导入/排序/批量更新/高级新增）都由页面自己持有，
@@ -128,7 +128,6 @@ void MainWindow::updateProfiles() {
     for (const auto& tuple:QList<QPair<QComboBox*,QPair<QString,QString>>>{{trayClick_,{displayedSettings_.trayClick,s.trayClick}},{ipv6Mode_,{displayedSettings_.ipv6Mode,s.ipv6Mode}},{unifiedDelayMode_,{displayedSettings_.unifiedDelayMode,s.unifiedDelayMode}}}) if (!hasDisplayedSettings_ || tuple.first->currentData().toString()==tuple.second.first) tuple.first->setCurrentIndex(tuple.first->findData(tuple.second.second));
     if (!hasDisplayedSettings_||appearance_->currentData().toString()==displayedSettings_.appearance) appearance_->setCurrentIndex(appearance_->findData(s.appearance));
     if (!hasDisplayedSettings_||textScale_->currentData().toInt()==displayedSettings_.textScale) textScale_->setCurrentIndex(textScale_->findData(s.textScale));
-    if (!hasDisplayedSettings_||windowChrome_->currentData().toString()==displayedSettings_.windowChrome) windowChrome_->setCurrentIndex(windowChrome_->findData(s.windowChrome));
     settingsSyncing_ = false;
     displayedSettings_ = s; hasDisplayedSettings_ = true;
     const auto selectedCombo = profilesCombo_->currentData().toString();
@@ -175,4 +174,4 @@ QString MainWindow::selectedProfile() const {
     return {};
 }
 
-} // namespace mlash
+} // namespace banapig

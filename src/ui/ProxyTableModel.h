@@ -6,7 +6,7 @@
 #include <QSortFilterProxyModel>
 #include <QSet>
 
-namespace mlash {
+namespace banapig {
 class ProxyTableModel : public QAbstractTableModel {
     Q_OBJECT
 public:

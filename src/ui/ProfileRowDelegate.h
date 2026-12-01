@@ -5,7 +5,7 @@
 #include "UiHairline.h"
 #include <QtWidgets>
 
-namespace mlash::WindowParts {
+namespace banapig::WindowParts {
 class ProfileRowDelegate final : public QStyledItemDelegate {
 public:
     enum Role { IsCurrent = ProfileRowModel::IsCurrent, Kind = ProfileRowModel::Kind,

@@ -3,7 +3,7 @@
 #include "profile/ProfileStore.h"
 #include "Async.h"
 
-namespace mlash {
+namespace banapig {
 struct AppController::ActivationTransaction {
     Stage stage=Stage::Release;
     PreparedProfile prepared;
@@ -72,7 +72,7 @@ void AppController::verifyActivation(Activation transaction, Result started) {
     }
     if (settings.tunEnabled) {
         const auto tun=started.data.value("tun").toObject();
-        if (tun.value("stack").toString().toLower()!=settings.tunStack||tun.value("device")!="Mlash"
+        if (tun.value("stack").toString().toLower()!=settings.tunStack||tun.value("device")!="Banapig"
             ||!tun.value("auto-route").toBool()||!tun.value("auto-detect-interface").toBool()
             ||tun.value("strict-route").toBool()!=settings.tunStrictRoute||tun.value("mtu").toInt()!=settings.tunMtu
             ||tun.value("route-exclude-address").toArray()!=QJsonArray::fromStringList(settings.tunExcludeRoutes)

@@ -2,7 +2,7 @@
 #include <QIcon>
 #include <QString>
 
-namespace mlash {
+namespace banapig {
 struct NodeLocation { QString code; QString label; };
 // Name hints only; never an IP-geolocation result.
 class NodePresentation {

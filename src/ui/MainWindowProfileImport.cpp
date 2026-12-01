@@ -13,7 +13,7 @@
 #include <QtWidgets>
 
 #include "ImportSource.h"
-namespace mlash {
+namespace banapig {
 using namespace WindowParts;
 
 // P2.4：所有「+ / 拖放 / 高级新增」落点统一到两个配置页：
@@ -191,7 +191,7 @@ void MainWindow::presentImport(ImportDialog* dialog) {
 void MainWindow::openAdvancedImport() {
     if (profileImport_) { profileImport_->raise(); profileImport_->activateWindow(); return; }
     auto* dialog=new ImportDialog(this);
-    dialog->setWindowTitle("高级新增配置 · Mlash");
+    dialog->setWindowTitle("高级新增配置 · Banapig");
     // 显式类型：在对话框内区分 mihomo 与 WireGuard，WireGuard 走既有预览/保存流程。
     dialog->enableWireGuardImport([this](const QString& path, const QByteArray& pasted) {
         reviewWireGuardImport(path, pasted);
@@ -203,4 +203,4 @@ void MainWindow::openAdvancedImport() {
     presentImport(dialog);
 }
 
-} // namespace mlash
+} // namespace banapig

@@ -29,7 +29,7 @@
 #include <QToolButton>
 #include <QVBoxLayout>
 
-namespace mlash {
+namespace banapig {
 using namespace WindowParts;
 
 ProxyConnectionsPage::ProxyConnectionsPage(AppController* controller, QWidget* parent)
@@ -277,10 +277,14 @@ void ProxyConnectionsPage::refresh() {
         : totals.value("_paused").toBool() ? QString("正在恢复…")
         : !error.isEmpty() ? (controller_->connectionsStale() ? QString("刷新失败 · 显示上次快照") : QString("采样失败"))
         : QString();
-    hint_->setText((searchError_.isEmpty() ? sampling : QString("搜索条件无效"))
-        + (measured.isValid() ? (sampling.isEmpty() && searchError_.isEmpty() ? QString("更新于 ") : QString(" · ")) + measured.toString("HH:mm:ss") : QString())
-        + (error.isEmpty() ? QString() : " · " + error)
-        + (feedback_.isEmpty() ? QString() : " · " + feedback_));
+    const QString snapshotNotice = !previousPausedAt_.isEmpty() && !controller_->connectionsPaused()
+        ? QString("原暂停快照（%1）已失效，当前为重新采样；原连接可能已结束").arg(previousPausedAt_) : QString();
+    QStringList notices;
+    const auto status=searchError_.isEmpty()?sampling:QString("搜索条件无效");
+    if (!status.isEmpty()) notices.append(status);
+    if (measured.isValid()) notices.append("更新于 "+measured.toString("HH:mm:ss"));
+    for (const auto& note:{error,feedback_,snapshotNotice}) if (!note.isEmpty()) notices.append(note);
+    hint_->setText(notices.join(" · "));
     // 失败（采样失败/搜索条件无效/操作失败）用错误色，操作成功用成功色；其余保持次级文字。
     const auto hintTone = !searchError_.isEmpty() || !error.isEmpty() ? QStringLiteral("error")
         : feedbackTone_;
@@ -311,6 +315,7 @@ void ProxyConnectionsPage::syncState() {
     const bool idle = !state.busy && !state.exiting && !state.readOnly;
     const bool selected = table_->selectionModel() && !table_->selectionModel()->selectedRows().isEmpty();
     if (closeButton_) closeButton_->setEnabled(idle && state.ready && controller_->connectionsCurrent() && viewTabs_->currentIndex() == 0 && selected);
+    if (closeButton_) closeButton_->setVisible(viewTabs_->currentIndex()==0 && filter_.rowCount()>0);
     if (detailsAction_) detailsAction_->setEnabled(selected);
     const auto totals = controller_->connectionTotals();
     const bool hasMetrics = totals.value("uploadTotal").isDouble() || totals.value("downloadTotal").isDouble()
@@ -381,6 +386,7 @@ void ProxyConnectionsPage::setFeedback(const QString& text, const QString& tone)
 
 void ProxyConnectionsPage::rememberBookmark() {
     if (!table_ || !controller_->connectionsVisible()) return;
+    previousPausedAt_ = controller_->connectionsPaused() ? controller_->connectionSampleTime() : QString();
     returnScroll_ = table_->verticalScrollBar()->value();
     returnSelection_.clear();
     const auto rows = table_->selectionModel()->selectedRows();
@@ -391,4 +397,4 @@ void ProxyConnectionsPage::flushPreferences() {
     if (options_) options_->flushPreferences();
 }
 
-} // namespace mlash
+} // namespace banapig

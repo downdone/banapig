@@ -2,7 +2,7 @@
 #include "PlatformServices.h"
 #include <optional>
 
-namespace mlash {
+namespace banapig {
 class ProxyCoordinator {
 public:
     ProxyCoordinator(QString root, std::shared_ptr<PlatformServices> platform);

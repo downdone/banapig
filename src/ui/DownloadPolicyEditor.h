@@ -6,7 +6,7 @@
 #include <QHBoxLayout>
 #include <QSpinBox>
 
-namespace mlash {
+namespace banapig {
 class DownloadPolicyEditor final : public QWidget {
 public:
     explicit DownloadPolicyEditor(const DownloadPolicy& policy = {}, QWidget* parent = nullptr) : QWidget(parent) {
@@ -37,7 +37,7 @@ public:
         };
         connect(route_, &QComboBox::currentIndexChanged, this, [syncProxyRows](int) { syncProxyRows(); });
         syncProxyRows();
-        agent_ = new QLineEdit(policy.userAgent); agent_->setObjectName("downloadUserAgent"); agent_->setMaxLength(256); agent_->setPlaceholderText("默认 Mlash User-Agent"); form->addRow("User-Agent", agent_);
+        agent_ = new QLineEdit(policy.userAgent); agent_->setObjectName("downloadUserAgent"); agent_->setMaxLength(256); agent_->setPlaceholderText("默认应用 User-Agent"); form->addRow("User-Agent", agent_);
         timeout_ = new QSpinBox; timeout_->setObjectName("downloadTimeout"); timeout_->setButtonSymbols(QAbstractSpinBox::NoButtons); timeout_->setRange(5, 120); timeout_->setSuffix(" 秒"); timeout_->setValue(policy.timeoutSeconds); form->addRow("总超时", timeout_);
     }
     DownloadPolicy policy() const { DownloadPolicy policy; policy.route = route_->currentData().toString(); policy.userAgent = agent_->text(); policy.timeoutSeconds = timeout_->value(); policy.proxyHost = proxyHost_->text().trimmed(); policy.proxyPort = proxyPort_->value(); return policy; }

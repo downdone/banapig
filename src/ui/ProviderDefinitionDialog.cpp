@@ -12,7 +12,7 @@
 #include <QPushButton>
 #include <QVBoxLayout>
 
-namespace mlash {
+namespace banapig {
 ProviderDefinitionDialog::ProviderDefinitionDialog(const QString& name,const QJsonObject& initial,const QSet<QString>& occupied,const QStringList& targets,bool canAddRule,QWidget* parent):TaskDialog(parent),occupied_(occupied),adding_(name.isEmpty()) {
     setAttribute(Qt::WA_DeleteOnClose); setObjectName("providerDefinitionDialog"); setWindowTitle(adding_?"添加远程规则集":"编辑规则集声明"); resize(530,340); auto* box=new QVBoxLayout(this); WindowParts::dialogInsets(box);  auto* form=new QFormLayout;
     name_=new QLineEdit(name); name_->setObjectName("ruleProviderName"); name_->setMaxLength(qMax(128,name.size())); name_->setReadOnly(!adding_); name_->setPlaceholderText("例如 CustomSites"); form->addRow("名称",name_);

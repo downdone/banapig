@@ -13,7 +13,7 @@
 #include <QUrl>
 #include <QSet>
 
-namespace mlash {
+namespace banapig {
 bool DownloadPolicy::valid() const {
     if (!QStringList{"direct", "core", "system", "custom"}.contains(route) || timeoutSeconds < 5 || timeoutSeconds > 120 || userAgent.size() > 256) return false;
     for (const auto ch : userAgent) if (ch.unicode() < 32 || ch.unicode() > 126) return false;
@@ -132,7 +132,7 @@ QString coreStateText(CoreState s) {
     return "未知";
 }
 QString proxyStateText(ProxyState s) {
-    switch(s) {case ProxyState::Disabled:return "未启用";case ProxyState::Owned:return "Mlash 已接管";
+    switch(s) {case ProxyState::Disabled:return "未启用";case ProxyState::Owned:return "Banapig 已接管";
     case ProxyState::External:return "外部代理";case ProxyState::Unknown:return "状态未知";} return "未知";
 }
 }

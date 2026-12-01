@@ -5,12 +5,12 @@
 #include <QLocalSocket>
 #include <QTimer>
 
-namespace mlash {
+namespace banapig {
 class WireGuardSession final : public QObject {
     Q_OBJECT
 public:
     explicit WireGuardSession(std::shared_ptr<PlatformServices> platform, QObject* parent = nullptr,
-                              QString pipeName = "Mlash.Tun.v1");
+                              QString pipeName = "Banapig.Tun.v1");
     ~WireGuardSession() override;
     using Done = std::function<void(Result)>;
     void start(QByteArray source,const QStringList& endpoints,Done done);

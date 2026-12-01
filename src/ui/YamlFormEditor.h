@@ -5,7 +5,7 @@
 #include <QSet>
 #include <QHash>
 class QFormLayout; class QLineEdit; class QPlainTextEdit; class QTabWidget; class QLabel; class QPushButton;
-namespace mlash {
+namespace banapig {
 class YamlFormEditor final : public QWidget {
     Q_OBJECT
 public:

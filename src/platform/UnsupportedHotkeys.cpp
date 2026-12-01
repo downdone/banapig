@@ -1,5 +1,5 @@
 #include "GlobalHotkeys.h"
-namespace mlash {
+namespace banapig {
 class UnsupportedHotkeys final : public GlobalHotkeys {
     void configure(const QJsonObject& bindings,std::function<void(Result)> done) override { done(bindings.isEmpty()?Result{true,{},{{"bindings",QJsonObject{}}}}:Result::fail("Unsupported: Windows全局快捷键")); }
 };

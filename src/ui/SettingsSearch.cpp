@@ -14,7 +14,7 @@
 #include <QStyle>
 #include <QApplication>
 #include <QStyledItemDelegate>
-namespace mlash {
+namespace banapig {
 namespace {
 class SettingsResultDelegate final : public QStyledItemDelegate {
 public:

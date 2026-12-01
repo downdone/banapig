@@ -14,7 +14,7 @@
 
 class QLabel;
 
-namespace mlash {
+namespace banapig {
 
 class OverviewTrafficPanel final : public QFrame {
 public:
@@ -62,6 +62,8 @@ private:
     QVector<qreal> tunnelSeries_;
     QLabel* proxyRate_ = nullptr;
     QLabel* tunnelRate_ = nullptr;
+    QLabel* proxyDirection_ = nullptr;
+    QLabel* tunnelDirection_ = nullptr;
     QLabel* proxyRun_ = nullptr;
     QLabel* tunnelRun_ = nullptr;
     QLabel* proxyToday_ = nullptr;
@@ -72,4 +74,4 @@ private:
     QVector<QWidget*> swatches_;
 };
 
-} // namespace mlash
+} // namespace banapig

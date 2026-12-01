@@ -54,7 +54,7 @@ StatusSentence statusSentence(const AppState&, const Settings&);
 `TrayController::statusTooltip` 改为：
 
 ```
-Mlash · <line1>
+Banapig · <line1>
 <line2>
 内核模式：规则
 ```
@@ -106,7 +106,7 @@ Mlash · <line1>
 
 复核：
 
-- 新增 `mlash_ui_tests sidebarStatusIsPermanentAndSharesTrayWording`：六个状态的 `line1/line2/accent` 逐条比对（含「内核运行中 · 未接管流量」与「内核已停止」必须不同、「TUN 未确认」）；八个视图里状态条均可见且文本非空；托盘 tooltip 第 2/3 行与侧栏两行逐字相等；点击回入口 0 且 anchor 为 Control；840×560 截图。
+- 新增 `banapig_ui_tests sidebarStatusIsPermanentAndSharesTrayWording`：六个状态的 `line1/line2/accent` 逐条比对（含「内核运行中 · 未接管流量」与「内核已停止」必须不同、「TUN 未确认」）；八个视图里状态条均可见且文本非空；托盘 tooltip 第 2/3 行与侧栏两行逐字相等；点击回入口 0 且 anchor 为 Control；840×560 截图。
 - 更新两处旧断言：`UiTests::trayAppearancePriorityAndResources` 与 `TunTests` 的 `statusTooltip` 调用补 `Settings()` 实参。
 - 完整 `ctest`：34 项中 33 通过、0 失败、`system_test_guard` 跳过，用时 116 秒。
 - 截图复核：840×560 下状态条两行、状态点、上分隔线与版本号共存，无横向溢出。

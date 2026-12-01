@@ -28,7 +28,7 @@
 #include <QSet>
 #include <QPainter>
 #include <QStyledItemDelegate>
-namespace mlash {
+namespace banapig {
 namespace {
 class EntryRowDelegate final : public QStyledItemDelegate {
 public:
@@ -39,14 +39,14 @@ public:
         const bool hovered=option.state.testFlag(QStyle::State_MouseOver);
         painter->fillRect(row,QColor(selected?UiTheme::Control:hovered?UiTheme::Hover:UiTheme::Surface));
         if (selected) {
-            painter->setPen(QPen(QColor(UiTheme::Brand),2,Qt::SolidLine,Qt::RoundCap));
+            painter->setPen(QPen(QColor(UiTheme::Brand),UiTheme::EmphasisStroke,Qt::SolidLine,Qt::RoundCap));
             painter->drawLine(row.left()+5,row.center().y()-5,row.left()+5,row.center().y()+5);
         }
         painter->setPen(QColor(UiTheme::Separator)); painter->drawLine(row.left()+48,row.bottom(),row.right()-12,row.bottom());
         const auto* list=qobject_cast<const QListWidget*>(option.widget);
         const auto glyph=list&&list->objectName()=="editableGroups"?UiIcons::Glyph::Layers:UiIcons::Glyph::Globe;
         const QRect emblem(row.left()+14,row.top()+(row.height()-24)/2,24,24);
-        painter->setPen(Qt::NoPen); painter->setBrush(QColor(selected?UiTheme::Surface:UiTheme::Control)); painter->drawRoundedRect(emblem,8,8);
+        painter->setPen(Qt::NoPen); painter->setBrush(QColor(selected?UiTheme::Surface:UiTheme::Control)); painter->drawRoundedRect(emblem,UiTheme::ControlRadius,UiTheme::ControlRadius);
         UiIcons::icon(glyph,UiTheme::Secondary).paint(painter,emblem.adjusted(5,5,-5,-5));
         const auto status=index.data(Qt::UserRole+1).toString();
         auto font=option.font; font.setWeight(QFont::DemiBold); painter->setFont(font); painter->setPen(QColor(UiTheme::Ink));
@@ -57,9 +57,9 @@ public:
         if (!status.isEmpty()) { painter->setPen(QColor(status=="已移除"?UiTheme::Error:UiTheme::Brand));
             painter->drawText(QRect(row.right()-94,row.top(),76,row.height()),Qt::AlignRight|Qt::AlignVCenter,status); }
         if (option.state.testFlag(QStyle::State_HasFocus) && list && list->property("keyboardFocus").toBool()) {
-            painter->setPen(QPen(QColor(UiTheme::Focus),1));
+            painter->setPen(QPen(QColor(UiTheme::Focus),UiTheme::EmphasisStroke));
             painter->setBrush(Qt::NoBrush);
-            painter->drawRoundedRect(row.adjusted(2,2,-2,-2),8,8);
+            painter->drawRoundedRect(row.adjusted(2,2,-2,-2),UiTheme::ControlRadius,UiTheme::ControlRadius);
         }
         painter->restore();
     }
@@ -286,7 +286,7 @@ void ProxyEditorDialog::previewRemoval() {
 void ProxyEditorDialog::edit(bool create) {
     if (!create&&!list()->currentItem()) return; const auto k=key(); const auto selected=create?QString():list()->currentItem()->data(Qt::UserRole).toString();
     auto* dialog=new TaskDialog(this); dialog->setAttribute(Qt::WA_DeleteOnClose); dialog->setObjectName("proxyEntryDialog"); dialog->setWindowTitle(create?"新增定义":"编辑定义"); dialog->resize(620,510); auto* layout=new QVBoxLayout(dialog); auto* name=new QLineEdit(selected); name->setMaxLength(256); name->setObjectName("proxyEntryName"); name->setReadOnly(!create); auto* form=new QFormLayout; form->addRow("名称",name); layout->addLayout(form);
-    auto* text=new QPlainTextEdit; text->setObjectName("proxyEntryYaml"); text->setPlainText(draft_.value(k).toObject().value(selected).toString(source_.value(k).toObject().value(selected).toString())); text->setPlaceholderText(k=="nodes"?"name: MyNode\ntype: socks5\nserver: example.com\nport: 1080":"name: MyGroup\ntype: select\nproxies: [DIRECT]"); auto* fields=new YamlFormEditor(k,text,dialog,name); layout->addWidget(fields,1); if (k=="groups") { QSet<QString> members{"DIRECT","REJECT","REJECT-DROP","PASS","COMPATIBLE"}; for (const auto* field:{"nodes","groups"}) { const auto original=source_.value(field).toObject(),changed=draft_.value(field).toObject(); const auto removed=draft_.value(QString::fromLatin1(field)=="nodes"?"remove_nodes":"remove_groups").toArray(); for (auto it=original.begin();it!=original.end();++it) if (!removed.contains(it.key())) members.insert(it.key()); for (auto it=changed.begin();it!=changed.end();++it) members.insert(it.key()); } members.remove(selected); auto choices=members.values(); choices.sort(); QStringList providers; for (const auto& value:source_.value("provider_names").toArray()) providers.append(value.toString()); fields->setReferenceOptions(choices,providers); }
+    auto* text=new QPlainTextEdit; text->setObjectName("proxyEntryYaml"); UiTheme::applyTextRole(text,UiTheme::TextRole::Code); text->setPlainText(draft_.value(k).toObject().value(selected).toString(source_.value(k).toObject().value(selected).toString())); text->setPlaceholderText(k=="nodes"?"name: MyNode\ntype: socks5\nserver: example.com\nport: 1080":"name: MyGroup\ntype: select\nproxies: [DIRECT]"); auto* fields=new YamlFormEditor(k,text,dialog,name); layout->addWidget(fields,1); if (k=="groups") { QSet<QString> members{"DIRECT","REJECT","REJECT-DROP","PASS","COMPATIBLE"}; for (const auto* field:{"nodes","groups"}) { const auto original=source_.value(field).toObject(),changed=draft_.value(field).toObject(); const auto removed=draft_.value(QString::fromLatin1(field)=="nodes"?"remove_nodes":"remove_groups").toArray(); for (auto it=original.begin();it!=original.end();++it) if (!removed.contains(it.key())) members.insert(it.key()); for (auto it=changed.begin();it!=changed.end();++it) members.insert(it.key()); } members.remove(selected); auto choices=members.values(); choices.sort(); QStringList providers; for (const auto& value:source_.value("provider_names").toArray()) providers.append(value.toString()); fields->setReferenceOptions(choices,providers); }
     const auto initial=text->toPlainText(); DialogDraftGuard::protect(dialog,[text,name,initial,selected,fields] { return text->toPlainText()!=initial || name->text()!=selected || fields->unapplied(); });
     layout->addWidget(contextNote("YAML 名称须与上方一致。","填写单个 mihomo YAML 定义，name 必须与上方一致。节点可能含凭据；只在编辑器内显示，不写日志。")); auto* note=new QLabel; note->setObjectName("proxyEntryFeedback"); note->setTextFormat(Qt::PlainText); note->setWordWrap(true); layout->addWidget(note); auto* actions=new QDialogButtonBox(QDialogButtonBox::Ok|QDialogButtonBox::Cancel); actions->button(QDialogButtonBox::Cancel)->setText("取消"); actions->button(QDialogButtonBox::Ok)->setText("保留到草稿"); actions->button(QDialogButtonBox::Ok)->setObjectName("acceptProxyEntry"); layout->addWidget(actions); connect(actions,&QDialogButtonBox::rejected,dialog,&QDialog::reject); auto* stage=actions->button(QDialogButtonBox::Ok); const auto updateStage=[fields,stage] { stage->setEnabled(fields->readyToStage()); }; connect(fields,&YamlFormEditor::activityChanged,dialog,updateStage); updateStage();
     connect(actions,&QDialogButtonBox::accepted,dialog,[this,dialog,name,text,note,k,create,fields] { if (!sourceCurrent()) { note->setText("运行状态或来源版本已变化，请返回重新打开；草稿仍保留。"); return; } if (!fields->readyToStage()) return; const auto n=name->text(); if (fields->identity()!=n) { note->setText("YAML中的name须与名称一致，请修正后加入草稿"); return; } if (n.trimmed()!=n||n.isEmpty()||text->toPlainText().toUtf8().size()>64*1024||(create&&(source_.value(k).toObject().contains(n)||draft_.value(k).toObject().contains(n)))) { note->setText("名称为空、已存在或定义超过64KiB，请修改"); return; } auto entries=draft_.value(k).toObject(); entries[n]=text->toPlainText(); change(k,entries); const auto removeKey=k=="nodes"?"remove_nodes":"remove_groups"; auto removed=draft_.value(removeKey).toArray(); for (int i=removed.size()-1;i>=0;--i) if (removed[i].toString()==n) removed.removeAt(i); change(removeKey,removed); refresh(); dialog->accept(); }); presentTaskDialog(dialog);

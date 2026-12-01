@@ -24,7 +24,7 @@
 #include <QUrl>
 #include <QVBoxLayout>
 
-namespace mlash {
+namespace banapig {
 namespace {
 // 页内导入框：窄宽度时用短提示，避免把「粘贴订阅地址」截成半句。
 class ProxyImportInput final : public QLineEdit {
@@ -52,7 +52,7 @@ ProxyProfilesPage::ProxyProfilesPage(AppController* controller, QWidget* parent)
     : QWidget(parent), controller_(controller) {
     setObjectName("proxyProfilesPage");
     auto* layout = new QVBoxLayout(this);
-    layout->setContentsMargins(UiTheme::Spacing2,UiTheme::Spacing3,UiTheme::Spacing2,UiTheme::Spacing4);
+    layout->setContentsMargins(0,0,0,0);
     layout->setSpacing(UiTheme::Spacing2);
 
     // 导入入口：URL 或本地 YAML。没有 .conf 选择，也没有粘贴框。
@@ -60,7 +60,7 @@ ProxyProfilesPage::ProxyProfilesPage(AppController* controller, QWidget* parent)
     quick->setObjectName("proxyProfileQuickImport");
     quick->setAttribute(Qt::WA_StyledBackground);
     auto* quickRow = new QHBoxLayout(quick);
-    quickRow->setContentsMargins(UiTheme::Spacing3,UiTheme::Spacing2,UiTheme::Spacing3,UiTheme::Spacing2);
+    quickRow->setContentsMargins(0,0,0,0);
     quickRow->setSpacing(UiTheme::Spacing2);
     auto* field = new QWidget(quick);
     field->setObjectName("proxyProfileImportField");
@@ -125,7 +125,7 @@ ProxyProfilesPage::ProxyProfilesPage(AppController* controller, QWidget* parent)
 
     auto* tools = new QHBoxLayout;
     tools->setSpacing(UiTheme::InlineGap2);
-    auto* heading = new QLabel(QStringLiteral("代理配置"),this);
+    auto* heading = new QLabel(QStringLiteral("已保存"),this);
     heading->setObjectName("proxyProfileCollectionHeading");
     tools->addWidget(heading);
     auto* count = new QLabel(this);
@@ -340,4 +340,4 @@ void ProxyProfilesPage::submitImport() {
     else controller_->importFile({},source.value);
 }
 
-} // namespace mlash
+} // namespace banapig

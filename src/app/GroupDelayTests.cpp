@@ -3,7 +3,7 @@
 #include <QNetworkReply>
 #include <QTimer>
 
-namespace mlash {
+namespace banapig {
 void GroupDelayTests::start(QString group,QStringList members,QString url) {
     cancel();
     members.removeAll(QString()); members.removeDuplicates();

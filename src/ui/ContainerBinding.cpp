@@ -2,12 +2,12 @@
 
 #include <QSet>
 
-namespace mlash::ui {
+namespace banapig::ui {
 namespace {
 
 // 绑定记录挂成动态属性，随控件生命周期自动失效。
 // 值是 QStringList：一个控件可以有「规范标识 + 旧键别名」两个标识。
-constexpr const char* kBindingProperty = "mlashContainerId";
+constexpr const char* kBindingProperty = "banapigContainerId";
 
 QStringList boundValues(const QObject* widget) {
     if (!widget) return {};
@@ -61,4 +61,4 @@ QStringList boundContainerIds(QObject* root) {
     return ids;
 }
 
-} // namespace mlash::ui
+} // namespace banapig::ui

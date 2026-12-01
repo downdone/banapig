@@ -4,7 +4,7 @@
 #include <QHostAddress>
 #include <QByteArrayView>
 
-namespace mlash {
+namespace banapig {
 struct WireGuardPrefix {
     QHostAddress address;
     int length = 0;

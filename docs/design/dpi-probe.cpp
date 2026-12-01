@@ -115,7 +115,7 @@ static void probeFonts() {
         label.setFont(f);
         label.setWordWrap(false);
         label.setStyleSheet(QStringLiteral("background:#ffffff;color:#000000;padding:0;border:none;"));
-        label.setText(QStringLiteral("Mlash 字体探针 Ag 123"));
+        label.setText(QStringLiteral("Banapig 字体探针 Ag 123"));
         label.resize(420, 80);
         const QImage img = grabWidget(&label);
         const QRect ink = inkBoundsOnWhite(img);
@@ -287,7 +287,7 @@ static void probePixelFont() {
     o["badge_text_share_of_18dip"] = QString::number(double(box.height()) / 72.0, 'f', 3);
     g_root["pixel_font"] = o;
 }
-// QSS 1px border versus mlash::UiHairline::bottom over a stack of rows.
+// QSS 1px border versus banapig::UiHairline::bottom over a stack of rows.
 class HairlineStrip final : public QWidget {
 public:
     explicit HairlineStrip(bool useHairline) : useHairline_(useHairline) { setAttribute(Qt::WA_StyledBackground, true); }
@@ -297,7 +297,7 @@ protected:
         p.fillRect(rect(), QColor("#ffffff"));
         for (int i = 0; i < rows_; ++i) {
             const QRect row(0, i * rowH_, width(), rowH_);
-            if (useHairline_) mlash::UiHairline::bottom(&p, row, 0, QColor("#000000"));
+            if (useHairline_) banapig::UiHairline::bottom(&p, row, 0, QColor("#000000"));
             else p.fillRect(QRectF(0, row.bottom(), width(), 1.0), QColor("#000000"));
         }
     }
@@ -349,7 +349,7 @@ static void probeBorders() {
     o["qss_border_partial_rows"] = qssPartial;
     o["qss_scan_dpr"] = qssImg.devicePixelRatio();
 
-    // (2) mlash::UiHairline::bottom, same stack geometry.
+    // (2) banapig::UiHairline::bottom, same stack geometry.
     HairlineStrip strip(true);
     strip.resize(60, 13 * 8);
     const QImage hairImg = grabWidget(&strip);
@@ -405,7 +405,7 @@ static void probeMenus() {
         auto* withIcon = menu.addAction(QStringLiteral("节点 · 香港 01"));
         withIcon->setIcon(makeIcon({1.0, 1.25, 1.5, 2.0}));
         menu.addSeparator();
-        menu.addAction(QStringLiteral("退出 Mlash"));
+        menu.addAction(QStringLiteral("退出 Banapig"));
         menu.popup(p);
         QCoreApplication::processEvents();
         QJsonObject o;
@@ -430,7 +430,7 @@ int main(int argc, char** argv) {
 
     const QString mode = argc > 1 ? QString::fromLatin1(argv[1]) : QStringLiteral("measure");
     if (mode == QStringLiteral("geom-save") || mode == QStringLiteral("geom-restore")) {
-        const QString path = QDir::tempPath() + "/mlash_dpi_geometry.bin";
+        const QString path = QDir::tempPath() + "/banapig_dpi_geometry.bin";
         QWidget w;
         w.resize(400, 300);
         if (mode == QStringLiteral("geom-save")) {

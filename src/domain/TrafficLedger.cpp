@@ -6,7 +6,7 @@
 #include <cmath>
 #include <cstddef>
 
-namespace mlash {
+namespace banapig {
 namespace {
 
 constexpr const char* kUnknownField = "流量账本包含未知字段";
@@ -204,4 +204,4 @@ Result TrafficLedger::valid() const {
     return {};
 }
 
-} // namespace mlash
+} // namespace banapig

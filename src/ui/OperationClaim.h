@@ -3,7 +3,7 @@
 #include <functional>
 #include "domain/Types.h"
 
-namespace mlash {
+namespace banapig {
 // CONTRACT owner=ui layer=ui
 // invariant: 对话框只兑现自己提交时记下的 OperationId；未 arm 或上下文已销毁时一律不兑现
 // forbidden: 未 arm 时兑现任何结果；上下文销毁后兑现；跨对话框共享 claim

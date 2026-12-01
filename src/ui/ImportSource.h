@@ -1,7 +1,7 @@
 #pragma once
 #include <QString>
 
-namespace mlash {
+namespace banapig {
 
 // 快速导入输入的分类结果：空表示无法识别。
 struct ImportSource {
@@ -14,4 +14,4 @@ struct ImportSource {
 ImportSource classifyImport(const QString& input);
 bool isNodeImport(const QString& value);
 
-} // namespace mlash
+} // namespace banapig

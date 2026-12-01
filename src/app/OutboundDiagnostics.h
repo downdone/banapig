@@ -2,7 +2,7 @@
 #include "profile/SubscriptionDownloader.h"
 #include "ServiceDiagnostics.h"
 #include <QMap>
-namespace mlash {
+namespace banapig {
 class OutboundDiagnostics final : public QObject {
     Q_OBJECT
 public:

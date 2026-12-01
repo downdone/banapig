@@ -3,11 +3,15 @@
 #include "app/AppController.h"
 #include "TaskDialog.h"
 #include "MainWindow.h"
+#include "NavigationItem.h"
+#include "NavigationButton.h"
 #include "diagnostics/StartupProbe.h"
 #include "ContainerBinding.h"
 #include "ContainerIds.h"
 #include "BrandSignature.h"
 #include "WindowChrome.h"
+#include "WindowControls.h"
+#include "WindowOutline.h"
 #include "ElidedLabel.h"
 #include "ConnectionOptions.h"
 #include "StatusSentence.h"
@@ -82,7 +86,7 @@
 #include <functional>
 #include <algorithm>
 
-namespace mlash {
+namespace banapig {
 using namespace WindowParts;
 using ui::bindContainer;
 namespace {
@@ -93,39 +97,14 @@ class SidebarNavigationDelegate final : public QStyledItemDelegate {
 public:
     using QStyledItemDelegate::QStyledItemDelegate;
     void paint(QPainter* painter,const QStyleOptionViewItem& option,const QModelIndex& index) const override {
-        const auto kind=navKindOfView(index.data(Qt::UserRole).toInt());
-        // 一义一色：导航选中/徽标只用品牌强调色，不再用 Success/Warning 表达"类别"。
-        const QColor tint(UiTheme::Brand);
         const bool active=index.data(ActiveNavigationRole).toBool();
+        const auto kind=navKindOfView(index.data(Qt::UserRole).toInt());
         const bool collapsed=option.widget&&option.widget->property("collapsedSidebar").toBool();
-        const bool focus=option.state.testFlag(QStyle::State_HasFocus) && option.widget &&
+        const bool focus=option.state.testFlag(QStyle::State_HasFocus)&&option.widget&&
             option.widget->property("keyboardFocus").toBool();
-        painter->save();
-        painter->setRenderHint(QPainter::Antialiasing);
-        painter->setPen(focus?QPen(QColor(UiTheme::Focus)):QPen(Qt::NoPen));
-        // 未选中项不画画布：侧栏底色本身就是静止态，只有 hover / 选中才叠加填充。
-        const QBrush fill = active?QBrush(QColor(UiTheme::Selection))
-            : option.state.testFlag(QStyle::State_MouseOver)?QBrush(QColor(UiTheme::Hover)):QBrush(Qt::NoBrush);
-        painter->setBrush(fill);
-        const auto bounds=option.rect;
-        if (fill.style()!=Qt::NoBrush) painter->drawRoundedRect(QRectF(bounds).adjusted(.5,.5,-.5,-.5),8,8);
-        const int badgeSize=UiTheme::SidebarBadge;
-        const int glyphSize=design::ShadowrocketStyle::icons.nav;
-        const int badgeX=bounds.left()+(collapsed?(bounds.width()-badgeSize)/2:UiTheme::Spacing2);
-        const QRect badge(badgeX,bounds.top()+(bounds.height()-badgeSize)/2,badgeSize,badgeSize);
-        painter->setPen(Qt::NoPen);
-        painter->setBrush(tint);
-        painter->drawEllipse(badge);
-        const int glyphInset=(badgeSize-glyphSize)/2;
-        UiIcons::icon(navigationGlyph(kind),UiTheme::OnPrimary).paint(painter,badge.adjusted(glyphInset,glyphInset,-glyphInset,-glyphInset));
-        if (!collapsed) {
-            painter->setFont(UiTheme::navigationFont(active));
-            // 选中态统一：Selection 底 + Brand 文字；不再按页面类别换文字色。
-            painter->setPen(active?QColor(UiTheme::Brand):QColor(UiTheme::Ink));
-            const int textLeft=badgeX+badgeSize+UiTheme::InlineGap1;
-            painter->drawText(bounds.adjusted(textLeft,0,-UiTheme::Spacing2,0),Qt::AlignLeft | Qt::AlignVCenter,index.data().toString());
-        }
-        painter->restore();
+        paintNavigationItem(*painter,option.rect,index.data().toString(),
+            UiIcons::tile(navigationGlyph(kind)),
+            NavigationItemState{active,option.state.testFlag(QStyle::State_MouseOver),focus,collapsed,true});
     }
 };
 }
@@ -175,12 +154,13 @@ void MainWindow::updateSidebar() {
     // 折叠态宽度只有图标列：组标题留空但保留行高，避免裁字或让下方行位置跳动。
     // 标题文字（代理工作区 / 隧道工作区）由 updateWorkspaceNavigation 统一写入。
     const int groupTitleHeight=QFontMetrics(UiTheme::rowCaptionFont(UiTheme::bodyFont())).height();
-    if (workspaceGroupTitle_) workspaceGroupTitle_->setFixedHeight(groupTitleHeight);
+    if (workspaceGroupTitle_) workspaceGroupTitle_->hide();
+    Q_UNUSED(groupTitleHeight)
     const QString label=sidebarCollapsed_?QStringLiteral("展开导航"):QStringLiteral("收起导航");
     toggle->setAccessibleName(label);
     toggle->setToolTip(label);
     settingsNav_->setToolButtonStyle(sidebarCollapsed_?Qt::ToolButtonIconOnly:Qt::ToolButtonTextBesideIcon);
-    settingsNav_->setFixedWidth(sidebarCollapsed_?UiTheme::SidebarItemHeight:desired-horizontalInset-sidebarControlOffset);
+    settingsNav_->setFixedWidth(desired-horizontalInset);
     resizeWorkspaceNavigation();
     if (widthChanged && centralWidget()) {
         centralWidget()->layout()->activate();
@@ -195,7 +175,7 @@ MainWindow::MainWindow(AppController* controller, QWidget* parent) : QMainWindow
     WidgetStyle::install();
     startupProbeMark("after_widgetstyle");
     UiTheme::setPreferences(controller_->settings().appearance,controller_->settings().textScale);
-    setWindowTitle("Mlash"); setWindowIcon(TrayController::icon());
+    setWindowTitle("Banapig"); setWindowIcon(TrayController::icon());
     startupProbeMark("after_icon");
     resize(design::ShadowrocketStyle::fullSidebarWindowWidth,720);
     setMinimumSize(design::ShadowrocketStyle::minimumSidebarWindowWidth,560);
@@ -205,7 +185,7 @@ MainWindow::MainWindow(AppController* controller, QWidget* parent) : QMainWindow
     startupProbeMark("ctor_start");
     central->setObjectName("mainSurface"); central->setAttribute(Qt::WA_StyledBackground, true);
     layout->setContentsMargins(0,0,0,0); layout->setSpacing(0);
-    auto* sidebar = new QWidget; sidebar->setObjectName("sidebar"); sidebar->setFixedWidth(UiTheme::SidebarWidth); sidebar->setAttribute(Qt::WA_StyledBackground); auto* sideLayout = new QVBoxLayout(sidebar); sideLayout->setContentsMargins(design::ShadowrocketStyle::geometry.sidebarInset,design::ShadowrocketStyle::geometry.sidebarInset,design::ShadowrocketStyle::geometry.sidebarInset,design::ShadowrocketStyle::geometry.sidebarInset); sideLayout->setSpacing(design::ShadowrocketStyle::geometry.sidebarGap);
+    auto* sidebar = new QWidget; sidebar->setObjectName("sidebar"); sidebar->setFixedWidth(UiTheme::SidebarWidth); sidebar->setAttribute(Qt::WA_StyledBackground); auto* sideLayout = new QVBoxLayout(sidebar); sideLayout->setContentsMargins(design::ShadowrocketStyle::geometry.sidebarInset,design::ShadowrocketStyle::opticalSpacing.compact,design::ShadowrocketStyle::geometry.sidebarInset,design::ShadowrocketStyle::geometry.sidebarInset); sideLayout->setSpacing(design::ShadowrocketStyle::geometry.sidebarGap);
     auto* brandHeader=new QWidget(sidebar); brandHeader->setObjectName("sidebarBrandHeader");
     auto* brandLayout=new QHBoxLayout(brandHeader); brandLayout->setContentsMargins(0,0,0,0); brandLayout->setSpacing(UiTheme::InlineGap1);
     brandLayout->addWidget(makeBrandSignature(brandHeader,28,"sidebarBrand"),1);
@@ -214,6 +194,8 @@ MainWindow::MainWindow(AppController* controller, QWidget* parent) : QMainWindow
     toggleSidebar->setFixedSize(UiTheme::MinimumTarget,UiTheme::MinimumTarget); toggleSidebar->setIconSize(QSize(design::ShadowrocketStyle::icons.body,design::ShadowrocketStyle::icons.body));
     toggleSidebar->setFocusPolicy(Qt::StrongFocus);
     brandLayout->addWidget(toggleSidebar,0,Qt::AlignVCenter);
+    brandHeader->setProperty("windowDragRegion",true); brandHeader->installEventFilter(this);
+    for (auto* label:brandHeader->findChildren<QLabel*>()) { label->setProperty("windowDragRegion",true); label->installEventFilter(this); }
     sideLayout->addWidget(brandHeader); sideLayout->addSpacing(UiTheme::InlineGap1);
     navigation_ = new QListWidget(sidebar); navigation_->setVerticalScrollMode(QAbstractItemView::ScrollPerPixel); navigation_->setObjectName("navigation");
     // 设置保留左下角齿轮入口（用户 2026-11-27 决定），一级列表只放「总览」。
@@ -238,15 +220,15 @@ MainWindow::MainWindow(AppController* controller, QWidget* parent) : QMainWindow
     sideLayout->addWidget(navigation_);
     sideLayout->addWidget(workspaceNavigation());
     sideLayout->addStretch(1);
-    auto* divider=new QFrame(sidebar); divider->setObjectName("sidebarDivider"); divider->setFixedHeight(UiTheme::SpacingLineTight); sideLayout->addWidget(divider); sideLayout->addSpacing(UiTheme::InlineGap1);
-    settingsNav_=new QToolButton(sidebar); settingsNav_->setObjectName("sidebarSettings"); settingsNav_->setText("设置");
+    auto* divider=new QFrame(sidebar); divider->setObjectName("sidebarDivider"); divider->setFixedHeight(UiTheme::SpacingLineTight); sideLayout->addWidget(divider); divider->hide(); sideLayout->addSpacing(UiTheme::InlineGap1);
+    settingsNav_=new NavigationButton(sidebar); settingsNav_->setObjectName("sidebarSettings"); settingsNav_->setText("设置");
     settingsNav_->setIconSize(QSize(design::ShadowrocketStyle::icons.body,design::ShadowrocketStyle::icons.body)); settingsNav_->setToolButtonStyle(Qt::ToolButtonIconOnly); settingsNav_->setCheckable(true);
-    settingsNav_->setFixedSize(UiTheme::SidebarItemHeight,UiTheme::SidebarItemHeight);
+    settingsNav_->setFixedSize(UiTheme::RowStandard,UiTheme::RowStandard);
     settingsNav_->setFocusPolicy(Qt::StrongFocus);
     settingsNav_->setAccessibleName("设置"); settingsNav_->setCursor(Qt::PointingHandCursor);
     settingsNav_->setToolTip("设置");
     auto* settingsLayout=new QHBoxLayout;
-    settingsLayout->setContentsMargins(sidebarControlOffset,0,0,0);
+    settingsLayout->setContentsMargins(0,0,0,0);
     settingsLayout->addWidget(settingsNav_,0,Qt::AlignLeft);
     sideLayout->addLayout(settingsLayout);
     connect(toggleSidebar,&QToolButton::clicked,this,[this] {
@@ -304,13 +286,12 @@ MainWindow::MainWindow(AppController* controller, QWidget* parent) : QMainWindow
         case ViewIds::ProxyTests: slot=proxyTestsPage_=new ProxyTestsPage(controller_); break;
         case ViewIds::ProxyLogs: slot=proxyLogsPage_=new ProxyLogsPage(controller_); break;
         case ViewIds::TunnelPeers: {
-            // Peer 表由隧道页创建、随路由迁入本页（运行页与 Peer 页共用同一份表）。
-            auto* peers=new TunnelPeersPage;
-            auto* peersLayout=new QVBoxLayout(peers);
-            peersLayout->setContentsMargins(0,0,0,0);
-            peersLayout->setSpacing(UiTheme::PanelGap);
-            auto* peersTitle=new QLabel("Peer"); peersTitle->setObjectName("sectionTitle");
-            peersLayout->addWidget(peersTitle);
+            // Peer 为运行页进入的二级诊断；表首次接入后固定留在本页。
+            auto* peers=new TunnelPeersPage(controller_);
+            connect(peers,&TunnelPeersPage::runPageRequested,this,[this] {
+                navigate(workspaceRoute(WorkspaceArea::Tunnel,WorkspacePage::Run));
+                if (auto* entry=findChild<QPushButton*>("workspaceTunnelInspectPeers")) entry->setFocus(Qt::OtherFocusReason);
+            });
             slot=peers; break;
         }
         case ViewIds::TunnelProfiles: slot=tunnelProfilesPage(); break;
@@ -333,9 +314,14 @@ MainWindow::MainWindow(AppController* controller, QWidget* parent) : QMainWindow
     startupProbeMark("after_tunnel");
     websitePage_=proxyTestsPage_->tests();
     connect(websitePage_,&WebsiteTestsPage::pageRequested,this,[this](int page) {
-        if (page==1) openProfileSetup();
+        if (page==0) navigate(workspaceRoute(WorkspaceArea::Proxy,WorkspacePage::Run));
+        else if (page==1) openProfileSetup();
         else setPage(page);
     });
+    for (auto area : {WorkspaceArea::Proxy, WorkspaceArea::Tunnel})
+        connect(logPanelFor(area), &LogPanel::runPageRequested, this, [this,area] {
+            navigate(workspaceRoute(area,WorkspacePage::Run));
+        });
     connect(websitePage_,&WebsiteTestsPage::diagnosticsRequested,this,&MainWindow::showOutboundDiagnostics);
     connect(proxyConnectionsPage_,&ProxyConnectionsPage::detailsRequested,this,&MainWindow::connectionDetails);
     connect(proxyConnectionsPage_,&ProxyConnectionsPage::logRequested,this,[this] { navigate(Route{ViewIds::ProxyLogs,kNoCategory,HomeAnchor::Control,-1,WorkspaceArea::Proxy}); });
@@ -348,7 +334,7 @@ MainWindow::MainWindow(AppController* controller, QWidget* parent) : QMainWindow
     auto* topbar = new QWidget(content); topbar->setObjectName("topbar"); topbar->setFixedHeight(UiTheme::TopbarHeight);
     chromeDragArea_=topbar; topbar->installEventFilter(this);
     auto* topbarLayout = new QHBoxLayout(topbar); topbarLayout->setContentsMargins(design::ShadowrocketStyle::geometry.topbarHorizontalInset,0,design::ShadowrocketStyle::geometry.topbarHorizontalInset,0); topbarLayout->setSpacing(0);
-    topbarTitle_ = new QLabel; topbarTitle_->setObjectName("topbarTitle"); topbarTitle_->setTextFormat(Qt::PlainText); topbarTitle_->setAlignment(Qt::AlignLeft | Qt::AlignVCenter);
+    topbarTitle_ = new QLabel; topbarTitle_->setObjectName("topbarTitle"); UiTheme::applyTextRole(topbarTitle_,UiTheme::TextRole::PageTitle); topbarTitle_->setTextFormat(Qt::PlainText); topbarTitle_->setAlignment(Qt::AlignLeft | Qt::AlignVCenter);
     topbarTitle_->installEventFilter(this);
     topbarLayout->addWidget(topbarTitle_,1);
     // Retain readback labels for diagnostics without duplicating visible status.
@@ -362,21 +348,8 @@ MainWindow::MainWindow(AppController* controller, QWidget* parent) : QMainWindow
     topbarLayout->addWidget(trailingSlot);
     auto* addButton=new QToolButton; addButton->setObjectName("toolbarAdd"); addButton->setProperty("prototypeIcon",true); addButton->setIcon(UiIcons::icon(UiIcons::Glyph::Plus,UiTheme::Brand)); addButton->setIconSize(QSize(design::ShadowrocketStyle::icons.large,design::ShadowrocketStyle::icons.large)); addButton->setFixedSize(UiTheme::MinimumTarget,UiTheme::MinimumTarget); addButton->setToolTip("添加配置"); trailingLayout->addStretch(); trailingLayout->addWidget(addButton);
     connect(addButton,&QToolButton::clicked,this,&MainWindow::addUrl);
-    const auto chromeButton=[this,trailingLayout](const QString& label,const QString& name,const QString& hint) {
-        auto* control=new QToolButton(this); control->setObjectName(name); control->setProperty("windowChromeButton",true);
-        control->setText(label); control->setToolTip(hint);
-        // 符号按钮的文字是 "−/□/×"，读屏需要描述性名字（H3）。
-        control->setAccessibleName(hint);
-        control->setFixedSize(UiTheme::MinimumTarget,UiTheme::MinimumTarget);
-        control->setFocusPolicy(Qt::StrongFocus); trailingLayout->addWidget(control); return control;
-    };
-    auto* minimize=chromeButton(QStringLiteral("−"),"windowMinimize","最小化");
-    auto* maximize=chromeButton(QStringLiteral("□"),"windowMaximize","最大化或还原");
-    auto* closeControl=chromeButton(QStringLiteral("×"),"windowClose","关闭窗口");
-    closeControl->setProperty("destructiveChrome",true);
-    connect(minimize,&QToolButton::clicked,this,&QWidget::showMinimized);
-    connect(maximize,&QToolButton::clicked,this,[this] { isMaximized()?showNormal():showMaximized(); });
-    connect(closeControl,&QToolButton::clicked,this,&QWidget::close);
+    trailingLayout->addSpacing(UiTheme::Spacing4);
+    chromeControls_=new WindowControls(this,trailingSlot); trailingLayout->addWidget(chromeControls_);
     contentLayout->addWidget(topbar);
     contentStack_=new QStackedWidget(content); contentStack_->setObjectName("contentHost"); contentStack_->addWidget(pages_); contentLayout->addWidget(contentStack_,1);
     layout->addWidget(content, 1); setCentralWidget(central);
@@ -510,6 +483,9 @@ MainWindow::MainWindow(AppController* controller, QWidget* parent) : QMainWindow
         if (proxyLogsPage_) proxyLogsPage_->panel()->refresh();
         if (tunnelLogsPage_) tunnelLogsPage_->panel()->refresh();
     });
+#ifdef Q_OS_WIN
+    new WindowOutline(this);
+#endif
     applyWindowChrome();
     applyAppearance();
     connect(UiTheme::notifier(),&UiTheme::AppearanceNotifier::changed,this,&MainWindow::applyAppearance);
@@ -545,7 +521,7 @@ void MainWindow::applyAppearance() {
     if (auto* toggle=findChild<QToolButton*>("toggleSidebar")) toggle->setIcon(UiIcons::icon(UiIcons::Glyph::Sidebar));
     updateSidebar();
     navigation_->viewport()->update();
-    settingsNav_->setIcon(UiIcons::icon(UiIcons::Glyph::Settings,settingsNav_->isChecked()?UiTheme::Brand:UiTheme::Secondary));
+    settingsNav_->setIcon(UiIcons::tile(UiIcons::Glyph::Settings));
     using G=UiIcons::Glyph;
     // QToolButton 保存 QIcon 值副本：DPR 变化后必须重设，否则一直画旧档位。
     if (auto* button=findChild<QToolButton*>("toolbarAdd")) button->setIcon(UiIcons::icon(G::Plus,UiTheme::Brand));

@@ -4,7 +4,7 @@
 #include <QList>
 #include <functional>
 class QTabBar; class QStackedWidget; class QLabel; class QPushButton; class QDialog; class QHBoxLayout; class QShortcut;
-namespace mlash {
+namespace banapig {
 // 滚动所有权契约（P4.1）：编辑器自管滚动必须在构造时显式声明，任务工作区不再外包
 // 一层 taskScroll；未声明的编辑器由工作区提供唯一外层滚动源。禁止“外层滚动 + 编辑器
 // 内部再滚动”的双源，也禁止用 240/360/112/130 之类的固定像素上限代替可用高度。

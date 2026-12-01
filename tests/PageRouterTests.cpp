@@ -6,7 +6,7 @@ class PageRouterTests final : public QObject {
     Q_OBJECT
 private slots:
     void enterLeaveAndRestore() {
-        using namespace mlash;
+        using namespace banapig;
         struct Counter final : PageLifecycle {
             int enters = 0, leaves = 0, restores = 0;
             Route last;
@@ -40,7 +40,7 @@ private slots:
     }
 
     void destroyedPageIsNotCalled() {
-        using namespace mlash;
+        using namespace banapig;
         PageRouter router;
         auto* page = new PageLifecycle;
         router.registerPage(ViewIds::Home, page);

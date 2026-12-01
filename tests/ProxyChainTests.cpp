@@ -19,7 +19,7 @@
 #include "platform/GlobalHotkeys.h"
 #include "profile/WebDavClient.h"
 #include "profile/SubscriptionDownloader.h"
-using namespace mlash;
+using namespace banapig;
 class ChainPlatform final:public PlatformServices {
 public:
     bool failSeal=false; int writes=0;
@@ -40,7 +40,7 @@ public:
 class ProxyChainTests final:public QObject {
     Q_OBJECT
     QByteArray source(int a=1080,int b=1081) const { return QString("proxies: [{name: A, type: http, server: 127.0.0.1, port: %1}, {name: B, type: http, server: 127.0.0.1, port: %2}]\nproxy-groups: [{name: Test, type: select, proxies: [A, B]}]\nrules: [\"MATCH,Test\"]\n").arg(a).arg(b).toUtf8(); }
-    Settings settings() const { static const int port=isolatedListenerPort(); Settings s; s.mixedPort=port; s.startCore=false; s.corePath=QString(MLASH_SOURCE_DIR)+"/cores/mihomo.exe"; return s; }
+    Settings settings() const { static const int port=isolatedListenerPort(); Settings s; s.mixedPort=port; s.startCore=false; s.corePath=QString(BANAPIG_SOURCE_DIR)+"/cores/mihomo.exe"; return s; }
 private slots:
     void initTestCase() { WidgetStyle::install(); UiTheme::install(); }
     void flowPreviewDirectionAndDraftInheritance() {
@@ -53,7 +53,7 @@ private slots:
         QVERIFY(!chainPreview("A",source,{{"C","A"}},nodes,targets).ok); QVERIFY(!chainPreview("A",source,{{"A","Missing"}},nodes,targets).ok);
     }
     void inheritedFlowSurvivesSavedOverrideAndReset() {
-        QTemporaryDir data; auto platform=std::make_shared<ChainPlatform>(); ProfileStore store(data.path(),platform); QVERIFY(store.load().result.ok); Profile p; p.id=newId(); p.name="Flow"; p.sourceType="file"; p.proxyEdits={{"dialers",QJsonObject{{"A",""}}}}; auto inherited=source(); inherited.replace("name: A, type: http","name: A, dialer-proxy: B, type: http"); const auto prepared=store.prepare(p,inherited,settings(),19090,QString(64,'a')); QVERIFY(prepared.result.ok); QVERIFY(store.save(settings(),{prepared.profile}).ok); AppController controller(data.path(),true,nullptr,platform); QSignalSpy init(&controller,&AppController::initialized),finished(&controller,&AppController::operationFinished); controller.initialize(); QTRY_COMPARE(init.size(),1); QPointer<ProxyChainDialog> dialog=new ProxyChainDialog(&controller,p.id); dialog->show(); QTRY_COMPARE(dialog->findChild<QListWidget*>("chainNodes")->count(),2); auto* preview=dialog->findChild<QLabel*>("chainFlowPreview"); QCOMPARE(preview->text(),QString("应用 → A → 目标")); dialog->findChild<QPushButton*>("resetProxyDialers")->click(); QCOMPARE(preview->text(),QString("应用 → B → A → 目标")); const auto output=qEnvironmentVariable("MLASH_UI_SCREENSHOTS"); if (!output.isEmpty()) { QVERIFY(QDir().mkpath(output)); QCoreApplication::processEvents(); QVERIFY(dialog->grab().save(output+"/chain-source-preview.png")); } dialog->reject(); QTRY_VERIFY(dialog.isNull()); QCOMPARE(finished.size(),0); QCOMPARE(platform->writes,0);
+        QTemporaryDir data; auto platform=std::make_shared<ChainPlatform>(); ProfileStore store(data.path(),platform); QVERIFY(store.load().result.ok); Profile p; p.id=newId(); p.name="Flow"; p.sourceType="file"; p.proxyEdits={{"dialers",QJsonObject{{"A",""}}}}; auto inherited=source(); inherited.replace("name: A, type: http","name: A, dialer-proxy: B, type: http"); const auto prepared=store.prepare(p,inherited,settings(),19090,QString(64,'a')); QVERIFY(prepared.result.ok); QVERIFY(store.save(settings(),{prepared.profile}).ok); AppController controller(data.path(),true,nullptr,platform); QSignalSpy init(&controller,&AppController::initialized),finished(&controller,&AppController::operationFinished); controller.initialize(); QTRY_COMPARE(init.size(),1); QPointer<ProxyChainDialog> dialog=new ProxyChainDialog(&controller,p.id); dialog->show(); QTRY_COMPARE(dialog->findChild<QListWidget*>("chainNodes")->count(),2); auto* preview=dialog->findChild<QLabel*>("chainFlowPreview"); QCOMPARE(preview->text(),QString("应用 → A → 目标")); dialog->findChild<QPushButton*>("resetProxyDialers")->click(); QCOMPARE(preview->text(),QString("应用 → B → A → 目标")); const auto output=qEnvironmentVariable("BANAPIG_UI_SCREENSHOTS"); if (!output.isEmpty()) { QVERIFY(QDir().mkpath(output)); QCoreApplication::processEvents(); QVERIFY(dialog->grab().save(output+"/chain-source-preview.png")); } dialog->reject(); QTRY_VERIFY(dialog.isNull()); QCOMPARE(finished.size(),0); QCOMPARE(platform->writes,0);
     }
     void graphAndInheritedChains() {
         Profile p; auto build=[&](const QByteArray& bytes) { return ConfigBuilder::buildProfile(bytes,settings(),19090,QString(64,'a'),p); };

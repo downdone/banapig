@@ -15,7 +15,7 @@
 #include <QJsonParseError>
 #include <utility>
 
-namespace mlash {
+namespace banapig {
 namespace {
 
 constexpr const char* kLedgerFileName = "traffic-ledger.json";
@@ -182,4 +182,4 @@ Result TrafficLedgerStore::reset(const QDateTime& now) {
     return {};
 }
 
-} // namespace mlash
+} // namespace banapig

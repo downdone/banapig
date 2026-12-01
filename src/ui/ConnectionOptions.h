@@ -1,12 +1,12 @@
 #pragma once
 #include "domain/Types.h"
-namespace mlash { class AppController; }
+namespace banapig { class AppController; }
 #include <QWidget>
 #include <QSortFilterProxyModel>
 #include <QTimer>
 #include <QVector>
 class QTableView; class QLineEdit; class QToolButton; class QLabel; class QAction; class QCheckBox;
-namespace mlash {
+namespace banapig {
 class ConnectionColumnsPopup;
 class ConnectionOptions final : public QWidget {
     Q_OBJECT
@@ -37,7 +37,7 @@ private:
     QVector<QCheckBox*> columnChecks_;
     QMap<int,int> widths_;
     QTimer debounce_;
-    bool applying_=true,custom_=false,dirty_=false;
+    bool applying_=true,custom_=false,dirty_=false,saveFailed_=false;
     QString searchError_;
 };
 }

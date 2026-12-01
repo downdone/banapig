@@ -1,11 +1,14 @@
 #pragma once
 #include "domain/Types.h"
-namespace mlash { class AppController; }
+namespace banapig { class AppController; }
 #include <QSystemTrayIcon>
 #include <QMenu>
+#include <QElapsedTimer>
+#include <QTimer>
+#include <QPointer>
 #include "Route.h"
 
-namespace mlash {
+namespace banapig {
 class TrayController : public QObject {
     Q_OBJECT
 public:
@@ -38,6 +41,7 @@ private:
     bool available_;
     QString visualKey_;
     QTimer clickTimer_;
+    QElapsedTimer doubleClick_;
     QTimer groupDwell_;
     QPointer<QMenu> activeGroupMenu_;
     bool autoTestGroups_ = true;

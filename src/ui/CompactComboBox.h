@@ -7,7 +7,7 @@
 #include <QStylePainter>
 #include <QStyleOptionComboBox>
 
-namespace mlash {
+namespace banapig {
 // Shared rule: a compact selector must not change value from a wheel gesture that was
 // only passing over it while scrolling the surrounding list. Focus or an open popup
 // keeps the usual behaviour.
@@ -30,7 +30,7 @@ protected:
             label.drawComplexControl(QStyle::CC_ComboBox,option); label.drawControl(QStyle::CE_ComboBoxLabel,option);
         } else QComboBox::paintEvent(event);
         QPainter painter(this); painter.setRenderHint(QPainter::Antialiasing);
-        painter.setPen(QPen(isEnabled()?QColor(UiTheme::Secondary):QColor(UiTheme::Disabled),1.2,Qt::SolidLine,Qt::RoundCap,Qt::RoundJoin));
+        painter.setPen(QPen(isEnabled()?QColor(UiTheme::Secondary):QColor(UiTheme::Disabled),UiTheme::IconStroke,Qt::SolidLine,Qt::RoundCap,Qt::RoundJoin));
         const qreal x=width()-12,y=height()/2.0;
         painter.drawLine(QPointF(x-3,y-1),QPointF(x,y+2)); painter.drawLine(QPointF(x,y+2),QPointF(x+3,y-1));
     }

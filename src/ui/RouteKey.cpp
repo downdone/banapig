@@ -2,7 +2,7 @@
 
 #include "ViewIds.h"
 
-namespace mlash {
+namespace banapig {
 namespace {
 
 // routeKey 的语法：`<section>[:<sub>]`。
@@ -156,4 +156,4 @@ std::optional<Route> routeFromKey(QStringView key) {
     return std::nullopt;
 }
 
-} // namespace mlash
+} // namespace banapig

@@ -5,7 +5,7 @@
 #include <atomic>
 #include <memory>
 
-namespace mlash {
+namespace banapig {
 class Diagnostics : public QObject {
     Q_OBJECT
 public:
@@ -20,7 +20,7 @@ public:
     struct Snapshot { QStringList lines, secrets; };
     Snapshot snapshot() const { return {lines_, secrets_}; }
     static QString levelOf(const QString& line);
-    void clearView();
+    void clearView(const QStringList& sources = {});
 signals:
     void lineAdded(const QString& line);
     void viewCleared();

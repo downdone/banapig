@@ -3,7 +3,7 @@
 #include "app/AppController.h"
 #include "domain/LinkState.h"
 
-namespace mlash {
+namespace banapig {
 
 bool tunnelHoldsResources(const AppController& controller) {
     const auto link = controller.tunnelLink();
@@ -12,4 +12,4 @@ bool tunnelHoldsResources(const AppController& controller) {
            link->session == LinkSession::Starting;
 }
 
-} // namespace mlash
+} // namespace banapig

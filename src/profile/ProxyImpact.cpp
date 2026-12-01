@@ -4,7 +4,7 @@
 #include "YamlFields.h"
 #include <QSet>
 
-namespace mlash {
+namespace banapig {
 Result inspectProxyReferences(const YAML::Node& source,const YAML::Node& effective,
                               const QJsonObject& draft,const QString& name) {
     const auto valid=validateProxyEdits(draft);

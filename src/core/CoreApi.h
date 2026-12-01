@@ -3,7 +3,7 @@
 #include <QNetworkReply>
 #include <functional>
 
-namespace mlash {
+namespace banapig {
 using Completion = std::function<void(Result)>;
 
 // Application-facing capabilities of the current core. MihomoClient owns the

@@ -1,10 +1,10 @@
 #pragma once
 #include "domain/Types.h"
-namespace mlash { class AppController; }
+namespace banapig { class AppController; }
 #include "GuiHost.h"
 #include "ImportDialog.h"
 #include <QQueue>
-namespace mlash {
+namespace banapig {
 class ProtocolImportQueue final:public QObject {
     Q_OBJECT
 public:

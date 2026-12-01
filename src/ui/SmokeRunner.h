@@ -12,7 +12,7 @@
 #include <QVector>
 #include <functional>
 
-namespace mlash {
+namespace banapig {
 
 class GuiHost;
 
@@ -32,7 +32,7 @@ public:
 
     SmokeRunner(GuiHost* gui, Options options, QObject* parent = nullptr);
 
-    // 冒烟单元：七个视图 + 四个数据页签。顺序即截图顺序。
+    // 实际目的地与兼容入口；顺序对应 smoke-units.json 和截图索引。
     struct Unit {
         Route route;
         const char* key;
@@ -58,4 +58,4 @@ private:
     bool ok_ = true;
 };
 
-} // namespace mlash
+} // namespace banapig

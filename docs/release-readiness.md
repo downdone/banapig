@@ -10,9 +10,9 @@
 
 ## 源码附件
 
-源码只从已提交的 Mlash 与锁定内核提交执行 git archive，分别生成 ZIP 和 SHA256；source.json 绑定两个提交、固定内核及归档哈希。不得附带未提交文件、工作站配置、订阅、恢复日志或原始诊断。
+源码只从已提交的 Banapig 与锁定内核提交执行 git archive，分别生成 ZIP 和 SHA256；source.json 绑定两个提交、固定内核及归档哈希。不得附带未提交文件、工作站配置、订阅、恢复日志或原始诊断。
 
-Mlash 源码归档执行文档隐私检查。第三方完整对应源码与声明仍须按实际组合核对；两份工程源码 ZIP 不表示全部依赖分发义务已完成。许可入口见 [第三方清单](../licenses/README.md)。
+Banapig 源码归档执行文档隐私检查。第三方完整对应源码与声明仍须按实际组合核对；两份工程源码 ZIP 不表示全部依赖分发义务已完成。许可入口见 [第三方清单](../licenses/README.md)。
 
 ## 自动化与触发
 
@@ -30,12 +30,12 @@ Mlash 源码归档执行文档隐私检查。第三方完整对应源码与声�
 
 ## 预发布核验
 
-包内冒烟必须用 `scripts/smoke-portable.ps1`：它解压 ZIP、检查 `platforms/` 存在，并把 PATH 收窄到系统目录后启动包内 EXE，避免从开发环境的 Qt 加载插件造成假绿。脚本断言退出码为 0 且路由清单为 8 条。
+包内冒烟必须用 `scripts/smoke-portable.ps1`：它解压 ZIP、检查 `platforms/` 存在，并把 PATH 收窄到系统目录后启动包内 EXE，避免从开发环境的 Qt 加载插件造成假绿。脚本断言退出码为 0，按 scripts/smoke-units.json 核对每条输入及实际 view/area，并复算每张截图的 SHA-256。目前为 12 个实际目的地、19 条含兼容入口的记录；额外设置交互截图另计。CI 与本地复用 smoke_coverage.py。
 
 每个预发布应包含：
 
 - Windows x64 便携 ZIP 与 SHA256。
-- Mlash、固定内核源码 ZIP 及各自 SHA256。
+- Banapig、固定内核源码 ZIP 及各自 SHA256。
 - source.json 和 package-verification.json。
 
 共八个附件；发布后重新下载，核对 ZIP 字节、侧车 SHA、包白名单、来源提交和标签。记录对应实际运行链接与结果。预发布保持 prerelease、latest=false、release_qualified=false，不把它标为正式合格包。
@@ -51,3 +51,5 @@ Mlash 源码归档执行文档隐私检查。第三方完整对应源码与声�
 公开说明只保留通用产品路径、技术契约、真实匿名结果和必要项目链接。私人身份、绝对工作站路径、真实来源/配置、私人使用记录及会话附件不分发。文档链接/导航及隐私检查在提交和源码打包前执行；自动规则不代替人工复核。
 
 新建公开仓库以已审阅的干净初始快照建立，后续变更正常提交。第三方许可署名必须保留；不得为消除个人信息破坏许可材料或夸大验证结果。
+
+WireGuard 正式资格要求 wireguard_split、wireguard_dns、wireguard_coexistence、wireguard_recovery 四项材料，除外层 EXE/Core/材料哈希校验，还绑定运行时指纹及 GUI、服务、helper、mihomo、Wintun 资产。每项附受控 VM 身份和 before/during/after 网络快照；三路请求含 request_id 与目的端观测，双栈分流含 Peer 观测，DNS 含恢复确认，异常恢复含断开、服务异常、切网、外部改动及日志归属。合成材料只验证检查器的拒绝行为。

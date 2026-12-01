@@ -1,3 +1,9 @@
+// CONTRACT owner=app layer=app
+// invariant: 写命令串行化；模式或成员写后回读失败只保留上次观测，不再发布为当前事实
+// forbidden: 用请求值替代观测；回读失败保留当前勾选；写前拒绝修改既有观测
+// lifecycle: Controller 主线程协调异步核心请求；成功回读或新组快照恢复确认状态
+// tests: workflow_depth_tests
+// spec: docs/adr/0066-runtime-context-and-source-scoped-log-view.md
 #include "profile/YamlFields.h"
 #include "domain/Validation.h"
 #include "profile/ProxyImpact.h"
@@ -6,6 +12,7 @@
 #include "profile/ProviderEdits.h"
 #include "profile/ProviderPolicy.h"
 #include "AppController.h"
+#include "ManagedAppUpdate.h"
 #include "platform/ProxyCoordinator.h"
 #include "Async.h"
 #include "storage/Storage.h"
@@ -29,7 +36,7 @@
 #include <QRegularExpression>
 #include <QNetworkReply>
 
-namespace mlash {
+namespace banapig {
 void AppController::startCore(bool allowProxyRestore) {
     const OperationScope operation(this, OperationId::CoreStart);
     if (core_.state() == CoreState::Running) return;
@@ -95,7 +102,7 @@ void AppController::repairTunService() {
     if (sessionGate().blocks(SessionIntent::TunServiceMaintenance)) { refuseOperation(sessionGate().reason(SessionIntent::TunServiceMaintenance)); return; }
     if (smoke_||state_.tunObserved||settings_.tunEnabled||state_.core==CoreState::Failed) { refuseOperation("请先关闭 TUN 并确认清理，再修复服务；冒烟模式不执行安装"); return; }
     if (!begin("正在修复 TUN 服务，请确认 Windows 管理员授权")) return;
-    const auto platform=platform_; const auto helper=QCoreApplication::applicationDirPath()+"/MlashTunService.exe";
+    const auto platform=platform_; const auto helper=QCoreApplication::applicationDirPath()+"/BanapigTunService.exe";
     runTask(this,[platform,helper] { return platform->repairTunService(helper); },[this](Result result) { finish(result); });
 }
 void AppController::retryTunCleanup() {
@@ -109,7 +116,7 @@ void AppController::manageTunService(bool install) {
     if (sessionGate().blocks(SessionIntent::TunServiceMaintenance)) { refuseOperation(sessionGate().reason(SessionIntent::TunServiceMaintenance)); return; }
     if (smoke_||state_.tunObserved||settings_.tunEnabled||state_.core==CoreState::Failed) { refuseOperation("请先关闭 TUN 并确认内核已停止，再安装或移除服务；隔离冒烟不执行系统安装"); return; }
     if (!begin(install?"正在安装 TUN 服务，请确认 Windows 管理员授权":"正在移除 TUN 服务，请确认 Windows 管理员授权")) return;
-    const auto platform=platform_; const auto helper=QCoreApplication::applicationDirPath()+"/MlashTunService.exe";
+    const auto platform=platform_; const auto helper=QCoreApplication::applicationDirPath()+"/BanapigTunService.exe";
     runTask(this,[platform,install,helper] { return platform->manageTunService(install,helper); },[this](Result r) { finish(r); });
 }
 void AppController::updateTunOptions(bool enabled,const QString& stack,bool strictRoute) {
@@ -165,7 +172,8 @@ void AppController::setMode(const QString& mode) {
     if (!begin("正在切换模式")) return;
     api_.setMode(mode, [this, mode](Result written) {
         api_.configInfo([this, mode, written](CoreObservation<CoreConfigInfo> observed) {
-            if (observed.ok()) state_.mode = observed.value.mode;
+            if (observed.ok()) { state_.mode = observed.value.mode; state_.lastObservedMode.clear(); }
+            else { if (!state_.mode.isEmpty()) state_.lastObservedMode=state_.mode; state_.mode.clear(); }
             finish(observed.ok() && state_.mode == mode ? Result{} : !observed.ok() ? observed.result : !written.ok ? written : Result::fail("模式回读不一致"));
         });
     });
@@ -181,7 +189,9 @@ void AppController::selectMember(const QString& group, const QString& member) {
     const auto complete=[this,affected,skipped](Result stored) { if (!stored.ok) { finish(stored); return; } closeAffectedConnections(affected,skipped,[this](Result result) { finish(result); }); };
     api_.select(group, member, [this, group, member,complete](Result written) {
         api_.proxy(group, [this, group, member, written,complete](Result observed) {
-            if (observed.ok) { proxies_[group] = observed.data; emit proxiesChanged(); }
+            if (observed.ok) { state_.unconfirmedGroups.removeAll(group); proxies_[group] = observed.data; }
+            else if (!state_.unconfirmedGroups.contains(group)) state_.unconfirmedGroups.append(group);
+            emit proxiesChanged();
             if (!observed.ok || observed.data.value("now").toString() != member) { finish(!observed.ok ? observed : !written.ok ? written : Result::fail("节点选择回读不一致")); return; }
             const int i = profileIndex(settings_.activeProfile);
             if (i < 0 || !profiles_[i].rememberSelections) { complete({}); return; }
@@ -259,7 +269,7 @@ void AppController::clearAutomaticSelection(const QString& group) {
 void AppController::refresh() {
     if (!state_.ready || state_.exiting) return;
     const auto generation = state_.generation;
-    api_.proxyGroups([this, generation](CoreObservation<CoreProxyGroups> observed) { if (generation == state_.generation && observed.ok()) { proxies_ = observed.value.groups; emit proxiesChanged(); } });
+    api_.proxyGroups([this, generation](CoreObservation<CoreProxyGroups> observed) { if (generation == state_.generation && observed.ok()) { proxies_ = observed.value.groups; state_.unconfirmedGroups.clear(); publish(); emit proxiesChanged(); } });
 }
 void AppController::updateSettings(const Settings& desired) {
     const OperationScope operation(this, OperationId::SettingsApply);
@@ -281,7 +291,7 @@ void AppController::updateSettings(const Settings& desired) {
     preferences.testUrl = desired.testUrl;
     preferences.appearance=desired.appearance; preferences.textScale=desired.textScale; preferences.windowChrome=desired.windowChrome;
     preferences.startupPage=desired.startupPage; preferences.trayClick=desired.trayClick;
-    const auto platform = platform_; const auto executable = QCoreApplication::applicationFilePath();
+    const auto platform = platform_; const auto executable = ManagedAppUpdate::entryExecutable();
     const bool autoChanged = preferences.autoStart != settings_.autoStart;
     runTask(this, [platform, executable, autoChanged, preferences] {
         auto written = autoChanged ? platform->autoStart(preferences.autoStart, executable) : Result{};

@@ -6,7 +6,7 @@
 #include <QJsonArray>
 #include <QtTest>
 
-using namespace mlash;
+using namespace banapig;
 
 class DomainContractTests final : public QObject {
     Q_OBJECT

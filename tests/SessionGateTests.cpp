@@ -3,7 +3,7 @@
 #include "app/SessionGate.h"
 #include <QtTest>
 
-using namespace mlash;
+using namespace banapig;
 
 class SessionGateTests final : public QObject {
     Q_OBJECT

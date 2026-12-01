@@ -1,12 +1,12 @@
 #pragma once
 #include "domain/Types.h"
 #include "domain/WebsiteTargets.h"
-namespace mlash { class AppController; }
+namespace banapig { class AppController; }
 #include "TaskDialog.h"
 #include "OperationClaim.h"
 
 class QTableWidget; class QLabel;
-namespace mlash {
+namespace banapig {
 class WebsiteTargetsDialog final : public TaskDialog {
     Q_OBJECT
 public:

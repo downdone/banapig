@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """校验视觉规范的取值索引与代码里的 token 一致。
 
-`docs/design/u32-mlash-visual-identity.md` 的"取值索引"表把语义角色映射到 token 字段；
+`docs/design/u32-banapig-visual-identity.md` 的"取值索引"表把语义角色映射到 token 字段；
 本脚本确认每个 `Struct.field` 都真实存在。改名或删除 token 而不同步文档，就会失败。
 
 它只校验**引用完整性**，不判断"这个 token 是否用在该用地方"——那是评审的事。
@@ -15,7 +15,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-DOC = ROOT / "docs" / "design" / "u32-mlash-visual-identity.md"
+DOC = ROOT / "docs" / "design" / "u32-banapig-visual-identity.md"
 TOKENS = ROOT / "src" / "ui" / "design" / "UiDesignTokens.h"
 
 STRUCT = re.compile(r"struct (\w+) \{(.*?)\};", re.S)
@@ -29,7 +29,7 @@ def declared(root: Path) -> dict[str, set[str]]:
 
 
 def referenced(root: Path) -> list[tuple[str, str]]:
-    text = (root / "docs/design/u32-mlash-visual-identity.md").read_text(encoding="utf-8")
+    text = (root / "docs/design/u32-banapig-visual-identity.md").read_text(encoding="utf-8")
     start = text.find("## 取值索引")
     if start < 0:
         return []
@@ -62,7 +62,7 @@ def run(root: Path) -> int:
 def self_test() -> int:
     import tempfile
 
-    root = Path(tempfile.mkdtemp(prefix="mlash-vistoken-"))
+    root = Path(tempfile.mkdtemp(prefix="banapig-vistoken-"))
     (root / "src/ui/design").mkdir(parents=True)
     (root / "docs/design").mkdir(parents=True)
     (root / "src/ui/design/UiDesignTokens.h").write_text(
@@ -70,7 +70,7 @@ def self_test() -> int:
         "struct Radius { int small, control; };\n",
         encoding="utf-8",
     )
-    doc = root / "docs/design/u32-mlash-visual-identity.md"
+    doc = root / "docs/design/u32-banapig-visual-identity.md"
     doc.write_text("## 取值索引\n\n| 角色 | token |\n|---|---|\n| 正文 | `Colors.ink` |\n"
                    "| 圆角 | `Radius.control` |\n", encoding="utf-8")
     if check(root):

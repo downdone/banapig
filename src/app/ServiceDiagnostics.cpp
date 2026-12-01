@@ -1,7 +1,7 @@
 #include "ServiceDiagnostics.h"
 #include <QJsonDocument>
 #include <QRegularExpression>
-namespace mlash {
+namespace banapig {
 QList<ServiceTarget> serviceTargets() { return {{"chatgpt","ChatGPT",QUrl("https://api.openai.com/compliance/cookie_requirements")},{"youtube","YouTube Premium",QUrl("https://www.youtube.com/premium?hl=en")},{"netflix","Netflix",QUrl("https://www.netflix.com/title/70143836")},{"claude","Claude",QUrl("https://claude.ai/cdn-cgi/trace")},{"gemini","Gemini",QUrl("https://gemini.google.com/")}}; }
 QJsonObject analyzeService(const QString& id,int status,const QByteArray& body,const QUrl& redirect) {
     QJsonObject result{{"state","unknown"},{"evidence",QString("HTTP %1，未识别到足够的服务特征").arg(status)}};

@@ -4,7 +4,7 @@
 #include <QStringList>
 #include <QHash>
 #include <functional>
-namespace mlash {
+namespace banapig {
 // Presentation only. Group routes remain unresolved until runtime.
 inline Result chainPreview(const QString& selected,const QJsonObject& source,const QJsonObject& draft,const QSet<QString>& nodes,const QSet<QString>& targets,const QJsonObject& groups={}) {
     if (selected.isEmpty()) return {true,{},{{"preview","选择节点以预览草稿路径"}}};

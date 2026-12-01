@@ -10,7 +10,7 @@
 #include <QTableWidget>
 #include <QVBoxLayout>
 
-namespace mlash {
+namespace banapig {
 NodeLinksEditor::NodeLinksEditor(AppController* controller,QWidget* parent,const QStringList& reserved):QWidget(parent),controller_(controller),reserved_(reserved) {
     setObjectName("nodeLinksEditor"); auto* layout=new QVBoxLayout(this); layout->setContentsMargins(0,0,0,0); layout->setSpacing(UiTheme::InlineGap1);
     auto* note=new QLabel("每行一个节点链接。",this); note->setWordWrap(true); note->setProperty("secondary",true); layout->addWidget(note);

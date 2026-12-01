@@ -6,7 +6,7 @@
 #include <QTcpSocket>
 #include <QNetworkProxy>
 #include <QRandomGenerator>
-using namespace mlash;
+using namespace banapig;
 class MemoryPlatform final : public PlatformServices {
 public:
     QJsonObject current{{"flags", 1}, {"server", ""}, {"bypass", "original"}, {"pac", ""}};
@@ -44,7 +44,7 @@ private slots:
     void pinnedRealCoreRestartsWithoutLeakingListeners();
 };
 void CoreReadinessTests::pinnedRealCoreRestartsWithoutLeakingListeners() {
-    const auto executable=QString(MLASH_SOURCE_DIR)+"/cores/mihomo.exe";
+    const auto executable=QString(BANAPIG_SOURCE_DIR)+"/cores/mihomo.exe";
     QVERIFY2(QFile::exists(executable),"Pinned release core is required for this verification");
     QTemporaryDir data; auto platform=createPlatformServices(); MihomoClient api; CoreManager core(&api,platform);
     const int mixed=freePort(); int port=freePort(); while (mixed==port) port=freePort();

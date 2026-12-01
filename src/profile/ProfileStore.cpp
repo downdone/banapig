@@ -22,7 +22,7 @@
 #include <algorithm>
 #include <QCryptographicHash>
 
-namespace mlash {
+namespace banapig {
 namespace {
 bool validSettingsObject(const QJsonObject& o) {
     for (const auto* key:{"tun_enabled","tun_strict_route","tun_dns_hijack"}) if (o.contains(key)&&!o.value(key).isBool()) return false;

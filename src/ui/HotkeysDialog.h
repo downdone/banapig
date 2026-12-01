@@ -1,8 +1,8 @@
 #pragma once
 #include "domain/Types.h"
-namespace mlash { class AppController; }
+namespace banapig { class AppController; }
 #include "TaskDialog.h"
-namespace mlash {
+namespace banapig {
 class HotkeysDialog final : public TaskDialog {
     Q_OBJECT
 public:

@@ -19,7 +19,7 @@
 #include <QHBoxLayout>
 #include <QVBoxLayout>
 
-namespace mlash {
+namespace banapig {
 namespace {
 class DnsTabs final : public QTabWidget {
 public:

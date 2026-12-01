@@ -4,7 +4,7 @@
 #include <QNetworkReply>
 #include <QDateTime>
 #include <cmath>
-namespace mlash {
+namespace banapig {
 HomeMetrics::HomeMetrics(CoreApi* api,QObject* parent,std::function<Result(qint64)> memoryReader) : QObject(parent),api_(api),memoryReader_(memoryReader?std::move(memoryReader):processMemory) {
     clock_.start(); timer_.setInterval(2000); connect(&timer_,&QTimer::timeout,this,&HomeMetrics::refresh);
 }

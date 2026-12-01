@@ -7,7 +7,7 @@
 #include "platform/ProxyCoordinator.h"
 #include <QtTest>
 
-using namespace mlash;
+using namespace banapig;
 
 namespace {
 
@@ -25,6 +25,23 @@ class LinkStateTests : public QObject {
     Q_OBJECT
 
 private slots:
+    void listenerOwnershipRequiresObservedFact() {
+        LinkInputs input;
+        input.core = CoreState::Starting;
+        input.proxy = ProxyState::Owned;
+        QVERIFY(!projectLinks(input).first().owns(OwnsLocalPort));
+        QVERIFY(projectLinks(input).first().owns(OwnsSystemProxy));
+        input.core = CoreState::Stopping;
+        input.listener = ListenerState::Owned;
+        input.listenerPort = 17891;
+        QCOMPARE(projectLinks(input).first().listenerPort,17891);
+        QVERIFY(projectLinks(input).first().owns(OwnsLocalPort));
+        input.listener = ListenerState::Released;
+        QVERIFY(!projectLinks(input).first().owns(OwnsLocalPort));
+        input.core = CoreState::Running;
+        input.ready = false;
+        QCOMPARE(projectLinks(input).first().session, LinkSession::Running);
+    }
     void activeOnlyForTransitionalAndRunningSessions() {
         const auto make = [](LinkSession session) {
             LinkState state;
@@ -64,6 +81,7 @@ private slots:
         LinkInputs base;
         base.core = CoreState::Running;
         base.ready = true;
+        base.listener = ListenerState::Owned;
         base.mode = QStringLiteral("rule");
         base.activeProfileId = QStringLiteral("p1");
         base.hasTunnelProfiles = true;
@@ -127,9 +145,9 @@ private slots:
         in.ready = false;
         in.proxy = ProxyState::Owned;
         const auto proxy = projectLinks(in).at(0);
-        QCOMPARE(proxy.session, LinkSession::Configured);
+        QCOMPARE(proxy.session, LinkSession::Running);
         QVERIFY(proxy.owns(OwnsSystemProxy));
-        QVERIFY(!proxy.active());
+        QVERIFY(proxy.active());
     }
 
     // 租约在隧道已停时表现为待清理，而不是"未配置"。

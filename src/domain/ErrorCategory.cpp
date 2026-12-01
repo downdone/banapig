@@ -1,6 +1,6 @@
 #include "ErrorCategory.h"
 
-namespace mlash {
+namespace banapig {
 namespace {
 
 // 26 个 ConfigBuilder 结构化码值 + YAML_SYNTAX + NODE_LINK 全部属于"输入被拒绝"。
@@ -66,4 +66,4 @@ QString errorCategoryName(ErrorCategory category) {
     return QStringLiteral("unspecified");
 }
 
-} // namespace mlash
+} // namespace banapig

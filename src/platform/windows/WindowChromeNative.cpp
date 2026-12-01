@@ -1,8 +1,35 @@
+// CONTRACT owner=platform layer=platform
+// invariant: own-window appearance is applied and observed without changing geometry
+// forbidden: window regions, per-pixel alpha or global desktop modifications
+// lifecycle: native window show/recreation/state changes; unsupported attributes return false
+// tests: appearance_tests
+// spec: docs/design/banapig-vi.md
 #include "WindowChromeNative.h"
 #include <windows.h>
 #include <windowsx.h>
+#include <dwmapi.h>
 
-namespace mlash::WindowsWindowChrome {
+namespace banapig::WindowsWindowChrome {
+bool setSmallRoundedCorners(quintptr windowId,bool enabled) {
+    const auto window=reinterpret_cast<HWND>(windowId);
+    if(!IsWindow(window))return false;
+    // DWMWA_WINDOW_CORNER_PREFERENCE / DWMWCP_ROUNDSMALL, Windows 11 SDK values.
+    const DWORD preference=enabled?3:1;DWORD observed=0;
+    return SUCCEEDED(DwmSetWindowAttribute(window,33,&preference,sizeof(preference))) &&
+        SUCCEEDED(DwmGetWindowAttribute(window,33,&observed,sizeof(observed))) && observed==preference;
+}
+bool showSystemMenu(quintptr windowId,int x,int y) {
+    const auto window=reinterpret_cast<HWND>(windowId);
+    if (!IsWindow(window)) return false;
+    const auto menu=GetSystemMenu(window,FALSE); if (!menu) return false;
+    const bool maximized=IsZoomed(window), minimized=IsIconic(window);
+    const auto enable=[menu](UINT item,bool enabled) { EnableMenuItem(menu,item,MF_BYCOMMAND|(enabled?MF_ENABLED:MF_GRAYED)); };
+    enable(SC_RESTORE,maximized||minimized); enable(SC_MOVE,!maximized&&!minimized); enable(SC_SIZE,!maximized&&!minimized);
+    enable(SC_MAXIMIZE,!maximized); enable(SC_MINIMIZE,!minimized);
+    const auto command=TrackPopupMenu(menu,TPM_RETURNCMD|TPM_RIGHTBUTTON,x,y,0,window,nullptr);
+    if (command) PostMessageW(window,WM_SYSCOMMAND,command,0);
+    return true;
+}
 bool resizeHitTest(void* message,qintptr* result) {
     auto* native=static_cast<MSG*>(message);
     if (native->message!=WM_NCHITTEST || IsZoomed(native->hwnd)) return false;

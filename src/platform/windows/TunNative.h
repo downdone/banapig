@@ -1,7 +1,7 @@
 #pragma once
 #include "domain/Types.h"
 #include "platform/PlatformServices.h"
-namespace mlash::tunNative {
+namespace banapig::tunNative {
 QString ownerSid();
 QString installRoot();
 Result info(bool start);

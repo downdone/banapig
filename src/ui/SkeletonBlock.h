@@ -3,7 +3,7 @@
 
 class QTimer;
 
-namespace mlash {
+namespace banapig {
 
 // 骨架屏（原型 07「加载中」）：用三条灰块占位，代替一句「正在读取…」。
 //
@@ -20,4 +20,4 @@ private:
     int lines_;
 };
 
-} // namespace mlash
+} // namespace banapig

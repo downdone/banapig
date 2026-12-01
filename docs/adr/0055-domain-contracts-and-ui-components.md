@@ -8,7 +8,7 @@
 
 ## 决定
 
-纯值对象和无副作用校验放入独立 `mlash_domain` 静态库。`app/Types.h`、`app/ConnectionColumns.h` 暂作为旧路径的转发头，逻辑只保留一份。配置和存储直接使用 domain 契约。内核 API 路径由 `MihomoClient` 的具名方法集中持有，Controller 不拼接方法与路径。
+纯值对象和无副作用校验放入独立 `banapig_domain` 静态库。`app/Types.h`、`app/ConnectionColumns.h` 暂作为旧路径的转发头，逻辑只保留一份。配置和存储直接使用 domain 契约。内核 API 路径由 `MihomoClient` 的具名方法集中持有，Controller 不拼接方法与路径。
 
 UI 控件、列表模型、委托和导航按单一职责拆成独立头；`MainWindowParts.h` 仅作为兼容聚合入口。主窗口实现分为外壳、数据、反馈、状态、导航以及已有的首页、配置、代理、设置文件。拆分不改变页面对象的所有权或代理接管流程。后续逐页迁移到直接包含所属组件头，最后删除兼容聚合。
 

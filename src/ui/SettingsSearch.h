@@ -4,7 +4,7 @@
 #include <QTimer>
 #include "Route.h"
 class QLineEdit; class QListWidget; class QPushButton;
-namespace mlash {
+namespace banapig {
 class SettingsSearch final : public QWidget {
     Q_OBJECT
 public:

@@ -1,7 +1,7 @@
 #pragma once
 #include "domain/Types.h"
 #include <QStringList>
-namespace mlash {
+namespace banapig {
 struct YamlField { QString key,label,kind; QStringList choices; };
 QVector<YamlField> yamlFields(const QString& kind);
 Result inspectYamlFields(const QString& text,const QString& kind);

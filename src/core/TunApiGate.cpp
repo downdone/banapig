@@ -6,7 +6,7 @@
 #include <QJsonDocument>
 #include <QUrl>
 
-namespace mlash {
+namespace banapig {
 bool allowedTunApi(const QByteArray& method,const QByteArray& target,const QByteArray& body) {
     if (target.size()>8192||body.size()>16384||!target.startsWith('/')||target.startsWith("//")||target.contains('#')||target.contains('\\')) return false;
     const auto url=QUrl::fromEncoded(target,QUrl::StrictMode); if (!url.isValid()||!url.scheme().isEmpty()||!url.host().isEmpty()) return false;

@@ -1,7 +1,7 @@
 #include "StatusSentence.h"
 #include <QStringList>
 
-namespace mlash {
+namespace banapig {
 
 namespace {
 QString coreText(CoreState core, bool ready) {
@@ -30,6 +30,11 @@ QString accentName(const StatusFacts& facts) {
     return QStringLiteral("secondary");
 }
 } // namespace
+
+QString listenerText(const LinkState* link) {
+    if (!link || link->listener == ListenerState::Unknown) return QStringLiteral("监听状态待确认");
+    return link->listener == ListenerState::Owned ? QStringLiteral("已确认监听") : QStringLiteral("原会话已释放");
+}
 
 QString shortStatus(const StatusFacts& facts) {
     if (facts.core == CoreState::Starting) return QStringLiteral("启动中");
@@ -80,4 +85,4 @@ StatusSentence statusSentence(const StatusFacts& facts) {
     return sentence;
 }
 
-} // namespace mlash
+} // namespace banapig

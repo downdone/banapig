@@ -1,6 +1,6 @@
 """Compare embedded PE ICON resources with the source ICO, without Shell icon caching.
 
-Usage: python scripts/verify-exe-icon.py path/to/Mlash.exe [--report path.json] [--preview path.png]
+Usage: python scripts/verify-exe-icon.py path/to/Banapig.exe [--report path.json] [--preview path.png]
 Only optional preview rendering requires Pillow. This is a developer verification tool.
 """
 import argparse
@@ -83,7 +83,7 @@ def verify(executable, source):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("executable", type=Path)
-    parser.add_argument("--source", type=Path, default=Path(__file__).resolve().parent.parent / "docs/design/u32-assets/mlash-app-icon.ico")
+    parser.add_argument("--source", type=Path, default=Path(__file__).resolve().parent.parent / "docs/design/banapig-assets/banapig-app-icon.ico")
     parser.add_argument("--report", type=Path)
     parser.add_argument("--preview", type=Path)
     args = parser.parse_args()

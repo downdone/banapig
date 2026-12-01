@@ -1,0 +1,142 @@
+#include "WorkspaceSwitcher.h"
+#include "UiTheme.h"
+#include "UiIcons.h"
+#include "StatusShape.h"
+#include <QBoxLayout>
+#include <QKeyEvent>
+#include <QPainter>
+#include <QToolButton>
+namespace banapig {
+namespace {
+using Tone=WorkspaceTone;
+using Activity=WorkspaceActivity;
+using Glyph=UiIcons::Glyph;
+class WorkspaceChoice final : public QToolButton {
+public:
+    WorkspaceChoice(const QString& name,Glyph glyph,QWidget* parent)
+        : QToolButton(parent), name_(name), glyph_(glyph) {
+        setText(name);
+        setCheckable(true);
+        setFocusPolicy(Qt::StrongFocus);
+        setCursor(Qt::PointingHandCursor);
+        setSizePolicy(QSizePolicy::Ignored,QSizePolicy::Fixed);
+        setFixedHeight(UiTheme::SidebarItemHeight);
+        // 与侧栏入口使用同一圆形彩色图标块和尺寸；自绘仍暴露 iconSize。
+        setIconSize(QSize(design::ShadowrocketStyle::iconTileSize,design::ShadowrocketStyle::iconTileSize));
+    }
+
+    void setPresentation(bool collapsed,const Activity& activity) {
+        collapsed_=collapsed;
+        tone_=activity.tone;
+        const auto description=name_+" · "+activity.text;
+        if (accessibleName()!=description) {
+            setAccessibleName(description);
+            setToolTip(description+"\n切换查看"+name_+"工作区");
+            setAccessibleDescription("只切换查看位置，不改变连接状态");
+            setProperty("observedStatus",activity.text);
+        }
+        update();
+    }
+    void setPeer(WorkspaceChoice* peer,bool left) { peer_=peer; left_=left; }
+
+protected:
+    void keyPressEvent(QKeyEvent* event) override {
+        const int towardPeer=collapsed_?(left_?Qt::Key_Down:Qt::Key_Up):(left_?Qt::Key_Right:Qt::Key_Left);
+        if (peer_&&event->key()==towardPeer) {
+            peer_->click();
+            peer_->setFocus(Qt::TabFocusReason);
+            event->accept();
+            return;
+        }
+        QToolButton::keyPressEvent(event);
+    }
+    void paintEvent(QPaintEvent*) override {
+        QPainter painter(this);
+        painter.setRenderHint(QPainter::Antialiasing);
+        const qreal stroke=design::ShadowrocketStyle::opticalSpacing.hairline;
+        const auto inset=QRectF(rect()).adjusted(stroke/2,stroke/2,-stroke/2,-stroke/2);
+        if (!isChecked() && (isDown() || underMouse())) {
+            painter.setPen(Qt::NoPen);
+            painter.setBrush(QColor(isDown()?UiTheme::Pressed:UiTheme::Hover));
+            painter.drawRoundedRect(inset,UiTheme::CardRadius,UiTheme::CardRadius);
+        }
+        if (hasFocus()&&property("keyboardFocus").toBool()) {
+            painter.setBrush(Qt::NoBrush);
+            painter.setPen(QPen(QColor(UiTheme::Focus),UiTheme::BorderStroke));
+            painter.drawRoundedRect(inset,UiTheme::CardRadius,UiTheme::CardRadius);
+        }
+        auto font=UiTheme::bodyFont();
+        font.setWeight(isChecked()?QFont::DemiBold:QFont::Normal);
+        painter.setFont(font);
+        const QColor ink(isChecked()?UiTheme::Brand:UiTheme::Ink);
+        const int labelWidth=QFontMetrics(font).horizontalAdvance(name_);
+        const bool drawLabel=!collapsed_;
+        const bool drawIcon=collapsed_||labelWidth+UiTheme::Spacing6+UiTheme::Spacing4<=width();
+        const int iconSize=design::ShadowrocketStyle::iconTileSize;
+        const int iconLeft=drawLabel?UiTheme::Spacing2:(width()-iconSize)/2;
+        if (drawIcon)
+            UiIcons::tile(glyph_).paint(&painter,QRect(iconLeft,(height()-iconSize)/2,iconSize,iconSize));
+        if (drawLabel) {
+            painter.setPen(ink);
+            const int labelLeft=drawIcon?iconLeft+iconSize+UiTheme::Spacing1:(width()-labelWidth-UiTheme::Spacing2)/2;
+            painter.drawText(QRect(labelLeft,0,labelWidth+design::ShadowrocketStyle::opticalSpacing.hairline,height()),Qt::AlignVCenter,name_);
+        }
+        const QPointF dot(width()-UiTheme::Spacing2,drawLabel?height()/2.0:UiTheme::Spacing2);
+        const auto state=tone_==Tone::Error?QStringLiteral("error"):tone_==Tone::Ready?QStringLiteral("success"):tone_==Tone::Busy?QStringLiteral("active"):QStringLiteral("idle");
+        const auto mark=StatusShape::pixmap(state,devicePixelRatioF());
+        const auto size=mark.deviceIndependentSize();
+        const qreal side=collapsed_?design::ShadowrocketStyle::statusMark.dot:size.width();
+        painter.setRenderHint(QPainter::SmoothPixmapTransform);
+        painter.drawPixmap(QRectF(dot-QPointF(side/2,side/2),QSizeF(side,side)),mark,QRectF(mark.rect()));
+
+    }
+private:
+    QString name_;
+    Glyph glyph_;
+    Tone tone_ = Tone::Idle;
+    bool collapsed_ = false;
+    WorkspaceChoice* peer_ = nullptr;
+    bool left_ = true;
+};
+
+}
+WorkspaceSwitcher::WorkspaceSwitcher(QWidget* parent):QWidget(parent) {
+    setObjectName("workspaceSelector"); setAccessibleName("切换工作区");
+    segments_=new QBoxLayout(QBoxLayout::LeftToRight,this);
+    segments_->setContentsMargins(0,0,0,UiTheme::Spacing1); segments_->setSpacing(0);
+    for (int i=0;i<2;++i) {
+        auto* button=new WorkspaceChoice(i?"隧道":"代理",i?Glyph::Link:Glyph::Globe,this);
+        button->setObjectName(i?"tunnelWorkspaceChoice":"proxyWorkspaceChoice");
+        choices_[i]=button; segments_->addWidget(button,1);
+    }
+    static_cast<WorkspaceChoice*>(choices_[0])->setPeer(static_cast<WorkspaceChoice*>(choices_[1]),true);
+    static_cast<WorkspaceChoice*>(choices_[1])->setPeer(static_cast<WorkspaceChoice*>(choices_[0]),false);
+}
+QToolButton* WorkspaceSwitcher::choice(int index) const { return index>=0&&index<2?choices_[index]:nullptr; }
+void WorkspaceSwitcher::setCollapsed(bool collapsed) {
+    collapsed_=collapsed;
+    segments_->setDirection(collapsed?QBoxLayout::TopToBottom:QBoxLayout::LeftToRight);
+    setFixedHeight((collapsed?2:1)*UiTheme::SidebarItemHeight+UiTheme::WorkspaceSelectorGap);
+    update();
+}
+void WorkspaceSwitcher::setState(int index,bool active,const std::array<WorkspaceActivity,2>& activity) {
+    selected_=index; active_=active;
+    for (int i=0;i<2;++i) {
+        choices_[i]->setChecked(active&&index==i);
+        static_cast<WorkspaceChoice*>(choices_[i])->setPresentation(collapsed_,activity[i]);
+    }
+    update();
+}
+void WorkspaceSwitcher::paintEvent(QPaintEvent*) {
+    QPainter painter(this); painter.setRenderHint(QPainter::Antialiasing); painter.setPen(Qt::NoPen);
+    const QRectF track(rect()); painter.setBrush(QColor(UiTheme::Control));
+    painter.drawRoundedRect(track,UiTheme::CardRadius,UiTheme::CardRadius);
+    if (!active_) return;
+    QRectF selection=track;
+    if (collapsed_) { selection.setHeight(selection.height()/2); selection.translate(0,selection.height()*selected_); }
+    else { selection.setWidth(selection.width()/2); selection.translate(selection.width()*selected_,0); }
+    selection.adjust(UiTheme::SpacingHairline,UiTheme::SpacingHairline,-UiTheme::SpacingHairline,-UiTheme::SpacingHairline);
+    painter.setBrush(QColor(UiTheme::Surface));
+    painter.drawRoundedRect(selection,UiTheme::nestedRadius(UiTheme::CardRadius,UiTheme::SpacingHairline),UiTheme::nestedRadius(UiTheme::CardRadius,UiTheme::SpacingHairline));
+}
+}

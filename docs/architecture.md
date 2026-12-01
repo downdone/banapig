@@ -1,4 +1,4 @@
-# Mlash 架构与详细设计
+# Banapig 架构与详细设计
 
 Windows GUI 入口在创建 `QApplication` 前选择 Qt Windows 插件的 FreeType 字体引擎（仅未显式指定 `QT_QPA_PLATFORM` 时）；这是全应用文字栅格策略，不改变系统 DPI、字体族/字阶或 Controller 状态。其他平台及明确指定的平台插件保留原选择，见 [U21 字体栅格设计](design/u21-windows-font-rasterization.md)。
 
@@ -6,7 +6,9 @@ Windows GUI 入口在创建 `QApplication` 前选择 Qt Windows 插件的 FreeTy
 
 ## 1. 进程与依赖图
 
-视觉契约由 [VI 规范](design/u32-mlash-visual-identity.md) 维护。UiTheme 提供 Daymark 语义色和缩放字阶，应用级输入来源驱动键盘焦点。主路由决定侧栏选中，配置卡和网站测速卡复用摘要卡样式。托盘在同一应用图标上绘制状态徽标，内核、代理和路由状态仍由原状态投影提供。
+WorkspaceSwitcher拥有两个只读工作区选择、渲染和键盘往返，MainWindow只传入观测快照并处理导航。WindowControls拥有窗口按钮和随实际状态更新的矢量图标；MainWindowChrome桥接拖动/双击/平台菜单。Windows固定一体化，旧window_chrome字段仅保留数据兼容；其他平台保留原生外壳。决策见[ADR0071](adr/0071-integrated-banapig-window-shell.md)，页面与操作路径见[全路径基准](design/banapig-ui-ux-program.md)。
+
+品牌标志与应用物料由 [Banapig VI 规范](design/banapig-vi.md)维护，单一技术身份见 [ADR0074](adr/0074-banapig-clean-identity.md)。UiTheme 提供统一语义色和缩放字阶（普通主题最新视觉取值及逐页内容面见[Banapig VI 第9–11节](design/banapig-vi.md)），应用级输入来源驱动键盘焦点。主路由决定侧栏选中，配置卡和网站测速卡复用摘要卡样式。托盘在同一应用图标上绘制状态徽标，内核、代理和路由状态仍由原状态投影提供。
 
 ```mermaid
 flowchart TD
@@ -28,36 +30,44 @@ flowchart TD
   API --> Core[mihomo 独立进程]
   CM --> Core
   CM --> TS[TunSession / 账户绑定管道]
-  TS --> SVC[MlashTunService / 受保护会话与 Job]
+  TS --> SVC[BanapigTunService / 受保护会话与 Job]
   SVC --> TC[权限 mihomo / TUN]
   API --> Gate[TunApiGate / 允许列表与认证替换]
   Gate --> TC
 ```
 
-便携包包含客户端、按需安装的 MlashTunService 和所管理的 mihomo；测试程序、Qt Test 和 yaml-cpp 源码不打包。
-Mlash.exe 的 FileDescription 和 ProductName 均为 Mlash。mihomo 仍是 QProcess 启动的独立子进程，
+便携包包含客户端、按需安装的 BanapigTunService 和所管理的 mihomo；测试程序、Qt Test 和 yaml-cpp 源码不打包。
+Banapig.exe 的 FileDescription 和 ProductName 均为 Banapig；辅助程序、SCM服务、管道、数据目录和注册表也使用新身份，不提供旧品牌回退。mihomo 仍是 QProcess 启动的独立子进程，
 普通模式使用 Windows Job 管理生命周期；TUN 模式由单独 SCM 权限服务拥有 Job。服务保留安装但核心绑定客户端心跳/管道，不能脱离客户端无限运行。任务管理器分组显示不是父子进程契约。
 界面不持有 Windows 句柄、文件事务或子进程。一级导航由全局入口与代理、隧道工作区组成。Route 的工作区作用域控制共享数据页的视图和采样，WorkspaceBookmark 作为 GuiHost 会话书签保存入口与滚动位置。历史八页入口由 ViewIds 适配，规则属于配置详情。切换工作区只更改界面路由，运行状态以 Controller 为准。 [ADR 0060](adr/0060-proxy-tunnel-workspaces.md)
 
 配置页由 `ProfileRowModel` 提供数据，`ProfileCardWidget` 在网格或单列中呈现远程或本地配置。卡片主体打开编辑工作区。使用和检查更新各有独立动作，查看更新进入候选比较及应用流程。`MainWindow` 负责将动作路由至 Controller 或对应工作区。内容工作区按配置 ID 管理节点、规则、DNS、拨号链、规则源和兼容性，各任务保留自身草稿。列表排序属于集合工具，回滚属于来源维护。
 
-快速导入在配置页可见，独立 `ImportDialog` 承载高级新增及外部来源确认。两种入口共用 Controller 的校验和导入命令，导入成功后仍由用户决定何时启用。布局与控件状态见[视觉识别规范](design/u32-mlash-visual-identity.md)，任务细节见[交互契约](ui-interactions.md)。
+快速导入在配置页可见，独立 `ImportDialog` 承载高级新增及外部来源确认。两种入口共用 Controller 的校验和导入命令，导入成功后仍由用户决定何时启用。布局与控件状态见[视觉识别规范](design/u32-banapig-visual-identity.md)，任务细节见[交互契约](ui-interactions.md)。
 
 WireGuard 配置详情使用同一个任务工作区框架。候选和对照版本由 Controller 在有界 worker 读取，界面只接收脱敏摘要与变更标记。连接阶段、清理状态、最近采样和冲突原因由 Controller 投影到详情、首页、托盘和数据页。 [双内核 Qt 交付设计](design/mihomo-wireguard-ui.md#qt-交付设计)
 
 U18：整组延迟由 Controller 有界队列调度 12 个异步请求，MihomoClient 使用两条独立本地 HTTP 连接池突破单池连接数限制；代次与取消仍由 Controller 统一处理，不产生每节点一个 OS 线程。窗口标题栏是纯偏好 `window_chrome=native|integrated`，应用内栏复用页面顶栏；Win32 边缘命中测试仅在 `platform/windows`，UI 只消费 Qt 事件与平台适配结果。应用在线更新由 `AppUpdateSource` 只读检查固定 GitHub Release，Controller 在有界 worker 校验大小/SHA-256 并原子保存独立候选包；运行 EXE 与内核不被覆盖，UI 显式打开候选包。发布策略与限制见 [U18 设计](design/u18-fast-tests-window-chrome-update.md)。
 
-`mlash_domain` 是独立静态库，提供通用状态类型与不触发 I/O 的校验；`mlash_engine` 依赖它。原 `app/Types.h`、`app/ConnectionColumns.h` 转发头已移除，消费者直接包含 domain 契约。`CoreApi` 描述现有核心能力；`MihomoClient` 是唯一特化，在 `MihomoEndpoints.cpp` 集中定义 REST 方法与路径。版本、运行配置和代理组响应用 `CoreDtos` 严格解析；其他端点保留有界 `Result`/JSON。Controller 持有具体实现并负责业务回读，进程管理和只读采样依赖能力接口。UI 控件、节点模型和委托分别在所属头文件中；原 `MainWindowParts.h`、`WindowUiBasics.h`、`WindowUiIncludes.h` 聚合头已移除，主窗口实现按外壳、数据、反馈、状态、导航和各页面分文件。`PageRouter` 以 `QPointer` 观察由主窗口持有的页面生命周期对象，销毁后不再调用悬空指针。`ui/design` 提供只读语义规格与 Shadowrocket 取值，`UiTheme` 是 Qt 外观适配和兼容桥，页面分组仍由布局与交互契约定义，见 [ADR 0056](adr/0056-independent-ui-design-system.md)。此结构仍保留单个 `AppController` 状态写入者及现有轻量销毁语义，见 [ADR 0055](adr/0055-domain-contracts-and-ui-components.md)。
+`banapig_domain` 是独立静态库，提供通用状态类型与不触发 I/O 的校验；`banapig_engine` 依赖它。原 `app/Types.h`、`app/ConnectionColumns.h` 转发头已移除，消费者直接包含 domain 契约。`CoreApi` 描述现有核心能力；`MihomoClient` 是唯一特化，在 `MihomoEndpoints.cpp` 集中定义 REST 方法与路径。版本、运行配置和代理组响应用 `CoreDtos` 严格解析；其他端点保留有界 `Result`/JSON。Controller 持有具体实现并负责业务回读，进程管理和只读采样依赖能力接口。UI 控件、节点模型和委托分别在所属头文件中；原 `MainWindowParts.h`、`WindowUiBasics.h`、`WindowUiIncludes.h` 聚合头已移除，主窗口实现按外壳、数据、反馈、状态、导航和各页面分文件。`PageRouter` 以 `QPointer` 观察由主窗口持有的页面生命周期对象，销毁后不再调用悬空指针。`ui/design` 提供只读语义规格与 Shadowrocket 取值，`UiTheme` 是 Qt 外观适配和兼容桥，页面分组仍由布局与交互契约定义，见 [ADR 0056](adr/0056-independent-ui-design-system.md)。此结构仍保留单个 `AppController` 状态写入者及现有轻量销毁语义，见 [ADR 0055](adr/0055-domain-contracts-and-ui-components.md)。
 
 UI 公开头只前向声明 `AppController`，在需要调用命令的实现文件中才包含完整定义。`MainWindow.h` 只暴露 domain 状态类型和页面成员，不把内核、存储、平台的实现头经 UI 头继续传递。
 
 控制器头同理：`AppController.h` 对仅按指针持有的服务（`ProfileStore`、`SubscriptionDownloader`、`WebDavClient`、`GlobalHotkeys`、`ProxyCoordinator`）只做前置声明，析构在 `.cpp` 定义；使用这些服务的翻译单元必须自己 include 对应头，不得依赖控制器的传递包含。度量脚本的 `controller_direct_includes` 与 `controller_header_closure` 看守这两件事。
 
+监听归属由 app/ListenerObservation 通过既有 worker 查询平台，只读原 PID 和端口。结果绑定请求序号，晚到回调丢弃；启动、运行、停止及既有健康检查触发采样；服务失联仅触发旧身份回读，停止确认后才可直接记为原会话释放。未知、原会话持有、原会话释放分别投影到 LinkState，释放不表示端口空闲。守卫为 listener_observation_tests 与 link_state_tests。
+
+模式写后回读失败会清空 AppState.mode，仅在 lastObservedMode 保留上次观测供提示。成员回读失败在 unconfirmedGroups 登记组名，UI 不再为旧成员绘制当前勾选；成功回读或完整组快照才撤销登记。这些字段随运行期快照发布，不持久化，不改变命令串行化。
+
+代理运行页只保留操作和节点；链路状态/监听归属集中于 MainWindowOverview 总览，配置版本留在详情。ADR0067 已替代旧运行上下文条并删除对应模块。TunnelPeersPage 作为二级诊断，从隧道运行摘要进入；四列表固定留在该页，运行页不搬运表格。诊断头只显示配置与采样，版本/会话范围在 tooltip；观测仍取同一 Controller 快照（ADR0069）。默认连接列补进程和上下行累计量；用户已有列偏好继续优先。
+
+UiTheme 的 TextRole/SurfaceRole 是全页字阶与容器的适配入口。字体族、字号和表面取值由设计 token 拥有，QSS 映射既有对象角色；secondary 仅表示颜色，字幕使用绝对 Caption 字阶。代码字体只用于显式代码编辑器。MainWindowOverview 独立拥有总览装配，工作区外壳不再同时装配总览；具体后续决定见 ADR0067/0068。
+
 ## 2. 模块契约
 
 | 模块 | 实现 | 输入 / 输出 |
 |---|---|---|
-| domain | Types / ConnectionColumns / WebsiteTargets / TunOptions / HotkeyBindings | 值对象与纯校验；独立 `mlash_domain` 静态库，不访问 UI/进程/OS |
+| domain | Types / ConnectionColumns / WebsiteTargets / TunOptions / HotkeyBindings | 值对象与纯校验；独立 `banapig_domain` 静态库，不访问 UI/进程/OS |
 | app | AppController / Types / Async | 命令 → 观测状态、operationFinished、profilesChanged |
 | app | ProfileMaintenance | 有界到期/文件变化 → Controller 维护命令；不写业务索引 |
 | app | WebsiteTests | 指定叶子/内置目标 → 有界响应延迟会话；最多暂存 8 个其他节点的内存结果，配置写入/目标变化/明确清空时失效，无磁盘历史 |
@@ -139,7 +149,7 @@ G04：BackupArchive在worker导出/解密/静态校验source和Provider快照；
 G03：每版本work可选`provider-snapshots.json`为受控相对路径到时间/SHA256/字节/条目数的映射，不含远程URL；下载校验及文件写入后在worker原子更新。配置总提供者≤256。旧版本缺少清单可按需读取文件检查并展示文件时间；有清单的快照复制/激活先比对哈希，损坏不使用。独立刷新从当前候选源构建新版本，只下载所选/同类/全部远程提供者，其余复制冻结字节和元数据；不改active、lastGood或源。全部验证成功才原子保存candidate。错误只在Controller会话内有界缓存≤256项，界面读取不触发下载。
 
 ```text
-%LOCALAPPDATA%/Mlash/
+%LOCALAPPDATA%/Banapig/
   instance.lock
   state.dat                    DPAPI：设置 + 完整 Profile 索引
   state.last-good.dat          上次索引的备份；损坏不自动覆盖
@@ -227,10 +237,18 @@ G02：每订阅 `download_policy` 为 direct/core、可选单行ASCII UA（≤25
 
 自动测试覆盖 API 204/编码/超时/取消，YAML 危险输入，恢复日志顺序/PAC/外部所有权，
 Fake Core 生命周期、真实 v1.19.32，实际 Controller 导入与端口占用回滚，以及 GUI 创建/退出。
-独立 mlash_ui 静态目标复用 UI 实现；ui_interactions 在临时目录验证导入格式/取消边界、按钮有效性与真核成员选择。
+独立 banapig_ui 静态目标复用 UI 实现；ui_interactions 在临时目录验证导入格式/取消边界、按钮有效性与真核成员选择。
 Windows 系统代理实机写入、自启登录、Explorer 重启、休眠、干净机器和 72h 是独立发布验收。
-日志级别/暂停仅当前 GUI：暂停/隐藏关闭详细流，应用与必要 Core 输出仍有界记录。清空只移除内存视图；显式导出捕获状态白名单/有界日志/已知敏感值，worker 再次脱敏并原子写 JSON，不读取原始 YAML/来源索引/连接快照。设置 UI 按实际字段与原已显示值更新，不覆盖用户尚未应用的草稿。
+日志级别/暂停仅当前 GUI：暂停/隐藏关闭详细流，应用与必要 Core 输出仍有界记录。清空经 Controller 指定 proxy/tunnel，只移除该来源的内存行，另一来源及磁盘保留；显式导出捕获状态白名单/有界日志/已知敏感值，worker 再次脱敏并原子写 JSON，不读取原始 YAML/来源索引/连接快照。设置 UI 按实际字段与原已显示值更新，不覆盖用户尚未应用的草稿。
 只有运行证据可把“实现”升级为“验证”或“发布合格”。
 
 
 > 2026-11-27 扩展：`system` 读取 Windows 系统代理，`custom` 使用显式主机与端口；代理路径不再把 URL 钉扎到本地解析 IP（HTTP 绝对 URI、HTTPS CONNECT），直连路径保持钉扎。
+
+ConnectionSearchPopup 复用 PopupShell 的开合/焦点与几何，提供既有三个搜索开关；ConnectionOptions 继续拥有偏好、检索与错误回执，不复制过滤或持久化逻辑。
+
+导航绘制由 NavigationItem 统一承接总览委托、工作区任务和设置，NavigationButton 只适配按钮状态；路由与书签仍由 MainWindow 拥有。区域页签仅切上下文，不发引擎写命令。普通主题按用户最新要求采用 iOS 参考色彩；UiIcons::tile 拥有彩色图标块及 DPR 缓存，高对比主题独立保留（基准第 16 节）。
+
+## 分版本安装（ADR0072）
+
+原生 distribution 静态库拥有完整负载验证、原子安装状态、进程监督及卸载清理，Qt 客户端仅通过 platform/Distribution 契约调用。AppUpdateSource 保持单一 GitHub 来源，ManagedAppUpdate/UpdateArchive 在 worker 完成认证、受限提取和不可变发布；Controller 串行拥有取消、候选与正常退出。根入口和版本 GUI 分开，详细协议唯一 owner 为 [安装更新设计](design/managed-installation-update.md)。旧用户数据和服务部署协议保持兼容。

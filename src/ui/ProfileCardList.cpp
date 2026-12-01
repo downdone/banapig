@@ -6,6 +6,7 @@
 #include "WindowUiFactories.h"
 #include <QApplication>
 #include <QDebug>
+#include <QEvent>
 #include <QLabel>
 #include <QListView>
 #include <QPainter>
@@ -17,7 +18,7 @@
 #include <QVBoxLayout>
 #include <algorithm>
 
-namespace mlash {
+namespace banapig {
 namespace {
 // 卡片网格的几何代理：paint 为空，卡片控件由 setIndexWidget 负责绘制。
 class ProfileCardCell final : public QStyledItemDelegate {
@@ -68,6 +69,7 @@ ProfileCardList::ProfileCardList(QWidget* parent) : QWidget(parent) {
     list_->setUniformItemSizes(true);
     list_->setGridSize(QSize(320,ProfileCardWidget::CellHeight));
     list_->setMouseTracking(true);
+    list_->viewport()->installEventFilter(this);
     layout->addWidget(list_,1);
     WindowParts::emptyState(list_,capabilities_.emptyText,true);
 
@@ -219,6 +221,14 @@ void ProfileCardList::restoreScroll(int position) {
     });
 }
 
+bool ProfileCardList::eventFilter(QObject* watched, QEvent* event) {
+    if (watched==list_->viewport() && (event->type()==QEvent::Resize || event->type()==QEvent::Show) && !layoutPending_) {
+        layoutPending_=true;
+        QTimer::singleShot(0,this,[this] { layoutPending_=false; refreshLayout(); });
+    }
+    return QWidget::eventFilter(watched,event);
+}
+
 void ProfileCardList::refreshLayout() {
     if (!list_) return;
     // 两种状态都预留滚动条宽度，增删卡片时列宽不跳。
@@ -234,34 +244,24 @@ void ProfileCardList::refreshLayout() {
         for (auto* card:cards) extra=qMax(extra,card->extraTextHeight(width));
         return extra;
     };
-    const int minimumCellWidth=288;
-    int width=available>=2*minimumCellWidth?available/2:available;
-    // 双列会让每张卡都变高时退回整行，避免为了列数牺牲可读性。
-    if (width!=available && (computeExtra(width)>72 ||
+    const int minimumCellWidth=qMax(288,UiTheme::textScale()*3);
+    int columns=qMax(1,available/minimumCellWidth);
+    int width=available/columns;
+    while (columns>1 && (computeExtra(width)>72 ||
         std::any_of(cards.cbegin(),cards.cend(),[width](const auto* card) {
             return width<card->minimumWidthForMetadata();
-        }))) width=available;
-    const bool single=width==available;
-    const int base=ProfileCardWidget::cellHeightForWidth(width);
-    int height=base;
-    QList<int> columnHeights;
-    for (auto* card:cards) {
-        const int cardHeight=qMax(base,card->fitText(width));
-        height=qMax(height,cardHeight);
-        if (single) columnHeights.append(cardHeight);
-    }
-    const auto mode=single?QListView::ListMode:QListView::IconMode;
-    if (list_->viewMode()!=mode) {
-        list_->setViewMode(mode);
-        list_->setFlow(single?QListView::TopToBottom:QListView::LeftToRight);
-        list_->setWrapping(!single);
-        list_->setUniformItemSizes(!single);
-    }
-    const QSize size=single?QSize():QSize(width,height);
-    if (list_->gridSize() != size) list_->setGridSize(size);
-    auto* delegate=static_cast<ProfileCardCell*>(list_->itemDelegate());
-    if (delegate->setColumnSizes(width,std::move(columnHeights)) && single)
-        QMetaObject::invokeMethod(list_,&QListView::doItemsLayout,Qt::QueuedConnection);
+        }))) width=available/--columns;
+    int height=ProfileCardWidget::cellHeightForWidth(width);
+    for (auto* card:cards) height=qMax(height,card->fitText(width));
+    list_->setProperty("columns",columns);
+    list_->setViewMode(QListView::IconMode);
+    list_->setFlow(QListView::LeftToRight);
+    list_->setWrapping(true);
+    list_->setUniformItemSizes(true);
+    const QSize size(width,height);
+    if (list_->gridSize()!=size) list_->setGridSize(size);
+    static_cast<ProfileCardCell*>(list_->itemDelegate())->setColumnSizes(width,{});
+
 }
 
 void ProfileCardList::rebuildCards() {
@@ -359,4 +359,4 @@ void ProfileCardList::emitMenuFor(const QModelIndex& index, const QPoint& global
     if (!id.isEmpty()) emit menuRequested(id,globalPoint);
 }
 
-} // namespace mlash
+} // namespace banapig

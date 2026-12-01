@@ -12,7 +12,7 @@
 #include "profile/WebDavClient.h"
 #include "profile/SubscriptionDownloader.h"
 #include "platform/ProxyCoordinator.h"
-using namespace mlash;
+using namespace banapig;
 class BypassPlatform final:public PlatformServices {
 public:
     QJsonObject current{{"flags",13},{"server","previous:8080"},{"bypass","old.internal"},{"pac","https://previous.test/proxy.pac?token=private-value"}};

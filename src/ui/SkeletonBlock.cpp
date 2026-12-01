@@ -2,7 +2,7 @@
 #include "UiTheme.h"
 #include <QPainter>
 
-namespace mlash {
+namespace banapig {
 
 SkeletonBlock::SkeletonBlock(int lines, QWidget* parent) : QWidget(parent), lines_(qMax(1, lines)) {
     setObjectName("skeletonBlock");
@@ -24,8 +24,8 @@ void SkeletonBlock::paintEvent(QPaintEvent*) {
     for (int line = 0; line < lines_; ++line) {
         const int percent = widths[qMin(line, 2)];
         const int blockWidth = qMax(rowHeight, width() * percent / 100);
-        p.drawRoundedRect(QRect(0, line * (rowHeight + gap), blockWidth, rowHeight), 3, 3);
+        p.drawRoundedRect(QRect(0, line * (rowHeight + gap), blockWidth, rowHeight), UiTheme::SmallRadius, UiTheme::SmallRadius);
     }
 }
 
-} // namespace mlash
+} // namespace banapig

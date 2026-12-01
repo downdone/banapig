@@ -1,10 +1,11 @@
 #include "AppController.h"
 #include "Async.h"
+#include "ManagedAppUpdate.h"
 
-namespace mlash {
+namespace banapig {
 void AppController::checkAppUpdate(Completion done) {
     if (state_.exiting || state_.busy || state_.readOnly) { done(Result::fail("当前不能检查应用更新")); return; }
-    appUpdate_.check(QStringLiteral(MLASH_VERSION),std::move(done));
+    appUpdate_.check(QStringLiteral(BANAPIG_VERSION),std::move(done),managedInstallation());
 }
 
 void AppController::downloadAppUpdate(Completion done) {
@@ -12,21 +13,30 @@ void AppController::downloadAppUpdate(Completion done) {
     if (!begin("正在下载应用更新")) { done(Result::fail("当前操作尚未结束")); return; }
     const auto token=++appUpdateGeneration_;
     const auto root=root_;
-    appUpdate_.download([this,token,root,done=std::move(done)](Result result,QByteArray bytes) mutable {
+    appUpdateCancel_=std::make_shared<std::atomic_bool>(false);
+    const auto cancellation=appUpdateCancel_;
+    const bool managed=managedInstallation();
+    appUpdate_.download([this,token,root,cancellation,managed,done=std::move(done)](Result result,QByteArray bytes) mutable {
         if (token!=appUpdateGeneration_ || state_.exiting) { finish(Result::fail("应用更新已取消")); done(Result::fail("应用更新已取消")); return; }
         if (!result.ok) { finish(result); done(result); return; }
-        runTask(this,[root,release=result.data,bytes=std::move(bytes)]() mutable {
-            return AppUpdateSource::stageArchive(bytes,release,root);
+        runTask(this,[root,cancellation,managed,release=result.data,bytes=std::move(bytes)]() mutable {
+            return managed?ManagedAppUpdate::install(bytes,release,cancellation):AppUpdateSource::stageArchive(bytes,release,root);
         },[this,token,done=std::move(done)](Result staged) mutable {
-            if (token!=appUpdateGeneration_ || state_.exiting) staged=Result::fail("应用更新已取消；当前应用保持不变");
+            if ((token!=appUpdateGeneration_ || state_.exiting) && !staged.data.value("installed").toBool()) staged=Result::fail("应用更新已取消；当前应用保持不变");
             if (staged.ok) appUpdateCandidate_=staged.data;
             finish(staged); done(staged);
         });
     });
 }
 
+bool AppController::managedInstallation() const { return !ManagedAppUpdate::root().isEmpty(); }
+void AppController::restartAppUpdate(Completion done) {
+    if (state_.exiting || state_.busy || state_.readOnly || !appUpdateCandidate_.value("installed").toBool()) { done(Result::fail("当前不能重启更新")); return; }
+    auto result=ManagedAppUpdate::scheduleRestart(root_); done(result); if (result.ok) requestExit();
+}
 void AppController::cancelAppUpdate() {
     ++appUpdateGeneration_;
+    if (appUpdateCancel_) appUpdateCancel_->store(true);
     appUpdate_.cancel();
 }
 }

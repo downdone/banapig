@@ -120,7 +120,7 @@ def run(root: Path) -> int:
 def self_test() -> int:
     import tempfile
 
-    root = Path(tempfile.mkdtemp(prefix="mlash-colour-"))
+    root = Path(tempfile.mkdtemp(prefix="banapig-colour-"))
     (root / "src/ui/design").mkdir(parents=True)
     # 故意用极端配色：文字全黑、背景全白，必然通过；再把 ink 改成白，必然失败。
     good = ["#000000"] * len(FIELDS)

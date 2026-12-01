@@ -21,7 +21,7 @@
 #include <QClipboard>
 #include "UiIcons.h"
 #include "UiTheme.h"
-namespace mlash {
+namespace banapig {
 OutboundDialog::OutboundDialog(AppController* controller,QWidget* parent) : TaskDialog(parent),controller_(controller) {
     setObjectName("outboundDialog"); setAttribute(Qt::WA_DeleteOnClose); setWindowTitle("出口与服务诊断"); resize(700,470); auto* layout=new QVBoxLayout(this); WindowParts::dialogInsets(layout); layout->addWidget(contextNote("服务检测结果仅供参考。","手动查询出口或服务地区特征；经本地内核时按当前模式/规则分流，不代表指定叶子。服务结果仅为页面/API特征的启发式判断，不验证账号、聊天或实际播放。"));
     auto* row=new QHBoxLayout; route_=new CompactComboBox; route_->setObjectName("outboundRoute"); route_->addItem("经本地内核","core"); route_->addItem("直接连接","direct"); row->addWidget(route_); start_ = WindowParts::button("检测出口"); start_->setObjectName("startIpProbe"); row->addWidget(start_); cancel_ = WindowParts::button("取消"); row->addWidget(cancel_); row->addStretch(); layout->addLayout(row);

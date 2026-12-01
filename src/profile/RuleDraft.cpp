@@ -2,7 +2,7 @@
 #include <QJsonArray>
 #include <QHash>
 
-namespace mlash {
+namespace banapig {
 QStringList RuleDraft::types() { return {"DOMAIN-SUFFIX","DOMAIN","DOMAIN-KEYWORD","IP-CIDR","IP-CIDR6","SRC-IP-CIDR","SRC-PORT","DST-PORT","PROCESS-NAME","PROCESS-PATH","GEOIP","GEOSITE","RULE-SET","MATCH"}; }
 QString RuleDraft::label(const QString& type) {
     static const QHash<QString,QString> labels{{"DOMAIN-SUFFIX","域名后缀"},{"DOMAIN","完整域名"},{"DOMAIN-KEYWORD","域名关键词"},{"IP-CIDR","目标 IPv4 网段"},{"IP-CIDR6","目标 IPv6 网段"},{"SRC-IP-CIDR","来源 IP 网段"},{"SRC-PORT","来源端口"},{"DST-PORT","目标端口"},{"PROCESS-NAME","进程名称"},{"PROCESS-PATH","进程路径"},{"GEOIP","IP 地区"},{"GEOSITE","站点分类"},{"RULE-SET","规则集"},{"MATCH","其余流量"}};

@@ -6,7 +6,7 @@
 #include <QHostAddress>
 #include <functional>
 
-namespace mlash {
+namespace banapig {
 bool validTunFile(const QString& path) {
     static const QRegularExpression provider("^providers/[a-f0-9]{24}\\.cache$");
     return QStringList{"config.yaml","country.mmdb","geoip.db","geoip.metadb","geoip.dat","geosite.dat","ASN.mmdb"}.contains(path)||provider.match(path).hasMatch();

@@ -25,7 +25,7 @@
 #include <QUrl>
 #include <QVBoxLayout>
 
-namespace mlash {
+namespace banapig {
 
 QJsonArray ConnectionDetailsInspector::ruleSuggestions(const QJsonObject& row) {
     QJsonArray values; const auto metadata=row.value("metadata").toObject(); auto host=metadata.value("host").toString();
@@ -172,6 +172,19 @@ void ConnectionDetailsInspector::buildFields() {
     hint_ = drawer_->addHint(QString());
     hint_->setMinimumHeight(UiTheme::linesHeight(hint_->font(), 2));
 
+    auto* runtimeRules = WindowParts::button("查看运行规则");
+    runtimeRules->setObjectName("viewConnectionRuntimeRules");
+    const auto refreshRulesAction=[this,runtimeRules] {
+        runtimeRules->setEnabled(contextCurrent());
+        runtimeRules->setToolTip(contextCurrent() ? QString("打开当前运行版本的规则；不按快照行号定位")
+                                                 : QString("运行版本已变化，无法定位原规则"));
+    };
+    connect(controller_, &AppController::stateChanged, runtimeRules, refreshRulesAction);
+    refreshRulesAction();
+    connect(runtimeRules, &QPushButton::clicked, this, [this] {
+        if (contextCurrent()) emit browseRules();
+    });
+    drawer_->addWidget(runtimeRules);
     rule_ = WindowParts::button("添加规则…");
     rule_->setObjectName("createConnectionRule");
     disconnect_ = WindowParts::button("断开连接");
@@ -282,4 +295,4 @@ void ConnectionDetailsInspector::updateContext() {
     setStatus(status, tone);
 }
 
-} // namespace mlash
+} // namespace banapig

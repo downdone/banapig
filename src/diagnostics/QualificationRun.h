@@ -3,7 +3,7 @@
 #include "ui/GuiHost.h"
 #include "ui/TrayController.h"
 #include <QElapsedTimer>
-namespace mlash {
+namespace banapig {
 std::shared_ptr<PlatformServices> createMeasurementPlatform();
 // Explicit isolated QA only. No OS proxy or autostart writes; ordinary startup never instantiates this.
 class QualificationRun final : public QObject {

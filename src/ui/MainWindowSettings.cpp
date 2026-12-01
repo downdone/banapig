@@ -28,7 +28,7 @@
 #include <algorithm>
 #include "ViewIds.h"
 
-namespace mlash {
+namespace banapig {
 using namespace WindowParts;
 namespace SettingsCatalog {
 const QList<TaskSpec>& tasks() {
@@ -117,7 +117,7 @@ void MainWindow::commitInstantSettings() {
             
             if (const auto key=routeKey(startup); !key.isEmpty()) next.startupRoute=key;
         } next.trayClick=trayClick_->currentData().toString();
-    next.appearance=appearance_->currentData().toString(); next.textScale=textScale_->currentData().toInt(); next.windowChrome=windowChrome_->currentData().toString();
+    next.appearance=appearance_->currentData().toString(); next.textScale=textScale_->currentData().toInt();
     const bool unchanged=next.autoStart==current.autoStart&&next.silentStart==current.silentStart&&next.startCore==current.startCore&&next.restoreProxy==current.restoreProxy&&next.lightweight==current.lightweight&&next.startupPage==current.startupPage&&next.trayClick==current.trayClick&&next.appearance==current.appearance&&next.textScale==current.textScale&&next.windowChrome==current.windowChrome&&next.testUrl==current.testUrl;
     if (unchanged) return;
     // Instant preferences must not carry an unrelated pending restart value into the controller.
@@ -155,7 +155,6 @@ QWidget* MainWindow::settingsPage() {
     // 不再用一个任务里永远打不开的隐藏 settingRow 重复同一事实。
     appearance_=new CompactComboBox(page); appearance_->setObjectName("appearancePreference"); appearance_->addItem("跟随系统","system"); appearance_->addItem("浅色","light"); appearance_->addItem("深色","dark"); appearance_->setMinimumWidth(UiTheme::SettingFieldWidth);
     textScale_=new CompactComboBox(page); textScale_->setObjectName("textScalePreference"); for (const int percent:{90,100,110,120}) textScale_->addItem(QString::number(percent)+"%",percent); textScale_->setMinimumWidth(UiTheme::SettingFieldWidth);
-    windowChrome_=new CompactComboBox(page); windowChrome_->setObjectName("windowChromePreference"); windowChrome_->addItem("系统标题栏","native"); windowChrome_->addItem("应用内标题栏","integrated"); windowChrome_->setMinimumWidth(UiTheme::SettingFieldWidth);
     autoStart_ = new ProxySwitch; autoStart_->setObjectName("autoStart"); silentStart_=new ProxySwitch; silentStart_->setObjectName("silentStart"); startCore_=new ProxySwitch; startCore_->setObjectName("startCore"); restoreProxy_=new ProxySwitch; restoreProxy_->setObjectName("restoreProxy"); lightweight_=new ProxySwitch; lightweight_->setObjectName("lightweightMode");
     for (auto* toggle:{autoStart_,silentStart_,startCore_,restoreProxy_,lightweight_}) toggle->setMinimumWidth(ProxySwitch::TrackWidth + UiTheme::Spacing2);
     settingRow(generalRows,"启动时隐藏窗口","已有订阅时直接进入托盘",silentStart_,false,{},UiIcons::Glyph::Home);
@@ -164,7 +163,7 @@ QWidget* MainWindow::settingsPage() {
     lightweight_->setToolTip("托盘打开时重新创建界面；未保存内容会提示确认");
     startupPage_=new CompactComboBox; startupPage_->setObjectName("startupPage"); for (const auto& pair:QList<QPair<QString,int>>{{"总览",0},{"配置",1},{"网站测试",7},{"规则",3},{"连接",4},{"日志",5},{"设置",6}}) startupPage_->addItem(pair.first,pair.second); startupPage_->setMinimumWidth(UiTheme::SettingFieldWidth); settingRow(generalRows,"启动页面","首次打开主界面时显示",startupPage_,false,{},UiIcons::Glyph::Home);
     trayClick_=new CompactComboBox; trayClick_->setObjectName("trayClick"); trayClick_->addItem("显示主窗口","show"); trayClick_->addItem("打开节点页","proxy-page"); trayClick_->addItem("切换系统代理","toggle-proxy"); trayClick_->setMinimumWidth(UiTheme::SettingFieldWidth); trayClick_->setToolTip("切换代理不会自动覆盖外部程序的代理"); settingRow(generalRows,"托盘单击","双击始终显示主界面",trayClick_,false,{},UiIcons::Glyph::List);
-    auto* protocol = WindowParts::button("管理…"); protocol->setObjectName("configureUrlProtocol"); settingRow(generalRows,"链接导入","mlash协议与订阅确认",protocol,false,{},UiIcons::Glyph::Globe); connect(protocol,&QPushButton::clicked,this,[this] { showTool("protocol", {}, [this] { return new ProtocolSettingsDialog(controller_,this); }); });
+    auto* protocol = WindowParts::button("管理…"); protocol->setObjectName("configureUrlProtocol"); settingRow(generalRows,"链接导入","banapig协议与订阅确认",protocol,false,{},UiIcons::Glyph::Globe); connect(protocol,&QPushButton::clicked,this,[this] { showTool("protocol", {}, [this] { return new ProtocolSettingsDialog(controller_,this); }); });
     auto* locationHint=new QLabel; locationHint->setObjectName("startupLocationHint"); locationHint->setWordWrap(true); locationHint->setProperty("secondary",true);
     auto* startupHelp = WindowParts::button("查看启动应用"); startupHelp->setObjectName("openWindowsStartup"); connect(startupHelp,&QPushButton::clicked,this,[] { QDesktopServices::openUrl(QUrl("ms-settings:startupapps")); });
     const auto observeLocation=[this,locationHint,startupHelp] { const auto& state=controller_->state(); locationHint->setText(state.autoStartConflict?"登录启动指向另一目录。请先停用旧启动项，再在此配置；不会自动覆盖旧项。":""); locationHint->setVisible(state.autoStartConflict); startupHelp->setVisible(state.autoStartConflict); startupHelp->setToolTip(QCoreApplication::applicationDirPath()); }; connect(controller_,&AppController::stateChanged,locationHint,observeLocation); observeLocation();
@@ -221,14 +220,15 @@ QWidget* MainWindow::settingsPage() {
     auto* canvas=new QWidget; canvas->setObjectName("settingsCanvas"); auto* centering=new QHBoxLayout(canvas); centering->setContentsMargins(0,0,0,0); centering->addWidget(page,1,Qt::AlignTop); scroll->setWidget(canvas);
     auto* surface=new QWidget; surface->setObjectName("settingsSurface"); auto* outer=new QVBoxLayout(surface); outer->setContentsMargins(0,0,0,0); outer->setSpacing(8);
     // 搜索属于设置页本身，不是另一张“全部设置”编辑页。
-    auto* locator=new SettingsSearch(page); locator->setObjectName("settingsLocator"); locator->setMaximumWidth(320);
+    auto* locator=new SettingsSearch(page); locator->setObjectName("settingsLocator");
     connect(locator,&SettingsSearch::pageRequested,this,&MainWindow::setPage);
     connect(locator,&SettingsSearch::routeRequested,this,&MainWindow::navigate);
-    locator->addRoute("订阅 › 来源与更新","订阅 URL provider 来源 更新 用量 subscription",1);
-    locator->addRoute("订阅 › DNS 与上游代理链","DNS DNS覆盖 上游 拨号 链 chain",1);
+    locator->addRoute("代理配置 › 来源与更新","订阅 URL provider 来源 更新 用量 subscription",1);
+    locator->addRoute("代理配置 › DNS 与上游代理链","DNS DNS覆盖 上游 拨号 链 chain",1);
     locator->addRoute("节点 › 选择节点与策略组","代理 节点 策略组 proxy node",workspaceRoute(WorkspaceArea::Proxy,WorkspacePage::Members));
     // K1：规则是独立视图（视图 ID 2）；这里的 2 过去被当成旧编号的「首页节点」。
-    locator->addRoute("规则 › 自定义规则与规则集","规则 域名 自定义 规则集 DOMAIN rules",Route{ViewIds::Rules});
+    locator->addRoute("代理配置 › 自定义规则与规则集","自定义规则 分流规则 编辑规则 前置 追加 屏蔽 规则集 rulesets",1);
+    locator->addRoute("诊断 › 内核实际规则（只读）","内核实际规则 运行规则 实际匹配 rules",Route{ViewIds::Rules});
     // W3：数据页退役，搜索入口直接落到三个独立页（区域后缀由 Route 明示）。
     locator->addRoute("连接 › 实时连接与进程","连接 进程 规则 流量 connection process",Route{ViewIds::ProxyConnections,kNoCategory,HomeAnchor::Control,-1,WorkspaceArea::Proxy});
     locator->addRoute("网站测试 › 响应延迟","网站 测速 目标 YouTube ChatGPT Google",Route{ViewIds::ProxyTests,kNoCategory,HomeAnchor::Control,-1,WorkspaceArea::Proxy});
@@ -236,7 +236,7 @@ QWidget* MainWindow::settingsPage() {
     outer->addWidget(scroll,1); outer->addWidget(actions);
     settingsSections_={generalCard,networkCard,coreCard}; settingsScroll_=scroll; settingsPage_=page;
     // Preference rows commit immediately; only core-restart rows wait for the explicit action bar.
-    const QList<QComboBox*> instantCombos{startupPage_,trayClick_,appearance_,textScale_,windowChrome_};
+    const QList<QComboBox*> instantCombos{startupPage_,trayClick_,appearance_,textScale_};
     for (auto* toggle:{autoStart_,silentStart_,startCore_,restoreProxy_,lightweight_}) connect(toggle,&QCheckBox::toggled,this,&MainWindow::commitInstantSettings);
     for (auto* combo:instantCombos) connect(combo,&QComboBox::currentIndexChanged,this,&MainWindow::commitInstantSettings);
 
@@ -266,7 +266,6 @@ QWidget* MainWindow::settingsPage() {
     };
     auto* appearanceRow=choice(appearanceRows,"settingsAppearanceRow","外观",G::Moon,appearance_);
     auto* textSizeRow=choice(appearanceRows,"settingsTextSizeRow","文字大小",G::Sliders,textScale_);
-    auto* windowChromeRow=choice(appearanceRows,"settingsWindowChromeRow","窗口标题栏",G::Layers,windowChrome_);
     const auto taskRow=[this](QVBoxLayout* rows,const QString& name,const QString& title,G glyph,const QString& task,const QString& value=QString()) {
         auto* item=row(rows,name,title,glyph,value); connect(item,&QPushButton::clicked,this,[this,task] { openSettingsTask(task); }); return item;
     };
@@ -292,7 +291,7 @@ QWidget* MainWindow::settingsPage() {
     auto* tunRow=row(network,"settingsTunRow","TUN 虚拟网卡",G::Layers); connect(tunRow,&QPushButton::clicked,this,[this] { showTool("tun", {}, [this] { return new TunDialog(controller_,this); }); });
     connect(controller_,&AppController::stateChanged,tunRow,[this,tunRow] { tunRow->setValue(controller_->state().tunObserved?"已启用":"未启用"); }); tunRow->setValue(controller_->state().tunObserved?"已启用":"未启用");
     auto* bypassRow=row(network,"settingsBypassRow","系统代理排除",G::Globe); connect(bypassRow,&QPushButton::clicked,this,[this] { showTool("bypass",{},[this] { return new ProxyBypassDialog(controller_,this); }); });
-    auto* dnsRow=row(network,"settingsDnsRow","DNS 设置",G::Globe,{},"当前使用的配置"); dnsRow->setValue("当前使用的配置"); connect(dnsRow,&QPushButton::clicked,this,[this] { const auto id=controller_->state().activeProfile; navigate(Route{ViewIds::Profiles}); if (route_.view!=ViewIds::Profiles || id.isEmpty()) return; showProfileDetails(id); openProfileTask(id,"dns"); });
+    auto* dnsRow=row(network,"settingsDnsRow","DNS 设置",G::Globe,{},{}); dnsRow->setValue("当前使用的配置"); connect(dnsRow,&QPushButton::clicked,this,[this] { const auto id=controller_->state().activeProfile; navigate(Route{ViewIds::Profiles}); if (route_.view!=ViewIds::Profiles || id.isEmpty()) return; showProfileDetails(id); openProfileTask(id,"dns"); });
     auto* maintain=group(directory,"维护与数据"); taskRow(maintain,"settingsCoreRow","内核管理",G::Layers,"engine");
     auto* backupTask=row(maintain,"settingsBackupRow","备份与恢复",G::Folder);
     const auto refreshBackupRow=[this,backupTask] {
@@ -308,9 +307,9 @@ QWidget* MainWindow::settingsPage() {
     auto* diagnostics=row(maintain,"settingsDiagnosticsRow","诊断",G::Gauge,{},"出口 IP、地区与 ASN（只读）"); connect(diagnostics,&QPushButton::clicked,this,&MainWindow::showOutboundDiagnostics);
     auto* toolsRow=row(maintain,"settingsToolsRow","文件目录",G::Folder,{},"数据、日志与内核目录");
     connect(toolsRow,&QPushButton::clicked,this,[this] { openSettingsTask("tools"); });
-    // P2.3：关于/更新合并后的唯一入口。版本事实由 MLASH_VERSION 一处提供。
-    auto* updateRow=row(maintain,"settingsUpdateRow","更新与版本",G::Refresh,MLASH_VERSION);
-    updateRow->setValue(MLASH_VERSION);
+    // P2.3：关于/更新合并后的唯一入口。版本事实由 BANAPIG_VERSION 一处提供。
+    auto* updateRow=row(maintain,"settingsUpdateRow","更新与版本",G::Refresh,BANAPIG_VERSION);
+    updateRow->setValue(BANAPIG_VERSION);
     connect(updateRow,&QPushButton::clicked,this,[this] { openSettingsTask("update"); });
     // P2.5：目录行统一带可读名称与状态说明；每个隐藏 settingRow 的归属在这里收口。
     for (auto* action:settingsDirectory_->findChildren<QPushButton*>()) {
@@ -349,7 +348,7 @@ QWidget* MainWindow::settingsPage() {
     // The grouped directory owns search. Choosing a result can open its task.
     auto* root=new QWidget; root->setObjectName("settingsRoot"); auto* rootLayout=new QVBoxLayout(root); rootLayout->setContentsMargins(0,0,0,0); rootLayout->setSpacing(0);
     auto* searchStrip=new QWidget; searchStrip->setObjectName("settingsSearchStrip"); auto* stripLayout=new QHBoxLayout(searchStrip); stripLayout->setContentsMargins(0,0,UiTheme::Spacing2,UiTheme::Spacing1); stripLayout->setSpacing(0);
-    stripLayout->addWidget(locator,0,Qt::AlignRight); rootLayout->addWidget(searchStrip);
+    stripLayout->addWidget(locator,1); rootLayout->addWidget(searchStrip);
     auto* resultsBody=new QWidget(root);
     auto* resultsLayout=new QVBoxLayout(resultsBody);
     resultsLayout->setContentsMargins(16,4,16,12);
@@ -374,7 +373,6 @@ QWidget* MainWindow::settingsPage() {
     // 搜索仍按原名称定位到同一个目录行，因此可达性与目录入口一致。
     locator->addAnchor("常用 › 外观","外观 主题 明暗 跟随系统 appearance light dark",appearanceRow);
     locator->addAnchor("常用 › 文字大小","文字大小 字号 缩放 120% text scale",textSizeRow);
-    locator->addAnchor("常用 › 窗口标题栏","窗口标题栏 标题栏 系统 应用内 native integrated",windowChromeRow);
     locator->addAnchor("通用 › 全局快捷键","全局快捷键 快捷键 唤起 hotkey hotkeys",keys);
     locator->addAnchor("连接与网络 › TUN 虚拟网卡","TUN 虚拟网卡 代理接管 分流隧道 权限服务 tun",tunRow);
     locator->addAnchor("连接与网络 › 系统代理排除","系统代理排除 主机 IP 本地地址 bypass",bypassRow);
@@ -445,7 +443,7 @@ void MainWindow::openSettingsTask(const QString& task) {
             aboutBlock->setObjectName("aboutTask");
             auto* aboutLayout=new QVBoxLayout(aboutBlock); aboutLayout->setContentsMargins(0,0,0,0); aboutLayout->setSpacing(UiTheme::Spacing2);
             aboutLayout->addWidget(makeBrandSignature(aboutBlock,40,"aboutBrand"));
-            auto* aboutVersion=new QLabel(QStringLiteral("版本 " MLASH_VERSION " · Qt " QT_VERSION_STR "\nGPL-3.0-or-later · 代理与隧道客户端；第三方许可见发行包 licenses/README.md"),aboutBlock);
+            auto* aboutVersion=new QLabel(QStringLiteral("蕉小猪 · 版本 " BANAPIG_VERSION " · Qt " QT_VERSION_STR "\nGPL-3.0-or-later · 代理与隧道客户端；第三方许可见发行包 licenses/README.md"),aboutBlock);
             aboutVersion->setObjectName("aboutVersion"); aboutVersion->setProperty("secondary",true); aboutVersion->setTextFormat(Qt::PlainText);
             aboutVersion->setWordWrap(true); aboutVersion->setSizePolicy(QSizePolicy::Ignored,QSizePolicy::Preferred); aboutVersion->setAccessibleName("应用版本与许可");
             aboutLayout->addWidget(aboutVersion);

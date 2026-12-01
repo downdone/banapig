@@ -4,7 +4,7 @@
 #include <QObject>
 #include <QStringList>
 
-namespace mlash {
+namespace banapig {
 
 // 反馈路由（界面分层设计 P4.1 / ADR 0046）。
 //
@@ -36,4 +36,4 @@ QString statusNoticeText(bool ok, const QString& message);
 // QLabel[cardState][tone] 规则同源，页面侧只设置属性，不再各自拼颜色判断。
 QString feedbackTone(bool ok);
 
-} // namespace mlash
+} // namespace banapig

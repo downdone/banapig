@@ -4,7 +4,7 @@
 #include <memory>
 #include <functional>
 
-namespace mlash {
+namespace banapig {
 struct TunPipeHandle {
     qintptr value=-1;
     std::function<void(qintptr)> close;

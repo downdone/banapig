@@ -21,7 +21,7 @@
 #include <QPushButton>
 #include <QVBoxLayout>
 
-namespace mlash {
+namespace banapig {
 BackupDialog::BackupDialog(AppController* controller, bool restore, QWidget* parent) : TaskDialog(parent), controller_(controller), restore_(restore) {
     setAttribute(Qt::WA_DeleteOnClose); setObjectName("backupDialog"); setWindowTitle(restore ? "恢复本地备份" : "创建本地备份"); resize(520, 390);
     // 备份窗自管滚动：唯一的滚动源是 backupScroll，任务工作区不再外包 taskScroll。
@@ -80,7 +80,7 @@ BackupDialog::BackupDialog(AppController* controller, bool restore, QWidget* par
         stopping_=true; claim_.arm(OperationId::CoreStop,this); updateActions();
         controller_->stopCore();
     });
-    connect(browse, &QPushButton::clicked, this, [this] { const auto path = restore_ ? QFileDialog::getOpenFileName(this,"选择备份",{},"Mlash 备份 (*.mlashbackup)") : QFileDialog::getSaveFileName(this,"保存备份","Mlash-"+QDateTime::currentDateTime().toString("yyyyMMdd-HHmmss")+".mlashbackup","Mlash 备份 (*.mlashbackup)"); if (!path.isEmpty()) path_->setText(path); });
+    connect(browse, &QPushButton::clicked, this, [this] { const auto path = restore_ ? QFileDialog::getOpenFileName(this,"选择备份",{},"Banapig 备份 (*.banapigbackup)") : QFileDialog::getSaveFileName(this,"保存备份","Banapig-"+QDateTime::currentDateTime().toString("yyyyMMdd-HHmmss")+".banapigbackup","Banapig 备份 (*.banapigbackup)"); if (!path.isEmpty()) path_->setText(path); });
     for (auto* field : {path_,password_,confirm_}) connect(field,&QLineEdit::textChanged,this,[this] {
         digest_.clear(); contents_->clear(); previewNames_.clear(); selection_->clear();
         if (restore_) hint_->setText("先预览校验，再确认恢复。");
@@ -142,7 +142,7 @@ void BackupDialog::updateActions() {
     submit_->setEnabled(available && valid && !state.readOnly && (restore_ ? stopped&&!digest_.isEmpty()&&(!chosen.isEmpty()||settings_->isChecked()) : password_->text() == confirm_->text()));
     submit_->setText(previewed?QString("恢复 %1 项").arg(chosen.size()+(settings_->isChecked()?1:0)):
                      restore_?QString("恢复备份"):QString("创建备份"));
-    submit_->setToolTip(restore_&&!stopped?"先停止内核并释放 Mlash 的系统代理，再确认恢复；预览和选择会保留。":QString());
+    submit_->setToolTip(restore_&&!stopped?"先停止内核并释放 Banapig 的系统代理，再确认恢复；预览和选择会保留。":QString());
     for (auto* field : {path_,password_,confirm_}) field->setEnabled(available);
 }
 }

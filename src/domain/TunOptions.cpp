@@ -3,7 +3,7 @@
 #include <QRegularExpression>
 #include <QSet>
 
-namespace mlash {
+namespace banapig {
 QJsonObject tunOptionsJson(const Settings& s) { return {{"enabled",s.tunEnabled},{"stack",s.tunStack},{"strict_route",s.tunStrictRoute},{"mtu",s.tunMtu},{"dns_hijack",s.tunDnsHijack},{"exclude_routes",QJsonArray::fromStringList(s.tunExcludeRoutes)}}; }
 Result normalizeTunRoutes(const QString& text) {
     if (text.size()>4096) return Result::fail("TUN 排除列表最多4096字符、64个网段");

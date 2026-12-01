@@ -1,7 +1,7 @@
 #pragma once
 #include <QtWidgets>
 
-namespace mlash::WindowParts {
+namespace banapig::WindowParts {
 
 // K3：右侧详情抽屉（原型 .drawer）。它是主窗口上的定位覆盖层，不是独立弹窗：
 // 贴右缘、随窗口缩放、Esc 关闭。节点详情、配置详情共用同一外壳，内容由调用方填。
@@ -55,4 +55,4 @@ private:
     QHBoxLayout* actions_ = nullptr;
 };
 
-} // namespace mlash::WindowParts
+} // namespace banapig::WindowParts

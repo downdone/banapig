@@ -3,7 +3,7 @@
 #include <QSet>
 #include <QUrl>
 
-namespace mlash {
+namespace banapig {
 Result validateWebsiteTargets(const QJsonArray& targets) {
     if (targets.size() > 24) return Result::fail("测速目标最多 24 个");
     QSet<QString> ids; static const QRegularExpression idPattern("^[a-z0-9-]{1,64}$");

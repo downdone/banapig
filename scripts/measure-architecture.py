@@ -33,28 +33,28 @@ LARGE_FILE_LINES = 600
 # --check 的基线。由首次运行结果填入；任何改动必须附验证报告中的前后两次输出。
 # 基线绑定工作树快照（2026-11-24，未提交状态）；提交后需在目标提交上重算并更新。
 BASELINE: dict[str, int] = {
-    "source_files": 361,
-    "source_lines": 33202,
-    "controller_header_lines": 498,
-    "controller_public_prototypes": 122,
+    "source_files": 401,
+    "source_lines": 34821,
+    "controller_header_lines": 504,
+    "controller_public_prototypes": 123,
     "controller_public_inline": 4,
     "controller_signals": 22,
     "controller_private_prototypes": 66,
     "controller_private_inline": 3,
     "controller_pending_members": 16,
     "controller_generation_members": 9,
-    "qjsonobject_rows": 438,
-    "qjsonobject_files": 141,
-    "qjsonobject_occurrences": 473,
-    "cross_module_edges": 345,
+    "qjsonobject_rows": 440,
+    "qjsonobject_files": 143,
+    "qjsonobject_occurrences": 476,
+    "cross_module_edges": 356,
     "layer_violations": 20,
-    "controller_header_dependents": 47,
-    "ctest_cases": 119,
-    "executables": 48,
-    "test_executables": 44,
+    "controller_header_dependents": 50,
+    "ctest_cases": 125,
+    "executables": 54,
+    "test_executables": 47,
     "tests_linking_ui": 29,
     "qobject_headers_without_impl": 0,
-    "files_over_600_lines": 3,
+    "files_over_600_lines": 2,
     "lease_pending_calls": 2,
     "controller_header_closure": 34,
     "controller_direct_includes": 21,
@@ -264,7 +264,7 @@ def wiring_metrics() -> dict[str, int]:
     cmake = (ROOT / "CMakeLists.txt").read_text(encoding="utf-8")
     tests = re.findall(r"add_test\(\s*NAME\s+(\w+)", cmake)
     executables = re.findall(r"^\s*add_executable\(\s*(\w+)", cmake, re.MULTILINE)
-    ui_linked = re.findall(r"target_link_libraries\(\s*(\w+_tests)\b[^)]*mlash_ui", cmake, re.DOTALL)
+    ui_linked = re.findall(r"target_link_libraries\(\s*(\w+_tests)\b[^)]*banapig_ui", cmake, re.DOTALL)
     return {
         "ctest_cases": len(tests),
         "executables": len(executables),

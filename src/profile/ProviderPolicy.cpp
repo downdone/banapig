@@ -2,7 +2,7 @@
 #include <QJsonDocument>
 #include <QRegularExpression>
 #include <cmath>
-namespace mlash {
+namespace banapig {
 Result validateProviderPolicies(const QJsonObject& policies) {
     static const QRegularExpression id("^providers/[0-9a-f]{24}\\.cache$");
     if (policies.size()>64||QJsonDocument(policies).toJson(QJsonDocument::Compact).size()>64*1024) return Result::fail("每订阅最多64项提供者策略/64KiB");

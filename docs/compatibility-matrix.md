@@ -13,6 +13,6 @@
 | macOS | arm64 Release 已实际构建，部分隔离组件测试通过；GUI 冒烟退出超时，系统适配显式 Unsupported，见验证报告 |
 | Linux | 尚未实际构建/系统集成，系统适配显式 Unsupported |
 
-Qt 和编译器路径使用 MLASH_QT、MLASH_MINGW 环境变量，官方依赖缓存位于 build/_deps。开发工作站安装信息不属于项目基线。
+Qt 和编译器路径使用 BANAPIG_QT、BANAPIG_MINGW 环境变量，官方依赖缓存位于 build/_deps。开发工作站安装信息不属于项目基线。
 
 系统代理仅实现 WinINet 默认连接，不修改 WinHTTP/RAS/VPN。TUN 服务默认关闭、显式安装，只运行随包锁定内核；实际系统资格见 verification-report.md。offscreen 测试仅用于行为/生命周期，不能代替原生渲染验收。

@@ -1,4 +1,5 @@
 #include "TunNative.h"
+#include "platform/HelperIdentity.h"
 #include "core/TunPolicy.h"
 #include "storage/Storage.h"
 #include <winsock2.h>
@@ -22,7 +23,7 @@
 #include <QHostAddress>
 #include <QJsonArray>
 
-namespace mlash::tunNative {
+namespace banapig::tunNative {
 namespace {
 const wchar_t* w(const QString& s) { return reinterpret_cast<const wchar_t*>(s.utf16()); }
 Result error(const QString& message) { return Result::fail(message+QString(" (%1)").arg(GetLastError())); }
@@ -30,15 +31,14 @@ QString sidOf(HANDLE token) { DWORD size=0; GetTokenInformation(token,TokenUser,
 bool readOwner(QString& sid) { QByteArray data; if (!readFile(installRoot()+"/owner.json",data,4096).ok) return false; const auto record=QJsonDocument::fromJson(data).object(); sid=record.value("sid").toString(); return record.value("protocol").toInt()==1&&QRegularExpression("^S-1-[0-9-]{1,180}$").match(sid).hasMatch(); }
 }
 QString ownerSid() { HANDLE token=nullptr; if (!OpenProcessToken(GetCurrentProcess(),TOKEN_QUERY,&token)) return {}; const auto sid=sidOf(token); CloseHandle(token); return sid; }
-QString installRoot() { PWSTR path=nullptr; if (FAILED(SHGetKnownFolderPath(FOLDERID_ProgramFiles,KF_FLAG_DEFAULT,nullptr,&path))) return {}; const auto result=QDir::fromNativeSeparators(QString::fromWCharArray(path))+"/MlashTun"; CoTaskMemFree(path); return result; }
+QString installRoot() { PWSTR path=nullptr; if (FAILED(SHGetKnownFolderPath(FOLDERID_ProgramFiles,KF_FLAG_DEFAULT,nullptr,&path))) return {}; const auto result=QDir::fromNativeSeparators(QString::fromWCharArray(path))+"/BanapigTun"; CoTaskMemFree(path); return result; }
 Result info(bool start) {
     SC_HANDLE manager=OpenSCManagerW(nullptr,nullptr,SC_MANAGER_CONNECT); if (!manager) return error("无法读取 TUN 服务管理器");
-    SC_HANDLE service=OpenServiceW(manager,L"MlashTun",SERVICE_QUERY_CONFIG|SERVICE_QUERY_STATUS|(start?SERVICE_START:0));
+    SC_HANDLE service=OpenServiceW(manager,L"BanapigTun",SERVICE_QUERY_CONFIG|SERVICE_QUERY_STATUS|(start?SERVICE_START:0));
     if (!service) { const auto code=GetLastError(); CloseServiceHandle(manager); if (code==ERROR_SERVICE_DOES_NOT_EXIST) return {true,{},{{"installed",false},{"running",false}}}; return Result::fail(QString("无法读取 TUN 服务 (%1)").arg(code)); }
     DWORD needed=0; QueryServiceConfigW(service,nullptr,0,&needed); std::vector<BYTE> config(needed);
-    const QString expected="\""+QDir::toNativeSeparators(installRoot()+"/MlashTunService.exe")+"\" --service";
     QString owner; auto result=Result{};
-    if (!needed||!QueryServiceConfigW(service,reinterpret_cast<QUERY_SERVICE_CONFIGW*>(config.data()),needed,&needed)||QString::fromWCharArray(reinterpret_cast<QUERY_SERVICE_CONFIGW*>(config.data())->lpBinaryPathName).compare(expected,Qt::CaseInsensitive)!=0||!readOwner(owner)||owner!=ownerSid()) result=Result::fail("TUN 服务路径或所属账户不符，未控制该服务");
+    if (!needed||!QueryServiceConfigW(service,reinterpret_cast<QUERY_SERVICE_CONFIGW*>(config.data()),needed,&needed)||!helperIdentity::matchesTunCommand(std::filesystem::path(installRoot().toStdWString()),reinterpret_cast<QUERY_SERVICE_CONFIGW*>(config.data())->lpBinaryPathName)||!readOwner(owner)||owner!=ownerSid()) result=Result::fail("TUN 服务路径或所属账户不符，未控制该服务");
     SERVICE_STATUS_PROCESS status{}; DWORD bytes=0;
     if (result.ok&&start) {
         if (!StartServiceW(service,0,nullptr)&&GetLastError()!=ERROR_SERVICE_ALREADY_RUNNING) result=error("启动 TUN 服务失败");
@@ -92,7 +92,7 @@ Result networkInterfaces() {
     return {true,{},{{"interfaces",rows},{"route_target","1.1.1.1"},{"route_interface",selected},{"read_only",true}}};
 }
 Result observeAdapter() {
-    NET_LUID luid{}; if (ConvertInterfaceAliasToLuid(L"Mlash",&luid)!=NO_ERROR) return {true,{},{{"adapter_up",false},{"routes",false}}};
+    NET_LUID luid{}; if (ConvertInterfaceAliasToLuid(L"Banapig",&luid)!=NO_ERROR) return {true,{},{{"adapter_up",false},{"routes",false}}};
     MIB_IF_ROW2 row{}; row.InterfaceLuid=luid; if (GetIfEntry2(&row)!=NO_ERROR) return Result::fail("TUN 接口状态读取失败");
     bool routes=false,routes6=false,anyRoute=false; int halves=0,halves6=0; PMIB_IPFORWARD_TABLE2 table=nullptr;
     if (GetIpForwardTable2(AF_UNSPEC,&table)!=NO_ERROR) return Result::fail("TUN 路由读取失败");

@@ -11,7 +11,7 @@
 #include <utility>
 
 static void initializeServices() { Q_INIT_RESOURCE(services); }
-namespace mlash::UiIcons {
+namespace banapig::UiIcons {
 namespace {
 // 缓存与 test-only 覆盖点只服务 UI 线程：UiIcons 的全部调用点都在 src/ui，没有 worker 线程。
 QHash<QString,QIcon> cache;
@@ -39,13 +39,13 @@ QIcon iconForScales(Glyph glyph,const QString& color,const QList<qreal>& scales)
         // actual screen scale instead of scaling a single bitmap everywhere.
         const int side=qRound(24*dpr);
         QPixmap image(side,side); image.setDevicePixelRatio(dpr); image.fill(Qt::transparent);
-        QPainter p(&image); p.setRenderHint(QPainter::Antialiasing); p.setPen(QPen(QColor(mode==QIcon::Disabled?UiTheme::Disabled:color.isEmpty()?QString(UiTheme::Secondary):color),1.7,Qt::SolidLine,Qt::RoundCap,Qt::RoundJoin));
+        QPainter p(&image); p.setRenderHint(QPainter::Antialiasing); p.setPen(QPen(QColor(mode==QIcon::Disabled?UiTheme::Disabled:color.isEmpty()?QString(UiTheme::Secondary):color),UiTheme::IconStroke,Qt::SolidLine,Qt::RoundCap,Qt::RoundJoin));
         QPainterPath path;
         switch(glyph) {
         case Glyph::Info: p.drawEllipse(QRectF(3,3,18,18)); p.drawPoint(12,7); p.drawLine(12,11,12,17); break;
         case Glyph::Globe: p.drawEllipse(QRectF(3,3,18,18)); p.drawEllipse(QRectF(8,3,8,18)); p.drawLine(3,12,21,12); break;
         case Glyph::Play: path.moveTo(8,4); path.lineTo(20,12); path.lineTo(8,20); path.closeSubpath(); p.setBrush(p.pen().color()); break;
-        case Glyph::Clear: p.drawRoundedRect(QRectF(6,7,12,14),2,2); p.drawLine(4,6,20,6); path.moveTo(9,5); path.lineTo(9,3); path.lineTo(15,3); path.lineTo(15,5); p.drawLine(10,10,10,17); p.drawLine(14,10,14,17); break;
+        case Glyph::Clear: p.drawRoundedRect(QRectF(6,7,12,14),UiTheme::IconCorner,UiTheme::IconCorner); p.drawLine(4,6,20,6); path.moveTo(9,5); path.lineTo(9,3); path.lineTo(15,3); path.lineTo(15,5); p.drawLine(10,10,10,17); p.drawLine(14,10,14,17); break;
         case Glyph::Clock: p.drawEllipse(QRectF(3,3,18,18)); path.moveTo(12,6); path.lineTo(12,12); path.lineTo(16,14); break;
         case Glyph::Locate: p.drawEllipse(QRectF(6,6,12,12)); p.drawEllipse(QRectF(10,10,4,4)); p.drawLine(12,2,12,6); p.drawLine(12,18,12,22); p.drawLine(2,12,6,12); p.drawLine(18,12,22,12); break;
         case Glyph::Search: p.drawEllipse(QRectF(3,3,13,13)); p.drawLine(15,15,21,21); break;
@@ -53,7 +53,10 @@ QIcon iconForScales(Glyph glyph,const QString& color,const QList<qreal>& scales)
         case Glyph::Plus: p.drawLine(12,5,12,19); p.drawLine(5,12,19,12); break;
         case Glyph::Folder: path.moveTo(3,6); path.lineTo(9,6); path.lineTo(12,9); path.lineTo(21,9); path.lineTo(21,20); path.lineTo(3,20); path.closeSubpath(); break;
         case Glyph::Settings: p.drawEllipse(QRectF(5,5,14,14)); p.drawEllipse(QRectF(10,10,4,4)); for (int angle=0;angle<360;angle+=45) { p.save(); p.translate(12,12); p.rotate(angle); p.drawLine(0,7,0,10); p.restore(); } break;
-        case Glyph::Copy: p.drawRoundedRect(QRectF(8,7,12,14),2,2); path.moveTo(5,17); path.lineTo(3,17); path.lineTo(3,3); path.lineTo(15,3); break;
+        case Glyph::Copy: p.drawRoundedRect(QRectF(8,7,12,14),UiTheme::IconCorner,UiTheme::IconCorner); path.moveTo(5,17); path.lineTo(3,17); path.lineTo(3,3); path.lineTo(15,3); break;
+        case Glyph::WindowMinimize: p.drawLine(6,12,18,12); break;
+        case Glyph::WindowMaximize: p.drawRect(QRectF(6,6,12,12)); break;
+        case Glyph::WindowRestore: path.moveTo(9,6); path.lineTo(18,6); path.lineTo(18,15); path.moveTo(6,9); path.lineTo(15,9); path.lineTo(15,18); path.lineTo(6,18); path.closeSubpath(); break;
         case Glyph::Close: p.drawLine(6,6,18,18); p.drawLine(6,18,18,6); break;
         case Glyph::Save: path.moveTo(4,3); path.lineTo(17,3); path.lineTo(21,7); path.lineTo(21,21); path.lineTo(4,21); path.closeSubpath(); p.drawRect(QRectF(8,3,8,6)); p.drawRect(QRectF(8,14,9,7)); break;
         // 分区图标（6.2c 合并后导航与页面共用同一绘制器）。
@@ -61,7 +64,7 @@ QIcon iconForScales(Glyph glyph,const QString& color,const QList<qreal>& scales)
         case Glyph::Chart: path.moveTo(2,12); path.lineTo(6,12); path.lineTo(9,3); path.lineTo(13,21); path.lineTo(16,9); path.lineTo(18,12); path.lineTo(22,12); break;
         case Glyph::Import: p.drawLine(12,3,12,15); path.moveTo(7,10); path.lineTo(12,15); path.lineTo(17,10); path.moveTo(4,16); path.lineTo(4,21); path.lineTo(20,21); path.lineTo(20,16); break;
         case Glyph::List: p.drawLine(4,6,20,6); p.drawLine(4,12,20,12); p.drawLine(4,18,14,18); break;
-        case Glyph::Sidebar: p.drawRoundedRect(QRectF(3,5,18,14),2,2); p.drawLine(9,5,9,19); break;
+        case Glyph::Sidebar: p.drawRoundedRect(QRectF(3,5,18,14),UiTheme::IconCorner,UiTheme::IconCorner); p.drawLine(9,5,9,19); break;
         case Glyph::Link:
             path.moveTo(11,7); path.lineTo(15,3); path.cubicTo(19,-1,25,5,21,9); path.lineTo(17,13);
             path.moveTo(7,11); path.lineTo(3,15); path.cubicTo(-1,19,5,25,9,21); path.lineTo(13,17);
@@ -86,7 +89,15 @@ QIcon iconForScales(Glyph glyph,const QString& color,const QList<qreal>& scales)
 
 QIcon service(const QString& id) {
     static const bool initialized=[] { initializeServices(); return true; }(); Q_UNUSED(initialized);
-    const QIcon result(":/services/"+id+".png"); return result.isNull() ? icon(Glyph::Globe) : result;
+    const QIcon result(":/services/"+id+".png");
+    if (result.isNull()) return icon(Glyph::Globe);
+    if (!UiTheme::isDark() || (id!="chatgpt" && id!="github" && id!="x")) return result;
+    const auto key=QString("service-%1-%2").arg(id,UiTheme::Ink);
+    if (const auto it=cache.constFind(key); it!=cache.cend()) return *it;
+    QPixmap mask(":/services/"+id+".png");
+    QPainter painter(&mask); painter.setCompositionMode(QPainter::CompositionMode_SourceIn);
+    painter.fillRect(mask.rect(),QColor(UiTheme::Ink)); painter.end();
+    const QIcon themed(mask); cache.insert(key,themed); return themed;
 }
 QIcon icon(Glyph glyph,const QString& color) {
     // Delegates request these icons while scrolling; keep each theme variant
@@ -99,6 +110,34 @@ QIcon icon(Glyph glyph,const QString& color) {
     QIcon result=iconForScales(glyph,color,screenScales());
     cache.insert(key,result);
     return result;
+}
+QIcon tile(Glyph glyph) {
+    namespace style=design::ShadowrocketStyle;
+    int accent=0;
+    switch (glyph) {
+    case Glyph::Link: case Glyph::Home: accent=1; break;
+    case Glyph::Sliders: case Glyph::Layers: case Glyph::Moon: accent=2; break;
+    case Glyph::List: case Glyph::Gauge: accent=3; break;
+    case Glyph::Settings: case Glyph::More: accent=4; break;
+    case Glyph::Route: case Glyph::Check: accent=5; break;
+    default: break;
+    }
+    const auto color=QString::fromLatin1(style::iconTileColors[accent]);
+    const auto key=QString("tile-%1-%2-%3-%4").arg(int(glyph)).arg(color).arg(UiTheme::Disabled)
+        .arg(qRound(currentDevicePixelRatio()*100));
+    if (const auto it=cache.constFind(key); it!=cache.cend()) return *it;
+    QIcon result;
+    for (const auto mode:{QIcon::Normal,QIcon::Disabled}) for (const auto dpr:screenScales()) {
+        QPixmap image(qRound(style::iconTileSize*dpr),qRound(style::iconTileSize*dpr));
+        image.setDevicePixelRatio(dpr); image.fill(Qt::transparent);
+        QPainter painter(&image); painter.setRenderHint(QPainter::Antialiasing); painter.setPen(Qt::NoPen);
+        painter.setBrush(QColor(mode==QIcon::Normal?color:QString(UiTheme::Disabled)));
+        painter.drawRoundedRect(QRectF(0,0,style::iconTileSize,style::iconTileSize),style::iconTileSize/2,style::iconTileSize/2);
+        const auto inset=style::iconTileInset;
+        icon(glyph,style::iconTileInk).paint(&painter,QRect(inset,inset,style::iconTileSize-2*inset,style::iconTileSize-2*inset));
+        painter.end(); result.addPixmap(image,mode);
+    }
+    cache.insert(key,result); return result;
 }
 qreal currentDevicePixelRatio() { return testDpr>0 ? testDpr : qApp->devicePixelRatio(); }
 void invalidate() { cache.clear(); ++generation; }

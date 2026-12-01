@@ -2,7 +2,7 @@
 #include <QJsonArray>
 #include <QSet>
 
-namespace mlash {
+namespace banapig {
 namespace {
 
 constexpr const char* kUnknownField = "连接视图包含未知字段";
@@ -92,4 +92,4 @@ QJsonObject ConnectionViewPrefs::toJson() const {
             {"regex", regex}, {"columns", rows}};
 }
 
-} // namespace mlash
+} // namespace banapig

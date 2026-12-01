@@ -1,3 +1,9 @@
+// CONTRACT owner=diagnostics layer=diagnostics
+// invariant: 内存模型由所属线程串行修改；按来源清空不影响其他来源或磁盘；写线程只接收脱敏行
+// forbidden: 在写线程访问内存视图；清空时删除磁盘文件；把原始秘密交给后台写入
+// lifecycle: QObject 拥有写线程；析构等待已排队写入结束；清空只刷新内存订阅者
+// tests: log_pause_clear_ui, log_commands_ui
+// spec: docs/adr/0066-runtime-context-and-source-scoped-log-view.md
 #include "Diagnostics.h"
 #include <QDateTime>
 #include <QDir>
@@ -7,7 +13,7 @@
 #include <algorithm>
 #include <utility>
 
-namespace mlash {
+namespace banapig {
 Diagnostics::Diagnostics(QString root, QObject* parent) : QObject(parent), logPath_(root + "/logs/app.log"), writer_(new QObject) {
     writer_->moveToThread(&thread_);
     connect(&thread_, &QThread::finished, writer_, &QObject::deleteLater);
@@ -41,7 +47,15 @@ QString Diagnostics::levelOf(const QString& line) {
     const auto match = level.match(line); const auto value = match.captured(1).toLower();
     return value == "fatal" ? "error" : value;
 }
-void Diagnostics::clearView() { lines_.clear(); emit viewCleared(); }
+void Diagnostics::clearView(const QStringList& sources) {
+    if (sources.isEmpty()) lines_.clear();
+    else lines_.removeIf([&sources](const QString& line) {
+        const auto source = QStringView(line).sliced(qMin(qsizetype{20}, line.size()));
+        for (const auto& name : sources) if (source.startsWith("[" + name + "] ")) return true;
+        return false;
+    });
+    emit viewCleared();
+}
 void Diagnostics::append(const QString& source, const QString& message) {
     const auto filtered = sanitize(message);
     const QString line = QDateTime::currentDateTime().toString("yyyy-MM-dd HH:mm:ss") + " [" + source + "] " + filtered;

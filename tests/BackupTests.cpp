@@ -29,7 +29,7 @@
 #include "profile/WebDavClient.h"
 #include "profile/SubscriptionDownloader.h"
 
-using namespace mlash;
+using namespace banapig;
 class BackupPlatform final : public PlatformServices {
 public:
     int writes = 0, seals = 0, failSealAt = -1;
@@ -94,7 +94,7 @@ private slots:
         auto listed=LocalBackup::list(store); QVERIFY(listed.ok); QCOMPARE(listed.data.value("rows").toArray().size(),2); QCOMPARE(listed.data.value("rows").toArray().first().toObject().value("path").toString(),created.last()); QVERIFY(!QFileInfo::exists(created.first()));
         const auto corrupt=listed.data.value("rows").toArray().first().toObject().value("path").toString();
         QVERIFY(writeAtomic(corrupt,"damaged").ok);
-        const auto foreign=data.path()+"/backups/local/unrelated.mlashbackup"; QVERIFY(writeAtomic(foreign,"keep-foreign").ok);
+        const auto foreign=data.path()+"/backups/local/unrelated.banapigbackup"; QVERIFY(writeAtomic(foreign,"keep-foreign").ok);
         settings.localBackup["retain"]=1;
         const auto fresh=LocalBackup::create(store,settings,{profile},"before-change"); QVERIFY(fresh.ok);
         QVERIFY(QFileInfo::exists(corrupt)); QByteArray foreignBytes; QVERIFY(readFile(foreign,foreignBytes).ok); QCOMPARE(foreignBytes,QByteArray("keep-foreign"));
@@ -135,12 +135,12 @@ private slots:
         platform->failSealAt=-1; save->click(); QTRY_COMPARE(finished.size(),2); QVERIFY(finished.last()[0].toBool()); QVERIFY(!c.settings().localBackup.isEmpty());
         auto* run=dialog->findChild<QPushButton*>("runLocalBackup"); QTRY_VERIFY(run->isEnabled()); run->click(); QTRY_COMPARE_WITH_TIMEOUT(finished.size(),3,15000); QVERIFY(finished.last()[0].toBool());
         QTRY_COMPARE(dialog->findChild<QTableWidget*>("localBackupFiles")->rowCount(),1);
-        const auto output=qEnvironmentVariable("MLASH_UI_SCREENSHOTS"); if (!output.isEmpty()) { QVERIFY(QDir().mkpath(output)); QVERIFY(dialog->grab().save(output+"/local-backups.png")); }
+        const auto output=qEnvironmentVariable("BANAPIG_UI_SCREENSHOTS"); if (!output.isEmpty()) { QVERIFY(QDir().mkpath(output)); QVERIFY(dialog->grab().save(output+"/local-backups.png")); }
         QVERIFY(!c.diagnostics()->lines().join('\n').contains(password)); dialog->close(); QTRY_VERIFY(dialog.isNull()); QCOMPARE(platform->writes,0);
     }
     void initTestCase() { WidgetStyle::install(); UiTheme::install(); }
     void selectedRestoreNamesValidationAndDialog() {
-        QTemporaryDir data,target; auto platform=std::make_shared<BackupPlatform>(); ProfileStore source(data.path(),platform),destination(target.path(),platform); QVERIFY(source.load().result.ok); QVERIFY(destination.load().result.ok); const auto first=seed(source),second=seed(source); auto existing=seed(destination); existing.name="BACKUP SAMPLE"; Settings settings; settings.startCore=false; QVERIFY(destination.save(settings,{existing}).ok); const auto path=data.path()+"/selected.mlashbackup"; QVERIFY(BackupArchive::create(source,settings,{first,second},path,password).ok); const auto preview=BackupArchive::inspect(path,password); QVERIFY(preview.ok); const auto hash=preview.data.value("sha256").toString(); QByteArray before; QVERIFY(readFile(target.path()+"/state.dat",before).ok);
+        QTemporaryDir data,target; auto platform=std::make_shared<BackupPlatform>(); ProfileStore source(data.path(),platform),destination(target.path(),platform); QVERIFY(source.load().result.ok); QVERIFY(destination.load().result.ok); const auto first=seed(source),second=seed(source); auto existing=seed(destination); existing.name="BACKUP SAMPLE"; Settings settings; settings.startCore=false; QVERIFY(destination.save(settings,{existing}).ok); const auto path=data.path()+"/selected.banapigbackup"; QVERIFY(BackupArchive::create(source,settings,{first,second},path,password).ok); const auto preview=BackupArchive::inspect(path,password); QVERIFY(preview.ok); const auto hash=preview.data.value("sha256").toString(); QByteArray before; QVERIFY(readFile(target.path()+"/state.dat",before).ok);
         for (const auto& invalid:QList<QJsonValue>{QJsonValue(),true,QJsonArray{0,0},QJsonArray{-1},QJsonArray{2},QJsonArray{0.5},QJsonArray{"0"},QJsonArray{}}) { const auto result=BackupArchive::prepareRestore(destination,platform,settings,{existing},path,password,hash,false,invalid); QVERIFY(!result.snapshot.result.ok); QVERIFY(result.createdProfiles.isEmpty()); QCOMPARE(QDir(target.path()+"/profiles").entryList(QDir::Dirs|QDir::NoDotAndDotDot).size(),1); } QByteArray after; QVERIFY(readFile(target.path()+"/state.dat",after).ok); QCOMPARE(after,before);
         const auto preferences=BackupArchive::prepareRestore(destination,platform,settings,{existing},path,password,hash,true,QJsonArray{}); QVERIFY(preferences.snapshot.result.ok); QCOMPARE(preferences.snapshot.profiles.size(),1); QVERIFY(preferences.createdProfiles.isEmpty());
         const auto names=restoreProfileNames({first.name,second.name},{existing}); QCOMPARE(names,QStringList({"Backup sample（恢复 2）","Backup sample（恢复 3）"})); const auto longNames=restoreProfileNames({QString(120,'x'),QString(120,'x')},{}); QCOMPARE(longNames[1].size(),120); QVERIFY(longNames[0]!=longNames[1]);
@@ -149,7 +149,7 @@ private slots:
         auto& state=const_cast<AppState&>(controller.state()); state.proxy=ProxyState::Owned;
         emit controller.stateChanged(); QVERIFY(!submit->isEnabled());
         auto* stop=dialog->findChild<QPushButton*>("backupStopCore"); QVERIFY(stop->isVisible()); QVERIFY(stop->isEnabled());
-        const auto blockedOutput=qEnvironmentVariable("MLASH_UI_SCREENSHOTS");
+        const auto blockedOutput=qEnvironmentVariable("BANAPIG_UI_SCREENSHOTS");
         if (!blockedOutput.isEmpty()) { QVERIFY(QDir().mkpath(blockedOutput)); QVERIFY(dialog->grab().save(blockedOutput+"/restore-stop-required.png")); }
 
         stop->click(); QTRY_COMPARE_WITH_TIMEOUT(finished.size(),1,10000); QVERIFY(finished.last()[0].toBool());
@@ -157,7 +157,7 @@ private slots:
         QTRY_VERIFY(submit->isEnabled()); QVERIFY(stop->isHidden()); finished.clear();
         // Explicit stop is its own committed operation; compare restore failure to this checkpoint.
         QVERIFY(readFile(target.path()+"/state.dat",before).ok);
-        const auto output=qEnvironmentVariable("MLASH_UI_SCREENSHOTS"); if (!output.isEmpty()) { QVERIFY(QDir().mkpath(output)); QVERIFY(dialog->grab().save(output+"/selected-restore.png")); }
+        const auto output=qEnvironmentVariable("BANAPIG_UI_SCREENSHOTS"); if (!output.isEmpty()) { QVERIFY(QDir().mkpath(output)); QVERIFY(dialog->grab().save(output+"/selected-restore.png")); }
         platform->failSealAt=platform->seals+2; submit->click(); QTRY_COMPARE_WITH_TIMEOUT(finished.size(),1,15000); QVERIFY(!finished.last()[0].toBool()); QVERIFY(dialog); QCOMPARE(list->item(1)->checkState(),Qt::Checked); QCOMPARE(controller.profiles().size(),1); QCOMPARE(QDir(target.path()+"/profiles").entryList(QDir::Dirs|QDir::NoDotAndDotDot).size(),1); QVERIFY(readFile(target.path()+"/state.dat",after).ok); QCOMPARE(after,before); platform->failSealAt=-1; submit->click(); QTRY_VERIFY_WITH_TIMEOUT(dialog.isNull(),15000); QCOMPARE(controller.profiles().size(),2); QCOMPARE(controller.profiles()[0].id,existing.id); QCOMPARE(controller.profiles()[1].name,names[0]); QVERIFY(controller.profiles()[1].id!=first.id&&controller.profiles()[1].id!=second.id); QCOMPARE(QDir(target.path()+"/profiles").entryList(QDir::Dirs|QDir::NoDotAndDotDot).size(),2); QCOMPARE(platform->writes,0);
     }
     void authenticatedPortableEncryption() {
@@ -165,7 +165,7 @@ private slots:
         QSKIP("Windows CNG implementation only");
 #else
         QByteArray first, second, plain("old"), encrypted;
-        QVERIFY(sealPortable("private payload",password,first).ok); QVERIFY(sealPortable("private payload",password,second).ok); QVERIFY(first != second); QVERIFY(!first.contains("private payload"));
+        QVERIFY(sealPortable("private payload",password,first).ok); QVERIFY(sealPortable("private payload",password,second).ok); QVERIFY(first != second); QCOMPARE(first.left(10),QByteArray("BANAPIGB01")); QCOMPARE(first.size(),qsizetype(54+QByteArray("private payload").size())); QVERIFY(!openPortable(first.left(54),password,plain).ok); QVERIFY(plain.isEmpty()); QVERIFY(!first.contains("private payload"));
         QVERIFY(openPortable(first,password,plain).ok); QCOMPARE(plain,QByteArray("private payload"));
         QVERIFY(!openPortable(first,"incorrect password",plain).ok); QVERIFY(plain.isEmpty());
         auto damaged = first; damaged[damaged.size()-1] = damaged.back() ^ 1; QVERIFY(!openPortable(damaged,password,plain).ok); QVERIFY(plain.isEmpty());
@@ -176,9 +176,9 @@ private slots:
     void roundTripAndNoSystemIntent() {
         QTemporaryDir data, target; auto platform = std::make_shared<BackupPlatform>(); ProfileStore source(data.path(),platform), destination(target.path(),platform); QVERIFY(source.load().result.ok); QVERIFY(destination.load().result.ok);
         const auto profile = seed(source); QVERIFY(isId(profile.id)); Settings original; original.homeProbeSeconds=60; original.mixedPort = 19001; original.desiredProxy = true; original.autoStart = true; QVERIFY(source.save(original,{profile}).ok);
-        const auto archive = data.path()+"/snapshot.mlashbackup"; auto result = BackupArchive::create(source,original,{profile},archive,password); QVERIFY2(result.ok,qUtf8Printable(result.error)); QByteArray bytes; QVERIFY(readFile(archive,bytes).ok); QVERIFY(!bytes.contains("node-private-secret")); QVERIFY(!bytes.contains("subscription-private-token"));
+        const auto archive = data.path()+"/snapshot.banapigbackup"; auto result = BackupArchive::create(source,original,{profile},archive,password); QVERIFY2(result.ok,qUtf8Printable(result.error)); QByteArray bytes; QVERIFY(readFile(archive,bytes).ok); QVERIFY(!bytes.contains("node-private-secret")); QVERIFY(!bytes.contains("subscription-private-token"));
         const auto preview = BackupArchive::inspect(archive,password); QVERIFY(preview.ok); QCOMPARE(preview.data.value("profiles").toArray().size(),1); QVERIFY(!QJsonDocument(preview.data).toJson().contains("private-token"));
-        Settings current; current.autoStart = false; current.corePath = QString(MLASH_SOURCE_DIR)+"/cores/mihomo.exe"; current.hotkeys={{"show-proxy","Ctrl+Alt+P"}}; current.previousCorePath="local-machine-previous.exe";
+        Settings current; current.autoStart = false; current.corePath = QString(BANAPIG_SOURCE_DIR)+"/cores/mihomo.exe"; current.hotkeys={{"show-proxy","Ctrl+Alt+P"}}; current.previousCorePath="local-machine-previous.exe";
         auto restored = BackupArchive::prepareRestore(destination,platform,current,{},archive,password,preview.data.value("sha256").toString(),true); QVERIFY2(restored.snapshot.result.ok,qUtf8Printable(restored.snapshot.result.error)); QCOMPARE(restored.snapshot.profiles.size(),1); const auto copy = restored.snapshot.profiles[0];
         QVERIFY(copy.id != profile.id); QVERIFY(copy.candidate != profile.candidate); QVERIFY(copy.active != profile.active); QCOMPARE(copy.source,profile.source); QCOMPARE(copy.customRules,profile.customRules); QCOMPARE(copy.proxyEdits,profile.proxyEdits); QVERIFY(!copy.autoUpdate);
         QCOMPARE(restored.snapshot.settings.homeProbeSeconds,60); QCOMPARE(restored.snapshot.settings.mixedPort,19001); QVERIFY(!restored.snapshot.settings.startCore); QVERIFY(!restored.snapshot.settings.desiredProxy); QVERIFY(!restored.snapshot.settings.restoreProxy); QVERIFY(!restored.snapshot.settings.autoStart); QVERIFY(restored.snapshot.settings.activeProfile.isEmpty()); QCOMPARE(restored.snapshot.settings.corePath,current.corePath);
@@ -196,14 +196,14 @@ private slots:
         const QByteArray payload = "proxies: [{name: Sample, type: http, server: example.test, port: 443}]\n";
         auto prepared = source.prepare(profile,config,Settings{},19090,QString(64,'a')); QVERIFY(prepared.result.ok); const auto provider = prepared.result.data.value("providers").toArray()[0].toObject(); QVERIFY(writeAtomic(prepared.workPath+'/'+provider.value("path").toString(),payload).ok); QVERIFY(source.recordProviderSnapshot(prepared.workPath,provider,payload).ok);
         const auto before = source.inspectProviders(prepared.profile,prepared.version,Settings{}); QVERIFY(before.ok);
-        const auto path = data.path()+"/local.mlashbackup"; QVERIFY(BackupArchive::create(source,Settings{},{prepared.profile},path,password).ok); auto preview = BackupArchive::inspect(path,password); QVERIFY(preview.ok);
+        const auto path = data.path()+"/local.banapigbackup"; QVERIFY(BackupArchive::create(source,Settings{},{prepared.profile},path,password).ok); auto preview = BackupArchive::inspect(path,password); QVERIFY(preview.ok);
         auto restored = BackupArchive::prepareRestore(destination,platform,Settings{},{},path,password,preview.data.value("sha256").toString(),false); QVERIFY2(restored.snapshot.result.ok,qUtf8Printable(restored.snapshot.result.error)); const auto copy = restored.snapshot.profiles[0]; QByteArray bytes; QVERIFY(readFile(copy.source,bytes).ok); QCOMPARE(bytes,config); QVERIFY(copy.source.startsWith(target.path()));
         const auto after = destination.inspectProviders(copy,copy.candidate,Settings{}); QVERIFY(after.ok); QCOMPARE(after.data.value("providers").toArray()[0].toObject().value("updated_utc"),before.data.value("providers").toArray()[0].toObject().value("updated_utc")); QVERIFY(readFile(destination.versionRoot(copy.id,copy.candidate)+"/work/"+provider.value("path").toString(),bytes).ok); QCOMPARE(bytes,payload);
-        QVERIFY(writeAtomic(prepared.workPath+'/'+provider.value("path").toString(),payload+"# changed\n").ok); QVERIFY(!BackupArchive::create(source,Settings{},{prepared.profile},data.path()+"/damaged.mlashbackup",password).ok); QVERIFY(!QFileInfo::exists(data.path()+"/damaged.mlashbackup"));
+        QVERIFY(writeAtomic(prepared.workPath+'/'+provider.value("path").toString(),payload+"# changed\n").ok); QVERIFY(!BackupArchive::create(source,Settings{},{prepared.profile},data.path()+"/damaged.banapigbackup",password).ok); QVERIFY(!QFileInfo::exists(data.path()+"/damaged.banapigbackup"));
     }
     void invalidArchiveNeverChangesIndex() {
         QTemporaryDir data, target; auto platform = std::make_shared<BackupPlatform>(); ProfileStore source(data.path(),platform), destination(target.path(),platform); QVERIFY(source.load().result.ok); QVERIFY(destination.load().result.ok); QVERIFY(destination.save(Settings{},{}).ok);
-        const auto profile = seed(source); const auto path = data.path()+"/snapshot.mlashbackup"; QVERIFY(BackupArchive::create(source,Settings{},{profile},path,password).ok); const auto preview = BackupArchive::inspect(path,password); QVERIFY(preview.ok); QByteArray before; QVERIFY(readFile(target.path()+"/state.dat",before).ok);
+        const auto profile = seed(source); const auto path = data.path()+"/snapshot.banapigbackup"; QVERIFY(BackupArchive::create(source,Settings{},{profile},path,password).ok); const auto preview = BackupArchive::inspect(path,password); QVERIFY(preview.ok); QByteArray before; QVERIFY(readFile(target.path()+"/state.dat",before).ok);
         auto restored = BackupArchive::prepareRestore(destination,platform,Settings{},{},path,"incorrect password",preview.data.value("sha256").toString(),true); QVERIFY(!restored.snapshot.result.ok);
         restored = BackupArchive::prepareRestore(destination,platform,Settings{},{},path,password,"changed",true); QVERIFY(!restored.snapshot.result.ok);
         QByteArray encrypted, plain; QVERIFY(readFile(path,encrypted).ok); QVERIFY(openPortable(encrypted,password,plain).ok); auto archive = QJsonDocument::fromJson(plain).object(); auto bundles = archive.value("profiles").toArray(); auto bundle = bundles[0].toObject(); auto versions = bundle.value("versions").toArray(); auto version = versions[0].toObject(); version["providers"] = QJsonObject{{"../../outside",QString::fromLatin1(QByteArray("hidden").toBase64())}}; versions[0] = version; bundle["versions"] = versions; bundles[0] = bundle; archive["profiles"] = bundles;
@@ -211,7 +211,7 @@ private slots:
         restored = BackupArchive::prepareRestore(destination,platform,Settings{},{},path,password,badPreview.data.value("sha256").toString(),true); QVERIFY(!restored.snapshot.result.ok); QVERIFY(restored.createdProfiles.isEmpty()); QByteArray after; QVERIFY(readFile(target.path()+"/state.dat",after).ok); QCOMPARE(after,before); QVERIFY(QDir(target.path()+"/profiles").entryList(QDir::Dirs|QDir::NoDotAndDotDot).isEmpty()); QVERIFY(!QFileInfo::exists(target.path()+"/outside")); QCOMPARE(platform->writes,0);
     }
     void controllerCommitFailureAndDialogPreview() {
-        QTemporaryDir data, target; auto platform = std::make_shared<BackupPlatform>(); ProfileStore source(data.path(),platform), destination(target.path(),platform); QVERIFY(source.load().result.ok); QVERIFY(destination.load().result.ok); QVERIFY(destination.save(Settings{},{}).ok); const auto profile = seed(source); const auto path = data.path()+"/snapshot.mlashbackup"; QVERIFY(BackupArchive::create(source,Settings{},{profile},path,password).ok); const auto preview = BackupArchive::inspect(path,password); QVERIFY(preview.ok);
+        QTemporaryDir data, target; auto platform = std::make_shared<BackupPlatform>(); ProfileStore source(data.path(),platform), destination(target.path(),platform); QVERIFY(source.load().result.ok); QVERIFY(destination.load().result.ok); QVERIFY(destination.save(Settings{},{}).ok); const auto profile = seed(source); const auto path = data.path()+"/snapshot.banapigbackup"; QVERIFY(BackupArchive::create(source,Settings{},{profile},path,password).ok); const auto preview = BackupArchive::inspect(path,password); QVERIFY(preview.ok);
         AppController controller(target.path(),true,nullptr,platform); QSignalSpy initialized(&controller,&AppController::initialized), finished(&controller,&AppController::operationFinished); controller.initialize(); QTRY_COMPARE(initialized.size(),1); QByteArray before; QVERIFY(readFile(target.path()+"/state.dat",before).ok);
         platform->failSealAt = platform->seals+2; controller.restoreBackup(path,password,preview.data.value("sha256").toString(),true); QTRY_COMPARE_WITH_TIMEOUT(finished.size(),1,15000); QVERIFY(!finished[0][0].toBool()); QVERIFY(controller.profiles().isEmpty()); QByteArray after; QVERIFY(readFile(target.path()+"/state.dat",after).ok); QCOMPARE(after,before); QVERIFY(QDir(target.path()+"/profiles").entryList(QDir::Dirs|QDir::NoDotAndDotDot).isEmpty());
         platform->failSealAt = -1; QPointer<BackupDialog> dialog = new BackupDialog(&controller,true); dialog->show(); dialog->findChild<QLineEdit*>("backupPath")->setText(path); dialog->findChild<QLineEdit*>("backupPassword")->setText(password); QVERIFY(!dialog->findChild<QPushButton*>("submitBackup")->isEnabled()); dialog->findChild<QPushButton*>("previewBackup")->click(); QTRY_VERIFY_WITH_TIMEOUT(dialog->findChild<QPushButton*>("submitBackup")->isEnabled(),15000); QVERIFY(dialog->findChild<QListWidget*>("backupSelection")->item(0)->text().contains(profile.name)); dialog->findChild<QLineEdit*>("backupPassword")->setText("changed password"); QVERIFY(!dialog->findChild<QPushButton*>("submitBackup")->isEnabled());
@@ -226,7 +226,7 @@ private slots:
         QSignalSpy initialized(&controller, &AppController::initialized), finished(&controller, &AppController::operationFinished);
         controller.initialize(); QTRY_COMPARE(initialized.size(), 1);
         QPointer<BackupDialog> dialog = new BackupDialog(&controller, false);
-        dialog->show(); dialog->findChild<QLineEdit*>("backupPath")->setText(target.path() + "/closing.mlashbackup");
+        dialog->show(); dialog->findChild<QLineEdit*>("backupPath")->setText(target.path() + "/closing.banapigbackup");
         dialog->findChild<QLineEdit*>("backupPassword")->setText("fixture-password");
         dialog->findChild<QLineEdit*>("backupPasswordConfirm")->setText("fixture-password");
         QTRY_VERIFY(dialog->findChild<QPushButton*>("submitBackup")->isEnabled());
@@ -236,13 +236,13 @@ private slots:
         QTRY_VERIFY(dialog.isNull());                 // 关窗销毁窗口
         QTRY_COMPARE_WITH_TIMEOUT(finished.size(), 1, 15000);
         QVERIFY(finished.last()[0].toBool());          // 任务照常完成，未被中止
-        QVERIFY(QFile::exists(target.path() + "/closing.mlashbackup"));
+        QVERIFY(QFile::exists(target.path() + "/closing.banapigbackup"));
     }
     // P1.1b：无关操作结束不认领本次备份创建。
     void dialogClaimIgnoresUnrelatedOperationFinished() {
         QTemporaryDir data, target; auto platform = std::make_shared<BackupPlatform>(); ProfileStore source(data.path(), platform); QVERIFY(source.load().result.ok);
         AppController controller(target.path(), true, nullptr, platform); QSignalSpy initialized(&controller, &AppController::initialized), finished(&controller, &AppController::operationFinished); controller.initialize(); QTRY_COMPARE(initialized.size(), 1);
-        const auto path = target.path() + "/claim.mlashbackup"; QPointer<BackupDialog> dialog = new BackupDialog(&controller, false); dialog->show();
+        const auto path = target.path() + "/claim.banapigbackup"; QPointer<BackupDialog> dialog = new BackupDialog(&controller, false); dialog->show();
         dialog->findChild<QLineEdit*>("backupPath")->setText(path); dialog->findChild<QLineEdit*>("backupPassword")->setText("fixture-password"); dialog->findChild<QLineEdit*>("backupPasswordConfirm")->setText("fixture-password");
         QTRY_VERIFY(dialog->findChild<QPushButton*>("submitBackup")->isEnabled()); dialog->findChild<QPushButton*>("submitBackup")->click();
         emit controller.operationFinished(true, "无关操作", OperationId::CoreUpdate);
@@ -312,7 +312,7 @@ private slots:
             QVERIFY(empty->text().contains(QStringLiteral("预览")));
             checkActionRows(dialog,"backupRestore");
             // 填写路径/密码不会吞掉空态；只有预览成功才换成预览结果。
-            dialog->findChild<QLineEdit*>("backupPath")->setText(QStringLiteral("missing.mlashbackup"));
+            dialog->findChild<QLineEdit*>("backupPath")->setText(QStringLiteral("missing.banapigbackup"));
             dialog->findChild<QLineEdit*>("backupPassword")->setText(password);
             QCoreApplication::processEvents();
             QVERIFY(empty->isVisible());

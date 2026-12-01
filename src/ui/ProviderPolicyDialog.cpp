@@ -10,7 +10,7 @@
 #include <QLabel>
 #include <QPushButton>
 #include <QVBoxLayout>
-namespace mlash {
+namespace banapig {
 ProviderPolicyDialog::ProviderPolicyDialog(AppController* controller,const QString& id,const QJsonObject& provider,QWidget* parent):TaskDialog(parent) {
     setAttribute(Qt::WA_DeleteOnClose); setObjectName("providerPolicyDialog"); setWindowTitle("提供者维护 · "+provider.value("name").toString()); resize(490,440); const auto providerId=provider.value("id").toString(); const auto expected=provider.value("policy").toObject(); DownloadPolicy inherited; for (const auto& p:controller->profiles()) if (p.id==id) inherited=p.download;
     auto* layout=new QVBoxLayout(this); WindowParts::dialogInsets(layout); auto* inherit=new QCheckBox("继承订阅下载策略"); inherit->setObjectName("inheritProviderDownload"); inherit->setChecked(!expected.contains("download")); layout->addWidget(inherit); auto* download=new DownloadPolicyEditor(expected.contains("download")?DownloadPolicy::fromJson(expected.value("download").toObject()):inherited); download->setEnabled(!inherit->isChecked()); layout->addWidget(download); connect(inherit,&QCheckBox::toggled,download,[download](bool value) { download->setEnabled(!value); });

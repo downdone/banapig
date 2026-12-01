@@ -83,6 +83,27 @@ def default_paths() -> list[Path]:
 # 颜色/字号的豁免仍按 EXEMPT_DIRS 处理，这条规则单独检查。
 NUMERIC_RADIUS = re.compile(r"border-radius:\s*\d+px")
 # 图标尺寸也必须来自 token。
+PAINT_RADIUS = re.compile(r"drawRoundedRect\([^;]*,\s*\d+(?:\.\d+)?\s*,\s*\d+(?:\.\d+)?\s*\)\s*;")
+
+
+def literal_pen_widths(text: str):
+    # Find the second QPen constructor argument, respecting nested QColor/ternaries.
+    for match in re.finditer(r"\bQPen\(", text):
+        depth, first, end = 1, None, None
+        for pos in range(match.end(), len(text)):
+            ch = text[pos]
+            if ch == "(": depth += 1
+            elif ch == ")":
+                depth -= 1
+                if depth == 0:
+                    end = pos; break
+            elif ch == "," and depth == 1:
+                if first is None: first = pos + 1
+                else: end = pos; break
+        if first is not None and end is not None and re.fullmatch(r"\s*\d+(?:\.\d+)?\s*", text[first:end]):
+            yield match.start()
+
+
 NUMERIC_ICON = re.compile(r"setIconSize\(\s*QSize\(\s*\d+")
 
 
@@ -95,6 +116,12 @@ def scan_numeric_radius(root: Path) -> list[tuple[Path, int, str, str]]:
                 findings.append((path, number, "numeric-radius", line.strip()))
             if NUMERIC_ICON.search(line):
                 findings.append((path, number, "numeric-icon-size", line.strip()))
+        text = path.read_text(encoding="utf-8", errors="replace")
+        if "design" not in path.relative_to(root / "src" / "ui").parts:
+            for match in PAINT_RADIUS.finditer(text):
+                findings.append((path, text.count("\n",0,match.start())+1,"paint-radius",match.group(0)))
+            for pos in literal_pen_widths(text):
+                findings.append((path,text.count("\n",0,pos)+1,"paint-stroke","QPen width must use UiTheme"))
     return findings
 
 
@@ -138,7 +165,7 @@ def self_test() -> int:
 
 def self_test_numeric_radius() -> int:
     import tempfile
-    root = Path(tempfile.mkdtemp(prefix="mlash-radius-"))
+    root = Path(tempfile.mkdtemp(prefix="banapig-radius-"))
     target = root / "src" / "ui"
     target.mkdir(parents=True)
     bad = target / "Bad.cpp"
@@ -150,6 +177,13 @@ def self_test_numeric_radius() -> int:
     if scan_numeric_radius(root):
         print("self-test: token 圆角被误报", file=sys.stderr)
         return 1
+    for fragment in ['p.drawRoundedRect(QRectF(0,0,24,18),4,4);', 'p.setPen(QPen(QColor(ink),1.2));']:
+        bad.write_text(fragment,encoding="utf-8")
+        if not scan_numeric_radius(root):
+            print("self-test: 自绘裸值未被识别",file=sys.stderr);return 1
+    bad.write_text('p.drawRoundedRect(rect,UiTheme::ControlRadius,UiTheme::ControlRadius); p.setPen(QPen(ink,UiTheme::IconStroke));',encoding="utf-8")
+    if scan_numeric_radius(root):
+        print("self-test: 自绘token被误报",file=sys.stderr);return 1
     print("UI radius self-test: OK")
     return 0
 

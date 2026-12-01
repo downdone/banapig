@@ -1,0 +1,29 @@
+#include "ManagedAppUpdate.h"
+#include "AppUpdateSource.h"
+#include "UpdateArchive.h"
+#include "platform/Distribution.h"
+#include <QCoreApplication>
+#include <QDir>
+#include <QFile>
+#include <QCryptographicHash>
+#include <QTemporaryDir>
+#include <QProcess>
+namespace banapig {
+QString ManagedAppUpdate::root(){return QString::fromStdWString(distribution::managedRoot(std::filesystem::path(QCoreApplication::applicationFilePath().toStdWString())).wstring());}
+QString ManagedAppUpdate::entryExecutable(){auto r=root();return r.isEmpty()?QCoreApplication::applicationFilePath():QDir(r).filePath("Banapig.exe");}
+Result ManagedAppUpdate::install(const QByteArray& bytes,const QJsonObject& release,const std::shared_ptr<std::atomic_bool>& cancelled){
+ auto checked=AppUpdateSource::verifyArchive(bytes,release);if(!checked.ok)return checked;auto r=root();if(r.isEmpty())return Result::fail("当前不是分版本安装");
+ auto path=std::filesystem::path(r.toStdWString());auto safe=distribution::safeTree(path/L"config/staging");if(!safe)return Result::fail(QString::fromStdString(safe.error));
+ if(!QDir().mkpath(QDir(r).filePath("config/staging")))return Result::fail("无法创建更新暂存目录");
+ QTemporaryDir temp(QDir(r).filePath("config/staging/update-XXXXXX"));if(!temp.isValid())return Result::fail("无法暂存更新");
+ auto cancel=[cancelled]{return cancelled&&cancelled->load();};auto extracted=UpdateArchive::extract(bytes,temp.path(),cancel);if(!extracted.ok)return extracted;
+ auto source=std::filesystem::path(temp.path().toStdWString());auto digest=distribution::sha256(source/L"payload.manifest");auto v=release.value("version").toString();auto installed=distribution::stage(path,source,v.toStdString(),digest,cancel);
+ if(!installed)return Result::fail("安装更新失败："+QString::fromStdString(installed.error));
+ return {true,{},{{"installed",true},{"version",v},{"release_url",release.value("release_url")}}};
+}
+Result ManagedAppUpdate::confirmStart(){auto r=root();if(r.isEmpty())return {};auto result=distribution::confirm(std::filesystem::path(r.toStdWString()),BANAPIG_VERSION);return result?Result{}:Result::fail(QString::fromStdString(result.error));}
+Result ManagedAppUpdate::scheduleRestart(const QString& dataRoot){auto r=root();if(r.isEmpty())return Result::fail("当前不是分版本安装");
+ // Detached helper only waits. Controller still owns normal recovery and exit.
+ if(!QProcess::startDetached(QDir(r).filePath("BanapigUpdater.exe"),{"--restart-after",QString::number(QCoreApplication::applicationPid()),"--data-dir",dataRoot},r))return Result::fail("无法启动更新器；稍后重开仍可更新");return {};
+}
+}

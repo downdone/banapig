@@ -1,9 +1,9 @@
 #pragma once
 #include "domain/Types.h"
-namespace mlash { class AppController; }
+namespace banapig { class AppController; }
 #include "TaskDialog.h"
 class QPushButton; class QComboBox; class QPlainTextEdit; class QLabel; class QTabWidget; class QTableWidget;
-namespace mlash {
+namespace banapig {
 class OutboundDialog final : public TaskDialog {
     Q_OBJECT
 public:

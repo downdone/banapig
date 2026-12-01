@@ -11,7 +11,7 @@
 #include <QObject>
 #include <QWidget>
 
-namespace mlash::ui {
+namespace banapig::ui {
 
 // 把一个控件登记为界面容器。id 必须是 ContainerIds 里的常量。
 // 同一控件允许追加登记第二个标识（旧键别名，如 view:profiles → view:proxyprofiles），
@@ -24,4 +24,4 @@ QObject* containerWidget(QObject* root, const char* id);
 // 列出 root 子树里已绑定的容器标识（去重、按登记顺序）。
 QStringList boundContainerIds(QObject* root);
 
-} // namespace mlash::ui
+} // namespace banapig::ui

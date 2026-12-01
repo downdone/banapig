@@ -4,7 +4,7 @@
 #include <QTimer>
 #include <utility>
 
-namespace mlash {
+namespace banapig {
 QList<WebsiteTarget> WebsiteTests::defaults() {
     return {{"youtube","YouTube","https://www.youtube.com/","YT"},
         {"chatgpt","ChatGPT","https://chatgpt.com/","AI"},

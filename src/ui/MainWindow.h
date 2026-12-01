@@ -20,9 +20,9 @@ class QAction; class QTabWidget; class QMenu; class QDialog;
 class QToolButton; class QStatusBar;
 class QTabBar; class QHBoxLayout; class QBoxLayout; class QScrollArea;
 class QDragEnterEvent; class QDropEvent;
-namespace mlash { class AppController; class WebsiteTestsPage; class ImportDialog; class NodeRowModel; class ProfileRowModel; }
-namespace mlash { class ConnectionOptions; }
-namespace mlash {
+namespace banapig { class AppController; class WebsiteTestsPage; class ImportDialog; class NodeRowModel; class ProfileRowModel; }
+namespace banapig { class ConnectionOptions; }
+namespace banapig {
 // 抽屉组件只在使用它的实现文件中包含完整定义。
 namespace WindowParts { class DetailsDrawer; }
 class TaskWorkspace;
@@ -207,11 +207,10 @@ private:
     Settings displayedSettings_;
     QListWidget* navigation_;
     QWidget* workspaceSelector_ = nullptr;
-    QBoxLayout* workspaceSegments_ = nullptr;
     std::array<QToolButton*,2> workspaceChoices_{};
     // 工作区页面项固定六个槽位：运行 / 成员 / 配置 / 连接 / 测试 / 日志。
     // 代理工作区渲染五项（运行/代理配置/连接/网站测试/日志，成员槽不渲染：节点信息在运行页内）；
-    // 隧道工作区渲染四项（运行/Peer/隧道配置/日志）。槽位固定，切区不重排位置。
+    // 隧道工作区渲染三项（运行/隧道配置/日志），Peer为二级任务。槽位固定，切区不重排位置。
     QLabel* workspaceGroupTitle_ = nullptr;
     std::array<QToolButton*,6> workspacePages_{};
     WorkspaceBookmark workspace_;
@@ -338,9 +337,9 @@ private:
     QLabel* rulesHint_;
     QComboBox *startupPage_, *trayClick_, *ipv6Mode_, *unifiedDelayMode_;
     QComboBox *appearance_,*textScale_;
-    QComboBox* windowChrome_ = nullptr;
     QWidget* chromeDragArea_ = nullptr;
     QWidget* chromeTrailing_ = nullptr;
+    QWidget* chromeControls_ = nullptr;
     bool integratedChrome_ = false;
     void applyWindowChrome();
     bool eventFilter(QObject* watched, QEvent* event) override;

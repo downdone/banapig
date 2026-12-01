@@ -7,7 +7,7 @@
 #include <QJsonDocument>
 #include <QSet>
 
-namespace mlash {
+namespace banapig {
 namespace {
 constexpr qsizetype catalogLimit = 4 * 1024 * 1024;
 constexpr qsizetype versionLimit = 2 * WireGuardConfig::sourceLimit;

@@ -19,7 +19,7 @@
 #include <functional>
 #include <utility>
 
-namespace mlash::UiDpi {
+namespace banapig::UiDpi {
 
 struct Snapshot {
     int appPercent=0;
@@ -113,4 +113,4 @@ private:
     int triggerSources_=0;
 };
 
-} // namespace mlash::UiDpi
+} // namespace banapig::UiDpi

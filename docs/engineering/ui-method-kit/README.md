@@ -10,7 +10,7 @@
 - **UI 深度方法** [`../ui-method.md`](../ui-method.md)：UI 单域细则（18 条失效模式、容器与 token 判据、门禁模板）。
 - 本套件是它们的**可执行形态**；判据冲突时：UI 域以 UI 方法为准，非 UI 域以全审计方法为准，并在同一次改动里同步两边。
 
-Mlash 只作为案例：出现 Mlash 数字时标注出处文件；没有出处的数字不写（两套正文开头的共同约定）。
+Banapig 只作为案例：出现 Banapig 数字时标注出处文件；没有出处的数字不写（两套正文开头的共同约定）。
 
 ## 两套方法的关系（先读这一节再决定用哪个）
 
@@ -53,7 +53,7 @@ Mlash 只作为案例：出现 Mlash 数字时标注出处文件；没有出处�
 - 新增文件前先确认现有七类承载不了；目录内保持"一个文件一个用途"。
 - 门禁脚本变更后至少跑一次 `python <脚本> --self-test`；基线刷新必须写明理由。
 - 本套件不承诺"零问题"，只承诺每类问题有判据、有证据、有门禁，且门禁能失败。
-- 本套件自身过门禁：`python scripts/check_docs.py`（链接与可达性）与 `python scripts/check_document_privacy.py`（不得含工作站路径、真实机密）在 Mlash 已注册为 CTest（`documentation_links` / `document_privacy` 及各自 `_self_test`）。
+- 本套件自身过门禁：`python scripts/check_docs.py`（链接与可达性）与 `python scripts/check_document_privacy.py`（不得含工作站路径、真实机密）在 Banapig 已注册为 CTest（`documentation_links` / `document_privacy` 及各自 `_self_test`）。
 - 套件不得包含项目私有路径、真实订阅、令牌、日志或截图；整目录复制即可用。
 
 ## 变更记录

@@ -2,7 +2,7 @@
 #include "domain/Types.h"
 #include <QSet>
 
-namespace mlash {
+namespace banapig {
 // Shared CSV vocabulary and draft checks; the core remains authoritative for payload semantics.
 class RuleDraft {
 public:

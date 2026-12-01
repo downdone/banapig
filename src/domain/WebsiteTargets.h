@@ -3,7 +3,7 @@
 #include <QJsonArray>
 #include <QList>
 
-namespace mlash {
+namespace banapig {
 struct WebsiteTarget {
     QString id, name, url, mark;
     bool operator==(const WebsiteTarget&) const = default;

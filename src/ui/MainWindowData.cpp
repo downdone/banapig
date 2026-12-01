@@ -75,7 +75,7 @@
 #include <functional>
 #include <algorithm>
 
-namespace mlash {
+namespace banapig {
 using namespace WindowParts;
 using ui::bindContainer;
 void MainWindow::copyDiagnosticsSummary() {
@@ -83,8 +83,8 @@ void MainWindow::copyDiagnosticsSummary() {
     const auto& state = controller_->state();
     const auto& totals = controller_->homeMetrics()->snapshot();
     const auto amount = [](const QJsonValue& value) { return value.isDouble() ? ActivityTableModel::formatBytes(value.toDouble()) : QString("—"); };
-    const auto text = QString("Mlash %1 · %2\n内核：%3 · 系统代理：%4 · TUN：%5\n上传 %6 · 下载 %7 · 活动连接 %8\n最近日志 %9 行")
-        .arg(QString(MLASH_VERSION), QDateTime::currentDateTime().toString(Qt::ISODate), state.ready ? QString("运行中") : QString("未就绪"),
+    const auto text = QString("Banapig %1 · %2\n内核：%3 · 系统代理：%4 · TUN：%5\n上传 %6 · 下载 %7 · 活动连接 %8\n最近日志 %9 行")
+        .arg(QString(BANAPIG_VERSION), QDateTime::currentDateTime().toString(Qt::ISODate), state.ready ? QString("运行中") : QString("未就绪"),
              proxyStateText(state.proxy), state.tunObserved ? QString("已接管") : QString("未接管"),
              amount(totals.value("uploadTotal")), amount(totals.value("downloadTotal")),
              QString::number(controller_->connections().size()), QString::number(controller_->diagnostics()->lines().size()));
@@ -126,7 +126,7 @@ void refreshRulesReadOnlyCaptions(MainWindow* window, AppController* controller)
 } // namespace
 QWidget* MainWindow::rulesPage() {
     auto* page = new QWidget; auto* layout = new QVBoxLayout(page); layout->setContentsMargins(0, 0, 0, 0); layout->setSpacing(UiTheme::PanelGap);
-    auto* back=PrototypeUi::back(layout,"rulesBack","返回订阅"); connect(back,&QPushButton::clicked,this,[this] {
+    auto* back=PrototypeUi::back(layout,"rulesBack","返回配置"); connect(back,&QPushButton::clicked,this,[this] {
         if (rulesSaving_) return;
         // 只读页没有草稿可丢弃：返回只恢复来源配置，不再有"放弃修改"分支。
         navigate(Route{ViewIds::Profiles});
@@ -136,31 +136,58 @@ QWidget* MainWindow::rulesPage() {
     auto* box = panel(); box->setObjectName("rulesReadOnlySurface"); auto* content = new QVBoxLayout(box); content->setContentsMargins(UiTheme::Spacing3, UiTheme::Spacing3, UiTheme::Spacing3, UiTheme::Spacing3); contentStack->addWidget(box);
     auto* noProfile=new QWidget; noProfile->setObjectName("rulesNoProfile"); auto* emptyLayout=new QVBoxLayout(noProfile); emptyLayout->addStretch(1);
     auto* emptyTitle=new QLabel("还没有配置"); emptyTitle->setAlignment(Qt::AlignCenter); emptyLayout->addWidget(emptyTitle);
-    auto* emptyCaption=new QLabel("导入配置后可查看内核实际规则。编辑请从配置卡右键「编辑分流规则…」。"); emptyCaption->setProperty("secondary",true); emptyCaption->setAlignment(Qt::AlignCenter); emptyCaption->setWordWrap(true); emptyLayout->addWidget(emptyCaption);
+    auto* emptyCaption=new QLabel("导入配置后可查看内核实际规则。编辑请从配置卡右键「编辑分流规则…」。"); emptyCaption->setProperty("secondary",true); emptyCaption->setAlignment(Qt::AlignCenter); emptyCaption->setWordWrap(true); emptyCaption->hide(); emptyLayout->addWidget(emptyCaption);
     auto* emptyImport = WindowParts::button("导入配置", WindowParts::ButtonTier::Primary); emptyImport->setObjectName("rulesImportProfile"); emptyLayout->addWidget(emptyImport,0,Qt::AlignHCenter); emptyLayout->addStretch(2);
     connect(emptyImport,&QPushButton::clicked,this,[this] { navigate(Route{ViewIds::Profiles}); if (route_.view==ViewIds::Profiles) addUrl(); });
     contentStack->addWidget(noProfile);
     // 来源 + 读取时间 + 唯一编辑入口：页面只复述内核事实，不承载第二个写入口。
     auto* sourceCaption=new QLabel("来源：内核 API"); sourceCaption->setObjectName("rulesSourceCaption"); sourceCaption->setProperty("secondary",true); sourceCaption->setTextFormat(Qt::PlainText); sourceCaption->setWordWrap(true); content->addWidget(sourceCaption);
     auto* updatedAt=new QLabel("读取时间：尚未读取"); updatedAt->setObjectName("rulesUpdatedAt"); updatedAt->setProperty("secondary",true); updatedAt->setTextFormat(Qt::PlainText); content->addWidget(updatedAt);
-    auto* editHint=new QLabel("编辑请从配置卡右键「编辑分流规则…」。本页只读，没有保存按钮。"); editHint->setObjectName("rulesEditHint"); editHint->setWordWrap(true); content->addWidget(editHint);
+    auto* editHint=new QLabel("编辑请从配置卡右键「编辑分流规则…」。本页只读，没有保存按钮。"); editHint->setObjectName("rulesEditHint"); editHint->setWordWrap(true); editHint->hide(); content->addWidget(editHint);
     auto* headerRow=new QHBoxLayout; auto* actualProfile=new QLabel; actualProfile->setObjectName("rulesRuntimeContext"); actualProfile->setTextFormat(Qt::PlainText); actualProfile->setSizePolicy(QSizePolicy::Ignored,QSizePolicy::Preferred); headerRow->addWidget(actualProfile,1);
-    auto* ruleNext=WindowParts::button("前往订阅",WindowParts::ButtonTier::Quiet); ruleNext->setObjectName("rulesNextStep"); headerRow->addWidget(ruleNext);
+    auto* ruleNext=WindowParts::button("前往配置",WindowParts::ButtonTier::Quiet); ruleNext->setObjectName("rulesNextStep"); headerRow->addWidget(ruleNext);
     // 只做导航：编辑入口唯一（配置卡右键 → RuleOverlayDialog），本页不再打开覆盖层。
     connect(ruleNext,&QPushButton::clicked,this,[this] { if (!controller_->state().ready) navigate(Route{ViewIds::Home}); else navigate(Route{ViewIds::Profiles}); });
+    auto* connectionReference = new QLabel;
+    connectionReference->setObjectName("rulesConnectionReference");
+    connectionReference->setTextFormat(Qt::PlainText);
+    connectionReference->setWordWrap(true);
+    connectionReference->setProperty("secondary",true);
+    connectionReference->hide();
+    content->addWidget(connectionReference);
+    auto* returnToConnections=WindowParts::button("返回连接列表",WindowParts::ButtonTier::Quiet);
+    returnToConnections->setObjectName("rulesReturnToConnections");
+    returnToConnections->hide();
+    content->addWidget(returnToConnections,0,Qt::AlignLeft);
+    connect(returnToConnections,&QPushButton::clicked,this,[this] {
+        navigate(Route{ViewIds::ProxyConnections,kNoCategory,HomeAnchor::Control,-1,WorkspaceArea::Proxy});
+    });
+    const auto updateReference=[this,connectionReference] {
+        const auto profile=connectionReference->property("profile").toString();
+        if (profile.isEmpty()) return;
+        const auto version=connectionReference->property("version").toString();
+        bool current=false;
+        for (const auto& item:controller_->profiles())
+            if (item.id==profile) current=item.active==version && controller_->state().activeProfile==profile;
+        connectionReference->setText(current
+            ? QString("来源连接快照 · %1 · 运行版本 %2；核心未提供唯一规则 ID，以下只读当前规则集合").arg(connectionReference->property("observed").toString(),version)
+            : QString("运行版本已变化，无法定位原连接规则；原版本 %1").arg(version));
+        connectionReference->show();
+    };
+    connect(controller_,&AppController::stateChanged,connectionReference,updateReference);
+    connect(controller_,&AppController::profilesChanged,connectionReference,updateReference);
     content->addLayout(headerRow);
     auto* tabs = new QTabWidget; tabs->setObjectName("rulesTabs"); rulesTabs_ = tabs; content->addWidget(tabs, 1);
     // 页签 0：订阅来源的只读镜像；页签 1：内核实际规则（页面生命周期按 rulesTabIndex()==1 订阅刷新）。
     auto* sourcePage = new QWidget; auto* sourceLayout = new QVBoxLayout(sourcePage); sourceLayout->setContentsMargins(UiTheme::Spacing2, UiTheme::Spacing2, UiTheme::Spacing2, UiTheme::Spacing2);
-    auto* sourceRow = new QHBoxLayout; auto* profileLabel=new QLabel("订阅"); profileLabel->setObjectName("rulesProfileLabel"); sourceRow->addWidget(profileLabel);
+    auto* sourceRow = new QHBoxLayout; auto* profileLabel=new QLabel("配置"); profileLabel->setObjectName("rulesProfileLabel"); sourceRow->addWidget(profileLabel);
     rulesProfiles_ = new CompactComboBox; rulesProfiles_->setObjectName("rulesProfiles"); sourceRow->addWidget(rulesProfiles_, 1);
     auto* providers = button("规则源…"); providers->setObjectName("ruleProviders"); sourceRow->addWidget(providers);
     connect(providers, &QPushButton::clicked, this, [this] { showProviders(rulesProfiles_->currentData().toString(), "rule-providers"); });
     sourceLayout->addLayout(sourceRow);
-    auto* mirrorCaption=new QLabel("以下为该订阅已保存的优先规则镜像（只读）。保存、排序与校验只在右键覆盖层里发生。"); mirrorCaption->setProperty("secondary",true); mirrorCaption->setWordWrap(true); sourceLayout->addWidget(mirrorCaption);
     auto* mirrorSummary=new QLabel; mirrorSummary->setObjectName("rulesMirrorSummary"); mirrorSummary->setProperty("secondary",true); mirrorSummary->setTextFormat(Qt::PlainText); sourceLayout->addWidget(mirrorSummary);
-    auto* mirror=new QTableWidget(0,4); mirror->setVerticalScrollMode(QAbstractItemView::ScrollPerPixel); mirror->setObjectName("customRulesList"); mirror->setHorizontalHeaderLabels({"顺序","类型","匹配内容","目标"}); mirror->setSelectionBehavior(QAbstractItemView::SelectRows); mirror->setSelectionMode(QAbstractItemView::SingleSelection); mirror->setEditTriggers(QAbstractItemView::NoEditTriggers); mirror->verticalHeader()->hide(); styleTable(mirror); mirror->horizontalHeader()->setSectionResizeMode(2,QHeaderView::Stretch); mirror->setColumnWidth(0,64); mirror->setColumnWidth(1,135); mirror->setColumnWidth(3,140); emptyState(mirror,"该订阅没有保存的优先规则"); sourceLayout->addWidget(mirror,1);
-    tabs->addTab(sourcePage, "订阅来源");
+    auto* mirror=new QTableWidget(0,4); mirror->setVerticalScrollMode(QAbstractItemView::ScrollPerPixel); mirror->setObjectName("customRulesList"); mirror->setAccessibleName("已保存配置规则（只读）"); mirror->setHorizontalHeaderLabels({"顺序","类型","匹配内容","目标"}); mirror->setSelectionBehavior(QAbstractItemView::SelectRows); mirror->setSelectionMode(QAbstractItemView::SingleSelection); mirror->setEditTriggers(QAbstractItemView::NoEditTriggers); mirror->verticalHeader()->hide(); styleTable(mirror); mirror->horizontalHeader()->setSectionResizeMode(2,QHeaderView::Stretch); mirror->setColumnWidth(0,64); mirror->setColumnWidth(1,135); mirror->setColumnWidth(3,140); emptyState(mirror,"该配置没有保存的优先规则"); sourceLayout->addWidget(mirror,1);
+    tabs->addTab(sourcePage, "配置规则");
     auto* readPage = new QWidget; auto* readLayout = new QVBoxLayout(readPage); readLayout->setContentsMargins(UiTheme::Spacing2,UiTheme::Spacing2,UiTheme::Spacing2,UiTheme::Spacing2); auto* filter = new QLineEdit; filter->setObjectName("activeRulesSearch"); filter->setPlaceholderText("检索规则类型 / 匹配内容 / 目标策略"); filter->setClearButtonEnabled(true); readLayout->addWidget(filter);
     rulesFilter_.setSourceModel(&rulesModel_); rulesFilter_.setFilterKeyColumn(-1); rulesFilter_.setFilterCaseSensitivity(Qt::CaseInsensitive); connect(filter, &QLineEdit::textChanged, &rulesFilter_, &QSortFilterProxyModel::setFilterFixedString);
     auto* active = new QTableView; active->setVerticalScrollMode(QAbstractItemView::ScrollPerPixel); active->setObjectName("activeRulesTable"); active->setModel(&rulesFilter_); active->setEditTriggers(QAbstractItemView::NoEditTriggers); active->verticalHeader()->hide(); styleTable(active); active->horizontalHeader()->setSectionResizeMode(1, QHeaderView::Stretch); active->setColumnWidth(0, 130); active->setColumnWidth(2, 140); readLayout->addWidget(active); auto* emptyRuntime=emptyState(active,"暂未读取到内核规则"); emptyRuntime->setObjectName("rulesRuntimeEmpty"); tabs->addTab(readPage, "内核实际规则");
@@ -194,7 +221,7 @@ void MainWindow::rebuildRuleList() {
     for (const auto& candidate:controller_->profiles()) if (candidate.id==rulesDraftProfile_) { profile=candidate; found=true; break; }
     if (auto* summary=findChild<QLabel*>("rulesMirrorSummary"))
         summary->setText(found ? QString("前置 %1 条 · 追加 %2 条 · 屏蔽 %3 条").arg(profile.customRules.size()).arg(profile.appendRules.size()).arg(profile.disabledRules.size())
-                               : QString("没有可显示的订阅规则"));
+                               : QString("没有可显示的配置规则"));
     auto* list=findChild<QTableWidget*>("customRulesList"); if (!list) return;
     const QSignalBlocker block(list); list->setRowCount(0);
     if (!found) return;
@@ -308,6 +335,18 @@ void MainWindow::connectionDetails(bool copy) {
         if (route_ != destination) return;
         profilesCombo_->setCurrentIndex(index);
         selectGroup(group);
+    });
+    connect(inspector, &ConnectionDetailsInspector::browseRules, this, [this,drawer,profile,version,row] {
+        drawer->close();
+        navigate(Route{ViewIds::Rules});
+        if (auto* reference=findChild<QLabel*>("rulesConnectionReference")) {
+            reference->setProperty("profile",profile);
+            reference->setProperty("version",version);
+            reference->setProperty("observed",row.value("_observed_at").toString());
+            reference->setText(QString("来源连接快照 · %1 · 运行版本 %2；核心未提供唯一规则 ID，以下只读当前规则集合").arg(row.value("_observed_at").toString(),version));
+            reference->show();
+            if (auto* back=findChild<QPushButton*>("rulesReturnToConnections")) back->show();
+        }
     });
     connect(inspector, &ConnectionDetailsInspector::createRule, this, &MainWindow::prefillConnectionRule);
     // 关闭后焦点必须回到来源行/表格：右键菜单、Enter、双击与程序化 action 的当前

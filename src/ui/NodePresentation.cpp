@@ -9,7 +9,7 @@
 
 static void initializeFlags() { Q_INIT_RESOURCE(flags); }
 
-namespace mlash {
+namespace banapig {
 namespace {
 struct Region { const char* code; const char* label; const char* aliases; };
 const Region regions[] = {
@@ -104,7 +104,7 @@ QIcon NodePresentation::icon(const QString& name, bool group) {
     }
     QPixmap pixmap(96,72); pixmap.fill(Qt::transparent); QPainter p(&pixmap); p.scale(4,4); p.setRenderHint(QPainter::Antialiasing);
     const QColor ink(UiTheme::Secondary);
-    p.setPen(Qt::NoPen); p.setBrush(QColor(UiTheme::Control)); p.drawRoundedRect(QRectF(0,0,24,18),4,4); p.setPen(QPen(ink,1.2));
+    p.setPen(Qt::NoPen); p.setBrush(QColor(UiTheme::Control)); p.drawRoundedRect(QRectF(0,0,24,18),UiTheme::SmallRadius,UiTheme::SmallRadius); p.setPen(QPen(ink,UiTheme::IconStroke,Qt::SolidLine,Qt::RoundCap,Qt::RoundJoin));
     if (!region.code.isEmpty()) { p.setFont(UiTheme::badgeFont()); p.drawText(QRectF(0,0,24,18),Qt::AlignCenter,region.code); }
     else if (group) { p.drawLine(5,5,12,2); p.drawLine(12,2,19,5); p.drawLine(19,5,12,8); p.drawLine(12,8,5,5); p.drawPolyline(QPolygonF({{5,9},{12,12},{19,9}})); p.drawPolyline(QPolygonF({{5,13},{12,16},{19,13}})); }
     else if (key=="direct") { p.drawLine(5,9,19,9); p.drawLine(14,4,19,9); p.drawLine(14,14,19,9); }

@@ -4,11 +4,11 @@
 #include <QMap>
 #include <QUuid>
 #include <windows.h>
-namespace mlash {
+namespace banapig {
 namespace {
 const wchar_t* wide(const QString& text) { return reinterpret_cast<const wchar_t*>(text.utf16()); }
 using Tree=QMap<QString,QString>;
-Tree expected(const QString& executable) { return {{"|","URL:Mlash Subscription"},{"|URL Protocol",""},{"shell\\open\\command|",QString("\"%1\" --import-url \"%2\"").arg(QDir::toNativeSeparators(executable),"%1")}}; }
+Tree expected(const QString& executable) { return {{"|","URL:Banapig Subscription"},{"|URL Protocol",""},{"shell\\open\\command|",QString("\"%1\" --import-url \"%2\"").arg(QDir::toNativeSeparators(executable),"%1")}}; }
 bool validExe(const QString& exe) { return QFileInfo(exe).isAbsolute()&&!exe.contains('"')&&!exe.contains('\r')&&!exe.contains('\n')&&exe.size()<4096; }
 Result collect(HKEY key,const QString& prefix,Tree& values,int depth) {
     if (depth>3) return Result::fail("协议键包含额外层级");
@@ -21,7 +21,7 @@ Result readProtocolRegistry(const QString& path,const QString& executable) {
     if (!validExe(executable)) return Result::fail("协议程序路径无效"); HKEY key=nullptr; const auto status=RegOpenKeyExW(HKEY_CURRENT_USER,wide(path),0,KEY_READ,&key); if (status==ERROR_FILE_NOT_FOUND) return {true,{},{{"enabled",false},{"exists",false},{"conflict",false}}}; if (status!=ERROR_SUCCESS) return Result::fail("无法读取当前账户协议关联"); Tree values; const auto read=collect(key,{},values,0); RegCloseKey(key); const bool owned=read.ok&&values==expected(executable); return {true,{},{{"enabled",owned},{"exists",true},{"conflict",!owned}}};
 }
 Result writeProtocolRegistry(const QString& path,const QString& executable,bool enabled) {
-    const auto before=readProtocolRegistry(path,executable); if (!before.ok) return before; if (before.data.value("conflict").toBool()) return Result::fail("mlash协议关联属于其他路径或已被修改，未覆盖或移除"); if (before.data.value("enabled").toBool()==enabled) return before;
+    const auto before=readProtocolRegistry(path,executable); if (!before.ok) return before; if (before.data.value("conflict").toBool()) return Result::fail("banapig协议关联属于其他路径或已被修改，未覆盖或移除"); if (before.data.value("enabled").toBool()==enabled) return before;
     if (enabled) {
         const auto split=path.lastIndexOf('\\'); if (split<1) return Result::fail("协议关联位置无效"); const auto parentPath=path.left(split),base=path.mid(split+1),stage=base+".stage-"+QUuid::createUuid().toString(QUuid::WithoutBraces),stagePath=parentPath+'\\'+stage; HKEY parent=nullptr;
         if (RegCreateKeyExW(HKEY_CURRENT_USER,wide(parentPath),0,nullptr,0,KEY_WRITE|KEY_READ,nullptr,&parent,nullptr)!=ERROR_SUCCESS) return Result::fail("无法打开协议关联目录");

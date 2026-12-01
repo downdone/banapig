@@ -2,7 +2,7 @@
 #include "NodePresentation.h"
 #include <QtWidgets>
 
-namespace mlash {
+namespace banapig {
 // 节点行列表（H3 / 原型 01）：一张列表卡片里两段「手动选择 / 自动策略组」。
 // 分组不是独立模型：过滤结果（NodeFilter）提供成员，NodeRowModel 把它们拍平成
 // 「组头行 + 成员行」交给 QListView。折叠、计数与选路说明因此只在一处计算。

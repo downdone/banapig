@@ -11,7 +11,7 @@
 #include <cmath>
 #include <utility>
 
-namespace mlash {
+namespace banapig {
 namespace {
 
 // 超过 60 秒的间隔不再产生“当前速率”：间隔跨了暂停、休眠或操作互斥期，
@@ -223,9 +223,9 @@ void TrafficAccounting::markProxyStopped() {
     proxySampledAt_ = {};
 }
 
-} // namespace mlash
+} // namespace banapig
 
-namespace mlash {
+namespace banapig {
 namespace {
 
 // mihomo /connections 的累计量是 JSON 数字；超过 2^53 的整数已无法精确表达，直接拒绝。
@@ -427,4 +427,4 @@ void AppController::reportTrafficErrorOnce(const QString& reason) {
     emit operationFinished(false, trafficLedgerError_, OperationId::Unspecified);
 }
 
-} // namespace mlash
+} // namespace banapig

@@ -2,7 +2,7 @@
 
 2026-10-13，接受。设计目标可爱小象 Logo，并增加关闭窗口释放 GUI、托盘重新渲染的轻量模式。
 
-品牌改为圆耳、圆脸、卷鼻的小象，蓝灰和柔粉细节保持极简界面配色。仍由 resources/mlash.svg 拥有，生成 PNG/多尺寸 ICO；替代 ADR 0009 的双路径 M 品牌，七页导航/规则/连接契约不变。
+品牌改为圆耳、圆脸、卷鼻的小象，蓝灰和柔粉细节保持极简界面配色。仍由 docs/design/banapig-assets/banapig-symbol.svg 拥有，生成 PNG/多尺寸 ICO；替代 ADR 0009 的双路径 M 品牌，七页导航/规则/连接契约不变。
 
 设置增加 lightweight_mode，默认 true（旧状态缺字段也采用 true）；false 保留关闭仅隐藏。GuiHost 在非静默首次展示或托盘请求时创建 MainWindow，轻量关闭接受事件并删除窗口，所有窗口子对象/表格模型/页面定时器随之销毁；规则/连接 UI 快照清空，旧在途响应因可见性代次丢弃。QPixmapCache 清理。
 

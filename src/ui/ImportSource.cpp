@@ -4,7 +4,7 @@
 #include <QFileInfo>
 #include <QUrl>
 
-namespace mlash {
+namespace banapig {
 
 ImportSource classifyImport(const QString& input) {
     auto text = input.trimmed();
@@ -25,4 +25,4 @@ bool isNodeImport(const QString& value) {
            NodeLinks::acceptsScheme(scheme);
 }
 
-} // namespace mlash
+} // namespace banapig

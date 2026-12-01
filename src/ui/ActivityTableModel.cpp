@@ -3,7 +3,7 @@
 #include <QStringList>
 #include <QDateTime>
 
-namespace mlash {
+namespace banapig {
 QString ActivityTableModel::endpoint(QString address,const QString& port) { if (address.isEmpty()) return "—"; if (port.isEmpty()) return address; if (address.contains(':')&&!address.startsWith('[')) address='['+address+']'; return address+':'+port; }
 QString ActivityTableModel::processName(const QJsonObject& metadata) { auto process=metadata.value("process").toString(); if (process.isEmpty()) { process=metadata.value("processPath").toString(); process.replace('\\','/'); process=process.section('/',-1); } return process.isEmpty()?QString("—"):process; }
 void ActivityTableModel::setRows(QJsonArray rows) {

@@ -1,10 +1,10 @@
 #pragma once
 #include "domain/Types.h"
 #include <functional>
-namespace mlash { class AppController; }
+namespace banapig { class AppController; }
 #include "TaskDialog.h"
 class QLabel; class QTableWidget; class QTextEdit; class QPushButton;
-namespace mlash {
+namespace banapig {
 QString runningProfileVersion(const AppController& controller);
 void confirmProfileVersion(QWidget* parent, const QString& action, const Profile& profile,
                            const QString& version, bool discardDraft, std::function<void()> confirmed);

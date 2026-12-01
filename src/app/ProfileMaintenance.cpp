@@ -1,7 +1,7 @@
 #include "ProfileMaintenance.h"
 #include <QFileInfo>
 
-namespace mlash {
+namespace banapig {
 QJsonObject ProfileMaintenance::status(const QString& id) const {
     for (const auto& p:profiles_) if (p.id==id) {
         auto due=QDateTime::fromString(p.updated,Qt::ISODate).addSecs(p.updateIntervalHours*3600);
@@ -48,7 +48,7 @@ void ProfileMaintenance::setProfiles(const QVector<Profile>& profiles) {
 }
 QString ProfileMaintenance::takeDue(const QDateTime& now) {
     if (!enabled_) return {};
-    // Also notices files changed while Mlash was not running; contents are hashed on a worker.
+    // Also notices files changed while Banapig was not running; contents are hashed on a worker.
     for (const auto& profile : profiles_) {
         if (!profile.autoUpdate || (retryAt_.contains(profile.id) && retryAt_[profile.id] > now)) continue;
         const auto updated = QDateTime::fromString(profile.updated, Qt::ISODate);

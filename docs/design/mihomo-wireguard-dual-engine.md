@@ -1,10 +1,10 @@
 # Mihomo 与 WireGuard 双内核设计
 
-基线是 Mlash 1.23.0 的 Windows 实现与用户提供的 `wireguard-go-0.0.20250522`。Windows 接管权限由 [ADR 0036](../adr/0036-windows-tun-service.md) 和 [ADR 0059](../adr/0059-wireguard-windows-service-scope.md) 定义。配置导入、设备 SDK、服务接管和界面已进入实现与验收。全隧道、断线保护和含 WireGuard 的密码备份仍按后续设计管理。
+基线是 Banapig 1.23.0 的 Windows 实现与用户提供的 `wireguard-go-0.0.20250522`。Windows 接管权限由 [ADR 0036](../adr/0036-windows-tun-service.md) 和 [ADR 0059](../adr/0059-wireguard-windows-service-scope.md) 定义。配置导入、设备 SDK、服务接管和界面已进入实现与验收。全隧道、断线保护和含 WireGuard 的密码备份仍按后续设计管理。
 
 ## 1. 功能定义
 
-用户可在同一份 Mlash 中管理 Mihomo 配置和原生 WireGuard 隧道。两类配置可以同时保存、编辑和备份。首页与托盘显示正在运行的内核及接管方式。显式连接或切换决定哪一种网络会话生效。
+用户可在同一份 Banapig 中管理 Mihomo 配置和原生 WireGuard 隧道。两类配置可以同时保存、编辑和备份。首页与托盘显示正在运行的内核及接管方式。显式连接或切换决定哪一种网络会话生效。
 
 | 场景 | 用户输入 | 流量路径和能力 |
 |---|---|---|
@@ -25,7 +25,7 @@ flowchart LR
   SW --> W[WireGuard 会话适配]
   M --> Core[现有 CoreManager 和 MihomoClient]
   Core --> Normal[普通 Mihomo 进程]
-  Core --> Service[按需安装的 MlashTunService]
+  Core --> Service[按需安装的 BanapigTunService]
   W --> Service
   Service --> Scoped[独立的受控 WireGuard 子进程]
   Scoped --> Adapter[WireGuard-Go 和 Wintun]
@@ -54,7 +54,7 @@ flowchart LR
 | `src/profile` | `WireGuardConfigParser`、`WireGuardStore` | 有界解析、规范化、不可变版本、加密快照与回滚。导入预览无网络请求。已有 Mihomo `ConfigBuilder` 继续处理 YAML。 |
 | `src/app` | `AppControllerSessions` | 预检令牌、按模式管理活动会话与系统路由租约、切换事务、恢复阻断、退出、事件归属、按需采样。 |
 | `src/core` | `MihomoSession`、`WireGuardSession` | Mihomo 适配现有控制对象，WireGuard 适配受控服务。生命周期回调携带会话和代次，只发布经过归一化的观测。 |
-| `src/platform/windows` | 现有 `MlashTunService`、WireGuard 路由计划和恢复记录 | 管道身份、组件验证、Job、接口地址/路由/DNS、出口选择、状态对照及回滚。Win32 网络 API 保持在平台层。 [Microsoft IP Helper](https://learn.microsoft.com/en-us/windows/win32/iphlp/ip-helper-functions) |
+| `src/platform/windows` | 现有 `BanapigTunService`、WireGuard 路由计划和恢复记录 | 管道身份、组件验证、Job、接口地址/路由/DNS、出口选择、状态对照及回滚。Win32 网络 API 保持在平台层。 [Microsoft IP Helper](https://learn.microsoft.com/en-us/windows/win32/iphlp/ip-helper-functions) |
 | 独立 Go helper | `wireguard-go` 模块、签名 Wintun | 固定启动、创建接口、按已验证参数配置设备、控制 UDP 传输、返回脱敏 Peer 观测。禁止对外暴露上游 `IpcGet` 的完整输出，其中包含密钥；只通过白名单提取计数和握手。 |
 | `src/ui` | 复用配置页、首页、数据页、托盘及设置工作区 | 根据当前后端显示相关功能，错误关联发起页面，持久告警走现有底栏。控制命令全部经 Controller。 |
 
@@ -70,7 +70,7 @@ WireGuard 首个切片使用独立账户加密目录 `wireguard/`，目录内索
 
 ### 5.1 网络协议与 Windows 路由
 
-WireGuard 数据面采用上游协议实现。每个 Peer 通过公钥标识，`AllowedIPs` 参与出站 Peer 选择和入站源地址验证；Mlash 另外将这些前缀转换为 Windows 路由计划并做独立回读。Mihomo 的策略组语义保留在 Mihomo 侧。 [WireGuard Cryptokey Routing](https://www.wireguard.com/#cryptokey-routing) · [WireGuard 协议](https://www.wireguard.com/protocol/)
+WireGuard 数据面采用上游协议实现。每个 Peer 通过公钥标识，`AllowedIPs` 参与出站 Peer 选择和入站源地址验证；Banapig 另外将这些前缀转换为 Windows 路由计划并做独立回读。Mihomo 的策略组语义保留在 Mihomo 侧。 [WireGuard Cryptokey Routing](https://www.wireguard.com/#cryptokey-routing) · [WireGuard 协议](https://www.wireguard.com/protocol/)
 
 | 配置域 | 首版兼容提案 |
 |---|---|
@@ -150,10 +150,10 @@ Windows 客户端走已认证的本机服务管道，WireGuard 请求头以 v2 �
 |---|---|---|
 | 应用直连，目的 IP 命中 WireGuard 管理的网段 | Windows 按最长前缀选路，经 Wintun 到相应 Peer。若实际最佳路由被其他 VPN 或更具体路由覆盖，预检失败或将该路径标为冲突。 | 对目标使用 Windows 最佳路由回读，并验证流量到达预期 Peer。 [Windows 前缀和度量规则](https://learn.microsoft.com/en-us/windows-hardware/customize/desktop/unattend/microsoft-windows-tcpip-interfaces-interface-routes-route-metric) · [GetBestRoute2](https://learn.microsoft.com/en-us/windows/win32/api/netioapi/nf-netioapi-getbestroute2) |
 | 应用显式使用 Mihomo 的 `127.0.0.1` HTTP/SOCKS 代理 | 应用先与回环端口通信，Mihomo 根据自己的域名、IP 或规则选择出站。若目标属于内网，在应用侧配置明确的绕过条件，或者使用后续经验证的专用隧道出口。对可识别的内网站点经代理入口误入时拒绝外送，未知域名不应被当作已归类。 | Mihomo API 可回读入口、规则和出站链。代理服务器或 `DIRECT` 连接的实际 Windows 出接口另外核实，Mihomo 规则名称本身只说明内核选路。 [Mihomo 规则](https://wiki.metacubex.one/en/config/rules/) · [Mihomo API](https://wiki.metacubex.one/en/api/) |
-| 应用直连，目的 IP 不在 WireGuard 管理范围 | 走 Windows 原有路由。应用可自行决定是否使用代理，Mlash 展示已观测的路由范围。 | 在隔离测试中用隧道外目标验证。普通直连业务字节数若未采集，显示「未统计」。 |
+| 应用直连，目的 IP 不在 WireGuard 管理范围 | 走 Windows 原有路由。应用可自行决定是否使用代理，Banapig 展示已观测的路由范围。 | 在隔离测试中用隧道外目标验证。普通直连业务字节数若未采集，显示「未统计」。 |
 
 - WireGuard 仅写受管 CIDR，识别 `0.0.0.0/0`、`::/0` 及分拆后等效全覆盖的前缀。全隧道、断网保护和 Mihomo TUN 并行是另外的模式，须分别验证 DNS、默认路由、过滤和递归。Mihomo 出站可能成为套在 WireGuard 内部的串联流量，首版并行以独立出口作为验收条件。
-- 对比了本地 Mihomo 1.19.32 的 `component/dialer/bind_windows.go` 与配置加载。该分支具有 Windows IPv4/IPv6 接口绑定路径，配置层也保留 `interface-name`。这给出了约束出站的候选机制。需在 Mlash 锁定的实际二进制上分别验证 TCP、UDP、`DIRECT`、代理节点、DNS 和代理服务器域名解析。节点、组、全局设置的优先级及高级拨号链可能改变实际出口，因此需按有效配置逐项预检；无法确认的配置暂停严格并行或明确显示出口未知。 [Mihomo 接口绑定](https://wiki.metacubex.one/en/config/proxies/) · [接口选择优先级](https://wiki.metacubex.one/en/config/proxy-groups/)
+- 对比了本地 Mihomo 1.19.32 的 `component/dialer/bind_windows.go` 与配置加载。该分支具有 Windows IPv4/IPv6 接口绑定路径，配置层也保留 `interface-name`。这给出了约束出站的候选机制。需在 Banapig 锁定的实际二进制上分别验证 TCP、UDP、`DIRECT`、代理节点、DNS 和代理服务器域名解析。节点、组、全局设置的优先级及高级拨号链可能改变实际出口，因此需按有效配置逐项预检；无法确认的配置暂停严格并行或明确显示出口未知。 [Mihomo 接口绑定](https://wiki.metacubex.one/en/config/proxies/) · [接口选择优先级](https://wiki.metacubex.one/en/config/proxy-groups/)
 - 应用自身代理设置优先作为接入方式。后续可提供「使用 Windows 系统代理并绕过明确列出的内网域名」，仍按现有 WinINet 所有权保护处理。是否遵循系统代理由各应用决定。系统代理例外按该应用和协议栈的真实行为验收，不能用目标 CIDR 路由推定域名已绕过代理。 [Microsoft WinINet 代理行为](https://learn.microsoft.com/en-us/windows/win32/wininet/enabling-internet-functionality)
 - 对内网域名，区分应用 DNS、Mihomo 的解析和系统级 DNS。先交付 IP 网段和可验证的内网解析。有域名要求时，后续增设按 DNS 后缀的明确规则，验证 UDP/TCP DNS、IPv4/IPv6、带自有 DoH 的应用及回退。严格模式下内网 DNS 失败须按规则报错，避免未经确认改用公网 DNS。
 

@@ -6,7 +6,7 @@
 #include <QUrlQuery>
 #include <functional>
 
-namespace mlash {
+namespace banapig {
 class MihomoClient : public QObject, public CoreApi {
     Q_OBJECT
 public:

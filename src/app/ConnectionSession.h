@@ -1,6 +1,6 @@
 #pragma once
 #include "domain/Types.h"
-namespace mlash {
+namespace banapig {
 class ConnectionSession {
 public:
     Result update(const QJsonObject&,qint64 nowMs);

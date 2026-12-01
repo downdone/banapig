@@ -1,6 +1,6 @@
 # 架构优化项清单
 
-本文排定架构层面的优化顺序、验收依据与实施方案。它只回答"为什么改、改什么、怎样算完成、怎么验"，不替代实现时的详细设计。当前行为以 [总体架构](../architecture.md)、[功能模块契约](../development/feature-contracts.md) 和 [交互契约](../ui-interactions.md) 为准；实际执行结果只记录在[验证报告](../verification-report.md)。产品基线仍是 [设计规格](../Mlash_Codex_Design_Spec_v2.0.md)，偏差由 [ADR](../adr/README.md) 说明。强制原则见[工程方法](../engineering.md#架构原则)。
+本文排定架构层面的优化顺序、验收依据与实施方案。它只回答"为什么改、改什么、怎样算完成、怎么验"，不替代实现时的详细设计。当前行为以 [总体架构](../architecture.md)、[功能模块契约](../development/feature-contracts.md) 和 [交互契约](../ui-interactions.md) 为准；实际执行结果只记录在[验证报告](../verification-report.md)。产品基线仍是 [设计规格](../Banapig_Codex_Design_Spec_v2.0.md)，偏差由 [ADR](../adr/README.md) 说明。强制原则见[工程方法](../engineering.md#架构原则)。
 
 ## 1. 目的与非目标
 
@@ -18,7 +18,7 @@
 
 ### R1 落点惯性：新能力落在"最近可用位置"
 
-单库 `mlash_engine` 同时装下 app、core、profile、storage、platform、diagnostics，因此新增能力没有"需要先建边界"的成本，默认落点永远是控制器与控制器所在库。
+单库 `banapig_engine` 同时装下 app、core、profile、storage、platform、diagnostics，因此新增能力没有"需要先建边界"的成本，默认落点永远是控制器与控制器所在库。
 
 证据：
 - `AppController` 内已有 16 个 `*Pending_` 成员声明、9 个代次计数器，用于手工协调公开命令面所覆盖的并发（脚本口径：119 个原型 + 4 个单行内联定义，多行内联未计入，故实际命令数更多）；新增一个异步预览 = 新增一个布尔加一个代次。
@@ -65,7 +65,7 @@
 测试数量与质量不低（65 个用例、36 个可执行、8,441 行），但多数目标链接整个界面库，通过与否不能区分业务错误与渲染副作用。
 
 证据：
-- 36 个测试可执行中 26 个链接 `mlash_ui`；其中多数直接测试 Widgets 对象。
+- 36 个测试可执行中 26 个链接 `banapig_ui`；其中多数直接测试 Widgets 对象。
 - 因此"63 组通过"无法回答"某个 profile 层改动是否被覆盖"。
 
 对立原则：原则 5（测试要能定位）。
@@ -128,12 +128,12 @@
 | `AppController.h` 依赖面 | 19 个直接项目头；被 41 个翻译单元包含，其中 38 个 UI `.cpp` | 另被测试与头文件引用 |
 | 跨目录 include | 306 条，其中越层 20 条 | 矩阵口径见 §3.3 |
 | 模块文件覆盖 | 1 个 `Q_OBJECT` 头缺同名实现（`ui/DetailsDrawer.h`，全内联控件）；纯虚接口白名单 1 个；超过 600 行的文件 3 个 | 见原则 9 |
-| 测试 | 79 条 CTest 条目（Windows 实际配置 78 条：`ui_refinement_tests` 仅非 Windows）；42 个 `add_executable`，其中 38 个测试可执行；26 个链接 `mlash_ui` | — |
+| 测试 | 79 条 CTest 条目（Windows 实际配置 78 条：`ui_refinement_tests` 仅非 Windows）；42 个 `add_executable`，其中 38 个测试可执行；26 个链接 `banapig_ui` | — |
 | 测试源规模 | 40 个 `.cpp` / 8,739 行 | 人工时点 |
 | `main.cpp` | 110 行，冒烟与资格编排已迁入 SmokeRunner | 人工时点 |
 | 边界守卫 | 188 行，8 项结构检查 + 目录矩阵 | — |
 | UI 规模 | 159 文件 / 14,247 行 | 人工时点 |
-| 静态库 | 4 个 | 含 `mlash_qrcode` |
+| 静态库 | 4 个 | 含 `banapig_qrcode` |
 | 债务标记 | `TODO`/`FIXME`/`HACK` 真实标记 0 个 | 见 R6 |
 | 默认回归 | 历史记录为 63 组通过；当前套件含 63 个 C++ 用例、1 个按门禁跳过项与 Python 检查 | 见验证报告 |
 
@@ -199,7 +199,7 @@
 **效果**：指标可复现；任何"指标改善"的结论必须先给出脚本前后两次输出。
 
 **实施方案**：
-1. 新文件 `scripts/measure-architecture.py`（约 260 行）：实现 9 组指标——文件与行数、`AppController.h` 公开声明（原型/内联/signal）、`*Pending_` 与代次计数器声明数、`QJsonObject` 行数、越层 include 行数、包含 `AppController.h` 的翻译单元数、`add_test` 条数、链接 `mlash_ui` 的测试目标数、模块与文件覆盖（声明 `Q_OBJECT` 的头文件是否有同名实现文件，纯头契约列入白名单；超过约 600 行的实现文件列入告警清单，不算失败）。
+1. 新文件 `scripts/measure-architecture.py`（约 260 行）：实现 9 组指标——文件与行数、`AppController.h` 公开声明（原型/内联/signal）、`*Pending_` 与代次计数器声明数、`QJsonObject` 行数、越层 include 行数、包含 `AppController.h` 的翻译单元数、`add_test` 条数、链接 `banapig_ui` 的测试目标数、模块与文件覆盖（声明 `Q_OBJECT` 的头文件是否有同名实现文件，纯头契约列入白名单；超过约 600 行的实现文件列入告警清单，不算失败）。
 2. 指标实现规则写入脚本顶部注释，与 §3.1 一一对应。
 3. `--check` 比较值定义为脚本内 `BASELINE` 字典；首次运行用 `--write` 生成并人工核对后写回。
 4. 复用 `CMakeLists.txt` 已有的 `Python3` 探测块，注册 `architecture_metrics` 与 `architecture_metrics_self_test`；探测失败时不注册，不影响配置。
@@ -517,12 +517,12 @@
 
 ## 6. 暂缓与不做
 
-### 6.1 暂缓：拆分 `mlash_engine` 静态库
+### 6.1 暂缓：拆分 `banapig_engine` 静态库
 
 理由：
-- 收益论证不成立：26 个链接 `mlash_ui` 的测试多数直接测试 Widgets 对象，不链接 Widgets 的目标拆库后仍需 Widgets。
+- 收益论证不成立：26 个链接 `banapig_ui` 的测试多数直接测试 Widgets 对象，不链接 Widgets 的目标拆库后仍需 Widgets。
 - 重编收益不成立：包含关系由 `AppController.h` 决定，与库边界无关；该收益已由 D 承接。
-- 代价被低估：实测需先搬迁 5 条越层边，`core ↔ profile` 已是双向，`MlashTunService` 同时需要 core、profile、storage，实际需 7–8 个库与 4–5 个切片。
+- 代价被低估：实测需先搬迁 5 条越层边，`core ↔ profile` 已是双向，`BanapigTunService` 同时需要 core、profile、storage，实际需 7–8 个库与 4–5 个切片。
 
 按原则 6，本项作为**已设计未执行**的债务登记于此，状态为"暂缓"，不进入进行中项。
 
@@ -605,3 +605,19 @@
 | 2026-11-24 | 依第一轮评审重写：更正 6 项基线、修正 C 前提、拆库与端口抽象降级为暂缓、改串行门禁、新增 P0 度量脚本与 D 项 |
 | 2026-11-24 | 新增 §2 根因（R1–R6）与 §5 分项实施方案；十三条架构原则写入工程方法并被 AGENTS.md 绑定（原则 7–12 为七阶段、分层松耦合与协议集成、一模块一文件、抽象先行、界面容器化、功能大纲双向映射） |
 | 2026-11-24 | 依第三轮结构复核修正基线：越层边 18→20、依赖翻译单元 40→39、UI 跨层 include 18→16、`reject` 30→29、`F01–F34`→`F01–F35`；A 的翻译单元改 6；E 的行号与退出码验证改法；新增 P0 度量脚本并以脚本输出为基线权威（§3.2 末句） |
+### ADR0072 预算登记（2026-12-01）
+
+新增原生启动/更新/清理协议与受限 ZIP 模块：源文件377→391，行34123→34603，跨模块边351→355，CTest122→124，目标49→54；Controller头500→504、公开原型122→123（正常退出的重启命令）。QJson行438→440、文件141→143、出现473→476：仅沿用已有F28的Result/Release适配边界，未引入新的持久化JSON格式；后续类型化更新DTO时应回收此适配债务。原有层违例20、UI底层访问14、UI关联测试29、大文件2均未增加。具体前后快照与实际验收由verification-report拥有。新增原生fixture仅测试构建，不进入发布包。
+
+### 总览品牌视觉模块预算（2026-12-01）
+
+品牌抬头及独立曲线renderer各自拥有头/实现，旧内嵌chart实现移出OverviewTrafficPanel；源文件391→395、源码行34603→34668。未增Controller命令、跨层依赖、timer或采样器，其余结构指标保持原基线。数据/空态/线型契约沿用overview_traffic_tests与overview_readonly_tests。
+
+### 全局VI轮廓预算（2026-12-01）
+
+复用已有Radius，增加Stroke与光学/派生角色；395文件不变，源码34668→34687。Controller、跨模块边、层违例、周期timer、缓存与服务预算均不变。UI token门禁新增自绘圆角/笔宽反例校验。
+
+
+### Banapig 0.1.0 身份与截图修正
+
+增加窗口轮廓、共享选中轨、辅助程序身份模块六文件，源码395→401、34687→34821行；新增product_identity守卫，CTest124→125。WindowOutline通过既有WindowsWindowChrome适配系统圆角，跨模块包含边355→356；Controller命令面、轮询与权限服务范围不变；所有目标/命名空间/环境变量统一新身份。实际验证在verification-report.md。

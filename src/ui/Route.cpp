@@ -1,7 +1,7 @@
 #include "Route.h"
 #include "ViewIds.h"
 
-namespace mlash {
+namespace banapig {
 namespace {
 // 视图名只用于窗口标题，不参与布局。数据页的页签不改变窗口标题。
 const char* viewName(int view) {
@@ -54,12 +54,12 @@ QString workspaceTitle(const Route& route) {
     const QString name=tunnel?"隧道":"代理";
     const auto label=[&] {
         switch (route.view) {
-        case ViewIds::ProxyProfiles: return QString("代理配置");
+        case ViewIds::ProxyProfiles: return QString("配置");
         case ViewIds::ProxyConnections: return QString("连接");
         case ViewIds::ProxyTests: return QString("网站测试");
         case ViewIds::ProxyLogs: return QString("日志");
         case ViewIds::TunnelPeers: return QString("Peer");
-        case ViewIds::TunnelProfiles: return QString("隧道配置");
+        case ViewIds::TunnelProfiles: return QString("配置");
         case ViewIds::TunnelLogs: return QString("日志");
         default: break;
         }
@@ -117,11 +117,11 @@ int toLegacyPage(const Route& route) {
 
 QString routeTitle(const Route& route, const QString& categoryName) {
     const auto workspace=workspaceTitle(route);
-    if (!workspace.isEmpty()) return "Mlash · "+workspace;
+    if (!workspace.isEmpty()) return "Banapig · "+workspace;
     const QString name = QString::fromUtf8(viewName(route.view));
-    if (name.isEmpty()) return "Mlash";
-    if (route.view == ViewIds::Settings && !categoryName.isEmpty()) return QString("Mlash · %1 › %2").arg(name, categoryName);
-    return QString("Mlash · %1").arg(name);
+    if (name.isEmpty()) return "Banapig";
+    if (route.view == ViewIds::Settings && !categoryName.isEmpty()) return QString("Banapig · %1 › %2").arg(name, categoryName);
+    return QString("Banapig · %1").arg(name);
 }
 
-} // namespace mlash
+} // namespace banapig

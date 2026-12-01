@@ -2,7 +2,7 @@
 
 日期：2026-10-14；状态：接受；细化 ADR 0018/0022/0024，不修改原始规格。
 
-用户采用《Mlash UI/UX 优化实施任务书 v1.0》，并指出下拉展开动画先方后圆。此次采用任务书的层级、语义、对齐与反馈原则，保留既有七页、紧凑窗口、Widgets 技术栈及 Controller 安全事务。
+用户采用《Banapig UI/UX 优化实施任务书 v1.0》，并指出下拉展开动画先方后圆。此次采用任务书的层级、语义、对齐与反馈原则，保留既有七页、紧凑窗口、Widgets 技术栈及 Controller 安全事务。
 
 1. `UiTheme` 集中浅色语义色、字体层级、控件/表格度量和主窗口 QSS；`WidgetStyle` 使用同一语义色处理独立托盘和下拉表面。摘要卡片独立于通用按钮高度，防止内容被压缩。
 2. 通过公开 `QApplication::setEffectEnabled` 关闭 Combo 展开及 Menu 展开/淡入，启动即执行，重复安装仍执行。Qt 6.10.2 的 `qcombobox.cpp` 在开启 UI_AnimateCombo 时使用约 150ms 的 `qScrollEffect`；`qmenu.cpp` 也按 UI_AnimateMenu/FadeMenu 选择效果窗口。即时呈现原有透明圆角表面，避免效果表面与最终窗口交接；不引用私有 Qt API，不模拟动画。

@@ -1,7 +1,7 @@
 #pragma once
 #include <QStyledItemDelegate>
 
-namespace mlash {
+namespace banapig {
 
 // 订阅用量条（原型 04 / 切片 V2）。
 //
@@ -17,4 +17,4 @@ public:
     QSize sizeHint(const QStyleOptionViewItem& option, const QModelIndex& index) const override;
 };
 
-} // namespace mlash
+} // namespace banapig

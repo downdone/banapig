@@ -6,7 +6,7 @@
 
 #include <QVBoxLayout>
 
-namespace mlash {
+namespace banapig {
 
 ProxyTestsPage::ProxyTestsPage(AppController* controller, QWidget* parent)
     : QWidget(parent) {
@@ -24,4 +24,4 @@ void ProxyTestsPage::suggestGroup(const QString& group) {
     if (tests_) tests_->suggestGroup(group);
 }
 
-} // namespace mlash
+} // namespace banapig

@@ -3,7 +3,7 @@
 #include <QEvent>
 #include <QCloseEvent>
 #include <QMessageBox>
-namespace mlash {
+namespace banapig {
 DialogDraftGuard::DialogDraftGuard(QDialog* dialog, std::function<bool()> dirty, std::function<bool()> pending)
     : QObject(dialog), dialog_(dialog), dirty_(std::move(dirty)), pending_(std::move(pending)) { dialog->installEventFilter(this); }
 void DialogDraftGuard::protect(QDialog* dialog, std::function<bool()> dirty, std::function<bool()> pending) { new DialogDraftGuard(dialog,std::move(dirty),std::move(pending)); }

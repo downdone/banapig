@@ -1,6 +1,6 @@
 #include "ToolWindowRegistry.h"
 
-namespace mlash {
+namespace banapig {
 
 QWidget* ToolWindowRegistry::show(const QString& tool, const QString& objectKey, const std::function<QWidget*()>& factory) {
     const auto id = key(tool, objectKey);
@@ -48,4 +48,4 @@ bool ToolWindowRegistry::contains(const QString& tool, const QString& objectKey)
     return it != windows_.constEnd() && it->window;
 }
 
-} // namespace mlash
+} // namespace banapig

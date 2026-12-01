@@ -10,7 +10,7 @@
 #include <QDialog>
 #include "WebsiteTestsPage.h"
 
-namespace mlash {
+namespace banapig {
 
 // PageServices：页面对象能做的宿主副作用，全部转发到既有实现，不含判断。
 bool MainWindow::hostVisible() const { return isVisible(); }
@@ -65,4 +65,4 @@ bool MainWindow::onLogsPage(WorkspaceArea area) const {
     return area == WorkspaceArea::Tunnel ? route_.view == ViewIds::TunnelLogs : route_.view == ViewIds::ProxyLogs;
 }
 
-} // namespace mlash
+} // namespace banapig

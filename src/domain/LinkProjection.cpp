@@ -1,6 +1,6 @@
 #include "LinkProjection.h"
 
-namespace mlash {
+namespace banapig {
 namespace {
 
 LinkSession proxySession(const LinkInputs& in) {
@@ -8,7 +8,7 @@ LinkSession proxySession(const LinkInputs& in) {
     case CoreState::Starting: return LinkSession::Starting;
     case CoreState::Stopping: return LinkSession::Stopping;
     case CoreState::Failed: return LinkSession::Failed;
-    case CoreState::Running: return in.ready ? LinkSession::Running : LinkSession::Configured;
+    case CoreState::Running: return LinkSession::Running;
     case CoreState::Stopped: break;
     }
     // 内核未运行：没有配置就是"未配置"，否则只是"已配置未启动"。
@@ -35,7 +35,10 @@ QVector<LinkState> projectLinks(const LinkInputs& in) {
     proxy.detail = in.mode;
     // 与隧道链路对称：各自的错误只从各自的输入来，投影层不做任何回退或串用。
     proxy.lastError = in.proxyError;
-    if (proxy.active()) proxy.ownership |= OwnsLocalPort;
+    proxy.listener = in.listener;
+    proxy.listenerSampledAt = in.listenerSampledAt;
+    proxy.listenerPort = in.listenerPort;
+    if (in.listener == ListenerState::Owned) proxy.ownership |= OwnsLocalPort;
     if (in.proxy == ProxyState::Owned) proxy.ownership |= OwnsSystemProxy;
     if (in.tunObserved) proxy.ownership |= OwnsTun;
     if (in.proxy == ProxyState::External) proxy.ownership |= ManagedExternally;
@@ -61,4 +64,4 @@ QVector<LinkState> projectLinks(const LinkInputs& in) {
     return links;
 }
 
-} // namespace mlash
+} // namespace banapig

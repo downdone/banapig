@@ -18,7 +18,7 @@
 #include <QShortcut>
 #include <QApplication>
 #include <QKeyEvent>
-namespace mlash {
+namespace banapig {
 void TaskScrolling::declareEditorOwnsScrolling(QWidget* editor) {
     if (editor) editor->setProperty(OwnerProperty, true);
 }
@@ -37,7 +37,7 @@ TaskWorkspace::TaskWorkspace(QWidget* parent):QWidget(parent) {
     WindowParts::dialogInsets(layout);  layout->setSpacing(UiTheme::InlineGap1);
     header_=new QHBoxLayout; header_->setSpacing(8);
     back_ = WindowParts::button("←"); back_->setObjectName("taskBack"); back_->setProperty("taskBack",true);
-    header_->addWidget(back_); title_=new QLabel; title_->setObjectName("taskTitle"); title_->setTextFormat(Qt::PlainText);
+    header_->addWidget(back_); title_=new QLabel; title_->setObjectName("taskTitle"); UiTheme::applyTextRole(title_,UiTheme::TextRole::DialogTitle); title_->setTextFormat(Qt::PlainText);
     header_->addWidget(title_,1); layout->addLayout(header_);
     tabs_=new QTabBar; tabs_->setObjectName("taskTabs"); tabs_->setExpanding(false); tabs_->setUsesScrollButtons(true); tabs_->setDrawBase(false); tabs_->setAccessibleName("当前对象的任务");
     layout->addWidget(tabs_,0,Qt::AlignLeft); hint_=new QLabel; hint_->setObjectName("taskFeedback"); hint_->setWordWrap(true); hint_->setTextFormat(Qt::PlainText); hint_->hide(); layout->addWidget(hint_);

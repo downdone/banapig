@@ -73,5 +73,5 @@
 - [U07 工作计划](../ui-u07-plan.md)
 - [U08 工作计划](../ui-u08-plan.md)
 - [静态原型](../prototypes/ui-prototype.html)
-- [GPT 原型](../prototypes/Mlash_Shadowrocket_Style_Interactive_Prototype_from_chatgpt.html)
+- [GPT 原型](../prototypes/Banapig_Shadowrocket_Style_Interactive_Prototype_from_chatgpt.html)
 - [对标调研](../ui-benchmark-research.md)

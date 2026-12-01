@@ -1,7 +1,7 @@
 #include "ConnectivityProbe.h"
 #include <QDateTime>
 #include <QNetworkReply>
-namespace mlash {
+namespace banapig {
 
 namespace {
 constexpr qint64 kStaleSeconds = 600;   // 10 分钟：超过即视为过期，界面需标注
@@ -60,4 +60,4 @@ bool ConnectivityProbe::stale() const {
     if (!measured.isValid()) return false;
     return measured.secsTo(QDateTime::currentDateTimeUtc()) > kStaleSeconds;
 }
-} // namespace mlash
+} // namespace banapig

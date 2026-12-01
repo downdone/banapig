@@ -1,7 +1,7 @@
 #pragma once
 #include <QSpinBox>
 
-namespace mlash {
+namespace banapig {
 // Same rule as CompactComboBox: a stray wheel over an unfocused number field changes
 // what the user is reading instead of scrolling the page. Focus restores the usual
 // wheel and keyboard editing.

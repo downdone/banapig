@@ -1,3 +1,4 @@
+#include "platform/HelperIdentity.h"
 #include <winsock2.h>
 #include <ws2tcpip.h>
 #include <windows.h>
@@ -20,11 +21,11 @@
 #include <optional>
 #include <string_view>
 
-namespace mlash::tunNative {
+namespace banapig::tunNative {
 namespace {
 constexpr GUID adapterGuid{0x206B571A,0x6242,0x4D19,{0xBE,0x25,0x90,0x78,0x8B,0x77,0x89,0x33}};
 constexpr auto markerName = "/sessions/wireguard-recovery.json";
-constexpr auto adapterName = L"Mlash WireGuard";
+constexpr auto adapterName = L"Banapig WireGuard";
 constexpr DWORD rowMetric = 0;
 constexpr ULONG64 dnsNameServer = 0x0002;
 constexpr ULONG64 dnsIPv6 = 0x0001;
@@ -63,8 +64,8 @@ bool fileMatches(const QString& path,const QByteArray& expected) {
 class Helper {
 public:
     bool launch(const QString& root) {
-        const auto helper = root + "/MlashWireGuard.exe";
-        if (!fileMatches(helper,MLASH_WIREGUARD_SHA256) || !fileMatches(root+"/wintun.dll",WintunSha256)) return false;
+        auto helper = root + "/"+QString::fromLatin1(banapig::helperIdentity::WireGuardExecutable);
+        if (!fileMatches(helper,BANAPIG_WIREGUARD_SHA256) || !fileMatches(root+"/wintun.dll",WintunSha256)) return false;
         SECURITY_ATTRIBUTES inherit{sizeof(inherit),nullptr,TRUE};
         Handle childInput, childOutput;
         if (!CreatePipe(&childInput.value,&request_.value,&inherit,256*1024) ||

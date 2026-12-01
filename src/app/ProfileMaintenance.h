@@ -6,7 +6,7 @@
 #include <QSet>
 #include <QTimer>
 
-namespace mlash {
+namespace banapig {
 // Scheduling only; AppController owns every download, validation and index mutation.
 class ProfileMaintenance : public QObject {
     Q_OBJECT

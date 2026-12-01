@@ -1,7 +1,9 @@
 #include "MainWindow.h"
+#include "UiTheme.h"
 #include "app/AppController.h"
 #include "design/ShadowrocketStyle.h"
 #include <QEvent>
+#include <QContextMenuEvent>
 #include <QLabel>
 #include <QListView>
 #include <QMouseEvent>
@@ -12,14 +14,17 @@
 #include "platform/windows/WindowChromeNative.h"
 #endif
 
-namespace mlash {
+namespace banapig {
 void MainWindow::applyWindowChrome() {
-    const bool desired=controller_->settings().windowChrome=="integrated";
+#ifdef Q_OS_WIN
+    const bool desired=true;
+#else
+    const bool desired=false;
+#endif
     integratedChrome_=desired;
-    const int slotWidth=desired?176:design::ShadowrocketStyle::geometry.topbarActionSlotWidth;
+    const int slotWidth=desired?chromeControls_->sizeHint().width()+UiTheme::Spacing4+UiTheme::MinimumTarget:design::ShadowrocketStyle::geometry.topbarActionSlotWidth;
     chromeTrailing_->setFixedWidth(slotWidth);
-    for (const char* name:{"windowMinimize","windowMaximize","windowClose"})
-        if (auto* button=findChild<QToolButton*>(name)) button->setVisible(desired);
+    chromeControls_->setVisible(desired);
     if (bool(windowFlags() & Qt::FramelessWindowHint)==desired) return;
     const auto oldGeometry=geometry(); const bool maximized=isMaximized(); const bool visible=isVisible();
     setWindowFlag(Qt::FramelessWindowHint,desired);
@@ -34,7 +39,13 @@ bool MainWindow::eventFilter(QObject* watched,QEvent* event) {
         profiles_->setProperty("keyboardFocus",false); profiles_->viewport()->update();
     }
     if (profiles_ && watched==profiles_->viewport() && event->type()==QEvent::Resize) updateProfileGrid();
-    if (integratedChrome_ && (watched==chromeDragArea_ || watched==topbarTitle_)) {
+    if (integratedChrome_ && (watched==chromeDragArea_ || watched==topbarTitle_ || watched->property("windowDragRegion").toBool())) {
+#ifdef Q_OS_WIN
+        if (event->type()==QEvent::ContextMenu) {
+            const auto position=static_cast<QContextMenuEvent*>(event)->globalPos();
+            return WindowsWindowChrome::showSystemMenu(winId(),position.x(),position.y());
+        }
+#endif
         if (event->type()==QEvent::MouseButtonDblClick) {
             auto* mouse=static_cast<QMouseEvent*>(event);
             if (mouse->button()==Qt::LeftButton) { isMaximized()?showNormal():showMaximized(); return true; }

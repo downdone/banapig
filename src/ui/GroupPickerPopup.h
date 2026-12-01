@@ -10,7 +10,7 @@
 #include <QVBoxLayout>
 #include <functional>
 
-namespace mlash {
+namespace banapig {
 
 // Searchable choices are a popup panel, not a command menu with an embedded form.
 // Size and anchor are final before show(), so the first painted frame is rounded.
@@ -103,4 +103,4 @@ private:
     QLabel* empty_ = nullptr;
 };
 
-} // namespace mlash
+} // namespace banapig

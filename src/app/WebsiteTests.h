@@ -5,7 +5,7 @@
 #include <QHash>
 #include <QPointer>
 
-namespace mlash {
+namespace banapig {
 struct WebsiteResult {
     enum Status { Untested, Queued, Testing, Responded, Failed, Cancelled } status=Untested;
     int delay=-1;

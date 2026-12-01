@@ -34,7 +34,7 @@
 #include "profile/WebDavClient.h"
 #include "profile/SubscriptionDownloader.h"
 
-using namespace mlash;
+using namespace banapig;
 namespace {
 int freePort() { return isolatedListenerPort(); }
 QList<WebsiteTarget> targets(int count=7) { QList<WebsiteTarget> list; for (int i=0;i<count;++i) list.append({QString::number(i),QString("Target %1").arg(i),QString("http://target-%1.invalid/check?a=b").arg(i),"T"}); return list; }
@@ -69,7 +69,7 @@ private slots:
         QTemporaryDir data; AppController c(data.path(),true); QSignalSpy initialized(&c,&AppController::initialized); c.initialize(); QTRY_COMPARE(initialized.size(),1); MockHttp server; QVERIFY(listenIsolated(server)); int delay=42; server.handler=[&](const QByteArray&) { return HttpResponse{200,QJsonDocument(QJsonObject{{"delay",delay}}).toJson()}; }; c.findChild<MihomoClient*>()->configure(server.serverPort(),"fixture"); auto& state=const_cast<AppState&>(c.state()); state.ready=true; state.core=CoreState::Running; const_cast<QJsonObject&>(c.proxies())={{"Leaf",QJsonObject{{"type","Http"}}}};
         WebsiteTestsPage page(&c); page.resize(900,600); page.show(); page.setActive(true); QToolButton* button=nullptr; for (auto* item:page.findChildren<QToolButton*>("websiteResultDetails")) if (item->property("targetId").toString()=="github") button=item; QVERIFY(button); QVERIFY(!button->icon().isNull()); QVERIFY(button->accessibleName().contains("GitHub")); button->click(); QPointer<QDialog> dialog=page.findChild<QDialog*>("websiteResultSnapshot"); QVERIFY(dialog); auto* evidence=dialog->findChild<QPlainTextEdit*>("websiteResultEvidence"); QVERIFY(evidence->isReadOnly()); QVERIFY(evidence->toPlainText().contains("尚未开始")); QVERIFY(evidence->toPlainText().contains("https://github.com")); QVERIFY(server.requests.isEmpty()); dialog->reject(); QTRY_VERIFY(dialog.isNull());
         c.startWebsiteTests("Leaf","github"); QTRY_VERIFY(!c.websiteTests()->running()); QCOMPARE(c.websiteTests()->result("github").status,WebsiteResult::Responded); button->click(); dialog=page.findChild<QDialog*>("websiteResultSnapshot"); QVERIFY(dialog); evidence=dialog->findChild<QPlainTextEdit*>("websiteResultEvidence"); const auto frozen=evidence->toPlainText(); QVERIFY(frozen.contains("指定节点：Leaf")); QVERIFY(frozen.contains("42 ms")); QVERIFY(frozen.contains("HTTP 状态：未知")); QVERIFY(frozen.contains("不证明解锁")); QVERIFY(frozen.contains("测试时间：")); const auto reads=server.requests.size(); QTest::qWait(60); QCOMPARE(server.requests.size(),reads);
-        const auto output=qEnvironmentVariable("MLASH_UI_SCREENSHOTS"); if (!output.isEmpty()) { QVERIFY(QDir().mkpath(output)); QVERIFY(dialog->grab().save(output+"/website-result-details.png")); QVERIFY(page.grab().save(output+"/website-result-cards.png")); }
+        const auto output=qEnvironmentVariable("BANAPIG_UI_SCREENSHOTS"); if (!output.isEmpty()) { QVERIFY(QDir().mkpath(output)); QVERIFY(dialog->grab().save(output+"/website-result-details.png")); QVERIFY(page.grab().save(output+"/website-result-cards.png")); }
         delay=91; c.startWebsiteTests("Leaf","github"); QTRY_VERIFY(!c.websiteTests()->running()); QCOMPARE(evidence->toPlainText(),frozen); c.clearWebsiteTests(); QTRY_VERIFY(dialog.isNull()); button->click(); dialog=page.findChild<QDialog*>("websiteResultSnapshot"); QVERIFY(dialog); page.setActive(false); QTRY_VERIFY(dialog.isNull()); for (const auto& request:server.requests) QVERIFY(request.startsWith("GET /proxies/Leaf/delay?"));
     }
     void customTargetValidationAndCancellation() {
@@ -83,7 +83,7 @@ private slots:
     void customTargetEditorPersistenceAndReset() {
         QTemporaryDir data; ProfileStore store(data.path(),createPlatformServices()); QVERIFY(store.load().result.ok); Settings settings; settings.startCore=false; QVERIFY(store.save(settings,{}).ok);
         AppController controller(data.path(),true); QSignalSpy initialized(&controller,&AppController::initialized), finished(&controller,&AppController::operationFinished); controller.initialize(); QTRY_COMPARE(initialized.size(),1); MainWindow window(&controller); window.show(); window.setPage(7);
-        auto* edit = window.findChild<QPushButton*>("editWebsiteTargets"); QVERIFY(edit); edit->click(); QPointer<WebsiteTargetsDialog> dialog = window.findChild<WebsiteTargetsDialog*>(); QVERIFY(dialog); QVERIFY(dialog->isVisible()); QVERIFY(dialog->property("embeddedTask").toBool()); QVERIFY(mlash::test::requireChild<QWidget>(&window,"taskWorkspace")->isVisible()); auto* table = dialog->findChild<QTableWidget*>("websiteTargetsTable"); QCOMPARE(table->rowCount(),12); table->item(0,0)->setText("Cancelled"); QTimer::singleShot(0,[] { if (auto* box=qobject_cast<QMessageBox*>(QApplication::activeModalWidget())) box->button(QMessageBox::Yes)->click(); }); dialog->reject(); QTRY_VERIFY(dialog.isNull()); QVERIFY(controller.settings().websiteTargets.isEmpty()); QCOMPARE(finished.size(),0); QTRY_VERIFY(edit->isVisible());
+        auto* edit = window.findChild<QPushButton*>("editWebsiteTargets"); QVERIFY(edit); edit->click(); QPointer<WebsiteTargetsDialog> dialog = window.findChild<WebsiteTargetsDialog*>(); QVERIFY(dialog); QVERIFY(dialog->isVisible()); QVERIFY(dialog->property("embeddedTask").toBool()); QVERIFY(banapig::test::requireChild<QWidget>(&window,"taskWorkspace")->isVisible()); auto* table = dialog->findChild<QTableWidget*>("websiteTargetsTable"); QCOMPARE(table->rowCount(),12); table->item(0,0)->setText("Cancelled"); QTimer::singleShot(0,[] { if (auto* box=qobject_cast<QMessageBox*>(QApplication::activeModalWidget())) box->button(QMessageBox::Yes)->click(); }); dialog->reject(); QTRY_VERIFY(dialog.isNull()); QVERIFY(controller.settings().websiteTargets.isEmpty()); QCOMPARE(finished.size(),0); QTRY_VERIFY(edit->isVisible());
         edit->click(); dialog = window.findChild<WebsiteTargetsDialog*>(); QVERIFY(dialog); table = dialog->findChild<QTableWidget*>("websiteTargetsTable"); dialog->findChild<QPushButton*>("addWebsiteTarget")->click(); QCOMPARE(table->rowCount(),13); table->closePersistentEditor(table->item(12,0)); table->setCurrentCell(0,0); table->item(12,0)->setText("Custom service"); table->item(12,1)->setText("https://example.test/check"); dialog->findChild<QDialogButtonBox*>()->button(QDialogButtonBox::Save)->click(); QTRY_VERIFY(dialog.isNull()); QTRY_COMPARE(finished.size(),1); QVERIFY(finished[0][0].toBool()); QCOMPARE(controller.websiteTests()->targets().size(),13); QCOMPARE(window.findChildren<QFrame*>("websiteCard").size(),13);
         const auto loaded = store.load(); QVERIFY(loaded.result.ok); QCOMPARE(loaded.settings.websiteTargets.size(),13); settings = loaded.settings; QByteArray before; QVERIFY(readFile(data.path()+"/state.dat",before).ok); auto malformed = settings.websiteTargets; auto bad = malformed[0].toObject(); bad["url"] = "not-a-url"; malformed[0] = bad; settings.websiteTargets=malformed; QVERIFY(!store.save(settings,{}).ok); QByteArray after; QVERIFY(readFile(data.path()+"/state.dat",after).ok); QCOMPARE(after,before);
         AppController reopened(data.path(),true); QSignalSpy again(&reopened,&AppController::initialized); reopened.initialize(); QTRY_COMPARE(again.size(),1); QCOMPARE(reopened.websiteTests()->targets().size(),13); QVERIFY(!reopened.websiteTests()->running());
@@ -122,7 +122,7 @@ private slots:
         MihomoClient unconfigured; WebsiteTests synchronous(&unconfigured,nullptr,targets(1)); synchronous.start("node"); QTRY_VERIFY(!synchronous.running()); QCOMPARE(synchronous.result("0").status,WebsiteResult::Failed);
     }
     void realCoreFixedNodeAndHttpStatusMeaning() {
-        const auto executable=QString(MLASH_SOURCE_DIR)+"/cores/mihomo.exe"; QVERIFY(QFile::exists(executable));
+        const auto executable=QString(BANAPIG_SOURCE_DIR)+"/cores/mihomo.exe"; QVERIFY(QFile::exists(executable));
         MockHttp first,second; QVERIFY(listenIsolated(first)); QVERIFY(listenIsolated(second));
         const auto handler=[](const QByteArray& request) { if (request.startsWith("CONNECT")) { HttpResponse r; r.tunnel=true; return r; } return HttpResponse{request.contains("blocked")?403:204,{},40}; };
         first.handler=handler; second.handler=handler; QTemporaryDir dir; Settings settings; settings.mixedPort=freePort(); settings.unifiedDelayMode="disabled"; const int port=freePort();
@@ -139,14 +139,19 @@ private slots:
     void controllerNavigationAndGuiLifetime() {
         QTemporaryDir dir; MockHttp first,second; QVERIFY(listenIsolated(first)); QVERIFY(listenIsolated(second)); int latency=20;
         const auto handler=[&](const QByteArray&) { return HttpResponse{503,{},latency}; }; first.handler=handler; second.handler=handler;
-        ProfileStore store(dir.path(),createPlatformServices()); QVERIFY(store.load().result.ok); Settings settings; settings.startCore=false; settings.desiredProxy=false; settings.mixedPort=freePort(); settings.corePath=QString(MLASH_SOURCE_DIR)+"/cores/mihomo.exe"; settings.startupPage=7; QVERIFY(store.save(settings,{}).ok);
+        ProfileStore store(dir.path(),createPlatformServices()); QVERIFY(store.load().result.ok); Settings settings; settings.startCore=false; settings.desiredProxy=false; settings.mixedPort=freePort(); settings.corePath=QString(BANAPIG_SOURCE_DIR)+"/cores/mihomo.exe"; settings.startupPage=7; QVERIFY(store.save(settings,{}).ok);
         const auto yaml=QString("proxies:\n  - {name: n1, type: http, server: 127.0.0.1, port: %1}\n  - {name: n2, type: http, server: 127.0.0.1, port: %2}\nproxy-groups:\n  - {name: A, type: select, proxies: [n1, n2, DIRECT, REJECT]}\n  - {name: Nested, type: select, proxies: [A]}\n  - {name: Cycle1, type: select, proxies: [Cycle2]}\n  - {name: Cycle2, type: select, proxies: [Cycle1]}\nrules: [\"MATCH,DIRECT\"]\n").arg(first.serverPort()).arg(second.serverPort()).toUtf8();
         // Core forbids cycles: cycle handling remains a bounded defensive resolver, not a runnable fixture.
         auto runnable=yaml; runnable.replace("  - {name: Cycle1, type: select, proxies: [Cycle2]}\n  - {name: Cycle2, type: select, proxies: [Cycle1]}\n","");
         const auto path=dir.path()+"/source.yaml"; QVERIFY(writeAtomic(path,runnable).ok); AppController controller(dir.path(),true); QSignalSpy initialized(&controller,&AppController::initialized),finished(&controller,&AppController::operationFinished),delays(&controller,&AppController::nodeDelay); controller.initialize(); QTRY_COMPARE(initialized.size(),1);
         GuiHost host(&controller,true); host.show(); auto* window=host.window(); QCOMPARE(window->page(),7); QVERIFY(!window->findChild<QPushButton*>("startWebsiteTests")->isEnabled());
         controller.importFile("Website fixture",path); QTRY_COMPARE(finished.size(),1); QVERIFY(finished.last()[0].toBool()); controller.activateProfile(controller.profiles().first().id); QTRY_COMPARE_WITH_TIMEOUT(finished.size(),2,15000); QVERIFY2(finished.last()[0].toBool(),qUtf8Printable(finished.last()[1].toString())); QTRY_VERIFY(controller.state().ready);
-        auto* nodes=window->findChild<QComboBox*>("websiteNode"); QTRY_COMPARE(nodes->currentData().toString(),QString("n1")); QVERIFY(window->findChild<QPushButton*>("startWebsiteTests")->isEnabled()); QVERIFY(first.requests.isEmpty() && second.requests.isEmpty());
+        auto* nodes=window->findChild<QComboBox*>("websiteNode"); QTRY_COMPARE(nodes->currentData().toString(),QString("n1"));
+        auto* websitePage=window->findChild<WebsiteTestsPage*>(); QVERIFY(websitePage);
+        websitePage->suggestNode("n2"); QCOMPARE(nodes->currentData().toString(),QString("n2"));
+        websitePage->suggestGroup("A"); QCOMPARE(nodes->currentData().toString(),QString("n2"));
+        websitePage->suggestNode("n1"); QCOMPARE(nodes->currentData().toString(),QString("n1"));
+ QVERIFY(window->findChild<QPushButton*>("startWebsiteTests")->isEnabled()); QVERIFY(first.requests.isEmpty() && second.requests.isEmpty());
         QCOMPARE(controller.websiteNode("Nested"),QString("n1")); QVERIFY(controller.websiteNode("REJECT").isEmpty()); QVERIFY(controller.websiteNode("missing").isEmpty());
         auto* navigation=window->findChild<QListWidget*>("navigation"); QCOMPARE(navigation->count(),1);
         const auto navRow=[navigation](int view) {
@@ -163,7 +168,13 @@ private slots:
         controller.startWebsiteTests("n1","github"); QCOMPARE(finished.size(),3); QVERIFY(first.requests.isEmpty());
         controller.selectMember("A","n2"); QTRY_COMPARE(finished.size(),4); QVERIFY(finished.last()[0].toBool()); window->setPage(7); QTRY_COMPARE(nodes->currentData().toString(),QString("n2")); const auto pid=controller.coreProcessId();
         controller.startWebsiteTests("n2","github"); QVERIFY(controller.websiteTests()->running()); QVERIFY(!controller.state().busy); QTRY_VERIFY_WITH_TIMEOUT(!controller.websiteTests()->running(),3000); QCOMPARE(controller.websiteTests()->result("github").status,WebsiteResult::Failed); QVERIFY(first.requests.isEmpty()); QVERIFY(!second.requests.isEmpty()); QCOMPARE(delays.size(),0); QCOMPARE(controller.proxies().value("A").toObject().value("now").toString(),QString("n2")); QCOMPARE(controller.coreProcessId(),pid);
-        const auto output=qEnvironmentVariable("MLASH_UI_SCREENSHOTS"); if (!output.isEmpty()) { QDir().mkpath(output); QVERIFY(window->grab().save(output+"/website-result.png")); }
+        websitePage->suggestNode("n1");
+        QCOMPARE(controller.websiteTests()->node(),QString("n1"));
+        QCOMPARE(controller.websiteTests()->result("github").status,WebsiteResult::Untested);
+        QCOMPARE(nodes->currentData().toString(),QString("n1"));
+        websitePage->suggestNode("n2");
+        QCOMPARE(controller.websiteTests()->result("github").status,WebsiteResult::Failed);
+        const auto output=qEnvironmentVariable("BANAPIG_UI_SCREENSHOTS"); if (!output.isEmpty()) { QDir().mkpath(output); QVERIFY(window->grab().save(output+"/website-result.png")); }
         latency=800; controller.startWebsiteTests("n2","github"); QTRY_VERIFY(second.requests.size()>=2); window->setPage(0); QVERIFY(!controller.websiteTests()->running()); QCOMPARE(controller.websiteTests()->result("github").status,WebsiteResult::Cancelled); QTest::qWait(850); QCOMPARE(controller.websiteTests()->result("github").status,WebsiteResult::Cancelled);
         window->setPage(7); controller.startWebsiteTests("n2","google"); window->hide(); QVERIFY(!controller.websiteTests()->running()); QCOMPARE(controller.websiteTests()->result("google").status,WebsiteResult::Cancelled); window->show(); QVERIFY(!controller.websiteTests()->running());
         controller.startWebsiteTests("n2","google"); controller.selectMember("A","n1"); QTRY_COMPARE(finished.size(),5); QVERIFY(finished.last()[0].toBool()); QVERIFY(!controller.websiteTests()->running()); QVERIFY(controller.websiteTests()->node().isEmpty());
@@ -173,10 +184,10 @@ private slots:
     }
     void cardLayoutAtSupportedSizes() {
         QTemporaryDir dir; AppController controller(dir.path(),true); QSignalSpy init(&controller,&AppController::initialized); controller.initialize(); QTRY_COMPARE(init.size(),1); MainWindow window(&controller); window.show(); window.setPage(7);
-        const auto output=qEnvironmentVariable("MLASH_UI_SCREENSHOTS"); if (!output.isEmpty()) { QDir().mkpath(output); QVERIFY(writeAtomic(output+"/website-render-context.json",QJsonDocument(QJsonObject{{"device_pixel_ratio",window.devicePixelRatioF()},{"platform",QGuiApplication::platformName()}}).toJson()).ok); }
+        const auto output=qEnvironmentVariable("BANAPIG_UI_SCREENSHOTS"); if (!output.isEmpty()) { QDir().mkpath(output); QVERIFY(writeAtomic(output+"/website-render-context.json",QJsonDocument(QJsonObject{{"device_pixel_ratio",window.devicePixelRatioF()},{"platform",QGuiApplication::platformName()}}).toJson()).ok); }
         auto* scroll=window.findChild<QScrollArea*>("websiteScroll"); QVERIFY(scroll);
         QVERIFY(!scroll->isVisible());
-        QVERIFY(mlash::test::requireChild<QPushButton>(&window,"websiteNextStep")->isVisible());
+        QVERIFY(banapig::test::requireChild<QPushButton>(&window,"websiteNextStep")->isVisible());
         const_cast<AppState&>(controller.state()).activeProfile="layout-fixture";
         emit controller.stateChanged();
         QVERIFY(scroll->isVisible());

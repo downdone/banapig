@@ -1,6 +1,6 @@
 #include "OperationClaim.h"
 
-namespace mlash {
+namespace banapig {
 bool OperationClaim::onFinished(bool ok, const QString& message, OperationId id) {
     // 上下文已销毁（对话框关闭/嵌入任务移除）或未处于等待提交状态：不兑现。
     if (!active()) return false;

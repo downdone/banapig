@@ -2,7 +2,7 @@
 #include "core/CoreApi.h"
 #include <QPointer>
 #include <QTimer>
-namespace mlash {
+namespace banapig {
 class HomeNodeProbe final:public QObject {
     Q_OBJECT
 public:

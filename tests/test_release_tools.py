@@ -27,9 +27,36 @@ class SmokeUnitsManifestTests(unittest.TestCase):
         source = (repo/"src"/"ui"/"SmokeRunner.cpp").read_text(encoding="utf-8")
         start = source.index("const QVector<SmokeRunner::Unit>& SmokeRunner::units()")
         end = source.index("int SmokeRunner::expectedUnitCount()")
-        keys = re.findall(r'"([a-z]+:[a-z@:]+)"', source[start:end])
+        keys = re.findall(r', "([a-z]+:[a-z@:]+)"\},', source[start:end])
         manifest = json.loads((repo/"scripts"/"smoke-units.json").read_text(encoding="utf-8"))["units"]
         self.assertEqual(keys, manifest)
+
+
+class SmokeCoverageTests(unittest.TestCase):
+    def test_duplicate_page_and_stale_image_are_rejected(self):
+        from smoke_coverage import validate
+        repo = Path(__file__).resolve().parents[1]
+        manifest = json.loads((repo/"scripts/smoke-units.json").read_text())
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            records = []
+            for index, unit in enumerate(manifest["units"]):
+                target = next((d for d in manifest["destinations"] + manifest["compatibility"] if d["unit"] == unit),
+                              manifest["destinations"][0])
+                payload = unit.encode()
+                (root/f"page-{index}.png").write_bytes(payload)
+                records.append(dict(page=index, unit=unit, view=target["view"], area=target["area"],
+                                    screenshot_sha256=hashlib.sha256(payload).hexdigest()))
+            validate(records, manifest, root)
+            records[-1]["view"] = 13
+            records[-1]["area"] = 2
+            with self.assertRaisesRegex(ValueError, "legacy:two"):
+                validate(records, manifest, root)
+            records[-1]["view"] = 0
+            records[-1]["area"] = 1
+            (root/"page-0.png").write_bytes(b"stale")
+            with self.assertRaisesRegex(ValueError, "hash"):
+                validate(records, manifest, root)
 
 
 class SmokeScriptSyntaxTests(unittest.TestCase):
@@ -132,7 +159,7 @@ class PortablePayloadTests(unittest.TestCase):
             path.write_text(json.dumps(changed))
             with self.assertRaises(ValueError):
                 load_plan(path)
-        changed["assets"][0]["target"] = "mlash.EXE"
+        changed["assets"][0]["target"] = "banapig.EXE"
         path.write_text(json.dumps(changed))
         with self.assertRaisesRegex(ValueError, "duplicate"):
             load_plan(path)
@@ -145,11 +172,83 @@ class PortablePayloadTests(unittest.TestCase):
             verify_payload(self.stage, self.plan)
 
 
+class WireGuardQualificationTests(unittest.TestCase):
+    def test_missing_dns_old_runtime_and_changed_helper_are_rejected(self):
+        from release_gate import validate_wireguard_report
+        files = {name: hashlib.sha256(name.encode()).hexdigest() for name in
+                 ("Banapig.exe", "BanapigTunService.exe", "BanapigWireGuard.exe", "mihomo.exe", "wintun.dll")}
+        report = dict(runtime_fingerprint="current", controlled_vm=True, vm_id="synthetic",
+                      assets=dict(files), resolver_observed=True, restore_confirmed=True,
+                      network_snapshots=dict(before="before.json", during="during.json", after="after.json"))
+        names = {stage+".json": dict(stage=stage, vm_id="synthetic", runtime_fingerprint="current",
+                    observed_at=f"2026-11-30T00:00:0{index}+00:00", interfaces=[], routes=[], dns=[])
+                 for index,stage in enumerate(("before", "during", "after"))}
+        report.update(interface_id="wg", expected_dns=["10.42.0.53"])
+        names["during.json"].update(interfaces=[{"id":"wg"}], routes=[{"interface_id":"wg"}],
+                                   dns=[{"interface_id":"wg", "servers":["10.42.0.53"]}])
+        names["before.json"]["peers"]=[dict(id="peer",rx_bytes="0",tx_bytes="0")]
+        names["during.json"]["peers"]=[dict(id="peer",rx_bytes="123",tx_bytes="321")]
+        validate_wireguard_report("wireguard_dns", report, "current", files, names)
+        report["resolver_observed"] = False
+        with self.assertRaisesRegex(ValueError, "DNS"):
+            validate_wireguard_report("wireguard_dns", report, "current", files, names)
+        report["resolver_observed"] = True
+        with self.assertRaisesRegex(ValueError, "another runtime"):
+            validate_wireguard_report("wireguard_dns", report, "next-runtime", files, names)
+        report["network_snapshots"]["during"] = "before.json"
+        with self.assertRaisesRegex(ValueError, "distinct"):
+            validate_wireguard_report("wireguard_dns", report, "current", files, names)
+        report["network_snapshots"]["during"] = "during.json"
+        report["requests"] = [dict(path=path, request_id="same", destination_observed=True)
+                              for path in ("proxy", "wireguard", "direct")]
+        with self.assertRaisesRegex(ValueError, "distinct request"):
+            validate_wireguard_report("wireguard_coexistence", report, "current", files, names)
+        for index,request in enumerate(report["requests"]):
+            request.update(request_id=str(index), expected_exit="expected")
+        names["during.json"]["request_observations"] = [
+            dict(request_id=r["request_id"], path=r["path"], destination_received=True,
+                 observed_exit="expected", interface_id="wg", peer_id="peer")
+            for r in report["requests"]]
+        validate_wireguard_report("wireguard_coexistence", report, "current", files, names)
+        names["during.json"]["request_observations"][0]["interface_id"]="missing"
+        with self.assertRaisesRegex(ValueError, "interface"):
+            validate_wireguard_report("wireguard_coexistence", report, "current", files, names)
+        names["during.json"]["request_observations"][0]["interface_id"]="wg"
+        names["during.json"]["peers"][0]["tx_bytes"]="0"
+        with self.assertRaisesRegex(ValueError, "deltas"):
+            validate_wireguard_report("wireguard_coexistence", report, "current", files, names)
+        names["during.json"]["peers"][0]["tx_bytes"]="321"
+        names["during.json"]["dns"]=[]
+        with self.assertRaisesRegex(ValueError, "resolver"):
+            validate_wireguard_report("wireguard_dns", report, "current", files, names)
+        names["during.json"]["dns"]=[{"interface_id":"wg","servers":["10.42.0.53"]}]
+        report.update(address_families=["ipv4","ipv6"], peer_observed=True,peer_id="peer")
+        with self.assertRaisesRegex(ValueError, "dual-stack"):
+            validate_wireguard_report("wireguard_split", report, "current", files, names)
+        names["during.json"]["routes"]=[dict(interface_id="wg",family=family) for family in ("ipv4","ipv6")]
+        names["during.json"]["peers"][0].update(handshake_observed=True,interface_id="wg")
+        validate_wireguard_report("wireguard_split", report, "current", files, names)
+        names["during.json"]["peers"][0]["interface_id"]="other"
+        with self.assertRaisesRegex(ValueError, "handshake"):
+            validate_wireguard_report("wireguard_split", report, "current", files, names)
+        names["during.json"]["peers"][0]["interface_id"]="wg"
+        report.update(faults=["disconnect","service_crash","network_change","external_modification"],
+                      ownership_preserved=True,recovery_journal_verified=True)
+        with self.assertRaisesRegex(ValueError, "individual"):
+            validate_wireguard_report("wireguard_recovery", report, "current", files, names)
+        report["requests"][0]["destination_observed"] = "false"
+        with self.assertRaisesRegex(ValueError, "destination"):
+            validate_wireguard_report("wireguard_coexistence", report, "current", files, names)
+        report["assets"]["BanapigWireGuard.exe"] = "old-helper"
+        with self.assertRaisesRegex(ValueError, "asset"):
+            validate_wireguard_report("wireguard_dns", report, "current", files, names)
+
+
 class ReleaseToolsTests(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
         self.root = Path(self.temp.name)
-        self.app = self.root/"Mlash.exe"; self.app.write_bytes(b"isolated-test-binary")
+        self.app = self.root/"Banapig.exe"; self.app.write_bytes(b"isolated-test-binary")
         self.core = self.root/"mihomo.exe"; self.core.write_bytes(b"isolated-test-core")
         self.evidence = {"schema": 1, "executable_sha256": sha256(self.app), "core_sha256": sha256(self.core), "checks": {}}
         self.path = self.root/"evidence.json"
@@ -187,7 +286,7 @@ class ReleaseToolsTests(unittest.TestCase):
         self.assertEqual(sha256(repo/"cores/mihomo.exe"),pin)
 
     def test_ci_tag_is_exact_version_not_arbitrary_input(self):
-        source="project(Mlash VERSION 1.17.0 LANGUAGES C CXX)"
+        source="project(Banapig VERSION 1.17.0 LANGUAGES C CXX)"
         self.assertEqual(version_tag(source,"v1.17.0"),"1.17.0")
         for bad in ("v1.16.0", "v1.17.0;echo injected", "../v1.17.0", "v1.17.0-rc1"):
             with self.assertRaises(ValueError): version_tag(source,bad)

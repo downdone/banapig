@@ -1,7 +1,7 @@
 #include "CoreDtos.h"
 #include <cmath>
 
-namespace mlash {
+namespace banapig {
 
 CoreObservation<CoreVersionInfo> parseMihomoVersion(Result response) {
     CoreObservation<CoreVersionInfo> observed{std::move(response), {}};
@@ -47,4 +47,4 @@ CoreObservation<CoreProxyGroups> parseMihomoProxies(Result response) {
     return observed;
 }
 
-} // namespace mlash
+} // namespace banapig

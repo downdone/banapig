@@ -51,7 +51,7 @@ def check(root,names):
 def self_test() -> int:
     """自检：故意造一个坏链接与一个不可达文档，确认校验器会报。"""
     import tempfile
-    root = Path(tempfile.mkdtemp(prefix="mlash-docs-"))
+    root = Path(tempfile.mkdtemp(prefix="banapig-docs-"))
     (root/"docs").mkdir()
     (root/"docs"/"README.md").write_text("[ok](ok.md)\n[bad](missing.md)\n", encoding="utf-8")
     (root/"docs"/"ok.md").write_text("fine\n", encoding="utf-8")

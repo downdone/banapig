@@ -2,7 +2,7 @@
 #include <QPixmap>
 #include <QString>
 
-namespace mlash {
+namespace banapig {
 
 // 状态形状编码（界面分层设计 P7「尊重平台与可访问性」/ 原型 07）。
 //
@@ -20,4 +20,4 @@ public:
     static QString accessibleName(const QString& state);
 };
 
-} // namespace mlash
+} // namespace banapig

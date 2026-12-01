@@ -16,7 +16,7 @@
 #include <zlib.h>
 #endif
 
-using namespace mlash;
+using namespace banapig;
 namespace {
 QString sha(const QByteArray& bytes) { return QString::fromLatin1(QCryptographicHash::hash(bytes,QCryptographicHash::Sha256).toHex()); }
 QByteArray zip(const QByteArray& payload,const QByteArray& name="mihomo.exe",bool deflate=true) {
@@ -102,7 +102,7 @@ private slots:
         QByteArray executable; QVERIFY(readFile(QCoreApplication::applicationDirPath()+"/fake_core_update.exe",executable,128*1024*1024).ok);
         const auto archive=zip(executable);
         QTemporaryDir data; auto platform=std::make_shared<IsolatedPlatform>(); ProfileStore store(data.path(),platform); QVERIFY(store.load().result.ok);
-        Settings settings; settings.startCore=false; settings.corePath=QString(MLASH_SOURCE_DIR)+"/cores/mihomo.exe"; QVERIFY(store.save(settings,{}).ok);
+        Settings settings; settings.startCore=false; settings.corePath=QString(BANAPIG_SOURCE_DIR)+"/cores/mihomo.exe"; QVERIFY(store.save(settings,{}).ok);
         auto fixture=std::make_unique<SourceFixture>(); auto* transport=fixture.get();
         transport->responses={{{},QJsonDocument(release(archive)).toJson()},{{},archive}};
         AppController c(data.path(),true,nullptr,platform,WebsiteTests::defaults(),{},{},{},{},std::move(fixture));

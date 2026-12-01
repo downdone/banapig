@@ -4,7 +4,7 @@
 #include <QObject>
 #include <QPointer>
 class QComboBox; class QLabel; class QPushButton; class QWidget;
-namespace mlash {
+namespace banapig {
 class AppController;
 namespace WindowParts { class DetailsDrawer; }
 
@@ -30,6 +30,7 @@ public:
     static QJsonArray ruleSuggestions(const QJsonObject& row);
 
 signals:
+    void browseRules();
     void browseGroup(const QString& group);
     void createRule(const QJsonObject& suggestion);
 
@@ -57,4 +58,4 @@ private:
     quint64 generation_ = 0;
 };
 
-} // namespace mlash
+} // namespace banapig

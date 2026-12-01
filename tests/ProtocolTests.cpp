@@ -13,7 +13,7 @@
 #include "platform/GlobalHotkeys.h"
 #include "profile/WebDavClient.h"
 #include "profile/SubscriptionDownloader.h"
-using namespace mlash;
+using namespace banapig;
 class ProtocolPlatform final:public PlatformServices {
 public:
     int writes=0,associations=0; bool associated=false,conflict=false,failWrite=false;
@@ -23,12 +23,20 @@ public:
 };
 class ProtocolTests final:public QObject {
     Q_OBJECT
-    QString link(const QString& source="https://example.test/sub?token=private-token") const { QUrl url("mlash://import"); QUrlQuery query; query.addQueryItem("url",source); query.addQueryItem("name","链接订阅"); url.setQuery(query); return url.toString(QUrl::FullyEncoded); }
+    QString link(const QString& source="https://example.test/sub?token=private-token") const { QUrl url("banapig://import"); QUrlQuery query; query.addQueryItem("url",source); query.addQueryItem("name","链接订阅"); url.setQuery(query); return url.toString(QUrl::FullyEncoded); }
 private slots:
+    void activationHasNoImportSideEffect() {
+        QTemporaryDir root; ProtocolInbox inbox; QVERIFY(inbox.listen(root.path()).ok);
+        QSignalSpy activated(&inbox,&ProtocolInbox::activated),received(&inbox,&ProtocolInbox::received);
+        bool finished=false; Result result;
+        ProtocolInbox::forwardActivation(this,root.path(),[&](Result r) { result=r; finished=true; });
+        QTRY_VERIFY(finished); QVERIFY(result.ok); QCOMPARE(activated.size(),1); QCOMPARE(received.size(),0);
+    }
+
     void boundedParsingAndUserOnlyForwarding() {
-        const auto encoded=parseProtocolLink("mlash://import?url=https%3A%2F%2Fexample.test%2Fsub%3Ftoken%3Da%2526b%253D"); QVERIFY(encoded.ok); QCOMPARE(encoded.data.value("url").toString(),QString("https://example.test/sub?token=a%26b%3D"));
+        const auto encoded=parseProtocolLink("banapig://import?url=https%3A%2F%2Fexample.test%2Fsub%3Ftoken%3Da%2526b%253D"); QVERIFY(encoded.ok); QCOMPARE(encoded.data.value("url").toString(),QString("https://example.test/sub?token=a%26b%3D"));
         const auto parsed=parseProtocolLink(link()); QVERIFY(parsed.ok); QCOMPARE(parsed.data.value("url").toString(),QString("https://example.test/sub?token=private-token")); QCOMPARE(parsed.data.value("name").toString(),QString("链接订阅"));
-        for (const auto& invalid:QStringList{"clash://import?url=x","mlash://import?url=https%3A%2F%2Fexample.test&url=x","mlash://import?url=https%3A%2F%2Fexample.test&activate=true","mlash://import?url=https%3A%2F%2Fexample.test#fragment",link("file:///private.yaml"),link("http://example.test"),link("https://user:pass@example.test/sub"),link("https://example.test/#private"),QString(9000,'x')}) QVERIFY(!parseProtocolLink(invalid).ok);
+        for (const auto& invalid:QStringList{"clash://import?url=x","banapig://import?url=https%3A%2F%2Fexample.test&url=x","banapig://import?url=https%3A%2F%2Fexample.test&activate=true","banapig://import?url=https%3A%2F%2Fexample.test#fragment",link("file:///private.yaml"),link("http://example.test"),link("https://user:pass@example.test/sub"),link("https://example.test/#private"),QString(9000,'x')}) QVERIFY(!parseProtocolLink(invalid).ok);
         QTemporaryDir root; ProtocolInbox inbox; QVERIFY(inbox.listen(root.path()).ok); QSignalSpy received(&inbox,&ProtocolInbox::received); int completed=0; Result forwarded; ProtocolInbox::forward(this,root.path(),link(),[&](Result r) { forwarded=r; ++completed; }); QTRY_COMPARE(completed,1); QVERIFY2(forwarded.ok,qUtf8Printable(forwarded.error)); QCOMPARE(received.size(),1); QCOMPARE(received[0][0].toString(),link()); ProtocolInbox::forward(this,root.path()+"/other",link(),[&](Result r) { forwarded=r; ++completed; }); QTRY_COMPARE(completed,2); QVERIFY(!forwarded.ok); QCOMPARE(received.size(),1);
     }
     void confirmQueueNoImportOnReceiveOrCancel() {

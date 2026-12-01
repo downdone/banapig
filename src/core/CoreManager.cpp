@@ -7,7 +7,7 @@
 #include <QProcessEnvironment>
 #include <QTcpServer>
 
-namespace mlash {
+namespace banapig {
 void CoreManager::confirmTunCleanup(Completion done) {
     if (process_.state()!=QProcess::NotRunning||state_==CoreState::Starting||state_==CoreState::Stopping) { done(Result::fail("请先停止内核，再确认旧 TUN 会话清理")); return; }
     tun_->confirmCleanup([this,done=std::move(done)](Result result) mutable { if (result.ok) { usingTun_=false; setState(CoreState::Stopped); } done(result); });

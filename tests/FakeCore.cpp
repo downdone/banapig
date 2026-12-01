@@ -12,8 +12,8 @@
 int main(int argc, char** argv) {
     QCoreApplication app(argc, argv); const auto args = app.arguments();
     if (args.contains("-v")) {
-#ifdef MLASH_UPDATE_FIXTURE
-        printf("Mihomo Meta v9.99.0 windows amd64 test fixture\n"); fflush(stdout); if (qEnvironmentVariableIsSet("MLASH_TEST_CORE_VERSION_SLOW")) { QTimer::singleShot(5000,&app,&QCoreApplication::quit); return app.exec(); }
+#ifdef BANAPIG_UPDATE_FIXTURE
+        printf("Mihomo Meta v9.99.0 windows amd64 test fixture\n"); fflush(stdout); if (qEnvironmentVariableIsSet("BANAPIG_TEST_CORE_VERSION_SLOW")) { QTimer::singleShot(5000,&app,&QCoreApplication::quit); return app.exec(); }
 #else
         printf("Fake Core (test only)\n");
 #endif
@@ -29,7 +29,7 @@ int main(int argc, char** argv) {
     const int api = QRegularExpression("external-controller: ['\"]?127.0.0.1:([0-9]+)").match(text).captured(1).toInt();
     const auto secret = QRegularExpression("secret: ['\"]?([a-zA-Z0-9]+)").match(text).captured(1).toLatin1();
     const bool tunEnabled=QRegularExpression("tun:\\s*\\n\\s*enable: true").match(text).hasMatch();
-    QJsonObject tun{{"enable",tunEnabled},{"device","Mlash"},{"auto-route",true},{"auto-detect-interface",true},{"strict-route",text.contains("strict-route: true")},{"stack",qEnvironmentVariableIsSet("MLASH_TEST_TUN_BAD_READBACK")?QString("incorrect"):QRegularExpression("stack: ([a-z]+)").match(text).captured(1)}};
+    QJsonObject tun{{"enable",tunEnabled},{"device","Banapig"},{"auto-route",true},{"auto-detect-interface",true},{"strict-route",text.contains("strict-route: true")},{"stack",qEnvironmentVariableIsSet("BANAPIG_TEST_TUN_BAD_READBACK")?QString("incorrect"):QRegularExpression("stack: ([a-z]+)").match(text).captured(1)}};
     try { const auto config=YAML::Load(text.toStdString()); const auto options=config["tun"]; QJsonArray excludes,hijack; if (options&&options.IsMap()) { if (options["route-exclude-address"]) for (const auto& route:options["route-exclude-address"]) excludes.append(QString::fromStdString(route.as<std::string>())); if (options["dns-hijack"]) for (const auto& value:options["dns-hijack"]) hijack.append(QString::fromStdString(value.as<std::string>())); tun["mtu"]=options["mtu"].as<int>(1500); } else tun["mtu"]=1500; tun["route-exclude-address"]=excludes; tun["dns-hijack"]=hijack; } catch (...) {}
 
     MockHttp http; QTcpServer proxy; if (!http.listen(QHostAddress::LocalHost, api) || !proxy.listen(QHostAddress::LocalHost, mixed)) return 3;

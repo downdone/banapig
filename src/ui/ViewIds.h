@@ -2,7 +2,7 @@
 #include "Route.h"
 #include <QString>
 
-namespace mlash::ViewIds {
+namespace banapig::ViewIds {
 // 页面栈里的视图 ID（GPT 原型 K 版：数据页合并为四页签后重新编号）。
 // 这里的数字只在这一个文件里赋予含义；其余代码一律用常量，禁止写字面量。
 inline constexpr int Home = 0;
@@ -53,4 +53,4 @@ QString subtitle(int view);
 // 数据页签名称。
 QString dataTabName(DataTab tab);
 DataTab dataTabFromIndex(int index);
-} // namespace mlash::ViewIds
+} // namespace banapig::ViewIds

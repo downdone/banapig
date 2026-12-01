@@ -40,7 +40,7 @@ def main(include_source=False):
             raise ValueError("core source commit differs from release lock")
     if os.environ.get("GITHUB_ENV"):
         with open(os.environ["GITHUB_ENV"], "a", encoding="utf-8") as output:
-            output.write(f"MLASH_MINGW={mingw.as_posix()}\nQT_PLUGIN_PATH={(DEST/'plugins').as_posix()}\n")
+            output.write(f"BANAPIG_MINGW={mingw.as_posix()}\nQT_PLUGIN_PATH={(DEST/'plugins').as_posix()}\n")
     print("Pinned public Qt/MinGW/core prepared" + (" with core source" if include_source else ""), flush=True)
 
 

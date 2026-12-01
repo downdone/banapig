@@ -25,7 +25,7 @@
 #include <QUrl>
 #include <QVBoxLayout>
 
-namespace mlash {
+namespace banapig {
 LocalBackupDialog::LocalBackupDialog(AppController* controller,QWidget* parent)
     :TaskDialog(parent),controller_(controller),saved_(controller->settings().localBackup) {
     setAttribute(Qt::WA_DeleteOnClose); setObjectName("localBackupDialog");

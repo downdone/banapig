@@ -4,7 +4,7 @@
 #include <QHelpEvent>
 #include <QToolTip>
 
-namespace mlash {
+namespace banapig {
 class ElidedLabel final : public QLabel {
 public:
     explicit ElidedLabel(QWidget* parent=nullptr):QLabel(parent) { setTextFormat(Qt::PlainText); }

@@ -6,7 +6,7 @@
 
 class QListView;
 
-namespace mlash {
+namespace banapig {
 // CONTRACT owner=ui layer=ui
 // invariant: 一个实例只持有调用方传入的数据集；网格列宽、卡片事件、焦点与快捷键只在这里实现一次
 // forbidden: 在此合并代理与隧道数据集；在此导航页面或弹菜单（必须经信号交给宿主）
@@ -54,6 +54,9 @@ signals:
     void refreshRequested(const QString& id);
     void rowCountChanged(int count);
 
+protected:
+    bool eventFilter(QObject* watched, QEvent* event) override;
+
 private:
     void rebuildCards();
     void createCard(int row);
@@ -69,6 +72,7 @@ private:
     ProfileRowModel* model_ = nullptr;
     QListView* list_ = nullptr;
     bool writable_ = true;
+    bool layoutPending_ = false;
 };
 
-} // namespace mlash
+} // namespace banapig

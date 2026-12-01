@@ -8,7 +8,7 @@
 #include "domain/CleanupState.h"
 #include <QString>
 
-namespace mlash {
+namespace banapig {
 
 // 被租约影响的操作。枚举只收「用户可发起、可能被租约拒绝」的动作。
 enum class SessionIntent {
@@ -74,4 +74,4 @@ inline QString SessionGate::reason(SessionIntent intent, bool tunRequested) cons
     return {};
 }
 
-} // namespace mlash
+} // namespace banapig

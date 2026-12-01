@@ -2,7 +2,7 @@
 
 2026-10-13，接受。设计目标新 Logo/配色、EXE 图标、较小默认窗口、规则与连接导航。
 
-新品牌为双路径组成的 M，石墨底、白色与柔蓝路径。resources/mlash.svg 是矢量主文件；generate-brand.py 产生 PNG 和 16–256px ICO，Qt 资源与 Windows ICON 资源使用同一品牌。无需 SVG 运行库。用户随后明确参考 Apple 极简，因此将初步石墨/薄荷方向改为中性灰白、轻边界与少量蓝色强调；保留 Windows 原生标题栏。初始 940×620、最小 840×560 逻辑像素，8pt 正文不变。
+新品牌为双路径组成的 M，石墨底、白色与柔蓝路径。docs/design/banapig-assets/banapig-symbol.svg 是矢量主文件；generate-brand.py 产生 PNG 和 16–256px ICO，Qt 资源与 Windows ICON 资源使用同一品牌。无需 SVG 运行库。用户随后明确参考 Apple 极简，因此将初步石墨/薄荷方向改为中性灰白、轻边界与少量蓝色强调；保留 Windows 原生标题栏。初始 940×620、最小 840×560 逻辑像素，8pt 正文不变。
 
 导航为首页、订阅、代理、规则、连接、日志、设置；在 ADR 0006/0008 基础上扩展，原始规格保留。
 

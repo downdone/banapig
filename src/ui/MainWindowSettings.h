@@ -2,7 +2,7 @@
 #include <QList>
 #include <QStringList>
 
-namespace mlash::SettingsCatalog {
+namespace banapig::SettingsCatalog {
 // CONTRACT owner=ui layer=ui
 // invariant: 设置目录的任务与字段、以及显式登记的“搜索专用”行，只在这里定义一次；
 // forbidden: 不得在页面实现或测试里另抄一份任务/字段清单来绕过登记检查
@@ -30,4 +30,4 @@ const QList<TaskSpec>& tasks();
 const QList<SearchOnlyRow>& searchOnlyRows();
 bool isTaskField(const QString& name);
 bool isSearchOnly(const QString& name);
-} // namespace mlash::SettingsCatalog
+} // namespace banapig::SettingsCatalog

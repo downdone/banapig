@@ -12,7 +12,7 @@
 #include <QPainter>
 #include <QPainterPath>
 
-namespace mlash::PrototypeUi {
+namespace banapig::PrototypeUi {
 // Shared directory row: the complete row is one accessible action.
 class ActionRow final : public QPushButton {
 public:
@@ -20,17 +20,17 @@ public:
         : QPushButton(parent) {
         setProperty("prototypeRow",true); setCursor(Qt::PointingHandCursor); setAccessibleName(title); setAutoDefault(false);
         auto* layout=new QHBoxLayout(this); layout->setContentsMargins(UiTheme::Spacing3,UiTheme::Spacing1,UiTheme::Spacing3,UiTheme::Spacing1); layout->setSpacing(UiTheme::OpticalTrack);
-        icon_=new QLabel; icon_->setFixedSize(design::ShadowrocketStyle::icons.large,design::ShadowrocketStyle::icons.large); icon_->setPixmap(UiIcons::icon(glyph,UiTheme::Secondary).pixmap(design::ShadowrocketStyle::icons.large,design::ShadowrocketStyle::icons.large));
+        icon_=new QLabel(this); icon_->setFixedSize(design::ShadowrocketStyle::icons.large,design::ShadowrocketStyle::icons.large); icon_->setPixmap(UiIcons::tile(glyph).pixmap(design::ShadowrocketStyle::icons.large,design::ShadowrocketStyle::icons.large));
         icon_->setAttribute(Qt::WA_TransparentForMouseEvents); layout->addWidget(icon_);
-        auto* text=new QVBoxLayout; text->setSpacing(UiTheme::SpacingLineTight); title_=new ElidedLabel(title); title_->setObjectName("directoryTitle");
+        auto* text=new QVBoxLayout; text->setSpacing(UiTheme::SpacingLineTight); title_=new ElidedLabel(title,this); title_->setObjectName("directoryTitle");
         title_->setAttribute(Qt::WA_TransparentForMouseEvents); text->addWidget(title_);
-        subtitle_=new ElidedLabel(subtitle); subtitle_->setProperty("secondary",true); subtitle_->setProperty("caption",true);
+        subtitle_=new ElidedLabel(subtitle,this); subtitle_->setProperty("secondary",true); subtitle_->setProperty("caption",true);
         subtitle_->setAttribute(Qt::WA_TransparentForMouseEvents); subtitle_->setVisible(!subtitle.isEmpty()); text->addWidget(subtitle_); layout->addLayout(text,1);
-        value_=new ElidedLabel(value); value_->setProperty("secondary",true); value_->setMaximumWidth(240); value_->setAttribute(Qt::WA_TransparentForMouseEvents); layout->addWidget(value_);
-        chevron_=new QLabel; chevron_->setFixedSize(design::ShadowrocketStyle::icons.small,design::ShadowrocketStyle::icons.small); chevron_->setPixmap(UiIcons::icon(UiIcons::Glyph::ChevronRight,UiTheme::Secondary).pixmap(design::ShadowrocketStyle::icons.small,design::ShadowrocketStyle::icons.small));
+        value_=new ElidedLabel(value,this); value_->setProperty("secondary",true); value_->setMaximumWidth(240); value_->setAttribute(Qt::WA_TransparentForMouseEvents); layout->addWidget(value_);
+        chevron_=new QLabel(this); chevron_->setFixedSize(design::ShadowrocketStyle::icons.small,design::ShadowrocketStyle::icons.small); chevron_->setPixmap(UiIcons::icon(UiIcons::Glyph::ChevronRight,UiTheme::Secondary).pixmap(design::ShadowrocketStyle::icons.small,design::ShadowrocketStyle::icons.small));
         chevron_->setAttribute(Qt::WA_TransparentForMouseEvents); layout->addWidget(chevron_);
         connect(UiTheme::notifier(),&UiTheme::AppearanceNotifier::changed,this,[this,glyph] {
-            icon_->setPixmap(UiIcons::icon(glyph,UiTheme::Secondary).pixmap(design::ShadowrocketStyle::icons.large,design::ShadowrocketStyle::icons.large));
+            icon_->setPixmap(UiIcons::tile(glyph).pixmap(design::ShadowrocketStyle::icons.large,design::ShadowrocketStyle::icons.large));
             chevron_->setPixmap(UiIcons::icon(UiIcons::Glyph::ChevronRight,UiTheme::Secondary).pixmap(design::ShadowrocketStyle::icons.small,design::ShadowrocketStyle::icons.small));
         });
     }
@@ -45,13 +45,13 @@ protected:
     void paintEvent(QPaintEvent*) override {
         QPainter painter(this); painter.setRenderHint(QPainter::Antialiasing);
         if (isDown()||underMouse()) {
-            QPainterPath shape; shape.setFillRule(Qt::WindingFill); shape.addRoundedRect(QRectF(rect()),8,8);
-            if (!property("firstRow").toBool()) shape.addRect(QRectF(0,0,width(),8));
-            if (!property("lastRow").toBool()) shape.addRect(QRectF(0,height()-8,width(),8));
+            QPainterPath shape; shape.setFillRule(Qt::WindingFill); shape.addRoundedRect(QRectF(rect()),UiTheme::CardRadius,UiTheme::CardRadius);
+            if (!property("firstRow").toBool()) shape.addRect(QRectF(0,0,width(),UiTheme::CardRadius));
+            if (!property("lastRow").toBool()) shape.addRect(QRectF(0,height()-UiTheme::CardRadius,width(),UiTheme::CardRadius));
             painter.fillPath(shape,QColor(isDown()?UiTheme::Pressed:UiTheme::Hover));
         }
         if (!property("lastRow").toBool()) UiHairline::bottom(&painter,rect(),46,QColor(UiTheme::Separator));
-        if (hasFocus()&&property("keyboardFocus").toBool()) { painter.setPen(QPen(QColor(UiTheme::Focus),1)); painter.setBrush(Qt::NoBrush); painter.drawRoundedRect(rect().adjusted(1,1,-2,-2),8,8); }
+        if (hasFocus()&&property("keyboardFocus").toBool()) { painter.setPen(QPen(QColor(UiTheme::Focus),UiTheme::EmphasisStroke)); painter.setBrush(Qt::NoBrush); painter.drawRoundedRect(rect().adjusted(1,1,-2,-2),UiTheme::CardRadius,UiTheme::CardRadius); }
     }
     bool event(QEvent* event) override {
         const auto result=QPushButton::event(event);

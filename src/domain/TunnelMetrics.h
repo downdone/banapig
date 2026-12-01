@@ -10,7 +10,7 @@
 #include <QStringList>
 #include <QVector>
 
-namespace mlash {
+namespace banapig {
 
 // Peer 的流量指标（不是链路状态）。
 struct TunnelPeerMetrics {
@@ -43,6 +43,8 @@ struct TunnelDetail {
     QVector<TunnelPeerMetrics> peers;
     bool dnsConfigured = false;
     int mtu = 0;
+    QString sampledAt;
+    QString version;
 };
 
-} // namespace mlash
+} // namespace banapig

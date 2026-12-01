@@ -3,7 +3,7 @@
 class QComboBox;
 class QMenu;
 class QPoint;
-namespace mlash {
+namespace banapig {
 class WidgetStyle {
 public:
     static void install();

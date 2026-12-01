@@ -3,7 +3,7 @@
 #include <QApplication>
 #include <QPainter>
 
-namespace mlash {
+namespace banapig {
 
 UsageDelegate::UsageDelegate(QObject* parent) : QStyledItemDelegate(parent) {}
 
@@ -45,4 +45,4 @@ void UsageDelegate::paint(QPainter* painter, const QStyleOptionViewItem& option,
     painter->restore();
 }
 
-} // namespace mlash
+} // namespace banapig

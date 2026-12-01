@@ -1,7 +1,7 @@
 #pragma once
 #include "domain/Types.h"
 
-namespace mlash {
+namespace banapig {
 
 // Observations retain the transport error and source object for existing
 // snapshots. Consumers must read the validated fields for decisions.
@@ -24,4 +24,4 @@ CoreObservation<CoreVersionInfo> parseMihomoVersion(Result response);
 CoreObservation<CoreConfigInfo> parseMihomoConfig(Result response);
 CoreObservation<CoreProxyGroups> parseMihomoProxies(Result response);
 
-} // namespace mlash
+} // namespace banapig

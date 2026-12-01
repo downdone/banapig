@@ -115,7 +115,7 @@ def analyse(root: Path) -> tuple[list[str], list[str], list[str]]:
     slots = SLOT.findall((root / "tests" / "UiTests.cpp").read_text(encoding="utf-8"))
     slots = [name for name in dict.fromkeys(slots) if name not in QT_METHODS]
     cmake = (root / "CMakeLists.txt").read_text(encoding="utf-8")
-    blocks = add_test_cases(cmake, "mlash_ui_tests")
+    blocks = add_test_cases(cmake, "banapig_ui_tests")
     referenced: dict[str, list[str]] = {}
     for test_name, cases in blocks:
         for case in cases:
@@ -154,7 +154,7 @@ def run(root: Path, ratchet_path: Path) -> int:
 def self_test() -> int:
     import tempfile
 
-    root = Path(tempfile.mkdtemp(prefix="mlash-wiring-"))
+    root = Path(tempfile.mkdtemp(prefix="banapig-wiring-"))
     (root / "tests").mkdir(parents=True)
     (root / "tests" / "UiTests.cpp").write_text(
         "class UiTests : public QObject {\n"
@@ -173,15 +173,15 @@ def self_test() -> int:
 
     # ① 全部接线、无重复
     write(
-        'add_test(NAME a COMMAND mlash_ui_tests wiredCase sharedCase -o "x.xml,xml")\n'
-        'add_test(NAME b COMMAND mlash_ui_tests orphanCase -o "x.xml,xml")\n'
+        'add_test(NAME a COMMAND banapig_ui_tests wiredCase sharedCase -o "x.xml,xml")\n'
+        'add_test(NAME b COMMAND banapig_ui_tests orphanCase -o "x.xml,xml")\n'
     )
     if analyse(root)[:2] != ([], []):
         print("self-test: 全部接线时不应有未接线或重复", file=sys.stderr)
         return 1
 
     # ② 出现未接线 → 必须识别
-    write('add_test(NAME a COMMAND mlash_ui_tests wiredCase sharedCase -o "x.xml,xml")\n')
+    write('add_test(NAME a COMMAND banapig_ui_tests wiredCase sharedCase -o "x.xml,xml")\n')
     if analyse(root)[0] != ["orphanCase"]:
         print("self-test: 未识别未接线用例", file=sys.stderr)
         return 1
@@ -196,8 +196,8 @@ def self_test() -> int:
 
     # ③ 重复接线 → 必须识别
     write(
-        'add_test(NAME a COMMAND mlash_ui_tests wiredCase sharedCase -o "x.xml,xml")\n'
-        'add_test(NAME b COMMAND mlash_ui_tests orphanCase sharedCase -o "x.xml,xml")\n'
+        'add_test(NAME a COMMAND banapig_ui_tests wiredCase sharedCase -o "x.xml,xml")\n'
+        'add_test(NAME b COMMAND banapig_ui_tests orphanCase sharedCase -o "x.xml,xml")\n'
     )
     if analyse(root)[1] != ["sharedCase"]:
         print("self-test: 未识别重复接线", file=sys.stderr)
@@ -205,7 +205,7 @@ def self_test() -> int:
 
     # ④ 行尾注释里的名字不得被当作接线
     write(
-        'add_test(NAME a COMMAND mlash_ui_tests wiredCase sharedCase # ghostFromComment\n'
+        'add_test(NAME a COMMAND banapig_ui_tests wiredCase sharedCase # ghostFromComment\n'
         '    -o "x.xml,xml")\n'
     )
     if analyse(root)[0] != ["orphanCase"]:

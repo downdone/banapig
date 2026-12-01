@@ -1,6 +1,6 @@
 #include "MihomoClient.h"
 
-namespace mlash {
+namespace banapig {
 void MihomoClient::versionInfo(std::function<void(CoreObservation<CoreVersionInfo>)> done) {
     version([done = std::move(done)](Result result) mutable { done(parseMihomoVersion(std::move(result))); });
 }

@@ -3,7 +3,7 @@
 #include <QMenu>
 #include <QString>
 
-namespace mlash {
+namespace banapig {
 
 // 菜单分组标题（原型 06 / 切片 V4）。
 //
@@ -21,4 +21,4 @@ inline QAction* menuSection(QMenu* menu, const QString& text) {
     return action;
 }
 
-} // namespace mlash
+} // namespace banapig

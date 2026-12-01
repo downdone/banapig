@@ -128,7 +128,7 @@ func waitForMihomo(t *testing.T, fetch func(string, string) error, target, expec
 }
 
 func TestLockedMihomoDirectAndWireGuardOutbound(t *testing.T) {
-	executable := os.Getenv("MLASH_WG_SDK_MIHOMO")
+	executable := os.Getenv("BANAPIG_WG_SDK_MIHOMO")
 	if executable == "" {
 		t.Skip("requires the locked Mihomo executable")
 	}

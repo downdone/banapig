@@ -166,7 +166,7 @@
     "window-refresh": {
       "absent": [],
       "periods": [
-        "8000 ms"
+        "dynamic(intervalMs)"
       ],
       "samplers": 1,
       "timers": [
@@ -186,11 +186,13 @@
       ]
     }
   },
-  "generated_utc": "2026-11-24T10:25:05+00:00",
+  "generated_utc": "2026-11-30T17:33:01+00:00",
   "note": "由 scripts/measure_ui_resources.py --write 生成。只有 totals 与具名条目参与棘轮比较；file:line 与 cache_notes 仅作定位，不参与比较。",
   "processes": [
-    "Mlash",
-    "MlashTunService"
+    "BanapigLauncher",
+    "BanapigUpdater",
+    "Banapig",
+    "BanapigTunService"
   ],
   "runtime_probes": {
     "implemented": false,
@@ -213,26 +215,28 @@
       },
       {
         "id": "process_tree",
-        "reason": "运行期真实子进程树（内核、MlashWireGuard 辅助进程是否在跑）；静态只能数启动点。"
+        "reason": "运行期真实子进程树（内核、BanapigWireGuard 辅助进程是否在跑）；静态只能数启动点。"
       }
     ]
   },
   "schema_version": 1,
   "services": [
-    "MlashTun"
+    "BanapigTun"
   ],
   "spawn_files": {
+    "src/app/ManagedAppUpdate.cpp": 1,
     "src/core/CoreManager.cpp": 1,
     "src/core/CoreUpdate.cpp": 1,
     "src/platform/windows/TunNative.cpp": 1,
     "src/platform/windows/TunServiceMain.cpp": 1,
-    "src/platform/windows/WireGuardService.cpp": 1
+    "src/platform/windows/WireGuardService.cpp": 1,
+    "src/platform/windows/distribution/BootstrapProcess.cpp": 1
   },
   "timers": {
     "AppController::connectionsTimer_": {
       "chain": "connections",
-      "decl": "src/app/AppController.h:431",
-      "interval_at": "src/app/AppController.cpp:78",
+      "decl": "src/app/AppController.h:487",
+      "interval_at": "src/app/AppController.cpp:99",
       "kind": "periodic",
       "member": "connectionsTimer_",
       "owner": "AppController",
@@ -243,8 +247,8 @@
     },
     "AppController::health_": {
       "chain": "core-health",
-      "decl": "src/app/AppController.h:408",
-      "interval_at": "src/app/AppController.cpp:73",
+      "decl": "src/app/AppController.h:464",
+      "interval_at": "src/app/AppController.cpp:94",
       "kind": "periodic",
       "member": "health_",
       "owner": "AppController",
@@ -255,8 +259,8 @@
     },
     "AppController::localBackupTimer_": {
       "chain": "local-maintenance",
-      "decl": "src/app/AppController.h:368",
-      "interval_at": "src/app/AppController.cpp:61",
+      "decl": "src/app/AppController.h:413",
+      "interval_at": "src/app/AppController.cpp:71",
       "kind": "periodic",
       "member": "localBackupTimer_",
       "owner": "AppController",
@@ -267,8 +271,8 @@
     },
     "AppController::providerTimer_": {
       "chain": "provider-maintenance",
-      "decl": "src/app/AppController.h:410",
-      "interval_at": "src/app/AppController.cpp:69",
+      "decl": "src/app/AppController.h:466",
+      "interval_at": "src/app/AppController.cpp:79",
       "kind": "periodic",
       "member": "providerTimer_",
       "owner": "AppController",
@@ -279,8 +283,8 @@
     },
     "AppController::remoteTimer_": {
       "chain": "remote-maintenance",
-      "decl": "src/app/AppController.h:371",
-      "interval_at": "src/app/AppController.cpp:62",
+      "decl": "src/app/AppController.h:416",
+      "interval_at": "src/app/AppController.cpp:72",
       "kind": "periodic",
       "member": "remoteTimer_",
       "owner": "AppController",
@@ -292,7 +296,7 @@
     "ConnectionOptions::debounce_": {
       "chain": "ui-debounce",
       "decl": "src/ui/ConnectionOptions.h:39",
-      "interval_at": "src/ui/ConnectionOptions.cpp:52",
+      "interval_at": "src/ui/ConnectionOptions.cpp:87",
       "kind": "single-shot",
       "member": "debounce_",
       "owner": "ConnectionOptions",
@@ -303,7 +307,7 @@
     },
     "CoreManager::deadline_": {
       "chain": "lifecycle-watchdog",
-      "decl": "src/core/CoreManager.h:36",
+      "decl": "src/core/CoreManager.h:37",
       "interval_at": "src/core/CoreManager.cpp:72",
       "kind": "single-shot",
       "member": "deadline_",
@@ -315,7 +319,7 @@
     },
     "CoreManager::stopDeadline_": {
       "chain": "lifecycle-watchdog",
-      "decl": "src/core/CoreManager.h:36",
+      "decl": "src/core/CoreManager.h:37",
       "interval_at": "src/core/CoreManager.cpp:137",
       "kind": "single-shot",
       "member": "stopDeadline_",
@@ -351,8 +355,8 @@
     },
     "MainWindow::feedbackTimer_": {
       "chain": "ui-debounce",
-      "decl": "src/ui/MainWindow.h:297",
-      "interval_at": "src/ui/MainWindow.cpp:382",
+      "decl": "src/ui/MainWindow.h:326",
+      "interval_at": "src/ui/MainWindow.cpp:442",
       "kind": "single-shot",
       "member": "feedbackTimer_",
       "owner": "MainWindow",
@@ -363,13 +367,13 @@
     },
     "MainWindow::refreshTimer_": {
       "chain": "window-refresh",
-      "decl": "src/ui/MainWindow.h:296",
-      "interval_at": "src/ui/MainWindowNavigation.cpp:195",
+      "decl": "src/ui/MainWindow.h:325",
+      "interval_at": "src/ui/MainWindowPageServices.cpp:24",
       "kind": "periodic",
       "member": "refreshTimer_",
       "owner": "MainWindow",
-      "period_ms": 8000,
-      "period_text": "8000 ms",
+      "period_ms": null,
+      "period_text": "dynamic(intervalMs)",
       "rearmed": false,
       "sampler": true
     },
@@ -436,7 +440,7 @@
     "SettingsSearch::markTimer_": {
       "chain": "ui-debounce",
       "decl": "src/ui/SettingsSearch.h:41",
-      "interval_at": "src/ui/SettingsSearch.cpp:51",
+      "interval_at": "src/ui/SettingsSearch.cpp:53",
       "kind": "single-shot",
       "member": "markTimer_",
       "owner": "SettingsSearch",
@@ -447,8 +451,8 @@
     },
     "TrayController::clickTimer_": {
       "chain": "tray-interaction",
-      "decl": "src/ui/TrayController.h:38",
-      "interval_at": "src/ui/TrayController.cpp:128",
+      "decl": "src/ui/TrayController.h:41",
+      "interval_at": "src/ui/TrayController.cpp:136",
       "kind": "single-shot",
       "member": "clickTimer_",
       "owner": "TrayController",
@@ -459,8 +463,8 @@
     },
     "TrayController::groupDwell_": {
       "chain": "tray-interaction",
-      "decl": "src/ui/TrayController.h:39",
-      "interval_at": "src/ui/TrayController.cpp:111",
+      "decl": "src/ui/TrayController.h:43",
+      "interval_at": "src/ui/TrayController.cpp:114",
       "kind": "single-shot",
       "member": "groupDwell_",
       "owner": "TrayController",
@@ -532,7 +536,7 @@
     "YamlFormEditor::timer_": {
       "chain": "ui-debounce",
       "decl": "src/ui/YamlFormEditor.h:30",
-      "interval_at": "src/ui/YamlFormEditor.cpp:36",
+      "interval_at": "src/ui/YamlFormEditor.cpp:40",
       "kind": "single-shot",
       "member": "timer_",
       "owner": "YamlFormEditor",
@@ -544,11 +548,11 @@
   },
   "totals": {
     "capped_caches": 4,
-    "processes": 2,
+    "processes": 4,
     "resident_timers": 26,
     "sampler_timers": 12,
     "services": 1,
-    "spawn_files": 5
+    "spawn_files": 7
   },
   "unbounded_icon_caches": [
     "src/ui/NodeNameDelegate.h::icons_",

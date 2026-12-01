@@ -6,7 +6,7 @@
 #include <QElapsedTimer>
 #include <functional>
 
-namespace mlash {
+namespace banapig {
 class SubscriptionDownloader : public QObject {
     Q_OBJECT
 public:

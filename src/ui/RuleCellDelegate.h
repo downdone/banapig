@@ -4,7 +4,7 @@
 #include <QStyledItemDelegate>
 #include <QLineEdit>
 
-namespace mlash {
+namespace banapig {
 class RuleCellDelegate final : public QStyledItemDelegate {
 public:
     RuleCellDelegate(int column,QStringList targets,QStringList providers,QObject* parent):QStyledItemDelegate(parent),column_(column),targets_(std::move(targets)),providers_(std::move(providers)) {}

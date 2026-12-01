@@ -1,6 +1,6 @@
 #pragma once
 
-namespace mlash::design {
+namespace banapig::design {
 
 // Semantic colors describe component roles, independent of Qt's runtime palette.
 struct Colors {
@@ -67,6 +67,8 @@ struct OpticalSpacing {
   int small, control, menu, panel;
   };
 
+  struct Stroke { double border, icon, emphasis, cosmetic; };
+
   struct Typography {
     double bodyPointsWindows, bodyPointsMac, captionPoints;
     double dialogPoints, sectionPoints, valuePoints, titlePoints;
@@ -75,4 +77,4 @@ struct OpticalSpacing {
     int badgePixelSize;
 };
 
-} // namespace mlash::design
+} // namespace banapig::design

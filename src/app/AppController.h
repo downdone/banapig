@@ -1,4 +1,5 @@
 #pragma once
+#include <atomic>
 #include "domain/LinkState.h"
 #include "domain/Types.h"
 #include "domain/ErrorCategory.h"
@@ -28,13 +29,14 @@
 #include <QByteArray>
 #include <optional>
 
-namespace mlash {
+namespace banapig {
 // 仅按指针持有的服务：前置声明即可，避免把它们的实现头传递给 38 个界面翻译单元。
 class ProfileStore;
 class SubscriptionDownloader;
 class WebDavClient;
 class GlobalHotkeys;
 class ProxyCoordinator;
+class ListenerObservation;
 struct TunnelDetail;
 struct TunnelMetrics;
 
@@ -126,6 +128,8 @@ public:
     void checkAppUpdate(Completion done);
     void downloadAppUpdate(Completion done);
     void cancelAppUpdate();
+    void restartAppUpdate(Completion done);
+    bool managedInstallation() const;
     const QJsonObject& appUpdateCandidate() const { return appUpdateCandidate_; }
     void downloadOfficialCore(Completion done);
     void previewCoreUpdate(const QString& file,Completion done,const QString& expectedVersion={},const QString& source={});
@@ -244,7 +248,7 @@ public:
     QString lastNodeTestUrl() const { return lastNodeTestUrl_; }
     void setDiagnosticsVisible(bool visible);
     void setDiagnosticsLevel(const QString& level);
-    void clearLogView();
+    void clearLogView(const QString& sourceGroup = {});
     void exportDiagnostics(const QString& path);
     void closeConnection(const QString& id);
     void closeAllConnections();
@@ -267,7 +271,7 @@ signals:
     // 默认参数保证未标注的旧调用点继续编译。
     void operationFinished(bool ok, const QString& message, OperationId id = OperationId::Unspecified);
     // 仅在失败带有已登记的码值时发出；界面据此补充恢复提示，不改变可见文案。
-    void operationClassified(mlash::ErrorCategory category, const QString& code);
+    void operationClassified(banapig::ErrorCategory category, const QString& code);
     void operationStarted(const QString& message, OperationId id = OperationId::Unspecified);
     void nodeDelay(const QString& name, int delay, const QString& error);
     void delayProgress(int done, int total);
@@ -447,10 +451,12 @@ private:
          trafficSamplingStopped_ = false, trafficErrorReported_ = false;
     bool websiteTestsVisible_=false;
     CoreManager core_;
+    std::unique_ptr<ListenerObservation> listener_;
     OfficialCoreSource officialCore_{this};
     AppUpdateSource appUpdate_{this};
     QJsonObject appUpdateCandidate_;
     quint64 appUpdateGeneration_=0;
+    std::shared_ptr<std::atomic_bool> appUpdateCancel_;
     CoreVersionProbe coreVersionProbe_{this};
     QJsonObject corePreview_;
     quint64 corePreviewGeneration_=0;

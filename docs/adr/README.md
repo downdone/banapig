@@ -1,5 +1,7 @@
 # 架构决策索引
 
+[0070 banapig 产品身份与兼容边界](0070-banapig-product-identity.md)。
+
 [0058 快速配置导入与独立高级窗口](0058-quick-profile-import.md)。
 
 [0052 同分区工作区与减少弹窗](0052-flat-task-workspaces.md)：高级编辑进入正文，同级切换保稿，稳定外壳。
@@ -54,7 +56,7 @@ ADR 保留决策发生时的背景和取舍；较新的已接受决策可以替�
 | 0028 | [0028 对照 Apple HIG 的跨页面视觉系统](0028-apple-hig-adapted-visual-system.md) |
 | 0029 | [0029：Verge 差异清单的实施边界](0029-feature-completion-boundaries.md) |
 | 0030 | [0030：密码备份与增量恢复事务](0030-portable-backup-transactions.md) |
-| 0031 | [ADR 0031：Mlash 自有链接与明确确认](0031-local-link-import.md) |
+| 0031 | [ADR 0031：Banapig 自有链接与明确确认](0031-local-link-import.md) |
 | 0032 | [ADR 0032：代理目标更新与完整快照恢复](0032-proxy-target-transition.md) |
 | 0033 | [ADR 0033：本地内核预检与独立副本更新](0033-manual-core-update.md) |
 | 0034 | [ADR 0034：密码加密的 WebDAV 版本备份](0034-encrypted-webdav-snapshots.md) |
@@ -86,3 +88,21 @@ ADR 保留决策发生时的背景和取舍；较新的已接受决策可以替�
 | 0061 | [ADR 0061：链路状态的单一投影](0061-link-state-projection.md) |
 | 0062 | [ADR 0062：侧栏入口收敛与工作区路由归一化](0062-sidebar-entry-convergence.md) |
 | [0063](0063-workspace-independent-pages.md) | 工作区独立页面与总览流量 | 2026-11-28 |
+| 0064 | [代理节点归运行页](0064-proxy-run-node-section.md) |
+| 0065 | [监听事实与连接偏好回执](0065-listener-observation-and-view-receipts.md) |
+
+| 0066 | [运行上下文与按来源清空日志](0066-runtime-context-and-source-scoped-log-view.md) |
+
+| 0067 | [任务优先界面与按需披露](0067-task-first-ui-and-progressive-disclosure.md) |
+
+| 0068 | [全页统一字阶与表面角色](0068-unified-typography-and-surface-roles.md) |
+
+| 0069 | [Peer 作为隧道运行的二级诊断](0069-peer-secondary-diagnostics.md) |
+
+[0071 Banapig 一体化窗口外壳](0071-integrated-banapig-window-shell.md)。
+
+[0072 安装器与分版本更新](0072-managed-version-installation.md)。
+
+- [0073 分发辅助程序品牌与负载v2](0073-branded-helpers-and-payload-v2.md)
+
+- [ADR0074：Banapig 单一身份](0074-banapig-clean-identity.md)

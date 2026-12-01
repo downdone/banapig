@@ -7,7 +7,7 @@
 #include <QPushButton>
 #include <QVBoxLayout>
 
-namespace mlash {
+namespace banapig {
 
 // Persistent controls in a transient surface: hiding the popup never resets filters.
 // P2.7：壳统一 Esc/外点/焦点；这里只补两条被复核指出的行为：
@@ -85,4 +85,4 @@ private:
     QVBoxLayout* footer_ = nullptr;
 };
 
-} // namespace mlash
+} // namespace banapig

@@ -11,7 +11,7 @@
 #include <QMetaObject>
 #include <utility>
 
-namespace mlash {
+namespace banapig {
 template<class Work, class Done>
 void runTask(QObject* owner, Work work, Done done) {
     const QPointer<QObject> guarded(owner);

@@ -2,7 +2,7 @@
 #include "UiTheme.h"
 #include "ChevronToolButton.h"
 
-namespace mlash::WindowParts {
+namespace banapig::WindowParts {
 struct ProfileSetupCopy {
     QString title;
     QString action;
@@ -91,7 +91,7 @@ inline void styleTable(QTableView* table) {
     table->horizontalHeader()->setHighlightSections(false); const auto names=QHash<QString,QString>{{"nodesTable","代理成员列表"},{"profilesTable","订阅列表"},{"connectionsTable","实时连接列表"},{"activeRulesTable","内核规则列表"}}; table->setAccessibleName(names.value(table->objectName(),"数据列表"));
     auto palette = table->palette(); palette.setColor(QPalette::Inactive, QPalette::HighlightedText, palette.color(QPalette::Active, QPalette::HighlightedText)); table->setPalette(palette);
 }
-inline QFrame* panel() { auto* frame = new QFrame; frame->setObjectName("panel"); return frame; }
+inline QFrame* panel() { auto* frame = new QFrame; frame->setObjectName("panel"); UiTheme::applySurface(frame,UiTheme::SurfaceRole::Panel); return frame; }
 // K7：配置页的分组标题（原型 .section-heading / .section-title），右侧可挂工具按钮。
 inline QWidget* sectionHeading(const QString& title, QLayout* tools = nullptr, QWidget* parent = nullptr) {
     auto* heading = new QWidget(parent); auto* layout = new QHBoxLayout(heading);

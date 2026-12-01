@@ -19,7 +19,7 @@
 #include <utility>
 #include <QMap>
 #include <QTimer>
-namespace mlash {
+namespace banapig {
 namespace {
 class CaptureEdit final : public QLineEdit {
     QPointer<AppController> controller_;

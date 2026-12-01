@@ -6,7 +6,9 @@
 #include <QFontMetrics>
 #include "design/ShadowrocketStyle.h"
 
-namespace mlash::UiTheme {
+class QWidget;
+
+namespace banapig::UiTheme {
 // Compatibility bridge for existing components. The specialization is the
 // sole source of values; applyAppearance updates these roles as one snapshot.
 inline const char *Window=design::ShadowrocketStyle::colors(false,false).window, *Sidebar=design::ShadowrocketStyle::colors(false,false).sidebar, *Surface=design::ShadowrocketStyle::colors(false,false).surface;
@@ -89,7 +91,25 @@ inline constexpr double BodyPoints=design::ShadowrocketStyle::typography.bodyPoi
 #endif
 inline constexpr double DialogPoints=design::ShadowrocketStyle::typography.dialogPoints, SectionPoints=design::ShadowrocketStyle::typography.sectionPoints, ValuePoints=design::ShadowrocketStyle::typography.valuePoints, TitlePoints=design::ShadowrocketStyle::typography.titlePoints;
 inline constexpr double CaptionPoints=design::ShadowrocketStyle::typography.captionPoints;
-inline QFont rowCaptionFont(QFont font) { font.setPointSizeF(font.pointSizeF()*CaptionPoints/BodyPoints); font.setWeight(QFont::Normal); return font; }
+enum class TextRole { Body, Caption, Section, DialogTitle, PageTitle, Metric, Code };
+enum class SurfaceRole { Panel, Card, Inset };
+QFont textFont(TextRole role);
+QFont rowCaptionFont(QFont font);
+void applyTextRole(QWidget* widget,TextRole role);
+void applySurface(QWidget* widget,SurfaceRole role);
+inline constexpr qreal BorderStroke=design::ShadowrocketStyle::stroke.border;
+inline constexpr qreal IconStroke=design::ShadowrocketStyle::stroke.icon;
+inline constexpr qreal EmphasisStroke=design::ShadowrocketStyle::stroke.emphasis;
+inline constexpr qreal PopupStroke=design::ShadowrocketStyle::stroke.cosmetic;
+inline constexpr int IconCorner=design::ShadowrocketStyle::iconCorner;
+inline constexpr int ChartMarkerCorner=design::ShadowrocketStyle::chartMarkerCorner;
+inline constexpr int TrayBadgeCorner=design::ShadowrocketStyle::trayBadgeCorner;
+inline constexpr qreal TrayOutlineStroke=design::ShadowrocketStyle::trayOutlineStroke;
+inline constexpr qreal TraySymbolStroke=design::ShadowrocketStyle::traySymbolStroke;
+inline constexpr int nestedRadius(int outer,int inset) { return qMax(0,outer-inset); }
+inline constexpr int SmallRadius=design::ShadowrocketStyle::radius.small;
+inline constexpr int ControlRadius=design::ShadowrocketStyle::radius.control;
+inline constexpr int CardRadius=design::ShadowrocketStyle::radius.menu;
 // 按"行数 × 行距 + 内距"算高度，供不应写死像素的多行控件使用（字号变化时重算）。
 inline int linesHeight(const QFont& font,int lines,int padding=12) {
     return QFontMetrics(font).lineSpacing()*qMax(1,lines)+padding;
@@ -113,6 +133,7 @@ void refreshAppearanceBindings();
 void setPreferences(const QString& appearance,int percent);
 int textScale();
 bool isDark();
+inline auto overviewColors() { return isDark()?design::ShadowrocketStyle::overviewDark:design::ShadowrocketStyle::overviewLight; }
 QFont bodyFont();
 // 一级导航文字：与正文同字号（层级高于二级链接），选中态 DemiBold。
 // 自绘 delegate 与断言共用这一处，避免把字号/字重再写第二遍。

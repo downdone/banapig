@@ -3,7 +3,7 @@
 #include <QList>
 #include <QVector>
 
-namespace mlash {
+namespace banapig {
 // A bounded toolbar layout: preserve action order, grow the first expanding
 // item, and wrap at the actual available width instead of shrinking text.
 class WrapLayout final : public QLayout {

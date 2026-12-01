@@ -30,7 +30,7 @@
 #include <QSpinBox>
 #include <QLocalServer>
 #include <yaml-cpp/yaml.h>
-using namespace mlash;
+using namespace banapig;
 class TunPlatform final:public PlatformServices {
 public:
     bool installed=true; int writes=0,installs=0,autoWrites=0; bool failState=false,verifyPeer=true,advanced=true;
@@ -60,7 +60,7 @@ public:
     bool ready() const override { return child.state()==QProcess::Running; }
     bool active() const override { return child.state()!=QProcess::NotRunning; }
     void start(const QString&,const QString& work,Completion done) override {
-        ++starts; auto env=QProcessEnvironment::systemEnvironment(); if (bad) env.insert("MLASH_TEST_TUN_BAD_READBACK","1"); child.setProcessEnvironment(env);
+        ++starts; auto env=QProcessEnvironment::systemEnvironment(); if (bad) env.insert("BANAPIG_TEST_TUN_BAD_READBACK","1"); child.setProcessEnvironment(env);
         child.setProgram(QCoreApplication::applicationDirPath()+"/fake_core.exe"); child.setArguments({"-d",work,"-f",work+"/config.yaml"});
         auto connection=std::make_shared<QMetaObject::Connection>(); *connection=QObject::connect(&child,&QProcess::started,this,[connection,done=std::move(done)]() mutable { QObject::disconnect(*connection); done({}); }); child.start();
     }
@@ -69,7 +69,7 @@ public:
 };
 class TunTests final:public QObject {
     Q_OBJECT
-    const QString core=QString(MLASH_SOURCE_DIR)+"/cores/mihomo.exe";
+    const QString core=QString(BANAPIG_SOURCE_DIR)+"/cores/mihomo.exe";
     const QByteArray source="proxies: []\nproxy-groups: [{name: Test, type: select, proxies: [DIRECT, REJECT]}]\nrules: [\"MATCH,Test\"]\n";
     int freePort() { return isolatedListenerPort(); }
 private slots:
@@ -128,7 +128,7 @@ private slots:
     void policyAndPinnedCore() {
         Settings s; QVERIFY(!s.tunEnabled); QVERIFY(!Settings::fromJson({}).tunEnabled); s.tunEnabled=true; s.tunStack="gvisor"; s.tunStrictRoute=true; QCOMPARE(Settings::fromJson(s.toJson()).toJson(),s.toJson());
         auto built=ConfigBuilder::build(source+"tun: {enable: true, device: Foreign, file-descriptor: 42}\n",s,18091,QString(64,'a'));
-        QVERIFY2(built.result.ok,qUtf8Printable(built.result.error)); auto node=YAML::Load(built.yaml.toStdString()); QCOMPARE(node["tun"]["device"].as<std::string>(),std::string("Mlash")); QVERIFY(!node["tun"]["file-descriptor"]); QVERIFY(node["tun"]["auto-route"].as<bool>()); QVERIFY(node["dns"]["enable"].as<bool>());
+        QVERIFY2(built.result.ok,qUtf8Printable(built.result.error)); auto node=YAML::Load(built.yaml.toStdString()); QCOMPARE(node["tun"]["device"].as<std::string>(),std::string("Banapig")); QVERIFY(!node["tun"]["file-descriptor"]); QVERIFY(node["tun"]["auto-route"].as<bool>()); QVERIFY(node["dns"]["enable"].as<bool>());
         QByteArray result; QStringList paths; QVERIFY(prepareTunRuntime(built.yaml,result,paths).ok); QVERIFY(paths.isEmpty()); auto halfClose=YAML::Load(result.toStdString())["tcp-half-close-timeout"]; QCOMPARE(halfClose["client"].as<int>(),300); QCOMPARE(halfClose["server"].as<int>(),30); auto explicitOff=ConfigBuilder::build(source+"tcp-half-close-timeout: {client: 0, server: 0}\n",s,18091,QString(64,'a')); QVERIFY(explicitOff.result.ok); QVERIFY(prepareTunRuntime(explicitOff.yaml,result,paths).ok); halfClose=YAML::Load(result.toStdString())["tcp-half-close-timeout"]; QCOMPARE(halfClose["client"].as<int>(),0); QCOMPARE(halfClose["server"].as<int>(),0); s.tunEnabled=false; built=ConfigBuilder::build(source,s,18091,QString(64,'a')); QVERIFY(!prepareTunRuntime(built.yaml,result,paths).ok); QVERIFY(result.isEmpty());
         QByteArray bytes; QVERIFY(readFile(core,bytes,128*1024*1024).ok); QCOMPARE(QCryptographicHash::hash(bytes,QCryptographicHash::Sha256).toHex(),QByteArray(TunCoreSha256));
     }
@@ -164,7 +164,7 @@ private slots:
         gate.setBackendVerifier([](int,int) { return true; }); backend.handler=[](const QByteArray&) { return HttpResponse{200,"{\"type\":\"info\",\"payload\":\"stream-ok\"}\n",0,{},true}; }; response=call("GET","/logs?level=info","public-key"); QTRY_VERIFY(response->bytesAvailable()>0); QVERIFY(response->readAll().contains("stream-ok")); response->abort(); QTRY_COMPARE(backend.activeConnections(),0);
     }
     void sessionIdentityStopAcknowledgementAndLoss() {
-        auto platform=std::make_shared<TunPlatform>(); QLocalServer server; const auto name="mlash-tun-test-"+newId(); QVERIFY(server.listen(name));
+        auto platform=std::make_shared<TunPlatform>(); QLocalServer server; const auto name="banapig-tun-test-"+newId(); QVERIFY(server.listen(name));
         QList<QByteArray> commands; QPointer<QLocalSocket> peer;
         const auto status=QJsonObject{{"protocol",1},{"ok",true},{"op","started"},{"pid",123},{"api_pid",456},{"adapter_up",true},{"routes",true}};
         QObject::connect(&server,&QLocalServer::newConnection,&server,[&] { peer=server.nextPendingConnection(); auto bytes=std::make_shared<QByteArray>(); QObject::connect(peer,&QLocalSocket::readyRead,&server,[&,bytes] { *bytes+=peer->readAll(); while (bytes->contains('\n')) { auto line=bytes->left(bytes->indexOf('\n')); bytes->remove(0,line.size()+1); commands.append(line); const auto request=QJsonDocument::fromJson(line).object(); if (request.value("op")=="start"||request.value("op")=="status") peer->write(QJsonDocument(status).toJson(QJsonDocument::Compact)+'\n'); else if (request.value("op")=="idle") { peer->write("{\"protocol\":1,\"ok\":true,\"op\":\"idle\",\"cleanup_confirmed\":true}\n"); } else if (request.value("op")=="stop") { peer->write(QJsonDocument(status).toJson(QJsonDocument::Compact)+'\n'); QTimer::singleShot(50,&server,[&,peer=peer] { if (peer) peer->write("{\"protocol\":1,\"ok\":true,\"op\":\"stopped\",\"cleanup_confirmed\":true}\n"); }); } } }); });
@@ -207,7 +207,7 @@ private slots:
         QVERIFY(!window->findChild<QPushButton*>("homeTunSettings"));
         QVERIFY(!window->findChild<QLabel*>("homeStateLine"));
         auto* switchControl=window->findChild<QCheckBox*>("systemProxy"); QVERIFY(switchControl && switchControl->isChecked());
-        const auto shots=qEnvironmentVariable("MLASH_UI_SCREENSHOTS"); if (!shots.isEmpty()) { QDir().mkpath(shots); window->grab().save(shots+"/tun-home-minimum.png"); } delete window; QVERIFY(fake->active());
+        const auto shots=qEnvironmentVariable("BANAPIG_UI_SCREENSHOTS"); if (!shots.isEmpty()) { QDir().mkpath(shots); window->grab().save(shots+"/tun-home-minimum.png"); } delete window; QVERIFY(fake->active());
         c.setTunEnabled(false); QTRY_COMPARE_WITH_TIMEOUT(finished.size(),7,16000); QVERIFY2(finished.last()[0].toBool(),qUtf8Printable(finished.last()[1].toString())); QVERIFY(c.state().ready); QVERIFY(!c.settings().tunEnabled); QVERIFY(!c.state().tunObserved); QCOMPARE(c.profiles()[0].candidate,candidate);
         const auto ordinaryPid=c.coreProcessId(); c.updateTunOptions(false,"mixed",true); QTRY_COMPARE(finished.size(),8); QVERIFY(finished.last()[0].toBool()); QCOMPARE(c.coreProcessId(),ordinaryPid); QVERIFY(c.settings().tunStrictRoute);
         c.setTunEnabled(true); QTRY_COMPARE_WITH_TIMEOUT(finished.size(),9,16000); QVERIFY(finished.last()[0].toBool()); fake->failStop=true;
@@ -243,7 +243,7 @@ private slots:
         auto* mtuHint=dialog->findChild<QLabel*>("tunMtuHint"); QVERIFY(mtuHint);
         QVERIFY2(mtuHint->text().contains("1420"),qUtf8Printable(mtuHint->text()));
         mtu->setValue(1400); routes->setPlainText("0.0.0.0/0"); QVERIFY(!dialog->findChild<QPushButton*>("applyTunOptions")->isEnabled()); QVERIFY(!dialog->findChild<QLabel*>("tunValidationError")->text().isEmpty()); routes->setPlainText("192.168.1.25/24"); platform->failState=true; dialog->findChild<QPushButton*>("applyTunOptions")->click(); QTRY_COMPARE(saves.size(),1); QVERIFY(!saves.last()[0].toBool()); QCOMPARE(mtu->value(),1400); QVERIFY(dialog->isVisible()); QCOMPARE(c.settings().tunMtu,1500); platform->failState=false; QTRY_VERIFY(dialog->findChild<QPushButton*>("applyTunOptions")->isEnabled()); dialog->findChild<QPushButton*>("applyTunOptions")->click(); QTRY_COMPARE(saves.size(),2); QVERIFY(saves.last()[0].toBool()); QCOMPARE(c.settings().tunMtu,1400); QCOMPARE(c.settings().tunExcludeRoutes,QStringList{"192.168.1.0/24"});
-        QTRY_VERIFY(dialog->findChild<QPushButton*>("refreshTunService")->isEnabled()); const auto dir=qEnvironmentVariable("MLASH_UI_SCREENSHOTS"); if (!dir.isEmpty()) { QDir().mkpath(dir); dialog->grab().save(dir+"/tun-dialog.png"); }
+        QTRY_VERIFY(dialog->findChild<QPushButton*>("refreshTunService")->isEnabled()); const auto dir=qEnvironmentVariable("BANAPIG_UI_SCREENSHOTS"); if (!dir.isEmpty()) { QDir().mkpath(dir); dialog->grab().save(dir+"/tun-dialog.png"); }
         dialog->close(); QTRY_VERIFY(dialog.isNull()); AppState state; state.core=CoreState::Running; state.ready=true; state.proxy=ProxyState::Disabled; state.tunObserved=true; // U1：TUN 接管不再与系统代理同键，托盘必须能分辨。
         QCOMPARE(TrayController::appearance(state),QString("tun-rule")); QVERIFY(TrayController::statusTooltip(state,Settings()).contains("TUN"));
         QSignalSpy exit(&c,&AppController::exitReady); c.requestExit(); QTRY_COMPARE(exit.size(),1); QCOMPARE(platform->writes,0);

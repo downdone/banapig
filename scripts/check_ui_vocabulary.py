@@ -58,7 +58,7 @@ def run(root: Path) -> int:
 def self_test() -> int:
     import tempfile
 
-    root = Path(tempfile.mkdtemp(prefix="mlash-vocab-"))
+    root = Path(tempfile.mkdtemp(prefix="banapig-vocab-"))
     (root / "src" / "ui").mkdir(parents=True)
     good = root / "src" / "ui" / "StatusSentence.cpp"
     good.write_text('void f(){ w->setProperty("state", "success"); }\n', encoding="utf-8")

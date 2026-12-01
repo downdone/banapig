@@ -7,15 +7,26 @@
 
 ## 开发与当前契约
 
-- [双链路 UI/UX 重构基准](design/dual-link-ui-ux-baseline.md)的第 8–10 节给出宽窄窗样板、13 个目的地的首屏与操作结果，以及二级任务的失败与返回效果；第 1–7 节定义实现边界和验收切片。
+- [安装器与分版本更新](design/managed-installation-update.md)拥有bootstrap、GitHub负载、版本事务和验收。
+
+- [Banapig 全页面与操作动线循环计划](design/banapig-ui-ux-program.md)维护原则、页面裁决、导航与一体化标题栏实施。
+
+- [banapig / 蕉小猪完整 VI](design/banapig-vi.md)拥有黄色香蕉身体与浅粉猪脑袋、全字母字标、组合/应用与物料；单一身份边界见 ADR0074。
+
+- [Codex 专用工作流](development/codex-workflow.md)规定直接实施、风险分级验证和自主收尾。
+
+- [五页版 UI/UX 实施清单](design/dual-link-ui-implementation.md)给出切片依赖、代码与测试落点、反例、回退及 Windows 交接证据。
+- [双链路界面收工复评](design/ui-handoff-review-20261130.md)记录代理五页版本的逐页判断、实测证据及接手重点。
+
+- [双链路 UI/UX 重构基准](design/dual-link-ui-ux-baseline.md)的第 8–10 节给出宽窄窗样板、12 个目的地及运行页节点分区的首屏与操作结果，以及二级任务的失败与返回效果；第 1–7 节定义实现边界和验收切片，第 12 节保留前阶段实现对照；第 13–14 节拥有用户反馈后的任务化布局、统一字体与容器修订；第 15 节记录逐页必要性、信息归属和本轮优化效果，第 16 节拥有 iOS 参考配色与图标体系，第 17 节拥有随后减轻导航外框、突出选中态的修订，第 18 节拥有托盘重复请求、隐藏页卡片布局和中性表面修正，第 19 节拥有恢复时首帧与临时小窗修复，第 20 节保留前轮「瓷白与薄荷」视觉重设计，第 21 节拥有用户随后指定的 macOS 提醒事项配色与页面风格修订。
 
 - [团队约束](../AGENTS.md) · [构建、测试和打包](development/build.md) · [工程方法](engineering.md) · [交付原则](engineering/delivery-principles.md) · [UI 审查方法与设计原则](engineering/ui-method.md) · [UI 方法套件](engineering/ui-method-kit/README.md) · [全审计域方法](engineering/audit-method.md) · [DPI 与高分辨率审计](design/dpi-audit-report.md) · [DPI 修复方案](design/dpi-fix-plan.md) · [导航与总览分析](design/navigation-and-overview-review.md) · [导航与总览实施方案](design/navigation-and-overview-fix-plan.md) · [全局行高系统](design/row-height-system.md) · [工作区页面方案](design/workspace-pages-plan.md) · [逐页审计报告](design/page-audit-report.md) · [逐页优化方案](design/page-optimization-plan.md) · [流量账本](design/traffic-ledger.md) · [架构优化项清单](design/architecture-optimization-program.md)
 - [总体架构](architecture.md) · [功能模块契约](development/feature-contracts.md) · [内核 API 契约](api-contracts.md)
-- [界面与交互](ui-interactions.md) · [视觉识别规范](design/u32-mlash-visual-identity.md) · [界面体系分析方法](design/ui-analysis-method.md) · [界面改进方案](design/ui-improvement-program.md) · [状态矩阵](design/ui-state-matrix.md) · [性能方案](design/performance-program.md) · [性能审核手册](design/performance-audit-plan.md) · [性能实测报告](design/performance-baseline-report.md) · [按需构造与轻量模式](design/lazy-construction-and-light-mode.md) · [界面精细化审计](design/ui-detail-audit.md) · [UI 控件与布局规范](design/ui-component-specification.md) · [多层内容大纲](design/u35-information-architecture.md)
+- [界面与交互](ui-interactions.md) · [视觉识别规范](design/u32-banapig-visual-identity.md) · [界面体系分析方法](design/ui-analysis-method.md) · [界面改进方案](design/ui-improvement-program.md) · [状态矩阵](design/ui-state-matrix.md) · [性能方案](design/performance-program.md) · [性能审核手册](design/performance-audit-plan.md) · [性能实测报告](design/performance-baseline-report.md) · [按需构造与轻量模式](design/lazy-construction-and-light-mode.md) · [界面精细化审计](design/ui-detail-audit.md) · [UI 控件与布局规范](design/ui-component-specification.md) · [多层内容大纲](design/u35-information-architecture.md)
 - [U40 全界面重新设计与验收](design/u40-ios-daymark-polish.md) · [全量功能清单](design/u40-feature-inventory.md) · [末级任务设计](design/u40-leaf-design.md)
 - [U40 视觉与交互详细设计](design/u40-visual-interaction-design.md) · [深层页面与末级控件](design/u40-deep-interaction-design.md)
 - [Mihomo 与 WireGuard 双内核设计草案](design/mihomo-wireguard-dual-engine.md) · [双内核界面设计](design/mihomo-wireguard-ui.md) · [随包内核补丁清单](core-patch-list.md)
-- [原始产品规格](Mlash_Codex_Design_Spec_v2.0.md) · [架构决策索引](adr/README.md)
+- [原始产品规格](Banapig_Codex_Design_Spec_v2.0.md) · [架构决策索引](adr/README.md)
 
 ## 进度与证据
 

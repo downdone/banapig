@@ -13,7 +13,7 @@
 #include <vector>
 #include <iphlpapi.h>
 
-namespace mlash {
+namespace banapig {
 namespace {
 Result winError(const QString& action) {
     return Result::fail(action + QString(" (Windows %1)").arg(GetLastError()));
@@ -29,8 +29,8 @@ public:
     Result networkInterfaces() override { return tunNative::networkInterfaces(); }
     Result verifyTunServer(qintptr handle) override { return tunNative::verifyServer(handle); }
     TunPipeOpen openTunPipe(const QString& name) override { return tunNative::openPipe(name); }
-    Result readUrlProtocol(const QString& exe) override { return readProtocolRegistry("Software\\Classes\\mlash",exe); }
-    Result setUrlProtocol(bool enabled,const QString& exe) override { return writeProtocolRegistry("Software\\Classes\\mlash",exe,enabled); }
+    Result readUrlProtocol(const QString& exe) override { return readProtocolRegistry("Software\\Classes\\banapig",exe); }
+    Result setUrlProtocol(bool enabled,const QString& exe) override { return writeProtocolRegistry("Software\\Classes\\banapig",exe,enabled); }
     ~WindowsServices() override { if (job_) CloseHandle(job_); }
     Result readProxy() override {
         INTERNET_PER_CONN_OPTIONW options[4]{};
@@ -79,11 +79,11 @@ public:
         if (status == ERROR_FILE_NOT_FOUND) return {true, {}, {{"enabled", false}}};
         if (status != ERROR_SUCCESS) return Result::fail(QString("读取自启失败 (%1)").arg(status));
         DWORD type = 0, size = 0;
-        status = RegQueryValueExW(key, L"Mlash", nullptr, &type, nullptr, &size);
+        status = RegQueryValueExW(key, L"Banapig", nullptr, &type, nullptr, &size);
         if (status == ERROR_FILE_NOT_FOUND) { RegCloseKey(key); return {true, {}, {{"enabled", false}}}; }
         if (status != ERROR_SUCCESS || type != REG_SZ || size > 32768) { RegCloseKey(key); return Result::fail("自启项不可读"); }
         std::vector<wchar_t> buffer(size / sizeof(wchar_t) + 1);
-        status = RegQueryValueExW(key, L"Mlash", nullptr, &type, reinterpret_cast<BYTE*>(buffer.data()), &size);
+        status = RegQueryValueExW(key, L"Banapig", nullptr, &type, reinterpret_cast<BYTE*>(buffer.data()), &size);
         RegCloseKey(key);
         if (status != ERROR_SUCCESS) return Result::fail("读取自启值失败");
         const QString expected = QString("\"%1\" --silent").arg(QDir::toNativeSeparators(executable));
@@ -97,8 +97,8 @@ public:
         LONG status = RegCreateKeyExW(HKEY_CURRENT_USER, L"Software\\Microsoft\\Windows\\CurrentVersion\\Run", 0, nullptr, 0, KEY_SET_VALUE, nullptr, &key, nullptr);
         if (status != ERROR_SUCCESS) return Result::fail(QString("打开自启项失败 (%1)").arg(status));
         QString command = QString("\"%1\" --silent").arg(QDir::toNativeSeparators(executable));
-        status = enabled ? RegSetValueExW(key, L"Mlash", 0, REG_SZ, reinterpret_cast<const BYTE*>(command.utf16()), (command.size() + 1) * sizeof(wchar_t))
-                         : RegDeleteValueW(key, L"Mlash");
+        status = enabled ? RegSetValueExW(key, L"Banapig", 0, REG_SZ, reinterpret_cast<const BYTE*>(command.utf16()), (command.size() + 1) * sizeof(wchar_t))
+                         : RegDeleteValueW(key, L"Banapig");
         RegCloseKey(key);
         if (status != ERROR_SUCCESS && !(status == ERROR_FILE_NOT_FOUND && !enabled)) return Result::fail(QString("设置自启失败 (%1)").arg(status));
         const auto observed = readAutoStart(executable);
@@ -107,7 +107,7 @@ public:
     }
     Result seal(const QByteArray& plain, QByteArray& encrypted) override {
         DATA_BLOB input{static_cast<DWORD>(plain.size()), reinterpret_cast<BYTE*>(const_cast<char*>(plain.data()))}, output{};
-        if (!CryptProtectData(&input, L"Mlash", nullptr, nullptr, nullptr, CRYPTPROTECT_UI_FORBIDDEN, &output)) return winError("机密加密失败");
+        if (!CryptProtectData(&input, L"Banapig", nullptr, nullptr, nullptr, CRYPTPROTECT_UI_FORBIDDEN, &output)) return winError("机密加密失败");
         encrypted = QByteArray(reinterpret_cast<char*>(output.pbData), output.cbData); LocalFree(output.pbData); return {};
     }
     Result open(const QByteArray& encrypted, QByteArray& plain) override {

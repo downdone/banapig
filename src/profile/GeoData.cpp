@@ -9,7 +9,7 @@
 #include <QFileInfo>
 #include <yaml-cpp/yaml.h>
 
-namespace mlash {
+namespace banapig {
 namespace {
 const QStringList names{"country.mmdb","geoip.dat","geosite.dat","asn.mmdb"};
 QString hash(const QByteArray& bytes) { return QString::fromLatin1(QCryptographicHash::hash(bytes,QCryptographicHash::Sha256).toHex()); }

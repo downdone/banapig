@@ -5,7 +5,7 @@
 #include <QTimer>
 #include "TunSession.h"
 
-namespace mlash {
+namespace banapig {
 class CoreManager : public QObject {
     Q_OBJECT
 public:
@@ -15,12 +15,13 @@ public:
     void stop(Completion done);
     void validate(const QString& executable, const QString& config, const QString& work, Completion done, int timeoutMs = 360000);
     void cancelValidation();
+    int mixedPort() const { return mixedPort_; }
     CoreState state() const { return state_; }
     qint64 processId() const { return usingTun_ ? tun_->processId() : process_.processId(); }
     QJsonObject tunObservation() const { return tun_->observation(); }
     void confirmTunCleanup(Completion done);
 signals:
-    void stateChanged(mlash::CoreState state);
+    void stateChanged(banapig::CoreState state);
     void output(const QString& text);
     void crashed(const QString& error);
 private:

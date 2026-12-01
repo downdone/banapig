@@ -5,7 +5,7 @@
 #include <QVBoxLayout>
 #include <QToolButton>
 
-namespace mlash {
+namespace banapig {
 // Keep the decision-relevant sentence visible; longer guidance is requested explicitly.
 inline QWidget* contextNote(const QString& summary,const QString& explanation) {
     auto* surface=new QWidget; surface->setObjectName("contextNote");

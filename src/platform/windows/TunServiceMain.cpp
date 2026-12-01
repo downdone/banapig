@@ -1,4 +1,5 @@
 #include "TunNative.h"
+#include "platform/HelperIdentity.h"
 #include "domain/Validation.h"
 #include "WireGuardService.h"
 #include "wireguard_hash.h"
@@ -28,7 +29,7 @@
 #include <yaml-cpp/yaml.h>
 #include <vector>
 
-namespace mlash::tunNative {
+namespace banapig::tunNative {
 namespace {
 const wchar_t* w(const QString& s) { return reinterpret_cast<const wchar_t*>(s.utf16()); }
 SERVICE_STATUS_HANDLE serviceHandle=nullptr;
@@ -172,7 +173,7 @@ Result runConnection(HANDLE pipe,const QString& owner) {
     if (request.value("op")!="start"||request.value("protocol").toInt()!=1||request.size()!=3) return Result::fail("TUN 启动协议无效");
     if (!cleanStaleSession()||!recoverWireGuard(installRoot())) return Result::fail("上次隧道会话清理尚未确认，保留恢复标记");
     if (hash(installRoot()+"/mihomo.exe")!=TunCoreSha256) return Result::fail("受保护内核哈希不符");
-    const auto existing=observeAdapter(); if (!existing.ok||existing.data.contains("luid")) return Result::fail("已有 Mlash 接口或待恢复路由；未覆盖现有网络");
+    const auto existing=observeAdapter(); if (!existing.ok||existing.data.contains("luid")) return Result::fail("已有 Banapig 接口或待恢复路由；未覆盖现有网络");
     const auto target=installRoot()+"/sessions/"+newId(); QByteArray config;
     auto result=copySnapshot(pipe,request.value("work").toString(),target,config); if (!result.ok) { removeSession(target); return result; }
     if (!clientPresent(pipe)) { removeSession(target); return Result::fail("TUN 启动已取消"); }
@@ -232,7 +233,7 @@ Result runConnection(HANDLE pipe,const QString& owner) {
     return replied?Result{}:result;
 }
 void WINAPI serviceMain(DWORD,wchar_t**) {
-    serviceHandle=RegisterServiceCtrlHandlerExW(L"MlashTun",control,nullptr); if (!serviceHandle) return;
+    serviceHandle=RegisterServiceCtrlHandlerExW(L"BanapigTun",control,nullptr); if (!serviceHandle) return;
     stopEvent=CreateEventW(nullptr,TRUE,FALSE,nullptr); if (!stopEvent) { report(SERVICE_STOPPED,GetLastError()); return; }
     report(SERVICE_START_PENDING); QByteArray ownerBytes; auto root=installRoot(); QString owner;
     if (safePath(root)&&readFile(root+"/owner.json",ownerBytes,4096).ok) owner=QJsonDocument::fromJson(ownerBytes).object().value("sid").toString();
@@ -263,18 +264,18 @@ int install(const QString& owner) {
     const auto root=installRoot(); if (root.isEmpty()||!QDir(root).entryList(QDir::AllEntries|QDir::NoDotAndDotDot|QDir::Hidden|QDir::System).isEmpty()||!QDir().mkpath(root)||!safePath(root)||!acl(root)) return 11;
     auto cleanup=qScopeGuard([&] { if (safePath(root)) QDir(root).removeRecursively(); });
     SC_HANDLE scm=OpenSCManagerW(nullptr,nullptr,SC_MANAGER_CREATE_SERVICE|SC_MANAGER_CONNECT); if (!scm) return 12;
-    SC_HANDLE previous=OpenServiceW(scm,L"MlashTun",SERVICE_QUERY_STATUS); if (previous) { CloseServiceHandle(previous); CloseServiceHandle(scm); return 13; }
+    SC_HANDLE previous=OpenServiceW(scm,L"BanapigTun",SERVICE_QUERY_STATUS); if (previous) { CloseServiceHandle(previous); CloseServiceHandle(scm); return 13; }
     const auto source=QCoreApplication::applicationDirPath(); if (hash(source+"/cores/mihomo.exe")!=TunCoreSha256) { CloseServiceHandle(scm); return 14; }
-    const QStringList dependencies{"MlashTunService.exe","Qt6Core.dll","Qt6Network.dll","libstdc++-6.dll","libgcc_s_seh-1.dll","libwinpthread-1.dll"};
+    const QStringList dependencies{"BanapigTunService.exe","Qt6Core.dll","Qt6Network.dll","libstdc++-6.dll","libgcc_s_seh-1.dll","libwinpthread-1.dll"};
     for (const auto& name:dependencies) { if (QFileInfo::exists(root+'/'+name)&&!QFile::remove(root+'/'+name)) { CloseServiceHandle(scm); return 15; } if (!safePath(source+'/'+name)||!QFile::copy(source+'/'+name,root+'/'+name)||!acl(root+'/'+name)) { CloseServiceHandle(scm); return 16; } }
     QFile::remove(root+"/mihomo.exe"); if (!QFile::copy(source+"/cores/mihomo.exe",root+"/mihomo.exe")||hash(root+"/mihomo.exe")!=TunCoreSha256) { CloseServiceHandle(scm); return 17; }
-    for (const auto& asset:QList<QPair<QString,QByteArray>>{{"MlashWireGuard.exe",MLASH_WIREGUARD_SHA256},{"wintun.dll",WintunSha256}}) {
+    for (const auto& asset:QList<QPair<QString,QByteArray>>{{"BanapigWireGuard.exe",BANAPIG_WIREGUARD_SHA256},{"wintun.dll",WintunSha256}}) {
         const auto from=source+'/'+asset.first, to=root+'/'+asset.first;
         if (!safePath(from)||hash(from)!=asset.second||!QFile::copy(from,to)||!acl(to)||hash(to)!=asset.second) { CloseServiceHandle(scm); return 28; }
     }
-    if (!acl(root+"/mihomo.exe")||!writeAtomic(root+"/owner.json",QJsonDocument(QJsonObject{{"protocol",1},{"sid",owner},{"version",MLASH_VERSION},{"advanced_options",true},{"wireguard",true}}).toJson()).ok||!acl(root+"/owner.json")||!QDir().mkpath(root+"/sessions")||!privateAcl(root+"/sessions")) { CloseServiceHandle(scm); return 18; }
-    const auto command="\""+QDir::toNativeSeparators(root+"/MlashTunService.exe")+"\" --service";
-    auto service=CreateServiceW(scm,L"MlashTun",L"Mlash TUN 权限服务",SERVICE_ALL_ACCESS,SERVICE_WIN32_OWN_PROCESS,SERVICE_DEMAND_START,SERVICE_ERROR_NORMAL,w(command),nullptr,nullptr,nullptr,nullptr,nullptr);
+    if (!acl(root+"/mihomo.exe")||!writeAtomic(root+"/owner.json",QJsonDocument(QJsonObject{{"protocol",1},{"sid",owner},{"version",BANAPIG_VERSION},{"advanced_options",true},{"wireguard",true}}).toJson()).ok||!acl(root+"/owner.json")||!QDir().mkpath(root+"/sessions")||!privateAcl(root+"/sessions")) { CloseServiceHandle(scm); return 18; }
+    const auto command="\""+QDir::toNativeSeparators(root+"/BanapigTunService.exe")+"\" --service";
+    auto service=CreateServiceW(scm,L"BanapigTun",L"Banapig TUN 权限服务",SERVICE_ALL_ACCESS,SERVICE_WIN32_OWN_PROCESS,SERVICE_DEMAND_START,SERVICE_ERROR_NORMAL,w(command),nullptr,nullptr,nullptr,nullptr,nullptr);
     if (!service) { CloseServiceHandle(scm); return 19; }
     const auto descriptor="D:P(A;;GA;;;SY)(A;;GA;;;BA)(A;;CCLCRPWPLOCRRC;;;"+owner+")"; PSECURITY_DESCRIPTOR security=nullptr;
     bool secured=ConvertStringSecurityDescriptorToSecurityDescriptorW(w(descriptor),SDDL_REVISION_1,&security,nullptr)&&SetServiceObjectSecurity(service,DACL_SECURITY_INFORMATION,security); if (security) LocalFree(security);
@@ -283,10 +284,9 @@ int install(const QString& owner) {
 int remove(const QString& owner) {
     const auto root=installRoot(); QByteArray bytes; if (!safePath(root)||!readFile(root+"/owner.json",bytes,4096).ok||QJsonDocument::fromJson(bytes).object().value("sid").toString()!=owner) return 21;
     SC_HANDLE scm=OpenSCManagerW(nullptr,nullptr,SC_MANAGER_CONNECT); if (!scm) return 22;
-    SC_HANDLE service=OpenServiceW(scm,L"MlashTun",SERVICE_STOP|SERVICE_QUERY_STATUS|DELETE|SERVICE_QUERY_CONFIG); if (!service) { CloseServiceHandle(scm); return 23; }
+    SC_HANDLE service=OpenServiceW(scm,L"BanapigTun",SERVICE_STOP|SERVICE_QUERY_STATUS|DELETE|SERVICE_QUERY_CONFIG); if (!service) { CloseServiceHandle(scm); return 23; }
     DWORD size=0; QueryServiceConfigW(service,nullptr,0,&size); std::vector<BYTE> buffer(size);
-    const auto expected="\""+QDir::toNativeSeparators(root+"/MlashTunService.exe")+"\" --service";
-    if (!size||!QueryServiceConfigW(service,reinterpret_cast<QUERY_SERVICE_CONFIGW*>(buffer.data()),size,&size)||QString::fromWCharArray(reinterpret_cast<QUERY_SERVICE_CONFIGW*>(buffer.data())->lpBinaryPathName)!=expected) { CloseServiceHandle(service); CloseServiceHandle(scm); return 24; }
+    if (!size||!QueryServiceConfigW(service,reinterpret_cast<QUERY_SERVICE_CONFIGW*>(buffer.data()),size,&size)||!banapig::helperIdentity::matchesTunCommand(std::filesystem::path(root.toStdWString()),reinterpret_cast<QUERY_SERVICE_CONFIGW*>(buffer.data())->lpBinaryPathName)) { CloseServiceHandle(service); CloseServiceHandle(scm); return 24; }
     SERVICE_STATUS status{}; ControlService(service,SERVICE_CONTROL_STOP,&status); QElapsedTimer timer; timer.start();
     while (timer.elapsed()<10000&&QueryServiceStatus(service,&status)&&status.dwCurrentState!=SERVICE_STOPPED) Sleep(50);
     if (status.dwCurrentState==SERVICE_STOPPED&&(!cleanStaleSession()||!recoverWireGuard(root))) { CloseServiceHandle(service); CloseServiceHandle(scm); return 26; }
@@ -297,13 +297,13 @@ int remove(const QString& owner) {
 }
 int runService(int argc,char** argv) {
     qunsetenv("QT_PLUGIN_PATH"); qunsetenv("QT_QPA_PLATFORM_PLUGIN_PATH");
-    QCoreApplication app(argc,argv); app.setApplicationName("MlashTunService"); QCoreApplication::setLibraryPaths({QCoreApplication::applicationDirPath()});
+    QCoreApplication app(argc,argv); app.setApplicationName("BanapigTunService"); QCoreApplication::setLibraryPaths({QCoreApplication::applicationDirPath()});
     const auto args=app.arguments();
-    if (args.size()==2&&args[1]=="--service") { int result=30; std::thread dispatcher([&] { SERVICE_TABLE_ENTRYW table[]{{const_cast<wchar_t*>(L"MlashTun"),serviceMain},{nullptr,nullptr}}; result=StartServiceCtrlDispatcherW(table)?0:30; QMetaObject::invokeMethod(&app,&QCoreApplication::quit,Qt::QueuedConnection); }); app.exec(); dispatcher.join(); return result; }
+    if (args.size()==2&&args[1]=="--service") { int result=30; std::thread dispatcher([&] { SERVICE_TABLE_ENTRYW table[]{{const_cast<wchar_t*>(L"BanapigTun"),serviceMain},{nullptr,nullptr}}; result=StartServiceCtrlDispatcherW(table)?0:30; QMetaObject::invokeMethod(&app,&QCoreApplication::quit,Qt::QueuedConnection); }); app.exec(); dispatcher.join(); return result; }
     if (args.size()==4&&args[2]=="--owner"&&args[1]=="--install") return install(args[3]);
     if (args.size()==4&&args[2]=="--owner"&&args[1]=="--remove") return remove(args[3]);
-    if (args.size()==4&&args[2]=="--owner"&&args[1]=="--repair") { const auto removed=remove(args[3]); if (removed) return removed; QElapsedTimer timer; timer.start(); while (timer.elapsed()<5000) { auto scm=OpenSCManagerW(nullptr,nullptr,SC_MANAGER_CONNECT); if (!scm) return 12; auto service=OpenServiceW(scm,L"MlashTun",SERVICE_QUERY_STATUS); const auto code=GetLastError(); if (service) CloseServiceHandle(service); CloseServiceHandle(scm); if (!service&&code==ERROR_SERVICE_DOES_NOT_EXIST) return install(args[3]); Sleep(50); } return 27; }
+    if (args.size()==4&&args[2]=="--owner"&&args[1]=="--repair") { const auto removed=remove(args[3]); if (removed) return removed; QElapsedTimer timer; timer.start(); while (timer.elapsed()<5000) { auto scm=OpenSCManagerW(nullptr,nullptr,SC_MANAGER_CONNECT); if (!scm) return 12; auto service=OpenServiceW(scm,L"BanapigTun",SERVICE_QUERY_STATUS); const auto code=GetLastError(); if (service) CloseServiceHandle(service); CloseServiceHandle(scm); if (!service&&code==ERROR_SERVICE_DOES_NOT_EXIST) return install(args[3]); Sleep(50); } return 27; }
     return 31;
 }
 }
-int main(int argc,char** argv) { return mlash::tunNative::runService(argc,argv); }
+int main(int argc,char** argv) { return banapig::tunNative::runService(argc,argv); }

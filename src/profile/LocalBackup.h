@@ -2,7 +2,7 @@
 #include "BackupArchive.h"
 #include <QDateTime>
 
-namespace mlash {
+namespace banapig {
 Result validateLocalBackup(const QJsonObject& config);
 QJsonObject localBackupUserFields(QJsonObject config);
 class LocalBackup {

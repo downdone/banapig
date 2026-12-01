@@ -11,7 +11,7 @@
 #include <QTableWidget>
 #include <QVBoxLayout>
 
-namespace mlash {
+namespace banapig {
 WebsiteTargetsDialog::WebsiteTargetsDialog(AppController* controller, QWidget* parent) : TaskDialog(parent), controller_(controller) {
     setAttribute(Qt::WA_DeleteOnClose); setObjectName("websiteTargetsDialog"); setWindowTitle("测速目标"); resize(600,410);
     auto* layout = new QVBoxLayout(this); WindowParts::dialogInsets(layout); auto* note = new QLabel("填写 HTTPS 测试地址。"); note->setWordWrap(true); layout->addWidget(note);

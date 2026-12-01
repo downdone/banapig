@@ -6,6 +6,7 @@
 #include "FeedbackSync.h"
 #include "NodePresentation.h"
 #include "WidgetStyle.h"
+#include "UiTheme.h"
 #include "design/ShadowrocketStyle.h"
 #include <QPainter>
 #include <QPixmap>
@@ -21,7 +22,7 @@
 
 static void initializeBrand() { static const bool initialized = [] { Q_INIT_RESOURCE(brand); return true; }(); Q_UNUSED(initialized); }
 
-namespace mlash {
+namespace banapig {
 namespace {
 QIcon makeTrayBadge(const QIcon& mark, const QString& key) {
     if (key == "idle") return mark;
@@ -43,12 +44,12 @@ QIcon makeTrayBadge(const QIcon& mark, const QString& key) {
         painter.scale(size / 64.0, size / 64.0);
         painter.drawPixmap(QRect(0, 0, 52, 52), mark.pixmap(size, size));
         painter.setBrush(fill);
-        painter.setPen(QPen(ink, 3));
+        painter.setPen(QPen(ink, banapig::UiTheme::TrayOutlineStroke));
         // TUN 用方形徽标，系统代理用圆形：形状差异不依赖颜色，色盲用户也能分辨。
-    if (tun) painter.drawRoundedRect(QRectF(34, 34, 28, 28), 6, 6);
+    if (tun) painter.drawRoundedRect(QRectF(34, 34, 28, 28), banapig::UiTheme::TrayBadgeCorner, banapig::UiTheme::TrayBadgeCorner);
     else painter.drawEllipse(QPointF(48, 48), 14, 14);
         painter.setBrush(Qt::NoBrush);
-        painter.setPen(QPen(ink, 4, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
+        painter.setPen(QPen(ink, banapig::UiTheme::TraySymbolStroke, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
         if (mode == "rule") {
             painter.drawPolyline(QPolygonF{{41,48},{46,53},{55,43}});
         } else if (mode == "global") {
@@ -73,7 +74,11 @@ QIcon makeTrayBadge(const QIcon& mark, const QString& key) {
 }
 qint64 TrayController::measureMenuPreparation() { QElapsedTimer timer; timer.start(); rebuildMenu(); return timer.nsecsElapsed(); }
 QIcon TrayController::icon() {
-    initializeBrand(); return QIcon(":/brand/mlash-app-icon.png");
+    initializeBrand();
+    // PNG decoding is built into QtGui; ICO needs a plugin absent in minimal packages.
+    QIcon result;const QPixmap source(":/brand/banapig-app-icon.png");
+    for(int size:{16,20,24,32,48,64,128,256})result.addPixmap(source.scaled(size,size,Qt::KeepAspectRatio,Qt::SmoothTransformation));
+    return result;
 }
 QString TrayController::appearance(const AppState& state) {
     if (state.exiting || state.core == CoreState::Starting || state.core == CoreState::Stopping) return "working";
@@ -104,7 +109,7 @@ QString TrayController::statusTooltip(const AppState& state, const Settings& set
     const QString mode = !state.ready ? "未就绪" : state.mode == "rule" ? "规则" : state.mode == "global" ? "全局" : state.mode == "direct" ? "直连" : "未知";
     // 前两行与侧栏状态条逐字相同（分层设计 P1/P2），第三行是托盘独有的内核模式。
     const auto sentence = statusSentence(statusFacts(state, settings, profileName));
-    return "Mlash · " + title + QChar(10) + sentence.line1 + QChar(10) + sentence.line2 + QChar(10) + "内核模式：" + mode;
+    return "Banapig · " + title + QChar(10) + sentence.line1 + QChar(10) + sentence.line2 + QChar(10) + "内核模式：" + mode;
 }
 TrayController::TrayController(AppController* controller, QObject* parent)
     : QObject(parent), controller_(controller), tray_(this), available_(QSystemTrayIcon::isSystemTrayAvailable()) {
@@ -116,20 +121,24 @@ TrayController::TrayController(AppController* controller, QObject* parent)
     connect(&menu_,&QMenu::aboutToHide,this,[this] { groupDwell_.stop(); activeGroupMenu_=nullptr; controller_->cancelTrayTests(); });
     connect(controller_,&AppController::trayDelaysChanged,this,&TrayController::updateGroupMenu);
     clickTimer_.setSingleShot(true); connect(&clickTimer_,&QTimer::timeout,this,[this] {
+        const auto action=controller_->settings().trayClick;
+        if (action=="proxy-page") { emit showRoute(workspaceRoute(WorkspaceArea::Proxy,WorkspacePage::Members)); return; }
+        if (action!="toggle-proxy") { emit showWindow(); return; }
         // 与首页代理总开关同一命令与同一确认规则（5.9 约束）。
         const auto& state=controller_->state(); const bool on = state.proxy==ProxyState::Owned || state.tunObserved;
         if (!on && state.proxy==ProxyState::External) {
-            if (QMessageBox::question(nullptr,QStringLiteral("Mlash 接管系统代理"),QStringLiteral("系统已有代理/PAC/自动检测，允许暂时接管并在退出时恢复？"))!=QMessageBox::Yes) return;
+            if (QMessageBox::question(nullptr,QStringLiteral("Banapig 接管系统代理"),QStringLiteral("系统已有代理/PAC/自动检测，允许暂时接管并在退出时恢复？"))!=QMessageBox::Yes) return;
             controller_->setProxyEnabled(true,true); return;
         }
         controller_->setProxyEnabled(!on);
     });
     connect(&tray_, &QSystemTrayIcon::activated, this, [this](QSystemTrayIcon::ActivationReason reason) {
-        if (reason==QSystemTrayIcon::DoubleClick) { clickTimer_.stop(); emit showWindow(); return; } if (reason!=QSystemTrayIcon::Trigger) return;
-        const auto action=controller_->settings().trayClick;
-        if (action=="proxy-page") emit showRoute(workspaceRoute(WorkspaceArea::Proxy,WorkspacePage::Members));
-        else if (action=="toggle-proxy") clickTimer_.start(QApplication::doubleClickInterval());
-        else emit showWindow();
+        if (reason==QSystemTrayIcon::DoubleClick) {
+            clickTimer_.stop(); doubleClick_.start(); emit showWindow(); return;
+        }
+        if (reason!=QSystemTrayIcon::Trigger) return;
+        if (doubleClick_.isValid() && doubleClick_.elapsed()<QApplication::doubleClickInterval()) return;
+        clickTimer_.start(QApplication::doubleClickInterval());
     });
     connect(&menu_, &QMenu::aboutToShow, this, &TrayController::rebuildMenu);
     connect(controller_, &AppController::stateChanged, this, &TrayController::updateState);
@@ -139,7 +148,7 @@ TrayController::TrayController(AppController* controller, QObject* parent)
         // 窗口可见时再弹一次就是同一句话出现两遍。
         if (ok || !available_ || controller_->state().exiting) return;
         if (feedbackTarget(id).kind != FeedbackTarget::StatusNotice) return;
-        tray_.showMessage("Mlash", text, QSystemTrayIcon::Warning, 5000);
+        tray_.showMessage("Banapig", text, QSystemTrayIcon::Warning, 5000);
     });
     updateState(); if (available_) tray_.show();
 }
@@ -161,10 +170,12 @@ void TrayController::updateState() {
     const auto& state = controller_->state(); const auto key = appearance(state);
     if (key != visualKey_) { visualKey_ = key; tray_.setIcon(statusIcon(state)); }
     auto tooltip = statusTooltip(state, controller_->settings(), activeProfileName());
+    const auto links = controller_->linkStates();
+    tooltip += "\n" + listenerText(findLink(links, LinkKind::Proxy));
     // 隧道状态取自投影，不再直读观测 JSON。
     if (const auto link=controller_->tunnelLink()) {
         if (link->session==LinkSession::CleanupPending) tooltip+="\nWireGuard · 待清理";
-        else if (link->session==LinkSession::Running) tooltip+="\nWireGuard · 隧道生效";
+        else if (link->session==LinkSession::Running) tooltip+="\nWireGuard · 分流已启用";
     }
     if (tray_.toolTip() != tooltip) tray_.setToolTip(tooltip);
     if (!state.ready || state.busy || state.exiting) { groupDwell_.stop(); controller_->cancelTrayTests(); }
@@ -184,7 +195,7 @@ void TrayController::updateGroupMenu() {
         const bool builtin=QStringList{"Direct","Reject","RejectDrop","Pass"}.contains(type);
         const auto delay=builtin?QString():result.value("pending").toBool()?QString("测速中…"):!result.value("known").toBool()?QString("—"):result.value("delay").toInt()>0?QString::number(result.value("delay").toInt())+" ms":QString("失败");
         action->setText(QString(name).replace('&',"&&")+(delay.isEmpty()?QString():"\t"+delay));
-        action->setChecked(name==group.value("now").toString()); action->setEnabled(idle && selectable);
+        action->setChecked(!state.unconfirmedGroups.contains(activeGroupMenu_->property("groupName").toString()) && name==group.value("now").toString()); action->setEnabled(idle && selectable);
         action->setToolTip(name+(builtin?QString():"\n手动目标延迟，仅供本次选择参考")+(result.value("error").toString().isEmpty()?QString():"\n"+result.value("error").toString()));
     }
     if (retest) retest->setEnabled(idle && !pending);
@@ -200,7 +211,7 @@ void TrayController::rebuildMenu() {
     const auto state = controller_->state(); const bool enabled = !state.busy && !state.exiting;
     // 跨对象六组（设计 5.9）：窗口 / 代理 / 运行控制 / 订阅 / 页面 / 退出。
     // 托盘只承载动作与状态，不镜像完整页面列表；「节点」不再单独占入口（策略组子菜单已承担）。
-    auto* status=menu_.addAction("Mlash · "+(state.ready?QString("内核运行中"):"内核"+coreStateText(state.core)));
+    auto* status=menu_.addAction("Banapig · "+(state.ready?QString("内核运行中"):"内核"+coreStateText(state.core)));
     status->setEnabled(false); status->setObjectName("trayStatusHeader"); status->setToolTip(statusTooltip(state, controller_->settings(), activeProfileName())); menu_.setToolTipsVisible(true);
     connect(menu_.addAction("显示主窗口"), &QAction::triggered, this, &TrayController::showWindow);
     menu_.addSeparator();
@@ -214,7 +225,7 @@ void TrayController::rebuildMenu() {
     connect(master, &QAction::triggered, this, [this] {
         const auto& s = controller_->state(); const bool on = s.proxy == ProxyState::Owned || s.tunObserved;
         if (!on && s.proxy == ProxyState::External) {
-            if (QMessageBox::question(nullptr, QStringLiteral("Mlash 接管系统代理"), QStringLiteral("系统已有代理/PAC/自动检测，允许暂时接管并在退出时恢复？")) != QMessageBox::Yes) return;
+            if (QMessageBox::question(nullptr, QStringLiteral("Banapig 接管系统代理"), QStringLiteral("系统已有代理/PAC/自动检测，允许暂时接管并在退出时恢复？")) != QMessageBox::Yes) return;
             controller_->setProxyEnabled(true, true); return;
         }
         controller_->setProxyEnabled(!on);
@@ -223,7 +234,7 @@ void TrayController::rebuildMenu() {
     connect(proxy, &QAction::triggered, this, [this](bool checked) {
         bool allow = false;
         if (checked && controller_->state().proxy == ProxyState::External) {
-            allow = QMessageBox::question(nullptr, QStringLiteral("Mlash 接管系统代理"), QStringLiteral("系统已有代理/PAC/自动检测，允许暂时接管并在退出时恢复？")) == QMessageBox::Yes;
+            allow = QMessageBox::question(nullptr, QStringLiteral("Banapig 接管系统代理"), QStringLiteral("系统已有代理/PAC/自动检测，允许暂时接管并在退出时恢复？")) == QMessageBox::Yes;
             if (!allow) return;
         }
         controller_->setSystemProxy(checked, allow);
@@ -250,7 +261,7 @@ void TrayController::rebuildMenu() {
     }
     menu_.addSeparator();
 
-    const auto routeLabel = state.mode == "global" ? QString("全局") : state.mode == "direct" ? QString("直连") : QString("规则");
+    const auto routeLabel = state.mode.isEmpty() ? QString("待确认") : state.mode == "global" ? QString("全局") : state.mode == "direct" ? QString("直连") : QString("规则");
     auto* mode = menu_.addMenu("路由模式 · " + routeLabel); mode->setEnabled(enabled && state.ready);
     for (const auto& entry : QList<QPair<QString, QString>>{{"规则","rule"},{"全局","global"},{"直连","direct"}}) {
         auto* action = mode->addAction(entry.first); action->setCheckable(true); action->setChecked(entry.second == state.mode);
@@ -275,7 +286,7 @@ void TrayController::rebuildMenu() {
             groupDwell_.stop(); controller_->cancelTrayTests(); activeGroupMenu_=sub;
             sub->clear(); const auto group = controller_->proxies().value(name).toObject();
             const auto members=group.value("all").toArray();
-            const auto current=group.value("now").toString();
+            const auto current=controller_->state().unconfirmedGroups.contains(name)?QString():group.value("now").toString();
             const auto favorites=controller_->nodePreferences().value("favorites").toArray();
             QStringList quick;
             const auto appendMember=[&](const QString& value) { if (!value.isEmpty() && members.contains(value) && !quick.contains(value)) quick.append(value); };
@@ -323,6 +334,6 @@ void TrayController::rebuildMenu() {
     connect(menu_.addAction("连接…"), &QAction::triggered, this, [this] { emit showPage(4); });
     connect(menu_.addAction("设置…"), &QAction::triggered, this, [this] { emit showPage(6); });
     menu_.addSeparator();
-    connect(menu_.addAction("退出 Mlash"), &QAction::triggered, this, &TrayController::exitRequested);
+    connect(menu_.addAction("退出 Banapig"), &QAction::triggered, this, &TrayController::exitRequested);
 }
 }

@@ -1,10 +1,12 @@
 #include "OverviewProjection.h"
 
-namespace mlash {
+namespace banapig {
 
 OverviewStatus overviewProxyStatus(const AppState& state) {
-    if (state.core == CoreState::Starting || (state.core == CoreState::Running && !state.ready))
+    if (state.core == CoreState::Starting)
         return {QStringLiteral("正在启动"), QStringLiteral("warning"), false};
+    if (state.core == CoreState::Running && !state.ready)
+        return {QStringLiteral("正在确认内核"), QStringLiteral("warning"), false};
     if (state.core == CoreState::Stopping) return {QStringLiteral("正在停止"), QStringLiteral("warning"), false};
     if (state.core == CoreState::Failed) return {QStringLiteral("启动或运行失败"), QStringLiteral("error"), false};
     if (state.ready) return {QStringLiteral("运行中"), QStringLiteral("success"), true};
@@ -15,7 +17,7 @@ OverviewStatus overviewTunnelStatus(const TunnelDetail& detail) {
     if (detail.phase == QStringLiteral("connecting")) return {QStringLiteral("正在连接"), QStringLiteral("warning"), false};
     if (detail.phase == QStringLiteral("disconnecting")) return {QStringLiteral("正在清理"), QStringLiteral("warning"), false};
     if (detail.cleanupPending) return {QStringLiteral("待清理"), QStringLiteral("error"), false};
-    if (detail.active && detail.phase.isEmpty()) return {QStringLiteral("已连接"), QStringLiteral("success"), true};
+    if (detail.active && detail.phase.isEmpty()) return {QStringLiteral("分流已启用"), QStringLiteral("success"), true};
     if (!detail.error.isEmpty()) return {QStringLiteral("连接失败"), QStringLiteral("error"), false};
     return {QStringLiteral("未连接"), QString(), false};
 }
@@ -55,4 +57,4 @@ OverviewAlert overviewTunnelAlert(const LinkState* tunnel, const TunnelDetail& d
     return {reason, QStringLiteral("前往运行页")};
 }
 
-} // namespace mlash
+} // namespace banapig

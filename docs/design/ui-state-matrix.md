@@ -53,7 +53,7 @@
 | `profile:chain` | N/A:任务页无空态 | N/A:任务页无筛选 | N/A:任务页无加载态 | impl:proxyChainDialog | N/A:拨号链无失败态 | N/A:任务页无取消 | N/A:任务页无权限态 | N/A:拨号链无过期态 | N/A:任务页无草稿 | impl:proxyChainDialog |
 | `profile:providers` | N/A:任务页无空态 | N/A:任务页无筛选 | N/A:任务页无加载态 | impl:providersTable | impl:providerVersion | N/A:任务页无取消 | N/A:任务页无权限态 | impl:providerVersion | N/A:任务页无草稿 | impl:refreshAllProviders |
 | `profile:compatibility` | N/A:任务页无空态 | N/A:任务页无筛选 | N/A:任务页无加载态 | impl:compatibilityReport | impl:compatibilityReport | N/A:任务页无取消 | N/A:任务页无权限态 | N/A:兼容性无过期态 | N/A:任务页无草稿 | N/A:只读报告 |
-| `proxy:run` | impl:workspaceTunnelEmpty | N/A:工作区无筛选 | impl:overviewProxyStatus | impl:overviewProxyProfile | impl:overviewProxyRoute | N/A:工作区无取消 | impl:overviewProxyRoute | N/A:工作区无过期态 | N/A:工作区无草稿 | impl:overviewProxyStatus |
+| `proxy:run` | impl:homeSetupAction | N/A:筛选属于运行页节点分区 | impl:homeControlCard | impl:homeControlCard | impl:homeControlHint | N/A:取消属于具体任务 | impl:homeSetupHint | impl:homeControlValue | N/A:运行控制无草稿 | impl:homeControlValue |
 | `proxy:members` | N/A:运行页空态由首页空态（view:home）承载 | N/A:节点筛选无匹配在节点区就地提示（view:home 行） | N/A:运行页无加载态 | impl:workspaceRun | N/A:失败原因在运行页控制区与节点区就地提示 | N/A:运行页无取消 | N/A:运行页无权限态 | N/A:运行页无过期态 | N/A:运行页无草稿 | impl:workspaceRun |
 | `tunnel:run` | impl:workspaceTunnelEmpty | N/A:隧道无筛选 | impl:workspaceTunnelPage | impl:workspaceTunnelStatus | impl:wireGuardNotice | impl:wireGuardImportStatus | impl:tunnelWorkspaceAction | N/A:隧道无过期态 | N/A:隧道无草稿 | impl:workspaceTunnelPage |
 | `tunnel:members` | N/A:成员页恒有内容 | N/A:隧道无筛选 | N/A:成员页无加载态 | impl:workspaceTunnelPeers | impl:workspaceTunnelStatus | N/A:成员页无取消 | N/A:成员页无权限态 | impl:workspaceTunnelPeerDetails | N/A:成员页无草稿 | impl:workspaceTunnelPeers |

@@ -27,7 +27,7 @@
 #include <QToolButton>
 #include <QVBoxLayout>
 
-namespace mlash {
+namespace banapig {
 using namespace WindowParts;
 
 LogPanel::LogPanel(AppController* controller, WorkspaceArea area, QWidget* parent)
@@ -42,9 +42,9 @@ LogPanel::LogPanel(AppController* controller, WorkspaceArea area, QWidget* paren
     auto* toolbar = new QWidget;
     toolbar->setObjectName(tunnel ? "tunnelLogToolbar" : "logToolbar");
     auto* actions = new WrapLayout(toolbar);
-    auto* panel = WindowParts::panel();
+    auto* panel = new QWidget;
     auto* logLayout = new QVBoxLayout(panel);
-    logLayout->setContentsMargins(UiTheme::Spacing3, UiTheme::Spacing3, UiTheme::Spacing3, UiTheme::Spacing3);
+    logLayout->setContentsMargins(0, 0, 0, 0);
     logLayout->setSpacing(UiTheme::Spacing2);
     layout->addWidget(panel, 1);
 
@@ -93,7 +93,7 @@ LogPanel::LogPanel(AppController* controller, WorkspaceArea area, QWidget* paren
     more->setMenu(menu_);
 
     // 唯一所有权：导出/目录/清空/暂停/回到最新只在这里定义，两个实例复用同一实现。
-    export_ = new QAction("导出脱敏诊断（全部来源）…", this);
+    export_ = new QAction("导出诊断…", this);
     export_->setObjectName(tunnel ? "tunnelExportDiagnostics" : "exportDiagnostics");
     export_->setToolTip("导出控制器记录的全部来源（代理核心/隧道/应用/错误）最近日志；已脱敏，不含订阅配置或连接快照");
     auto* exportButton = new QToolButton;
@@ -102,11 +102,11 @@ LogPanel::LogPanel(AppController* controller, WorkspaceArea area, QWidget* paren
     exportButton->setToolButtonStyle(Qt::ToolButtonTextOnly);
     exportButton->setDefaultAction(export_);
     // 可见文案必须写明范围：导出的是控制器全部来源，不只是本页来源（P2 复核③）。
-    exportButton->setText("导出全部来源…");
+    exportButton->setText("导出诊断…");
     actions->addWidget(exportButton);
     connect(export_, &QAction::triggered, this, [this] {
-        const auto path = QFileDialog::getSaveFileName(this, "导出脱敏诊断（全部来源）",
-            QDir::homePath() + "/Mlash-diagnostics.json", "JSON (*.json)");
+        const auto path = QFileDialog::getSaveFileName(this, "导出全部来源的脱敏日志",
+            QDir::homePath() + "/Banapig-diagnostics.json", "JSON (*.json)");
         if (!path.isEmpty()) controller_->exportDiagnostics(path);
     });
 
@@ -115,6 +115,7 @@ LogPanel::LogPanel(AppController* controller, WorkspaceArea area, QWidget* paren
     view_->setObjectName(tunnel ? "tunnelLogView" : "logView");
     view_->setAccessibleName(tunnel ? QStringLiteral("隧道日志内容") : QStringLiteral("代理日志内容"));
     view_->setReadOnly(true);
+    view_->setProperty("readingSurface",true);
     view_->setLineWrapMode(QPlainTextEdit::NoWrap);
     view_->setMaximumBlockCount(2000);
     logLayout->addWidget(view_, 1);
@@ -134,7 +135,7 @@ LogPanel::LogPanel(AppController* controller, WorkspaceArea area, QWidget* paren
     connect(copyAction, &QAction::triggered, view_, &QPlainTextEdit::copy);
     clear_ = menu_->addAction("清空视图");
     clear_->setObjectName(tunnel ? "tunnelClearLogView" : "clearLogView");
-    clear_->setToolTip("只清除内存中的共享视图，不删除磁盘日志；未暂停时新日志继续出现");
+    clear_->setToolTip("只清除本页来源的内存日志，不影响另一来源或磁盘日志；未暂停时新日志继续出现");
     menu_->addSeparator();
     directory_ = menu_->addAction("日志目录");
     view_->setToolTip("仅日志页可见时接收日志；最多保留 2000 行。");
@@ -150,6 +151,14 @@ LogPanel::LogPanel(AppController* controller, WorkspaceArea area, QWidget* paren
     auto* placeholder = new QVBoxLayout(view_->viewport());
     placeholder->setContentsMargins(UiTheme::Spacing4, UiTheme::Spacing4, UiTheme::Spacing4, 0);
     placeholder->addWidget(empty_);
+    emptyAction_ = button("查看运行状态");
+    emptyAction_->setObjectName(tunnel ? "tunnelLogEmptyAction" : "logEmptyAction");
+    placeholder->addWidget(emptyAction_, 0, Qt::AlignLeft);
+    connect(emptyAction_, &QPushButton::clicked, this, [this] {
+        if (!search_->text().isEmpty() || filter_->currentData().toString() != "all") {
+            search_->clear(); filter_->setCurrentIndex(filter_->findData("all"));
+        } else emit runPageRequested();
+    });
     placeholder->addStretch();
     empty_->hide();
 
@@ -164,6 +173,7 @@ LogPanel::LogPanel(AppController* controller, WorkspaceArea area, QWidget* paren
     connect(follow_, &QPushButton::clicked, this, &LogPanel::followLatest);
 
     connect(view_->verticalScrollBar(), &QScrollBar::valueChanged, this, [this] { updateFollowVisibility(); });
+    connect(controller_, &AppController::stateChanged, this, &LogPanel::refresh);
     connect(search_, &QLineEdit::textChanged, this, &LogPanel::refresh);
     connect(filter_, &QComboBox::currentIndexChanged, this, [this] { refresh(); });
     connect(pause_, &QPushButton::toggled, this, [this](bool paused) {
@@ -176,7 +186,7 @@ LogPanel::LogPanel(AppController* controller, WorkspaceArea area, QWidget* paren
     connect(clear_, &QAction::triggered, this, [this] {
         cleared_ = true;
         pausedLines_.clear();
-        controller_->clearLogView();
+        controller_->clearLogView(area_ == WorkspaceArea::Tunnel ? "tunnel" : "proxy");
         refresh();
     });
 }
@@ -217,12 +227,16 @@ void LogPanel::applyStream() {
 
 void LogPanel::setActive(bool active) {
     active_ = active;
-    if (active_ && !controller_->diagnostics()->lines().isEmpty()) cleared_ = false;
+    if (active_) for (const auto& line:controller_->diagnostics()->lines())
+        if (matchesSource(line)) { cleared_=false; break; }
     applyStream();
     if (active_) refresh();
 }
 
 void LogPanel::refresh() {
+    export_->setEnabled(!controller_->state().busy && !controller_->state().exiting);
+    export_->setToolTip(controller_->state().exiting ? "正在退出" : controller_->state().busy ? "操作进行中" :
+        "导出全部来源的脱敏日志，不含配置或连接快照");
     const auto& all = paused_ ? pausedLines_ : controller_->diagnostics()->lines();
     QStringList filtered;
     for (const auto& line : all) if (matches(line)) filtered.append(line);
@@ -252,6 +266,7 @@ void LogPanel::appendLine(const QString& line) {
 
 void LogPanel::appendToView(const QString& line) {
     if (empty_) empty_->hide();
+    if (emptyAction_) emptyAction_->hide();
     displayed_.append(line);
     if (displayed_.size() > 2000) displayed_.removeFirst();
     auto* scroll = view_->verticalScrollBar();
@@ -299,18 +314,21 @@ void LogPanel::updateEmptyState() {
             // 「未连接」与「已连接但还没有事件」是两种结论，不能共用一句「还没有隧道日志」。
             const auto tunnel = controller_->tunnelLink();
             const bool connected = tunnel && tunnel->active();
-            title = connected ? "还没有隧道日志" : "隧道未连接";
+            title = "暂无日志";
             detail = connected ? "连接建立后这里记录 WireGuard 事件" : "连接隧道后这里记录 WireGuard 事件";
         } else if (!controller_->state().ready) {
-            title = "代理未就绪";
+            title = "暂无日志";
             detail = "启动内核后才会收到代理日志";
         } else {
-            title = "还没有日志";
+            title = "暂无日志";
             detail = "内核输出出现后这里会记录";
         }
     }
-    empty_->setText(anyMatch ? QString() : title + QChar(10) + detail);
+    empty_->setText(anyMatch ? QString() : title);
+    empty_->setToolTip(detail);
     empty_->setVisible(!anyMatch);
+    emptyAction_->setVisible(!anyMatch && filtered);
+    emptyAction_->setText(filtered ? "重置筛选" : "查看运行状态");
 }
 
 void LogPanel::updateFollowVisibility() {
@@ -344,4 +362,4 @@ void LogPanel::followLatest() {
     updateFollowVisibility();
 }
 
-} // namespace mlash
+} // namespace banapig

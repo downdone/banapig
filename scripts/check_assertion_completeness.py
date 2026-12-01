@@ -71,7 +71,7 @@ def run(root: Path) -> int:
 def self_test() -> int:
     import tempfile
 
-    root = Path(tempfile.mkdtemp(prefix="mlash-assert-"))
+    root = Path(tempfile.mkdtemp(prefix="banapig-assert-"))
     (root / "tests").mkdir()
     (root / "tests" / "Sample.cpp").write_text(
         "QCOMPARE(back.view, route.view);\nQCOMPARE(back.tab, route.tab);\n", encoding="utf-8")

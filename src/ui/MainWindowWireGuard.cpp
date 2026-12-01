@@ -38,7 +38,7 @@
 #include <QTimer>
 #include <QVBoxLayout>
 
-namespace mlash {
+namespace banapig {
 namespace {
 QStringList rows(const QJsonObject& value,const char* field) {
     QStringList text;
@@ -216,15 +216,16 @@ QWidget* MainWindow::tunnelPage() {
     redraw();
     connect(UiTheme::notifier(),&UiTheme::AppearanceNotifier::changed,icon,redraw);
     headerLine->addWidget(icon);
-    auto* identity=new QVBoxLayout;
+    auto* identity=new QHBoxLayout;
     identity->setSpacing(UiTheme::SpacingHairline);
     auto* title=new QLabel("分流隧道");
-    title->setObjectName("sectionTitle");
+    title->setObjectName("homeControlTitle");
     identity->addWidget(title);
     auto* status=new FieldValue;
     status->setProperty("secondary",true);
     status->setObjectName("workspaceTunnelStatus");
-    identity->addWidget(status);
+    status->setAlignment(Qt::AlignRight|Qt::AlignVCenter);
+    identity->addWidget(status,1);
     headerLine->addLayout(identity,1);
     auto* toggle=new WindowParts::ProxySwitch("");
     toggle->setObjectName("tunnelWorkspaceToggle");
@@ -271,16 +272,31 @@ QWidget* MainWindow::tunnelPage() {
         fields->addWidget(row);
         return value;
     };
-    auto* addresses=addField("隧道地址",UiIcons::Glyph::Globe,"workspaceTunnelAddresses");
+
     auto* routes=addField("分流网段",UiIcons::Glyph::Route,"workspaceTunnelPrefixes");
-    auto* observed=addField("系统路由",UiIcons::Glyph::Check,"workspaceTunnelObservedRoutes");
+
+
     controls->addWidget(tunnelControl_);
     layout->addWidget(panel);
+    auto* notice=textLabel();
+    notice->setObjectName("workspaceTunnelNotice");
+    notice->setProperty("cardState",true);
+    notice->hide();
+    layout->addWidget(notice);
 
     auto* heading=new QHBoxLayout;
     auto* peersTitle=new QLabel("Peer");
     peersTitle->setObjectName("sectionTitle");
-    heading->addWidget(peersTitle,1);
+    heading->addWidget(peersTitle);
+    auto* peerSummary=textLabel({},true);
+    peerSummary->setObjectName("workspaceTunnelPeerSummary");
+    heading->addWidget(peerSummary,1);
+    auto* inspectPeers=WindowParts::button("查看 Peer ›",WindowParts::ButtonTier::Quiet);
+    inspectPeers->setObjectName("workspaceTunnelInspectPeers");
+    heading->addWidget(inspectPeers);
+    connect(inspectPeers,&QPushButton::clicked,this,[this] {
+        navigate(Route{ViewIds::TunnelPeers,kNoCategory,HomeAnchor::Control,-1,WorkspaceArea::Tunnel});
+    });
     auto* detail = WindowParts::button("配置详情 ›", WindowParts::ButtonTier::Quiet);
     detail->setObjectName("workspaceTunnelProfileDetails");
     heading->addWidget(detail);
@@ -289,7 +305,7 @@ QWidget* MainWindow::tunnelPage() {
         if (!id.isEmpty()) showWireGuardProfile(id,route_.anchor==HomeAnchor::Nodes?1:0);
     });
     layout->addLayout(heading);
-    auto* list=new QTableWidget(0,4); list->setVerticalScrollMode(QAbstractItemView::ScrollPerPixel);
+    auto* list=new QTableWidget(0,4,body); list->setVerticalScrollMode(QAbstractItemView::ScrollPerPixel);
     list->setObjectName("workspaceTunnelPeers");
     list->setHorizontalHeaderLabels({"Peer","最近握手","接收","发送"});
     list->setEditTriggers(QAbstractItemView::NoEditTriggers);
@@ -301,15 +317,16 @@ QWidget* MainWindow::tunnelPage() {
     list->verticalHeader()->hide();
     for (int column=0;column<list->columnCount();++column)
         list->horizontalHeaderItem(column)->setTextAlignment(column<2?Qt::AlignLeft:Qt::AlignRight);
-    layout->addWidget(list);
+    list->hide();
     auto* peerDetails=textLabel({},true);
+    peerDetails->setParent(body);
     peerDetails->setObjectName("workspaceTunnelPeerDetails");
     peerDetails->hide();
-    layout->addWidget(peerDetails);
+
     const auto displayPeer=[this,list,peerDetails] {
         const int row=peerDetails->property("peerRow").isValid()?peerDetails->property("peerRow").toInt():-1;
         const auto* peer=row>=0?list->item(row,0):nullptr;
-        const bool visible=route_.view==ViewIds::Tunnel&&route_.anchor==HomeAnchor::Control&&peer;
+        const bool visible=route_.view==ViewIds::TunnelPeers&&peer;
         if (visible) {
             peerDetails->setText(QString("%1 · 本次接收 %2 · 发送 %3").arg(peer->text(),list->item(row,2)->text(),list->item(row,3)->text()));
         }
@@ -325,13 +342,14 @@ QWidget* MainWindow::tunnelPage() {
     });
     connect(this,&MainWindow::displayRouteChanged,body,displayPeer);
     auto* empty=textLabel("导入隧道配置后即可查看 Peer。",true);
+    empty->setParent(body);
     empty->setObjectName("workspaceTunnelEmpty");
-    layout->addWidget(empty);
+    empty->hide();
     layout->addStretch(1);
     tunnelScroll_=tabViewport(body);
     tunnelScroll_->setObjectName("workspaceTunnelPage");
 
-    const auto refresh=[this,status,toggle,action,detail,addresses,routes,observed,list,empty,displayPeer] {
+    const auto refresh=[this,status,toggle,action,detail,routes,list,empty,displayPeer,peerSummary,inspectPeers,peersTitle,notice] {
         const auto tunnelDetail=controller_->tunnelDetail();
         const auto& catalog=controller_->wireGuardProfiles();
         const auto id=tunnelDetail.profileId;
@@ -349,9 +367,18 @@ QWidget* MainWindow::tunnelPage() {
         const bool canUse=!state.busy&&!state.exiting&&!transitional;
         const bool canStart=canUse&&!state.readOnly&&blocked.isEmpty();
         const QString message=phase=="connecting"?"正在连接":phase=="disconnecting"?"正在清理":cleanup?"待清理":
-            active?"已连接":!error.isEmpty()?error:!blocked.isEmpty()?blocked:catalog.isEmpty()?"还没有隧道配置":"未连接";
-        status->setText(profile?profile->name+" · "+message:message);
-        status->setToolTip(status->text());
+            active?"分流已启用":!error.isEmpty()?error:!blocked.isEmpty()?blocked:catalog.isEmpty()?"还没有隧道配置":"未连接";
+        status->setText(profile?profile->name:QString());
+        status->setToolTip(message);
+        const bool needsAttention=transitional||cleanup||!error.isEmpty()||!blocked.isEmpty();
+        notice->setText(transitional?(phase=="connecting"?QString("正在连接"):QString("正在清理")):
+            cleanup?QString("待清理"):!error.isEmpty()?error:blocked);
+        const auto tone=transitional?QString("warning"):QString("error");
+        if (notice->property("tone").toString()!=tone) {
+            notice->setProperty("tone",tone); notice->style()->unpolish(notice); notice->style()->polish(notice);
+        }
+        notice->setVisible(needsAttention);
+
         toggle->setChecked(active);
         const bool standard=!cleanup&&!serviceIssue&&(active||(profile&&!review&&blocked.isEmpty()));
         toggle->setVisible(standard);
@@ -364,12 +391,22 @@ QWidget* MainWindow::tunnelPage() {
         detail->setVisible(profile);
 
         const bool candidate=profile&&!profile->active.isEmpty()&&profile->candidate!=profile->active;
-        addresses->setText(profile?scope(summary,"addresses")+QString(active&&!candidate?"":" · 配置值"):"—");
         routes->setText(active?scopeText(tunnelDetail.routes):profile?scope(summary,"routes")+" · 配置值":"—");
         const auto observedCount=tunnelDetail.routes.size();
-        observed->setText(active?QString("已回读 · %1 条").arg(observedCount):cleanup?"清理待确认":"未生效");
         const auto& peers=tunnelDetail.peers;
         const int count=active?int(peers.size()):summary.value("peer_count").toInt();
+        QDateTime latest;
+        if (active) for (const auto& peer:peers) {
+            const auto stamp=QDateTime::fromString(peer.lastHandshake,Qt::ISODate);
+            if (stamp.isValid()&&(!latest.isValid()||stamp>latest)) latest=stamp;
+        }
+        peerSummary->setText(QString("%1 个").arg(count)+(active
+            ?latest.isValid()?" · 最近握手 "+latest.toLocalTime().toString("MM-dd HH:mm:ss"):QString(" · 等待握手")
+            :QString(" · 未连接")));
+        peerSummary->setVisible(profile||active);
+        peersTitle->setVisible(profile||active);
+        inspectPeers->setVisible(profile||active);
+        inspectPeers->setEnabled(count>0||active);
         list->setRowCount(count);
         list->setVisible(count>0);
         list->setFixedHeight((list->horizontalHeader()->isHidden()?0:list->horizontalHeader()->sizeHint().height())+
@@ -393,7 +430,7 @@ QWidget* MainWindow::tunnelPage() {
         }
         empty->setText(catalog.isEmpty()?"导入隧道配置后即可查看 Peer。":
             profile?"暂无 Peer 数据。":"连接隧道或打开对应配置查看 Peer。");
-        empty->setVisible(count==0);
+        empty->hide();
         displayPeer();
     };
     connect(controller_,&AppController::wireGuardChanged,body,refresh);
@@ -452,7 +489,7 @@ void MainWindow::reviewWireGuardImport(const QString& path,QByteArray pasted,QDi
     dialog->setObjectName("wireGuardImportPreview");
     dialog->setWindowTitle("WireGuard 导入预览");
     if (sourceEditor) connect(sourceEditor,&QDialog::rejected,dialog,[dialog] { dialog->reject(); });
-    auto* layout=new QVBoxLayout(dialog); WindowParts::dialogInsets(layout); 
+    auto* layout=new QVBoxLayout(dialog); WindowParts::dialogInsets(layout);
     auto* identity=groupedFields(layout);
     const auto* target=tunnelProfile(*controller_,id);
     if (!id.isEmpty()&&!target) { dialog->deleteLater(); pasted.fill('\0'); return; }
@@ -571,7 +608,7 @@ void MainWindow::showWireGuardProfile(const QString& id,int tab) {
     dialog->setProperty("editorOwnsScrolling",true);
     dialog->setWindowTitle(name);
     auto* layout=new QVBoxLayout(dialog);
-    WindowParts::dialogInsets(layout); 
+    WindowParts::dialogInsets(layout);
     layout->setSpacing(UiTheme::InlineGap2);
     auto* header=WindowParts::panel();
     auto* headerLayout=new QVBoxLayout(header);

@@ -1,5 +1,6 @@
 #include "WindowUiFactories.h"
 #include "ProfileCardWidget.h"
+#include "SelectionAccent.h"
 #include "design/ShadowrocketStyle.h"
 #include "ProfileRowModel.h"
 #include "StatusShape.h"
@@ -16,21 +17,21 @@
 #include <QToolButton>
 #include <QVBoxLayout>
 
-namespace mlash {
+namespace banapig {
 namespace {
 constexpr int actionGap = 6;
 constexpr int actionPadding = 22;
 constexpr int toolSize = 30;
-constexpr int toolGap = 10;
-constexpr int markSize = 40;
-constexpr int markGap = 16;
+constexpr int toolGap = 8;
+constexpr int markSize = 28;
+constexpr int markGap = 12;
 constexpr int toolInset = 8;
 constexpr int identityInset = markSize+markGap;
 constexpr int metadataGap = 4;
 constexpr int stateInset = 6;
 constexpr int stateVerticalInset = 2;
 constexpr int stateGap = 3;
-const QString reviewUpdateLabel = QStringLiteral("查看更新…");
+const QString reviewUpdateLabel = QStringLiteral("查看变更…");
 
 QFont captionFont(bool emphasized = false) {
     auto font = UiTheme::rowCaptionFont(UiTheme::bodyFont());
@@ -104,7 +105,12 @@ int ProfileCardWidget::identityWidth(int width) const {
 }
 
 int ProfileCardWidget::minimumWidthForMetadata() const {
-    return qMax(source_->sizeHint().width(),time_->sizeHint().width())-identityWidth(0);
+    int required=0;
+    for (auto* label:{source_,time_,activeVersion_,candidateVersion_}) {
+        label->ensurePolished();
+        if (!label->isHidden()) required=qMax(required,label->sizeHint().width());
+    }
+    return required-identityWidth(0);
 }
 
 ProfileCardWidget::TextHeights ProfileCardWidget::textHeights(int width) const {
@@ -142,6 +148,7 @@ int ProfileCardWidget::fitText(int width) {
 
 ProfileCardWidget::ProfileCardWidget(QWidget* parent) : QFrame(parent) {
     setObjectName("profileCard");
+    UiTheme::applySurface(this,UiTheme::SurfaceRole::Card);
     setProperty("summaryCard",true);
     setAttribute(Qt::WA_StyledBackground);
     setAutoFillBackground(false);
@@ -163,6 +170,7 @@ ProfileCardWidget::ProfileCardWidget(QWidget* parent) : QFrame(parent) {
     identity->setSpacing(metadataGap);
     title_ = new ProfileCardText;
     title_->setObjectName("profileCardTitle");
+    UiTheme::applyTextRole(title_,UiTheme::TextRole::Section);
     title_->setProperty("summaryTitle",true);
     identity->addWidget(title_);
     metadata_ = new QWidget;
@@ -178,6 +186,9 @@ ProfileCardWidget::ProfileCardWidget(QWidget* parent) : QFrame(parent) {
         return tag;
     };
     source_=makeTag("profileCardSource");
+    activeVersion_=makeTag("profileCardActiveVersion");
+    activeVersion_->hide();
+    candidateVersion_=makeTag("profileCardCandidateVersion");
     time_=makeTag("profileCardTime");
     time_->setProperty("profileCardMetadataTag",false);
     identity->addWidget(metadata_);
@@ -203,7 +214,6 @@ ProfileCardWidget::ProfileCardWidget(QWidget* parent) : QFrame(parent) {
     refresh_ = tool("检查更新",Action::Refresh);
     menu_ = tool("配置操作",Action::Menu);
     layout->addLayout(header);
-    layout->addStretch(1);
 
     auto* footer = new QHBoxLayout;
     footer_ = footer;
@@ -276,11 +286,20 @@ void ProfileCardWidget::setProfile(const QModelIndex& index) {
     const bool tunnel = kind == "wireguard";
     setProperty("wireGuardCard",tunnel);
     title_->setText(index.data(Qt::DisplayRole).toString());
+    title_->setToolTip(QString("活动版本 %1\n候选版本 %2").arg(index.data(ProfileRowModel::ActiveVersion).toString(),index.data(ProfileRowModel::CandidateVersion).toString()));
     const auto source = index.data(ProfileRowModel::SourceLabel).toString();
     canRefresh_ = index.data(ProfileRowModel::CanRefresh).toBool();
+    refresh_->setVisible(canRefresh_);
+    const auto activeVersion=index.data(ProfileRowModel::ActiveVersion).toString();
+    const auto candidateVersion=index.data(ProfileRowModel::CandidateVersion).toString();
+    activeVersion_->setText(activeVersion.isEmpty()?QString("尚无活动版本"):QString("活动 %1").arg(activeVersion.left(12)));
+    activeVersion_->setToolTip("活动版本 "+activeVersion);
+    candidateVersion_->setText(QString("候选 %1").arg(candidateVersion.left(12)));
+    candidateVersion_->setToolTip("候选版本 "+candidateVersion);
+    candidateVersion_->hide();
     const auto timestamp=index.data(ProfileRowModel::UpdatedLabel).toString();
     source_->setText(tunnel?"WireGuard":index.data(ProfileRowModel::MixedEngines).toBool()
-        ?(remote?"代理订阅":"代理配置"):(remote?"订阅链接":"本地文件"));
+        ?(remote?"代理订阅":"代理配置"):(remote?"订阅":"本地"));
     source_->setToolTip(source);
     time_->setText(timestamp.isEmpty() ? QStringLiteral("尚未更新") : timestamp);
     const auto refreshHint = canRefresh_ ? QStringLiteral("检查更新") : QStringLiteral("此配置没有可刷新的来源");
@@ -302,7 +321,7 @@ void ProfileCardWidget::setProfile(const QModelIndex& index) {
             label->style()->polish(label);
         }
     };
-    if (running) setState(status_,tunnel?"隧道已连接":"运行中","success");
+    if (running) setState(status_,tunnel?"分流已启用":"运行中","success");
     else if (current) setState(status_,"已选配置","idle");
     else if (candidate && !failed) setState(status_,"待应用","warning");
     else if (failed) setState(status_,"更新失败","error");
@@ -321,7 +340,7 @@ void ProfileCardWidget::setProfile(const QModelIndex& index) {
 
 void ProfileCardWidget::updateAppearance() {
     using G = UiIcons::Glyph;
-    mark_->setPixmap(UiIcons::icon(property("wireGuardCard").toBool()?G::Link:G::Folder,UiTheme::Brand).pixmap(23,23));
+    mark_->setPixmap(UiIcons::tile(property("wireGuardCard").toBool()?G::Link:G::Globe).pixmap(design::ShadowrocketStyle::iconTileSize,design::ShadowrocketStyle::iconTileSize));
     statusMark_->setPixmap(StatusShape::pixmap(status_->property("tone").toString(),devicePixelRatioF()));
     updateMark_->setPixmap(StatusShape::pixmap(updateStatus_->property("tone").toString(),devicePixelRatioF()));
     int statusWidth=0;
@@ -341,6 +360,10 @@ void ProfileCardWidget::updateAppearance() {
                                       reviewUpdate_->fontMetrics().horizontalAdvance(reviewUpdate_->text())+actionPadding));
     arrangeFooter();
     fitText(width());
+}
+
+void ProfileCardWidget::paintEvent(QPaintEvent* event) {
+    QFrame::paintEvent(event);QPainter painter(this);paintSelectionAccent(painter,QRectF(rect()),property("selected").toBool());
 }
 
 void ProfileCardWidget::setSelected(bool selected) {

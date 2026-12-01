@@ -6,7 +6,7 @@
 #include <QHostAddress>
 #include <QUrl>
 #include <functional>
-namespace mlash {
+namespace banapig {
 class WebDavClient final:public QObject {
     Q_OBJECT
 public:

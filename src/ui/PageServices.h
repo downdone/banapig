@@ -9,7 +9,7 @@
 #include "Route.h"
 #include <QString>
 
-namespace mlash {
+namespace banapig {
 
 // 页面生命周期可用的宿主能力。页面对象据此实现"进入/离开时要发生什么"。
 class PageServices {
@@ -50,4 +50,4 @@ public:
     virtual QString selectedGroup() const = 0;
 };
 
-} // namespace mlash
+} // namespace banapig

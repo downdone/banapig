@@ -5,7 +5,7 @@
 #include <QJsonDocument>
 #include <QDateTime>
 
-namespace mlash {
+namespace banapig {
 namespace {
 bool validProxySnapshot(const QJsonObject& snapshot) {
     const auto flags = snapshot.value("flags");

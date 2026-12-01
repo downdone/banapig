@@ -2,7 +2,7 @@
 
 ## 根因与原则
 
-现有 CTest 多按历史功能文件和单个 QtTest 方法命名，`EngineTests.cpp` 还直接编译一个 UI 模型，绝大多数目标依赖完整 `mlash_ui`。这会让纯契约变化触发大型链接与慢测试，也让“单元通过”和“真实操作链通过”难以区分。重构不以迁移文件数量为目标；每个测试要对应一条可观察边界和失败方式。
+现有 CTest 多按历史功能文件和单个 QtTest 方法命名，`EngineTests.cpp` 还直接编译一个 UI 模型，绝大多数目标依赖完整 `banapig_ui`。这会让纯契约变化触发大型链接与慢测试，也让“单元通过”和“真实操作链通过”难以区分。重构不以迁移文件数量为目标；每个测试要对应一条可观察边界和失败方式。
 
 ## 测试层与夹具
 
@@ -18,7 +18,7 @@
 
 ## 这次垂直切片验收
 
-1. `domain_contract_tests` 只链接 `mlash_domain`、Qt Core/Test，覆盖 TUN 路由的有效/拒绝与测速目标 schema 拒绝；`largeNodeModelSorting` 从 `EngineTests` 移到只链接 Qt 和模型文件的 `ui_model_tests`，内核目标不再编译 UI 模型。
+1. `domain_contract_tests` 只链接 `banapig_domain`、Qt Core/Test，覆盖 TUN 路由的有效/拒绝与测速目标 schema 拒绝；`largeNodeModelSorting` 从 `EngineTests` 移到只链接 Qt 和模型文件的 `ui_model_tests`，内核目标不再编译 UI 模型。
 2. CTest 标签可查询 unit/integration/scenario/ui/system-gated；`scripts/test.ps1 -Layer unit` 只选 unit，和 `-TestRegex` 取交集。脚本将进程 TEMP/TMP 指向忽略的 `build/test-temp`，不依赖用户或沙盒的临时目录，并在退出时恢复环境变量。
 3. 原来的测试名与默认全量行为不变；`system_test_guard` 继续跳过，真实代理写入没有默认入口。
 4. 验证分层目标和一组 Controller/UI 回归；记录未重构的大型混合文件及时间预算。

@@ -12,7 +12,7 @@
 #include <QTabBar>
 #include <QTabWidget>
 #include <QVBoxLayout>
-namespace mlash {
+namespace banapig {
 namespace {
 // A form is a scrollable viewport; its contents must not become the dialog's
 // preferred height when asynchronous labels and values arrive.
@@ -25,7 +25,7 @@ public:
 };
 }
 YamlFormEditor::YamlFormEditor(QString kind,QPlainTextEdit* editor,QWidget* parent,QLineEdit* identity):QWidget(parent),kind_(std::move(kind)),identity_(identity),editor_(editor) {
-    setObjectName("yamlFormEditor"); auto* layout=new QVBoxLayout(this); layout->setContentsMargins(0,0,0,0); tabs_=new QTabWidget; tabs_->setObjectName("yamlFormTabs"); auto* scroll=new FormViewport; scroll->setWidgetResizable(true); scroll->setSizePolicy(QSizePolicy::Expanding,QSizePolicy::Ignored); scroll->setFrameShape(QFrame::NoFrame); formBody_=new QWidget; auto* form=new QFormLayout(formBody_); form_=form; form->setFieldGrowthPolicy(QFormLayout::AllNonFixedFieldsGrow); form->setRowWrapPolicy(QFormLayout::WrapLongRows); scroll->setWidget(formBody_);
+    setObjectName("yamlFormEditor"); UiTheme::applyTextRole(editor_,UiTheme::TextRole::Code); auto* layout=new QVBoxLayout(this); layout->setContentsMargins(0,0,0,0); tabs_=new QTabWidget; tabs_->setObjectName("yamlFormTabs"); auto* scroll=new FormViewport; scroll->setWidgetResizable(true); scroll->setSizePolicy(QSizePolicy::Expanding,QSizePolicy::Ignored); scroll->setFrameShape(QFrame::NoFrame); formBody_=new QWidget; UiTheme::applySurface(formBody_,UiTheme::SurfaceRole::Inset); auto* form=new QFormLayout(formBody_); form_=form; form->setFieldGrowthPolicy(QFormLayout::AllNonFixedFieldsGrow); form->setRowWrapPolicy(QFormLayout::WrapLongRows); scroll->setWidget(formBody_);
     for (const auto& field:yamlFields(kind_)) { if (field.key=="name"&&identity_) { if (!identity_->isReadOnly()) connect(identity_,&QLineEdit::textChanged,this,[this,field](const QString& value) { enqueue(field,value); }); continue; } QWidget* control=nullptr;
         if (field.kind=="list") { auto* text=new QPlainTextEdit; text->setProperty("formField",true);
     // 高度按 4 行 + 内距计算，字号变化时由 notifier 重算（M6）。

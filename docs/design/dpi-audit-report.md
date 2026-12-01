@@ -1,8 +1,8 @@
-# Mlash DPI 行为审计报告（字体 / 缩放 / 组件 DPI）
+# Banapig DPI 行为审计报告（字体 / 缩放 / 组件 DPI）
 
 | 项 | 值 |
 | --- | --- |
-| 仓库 / 分支 | `$MLASH_ROOT`，`feature/showroom-overhaul` |
+| 仓库 / 分支 | `$BANAPIG_ROOT`，`feature/showroom-overhaul` |
 | 审计基线 | HEAD `a82445d`（`fix: apply the review of the debt cleanup`，2026-11-26 14:07） |
 | 审计时间 | 2026-11-26 14:14–14:40（Asia/Shanghai） |
 | 方法 | 只读代码 + 运行已构建二进制 + `%TEMP%` 独立 Qt 探针；未改仓库文件、未构建仓库 |
@@ -11,7 +11,7 @@
 > **三个必须知道的前提**
 >
 > 1. **审计期间工作树被其他协作者并发修改。** `git status` 显示 6 个改动文件（`CMakeLists.txt`、`src/ui/BrandSignature.h`、`src/ui/UiTheme.cpp`、`src/ui/UiTheme.h`、`src/ui/design/ShadowrocketStyleSheet.cpp`、`tests/UiTests.cpp`）。本报告所有 `file:line` 一律以 `git show HEAD:` 的内容为准；工作树行号会漂移，请勿按工作树核对。
-> 2. **二进制比 HEAD 新**：`build/windows-mingw/bin/mlash_ui_tests.exe` 时间戳 14:23、`Mlash.exe` 14:20，由协作者在 HEAD 之后重建，因此运行证据对应「HEAD + 并行排版改动」。被测的 DPI 语义（Qt 层）不受影响，结论可复核。
+> 2. **二进制比 HEAD 新**：`build/windows-mingw/bin/banapig_ui_tests.exe` 时间戳 14:23、`Banapig.exe` 14:20，由协作者在 HEAD 之后重建，因此运行证据对应「HEAD + 并行排版改动」。被测的 DPI 语义（Qt 层）不受影响，结论可复核。
 > 3. 本文件加入后 `documentation_links` 门禁会报「not reachable from documentation navigation」——需要在 `docs/README.md` 增一行链接。本任务只允许新建报告文件，未越权修改导航；请由落地人补链接。
 
 ---
@@ -48,7 +48,7 @@
 
 ### 2.2 工具链
 
-Qt 6.10.2（`$MLASH_QT`），MinGW GCC 13.1（`$MLASH_MINGW`），CMake 构建目录 `build/windows-mingw`。
+Qt 6.10.2（`$BANAPIG_QT`），MinGW GCC 13.1（`$BANAPIG_MINGW`），CMake 构建目录 `build/windows-mingw`。
 字体：应用通过 `src/ui/UiTheme.cpp:14-34` 从 `fonts/NotoSansSC-Regular.ttf` 加载；系统族 `Microsoft YaHei UI`。**offline 探针与 native 探针的字体族解析不同**，故字体「绝对」高度只在同一平台内横比有意义（本报告比较的都是同一平台内的比例）。
 
 ### 2.3 探针与命令（可复现）
@@ -57,11 +57,11 @@ Qt 6.10.2（`$MLASH_QT`），MinGW GCC 13.1（`$MLASH_MINGW`），CMake 构建�
 
 ```powershell
 # 编译（不触碰仓库）
-& "$env:MLASH_MINGW\bin\g++.exe" -std=c++20 -O1 -o probe.exe probe.cpp `
-  -I"$env:MLASH_ROOT\src\ui" -I"$env:MLASH_QT\include" `
-  -I"$env:MLASH_QT\include\QtCore' -I"$env:MLASH_QT\include\QtGui' `
-  -I"$env:MLASH_QT\include\QtWidgets' `
-  -L"$env:MLASH_QT\lib" -lQt6Widgets -lQt6Gui -lQt6Core
+& "$env:BANAPIG_MINGW\bin\g++.exe" -std=c++20 -O1 -o probe.exe probe.cpp `
+  -I"$env:BANAPIG_ROOT\src\ui" -I"$env:BANAPIG_QT\include" `
+  -I"$env:BANAPIG_QT\include\QtCore' -I"$env:BANAPIG_QT\include\QtGui' `
+  -I"$env:BANAPIG_QT\include\QtWidgets' `
+  -L"$env:BANAPIG_QT\lib" -lQt6Widgets -lQt6Gui -lQt6Core
 
 # 4 档缩放（离屏，字体族一致，用于比例测量）
 $env:QT_QPA_PLATFORM='offscreen'
@@ -73,14 +73,14 @@ Remove-Item Env:QT_SCALE_FACTOR; $env:QT_QPA_PLATFORM='windows'; .\probe.exe mea
 
 # 现有 UI 用例在 DPR≠1 下跑（离屏夹具会读 QT_SCALE_FACTOR）
 $env:QT_QPA_PLATFORM='offscreen'; $env:QT_SCALE_FACTOR='1.5'
-$env:MLASH_UI_SCREENSHOTS="$env:TEMP\dpi_shots\s1.5"
-.\mlash_ui_tests.exe responsivePageGeometry
-.\mlash_ui_tests.exe fixedHeightsFollowTextScale
-.\mlash_ui_tests.exe interactiveTargetsMeetMinimum
-.\mlash_ui_tests.exe settingsRowsFitAtNarrowWidthAndLargeText
-.\mlash_ui_tests.exe refinedContextFitsAutomaticGroupsAndLargeText
-.\mlash_ui_tests.exe prototypeSystemPagesAndResponsiveInspector
-.\mlash_ui_tests.exe refinedTaskGeometryAndSemantics
+$env:BANAPIG_UI_SCREENSHOTS="$env:TEMP\dpi_shots\s1.5"
+.\banapig_ui_tests.exe responsivePageGeometry
+.\banapig_ui_tests.exe fixedHeightsFollowTextScale
+.\banapig_ui_tests.exe interactiveTargetsMeetMinimum
+.\banapig_ui_tests.exe settingsRowsFitAtNarrowWidthAndLargeText
+.\banapig_ui_tests.exe refinedContextFitsAutomaticGroupsAndLargeText
+.\banapig_ui_tests.exe prototypeSystemPagesAndResponsiveInspector
+.\banapig_ui_tests.exe refinedTaskGeometryAndSemantics
 ```
 
 ---
@@ -115,7 +115,7 @@ $env:MLASH_UI_SCREENSHOTS="$env:TEMP\dpi_shots\s1.5"
 | 13（title/dialog） | 17 / 13 | 17 / 16 | 17 / 20 | 17 / 26 |
 | 15（value） | 20 / 16 | 20 / 20 | 20 / 24 | 20 / 32 |
 
-- `QFontMetrics::horizontalAdvance("Mlash 字体探针 Ag 123")` 在 4 档 DPR 下**完全相同**：9/10.5/11.5/13/15 pt = 204/238/255/289/340 逻辑 px。
+- `QFontMetrics::horizontalAdvance("Banapig 字体探针 Ag 123")` 在 4 档 DPR 下**完全相同**：9/10.5/11.5/13/15 pt = 204/238/255/289/340 逻辑 px。
 - 原生复核（真实 150% 屏、真实字体）：10.5pt `logicalH=18, advance=152` 在 dpr 1.5、1.875、1.5(覆盖) 三种情形恒定；`inkH` 23 → 29（×1.26 ≈ 1.875/1.5）。
 - 125% 的 `inkH` 有一处 1.0→1.2 的跳变（9pt 的 8→10），是字形 hinting 的整像素取整，不是缩放假象（同一字号在 150%/200% 均回到 1.5×/2.0×）。
 
@@ -177,11 +177,11 @@ $env:MLASH_UI_SCREENSHOTS="$env:TEMP\dpi_shots\s1.5"
 
 | 资源 | 文件 | 像素 | 使用尺寸 | 源/目标比 @200% |
 | --- | --- | --- | --- | --- |
-| 品牌应用图标 | `docs/design/u32-assets/mlash-app-icon.png`（`brand.qrc`） | 256×256 | 16–64 px、侧栏 28 DIP | 256/56 ≈ 4.6× |
+| 品牌应用图标 | `docs/design/banapig-assets/banapig-icon-256.png`（`brand.qrc`） | 256×256 | 16–64 px、侧栏 28 DIP | 256/56 ≈ 4.6× |
 | 服务图标 | `resources/services/*.png`（12 个，`services.qrc`） | 96×96 | 24 DIP（`WebsiteTestsPage.cpp:98`） | 96/48 = 2.0× |
 | 国旗 | `resources/flags/*.png`（54 个，`flags.qrc`） | 72×72 | 24×18 DIP（`NodePresentation.cpp:96-103`） | 72/36 = 2.0× |
 | 托盘徽标底图 | `resources/tray/*.png` | 64×64 | 物理 16–64 | 1:1 |
-| 可执行文件图标 | `resources/mlash.ico` | **7 档：16/24/32/48/64/128/256** | Windows 自取 | 覆盖 100–250% |
+| 可执行文件图标 | `docs/design/banapig-assets/banapig-app-icon.ico` | **7 档：16/24/32/48/64/128/256** | Windows 自取 | 覆盖 100–250% |
 
 - 这些 PNG 都没有设置 `devicePixelRatio`、也没有 `@2x` 变体；但 `QIcon(QPixmap)` 的逻辑尺寸 = 像素尺寸，而应用只请求 ≤32 DIP，因此 150% 下是**下采样**（96→36、72→36、256→56），不会插值放大；**200% 下仍为 2.0×/4.6× 过采样**。
 - `NodePresentation.cpp:105-113` 的非国旗 fallback 用 96×72（=24×18 的 4×）单张位图，等效 4× 过采样，200% 下仍安全。
@@ -460,9 +460,9 @@ foreach(scale IN ITEMS 1.25 1.5 2)
   set_tests_properties(ui_components PROPERTIES
     ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QT_SCALE_FACTOR=${scale}" ...)
   add_test(NAME dpi_geometry_${scale}
-           COMMAND mlash_ui_tests.exe responsivePageGeometry)
+           COMMAND banapig_ui_tests.exe responsivePageGeometry)
   set_tests_properties(dpi_geometry_${scale} PROPERTIES TIMEOUT 120
-    ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QT_SCALE_FACTOR=${scale};MLASH_UI_SCREENSHOTS=${CMAKE_BINARY_DIR}/dpi-${scale}")
+    ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QT_SCALE_FACTOR=${scale};BANAPIG_UI_SCREENSHOTS=${CMAKE_BINARY_DIR}/dpi-${scale}")
 endforeach()
 ```
 
@@ -481,8 +481,8 @@ Windows 上的真实 150% 屏（platform-gated，不进默认 CI）：
 
 ```powershell
 $env:QT_QPA_PLATFORM='windows'   # 本机 DISPLAY1=150%，无需 QT_SCALE_FACTOR
-$env:MLASH_UI_SCREENSHOTS="$env:TEMP\dpi-native-150"
-.\mlash_ui_tests.exe responsivePageGeometry
+$env:BANAPIG_UI_SCREENSHOTS="$env:TEMP\dpi-native-150"
+.\banapig_ui_tests.exe responsivePageGeometry
 ```
 
 ### 5.2 新增断言（4 条，直接可写进 `tests/UiTests.cpp`）
@@ -491,7 +491,7 @@ $env:MLASH_UI_SCREENSHOTS="$env:TEMP\dpi-native-150"
 // 1) 逻辑值不变，物理像素 = 逻辑 × dpr（自校准，不依赖具体字体族）
 const qreal dpr = qApp->devicePixelRatio();
 QFont f = qApp->font(); f.setPointSizeF(10.5);
-QLabel label; label.setFont(f); label.setText(QStringLiteral("Mlash 字体探针 Ag 123"));
+QLabel label; label.setFont(f); label.setText(QStringLiteral("Banapig 字体探针 Ag 123"));
 label.resize(400, 60);
 const QImage shot = label.grab().toImage();
 QCOMPARE(shot.devicePixelRatio(), dpr);
@@ -531,14 +531,14 @@ foreach ($s in '1.25','1.5','2') {
   $env:QT_SCALE_FACTOR=$s
   foreach ($c in 'responsivePageGeometry','fixedHeightsFollowTextScale',
                  'interactiveTargetsMeetMinimum','settingsRowsFitAtNarrowWidthAndLargeText') {
-    & .\mlash_ui_tests.exe $c -o "$env:TEMP\dpi-$s-$c.xml,xml"
+    & .\banapig_ui_tests.exe $c -o "$env:TEMP\dpi-$s-$c.xml,xml"
   }
 }
 
 # 2) 真实 150% 屏（无 QT_SCALE_FACTOR，dpr 天然 1.5）
 $env:QT_QPA_PLATFORM='windows'
 Remove-Item En<local-path>
-& .\mlash_ui_tests.exe responsivePageGeometry
+& .\banapig_ui_tests.exe responsivePageGeometry
 
 # 3) 探针复核（图标档位 / 描边覆盖率 / 字体比例）
 & "$env:TEMP\dpi_probe\probe.exe" measure

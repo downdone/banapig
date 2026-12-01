@@ -1,7 +1,7 @@
 #include "FeedbackSync.h"
 #include "ViewIds.h"
 
-namespace mlash {
+namespace banapig {
 
 // 归属表就是 ADR 0046 的「反馈路由」一行一条。没列出的（Unspecified 与跨页任务）
 // 走状态栏「最近操作」段。
@@ -24,6 +24,7 @@ FeedbackTarget feedbackTarget(OperationId id) {
         return {FeedbackTarget::PageHint, 0};
     case OperationId::ConnectionClose:
     case OperationId::ConnectionCloseAll:
+    case OperationId::ConnectionViewSave:
         return {FeedbackTarget::PageHint, 4};
     case OperationId::SettingsApply:
         return {FeedbackTarget::PageHint, 6};
@@ -72,4 +73,4 @@ QString feedbackTone(bool ok) {
     return ok ? QStringLiteral("success") : QStringLiteral("error");
 }
 
-} // namespace mlash
+} // namespace banapig

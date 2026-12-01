@@ -16,7 +16,7 @@
 #include <algorithm>
 #include <tuple>
 
-namespace mlash {
+namespace banapig {
 using namespace WindowParts;
 namespace {
 void syncHomeChoices(QComboBox* combo, const QJsonArray& choices) {
@@ -105,7 +105,7 @@ QWidget* MainWindow::homePage() {
     connect(UiTheme::notifier(),&UiTheme::AppearanceNotifier::changed,routeIcon,[routeIcon] { routeIcon->setPixmap(UiIcons::icon(UiIcons::Glyph::Route,UiTheme::Brand).pixmap(design::ShadowrocketStyle::icons.large,design::ShadowrocketStyle::icons.large)); });
     homeRouteRow_->setToolTip("控制代理请求的分流行为");
     routeLayout->addWidget(routeTitle, 1, Qt::AlignVCenter);
-    homeRouteValue_ = new ElidedLabel; homeRouteValue_->setObjectName("homeControlValue"); homeRouteValue_->setTextFormat(Qt::PlainText); homeRouteValue_->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred); routeLayout->addWidget(homeRouteValue_, 0, Qt::AlignVCenter);
+    homeRouteValue_ = new ElidedLabel; homeRouteValue_->setObjectName("homeControlValue"); homeRouteValue_->setTextFormat(Qt::PlainText); homeRouteValue_->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Preferred); routeLayout->addWidget(homeRouteValue_, 0, Qt::AlignVCenter);
     auto* routeChevron = new QLabel("›"); routeChevron->setObjectName("homeControlChevron"); routeChevron->setTextFormat(Qt::PlainText); routeLayout->addWidget(routeChevron, 0, Qt::AlignVCenter);
     // 每次打开从观察状态重建；菜单是临时对象，避免嵌套事件循环。
     connect(homeRouteRow_, &QPushButton::clicked, this, [this] {
@@ -156,7 +156,7 @@ QWidget* MainWindow::homePage() {
         connectivityRow->setFixedHeight(height);
     };
     // 诊断开关：跳过首次文本度量（行高沿用 token），用于量化其成本。
-    if (qEnvironmentVariableIntValue("MLASH_STAGE_SKIP_ROW_HINT") == 0) syncControlRowHeight();
+    if (qEnvironmentVariableIntValue("BANAPIG_STAGE_SKIP_ROW_HINT") == 0) syncControlRowHeight();
     connect(UiTheme::notifier(),&UiTheme::AppearanceNotifier::changed,currentRow,syncControlRowHeight);
     fields->addWidget(connectivityRow);
     auto* tunnelCard=panel();
@@ -182,7 +182,7 @@ QWidget* MainWindow::homePage() {
         connect(UiTheme::notifier(),&UiTheme::AppearanceNotifier::changed,icon,updateIcon);
         line->addWidget(icon);
         auto* title=new QLabel(name);
-        title->setObjectName("sectionTitle");
+        title->setObjectName("homeControlTitle");
         line->addWidget(title,1);
         auto* action = WindowParts::button(QString()); action->setAccessibleName(QStringLiteral("空态操作"));
         action->setProperty("engineAction",true);
@@ -251,13 +251,15 @@ QWidget* MainWindow::homePage() {
         const QString localStatus=starting?"正在启动":stopping?"正在停止":state.tunObserved?"TUN 正在接管":
             state.ready?"运行中":failed?"启动或运行失败":requiresTun?"通过系统接管启动":"未启动";
         // 状态单独一行：只显示一行文本，开关/启动/停止过程中行高不变。
-        QString localDetails=localStatus;
-        if (state.ready&&!state.tunObserved&&!starting&&!stopping)
-            localDetails+=QString(" · 127.0.0.1:%1").arg(controller_->settings().mixedPort);
+        const auto links = controller_->linkStates();
+        const auto* proxyLink = findLink(links, LinkKind::Proxy);
+        QString localDetails = localStatus + " · " + listenerText(proxyLink);
+        if (proxyLink && proxyLink->owns(OwnsLocalPort))
+            localDetails+=QString(" · 127.0.0.1:%1").arg(proxyLink->listenerPort);
         localStatusLabel->setText(localDetails);
         localStatusLabel->setToolTip(localDetails);
         localStatusLabel->setAccessibleDescription(localDetails);
-        localStatusLabel->setVisible(!localDetails.isEmpty());
+        localStatusLabel->hide();
         localAction->setText(state.ready?"停止":state.activeProfile.isEmpty()?
             profileSetupCopy(!controller_->profiles().isEmpty()).action:failed?"重试启动":"启动");
         localAction->setEnabled(!state.busy&&!state.exiting&&!state.readOnly&&!starting&&!stopping&&
@@ -339,7 +341,7 @@ void MainWindow::updateHome() {
         localProxyDivider_->setVisible(scoped||dual);
         proxyRunFields_->findChild<QWidget*>("legacyTakeoverControls")->setVisible(!scoped);
         if (auto* toggle=localProxyHome_->findChild<QCheckBox*>("proxyWorkspaceToggle")) toggle->setVisible(scoped&&hasActive);
-        if (auto* button=localProxyHome_->findChild<QPushButton*>("mihomoLocalHomeToggle")) button->setVisible(!scoped||!hasActive);
+        if (auto* button=localProxyHome_->findChild<QPushButton*>("mihomoLocalHomeToggle")) button->setVisible(!scoped||(!hasActive&&dual));
     }
     if (auto* empty=findChild<QWidget*>("prototypeHomeEmpty")) {
         const bool noProfiles=controller_->profiles().isEmpty();
@@ -371,7 +373,8 @@ void MainWindow::updateHome() {
         tool->setToolTip(tool->accessibleName());
     }
     // 控制区第 2 行：当前路由方式。
-    if (homeRouteValue_) homeRouteValue_->setText(current.mode=="global"?"全局模式":current.mode=="direct"?"直连模式":"规则模式");
+    if (homeRouteValue_) homeRouteValue_->setText(current.mode.isEmpty()?"当前模式待确认":current.mode=="global"?"全局模式":current.mode=="direct"?"直连模式":"规则模式");
+    homeRouteValue_->setToolTip(current.mode.isEmpty()?"上次观测："+current.lastObservedMode:QString());
     homeRouteRow_->setEnabled(hasActive && current.ready && !current.busy && !current.exiting && !current.readOnly);
     // 测试结果和进度留在下方成员列表，控制行只提供启动/停止动作。
     if (homeConnectivityButton_) {

@@ -16,7 +16,7 @@
 #include <array>
 #include <limits>
 
-namespace mlash {
+namespace banapig {
 
 // 账本的链路维度：只区分两条被计量的链路，不携带来源语义。
 enum class TrafficLink : quint8 { Proxy = 0, Tunnel = 1 };
@@ -89,4 +89,4 @@ private:
     QString parseError_;
 };
 
-} // namespace mlash
+} // namespace banapig

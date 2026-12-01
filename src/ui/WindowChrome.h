@@ -4,7 +4,7 @@
 #include "UiIcons.h"
 #include <QtWidgets>
 
-namespace mlash::WindowParts {
+namespace banapig::WindowParts {
 enum class NavKind { Home, Config, Data, Settings };
 inline constexpr int ActiveNavigationRole = Qt::UserRole + 1;
 // 分区归属按视图常量判断（ViewIds.h）。数据页的四个页签共用同一个视图，因此都归「数据」。

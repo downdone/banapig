@@ -4,7 +4,7 @@
 >
 > 分工：UI 深度判据只在 UI 方法里维护，本文 §3.1 只给索引、不复制正文；其余六域由本文维护。判据冲突时，UI 域以 UI 方法为准、非 UI 域以本文为准，并在同一次改动里同步两边。
 >
-> Mlash（Qt 6 Widgets 桌面应用，分支 `feature/showroom-overhaul`）只作案例。**文中每个数字都标注出处文件；核不实的标注"未验证"或直接删除，不写"大概""约莫"。** 出处汇总与未验证项见 §8。
+> Banapig（Qt 6 Widgets 桌面应用，分支 `feature/showroom-overhaul`）只作案例。**文中每个数字都标注出处文件；核不实的标注"未验证"或直接删除，不写"大概""约莫"。** 出处汇总与未验证项见 §8。
 
 ## 1. 总则（6 条）
 
@@ -71,16 +71,16 @@
 **示例（本项目在 Windows/mingw 下的跑法；换项目替换路径、环境变量与夹具名）**：
 
 ```text
-夹具（构建目标名即权威名）  mlash_perf_tests（CTest perf_harness，默认跳过）
-                           mlash_perf_gui_tests（CTest perf_gui，offscreen 渲染真窗）
-复跑（单场景）             MLASH_PERF_SECONDS=<秒> MLASH_PERF_NODES=<节点数> \
-                           MLASH_PERF_OUT=<out.json> \
-                           build/windows-mingw/bin/mlash_perf_tests.exe measureIdleFootprint
-GUI 场景                   MLASH_PERF_GUI_SECONDS=<秒> build/windows-mingw/bin/mlash_perf_gui_tests.exe measureGuiFootprint
-分阶段资源打点             MLASH_STAGE_PROBE=1 MLASH_STAGE_ICONS=1 build/windows-mingw/bin/mlash_perf_gui_tests.exe measureGuiFootprint
+夹具（构建目标名即权威名）  banapig_perf_tests（CTest perf_harness，默认跳过）
+                           banapig_perf_gui_tests（CTest perf_gui，offscreen 渲染真窗）
+复跑（单场景）             BANAPIG_PERF_SECONDS=<秒> BANAPIG_PERF_NODES=<节点数> \
+                           BANAPIG_PERF_OUT=<out.json> \
+                           build/windows-mingw/bin/banapig_perf_tests.exe measureIdleFootprint
+GUI 场景                   BANAPIG_PERF_GUI_SECONDS=<秒> build/windows-mingw/bin/banapig_perf_gui_tests.exe measureGuiFootprint
+分阶段资源打点             BANAPIG_STAGE_PROBE=1 BANAPIG_STAGE_ICONS=1 build/windows-mingw/bin/banapig_perf_gui_tests.exe measureGuiFootprint
 ```
 
-说明：① 出处 `../design/performance-baseline-report.md` §四 的复跑示例把夹具写成 `mlash_perf_harness.exe`，与构建目标不符，**以构建目标 / CTest 名为准**；② 发布口径脚本示例名为 `scripts/qualification_summary.py`、`scripts/release_gate.py`，阈值与人工项清单见 `performance-audit-plan.md` §三/§七；③ 静态反模式扫描脚本在本项目**尚未落地**（`scripts/check_perf_antipatterns.py` 不存在），不得引用其结果。
+说明：① 出处 `../design/performance-baseline-report.md` §四 的复跑示例把夹具写成 `banapig_perf_harness.exe`，与构建目标不符，**以构建目标 / CTest 名为准**；② 发布口径脚本示例名为 `scripts/qualification_summary.py`、`scripts/release_gate.py`，阈值与人工项清单见 `performance-audit-plan.md` §三/§七；③ 静态反模式扫描脚本在本项目**尚未落地**（`scripts/check_perf_antipatterns.py` 不存在），不得引用其结果。
 
 - **典型失效模式**：
 
@@ -142,7 +142,7 @@ GUI 场景                   MLASH_PERF_GUI_SECONDS=<秒> build/windows-mingw/bi
   - 关断实验：同一夹具上分阶段打点，再逐项关闭（字体 / QSS / `QProxyStyle`），记录每次关断后的建窗耗时中位数。口径 = 建窗耗时中位数；范围 = 启动装配函数与全局样式/代理样式实现文件（`../design/lazy-construction-and-light-mode.md` §一 关断表）。**唯一口径**：叠加总成本 ≈700 ms，拆分为字体 ≈600 / QSS ≈190 / `QProxyStyle` ≈250；单独 QSS 的 ≈516 ms 来自另一夹具，不作为口径。
   - 改前/改后两次真实输出：同一提交范围、同一预设与机器，记录命令、采样次数与中位数（`../engineering.md` 原则 3）。
   - 资源增量：对每个页面在构造前后各取一次私有内存/工作集，差值即该页增量。口径 = 单页增量；范围 = 逐页构造路径（`../design/performance-baseline-report.md` §一之六 逐页表）。
-  - 示例命令（本项目）：`MLASH_STAGE_PROBE=1 MLASH_STAGE_ICONS=1 build/windows-mingw/bin/mlash_perf_gui_tests measureGuiFootprint`（`../verification-report.md` 图标缓存节）。
+  - 示例命令（本项目）：`BANAPIG_STAGE_PROBE=1 BANAPIG_STAGE_ICONS=1 build/windows-mingw/bin/banapig_perf_gui_tests measureGuiFootprint`（`../verification-report.md` 图标缓存节）。
 - **典型失效模式**：
 
 | 现象 | 根因 | 检查 | 修法 |
@@ -166,7 +166,7 @@ GUI 场景                   MLASH_PERF_GUI_SECONDS=<秒> build/windows-mingw/bi
 - **本仓边界事实（示例；换项目按同一组问题重写：存哪 / 谁能读 / 怎么脱敏 / 失败怎么降级 / 谁检查）**：
   - `state.dat`（设置 + 完整索引）与 `state.last-good.dat` 走 DPAPI，恢复记录 `recovery/proxy-journal.dat` 同样 DPAPI；DPAPI 绑定**当前 Windows 用户**，因此"portable"只指程序可解压运行，用户数据不能跨账户直接搬（`../architecture.md` 存储节；ADR [0002](../adr/0002-atomic-state-and-provider-snapshots.md)）。
   - 源 URL 与认证信息在索引中 DPAPI 加密；日志过滤 URL query/用户信息和已知节点机密；诊断导出由 worker **再次脱敏**并原子写 JSON，不读取原始 YAML/来源索引/连接快照（`../architecture.md` 日志节）。
-  - 内核运行配置**可能仍需含明文控制 Secret**，只能靠权限隔离降低暴露面（`../Mlash_Codex_Design_Spec_v2.0.md` 端口与机密节）；配置预览在 worker 读取/脱敏、上限 512 Ki 字符、不编辑不记录原文（`../architecture.md`）。
+  - 内核运行配置**可能仍需含明文控制 Secret**，只能靠权限隔离降低暴露面（`../Banapig_Codex_Design_Spec_v2.0.md` 端口与机密节）；配置预览在 worker 读取/脱敏、上限 512 Ki 字符、不编辑不记录原文（`../architecture.md`）。
   - TUN 是独立 LocalSystem SCM 服务：GUI 保持普通用户权限；服务只执行固定哈希的随包内核、不接收任意程序或命令行；IPC 限定帧大小/时间、拒绝远程连接、客户端核对服务 PID、服务核对客户端 SID；`TunApiGate` 只开放实际使用的查询与关闭端点（ADR [0036](../adr/0036-windows-tun-service.md)）。
   - 备份不得上传明文：WebDAV 目录/账户/密码只存本机 DPAPI 索引；归档 64 MiB 有界；HTTPS 严格验证、默认拒绝私有地址（ADR [0034](../adr/0034-encrypted-webdav-snapshots.md)）。
 - **度量手段与检查项（命令形态）**：
@@ -207,7 +207,7 @@ GUI 场景                   MLASH_PERF_GUI_SECONDS=<秒> build/windows-mingw/bi
 | 门禁天天绿，但存量全是违例 | 基线只记录、不收敛；无 owner/到期/复查 | 抽查 3 条基线是否真违规；每条是否有 owner 与到期 | 只冻结存量且只减不增；新增债不得进基线；每批顺带清理 1–2 条 |
 | 假条目进基线 | 用正则/裸替换代替词法分析，`#include`、注释、字符串被当代码 | 对历史缺陷复现：注入 `#include`、前缀 token、注释里的调用 | 先剥离注释/字符串/预处理行再匹配；假条目立即删除并重写基线 |
 | 白名单退化为永久豁免 | 没有理由、没有存在性校验 | `--self-test` 检查白名单条目对应的文件/控件是否还在 | 每条写理由 + 复查条件；删除对象即删条目 |
-| 刷新基线掩盖债务 | "先刷新让它绿" | 刷新是否写"旧值→新值 + 理由"，且理由是"功能增长"或"债务掩盖"二选一 | 先证明是功能增长再刷新；刷新记录进提交信息。Mlash 全量曾三次唯一失败为 `architecture_metrics` 基线漂移，均按实际值刷新后通过（同文各轮全量记录） |
+| 刷新基线掩盖债务 | "先刷新让它绿" | 刷新是否写"旧值→新值 + 理由"，且理由是"功能增长"或"债务掩盖"二选一 | 先证明是功能增长再刷新；刷新记录进提交信息。Banapig 全量曾三次唯一失败为 `architecture_metrics` 基线漂移，均按实际值刷新后通过（同文各轮全量记录） |
 | 快照指标与债务指标混写 | 指标分类没定，数字一涨就误判为债务 | 指标分类表 + 基线键集合与指标集合一致性检查 | 正常接线会增长的量标"快照、要求相等"；真正债务只许下降 |
 | 长期例外没有到期条件 | 例外只写"已接受" | 例外登记表是否含 owner、理由、复查触发条件 | 光学补偿 3 处、设置页两级滚动、`MainWindowWireGuard.cpp` 未拆都登记为长期例外并写明触发条件 |
 
@@ -276,7 +276,7 @@ GUI 场景                   MLASH_PERF_GUI_SECONDS=<秒> build/windows-mingw/bi
 
 **判定只允许三种**：确认 / 修正（数字或严重度）/ 推翻。不存在"存疑但通过"；不能判定的进"未验证项"（缺什么证据、如何补、责任与何时）。
 
-**被推翻的判断 append-only**：记录原判断、原证据、推翻依据（机制/实验/重算）、新结论、出处；只追加不删改，让后人不必重复踩坑（UI 方法 §12；模板见 [`ui-method-kit/templates/audit-report-template.md`](ui-method-kit/templates/audit-report-template.md)）。Mlash 一次 UI 审计有 7 条被推翻，包括 7 档 DPR、"14×14 复选框"、19 条死选择器→21+4+1、间距比例口径不可复现（`../design/ui-detail-audit.md` §四）。
+**被推翻的判断 append-only**：记录原判断、原证据、推翻依据（机制/实验/重算）、新结论、出处；只追加不删改，让后人不必重复踩坑（UI 方法 §12；模板见 [`ui-method-kit/templates/audit-report-template.md`](ui-method-kit/templates/audit-report-template.md)）。Banapig 一次 UI 审计有 7 条被推翻，包括 7 档 DPR、"14×14 复选框"、19 条死选择器→21+4+1、间距比例口径不可复现（`../design/ui-detail-audit.md` §四）。
 
 **输出格式（判定表 + 必改项 + 一句话结论）**：
 
@@ -338,10 +338,10 @@ add_test(NAME document_privacy_self_test      COMMAND python scripts/check_docum
 
 UI 域沿用 UI 方法 §14 的 6 组变量（在 [`ui-method-kit/ADAPTING.md`](ui-method-kit/ADAPTING.md) 中展开为 8 项：token 声明处、扫描目录、基线路径、门禁注册、阈值来源、语言/字号单位、例外白名单、状态容器清单）。**非 UI 域另需 5 个变量**：
 
-| # | 变量 | Mlash 取值（仅参考） | 如何确定 |
+| # | 变量 | Banapig 取值（仅参考） | 如何确定 |
 |---|---|---|---|
 | 1 | **审计域清单与风险排序** | 七个域全上（UI/性能/架构/可优化/安全/债务/缺陷） | 按"有没有可被违反的契约 + 有没有可观测证据"筛；没有提权/网络/机密的产品可以删安全域的提权子项，但**必须写明"不适用"而不是静默略过**。 |
-| 2 | **性能口径与夹具** | `mlash_perf_tests` / `mlash_perf_gui_tests`；offscreen 与真窗分列；阈值在 `release_gate.py` | 先固定"哪个夹具算什么"，再定阈值；自动与人工边界写死（`performance-audit-plan.md` §一/§七）；探针自身开销上限先测。 |
+| 2 | **性能口径与夹具** | `banapig_perf_tests` / `banapig_perf_gui_tests`；offscreen 与真窗分列；阈值在 `release_gate.py` | 先固定"哪个夹具算什么"，再定阈值；自动与人工边界写死（`performance-audit-plan.md` §一/§七）；探针自身开销上限先测。 |
 | 3 | **结构度量与债务容器** | `measure-architecture.py` + `architecture_matrix.py`；基线 `tests/*_baseline.txt`、`tests/*_allowlist.txt` | 分层目录与允许依赖方向各恰好一处声明；基线放入库测试目录、CI 只读；冻结只在门禁首次上线时做一次。 |
 | 4 | **证据通道与可得性** | 单元/定向 → 全量 → 包内冒烟 → 原生人工 → 发布资格 | 逐级问"这一级在这台机器上跑得起来吗"；跑不起来就登记未验并写补证条件（真机/VM/录屏），不得用低一级顶替。 |
 | 5 | **安全边界清单** | 机密：DPAPI 状态、订阅 URL/token、原始 YAML、备份密码；提权：TUN 服务；出口：日志与诊断导出 | 从产品规格与 ADR 取唯一来源，逐项写"存哪/谁能读/怎么脱敏/失败怎么降级/谁检查"；没有出处的"安全"不进清单。 |
@@ -366,7 +366,7 @@ UI 域沿用 UI 方法 §14 的 6 组变量（在 [`ui-method-kit/ADAPTING.md`](
 | 越层 include（矩阵口径，数量以脚本输出为准）；历史基线快照：UI 直接 include 下层具体头 16 行（仅 `.cpp`、15 文件）/含头 20 行、18 文件，单文件 >600 行 3 个 | `../design/architecture-optimization-program.md` §2 R2、§3.2 基线表 |
 | `ui_lower_includes`（以脚本输出为准，当时 12）；界面直读 18→0（靠 `TunnelDetail`）；`AppState.links` 快照删除改实时计算；`MainWindowProfiles.cpp` 1049→555/231/325；`MainWindowWireGuard.cpp` 791 行保留为长期例外；债务 vs 快照指标分类；架构度量基线漂移 3 次 | `../verification-report.md` 对应小节 |
 | DPAPI `state.dat`/`state.last-good.dat`/恢复日志；绑定当前 Windows 用户；日志过滤 URL query/用户信息/已知节点机密；诊断导出 worker 二次脱敏；明文/密文各 ≤8 MiB | `../architecture.md` 存储/日志节 |
-| 运行配置可能含明文控制 Secret、需权限隔离；订阅 URL 的 query token 必须脱敏 | `../Mlash_Codex_Design_Spec_v2.0.md` 端口与机密节/日志节 |
+| 运行配置可能含明文控制 Secret、需权限隔离；订阅 URL 的 query token 必须脱敏 | `../Banapig_Codex_Design_Spec_v2.0.md` 端口与机密节/日志节 |
 | A24 隐私 = 索引加密 + URL/password 脱敏测试，真实源审计待验收 | `../requirements-traceability.md` A24 行 |
 | TUN LocalSystem 服务、固定哈希内核、SID/PID 校验、帧与端点限制；备份不传明文、64 MiB 有界 | ADR [0036](../adr/0036-windows-tun-service.md)、ADR [0034](../adr/0034-encrypted-webdav-snapshots.md) |
 | 五档验证、VP5/VP6；阶段 5 三值判定、反向注入四类、禁止改仓库/构建/完整 ctest | `delivery-principles.md` VP5/VP6；`../design/delivery-review-plan.md` §一/阶段 2/阶段 5 |
@@ -389,4 +389,4 @@ UI 域沿用 UI 方法 §14 的 6 组变量（在 [`ui-method-kit/ADAPTING.md`](
 | 日期 | 文件 | 变更 | 复核 |
 |---|---|---|---|
 | 2026-11-26 | `audit-method.md` | 首版：总则 6 条、五阶段、七域、证据分级、复核方法、套件打包、移植变量、出处表与未验证项 | 待独立复核 |
-| 2026-11-26 | `audit-method.md` | 按独立复核修订：门禁形态改为"四项通用要求 + 示例映射"并去掉行号依赖；性能跑法标为 Windows/mingw 示例并统一夹具名（`mlash_perf_tests` / `mlash_perf_gui_tests`）；安全域本仓专名就近标"示例"；QSS 统一为叠加 ≈700 ms 唯一口径、间距口径改正并声明唯一 owner；删除会漂移的计数；§3.4 补齐度量三要素 | 独立复核（需修订 → 已修） |
+| 2026-11-26 | `audit-method.md` | 按独立复核修订：门禁形态改为"四项通用要求 + 示例映射"并去掉行号依赖；性能跑法标为 Windows/mingw 示例并统一夹具名（`banapig_perf_tests` / `banapig_perf_gui_tests`）；安全域本仓专名就近标"示例"；QSS 统一为叠加 ≈700 ms 唯一口径、间距口径改正并声明唯一 owner；删除会漂移的计数；§3.4 补齐度量三要素 | 独立复核（需修订 → 已修） |

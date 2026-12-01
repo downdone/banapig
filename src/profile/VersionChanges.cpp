@@ -9,7 +9,7 @@
 #include <QSet>
 #include <yaml-cpp/yaml.h>
 #include <stdexcept>
-namespace mlash {
+namespace banapig {
 namespace {
 struct Budget { int nodes=0; qsizetype bytes=0; };
 void digest(const YAML::Node& node,QCryptographicHash& hash,Budget& budget,int depth=0) {

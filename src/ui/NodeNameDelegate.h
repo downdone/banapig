@@ -3,7 +3,7 @@
 #include "UiTheme.h"
 #include <QtWidgets>
 
-namespace mlash::WindowParts {
+namespace banapig::WindowParts {
 inline QRect nodeDelayRect(const QRect& card,const QFont& font,const QString& value) {
     const int width=qMax(48,QFontMetrics(font).horizontalAdvance(value)+14);
     return {card.right()-width-5,card.center().y()-13,width,26};

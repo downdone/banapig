@@ -2,7 +2,7 @@
 #include "UiTheme.h"
 #include "NodeRowDelegate.h"
 
-namespace mlash {
+namespace banapig {
 // Delay is an independent hit target: consume press/release before QListView selection.
 class NodeRowView final : public QListView {
 public:
@@ -14,7 +14,7 @@ protected:
         QListView::paintEvent(event);
         const QRectF bounds(0,0,viewport()->width(),viewport()->height());
         QPainterPath outside; outside.addRect(bounds);
-        QPainterPath inside; inside.addRoundedRect(bounds,8,8);
+        QPainterPath inside; inside.addRoundedRect(bounds,UiTheme::CardRadius,UiTheme::CardRadius);
         QPainter painter(viewport()); painter.setRenderHint(QPainter::Antialiasing);
         painter.fillPath(outside.subtracted(inside),QColor(UiTheme::Window));
     }

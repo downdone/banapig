@@ -6,7 +6,7 @@
 
 #include <QVBoxLayout>
 
-namespace mlash {
+namespace banapig {
 
 ProxyLogsPage::ProxyLogsPage(AppController* controller, QWidget* parent)
     : QWidget(parent) {
@@ -19,4 +19,4 @@ ProxyLogsPage::ProxyLogsPage(AppController* controller, QWidget* parent)
     layout->addWidget(panel_, 1);
 }
 
-} // namespace mlash
+} // namespace banapig

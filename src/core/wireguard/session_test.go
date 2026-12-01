@@ -50,7 +50,7 @@ func sample(t *testing.T, session *Session) Observation {
 
 func TestSDKWireGuardTransfer(t *testing.T) {
 	var verifyProxy func()
-	if executable := os.Getenv("MLASH_WG_SDK_MIHOMO"); executable != "" {
+	if executable := os.Getenv("BANAPIG_WG_SDK_MIHOMO"); executable != "" {
 		verifyProxy = startMihomoProbe(t, executable)
 	}
 	clientKey := testKey(t)

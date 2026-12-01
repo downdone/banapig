@@ -101,9 +101,7 @@ RESERVED: dict[str, str] = {
     "view:data": "结构性父容器：W3 已退役，旧 data:* 键由 RouteKey 归一化到独立页",
     "view:tunnel": "结构性父容器：隧道视图由 tunnel:run 与 tunnel:members 承载",
     "view:home": "占位视图：内容复用运行页成员锚点，ADR 0063 后续批次迁移后再登记功能映射",
-    "view:tunnelpeers": "占位视图：内容复用运行页成员锚点，ADR 0063 后续批次迁移后再登记功能映射",
     "view:profiles": "旧键别名：影子配置页已退役，归一化到 view:proxyprofiles / view:tunnelprofiles",
-    "view:tunnelprofiles": "结构性容器：隧道配置页，由 view:profiles@tunnel 归一化进入，功能映射主容器暂为 view:proxyprofiles",
 }
 
 

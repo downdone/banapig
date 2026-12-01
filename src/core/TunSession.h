@@ -10,11 +10,11 @@
 #include <QLocalSocket>
 #include <QTimer>
 
-namespace mlash {
+namespace banapig {
 class TunSession : public QObject {
     Q_OBJECT
 public:
-    explicit TunSession(std::shared_ptr<PlatformServices> platform, QObject* parent=nullptr,QString pipeName="Mlash.Tun.v1");
+    explicit TunSession(std::shared_ptr<PlatformServices> platform, QObject* parent=nullptr,QString pipeName="Banapig.Tun.v1");
     ~TunSession() override;
     virtual void start(const QString& executable,const QString& work,Completion done);
     virtual void stop(Completion done);

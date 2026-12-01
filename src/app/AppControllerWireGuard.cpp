@@ -4,7 +4,7 @@
 #include <QHostInfo>
 #include <QJsonArray>
 
-namespace mlash {
+namespace banapig {
 namespace {
 struct WireGuardInput {
     Result result;
@@ -19,7 +19,7 @@ struct WireGuardInput {
 QString AppController::wireGuardConnectBlock() const {
     if (!wireGuardStoreError_.isEmpty()) return wireGuardStoreError_;
     if (settings_.tunEnabled||state_.tunObserved) return "请先关闭 Mihomo TUN";
-    if (state_.proxy==ProxyState::Owned||settings_.desiredProxy) return "请先关闭 Mlash 系统代理";
+    if (state_.proxy==ProxyState::Owned||settings_.desiredProxy) return "请先关闭 Banapig 系统代理";
     return {};
 }
 

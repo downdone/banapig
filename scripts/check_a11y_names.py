@@ -97,7 +97,7 @@ def write_baseline(root: Path) -> int:
 def self_test() -> int:
     import tempfile
 
-    root = Path(tempfile.mkdtemp(prefix="mlash-a11y-"))
+    root = Path(tempfile.mkdtemp(prefix="banapig-a11y-"))
     (root / "src" / "ui").mkdir(parents=True)
     (root / "tests").mkdir()
     sample = root / "src" / "ui" / "Sample.cpp"

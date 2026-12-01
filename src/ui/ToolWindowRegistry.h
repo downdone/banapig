@@ -6,7 +6,7 @@
 #include <QWidget>
 #include <functional>
 
-namespace mlash {
+namespace banapig {
 
 // 工具窗口注册表（界面分层设计 4「工具窗口骨架」/ 评审 N15）。
 //
@@ -33,4 +33,4 @@ private:
     QHash<QString, Entry> windows_;
 };
 
-} // namespace mlash
+} // namespace banapig

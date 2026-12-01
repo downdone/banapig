@@ -4,7 +4,7 @@
 #include <QStyle>
 #include <QTimer>
 
-namespace mlash::WindowParts {
+namespace banapig::WindowParts {
 class NodeCardView final : public QListView {
 public:
     explicit NodeCardView(QWidget* parent=nullptr):QListView(parent) { setMouseTracking(true); }

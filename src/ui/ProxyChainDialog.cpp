@@ -10,7 +10,7 @@
 #include <QListWidget>
 #include <QPushButton>
 #include <QVBoxLayout>
-namespace mlash {
+namespace banapig {
 ProxyChainDialog::ProxyChainDialog(AppController* controller,const QString& id,QWidget* parent):TaskDialog(parent),controller_(controller),id_(id) {
     QString name; for (const auto& p:controller->profiles()) if (p.id==id) { name=p.name; saved_=draft_=p.proxyEdits.value("dialers").toObject(); }
     setAttribute(Qt::WA_DeleteOnClose); setObjectName("proxyChainDialog"); setWindowTitle("上游代理链 · "+name); resize(600,430); auto* layout=new QVBoxLayout(this); WindowParts::dialogInsets(layout); 

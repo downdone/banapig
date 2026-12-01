@@ -1,8 +1,11 @@
 #include "SmokeRunner.h"
+#include "TrayController.h"
+#include <QImage>
 #include "GuiHost.h"
 #include "MainWindow.h"
 #include "Route.h"
 #include "ViewIds.h"
+#include "ContainerBinding.h"
 #include <QApplication>
 #include <QCryptographicHash>
 #include <QBuffer>
@@ -14,7 +17,7 @@
 #include <QSslSocket>
 #include <QTimer>
 
-namespace mlash {
+namespace banapig {
 namespace {
 constexpr int kPageSettleMs = 80;
 constexpr int kPageGapMs = 100;
@@ -25,8 +28,7 @@ SmokeRunner::SmokeRunner(GuiHost* gui, Options options, QObject* parent)
     : QObject(parent), gui_(gui), options_(std::move(options)) {}
 
 const QVector<SmokeRunner::Unit>& SmokeRunner::units() {
-    // 主屏清单：一级视图 + 工作区独立页 + 两个工作区锚点。新增主屏必须加在这里，否则冒烟覆盖不到。
-    // W3：数据页四页签退役，改为三个独立页 + 隧道日志页（条数保持 15，脚本无需改断言）。
+    // 目的地与历史入口均登记；smoke-units.json 单独验证实际 view/area，避免别名重复掩盖遗漏。
     static const QVector<Unit> list{
         {Route{ViewIds::Home}, "view:home"},
         {Route{ViewIds::Profiles}, "view:profiles"},
@@ -44,6 +46,10 @@ const QVector<SmokeRunner::Unit>& SmokeRunner::units() {
         {workspaceRoute(WorkspaceArea::Proxy, WorkspacePage::Members), "proxy:members"},
         {workspaceRoute(WorkspaceArea::Tunnel, WorkspacePage::Run), "tunnel:run"},
         {workspaceRoute(WorkspaceArea::Tunnel, WorkspacePage::Members), "tunnel:members"},
+        {Route{ViewIds::TunnelProfiles, kNoCategory, HomeAnchor::Control, -1, WorkspaceArea::Tunnel}, "view:tunnelprofiles"},
+        {routeFromKey(QStringLiteral("view:proxynodes")).value(), "legacy:proxynodes"},
+        {routeFromKey(QStringLiteral("view:profiles@tunnel")).value(), "legacy:tunnelprofiles"},
+        {fromLegacyPage(2), "legacy:two"},
     };
     return list;
 }
@@ -52,7 +58,9 @@ int SmokeRunner::expectedUnitCount() { return units().size(); }
 
 void SmokeRunner::start() {
     if (!options_.runtimeReportPath.isEmpty() && options_.write) {
-        QJsonObject report{{"qt_version", QT_VERSION_STR},
+        const auto trayBase=TrayController::icon().pixmap(16,16).toImage();
+        int pixels=0;for(int y=0;y<trayBase.height();++y)for(int x=0;x<trayBase.width();++x)if(trayBase.pixelColor(x,y).alpha()>0)++pixels;
+        QJsonObject report{{"tray_icon_ready",!trayBase.isNull()&&pixels>=64},{"tray_icon_pixels",pixels},{"qt_version", QT_VERSION_STR},
                            {"ready_ms", static_cast<double>(options_.readyMs)},
                            {"tls_available", QSslSocket::supportsSsl()},
                            {"tls_backend", QSslSocket::activeBackend()},
@@ -126,6 +134,12 @@ bool SmokeRunner::verifyRoute(int page) {
         }
         return false;
     }
+    const auto key = routeKey(window->currentRoute());
+    auto* container = qobject_cast<QWidget*>(ui::containerWidget(window, key.toUtf8().constData()));
+    if (!container || !container->isVisible()) {
+        qWarning("Smoke visible container missing: %s", qPrintable(key));
+        return false;
+    }
     return true;
 }
 
@@ -177,4 +191,4 @@ void SmokeRunner::finish(bool ok) {
     emit finished(ok_);
 }
 
-} // namespace mlash
+} // namespace banapig

@@ -6,14 +6,14 @@
 #include <QTemporaryDir>
 #include <QTimer>
 #include <QtTest>
-using namespace mlash;
+using namespace banapig;
 
 namespace {
 QJsonObject release(const QByteArray& archive,const QString& version="1.20.0") {
-    const auto tag="v"+version,asset="Mlash-"+version+"-windows-x64-portable.zip";
+    const auto tag="v"+version,asset="Banapig-"+version+"-windows-x64-portable.zip";
     const auto digest="sha256:"+QString::fromLatin1(QCryptographicHash::hash(archive,QCryptographicHash::Sha256).toHex());
-    return {{"tag_name",tag},{"draft",false},{"prerelease",false},{"html_url","https://github.com/downdone/mlash/releases/tag/"+tag},
-            {"assets",QJsonArray{QJsonObject{{"name",asset},{"browser_download_url","https://github.com/downdone/mlash/releases/download/"+tag+'/'+asset},
+    return {{"tag_name",tag},{"draft",false},{"prerelease",false},{"html_url","https://github.com/downdone/banapig/releases/tag/"+tag},
+            {"assets",QJsonArray{QJsonObject{{"name",asset},{"browser_download_url","https://github.com/downdone/banapig/releases/download/"+tag+'/'+asset},
                                              {"digest",digest},{"size",archive.size()}}}}};
 }
 class FakeDownloader final:public SubscriptionDownloader {
@@ -28,12 +28,30 @@ public:
 class AppUpdateTests final:public QObject {
     Q_OBJECT
 private slots:
+    void managedAssetIsSeparateAndExact() {
+        auto r=release("archive"); auto a=r.value("assets").toArray()[0].toObject();
+        a["name"]=a.value("name").toString().replace("portable.zip","update.zip");
+        a["browser_download_url"]=a.value("browser_download_url").toString().replace("portable.zip","update.zip");
+        r["assets"]=QJsonArray{a}; auto bytes=QJsonDocument(QJsonArray{r}).toJson();
+        QVERIFY(AppUpdateSource::parseReleases(bytes,"1.19.0",true).ok);
+        QVERIFY(!AppUpdateSource::parseReleases(bytes,"1.19.0",false).ok);
+        QVERIFY(!AppUpdateSource::parseReleases(QJsonDocument(QJsonArray{release("archive")}).toJson(),"1.19.0",true).ok);
+        r["assets"]=QJsonArray{a,a}; QVERIFY(!AppUpdateSource::parseReleases(QJsonDocument(QJsonArray{r}).toJson(),"1.19.0",true).ok);
+    }
+
     void releaseAndCandidateValidation() {
         const QByteArray archive("known-test-package");
         const auto metadata=QJsonDocument(QJsonArray{release(archive)}).toJson();
         const auto newer=AppUpdateSource::parseReleases(metadata,"1.19.0");
         QVERIFY(newer.ok); QCOMPARE(newer.data.value("version").toString(),QString("1.20.0"));
         QVERIFY(!newer.data.value("up_to_date").toBool());
+        QTemporaryDir brandedRoot; QVERIFY(AppUpdateSource::stageArchive(archive,newer.data,brandedRoot.path()).ok);
+        auto duplicate=release(archive); auto duplicateAssets=duplicate.value("assets").toArray();
+        duplicateAssets.append(duplicateAssets[0]); duplicate["assets"]=duplicateAssets;
+        QVERIFY(!AppUpdateSource::parseReleases(QJsonDocument(QJsonArray{duplicate}).toJson(),"1.19.0").ok);
+        auto foreign=release(archive); auto foreignAsset=foreign.value("assets").toArray()[0].toObject();
+        foreignAsset["name"]="Other-1.20.0-windows-x64-portable.zip"; foreign["assets"]=QJsonArray{foreignAsset};
+        QVERIFY(!AppUpdateSource::parseReleases(QJsonDocument(QJsonArray{foreign}).toJson(),"1.19.0").ok);
         QCOMPARE(AppUpdateSource::parseReleases(metadata,"1.20.0").data.value("up_to_date").toBool(),true);
         auto wrong=release(archive); auto assets=wrong.value("assets").toArray(); auto asset=assets[0].toObject();
         asset["digest"]="sha256:"+QString(64,'0'); assets[0]=asset; wrong["assets"]=assets;

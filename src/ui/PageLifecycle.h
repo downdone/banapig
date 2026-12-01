@@ -6,7 +6,7 @@
 #include <QHash>
 #include <QPointer>
 
-namespace mlash {
+namespace banapig {
 
 // 页面生命周期（界面分层设计 4「页面生命周期契约」）。
 //
@@ -60,4 +60,4 @@ PageLifecycle* makeTestsPage(PageServices& services);
 PageLifecycle* makeLogsPage(PageServices& services, WorkspaceArea area);
 PageLifecycle* makeQuietPage();
 
-} // namespace mlash
+} // namespace banapig

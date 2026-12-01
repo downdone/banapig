@@ -3,7 +3,7 @@
 #include <QDateTime>
 #include <QRegularExpression>
 #include <cmath>
-namespace mlash {
+namespace banapig {
 OutboundDiagnostics::OutboundDiagnostics(QObject* parent,bool allowPrivateForTests,QUrl ipTarget,QMap<QString,QUrl> serviceUrls) : QObject(parent),ipTarget_(std::move(ipTarget)),allowPrivateForTests_(allowPrivateForTests),serviceUrls_(std::move(serviceUrls)) {}
 quint64 OutboundDiagnostics::prepare(const QJsonObject& route) { cancel(); route_=route; busy_=true; emit changed(); return token_; }
 void OutboundDiagnostics::cancel() { ++token_; busy_=false; route_={}; result_={}; serviceQueue_.clear(); const auto old=downloader_; downloader_=nullptr; if (old) { old->cancel(); old->deleteLater(); } emit changed(); }

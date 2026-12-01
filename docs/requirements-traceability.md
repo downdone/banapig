@@ -71,12 +71,13 @@ U40 提案把用户任务编号为 `F01`–`F35`（见 [U40 功能清单](design
 | F-U40-30 | F30 | 配置系统代理/TUN 接管方式、栈与路由选项，看网卡服务状态并安装/修复/卸载、重试清理 |
 | F-U40-31 | F31 | 管理登录启动与冲突、启动页/隐藏/内核/恢复代理、关闭释放、托盘手势与协议关联 |
 | F-U40-32 | F32 | 录制、修改、清除快捷键，查看注册失败与冲突 |
-| F-U40-33 | F33 | 调整明暗、增强对比、字阶与窗口标题栏 |
+| F-U40-33 | F33 | 调整明暗、增强对比与字阶；窗口外壳统一由F35承接 |
 | F-U40-34 | F34 | 托盘显示状态、开关代理与接管方式、切模式、快速换组/节点/配置、停留测速与安全退出 |
-| F-U40-35 | F35 | 从失败或只读保护恢复，看告警详情与处理入口，区分隐藏/关闭/退出，轻量重建后找回位置 |
+| F-U40-35 | F35 | 从失败或只读保护恢复，看告警详情与处理入口，区分隐藏/关闭/退出，使用统一窗口控制，轻量重建后找回位置 |
 | F-U40-36 | — | 从总览查看两条链路状态、当前配置与关键回读（默认落地页，U40 清单未收录） |
 | F-U40-37 | — | 进入隧道工作区查看会话、接口地址、分流网段与系统路由回读 |
 | F-U40-38 | — | 浏览隧道 Peer 列表与最近握手 |
+| F-U40-39 | — | 预览、校验、保存 WireGuard 配置，比较候选与活动版本，取消导入不写入 |
 
 ## 主容器映射
 
@@ -138,11 +139,12 @@ U40 提案把用户任务编号为 `F01`–`F35`（见 [U40 功能清单](design
 | F-U40-35 | `infra` | — |
 | F-U40-36 | `view:overview` | — |
 | F-U40-37 | `tunnel:run` | — |
-| F-U40-38 | `tunnel:members` | — |
+| F-U40-38 | `tunnel:members` | `view:tunnelpeers` |
+| F-U40-39 | `view:tunnelprofiles` | — |
 
-同一容器承载多条任务是允许的：`proxy:run` 收拢连接页的接管、模式与内核状态，`proxy:members` 收拢节点与策略组，`settings:backup` 收拢备份的三个同级页签，`view:proxytests` 收拢网站测试与出口诊断。日志按 ADR 0063 保留代理/隧道双页：F-DIAG-01 与 F-U40-22 的主容器是 `view:proxylogs`，`view:tunnellogs` 登记为次要入口（两页共用同一 `LogPanel`，仅按工作区过滤）。
+同一容器承载多条任务是允许的：`proxy:run` 收拢连接页的接管、模式与内核状态，`proxy:run` 的节点分区承载节点与策略组，`settings:backup` 收拢备份的三个同级页签，`view:proxytests` 收拢网站测试与出口诊断。日志按 ADR 0063 保留代理/隧道双页：F-DIAG-01 与 F-U40-22 的主容器是 `view:proxylogs`，`view:tunnellogs` 登记为次要入口（两页共用同一 `LogPanel`，仅按工作区过滤）。
 
-仍未被任何功能引用为主容器的容器在检查脚本的 `RESERVED` 中登记原因与去向：结构性父容器（`view:home`/`view:data`/`view:tunnel`）、旧键别名 `view:profiles`、仍是占位视图的 `view:proxynodes`/`view:tunnelpeers`，以及由旧键归一化进入的 `view:tunnelprofiles`。`view:proxylogs`/`view:proxyconnections`/`view:proxytests` 已随本次 `data:*` 迁移成为主容器，`view:tunnellogs` 作为日志功能的次要入口被引用，条目均从 `RESERVED` 删除。设置任务标识 `settings:about` 仍是 `ContainerIds.h` 的登记值，但其实现入口已按 P2.3 合并为设置目录任务键 `update`（见 [状态矩阵](design/ui-state-matrix.md)）；改名需同步 `ContainerIds.h`，不在文档批次内单独改。
+保留容器的主/次映射由上表与 `check_feature_outline.py` 的 RESERVED/RETIRED 集合共同检查。`view:tunnelpeers` 是从运行页进入的真实二级诊断容器（ADR0069），不是占位视图；`view:tunnelprofiles` 是真实配置集合。旧 Data/ProxyNodes 入口仅作兼容归一化。设置任务标识 `settings:about` 仍是登记值，实现入口按 P2.3 合并为设置目录任务键 `update`，见[状态矩阵](design/ui-state-matrix.md)。
 
 ## 原验收场景
 

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """可移植的 UI 控件规范门禁（C1/C2/C3）。
 
-这个文件解决什么问题：把 Mlash 的 scripts/check_ui_component_spec.py 从仓库专有路径中解耦，
+这个文件解决什么问题：把 Banapig 的 scripts/check_ui_component_spec.py 从仓库专有路径中解耦，
 让任意 Qt Widgets 项目复用同一组判据 + 基线棘轮 + 可失败自检，阻止间距/字体/尺寸字面量回流。
 
 判据：C1 间距网格（{0,4,8,12,16,24,32}；1/2 仅 hairline）；C2 控件内禁止 setPointSizeF/

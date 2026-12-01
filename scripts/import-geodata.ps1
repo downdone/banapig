@@ -1,6 +1,6 @@
 param(
     [Parameter(Mandatory=$true)][string]$SourceDirectory,
-    [string]$DataDirectory = (Join-Path $env:LOCALAPPDATA 'Mlash')
+    [string]$DataDirectory = (Join-Path $env:LOCALAPPDATA 'Banapig')
 )
 $ErrorActionPreference = 'Stop'
 # Explicit local data import; no proxy changes or network requests.

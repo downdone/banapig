@@ -4,7 +4,7 @@
 #include "platform/PlatformServices.h"
 #include <optional>
 
-namespace mlash {
+namespace banapig {
 struct WireGuardProfile {
     QString id, name, candidate, active, lastGood, updated;
     QJsonObject summary;

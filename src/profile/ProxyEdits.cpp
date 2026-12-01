@@ -2,7 +2,7 @@
 #include <QJsonDocument>
 #include <QSet>
 #include <functional>
-namespace mlash {
+namespace banapig {
 namespace {
 bool validName(const QString& name) { if (name.trimmed()!=name||name.isEmpty()||name.size()>256) return false; for (const auto ch:name) if (ch.isNull()||ch.category()==QChar::Other_Control) return false; return true; }
 const QSet<QString> builtin{"DIRECT","REJECT","REJECT-DROP","PASS","COMPATIBLE","GLOBAL"};

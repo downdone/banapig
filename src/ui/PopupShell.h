@@ -12,7 +12,7 @@
 #include <QVBoxLayout>
 #include <QWidget>
 
-namespace mlash {
+namespace banapig {
 
 // P2.7 共用弹层壳：开合、外点关闭、Esc、焦点归还、Surface/描边、圆角/内距 token、
 // 屏幕内夹取与宽度上限。三个弹层只用同一份 paint/eventFilter/几何代码，子类只声明
@@ -101,7 +101,7 @@ protected:
         // 内距与画笔都按设备像素对齐：0.5 设备像素内距 + cosmetic（0 宽）画笔，
         // 描边恒为 1 设备像素（与 WidgetStyle::PopupSurface 同口径）。
         const qreal inset = 0.5 / devicePixelRatioF();
-        painter.setPen(QPen(QColor(UiTheme::Border), 0));
+        painter.setPen(QPen(QColor(UiTheme::Border), UiTheme::PopupStroke));
         painter.setBrush(QColor(UiTheme::Surface));
         painter.drawRoundedRect(QRectF(rect()).adjusted(inset, inset, -inset, -inset),
                                 UiTheme::PopupRadius, UiTheme::PopupRadius);
@@ -168,4 +168,4 @@ private:
     QRect lastAvailable_;
 };
 
-} // namespace mlash
+} // namespace banapig

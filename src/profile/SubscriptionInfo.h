@@ -2,7 +2,7 @@
 #include <QJsonObject>
 #include <QString>
 
-namespace mlash {
+namespace banapig {
 class SubscriptionInfo {
 public:
     static QJsonObject parse(const QByteArray& header);

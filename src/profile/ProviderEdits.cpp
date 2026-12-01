@@ -3,7 +3,7 @@
 #include <QJsonDocument>
 #include <QUrl>
 
-namespace mlash {
+namespace banapig {
 QString providerSnapshotId(const QString& kind,const QString& name) { return "providers/"+QString::fromLatin1(QCryptographicHash::hash(kind.toUtf8()+name.toUtf8(),QCryptographicHash::Sha256).toHex().left(24))+".cache"; }
 QString providerSourceSignature(const QJsonObject& provider) { QJsonObject source; for (const auto* key:{"kind","name","url","format","behavior"}) source[key]=provider.value(key).toString(); return QString::fromLatin1(QCryptographicHash::hash(QJsonDocument(source).toJson(QJsonDocument::Compact),QCryptographicHash::Sha256).toHex()); }
 Result validateRuleProviderEdits(const QJsonObject& edits) {

@@ -32,7 +32,7 @@
 #include <QNetworkReply>
 
 
-namespace mlash {
+namespace banapig {
 void AppController::stageSource(Profile profile, QByteArray source) {
     rememberPrivateSource(profile);
     const auto generation = state_.generation; const auto store = store_; const auto settings = settings_;

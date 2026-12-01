@@ -56,7 +56,7 @@ VISIBILITY_CALL = re.compile(r"(?:->|\.)(?:show|setVisible|setHidden)\s*\(")
 # 否则门禁报"未声明所属页面"，避免又回到"任意字面量都算"的假绿。
 PAGE_SOURCES: dict[str, list[str]] = {
     "view:home": ["src/ui/MainWindowHome.cpp", "src/ui/MainWindowProxy.cpp"],
-    "view:overview": ["src/ui/MainWindowWorkspaces.cpp", "src/ui/OverviewTrafficPanel.cpp"],
+    "view:overview": ["src/ui/MainWindowOverview.cpp", "src/ui/OverviewTrafficPanel.cpp"],
     "view:profiles": ["src/ui/MainWindowProfiles.cpp", "src/ui/MainWindowProfileActions.cpp",
                       "src/ui/MainWindowProfileImport.cpp"],
     "view:rules": ["src/ui/MainWindowData.cpp", "src/ui/MainWindowState.cpp",
@@ -87,7 +87,7 @@ PAGE_SOURCES: dict[str, list[str]] = {
     "profile:chain": ["src/ui/ProxyChainDialog.cpp"],
     "profile:providers": ["src/ui/MainWindowProfileActions.cpp"],
     "profile:compatibility": ["src/ui/MainWindowProfileActions.cpp"],
-    "proxy:run": ["src/ui/MainWindowWorkspaces.cpp", "src/ui/MainWindowWireGuard.cpp"],
+    "proxy:run": ["src/ui/MainWindowHome.cpp"],
     "proxy:members": ["src/ui/MainWindowWorkspaces.cpp"],
     "tunnel:run": ["src/ui/MainWindowWireGuard.cpp"],
     "tunnel:members": ["src/ui/MainWindowWireGuard.cpp"],
@@ -348,7 +348,7 @@ def write_selector_baseline(root: Path) -> int:
 def self_test() -> int:
     import tempfile
 
-    root = Path(tempfile.mkdtemp(prefix="mlash-states-"))
+    root = Path(tempfile.mkdtemp(prefix="banapig-states-"))
     sources = root / "src" / "ui"
     sources.mkdir(parents=True)
     home_source = (

@@ -12,7 +12,7 @@
 #include <QFileDialog>
 #include <QDialogButtonBox>
 #include <QDateTime>
-namespace mlash {
+namespace banapig {
 GeoDataDialog::GeoDataDialog(AppController* controller,QWidget* parent) : TaskDialog(parent),controller_(controller) {
     setObjectName("geoDataDialog"); setAttribute(Qt::WA_DeleteOnClose); setWindowTitle("Geo 数据"); resize(720,420); auto* layout=new QVBoxLayout(this); WindowParts::dialogInsets(layout);
     layout->addWidget(contextNote("更新后重新加载订阅生效。","在线更新从 MetaCubeX GitHub 发布资产直连下载，经内核校验后保存为默认快照。当前运行文件保持不变；重新加载订阅后使用，来源自定义 Geo 地址优先。"));

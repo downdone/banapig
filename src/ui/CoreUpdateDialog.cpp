@@ -16,7 +16,7 @@
 #include <QTableWidget>
 #include <QDateTime>
 #include "UiTheme.h"
-namespace mlash {
+namespace banapig {
 CoreUpdateDialog::CoreUpdateDialog(AppController* controller,QWidget* parent):TaskDialog(parent),controller_(controller) {
     setAttribute(Qt::WA_DeleteOnClose); setObjectName("coreUpdateDialog"); setWindowTitle("内核管理"); resize(610,400);
     // 更新窗自管滚动且不拉满：内容在唯一的 coreUpdateScroll 内滚动，关闭/应用按钮行固定在底部；

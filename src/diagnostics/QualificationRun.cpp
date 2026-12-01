@@ -18,7 +18,7 @@
 #include <cmath>
 #include <utility>
 #include <QFileInfo>
-namespace mlash {
+namespace banapig {
 namespace {
 class MeasurementPlatform final : public PlatformServices {
     std::shared_ptr<PlatformServices> real_=createPlatformServices();
@@ -52,7 +52,7 @@ QualificationRun::QualificationRun(AppController* c,GuiHost* g,TrayController* t
     });
 }
 void QualificationRun::start(qint64 initializationMs) {
-    report_={{"format",1},{"status","preparing"},{"client_version",MLASH_VERSION},{"qt_version",QT_VERSION_STR},{"environment",measurementEnvironment()},
+    report_={{"format",1},{"status","preparing"},{"client_version",BANAPIG_VERSION},{"qt_version",QT_VERSION_STR},{"environment",measurementEnvironment()},
         {"requested_seconds",seconds_},{"fixture_nodes",500},{"scope",retainGui_?"GUI idle":"lightweight tray idle"},{"system_writes_blocked",true},
         {"application_initialization_ms",double(initializationMs)},{"startup_classification","uncontrolled-cache; not cold-start qualification"},{"tray_available",tray_->available()}};
     phase_=1; watchdog_.start(45000);

@@ -70,7 +70,7 @@
 #include "profile/WebDavClient.h"
 #include "profile/SubscriptionDownloader.h"
 
-using namespace mlash;
+using namespace banapig;
 namespace {
 // UI-only fixtures never call the host platform or start a core.
 class ReviewPlatform final : public PlatformServices {
@@ -99,7 +99,7 @@ QString styleRule(const QString& sheet,const QString& selector) {
     return open<0||close<0?QString{}:sheet.mid(open+1,close-open-1).trimmed();
 }
 int freePort() { return isolatedListenerPort(); }
-void save(QWidget* widget,const QString& name) { const auto output=qEnvironmentVariable("MLASH_UI_SCREENSHOTS"); if (!output.isEmpty()) { QVERIFY(QDir().mkpath(output)); QVERIFY(widget->grab().save(output+"/"+name+".png")); } }
+void save(QWidget* widget,const QString& name) { const auto output=qEnvironmentVariable("BANAPIG_UI_SCREENSHOTS"); if (!output.isEmpty()) { QVERIFY(QDir().mkpath(output)); QVERIFY(widget->grab().save(output+"/"+name+".png")); } }
 }
 class AppearanceTests : public QObject {
     Q_OBJECT
@@ -272,7 +272,7 @@ private slots:
         update->click();
         auto* aboutBrand=window.findChild<QLabel*>("aboutBrand");
         QVERIFY(aboutBrand && aboutBrand->isVisible());
-        QVERIFY(window.findChild<QLabel*>("aboutVersion") && mlash::test::requireChild<QLabel>(&window,"aboutVersion")->isVisible());
+        QVERIFY(window.findChild<QLabel*>("aboutVersion") && banapig::test::requireChild<QLabel>(&window,"aboutVersion")->isVisible());
         QCOMPARE(aboutBrand->font(),brand->font());
         const auto* mainMark=brand->parentWidget()->findChild<QLabel*>("brandMark");
         const auto* aboutMark=aboutBrand->parentWidget()->findChild<QLabel*>("brandMark");
@@ -282,34 +282,41 @@ private slots:
         QCOMPARE(aboutMark->width(),40);
         save(&window,"vi-dark-about");
     }
-    void windowChromePreferenceIsReversible() {
+    void integratedWindowShellFollowsState() {
         QTemporaryDir dir; auto platform=std::make_shared<ReviewPlatform>();
         AppController controller(dir.path(),true,nullptr,platform); QSignalSpy init(&controller,&AppController::initialized);
         controller.initialize(); QTRY_COMPARE(init.size(),1);
-        MainWindow window(&controller); window.show();
-        auto* minimize=window.findChild<QToolButton*>("windowMinimize");
-        auto* maximize=window.findChild<QToolButton*>("windowMaximize");
-        auto* close=window.findChild<QToolButton*>("windowClose");
-        QVERIFY(minimize&&maximize&&close);
-    // H3：符号按钮必须有可读的名字，读屏不能念 "−/□/×"。
-    for (auto* button : {minimize, maximize, close}) {
-        QVERIFY2(!button->accessibleName().isEmpty(), qPrintable(button->objectName()));
-        QVERIFY2(button->accessibleName() != button->text(), qPrintable(button->objectName()));
-    }
-        QVERIFY(!(window.windowFlags()&Qt::FramelessWindowHint)); QVERIFY(minimize->isHidden());
-        auto integrated=controller.settings(); integrated.windowChrome="integrated";
-        controller.updateSettings(integrated);
-        QTRY_VERIFY(window.windowFlags()&Qt::FramelessWindowHint);
-        QTRY_VERIFY(minimize->isVisible()&&maximize->isVisible()&&close->isVisible());
-        QTest::qWait(120);
-        save(&window,"window-chrome-integrated");
+        MainWindow window(&controller); window.show(); QVERIFY(QTest::qWaitForWindowExposed(&window));
+        auto* minimize=banapig::test::requireChild<QToolButton>(&window,"windowMinimize");
+        auto* maximize=banapig::test::requireChild<QToolButton>(&window,"windowMaximize");
+        auto* close=banapig::test::requireChild<QToolButton>(&window,"windowClose");
+        for (auto* button:{minimize,maximize,close}) {
+            QVERIFY(!button->accessibleName().isEmpty()); QVERIFY(button->text().isEmpty()); QVERIFY(!button->icon().isNull());
+        }
+#ifdef Q_OS_WIN
+        QVERIFY(window.windowFlags()&Qt::FramelessWindowHint);
+        QVERIFY(minimize->isVisible()&&maximize->isVisible()&&close->isVisible());
+        QVERIFY(!window.findChild<QWidget*>("settingsWindowChromeRow"));
+        const auto restoredSize=window.size();
+        const auto maximizeIcon=maximize->icon().pixmap(16,16).toImage();
+        maximize->click(); QTRY_VERIFY(window.isMaximized());
+        QCOMPARE(maximize->accessibleName(),QString("还原窗口"));
+        QVERIFY(maximize->icon().pixmap(16,16).toImage()!=maximizeIcon);
+        maximize->click(); QTRY_VERIFY(!window.isMaximized()); QCOMPARE(window.size(),restoredSize);
+        QCOMPARE(maximize->accessibleName(),QString("最大化"));
+        minimize->click(); QTRY_VERIFY(window.isMinimized());
+        window.showNormal(); QTRY_VERIFY(!window.isMinimized());
+        auto* title=banapig::test::requireChild<QLabel>(&window,"topbarTitle");
+        QTest::mouseDClick(title,Qt::LeftButton); QTRY_VERIFY(window.isMaximized());
+        QTest::mouseDClick(title,Qt::LeftButton); QTRY_VERIFY(!window.isMaximized());
+        auto legacy=controller.settings(); legacy.windowChrome="native"; controller.updateSettings(legacy);
         QTRY_VERIFY(!controller.state().busy);
-        auto native=controller.settings(); native.windowChrome="native";
-        controller.updateSettings(native);
-        QTRY_VERIFY(!(window.windowFlags()&Qt::FramelessWindowHint));
-        QVERIFY(minimize->isHidden()); QCOMPARE(platform->writes,0);
-        QTRY_VERIFY(window.isVisible()); QTest::qWait(120);
-        save(&window,"window-chrome-native");
+        QVERIFY(window.windowFlags()&Qt::FramelessWindowHint); QVERIFY(minimize->isVisible());
+        save(&window,"window-chrome-integrated");
+#else
+        QVERIFY(!(window.windowFlags()&Qt::FramelessWindowHint)); QVERIFY(!minimize->isVisible());
+#endif
+        QCOMPARE(platform->writes,0);
     }
     // W3/W4/W6：brand/primary/focus 必须是三个不同色且各自达标；主按钮焦点统一 @Focus；
     // 暗色 artwork 底按明暗取值、selection 与 hover 可区分；分隔线与页签选中对比可感知。
@@ -343,12 +350,12 @@ private slots:
             QVERIFY2(!primaryFocus.contains(QColor(UiTheme::OnPrimary).name()),
                      "主按钮焦点不得再用 @OnPrimary 特判");
             // W4：artwork 底按明暗取值，不得在暗色出现亮块；暗色 selection 与 hover 可区分。
-            QCOMPARE(QColor(UiTheme::ArtworkSurface),QColor(dark?"#2b2b30":"#f2f3f6"));
+            QCOMPARE(QColor(UiTheme::ArtworkSurface),QColor(high?(dark?"#2b2b30":"#f2f3f6"):(dark?"#30302d":"#f4f4f1")));
             QVERIFY2(contrast(UiTheme::ArtworkSurface,UiTheme::Surface)<=1.5,
                      qUtf8Printable(QString("artwork/surface %1 形成亮块").arg(contrast(UiTheme::ArtworkSurface,UiTheme::Surface))));
             if (!high) {
-                QCOMPARE(QColor(UiTheme::Selection),QColor(dark?"#26496b":"#dfe9f8"));
-                QCOMPARE(QColor(UiTheme::Separator),QColor(dark?"#33333a":"#e4e6ed"));
+                QCOMPARE(QColor(UiTheme::Selection),QColor(dark?"#464642":"#e0e0dc"));
+                QCOMPARE(QColor(UiTheme::Separator),QColor(dark?"#383835":"#e9e9e5"));
             }
             if (dark) {
                 // 旧 #2b4257 与 hover 的对比只有 1.19，太接近；新 #26496b 为 1.32。
@@ -374,21 +381,20 @@ private slots:
             window.navigate(Route{navigation->item(row)->data(Qt::UserRole).toInt()});
             QCoreApplication::processEvents();
             const auto rect=navigation->visualItemRect(navigation->item(row));
-            // 徽标圆心下方 9px：仍在 24px 圆内、字形（±8px）之外，取到的就是圆底本身。
+            // 当前条目有选中底，普通条目融入侧栏；采样避开图标与文字。
             const QPoint local=navigation->viewport()->mapTo(sidebar,
-                QPoint(rect.left()+UiTheme::Spacing2+UiTheme::SidebarBadge/2,rect.center().y()+9));
+                QPoint(rect.right()-UiTheme::Spacing2,rect.center().y()));
             const auto image=sidebar->grab().toImage();
             const qreal dpr=image.devicePixelRatio()>0?image.devicePixelRatio():1.0;
-            QCOMPARE(image.pixelColor(qRound(local.x()*dpr),qRound(local.y()*dpr)),QColor(UiTheme::Brand));
+            QCOMPARE(image.pixelColor(qRound(local.x()*dpr),qRound(local.y()*dpr)),QColor(UiTheme::Selection));
         }
-        // 选中文字与徽标同源：委托源码只引用 Brand，类别色分支不得复活。
-        QFile source(QStringLiteral(MLASH_SOURCE_DIR "/src/ui/MainWindow.cpp"));
-        QVERIFY(source.open(QIODevice::ReadOnly|QIODevice::Text));
-        const auto text=QString::fromUtf8(source.readAll());
-        QVERIFY2(text.contains(QStringLiteral("const QColor tint(UiTheme::Brand);")),"导航徽标必须统一 Brand");
-        QVERIFY2(text.contains(QStringLiteral("painter->setPen(active?QColor(UiTheme::Brand):QColor(UiTheme::Ink));")),
-                 "选中文字必须统一 Brand");
-        QVERIFY2(!text.contains(QStringLiteral("NavKind::Config?UiTheme::Success")),"导航不得再按类别取语义色");
+        // 离开总览后，其底色恢复为侧栏。
+        window.navigate(Route{ViewIds::Settings}); QCoreApplication::processEvents();
+        const auto rect=navigation->visualItemRect(navigation->item(0));
+        const auto local=navigation->viewport()->mapTo(sidebar,QPoint(rect.right()-UiTheme::Spacing2,rect.center().y()));
+        const auto image=sidebar->grab().toImage();
+        const auto dpr=image.devicePixelRatio();
+        QCOMPARE(image.pixelColor(qRound(local.x()*dpr),qRound(local.y()*dpr)),QColor(UiTheme::Sidebar));
     }
 
     // 侧栏选中态：一个路由只点亮一个维度、一个页面项；P2.4 起旧配置键也落到工作区配置项。
@@ -423,7 +429,7 @@ private slots:
             {proxyRoute(ViewIds::ProxyTests),{"workspaceTests"},true,false},
             {proxyRoute(ViewIds::ProxyLogs),{"workspaceLogs"},true,false},
             {workspaceRoute(WorkspaceArea::Tunnel,WorkspacePage::Run),{"workspaceRun"},false,true},
-            {workspaceRoute(WorkspaceArea::Tunnel,WorkspacePage::Members),{"workspaceMembers"},false,true},
+            {workspaceRoute(WorkspaceArea::Tunnel,WorkspacePage::Members),{"workspaceRun"},false,true},
             {tunnelRoute(ViewIds::TunnelProfiles),{"workspaceProfiles"},false,true},
             {tunnelRoute(ViewIds::TunnelLogs),{"workspaceLogs"},false,true},
             // 影子配置页已退役：旧键 view:profiles 归一化到两个配置页，因此点亮对应工作区的「配置」项。
@@ -447,7 +453,7 @@ private slots:
             // 2026-11-30：view:home@nodes 归一化到运行页（节点区在运行页内）；隧道的 @nodes 仍是 Peer。
             {"view:home@nodes",{"workspaceRun"}},
             {"view:proxynodes",{"workspaceRun"}},
-            {"view:tunnel@nodes",{"workspaceMembers"}},
+            {"view:tunnel@nodes",{"workspaceRun"}},
             {"view:profiles@proxy",{"workspaceProfiles"}},
             {"view:profiles@tunnel",{"workspaceProfiles"}},
             {"view:data",{}},
@@ -481,7 +487,7 @@ private slots:
                 emptyWindow.findChild<QFrame*>("overviewTrafficPanel"));
             QVERIFY(emptyPanel);
             QCOMPARE(emptyPanel->emptyState(),OverviewTrafficPanel::EmptyState::NotStarted);
-            QVERIFY(emptyPanel->findChild<QLabel*>("trafficEmptyState")->text().contains("启动"));
+            QVERIFY(emptyPanel->findChild<QLabel*>("trafficEmptyState")->text().contains("暂无流量"));
             QVERIFY(emptyPanel->findChildren<QAbstractButton*>().isEmpty());
         }
         QTemporaryDir dir; auto platform=std::make_shared<ReviewPlatform>();
@@ -569,6 +575,17 @@ private slots:
         QCoreApplication::processEvents();
         QCOMPARE(panel->sampleCount(TrafficLink::Proxy),afterTick+1);
         QVERIFY(panel->hasSeries(TrafficLink::Tunnel));
+        UiTheme::applyAppearance(Qt::ColorScheme::Dark); QCoreApplication::processEvents();
+        int swatches=0;
+        for (auto* widget:panel->findChildren<QWidget*>()) {
+            if (widget->accessibleName()!=QStringLiteral("实线圆点") && widget->accessibleName()!=QStringLiteral("点划线方点")) continue;
+            const auto colors=UiTheme::overviewColors();
+            const auto expected=QColor(widget->accessibleName()==QStringLiteral("实线圆点")?colors.proxy:colors.tunnel);
+            const auto image=widget->grab().toImage(); bool found=false;
+            for (int y=0;y<image.height();++y) for (int x=0;x<image.width();++x) found|=image.pixelColor(x,y)==expected;
+            QVERIFY2(found,"流量图例必须随主题使用 Banapig 链路配色"); ++swatches;
+        }
+        QCOMPARE(swatches,2);
         QCOMPARE(operations.size(),0);
     }
 
@@ -585,7 +602,7 @@ private slots:
             for (const auto size:{QSize(840,560),QSize(1440,900)}) {
                 window.resize(size); window.navigate(Route{ViewIds::Overview});
                 QCoreApplication::processEvents(); QTest::qWait(40);
-                auto* scroll=mlash::test::requireChild<QScrollArea>(&window,"overviewScroll");
+                auto* scroll=banapig::test::requireChild<QScrollArea>(&window,"overviewScroll");
                 QCOMPARE(scroll->horizontalScrollBar()->maximum(),0);
                 QVERIFY2(scroll->widget()->minimumSizeHint().width()<=scroll->viewport()->width(),
                          qPrintable(QStringLiteral("%1/%2 %3: surface min %4 > viewport %5").arg(theme).arg(scale).arg(size.width())
@@ -595,9 +612,9 @@ private slots:
                 QCOMPARE(cards->direction(),size.width()==840?QBoxLayout::TopToBottom:QBoxLayout::LeftToRight);
                 // 状态文本必须可 Elide：ElidedLabel + 忽略水平尺寸，长状态不撑破卡片。
                 for (const auto* name:{"overviewProxyStatus","overviewTunnelStatus"}) {
-                    auto* status=mlash::test::requireChild<QLabel>(&window,name);
+                    auto* status=banapig::test::requireChild<QLabel>(&window,name);
                     QVERIFY2(dynamic_cast<ElidedLabel*>(status)!=nullptr,qPrintable(QStringLiteral("%1 不是 ElidedLabel").arg(name)));
-                    QCOMPARE(status->sizePolicy().horizontalPolicy(),QSizePolicy::Ignored);
+                    QCOMPARE(status->sizePolicy().horizontalPolicy(),QSizePolicy::Preferred);
                     QCOMPARE(status->minimumSizeHint().width(),0);
                 }
                 auto* surface=scroll->widget();
@@ -607,11 +624,11 @@ private slots:
                 const QList<QPair<const char*,const char*>> cardActions{
                     {"overviewProxyCard","overviewProxyAction"},{"overviewTunnelCard","overviewTunnelAction"}};
                 for (const auto& entry:cardActions) {
-                    auto* card=mlash::test::requireChild<QWidget>(&window,entry.first);
+                    auto* card=banapig::test::requireChild<QWidget>(&window,entry.first);
                     QVERIFY(card->isVisible());
                     QVERIFY2(inside(surface,card),qPrintable(QStringLiteral("%1 %2 超出 surface %3").arg(QString::fromLatin1(entry.first),QString::number(size.width()),QString::number(surface->width()))));
                     QVERIFY(card->width()<=surface->width());
-                    auto* action=mlash::test::requireChild<QPushButton>(card,entry.second);
+                    auto* action=banapig::test::requireChild<QPushButton>(card,entry.second);
                     QVERIFY(action->isVisible());
                     QVERIFY2(inside(card,action),qPrintable(QStringLiteral("%1 的 %2 被挤出卡片").arg(QString::fromLatin1(entry.first),QString::fromLatin1(entry.second))));
                 }
@@ -623,12 +640,12 @@ private slots:
         for (const auto scheme:{Qt::ColorScheme::Light,Qt::ColorScheme::Dark}) for (bool high:{false,true}) {
             UiTheme::applyAppearance(scheme,high);
             const bool dark=scheme==Qt::ColorScheme::Dark;
-            QCOMPARE(QColor(UiTheme::Window),QColor(dark?"#1c1c1e":"#ffffff"));
-            QCOMPARE(QColor(UiTheme::Sidebar),QColor(dark?"#171719":"#f3f4f6"));
-            QCOMPARE(QColor(UiTheme::Surface),QColor(dark?"#252527":"#f6f6f8"));
+            QCOMPARE(QColor(UiTheme::Window),QColor(high?(dark?"#1c1c1e":"#ffffff"):(dark?"#191919":"#fafaf9")));
+            QCOMPARE(QColor(UiTheme::Sidebar),QColor(high?(dark?"#171719":"#f3f4f6"):(dark?"#222222":"#f4f4f2")));
+            QCOMPARE(QColor(UiTheme::Surface),QColor(high?(dark?"#252527":"#f6f6f8"):(dark?"#292929":"#ffffff")));
             if (!high) {
-                QCOMPARE(QColor(UiTheme::Brand),QColor(dark?"#83baff":"#0063cf"));
-                QCOMPARE(QColor(UiTheme::Selection),QColor(dark?"#26496b":"#dfe9f8"));
+                QCOMPARE(QColor(UiTheme::Brand),QColor(dark?"#92c2ff":"#005bbb"));
+                QCOMPARE(QColor(UiTheme::Selection),QColor(dark?"#464642":"#e0e0dc"));
             }
             // Apple 色彩规范：装饰分隔线必须比结构边框更淡，且两槽不能同值。
         QVERIFY2(QColor(UiTheme::Separator) != QColor(UiTheme::Border), "separator 与 border 同色");
@@ -651,9 +668,18 @@ private slots:
                 QVERIFY(contrast(UiTheme::Track,UiTheme::Surface)>=3.0);
                 QVERIFY(contrast(UiTheme::Ink,UiTheme::Selection)>=4.5);
             }
+            if (dark) for (const auto& id:QStringList{"chatgpt","github","x"}) {
+                const auto image=UiIcons::service(id).pixmap(24,24).toImage(); int inkPixels=0;
+                for (int y=0;y<image.height();++y) for (int x=0;x<image.width();++x) inkPixels+=image.pixelColor(x,y)==QColor(UiTheme::Ink);
+                QVERIFY2(inkPixels>10,qPrintable(id+" 单色标志在深色底上不可辨"));
+            }
+            if (!high) {
+                const auto& headings=dark?design::ShadowrocketStyle::headingColorsDark:design::ShadowrocketStyle::headingColorsLight;
+                for (const auto* color:headings) QVERIFY2(contrast(color,UiTheme::Window)>=4.5,"分类标题与页面底色对比不足");
+            }
             QCOMPARE(QApplication::palette().color(QPalette::Window),QColor(UiTheme::Window)); QVERIFY(!UiTheme::styleSheet().contains('@'));
         }
-        QFile manifest(QStringLiteral(MLASH_SOURCE_DIR "/resources/services/manifest.json")); QVERIFY(manifest.open(QIODevice::ReadOnly)); const auto files=QJsonDocument::fromJson(manifest.readAll()).object().value("files").toArray(); QCOMPARE(files.size(),12);
+        QFile manifest(QStringLiteral(BANAPIG_SOURCE_DIR "/resources/services/manifest.json")); QVERIFY(manifest.open(QIODevice::ReadOnly)); const auto files=QJsonDocument::fromJson(manifest.readAll()).object().value("files").toArray(); QCOMPARE(files.size(),12);
         QSet<QString> unique;
         for (const auto& entry:files) { const auto object=entry.toObject(); const auto id=object.value("id").toString(); QVERIFY(!unique.contains(id)); unique.insert(id); QVERIFY(!UiIcons::service(id).isNull()); QFile asset(":/services/"+id+".png"); QVERIFY(asset.open(QIODevice::ReadOnly)); QCOMPARE(QString::fromLatin1(QCryptographicHash::hash(asset.readAll(),QCryptographicHash::Sha256).toHex()),object.value("sha256").toString()); QImage image; QVERIFY(image.loadFromData(asset.seek(0)?asset.readAll():QByteArray{})); QCOMPARE(image.size(),QSize(96,96)); }
         QVERIFY(!UiIcons::service("not-a-service").isNull());
@@ -666,7 +692,7 @@ private slots:
             const bool dark=scheme==Qt::ColorScheme::Dark;
             const QString sheet=UiTheme::styleSheet();
             const QString border=QString::fromLatin1(UiTheme::Border);
-            if (!high) QCOMPARE(border,QString(dark?"#3a3a40":"#d8dae1"));
+            if (!high) QCOMPARE(border,QString(dark?"#454541":"#deded9"));
             QVERIFY2(!sheet.contains(QStringLiteral("QFrame#panel { border: none; }")),
                      "QFrame#panel 不得再用 border:none 盖掉结构边框");
             for (const auto& selector:{QStringLiteral("QFrame#panel"),QStringLiteral("QFrame[summaryCard=\"true\"]"),
@@ -676,8 +702,8 @@ private slots:
                      QStringLiteral("QFrame#proxyReadStatus")}) {
                 const auto rule=styleRule(sheet,selector);
                 QVERIFY2(!rule.isEmpty(),qUtf8Printable(selector+" 缺少样式规则"));
-                QVERIFY2(rule.contains(QStringLiteral("1px solid ")+border),
-                         qUtf8Printable(QString("%1 的边框不是 1px solid %2：%3").arg(selector,border,rule)));
+                const auto expected=selector==QStringLiteral("QFrame#settingsGroup")?QString::fromLatin1(UiTheme::Separator):border;
+                QVERIFY2(rule.contains(QStringLiteral("1px solid ")+expected),qPrintable(selector+" surface boundary "+rule));
             }
             // 像素级：真实 QFrame#panel 的左缘必须落在 Border 上，而非退回卡片底色。
             QFrame panel; panel.setObjectName("panel"); panel.setAttribute(Qt::WA_StyledBackground,true);
@@ -687,11 +713,25 @@ private slots:
             panel.hide();
         }
     }
-    // W2：卡片/面板统一走 Radius.menu(12)；代码委托的非 token 6/5 圆角落回 8；嵌套角 = 外角 − inset 且落回四档。
+    // VI §11：4/10/16/20；自绘与QSS共用角色，内片由外角减内距推导。
+    void summaryMarksKeepRoundedCorners() {
+        for(const auto& theme:QStringList{"light","dark"}) {
+            UiTheme::setPreferences(theme,100);
+            QFrame host;UiTheme::applySurface(&host,UiTheme::SurfaceRole::Panel);host.resize(90,90);
+            QLabel mark(&host);mark.setObjectName("summaryMarkProbe");mark.setProperty("summaryMark",true);mark.setGeometry(24,24,28,28);
+            host.show();QCoreApplication::processEvents();const auto image=host.grab().toImage();
+            // QLabel::grab alone fills its own Window palette behind the corner.
+            // Inspect the actual parent composition, as seen in the full page.
+            const qreal dpr=image.devicePixelRatio();const QColor fill(UiTheme::Control);
+            QCOMPARE(image.pixelColor(qRound((mark.x()+mark.width()/2)*dpr),qRound((mark.y()+mark.height()/2)*dpr)),fill);
+            QVERIFY2(image.pixelColor(qRound(mark.x()*dpr),qRound(mark.y()*dpr))!=fill,"Small identity surfaces must not fall back to square corners");
+        }
+        UiTheme::setPreferences("system",100);
+    }
     void cardRadiusUsesMenuTierAndNests() {
         namespace style=design::ShadowrocketStyle;
-        QCOMPARE(style::radius.small,4); QCOMPARE(style::radius.control,8);
-        QCOMPARE(style::radius.menu,12); QCOMPARE(style::radius.panel,16);
+        QCOMPARE(style::radius.small,4); QCOMPARE(style::radius.control,10);
+        QCOMPARE(style::radius.menu,16); QCOMPARE(style::radius.panel,20);
         UiTheme::applyAppearance(Qt::ColorScheme::Light);
         const QString sheet=UiTheme::styleSheet();
         const auto ruleRadius=[&](const QString& selector) {
@@ -707,44 +747,30 @@ private slots:
                  QStringLiteral("QFrame#overview"),QStringLiteral("QFrame#proxyReadStatus"),
                  QStringLiteral("QFrame#remoteProfileGroup")})
             QCOMPARE(ruleRadius(selector),style::radius.menu);
+        QCOMPARE(UiTheme::nestedRadius(UiTheme::CardRadius,UiTheme::SpacingHairline),14);
+        QCOMPARE(UiTheme::nestedRadius(UiTheme::SmallRadius,UiTheme::Spacing2),0);
+        QCOMPARE(UiTheme::PopupRadius,UiTheme::CardRadius);
+        QCOMPARE(UiTheme::BorderStroke,qreal(1)); QCOMPARE(UiTheme::IconStroke,qreal(1.7));
+        QCOMPARE(UiTheme::EmphasisStroke,qreal(2));
         // 列表是卡片内层，圆角必须 ≤ 外角。
         QVERIFY2(ruleRadius(QStringLiteral("QListView#nodeList"))<=style::radius.menu,"内层列表圆角不得大于卡片外角");
         // 委托与自绘控件里的 5/6 圆角全部落回 8。
         for (const auto& name:{"NodeCardDelegate.h","NodeRowDelegate.h","PrototypeUi.h","GroupCardDelegate.h",
                  "ProxyEditorDialog.cpp","MainWindowWorkspaces.cpp","WidgetStyle.cpp"}) {
-            QFile file(QStringLiteral(MLASH_SOURCE_DIR "/src/ui/")+name);
+            QFile file(QStringLiteral(BANAPIG_SOURCE_DIR "/src/ui/")+name);
             QVERIFY2(file.open(QIODevice::ReadOnly|QIODevice::Text),qPrintable(name));
             const auto text=QString::fromUtf8(file.readAll());
             QVERIFY2(!text.contains(QStringLiteral(",5,5")),qPrintable(QString(name)+" 仍有 5px 圆角"));
             QVERIFY2(!text.contains(QStringLiteral(",6,6")),qPrintable(QString(name)+" 仍有 6px 圆角"));
         }
-        // 分段器嵌套公式：inner = outer − inset，且内角必须落在四档上（8−3 → 4）。
-        QFile workspace(QStringLiteral(MLASH_SOURCE_DIR "/src/ui/MainWindowWorkspaces.cpp"));
-        QVERIFY(workspace.open(QIODevice::ReadOnly|QIODevice::Text));
-        const auto text=QString::fromUtf8(workspace.readAll());
-        const QRegularExpression outer(QStringLiteral("drawRoundedRect\\(track,(\\d+),(\\d+)\\)"));
-        const QRegularExpression inner(QStringLiteral("drawRoundedRect\\(selection\\.adjusted\\([^)]*\\),(\\d+),(\\d+)\\)"));
-        const QRegularExpression inset(QStringLiteral("selection=track\\.adjusted\\((\\d+),"));
-        const auto outerMatch=outer.match(text),innerMatch=inner.match(text),insetMatch=inset.match(text);
-        QVERIFY2(outerMatch.hasMatch(),"找不到分段器外角绘制");
-        QVERIFY2(innerMatch.hasMatch(),"找不到分段器内角绘制");
-        QVERIFY2(insetMatch.hasMatch(),"找不到分段器 inset");
-        QCOMPARE(outerMatch.captured(1).toInt(),outerMatch.captured(2).toInt());
-        QCOMPARE(innerMatch.captured(1).toInt(),innerMatch.captured(2).toInt());
-        const int outerRadius=outerMatch.captured(1).toInt(),innerRadius=innerMatch.captured(1).toInt();
-        const int segmentInset=insetMatch.captured(1).toInt();
-        QCOMPARE(innerRadius,style::radius.small);
-        QVERIFY2(innerRadius<=outerRadius-segmentInset,
-                 qPrintable(QString("嵌套角 %1 应 ≤ 外角 %2 − inset %3").arg(innerRadius).arg(outerRadius).arg(segmentInset)));
-        for (const int tier:{style::radius.small,style::radius.control,style::radius.menu,style::radius.panel})
-            if (innerRadius==tier) return;
-        QFAIL(qPrintable(QString("嵌套角 %1 不在四档 4/8/12/16 上").arg(innerRadius)));
+        // 区域页签现为细指示线，不再有嵌套轨道；真实归属/折叠由 navigationShellKeepsHierarchyAcrossWidths 验证。
+
     }
     void themeChangesPreserveDraftAndPopupFirstFrame() {
         QTemporaryDir dir; AppController controller(dir.path(),true,nullptr,std::make_shared<ReviewPlatform>()); QSignalSpy init(&controller,&AppController::initialized); controller.initialize(); QTRY_COMPARE(init.size(),1); MainWindow window(&controller); window.show(); window.setPage(6); QCOMPARE(window.page(),6); auto* port=window.findChild<QSpinBox*>("mixedPort"); const int draft=port->value()+1; port->setValue(draft);
         TrayController tray(&controller); auto* trayIcon=tray.findChild<QSystemTrayIcon*>(); QVERIFY(trayIcon); auto* menu=trayIcon->contextMenu();
         for (const auto scheme:{Qt::ColorScheme::Light,Qt::ColorScheme::Dark}) {
-            UiTheme::applyAppearance(scheme); QCoreApplication::processEvents(); QCOMPARE(port->value(),draft); QCOMPARE(controller.settings().mixedPort,draft-1); QCOMPARE(window.page(),6); QCOMPARE(mlash::test::requireChild<QLabel>(&window,"settingsDraftHint")->text(),QString("有 1 项未保存的网络设置"));
+            UiTheme::applyAppearance(scheme); QCoreApplication::processEvents(); QCOMPARE(port->value(),draft); QCOMPARE(controller.settings().mixedPort,draft-1); QCOMPARE(window.page(),6); QCOMPARE(banapig::test::requireChild<QLabel>(&window,"settingsDraftHint")->text(),QString("有 1 项未保存的网络设置"));
             menu->popup(QPoint(180,100)); QTRY_VERIFY(menu->isVisible()); const auto before=menu->geometry();
             for (int wait:{0,16,160}) { if (wait) QTest::qWait(wait); const auto frame=menu->grab().toImage(); QCOMPARE(frame.pixelColor(0,0).alpha(),0); QCOMPARE(menu->geometry(),before); } save(menu,scheme==Qt::ColorScheme::Dark?"tray-dark":"tray-light"); menu->hide();
             auto* combo=window.findChild<QComboBox*>("startupPage"); combo->showPopup(); QTRY_VERIFY(combo->view()->isVisible()); QCOMPARE(combo->view()->window()->grab().toImage().pixelColor(0,0).alpha(),0); save(combo->view()->window(),scheme==Qt::ColorScheme::Dark?"combo-dark":"combo-light"); QTest::keyClick(combo->view(),Qt::Key_Escape); QTRY_VERIFY(!combo->view()->isVisible()); QCOMPARE(port->value(),draft);
@@ -756,18 +782,48 @@ private slots:
         for (const auto scheme:{Qt::ColorScheme::Light,Qt::ColorScheme::Dark}) { UiTheme::applyAppearance(scheme); QCoreApplication::processEvents(); QCOMPARE(logs->textCursor().selectedText(),selection); QCOMPARE(logs->verticalScrollBar()->value(),10); }
         QSignalSpy exit(&controller,&AppController::exitReady); controller.requestExit(); QTRY_COMPARE(exit.size(),1);
     }
+    void integratedWindowHasVisibleEdge(){
+#ifdef Q_OS_WIN
+        QTemporaryDir data;AppController c(data.path(),true,nullptr,std::make_shared<ReviewPlatform>());QSignalSpy init(&c,&AppController::initialized);c.initialize();QTRY_COMPARE(init.size(),1);MainWindow w(&c);w.resize(1040,720);w.show();QTest::qWait(20);auto* edge=w.findChild<QWidget*>("windowOutline");QVERIFY(edge&&edge->isVisible());QVERIFY(edge->testAttribute(Qt::WA_TransparentForMouseEvents));auto im=w.grab().toImage();QVERIFY(im.pixelColor(im.width()/2,0)!=QColor(UiTheme::Window));QVERIFY(im.pixelColor(0,0)!=im.pixelColor(im.width()/2,0));
+        if(QGuiApplication::platformName()=="windows")QVERIFY(edge->property("nativeRoundedCorners").toBool());
+        save(&w,"rounded-window-light");w.showMaximized();QTest::qWait(20);auto maximized=w.grab().toImage();QVERIFY(maximized.pixelColor(maximized.width()/2,0)!=im.pixelColor(im.width()/2,0));w.showNormal();QTest::qWait(20);QVERIFY(w.grab().toImage().pixelColor(im.width()/2,0)!=QColor(UiTheme::Window));
+#endif
+    }
+    void viShapeWorkspaceMatrix() {
+        QTemporaryDir root;auto platform=std::make_shared<ReviewPlatform>();
+        AppController controller(root.path(),true,nullptr,platform);QSignalSpy initialized(&controller,&AppController::initialized);
+        controller.initialize();QTRY_COMPARE(initialized.size(),1);
+        MainWindow window(&controller);window.show();
+        const QList<Route> routes{Route{ViewIds::Overview},workspaceRoute(WorkspaceArea::Proxy,WorkspacePage::Run),
+            Route{ViewIds::ProxyProfiles,kNoCategory,HomeAnchor::Control,-1,WorkspaceArea::Proxy},Route{ViewIds::Rules},
+            Route{ViewIds::ProxyConnections,kNoCategory,HomeAnchor::Control,-1,WorkspaceArea::Proxy},
+            Route{ViewIds::ProxyTests,kNoCategory,HomeAnchor::Control,-1,WorkspaceArea::Proxy},workspaceRoute(WorkspaceArea::Proxy,WorkspacePage::Logs),
+            workspaceRoute(WorkspaceArea::Tunnel,WorkspacePage::Run),workspaceRoute(WorkspaceArea::Tunnel,WorkspacePage::Members),
+            Route{ViewIds::TunnelProfiles,kNoCategory,HomeAnchor::Control,-1,WorkspaceArea::Tunnel},
+            workspaceRoute(WorkspaceArea::Tunnel,WorkspacePage::Logs),Route{ViewIds::Settings}};
+        for(const auto& theme:QStringList{"light","dark"})for(bool narrow:{false,true}) {
+            UiTheme::setPreferences(theme,narrow?120:100);window.resize(narrow?QSize(840,620):QSize(1180,810));
+            for(int i=0;i<routes.size();++i) {
+                window.navigate(routes[i]);QCoreApplication::processEvents();
+                QCOMPARE(window.currentRoute().view,routes[i].view);
+                save(&window,QString("shape-%1-%2-route-%3").arg(theme).arg(narrow?120:100).arg(i));
+            }
+        }
+        UiTheme::setPreferences("system",100);
+    }
+
     void allPagesAndDialogsAcrossAppearances() {
         QTemporaryDir dir; AppController controller(dir.path(),true,nullptr,std::make_shared<ReviewPlatform>()); QSignalSpy init(&controller,&AppController::initialized); controller.initialize(); QTRY_COMPARE(init.size(),1); MainWindow window(&controller); window.setScreen(QGuiApplication::primaryScreen()); window.move(QGuiApplication::primaryScreen()->availableGeometry().topLeft()+QPoint(20,20)); window.show();
-        const auto font=mlash::test::requireChild<QLabel>(&window,"websiteName")->font();
+        const auto font=banapig::test::requireChild<QLabel>(&window,"websiteName")->font();
         QStringList families;
         // Offscreen QPA has dummy font engines without family metadata. Shape
         // and inspect real platform faces only in the native Windows run.
         if (QGuiApplication::platformName()=="windows") {
             QTextLayout text(QStringLiteral("设置中文 YouTube"),font); text.beginLayout(); text.createLine(); text.endLayout();
             for (const auto& run:text.glyphRuns()) { const auto raw=run.rawFont(); if (raw.isValid() && !families.contains(raw.familyName())) families.append(raw.familyName()); }
-            QVERIFY2(families.join(',').contains("Noto Sans SC",Qt::CaseInsensitive),qUtf8Printable(families.join(',')));
+            QVERIFY2(families.contains(QFontInfo(UiTheme::bodyFont()).family(),Qt::CaseInsensitive),qUtf8Printable(families.join(',')));
         }
-        const auto output=qEnvironmentVariable("MLASH_UI_SCREENSHOTS"); if (!output.isEmpty()) { QDir().mkpath(output); QVERIFY(writeAtomic(output+"/appearance-context.json",QJsonDocument(QJsonObject{{"device_pixel_ratio",window.devicePixelRatioF()},{"platform",QGuiApplication::platformName()},{"font_requested",font.family()},{"font_resolved",QFontInfo(font).family()},{"glyph_families",QJsonArray::fromStringList(families)}}).toJson()).ok); }
+        const auto output=qEnvironmentVariable("BANAPIG_UI_SCREENSHOTS"); if (!output.isEmpty()) { QDir().mkpath(output); QVERIFY(writeAtomic(output+"/appearance-context.json",QJsonDocument(QJsonObject{{"device_pixel_ratio",window.devicePixelRatioF()},{"platform",QGuiApplication::platformName()},{"font_requested",font.family()},{"font_resolved",QFontInfo(font).family()},{"glyph_families",QJsonArray::fromStringList(families)}}).toJson()).ok); }
         for (const auto scheme:{Qt::ColorScheme::Light,Qt::ColorScheme::Dark}) for (const auto size:{QSize(840,560),QSize(940,620),QSize(1180,810)}) {
             UiTheme::applyAppearance(scheme); window.resize(size);
             for (int page=0;page<8;++page) {
@@ -791,11 +847,11 @@ private slots:
                 QVERIFY2(scroll->horizontalScrollBar()->maximum()==0,qUtf8Printable(QString("%1 at %2: %3 px")
                     .arg(scroll->objectName()).arg(size.width()).arg(scroll->horizontalScrollBar()->maximum())));
             }
-            window.setPage(0); QVERIFY(!window.findChild<QWidget*>("homeOnboarding")); QVERIFY(mlash::test::requireChild<QWidget>(&window,"homeControlCard")->isVisible());
+            window.setPage(0); QVERIFY(!window.findChild<QWidget*>("homeOnboarding")); QVERIFY(banapig::test::requireChild<QWidget>(&window,"homeControlCard")->isVisible());
             // 首页六卡已删除（U08 H2）：控制区与节点列表都不应越出窗口。
             for (auto* widget:QList<QWidget*>{window.findChild<QWidget*>("homeControlCard")}) if (widget && widget->isVisible()) QVERIFY(window.rect().contains(widget->mapTo(&window,widget->rect().bottomRight())));
         }
-        ImportDialog dialog(&window); dialog.show(); for (const auto scheme:{Qt::ColorScheme::Light,Qt::ColorScheme::Dark}) { UiTheme::applyAppearance(scheme); QCoreApplication::processEvents(); QCOMPARE(mlash::test::requireChild<QLineEdit>(&dialog,"subscriptionUrl")->font().pointSizeF(),UiTheme::BodyPoints); save(&dialog,scheme==Qt::ColorScheme::Dark?"import-dark":"import-light"); }
+        ImportDialog dialog(&window); dialog.show(); for (const auto scheme:{Qt::ColorScheme::Light,Qt::ColorScheme::Dark}) { UiTheme::applyAppearance(scheme); QCoreApplication::processEvents(); QCOMPARE(banapig::test::requireChild<QLineEdit>(&dialog,"subscriptionUrl")->font().pointSizeF(),UiTheme::BodyPoints); save(&dialog,scheme==Qt::ColorScheme::Dark?"import-dark":"import-light"); }
         UiTheme::applyAppearance(Qt::ColorScheme::Light,true); window.setPage(6); save(&window,"contrast-light"); UiTheme::applyAppearance(Qt::ColorScheme::Dark,true); save(&window,"contrast-dark");
         QSignalSpy exit(&controller,&AppController::exitReady); controller.requestExit(); QTRY_COMPARE(exit.size(),1);
     }
@@ -853,7 +909,7 @@ private slots:
                     if (page==2) {
                         // H3：显示方式收进「更多 › 显示方式」；这里直接用公开入口切换。
                         window.setMemberView(1); QCoreApplication::processEvents();
-                        if (scale==100) QCOMPARE(mlash::test::requireChild<QListView>(&window,"nodeCards")->gridSize().height(),UiTheme::NodeCardHeight);
+                        if (scale==100) QCOMPARE(banapig::test::requireChild<QListView>(&window,"nodeCards")->gridSize().height(),UiTheme::NodeCardHeight);
                         save(&window,QString("cards-%1-%2-%3").arg(settings.appearance).arg(scale).arg(size.width())); window.setMemberView(0);
                     }
                     for (auto* scroll:window.findChildren<QScrollArea*>()) {
@@ -883,7 +939,7 @@ private slots:
                 QVERIFY(scroll);
                 QVERIFY(!window.findChild<QTabBar*>("settingsCategories"));
                 // U10：设置单列随内容视口展开，不产生横向滚动。
-                QVERIFY(mlash::test::requireChild<QWidget>(&window,"settingsDirectory")->width()<=mlash::test::requireChild<QScrollArea>(&window,"settingsDirectoryScroll")->viewport()->width());
+                QVERIFY(banapig::test::requireChild<QWidget>(&window,"settingsDirectory")->width()<=banapig::test::requireChild<QScrollArea>(&window,"settingsDirectoryScroll")->viewport()->width());
                 // 三组按顺序取自属性 settingsGroup = general/network/core（K8 的卡片命名）。
                 QList<QFrame*> groups; for (const auto& name:{"general","network","core"}) for (auto* card:window.findChildren<QFrame*>("settingsGroup")) if (card->property("settingsGroup").toString()==name) { groups.append(card); break; }
                 QVERIFY2(groups.size()==3,qUtf8Printable(QString("groups %1").arg(groups.size())));
@@ -893,17 +949,17 @@ private slots:
                     QVERIFY(!card->isHidden());
                     QCOMPARE(scroll->horizontalScrollBar()->maximum(),0);
                     scroll->verticalScrollBar()->setValue(scroll->verticalScrollBar()->maximum()); QCoreApplication::processEvents();
-                    if (index==1) { port->setValue(original+1); QCoreApplication::processEvents(); QVERIFY(mlash::test::requireChild<QPushButton>(&window,"applySettings")->isVisible()); mlash::test::requireChild<QPushButton>(&window,"discardNetworkSettings")->click(); } save(&window,QString("settings-category-%1-%2-%3-%4").arg(index).arg(settings.appearance).arg(scale).arg(size.width()));
+                    if (index==1) { port->setValue(original+1); QCoreApplication::processEvents(); QVERIFY(banapig::test::requireChild<QPushButton>(&window,"applySettings")->isVisible()); banapig::test::requireChild<QPushButton>(&window,"discardNetworkSettings")->click(); } save(&window,QString("settings-category-%1-%2-%3-%4").arg(index).arg(settings.appearance).arg(scale).arg(size.width()));
                 }
                 scroll->verticalScrollBar()->setValue(0); QCOMPARE(port->value(),original);
             }
         }
         // Measure the column popup after it is anchored; hidden intermediate geometry is not page overflow.
         UiTheme::setPreferences("light",120); window.resize(840,560); window.setPage(4); QCoreApplication::processEvents();
-        mlash::test::requireChild<QToolButton>(&window,"connectionColumns")->click();
+        banapig::test::requireChild<QToolButton>(&window,"connectionColumns")->click();
         auto* columnScroll=window.findChild<QScrollArea*>("connectionColumnScroll"); QVERIFY(columnScroll);
         QTRY_VERIFY(columnScroll->isVisible()); QCOMPARE(columnScroll->horizontalScrollBar()->maximum(),0);
-        mlash::test::requireChild<QWidget>(&window,"connectionColumnsPopup")->close();
+        banapig::test::requireChild<QWidget>(&window,"connectionColumnsPopup")->close();
         // Search in the scrolling catalog must reveal its row without applying the draft.
         window.setPage(6); auto* search=window.findChild<QLineEdit*>("settingsSearch"); QVERIFY(search->isVisible()); search->setText("全局快捷键"); QTest::keyClick(search,Qt::Key_Return); QCoreApplication::processEvents();
         auto* control=window.findChild<QPushButton*>("settingsHotkeysRow"); auto* scroll=window.findChild<QScrollArea*>("settingsDirectoryScroll");
@@ -913,7 +969,7 @@ private slots:
         // H3：排序收进「更多」菜单；键盘焦点样式改用标题行的订阅下拉验证（同一条 QSS 规则）。
         auto* sort=window.findChild<QToolButton*>("browseGroup"); QVERIFY(sort); sort->setFocus(Qt::TabFocusReason); QCoreApplication::processEvents(); QVERIFY(sort->property("keyboardFocus").toBool());
         sort->clearFocus(); sort->setFocus(Qt::MouseFocusReason); QCoreApplication::processEvents(); QVERIFY(!sort->property("keyboardFocus").toBool());
-        auto* submit=window.findChild<QPushButton*>("applySettings"); window.setPage(6); mlash::test::requireChild<QPushButton>(&window,"settingsNetworkRow")->click(); submit->setEnabled(true); const auto released=submit->grab().toImage();
+        auto* submit=window.findChild<QPushButton*>("applySettings"); window.setPage(6); banapig::test::requireChild<QPushButton>(&window,"settingsNetworkRow")->click(); submit->setEnabled(true); const auto released=submit->grab().toImage();
         QTest::mousePress(submit,Qt::LeftButton); QVERIFY(submit->grab().toImage()!=released); QTest::mouseRelease(submit,Qt::LeftButton,Qt::NoModifier,QPoint(-2,-2));
         const auto area=window.centralWidget()->geometry(); controller.operationFinished(false,"验证错误："+QString(2048,QChar(0x6d4b))); QCoreApplication::processEvents(); QCOMPARE(window.centralWidget()->geometry(),area);
         window.hide(); QVERIFY(!controller.connectionsVisible()); QVERIFY(controller.connections().isEmpty());
@@ -1027,6 +1083,22 @@ private slots:
                     for (int tab:{0,1,2,0}) { source->setCurrentIndex(tab); QCoreApplication::processEvents(); }
                     auto* name=import->findChild<QLineEdit*>("subscriptionName"); const QRect field(name->mapTo(scroll->viewport(),QPoint()),name->size()); QVERIFY2(scroll->viewport()->rect().contains(field),"URL import name must be visible without scrolling");
                 }
+                QJsonArray fontRows;
+                const auto family=QFontInfo(UiTheme::bodyFont()).family();
+                for (auto* widget:dialog->findChildren<QWidget*>()) {
+                    if (!widget->isVisible()) continue;
+                    const QFontInfo info(widget->font());
+                    QVERIFY2(info.fixedPitch()||info.family()==family,qPrintable(dialog->objectName()+"/"+widget->objectName()+" font "+info.family()));
+                    bool allowed=false;
+                    for (const auto tier:{UiTheme::BodyPoints,UiTheme::CaptionPoints,UiTheme::SectionPoints,UiTheme::DialogPoints,UiTheme::TitlePoints,UiTheme::ValuePoints})
+                        if (qAbs(widget->font().pointSizeF()-tier*scale/100.0)<0.02) allowed=true;
+                    QVERIFY2(widget->font().pointSizeF()<=0||allowed,qPrintable(dialog->objectName()+"/"+widget->objectName()+" points "+QString::number(widget->font().pointSizeF())));
+                    fontRows.append(QJsonObject{{"object",widget->objectName()},{"family",info.family()},{"points",widget->font().pointSizeF()},{"weight",int(widget->font().weight())}});
+                }
+                if (const auto output=qEnvironmentVariable("BANAPIG_UI_SCREENSHOTS"); !output.isEmpty()) {
+                    QFile report(output+QString("/tool-font-%1-%2-%3.json").arg(appearance).arg(scale).arg(dialog->objectName()));
+                    QVERIFY(report.open(QIODevice::WriteOnly)); report.write(QJsonDocument(fontRows).toJson());
+                }
                 save(dialog,QString("tool-%1-%2-%3").arg(appearance).arg(scale).arg(dialog->objectName()));
                 for (auto* scroll:dialog->findChildren<QScrollArea*>()) QCOMPARE(scroll->horizontalScrollBar()->maximum(),0);
                 for (auto* box:dialog->findChildren<QDialogButtonBox*>()) for (auto* button:box->buttons()) if (button->isVisible()) {
@@ -1045,8 +1117,8 @@ private slots:
         auto* message=window.findChild<QLabel*>("operationMessage"); auto* details=window.findChild<QToolButton*>("statusDetails");
         // K5：控制卡不再随订阅出现/消失——没有订阅时三行显示「尚未连接 / 规则模式 / 尚未测试」，
         // 空态由这三行自己承担，不再整卡替换。
-        QVERIFY(message->text().isEmpty()); QVERIFY(!details->isVisible()); QVERIFY(mlash::test::requireChild<QFrame>(&window,"homeControlCard")->isVisible());
-        QCOMPARE(mlash::test::requireChild<QLabel>(&window,"homeTakeoverStatus")->text(),QString("未接管流量"));
+        QVERIFY(message->text().isEmpty()); QVERIFY(!details->isVisible()); QVERIFY(banapig::test::requireChild<QFrame>(&window,"homeControlCard")->isVisible());
+        QCOMPARE(banapig::test::requireChild<QLabel>(&window,"homeTakeoverStatus")->text(),QString("未接管流量"));
         window.setPage(6); auto* draft=window.findChild<QLabel*>("settingsDraftHint"); auto* port=window.findChild<QSpinBox*>("mixedPort"); QVERIFY(draft->text().isEmpty());
         port->setValue(port->value()+1); QVERIFY(draft->text().contains("未保存的网络设置"));
         const auto geometry=window.centralWidget()->geometry();
@@ -1081,12 +1153,11 @@ private slots:
         QVERIFY(!window.findChild<QTabBar*>("sectionNavigation"));
         const int homePage=0, profilesPage=1, rulesPage=3, logsPage=5, settingsPage=6;
         clickNavigation(0); QCOMPARE(window.currentRoute().view,int(ViewIds::Overview)); QCOMPARE(window.page(),homePage);
-        QCOMPARE(mlash::test::requireChild<QLabel>(&window,"overviewProxyEndpoint")->text(),QString("未监听"));
-        QCOMPARE(mlash::test::requireChild<QLabel>(&window,"overviewTunnelProfile")->text(),QString("还没有配置"));
+        QCOMPARE(banapig::test::requireChild<QLabel>(&window,"overviewProxyEndpoint")->text(),QString("监听状态待确认"));
+        QCOMPARE(banapig::test::requireChild<QLabel>(&window,"overviewTunnelProfile")->text(),QString("还没有配置"));
         auto* overview=window.findChild<QWidget*>("workspaceOverview");
-        auto* direct=overview->findChild<QLabel*>("overviewDirectStatus");
-        // 总览由纵向滚动承载：直连口径行仍在视口内可见。
-        QTRY_VERIFY(!direct->visibleRegion().isEmpty());
+        QVERIFY(!overview->findChild<QLabel*>("overviewDirectStatus"));
+        QVERIFY(banapig::test::requireChild<QFrame>(&window,"overviewTrafficPanel")->toolTip().contains("直连"));
         save(&window,"overview-empty");
         auto* homeScroll=window.findChild<QScrollArea*>("homeScroll");
         auto* runCard=window.findChild<QWidget*>("homeControlCard");
@@ -1096,13 +1167,14 @@ private slots:
         QTRY_COMPARE(runCard->mapTo(homeScroll->viewport(),QPoint()).y(),0);
         auto* local=runCard->findChild<QWidget*>("mihomoHomeSection");
         auto* localStatus=runCard->findChild<QLabel*>("localProxyStatus");
-        QVERIFY(localStatus&&localStatus->isVisible());
+        QVERIFY(localStatus&&!localStatus->isVisible());
         // 状态是独立一行，位于行与分隔线之间；行内不再有小字。
         QVERIFY(!local->isAncestorOf(localStatus));
         QCOMPARE(local->height(),std::max(UiTheme::RowHeight,UiTheme::MinimumTarget+4));
-        QVERIFY(local->findChild<QPushButton*>("mihomoLocalHomeToggle")->isVisible());
+        QVERIFY(!banapig::test::requireChild<QPushButton>(local,"mihomoLocalHomeToggle")->isVisible());
+        QVERIFY(banapig::test::requireChild<QPushButton>(&window,"homeSetupAction")->isVisible());
         auto* routing=runCard->findChild<QPushButton*>("homeRouteRow");
-        const auto statusBottom=localStatus->mapTo(runCard,QPoint()).y()+localStatus->height();
+        const auto statusBottom=local->mapTo(runCard,QPoint()).y()+local->height();
         QTRY_VERIFY2(routing->mapTo(runCard,QPoint()).y()>=statusBottom,
                      qPrintable(QString("routing y %1 < status bottom %2")
                                     .arg(routing->mapTo(runCard,QPoint()).y()).arg(statusBottom)));
@@ -1113,17 +1185,17 @@ private slots:
         QCOMPARE(window.currentRoute().view,int(ViewIds::Home));
         QVERIFY(runCard->isVisible());
         QVERIFY(!window.findChild<QWidget*>("proxyNodesPage"));
-        QVERIFY(!mlash::test::requireChild<QWidget>(&window,"nodeSection")->isVisible());
+        QVERIFY(!banapig::test::requireChild<QWidget>(&window,"nodeSection")->isVisible());
         auto* runEmpty=window.findChild<QWidget*>("prototypeHomeEmpty");
         QVERIFY(runEmpty&&runEmpty->isVisible());
         save(&window,"proxy-run-no-config");
-        auto* setupAction=mlash::test::requireChild<QPushButton>(&window,"homeSetupAction");
+        auto* setupAction=banapig::test::requireChild<QPushButton>(&window,"homeSetupAction");
         QVERIFY(setupAction->isVisible());
         QCOMPARE(setupAction->text(),QString("导入配置"));
         setupAction->setFocus(Qt::TabFocusReason);
         QTest::keyClick(setupAction,Qt::Key_Space);
         QCOMPARE(window.currentRoute().view,int(ViewIds::Profiles));
-        QTRY_VERIFY(mlash::test::requireChild<QLineEdit>(&window,"proxyProfileImportInput")->isVisible());
+        QTRY_VERIFY(banapig::test::requireChild<QLineEdit>(&window,"proxyProfileImportInput")->isVisible());
         window.navigate(workspaceRoute(WorkspaceArea::Proxy,WorkspacePage::Members));
         QCoreApplication::processEvents();
         QVERIFY(runCard->isVisible());
@@ -1155,7 +1227,7 @@ private slots:
         // 隧道页同一契约：未连接空态贴顶，不靠空白面板表达状态。
         window.navigate(workspaceRoute(WorkspaceArea::Tunnel,WorkspacePage::Logs));
         auto* tunnelReason=window.findChild<QLabel*>("tunnelLogEmptyState");
-        QTRY_VERIFY(tunnelReason->isVisible()&&tunnelReason->text().contains("隧道未连接")&&tunnelReason->y()<=16);
+        QTRY_VERIFY(tunnelReason->isVisible()&&tunnelReason->text().contains("暂无日志")&&tunnelReason->y()<=16);
         // 配置不再是独立一级入口：代理配置由工作区页面项进入。
         window.navigate(workspaceRoute(WorkspaceArea::Proxy,WorkspacePage::Run));
         auto* profilesPageButton=window.findChild<QToolButton*>("workspaceProfiles"); QVERIFY(profilesPageButton);
@@ -1169,36 +1241,37 @@ private slots:
         clickNavigation(0); QCOMPARE(window.page(),homePage); QVERIFY(!settingsNav->isChecked()); window.navigate(Route{ViewIds::Home});
         navigation->setFocus(); navigation->setCurrentRow(0); QTest::keyClick(navigation,Qt::Key_Return); QCOMPARE(window.currentRoute().view,int(ViewIds::Overview)); window.navigate(Route{ViewIds::Home});
         // 首页空态由节点区引导；连接页按缺失条件只给一处空态动作。
-        QVERIFY(!window.findChild<QPushButton*>("homeNextStep")); QCOMPARE(mlash::test::requireChild<QLabel>(&window,"homeTakeoverStatus")->text(),QString("未接管流量"));
+        QVERIFY(!window.findChild<QPushButton*>("homeNextStep")); QCOMPARE(banapig::test::requireChild<QLabel>(&window,"homeTakeoverStatus")->text(),QString("未接管流量"));
         // K5：抽屉与代理总开关按钮都已删除，首屏的代理入口就是控制区第一行的行尾开关。
         QVERIFY(!window.findChild<QPushButton*>("homeProxySwitch"));
         // 工作区模型：代理运行页用 proxyWorkspaceToggle 承担接管开关，legacy systemProxy 只在旧全局形态出现。
-        // 无配置时显示「启用」按钮而不是开关。
-        QVERIFY(mlash::test::requireChild<QPushButton>(&window,"mihomoLocalHomeToggle")->isVisible());
+        // 无配置时由空态提供唯一导入动作。
+        QVERIFY(!banapig::test::requireChild<QPushButton>(&window,"mihomoLocalHomeToggle")->isVisible());
+        QVERIFY(banapig::test::requireChild<QPushButton>(&window,"homeSetupAction")->isVisible());
         // No configuration: the contextual empty-state action is the sole
         // import entry; the global + appears once there is content to browse.
-        QVERIFY(!mlash::test::requireChild<QToolButton>(&window,"toolbarAdd")->isVisible());
+        QVERIFY(!banapig::test::requireChild<QToolButton>(&window,"toolbarAdd")->isVisible());
         auto* homeEmpty=window.findChild<QWidget*>("prototypeHomeEmpty"); QVERIFY(homeEmpty&&homeEmpty->isVisible());
-        window.setPage(3); QVERIFY(mlash::test::requireChild<QWidget>(&window,"rulesNoProfile")->isVisible());
-        QVERIFY(!mlash::test::requireChild<QWidget>(&window,"rulesReadOnlySurface")->isVisible());
-        mlash::test::requireChild<QPushButton>(&window,"rulesImportProfile")->click();
+        window.setPage(3); QVERIFY(banapig::test::requireChild<QWidget>(&window,"rulesNoProfile")->isVisible());
+        QVERIFY(!banapig::test::requireChild<QWidget>(&window,"rulesReadOnlySurface")->isVisible());
+        banapig::test::requireChild<QPushButton>(&window,"rulesImportProfile")->click();
         QCOMPARE(window.currentRoute().view,int(ViewIds::Profiles));
         auto* quickImport=window.findChild<QLineEdit*>("proxyProfileImportInput"); QTRY_VERIFY(quickImport->isVisible());
         QVERIFY(!window.findChild<ImportDialog*>());
         window.navigate(Route{ViewIds::Home});
-        homeEmpty->findChild<QPushButton*>()->click(); QTRY_VERIFY(quickImport->isVisible()); QVERIFY(!window.findChild<ImportDialog*>()); QCOMPARE(operations.size(),0); QVERIFY(!mlash::test::requireChild<QAction>(&window,"nodePreferences")->isEnabled()); QVERIFY(!mlash::test::requireChild<QPushButton>(&window,"ruleProviders")->isEnabled());
-        auto& state=const_cast<AppState&>(controller.state()); state.busy=true; controller.stateChanged(); QVERIFY(!mlash::test::requireChild<QAction>(&window,"exportDiagnostics")->isEnabled()); state.busy=false; controller.stateChanged(); QVERIFY(mlash::test::requireChild<QAction>(&window,"exportDiagnostics")->isEnabled());
+        homeEmpty->findChild<QPushButton*>()->click(); QTRY_VERIFY(quickImport->isVisible()); QVERIFY(!window.findChild<ImportDialog*>()); QCOMPARE(operations.size(),0); QVERIFY(!banapig::test::requireChild<QAction>(&window,"nodePreferences")->isEnabled()); QVERIFY(!banapig::test::requireChild<QPushButton>(&window,"ruleProviders")->isEnabled());
+        auto& state=const_cast<AppState&>(controller.state()); state.busy=true; controller.stateChanged(); QVERIFY(!banapig::test::requireChild<QAction>(&window,"exportDiagnostics")->isEnabled()); state.busy=false; controller.stateChanged(); QVERIFY(banapig::test::requireChild<QAction>(&window,"exportDiagnostics")->isEnabled());
         // 无配置时连接页从同一空态动作进入配置，不再重复显示顶端跳转按钮。
         QVERIFY(!window.findChild<QPushButton*>("nodeNextStep"));
         window.setPage(4); QVERIFY(!window.findChild<QPushButton*>("connectionNextStep"));
-        auto* connectionEmpty=mlash::test::requireChild<QTableView>(&window,"connectionsTable")->viewport()->findChild<QPushButton*>("emptyStateAction");
+        auto* connectionEmpty=banapig::test::requireChild<QTableView>(&window,"connectionsTable")->viewport()->findChild<QPushButton*>("emptyStateAction");
         QVERIFY(connectionEmpty&&connectionEmpty->isVisible()); QCOMPARE(connectionEmpty->text(),QString("导入配置"));
         QVERIFY(connectionEmpty->property("primary").toBool());
         connectionEmpty->click(); QCOMPARE(window.page(),1);
         window.setPage(7); auto* websiteNext=window.findChild<QPushButton*>("websiteNextStep"); QVERIFY(websiteNext->isVisible()); QCOMPARE(websiteNext->text(),QString("导入配置")); QVERIFY(websiteNext->property("primary").toBool()); websiteNext->click(); QCOMPARE(window.page(),1);
           // A running core can be unready while its API is being confirmed. Do not offer a second start.
           state.activeProfile="pending-profile"; state.core=CoreState::Running; state.ready=false; controller.stateChanged();
-          window.setPage(7); QVERIFY(!websiteNext->isVisible()); QVERIFY(mlash::test::requireChild<QLabel>(&window,"websiteProgress")->text().contains("正在确认内核"));
+          window.setPage(7); QVERIFY(!websiteNext->isVisible()); QVERIFY(banapig::test::requireChild<QLabel>(&window,"websiteProgress")->text().contains("正在确认内核"));
           window.setPage(4); QVERIFY(!connectionEmpty->isVisible());
           state.core=CoreState::Stopped; controller.stateChanged();
           window.setPage(7); QVERIFY(websiteNext->isVisible()); QCOMPARE(websiteNext->text(),QString("启动内核"));
@@ -1207,7 +1280,7 @@ private slots:
         // K8：设置没有分类页签，三组同屏；这里改端口再「放弃修改」，验证动作条出现与回滚。
         window.setPage(6); auto* port=window.findChild<QSpinBox*>("mixedPort"); const int original=port->value();
         auto* search=window.findChild<QLineEdit*>("settingsSearch"); search->setText("本地端口"); QTest::keyClick(search,Qt::Key_Return); QCoreApplication::processEvents(); QVERIFY(port->isVisible()); QCOMPARE(port->value(),original);
-        mlash::test::requireChild<QPushButton>(&window,"settingsBack")->click();
+        banapig::test::requireChild<QPushButton>(&window,"settingsBack")->click();
         search->setText("WebDAV"); QTest::keyClick(search,Qt::Key_Return);
         auto* webdav=window.findChild<RemoteBackupDialog*>();
         QVERIFY(webdav && webdav->isVisible());
@@ -1221,7 +1294,7 @@ private slots:
         window.navigate(workspaceRoute(WorkspaceArea::Proxy,WorkspacePage::Members));
         QCoreApplication::processEvents();
         QVERIFY(runCard->isVisible());
-        auto* chooseAction=mlash::test::requireChild<QPushButton>(&window,"homeSetupAction");
+        auto* chooseAction=banapig::test::requireChild<QPushButton>(&window,"homeSetupAction");
         QVERIFY(chooseAction->isVisible());
         QCOMPARE(chooseAction->text(),QString("选择配置"));
         chooseAction->click();
@@ -1233,7 +1306,7 @@ private slots:
         cardMenu->hide(); cardMenu->actions().first()->trigger(); QCoreApplication::processEvents();
         const auto workspaces=window.findChildren<QWidget*>("taskWorkspace");
         QVERIFY(std::any_of(workspaces.cbegin(),workspaces.cend(),[](auto* workspace) { return workspace->isVisible(); }));
-        mlash::test::requireChild<QToolButton>(&window,"toolbarAdd")->click(); QTRY_VERIFY(quickImport->isVisible()); mlash::test::requireChild<QPushButton>(&window,"importSubscription")->click(); QTRY_VERIFY(window.findChild<ImportDialog*>()); auto* import=window.findChild<ImportDialog*>(); Profile added=first; added.id=newId(); added.name="新增订阅"; const_cast<QVector<Profile>&>(controller.profiles()).append(added); controller.profilesChanged(); import->done(QDialog::Accepted); QCOMPARE(window.page(),1);
+        window.navigate(Route{ViewIds::ProxyProfiles}); QTRY_VERIFY(quickImport->isVisible()); banapig::test::requireChild<QPushButton>(&window,"importSubscription")->click(); QTRY_VERIFY(window.findChild<ImportDialog*>()); auto* import=window.findChild<ImportDialog*>(); Profile added=first; added.id=newId(); added.name="新增订阅"; const_cast<QVector<Profile>&>(controller.profiles()).append(added); controller.profilesChanged(); import->done(QDialog::Accepted); QCOMPARE(window.page(),1);
         QCOMPARE(operations.size(),0); QCOMPARE(platform->writes,0);
     }
     void ruleListAndHomeSelectionRequireExplicitApply() {
@@ -1264,7 +1337,7 @@ private slots:
         QVERIFY(!window.findChild<QPushButton*>("addCustomRule"));
         QVERIFY(!window.findChild<QPushButton*>("advancedRules"));
         QVERIFY(!window.findChild<QToolButton*>("ruleTextMode"));
-        auto* hint=window.findChild<QLabel*>("rulesEditHint"); QVERIFY(hint&&hint->isVisible()); QVERIFY(hint->text().contains("配置卡右键"));
+        auto* hint=window.findChild<QLabel*>("rulesEditHint"); QVERIFY(hint&&!hint->isVisible()); QVERIFY(hint->text().contains("配置卡右键"));
         // P2.1：只读镜像展示订阅已保存的优先规则；页面不提供任何就地写入。
         tabs->setCurrentIndex(0); QCoreApplication::processEvents();
         auto* list=window.findChild<QTableWidget*>("customRulesList"); QVERIFY(list); QTRY_COMPARE(list->rowCount(),1);
@@ -1282,13 +1355,13 @@ private slots:
     }
     void websiteResponseCardsUseRealFixtureAndButtons() {
         QTemporaryDir dir; MockHttp proxy; QVERIFY(listenIsolated(proxy)); proxy.handler=[](const QByteArray& request) { if (request.startsWith("CONNECT")) { HttpResponse r; r.tunnel=true; return r; } const bool blocked=request.contains("chatgpt.com"),slow=request.contains("netflix.com"); return HttpResponse{blocked?403:204,{},slow?5300:45}; };
-        ProfileStore store(dir.path(),createPlatformServices()); QVERIFY(store.load().result.ok); Settings settings; settings.startCore=false; settings.desiredProxy=false; settings.mixedPort=freePort(); settings.corePath=QString(MLASH_SOURCE_DIR)+"/cores/mihomo.exe"; QVERIFY(store.save(settings,{}).ok);
+        ProfileStore store(dir.path(),createPlatformServices()); QVERIFY(store.load().result.ok); Settings settings; settings.startCore=false; settings.desiredProxy=false; settings.mixedPort=freePort(); settings.corePath=QString(BANAPIG_SOURCE_DIR)+"/cores/mihomo.exe"; QVERIFY(store.save(settings,{}).ok);
         const auto yaml=QString("proxies:\n  - {name: 'JP 日本 测试节点', type: http, server: 127.0.0.1, port: %1}\nproxy-groups:\n  - {name: 默认节点, type: select, proxies: ['JP 日本 测试节点', DIRECT]}\nrules: [\"MATCH,DIRECT\"]\n").arg(proxy.serverPort()).toUtf8(); const auto path=dir.path()+"/source.yaml"; QVERIFY(writeAtomic(path,yaml).ok);
         auto targets=WebsiteTests::defaults(); for (auto& target:targets) target.url.replace("https://","http://");
         AppController controller(dir.path(),true,nullptr,{},targets); QSignalSpy init(&controller,&AppController::initialized),finished(&controller,&AppController::operationFinished),delays(&controller,&AppController::nodeDelay); controller.initialize(); QTRY_COMPARE(init.size(),1); controller.importFile("本地渲染夹具",path); QTRY_COMPARE(finished.size(),1); QVERIFY(finished.last()[0].toBool()); controller.activateProfile(controller.profiles().first().id); QTRY_COMPARE_WITH_TIMEOUT(finished.size(),2,15000); QVERIFY2(finished.last()[0].toBool(),qUtf8Printable(finished.last()[1].toString()));
         MainWindow window(&controller); window.resize(1180,810); window.show(); window.setPage(7); auto* start=window.findChild<QPushButton*>("startWebsiteTests"); QTRY_VERIFY(start->isEnabled()); QVERIFY(!start->icon().isNull()); const auto actionRect=start->geometry(); QTest::mouseClick(start,Qt::LeftButton); QVERIFY(controller.websiteTests()->running()); QVERIFY(!controller.state().busy); QCOMPARE(start->text(),QString("停止测试")); QVERIFY(start->isEnabled()); QCoreApplication::processEvents(); QCOMPARE(start->geometry(),actionRect);
         UiTheme::applyAppearance(Qt::ColorScheme::Dark); QVERIFY(controller.websiteTests()->running()); QVERIFY(!controller.state().busy);
-        QTRY_VERIFY_WITH_TIMEOUT(!controller.websiteTests()->running(),8000); QCOMPARE(controller.websiteTests()->result("chatgpt").status,WebsiteResult::Responded); QCOMPARE(controller.websiteTests()->result("netflix").status,WebsiteResult::Failed); QCOMPARE(delays.size(),0); QVERIFY(!mlash::test::requireChild<QLabel>(&window,"lastWebsiteTest")->text().isEmpty());
+        QTRY_VERIFY_WITH_TIMEOUT(!controller.websiteTests()->running(),8000); QCOMPARE(controller.websiteTests()->result("chatgpt").status,WebsiteResult::Responded); QCOMPARE(controller.websiteTests()->result("netflix").status,WebsiteResult::Failed); QCOMPARE(delays.size(),0); QVERIFY(!banapig::test::requireChild<QLabel>(&window,"lastWebsiteTest")->text().isEmpty());
         for (const auto scheme:{Qt::ColorScheme::Light,Qt::ColorScheme::Dark}) { UiTheme::applyAppearance(scheme); QCoreApplication::processEvents(); save(&window,scheme==Qt::ColorScheme::Dark?"website-results-dark":"website-results-light"); }
         QPushButton* single=nullptr; for (auto* button:window.findChildren<QPushButton*>("testWebsite")) if (button->property("targetId").toString()=="google") single=button; QVERIFY(single); const auto other=controller.websiteTests()->result("github").measured; QTest::mouseClick(single,Qt::LeftButton); QTRY_VERIFY(!controller.websiteTests()->running()); QCOMPARE(controller.websiteTests()->result("github").measured,other);
         QTest::mouseClick(window.findChild<QPushButton*>("clearWebsiteTests"),Qt::LeftButton); QVERIFY(controller.websiteTests()->node().isEmpty());

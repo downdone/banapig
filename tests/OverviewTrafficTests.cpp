@@ -6,6 +6,7 @@
 #include "profile/SubscriptionDownloader.h"
 #include "profile/WebDavClient.h"
 #include "ui/OverviewTrafficPanel.h"
+#include "ui/OverviewBrandHeader.h"
 #include "ui/UiTheme.h"
 #include "UiTestHelpers.h"
 
@@ -28,7 +29,8 @@
 
 #include <memory>
 
-using namespace mlash;
+using namespace banapig;
+static void initializeBrandFixture() { Q_INIT_RESOURCE(brand); }
 
 namespace {
 
@@ -118,6 +120,25 @@ private slots:
     }
 
     void cleanup() { dir_.reset(); }
+
+    void brandSurfaceVisualMatrix() {
+        initializeBrandFixture();
+        for(const auto& theme:QStringList{"light","dark"})for(int scale:{100,120})for(int width:{1040,560}) {
+            UiTheme::setPreferences(theme,scale);
+            QWidget host;auto* layout=new QVBoxLayout(&host);
+            auto* brand=new OverviewBrandHeader(&host);layout->addWidget(brand);
+            auto* panel=new OverviewTrafficPanel(&host);layout->addWidget(panel);layout->addStretch();
+            host.resize(width,640);host.show();
+            const int speeds[]{14,19,17,36,25,45,40,64,42,31,48,53,28,36,24,32};
+            for(int i=0;i<32;++i){auto d=panelData(true,true,true);d.proxyDownRate=speeds[i%16]*16000;d.tunnelDownRate=speeds[(i+6)%16]*7000;panel->setData(d);}
+            QTest::qWait(20);
+            QVERIFY(host.width()<=width);QVERIFY(panel->minimumSizeHint().width()<=width);
+            if(const auto output=qEnvironmentVariable("BANAPIG_UI_SCREENSHOTS");!output.isEmpty()) {
+                QDir().mkpath(output);QVERIFY(host.grab().save(output+QString("/overview-brand-%1-%2-%3.png").arg(theme).arg(scale).arg(width)));
+            }
+        }
+        UiTheme::setPreferences("system",100);
+    }
 
     // 每条链路只吃自己的累计计数器：TUN 与独立隧道可能观测同一字节，两条序列不合并、不相加。
     void incrementsStayPerLinkAndOverlapIsNotSummed() {
@@ -346,11 +367,11 @@ private slots:
         panel.resize(720, 320);
         panel.show();
         QTest::qWait(0);
-        auto* empty = mlash::test::requireChild<QLabel>(&panel, "trafficEmptyState");
-        auto* chart = mlash::test::requireChild<QWidget>(&panel, "overviewTrafficChart");
+        auto* empty = banapig::test::requireChild<QLabel>(&panel, "trafficEmptyState");
+        auto* chart = banapig::test::requireChild<QWidget>(&panel, "overviewTrafficChart");
         QCOMPARE(panel.emptyState(), OverviewTrafficPanel::EmptyState::NotStarted);
         QVERIFY(empty->isVisible());
-        QVERIFY(empty->text().contains(QStringLiteral("启动")));
+        QVERIFY(empty->text().contains(QStringLiteral("暂无流量")));
         QVERIFY(!chart->isVisible());
         QCOMPARE(paintedPixels(chart), 0);
 
@@ -385,12 +406,13 @@ private slots:
         QVERIFY(panel.hasSeries(TrafficLink::Proxy));
         QVERIFY(panel.hasSeries(TrafficLink::Tunnel));
 
-        auto* chart = mlash::test::requireChild<QWidget>(&panel, "overviewTrafficChart");
+        auto* chart = banapig::test::requireChild<QWidget>(&panel, "overviewTrafficChart");
         QVERIFY(paintedPixels(chart) > 0);
-        QVERIFY(mlash::test::requireChild<QLabel>(&panel, "trafficProxyRate")->text().contains(QStringLiteral("/s")));
-        QVERIFY(mlash::test::requireChild<QLabel>(&panel, "trafficTunnelRate")->text().contains(QStringLiteral("/s")));
-        QVERIFY(mlash::test::requireChild<QLabel>(&panel, "trafficProxyRun")->text().contains(QStringLiteral("本次")));
-        QVERIFY(mlash::test::requireChild<QLabel>(&panel, "trafficTunnelToday")->text().contains(QStringLiteral("今日")));
+        QCOMPARE(banapig::test::requireChild<QLabel>(&panel, "trafficProxyRate")->text(),QStringLiteral("5.0 KiB/s"));
+        QVERIFY(banapig::test::requireChild<QLabel>(&panel,"trafficProxyDirection")->text().contains(QStringLiteral("4.0 KiB/s")));
+        QVERIFY(banapig::test::requireChild<QLabel>(&panel, "trafficTunnelRate")->text().contains(QStringLiteral("/s")));
+        QVERIFY(banapig::test::requireChild<QLabel>(&panel, "trafficProxyRun")->text().contains(QStringLiteral("本次")));
+        QVERIFY(banapig::test::requireChild<QLabel>(&panel, "trafficTunnelToday")->text().contains(QStringLiteral("今日")));
 
         const auto proxyStyle = OverviewTrafficPanel::seriesStyle(TrafficLink::Proxy);
         const auto tunnelStyle = OverviewTrafficPanel::seriesStyle(TrafficLink::Tunnel);
@@ -445,7 +467,7 @@ private slots:
         const auto data = panelData(true, true, true);
         for (int tick = 0; tick < 4; ++tick) panel->setData(data);
         QTest::qWait(20);
-        auto* chart = mlash::test::requireChild<QWidget>(panel, "overviewTrafficChart");
+        auto* chart = banapig::test::requireChild<QWidget>(panel, "overviewTrafficChart");
         const int readable = UiTheme::Spacing5 * 4;
         const int compressed = UiTheme::Spacing5 * 10;
         for (const auto& theme : QStringList{"light", "dark"}) for (const int scale : {100, 120}) {

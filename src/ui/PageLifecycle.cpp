@@ -1,6 +1,6 @@
 #include "PageLifecycle.h"
 
-namespace mlash {
+namespace banapig {
 
 void PageRouter::registerPage(int view, PageLifecycle* page) {
     pages_.insert(view, page);
@@ -32,4 +32,4 @@ void PageRouter::restore(int view, const PageMemory& memory) {
     if (auto* target = page(view)) target->onRestore(memory);
 }
 
-} // namespace mlash
+} // namespace banapig

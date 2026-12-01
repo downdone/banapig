@@ -5,7 +5,7 @@ class QLabel;
 class QPushButton;
 class QToolButton;
 
-namespace mlash {
+namespace banapig {
 class AppController;
 class ProfileCardList;
 
@@ -53,4 +53,4 @@ private:
     QPushButton* paste_ = nullptr;
 };
 
-} // namespace mlash
+} // namespace banapig

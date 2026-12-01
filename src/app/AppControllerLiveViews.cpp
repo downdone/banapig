@@ -29,7 +29,7 @@
 #include <QRegularExpression>
 #include <QNetworkReply>
 
-namespace mlash {
+namespace banapig {
 namespace {
 YAML::Node redactDnsPreview(const YAML::Node& value) {
     if (value.IsMap()) { YAML::Node result(YAML::NodeType::Map); for (const auto& entry : value) result[entry.first.as<std::string>()]=redactDnsPreview(entry.second); return result; }

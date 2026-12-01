@@ -1,7 +1,7 @@
 #include "PageLifecycle.h"
 #include "PageServices.h"
 
-namespace mlash {
+namespace banapig {
 namespace {
 
 // 首页：进入时刷新首页并挂上轮询，离开时停止并关闭订阅。
@@ -90,4 +90,4 @@ PageLifecycle* makeTestsPage(PageServices& services) { return new TestsPage(serv
 PageLifecycle* makeLogsPage(PageServices& services, WorkspaceArea area) { return new LogsPage(services, area); }
 PageLifecycle* makeQuietPage() { return new QuietPage; }
 
-} // namespace mlash
+} // namespace banapig

@@ -12,19 +12,19 @@
 
 **U36 已实施并通过 Windows 本机验证。** 四个侧栏导航入口共用 40 DIP 行高，浅深主题及 100%／120% 字号下的点击与选中通过验证。新的本地便携预览包通过完整性与隔离启动检查。见 [验证报告](../verification-report.md#u36-侧栏导航行高)。
 
-**U35 已实施并通过 Windows 本机验证。** 按 [多层内容大纲](../design/u35-information-architecture.md) 调整设置入口与返回，按 [VI](../design/u32-mlash-visual-identity.md#卡片页签和设置层级) 精修配置卡、页签、路由菜单和备份表单。15 组定向回归通过，便携预览包通过隔离冒烟与完整性检查。结果见 [验证报告](../verification-report.md#u35-两级设置与界面精修)。
+**U35 已实施并通过 Windows 本机验证。** 按 [多层内容大纲](../design/u35-information-architecture.md) 调整设置入口与返回，按 [VI](../design/u32-banapig-visual-identity.md#卡片页签和设置层级) 精修配置卡、页签、路由菜单和备份表单。15 组定向回归通过，便携预览包通过隔离冒烟与完整性检查。结果见 [验证报告](../verification-report.md#u35-两级设置与界面精修)。
 
-**U34 已实施并通过 Windows 本机验证。** 先补齐 [VI 规范](../design/u32-mlash-visual-identity.md) 的字阶、配色、交互状态和品牌触点，再更新原生控件、侧栏／关于字标与 13 种托盘图标。13 组定向回归通过，便携预览通过包内启动、完整性和内嵌图标检查。
+**U34 已实施并通过 Windows 本机验证。** 先补齐 [VI 规范](../design/u32-banapig-visual-identity.md) 的字阶、配色、交互状态和品牌触点，再更新原生控件、侧栏／关于字标与 13 种托盘图标。13 组定向回归通过，便携预览通过包内启动、完整性和内嵌图标检查。
 
 **U33 已实施并通过 Windows 本机验证。** 主窗口采用固定左侧导航和右侧内容区，清亮蓝主题与炭黑标志已接入 Qt。11 组定向回归通过，便携预览通过内嵌图标、完整性与隔离启动校验。实际范围见[验证报告](../verification-report.md)。
 
-**U32 视觉识别规范已完成。** [Mlash 视觉识别规范](../design/u32-mlash-visual-identity.md)定义清亮蓝、炭黑与明暗品牌资产，原生落地见 U33。
+**U32 视觉识别规范已完成。** [Banapig 视觉识别规范](../design/u32-banapig-visual-identity.md)定义清亮蓝、炭黑与明暗品牌资产，原生落地见 U33。
 
 **U31 已实施并通过 Windows 本机验证。** 配置卡改为等宽双列，移除重复状态及跳转，首页节点工具栏可更新当前订阅。受影响回归 10 组通过，本地便携包通过完整性和隔离启动校验。验收范围见[验证报告](../verification-report.md)。
 
 **U30 已实施并通过 Windows 自动化与本地便携预览验证。** 首次连接、设置同页搜索、配置卡独立动作、窄窗导航、首页节点工具、DNS 编辑和空态/错误引导均已更新。最终受影响回归 18 组通过，35 文件便携包完整性与隔离启动通过。实际证据与人工未验范围见[验证报告](../verification-report.md)。
 
-**U29 已完成并发布 v1.22.0 Windows x64 预发布：四处任务表面重设计。** [Shadowrocket 逐图提炼与验收标准](../design/u29-shadowrocket-reference-audit.md)和[实施后复核](../design/u29-task-surface-redesign.md)覆盖数据重复展开、配置卡比例、节点名单及首页组设置。本机完整隔离回归 61 通过/0 失败/1 系统门禁跳过，35 文件便携包及包内八入口/TLS 冒烟通过；[标签流水线](https://github.com/downdone/mlash/actions/runs/44488323339)成功，[预发布](https://github.com/downdone/mlash/releases/tag/v1.22.0)八个附件重新下载并核验哈希和来源。实际范围与本地、远端 ZIP 摘要见[验证报告](../verification-report.md)；真实系统代理/TUN、原生读屏和长稳未验，`release_qualified=false`。
+**U29 已完成并发布 v1.22.0 Windows x64 预发布：四处任务表面重设计。** [Shadowrocket 逐图提炼与验收标准](../design/u29-shadowrocket-reference-audit.md)和[实施后复核](../design/u29-task-surface-redesign.md)覆盖数据重复展开、配置卡比例、节点名单及首页组设置。本机完整隔离回归 61 通过/0 失败/1 系统门禁跳过，35 文件便携包及包内八入口/TLS 冒烟通过；[标签流水线](https://github.com/downdone/banapig/actions/runs/44488323339)成功，[预发布](https://github.com/downdone/banapig/releases/tag/v1.22.0)八个附件重新下载并核验哈希和来源。实际范围与本地、远端 ZIP 摘要见[验证报告](../verification-report.md)；真实系统代理/TUN、原生读屏和长稳未验，`release_qualified=false`。
 
 **U28 已实施并完成 Windows 本机验证：按任务优先原则逐页落实。** [事前设计及实施后逐页复核](../design/u28-shadowrocket-task-first-delivery.md)确认既有首页、配置、数据、设置入口，补足路由效果说明、节点两视图的常显独立详情及配置卡片动作/失败提示。Windows 构建、完整隔离回归 61 通过/0 失败/1 系统门禁跳过，35 文件便携预览包完整性与包内八路由冒烟通过；实际证据和未验范围见[验证报告](../verification-report.md)。原生读屏、真实系统代理/TUN、跨机器与长稳未验，`release_qualified=false`。
 
@@ -34,7 +34,7 @@
 
 **U25 已实现并完成本机定向验证：macOS 式明亮语义配色。** 按[事前设计与复核](../design/u25-brighter-macos-semantic-palette.md)统一窗口、内容面、侧栏、控件及选中层级，保持业务操作与深色/增强对比语义。Windows 构建、6 组受影响回归、四主页面明暗截图、35 文件预览包完整性及包内八路由冒烟通过；证据与未验范围见[验证报告](../verification-report.md)。此变更在 v1.21.0 已发布标签之后，仅作为另名本地预览，不声称已进入该发布版。
 
-**U24 实现、Windows 验收与 v1.21.0 预发布已完成：Daymark 语义配色与配置页重组。** 按[设计与复核](../design/u24-daymark-color-and-profile-composition.md)统一明暗配色，配置卡片改为紧凑、有界宽度且与集合标题左对齐；导入在列表上方就近展开。本机 10 组受影响测试、单/双卡截图、35 文件包完整性及包内八路由冒烟通过；[远端标签流水线](https://github.com/downdone/mlash/actions/runs/44448223393) 完整回归 61 通过、1 系统门禁跳过，并生成[预发布资产](https://github.com/downdone/mlash/releases/tag/v1.21.0)。证据与未验边界见[验证报告](../verification-report.md)；正式发行资格仍为 `false`。
+**U24 实现、Windows 验收与 v1.21.0 预发布已完成：Daymark 语义配色与配置页重组。** 按[设计与复核](../design/u24-daymark-color-and-profile-composition.md)统一明暗配色，配置卡片改为紧凑、有界宽度且与集合标题左对齐；导入在列表上方就近展开。本机 10 组受影响测试、单/双卡截图、35 文件包完整性及包内八路由冒烟通过；[远端标签流水线](https://github.com/downdone/banapig/actions/runs/44448223393) 完整回归 61 通过、1 系统门禁跳过，并生成[预发布资产](https://github.com/downdone/banapig/releases/tag/v1.21.0)。证据与未验边界见[验证报告](../verification-report.md)；正式发行资格仍为 `false`。
 
 **U23 已实施并完成本机定向验收：Daymark 导航结构重设。** 按[事前设计与复核](../design/u23-daymark-navigation.md)把品牌放在顶部、首页/配置/数据组成工作区、设置固定在底部；明确的鼠标/键盘激活才触发导航，主题刷新不再误跳页。Windows 构建、5 组受影响测试、明暗截图、35 文件最终包完整性及包内八路由冒烟通过；U23 与 U24 已一同纳入 v1.21.0 远端标签流水线，[实际证据](../verification-report.md)已记录。
 
@@ -46,23 +46,23 @@
 
 **U22 UI 验收流程修订已实施，任务仍进行中。** 设置搜索暴露出只验证修改后状态及旧预览混淆的问题；包内冒烟还曾用重叠定时器把数据测试页误拍成设置页。工程方法现要求缺陷复现、根因与相邻路径检查、完整操作路径、共享组件调用页及明确的交付包身份；包内冒烟串行核对路由再截图，并拒绝复用旧证据。当前预览包八个路由/截图与设置搜索前后、离开再进入的包内操作链通过；原生人工与全量测试未完成，详见[验证报告](../verification-report.md)。
 
-**P05 已完成：U22 Windows 便携预览包。** 当前交付候选为 `dist/Mlash-1.20.0-windows-x64-u22-profile-inspector-preview.zip`，35 个文件的白名单、逐文件完整性、包内隔离启动、TLS、八个实际路由截图和设置搜索操作链通过；此前同版本预览均不是当前候选。ZIP 校验值及未验范围见[验证报告](../verification-report.md)；未执行正式发行，`release_qualified=false`。
+**P05 已完成：U22 Windows 便携预览包。** 当前交付候选为 `dist/Banapig-1.20.0-windows-x64-u22-profile-inspector-preview.zip`，35 个文件的白名单、逐文件完整性、包内隔离启动、TLS、八个实际路由截图和设置搜索操作链通过；此前同版本预览均不是当前候选。ZIP 校验值及未验范围见[验证报告](../verification-report.md)；未执行正式发行，`release_qualified=false`。
 
 **U21 已实施并完成本机原生验证：Windows 字体栅格精修。** 按[事前设计与复核](../design/u21-windows-font-rasterization.md)确认 150% DPR、无额外缩放，定位 Qt 默认 Windows 字体引擎的 RGB 子像素彩边；应用改用 FreeType 后，配置页与显式 FreeType 对照逐像素一致。Windows 构建、原生外观用例、八页隔离冒烟及新版 35 文件便携候选通过。两项现有测试失败（受限端口身份观测、7px 设置横向滚动）不经过本次启动入口，已分别记录；原生人工读屏、其他 Windows/显卡与正式发行资格未验，见[验证报告](../verification-report.md)。
 
-**P04 完成：U20 Windows 便携预览包。** 当前源码与固定发布内核已生成 `dist/Mlash-1.20.0-u20-preview-windows-x64-portable.zip`。35 文件白名单、目录和 ZIP 逐文件哈希、CLI/PE 版本、侧车 SHA256、包内原生隔离冒烟、Schannel TLS 与八页截图通过；实际结果见[验证报告](../verification-report.md)。源码尚未提交，不生成源码附件或正式发行资格，`release_qualified=false`。
+**P04 完成：U20 Windows 便携预览包。** 当前源码与固定发布内核已生成 `dist/Banapig-1.20.0-u20-preview-windows-x64-portable.zip`。35 文件白名单、目录和 ZIP 逐文件哈希、CLI/PE 版本、侧车 SHA256、包内原生隔离冒烟、Schannel TLS 与八页截图通过；实际结果见[验证报告](../verification-report.md)。源码尚未提交，不生成源码附件或正式发行资格，`release_qualified=false`。
 
 **U20 已实施，隔离定向回归通过：Daymark 体验逻辑与就近操作体系。** [任务闭环、逐面审计和容器规则](../design/u20-contextual-menus-and-surfaces.md)覆盖导入、选节点、管理配置、检查数据、设置/托盘五条操作链。首页路由及连接右键改为显示前测量的非阻塞菜单，连接右键以原连接 ID 防止刷新后错作用；搜索三个开关移出列菜单，节点筛选与连接列选择改为就近浮层，配置重命名移到详情页，并修复配置菜单重载/回滚误绑。配置导入增加来源选择，右键缩为高频对象动作，托盘策略组、节点和订阅快选限量，完整内容留在主窗口；设置死菜单已去除，日志更多项复核后保留目录/自动换行。Windows 构建及最后 9 组隔离 UI 回归通过，文档/隐私/token 检查通过；真实内核组/节点托盘容量断言、原生读屏/缩放及发行验收尚未完成，[实际结果](../verification-report.md)已记录，`release_qualified=false`。
 
 **U19 已实施并完成本机定向验收：Daymark 组件秩序对照精修。** 按[事前设计与复核](../design/u19-daymark-ui-alignment.md)处理导航、首页节点区、节点行、搜索组浮层、设置目录及共用空状态。Windows 构建、10 项 UI 定向回归、3 项受影响回归、最终原生 1.5 DPR 明暗与窗口尺寸样片、文档及 token 检查通过；[实际结果](../verification-report.md)与未验范围分别记录。本轮未执行发行验收或发布，`release_qualified=false`。
 
-**P03 完成：验证、提交与发布流程收敛。** 文档轻检与代码 Windows 回归分开，普通代码 CI 不拉取发布用内核源码、不打包或上传发行附件；标签/显式发布保留完整回归、便携冒烟与来源校验。同名发布附件只允许相同 SHA256，空测试选择必须失败。首轮[文档轻检](https://github.com/downdone/mlash/actions/runs/43996640520)成功，[Windows 工作流](https://github.com/downdone/mlash/actions/runs/43996640734) 50 通过、1 系统门禁跳过，打包、上传、发布按预期跳过；详见[验证报告](../verification-report.md)。未生成新发行版本。
+**P03 完成：验证、提交与发布流程收敛。** 文档轻检与代码 Windows 回归分开，普通代码 CI 不拉取发布用内核源码、不打包或上传发行附件；标签/显式发布保留完整回归、便携冒烟与来源校验。同名发布附件只允许相同 SHA256，空测试选择必须失败。首轮[文档轻检](https://github.com/downdone/banapig/actions/runs/43996640520)成功，[Windows 工作流](https://github.com/downdone/banapig/actions/runs/43996640734) 50 通过、1 系统门禁跳过，打包、上传、发布按预期跳过；详见[验证报告](../verification-report.md)。未生成新发行版本。
 
-**U18 完成：1.20.0 已提交并预发布。** 按[U18 方案](../design/u18-fast-tests-window-chrome-update.md)实现 12 并发异步整组测速、可切换应用内标题栏及固定来源在线检查/已校验便携候选。本地 Windows 全量自动回归 50 通过、1 系统门禁跳过；原生标题栏切换样片、35 文件便携包完整性和包内八页冒烟通过。U15～U18 一并提交至 main；[标签发布流水线](https://github.com/downdone/mlash/actions/runs/43989694240)及[主分支流水线](https://github.com/downdone/mlash/actions/runs/43989693858)均成功，[v1.20.0 预发布](https://github.com/downdone/mlash/releases/tag/v1.20.0)已有八个附件。实际 GitHub API 在线更新检查、真实鼠标边缘缩放、系统代理/TUN 写入、Windows 10 与长期稳定性未验；`release_qualified=false`。验证范围和附件核对见[验证报告](../verification-report.md)。
+**U18 完成：1.20.0 已提交并预发布。** 按[U18 方案](../design/u18-fast-tests-window-chrome-update.md)实现 12 并发异步整组测速、可切换应用内标题栏及固定来源在线检查/已校验便携候选。本地 Windows 全量自动回归 50 通过、1 系统门禁跳过；原生标题栏切换样片、35 文件便携包完整性和包内八页冒烟通过。U15～U18 一并提交至 main；[标签发布流水线](https://github.com/downdone/banapig/actions/runs/43989694240)及[主分支流水线](https://github.com/downdone/banapig/actions/runs/43989693858)均成功，[v1.20.0 预发布](https://github.com/downdone/banapig/releases/tag/v1.20.0)已有八个附件。实际 GitHub API 在线更新检查、真实鼠标边缘缩放、系统代理/TUN 写入、Windows 10 与长期稳定性未验；`release_qualified=false`。验证范围和附件核对见[验证报告](../verification-report.md)。
 
 **U17 已实施并完成本机定向验收：全界面视觉系统重建。** 按[事前原则、根因与实施后复核](../design/u17-visual-system-rebuild.md)统一字阶计算、物理像素线、色彩层级、控件与节点卡片布局；未改变业务命令和系统写入契约。Windows 构建、单元和页面定向回归、原生 150% DPI 明暗/高对比与 100/120% 文字样片通过；首次受限沙盒中内核端口身份核对失败，同机允许只读观测后复测通过。本地 35 文件便携预览包及包内隔离冒烟通过。详情和未验范围见[验证报告](../verification-report.md)，不据此声称发行资格。
 
-**P02 完成：U16 Windows 便携预览包。** 使用 `windows-mingw-open` 构建和固定发布内核生成独立 `dist/Mlash-1.19.0-u16-preview`；35 文件白名单、逐文件完整性、ZIP/侧车哈希和隔离包内冒烟均通过。包内 Qt 6.10.2、Schannel TLS 和八页截图已核对。它是本地预览包，`release_qualified=false`；结果见[验证报告](../verification-report.md)。
+**P02 完成：U16 Windows 便携预览包。** 使用 `windows-mingw-open` 构建和固定发布内核生成独立 `dist/Banapig-1.19.0-u16-preview`；35 文件白名单、逐文件完整性、ZIP/侧车哈希和隔离包内冒烟均通过。包内 Qt 6.10.2、Schannel TLS 和八页截图已核对。它是本地预览包，`release_qualified=false`；结果见[验证报告](../verification-report.md)。
 
 **U16 模块边界重构已实施并通过定向自动验证。** [事前设计与实施复核](../design/u16-modular-architecture.md)确立 domain 纯契约、Controller 唯一状态写入、mihomo 专用内核适配、[独立 UI 设计系统](../design/u16-shadowrocket-design-system.md)和[分层测试架构](../design/u16-test-architecture.md)。主窗口/Controller 长实现按职责分文件，UI 控件按文件拆解；旧类型/列布局转发头与 UI 聚合头已删除，公开 UI 头不再引入完整 Controller。内核就绪链及代理组使用类型化响应，页面路由登记改为弱引用，纯路由与协议解析从混合套件抽出。Windows 完整构建、5 组单元层、8 组内核/页面定向回归及 3 组配置/外观回归通过，详情与未验范围见[验证报告](../verification-report.md)。Controller 命令面仍宽，未覆盖的内核端点仍返回 JSON；二者保留为后续按功能扩展时的显式边界。本轮未执行完整全量回归、原生人工读屏或真实系统代理/TUN 写入，不据此宣称发行资格。
 
@@ -70,13 +70,13 @@
 
 **U14 原生全页精修与统一字体已实施并自动验证。** 按 [系统原则、逐页布局与验收](../design/u14-shadowrocket-all-pages.md) 和 [可切换原型](../design/u14-all-pages.html) 收紧文字/间距，统一图标与字体渲染链，调整四分区、子任务、网站测试和托盘快捷范围。内置 Noto Sans SC 可变字体并随包附 OFL 许可。完整构建、原生字体/页面样片、45 组全量回归（44 通过、1 系统写入门禁跳过）和 35 文件便携候选完整性通过，见[验证报告](../verification-report.md)。本机 DPI 样片、自动化和本地候选不代表人工读屏、Windows 10、真实系统写入或正式发行资格；这些保持待验。
 
-**R19 完成：GitHub 1.19.0 已预发布。** 按用户的平台验收规则直接推送 main；[发布流水线](https://github.com/downdone/mlash/actions/runs/43670447421) 完成 Windows 编译、部署、包内原生冒烟及来源/完整性检查，跳过重复全量回归。[v1.19.0](https://github.com/downdone/mlash/releases/tag/v1.19.0) 八个附件已重新下载，SHA256、34 文件白名单、源码来源与标签提交一致。此前第三轮 PR 检查另有 44 通过、0 失败、1 系统门禁跳过；两条记录分别维护，预发布仍为 release_qualified=false。
+**R19 完成：GitHub 1.19.0 已预发布。** 按用户的平台验收规则直接推送 main；[发布流水线](https://github.com/downdone/banapig/actions/runs/43670447421) 完成 Windows 编译、部署、包内原生冒烟及来源/完整性检查，跳过重复全量回归。[v1.19.0](https://github.com/downdone/banapig/releases/tag/v1.19.0) 八个附件已重新下载，SHA256、34 文件白名单、源码来源与标签提交一致。此前第三轮 PR 检查另有 44 通过、0 失败、1 系统门禁跳过；两条记录分别维护，预发布仍为 release_qualified=false。
 
 **U13 本机密度实施与验证完成。** 按 [U13](../design/u13-compact-density.md) 收紧共享行高、字号、顶栏、目录/页签及正文边距，短列表空白留在列表之后。原生 1040×720、100% 示例夹具节点行 52→38 DIP，完整可见节点 6→10；四组针对性回归及原生尺寸/主题检查通过，实际结果见[验证报告](../verification-report.md)。已纳入 1.19.0 预发布；人工原生与正式发行资格仍未补验。
 
 **U12 本机实施与针对性验证完成。** 首页按 Shadowrocket 的三行控制与连续节点列表收敛，搜索默认收起，来源/分组只出现一份；修复配置副标题、空态动作覆盖和窄窗 Inspector 错位。高级编辑转入正文，内核直达、备份四任务同级、配置内容固定对象切换，帮助/网站详情就地展开。草稿、提交、重复入口及切组上下文均有专项回归。设计与事后复核见 [U12](../design/u12-flat-workspaces.md)，执行与平台限制见[验证报告](../verification-report.md)。Windows 原生、读屏及发行资格尚未补验。
 
-**R18 完成：1.18.0 已提交并发布。** [PR #4](https://github.com/downdone/mlash/pull/4) 已合入 main；[发布流水线](https://github.com/downdone/mlash/actions/runs/43560411319) 成功生成 [v1.18.0 预发布](https://github.com/downdone/mlash/releases/tag/v1.18.0)。PR、发布链及合入后的主分支 CI 均通过；发布链 44 组检查为 43 通过、0 失败、1 系统门禁跳过。已重新下载八个附件，SHA256、34 文件清单、源码来源及标签提交一致。仍保持 prerelease 和 release_qualified=false，真实系统/长期发行资格未由本次 CI 替代。
+**R18 完成：1.18.0 已提交并发布。** [PR #4](https://github.com/downdone/banapig/pull/4) 已合入 main；[发布流水线](https://github.com/downdone/banapig/actions/runs/43560411319) 成功生成 [v1.18.0 预发布](https://github.com/downdone/banapig/releases/tag/v1.18.0)。PR、发布链及合入后的主分支 CI 均通过；发布链 44 组检查为 43 通过、0 失败、1 系统门禁跳过。已重新下载八个附件，SHA256、34 文件清单、源码来源及标签提交一致。仍保持 prerelease 和 release_qualified=false，真实系统/长期发行资格未由本次 CI 替代。
 
 **U11 本轮原生实施及预览验证完成。** 已按 [U11 系统规范](../design/u11-ui-system.md) 落实共享行/分组、四项侧栏与居中工具栏、首页连续节点、配置详情、设置目录与任务编辑、响应式节点/连接 Inspector、数据四页签。网络 URL 一并纳入显式保存草稿，校验拒绝不会锁死保存中状态。原有全量检查的失败组已逐项修复复测；新增原型/导航/连接代次回归通过。构建、原生截图与包内冒烟结果见 [验证报告](../verification-report.md)。本轮未改依赖或发布版本，未公开上传；系统级 VM、完整读屏及 150% 系统 DPI 不作已验声明。
 
@@ -84,7 +84,7 @@
 
 **U09-F 最终原型完成。** Shadowrocket 为主视觉方向，Verge 仅补充就近定位、测试设置、配置维护和连接诊断。单文件原型通过 28 项模拟交互检查；未进行浏览器视觉验收。
 
-**U09-V 设计补充评审完成，未实施。** 静态复核 Verge 2.5.9 参考源码，形成 [八项吸收建议与证据](../design/u09-verge-review.md)，将操作就近、稳定成员身份和诊断闭环合入 U09 设计。明确 Mlash 已有能力、入口提升和不照搬项；没有运行 Verge 或修改产品源码。
+**U09-V 设计补充评审完成，未实施。** 静态复核 Verge 2.5.9 参考源码，形成 [八项吸收建议与证据](../design/u09-verge-review.md)，将操作就近、稳定成员身份和诊断闭环合入 U09 设计。明确 Banapig 已有能力、入口提升和不照搬项；没有运行 Verge 或修改产品源码。
 
 **U09 设计评审稿完成，尚未进入实现。** 先按 macOS 原则提炼 Shadowrocket 元素，重新设计四分区 UI，再按功能定义 → 架构 → 模块 → 协议 → 接口 → 功能设计形成 [UI 总方案](../ui-u09-shadowrocket.md)、[系统设计](../design/u09-system-design.md)、[技术选型评审](../design/u09-technology-review.md) 及 [离线预览](../design/u09-preview.html)。
 

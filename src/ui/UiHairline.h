@@ -5,7 +5,7 @@
 #include <QRect>
 #include <QtMath>
 
-namespace mlash::UiHairline {
+namespace banapig::UiHairline {
 
 // A one-device-pixel separator. Logical 1px QSS borders render as 1.0/1.25
 // physical pixels at 125% scaling, so adjacent rows alternate in darkness there;
@@ -19,4 +19,4 @@ inline void bottom(QPainter* painter, const QRect& row, int leftInset, const QCo
     if (right > left) painter->fillRect(QRectF(left, edge - 1.0 / dpr, right - left, 1.0 / dpr), color);
 }
 
-} // namespace mlash::UiHairline
+} // namespace banapig::UiHairline

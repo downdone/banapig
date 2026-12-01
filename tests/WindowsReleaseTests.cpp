@@ -12,9 +12,9 @@
 #include "platform/GlobalHotkeys.h"
 #include "profile/WebDavClient.h"
 #include "profile/SubscriptionDownloader.h"
-using namespace mlash;
+using namespace banapig;
 static QByteArray fixture() { return "mode: rule\nproxies: []\nproxy-groups: [{name: Test, type: select, proxies: [DIRECT, REJECT]}]\nrules: [\"MATCH,Test\"]\n"; }
-static QString corePath() { return qEnvironmentVariable("MLASH_TEST_CORE"); }
+static QString corePath() { return qEnvironmentVariable("BANAPIG_TEST_CORE"); }
 int freePort() { return isolatedListenerPort(); }
 static Settings seed(const QString& root) {
     ProfileStore store(root,createPlatformServices()); store.load(); Settings settings; settings.corePath=corePath(); settings.startCore=false; settings.restoreProxy=false; settings.mixedPort=freePort(); store.save(settings,{}); writeAtomic(root+"/source.yaml",fixture()); return settings;
@@ -31,8 +31,8 @@ class WindowsReleaseTests final: public QObject {
 private slots:
     void initTestCase() {
         QVERIFY(measurementEnvironment().value("controlled_vm_detected").toBool()); QVERIFY(QFileInfo::exists(corePath()));
-        appPath_=qEnvironmentVariable("MLASH_TEST_APP"); QVERIFY(QFileInfo::exists(appPath_));
-        const auto startup=platform_->readAutoStart(appPath_); QVERIFY(startup.ok); QVERIFY2(!startup.data.value("enabled").toBool() && !startup.data.value("conflict").toBool(),"测试 VM 必须无现有 Mlash 自启项");
+        appPath_=qEnvironmentVariable("BANAPIG_TEST_APP"); QVERIFY(QFileInfo::exists(appPath_));
+        const auto startup=platform_->readAutoStart(appPath_); QVERIFY(startup.ok); QVERIFY2(!startup.data.value("enabled").toBool() && !startup.data.value("conflict").toBool(),"测试 VM 必须无现有 Banapig 自启项");
         const auto snapshot=platform_->readProxy(); QVERIFY(snapshot.ok); original_=snapshot.data;
         recovery_.setAutoRemove(false); QVERIFY(platform_->secureDirectory(recovery_.path()).ok); QByteArray sealed; QVERIFY(platform_->seal(QJsonDocument(original_).toJson(),sealed).ok); QVERIFY(writeAtomic(recovery_.path()+"/original-proxy.dat",sealed).ok);
     }

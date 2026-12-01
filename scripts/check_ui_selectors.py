@@ -897,7 +897,7 @@ def command_list_unused(root: Path = ROOT, out=sys.stdout) -> int:
 
 
 SELFTEST_UI = """#include <QWidget>
-namespace mlash {
+namespace banapig {
 void build(QWidget* root) {
     root->setObjectName("realName");
     auto* other = new QWidget;

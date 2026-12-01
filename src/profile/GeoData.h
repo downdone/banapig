@@ -1,7 +1,7 @@
 #pragma once
 #include "ProfileStore.h"
 #include <QUrl>
-namespace mlash {
+namespace banapig {
 class GeoData {
 public:
     static QUrl source(const QString& name);

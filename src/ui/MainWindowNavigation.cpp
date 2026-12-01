@@ -73,7 +73,7 @@
 #include <functional>
 #include <algorithm>
 
-namespace mlash {
+namespace banapig {
 using namespace WindowParts;
 namespace {
 // 侧栏页面槽位：与 MainWindowWorkspaces.cpp 的固定顺序一致（运行/成员/配置/连接/测试/日志）。
@@ -87,8 +87,8 @@ int sidebarPageSlot(const Route& route) {
     case ViewIds::ProxyConnections: return 3;
     case ViewIds::ProxyTests: return 4;
     case ViewIds::ProxyLogs: return 5;
-    case ViewIds::Tunnel: return route.anchor==HomeAnchor::Nodes?1:0;
-    case ViewIds::TunnelPeers: return 1;
+    case ViewIds::Tunnel: return 0;
+    case ViewIds::TunnelPeers: return 0;
     case ViewIds::TunnelProfiles: return 2;
     case ViewIds::TunnelLogs: return 5;
     default: return -1;
@@ -169,7 +169,7 @@ void MainWindow::syncSectionNavigation(const Route& route) {
       navigation_->setCurrentRow(current); }
     // 设置齿轮是列表项的快捷方式：两者的选中态永远同步。
     settingsNav_->setChecked(highlight.listView==ViewIds::Settings);
-    settingsNav_->setIcon(UiIcons::icon(UiIcons::Glyph::Settings,settingsNav_->isChecked()?UiTheme::Brand:UiTheme::Secondary));
+    settingsNav_->setIcon(UiIcons::tile(UiIcons::Glyph::Settings));
     if (route.area!=WorkspaceArea::Global) {
         workspace_.area=route.area;
         workspace_.routes[route.area==WorkspaceArea::Tunnel?1:0]=route;
@@ -197,11 +197,13 @@ void MainWindow::navigate(Route route) {
         if (proxyView) route.area = WorkspaceArea::Proxy;
         if (tunnelView) route.area = WorkspaceArea::Tunnel;
     }
+    if (route.view==ViewIds::Tunnel && route.anchor==HomeAnchor::Nodes) {
+        route.view=ViewIds::TunnelPeers; route.anchor=HomeAnchor::Control;
+    }
     if (!isRoutableView(route)) return;
-    // I3：目标就是当前页（且没有打开任务）时只给一句短提示，不重复跑页面副作用。
+    // 当前选中项已经表达位置；重复进入保持静默，不重放页面副作用。
     const bool insideSettingsTask = route.view == ViewIds::Settings && settingsStack_ && settingsStack_->currentIndex() != 0;
     if (route == route_ && contentStack_ && contentStack_->currentIndex() == 0 && !insideSettingsTask && isVisible()) {
-        showTransientNotice("已在该页");
         return;
     }
     if (route.view != route_.view) {
@@ -402,13 +404,25 @@ void MainWindow::updateTopbar() {
     const QString status = shortStatus(facts);
     // 配置页已经有带来源选择的“导入…”行；顶栏 + 只作首页快捷入口。
     // With no configuration the Home empty state is the sole import action.
-    const bool configActions=route_.view==ViewIds::Home && !controller_->profiles().isEmpty();
+    const bool configActions=false; // 导入只在配置集合页，避免运行页重复入口。
     if (auto* button=findChild<QToolButton*>("toolbarAdd")) { button->setVisible(configActions); button->setIcon(UiIcons::icon(UiIcons::Glyph::Plus,UiTheme::Brand)); }
     const auto scopedTitle=workspaceTitle(route_);
     // P2.1：规则页是独立只读视图（不再是「配置」的附属页），标题与副标题直接说明其只读性。
     const auto title=!scopedTitle.isEmpty()?scopedTitle:ViewIds::title(route_.view);
     const auto subtitle=route_.view==ViewIds::Rules?QStringLiteral("内核实际规则（只读）"):ViewIds::subtitle(route_.view);
     WindowParts::updateTopbar(this,title,subtitle,status,dotState);
+    QString tone="blue";
+    switch (route_.view) {
+    case ViewIds::ProxyProfiles: case ViewIds::TunnelProfiles: case ViewIds::Tunnel: case ViewIds::TunnelPeers: case ViewIds::Rules: tone="purple"; break;
+    case ViewIds::ProxyConnections: tone="orange"; break;
+    case ViewIds::ProxyTests: tone="pink"; break;
+    case ViewIds::ProxyLogs: case ViewIds::TunnelLogs: case ViewIds::Settings: tone="gray"; break;
+    default: break;
+    }
+    if (topbarTitle_->property("headingTone").toString()!=tone) {
+        topbarTitle_->setProperty("headingTone",tone);
+        topbarTitle_->style()->unpolish(topbarTitle_); topbarTitle_->style()->polish(topbarTitle_);
+    }
     if (topbarStatusText_) topbarStatusText_->setToolTip(sentence.line1);
 }
 void MainWindow::updateWindowTitle() {

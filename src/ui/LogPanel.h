@@ -13,12 +13,12 @@ class QMenu;
 class QPlainTextEdit;
 class QPushButton;
 
-namespace mlash {
+namespace banapig {
 class AppController;
 
 // CONTRACT owner=ui layer=ui
 // invariant: 实例只呈现固定来源；级别下拉只过滤本视图、不改订阅；动作只在本类定义一次；导出为全来源脱敏快照
-// forbidden: 用级别改订阅或来源；在页面或设置重复定义日志动作；共享过滤/暂停/滚动状态；改读另一来源；跨页缓存日志
+// forbidden: 用级别改订阅或来源；在页面或设置重复定义日志动作；共享过滤/暂停/滚动状态；改读或清除另一来源；跨页缓存日志
 // lifecycle: 随所属页面构造/销毁；激活时订阅本页来源，离开停流但保留本页筛选项
 // tests: ui_components, log_pause_clear_ui, log_commands_ui, appearance_tests
 // spec: docs/design/workspace-pages-plan.md
@@ -48,6 +48,9 @@ public:
     QAction* clearAction() const { return clear_; }
     QAction* directoryAction() const { return directory_; }
 
+signals:
+    void runPageRequested();
+
 protected:
     bool eventFilter(QObject* watched, QEvent* event) override;
 
@@ -72,6 +75,7 @@ private:
     QLabel* empty_ = nullptr;
     QPushButton* pause_ = nullptr;
     QPushButton* follow_ = nullptr;
+    QPushButton* emptyAction_ = nullptr;
     QAction* export_ = nullptr;
     QAction* clear_ = nullptr;
     QAction* directory_ = nullptr;
@@ -83,4 +87,4 @@ private:
     QStringList displayed_;
 };
 
-} // namespace mlash
+} // namespace banapig

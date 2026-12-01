@@ -1,7 +1,7 @@
 # U08 工作计划：对齐 Shadowrocket 风格原型
 
 > 归属：[界面分层设计](ui-layered-design.md) 的实施切片之后。本文记录用户 2026-10-30 追加的第三份参照原型，以及按它修正实现的分片。
-> 参照物：`prototypes/Mlash_Shadowrocket_Style_Interactive_Prototype_from_chatgpt.html`（下称「GPT 原型」）。
+> 参照物：`prototypes/Banapig_Shadowrocket_Style_Interactive_Prototype_from_chatgpt.html`（下称「GPT 原型」）。
 > 既有 `prototypes/ui-prototype.html`（U06 静态原型）继续有效；两者冲突时以本文「取舍」一节为准。
 
 ## 1. 为什么要再做一轮
@@ -289,7 +289,7 @@ K7/K8 互不依赖。
   行格式「icon + 标签 + 行尾（值 + ›）」。
 - 现有设置项按原型归类：常规=外观/文字大小/登录启动/启动时隐藏/关闭窗口时释放/启动页面/托盘单击/
   全局快捷键/链接导入；代理与网络=系统代理/TUN/本地端口/排除/连通测试地址/IPv6/统一延迟；
-  内核与维护=内核路径/内核更新/日志等级/备份与恢复/数据目录/日志目录/关于 Mlash。
+  内核与维护=内核路径/内核更新/日志等级/备份与恢复/数据目录/日志目录/关于 Banapig。
 - 「应用网络设置 / 放弃修改」动作条保留（ADR 0044 的显式提交），固定在组末。
 - 验收：`findChild("settingsCategories")` 为空；组数为 3；行高 ≥52；仿真「修改端口 → 动作条出现 →
   应用」链路不变。

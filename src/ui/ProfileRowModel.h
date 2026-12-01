@@ -9,14 +9,14 @@
 #include <QFileInfo>
 #include <QUrl>
 
-namespace mlash {
+namespace banapig {
 // A single ordered snapshot for both URL and file profiles. UI actions use
 // ProfileId, never the row number, because an update can rebuild the model.
 class ProfileRowModel final : public QAbstractListModel {
 public:
     // data() 的自定义角色；列固定为 1。
     enum Role { RowRole = Qt::UserRole + 1, IsCurrent, Kind, ProfileId, Detail, UsageRatio, UsageText,
-                SourceLabel, UpdatedLabel, CanRefresh, HasCandidate, UpdateError, MixedEngines, IsRunning };
+                SourceLabel, UpdatedLabel, CanRefresh, HasCandidate, UpdateError, MixedEngines, IsRunning, ActiveVersion, CandidateVersion };
     explicit ProfileRowModel(QObject* parent = nullptr) : QAbstractListModel(parent) {}
     void setProfiles(QVector<Profile> profiles,QVector<WireGuardProfile> tunnels={}) {
         beginResetModel(); profiles_=std::move(profiles); tunnels_=std::move(tunnels); endResetModel();
@@ -109,6 +109,8 @@ public:
             if (row<0||row>=tunnels_.size()) return {};
             const auto& tunnel=tunnels_[row];
             switch (role) {
+            case ActiveVersion: return tunnel.active;
+            case CandidateVersion: return tunnel.candidate;
             case Qt::DisplayRole: return tunnel.name;
             case ProfileId: return tunnel.id;
             case Kind: return QString("wireguard");
@@ -127,6 +129,8 @@ public:
         const auto stamp = QDateTime::fromString(profile->updated, Qt::ISODate).toLocalTime();
         const auto when = stamp.isValid() ? stamp.toString("MM-dd HH:mm") : QStringLiteral("尚未获取");
         switch (role) {
+        case ActiveVersion: return profile->active;
+        case CandidateVersion: return profile->candidate;
         case Qt::DisplayRole: return profile->name;
         case ProfileId: return profile->id;
         case Kind: return profile->sourceType == QStringLiteral("url") ? QStringLiteral("remote") : QStringLiteral("local");

@@ -3,7 +3,7 @@
 #include <QJsonObject>
 #include <QSet>
 class QLineEdit; class QComboBox; class QCheckBox; class QLabel; class QPushButton;
-namespace mlash {
+namespace banapig {
 class ProviderDefinitionDialog final : public TaskDialog {
 public:
     ProviderDefinitionDialog(const QString& name,const QJsonObject& definition,const QSet<QString>& occupied,const QStringList& targets,bool canAddRule,QWidget* parent=nullptr);

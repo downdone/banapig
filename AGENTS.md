@@ -1,7 +1,7 @@
-# Mlash engineering contract
+# Banapig engineering contract
 
 Read `docs/README.md`, `docs/architecture.md`, and `docs/project-status.md` before changes.
-The product baseline is `docs/Mlash_Codex_Design_Spec_v2.0.md`; accepted deviations live in `docs/adr/`.
+The product baseline is `docs/Banapig_Codex_Design_Spec_v2.0.md`; accepted deviations live in `docs/adr/`.
 
 ## Scope and implementation
 
@@ -14,7 +14,7 @@ The product baseline is `docs/Mlash_Codex_Design_Spec_v2.0.md`; accepted deviati
 - Persist recovery intent before changing the OS. Failed recovery retains the journal.
 - Preserve source YAML, candidate, active, and last known good. Never overwrite the running version on download.
 - Secrets, subscription tokens, and raw YAML never enter application logs. Core logs are redacted before display/storage.
-- The thirteen architecture principles in `docs/engineering.md` are binding. Principles 1–6 govern placement, machine-checked boundaries, measurable benefits, slice size, test localization and visible debt; principles 7–13 govern the seven-stage design flow, layered loose coupling with protocol integration, one module per file, abstraction first, architected UI containers with token-only styling, a machine-checked feature-inventory-to-UI mapping, and in-file `// CONTRACT` headers for necessary restrictions. Read that section before designing anything new.
+- The fourteen architecture principles in `docs/engineering.md` are binding. Principles 1–6 govern placement, machine-checked boundaries, measurable benefits, slice size, test localization and visible debt; principles 7–13 govern the seven-stage design flow, layered loose coupling with protocol integration, one module per file, abstraction first, architected UI containers with token-only styling, a machine-checked feature-inventory-to-UI mapping, and in-file `// CONTRACT` headers for necessary restrictions. Principle 14 requires self-explanatory interaction, progressive disclosure and one shared renderer per control; persistent explanatory prose must not compensate for poor UI. Read that section before designing anything new.
 - New capability follows the fixed seven stages: feature definition, technology selection, architecture design, module design, protocol design (the persistence equivalent here), interface design, security design. Each stage owes a deliverable in its owning document and the next stage waits for it.
 - UI and engine sides are both layered; modules couple only through explicit contracts and documented protocols, never through shared internal state or cross-layer implementation access. One module owns at least one file, and abstraction precedes implementation: define the contract and its test double before writing a second copy of the same logic.
 - UI is architected as nested containers (page, section, toolbar, list or form, item). A container that is independently addressable, independently verifiable, or reusable must own its own file; reusable components must never be copied. Colors, type sizes, spacing, and radii come only from design tokens and `UiTheme`, and the token checker is part of the automated gate.
@@ -28,6 +28,10 @@ The product baseline is `docs/Mlash_Codex_Design_Spec_v2.0.md`; accepted deviati
 Windows headers and native functions stay in `src/platform/windows`.
 Tests use isolated temporary data. Build artifacts live in `build/`, dependencies in `build/_deps/`,
 release staging in `dist/`, binaries in `cores/`. Do not edit adjacent reference repositories.
+
+## Codex workflow
+
+When the executing agent is Codex, follow `docs/development/codex-workflow.md` for task execution, review depth and verification. This user-authorized workflow takes precedence over process requirements in other repository documents that prescribe repeated review rounds, reviewer agents, per-page review assignments or redundant evidence regeneration. Product invariants, security boundaries, module ownership and machine checks still apply. Do not infer authorization to delegate. Use independent review only when explicitly requested by the user. Existing accepted design and completed checks may be reused for the same unchanged scope.
 
 ## Workflow and collaboration
 

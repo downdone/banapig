@@ -1,7 +1,7 @@
 #pragma once
 #include "ProfileStore.h"
 
-namespace mlash {
+namespace banapig {
 QStringList restoreProfileNames(const QStringList& names, const QVector<Profile>& current);
 struct BackupRestore { StoreSnapshot snapshot; QStringList createdProfiles; };
 class BackupArchive {

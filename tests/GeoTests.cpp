@@ -12,7 +12,7 @@
 #include <QJsonDocument>
 #include "platform/GlobalHotkeys.h"
 #include "profile/WebDavClient.h"
-using namespace mlash;
+using namespace banapig;
 class GeoPlatform final : public PlatformServices {
 public:
     int writes=0;
@@ -33,7 +33,7 @@ class GeoTests : public QObject {
     QByteArray field(char tag,const QByteArray& value) { return QByteArray(1,tag)+QByteArray(1,char(value.size()))+value; }
     QByteArray geoip() { return field(10,field(10,"CN")+field(18,field(10,QByteArray::fromHex("cb007100"))+QByteArray::fromHex("1018"))); }
     QByteArray geosite() { return field(10,field(10,"CN")+field(18,QByteArray::fromHex("0803")+field(18,"example.test"))); }
-    bool validate(const QString& stage) { QProcess process; process.start(QString(MLASH_SOURCE_DIR)+"/cores/mihomo.exe",{"-t","-d",stage,"-f",stage+"/config.yaml"}); if (!process.waitForFinished(5000)) return false; return process.exitStatus()==QProcess::NormalExit&&process.exitCode()==0; }
+    bool validate(const QString& stage) { QProcess process; process.start(QString(BANAPIG_SOURCE_DIR)+"/cores/mihomo.exe",{"-t","-d",stage,"-f",stage+"/config.yaml"}); if (!process.waitForFinished(5000)) return false; return process.exitStatus()==QProcess::NormalExit&&process.exitCode()==0; }
 private slots:
     void realDataCommitHashAndVersionIsolation() {
         QTemporaryDir root,local; auto platform=std::make_shared<GeoPlatform>(); ProfileStore store(root.path(),platform); QVERIFY(store.load().result.ok); QVERIFY(writeAtomic(local.path()+"/geoip.dat",geoip()).ok); QVERIFY(store.importGeoData(local.path()).ok);

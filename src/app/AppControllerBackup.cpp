@@ -11,7 +11,7 @@
 #include <QCoreApplication>
 #include <QTcpServer>
 
-namespace mlash {
+namespace banapig {
 void AppController::updateLocalBackupConfig(const QJsonObject& config,const QJsonObject& expected) {
     const OperationScope operation(this, OperationId::LocalBackupConfig);
     if (localBackupUserFields(settings_.localBackup)!=localBackupUserFields(expected)) {
@@ -89,7 +89,7 @@ void AppController::previewBackup(const QString& path, const QString& password, 
 
 void AppController::restoreBackup(const QString& path, const QString& password, const QString& expectedHash, bool restoreSettings, const QJsonValue& selectedProfiles) {
     const OperationScope operation(this, OperationId::Restore);
-    if (state_.core != CoreState::Stopped || state_.proxy == ProxyState::Owned) { refuseOperation("请先停止内核并释放 Mlash 系统代理，再恢复备份"); return; }
+    if (state_.core != CoreState::Stopped || state_.proxy == ProxyState::Owned) { refuseOperation("请先停止内核并释放 Banapig 系统代理，再恢复备份"); return; }
     if (!begin("正在校验并恢复备份；现有订阅保持")) return;
     protectMajorChange([this,path,password,expectedHash,restoreSettings,selectedProfiles] {
     const auto store = store_; const auto platform = platform_; const auto settings = settings_; const auto profiles = profiles_;

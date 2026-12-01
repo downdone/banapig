@@ -3,7 +3,7 @@
 #include <functional>
 class QDialog;
 class QWidget;
-namespace mlash {
+namespace banapig {
 // Only in-memory drafts; closing a parent must not silently destroy child editors.
 class DialogDraftGuard final : public QObject {
     Q_OBJECT

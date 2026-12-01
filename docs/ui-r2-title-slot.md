@@ -8,7 +8,7 @@
 
 - 每个页面自己创建 `pageTitle` QLabel，`syncSectionNavigation` 用 `replaceWidget` 把标题换成 `sectionTabs_`，再把标题 `hide()` 但保留指针（`sectionTitle_`）。设置页不走 `replaceWidget`，而是「页签宿主」被复用为设置分类页签——同一处位置由两个不同的 `QTabBar` 轮流填充。
 - 因此存在**三份**摆放逻辑：各页 `pageTitle`、共享 `sectionTabs_`、设置 `settingsCategories_`。任何一页改动首行都会与另两处错位。
-- 窗口标题恒为「Mlash」，任务栏与 Alt+Tab 无法区分当前视图。
+- 窗口标题恒为「Banapig」，任务栏与 Alt+Tab 无法区分当前视图。
 - `navigationIcon(int kind)` 保留旧八页的 8 种 `kind` 魔法值，实际只有 4 个分区在用它。
 
 ## 2. 采用方案
@@ -26,7 +26,7 @@
 
 ### 2.2 窗口标题
 
-`setWindowTitle("Mlash")` 改为随路由更新：`Mlash · <当前视图名>`。
+`setWindowTitle("Banapig")` 改为随路由更新：`Banapig · <当前视图名>`。
 
 - 视图名取自路由表（首页 → 首页；订阅 → 订阅；规则 → 规则；连接 → 连接；日志 → 日志；网站测试 → 网站测试；设置 → 设置 › <分类名>）。
 - 设置页的分类变化（`selectSettingsCategory`）也更新标题。
@@ -52,9 +52,9 @@
 
 | 场景 | 期望 |
 |---|---|
-| 首页（0 / 2） | 无页签行；窗口标题「Mlash · 首页」 |
+| 首页（0 / 2） | 无页签行；窗口标题「Banapig · 首页」 |
 | 分区切换（侧栏或页签） | 页签行显示该分区视图，选中项与路由一致 |
-| 设置页 | `sectionTabs_` 隐藏；设置分类页签在内容区第一行；标题「Mlash · 设置 › <分类>」 |
+| 设置页 | `sectionTabs_` 隐藏；设置分类页签在内容区第一行；标题「Banapig · 设置 › <分类>」 |
 | 设置搜索跳转到其它页 | 标题与页签同时更新（走同一 `navigate`） |
 | 轻量重建 | `GuiHost` 保存 `Route`（R1 已做），重建后标题与页签随之恢复 |
 | 窄窗 840×560 | 页签行不换行、不与页面动作重叠；标题栏由系统绘制，不参与布局 |
@@ -79,14 +79,14 @@
 - `MainWindow` 中央布局固定为 `sectionTabs_` 在上、`pages_` 在下；`replaceWidget`、`sectionTitle_` 成员与各页 `pageTitle` 全部删除（`MainWindowHome/Proxy/Profiles`、`diagnosticsPage`、`WebsiteTestsPage`，以及 `heading()` 辅助函数本身）。
 - `QLabel#pageTitle` 样式改名 `#dialogTitle`，`UiTheme::PagePoints` 改名 `DialogPoints`；仅 `ImportDialog` 的对话框标题使用它——页级标题已不存在，token 不随页面骨架回归。
 - `syncSectionNavigation` 的可见性规则改为 `section != 6 && section != 0`，原「状态/节点」两个首页页签删除，网站测试归入数据分区（ADR 0047）。侧栏点「首页」恒回入口 0。
-- 窗口标题由 `updateWindowTitle()` 统一生成（`routeTitle(route, category)`，例：`Mlash · 设置 › 备份与工具`），在 `navigate` 与 `selectSettingsCategory` 两处触发。
+- 窗口标题由 `updateWindowTitle()` 统一生成（`routeTitle(route, category)`，例：`Banapig · 设置 › 备份与工具`），在 `navigate` 与 `selectSettingsCategory` 两处触发。
 - `navigationIcon(int)` → `navigationIcon(NavKind)`，`navKindOfView(int)` 把视图 ID 映射到 4 个分区；侧栏 4 项与首页 4 张导航卡都走它。
 
 复核：
 
-- 新增 `mlash_ui_tests titleSlotIsSingleAndWindowTitleFollowsRoute`：`findChildren("pageTitle")` 为空；首页无页签；窗口标题随 8 个视图与 3 个设置分类变化；订阅/规则/连接/日志/网站测试五个视图的页签宿主几何完全一致；数据分区页签为 3 个。
+- 新增 `banapig_ui_tests titleSlotIsSingleAndWindowTitleFollowsRoute`：`findChildren("pageTitle")` 为空；首页无页签；窗口标题随 8 个视图与 3 个设置分类变化；订阅/规则/连接/日志/网站测试五个视图的页签宿主几何完全一致；数据分区页签为 3 个。
 - 修正既有断言 `AppearanceTests taskEntryPointsAndSettingsStayCoherent`：首页分区页签回落到入口 0（与 ADR 0048 一致），并断页面栈为索引 0。
 - 完整 `ctest`：34 项中 33 通过、0 失败、`system_test_guard` 跳过，用时 109 秒。
-- 截图复核（`mlash_appearance_tests allPagesAndDialogsAcrossAppearances`，light/dark × 三个尺寸）：订阅、规则、连接、日志、网站测试的页签行位置一致；首页从控制区首行开始、无页签；设置页分类页签仍在内容区首行。
+- 截图复核（`banapig_appearance_tests allPagesAndDialogsAcrossAppearances`，light/dark × 三个尺寸）：订阅、规则、连接、日志、网站测试的页签行位置一致；首页从控制区首行开始、无页签；设置页分类页签仍在内容区首行。
 
 **未验**：真实 Windows 实机的 Alt+Tab/任务栏标题、人工读屏、页签行的键盘焦点顺序（R9 焦点环统一时复核）。

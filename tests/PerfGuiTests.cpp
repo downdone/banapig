@@ -22,10 +22,10 @@
 #include <QThread>
 #include <QtTest>
 
-using namespace mlash;
+using namespace banapig;
 
 // GUI 性能采样：真实 QApplication + MainWindow（offscreen 渲染），补上 headless 夹具测不到的那一半。
-// 默认跳过；MLASH_PERF_GUI_SECONDS 显式开启。
+// 默认跳过；BANAPIG_PERF_GUI_SECONDS 显式开启。
 class PerfGuiTests final : public QObject {
     Q_OBJECT
 private slots:
@@ -52,15 +52,15 @@ QByteArray syntheticConfig(int nodes) {
 } // namespace
 
 void PerfGuiTests::measureGuiFootprint() {
-    const int seconds = qEnvironmentVariableIntValue("MLASH_PERF_GUI_SECONDS");
-    if (seconds <= 0) QSKIP("未设置 MLASH_PERF_GUI_SECONDS，跳过 GUI 性能采样");
-    const int nodes = qMax(1, qEnvironmentVariableIntValue("MLASH_PERF_GUI_NODES"));
+    const int seconds = qEnvironmentVariableIntValue("BANAPIG_PERF_GUI_SECONDS");
+    if (seconds <= 0) QSKIP("未设置 BANAPIG_PERF_GUI_SECONDS，跳过 GUI 性能采样");
+    const int nodes = qMax(1, qEnvironmentVariableIntValue("BANAPIG_PERF_GUI_NODES"));
 
     const qint64 appPid = QCoreApplication::applicationPid();
     const auto appFloor = processCounters(appPid);
     const double appFloorMiB = appFloor.ok ? appFloor.data.value("private_bytes").toDouble() / 1048576.0 : -1.0;
 
-    if (qEnvironmentVariableIntValue("MLASH_STAGE_EXPERIMENT")) {
+    if (qEnvironmentVariableIntValue("BANAPIG_STAGE_EXPERIMENT")) {
         // 隔离实验：分别量化"全局样式表"与"首次中文字形"的成本
         startupProbeReset();
         startupProbeMark("experiment_start");
@@ -135,12 +135,12 @@ void PerfGuiTests::measureGuiFootprint() {
     };
     mergeStage(stage("after_import"));
 
-    if (qEnvironmentVariableIntValue("MLASH_STAGE_QSS_EARLY")) {
+    if (qEnvironmentVariableIntValue("BANAPIG_STAGE_QSS_EARLY")) {
         // 实验：在控件创建之前应用全局样式表，避免控件被 polish 两次
         qApp->setStyleSheet(UiTheme::styleSheet());
         startupProbeMark("after_early_stylesheet");
     }
-    if (qEnvironmentVariableIntValue("MLASH_STAGE_ICONS")) {
+    if (qEnvironmentVariableIntValue("BANAPIG_STAGE_ICONS")) {
         startupProbeMark("before_icons");
         int count = 0;
         for (int glyph = 0; glyph < 40; ++glyph) {
@@ -165,7 +165,7 @@ void PerfGuiTests::measureGuiFootprint() {
     QTest::qWait(500);
     mergeStage(stage("after_settle"));
 
-    const bool loadMode = qEnvironmentVariableIntValue("MLASH_PERF_GUI_LOAD") != 0;
+    const bool loadMode = qEnvironmentVariableIntValue("BANAPIG_PERF_GUI_LOAD") != 0;
     const QVector<int> loadViews{ViewIds::Home, ViewIds::Profiles, ViewIds::Rules, ViewIds::Overview,
                                  ViewIds::Settings, ViewIds::Overview, ViewIds::Tunnel};
     QJsonArray samples;
@@ -235,7 +235,7 @@ void PerfGuiTests::measureGuiFootprint() {
                        {"stages_mib", stages},
                        {"ctor_stages", startupProbeStages()},
                        {"samples", samples}};
-    const auto out = qEnvironmentVariable("MLASH_PERF_GUI_OUT");
+    const auto out = qEnvironmentVariable("BANAPIG_PERF_GUI_OUT");
     if (!out.isEmpty()) {
         QFile file(out);
         QVERIFY(file.open(QIODevice::WriteOnly));

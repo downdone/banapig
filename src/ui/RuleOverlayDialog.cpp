@@ -27,7 +27,7 @@
 #include <QTabWidget>
 #include <QVBoxLayout>
 
-namespace mlash {
+namespace banapig {
 // P2.1：RuleOverlayDialog 是分流规则的唯一写入口（入口只有订阅卡右键「编辑分流规则…」，
 // 连接详情也只是预填同一覆盖层）。规则页只读。写入沿用 expected_ 快照保护：
 // 打开时记录 overlay 期望（candidate/active/prepend/append/disabled/provider_edits），

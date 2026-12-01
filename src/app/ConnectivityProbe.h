@@ -3,7 +3,7 @@
 #include <QDateTime>
 #include <QPointer>
 
-namespace mlash {
+namespace banapig {
 // 首页控制区第三行「连通性」的唯一实现（R3b）。
 // 与 WebsiteTests 的区别：它不受测速页可见性约束，只做一次只读延迟请求，
 // 结果自带头部状态与时间，供首页就地显示。不改变节点选择、不周期轮询。
@@ -38,4 +38,4 @@ private:
     quint64 generation_ = 0;
     QJsonObject result_;
 };
-} // namespace mlash
+} // namespace banapig

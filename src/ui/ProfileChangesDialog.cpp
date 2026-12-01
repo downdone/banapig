@@ -14,7 +14,7 @@
 #include <QTableWidget>
 #include <QVBoxLayout>
 
-namespace mlash {
+namespace banapig {
 namespace {
 QString versionLabel(const QString& version) {
     return version.isEmpty() ? QStringLiteral("无") : version.left(12);

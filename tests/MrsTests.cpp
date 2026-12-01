@@ -11,7 +11,7 @@
 #include <zstd.h>
 #include <QtEndian>
 
-using namespace mlash;
+using namespace banapig;
 class MrsPlatform final : public PlatformServices {
 public:
     Result readProxy() override { return {}; }
@@ -28,7 +28,7 @@ public:
 };
 class MrsTests final : public QObject {
     Q_OBJECT
-    QString core() const { return QString(MLASH_SOURCE_DIR)+"/cores/mihomo.exe"; }
+    QString core() const { return QString(BANAPIG_SOURCE_DIR)+"/cores/mihomo.exe"; }
     QByteArray compress(const QByteArray& plain) {
         QByteArray encoded(qsizetype(ZSTD_compressBound(size_t(plain.size()))),Qt::Uninitialized);
         const auto size=ZSTD_compress(encoded.data(),size_t(encoded.size()),plain.constData(),size_t(plain.size()),1); if (ZSTD_isError(size)) return {}; encoded.resize(qsizetype(size)); return encoded;
@@ -48,7 +48,7 @@ private slots:
             Settings settings; settings.startCore=false; Profile profile; profile.id=newId(); profile.sourceType="file"; profile.name=behavior; auto platform=std::make_shared<MrsPlatform>(); ProfileStore store(temp.path()+"/data-"+behavior,platform); QVERIFY(store.load().result.ok); auto prepared=store.prepare(profile,source,settings,19090,QString(64,'a')); QVERIFY2(prepared.result.ok,qUtf8Printable(prepared.result.error)); const auto provider=prepared.result.data.value("providers").toArray()[0].toObject(); QCOMPARE(provider.value("behavior").toString(),behavior); QVERIFY(ConfigBuilder::checkProvider(bytes,"rule-providers","mrs",behavior).result.ok); QVERIFY(writeAtomic(prepared.workPath+'/'+provider.value("path").toString(),bytes).ok); QVERIFY(store.recordProviderSnapshot(prepared.workPath,provider,bytes).ok);
             QProcess process; process.start(core(),{"-t","-d",prepared.workPath,"-f",prepared.configPath}); QVERIFY(process.waitForFinished(5000)); QVERIFY2(process.exitCode()==0,process.readAllStandardOutput().constData()); auto rows=store.inspectProviders(prepared.profile,prepared.version,settings); QVERIFY(rows.ok); QCOMPARE(rows.data.value("providers").toArray()[0].toObject().value("count").toInt(),inspected.data.value("count").toInt());
             const auto copied=store.prepareExisting(prepared.profile,prepared.version,settings,19091,QString(64,'b')); QVERIFY2(copied.result.ok,qUtf8Printable(copied.result.error)); QVERIFY(copied.result.data.value("providers").toArray().isEmpty()); QByteArray copy; QVERIFY(readFile(copied.workPath+'/'+provider.value("path").toString(),copy).ok); QCOMPARE(copy,bytes);
-            const auto archive=temp.path()+'/'+behavior+".mlashbackup"; QVERIFY(BackupArchive::create(store,settings,{prepared.profile},archive,"mrs-backup-password").ok); const auto preview=BackupArchive::inspect(archive,"mrs-backup-password"); QVERIFY(preview.ok); ProfileStore destination(temp.path()+"/restore-"+behavior,platform); QVERIFY(destination.load().result.ok); const auto restored=BackupArchive::prepareRestore(destination,platform,settings,{},archive,"mrs-backup-password",preview.data.value("sha256").toString(),false); QVERIFY2(restored.snapshot.result.ok,qUtf8Printable(restored.snapshot.result.error)); QCOMPARE(restored.snapshot.profiles.size(),1); const auto restoredProfile=restored.snapshot.profiles[0]; QVERIFY(readFile(destination.versionRoot(restoredProfile.id,restoredProfile.candidate)+"/work/"+provider.value("path").toString(),copy).ok); QCOMPARE(copy,bytes);
+            const auto archive=temp.path()+'/'+behavior+".banapigbackup"; QVERIFY(BackupArchive::create(store,settings,{prepared.profile},archive,"mrs-backup-password").ok); const auto preview=BackupArchive::inspect(archive,"mrs-backup-password"); QVERIFY(preview.ok); ProfileStore destination(temp.path()+"/restore-"+behavior,platform); QVERIFY(destination.load().result.ok); const auto restored=BackupArchive::prepareRestore(destination,platform,settings,{},archive,"mrs-backup-password",preview.data.value("sha256").toString(),false); QVERIFY2(restored.snapshot.result.ok,qUtf8Printable(restored.snapshot.result.error)); QCOMPARE(restored.snapshot.profiles.size(),1); const auto restoredProfile=restored.snapshot.profiles[0]; QVERIFY(readFile(destination.versionRoot(restoredProfile.id,restoredProfile.candidate)+"/work/"+provider.value("path").toString(),copy).ok); QCOMPARE(copy,bytes);
             QVERIFY(writeAtomic(prepared.workPath+'/'+provider.value("path").toString(),bytes+"x").ok); QVERIFY(!store.prepareExisting(prepared.profile,prepared.version,settings,19091,QString(64,'b')).result.ok); const auto repair=store.prepareExisting(prepared.profile,prepared.version,settings,19091,QString(64,'b'),true,{"*"}); QVERIFY(repair.result.ok); QCOMPARE(repair.result.data.value("providers").toArray().size(),1);
         }
     }

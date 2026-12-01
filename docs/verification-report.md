@@ -1,5 +1,387 @@
 # 验证报告
 
+## 2026-12-01 Banapig 0.1.0 冻结候选
+
+按用户要求全面统一源码命名空间、宏/环境变量、构建目标、资源、服务/管道/数据目录及辅助程序身份；删除旧品牌程序回退与旧负载解析，只接受 BANAPIG-PAYLOAD-2。新仓库 downdone/banapig，旧仓库不再维护。窗口轻圆角4 DIP、柔灰边线、DWM小圆角写后回读；共享白色配置/节点选中轨及圆形彩色工作区图标，托盘PNG不依赖可选ICO解码插件。
+
+实际验证：公开Qt6.10.2/MinGW13.1完整构建通过。默认回归124项、647.73秒，117通过、6失败、system_test_guard跳过；失败为备份标识长度变化的固定偏移（影响备份/远端/MRS/规则源）、旧图标尺寸断言及新增测试未接线。修正头长度推导、截断拒绝和测试接线后13项定向全部通过（97.11秒）。随后用户要求轻圆角，最终10项UI/导航/架构定向全部通过（120.36秒），Windows原生5记录全部通过（7.38秒），DWM属性读回及最大化/还原验证通过。此前196张原生截图审视及本次48张路由截图保留；不声明桌面人工鼠标操作验收。
+
+最终包干净PATH/插件环境实际冒烟12目的地19单元通过，托盘主图解码、Schannel和EXE图标通过；39文件完整性通过。隔离MSI实际安装/启动/新增在线版本/卸载/数据保留通过，无系统代理写入。初次打包末尾SwitchParameter转整数错误已修复并完整重跑；所有中间候选移入build而非发布。
+
+源码395→401文件、34687→34821行，跨模块边355→356（窗口轮廓通过既有平台适配设置DWM），Controller命令面、timer和权限范围不增加。产品身份、文档/隐私和契约机检通过。公开Qt替代本机授权工具链阻塞，不绕过授权。仅Windows开发机软件验证；真实网络按用户要求跳过；Windows10、干净VM、长期稳定性、签名未验，release_qualified=false。发布按软件预发布处理。
+
+GUI SHA256 `1a7eab79cc6bb15328e5c417bfaa9ecda553ec21b30894c7585571be2a40c4a7`；运行指纹 `5e185f2e8f391545ecd57beb6ff18e562175125e3efd577b9b0f43b598c69ae9`。
+
+- `Banapig-0.1.0-windows-x64-installer.msi`：`db2fbd922f6be9fbf5fecf71634a64cc71a756fa15d76528f1063ee0a67c513b`
+- `Banapig-0.1.0-windows-x64-managed.zip`：`c00eae66fbc04b0bd568fc46c2b4e205585ed115a0843ea6f228fc24db0fc978`
+- `Banapig-0.1.0-windows-x64-portable.zip`：`48172a96e0d5b6235ee5cc51494e8902222f6ed7d2a1bb1c1d86147b43675ae4`
+- `Banapig-0.1.0-windows-x64-update.zip`：`84c313af2b840d767db53ca0ca2c2a6c5b79b4dd9ec82370d461a112dd5069ad`
+
+
+## 2026-12-01 全局VI线条与轮廓
+
+完成VI第11节：圆角4/10/16/20 DIP、结构/图标/强调线宽1/1.7/2、透明浮层与自绘分隔单设备像素。覆盖共享QSS、WidgetStyle、标准图标/箭头/勾选、导航和工作区、节点/配置/设置行、开关/状态/托盘与曲线。工作区内片16−2=14、页签内片10−2=8，光学图形另有命名token；没有新增页面、状态命令、timer或服务。UI token门禁已扩展自绘裸数字圆角和QPen构造笔宽，并有拒绝裸值/放行token的反例自检。
+
+实际修复：分组行悬停的8px补齐条改随外角计算，避免中间行侧边缺口，ui_components边缘像素回归通过。28 DIP配置图标底座沿用大面角时实图呈方块，改用控件10角后整页实图恢复；小尺寸状态底座不再硬套20角。菜单/Combo外角统一16，焦点、命中范围和数据表密度保留。
+
+默认回归选中123项，641.28秒：121通过、system_test_guard按约跳过，新增summaryMarksKeepRoundedCorners测试首次及自动复测误报。独立QLabel::grab把自身Window底色补到圆角后方，改为父容器中的实际合成像素判定；保留中心底色及角部不填满断言，未关闭检查。修正后完整appearance_tests通过（46.43秒），Windows原生补充4记录通过（203ms）。结构、token/反例、QSS、功能映射、文档/隐私机检通过，源文件395不变、代码34668→34687，其余结构债务和资源预算不变。
+
+原生审视：十二目的地×明暗×宽100%/窄120%的48张路由图，加有内容页面、二级任务、下拉/菜单及键盘回归，共240张原生截图。四张总表逐页审视，另外放大查看配置卡、图标底座、下拉和托盘菜单。实际最终GUI代码的原生场景记录build/vi-shape-final-native-result.txt中7通过、1项上述抓图误报；修正后同一GUI的像素/圆角补充回归见build/vi-shape-native-composition-result.txt，4通过/0失败。其余已通过渲染证据沿用。既有QBoxLayout插入提示仍出现在部分任务夹具中，未把通过写成无警告。没有声称真实桌面人工点击或跨平台资格。
+
+最终包 `dist/Banapig-vi-system-preview.zip`：47709373字节，SHA256 `e047d503147b2eb127cca7d1517f79b0aca50c06f58f3682dbfb37b679972aea`；GUI SHA256 `06fc4ae6a80b4bb2d110c5f5bf7c502154ce0ba7b01ca90b25bc64b4bc20dd25`，与当前build逐字节一致。实际包内EXE干净PATH隔离冒烟通过，覆盖12目的地/19单元，Schannel可用（build/vi-shape-package-smoke）。中间contours预览由本包取代。没有修改宿主代理或真实服务，没有发布线上资产；release_qualified=false。
+
+
+## 2026-12-01 总览 VI 与流量曲线
+
+已按 Banapig VI 第10节先审视/设计后实现：独立品牌抬头复用标准香蕉猪/字标，暖奶油/淡粉弧线；摘要卡的链路图标与金黄/莓粉图例对应，空卡缩成文件类型提示。流量大数值展示上传＋下载总速率，方向速率另行保留；曲线圆润、淡面积、仅标记最新点，维持实线圆点/点划线方点双编码。无样本不画线，全零真实零线；没有业务、路由、采样器或timer变化。
+
+实现归属：OverviewBrandHeader与OverviewTrafficChart独立头/实现，旧内嵌曲线移出面板；配色由ShadowrocketStyle→UiTheme提供，标题/正文/数值/注释使用已有字阶。源码391/34603→395/34668，边355/层违例20不变；Controller、缓存、timer和服务预算不变。
+
+自动验证：首轮总览流量、只读、导航和四项UI门禁7组通过（11.14秒）。最终总速率/方向展示与数据边界复测通过（0.84秒）；完整appearance_tests最终通过（43.18秒，XML共22个通过记录）。完整外观首轮及自动复测曾因旧测试仍要求蓝/警告棕图例而失败，按本次接受的VI契约改为校验当前主题金黄/莓粉；没有移除像素颜色、形状、只读或采样断言。早期一次针对旧断言的重复构建也保留在日志，不计为最终通过证据。
+
+渲染/审视：品牌＋曲线8张矩阵（light/dark ×100/120%×1040/560宽），图中流量为合成测试夹具，不代表真实连接；另以Windows原生Qt检查完整页面、840/1440宽的明暗/大字重排及原入口，4个记录通过、0失败（build/overview-vi-appearance-result.txt）。实际包内EXE隔离运行，干净PATH冒烟覆盖12目的地/19单元；已查看完整总览空态与明亮/深色窄窗曲线，保留真实空态，不用假曲线装饰未连接状态。无桌面鼠标人工操作或真实网络资格主张。
+
+最终预览：`dist/Banapig-overview-preview.zip`，47709085字节，SHA256 `28c151cc338451a41a20971370c593c6bfdf3f9153981c241c4cb0fbf57c8438`；GUI SHA256 `e38b2b40397b9e26c91adb7b4b1b8a6d4ebe453222cfb383a85e24d0e20e7b5c`，与当前build逐字节一致。包内截图/路由/Schannel回执：build/overview-final-package-smoke。首轮两个中间UI预览包由此包取代。此为独立便携UI预览，不发布同版本在线更新负载或覆盖既有不可变安装目录；release_qualified=false。
+
+
+## 2026-12-01 Banapig 1.24.0 安装与分版本更新
+
+### 本轮最终结算
+
+默认选中123项，648.56秒：120通过、1项system_test_guard按约跳过、2项门禁首次/自动复测失败（ui_resource_budget、doc_claims）。原因分别为新增原生入口/fixture的静态目标统计及旧行号；显式CMake目标、fake_测试目标、补计静态QProcess启动点并登记授权预算，更新文档行号后，7组相关回归全部通过，15.92秒。资源预算保持26 timer/12 sampler/1服务；生产目标2→4、启动文件5→7为本次新增能力，未隐藏为零开销。
+
+最终便携负载干净PATH原生smoke覆盖12目的地/19单元（build/managed-portable-smoke），MSI最终同内容变体验收再次通过（build/managed-installer-final-smoke.log）。两个根入口8档内嵌icon匹配VI。managed ZIP通过全CRC、根结构及候选文件逐字节身份校验；后续测试重链接使build启动器仅PE时间戳/校验和4字节变化，归零这两个元数据字段后代码/资源逐字节相同，候选保留已验安装字节；Updater/GUI与build逐字节相同。
+
+最终产物（均未签名，release_qualified=false）：
+
+| 文件 | 字节 | SHA256 |
+|---|---:|---|
+| `Banapig-1.24.0-windows-x64-installer.msi` | 49844224 | `c4d3293700d61b2dc1ef633e21460507b0bed7068e79a11eb86a1677db22d448` |
+| `Banapig-1.24.0-windows-x64-update.zip` | 46059119 | `dcf7b7cb2dfc184657506f434a006b08ba466c56260d9d6f796efff641bb0603` |
+| `Banapig-1.24.0-windows-x64-managed.zip` | 47685243 | `e67cb66a6f1c18cf84ba488a749d3b0df9e50a935d7b9c71dea06661fff1983f` |
+| `Banapig-1.24.0-windows-x64-portable.zip` | 46056956 | `6edc0510034fff2e4247d98cd72b64e7dcc33925acfb18b4ef482f9c5c01521b` |
+
+GUI SHA256 `a192dd62f1213dae1c54955d20f3c70f882b59d7768d2487d6022ca9ff3cd170`。SHA侧车与 build/managed-artifacts.json 同步。GitHub工作流已纳入独立测试产品的真实MSI验收，测试MSI不进入发布资产；本轮未触发外部发布。
+
+
+实现：ADR0072与七阶段设计已落地。原生静态启动/更新器，完整负载清单与原子active/pending/previous/trial，受限ZIP提取，Controller安装/取消/正常退出重启，GUI健康确认，当前用户MSI/CAB与GitHub Release资产工作流。兼容旧便携下载及既有用户数据位置。
+
+定向4组 `update_archive_tests / managed_install_tests / app_update_tests / protocol_tests` 首轮通过，11.55秒；覆盖不可变目录、取消、损坏负载、额外文件、路径逃逸、并发stage、实际子进程首次启动/确认/回退、旧进程运行时不切换，以及激活通道不触发导入。真实46MB更新ZIP再经客户端解压与完整清单校验通过（1.79秒）。新增完整卸载回归已并入managed_install_tests。
+
+MSI最终同内容测试变体（独立产品GUID/Name、禁用快捷方式）实际安装→固定入口版本查询→GUI smoke（隔离数据、禁止系统写入）→安装99.0.0非MSI测试版本→卸载成功；安装根已清理，外部用户数据标记保留。证据 `build/installer-smoke/01750428dc3b423bb22d94516608bf8e/result.json`，安装/卸载日志同目录。生产MSI与测试MSI仅产品标识、目标默认文件夹及包GUID不同。原生两个入口objdump导入只有ADVAPI32/bcrypt/KERNEL32/msvcrt/SHELL32/USER32，无Qt或MinGW运行DLL依赖。
+
+首次验收曾误用500节点性能资格入口，因专用夹具不满足而失败；已改为安装包smoke，不计性能资格。首次卸载发现证明文件ifstream未关闭导致共享冲突，修复关闭时机并以完整卸载反例及真实MSI复测通过。另一次同PowerShell进程读取刚写的MSI受COM句柄占用影响，作者脚本已显式释放COM并等待finalizer。旧的windows-x64.msi、setup.msi和test-fixed等中间包已被最终installer.msi取代，不作为交付。
+
+自动审批曾拒绝Inno编译器静默安装及删除旧测试MSI的组合命令（blocked by policy，无进一步原因）；改为系统MSI/CAB且保留中间产物，未绕过被拒动作。
+
+架构度量前→后：source377/34123→391/34603；Controller头500→504、公开原型122→123；QJson行438→440/文件141→143/出现473→476；边351→355；CTest122→124；executable49→54。新增预算理由见架构优化文档，原层违例20、UI底层访问14、大文件2不增加。文档链接/隐私、层边界、功能映射、token、CONTRACT机检通过。默认回归及最终哈希见本节后续记录。
+
+未验：真实公网更新安装（本轮没有发布GitHub资产）、签名、Windows10/干净机器/跨平台MSVC、72小时与性能预算。未写宿主系统代理，未安装/删除真实TUN服务。release_qualified=false。
+
+
+
+## 2026-12-01 Banapig 全页面/全动线与一体化标题栏最终预览
+
+本轮实现与软件验收完成。设计先记录于 Banapig VI 第9节和全路径计划，用户随后明确确认重设计应用顶部标题栏；不涉及Windows桌面任务栏。十二目的地逐页裁决保留独立任务、融合旧重复页，39项用户动线明确对象/读写/失败/返回。普通编辑与维护留在主窗任务，确认只用于实际损失/权限。工程原则14已加入“无必要不弹窗”。品牌为黄香蕉身体＋尖端浅粉猪脑袋，正文采用暖中性画布/白内容面/蓝动作，主题/字阶/容器和控件复用统一token与renderer。
+
+### 实现与回归
+
+- 新共享模块：BrandSignature、WorkspaceSwitcher、WindowControls。工作区方向键切换后保留目标焦点，悬停/按下/选择/焦点分开；状态形状复用StatusShape。窗口控制用矢量图标并随实际最大化状态切换，品牌和标题区可拖，双击最大化/还原，边缘命中与右键系统菜单留在Windows适配层。关闭仍走GuiHost/草稿/托盘逻辑。旧native字段保留往返兼容，Windows呈现固定一体化；设置不再有外壳二选一。
+- 删除导入/更新/规则镜像中的常驻实现说明，统一配置/运行术语。设置搜索的自定义规则原先错误落到只读页；现先到配置集合选择对象，内核实际规则另标只读诊断。新增反例同时验证两个搜索目标、只读边界及零平台写入。
+- Windows构建通过：build/banapig-b4-build-final.log、build/banapig-final-build.log，最终规则补片 build/banapig-rules-flow-build-final.log。
+- 默认121项全部通过622.56秒，system_test_guard明确跳过：build/banapig-final-tests.log。该次已包含完整品牌/页面公共层、导航与标题栏。随后只修改规则搜索/三个页面文件中的术语与冗余说明，并以最终5组定向回归覆盖工作流、UI交互、状态栏、反馈路由与规则：build/banapig-rules-flow-tests-final.log，全部首轮通过69.02秒；没有把此前默认运行说成补片后的冻结全套。
+- 之前B3四组57.39秒、B4六组154.07秒通过。B4首次构建缺少UiTheme直接include，补齐后通过。规则搜索修订的首轮/复测有两组旧断言仍要求“编辑入口→只读页”或旧标题，均失败；同步新契约并强化区分两个入口后上述最终5组通过。失败记录 build/banapig-rules-flow-tests.log 保留。B0的悬停明度/旧精确配色/样式首匹配失败及构建文件锁记录见下一节，均未降低门槛或静默忽略。
+
+### 原生与同包证据
+
+- build/banapig-b5-native/pages.xml、tasks.xml、lifecycle.xml：十二目的地空态/内容态、明暗、100%/120%、840–1440宽度、相关二级任务与窗口/托盘生命周期通过；317PNG、48字体记录0错误。最终规则补片再跑 build/banapig-final-flow-native/pages.xml、chrome.xml、rules.xml：实际路由断言、两种规则检索、只读页及窗口暴露/状态通过；52PNG、48字体记录0错误。复用未改变的其余任务渲染，不重复再造全套证据。
+- 桌面鼠标工具重选当前窗口及Raise仍返回 failed to activate captured window；树可见但像素为壁纸，未计为真实拖动/边缘缩放/系统菜单验收。受控空数据实例按路径/PID检查后清理。早期开发目录直接启动缺Qt PATH，补齐环境后开发程序运行；最终便携包使用自带依赖，以下隔离验收独立证明其运行。鼠标限制记录 build/banapig-b5-desktop-result.txt。
+- 最终包 dist/Banapig-ui-ux-preview.zip：39项负载，GUI SHA256 a785ea5e0b74ca0db993d6ba0255a258c1e8299617391aba1d2b431e9b86d8b3；ZIP SHA256 4d9a451103d3055852d922e0cb6a62b3c6ebab3a7c0dc1884a87816617324a4e。同包 ci_smoke 与 smoke-portable 均通过12目的地/19单元，见 build/banapig-ui-ux-ci-smoke.log、build/banapig-ui-ux-portable-smoke.log。包内/staging/build GUI、ZIP字节与sidecar、核心和runtime fingerprint匹配，见 build/banapig-ui-ux-package-integrity.json。GUI与服务PE各8个图标尺寸均与母版逐字节一致。
+- VI套件 dist/Banapig-VI-kit.zip：53项素材/说明＋校验清单和独立手册，SVG/PNG/ICO、组合/明暗/单色/尺寸集/表情/图案/宣传模板齐备；封面为实际界面合成夹具并明确标注。资产哈希与包内手册链接验证通过；823531字节，ZIP SHA256 ff71ad28fca11ef759c6d95d01240e3c25e5c13b65d12183008ac7a524ff10cd，见 build/banapig-final-vi-integrity.json。所有更早Banapig/Banapig视觉预览均由本候选替代。
+
+### 架构与资格边界
+
+架构从本轮品牌公共层373文件/34,022行，到最终377文件/34,123行；新增共享模块并移出主窗内部控件实现。既有351跨模块边、20方向债务、122Controller公开原型、29测试链接UI、2大文件保持；未宣称旧结构债务消失。旧数据目录、组织/协议/备份/服务/恢复身份保留；公开GUI改为Banapig.exe，原始规范和版权不改写。
+
+功能映射、UI状态、token/组件、选择器、契约头、架构快照、文档链接/隐私和diff检查通过。仅Windows检查实际执行，其他平台未跑；真实网络/受控VM系统写入按用户要求跳过。release_qualified=false；未宣称Windows10、清洁机、72小时或性能预算资格。
+
+## 2026-12-01 Banapig 全页面循环：B0 收口（中间验证）
+
+设计先行于 Banapig VI 第9节及全路径计划。新品牌为黄香蕉身体＋尖端浅粉猪脑袋、原创路径字标；UI使用暖中性近白画布/白内容面/蓝动作/少量分类色，设置成组行保留轻灰面。显示名、主程序、托盘/PE、关于和更新入口接入Banapig；旧数据目录/组织/协议/备份/服务标识保持兼容。
+
+- 品牌与兼容默认回归121项全部通过，631.72秒，system_test_guard明确跳过：build/banapig-vi-default-tests.log。此后新增视觉与任务精简用对应UI回归复测，不附会为同一冻结默认运行。
+- 共享视觉16组首轮ui_components及appearance_tests失败：悬停明度差不足、旧配色精确期望未同步、面板/设置组样式解析混用。调暗悬停色，更新设计期望并保留全部对比/1px像素断言，分开独立面板与inset设置组；未降低门槛。其余14组通过。证据build/banapig-pages-tests.log。
+- 修正后6组中工作流、导入、共享控件、节点链接、应用更新通过；外观一项仍因旧编译QSS首匹配失败。完成对应增量构建后appearance_tests通过44.51秒：build/banapig-b0-build.log、build/banapig-b0-tests.log。保留失败及自动复测结果，不能计为首轮全绿。
+- 原生矩阵已覆盖明暗/100%/120%与窄窗、配置多列、网站、连接、Peer、任务和托盘。逐页查看发现旧全页截图矩阵的隧道运行未携带工作区，实际停在日志页；已改成显式隧道区域并断言实际view，最终产品矩阵仍在B5重跑。导入永久类型段落与过期首页指引删除；更新初始只保留检查状态，实际候选成功后才给处理说明。
+- 首次全页构建遗漏工具链环境变量，补齐后启动；一次链接与仍运行的备份测试发生Windows文件锁冲突，等待测试结束后重建通过。这两次不是通过构建，不隐去记录。
+- 标志与服务PE八尺寸均已逐字节核对，品牌53资产清单校验；中间预览已有同包两种隔离冒烟（12目的地/19单元）和ZIP完整性。由于当前目标扩展为全路径/导航/标题栏重构，所有现有Banapig预览和素材包均为中间产物，最终身份及资格以B5为准，暂不作为最终交付。
+
+当前架构快照373文件/34,022行；351跨模块边、20既有方向债务、122Controller公开原型、29测试链接UI、2大文件不增加。默认测试之外的真实网络、VM系统写入按用户要求跳过，release_qualified=false。B1/B2裁决见全路径计划；进入B3共享导航。
+
+## 2026-11-30 macOS 提醒事项配色与页面风格修订
+
+用户否决绿色全局主题，并要求页面风格一同参考。事前设计为基准第 21 节，参考 Apple Reminders 官方示例。实现采用白色主区、浅灰侧栏、中性灰选中、圆形彩色分类标记、蓝/紫/橙/粉/灰分类标题，以及柔灰摘要/设置分组面；正文和工具栏保持中性。分类标题由路由声明 headingTone，共享 QSS 读取独立设计 token；高对比标题回正文色。没有改动路由/数据/权限/持久化或窗口控制，不把 Windows 外壳宣称为原生 macOS。
+
+- Windows 构建通过：build/reminders-style-build.log。
+- 十组相关回归首轮全部通过（159.65 秒）：流量、工作流、原型、导航、配置/工作区、共享组件、外观偏好、外观与 DPI。见 build/reminders-style-tests.log。新增分类标题对比检查，原有文字/状态/边界门槛未降低；复用上一轮默认回归与未受影响的引擎证据。
+- 同版 Windows 原生 build/reminders-style-native/pages.xml 四场景通过（30.417 秒），tasks.xml 四场景通过（29.4976 秒）；覆盖十二目的地、导航宽窄/折叠/焦点、自然卡高、页面归属/返回、设置/二级任务与主题刷新。十二目的地 × 明暗 × 100/120% 共 48 份字阶报告，0 错误；304 张合成数据 PNG。
+- 人工目检总览、代理运行/配置/网站/连接/日志、隧道配置/运行、Peer、设置与二级任务代表截图；确认分类标题、中性选中、圆形图标和灰白分组在同一框架下呈现。深色图例与单色站点标志的既有修复保持；原生自动事件复演不等同手工操作所有任务或读屏验收。
+- 中间打包早于最终链接完成，曾取到旧二进制；最终身份检查报 packaged EXE differs from build，已作废该中间包与其冒烟目录，未将其作为当前候选。构建完成后重新打包并重跑两种冒烟，当前包与构建匹配。
+- 当前包 dist/Banapig-reminders-style-preview.zip，45,803,922 字节，SHA256 66b6262d62e4679b1e4b188b2cbe1f43e3f0c1586253dbdb6166ddc39e809e0a。GUI SHA256 56c50bcdd950e1deb35a8777137f1ac58b4bffad5efb81707ffd32b01a4a3951，运行时指纹 67a769f77f17aa5c27b43a09c29395185f01e99aad2e30a98c29b05d6056c455；39 文件白名单/资产/ZIP 完整性通过，身份记录 build/reminders-style-package-identity.json。
+- 最终同包两种隔离冒烟通过（12 目的地、19 单元）：build/reminders-style-final-package.log、reminders-style-final-portable-smoke.log、reminders-style-final-ci-smoke.log；对应 final-portable-evidence 与 final-ci-evidence 目录。
+- token、配色、QSS、组件规格、契约头、功能映射、测试接线、文档链接/隐私/声明与 git diff --check 通过；换行提示 build/reminders-style-diff-warnings.log。架构快照 372 文件、33,999 行，现有结构债务未增加。
+
+release_qualified=false；真实网络/VM 系统写入仍按用户决定跳过。此候选替代第 20 节绿色预览；实际审美接受度由用户反馈决定。
+
+## 2026-11-30 全页视觉重设计：瓷白与薄荷
+
+设计先记录于 UI/UX 基准第 20 节，拥有视觉诊断、具体 token、十二目的地与任务组件的成品规格。本次普通主题改用瓷白/薄荷：白侧栏、绿色行动/选择、4/8/12/16 DIP 圆角、24/20 DIP 页面内距与 16 DIP 区块间隔；页标题 18pt、指标 20pt，正文/注释保持原字阶。总览减少横线、字段标签降为注释，节点卡使用薄荷当前态；高对比角色与状态可辨门槛保持。路由、数据、权限和配置格式不变。
+
+### 构建、回归及失败
+
+- build/porcelain-mint-build.log、porcelain-mint-freeze-build.log 构建通过；首版 Windows 原生四场景 28.6801 秒、设置/任务两场景 27.6625 秒通过，目录 build/porcelain-mint-native/ 属于中间候选证据。
+- 默认回归选择 121 项：119 通过、prototype_ui_tests 失败、system_test_guard 跳过，594.16 秒；自动复测旧原型用例仍失败（0.56 秒）。日志 build/porcelain-mint-default-tests.log，未宣称首轮全绿。失败首先暴露旧的设置导航 32 DIP 断言，当前共享导航为 36 DIP。
+- 原生目检发现深色图例缓存浅色颜色、ChatGPT/GitHub/X 单色标志暗底不清楚；补齐按主题重画。原标志资源/来源/哈希不变；增加图例与标志的实际像素反例验证。
+- build/porcelain-mint-delivery-build.log 构建通过；五组定向首轮四过、prototype_ui_tests 再失败，自动复测仍失败：用例还保留已退役的设置搜索最大 320 DIP 判据。保持设计的全宽搜索，改为容器内主要可用宽度与不溢出断言。通过项为 overview_traffic_tests 1.15 秒、ui_components 34.62 秒、appearance_tests 41.85 秒、dpi_components 0.52 秒，见 build/porcelain-mint-delivery-tests.log。
+- 最后只修测试断言，build/porcelain-mint-final-build.log 构建通过，prototype_ui_tests 通过（6.51 秒），见 build/porcelain-mint-final-tests.log。未重跑未受该断言影响的默认全套，保留阶段失败与产品/测试修复的区别。
+
+### 最终原生逐页检查
+
+- 最终同版目录 build/porcelain-mint-final-native/：pages.xml 四场景通过（28.5428 秒），tasks.xml 四场景通过（27.9985 秒），含十二目的地字阶/表面、宽窄/折叠导航、配置自然高度、Peer/搜索/返回、设置/二级任务及上述暗色像素检查。
+- 十二目的地 × 明暗 × 100/120% 生成 48 份字阶报告，0 错误；304 张合成数据 PNG。逐页目检总览、代理运行/配置/连接/网站/日志、隧道运行/Peer/配置/日志、设置、运行规则的代表页面；补看窄窗大字节点/网站/设置及备份任务。最终再次目检浅/深总览及暗色网站，图例和三类单色标志随主题更新。
+- 逐页检查与自动复演不代表手工完成全部鼠标/读屏任务，也不代表真实联网；审美仍接受用户实际体验反馈。
+
+### 当前交付身份与检查
+
+- 当前包 dist/Banapig-porcelain-mint-preview.zip，45,803,247 字节，SHA256 af64b8a87eecea0fa414ed2c43721529e7578cd396ce9592ecdbe1e1429f18cd。
+- 构建与包内 GUI 一致：SHA256 0f7dc3bd36c78dd4f45d2856917584f148af8a46ecce6c37142d2f774af3d15c；运行时指纹 219d0f2d3362c23744da5df2f3117ff633d779297e0da341a4e819602d15ebc5。39 文件白名单与 ZIP/资产完整性通过，身份记录 build/porcelain-mint-package-identity.json。
+- 两种同包隔离冒烟通过（12 目的地、19 单元），日志 build/porcelain-mint-delivery-package.log、porcelain-mint-delivery-portable-smoke.log、porcelain-mint-delivery-ci-smoke.log。最后测试断言修订不改产品，包/最终构建一致性已重新验证。
+- token、配色、组件规格、QSS、契约头、功能映射与测试接线检查通过；架构快照无漂移（372 文件、33,973 行），既有越层 20、跨模块边 351、公开原型 122、链接 UI 的测试 29、大文件债务 2 不增加。git diff --check 无内容错误，换行提示另存 build/porcelain-mint-diff-warnings.log。文档链接、隐私及声明检查通过。
+
+release_qualified=false；按用户决定跳过真实网络/VM 系统写入。本节候选替代此前预览包；原则 14 的自解释、按需说明和共享控件仍约束后续开发。
+
+## 2026-11-30 托盘恢复首帧小窗修复
+
+基准第 19 节记录事前验收与定位结果。主窗口原本已在 show 前 restoreGeometry；实际反例为共享 ActionRow 副标题没有父容器，布局挂接前 setVisible 产生两个独立 QLabel 窗口。原生探针 build/tray-first-frame-probe.xml 在修复前失败，捕获 164×15 和 120×15 的额外顶层 Show。
+
+修复将行内图标、标题、副标题、值和尾图标在创建时绑定行容器；不增加显示延时、不修改全系统动画、不修改网络/配置数据。构造期无额外顶层窗口的断言保留，并增加轻量释放/恢复的首个 Show 尺寸等于保存尺寸的检查。
+
+- 首次修复后的 ui_components 因离屏屏幕只有 800 宽，将测试保存的 1100 宽窗口合法收窄为 840 而失败；自动复测也失败，见 build/tray-first-frame-tests.log。调整测试输入为当前屏幕可容纳的尺寸，仍严格比较首帧与保存尺寸，没有放宽临时窗口判据。
+- 最终构建 build/tray-first-frame-final-build.log 通过；ui_components 通过（35.16 秒），见 build/tray-first-frame-final-tests.log。
+- Windows 原生 build/tray-first-frame-final-native.xml 三场景通过（8.14398 秒）：构建重入/双击/轻量重建首帧、保留已开任务、桌面偏好。核对构造期顶层 Show、重建首帧尺寸及单窗口身份；未把稳定截图作为无闪现的唯一证据。仍不宣称手工鼠标遍历或系统合成器动画逐帧测量。
+- 预览包 dist/Banapig-tray-first-frame-preview.zip，45,802,198 字节，SHA256 919efdbf6da07710c2a5721eb7a0c28879a181d26de03dce980e2245db8f941d。
+- 构建/包内 GUI SHA256 一致：e73f7703ad597fe254d884ef60bb2e1912cf7a8c63c22f74d64bf37c84064268；运行时指纹 73d199f8e2ae01f4a7cb8bf75e12ff3da9bf2121204e7002253cff31706d9621。39 文件白名单与 ZIP 完整性通过，身份记录 build/tray-first-frame-package-identity.json。
+- 两种同包冒烟通过（12 目的地、19 单元）：build/tray-first-frame-portable-smoke.log、build/tray-first-frame-ci-smoke.log。最终仅修改测试输入后产品二进制未变化，包与最终构建一致性已重新核对。
+- token、共享控件规范、契约头和架构快照检查通过（372 文件、33,965 行）；既有结构债务不增加。文档链接/隐私/声明及差异空白检查通过，换行提示另存 build/tray-first-frame-diff-warnings.log。
+
+release_qualified=false；真实网络/VM 写入仍按用户决定跳过。本节包替代上节预览候选。
+
+## 2026-11-30 托盘重复显示、隧道配置布局与中性配色
+
+设计先记录于 UI/UX 基准第 18 节，复用现行路由与数据契约。本次不修改配置存储或网络状态。隧道卡片问题为隐藏页初始化后没有重新计算网格尺寸，已有对象仍在模型中；现由共享 ProfileCardList 合并处理视口显示/尺寸变化。托盘单击等待双击窗口，双击取消单击并屏蔽尾随 Trigger；GuiHost 拒绝构建重入，只保存最新路由。浅色背景/侧栏/选中面改为中性，深色选中面也使用中性灰。
+
+### 实际回归与失败记录
+
+- 两批八组影响面回归分别见 build/feedback-fixes-tests.log、build/feedback-fixes-final-tests.log；每批首轮均七组通过、appearance_tests 失败，自动复测仍失败，未宣称首轮全绿。原因包括页签层次不足、深色选中/悬停层次不足及旧调色板的固定值断言未同步。
+- 保留颜色与状态区分的原门槛，修正 token 与固定色期望后，build/feedback-fixes-delivery-tests.log 的 ui_components、appearance_tests 均通过（33.53/40.50 秒，合计 74.04 秒）。没有降低对比度或状态亮度差要求。
+- 收尾自查将首次双击计时明确为 start 初始化；最终增量构建 build/feedback-fixes-verified-build.log 通过，ui_components 再次通过（35.30 秒），见 build/feedback-fixes-verified-tests.log。未变的外观/配置/路由用例复用上述通过结果，不重跑未受影响的全量引擎回归。
+
+### 最终同版原生与包内验证
+
+- Windows 原生 QTest：build/feedback-fixes-verified-native/layout.xml（18.9265 秒）覆盖任务内容、自适应配置卡、首次进入隧道配置、宽窄切换和导航层级；tray.xml（8.87547 秒）覆盖双击事件序列、构建重入仅一个主窗口、轻量销毁/重开、已开任务保留和桌面偏好。
+- 44 张合成数据 PNG；人工目检总览、隧道配置及导航代表截图，卡片标题、菜单、详情入口均正常横向呈现。托盘交互由原生事件序列复演，不宣称已经手工操作真实系统托盘鼠标或真实联网。
+- 最终包 dist/Banapig-feedback-fixes-preview.zip：45,802,179 字节，SHA256 c9e87fab2b8d93d0b4dab233ea556d5f96e876126b199cb1357e88127a3106e2。
+- 构建与包内 GUI 一致：SHA256 8b70438b90a49371a26653975f7eb790ef3886cd170e8b7f7bd2e98c8e9bb770；运行时指纹 23a47682e26a0737ad2351ed1930e1637da96b712d9bd4d3c61d8160534ecd14。39 文件白名单、资产/ZIP 字节完整性通过；两种包内冒烟均通过（12 目的地、19 单元），见 build/feedback-fixes-verified-package.log、feedback-fixes-verified-portable-smoke.log、feedback-fixes-verified-ci-smoke.log。
+- token、配色、共享控件规格、QSS、契约头、功能映射和测试接线通过；架构快照无漂移（372 文件、33,965 行），既有结构债务未增加。git diff --check 无内容错误，换行提示保存于 build/feedback-fixes-diff-warnings.log。
+
+release_qualified=false；按用户决定跳过真实网络/VM 系统写入验收。中间的 feedback-fixes-native 目录和之前各候选包哈希只作阶段证据，当前候选以上述 verified 目录及包身份为准。
+
+## 2026-11-30 导航轻量化修订
+
+设计依据为 UI/UX 基准第 17 节。普通入口透明且无边框，选中入口保留圆角底色；共享彩色图标、字体与行高不变，分组改为留白，代理/隧道改为胶囊切换。页面内容及引擎行为不在本切片变更范围。
+
+- 产品构建通过：build/airy-navigation-build.log；截图夹具修订后的构建通过：build/airy-navigation-fixture-build.log。
+- workflow_depth_tests、ui_components 分别通过（34.26、34.27 秒）。appearance_tests 首轮及自动复测失败，原因是透明 viewport 的单独截图无法包含侧栏底色；改为从父侧栏合成截图取样，保留原颜色判据。最终 appearance_tests 通过（39.18 秒）。保留 build/airy-navigation-tests.log 和 build/airy-navigation-final-tests.log，不宣称首轮全绿。
+- Windows 原生导航层级、宽窄/折叠、明暗/大字、任务内容和键盘焦点场景通过：build/airy-navigation-native/navigation.xml（17.5375 秒）、focus.xml（3.58258 秒）；51 张合成数据 PNG。人工目检总览及明暗导航代表截图，确认普通项不再逐项套框、选中项与焦点可辨。截图不等同于真实连接验收。
+- 预览包 dist/Banapig-airy-navigation-preview.zip，45,801,297 字节，SHA256 c407fc0f16dea0f0633215a493ee24fe50cf727901ba5c5f9611ab67c4b1705c。39 文件白名单及完整性验证通过。
+- 构建与包内 GUI 的 SHA256 一致：550e52811eef7b0ba6c0f45e947ae7c9532c172b09cd53c17ee20aa4e77d3ebe；运行时指纹 7ab2c3e0419e9fda26f15d376467237cf013c96f789ee303b3e2a4bd6f2d67a9。Portable 与 CI 两种包内冒烟均通过（12 目的地、19 单元）；日志 build/airy-navigation-package-smoke.log、build/airy-navigation-ci-smoke.log。
+- 架构快照为 372 文件、33,934 行；本次仅减少六行，既有结构债务保持可见。token、共享控件规格、QSS 与架构快照检查通过。
+
+release_qualified=false。按用户决定跳过真实联网及 VM 系统写入，本次没有取得正式发行、长期稳定性或读屏验收资格。后续旧节保留历史候选身份，当前候选以上述包为准。
+
+## 2026-11-30 逐页信息架构、导航与 iOS 参考配色
+
+本节拥有本轮最新结果；页面裁决和成品效果见[基准第 15–16 节](design/dual-link-ui-ux-baseline.md#15-逐页必要性信息归属与视觉优化)，Peer 层级决定见 ADR0069。先按十二目的地逐页审视，再实施布局；用户中途追加导航栏重设计、iOS 参考配色和彩色图标/卡片，已纳入同一交付范围；灰蓝中间方案被用户否定，不作为交付样式。本轮软件整改、最终候选和包内验证已关闭，不据此宣称正式发行合格。
+
+### 逐页裁决与实现
+
+| 页面 | 必要性、信息合理性与实施结果 |
+|---|---|
+| 总览 | 保留跨链路一级摘要；把泛称“管理”改为“运行页”，未启用隧道网段明确标配置值。保留状态摘要/流量分层，不把启停控制和配置哈希重新塞回摘要。 |
+| 代理运行 | 日常启停、路由与节点选择具有独立任务；去掉顶栏重复新增入口，节点集合保持一屏，导入统一从配置集合进入。 |
+| 代理配置 | 来源集合与候选维护独立；压缩重复内距、导入和集合对齐，已保存数量代替重复页标题，多列和自然卡高保留。 |
+| 连接 | 持续会话排查独立；大小写/整词/正则改为按需弹层，启用条件有计数/提示，列设置有文字；无行隐藏断开按钮，反馈不再以分隔点开头，保存结果说明保存对象。 |
+| 网站测试 | 多目标结果对比独立；开始是唯一主行动，清空放次工具带，工具带窄窗换行且时间/图标成组。原生检查发现进度零宽后修复尺寸策略并加断言。 |
+| 代理日志 | 保留独立来源和阅读任务；共享阅读面改为内容边线，保留搜索/级别/暂停/选项/导出，无重复来源教程。 |
+| 隧道运行 | 保留连接与分流操作；重复 Peer 表改为数量/最近握手摘要加明细入口，配置详情就近；连接中/清理/异常有短反馈，正常收起，活动异常不被正常状态覆盖。 |
+| Peer | 改为二级诊断；侧栏归属运行，顶栏与正文不重复标题，返回与配置一行、采样为次级文字，版本与会话范围放 tooltip。四列表固定在本页，返回运行不搬表。 |
+| 隧道配置 | 配置集合独立；“选择文件…”/“粘贴配置…”左对齐取代解释加角落图标，与代理集合共用自然高度多列卡片。 |
+| 隧道日志 | 与代理日志复用组件，但来源隔离有实际作用，保留独立入口，应用同一阅读面。 |
+| 设置 | 全局低频维护目录保留；不再增加目录层，搜索移到左侧并占可用宽度，旧 320 DIP 上限已移除，任务编辑与危险确认保持归属。 |
+| 运行规则 | 保留二级只读目的地、不进侧栏；标题改“运行规则”，保留来源/返回/失配提示，不混入配置编辑。 |
+
+导航采用品牌/总览/区域页签/区域任务/底部设置；不再重复工作区标题，总览、任务、设置共用 NavigationItem，NavigationButton 仅适配状态。去掉总览实心圆徽章，使用统一细标记与浅选中面。最终普通主题参考 iOS 的浅灰/白色内容面、蓝色主行动、绿色启用态；导航条目使用统一彩色圆角图标和卡片，UiIcons::tile 也供内容摘要复用，高对比主题保留；对比度与状态亮度差守卫未放宽。
+
+### 已完成的阶段验证
+
+- 第一批 13 组影响面回归首轮 8 过、5 失败，失败均保留在 build/page-purpose-targeted-tests.log；旧四项侧栏、表搬回运行页、泛称“管理”、配置值文案和常驻搜索开关断言按新裁决修订。
+- 页面层级修改后的一次默认隔离回归选择 121 项：119 通过，tun_tests 超时，system_test_guard 跳过；651.59 秒。TUN 自动复测通过（29.21 秒），记录 FLAKY，不能改写为首轮全绿。日志 build/page-purpose-default-tests.log。
+- 本轮页面原生首批通过后，目检又发现网站进度零宽、搜索按钮截字、设置搜索宽度上限及侧栏分散；按反例修复，不把角色审计通过视为布局无误。
+- 导航/配色追加前的最终页面原生四组通过（24.777 秒），build/page-purpose-final-native/pages.xml；包含十二目的地字阶与跨页旅程、宽窄网站结果。该目录在新增导航/配色后属于中间证据，不作为最终外壳候选身份。
+
+图标卡片导航首轮 12 组回归中 10 过、ui_components 与 appearance_tests 失败，复测仍失败，见 build/ios-navigation-tests.log。实际缺陷为旧 QSS 压缩自绘导航条目行高、焦点描边在 DPR 下不够清楚、品牌/主按钮/焦点色角色未完全区分；已修复共享组件与 token，保留全部门槛。另将退役分段轨道的源码字面量匹配断言替换为已有真实切区/折叠指示旅程，卡片圆角检查仍保留。首批 iOS 原生五组通过（42.044 秒），build/ios-cards-native/ 属于修复前中间外壳证据。
+
+### 最终候选验证
+
+- build/ios-cards-freeze-build.log 构建通过；build/ios-cards-freeze-tests.log 的 12 组影响面回归全部通过（207.84 秒），覆盖 workflow_depth、ui_components、外观/外观偏好、工作区、连接、配置、WireGuard、网站测试、总览与导航契约。
+- 原生尾检发现设置图标在 applyAppearance 后会退回旧画法，已统一调用 UiIcons::tile，并增加外观刷新前后图像一致性断言。随后最终构建 build/ios-cards-delivery-build.log 通过，workflow_depth_tests、appearance_tests、dpi_components 全过（38.35/47.53/1.77 秒，合计 87.66 秒），见 build/ios-cards-delivery-tests.log。没有为此重复未变的引擎和持久化用例。
+- 最终同版原生目录为 build/ios-cards-delivery-native/。十二目的地 × 明暗 × 100/120% 共 48 组字阶报告 0 错误；导航宽窄/折叠/键盘、即时区域指示、Peer 进入返回、搜索选项无重叠、网站结果工具带和配置自然高度等五项场景通过（34.637 秒）。设置与有内容页面、二级任务两项场景通过（24.475 秒），44 份 tool-font JSON。共 307 张 PNG，使用合成数据，不代表真实联网。
+- 人工目检覆盖总览、代理运行/配置/连接/网站/日志、隧道运行/Peer/配置/日志、设置与运行规则的代表截图，以及导航明暗/折叠/120% 小窗和备份/更新等二级任务。最后确认配置短名、设置彩色图标在外观刷新后保持、文本未被工具带压没。交互由原生自动化复演，未把截图目检宣称为手工操作全部任务或读屏验收。
+- 最终静态门禁通过：架构快照无漂移（366/33,768 → 372/33,940 个源文件/行），跨模块边 351、越层债务 20、公开原型 122、链接 UI 的测试 29、大文件债务 2 不增加；新增文件拥有 ConnectionSearchPopup、NavigationItem、NavigationButton 三个模块。功能/容器/状态/token/颜色/QSS/契约头/测试接线无新增问题，既有 327 处直接 findChild 测试债务保留。文档链接 203 份、隐私扫描 225 份通过；git diff --check 无内容错误，换行提示另存 build/ios-cards-delivery-diff-warnings.log。
+
+### 同版预览包
+
+- ZIP：dist/Banapig-ios-cards-preview.zip，45,801,438 字节；SHA-256：3adb4065cf5cd51436bc678ff232f1e1124385183c2015f653aec4319ca17309。
+- GUI SHA-256：dafd361e05ae574255c8732732cf831e731985bf5e60601b00d9d73058fda526，与最终构建一致；运行时指纹：d0ce5cddf8bc605ace4fc71504bbd259d6242e693c336109732cc51eb45877be。
+- 39 文件白名单和资产完整性验证通过，见 build/ios-cards-package.log。本地解压隔离冒烟与 CI 入口冒烟均通过，每种覆盖 12 目的地、19 单元；日志为 build/ios-cards-package-smoke.log、build/ios-cards-ci-smoke.log，证据为 build/ios-cards-package-evidence/、build/ios-cards-ci-evidence/。
+
+本节不宣称最终候选另跑完整 121 项一次全绿；默认回归和之后的影响面/尾检结果按实际分段登记。真实连接与 VM 系统写入继续按用户要求跳过；本机预览不代表 Win10、干净机、读屏、72 小时稳定性和非本机平台资格，release_qualified=false。
+
+## 2026-11-30 用户截图整改：任务化布局、全页字阶与容器
+
+本节拥有本轮最新实施和证据；替代下方前阶段“完成”的呈现结论。设计 owner 为[基准第 13–14 节](design/dual-link-ui-ux-baseline.md#13-用户截图修订任务优先的精简界面)，具体后续决定为 ADR0067/0068。用户提出的七屏反馈和后续全页字体/容器要求属于同一轮整改，尚不能把自动通过写成用户认可审美。
+
+### 七屏与同类界面的实际变化
+
+删除代理运行顶部的配置/版本/归属条及开关下状态副行，状态集中到总览。总览恢复真正的内容面，状态文字不再被宽度压没，流量有可见速率、参考刻度及时间方向。两个配置页共用一套网格和内容高度，不再在单列切换为另一尺寸机制；支持三列以上，12 项夹具在窄宽窗/100–120% 下验证。来源/时间纯文本对齐，技术哈希移至详情/tooltip，本地与隧道卡不显示无效更新按钮，单卡不拉长。
+
+网站测试不再自动展开说明或占一行“返回运行页”；日志从工具带直接进入单一阅读面，去掉常驻来源/范围段落，导出范围保留 tooltip/保存窗口标题，按来源清空与脱敏不变。共享 MenuPushButton 在背景绘制时撤销原生 HasMenu，仅绘制一个自有箭头；用代理样式验证，不靠肉眼计数。规则页无配置教程和读屏提示不占正文，Peer 无配置时不并列运行/导入两个动作。备份、权限和不可逆影响仍在对应任务按必要性显示。
+
+原则 14 已写入 engineering 与 AGENTS：用名称、布局、状态和反馈让交互自然可理解；常驻解释不能弥补设计缺陷；共享控件只有一个绘制所有者。
+
+### 逐页字体与容器检查
+
+Windows 内容字体优先 Microsoft YaHei UI，正文/元数据/区段/任务标题/页面标题/关键数字为 10.5/9/12/14/16/18pt，字重仅 400/600。secondary 只改颜色，rowCaptionFont 为绝对 Caption，不重复缩放。一般日志、表单与详情不强制等宽；代码编辑器显式 Code 角色。文本与表面均由 UiTheme、设计 token、共享 QSS 拥有，不让页面各写一套。
+
+Panel/Card/Inset 分别承载内容、可打开对象和内部编辑区。冷中性画布/白色内容面及对应暗色层级替代原同色堆叠；面板用 Separator、交互卡片用 Border，圆角为 4/6/10/12 DIP。选中、悬停、按下与焦点继续有独立区分。本轮真实修复包括：模式值零宽、双箭头、单列卡片伸展、来源与时间 2px 错位、字幕叠缩、品牌蓝与选中背景对比不足、控制槽与画布对比不足。
+
+| 页面 | 本轮检查/应用 |
+|---|---|
+| 总览 | 状态面板、标题/正文/元数据/指标、坐标与流量阅读层级 |
+| 代理运行 | 三项控制与节点正文/协议字阶，删除重复状态条 |
+| 代理配置 | 名称/来源/时间/状态共享字阶，自适应 1–3+ 列 |
+| 连接 | 正文表头与行、六列、筛选工具带、单一内容面 |
+| 网站测试 | 区段/名称/响应数值/域名分级，说明仅主动打开 |
+| 代理日志 | 普通正文字体、单一阅读面、菜单单箭头 |
+| 隧道运行 | 配置与开关同一行，简化字段层级 |
+| Peer | 会话摘要/表格正文一致，无配置动作去重 |
+| 隧道配置 | 与代理配置同一网格、卡片与高度机制 |
+| 隧道日志 | 与代理日志同一组件、工具带与阅读面 |
+| 设置 | 目录组/行名/字段值分级，移除 DNS 重复副标题 |
+| 运行规则 | 页面/空态/只读数据层级，来源编辑说明不常驻 |
+
+最终一级页原生证据 `build/unified-visual-delivery-pages/`：12 目的地 × 明暗 × 100/120% 共 48 组实际字体报告，全部通过，解析界面字体只有 Microsoft YaHei UI；报告为 font-audit.json。包含多配置/网站结果/日志等内容夹具与单箭头测试，共 67 张 PNG；三项场景合计 18.704 秒。
+
+二级任务原生证据 `build/unified-visual-delivery-native/`：allPagesAndDialogsAcrossAppearances、groupedSettingsAndPopulatedPagesRemainUsable、toolWindowsKeepActionsAndDraftsAccessible 均通过（35.478 秒）；44 份 tool-font JSON 记录导入、目标、快捷键、TUN、Geo、内核更新、备份、恢复、排除与协议任务的实际字体族/字号。该目录共 307 张 PNG，包含本轮字体候选的一级/内容场景。后续规则/Peer 尾检刷新在前述 delivery-pages，不混用旧空态图。
+
+人工按页面检查了总览、代理运行、配置多项与单项、连接、网站结果、两类日志、隧道运行、Peer、设置、规则，以及内核更新/备份等任务的原生截图；重点核对文字层级、无裁切、重复说明和空白分配。截图使用隔离合成内容，不代表真实网络连接或读屏验收。
+
+### 构建与回归过程
+
+- Windows 主构建、冻结构建及尾检构建通过，日志为 build/unified-visual-contrast-build.log、build/unified-visual-tail-build.log；之后只修订与新布局冲突的旧测试夹具，产品功能代码不变（MainWindowWireGuard 另清理三行尾随空白）。
+- 任务化改版首次默认回归 121 项中 11 失败，system_test_guard 跳过，685.81 秒。涉及旧列数/空态/显式说明要求及实际布局问题；tun_tests 首次失败、自动复测通过。完整记录 build/task-first-ui-default-tests.log，未改写为全绿。
+- 全页字阶新增后执行 12 组影响面回归，8 组通过、4 组失败；见 build/unified-visual-tests.log。随后 workflow_depth_tests、ui_components、appearance_prefs_tests 通过；配置卡/隧道的后续旧几何断言与品牌对比问题继续修正，见 freeze-tests 与 contrast-tests，失败过程保留。
+- 对比度修复后 appearance_tests 首轮通过（50.37 秒）。最终修订两条旧几何断言后 subscription_cards_ui（12.32 秒）、wireguard_ui（6.05 秒）均首轮通过，见 build/unified-visual-final-retest.log。
+- 规则/Peer 尾检后 workflow_depth_tests、workspace_pages_ui、connection_view_tests 三组全过（47.50 秒），见 build/unified-visual-tail-tests.log。
+
+最终收尾 ui_components、rules_tests、appearance_tests 三组全部通过（35.88/9.51/44.00 秒，合计 89.41 秒），见 build/unified-visual-rules-retest.log。最终架构、契约头、功能映射、状态矩阵、容器绑定、token、QSS、组件规格和测试接线检查通过；架构快照无漂移，既有越层债务 20、直接 findChild 测试债务 327 保持可见，大文件债务 3→2。文档链接/隐私检查通过；git diff --check 无内容错误，换行提示另存 build/unified-visual-diff-warnings.log。
+
+### 最终预览包
+
+- ZIP：dist/Banapig-unified-visual-preview.zip，45,793,163 字节；SHA-256：445f9638c6a30e96ceaf485a8653c699127b466459bd261625ef4c6d2d3f107a。
+- GUI SHA-256：7f0bfe5374891e14119ea93713f7ea294705b0bb0d0608ba875f31f6fb45976c；运行时指纹：55680cf7312f2c33deb8f41df0ce7e5a24dc11f5f0668b43b327b531f50750fa。
+- build/unified-visual-delivery-package.log 验证 39 个文件的白名单和完整性；同包本地隔离冒烟、CI 入口冒烟均通过，各覆盖 12 目的地、19 单元。日志为 build/unified-visual-delivery-package-smoke.log 与 build/unified-visual-delivery-ci-smoke.log；证据分别为 build/unified-visual-delivery-package-evidence/ 与 build/unified-visual-delivery-ci-evidence/。
+
+未对未变的引擎/持久化重复生成相同证据；不宣称最终候选另跑了完整 121 项全绿。真实连接与 VM 系统写入按用户要求跳过，读屏、长稳、Win10/干净机和非本机平台资格未取得，release_qualified=false。
+
+
+## 2026-11-30 双链路 UI/UX 基准软件实现关闭
+
+本节是本任务最新结论，取代下方前一阶段预览包的交付身份。[基准第 12 节](design/dual-link-ui-ux-baseline.md#12-软件实现对照与验收入口)把成品效果、实现模块与验收入口逐项对应；软件范围已实现并关闭。来源为 `2bd02bc` 上的当前工作树，未创建新提交。真实连接与 VM 系统写入按用户要求跳过，不能据此认定正式发行合格。
+
+完成的增量包括：总览用途/归属/按链路导入与按需错误行；独立运行配置/活动版本/监听复制上下文；模式和成员回读失败的未知状态；配置卡活动/候选版本；连接六列默认及旧七列偏好兼容；网站测试和运行规则返回；Peer 的活动版本、采样与会话覆盖范围；日志固定来源、重置筛选、返回运行、按来源清空及导出前范围说明。运行规则无唯一规则 ID 时明确说明只读当前集合，不按旧行号伪造定位。ADR0066 记录运行字段、日志清空范围与六列默认的后续决定。
+
+### 构建与回归的实际结果
+
+- 最终产品构建通过：`build/baseline-completion-layout-build.log`；随后仅修正密度测试中第二处旧位置预算，构建通过 `build/baseline-completion-density-build.log`。产品代码和分发二进制没有在此后修改。
+- 首轮定向 9 组中连接页失败：返回误用退役 Traffic 路由、旧七列偏好意外显示进程列。已修为明确 ProxyConnections 路由和按保存清单恢复可见列；`build/baseline-completion-repair-tests.log` 的 connection_view_tests 通过（20.36 秒）。其余 8 组通过，不把首轮记为全绿。
+- 默认回归选择 121 组：116 通过、4 失败、1 个 system_test_guard 跳过，首轮 643.22 秒。日志 `build/baseline-completion-default-tests.log`。失败为 flat_workspace_tests、subscription_cards_ui、overview_readonly_tests、ui_components：旧首屏预算、旧“查看更新”按钮文案、导入弹窗/错误占位假设，以及新增六列的一像素横向滚动。已经修正实现与对应设计断言。
+- 修复后的 9 组影响面回归，navigation_contract_tests、subscription_cards_ui、overview_readonly_tests、ui_components、home_control_tests、connection_view_tests、appearance_tests 通过，见 `build/baseline-completion-final-tests.log`；其中两组仍发现几何问题并继续修复，未把该轮记为全绿。
+- 最终 Peer 布局修复后，workflow_depth_tests（18.34 秒）、workspace_pages_ui（2.59 秒）、appearance_tests（48.96 秒）通过，见 `build/baseline-completion-layout-tests.log`；该轮仍有 flat_workspace_tests 的第二处旧 224 DIP 假设。修正为旧预算加上下文实际高度及布局间距后，完整 flat_workspace_tests 首次执行通过（12.86 秒），见 `build/baseline-completion-density-tests.log`。
+
+因此首轮默认回归发现的四组失败均已关闭，新增旅程及最终受影响界面均有通过证据。未再次跑整套未变的引擎/存储用例；按 Codex 工作流复用默认回归中的通过结果。不能把上述记录改写为“最终二进制重新跑了 121 组且全绿”。新增旅程覆盖模式/成员写后回读失败再恢复、活动与候选分离、两个导入入口、监听未确认时禁止复制、Peer 上下文与返回、日志来源隔离和真实重置筛选按钮。
+
+### 原生窗口与人工目检
+
+最终原生证据目录为 `build/baseline-completion-native-final/`。Windows Qt 平台 `windows:fontengine=freetype` 下，baselineContextAndReturnPaths、runtimeReadbackFailureRemovesCurrentClaims 通过（合计 2.210 秒）；groupedSettingsAndPopulatedPagesRemainUsable、overviewCardsReflowAndElideAtNarrowWidths 通过（合计 22.913 秒）。包含亮/暗、100/120% 字阶和 840/940/1440 DIP 窗口，共 147 张 PNG。940×680 场景实际为 1410×1020 像素，DPR 1.5。
+
+人工目检最终运行上下文、Peer 上下文、活动/候选版本卡及暗色 840×560/120% 配置页四张原生图。首轮截图发现并修复模式值宽度为零、Peer 内容被剩余高度拉散、短版本标签裁切；最终对应图可读，Peer 内容集中在顶部，版本完整显示。新增宽度/位置断言保护这些反例。截图使用隔离合成状态，仅验证软件呈现，不能作为真实隧道已联网的证据。未运行 Windows 读屏软件，不宣称读屏验收完成。
+
+### 同版分发候选
+
+- ZIP：`dist/Banapig-dual-link-ui-complete-preview.zip`，45,797,562 字节；SHA-256 `3e259038161ce5d6d5649974d8ebba492401057c2113ad03b76ba5c3257c28b6`。
+- GUI SHA-256：`175a698693a4df693b4bb27c4375a1bc5b9e656c27154245770690baa280af20`，与构建目录一致。
+- 运行时指纹：`71246cff6a07705d5e944d9cd175d7b5da9dd9eddd0556cffa0ba86d1c2305a9`；白名单与资产完整性验证通过（39 文件），见 `build/baseline-completion-final-package.log`。
+- 本地解压隔离冒烟与 CI 入口冒烟均通过，每种覆盖 12 个实际目的地、19 个含兼容键的单元。最终证据分别为 `build/baseline-completion-package-final/`、`build/baseline-completion-ci-final/`；日志为同名 `.log`。运行时清除开发 Qt/MinGW 路径，验证实际可见页面和截图哈希。早先不带 final 的本轮证据属于中间候选，不与最终包混用。
+
+`release_qualified=false`。本机包内启动不等于干净机部署；真实网络、受控 VM、Win10、72 小时稳定性及双链路资源预算均未在本轮取得资格证据，其他平台按 Windows 开发机政策跳过。
+
+### 架构与边界
+
+本轮补齐前的软件快照为 364 个源文件、33,457 行；最终为 366 个源文件、33,740 行。新增独立运行上下文与 Peer 页面实现，跨模块边 347→350，Controller 头依赖文件 48→50。公开原型 122、越层债务 20、链接 UI 的测试目标 29、大文件债务 3 均未增加；原有结构债务仍由架构清单维护。没有引入新持久化格式、权限范围或另一状态写入者。最终收尾机检通过：架构度量 0 漂移、36 个 CONTRACT 文件 0 问题、33 个容器/10 态矩阵 0 问题、功能映射/容器绑定/token/颜色/选择器/测试接线均无新增问题；200 份 Markdown 链接与 222 份隐私扫描 0 问题。测试接线仍提示既有 327 处直接 findChild 解引用债务，未新增此类用法。git diff --check 无内容错误，CRLF 规范化提示单列保存在 build/baseline-completion-diff-warnings.log。
+
+
+## 软件侧本轮收尾（2026-11-30）
+
+Windows 构建通过。默认隔离回归执行 121 项，首轮 116 通过、4 失败、1 项 system_test_guard 按门禁跳过，耗时 593.11 秒。四项分别为设置回执旧归属断言、外观旧监听/重复导入入口断言、发布脚本行号引用漂移、四处测试控件未检查解引用。修正后 settings_inline_ui、connection_view_tests、doc_claims、ui_test_wiring 定向通过。外观套件其他用例已通过，唯一失败的 taskEntryPointsAndSettingsStayCoherent 修正两处重复入口断言后单独复测通过（build/last-entrypoints.xml，退出 0）。保留所有首轮与复测日志，不将结果标作全套一次通过。
+
+本轮软件实现包含原 PID/实际 mixed 端口的 worker 监听观测、代次与退出/失联区分、总览/运行/托盘一致呈现、ConnectionViewSave 与失败草稿、设置回执计时、指定节点网站测试与缓存归属、连接规则页来源版本及原暂停快照失效提示。WG 配置与 Peer 功能映射、代理状态矩阵错区引用已关闭。新增正式 WG 证据检查器及合成正反例，21 条发布工具测试通过；本轮未生成真实系统资格。
+
+原生 Windows 两个外观用例通过（19430.2 ms），生成 144 张同版截图，抽查深浅主题、宽窄窗、应用字阶及长中文节点。默认外观 suite 的几何/键盘用例与原生截图分别记录；人工读屏、真实系统网络、干净部署及长期资格均未在本轮取得。按用户指令跳过真实连接及 VM 系统写入。
+
+预览包 dist/Banapig-software-ui-preview.zip 的 SHA-256 为 f1de34efe51b4627da69677113eafdede1b8eff663dde68290b009e2bf649df1。包内 EXE 与最终构建 EXE 哈希一致。本地及 CI 包内隔离检查均通过 12 目的地、19 实际/兼容入口和截图完整性。证据为 build/software-ui-package-evidence、build/software-ui-ci-final-evidence、build/software-native-evidence。软件代码完成本轮可执行验证，保留预览资格。
+
+
+## Codex 专用工作流（2026-11-30）
+
+用户授权在根 AGENTS.md 启用 docs/development/codex-workflow.md，并在工程方法与文档导航中接入。默认一次实施者自查，按改动风险选择验证，复用未变的证据，独立复核仅由用户明确要求触发。文档链接/导航与隐私检查通过；持续执行中的软件回归按此规则完成失败定位与定向复测。
+
+## 软件侧推进与阶段状态（2026-11-30）
+
+按用户要求，本轮跳过真实连接、VM 系统接管和长期运行验收。监听观测、具名连接偏好回执、节点到网站测试、连接到运行规则及快照失效提示已经实现；构建通过。首次定向回归监听观测、设置回执计时、运行控制与网站测试通过；链路会话旧断言、总览导入文案、混合配置空态入口和跨页快照夹具需修正后复测，尚未计为全部通过。具体日志为 build/software-targeted-final.log，修复构建及复测为 build/software-repair-build.log、build/software-repair-tests.log。
+
+静态门禁通过契约头、功能映射、状态矩阵、token、QSS、容器绑定、隐私检查。结构快照随新增独立观测模块和不链接 UI 的测试更新，越层数、公开命令数、链接 UI 的测试数及大文件债务均未增加。原生全页、默认回归和最终包尚待本轮完成。
+
+## 实施切片 1–2（2026-11-30）
+
+新增实际目的地、兼容键及截图完整性检查，隧道配置进入包内冒烟；本地与 CI 复用 smoke_coverage.py，CI 在隔离 PATH 前固定 Python。三个历史输入实际经过 RouteKey/fromLegacyPage，页面须存在且可见。重复页替代目标、别名错落点及旧截图哈希均有负例。
+
+测试入口从选中测试的 CTest JSON 中收集本轮更新的 Qt XML；损坏 XML 单列，本轮诊断保存 output-log，首轮与复测退出码分别报告。空选择立即拒绝，失败重试限定本轮失败集合；由当前 CMakeCache 准备 Qt/编译器路径。发布工具 20 项、失败收集 1 项通过，路由/导航/GUI 冒烟及两组工具套件 5/5 通过（10.84 秒）。Windows 构建通过。复核修订后的包在本地与 CI 两条路径均通过 12 目的地/19 入口及截图完整性核验；旧键和整数输入经过真实解码，可见主容器检查通过。空测试正则实测明确失败，不重跑旧列表。证据分别位于 build/slice1-reviewed-evidence 与 build/slice1-ci-reviewed-evidence。
+
+## 五页版实施清单复核（2026-11-30）
+
+对照收工版本、实际路由、CTest 注册与打包脚本核对[实施清单](design/dual-link-ui-implementation.md)。独立设计复核认可 ADR 0064；清单已补停止阶段监听回读、映射遗留责任、正式资格检查器负例、首次 WG 与键盘恢复取消两条旅程。文档导航/链接与隐私扫描通过。此项仅交付方案，各代码切片、原生和 VM 验收尚待执行。
+
 ## 逐屏成品规格（2026-11-29）
 
 对照提交 `94abc26` 及 P4–P6 验收记录细化[设计基准](design/dual-link-ui-ux-baseline.md)第 8–10 节。通过标题清点核对 13 个目的地；独立复核后修正节点选择部分成功、出口检测路径、规则覆盖与独立下载候选的关系，以及导入错误行号的适用条件。文档链接及隐私检查均通过。本次交付为设计示意及可复演脚本，未执行新版逐屏原生验收。
@@ -162,7 +544,7 @@ Foxmail 持有约 1 万条 `CLOSE_WAIT → 127.0.0.1:7897`，动态端口段占�
 
 ## 订阅导入修复（2026-11-27）
 
-实测导入失败原因（`%LOCALAPPDATA%\Mlash\logs\app.log`）：
+实测导入失败原因（`%LOCALAPPDATA%\Banapig\logs\app.log`）：
 
 ```
 ntp：顶层字段尚未经过兼容性验证。核对字段拼写；移除该字段或使用不包含此能力的配置
@@ -489,7 +871,7 @@ UI 门禁：0 新增；架构度量：待刷新
 - **改法**：改为按 `QGuiApplication::screens()` 的实际 DPR 集合生成（集合含 1.0 兜底），缺档由 QIcon 自动缩放。
 - **实测（80 个图标的私有内存增量，离屏/100% 单屏口径）**：`11.3 MiB → 0.43 MiB`；
   200%（`QT_SCALE_FACTOR=2`）下为 `0.50 → 2.34 MiB`，即约 5 倍，属预期（两档位图）。
-  复跑：`MLASH_STAGE_PROBE=1 MLASH_STAGE_ICONS=1 mlash_perf_gui_tests measureGuiFootprint`。
+  复跑：`BANAPIG_STAGE_PROBE=1 BANAPIG_STAGE_ICONS=1 banapig_perf_gui_tests measureGuiFootprint`。
 - **连带收益**：
   | 口径 | 改前 | 改后 |
   |---|---|---|
@@ -679,7 +1061,7 @@ UI 门禁：0 新增；架构度量：待刷新
 
 ```text
 全量 ctest                100% tests passed, 0 failed out of 105   483.42 s
-冒烟 Mlash.exe --smoke-test  exit=0，17 张截图（build/verify/shots-B）
+冒烟 Banapig.exe --smoke-test  exit=0，17 张截图（build/verify/shots-B）
 ```
 
 ### 未做
@@ -714,7 +1096,7 @@ UI 门禁：0 新增；架构度量：待刷新
 prototype_ui_tests        通过 4.93 s
 appearance_tests          通过 35.39 s
 全量 ctest                100% tests passed, 0 failed out of 105   506.94 s
-冒烟 Mlash.exe --smoke-test  exit=0，17 张截图
+冒烟 Banapig.exe --smoke-test  exit=0，17 张截图
 ```
 
 ### 基线更新（如实记录）
@@ -785,7 +1167,7 @@ performance-audit-plan.md: scripts/release_gate.py:85 不含期望子串「> 100
 
 ```text
 HEAD=f870c02  工作树=干净
-最新编译输入 RouteKey.cpp 08:58:19 → Mlash.exe 08:59:54 / mlash_ui_tests.exe 08:58:22（均新于源码）
+最新编译输入 RouteKey.cpp 08:58:19 → Banapig.exe 08:59:54 / banapig_ui_tests.exe 08:58:22（均新于源码）
 ```
 
 **执行中发现方案判据有缺陷**：原规则把 `.py` 也算作"源码"，导致改一个脚本就永远"必须重建"。已修正为只比编译输入，CMakeLists 变更改用 `ctest -N` 条数验证。
@@ -915,7 +1297,7 @@ HEAD=f870c02  工作树=干净
 
 ```text
 scripts/package.ps1                          exit=0，40 文件完整性校验通过
-  dist/Mlash-1.23.0-windows-x64-portable     便携包
+  dist/Banapig-1.23.0-windows-x64-portable     便携包
 scripts/ci_smoke.ps1（脱 PATH、无 QT_PLUGIN_PATH）  exit=0
   runtime.json    tls_available=true  tls_backend=schannel  ready_ms=856
   page-routes.json 15 条，与 scripts/smoke-units.json 逐项一致
@@ -1108,7 +1490,7 @@ ctest                             100% tests passed, 0 failed out of 99   480.34
 
 2026-11-25。
 
-`docs/design/u32-mlash-visual-identity.md` 原本是散文，无法机检。补了一节**机读取值索引**：语义角色 → token 字段（如"交互边界 → `Colors.track`"、"圆角 → `Radius.control`"）。
+`docs/design/u32-banapig-visual-identity.md` 原本是散文，无法机检。补了一节**机读取值索引**：语义角色 → token 字段（如"交互边界 → `Colors.track`"、"圆角 → `Radius.control`"）。
 
 `check_visual_tokens.py` 解析这张表，确认每个 `Struct.field` 在 `UiDesignTokens.h` 里真实存在（当前 **34 项引用，0 findings**）。改名或删除 token 而不同步文档即失败。
 
@@ -1185,7 +1567,7 @@ ctest                                            100% tests passed, 0 failed out
 **实测**：
 ```text
 ctest（第二次）   100% tests passed, 0 failed out of 93   471.80 秒
-Mlash --smoke-test  exit=0，15 条路由
+Banapig --smoke-test  exit=0，15 条路由
 ```
 
 
@@ -1283,7 +1665,7 @@ ctest   100% tests passed, 0 failed out of 93   468.70 秒
 **实测**：
 ```text
 workflow_depth_tests homeModeRulesMetricsAndTunMeaning   通过
-mlash_ui_tests trayDistinguishesTunFromSystemProxy / dataTabContainersAreAddressable   通过
+banapig_ui_tests trayDistinguishesTunFromSystemProxy / dataTabContainersAreAddressable   通过
 ctest   100% tests passed, 0 failed out of 93   473.25 秒
 ```
 
@@ -1318,7 +1700,7 @@ ctest   100% tests passed, 0 failed out of 93   473.25 秒
 
 **实测**（源码级）：
 ```text
-Mlash.exe --smoke-test --screenshots-dir <tmp>      exit=0
+Banapig.exe --smoke-test --screenshots-dir <tmp>      exit=0
 page-routes.json                                    11 条，键序与 units() 一致
   view:home / view:profiles / view:home@nodes / view:rules / data:connections
   data:logs / view:settings / data:tests / view:overview / data:traffic / view:tunnel
@@ -1435,8 +1817,8 @@ ctest                                          100% tests passed, 0 failed out o
 
 **验证**：
 ```text
-mlash_appearance_prefs_tests draftApplyFailureAndPersistence   通过（修复前必现失败）
-mlash_tests startupRouteRoundTripsAndLegacyFallsBack          通过（新键往返 + 旧配置回退）
+banapig_appearance_prefs_tests draftApplyFailureAndPersistence   通过（修复前必现失败）
+banapig_tests startupRouteRoundTripsAndLegacyFallsBack          通过（新键往返 + 旧配置回退）
 ctest   100% tests passed, 0 failed out of 89   476.28 秒
 ```
 
@@ -1506,7 +1888,7 @@ ctest                                   100% tests passed, 0 failed out of 89   
 
 **懒创建的双向断言**：`profileTaskContainersAppearOnlyWhenOpened` 先断言打开前八个容器**全不存在**，再经"卡片菜单 → 打开工作区 → 选中 nodes"后断言 `profile:nodes` 可按标识找到。这防止"容器被提前创建"或"绑定落在未挂载对象上"。
 
-过程中修了两处自身问题：`requireChild` 在 `mlash::test` 命名空间而测试用了 `ui::`；`UiTests.cpp` 未包含 `UiTestHelpers.h`。
+过程中修了两处自身问题：`requireChild` 在 `banapig::test` 命名空间而测试用了 `ui::`；`UiTests.cpp` 未包含 `UiTestHelpers.h`。
 
 **实测**：
 ```text
@@ -1605,8 +1987,8 @@ ctest                                                  100% tests passed, 0 fail
 
 **实测**：
 ```text
-mlash_workflow_depth_tests homeModeRulesMetricsAndTunMeaning   通过（曾因快照过期而失败）
-mlash_tests stateCarriesTheLinkProjection                     通过
+banapig_workflow_depth_tests homeModeRulesMetricsAndTunMeaning   通过（曾因快照过期而失败）
+banapig_tests stateCarriesTheLinkProjection                     通过
 ctest   100% tests passed, 0 failed out of 85   474.03 秒
 ```
 
@@ -1636,8 +2018,8 @@ ctest   100% tests passed, 0 failed out of 85   474.03 秒
 ```text
 python scripts/check_ui_tokens.py            0 hits
 python scripts/check_ui_tokens.py --self-test  UI radius self-test: OK
-mlash_appearance_tests                       13 passed（四套外观的精确色值与对比度）
-mlash_ui_tests popupSurfacesWithoutMainWindow / refinedTaskGeometryAndSemantics / quietMouseFocusAndGroupedSettings  通过
+banapig_appearance_tests                       13 passed（四套外观的精确色值与对比度）
+banapig_ui_tests popupSurfacesWithoutMainWindow / refinedTaskGeometryAndSemantics / quietMouseFocusAndGroupedSettings  通过
 ctest                                        100% tests passed, 0 failed out of 85   471.70 秒
 ```
 
@@ -1660,7 +2042,7 @@ ctest                                        100% tests passed, 0 failed out of 
 
 **实测**：
 ```text
-mlash_appearance_tests    13 passed（含四套外观的对比度断言）
+banapig_appearance_tests    13 passed（含四套外观的对比度断言）
 ctest                     100% tests passed, 0 failed out of 85   471.25 秒
 ui_tokens 0 hits / 选择器 PASS / 接线 0 findings
 ```
@@ -1750,7 +2132,7 @@ ctest    100% tests passed, 0 tests failed out of 85    466.93 秒
 
 **实测**：
 ```text
-mlash_link_state_tests                     12 passed, 0 failed
+banapig_link_state_tests                     12 passed, 0 failed
 link_state_tests / tun_tests / engine / ui_components / ui_test_wiring /
 ui_selector_contract / ui_resource_budget   7/7 passed
 architecture metrics                        0 drift
@@ -1828,10 +2210,10 @@ ctest -R 'ui_test_wiring|ui_components|feedback_routing_tests|settings_inline_ui
 实测：
 
 ```text
-mlash_domain_contract_tests   15 passed, 0 failed
-mlash_session_gate_tests      12 passed, 0 failed
+banapig_domain_contract_tests   15 passed, 0 failed
+banapig_session_gate_tests      12 passed, 0 failed
 measure-architecture --check  0 drift（新增 error_codes_unregistered=0）
-cmake --build … Mlash         exit=0
+cmake --build … Banapig         exit=0
 ```
 
 ## 最终回归与推送基线
@@ -1865,8 +2247,8 @@ ctest                                    100% tests passed, 0 tests failed out o
 实测：
 
 ```text
-cmake --build build/windows-mingw --target Mlash mlash_ui_tests   [exit=0]
-mlash_ui_tests subscriptionCardEditingAndReturnPreserveObject quickImportCreatesProfileAndOffersAdvancedWindow \
+cmake --build build/windows-mingw --target Banapig banapig_ui_tests   [exit=0]
+banapig_ui_tests subscriptionCardEditingAndReturnPreserveObject quickImportCreatesProfileAndOffersAdvancedWindow \
                 fileProfileOffersSourceSyncAndReplacement subscriptionCardReturnRestoresGridPosition
   Totals: 6 passed, 0 failed
 ```
@@ -1955,16 +2337,16 @@ unreferenced: []
 2026-11-24。按[工程方法](engineering.md)的要求，从**包内 EXE** 隔离启动冒烟，而不是只看源码构建。
 
 ```text
-pwsh -NoProfile -File scripts/package.ps1 -Preset windows-mingw -OutputName Mlash-1.23.0-showroom-windows-x64-preview
+pwsh -NoProfile -File scripts/package.ps1 -Preset windows-mingw -OutputName Banapig-1.23.0-showroom-windows-x64-preview
   Portable allowlist and integrity verified: 40 files
   SHA256 CFAF1ECCCA01D97DDE5631FB120B0C3EAE90EABFD01168969BE2F7F751664079
-  dist/Mlash-1.23.0-showroom-windows-x64-preview.zip
+  dist/Banapig-1.23.0-showroom-windows-x64-preview.zip
 ```
 
 解压后从包内 EXE 运行（独立数据目录与截图目录）：
 
 ```text
-Mlash.exe --smoke-test --data-dir <临时> --screenshots-dir <临时>
+Banapig.exe --smoke-test --data-dir <临时> --screenshots-dir <临时>
   exit=0
   包内文件 40 个
   page-routes.json 8 条，全部带 category/anchor/tab 与 screenshot_sha256
@@ -1985,7 +2367,7 @@ pwsh -NoProfile -File scripts/smoke-portable.ps1 -Zip dist/<包>.zip -EvidenceDi
 
 该脚本先解压到临时目录、检查 `platforms/qwindows.dll` 存在，再把 PATH 收窄为系统目录后启动包内 EXE。上一版人工冒烟把 Qt SDK 留在 PATH 里，插件可能从开发环境加载，属于假绿；脚本化后这类问题会直接失败。
 
-已知失败形态：若只解压 `Mlash.exe` 或包内缺少 `platforms/` 目录，程序会在启动时弹出 `no Qt platform plugin could be initialized — Available platform plugins are: windows`，进程以 `0xC0000409` 结束。已在临时副本中删除 `platforms/` 复现，确认是分发不完整而非代码缺陷。
+已知失败形态：若只解压 `Banapig.exe` 或包内缺少 `platforms/` 目录，程序会在启动时弹出 `no Qt platform plugin could be initialized — Available platform plugins are: windows`，进程以 `0xC0000409` 结束。已在临时副本中删除 `platforms/` 复现，确认是分发不完整而非代码缺陷。
 
 未验范围：未在干净机器或 Windows 10 上部署；未做签名校验；`release_qualified` 仍为 `false`。包内冒烟由 `scripts/smoke-portable.ps1` 复跑：它清空 PATH 后从 ZIP 解压运行，避免从开发环境的 Qt 加载插件造成假绿。
 
@@ -2054,16 +2436,16 @@ ctest --output-on-failure                77 项：76 通过、1 失败（system_
 实际执行与结果：
 
 ```text
-cmake --build build/windows-mingw --target mlash_tests Mlash   [exit=0]
+cmake --build build/windows-mingw --target banapig_tests Banapig   [exit=0]
 
-mlash_tests.exe rejectedConfigEmitsErrorCategory
+banapig_tests.exe rejectedConfigEmitsErrorCategory
   PASS，断言导入含 listeners 的 YAML 后 operationClassified 携带 Rejected 且码值非空
 
-mlash_ui_tests.exe persistentStatusBarDoesNotMovePages readOnlyAlarmKeepsFailureDetails \
+banapig_ui_tests.exe persistentStatusBarDoesNotMovePages readOnlyAlarmKeepsFailureDetails \
                   operationResultsGoToTheirOwnPage feedbackTargetsStayExplicit
   Totals: 6 passed, 0 failed
 
-Mlash.exe --smoke-test --data-dir <临时>   exit=0
+Banapig.exe --smoke-test --data-dir <临时>   exit=0
 ```
 
 指标变化：`controller_signals` 20 → 21（新增信号）、`controller_header_lines` 438 → 441、`cross_module_edges` 276 → 277；均为快照指标，债务指标（越层边 20、链接界面库的测试 26、手工并发计数、直连点 2、头文件式控件 0）未变。
@@ -2083,12 +2465,12 @@ Mlash.exe --smoke-test --data-dir <临时>   exit=0
 实际执行与结果：
 
 ```text
-cmake --build build/windows-mingw --target Mlash mlash_ui_tests   [exit=0]
+cmake --build build/windows-mingw --target Banapig banapig_ui_tests   [exit=0]
 
-mlash_ui_tests.exe nodeViewSwitchAndBookmarkUseVisibleSelection prototypeSystemPagesAndResponsiveInspector
+banapig_ui_tests.exe nodeViewSwitchAndBookmarkUseVisibleSelection prototypeSystemPagesAndResponsiveInspector
   Totals: 4 passed, 0 failed
 
-Mlash.exe --smoke-test --data-dir <临时>
+Banapig.exe --smoke-test --data-dir <临时>
   exit=0
 ```
 
@@ -2113,9 +2495,9 @@ Mlash.exe --smoke-test --data-dir <临时>
 实际执行与结果：
 
 ```text
-cmake --build build/windows-mingw --target Mlash    [exit=0]
+cmake --build build/windows-mingw --target Banapig    [exit=0]
 
-Mlash.exe --smoke-test --data-dir <临时> --screenshots-dir <临时>
+Banapig.exe --smoke-test --data-dir <临时> --screenshots-dir <临时>
   exit=0
   截图与清单共 11 个文件（8 页 + settings-search + settings-return + page-routes.json）
   page=0 view=0 cat=-1 anchor=0 tab=-1 sha=90bc5852
@@ -2127,7 +2509,7 @@ Mlash.exe --smoke-test --data-dir <临时> --screenshots-dir <临时>
   page=6 view=4 cat=-1 anchor=0 tab=-1 sha=48c130d5
   page=7 view=3 cat=-1 anchor=0 tab=2  sha=97468d24
 
-Mlash.exe --smoke-test --data-dir <临时>     （无截图模式）
+Banapig.exe --smoke-test --data-dir <临时>     （无截图模式）
   exit=0
 ```
 
@@ -2150,11 +2532,11 @@ Mlash.exe --smoke-test --data-dir <临时>     （无截图模式）
 实际执行与结果：
 
 ```text
-cmake --build build/windows-mingw --target mlash_tun_tests mlash_workflow_depth_tests mlash_connection_view_tests   [exit=0]
+cmake --build build/windows-mingw --target banapig_tun_tests banapig_workflow_depth_tests banapig_connection_view_tests   [exit=0]
 
-mlash_tun_tests.exe                 Totals: 11 passed, 0 failed    （28767ms）
-mlash_workflow_depth_tests.exe      Totals: 17 passed, 0 failed    （15177ms）
-mlash_connection_view_tests.exe     Totals: 15 passed, 1 failed（当时）
+banapig_tun_tests.exe                 Totals: 11 passed, 0 failed    （28767ms）
+banapig_workflow_depth_tests.exe      Totals: 17 passed, 0 failed    （15177ms）
+banapig_connection_view_tests.exe     Totals: 15 passed, 1 failed（当时）
   FAIL! connectionContextMenuKeepsItsOriginalIdentity (ConnectionViewTests.cpp:169)
   QWARN OleSetClipboard: Failed to set mime data on clipboard: COM error 0x800401d0
 ```
@@ -2206,7 +2588,7 @@ check_document_privacy.py         167 inspected, 0 findings
 check_feature_outline.py       Feature outline: OK        （--self-test OK）
 check_contract_headers.py      7 files checked, 0 findings（--self-test OK）
 measure-architecture.py        0 drift                    （--self-test 覆盖债务上升/下降/键缺失）
-mlash_domain_contract_tests    15 passed, 0 failed
+banapig_domain_contract_tests    15 passed, 0 failed
 ```
 
 基线更新：源码 307 文件 / 25,985 行；CTest 78 条（Windows 实际配置 77 条）。
@@ -2222,19 +2604,19 @@ mlash_domain_contract_tests    15 passed, 0 failed
 新增：
 
 - `src/app/SessionGate.h`：6 个 `SessionIntent`（接管、TUN 开启、服务维护、删除配置、激活配置、连接隧道），`blocks`/`reason` 同源——`reason()` 在未阻止时返回空，避免出现"没有拦截却有提示"。带 `// CONTRACT` 头。
-- `tests/SessionGateTests.cpp`（`mlash_session_gate_tests`）：10 个用例，只链接 `Qt6::Core`/`Qt6::Test`。
+- `tests/SessionGateTests.cpp`（`banapig_session_gate_tests`）：10 个用例，只链接 `Qt6::Core`/`Qt6::Test`。
 
 测试前置发现并修正的真实缺陷：首轮实现里 `reason()` 无条件返回文案，`idleGateAllowsEveryIntent` 用例失败；改为"未阻止即返回空"后通过。这条缺陷若在接线现场才暴露，会表现为"没拦截但状态栏弹出提示"。
 
 实际执行与结果：
 
 ```text
-cmake --build build/windows-mingw --target mlash_session_gate_tests   [exit=0]
-build/windows-mingw/bin/mlash_session_gate_tests.exe
+cmake --build build/windows-mingw --target banapig_session_gate_tests   [exit=0]
+build/windows-mingw/bin/banapig_session_gate_tests.exe
   Totals: 12 passed, 0 failed (含 init/cleanup)
 ```
 
-基线更新：源码 307 文件 / 25,964 行；CTest 76 条；可执行 42 个（测试可执行 38 个，其中 26 个链接 `mlash_ui`）。
+基线更新：源码 307 文件 / 25,964 行；CTest 76 条；可执行 42 个（测试可执行 38 个，其中 26 个链接 `banapig_ui`）。
 
 未完成：13 个调用点**尚未**改为使用 `SessionGate`，当前只是新增模块与用例。接线属 L3，届时以"度量脚本断言 `leasePending()` 直接调用点 ≤ 2"作为出口判据。未运行完整回归与包内冒烟；发行资格保持 `release_qualified=false`。
 
@@ -2247,14 +2629,14 @@ build/windows-mingw/bin/mlash_session_gate_tests.exe
 - `src/ui/ContainerIds.h`：29 个稳定容器标识（视图、代理/隧道工作区、数据页签、设置任务、配置任务页、托盘、`infra`），带 `// CONTRACT` 头。此前设置分类只有数字索引、配置任务只有局部字符串，功能大纲无法引用。
 - `docs/requirements-traceability.md` 新增「主容器映射」表：17 条需求逐条给出主容器，`F-STATE-01` 为 `infra`。
 - `scripts/check_feature_outline.py`：解析容器注册表与映射表，校验未登记标识、孤儿容器、重复映射、`RESERVED` 与实际引用冲突；带 `--self-test`（合法映射、未登记标识、孤儿容器三种情形）。
-- `tests/AsyncTaskTests.cpp`（`mlash_async_tests`）：5 个用例，只链接 `Qt6::Core`/`Qt6::Test`，不链接引擎或界面。
+- `tests/AsyncTaskTests.cpp`（`banapig_async_tests`）：5 个用例，只链接 `Qt6::Core`/`Qt6::Test`，不链接引擎或界面。
 - `src/app/Async.h` 纳入 `// CONTRACT` 必需清单（4 → 5 个文件），其约束由 `async_task_tests` 守护。
 
 实际执行与结果：
 
 ```text
-cmake --build build/windows-mingw --target mlash_async_tests        [exit=0]
-build/windows-mingw/bin/mlash_async_tests.exe
+cmake --build build/windows-mingw --target banapig_async_tests        [exit=0]
+build/windows-mingw/bin/banapig_async_tests.exe
   PASS : workRunsOffTheMainThread()
   PASS : callbackRunsOnTheMainThread()
   PASS : resultValueIsForwarded()
@@ -2268,9 +2650,9 @@ python scripts/check_contract_headers.py       Contract headers: 5 files checked
 python scripts/measure-architecture.py --check Architecture metrics: 0 drift
 ```
 
-基线更新：源码 306 文件 / 25,896 行；CTest 75 条；可执行 41 个（测试可执行 37 个，其中 26 个仍链接 `mlash_ui`）。
+基线更新：源码 306 文件 / 25,896 行；CTest 75 条；可执行 41 个（测试可执行 37 个，其中 26 个仍链接 `banapig_ui`）。
 
-未验范围：仍未运行完整回归与包内冒烟；本轮只构建并运行 `mlash_async_tests` 与 `mlash_domain_contract_tests` 两个目标。发行资格保持 `release_qualified=false`。
+未验范围：仍未运行完整回归与包内冒烟；本轮只构建并运行 `banapig_async_tests` 与 `banapig_domain_contract_tests` 两个目标。发行资格保持 `release_qualified=false`。
 
 ## L0 契约原语与必要性限制声明
 
@@ -2290,8 +2672,8 @@ FAILED: ... tests/DomainContractTests.cpp:1:10: fatal error: domain/ConnectionVi
 [red-phase exit=1]
 
 # 实现后
-cmake --build build/windows-mingw --target mlash_domain_contract_tests   [exit=0]
-build/windows-mingw/bin/mlash_domain_contract_tests.exe
+cmake --build build/windows-mingw --target banapig_domain_contract_tests   [exit=0]
+build/windows-mingw/bin/banapig_domain_contract_tests.exe
   PASS : cleanupStateOnlyAllowsConfirmedOrAbsent()
   PASS : cleanupStateNamesAreStableAndDistinct()
   PASS : everyConfigBuilderCodeHasCategory()
@@ -2318,7 +2700,7 @@ python scripts/check_contract_headers.py        Contract headers: 3 files checke
 
 基线（脚本口径）更新为：源码 305 文件 / 25,835 行；CTest 72 条；`QJsonObject` 418 行 / 136 文件。新增 6 个 Python 检查用例后总数为 72，`--check` 无漂移。
 
-未验范围：本轮只构建并运行了 `mlash_domain_contract_tests` 目标，未运行完整 63 组回归与包内冒烟；`ctest -R domain_contract_tests` 在未设置 Qt 运行库 PATH 时以 `0xc0000135`（缺少 DLL）退出，直接运行可执行文件通过——`scripts/test.ps1` 会设置该 PATH，正式回归以它为准。发行资格保持 `release_qualified=false`。
+未验范围：本轮只构建并运行了 `banapig_domain_contract_tests` 目标，未运行完整 63 组回归与包内冒烟；`ctest -R domain_contract_tests` 在未设置 Qt 运行库 PATH 时以 `0xc0000135`（缺少 DLL）退出，直接运行可执行文件通过——`scripts/test.ps1` 会设置该 PATH，正式回归以它为准。发行资格保持 `release_qualified=false`。
 
 ## L1 检查度量落地
 
@@ -2345,9 +2727,9 @@ python scripts/check_docs.py                          Document links/navigation:
 python scripts/check_document_privacy.py              Document privacy: 167 inspected, 0 findings
 ```
 
-基线（脚本口径，工作树快照）：源码 300 文件 / 25,565 行；越层 include 20 条（跨目录 include 共 273 条）；控制器头依赖 39 个翻译单元；`QJsonObject` 412 行、134 个文件；`*Pending_` 16、代次 9；CTest 70 条、测试可执行 36 个、链接 `mlash_ui` 26 个；1 个 `Q_OBJECT` 头缺同名实现（`src/ui/DetailsDrawer.h`）；3 个文件超过 600 行。
+基线（脚本口径，工作树快照）：源码 300 文件 / 25,565 行；越层 include 20 条（跨目录 include 共 273 条）；控制器头依赖 39 个翻译单元；`QJsonObject` 412 行、134 个文件；`*Pending_` 16、代次 9；CTest 70 条、测试可执行 36 个、链接 `banapig_ui` 26 个；1 个 `Q_OBJECT` 头缺同名实现（`src/ui/DetailsDrawer.h`）；3 个文件超过 600 行。
 
-未执行与未验范围：本轮未运行 C++ 构建、CTest 与 63 组默认回归（本机未设置 `MLASH_QT` 与 `MLASH_MINGW`），因此新增的 6 个 CTest 用例尚未经 `cmake` 重新配置确认；上述 Python 检查为直接调用脚本所得，不依赖构建产物。发行资格保持 `release_qualified=false`。
+未执行与未验范围：本轮未运行 C++ 构建、CTest 与 63 组默认回归（本机未设置 `BANAPIG_QT` 与 `BANAPIG_MINGW`），因此新增的 6 个 CTest 用例尚未经 `cmake` 重新配置确认；上述 Python 检查为直接调用脚本所得，不依赖构建产物。发行资格保持 `release_qualified=false`。
 
 ## 总览与代理页面精修
 
@@ -2357,7 +2739,7 @@ python scripts/check_document_privacy.py              Document privacy: 167 insp
 
 最终 `scripts/test.ps1 -Preset windows-mingw` 通过 63 项，隔离 VM 的 `system_test_guard` 跳过，耗时 125.99 秒。日志为 `build/run-row-full-tests.log`。
 
-便携预览 `dist/Mlash-1.23.0-ui-principles-windows-x64-preview.zip` 为 56,948,085 字节，SHA-256 为 `3b292141427df3c8bf49adf43a2e214a9fb20ac44dcee934929d5ba89d5777e1`。解压后 40 个白名单文件完整，包内 `Mlash.exe` 与本次构建哈希一致，八个兼容入口、设置搜索及返回、Schannel 通过隔离冒烟。证据在 `build/run-row-package-smoke/`。工作区新增行为由上述原生定向用例验证，真实接管与 Wintun 继续由隔离 VM 验收。 [设计与验收](design/mihomo-wireguard-ui.md#总览与页面定位精修)
+便携预览 `dist/Banapig-1.23.0-ui-principles-windows-x64-preview.zip` 为 56,948,085 字节，SHA-256 为 `3b292141427df3c8bf49adf43a2e214a9fb20ac44dcee934929d5ba89d5777e1`。解压后 40 个白名单文件完整，包内 `Banapig.exe` 与本次构建哈希一致，八个兼容入口、设置搜索及返回、Schannel 通过隔离冒烟。证据在 `build/run-row-package-smoke/`。工作区新增行为由上述原生定向用例验证，真实接管与 Wintun 继续由隔离 VM 验收。 [设计与验收](design/mihomo-wireguard-ui.md#总览与页面定位精修)
 
 ## 代理与隧道一级工作区
 
@@ -2365,7 +2747,7 @@ Windows x64 `scripts/build.ps1 -Preset windows-mingw` 构建通过。最终 `scr
 
 Windows 原生 Qt FreeType 在 1040×720 和 840×560 DIP 下运行两条交互用例，物理 150% 与进程 200% 各通过两条。复核深色 120% 字号、浅色、模拟高对比以及折叠，核对分段标签、状态点、节点首屏与右对齐握手。首轮折叠事件后先读到了横排布局，明确两种高度后复测通过。证据位于 `build/workspace-compact-final-native/` 与 `build/workspace-compact-final-dpi200/`。
 
-预览包 `dist/Mlash-1.23.0-workspaces-compact-windows-x64-preview.zip` 大小为 56,937,819 字节，SHA-256 为 `bd8781471dbb7c8b5af74d22a3f944a4e5da183a65b54b77348ebbb52f79cd9a`。解压后 40 个文件通过白名单和完整性验证。隔离数据目录通过八个兼容路由、设置搜索与返回、Schannel 冒烟。证据位于 `build/workspace-compact-package-smoke/`。真实 Wintun、系统接管与异常恢复继续按隔离 VM 验收，发行资格为 `release_qualified=false`。 [设计与完成定义](design/mihomo-wireguard-ui.md#代理与隧道一级工作区)
+预览包 `dist/Banapig-1.23.0-workspaces-compact-windows-x64-preview.zip` 大小为 56,937,819 字节，SHA-256 为 `bd8781471dbb7c8b5af74d22a3f944a4e5da183a65b54b77348ebbb52f79cd9a`。解压后 40 个文件通过白名单和完整性验证。隔离数据目录通过八个兼容路由、设置搜索与返回、Schannel 冒烟。证据位于 `build/workspace-compact-package-smoke/`。真实 Wintun、系统接管与异常恢复继续按隔离 VM 验收，发行资格为 `release_qualified=false`。 [设计与完成定义](design/mihomo-wireguard-ui.md#代理与隧道一级工作区)
 
 ## 双内核盲审整改
 
@@ -2373,7 +2755,7 @@ Windows x64 `scripts/build.ps1 -Preset windows-mingw` 构建通过。最终 `scr
 
 Windows 原生 Qt FreeType 在 1040×720 和 840×560 DIP 下运行两条交互用例，实际 150% 和进程 200% 缩放各通过两条。核对浅色 100% 字号、深色与模拟高对比 120% 字号，确认首页节点提示与版本差异两行完整显示。回归用例按字段当前字体、实际宽度和可见高度检查多行内容。抽测普通正文、次级说明、选中项与控件的前景和承载面颜色，最低对比度为 5.02∶1。截图与 XML 位于 `build/dual-review-verified-native*` 和 `build/dual-review-verified-dpi200*`。
 
-便携预览包为 `dist/Mlash-1.23.0-dual-review-final-windows-x64-preview.zip`，大小 56,910,029 字节，SHA-256 为 `6eaaf5386cdd648eb81c36735aebd87ab9bac1aec4bf6dbf18dfcd534a29f457`。解压后 40 个文件的白名单及完整性通过。在隔离数据目录启动，通过八个路由、设置搜索与返回及 Schannel 冒烟。证据位于 `build/dual-review-final-packaged-smoke/`，发行资格为 `release_qualified=false`。
+便携预览包为 `dist/Banapig-1.23.0-dual-review-final-windows-x64-preview.zip`，大小 56,910,029 字节，SHA-256 为 `6eaaf5386cdd648eb81c36735aebd87ab9bac1aec4bf6dbf18dfcd534a29f457`。解压后 40 个文件的白名单及完整性通过。在隔离数据目录启动，通过八个路由、设置搜索与返回及 Schannel 冒烟。证据位于 `build/dual-review-final-packaged-smoke/`，发行资格为 `release_qualified=false`。
 
 真实系统接管、Wintun 接口和服务异常恢复仍待隔离 VM 验收。 [根因、设计与完成定义](design/mihomo-wireguard-ui.md#独立盲审整改)
 
@@ -2383,7 +2765,7 @@ Windows x64 `windows-mingw` 构建通过。完整默认回归通过 63 组，系
 
 原生 Qt FreeType 在 1040×720／840×560 DIP 下验证两条交互用例，分别在实际 150% 和 Qt 进程 200% DPI 运行。查看浅色、深色、模拟高对比及 100%／120% 应用字号截图。首轮发现双类型卡片状态逐字截断，复测覆盖状态标签可见区域宽度，并在两档 DPI 截图核对类型、时间及完整状态。复核流量分组、Peer 行高和深色页签样式。截图位于 `build/wireguard-ui-review/delivery/` 和 `build/wireguard-ui-review/delivery-dpi200/`。
 
-便携预览包为 `dist/Mlash-1.23.0-dual-engine-ui-windows-x64-preview.zip`，大小 56,903,750 字节，SHA-256 为 `ba069e17565d454c4d9330ddc0eda25515fb644744aa30849dbc8f6549ab3e80`。实际解压验证 40 个文件的哈希和白名单，在隔离数据目录启动并通过八个路由、设置搜索及返回和 Schannel 冒烟。证据位于 `build/dual-engine-ui-delivery-smoke/`。
+便携预览包为 `dist/Banapig-1.23.0-dual-engine-ui-windows-x64-preview.zip`，大小 56,903,750 字节，SHA-256 为 `ba069e17565d454c4d9330ddc0eda25515fb644744aa30849dbc8f6549ab3e80`。实际解压验证 40 个文件的哈希和白名单，在隔离数据目录启动并通过八个路由、设置搜索及返回和 Schannel 冒烟。证据位于 `build/dual-engine-ui-delivery-smoke/`。
 
 目标 IP 检查验证本地前缀匹配。实际出口、Windows Wintun、DNS 及服务异常后恢复待隔离 VM。包的发行资格为 `release_qualified=false`。 [界面设计与完成定义](design/mihomo-wireguard-ui.md#qt-交付设计)
 
@@ -2391,7 +2773,7 @@ Windows x64 `windows-mingw` 构建通过。完整默认回归通过 63 组，系
 
 Windows x64 的 `scripts/build.ps1 -Preset windows-mingw` 构建成功。最终默认 CTest 通过 63 组，系统代理实改 1 组按门禁跳过，耗时 159.23 秒。第一轮完整回归发现本地路径不存在时旧导入流程失去原位反馈，恢复操作结果和原位提示后，节点导入回归通过。Qt 用例覆盖真实格式文件导入、类型详情、流量入口和粘贴预览取消后还可编辑原输入。命名管道夹具核对启停、清理确认和超过 53 位安全整数范围的收发计数。Go SDK `-WithMihomo` 五条通过，实测回环 WireGuard 握手、TCP 往返、计数和独立 Mihomo 运行。发行工具 17 条通过。
 
-`scripts/package.ps1` 生成 `dist/Mlash-1.23.0-wireguard-x64-preview.zip`（56,872,897 字节），SHA-256 为 `8c5d12d40d7bccd5462488b04fbf23b923037dc75f4095bab969abd769529622`。固定 Go helper 哈希、Wintun 签名、解压后 40 项文件白名单及完整性通过。解压产物使用隔离数据目录通过八个路由、设置搜索及返回和 Schannel 冒烟。证据位于 `build/wireguard-compat-smoke/`。
+`scripts/package.ps1` 生成 `dist/Banapig-1.23.0-wireguard-x64-preview.zip`（56,872,897 字节），SHA-256 为 `8c5d12d40d7bccd5462488b04fbf23b923037dc75f4095bab969abd769529622`。固定 Go helper 哈希、Wintun 签名、解压后 40 项文件白名单及完整性通过。解压产物使用隔离数据目录通过八个路由、设置搜索及返回和 Schannel 冒烟。证据位于 `build/wireguard-compat-smoke/`。
 
 本机未找到可用的隔离 Windows 来宾。本轮未安装特权服务或运行真实 Windows 网络写入。仍需在隔离 VM 核对服务安装、真实 Wintun 与双栈分流、接口 MTU／DNS 读回、WireGuard／Mihomo／直连三路的实际出接口以及断线、切网与服务异常后的系统恢复。便携包资格为 `release_qualified=false`。 [系统级验收要求](adr/0059-wireguard-windows-service-scope.md#验收与启用)
 
@@ -2425,7 +2807,7 @@ Windows 构建及界面原型、导航契约、配置返回、底栏和外观 5 
 
 首轮复测发现折叠后的正文几何和宽窗抓图可能读到上次布局，统一在侧栏宽度改变时同步激活布局。复测在 956–964 DIP 逐 DIP 改变窗宽，侧栏每步变化不超过 1 DIP；同一窗宽各区切换时正文左边界一致。检查 840 DIP 折叠和 1040 DIP 展开的原生截图，折叠后的三枚工作区图标和底部设置可见，顶部按钮及设置坐标保持一致。原生证据在 `build/u42-sidebar-rail/native-delivery/`。
 
-本地便携包 `dist/Mlash-1.23.0-u42-windows-x64-portable.zip` 包含 U41 底栏告警与 U42 侧栏修复，SHA-256 为 `00d2ed940a30b17b9395d2b98335a9cb44b200b0916bef1ddc931a5cdc80886d`。ZIP 侧车、35 文件白名单和逐文件哈希、主程序与构建产物一致性、固定内核与双 EXE 七级图标均已验证。从 ZIP 解压后隔离启动，复核八个路由、设置搜索和返回，以及 Schannel TLS。证据在 `build/u42-portable-delivery/`，资格标记为 `release_qualified=false`。
+本地便携包 `dist/Banapig-1.23.0-u42-windows-x64-portable.zip` 包含 U41 底栏告警与 U42 侧栏修复，SHA-256 为 `00d2ed940a30b17b9395d2b98335a9cb44b200b0916bef1ddc931a5cdc80886d`。ZIP 侧车、35 文件白名单和逐文件哈希、主程序与构建产物一致性、固定内核与双 EXE 七级图标均已验证。从 ZIP 解压后隔离启动，复核八个路由、设置搜索和返回，以及 Schannel TLS。证据在 `build/u42-portable-delivery/`，资格标记为 `release_qualified=false`。
 
 ## U41 底栏告警精修
 
@@ -2435,7 +2817,7 @@ Windows `windows-mingw-open` 构建通过。状态栏、配置返回、反馈路
 
 ## v1.23.0 Windows x64 预发布
 
-[Windows 发布流程](https://github.com/downdone/mlash/actions/runs/44873723125)从 `5e3935a3c171b5661ba917f23d19ff32f365eb10` 构建并发布 [v1.23.0](https://github.com/downdone/mlash/releases/tag/v1.23.0)，标签与来源清单均指向该提交。Windows CI 完整隔离回归 61 组通过、0 失败，耗时 456.52 秒，真实系统写入门禁按默认设置跳过 1 组。macOS 未执行。
+[Windows 发布流程](https://github.com/downdone/banapig/actions/runs/44873723125)从 `5e3935a3c171b5661ba917f23d19ff32f365eb10` 构建并发布 [v1.23.0](https://github.com/downdone/banapig/releases/tag/v1.23.0)，标签与来源清单均指向该提交。Windows CI 完整隔离回归 61 组通过、0 失败，耗时 456.52 秒，真实系统写入门禁按默认设置跳过 1 组。macOS 未执行。
 
 本机首轮回归发现首次使用用例仍断言旧开关名，以及无配置时出口诊断入口被隐藏。用例改为验证「代理总开关」的可访问名称、空态禁用、导入导航及无代理启动，网站测试页恢复「出口诊断」次级入口。原生构建和界面组件、出口诊断、网站测试 3 组定向复测通过。修正版的本机完整回归通过 60 组，内核更新组达到 60 秒上限，真实系统门禁跳过 1 组。该组本机单独复测时暂存文件写入失败，云端同一组全部通过，耗时 35.69 秒。
 
@@ -2447,7 +2829,7 @@ Windows `windows-mingw-open` 构建通过。状态栏、配置返回、反馈路
 
 `scripts/build.ps1 -Preset windows-mingw-open` 通过。`scripts/test.ps1` 配置导入、返回及反馈路由 3 组通过，耗时 8.23 秒。Windows 原生 3 条用例通过，覆盖空状态、浅深主题、列表动作、快速导入、失败后保留输入和高级窗口取消。受限环境首轮无法核对本机回环内核监听端口，放行隔离夹具后复测通过。证据在本地 `build/u40-compact-import/`。
 
-本地便携预览包 `dist/Mlash-1.22.0-u40-compact-import-portable.zip` 的 SHA-256 为 `d15828775e36f7d3e4cd9b37022c79c9385e8594277e8273653cb241def4157b`。隔离冒烟通过八页路由、设置搜索和返回、Schannel TLS。核对 ZIP 内 35 个文件、清单哈希、主程序与构建产物一致及双 EXE 的 7 个嵌入图标尺寸。预览包为 `release_qualified=false`。
+本地便携预览包 `dist/Banapig-1.22.0-u40-compact-import-portable.zip` 的 SHA-256 为 `d15828775e36f7d3e4cd9b37022c79c9385e8594277e8273653cb241def4157b`。隔离冒烟通过八页路由、设置搜索和返回、Schannel TLS。核对 ZIP 内 35 个文件、清单哈希、主程序与构建产物一致及双 EXE 的 7 个嵌入图标尺寸。预览包为 `release_qualified=false`。
 
 ## U40 导入栏与配置卡按图重排
 
@@ -2455,7 +2837,7 @@ Windows `windows-mingw-open` 构建通过。状态栏、配置返回、反馈路
 
 `scripts/build.ps1 -Preset windows-mingw-open` 通过。定向 `scripts/test.ps1` 通过配置导入、返回、反馈路由和配置切换 4 组。Windows 原生 4 条用例通过，覆盖窄窗浅深色、长名称、临时内核导入、更多菜单启用、候选比较、刷新与回位。截图和日志在本地 `build/u40-config-reference-match/`。
 
-本地便携预览包 `dist/Mlash-1.22.0-u40-config-reference-match-portable.zip` 的 SHA-256 为 `346307b09d99691c9e12562651dc057e68e2a455e4ed799935a6128353f9acab`。包内隔离冒烟通过八页路由、设置搜索和返回、Schannel TLS。核对 ZIP 内 35 个文件、清单哈希、构建产物以及双 EXE 的 7 个图标尺寸。预览包为 `release_qualified=false`。
+本地便携预览包 `dist/Banapig-1.22.0-u40-config-reference-match-portable.zip` 的 SHA-256 为 `346307b09d99691c9e12562651dc057e68e2a455e4ed799935a6128353f9acab`。包内隔离冒烟通过八页路由、设置搜索和返回、Schannel TLS。核对 ZIP 内 35 个文件、清单哈希、构建产物以及双 EXE 的 7 个图标尺寸。预览包为 `release_qualified=false`。
 
 ## U40 配置页参考稿精修
 
@@ -2463,7 +2845,7 @@ Windows `windows-mingw-open` 构建通过。状态栏、配置返回、反馈路
 
 `scripts/build.ps1 -Preset windows-mingw-open` 构建通过。`scripts/test.ps1` 的配置导入、返回和反馈路由 3 组通过，耗时 2.74 秒。4 条 Windows 原生用例通过，覆盖导入栏浅深色、提示完整、卡片状态对齐、候选与刷新、返回、导入及取消。目检 840 DIP、120% 浅深截图。日志和截图在本地 `build/u40-config-reference/`。
 
-本地便携预览包 `dist/Mlash-1.22.0-u40-config-reference-portable.zip` 的 SHA-256 为 `61dd73a808f1db38cf4d8d24adc2b3cc57bd4003a8e9ab2c277f0cab4dcd4e7f`。包内隔离冒烟通过八页路由、设置搜索和返回、Schannel TLS。核对 ZIP 内 35 个文件、清单哈希、构建产物一致性和双 EXE 的 7 个图标尺寸。预览包为 `release_qualified=false`。
+本地便携预览包 `dist/Banapig-1.22.0-u40-config-reference-portable.zip` 的 SHA-256 为 `61dd73a808f1db38cf4d8d24adc2b3cc57bd4003a8e9ab2c277f0cab4dcd4e7f`。包内隔离冒烟通过八页路由、设置搜索和返回、Schannel TLS。核对 ZIP 内 35 个文件、清单哈希、构建产物一致性和双 EXE 的 7 个图标尺寸。预览包为 `release_qualified=false`。
 
 ## U40 侧栏竖排
 
@@ -2471,7 +2853,7 @@ Windows `windows-mingw-open` 构建通过。状态栏、配置返回、反馈路
 
 `scripts/build.ps1 -Preset windows-mingw-open` 通过。定向 `scripts/test.ps1` 通过原型界面、导航契约和配置返回 3 组，耗时 22.39 秒。Windows 原生 Qt FreeType 通过 3 条用例。样片和日志位于本地 `build/u40-vertical-sidebar/`。
 
-本地预览包 `dist/Mlash-1.22.0-u40-vertical-sidebar-portable.zip` 的 SHA-256 为 `b0bbd2acb9692328bf2c1e0920768ecfe3f1832e56524983bcd5463a2d79b55d`。包内隔离启动通过八页路由、设置搜索和返回及 Schannel TLS。校验了 ZIP 内 35 个文件的清单、构建产物一致性和双 EXE 的 7 个嵌入图标尺寸。预览包为 `release_qualified=false`。
+本地预览包 `dist/Banapig-1.22.0-u40-vertical-sidebar-portable.zip` 的 SHA-256 为 `b0bbd2acb9692328bf2c1e0920768ecfe3f1832e56524983bcd5463a2d79b55d`。包内隔离启动通过八页路由、设置搜索和返回及 Schannel TLS。校验了 ZIP 内 35 个文件的清单、构建产物一致性和双 EXE 的 7 个嵌入图标尺寸。预览包为 `release_qualified=false`。
 
 ## U40 Daymark 配色导航与测速卡
 
@@ -2481,7 +2863,7 @@ Windows `windows-mingw-open` 构建通过。状态栏、配置返回、反馈路
 
 串行 `scripts/test.ps1 -Preset windows-mingw-open` 定向运行 11 组。8 组通过，其中完整外观组通过。配置卡、外观偏好和网站测速组分别达到 20、45 和 30 秒的组合上限。拆分复测通过配置导入、排序、回滚，外观偏好全部 4 条用例，以及网站测速卡布局、详情和固定内核请求。网站测速组在原组合内曾出现内核请求超时，原生单独复测该场景通过。组合超时保留在记录中。
 
-本地便携预览为 `dist/Mlash-1.22.0-u40-daymark-shell-portable.zip`，SHA-256 为 `ca881261fdb9d7624e88fd0736d38f9f3928d061decdee12b4d0fbfc165943b3`。验证 35 个 ZIP 文件、清单哈希与构建产物，双 EXE 的 7 个嵌入图标尺寸一致。包内隔离冒烟通过八页路由、设置搜索和返回、Schannel TLS。预览包为 `release_qualified=false`。
+本地便携预览为 `dist/Banapig-1.22.0-u40-daymark-shell-portable.zip`，SHA-256 为 `ca881261fdb9d7624e88fd0736d38f9f3928d061decdee12b4d0fbfc165943b3`。验证 35 个 ZIP 文件、清单哈希与构建产物，双 EXE 的 7 个嵌入图标尺寸一致。包内隔离冒烟通过八页路由、设置搜索和返回、Schannel TLS。预览包为 `release_qualified=false`。
 
 ## U40 配置卡精简与文字完整性
 
@@ -2489,7 +2871,7 @@ Windows `windows-mingw-open` 构建通过。状态栏、配置返回、反馈路
 
 `scripts/build.ps1 -Preset windows-mingw-open` 构建通过。Windows 原生 Qt FreeType 后端通过 2 条用例。目检 1440 DIP 双列和 840 DIP、120% 字号的浅深色截图。自动检查长名称、长 URL 和时间完整排版，验证不暴露订阅路径或查询参数，刷新与菜单对齐，比较与返回保留当前配置。首版宽窗测试发现标题和来源仍重叠，改为根据文字与操作的实际需求计算高度后复测通过。最终 `scripts/test.ps1 -Preset windows-mingw-open` 的 8 组定向隔离回归全通过，耗时 52.71 秒。日志和截图位于本地 `build/u40-card-full-text/`。
 
-本地便携预览为 `dist/Mlash-1.22.0-u40-compact-cards-portable.zip`，SHA-256 为 `f1f3be6caff9341de0ab171f6044c5d2dd86e7c75c098d1fe2fa89dbc5d6c820`。ZIP 内 35 个文件通过 CRC、清单和构建产物校验。包内冒烟验证 8 个兼容路由、设置搜索和返回、Schannel TLS，双 EXE 的 7 个尺寸图标核对通过。预览包为 `release_qualified=false`。
+本地便携预览为 `dist/Banapig-1.22.0-u40-compact-cards-portable.zip`，SHA-256 为 `f1f3be6caff9341de0ab171f6044c5d2dd86e7c75c098d1fe2fa89dbc5d6c820`。ZIP 内 35 个文件通过 CRC、清单和构建产物校验。包内冒烟验证 8 个兼容路由、设置搜索和返回、Schannel TLS，双 EXE 的 7 个尺寸图标核对通过。预览包为 `release_qualified=false`。
 
 ## U40 配置卡片精修
 
@@ -2497,7 +2879,7 @@ Windows `windows-mingw-open` 构建通过。状态栏、配置返回、反馈路
 
 `scripts/build.ps1 -Preset windows-mingw-open` 构建通过。`scripts/test.ps1 -Preset windows-mingw-open` 的 8 组定向回归全通过，耗时 54.33 秒。Windows Qt FreeType 后端另通过 4 条用例，覆盖配置卡标签和操作、页面宽窄与字阶、节点和网站测试卡片。没有在 200% 字号或讲述人下验收。
 
-本地便携预览为 `dist/Mlash-1.22.0-u40-card-refinement-portable.zip`，SHA-256 为 `218c07a8262a19a60d7b6f3cd9a2021b6d9e7f031dea0836ca9584b7199f3b4c`。复核 ZIP 内 35 文件、包内 EXE 与本轮构建一致、8 个兼容路由、设置搜索和返回、Schannel TLS、两份 EXE 的 7 个嵌入图标尺寸。预览包保留 `release_qualified=false`。
+本地便携预览为 `dist/Banapig-1.22.0-u40-card-refinement-portable.zip`，SHA-256 为 `218c07a8262a19a60d7b6f3cd9a2021b6d9e7f031dea0836ca9584b7199f3b4c`。复核 ZIP 内 35 文件、包内 EXE 与本轮构建一致、8 个兼容路由、设置搜索和返回、Schannel TLS、两份 EXE 的 7 个嵌入图标尺寸。预览包保留 `release_qualified=false`。
 
 ## U40 独立盲评后精修
 
@@ -2505,7 +2887,7 @@ Windows `windows-mingw-open` 构建通过。状态栏、配置返回、反馈路
 
 `scripts/build.ps1 -Preset windows-mingw-open` 构建通过。最终版 `scripts/test.ps1 -Preset windows-mingw-open` 定向回归 15 组全通过，耗时 77.23 秒。另使用 Windows Qt FreeType 后端执行 6 条原生测试，包括 840 DIP、120% 字号的浅深色卡片、读取失败重试、导入空态、批量计划、候选失效、设置搜索和宽窄切换。复看了最终截图，按钮标签完整，配置读取错误与重试同组，单项更新主动作紧邻预览，版本元信息位于变化明细下方。测试记录与最终截图位于本地 `build/u40-blind-polish/`。
 
-`scripts/package.ps1` 生成便携预览 `dist/Mlash-1.22.0-u40-ui-detail-portable.zip`，SHA-256 为 `ba94e5cd70239c1b507dc5b20789a67afbe29d80e0b93787ca601087bc508998`。ZIP 的 35 个文件通过完整性校验，包内 EXE 与本轮构建一致。包内 8 个兼容路由、设置搜索与返回、Schannel TLS，以及两份 EXE 各 7 个内嵌图标尺寸通过，已复看路由截图。验收使用隔离夹具，200% 应用字号、讲述人及真实代理/TUN 权限仍待验证。预览包保留 `release_qualified=false`。
+`scripts/package.ps1` 生成便携预览 `dist/Banapig-1.22.0-u40-ui-detail-portable.zip`，SHA-256 为 `ba94e5cd70239c1b507dc5b20789a67afbe29d80e0b93787ca601087bc508998`。ZIP 的 35 个文件通过完整性校验，包内 EXE 与本轮构建一致。包内 8 个兼容路由、设置搜索与返回、Schannel TLS，以及两份 EXE 各 7 个内嵌图标尺寸通过，已复看路由截图。验收使用隔离夹具，200% 应用字号、讲述人及真实代理/TUN 权限仍待验证。预览包保留 `release_qualified=false`。
 
 ## U40 原生首轮精修
 
@@ -2513,13 +2895,13 @@ Windows `windows-mingw-open` 构建通过。状态栏、配置返回、反馈路
 
 `scripts/test.ps1 -Preset windows-mingw-open` 的 15 组定向回归最终通过。并行首轮及串行复现中，订阅卡片用例因离屏平台关闭高级导入后未恢复主窗激活而超时。详细输出定位到「选择配置」后的实际焦点断言。测试补齐离屏窗口激活后保留原焦点断言，串行复测通过。另使用 Windows Qt FreeType 后端执行 7 条原生用例，覆盖首次导入与使用、实际接管状态、混合来源批量、旧候选确认拒绝、回滚取消和窗口密度。复看 840×560 DIP 深色首页 100% 与 120%、配置集合、批量范围和版本差异原生样片。测试夹具的 840×560 DIP、100% 字号样片可见六条完整节点。证据见 `build/u40-native-polish/`。
 
-`scripts/package.ps1` 生成本地便携预览 `dist/Mlash-1.22.0-u40-qt-polish-portable.zip`，SHA-256 为 `638f33dd2fb39b4c1e6e6a33de14a787eab7425bc26d42be6485282473057ebc`。包内 35 个文件通过清单与完整性检查，主程序和服务的内嵌图标均匹配 7 个尺寸。用包内 EXE 实测 8 个兼容路由、设置搜索与返回、Schannel TLS，逐页复看截图。发布资格仍为 `release_qualified=false`。
+`scripts/package.ps1` 生成本地便携预览 `dist/Banapig-1.22.0-u40-qt-polish-portable.zip`，SHA-256 为 `638f33dd2fb39b4c1e6e6a33de14a787eab7425bc26d42be6485282473057ebc`。包内 35 个文件通过清单与完整性检查，主程序和服务的内嵌图标均匹配 7 个尺寸。用包内 EXE 实测 8 个兼容路由、设置搜索与返回、Schannel TLS，逐页复看截图。发布资格仍为 `release_qualified=false`。
 
 首轮未对 144 条末级任务逐条操作，未验证 200% 应用字号、跨屏、讲述人、真实代理及 TUN 权限或其他平台。
 
 ## U40 当前 Widgets 实现复审
 
-通过 `scripts/ci_smoke.ps1` 以隔离目录运行 U39 便携包。包内 Mlash.exe 与 windows-mingw 构建的 EXE 摘要一致。包内 8 个兼容路由、设置搜索与返回均通过。复看浅色空态、840×560 DIP 有数据页面、深色诊断和原生配置、备份、TUN 等深层样片。现有外观探针记录 Windows Qt 后端及 DPR 1.5。截图、路由和测试输出见本地 `build/u40-native-review/`。[对照与精修判据](design/u40-visual-interaction-design.md#当前-widgets-实现复审)
+通过 `scripts/ci_smoke.ps1` 以隔离目录运行 U39 便携包。包内 Banapig.exe 与 windows-mingw 构建的 EXE 摘要一致。包内 8 个兼容路由、设置搜索与返回均通过。复看浅色空态、840×560 DIP 有数据页面、深色诊断和原生配置、备份、TUN 等深层样片。现有外观探针记录 Windows Qt 后端及 DPR 1.5。截图、路由和测试输出见本地 `build/u40-native-review/`。[对照与精修判据](design/u40-visual-interaction-design.md#当前-widgets-实现复审)
 
 `scripts/test.ps1 -Preset windows-mingw` 定向选取 13 组。初次缺少 Qt/MinGW 运行库路径，补齐后在沙盒内有 7 组通过，另 5 组失败、1 组超时。失败记录涉及内核端口身份、回环请求和就绪，受限环境报过 Permission denied。使用同机隔离数据在允许本机回环与端口观测的环境重跑 6 组，TUN、工作流、订阅卡片、外观偏好、连接和外观测试均通过。另以 Windows Qt 平台插件重跑 16 条针对外观、内嵌工作区、批量更新、候选差异、DNS 草稿、连接快照、备份选择和 TUN 服务任务的用例，连接转规则首轮受限未取得采样，复测通过。
 
@@ -2551,39 +2933,39 @@ Windows `windows-mingw-open` 构建通过。状态栏、配置返回、反馈路
 
 Windows 构建和 11 组定向回归通过。原生测试验证本机 HTTP 夹具及临时 YAML 成功导入、失败保留原输入、成功选中新卡片、拖放先填入再提交，以及高级窗口取消时的草稿确认。另验证 840 DIP、120% 深色下导入行可见。原生样片在 `build/u39-final-native/` 和 `build/u39-theme-native/`。测试未用真实订阅。
 
-本地便携预览 `dist/Mlash-1.22.0-u39-quick-import-portable.zip`，SHA-256 为 `d78d3fa2f20e2b65aed59f1379c886beabb47734dd9925a8db5698830b409b83`。35 文件完整性、包内八个路由、设置搜索返回、Schannel TLS 和两份 EXE 内嵌图标均通过。证据见 `build/u39-smoke/`。本轮未正式发行。
+本地便携预览 `dist/Banapig-1.22.0-u39-quick-import-portable.zip`，SHA-256 为 `d78d3fa2f20e2b65aed59f1379c886beabb47734dd9925a8db5698830b409b83`。35 文件完整性、包内八个路由、设置搜索返回、Schannel TLS 和两份 EXE 内嵌图标均通过。证据见 `build/u39-smoke/`。本轮未正式发行。
 
 ## U38 配置卡三行排版
 
 Windows 构建、8 组定向回归及 Windows Qt 平台插件下的配置卡用例通过。核对 840 DIP 双列、120% 字号、长标题省略、按钮间隔、卡片边距与候选查看路径。首轮原生大字号测出底行留白不足，增加固定间隔后复测通过。最终浅色和深色原生截图见 `build/u38-final-native/`。
 
-本地便携预览 `dist/Mlash-1.22.0-u38-card-layout-portable.zip`，SHA-256 为 `3f2a93a45af0aba17313d1a664a9bb9fd2e94ccd9c41dcc11e80192aca100671`。35 文件完整性、两份 EXE 内嵌图标、八个页面路由、设置搜索返回及 Schannel TLS 通过包内检查。证据见 `build/u38-smoke/`。本轮为本地预览。
+本地便携预览 `dist/Banapig-1.22.0-u38-card-layout-portable.zip`，SHA-256 为 `3f2a93a45af0aba17313d1a664a9bb9fd2e94ccd9c41dcc11e80192aca100671`。35 文件完整性、两份 EXE 内嵌图标、八个页面路由、设置搜索返回及 Schannel TLS 通过包内检查。证据见 `build/u38-smoke/`。本轮为本地预览。
 
 ## U37 独立配置卡和设置菜单
 
 Windows 构建与 12 组定向回归通过。使用 Windows Qt 平台插件额外运行两项界面用例，验证原生卡片的按钮、长名和 840 DIP／120% 字号，以及实际打开外观、文字大小、窗口标题栏菜单后的行尾锚点、屏幕边界、原选项勾选与 Escape 关闭。原生截图见 `build/u37-native/`。测试采用隔离配置。
 
-本地便携预览 `dist/Mlash-1.22.0-u37-profile-card-settings-portable.zip`，SHA-256 为 `5f0d739a91a2b840ecfc8bb2b88a45482a9348daf50c9b2b8cda8f6837b4d844`。35 文件完整性、八个路由、设置搜索返回、Schannel TLS 和两份 EXE 内嵌图标通过；证据见 `build/u37-smoke/`。本轮未执行正式发行。
+本地便携预览 `dist/Banapig-1.22.0-u37-profile-card-settings-portable.zip`，SHA-256 为 `5f0d739a91a2b840ecfc8bb2b88a45482a9348daf50c9b2b8cda8f6837b4d844`。35 文件完整性、八个路由、设置搜索返回、Schannel TLS 和两份 EXE 内嵌图标通过；证据见 `build/u37-smoke/`。本轮未执行正式发行。
 
 ## U36 侧栏导航行高
 
 Windows 构建与 4 组定向回归通过。在浅色／深色、100%／120% 字号下，「设置」外部高度与「首页」行矩形均为 40 DIP，靠近行底点击可进入设置。旧包同次捕获的选中底分别为 58／35 像素，新包同次捕获为 47／48 像素，实际截图缩放不同，尺寸以 DIP 断言为准。
 
-本地便携预览为 `dist/Mlash-1.22.0-u36-sidebar-portable.zip`。SHA-256 为 `1f92c002fbc87b483a8fb266a740412d493a8ac743d196ef38838e8232b5da79`。35 文件完整性、八个路由、设置搜索返回、Schannel TLS 和两份 EXE 内嵌图标通过；证据在 `build/u36-smoke/`。本轮未执行正式发行。
+本地便携预览为 `dist/Banapig-1.22.0-u36-sidebar-portable.zip`。SHA-256 为 `1f92c002fbc87b483a8fb266a740412d493a8ac743d196ef38838e8232b5da79`。35 文件完整性、八个路由、设置搜索返回、Schannel TLS 和两份 EXE 内嵌图标通过；证据在 `build/u36-smoke/`。本轮未执行正式发行。
 
 ## U35 两级设置与界面精修
 
 [多层内容大纲](design/u35-information-architecture.md)定义分区、搜索直达和草稿返回路径。Windows 构建及最终 15 组定向测试通过，覆盖两级设置与单一侧栏选中、搜索和备份页签、配置卡双列及独立动作、路由菜单的右侧锚点与屏幕裁切、真实内核交互和备份恢复。中间轮发现备份表单正文被压缩，最终样片及可视区域断言均通过。恢复页校验前只显示输入与预览，校验后才出现恢复范围。Qt Windows 构建的样片见 `build/u35-release-ui/`，配置与路由样片见 `build/u35-reviewed/`。
 
-交付包为 `dist/Mlash-1.22.0-u35-settings-vi-portable-r2.zip`，SHA-256 为 `77022b8eb556b04f379ee9e8bb16b63e374da4afbe1ecfd6a7ebab68b6588e14`。35 文件白名单及 ZIP 完整性、两份 EXE 内嵌图标七种尺寸、Schannel TLS、包内隔离启动、八个路由与设置搜索返回通过。证据目录为 `build/u35-delivery-smoke/`。这是 Windows 本地便携预览（`release_qualified=false`）。未进行实机手动交互、真实系统代理、TUN、读屏及跨平台验收。
+交付包为 `dist/Banapig-1.22.0-u35-settings-vi-portable-r2.zip`，SHA-256 为 `77022b8eb556b04f379ee9e8bb16b63e374da4afbe1ecfd6a7ebab68b6588e14`。35 文件白名单及 ZIP 完整性、两份 EXE 内嵌图标七种尺寸、Schannel TLS、包内隔离启动、八个路由与设置搜索返回通过。证据目录为 `build/u35-delivery-smoke/`。这是 Windows 本地便携预览（`release_qualified=false`）。未进行实机手动交互、真实系统代理、TUN、读屏及跨平台验收。
 
 ## U34 全软件 VI 规范与原生应用
 
-按 [VI 规范](design/u32-mlash-visual-identity.md) 核对字阶、四套颜色、控件状态、侧栏／关于品牌组合、Windows 图标和托盘。浏览器样板补充默认、悬停、按下、选中、键盘焦点和禁用示例。原生图 `build/u34-ui/vi-*.png` 验证 840×560、120% 字号下的明暗导航和关于页，浅蓝选中底与键盘蓝框可以独立识别。托盘测试验证 13 个状态在 16 像素各异，并取样确认所有徽标版本使用同一图形，另有 24 和 32 像素渲染检查。测试使用隔离数据。
+按 [VI 规范](design/u32-banapig-visual-identity.md) 核对字阶、四套颜色、控件状态、侧栏／关于品牌组合、Windows 图标和托盘。浏览器样板补充默认、悬停、按下、选中、键盘焦点和禁用示例。原生图 `build/u34-ui/vi-*.png` 验证 840×560、120% 字号下的明暗导航和关于页，浅蓝选中底与键盘蓝框可以独立识别。托盘测试验证 13 个状态在 16 像素各异，并取样确认所有徽标版本使用同一图形，另有 24 和 32 像素渲染检查。测试使用隔离数据。
 
 Windows 构建通过，同一原生程序的第一轮 12 组通过。外观测试的新增焦点用例改为发送键盘事件，并等待 Qt 完成重绘后取样，外观组复测通过（49.45 秒），合计 13 组通过。强调和按下文字对比、鼠标与键盘焦点、字体轴和字号、关于页标志均有自动断言。
 
-本地便携预览 `dist/Mlash-1.22.0-u34-vi-portable.zip` SHA-256 为 `02aa7b3947c92ac769d25dbab4863028157634262f2b8e25787652139c86cd3f`。35 文件完整性、主程序和服务的七级内嵌图标、Schannel TLS、八个路由与设置搜索返回均通过包内检查。`release_qualified=false`。Windows 托盘实机人工、读屏、真实系统代理和 TUN 未验。
+本地便携预览 `dist/Banapig-1.22.0-u34-vi-portable.zip` SHA-256 为 `02aa7b3947c92ac769d25dbab4863028157634262f2b8e25787652139c86cd3f`。35 文件完整性、主程序和服务的七级内嵌图标、Schannel TLS、八个路由与设置搜索返回均通过包内检查。`release_qualified=false`。Windows 托盘实机人工、读屏、真实系统代理和 TUN 未验。
 
 ## U33 原生两栏、清亮蓝与炭黑标志
 
@@ -2591,7 +2973,7 @@ Windows 构建通过，同一原生程序的第一轮 12 组通过。外观测�
 
 `scripts/build.ps1` 通过。对同一原生程序运行 `scripts/test.ps1`，导航、配置卡、工作区等 9 组通过。外观组曾把未显示的连接列选择器的中间尺寸当作溢出，调整断言时机后，外观与连接视图两组复测均通过。连接列选择器仍在 120% 字号下打开，并断言横向溢出为零。最终合计 11 组通过。
 
-Windows 本地便携预览为 `dist/Mlash-1.22.0-u33-charcoal-vi-portable.zip`，SHA-256 为 `967604b2e48aab7b20324d3fb3570481a0c1bad249026390e96c0615e9d861c9`。35 文件白名单、可执行文件和内核身份、ZIP 内容和哈希侧车、两个可执行文件内嵌的七级炭黑 ICO、Schannel TLS、包内八个路由及设置搜索返回均通过。`release_qualified=false`，真实系统代理、TUN 及读屏未人工验收。
+Windows 本地便携预览为 `dist/Banapig-1.22.0-u33-charcoal-vi-portable.zip`，SHA-256 为 `967604b2e48aab7b20324d3fb3570481a0c1bad249026390e96c0615e9d861c9`。35 文件白名单、可执行文件和内核身份、ZIP 内容和哈希侧车、两个可执行文件内嵌的七级炭黑 ICO、Schannel TLS、包内八个路由及设置搜索返回均通过。`release_qualified=false`，真实系统代理、TUN 及读屏未人工验收。
 
 ## U32 清亮蓝视觉识别
 
@@ -2609,15 +2991,15 @@ Windows 本地便携预览为 `dist/Mlash-1.22.0-u33-charcoal-vi-portable.zip`�
 
 四套浏览器外观在 1440 和 840 像素宽度、100% 和 120% 字号下重新渲染。页签、主题、字号和样板开关均通过按钮切换复查。所测文字配对最低 5.93:1，主操作、焦点色和开关轨道对所测邻接背景最低 4.00:1。新版样片为 `build/u32-color-science-*.png`。标志的矢量和 PNG 同步使用 `#2254C7`，Windows ICO 回读七级尺寸通过。此处为浏览器样板与图标资产验证。
 
-## U32 Mlash 视觉识别重设
+## U32 Banapig 视觉识别重设
 
 新版原创路径标志提供标准、反白、单色和应用图标 SVG，另有透明 PNG 和含 16、24、32、48、64、128、256 像素七个尺寸的 Windows ICO。用 Chrome 在 1440 宽度和 840 宽度、100% 和 120% 字号下验证浅色、深色及两种增强对比外观，检查图片和字体加载、整页横向溢出、四个页面切换、外观按钮和开关。截图为 `build/u32-identity-light.png`、`build/u32-identity-dark-120.png`、`build/u32-identity-contrast-light.png` 与 `build/u32-identity-contrast-dark.png`。被测正文、操作与状态文字最低对比 5.93:1，按钮底、开关轨道与焦点色对被测背景最低 3.69:1。Pillow 回读 PNG 透明通道、ICO 七级尺寸及内容。范围为浏览器样板和图标资产，Qt 原生、托盘与便携包留待迁移阶段。
 
 ## U32 早期视觉识别样板
 
-用本机 Chrome 渲染并复核 1440×900 浅色 100% 与 840×1400 深色 120% 样片。确认小象字标、导航选中、控制行、等宽配置卡、颜色图例和六级字阶均可读。首轮发现深色线条图标丢失描边、120% 字标过于贴近边界，修正并重新渲染。按规范的颜色组合计算，文本最低对比约为浅色 5.40:1、深色 5.72:1，两个主题下各开关轨道与内容面均超过 3:1。证据为 `build/u32-mlash-vi-light.png` 与 `build/u32-mlash-vi-dark-120.png`，范围为浏览器样板。Qt Widgets、增强对比样片和便携包留待正式实现阶段验证。
+用本机 Chrome 渲染并复核 1440×900 浅色 100% 与 840×1400 深色 120% 样片。确认小象字标、导航选中、控制行、等宽配置卡、颜色图例和六级字阶均可读。首轮发现深色线条图标丢失描边、120% 字标过于贴近边界，修正并重新渲染。按规范的颜色组合计算，文本最低对比约为浅色 5.40:1、深色 5.72:1，两个主题下各开关轨道与内容面均超过 3:1。证据为 `build/u32-banapig-vi-light.png` 与 `build/u32-banapig-vi-dark-120.png`，范围为浏览器样板。Qt Widgets、增强对比样片和便携包留待正式实现阶段验证。
 
-按反馈移除画布和侧栏的灰蓝色后，重新复核 1440×900 浅色 100% 与 840×1400 深色 120%。新版证据为 `build/u32-mlash-vi-warm-light.png` 和 `build/u32-mlash-vi-neutral-dark-120.png`，重新计算的最低文字对比分别为 5.40:1 和 5.72:1。
+按反馈移除画布和侧栏的灰蓝色后，重新复核 1440×900 浅色 100% 与 840×1400 深色 120%。新版证据为 `build/u32-banapig-vi-warm-light.png` 和 `build/u32-banapig-vi-neutral-dark-120.png`，重新计算的最低文字对比分别为 5.40:1 和 5.72:1。
 
 ## 2026-11-20：U31 配置卡等宽网格与首页入口去重
 
@@ -2625,7 +3007,7 @@ Windows 本地便携预览为 `dist/Mlash-1.22.0-u33-charcoal-vi-portable.zip`�
 
 最终 `scripts/build.ps1` 成功，同一构建使用 `scripts/test.ps1 -TestRegex` 执行受影响的 10 组回归，10 通过、0 失败，97.18 秒。样片位于 `build/u31-two-column-ui/`。
 
-Windows 本地便携包为 `dist/Mlash-1.22.0-u31-two-column-portable.zip`，SHA-256 为 `6e62f488cde2c3f16baf67264313712b29a0dc942515589bce28bf269a20acef`。35 文件包白名单、ZIP 内容和侧车、可执行文件身份、固定内核、八个入口及设置搜索返回、Schannel TLS 均通过隔离校验。`release_qualified=false`，真实系统代理和 TUN 未人工验证。
+Windows 本地便携包为 `dist/Banapig-1.22.0-u31-two-column-portable.zip`，SHA-256 为 `6e62f488cde2c3f16baf67264313712b29a0dc942515589bce28bf269a20acef`。35 文件包白名单、ZIP 内容和侧车、可执行文件身份、固定内核、八个入口及设置搜索返回、Schannel TLS 均通过隔离校验。`release_qualified=false`，真实系统代理和 TUN 未人工验证。
 
 ## 2026-11-20：U30 Windows 交互评估整改
 
@@ -2633,17 +3015,17 @@ Windows 本地便携包为 `dist/Mlash-1.22.0-u31-two-column-portable.zip`，SHA
 
 完整构建通过。初轮发现窄窗节点卡片换列后第二张卡可能被裁切，以及旧断言仍要求搜索框位于工具行内。修正网格余量及高度计算并更新布局断言后，相关的窄窗、UI 组件、订阅、操作链和外观五组复测通过。最终对同一构建使用 `scripts/test.ps1 -TestRegex` 跑受影响的 18 组，18 通过、0 失败，86.91 秒。另查看离屏 840×560、100% 和 120% 文字样片，覆盖首页、节点卡片搜索与 DNS 编辑器。样片由隔离夹具生成。
 
-最终本地便携预览为 `dist/Mlash-1.22.0-u30-ux-portable.zip`，SHA-256 为 `d5e9473f92230b41cfe5d837dbdfaef318468f1d684740a93ad5d10b0303a7a4`。35 文件白名单、ZIP 内容与侧车、EXE 身份、固定内核、包内 Schannel TLS、八个入口和设置查询及返回均通过。仍待人工首次使用、真实鼠标/键盘、读屏与真实系统代理/TUN 验收，`release_qualified=false`。
+最终本地便携预览为 `dist/Banapig-1.22.0-u30-ux-portable.zip`，SHA-256 为 `d5e9473f92230b41cfe5d837dbdfaef318468f1d684740a93ad5d10b0303a7a4`。35 文件白名单、ZIP 内容与侧车、EXE 身份、固定内核、包内 Schannel TLS、八个入口和设置查询及返回均通过。仍待人工首次使用、真实鼠标/键盘、读屏与真实系统代理/TUN 验收，`release_qualified=false`。
 
 # 2026-11-19：U29 Shadowrocket 任务表面与 1.22.0 Windows 便携候选
 
-用户提供的移动端参考与四张 Mlash 问题截图先后形成[逐图设计标准](design/u29-shadowrocket-reference-audit.md)及[四处实施后复核](design/u29-task-surface-redesign.md)。首轮局部实现早于完整逐图提炼；用户指出流程问题后补齐设计，按它复查并修正了卡片密度、名单短列表高度和数据卡面。测试截图 `build/ui-screens-u29-release/` 显示流量直接可读、白色有界配置卡、可搜索节点名单和独立组设置；初判“组设置窗口主题不一致”经核实是测试显式使用深色主题，首页同为深色。
+用户提供的移动端参考与四张 Banapig 问题截图先后形成[逐图设计标准](design/u29-shadowrocket-reference-audit.md)及[四处实施后复核](design/u29-task-surface-redesign.md)。首轮局部实现早于完整逐图提炼；用户指出流程问题后补齐设计，按它复查并修正了卡片密度、名单短列表高度和数据卡面。测试截图 `build/ui-screens-u29-release/` 显示流量直接可读、白色有界配置卡、可搜索节点名单和独立组设置；初判“组设置窗口主题不一致”经核实是测试显式使用深色主题，首页同为深色。
 
 `scripts/build.ps1` 成功。首次完整隔离回归 62 组中仅新增的跨页返回断言失败；修正首页返回时独立组窗口的恢复条件后，`flat_workspace_tests` 单独通过。随后 1.22.0 完整 `scripts/test.ps1`：62 组中 61 通过、0 失败，`system_test_guard` 按默认门禁跳过，479.85 秒。最后对数据卡面样式调整后重建并跑受影响的 5 组 UI/外观测试，全部通过。文档导航、隐私、UI token 与 `git diff --check` 均无发现。
 
-最终 `scripts/package.ps1 -OutputName Mlash-1.22.0-windows-x64-portable` 生成 `dist/Mlash-1.22.0-windows-x64-portable.zip`，本地 SHA-256 `93a2fbe16b62317f8d2d3f8e7c0558412bd96341bf5f5882aeed2a3877ff3f5a`。`ci_release_check.py` 验证 35 文件白名单、逐文件内容、包与当前构建的 EXE 一致、固定内核和 ZIP 侧车。`ci_smoke.ps1` 从最终包用隔离数据启动，Qt 6.10.2 / Schannel TLS 可用，八个入口和设置搜索往返通过。证据在忽略的 `build/u29-package-identity-final.json` 与 `build/u29-package-smoke-final/`。此段记录本地候选；远端标签、预发布资产和下载核验待实际流水线完成后另记。真实系统代理/TUN、Windows 10/干净机器、原生读屏和 72 小时长稳未验，`release_qualified=false`。
+最终 `scripts/package.ps1 -OutputName Banapig-1.22.0-windows-x64-portable` 生成 `dist/Banapig-1.22.0-windows-x64-portable.zip`，本地 SHA-256 `93a2fbe16b62317f8d2d3f8e7c0558412bd96341bf5f5882aeed2a3877ff3f5a`。`ci_release_check.py` 验证 35 文件白名单、逐文件内容、包与当前构建的 EXE 一致、固定内核和 ZIP 侧车。`ci_smoke.ps1` 从最终包用隔离数据启动，Qt 6.10.2 / Schannel TLS 可用，八个入口和设置搜索往返通过。证据在忽略的 `build/u29-package-identity-final.json` 与 `build/u29-package-smoke-final/`。此段记录本地候选；远端标签、预发布资产和下载核验待实际流水线完成后另记。真实系统代理/TUN、Windows 10/干净机器、原生读屏和 72 小时长稳未验，`release_qualified=false`。
 
-[v1.22.0 标签流水线](https://github.com/downdone/mlash/actions/runs/44488323339)成功，标签解引用及发布来源均指向 `8e3258b52d5ae5424a5f5f43dabbc18ec41ad122`。[Windows x64 预发布](https://github.com/downdone/mlash/releases/tag/v1.22.0)有八个附件，均已重新下载：三个 ZIP、各自的 SHA-256 侧车、来源 JSON 和包验证 JSON。三个 ZIP 都通过侧车、来源记录和 ZIP CRC 检查；远端便携 ZIP SHA-256 为 `6758a2b3948998224f0042781b58c3a1adf1b2bcbf707abf5f0ac48f9f075674`，与本地独立构建的摘要不同。远端包解压后 35 文件白名单、Mlash.exe/固定内核哈希、版本、来源提交和 `release_qualified=false` 均与附件记录匹配。远端下载证据位于忽略的 `build/u29-release-download/`；源码来源 JSON 明示第三方对应源码和分发声明仍需发布复核（`complete_distribution_sources=false`），本次保持预发布而非正式发行资格。
+[v1.22.0 标签流水线](https://github.com/downdone/banapig/actions/runs/44488323339)成功，标签解引用及发布来源均指向 `8e3258b52d5ae5424a5f5f43dabbc18ec41ad122`。[Windows x64 预发布](https://github.com/downdone/banapig/releases/tag/v1.22.0)有八个附件，均已重新下载：三个 ZIP、各自的 SHA-256 侧车、来源 JSON 和包验证 JSON。三个 ZIP 都通过侧车、来源记录和 ZIP CRC 检查；远端便携 ZIP SHA-256 为 `6758a2b3948998224f0042781b58c3a1adf1b2bcbf707abf5f0ac48f9f075674`，与本地独立构建的摘要不同。远端包解压后 35 文件白名单、Banapig.exe/固定内核哈希、版本、来源提交和 `release_qualified=false` 均与附件记录匹配。远端下载证据位于忽略的 `build/u29-release-download/`；源码来源 JSON 明示第三方对应源码和分发声明仍需发布复核（`complete_distribution_sources=false`），本次保持预发布而非正式发行资格。
 
 ## 2026-11-19：U28 按任务优先原则逐页实施与本地便携预览
 
@@ -2651,7 +3033,7 @@ Windows 本地便携包为 `dist/Mlash-1.22.0-u31-two-column-portable.zip`，SHA
 
 `scripts/build.ps1` 成功。先在截图采集环境运行 `ui_interactions`，因该用例额外生成整套截图超过常规 30 秒时限；关闭截图环境变量后，受影响定向测试 **4/4 通过**，`ui_interactions` 约 17 秒。测试时限保持 30 秒。最终 `scripts/test.ps1` 完整隔离回归 **62 组中 61 通过、0 失败、1 组 `system_test_guard` 按默认系统写入门禁跳过**，耗时 460.59 秒。`check_docs.py` 检查 141 个 Markdown 文件、0 问题；`check_document_privacy.py` 检查 148 个文件、0 问题；`check_ui_tokens.py` 0 命中；`git diff --check` 0 问题。
 
-`scripts/package.ps1 -OutputName Mlash-1.21.0-windows-x64-u28-task-first-preview` 生成独立本地 ZIP，SHA-256 `e582ec19d934ecc0ad6db7c45199b4092505871bacee5fdeab3a4d8289c12eee`。`ci_release_check.py` 验证 35 文件白名单、逐文件内容、包与当前构建的 EXE 一致、锁定内核和 ZIP 侧车一致。`ci_smoke.ps1` 从该包使用隔离数据启动，Schannel TLS 可用，八路由身份和设置搜索往返通过。证据位于忽略的 `build/u28-package-identity.json`、`build/u28-package-smoke-final/` 和 `build/ui-screens-u28-final2/`。这是 v1.21.0 已发布标签之后的本地预览，未替换 GitHub 发布资产；真实系统代理/TUN、原生读屏、Windows 10/干净机器、72 小时长稳和性能预算未由本轮证明，`release_qualified=false`。
+`scripts/package.ps1 -OutputName Banapig-1.21.0-windows-x64-u28-task-first-preview` 生成独立本地 ZIP，SHA-256 `e582ec19d934ecc0ad6db7c45199b4092505871bacee5fdeab3a4d8289c12eee`。`ci_release_check.py` 验证 35 文件白名单、逐文件内容、包与当前构建的 EXE 一致、锁定内核和 ZIP 侧车一致。`ci_smoke.ps1` 从该包使用隔离数据启动，Schannel TLS 可用，八路由身份和设置搜索往返通过。证据位于忽略的 `build/u28-package-identity.json`、`build/u28-package-smoke-final/` 和 `build/ui-screens-u28-final2/`。这是 v1.21.0 已发布标签之后的本地预览，未替换 GitHub 发布资产；真实系统代理/TUN、原生读屏、Windows 10/干净机器、72 小时长稳和性能预算未由本轮证明，`release_qualified=false`。
 
 ## 2026-11-19：U27 移动端参考图设计审视
 
@@ -2661,19 +3043,19 @@ Windows 本地便携包为 `dist/Mlash-1.22.0-u31-two-column-portable.zip`，SHA
 
 用户澄清“胶囊”指开关轨道，主操作按钮应使用独立主题色。首次误做的绿色主按钮与胶囊圆角已撤销，错误预览包废弃；详见[修订设计和实施复核](design/u26-theme-buttons-green-switches.md)。最终代码增加独立 `switchOn` 语义色，浅/深色启用轨道为绿、关闭为灰；主按钮与品牌使用深海蓝。`scripts/build.ps1` 成功，`scripts/test.ps1 -TestRegex '^(appearance_tests|ui_components|subscription_cards_ui)$'` **3/3 通过，0 失败**，耗时 54.65 秒。人工检查隔离离屏网站测试页的蓝色主按钮，以及设置页明暗主题同屏的绿色启用/灰色关闭开关；`check_ui_tokens.py` 0 命中。原生显示器/读屏验收未执行。
 
-`scripts/package.ps1 -OutputName Mlash-1.21.0-windows-x64-u26-theme-switch-preview` 生成独立本地 ZIP，SHA-256 `449a95986abf23dc6552c0998cb5cd9f174c3d952e8d01be71b222deed5581cd`；`ci_release_check.py` 验证 35 文件与逐文件完整性，`ci_smoke.ps1` 从该包使用隔离数据启动，Schannel TLS 可用、八路由截图完成。v1.21.0 标签和资产未修改；真实系统代理/TUN、跨机器和长稳未验，`release_qualified=false`。
+`scripts/package.ps1 -OutputName Banapig-1.21.0-windows-x64-u26-theme-switch-preview` 生成独立本地 ZIP，SHA-256 `449a95986abf23dc6552c0998cb5cd9f174c3d952e8d01be71b222deed5581cd`；`ci_release_check.py` 验证 35 文件与逐文件完整性，`ci_smoke.ps1` 从该包使用隔离数据启动，Schannel TLS 可用、八路由截图完成。v1.21.0 标签和资产未修改；真实系统代理/TUN、跨机器和长稳未验，`release_qualified=false`。
 
 ## 2026-11-19：U25 明亮语义配色本地预览
 
 按[事前设计与复核](design/u25-brighter-macos-semantic-palette.md)仅修改集中浅/深语义色；浅色改为近白画布、白色内容面和浅灰侧栏，深色改为柔和深灰层级，增强对比套色保持原值。`scripts/build.ps1` 成功。`scripts/test.ps1 -TestRegex '^(appearance_tests|appearance_prefs_tests|navigation_contract_tests|subscription_cards_ui|settings_value_tests|ui_components)$'` **6/6 通过，0 失败**，耗时 75.12 秒；外观测试包含四主页面明暗、多尺寸/文字缩放及语义文字对比度。人工查看离屏首页、配置双卡、数据连接、设置及托盘菜单截图，未见表面颜色断层。`check_ui_tokens.py` 0 命中；没有执行原生显示器/读屏验收。
 
-`scripts/package.ps1 -OutputName Mlash-1.21.0-windows-x64-u25-brighter-preview` 生成独立本地预览 ZIP，SHA-256 `6875b3d12ec9e4fd90868c794a4384386f88be90ffd9cf55d4cb9cd5755d7d61`。`ci_release_check.py` 验证 35 文件白名单、客户端与固定内核完整性；`ci_smoke.ps1` 从该包以隔离数据启动，Schannel TLS 与八个路由身份通过。此次配色改动发生在已发布的 v1.21.0 标签之后，预览包不是 GitHub v1.21.0 资产；没有运行真实系统代理/TUN、跨机器或长稳验收，`release_qualified=false`。
+`scripts/package.ps1 -OutputName Banapig-1.21.0-windows-x64-u25-brighter-preview` 生成独立本地预览 ZIP，SHA-256 `6875b3d12ec9e4fd90868c794a4384386f88be90ffd9cf55d4cb9cd5755d7d61`。`ci_release_check.py` 验证 35 文件白名单、客户端与固定内核完整性；`ci_smoke.ps1` 从该包以隔离数据启动，Schannel TLS 与八个路由身份通过。此次配色改动发生在已发布的 v1.21.0 标签之后，预览包不是 GitHub v1.21.0 资产；没有运行真实系统代理/TUN、跨机器或长稳验收，`release_qualified=false`。
 
 ## 2026-11-19：GitHub v1.21.0 Windows 预发布
 
-`main` 与 `v1.21.0` 指向 `94874eb5f938c8328dbb91782fb773b86c6e7f11`。[GitHub Actions 标签运行](https://github.com/downdone/mlash/actions/runs/44448223393) 成功：干净 Windows runner 构建、文档/隐私检查、完整隔离回归（62 组中 61 通过、0 失败，`system_test_guard` 依默认门禁跳过；468.82 秒）、35 文件便携包完整性、包内隔离启动及八路由冒烟均通过。发布任务校验标签与构建提交一致并上传资产。
+`main` 与 `v1.21.0` 指向 `94874eb5f938c8328dbb91782fb773b86c6e7f11`。[GitHub Actions 标签运行](https://github.com/downdone/banapig/actions/runs/44448223393) 成功：干净 Windows runner 构建、文档/隐私检查、完整隔离回归（62 组中 61 通过、0 失败，`system_test_guard` 依默认门禁跳过；468.82 秒）、35 文件便携包完整性、包内隔离启动及八路由冒烟均通过。发布任务校验标签与构建提交一致并上传资产。
 
-[v1.21.0 预发布](https://github.com/downdone/mlash/releases/tag/v1.21.0) 已上线，含 Windows portable ZIP、SHA-256 侧车、验证 JSON 与对应源码/内核来源附件。远端 ZIP 的 GitHub 资产摘要为 `sha256:a1388328dea3675c98911d460dacf3cc616b7b785cd8939a27f041caf380312f`；它与本地独立构建 ZIP 摘要不同，下载者应按对应发布页的 `.sha256` 校验。此次是 Windows x64 预发布；真实系统代理/TUN 写入、其他 Windows 环境、原生读屏和 72 小时长稳仍未验，`release_qualified=false`。
+[v1.21.0 预发布](https://github.com/downdone/banapig/releases/tag/v1.21.0) 已上线，含 Windows portable ZIP、SHA-256 侧车、验证 JSON 与对应源码/内核来源附件。远端 ZIP 的 GitHub 资产摘要为 `sha256:a1388328dea3675c98911d460dacf3cc616b7b785cd8939a27f041caf380312f`；它与本地独立构建 ZIP 摘要不同，下载者应按对应发布页的 `.sha256` 校验。此次是 Windows x64 预发布；真实系统代理/TUN 写入、其他 Windows 环境、原生读屏和 72 小时长稳仍未验，`release_qualified=false`。
 
 ## 2026-11-19：U24 Daymark 配色、订阅卡片与就近导入
 
@@ -2681,13 +3063,13 @@ Windows 本地便携包为 `dist/Mlash-1.22.0-u31-two-column-portable.zip`，SHA
 
 `scripts/build.ps1` 通过；`scripts/test.ps1` 选取 `flat_workspace_tests|workflow_depth_tests|prototype_ui_tests|navigation_contract_tests|subscription_cards_ui|profile_import_ui|settings_inline_ui|ui_components|settings_value_tests|appearance_tests` **10/10 通过、0 失败**，耗时 70.47 秒。新增的导入→本地卡片用例覆盖收起/重开不重复、文件名、成功落卡和宽窗左对齐。查看了 900×650 双卡、1400×720 单卡、940×620 页内导入及深色设置截图；这是离屏视觉复核，不代表原生显示器观感。未重跑全量 62 组，U22 的全量结果属于先前代码；本轮按影响范围运行主题与工作流相关组。
 
-`scripts/package.ps1` 生成 `dist/Mlash-1.21.0-windows-x64-portable.zip`，SHA-256 `55dd1fea7ae6813f7811457e8176b090daf55533397848658f22ece5b3af7ba4`。`ci_release_check.py` 验证 35 文件白名单、客户端与固定内核完整性；`ci_smoke.ps1` 用包内隔离数据启动，Qt 6.10.2 / Schannel TLS 和八个路由身份均通过。文档链接 137 篇、隐私检查 144 项与 `git diff --check` 均无发现。未执行真实系统代理/TUN 写入、原生鼠标/读屏、Windows 10/干净机器及 72 小时长稳；保持 Windows x64 **预发布候选**、`release_qualified=false`。GitHub 推送及远端流水线结果另记。
+`scripts/package.ps1` 生成 `dist/Banapig-1.21.0-windows-x64-portable.zip`，SHA-256 `55dd1fea7ae6813f7811457e8176b090daf55533397848658f22ece5b3af7ba4`。`ci_release_check.py` 验证 35 文件白名单、客户端与固定内核完整性；`ci_smoke.ps1` 用包内隔离数据启动，Qt 6.10.2 / Schannel TLS 和八个路由身份均通过。文档链接 137 篇、隐私检查 144 项与 `git diff --check` 均无发现。未执行真实系统代理/TUN 写入、原生鼠标/读屏、Windows 10/干净机器及 72 小时长稳；保持 Windows x64 **预发布候选**、`release_qualified=false`。GitHub 推送及远端流水线结果另记。
 
 ## 2026-11-19：U23 Daymark 导航与 1.21.0 最终本机候选
 
 按 [U23 设计与复核](design/u23-daymark-navigation.md)完成顶部品牌、三项工作区和底部设置的侧栏重组。样式切换时 `QListWidget` 内部重选曾误触发首页导航，改为只在用户点击或键盘激活时请求路由；设置选中面修正为与工作区行等宽。最终 `scripts/build.ps1` 成功，`scripts/test.ps1 -TestRegex '^(prototype_ui_tests|navigation_contract_tests|appearance_tests|website_tests|workflow_depth_tests)$'` **5/5 通过**，覆盖尺寸、路由、主题切换、草稿与关联工作流。1040×720 首页及明暗设置截图已目视检查，底部分区和选中宽度符合设计；原生鼠标手感与读屏仍需人工复核。此轮未重跑全量 62 组；U22 的 61 通过、1 系统门禁跳过结果对应导航修改前代码，导航相关路径由本轮定向测试覆盖。
 
-重新运行 `scripts/package.ps1` 得到最终 `dist/Mlash-1.21.0-windows-x64-portable.zip`，SHA-256 为 `f152617864339fbab2ddd399e6c77cf55a976c998044485f6fee4e2ce764ecc8`。`scripts/ci_release_check.py` 验证 35 文件白名单、可执行文件与固定内核完整性；`scripts/ci_smoke.ps1` 在包内隔离数据上启动，Qt 6.10.2 / Schannel TLS 可用，0–7 八个入口均核对到预期视图。未写系统代理/TUN。GitHub 标签和预发布资产尚待流水线结果，正式发行资格仍为 `false`。
+重新运行 `scripts/package.ps1` 得到最终 `dist/Banapig-1.21.0-windows-x64-portable.zip`，SHA-256 为 `f152617864339fbab2ddd399e6c77cf55a976c998044485f6fee4e2ce764ecc8`。`scripts/ci_release_check.py` 验证 35 文件白名单、可执行文件与固定内核完整性；`scripts/ci_smoke.ps1` 在包内隔离数据上启动，Qt 6.10.2 / Schannel TLS 可用，0–7 八个入口均核对到预期视图。未写系统代理/TUN。GitHub 标签和预发布资产尚待流水线结果，正式发行资格仍为 `false`。
 
 ## 2026-11-19：1.21.0 订阅优先预发布候选
 
@@ -2697,7 +3079,7 @@ Windows 本地便携包为 `dist/Mlash-1.22.0-u31-two-column-portable.zip`，SHA
 
 包内空态视觉复核发现零/单配置时无意义的“排序”行，以及重复“导入配置”动作。按事前设计只在至少两张卡片时显示排序，空态只保留页首地址/文件导入；为原先未纳入 CTest 的空态用例更新当前入口并加入 `ui_components`。最终增量构建通过；`subscription_cards_ui|ui_components` 定向复测 **2/2 通过**。因这两处仅改变配置空态和列表工具可见性，未再次运行全部 62 组；完整测试结果对应其前一个构建，最终代码的受影响路径由上述定向复测覆盖。
 
-最终 `scripts/package.ps1` 生成 `dist/Mlash-1.21.0-windows-x64-portable.zip`；35 文件白名单、逐文件完整性、CLI/PE 版本及锁定内核校验通过。`ci_release_check.py --build build/windows-mingw --package dist/Mlash-1.21.0-windows-x64-portable` 通过，ZIP SHA-256 为 `27daee4138e9a8e3e172f6bfd5ab2f6f345a1f7037a85415e1b25cee6e5b179b`，EXE SHA-256 为 `0619ae816aa8f9748771a9944b40a01b82c5df3bdb1d8a6b53cb7d94692d87a4`，内核 SHA-256 为 `951bfd2f513ac7de486e53f2bbf1bf804e0a903bb19b237a744d11ca49023755`。最终包执行 `scripts/ci_smoke.ps1` 通过：包内隔离启动、Schannel TLS、八个路由身份和设置搜索往返；人工查看首页、配置空态和设置目录截图，未见结构性遮挡。证据位于忽略的 `build/ci-evidence-1.21.0-*`。
+最终 `scripts/package.ps1` 生成 `dist/Banapig-1.21.0-windows-x64-portable.zip`；35 文件白名单、逐文件完整性、CLI/PE 版本及锁定内核校验通过。`ci_release_check.py --build build/windows-mingw --package dist/Banapig-1.21.0-windows-x64-portable` 通过，ZIP SHA-256 为 `27daee4138e9a8e3e172f6bfd5ab2f6f345a1f7037a85415e1b25cee6e5b179b`，EXE SHA-256 为 `0619ae816aa8f9748771a9944b40a01b82c5df3bdb1d8a6b53cb7d94692d87a4`，内核 SHA-256 为 `951bfd2f513ac7de486e53f2bbf1bf804e0a903bb19b237a744d11ca49023755`。最终包执行 `scripts/ci_smoke.ps1` 通过：包内隔离启动、Schannel TLS、八个路由身份和设置搜索往返；人工查看首页、配置空态和设置目录截图，未见结构性遮挡。证据位于忽略的 `build/ci-evidence-1.21.0-*`。
 
 本机验证支持 **Windows x64 预发布**。原生鼠标/读屏、Windows 10/干净机器、真实系统代理与 TUN 写入、72 小时长稳和性能预算未由这次隔离测试证明；用户已允许本轮跳过虚拟机及 72 小时验收。`release_qualified=false`，不得把该包或 CI 结果写作正式发行资格。GitHub 提交、标签、远端流水线和公开发布另记，尚不计入本段本机验证。
 
@@ -2705,7 +3087,7 @@ Windows 本地便携包为 `dist/Mlash-1.22.0-u31-two-column-portable.zip`，SHA
 
 按用户新截图重新审视：现行一级导航为 184 DIP 宽、32 DIP 项高、6 DIP 间隔；配置列表→详情目录→检查器仍重复呈现功能入口。先写[无约束方案与硬约束对照](design/u22-config-rethink.md)，再制作[交互原型](design/u22-config-rethink.html)。首版三列样片显示只有少量配置时来源列占去过多正文空间，遂改为把来源列表融入左侧栏的两列结构。最终原型已在本机 Chromium 无界面渲染并查看 1440×900 的节点内容图和 840×700 的 DNS 图：宽图为两大列、直接呈现组和节点，窄图无横向溢出或遮挡主要控件；JavaScript 语法检查通过。静态初始状态与响应式排版不能证明点击全链、原生 Qt 行为或运行 UI。尚未实施，也未重建上一次便携包；此前包不能代表此设计。
 
-用户随后明确订阅列表和更新才是最常用操作，第一版“默认显示节点内容”的任务优先级错误。读取本地 Clash Verge Rev 的订阅页与卡片实现后，第二版[订阅优先原型](design/u22-subscription-first.html)把“点击卡片使用”“独立刷新图标”“来源/更新时间/流量信息”作为主要动线，保留 Mlash 的候选显式应用；将长上下文菜单与大型规则模态编辑排除。Chromium 无界面渲染并查看了 1440×900 默认列表、840×700 候选状态及宽窗短菜单三态，修正候选状态下同时显示“当前使用”的标识。独立 Chrome CDP 操作链 8/8 通过：初始列表、切换使用、刷新不切换、候选不生效、五项菜单、打开内容、返回列表、显式应用。脚本位于忽略的 `build/test-temp/`，测试对象仅是 HTML 模拟状态；没有验证 Controller、Qt Widgets、系统写入或便携包。
+用户随后明确订阅列表和更新才是最常用操作，第一版“默认显示节点内容”的任务优先级错误。读取本地 Clash Verge Rev 的订阅页与卡片实现后，第二版[订阅优先原型](design/u22-subscription-first.html)把“点击卡片使用”“独立刷新图标”“来源/更新时间/流量信息”作为主要动线，保留 Banapig 的候选显式应用；将长上下文菜单与大型规则模态编辑排除。Chromium 无界面渲染并查看了 1440×900 默认列表、840×700 候选状态及宽窗短菜单三态，修正候选状态下同时显示“当前使用”的标识。独立 Chrome CDP 操作链 8/8 通过：初始列表、切换使用、刷新不切换、候选不生效、五项菜单、打开内容、返回列表、显式应用。脚本位于忽略的 `build/test-temp/`，测试对象仅是 HTML 模拟状态；没有验证 Controller、Qt Widgets、系统写入或便携包。
 
 用户继续要求本地与远程不分区、卡片来源位显示本地文件名，并重审菜单层级。修订[同一原型](design/u22-subscription-first.html)后，1440×900 默认页与 840×700 四项远程菜单图已渲染并目视核对：三张卡位于一个列表，第三张来源位为 `local-example.yaml`；源文件绑定的本地卡片也有独立刷新。更新后的 Chrome CDP 12/12 操作链通过：同一列表/文件名、切换使用、刷新不切换、候选不生效、远程四项菜单、查看内容/返回、资料编辑独立工作区、本地三项菜单、本地更新、显式应用。此为设计模拟，不替代 Controller、Qt 或真实文件变更验证。
 
@@ -2717,13 +3099,13 @@ Windows 本地便携包为 `dist/Mlash-1.22.0-u31-two-column-portable.zip`，SHA
 
 `scripts/build.ps1 -Preset windows-mingw-open` 通过。`workflow_depth_tests`、`ui_components`、`home_control_tests`、`home_probe_tests` 在允许隔离本机回环的运行中各自通过；`appearance_prefs_tests` 与 `appearance_tests` 通过，后者新增 100%/120% 字号、浅/深主题及三种窗口尺寸下的三行等高断言。曾在中间版本检测到 36/28 和 36/42 DIP 的不等高，修复并复测为通过，不将中间失败抹去。受限沙盒最初阻断本机回环/端口身份，随后同机受控复测通过；所有这些测试均使用临时数据，未写系统代理/TUN。
 
-`scripts/package.ps1 -Preset windows-mingw-open -OutputName Mlash-1.20.0-windows-x64-u22-one-line-controls-preview` 的 35 文件白名单与逐文件完整性通过；ZIP SHA256 为 `8f29ae57f009ca8770583982f279c7c2220d2cb2339c3f9fe42388aa94704c53`。从该包运行 `scripts/ci_smoke.ps1` 通过，八个实际路由截图和设置搜索操作链均在新证据目录生成；已人工查看首页、配置和设置离屏图。原生鼠标/150% DPI、实际系统代理/TUN 写入、长期运行及正式发行资格未验，`release_qualified=false`。U22 其余配置编辑工作区统一和逐页人工验收继续进行。
+`scripts/package.ps1 -Preset windows-mingw-open -OutputName Banapig-1.20.0-windows-x64-u22-one-line-controls-preview` 的 35 文件白名单与逐文件完整性通过；ZIP SHA256 为 `8f29ae57f009ca8770583982f279c7c2220d2cb2339c3f9fe42388aa94704c53`。从该包运行 `scripts/ci_smoke.ps1` 通过，八个实际路由截图和设置搜索操作链均在新证据目录生成；已人工查看首页、配置和设置离屏图。原生鼠标/150% DPI、实际系统代理/TUN 写入、长期运行及正式发行资格未验，`release_qualified=false`。U22 其余配置编辑工作区统一和逐页人工验收继续进行。
 
 随后继续配置工作区审计：已挂载编辑器在同一配置复入时保持对象和草稿，但「概览」被放在页签中并执行返回，页签语义不成立；配置候选状态变化时旧声明页签也不会移除。现由工作区按当前任务声明更新未挂载的页签及标题，挂载草稿保持到用户明确离开；配置任务列表去掉「概览」，只从返回控件回详情。`flat_workspace_tests`、`prototype_ui_tests`、`profile_navigation_ui` 为 3/3 通过，新增同对象任务声明更新和真实配置 DNS 页签断言。扩大验证的 `tun_tests` 最初因旧断言寻找已删除的首页技术状态行而失败；将其改为检查代理开关与全局状态栏后，同机隔离伪平台复测通过。该变化发生在上一段预览包之后，须以更新的包作为本轮最终候选。
 
 用户指出 DNS 任务页仍有多层导航及未启用时的大块空表单，配置页也应按设置目录和 Daymark 的就近编辑方式组织。源码审计确认配置详情本已分组，但任务编辑替换整个内容区，DNS 内又叠加四个页签与「常用字段/高级 YAML」。先按[事前设计](design/u22-daymark-page-reaudit.md#dns-工作区信息收敛)完成配置垂直片：详情分为使用/内容/来源维护；任务检查器在宽窗与详情并列，窄窗覆盖内容区，关闭后恢复详情、焦点和原滚动，草稿留在同一对象。DNS 默认只显示来源状态和自定义选择，未开启时隐藏空字段；来源 DNS、已保存配置和解析测试由当前页菜单打开。开启自定义后才扩展编辑，提示明确区分「当前沿用」和「保存后使用」。截图首次发现 720 DIP 检查器压住目录行，随后限制为宽窗不超过半幅且最大 440 DIP，并给目录真实预留宽度；第二次发现未编辑时留下整面空白，改为 240 DIP 紧凑态。新增断言覆盖并列边界、宽窄切换、关闭/重开、草稿和辅助视角。宽窄截图由真实配置夹具生成并人工查看。
 
-最终 `scripts/build.ps1 -Preset windows-mingw-open` 通过。允许隔离本机回环/端口观测后，`scripts/test.ps1 -Preset windows-mingw-open -TestRegex '^(flat_workspace_tests|profile_navigation_ui|prototype_ui_tests|yaml_forms_tests|appearance_tests|dns_tests)$'` 为 6/6 通过、0 失败（60.46 秒）；默认受限环境的前一次扩大尝试中 `appearance_tests` 两项端口/代理观测断言失败，复测结果不抹除该记录。测试使用临时数据，未运行系统代理/TUN 写入门禁。`scripts/package.ps1 -Preset windows-mingw-open -OutputName Mlash-1.20.0-windows-x64-u22-profile-inspector-preview` 生成 35 文件白名单并逐文件验证的便携包，ZIP SHA256 为 `e126c234182081353257c60bde2a597f4dd2a777f1a6da2512070a5355e27a5d`；从该包执行 `scripts/ci_smoke.ps1` 通过，八个实际路由、设置搜索前后与返回截图在新证据目录生成，已查看配置空态与设置目录图。原生鼠标/150% DPI、真实系统写入、其余配置任务的逐项密度审查和正式发行资格未验，`release_qualified=false`。
+最终 `scripts/build.ps1 -Preset windows-mingw-open` 通过。允许隔离本机回环/端口观测后，`scripts/test.ps1 -Preset windows-mingw-open -TestRegex '^(flat_workspace_tests|profile_navigation_ui|prototype_ui_tests|yaml_forms_tests|appearance_tests|dns_tests)$'` 为 6/6 通过、0 失败（60.46 秒）；默认受限环境的前一次扩大尝试中 `appearance_tests` 两项端口/代理观测断言失败，复测结果不抹除该记录。测试使用临时数据，未运行系统代理/TUN 写入门禁。`scripts/package.ps1 -Preset windows-mingw-open -OutputName Banapig-1.20.0-windows-x64-u22-profile-inspector-preview` 生成 35 文件白名单并逐文件验证的便携包，ZIP SHA256 为 `e126c234182081353257c60bde2a597f4dd2a777f1a6da2512070a5355e27a5d`；从该包执行 `scripts/ci_smoke.ps1` 通过，八个实际路由、设置搜索前后与返回截图在新证据目录生成，已查看配置空态与设置目录图。原生鼠标/150% DPI、真实系统写入、其余配置任务的逐项密度审查和正式发行资格未验，`release_qualified=false`。
 
 随后扩大到 `workflow_depth_tests`、`ui_components`、`proxy_chain_tests`、`proxy_edits_tests`、`provider_edits_tests` 和 `rules_tests`，6/6 通过、0 失败（83.78 秒）。补充的配置检查器断言覆盖跨分区返回保留草稿、关闭后恢复详情焦点、宽窄布局和 DNS 辅助视角切换；单独复测 `flat_workspace_tests` 通过。规则、节点与组、拨号链编辑器已在真实配置夹具中打开并截取样片，但其复杂字段的密度与原生输入体验仍须继续复核，不能从功能回归通过推断视觉精修完成。
 
@@ -2737,7 +3119,7 @@ Windows 本地便携包为 `dist/Mlash-1.22.0-u31-two-column-portable.zip`，SHA
 
 按 [Daymark 方法逐页重审](design/u22-daymark-page-reaudit.md)先列功能族、唯一主工作区与四分区导航，再规定各页职能、信息焦点、动线和空/忙/错状态，视觉修订放在其后。代码首片收敛了首页无配置时的重复导入入口及状态句、规则无配置时的空编辑器、数据页签对齐、日志重复工具带/遮盖实际记录的空态、网站测速重复顶行。设置目录现在将「本地代理」限定为端口与测试地址，将日志等级、IPv6、统一延迟与内核文件/更新归入「内核管理」；登录启动和释放界面开关只有目录中的一个控件实例，搜索按所属任务定位。配置页的批量更新只在存在外部来源时出现。本片未把设计表中的其他页面标为完成。
 
-`scripts/build.ps1 -Preset windows-mingw-open` 通过。定向运行 `mlash_ui_tests.exe settingsDirectoryOwnsNetworkAndCoreTasks quietMouseFocusAndGroupedSettings`，2/2 用例通过；`mlash_flat_workspace_tests.exe embeddedTasksFitNarrowWindowsAndTextScales singleSessionFailureCancelAndHiddenDrafts`，2/2 通过；`mlash_website_tests.exe cardLayoutAtSupportedSizes customTargetEditorPersistenceAndReset`，2/2 通过。后三个可执行文件均以隔离的工作区临时目录及离屏 Qt 插件运行，无系统代理写入。`scripts/test.ps1 -Preset windows-mingw-open -TestRegex '^(settings_value_tests|flat_workspace_tests|prototype_ui_tests)$'` 为 3/3 通过。开发构建的 `Mlash.exe --smoke-test` 使用隔离数据目录，进程退出码 0，八个页面路由清单与截图已生成；离屏设置目录图已人工查看，常驻搜索与分组行可见。
+`scripts/build.ps1 -Preset windows-mingw-open` 通过。定向运行 `banapig_ui_tests.exe settingsDirectoryOwnsNetworkAndCoreTasks quietMouseFocusAndGroupedSettings`，2/2 用例通过；`banapig_flat_workspace_tests.exe embeddedTasksFitNarrowWindowsAndTextScales singleSessionFailureCancelAndHiddenDrafts`，2/2 通过；`banapig_website_tests.exe cardLayoutAtSupportedSizes customTargetEditorPersistenceAndReset`，2/2 通过。后三个可执行文件均以隔离的工作区临时目录及离屏 Qt 插件运行，无系统代理写入。`scripts/test.ps1 -Preset windows-mingw-open -TestRegex '^(settings_value_tests|flat_workspace_tests|prototype_ui_tests)$'` 为 3/3 通过。开发构建的 `Banapig.exe --smoke-test` 使用隔离数据目录，进程退出码 0，八个页面路由清单与截图已生成；离屏设置目录图已人工查看，常驻搜索与分组行可见。
 
 扩大的早期尝试中，`ui_interactions` 在现有 `tests/UiTests.cpp` 内核监听端口身份断言失败；`website_tests` 全套达到 30 秒门限。网站卡片与目标编辑两项在隔离临时目录重跑通过，不把它记作网站全套通过。尚未核对本轮所有页面的原生鼠标/键盘、150% DPI、浅深色、完整配置对象夹具和系统托盘；不代表全页 UI/UX 完成或正式发行资格。
 
@@ -2763,9 +3145,9 @@ Windows 本地便携包为 `dist/Mlash-1.22.0-u31-two-column-portable.zip`，SHA
 
 已把 UI 路径验收和包身份要求固定到 [工程方法](engineering.md)，U22 事前复核见[操作链设计](design/u22-page-operation-flows.md)。冒烟改为切页、确认路由、截图、进入下一页的串行流程，写出 `page-routes.json`；`ci_smoke.ps1` 校验八个旧入口映射的视图/页签，并拒绝非空证据目录。设置 UI 用例增加搜索前目录可见、搜索定位后目录仍可见、离页再入仍保持同一目录与常驻搜索的检查。构建通过；`scripts/test.ps1 -Preset windows-mingw-open -TestRegex '^(profile_navigation_ui|settings_value_tests|prototype_ui_tests)$'` 为 3/3 通过。
 
-从新包 `dist/Mlash-1.20.0-windows-x64-u22-flow-verified-preview` 运行 `scripts/ci_smoke.ps1` 通过：包内隔离启动、TLS/Schannel、八个截图及路由清单一致；第 6 张是设置目录，第 7 张是数据测试。复用同一非空证据目录被脚本按预期拒绝。35 文件白名单及完整性验证通过，ZIP SHA256 为 `529f0e99c6cef33b76fcdef142b3fa12223b259857a1c6dbc553a705cd28fbcb`。先前修补串行回调时出现一次悬空引用导致进程异常退出，改为值捕获后重建并复测通过。文档导航 128/0、隐私检查 135/0、`git diff --check` 通过。旧同版本预览包仍存在，但不再作为本轮交付候选。尚未进行原生鼠标/DPI 人工验收、扩大全套测试或正式发行验收；`release_qualified=false`。
+从新包 `dist/Banapig-1.20.0-windows-x64-u22-flow-verified-preview` 运行 `scripts/ci_smoke.ps1` 通过：包内隔离启动、TLS/Schannel、八个截图及路由清单一致；第 6 张是设置目录，第 7 张是数据测试。复用同一非空证据目录被脚本按预期拒绝。35 文件白名单及完整性验证通过，ZIP SHA256 为 `529f0e99c6cef33b76fcdef142b3fa12223b259857a1c6dbc553a705cd28fbcb`。先前修补串行回调时出现一次悬空引用导致进程异常退出，改为值捕获后重建并复测通过。文档导航 128/0、隐私检查 135/0、`git diff --check` 通过。旧同版本预览包仍存在，但不再作为本轮交付候选。尚未进行原生鼠标/DPI 人工验收、扩大全套测试或正式发行验收；`release_qualified=false`。
 
-随后将设置入口的包内操作链补入冒烟：`page-6.png` 为搜索前目录，键入“外观”并触发 Enter 后目录仍可见，`settings-search.png` 为搜索后状态；离开设置再进入，目录和搜索仍可见，保存 `settings-return.png`。从 `dist/Mlash-1.20.0-windows-x64-u22-settings-chain-preview` 隔离运行 `scripts/ci_smoke.ps1` 通过，八个路由条目及新增两张操作截图均存在；搜索前后只改变搜索栏区域，搜索后与返回截图逐像素相同。35 文件白名单与完整性通过；本轮最终交付候选 ZIP SHA256 为 `8d29bcf52cfe345fe4b2365a79d81d4d64330c8ecc58cbd1bef857cc44c10e80`，取代上段较早候选。此检查不替代原生鼠标、DPI、读屏或全量回归。
+随后将设置入口的包内操作链补入冒烟：`page-6.png` 为搜索前目录，键入“外观”并触发 Enter 后目录仍可见，`settings-search.png` 为搜索后状态；离开设置再进入，目录和搜索仍可见，保存 `settings-return.png`。从 `dist/Banapig-1.20.0-windows-x64-u22-settings-chain-preview` 隔离运行 `scripts/ci_smoke.ps1` 通过，八个路由条目及新增两张操作截图均存在；搜索前后只改变搜索栏区域，搜索后与返回截图逐像素相同。35 文件白名单与完整性通过；本轮最终交付候选 ZIP SHA256 为 `8d29bcf52cfe345fe4b2365a79d81d4d64330c8ecc58cbd1bef857cc44c10e80`，取代上段较早候选。此检查不替代原生鼠标、DPI、读屏或全量回归。
 
 另以 `Start-Process -Wait` 运行不带截图参数的普通 `--smoke-test`，退出码 0。PowerShell 直接调用 GUI 程序后 `$LASTEXITCODE` 未提供可靠结果，因此验证脚本统一显式等待进程；该调用方式已写入工程方法。最终定向三组 UI 测试 3/3 通过，文档导航 128/0、隐私 135/0、`git diff --check` 通过。
 
@@ -2773,13 +3155,13 @@ Windows 本地便携包为 `dist/Mlash-1.22.0-u31-two-column-portable.zip`，SHA
 
 两张设置截图的差异由搜索入口立即调用 `openSettingsTask("all")` 造成：目录行与全量表单使用不同组件，搜索框还被放在独立任务顶栏右侧。用户明确选择分组目录、行尾菜单和常驻搜索框。现在进入设置即可输入，Ctrl+F 只聚焦该输入；选中结果才定位目录行或打开对应字段任务。去掉“全部设置”混合任务，编辑任务与目录共用搜索栏；带未保存网络草稿时跨任务定位被拒绝。视觉复核了 `build/u22-search-review/settings-directory-search.png` 和 `settings-search.png` 的 840×560 测试截图：搜索栏直接可见，目录分组没有被全量表单替换。
 
-`scripts/build.ps1 -Preset windows-mingw-open` 通过；`scripts/test.ps1 -Preset windows-mingw-open -TestRegex '^(profile_navigation_ui|settings_value_tests|prototype_ui_tests)$'` 3/3 通过，新增“无需点击搜索入口即可输入并定位外观行”的回归；`settingsSearchLocatesWithoutEditingOrDiscardingDrafts` 单项通过。`scripts/package.ps1 -Preset windows-mingw-open -OutputName Mlash-1.20.0-windows-x64-u22-search-field-preview` 生成 35 文件的非正式预览包，白名单和逐文件完整性验证通过；ZIP SHA256 为 `6cf06855531709b116c8219b58b55e35a71a87e86d0fee3675198a3bc2122c46`，`release_qualified=false`。扩大的 `workflow_depth_tests` 仍有 4 项非本搜索链失败；`appearance_tests` 有 3 项失败，其中布局用例定位到首页 `connectionColumnScroll` 在 840×560、120% 字号下横向溢出 7 px，其余为写入/内核监听身份测试。以上未计为本片通过，也未执行原生 DPI 人工验收。
+`scripts/build.ps1 -Preset windows-mingw-open` 通过；`scripts/test.ps1 -Preset windows-mingw-open -TestRegex '^(profile_navigation_ui|settings_value_tests|prototype_ui_tests)$'` 3/3 通过，新增“无需点击搜索入口即可输入并定位外观行”的回归；`settingsSearchLocatesWithoutEditingOrDiscardingDrafts` 单项通过。`scripts/package.ps1 -Preset windows-mingw-open -OutputName Banapig-1.20.0-windows-x64-u22-search-field-preview` 生成 35 文件的非正式预览包，白名单和逐文件完整性验证通过；ZIP SHA256 为 `6cf06855531709b116c8219b58b55e35a71a87e86d0fee3675198a3bc2122c46`，`release_qualified=false`。扩大的 `workflow_depth_tests` 仍有 4 项非本搜索链失败；`appearance_tests` 有 3 项失败，其中布局用例定位到首页 `connectionColumnScroll` 在 840×560、120% 字号下横向溢出 7 px，其余为写入/内核监听身份测试。以上未计为本片通过，也未执行原生 DPI 人工验收。
 
 本文只记录实际结果，区分本轮执行、历史匿名汇总与尚未验证的资格。原始配置、私人环境、真实订阅及原始诊断不进入公开文档。
 
 ## P05：U22 Windows 便携预览包（2026-11-18）
 
-从当前未提交工作树运行 `scripts/build.ps1 -Preset windows-mingw-open`，构建成功且无需增量编译。运行 `scripts/package.ps1 -Preset windows-mingw-open -OutputName Mlash-1.20.0-u22-preview-windows-x64-portable` 生成 ZIP 和暂存目录。包内 CLI 版本为 1.20.0，固定内核 SHA256 为 `951bfd2f513ac7de486e53f2bbf1bf804e0a903bb19b237a744d11ca49023755`，与发布内核锁及 manifest 一致。白名单及逐文件校验通过：34 个有效载荷文件，加 `package-manifest.json` 共 35 个 ZIP 文件；解压读取全部条目并逐项比对 manifest 的 SHA256 通过。ZIP 大小 52,806,758 字节，SHA256 为 `075688553ebca55c19dbbb59bc58ab05d826445a5531d6654f8bc2d59f2f66a9`，与侧车文件一致。
+从当前未提交工作树运行 `scripts/build.ps1 -Preset windows-mingw-open`，构建成功且无需增量编译。运行 `scripts/package.ps1 -Preset windows-mingw-open -OutputName Banapig-1.20.0-u22-preview-windows-x64-portable` 生成 ZIP 和暂存目录。包内 CLI 版本为 1.20.0，固定内核 SHA256 为 `951bfd2f513ac7de486e53f2bbf1bf804e0a903bb19b237a744d11ca49023755`，与发布内核锁及 manifest 一致。白名单及逐文件校验通过：34 个有效载荷文件，加 `package-manifest.json` 共 35 个 ZIP 文件；解压读取全部条目并逐项比对 manifest 的 SHA256 通过。ZIP 大小 52,806,758 字节，SHA256 为 `075688553ebca55c19dbbb59bc58ab05d826445a5531d6654f8bc2d59f2f66a9`，与侧车文件一致。
 
 对暂存目录运行 `scripts/ci_smoke.ps1`：隔离数据启动成功，Qt 6.10.2、Schannel TLS 可用，八页截图齐全。本次只生成便携预览包，`release_qualified=false`；没有执行真实系统代理/TUN、干净机器部署、原生人工 UI 验收或正式发行门禁。
 
@@ -2807,19 +3189,19 @@ Windows 本地便携包为 `dist/Mlash-1.22.0-u31-two-column-portable.zip`，SHA
 
 事前根因审视与方案见[U21 设计](design/u21-windows-font-rasterization.md)。本机原生 Qt 6.10.2/Windows 探针读到 DPR 1.5、逻辑 DPI 96、Noto Sans SC 9.5pt 对应 13 逻辑像素；没有额外 Qt 缩放环境变量或 Windows DPI 兼容性覆盖。相同 Widgets 文本区域，默认引擎的强色差边缘为 2,121/3,209 个非白像素，显式 FreeType 为 0/3,063。`QFont::NoSubpixelAntialias` 的默认引擎样片逐像素不变，Noto、微软雅黑及 Segoe UI 均有彩边。此对照只说明本机渲染栈。
 
-按设计在 Windows GUI 启动入口选择 FreeType，保留显式平台覆盖与离屏测试。`scripts/build.ps1 -Preset windows-mingw-open` 通过；`mlash_appearance_tests allPagesAndDialogsAcrossAppearances -platform windows:fontengine=freetype` 原生通过，字族及字形回读均为 Noto Sans SC、DPR 1.5。修复版 Mlash 默认配置页与显式 FreeType 页面逐像素相同；旧版默认页面与修复版有 7,735 个不同像素。显式 `QT_QPA_PLATFORM=offscreen` 的 Mlash GUI 冒烟退出码 0、八页齐全，证明隔离模式仍可覆盖。改动后生成 `Mlash-1.20.0-u21-font-preview-windows-x64-portable.zip`，SHA256 为 `feb0c67fe364ff3aa4a931b0e0a73c6a0a94c350427dc6959621a2e438490726`；35 文件白名单与完整性通过，包内隔离冒烟退出码 0、八页截图齐全，包内配置页与开发构建修复版逐像素相同。此为便携预览候选，`release_qualified=false`。
+按设计在 Windows GUI 启动入口选择 FreeType，保留显式平台覆盖与离屏测试。`scripts/build.ps1 -Preset windows-mingw-open` 通过；`banapig_appearance_tests allPagesAndDialogsAcrossAppearances -platform windows:fontengine=freetype` 原生通过，字族及字形回读均为 Noto Sans SC、DPR 1.5。修复版 Banapig 默认配置页与显式 FreeType 页面逐像素相同；旧版默认页面与修复版有 7,735 个不同像素。显式 `QT_QPA_PLATFORM=offscreen` 的 Banapig GUI 冒烟退出码 0、八页齐全，证明隔离模式仍可覆盖。改动后生成 `Banapig-1.20.0-u21-font-preview-windows-x64-portable.zip`，SHA256 为 `feb0c67fe364ff3aa4a931b0e0a73c6a0a94c350427dc6959621a2e438490726`；35 文件白名单与完整性通过，包内隔离冒烟退出码 0、八页截图齐全，包内配置页与开发构建修复版逐像素相同。此为便携预览候选，`release_qualified=false`。
 
-离屏定向回归中 `flat_workspace_tests` 通过，`ui_interactions` 因受限环境无法核对模拟核心端口身份失败；`appearance_tests` 的其他场景通过，但 `groupedSettingsAndPopulatedPagesRemainUsable` 在设置页有 7px 横向滚动断言失败。后一场景在原生 FreeType 单独重跑也以同一 7px 失败。两者均运行独立测试可执行文件，未进入本次仅修改的 `Mlash.exe` 启动入口；未把失败计作通过，也未扩大本次字体切片修复范围。尚未验证其他显卡、Windows 10、用户屏幕人工读屏和完整 Windows 回归。
+离屏定向回归中 `flat_workspace_tests` 通过，`ui_interactions` 因受限环境无法核对模拟核心端口身份失败；`appearance_tests` 的其他场景通过，但 `groupedSettingsAndPopulatedPagesRemainUsable` 在设置页有 7px 横向滚动断言失败。后一场景在原生 FreeType 单独重跑也以同一 7px 失败。两者均运行独立测试可执行文件，未进入本次仅修改的 `Banapig.exe` 启动入口；未把失败计作通过，也未扩大本次字体切片修复范围。尚未验证其他显卡、Windows 10、用户屏幕人工读屏和完整 Windows 回归。
 
 ## P04：U20 Windows 便携预览包（2026-11-17）
 
-对当前工作树运行 `scripts/build.ps1 -Preset windows-mingw-open`，构建成功且无需增量编译；使用固定 `v1.19.32-halfclose.1` 内核运行 `scripts/package.ps1 -Preset windows-mingw-open -OutputName Mlash-1.20.0-u20-preview-windows-x64-portable`。CLI/PE 版本均为 1.20.0，内核 SHA256 与锁文件一致。`package_payload.py verify` 确认便携白名单 35 文件；独立核对 ZIP 内 35 项与 manifest 的路径、逐文件 SHA256 一致，ZIP SHA256 与侧车一致：`2727fd0aa1fece65bdc15bcbd229e893fa1dbc41895d90f5217844a6a7d0852f`。ZIP 大小 52,784,257 字节。
+对当前工作树运行 `scripts/build.ps1 -Preset windows-mingw-open`，构建成功且无需增量编译；使用固定 `v1.19.32-halfclose.1` 内核运行 `scripts/package.ps1 -Preset windows-mingw-open -OutputName Banapig-1.20.0-u20-preview-windows-x64-portable`。CLI/PE 版本均为 1.20.0，内核 SHA256 与锁文件一致。`package_payload.py verify` 确认便携白名单 35 文件；独立核对 ZIP 内 35 项与 manifest 的路径、逐文件 SHA256 一致，ZIP SHA256 与侧车一致：`2727fd0aa1fece65bdc15bcbd229e893fa1dbc41895d90f5217844a6a7d0852f`。ZIP 大小 52,784,257 字节。
 
-对暂存目录运行 `scripts/ci_smoke.ps1`，包内 `Mlash.exe` 在隔离数据下成功退出，Qt 6.10.2、Schannel TLS 可用，八页截图齐全；抽看首页、配置和设置页，无明显缺字或布局截断。预览包来自未提交的当前工作树，未生成源码附件；未运行真实系统代理/TUN、干净机器部署或正式发行资格门禁，manifest 为 `release_qualified=false`。
+对暂存目录运行 `scripts/ci_smoke.ps1`，包内 `Banapig.exe` 在隔离数据下成功退出，Qt 6.10.2、Schannel TLS 可用，八页截图齐全；抽看首页、配置和设置页，无明显缺字或布局截断。预览包来自未提交的当前工作树，未生成源码附件；未运行真实系统代理/TUN、干净机器部署或正式发行资格门禁，manifest 为 `release_qualified=false`。
 
 ## U20：菜单与就近操作设计审视（2026-11-17）
 
-静态阅读 Mlash `src/ui` 的菜单、导入、工作区、托盘和样式实现，并对照 Daymark 的菜单、组合框、导航分组/行、任务行/摘要、锚定编辑、编辑会话及安全导航。确认主窗口导入通过 `TaskWorkspace::mount` 作为页面内任务承载。最初分析偏重控件；补充 Daymark 的对象操作闭环、上下文连续、草稿保护、条件信息密度和键盘可达性，并映射至 Mlash 五条用户任务链，见[U20 方案](design/u20-contextual-menus-and-surfaces.md)。
+静态阅读 Banapig `src/ui` 的菜单、导入、工作区、托盘和样式实现，并对照 Daymark 的菜单、组合框、导航分组/行、任务行/摘要、锚定编辑、编辑会话及安全导航。确认主窗口导入通过 `TaskWorkspace::mount` 作为页面内任务承载。最初分析偏重控件；补充 Daymark 的对象操作闭环、上下文连续、草稿保护、条件信息密度和键盘可达性，并映射至 Banapig 五条用户任务链，见[U20 方案](design/u20-contextual-menus-and-surfaces.md)。
 
 第一片实现：首页路由与连接右键菜单从阻塞 `exec()` 改为显示前测量的 `popup()`；连接菜单按打开时连接 ID 回查，避免刷新换行误操作；连接搜索三个开关移出列菜单。`scripts/build.ps1 -Preset windows-mingw-open` 通过；`home_control_tests`、`ui_components`、`connection_view_tests` 最终 3/3 通过。新增回归核对菜单首帧圆角、60 ms 几何稳定、屏幕边缘限高、互斥勾选以及旧连接消失后不复制新行。离屏样片检查了路由菜单、30 项滚动菜单及连接工具带，未发现首帧方角或表头挤压。首次受限沙盒运行 `ui_components` 在真实内核端口身份读取处失败、`connection_view_tests` 等待采样超时；允许只读端口观测后完整复测通过。未执行系统代理/TUN 写入、原生人工读屏或发行验收；本设计其余项仍未实施。
 
@@ -2843,7 +3225,7 @@ Windows 本地便携包为 `dist/Mlash-1.22.0-u31-two-column-portable.zip`，SHA
 
 本机对 Windows 侧车直接运行 GNU `sha256sum -c` 失败，原因为 CRLF 被读入文件名；发布脚本改为读取时规范化换行，三个 1.20.0 本地 ZIP/侧车均通过。`scripts/test.ps1` 对不存在的测试名现在按预期失败；六项 unit 层和 `release_tools` 一项均通过。`scripts/build.ps1 -Preset windows-mingw-open` 完整构建通过；文档导航、隐私检查、四项文档工具测试、工作流 YAML 解析及发布 Bash 语法检查通过。
 
-提交 `05bab6b6a92e63a07d207e5ca505f339c39a56ea` 已推送 main。[文档工作流](https://github.com/downdone/mlash/actions/runs/43996640520)成功；[Windows 工作流](https://github.com/downdone/mlash/actions/runs/43996640734)完成构建及完整隔离回归：51 项、50 通过、0 失败、1 项 `system_test_guard` 跳过，456.23 秒。准备步骤成功且仅拉取二进制固定内核，打包/原生冒烟、发行附件上传与发布 job 均按普通代码提交规则跳过。随后仅修改文档的提交 `44f3b57239f34625aa823a27f8d6a29d5fdb713f` 只触发[文档轻检](https://github.com/downdone/mlash/actions/runs/43999206584)并成功，没有启动 Windows 工作流。本轮未运行新的标签发布流程，也未生成新发行版本；发布重跑的“不覆盖已有不同摘要附件”逻辑只完成 Bash 语法与本地侧车校验，待下次真实发布验证。
+提交 `05bab6b6a92e63a07d207e5ca505f339c39a56ea` 已推送 main。[文档工作流](https://github.com/downdone/banapig/actions/runs/43996640520)成功；[Windows 工作流](https://github.com/downdone/banapig/actions/runs/43996640734)完成构建及完整隔离回归：51 项、50 通过、0 失败、1 项 `system_test_guard` 跳过，456.23 秒。准备步骤成功且仅拉取二进制固定内核，打包/原生冒烟、发行附件上传与发布 job 均按普通代码提交规则跳过。随后仅修改文档的提交 `44f3b57239f34625aa823a27f8d6a29d5fdb713f` 只触发[文档轻检](https://github.com/downdone/banapig/actions/runs/43999206584)并成功，没有启动 Windows 工作流。本轮未运行新的标签发布流程，也未生成新发行版本；发布重跑的“不覆盖已有不同摘要附件”逻辑只完成 Bash 语法与本地侧车校验，待下次真实发布验证。
 
 ## U18：1.20.0 Windows 候选与发布前验收（2026-11-17）
 
@@ -2853,7 +3235,7 @@ Windows 本地便携包为 `dist/Mlash-1.22.0-u31-two-column-portable.zip`，SHA
 
 Windows 11 原生 Qt 后端的应用内/系统标题栏可逆切换测试通过，150% DPI 样片生成并查看；早先受限沙盒中偏好保存失败不计产品失败。尚未人工逐项验证真实鼠标拖动、边缘缩放、读屏、Windows 10 或系统级代理/TUN 写入。`scripts/package.ps1 -Preset windows-mingw-open` 的 35 文件白名单与逐文件完整性通过，便携 ZIP SHA-256 为 `89a81334c227a7e5a8a3eba50320a3dde13b25c386b85d40e4b24704ee63d3e3`；包内 `scripts/ci_smoke.ps1` 通过：CLI 为 1.20.0、Qt/Schannel 可用、八页样片齐全。当前为预发布，`release_qualified=false`。
 
-提交 `1376b0301369680a88d1f024606e090c9ccfb316` 与 `v1.20.0` 标签已推送 main。[标签发布流水线](https://github.com/downdone/mlash/actions/runs/43989694240)的 Windows 编译、默认完整回归、打包、隔离原生冒烟、图标与来源核对及发布均成功；[主分支流水线](https://github.com/downdone/mlash/actions/runs/43989693858)构建成功、发布步骤按规则跳过。[GitHub 预发布](https://github.com/downdone/mlash/releases/tag/v1.20.0)含八个附件。GitHub 的便携 ZIP 摘要为 `d77d82c2acaa7445c40604aaa2ca41a58a9e6dda02dc62ba0362f715d0b07819`；重新下载的三份 SHA256 侧车、源码来源清单和 35 文件包校验记录，与 GitHub 附件摘要、标签提交及固定内核版本一致。大 ZIP 的独立重下载因本机连接 GitHub 附件服务器超时未完成，因此不记作重下载逐字节复验；CI 已在上传前验证包完整性。发布环境仅执行 Windows 检查，macOS/Linux 平台检查跳过；真实在线更新检查受本机公共 API 限流，未记作已验。
+提交 `1376b0301369680a88d1f024606e090c9ccfb316` 与 `v1.20.0` 标签已推送 main。[标签发布流水线](https://github.com/downdone/banapig/actions/runs/43989694240)的 Windows 编译、默认完整回归、打包、隔离原生冒烟、图标与来源核对及发布均成功；[主分支流水线](https://github.com/downdone/banapig/actions/runs/43989693858)构建成功、发布步骤按规则跳过。[GitHub 预发布](https://github.com/downdone/banapig/releases/tag/v1.20.0)含八个附件。GitHub 的便携 ZIP 摘要为 `d77d82c2acaa7445c40604aaa2ca41a58a9e6dda02dc62ba0362f715d0b07819`；重新下载的三份 SHA256 侧车、源码来源清单和 35 文件包校验记录，与 GitHub 附件摘要、标签提交及固定内核版本一致。大 ZIP 的独立重下载因本机连接 GitHub 附件服务器超时未完成，因此不记作重下载逐字节复验；CI 已在上传前验证包完整性。发布环境仅执行 Windows 检查，macOS/Linux 平台检查跳过；真实在线更新检查受本机公共 API 限流，未记作已验。
 
 ## U17：全界面视觉系统重建（2026-11-16）
 
@@ -2865,11 +3247,11 @@ Qt Windows 原生后端的全页明暗/高对比场景 **3 个 QtTest 事件通�
 
 这是本机自动交互与截图人工对照，未覆盖人工键盘全路径、读屏、Windows 10、不同显卡/显示器或正式发行完整回归；`release_qualified=false`。
 
-`scripts/package.ps1 -Preset windows-mingw-open -OutputName Mlash-1.19.0-u17-preview` 生成独立本地预览目录与 ZIP；35 文件白名单及逐文件完整性检查通过。ZIP SHA-256 为 `f8cca85e6aa4755e43b5d3b99f2157ce965227d12a137bc5aa149286746a8bd2`。`scripts/ci_smoke.ps1` 在隔离数据目录运行包内 `Mlash.exe` 通过：版本 1.19.0、Qt 6.10.2、Schannel TLS 可用，八张页面截图齐全；人工查看空配置首页样片未见启动或布局异常。该文件仅为本地预览，未上传或替换现有发行包。
+`scripts/package.ps1 -Preset windows-mingw-open -OutputName Banapig-1.19.0-u17-preview` 生成独立本地预览目录与 ZIP；35 文件白名单及逐文件完整性检查通过。ZIP SHA-256 为 `f8cca85e6aa4755e43b5d3b99f2157ce965227d12a137bc5aa149286746a8bd2`。`scripts/ci_smoke.ps1` 在隔离数据目录运行包内 `Banapig.exe` 通过：版本 1.19.0、Qt 6.10.2、Schannel TLS 可用，八张页面截图齐全；人工查看空配置首页样片未见启动或布局异常。该文件仅为本地预览，未上传或替换现有发行包。
 
 ## P02：U16 Windows 便携预览包（2026-11-16）
 
-`scripts/package.ps1 -Preset windows-mingw-open -OutputName Mlash-1.19.0-u16-preview` 成功生成独立本地目录、ZIP 与 SHA256 侧车。包内 `Mlash.exe`/服务 PE 及 CLI 版本均为 1.19.0，固定内核与清单哈希吻合；白名单及逐文件完整性核对为 35 文件。ZIP 52,736,765 字节，SHA256 为 `2c403e76dcfa3b09538e596fa7b7cdf7419f4cdccc7d5414ab1e2f0c2a4e2e86`，侧车一致。
+`scripts/package.ps1 -Preset windows-mingw-open -OutputName Banapig-1.19.0-u16-preview` 成功生成独立本地目录、ZIP 与 SHA256 侧车。包内 `Banapig.exe`/服务 PE 及 CLI 版本均为 1.19.0，固定内核与清单哈希吻合；白名单及逐文件完整性核对为 35 文件。ZIP 52,736,765 字节，SHA256 为 `2c403e76dcfa3b09538e596fa7b7cdf7419f4cdccc7d5414ab1e2f0c2a4e2e86`，侧车一致。
 
 `scripts/ci_smoke.ps1` 对包内程序在隔离数据目录运行通过：Qt 6.10.2、Schannel TLS 可用、八张页面截图齐全；人工查看首页空配置样片，未见启动失败或布局溢出。未使用真实订阅或改写宿主系统代理。此为预览包，`release_qualified=false`；没有执行完整回归、干净机安装、真实 TUN/系统代理写入或人工全页验收。
 
@@ -2887,7 +3269,7 @@ QSS 模板从运行时适配中再拆出后，最终完整构建通过；`domain
 
 框架几何规格补入侧栏内边距、顶栏两侧动作槽及间距后，再次完整构建通过；`domain_contract_tests`、`ui_model_tests`、`navigation_contract_tests`、`architecture_boundaries` **4 通过、0 失败**（1.89 秒）。尺寸取值与变更前一致；此次仅验证代码与导航契约，没有追加 DPI 截图比较。
 
-事前设计见 [U16 设计](design/u16-modular-architecture.md)，决策见 [ADR 0055](adr/0055-domain-contracts-and-ui-components.md)。`mlash_domain` 独立编译；存储/配置不再反向包含连接列、测速会话、TUN 运行策略和平台快捷键类。`MainWindowParts.h` 拆为控件/模型/委托/顶栏组件，`MainWindow.cpp` 和 `AppController.cpp` 按职责分编译单元；Controller 的内核 REST 调用改为具名端点。未变更 UI 布局、数据格式及 OS 恢复流程。
+事前设计见 [U16 设计](design/u16-modular-architecture.md)，决策见 [ADR 0055](adr/0055-domain-contracts-and-ui-components.md)。`banapig_domain` 独立编译；存储/配置不再反向包含连接列、测速会话、TUN 运行策略和平台快捷键类。`MainWindowParts.h` 拆为控件/模型/委托/顶栏组件，`MainWindow.cpp` 和 `AppController.cpp` 按职责分编译单元；Controller 的内核 REST 调用改为具名端点。未变更 UI 布局、数据格式及 OS 恢复流程。
 
 `scripts/build.ps1 -Preset windows-mingw` 最终完整构建通过。拆分与纯契约迁移后，`tun_tests`、`flat_workspace_tests`、`workflow_depth_tests`、`ui_interactions`、`ui_components`、`page_lifecycle_tests`、`connection_view_tests`、`hotkey_tests`、`website_tests` **9 通过、0 失败**（109.46 秒）。独立 domain 库与 REST 端点迁移后，`engine`、`ui_interactions`、`page_lifecycle_tests`、`website_tests` **4 通过、0 失败**（110.41 秒）。Controller 文件拆分后，`tun_tests`、`engine`、`ui_interactions` **3 通过、0 失败**（126.80 秒）。新窗口编译单元改用所属组件头后，最终增量构建及 `ui_interactions`、`page_lifecycle_tests` **2 通过、0 失败**（18.18 秒）。`check_docs.py` 与 `check_document_privacy.py` 分别 0 发现。默认测试未启用系统代理写入门禁。
 
@@ -2899,7 +3281,7 @@ QSS 模板从运行时适配中再拆出后，最终完整构建通过；`domain
 
 `scripts/build.ps1 -Preset windows-mingw` 完整构建通过。最终代码新增两个隔离 UI 场景：首/中/末设置行悬停底边像素；配置任务返回复用详情、保持详情与列表滚动，以及外部确认/真实错误告警区分，均通过。`scripts/test.ps1 -Preset windows-mingw -TestRegex '^(prototype_ui_tests|appearance_tests|flat_workspace_tests)$'` 为 **3 通过、0 失败**（34.55 秒）；随后仅删除已不再使用的详情页签样式并完成最终增量构建、两个场景复测。原生 QtTest 的 1040×720 DIP 首页、设置、配置详情样片在本机有效 DPR 1.5 下为 1560×1080 像素；复核节点列表圆角边缘可见过渡像素，顶栏只剩一个添加入口，详情无重复页签。文档链接/导航检查 118 份 Markdown 零问题，隐私检查 125 项零命中；`git diff --check` 通过。
 
-`scripts/package.ps1 -Preset windows-mingw -OutputName Mlash-1.19.0-u15-review` 生成独立本地预览目录和 ZIP；35 文件白名单及逐文件完整性通过，ZIP SHA-256 为 `f5f7cf62c1b93502189e1c4003968288b1f0e1ea496e954d2aa36f15832aabf7`。没有覆盖现用便携目录或上传远端。
+`scripts/package.ps1 -Preset windows-mingw -OutputName Banapig-1.19.0-u15-review` 生成独立本地预览目录和 ZIP；35 文件白名单及逐文件完整性通过，ZIP SHA-256 为 `f5f7cf62c1b93502189e1c4003968288b1f0e1ea496e954d2aa36f15832aabf7`。没有覆盖现用便携目录或上传远端。
 
 本轮不进行真实系统代理/TUN 写入，不宣称截图预览缩放或所有字体/显卡/DPI 环境均无锯齿；人工前台读屏和正式发行资格仍待独立验收。
 
@@ -2909,23 +3291,23 @@ QSS 模板从运行时适配中再拆出后，最终完整构建通过；`domain
 
 追加内置 Google Fonts Noto Sans SC 可变字体，随 Qt 资源编入可执行文件；原始 SIL OFL 1.1 声明随便携包放置于 `licenses/NotoSansSC-OFL.txt`。导入字体 SHA-256 为 `a3041811a78c361b1de50f953c805e0244951c21c5bd412f7232ef0d899af0da`。Windows 原生 QtTest 的字形回读为 `font_requested=Noto Sans SC`、`font_resolved=Noto Sans SC`、`glyph_families=[Noto Sans SC]`；主页面样片有效 DPR 1.5，设置弹窗样片有效 DPR 1.25。对首页窄/宽窗、配置、设置和测速深色页面的原尺寸截图做了视觉复核，未见中文缺字或布局溢出。此为本机样片检查，不等于所有显示器 DPI、人工读屏或 Windows 10 验收。
 
-`scripts/build.ps1 -Preset windows-mingw` 完整构建通过；原生 `appearance_tests` 两个指定场景和 `appearance_prefs_tests` 通过。`scripts/test.ps1 -Preset windows-mingw` 全量运行 45 组，**44 通过、0 失败、1 个系统写入门禁跳过**，耗时 485.96 秒；未在真实系统代理或 TUN 上执行写入。`scripts/package.ps1 -Preset windows-mingw -OutputName Mlash-1.19.0-u14-font-review` 生成本地候选，35 文件白名单及逐文件完整性通过，ZIP SHA-256 为 `97581abfe3f1d964f176dfbab8f3c46ec7abb0947d509554816632a77447a2ef`。包内文档隐私扫描 0 命中，源码文档链接检查 0 问题。本地候选不是正式发行资格，未发布。
+`scripts/build.ps1 -Preset windows-mingw` 完整构建通过；原生 `appearance_tests` 两个指定场景和 `appearance_prefs_tests` 通过。`scripts/test.ps1 -Preset windows-mingw` 全量运行 45 组，**44 通过、0 失败、1 个系统写入门禁跳过**，耗时 485.96 秒；未在真实系统代理或 TUN 上执行写入。`scripts/package.ps1 -Preset windows-mingw -OutputName Banapig-1.19.0-u14-font-review` 生成本地候选，35 文件白名单及逐文件完整性通过，ZIP SHA-256 为 `97581abfe3f1d964f176dfbab8f3c46ec7abb0947d509554816632a77447a2ef`。包内文档隐私扫描 0 命中，源码文档链接检查 0 问题。本地候选不是正式发行资格，未发布。
 
 ## U14：Shadowrocket 原则驱动的全页设计（2026-11-16）
 
 先对照 1.19.0 原生隔离冒烟截图、UiTheme/UiIcons/节点委托/网站卡片几何以及 U09–U13 当前设计，记录[全页精修规范](design/u14-shadowrocket-all-pages.md)，并制作[可切换原型](design/u14-all-pages.html)。设计覆盖首页、配置列表/详情与七类对象任务、数据四页签、设置目录与十三类任务，以及托盘和运行/空/异常状态。原型只使用虚构配置与节点，不访问网络、文件、内核或系统代理。
 
-实际检查：HTML 解析成功；脚本经 Node `--check` 通过；在最小模拟 DOM 中渲染 29 个页面/任务路由均产生内容；`git diff --check`、文档链接/导航检查（115 份 Markdown、0 问题）、隐私检查（122 项、0 问题）通过。未执行浏览器视觉检查、Windows 原生 DPI/字体链路测试或产品构建/回归；这些结果不能证明锯齿、密度及布局已在 Mlash.exe 中修复。产品源代码与发布包未修改。
+实际检查：HTML 解析成功；脚本经 Node `--check` 通过；在最小模拟 DOM 中渲染 29 个页面/任务路由均产生内容；`git diff --check`、文档链接/导航检查（115 份 Markdown、0 问题）、隐私检查（122 项、0 问题）通过。未执行浏览器视觉检查、Windows 原生 DPI/字体链路测试或产品构建/回归；这些结果不能证明锯齿、密度及布局已在 Banapig.exe 中修复。产品源代码与发布包未修改。
 
 ## R19：GitHub 1.19.0 发布与附件复核（2026-11-15）
 
-按用户明确授权的平台验收规则，直接将提交推送 main，不等待 PR/跨平台审批。[PR #5](https://github.com/downdone/mlash/pull/5) 因提交进入主分支标为 merged。发布标签 v1.19.0 固定到 `8b838c0c509dfeb9f8b99ee68fd217f1d88d5a6f`，后续文档提交不移动标签。
+按用户明确授权的平台验收规则，直接将提交推送 main，不等待 PR/跨平台审批。[PR #5](https://github.com/downdone/banapig/pull/5) 因提交进入主分支标为 merged。发布标签 v1.19.0 固定到 `8b838c0c509dfeb9f8b99ee68fd217f1d88d5a6f`，后续文档提交不移动标签。
 
-此前[第三轮 PR 检查](https://github.com/downdone/mlash/actions/runs/43616168211) 实际通过：45 组为 44 通过、0 失败、1 系统门禁跳过（474.47 秒），Windows 编译、34 文件便携部署、八页原生冒烟/Schannel、图标与源码附件检查通过。取得原始 XML 与八页截图，未将自动化当成人工/系统写入验收。
+此前[第三轮 PR 检查](https://github.com/downdone/banapig/actions/runs/43616168211) 实际通过：45 组为 44 通过、0 失败、1 系统门禁跳过（474.47 秒），Windows 编译、34 文件便携部署、八页原生冒烟/Schannel、图标与源码附件检查通过。取得原始 XML 与八页截图，未将自动化当成人工/系统写入验收。
 
-[实际发布链](https://github.com/downdone/mlash/actions/runs/43670447421) 使用 main 的上述提交，以 run_windows_regression=false 手动触发；Windows 全量步骤明确 skipped，Windows 编译、package.ps1 部署、包内冒烟、图标与来源/完整性检查全部成功，build/publish 两 job 通过。此发布链不声明 Windows 全量回归通过；该证据属于上一条 PR 检查。
+[实际发布链](https://github.com/downdone/banapig/actions/runs/43670447421) 使用 main 的上述提交，以 run_windows_regression=false 手动触发；Windows 全量步骤明确 skipped，Windows 编译、package.ps1 部署、包内冒烟、图标与来源/完整性检查全部成功，build/publish 两 job 通过。此发布链不声明 Windows 全量回归通过；该证据属于上一条 PR 检查。
 
-[GitHub v1.19.0](https://github.com/downdone/mlash/releases/tag/v1.19.0) 已公开（draft=false、prerelease=true、latest=false），八个附件均 uploaded。重新下载全部附件至忽略的 `dist/Mlash-1.19.0-release-assets/`；逐项检查字节大小、GitHub digest、三份 ZIP 的 CRC/SHA256 及侧车。源码清单、Mlash 归档内版本/实际实现、固定内核提交与哈希、34 文件白名单与包内逐文件完整性、运行指纹及 package-verification.json 一致。标签 API 回读为同一来源提交。便携 ZIP SHA256 为 `5c010b8d28b9eba38854dce098f72f830bd02a895a4232f4925c190010ceb881`；下载源码/便携包共 125 份文档隐私检查零命中。
+[GitHub v1.19.0](https://github.com/downdone/banapig/releases/tag/v1.19.0) 已公开（draft=false、prerelease=true、latest=false），八个附件均 uploaded。重新下载全部附件至忽略的 `dist/Banapig-1.19.0-release-assets/`；逐项检查字节大小、GitHub digest、三份 ZIP 的 CRC/SHA256 及侧车。源码清单、Banapig 归档内版本/实际实现、固定内核提交与哈希、34 文件白名单与包内逐文件完整性、运行指纹及 package-verification.json 一致。标签 API 回读为同一来源提交。便携 ZIP SHA256 为 `5c010b8d28b9eba38854dce098f72f830bd02a895a4232f4925c190010ceb881`；下载源码/便携包共 125 份文档隐私检查零命中。
 
 原始发布日志与复核报告在 `build/r19-release.log`、`build/r19-asset-verification.json`，不随源码分发。发布来自公共 Windows 工具链，本机旧 macOS 预览包未上传。保留 prerelease、release_qualified=false 和未签名边界；真实 Windows 系统代理/TUN/登录恢复、干净部署、人工读屏及长期资格仍未完成。
 
@@ -2933,9 +3315,9 @@ QSS 模板从运行时适配中再拆出后，最终完整构建通过；`domain
 
 用户授权发布到 GitHub Releases。汇总 U12/U13，更新 CMake、入口版本、变更记录和 1.19.0 发布说明；依赖、固定内核及发行工作流保持不变。Inspector 关闭后边距的旧测试同步使用当前 ContentTop，保留几何恢复断言。版本/发布标签检查、文档导航/隐私/UI token、四项文档工具和十七项发布工具检查通过。
 
-Windows 首轮 [PR 流水线](https://github.com/downdone/mlash/actions/runs/43610049516) 构建成功；45 组回归为 38 通过、6 失败、1 系统门禁跳过，未产生发布。四组超时停在旧测试未明确处理工作区脏草稿确认；另有主视图/详情父级断言依赖旧 QObject 树，以及出口诊断在主窗口销毁期间回调已释放页面导致崩溃。本轮更新这些交互路径，保留未写入、失败留稿、父级归属与快照内容断言；显式主视图定位改用 mainPages。主窗口销毁前先释放出口诊断，新增带嵌套依据详情的整体销毁回归。
+Windows 首轮 [PR 流水线](https://github.com/downdone/banapig/actions/runs/43610049516) 构建成功；45 组回归为 38 通过、6 失败、1 系统门禁跳过，未产生发布。四组超时停在旧测试未明确处理工作区脏草稿确认；另有主视图/详情父级断言依赖旧 QObject 树，以及出口诊断在主窗口销毁期间回调已释放页面导致崩溃。本轮更新这些交互路径，保留未写入、失败留稿、父级归属与快照内容断言；显式主视图定位改用 mainPages。主窗口销毁前先释放出口诊断，新增带嵌套依据详情的整体销毁回归。
 
-修复后本机完整重新构建成功，工作区/出口两组通过（6.38 秒），三项相关 Depth 个案通过（1.285 秒）。Windows 第二轮 [PR 流水线](https://github.com/downdone/mlash/actions/runs/43613898627) 为 43 通过、1 失败、1 系统门禁跳过（478.21 秒），仅 UI 组件组的两条旧可见性断言失败：搜索已默认收起、连接详情入口已迁入上下文/键盘命令。测试改为先明确展开搜索，再检查工具排及两张卡片完整可见；连接详情验证实际 QAction 的空选择禁用状态。Windows 全量复跑、发布及附件复核仍待实际结果；不放宽超时、不跳过失败组。预发布保持 release_qualified=false。
+修复后本机完整重新构建成功，工作区/出口两组通过（6.38 秒），三项相关 Depth 个案通过（1.285 秒）。Windows 第二轮 [PR 流水线](https://github.com/downdone/banapig/actions/runs/43613898627) 为 43 通过、1 失败、1 系统门禁跳过（478.21 秒），仅 UI 组件组的两条旧可见性断言失败：搜索已默认收起、连接详情入口已迁入上下文/键盘命令。测试改为先明确展开搜索，再检查工具排及两张卡片完整可见；连接详情验证实际 QAction 的空选择禁用状态。Windows 全量复跑、发布及附件复核仍待实际结果；不放宽超时、不跳过失败组。预发布保持 release_qualified=false。
 
 用户于 2026-11-15 明确修订发布规则：开发平台只需本平台检查通过，可直接推送，不等待跨平台回归或 PR。此次采用已通过的 macOS 构建/专项证据，直接推送 main；手动发布关闭 Windows 完整回归，仍运行 Windows 编译、包内冒烟、来源/图标及完整性检查。工作流新增显式 run_windows_regression 输入，默认仍执行；本次跳过情况须在发布结果中记录，不能声称该发布链 Windows 全量通过。
 
@@ -2983,9 +3365,9 @@ Cocoa 原生自动检查：工作区专项六项与外观程序的 allPagesAndDi
 
 ## R18 GitHub 发布与远端核验（2026-11-14）
 
-- 当前 UI 与 1.18.0 经 [PR #4](https://github.com/downdone/mlash/pull/4) 合入 main，合入提交 `0fa2eb79e5f47acb1e59b24fef10d3d6c92ca7cd`。发布标签 `v1.18.0` 绑定 `d6cfc9c48a85c3fac20346178e614ead97f38812`，是 main 的祖先，代码树与合入结果一致；不移动已发布标签。
-- [PR 验证](https://github.com/downdone/mlash/actions/runs/43559478390)、[正式预发布链](https://github.com/downdone/mlash/actions/runs/43560411319) 和 [main 推送验证](https://github.com/downdone/mlash/actions/runs/43560939108) 均成功。公共 Qt/MinGW 构建、默认隔离回归、便携包、原生启动/TLS、图标、源码归档及上传均通过。PR 回归 469.18 秒，发布回归 418.46 秒；两者均为 44 组、43 通过、0 失败、1 系统门禁跳过。
-- [GitHub v1.18.0](https://github.com/downdone/mlash/releases/tag/v1.18.0) 已确认 `draft=false`、`prerelease=true`；八个附件均为 uploaded。通过 GitHub API 再核对标签与构建提交。
+- 当前 UI 与 1.18.0 经 [PR #4](https://github.com/downdone/banapig/pull/4) 合入 main，合入提交 `0fa2eb79e5f47acb1e59b24fef10d3d6c92ca7cd`。发布标签 `v1.18.0` 绑定 `d6cfc9c48a85c3fac20346178e614ead97f38812`，是 main 的祖先，代码树与合入结果一致；不移动已发布标签。
+- [PR 验证](https://github.com/downdone/banapig/actions/runs/43559478390)、[正式预发布链](https://github.com/downdone/banapig/actions/runs/43560411319) 和 [main 推送验证](https://github.com/downdone/banapig/actions/runs/43560939108) 均成功。公共 Qt/MinGW 构建、默认隔离回归、便携包、原生启动/TLS、图标、源码归档及上传均通过。PR 回归 469.18 秒，发布回归 418.46 秒；两者均为 44 组、43 通过、0 失败、1 系统门禁跳过。
+- [GitHub v1.18.0](https://github.com/downdone/banapig/releases/tag/v1.18.0) 已确认 `draft=false`、`prerelease=true`；八个附件均为 uploaded。通过 GitHub API 再核对标签与构建提交。
 - 发布后重新下载便携 ZIP、两份源码 ZIP、三个 SHA256 侧车、source.json、package-verification.json。网络连接中断经断点续传完成；最终各 ZIP 字节摘要与侧车、GitHub 存储摘要、来源清单及 CI 验证 JSON 一致。便携 ZIP SHA256：`efbe19469f4818f224b5cad1695a2009cdf88dd7f26553217ef63ca5a57dd2c8`，34 文件清单/完整性通过；源码文档隐私检查零命中，来源提交与固定内核一致。
 - 初次登录的授权不足以修改工作流文件，因此将字体目录设置放入现有测试脚本，在没有显式覆盖时选择系统字体，退出恢复环境；工作流文件未改，未扩大账户权限。测试入口已本地验证，三个线上运行均实际使用同一入口。
 - 本机商业 SDK 的旧包没有上传；公开附件来自公共工具链的发布流水线。`release_qualified=false`、未签名，真实 Windows 10/11 系统代理/TUN/登录恢复、干净部署、长期稳定性与完整第三方材料验收仍按发布门禁保留。本次成功仅声明上述预发布范围。
@@ -3043,9 +3425,9 @@ Cocoa 原生自动检查：工作区专项六项与外观程序的 allPagesAndDi
 
 ## U09-V Verge 设计补充（2026-11-13，仅静态评审）
 
-只读复核声明版本 2.5.9 的参考源码：组工具/成员/组导航、延迟状态、订阅项、连接页/详情、当前代理及 mutate 协调；并交叉检查 Mlash 节点偏好/定位/测试 URL、配置维护和连接详情的已有基础。输出 [U09-V](design/u09-verge-review.md) 八项采纳建议、不同优先级及不照搬清单，同步 U09 UI 和系统设计。参考路径/符号和选取文件哈希在该文档维护，不记录工作站路径或真实订阅。
+只读复核声明版本 2.5.9 的参考源码：组工具/成员/组导航、延迟状态、订阅项、连接页/详情、当前代理及 mutate 协调；并交叉检查 Banapig 节点偏好/定位/测试 URL、配置维护和连接详情的已有基础。输出 [U09-V](design/u09-verge-review.md) 八项采纳建议、不同优先级及不照搬清单，同步 U09 UI 和系统设计。参考路径/符号和选取文件哈希在该文档维护，不记录工作站路径或真实订阅。
 
-包含未跟踪设计文件的实际检查：104 份 Markdown 文件链接/导航零问题，新评审文档隐私规则零命中。没有编译/运行 Verge、执行用户可用性实验或性能比较；只证明所读取客户端代码存在相应入口/逻辑，不证明插件内实现或实机行为。Mlash 产品源码、依赖、原型和现有未提交实现未修改，未重跑产品构建/回归，不将设计补充计作功能交付。
+包含未跟踪设计文件的实际检查：104 份 Markdown 文件链接/导航零问题，新评审文档隐私规则零命中。没有编译/运行 Verge、执行用户可用性实验或性能比较；只证明所读取客户端代码存在相应入口/逻辑，不证明插件内实现或实机行为。Banapig 产品源码、依赖、原型和现有未提交实现未修改，未重跑产品构建/回归，不将设计补充计作功能交付。
 
 ## U09 设计评审稿（2026-11-13，仅设计）
 
@@ -3132,7 +3514,7 @@ Cocoa 原生自动检查：工作区专项六项与外观程序的 allPagesAndDi
 
 ## U08 第一版：首页对齐 GPT 原型（2026-10-31）
 
-计划、取舍与分片设计见 [U08 工作计划](ui-u08-plan.md)（H1–H4 均先在该文件记录设计再改代码）。参照物是 `prototypes/Mlash_Shadowrocket_Style_Interactive_Prototype_from_chatgpt.html`；原型不是验收依据，`ui-layered-design.md` 与 ADR 0048 的裁决优先。
+计划、取舍与分片设计见 [U08 工作计划](ui-u08-plan.md)（H1–H4 均先在该文件记录设计再改代码）。参照物是 `prototypes/Banapig_Shadowrocket_Style_Interactive_Prototype_from_chatgpt.html`；原型不是验收依据，`ui-layered-design.md` 与 ADR 0048 的裁决优先。
 
 ### 实施内容
 
@@ -3185,14 +3567,14 @@ Cocoa 原生自动检查：工作区专项六项与外观程序的 allPagesAndDi
 |---|---|
 | `scripts/build.ps1` | `ninja: no work to do`（树已是最新） |
 | `scripts/test.ps1`（串行） | **38 通过、2 超时、1 跳过**（`system_test_guard`），总耗时 558.57s；`appearance_prefs_tests` 在串行下通过，进一步印证 `-j4` 那次超时是并行争用 |
-| `scripts/package.ps1` | 产出 `dist/Mlash-1.17.1-windows-x64-portable/` 与同名 ZIP；脚本自校验 34 个文件通过，ZIP SHA256 `7C440D82…95568FEB` |
-| 打包产物冒烟 | `dist/Mlash-1.17.1-windows-x64-portable/Mlash.exe --version` → `Mlash 1.17.1`；`--smoke-test` 退出码 0，产出 8 张 1410×930 截图（`build/u08pkg/`），空态首页与开发构建一致 |
+| `scripts/package.ps1` | 产出 `dist/Banapig-1.17.1-windows-x64-portable/` 与同名 ZIP；脚本自校验 34 个文件通过，ZIP SHA256 `7C440D82…95568FEB` |
+| 打包产物冒烟 | `dist/Banapig-1.17.1-windows-x64-portable/Banapig.exe --version` → `Banapig 1.17.1`；`--smoke-test` 退出码 0，产出 8 张 1410×930 截图（`build/u08pkg/`），空态首页与开发构建一致 |
 
 打包时发现一个**环境问题**（不是本轮代码问题）：`scripts/package.ps1` 调用了 `Get-FileHash`，Windows PowerShell 5.1 在本机报 `CommandNotFoundException` 直接中止。改用本机已安装的 PowerShell 7（`pwsh`）后同一脚本完整通过。若后续要求在 5.1 上跑打包，需要脚本侧加兼容实现或在 `build.md` 里写明最低版本；本轮未改脚本。
 
 ### 截图复核
 
-`Mlash.exe --smoke-test --data-dir build/u08shots/data --screenshots-dir build/u08shots`（退出码 0）产出 8 张 1410×930 截图；另以 `MLASH_UI_SCREENSHOTS` 从 `mlash_ui_tests currentGroupSelectionAndNativePreview` 取得填充态首页 940×620，并按**原生比例**切成独立条带逐块查看（不缩放，避免重演 2026-10-30 那次「把缩小图误读成塌缩」的错误）。
+`Banapig.exe --smoke-test --data-dir build/u08shots/data --screenshots-dir build/u08shots`（退出码 0）产出 8 张 1410×930 截图；另以 `BANAPIG_UI_SCREENSHOTS` 从 `banapig_ui_tests currentGroupSelectionAndNativePreview` 取得填充态首页 940×620，并按**原生比例**切成独立条带逐块查看（不缩放，避免重演 2026-10-30 那次「把缩小图误读成塌缩」的错误）。
 
 已核对：控制区三行与卡片圆角连续、无非常驻控件溢出；节点区标题行四项工具同排且互不重叠；组头与成员行高度可分；inline-stat 只在有活跃订阅且内核就绪时出现。
 
@@ -3283,7 +3665,7 @@ Cocoa 原生自动检查：工作区专项六项与外观程序的 allPagesAndDi
 
 ### 冒烟截图复查与一次误判的更正（2026-10-30）
 
-按用户要求在默认窗口尺寸下逐屏看冒烟截图（`Mlash.exe --smoke-test --screenshots-dir`，940×620）。
+按用户要求在默认窗口尺寸下逐屏看冒烟截图（`Banapig.exe --smoke-test --screenshots-dir`，940×620）。
 **本轮曾误判「规则页与连接页的工具栏被压成竖排、导航缺失」，并据此改动 `src/main.cpp` 的抓图逻辑
 （`grab()` → `render()`、手动泵 `LayoutRequest`）与新增调试断言。复查后确认该判断错误**：
 所谓「塌缩」是把 1410×930 的原生截图缩进窄视口查看时的视觉错觉，逐行像素扫描显示各内容带连续填充、
@@ -3311,24 +3693,24 @@ Cocoa 原生自动检查：工作区专项六项与外观程序的 allPagesAndDi
 
 1. `scripts/build.ps1` → `ninja: no work to do`（工作树与已构建产物一致）。
 2. `scripts/test.ps1` → **34 项中 33 通过、0 失败、`system_test_guard` 跳过**，总耗时 403 秒。
-3. `scripts/package.ps1 -OutputName Mlash-1.17.1-windows-x64-u06` → portable 目录 + ZIP + 清单 + SHA256。
+3. `scripts/package.ps1 -OutputName Banapig-1.17.1-windows-x64-u06` → portable 目录 + ZIP + 清单 + SHA256。
 
 实际产物：
 
 | 项 | 值 |
 |---|---|
-| 包名 | `Mlash-1.17.1-windows-x64-u06` |
-| ZIP | `dist/Mlash-1.17.1-windows-x64-u06.zip`，41,240,954 字节 |
+| 包名 | `Banapig-1.17.1-windows-x64-u06` |
+| ZIP | `dist/Banapig-1.17.1-windows-x64-u06.zip`，41,240,954 字节 |
 | ZIP SHA256 | `5f8d51435f6d415a9e3d6c11e84710ec935a42c1d46de2240e6b2949af375957` |
-| `Mlash.exe --version` | `Mlash 1.17.1`，退出码 0 |
-| PE 版本 | `Mlash.exe` 与 `MlashTunService.exe` 均与 CLI 版本一致（脚本内断言） |
+| `Banapig.exe --version` | `Banapig 1.17.1`，退出码 0 |
+| PE 版本 | `Banapig.exe` 与 `BanapigTunService.exe` 均与 CLI 版本一致（脚本内断言） |
 | 载荷 | 33 个文件入清单，加 `package-manifest.json` 共 34；白名单与完整性复核通过 |
 | `release_qualified` | `false` — 未走 `-Release` 证据门禁 |
 
 打包过程中发现并绕开的两点，均与环境而非代码有关：
 
 - PowerShell 5.1 在该 PATH 下无法自动加载 `Microsoft.PowerShell.Utility`，`Get-FileHash` 报「无法识别」，改用 `pwsh` 7 执行同一脚本即可。
-- 默认包名 `Mlash-1.17.1-windows-x64-portable` 下有一个 11:47 启动的实例仍在运行（用户自用），脚本按设计拒绝覆盖，故改用新 `OutputName`。
+- 默认包名 `Banapig-1.17.1-windows-x64-portable` 下有一个 11:47 启动的实例仍在运行（用户自用），脚本按设计拒绝覆盖，故改用新 `OutputName`。
 
 **这是未取得发行资格的候选包**：未做 Windows 10 实机、干净机器部署、72 小时稳定性或性能预算验证，也未运行 `-Release` 的证据门禁；`dist/` 不入库。
 
@@ -3338,10 +3720,10 @@ R10 提交后重新执行 `scripts/package.ps1`。原包名目录下有一个 13
 
 | 项 | 值 |
 |---|---|
-| 包名 | `Mlash-1.17.1-windows-x64-u06-r10` |
+| 包名 | `Banapig-1.17.1-windows-x64-u06-r10` |
 | ZIP | 41,248,406 字节 |
 | SHA256 | `19bc5e4a9e5495cbeb3407c67ea387363303acde77605f33b0116574efe4a480` |
-| `Mlash.exe --version` | `Mlash 1.17.1` |
+| `Banapig.exe --version` | `Banapig 1.17.1` |
 | 载荷 | 34 个文件，白名单与完整性复核通过 |
 | `release_qualified` | `false` |
 
@@ -3363,7 +3745,7 @@ R10 提交后重新执行 `scripts/package.ps1`。原包名目录下有一个 13
 
 设计与结果见 [R3b 施工记录](ui-r3b-connectivity.md)。新增 `ConnectivityProbe`：不受测速页可见性约束的单次只读延迟请求，结果带状态、延迟、节点、地址与时间戳，超 10 分钟标记过期。首页控制区第三行显示「连通性 · 结果 · 测试 · 详情」。
 
-测试 `mlash_home_probe_tests connectivityProbeRunsWithoutWebsitePageAndReportsFreshness` 覆盖未就绪拒绝且零请求、首页未显示仍可测、成功/失败/取消、节点选择不被改写。完整 `ctest`：33 通过、0 失败、1 跳过。未验：真实内核下的实测与人工读屏。
+测试 `banapig_home_probe_tests connectivityProbeRunsWithoutWebsitePageAndReportsFreshness` 覆盖未就绪拒绝且零请求、首页未显示仍可测、成功/失败/取消、节点选择不被改写。完整 `ctest`：33 通过、0 失败、1 跳过。未验：真实内核下的实测与人工读屏。
 
 ## R4 订阅菜单与首页单击即生效（2026-10-29）
 
@@ -3384,8 +3766,8 @@ R10 提交后重新执行 `scripts/package.ps1`。原包名目录下有一个 13
 构建：Windows 本机 Qt 6.10.2 + MinGW 13.1.0，`windows-mingw` 预设全目标链接成功，无错误。
 
 自动测试（实际执行）：
-- 新增 `mlash_ui_tests routesCarryHomeAnchorAndSettingsCategory`：入口 ID ↔ 路由双向转换（0↔0、2↔2、6→常规分类）；`isRoutableView` 拒绝 `view=2/8/-1` 等非法组合；侧栏「首页」回显 0、显式节点入口回显 2 且 `currentRoute()` 为权威；设置分类可深链 `(6,2)`，未指定分类时沿用当前分类；`GuiHost.show(Route{0,-1,Nodes})` 重建后锚点仍在。
-- 更新陈旧断言两处：`mlash_ui_tests desktopPreferencesAndEnvironmentCopy` 的托盘单击改为断言 `showRoute`（Node 锚点）而非整数 2；`mlash_appearance_tests taskEntryPointsAndSettingsStayCoherent` 的首页分区页签改为断言回显 0 且页面栈落在索引 0。
+- 新增 `banapig_ui_tests routesCarryHomeAnchorAndSettingsCategory`：入口 ID ↔ 路由双向转换（0↔0、2↔2、6→常规分类）；`isRoutableView` 拒绝 `view=2/8/-1` 等非法组合；侧栏「首页」回显 0、显式节点入口回显 2 且 `currentRoute()` 为权威；设置分类可深链 `(6,2)`，未指定分类时沿用当前分类；`GuiHost.show(Route{0,-1,Nodes})` 重建后锚点仍在。
+- 更新陈旧断言两处：`banapig_ui_tests desktopPreferencesAndEnvironmentCopy` 的托盘单击改为断言 `showRoute`（Node 锚点）而非整数 2；`banapig_appearance_tests taskEntryPointsAndSettingsStayCoherent` 的首页分区页签改为断言回显 0 且页面栈落在索引 0。
 - 完整 `ctest --test-dir build/windows-mingw -j4`：34 项中 33 通过、0 失败、`system_test_guard` 按设计跳过，用时 114 秒。
 
 顺带修正的实现缺陷：`showEvent` 原先用 `page()==0` 判断首页可见性，在节点入口下漏置；`applyHomeAnchor` 原先查找的 `nodeContent` 在 `homePage()` 执行时尚未由 `proxyPage()` 创建，恒为空指针——现已改为在节点视图内定位当前成员行，并注释说明 R3 合并后改为滚动首页。
@@ -3399,18 +3781,18 @@ R10 提交后重新执行 `scripts/package.ps1`。原包名目录下有一个 13
 构建：Windows 本机 Qt 6.10.2 + MinGW 13.1.0，`scripts/build.ps1`（windows-mingw 预设）配置与全部目标链接成功，复跑为 `ninja: no work to do`。首次构建发现新结构体的 const 捕获与 `QJsonValue::size` 误用，修正后零错误；保留既有 `AppearanceTests.cpp` 弃用警告。
 
 自动测试（实际执行）：
-- `mlash_core_update_tests` 全部通过，含新增 `coreHistoryKeepsBoundedSwitchableVersions`：应用后记录 sha256/版本/路径/来源；按记录路径再预检并切换回原版本；`appendedCoreHistory` 去重并保持 8 条上限与新旧顺序；状态文件往返持久化；非法 sha256 与重复摘要被存储校验拒绝；管理窗列出历史、标记当前版本、选择当前版本时拒绝重复预检。
-- `mlash_ui_tests quietMouseFocusAndGroupedSettings` 通过，含新增滚轮检查：未聚焦的下拉与数字框接收滚轮后值不变，聚焦后滚轮按预期改变选项。
-- `mlash_appearance_prefs_tests`、`mlash_appearance_tests`、`mlash_ui_tests` 专项、`core_update`、`official_core`、`backup`、`remote_backup`、`status_bar`、`release_tools` 等通过；`system_test_guard` 按设计跳过。
+- `banapig_core_update_tests` 全部通过，含新增 `coreHistoryKeepsBoundedSwitchableVersions`：应用后记录 sha256/版本/路径/来源；按记录路径再预检并切换回原版本；`appendedCoreHistory` 去重并保持 8 条上限与新旧顺序；状态文件往返持久化；非法 sha256 与重复摘要被存储校验拒绝；管理窗列出历史、标记当前版本、选择当前版本时拒绝重复预检。
+- `banapig_ui_tests quietMouseFocusAndGroupedSettings` 通过，含新增滚轮检查：未聚焦的下拉与数字框接收滚轮后值不变，聚焦后滚轮按预期改变选项。
+- `banapig_appearance_prefs_tests`、`banapig_appearance_tests`、`banapig_ui_tests` 专项、`core_update`、`official_core`、`backup`、`remote_backup`、`status_bar`、`release_tools` 等通过；`system_test_guard` 按设计跳过。
 - 更新后的 `draftApplyFailureAndPersistence` 验证两次连续偏好提交各产生一次事务、重启类修改保持待应用且不被后续偏好提交吞掉。
 
 首轮完整 `scripts/test.ps1`：31/34 通过。为区分来源，将本轮全部改动暂存后以同一工具链重建并复跑 `workflow_depth_tests`、`ui_components`、`node_links_tests`、`outbound_tests`、`website_tests`，失败用例与断言逐条一致，确认均为合入的 `c4d2c8c`（PR #2）遗留：测试仍指向已移除的设置行与旧八页导航索引、代理编辑作用域旧文案、首页摘要旧空态文案、首页指标按钮旧去向，以及 `proxyManagement` 等已移入菜单的控件。
 
 随后修复：更新上述陈旧断言以匹配当前契约（出口诊断统一从网站测试页进入、首页预选需点“切换”、设置不再拥有 DNS 行）；修复两个真实缺陷——`ConnectionOptions::fitDefault` 在 840 DIP 下把名称列压到 134（改为先按紧凑下限压缩其余列、再按比例兜底），`SettingsSearch::locate` 点击结果后菜单不关闭（补 `menu_->hide()`）。修复后五组全部通过，再跑完整 `scripts/test.ps1`：33 通过、0 失败、1 系统门禁跳过（34 项中），用时 442 秒。
 
-本地分发验证：`scripts/package.ps1` 的默认输出名改为跟随 CMake 版本后，生成 `Mlash-1.17.1-windows-x64-portable`，34 文件白名单与完整性校验通过，`Mlash.exe --version` 实际输出 1.17.1，ZIP SHA256 `1332bc2a62604976f14278f1895ca8ba5727cb0b5e7f826dc7dbfee414d914e2`，`release_qualified=false`。
+本地分发验证：`scripts/package.ps1` 的默认输出名改为跟随 CMake 版本后，生成 `Banapig-1.17.1-windows-x64-portable`，34 文件白名单与完整性校验通过，`Banapig.exe --version` 实际输出 1.17.1，ZIP SHA256 `1332bc2a62604976f14278f1895ca8ba5727cb0b5e7f826dc7dbfee414d914e2`，`release_qualified=false`。
 
-发布：改动经 `feature/immediate-settings-core-history` 分支提交 `cb26fad` 并以 PR #3 合入 `main`（`50027ab`）；该 PR 的 CI 工作流通过。随后推送标签 `v1.17.1` 触发同一工作流，build/test/package/smoke/publish 全部成功，[GitHub 预发布](https://github.com/downdone/mlash/releases/tag/v1.17.1) 已生成，含 portable ZIP 与 SHA256、两份源码归档与 source.json、`package-verification.json` 共 8 个附件；经 API 复核标签版本匹配、`prerelease=true`、`draft=false`。CI 产物与本机包的 SHA256 不同属预期：两者各自独立构建，不以本机哈希替代 CI 证据。
+发布：改动经 `feature/immediate-settings-core-history` 分支提交 `cb26fad` 并以 PR #3 合入 `main`（`50027ab`）；该 PR 的 CI 工作流通过。随后推送标签 `v1.17.1` 触发同一工作流，build/test/package/smoke/publish 全部成功，[GitHub 预发布](https://github.com/downdone/banapig/releases/tag/v1.17.1) 已生成，含 portable ZIP 与 SHA256、两份源码归档与 source.json、`package-verification.json` 共 8 个附件；经 API 复核标签版本匹配、`prerelease=true`、`draft=false`。CI 产物与本机包的 SHA256 不同属预期：两者各自独立构建，不以本机哈希替代 CI 证据。
 
 未验：Windows 实机原生交互、人工读屏、真实内核与系统代理/TUN 写入、性能与发行资格。UI 几何只在离屏自动检查中覆盖，人工理解度与视觉复核未执行。
 
@@ -3454,7 +3836,7 @@ Cocoa 原生后端执行八页空态、填充与分组设置、工具窗口、�
 
 按 [逐项审视](ui-apple-review.md) 先记录八页、共用控件、按钮布局、密度及工具窗口设计，再实施。设置采纳系统设置参考的单列分组/细分隔/名称与控件对齐；另一桌面工具仅借鉴侧栏、工具带和内容层级。平台字体、语义主题、按下/焦点反馈统一；规则、连接、日志支持工具带重排，首页摘要工具正文可滚动。当前契约、架构和 ADR 0042 同步维护。
 
-构建：使用既有固定 Qt 6.10.2 本机工具链，`scripts/build.ps1 -Preset portable` 完整 Release 编译/链接成功，产物仍为 Mlash 1.17.0 arm64。原始构建和测试记录位于 `build/ui-review/`，不纳入源码分发。
+构建：使用既有固定 Qt 6.10.2 本机工具链，`scripts/build.ps1 -Preset portable` 完整 Release 编译/链接成功，产物仍为 Banapig 1.17.0 arm64。原始构建和测试记录位于 `build/ui-review/`，不纳入源码分发。
 
 自动回归：`scripts/test.ps1 -Preset portable` 筛选 ui_refinement_tests、home_metrics_tests、proxy_bypass_tests、connection_view_tests、service_tests，五组全部通过（30.74 秒）。UI 专项包含语义对比/资源、下拉首帧/草稿/阅读位置、八页空态、填充状态与分组设置、工具窗口五项。后续补充轻量重建、状态栏稳定及弱按钮/模式按下反馈后，完整重新构建并复测 UI 专项通过（13.01 秒）。系统代理和自启写入在 UI 夹具中被明确禁止并验证零调用，真实核心未启动。
 
@@ -3470,7 +3852,7 @@ Cocoa 自动验证：原生 macOS 后端运行 allPagesAndDialogsAcrossAppearanc
 
 ## 此前：B01 本机 portable 构建（2026-10-23）
 
-构建完成：使用 Qt 6.10.2 官方 macOS SDK、Apple Clang 15.0.0、CMake 3.31.10、Ninja 1.13.2 和 PowerShell 7.6.7，经 `scripts/build.ps1 -Preset portable` 成功生成 Mlash 1.17.0 arm64 Release 及全部测试目标。产物为 `build/portable/bin/Mlash`；`--version` 实际输出 Mlash 1.17.0。依赖位于 `build/_deps/`，构建记录为 `build/portable-build.log`，不纳入源码分发。
+构建完成：使用 Qt 6.10.2 官方 macOS SDK、Apple Clang 15.0.0、CMake 3.31.10、Ninja 1.13.2 和 PowerShell 7.6.7，经 `scripts/build.ps1 -Preset portable` 成功生成 Banapig 1.17.0 arm64 Release 及全部测试目标。产物为 `build/portable/bin/Banapig`；`--version` 实际输出 Banapig 1.17.0。依赖位于 `build/_deps/`，构建记录为 `build/portable-build.log`，不纳入源码分发。
 
 首次配置发现 macOS Qt 不提供 ZlibPrivate，非 Windows 构建已改用系统 ZLIB::ZLIB；Windows 继续使用 Qt6::ZlibPrivate。CMake 4 默认移除旧策略兼容，使锁定 yaml-cpp 无法配置，本次选择 CMake 3.31.10 后完整构建通过。编译有四处已有初始化写法警告，无编译/链接错误。
 
@@ -3480,7 +3862,7 @@ Cocoa 自动验证：原生 macOS 后端运行 allPagesAndDialogsAcrossAppearanc
 
 首次构建输入是无 Git 元数据的源码快照，文档检查脚本直接入口的 git ls-files 失败；改用源码文件清单调用相同检查函数，74 份 Markdown 链接/导航和 81 份文档隐私检查均零问题。系统代理、自启、机密存储、受控进程、端口身份和 TUN 的非 Windows 适配保持 Unsupported；未执行系统写入、Windows 构建、原生人工验收或发行打包。
 
-后续经同一构建脚本增量构建成功，以 Cocoa 后端和隔离数据目录启动。首次原生启动未能创建本地导入通道；本次进程使用较短临时目录后，日志确认 Mlash 1.17.0 初始化完成且进程保持运行。该启动记录不替代人工前台操作或退出验收，代理观测仍明确报告 Unsupported。提交前接回原仓库 Git 历史后，再以文档检查脚本的标准入口复核，74 份 Markdown 链接/导航和 81 份文档隐私均零问题，git diff --check 通过。
+后续经同一构建脚本增量构建成功，以 Cocoa 后端和隔离数据目录启动。首次原生启动未能创建本地导入通道；本次进程使用较短临时目录后，日志确认 Banapig 1.17.0 初始化完成且进程保持运行。该启动记录不替代人工前台操作或退出验收，代理观测仍明确报告 Unsupported。提交前接回原仓库 Git 历史后，再以文档检查脚本的标准入口复核，74 份 Markdown 链接/导航和 81 份文档隐私均零问题，git diff --check 通过。
 
 ## 此前：D03 文档与新仓库
 
@@ -3494,9 +3876,9 @@ Cocoa 自动验证：原生 macOS 后端运行 allPagesAndDialogsAcrossAppearanc
 
 新仓库以项目身份的干净初始快照建立，初始提交为 `185fba91f0bbd4a87401ed24e4fc5889067e1a55`，发布标签 v1.17.0 绑定该提交；旧提交未上传。后续文档核验记录正常进入 main，不移动已构建标签。
 
-[新仓库流水线](https://github.com/downdone/mlash/actions/runs/39720165873) 实际通过：Windows Server 2022 公开固定 Qt/MinGW 准备、完整编译、34 组隔离 CTest（33 通过、0 失败、1 系统门禁跳过，416.93 秒）、八页原生自动冒烟、隔离 PATH/Schannel、双 EXE 七尺寸图标、34 文件包与源码检查、发布。另有四项文档工具检查直接在流水线执行；原生自动冒烟不计作人工前台/读屏验收。
+[新仓库流水线](https://github.com/downdone/banapig/actions/runs/39720165873) 实际通过：Windows Server 2022 公开固定 Qt/MinGW 准备、完整编译、34 组隔离 CTest（33 通过、0 失败、1 系统门禁跳过，416.93 秒）、八页原生自动冒烟、隔离 PATH/Schannel、双 EXE 七尺寸图标、34 文件包与源码检查、发布。另有四项文档工具检查直接在流水线执行；原生自动冒烟不计作人工前台/读屏验收。
 
-[v1.17.0 预发布](https://github.com/downdone/mlash/releases/tag/v1.17.0) 已公开，八个附件重新下载后核验 ZIP/SHA256、来源提交、标签、固定内核和运行指纹一致。下载的源码及便携文档合计检查 84 份，零隐私规则命中；首次直接下载速度异常，切换网络路径取得完整文件后所有校验通过，不将中断的部分文件计为有效产物。版本保持 prerelease、latest=false、release_qualified=false。
+[v1.17.0 预发布](https://github.com/downdone/banapig/releases/tag/v1.17.0) 已公开，八个附件重新下载后核验 ZIP/SHA256、来源提交、标签、固定内核和运行指纹一致。下载的源码及便携文档合计检查 84 份，零隐私规则命中；首次直接下载速度异常，切换网络路径取得完整文件后所有校验通过，不将中断的部分文件计为有效产物。版本保持 prerelease、latest=false、release_qualified=false。
 
 发布后的最终文档复核同时修正轻量模式的旧简写：GuiHost 除几何、页面和视图索引外，还保留不持有 QObject 的有界节点视图书签。该说明与源码一致，没有产品行为变更。
 
@@ -3532,7 +3914,7 @@ Windows 10/11 干净部署、真实代理/PAC 与冲突恢复、强杀恢复、�
 
 - 全量 CTest：**116/116 通过**（525.70 s），包含 workspace_pages_ui、overview_traffic_tests、
   traffic_ledger(_store)_tests 与全部 Python 门禁。
-- 便携包：`dist/Mlash-1.23.0-windows-x64-portable.zip`，sha256
+- 便携包：`dist/Banapig-1.23.0-windows-x64-portable.zip`，sha256
   `218cf51f7485299002628a3505062c095438f2791f096c86ee85ce5df3bb1fc9`；smoke exit=0，17 张截图已刷新。
 - 节点/Peer 已是独立页面（容器绑定到真实页）；`view:profiles@tunnel`→TunnelProfiles；总览样本只由真实采样 tick 追加。
 - 剩余已知项：首页不可见时代理采样退到 15s 健康检查 tick；日志"离开即停流"仍无可观测 getter；
@@ -3593,14 +3975,14 @@ Windows 10/11 干净部署、真实代理/PAC 与冲突恢复、强杀恢复、�
 - OperationClaim 对话框级集成用例（Tun/Dns 噪声回执 + busy 拒绝回执，`bd693c8`/`e131c87`）。
 - 增量删行/换序、真实单项重测与 `retesting_` 复位、`setMode/selectMember` 2 参拒绝归属（`ec8c41a`）。
 - 测试解引用棘轮 363→328（补齐 `requireChild` 与 include）。
-- **性能实测**（`MLASH_WINDOW_TIMING`，Release/Windows）：`window_build=1252 ms`，smoke 峰值私有内存 `37.8 MiB`。
+- **性能实测**（`BANAPIG_WINDOW_TIMING`，Release/Windows）：`window_build=1252 ms`，smoke 峰值私有内存 `37.8 MiB`。
 - 全量 CTest：见下节最终结果；便携包同步重建。
 
 
 ### 最终验收（2026-11-30）
 
 - 全量 CTest：**118/118 通过**（529.63 s）。
-- 便携包：dist/Mlash-1.23.0-windows-x64-portable.zip，sha256 $sha；smoke exit=0，17 张截图刷新。
+- 便携包：dist/Banapig-1.23.0-windows-x64-portable.zip，sha256 $sha；smoke exit=0，17 张截图刷新。
 - 性能：window_build 1252 ms，smoke 峰值私有内存 37.8 MiB。
 - 收尾批：总览代理错误源、Drawer token、OperationClaim 集成用例、增量删行/换序、真实重测、2 参拒绝归属、解引用棘轮 328。
 - 已知非阻断：TunnelPeers 占位基线、页级回执中性 tone、MainWindowWorkspaces 单文件行数棘轮、其余旧命令 2 参 Unspecified。
@@ -3610,7 +3992,7 @@ Windows 10/11 干净部署、真实代理/PAC 与冲突恢复、强杀恢复、�
 
 - 全量 CTest：**118/118 通过**（548.28 s）。
 - container_binding：**0 findings / 0 占位基线**（TunnelPeers 已改为真实页面类型）。
-- 便携包：dist/Mlash-1.23.0-windows-x64-portable.zip，sha256 $sha；smoke exit=0，17 张截图刷新。
+- 便携包：dist/Banapig-1.23.0-windows-x64-portable.zip，sha256 $sha；smoke exit=0，17 张截图刷新。
 - 收尾完成：总览代理错误源、Drawer token、回执集成用例、增量删行/换序、真实重测、2 参拒绝归属、解引用棘轮 328、Peers 页面类型。
 - 性能：window_build 1252 ms，smoke 峰值 37.8 MiB。
 
@@ -3629,5 +4011,5 @@ Windows 10/11 干净部署、真实代理/PAC 与冲突恢复、强杀恢复、�
 - 代理工作区侧栏 5 项（运行/代理配置/连接/网站测试/日志），节点信息归入运行页；隧道 4 项（Peer 保留）。
 - 回执 tone 贯通、16 处 scope 绕过修复、抽屉/弹层几何断言、ProxyNodesPage 死代码与 QSS 死选择器清理、启动页下拉移除“节点”。
 - 全量 CTest：118/118 通过（517.87 s）；工作树干净。
-- 便携包：dist/Mlash-1.23.0-windows-x64-portable.zip，sha256 `82dc345dc0652b65ef61221a119386bff200966711590d398cc7e2e110d03cb6`；smoke exit=0，17 张截图刷新。
+- 便携包：dist/Banapig-1.23.0-windows-x64-portable.zip，sha256 `82dc345dc0652b65ef61221a119386bff200966711590d398cc7e2e110d03cb6`；smoke exit=0，17 张截图刷新。
 - 复核遗留：updateConnectionView 拒绝归属仍为 SettingsApply→设置页（连接页发起场景待定）；页 6 回执 3s 清除无计时断言。

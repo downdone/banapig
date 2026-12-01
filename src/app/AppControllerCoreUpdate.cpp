@@ -14,7 +14,7 @@
 #include <QDateTime>
 #include <algorithm>
 
-namespace mlash {
+namespace banapig {
 void AppController::checkOfficialCore(Completion done) {
     if (state_.busy||state_.exiting||state_.readOnly) { done(Result::fail("当前不能检查内核版本")); return; }
     officialCore_.check(std::move(done));

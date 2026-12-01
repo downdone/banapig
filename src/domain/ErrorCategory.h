@@ -3,7 +3,7 @@
 #include <QMetaType>
 #include <QString>
 
-namespace mlash {
+namespace banapig {
 
 // 错误的恢复语义。码值说明"哪里错了"，类别说明"调用方该怎么做"。
 // 新增码值必须同时登记类别与回归断言，否则按未分类处理。
@@ -30,7 +30,7 @@ ErrorCategory categorizeError(const QString& code);
 // 稳定标识：用于日志与测试，不随界面文案变化。
 QString errorCategoryName(ErrorCategory category);
 
-} // namespace mlash
+} // namespace banapig
 
 // 信号参数需要可排队传递；与 OperationId 的处理方式一致。
-Q_DECLARE_METATYPE(mlash::ErrorCategory)
+Q_DECLARE_METATYPE(banapig::ErrorCategory)

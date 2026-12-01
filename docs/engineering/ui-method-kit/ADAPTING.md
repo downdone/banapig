@@ -1,9 +1,9 @@
 # 移植指南（ADAPTING）
 
-这个文件解决什么问题：把套件接到新项目时，明确只需替换哪些变量、每个变量如何确定，避免把 Mlash 的路径、阈值与字体假设整包搬过去。
+这个文件解决什么问题：把套件接到新项目时，明确只需替换哪些变量、每个变量如何确定，避免把 Banapig 的路径、阈值与字体假设整包搬过去。
 
 > 用法：逐节替换并把"新项目取值"填进项目自己的规范文档。**两部分全部有值**才允许启用门禁：UI 域 8 项（§1–§8）+ 非 UI 域 5 项（§9–§13）。
-> 默认值来自 Mlash（Qt 6 Widgets 案例），仅作参考，不是推荐值。
+> 默认值来自 Banapig（Qt 6 Widgets 案例），仅作参考，不是推荐值。
 > 判据正文：UI 细则见 [`../ui-method.md`](../ui-method.md)；七域通用判据见 [`../audit-method.md`](../audit-method.md)。
 
 ## 一、UI 域：8 个移植变量
@@ -16,21 +16,21 @@
 
 ### 2. 扫描目录
 
-- **默认值**：脚本参数 `--root` 默认 `src`；Mlash 实际传 `src/ui`，且必须含 `*.h`（`scripts/check_ui_component_spec.py`）。
+- **默认值**：脚本参数 `--root` 默认 `src`；Banapig 实际传 `src/ui`，且必须含 `*.h`（`scripts/check_ui_component_spec.py`）。
 - **如何确定**：选 UI 层根目录，排除生成代码、第三方与 `build/`；头文件必须在内。
-- **不换会怎样**：漏头文件会让规则形同虚设——Mlash 的 `numeric-icon` 曾只扫 `*.cpp`，改 `rglob` 后立刻报出 `GroupPickerPopup.h:41`（UI 方法 §5）。
+- **不换会怎样**：漏头文件会让规则形同虚设——Banapig 的 `numeric-icon` 曾只扫 `*.cpp`，改 `rglob` 后立刻报出 `GroupPickerPopup.h:41`（UI 方法 §5）。
 
 ### 3. 基线路径
 
-- **默认值**：脚本参数 `--baseline` 默认 `tests/component_spec_baseline.txt`；Mlash 原名 `tests/ui_component_spec_baseline.txt`。
+- **默认值**：脚本参数 `--baseline` 默认 `tests/component_spec_baseline.txt`；Banapig 原名 `tests/ui_component_spec_baseline.txt`。
 - **如何确定**：放在入库的测试目录，CI 只读、刷新需人工执行并写理由；不要放 `build/`。
 - **不换会怎样**：找不到基线会把全部存量当新增（门禁首日全红），或基线被清理导致棘轮静默失效。
 
 ### 4. 门禁注册方式
 
-- **默认值**：CMake `add_test` 两条——`<name>` 与 `<name>_self_test`，并进统一测试脚本与门禁清单；Mlash 注册为 `ui_component_spec` / `ui_component_spec_self_test`（`docs/design/ui-component-specification.md` §9 S4）。
+- **默认值**：CMake `add_test` 两条——`<name>` 与 `<name>_self_test`，并进统一测试脚本与门禁清单；Banapig 注册为 `ui_component_spec` / `ui_component_spec_self_test`（`docs/design/ui-component-specification.md` §9 S4）。
 - **如何确定**：找到项目唯一测试入口，先注册正例再加自检，确认 CI 日志里能看到两者。
-- **不换会怎样**：脚本存在但无人执行；Mlash 的 `ci_smoke.ps1` 因残留 `throw` 恒失败却无人发现，因为没有门禁读取它（`docs/verification-report.md`）。
+- **不换会怎样**：脚本存在但无人执行；Banapig 的 `ci_smoke.ps1` 因残留 `throw` 恒失败却无人发现，因为没有门禁读取它（`docs/verification-report.md`）。
 
 ### 5. 阈值来源
 
@@ -52,7 +52,7 @@
 
 ### 8. 状态矩阵容器清单
 
-- **默认值**：每页/每抽屉/每弹窗一行（Mlash 容器清单以 `scripts/container_taxonomy.py` 的 `SCREEN_ROWS` 为唯一来源；文档不复制计数，UI 方法 §2.4）。
+- **默认值**：每页/每抽屉/每弹窗一行（Banapig 容器清单以 `scripts/container_taxonomy.py` 的 `SCREEN_ROWS` 为唯一来源；文档不复制计数，UI 方法 §2.4）。
 - **如何确定**：枚举可独立寻址、可独立验证的容器；每行必须有 owner 与状态标记选择器。
 - **不换会怎样**：沿用旧项目清单会让覆盖率虚高，新容器从未被覆盖却显示"已达标"。
 
@@ -66,7 +66,7 @@
 
 ### 10. 性能口径与夹具
 
-- **默认值**：`mlash_perf_tests`（offscreen）与 `mlash_perf_gui_tests`（真窗，offscreen 渲染）两套夹具；阈值在 `scripts/release_gate.py`；容差与复测规则见 `docs/design/performance-audit-plan.md` §6.2。
+- **默认值**：`banapig_perf_tests`（offscreen）与 `banapig_perf_gui_tests`（真窗，offscreen 渲染）两套夹具；阈值在 `scripts/release_gate.py`；容差与复测规则见 `docs/design/performance-audit-plan.md` §6.2。
 - **如何确定**：先固定"哪个夹具算什么"，再定阈值；自动与人工边界写死（同文 §一/§七）；探针自身开销上限先测（<0.1 个百分点）。没有真窗能力的项目，必须把真窗项登记为人工未验，不能拿 offscreen 顶替。
 - **不换会怎样**：同一指标两种夹具得出两个数，审计结论随取样方式变化；或者把人工项算进自动棘轮，导致门禁永远无法通过。
 
@@ -74,13 +74,13 @@
 
 - **默认值**：`scripts/measure-architecture.py` + `tests/architecture_matrix.py`（矩阵唯一来源）；基线 `tests/*_baseline.txt`、白名单 `tests/*_allowlist.txt`。
 - **如何确定**：分层目录与允许依赖方向各恰好一处声明；基线放入库测试目录、CI 只读；冻结只在门禁首次上线时做一次，且先剔除假条目。指标要分"债务（只许变好）"与"快照（精确相等）"两类。
-- **不换会怎样**：边界清单与检查器各写各的（Mlash 曾出现矩阵报 20 条越层、旧守卫拦住条数两处记载不一致）；或把正常接线会增长的指标当债务，每逢新功能必红。
+- **不换会怎样**：边界清单与检查器各写各的（Banapig 曾出现矩阵报 20 条越层、旧守卫拦住条数两处记载不一致）；或把正常接线会增长的指标当债务，每逢新功能必红。
 
 ### 12. 证据通道与可得性
 
 - **默认值**：五档——implemented / automated-tested / package-smoke / native-manual / release-qualified（全审计方法 §4）。
 - **如何确定**：逐级问"这一级在这台机器/这条流水线上跑得起来吗"；跑不起来就登记未验并写补证条件（真机、VM、录屏、真实账号），不得用低一级顶替。`release_qualified` 的判据必须是同一二进制 SHA + 规范场景 + 证据时长等可核对条件。
-- **不换会怎样**：报告里"验证通过"没有级别，自动测试被读成可以发布；Mlash 的 U8/U10 就是未验却一度标"达成"，后改为"实现完成 + N 项未验"（`docs/engineering/delivery-principles.md` VP5）。
+- **不换会怎样**：报告里"验证通过"没有级别，自动测试被读成可以发布；Banapig 的 U8/U10 就是未验却一度标"达成"，后改为"实现完成 + N 项未验"（`docs/engineering/delivery-principles.md` VP5）。
 
 ### 13. 安全边界清单
 

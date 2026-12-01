@@ -27,7 +27,7 @@
 #include <QDialog>
 #include <QDialogButtonBox>
 
-namespace mlash {
+namespace banapig {
 namespace {
 class InputSource final : public QObject {
 public:
@@ -91,7 +91,7 @@ private:
     bool keyboard_=false;
 };
 void checkmark(QPainter* painter,const QPointF& center,const QColor& color) {
-    painter->setPen(QPen(color,1.5,Qt::SolidLine,Qt::RoundCap,Qt::RoundJoin));
+    painter->setPen(QPen(color,UiTheme::IconStroke,Qt::SolidLine,Qt::RoundCap,Qt::RoundJoin));
     painter->drawPolyline(QPolygonF{center+QPointF(-4,0),center+QPointF(-1,3),center+QPointF(5,-4)});
 }
 class PopupSurface final : public QObject {
@@ -103,8 +103,8 @@ protected:
         if (widget && event->type()==QEvent::Paint && !qobject_cast<QMenu*>(widget)) {
             QPainter painter(widget); painter.setRenderHint(QPainter::Antialiasing);
             const qreal inset=0.5/widget->devicePixelRatioF();
-            painter.setPen(QPen(QColor(UiTheme::Border),0)); painter.setBrush(QColor(UiTheme::Surface));
-            painter.drawRoundedRect(QRectF(widget->rect()).adjusted(inset,inset,-inset,-inset),8,8);
+            painter.setPen(QPen(QColor(UiTheme::Border),UiTheme::PopupStroke)); painter.setBrush(QColor(UiTheme::Surface));
+            painter.drawRoundedRect(QRectF(widget->rect()).adjusted(inset,inset,-inset,-inset),UiTheme::PopupRadius,UiTheme::PopupRadius);
         }
         if (widget && combo_ && event->type()==QEvent::Show) {
             const QFontMetrics metrics(combo_->font()); int content=120;
@@ -113,7 +113,7 @@ protected:
             widget->resize(qMin(available.width(),qMax(combo_->width(),content)),widget->height());
             widget->move(qBound(available.left(),widget->x(),qMax(available.left(),available.right()-widget->width()+1)),qBound(available.top(),widget->y(),qMax(available.top(),available.bottom()-widget->height()+1)));
         }
-        if (auto* menu=qobject_cast<QMenu*>(widget); menu && event->type()==QEvent::Show && !menu->property("mlashPopupMeasured").toBool()) {
+        if (auto* menu=qobject_cast<QMenu*>(widget); menu && event->type()==QEvent::Show && !menu->property("banapigPopupMeasured").toBool()) {
             auto* screen=QApplication::screenAt(menu->pos()); if (!screen) screen=menu->screen(); const auto available=screen->availableGeometry().adjusted(4,4,-4,-4);
             menu->setMaximumHeight(qMin(720,available.height())); menu->resize(menu->width(),qMin(menu->height(),menu->maximumHeight()));
             menu->move(qBound(available.left(),menu->x(),qMax(available.left(),available.right()-menu->width()+1)),qBound(available.top(),menu->y(),qMax(available.top(),available.bottom()-menu->height()+1)));
@@ -124,11 +124,11 @@ private:
     QPointer<QComboBox> combo_;
 };
 void preparePopup(QWidget* widget,bool menu,QComboBox* combo=nullptr) {
-    if (!widget || widget->windowType()!=Qt::Popup || widget->property("mlashPopup").toBool()) return;
-    widget->setProperty("mlashPopup",true); widget->setWindowFlags(widget->windowFlags()|Qt::FramelessWindowHint|Qt::NoDropShadowWindowHint); widget->setAttribute(Qt::WA_TranslucentBackground);
+    if (!widget || widget->windowType()!=Qt::Popup || widget->property("banapigPopup").toBool()) return;
+    widget->setProperty("banapigPopup",true); widget->setWindowFlags(widget->windowFlags()|Qt::FramelessWindowHint|Qt::NoDropShadowWindowHint); widget->setAttribute(Qt::WA_TranslucentBackground);
     new PopupSurface(widget,combo);
     if (!menu) {
-        widget->setObjectName("mlashComboPopup"); widget->setStyleSheet(QString("QAbstractItemView {background:transparent;border:none;outline:none;color:palette(text);} QScrollBar:vertical {width:8px;background:transparent;} QScrollBar::handle:vertical {background:palette(mid);border-radius:%1px;min-height:24px;} QScrollBar::add-line:vertical,QScrollBar::sub-line:vertical {height:0;}").arg(design::ShadowrocketStyle::radius.small));
+        widget->setObjectName("banapigComboPopup"); widget->setStyleSheet(QString("QAbstractItemView {background:transparent;border:none;outline:none;color:palette(text);} QScrollBar:vertical {width:8px;background:transparent;} QScrollBar::handle:vertical {background:palette(mid);border-radius:%1px;min-height:24px;} QScrollBar::add-line:vertical,QScrollBar::sub-line:vertical {height:0;}").arg(design::ShadowrocketStyle::radius.small));
     }
 }
 class ComboItemDelegate final : public QStyledItemDelegate {
@@ -143,7 +143,7 @@ public:
         const bool current=combo_ && index.row()==combo_->currentIndex();
         const bool highlighted=item.state.testFlag(QStyle::State_Selected) || item.state.testFlag(QStyle::State_MouseOver);
         painter->save(); painter->setRenderHint(QPainter::Antialiasing); painter->setPen(Qt::NoPen);
-        if ((current || highlighted) && enabled) { painter->setBrush(QColor(current?UiTheme::Selection:UiTheme::Hover)); painter->drawRoundedRect(rect,8,8); }
+        if ((current || highlighted) && enabled) { painter->setBrush(QColor(current?UiTheme::Selection:UiTheme::Hover)); painter->drawRoundedRect(rect,UiTheme::ControlRadius,UiTheme::ControlRadius); }
         if (current) checkmark(painter,QPointF(rect.left()+11,rect.center().y()),enabled?QColor(UiTheme::Brand):QColor(UiTheme::Disabled));
         painter->setFont(item.font); painter->setPen(enabled?QColor(UiTheme::Ink):QColor(UiTheme::Disabled));
         const auto textRect=rect.adjusted(26,0,-8,0); painter->drawText(textRect,Qt::AlignVCenter|Qt::AlignLeft,item.fontMetrics.elidedText(item.text,Qt::ElideRight,textRect.width())); painter->restore();
@@ -157,7 +157,7 @@ private:
 };
 class RefinedStyle final : public QProxyStyle {
 public:
-    RefinedStyle():QProxyStyle(QStyleFactory::create("Fusion")) { setObjectName("mlash-refined"); }
+    RefinedStyle():QProxyStyle(QStyleFactory::create("Fusion")) { setObjectName("banapig-refined"); }
     int styleHint(StyleHint hint,const QStyleOption* option=nullptr,const QWidget* widget=nullptr,QStyleHintReturn* result=nullptr) const override {
         if (hint==SH_ComboBox_Popup || hint==SH_ComboBox_PopupFrameStyle) return 0;
         if (hint==SH_Menu_Scrollable) return 1;
@@ -192,15 +192,15 @@ public:
         if (element==PE_IndicatorCheckBox || element==PE_IndicatorItemViewItemCheck) {
             const bool enabled=option->state.testFlag(State_Enabled),checked=option->state.testFlag(State_On),partial=option->state.testFlag(State_NoChange);
             painter->save(); painter->setRenderHint(QPainter::Antialiasing);
-            painter->setPen(QPen(QColor(enabled?(checked||partial?UiTheme::Primary:UiTheme::Secondary):UiTheme::Disabled),1));
+            painter->setPen(QPen(QColor(enabled?(checked||partial?UiTheme::Primary:UiTheme::Secondary):UiTheme::Disabled),UiTheme::BorderStroke));
             painter->setBrush(QColor(checked||partial?(enabled?UiTheme::Primary:UiTheme::Disabled):UiTheme::Surface));
-            painter->drawRoundedRect(QRectF(option->rect).adjusted(.5,.5,-.5,-.5),4,4);
+            painter->drawRoundedRect(QRectF(option->rect).adjusted(.5,.5,-.5,-.5),UiTheme::SmallRadius,UiTheme::SmallRadius);
             if (checked) checkmark(painter,option->rect.center(),QColor(UiTheme::OnPrimary));
-            else if (partial) { painter->setPen(QPen(QColor(UiTheme::OnPrimary),1.5)); painter->drawLine(option->rect.center()+QPoint(-4,0),option->rect.center()+QPoint(4,0)); }
+            else if (partial) { painter->setPen(QPen(QColor(UiTheme::OnPrimary),UiTheme::IconStroke,Qt::SolidLine,Qt::RoundCap,Qt::RoundJoin)); painter->drawLine(option->rect.center()+QPoint(-4,0),option->rect.center()+QPoint(4,0)); }
             painter->restore(); return;
         }
         if (element==PE_PanelMenu || element==PE_FrameMenu) {
-            if (element==PE_PanelMenu) { painter->save(); painter->setRenderHint(QPainter::Antialiasing); const qreal inset=0.5/painter->device()->devicePixelRatioF(); painter->setPen(QPen(QColor(UiTheme::Border),0)); painter->setBrush(QColor(UiTheme::Surface)); painter->drawRoundedRect(QRectF(option->rect).adjusted(inset,inset,-inset,-inset),8,8); painter->restore(); } return;
+            if (element==PE_PanelMenu) { painter->save(); painter->setRenderHint(QPainter::Antialiasing); const qreal inset=0.5/painter->device()->devicePixelRatioF(); painter->setPen(QPen(QColor(UiTheme::Border),UiTheme::PopupStroke)); painter->setBrush(QColor(UiTheme::Surface)); painter->drawRoundedRect(QRectF(option->rect).adjusted(inset,inset,-inset,-inset),UiTheme::PopupRadius,UiTheme::PopupRadius); painter->restore(); } return;
         }
         QProxyStyle::drawPrimitive(element,option,painter,widget);
     }
@@ -210,7 +210,7 @@ public:
         const auto rect=item->rect; painter->save(); painter->setRenderHint(QPainter::Antialiasing);
         if (item->menuItemType==QStyleOptionMenuItem::Separator) { painter->setPen(QColor(UiTheme::Separator)); painter->drawLine(rect.left()+8,rect.center().y(),rect.right()-8,rect.center().y()); painter->restore(); return; }
         const bool enabled=item->state.testFlag(State_Enabled),selected=item->state.testFlag(State_Selected); const auto ink=enabled?QColor(UiTheme::Ink):QColor(UiTheme::Disabled);
-        if ((item->checked || selected) && enabled) { painter->setPen(Qt::NoPen); painter->setBrush(QColor(item->checked?UiTheme::Selection:UiTheme::Hover)); painter->drawRoundedRect(rect.adjusted(1,1,-1,-1),8,8); }
+        if ((item->checked || selected) && enabled) { painter->setPen(Qt::NoPen); painter->setBrush(QColor(item->checked?UiTheme::Selection:UiTheme::Hover)); painter->drawRoundedRect(rect.adjusted(1,1,-1,-1),UiTheme::ControlRadius,UiTheme::ControlRadius); }
         if (item->checked) checkmark(painter,QPointF(rect.left()+10,rect.center().y()),enabled?QColor(UiTheme::Brand):ink);
         int left=rect.left()+23;
         if (item->maxIconWidth>0) { if (!item->icon.isNull()) item->icon.paint(painter,QRect(left,rect.center().y()-9,18,18),Qt::AlignCenter,enabled?QIcon::Normal:QIcon::Disabled); left+=24; }
@@ -218,7 +218,7 @@ public:
         int right=rect.right()-17;
         if (parts.size()>1) { const int width=metrics.horizontalAdvance(parts.last()); painter->setPen(enabled?QColor(UiTheme::Secondary):ink); painter->drawText(QRect(right-width,rect.top(),width,rect.height()),Qt::AlignVCenter|Qt::AlignRight,parts.last()); right-=width+20; }
         painter->setPen(ink); painter->drawText(QRect(left,rect.top(),qMax(0,right-left),rect.height()),Qt::AlignVCenter|Qt::AlignLeft|Qt::TextHideMnemonic,metrics.elidedText(parts.first(),Qt::ElideRight,qMax(0,right-left)));
-        if (item->menuItemType==QStyleOptionMenuItem::SubMenu) { painter->setPen(QPen(enabled?QColor(UiTheme::Secondary):ink,1.2,Qt::SolidLine,Qt::RoundCap,Qt::RoundJoin)); const QPointF center(rect.right()-9,rect.center().y()); painter->drawPolyline(QPolygonF{center+QPointF(-2,-3),center+QPointF(1,0),center+QPointF(-2,3)}); }
+        if (item->menuItemType==QStyleOptionMenuItem::SubMenu) { painter->setPen(QPen(enabled?QColor(UiTheme::Secondary):ink,UiTheme::IconStroke,Qt::SolidLine,Qt::RoundCap,Qt::RoundJoin)); const QPointF center(rect.right()-9,rect.center().y()); painter->drawPolyline(QPolygonF{center+QPointF(-2,-3),center+QPointF(1,0),center+QPointF(-2,3)}); }
         painter->restore();
     }
 };
@@ -229,15 +229,15 @@ void WidgetStyle::install() {
     QApplication::setEffectEnabled(Qt::UI_AnimateCombo,false);
     QApplication::setEffectEnabled(Qt::UI_AnimateMenu,false);
     QApplication::setEffectEnabled(Qt::UI_FadeMenu,false);
-    if (!qApp->property("mlashStyleInstalled").toBool()) {
-    // 诊断开关：量化自定义 QProxyStyle 的构建/polish 成本（MLASH_STAGE_NO_CUSTOM_STYLE=1）。
-    if (qEnvironmentVariableIntValue("MLASH_STAGE_NO_CUSTOM_STYLE") == 0) QApplication::setStyle(new RefinedStyle);
-    new InputSource(qApp); qApp->setProperty("mlashStyleInstalled",true); }
+    if (!qApp->property("banapigStyleInstalled").toBool()) {
+    // 诊断开关：量化自定义 QProxyStyle 的构建/polish 成本（BANAPIG_STAGE_NO_CUSTOM_STYLE=1）。
+    if (qEnvironmentVariableIntValue("BANAPIG_STAGE_NO_CUSTOM_STYLE") == 0) QApplication::setStyle(new RefinedStyle);
+    new InputSource(qApp); qApp->setProperty("banapigStyleInstalled",true); }
     UiTheme::install();
 }
 void WidgetStyle::prepareCombo(QComboBox* combo) {
-    if (combo->property("mlashComboPrepared").toBool()) return;
-    combo->setProperty("mlashComboPrepared",true); combo->setMaxVisibleItems(10);
+    if (combo->property("banapigComboPrepared").toBool()) return;
+    combo->setProperty("banapigComboPrepared",true); combo->setMaxVisibleItems(10);
     // App-wide repolish may be traversing QApplication::allWidgets(). Replacing
     // the view here would delete a widget still present in that traversal.
     auto* view=combo->view();
@@ -262,7 +262,7 @@ void WidgetStyle::popupMenu(QMenu* menu, const QPoint& globalAnchor, bool alignR
     const int above=globalAnchor.y()-wanted.height();
     const int y=below+wanted.height()<=available.bottom()+1 ? below :
         (above>=available.top() ? above : qBound(available.top(),below,available.bottom()-wanted.height()+1));
-    menu->setProperty("mlashPopupMeasured",true);
+    menu->setProperty("banapigPopupMeasured",true);
     menu->popup(QPoint(x,y));
 }
 }

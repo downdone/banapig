@@ -1,17 +1,17 @@
 # 性能与资源实测报告（首次）
 
 日期：2026-11-25。构建：`build/windows-mingw`（Release）。机器：24 逻辑核，Windows 11 26H2。
-测量方式：`tests/PerfHarnessTests.cpp`（新增采样夹具，CTest 名 `perf_harness`，默认跳过；`MLASH_PERF_SECONDS` 显式开启）。
+测量方式：`tests/PerfHarnessTests.cpp`（新增采样夹具，CTest 名 `perf_harness`，默认跳过；`BANAPIG_PERF_SECONDS` 显式开启）。
 复跑命令：
 
 ```powershell
-$env:QT_QPA_PLATFORM="offscreen"; $env:MLASH_PERF_SECONDS="40"; $env:MLASH_PERF_NODES="500"
-$env:MLASH_PERF_OUT="$env:TEMP\perf.json"
-build/windows-mingw/bin/mlash_perf_tests.exe measureIdleFootprint
+$env:QT_QPA_PLATFORM="offscreen"; $env:BANAPIG_PERF_SECONDS="40"; $env:BANAPIG_PERF_NODES="500"
+$env:BANAPIG_PERF_OUT="$env:TEMP\perf.json"
+build/windows-mingw/bin/banapig_perf_tests.exe measureIdleFootprint
 ```
 
-对照基线（仅采样循环）：加 `MLASH_PERF_NOCONTROLLER=1`。
-API 成本对比：`MLASH_PERF_METRICS_CALLS=10 mlash_perf_tests.exe benchProcessMetrics`。
+对照基线（仅采样循环）：加 `BANAPIG_PERF_NOCONTROLLER=1`。
+API 成本对比：`BANAPIG_PERF_METRICS_CALLS=10 banapig_perf_tests.exe benchProcessMetrics`。
 
 ## 一、实测数据
 
@@ -39,7 +39,7 @@ API 成本对比：`MLASH_PERF_METRICS_CALLS=10 mlash_perf_tests.exe benchProces
 
 ## 一之二、GUI 场景实测（补上 headless 测不到的另一半）
 
-`tests/PerfGuiTests.cpp`（CTest 名 `perf_gui`，`MLASH_PERF_GUI_SECONDS` 开启），真实 `QApplication + MainWindow`，offscreen 渲染。
+`tests/PerfGuiTests.cpp`（CTest 名 `perf_gui`，`BANAPIG_PERF_GUI_SECONDS` 开启），真实 `QApplication + MainWindow`，offscreen 渲染。
 
 | 场景 | 空闲 CPU(单核) | 峰值 CPU | 私有字节 | 工作集 | 句柄 | 线程 | 建窗 | 首帧 |
 |---|---|---|---|---|---|---|---|---|
@@ -188,7 +188,7 @@ Qt 为每个字体请求（族匹配、回退匹配、不同 QFont 实例）创�
 | **打包产物（原生平台，冒烟期）私有峰值** | 174.8 MiB | **50.6 MiB** | −124.2 |
 | 打包产物稳态私有 | 171.4 MiB | **43.2 MiB** | −128.2 |
 | 打包产物工作集 | 162.3 MiB | **75.8 MiB** | −86.5 |
-| `Mlash.exe` 体积 | ~18 MB | **8.2 MB** | −10 MB（不再内嵌字体） |
+| `Banapig.exe` 体积 | ~18 MB | **8.2 MB** | −10 MB（不再内嵌字体） |
 
 ### 修复后的逐页成本（同一夹具，500 节点）
 
@@ -256,7 +256,7 @@ Qt 为每个字体请求（族匹配、回退匹配、不同 QFont 实例）创�
 | 全局线程池上限 | `QThreadPool::globalInstance()->setMaxThreadCount(2)`（`main.cpp:70`） | 有界，好 |
 | 退出等待 | `waitForDone()`（`main.cpp:107`） | 有收尾 |
 | 运行期线程数 | 12–13（应用 +10/11） | 与 26 个 timer、12 个采样器相符 |
-| 服务进程 | `MlashTun` 独立服务；内核独立进程 | 进程隔离，符合"减少实例"目标 |
+| 服务进程 | `BanapigTun` 独立服务；内核独立进程 | 进程隔离，符合"减少实例"目标 |
 
 ### 3.2 任务管理
 
@@ -288,7 +288,7 @@ Qt 为每个字体请求（族匹配、回退匹配、不同 QFont 实例）创�
 ## 四、结论与后续
 
 **已达成**：
-- 得到首个可复现的实测基线（表一），可随时重跑：`MLASH_PERF_SECONDS=40 MLASH_PERF_NODES=500 MLASH_PERF_OUT=out.json mlash_perf_tests.exe`
+- 得到首个可复现的实测基线（表一），可随时重跑：`BANAPIG_PERF_SECONDS=40 BANAPIG_PERF_NODES=500 BANAPIG_PERF_OUT=out.json banapig_perf_tests.exe`
 - 修掉一个真实且严重的性能缺陷（`processMetrics` 56.6 ms/次），并把采样开销降低 86 倍
 
 **未解决 / 后续项**：

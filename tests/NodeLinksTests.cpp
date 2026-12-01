@@ -37,7 +37,7 @@
 #include "profile/WebDavClient.h"
 #include "profile/SubscriptionDownloader.h"
 
-using namespace mlash;
+using namespace banapig;
 namespace {
 const QString uuid="11111111-1111-4111-8111-111111111111";
 QString ss(const QString& name="香港") { return "ss://"+QString::fromLatin1(QByteArray("aes-128-gcm:PRIVATE_SECRET").toBase64(QByteArray::Base64UrlEncoding|QByteArray::OmitTrailingEquals))+"@127.0.0.1:19001#"+QString::fromLatin1(QUrl::toPercentEncoding(name)); }
@@ -45,7 +45,7 @@ QString samples() {
     const QJsonObject vmess{{"v","2"},{"ps","VMess"},{"add","127.0.0.1"},{"port","19002"},{"id",uuid},{"aid","0"},{"scy","auto"},{"net","ws"},{"type","none"},{"host","example.com"},{"path","/path?ed=2048"},{"tls","tls"},{"sni","example.com"}};
     return QStringList{ss(),"vmess://"+QString::fromLatin1(QJsonDocument(vmess).toJson(QJsonDocument::Compact).toBase64()),"vless://"+uuid+"@127.0.0.1:19003?security=tls&type=grpc&serviceName=test&sni=example.com#VLESS","trojan://PRIVATE_SECRET@127.0.0.1:19004?sni=example.com#Trojan","hy2://PRIVATE_SECRET@127.0.0.1:19005?sni=example.com&obfs=salamander&obfs-password=OBFS_SECRET#HY2","tuic://"+uuid+":PRIVATE_SECRET@127.0.0.1:19006?congestion_control=bbr&udp_relay_mode=native&sni=example.com#TUIC","anytls://PRIVATE_SECRET@127.0.0.1:19007?sni=example.com#AnyTLS","https://user:PRIVATE_SECRET@127.0.0.1:19008#HTTP","socks5://user:PRIVATE_SECRET@[::1]:19009#SOCKS"}.join('\n');
 }
-void saveSettings(const QString& root) { auto platform=createPlatformServices(); ProfileStore store(root,platform); Settings settings; settings.startCore=false; settings.corePath=QString(MLASH_SOURCE_DIR)+"/cores/mihomo.exe"; settings.mixedPort=isolatedListenerPort(); if (!store.save(settings,{}).ok) qFatal("fixture settings failed"); }
+void saveSettings(const QString& root) { auto platform=createPlatformServices(); ProfileStore store(root,platform); Settings settings; settings.startCore=false; settings.corePath=QString(BANAPIG_SOURCE_DIR)+"/cores/mihomo.exe"; settings.mixedPort=isolatedListenerPort(); if (!store.save(settings,{}).ok) qFatal("fixture settings failed"); }
 }
 class NodeLinksTests final : public QObject {
     Q_OBJECT
@@ -86,12 +86,12 @@ private slots:
     }
     void clipboardFailureRetainsDialogAndNodePreviewNeverImports() {
         QTemporaryDir root; saveSettings(root.path()); AppController controller(root.path(),true); QSignalSpy init(&controller,&AppController::initialized),finished(&controller,&AppController::operationFinished); controller.initialize(); QTRY_COMPARE(init.size(),1); MainWindow window(&controller); window.show(); window.setPage(1);
-        auto* input=window.findChild<QLineEdit*>("proxyProfileImportInput"); input->setText(root.path()+"/missing.yaml"); mlash::test::requireChild<QPushButton>(&window,"importSubscription")->click(); QPointer<ImportDialog> dialog=window.findChild<ImportDialog*>(); QVERIFY(dialog); dialog->findChild<QLineEdit*>("subscriptionName")->setText("Keep draft"); dialog->findChild<QPushButton*>("importSubmit")->click(); QTRY_COMPARE(finished.size(),1); QVERIFY(!finished.last()[0].toBool()); QVERIFY(dialog); QVERIFY(dialog->isVisible()); QCOMPARE(dialog->profileName(),QString("Keep draft")); QVERIFY(dialog->findChild<QPushButton*>("importSubmit")->isEnabled());
+        auto* input=window.findChild<QLineEdit*>("proxyProfileImportInput"); input->setText(root.path()+"/missing.yaml"); banapig::test::requireChild<QPushButton>(&window,"importSubscription")->click(); QPointer<ImportDialog> dialog=window.findChild<ImportDialog*>(); QVERIFY(dialog); dialog->findChild<QLineEdit*>("subscriptionName")->setText("Keep draft"); dialog->findChild<QPushButton*>("importSubmit")->click(); QTRY_COMPARE(finished.size(),1); QVERIFY(!finished.last()[0].toBool()); QVERIFY(dialog); QVERIFY(dialog->isVisible()); QCOMPARE(dialog->profileName(),QString("Keep draft")); QVERIFY(dialog->findChild<QPushButton*>("importSubmit")->isEnabled());
         QTimer::singleShot(0,[] { auto* box=qobject_cast<QMessageBox*>(QApplication::activeModalWidget()); if (box) box->button(QMessageBox::No)->click(); }); dialog->reject(); QVERIFY(dialog&&dialog->isVisible()); QCOMPARE(dialog->profileName(),QString("Keep draft"));
         QTimer::singleShot(0,[] { auto* box=qobject_cast<QMessageBox*>(QApplication::activeModalWidget()); if (box) box->button(QMessageBox::Yes)->click(); }); dialog->reject(); QTRY_VERIFY(dialog.isNull());
         QMimeData mime; mime.setUrls({QUrl::fromLocalFile(root.path()+"/also-missing.yaml")}); QDragEnterEvent enter(QPoint(20,20),Qt::CopyAction,&mime,Qt::LeftButton,Qt::NoModifier); QApplication::sendEvent(&window,&enter); QVERIFY(enter.isAccepted()); QDropEvent drop(QPointF(20,20),Qt::CopyAction,&mime,Qt::LeftButton,Qt::NoModifier); QApplication::sendEvent(&window,&drop); QVERIFY(!window.findChild<ImportDialog*>()); QVERIFY(input->text().endsWith("also-missing.yaml")); QTest::keyClick(input,Qt::Key_Return); QTRY_COMPARE(finished.size(),2); QVERIFY(!finished.last()[0].toBool()); QVERIFY(input->text().endsWith("also-missing.yaml"));
-        input->setText(ss()); mlash::test::requireChild<QPushButton>(&window,"importSubscription")->click(); dialog=window.findChild<ImportDialog*>(); QVERIFY(dialog); QVERIFY(dialog->isNodeLinks()); auto* editor=dialog->findChild<NodeLinksEditor*>(); QVERIFY(editor); QVERIFY(!dialog->findChild<QPushButton*>("importSubmit")->isEnabled()); editor->findChild<QPushButton*>("checkNodeLinks")->click(); QTRY_VERIFY(editor->ready()); QCOMPARE(editor->findChild<QTableWidget*>("nodeLinksPreview")->rowCount(),1); QVERIFY(controller.profiles().isEmpty()); QVERIFY(!controller.state().busy); QVERIFY(dialog->findChild<QPushButton*>("importSubmit")->isEnabled());
-        const auto output=qEnvironmentVariable("MLASH_UI_SCREENSHOTS"); if (!output.isEmpty()) { QDir().mkpath(output); dialog->resize(500,420); QCoreApplication::processEvents(); QVERIFY(dialog->size().width()<=500); QVERIFY(dialog->grab().save(output+"/node-link-import.png")); }
+        input->setText(ss()); banapig::test::requireChild<QPushButton>(&window,"importSubscription")->click(); dialog=window.findChild<ImportDialog*>(); QVERIFY(dialog); QVERIFY(dialog->isNodeLinks()); auto* editor=dialog->findChild<NodeLinksEditor*>(); QVERIFY(editor); QVERIFY(!dialog->findChild<QPushButton*>("importSubmit")->isEnabled()); editor->findChild<QPushButton*>("checkNodeLinks")->click(); QTRY_VERIFY(editor->ready()); QCOMPARE(editor->findChild<QTableWidget*>("nodeLinksPreview")->rowCount(),1); QVERIFY(controller.profiles().isEmpty()); QVERIFY(!controller.state().busy); QVERIFY(dialog->findChild<QPushButton*>("importSubmit")->isEnabled());
+        const auto output=qEnvironmentVariable("BANAPIG_UI_SCREENSHOTS"); if (!output.isEmpty()) { QDir().mkpath(output); dialog->resize(500,420); QCoreApplication::processEvents(); QVERIFY(dialog->size().width()<=500); QVERIFY(dialog->grab().save(output+"/node-link-import.png")); }
         editor->setText(ss()+"?invalid=PRIVATE_SECRET"); QVERIFY(!editor->ready()); QVERIFY(!dialog->findChild<QPushButton*>("importSubmit")->isEnabled());
         QTimer::singleShot(0,[] { auto* box=qobject_cast<QMessageBox*>(QApplication::activeModalWidget()); if (box) box->button(QMessageBox::Yes)->click(); }); dialog->reject(); QTRY_VERIFY(dialog.isNull()); QCOMPARE(finished.size(),2);
     }
@@ -104,7 +104,7 @@ private slots:
     }
     void importLayoutAndDraftFitWithoutClipboardAccess() {
         QTemporaryDir root; saveSettings(root.path()); AppController controller(root.path(),true); QSignalSpy init(&controller,&AppController::initialized); controller.initialize(); QTRY_COMPARE(init.size(),1);
-        const auto output=qEnvironmentVariable("MLASH_UI_SCREENSHOTS"); if (!output.isEmpty()) QDir().mkpath(output);
+        const auto output=qEnvironmentVariable("BANAPIG_UI_SCREENSHOTS"); if (!output.isEmpty()) QDir().mkpath(output);
         for (const int scale:{100,120}) {
             UiTheme::setPreferences("light",scale); ImportDialog dialog; dialog.bindController(&controller); dialog.resize(500,420); dialog.show(); QCoreApplication::processEvents();
             auto* submit=dialog.findChild<QPushButton*>("importSubmit"); auto* hint=dialog.findChild<QLabel*>("importHint"); const auto position=submit->mapTo(&dialog,QPoint()); const auto feedback=hint->mapTo(&dialog,QPoint());

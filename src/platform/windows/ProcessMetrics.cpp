@@ -3,7 +3,7 @@
 #include <psapi.h>
 #include <tlhelp32.h>
 #include <QSysInfo>
-namespace mlash {
+namespace banapig {
 Result processMemory(qint64 pid) {
     HANDLE process=OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION,FALSE,DWORD(pid));
     if (!process) return Result::fail("无法读取内核内存");

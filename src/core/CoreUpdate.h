@@ -2,7 +2,7 @@
 #include "profile/ProfileStore.h"
 #include "MihomoClient.h"
 #include <QProcess>
-namespace mlash {
+namespace banapig {
 class CoreUpdate {
 public:
     static Result stage(ProfileStore& store,const QString& source);

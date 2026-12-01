@@ -6,11 +6,11 @@
 // tests: ui_components
 // spec: docs/design/ui-improvement-program.md
 
-namespace mlash {
+namespace banapig {
 
 class AppController;
 
 // 隧道正在运行、待清理或正在连接，都意味着它占着系统资源。
 bool tunnelHoldsResources(const AppController& controller);
 
-} // namespace mlash
+} // namespace banapig

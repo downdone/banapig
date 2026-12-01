@@ -29,7 +29,7 @@
 #include <QRegularExpression>
 #include <QNetworkReply>
 
-namespace mlash {
+namespace banapig {
 void AppController::handleCrash(const QString& error) {
     if (state_.exiting) return;
     state_.ready = false; proxies_ = {}; emit proxiesChanged();

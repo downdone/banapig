@@ -16,17 +16,17 @@
 | 资格模式看门狗 45 秒 | line:src/diagnostics/QualificationRun.cpp:58 | 45000 |
 | 默认平台不支持 TUN 服务 | line:src/platform/PlatformServices.h:31 | tunServiceInfo |
 | processMetrics 用 QUERY_INFORMATION 取句柄 | line:src/platform/windows/ProcessMetrics.cpp:15 | PROCESS_QUERY_INFORMATION |
-| 托盘交互阈值 ≤ 100 ms | line:scripts/release_gate.py:85 | > 100 |
-| 客户端私有内存上限 55 MiB | line:scripts/release_gate.py:57 | > 55 |
-| 托盘空闲 CPU 上限 0.5% | line:scripts/release_gate.py:57 | .5 |
-| 内核就绪上限 5000 ms | line:scripts/release_gate.py:57 | 5000 |
+| 托盘交互阈值 ≤ 100 ms | line:scripts/release_gate.py:224 | > 100 |
+| 客户端私有内存上限 55 MiB | line:scripts/release_gate.py:184 | > 55 |
+| 托盘空闲 CPU 上限 0.5% | line:scripts/release_gate.py:184 | .5 |
+| 内核就绪上限 5000 ms | line:scripts/release_gate.py:184 | 5000 |
 | CPU 百分比按逻辑核数归一 | line:scripts/qualification_summary.py:71 | logical |
 | 十分钟证据门槛 ≥600 秒 | line:scripts/qualification_summary.py:75 | >= 600 |
 | 增长判据含"首末四分位差 ≤8 MiB" | line:scripts/qualification_summary.py:79 | last_vs_first_quarter_mib |
 | 源码中没有 frameSwapped 信号 | grep:src:frameSwapped | 0 |
 | 源码中没有显式 timeBeginPeriod | grep:src:timeBeginPeriod | 0 |
-| 现有 CLI 是 --qualification-seconds | line:src/main.cpp:56 | qualification-seconds |
-| 资格运行要求 data-dir 与报告路径 | line:src/main.cpp:63 | qualification-report |
+| 现有 CLI 是 --qualification-seconds | line:src/main.cpp:57 | qualification-seconds |
+| 资格运行要求 data-dir 与报告路径 | line:src/main.cpp:64 | qualification-report |
 
 ## 一、组织方式
 
@@ -64,7 +64,7 @@ git status --porcelain | measure    # 必须为 0
 |---|---|---|
 | 全量回归 | `ctest`（由执行人跑，评审者读 `LastTest.log`） | 0 failed；记录"登记 N 条 / 执行 M 条 / 禁用 K 条"三个数 |
 | 门禁 | 逐个跑 18 条 | 全部 exit 0 |
-| 冒烟 | `Mlash.exe --smoke-test --screenshots-dir <tmp>` | exit 0；`page-routes.json` 条数 = `scripts/smoke-units.json` |
+| 冒烟 | `Banapig.exe --smoke-test --screenshots-dir <tmp>` | exit 0；`page-routes.json` 条数 = `scripts/smoke-units.json` |
 | 出包冒烟 | `scripts/package.ps1` → `scripts/ci_smoke.ps1` | exit 0；`runtime.json` `tls_available=true`；产物文件数一致 |
 
 **通过标准**：四项全部满足，且数字之间自洽（例如报告写"96 执行"就必须与 ctest 输出一致）。

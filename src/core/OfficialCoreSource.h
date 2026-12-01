@@ -2,7 +2,7 @@
 #include "profile/SubscriptionDownloader.h"
 #include <memory>
 
-namespace mlash {
+namespace banapig {
 class OfficialCoreSource final : public QObject {
     Q_OBJECT
 public:

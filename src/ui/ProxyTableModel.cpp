@@ -6,7 +6,7 @@
 #include <QColor>
 #include <QGuiApplication>
 
-namespace mlash {
+namespace banapig {
 int ProxyTableModel::rowCount(const QModelIndex& parent) const { return parent.isValid() ? 0 : names_.size(); }
 int ProxyTableModel::columnCount(const QModelIndex& parent) const { return parent.isValid() ? 0 : 4; }
 QVariant ProxyTableModel::headerData(int section, Qt::Orientation orientation, int role) const {

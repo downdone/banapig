@@ -50,7 +50,7 @@
 #include "platform/GlobalHotkeys.h"
 #include "profile/WebDavClient.h"
 #include "profile/SubscriptionDownloader.h"
-using namespace mlash;
+using namespace banapig;
 class WorkspacePlatform final:public PlatformServices {
 public:
     Result readProxy() override { return {true,{},{{"flags",1},{"server",""},{"bypass",""},{"pac",""}}}; }
@@ -68,7 +68,7 @@ public:
 class FlatWorkspaceTests final:public QObject {
     Q_OBJECT
     static void answer(QMessageBox::StandardButton button) { QTimer::singleShot(0,[button] { if (auto* box=qobject_cast<QMessageBox*>(QApplication::activeModalWidget())) box->button(button)->click(); }); }
-    static void snapshot(QWidget* widget,const QString& name) { const auto out=qEnvironmentVariable("MLASH_UI_SCREENSHOTS"); if (!out.isEmpty()) { QDir().mkpath(out); QVERIFY(widget->grab().save(out+"/u12-"+name+".png")); } }
+    static void snapshot(QWidget* widget,const QString& name) { const auto out=qEnvironmentVariable("BANAPIG_UI_SCREENSHOTS"); if (!out.isEmpty()) { QDir().mkpath(out); QVERIFY(widget->grab().save(out+"/u12-"+name+".png")); } }
 private slots:
     void cleanup() { UiTheme::setPreferences("system",100); }
     void diagnosticWorkspaceDestructionClearsSnapshots() {
@@ -117,7 +117,7 @@ private slots:
         QVERIFY(DialogDraftGuard::hasDrafts(import)); answer(QMessageBox::No); import->reject(); QVERIFY(import->isVisible());
         answer(QMessageBox::Yes); import->reject(); QCoreApplication::sendPostedEvents(nullptr,QEvent::DeferredDelete);
         window.setPage(7);
-        QVERIFY(!mlash::test::requireChild<QToolButton>(&window,"websiteResultDetails")->isVisible());
+        QVERIFY(!banapig::test::requireChild<QToolButton>(&window,"websiteResultDetails")->isVisible());
         const_cast<AppState&>(controller.state()).activeProfile="layout-fixture";
         emit controller.stateChanged();
         auto* info=window.findChild<QToolButton*>("websiteResultDetails"); QVERIFY(info&&info->isVisible()); info->click();
@@ -128,7 +128,7 @@ private slots:
     void embeddedTasksFitNarrowWindowsAndTextScales() {
         QTemporaryDir root; auto platform=std::make_shared<WorkspacePlatform>(); AppController controller(root.path(),true,nullptr,platform);
         QSignalSpy initialized(&controller,&AppController::initialized); controller.initialize(); QTRY_COMPARE(initialized.size(),1);
-        MainWindow window(&controller); window.show(); window.setPage(6); mlash::test::requireChild<QPushButton>(&window,"settingsCoreRow")->click();
+        MainWindow window(&controller); window.show(); window.setPage(6); banapig::test::requireChild<QPushButton>(&window,"settingsCoreRow")->click();
         auto* update=window.findChild<QPushButton*>("manageCoreUpdate"); QVERIFY(update&&update->isVisible()); update->click();
         for (const auto& theme:{QString("light"),QString("dark")}) for (int scale:{100,120}) {
             UiTheme::setPreferences(theme,scale);
@@ -167,7 +167,7 @@ private slots:
         QTemporaryDir root; auto platform=std::make_shared<WorkspacePlatform>(); AppController controller(root.path(),true,nullptr,platform);
         QSignalSpy initialized(&controller,&AppController::initialized); controller.initialize(); QTRY_COMPARE(initialized.size(),1);
         MainWindow window(&controller); window.show(); window.setPage(6);
-        mlash::test::requireChild<QPushButton>(&window,"settingsCoreRow")->click();
+        banapig::test::requireChild<QPushButton>(&window,"settingsCoreRow")->click();
         auto* update=window.findChild<QPushButton*>("manageCoreUpdate"); QVERIFY(update&&update->isVisible()); update->click();
         auto* core=window.findChild<CoreUpdateDialog*>(); QVERIFY(core&&core->isVisible()); QVERIFY(!core->isWindow());
         auto* workspace=window.findChild<TaskWorkspace*>(); QVERIFY(workspace); snapshot(&window,"core");
@@ -176,7 +176,7 @@ private slots:
         QCOMPARE(window.findChildren<CoreUpdateDialog*>().size(),1); QCOMPARE(path->text(),QString("not-a-real-core"));
         for (auto* back:window.findChildren<QPushButton*>("taskBack")) if (back->isVisible()) { back->click(); break; } QVERIFY(DialogDraftGuard::hasDrafts(&window));
         answer(QMessageBox::No); QVERIFY(!window.confirmDiscardEdits());
-        mlash::test::requireChild<QPushButton>(&window,"settingsBypassRow")->click(); auto* bypass=window.findChild<ProxyBypassDialog*>(); QVERIFY(bypass&&!bypass->isWindow());
+        banapig::test::requireChild<QPushButton>(&window,"settingsBypassRow")->click(); auto* bypass=window.findChild<ProxyBypassDialog*>(); QVERIFY(bypass&&!bypass->isWindow());
         auto* editor=bypass->findChild<QPlainTextEdit*>("proxyBypassEditor"); editor->setPlainText(QString(5000,'x'));
         auto* save=bypass->findChild<QPushButton*>("saveProxyBypass"); QVERIFY(save->isEnabled()); save->click();
         QTRY_VERIFY(!bypass->findChild<QLabel*>("proxyBypassHint")->text().contains("系统代理已开启"));
@@ -194,13 +194,13 @@ private slots:
         QCOMPARE(nav->currentRow(),-1);
         const_cast<AppState&>(controller.state()).autoStartConflict=true;
         emit controller.stateChanged();
-        mlash::test::requireChild<QToolButton>(&window,"sidebarSettings")->click();
+        banapig::test::requireChild<QToolButton>(&window,"sidebarSettings")->click();
         auto* search=window.findChild<QLineEdit*>("settingsSearch");
         auto* startupHint=window.findChild<QLabel*>("startupLocationHint");
         QVERIFY(search->isVisible());
         QVERIFY(startupHint->isVisible());
         QCOMPARE(nav->currentRow(),-1);
-        mlash::test::requireChild<QPushButton>(&window,"settingsToolsRow")->click();
+        banapig::test::requireChild<QPushButton>(&window,"settingsToolsRow")->click();
         QVERIFY(!search->isVisible());
         QVERIFY(!startupHint->isVisible());
         auto settingRow=[&window](const QString& name) -> QWidget* {
@@ -222,7 +222,7 @@ private slots:
         QVERIFY(settingRow("代理环境变量")->isVisible());
         QVERIFY(!settingRow("日志目录")->isVisible());
         back->click();
-        mlash::test::requireChild<QPushButton>(&window,"settingsBackupRow")->click();
+        banapig::test::requireChild<QPushButton>(&window,"settingsBackupRow")->click();
         auto backups=window.findChildren<BackupDialog*>(); QCOMPARE(backups.size(),1); QVERIFY(!backups.first()->isWindow());
         workspace=nullptr; for (auto* candidate:window.findChildren<TaskWorkspace*>()) if (candidate->isVisible()) workspace=candidate; QVERIFY(workspace);
         auto* tabs=workspace->findChild<QTabBar*>("taskTabs"); int restore=-1; for (int i=0;i<tabs->count();++i) if (tabs->tabText(i)=="恢复备份") restore=i; QVERIFY(restore>=0);
@@ -264,27 +264,27 @@ private slots:
         // 旧的双入口（关于窗 + 独立更新窗）删除，只保留一个目录入口。
         QVERIFY(!window.findChild<QPushButton*>("settingsAboutRow"));
         QVERIFY(!window.findChild<QPushButton*>("settingsAppUpdateRow"));
-        auto* entry=mlash::test::requireChild<QPushButton>(&window,"settingsUpdateRow");
+        auto* entry=banapig::test::requireChild<QPushButton>(&window,"settingsUpdateRow");
         QCOMPARE(window.findChildren<QPushButton*>("settingsUpdateRow").size(),1);
         entry->click(); QCoreApplication::processEvents();
-        auto* stack=mlash::test::requireChild<QStackedWidget>(&window,"settingsTaskStack");
+        auto* stack=banapig::test::requireChild<QStackedWidget>(&window,"settingsTaskStack");
         QCOMPARE(stack->currentWidget()->objectName(),QString("settingsUpdatePage"));
         auto* page=stack->currentWidget();
-        auto* about=mlash::test::requireChild<QWidget>(&window,"aboutTask");
+        auto* about=banapig::test::requireChild<QWidget>(&window,"aboutTask");
         QVERIFY(about->isVisible()); QVERIFY(page->isAncestorOf(about));
-        auto* version=mlash::test::requireChild<QLabel>(&window,"aboutVersion");
-        QVERIFY(version->isVisible()); QVERIFY(version->text().contains(QStringLiteral(MLASH_VERSION)));
+        auto* version=banapig::test::requireChild<QLabel>(&window,"aboutVersion");
+        QVERIFY(version->isVisible()); QVERIFY(version->text().contains(QStringLiteral(BANAPIG_VERSION)));
         // 更新面板并入同一任务：不是独立窗口，也不再重复版本行。
-        auto* panel=mlash::test::requireChild<QWidget>(&window,"appUpdateDialog");
+        auto* panel=banapig::test::requireChild<QWidget>(&window,"appUpdateDialog");
         QVERIFY(panel->isVisible()); QVERIFY(!panel->isWindow()); QVERIFY(page->isAncestorOf(panel));
         bool hasCheck=false; for (auto* button:panel->findChildren<QPushButton*>()) if (button->text()==QString("检查更新")) hasCheck=true;
         QVERIFY2(hasCheck,"更新任务里必须有检查更新入口");
-        int panelVersions=0; for (auto* label:panel->findChildren<QLabel*>()) if (label->text().contains(QStringLiteral(MLASH_VERSION))) ++panelVersions;
+        int panelVersions=0; for (auto* label:panel->findChildren<QLabel*>()) if (label->text().contains(QStringLiteral(BANAPIG_VERSION))) ++panelVersions;
         QCOMPARE(panelVersions,0);
-        int taskVersions=0; for (auto* label:page->findChildren<QLabel*>()) if (label->text().contains(QStringLiteral(MLASH_VERSION))) ++taskVersions;
+        int taskVersions=0; for (auto* label:page->findChildren<QLabel*>()) if (label->text().contains(QStringLiteral(BANAPIG_VERSION))) ++taskVersions;
         QCOMPARE(taskVersions,1);
         // 仍留在设置页内：没有另开任务工作区或独立工具窗。
-        auto* host=mlash::test::requireChild<QStackedWidget>(&window,"contentHost");
+        auto* host=banapig::test::requireChild<QStackedWidget>(&window,"contentHost");
         QCOMPARE(host->currentIndex(),0);
         QSignalSpy exited(&controller,&AppController::exitReady); controller.requestExit(); QTRY_COMPARE(exited.size(),1);
     }
@@ -294,8 +294,8 @@ private slots:
         QSignalSpy initialized(&controller,&AppController::initialized); controller.initialize(); QTRY_COMPARE(initialized.size(),1);
         MainWindow window(&controller); window.resize(940,700); window.show(); window.setPage(6); QCoreApplication::processEvents();
         // 合并后的更新任务懒创建：先打开一次，让它的两行也进入登记检查。
-        mlash::test::requireChild<QPushButton>(&window,"settingsUpdateRow")->click(); QCoreApplication::processEvents();
-        mlash::test::requireChild<QPushButton>(&window,"settingsBack")->click(); QCoreApplication::processEvents();
+        banapig::test::requireChild<QPushButton>(&window,"settingsUpdateRow")->click(); QCoreApplication::processEvents();
+        banapig::test::requireChild<QPushButton>(&window,"settingsBack")->click(); QCoreApplication::processEvents();
         QSet<QString> fields, searchOnly;
         for (const auto& task:SettingsCatalog::tasks()) for (const auto& field:task.fields) fields.insert(field);
         for (const auto& row:SettingsCatalog::searchOnlyRows()) searchOnly.insert(row.name);
@@ -317,18 +317,18 @@ private slots:
             QVERIFY2(!action->accessibleDescription().isEmpty(),qPrintable(action->accessibleName()));
         }
         QVERIFY2(directoryRows>=15,qPrintable(QStringLiteral("目录行只剩 %1 行").arg(directoryRows)));
-        auto* update=mlash::test::requireChild<QPushButton>(&window,"settingsUpdateRow");
-        QVERIFY2(update->accessibleDescription().contains(QStringLiteral(MLASH_VERSION)),qPrintable(update->accessibleDescription()));
-        auto* startup=mlash::test::requireChild<QPushButton>(&window,"settingsStartupRow");
+        auto* update=banapig::test::requireChild<QPushButton>(&window,"settingsUpdateRow");
+        QVERIFY2(update->accessibleDescription().contains(QStringLiteral(BANAPIG_VERSION)),qPrintable(update->accessibleDescription()));
+        auto* startup=banapig::test::requireChild<QPushButton>(&window,"settingsStartupRow");
         QVERIFY2(startup->accessibleDescription().startsWith(QStringLiteral("启动页：")),qPrintable(startup->accessibleDescription()));
-        auto* hotkeys=mlash::test::requireChild<QPushButton>(&window,"settingsHotkeysRow");
+        auto* hotkeys=banapig::test::requireChild<QPushButton>(&window,"settingsHotkeysRow");
         QVERIFY(!hotkeys->accessibleDescription().isEmpty());
-        auto* backup=mlash::test::requireChild<QPushButton>(&window,"settingsBackupRow");
+        auto* backup=banapig::test::requireChild<QPushButton>(&window,"settingsBackupRow");
         QVERIFY2(backup->accessibleDescription().contains(QStringLiteral("备份")),qPrintable(backup->accessibleDescription()));
         // 搜索专用的四个备份行仍能到达各自的备份任务页（不是死入口）。
         for (const auto& entry:SettingsCatalog::searchOnlyRows()) {
             window.setPage(6); QCoreApplication::processEvents();
-            auto* search=mlash::test::requireChild<QLineEdit>(&window,"settingsSearch");
+            auto* search=banapig::test::requireChild<QLineEdit>(&window,"settingsSearch");
             search->clear(); search->setText(entry.name); QTest::keyClick(search,Qt::Key_Return); QCoreApplication::processEvents();
             TaskWorkspace* workspace=nullptr;
             for (auto* candidate:window.findChildren<TaskWorkspace*>()) if (candidate->isVisible()) workspace=candidate;
@@ -420,13 +420,13 @@ private slots:
             UiTheme::setPreferences("dark",scale);
             window.resize(840,560);
             window.navigate(peerRoute); QCoreApplication::processEvents(); QTest::qWait(30);
-            auto* page=mlash::test::requireChild<QWidget>(&window,"tunnelPeersPage");
+            auto* page=banapig::test::requireChild<QWidget>(&window,"tunnelPeersPage");
             QVERIFY(page->isVisible());
-            auto* empty=mlash::test::requireChild<QWidget>(page,"tunnelPeerEmptyState");
+            auto* empty=banapig::test::requireChild<QWidget>(page,"tunnelPeerEmptyState");
             QVERIFY2(empty->isVisible(),qPrintable(QStringLiteral("Peer 空态在 %1%% 不可见").arg(scale)));
-            auto* text=mlash::test::requireChild<QLabel>(empty,"tunnelPeerEmptyText");
+            auto* text=banapig::test::requireChild<QLabel>(empty,"tunnelPeerEmptyText");
             QVERIFY(!text->text().isEmpty()); QVERIFY(text->toolTip()==text->text());
-            auto* next=mlash::test::requireChild<QPushButton>(empty,"tunnelPeerEmptyAction");
+            auto* next=banapig::test::requireChild<QPushButton>(empty,"tunnelPeerEmptyAction");
             QVERIFY(next->isVisible()); QCOMPARE(next->text(),QStringLiteral("导入配置"));
             // P6 几何断言：空态整体落在 Peer 页可视区内，主行动不小于最小点击高度，
             // 不能出现"空态存在但被页边裁掉/按钮缩成小条"的假通过。
@@ -440,17 +440,17 @@ private slots:
                      qPrintable(QStringLiteral("导入配置高 %1 < 最小点击高度 %2")
                                     .arg(next->height()).arg(UiTheme::MinimumTarget)));
             QVERIFY(empty->width()<=page->width());
-            auto* peers=mlash::test::requireChild<QTableWidget>(&window,"workspaceTunnelPeers");
+            auto* peers=banapig::test::requireChild<QTableWidget>(&window,"workspaceTunnelPeers");
             QVERIFY(peers->isHidden());
             QVERIFY(page->width()<=window.width());
         }
         // 下一步真的落到导入入口，而不是死按钮。
-        auto* next=mlash::test::requireChild<QPushButton>(&window,"tunnelPeerEmptyAction");
+        auto* next=banapig::test::requireChild<QPushButton>(&window,"tunnelPeerEmptyAction");
         next->click(); QCoreApplication::processEvents();
-        QPointer<ImportDialog> import=window.findChild<ImportDialog*>(); QVERIFY(import);
-        import->reject(); QCoreApplication::sendPostedEvents(nullptr,QEvent::DeferredDelete); QTest::qWait(10);
+        QCOMPARE(window.currentRoute().view,int(ViewIds::TunnelProfiles));
+        QVERIFY(banapig::test::requireChild<QToolButton>(&window,"tunnelProfileBrowse")->isVisible());
         window.navigate(Route{ViewIds::Tunnel,kNoCategory,HomeAnchor::Control,-1,WorkspaceArea::Tunnel}); QCoreApplication::processEvents();
-        QVERIFY(!mlash::test::requireChild<QWidget>(&window,"tunnelPeerEmptyState")->isVisible());
+        QVERIFY(!banapig::test::requireChild<QWidget>(&window,"tunnelPeerEmptyState")->isVisible());
         UiTheme::setPreferences("system",100);
     }
     void profileContentAndInspectorKeepShellGeometry() {
@@ -466,7 +466,7 @@ private slots:
         proxies={{"示例组",QJsonObject{{"type","Selector"},{"all",members},{"now","JP 日本"}}}};
         for (const auto& member:members) proxies[member.toString()]=QJsonObject{{"type","Shadowsocks"}};
         MainWindow window(&controller); window.show();
-        QVERIFY(!mlash::test::requireChild<QLineEdit>(&window,"nodeSearch")->isVisible());
+        QVERIFY(!banapig::test::requireChild<QLineEdit>(&window,"nodeSearch")->isVisible());
         auto* groupPicker=window.findChild<QToolButton*>("browseGroup");
         QCOMPARE(groupPicker->toolButtonStyle(),Qt::ToolButtonTextBesideIcon);
         QVERIFY(groupPicker->text().contains(QStringLiteral("示例组")));
@@ -474,10 +474,11 @@ private slots:
         auto* densityNodes=window.findChild<QListView*>("nodeList");
         const auto first=densityNodes->visualRect(densityNodes->model()->index(1,0));
         const auto header=densityNodes->visualRect(densityNodes->model()->index(0,0));
-        qInfo()<<"Home density:"<<"control"<<mlash::test::requireChild<QWidget>(&window,"homeControlCard")->height()<<"headerY"<<densityNodes->viewport()->mapTo(&window,header.topLeft()).y()<<"nodeHeight"<<first.height()<<"viewport"<<densityNodes->viewport()->height()<<"visibleMembers"<<qMax(0,(densityNodes->viewport()->height()-header.height())/first.height());
-        QVERIFY2(mlash::test::requireChild<QWidget>(&window,"homeControlCard")->height()<=127,"控制卡高度预算（含 3px 布局取整容差）");
+        qInfo()<<"Home density:"<<"control"<<banapig::test::requireChild<QWidget>(&window,"homeControlCard")->height()<<"headerY"<<densityNodes->viewport()->mapTo(&window,header.topLeft()).y()<<"nodeHeight"<<first.height()<<"viewport"<<densityNodes->viewport()->height()<<"visibleMembers"<<qMax(0,(densityNodes->viewport()->height()-header.height())/first.height());
+        QVERIFY2(banapig::test::requireChild<QWidget>(&window,"homeControlCard")->height()<=127,"控制卡高度预算（含 3px 布局取整容差）");
         QVERIFY(first.height()<=40); // 行高阶梯统一后节点区下移 2px：预算同步放宽到 222。
-    QVERIFY(densityNodes->viewport()->mapTo(&window,header.topLeft()).y()<=224);
+        QVERIFY(!window.findChild<QWidget*>("proxyRunContext"));
+        QVERIFY(densityNodes->viewport()->mapTo(&window,header.topLeft()).y()<=224);
         QVERIFY((densityNodes->viewport()->height()-header.height())/first.height()>=10);
         for (int scale:{100,120}) {
             UiTheme::setPreferences("dark",scale);
@@ -534,7 +535,7 @@ private slots:
         window.setPage(1); QVERIFY(profileWorkspace->isVisible());
         QCOMPARE(dnsEditor->toPlainText(),QString("enable: true\n"));
         window.resize(840,560); QCoreApplication::processEvents();
-        QCOMPARE(mlash::test::requireChild<QWidget>(&window,"sidebar")->width(),144);
+        QCOMPARE(banapig::test::requireChild<QWidget>(&window,"sidebar")->width(),144);
         for (auto* parent=dns->parentWidget();parent;parent=parent->parentWidget())
             QVERIFY(parent->objectName()!="taskScroll");
         snapshot(&window,"profile-dns-compact");
@@ -550,21 +551,21 @@ private slots:
             QTest::mouseClick(nodes->viewport(),Qt::LeftButton,{},NodeRowDelegate::infoRect(nodes->visualRect(item)).center()); QTest::qWait(60);
             auto* top=window.findChild<QWidget*>("topbar"); auto* status=window.findChild<QWidget*>("operationStatusBar"); auto* host=window.findChild<QWidget*>("contentSurface");
             QCOMPARE(top->mapTo(host,QPoint()).y(),0); QCOMPARE(status->mapTo(host,QPoint()).y()+status->height(),host->height());
-            snapshot(&window,QString("inspector-%1").arg(size.width())); mlash::test::requireChild<QToolButton>(&window,"drawerClose")->click();
+            snapshot(&window,QString("inspector-%1").arg(size.width())); banapig::test::requireChild<QToolButton>(&window,"drawerClose")->click();
         }
         auto* toggle=window.findChild<QToolButton*>("nodeSearchToggle"); toggle->click();
         auto* search=window.findChild<QLineEdit*>("nodeSearch"); QVERIFY(search->isVisible()); search->setText("no-result"); QCoreApplication::processEvents();
-        mlash::test::requireChild<QAction>(&window,"locateCurrent")->trigger(); QCOMPARE(search->text(),QString());
+        banapig::test::requireChild<QAction>(&window,"locateCurrent")->trigger(); QCOMPARE(search->text(),QString());
         auto* restore=window.findChild<QPushButton*>("restoreNodeFilters"); QVERIFY(restore->isVisible()); restore->click(); QCOMPARE(search->text(),QString("no-result"));
-        mlash::test::requireChild<QAction>(&window,"nodePreferences")->trigger(); QPointer<QDialog> groupEditor=window.findChild<QDialog*>("nodePreferencesDialog"); QVERIFY(groupEditor&&groupEditor->isVisible()&&groupEditor->isWindow());
+        banapig::test::requireChild<QAction>(&window,"nodePreferences")->trigger(); QPointer<QDialog> groupEditor=window.findChild<QDialog*>("nodePreferencesDialog"); QVERIFY(groupEditor&&groupEditor->isVisible()&&groupEditor->isWindow());
         snapshot(&window,"group-settings-background");
-        if (const auto output=qEnvironmentVariable("MLASH_UI_SCREENSHOTS"); !output.isEmpty()) QVERIFY(groupEditor->grab().save(output+"/group-settings-window.png"));
+        if (const auto output=qEnvironmentVariable("BANAPIG_UI_SCREENSHOTS"); !output.isEmpty()) QVERIFY(groupEditor->grab().save(output+"/group-settings-window.png"));
         auto* groupUrl=groupEditor->findChild<QLineEdit*>("groupTestUrl"); groupUrl->setText("https://example.test/check");
         proxies["另一组"]=QJsonObject{{"type","Selector"},{"all",members},{"now","JP 日本"}}; controller.proxiesChanged();
         auto* menu=window.findChild<QMenu*>("nodeGroupMenu"); QVERIFY(menu);
         for (auto* action:menu->actions()) if (action->text()=="另一组") { action->trigger(); break; }
         QVERIFY(!groupEditor->isVisible()); QVERIFY(DialogDraftGuard::hasDrafts(&window));
-        answer(QMessageBox::No); mlash::test::requireChild<QAction>(&window,"nodePreferences")->trigger(); QVERIFY(groupEditor); QVERIFY(!groupEditor->isVisible());
+        answer(QMessageBox::No); banapig::test::requireChild<QAction>(&window,"nodePreferences")->trigger(); QVERIFY(groupEditor); QVERIFY(!groupEditor->isVisible());
         for (auto* action:menu->actions()) if (action->text()=="示例组") { action->trigger(); break; }
         QVERIFY(groupEditor->isVisible()); QCOMPARE(groupUrl->text(),QString("https://example.test/check"));
         window.setPage(1); QVERIFY(!groupEditor->isVisible()); QVERIFY(DialogDraftGuard::hasDrafts(&window));

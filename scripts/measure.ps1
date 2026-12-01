@@ -1,8 +1,8 @@
 param([int]$Samples = 5)
 $ErrorActionPreference = 'Stop'
 $projectRoot = Split-Path $PSScriptRoot -Parent
-$programPath = Join-Path $projectRoot 'dist/Mlash-1.11.0-windows-x64/Mlash.exe'
-if (!(Test-Path $programPath)) { throw 'Package Mlash first' }
+$programPath = Join-Path $projectRoot 'dist/Banapig-1.23.0-windows-x64-portable/Banapig.exe'
+if (!(Test-Path $programPath)) { throw 'Package Banapig first' }
 $measurementRoot = Join-Path $projectRoot 'build/measurements'
 New-Item -ItemType Directory -Force $measurementRoot | Out-Null
 $savedPath = $env:PATH

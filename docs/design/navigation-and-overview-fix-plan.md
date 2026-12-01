@@ -124,7 +124,7 @@ activeNav(route):
 | I7 | 侧栏 QToolButton 补 Return 激活（`WidgetStyle` 现有 QPushButton 逻辑扩展） | 用例：对设置齿轮发 Return，页面切换 |
 | I8 | TaskWorkspace 支持 Esc 返回；关闭后焦点回到打开前控件 | 用例：Esc 返回目录；焦点恢复 |
 | I9 | 托盘"显示主窗口"改为纯 show（不 navigate，不重置 contentStack） | 用例：设置任务打开→隐藏→托盘显示，任务仍在 |
-| 忙碌反馈（视角 3） | 轻量重开期间在托盘/状态栏给"正在恢复界面…"直到首帧；复用 `MLASH_WINDOW_TIMING` 打点做超时保护 | 用例：关闭→重开路径出现提示并被清除 |
+| 忙碌反馈（视角 3） | 轻量重开期间在托盘/状态栏给"正在恢复界面…"直到首帧；复用 `BANAPIG_WINDOW_TIMING` 打点做超时保护 | 用例：关闭→重开路径出现提示并被清除 |
 | 刷新性能（视角 6） | 总览 `refresh` 改为"字段/状态未变化不写 UI"；错误行固定占位（不 `setVisible` 抖动） | 用例：1000 次 `stateChanged` 后无 `layoutRequested`、耗时阈值 |
 
 **风险**：焦点迁移可能干扰既有键盘测试（Tab 顺序断言）；状态栏提示可能与操作消息竞争 → 使用独立短提示位。
@@ -201,7 +201,7 @@ activeNav(route):
 
 | 文档 | 改什么 | 批次 |
 |---|---|---|
-| `docs/design/u32-mlash-visual-identity.md` | 导航入口数量与"设置固定底部"表述（与 D3 对齐）；新增 `sidebarBadge` | 批 1/2 |
+| `docs/design/u32-banapig-visual-identity.md` | 导航入口数量与"设置固定底部"表述（与 D3 对齐）；新增 `sidebarBadge` | 批 1/2 |
 | `docs/ui-layered-design.md` | 导航层级与路由职责表 | 批 2 |
 | ADR | 新增 D1（分段语义）与 D3（设置位置）决策记录 | 批 2 |
 | `docs/verification-report.md` | 每批实测与截图 | 每批 |

@@ -1,7 +1,7 @@
 #pragma once
 #include <QString>
 
-namespace mlash {
+namespace banapig {
 
 // 系统网络资源（TUN 接口、路由、DNS 租约）的清理状态。
 // 会话端口与控制器只据此决定能否开始新的接管，不再各自解释布尔值。
@@ -30,4 +30,4 @@ inline QString cleanupStateName(CleanupState state) {
     return QStringLiteral("unknown");
 }
 
-} // namespace mlash
+} // namespace banapig

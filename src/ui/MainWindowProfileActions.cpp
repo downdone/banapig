@@ -40,7 +40,7 @@
 #include <algorithm>
 
 #include "ImportSource.h"
-namespace mlash {
+namespace banapig {
 using namespace WindowParts;
 using ui::bindContainer;
 
@@ -268,7 +268,7 @@ void MainWindow::showProfileCompatibility(const QString& id) {
         for (const auto& value:result.data.value("managed_fields").toArray()) managed.append(value.toString());
         guard->setPlainText("静态兼容检查通过\n\n"+
             (managed.isEmpty()?QString("源配置没有显式设置受控字段。"):
-             QString("以下源字段由 Mlash 覆盖或移除：\n")+managed.join('\n'))+
+             QString("以下源字段由 Banapig 覆盖或移除：\n")+managed.join('\n'))+
             "\n\n本报告不联网、不改配置；实际可用性仍需内核校验。");
     });
 }
@@ -387,4 +387,4 @@ void MainWindow::editProfilePolicy() {
     connect(buttons, &QDialogButtonBox::accepted, dialog, [this, dialog, id, automatic, hours, download, buttons, saving, name, source, expected, note, interval = profile.updateIntervalHours] { if (!download->policy().valid()) { note->setText("User-Agent 须为最多 256 个单行 ASCII 字符"); return; } *saving=true; buttons->setEnabled(false); controller_->editProfileSource(id,name->text(),source->text(),automatic->isChecked(),hours?hours->value():interval,download->policy(),expected); }); presentTask(dialog);
 }
 
-} // namespace mlash
+} // namespace banapig

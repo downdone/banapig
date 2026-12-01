@@ -12,7 +12,7 @@
 #include <QString>
 #include <QtGlobal>
 
-namespace mlash {
+namespace banapig {
 
 // 流量账本的持久化层：把 domain 的纯值账本落到数据目录根下的 traffic-ledger.json。
 // 时间一律由调用方注入，本类不读系统时钟；save() 不做隐式 rollover，跨日由调用方在采样 tick 里完成。
@@ -67,4 +67,4 @@ private:
     bool corrupt_ = false;
 };
 
-} // namespace mlash
+} // namespace banapig

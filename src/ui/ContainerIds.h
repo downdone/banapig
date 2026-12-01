@@ -10,7 +10,7 @@
 // 现有代码里视图/页签/工作区已有常量；设置分类此前只有数字索引、配置任务此前只有
 // 局部字符串，这里补成登记值。新增容器必须在此登记后再写进功能大纲。
 
-namespace mlash::ContainerIds {
+namespace banapig::ContainerIds {
 
 // 一级视图（与 ViewIds 的视图常量一一对应）。
 inline constexpr char Home[] = "view:home";
@@ -74,4 +74,4 @@ inline constexpr char ProfileCompatibility[] = "profile:compatibility";
 inline constexpr char TrayMenu[] = "tray:menu";
 inline constexpr char Infra[] = "infra"; // 非界面能力：持久化、恢复、生命周期
 
-} // namespace mlash::ContainerIds
+} // namespace banapig::ContainerIds

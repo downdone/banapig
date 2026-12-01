@@ -5,7 +5,7 @@
 #include <functional>
 
 class QTabWidget; class QLineEdit; class QLabel; class QPushButton; class QUrl; class QPlainTextEdit; class QToolButton;
-namespace mlash {
+namespace banapig {
 class DownloadPolicyEditor;
 class NodeLinksEditor;
 class AppController;

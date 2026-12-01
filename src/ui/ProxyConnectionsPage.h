@@ -13,7 +13,7 @@ class QTabBar;
 class QTableView;
 class QToolButton;
 
-namespace mlash {
+namespace banapig {
 class AppController;
 class ConnectionOptions;
 class ElidedLabel;
@@ -83,9 +83,10 @@ private:
     QPushButton* closeButton_ = nullptr;
     int returnScroll_ = -1;
     QString returnSelection_;
+    QString previousPausedAt_;
     QString searchError_;
     QString feedback_;
     QString feedbackTone_;
 };
 
-} // namespace mlash
+} // namespace banapig

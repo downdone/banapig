@@ -7,7 +7,7 @@
 #include <QRegularExpression>
 #include <QtEndian>
 #include <QTimer>
-namespace mlash {
+namespace banapig {
 namespace {
 const QRegularExpression digest("^[a-f0-9]{64}$");
 QString hash(const QByteArray& bytes) { return QString::fromLatin1(QCryptographicHash::hash(bytes,QCryptographicHash::Sha256).toHex()); }

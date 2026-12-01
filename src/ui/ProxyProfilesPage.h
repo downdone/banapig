@@ -8,7 +8,7 @@ class QMenu;
 class QPushButton;
 class QToolButton;
 
-namespace mlash {
+namespace banapig {
 class AppController;
 class ProfileCardList;
 
@@ -80,4 +80,4 @@ private:
     bool importPending_ = false;
 };
 
-} // namespace mlash
+} // namespace banapig

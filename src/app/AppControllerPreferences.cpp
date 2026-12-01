@@ -32,7 +32,7 @@
 #include <QRegularExpression>
 #include <QNetworkReply>
 
-namespace mlash {
+namespace banapig {
 void AppController::importGeoData(const QString& sourceDirectory) {
     const OperationScope operation(this, OperationId::GeoImport);
     if (!begin("正在导入本地 Geo 数据；当前内核运行版本保持不变")) return;
@@ -53,7 +53,7 @@ void AppController::dispatchHotkey(const QString& action) {
     if (state_.readOnly) { emit operationFinished(false,"当前为只读保护，快捷键没有修改网络。"); return; }
     if (action=="toggle-system-proxy") {
         if (state_.proxy==ProxyState::Owned) { setSystemProxy(false); return; }
-        if (state_.proxy!=ProxyState::Disabled) { emit openPageRequested(0); emit operationFinished(false,"系统代理不由 Mlash 管理，请在主页确认接管；快捷键没有覆盖现有代理。"); return; }
+        if (state_.proxy!=ProxyState::Disabled) { emit openPageRequested(0); emit operationFinished(false,"系统代理不由 Banapig 管理，请在主页确认接管；快捷键没有覆盖现有代理。"); return; }
         if (!state_.ready) { emit operationFinished(false,"内核未就绪，快捷键没有修改系统代理。"); return; } setSystemProxy(true,false); return;
     }
     if (action=="toggle-tun") { if (!state_.ready||settings_.tunEnabled!=state_.tunObserved||state_.activeProfile.isEmpty()) { emit openPageRequested(6); emit operationFinished(false,"请先启动运行订阅并在设置确认 TUN 状态；快捷键不安装或修复服务。"); return; } setTunEnabled(!state_.tunObserved); return; }
@@ -80,9 +80,9 @@ void AppController::updateHotkeys(const QJsonObject& bindings,const QJsonValue& 
     });
 }
 void AppController::updateConnectionView(const QJsonObject& preferences) {
-    const OperationScope operation(this, OperationId::SettingsApply);
+    const OperationScope operation(this, OperationId::ConnectionViewSave);
     const auto valid=validateConnectionView(preferences); if (!valid.ok) { refuseOperation(valid.error); return; }
-    if (state_.exiting||state_.readOnly) return;
+    if (state_.exiting||state_.readOnly) { refuseOperation("退出或只读保护中，连接视图草稿已保留"); return; }
     if (state_.busy) { pendingConnectionView_=preferences; return; }
     pendingConnectionView_.reset();
     if (preferences==settings_.connectionView) return;

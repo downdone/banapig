@@ -13,16 +13,16 @@ python scripts/ci_prepare.py
 $compiler = Get-ChildItem build/_deps/mingw -Recurse -Filter g++.exe |
     Where-Object { $_.Directory.Name -eq 'bin' } | Select-Object -First 1
 if (!$compiler) { throw 'MinGW compiler not found' }
-$env:MLASH_MINGW = $compiler.Directory.Parent.FullName
+$env:BANAPIG_MINGW = $compiler.Directory.Parent.FullName
 ./scripts/build.ps1 -Preset windows-ci
 ./scripts/test.ps1 -Preset windows-ci
 ```
 
-准备脚本校验公开 Qt、MinGW 和固定补丁内核的哈希；生成发布源码附件前再执行 `python scripts/ci_prepare.py --include-source` 取得锁定的内核源码。CI 中脚本通过 GITHUB_ENV 设置编译器位置；交互式 PowerShell 需要按上述方式显式设置 MLASH_MINGW。不会写入工作站专属路径或修改现有 SDK。
+准备脚本校验公开 Qt、MinGW 和固定补丁内核的哈希；生成发布源码附件前再执行 `python scripts/ci_prepare.py --include-source` 取得锁定的内核源码。CI 中脚本通过 GITHUB_ENV 设置编译器位置；交互式 PowerShell 需要按上述方式显式设置 BANAPIG_MINGW。不会写入工作站专属路径或修改现有 SDK。
 
 ## 已安装的开发工具链
 
-设置 MLASH_QT 指向 Qt 6.10.2 MinGW kit，MLASH_MINGW 指向配套 GCC 13.1.0 工具链根目录，再执行：
+设置 BANAPIG_QT 指向 Qt 6.10.2 MinGW kit，BANAPIG_MINGW 指向配套 GCC 13.1.0 工具链根目录，再执行：
 
 ```powershell
 ./scripts/bootstrap.ps1
@@ -33,7 +33,7 @@ $env:MLASH_MINGW = $compiler.Directory.Parent.FullName
 
 bootstrap 要求 `cores/mihomo.exe` 是发布锁匹配产物；首次准备可使用官方工具链流程下载。显式 `-CoreFile <可信文件>` 会预检导入，正式包仍须满足固定版本/哈希。已有 SDK 不包含内核源码，生成源码包时还需提供含锁定提交的内核 Git 仓库。
 
-仅使用公开 Qt SDK、沿用已安装编译器时，可执行 `python scripts/prepare_open_qt.py` 后使用 windows-mingw-open 预设。MSVC 入口要求 Developer Shell 和 MLASH_QT_MSVC，尚未实际验证，不能混用 MinGW 库。
+仅使用公开 Qt SDK、沿用已安装编译器时，可执行 `python scripts/prepare_open_qt.py` 后使用 windows-mingw-open 预设。MSVC 入口要求 Developer Shell 和 BANAPIG_QT_MSVC，尚未实际验证，不能混用 MinGW 库。
 
 ## 非 Windows 本机构建
 
@@ -49,7 +49,7 @@ bootstrap 要求 `cores/mihomo.exe` 是发布锁匹配产物；首次准备可�
 macOS 可在终端启动本机构建，并用独立目录保存本次运行数据：
 
 ```sh
-TMPDIR=/tmp/ QT_QPA_PLATFORM=cocoa ./build/portable/bin/Mlash --data-dir ./build/portable/manual-data
+TMPDIR=/tmp/ QT_QPA_PLATFORM=cocoa ./build/portable/bin/Banapig --data-dir ./build/portable/manual-data
 ```
 
 较长的 macOS 默认临时目录可能超过本地导入通道的 Unix socket 路径限制；上述命令仅为本次进程选择较短临时目录，不改变系统设置。此方式依赖本机 Qt SDK，不是已部署的独立应用包，也不代表代理或内核已就绪。

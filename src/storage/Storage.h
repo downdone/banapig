@@ -8,7 +8,7 @@
 #include "domain/Types.h"
 #include <QByteArray>
 
-namespace mlash {
+namespace banapig {
 Result writeAtomic(const QString& path, const QByteArray& data);
 Result readFile(const QString& path, QByteArray& data, qint64 limit = 8 * 1024 * 1024);
 }

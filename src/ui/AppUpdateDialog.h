@@ -2,7 +2,7 @@
 #include "TaskDialog.h"
 #include <QJsonObject>
 class QLabel; class QPushButton;
-namespace mlash {
+namespace banapig {
 class AppController;
 class AppUpdateDialog final : public TaskDialog {
     Q_OBJECT

@@ -4,7 +4,7 @@
 #include <QJsonObject>
 #include "domain/ConnectionColumns.h"
 
-namespace mlash {
+namespace banapig {
 class ActivityTableModel final : public QAbstractTableModel {
 public:
     explicit ActivityTableModel(bool connections, QObject* parent = nullptr) : QAbstractTableModel(parent), connections_(connections) {}

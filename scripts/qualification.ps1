@@ -6,7 +6,7 @@ param(
 )
 $ErrorActionPreference='Stop'
 $projectRoot=Split-Path $PSScriptRoot -Parent
-if (!$Program) { $Program=Join-Path $projectRoot 'dist/Mlash-1.17.0-windows-x64-portable/Mlash.exe' }
+if (!$Program) { $Program=Join-Path $projectRoot 'dist/Banapig-1.23.0-windows-x64-portable/Banapig.exe' }
 $Program=(Resolve-Path -LiteralPath $Program).Path
 $runRoot=Join-Path $projectRoot ('build/qualification/'+[DateTime]::UtcNow.ToString('yyyyMMdd-HHmmss')+'-'+[guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory -Path $runRoot | Out-Null
@@ -27,7 +27,7 @@ foreach ($file in $manifest.files) {
     if ((Get-FileHash -LiteralPath $destination).Hash.ToLowerInvariant() -ne $file.sha256) { throw 'Qualification snapshot checksum mismatch' }
 }
 Copy-Item -LiteralPath $manifestPath -Destination $sut
-$Program=Join-Path $sut 'Mlash.exe'
+$Program=Join-Path $sut 'Banapig.exe'
 $report=Join-Path $runRoot 'report.json'
 $arguments=@('--qualification-seconds',"$Seconds",'--data-dir',('"'+(Join-Path $runRoot 'data')+'"'),'--qualification-report',('"'+$report+'"'))
 if ($RetainGui) { $arguments += '--qualification-gui' }

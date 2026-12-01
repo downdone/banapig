@@ -35,7 +35,7 @@ class DocumentationToolsTests(unittest.TestCase):
         findings=inspect('README.md',('C:/Users/'+value+'/workspace').encode())
         self.assertTrue(findings)
         self.assertNotIn(value,repr(findings))
-        self.assertEqual([],inspect('README.md',b'Data directory: %LOCALAPPDATA%/Mlash'))
+        self.assertEqual([],inspect('README.md',b'Data directory: %LOCALAPPDATA%/Banapig'))
 
 
 if __name__=='__main__':unittest.main()

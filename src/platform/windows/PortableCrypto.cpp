@@ -1,11 +1,17 @@
+// CONTRACT owner=platform layer=platform
+// invariant: authenticated new-brand backup header determines every field offset
+// forbidden: accept alternate brand headers or expose passwords and decrypted bytes
+// lifecycle: bounded worker; key and password buffers are cleared on every return
+// tests: backup_tests, remote_backup_tests
+// spec: docs/adr/0074-banapig-clean-identity.md
 #include "platform/PortableCrypto.h"
 #include <windows.h>
 #include <bcrypt.h>
 
-namespace mlash {
+namespace banapig {
 namespace {
 constexpr int MaxPayload = 96 * 1024 * 1024;
-const QByteArray Magic("MLASHB01");
+const QByteArray Magic("BANAPIGB01");
 struct Algorithm {
     BCRYPT_ALG_HANDLE handle = nullptr;
     ~Algorithm() { if (handle) BCryptCloseAlgorithmProvider(handle, 0); }
@@ -23,12 +29,13 @@ struct SecretBytes {
 PUCHAR data(QByteArray& bytes) { return reinterpret_cast<PUCHAR>(bytes.data()); }
 Result transform(bool encrypt, const QByteArray& input, const QString& password, QByteArray& output) {
     output.clear();
-    if (password.size() < 8 || password.size() > 1024 || input.isEmpty() || input.size() > MaxPayload || (!encrypt && (input.size() < 53 || !input.startsWith(Magic)))) return Result::fail("备份格式/大小无效，或密码长度不在 8–1024 字符内");
+    const auto saltOffset=Magic.size(),nonceOffset=saltOffset+16,tagOffset=nonceOffset+12,payloadOffset=tagOffset+16;
+    if (password.size() < 8 || password.size() > 1024 || input.isEmpty() || input.size() > MaxPayload+(encrypt?0:payloadOffset) || (!encrypt && (input.size() <= payloadOffset || !input.startsWith(Magic)))) return Result::fail("备份格式/大小无效，或密码长度不在 8–1024 字符内");
     QByteArray salt(16, 0), nonce(12, 0), tag(16, 0), payload;
     if (encrypt) {
         if (BCryptGenRandom(nullptr, data(salt), ULONG(salt.size()), BCRYPT_USE_SYSTEM_PREFERRED_RNG) < 0 || BCryptGenRandom(nullptr, data(nonce), ULONG(nonce.size()), BCRYPT_USE_SYSTEM_PREFERRED_RNG) < 0) return Result::fail("无法生成备份随机数");
         payload = input;
-    } else { salt = input.mid(8,16); nonce = input.mid(24,12); tag = input.mid(36,16); payload = input.mid(52); }
+    } else { salt = input.mid(saltOffset,16); nonce = input.mid(nonceOffset,12); tag = input.mid(tagOffset,16); payload = input.mid(payloadOffset); }
     Algorithm hash, aes;
     if (BCryptOpenAlgorithmProvider(&hash.handle, BCRYPT_SHA256_ALGORITHM, nullptr, BCRYPT_ALG_HANDLE_HMAC_FLAG) < 0 || BCryptOpenAlgorithmProvider(&aes.handle, BCRYPT_AES_ALGORITHM, nullptr, 0) < 0) return Result::fail("系统备份加密算法不可用");
     SecretBytes passwordBytes(password.toUtf8()), derived(QByteArray(32, 0));

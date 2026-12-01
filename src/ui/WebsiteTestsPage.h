@@ -1,18 +1,19 @@
 #pragma once
 #include "domain/Types.h"
-namespace mlash { class AppController; }
+namespace banapig { class AppController; }
 #include <QWidget>
 #include <QDialog>
 #include <QPointer>
 
 class QDialog; class QToolButton; class QComboBox; class QLabel; class QPushButton; class QGridLayout; class QFrame;
-namespace mlash {
+namespace banapig {
 class WebsiteTestsPage final : public QWidget {
     Q_OBJECT
 public:
     explicit WebsiteTestsPage(AppController* controller,QWidget* parent=nullptr);
     void setActive(bool active,const QString& suggestedGroup={});
     void suggestGroup(const QString& group);
+    void suggestNode(const QString& node);
 signals:
     void pageRequested(int page);
     void diagnosticsRequested();
@@ -29,6 +30,7 @@ private:
     AppController* controller_;
     bool active_=false;
     bool userPicked_=false;
+    QString suggestedNode_;
     QString suggestedGroup_;
     QComboBox* nodes_;
     QPushButton *start_,*clear_;

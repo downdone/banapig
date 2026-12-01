@@ -2,7 +2,7 @@
 #include <QDateTime>
 #include <QRegularExpression>
 
-namespace mlash {
+namespace banapig {
 namespace {
 constexpr qint64 maxBytes = 9007199254740991LL;
 bool number(const QString& text, qint64 maximum, qint64& value) {
