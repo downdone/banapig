@@ -45,7 +45,7 @@ void AppController::startCore(bool allowProxyRestore) {
     if (!begin("正在启动内核")) return;
     restartAttempts_ = 0;
     proxyRestoreAllowed_ = allowProxyRestore;
-    prepareActivation(profiles_[i], profiles_[i].active.isEmpty() ? profiles_[i].candidate : profiles_[i].active, settings_);
+    prepareActivation(profiles_[i], profiles_[i].active.isEmpty() ? profiles_[i].candidate : profiles_[i].active, settings_,true,ActivationRuntime::SavedIntent);
 }
 void AppController::resumeDesiredProxy(Completion done) {
     if (!settings_.desiredProxy || !state_.ready || !proxyRestoreAllowed_ || sessionGate().skipsProxyRestore()) { done({}); return; }
@@ -148,7 +148,7 @@ void AppController::updateTunSettings(const Settings& options,const QJsonValue& 
         if (exitPending_) { finish(Result::fail("TUN 修改已取消")); return; }
         if (!running&&!next.tunEnabled) { core_.stop([this,next](Result stopped) { if (!stopped.ok) { finish(stopped); return; } saveSnapshot(next,profiles_,[this](Result saved) { finish(saved); }); }); return; }
         if (i<0||i>=profiles_.size()) { finish(Result::fail("活动订阅不存在")); return; }
-        prepareActivation(profiles_[i],profiles_[i].active.isEmpty()?profiles_[i].candidate:profiles_[i].active,next);
+        prepareActivation(profiles_[i],profiles_[i].active.isEmpty()?profiles_[i].candidate:profiles_[i].active,next,true,ActivationRuntime::SavedIntent);
     });
 }
 void AppController::setSystemProxy(bool enabled, bool allowExternal) {

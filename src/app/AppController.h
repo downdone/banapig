@@ -1,4 +1,6 @@
 #pragma once
+#include "domain/NodeDirectory.h"
+#include "WebsiteTestRequest.h"
 #include <atomic>
 #include "domain/LinkState.h"
 #include "domain/Types.h"
@@ -30,6 +32,7 @@
 #include <optional>
 
 namespace banapig {
+class NodeDirectorySession;
 // 仅按指针持有的服务：前置声明即可，避免把它们的实现头传递给 38 个界面翻译单元。
 class ProfileStore;
 class SubscriptionDownloader;
@@ -63,12 +66,15 @@ public:
   // 面板用的完整隧道详情（类型化，界面不再解析原始 JSON）。
   TunnelDetail tunnelDetail() const;
     const QString& wireGuardStoreError() const { return wireGuardStoreError_; }
+    QString selectedWireGuardProfile() const;
+    void selectWireGuardProfile(const QString& id);
     const QString& runningWireGuardProfile() const { return runningWireGuardProfile_; }
     QJsonObject wireGuardObservation() const;
     void compareWireGuardVersions(const QString& id, Completion done);
     void connectWireGuard(const QString& id, const QString& expected = {});
     void disconnectWireGuard(bool verifyIdle = false);
     const QJsonObject& proxies() const { return proxies_; }
+    const NodeDirectory& nodeDirectory() const;
     qint64 coreProcessId() const { return core_.processId(); }
     Diagnostics* diagnostics() { return &diagnostics_; }
     QString dataRoot() const { return root_; }
@@ -110,6 +116,7 @@ public:
     QJsonObject profileMaintenance(const QString& id) const;
     void editProfileSource(const QString& id,const QString& name,const QString& source,bool automatic,int hours,const DownloadPolicy& policy,const QJsonObject& expected);
     void moveProfile(const QString& id,int direction);
+    void reorderProfiles(const QStringList& ids, const QStringList& expected);
     void updateNodePreferences(const QString& id,const QJsonObject& preferences,const QJsonObject& expected);
     QJsonObject nodePreferences(const QString& id={}) const;
     QString groupTestUrl(const QString& group) const;
@@ -242,6 +249,7 @@ public:
     QString websiteNode(const QString& groupOrNode) const;
     QString homeNode() const;
     void setWebsiteTestsVisible(bool visible);
+    bool websiteTestPreparing() const { return websiteRequest_.has_value(); }
     void startWebsiteTests(const QString& node,const QString& targetId={});
     void selectWebsiteTestNode(const QString& node);
     void cancelWebsiteTests();
@@ -313,10 +321,13 @@ private:
     void previewWireGuardSource(QString path, QByteArray source, Completion done);
     void storeWireGuardCandidate(const QString& name, QByteArray source, const QString& id = {},
                                  const QString& expectedCandidate = {});
-    void prepareActivation(Profile profile, const QString& version, Settings settings, bool start = true);
-    void transact(PreparedProfile prepared, Settings settings);
+    void ensureLocalRuntime(bool requested = false);
+    enum class ActivationRuntime { PreserveObserved, SavedIntent, LocalTools };
+    Settings activationSettings(const Settings& settings, ActivationRuntime mode) const;
+    void prepareActivation(Profile profile, const QString& version, Settings settings, bool start = true, ActivationRuntime mode = ActivationRuntime::PreserveObserved);
+    void transact(PreparedProfile prepared, Settings settings, ActivationRuntime mode = ActivationRuntime::PreserveObserved);
     void verifyRuleOverlay(const QStringList& prepend, const QStringList& append, int expectedCount, Completion done);
-    void restorePrevious(Settings settings, QVector<Profile> profiles, bool wasRunning, const Result& failure);
+    void restorePrevious(Settings settings, QVector<Profile> profiles, bool wasRunning, const Result& failure, Settings runtime);
     struct ActivationTransaction;
     enum class ActivationStage { Release, Stop, Start, Verify, Select, Save, Resume, Completed };
     using Stage = ActivationStage;
@@ -410,6 +421,7 @@ private:
     QByteArray wireGuardPreviewBytes_;
     QDeadlineTimer wireGuardPreviewDeadline_;
     QJsonObject proxies_;
+    std::unique_ptr<NodeDirectorySession> nodeDirectory_;
     std::shared_ptr<PlatformServices> platform_;
     std::unique_ptr<GlobalHotkeys> hotkeys_;
     std::unique_ptr<WebDavClient> remoteClient_;
@@ -444,6 +456,7 @@ private:
     QString homeProbeGroup_;
     OutboundDiagnostics outboundDiagnostics_{this};
     WebsiteTests websiteTests_;
+    std::optional<WebsiteTestRequest> websiteRequest_;
     GroupDelayTests groupDelayTests_{&api_,this};
     // 账本只在控制器线程采样；flush 在 worker 上执行，TrafficAccounting 内部互斥。
     std::shared_ptr<TrafficAccounting> traffic_;

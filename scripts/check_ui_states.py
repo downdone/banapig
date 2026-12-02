@@ -104,6 +104,9 @@ SHARED_SOURCES = {
     "src/ui/TaskSection.cpp",
 }
 
+# 唯一窗口回执是跨页面宿主渲染器；只登记这个选择器，不把整个窗口文件放入共享源。
+SHARED_SELECTORS = {"operationMessage": {"src/ui/MainWindow.cpp"}}
+
 
 def ui_files(root: Path) -> list[Path]:
     return sorted(path for path in (root / "src" / "ui").rglob("*")
@@ -220,13 +223,15 @@ def hidden_selectors(root: Path) -> set[tuple[str, str, str]]:
 def check(root: Path, matrix: Path | None = None, pending_path: Path | None = None,
           selector_baseline: Path | None = None,
           page_sources: dict[str, list[str]] | None = None,
-          shared: set[str] | None = None) -> tuple[list[str], int, int]:
+          shared: set[str] | None = None,
+          shared_selectors: dict[str, set[str]] | None = None) -> tuple[list[str], int, int]:
     """返回（问题, 待评审计数, 基线内归属/隐藏问题计数）。"""
     matrix = MATRIX if matrix is None else matrix
     pending_path = PENDING_BASELINE if pending_path is None else pending_path
     selector_baseline = SELECTOR_BASELINE if selector_baseline is None else selector_baseline
     page_sources = PAGE_SOURCES if page_sources is None else page_sources
     shared = SHARED_SOURCES if shared is None else shared
+    shared_selectors = SHARED_SELECTORS if shared_selectors is None else shared_selectors
     rows, duplicates = parse_matrix(matrix)
     defined, _direct = selector_index(root)
     hidden = hidden_selectors(root)
@@ -266,7 +271,7 @@ def check(root: Path, matrix: Path | None = None, pending_path: Path | None = No
                 if not files:
                     problems.append(f"{container}/{state}: 选择器不存在：{selector}")
                     continue
-                if owners and not (files & allowed):
+                if owners and not (files & (allowed | shared_selectors.get(selector, set()))):
                     key = f"{container}|{selector}|ownership"
                     if key in baseline:
                         legacy.append(key)
@@ -422,6 +427,16 @@ def self_test() -> int:
     problems, _, _ = run_check()
     if not any("不在该容器页面" in item for item in problems):
         print(f"self-test: 未发现跨页面选择器：{problems}", file=sys.stderr)
+        return 1
+    exact_shared = {"foreignMarker": {"src/ui/OtherPage.cpp"}}
+    exact_problems, _, _ = check(root, matrix, numeric, selector_base, page_sources, set(), exact_shared)
+    if exact_problems:
+        print(f"self-test: 显式共享选择器被拒绝：{exact_problems}", file=sys.stderr)
+        return 1
+    wrong_shared = {"anotherMarker": {"src/ui/OtherPage.cpp"}}
+    wrong_problems, _, _ = check(root, matrix, numeric, selector_base, page_sources, set(), wrong_shared)
+    if not any("不在该容器页面" in item for item in wrong_problems):
+        print("self-test: 共享一个选择器意外放开整个文件", file=sys.stderr)
         return 1
     selector_base.write_text("view:home|foreignMarker|ownership|自检基线\n", encoding="utf-8")
     problems, _, baselined = run_check()

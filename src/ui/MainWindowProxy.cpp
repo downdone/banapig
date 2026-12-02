@@ -1,4 +1,5 @@
 #include "app/AppController.h"
+#include "NodeDirectoryView.h"
 #include "TaskDialog.h"
 #include "TaskWorkspace.h"
 #include "MainWindow.h"
@@ -292,6 +293,10 @@ void MainWindow::updateNodeCount() {
         }
         nodeViews_->setMaximumHeight(rows>0?qMax(64,rows*(memberView()==1?UiTheme::NodeCardHeight:UiTheme::twoLineRowHeight(nodeList_->font()))+4):QWIDGETSIZE_MAX);
     }
+    const auto& directory=controller_->nodeDirectory();
+    const bool partial=!controller_->state().ready && directory.available && !directory.complete;
+    nodeCount_->setToolTip(partial?directory.error:QString());
+    nodeCount_->setAccessibleDescription(partial?directory.error:QString());
     nodeCount_->setText(filter_.rowCount() == model_.rowCount() ? QString("%1 个").arg(model_.rowCount())
                                                                 : QString("%1 / %2 个").arg(filter_.rowCount()).arg(model_.rowCount()));
 }
@@ -347,13 +352,14 @@ void MainWindow::editNodePreferences() {
 }
 
 void MainWindow::updateProxies() {
+    nodeView_=nodeDisplaySnapshot(*controller_);
     const auto lastGroup = selectedGroup_;
     const bool viewingActive = !controller_->state().activeProfile.isEmpty() && profilesCombo_->currentData().toString() == controller_->state().activeProfile;
     if (auto* use = findChild<QPushButton*>("useBrowsedProfile")) {
         use->setVisible(false);
         use->setEnabled(!controller_->state().busy && !controller_->state().readOnly);
     }
-    const auto proxies = viewingActive ? controller_->proxies() : QJsonObject{}; QStringList groups;
+    const auto proxies = viewingActive ? nodeView_ : QJsonObject{}; QStringList groups;
     for (auto it = proxies.begin(); it != proxies.end(); ++it) if (it.value().toObject().value("all").isArray()) groups.append(it.key());
     groups.sort(Qt::CaseInsensitive);
     const auto preferences=controller_->nodePreferences(profilesCombo_->currentData().toString()); const auto common=preferences.value("common_groups").toArray(); std::stable_sort(groups.begin(),groups.end(),[common](const QString& a,const QString& b) { return common.contains(a)&&!common.contains(b); });
@@ -364,6 +370,7 @@ void MainWindow::updateProxies() {
             const int count = proxies.value(name).toObject().value("all").toArray().size();
             if (count > largest) { selectedGroup_ = name; largest = count; }
         }
+        if(largest<=0 && groups.contains("GLOBAL")) selectedGroup_="GLOBAL";
     }
     groupMenu_->clear();
     for (const auto& name : groups) {
@@ -383,15 +390,15 @@ void MainWindow::updateGroup() {
     if (groupEditor_) groupEditor_->setVisible(route_.view==ViewIds::Home&&groupEditor_->property("profileId").toString()==profilesCombo_->currentData().toString()&&groupEditor_->property("groupName").toString()==selectedGroup_);
     websitePage_->suggestGroup(selectedGroup_);
     const auto group = selectedGroup_; const bool sameProfile = profilesCombo_->currentData().toString() == controller_->state().activeProfile;
-    const auto object = controller_->proxies().value(group).toObject();
+    const auto object = nodeView_.value(group).toObject();
     const auto type = object.value("type").toString();
     const bool automatic = QStringList{"URLTest", "Fallback"}.contains(type);
-    model_.setTestContext(controller_->groupTestUrl(group)); model_.setGroup(sameProfile ? controller_->proxies() : QJsonObject{}, group);
+    model_.setTestContext(controller_->groupTestUrl(group)); model_.setGroup(sameProfile ? nodeView_ : QJsonObject{}, group);
     model_.setCurrent(controller_->state().unconfirmedGroups.contains(group)?QString():object.value("now").toString());
     controller_->setHomeProbeGroup(sameProfile?group:QString());
     for (const auto& name:model_.names()) { const auto result=controller_->trayNodeDelay(name,group); if (result.value("cached").toBool()) model_.setDelay(name,result.value("delay").toInt(-1),result.value("error").toString(),QDateTime::fromString(result.value("measured_at").toString(),Qt::ISODateWithMs)); }
     if (nodeRegion_) {
-        const QSignalBlocker a(nodeRegion_),b(nodeProtocol_); const auto oldRegion=nodeRegion_->currentData().toString(),oldProtocol=nodeProtocol_->currentData().toString(); QSet<QString> regions,protocols; for (const auto& name:model_.names()) { const auto code=NodePresentation::location(name).code; if (!code.isEmpty()) regions.insert(code); protocols.insert(controller_->proxies().value(name).toObject().value("type").toString()); }
+        const QSignalBlocker a(nodeRegion_),b(nodeProtocol_); const auto oldRegion=nodeRegion_->currentData().toString(),oldProtocol=nodeProtocol_->currentData().toString(); QSet<QString> regions,protocols; for (const auto& name:model_.names()) { const auto code=NodePresentation::location(name).code; if (!code.isEmpty()) regions.insert(code); protocols.insert(nodeView_.value(name).toObject().value("type").toString()); }
         auto regionList=regions.values(),protocolList=protocols.values(); regionList.sort(); protocolList.sort();
         const auto matches=[](QComboBox* combo,const QStringList& values) {
             if (combo->count()!=values.size()+1) return false;
@@ -440,7 +447,7 @@ void MainWindow::updateGroup() {
 }
 
 void MainWindow::selectGroup(QString group, bool nested) {
-    if (!controller_->proxies().value(group).toObject().value("all").isArray()) return;
+    if (!nodeView_.value(group).toObject().value("all").isArray()) return;
     if (nested) {
         if (group == selectedGroup_ || groupHistory_.contains(group) || groupHistory_.size() >= 16) {
             message_->setText("策略组引用形成循环或层级过深，未继续进入"); message_->setToolTip(message_->text()); return;
@@ -454,7 +461,7 @@ void MainWindow::selectGroup(QString group, bool nested) {
 
 void MainWindow::enterSelectedGroup() {
     const auto name = selectedVisibleNode(); if (name.isEmpty()) return;
-    if (!controller_->proxies().value(name).toObject().value("all").isArray()) return;
+    if (!nodeView_.value(name).toObject().value("all").isArray()) return;
     if (!(memberView()==1?nodeCards_:nodeList_)->isEnabled()) return;
     selectGroup(name, true);
 }
@@ -465,13 +472,13 @@ QString MainWindow::selectedVisibleNode() const {
 }
 
 void MainWindow::updateCurrentMember() {
-    const auto now = controller_->proxies().value(selectedGroup_).toObject().value("now").toString();
+    const auto now = nodeView_.value(selectedGroup_).toObject().value("now").toString();
     const bool viewingActive = profilesCombo_->currentData().toString() == controller_->state().activeProfile;
     const bool confirmed=!controller_->state().unconfirmedGroups.contains(selectedGroup_);
     nodeRows_->setCurrent(viewingActive && confirmed ? now : QString());
     model_.setCurrent(viewingActive && confirmed ? now : QString());
     if (nodeGroupHint_) {
-        const auto type = controller_->proxies().value(selectedGroup_).toObject().value("type").toString();
+        const auto type = nodeView_.value(selectedGroup_).toObject().value("type").toString();
         const QString hint = type == "Selector" ? QString("单击成员即切换；自动策略组不可手动切换。")
             : (type == "URLTest" || type == "Fallback") ? QString("自动策略组由内核选路，不能手动切换组内成员。") : QString();
         nodeGroupHint_->setText(hint); nodeGroupHint_->hide();
@@ -483,10 +490,10 @@ void MainWindow::updateCurrentMember() {
 }
 
 void MainWindow::rebuildRecentMenu() {
-    recentMenu_->clear(); const auto group = selectedGroup_; const auto members = controller_->proxies().value(group).toObject().value("all").toArray();
+    recentMenu_->clear(); const auto group = selectedGroup_; const auto members = nodeView_.value(group).toObject().value("all").toArray();
     for (const auto& profile : controller_->profiles()) if (profile.id == controller_->state().activeProfile) for (const auto& value : profile.recentSelections) {
         const auto pair = value.toObject(); const auto member = pair.value("member").toString(); if (pair.value("group").toString() != group || !members.contains(member)) continue;
-        auto* action = recentMenu_->addAction(member); action->setCheckable(true); action->setChecked(!controller_->state().unconfirmedGroups.contains(group) && member == controller_->proxies().value(group).toObject().value("now").toString()); connect(action, &QAction::triggered, this, [this, group, member] { controller_->selectMember(group, member); });
+        auto* action = recentMenu_->addAction(member); action->setCheckable(true); action->setChecked(!controller_->state().unconfirmedGroups.contains(group) && member == nodeView_.value(group).toObject().value("now").toString()); connect(action, &QAction::triggered, this, [this, group, member] { controller_->selectMember(group, member); });
     }
     if (recentMenu_->isEmpty()) recentMenu_->addAction("暂无最近选择")->setEnabled(false);
 }
@@ -497,12 +504,12 @@ void MainWindow::selectNodeInHome(const QModelIndex& index) {
 }
 void MainWindow::selectNodeInHomeFromCards(const QModelIndex& index) {
     if (!index.isValid()) return;
-    const auto name=index.data(Qt::UserRole).toString(); if (controller_->proxies().value(selectedGroup_).toObject().value("type").toString()!="Selector") { showNodeDetails(name); return; } commitMemberSelection(name);
+    const auto name=index.data(Qt::UserRole).toString(); if (nodeView_.value(selectedGroup_).toObject().value("type").toString()!="Selector") { showNodeDetails(name); return; } commitMemberSelection(name);
 }
 void MainWindow::commitMemberSelection(const QString& name) {
     if (name.isEmpty()) return;
     const auto& state = controller_->state();
-    const auto group = controller_->proxies().value(selectedGroup_).toObject();
+    const auto group = nodeView_.value(selectedGroup_).toObject();
     if (group.value("type").toString() != "Selector") { updateActions(); return; }
     if (name == group.value("now").toString()) { updateActions(); return; }
     if (const auto blocked=nodeSwitchBlock(state); !blocked.isEmpty()) { setNodeActionHint(this,blocked,true); updateActions(); return; }
@@ -516,13 +523,13 @@ void MainWindow::chooseSelectedNode() {
     if (!index.isValid()) return;
     const auto name = inCards ? index.data(Qt::UserRole).toString() : nodeRows_->memberAt(index.row());
     if (name.isEmpty()) return;
-    const auto type = controller_->proxies().value(selectedGroup_).toObject().value("type").toString();
+    const auto type = nodeView_.value(selectedGroup_).toObject().value("type").toString();
     if (type != "Selector") { showNodeDetails(name); return; }
     commitMemberSelection(name);
 }
 
 void MainWindow::locateCurrentNode() {
-    const auto now=controller_->proxies().value(selectedGroup_).toObject().value("now").toString(); if (now.isEmpty()) return;
+    const auto now=nodeView_.value(selectedGroup_).toObject().value("now").toString(); if (now.isEmpty()) return;
     if (nodeRows_->rowOfMember(now)<0) {
         revealedNodeFilters_=nodeBookmark();
         if (auto* restore=findChild<QPushButton*>("restoreNodeFilters")) restore->show();

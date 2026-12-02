@@ -60,13 +60,13 @@ signals:
     void reviewUpdateRequested(const QString& id);
     void refreshRequested(const QString& id);
     void advancedImportRequested();
+    void commonOptionsRequested();
     void batchRequested();
 
 private:
     void submitImport();
     void refreshProfiles();
     void syncAvailability();
-    void syncOrderMenu();
 
     AppController* controller_;
     ProfileCardList* cards_ = nullptr;
@@ -75,8 +75,6 @@ private:
     QPushButton* submit_ = nullptr;
     QPushButton* advanced_ = nullptr;
     QPushButton* batch_ = nullptr;
-    QToolButton* order_ = nullptr;
-    QMenu* orderMenu_ = nullptr;
     bool importPending_ = false;
 };
 

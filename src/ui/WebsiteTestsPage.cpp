@@ -5,6 +5,7 @@
 // tests: website_tests, ui_components
 // spec: docs/architecture.md
 #include "app/AppController.h"
+#include "NodeDirectoryView.h"
 #include "design/ShadowrocketStyle.h"
 #include "TaskWorkspace.h"
 #include "TaskDialog.h"
@@ -70,7 +71,7 @@ WebsiteTestsPage::WebsiteTestsPage(AppController* controller,QWidget* parent):QW
     connect(next,&QPushButton::clicked,this,[this] {
         const auto& state=controller_->state();
         if (state.activeProfile.isEmpty()) emit pageRequested(1);
-        else if (state.core==CoreState::Stopped || state.core==CoreState::Failed) controller_->startCore();
+
     });
     layout->addWidget(setup); layout->addWidget(scroll,1);
     auto* emptySpace=new QWidget;
@@ -89,7 +90,7 @@ WebsiteTestsPage::WebsiteTestsPage(AppController* controller,QWidget* parent):QW
     connect(UiTheme::notifier(),&UiTheme::AppearanceNotifier::changed,method,[method]{method->setIcon(UiIcons::icon(UiIcons::Glyph::Info));});
     auto* explanation=new QLabel("通过受控内核的指定节点测试 HTTP 响应。已响应不代表解锁、登录可用或带宽；离页停止采样，已发请求可能持续至超时。"); explanation->setObjectName("websiteExplanation"); explanation->setWordWrap(true); explanation->setProperty("secondary",true); explanation->hide(); layout->insertWidget(qMin(2,layout->count()),explanation);
     method->setCheckable(true); connect(method,&QToolButton::toggled,explanation,&QWidget::setVisible);
-    connect(start_,&QPushButton::clicked,this,[this] { if (controller_->websiteTests()->running()) controller_->cancelWebsiteTests(); else controller_->startWebsiteTests(nodes_->currentData().toString()); });
+    connect(start_,&QPushButton::clicked,this,[this] { if (controller_->websiteTests()->running() || controller_->websiteTestPreparing()) controller_->cancelWebsiteTests(); else controller_->startWebsiteTests(nodes_->currentData().toString()); });
     connect(clear_,&QPushButton::clicked,controller_,&AppController::clearWebsiteTests);
     connect(nodes_,&QComboBox::activated,this,[this] { userPicked_=true; controller_->selectWebsiteTestNode(nodes_->currentData().toString()); updateResults(); });
     connect(controller_,&AppController::stateChanged,this,&WebsiteTestsPage::updateNodes); connect(controller_,&AppController::proxiesChanged,this,&WebsiteTestsPage::updateNodes);
@@ -145,9 +146,12 @@ void WebsiteTestsPage::suggestNode(const QString& node) {
 void WebsiteTestsPage::suggestGroup(const QString& group) { suggestedGroup_=group; if (active_) updateNodes(); }
 void WebsiteTestsPage::updateNodes() {
     const auto previous=nodes_->currentData().toString(); const QSignalBlocker block(nodes_);
-    const auto& state=controller_->state();
     QStringList identities;
-    if (state.ready) for (auto it=controller_->proxies().begin();it!=controller_->proxies().end();++it) if (controller_->websiteNode(it.key())==it.key()) identities.append(it.key());
+    const auto snapshot=nodeDisplaySnapshot(*controller_);
+    for (auto it=snapshot.begin();it!=snapshot.end();++it) {
+        const auto item=it.value().toObject();
+        if (!item.value("all").isArray() && !QStringList{"Reject","RejectDrop","Pass"}.contains(item.value("type").toString())) identities.append(it.key());
+    }
     const bool changed=nodes_->property("nodeIdentities").toStringList()!=identities;
     if (changed) {
         nodes_->setProperty("nodeIdentities",identities); nodes_->clear();
@@ -160,7 +164,7 @@ void WebsiteTestsPage::updateNodes() {
         if (preferred.isEmpty()) preferred = suggested.isEmpty() ? previous : suggested;
     }
     if (!suggestedNode_.isEmpty()) preferred = suggestedNode_;
-    const auto index=nodes_->findData(preferred);
+    const int index=nodes_->findData(preferred)>=0?nodes_->findData(preferred):(nodes_->count()?0:-1);
     if (nodes_->currentIndex()!=index && (changed||!nodes_->view()->isVisible())) nodes_->setCurrentIndex(index);
     if (!suggestedNode_.isEmpty() && index >= 0) {
         suggestedNode_.clear();
@@ -169,23 +173,22 @@ void WebsiteTestsPage::updateNodes() {
     updateResults();
 }
 void WebsiteTestsPage::updateResults() {
-    const auto* tests=controller_->websiteTests(); const auto& state=controller_->state(); const bool running=tests->running();
-    const bool allowed=active_ && isVisible() && state.ready && !state.busy && !state.exiting && !state.readOnly && !nodes_->currentData().toString().isEmpty();
-    nodes_->setEnabled(state.ready && !state.busy && !running && !state.exiting); nodes_->setToolTip(nodes_->currentText()); start_->setEnabled(running||allowed); clear_->setEnabled(!running && !tests->node().isEmpty());
-    start_->setText(running?"停止测试":"开始测试"); start_->setIcon(UiIcons::icon(running?UiIcons::Glyph::Close:UiIcons::Glyph::Play,running?UiTheme::Secondary:UiTheme::OnPrimary));
+    const auto* tests=controller_->websiteTests(); const auto& state=controller_->state(); const bool preparing=controller_->websiteTestPreparing(); const bool running=tests->running() || preparing;
+    const bool allowed=active_ && isVisible() && !state.activeProfile.isEmpty() && !state.busy && !state.exiting && !state.readOnly && !nodes_->currentData().toString().isEmpty();
+    nodes_->setEnabled(!state.busy && !running && !state.exiting && !state.activeProfile.isEmpty()); nodes_->setToolTip(nodes_->currentText()); start_->setEnabled(running||allowed); clear_->setEnabled(!running && !tests->node().isEmpty());
+    start_->setText(preparing?"取消准备":running?"停止测试":"开始测试"); start_->setIcon(UiIcons::icon(running?UiIcons::Glyph::Close:UiIcons::Glyph::Play,running?UiTheme::Secondary:UiTheme::OnPrimary));
     if (start_->property("primary").toBool()==running) { start_->setProperty("primary",!running); start_->style()->unpolish(start_); start_->style()->polish(start_); }
     auto actionFont=start_->font();int labelWidth=0;
     for(const auto weight:{QFont::Normal,QFont::DemiBold}) { actionFont.setWeight(weight);const QFontMetrics metrics(actionFont);labelWidth=qMax(labelWidth,qMax(metrics.horizontalAdvance("开始测试"),metrics.horizontalAdvance("停止测试"))); }
     start_->setFixedWidth(labelWidth+UiTheme::Spacing6+UiTheme::Spacing4);
-    const bool canStartCore=state.core==CoreState::Stopped || state.core==CoreState::Failed;
     const auto copy=WindowParts::profileSetupCopy(!controller_->profiles().isEmpty());
-    const bool setupVisible=!state.ready && (state.activeProfile.isEmpty() || canStartCore);
+    const bool setupVisible=state.activeProfile.isEmpty();
     findChild<QWidget*>("websiteSetup")->setVisible(setupVisible);
-    findChild<QLabel*>("websiteSetupReason")->setText(state.activeProfile.isEmpty()?copy.title:QString("请先启动内核"));
+    findChild<QLabel*>("websiteSetupReason")->setText(state.activeProfile.isEmpty()?copy.title:QString("正在准备测试"));
     auto* next=findChild<QPushButton*>("websiteNextStep");
-    next->setText(state.activeProfile.isEmpty()?copy.action:QString("启动内核"));
+    next->setText(copy.action);
     next->setEnabled(!state.busy&&!state.exiting&&!state.readOnly);
-    const QString reason=setupVisible?QString():!state.ready?(state.core==CoreState::Starting?"正在启动内核…":state.core==CoreState::Running?"正在确认内核…":state.core==CoreState::Stopping?"正在停止内核…":"请先启动内核"):nodes_->currentIndex()<0?"请选择节点":state.readOnly?"只读模式":state.busy?"等待当前操作完成":QString();
+    const QString reason=setupVisible?QString():preparing?"正在准备测试…":nodes_->currentIndex()<0?"请选择节点":state.readOnly?"只读模式":state.busy?"等待当前操作完成":QString();
     if (resultDetails_&&!resultDetails_->property("evidenceNode").toString().isEmpty()&&resultDetails_->property("evidenceNode").toString()!=tests->node()) resultDetails_->close();
     int completed=0,responded=0,cancelled=0; QDateTime last;
     for (const auto& card:cardWidgets_) {

@@ -310,8 +310,6 @@ void TrayController::rebuildMenu() {
         connect(sub,&QMenu::aboutToHide,this,[this,sub] { if (activeGroupMenu_!=sub) return; groupDwell_.stop(); activeGroupMenu_=nullptr; controller_->cancelTrayTests(); });
     }
     groups->addSeparator(); auto* browse=groups->addAction("打开完整节点页…"); connect(browse,&QAction::triggered,this,[this] { emit showRoute(workspaceRoute(WorkspaceArea::Proxy,WorkspacePage::Members)); });
-    auto* core = menu_.addAction(state.core == CoreState::Running ? "停止内核" : "启动内核"); core->setEnabled(enabled);
-    connect(core, &QAction::triggered, this, [this] { if (controller_->state().core == CoreState::Running) controller_->stopCore(); else controller_->startCore(); });
     menu_.addSeparator();
 
     auto* subscriptions = menu_.addMenu("配置"); subscriptions->setEnabled(enabled);

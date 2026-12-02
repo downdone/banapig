@@ -17,6 +17,9 @@
 #include "BrandSignature.h"
 #include "WindowChrome.h"
 #include "WindowControls.h"
+#include "ProfileCollectionTools.h"
+#include "ProxyProfilesPage.h"
+#include "ProfileCardList.h"
 #include "WindowOutline.h"
 #include "ElidedLabel.h"
 #include "ConnectionOptions.h"
@@ -351,6 +354,28 @@ MainWindow::MainWindow(AppController* controller, QWidget* parent) : QMainWindow
     auto* trailingSlot = new QWidget(topbar); trailingSlot->setFixedWidth(design::ShadowrocketStyle::geometry.topbarActionSlotWidth);
     chromeTrailing_=trailingSlot;
     auto* trailingLayout = new QHBoxLayout(trailingSlot); trailingLayout->setContentsMargins(0,0,0,0); trailingLayout->setSpacing(design::ShadowrocketStyle::geometry.topbarActionGap);
+    auto* collectionTools=new ProfileCollectionTools(topbar);topbarLayout->addWidget(collectionTools);topbarLayout->addSpacing(UiTheme::Spacing4);
+    connect(collectionTools,&ProfileCollectionTools::batchToggled,proxyProfilesPage_->cards(),&ProfileCardList::setBatchMode);
+    connect(collectionTools,&ProfileCollectionTools::updateRequested,this,[this] {
+        if(controller_->profileBatch().value("active").toBool()) {showProfileBatch();return;}
+        QStringList ids;for(const auto& profile:controller_->profiles())if(!profile.source.isEmpty())ids.append(profile.id);
+        if(!ids.isEmpty())controller_->updateProfilesBatch(ids);
+    });
+    connect(collectionTools,&ProfileCollectionTools::previewRequested,this,[this] {if(auto* action=findChild<QAction*>("previewActiveConfig"))action->trigger();});
+    connect(collectionTools,&ProfileCollectionTools::reloadRequested,controller_,&AppController::reloadActive);
+    const auto syncCollection=[this,collectionTools] {
+        const auto& state=controller_->state();
+        ProfileCollectionTools::State tools;
+        tools.hasItems=!controller_->profiles().isEmpty();tools.writable=!state.busy&&!state.readOnly&&!state.exiting;
+        tools.hasCurrent=!state.activeProfile.isEmpty();tools.batch=proxyProfilesPage_->cards()->batchMode();
+        tools.updating=controller_->profileBatch().value("active").toBool();
+        for(const auto& profile:controller_->profiles())tools.canUpdate|=!profile.source.isEmpty();
+        collectionTools->sync(tools);
+    };
+    connect(controller_,&AppController::stateChanged,collectionTools,syncCollection);
+    connect(controller_,&AppController::profilesChanged,collectionTools,syncCollection);
+    connect(controller_,&AppController::profileBatchChanged,collectionTools,syncCollection);
+    connect(proxyProfilesPage_->cards(),&ProfileCardList::batchModeChanged,collectionTools,syncCollection);syncCollection();
     topbarLayout->addWidget(trailingSlot);
     auto* addButton=new QToolButton; addButton->setObjectName("toolbarAdd"); addButton->setProperty("prototypeIcon",true); addButton->setIcon(UiIcons::icon(UiIcons::Glyph::Plus,UiTheme::Brand)); addButton->setIconSize(QSize(design::ShadowrocketStyle::icons.large,design::ShadowrocketStyle::icons.large)); addButton->setFixedSize(UiTheme::MinimumTarget,UiTheme::MinimumTarget); addButton->setToolTip("添加配置"); trailingLayout->addStretch(); trailingLayout->addWidget(addButton);
     connect(addButton,&QToolButton::clicked,this,&MainWindow::addUrl);
@@ -358,6 +383,7 @@ MainWindow::MainWindow(AppController* controller, QWidget* parent) : QMainWindow
     chromeControls_=new WindowControls(this,trailingSlot); trailingLayout->addWidget(chromeControls_);
     contentLayout->addWidget(topbar);
     contentStack_=new QStackedWidget(content); contentStack_->setObjectName("contentHost"); contentStack_->addWidget(pages_); contentLayout->addWidget(contentStack_,1);
+    connect(contentStack_,&QStackedWidget::currentChanged,collectionTools,[this,collectionTools] {collectionTools->setVisible(route_.view==ViewIds::ProxyProfiles && contentStack_->currentIndex()==0);});
     layout->addWidget(content, 1); setCentralWidget(central);
     TopbarInfo topbarInfo; topbarInfo.title=topbarTitle_; topbarInfo.subtitle=topbarSubtitle_; topbarInfo.statusText=topbarStatusText_; topbarInfo.dot=topbarDot_; registerTopbar(this,topbarInfo);
     operationStatus_=new QStatusBar(this); operationStatus_->setObjectName("operationStatusBar"); operationStatus_->setSizeGripEnabled(false); operationStatus_->setContentsMargins(0,0,12,0); contentLayout->addWidget(operationStatus_);

@@ -89,7 +89,7 @@ void AppController::applyCoreUpdate(const QString& token) {
                 });
             },next.corePath);
         };
-        if (index>=0) { const auto profile=profiles_[index]; const auto version=profile.active.isEmpty()?profile.candidate:profile.active; runTask(this,[store,profile,version,next,port,secret] { return store->prepareExisting(profile,version,next,port,secret); },validate); }
+        if (index>=0) { const auto profile=profiles_[index]; const auto version=profile.active.isEmpty()?profile.candidate:profile.active; const auto runtime=activationSettings(next,ActivationRuntime::PreserveObserved); runTask(this,[store,profile,version,runtime,port,secret] { return store->prepareExisting(profile,version,runtime,port,secret); },validate); }
         else runTask(this,[store,secret,port] { PreparedProfile prepared; prepared.workPath=store->root()+"/core-check-"+newId(); prepared.configPath=prepared.workPath+"/config.yaml"; prepared.secret=secret; prepared.apiPort=port; prepared.result=store->createPrivateDirectory(prepared.workPath); if (prepared.result.ok) prepared.result=writeAtomic(prepared.configPath,"mixed-port: 0\nallow-lan: false\nproxies: []\nrules: ['MATCH,DIRECT']\n"); return prepared; },validate);
     });
     });

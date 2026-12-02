@@ -55,6 +55,7 @@ struct OpticalSpacing {
   };
 
   // 摘要卡片尺寸（原先另有一份 SummaryCardStyle.h，已并入此处）。
+  struct ProfileCard { int minimumWidth, surfaceHeight, textLeft, rightInset, rowCenter, metadataBaseline, actionSize; };
   struct SummaryCard {
   int minimumHeight, minimumWidth, inset, topInset;
   int markSize, markGap, detailSize, identityGap, rowGap, gridGap;

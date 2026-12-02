@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.24)
-project(Banapig VERSION 0.1.3 LANGUAGES C CXX)
+project(Banapig VERSION 0.1.4 LANGUAGES C CXX)
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_AUTOMOC ON)
@@ -91,6 +91,8 @@ add_library(banapig_engine STATIC
     src/profile/NodeLinks.h src/profile/NodeLinks.cpp
      src/profile/YamlFields.cpp  src/profile/ProviderPolicy.cpp
     src/profile/GeoDependencies.h src/profile/GeoDependencies.cpp
+    src/app/NodeDirectorySession.h src/app/NodeDirectorySession.cpp
+    src/profile/NodeDirectoryReader.h src/profile/NodeDirectoryReader.cpp
     src/app/PreparedGeo.h src/app/PreparedGeo.cpp
     src/app/AutomaticDownload.h src/app/AutomaticDownload.cpp
     src/profile/SubscriptionDownloader.h src/profile/SubscriptionDownloader.cpp
@@ -137,7 +139,7 @@ else()
     target_compile_options(banapig_engine PRIVATE -Wall -Wextra -Wpedantic)
 endif()
 
-add_library(banapig_ui STATIC src/ui/LinkHelpers.h src/ui/LinkHelpers.cpp src/ui/PageServices.h src/ui/PageObjects.cpp src/ui/MainWindowPageServices.cpp src/ui/RouteKey.cpp src/ui/ContainerBinding.h src/ui/ContainerBinding.cpp src/ui/Route.h src/ui/Route.cpp src/ui/ViewIds.h src/ui/ViewIds.cpp src/ui/StatusSentence.h src/ui/StatusSentence.cpp src/ui/FeedbackSync.h src/ui/FeedbackSync.cpp src/ui/PageLifecycle.h src/ui/PageLifecycle.cpp src/ui/ToolWindowRegistry.h src/ui/ToolWindowRegistry.cpp src/ui/StatusShape.h src/ui/StatusShape.cpp src/ui/SkeletonBlock.h src/ui/SkeletonBlock.cpp src/ui/UsageDelegate.h src/ui/UsageDelegate.cpp src/ui/MenuSection.h src/ui/ContextNote.h src/ui/SettingsSearch.h src/ui/SettingsSearch.cpp src/ui/CompactSpinBox.h src/ui/MainWindow.h src/ui/BrandSignature.h src/ui/BrandSignature.cpp src/ui/WorkspaceSwitcher.h src/ui/WorkspaceSwitcher.cpp src/ui/WindowControls.h src/ui/WindowControls.cpp src/ui/NavigationItem.cpp src/ui/NavigationItem.h src/ui/NavigationButton.cpp src/ui/NavigationButton.h src/ui/MainWindow.cpp src/ui/MainWindowChrome.cpp src/ui/MainWindowData.cpp src/ui/MainWindowFeedback.cpp src/ui/MainWindowState.cpp src/ui/MainWindowRulesState.cpp src/ui/MainWindowNavigation.cpp src/ui/MainWindowHome.cpp src/ui/TunnelPeersPage.cpp src/ui/MainWindowSettings.cpp src/ui/MainWindowProxy.cpp src/ui/MainWindowNodeDetails.cpp src/ui/MainWindowProfiles.cpp src/ui/MainWindowProfileImport.cpp src/ui/MainWindowProfileActions.cpp src/ui/ProfileCardList.h src/ui/ProfileCardList.cpp src/ui/ProxyProfilesPage.h src/ui/ProxyProfilesPage.cpp
+add_library(banapig_ui STATIC src/ui/ProfileCollectionTools.h src/ui/ProfileCollectionTools.cpp src/ui/NodeDirectoryView.h src/ui/NodeDirectoryView.cpp src/ui/LinkHelpers.h src/ui/LinkHelpers.cpp src/ui/PageServices.h src/ui/PageObjects.cpp src/ui/MainWindowPageServices.cpp src/ui/RouteKey.cpp src/ui/ContainerBinding.h src/ui/ContainerBinding.cpp src/ui/Route.h src/ui/Route.cpp src/ui/ViewIds.h src/ui/ViewIds.cpp src/ui/StatusSentence.h src/ui/StatusSentence.cpp src/ui/FeedbackSync.h src/ui/FeedbackSync.cpp src/ui/PageLifecycle.h src/ui/PageLifecycle.cpp src/ui/ToolWindowRegistry.h src/ui/ToolWindowRegistry.cpp src/ui/StatusShape.h src/ui/StatusShape.cpp src/ui/SkeletonBlock.h src/ui/SkeletonBlock.cpp src/ui/UsageDelegate.h src/ui/UsageDelegate.cpp src/ui/MenuSection.h src/ui/ContextNote.h src/ui/SettingsSearch.h src/ui/SettingsSearch.cpp src/ui/CompactSpinBox.h src/ui/MainWindow.h src/ui/BrandSignature.h src/ui/BrandSignature.cpp src/ui/WorkspaceSwitcher.h src/ui/WorkspaceSwitcher.cpp src/ui/WindowControls.h src/ui/WindowControls.cpp src/ui/NavigationItem.cpp src/ui/NavigationItem.h src/ui/NavigationButton.cpp src/ui/NavigationButton.h src/ui/MainWindow.cpp src/ui/MainWindowChrome.cpp src/ui/MainWindowData.cpp src/ui/MainWindowFeedback.cpp src/ui/MainWindowState.cpp src/ui/MainWindowRulesState.cpp src/ui/MainWindowNavigation.cpp src/ui/MainWindowHome.cpp src/ui/TunnelPeersPage.cpp src/ui/MainWindowSettings.cpp src/ui/MainWindowProxy.cpp src/ui/MainWindowNodeDetails.cpp src/ui/MainWindowProfiles.cpp src/ui/MainWindowProfileImport.cpp src/ui/MainWindowProfileActions.cpp src/ui/ProfileCardList.h src/ui/ProfileCardList.cpp src/ui/ProxyProfilesPage.h src/ui/ProxyProfilesPage.cpp
     src/ui/ProxyConnectionsPage.cpp src/ui/ProxyConnectionsPage.h src/ui/ProxyTestsPage.cpp src/ui/ProxyTestsPage.h src/ui/ProxyLogsPage.cpp src/ui/ProxyLogsPage.h src/ui/TunnelLogsPage.cpp src/ui/TunnelLogsPage.h src/ui/LogPanel.cpp src/ui/LogPanel.h src/ui/WindowOutline.cpp src/ui/WindowOutline.h src/ui/SelectionAccent.cpp src/ui/SelectionAccent.h src/ui/OverviewTrafficPanel.cpp src/ui/OverviewTrafficPanel.h src/ui/OverviewTrafficChart.cpp src/ui/OverviewTrafficChart.h src/ui/OverviewBrandHeader.cpp src/ui/OverviewBrandHeader.h src/ui/TunnelProfilesPage.h src/ui/TunnelProfilesPage.cpp src/ui/ImportSource.h src/ui/ImportSource.cpp src/ui/SmokeRunner.cpp src/ui/DashboardCardButton.h src/ui/ChevronToolButton.h src/ui/MenuPushButton.h src/ui/WindowUiFactories.h src/ui/SettingRow.h src/ui/ProfileCardWidget.h src/ui/ProfileCardWidget.cpp src/ui/NodeNameDelegate.h src/ui/NodeCardDelegate.h src/ui/NodeCardView.h src/ui/ProxySwitch.h src/ui/DetailsDrawer.h src/ui/DetailsDrawer.cpp src/ui/NodeRowModel.h src/ui/NodeRowDelegate.h src/ui/NodeRowView.h src/ui/WindowChrome.h src/ui/NodeFilter.cpp
     src/ui/ProviderDefinitionDialog.h src/ui/YamlFormEditor.h src/ui/YamlFormEditor.cpp
     src/ui/TunnelPeersPage.h
@@ -289,6 +291,10 @@ target_link_libraries(banapig_overview_traffic_tests PRIVATE banapig_ui banapig_
 add_test(NAME overview_traffic_tests COMMAND banapig_overview_traffic_tests -o "${CMAKE_BINARY_DIR}/overview-traffic-tests.xml,xml")
 set_tests_properties(overview_traffic_tests PROPERTIES TIMEOUT 30 LABELS "unit;ui" ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
 
+add_executable(banapig_node_directory_tests tests/NodeDirectoryTests.cpp)
+target_link_libraries(banapig_node_directory_tests PRIVATE banapig_engine Qt6::Test)
+add_test(NAME node_directory_tests COMMAND banapig_node_directory_tests -o "${CMAKE_BINARY_DIR}/node-directory-tests.xml,xml")
+set_tests_properties(node_directory_tests PROPERTIES TIMEOUT 30)
 add_executable(banapig_tests tests/EngineTests.cpp tests/MockHttp.h tests/MockHttp.cpp tests/ManualSubscriptionJourney.h tests/ManualSubscriptionJourney.cpp)
     target_link_libraries(banapig_tests PRIVATE banapig_engine Qt6::Test)
     target_compile_definitions(banapig_tests PRIVATE BANAPIG_SOURCE_DIR="${CMAKE_SOURCE_DIR}")
@@ -304,7 +310,7 @@ add_executable(banapig_tests tests/EngineTests.cpp tests/MockHttp.h tests/MockHt
     add_test(NAME core_readiness_tests COMMAND banapig_readiness_tests -o "${CMAKE_BINARY_DIR}/core-readiness-tests.xml,xml")
     set_tests_properties(core_readiness_tests PROPERTIES TIMEOUT 30)
     add_test(NAME engine COMMAND banapig_tests -o "${CMAKE_BINARY_DIR}/engine-tests.xml,xml")
-    add_test(NAME wireguard_profile_tests COMMAND banapig_tests wireGuardConfigurationValidation wireGuardImportAndEncryptedCandidate wireGuardWindowsStorage wireGuardPreviewBindsInput wireGuardClientLeaseAndCleanup
+    add_test(NAME wireguard_profile_tests COMMAND banapig_tests wireGuardSelectionPersistsWithoutConnecting wireGuardConfigurationValidation wireGuardImportAndEncryptedCandidate wireGuardWindowsStorage wireGuardPreviewBindsInput wireGuardClientLeaseAndCleanup
         -o "${CMAKE_BINARY_DIR}/wireguard-profile-tests.xml,xml")
     set_tests_properties(wireguard_profile_tests PROPERTIES TIMEOUT 30 LABELS "integration")
     set_tests_properties(engine PROPERTIES TIMEOUT 180 ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
@@ -356,7 +362,9 @@ add_executable(banapig_tests tests/EngineTests.cpp tests/MockHttp.h tests/MockHt
     add_test(NAME ui_interactions COMMAND banapig_ui_tests currentGroupSelectionAndNativePreview -o "${CMAKE_BINARY_DIR}/ui-tests.xml,xml")
     set_tests_properties(ui_interactions PROPERTIES TIMEOUT 100 ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
     add_test(NAME profile_rename_ui COMMAND banapig_ui_tests subscriptionCardEditingAndReturnPreserveObject -o "${CMAKE_BINARY_DIR}/profile-rename-ui.xml,xml")
-    add_test(NAME subscription_cards_ui COMMAND banapig_ui_tests quickImportCreatesProfileAndOffersAdvancedWindow subscriptionCardsRouteActionsWithoutChangingUse subscriptionOrderKeepsSelectedObject subscriptionRollbackRequiresExplicitConfirmation -o "${CMAKE_BINARY_DIR}/subscription-cards-ui.xml,xml")
+    add_test(NAME node_directory_ui COMMAND banapig_ui_tests savedNodesRemainBrowsableWithoutRuntime -o "${CMAKE_BINARY_DIR}/node-directory-ui.xml,xml")
+    set_tests_properties(node_directory_ui PROPERTIES TIMEOUT 30 ENVIRONMENT "QT_QPA_PLATFORM=offscreen" LABELS "ui")
+    add_test(NAME subscription_cards_ui COMMAND banapig_ui_tests cardRenameUsesInlineDraftAndPreservesCurrent collectionToolsRespectScopeAndBatchSelection subscriptionUpdateTimeUsesLastSuccessfulTimestamp quickImportCreatesProfileAndOffersAdvancedWindow subscriptionCardsRouteActionsWithoutChangingUse subscriptionOrderKeepsSelectedObject subscriptionRollbackRequiresExplicitConfirmation -o "${CMAKE_BINARY_DIR}/subscription-cards-ui.xml,xml")
     add_test(NAME wireguard_ui COMMAND banapig_ui_tests observationKeysReachTheProjection configuredButIdleTunnelProjectsAsConfigured peerNumberingStartsAtOne runningTunnelShowsConnectedState wireGuardCardAndTrafficUseTypedDetails wireGuardVersionsServiceAndLayout -o "${CMAKE_BINARY_DIR}/wireguard-ui.xml,xml")
     set_tests_properties(wireguard_ui PROPERTIES TIMEOUT 30 ENVIRONMENT "QT_QPA_PLATFORM=offscreen" LABELS "ui")
     set_tests_properties(subscription_cards_ui PROPERTIES TIMEOUT 100 ENVIRONMENT "QT_QPA_PLATFORM=offscreen" LABELS "ui")
@@ -369,6 +377,7 @@ add_executable(banapig_tests tests/EngineTests.cpp tests/MockHttp.h tests/MockHt
     set_tests_properties(profile_import_ui PROPERTIES TIMEOUT 25 ENVIRONMENT "QT_QPA_PLATFORM=offscreen" LABELS "ui")
     # W2：配置拆分为代理配置页与隧道配置页；共享 ProfileCardList。
     add_test(NAME workspace_profiles_ui COMMAND banapig_ui_tests
+        tunnelCardSelectsWithoutConnectingOrOpeningEditor
         profileCardListShowsOnlyTheGivenDataset
         profileCardListKeepsStateThroughRemovalAndReorder
         proxyProfilesPageKeepsWireGuardOutAndAcceptsOnlyUrlOrYaml

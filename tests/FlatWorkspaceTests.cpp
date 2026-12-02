@@ -203,7 +203,10 @@ private slots:
         controller.initialize();QTRY_COMPARE(init.size(),1);
         MainWindow window(&controller);window.resize(940,760);window.show();window.setPage(6);
         auto* card=banapig::test::requireChild<QWidget>(&window,"settingsHotkeysSection");
-        auto* editor=card->findChild<HotkeysDialog*>();QVERIFY(editor);QVERIFY(!editor->isWindow());
+        auto* section=card->findChild<InlineTaskSection*>("settingsHotkeysEditor");QVERIFY(section);
+        QVERIFY(!section->editor());auto* disclosure=section->findChild<SettingsDisclosure*>();QVERIFY(disclosure&&!disclosure->isExpanded());
+        auto* initialScroll=window.findChild<QScrollArea*>("settingsDirectoryScroll");initialScroll->ensureWidgetVisible(card);QCoreApplication::processEvents();snapshot(&window,"settings-hotkeys-collapsed");
+        auto* editor=qobject_cast<HotkeysDialog*>(section->revealEditor());QVERIFY(editor);QVERIFY(!editor->isWindow());
         QCOMPARE(editor->findChildren<QLineEdit*>().size(),7);QVERIFY(!editor->findChild<QScrollArea*>());
         auto* input=editor->findChild<QLineEdit*>("showWindowHotkey");input->setText("Ctrl+Alt+K");
         auto* scroll=window.findChild<QScrollArea*>("settingsDirectoryScroll");scroll->ensureWidgetVisible(card);
@@ -214,6 +217,7 @@ private slots:
         snapshot(&window,"settings-hotkeys-inline");
         input->setFocus();QTest::keyClick(input,Qt::Key_Escape);
         QVERIFY(!QApplication::activeModalWidget());QCOMPARE(input->text(),QString("Ctrl+Alt+K"));
+        QVERIFY(!disclosure->isExpanded());QCOMPARE(section->revealEditor(),editor);
         window.setPage(0);window.setPage(6);QCOMPARE(card->findChild<HotkeysDialog*>(),editor);
         QCOMPARE(input->text(),QString("Ctrl+Alt+K"));banapig::test::requireChild<QPushButton>(editor,"discardHotkeys")->click();
         QCOMPARE(input->text(),QString());QVERIFY(!banapig::test::requireChild<QDialogButtonBox>(editor,"hotkeyActions")->isVisible());
@@ -579,6 +583,9 @@ private slots:
         QVERIFY(banapig::test::requireChild<QWidget>(&window,"settingsUpdateSection")->isVisible());
         QVERIFY(!window.findChild<QPushButton*>("settingsStartupRow"));
         QVERIFY(banapig::test::requireChild<QComboBox>(&window,"startupPage")->isVisible());
+        QVERIFY(!window.findChild<QWidget*>("hotkeyFields"));
+        auto* hotkeySection=window.findChild<InlineTaskSection*>("settingsHotkeysEditor");QVERIFY(hotkeySection);
+        hotkeySection->revealEditor();QCoreApplication::processEvents();
         auto* hotkeys=banapig::test::requireChild<QWidget>(&window,"hotkeyFields");
         QVERIFY(hotkeys->isVisible());QVERIFY(!window.findChild<QPushButton*>("settingsHotkeysRow"));
         QVERIFY(!window.findChild<QScrollArea*>("hotkeyScroll"));

@@ -2,6 +2,7 @@
 #include "ManualSubscriptionJourney.h"
 #include "app/AppController.h"
 #include "domain/Validation.h"
+#include "domain/TunnelMetrics.h"
 #include "common/AtomicFile.h"
 #include "domain/ConfigBuilder.h"
 #include "profile/SubscriptionInfo.h"
@@ -63,9 +64,152 @@ public:
     }
     Result verifyTunServer(qintptr) override { return wireGuardFixture ? Result{} : Result::fail("身份不符"); }
 };
+static int freePort();
+static QByteArray minimalYaml();
+
 class EngineTests : public QObject {
     Q_OBJECT
 private slots:
+    void profileOrderIsAtomicAndRejectsStaleOrInvalidSequences() {
+        QTemporaryDir root;auto platform=std::make_shared<MemoryPlatform>();ProfileStore store(root.path(),platform);
+        QVERIFY(store.load().result.ok);Settings settings;settings.startCore=false;
+        QVector<Profile> profiles;for(int i=0;i<3;++i) {Profile profile;profile.id=newId();profile.name=QString("Profile %1").arg(i);profile.sourceType="file";const auto prepared=store.prepare(profile,minimalYaml(),settings,freePort(),QString(64,'x'));QVERIFY(prepared.result.ok);profiles.append(prepared.profile);}
+        settings.activeProfile=profiles[1].id;QVERIFY(store.save(settings,profiles).ok);
+        AppController controller(root.path(),true,nullptr,platform);QSignalSpy initialized(&controller,&AppController::initialized),finished(&controller,&AppController::operationFinished);
+        controller.initialize(false);QTRY_COMPARE(initialized.size(),1);
+        QStringList original;for(const auto& p:profiles)original.append(p.id);const QStringList desired{original[2],original[0],original[1]};
+        controller.reorderProfiles(desired,original);QTRY_COMPARE(finished.size(),1);QVERIFY(finished.last()[0].toBool());
+        QCOMPARE(controller.profiles()[0].id,original[2]);QCOMPARE(controller.state().activeProfile,profiles[1].id);
+        auto saved=store.load();QVERIFY(saved.result.ok);QCOMPARE(saved.profiles[0].id,original[2]);
+        controller.reorderProfiles(original,original);QCOMPARE(finished.size(),2);QVERIFY(!finished.last()[0].toBool());
+        controller.reorderProfiles({original[0],original[0],original[1]},desired);QCOMPARE(finished.size(),3);QVERIFY(!finished.last()[0].toBool());
+        controller.reorderProfiles({original[0],original[1],newId()},desired);QCOMPARE(finished.size(),4);QVERIFY(!finished.last()[0].toBool());
+        platform->failSeal=true;controller.reorderProfiles(original,desired);QTRY_COMPARE(finished.size(),5);QVERIFY(!finished.last()[0].toBool());
+        platform->failSeal=false;QCOMPARE(controller.profiles()[0].id,original[2]);
+        const auto afterFailure=store.load();QVERIFY(afterFailure.result.ok);QCOMPARE(afterFailure.profiles[0].id,original[2]);
+        QCOMPARE(controller.state().activeProfile,profiles[1].id);QCOMPARE(platform->writes,0);
+        QSignalSpy closed(&controller,&AppController::exitReady);controller.requestExit();QTRY_COMPARE(closed.size(),1);
+    }
+
+    void savedDirectoryDoesNotRequireCoreOrProxyWrites() {
+        QTemporaryDir root; auto platform=std::make_shared<MemoryPlatform>(); ProfileStore store(root.path(),platform);
+        QVERIFY(store.load().result.ok);Settings settings;settings.startCore=false;settings.corePath=root.path()+"/missing-core.exe";
+        Profile profile;profile.id=newId();profile.name="Saved";profile.sourceType="file";
+        auto prepared=store.prepare(profile,minimalYaml(),settings,19090,QString(64,'x'));QVERIFY(prepared.result.ok);
+        settings.activeProfile=profile.id;QVERIFY(store.save(settings,{prepared.profile}).ok);
+        AppController controller(root.path(),true,nullptr,platform);QSignalSpy init(&controller,&AppController::initialized);
+        controller.initialize(false);QTRY_COMPARE(init.size(),1);QTRY_VERIFY(controller.nodeDirectory().available);
+        QVERIFY(controller.nodeDirectory().entries.contains("Test"));QCOMPARE(controller.nodeDirectory().entries.value("Test").members,QStringList({"DIRECT","REJECT"}));
+        QVERIFY(controller.proxies().isEmpty());QVERIFY(!controller.state().ready);QCOMPARE(controller.state().core,CoreState::Stopped);QCOMPARE(platform->writes,0);
+        QSignalSpy closed(&controller,&AppController::exitReady);controller.requestExit();QTRY_COMPARE(closed.size(),1);
+    }
+
+    void websiteTestPreparesLocallyAndHonoursCancellation_data() {
+        QTest::addColumn<int>("cancellation");
+        QTest::newRow("one-click")<<0;
+        QTest::newRow("cancel-preparation")<<1;
+        QTest::newRow("leave-page")<<2;
+        QTest::newRow("preparation-fails")<<3;
+    }
+    void websiteTestPreparesLocallyAndHonoursCancellation() {
+        QFETCH(int,cancellation);
+        QTemporaryDir root; auto platform=std::make_shared<MemoryPlatform>(); ProfileStore store(root.path(),platform);
+        QVERIFY(store.load().result.ok);
+        Settings settings; settings.corePath=QString(BANAPIG_SOURCE_DIR)+"/cores/mihomo.exe";
+        settings.mixedPort=freePort();settings.startCore=false;settings.restoreProxy=false;
+        settings.tunEnabled=true;settings.desiredProxy=true;
+        Profile profile;profile.id=newId();profile.name="Saved";profile.sourceType="file";
+        const auto prepared=store.prepare(profile,minimalYaml(),settings,freePort(),QString(64,'x'));QVERIFY(prepared.result.ok);
+        settings.activeProfile=profile.id;
+        if(cancellation==3)settings.corePath=root.path()+"/missing-core.exe";
+        QVERIFY(store.save(settings,{prepared.profile}).ok);
+        MockHttp target;QVERIFY(target.listenIsolated());target.handler=[](const QByteArray&){return HttpResponse{204,{}};};
+        AppController controller(root.path(),true,nullptr,platform,{{"local","Local",QString("http://127.0.0.1:%1/check").arg(target.serverPort()),"L"}});
+        QSignalSpy initialized(&controller,&AppController::initialized);controller.initialize(false);QTRY_COMPARE(initialized.size(),1);
+        QTRY_VERIFY(controller.nodeDirectory().available);QVERIFY(!controller.state().ready);
+        controller.setWebsiteTestsVisible(true);controller.selectWebsiteTestNode("DIRECT");controller.startWebsiteTests("DIRECT");
+        QVERIFY(controller.websiteTestPreparing());
+        if(cancellation==1)controller.cancelWebsiteTests();
+        if(cancellation==2)controller.setWebsiteTestsVisible(false);
+        if(cancellation==3) {
+            QTRY_VERIFY_WITH_TIMEOUT(!controller.websiteTestPreparing()&&!controller.state().busy,20000);
+            QVERIFY(!controller.state().ready);
+        } else QTRY_VERIFY_WITH_TIMEOUT(controller.state().ready&&!controller.state().busy,20000);
+        if(!cancellation) {
+            QTRY_COMPARE_WITH_TIMEOUT(controller.websiteTests()->result("local").status,WebsiteResult::Responded,10000);
+            QVERIFY(!target.requests.isEmpty());
+        } else {
+            QTest::qWait(300);QVERIFY(target.requests.isEmpty());QVERIFY(!controller.websiteTests()->running());
+        }
+        QVERIFY(!controller.websiteTestPreparing());QVERIFY(!controller.state().tunObserved);QCOMPARE(platform->writes,0);
+        QVERIFY(controller.settings().tunEnabled);QVERIFY(controller.settings().desiredProxy);
+        QSignalSpy closed(&controller,&AppController::exitReady);controller.requestExit();QTRY_COMPARE_WITH_TIMEOUT(closed.size(),1,10000);
+        QCOMPARE(platform->writes,0);
+    }
+
+    void managedRuntimePreparesWithoutTakeover() {
+        QTemporaryDir root; auto platform=std::make_shared<MemoryPlatform>();
+        ProfileStore store(root.path(),platform); QVERIFY(store.load().result.ok);
+        Settings settings; settings.corePath=QString(BANAPIG_SOURCE_DIR)+"/cores/mihomo.exe";
+        settings.mixedPort=freePort(); settings.startCore=false; settings.restoreProxy=false;
+        settings.tunEnabled=true; settings.desiredProxy=true;
+        QVERIFY(store.save(settings,{}).ok);
+        AppController controller(root.path(),false,nullptr,platform);
+        QSignalSpy init(&controller,&AppController::initialized); controller.initialize(false); QTRY_COMPARE(init.size(),1);
+        const auto file=root.path()+"/managed.yaml"; QVERIFY(writeAtomic(file,minimalYaml()).ok);
+        controller.importFile("Managed",file);
+        QTRY_VERIFY_WITH_TIMEOUT(controller.state().ready && !controller.state().busy,20000);
+        QVERIFY(!controller.state().tunObserved); QCOMPARE(platform->writes,0);
+        QVERIFY(controller.settings().tunEnabled); QVERIFY(controller.settings().desiredProxy);
+        QTRY_VERIFY(!controller.proxies().isEmpty()); const auto first=controller.state().activeProfile;
+        QSignalSpy finished(&controller,&AppController::operationFinished);
+        QTest::qWait(16000); // Cross an actual health tick while saved TUN differs from local runtime.
+        QVERIFY(controller.state().ready);QVERIFY(!controller.state().busy);QVERIFY(!controller.state().tunObserved);QCOMPARE(platform->writes,0);
+        controller.reloadActive();QTRY_COMPARE_WITH_TIMEOUT(finished.size(),1,20000);
+        QVERIFY(finished.last()[0].toBool());QVERIFY(!controller.state().tunObserved);QCOMPARE(platform->writes,0);finished.clear();
+        controller.updateCustomRules(first,{"DOMAIN,example.test,DIRECT"});QTRY_COMPARE_WITH_TIMEOUT(finished.size(),1,20000);
+        QVERIFY(finished.last()[0].toBool());QVERIFY(!controller.state().tunObserved);QCOMPARE(platform->writes,0);finished.clear();
+        QTcpServer occupied; QVERIFY(listenIsolated(occupied));
+        const auto beforeConflict=controller.settings().toJson();
+        auto invalid=controller.settings(); invalid.mixedPort=occupied.serverPort(); invalid.tunEnabled=false; invalid.desiredProxy=false;
+        controller.updateSettings(invalid); QTRY_COMPARE_WITH_TIMEOUT(finished.size(),1,25000);
+        QVERIFY(!finished.last()[0].toBool()); QVERIFY(controller.state().ready);
+        QVERIFY(controller.settings().tunEnabled); QVERIFY(!controller.state().tunObserved); QCOMPARE(platform->writes,0);
+        QCOMPARE(controller.settings().toJson(),beforeConflict); finished.clear();
+        controller.importFile("Second",file); QTRY_COMPARE_WITH_TIMEOUT(finished.size(),1,12000);
+        QCOMPARE(controller.state().activeProfile,first); const auto second=controller.profiles().last().id;
+        controller.selectProfile(second); QTRY_COMPARE_WITH_TIMEOUT(finished.size(),2,20000);
+        QVERIFY(finished.last()[0].toBool()); QCOMPARE(controller.state().activeProfile,second);
+        QVERIFY(controller.state().ready); QVERIFY(!controller.state().tunObserved); QCOMPARE(platform->writes,0);
+        controller.setProxyEnabled(false); QTRY_COMPARE_WITH_TIMEOUT(finished.size(),3,20000);
+        QVERIFY(controller.state().ready); QCOMPARE(platform->writes,0);
+        QSignalSpy exited(&controller,&AppController::exitReady); controller.requestExit(); QTRY_COMPARE_WITH_TIMEOUT(exited.size(),1,10000);
+        QCOMPARE(controller.state().core,CoreState::Stopped); QCOMPARE(platform->writes,0);
+        AppController reopened(root.path(),false,nullptr,platform);
+        QSignalSpy loaded(&reopened,&AppController::initialized); reopened.initialize(false); QTRY_COMPARE(loaded.size(),1);
+        QTRY_VERIFY_WITH_TIMEOUT(reopened.state().ready && !reopened.state().busy,20000);
+        QCOMPARE(reopened.state().activeProfile,second); QCOMPARE(platform->writes,0);
+        QVERIFY(!reopened.state().tunObserved);
+        QSignalSpy closed(&reopened,&AppController::exitReady); reopened.requestExit(); QTRY_COMPARE_WITH_TIMEOUT(closed.size(),1,10000);
+    }
+
+    void reloadingOwnedProxyDoesNotPromoteSavedTunPreference() {
+        QTemporaryDir root;auto platform=std::make_shared<MemoryPlatform>();ProfileStore store(root.path(),platform);
+        QVERIFY(store.load().result.ok);Settings settings;settings.corePath=QString(BANAPIG_SOURCE_DIR)+"/cores/mihomo.exe";
+        settings.mixedPort=freePort();settings.tunEnabled=true;settings.desiredProxy=true;settings.restoreProxy=false;
+        QVERIFY(store.save(settings,{}).ok);AppController controller(root.path(),false,nullptr,platform);
+        QSignalSpy initialized(&controller,&AppController::initialized);controller.initialize(false);QTRY_COMPARE(initialized.size(),1);
+        const auto source=root.path()+"/source.yaml";QVERIFY(writeAtomic(source,minimalYaml()).ok);controller.importFile("Saved",source);
+        QTRY_VERIFY_WITH_TIMEOUT(controller.state().ready&&!controller.state().busy,20000);QVERIFY(!controller.state().tunObserved);
+        QSignalSpy finished(&controller,&AppController::operationFinished);controller.setSystemProxy(true);
+        QTRY_COMPARE(finished.size(),1);QVERIFY(finished.last()[0].toBool());QCOMPARE(controller.state().proxy,ProxyState::Owned);
+        controller.reloadActive();QTRY_COMPARE_WITH_TIMEOUT(finished.size(),2,20000);QVERIFY(finished.last()[0].toBool());
+        QVERIFY(controller.state().ready);QVERIFY(!controller.state().tunObserved);QVERIFY(controller.settings().tunEnabled);
+        QCOMPARE(controller.state().proxy,ProxyState::Owned);QVERIFY(platform->writes>=3);
+        QSignalSpy closed(&controller,&AppController::exitReady);controller.requestExit();QTRY_COMPARE_WITH_TIMEOUT(closed.size(),1,10000);
+        QCOMPARE(platform->current.value("flags").toInt(),1);
+    }
+
     void failedTransportUsesSafeSummaryWithoutPrivateUris() {
         QTcpServer peer;QVERIFY(peer.listen(QHostAddress::LocalHost,0));int accepted=0;
         connect(&peer,&QTcpServer::newConnection,&peer,[&]{while(auto* socket=peer.nextPendingConnection()){++accepted;socket->abort();socket->deleteLater();}});
@@ -128,6 +272,7 @@ private slots:
     void sourceSnapshotAndEncryptedIndex();
     void wireGuardConfigurationValidation();
     void wireGuardImportAndEncryptedCandidate();
+    void wireGuardSelectionPersistsWithoutConnecting();
     void wireGuardPreviewBindsInput();
     void wireGuardWindowsStorage();
     void wireGuardClientLeaseAndCleanup();
@@ -210,6 +355,29 @@ void EngineTests::wireGuardConfigurationValidation() {
     QVERIFY(!overlap.ok);
     QVERIFY(overlap.error.contains("重叠"));
 }
+void EngineTests::wireGuardSelectionPersistsWithoutConnecting() {
+    QTemporaryDir root;auto platform=std::make_shared<MemoryPlatform>();ProfileStore index(root.path(),platform);
+    QVERIFY(index.load().result.ok);Settings settings;settings.startCore=false;QVERIFY(index.save(settings,{}).ok);
+    WireGuardStore store(root.path(),platform);const auto first=store.saveCandidate("First",wireGuardFixture());QVERIFY(first.result.ok);
+    const auto second=store.saveCandidate("Second",wireGuardFixture());QVERIFY(second.result.ok);
+    const auto a=first.profiles.first().id,b=second.profiles.last().id;
+    AppController controller(root.path(),true,nullptr,platform);QSignalSpy init(&controller,&AppController::initialized),finished(&controller,&AppController::operationFinished);
+    controller.initialize(false);QTRY_COMPARE(init.size(),1);QCOMPARE(controller.selectedWireGuardProfile(),a);
+    controller.configureWireGuardObservationForTests({{"active",true},{"profile_id",a}});
+    controller.selectWireGuardProfile(b);QTRY_COMPARE(finished.size(),1);QVERIFY(finished.last()[0].toBool());
+    QCOMPARE(controller.selectedWireGuardProfile(),b);QCOMPARE(controller.wireGuardObservation().value("profile_id").toString(),a);
+    QCOMPARE(controller.tunnelDetail().profileId,a);QVERIFY(controller.runningWireGuardProfile().isEmpty());QCOMPARE(platform->writes,0);
+    QCOMPARE(index.load().settings.selectedWireGuardProfile,b);
+    platform->failSeal=true;controller.selectWireGuardProfile(a);QTRY_COMPARE(finished.size(),2);QVERIFY(!finished.last()[0].toBool());
+    QCOMPARE(controller.selectedWireGuardProfile(),b);platform->failSeal=false;
+    controller.selectWireGuardProfile(newId());QCOMPARE(finished.size(),3);QVERIFY(!finished.last()[0].toBool());
+    controller.deleteProfile(b);QTRY_COMPARE(finished.size(),4);QVERIFY(finished.last()[0].toBool());QCOMPARE(controller.selectedWireGuardProfile(),a);
+    QSignalSpy closed(&controller,&AppController::exitReady);controller.requestExit();QTRY_COMPARE(closed.size(),1);
+    AppController reopened(root.path(),true,nullptr,platform);QSignalSpy loaded(&reopened,&AppController::initialized);reopened.initialize(false);QTRY_COMPARE(loaded.size(),1);
+    QCOMPARE(reopened.selectedWireGuardProfile(),a);QCOMPARE(reopened.state().core,CoreState::Stopped);QCOMPARE(platform->writes,0);
+    QSignalSpy done(&reopened,&AppController::exitReady);reopened.requestExit();QTRY_COMPARE(done.size(),1);
+}
+
 void EngineTests::wireGuardImportAndEncryptedCandidate() {
     QTemporaryDir data;
     QVERIFY(data.isValid());
@@ -1025,13 +1193,17 @@ void EngineTests::localMaintenancePreservesActive() {
     const auto executable = QString(BANAPIG_SOURCE_DIR) + "/cores/mihomo.exe"; QVERIFY(QFile::exists(executable));
     QTemporaryDir root; ProfileStore store(root.path(), createPlatformServices()); QVERIFY(store.load().result.ok);
     Settings settings; settings.corePath = executable; settings.mixedPort = freePort(); settings.startCore = false; QVERIFY(store.save(settings, {}).ok);
-    AppController controller(root.path()); QSignalSpy initialized(&controller, &AppController::initialized), finished(&controller, &AppController::operationFinished);
+    AppController controller(root.path()); QSignalSpy initialized(&controller, &AppController::initialized);
+    QList<QList<QVariant>> finished;
+    connect(&controller,&AppController::operationFinished,&controller,[&](bool ok,const QString& message,OperationId operation) {
+        if(operation!=OperationId::CoreStart)finished.append({ok,message,QVariant::fromValue(operation)});
+    });
     controller.initialize(); QTRY_COMPARE(initialized.size(), 1);
     const auto file = root.path()+"/watched.yaml"; { const auto result=rewriteFixture(file,minimalYaml()); QVERIFY2(result.ok,qUtf8Printable(result.error)); } controller.importFile("Watched", file);
     QTRY_COMPARE_WITH_TIMEOUT(finished.size(), 1, 15000); QVERIFY(finished.last()[0].toBool()); const auto id = controller.profiles()[0].id;
-    controller.activateProfile(id); QTRY_COMPARE_WITH_TIMEOUT(finished.size(), 2, 15000); QVERIFY(finished.last()[0].toBool());
+    QTRY_VERIFY_WITH_TIMEOUT(controller.state().ready&&!controller.state().busy,15000);
     const auto active = controller.profiles()[0].active; const auto candidate = controller.profiles()[0].candidate;
-    controller.updateProfilePolicy(id, true, 12); QTRY_COMPARE(finished.size(), 3); QVERIFY(finished.last()[0].toBool());
+    controller.updateProfilePolicy(id, true, 12); QTRY_COMPARE(finished.size(), 2); QVERIFY(finished.last()[0].toBool());
     QTRY_VERIFY(!controller.state().busy); { const auto result=rewriteFixture(file,minimalYaml()+"# watched update\n"); QVERIFY2(result.ok,qUtf8Printable(result.error)); }
     QTRY_VERIFY_WITH_TIMEOUT(controller.profiles()[0].candidate != candidate, 15000); QCOMPARE(controller.profiles()[0].active, active); QVERIFY(controller.state().ready);
     const auto newCandidate = controller.profiles()[0].candidate;
@@ -1039,10 +1211,10 @@ void EngineTests::localMaintenancePreservesActive() {
     QCOMPARE(controller.profiles()[0].candidate, newCandidate); QCOMPARE(controller.profiles()[0].active, active); QVERIFY(controller.state().ready);
     QTRY_VERIFY(!controller.state().busy);
     { const auto result=rewriteFixture(file,minimalYaml()+"# retry restore\n"); QVERIFY2(result.ok,qUtf8Printable(result.error)); }
-    controller.updateProfilePolicy(id, false, 12); QTRY_COMPARE(finished.size(), 4); QVERIFY(finished.last()[0].toBool()); QTest::qWait(1200); QCOMPARE(controller.profiles()[0].candidate, newCandidate);
-    controller.updateProfile(id); QTRY_COMPARE_WITH_TIMEOUT(finished.size(),5,15000); QVERIFY(finished.last()[0].toBool()); const auto manualCandidate=controller.profiles()[0].candidate; QVERIFY(manualCandidate!=newCandidate); QCOMPARE(controller.profiles()[0].active,active); QVERIFY(controller.state().ready);
-    controller.updateProfile(id); QTRY_COMPARE(finished.size(),6); QVERIFY(finished.last()[0].toBool()); QCOMPARE(controller.profiles()[0].candidate,manualCandidate);
-    QVERIFY(QFile::remove(file)); controller.updateProfile(id); QTRY_COMPARE(finished.size(),7); QVERIFY(!finished.last()[0].toBool()); QCOMPARE(controller.profiles()[0].candidate,manualCandidate); QCOMPARE(controller.profiles()[0].active,active); QVERIFY(controller.state().ready);
+    controller.updateProfilePolicy(id, false, 12); QTRY_COMPARE(finished.size(), 3); QVERIFY(finished.last()[0].toBool()); QTest::qWait(1200); QCOMPARE(controller.profiles()[0].candidate, newCandidate);
+    controller.updateProfile(id); QTRY_COMPARE_WITH_TIMEOUT(finished.size(),4,15000); QVERIFY(finished.last()[0].toBool()); const auto manualCandidate=controller.profiles()[0].candidate; QVERIFY(manualCandidate!=newCandidate); QCOMPARE(controller.profiles()[0].active,active); QVERIFY(controller.state().ready);
+    controller.updateProfile(id); QTRY_COMPARE(finished.size(),5); QVERIFY(finished.last()[0].toBool()); QCOMPARE(controller.profiles()[0].candidate,manualCandidate);
+    QVERIFY(QFile::remove(file)); controller.updateProfile(id); QTRY_COMPARE(finished.size(),6); QVERIFY(!finished.last()[0].toBool()); QCOMPARE(controller.profiles()[0].candidate,manualCandidate); QCOMPARE(controller.profiles()[0].active,active); QVERIFY(controller.state().ready);
     QSignalSpy exited(&controller, &AppController::exitReady); controller.requestExit(); QTRY_COMPARE_WITH_TIMEOUT(exited.size(), 1, 5000);
 }
 QTEST_GUILESS_MAIN(EngineTests)

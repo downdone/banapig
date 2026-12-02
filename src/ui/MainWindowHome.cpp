@@ -219,13 +219,12 @@ QWidget* MainWindow::homePage() {
     connect(tunnelAction,&QPushButton::clicked,tunnelCard,[this,tunnelAction] { invokeTunnelAction(tunnelAction); });
     connect(localToggle,&QCheckBox::clicked,localAction,[this,localToggle,localAction] {
         const auto& state=controller_->state();
-        localToggle->setChecked(state.ready&&!state.tunObserved);
+        localToggle->setChecked(state.proxy==ProxyState::Owned || state.tunObserved);
         localAction->click();
     });
     connect(localAction,&QPushButton::clicked,localRow,[this] {
         if (controller_->state().activeProfile.isEmpty()) { openProfileSetup(); return; }
-        if (controller_->state().ready) controller_->stopCore();
-        else controller_->startCore(false);
+        controller_->setProxyEnabled(controller_->state().proxy!=ProxyState::Owned && !controller_->state().tunObserved);
     });
     const auto updateLinks=[this,tunnelAction,localStatusLabel,localAction,localToggle] {
         // 隧道状态取自投影：语义字段只有一处提取（AppControllerLinkState.cpp）。
@@ -260,11 +259,10 @@ QWidget* MainWindow::homePage() {
         localStatusLabel->setToolTip(localDetails);
         localStatusLabel->setAccessibleDescription(localDetails);
         localStatusLabel->hide();
-        localAction->setText(state.ready?"停止":state.activeProfile.isEmpty()?
-            profileSetupCopy(!controller_->profiles().isEmpty()).action:failed?"重试启动":"启动");
-        localAction->setEnabled(!state.busy&&!state.exiting&&!state.readOnly&&!starting&&!stopping&&
-            (state.activeProfile.isEmpty()||(!requiresTun&&!state.tunObserved)));
-        localToggle->setChecked(state.ready&&!state.tunObserved);
+        localAction->setText((state.proxy==ProxyState::Owned||state.tunObserved)?"关闭代理":state.activeProfile.isEmpty()?
+            profileSetupCopy(!controller_->profiles().isEmpty()).action:failed?"重试":"开启代理");
+        localAction->setEnabled(!state.busy&&!state.exiting&&!state.readOnly&&!starting&&!stopping);
+        localToggle->setChecked(state.proxy==ProxyState::Owned || state.tunObserved);
         localToggle->setEnabled(localAction->isEnabled());
         localToggle->setAccessibleDescription(localDetails);
         localToggle->setToolTip(localDetails);

@@ -86,20 +86,38 @@ void AppController::updateNodePreferences(const QString& id,const QJsonObject& p
     if (!beginPreferences("正在保存节点偏好")) return;
     cancelTrayTests(); auto next=profiles_; next[i].nodePreferences=preferences; rememberPrivateSource(next[i]); saveSnapshot(settings_,next,[this](Result r) { finish(r); });
 }
-void AppController::prepareActivation(Profile profile, const QString& version, Settings settings, bool start) {
+Settings AppController::activationSettings(const Settings& settings,ActivationRuntime mode) const {
+    auto runtime=settings;
+    if(mode!=ActivationRuntime::SavedIntent) {
+        runtime.tunEnabled=mode==ActivationRuntime::PreserveObserved && state_.tunObserved;
+        runtime.desiredProxy=mode==ActivationRuntime::PreserveObserved && state_.proxy==ProxyState::Owned;
+    }
+    return runtime;
+}
+void AppController::prepareActivation(Profile profile, const QString& version, Settings settings, bool start, ActivationRuntime mode) {
     const auto store = store_; const int port = chooseApiPort(); const auto secret = createSecret();
+    const auto runtime=activationSettings(settings,mode);
+    if(mode!=ActivationRuntime::SavedIntent) proxyRestoreAllowed_=runtime.desiredProxy;
     if (port<=0) { finish(Result::fail("本机临时端口耗尽，无法分配管理端口；请关闭占用本地回环端口的程序后重试")); return; }
-    runTask(this, [store, profile, version, settings, port, secret] { return store->prepareExisting(profile, version, settings, port, secret); },
-        [this, settings, start](PreparedProfile prepared) {
+    runTask(this, [store, profile, version, runtime, port, secret] { return store->prepareExisting(profile, version, runtime, port, secret); },
+        [this, settings, start, mode](PreparedProfile prepared) {
             if (!prepared.result.ok) { finish(prepared.result); return; }
             diagnostics_.setSecrets(prepared.secrets);
-            checkPrepared(prepared, [this, settings, start](PreparedProfile checked) {
+            checkPrepared(prepared, [this, settings, start, mode](PreparedProfile checked) {
                 if (!checked.result.ok) { finish(checked.result); return; }
-                if (start) { transact(checked, settings); return; }
+                if (start) { transact(checked, settings, mode); return; }
                 auto next = settings; next.activeProfile = checked.profile.id;
                 saveSnapshot(next, profiles_, [this](Result saved) { finish(saved); });
             }, settings.corePath);
         });
+}
+void AppController::ensureLocalRuntime(bool requested) {
+    if ((!requested && (smoke_ || startupSuppressed_)) || state_.readOnly || state_.busy || state_.exiting || state_.ready
+        || (core_.state()!=CoreState::Stopped && !(requested && core_.state()==CoreState::Failed)) || profileIndex(settings_.activeProfile)<0) return;
+    const OperationScope operation(this, OperationId::CoreStart);
+    const auto profile = profiles_[profileIndex(settings_.activeProfile)];
+    if (!begin("正在准备代理")) return;
+    prepareActivation(profile,profile.active.isEmpty()?profile.candidate:profile.active,settings_,true,ActivationRuntime::LocalTools);
 }
 void AppController::selectProfile(const QString& id) {
     const OperationScope operation(this, OperationId::ProfileActivate);
@@ -114,7 +132,9 @@ void AppController::selectProfile(const QString& id) {
     if (version.isEmpty()) { refuseOperation("配置没有可使用版本"); return; }
     if (!begin("正在切换当前订阅")) return;
     proxyRestoreAllowed_ = true;
-    prepareActivation(profiles_[i], version, settings_, coreState == CoreState::Running);
+    const bool managed = !smoke_ && !startupSuppressed_;
+    const bool localOnly = managed && !state_.tunObserved && state_.proxy != ProxyState::Owned;
+    prepareActivation(profiles_[i], version, settings_, coreState == CoreState::Running || managed, localOnly?ActivationRuntime::LocalTools:ActivationRuntime::PreserveObserved);
 }
 void AppController::activateProfile(const QString& id, bool lastGood, const QString& expectedVersion) {
     const OperationScope operation(this, OperationId::ProfileActivate);
@@ -220,7 +240,7 @@ void AppController::updateProfileOverrides(Profile profile, const QString& opera
     const auto previous=profiles_[i]; const auto id=profile.id;
     const bool running = state_.ready && state_.activeProfile == id;
     const auto version = running ? profile.active : profile.candidate;
-    const auto store = store_; const auto settings = settings_; const int port = chooseApiPort(); const auto secret = createSecret();
+    const auto store = store_; const auto settings = activationSettings(settings_,ActivationRuntime::PreserveObserved); const int port = chooseApiPort(); const auto secret = createSecret();
     if (port<=0) { finish(Result::fail("本机临时端口耗尽，无法分配管理端口；请关闭占用本地回环端口的程序后重试")); return; }
     runTask(this, [store,profile,previous,version,settings,port,secret,refreshProviders] { if (profile.ruleProviderEdits!=previous.ruleProviderEdits) { const auto migrated=store->ensureVersionSnapshots(previous); if (!migrated.ok) { PreparedProfile failed; failed.result=migrated; return failed; } } return store->prepareExisting(profile,version,settings,port,secret,true,refreshProviders,true); },
         [this, previous, running](PreparedProfile prepared) {

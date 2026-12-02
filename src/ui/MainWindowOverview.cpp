@@ -311,7 +311,7 @@ QWidget* MainWindow::overviewPage() {
         const bool active=seen.active&&seen.phase.isEmpty();
         tunnel.emptyHint->setVisible(catalog.isEmpty()&&!seen.active&&!seen.cleanupPending);
         tunnel.fieldsHost->setVisible(!catalog.isEmpty()||seen.active||seen.cleanupPending);
-        const auto id=seen.profileId;
+        const auto id=seen.active||seen.cleanupPending||!seen.phase.isEmpty()?seen.profileId:controller_->selectedWireGuardProfile();
         const auto running=std::find_if(catalog.cbegin(),catalog.cend(),[&id](const auto& item) { return item.id==id; });
         QDateTime latest;
         if (active) for (const auto& peer:seen.peers) {
@@ -319,9 +319,9 @@ QWidget* MainWindow::overviewPage() {
             if (stamp.isValid()&&(!latest.isValid()||stamp>latest)) latest=stamp;
         }
         setField(tunnel.fields[0],active?(running!=catalog.cend()?running->name:QString("运行配置未确认")):
-            catalog.isEmpty()?QString("还没有配置"):catalog.size()==1?catalog.first().name:QString("%1 份配置").arg(catalog.size()));
+            catalog.isEmpty()?QString("还没有配置"):running!=catalog.cend()?running->name:QString("%1 份配置").arg(catalog.size()));
         setField(tunnel.fields[1],active?(seen.routes.isEmpty()?QString("—"):seen.routes.join("、")):
-            seen.cleanupPending?QStringLiteral("清理待确认"):catalog.size()==1?catalog.first().summary.value("routes").toVariant().toStringList().join("、")+" · 配置值":QString("—"));
+            seen.cleanupPending?QStringLiteral("清理待确认"):running!=catalog.cend()?running->summary.value("routes").toVariant().toStringList().join("、")+" · 配置值":QString("—"));
         setField(tunnel.fields[2],active?(latest.isValid()?latest.toLocalTime().toString("MM-dd HH:mm:ss"):QString("等待握手")):QString("—"));
         setField(tunnel.fields[3],seen.dnsConfigured?QString("已配置"):QString("未配置"));
         tunnel.fields[3]->setToolTip(seen.sampledAt.isEmpty()?QString():"最近采样 "+seen.sampledAt);

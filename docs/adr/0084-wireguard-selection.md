@@ -1,0 +1,9 @@
+# ADR0084：WireGuard待连接选择独立于会话
+
+状态：接受，2026-12-02。七阶段交付在全路径计划C16节。Settings新增selected_wireguard_profile_id，仅保存偏好；缺省/已删除ID只读回退首份有效配置。Controller串行选择命令不安装服务、不启动会话、不读私钥、不写网络；运行ID继续只来自会话。选卡与连接、候选应用分开，连接前仍沿既有full-tunnel/候选审阅。
+
+配置索引与偏好不是跨文件原子事务：首份配置保存成功后即使没有偏好值也能由getter选择首项；后续导入不抢占。删除已选项时getter立即回退，旧偏好不被当作运行对象。字段错误类型或非空无效ID由ProfileStore拒绝，不新增品牌兼容路径。
+
+守护：wireguard_profile_tests、workspace_profiles_ui、wireguard_ui。独立选择增加一个Controller公开命令及一个const只读getter，类型字段与预算成本在本轮结算，不放宽网络恢复与秘密边界。
+
+互斥阻断也以实际tunObserved/Owned为准，不能用尚未生效的TUN/接管偏好阻断独立隧道。显式启用TUN/接管仍受SessionGate守护。

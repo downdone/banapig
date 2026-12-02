@@ -10,7 +10,7 @@ class QRectF;
 namespace banapig::UiIcons {
 enum class Glyph { Play, Clear, Clock, Search, Refresh, Plus, Folder, Settings, Copy, Close, Save, Globe, Info, Home, Chart, List,
     // 同一24逻辑像素网格的语义图形。
-    Route, Rocket, Gauge, Locate, Layers, Sliders, Check, ChevronRight, ChevronDown, Moon, More, Import, Sidebar, Link, WindowMinimize, WindowMaximize, WindowRestore, ArrowRight, ChevronUp, ChevronLeft, Pause, Minus };
+    Route, Rocket, Gauge, Locate, Layers, Sliders, Check, ChevronRight, ChevronDown, Moon, More, Import, Sidebar, Link, WindowMinimize, WindowMaximize, WindowRestore, ArrowRight, ChevronUp, ChevronLeft, Pause, Minus, Grip, Square };
 // QIcon 消费者（setIcon/addAction）用：缓存按「有效 DPR」分桶，屏幕集合变化由 invalidate() 重建。
 // QLabel 位图消费者在 Qt 6.10 里也经 QIcon 解析（QLabel::setPixmap 存 QIcon），DPR 变化后重设即可。
 QIcon icon(Glyph glyph,const QString& color={});

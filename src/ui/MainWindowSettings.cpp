@@ -46,7 +46,7 @@ using namespace WindowParts;
 namespace SettingsCatalog {
 const QList<SectionSpec>& sections() {
     static const QList<SectionSpec> value{
-        SectionSpec{QStringLiteral("startup"),QStringLiteral("启动与托盘"),QStringList{"登录启动","启动时隐藏窗口","启动内核","启动时恢复代理开关","启动页面","托盘单击"}},
+        SectionSpec{QStringLiteral("startup"),QStringLiteral("启动与托盘"),QStringList{"登录启动","启动时隐藏窗口","启动时恢复代理开关","启动页面","托盘单击"}},
         SectionSpec{QStringLiteral("network"),QStringLiteral("本地代理"),QStringList{"本地端口","节点延迟测试地址","本地代理地址","代理环境变量"}},
         SectionSpec{QStringLiteral("engine"),QStringLiteral("内核与数据"),QStringList{"mihomo 文件","内核更新","日志等级","IPv6","统一延迟"}},
         SectionSpec{QStringLiteral("tools"),QStringLiteral("诊断与文件"),QStringList{"数据目录","日志目录","内核目录","当前激活配置"}},
@@ -145,7 +145,7 @@ QWidget* MainWindow::settingsPage() {
     autoStart_ = new ProxySwitch; autoStart_->setObjectName("autoStart"); silentStart_=new ProxySwitch; silentStart_->setObjectName("silentStart"); startCore_=new ProxySwitch; startCore_->setObjectName("startCore"); restoreProxy_=new ProxySwitch; restoreProxy_->setObjectName("restoreProxy"); lightweight_=new ProxySwitch; lightweight_->setObjectName("lightweightMode");
     for (auto* toggle:{autoStart_,silentStart_,startCore_,restoreProxy_,lightweight_}) toggle->setMinimumWidth(ProxySwitch::TrackWidth + UiTheme::Spacing2);
     settingRow(generalRows,"启动时隐藏窗口","已有订阅时直接进入托盘",silentStart_,false,{},UiIcons::Glyph::Home);
-    settingRow(generalRows,"启动内核","自动运行上次使用的订阅",startCore_,false,{},UiIcons::Glyph::Play);
+    startCore_->setParent(page); startCore_->hide(); // 进程生命周期由Controller拥有，不作为常规偏好展示。
     settingRow(generalRows,"启动时恢复代理开关","按上次的开关状态恢复，不接管其他程序的代理",restoreProxy_,false,{},UiIcons::Glyph::Refresh);
     lightweight_->setToolTip("托盘打开时重新创建界面；未保存内容会提示确认");
     startupPage_=new CompactComboBox; startupPage_->setObjectName("startupPage"); for (const auto& pair:QList<QPair<QString,int>>{{"总览",0},{"配置",1},{"网站测试",7},{"规则",3},{"连接",4},{"日志",5},{"设置",6}}) startupPage_->addItem(pair.first,pair.second); startupPage_->setMinimumWidth(UiTheme::SettingFieldWidth); settingRow(generalRows,"启动页面","首次打开主界面时显示",startupPage_,false,{},UiIcons::Glyph::Home);
@@ -240,7 +240,10 @@ QWidget* MainWindow::settingsPage() {
     auto* appearanceRow=choice(appearanceRows,"settingsAppearanceRow","外观",G::Moon,appearance_);
     auto* textSizeRow=choice(appearanceRows,"settingsTextSizeRow","文字大小",G::Sliders,textScale_);
     auto* hotkeyCard=new TaskSection("快捷键");hotkeyCard->setObjectName("settingsHotkeysSection");ui::bindContainer(hotkeyCard,ContainerIds::SettingsHotkeys);
-    auto* keys=new InlineTaskSection("快捷键","hotkeys",[this]{return new HotkeysDialog(controller_,this,true);},false,hotkeyCard);
+    auto* keys=new InlineTaskSection("编辑快捷键","hotkeys",[this]{return new HotkeysDialog(controller_,this,true);},true,hotkeyCard);
+    keys->setObjectName("settingsHotkeysEditor");
+    const auto refreshKeys=[this,keys] {keys->setSummary(!controller_->hotkeyError().isEmpty()?QString("注册失败"):controller_->activeHotkeys().isEmpty()?QString("未设置"):QString("已启用 %1 项").arg(controller_->activeHotkeys().size()));};
+    connect(controller_,&AppController::stateChanged,keys,refreshKeys);refreshKeys();
     hotkeyCard->body()->addWidget(keys);
     const auto toggleRow=[](QVBoxLayout* rows,const QString& title,G glyph,QCheckBox* toggle) {
         WindowParts::settingRow(rows,title,{},toggle,false,{},glyph);return rows->itemAt(rows->count()-1)->widget();

@@ -72,6 +72,8 @@ void drawGlyph(QPainter& p,Glyph glyph,const QColor& ink,qreal stroke) {
     case Glyph::ChevronUp:path.moveTo(6,15);path.lineTo(12,9);path.lineTo(18,15);break;
     case Glyph::ArrowRight:p.drawLine(4,12,20,12);path.moveTo(14,6);path.lineTo(20,12);path.lineTo(14,18);break;
     case Glyph::Moon:path.moveTo(19,15);path.cubicTo(9,18,6,9,10,3);path.cubicTo(0,5,1,20,11,21);path.cubicTo(15,21,18,19,19,15);break;
+    case Glyph::Grip:p.setPen(Qt::NoPen);p.setBrush(ink);for(const int x:{8,16})for(const int y:{5,12,19})p.drawEllipse(QPointF(x,y),1.2,1.2);break;
+    case Glyph::Square:p.drawRoundedRect(QRectF(5,5,14,14),UiTheme::IconCorner,UiTheme::IconCorner);break;
     case Glyph::More:p.setPen(Qt::NoPen);p.setBrush(ink);for(const int x:{5,12,19})p.drawEllipse(QPointF(x,12),1.3,1.3);break;
     }
     p.drawPath(path);

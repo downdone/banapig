@@ -21,6 +21,7 @@ inline constexpr int iconCorner=2, chartMarkerCorner=1, trayBadgeCorner=6;
 inline constexpr double trayOutlineStroke=3.0, traySymbolStroke=4.0;
 inline constexpr Icons icons{14, 16, 18, 22};
 inline constexpr StatusMark statusMark{8, 12};
+inline constexpr ProfileCard profileCard{320,104,40,16,29,76,32};
 inline constexpr SummaryCard summaryCard{92, 236, 16, 12, 32, 7, 32, 1, 4, 8};
 static_assert(geometry.controlHeight==36 && geometry.tableRow==28 && geometry.rowHeight==36 &&
                   geometry.settingRowHeight==36 && geometry.nodeRowHeight==36 && geometry.profileRowHeight==36 &&

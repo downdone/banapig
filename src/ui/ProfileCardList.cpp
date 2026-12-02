@@ -7,6 +7,13 @@
 #include <QApplication>
 #include <QDebug>
 #include <QEvent>
+#include <QDrag>
+#include <QMimeData>
+#include <QMouseEvent>
+#include <QDragEnterEvent>
+#include <QDragMoveEvent>
+#include <QDropEvent>
+#include <QAbstractButton>
 #include <QLabel>
 #include <QKeyEvent>
 #include <QListView>
@@ -70,6 +77,8 @@ ProfileCardList::ProfileCardList(QWidget* parent) : QWidget(parent) {
     list_->setUniformItemSizes(true);
     list_->setGridSize(QSize(320,ProfileCardWidget::CellHeight));
     list_->setMouseTracking(true);
+    list_->setAcceptDrops(true);list_->viewport()->setAcceptDrops(true);
+    dropMarker_=new QWidget(list_->viewport());dropMarker_->setObjectName("profileDropMarker");dropMarker_->setAttribute(Qt::WA_TransparentForMouseEvents);dropMarker_->hide();
     list_->viewport()->installEventFilter(this);
     list_->installEventFilter(this);
     layout->addWidget(list_,1);
@@ -91,6 +100,11 @@ ProfileCardList::ProfileCardList(QWidget* parent) : QWidget(parent) {
     });
     connect(list_->selectionModel(),&QItemSelectionModel::selectionChanged,this,
             [this](const QItemSelection& selected,const QItemSelection& deselected) {
+        if(capabilities_.batchSelection && !batchMode_ && list_->selectionModel()->selectedRows().size()>1) {
+            batchMode_=true;list_->setSelectionMode(QAbstractItemView::MultiSelection);
+            for(int row=0;row<model_->rowCount();++row) if(auto* card=qobject_cast<ProfileCardWidget*>(list_->indexWidget(model_->index(row,0)))) card->setBatchMode(true);
+            emit batchModeChanged(true);
+        }
         for (const auto& index:deselected.indexes())
             if (auto* card=qobject_cast<ProfileCardWidget*>(list_->indexWidget(index))) card->setSelected(false);
         for (const auto& index:selected.indexes())
@@ -109,7 +123,7 @@ ProfileCardList::ProfileCardList(QWidget* parent) : QWidget(parent) {
     });
     // 主体命令与浏览选中分离；菜单/刷新/详情按钮各自吞掉点击。
     connect(list_,&QListView::clicked,this,[this](const QModelIndex& index) {
-        if (QApplication::keyboardModifiers() & (Qt::ControlModifier | Qt::ShiftModifier)) return;
+        if (batchMode_ || (QApplication::keyboardModifiers() & (Qt::ControlModifier | Qt::ShiftModifier))) return;
         const auto id=idAt(index);
         if (!id.isEmpty()) {
             if (capabilities_.selectCurrent) { if (writable_) emit currentRequested(id); }
@@ -118,7 +132,7 @@ ProfileCardList::ProfileCardList(QWidget* parent) : QWidget(parent) {
     });
     // 鼠标的activated可能与clicked重叠；代理只由单击和明确的Return键入口提交。
     connect(list_,&QAbstractItemView::activated,this,[this](const QModelIndex& index) {
-        if (capabilities_.selectCurrent) return;
+        if (capabilities_.selectCurrent || batchMode_) return;
         const auto id=idAt(index);
         if (!id.isEmpty()) emit openRequested(id);
     });
@@ -126,7 +140,8 @@ ProfileCardList::ProfileCardList(QWidget* parent) : QWidget(parent) {
     connect(list_,&QWidget::customContextMenuRequested,this,[this](const QPoint& point) {
         const auto index=list_->indexAt(point);
         if (!index.isValid() || !ProfileCardWidget::surfaceRect(list_->visualRect(index)).contains(point)) return;
-        list_->setCurrentIndex(index);
+        if(batchMode_) list_->selectionModel()->setCurrentIndex(index,QItemSelectionModel::NoUpdate);
+        else list_->setCurrentIndex(index);
         emitMenuFor(index,list_->viewport()->mapToGlobal(point));
     });
     for (const auto& key : {QKeySequence(Qt::Key_Menu), QKeySequence(Qt::SHIFT | Qt::Key_F10)}) {
@@ -154,6 +169,16 @@ ProfileCardList::ProfileCardList(QWidget* parent) : QWidget(parent) {
             if (index.isValid() && index.data(ProfileRowModel::HasCandidate).toBool()) emit reviewUpdateRequested(idAt(index));
         });
     }
+    auto* leaveBatch=new QShortcut(QKeySequence(Qt::Key_Escape),list_);leaveBatch->setContext(Qt::WidgetWithChildrenShortcut);
+    connect(leaveBatch,&QShortcut::activated,this,[this] {if(batchMode_)setBatchMode(false);else list_->selectionModel()->clearSelection();});
+    auto* relativeClock=new QTimer(this);
+    relativeClock->setInterval(60000);
+    connect(relativeClock,&QTimer::timeout,this,[this] {
+        if (!isVisible()) return;
+        for (int row=0;row<model_->rowCount();++row) syncCard(model_->index(row,0));
+        refreshLayout();
+    });
+    relativeClock->start();
     connect(UiTheme::notifier(),&UiTheme::AppearanceNotifier::changed,this,&ProfileCardList::refreshLayout);
 }
 
@@ -189,6 +214,14 @@ void ProfileCardList::setWireGuardState(const QString& runningId) {
     model_->setWireGuardState(runningId);
 }
 
+void ProfileCardList::setBatchMode(bool enabled) {
+    if(batchMode_==enabled || (enabled&&!capabilities_.batchSelection))return;
+    batchMode_=enabled;list_->setSelectionMode(enabled?QAbstractItemView::MultiSelection:QAbstractItemView::ExtendedSelection);
+    list_->selectionModel()->clearSelection();
+    for(int row=0;row<model_->rowCount();++row) if(auto* card=qobject_cast<ProfileCardWidget*>(list_->indexWidget(model_->index(row,0))))card->setBatchMode(enabled);
+    emit batchModeChanged(enabled);
+}
+
 void ProfileCardList::setWritable(bool writable) {
     writable_=writable;
     syncWritability();
@@ -205,6 +238,11 @@ QStringList ProfileCardList::selectedIds() const {
     return ids;
 }
 
+void ProfileCardList::beginRename(const QString& id) {
+    if(!writable_||batchMode_)return;
+    const auto index=indexOfId(id);if(!index.isValid())return;
+    list_->scrollTo(index);if(auto* card=qobject_cast<ProfileCardWidget*>(list_->indexWidget(index)))card->beginRename();
+}
 void ProfileCardList::select(const QString& id) {
     if (!list_ || id.isEmpty()) return;
     for (int row=0;row<model_->rowCount();++row) {
@@ -229,7 +267,46 @@ void ProfileCardList::restoreScroll(int position) {
 }
 
 bool ProfileCardList::eventFilter(QObject* watched, QEvent* event) {
-    if (watched==list_ && capabilities_.selectCurrent && event->type()==QEvent::KeyPress) {
+    constexpr auto mime="application/x-banapig-profile-order";
+    if(watched->property("profileDragGrip").toBool()) {
+        auto* button=qobject_cast<QAbstractButton*>(watched);
+        if(event->type()==QEvent::MouseButtonPress) {suppressDragRelease_=false;dragOrigin_=static_cast<QMouseEvent*>(event)->position().toPoint();}
+        if(event->type()==QEvent::MouseButtonRelease && suppressDragRelease_) {suppressDragRelease_=false;return true;}
+        if(button && event->type()==QEvent::MouseMove && capabilities_.reorder && writable_ && !batchMode_) {
+            const auto* mouse=static_cast<QMouseEvent*>(event);
+            if((mouse->buttons()&Qt::LeftButton) && (mouse->position().toPoint()-dragOrigin_).manhattanLength()>=QApplication::startDragDistance()) {
+                dragId_=button->property("profileDragId").toString();dragExpected_.clear();
+                for(int row=0;row<model_->rowCount();++row)dragExpected_.append(idAt(model_->index(row,0)));
+                button->setDown(false);suppressDragRelease_=true;
+                auto* drag=new QDrag(list_);auto* data=new QMimeData;data->setData(mime,dragId_.toUtf8());drag->setMimeData(data);
+                drag->setPixmap(button->parentWidget()->grab());drag->exec(Qt::MoveAction);drag->deleteLater();
+                dropMarker_->hide();dragId_.clear();dragExpected_.clear();return true;
+            }
+        }
+    }
+    if(watched==list_->viewport()) {
+        if(event->type()==QEvent::DragLeave)dropMarker_->hide();
+        if(event->type()==QEvent::DragEnter || event->type()==QEvent::DragMove || event->type()==QEvent::Drop) {
+            auto* drag=static_cast<QDropEvent*>(event);
+            if(!capabilities_.reorder || !writable_ || batchMode_ || drag->source()!=list_ || dragId_.isEmpty() || drag->mimeData()->data(mime)!=dragId_.toUtf8())return false;
+            const auto position=drag->position().toPoint();const auto target=list_->indexAt(position);
+            const auto rect=target.isValid()?list_->visualRect(target):list_->visualRect(model_->index(model_->rowCount()-1,0));
+            const bool after=!target.isValid() || position.x()>rect.center().x();
+            const auto box=ProfileCardWidget::surfaceRect(rect);
+            dropMarker_->setGeometry(after?box.right():box.left(),box.top(),UiTheme::SpacingHairline,box.height());dropMarker_->show();dropMarker_->raise();
+            drag->setDropAction(Qt::MoveAction);drag->accept();
+            if(event->type()==QEvent::Drop) {
+                auto ids=dragExpected_;ids.removeAll(dragId_);
+                const auto targetId=target.isValid()?idAt(target):QString();
+                if(targetId!=dragId_) {const int offset=target.isValid()?ids.indexOf(targetId)+(after?1:0):ids.size();if(offset>=0)ids.insert(offset,dragId_);}
+                else ids=dragExpected_;
+                dropMarker_->hide();if(ids!=dragExpected_)emit reorderRequested(ids,dragExpected_);
+            }
+            return true;
+        }
+    }
+
+    if (watched==list_ && capabilities_.selectCurrent && !batchMode_ && event->type()==QEvent::KeyPress) {
         const auto* key=static_cast<QKeyEvent*>(event);
         if (key->key()==Qt::Key_Return || key->key()==Qt::Key_Enter) {
             const auto id=idAt(list_->currentIndex());
@@ -259,7 +336,7 @@ void ProfileCardList::refreshLayout() {
         for (auto* card:cards) extra=qMax(extra,card->extraTextHeight(width));
         return extra;
     };
-    const int minimumCellWidth=qMax(288,UiTheme::textScale()*3);
+    const int minimumCellWidth=qMax(design::ShadowrocketStyle::profileCard.minimumWidth,UiTheme::textScale()*3);
     int columns=qMax(1,available/minimumCellWidth);
     int width=available/columns;
     while (columns>1 && (computeExtra(width)>72 ||
@@ -291,10 +368,15 @@ void ProfileCardList::createCard(int row) {
     auto* card=new ProfileCardWidget;
     list_->setIndexWidget(index,card);
     syncCard(index);
+    auto* grip=card->button(Action::Menu);grip->setProperty("profileDragGrip",true);grip->setProperty("profileDragId",idAt(index));grip->installEventFilter(this);
+    connect(card,&ProfileCardWidget::renameRequested,this,[this,index](const QString& name){if(index.isValid()&&writable_)emit renameRequested(idAt(index),name);});
     connect(card,&ProfileCardWidget::actionRequested,this,[this,index,card](Action action) {
         if (!index.isValid()) return;
         const auto id=idAt(index);
-        list_->setCurrentIndex(index);
+        if(batchMode_) {
+            list_->selectionModel()->setCurrentIndex(index,QItemSelectionModel::NoUpdate);
+            if(action==Action::Menu) { list_->selectionModel()->select(index,QItemSelectionModel::Toggle|QItemSelectionModel::Rows);return; }
+        } else list_->setCurrentIndex(index);
         switch (action) {
         case Action::Menu: {
             auto* button=card->button(action);
@@ -353,9 +435,10 @@ void ProfileCardList::restoreState(const QString& current,const QStringList& sel
 
 void ProfileCardList::syncCard(const QModelIndex& index) {
     if (auto* card=qobject_cast<ProfileCardWidget*>(list_->indexWidget(index))) {
-        card->setProfile(index);
+        card->setProfile(index);card->setBatchMode(batchMode_);
         card->setWritable(writable_);
         card->setSelected(list_->selectionModel()->isSelected(index));
+        if(!batchMode_ && capabilities_.reorder)card->button(ProfileCardWidget::Action::Menu)->setToolTip("配置操作；拖动调整顺序");
     }
 }
 

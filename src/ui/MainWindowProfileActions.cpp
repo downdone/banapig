@@ -9,6 +9,7 @@
 #include "TaskDialog.h"
 #include "TaskWorkspace.h"
 #include "MainWindow.h"
+#include "ProfileCardList.h"
 #include "LinkHelpers.h"
 #include "ContainerBinding.h"
 #include "ContainerIds.h"
@@ -64,11 +65,9 @@ void MainWindow::showProfileMenu(const QString& id, const QPoint& globalPoint, b
     }
     bool remote = false;
     bool pending = false;
-    QString profileName;
     for (const auto& profile : controller_->profiles()) if (profile.id == id) {
         remote = profile.sourceType == "url";
         pending = !profile.active.isEmpty() && !profile.candidate.isEmpty() && profile.active!=profile.candidate;
-        profileName = profile.name;
         break;
     }
     auto* menu = profileContextMenu_;
@@ -76,9 +75,9 @@ void MainWindow::showProfileMenu(const QString& id, const QPoint& globalPoint, b
     menu->clear();
     menu->setProperty("contextProfileId", id);
     menu->setProperty("profileKind", remote ? "remote" : "local");
-    auto* content = menu->addAction("编辑配置内容");
+    auto* content = menu->addAction("编辑节点与组…");content->setObjectName("profileNodesAction");
     connect(content, &QAction::triggered, this, [this, id] { showProfileDetails(id); });
-    auto* edit = menu->addAction(remote ? "编辑来源与更新" : "管理本地文件");
+    auto* edit = menu->addAction(remote ? "编辑来源与更新" : "管理本地文件");edit->setObjectName("profileSourceAction");
     connect(edit, &QAction::triggered, this, [this, id] { openProfileTask(id, "source"); });
     // 代理配置页的能力集含重命名；影子列表保持原菜单，只由调用方显式要求时追加。
     if (includeRename) {
@@ -86,31 +85,22 @@ void MainWindow::showProfileMenu(const QString& id, const QPoint& globalPoint, b
         rename->setObjectName("proxyProfileRenameAction");
         const auto& state=controller_->state();
         rename->setEnabled(!state.busy&&!state.readOnly&&!state.exiting);
-        connect(rename,&QAction::triggered,this,[this,id,name=profileName] {
-            bool ok=false;
-            const auto next=QInputDialog::getText(this,"重命名配置","配置名称",QLineEdit::Normal,name,&ok);
-            if (ok&&!next.trimmed().isEmpty()) controller_->renameProfile(id,next);
-        });
+        connect(rename,&QAction::triggered,this,[this,id] {if(proxyProfilesPage_)proxyProfilesPage_->cards()->beginRename(id);});
     }
-    if (pending || id!=controller_->state().activeProfile) {
-        auto* use=menu->addAction(pending ? "查看更新…" : "使用此配置");
-        use->setObjectName("profileUseAction");
-        use->setEnabled(pending || (!controller_->state().busy && !controller_->state().readOnly && !controller_->state().exiting));
-        connect(use,&QAction::triggered,this,[this,id,pending] {
-            if (pending) openProfileTask(id,"candidate");
-            else controller_->selectProfile(id);
-        });
+    if(id!=controller_->state().activeProfile) {
+        auto* use=menu->addAction("使用此配置");use->setObjectName("profileUseAction");
+        use->setEnabled(!controller_->state().busy&&!controller_->state().readOnly&&!controller_->state().exiting);
+        connect(use,&QAction::triggered,this,[this,id] {controller_->selectProfile(id);});
     }
-    // 规则跟订阅走：从这个订阅直接打开它自己的分流规则（隧道配置没有代理规则）。
-    bool wireGuardProfile = false;
-    for (const auto& tunnel : controller_->wireGuardProfiles())
-        if (tunnel.id == id) { wireGuardProfile = true; break; }
-    if (!wireGuardProfile) {
-        auto* rules = menu->addAction(QStringLiteral("编辑分流规则…"));
-        rules->setObjectName("profileRulesAction");
-        // P2.1：这是分流规则的唯一编辑入口；规则页只是内核实际规则的只读视图。
-        rules->setToolTip(QStringLiteral("在规则覆盖层中编辑前置、追加与屏蔽规则；规则页只读"));
-        connect(rules, &QAction::triggered, this, [this, id] { openProfileTask(id, "rules"); });
+    if(pending) {
+        auto* review=menu->addAction("查看待应用更新…");review->setObjectName("profileCandidateAction");
+        connect(review,&QAction::triggered,this,[this,id] {openProfileTask(id,"candidate");});
+    }
+    menu->addSeparator();
+    const QList<QPair<QString,QString>> tasks{{"rules","编辑分流规则…"},{"dns","编辑 DNS…"},{"chain","编辑拨号链…"},{"providers","管理规则源与节点源…"}};
+    for(const auto& task:tasks) {
+        auto* action=menu->addAction(task.second);action->setObjectName(task.first=="rules"?"profileRulesAction":task.first=="dns"?"profileDnsAction":task.first=="chain"?"profileChainAction":"profileProvidersAction");
+        connect(action,&QAction::triggered,this,[this,id,key=task.first] {openProfileTask(id,key);});
     }
     if (remote) {
         auto* share = menu->addAction("分享配置…");
@@ -118,6 +108,18 @@ void MainWindow::showProfileMenu(const QString& id, const QPoint& globalPoint, b
             selectProfile(id);
             shareProfileScheme();
         });
+    }
+    menu->addSeparator();
+    for(const auto& profile:controller_->profiles())if(profile.id==id&&!profile.source.isEmpty()) {
+        auto* update=menu->addAction("检查更新");update->setObjectName("profileUpdateAction");
+        update->setEnabled(!controller_->state().busy&&!controller_->state().readOnly&&!controller_->state().exiting);
+        connect(update,&QAction::triggered,this,[this,id] {controller_->updateProfile(id);});break;
+    }
+    const int row=std::distance(controller_->profiles().cbegin(),std::find_if(controller_->profiles().cbegin(),controller_->profiles().cend(),[&](const auto& profile) {return profile.id==id;}));
+    for(const auto& direction:{-1,1}) {
+        auto* move=menu->addAction(direction<0?"上移":"下移");move->setObjectName(direction<0?"profileMoveUp":"profileMoveDown");
+        move->setEnabled(!controller_->state().busy&&!controller_->state().readOnly&&!controller_->state().exiting && row+direction>=0 && row+direction<controller_->profiles().size());
+        connect(move,&QAction::triggered,this,[this,id,direction] {controller_->moveProfile(id,direction);});
     }
     menu->addSeparator();
     auto* remove = menu->addAction("删除配置…");
@@ -140,13 +142,9 @@ void MainWindow::addTunnelProfileMenuActions(QMenu* menu,const QString& id,bool 
     if (includeUse) {
         auto* use=menu->addAction(QStringLiteral("使用此配置"));
         use->setObjectName("tunnelProfileUseAction");
-        const bool running=controller_->runningWireGuardProfile()==id;
-        use->setEnabled(writable&&!running);
-        use->setToolTip(running?QStringLiteral("该隧道正在使用"):QStringLiteral("连接该 WireGuard 配置"));
-        connect(use,&QAction::triggered,this,[this,id,candidate=configuration->candidate] {
-            if (candidate.isEmpty()) return;
-            controller_->connectWireGuard(id,candidate);
-        });
+        use->setEnabled(writable&&controller_->selectedWireGuardProfile()!=id);
+        use->setToolTip("选择待连接配置，不改变现有会话");
+        connect(use,&QAction::triggered,this,[this,id] {controller_->selectWireGuardProfile(id);});
     }
     auto* detail=menu->addAction(QStringLiteral("查看隧道"));
     detail->setObjectName("tunnelProfileDetailAction");
@@ -159,11 +157,7 @@ void MainWindow::addTunnelProfileMenuActions(QMenu* menu,const QString& id,bool 
     replace->setEnabled(writable); rename->setEnabled(writable);
     remove->setEnabled(writable&&!tunnelHoldsResources(*controller_));
     connect(detail,&QAction::triggered,this,[this,id] { showWireGuardProfile(id); });
-    connect(rename,&QAction::triggered,this,[this,id,name=configuration->name] {
-        bool ok=false;
-        const auto next=QInputDialog::getText(this,"重命名 WireGuard","配置名称",QLineEdit::Normal,name,&ok);
-        if (ok&&!next.trimmed().isEmpty()) controller_->renameProfile(id,next);
-    });
+    connect(rename,&QAction::triggered,this,[this,id] {if(tunnelProfilesPage_)tunnelProfilesPage_->cards()->beginRename(id);});
     connect(remove,&QAction::triggered,this,[this,id,name=configuration->name] {
         if (QMessageBox::question(this,"删除 WireGuard 配置","删除配置「"+name+"」以及本地版本？",
             QMessageBox::Yes|QMessageBox::No,QMessageBox::No)==QMessageBox::Yes) controller_->deleteProfile(id);

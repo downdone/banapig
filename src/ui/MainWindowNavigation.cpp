@@ -19,6 +19,7 @@
 #include "OutboundDialog.h"
 #include "DnsDialog.h"
 #include "ProxyProfilesPage.h"
+#include "ProfileCollectionTools.h"
 #include "TunnelProfilesPage.h"
 #include "ProfileCardList.h"
 #include "UiTheme.h"
@@ -431,6 +432,7 @@ void MainWindow::updateTopbar() {
     const QString status = shortStatus(facts);
     // 配置页已经有带来源选择的“导入…”行；顶栏 + 只作首页快捷入口。
     // With no configuration the Home empty state is the sole import action.
+    if(auto* tools=findChild<ProfileCollectionTools*>())tools->setVisible(route_.view==ViewIds::ProxyProfiles && contentStack_->currentIndex()==0);
     const bool configActions=false; // 导入只在配置集合页，避免运行页重复入口。
     if (auto* button=findChild<QToolButton*>("toolbarAdd")) { button->setVisible(configActions); button->setIcon(UiIcons::icon(UiIcons::Glyph::Plus,UiTheme::Brand)); }
     const auto scopedTitle=workspaceTitle(route_);

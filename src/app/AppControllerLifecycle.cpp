@@ -9,6 +9,7 @@
 #include "profile/ProxyImpact.h"
 #include "profile/VersionChanges.h"
 #include "domain/RuleDraft.h"
+#include "domain/Validation.h"
 #include "domain/ProviderEdits.h"
 #include "profile/ProviderPolicy.h"
 #include "AppController.h"
@@ -52,13 +53,18 @@ void AppController::handleCrash(const QString& error) {
                 QTimer::singleShot(1000, this, [this] {
                     if (state_.busy || state_.exiting || core_.state() == CoreState::Running) return;
                     const int i = profileIndex(settings_.activeProfile);
-                    if (i >= 0 && begin("正在有限重启内核")) prepareActivation(profiles_[i], profiles_[i].active, settings_);
+                    if (i >= 0 && begin("正在有限重启内核")) prepareActivation(profiles_[i], profiles_[i].active, settings_,true,ActivationRuntime::LocalTools);
                 });
             }
         });
     });
 }
 QString AppController::websiteNode(const QString& groupOrNode) const {
+    if (!state_.ready) {
+        const auto& directory=nodeDirectory(); const auto entry=directory.entries.constFind(groupOrNode);
+        return directory.available && directory.profileId==state_.activeProfile && entry!=directory.entries.cend()
+            && !entry->group && !QStringList{"Reject","RejectDrop","Pass"}.contains(entry->type)?groupOrNode:QString();
+    }
     QString node=groupOrNode; QSet<QString> visited;
     for (int hop=0;hop<16 && !visited.contains(node);++hop) {
         visited.insert(node); const auto item=proxies_.value(node).toObject(); if (item.isEmpty()) return {};
@@ -68,17 +74,30 @@ QString AppController::websiteNode(const QString& groupOrNode) const {
     }
     return {};
 }
-void AppController::setWebsiteTestsVisible(bool visible) { websiteTestsVisible_=visible; if (!visible) websiteTests_.cancel(); }
+void AppController::setWebsiteTestsVisible(bool visible) { if (websiteTestsVisible_==visible) return; websiteTestsVisible_=visible; if (!visible) cancelWebsiteTests(); }
 void AppController::startWebsiteTests(const QString& node,const QString& targetId) {
-    if (!websiteTestsVisible_ || !state_.ready || state_.busy || state_.exiting || state_.readOnly || websiteNode(node)!=node || node.isEmpty()) { emit operationFinished(false,"请在测速页选择当前内核中的具体节点，等待内核就绪"); return; }
-    websiteTests_.start(node,targetId);
+    bool targetKnown=targetId.isEmpty();
+    for(const auto& target:websiteTests_.targets()) targetKnown|=target.id==targetId;
+    if(!targetKnown) { refuseOperation("测试目标不存在");return; }
+    if (!websiteTestsVisible_ || state_.busy || state_.exiting || state_.readOnly || websiteNode(node)!=node || node.isEmpty()) {
+        emit operationFinished(false,"请选择当前配置中的测试节点，或等待当前操作完成"); return;
+    }
+    if (state_.ready) { websiteTests_.start(node,targetId); return; }
+    websiteRequest_=WebsiteTestRequest{newId(),state_.activeProfile,node,targetId};
+    const auto requestId=websiteRequest_->id;
+    QTimer::singleShot(120000,this,[this,requestId] {
+        if (!websiteRequest_ || websiteRequest_->id!=requestId) return;
+        websiteRequest_.reset(); reportOperation(false,"测试准备超时，请重试"); publish();
+    });
+    ensureLocalRuntime(true);
 }
 void AppController::selectWebsiteTestNode(const QString& node) {
-    if (!websiteTestsVisible_ || !state_.ready || state_.exiting || websiteNode(node)!=node || node.isEmpty()) return;
+    if (!websiteTestsVisible_ || state_.exiting || websiteNode(node)!=node || node.isEmpty()) return;
+    websiteRequest_.reset();
     websiteTests_.selectNode(node);
 }
-void AppController::cancelWebsiteTests() { websiteTests_.cancel(); }
-void AppController::clearWebsiteTests() { websiteTests_.clear(); }
+void AppController::cancelWebsiteTests() { const bool pending=websiteRequest_.has_value(); websiteRequest_.reset(); websiteTests_.cancel(); if (pending) publish(); }
+void AppController::clearWebsiteTests() { cancelWebsiteTests(); websiteTests_.clear(); }
 void AppController::updateWebsiteTargets(const QJsonArray& targets) {
     const OperationScope operation(this, OperationId::WebsiteTargetsSave);
     const auto valid = WebsiteTests::validateTargets(targets); if (!valid.ok) { refuseOperation(valid.error); return; }
@@ -87,6 +106,7 @@ void AppController::updateWebsiteTargets(const QJsonArray& targets) {
 }
 void AppController::requestExit() {
     if (state_.exiting) return;
+    cancelWebsiteTests();
     groupDelayTests_.cancel();
     if (state_.busy) {
         cancelProfileBatch();

@@ -42,7 +42,7 @@ void AppController::setProxyEnabled(bool enabled, bool allowExternal) {
         auto next = settings_;
         next.tunEnabled = enabled ? next.tunEnabled : false;
         next.desiredProxy = enabled;
-        prepareActivation(profiles_[index], profiles_[index].active.isEmpty() ? profiles_[index].candidate : profiles_[index].active, next);
+        prepareActivation(profiles_[index], profiles_[index].active.isEmpty() ? profiles_[index].candidate : profiles_[index].active, next,true,ActivationRuntime::SavedIntent);
         return;
     }
 
@@ -50,7 +50,7 @@ void AppController::setProxyEnabled(bool enabled, bool allowExternal) {
         auto next = settings_;
         next.desiredProxy = true;
         if (!running || !state_.ready) {
-            prepareActivation(profiles_[index], profiles_[index].active.isEmpty() ? profiles_[index].candidate : profiles_[index].active, next);
+            prepareActivation(profiles_[index], profiles_[index].active.isEmpty() ? profiles_[index].candidate : profiles_[index].active, next,true,ActivationRuntime::SavedIntent);
             return;
         }
         const auto proxy = proxy_;

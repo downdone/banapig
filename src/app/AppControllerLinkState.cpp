@@ -37,6 +37,7 @@ QVector<LinkState> AppController::linkStates() const {
     inputs.tunnelBlockedReason = observation.value("connect_block").toString();
     inputs.tunnelError = observation.value("error").toString();
     inputs.tunnelProfileId = observation.value("profile_id").toString();
+    if(!inputs.tunnelActive&&!inputs.leaseHeld&&inputs.tunnelPhase.isEmpty())inputs.tunnelProfileId=selectedWireGuardProfile();
     // 有配置但未运行也必须投影成 Configured；此前这一项从未赋值，永远算未配置。
     inputs.hasTunnelProfiles = !wireGuardProfiles_.isEmpty();
     for (const auto& profile : wireGuardProfiles_) {

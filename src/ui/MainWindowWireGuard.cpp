@@ -188,18 +188,7 @@ void MainWindow::invokeTunnelAction(QWidget* anchor) {
             showWireGuardProfile(id,!profile->active.isEmpty()&&profile->candidate!=profile->active?2:0);
         } else controller_->connectWireGuard(id,profile->candidate);
     };
-    if (catalog.size()==1) {
-        activate(catalog.first().id);
-        return;
-    }
-    auto* menu=new QMenu(anchor);
-    menu->setObjectName("wireGuardHomeChoices");
-    for (const auto& profile:catalog) {
-        const auto label=requiresTunnelReview(profile)?profile.name+" · 查看配置":profile.name;
-        connect(menu->addAction(label),&QAction::triggered,this,[activate,id=profile.id] { activate(id); });
-    }
-    connect(menu,&QMenu::aboutToHide,menu,&QObject::deleteLater);
-    WidgetStyle::popupMenu(menu,anchor->mapToGlobal(QPoint(0,anchor->height())));
+    activate(controller_->selectedWireGuardProfile());
 }
 
 QWidget* MainWindow::tunnelPage() {
@@ -359,7 +348,7 @@ QWidget* MainWindow::tunnelPage() {
         const auto tunnelDetail=controller_->tunnelDetail();
         const auto& catalog=controller_->wireGuardProfiles();
         const auto id=tunnelDetail.profileId;
-        const auto* profile=!id.isEmpty()?tunnelProfile(*controller_,id):catalog.size()==1?&catalog.first():nullptr;
+        const auto* profile=!id.isEmpty()?tunnelProfile(*controller_,id):tunnelProfile(*controller_,controller_->selectedWireGuardProfile());
         const auto summary=profile?profile->summary:QJsonObject{};
         const auto& state=controller_->state();
         const bool active=tunnelDetail.active;

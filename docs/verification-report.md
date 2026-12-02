@@ -4397,3 +4397,70 @@ current-ui-final.log其余九组首轮通过并复用：profile_navigation_ui 3.
 current-native-verified.xml最终快速导入/鼠标与键盘/运行页场景通过13.851秒；current-native-verified/current-subscription-light.png与运行页截图已查看。此前current-native-final.xml中fixedHeightsFollowTextScale及profilePolicyDialogPersistsOnlyOnSave通过，最终只修改失败的候选断言，因此复用两项证据。最终产品构建current-input-build.log通过，随后构建仅变更测试源。此前原生浅/深色、840宽120%卡片外观证据仍适用于相同生产视觉代码。
 
 最终预览包dist/Banapig-0.1.3-current-preview.zip：SHA256=12962e73e7fb2ca47cb9e7486ac003bd772b88d43bcb4ef52508f19e53240fc5；包内Banapig.exe SHA256=39feadaaaf62be757315a5682972f98915b26ae0e8e8d39d9ddef3533a759e34。current-delivery-package.log核对39个文件、固定核心及允许清单；current-delivery-smoke.log在最小PATH下退出0、覆盖19单元/12目的地。该独立预览不是NSIS/managed正式发行，不替换已归档0.1.3，不发布远端。收尾只读确认本机系统代理仍为启用127.0.0.1:7897；未执行WG真实连接、DNS/路由写入。release_qualified=false。
+
+
+## C轮第一片：目录独立、一次点击测试与卡片B（2026-12-02）
+
+设计先记录于全路径计划B与ADR0081/0082，生成六种深浅/窄窗120%/代理/隧道/批量样本后实施共享卡片。首次增量配置遇旧构建仍结束的ninja重整权限冲突；等待旧构建完成后正常重配。首次编译缺newId声明，补domain/Validation头后通过；未将这些失败写作产品运行失败。
+
+c-directory-build-incremental.log构建成功；c-directory-ui-tests.log四组node_directory_tests/node_directory_ui/subscription_cards_ui/workspace_profiles_ui首轮全通过，31.46秒。目录包括提供者缓存、路径越界/缺失拒绝、长名不截断、复杂筛选明确不完整、迟到/销毁与单worker约束；UI验证进程停止时已有目录与网站节点可见、开始按钮可用。c-managed-directory-tests.xml共25.02秒，缺核心仍读目录、一次点击本地HTTP实际响应、取消/离页/准备失败、后台准备及冲突端口回退全部通过，MemoryPlatform断言零OS代理写入，不触碰宿主代理/服务。
+
+c-native-cards.xml原生FreeType界面两个方法通过，11.43秒；c-native-cards目录核对宽窄/深浅/120%与长名称，名称/来源左边缘及来源/时间基线由几何断言共同验证。来源字色原生检查后补回secondary语义属性；此变更与后续工具条尚须最终原生复验，不将旧图冒充最终成品。c-runtime-regressions.log五组session_gate_tests/website_tests/architecture_boundaries/ui_tokens/contract_headers通过，15.78秒；未被正则匹配的tun_settings_tests/proxy_switch_tests不是执行证据。
+
+沿重载/编辑/健康检查路径自查发现“保存TUN偏好”与“本地实际运行”仍有混用，已用三态运行策略统一投影，ADR0081补充决策。c-runtime-policy-build.log构建成功；c-runtime-policy-tests.xml三方法/六数据行通过，51.90秒，包含跨实际健康tick、普通重载、规则编辑、系统代理已拥有但TUN未启用的重载，以及一次点击测试四种结果。实际接管均在MemoryPlatform中模拟；不表示真实TUN/WG资格。
+
+后续工具条/批量/拖拽/菜单/WG回执正在同一C轮集成，以上是第一片已验事实，不是C轮全部完成或分发资格。WG真实连接仍按用户决定延期。
+
+
+## C轮集合交互与运行方式集成（2026-12-02）
+
+ProfileCollectionTools拥有独立文件和同族32 DIP图标；页头分集合/当前对象，单行新建、高级窗口、显式批量模式、零选择不可更新、同对象编辑任务与候选独立入口已实现。删除旧排序按钮，保留右键/键盘菜单上移下移，二者同样调用原子排序。WireGuard页不凑代理订阅工具，导入结果行已移除。通用代理设置仅一个低频入口，未实现全局脚本/合并能力。
+
+首次受限环境运行失败包含回环HTTP Permission denied与监听身份查询拒绝；不是可用于判定网络能力的环境，完整保留c-collection-integration-tests.log。新集合预览用例首次在异步读取完成前检查工作区，改为等待真实工作区，不放宽结果断言。获自动审批后以相同隔离替身在沙箱外复测：c-order-runtime-unrestricted.xml原子排序（过期、重复/外来ID、封装保存失败不提交）与已拥有代理/未开启TUN的重载通过，6.14秒；不写宿主网络。UI/TUN/核心更新/代理排除范围通过，proxy_edits_tests真实发现回滚运行成功但索引再次保存失败时跳过观测刷新；修复commitRollback在报告保存失败前刷新真实运行观测，保留失败结果及代理不接管。相关首次失败和一次复测均如实保留。
+
+c-native-final.xml两个方法原生通过，10.81秒，截图c-native-final核对同基线、长名省略、深浅/窄窗120%、固定动作槽和同对象预览/返回。通过computer-use在隔离测试窗口实际把第二张卡移到首位，再拖动按Esc取消，原当前订阅始终未变；c-native-drag.xml的最终current/未运行断言通过，122.24秒包含120秒人工操作窗口，不是性能数据。拖动工具第一次在未前台窗口捕获到遮挡画面，激活正确目标后重新观察再操作；测试不访问真实订阅/WG。随后构建因该验收EXE仍运行而文件锁拒绝，待其自动结束后c-observed-rollback-final-build.log构建通过。
+
+最终相关八组回归首轮中七组通过，完整engine仅旧localMaintenancePreservesActive失败：旧用例导入后再次手动激活，与已授权自动本地准备竞争。该用例已改为等待自动就绪，并按OperationId排除其不拥有的后台CoreStart回执；维护、候选保护、失败保留等断言保持。修正后复验结果另补；不把尚未完成的复测称为通过。最终结构八组已通过（c-final-structure-tests.log，11.99秒），度量成本逐项记录在架构优化文档C轮结算；0越层、0秘密/文档/契约/token违例。未提供新分发包、未更新安装或远端，C16选择/会话独立与C17–19整体收口仍待继续。
+
+
+收口补充：c-final-targeted-tests.log首次八组中TUN、目录UI、配置卡片、两工作区、核心更新、代理排除与节点编辑七组通过；engine的唯一旧手动激活用例在自动复测中仍失败，不能标成偶发。修正其测试流程后c-maintenance-managed-final-build.log通过，c-managed-maintenance-fixed.xml该方法通过，6.62秒；其余引擎用例在同一产品源码回归中已通过，遵循Codex工作流不因仅修正测试前置而再次全套重复。之前c-maintenance-managed-build.log链接被旧回归EXE占用拒绝，待自动复测结束后正常链接。c-native-final与c-native-drag均有完整pass终点；c-observed-rollback-final-build.log对应当前产品实现。状态页明确C16待实现及C17–19待收口；本批是可验证软件切片，尚无新安装包/源码发布资格。
+
+
+## C轮隧道选择、就地编辑与设置表单审视（2026-12-02）
+
+ADR0084将待连接选择与运行会话分开；共用卡片的重命名改为名称槽内输入，Enter提交、Esc/移焦取消。设置审视发现快捷键默认铺开7组输入，改复用InlineTaskSection同区懒加载展开；其他分组按字段数量和任务空间裁决，见设置架构C轮表。不改变已安装服务、宿主代理与原始WG配置，真实WG连接继续延期。
+
+构建首轮发现新增Engine用例只看见TunnelDetailSnapshot前置声明，补齐domain/TunnelMetrics.h；此编译失败保留c16-selection-build.log，不计通过。改为0.1.4后完整构建归c-014-final-build.log。静态契约头检查185文件0问题；文档链接237文件0问题，隐私268项0问题。设置显示适配增加3行生产源码，其余结构指标不增，c-settings-architecture.json和measure-architecture --check确认0漂移。
+
+控件选择器首检发现两处新菜单测试名字由动态拼接生成，源工具无法静态配对；改成同一菜单模型内显式稳定名称后c-014-selectors.log为0违例，没有增加豁免或放宽基线。发行工具测试29条通过（c-014-release-tools.log）；只证明工具逻辑，不替代新包入口验收。
+
+
+C轮0.1.4验收补充：c-014-targeted.log首轮与自动复测均有五组失败，保留原始XML；失败分别指向已移除启动内核目录字段、运行不等于接管的旧开关断言、已接受独立高级导入、隐藏原位改名输入及未请求测试时不应显示准备进度。同步目录元数据与对应断言后构建通过（c-014-product-final-build.log/c-014-tests-final-build.log）；菜单显式名称未被首轮旧EXE包含的失败也由新构建消除。原生复验又发现旧节点空态仍断言必须“开启接管”，改为不得把接管作为目录浏览前提；产品行为不因此回退。c-014-ui-assertions-build.log只改此测试断言。
+
+c-014-native-settings.xml三方法通过7.20秒，c-014-native-navigation.xml通过3.39秒。实际查看c-014-native截图：快捷键默认一行摘要，展开七项同列、Esc收起保留输入；备份高级展开明暗120%无水平溢出。隧道选择与卡片原位改名截图已核对；第一次原生UI综合执行尚有上述旧空态断言失败，不能把整个文件计为通过。
+
+打包首轮未显式指定MinGW，PATH中不匹配的运行库使版本探测退出0xc0000139；记录c-014-package.log/c-014-version.*。使用与构建一致的MinGW后重做最终包（c-014-package-final.log），c-014-package-identity.json核对39项、锁定核心、主程序/权限服务与构建一致及ZIP逐字节一致。c-014-package-smoke.log及c-014-extracted-smoke.log均退出0，覆盖12目的地/19单元，TLS schannel与托盘图标已验。独立0.1.4目录未覆盖旧包或已安装服务；本次不发布远端，发行资格仍false。
+
+
+c-014-install-smoke.log已通过隔离TestProduct NSIS全流程：桌面/开始菜单快捷方式与目标、无控制台版本探测、安装/修复、未知目录拒绝、运行中安装/卸载拒绝、在线版本暂存、卸载及未知文件/数据保留均true，system_proxy_writes=false。实际测试目录为build/installer-smoke/98cb11f0051e49cab2de2f6904ee5f9b，不使用正式注册键。c-014-distribution-identity.json核对portable/managed39文件同字节、根启动器/更新器与构建一致、update ZIP精确一致、两NSIS共享同一payload.manifest；初次本地检查脚本误用metadata键payload_manifest_sha256而KeyError，改读实际协议payload_sha256后通过，未修改负载。c-014-main-icon.json/c-014-service-icon.json确认8个光学尺寸与VI源匹配。
+
+
+最终完整回归在build/c-014-full-regression.log继续执行，已通过engine与wireguard_profile_tests、settings_dns_ui、flat_workspace_tests、subscription_cards_ui、workspace_profiles_ui等相关组。扩大范围发现workflow_depth_tests仍查找已移除版本标签并在requireChild后解引用空指针；改断言标签不存在，c-014-workflow-fixed.xml跨页返回方法通过0.62秒。prototype_ui_tests旧导航36 DIP断言改用44 DIP导航token；ui_interactions的只读详情点击改由信息按钮进入，保留后续显式使用的事务断言；wireguard_ui的Enter改验只选择，再用详情按钮进入。旧EXE失败会保留在完整首轮，不以中途更换二进制掩盖。
+
+
+C17完整默认首轮130项：123通过、system_test_guard一项按门禁跳过、6失败，821.33秒；自动复测6项仍失败，84.95秒，不能标成全绿。除四个旧UI断言外，assertion_completeness发现新增Controller/settings的跨字段比较，改为失败前后完整Settings快照相等；ui_state_matrix未认识新统一底栏回执，新增只允许operationMessage/MainWindow.cpp的精确共享选择器映射，自检证明同文件其他选择器仍受跨页限制，不增加PENDING或文件级豁免。
+
+workflow批量用例暴露实际初显问题：用isVisible比较隐藏父页导致批量按钮未被明确hide。按已记录C11设计直接setVisible(active||batchMode)修复，并更新旧用例为页头全部更新、再次查看进度、显式批量、零项拒绝及无来源跳过；原位队列结束后等待真实返回页面再检查。另一次测试编译误用toJson自由函数，按现有Settings::toJson成员修正。c-014-settings-snapshot-verified.xml完整回退快照及零代理写入通过35.94秒；前次错误方法名没有执行有效用例，不计通过。
+
+c-014-closure-regression.log十组首轮八组通过，剩余workflow/prototype仍含返回异步时序和第二处旧36 DIP断言；已修正，待最终复验。上述产品修复使最终源码37375行，架构预算随实际减少1行，不增加债务。最终分发只认后缀delivery的身份/冒烟结果，先前c-014-package/frozen结果属于被替代候选，不能当作最终同包证据。
+
+
+## C轮最终交付结算（2026-12-02）
+
+产品源码已停止改动，0.1.4为本地软件候选。完整Windows首轮123通过/1跳过/6失败的原始结果不变；六组修正后分别由c-014-closure-regression.log（跨页交互、卡片、WG、两工作区及结构门禁）、c-014-workflow-final.log（完整场景组40.77秒）、c-014-prototype-complete.log（原型布局组）结算通过。后续失败包括批量测试误取另一工作区同名控件及搜索条未计入光学内边距，已按所属代理列表、真实容器间距/导航高度约束修正；无整文件豁免。不是一次首轮全绿，未重复宣称系统写入资格。
+
+c-014-delivery-native.xml四方法原生通过7.37秒，实际核对就地名称输入、独立待连接勾选、集合工具、批量首显与隧道详情。设置的产品代码未再改动，复用c-014-native-settings.xml和c-014-native-navigation.xml的默认折叠/展开对齐/草稿/返回证据。最终结构c-014-final-architecture.json为462文件/37375行、Controller头520行、公开非const原型126、0越层/0未接线错误，UI下层include10/存储0；增长属于ADR0081–84新增能力成本，未声称集中度债务减少。
+
+唯一最终包身份：c-014-delivery-identity.json/c-014-delivery-distribution.json确认39项portable/managed一致、启动器/更新器与构建一致、update ZIP精确一致及两NSIS同manifest。主程序SHA256=3f339b3b06d71da5638a3e3608ee078c096d133e7b6e90d605918bf948a16ac5；便携ZIP SHA256=86fcd62b79553682d41c25d3476560096bf1282c3fedf450e7d41c647f4791bc；正式产品标识的NSIS SHA256=4855c3b12a87b7c94d3863f2a013e4a886978140bf978d5e3323892c9e14b4f1。c-014-delivery-smoke.log实际解压、最小PATH退出0，12目的地/19单元；c-014-delivery-install-smoke.log使用同负载TestProduct在隔离目录933d825b0d0d45ca8f812ba4ad90116b完成快捷方式、修复、运行拒绝、在线暂存、卸载及未知数据保留，system_proxy_writes=false。两PE图标c-014-delivery-main-icon.json/c-014-delivery-service-icon.json均8档匹配VI源。
+
+本轮没有切换宿主代理，收尾只读仍启用127.0.0.1:7897；没有安装/改动正式服务。用户原WG配置与私钥未改，真实连接/路由/DNS与换环境验收按用户决定延期。未验干净VM、Win10、72小时稳定性、外部签名；release_qualified=false，不发布GitHub。C19当前仅剩将这份产品源码提交为归档基点。

@@ -54,18 +54,6 @@ TunnelProfilesPage::TunnelProfilesPage(AppController* controller, QWidget* paren
     row->addStretch(1);
     layout->addWidget(importRow);
 
-    // 页面级操作回执（P2 复核②）：WireGuard 导入/保存的结果由本页承接，
-    // 不能写到代理配置页的导入提示里。
-    hint_ = new ElidedLabel(this);
-    hint_->setObjectName("tunnelProfileImportHint");
-    hint_->setProperty("secondary",true);
-    // P5 错误语义色：与代理配置页同一条 QSS 状态色规则（QLabel[cardState][tone]）。
-    hint_->setProperty("cardState",true);
-    hint_->setAccessibleName(QStringLiteral("隧道配置操作结果"));
-    hint_->setSizePolicy(QSizePolicy::Ignored,QSizePolicy::Preferred);
-    hint_->hide();
-    layout->addWidget(hint_);
-
     auto* tools = new QHBoxLayout;
     tools->setSpacing(UiTheme::InlineGap2);
     auto* heading = new QLabel(QStringLiteral("已保存"),this);
@@ -84,12 +72,14 @@ TunnelProfilesPage::TunnelProfilesPage(AppController* controller, QWidget* paren
     ProfileCardList::Capabilities capabilities;
     capabilities.accessibleName=QStringLiteral("隧道配置卡片");
     capabilities.emptyText=QStringLiteral("还没有隧道配置");
-    capabilities.refresh=false;
+    capabilities.refresh=false;capabilities.selectCurrent=true;
     // 候选对比（更新变化）属于隧道能力：详情第 3 个页签展示新增网段/密钥变更。
     capabilities.reviewUpdate=true;
     cards_->setCapabilities(capabilities);
     layout->addWidget(cards_,1);
 
+    connect(cards_,&ProfileCardList::renameRequested,controller_,&AppController::renameProfile);
+    connect(cards_,&ProfileCardList::currentRequested,controller_,&AppController::selectWireGuardProfile);
     connect(cards_,&ProfileCardList::openRequested,this,&TunnelProfilesPage::openRequested);
     connect(cards_,&ProfileCardList::menuRequested,this,&TunnelProfilesPage::menuRequested);
     connect(cards_,&ProfileCardList::reviewUpdateRequested,this,&TunnelProfilesPage::reviewUpdateRequested);
@@ -120,12 +110,14 @@ void TunnelProfilesPage::refreshProfiles() {
     // 只把 WireGuard 数据集交给共享网格；订阅不在本页出现。
     cards_->setProfiles({},controller_->wireGuardProfiles());
     cards_->setWireGuardState(controller_->runningWireGuardProfile());
+    cards_->model()->setWireGuardSelection(controller_->selectedWireGuardProfile());
     if (auto* label=findChild<QLabel*>("tunnelProfileCollectionCount"))
         label->setText(QStringLiteral("%1 个").arg(controller_->wireGuardProfiles().size()));
 }
 
 void TunnelProfilesPage::syncRunningState() {
     cards_->setWireGuardState(controller_->runningWireGuardProfile());
+    cards_->model()->setWireGuardSelection(controller_->selectedWireGuardProfile());
 }
 
 void TunnelProfilesPage::syncAvailability() {
@@ -141,15 +133,8 @@ void TunnelProfilesPage::focusImport() {
 }
 
 void TunnelProfilesPage::select(const QString& id) { cards_->select(id); }
-void TunnelProfilesPage::setFeedback(const QString& text, const QString& tone) {
-    hint_->setText(text);
-    hint_->setToolTip(text);
-    if (hint_->property("tone").toString()!=tone) {
-        hint_->setProperty("tone",tone);
-        hint_->style()->unpolish(hint_);
-        hint_->style()->polish(hint_);
-    }
-    hint_->setVisible(!text.isEmpty());
+void TunnelProfilesPage::setFeedback(const QString& text,const QString& tone) {
+    if(!text.isEmpty())emit feedbackRequested(text,tone);
 }
 QString TunnelProfilesPage::currentId() const { return cards_->currentId(); }
 int TunnelProfilesPage::scrollPosition() const { return cards_->scrollPosition(); }

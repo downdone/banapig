@@ -27,14 +27,14 @@ public:
     // 宿主的落点入口：隧道上下文（首页 +/拖放 .conf/WireGuard 详情返回）落在本页。
     void focusImport();
     void select(const QString& id);
-    // 页内结果行：WireGuard 导入/保存回执写这一处（与代理配置页同一职责，P2 复核②）。
-    // tone 取 ""（中性）/ "success" / "error"；着色沿用 QSS 既有 QLabel[cardState][tone] 规则。
+    // 本地输入回执由主窗口统一底部反馈承接。
     void setFeedback(const QString& text, const QString& tone = QString());
     QString currentId() const;
     int scrollPosition() const;
     void restoreScroll(int position);
 
 signals:
+    void feedbackRequested(const QString& text,const QString& tone);
     void openRequested(const QString& id);
     void menuRequested(const QString& id, const QPoint& globalPoint);
     void reviewUpdateRequested(const QString& id);
@@ -48,7 +48,6 @@ private:
 
     AppController* controller_;
     ProfileCardList* cards_ = nullptr;
-    QLabel* hint_ = nullptr;
     QToolButton* browse_ = nullptr;
     QPushButton* paste_ = nullptr;
 };

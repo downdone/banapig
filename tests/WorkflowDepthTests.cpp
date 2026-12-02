@@ -602,8 +602,7 @@ private slots:
         window.navigate(Route{ViewIds::ProxyProfiles,kNoCategory,HomeAnchor::Control,-1,WorkspaceArea::Proxy});
         QCoreApplication::processEvents();
         for (const auto* name:{"profileCardActiveVersion","profileCardCandidateVersion"}) {
-            auto* tag=banapig::test::requireChild<QLabel>(&window,name);
-            QVERIFY(!tag->isVisible());
+            QVERIFY(!window.findChild<QLabel*>(name));
         }
         capture("profile-versions");
         WireGuardProfile tunnel; tunnel.id=newId(); tunnel.name="办公"; tunnel.active=QString(64,'c'); tunnel.candidate=QString(64,'d');
@@ -707,44 +706,27 @@ private slots:
             current.append(prepared.profile);
         }
         MainWindow window(&c); window.show(); window.setPage(1);
-        auto* batch=window.findChild<QPushButton*>("batchProfiles"); QVERIFY(batch && batch->isVisible());
-        auto* list=window.findChild<QListView*>("proxyProfileList"); QVERIFY(list);
+        auto* batch=window.findChild<QPushButton*>("batchProfiles");QVERIFY(batch&&!batch->isVisible());
+        auto* list=window.findChild<QListView*>("proxyProfileList");QVERIFY(list);
+        auto* cards=qobject_cast<ProfileCardList*>(list->parentWidget());QVERIFY(cards);
+        auto* allUpdates=window.findChild<QToolButton*>("updateAllProfiles");QVERIFY(allUpdates&&allUpdates->isEnabled());
+        allUpdates->click();QVERIFY(c.state().busy);allUpdates->click();
+        QPointer<QDialog> all=window.findChild<QDialog*>("profileBatchDialog");QVERIFY(all);
+        QTRY_VERIFY(!c.state().busy);QCOMPARE(c.profileBatch().value("ids").toArray().size(),3);
+        all->close();QTRY_VERIFY(all.isNull());QTRY_VERIFY(list->isVisible());
+        cards->setBatchMode(true);QVERIFY(batch->isVisible()&&!batch->isEnabled());
         auto* selection=list->selectionModel();
-        const auto item=[list](int row) { return list->model()->index(row,0); };
-        selection->clearSelection();
-        QCOMPARE(batch->text(),QString("更新全部…"));
-        selection->select(item(0),QItemSelectionModel::Select);
-        QCOMPARE(batch->text(),QString("更新全部…"));
-        batch->click();
-        QPointer<QDialog> all=window.findChild<QDialog*>("profileBatchDialog"); QVERIFY(all);
-        QCOMPARE(all->findChild<QTableWidget*>("profileBatchResults")->rowCount(),1);
-        all->close(); QTRY_VERIFY(all.isNull());
-        selection->select(item(3),QItemSelectionModel::Select);
-        QCOMPARE(batch->text(),QString("更新所选 1 项…"));
-        batch->click();
-        QPointer<QDialog> selected=window.findChild<QDialog*>("profileBatchDialog"); QVERIFY(selected);
-        auto* status=selected->findChild<QLabel*>("profileBatchStatus"); QVERIFY(status);
-        QVERIFY(status->text().contains("跳过 1 项无来源快照"));
-        auto* plan=selected->findChild<QTableWidget*>("profileBatchResults"); QVERIFY(plan);
-        QCOMPARE(plan->rowCount(),1);
-        QCOMPARE(plan->item(0,0)->text(),profiles[0].name);
-        QCOMPARE(plan->item(0,1)->text(),QString("待更新"));
-        QVERIFY(plan->height()<100);
-        QVERIFY(selected->findChild<QPushButton*>("startProfileBatch")->property("primary").toBool());
-        const auto output=qEnvironmentVariable("BANAPIG_UI_SCREENSHOTS");
-        if (!output.isEmpty()) {
-            QCoreApplication::processEvents();
-            QVERIFY(QDir().mkpath(output));
-            QVERIFY(selected->grab().save(output+"/subscription-batch.png"));
-        }
-        selected->findChild<QPushButton*>("startProfileBatch")->click();
-        QTRY_VERIFY(!c.state().busy);
-        QCOMPARE(c.profileBatch().value("ids").toArray(),QJsonArray{ids[0]});
+        selection->select(list->model()->index(0,0),QItemSelectionModel::Select);
+        selection->select(list->model()->index(3,0),QItemSelectionModel::Select);
+        QCOMPARE(batch->text(),QString("更新所选 1 项…"));QVERIFY(batch->toolTip().contains("跳过 1 项"));
+        batch->click();QVERIFY(c.state().busy);batch->click();
+        QPointer<QDialog> selected=window.findChild<QDialog*>("profileBatchDialog");QVERIFY(selected);
+        QTRY_VERIFY(!c.state().busy);QCOMPARE(c.profileBatch().value("ids").toArray(),QJsonArray{ids[0]});
         QCOMPARE(c.profiles()[0].active,profiles[0].active);
-        selected->close(); QTRY_VERIFY(selected.isNull());
-        selection->select(item(3),QItemSelectionModel::ClearAndSelect);
-        selection->select(item(4),QItemSelectionModel::Select);
-        QVERIFY(!batch->isEnabled());
+        selected->close();QTRY_VERIFY(selected.isNull());QTRY_VERIFY(list->isVisible());
+        selection->select(list->model()->index(3,0),QItemSelectionModel::ClearAndSelect);
+        selection->select(list->model()->index(4,0),QItemSelectionModel::Select);
+        QVERIFY(!batch->isEnabled());cards->setBatchMode(false);QVERIFY(!batch->isVisible());
         QCOMPARE(platform->writes,0);
     }
     void sourceEditValidatesBeforeCommitAndRejectsStaleDraft() {

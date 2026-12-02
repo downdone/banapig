@@ -141,7 +141,7 @@ void ProxyConnectionsPage::buildUi() {
         placeholder->setAlignment(emptyStateAction(table_), Qt::AlignLeft);
     }
     auto* bottom = new QHBoxLayout;
-    hint_ = new ElidedLabel("内核未就绪");
+    hint_ = new ElidedLabel("暂无活动连接");
     hint_->setObjectName("connectionSamplingStatus");
     hint_->setProperty("secondary", true);
     // P5 错误语义色：采样/搜索失败时这一行用既有 QSS 状态色（QLabel[cardState][tone]）标记，
@@ -333,20 +333,19 @@ void ProxyConnectionsPage::syncState() {
     empty_->setText(!controller_->connectionError().isEmpty()
         ? (controller_->connectionsStale() ? QString("刷新失败 · 下方保留上次快照") + QChar(10) + QString("详情见状态栏或日志页") : QString("连接读取失败"))
         : !state.ready ? (state.activeProfile.isEmpty() ? setup.title
-            : state.core == CoreState::Starting ? QString("正在启动内核…")
-            : state.core == CoreState::Running ? QString("正在确认内核…")
-            : state.core == CoreState::Stopping ? QString("正在停止内核…") : QString("内核未就绪"))
+            : state.core == CoreState::Starting ? QString("正在准备连接观测…")
+            : state.core == CoreState::Running ? QString("正在准备连接观测…")
+            : state.core == CoreState::Stopping ? QString("正在结束连接观测…") : QString("暂无活动连接"))
         : model_.rowCount() > 0 ? QString("没有匹配的连接") + QChar(10) + QString("请调整搜索条件")
-        : viewTabs_->currentIndex() == 1 ? QString("内核已就绪，暂无已结束的连接")
+        : viewTabs_->currentIndex() == 1 ? QString("暂无已结束的连接")
         : controller_->connectionsPaused() ? QString("已暂停") + QChar(10) + QString("恢复刷新后继续采样")
         : !controller_->connectionsCurrent() ? QString("正在读取连接…")
-        : QString("内核已就绪，暂无活动连接"));
+        : QString("暂无活动连接"));
     // 连接空态：失败给「查看日志」，无匹配给「清除筛选」，暂停给「恢复刷新」，
     // 未就绪说明缺什么（R7）。已就绪且未暂停时不放死按钮：采样本来就是自动的。
     const bool failed = !controller_->connectionError().isEmpty();
     const bool noMatch = model_.rowCount() > 0;
     const bool paused = controller_->connectionsPaused();
-    const bool canStartCore = state.core == CoreState::Stopped || state.core == CoreState::Failed;
     const bool needsSetup = !failed && !noMatch && !state.ready && state.activeProfile.isEmpty();
     if (auto* action = emptyStateAction(table_)) {
         if (action->property("primary").toBool() != needsSetup) {
@@ -358,7 +357,7 @@ void ProxyConnectionsPage::syncState() {
     }
     const QString text = filter_.rowCount() > 0 ? QString() : failed ? QString("查看日志")
         : noMatch ? QString("清除筛选")
-        : !state.ready ? (needsSetup ? setup.action : canStartCore ? QString("启动内核") : QString())
+        : !state.ready ? (needsSetup ? setup.action : QString())
         : paused ? QString("恢复刷新")
         : QString();
     // 空态按钮随原因改文案：可访问名与文案同源，读屏不能只听到通用"按钮"。
@@ -373,7 +372,7 @@ void ProxyConnectionsPage::syncState() {
         else if (!controller_->state().ready) {
             const auto& current = controller_->state();
             if (current.activeProfile.isEmpty()) emit profileSetupRequested();
-            else if (current.core == CoreState::Stopped || current.core == CoreState::Failed) controller_->startCore();
+
         }
     });
 }

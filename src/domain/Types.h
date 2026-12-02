@@ -85,6 +85,7 @@ struct Settings {
     QString startupRoute;
     QString trayClick = "show", ipv6Mode = "source", unifiedDelayMode = "source";
     QString activeProfile;
+    QString selectedWireGuardProfile;
     QString corePath;
     QString previousCorePath;
     QVector<CoreHistoryEntry> coreHistory;

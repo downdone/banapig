@@ -1,5 +1,6 @@
 #pragma once
 #include "domain/Types.h"
+#include "RelativeTime.h"
 #include "profile/SubscriptionInfo.h"
 #include "domain/WireGuardProfile.h"
 #include <QAbstractListModel>
@@ -16,7 +17,7 @@ class ProfileRowModel final : public QAbstractListModel {
 public:
     // data() 的自定义角色；列固定为 1。
     enum Role { RowRole = Qt::UserRole + 1, IsCurrent, Kind, ProfileId, Detail, UsageRatio, UsageText,
-                SourceLabel, UpdatedLabel, CanRefresh, HasCandidate, UpdateError, MixedEngines, IsRunning, ActiveVersion, CandidateVersion };
+                SourceLabel, UpdatedLabel, CanRefresh, HasCandidate, UpdateError, MixedEngines, IsRunning, ActiveVersion, CandidateVersion, UpdatedAt };
     explicit ProfileRowModel(QObject* parent = nullptr) : QAbstractListModel(parent) {}
     void setProfiles(QVector<Profile> profiles,QVector<WireGuardProfile> tunnels={}) {
         beginResetModel(); profiles_=std::move(profiles); tunnels_=std::move(tunnels); endResetModel();
@@ -90,6 +91,10 @@ public:
             if (!differs&&runStart>=0) { emit dataChanged(index(runStart),index(position-1)); runStart=-1; }
         }
     }
+    void setWireGuardSelection(const QString& id) {
+        if(wireGuardSelectedId_==id)return;wireGuardSelectedId_=id;
+        if(!tunnels_.isEmpty())emit dataChanged(index(profiles_.size()),index(rowCount()-1));
+    }
     void setWireGuardState(const QString& id) {
         if (wireGuardId_==id) return;
         wireGuardId_=id;
@@ -114,10 +119,11 @@ public:
             case Qt::DisplayRole: return tunnel.name;
             case ProfileId: return tunnel.id;
             case Kind: return QString("wireguard");
-            case IsCurrent:
+            case IsCurrent: return tunnel.id==wireGuardSelectedId_;
             case IsRunning: return tunnel.id==wireGuardId_;
             case SourceLabel: return QString("WireGuard 隧道");
-            case UpdatedLabel: return QDateTime::fromString(tunnel.updated,Qt::ISODate).toLocalTime().toString("MM-dd HH:mm");
+            case UpdatedAt: return tunnel.updated;
+            case UpdatedLabel: return relativeUpdateTime(tunnel.updated);
             case HasCandidate: return !tunnel.active.isEmpty() && tunnel.candidate!=tunnel.active;
             case Detail:
             case Qt::ToolTipRole: return QString("%1 · WireGuard 隧道 · %2 个 Peer").arg(tunnel.name).arg(tunnel.summary.value("peer_count").toInt());
@@ -149,7 +155,8 @@ public:
             publicUrl.setPort(source.port());
             return (tunnels_.isEmpty()?QString():QString("代理 · "))+publicUrl.toDisplayString();
         }
-        case UpdatedLabel: return stamp.isValid() ? when : QString();
+        case UpdatedAt: return profile->updated;
+        case UpdatedLabel: return relativeUpdateTime(profile->updated);
         case CanRefresh: return !profile->source.isEmpty();
         case HasCandidate: return pending;
         case UpdateError: return profile->updateError;
@@ -193,7 +200,7 @@ private:
     }
     QVector<Profile> profiles_;
     QVector<WireGuardProfile> tunnels_;
-    QString wireGuardId_;
+    QString wireGuardId_,wireGuardSelectedId_;
     QString activeId_;
     bool ready_ = false;
 };

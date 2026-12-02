@@ -68,9 +68,15 @@ void AppController::dispatchHotkey(const QString& action) {
     else if (action=="reload-active") reloadActive();
 }
 void AppController::reloadActive() {
-    const int i=profileIndex(settings_.activeProfile); if (!state_.ready||core_.state()!=CoreState::Running||i<0||profiles_[i].active.isEmpty()) { emit operationFinished(false,"没有就绪的当前运行版，未重载或应用候选。"); return; }
-    const bool restoreProxy=state_.proxy==ProxyState::Owned; if (!begin("正在重载当前运行版，独立候选保持不变")) return; proxyRestoreAllowed_=restoreProxy; prepareActivation(profiles_[i],profiles_[i].active,settings_);
+    const OperationScope operation(this,OperationId::ProfileActivate);
+    const int i=profileIndex(settings_.activeProfile);
+    if(i<0) {refuseOperation("请先选择当前订阅");return;}
+    const auto version=profiles_[i].active.isEmpty()?profiles_[i].candidate:profiles_[i].active;
+    if(!isId(version)) {refuseOperation("当前配置没有可用版本");return;}
+    if(!begin("正在重新应用当前订阅"))return;
+    prepareActivation(profiles_[i],version,settings_);
 }
+
 void AppController::updateHotkeys(const QJsonObject& bindings,const QJsonValue& expected) {
     const OperationScope operation(this, OperationId::HotkeysSettings);
     if (!expected.isUndefined()&&(!expected.isObject()||expected.toObject()!=settings_.hotkeys)) { emit operationFinished(false,"快捷键已在其他窗口修改，请重新打开；当前草稿保留。"); return; }
@@ -170,8 +176,10 @@ void AppController::updateGeoData(const QString& name) {
 }
 void AppController::previewActiveConfig(std::function<void(Result,QString)> done) {
     if (previewPending_ || state_.busy || state_.exiting) { done(Result::fail("当前操作尚未结束"),{}); return; }
-    const int i=profileIndex(settings_.activeProfile); if (i<0 || !isId(profiles_[i].active)) { done(Result::fail("没有当前激活配置"),{}); return; }
-    const auto path=store_->versionRoot(profiles_[i].id,profiles_[i].active)+"/work/config.yaml"; const auto secrets=diagnostics_.snapshot().secrets; const auto generation=state_.generation;
+    const int i=profileIndex(settings_.activeProfile); if(i<0) {done(Result::fail("没有当前配置"),{});return;}
+    const auto version=profiles_[i].active.isEmpty()?profiles_[i].candidate:profiles_[i].active;
+    if(!isId(version)) {done(Result::fail("当前配置没有可用版本"),{});return;}
+    const auto path=store_->versionRoot(profiles_[i].id,version)+"/work/config.yaml"; const auto secrets=diagnostics_.snapshot().secrets; const auto generation=state_.generation;
     previewPending_=true;
     runTask(this,[path,secrets] { QByteArray bytes; auto result=readFile(path,bytes); if (!result.ok) return Result::fail("当前配置不可读取");
         try { auto yaml=YAML::Load(bytes.toStdString()); int visited=0; const QRegularExpression sensitive("password|passwd|passphrase|secret|token|uuid|username|private[-_]?key|preshared[-_]?key|authorization|authentication|cookie|headers|^psk$|^key$",QRegularExpression::CaseInsensitiveOption);

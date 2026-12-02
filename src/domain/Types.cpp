@@ -56,7 +56,7 @@ QJsonObject Settings::toJson() const {
         {"start_core_on_launch", startCore}, {"restore_proxy_on_launch", restoreProxy},
         {"desired_proxy_enabled", desiredProxy}, {"lightweight_mode", lightweight}, {"tun_enabled",tunEnabled},{"tun_stack",tunStack},{"tun_strict_route",tunStrictRoute},{"tun_mtu",tunMtu},{"tun_dns_hijack",tunDnsHijack},{"tun_exclude_routes",QJsonArray::fromStringList(tunExcludeRoutes)}, {"mixed_port", mixedPort}, {"log_level", logLevel},
         {"startup_route", startupRoute},
-        {"active_profile_id", activeProfile}, {"core_path", corePath}, {"previous_core_path",previousCorePath}, {"core_history",history}, {"test_url", testUrl}, {"startup_page",startupPage},
+        {"selected_wireguard_profile_id",selectedWireGuardProfile}, {"active_profile_id", activeProfile}, {"core_path", corePath}, {"previous_core_path",previousCorePath}, {"core_history",history}, {"test_url", testUrl}, {"startup_page",startupPage},
         {"tray_click",trayClick},{"ipv6_mode",ipv6Mode},{"unified_delay_mode",unifiedDelayMode},{"website_targets",websiteTargets},{"hotkeys",hotkeys},{"connection_view",connectionView},{"appearance",appearance},{"window_chrome",windowChrome},{"text_scale",textScale},{"home_probe_seconds",homeProbeSeconds},{"proxy_bypass",proxyBypass},{"remote_backup",remoteBackup},{"local_backup",localBackup}};
 }
 Settings Settings::fromJson(const QJsonObject& o) {
@@ -69,6 +69,7 @@ Settings Settings::fromJson(const QJsonObject& o) {
     if (s.mixedPort < 1024 || s.mixedPort > 65535) s.mixedPort = 17890;
     s.logLevel = o.value("log_level").toString("warning");
     if (!QStringList{"debug","info","warning","error","silent"}.contains(s.logLevel)) s.logLevel = "warning";
+    s.selectedWireGuardProfile=o.value("selected_wireguard_profile_id").toString();
     s.activeProfile = o.value("active_profile_id").toString(); s.corePath = o.value("core_path").toString();
     s.previousCorePath=o.value("previous_core_path").toString();
     for (const auto& entry:o.value("core_history").toArray()) s.coreHistory.append(CoreHistoryEntry::fromJson(entry.toObject()));

@@ -49,7 +49,9 @@ bool validSettingsObject(const QJsonObject& o) {
     QList<HotkeyBinding> hotkeys; if (o.contains("hotkeys")&&(!o.value("hotkeys").isObject()||!parseHotkeys(o.value("hotkeys").toObject(),hotkeys).ok)) return false;
     if (o.contains("website_targets") && (!o.value("website_targets").isArray() || !validateWebsiteTargets(o.value("website_targets").toArray()).ok)) return false;
     for (const auto* key : {"auto_start", "silent_start", "start_core_on_launch", "restore_proxy_on_launch", "desired_proxy_enabled", "lightweight_mode"}) if (o.contains(key) && !o.value(key).isBool()) return false;
-    for (const auto* key : {"log_level", "active_profile_id", "core_path", "test_url", "tray_click", "ipv6_mode", "unified_delay_mode"}) if (o.contains(key) && !o.value(key).isString()) return false;
+    if(o.contains("selected_wireguard_profile_id") && (!o.value("selected_wireguard_profile_id").isString() ||
+        (!o.value("selected_wireguard_profile_id").toString().isEmpty()&&!isId(o.value("selected_wireguard_profile_id").toString()))))return false;
+    for (const auto* key : {"log_level", "selected_wireguard_profile_id", "active_profile_id", "core_path", "test_url", "tray_click", "ipv6_mode", "unified_delay_mode"}) if (o.contains(key) && !o.value(key).isString()) return false;
     if (o.contains("startup_page") && (!o.value("startup_page").isDouble() || o.value("startup_page").toDouble()!=o.value("startup_page").toInt() || o.value("startup_page").toInt()<0 || o.value("startup_page").toInt()>7)) return false;
     if (o.contains("tray_click") && !QStringList{"show","proxy-page","toggle-proxy"}.contains(o.value("tray_click").toString())) return false;
     for (const auto* key:{"ipv6_mode","unified_delay_mode"}) if (o.contains(key) && !QStringList{"source","enabled","disabled"}.contains(o.value(key).toString())) return false;

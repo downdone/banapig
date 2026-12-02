@@ -20,6 +20,8 @@ class ProfileCardList final : public QWidget {
 public:
     // 能力标志：页面声明自己这一侧能做什么，组件据此决定卡片按钮与快捷键是否可用。
     struct Capabilities {
+        bool reorder = false;
+        bool batchSelection = false;
         bool selectCurrent = false; // 主体切换当前；隧道不隐式连接
         bool refresh = true;       // F5 / 卡片刷新按钮
         bool reviewUpdate = true;  // Ctrl+Shift+V / Ctrl+Shift+A 与「查看更新」
@@ -36,6 +38,8 @@ public:
     void setState(const QString& activeId, bool ready);
     void setWireGuardState(const QString& runningId);
     void setWritable(bool writable);
+    void setBatchMode(bool enabled);
+    bool batchMode() const { return batchMode_; }
 
     ProfileRowModel* model() const { return model_; }
     QListView* view() const { return list_; }
@@ -43,6 +47,7 @@ public:
     QString currentId() const;
     QStringList selectedIds() const;
     void select(const QString& id);
+    void beginRename(const QString& id);
     int scrollPosition() const;
     void restoreScroll(int position);
     // 视口或外观变化后重算列宽/行高；卡片文字变化也走这里。
@@ -50,11 +55,14 @@ public:
 
 signals:
     void currentRequested(const QString& id);
+    void renameRequested(const QString& id,const QString& name);
     void openRequested(const QString& id);
     void menuRequested(const QString& id, const QPoint& globalPoint);
     void reviewUpdateRequested(const QString& id);
     void refreshRequested(const QString& id);
     void rowCountChanged(int count);
+    void batchModeChanged(bool enabled);
+    void reorderRequested(const QStringList& ids,const QStringList& expected);
 
 protected:
     bool eventFilter(QObject* watched, QEvent* event) override;
@@ -74,6 +82,12 @@ private:
     ProfileRowModel* model_ = nullptr;
     QListView* list_ = nullptr;
     bool writable_ = true;
+    bool batchMode_ = false;
+    QPoint dragOrigin_;
+    QString dragId_;
+    QStringList dragExpected_;
+    bool suppressDragRelease_ = false;
+    QWidget* dropMarker_ = nullptr;
     bool layoutPending_ = false;
 };
 

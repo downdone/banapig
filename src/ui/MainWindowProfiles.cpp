@@ -52,6 +52,7 @@ QWidget* MainWindow::proxyProfilesPage() {
         const auto& state=controller_->state();
         if (!state.busy&&!state.readOnly&&!state.exiting) controller_->updateProfile(id);
     });
+    connect(page,&ProxyProfilesPage::commonOptionsRequested,this,[this] {navigate(Route{ViewIds::Settings,1});});
     connect(page,&ProxyProfilesPage::advancedImportRequested,this,&MainWindow::openAdvancedImport);
     connect(page,&ProxyProfilesPage::batchRequested,this,&MainWindow::showProfileBatch);
     return page;
@@ -61,6 +62,7 @@ QWidget* MainWindow::proxyProfilesPage() {
 QWidget* MainWindow::tunnelProfilesPage() {
     auto* page=new TunnelProfilesPage(controller_);
     tunnelProfilesPage_=page;
+    connect(page,&TunnelProfilesPage::feedbackRequested,this,[this](const QString& text,const QString& tone) {routeOperationFeedback(tone!="error",text,OperationId::ProfileImport);});
     connect(page,&TunnelProfilesPage::openRequested,this,[this](const QString& id) { showWireGuardProfile(id); });
     connect(page,&TunnelProfilesPage::reviewUpdateRequested,this,[this](const QString& id) { showWireGuardProfile(id,2); });
     connect(page,&TunnelProfilesPage::menuRequested,this,[this](const QString& id,const QPoint& point) {

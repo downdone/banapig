@@ -152,7 +152,7 @@ void MainWindow::updateState() {
     if (state.core == CoreState::Starting) model_.clearDelays();
     // 运行细节统一由固定状态栏和诊断入口承载，不塞进首页控制行。
     QString title = state.ready ? "内核运行中" : state.core==CoreState::Running ? "正在确认内核" : "内核已停止";
-    if (state.core == CoreState::Starting) title = "正在启动内核…";
+    if (state.core == CoreState::Starting) title = "正在准备代理…";
     if (state.core == CoreState::Failed) title = "内核启动或运行失败";
     if (state.core==CoreState::Stopping) title="正在停止内核…";
     // 首页状态点的颜色与字形同样交给 QSS：代码只声明状态，不写颜色与字号。
@@ -214,15 +214,13 @@ void MainWindow::updateActions() {
         const bool noMatch=model_.rowCount()>0&&empty;
         const bool shutting=state.core==CoreState::Stopping;
         const bool waiting=state.core==CoreState::Starting || (state.core==CoreState::Running&&!state.ready);
-        const bool dedicatedNodes=route_.area==WorkspaceArea::Proxy&&route_.anchor==HomeAnchor::Nodes;
-        const bool homeCanStart=!dedicatedNodes&&(route_.area==WorkspaceArea::Proxy || !controller_->wireGuardProfiles().isEmpty())&&!controller_->settings().tunEnabled;
         QString reason,action;
         if (noMatch) { reason="没有匹配的节点"; action="清除搜索"; }
         else if (empty && !state.ready) {
             reason=shutting?"代理正在停止":waiting?"代理正在启动节点服务":
-                state.core==CoreState::Failed?"代理启动或运行失败":"启动本地代理后即可浏览节点";
-            if (idle&&!homeCanStart&&!waiting&&!shutting&&!state.activeProfile.isEmpty())
-                action=controller_->settings().tunEnabled?"开启接管":"启动代理";
+                state.core==CoreState::Failed?"代理暂不可用":
+                !controller_->nodeDirectory().error.isEmpty()?controller_->nodeDirectory().error:"正在读取保存的节点…";
+            if (idle && state.core==CoreState::Failed) action="查看日志";
         } else if (empty && state.ready) {
             reason="当前策略组暂无节点";
             if (idle) action="刷新节点";
@@ -230,11 +228,7 @@ void MainWindow::updateActions() {
         const auto run = [this,noMatch] {
             if (noMatch) { search_->clear(); return; }
             if (controller_->state().ready) { controller_->refresh(); return; }
-            if (!controller_->settings().tunEnabled) controller_->startCore(false);
-            else {
-                proxyEnabled_->setFocus(Qt::ShortcutFocusReason);
-                proxyEnabled_->click();
-            }
+            setPage(5);
         };
         nodeEmpty_->setText(reason);
         nodeCardsEmpty_->setText(reason);

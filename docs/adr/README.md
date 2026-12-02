@@ -118,3 +118,11 @@ ADR 保留决策发生时的背景和取舍；较新的已接受决策可以替�
 - [ADR0079：类型化备份计划](0079-typed-backup-plan-values.md)
 
 - [ADR0080：当前订阅选择与运行激活分离](0080-current-subscription-selection.md)
+
+- [ADR0081：软件拥有本地运行准备](0081-managed-local-runtime.md)
+
+- [ADR0082：保存的节点目录与运行观测分离](0082-saved-node-directory.md)
+
+- [0083 配置排序原子命令](0083-profile-order-command.md)
+
+- [0084 WireGuard待连接选择](0084-wireguard-selection.md)

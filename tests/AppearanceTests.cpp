@@ -1369,11 +1369,11 @@ private slots:
         window.setPage(7); auto* websiteNext=window.findChild<QPushButton*>("websiteNextStep"); QVERIFY(websiteNext->isVisible()); QCOMPARE(websiteNext->text(),QString("导入配置")); QVERIFY(websiteNext->property("primary").toBool()); websiteNext->click(); QCOMPARE(window.page(),1);
           // A running core can be unready while its API is being confirmed. Do not offer a second start.
           state.activeProfile="pending-profile"; state.core=CoreState::Running; state.ready=false; controller.stateChanged();
-          window.setPage(7); QVERIFY(!websiteNext->isVisible()); QVERIFY(banapig::test::requireChild<QLabel>(&window,"websiteProgress")->text().contains("正在确认内核"));
+          window.setPage(7); QVERIFY(!websiteNext->isVisible()); QVERIFY(!banapig::test::requireChild<QLabel>(&window,"websiteProgress")->text().contains("正在准备测试"));QVERIFY(!window.findChild<QPushButton*>("websiteStartCore")); // 未请求测试，不伪造准备进度
           window.setPage(4); QVERIFY(!connectionEmpty->isVisible());
           state.core=CoreState::Stopped; controller.stateChanged();
-          window.setPage(7); QVERIFY(websiteNext->isVisible()); QCOMPARE(websiteNext->text(),QString("启动内核"));
-          window.setPage(4); QVERIFY(connectionEmpty->isVisible()); QCOMPARE(connectionEmpty->text(),QString("启动内核"));
+          window.setPage(7); QVERIFY(!websiteNext->isVisible());
+          window.setPage(4); QVERIFY(!connectionEmpty->isVisible());
           state.activeProfile.clear(); controller.stateChanged();
         // K8：设置没有分类页签，三组同屏；这里改端口再「放弃修改」，验证动作条出现与回滚。
         window.setPage(6); auto* port=window.findChild<QSpinBox*>("mixedPort"); const int original=port->value();

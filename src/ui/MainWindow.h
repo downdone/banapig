@@ -68,6 +68,8 @@ protected:
     void dragEnterEvent(QDragEnterEvent* event) override;
     void dropEvent(QDropEvent* event) override;
 private:
+    QJsonObject nodeView_; // Read-only presentation snapshot, never an API observation.
+
     QWidget* homePage(); QWidget* nodeSection(); QWidget* settingsPage(); QWidget* rulesPage();
     // 两个工作区配置页。旧键 view:profiles 只是别名，解析后归一化到这两页之一。
     QWidget* proxyProfilesPage(); QWidget* tunnelProfilesPage();

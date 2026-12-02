@@ -104,7 +104,7 @@ ProxyProfilesPage::ProxyProfilesPage(AppController* controller, QWidget* parent)
     submit_->setAccessibleName(QStringLiteral("导入订阅或 YAML"));
     quickRow->addWidget(submit_);
     // 高级来源与下载选项在独立紧凑弹窗中编辑。
-    advanced_ = WindowParts::button(QStringLiteral("高级…"),WindowParts::ButtonTier::Quiet);
+    advanced_ = WindowParts::button(QStringLiteral("新建"),WindowParts::ButtonTier::Quiet);
     advanced_->setObjectName("importSubscription");
     advanced_->setAccessibleName(QStringLiteral("高级新增配置"));
     advanced_->setAccessibleDescription(QStringLiteral("打开高级导入窗口，设置来源、名称和下载方式"));
@@ -122,36 +122,31 @@ ProxyProfilesPage::ProxyProfilesPage(AppController* controller, QWidget* parent)
     count->setAccessibleName(QStringLiteral("代理配置数量"));
     tools->addWidget(count);
     tools->addStretch();
-    // 排序（P2.4 从影子配置页迁移）：只对当前选中项做上移/下移，操作走 controller。
-    order_ = new QToolButton(this);
-    order_->setObjectName("profileOrder");
-    order_->setText(QStringLiteral("排序"));
-    order_->setToolTip(QStringLiteral("调整当前选中配置在列表中的位置"));
-    order_->setAccessibleName(QStringLiteral("排序"));
-    order_->setPopupMode(QToolButton::InstantPopup);
-    order_->setFocusPolicy(Qt::StrongFocus);
-    orderMenu_ = new QMenu(order_);
-    orderMenu_->setObjectName("profileOrderMenu");
-    order_->setMenu(orderMenu_);
-    tools->addWidget(order_);
     // 批量更新（P2.4 从影子配置页迁移）：会中/多选/多项时可见，逐项结果由宿主对话框呈现。
     batch_ = WindowParts::button(QStringLiteral("更新全部…"));
     batch_->setObjectName("batchProfiles");
     tools->addWidget(batch_);
+    auto* finishSelection=WindowParts::button("完成",WindowParts::ButtonTier::Quiet);finishSelection->setObjectName("finishProfileSelection");finishSelection->hide();
+    tools->addWidget(finishSelection);
     layout->addLayout(tools);
-    connect(orderMenu_,&QMenu::aboutToShow,this,&ProxyProfilesPage::syncOrderMenu);
 
     cards_ = new ProfileCardList(this);
     cards_->view()->setObjectName("proxyProfileList");
     ProfileCardList::Capabilities capabilities;
     capabilities.accessibleName=QStringLiteral("代理配置卡片");
     capabilities.emptyText=QStringLiteral("还没有代理配置");
-    capabilities.selectCurrent=true;
+    capabilities.selectCurrent=true;capabilities.batchSelection=true;capabilities.reorder=true;
     capabilities.refresh=true;
     capabilities.reviewUpdate=true;
     cards_->setCapabilities(capabilities);
     layout->addWidget(cards_,1);
+    auto* common=WindowParts::button("通用代理选项",WindowParts::ButtonTier::Quiet);common->setObjectName("profileCommonOptions");
+    common->setToolTip("端口、测试地址与本地代理选项");common->setIcon(UiIcons::icon(UiIcons::Glyph::Sliders,UiTheme::Secondary));
+    layout->addWidget(common,0,Qt::AlignLeft);connect(common,&QPushButton::clicked,this,&ProxyProfilesPage::commonOptionsRequested);
 
+
+    connect(cards_,&ProfileCardList::reorderRequested,controller_,&AppController::reorderProfiles);
+    connect(cards_,&ProfileCardList::renameRequested,controller_,&AppController::renameProfile);
     connect(cards_,&ProfileCardList::currentRequested,this,&ProxyProfilesPage::currentRequested);
     connect(cards_,&ProfileCardList::openRequested,this,&ProxyProfilesPage::openRequested);
     connect(cards_,&ProfileCardList::menuRequested,this,&ProxyProfilesPage::menuRequested);
@@ -177,7 +172,12 @@ ProxyProfilesPage::ProxyProfilesPage(AppController* controller, QWidget* parent)
         syncAvailability();
     });
     connect(advanced_,&QPushButton::clicked,this,&ProxyProfilesPage::advancedImportRequested);
-    connect(batch_,&QPushButton::clicked,this,&ProxyProfilesPage::batchRequested);
+    connect(batch_,&QPushButton::clicked,this,[this] {
+        if(controller_->profileBatch().value("active").toBool())emit batchRequested();
+        else { const auto scope=batchScope();if(!scope.ids.isEmpty())controller_->updateProfilesBatch(scope.ids); }
+    });
+    connect(cards_,&ProfileCardList::batchModeChanged,this,&ProxyProfilesPage::syncBatchActions);
+    connect(finishSelection,&QPushButton::clicked,this,[this] {cards_->setBatchMode(false);});
     connect(controller_,&AppController::profilesChanged,this,&ProxyProfilesPage::refreshProfiles);
     connect(controller_,&AppController::stateChanged,this,&ProxyProfilesPage::syncAvailability);
     connect(controller_,&AppController::profileBatchChanged,this,&ProxyProfilesPage::syncBatchActions);
@@ -205,31 +205,17 @@ void ProxyProfilesPage::refreshProfiles() {
     const int count=controller_->profiles().size();
     if (auto* label=findChild<QLabel*>("proxyProfileCollectionCount"))
         label->setText(QStringLiteral("%1 个").arg(count));
-    order_->setVisible(count>1);
     syncBatchActions();
 }
 
-void ProxyProfilesPage::syncOrderMenu() {
-    const int row=cards_->view()->currentIndex().isValid()?cards_->view()->currentIndex().row():-1;
-    const auto& state=controller_->state();
-    const bool writable=!state.busy&&!state.readOnly&&!state.exiting;
-    const QString id=row>=0?cards_->view()->model()->index(row,0).data(ProfileRowModel::ProfileId).toString():QString();
-    const int rows=cards_->view()->model()->rowCount();
-    orderMenu_->clear();
-    auto* up=orderMenu_->addAction(QStringLiteral("上移"));
-    auto* down=orderMenu_->addAction(QStringLiteral("下移"));
-    up->setEnabled(writable&&row>0);
-    down->setEnabled(writable&&row>=0&&row+1<rows);
-    connect(up,&QAction::triggered,this,[this,id] { if (!id.isEmpty()) controller_->moveProfile(id,-1); });
-    connect(down,&QAction::triggered,this,[this,id] { if (!id.isEmpty()) controller_->moveProfile(id,1); });
-}
-
 void ProxyProfilesPage::syncBatchActions() {
+    if(auto* finish=findChild<QPushButton*>("finishProfileSelection"))finish->setVisible(cards_->batchMode());
+    if(auto* heading=findChild<QLabel*>("proxyProfileCollectionHeading"))heading->setText(cards_->batchMode()?"批量管理":"已保存");
+    if(auto* count=findChild<QLabel*>("proxyProfileCollectionCount"))count->setText(cards_->batchMode()?QString("已选 %1 项").arg(cards_->selectedIds().size()):QString("%1 个").arg(controller_->profiles().size()));
     const auto& state=controller_->state();
     const bool active=controller_->profileBatch().value("active").toBool();
     const auto scope=batchScope();
-    if (batch_->isVisible()!=(active||scope.selected||scope.ids.size()>1))
-        batch_->setVisible(active||scope.selected||scope.ids.size()>1);
+    batch_->setVisible(active||cards_->batchMode());
     batch_->setEnabled(!state.exiting&&(active||(!state.busy&&!state.readOnly&&!scope.ids.isEmpty())));
     batch_->setText(active?QStringLiteral("查看更新进度…"):scope.selected
         ?(scope.ids.isEmpty()?QStringLiteral("更新所选…"):QStringLiteral("更新所选 %1 项…").arg(scope.ids.size()))
@@ -247,7 +233,7 @@ ProxyProfilesPage::BatchScope ProxyProfilesPage::batchScope() const {
     const auto selection=selectedIds();
     const QSet<QString> selected(selection.cbegin(),selection.cend());
     BatchScope scope;
-    scope.selected=selected.size()>1;
+    scope.selected=cards_->batchMode();
     for (const auto& profile:controller_->profiles()) {
         if (scope.selected&&!selected.contains(profile.id)) continue;
         if (profile.source.isEmpty()) ++scope.skipped;

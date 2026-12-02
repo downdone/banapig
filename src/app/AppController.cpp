@@ -13,6 +13,8 @@
 #include "domain/ProviderEdits.h"
 #include "profile/ProviderPolicy.h"
 #include "AppController.h"
+#include "NodeDirectorySession.h"
+#include "profile/NodeDirectoryReader.h"
 #include "ManagedAppUpdate.h"
 #include "ListenerObservation.h"
 #include "common/Async.h"
@@ -55,6 +57,21 @@ AppController::AppController(QString root, bool smoke, QObject* parent, std::sha
       wireGuard_(platform_, this),
       proxy_(std::make_shared<ProxyCoordinator>(root_, platform_)),
       diagnostics_(root_, this), api_(this), websiteTests_(&api_,this,std::move(websiteTargets)), core_(&api_, platform_, this,std::move(tun)), officialCore_(this,std::move(officialDownloader)), downloader_(sourceDownloader?std::move(sourceDownloader):std::make_unique<SubscriptionDownloader>(this)) {
+    nodeDirectory_=std::make_unique<NodeDirectorySession>(readNodeDirectory,this);
+    connect(nodeDirectory_.get(),&NodeDirectorySession::changed,this,&AppController::proxiesChanged);
+    const auto drainWebsiteRequest=[this] {
+        if (!websiteRequest_ || !state_.ready || state_.busy || proxies_.isEmpty()) return;
+        const auto request=*websiteRequest_; websiteRequest_.reset();
+        if (websiteTestsVisible_ && !state_.exiting && request.profileId==state_.activeProfile && websiteNode(request.node)==request.node)
+            websiteTests_.start(request.node,request.targetId);
+        else reportOperation(false,"测试节点已变化，请重新选择");
+        publish();
+    };
+    connect(this,&AppController::proxiesChanged,this,drainWebsiteRequest);
+    connect(this,&AppController::stateChanged,this,drainWebsiteRequest);
+    connect(this,&AppController::operationFinished,this,[this](bool ok,const QString&,OperationId id) {
+        if (websiteRequest_ && id==OperationId::CoreStart && !ok) { websiteRequest_.reset(); publish(); }
+    });
     coreVersionProbe_ = std::make_unique<CoreVersionProbe>(this);
     downloader_->setParent(this);
     trafficFlushClock_.start();
@@ -88,7 +105,7 @@ AppController::AppController(QString root, bool smoke, QObject* parent, std::sha
     providerTimer_.setInterval(60000); providerTimer_.setTimerType(Qt::VeryCoarseTimer); connect(&providerTimer_,&QTimer::timeout,this,&AppController::runProviderMaintenance);
     connect(&core_, &CoreManager::stateChanged, this, [this](CoreState s) {
         state_.core = s;
-        if (s == CoreState::Starting) listener_->reset();
+        if (s == CoreState::Starting) { listener_->reset(); proxies_={}; emit proxiesChanged(); }
         const auto pid = core_.processId();
         if (pid > 0) listener_->follow(pid, core_.mixedPort());
         else if (s == CoreState::Stopped) listener_->ownerExited();
@@ -112,7 +129,7 @@ AppController::AppController(QString root, bool smoke, QObject* parent, std::sha
         api_.configInfo([this, generation](CoreObservation<CoreConfigInfo> observed) {
             if (generation != state_.generation || state_.busy || state_.exiting) return;
             if (!observed.ok()) { handleCrash("内核控制面健康检查失败"); return; }
-            if (settings_.tunEnabled&&!observed.value.tunEnabled) { handleCrash("TUN 运行配置已改变，停止并恢复受控状态"); return; }
+            if (state_.tunObserved!=observed.value.tunEnabled) { handleCrash("TUN 运行配置已改变，停止并恢复受控状态"); return; }
             state_.mode = observed.value.mode; state_.lastObservedMode.clear(); state_.ready = true; listener_->refresh(); publish();
             updateDiagnosticStream();
             // 首页指标不可见时也要累计账本：借用既有的 15s 健康检查 tick，不新增定时器。
@@ -124,7 +141,15 @@ AppController::AppController(QString root, bool smoke, QObject* parent, std::sha
         });
     });
 }
-void AppController::publish() { if (hotkeyCaptureToken_&&(state_.busy||state_.exiting||state_.readOnly)) endHotkeyCapture(hotkeyCaptureToken_); if ((state_.busy&&!preferencesOnly_)||state_.exiting||(!state_.ready&&outboundDiagnostics_.result().value("route").toString()=="core")) outboundDiagnostics_.cancel(); homeMetrics_.setContext(state_.ready&&(!state_.busy||preferencesOnly_)&&!state_.exiting,core_.processId(),state_.generation); updateHomeProbeContext(); emit stateChanged(); }
+const NodeDirectory& AppController::nodeDirectory() const { return nodeDirectory_->snapshot(); }
+void AppController::publish() {
+    if (websiteRequest_ && (state_.exiting || !websiteTestsVisible_ || websiteRequest_->profileId!=state_.activeProfile)) websiteRequest_.reset();
+    const int current=profileIndex(state_.activeProfile);
+    if (current>=0 && !state_.exiting) {
+        const auto& profile=profiles_[current]; const auto version=profile.active.isEmpty()?profile.candidate:profile.active;
+        nodeDirectory_->configure(store_->versionRoot(profile.id,version),profile.id,version);
+    } else nodeDirectory_->configure({},{},{});
+ if (hotkeyCaptureToken_&&(state_.busy||state_.exiting||state_.readOnly)) endHotkeyCapture(hotkeyCaptureToken_); if ((state_.busy&&!preferencesOnly_)||state_.exiting||(!state_.ready&&outboundDiagnostics_.result().value("route").toString()=="core")) outboundDiagnostics_.cancel(); homeMetrics_.setContext(state_.ready&&(!state_.busy||preferencesOnly_)&&!state_.exiting,core_.processId(),state_.generation); updateHomeProbeContext(); emit stateChanged(); }
 void AppController::setHomeVisible(bool visible) { homeMetrics_.setVisible(visible); homeProbe_.setVisible(visible); }
 void AppController::setHomeProbeGroup(const QString& group) { if (homeProbeGroup_==group) return; homeProbeGroup_=group; updateHomeProbeContext(); }
 void AppController::runConnectivityProbe() {
@@ -223,7 +248,10 @@ void AppController::initialize(bool confirmManagedStart) {
         }
         QTimer::singleShot(0,this,&AppController::runRemoteMaintenance);
         QTimer::singleShot(0,this,&AppController::drainConnectionView);
-        if (!smoke_ && !startupSuppressed_ && !readOnly_ && settings_.startCore && !settings_.activeProfile.isEmpty()) QTimer::singleShot(0, this, [this] { startCore(settings_.restoreProxy); });
+        if (!smoke_ && !startupSuppressed_ && !readOnly_ && !settings_.activeProfile.isEmpty()) QTimer::singleShot(0, this, [this] {
+            if (settings_.restoreProxy && settings_.desiredProxy) startCore(true);
+            else ensureLocalRuntime();
+        });
     });
 }
 bool AppController::begin(const QString& operation, bool background, bool allowReadOnly) {

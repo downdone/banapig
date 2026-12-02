@@ -1,0 +1,19 @@
+# ADR0081：软件拥有本地运行准备
+
+状态：接受，2026-12-02，依据用户“内核不是用户该管的”裁决；替代ADR0080中面向正常用户停机选择后需手动启动的产品行为。隔离smoke与显式suppressAutomaticStartup仍不自动启动。
+
+功能：拥有有效当前代理订阅时，启动/首次导入/切换自动准备节点浏览、连接观测与测试所需的本地进程。用户只管理代理接管与独立WireGuard连接。高级维护仍允许停止进程进行诊断。
+
+技术：复用既有异步prepareActivation和启动事务；不建第二个进程控制器。AppController内部ensureLocalRuntime编排，UI不得多步调用启动再测速。
+
+架构与模块：事务区分持久设置nextSettings与实际启动runtimeSettings。LocalTools模式强制运行配置tun=false，并禁止恢复系统代理；原设置中的TUN偏好及接管意图不被后台准备改写。实际ready/tunObserved仍来自启动回读。主开关走setProxyEnabled，关闭后本地进程继续服务浏览/测试。
+
+协议：不改存储schema；本地准备提交已验证活动版本，保留独立candidate及lastGood规则。串行互斥、回退和退出沿用原事务。无配置、只读、启动受抑、smoke、忙碌或退出时不自动运行；失败不循环重启或自动提权。
+
+接口：ensureLocalRuntime为private，prepareActivation/transact增加内部localOnly上下文，避免UI访问内部状态。selectProfile正常模式停机选择自动准备本地运行；同ID幂等。常规页面不再提供“启动内核”前置任务，只显示准备中/无活动连接或实际错误的恢复入口。
+
+安全：LocalTools不调用TunSession安装/启动，不开启系统代理或WG；完整代理归属、journal和失败恢复契约不变。自动准备禁止隐式接管，验证必须使用隔离平台并断言零OS写入。
+
+回退也区分持久偏好和写前实际运行方式：ActivationTransaction在停止旧进程前捕获previousLocalOnly，RollbackTransaction保留settings用于持久化、runtimeSettings用于重建实际运行；本地会话回退强制不接管。不能仅因保存了TUN偏好就在恢复时启用TUN。端口冲突反例与正常TUN回归共同约束此边界。
+
+补充裁决：激活运行策略为三态：PreserveObserved用于重载/更新/配置编辑/普通设置重建，SavedIntent只用于明确启动、代理接管或TUN命令，LocalTools用于内部准备和故障后的保守恢复。单一activationSettings投影运行参数，生成配置、启动、回读、回退均使用同一投影；保存偏好仍使用独立快照。健康检查比较当前确认的TUN观测，不拿持久偏好校验本地会话。故障清理后仅恢复本地能力，不自动重新接管网络；回退保存旧偏好、恢复旧实际运行方式（包括系统代理已拥有但TUN未启用的组合）。

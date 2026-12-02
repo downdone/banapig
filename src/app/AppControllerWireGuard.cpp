@@ -22,10 +22,23 @@ struct WireGuardInput {
 };
 }
 
+QString AppController::selectedWireGuardProfile() const {
+    for(const auto& profile:wireGuardProfiles_)if(profile.id==settings_.selectedWireGuardProfile)return profile.id;
+    return wireGuardProfiles_.isEmpty()?QString():wireGuardProfiles_.first().id;
+}
+void AppController::selectWireGuardProfile(const QString& id) {
+    if(id==selectedWireGuardProfile())return;
+    bool found=false;for(const auto& profile:wireGuardProfiles_)found|=profile.id==id;
+    if(!found) {refuseOperation("隧道配置不存在");return;}
+    if(!beginPreferences("正在选择隧道配置"))return;
+    auto next=settings_;next.selectedWireGuardProfile=id;
+    saveSnapshot(next,profiles_,[this](Result result){emit wireGuardChanged();finish(result);});
+}
+
 QString AppController::wireGuardConnectBlock() const {
     if (!wireGuardStoreError_.isEmpty()) return wireGuardStoreError_;
-    if (settings_.tunEnabled||state_.tunObserved) return "请先关闭 Mihomo TUN";
-    if (state_.proxy==ProxyState::Owned||settings_.desiredProxy) return "请先关闭 Banapig 系统代理";
+    if (state_.tunObserved) return "请先关闭 Mihomo TUN";
+    if (state_.proxy==ProxyState::Owned) return "请先关闭 Banapig 系统代理";
     return {};
 }
 

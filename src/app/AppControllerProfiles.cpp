@@ -58,7 +58,7 @@ void AppController::stageSource(Profile profile, QByteArray source) {
                 if (i < 0) next.append(checked.profile); else next[i] = checked.profile;
                 auto settings = settings_;
                 if (settings.activeProfile.isEmpty() && i < 0) settings.activeProfile = checked.profile.id;
-                saveSnapshot(settings, next, [this](Result r) { finish(r); });
+                saveSnapshot(settings, next, [this](Result r) { finish(r); if (r.ok) QTimer::singleShot(0,this,[this] { ensureLocalRuntime(); }); });
             });
         });
 }
@@ -329,10 +329,20 @@ void AppController::editProfileSource(const QString& id,const QString& name,cons
 }
 
 void AppController::moveProfile(const QString& id,int direction) {
-    const auto i=profileIndex(id), target=i+direction;
-    if (i<0 || qAbs(direction)!=1 || target<0 || target>=profiles_.size()) return;
-    if (!beginPreferences("正在调整订阅顺序")) return;
-    auto next=profiles_; next.move(i,target); saveSnapshot(settings_,next,[this](Result r) { finish(r); });
+    const auto i=profileIndex(id),target=i+direction;
+    if(i<0||qAbs(direction)!=1||target<0||target>=profiles_.size())return;
+    QStringList expected;for(const auto& profile:profiles_)expected.append(profile.id);
+    auto next=expected;next.move(i,target);reorderProfiles(next,expected);
+}
+void AppController::reorderProfiles(const QStringList& ids,const QStringList& expected) {
+    QStringList actual;for(const auto& profile:profiles_)actual.append(profile.id);
+    if(expected!=actual||ids.size()!=actual.size()||QSet<QString>(ids.cbegin(),ids.cend())!=QSet<QString>(actual.cbegin(),actual.cend())) {
+        refuseOperation("配置列表已变化，请重试排序");return;
+    }
+    if(ids==actual)return;
+    if(!beginPreferences("正在调整配置顺序"))return;
+    QVector<Profile> next;next.reserve(profiles_.size());for(const auto& id:ids)next.append(profiles_[profileIndex(id)]);
+    saveSnapshot(settings_,next,[this](Result result) {finish(result);});
 }
 
 void AppController::refreshSource(const QString& id, bool background) {
