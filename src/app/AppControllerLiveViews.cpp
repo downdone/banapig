@@ -86,17 +86,35 @@ void AppController::updateNodePreferences(const QString& id,const QJsonObject& p
     if (!beginPreferences("正在保存节点偏好")) return;
     cancelTrayTests(); auto next=profiles_; next[i].nodePreferences=preferences; rememberPrivateSource(next[i]); saveSnapshot(settings_,next,[this](Result r) { finish(r); });
 }
-void AppController::prepareActivation(Profile profile, const QString& version, Settings settings) {
+void AppController::prepareActivation(Profile profile, const QString& version, Settings settings, bool start) {
     const auto store = store_; const int port = chooseApiPort(); const auto secret = createSecret();
     if (port<=0) { finish(Result::fail("本机临时端口耗尽，无法分配管理端口；请关闭占用本地回环端口的程序后重试")); return; }
     runTask(this, [store, profile, version, settings, port, secret] { return store->prepareExisting(profile, version, settings, port, secret); },
-        [this, settings](PreparedProfile prepared) {
+        [this, settings, start](PreparedProfile prepared) {
             if (!prepared.result.ok) { finish(prepared.result); return; }
             diagnostics_.setSecrets(prepared.secrets);
-            checkPrepared(prepared, [this, settings](PreparedProfile checked) {
-                if (!checked.result.ok) { finish(checked.result); return; } transact(checked, settings);
+            checkPrepared(prepared, [this, settings, start](PreparedProfile checked) {
+                if (!checked.result.ok) { finish(checked.result); return; }
+                if (start) { transact(checked, settings); return; }
+                auto next = settings; next.activeProfile = checked.profile.id;
+                saveSnapshot(next, profiles_, [this](Result saved) { finish(saved); });
             }, settings.corePath);
         });
+}
+void AppController::selectProfile(const QString& id) {
+    const OperationScope operation(this, OperationId::ProfileActivate);
+    const int i = profileIndex(id);
+    if (i < 0) { refuseOperation("订阅不存在"); return; }
+    if (id == state_.activeProfile) return;
+    const auto coreState = core_.state();
+    if (coreState != CoreState::Stopped && coreState != CoreState::Running) {
+        refuseOperation("请先等待内核停止或完成恢复"); return;
+    }
+    const auto version = profiles_[i].active.isEmpty() ? profiles_[i].candidate : profiles_[i].active;
+    if (version.isEmpty()) { refuseOperation("配置没有可使用版本"); return; }
+    if (!begin("正在切换当前订阅")) return;
+    proxyRestoreAllowed_ = true;
+    prepareActivation(profiles_[i], version, settings_, coreState == CoreState::Running);
 }
 void AppController::activateProfile(const QString& id, bool lastGood, const QString& expectedVersion) {
     const OperationScope operation(this, OperationId::ProfileActivate);

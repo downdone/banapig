@@ -8,6 +8,7 @@
 #include <QDebug>
 #include <QEvent>
 #include <QLabel>
+#include <QKeyEvent>
 #include <QListView>
 #include <QPainter>
 #include <QScrollBar>
@@ -70,6 +71,7 @@ ProfileCardList::ProfileCardList(QWidget* parent) : QWidget(parent) {
     list_->setGridSize(QSize(320,ProfileCardWidget::CellHeight));
     list_->setMouseTracking(true);
     list_->viewport()->installEventFilter(this);
+    list_->installEventFilter(this);
     layout->addWidget(list_,1);
     WindowParts::emptyState(list_,capabilities_.emptyText,true);
 
@@ -105,13 +107,18 @@ ProfileCardList::ProfileCardList(QWidget* parent) : QWidget(parent) {
             break;
         }
     });
-    // 单击卡片主体与回车都进入配置详情；菜单/刷新按钮各自吞掉自己的点击。
+    // 主体命令与浏览选中分离；菜单/刷新/详情按钮各自吞掉点击。
     connect(list_,&QListView::clicked,this,[this](const QModelIndex& index) {
         if (QApplication::keyboardModifiers() & (Qt::ControlModifier | Qt::ShiftModifier)) return;
         const auto id=idAt(index);
-        if (!id.isEmpty()) emit openRequested(id);
+        if (!id.isEmpty()) {
+            if (capabilities_.selectCurrent) { if (writable_) emit currentRequested(id); }
+            else emit openRequested(id);
+        }
     });
+    // 鼠标的activated可能与clicked重叠；代理只由单击和明确的Return键入口提交。
     connect(list_,&QAbstractItemView::activated,this,[this](const QModelIndex& index) {
+        if (capabilities_.selectCurrent) return;
         const auto id=idAt(index);
         if (!id.isEmpty()) emit openRequested(id);
     });
@@ -222,6 +229,14 @@ void ProfileCardList::restoreScroll(int position) {
 }
 
 bool ProfileCardList::eventFilter(QObject* watched, QEvent* event) {
+    if (watched==list_ && capabilities_.selectCurrent && event->type()==QEvent::KeyPress) {
+        const auto* key=static_cast<QKeyEvent*>(event);
+        if (key->key()==Qt::Key_Return || key->key()==Qt::Key_Enter) {
+            const auto id=idAt(list_->currentIndex());
+            if (writable_ && !key->isAutoRepeat() && !id.isEmpty()) emit currentRequested(id);
+            return true;
+        }
+    }
     if (watched==list_->viewport() && (event->type()==QEvent::Resize || event->type()==QEvent::Show) && !layoutPending_) {
         layoutPending_=true;
         QTimer::singleShot(0,this,[this] { layoutPending_=false; refreshLayout(); });

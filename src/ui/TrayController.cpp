@@ -323,7 +323,7 @@ void TrayController::rebuildMenu() {
     for (const auto& profile:controller_->profiles()) if (profile.id!=state.activeProfile) appendProfile(profile);
     for (const auto& [id,name]:quickProfiles) {
         auto* action=subscriptions->addAction(name); action->setCheckable(true); action->setChecked(id==state.activeProfile);
-        connect(action,&QAction::triggered,this,[this,id] { controller_->activateProfile(id); });
+        connect(action,&QAction::triggered,this,[this,id] { controller_->selectProfile(id); });
     }
     subscriptions->addSeparator(); auto* update = subscriptions->addAction("更新当前配置");
     bool canUpdate = false; for (const auto& p : controller_->profiles()) if (p.id == state.activeProfile && p.sourceType == "url") canUpdate = true;

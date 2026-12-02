@@ -45,9 +45,9 @@ Banapig.exe 的 FileDescription 和 ProductName 均为 Banapig；辅助程序、
 普通模式使用 Windows Job 管理生命周期；TUN 模式由单独 SCM 权限服务拥有 Job。服务保留安装但核心绑定客户端心跳/管道，不能脱离客户端无限运行。任务管理器分组显示不是父子进程契约。
 界面不持有 Windows 句柄、文件事务或子进程。一级导航由全局入口与代理、隧道工作区组成。Route 的工作区作用域控制共享数据页的视图和采样，WorkspaceBookmark 作为 GuiHost 会话书签保存入口与滚动位置。历史八页入口由 ViewIds 适配，规则属于配置详情。切换工作区只更改界面路由，运行状态以 Controller 为准。 [ADR 0060](adr/0060-proxy-tunnel-workspaces.md)
 
-配置页由 `ProfileRowModel` 提供数据，`ProfileCardWidget` 在网格或单列中呈现远程或本地配置。卡片主体打开编辑工作区。使用和检查更新各有独立动作，查看更新进入候选比较及应用流程。`MainWindow` 负责将动作路由至 Controller 或对应工作区。内容工作区按配置 ID 管理节点、规则、DNS、拨号链、规则源和兼容性，各任务保留自身草稿。列表排序属于集合工具，回滚属于来源维护。
+配置页由 `ProfileRowModel` 提供数据，`ProfileCardWidget` 在网格或单列中呈现远程或本地配置。代理卡片主体切换当前订阅，详情入口打开编辑工作区；隧道卡片主体仍打开详情，不隐式连接。检查更新有独立动作，查看更新进入候选比较及应用流程。`MainWindow` 负责将动作路由至 Controller 或对应工作区。内容工作区按配置 ID 管理节点、规则、DNS、拨号链、规则源和兼容性，各任务保留自身草稿。列表排序属于集合工具，回滚属于来源维护。
 
-快速导入在配置页可见，独立 `ImportDialog` 承载高级新增及外部来源确认。两种入口共用 Controller 的校验和导入命令，导入成功后仍由用户决定何时启用。布局与控件状态见[视觉识别规范](design/u32-banapig-visual-identity.md)，任务细节见[交互契约](ui-interactions.md)。
+快速导入在配置页可见，独立 `ImportDialog` 承载高级新增及外部来源确认。两种入口共用 Controller 的校验和导入命令，首份校验成功的代理配置自动成为当前订阅；后续导入不抢占。当前选择与实际运行分离，停机选择不启动内核，见[ADR0080](adr/0080-current-subscription-selection.md)。布局与控件状态见[视觉识别规范](design/u32-banapig-visual-identity.md)，任务细节见[交互契约](ui-interactions.md)。
 
 WireGuard 配置详情使用同一个任务工作区框架。候选和对照版本由 Controller 在有界 worker 读取，界面只接收脱敏摘要与变更标记。连接阶段、清理状态、最近采样和冲突原因由 Controller 投影到详情、首页、托盘和数据页。 [双内核 Qt 交付设计](design/mihomo-wireguard-ui.md#qt-交付设计)
 

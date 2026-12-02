@@ -287,7 +287,8 @@ QFrame#nodeDetailsDrawer QWidget#drawerBody { background: transparent; }
             background: @Surface; border: @StrokeOutline solid @Border; border-radius: @RadiusMenu;
         }
         QFrame#profileCard:hover { border-color: @Track; }
-        QFrame#profileCard[selected="true"] { background: @Surface; border-color: @Border; }
+        QFrame#profileCard[selected="true"] { background: @Surface; border-color: @Track; }
+        QFrame#profileCard[currentSubscription="true"] { background: @Surface; border-color: @Primary; }
         QWidget[surfaceRole="inset"] { background: @Control; border: none; border-radius: @RadiusControl; }
         QLabel[textRole="body"] { font-size: @BodyPoints; font-weight: 400; }
         QLabel[textRole="body"][emphasized="true"] { font-weight: 600; }

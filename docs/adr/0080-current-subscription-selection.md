@@ -1,0 +1,9 @@
+# ADR0080：当前订阅选择与运行激活分离
+
+状态：接受，2026-12-02，依据用户对导入后卡片和运行页的明确要求。
+
+当前订阅由Settings.activeProfile与AppState.activeProfile拥有。首份已校验导入在同一次快照提交中设为当前；后续导入不抢占。新增Controller命令selectProfile(id)，补齐此前只能启动内核的activateProfile能力缺口。程序恢复列表选中不调用命令。
+
+停止时复用prepareActivation的准备/依赖/内核校验，成功只持久化当前ID，不设置Profile.active/lastGood、不启动core、不接管OS。运行时选择已有active版本（没有才用candidate），沿用原启动事务及回退；不能借点击卡片应用待审更新。同一ID幂等。非稳定内核状态拒绝切换。既有activateProfile保留候选应用/回滚语义。
+
+增加一个必要公共命令，无第二套启动事务和UI内部写状态。相应Controller公开原型计数增加1，属于经过裁决的接口扩展，不消除原有Controller集中度债务。守护：engine、subscription_cards_ui、feedback_routing_tests。

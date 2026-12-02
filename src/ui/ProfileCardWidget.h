@@ -20,7 +20,7 @@ public:
     void setSelected(bool selected);
     void setWritable(bool writable);
     QAbstractButton* button(Action action) const;
-    static constexpr int CellHeight = 124;
+    static constexpr int CellHeight = 112;
     static int cellHeightForWidth(int width);
     int minimumWidthForMetadata() const;
     int extraTextHeight(int width) const;
@@ -33,7 +33,6 @@ signals:
     void actionRequested(Action action);
 protected:
     void resizeEvent(QResizeEvent* event) override;
-    void paintEvent(QPaintEvent* event) override;
 private:
     QLabel *activeVersion_=nullptr,*candidateVersion_=nullptr;
     void arrangeFooter();

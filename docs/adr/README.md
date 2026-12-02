@@ -116,3 +116,5 @@ ADR 保留决策发生时的背景和取舍；较新的已接受决策可以替�
 - [ADR0078：确认版本保守回收](0078-verified-version-garbage-collection.md)
 
 - [ADR0079：类型化备份计划](0079-typed-backup-plan-values.md)
+
+- [ADR0080：当前订阅选择与运行激活分离](0080-current-subscription-selection.md)

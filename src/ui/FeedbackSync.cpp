@@ -14,14 +14,10 @@ FeedbackTarget feedbackTarget(OperationId id) {
     case OperationId::TunSettings:
         return {FeedbackTarget::PageHint,kSurfaceOwnedPage};
     case OperationId::ProfileImport:
-        // 导入回执属于发起导入的配置页（代理配置页 / 隧道配置页），由页面自身承接；
-        // 不再固定 page=1，否则隧道配置的保存结果会显示在代理配置页。带上下文时用下面的
-        // area 重载取得具体归属视图。
-        return {FeedbackTarget::PageHint, kSurfaceOwnedPage};
     case OperationId::ProfileUpdate:
     case OperationId::ProfileActivate:
     case OperationId::ProfileBatch:
-        return {FeedbackTarget::PageHint, 1};
+        return {FeedbackTarget::StatusNotice, -1};
     case OperationId::ModeSwitch:
     case OperationId::MemberSelect:
     case OperationId::ProxyToggle:
@@ -62,9 +58,8 @@ FeedbackTarget feedbackTarget(OperationId id) {
 }
 
 FeedbackTarget feedbackTarget(OperationId id, WorkspaceArea area) {
-    if (id == OperationId::ProfileImport)
-        return {FeedbackTarget::PageHint,
-            area == WorkspaceArea::Tunnel ? int(ViewIds::TunnelProfiles) : int(ViewIds::ProxyProfiles)};
+    if (id == OperationId::ProfileImport && area == WorkspaceArea::Tunnel)
+        return {FeedbackTarget::PageHint,int(ViewIds::TunnelProfiles)};
     return feedbackTarget(id);
 }
 

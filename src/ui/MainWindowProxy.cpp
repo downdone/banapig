@@ -97,7 +97,7 @@ QWidget* MainWindow::nodeSection() {
     useProfile->setToolTip("显式使用所浏览配置并启动内核"); useProfile->setParent(heading); useProfile->hide();
     connect(useProfile, &QPushButton::clicked, this, [this] {
         const auto id = profilesCombo_->currentData().toString();
-        if (!id.isEmpty() && id != controller_->state().activeProfile) controller_->activateProfile(id);
+        if (!id.isEmpty() && id != controller_->state().activeProfile) controller_->selectProfile(id);
     });
     connect(profilesCombo_, &QComboBox::currentIndexChanged, this, [this] { groupHistory_.clear(); updateProxies(); });
 

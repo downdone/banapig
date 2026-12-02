@@ -861,6 +861,12 @@ void EngineTests::controllerImportActivateRollback() {
     const auto file = directory.path() + "/input.yaml"; QVERIFY(writeAtomic(file, minimalYaml()).ok);
     controller.importFile("First", file); QTRY_COMPARE_WITH_TIMEOUT(finished.size(), 1, 25000); QVERIFY2(finished.last()[0].toBool(), qUtf8Printable(finished.last()[1].toString())); QCOMPARE(controller.profiles().size(), 1);
     const auto id = controller.profiles()[0].id; QVERIFY(QFile::remove(file));
+    QCOMPARE(controller.state().activeProfile,id);
+    QCOMPARE(controller.state().core,CoreState::Stopped);
+    QVERIFY(!controller.state().ready);
+    QVERIFY(controller.profiles()[0].active.isEmpty());
+    QVERIFY(controller.profiles()[0].lastGood.isEmpty());
+    QCOMPARE(store.load().settings.activeProfile,id);
     controller.activateProfile(id); QTRY_COMPARE_WITH_TIMEOUT(finished.size(), 2, 25000); QVERIFY2(finished.last()[0].toBool(), qUtf8Printable(finished.last()[1].toString())); QVERIFY(controller.state().ready);
     QTRY_VERIFY(!controller.proxies().isEmpty()); controller.selectMember("Test", "REJECT"); QTRY_COMPARE_WITH_TIMEOUT(finished.size(), 3, 10000); QVERIFY(finished.last()[0].toBool()); QCOMPARE(controller.profiles()[0].selections.value("Test").toString(), "REJECT");
     QCOMPARE(controller.profiles()[0].recentSelections.size(),1); QCOMPARE(controller.profiles()[0].recentSelections[0].toObject().value("member").toString(),QString("REJECT"));
@@ -871,8 +877,22 @@ void EngineTests::controllerImportActivateRollback() {
     QTcpServer occupied; QVERIFY(listenIsolated(occupied)); auto changed = controller.settings(); changed.mixedPort = occupied.serverPort();
     controller.updateSettings(changed); QTRY_COMPARE_WITH_TIMEOUT(finished.size(), 5, 35000); QVERIFY(!finished.last()[0].toBool()); QVERIFY(!classified.isEmpty()); QCOMPARE(classified.last()[1].toString(),QString("PORT_CONFLICT")); QVERIFY2(controller.state().ready, qUtf8Printable(finished.last()[1].toString())); QCOMPARE(controller.settings().mixedPort, settings.mixedPort); QTRY_COMPARE(controller.proxies().value("Test").toObject().value("now").toString(), "REJECT");
     QVERIFY(writeAtomic(file, minimalYaml()).ok); controller.importFile("Second", file); QTRY_COMPARE_WITH_TIMEOUT(finished.size(), 6, 25000); QVERIFY(finished.last()[0].toBool()); QCOMPARE(controller.profiles().size(), 2);
-    const auto second = controller.profiles()[1].id; controller.activateProfile(second); QTRY_COMPARE_WITH_TIMEOUT(finished.size(), 7, 25000); QVERIFY2(finished.last()[0].toBool(), qUtf8Printable(finished.last()[1].toString())); QCOMPARE(controller.settings().activeProfile, second); QVERIFY(controller.state().ready);
-    controller.deleteProfile(second); QTRY_COMPARE_WITH_TIMEOUT(finished.size(), 8, 10000); QVERIFY(finished.last()[0].toBool()); QCOMPARE(controller.state().core, CoreState::Stopped); QVERIFY(controller.settings().activeProfile.isEmpty()); QCOMPARE(controller.profiles().size(), 1);
+    const auto second = controller.profiles()[1].id; QCOMPARE(controller.state().activeProfile,id); controller.selectProfile(second); QTRY_COMPARE_WITH_TIMEOUT(finished.size(), 7, 25000); QVERIFY2(finished.last()[0].toBool(), qUtf8Printable(finished.last()[1].toString())); QCOMPARE(controller.settings().activeProfile, second); QVERIFY(controller.state().ready);
+    const auto sourcePath=store.versionRoot(id,controller.profiles()[0].active)+"/source.yaml";
+    QByteArray preserved; QVERIFY(readFile(sourcePath,preserved).ok);
+    QVERIFY(QFile::remove(sourcePath));
+    controller.selectProfile(id); QTRY_COMPARE_WITH_TIMEOUT(finished.size(),8,15000);
+    QVERIFY(!finished.last()[0].toBool()); QCOMPARE(controller.state().activeProfile,second);
+    QVERIFY(controller.state().ready); QVERIFY(writeAtomic(sourcePath,preserved).ok);
+    controller.deleteProfile(second); QTRY_COMPARE_WITH_TIMEOUT(finished.size(), 9, 10000); QVERIFY(finished.last()[0].toBool()); QCOMPARE(controller.state().core, CoreState::Stopped); QVERIFY(controller.settings().activeProfile.isEmpty()); QCOMPARE(controller.profiles().size(), 1);
+    const auto oldGood=controller.profiles()[0].lastGood;
+    controller.selectProfile(id); QTRY_COMPARE_WITH_TIMEOUT(finished.size(),10,15000);
+    QVERIFY2(finished.last()[0].toBool(),qUtf8Printable(finished.last()[1].toString()));
+    QCOMPARE(controller.state().activeProfile,id); QCOMPARE(controller.state().core,CoreState::Stopped);
+    QCOMPARE(controller.profiles()[0].lastGood,oldGood); QVERIFY(!controller.state().ready);
+    controller.selectProfile(id); QCOMPARE(finished.size(),10); // 幂等，不重新启动/提交
+    controller.selectProfile("missing"); QCOMPARE(finished.size(),11); QVERIFY(!finished.last()[0].toBool());
+    QCOMPARE(controller.state().activeProfile,id);
     QSignalSpy exited(&controller, &AppController::exitReady); controller.requestExit(); QTRY_COMPARE_WITH_TIMEOUT(exited.size(), 1, 5000); QCOMPARE(controller.state().core, CoreState::Stopped);
 }
 void EngineTests::pendingCandidateSurvivesRuntimeChanges() {

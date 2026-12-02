@@ -98,7 +98,7 @@ void MainWindow::showProfileMenu(const QString& id, const QPoint& globalPoint, b
         use->setEnabled(pending || (!controller_->state().busy && !controller_->state().readOnly && !controller_->state().exiting));
         connect(use,&QAction::triggered,this,[this,id,pending] {
             if (pending) openProfileTask(id,"candidate");
-            else controller_->activateProfile(id);
+            else controller_->selectProfile(id);
         });
     }
     // 规则跟订阅走：从这个订阅直接打开它自己的分流规则（隧道配置没有代理规则）。

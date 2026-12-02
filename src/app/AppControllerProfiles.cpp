@@ -56,7 +56,9 @@ void AppController::stageSource(Profile profile, QByteArray source) {
                 if (!checked.result.ok) { finish(checked.result); return; }
                 auto next = profiles_; const int i = profileIndex(checked.profile.id);
                 if (i < 0) next.append(checked.profile); else next[i] = checked.profile;
-                saveSnapshot(settings_, next, [this](Result r) { finish(r); });
+                auto settings = settings_;
+                if (settings.activeProfile.isEmpty() && i < 0) settings.activeProfile = checked.profile.id;
+                saveSnapshot(settings, next, [this](Result r) { finish(r); });
             });
         });
 }

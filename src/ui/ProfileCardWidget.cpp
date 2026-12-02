@@ -1,6 +1,5 @@
 #include "WindowUiFactories.h"
 #include "ProfileCardWidget.h"
-#include "SelectionAccent.h"
 #include "design/ShadowrocketStyle.h"
 #include "ProfileRowModel.h"
 #include "StatusShape.h"
@@ -21,7 +20,7 @@ namespace banapig {
 namespace {
 constexpr int actionGap = 6;
 constexpr int actionPadding = 22;
-constexpr int toolSize = 30;
+constexpr int toolSize = design::ShadowrocketStyle::summaryCard.detailSize;
 constexpr int toolGap = 8;
 constexpr int markSize = 28;
 constexpr int markGap = 12;
@@ -254,7 +253,7 @@ ProfileCardWidget::ProfileCardWidget(QWidget* parent) : QFrame(parent) {
         return control;
     };
     reviewUpdate_ = command(reviewUpdateLabel,Action::ReviewUpdate);
-    open_=command("详情 ›",Action::Open);
+    open_=command("详情",Action::Open);
     open_->setObjectName("openProfileCardDetails");
     layout->addLayout(footer);
     connect(UiTheme::notifier(),&UiTheme::AppearanceNotifier::changed,this,&ProfileCardWidget::updateAppearance);
@@ -308,6 +307,7 @@ void ProfileCardWidget::setProfile(const QModelIndex& index) {
     const bool candidate = index.data(ProfileRowModel::HasCandidate).toBool();
     const bool current = index.data(ProfileRowModel::IsCurrent).toBool();
     const bool running = index.data(ProfileRowModel::IsRunning).toBool();
+    setProperty("currentSubscription",current);
     const bool failed = !index.data(ProfileRowModel::UpdateError).toString().isEmpty();
     const auto setState=[](QLabel* label,const QString& text,const QString& tone) {
         label->setText(text);
@@ -321,11 +321,12 @@ void ProfileCardWidget::setProfile(const QModelIndex& index) {
             label->style()->polish(label);
         }
     };
-    if (running) setState(status_,tunnel?"分流已启用":"运行中","success");
-    else if (current) setState(status_,"已选配置","idle");
+    if (running) setState(status_,tunnel?"分流已启用":"当前 · 运行中","success");
+    else if (current) setState(status_,"当前订阅","idle");
     else if (candidate && !failed) setState(status_,"待应用","warning");
     else if (failed) setState(status_,"更新失败","error");
     else setState(status_,tunnel?"未连接":"未启用","idle");
+    status_->parentWidget()->setVisible(tunnel || current || candidate || failed);
     const bool separateUpdate=(current && candidate) || (failed && (current || candidate));
     setState(updateStatus_,failed && current?"更新失败":"待应用",failed && current?"error":"warning");
     updateStatus_->parentWidget()->setVisible(separateUpdate);
@@ -335,13 +336,17 @@ void ProfileCardWidget::setProfile(const QModelIndex& index) {
     setWritable(writable_);
     setAccessibleName(title_->text());
     setAccessibleDescription(index.data(ProfileRowModel::Detail).toString());
+    style()->unpolish(this);
+    style()->polish(this);
     updateAppearance();
 }
 
 void ProfileCardWidget::updateAppearance() {
     using G = UiIcons::Glyph;
     mark_->setPixmap(UiIcons::tile(property("wireGuardCard").toBool()?G::Link:G::Globe).pixmap(design::ShadowrocketStyle::iconTileSize,design::ShadowrocketStyle::iconTileSize));
-    statusMark_->setPixmap(StatusShape::pixmap(status_->property("tone").toString(),devicePixelRatioF()));
+    statusMark_->setPixmap(property("currentSubscription").toBool()
+        ? UiIcons::icon(G::Check,UiTheme::Brand).pixmap(statusMark_->size())
+        : StatusShape::pixmap(status_->property("tone").toString(),devicePixelRatioF()));
     updateMark_->setPixmap(StatusShape::pixmap(updateStatus_->property("tone").toString(),devicePixelRatioF()));
     int statusWidth=0;
     for (auto* state:{status_,updateStatus_}) {
@@ -360,10 +365,6 @@ void ProfileCardWidget::updateAppearance() {
                                       reviewUpdate_->fontMetrics().horizontalAdvance(reviewUpdate_->text())+actionPadding));
     arrangeFooter();
     fitText(width());
-}
-
-void ProfileCardWidget::paintEvent(QPaintEvent* event) {
-    QFrame::paintEvent(event);QPainter painter(this);paintSelectionAccent(painter,QRectF(rect()),property("selected").toBool());
 }
 
 void ProfileCardWidget::setSelected(bool selected) {

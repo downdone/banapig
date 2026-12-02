@@ -114,6 +114,7 @@ public:
     QJsonObject nodePreferences(const QString& id={}) const;
     QString groupTestUrl(const QString& group) const;
     void updateProfilePolicy(const QString& id, bool automatic, int intervalHours, std::optional<DownloadPolicy> policy = {});
+    void selectProfile(const QString& id);
     void activateProfile(const QString& id, bool lastGood = false, const QString& expectedVersion = {});
     void renameProfile(const QString& id, const QString& name);
     void deleteProfile(const QString& id);
@@ -312,7 +313,7 @@ private:
     void previewWireGuardSource(QString path, QByteArray source, Completion done);
     void storeWireGuardCandidate(const QString& name, QByteArray source, const QString& id = {},
                                  const QString& expectedCandidate = {});
-    void prepareActivation(Profile profile, const QString& version, Settings settings);
+    void prepareActivation(Profile profile, const QString& version, Settings settings, bool start = true);
     void transact(PreparedProfile prepared, Settings settings);
     void verifyRuleOverlay(const QStringList& prepend, const QStringList& append, int expectedCount, Completion done);
     void restorePrevious(Settings settings, QVector<Profile> profiles, bool wasRunning, const Result& failure);

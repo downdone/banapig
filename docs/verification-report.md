@@ -4375,3 +4375,25 @@ M14修复复验结算：m14-closure-build-fixed.log完整构建通过；m14-clos
 本次交付为便携预览，不重新发布已有0.1.3身份的安装/更新负载。dist/Banapig-0.1.3-import-preview.zip SHA256为71e33dbdc21813709c5f18f18f3f66f9a363ee8c14d7a0d0b24ca3ece480006b，主程序a2e06c69ed3a6dc71835a2b3881204fa205101d4635be5b111762a0ad38c5f0f。import-preview-verification.json确认39项负载与构建/锁定核心/ZIP一致；import-preview-icon.json确认8档图标；最终import-delivery-smoke在最小PATH运行包内程序，schannel TLS/托盘基础图标通过，19登记单元落到12实际目的地，设置搜索/返回齐全。release_qualified=false；无远端推送、安装覆盖或WG真实接管。
 
 最后只为新AutomaticDownload构造器补明确花括号，消除本轮新增的误导缩进告警；逻辑不变。import-delivery-build.log生产重建、import-delivery-package.log重新打包、同源身份/8档图标及import-delivery-smoke实际入口再次通过，以上摘要已更新为该最终包。未重跑不变的功能/网络验收，仍保留整套外观矩阵的首轮超时记录。
+
+
+## 当前订阅与配置卡片闭环（2026-12-02，已完成软件验收）
+
+实现遵循ADR0080及全路径基准的实施前设计：Controller新增selectProfile，首份成功导入在同一次快照设为当前，后续不抢占；停止时选择只保存ID，运行时复用实际切换事务并保留独立候选。ProxyProfilesPage删除proxyProfileImportHint，导入/配置命令回执及本地输入错误进入原状态栏。共享ProfileCardWidget取消卡外竖线与闲置代理的“未启用”，使用内部勾选和细轮廓；多选与当前标记分开，图标工具32 DIP、最低网格112 DIP。详情/刷新/更多保持独立。
+
+首轮current-targeted-tests.log：5组选取，4组UI通过，engine因新增失败注入未命中而失败，自动复测仍失败。注入先改成移除来源文件仍指向设置重载前的旧活动版本；current-final-tests.log扩大11组时该反例仍失败，另暴露上轮遗留的按钮32/36 DIP与下载路径4/5项断言不一致。自动复测仍失败。随后将注入定位改为重载后的真实active版本，补按findData选择core，按钮断言按现行ControlHeight，未更改产品行为来满足旧断言。一次引擎重链接遇到仍运行的旧验收占用EXE，记录current-engine-fixture-build.log；待进程结束后current-engine-fixture-build2.log通过。
+
+current-selection-engine.xml：controllerImportActivateRollback和pendingCandidateSurvivesRuntimeChanges两项通过，18.636秒，覆盖首次选择不启动/active与lastGood不伪造、后续导入不抢占、运行切换、实际来源不可读时旧订阅继续运行、停止选择/持久化、同ID幂等及缺失ID拒绝。current-engine-verified.log：完整engine首轮通过，83.99秒。所有数据位于临时目录，未执行真实系统代理/TUN接管；原始WG连接延期范围未变。
+
+current-native.xml四项原生Windows/FreeType验收通过，17.740秒；已查看current-native中的浅/深色当前订阅、运行页、840宽120%字阶网格截图，无导入结果行及卡外蓝线，详情动作未被挤压，运行页承接当前并显示实际节点。随后自查移除clicked/activated重复命令，Return改为列表自有键盘入口，其余导航和批量选择不提交；最终键盘反例与同包复验另行登记，不能用此前原生证据替代新键盘入口。
+
+结构前后：451文件、390跨模块边和0越层不变；源码37113→37129行，Controller头506→507行，公开原型123→124为ADR0080明确接受的选择命令成本；其余债务上限未放宽。token/QSS/CONTRACT、文档链接、隐私、事实核对、入口映射、a11y、测试接线和UI资源机检通过。最终测试、源码身份与预览包摘要待下文收口；不是正式发行资格。
+
+
+最终收口：current-ui-verified.log随后发现新键盘反例使用findChild取到另一工作区的共享列表，改为从ProxyProfilesPage.cards()取得唯一实例；current-native-final.xml及current-ui-final.log再暴露运行切换会重新生成活动快照UUID，故“active UUID不变”不属于正确验收。最终改为检查候选ID保持、活动版本不等于候选，并保留真实Controller切换与运行回读。current-subscription-verified.log首轮通过17.43秒，覆盖单击、Return、重复activated不提交、程序选择和Ctrl多选不提交、第一/第二次导入、运行页开关与候选隔离。该断言修正未改变生产代码。
+
+current-ui-final.log其余九组首轮通过并复用：profile_navigation_ui 3.04、workspace_profiles_ui 2.22、ui_components 41.23、feedback_routing_tests 2.63、architecture_boundaries 0.87、ui_tokens 0.59、qss_selector_contract 2.26、ui_component_spec 0.12、contract_headers 0.39秒。共享控件额外修正主/次按钮16/12 DIP分档断言，以及对应失败诊断UTF-8，防止Qt XML混入系统代码页。未声称整份current-ui-final.log全绿，也未重跑无关默认128组。
+
+current-native-verified.xml最终快速导入/鼠标与键盘/运行页场景通过13.851秒；current-native-verified/current-subscription-light.png与运行页截图已查看。此前current-native-final.xml中fixedHeightsFollowTextScale及profilePolicyDialogPersistsOnlyOnSave通过，最终只修改失败的候选断言，因此复用两项证据。最终产品构建current-input-build.log通过，随后构建仅变更测试源。此前原生浅/深色、840宽120%卡片外观证据仍适用于相同生产视觉代码。
+
+最终预览包dist/Banapig-0.1.3-current-preview.zip：SHA256=12962e73e7fb2ca47cb9e7486ac003bd772b88d43bcb4ef52508f19e53240fc5；包内Banapig.exe SHA256=39feadaaaf62be757315a5682972f98915b26ae0e8e8d39d9ddef3533a759e34。current-delivery-package.log核对39个文件、固定核心及允许清单；current-delivery-smoke.log在最小PATH下退出0、覆盖19单元/12目的地。该独立预览不是NSIS/managed正式发行，不替换已归档0.1.3，不发布远端。收尾只读确认本机系统代理仍为启用127.0.0.1:7897；未执行WG真实连接、DNS/路由写入。release_qualified=false。

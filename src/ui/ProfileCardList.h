@@ -20,6 +20,7 @@ class ProfileCardList final : public QWidget {
 public:
     // 能力标志：页面声明自己这一侧能做什么，组件据此决定卡片按钮与快捷键是否可用。
     struct Capabilities {
+        bool selectCurrent = false; // 主体切换当前；隧道不隐式连接
         bool refresh = true;       // F5 / 卡片刷新按钮
         bool reviewUpdate = true;  // Ctrl+Shift+V / Ctrl+Shift+A 与「查看更新」
         QString accessibleName;
@@ -48,6 +49,7 @@ public:
     void refreshLayout();
 
 signals:
+    void currentRequested(const QString& id);
     void openRequested(const QString& id);
     void menuRequested(const QString& id, const QPoint& globalPoint);
     void reviewUpdateRequested(const QString& id);

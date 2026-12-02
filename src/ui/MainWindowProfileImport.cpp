@@ -166,7 +166,7 @@ void MainWindow::presentImport(ImportDialog* dialog) {
     // 页面回执的归属由 FeedbackSync 的 area 路由决定，不在这里写死视图。
     connect(dialog,&QDialog::accepted,this,[this,before] {
         for (const auto& profile:controller_->profiles()) if (!before.contains(profile.id)) {
-            if (proxyProfilesPage_) { proxyProfilesPage_->select(profile.id); proxyProfilesPage_->setFeedback(QStringLiteral("代理配置已导入"),QStringLiteral("success")); }
+            if (proxyProfilesPage_) { proxyProfilesPage_->select(profile.id); }
             return;
         }
 

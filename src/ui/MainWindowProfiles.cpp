@@ -39,6 +39,10 @@ QWidget* MainWindow::proxyProfilesPage() {
     profiles_->viewport()->installEventFilter(this);
     profileContextMenu_=new QMenu(this);
     profileContextMenu_->setObjectName("profileContextMenu");
+    connect(page,&ProxyProfilesPage::currentRequested,controller_,&AppController::selectProfile);
+    connect(page,&ProxyProfilesPage::feedbackRequested,this,[this](const QString& text,const QString& tone) {
+        routeOperationFeedback(tone!="error",text,OperationId::ProfileImport);
+    });
     connect(page,&ProxyProfilesPage::openRequested,this,[this](const QString& id) { openProfileTask(id,"nodes"); });
     connect(page,&ProxyProfilesPage::reviewUpdateRequested,this,[this](const QString& id) { openProfileTask(id,"candidate"); });
     connect(page,&ProxyProfilesPage::menuRequested,this,[this](const QString& id,const QPoint& point) {
@@ -130,13 +134,11 @@ void MainWindow::updateProfiles() {
     if (!hasDisplayedSettings_||textScale_->currentData().toInt()==displayedSettings_.textScale) textScale_->setCurrentIndex(textScale_->findData(s.textScale));
     settingsSyncing_ = false;
     displayedSettings_ = s; hasDisplayedSettings_ = true;
-    const auto selectedCombo = profilesCombo_->currentData().toString();
     const QSignalBlocker comboBlock(profilesCombo_);
     profilesCombo_->clear();
     for (const auto& p : controller_->profiles())
         profilesCombo_->addItem(p.name + (p.id == controller_->state().activeProfile ? " · 当前" : ""), p.id);
-    const int restore = !selectedCombo.isEmpty() ? profilesCombo_->findData(selectedCombo)
-        : profilesCombo_->findData(controller_->state().activeProfile);
+    const int restore = profilesCombo_->findData(controller_->state().activeProfile);
     profilesCombo_->setCurrentIndex(restore >= 0 ? restore : (profilesCombo_->count() ? 0 : -1));
     updateProfileBatchAction();
     if (!profileDetailId_.isEmpty()) {

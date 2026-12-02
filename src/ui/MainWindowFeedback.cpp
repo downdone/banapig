@@ -79,7 +79,7 @@ void setHintTone(QLabel* label, const QString& tone) {
 }
 } // namespace
 void MainWindow::routeOperationFeedback(bool ok, const QString& message, OperationId id) {
-    // 页面级结果落到所属页面，不写全局状态栏（P4.1 反馈路由）。目标页此刻不可见时先把
+    // 对象/设置结果按归属呈现，配置集合操作统一走状态栏。目标页不可见时先把
     // 文案连同 tone 缓存进 pageFeedback_/pageFeedbackTone_，切回该页即可见，因此不会因为
     // 「用户当时不在这页」而丢失——也不会在重放时丢掉失败/成功的语义色。
     const auto target = feedbackTarget(id);
@@ -108,10 +108,10 @@ void MainWindow::routeOperationFeedback(bool ok, const QString& message, Operati
     auto* homeUpdate=findChild<QToolButton*>("nodeUpdateProfile");
     const bool fromHome=id==OperationId::ProfileUpdate && homeUpdate && homeUpdate->property("pendingProfileUpdate").toBool();
     if (fromHome) homeUpdate->setProperty("pendingProfileUpdate",false);
-    if (target.kind == FeedbackTarget::PageHint && !fromHome) {
+    if (target.kind == FeedbackTarget::PageHint && target.page != 1 && !fromHome) {
         // 只有真正拥有结果行的页面（订阅/连接/设置）把成功也留在页面上，避免「成功即静默」；
         // 首页控制区只在失败时占用提示行，规则编辑回执由任务自身承接。
-        const bool keepSuccess = target.page == 1 || target.page == 4 || target.page == 6;
+        const bool keepSuccess = target.page == 4 || target.page == 6;
         const bool discard = ok && !keepSuccess;
         // page6 的设置条保留自己的失败前缀：它是「应用失败」而不是跨页的「操作未完成」。
         const auto pageText = discard ? QString()
@@ -171,8 +171,7 @@ void MainWindow::applyPageFeedback(int page, const QString& text, const QString&
         }
         break;
     case 1:
-        // 统一走配置页 setFeedback，避免直接改 hint 导致旧语义色滞留。
-        if (proxyProfilesPage_) proxyProfilesPage_->setFeedback(profileImport_?QString():text, shownTone, details);
+        // 集合页不重放操作回执，统一由底部状态栏承接。
         break;
     case 4:
         // 连接页的结论行由 ProxyConnectionsPage 持有，这里只借它多带一句操作结论及其 tone；

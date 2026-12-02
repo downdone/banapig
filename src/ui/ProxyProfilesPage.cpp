@@ -1,12 +1,11 @@
 // CONTRACT owner=ui layer=ui
 // invariant: configuration cards retain object identity across reorder and refresh
-// forbidden: automatic activation on selection or exposing source tokens on cards
+// forbidden: activation on programmatic list selection or exposing source tokens on cards
 // lifecycle: page observes Controller collections and emits explicit object commands
 // tests: subscription_cards_ui, profile_navigation_ui
 // spec: docs/architecture.md
 #include "ProxyProfilesPage.h"
 
-#include "ElidedLabel.h"
 #include "ImportSource.h"
 #include "ProfileCardList.h"
 #include "ProfileRowModel.h"
@@ -104,26 +103,13 @@ ProxyProfilesPage::ProxyProfilesPage(AppController* controller, QWidget* parent)
     submit_->setObjectName("proxyProfileQuickSubmit");
     submit_->setAccessibleName(QStringLiteral("导入订阅或 YAML"));
     quickRow->addWidget(submit_);
-    // 来源和下载选项在本页展开；隧道配置由其自己的工作区拥有。
+    // 高级来源与下载选项在独立紧凑弹窗中编辑。
     advanced_ = WindowParts::button(QStringLiteral("高级…"),WindowParts::ButtonTier::Quiet);
     advanced_->setObjectName("importSubscription");
     advanced_->setAccessibleName(QStringLiteral("高级新增配置"));
     advanced_->setAccessibleDescription(QStringLiteral("打开高级导入窗口，设置来源、名称和下载方式"));
     quickRow->addWidget(advanced_);
     layout->addWidget(quick);
-
-    // 页面级操作回执仍由宿主按 page=1 写这一处（状态矩阵登记为 proxyprofiles 的失败标记），
-    // 因此回执不会因为影子页退役而落空。
-    hint_ = new ElidedLabel(this);
-    hint_->setObjectName("proxyProfileImportHint");
-    hint_->setProperty("secondary",true);
-    // P5 错误语义色：结果行复用既有 QSS 状态色规则（QLabel[cardState][tone]，与配置卡同源），
-    // 失败/成功用同一套 token，不新增颜色字面量。
-    hint_->setProperty("cardState",true);
-    hint_->setAccessibleName(QStringLiteral("代理配置操作结果"));
-    hint_->setSizePolicy(QSizePolicy::Ignored,QSizePolicy::Preferred);
-    hint_->hide();
-    layout->addWidget(hint_);
 
     auto* tools = new QHBoxLayout;
     tools->setSpacing(UiTheme::InlineGap2);
@@ -160,11 +146,13 @@ ProxyProfilesPage::ProxyProfilesPage(AppController* controller, QWidget* parent)
     ProfileCardList::Capabilities capabilities;
     capabilities.accessibleName=QStringLiteral("代理配置卡片");
     capabilities.emptyText=QStringLiteral("还没有代理配置");
+    capabilities.selectCurrent=true;
     capabilities.refresh=true;
     capabilities.reviewUpdate=true;
     cards_->setCapabilities(capabilities);
     layout->addWidget(cards_,1);
 
+    connect(cards_,&ProfileCardList::currentRequested,this,&ProxyProfilesPage::currentRequested);
     connect(cards_,&ProfileCardList::openRequested,this,&ProxyProfilesPage::openRequested);
     connect(cards_,&ProfileCardList::menuRequested,this,&ProxyProfilesPage::menuRequested);
     connect(cards_,&ProfileCardList::reviewUpdateRequested,this,&ProxyProfilesPage::reviewUpdateRequested);
@@ -194,16 +182,16 @@ ProxyProfilesPage::ProxyProfilesPage(AppController* controller, QWidget* parent)
     connect(controller_,&AppController::stateChanged,this,&ProxyProfilesPage::syncAvailability);
     connect(controller_,&AppController::profileBatchChanged,this,&ProxyProfilesPage::syncBatchActions);
     connect(controller_,&AppController::operationFinished,this,
-            [this](bool ok,const QString& message,OperationId operation) {
+            [this](bool ok,const QString&,OperationId operation) {
         if (!importPending_ || operation!=OperationId::ProfileImport) return;
         importPending_=false;
         if (ok) {
             importInput_->clear();
-            // 新导入的配置自动成为当前项（与旧配置页一致），右栏动作立即作用于它。
+            // 只恢复浏览焦点；当前订阅由Controller决定，导入不抢占已有选择。
             if (!controller_->profiles().isEmpty()) cards_->select(controller_->profiles().back().id);
-            setFeedback(QStringLiteral("代理配置已导入"),QStringLiteral("success"));
+
         }
-        else setFeedback(message,QStringLiteral("error"));
+
         syncAvailability();
     });
     refreshProfiles();
@@ -277,19 +265,14 @@ void ProxyProfilesPage::syncAvailability() {
     submit_->setEnabled(enabled&&!importInput_->text().trimmed().isEmpty());
     advanced_->setEnabled(enabled);
     submit_->setText(importPending_?QStringLiteral("导入中…"):QStringLiteral("导入"));
+    cards_->setState(state.activeProfile,state.ready);
     cards_->setWritable(writable);
     syncBatchActions();
 }
 
 void ProxyProfilesPage::setFeedback(const QString& text, const QString& tone, const QString& details) {
-    hint_->setText(text);
-    hint_->setToolTip(details.isEmpty()?text:details);
-    if (hint_->property("tone").toString()!=tone) {
-        hint_->setProperty("tone",tone);
-        hint_->style()->unpolish(hint_);
-        hint_->style()->polish(hint_);
-    }
-    hint_->setVisible(!text.isEmpty());
+    Q_UNUSED(details);
+    if (!text.isEmpty()) emit feedbackRequested(text,tone);
 }
 
 void ProxyProfilesPage::focusImport() {
@@ -311,7 +294,6 @@ void ProxyProfilesPage::importFile(const QString& path) {
     if (importPending_||path.isEmpty()||state.busy||state.readOnly||state.exiting) return;
     // 拖放或「判定为 mihomo 的文件」：与页内导入共用同一 pending 与回执。
     importPending_=true;
-    setFeedback(QStringLiteral("正在导入代理配置…"));
     syncAvailability();
     controller_->importFile({},path);
 }
@@ -337,7 +319,6 @@ void ProxyProfilesPage::submitImport() {
         return;
     }
     importPending_=true;
-    setFeedback(QStringLiteral("正在导入代理配置…"));
     syncAvailability();
     if(nodes)controller_->importNodeLinks({},text);
     else if (source.remote) { DownloadPolicy policy;policy.route="auto";policy.timeoutSeconds=90;controller_->importUrl({},QUrl(source.value),policy); }
