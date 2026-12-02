@@ -6,7 +6,8 @@ QString templateStyleSheet() {
         /* The application font owns the fallback list; a global QSS family would discard it. */
         QWidget { color: @Ink; }
         QLineEdit, QComboBox, QSpinBox, QAbstractItemView, QTabBar { font-size: @BodyPoints; }
-        QWidget#websiteSurface, QWidget#pageSurface, QWidget#mainSurface, QWidget#settingsSurface, QWidget#settingsCanvas, QWidget#proxyProfilesPage, QWidget#tunnelProfilesPage, QStackedWidget, QScrollArea { background: @Window; }
+        QWidget#websiteSurface, QWidget#pageSurface, QWidget#mainSurface, QWidget#proxyProfilesPage, QWidget#tunnelProfilesPage { background: @Window; }
+        QStackedWidget, QScrollArea { background: transparent; }
         QScrollArea#connectionColumnScroll, QWidget#connectionColumnRows { background: transparent; border: none; }
         QStackedWidget#nodeViews { background: transparent; border-radius: @RadiusMenu; }
         QDialog#importDialog, QDialog#profilePolicyDialog { background: @Window; }
@@ -14,8 +15,9 @@ QString templateStyleSheet() {
         QDialog#proxyEditorDialog[embeddedTask="true"] { background: @Window; }
         QTabWidget#proxyEditorTabs::pane { background: transparent; border: none; top: 4px; }
         QListWidget#editableNodes, QListWidget#editableGroups { background: @Surface; border: @StrokeOutline solid @Border; border-radius: @RadiusMenu; outline: none; }
+        QWidget#importBody { background: transparent; }
         QScrollArea#importScroll { background: transparent; border: none; }
-        QWidget#importBody, QTabWidget#importTabs, QTabWidget#importTabs::pane { background: @Surface; border: none; }
+        QTabWidget#importTabs, QTabWidget#importTabs::pane { background: @Surface; border: none; }
         QLabel#proxyProfileCollectionHeading, QLabel#tunnelProfileCollectionHeading { font-size: @SectionPoints; font-weight: 600; }
         QLabel#proxyProfileCollectionCount, QLabel#tunnelProfileCollectionCount { color: @Secondary; font-size: @CaptionPoints; padding-left: 4px; }
         QWidget#importSource { background: @Surface; }
@@ -34,7 +36,7 @@ QString templateStyleSheet() {
         QPushButton[taskBack="true"]:hover { background: @Hover; }
         QPushButton[backLink="true"] { background: transparent; border: none; color: @Brand; padding: @SpaceOpticalText 0; }
         QWidget#settingsSearchStrip { background: @Window; }
-        QLineEdit#settingsSearch { min-height: 18px; padding-top: @SpaceOpticalText; padding-bottom: @SpaceOpticalText; }
+        QLineEdit#settingsSearch { min-height: @ControlMinimum; padding-top: @SpaceOpticalText; padding-bottom: @SpaceOpticalText; }
         QPushButton#settingsSearchResults { background: transparent; border: none; color: @Secondary; padding: @SpaceOpticalText @Space1; }
         QPushButton#settingsSearchResults:hover { background: @Hover; color: @Ink; }
         QListWidget#settingsInlineResults { background: @Surface; border: @StrokeOutline solid @Border; border-radius: @RadiusMenu; }
@@ -46,10 +48,10 @@ QString templateStyleSheet() {
         QToolButton#browseGroup { color: @Ink; background: @Control; border: none; border-radius: @RadiusControl; padding: 4px 8px; text-align: left; }
         QToolButton#browseGroup:hover { background: @Hover; }
         QToolButton[prototypeIcon="true"]:hover { background: @Hover; }
-        QWidget#settingsCanvas, QWidget#settingsDirectory, QWidget#profileDetailsPage { background: @Window; }
+        QWidget#settingsDirectory, QWidget#profileDetailsPage { background: @Window; }
         QFrame#homeControlSeparator { background: @Separator; border: none; margin-left: @SpaceOpticalSeparatorInset; }
         QLabel#taskTitle { font-size: @DialogPoints; font-weight: 600; }
-        QDialog[embeddedTask="true"] { background: @Window; }
+        QDialog[embeddedTask="true"] { background: transparent; }
         QLabel#topbarTitle { font-size: @TitlePoints; font-weight: 600; }
         QLabel#topbarTitle[headingTone="blue"] { color: @HeadingBlue; }
         QLabel#topbarTitle[headingTone="purple"] { color: @HeadingPurple; }
@@ -151,8 +153,8 @@ QPushButton, QToolButton { font-size: @BodyPoints; min-height: @ControlMinimum; 
         QPushButton[primary="true"]:hover:enabled, QToolButton[primary="true"]:hover:enabled, QPushButton[visualPrimary="true"]:hover:enabled { background: @PrimaryPressed; }
         QPushButton[primary="true"]:pressed:enabled, QToolButton[primary="true"]:pressed:enabled, QPushButton[visualPrimary="true"]:pressed:enabled { background: @PrimaryPressed; border-color: @Focus; }
         QPushButton[primary="true"][keyboardFocus="true"]:focus:enabled, QToolButton[primary="true"][keyboardFocus="true"]:focus:enabled, QPushButton[visualPrimary="true"][keyboardFocus="true"]:focus:enabled { border-color: @Focus; }
-        QPushButton:checked, QToolButton:checked { background: @Selection; color: @Brand; border-color: @Brand; }
-        QLineEdit, QComboBox, QSpinBox { min-height: @ControlMinimum; padding: @SpaceOpticalText @Space2; border: @StrokeOutline solid @Track; border-radius: @RadiusControl; background: @Surface; }
+        QPushButton:checked, QToolButton:checked { background: @Selection; color: @Ink; border-color: @Border; }
+        QLineEdit, QComboBox, QSpinBox { min-height: @ControlMinimum; padding: @SpaceOpticalText @Space2; border: @StrokeOutline solid @Border; border-radius: @RadiusControl; background: @Surface; }
         QLineEdit[keyboardFocus="true"]:focus, QComboBox[keyboardFocus="true"]:focus, QSpinBox[keyboardFocus="true"]:focus { border: @StrokeOutline solid @Focus; }
         QLineEdit QToolButton { min-width: 0; min-height: 0; padding: 0; margin: 0; border: none; background: transparent; }
         QLineEdit QToolButton:hover { background: @Hover; }
@@ -163,10 +165,10 @@ QPushButton, QToolButton { font-size: @BodyPoints; min-height: @ControlMinimum; 
         QTableView::item:selected { background: @Selection; color: @Ink; }
         QTableView::item:hover:!selected { background: @Hover; }
         QTableView::item { padding: 0px 4px; border-bottom: @StrokeOutline solid @Separator; }
-        QPlainTextEdit { background: @Surface; border: @StrokeOutline solid @Track; border-radius: @RadiusControl; padding: @Space2; }
-        QTextEdit#versionChangesDetails { background: @Surface; border: @StrokeOutline solid @Track; border-radius: @RadiusControl; padding: 8px; }
+        QPlainTextEdit { background: @Surface; border: @StrokeOutline solid @Border; border-radius: @RadiusControl; padding: @Space2; }
+        QTextEdit#versionChangesDetails { background: @Surface; border: @StrokeOutline solid @Border; border-radius: @RadiusControl; padding: 8px; }
         QTextEdit#versionChangesDetails[keyboardFocus="true"]:focus { border: @StrokeOutline solid @Focus; }
-        QPlainTextEdit[formField="true"] { background: @Surface; border: @StrokeOutline solid @Track; border-radius: @RadiusControl; padding: @SpaceOpticalTight; }
+        QPlainTextEdit[formField="true"] { background: @Surface; border: @StrokeOutline solid @Border; border-radius: @RadiusControl; padding: @SpaceOpticalTight; }
         QPlainTextEdit[readingSurface="true"] { background: @Surface; border: @StrokeOutline solid @Separator; border-radius: @RadiusMenu; padding: @Space3; }
         QToolButton[filterActive="true"] { background: @Selection; color: @Brand; }
         QPlainTextEdit[keyboardFocus="true"]:focus { border: @StrokeOutline solid @Focus; }
@@ -177,12 +179,12 @@ QPushButton, QToolButton { font-size: @BodyPoints; min-height: @ControlMinimum; 
         QTabWidget::pane { background: @Surface; border: none; border-radius: @RadiusControl; }
         QTabBar { background: @Control; border-radius: @RadiusControl; }
         QTabBar::tab { padding: @SpaceOpticalCompact @Space3; margin: @SpaceHairline; min-height: 18px; background: transparent; color: @Secondary; border: @StrokeOutline solid transparent; border-radius: @RadiusTab; }
-        QTabBar::tab:selected { background: @Window; color: @Ink; border: @StrokeOutline solid @Border; font-weight: 600; }
+        QTabBar::tab:selected { background: @Surface; color: @Ink; border: @StrokeOutline solid @Border; font-weight: 600; }
         QTabBar::tab:hover:!selected { background: @Hover; }
         QTabBar[keyboardFocus="true"]::tab:selected { border-color: @Focus; }
         QTabBar[engineTabs="true"] { background: transparent; }
         QTabBar[engineTabs="true"]::tab { font-weight: 600; }
-        QTabBar[engineTabs="true"]::tab:selected { background: @Selection; border-color: @Track; font-weight: 600; }
+        QTabBar[engineTabs="true"]::tab:selected { background: @Selection; border-color: @Border; font-weight: 600; }
         QTabBar[engineTabs="true"][keyboardFocus="true"]::tab:selected { border-color: @Focus; }
         QTabWidget#wireGuardDetailTabs QPushButton,
         QPushButton#wireGuardOpenService, QLineEdit#wireGuardTarget,
@@ -203,7 +205,7 @@ QPushButton, QToolButton { font-size: @BodyPoints; min-height: @ControlMinimum; 
         QScrollBar::add-page:horizontal, QScrollBar::sub-page:horizontal { background: transparent; }
         QWidget:disabled { color: @Disabled; }
         QToolTip { background: @Surface; color: @Ink; border: @StrokeOutline solid @Border; padding: @SpaceOpticalTight; }
-        QStatusBar { background: @Sidebar; border-top: @StrokeOutline solid @Border; }
+        QStatusBar { background: @Window; border-top: @StrokeOutline solid @Border; }
         QStatusBar::item { border: none; }
         QStatusBar QLabel#operationMessage { padding-left: @SpaceOpticalInset; color: @Secondary; }
         /* 控制区的失败原因行（V5）：用告警色，与普通说明文字区分；成功时不显示。 */
@@ -228,7 +230,7 @@ QPushButton, QToolButton { font-size: @BodyPoints; min-height: @ControlMinimum; 
         QPushButton[mode] { min-width: 35px; }
         /* 配置卡片内的名称、来源和动作。 */
         QWidget#proxyProfileQuickImport { background: transparent; }
-        QWidget#proxyProfileImportField { background: @Window; border: @StrokeOutline solid @Track; border-radius: @RadiusControl; }
+        QWidget#proxyProfileImportField { background: @Surface; border: @StrokeOutline solid @Border; border-radius: @RadiusControl; }
         QWidget#proxyProfileImportField[editing="true"] { border-color: @Focus; }
         QLineEdit#proxyProfileImportInput, QLineEdit#proxyProfileImportInput[keyboardFocus="true"]:focus {
             min-height: 24px; padding: @SpaceOpticalText 0; background: transparent; border: none;
@@ -237,7 +239,7 @@ QPushButton, QToolButton { font-size: @BodyPoints; min-height: @ControlMinimum; 
         QPushButton#proxyProfileQuickSubmit, QPushButton#importSubscription { min-height: 24px; padding: @SpaceOpticalText @SpaceOpticalInset; border-radius: @RadiusControl; }
         QPushButton#proxyProfileQuickSubmit { min-width: 44px; }
         QPushButton#importSubscription { min-width: 37px; }
-        QPushButton#importSubscription:enabled { background: @Window; border-color: @Track; }
+        QPushButton#importSubscription:enabled { background: @Control; border-color: transparent; }
         QPushButton#importSubscription:hover:enabled { background: @Hover; }
         QPushButton#importSubscription:pressed:enabled { background: @Pressed; }
         QPushButton#importSubscription[keyboardFocus="true"]:focus:enabled { border-color: @Focus; }
@@ -278,9 +280,9 @@ QFrame#nodeDetailsDrawer QWidget#drawerBody { background: transparent; }
         QFrame#homeMetrics, QFrame#overview, QFrame#trafficChart {
             background: @Surface; border: @StrokeOutline solid @Border; border-radius: @RadiusMenu;
         }
-        /* Grouped settings remain an inset list; independent task panels use Surface. */
-        QFrame#settingsGroup, QFrame#prototypeGroup {
-            background: @Control; border: @StrokeOutline solid @Separator; border-radius: @RadiusMenu;
+        /* Content sections share one surface; Control belongs only to controls and explicit inset tools. */
+        QFrame#settingsGroup, QFrame#prototypeGroup, QFrame#settingsDnsSection, QFrame[surfaceRole="card"][settingsCard="true"] {
+            background: @Surface; border: @StrokeOutline solid @Border; border-radius: @RadiusMenu;
         }
         QFrame[surfaceRole="card"], QFrame[summaryCard="true"], QFrame#profileCard {
             background: @Surface; border: @StrokeOutline solid @Border; border-radius: @RadiusMenu;

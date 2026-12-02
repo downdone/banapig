@@ -1,4 +1,128 @@
+# 成熟度整改执行记录（2026-12-01）
+
+B07网络根区首轮：TUN/权限根区、服务页删除和DNS继承预览已实现，构建b07-network-inline-build.log通过。tun_tests/settings_dns_ui/wireguard_ui/appearance_tests/token/映射通过；flat_workspace_tests仍以旧目录行数量下限13断言，根区真实删除两个空入口后为12。其中文qPrintable失败消息还使Qt XML混入GBK字节；已改按完整保留入口集合逐项验收、新根控件验收与UTF-8消息，而非降低数量下限。失败保留b07-network-inline-tests.log。用户新增截图指出全局色彩层级混乱，已将B08及VI14.13并入当前根区收尾；先按语义归一再重新出原生矩阵，不把首轮截图当新层级通过。
+
+B02受控Geo阶段：GeoDependencies在worker按规则/DNS/classical缓存识别缺失文件，PreparedGeo以同一下载路径/URL防护及128MiB显式预算逐个准备候选，然后真实内核校验。旧文件不覆盖，默认/运行快照不改；校验错误改短摘要，完整已脱敏输出进入原日志出口。构建b02-geo-build.log通过，7组引擎/Geo依赖/Geo集成/DNS入口/导入/层边界/契约全部通过（b02-geo-tests.log，93.18秒）。geo_dependency_tests无UI链接，实际验证cache/custom/provider/逻辑规则/预算拒绝/失败/取消/接收者销毁；asyncDownloadCacheAndRealCoreValidation使用真实核心。GeoTests新增controllerImportObtainsGeoBeforeRealValidationAndPreservesExistingCandidate，实际Controller从本机HTTP来源下载配置与小Geo、由真实核心通过校验并保存候选，再以Geo503验证已有候选不变且系统写入0。不是用户真实订阅网络链路的证据，后者仍待独立受控验收。期间DNS根分区颜色修订晚于该库编译，下一片统一重编与原生复看，不把旧图当新颜色通过。
+
+B06：设置根面直接选择DNS所属配置及显示覆盖状态，显式进入长编辑器时保持设置路由，跨入口复用既有编辑实例、不转移宿主。首次新增测试缺少默认unique_ptr参数所需的GlobalHotkeys/WebDavClient完整声明和newId声明，构建失败；随后误在旧构建仍退出时重配同一目录，ninja日志重压被拒，未误判成功，待其退出后重新构建。修正构建b06-dns-context-build.log通过，5组DNS对象选择/同实例/外观/平面任务/映射/token通过（b06-dns-context-tests.log，70.23秒）；状态矩阵现35容器，新增根DNS容器有真实绑定。原生通用入口用例b06-dns-native.xml通过，专用目标/编辑用例原生b06-dns-object-native.xml也通过，复看根目标与编辑上下文；当前编辑图为尚在读取的合成配置，不能当作正常DNS数据布局完成，后续补真实候选夹具与继承预览。该片保留完整DNS数据编辑的集中空间，依据见全路径7.5；没有新增DNS子目录或全局覆盖。
+
+B07设置平铺（进行中）：现有启动/托盘与本地代理表单搬入设置根页，删除空分类入口，分类/搜索定位分区，网络草稿/提交仍唯一，根部条件操作栏和复杂任务返回统一。事前设计为全路径7.4。首次构建b07-settings-flat-build.log失败于auto*不能从QPointer推导，显式data后修复。b07-settings-flat-tests.log九组中八组通过，导航失败含旧控件树顺序和旧分组名称断言；首次修正误命中另一同名断言，后续按方法范围准确修正，保留失败证据。扩展组件检查还暴露旧“只显示一个分类”断言，当前根页应有两个真实分区；已改为实际滚动面和两个分区断言。失败采集器gbk无法输出›已修为UTF-8并通过真实子进程反例，两个工具测试通过。原生b07-settings-flat-native.xml两方法通过（29.82秒）；复看发现标题内外混用，已统一同级TaskSection卡内标题，需最终复测。尚未宣称全部设置或B07完成。
+
+B07设置平铺最终切片：build/b07-settings-groups-build.log通过；统一分组后的8组设置/导航/组件/外观/映射/token/失败收集回归全通过（build/b07-settings-groups-tests.log，120.77秒）。原生两方法矩阵通过build/b07-settings-groups-native.xml（28.39秒），已复看启动/托盘浅深色、本地代理120%字号，卡内标题及表单边界一致；另以Windows原生运行真实页面操作/失败/重试表单，通过build/b07-settings-groups-actions.xml（12.44秒），复看u11-network-editor.png确认错误留在根部操作栏、输入保留、动作可达。所有场景为隔离夹具，不改用户代理/路由。
+
+最终补充：取消按钮在设置应用中禁用，处理函数也拒绝在途丢弃，避免root操作栏绕过提交保护；构建build/b07-settings-submit-guard-build.log和5组设置/导航/token/映射定向通过（build/b07-settings-submit-guard-tests.log，9.79秒）。未重新生成未变化的视觉矩阵；此前workflow_depth_tests、prototype_ui_tests、settings_value_tests通过的范围仍有效。文档229份、状态矩阵34×10、64份CONTRACT与token/功能映射均0发现，diff空白检查无问题。下一片是DNS与TUN/权限服务的原区呈现，B02受控Geo下载、M13/M14仍未完成；这不是完整B07或发行资格验收。
+
+
+B07层级补充：用户要求默认平铺并以布局规则性为前提，已写入工程原则14和全路径计划第7节；其页面裁决取代VI14.9–14.11冲突方案。代理高级导入复用原编辑器在配置页原位展开，取消/完成恢复快速区；来源类型不再跨WireGuard，输入草稿和提交保护保留。首轮b07-inline-tests.log中5组通过、appearance_tests失败并被脚本自动复测同一旧二进制；原生b07-inline-native.xml同样失败于测试将输入框父容器误当整个页面的断言，修正后外观整组通过b07-inline-corrected-tests.log。原生复看另发现均分高度造成表单滚动而列表下方空白；改自然高度后又发现最小窗口卡片被挤到不足一行，补共享列表真实sizeHint的临时最小空间及第一张visualRect完整可见断言，不用控件isVisible代替可用性。
+
+B07本切片最终：构建build/b07-inline-row-build.log通过，4组外观/配置工作区/token/功能映射全通过（build/b07-inline-row-tests.log，63.62秒）；workflow_depth_tests及profile_import_ui此前针对同一返回/导入语义已通过，见b07-inline-tests.log。Windows原生真实窗口方法通过build/b07-inline-row-native.xml（2.44秒），已复看build/b07-inline-row-native/proxy-inline-import-minimum.png与proxy-inline-import-wide.png；最小受支持窗口和宽窗都有完整第一行卡片、动作可达，切页回来的草稿与取消恢复通过。没有宣称低于应用最小尺寸的窄窗验证，也未将此夹具当成真实订阅或系统接管验收。文档229份、状态矩阵34×10、样式及映射均0发现。其余设置/TUN/DNS合并尚未实施，不以原则更新或这一片通过宣称B07全部完成。
+
+M01：生产品牌资产迁至resources/brand，仍由批准F2母版单源生成；Windows/文档流水线校验摘要。构建通过（build/m01-build-confirm.log），appearance_tests通过（build/m01-appearance.log），主程序与服务8档PE图标一致（build/m01-app-icon.json、build/m01-service-icon.json）。最初测试筛选误用二进制名，脚本拒绝空测试集；改用实际CTest名后执行通过。
+
+B03：权限服务渲染独立PrivilegeServicePanel，两种上下文只创建各自相关能力；隧道进入NetworkServiceDialog，不再构造代理TUN参数。构建build/b03-build.log通过，5组服务/隧道UI/映射/token/契约检查全通过（build/b03-tests.log，42.85秒）；34容器状态矩阵另通过。原生服务任务、设置启动子页和代理TUN样板通过（build/b03-native.xml、build/b01-b03-native.xml），截图build/b03-native已复看，字号浮框消失、两类参数不再混在一个面板。服务/路由真实写入仍未执行。
+
+B01/B05：设置字号/主题combo创建时隐藏，专项b01-settings.xml通过。代理高级导入移除第二类型表单/CONF入口，改TaskWorkspace内任务；隧道粘贴/预览/保存独立。首次构建测试变量重名失败，修正；首次wireguard_ui失败是测试没有等旧预览销毁便投递新导入，补充等待销毁与草稿清空后复测通过（build/b05-tests-fixed.log，两组8.65秒）。profile_import/workspace_profiles首轮通过；对应构建build/b05-build-lifecycle.log。未借测试修改丢弃草稿保护。
+
+M12：空态独立模块、运行页重复教程/隐藏规则说明退出，工作区返回图标与间距统一，设置状态combo显式隐藏。首次构建残留测试hint引用失败，修正后构建build/m12-build-fixed.log通过；7组空态/规则/工作区/草稿/外观/映射通过（build/m12-tests.log，113.94秒）。十二页深浅宽窄与高级表单原生矩阵通过build/m12-native.xml（17.04秒），截图build/m12-after；复看运行空态、窄窗大字深色配置与高级表单，符合14.8的最小文本与单一动作目标；十二页职责审视记录于VI14.8。新增五张用户截图作为独立B01–B05修复，未因M12通过宣称这些问题全消失。
+
+M11：Qt清空图标经ThemedIcon转发到UiIcons，标准编辑菜单与按钮精确上下文本地化。实际输入清空/焦点/复制粘贴、中文菜单/按钮、深浅/禁用/1×2×通过。首轮发现Qt固定侧按钮附加尺寸导致命中区不足；随后发现设置搜索框29高裁切32高按钮及离屏无2×位图造成比较失真；改透明光学画布、设置控件统一高度、测试显式多DPR并清理覆盖点。最终构建build/m11-build-consumer.log，4组完整外观/token/边界/契约全通过（build/m11-tests-consumer.log，50.66秒）；原生新控件方法另通过build/m11-standard-controls-dpr.xml。首次失败保留build/m11-tests.log。
+
+M10：健康确认后独立回收已确认且严格早于previous的版本；四状态/运行/配置服务引用、历史摘要、持有句柄和二次树检查共同保护。构建通过（build/m10-build-ready-redirect.log），7组定向检查全通过（build/m10-final-tests.log，43.36秒）；version-gc-tests.xml七个实际方法全通过无跳过，涵盖真实NTFS目录跳转、晚到对象、拒写与真实子进程。宿主部分相关进程路径不可读取，测试实际观察自己的子进程且默认GC拒绝一切删除；完整宿主快照未获得资格。新增清理只按已验证句柄删除，卸载复用同一协议。三组旧QtTest补齐XML输出，CONTRACT检查63份通过；度量快照build/m10-architecture-final.json，债务预算未放宽。
+
+M09：确认从main迁至Controller拥有的StartupHealth；隔离初始化显式禁用，结果独立显示于状态栏/托盘/更新面板，不覆盖核心错误。启动器不再以零退出确认健康，状态读写失败不吞掉。全构建通过（build/m09-build.log、build/m09-build-write-refusal.log），7组更新/原生安装/回执/性能/结构/契约通过（build/m09-tests.log）。另按新方法名执行并输出XML：零退出保留trial/隔离启动不提升、Windows真实只读临时文件拒写保留trial（build/m09-native-confirmation.xml），worker失败回送及销毁前取消（build/m09-health-callback.xml）均通过；UI新告警独立性方法已在feedback-routing-tests.xml确认执行。损坏状态确认失败保留源文件也在原生整组执行。58份契约通过，公共命令/私有函数/头依赖预算未放宽。发现两个旧CTest入口无XML输出，M13统一整改，未把“无输出通过”冒充方法级证据。
+
+M08：首轮7组中6组通过，tun_tests的busyRejectionCarriesItsOperationId失败（分类信号0而非1），脚本一次复测仍失败，见build/m08-tests.log及55份契约检查。根因为偏好写门控beginPreferences原先静默拒绝、部分调用者再自行发回执，绕过begin的分类；统一由门控报告，移除六处重复回执，并显式隔离计划备份后台回执。最终构建通过（build/m08-build-background.log），8组TUN/回执/偏好/备份/结构与契约复测全部通过（build/m08-fixed-tests.log）。六项运行码实际接线，未接线债务6→0，未登记码仍0；未知运行码反例检查已增加。激活回滚改传Result，只有旧状态恢复成功才保留原恢复类别。引擎（含下载503/404、大小拒绝、只读、候选CAS与端口回滚分类）及页面回执缓存首轮通过。
+
+M07：原子文件归common，Types序列化归domain，TunApiGate/ProcessMetrics契约归platform。初次迁移后发现Controller头闭包36/直接头23超过原预算，停止构建后改为前置PreparedProfile、unique_ptr持有CoreVersionProbe，恢复34/21，未放宽预算。额外消除platform/diagnostics许可环，矩阵无环反例与UI文件I/O绕过（直接/相对/尖括号）反例通过。新组合根契约层最初未列入检查器，补齐后54份契约通过。最终构建（build/m07-build-dag.log）、10组引擎/恢复/TUN/备份/安装/性能/边界/度量/契约全通过（build/m07-tests.log）；20条登记越层已全部消除，UI下层头10，源406份，源行与所有非债务快照实测同步；所有债务上限保持或收紧。前后见build/m04-architecture-before.json、build/m07-architecture-final.json。非Windows轻量计数补显式Unsupported，仅Windows实际验证。
+
+M06：公共Completion、PreparedProfile/WireGuardProfile、纯配置策略、核心维护/探测已归位。首次构建暴露AppController依赖CoreUpdate传递声明PreparedProfile，改为显式领域契约；随后主动停止构建补齐CoreUpdateTests直接依赖的ProfileStore头，最终构建通过（build/m06-build-explicit.log）。六组领域/引擎/TUN/官方下载/核心维护/MRS测试全部通过（build/m06-tests.log）；25项发布工具与文档链接检查通过。七个纯策略实现去除include后与HEAD逐字一致（build/m06-policy-equivalence.json），未改变校验算法。越层12→5，UI下层头14→10。
+
+M05：Async迁至common，验收编排迁至只由main使用的qualification组合根。构建通过（build/m05-build.log），异步接收者销毁/事件回送、性能工具及边界/自检/契约6组通过（build/m05-tests.log）；登记越层20→12，跨目录356→374（显式拆层增加边数，不宣称耦合总量下降），见build/m05-architecture.json。
+
+M04：两个退役delegate、私有无调用诊断方法与旧规则代次字段已删除；引用扫描无残留。构建通过（build/m04-build.log），真实配置卡/平面工作区和完整外观两组通过（build/m04-tests.log）。架构边界、token及49份契约检查通过。
+
+M03：移除隐藏规则编辑控件、伪草稿与只读页的旧保存回执，规则动作独立刷新。首次编译因拆分文件遗漏WindowParts限定失败，修正后构建通过（build/m03-build-fixed.log）；6组规则/深度动线/页面生命周期/回执/工作区/控件测试全部通过（build/m03-tests.log）。
+
+M02：新增0.1.2说明及说明/版本/源码归档身份预检。25项发布工具测试通过（build/m02-release-tools.log），含缺失/错版/空说明、脏树、未跟踪生产源码及非HEAD归档拒绝反例；预检读出0.1.2。尚未冻结源码或发布，不把前轮安装器证据认作本轮资格。
+
 # 验证报告
+
+## 2026-12-01 · 0.1.2只读成熟度审计
+
+本轮没有修改产品代码或构建新候选。复跑依赖矩阵、架构度量、功能UI映射、49份CONTRACT头和UI token检查通过；当前指标401份/34869行、20登记越层边、14种UI下层头、6未接运行错误码。关键路径走查、生产源引用扫描及限定阈值的完全相同窗口比较已执行，结果与局限由[成熟度审计](design/maturity-review-0.1.2-20261201.md)拥有。复看当前同源原生/包内界面，软件测试复用下节记录；不将门禁通过等同零债务或真实网络资格。证据为build/maturity-012-*；未查询远端实时状态、未执行真实网络/系统接管。
+
+
+## 2026-12-01 · VI 2.0全面应用 / 0.1.2本地候选
+
+已实现：用户最终确认的F2胖猪抱大香蕉成为正式母版；品牌符号、原创字标、十档PNG/八档ICO、侧栏/折叠/总览/关于、主程序/启动器/更新器/TUN服务/NSIS及全部对外物料已更新。40个功能Glyph统一24网格和圆端线条，控件/菜单/表头箭头、复选勾、帮助入口与托盘/节点回退共用UiIcons；保留真实站点与国旗的内容身份。核心与Controller业务协议未变。
+
+实际检查与阶段失败：
+
+- Windows固定源码构建通过，日志`build/vi2-sort-final-build.log`。首次在构建中调整绘制接口，造成旧对象链接失败；固定源码后重编译解决，未把中间二进制作为交付。
+- 默认124项首次123通过，唯一失败为architecture_metrics精确行数快照34833与改动后的34862不符；保留首次日志`build/vi2-default-tests.log`及`build/test-temp/failures-20261201-121809`。收尾帮助/表头补充后最终34869（+36），只同步精确行数，其他基线/债务预算未放宽；最终5项度量/token/色彩检查通过，见`build/vi2-accepted-metrics.log`及前后JSON。
+- 帮助图标收尾后的完整appearance_tests与website_tests两项通过，见`build/vi2-final-appearance-retest.log`。最后表头方向修复与帮助/二级任务/网站详情的原生定向6个QtTest结果通过（含init/cleanup），见`build/vi2-final-controls-native.txt`。没有重复整套默认回归。
+- 正式启动一致的Windows FreeType原生矩阵：9个检查场景＋init/cleanup均通过，覆盖12目的地、浅/深、宽/窄、100/120%字阶、折叠/焦点/菜单/表单及11类二级任务；8张有夹具数据的曲线样板另由2场景＋init/cleanup通过。路径`build/vi2-native-product`、`build/vi2-overview-native.txt`。已审视12页接触表及完整总览、日志、关于、节点列表、曲线与帮助任务图；主页面/数据页不重复堆品牌装饰。最初额外Windows默认字体引擎检查也通过，随后以生产FreeType复核，最终以生产方式样板为准。
+- 小图不从大图机械缩小：Qt实际资源与16/20/24/32/48/64/128/256帧逐字节图像比较、全部Glyph非空/边缘安全、More禁用色、表头升降序不同且None无箭头通过。64份品牌资源SHA256、XML和PNG尺寸通过；最终主标几何与批准F2一致。
+- 最终同包两种冒烟均通过：`build/vi2-accepted-package-smoke.log`、`build/vi2-accepted-clean-path-smoke.log`；各覆盖12目的地/19单元，最小部署托盘主图解码、TLS与设置往返可用。主程序、服务、启动器、更新器、NSIS的八档PE图标与源ICO逐字节匹配，报告为`build/vi2-accepted-*-icon.json`。
+- 最终同源NSIS TestProduct隔离真实安装通过：桌面/开始菜单链接目标与删除、稳定启动器、修复、未知目录/运行中安装及卸载拒绝、安装新版本、卸载与用户数据/未知文件保留。见`build/vi2-accepted-installer-smoke.log`，system_proxy_writes=false；没有覆盖现有用户安装。
+
+逐页收敛结论：
+
+| 目的地 | 本轮实际结果 |
+|---|---|
+| 总览 | F2完整组合及金/莓曲线，深浅和窄窗可读；空态不画假流量 |
+| 代理运行 | 同族罗盘/路由/测速、节点信息与回退Glyph；密集卡片和长名称省略通过 |
+| 代理配置 | 同族Globe/Folder/Refresh/More，卡片与导入工具继承原响应式容器 |
+| 规则 | 无新增品牌干扰，表头与控件箭头同源，保留高级任务归属 |
+| 连接 | 搜索/筛选/列/状态同源，表头升降序方向有独立反例检查 |
+| 网站测试 | 真实站点标识保持，动作/详情/说明使用统一Glyph，帮助仍原位展开 |
+| 代理日志 | 搜索/级别/菜单单一箭头，阅读面不加额外品牌说明 |
+| 隧道运行 | Link/Route与代理同族，健康事实与工作区导航继续分离 |
+| Peer | 简洁表格与配置/运行入口，沿用同一表头和按钮体系 |
+| 隧道配置 | 与代理共享配置卡/同族图形，独立小图不压缩成竖条 |
+| 隧道日志 | 与代理共享日志控件和箭头，来源仍由路由决定 |
+| 设置/关于/二级任务 | 同族分类/信息图标，F2组合与正确字标比例；帮助不再使用字符问号 |
+
+交付身份（以最终文件回读为准）：
+
+App SHA256：`b0135c099a20d2e505ae9f82493173ed2d2e71e43f29766dde27fca69f966e8d`。
+
+- `dist\Banapig-0.1.2-windows-x64-installer.exe` · 32994506 bytes · SHA256 `95ee511e63113386e29d18c56a2a4556c9d4ba1e747382e74f75d2d8885a6ebf`
+- `dist\Banapig-0.1.2-windows-x64-portable.zip` · 46068629 bytes · SHA256 `428c30287f402c75eda2132d14f87c97e80ef118b90e757cf8e2953d3501aec1`
+- `dist\Banapig-0.1.2-windows-x64-update.zip` · 46070788 bytes · SHA256 `12e182ce0c473ab93988d3cd40dc70a9f12a4e480d1d2ba634e7fa7496256755`
+- `dist\Banapig-VI2-brand-kit.zip` · 724793 bytes · SHA256 `85cfddb7c1aed5175934a3e8055dc57a85b188c7e70d925734226147b7072b9f`
+
+构建、自动测试、原生样板审视、本地分发与隔离安装已完成；`release_qualified=false`。本轮未推送/发布GitHub版本；真实外网/WireGuard连接按用户指示跳过，未宣称干净VM、Windows10或72小时资格。
+
+
+## F2品牌收敛验证（2026-12-01）
+
+36份SVG/PNG的XML解析、PNG签名/尺寸、6档精确小图与SHA256通过，重复生成manifest完全一致；完整评审板及侧栏/深底样板目视检查。首次渲染的笑嘴间距和比例标注问题已修正。无应用代码/生产资源变更，不构建或发布；单色为指定底色屏幕样板。
+
+
+## F稿幼猪Logo设计验证（2026-12-01）
+
+仅设计稿：draw-banapig-hug-cute.py生成30份资产，所有SVG可解析、PNG头尺寸及5档实际小图尺寸正确，SHA256与manifest一致；QtSvg渲染评审板已目视检查。未替换生产资源、未构建应用，不代表品牌定稿；16px五官仍待光学校正。
+
+
+## 2026-12-01 E稿胖猪抱香蕉
+
+用户转向完整胖猪抱香蕉，先记录VI13.9，再绘E稿。自然遮挡建立抱持关系，取消强制香蕉形身体。实图自查发现对称横蕉易读成笑嘴，改为斜蕉与短果柄；查看石墨/浅莓/黑白/反白及组合评审板。30份SVG/PNG摘要、格式和5档尺寸核对通过；未宣称小图手臂/面部已经最终合格，未改生产资产或打包发布。
+
+## 2026-12-01 香蕉身体动态变体
+
+按用户反馈先写VI13.8，再绘C弹力蕉和D卷尾蕉；复用B稿面部SVG，只变更身体连续轮廓。实际审视彩色/单色三版对照和C真实尺寸样板，42份SVG/PNG摘要、解析及两方案各5档尺寸检查通过。C更简洁，D更俏皮但卷尾小图更复杂；不声称16px全部细节已达生产资格。没有更新qrc/ICO或安装包，待用户评审。
+
+## 2026-12-01 Logo B稿：饱满正面
+
+用户要求更胖并突出猪耳/眼/鼻，先更新VI13.7再绘制独立B稿。头颊与香蕉连续外轮廓，加入正面眼与椭圆鼻，不叠独立圆脸。自查将细长耳改为宽外展耳，单色去掉半透明耳内层。实际查看评审板与A/B对照，28份SVG/PNG可解析、摘要一致、6档尺寸精确；16/20px细节仍有限，未声称最终托盘资格。设计待用户评审，未改生产资源或重新打包。
+
+## 2026-12-01 VI 2.0 与 Logo 评审稿
+
+按用户确认顺序先更新VI第13节（品牌、形态、字标、色彩、应用/禁用规则），再以独立SVG母版绘制主方案。符号只有一个含负形孔的path，香蕉与猪头端同一轮廓；自查后把易读成眼睛的负形移到钝鼻，字标原创路径重绘。主评审板、软件局部样板和黑白/暖金/反白/应用方标已生成；示意不是产品截图，不认定用户已接受。
+
+实际检查34份SVG/PNG摘要一致、SVG均可解析、PNG可解码、16/20/24/32/48/64/128共7档尺寸精确；逐图查看评审板及软件样板。首轮字体目录缺失的方框已修复重渲。16/20px只承诺整体剪影可查看，不宣称鼻孔完整、托盘状态徽标或真实DPI已验；这些在方案选定后处理。未改src、现行资源qrc/ICO或生产生成器，未编译安装器、未发布替换资产。视觉成熟度仍待用户评审，机器检查不替代审美判断。
+
 
 ## 2026-12-01 0.1.1 轮廓、导航与安装入口
 
@@ -4048,3 +4172,130 @@ Windows 10/11 干净部署、真实代理/PAC 与冲突恢复、强杀恢复、�
 - 全量 CTest：118/118 通过（517.87 s）；工作树干净。
 - 便携包：dist/Banapig-1.23.0-windows-x64-portable.zip，sha256 `82dc345dc0652b65ef61221a119386bff200966711590d398cc7e2e110d03cb6`；smoke exit=0，17 张截图刷新。
 - 复核遗留：updateConnectionView 拒绝归属仍为 SettingsApply→设置页（连接页发起场景待定）；页 6 回执 3s 清除无计时断言。
+
+B08首轮：b08-surfaces-build.log构建通过；settings_dns_ui/flat_workspace_tests/wireguard_ui/ui_tokens/feature_outline通过。ui_components保留旧“长错误必须进入tooltip”断言，appearance_tests保留旧Window/Selection、灰槽对比和设置边框断言，首轮及自动重试失败见b08-surfaces-tests.log，不能记全组通过。Windows原生semanticContentSurfacesStayConsistent与allPagesAndDialogsAcrossAppearances通过（b08-surfaces-native.xml，21.007秒），复看同级根设置白卡、浅画布和导航表面一致。修正旧断言时也发现CoreManager把info行中的GeoSite初始化信息误认成实际错误原因，已改为只从error/fatal行提取Geo类别；普通坏规则显示短原因，长明细仍在脱敏诊断。
+
+B09首轮实测：使用隔离build/b09-resize-isolated数据目录启动本地构建，没有导入配置或启用代理。原生右边缘从1037拖至965后截图仍1040×720，复现用户问题；只读Win32探针读到style=0x960b0000且WM_NCHITTEST=HTRIGHT，说明命中存在但缺WS_THICKFRAME。正在增加幂等样式准备、非客户区处理与八向/状态回归，结果尚未验。
+
+B07统一设置首片：settings-information-architecture.md是用户最新截图后的完整设置裁决；首片移除重复权限服务显示，代理TUN借用根区唯一Shared服务renderer并继续拥有自己的参数草稿；高级参数使用SettingsDisclosure单箭头，TaskEmbedding替代任务与导入重复的Qt嵌入步骤。b07-unified-settings-build.log通过，七组专项全部通过（b07-unified-settings-tests.log，108.82秒）。原生b07-unified-native.xml两方法通过但画面发现TUN标题额外留白及MTU居中，未当作最终视觉合格。
+
+随后在TaskSection明确顶部对齐、TUN原区使用自然高度并修正MTU尾部stretch；Shared能力同时检查代理核心与WireGuard支持，不把两张服务卡换成只检查其中一种的假共用。b07-unified-layout-build.log通过，三组受影响回归全部通过（b07-unified-layout-tests.log，104.46秒）；健康服务夹具的Windows原生b07-unified-layout-native.xml通过，标题靠近卡内顶边、MTU与输入列对齐。此片仅完成共享服务/统一展开/TUN容器，不能宣称全部设置整改完成。下一片是代理排除原区草稿与独立回执，随后继续关联/快捷键、备份更新等。
+
+B08/B09收尾补充：b09-colour-resize-regression.log中九组通过，appearance_tests仍有遗漏的旧Sidebar颜色断言，首轮及自动重试失败均保留；该断言修正后已随b07-unified-settings与layout外观回归通过。真实鼠标已分别将修复后的窗口宽1040→968→936、高720→688（右/左/上边缘）；右边缘首次工具刷新报no monitor，重新观察确认尺寸改变。后续检测到用户正在操作测试窗口，未抢占继续鼠标验收；八方向命中/最大化/全屏/恢复自动专项b09-resize-tests.log通过，未把它描述成其余五方向真实拖动证据。测试实例为独立目录，未导入订阅或设置系统代理。
+
+B07代理排除：已以InlineTaskSection复用原ProxyBypassDialog，在“本地代理”分区就地展开，删除单行“网络能力”空分组；折叠与跨页浏览保留同一实例，保存后仅所属区回读重建。增加运行时ProxyBypassSettings回执ID，避免普通SettingsApply拒绝结束排除保存。构建b07-bypass-inline-build.log通过；专项七组中六组通过，flat_workspace_tests的旧综合用例仍在内核二级页直接click不可见根入口，导致新原区编辑器不可见；首轮及自动重试保留b07-bypass-inline-tests.log。新增原区完整用例和无关回执反例均通过，Windows原生b07-bypass-inline-native.xml通过（2.148秒）；旧综合用例修为先点击真实返回设置后访问根入口，正在复验，不记整片通过。
+
+M13预检：当前architecture_current原始输出见b07-architecture-current.log，快照漂移11项。其中债务qjsonobject_rows/files各+1来自新增PrivilegeServicePanel持有整份动态服务payload；计划改为它实际需要的运行/两种能力布尔观测。tests_linking_ui由29到31来自DNS根入口与Windows缩放两个独立测试exe；计划保留各自测试模块/CTest/XML，以同一UI流程测试宿主执行，避免增加UI链接目标。Controller原预算不放宽，快照尚未更新，不将普通token/边界通过当成架构度量通过。
+
+B07代理排除综合复验：先通过真实“返回设置”按钮回到根面后再展开，完整flat_workspace_tests通过（b07-bypass-root-flow-tests.log，16.71秒）；之前六组通过证据仍对应未变化输入。原生bypass用例XML证明草稿/回执行为，但截图仍停在顶部，不当作排除输入本身的最终视觉证据，后续需定位分区再截图。宿主整合后改用同一banapig_flat_workspace_tests和BANAPIG_UI_SUITE运行DNS/窗口套件，旧独立exe不再作为新证据入口。
+
+M13预算预检收敛：PrivilegeServicePanel不再保留动态service_对象，仅保留使用到的运行及能力布尔观测；DNS/缩放测试并入同一UI流程宿主但保留独立模块/CTest/XML/平台环境。b07-architecture-consolidated.log剩7项均为正常规模/接线快照漂移，QJson与UI链接等债务已回到既定预算内；尚未刷新快照、尚未宣称architecture_metrics通过。新宿主仍需构建与三套件实际验证。
+
+B07控件同源收口：TUN基础和高级字段复用设置页SettingRow，严格路由/DNS接管改用共享ProxySwitch，MTU保留可访问单位。b07-common-tun-rows-build.log通过，六组回归全部通过（b07-common-tun-rows-tests.log，112.65秒）；使用合并后的流程宿主运行两项Windows原生用例，b07-common-tun-native.xml通过（5.826秒），复看了TUN字段和真实排除输入。发现内嵌Dialog仍刷Window灰底以及协议栈附加“推荐”被截断，正在以共享嵌入透明规则和短选项名修正，未把该图当最终视觉通过。
+
+B07交互规则补充：原区Esc只收起/退出输入焦点、保留草稿，在途拒绝收起；放弃按钮直接回到当前保存值，不二次确认。真正销毁/退出时仍由既有草稿守卫作真实丢失决策。InlineTaskSection统一已保存摘要/未保存标识及3秒成功反馈；TaskEmbedding在专注任务工作区之外把dismiss交回原区宿主。正在构建/验证b07-inline-interaction，不记已通过。TUN与代理排除的自有回执归所在表单，避免重复写全局操作条。
+
+B07验证宿主：b07-ui-host-build.log通过，三套件分派与TUN/token/映射/契约共七组通过（b07-ui-host-tests.log，52.78秒）；实际CTest覆盖FlatWorkspaceTests/SettingsDnsTests/WindowResizeTests，XML仍各自独立。不是删除测试来降低UI链接计数。
+
+B07原区关闭/表面最终切片：b07-inline-policy-final-build.log构建通过，十组组合回归全通过（b07-inline-policy-final-tests.log，159.70秒）；实际覆盖最近宿主边界、在途否决、Esc保留、放弃直复原、无关回执、DNS/缩放及UI状态/外观/映射/契约。b07-inline-policy-native.xml三方法Windows原生通过（5.878秒），复看白色嵌入内容、完整“混合”选项和表单同源控件。首次b07-inline-content-native.xml失败的采样点位于新增ResetRole按钮区域，读到合法Control色；改为明确避开按钮的空白区域并先保存真实画面，保留首次失败，不改内容面要求来放行。
+
+B07代理排除观测收口：未修改时隐藏提交条；恢复默认在已是默认时禁用，保存为主动作。无本区草稿则跟随新的保存值，有草稿则保留并禁用覆盖，提供“放弃并载入新值”，没有无效的“重新打开”恢复路线。b07-bypass-observation-build.log构建通过，三组受影响回归全通过（b07-bypass-observation-tests.log，78.30秒）；Windows原生两方法b07-bypass-observation-native.xml通过（6.255秒），实际覆盖外部观测更新、保留草稿与原位恢复，复看无灰色内底与无用禁用按钮条。
+
+开发构建增加可选Targets，省略仍全构建；真实目标编译已运行b07-targeted-build-check/b07-inline-actions/b07-bypass-observation。四项PowerShell真实进程/伪cmake调用反例加入既有release_tools，29项全部通过（b07-build-tools-tests.log，8.115秒），验证参数独立传递、失败不降级全构建及拒绝把选项作为目标。冻结前仍全构建，不能以未重建测试程序证明接口修改。
+
+功能验证后仅补充了TaskDialog/TaskEmbedding/TaskWorkspace/InlineTaskSection/ProxyBypassDialog头内CONTRACT说明，未改变行为；相同功能证据复用，新的头注释由contract_headers检查。后续完整重建及同源身份以M14冻结S为准。B07快捷键/链接关联、更新/备份/普通内核偏好及必要二级的最终整合仍在队列，不宣称全设置或完整目标完成。
+
+
+B07快捷键/链接关联切片：先在settings-information-architecture明确七行一级编辑、单一关联动作与观测/草稿边界，再实施同一编辑器原区宿主。HotkeysSettings为运行期回执标识，不改变持久格式。补充干净观测更新、脏草稿保留/直接载入、无关SettingsApply回执、录制/导航/原区Esc，以及关联启用/移除/冲突的反例。初次b07-hotkeys-inline-build.log因新增测试误写findChild().size()编译失败；修正为findChildren后b07-hotkeys-inline-fixed-build.log构建通过。当前重扫并运行定向回归，尚不把在途结果记为通过。
+
+本片容器分类把settings:hotkeys从筛选路由改成真实根分区并绑定唯一控件；总屏幕35不变。container_binding首次暴露已有SettingsDnsSection使用this的静态解析缺口，改由MainWindow真实构造处完成唯一绑定；未增加忽略项或放宽门禁。ui_states首次失败是tools行误指向已移走的快捷键内容，恢复其实际目录选择器后通过。token、容器、状态、映射、契约、文档/隐私及架构边界脚本现均通过；尚未作为完整M13/M14结项。
+
+
+B07快捷键/关联结果：b07-settings-alignment-build.log构建通过；b07-settings-alignment-tests.log十组全通过（100.16秒），涵盖快捷键、协议、根设置、DNS、外观、窗口缩放、架构边界、契约及容器。前轮b07-hotkeys-inline-tests.log有九组通过、外观一组失败并重试同样失败，原因是旧测试仍要求被删除的关联帮助面板；现验证动作tooltip及无副作用，不恢复冗余教程。b07-hotkeys-native.xml初步原生2.351秒通过，但复看发现非空输入/清除按钮造成列宽变化；固定同组输入与录制列并加入实际横坐标断言。b07-settings-aligned-native.xml通过且复看七列对齐、具体提交名称、原区保留；未将首次画面当最终效果。b06-final-dns-native.xml通过（2.461秒），真实隔离候选中继承DNS已读到具体内容，编辑/返回保持配置对象；空配置已移除禁用的选择与编辑控件。上述均不发起用户订阅或写系统代理。
+
+
+B07更新一级化实施中：新增SettingsUpdateSection拥有单一版本事实、唯一AppUpdateDialog实例和统一许可展开；移除只有两行内容的更新/关于二级页及重复签名。更新按钮沿用原Controller回调，仅把不可执行动作隐藏、按实际可用宽度换行；切页不销毁检查或候选状态。已调整真实容器分类/状态矩阵及旧页面断言，当前b07-update-root-build构建中，尚未记通过。
+
+
+B07更新一级化验收：b07-update-root-current-build.log构建、b07-update-root-tests.log八组（134.09秒）全通过；随后仅补根更新分区的明暗/100–120%/840窄窗方法，b07-update-layout-build.log与三组回归通过（25.96秒），Windows原生b07-update-native.xml通过（5.280秒），四张截图检查同一内容面、单一版本和实际可用动作。未发起远端下载或发布。
+
+B07内核/文件一级化进行中：普通内核字段归根页，自定义路径用统一展开，文件三目录直接打开；移除空的文件目录页和普通内核目录入口。保留版本/Geo真实对象任务，保持唯一设置草稿。正验证根入口、搜索与旧分类定位，不把布局变更直接标为完成。
+
+
+B07内核/文件初测b07-core-root-flat-first.xml保留两项失败：一处旧编译测试仍要求已删除内核中间页的返回按钮（当前源码已改为根页无该按钮，须重建）；另一个是新文件分区未登记settingSection，导致诊断行不进入目录可访问性检查。补齐真实分区元数据，维持既有目录语义检查，不降低检查覆盖。
+
+
+B07内核一级化组合首轮：根流程通过，导航/设置回执/共享UI/外观四组失败，完整证据在b07-core-root-tests.log及首次失败归档。旧测试还要求第三组使用隐藏滚动面、旧分区名及两组根卡，已改为三组同根；排除列表早拒绝现使用ProxyBypassSettings原区回执而非SettingsApply全局反馈，断言按现行归属修正。分类定位的几何断言保留并补充实际top/scroll/max信息，待重建后判断是否实现问题。未用旧条件冒充通过。
+
+
+B07内核/文件收口：b07-core-current-tests.log九组中八组通过，仅分类导航失败（核心标题top=-160，scroll=2064/2165），明确是异步服务观察改变上方布局而非测试误报。实现有归属的rangeChanged锚点，排队前后检查当前路由及最后滚动值；用户移动后释放。b07-core-anchor-build.log构建通过，b07-core-anchor-tests.log七组全通过（36.97秒），同时保留此前共享UI/外观的通过证据。新增真实窗口变化反例证明用户手动滚回顶端后不会被锚点抢回。b07-core-final-native.xml原生通过，复看明暗/120%/840窄窗的一级内核字段和统一路径展开；该专项不启动核心或改系统代理。当前源码后续默认全量及同源包装仍归M14。
+
+
+B07备份拆分实施中：BackupPlanEditor以Local/Remote复用字段、期望快照、确认密码、原区提交与回执；SettingsBackupSection拥有根区实例和历史/导出/恢复入口。LocalBackupDialog/RemoteBackupDialog删除计划表单，保留已有列表、校验后恢复和显式WebDAV请求。清除凭据仍须确认，普通放弃直接回读；首轮b07-backup-plan-build.log因ProxySwitch命名空间未限定失败，已修正，尚未记软件通过。旧搜索占位行已删除，原计划入口改为根锚点，状态映射仍35项。
+
+
+备份真实原区事务检查补充发现：高级展开的pending检查原先只看内容后代，但编辑器的提交守卫在外层Dialog，可能允许在途折叠。共享SettingsDisclosure补查最近Dialog的守卫，不能让内嵌分区绕过其事务；新增实际备份保存中的折叠否决，后续同时复测TUN和根设置展开。不复制页面专用折叠策略。
+
+
+B07备份拆分首轮结果：b07-backup-current-build.log通过，b07-backup-plan-tests.log八组全通过（121.27秒），包括实际计划编辑的本地保存失败/重试/手动快照，WebDAV保存零请求/上传/显式目录/下载预览/取消及加密秘密反例、根区草稿与两种历史返回，外观和结构门禁。之后共享展开补上最近Dialog的在途守卫，以及成功仅保留3秒回执不摆提交条，正在做影响面专项和原生复看，不把旧证据覆盖新改动。
+
+
+备份原生初看b07-backup-native.xml通过（5.130秒），但发现数值控件箭头与既有本地端口不一致、无计划时重复“尚无成功”状态，以及展开切换时原区可能分配多余高度。统一数值框无箭头、未配置不重复成功记录，InlineTaskSection按自然最大高度顶对齐；补真实折叠后的自然高度断言，原生截图定位分区顶部以展示实际标题与首屏，而非整张长卡居中。最终证据待补。
+
+
+原区自然高度影响回归b07-inline-natural-tests.log出现本地历史空态首次失败：新历史构造时“暂无快照”已显示，但异步列表尚未返回，空表也还显示。修正初始加载状态，观察成功后才决定空态/列表；失败保留就近错误。此前某次通过不能掩盖这个初始状态竞态。补有真实加密快照的本地/假WebDAV历史原生截图入口，继续专项验收。
+
+
+有内容的历史原生初看：本地有一份已校验加密快照，远端有真实假WebDAV上传后的文件，软件方法通过。远端测试夹具未装生产样式，已补同一WidgetStyle/UiTheme；同时发现GMT日期被旧RFC解析当未知、原始英文HTTP时间与技术长说明不适合列表。显示改为同源短本地时间和UTC有效值tooltip，列表用同族无网格/左对齐样式，摘要只留份数与大小；增加实际GMT字段的期望本地日期断言，不改变后端对象名或下载键。
+
+
+B07备份在途守卫与自然高度收口：b07-backup-guard-fixed-build.log构建、b07-backup-guard-tests.log九组全通过（96.58秒）；初次b07-backup-guard-build.log缺少QDialog直接包含导致编译失败，已补齐。b07-inline-natural-tests.log其他六组通过，本地空态首次失败重试通过，保留FLAKY记录；实际修复初始加载后b07-backup-loading-build.log及六组全通过（59.99秒）。后续时间/表格修订b07-history-display-build.log和五组全通过（59.69秒）。b07-backup-final-native.xml通过（5.294秒），复看两计划默认/展开、明暗/120%/840窄窗及自然高度；b07-backup-local-final-native.xml与b07-backup-remote-final-native.xml软件方法通过，实际加密快照/本地假WebDAV上传后的有内容历史表复看通过，WebDAV保存仍无网络请求，GMT时间已转为正确本地日期。测试夹具和真实主窗集成由不同用例证明，未把独立历史组件截图称为整个主窗资格。
+
+当前设置剩余：删除已失去用途的旧筛选面/空返回条与搜索占位接口，核对全部一级顺序/搜索和必要二级的实际返回，以及所有相关页面的最终原生一致性。真实用户订阅的软件全流程、M13全触发契约/度量/死代码收口、M14冻结源码/默认回归/同源包仍未完成；WG真实接管仍延期，未改变Codex系统代理。
+
+
+设置壳清理实施：11个一级分区直接进入唯一目录滚动面，删除旧settingsTaskStack/settingsSurface/settingsCanvas、永不显示的settingsBack/标题条、空SearchOnlyRow API和已不可达的字段筛选分支；MainWindow移除相应状态成员。搜索仍保持同一字段实例，真正任务继续使用TaskWorkspace返回。原SmokeRunner与UI流程改为验证真实根面/滚动源、旧壳不存在和11分区顺序，而非为旧断言保留幽灵控件。正构建并复验，不把清理后的源码直接记作通过。
+
+
+设置壳初次b07-settings-shell-build.log因SmokeRunner切换真实QScrollArea后缺直接包含而编译失败，已补齐。状态矩阵也暴露旧settingsCanvas选择器，改为真实settingsDirectory后通过；未保留旧画布作为选择器垫片。
+
+
+设置壳清理完成专项：b07-settings-shell-current-build.log构建通过，b07-settings-shell-tests.log十一组全通过（202.87秒）。根面确实无旧Stack/画布/空返回条，11分区顺序、字段全覆盖、搜索草稿和真实任务返回均验证。实际生产Banapig隔离smoke退出0，输出build/b07-settings-shell-smoke，设置查找/返回与页面路由检查通过，原生复看settings-return画面；这是当前开发构建证据，不是M14冻结后的同包资格。原生发现关联状态标签可能被压到零宽，表单中两行仍用彩色目录渲染，随下面统一控件专项修正。
+
+表单视觉收口：b07-form-consistency-build.log构建通过；b07-form-consistency-tests.log十组全通过（204.30秒）。实际生产构建隔离smoke退出0，证据build/b07-form-final-smoke，原生设置查找/返回图已核对：关联状态及动作同时可见，登录启动/释放界面使用统一中性表单图标。该运行未修改系统代理。随后继续核对内核与诊断对象入口，相关新改动尚待验证。
+
+设置对象归属修正：b07-entry-final-build.log构建、b07-entry-final-tests.log四组全通过（32.98秒）；b07-entry-final-native.xml通过并复看内核/启动/快捷键/TUN。原生图暴露共享SettingRow当前值列同样会被Ignored策略压成零宽，虽然模型文本正确仍不可见；已在共享renderer规定标准字段最小宽并补真实可见宽度断言，等待复验，未把这张图记作视觉通过。
+
+M13备份类型化专项：m13-backup-typed-build.log通过，m13-backup-typed-tests.log七组全通过（59.78秒），包含本地/远端原失败保护、期望快照、回执和根返回。纯值协议验证可选字段存在性往返、调度时间不伪装用户修改、两个密码槽及空清除。读数build/m13-backup-typed-metrics.json为QJsonObject行438、出现474、层违规0，均未放宽原债务上限；其他基线尚待最终结算。
+
+共享值列首次复验：b07-value-column-tests.log的flat_workspace_tests首次和自动重试均失败，其他八组通过。新断言揭示另一处旧刷新逻辑仍把内核文件名写进同一值列，覆盖真实状态；已删除重复观察回调及退役TUN值映射，由既有统一刷新唯一提供实际运行版本/未运行，不以放宽断言处理。待相关复验。
+
+契约覆盖整改：46个已审计的间接异步、秘密、持久化及OS模块加入具名就地契约和强制清单；直接实现原语自动参与覆盖，词法排除注释、普通字符串和带分隔符原始字符串。check_contract_headers.py及其自测通过，当前132文件0问题；自测包含缺失块、缺字段、占位、错误原语误报/漏报。间接排序/跨版本语义仍由明确人工清单拥有，未声称自动语法扫描能推断全部业务约束。
+
+手动订阅验收首次编译因Controller构造默认unique_ptr参数要求GlobalHotkeys/WebDavClient完整类型而失败（b07-value-column-fixed-build.log）；已补测试模块直接包含，不改变生产接口或将缺失类型传递到公共头。
+
+值列及统一刷新最终复验：b07-value-column-fixed2-build.log通过；b07-value-column-fixed2-tests.log九组全通过（88.91秒）。b07-value-final-native.xml通过，实际内核根区“未运行”已完整显示。继续复看保留的二级任务发现旧内核页仍有大空框/无效按钮/技术横幅，按信息架构补充设计开始收敛，不能把之前原生图直接复用为新任务验收。真实订阅首次b02-real-subscription.xml失败于导入（153.435秒）；报告确认host_proxy_unchanged=true、os_write_attempts=0、exit_ready=true、core_stopped=true，未改WG；正在增加不含源文/URL的错误分类定位，不记真实流程通过。
+
+真实订阅第二次b02-real-subscription-classified.xml通过（68.484秒）：真实Controller导入→候选校验→激活→核心API/监听就绪→独立混合端口HTTPS请求收到204→停止→退出。报告全部阶段true、os_write_attempts=0、host_proxy_unchanged=true；默认无保护输入路径的方法b02-default-network-guard.xml明确跳过。首次失败153.435秒保留，第二次成功不能抹成首次稳定通过；公开Geo资产经现有7897单字节范围读取返回206，本次未切换系统代理。证据只含布尔/状态及安全标签，未记录URL、源文或私钥；HTTP响应不声明解锁/带宽。
+
+二级样式首次b07-secondary-style-tests.log其他七组通过；core_update_tests首次及自动重试失败在旧680宽度断言。新版设计为适应宿主，已把断言改为真实宿主边界/零横向溢出和按钮自然宽度，并补本地参数展开的明暗/窄窗/大字原生场景；不保留已经退役的固定宽度约束。
+
+二级样式首次修订构建缺QScrollBar直接包含，已补齐。b07-secondary-style-fixed2-tests.log其余六组通过，core_update_tests首次及重试发现测试遍历了工具栏宿主的全部后代，把应占满整行的统一展开控件误当工具按钮；改为只检查登记布局的直接按钮及其几何边界。原失败中文qPrintable生成本地编码导致XML不可解析，当前消息改qUtf8Printable；保留失败副本，不把格式损坏当成没有失败。
+
+二级内核任务b07-secondary-final-tests.log通过（39.59秒），真实预检/应用及无关回执不关闭编辑器通过。Geo追加返回测试首次构建因假平台未提供写入计数而失败；已给原拒写方法增加实际调用计数，再验证零写入，而非删去断言。候选版本摘要和输入失效逻辑另作最后相关复验。
+
+最后相关专项b07-final-task-tests.log七组全通过（77.63秒），含Geo实际返回及零写入、内核真实应用和无关回执。b07-task-final-native.xml与b07-geo-populated-native.xml、b07-core-populated-native.xml执行通过；图中发现Geo空态被垂直居中且宿主返回旁仍有重复Close，已记录统一宿主设计再修正，尚不把这些图记作最终视觉收口。进一步逐源审计补45个秘密/持久格式/间接异步及UI草稿契约，现179文件0问题；仅注释及覆盖清单，不改这些模块行为。
+
+共享宿主收口b07-host-close-tests.log七组全通过（77.84秒）。b07-host-final-native.xml通过，Geo空态已顶部自然布局，嵌入页只有返回；晚出现的Apply、Cancel及嵌套对话框均保留。原生内容方法b07-host-geo-populated-native.xml/b07-host-core-populated-native.xml通过；候选截图在按钮刚可用时抓取，出现动态布局尚未稳定的行压缩，已增加内容最小尺寸约束和几何完成断言后再复验，不用睡眠或固定高度掩盖。文档事实门禁另发现三份性能方案复制的旧迁移路径/固定行号；已合并为唯一15项事实表，独立断言集合前后相等，路径及CLI核对更新后doc_claims与自测通过。
+
+## 2026-12-02：M13收口与M14候选冻结
+
+B07动态候选布局：b07-preview-geometry-build.log构建、b07-preview-geometry-tests.log两组通过（71.75秒）；b07-preview-stable-native.xml及b07-preview-host-stable-native.xml通过，候选版本摘要、统一展开行和明暗/120%/840窄窗均稳定可见，无此前压缩。最后四处二维码/兼容性/Provider/批量更新的手工关闭转为标准Close角色，b07-common-close-role-build.log构建和flat_workspace_tests通过（34.27秒）；生产搜索无手工“关闭”按钮创建，仍保留对象抽屉关闭及真实Cancel。
+
+M13结构结算（build/m13-final-structure.json及当前脚本可复跑）：普通规模由415文件/35375行结算为449文件/37036行，合法边389（原380）、Controller头消费者54（原51）、CTest129（原126）、可执行55/测试48（原54/47）。原债务上限未放宽：动态对象声明438行、出现474；层违规0、UI链接目标29、Controller头闭包34/直接包含21、公开123/私有66个原型、超过600行文件2，均在原约束内。architecture_metrics与self-test通过；179个具名契约及直接原语覆盖检查通过，间接语义清单仍由人工审计维护，不宣称语法能推断全部业务限制。
+
+当前文档已把历史U35提案标为被替代，UI交互页指向唯一设置信息架构；15项唯一性能事实从三份复制表合并，独立断言集合前后相等；旧QA路径和失效CLI行号修正，doc_claims/self-test、231份Markdown导航、隐私检查通过。不是以减少独立断言或提高债务阈值让门禁变绿。
+
+M01–M13及B07软件专项已收口，下一步冻结产品源码S后执行默认Windows回归、源码归档、同源NSIS与便携包及实际包内入口验收。此处尚不声明M14完成、远端发布或发行资格；WG真实连接延期。构建保留已有编译告警，本轮未声明全仓零告警。
+
+冻结前暂存检查首次发现新拆分MainWindowRulesState.cpp末尾多余空行；已删除该空行并按真实值将普通源码行数结算为37036，未生成或推送任何失败冻结提交。

@@ -14,10 +14,12 @@ QWidget* banapig::makeBrandSignature(QWidget* parent,int iconSize,const QString&
     auto* wordmark=new QLabel(signature); wordmark->setObjectName(wordmarkName);
     wordmark->setAccessibleName(QStringLiteral("banapig · 蕉小猪"));
     const auto redraw=[mark,wordmark,iconSize] {
-        mark->setPixmap(QIcon(":/brand/banapig-symbol.png").pixmap(iconSize,iconSize));
+        const auto markResource=iconSize<=design::ShadowrocketStyle::brandSymbolCompact
+            ? ":/brand/banapig-icon-32.png" : ":/brand/banapig-symbol.png";
+        mark->setPixmap(QIcon(markResource).pixmap(iconSize,iconSize));
         wordmark->setFont(UiTheme::brandFont());
         const int width=qRound(iconSize*3.0*UiTheme::textScale()/100.0);
-        const int height=qRound(width*92.0/350.0);
+        const int height=qRound(width*double(design::ShadowrocketStyle::brandWordmarkHeight)/design::ShadowrocketStyle::brandWordmarkWidth);
         const qreal dpr=UiIcons::currentDevicePixelRatio();
         QPixmap image(qRound(width*dpr),qRound(height*dpr));
         image.setDevicePixelRatio(dpr); image.fill(Qt::transparent);

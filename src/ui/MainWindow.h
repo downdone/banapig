@@ -78,10 +78,9 @@ private:
     void updateWorkspacePage();
     void invokeTunnelAction(QWidget* anchor);
     // K6：数据页顶部的「复制诊断摘要」；只拼可公开的计数与状态词。
-    void copyDiagnosticsSummary();
     void applyAppearance();
     void updateSidebar();
-    void updateRulesProfiles(); void loadRuleDraft() override;
+    void updateRulesProfiles(); void refreshRuleMirror() override;
     void rebuildRuleList(); void updateConnections();
     void updateHome() override;
     void updateHomeOutbound(bool capture=false);
@@ -111,7 +110,6 @@ private:
     void refreshRules() override;
     void startHomeTimer(int intervalMs) override;
     void stopHomeTimer() override;
-    bool rulesDraftDirty() const override;
     int rulesTabIndex() const override;
     // W3：数据页四页的进入/离开契约。
     void connectionsPageEntered() override;
@@ -186,17 +184,13 @@ private:
     bool settingsDirty() const;
     int networkSettingCount() const;
     void commitInstantSettings();
-    QString ruleDraftError() const;
+    void refreshRulesActions();
     void resetSettingsDraft();
     void selectSettingsCategory(int index);
     // 把第 index 组滚进视口（滚到组顶），「视野定位」与窗口标题共用同一处几何计算。
     void ensureSettingsGroupVisible(int index);
     void openSettingsTask(const QString& task);
-    void returnToSettingsDirectory();
-    QStackedWidget* settingsStack_ = nullptr;
     QWidget* settingsDirectory_ = nullptr;
-    QString settingsTask_;
-    QLabel* settingsTaskTitle_ = nullptr;
     QString profileDetailId_;
     int profileListReturnScroll_ = 0;
     void selectGroup(QString group, bool nested = false); void enterSelectedGroup();
@@ -265,6 +259,7 @@ private:
     QStringList pageFeedback_;   // 按页面序号缓存，切回该页时可见
     // 与 pageFeedback_ 同下标并行；page6 的文案缓存在 settingsFeedback_（见 setPageFeedback）。
     QStringList pageFeedbackTone_;
+    QHash<int, QString> pageRecoveryHints_;
     OperationId noticeOperation_ = OperationId::Unspecified;
     QLabel *proxyProfileHint_;
     QComboBox* profilesCombo_;
@@ -331,10 +326,7 @@ private:
     ActivityTableModel rulesModel_{false, this};
     QSortFilterProxyModel rulesFilter_{this};
     QTabWidget* rulesTabs_;
-    QComboBox *rulesProfiles_, *ruleTarget_;
-    QPlainTextEdit* rulesEditor_;
-    QPushButton* saveRules_ = nullptr;
-    QLabel* rulesHint_;
+    QComboBox* rulesProfiles_ = nullptr;
     QComboBox *startupPage_, *trayClick_, *ipv6Mode_, *unifiedDelayMode_;
     QComboBox *appearance_,*textScale_;
     QWidget* chromeDragArea_ = nullptr;
@@ -343,6 +335,7 @@ private:
     bool integratedChrome_ = false;
     void applyWindowChrome();
     bool eventFilter(QObject* watched, QEvent* event) override;
+    bool event(QEvent* event) override;
     bool nativeEvent(const QByteArray& eventType, void* message, qintptr* result) override;
     QComboBox *homeProbeInterval_;
     QLabel* homeProbeResult_;
@@ -353,18 +346,12 @@ private:
     QLabel *settingsDraftHint_;
     QList<QWidget*> settingsSections_;
     QPointer<QScrollArea> settingsScroll_;
-    QPointer<QWidget> settingsPage_;
     bool settingsSyncing_ = false;
     // 连接详情与节点详情共用右侧抽屉：这里存已打开的抽屉，供离开页面/退出时关闭。
     QPointer<QWidget> connectionDetail_;
     bool connectionDetailsCloseConnected_ = false;
     QPointer<QDialog> configPreview_;
-    QString rulesDraftProfile_;
-    bool rulesDirty_ = false;
-    bool rulesSaving_ = false;
-    QJsonObject rulesExpected_;
-    QSet<QString> ruleTargets_,ruleProviders_;
-    quint64 rulesReferenceGeneration_=0;
-    bool ruleReferencesKnown_=false;
+    bool uiReady_ = false;
+    QString rulesSourceProfile_;
 };
 }

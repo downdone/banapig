@@ -1,5 +1,5 @@
 #include "app/AppController.h"
-#include "diagnostics/ProcessMetrics.h"
+#include "platform/ProcessMetrics.h"
 #include <QCoreApplication>
 #include <QDateTime>
 #include <QDir>

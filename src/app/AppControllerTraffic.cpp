@@ -1,7 +1,13 @@
+// CONTRACT owner=app layer=app
+// invariant: traffic counters remain scoped to observed sessions and persist bounded totals
+// forbidden: combining a stale session sample with the current runtime
+// lifecycle: Controller resets observations on generation changes and owns ledger writes
+// tests: overview_traffic_tests, traffic_ledger_store_tests
+// spec: docs/architecture.md
 #include "AppControllerTraffic.h"
 
 #include "AppController.h"
-#include "Async.h"
+#include "common/Async.h"
 #include "domain/TunnelMetrics.h"
 
 #include <QJsonDocument>

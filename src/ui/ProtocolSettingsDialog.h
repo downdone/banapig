@@ -8,7 +8,7 @@ namespace banapig {
 class ProtocolSettingsDialog final:public TaskDialog {
     Q_OBJECT
 public:
-    ProtocolSettingsDialog(AppController* controller,QWidget* parent=nullptr);
+    ProtocolSettingsDialog(AppController* controller,QWidget* parent=nullptr,bool inlineMode=false);
 private:
     void refresh(const QString& feedback={});
     AppController* controller_; QLabel* status_; QPushButton *enable_,*disable_; OperationClaim claim_; bool saving_=false,reading_=false;

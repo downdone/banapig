@@ -21,5 +21,13 @@ struct Lock {
 };
 inline Outcome fail(const char* message){return {false,message};}
 Outcome saveState(const fs::path&,const State&);
+Outcome writeMetadata(const fs::path& root,const std::string& leaf,const std::string& bytes);
+Outcome payloadEntries(const fs::path& directory,const std::string& version,std::vector<Entry>& entries);
+std::string sha256Handle(HANDLE handle,const std::function<bool()>& cancelled={});
+Outcome payloadTree(const fs::path& directory,const std::vector<Entry>& entries,bool exactDirectories=false);
+struct RemovalDecision { Outcome result; bool allowed=false; };
+struct RemovalResult { Outcome result; bool removed=false; };
+RemovalResult removeVerifiedPayload(const fs::path& directory,const std::string& version,const std::string& digest,
+    const std::function<RemovalDecision()>& gate,const std::function<bool()>& cancelled={});
 std::wstring quote(const std::wstring& value);
 }

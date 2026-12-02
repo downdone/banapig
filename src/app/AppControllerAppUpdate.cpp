@@ -1,5 +1,11 @@
+// CONTRACT owner=app layer=app
+// invariant: version installation is immutable; acknowledgement failures remain visible to Controller
+// forbidden: overwrite active payload, discard state failure or launch a version GUI directly
+// lifecycle: Controller serializes commands; bounded workers call native installation transactions
+// tests: app_update_tests, managed_install_tests, update_archive_tests
+// spec: docs/design/managed-installation-update.md
 #include "AppController.h"
-#include "Async.h"
+#include "common/Async.h"
 #include "ManagedAppUpdate.h"
 
 namespace banapig {

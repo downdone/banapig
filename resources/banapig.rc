@@ -1,6 +1,6 @@
 #include <windows.h>
 #include "banapig_version.h"
-1 ICON "../docs/design/banapig-assets/banapig-app-icon.ico"
+1 ICON "brand/banapig-app-icon.ico"
 1 VERSIONINFO
  FILEVERSION BANAPIG_FILE_VERSION
  PRODUCTVERSION BANAPIG_FILE_VERSION

@@ -4,15 +4,19 @@ Windows GUI 入口在创建 `QApplication` 前选择 Qt Windows 插件的 FreeTy
 
 当前总体契约；功能的有界字段、计划与取消细则见 [功能模块契约](development/feature-contracts.md)。需求偏差由 [ADR](adr/README.md) 解释，实际验证由 [验证报告](verification-report.md) 记录。
 
+原子文件读写归`common/AtomicFile`，Types序列化归domain；平台权限会话的TunApiGate适配器归platform。公共异步回送原语归`common/Async.h`；仅main可创建的隔离验收编排归`qualification/QualificationRun`，不再作为diagnostics服务暴露给底层。归属裁决见[ADR0076](adr/0076-maturity-layer-ownership.md)，依赖由architecture_boundaries机检。
+
+GeoDependencies归profile，在worker识别生成配置/已缓存classical源所需Geo；PreparedGeo归app，串行经Controller原下载策略获取到未发布候选后才调用CoreManager.validate。两者不提交默认/活动快照，不给核心接管受控依赖下载；限制与接口见[全路径7.6](design/banapig-ui-ux-program.md#76-订阅geo依赖修复的工程落点b02)。
+
 ## 1. 进程与依赖图
 
 WorkspaceSwitcher拥有两个只读工作区选择、渲染和键盘往返，MainWindow只传入观测快照并处理导航。WindowControls拥有窗口按钮和随实际状态更新的矢量图标；MainWindowChrome桥接拖动/双击/平台菜单。Windows固定一体化，旧window_chrome字段仅保留数据兼容；其他平台保留原生外壳。决策见[ADR0071](adr/0071-integrated-banapig-window-shell.md)，页面与操作路径见[全路径基准](design/banapig-ui-ux-program.md)。
 
-品牌标志与应用物料由 [Banapig VI 规范](design/banapig-vi.md)维护，单一技术身份见 [ADR0074](adr/0074-banapig-clean-identity.md)。UiTheme 提供统一语义色和缩放字阶（普通主题最新视觉取值及逐页内容面见[Banapig VI 第9–11节](design/banapig-vi.md)），应用级输入来源驱动键盘焦点。主路由决定侧栏选中，配置卡和网站测速卡复用摘要卡样式。托盘在同一应用图标上绘制状态徽标，内核、代理和路由状态仍由原状态投影提供。
+品牌标志与应用物料由 [Banapig VI 规范](design/banapig-vi.md)第14节维护最终F2母版、分尺寸图标与统一功能Glyph；UiIcons::paint是控件箭头和图形的唯一几何入口。单一技术身份见 [ADR0074](adr/0074-banapig-clean-identity.md)。UiTheme 提供统一语义色和缩放字阶（普通主题最新视觉取值及逐页内容面见[Banapig VI 第9–11节](design/banapig-vi.md)），应用级输入来源驱动键盘焦点。主路由决定侧栏选中，配置卡和网站测速卡复用摘要卡样式。托盘在同一应用图标上绘制状态徽标，内核、代理和路由状态仍由原状态投影提供。
 
 ```mermaid
 flowchart TD
-  Domain[domain / 纯值对象与有界校验]
+  Domain[domain / 纯值对象与有界配置变换]
   UI[Qt Widgets 总览 / 配置 / 代理与隧道 / 设置] --> C[AppController 唯一状态写入者]
   C --> Domain
   P --> Domain
@@ -20,7 +24,7 @@ flowchart TD
   Tray[托盘 / 按需菜单] --> C
   C --> API[MihomoClient / Qt Network NoProxy]
   C --> CM[CoreManager / 普通进程或服务会话]
-  C --> P[ProfileStore / ConfigBuilder / Downloader]
+  C --> P[ProfileStore / Downloader / 核心副本维护]
   C --> R[ProxyCoordinator / 恢复日志]
   C --> D[Diagnostics / 有界日志]
   P --> S[原子 state.dat / 不可变版本]
@@ -252,3 +256,5 @@ ConnectionSearchPopup 复用 PopupShell 的开合/焦点与几何，提供既有
 ## 分版本安装（ADR0072）
 
 原生 distribution 静态库拥有完整负载验证、原子安装状态、进程监督及卸载清理，Qt 客户端仅通过 platform/Distribution 契约调用。AppUpdateSource 保持单一 GitHub 来源，ManagedAppUpdate/UpdateArchive 在 worker 完成认证、受限提取和不可变发布；Controller 串行拥有取消、候选与正常退出。根入口和版本 GUI 分开，详细协议唯一 owner 为 [安装更新设计](design/managed-installation-update.md)。旧用户数据和服务部署协议保持兼容。
+
+备份计划值边界归domain/BackupPlanValue：字段与源字段存在性在现行JSON命令边界转换，Controller的期望快照比较、profile验证和加密持久化不变，见[ADR0079](adr/0079-typed-backup-plan-values.md)。

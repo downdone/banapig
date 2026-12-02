@@ -7,6 +7,7 @@
 #include "ViewIds.h"
 #include "ContainerBinding.h"
 #include <QApplication>
+#include <QScrollArea>
 #include <QCryptographicHash>
 #include <QBuffer>
 #include <QDir>
@@ -162,11 +163,11 @@ bool SmokeRunner::checkSettingsSearch() {
     auto* window = gui_->window();
     if (!window) return false;
     auto* search = window->findChild<QLineEdit*>("settingsSearch");
-    auto* stack = window->findChild<QStackedWidget*>("settingsTaskStack");
+    auto* scroll = window->findChild<QScrollArea*>("settingsDirectoryScroll");
     auto* directory = window->findChild<QWidget*>("settingsDirectory");
     auto* appearance = window->findChild<QWidget*>("settingsAppearanceRow");
-    if (!search || !stack || !directory || !appearance || !search->isVisible() ||
-        stack->currentIndex() != 0 || !directory->isVisible())
+    if (!search || !scroll || !directory || !appearance || !search->isVisible() ||
+        window->findChild<QScrollArea*>("settingsDirectoryScroll") != scroll || !directory->isVisible())
         return false;
     search->setText(QStringLiteral("外观"));
     auto* results = window->findChild<QWidget*>("settingsInlineResults");
@@ -174,13 +175,13 @@ bool SmokeRunner::checkSettingsSearch() {
     if (!captureScreenshot("/settings-search.png")) return false;
     QKeyEvent enter(QEvent::KeyPress, Qt::Key_Return, Qt::NoModifier);
     QApplication::sendEvent(search, &enter);
-    if (stack->currentIndex() != 0 || !directory->isVisible() || !appearance->isVisible() ||
+    if (window->findChild<QScrollArea*>("settingsDirectoryScroll") != scroll || !directory->isVisible() || !appearance->isVisible() ||
         !appearance->property("located").toBool())
         return false;
     const auto expected = fromLegacyPage(6);
     window->setPage(0);
     window->setPage(6);
-    if (window->currentRoute() != expected || stack->currentIndex() != 0 || !directory->isVisible() ||
+    if (window->currentRoute() != expected || window->findChild<QScrollArea*>("settingsDirectoryScroll") != scroll || !directory->isVisible() ||
         !search->isVisible())
         return false;
     return captureScreenshot("/settings-return.png");

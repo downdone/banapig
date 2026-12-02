@@ -1,5 +1,11 @@
+// CONTRACT owner=profile layer=profile
+// invariant: version comparison is read-only and sensitive fields are masked in displayed differences
+// forbidden: modifying either version or exposing passwords in comparison text
+// lifecycle: caller-owned immutable snapshots produce bounded comparison results
+// tests: engine, workflow_depth_tests
+// spec: docs/architecture.md
 #include "VersionChanges.h"
-#include "storage/Storage.h"
+#include "common/AtomicFile.h"
 #include <QCryptographicHash>
 #include <QFileInfo>
 #include <QDir>

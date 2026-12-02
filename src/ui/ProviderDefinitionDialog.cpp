@@ -1,9 +1,15 @@
+// CONTRACT owner=ui layer=ui
+// invariant: provider edits remain bound to the explicit profile and provider identity
+// forbidden: logging provider source credentials or overwriting a changed object
+// lifecycle: one draft and expected snapshot settle only through Controller receipt
+// tests: provider_edits_tests, workflow_depth_tests
+// spec: docs/architecture.md
 #include "WindowUiFactories.h"
 #include "ProviderDefinitionDialog.h"
 #include "ContextNote.h"
 #include "CompactComboBox.h"
 #include "DialogDraftGuard.h"
-#include "profile/ProviderEdits.h"
+#include "domain/ProviderEdits.h"
 #include <QCheckBox>
 #include <QDialogButtonBox>
 #include <QFormLayout>

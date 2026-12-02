@@ -7,11 +7,16 @@
 
 ## 开发与当前契约
 
+- [成熟度整改执行清单](development/maturity-hardening-plan.md)维护当前待办、依赖与实际验收进度。
+
+- [Banapig 成熟主标重设计稿](design/banapig-logo-v2-design.md)记录从探索到用户确认F2胖猪抱蕉的过程；正式VI以第14节为准。
+
 - [安装器与分版本更新](design/managed-installation-update.md)拥有bootstrap、GitHub负载、版本事务和验收。
 
 - [Banapig 全页面与操作动线循环计划](design/banapig-ui-ux-program.md)维护原则、页面裁决、导航与一体化标题栏实施。
+- [设置最终信息架构与统一交互](design/settings-information-architecture.md)拥有各分区的一级字段、就地展开与必要二级任务裁决。
 
-- [banapig / 蕉小猪完整 VI](design/banapig-vi.md)拥有黄色香蕉身体与浅粉猪脑袋、全字母字标、组合/应用与物料；单一身份边界见 ADR0074。
+- [banapig / 蕉小猪完整 VI](design/banapig-vi.md)第14节拥有最终胖猪抱大香蕉、全字母字标、统一功能图标与完整软件物料；单一身份边界见 ADR0074。
 
 - [Codex 专用工作流](development/codex-workflow.md)规定直接实施、风险分级验证和自主收尾。
 
@@ -29,6 +34,8 @@
 - [原始产品规格](Banapig_Codex_Design_Spec_v2.0.md) · [架构决策索引](adr/README.md)
 
 ## 进度与证据
+
+- [0.1.2整体成熟度审计](design/maturity-review-0.1.2-20261201.md)区分架构基线、实际能力、代码残留、UI品牌与发布缺口。
 
 - [需求映射](requirements-traceability.md)对应实现与验收场景，[验证报告](verification-report.md)记录实际执行结果。
 - [历史归档](archive/README.md)收录阶段计划、设计稿、原型和实施记录。

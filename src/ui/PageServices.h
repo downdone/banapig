@@ -33,8 +33,7 @@ public:
     virtual void stopHomeTimer() = 0;
 
     // 规则页
-    virtual void loadRuleDraft() = 0;
-    virtual bool rulesDraftDirty() const = 0;
+    virtual void refreshRuleMirror() = 0;
     virtual int rulesTabIndex() const = 0;
 
     // W3：工作区数据页的进入/离开契约。接替旧数据页 updateDataPanelVisibility() 里

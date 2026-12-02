@@ -1,6 +1,12 @@
+// CONTRACT owner=app layer=app
+// invariant: connection counters and closure history belong to one observed session
+// forbidden: mixing old snapshots with a new session or inventing rates across suspension
+// lifecycle: reset invalidates previous timing; bounded closed rows remain read-only
+// tests: connection_view_tests, connection_return_ui
+// spec: docs/architecture.md
 #include "ConnectionSession.h"
 #include "domain/Validation.h"
-#include "storage/Storage.h"
+#include "common/AtomicFile.h"
 #include <QHash>
 #include <QDateTime>
 #include <cmath>

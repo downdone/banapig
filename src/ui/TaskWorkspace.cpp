@@ -1,5 +1,7 @@
 #include "WindowUiFactories.h"
 #include "TaskWorkspace.h"
+#include "TaskEmbedding.h"
+#include "UiIcons.h"
 #include "MainWindow.h"
 #include "DialogDraftGuard.h"
 #include <QDialog>
@@ -34,9 +36,9 @@ void presentTaskDialog(QDialog* dialog) {
 }
 TaskWorkspace::TaskWorkspace(QWidget* parent):QWidget(parent) {
     setObjectName("taskWorkspace"); auto* layout=new QVBoxLayout(this);
-    WindowParts::dialogInsets(layout);  layout->setSpacing(UiTheme::InlineGap1);
-    header_=new QHBoxLayout; header_->setSpacing(8);
-    back_ = WindowParts::button("←"); back_->setObjectName("taskBack"); back_->setProperty("taskBack",true);
+    WindowParts::dialogInsets(layout);  layout->setSpacing(UiTheme::PanelGap);
+    header_=new QHBoxLayout; header_->setSpacing(UiTheme::Spacing2);
+    back_ = WindowParts::quietButton(UiIcons::icon(UiIcons::Glyph::ChevronLeft),"返回"); back_->setObjectName("taskBack"); back_->setProperty("taskBack",true);
     header_->addWidget(back_); title_=new QLabel; title_->setObjectName("taskTitle"); UiTheme::applyTextRole(title_,UiTheme::TextRole::DialogTitle); title_->setTextFormat(Qt::PlainText);
     header_->addWidget(title_,1); layout->addLayout(header_);
     tabs_=new QTabBar; tabs_->setObjectName("taskTabs"); tabs_->setExpanding(false); tabs_->setUsesScrollButtons(true); tabs_->setDrawBase(false); tabs_->setAccessibleName("当前对象的任务");
@@ -44,6 +46,10 @@ TaskWorkspace::TaskWorkspace(QWidget* parent):QWidget(parent) {
     panels_=new QStackedWidget; panels_->setObjectName("taskPanels"); layout->addWidget(panels_,1);
     connect(tabs_,&QTabBar::currentChanged,this,[this](int i) { activate(i); });
     connect(back_,&QPushButton::clicked,this,[this] {
+        if (DialogDraftGuard::hasPending(this)) { note("当前提交尚未结束，请稍后再返回。"); return; }
+        for(const auto& current:entries_)if(current.surface==panels_->currentWidget()&&current.owner) {
+            for(const auto& parent:entries_)if(parent.editor==current.owner){select(parent.task.key);return;}
+        }
         const bool profile=context_.startsWith("profile:");
         if (profile && !canReplace()) return;
         const auto back=backAction_;
@@ -66,6 +72,10 @@ TaskWorkspace::~TaskWorkspace() {
 }
 int TaskWorkspace::indexOf(const QString& key) const { for (int i=0;i<entries_.size();++i) if (entries_[i].task.key==key) return i; return -1; }
 QWidget* TaskWorkspace::editor(const QString& key) const { const int i=indexOf(key); return i<0?nullptr:entries_[i].editor.data(); }
+bool TaskWorkspace::reveal(QWidget* editor) {
+    for(const auto& entry:entries_) if(entry.editor==editor) {select(entry.task.key);return true;}
+    return false;
+}
 void TaskWorkspace::note(const QString& text) { hint_->setText(text); hint_->setVisible(!text.isEmpty()); }
 bool TaskWorkspace::canReplace() {
     if (DialogDraftGuard::hasPending(this)) { note("当前提交尚未结束，请稍后再切换对象。"); return false; }
@@ -138,17 +148,12 @@ void TaskWorkspace::mount(QWidget* editor,const QString& requestedKey,const QStr
             if (found||parent==this) break;
         }
         auto* canvas=new QWidget; auto* center=new QHBoxLayout(canvas); center->setContentsMargins(0,0,0,0);
-        editor->setProperty("embeddedTask",true); editor->setParent(canvas,Qt::Widget);
+        embedTaskEditor(editor,canvas,UiTheme::TaskContentMaxWidth);
         if (auto* dialog=qobject_cast<QDialog*>(editor)) {
-            dialog->setModal(false);
             connect(dialog,&QDialog::finished,this,[this,key] { removeEditor(key); });
         }
-        editor->setMinimumSize(0,0);
         // 编辑器可用最大宽度仍受工作区约束，但已声明的更窄上限（例如更新窗的自然宽度）
         // 必须被保留，否则嵌入后会被拉到 960 DIP。
-        if (editor->maximumWidth()>960) editor->setMaximumWidth(960);
-        editor->setSizePolicy(QSizePolicy::Ignored,QSizePolicy::Preferred);
-        if (editor->layout()) editor->layout()->setSizeConstraint(QLayout::SetNoConstraint);
         center->addWidget(editor,1);
         center->addStretch(0);
         QWidget* surface=canvas;

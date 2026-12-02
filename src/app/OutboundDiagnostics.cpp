@@ -1,3 +1,9 @@
+// CONTRACT owner=app layer=app
+// invariant: diagnostic replies belong to an explicit selected outbound and run
+// forbidden: late results changing a newer run or treating heuristics as account availability
+// lifecycle: cancellation invalidates request tokens and releases owned requests
+// tests: outbound_tests
+// spec: docs/architecture.md
 #include "OutboundDiagnostics.h"
 #include <QJsonDocument>
 #include <QDateTime>

@@ -1,4 +1,10 @@
 // CONTRACT owner=platform layer=platform
+// invariant: launcher serializes activation; only explicit GUI health confirmation ends a trial
+// forbidden: acknowledge via exit code; discard installation read/write failure; kill user processes
+// lifecycle: session lock spans supervised GUI; failed child rolls back previous with checked readback
+// tests: managed_install_tests
+// spec: docs/adr/0077-explicit-update-startup-health.md
+// CONTRACT owner=platform layer=platform
 // invariant: wait for graceful old-process exit; one launcher session per install root
 // forbidden: terminate application or service, promote while another GUI is running
 // lifecycle: launcher supervises GUI; updater waits old PID before launching stable root
@@ -32,10 +38,18 @@ int launch(const fs::path& root,const std::vector<std::wstring>& args){
   // A second launcher forwards through the already running GUI's authenticated local inbox.
   auto existing=running(root);if(!existing.empty())return spawn(existing,args,true);
   Lock session(root,L"Session",5000);existing=running(root);if(!existing.empty())return spawn(existing,args,true);
-  bool diagnostic=false;for(const auto&a:args)if(a==L"--version"||a==L"--help"||a==L"--smoke-test")diagnostic=true;
+  bool diagnostic=false;for(const auto&a:args)if(a==L"--version"||a==L"--help"||a==L"--smoke-test"||a==L"--qualification-seconds"||a.starts_with(L"--qualification-seconds="))diagnostic=true;
   std::string v;auto selected=select(root,v,diagnostic);if(!selected){MessageBoxA(nullptr,selected.error.c_str(),"Banapig",MB_OK|MB_ICONERROR);return 121;}
   auto code=spawn(root/L"versions"/v/L"Banapig.exe",args,true);
-  if(!diagnostic){Lock mutation(root);State s;if(readState(root,s)&&s.trial==v){if(code==0)s.trial.clear();else if(!s.previous.empty()){s.active=s.previous;s.previous.clear();s.trial.clear();}saveState(root,s);}}
+  if(!diagnostic){
+   Lock mutation(root);State s;auto read=readState(root,s);
+   if(!read){MessageBoxA(nullptr,read.error.c_str(),"Banapig",MB_OK|MB_ICONERROR);return 123;}
+   // Exit code zero is not a substitute for the GUI's explicit health acknowledgement.
+   if(s.trial==v&&code!=0&&!s.previous.empty()){
+    s.active=s.previous;s.previous.clear();s.trial.clear();auto saved=saveState(root,s);
+    if(!saved){MessageBoxA(nullptr,saved.error.c_str(),"Banapig",MB_OK|MB_ICONERROR);return 123;}
+   }
+  }
   return code;
  }catch(const std::exception&e){MessageBoxA(nullptr,e.what(),"Banapig",MB_OK|MB_ICONERROR);return 122;}
 }

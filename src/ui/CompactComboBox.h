@@ -1,5 +1,6 @@
 #pragma once
 #include "UiTheme.h"
+#include "UiIcons.h"
 #include <QComboBox>
 #include <QEvent>
 #include <QAbstractItemView>
@@ -32,7 +33,7 @@ protected:
         QPainter painter(this); painter.setRenderHint(QPainter::Antialiasing);
         painter.setPen(QPen(isEnabled()?QColor(UiTheme::Secondary):QColor(UiTheme::Disabled),UiTheme::IconStroke,Qt::SolidLine,Qt::RoundCap,Qt::RoundJoin));
         const qreal x=width()-12,y=height()/2.0;
-        painter.drawLine(QPointF(x-3,y-1),QPointF(x,y+2)); painter.drawLine(QPointF(x,y+2),QPointF(x+3,y-1));
+        UiIcons::paint(painter,UiIcons::Glyph::ChevronDown,QRectF(x-6,y-6,12,12),QColor(isEnabled()?UiTheme::Secondary:UiTheme::Disabled),UiTheme::IconStroke);
     }
 };
 }

@@ -1,3 +1,6 @@
+#include "app/StartupHealth.h"
+#include <QThread>
+#include <atomic>
 #include "app/AppUpdateSource.h"
 #include <QCryptographicHash>
 #include <QFile>
@@ -28,6 +31,18 @@ public:
 class AppUpdateTests final:public QObject {
     Q_OBJECT
 private slots:
+    void startupHealthKeepsFailureAndReceiverLifetime() {
+        std::atomic<int> calls{0}; std::atomic_bool worker{false};
+        const auto* ownerThread=QThread::currentThread();
+        StartupHealth health(nullptr,[&] { ++calls; worker=QThread::currentThread()!=ownerThread; return Result::fail("injected confirmation refusal"); });
+        bool completed=false; Result result;
+        health.schedule([&](Result value) { result=std::move(value); completed=true; },0);
+        QVERIFY(!completed); QTRY_VERIFY(completed); QVERIFY(worker.load()); QVERIFY(!result.ok);
+        QCOMPARE(result.error,QString("injected confirmation refusal")); QCOMPARE(calls.load(),1);
+        auto* abandoned=new StartupHealth(nullptr,[&] { ++calls; return Result{}; });
+        abandoned->schedule([](Result) { QFAIL("destroyed startup receiver must not complete"); },20);
+        delete abandoned; QTest::qWait(40); QCOMPARE(calls.load(),1);
+    }
     void managedAssetIsSeparateAndExact() {
         auto r=release("archive"); auto a=r.value("assets").toArray()[0].toObject();
         a["name"]=a.value("name").toString().replace("portable.zip","update.zip");

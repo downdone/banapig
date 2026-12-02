@@ -28,11 +28,11 @@ public:
     virtual Result secureDirectory(const QString& path) = 0;
     virtual Result attachChild(qint64 pid) = 0;
     virtual Result ownsTcpPort(qint64 pid, int port) = 0;
-    virtual Result tunServiceInfo(bool start = false) { Q_UNUSED(start); return Result::fail("此平台不支持 TUN 服务"); }
-    virtual Result manageTunService(bool install, const QString& helper) { Q_UNUSED(install); Q_UNUSED(helper); return Result::fail("此平台不支持 TUN 服务"); }
-    virtual Result repairTunService(const QString& helper) { Q_UNUSED(helper); return Result::fail("此平台不支持 TUN 服务修复"); }
+    virtual Result tunServiceInfo(bool start = false) { Q_UNUSED(start); return Result::fail("此平台不支持网络权限服务"); }
+    virtual Result manageTunService(bool install, const QString& helper) { Q_UNUSED(install); Q_UNUSED(helper); return Result::fail("此平台不支持网络权限服务"); }
+    virtual Result repairTunService(const QString& helper) { Q_UNUSED(helper); return Result::fail("此平台不支持网络权限服务修复"); }
     virtual Result networkInterfaces() { return Result::fail("此平台不支持网络接口观察"); }
-    virtual Result verifyTunServer(qintptr handle) { Q_UNUSED(handle); return Result::fail("此平台不支持 TUN 服务身份核验"); }
+    virtual Result verifyTunServer(qintptr handle) { Q_UNUSED(handle); return Result::fail("此平台不支持网络权限服务身份核验"); }
     virtual TunPipeOpen openTunPipe(const QString& name) { Q_UNUSED(name); return {}; }
 };
 std::shared_ptr<PlatformServices> createPlatformServices();

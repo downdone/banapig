@@ -1,11 +1,15 @@
+// CONTRACT owner=main
+// invariant: ordinary startup never enables isolated qualification or bypasses single-instance activation
+// forbidden: writing user OS state from smoke or measurement startup
+// lifecycle: QApplication owns composition; exit waits for Controller cleanup
+// tests: gui_smoke, protocol_tests
+// spec: docs/architecture.md
 #include "app/AppController.h"
 // 构造 AppController 需要这些参数类型的完整定义（默认实参的空 unique_ptr 也要可析构）。
 #include "platform/GlobalHotkeys.h"
 #include "profile/SubscriptionDownloader.h"
 #include "profile/WebDavClient.h"
-#include "app/Async.h"
-#include "app/ManagedAppUpdate.h"
-#include "storage/Storage.h"
+#include "common/AtomicFile.h"
 #include "ui/MainWindow.h"
 #include "ui/SmokeRunner.h"
 #include "ui/TrayController.h"
@@ -14,7 +18,7 @@
 #include "ui/UiTheme.h"
 #include "app/ProtocolInbox.h"
 #include "ui/ProtocolImportQueue.h"
-#include "diagnostics/QualificationRun.h"
+#include "qualification/QualificationRun.h"
 #include <QApplication>
 #include <QFont>
 #include <QCommandLineParser>
@@ -78,7 +82,6 @@ int main(int argc, char** argv) {
     banapig::AppController controller(root, smoke, nullptr, qualification ? banapig::createMeasurementPlatform() : nullptr);
     if (!importLink.isEmpty()) controller.suppressAutomaticStartup();
     QObject::connect(&controller,&banapig::AppController::stateChanged,&app,[&controller] { banapig::UiTheme::setPreferences(controller.settings().appearance,controller.settings().textScale); });
-    QObject::connect(&controller,&banapig::AppController::initialized,&app,[&app,smoke,qualification] { if (!smoke && !qualification) QTimer::singleShot(2000,&app,[&app] { banapig::runTask(&app,[] { return banapig::ManagedAppUpdate::confirmStart(); },[](banapig::Result) {}); }); });
     banapig::TrayController tray(&controller);
     banapig::GuiHost gui(&controller, !smoke && tray.available());
     QObject::connect(&protocolInbox,&banapig::ProtocolInbox::activated,&gui,[&gui] { gui.show(); });
@@ -111,7 +114,7 @@ int main(int argc, char** argv) {
             QTimer::singleShot(250,&app,[runner] { runner->start(); });
         }
     });
-    controller.initialize(); const int result = app.exec();
+    controller.initialize(!smoke && !qualification); const int result = app.exec();
     gui.dispose();
     QThreadPool::globalInstance()->waitForDone();
     if (smoke && !smokeUiOk) return 6;

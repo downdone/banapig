@@ -31,10 +31,11 @@ public:
         chevron_->setAttribute(Qt::WA_TransparentForMouseEvents); layout->addWidget(chevron_);
         connect(UiTheme::notifier(),&UiTheme::AppearanceNotifier::changed,this,[this,glyph] {
             icon_->setPixmap(UiIcons::tile(glyph).pixmap(design::ShadowrocketStyle::icons.large,design::ShadowrocketStyle::icons.large));
-            chevron_->setPixmap(UiIcons::icon(UiIcons::Glyph::ChevronRight,UiTheme::Secondary).pixmap(design::ShadowrocketStyle::icons.small,design::ShadowrocketStyle::icons.small));
+            setChevron(arrow_);
         });
     }
     QPoint trailingMenuAnchor() const { return mapToGlobal(QPoint(chevron_->geometry().right()+1,height())); }
+    void setChevron(UiIcons::Glyph glyph) { arrow_=glyph;chevron_->setPixmap(UiIcons::icon(glyph,UiTheme::Secondary).pixmap(design::ShadowrocketStyle::icons.small,design::ShadowrocketStyle::icons.small)); }
     void setTitle(const QString& title) { title_->setText(title); setAccessibleName(title); }
     void setValue(const QString& value) { value_->setText(value); setAccessibleDescription(value); }
     void setSubtitle(const QString& text) { subtitle_->setText(text); subtitle_->setVisible(!text.isEmpty()); updateGeometry(); }
@@ -59,6 +60,7 @@ protected:
         return result;
     }
 private:
+    UiIcons::Glyph arrow_=UiIcons::Glyph::ChevronRight;
     QLabel *icon_,*chevron_;
     ElidedLabel *title_,*subtitle_,*value_;
 };
@@ -73,7 +75,7 @@ inline ActionRow* row(QVBoxLayout* rows,const QString& name,const QString& title
     auto* result=new ActionRow(title,glyph,value,subtitle); result->setObjectName(name); result->setProperty("firstRow",rows->count()==0); result->setProperty("lastRow",true); rows->addWidget(result); return result;
 }
 inline QPushButton* back(QVBoxLayout* page,const QString& name,const QString& text) {
-    auto* button=new QPushButton(QStringLiteral("‹ ")+text); button->setObjectName(name); button->setProperty("backLink",true);
+    auto* button=new QPushButton(text);button->setIcon(UiIcons::icon(UiIcons::Glyph::ChevronLeft)); button->setObjectName(name); button->setProperty("backLink",true);
     page->addWidget(button,0,Qt::AlignLeft); return button;
 }
 }

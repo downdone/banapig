@@ -1,6 +1,12 @@
+// CONTRACT owner=profile layer=profile
+// invariant: retention removes only verified owned snapshot pairs
+// forbidden: deleting unknown files or recording successful scheduling after failed archive commit
+// lifecycle: worker archive succeeds before plan timing advances
+// tests: backup_tests
+// spec: docs/architecture.md
 #include "LocalBackup.h"
 #include "domain/Validation.h"
-#include "storage/Storage.h"
+#include "common/AtomicFile.h"
 #include <QCryptographicHash>
 #include <QDir>
 #include <QFile>

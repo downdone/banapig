@@ -3,7 +3,7 @@
 > 三轮复核后的定稿。v1 凭空造采集层；v2 阈值错 10 倍、字段凭空假设；v3 仍有 4 个场景结构上不可执行。
 > **v4 的取舍**：凡在当前代码与 Qt 6.10.2 下**无法自动测量**的，一律移出自动门禁，改为"人工证据 + 明确声明"，不再设计跑不通的指标。
 
-依据（逐行可核对）：`scripts/release_gate.py`、`scripts/qualification_summary.py`、`src/main.cpp`、`src/diagnostics/QualificationRun.*`、`src/platform/windows/ProcessMetrics.cpp`、`src/platform/windows/ProxyCoordinator.cpp`、`src/platform/windows/TunNative.cpp`。
+依据（逐行可核对）：`scripts/release_gate.py`、`scripts/qualification_summary.py`、`src/main.cpp`、`src/qualification/QualificationRun.*`、`src/platform/windows/ProcessMetrics.cpp`、`src/platform/ProxyCoordinator.cpp`、`src/platform/windows/TunNative.cpp`。
 
 ## 事实核对表
 
@@ -12,8 +12,8 @@
 
 | 断言 | 核对 | 期望 |
 |---|---|---|
-| 资格模式禁止写系统代理 | line:src/diagnostics/QualificationRun.cpp:27 | writeProxy |
-| 资格模式看门狗 45 秒 | line:src/diagnostics/QualificationRun.cpp:58 | 45000 |
+| 资格模式禁止写系统代理 | grep:src/qualification:Result writeProxy.*Result::fail | 1 |
+| 资格模式看门狗 45 秒 | grep:src/qualification:watchdog_\.start\(45000\) | 1 |
 | 默认平台不支持 TUN 服务 | line:src/platform/PlatformServices.h:31 | tunServiceInfo |
 | processMetrics 用 QUERY_INFORMATION 取句柄 | line:src/platform/windows/ProcessMetrics.cpp:15 | PROCESS_QUERY_INFORMATION |
 | 托盘交互阈值 ≤ 100 ms | line:scripts/release_gate.py:224 | > 100 |
@@ -25,8 +25,8 @@
 | 增长判据含"首末四分位差 ≤8 MiB" | line:scripts/qualification_summary.py:79 | last_vs_first_quarter_mib |
 | 源码中没有 frameSwapped 信号 | grep:src:frameSwapped | 0 |
 | 源码中没有显式 timeBeginPeriod | grep:src:timeBeginPeriod | 0 |
-| 现有 CLI 是 --qualification-seconds | line:src/main.cpp:63 | qualification-seconds |
-| 资格运行要求 data-dir 与报告路径 | line:src/main.cpp:70 | qualification-report |
+| 现有 CLI 是 --qualification-seconds | grep:src:parser.addOption.*qualification-seconds | 1 |
+| 资格运行要求 data-dir 与报告路径 | grep:src:if \(qualification.*parser.isSet\("data-dir"\).*parser.isSet\("qualification-report"\) | 1 |
 
 ## 一、能力边界（先说做不到什么）
 

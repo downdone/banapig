@@ -1,5 +1,5 @@
 #include "app/AppController.h"
-#include "diagnostics/ProcessMetrics.h"
+#include "platform/ProcessMetrics.h"
 #include "platform/GlobalHotkeys.h"
 #include "profile/SubscriptionDownloader.h"
 #include "profile/WebDavClient.h"

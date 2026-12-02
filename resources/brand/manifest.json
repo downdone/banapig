@@ -1,0 +1,19 @@
+{
+  "schema": 1,
+  "master": "scripts/banapig_brand_art.py",
+  "master_sha256": "0b5150c0cfd54d94d16943ffab2865bfecc82c468e96c449e8123331bb25fb5a",
+  "files": {
+    "banapig-icon-16.png": "695ba495393b15b727f8db182058862d3bbe15bc4dcdd3ff226e8efe181233f5",
+    "banapig-icon-20.png": "a7d2481c2db958d61f1b281e6a921e3edae74b00c3492fa2dc03001ee5def4c7",
+    "banapig-icon-24.png": "454e4c07e9c7af2b666e2d7ac7be2a4d733fb497a95e56556ce778966b8b9f24",
+    "banapig-icon-32.png": "35a040c5113aae3009b5e05e61303f90a04a80ddb2f130469a66121891232a6b",
+    "banapig-icon-48.png": "c6d21a0ac56b008cb9bf145ac276925cc8834d729c02075e617a9d62c8172e79",
+    "banapig-icon-64.png": "3392d0f5299563ef2be22fd3666d54adc6dee0a8322c06da91e85793be3e41a4",
+    "banapig-icon-128.png": "d9e31b7ba828d3c833123680e2ca3cf6f1268a57ceca4712b39184a830f34849",
+    "banapig-icon-256.png": "32dfccc9cdb0e214c551e673772bafc0f41c29b1ae5338cf38337ba59058d1bd",
+    "banapig-symbol.png": "68fab3d02193084aa013202f22e9639936dea719134774627c6b6ff2559c2a05",
+    "banapig-wordmark-dark.png": "abdc7f0aacec1666994c65a4dd1bf787a5eefecb6220c60034faa701cb52cb27",
+    "banapig-wordmark-white.png": "ccc598506070dcb0f4ec83df3a1c24daa20c9dfe9408576ad1151e87bc584015",
+    "banapig-app-icon.ico": "2f348ae41e2ab4e4d867bb4bd82dcd7d46868c452fcd6a0844be4c685b0d8c87"
+  }
+}

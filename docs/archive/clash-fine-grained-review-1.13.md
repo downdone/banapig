@@ -158,7 +158,7 @@ Banapig 已补齐上一轮 G01–G22 的主要实现，也新增了 TUN 服务�
 [M07]: ../../src/ui/MainWindow.cpp
 [M08]: ../../src/app/ProfileMaintenance.cpp
 [M09]: ../../src/app/AppController.cpp
-[M10]: ../../src/profile/ConfigBuilder.cpp
+[M10]: ../../src/domain/ConfigBuilder.cpp
 [M11]: ../../src/ui/MainWindow.cpp
 [M12]: ../../src/ui/NodePresentation.cpp
 [M13]: ../../src/ui/MainWindow.cpp

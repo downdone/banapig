@@ -1,3 +1,9 @@
+// CONTRACT owner=ui layer=ui
+// invariant: restore applies only the explicit validated preview and selected import scope
+// forbidden: writing archives directly or exporting credentials through feedback
+// lifecycle: draft guard retains input; Controller owns asynchronous backup and restore
+// tests: backup_tests, remote_backup_tests
+// spec: docs/architecture.md
 #include "WindowUiFactories.h"
 #include "app/AppController.h"
 #include "DialogDraftGuard.h"

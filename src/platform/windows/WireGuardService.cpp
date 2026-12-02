@@ -1,3 +1,9 @@
+// CONTRACT owner=platform layer=platform
+// invariant: managed tunnel routes and DNS are journaled and owned before system writes
+// forbidden: changing unmanaged interfaces or clearing failed recovery intent
+// lifecycle: authenticated lease tracks startup, readback and verified restoration
+// tests: wireguard_profile_tests, service_tests
+// spec: docs/architecture.md
 #include "platform/HelperIdentity.h"
 #include <winsock2.h>
 #include <ws2tcpip.h>
@@ -5,8 +11,8 @@
 #include <iphlpapi.h>
 #include <netioapi.h>
 #include "WireGuardService.h"
-#include "profile/WireGuardConfig.h"
-#include "storage/Storage.h"
+#include "domain/WireGuardConfig.h"
+#include "common/AtomicFile.h"
 #include "wireguard_hash.h"
 #include <QCryptographicHash>
 #include <QDir>
@@ -455,8 +461,9 @@ Result parsePlan(QByteArray& payload, Plan& plan) {
     for (const auto& route:plan.routes)
         if (std::none_of(plan.addresses.begin(),plan.addresses.end(),[&](const auto& ip) { return ip.protocol()==route.address.protocol(); }))
             return Result::fail("WireGuard 受管网段缺少对应地址族的接口地址");
+    const auto dnsPolicy=checkWireGuardSplitDns(config);if(!dnsPolicy.ok)return dnsPolicy;
     for (const auto& ip:config.dns) {
-        if (!safeIP(ip)||!covers(plan.routes,ip)) return Result::fail("WireGuard 接口 DNS 须在受管网段内");
+        if (!safeIP(ip)) return Result::fail("WireGuard 接口 DNS 地址不可用");
         if (!plan.dns.contains(ip)) plan.dns.append(ip);
     }
     if (config.mtu && config.mtu<1280 &&

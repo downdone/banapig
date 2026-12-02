@@ -78,6 +78,8 @@ inline constexpr int StatusDetailsInset = design::ShadowrocketStyle::geometry.st
 // 860 = 侧栏 + 抽屉仍放得下内容的最小宿主宽度（更低即整页显示）；22/30 = 滚动区到
 // 底部动作区、动作区到宿主底边的间距（既有视觉值，不落 4 网格，故单独具名）。
 inline constexpr int DrawerContentMaxWidth = 540;
+inline constexpr int TaskContentMaxWidth = 960;
+inline constexpr int TaskFormMaxWidth = 720;
 inline constexpr int DrawerLabelMinWidth = 110;
 inline constexpr int DrawerStackBreakpoint = 860;
 inline constexpr int DrawerActionsGap = 22;

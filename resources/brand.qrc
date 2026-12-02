@@ -1,7 +1,15 @@
 <RCC><qresource prefix="/brand">
-<file alias="banapig-app-icon.ico">../docs/design/banapig-assets/banapig-app-icon.ico</file>
-<file alias="banapig-app-icon.png">../docs/design/banapig-assets/banapig-icon-256.png</file>
-<file alias="banapig-symbol.png">../docs/design/banapig-assets/banapig-symbol.png</file>
-<file alias="banapig-wordmark-dark.png">../docs/design/banapig-assets/banapig-wordmark-dark.png</file>
-<file alias="banapig-wordmark-white.png">../docs/design/banapig-assets/banapig-wordmark-white.png</file>
+<file alias="banapig-app-icon.ico">brand/banapig-app-icon.ico</file>
+<file alias="banapig-app-icon.png">brand/banapig-icon-256.png</file>
+<file alias="banapig-symbol.png">brand/banapig-symbol.png</file>
+<file alias="banapig-wordmark-dark.png">brand/banapig-wordmark-dark.png</file>
+<file alias="banapig-wordmark-white.png">brand/banapig-wordmark-white.png</file>
+<file alias="banapig-icon-16.png">brand/banapig-icon-16.png</file>
+<file alias="banapig-icon-20.png">brand/banapig-icon-20.png</file>
+<file alias="banapig-icon-24.png">brand/banapig-icon-24.png</file>
+<file alias="banapig-icon-32.png">brand/banapig-icon-32.png</file>
+<file alias="banapig-icon-48.png">brand/banapig-icon-48.png</file>
+<file alias="banapig-icon-64.png">brand/banapig-icon-64.png</file>
+<file alias="banapig-icon-128.png">brand/banapig-icon-128.png</file>
+<file alias="banapig-icon-256.png">brand/banapig-icon-256.png</file>
 </qresource></RCC>

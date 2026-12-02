@@ -1,3 +1,9 @@
+// CONTRACT owner=ui layer=ui
+// invariant: credential-bearing node text is a bounded explicit import draft
+// forbidden: logging links or changing running nodes while previewing
+// lifecycle: parent owns text and preview callbacks; Controller owns publication
+// tests: node_links_tests, workspace_profiles_ui
+// spec: docs/architecture.md
 #include <QAbstractItemView>
 #include "WindowUiFactories.h"
 #include "app/AppController.h"

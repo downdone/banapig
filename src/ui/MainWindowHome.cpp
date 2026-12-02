@@ -294,9 +294,8 @@ QWidget* MainWindow::homePage() {
     layout->addWidget(homeNodeHost_,1);
     startupProbeMark("home_node_host");
     connect(nodeSection_->findChild<QAction*>("systemTakeoverInMenu"),&QAction::triggered,this,toggleTakeover);
-    auto* empty=new QWidget; empty->setObjectName("prototypeHomeEmpty"); empty->setMaximumHeight(130); auto* emptyLayout=new QVBoxLayout(empty); emptyLayout->setContentsMargins(UiTheme::Spacing4,UiTheme::Spacing4,UiTheme::Spacing4,UiTheme::Spacing4);
+    auto* empty=new QWidget; empty->setObjectName("prototypeHomeEmpty");  auto* emptyLayout=new QVBoxLayout(empty); emptyLayout->setContentsMargins(UiTheme::Spacing4,UiTheme::Spacing5,UiTheme::Spacing4,UiTheme::Spacing5); emptyLayout->setSpacing(UiTheme::Spacing2);
     auto* emptyTitle=new QLabel; emptyTitle->setObjectName("homeSetupTitle"); emptyTitle->setAlignment(Qt::AlignCenter); emptyLayout->addWidget(emptyTitle);
-    auto* emptyText=new QLabel; emptyText->setObjectName("homeSetupHint"); emptyText->setAlignment(Qt::AlignCenter); emptyText->setWordWrap(true); emptyText->setProperty("secondary",true); emptyLayout->addWidget(emptyText);
     auto* import = WindowParts::button(QString(), WindowParts::ButtonTier::Primary); import->setObjectName("homeSetupAction"); emptyLayout->addWidget(import,0,Qt::AlignHCenter);
     connect(import,&QPushButton::clicked,this,&MainWindow::openProfileSetup);
     layout->addWidget(empty);
@@ -347,7 +346,6 @@ void MainWindow::updateHome() {
         const bool noProfiles=controller_->profiles().isEmpty();
         const auto copy=profileSetupCopy(!noProfiles);
         empty->findChild<QLabel*>("homeSetupTitle")->setText(copy.title);
-        empty->findChild<QLabel*>("homeSetupHint")->setText(noProfiles?"导入订阅链接或本地配置文件即可开始。":"在配置卡片上点「使用」，然后回到首页开启代理。");
         auto* action=empty->findChild<QPushButton*>("homeSetupAction");
         action->setText(copy.action);
         action->setEnabled(!current.busy && !current.exiting && (!noProfiles || !current.readOnly));

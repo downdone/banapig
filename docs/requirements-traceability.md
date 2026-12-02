@@ -22,7 +22,7 @@
 | F-SETTING-01 | WindowsServices.autoStart/readAutoStart / updateSettings | 读取冲突保护、自启实际观测与索引失败独立；登录写入待受控实机 |
 | F-SETTING-02 | initialize/startCore / desiredProxy/restoreProxy | 首次无 Profile 不接管、完整所有权模拟恢复；真实 OS 恢复待受控实机 |
 | F-SETTING-03 | updateSettings / prepareExisting/transact | 端口、日志等级校验与真实失败回滚；未保存草稿不被后台更新覆盖 |
-| F-SETTING-04 | settingsPage / 目录入口 | 版本/Qt/内核信息与目录入口；当前八页冒烟 |
+| F-SETTING-04 | settingsPage / 目录入口 | 版本/内核信息与目录直接入口；实际冒烟以SmokeRunner登记单元和运行报告为准 |
 | F-DESKTOP-01 | GuiHost / TrayController / requestExit | 轻量释放/快速重开/无托盘退出、真实通道保持、13 种实际状态映射、恢复失败可重试 |
 | F-STATE-01 | ProfileStore / ProxyCoordinator / QLockFile | DPAPI/原子替换、类型/大小损坏拒绝、日志先写后改/冲突保留、只读仍可诊断 |
 
@@ -35,7 +35,7 @@ macOS 适配与国际化扩展不与本次 Windows 交付捆绑；平台返回 U
 
 U40 提案把用户任务编号为 `F01`–`F35`（见 [U40 功能清单](design/u40-feature-inventory.md)）。它们与上表共用同一编号空间，**35 条全部**登记为 `F-U40-01`–`F-U40-35`，第二列是清单原编号。每条任务只命名一个主容器，映射见下节。
 
-其中 `F14`（拨号链）、`F32`（快捷键）、`F33`（外观）最初因缺少容器标识而暂缓，已核对代码后补齐：拨号链是配置详情的真实任务页（`openProfileTask(id,"chain")` → `ProxyChainDialog`），快捷键由设置目录的「配置…」打开独立对话框，外观在设置目录行内编辑。据此在 [ContainerIds.h](../src/ui/ContainerIds.h) 新增 `profile:chain` 与 `settings:hotkeys`，`F33` 落到设置视图本身。
+其中 `F14`（拨号链）、`F32`（快捷键）、`F33`（外观）最初因缺少容器标识而暂缓，已核对代码后补齐：拨号链是配置详情的真实任务页（`openProfileTask(id,"chain")` → `ProxyChainDialog`），快捷键在设置根页的独立分区平铺，复用唯一编辑器，外观在设置目录行内编辑。据此在 [ContainerIds.h](../src/ui/ContainerIds.h) 新增 `profile:chain` 与 `settings:hotkeys`，`F33` 落到设置视图本身。
 
 | 功能 ID | U40 编号 | 用户任务 |
 |---|---|---|
@@ -114,7 +114,7 @@ U40 提案把用户任务编号为 `F01`–`F35`（见 [U40 功能清单](design
 | F-U40-10 | `profile:versions` | — |
 | F-U40-11 | `profile:nodes` | — |
 | F-U40-12 | `profile:rules` | — |
-| F-U40-13 | `profile:dns` | — |
+| F-U40-13 | `profile:dns` | `settings:dns` |
 | F-U40-14 | `profile:chain` | — |
 | F-U40-15 | `profile:providers` | — |
 | F-U40-16 | `profile:compatibility` | — |
@@ -131,7 +131,7 @@ U40 提案把用户任务编号为 `F01`–`F35`（见 [U40 功能清单](design
 | F-U40-27 | `settings:tools` | — |
 | F-U40-28 | `settings:about` | — |
 | F-U40-29 | `settings:network` | — |
-| F-U40-30 | `settings:tun` | — |
+| F-U40-30 | `settings:tun` | `settings:network-service` |
 | F-U40-31 | `settings:startup` | — |
 | F-U40-32 | `settings:hotkeys` | — |
 | F-U40-33 | `view:settings` | — |

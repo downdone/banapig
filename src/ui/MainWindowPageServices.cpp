@@ -24,7 +24,6 @@ void MainWindow::refreshRules() { controller_->refreshRules(); }
 void MainWindow::startHomeTimer(int intervalMs) { refreshTimer_.start(intervalMs); }
 void MainWindow::stopHomeTimer() { refreshTimer_.stop(); }
 
-bool MainWindow::rulesDraftDirty() const { return rulesDirty_; }
 int MainWindow::rulesTabIndex() const { return rulesTabs_ ? rulesTabs_->currentIndex() : -1; }
 
 QString MainWindow::selectedGroup() const { return selectedGroup_; }

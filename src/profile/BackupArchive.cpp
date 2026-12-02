@@ -1,8 +1,14 @@
+// CONTRACT owner=profile layer=profile
+// invariant: restore verifies authenticated archive contents and bounded schema before commit
+// forbidden: including plaintext secrets in export or applying an unchecked archive
+// lifecycle: staged restore preserves the prior store until its transaction commits
+// tests: backup_tests, remote_backup_tests
+// spec: docs/architecture.md
 #include "BackupArchive.h"
 #include "domain/Validation.h"
-#include "ProviderEdits.h"
+#include "domain/ProviderEdits.h"
 #include "platform/PortableCrypto.h"
-#include "storage/Storage.h"
+#include "common/AtomicFile.h"
 #include <QCryptographicHash>
 #include <QDateTime>
 #include <QDir>

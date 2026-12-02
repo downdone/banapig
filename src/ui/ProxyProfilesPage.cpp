@@ -1,4 +1,11 @@
+// CONTRACT owner=ui layer=ui
+// invariant: configuration cards retain object identity across reorder and refresh
+// forbidden: automatic activation on selection or exposing source tokens on cards
+// lifecycle: page observes Controller collections and emits explicit object commands
+// tests: subscription_cards_ui, profile_navigation_ui
+// spec: docs/architecture.md
 #include "ProxyProfilesPage.h"
+#include "TaskEmbedding.h"
 
 #include "ElidedLabel.h"
 #include "ImportSource.h"
@@ -9,6 +16,7 @@
 #include "WindowUiFactories.h"
 #include "app/AppController.h"
 #include <QDir>
+#include <QDialog>
 #include <QFileDialog>
 #include <QFileInfo>
 #include <QHBoxLayout>
@@ -98,15 +106,14 @@ ProxyProfilesPage::ProxyProfilesPage(AppController* controller, QWidget* parent)
     submit_->setObjectName("proxyProfileQuickSubmit");
     submit_->setAccessibleName(QStringLiteral("导入订阅或 YAML"));
     quickRow->addWidget(submit_);
-    // 高级新增（P2.4 从影子配置页迁移）：唯一入口在本页，对话框内可显式选 WireGuard，
-    // 隧道侧只保留 .conf/粘贴，不重复这个入口。
+    // 来源和下载选项在本页展开；隧道配置由其自己的工作区拥有。
     advanced_ = WindowParts::button(QStringLiteral("高级"));
     advanced_->setObjectName("importSubscription");
     advanced_->setAccessibleName(QStringLiteral("高级新增配置"));
-    advanced_->setAccessibleDescription(QStringLiteral("打开高级新增，可手动选择订阅、YAML 或 WireGuard"));
+    advanced_->setAccessibleDescription(QStringLiteral("在当前导入区域展开订阅、YAML 或节点链接选项"));
     advanced_->setLayoutDirection(Qt::RightToLeft);
     advanced_->setIconSize(QSize(design::ShadowrocketStyle::icons.small,design::ShadowrocketStyle::icons.small));
-    advanced_->setIcon(UiIcons::icon(UiIcons::Glyph::ChevronRight,UiTheme::Secondary));
+    advanced_->setIcon(UiIcons::icon(UiIcons::Glyph::ChevronDown,UiTheme::Secondary));
     quickRow->addWidget(advanced_);
     layout->addWidget(quick);
 
@@ -279,15 +286,38 @@ void ProxyProfilesPage::syncAvailability() {
     syncBatchActions();
 }
 
-void ProxyProfilesPage::setFeedback(const QString& text, const QString& tone) {
+void ProxyProfilesPage::setFeedback(const QString& text, const QString& tone, const QString& details) {
     hint_->setText(text);
-    hint_->setToolTip(text);
+    hint_->setToolTip(details.isEmpty()?text:details);
     if (hint_->property("tone").toString()!=tone) {
         hint_->setProperty("tone",tone);
         hint_->style()->unpolish(hint_);
         hint_->style()->polish(hint_);
     }
     hint_->setVisible(!text.isEmpty());
+}
+
+void ProxyProfilesPage::showInlineImport(QDialog* editor) {
+    if (!editor) return;
+    auto* quick=findChild<QWidget*>("proxyProfileQuickImport");
+    embedTaskEditor(editor,this);
+    editor->setMaximumWidth(QWIDGETSIZE_MAX);
+    editor->setSizePolicy(QSizePolicy::Preferred,QSizePolicy::Preferred);
+    if (editor->layout()) {
+        editor->layout()->setContentsMargins(0,0,0,0);
+    }
+    static_cast<QVBoxLayout*>(layout())->insertWidget(1,editor);
+    if (quick) quick->hide();
+    cards_->setMinimumHeight(qMax(UiTheme::MinimumTarget,cards_->view()->sizeHintForRow(0))+UiTheme::Spacing3);
+    connect(editor,&QDialog::finished,this,[this,editor,quick] {
+        editor->hide();
+        layout()->removeWidget(editor);
+        cards_->setMinimumHeight(0);
+        if (quick) quick->show();
+        focusImport();
+    });
+    editor->show();
+    editor->setFocus(Qt::OtherFocusReason);
 }
 
 void ProxyProfilesPage::focusImport() {

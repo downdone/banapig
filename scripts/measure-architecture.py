@@ -17,6 +17,7 @@ import argparse
 import json
 import re
 import sys
+import tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -31,11 +32,12 @@ INCLUDE = re.compile(r'^\s*#\s*include\s*"([^"]+)"', re.MULTILINE)
 LARGE_FILE_LINES = 600
 
 # --check 的基线。由首次运行结果填入；任何改动必须附验证报告中的前后两次输出。
-# 基线绑定工作树快照（2026-11-24，未提交状态）；提交后需在目标提交上重算并更新。
+# 普通规模结算为成熟度整改工作树（2026-12-02）；冻结提交身份由验证报告绑定。
+# 债务上限保留原值；规模变化及前后输出见M13验证记录。
 BASELINE: dict[str, int] = {
-    "source_files": 401,
-    "source_lines": 34833,
-    "controller_header_lines": 504,
+    "source_files": 449,
+    "source_lines": 37036,
+    "controller_header_lines": 506,
     "controller_public_prototypes": 123,
     "controller_public_inline": 4,
     "controller_signals": 22,
@@ -43,25 +45,25 @@ BASELINE: dict[str, int] = {
     "controller_private_inline": 3,
     "controller_pending_members": 16,
     "controller_generation_members": 9,
-    "qjsonobject_rows": 440,
+    "qjsonobject_rows": 438,
     "qjsonobject_files": 143,
-    "qjsonobject_occurrences": 476,
-    "cross_module_edges": 356,
-    "layer_violations": 20,
-    "controller_header_dependents": 50,
-    "ctest_cases": 125,
-    "executables": 54,
-    "test_executables": 47,
+    "qjsonobject_occurrences": 474,
+    "cross_module_edges": 389,
+    "layer_violations": 0,
+    "controller_header_dependents": 54,
+    "ctest_cases": 129,
+    "executables": 55,
+    "test_executables": 48,
     "tests_linking_ui": 29,
-    "qobject_headers_without_impl": 0,
-    "files_over_600_lines": 2,
     "lease_pending_calls": 2,
     "controller_header_closure": 34,
     "controller_direct_includes": 21,
-    "error_codes_unwired": 6,
+    "error_codes_unwired": 0,
     "error_codes_unregistered": 0,
-    "ui_lower_includes": 14,
+    "ui_lower_includes": 10,
     "ui_storage_includes": 0,
+    "qobject_headers_without_impl": 0,
+    "files_over_600_lines": 2
 }
 
 
@@ -166,14 +168,7 @@ def direct_project_includes(header: str) -> int:
 
 # 已登记但当前没有任何生产者的码值。按原则 6 作为债务登记：接线后必须从本表删除，
 # 否则检查失败（防止"登记了就算做了"）。
-EXPECTED_UNWIRED_CODES = {
-    "DOWNLOAD_FAILED",
-    "BUSY",
-    "PORT_CONFLICT",
-    "READ_ONLY",
-    "CLEANUP_REQUIRED",
-    "VERSION_CONFLICT",
-}
+EXPECTED_UNWIRED_CODES: set[str] = set()
 
 
 def error_wiring(files: list[Path]) -> list[str]:
@@ -202,11 +197,14 @@ def unregistered_producer_codes() -> list[str]:
     registry = SRC / "domain" / "ErrorCategory.cpp"
     known = set(re.findall(r'\{"([A-Z0-9_]+)",\s*ErrorCategory::', registry.read_text(encoding="utf-8")))
     patterns = {
-        SRC / "profile" / "ConfigBuilder.cpp": r'reject\(\s*"([A-Z0-9_]+)"',
-        SRC / "profile" / "RuleDraft.cpp": r'bad\([^,]+,[^,]+,\s*"([A-Z0-9_]+)"',
+        SRC / "domain" / "ConfigBuilder.cpp": r'reject\(\s*"([A-Z0-9_]+)"',
+        SRC / "domain" / "RuleDraft.cpp": r'bad\([^,]+,[^,]+,\s*"([A-Z0-9_]+)"',
         SRC / "profile" / "NodeLinks.cpp": r'"code"\s*,\s*"([A-Z0-9_]+)"',
     }
     missing = set()
+    for source in source_files():
+        for code in re.findall(r'runtimeFailure\(\s*"([A-Z0-9_]+)"', source.read_text(encoding="utf-8")):
+            if code not in known: missing.add(code)
     for path, pattern in patterns.items():
         if not path.is_file():
             continue
@@ -238,7 +236,7 @@ def ui_lower_includes() -> tuple[int, int]:
             top = target.split("/", 1)[0]
             if top in lower:
                 headers.add(target)
-            if target == "storage/Storage.h":
+            if target in {"storage/Storage.h", "common/AtomicFile.h"}:
                 storage_files += 1
     return len(headers), storage_files
 
@@ -385,6 +383,19 @@ def self_test() -> int:
     if not compare(sample, {"a": 1}):
         print("self-test: 键集合缺失未被发现", file=sys.stderr)
         return 1
+    global SRC
+    original = SRC
+    with tempfile.TemporaryDirectory() as temporary:
+        try:
+            SRC = Path(temporary)/"src"
+            (SRC/"domain").mkdir(parents=True)
+            (SRC/"domain/ErrorCategory.cpp").write_text('{"BUSY", ErrorCategory::Retryable}',encoding="utf-8")
+            (SRC/"Failure.cpp").write_text('runtimeFailure("UNKNOWN_RUNTIME_CODE","message")',encoding="utf-8")
+            if unregistered_producer_codes() != ["UNKNOWN_RUNTIME_CODE"]:
+                print("self-test: 未登记运行错误码未被拦截",file=sys.stderr)
+                return 1
+        finally:
+            SRC = original
     print("Architecture metrics self-test: OK")
     return 0
 

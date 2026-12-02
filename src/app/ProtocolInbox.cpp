@@ -1,3 +1,9 @@
+// CONTRACT owner=app layer=app
+// invariant: single-user local messages have bounded size, schema and delivery time
+// forbidden: logging import tokens or executing unvalidated protocol messages
+// lifecycle: local server owns sockets; one bounded message per connection
+// tests: protocol_tests
+// spec: docs/architecture.md
 #include "ProtocolInbox.h"
 #include <QLocalSocket>
 #include <QCryptographicHash>

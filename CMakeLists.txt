@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.24)
-project(Banapig VERSION 0.1.1 LANGUAGES C CXX)
+project(Banapig VERSION 0.1.2 LANGUAGES C CXX)
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_AUTOMOC ON)
@@ -40,7 +40,8 @@ add_library(banapig_qrcode STATIC "${qrcodegen_SOURCE_DIR}/cpp/qrcodegen.cpp")
 target_include_directories(banapig_qrcode PUBLIC "${qrcodegen_SOURCE_DIR}/cpp")
 
 add_library(banapig_domain STATIC
-    src/domain/Types.h src/domain/ConnectionColumns.h
+    src/domain/ConfigBuilder.h src/domain/ConfigBuilder.cpp src/domain/RuleDraft.h src/domain/RuleDraft.cpp src/domain/ProviderEdits.h src/domain/ProviderEdits.cpp src/domain/ProxyEdits.h src/domain/ProxyEdits.cpp src/domain/MrsSnapshot.h src/domain/MrsSnapshot.cpp src/domain/WireGuardConfig.h src/domain/WireGuardConfig.cpp src/domain/TunPolicy.h src/domain/TunPolicy.cpp src/domain/RuntimeFailure.h src/domain/Completion.h src/domain/PreparedProfile.h src/domain/WireGuardProfile.h
+    src/domain/Types.h src/domain/Types.cpp src/domain/ConnectionColumns.h
     src/domain/CleanupState.h src/domain/ErrorCategory.h src/domain/ErrorCategory.cpp
     src/domain/LinkState.h src/domain/LinkState.cpp
     src/domain/LinkProjection.h src/domain/LinkProjection.cpp
@@ -48,15 +49,17 @@ add_library(banapig_domain STATIC
     src/domain/ConnectionViewPrefs.h src/domain/ConnectionViewPrefs.cpp
     src/domain/WebsiteTargets.h src/domain/WebsiteTargets.cpp
     src/domain/TunOptions.h src/domain/TunOptions.cpp
+    src/domain/BackupPlanValue.h src/domain/BackupPlanValue.cpp
     src/domain/HotkeyBindings.h src/domain/HotkeyBindings.cpp
     src/domain/TrafficLedger.cpp
     src/domain/TrafficLedger.h)
 target_include_directories(banapig_domain PUBLIC src)
-target_link_libraries(banapig_domain PUBLIC Qt6::Core Qt6::Network)
+target_link_libraries(banapig_domain PUBLIC Qt6::Core Qt6::Network yaml-cpp::yaml-cpp libzstd_static)
 
 add_library(banapig_engine STATIC
+    src/app/StartupHealth.h src/app/StartupHealth.cpp
     src/app/ManagedAppUpdate.h src/app/ManagedAppUpdate.cpp src/app/UpdateArchive.h src/app/UpdateArchive.cpp
-    src/app/Async.h src/app/AppUpdateSource.h src/app/AppUpdateSource.cpp src/app/ConnectivityProbe.h src/app/ConnectivityProbe.cpp src/app/AppController.h src/app/ListenerObservation.cpp src/app/ListenerObservation.h src/app/AppController.cpp
+    src/common/Async.h src/app/AppUpdateSource.h src/app/AppUpdateSource.cpp src/app/ConnectivityProbe.h src/app/ConnectivityProbe.cpp src/app/AppController.h src/app/ListenerObservation.cpp src/app/ListenerObservation.h src/app/AppController.cpp
     src/app/AppControllerTraffic.cpp
     src/app/AppControllerTraffic.h
     src/app/TrafficLedgerStore.cpp
@@ -71,38 +74,42 @@ add_library(banapig_engine STATIC
     src/app/ServiceDiagnostics.h src/app/ServiceDiagnostics.cpp
     src/app/WebsiteTests.h src/app/WebsiteTests.cpp src/app/GroupDelayTests.h src/app/GroupDelayTests.cpp
     src/core/CoreDtos.h src/core/CoreDtos.cpp src/core/CoreApi.h src/core/MihomoClient.h src/core/MihomoClient.cpp src/core/MihomoEndpoints.cpp src/core/CoreManager.h src/core/CoreManager.cpp
-    src/core/CoreUpdate.h src/core/CoreUpdate.cpp src/core/OfficialCoreSource.h src/core/OfficialCoreSource.cpp
-    src/core/TunPolicy.h src/core/TunPolicy.cpp src/core/TunSession.h src/core/TunSession.cpp src/core/TunApiGate.h src/core/TunApiGate.cpp
+    src/core/CoreVersionProbe.h src/core/CoreVersionProbe.cpp
+    src/profile/CoreUpdate.h src/profile/CoreUpdate.cpp src/profile/OfficialCoreSource.h src/profile/OfficialCoreSource.cpp
+      src/core/TunSession.h src/core/TunSession.cpp src/platform/TunApiGate.h src/platform/TunApiGate.cpp
     src/core/WireGuardSession.h src/core/WireGuardSession.cpp
-    src/profile/ConfigBuilder.h src/profile/ConfigBuilder.cpp
-    src/profile/WireGuardConfig.h src/profile/WireGuardConfig.cpp
+
+
     src/profile/WireGuardStore.h src/profile/WireGuardStore.cpp
-    src/profile/ProxyEdits.h src/profile/ProxyEdits.cpp
+
     src/profile/ProxyImpact.h src/profile/ProxyImpact.cpp
-    src/profile/MrsSnapshot.h src/profile/MrsSnapshot.cpp
+
     src/profile/GeoData.h src/profile/GeoData.cpp
     src/profile/ProfileStore.h src/profile/ProfileStore.cpp
     src/profile/VersionChanges.h src/profile/VersionChanges.cpp
-    src/profile/RuleDraft.h src/profile/RuleDraft.cpp
+
     src/profile/NodeLinks.h src/profile/NodeLinks.cpp
-    src/profile/ProviderEdits.h src/profile/YamlFields.cpp src/profile/ProviderEdits.cpp src/profile/ProviderPolicy.cpp
+     src/profile/YamlFields.cpp  src/profile/ProviderPolicy.cpp
+    src/profile/GeoDependencies.h src/profile/GeoDependencies.cpp
+    src/app/PreparedGeo.h src/app/PreparedGeo.cpp
     src/profile/SubscriptionDownloader.h src/profile/SubscriptionDownloader.cpp
     src/profile/SubscriptionInfo.h src/profile/SubscriptionInfo.cpp
     src/profile/BackupArchive.h src/profile/BackupArchive.cpp src/profile/LocalBackup.h src/profile/LocalBackup.cpp
     src/profile/RemoteBackup.h src/profile/RemoteBackup.cpp src/profile/WebDavClient.h src/profile/WebDavClient.cpp
-    src/storage/Storage.h src/storage/Storage.cpp
+    src/common/AtomicFile.h src/common/AtomicFile.cpp
     src/platform/PlatformServices.h src/platform/ProxyCoordinator.h src/platform/ProxyCoordinator.cpp
     src/platform/GlobalHotkeys.h
-    src/diagnostics/Diagnostics.h src/diagnostics/Diagnostics.cpp src/diagnostics/StartupProbe.h src/diagnostics/StartupProbe.cpp src/diagnostics/ProcessMetrics.h)
+    src/diagnostics/Diagnostics.h src/diagnostics/Diagnostics.cpp src/diagnostics/StartupProbe.h src/diagnostics/StartupProbe.cpp src/platform/ProcessMetrics.h)
 target_include_directories(banapig_engine PUBLIC src)
 target_link_libraries(banapig_engine PUBLIC banapig_domain Qt6::Core Qt6::Network yaml-cpp::yaml-cpp libzstd_static ${BANAPIG_ZLIB_TARGET})
 target_compile_definitions(banapig_engine PUBLIC BANAPIG_VERSION="${PROJECT_VERSION}")
 if(WIN32)
-    add_library(banapig_distribution STATIC src/platform/windows/HelperIdentity.cpp src/platform/windows/distribution/UninstallCleanup.cpp src/platform/windows/distribution/Payload.cpp src/platform/windows/distribution/InstallState.cpp src/platform/windows/distribution/BootstrapProcess.cpp)
+    add_library(banapig_distribution STATIC src/platform/windows/distribution/MetadataFile.cpp src/platform/windows/distribution/VersionReferences.cpp src/platform/windows/distribution/PayloadRemoval.cpp src/platform/windows/distribution/VersionGc.cpp src/platform/windows/HelperIdentity.cpp src/platform/windows/distribution/UninstallCleanup.cpp src/platform/windows/distribution/Payload.cpp src/platform/windows/distribution/InstallState.cpp src/platform/windows/distribution/BootstrapProcess.cpp)
     set_target_properties(banapig_distribution PROPERTIES AUTOMOC OFF AUTORCC OFF)
     target_include_directories(banapig_distribution PUBLIC src)
     target_compile_definitions(banapig_distribution PRIVATE UNICODE _UNICODE)
     target_link_libraries(banapig_distribution PUBLIC bcrypt advapi32 shell32 user32)
+    set_source_files_properties(resources/bootstrap.rc PROPERTIES OBJECT_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/resources/brand/banapig-app-icon.ico;${CMAKE_CURRENT_BINARY_DIR}/generated/banapig_version.h")
     add_executable(BanapigLauncher WIN32 src/platform/windows/distribution/LauncherMain.cpp resources/bootstrap.rc)
     add_executable(BanapigUpdater WIN32 src/platform/windows/distribution/UpdaterMain.cpp resources/bootstrap.rc)
     foreach(role Launcher Updater)
@@ -129,12 +136,16 @@ else()
     target_compile_options(banapig_engine PRIVATE -Wall -Wextra -Wpedantic)
 endif()
 
-add_library(banapig_ui STATIC src/ui/LinkHelpers.h src/ui/LinkHelpers.cpp src/ui/PageServices.h src/ui/PageObjects.cpp src/ui/MainWindowPageServices.cpp src/ui/RouteKey.cpp src/ui/ContainerBinding.h src/ui/ContainerBinding.cpp src/ui/Route.h src/ui/Route.cpp src/ui/ViewIds.h src/ui/ViewIds.cpp src/ui/StatusSentence.h src/ui/StatusSentence.cpp src/ui/FeedbackSync.h src/ui/FeedbackSync.cpp src/ui/PageLifecycle.h src/ui/PageLifecycle.cpp src/ui/ToolWindowRegistry.h src/ui/ToolWindowRegistry.cpp src/ui/StatusShape.h src/ui/StatusShape.cpp src/ui/SkeletonBlock.h src/ui/SkeletonBlock.cpp src/ui/UsageDelegate.h src/ui/UsageDelegate.cpp src/ui/MenuSection.h src/ui/ContextNote.h src/ui/SettingsSearch.h src/ui/SettingsSearch.cpp src/ui/CompactSpinBox.h src/ui/MainWindow.h src/ui/BrandSignature.h src/ui/BrandSignature.cpp src/ui/WorkspaceSwitcher.h src/ui/WorkspaceSwitcher.cpp src/ui/WindowControls.h src/ui/WindowControls.cpp src/ui/NavigationItem.cpp src/ui/NavigationItem.h src/ui/NavigationButton.cpp src/ui/NavigationButton.h src/ui/MainWindow.cpp src/ui/MainWindowChrome.cpp src/ui/MainWindowData.cpp src/ui/MainWindowFeedback.cpp src/ui/MainWindowState.cpp src/ui/MainWindowNavigation.cpp src/ui/MainWindowHome.cpp src/ui/TunnelPeersPage.cpp src/ui/MainWindowSettings.cpp src/ui/MainWindowProxy.cpp src/ui/MainWindowNodeDetails.cpp src/ui/MainWindowProfiles.cpp src/ui/MainWindowProfileImport.cpp src/ui/MainWindowProfileActions.cpp src/ui/ProfileCardList.h src/ui/ProfileCardList.cpp src/ui/ProxyProfilesPage.h src/ui/ProxyProfilesPage.cpp
-    src/ui/ProxyConnectionsPage.cpp src/ui/ProxyConnectionsPage.h src/ui/ProxyTestsPage.cpp src/ui/ProxyTestsPage.h src/ui/ProxyLogsPage.cpp src/ui/ProxyLogsPage.h src/ui/TunnelLogsPage.cpp src/ui/TunnelLogsPage.h src/ui/LogPanel.cpp src/ui/LogPanel.h src/ui/WindowOutline.cpp src/ui/WindowOutline.h src/ui/SelectionAccent.cpp src/ui/SelectionAccent.h src/ui/OverviewTrafficPanel.cpp src/ui/OverviewTrafficPanel.h src/ui/OverviewTrafficChart.cpp src/ui/OverviewTrafficChart.h src/ui/OverviewBrandHeader.cpp src/ui/OverviewBrandHeader.h src/ui/TunnelProfilesPage.h src/ui/TunnelProfilesPage.cpp src/ui/ImportSource.h src/ui/ImportSource.cpp src/ui/SmokeRunner.cpp src/ui/DashboardCardButton.h src/ui/ChevronToolButton.h src/ui/MenuPushButton.h src/ui/WindowUiFactories.h src/ui/SettingRow.h src/ui/ProfileRowDelegate.h src/ui/ProfileCardWidget.h src/ui/ProfileCardWidget.cpp src/ui/GroupCardDelegate.h src/ui/NodeNameDelegate.h src/ui/NodeCardDelegate.h src/ui/NodeCardView.h src/ui/ProxySwitch.h src/ui/DetailsDrawer.h src/ui/DetailsDrawer.cpp src/ui/NodeRowModel.h src/ui/NodeRowDelegate.h src/ui/NodeRowView.h src/ui/WindowChrome.h src/ui/NodeFilter.cpp
+add_library(banapig_ui STATIC src/ui/LinkHelpers.h src/ui/LinkHelpers.cpp src/ui/PageServices.h src/ui/PageObjects.cpp src/ui/MainWindowPageServices.cpp src/ui/RouteKey.cpp src/ui/ContainerBinding.h src/ui/ContainerBinding.cpp src/ui/Route.h src/ui/Route.cpp src/ui/ViewIds.h src/ui/ViewIds.cpp src/ui/StatusSentence.h src/ui/StatusSentence.cpp src/ui/FeedbackSync.h src/ui/FeedbackSync.cpp src/ui/PageLifecycle.h src/ui/PageLifecycle.cpp src/ui/ToolWindowRegistry.h src/ui/ToolWindowRegistry.cpp src/ui/StatusShape.h src/ui/StatusShape.cpp src/ui/SkeletonBlock.h src/ui/SkeletonBlock.cpp src/ui/UsageDelegate.h src/ui/UsageDelegate.cpp src/ui/MenuSection.h src/ui/ContextNote.h src/ui/SettingsSearch.h src/ui/SettingsSearch.cpp src/ui/CompactSpinBox.h src/ui/MainWindow.h src/ui/BrandSignature.h src/ui/BrandSignature.cpp src/ui/WorkspaceSwitcher.h src/ui/WorkspaceSwitcher.cpp src/ui/WindowControls.h src/ui/WindowControls.cpp src/ui/NavigationItem.cpp src/ui/NavigationItem.h src/ui/NavigationButton.cpp src/ui/NavigationButton.h src/ui/MainWindow.cpp src/ui/MainWindowChrome.cpp src/ui/MainWindowData.cpp src/ui/MainWindowFeedback.cpp src/ui/MainWindowState.cpp src/ui/MainWindowRulesState.cpp src/ui/MainWindowNavigation.cpp src/ui/MainWindowHome.cpp src/ui/TunnelPeersPage.cpp src/ui/MainWindowSettings.cpp src/ui/MainWindowProxy.cpp src/ui/MainWindowNodeDetails.cpp src/ui/MainWindowProfiles.cpp src/ui/MainWindowProfileImport.cpp src/ui/MainWindowProfileActions.cpp src/ui/ProfileCardList.h src/ui/ProfileCardList.cpp src/ui/ProxyProfilesPage.h src/ui/ProxyProfilesPage.cpp
+    src/ui/ProxyConnectionsPage.cpp src/ui/ProxyConnectionsPage.h src/ui/ProxyTestsPage.cpp src/ui/ProxyTestsPage.h src/ui/ProxyLogsPage.cpp src/ui/ProxyLogsPage.h src/ui/TunnelLogsPage.cpp src/ui/TunnelLogsPage.h src/ui/LogPanel.cpp src/ui/LogPanel.h src/ui/WindowOutline.cpp src/ui/WindowOutline.h src/ui/SelectionAccent.cpp src/ui/SelectionAccent.h src/ui/OverviewTrafficPanel.cpp src/ui/OverviewTrafficPanel.h src/ui/OverviewTrafficChart.cpp src/ui/OverviewTrafficChart.h src/ui/OverviewBrandHeader.cpp src/ui/OverviewBrandHeader.h src/ui/TunnelProfilesPage.h src/ui/TunnelProfilesPage.cpp src/ui/ImportSource.h src/ui/ImportSource.cpp src/ui/SmokeRunner.cpp src/ui/DashboardCardButton.h src/ui/ChevronToolButton.h src/ui/MenuPushButton.h src/ui/WindowUiFactories.h src/ui/SettingRow.h src/ui/ProfileCardWidget.h src/ui/ProfileCardWidget.cpp src/ui/NodeNameDelegate.h src/ui/NodeCardDelegate.h src/ui/NodeCardView.h src/ui/ProxySwitch.h src/ui/DetailsDrawer.h src/ui/DetailsDrawer.cpp src/ui/NodeRowModel.h src/ui/NodeRowDelegate.h src/ui/NodeRowView.h src/ui/WindowChrome.h src/ui/NodeFilter.cpp
     src/ui/ProviderDefinitionDialog.h src/ui/YamlFormEditor.h src/ui/YamlFormEditor.cpp
     src/ui/TunnelPeersPage.h
     src/ui/ConnectionDetailsDialog.h src/ui/ConnectionDetailsDialog.cpp src/ui/ProviderDefinitionDialog.cpp src/ui/ProviderPolicyDialog.cpp
     src/ui/TaskWorkspace.h src/ui/TaskWorkspace.cpp
+    src/ui/SettingsDnsSection.h src/ui/SettingsDnsSection.cpp
+    src/ui/SettingsUpdateSection.h src/ui/SettingsUpdateSection.cpp
+    src/ui/BackupPlanEditor.h src/ui/BackupPlanEditor.cpp
+    src/ui/SettingsBackupSection.h src/ui/SettingsBackupSection.cpp
     src/ui/DialogDraftGuard.h src/ui/DialogDraftGuard.cpp
     src/ui/OperationClaim.h src/ui/OperationClaim.cpp
     src/ui/ProfileChangesDialog.h src/ui/ProfileChangesDialog.cpp
@@ -170,17 +181,26 @@ add_library(banapig_ui STATIC src/ui/LinkHelpers.h src/ui/LinkHelpers.cpp src/ui
     src/ui/design/UiDesignTokens.h src/ui/design/ShadowrocketStyle.h
     src/ui/design/ShadowrocketStyleSheet.h src/ui/design/ShadowrocketStyleSheet.cpp
     src/ui/UiIcons.h src/ui/UiIcons.cpp resources/services.qrc
+    src/ui/ThemedIcon.h src/ui/ThemedIcon.cpp
+    src/ui/QtStandardText.h src/ui/QtStandardText.cpp
+    src/ui/EmptyState.h src/ui/EmptyState.cpp
+    src/ui/PrivilegeServicePanel.h src/ui/PrivilegeServicePanel.cpp
+    src/ui/TaskSection.h src/ui/TaskSection.cpp
+    src/ui/TaskEmbedding.h src/ui/TaskEmbedding.cpp
+    src/ui/SettingsDisclosure.h src/ui/SettingsDisclosure.cpp
+    src/ui/InlineTaskSection.h src/ui/InlineTaskSection.cpp
+    src/ui/InlineDismiss.h src/ui/InlineDismiss.cpp
     src/ui/OverviewProjection.h src/ui/OverviewProjection.cpp
     src/ui/TrayController.h src/ui/TrayController.cpp)
 target_link_libraries(banapig_ui PUBLIC banapig_engine Qt6::Widgets banapig_qrcode)
 
-add_executable(Banapig WIN32 src/main.cpp src/diagnostics/QualificationRun.h src/diagnostics/QualificationRun.cpp)
+add_executable(Banapig WIN32 src/main.cpp src/qualification/QualificationRun.h src/qualification/QualificationRun.cpp)
 set_target_properties(Banapig PROPERTIES OUTPUT_NAME Banapig)
 target_link_libraries(Banapig PRIVATE banapig_ui)
 if(WIN32)
     configure_file(resources/banapig_version.h.in "${CMAKE_CURRENT_BINARY_DIR}/generated/banapig_version.h" @ONLY)
     target_sources(Banapig PRIVATE resources/banapig.rc)
-    set_source_files_properties(resources/banapig.rc PROPERTIES OBJECT_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/docs/design/banapig-assets/banapig-app-icon.ico;${CMAKE_CURRENT_BINARY_DIR}/generated/banapig_version.h")
+    set_source_files_properties(resources/banapig.rc PROPERTIES OBJECT_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/resources/brand/banapig-app-icon.ico;${CMAKE_CURRENT_BINARY_DIR}/generated/banapig_version.h")
     target_include_directories(Banapig PRIVATE resources "${CMAKE_CURRENT_BINARY_DIR}/generated")
 endif()
 install(TARGETS Banapig RUNTIME DESTINATION .)
@@ -268,7 +288,7 @@ target_link_libraries(banapig_overview_traffic_tests PRIVATE banapig_ui banapig_
 add_test(NAME overview_traffic_tests COMMAND banapig_overview_traffic_tests -o "${CMAKE_BINARY_DIR}/overview-traffic-tests.xml,xml")
 set_tests_properties(overview_traffic_tests PROPERTIES TIMEOUT 30 LABELS "unit;ui" ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
 
-add_executable(banapig_tests tests/EngineTests.cpp tests/MockHttp.h tests/MockHttp.cpp)
+add_executable(banapig_tests tests/EngineTests.cpp tests/MockHttp.h tests/MockHttp.cpp tests/ManualSubscriptionJourney.h tests/ManualSubscriptionJourney.cpp)
     target_link_libraries(banapig_tests PRIVATE banapig_engine Qt6::Test)
     target_compile_definitions(banapig_tests PRIVATE BANAPIG_SOURCE_DIR="${CMAKE_SOURCE_DIR}")
     add_executable(fake_core tests/FakeCore.cpp tests/MockHttp.cpp)
@@ -294,10 +314,17 @@ add_executable(banapig_tests tests/EngineTests.cpp tests/MockHttp.h tests/MockHt
     set_tests_properties(ui_model_tests PROPERTIES TIMEOUT 15 LABELS "unit;ui")
     add_test(NAME gui_smoke COMMAND Banapig --smoke-test --data-dir "${CMAKE_BINARY_DIR}/smoke-data")
     set_tests_properties(gui_smoke PROPERTIES TIMEOUT 15 ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
-    add_executable(banapig_flat_workspace_tests tests/FlatWorkspaceTests.cpp)
+    add_executable(banapig_geo_dependency_tests tests/GeoDependencyTests.cpp)
+    target_link_libraries(banapig_geo_dependency_tests PRIVATE banapig_engine Qt6::Test)
+    target_compile_definitions(banapig_geo_dependency_tests PRIVATE BANAPIG_SOURCE_DIR="${CMAKE_SOURCE_DIR}")
+    add_test(NAME geo_dependency_tests COMMAND banapig_geo_dependency_tests -o "${CMAKE_BINARY_DIR}/geo-dependency-tests.xml,xml")
+    set_tests_properties(geo_dependency_tests PROPERTIES TIMEOUT 30 ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+    add_executable(banapig_flat_workspace_tests tests/UiFlowTestMain.cpp tests/FlatWorkspaceTests.cpp tests/SettingsDnsTests.cpp)
     target_link_libraries(banapig_flat_workspace_tests PRIVATE banapig_ui Qt6::Test)
+    add_test(NAME settings_dns_ui COMMAND banapig_flat_workspace_tests -o "${CMAKE_BINARY_DIR}/settings-dns-ui.xml,xml")
+    set_tests_properties(settings_dns_ui PROPERTIES TIMEOUT 30 ENVIRONMENT "QT_QPA_PLATFORM=offscreen;BANAPIG_UI_SUITE=dns" LABELS "ui")
     add_test(NAME flat_workspace_tests COMMAND banapig_flat_workspace_tests -o "${CMAKE_BINARY_DIR}/flat-workspace-tests.xml,xml")
-    set_tests_properties(flat_workspace_tests PROPERTIES TIMEOUT 45 ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+    set_tests_properties(flat_workspace_tests PROPERTIES TIMEOUT 45 ENVIRONMENT "QT_QPA_PLATFORM=offscreen;BANAPIG_UI_SUITE=flat")
     add_executable(banapig_ui_tests tests/UiTests.cpp tests/MockHttp.cpp)
     # 性能采样夹具：默认 1 秒内跳过（未设 BANAPIG_PERF_SECONDS 即 QSKIP），不拖慢常规回归。
     add_executable(banapig_perf_tests tests/PerfHarnessTests.cpp)
@@ -402,7 +429,7 @@ add_test(NAME ui_components COMMAND banapig_ui_tests trayBaseDoesNotNeedOptional
     set_tests_properties(operation_claim PROPERTIES TIMEOUT 30 ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
     add_test(NAME status_bar_tests COMMAND banapig_ui_tests persistentStatusBarDoesNotMovePages readOnlyAlarmKeepsFailureDetails statusCoversEveryFactKind -o "${CMAKE_BINARY_DIR}/status-bar-tests.xml,xml")
     # P4.1 反馈路由：页面级结果不进状态栏、告警与最近操作两段并存、归属表逐条固定。
-    add_test(NAME feedback_routing_tests COMMAND banapig_ui_tests rulesNextStepOnlyNavigatesWithoutOpeningTheEditor operationResultsGoToTheirOwnPage feedbackTargetsStayExplicit pageFeedbackKeepsToneAcrossPages -o "${CMAKE_BINARY_DIR}/feedback-routing-tests.xml,xml")
+    add_test(NAME feedback_routing_tests COMMAND banapig_ui_tests rulesNextStepOnlyNavigatesWithoutOpeningTheEditor operationResultsGoToTheirOwnPage feedbackTargetsStayExplicit pageFeedbackKeepsToneAcrossPages startupUpdateWarningsStayIndependent -o "${CMAKE_BINARY_DIR}/feedback-routing-tests.xml,xml")
     set_tests_properties(feedback_routing_tests PROPERTIES TIMEOUT 60 ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
     # S1 页面生命周期：进入/离开各触发一次，视图 2 归一化不留双份副作用。
     add_test(NAME page_lifecycle_tests COMMAND banapig_ui_tests showAndHideDriveThePageObjects pageObjectsDriveTheHostThroughServices viewSwitchingKeepsControllerSideEffects -o "${CMAKE_BINARY_DIR}/page-lifecycle-tests.xml,xml")
@@ -460,7 +487,7 @@ add_test(NAME ui_components COMMAND banapig_ui_tests trayBaseDoesNotNeedOptional
     add_executable(banapig_core_update_tests tests/CoreUpdateTests.cpp)
     add_executable(banapig_update_archive_tests tests/UpdateArchiveTests.cpp)
     target_link_libraries(banapig_update_archive_tests PRIVATE banapig_engine Qt6::Test)
-    add_test(NAME update_archive_tests COMMAND banapig_update_archive_tests)
+    add_test(NAME update_archive_tests COMMAND banapig_update_archive_tests -o "${CMAKE_BINARY_DIR}/update-archive-tests.xml,xml")
     set_tests_properties(update_archive_tests PROPERTIES TIMEOUT 30 LABELS "unit")
     if(WIN32)
         add_executable(fake_banapig_bootstrap WIN32 src/platform/windows/distribution/BootstrapFixtureMain.cpp)
@@ -472,12 +499,15 @@ add_test(NAME ui_components COMMAND banapig_ui_tests trayBaseDoesNotNeedOptional
         add_executable(banapig_managed_install_tests tests/ManagedInstallTests.cpp)
         add_dependencies(banapig_managed_install_tests BanapigLauncher BanapigUpdater fake_banapig_bootstrap)
         target_link_libraries(banapig_managed_install_tests PRIVATE banapig_distribution Qt6::Core Qt6::Test)
-        add_test(NAME managed_install_tests COMMAND banapig_managed_install_tests)
+        target_sources(banapig_managed_install_tests PRIVATE src/platform/windows/distribution/DistributionTestSupport.cpp)
+        add_test(NAME version_gc_tests COMMAND banapig_managed_install_tests gcRemovesOnlyConfirmedOlderPayloads gcProtectsStateAndConfiguredReferences gcPreservesUnknownModifiedAndLateFiles gcRejectsCorruptLedgerAndIncompleteOrLateReferences gcRejectsRedirectedVersionAndNestedDirectory gcWriteRefusalDoesNotUndoHealth gcObservesRealRunningVersionWithoutSystemWrites -o "${CMAKE_BINARY_DIR}/version-gc-tests.xml,xml")
+        set_tests_properties(version_gc_tests PROPERTIES TIMEOUT 90 LABELS "unit")
+        add_test(NAME managed_install_tests COMMAND banapig_managed_install_tests protectedHelperCommandsStayExact launcherPromotesAndRollsBackRealChild obsoletePayloadRejected installerStagesExplicitRoot pathBoundary integrityAndExtras stageAndBootRollback zeroExitDoesNotAcknowledgeAndDiagnosticDoesNotPromote confirmationWriteRefusalRetainsTrial cancellationAndInvalidPending immutableAndDowngrade concurrentPublication cleanupRemovesCompleteVersions cleanupRequiresProofAndPreservesUnknown corruptedStateFailsClosed -o "${CMAKE_BINARY_DIR}/managed-install-tests.xml,xml")
         set_tests_properties(managed_install_tests PROPERTIES TIMEOUT 45 LABELS "unit")
     endif()
     add_executable(banapig_app_update_tests tests/AppUpdateTests.cpp)
     target_link_libraries(banapig_app_update_tests PRIVATE banapig_engine Qt6::Test)
-    add_test(NAME app_update_tests COMMAND banapig_app_update_tests)
+    add_test(NAME app_update_tests COMMAND banapig_app_update_tests -o "${CMAKE_BINARY_DIR}/app-update-tests.xml,xml")
     set_tests_properties(app_update_tests PROPERTIES TIMEOUT 15 LABELS "unit")
     add_executable(banapig_remote_backup_tests tests/RemoteBackupTests.cpp tests/MockHttp.cpp)
     target_link_libraries(banapig_remote_backup_tests PRIVATE banapig_ui Qt6::Test)
@@ -589,6 +619,10 @@ add_test(NAME ui_components COMMAND banapig_ui_tests trayBaseDoesNotNeedOptional
         set_tests_properties(ui_refinement_tests PROPERTIES TIMEOUT 45 ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
     endif()
     if(WIN32)
+        target_sources(banapig_flat_workspace_tests PRIVATE tests/WindowResizeTests.cpp src/platform/windows/WindowFrameTestSupport.cpp)
+        target_compile_definitions(banapig_flat_workspace_tests PRIVATE WIN32_LEAN_AND_MEAN NOMINMAX UNICODE _UNICODE)
+        add_test(NAME window_resize_tests COMMAND banapig_flat_workspace_tests -o "${CMAKE_BINARY_DIR}/window-resize-tests.xml,xml")
+        set_tests_properties(window_resize_tests PROPERTIES TIMEOUT 30 ENVIRONMENT "QT_QPA_PLATFORM=windows:fontengine=freetype;BANAPIG_UI_SUITE=resize" LABELS "ui")
         add_executable(banapig_system_tests tests/WindowsReleaseTests.cpp src/platform/windows/WindowsReleaseSupport.cpp)
         target_link_libraries(banapig_system_tests PRIVATE banapig_engine Qt6::Test)
         target_compile_definitions(banapig_system_tests PRIVATE WIN32_LEAN_AND_MEAN NOMINMAX UNICODE _UNICODE)

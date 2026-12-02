@@ -1,7 +1,13 @@
+// CONTRACT owner=core layer=core
+// invariant: privileged core sessions use the authenticated scoped service protocol
+// forbidden: falling back to unowned privileged process control
+// lifecycle: session lease owns connect, stop and cleanup observation
+// tests: tun_tests, service_tests
+// spec: docs/architecture.md
 #include "TunSession.h"
-#include "TunPolicy.h"
-#include "app/Async.h"
-#include "storage/Storage.h"
+#include "domain/TunPolicy.h"
+#include "common/Async.h"
+#include "common/AtomicFile.h"
 #include <QCryptographicHash>
 #include <QJsonDocument>
 

@@ -1,7 +1,8 @@
+#include "ManualSubscriptionJourney.h"
 #include "app/AppController.h"
 #include "domain/Validation.h"
-#include "storage/Storage.h"
-#include "profile/ConfigBuilder.h"
+#include "common/AtomicFile.h"
+#include "domain/ConfigBuilder.h"
 #include "profile/SubscriptionInfo.h"
 #include "app/ProfileMaintenance.h"
 #include "MockHttp.h"
@@ -63,6 +64,7 @@ public:
 class EngineTests : public QObject {
     Q_OBJECT
 private slots:
+    void manualSubscriptionSoftwareJourney(){runManualSubscriptionJourney();}
     void settingsRoundTrip();
     void pendingCandidateSurvivesRuntimeChanges();
     void malformedAndOversizedStateNeverReplacesGoodIndex();
@@ -137,6 +139,12 @@ void EngineTests::wireGuardConfigurationValidation() {
     WireGuardConfig config;
     const auto parsed = parseWireGuard(content, config);
     QVERIFY2(parsed.ok, qUtf8Printable(parsed.error));
+    QVERIFY(checkWireGuardSplitDns(config).ok);
+    auto externalDns=config;externalDns.dns={QHostAddress("8.8.8.8")};
+    const auto blocked=checkWireGuardSplitDns(externalDns);QVERIFY(!blocked.ok);QVERIFY(blocked.error.contains("AllowedIPs"));QVERIFY(blocked.error.contains("移除 DNS"));
+    externalDns.dns.clear();QVERIFY(checkWireGuardSplitDns(externalDns).ok);
+    externalDns.dns={QHostAddress("fd42::53")};QVERIFY(checkWireGuardSplitDns(externalDns).ok);
+    externalDns.dns={QHostAddress::LocalHost};QVERIFY(!checkWireGuardSplitDns(externalDns).ok);
     QCOMPARE(config.privateKey, QByteArray(32, 'a'));
     QCOMPARE(config.peers.front().endpointHost, QString("2001:db8::3"));
     QCOMPARE(config.peers.front().allowed.front().text(), QString("10.42.0.0/16"));
@@ -200,6 +208,7 @@ void EngineTests::wireGuardImportAndEncryptedCandidate() {
     const auto snapshotPath = data.filePath("wireguard/versions/" + original.id + "_" + original.candidate + ".dat");
     QByteArray encrypted;
     QVERIFY(readFile(snapshotPath, encrypted).ok);
+    QCOMPARE(store.saveCandidate("Office",source,original.id,"wrong-version").result.data.value("code").toString(),QString("VERSION_CONFLICT"));
     QVERIFY(encrypted.startsWith("sealed:"));
     QVERIFY(!encrypted.contains(source));
 
@@ -535,9 +544,10 @@ void EngineTests::damagedJournalNeverWritesProxy() {
 void EngineTests::readOnlyDiagnosticsPreserveState() {
     QTemporaryDir root; auto platform = std::make_shared<MemoryPlatform>(); QVERIFY(writeAtomic(root.path()+"/state.dat","damaged-index").ok);
     AppController controller(root.path(),true,nullptr,platform); QSignalSpy init(&controller,&AppController::initialized), finished(&controller,&AppController::operationFinished); controller.initialize(); QTRY_COMPARE(init.size(),1);
+    QSignalSpy classified(&controller,&AppController::operationClassified);
     QVERIFY(controller.state().readOnly); const auto error = controller.state().lastError; QVERIFY(!error.isEmpty()); controller.exportDiagnostics(root.path()+"/report.json"); QTRY_COMPARE(finished.size(),1); QVERIFY(finished.last()[0].toBool());
     QByteArray bytes; QVERIFY(readFile(root.path()+"/report.json",bytes).ok); const auto report = QJsonDocument::fromJson(bytes).object(); QVERIFY(report.value("read_only").toBool()); QCOMPARE(report.value("last_error").toString(),error); QCOMPARE(controller.state().lastError,error);
-    controller.updateSettings({}); QCOMPARE(finished.size(),2); QVERIFY(!finished.last()[0].toBool()); QVERIFY(readFile(root.path()+"/state.dat",bytes).ok); QCOMPARE(bytes,QByteArray("damaged-index")); QCOMPARE(platform->writes,0); QCOMPARE(platform->autoWrites,0);
+    controller.updateSettings({}); QCOMPARE(classified.last()[1].toString(),QString("READ_ONLY")); QCOMPARE(classified.last()[0].value<ErrorCategory>(),ErrorCategory::UserAction); QCOMPARE(finished.size(),2); QVERIFY(!finished.last()[0].toBool()); QVERIFY(readFile(root.path()+"/state.dat",bytes).ok); QCOMPARE(bytes,QByteArray("damaged-index")); QCOMPARE(platform->writes,0); QCOMPARE(platform->autoWrites,0);
     QSignalSpy exited(&controller,&AppController::exitReady); controller.requestExit(); QTRY_COMPARE(exited.size(),1);
 }
 void EngineTests::redaction() {
@@ -608,6 +618,14 @@ void EngineTests::downloadRedirectAndSize() {
     QTRY_VERIFY(complete); QVERIFY(!result.ok); QCOMPARE(server.requests.size(), 2);
     server.handler = [](const QByteArray&) { return HttpResponse{200, QByteArray(8 * 1024 * 1024 + 1, 'a')}; }; complete = false;
     downloader.download(QUrl(QString("http://127.0.0.1:%1/large").arg(server.serverPort())), [&](Result r, QByteArray) { result = r; complete = true; }); QTRY_VERIFY(complete); QVERIFY(!result.ok);
+    QVERIFY(result.data.value("code").toString()!="DOWNLOAD_FAILED");
+    for (const int status:{503,404}) {
+        server.handler = [status](const QByteArray&) { return HttpResponse{status,"failure"}; }; complete=false;
+        downloader.download(QUrl(QString("http://127.0.0.1:%1/fail").arg(server.serverPort())),[&](Result r,QByteArray) { result=r;complete=true; });
+        QTRY_VERIFY(complete); QVERIFY(!result.ok);
+        QCOMPARE(result.data.value("code").toString(),status==503?QString("DOWNLOAD_FAILED"):QString());
+    }
+
 }
 void EngineTests::downloadPolicyRouteAndProtection() {
     DownloadPolicy policy; QVERIFY(policy.valid()); policy.route = "core"; policy.userAgent = "Compatibility-Agent/1"; policy.timeoutSeconds = 5;
@@ -781,8 +799,9 @@ void EngineTests::controllerImportActivateRollback() {
     const auto active = controller.profiles()[0].active; const auto candidate = controller.profiles()[0].candidate;
     QVERIFY(writeAtomic(file, "<html>not YAML</html>").ok); controller.importFile({}, file, id);
     QTRY_COMPARE_WITH_TIMEOUT(finished.size(), 4, 25000); QVERIFY(!finished.last()[0].toBool()); QCOMPARE(controller.profiles()[0].active, active); QCOMPARE(controller.profiles()[0].candidate, candidate); QVERIFY(controller.state().ready);
+    QSignalSpy classified(&controller,&AppController::operationClassified);
     QTcpServer occupied; QVERIFY(listenIsolated(occupied)); auto changed = controller.settings(); changed.mixedPort = occupied.serverPort();
-    controller.updateSettings(changed); QTRY_COMPARE_WITH_TIMEOUT(finished.size(), 5, 35000); QVERIFY(!finished.last()[0].toBool()); QVERIFY2(controller.state().ready, qUtf8Printable(finished.last()[1].toString())); QCOMPARE(controller.settings().mixedPort, settings.mixedPort); QTRY_COMPARE(controller.proxies().value("Test").toObject().value("now").toString(), "REJECT");
+    controller.updateSettings(changed); QTRY_COMPARE_WITH_TIMEOUT(finished.size(), 5, 35000); QVERIFY(!finished.last()[0].toBool()); QVERIFY(!classified.isEmpty()); QCOMPARE(classified.last()[1].toString(),QString("PORT_CONFLICT")); QVERIFY2(controller.state().ready, qUtf8Printable(finished.last()[1].toString())); QCOMPARE(controller.settings().mixedPort, settings.mixedPort); QTRY_COMPARE(controller.proxies().value("Test").toObject().value("now").toString(), "REJECT");
     QVERIFY(writeAtomic(file, minimalYaml()).ok); controller.importFile("Second", file); QTRY_COMPARE_WITH_TIMEOUT(finished.size(), 6, 25000); QVERIFY(finished.last()[0].toBool()); QCOMPARE(controller.profiles().size(), 2);
     const auto second = controller.profiles()[1].id; controller.activateProfile(second); QTRY_COMPARE_WITH_TIMEOUT(finished.size(), 7, 25000); QVERIFY2(finished.last()[0].toBool(), qUtf8Printable(finished.last()[1].toString())); QCOMPARE(controller.settings().activeProfile, second); QVERIFY(controller.state().ready);
     controller.deleteProfile(second); QTRY_COMPARE_WITH_TIMEOUT(finished.size(), 8, 10000); QVERIFY(finished.last()[0].toBool()); QCOMPARE(controller.state().core, CoreState::Stopped); QVERIFY(controller.settings().activeProfile.isEmpty()); QCOMPARE(controller.profiles().size(), 1);

@@ -1,3 +1,9 @@
+// CONTRACT owner=platform layer=platform
+// invariant: native writes are observed after commit and protected state uses user security
+// forbidden: reporting success without readback or logging decrypted values
+// lifecycle: native handles are scoped; ownership is returned through platform contracts
+// tests: engine, service_tests
+// spec: docs/architecture.md
 #include "platform/PlatformServices.h"
 #include "ProtocolRegistry.h"
 #include "TunNative.h"

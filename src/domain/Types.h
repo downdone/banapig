@@ -1,3 +1,9 @@
+// CONTRACT owner=domain layer=domain
+// invariant: public persistent values preserve distinct version identities and explicit default policy
+// forbidden: logging credential-bearing values or treating transient intent as observed state
+// lifecycle: values cross documented boundaries; Controller and storage own effects
+// tests: engine, domain_contract_tests
+// spec: docs/architecture.md
 #pragma once
 #include <QJsonObject>
 #include "LinkState.h"
@@ -31,7 +37,7 @@ enum class OperationId : quint8 {
     ProtocolSettings, GeoUpdate, GeoImport, DnsSave,
     ProviderPolicySave, WebsiteTargetsSave,
     LocalBackupConfig, RemoteBackupConfig, BackupExport,
-    WireGuardDisconnect, SystemProxy, ConnectionViewSave
+    WireGuardDisconnect, SystemProxy, ConnectionViewSave, ProxyBypassSettings, HotkeysSettings
 };
 struct DownloadPolicy {
     // route: direct（直连）/ core（经应用内核）/ system（系统代理）/ custom（自定义代理端口）
@@ -121,6 +127,8 @@ struct AppState {
     CoreState core = CoreState::Stopped;
     ProxyState proxy = ProxyState::Unknown;
     QString mode = "rule", coreVersion, activeProfile, lastError;
+    QString appUpdateWarning;
+    bool appUpdateConfirmationFailed = false;
     bool ready = false, busy = true, exiting = false, readOnly = false;
     bool autoStartKnown = false, autoStartEnabled = false, autoStartConflict = false;
     bool tunObserved = false;

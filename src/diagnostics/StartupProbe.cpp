@@ -1,6 +1,12 @@
+// CONTRACT owner=diagnostics layer=diagnostics
+// invariant: startup measurements record bounded process observations only
+// forbidden: including user configuration or calling a sample a cold-start qualification
+// lifecycle: composition root controls phase order and atomic report completion
+// tests: perf_harness, perf_gui
+// spec: docs/architecture.md
 #include "StartupProbe.h"
 
-#include "ProcessMetrics.h"
+#include "platform/ProcessMetrics.h"
 
 #include <QCoreApplication>
 #include <QElapsedTimer>

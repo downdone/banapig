@@ -1,3 +1,9 @@
+// CONTRACT owner=core layer=core
+// invariant: endpoint encoding preserves node identity and request method semantics
+// forbidden: concatenating raw node names into request paths
+// lifecycle: each endpoint delegates bounded transport to the current client
+// tests: engine, core_dto_tests
+// spec: docs/architecture.md
 #include "MihomoClient.h"
 
 namespace banapig {

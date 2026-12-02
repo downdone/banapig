@@ -1,3 +1,9 @@
+// CONTRACT owner=ui layer=ui
+// invariant: target results belong to the selected node and current explicit batch
+// forbidden: continuing invisible sampling or calling HTTP response service unlock
+// lifecycle: visibility cancels owned display sampling; Controller owns requests
+// tests: website_tests, ui_components
+// spec: docs/architecture.md
 #include "app/AppController.h"
 #include "design/ShadowrocketStyle.h"
 #include "TaskWorkspace.h"
@@ -79,7 +85,8 @@ WebsiteTestsPage::WebsiteTestsPage(AppController* controller,QWidget* parent):QW
     updateSurface();
     scroll->viewport()->installEventFilter(this); rebuildCards();
     connect(controller_->websiteTests(),&WebsiteTests::targetsChanged,this,&WebsiteTestsPage::rebuildCards);
-    auto* method=new QToolButton; method->setObjectName("websiteMethod"); method->setProperty("quiet",true); method->setText("?"); method->setFixedSize(UiTheme::MinimumTarget,UiTheme::MinimumTarget); method->setToolTip("测试说明"); method->setAccessibleName("查看测试说明"); summary->addWidget(method);
+    auto* method=new QToolButton; method->setObjectName("websiteMethod"); method->setProperty("quiet",true); method->setToolButtonStyle(Qt::ToolButtonIconOnly); method->setAutoRaise(true); method->setIconSize(QSize(design::ShadowrocketStyle::icons.body,design::ShadowrocketStyle::icons.body)); method->setIcon(UiIcons::icon(UiIcons::Glyph::Info)); method->setFixedSize(UiTheme::MinimumTarget,UiTheme::MinimumTarget); method->setToolTip("测试说明"); method->setAccessibleName("查看测试说明"); summary->addWidget(method);
+    connect(UiTheme::notifier(),&UiTheme::AppearanceNotifier::changed,method,[method]{method->setIcon(UiIcons::icon(UiIcons::Glyph::Info));});
     auto* explanation=new QLabel("通过受控内核的指定节点测试 HTTP 响应。已响应不代表解锁、登录可用或带宽；离页停止采样，已发请求可能持续至超时。"); explanation->setObjectName("websiteExplanation"); explanation->setWordWrap(true); explanation->setProperty("secondary",true); explanation->hide(); layout->insertWidget(qMin(2,layout->count()),explanation);
     method->setCheckable(true); connect(method,&QToolButton::toggled,explanation,&QWidget::setVisible);
     connect(start_,&QPushButton::clicked,this,[this] { if (controller_->websiteTests()->running()) controller_->cancelWebsiteTests(); else controller_->startWebsiteTests(nodes_->currentData().toString()); });

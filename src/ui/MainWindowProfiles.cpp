@@ -148,10 +148,8 @@ void MainWindow::updateProfiles() {
     }
     // 行内「当前值」（V3）：只更新已有 settingValue 的行；控件本身就显示值的行不建这个标签。
     {
-        QString tunText = s.tunEnabled ? QString("已启用 · 下次启动生效") : controller_->state().tunObserved ? QString("已启用") : QString("未启用");
         const QList<QPair<QString, QString>> values{
-            {"TUN 虚拟网卡", tunText},
-            {"内核更新", s.corePath.isEmpty() ? QString("尚未设置内核路径") : QFileInfo(s.corePath).fileName()},
+            {"内核更新", controller_->state().core==CoreState::Running&&!controller_->state().coreVersion.isEmpty()?controller_->state().coreVersion:QString("未运行")},
         };
         for (auto* row : findChildren<QWidget*>("settingRow")) {
             const auto name = row->property("settingSearchName").toString();

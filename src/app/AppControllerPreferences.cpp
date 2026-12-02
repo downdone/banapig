@@ -1,20 +1,26 @@
+// CONTRACT owner=app layer=app
+// invariant: preference writes preserve prior state when validation or persistence fails
+// forbidden: committing OS intent without recovery ownership or logging secrets
+// lifecycle: serialized preference operation owns validation and final receipt
+// tests: hotkey_tests, proxy_bypass_tests
+// spec: docs/architecture.md
 #include "profile/YamlFields.h"
 #include "domain/Validation.h"
 #include "profile/ProxyImpact.h"
 #include "profile/VersionChanges.h"
-#include "profile/RuleDraft.h"
-#include "profile/ProviderEdits.h"
+#include "domain/RuleDraft.h"
+#include "domain/ProviderEdits.h"
 #include "profile/ProviderPolicy.h"
 #include "AppController.h"
 #include "platform/ProxyCoordinator.h"
 #include "profile/ProfileStore.h"
 #include "platform/GlobalHotkeys.h"
 #include "profile/SubscriptionDownloader.h"
-#include "Async.h"
-#include "storage/Storage.h"
+#include "common/Async.h"
+#include "common/AtomicFile.h"
 #include "profile/BackupArchive.h"
 #include "profile/GeoData.h"
-#include "core/TunPolicy.h"
+#include "domain/TunPolicy.h"
 #include <QCoreApplication>
 #include <QCryptographicHash>
 #include <QDateTime>
@@ -66,6 +72,7 @@ void AppController::reloadActive() {
     const bool restoreProxy=state_.proxy==ProxyState::Owned; if (!begin("正在重载当前运行版，独立候选保持不变")) return; proxyRestoreAllowed_=restoreProxy; prepareActivation(profiles_[i],profiles_[i].active,settings_);
 }
 void AppController::updateHotkeys(const QJsonObject& bindings,const QJsonValue& expected) {
+    const OperationScope operation(this, OperationId::HotkeysSettings);
     if (!expected.isUndefined()&&(!expected.isObject()||expected.toObject()!=settings_.hotkeys)) { emit operationFinished(false,"快捷键已在其他窗口修改，请重新打开；当前草稿保留。"); return; }
 
     QList<HotkeyBinding> parsed; const auto valid=parseHotkeys(bindings,parsed); if (!valid.ok) { emit operationFinished(false,valid.error); return; }
@@ -90,7 +97,7 @@ void AppController::updateConnectionView(const QJsonObject& preferences) {
     auto next=settings_; next.connectionView=preferences; saveSnapshot(next,profiles_,[this](Result result) { finish(result); });
 }
 void AppController::updateProxyBypass(const QString& text,const std::optional<QString>& expected) {
-    const OperationScope operation(this, OperationId::SettingsApply);
+    const OperationScope operation(this, OperationId::ProxyBypassSettings);
     if (expected&&*expected!=settings_.proxyBypass) { refuseOperation("排除列表已在其他窗口修改，请重新打开；草稿保留"); return; }
     const auto checked=normalizeProxyBypass(text); if (!checked.ok) { refuseOperation(checked.error); return; } const auto bypass=checked.data.value("bypass").toString(); if (bypass==settings_.proxyBypass) { reportOperation(true,"排除列表未变化"); return; } if (!begin("正在更新系统代理排除列表")) return;
     const auto proxy=proxy_; const auto previous=settings_.proxyBypass; const int port=settings_.mixedPort;
@@ -108,7 +115,17 @@ void AppController::updateAppearance(const QString& appearance,int scale,const Q
     saveSnapshot(next,profiles_,[this](Result result) { finish(result); });
 }
 void AppController::drainConnectionView() { if (state_.busy||state_.exiting||state_.readOnly||!pendingConnectionView_) return; const auto preferences=*pendingConnectionView_; pendingConnectionView_.reset(); updateConnectionView(preferences); if (!state_.busy) runMaintenance(); }
-bool AppController::beginPreferences(const QString& operation) { if (state_.busy||state_.exiting||state_.readOnly) return false; preferencesOnly_=true; backgroundOperation_=false; transactionOperation_=operationId_; state_.busy=true; state_.lastError.clear(); publish(); emit operationStarted(operation, transactionOperation_); return true; }
+bool AppController::beginPreferences(const QString& operation, bool background) {
+    if (state_.busy||state_.exiting||state_.readOnly) {
+        if (!background) refuseOperation(state_.readOnly?"状态文件不可用，已进入只读保护；请检查数据目录":"当前操作尚未结束",state_.readOnly?"READ_ONLY":"BUSY");
+        return false;
+    }
+    preferencesOnly_=true; backgroundOperation_=background; transactionOperation_=operationId_;
+    state_.busy=true; state_.lastError.clear(); publish();
+    if (!background) emit operationStarted(operation, transactionOperation_);
+    return true;
+}
+
 void AppController::startIpProbe(bool coreRoute) {
     startOutboundProbe(coreRoute,false,{});
 }

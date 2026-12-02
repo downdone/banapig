@@ -38,7 +38,7 @@ payload.manifest：首行BANAPIG-PAYLOAD-1，第二行version<TAB>semver，后�
 
 ## 7. 安全设计与验收
 
-GitHub摘要不是代码签名，不宣称已签名。根/版本reparse拒绝；启动前全文件校验。旧版本不自动GC，避免TUN服务仍引用；卸载先检查运行程序/服务，要求用户先从应用移除该服务，不提权或强制停止。未知文件和用户数据保留。NSIS EXE测试使用独立产品GUID/临时安装根并禁用快捷方式，不改宿主代理或真实服务。
+GitHub摘要不是代码签名，不宣称已签名。根/版本reparse拒绝；启动前全文件校验。旧版本只按ADR0078的确认历史与运行/配置服务引用执行保守回收，观察不完整不删；卸载先检查运行程序/服务，要求用户先从应用移除该服务，不提权或强制停止。未知文件和用户数据保留。NSIS EXE测试使用独立产品GUID/临时安装根并禁用快捷方式，不改宿主代理或真实服务。
 
 正常、取消/提交竞争、损坏ZIP/manifest、路径逃逸、并发、未完成安装、同版本冲突、运行中stage、重开切换、启动失败回退、数据保留、单实例唤醒及NSIS EXE安装/卸载均需实际证据。GitHub本轮只读检查，未授权外部发布。UI/源码/隔离安装与正式资格分开报告。
 
@@ -46,10 +46,10 @@ GitHub摘要不是代码签名，不宣称已签名。根/版本reparse拒绝；
 
 1. 按现有 bootstrap/build/test 流程构建，再运行 `scripts/package.ps1` 生成完整便携负载。
 2. `scripts/package-managed.ps1 -PayloadDirectory dist/Banapig-<version>-windows-x64-portable` 生成 NSIS EXE、managed ZIP、update ZIP 和 SHA256。相同 staging 不覆盖，发布版本号不可复用。原生根入口为静态 MinGW 构建；MSVC工具链未完成分发验收。
-3. 用户双击 `Banapig-<version>-windows-x64-installer.msi`，默认当前用户 `%LOCALAPPDATA%/Programs/Banapig`，开始菜单入口指向根启动器。安装不自动启动、不更改代理、自启、协议或服务。NSIS EXE支持 `INSTALLDIR`；卸载在 Windows 应用列表进行，用户配置保留。未知或已修改的版本文件保留，避免误删。
+3. 用户双击 `Banapig-<version>-windows-x64-installer.exe`，默认当前用户 `%LOCALAPPDATA%/Programs/Banapig`，开始菜单入口指向根启动器。安装不自动启动、不更改代理、自启、协议或服务。NSIS EXE支持 `INSTALLDIR`；卸载在 Windows 应用列表进行，用户配置保留。未知或已修改的版本文件保留，避免误删。
 4. 设置 → 应用与版本：检查更新 → 下载并安装 → 重启并更新。也可稍后正常关闭并重开。安装完成与切换版本是两个独立步骤；旧版本不在后台被覆盖。
 5. `.github/workflows/windows.yml` 将 update ZIP、NSIS EXE、managed/portable ZIP 随 Release 发布。更新客户端只取固定仓库 Release asset；尚未发布的新包不会被客户端发现。代码未签名，GitHub digest只验证资产一致性。
-6. `scripts/build-installer.ps1 -TestProduct` + `scripts/test-managed-install.ps1 -Installer <test-exe>` 使用独立产品证明/HKCU键、隔离目录、禁用快捷方式，实际验证安装/根入口/GUI冒烟/非NSIS EXE版本清理/用户数据保留。普通产品不会被测试安装。NSIS不再依赖Windows Installer服务，旧MSI链仅为历史证据。
+6. `scripts/build-installer.ps1 -TestProduct` + `scripts/test-managed-install.ps1 -Installer <test-exe>` 使用独立产品证明/HKCU键、隔离安装和快捷方式目录，实际验证安装/根入口/GUI冒烟/非NSIS EXE版本清理/用户数据保留。普通产品不会被测试安装。NSIS不再依赖Windows Installer服务，旧MSI链仅为历史证据。
 
 首次启动失败且没有 previous 时保留该版本供重试；存在 previous 才回退。启动失败回退在下次启动生效，异常退出当次不会自动重新打开旧GUI。旧版便携进程仍占用相同数据目录时应先正常退出；安装器不强杀旧版。
 
@@ -60,3 +60,13 @@ GitHub摘要不是代码签名，不宣称已签名。根/版本reparse拒绝；
 0.1.1：桌面和开始菜单Programs根目录均默认创建Banapig.lnk，指向稳定根启动器。TestProduct只重定向快捷方式目录，使用同一创建/删除代码验证目标及工作目录，不再跳过这条真实动线。固定到开始菜单由用户在Windows中确认。
 
 版本探测（--version/-v）在创建QApplication前直接输出并退出；安装验收显式重定向标准输出/错误。无控制台环境也不得出现Qt版本信息对话框阻塞安装或CI。
+
+
+## 启动确认整改（ADR0077 / M09）
+
+初始化的安装确认选项由main显式选择，隔离smoke/qualification关闭。StartupHealth在事件循环运行后回送确认结果；Controller独立保存失败告警，主窗口状态栏和应用更新面板按需显示。退出码0不代替显式确认，失败或快速退出保留trial供下次启动回退；原生读写失败不被吞掉。此节是设计目标，实施完成与实际运行证据以成熟度清单和verification-report为准。
+
+
+## 确认历史与回收设计（ADR0078 / M10）
+
+健康确认与GC为两个独立worker事务。前者成功即结束trial并发布健康事实；后者用确认历史、完整四字段状态和运行/已配置服务引用挑选可删版本，尝试无等待安装锁并支持退出取消。GC失败只产生维护暂缓告警，不回滚健康确认。具体记录格式、句柄删除与反例由ADR0078唯一维护；本机故障夹具和实际目录跳转/运行子进程验证已通过，完整宿主观察资格仍未获得（见验证报告）。

@@ -1,3 +1,9 @@
+// CONTRACT owner=core layer=core
+// invariant: core API calls target the authenticated explicit local endpoint
+// forbidden: using the system proxy or exposing controller secrets in diagnostics
+// lifecycle: owned replies obey request budgets and cancellation
+// tests: engine, core_dto_tests
+// spec: docs/architecture.md
 #include "MihomoClient.h"
 #include "diagnostics/Diagnostics.h"
 #include <QJsonDocument>

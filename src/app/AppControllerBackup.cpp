@@ -1,8 +1,14 @@
+// CONTRACT owner=app layer=app
+// invariant: backup commits compare the expected plan and retain prior encrypted state on failure
+// forbidden: logging credentials or restoring an unvalidated archive
+// lifecycle: bounded workers return to the owning Controller transaction
+// tests: backup_tests, remote_backup_tests
+// spec: docs/architecture.md
 #include "AppController.h"
 #include "profile/ProfileStore.h"
 #include "profile/WebDavClient.h"
-#include "Async.h"
-#include "storage/Storage.h"
+#include "common/Async.h"
+#include "common/AtomicFile.h"
 #include "profile/BackupArchive.h"
 #include "profile/RemoteBackup.h"
 #include "profile/LocalBackup.h"
@@ -19,7 +25,7 @@ void AppController::updateLocalBackupConfig(const QJsonObject& config,const QJso
     }
     const auto checked=validateLocalBackup(config);
     if (!checked.ok) { refuseOperation(checked.error); return; }
-    if (!beginPreferences("正在保存本地备份计划")) { refuseOperation("当前操作尚未结束"); return; }
+    if (!beginPreferences("正在保存本地备份计划")) return;
     auto next=settings_; next.localBackup=localBackupUserFields(config);
     if (!next.localBackup.isEmpty()) {
         next.localBackup["next_due_utc"]=QDateTime::currentDateTimeUtc().addSecs(next.localBackup.value("interval_hours").toInt()*3600).toString(Qt::ISODate);
@@ -42,8 +48,7 @@ void AppController::runLocalMaintenance() {
 void AppController::startLocalBackup(bool scheduled) {
     const OperationScope operation(this, OperationId::Backup);
     if (settings_.localBackup.isEmpty()) { if (!scheduled) refuseOperation("请先保存本地备份设置"); return; }
-    if (!beginPreferences("正在创建本地加密备份")) return;
-    backgroundOperation_=scheduled;
+    if (!beginPreferences("正在创建本地加密备份",scheduled)) return;
     const auto store=store_; const auto settings=settings_; const auto profiles=profiles_;
     runTask(this,[store,settings,profiles,scheduled] { return LocalBackup::create(*store,settings,profiles,scheduled?"scheduled":"manual"); },[this](Result result) {
         const auto now=QDateTime::currentDateTimeUtc(); localBackupRetryAfter_=now.addSecs(result.ok?60:900);
@@ -107,7 +112,7 @@ void AppController::rememberRemoteSecrets() { const auto config=settings_.remote
 
 void AppController::updateRemoteBackupConfig(const QJsonObject& config,const QJsonObject& expected) {
     const OperationScope operation(this, OperationId::RemoteBackupConfig);
-    if (remoteBackupUserFields(settings_.remoteBackup)!=remoteBackupUserFields(expected)) { refuseOperation("远端备份设置已在其他窗口修改，请重新打开；草稿保留"); return; } auto nextConfig=remoteBackupUserFields(config); const auto checked=validateRemoteBackup(nextConfig); if (!checked.ok) { refuseOperation(checked.error); return; } if (!beginPreferences("正在加密保存远端备份设置")) { refuseOperation("当前不能保存远端备份设置"); return; }
+    if (remoteBackupUserFields(settings_.remoteBackup)!=remoteBackupUserFields(expected)) { refuseOperation("远端备份设置已在其他窗口修改，请重新打开；草稿保留"); return; } auto nextConfig=remoteBackupUserFields(config); const auto checked=validateRemoteBackup(nextConfig); if (!checked.ok) { refuseOperation(checked.error); return; } if (!beginPreferences("正在加密保存远端备份设置")) return;
     if (!nextConfig.isEmpty()) { nextConfig["next_due_utc"]=QDateTime::currentDateTimeUtc().addSecs(nextConfig.value("interval_hours").toInt(24)*3600).toString(Qt::ISODate); if (nextConfig.value("url")==settings_.remoteBackup.value("url")) nextConfig["last_success_utc"]=settings_.remoteBackup.value("last_success_utc").toString(); }
     auto next=settings_; next.remoteBackup=nextConfig; saveSnapshot(next,profiles_,[this](Result result) { if (result.ok) { rememberRemoteSecrets(); remoteRetryAfter_={}; if (!smoke_&&!startupSuppressed_&&settings_.remoteBackup.value("enabled").toBool()) remoteTimer_.start(); else remoteTimer_.stop(); remoteBackupStatus_={}; emit remoteBackupChanged(); } finish(result); });
 }
@@ -121,7 +126,7 @@ void AppController::remoteRoute(const QJsonObject& config,std::function<void(Res
 
 void AppController::startRemoteBackup(bool scheduled) {
     const OperationScope operation(this, OperationId::Backup);
-    const auto config=settings_.remoteBackup; const auto checked=validateRemoteBackup(config); if (!checked.ok||config.isEmpty()) { if (!scheduled) refuseOperation(checked.ok?"请先配置WebDAV连接和备份密码":checked.error); return; } if (!beginPreferences("正在创建并上传加密备份")) { if (!scheduled) refuseOperation("当前操作尚未结束"); return; } backgroundOperation_=scheduled; remoteActive_=true; remoteCancelled_=remoteMetadata_=false; remoteBackupStatus_={{"busy",true},{"cancellable",true},{"message","正在创建本地加密备份…"}}; emit remoteBackupChanged(); const auto store=store_; const auto settings=settings_; const auto profiles=profiles_;
+    const auto config=settings_.remoteBackup; const auto checked=validateRemoteBackup(config); if (!checked.ok||config.isEmpty()) { if (!scheduled) refuseOperation(checked.ok?"请先配置WebDAV连接和备份密码":checked.error); return; } if (!beginPreferences("正在创建并上传加密备份",scheduled)) return; remoteActive_=true; remoteCancelled_=remoteMetadata_=false; remoteBackupStatus_={{"busy",true},{"cancellable",true},{"message","正在创建本地加密备份…"}}; emit remoteBackupChanged(); const auto store=store_; const auto settings=settings_; const auto profiles=profiles_;
     runTask(this,[store,settings,profiles] { return createRemoteBackup(*store,settings,profiles); },[this,config](RemoteBackupPayload payload) { if (!payload.result.ok||remoteCancelled_||exitPending_) { completeRemoteUpload(payload.result.ok?Result{false,"远端备份已取消",{{"cancelled",true}}}:payload.result,payload.path); return; } remoteBackupStatus_["message"]="正在上传并核对远端版本…"; emit remoteBackupChanged(); remoteRoute(config,[this,config,payload](Result route,int port) { if (!route.ok||remoteCancelled_||exitPending_) { completeRemoteUpload(route.ok?Result{false,"远端备份已取消",{{"cancelled",true}}}:route,payload.path); return; } remoteClient_->upload(config,port,payload.name,payload.bytes,[this,path=payload.path](Result result,QByteArray) { completeRemoteUpload(result,path); }); }); });
 }
 
@@ -140,7 +145,7 @@ void AppController::inspectRemoteBackups(Completion done) {
 
 void AppController::downloadRemoteBackup(const QString& file,const QString& destination) {
     const OperationScope operation(this, OperationId::Restore);
-    if (settings_.remoteBackup.isEmpty()||!remoteBackupFileName(file)) { refuseOperation("请选择有效远端备份"); return; } if (!beginPreferences("正在下载并校验加密备份")) { refuseOperation("当前操作尚未结束"); return; } remoteActive_=true; remoteCancelled_=remoteMetadata_=false; remoteBackupStatus_={{"busy",true},{"cancellable",true},{"message","正在处理远端请求…"}}; emit remoteBackupChanged(); const auto config=settings_.remoteBackup; const auto store=store_;
+    if (settings_.remoteBackup.isEmpty()||!remoteBackupFileName(file)) { refuseOperation("请选择有效远端备份"); return; } if (!beginPreferences("正在下载并校验加密备份")) return; remoteActive_=true; remoteCancelled_=remoteMetadata_=false; remoteBackupStatus_={{"busy",true},{"cancellable",true},{"message","正在处理远端请求…"}}; emit remoteBackupChanged(); const auto config=settings_.remoteBackup; const auto store=store_;
     remoteRoute(config,[this,config,store,file,destination](Result route,int port) { if (!route.ok) { finishRemoteOperation(route); return; } remoteClient_->download(config,port,file,[this,store,config,destination](Result result,QByteArray bytes) { if (!result.ok||remoteCancelled_||exitPending_) { finishRemoteOperation(result.ok?Result{false,"下载已取消",{{"cancelled",true}}}:result); return; } remoteMetadata_=true; remoteBackupStatus_["cancellable"]=false; emit remoteBackupChanged(); runTask(this,[store,config,destination,bytes=std::move(bytes)] { return saveRemoteBackupDownload(*store,bytes,config.value("backup_password").toString(),destination); },[this,destination](Result saved) { finishRemoteOperation(saved); if (saved.ok) emit remoteBackupDownloaded(destination); }); }); });
 }
 

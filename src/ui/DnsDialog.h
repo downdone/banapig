@@ -31,7 +31,7 @@ private:
     quint64 queryToken_ = 0;
     QCheckBox* enabled_;
     YamlFormEditor* fields_;
-    QPlainTextEdit *editor_, *source_, *effective_, *answer_;
+    QPlainTextEdit *editor_, *source_, *effective_, *answer_, *inherited_;
     QLineEdit* name_;
     QComboBox* type_;
     QPushButton *save_, *query_, *inherit_, *retry_;

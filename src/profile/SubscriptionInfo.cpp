@@ -1,3 +1,9 @@
+// CONTRACT owner=profile layer=profile
+// invariant: usage and expiry metadata are bounded observations rather than entitlement guarantees
+// forbidden: treating invalid quota or dates as unlimited valid service
+// lifecycle: pure header decoding; profile storage owns persistence
+// tests: profile_usage_tests, engine
+// spec: docs/architecture.md
 #include "SubscriptionInfo.h"
 #include <QDateTime>
 #include <QRegularExpression>

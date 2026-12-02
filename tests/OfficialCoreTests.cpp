@@ -1,7 +1,7 @@
 #include "app/AppController.h"
-#include "core/OfficialCoreSource.h"
-#include "core/TunPolicy.h"
-#include "storage/Storage.h"
+#include "profile/OfficialCoreSource.h"
+#include "domain/TunPolicy.h"
+#include "common/AtomicFile.h"
 #include <QtTest>
 #include <QDataStream>
 #include <QJsonDocument>

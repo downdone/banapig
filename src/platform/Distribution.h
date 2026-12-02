@@ -3,7 +3,7 @@
 // invariant: immutable payloads; only launcher promotes pending; state is atomic and serialized
 // forbidden: overwrite active files, follow reparse points, remove user data
 // lifecycle: worker transactions and native bootstrap; current-user root
-// tests: managed_install_tests
+// tests: managed_install_tests, version_gc_tests
 // spec: docs/design/managed-installation-update.md
 #include <filesystem>
 #include <string>
@@ -16,6 +16,11 @@ struct State { std::string active,previous,pending,trial; };
 struct Entry { std::string path,sha; uint64_t size=0; };
 bool validVersion(const std::string& value);
 bool safePath(const std::string& value);
+bool versionLess(const std::string& left,const std::string& right);
+struct VersionReferences { Outcome result; std::vector<fs::path> images; };
+using ReferenceQuery = std::function<VersionReferences()>;
+VersionReferences versionReferences();
+Outcome collectVersions(const fs::path& root,const ReferenceQuery& query={},const std::function<bool()>& cancelled={},std::vector<std::string>* removed=nullptr);
 Outcome safeTree(const fs::path& path);
 std::string sha256(const fs::path& file);
 Outcome verify(const fs::path& directory,const std::string& version,const std::string& manifestHash={});

@@ -1,7 +1,7 @@
 #pragma once
 #include "domain/Types.h"
 #include "profile/SubscriptionInfo.h"
-#include "profile/WireGuardStore.h"
+#include "domain/WireGuardProfile.h"
 #include <QAbstractListModel>
 #include <QHash>
 #include <QSet>

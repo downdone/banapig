@@ -1,3 +1,9 @@
+// CONTRACT owner=ui layer=ui
+// invariant: only redacted bounded log rows reach the display and exports
+// forbidden: storing raw core logs or confusing paused display with stopped collection
+// lifecycle: view lifetime owns subscriptions; clear and pause preserve explicit source scope
+// tests: log_commands_ui, log_pause_clear_ui
+// spec: docs/architecture.md
 #include "LogPanel.h"
 
 #include "CompactComboBox.h"

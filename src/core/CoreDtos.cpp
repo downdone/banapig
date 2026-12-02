@@ -1,3 +1,9 @@
+// CONTRACT owner=core layer=core
+// invariant: API payloads become bounded typed observations before consumers use them
+// forbidden: promoting malformed fields to readiness or retaining raw API payload as UI state
+// lifecycle: pure per-response conversion; owning session decides freshness
+// tests: core_dto_tests
+// spec: docs/architecture.md
 #include "CoreDtos.h"
 #include <cmath>
 

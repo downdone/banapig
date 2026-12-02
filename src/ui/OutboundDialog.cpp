@@ -1,3 +1,9 @@
+// CONTRACT owner=ui layer=ui
+// invariant: diagnostics target the selected node and classify evidence conservatively
+// forbidden: turning a response into guaranteed account access or publishing late results
+// lifecycle: owned request is cancelled with the editor and tagged to its run
+// tests: outbound_tests, ui_components
+// spec: docs/architecture.md
 #include <QAbstractItemView>
 #include "WindowUiFactories.h"
 #include "app/AppController.h"

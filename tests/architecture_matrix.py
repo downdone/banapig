@@ -12,12 +12,12 @@ import re
 from pathlib import Path
 
 # 目录 → 允许依赖的目录。
-# diagnostics 是横切服务（有界日志与进程度量），各层可向其写入，但它不得反向依赖 app/ui；
-# storage 提供加密与原子写原语，位于 platform 之上、core/profile 之下；界面可依赖全部下层。
+# diagnostics是有界日志与启动观测；进程度量OS契约归platform。
+# common 提供原子文件原语，storage负责机密持久化；qualification是main专用最高层组合根。
 ALLOWED: dict[str, set[str]] = {
     "domain": set(),
     "common": {"domain"},
-    "platform": {"domain", "common", "diagnostics"},
+    "platform": {"domain", "common"},
     "storage": {"domain", "platform", "common", "diagnostics"},
     "core": {"domain", "platform", "storage", "common", "diagnostics"},
     "profile": {"domain", "platform", "storage", "common", "diagnostics"},
@@ -25,6 +25,8 @@ ALLOWED: dict[str, set[str]] = {
     "app": {"domain", "platform", "storage", "core", "profile", "diagnostics", "common"},
     # ui 不再允许依赖 storage：校验与身份函数已归 domain。
     "ui": {"domain", "core", "app", "common", "platform", "diagnostics", "profile"},
+    # main-only isolated QA composition root; no lower layer may depend on it.
+    "qualification": {"domain", "core", "app", "common", "platform", "diagnostics", "profile", "storage", "ui"},
 }
 PUBLIC_DIRS = set(ALLOWED)
 
@@ -35,28 +37,7 @@ INTERFACE_HEADERS: dict[str, str] = {
 
 # 存量越层边。每条必须写明理由与消除它的优化项；条目只能减少不能新增。
 # 消除后必须从本表删除，否则检查会报"已消除但未登记"。
-KNOWN_VIOLATIONS: dict[str, str] = {
-    "src/core/CoreUpdate.h -> profile/ProfileStore.h": "暂留：PreparedProfile 下沉 domain 后消除",
-    "src/core/OfficialCoreSource.h -> profile/SubscriptionDownloader.h": "暂留：下载策略下沉后消除",
-    "src/core/TunPolicy.cpp -> profile/ConfigBuilder.h": "暂留：TunPolicy 迁入 domain 后消除",
-    "src/core/TunSession.cpp -> app/Async.h": "由公共层搬迁消除（Async 迁出 app）",
-    "src/core/WireGuardSession.cpp -> app/Async.h": "由公共层搬迁消除（Async 迁出 app）",
-    "src/profile/SubscriptionDownloader.h -> core/MihomoClient.h": "暂留：需先抽出下载传输契约",
-    "src/profile/WebDavClient.cpp -> app/Async.h": "由公共层搬迁消除（Async 迁出 app）",
-    "src/platform/ProxyCoordinator.cpp -> storage/Storage.h": "暂留：原子写原语需下沉 common",
-    "src/platform/windows/TunNative.cpp -> core/TunPolicy.h": "暂留：TunPolicy 迁入 domain 后消除",
-    "src/platform/windows/TunNative.cpp -> storage/Storage.h": "暂留：原子写原语需下沉 common",
-    "src/platform/windows/TunServiceMain.cpp -> core/TunApiGate.h": "暂留：服务端需复用 API 网关契约",
-    "src/platform/windows/TunServiceMain.cpp -> core/TunPolicy.h": "暂留：TunPolicy 迁入 domain 后消除",
-    "src/platform/windows/TunServiceMain.cpp -> storage/Storage.h": "暂留：原子写原语需下沉 common",
-    "src/platform/windows/WireGuardService.cpp -> profile/WireGuardConfig.h": "暂留：WireGuard 配置解析需下沉 domain",
-    "src/platform/windows/WireGuardService.cpp -> storage/Storage.h": "暂留：原子写原语需下沉 common",
-    "src/diagnostics/QualificationRun.cpp -> app/Async.h": "由公共层搬迁消除（Async 迁出 app）",
-    "src/diagnostics/QualificationRun.cpp -> storage/Storage.h": "暂留：资格报告写入改为注入回调后消除",
-    "src/diagnostics/QualificationRun.h -> app/AppController.h": "暂缓：资格运行编排归 app，待 E 完成后重评",
-    "src/diagnostics/QualificationRun.h -> ui/GuiHost.h": "暂缓：同上，待 E 完成后重评",
-    "src/diagnostics/QualificationRun.h -> ui/TrayController.h": "暂缓：同上，待 E 完成后重评",
-}
+KNOWN_VIOLATIONS: dict[str, str] = {}
 
 INCLUDE = re.compile(r'^\s*#\s*include\s*[<"]([^>"]+)[>"]', re.MULTILINE)
 SOURCE_SUFFIXES = {".cpp", ".h", ".go"}

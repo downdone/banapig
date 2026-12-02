@@ -25,6 +25,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from architecture_matrix import (  # noqa: E402
     KNOWN_VIOLATIONS,
+    ALLOWED,
+    INCLUDE as MATRIX_INCLUDE,
+    resolve_include,
     PUBLIC_DIRS,
     scan,
 )
@@ -38,8 +41,21 @@ def sources(tree: Path):
     return sorted(p for p in tree.rglob("*") if p.suffix in SOURCE_SUFFIXES and p.is_file())
 
 
+def dependency_cycle(graph) -> bool:
+    active, complete = set(), set()
+    def visit(node):
+        if node in active: return True
+        if node in complete: return False
+        active.add(node)
+        if any(visit(child) for child in graph.get(node, ())): return True
+        active.remove(node); complete.add(node)
+        return False
+    return any(visit(node) for node in graph)
+
+
 def check_matrix() -> list[str]:
     problems: list[str] = []
+    if dependency_cycle(ALLOWED): problems.append("依赖许可矩阵不得含层级环")
     _, violations = scan(ROOT)
     current = set(violations)
     known = set(KNOWN_VIOLATIONS)
@@ -62,6 +78,10 @@ def check_domain() -> list[str]:
 def check_obsolete() -> list[str]:
     obsolete = {
         "app/Types.h",
+        "app/Async.h",
+        "storage/Storage.h",
+        "ui/ProfileRowDelegate.h",
+        "ui/GroupCardDelegate.h",
         "app/ConnectionColumns.h",
         "ui/MainWindowParts.h",
         "MainWindowParts.h",
@@ -74,6 +94,17 @@ def check_obsolete() -> list[str]:
             for name in INCLUDE.findall(source.read_text(encoding="utf-8-sig")):
                 if name in obsolete:
                     problems.append(f"{source.relative_to(ROOT).as_posix()}: 废弃契约头 {name}")
+    return problems
+
+
+def check_ui_file_io(root: Path = ROOT) -> list[str]:
+    problems = []
+    private_io = (root / "src/common/AtomicFile.h").resolve()
+    for source in sources(root / "src/ui"):
+        for target in MATRIX_INCLUDE.findall(source.read_text(encoding="utf-8-sig")):
+            resolved = resolve_include(source, target, root)
+            if resolved is not None and resolved.resolve() == private_io:
+                problems.append(f"{source.relative_to(root).as_posix()}: UI bypasses Controller file ownership")
     return problems
 
 
@@ -138,6 +169,7 @@ CHECKS = (
     ("废弃契约头", check_obsolete),
     ("原始核心请求", check_raw_core_request),
     ("UI 头包含控制器", check_ui_headers),
+    ("UI 绕过文件所有权", check_ui_file_io),
     ("能力消费者", check_capability_consumers),
     ("调色板字面值", check_palette),
     ("引擎测试依赖", check_engine_test),
@@ -178,6 +210,17 @@ def self_test() -> int:
         if any("Allowed.cpp" in item for item in violations):
             print("self-test: 误报 core -> domain 允许边", file=sys.stderr)
             return 1
+        (tree / "src/common").mkdir()
+        (tree / "src/common/AtomicFile.h").write_text("#pragma once\n")
+        for name, include in [("Direct", '\"common/AtomicFile.h\"'), ("Relative", '\"../common/AtomicFile.h\"'), ("Angle", '<common/AtomicFile.h>')]:
+            (tree / "src/ui" / (name+".cpp")).write_text("#include "+include+"\n")
+        problems = check_ui_file_io(tree)
+        if len(problems) != 3:
+            print("self-test: UI file ownership bypass was not rejected", file=sys.stderr)
+            return 1
+    if dependency_cycle({"ui": {"app"}, "app": {"domain"}, "domain": set()}) or not dependency_cycle({"platform": {"diagnostics"}, "diagnostics": {"platform"}}):
+        print("self-test: dependency cycle detection failed", file=sys.stderr)
+        return 1
     print("Architecture boundaries self-test: OK")
     return 0
 

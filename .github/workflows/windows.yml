@@ -69,6 +69,8 @@ jobs:
       - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
         with:
           python-version: '3.12'
+      - name: Verify production brand inputs
+        run: python scripts/check_brand_assets.py
       - name: Record checked-out source
         id: source
         run: '"commit=$(& git rev-parse HEAD)" >> $env:GITHUB_OUTPUT'

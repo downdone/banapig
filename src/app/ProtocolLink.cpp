@@ -1,3 +1,9 @@
+// CONTRACT owner=app layer=app
+// invariant: import links have bounded validated structure before application delivery
+// forbidden: executing arbitrary protocols or logging subscription-bearing links
+// lifecycle: pure parsing returns an explicit rejected or validated value
+// tests: protocol_tests
+// spec: docs/architecture.md
 #include "ProtocolLink.h"
 #include <QUrl>
 #include <QUrlQuery>

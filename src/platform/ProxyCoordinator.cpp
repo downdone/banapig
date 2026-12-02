@@ -1,6 +1,12 @@
+// CONTRACT owner=platform layer=platform
+// invariant: recovery intent is durable before OS writes and restore needs exact snapshot ownership
+// forbidden: overwriting a foreign proxy or deleting a failed recovery journal
+// lifecycle: serialized writes are followed by actual readback; failed recovery remains pending
+// tests: engine, proxy_bypass_tests
+// spec: docs/architecture.md
 #include "ProxyCoordinator.h"
 #include "domain/Validation.h"
-#include "storage/Storage.h"
+#include "common/AtomicFile.h"
 #include <QFile>
 #include <QJsonDocument>
 #include <QDateTime>

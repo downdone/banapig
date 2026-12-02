@@ -31,7 +31,52 @@ QList<qreal> screenScales() {
     return values;
 }
 
-// 纯渲染：档位由调用方给出，不读全局状态（cache 与测试覆盖都不经过这里）。
+// VI 2.0: one outline renderer, 24-grid, rounded 1.7-DIP strokes.
+void drawGlyph(QPainter& p,Glyph glyph,const QColor& ink,qreal stroke) {
+    p.setPen(QPen(ink,stroke,Qt::SolidLine,Qt::RoundCap,Qt::RoundJoin));
+    p.setBrush(Qt::NoBrush); QPainterPath path;
+    switch(glyph) {
+    case Glyph::Info: p.drawEllipse(QRectF(3,3,18,18)); p.drawPoint(QPointF(12,7.5)); p.drawLine(QPointF(12,11),QPointF(12,16.5)); break;
+    case Glyph::Globe: p.drawEllipse(QRectF(3,3,18,18)); p.drawEllipse(QRectF(8,3,8,18)); p.drawLine(3,12,21,12); break;
+    case Glyph::Play: path.moveTo(8,5); path.lineTo(19,12); path.lineTo(8,19); path.closeSubpath(); break;
+    case Glyph::Pause: p.drawLine(8,5,8,19);p.drawLine(16,5,16,19);break;
+    case Glyph::Clear: path.moveTo(6,8);path.lineTo(7,20);path.quadTo(12,22,17,20);path.lineTo(18,8);p.drawLine(4,6,20,6);path.moveTo(9,6);path.lineTo(9,3);path.lineTo(15,3);path.lineTo(15,6);p.drawLine(10,10,10,17);p.drawLine(14,10,14,17);break;
+    case Glyph::Clock: p.drawEllipse(QRectF(3,3,18,18));path.moveTo(12,6);path.lineTo(12,12);path.lineTo(16,14);break;
+    case Glyph::Locate: p.drawEllipse(QRectF(6,6,12,12));p.drawEllipse(QRectF(10,10,4,4));p.drawLine(12,3,12,6);p.drawLine(12,18,12,21);p.drawLine(3,12,6,12);p.drawLine(18,12,21,12);break;
+    case Glyph::Search: p.drawEllipse(QRectF(4,4,12,12));p.drawLine(15,15,20,20);break;
+    case Glyph::Refresh: path.moveTo(19,8);path.cubicTo(17,3,10,2,6,6);path.cubicTo(1,11,4,20,11,20);path.cubicTo(15,21,19,18,20,14);path.moveTo(19,3);path.lineTo(19,8);path.lineTo(14,8);break;
+    case Glyph::Plus: p.drawLine(12,5,12,19);p.drawLine(5,12,19,12);break;
+    case Glyph::Minus: case Glyph::WindowMinimize:p.drawLine(6,12,18,12);break;
+    case Glyph::Folder:path.moveTo(3,7);path.quadTo(3,5,5,5);path.lineTo(9,5);path.lineTo(12,8);path.lineTo(19,8);path.quadTo(21,8,21,10);path.lineTo(21,18);path.quadTo(21,20,19,20);path.lineTo(5,20);path.quadTo(3,20,3,18);path.closeSubpath();break;
+    case Glyph::Settings:p.drawEllipse(QRectF(6,6,12,12));p.drawEllipse(QRectF(9.5,9.5,5,5));for(int angle=0;angle<360;angle+=45){p.save();p.translate(12,12);p.rotate(angle);p.drawLine(0,7,0,9);p.restore();}break;
+    case Glyph::Copy:p.drawRoundedRect(QRectF(8,8,12,13),UiTheme::IconCorner,UiTheme::IconCorner);path.moveTo(5,16);path.lineTo(4,16);path.lineTo(4,4);path.lineTo(15,4);break;
+    case Glyph::WindowMaximize:p.drawRoundedRect(QRectF(6,6,12,12),UiTheme::IconCorner,UiTheme::IconCorner);break;
+    case Glyph::WindowRestore:path.moveTo(9,6);path.lineTo(18,6);path.lineTo(18,15);p.drawRoundedRect(QRectF(6,9,9,9),UiTheme::IconCorner,UiTheme::IconCorner);break;
+    case Glyph::Close:p.drawLine(6,6,18,18);p.drawLine(6,18,18,6);break;
+    case Glyph::Save:path.moveTo(5,3);path.lineTo(17,3);path.lineTo(21,7);path.lineTo(21,20);path.quadTo(21,21,20,21);path.lineTo(4,21);path.lineTo(4,4);path.closeSubpath();p.drawRoundedRect(QRectF(8,3,8,6),UiTheme::IconCorner,UiTheme::IconCorner);p.drawRoundedRect(QRectF(8,14,9,7),UiTheme::IconCorner,UiTheme::IconCorner);break;
+    case Glyph::Home:path.moveTo(3,11);path.lineTo(12,3);path.lineTo(21,11);path.moveTo(6,10);path.lineTo(6,20);path.quadTo(6,21,7,21);path.lineTo(10,21);path.lineTo(10,15);path.lineTo(14,15);path.lineTo(14,21);path.lineTo(17,21);path.quadTo(18,21,18,20);path.lineTo(18,10);break;
+    case Glyph::Chart:path.moveTo(3,13);path.lineTo(7,13);path.lineTo(10,5);path.lineTo(14,20);path.lineTo(17,10);path.lineTo(19,13);path.lineTo(21,13);break;
+    case Glyph::Import:p.drawLine(12,3,12,15);path.moveTo(7,10);path.lineTo(12,15);path.lineTo(17,10);path.moveTo(4,16);path.lineTo(4,20);path.quadTo(4,21,5,21);path.lineTo(19,21);path.quadTo(20,21,20,20);path.lineTo(20,16);break;
+    case Glyph::List:p.drawLine(4,6,20,6);p.drawLine(4,12,20,12);p.drawLine(4,18,15,18);break;
+    case Glyph::Sidebar:p.drawRoundedRect(QRectF(3,5,18,14),UiTheme::IconCorner,UiTheme::IconCorner);p.drawLine(9,5,9,19);break;
+    case Glyph::Link:path.moveTo(10,8);path.lineTo(14,4);path.cubicTo(18,0.5,23.5,6,20,10);path.lineTo(16,14);path.moveTo(8,10);path.lineTo(4,14);path.cubicTo(.5,18,6,23.5,10,20);path.lineTo(14,16);p.drawLine(8,16,16,8);break;
+    case Glyph::Route:p.drawEllipse(QRectF(3,16,5,5));p.drawEllipse(QRectF(16,3,5,5));path.moveTo(5.5,16);path.lineTo(5.5,10);path.quadTo(5.5,5.5,10,5.5);path.lineTo(16,5.5);path.moveTo(11,15);path.lineTo(15,19);path.lineTo(20,14);break;
+    case Glyph::Rocket:p.drawEllipse(QRectF(3,3,18,18));path.moveTo(15.5,8.5);path.lineTo(13.5,13.5);path.lineTo(8.5,15.5);path.lineTo(10.5,10.5);path.closeSubpath();break;
+    case Glyph::Gauge:path.moveTo(5,19);path.cubicTo(-1,12,4,3,12,3);path.cubicTo(20,3,25,12,19,19);p.drawLine(12,14,17,9);p.drawEllipse(QPointF(12,14),1.3,1.3);break;
+    case Glyph::Layers:path.moveTo(12,3);path.lineTo(21,8);path.lineTo(12,13);path.lineTo(3,8);path.closeSubpath();path.moveTo(3,12);path.lineTo(12,17);path.lineTo(21,12);path.moveTo(3,16);path.lineTo(12,21);path.lineTo(21,16);break;
+    case Glyph::Sliders:p.drawLine(4,7,6,7);p.drawLine(12,7,20,7);p.drawEllipse(QPointF(9,7),3,3);p.drawLine(4,17,12,17);p.drawLine(18,17,20,17);p.drawEllipse(QPointF(15,17),3,3);break;
+    case Glyph::Check:path.moveTo(5,12);path.lineTo(10,17);path.lineTo(20,7);break;
+    case Glyph::ChevronRight:path.moveTo(9,6);path.lineTo(15,12);path.lineTo(9,18);break;
+    case Glyph::ChevronLeft:path.moveTo(15,6);path.lineTo(9,12);path.lineTo(15,18);break;
+    case Glyph::ChevronDown:path.moveTo(6,9);path.lineTo(12,15);path.lineTo(18,9);break;
+    case Glyph::ChevronUp:path.moveTo(6,15);path.lineTo(12,9);path.lineTo(18,15);break;
+    case Glyph::ArrowRight:p.drawLine(4,12,20,12);path.moveTo(14,6);path.lineTo(20,12);path.lineTo(14,18);break;
+    case Glyph::Moon:path.moveTo(19,15);path.cubicTo(9,18,6,9,10,3);path.cubicTo(0,5,1,20,11,21);path.cubicTo(15,21,18,19,19,15);break;
+    case Glyph::More:p.setPen(Qt::NoPen);p.setBrush(ink);for(const int x:{5,12,19})p.drawEllipse(QPointF(x,12),1.3,1.3);break;
+    }
+    p.drawPath(path);
+}
+
 QIcon iconForScales(Glyph glyph,const QString& color,const QList<qreal>& scales) {
     QIcon result;
     for (const auto mode:{QIcon::Normal,QIcon::Disabled}) for (const qreal dpr:scales) {
@@ -39,54 +84,20 @@ QIcon iconForScales(Glyph glyph,const QString& color,const QList<qreal>& scales)
         // actual screen scale instead of scaling a single bitmap everywhere.
         const int side=qRound(24*dpr);
         QPixmap image(side,side); image.setDevicePixelRatio(dpr); image.fill(Qt::transparent);
-        QPainter p(&image); p.setRenderHint(QPainter::Antialiasing); p.setPen(QPen(QColor(mode==QIcon::Disabled?UiTheme::Disabled:color.isEmpty()?QString(UiTheme::Secondary):color),UiTheme::IconStroke,Qt::SolidLine,Qt::RoundCap,Qt::RoundJoin));
-        QPainterPath path;
-        switch(glyph) {
-        case Glyph::Info: p.drawEllipse(QRectF(3,3,18,18)); p.drawPoint(12,7); p.drawLine(12,11,12,17); break;
-        case Glyph::Globe: p.drawEllipse(QRectF(3,3,18,18)); p.drawEllipse(QRectF(8,3,8,18)); p.drawLine(3,12,21,12); break;
-        case Glyph::Play: path.moveTo(8,4); path.lineTo(20,12); path.lineTo(8,20); path.closeSubpath(); p.setBrush(p.pen().color()); break;
-        case Glyph::Clear: p.drawRoundedRect(QRectF(6,7,12,14),UiTheme::IconCorner,UiTheme::IconCorner); p.drawLine(4,6,20,6); path.moveTo(9,5); path.lineTo(9,3); path.lineTo(15,3); path.lineTo(15,5); p.drawLine(10,10,10,17); p.drawLine(14,10,14,17); break;
-        case Glyph::Clock: p.drawEllipse(QRectF(3,3,18,18)); path.moveTo(12,6); path.lineTo(12,12); path.lineTo(16,14); break;
-        case Glyph::Locate: p.drawEllipse(QRectF(6,6,12,12)); p.drawEllipse(QRectF(10,10,4,4)); p.drawLine(12,2,12,6); p.drawLine(12,18,12,22); p.drawLine(2,12,6,12); p.drawLine(18,12,22,12); break;
-        case Glyph::Search: p.drawEllipse(QRectF(3,3,13,13)); p.drawLine(15,15,21,21); break;
-        case Glyph::Refresh: p.drawArc(QRectF(4,4,16,16),35*16,290*16); path.moveTo(19,3); path.lineTo(20,8); path.lineTo(15,8); break;
-        case Glyph::Plus: p.drawLine(12,5,12,19); p.drawLine(5,12,19,12); break;
-        case Glyph::Folder: path.moveTo(3,6); path.lineTo(9,6); path.lineTo(12,9); path.lineTo(21,9); path.lineTo(21,20); path.lineTo(3,20); path.closeSubpath(); break;
-        case Glyph::Settings: p.drawEllipse(QRectF(5,5,14,14)); p.drawEllipse(QRectF(10,10,4,4)); for (int angle=0;angle<360;angle+=45) { p.save(); p.translate(12,12); p.rotate(angle); p.drawLine(0,7,0,10); p.restore(); } break;
-        case Glyph::Copy: p.drawRoundedRect(QRectF(8,7,12,14),UiTheme::IconCorner,UiTheme::IconCorner); path.moveTo(5,17); path.lineTo(3,17); path.lineTo(3,3); path.lineTo(15,3); break;
-        case Glyph::WindowMinimize: p.drawLine(6,12,18,12); break;
-        case Glyph::WindowMaximize: p.drawRect(QRectF(6,6,12,12)); break;
-        case Glyph::WindowRestore: path.moveTo(9,6); path.lineTo(18,6); path.lineTo(18,15); path.moveTo(6,9); path.lineTo(15,9); path.lineTo(15,18); path.lineTo(6,18); path.closeSubpath(); break;
-        case Glyph::Close: p.drawLine(6,6,18,18); p.drawLine(6,18,18,6); break;
-        case Glyph::Save: path.moveTo(4,3); path.lineTo(17,3); path.lineTo(21,7); path.lineTo(21,21); path.lineTo(4,21); path.closeSubpath(); p.drawRect(QRectF(8,3,8,6)); p.drawRect(QRectF(8,14,9,7)); break;
-        // 分区图标（6.2c 合并后导航与页面共用同一绘制器）。
-        case Glyph::Home: path.moveTo(3,11); path.lineTo(12,3); path.lineTo(21,11); path.moveTo(6,9); path.lineTo(6,21); path.lineTo(10,21); path.lineTo(10,15); path.lineTo(14,15); path.lineTo(14,21); path.lineTo(18,21); path.lineTo(18,9); break;
-        case Glyph::Chart: path.moveTo(2,12); path.lineTo(6,12); path.lineTo(9,3); path.lineTo(13,21); path.lineTo(16,9); path.lineTo(18,12); path.lineTo(22,12); break;
-        case Glyph::Import: p.drawLine(12,3,12,15); path.moveTo(7,10); path.lineTo(12,15); path.lineTo(17,10); path.moveTo(4,16); path.lineTo(4,21); path.lineTo(20,21); path.lineTo(20,16); break;
-        case Glyph::List: p.drawLine(4,6,20,6); p.drawLine(4,12,20,12); p.drawLine(4,18,14,18); break;
-        case Glyph::Sidebar: p.drawRoundedRect(QRectF(3,5,18,14),UiTheme::IconCorner,UiTheme::IconCorner); p.drawLine(9,5,9,19); break;
-        case Glyph::Link:
-            path.moveTo(11,7); path.lineTo(15,3); path.cubicTo(19,-1,25,5,21,9); path.lineTo(17,13);
-            path.moveTo(7,11); path.lineTo(3,15); path.cubicTo(-1,19,5,25,9,21); path.lineTo(13,17);
-            path.moveTo(8,16); path.lineTo(16,8); break;
-        // K 版：原型 ICON 词典里首页与标题行用到的形状（坐标直接取自原型的 24×24 视框）。
-        case Glyph::Route: p.drawEllipse(QRectF(4,16,4,4)); p.drawEllipse(QRectF(16,4,4,4)); path.moveTo(6,16); path.lineTo(6,11); path.arcTo(QRectF(6,6,10,10),180,-90); path.lineTo(16,6); path.moveTo(11,15); path.lineTo(15,19); path.lineTo(19,15); break;
-        case Glyph::Rocket: path.moveTo(4,16); path.cubicTo(4,10,10,4,20,3); path.cubicTo(20,13,13,19,7,19); p.drawPath(path); path=QPainterPath(); path.moveTo(4,16); path.lineTo(2,22); path.lineTo(8,20); p.drawPath(path); path=QPainterPath(); path.moveTo(10,8); path.lineTo(16,14); p.drawPath(path); p.drawEllipse(QPointF(15,9),1.6,1.6); break;
-        case Glyph::Gauge: { QPainterPath arc; arc.moveTo(4.2,18); arc.arcTo(QRectF(2,1.74,20,20),218.8,-257.6); p.drawPath(arc); path.moveTo(12,14); path.lineTo(17,9); p.drawEllipse(QPointF(12,14),1.2,1.2); break; }
-        case Glyph::Layers: path.moveTo(12,2); path.lineTo(21,7); path.lineTo(12,12); path.lineTo(3,7); path.closeSubpath(); path.moveTo(3,12); path.lineTo(12,17); path.lineTo(21,12); path.moveTo(3,17); path.lineTo(12,22); path.lineTo(21,17); break;
-        case Glyph::Sliders: p.drawLine(4,7,20,7); p.drawLine(4,17,20,17); p.save(); p.setBrush(QColor(UiTheme::Surface)); p.drawEllipse(QPointF(8,7),3,3); p.drawEllipse(QPointF(16,17),3,3); p.restore(); break;
-        case Glyph::Check: path.moveTo(5,12); path.lineTo(10,17); path.lineTo(20,7); break;
-        case Glyph::ChevronRight: path.moveTo(9,18); path.lineTo(15,12); path.lineTo(9,6); break;
-        case Glyph::ChevronDown: path.moveTo(6,9); path.lineTo(12,15); path.lineTo(18,9); break;
-        case Glyph::Moon: path.moveTo(20,15.3); path.arcTo(QRectF(3.5,3.5,17,17),-20,-230); path.lineTo(20,15.3); break;
-        case Glyph::More: p.save(); p.setPen(Qt::NoPen); p.setBrush(QColor(color.isEmpty()?QString(UiTheme::Secondary):color)); p.drawEllipse(QPointF(5,12),1.5,1.5); p.drawEllipse(QPointF(12,12),1.5,1.5); p.drawEllipse(QPointF(19,12),1.5,1.5); p.restore(); break;
-        }
-        p.drawPath(path); result.addPixmap(image,mode);
+        QPainter p(&image);
+        paint(p,glyph,QRectF(0,0,24,24),QColor(mode==QIcon::Disabled?UiTheme::Disabled:color.isEmpty()?QString(UiTheme::Secondary):color));
+        p.end(); result.addPixmap(image,mode);
     }
     return result;
 }
 } // namespace
 
+void paint(QPainter& painter,Glyph glyph,const QRectF& bounds,const QColor& color,qreal opticalStroke) {
+    if (bounds.isEmpty()) return;
+    painter.save(); painter.setRenderHint(QPainter::Antialiasing);
+    painter.translate(bounds.topLeft()); painter.scale(bounds.width()/24.0,bounds.height()/24.0);
+    drawGlyph(painter,glyph,color,opticalStroke>0?opticalStroke*24.0/bounds.width():UiTheme::IconStroke); painter.restore();
+}
 QIcon service(const QString& id) {
     static const bool initialized=[] { initializeServices(); return true; }(); Q_UNUSED(initialized);
     const QIcon result(":/services/"+id+".png");

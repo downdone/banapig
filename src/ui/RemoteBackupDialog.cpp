@@ -1,57 +1,75 @@
-#include <QAbstractItemView>
-#include "WindowUiFactories.h"
-#include "app/AppController.h"
-#include "profile/RemoteBackup.h"
-#include "TaskWorkspace.h"
-#include "TaskDialog.h"
-#include "DialogDraftGuard.h"
+// CONTRACT owner=ui layer=ui
+// invariant: remote history uses the saved plan; listing requires an explicit action
+// forbidden: duplicating credential inputs, automatic network listing, restoring unverified downloads
+// lifecycle: parent-bound listing callbacks; transport cancellation stays in Controller
+// tests: remote_backup_tests, backup_tests, flat_workspace_tests
+// spec: docs/design/settings-information-architecture.md
 #include "RemoteBackupDialog.h"
-#include "ContextNote.h"
+#include "app/AppController.h"
+#include "TaskWorkspace.h"
 #include "BackupDialog.h"
-#include "CompactComboBox.h"
-#include "UiTheme.h"
-#include <QCheckBox>
+#include "WindowUiFactories.h"
+#include "WrapLayout.h"
+#include <QDateTime>
 #include <QDialogButtonBox>
 #include <QFileDialog>
-#include <QFormLayout>
 #include <QHeaderView>
 #include <QLabel>
-#include <QLineEdit>
-#include <QMessageBox>
 #include <QPushButton>
-#include <QSpinBox>
 #include <QScrollArea>
 #include <QTableWidget>
 #include <QVBoxLayout>
 namespace banapig {
-RemoteBackupDialog::RemoteBackupDialog(AppController* controller,QWidget* parent):TaskDialog(parent),controller_(controller),saved_(controller->settings().remoteBackup) {
-    setAttribute(Qt::WA_DeleteOnClose); setObjectName("remoteBackupDialog"); setWindowTitle("WebDAV与定时备份"); resize(740,600);
-    // 自管滚动：远端备份窗唯一的滚动源是 remoteBackupScroll。
-    TaskScrolling::declareEditorOwnsScrolling(this);
-    auto* outer=new QVBoxLayout(this); WindowParts::dialogInsets(outer); auto* scroll=new QScrollArea; scroll->setObjectName("remoteBackupScroll"); scroll->setWidgetResizable(true); scroll->setFrameShape(QFrame::NoFrame); scroll->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff); auto* body=new QWidget; auto* layout=new QVBoxLayout(body); layout->setContentsMargins(0,0,0,0); scroll->setWidget(body); outer->addWidget(scroll,1); layout->addWidget(contextNote("将加密备份保存到 WebDAV。","加密保存到WebDAV，按版本保留。恢复前需输入备份密码并预览确认。"));
-    auto* columns=new QHBoxLayout; auto* left=new QFormLayout; auto* right=new QFormLayout; columns->addLayout(left,1); columns->addLayout(right,1); layout->addLayout(columns);
-    const auto field=[&](const QString& name,int maximum,bool secret) { auto* edit=new QLineEdit; edit->setAccessibleName(name); edit->setObjectName(name); edit->setMaxLength(maximum); if (secret) edit->setEchoMode(QLineEdit::Password); return edit; };
-    url_=field("webDavUrl",2048,false); url_->setPlaceholderText("https://dav.example.com/backups/"); user_=field("webDavUser",256,false); password_=field("webDavPassword",1024,true); backupPassword_=field("remoteBackupPassword",1024,true); confirm_=field("remoteBackupConfirm",1024,true); backupPassword_->setPlaceholderText("至少8字符，与账户密码分开"); confirm_->setPlaceholderText("再次填写备份密码"); left->addRow("HTTPS目录",url_); left->addRow("账户",user_); left->addRow("账户密码",password_); right->addRow("备份密码",backupPassword_); right->addRow("确认备份密码",confirm_);
-    route_=new CompactComboBox; route_->setObjectName("webDavRoute"); route_->addItem("直连","direct"); route_->addItem("经当前内核","core"); right->addRow("传输路径",route_); hours_=new QSpinBox; hours_->setObjectName("remoteBackupHours"); hours_->setRange(1,168); hours_->setSuffix(" 小时"); enabled_=new QCheckBox("定时备份"); enabled_->setToolTip("关闭主窗口后继续；退出Banapig后停止"); enabled_->setObjectName("remoteBackupEnabled"); private_=new QCheckBox("允许本地网络服务器"); private_->setToolTip("用于本地NAS；仍须有效HTTPS证书，不忽略证书错误"); private_->setObjectName("webDavPrivate"); left->addRow(private_); right->addRow("备份周期",hours_); right->addRow(enabled_);
-    auto* settings=new QHBoxLayout; settings->setProperty("backupActionRow",true);
-    save_ = WindowParts::button("保存连接设置"); save_->setObjectName("saveRemoteBackupSettings"); clear_ = WindowParts::button("停用并清除凭据"); clear_->setObjectName("clearRemoteBackupSettings"); settings->addWidget(save_); settings->addWidget(clear_); settings->addStretch(); last_=new QLabel; last_->setObjectName("remoteBackupLastSuccess"); last_->setTextFormat(Qt::PlainText); settings->addWidget(last_); layout->addLayout(settings);
-    auto* actions=new QHBoxLayout; actions->setProperty("backupActionRow",true); upload_ = WindowParts::button("立即备份"); upload_->setObjectName("uploadRemoteBackup"); list_ = WindowParts::button("读取远端目录"); list_->setObjectName("listRemoteBackups"); download_ = WindowParts::button("下载并预览所选…"); download_->setObjectName("downloadRemoteBackup"); cancel_ = WindowParts::button("取消传输"); cancel_->setObjectName("cancelRemoteBackup"); actions->addWidget(upload_); actions->addWidget(list_); actions->addWidget(download_); actions->addStretch(); actions->addWidget(cancel_); layout->addLayout(actions);
-    files_=new QTableWidget(0,3); files_->setVerticalScrollMode(QAbstractItemView::ScrollPerPixel); files_->setObjectName("remoteBackupFiles"); files_->setMinimumHeight(UiTheme::TableRow*4); files_->setHorizontalHeaderLabels({"备份文件","字节","远端时间"}); files_->setEditTriggers(QAbstractItemView::NoEditTriggers); files_->setSelectionBehavior(QAbstractItemView::SelectRows); files_->setSelectionMode(QAbstractItemView::SingleSelection); files_->verticalHeader()->hide();
-    // 与本地备份同一列宽策略：文件名吸收剩余宽度，字节/时间按内容收紧；横向永不滚动。
-    files_->horizontalHeader()->setSectionResizeMode(0,QHeaderView::Stretch);
-    for (int column=1;column<files_->columnCount();++column) files_->horizontalHeader()->setSectionResizeMode(column,QHeaderView::ResizeToContents);
-    files_->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff); layout->addWidget(files_,1);
-    empty_=new QLabel("远端目录尚未读取。点「读取远端目录」查看历史备份。"); empty_->setObjectName("remoteBackupEmpty"); empty_->setTextFormat(Qt::PlainText); empty_->setWordWrap(true); empty_->setProperty("secondary",true); layout->addWidget(empty_);
-    hint_=new QLabel; hint_->setObjectName("remoteBackupHint"); hint_->setTextFormat(Qt::PlainText); hint_->setWordWrap(true); layout->addWidget(hint_); auto* buttons=new QDialogButtonBox(QDialogButtonBox::Close); buttons->button(QDialogButtonBox::Close)->setText("关闭"); outer->addWidget(buttons); connect(buttons,&QDialogButtonBox::rejected,this,&QDialog::reject);
-    connect(save_,&QPushButton::clicked,this,[this] { saving_=true; claim_.arm(OperationId::RemoteBackupConfig,this); updateActions(); controller_->updateRemoteBackupConfig(draft(),saved_); }); connect(clear_,&QPushButton::clicked,this,[this] { if (QMessageBox::question(this,"停用远端备份","停止计划并清除本机保存的远端账户和备份密码？已有备份文件保留。",QMessageBox::Yes|QMessageBox::No,QMessageBox::No)!=QMessageBox::Yes) return; saving_=true; claim_.arm(OperationId::RemoteBackupConfig,this); updateActions(); controller_->updateRemoteBackupConfig({},saved_); });
-    connect(upload_,&QPushButton::clicked,this,[this] { controller_->startRemoteBackup(false); }); connect(cancel_,&QPushButton::clicked,controller,&AppController::cancelRemoteBackup);
-    connect(list_,&QPushButton::clicked,this,[this] { listing_=true; updateActions(); const QPointer<RemoteBackupDialog> guard(this); controller_->inspectRemoteBackups([guard](Result result) { if (!guard) return; guard->listing_=false; if (!result.ok) guard->hint_->setText(result.error); else { const auto rows=result.data.value("files").toArray(); guard->files_->setRowCount(rows.size()); for (int i=0;i<rows.size();++i) { const auto row=rows[i].toObject(); guard->files_->setItem(i,0,new QTableWidgetItem(row.value("name").toString())); guard->files_->setItem(i,1,new QTableWidgetItem(QString::number(row.value("bytes").toDouble(),'f',0))); guard->files_->setItem(i,2,new QTableWidgetItem(row.value("modified").toString())); } qint64 total=0; QString latest; QDateTime last; for (const auto& item:rows) { const auto row=item.toObject(); total+=qint64(row.value("bytes").toDouble()); const auto raw=row.value("modified").toString(); auto stamp=QDateTime::fromString(raw,Qt::RFC2822Date); if (!stamp.isValid()) stamp=QDateTime::fromString(raw,Qt::ISODate); if (stamp.isValid()&&(!last.isValid()||stamp>last)) { last=stamp; latest=row.value("name").toString(); } } guard->hint_->setText(QString("远端历史：%1份 · %2 MiB\n远端最近修改：%3\n仅目录元数据；下载验证后才能恢复，远端不自动删除").arg(rows.size()).arg(total/1048576.0,0,'f',1).arg(latest.isEmpty()?QString(rows.isEmpty()?"无文件":"时间未知"):latest)); } guard->updateActions(); }); });
-    connect(download_,&QPushButton::clicked,this,[this] { const auto row=files_->currentRow(); if (row<0) return; const auto name=files_->item(row,0)->text(); const auto path=QFileDialog::getSaveFileName(this,"保存加密备份",name,"Banapig备份 (*.banapigbackup)"); if (!path.isEmpty()) controller_->downloadRemoteBackup(name,path); }); connect(controller,&AppController::remoteBackupDownloaded,this,[this](const QString& path) { if (!isVisible()) return; auto* dialog=new BackupDialog(controller_,true,this); dialog->setBackupPath(path); presentTaskDialog(dialog); });
-    connect(controller,&AppController::operationFinished,this,[this](bool ok,const QString& message,OperationId id) { if (!claim_.onFinished(ok,message,id)||!saving_) return; saving_=false; if (ok) { saved_=controller_->settings().remoteBackup; files_->setRowCount(0); loadSaved(); hint_->setText("连接设置已保存"); } else hint_->setText(message); updateActions(); }); connect(this,&QDialog::finished,this,[this] { claim_.disarm(); });
-    connect(controller,&AppController::remoteBackupChanged,this,[this] { hint_->setText(controller_->remoteBackupStatus().value("message").toString()); updateActions(); }); connect(controller,&AppController::stateChanged,this,[this] { updateActions(); }); connect(files_,&QTableWidget::itemSelectionChanged,this,[this] { updateActions(); }); for (auto* edit:{url_,user_,password_,backupPassword_,confirm_}) connect(edit,&QLineEdit::textChanged,this,[this] { updateActions(); }); connect(route_,&QComboBox::currentIndexChanged,this,[this] { updateActions(); }); connect(hours_,&QSpinBox::valueChanged,this,[this] { updateActions(); }); for (auto* box:{enabled_,private_}) connect(box,&QCheckBox::toggled,this,[this] { updateActions(); }); loadSaved(); updateActions();
-    DialogDraftGuard::protect(this,[this] { return draft()!=displayed_ || confirm_->text()!=backupPassword_->text(); },[this] { return saving_; });
+namespace {
+QDateTime remoteModifiedTime(const QString& raw) {
+    auto stamp=QDateTime::fromString(raw,Qt::RFC2822Date);
+    if(!stamp.isValid()&&raw.endsWith(" GMT"))stamp=QDateTime::fromString(raw.chopped(4)+" +0000",Qt::RFC2822Date);
+    if(!stamp.isValid())stamp=QDateTime::fromString(raw,Qt::ISODate);
+    return stamp;
 }
-QJsonObject RemoteBackupDialog::draft() const { return {{"url",url_->text().trimmed()},{"username",user_->text()},{"password",password_->text()},{"backup_password",backupPassword_->text()},{"route",route_->currentData().toString()},{"allow_private",private_->isChecked()},{"enabled",enabled_->isChecked()},{"interval_hours",hours_->value()}}; }
-void RemoteBackupDialog::loadSaved() { url_->setText(saved_.value("url").toString()); user_->setText(saved_.value("username").toString()); password_->setText(saved_.value("password").toString()); backupPassword_->setText(saved_.value("backup_password").toString()); confirm_->setText(backupPassword_->text()); route_->setCurrentIndex(route_->findData(saved_.value("route").toString("direct"))); private_->setChecked(saved_.value("allow_private").toBool()); enabled_->setChecked(saved_.value("enabled").toBool()); hours_->setValue(saved_.value("interval_hours").toInt(24)); displayed_=draft(); }
-void RemoteBackupDialog::updateActions() { const bool available=!saving_&&!listing_&&!controller_->state().busy&&!controller_->state().exiting&&!controller_->state().readOnly; const auto config=draft(); const bool dirty=remoteBackupUserFields(config)!=remoteBackupUserFields(saved_); const auto checked=validateRemoteBackup(config); const bool valid=checked.ok&&backupPassword_->text()==confirm_->text(); save_->setToolTip(!checked.ok?checked.error:backupPassword_->text()!=confirm_->text()?QString("两次备份密码须一致"):QString("加密保存本机设置，不发网络请求")); save_->setEnabled(available&&dirty&&valid); clear_->setEnabled(available&&!saved_.isEmpty()); upload_->setEnabled(available&&!dirty&&!saved_.isEmpty()); list_->setEnabled(available&&!dirty&&!saved_.isEmpty()); download_->setEnabled(available&&!dirty&&files_->currentRow()>=0); cancel_->setEnabled(controller_->remoteBackupStatus().value("cancellable").toBool()); for (auto* edit:{url_,user_,password_,backupPassword_,confirm_}) edit->setEnabled(available); route_->setEnabled(available); hours_->setEnabled(available); private_->setEnabled(available); enabled_->setEnabled(available); const auto stamp=controller_->settings().remoteBackup.value("last_success_utc").toString(); last_->setText(stamp.isEmpty()?"尚无成功备份":"上次成功："+QDateTime::fromString(stamp,Qt::ISODate).toLocalTime().toString("MM-dd HH:mm")); last_->setToolTip(stamp); const bool empty=files_->rowCount()==0; files_->setVisible(!empty); empty_->setVisible(empty); }
+}
+RemoteBackupDialog::RemoteBackupDialog(AppController* controller,QWidget* parent):TaskDialog(parent),controller_(controller) {
+    setAttribute(Qt::WA_DeleteOnClose);setObjectName("remoteBackupDialog");setWindowTitle("WebDAV备份历史");resize(740,600);
+    TaskScrolling::declareEditorOwnsScrolling(this);auto* outer=new QVBoxLayout(this);WindowParts::dialogInsets(outer);
+    auto* scroll=new QScrollArea;scroll->setObjectName("remoteBackupScroll");scroll->setFrameShape(QFrame::NoFrame);scroll->setWidgetResizable(true);scroll->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+    auto* body=new QWidget;auto* layout=new QVBoxLayout(body);layout->setContentsMargins(0,0,0,0);scroll->setWidget(body);outer->addWidget(scroll,1);
+    auto* actions=new WrapLayout;actions->setProperty("backupActionRow",true);actions->setSpacing(UiTheme::Spacing2);
+    upload_=WindowParts::button("立即备份");upload_->setObjectName("uploadRemoteBackup");list_=WindowParts::button("读取远端目录");list_->setObjectName("listRemoteBackups");download_=WindowParts::button("下载并预览所选…");download_->setObjectName("downloadRemoteBackup");cancel_=WindowParts::button("取消传输");cancel_->setObjectName("cancelRemoteBackup");
+    actions->addWidget(upload_);actions->addWidget(list_);actions->addWidget(download_);actions->addWidget(cancel_);layout->addLayout(actions);
+    files_=new QTableWidget(0,3);files_->setObjectName("remoteBackupFiles");files_->setMinimumHeight(UiTheme::TableRow*4);files_->setVerticalScrollMode(QAbstractItemView::ScrollPerPixel);files_->setHorizontalHeaderLabels({"备份文件","字节","远端时间"});
+    files_->setShowGrid(false);files_->setFrameShape(QFrame::NoFrame);files_->horizontalHeader()->setDefaultAlignment(Qt::AlignLeft|Qt::AlignVCenter);files_->verticalHeader()->setDefaultSectionSize(UiTheme::TableRow);files_->setEditTriggers(QAbstractItemView::NoEditTriggers);files_->setSelectionBehavior(QAbstractItemView::SelectRows);files_->setSelectionMode(QAbstractItemView::SingleSelection);files_->verticalHeader()->hide();
+    files_->horizontalHeader()->setSectionResizeMode(0,QHeaderView::Stretch);for(int column=1;column<files_->columnCount();++column)files_->horizontalHeader()->setSectionResizeMode(column,QHeaderView::ResizeToContents);files_->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);layout->addWidget(files_,1);
+    empty_=new QLabel("尚未读取远端历史");empty_->setObjectName("remoteBackupEmpty");empty_->setTextFormat(Qt::PlainText);empty_->setProperty("secondary",true);layout->addWidget(empty_);
+    hint_=new QLabel;hint_->setObjectName("remoteBackupHint");hint_->setTextFormat(Qt::PlainText);hint_->setWordWrap(true);layout->addWidget(hint_);
+    auto* buttons=new QDialogButtonBox(QDialogButtonBox::Close);outer->addWidget(buttons);connect(buttons,&QDialogButtonBox::rejected,this,&QDialog::reject);
+    connect(upload_,&QPushButton::clicked,this,[this]{controller_->startRemoteBackup();});connect(cancel_,&QPushButton::clicked,controller_,&AppController::cancelRemoteBackup);
+    connect(list_,&QPushButton::clicked,this,[this] {
+        listing_=true;updateActions();const QPointer<RemoteBackupDialog> guard(this);
+        controller_->inspectRemoteBackups([guard](Result result) {
+            if(!guard)return;guard->listing_=false;
+            if(!result.ok){guard->hint_->setText(result.error);guard->updateActions();return;}
+            const auto rows=result.data.value("files").toArray();guard->files_->setRowCount(rows.size());qint64 total=0;
+            for(int i=0;i<rows.size();++i) {
+                const auto row=rows[i].toObject();total+=qint64(row.value("bytes").toDouble());
+                auto* name=new QTableWidgetItem(row.value("name").toString());name->setToolTip(name->text());guard->files_->setItem(i,0,name);
+                guard->files_->setItem(i,1,new QTableWidgetItem(QString::number(row.value("bytes").toDouble(),'f',0)));
+                const auto modified=remoteModifiedTime(row.value("modified").toString());
+                auto* time=new QTableWidgetItem(modified.isValid()?modified.toLocalTime().toString("MM-dd HH:mm"):QString("—"));
+                time->setToolTip(modified.isValid()?modified.toUTC().toString(Qt::ISODate):QString("服务器未提供有效时间"));guard->files_->setItem(i,2,time);
+            }
+            guard->hint_->setText(QString("%1 份 · %2 KiB").arg(rows.size()).arg(total/1024.0,0,'f',1));guard->updateActions();
+        });
+    });
+    connect(download_,&QPushButton::clicked,this,[this] { const auto row=files_->currentRow(); if (row<0) return; const auto name=files_->item(row,0)->text(); const auto path=QFileDialog::getSaveFileName(this,"保存加密备份",name,"Banapig备份 (*.banapigbackup)"); if (!path.isEmpty()) controller_->downloadRemoteBackup(name,path); }); connect(controller,&AppController::remoteBackupDownloaded,this,[this](const QString& path) { if (!isVisible()) return; auto* dialog=new BackupDialog(controller_,true,this); dialog->setBackupPath(path); presentTaskDialog(dialog); });
+
+    connect(controller,&AppController::remoteBackupChanged,this,[this]{hint_->setText(controller_->remoteBackupStatus().value("message").toString());updateActions();});
+    connect(controller,&AppController::stateChanged,this,[this]{updateActions();});connect(files_,&QTableWidget::itemSelectionChanged,this,[this]{updateActions();});updateActions();
+}
+void RemoteBackupDialog::updateActions() {
+    const bool available=!listing_&&!controller_->state().busy&&!controller_->state().exiting&&!controller_->state().readOnly;
+    const bool configured=!controller_->settings().remoteBackup.isEmpty();
+    upload_->setEnabled(available&&configured);list_->setEnabled(available&&configured);download_->setEnabled(available&&configured&&files_->currentRow()>=0);
+    cancel_->setEnabled(controller_->remoteBackupStatus().value("cancellable").toBool());
+    const bool empty=files_->rowCount()==0;files_->setVisible(!empty);empty_->setVisible(empty);
+}
 }

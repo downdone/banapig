@@ -1,6 +1,6 @@
 #include "app/AppController.h"
 #include "domain/Validation.h"
-#include "storage/Storage.h"
+#include "common/AtomicFile.h"
 #include "ui/ProxyBypassDialog.h"
 #include <QtTest>
 #include <QTemporaryDir>
@@ -27,6 +27,17 @@ public:
 class ProxyBypassTests final:public QObject {
     Q_OBJECT
 private slots:
+    void unrelatedSettingsReceiptCannotFinishBypassSave() {
+        QTemporaryDir root;auto platform=std::make_shared<BypassPlatform>();AppController c(root.path(),true,nullptr,platform);
+        QSignalSpy init(&c,&AppController::initialized),finished(&c,&AppController::operationFinished);c.initialize();QTRY_COMPARE(init.size(),1);
+        QPointer<ProxyBypassDialog> dialog=new ProxyBypassDialog(&c);dialog->show();
+        auto* editor=dialog->findChild<QPlainTextEdit*>("proxyBypassEditor");editor->setPlainText("*.owned-receipt.test");
+        dialog->findChild<QPushButton*>("saveProxyBypass")->click();
+        emit c.operationFinished(true,"unrelated",OperationId::SettingsApply);
+        QVERIFY(dialog);QVERIFY(!editor->isEnabled());
+        QTRY_VERIFY(dialog.isNull());QCOMPARE(c.settings().proxyBypass,QString("*.owned-receipt.test"));
+        QCOMPARE(finished.last()[2].value<OperationId>(),OperationId::ProxyBypassSettings);QCOMPARE(platform->writes,0);
+    }
     void strictPatternsAndOldSettings() {
         const auto checked=normalizeProxyBypass(" localhost\n127.*\n[::1];<local>;*.example.test;LOCALHOST"); QVERIFY(checked.ok); QCOMPARE(checked.data.value("bypass").toString(),QString("localhost;127.*;[::1];<local>;*.example.test")); QVERIFY(normalizeProxyBypass("").ok); for (const auto& bad:QStringList{"https://example.test","user:pass@host","C:/private","<-loopback>",QString(2049,'a'),QStringList(65,"host").join(';')+";other"}) { if (bad.startsWith("host;")) continue; QVERIFY(!normalizeProxyBypass(bad).ok); }
         QStringList many; for (int i=0;i<65;++i) many.append("host"+QString::number(i)); QVERIFY(!normalizeProxyBypass(many.join(';')).ok); auto old=Settings{}.toJson(); old.remove("proxy_bypass"); QCOMPARE(Settings::fromJson(old).proxyBypass,Settings{}.proxyBypass);

@@ -1,3 +1,9 @@
+// CONTRACT owner=app layer=app
+// invariant: automatic work follows saved policy and bounded retry deadlines
+// forbidden: starting overlapping maintenance or treating failed attempts as successful refreshes
+// lifecycle: visibility-independent scheduler is enabled and stopped by Controller lifecycle
+// tests: profile_usage_tests, engine
+// spec: docs/architecture.md
 #include "ProfileMaintenance.h"
 #include <QFileInfo>
 

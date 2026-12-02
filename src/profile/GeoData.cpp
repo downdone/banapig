@@ -1,6 +1,12 @@
+// CONTRACT owner=profile layer=profile
+// invariant: Geo downloads are checked before becoming the default snapshot
+// forbidden: replacing active version files during a default-data update
+// lifecycle: bounded worker staging and hash manifest precede atomic publication
+// tests: geo_tests, geo_dependency_tests
+// spec: docs/architecture.md
 #include "GeoData.h"
 #include "domain/Validation.h"
-#include "storage/Storage.h"
+#include "common/AtomicFile.h"
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QDateTime>

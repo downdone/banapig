@@ -1,3 +1,9 @@
+// CONTRACT owner=platform layer=platform
+// invariant: unsupported platform mutations return explicit Unsupported results
+// forbidden: simulating successful OS writes or installing Windows services
+// lifecycle: stateless adapter returns without creating privileged state
+// tests: engine, tun_tests
+// spec: docs/architecture.md
 #include "PlatformServices.h"
 #include <QDir>
 

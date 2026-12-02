@@ -1,6 +1,7 @@
 #pragma once
 #include "UiTheme.h"
 #include "ChevronToolButton.h"
+#include "EmptyState.h"
 
 namespace banapig::WindowParts {
 struct ProfileSetupCopy {
@@ -63,12 +64,7 @@ inline QToolButton* actionButton(QAction* action, QLayout* layout, const QString
 }
 // 空态（R7/U19）：说明与操作是同一个视觉单元，随视口居中，避免按钮贴底。
 inline QLabel* emptyState(QAbstractItemView* table, const QString& text, bool nearTop=false) {
-    auto* label = new QLabel(text, table->viewport()); label->setObjectName("emptyState"); label->setWordWrap(true); label->setAlignment(Qt::AlignCenter); label->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Maximum); label->setAttribute(Qt::WA_TransparentForMouseEvents); label->setTextFormat(Qt::PlainText);
-    auto* action = new QPushButton(table->viewport()); action->setObjectName("emptyStateAction"); action->setProperty("quiet", true); action->setFocusPolicy(Qt::StrongFocus); action->hide();
-    auto* layout = new QVBoxLayout(table->viewport()); layout->setContentsMargins(0,nearTop?28:0,0,0); layout->setSpacing(8);
-    if (!nearTop) layout->addStretch(1);
-    layout->addWidget(label, 0, Qt::AlignHCenter); layout->addWidget(action, 0, Qt::AlignHCenter); layout->addStretch(1); label->hide();
-    return label;
+    return createEmptyState(table,text,nearTop);
 }
 // 空态动作按钮；调用方按当前原因设置文案与处理函数。文案为空即整块隐藏。
 inline QPushButton* emptyStateAction(QAbstractItemView* table) {

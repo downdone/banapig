@@ -1,11 +1,17 @@
+// CONTRACT owner=platform layer=platform
+// invariant: privileged operations stay within the authenticated ADR0036 service scope
+// forbidden: arbitrary command execution or unowned route and DNS changes
+// lifecycle: service leases bind callers; disconnect retains and reconciles cleanup
+// tests: service_tests, tun_tests
+// spec: docs/architecture.md
 #include "TunNative.h"
 #include "platform/HelperIdentity.h"
 #include "domain/Validation.h"
 #include "WireGuardService.h"
 #include "wireguard_hash.h"
-#include "core/TunPolicy.h"
-#include "core/TunApiGate.h"
-#include "storage/Storage.h"
+#include "domain/TunPolicy.h"
+#include "platform/TunApiGate.h"
+#include "common/AtomicFile.h"
 #include <winsock2.h>
 #include <ws2tcpip.h>
 #include <windows.h>

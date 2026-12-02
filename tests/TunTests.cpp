@@ -2,11 +2,12 @@
 #include "TestPorts.h"
 #include "domain/Validation.h"
 #include "app/AppController.h"
-#include "core/TunPolicy.h"
-#include "core/TunApiGate.h"
-#include "storage/Storage.h"
+#include "domain/TunPolicy.h"
+#include "platform/TunApiGate.h"
+#include "common/AtomicFile.h"
 #include "ui/MainWindow.h"
 #include "ui/TunDialog.h"
+#include "ui/PrivilegeServicePanel.h"
 #include "ui/TrayController.h"
 #include "ui/UiTheme.h"
 #include "ui/WidgetStyle.h"
@@ -23,6 +24,7 @@
 #include <QNetworkReply>
 #include <QNetworkProxy>
 #include <QLabel>
+#include <QAction>
 #include <QCheckBox>
 #include <QPushButton>
 #include <QToolButton>
@@ -216,34 +218,31 @@ private slots:
     }
     void uiServiceLifecycleWithoutOsWrites() {
         QTemporaryDir data; auto platform=std::make_shared<TunPlatform>(); platform->installed=false; AppController c(data.path(),true,nullptr,platform); QSignalSpy initialized(&c,&AppController::initialized); c.initialize(); QTRY_COMPARE(initialized.size(),1);
-        QPointer<TunDialog> dialog=new TunDialog(&c); dialog->show(); QTRY_VERIFY(dialog->findChild<QLabel*>("tunServiceStatus")->text().contains("未安装")); QVERIFY(!dialog->findChild<QPushButton*>("applyTunOptions")->isEnabled()); dialog->findChild<QPushButton*>("installTunService")->click(); QCOMPARE(platform->installs,0); QVERIFY(!dialog->findChild<QLabel*>("tunServiceStatus")->text().isEmpty());
-        auto* install=dialog->findChild<QPushButton*>("installTunService");
-        auto* repair=dialog->findChild<QPushButton*>("repairTunService");
-        auto* remove=dialog->findChild<QPushButton*>("removeTunService");
-        auto* refresh=dialog->findChild<QPushButton*>("refreshTunService");
-        QTRY_VERIFY_WITH_TIMEOUT(install->isVisible()&&repair->isHidden()&&remove->isHidden(), 15000);
-        QVERIFY(install->property("primary").toBool());
-        platform->installed=true;
-        refresh->click();
-        bool serviceButtonsSwitched=false;
-        QTRY_VERIFY_WITH_TIMEOUT((serviceButtonsSwitched=install->isHidden()&&repair->isVisible()&&remove->isVisible()), 15000);
-        // 失败时带上线程池状态：若池被占满，异步回调永远不会执行，界面就一直停在"正在读取"。
-        QVERIFY2(serviceButtonsSwitched, qUtf8Printable(QString("pool_active=%1 pool_max=%2 installVisible=%3 repairVisible=%4")
-            .arg(QThreadPool::globalInstance()->activeThreadCount())
-            .arg(QThreadPool::globalInstance()->maxThreadCount())
-            .arg(install->isVisible()).arg(repair->isVisible())));
-        QCOMPARE(platform->installs,0);
-        platform->installed=false;
-        refresh->click();
-        QTRY_VERIFY_WITH_TIMEOUT(install->isVisible(), 15000);
+        QPointer<TunDialog> dialog=new TunDialog(&c);dialog->show();
+        QTRY_VERIFY(dialog->findChild<QLabel*>("tunServiceStatus")->text().contains("未安装"));
+        QVERIFY(dialog->findChild<QPushButton*>("installTunService"));
+        QVERIFY(!dialog->findChild<QCheckBox*>("wireGuardServiceCapability"));
+        QVERIFY(!dialog->findChild<QPushButton*>("manageNetworkService"));
+        QVERIFY(!dialog->findChild<QPushButton*>("applyTunOptions")->isEnabled());
+        auto* service=dialog.data();
+        auto* install=service->findChild<QPushButton*>("installTunService");
+        auto* repair=service->findChild<QPushButton*>("repairTunService");
+        auto* remove=service->findChild<QAction*>("removeNetworkService");
+        auto* refresh=service->findChild<QPushButton*>("refreshTunService");
+        QTRY_VERIFY(install->isVisible()&&repair->isHidden()&&!remove->isVisible());
+        install->click();QCOMPARE(platform->installs,0);
+        platform->installed=true;refresh->click();
+        QTRY_VERIFY(install->isHidden()&&repair->isHidden()&&remove->isVisible());
+        QVERIFY(!service->findChild<QPushButton*>("retryWireGuardCleanup"));
+        QCOMPARE(platform->installs,0);platform->installed=false;refresh->click();QTRY_VERIFY(install->isVisible());
         c.repairTunService(); c.retryTunCleanup(); QCOMPARE(platform->installs,0); QSignalSpy saves(&c,&AppController::operationFinished); dialog->findChild<QPushButton*>("tunAdvancedToggle")->click(); auto* mtu=dialog->findChild<QSpinBox*>("tunMtu"); auto* routes=dialog->findChild<QPlainTextEdit*>("tunExcludeRoutes");
         // P5 单位/建议值：MTU 带单位后缀、读屏名字里含单位，旁边有建议区间——不再是裸数字。
         QCOMPARE(mtu->suffix(),QString(" 字节"));
         QVERIFY2(mtu->accessibleName().contains("MTU")&&mtu->accessibleName().contains("字节"),qUtf8Printable(mtu->accessibleName()));
-        auto* mtuHint=dialog->findChild<QLabel*>("tunMtuHint"); QVERIFY(mtuHint);
-        QVERIFY2(mtuHint->text().contains("1420"),qUtf8Printable(mtuHint->text()));
+        QVERIFY(mtu->toolTip().contains("1420"));
+        QVERIFY(!dialog->findChild<QLabel*>("tunMtuHint"));
         mtu->setValue(1400); routes->setPlainText("0.0.0.0/0"); QVERIFY(!dialog->findChild<QPushButton*>("applyTunOptions")->isEnabled()); QVERIFY(!dialog->findChild<QLabel*>("tunValidationError")->text().isEmpty()); routes->setPlainText("192.168.1.25/24"); platform->failState=true; dialog->findChild<QPushButton*>("applyTunOptions")->click(); QTRY_COMPARE(saves.size(),1); QVERIFY(!saves.last()[0].toBool()); QCOMPARE(mtu->value(),1400); QVERIFY(dialog->isVisible()); QCOMPARE(c.settings().tunMtu,1500); platform->failState=false; QTRY_VERIFY(dialog->findChild<QPushButton*>("applyTunOptions")->isEnabled()); dialog->findChild<QPushButton*>("applyTunOptions")->click(); QTRY_COMPARE(saves.size(),2); QVERIFY(saves.last()[0].toBool()); QCOMPARE(c.settings().tunMtu,1400); QCOMPARE(c.settings().tunExcludeRoutes,QStringList{"192.168.1.0/24"});
-        QTRY_VERIFY(dialog->findChild<QPushButton*>("refreshTunService")->isEnabled()); const auto dir=qEnvironmentVariable("BANAPIG_UI_SCREENSHOTS"); if (!dir.isEmpty()) { QDir().mkpath(dir); dialog->grab().save(dir+"/tun-dialog.png"); }
+        QTRY_VERIFY(refresh->isEnabled()); const auto dir=qEnvironmentVariable("BANAPIG_UI_SCREENSHOTS"); if (!dir.isEmpty()) { QDir().mkpath(dir); dialog->grab().save(dir+"/tun-dialog.png"); }
         dialog->close(); QTRY_VERIFY(dialog.isNull()); AppState state; state.core=CoreState::Running; state.ready=true; state.proxy=ProxyState::Disabled; state.tunObserved=true; // U1：TUN 接管不再与系统代理同键，托盘必须能分辨。
         QCOMPARE(TrayController::appearance(state),QString("tun-rule")); QVERIFY(TrayController::statusTooltip(state,Settings()).contains("TUN"));
         QSignalSpy exit(&c,&AppController::exitReady); c.requestExit(); QTRY_COMPARE(exit.size(),1); QCOMPARE(platform->writes,0);
@@ -291,11 +290,12 @@ private slots:
         auto* apply=dialog->findChild<QPushButton*>("applyTunOptions");
         auto* hint=dialog->findChild<QLabel*>("secondaryText");
         QTRY_VERIFY(apply->isEnabled());
-        QSignalSpy finished(&c,&AppController::operationFinished);
+        QSignalSpy finished(&c,&AppController::operationFinished), classified(&c,&AppController::operationClassified);
         // 忙状态直接置位、不 publish：按钮仍可点击，等价于"提交发生在忙判断之前"的竞态。
         auto& state=const_cast<AppState&>(c.state()); state.busy=true;
         apply->click();
         QCOMPARE(finished.size(),1);
+        QVERIFY(c.state().busy); QCOMPARE(classified.size(),1); QCOMPARE(classified.last()[1].toString(),QString("BUSY"));
         QVERIFY(!finished[0][0].toBool());
         QCOMPARE(qvariant_cast<OperationId>(finished[0][2]),OperationId::TunSettings);
         QVERIFY2(finished[0][1].toString().contains("尚未结束"),qUtf8Printable(finished[0][1].toString()));

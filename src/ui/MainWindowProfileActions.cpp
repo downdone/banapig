@@ -1,3 +1,9 @@
+// CONTRACT owner=ui layer=ui
+// invariant: profile actions bind the selected object and expected candidate version
+// forbidden: silently applying a newly downloaded version or logging source subscriptions
+// lifecycle: Controller commands own preparation and commit; UI retains object context
+// tests: subscription_cards_ui, profile_import_ui
+// spec: docs/architecture.md
 #include <QAbstractItemView>
 #include "app/AppController.h"
 #include "TaskDialog.h"
@@ -192,6 +198,11 @@ void MainWindow::openProfileTask(const QString& id, const QString& task) {
     bool found = false;
     for (const auto& item : controller_->profiles()) if (item.id == id) { profile = item; found = true; break; }
     if (!found) return;
+    if(task=="dns") for(auto* editor:findChildren<DnsDialog*>()) if(editor->property("dnsProfileId").toString()==id) {
+        for(auto* parent=editor->parentWidget();parent;parent=parent->parentWidget()) if(auto* existing=qobject_cast<TaskWorkspace*>(parent)) {
+            if(existing->reveal(editor)){showWorkspace(existing);return;} break;
+        }
+    }
     auto* workspace = taskWorkspace();
     QList<TaskWorkspace::Task> tasks;
     QString context = "profile:" + id + ":content";
@@ -245,7 +256,7 @@ void MainWindow::shareProfileScheme() {
             painter.end(); image->setPixmap(QPixmap::fromImage(pixels)); image->setMinimumSize(pixels.size()); reveal->hide(); dialog->adjustSize();
         } catch (const std::exception&) { image->setText("地址无法编码为二维码"); }
     });
-    auto* close = WindowParts::button("关闭"); box->addWidget(close); connect(close, &QPushButton::clicked, dialog, &QDialog::close); dialog->resize(380, 180); presentTask(dialog);
+    auto* closeBox=new QDialogButtonBox(QDialogButtonBox::Close);auto* close=closeBox->button(QDialogButtonBox::Close);close->setText("关闭");box->addWidget(closeBox); connect(close, &QPushButton::clicked, dialog, &QDialog::close); dialog->resize(380, 180); presentTask(dialog);
 }
 
 
@@ -255,7 +266,7 @@ void MainWindow::showProfileCompatibility(const QString& id) {
     auto* content=new QVBoxLayout(dialog); WindowParts::dialogInsets(content); 
     auto* report=new QPlainTextEdit(dialog); report->setObjectName("compatibilityReport");
     report->setReadOnly(true); report->setPlainText("正在检查…"); content->addWidget(report,1);
-    auto* close = WindowParts::button("关闭"); content->addWidget(close,0,Qt::AlignRight);
+    auto* closeBox=new QDialogButtonBox(QDialogButtonBox::Close);auto* close=closeBox->button(QDialogButtonBox::Close);close->setText("关闭");content->addWidget(closeBox);
     connect(close,&QPushButton::clicked,dialog,&QDialog::close);
     presentTask(dialog);
     controller_->inspectProfileCompatibility(id,[guard=QPointer<QPlainTextEdit>(report)](Result result) {
@@ -279,7 +290,7 @@ void MainWindow::showProviders(const QString& id, const QString& kind) {
     auto* content = new QVBoxLayout(dialog); WindowParts::dialogInsets(content); auto* versions=new CompactComboBox; versions->setObjectName("providerVersion"); versions->addItem("待使用版本",false); versions->addItem("上次使用版本",true); content->addWidget(versions);
     auto* hint = new QLabel("正在读取…"); hint->setTextFormat(Qt::PlainText); hint->setWordWrap(true); content->addWidget(hint);
     auto* table = new QTableWidget(0, 5); table->setVerticalScrollMode(QAbstractItemView::ScrollPerPixel); table->setObjectName("providersTable"); table->setHorizontalHeaderLabels({"名称", "类别", "条目", "快照时间", "状态"}); table->setSelectionBehavior(QAbstractItemView::SelectRows); table->setSelectionMode(QAbstractItemView::SingleSelection); table->setEditTriggers(QAbstractItemView::NoEditTriggers); table->verticalHeader()->hide(); styleTable(table); table->horizontalHeader()->setSectionResizeMode(0, QHeaderView::Stretch); table->setColumnWidth(2, 58); table->setColumnWidth(3, 125); content->addWidget(table, 1);
-    auto* row = new QHBoxLayout; auto* reload = button("刷新列表", row); auto* refresh = button("更新选中", row); refresh->setObjectName("refreshProvider"); auto* policy=button("下载与更新…",row); policy->setObjectName("providerPolicy"); auto* all = button("更新全部", row); all->setObjectName("refreshAllProviders"); row->addStretch(); auto* compare=button("查看变化 / 应用",row); compare->setObjectName("providerApplyCandidate"); auto* close = button("关闭", row); content->addLayout(row); refresh->setEnabled(false); all->setEnabled(false);
+    auto* row = new QHBoxLayout; auto* reload = button("刷新列表", row); auto* refresh = button("更新选中", row); refresh->setObjectName("refreshProvider"); auto* policy=button("下载与更新…",row); policy->setObjectName("providerPolicy"); auto* all = button("更新全部", row); all->setObjectName("refreshAllProviders"); row->addStretch(); auto* compare=button("查看变化 / 应用",row); compare->setObjectName("providerApplyCandidate"); auto* closeBox=new QDialogButtonBox(QDialogButtonBox::Close);auto* close=closeBox->button(QDialogButtonBox::Close);close->setText("关闭");row->addWidget(closeBox); content->addLayout(row); refresh->setEnabled(false); all->setEnabled(false);
     auto waiting = std::make_shared<bool>(false); const QPointer<QTableWidget> guarded(table); const QPointer<QLabel> guardedHint(hint);
     auto load = std::make_shared<std::function<void()>>();
     *load = [this, id, kind, guarded, guardedHint, versions] {

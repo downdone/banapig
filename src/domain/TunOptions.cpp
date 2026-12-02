@@ -1,3 +1,9 @@
+// CONTRACT owner=domain layer=domain
+// invariant: TUN form serialization preserves hidden options and explicit routing intent
+// forbidden: clearing unshown parameters or writing interface state from option conversion
+// lifecycle: pure validated options precede the owned privileged transaction
+// tests: tun_tests
+// spec: docs/architecture.md
 #include "TunOptions.h"
 #include <QHostAddress>
 #include <QRegularExpression>

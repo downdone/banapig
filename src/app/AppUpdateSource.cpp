@@ -1,3 +1,9 @@
+// CONTRACT owner=app layer=app
+// invariant: release selection binds exact GitHub assets to the requested channel and platform
+// forbidden: using ambiguous assets or trusting filenames without release metadata
+// lifecycle: bounded requests terminate once and ignore obsolete reply generations
+// tests: app_update_tests
+// spec: docs/architecture.md
 #include "AppUpdateSource.h"
 #include <QCryptographicHash>
 #include <QJsonArray>

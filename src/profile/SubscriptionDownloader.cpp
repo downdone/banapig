@@ -1,3 +1,10 @@
+// CONTRACT owner=profile layer=profile
+// invariant: downloads obey explicit routing, redirect and byte budgets
+// forbidden: logging subscription tokens or silently changing transport policy
+// lifecycle: cancelled or destroyed receivers cannot publish late downloaded bytes
+// tests: engine, node_links_tests
+// spec: docs/architecture.md
+#include "domain/RuntimeFailure.h"
 #include "SubscriptionDownloader.h"
 #include "SubscriptionInfo.h"
 #include <QHostInfo>
@@ -35,7 +42,7 @@ void SubscriptionDownloader::resolve(const QUrl& url, std::function<void(Result,
         done(Result::fail("仅接受无用户凭据和片段的 HTTP/HTTPS URL"), {}); return;
     }
     auto deliver = [this, done = std::move(done)](const QList<QHostAddress>& addresses) mutable {
-        if (addresses.isEmpty()) { done(Result::fail("订阅地址 DNS 解析失败"), {}); return; }
+        if (addresses.isEmpty()) { done(runtimeFailure("DOWNLOAD_FAILED","订阅地址 DNS 解析失败"), {}); return; }
         for (const auto& address : addresses) if (!allowPrivateForTests_ && !publicAddress(address)) {
             done(Result::fail("订阅/Provider URL 指向回环、内网或保留地址，已拒绝"), {}); return;
         }
@@ -62,7 +69,7 @@ void SubscriptionDownloader::checkPublicUrl(const QUrl& url, Completion done) {
 }
 void SubscriptionDownloader::cancel() { ++generation_; if (reply_) reply_->abort(); }
 void SubscriptionDownloader::download(const QUrl& url, std::function<void(Result, QByteArray)> done, const DownloadPolicy& policy, int corePort, qint64 maximumBytes, bool inspectResponse) {
-    if (downloading_) { done(Result::fail("已有下载正在执行"), {}); return; }
+    if (downloading_) { done(runtimeFailure("BUSY","已有下载正在执行"), {}); return; }
     if (!policy.valid() || (policy.route == "core" && (corePort < 1024 || corePort > 65535))) { done(Result::fail("下载设置无效，或本地代理尚未就绪"), {}); return; }
     QNetworkProxy systemProxy = QNetworkProxy::NoProxy;
     if (policy.route == "system") {
@@ -103,7 +110,7 @@ void SubscriptionDownloader::fetch(const QUrl& url, int redirects, std::function
     const auto generation = generation_;
     resolve(url, [this, url, redirects, generation, done = std::move(done)](Result r, QHostAddress address) mutable {
         if (generation != generation_) { done(Result::fail("下载已取消"), {}); return; }
-        if (clock_.elapsed() >= policy_.timeoutSeconds * 1000) { done(Result::fail("订阅下载超时"), {}); return; }
+        if (clock_.elapsed() >= policy_.timeoutSeconds * 1000) { done(runtimeFailure("DOWNLOAD_FAILED","订阅下载超时"), {}); return; }
         if (!r.ok) { done(r, {}); return; }
         // 直连：钉扎到已校验的公网 IP，防止 DNS 重绑定到内网。
         // 代理：保持域名，由代理解析；CONNECT 到 IP 会丢失域名路由/SNI，Clash 下表现为间歇超时。
@@ -135,7 +142,7 @@ void SubscriptionDownloader::fetch(const QUrl& url, int redirects, std::function
             Result result;
             if (generation != generation_) result = Result::fail("下载已取消");
             else if (reply->property("oversize").toBool() || bytes->size() > maximumBytes_) result = Result::fail(QString("下载超过 %1 MiB").arg(maximumBytes_/(1024*1024)));
-            else if (reply->property("timedOut").toBool()) result = Result::fail("订阅下载超时");
+            else if (reply->property("timedOut").toBool()) result = runtimeFailure("DOWNLOAD_FAILED","订阅下载超时");
             else if (inspectResponse_ && status>=100 && status<=599 && (reply->error()==QNetworkReply::NoError || (status>=400 && (reply->error()==QNetworkReply::ContentAccessDenied || reply->error()==QNetworkReply::ContentNotFoundError || reply->error()==QNetworkReply::AuthenticationRequiredError || reply->error()==QNetworkReply::ContentOperationNotPermittedError || reply->error()==QNetworkReply::UnknownContentError || reply->error()==QNetworkReply::InternalServerError || reply->error()==QNetworkReply::ServiceUnavailableError || reply->error()==QNetworkReply::UnknownServerError)))) {
                 result.data["http_status"]=status; result.data["location"]=url.resolved(location).toString(QUrl::RemoveUserInfo|QUrl::RemoveQuery|QUrl::RemoveFragment);
             }
@@ -148,8 +155,14 @@ void SubscriptionDownloader::fetch(const QUrl& url, int redirects, std::function
             } else if (reply->error() != QNetworkReply::NoError || status < 200 || status >= 300) {
                 const QString cause = reply->errorString();
                 const QString hint = policy_.route == "direct" ? QString("；如网络需要代理，请把下载路径改为「系统代理」或「自定义代理」") : QString();
-                result = Result::fail(status > 0 ? QString("订阅下载失败 (HTTP %1)，检查网络与证书%2").arg(status).arg(hint)
-                                                 : QString("订阅下载失败（无响应：%1）%2").arg(cause, hint));
+                const auto failure = status > 0 ? QString("订阅下载失败 (HTTP %1)，检查网络与证书%2").arg(status).arg(hint)
+                                                 : QString("订阅下载失败（无响应：%1）%2").arg(cause, hint);
+                const bool temporary = status==408 || status==429 || status>=500 ||
+                    (status==0 && (reply->error()==QNetworkReply::ConnectionRefusedError || reply->error()==QNetworkReply::RemoteHostClosedError ||
+                     reply->error()==QNetworkReply::HostNotFoundError || reply->error()==QNetworkReply::TimeoutError ||
+                     reply->error()==QNetworkReply::TemporaryNetworkFailureError || reply->error()==QNetworkReply::ProxyConnectionRefusedError ||
+                     reply->error()==QNetworkReply::ProxyConnectionClosedError || reply->error()==QNetworkReply::ProxyNotFoundError || reply->error()==QNetworkReply::ProxyTimeoutError));
+                result = temporary ? runtimeFailure("DOWNLOAD_FAILED",failure) : Result::fail(failure);
             }
             else if (bytes->isEmpty()) result = Result::fail("订阅内容为空");
             if (result.ok) { result.data["subscription_info"] = SubscriptionInfo::parse(reply->rawHeader("subscription-userinfo")); result.data["response_host"]=url.host(); result.data["response_address"]=address.toString(); }

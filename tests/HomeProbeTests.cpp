@@ -4,7 +4,7 @@
 #include "app/ConnectivityProbe.h"
 #include "app/AppController.h"
 #include "profile/ProfileStore.h"
-#include "storage/Storage.h"
+#include "common/AtomicFile.h"
 #include "ui/GuiHost.h"
 #include "ui/MainWindow.h"
 #include "MockHttp.h"

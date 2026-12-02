@@ -1,3 +1,9 @@
+// CONTRACT owner=domain layer=domain
+// invariant: stored target identifiers and HTTP URLs are bounded and uniquely validated
+// forbidden: accepting malformed target lists or silently reassigning stored identities
+// lifecycle: pure format conversion; explicit test runs own all requests
+// tests: website_tests
+// spec: docs/architecture.md
 #include "WebsiteTargets.h"
 #include <QRegularExpression>
 #include <QSet>

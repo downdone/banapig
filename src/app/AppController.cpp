@@ -1,23 +1,31 @@
+// CONTRACT owner=app layer=app
+// invariant: Controller serializes mutation and publishes observed application snapshots
+// forbidden: concurrent mutation or treating requested state as readiness
+// lifecycle: QObject owns services; operation completion releases only its own transaction
+// tests: engine, session_gate_tests
+// spec: docs/architecture.md
+#include "StartupHealth.h"
+#include "core/CoreVersionProbe.h"
 #include "profile/YamlFields.h"
 #include "profile/ProxyImpact.h"
 #include "profile/VersionChanges.h"
-#include "profile/RuleDraft.h"
-#include "profile/ProviderEdits.h"
+#include "domain/RuleDraft.h"
+#include "domain/ProviderEdits.h"
 #include "profile/ProviderPolicy.h"
 #include "AppController.h"
 #include "ManagedAppUpdate.h"
 #include "ListenerObservation.h"
-#include "Async.h"
+#include "common/Async.h"
 #include "platform/GlobalHotkeys.h"
 #include "platform/ProxyCoordinator.h"
 #include "profile/ProfileStore.h"
 #include "profile/SubscriptionDownloader.h"
 #include "profile/WebDavClient.h"
 #include "profile/WireGuardStore.h"
-#include "storage/Storage.h"
+#include "common/AtomicFile.h"
 #include "profile/BackupArchive.h"
 #include "profile/GeoData.h"
-#include "core/TunPolicy.h"
+#include "domain/TunPolicy.h"
 #include <QCoreApplication>
 #include <QCryptographicHash>
 #include <QDateTime>
@@ -47,6 +55,7 @@ AppController::AppController(QString root, bool smoke, QObject* parent, std::sha
       wireGuard_(platform_, this),
       proxy_(std::make_shared<ProxyCoordinator>(root_, platform_)),
       diagnostics_(root_, this), api_(this), websiteTests_(&api_,this,std::move(websiteTargets)), core_(&api_, platform_, this,std::move(tun)), officialCore_(this,std::move(officialDownloader)), downloader_(sourceDownloader?std::move(sourceDownloader):std::make_unique<SubscriptionDownloader>(this)) {
+    coreVersionProbe_ = std::make_unique<CoreVersionProbe>(this);
     downloader_->setParent(this);
     trafficFlushClock_.start();
     listener_ = std::make_unique<ListenerObservation>(
@@ -143,7 +152,7 @@ void AppController::applyProxyObservation(const Result& r) {
     const auto text = r.data.value("state").toString();
     state_.proxy = text == "owned" ? ProxyState::Owned : text == "disabled" ? ProxyState::Disabled : text == "external" ? ProxyState::External : ProxyState::Unknown;
 }
-void AppController::initialize() {
+void AppController::initialize(bool confirmManagedStart) {
     const auto store = store_; const auto proxy = proxy_; const auto platform = platform_;
     const auto wireGuardStore = wireGuardStore_;
     const auto executable = ManagedAppUpdate::entryExecutable();
@@ -162,7 +171,7 @@ void AppController::initialize() {
         auto traffic = std::make_shared<TrafficAccounting>(root);
         const auto trafficResult = traffic->load(QDateTime::currentDateTime());
         return std::tuple{std::move(snapshot), wireGuardStore->load(), std::move(traffic), trafficResult};
-    }, [this](auto loaded) {
+    }, [this,confirmManagedStart](auto loaded) {
         auto& [snapshot, wireGuardCatalog, traffic, trafficResult] = loaded;
         traffic_ = std::move(traffic);
         wireGuardProfiles_ = std::move(wireGuardCatalog.profiles);
@@ -193,6 +202,25 @@ void AppController::initialize() {
         if (!state_.lastError.isEmpty()) diagnostics_.append("error", state_.lastError);
         if (!smoke_&&!readOnly_&&!settings_.hotkeys.isEmpty()) { hotkeysLoading_=true; hotkeys_->configure(settings_.hotkeys,[this](Result result) { hotkeysLoading_=false; activeHotkeys_=result.data.value("bindings").toObject(); hotkeyError_=result.ok?QString():result.error; if (!result.ok) diagnostics_.append("error",result.error); publish(); }); }
         remoteInitialized_=true; diagnostics_.setSecrets({settings_.localBackup.value("password").toString()}); if (!smoke_&&!readOnly_&&!startupSuppressed_&&!settings_.localBackup.isEmpty()) localBackupTimer_.start(); if (!smoke_&&!readOnly_&&!startupSuppressed_&&settings_.remoteBackup.value("enabled").toBool()) remoteTimer_.start(); emit profilesChanged(); publish(); emit initialized();
+        if (confirmManagedStart && !smoke_ && managedInstallation()) {
+            auto* health = new StartupHealth(this);
+            health->schedule([this,health](Result result) {
+                state_.appUpdateConfirmationFailed = !result.ok;
+                state_.appUpdateWarning = diagnostics_.sanitize(result.ok ? result.data.value("cleanup_warning").toString()
+                    : QString("更新启动确认失败：%1。请退出后重新打开；若仍失败，请重新安装最新安装包。").arg(result.error)).left(1024);
+                if (!state_.appUpdateWarning.isEmpty()) diagnostics_.append("app",state_.appUpdateWarning);
+                health->deleteLater(); publish();
+                if (result.ok && !state_.exiting) {
+                    auto cancelled=std::make_shared<std::atomic_bool>(false);
+                    auto connection=std::make_shared<QMetaObject::Connection>();
+                    *connection=connect(this,&AppController::exitReady,this,[cancelled]{cancelled->store(true);});
+                    runTask(this,[cancelled]{return ManagedAppUpdate::collectVersions(cancelled);},[this,connection](Result cleanup) {
+                        QObject::disconnect(*connection);
+                        if (!cleanup.ok && !state_.exiting) { state_.appUpdateWarning=diagnostics_.sanitize(cleanup.error).left(1024);state_.appUpdateConfirmationFailed=false;diagnostics_.append("app",state_.appUpdateWarning);publish(); }
+                    });
+                }
+            });
+        }
         QTimer::singleShot(0,this,&AppController::runRemoteMaintenance);
         QTimer::singleShot(0,this,&AppController::drainConnectionView);
         if (!smoke_ && !startupSuppressed_ && !readOnly_ && settings_.startCore && !settings_.activeProfile.isEmpty()) QTimer::singleShot(0, this, [this] { startCore(settings_.restoreProxy); });
@@ -200,7 +228,7 @@ void AppController::initialize() {
 }
 bool AppController::begin(const QString& operation, bool background, bool allowReadOnly) {
     if ((state_.busy && !profileBatchDispatch_) || state_.exiting || (readOnly_ && !allowReadOnly)) {
-        emit operationFinished(false, readOnly_ ? "状态文件不可用，已进入只读保护；请检查数据目录" : "当前操作尚未结束", operationId_); return false;
+        refuseOperation(readOnly_ ? "状态文件不可用，已进入只读保护；请检查数据目录" : "当前操作尚未结束", readOnly_ ? "READ_ONLY" : "BUSY"); return false;
     }
     cancelTrayTests();
     if (operationId_ != OperationId::MemberSelect) groupDelayTests_.cancel();
@@ -239,7 +267,7 @@ void AppController::finish(Result r) {
     const auto operation = std::exchange(transactionOperation_, OperationId::Unspecified);
     // 失败若带有结构化码值，分类后单独发出，界面据此补充恢复提示；
     // 不改 operationFinished 的签名，避免打碎既有调用点与信号断言。
-    if (!r.ok) {
+    if (!r.ok && !backgroundOperation_) {
         const auto code = r.data.value("code").toString();
         const auto category = categorizeError(code);
         if (category != ErrorCategory::Unspecified) emit operationClassified(category, code);

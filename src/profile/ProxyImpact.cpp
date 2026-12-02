@@ -1,6 +1,12 @@
+// CONTRACT owner=profile layer=profile
+// invariant: proxy edits are previewed against the same source graph used for application
+// forbidden: silently dropping referenced members or leaking node credentials in impact text
+// lifecycle: pure comparison leaves the running source and candidate untouched
+// tests: proxy_edits_tests
+// spec: docs/architecture.md
 #include "ProxyImpact.h"
-#include "ProxyEdits.h"
-#include "RuleDraft.h"
+#include "domain/ProxyEdits.h"
+#include "domain/RuleDraft.h"
 #include "YamlFields.h"
 #include <QSet>
 

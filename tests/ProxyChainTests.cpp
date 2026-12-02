@@ -5,7 +5,7 @@
 #include "ui/ChainPreview.h"
 #include "app/AppController.h"
 #include "profile/ProfileStore.h"
-#include "storage/Storage.h"
+#include "common/AtomicFile.h"
 #include "ui/ProxyChainDialog.h"
 #include "MockHttp.h"
 #include <QtTest>

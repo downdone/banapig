@@ -1,7 +1,7 @@
 #include "UiTestHelpers.h"
 #include "app/AppController.h"
 #include "domain/Validation.h"
-#include "storage/Storage.h"
+#include "common/AtomicFile.h"
 #include "ui/ConnectionOptions.h"
 #include "ui/ConnectionDetailsDialog.h"
 #include "ui/RuleOverlayDialog.h"

@@ -3,7 +3,7 @@
 #include "app/AppController.h"
 #include <QTcpServer>
 #include "profile/ProfileStore.h"
-#include "storage/Storage.h"
+#include "common/AtomicFile.h"
 #include "ui/MainWindow.h"
 #include "ui/GuiHost.h"
 #include "ui/UiTheme.h"

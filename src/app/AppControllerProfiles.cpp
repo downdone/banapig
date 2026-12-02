@@ -1,20 +1,26 @@
+// CONTRACT owner=app layer=app
+// invariant: downloaded candidate, active and last-good snapshots remain distinct
+// forbidden: overwriting source or active content during candidate preparation
+// lifecycle: worker preparation is bound to the current operation before publication
+// tests: engine, geo_dependency_tests
+// spec: docs/architecture.md
 #include "profile/YamlFields.h"
 #include "domain/Validation.h"
 #include "profile/ProxyImpact.h"
 #include "profile/VersionChanges.h"
-#include "profile/RuleDraft.h"
-#include "profile/ProviderEdits.h"
+#include "domain/RuleDraft.h"
+#include "domain/ProviderEdits.h"
 #include "profile/ProviderPolicy.h"
 #include "profile/NodeLinks.h"
 #include "AppController.h"
 #include "platform/ProxyCoordinator.h"
 #include "profile/ProfileStore.h"
 #include "profile/SubscriptionDownloader.h"
-#include "Async.h"
-#include "storage/Storage.h"
+#include "common/Async.h"
+#include "common/AtomicFile.h"
 #include "profile/BackupArchive.h"
 #include "profile/GeoData.h"
-#include "core/TunPolicy.h"
+#include "domain/TunPolicy.h"
 #include <QCoreApplication>
 #include <QCryptographicHash>
 #include <QDateTime>
@@ -160,6 +166,8 @@ void AppController::previewWireGuardSource(QString path, QByteArray source, Comp
         WireGuardConfig config;
         auto result = parseWireGuard(source, config);
         if (!result.ok) { source.fill('\0'); return Preview{std::move(result), {}}; }
+        const auto dns=checkWireGuardSplitDns(config);
+        if(!dns.ok)result.data["connection_warning"]=dns.error;
         return Preview{std::move(result), std::move(source)};
     }, [this, epoch, done = std::move(done)](Preview preview) {
         wireGuardPreviewPending_ = false;
@@ -242,14 +250,14 @@ void AppController::importNodeLinks(const QString& name,const QString& text) {
     });
 }
 
-void AppController::downloadProfileSource(const Profile& profile, const QUrl& url, std::function<void(Result, QByteArray)> done) {
+void AppController::downloadProfileSource(const Profile& profile, const QUrl& url, std::function<void(Result, QByteArray)> done, qint64 maximumBytes) {
     // 只有 core 路由需要应用内核；system/custom 由下载器自行处理代理。
-    if (profile.download.route != "core") { downloader_->download(url, std::move(done), profile.download); return; }
+    if (profile.download.route != "core") { downloader_->download(url, std::move(done), profile.download,0,maximumBytes); return; }
     if (!state_.ready || core_.processId() <= 0) { done(Result::fail("内核未启动，无法经应用内核下载；请先启动代理，或把下载路径改为「系统代理」/「自定义代理」"), {}); return; }
     const auto generation = state_.generation; const auto platform = platform_; const auto pid = core_.processId(); const int port = settings_.mixedPort;
-    runTask(this, [platform, pid, port] { return platform->ownsTcpPort(pid, port); }, [this, profile, url, port, generation, done = std::move(done)](Result observed) mutable {
+    runTask(this, [platform, pid, port] { return platform->ownsTcpPort(pid, port); }, [this, profile, url, port, generation, maximumBytes, done = std::move(done)](Result observed) mutable {
         if (generation != state_.generation || !state_.ready || !observed.ok || !observed.data.value("owned").toBool()) { done(Result::fail("本地代理身份未能确认，未发送订阅请求"), {}); return; }
-        downloader_->download(url, std::move(done), profile.download, port);
+        downloader_->download(url, std::move(done), profile.download, port,maximumBytes);
     });
 }
 
@@ -430,7 +438,7 @@ void AppController::updateProviderPolicy(const QString& id,const QString& provid
     const int index=profileIndex(id); if (index<0) { refuseOperation("订阅不存在"); return; } const auto previous=profiles_[index].providerPolicies.value(providerId).toObject();
     if (!expected.isUndefined()&&(!expected.isObject()||expected.toObject()!=previous)) { refuseOperation("提供者策略已变化，请重新打开"); return; }
     auto policies=profiles_[index].providerPolicies; if (policy.isEmpty()) policies.remove(providerId); else policies[providerId]=policy; auto checked=validateProviderPolicies({{providerId,policy}}); if (checked.ok) checked=validateProviderPolicies(policies); if (!checked.ok) { refuseOperation(checked.error); return; }
-    if (!beginPreferences("正在保存提供者下载与更新策略")) { refuseOperation("当前操作尚未结束"); return; } const auto profile=profiles_[index]; const auto store=store_; const auto settings=settings_;
+    if (!beginPreferences("正在保存提供者下载与更新策略")) return; const auto profile=profiles_[index]; const auto store=store_; const auto settings=settings_;
     runTask(this,[store,profile,settings,providerId,policy] { if (policy.isEmpty()) return Result{}; const auto inspected=store->inspectProviders(profile,profile.candidate,settings); if (!inspected.ok) return inspected; for (const auto& value:inspected.data.value("providers").toArray()) { const auto row=value.toObject(); if (row.value("id")==providerId&&row.value("type")=="http") return Result{}; } return Result::fail("候选中没有此远程提供者；旧策略可明确清除"); },[this,id,policies,providerId](Result result) { if (!result.ok) { finish(result); return; } auto next=profiles_; const int index=profileIndex(id); if (index<0) { finish(Result::fail("订阅不存在")); return; } next[index].providerPolicies=policies; saveSnapshot(settings_,next,[this,id,providerId](Result saved) { if (saved.ok) providerAttempts_.remove(id+'/'+providerId); finish(saved); }); });
 }
 
@@ -468,7 +476,7 @@ void AppController::renameProfile(const QString& id, const QString& name) {
 
 void AppController::deleteProfile(const QString& id) {
     if (std::any_of(wireGuardProfiles_.begin(),wireGuardProfiles_.end(),[&](const auto& profile) { return profile.id==id; })) {
-        if (sessionGate().blocks(SessionIntent::ProfileDelete)) { emit operationFinished(false,sessionGate().reason(SessionIntent::ProfileDelete)); return; }
+        if (sessionGate().blocks(SessionIntent::ProfileDelete)) { refuseOperation(sessionGate().reason(SessionIntent::ProfileDelete),"CLEANUP_REQUIRED"); return; }
         if (!begin("正在删除 WireGuard 配置")) return;
         const auto store=wireGuardStore_;
         runTask(this,[store,id] { return store->updateProfile(id,std::nullopt); },[this](WireGuardCatalog saved) {

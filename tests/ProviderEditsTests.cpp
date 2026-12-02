@@ -1,12 +1,12 @@
 #include "TestPorts.h"
 #include "domain/Validation.h"
 #include "app/AppController.h"
-#include "profile/ProviderEdits.h"
+#include "domain/ProviderEdits.h"
 #include "profile/ProviderPolicy.h"
 #include "ui/ProviderPolicyDialog.h"
-#include "profile/RuleDraft.h"
+#include "domain/RuleDraft.h"
 #include "profile/BackupArchive.h"
-#include "storage/Storage.h"
+#include "common/AtomicFile.h"
 #include <QtTest>
 #include <QTemporaryDir>
 #include <QJsonDocument>

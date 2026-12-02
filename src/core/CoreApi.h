@@ -1,10 +1,10 @@
 #pragma once
 #include "CoreDtos.h"
+#include "domain/Completion.h"
 #include <QNetworkReply>
 #include <functional>
 
 namespace banapig {
-using Completion = std::function<void(Result)>;
 
 // Application-facing capabilities of the current core. MihomoClient owns the
 // protocol mapping; callers retain their existing generation/readback checks.

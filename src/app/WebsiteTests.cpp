@@ -1,3 +1,9 @@
+// CONTRACT owner=app layer=app
+// invariant: each response is associated with its explicit target and run
+// forbidden: promoting cancelled or stale results or claiming service unlock
+// lifecycle: bounded concurrent requests end on cancellation or owner destruction
+// tests: website_tests
+// spec: docs/architecture.md
 #include "WebsiteTests.h"
 #include "diagnostics/Diagnostics.h"
 #include <QNetworkReply>

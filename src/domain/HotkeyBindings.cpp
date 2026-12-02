@@ -1,3 +1,9 @@
+// CONTRACT owner=domain layer=domain
+// invariant: saved action identities and normalized key chords share one conflict validator
+// forbidden: registering system shortcuts while parsing or accepting duplicate chords
+// lifecycle: pure conversion precedes the Controller registration transaction
+// tests: hotkey_tests
+// spec: docs/architecture.md
 #include "HotkeyBindings.h"
 #include <QSet>
 #include <QRegularExpression>

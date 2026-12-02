@@ -1,6 +1,12 @@
+// CONTRACT owner=app layer=app
+// invariant: proxy restoration requires a full match with the last owned OS snapshot
+// forbidden: blind restoration after external proxy changes
+// lifecycle: journal precedes OS writes and survives failed recovery
+// tests: engine, proxy_bypass_tests
+// spec: docs/architecture.md
 #include "AppController.h"
 #include "platform/ProxyCoordinator.h"
-#include "Async.h"
+#include "common/Async.h"
 
 namespace banapig {
 
@@ -18,7 +24,7 @@ void AppController::setProxyEnabled(bool enabled, bool allowExternal) {
     // 作用域必须先于任何拒绝分支建立，否则被拒绝的开关请求会以 Unspecified 发回执，
     // 首页控制区拿不到原因、状态栏却显示一条跨页结果。
     const OperationScope operation(this, OperationId::ProxyToggle);
-    if (enabled&&sessionGate().blocks(SessionIntent::ProxyTakeover)) { refuseOperation(sessionGate().reason(SessionIntent::ProxyTakeover)); return; }
+    if (enabled&&sessionGate().blocks(SessionIntent::ProxyTakeover)) { refuseOperation(sessionGate().reason(SessionIntent::ProxyTakeover),"CLEANUP_REQUIRED"); return; }
     if (state_.exiting) { refuseOperation("正在退出"); return; }
     const int index = profileIndex(settings_.activeProfile);
     const bool tunOn = state_.tunObserved || settings_.tunEnabled;

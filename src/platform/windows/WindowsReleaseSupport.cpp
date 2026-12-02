@@ -1,5 +1,5 @@
 #include "domain/Types.h"
-#include "diagnostics/ProcessMetrics.h"
+#include "platform/ProcessMetrics.h"
 #include <QDir>
 #include <QFileInfo>
 #include <windows.h>

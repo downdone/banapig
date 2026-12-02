@@ -5,9 +5,9 @@
 #include "ui/MainWindow.h"
 #include "ui/ViewIds.h"
 #include "ui/UiTheme.h"
-#include "diagnostics/ProcessMetrics.h"
+#include "platform/ProcessMetrics.h"
 #include "MockHttp.h"
-#include "storage/Storage.h"
+#include "common/AtomicFile.h"
 #include <QtTest>
 #include <QPushButton>
 #include <QJsonDocument>

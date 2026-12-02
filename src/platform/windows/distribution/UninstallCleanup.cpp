@@ -17,14 +17,17 @@ Outcome cleanup(const fs::path& root,const std::string& product){
   auto versions=root/L"versions";if(!safeTree(versions)||!fs::is_directory(versions))return fail("Invalid versions directory");
   for(const auto&e:fs::directory_iterator(versions)){
    auto version=e.path().filename().string();if(!e.is_directory()||!validVersion(version)||!safeTree(e.path()))continue;
-   if(verify(e.path(),version))fs::remove_all(e.path());
+   if(verify(e.path(),version)){
+    auto removed=removeVerifiedPayload(e.path(),version,sha256(e.path()/L"payload.manifest"),[&]() -> RemovalDecision { auto idle=checkIdle(root,true);return {idle,idle.ok}; });
+    if(!removed.result)return removed.result;
+   }
    else{ // A partial installation may have already lost immutable files; remove empty directories only.
     std::vector<fs::path> emptyCandidates;
     for(const auto&d:fs::recursive_directory_iterator(e.path()))if(d.is_directory()&&safeTree(d.path()))emptyCandidates.push_back(d.path());
     std::sort(emptyCandidates.rbegin(),emptyCandidates.rend());for(const auto&d:emptyCandidates)if(fs::is_empty(d))fs::remove(d);if(fs::is_empty(e.path()))fs::remove(e.path());
    }
   }
-  if(fs::is_empty(versions)){fs::remove(versions);for(auto name:{L"install-state.ini",L"install-state.tmp",L"install-proof.ini"}){auto f=root/L"config"/name;if(safeTree(f)&&fs::is_regular_file(f))fs::remove(f);}auto config=root/L"config";if(fs::is_empty(config))fs::remove(config);if(fs::is_empty(root))fs::remove(root);}
+  if(fs::is_empty(versions)){fs::remove(versions);for(auto name:{L"install-state.ini",L"install-state.tmp",L"install-proof.ini",L"confirmed-versions.ini",L"confirmed-versions.tmp"}){auto f=root/L"config"/name;if(safeTree(f)&&fs::is_regular_file(f))fs::remove(f);}auto config=root/L"config";if(fs::is_empty(config))fs::remove(config);if(fs::is_empty(root))fs::remove(root);}
   return {};
  }catch(...){return fail("Uninstall preserved files that could not be verified");}
 }

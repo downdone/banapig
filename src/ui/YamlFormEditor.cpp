@@ -1,7 +1,13 @@
+// CONTRACT owner=ui layer=ui
+// invariant: form edits operate on explicit bounded draft YAML rather than the running source
+// forbidden: blocking UI parsing or logging source documents and credentials
+// lifecycle: worker results are guarded by owner lifetime and draft revision
+// tests: yaml_forms_tests
+// spec: docs/architecture.md
 #include "WindowUiFactories.h"
 #include "YamlFormEditor.h"
 #include "CompactComboBox.h"
-#include "app/Async.h"
+#include "common/Async.h"
 #include <QCheckBox>
 #include <QFormLayout>
 #include <QLabel>

@@ -7,6 +7,7 @@
 #include "NodePresentation.h"
 #include "WidgetStyle.h"
 #include "UiTheme.h"
+#include "UiIcons.h"
 #include "design/ShadowrocketStyle.h"
 #include <QPainter>
 #include <QPixmap>
@@ -51,14 +52,13 @@ QIcon makeTrayBadge(const QIcon& mark, const QString& key) {
         painter.setBrush(Qt::NoBrush);
         painter.setPen(QPen(ink, banapig::UiTheme::TraySymbolStroke, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
         if (mode == "rule") {
-            painter.drawPolyline(QPolygonF{{41,48},{46,53},{55,43}});
+            UiIcons::paint(painter,UiIcons::Glyph::Check,QRectF(37,37,22,22),ink,UiTheme::TraySymbolStroke);
         } else if (mode == "global") {
-            painter.drawEllipse(QPointF(48,48), 7, 7);
+            UiIcons::paint(painter,UiIcons::Glyph::Globe,QRectF(38,38,20,20),ink,UiTheme::TraySymbolStroke);
         } else if (mode == "direct") {
-            painter.drawLine(QPointF(40,48),QPointF(53,48));
-            painter.drawPolyline(QPolygonF{{49,43},{54,48},{49,53}});
+            UiIcons::paint(painter,UiIcons::Glyph::ArrowRight,QRectF(37,37,22,22),ink,UiTheme::TraySymbolStroke);
         } else if (key == "working") {
-            painter.drawLine(QPointF(41,48),QPointF(55,48));
+            UiIcons::paint(painter,UiIcons::Glyph::Minus,QRectF(36,36,24,24),ink,UiTheme::TraySymbolStroke);
         } else if (key == "checking") {
             painter.drawPolyline(QPolygonF{{43,43},{51,43},{53,46},{48,50}});
             painter.drawPoint(QPointF(48,55));
@@ -76,8 +76,9 @@ qint64 TrayController::measureMenuPreparation() { QElapsedTimer timer; timer.sta
 QIcon TrayController::icon() {
     initializeBrand();
     // PNG decoding is built into QtGui; ICO needs a plugin absent in minimal packages.
-    QIcon result;const QPixmap source(":/brand/banapig-app-icon.png");
-    for(int size:{16,20,24,32,48,64,128,256})result.addPixmap(source.scaled(size,size,Qt::KeepAspectRatio,Qt::SmoothTransformation));
+    QIcon result;
+    for(int size:{16,20,24,32,48,64,128,256})
+        result.addPixmap(QPixmap(QString(":/brand/banapig-icon-%1.png").arg(size)));
     return result;
 }
 QString TrayController::appearance(const AppState& state) {
@@ -177,6 +178,7 @@ void TrayController::updateState() {
         if (link->session==LinkSession::CleanupPending) tooltip+="\nWireGuard · 待清理";
         else if (link->session==LinkSession::Running) tooltip+="\nWireGuard · 分流已启用";
     }
+    if (!state.appUpdateWarning.isEmpty()) tooltip+="\n应用更新需要处理";
     if (tray_.toolTip() != tooltip) tray_.setToolTip(tooltip);
     if (!state.ready || state.busy || state.exiting) { groupDwell_.stop(); controller_->cancelTrayTests(); }
     updateGroupMenu();

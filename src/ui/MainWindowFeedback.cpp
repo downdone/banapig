@@ -1,3 +1,9 @@
+// CONTRACT owner=ui layer=ui
+// invariant: visible feedback belongs to the command and destination that produced it
+// forbidden: consuming unrelated receipts or turning failed work into a success banner
+// lifecycle: page ownership and bounded receipts survive navigation without replaying commands
+// tests: feedback_routing_tests, status_bar_tests
+// spec: docs/architecture.md
 #include "ProxyProfilesPage.h"
 #include "app/AppController.h"
 #include "MainWindow.h"
@@ -5,7 +11,7 @@
 #include "StatusSentence.h"
 #include "ViewIds.h"
 #include "ProxyConnectionsPage.h"
-#include "profile/RuleDraft.h"
+#include "domain/RuleDraft.h"
 #include <QDragEnterEvent>
 #include <QDropEvent>
 #include <QMimeData>
@@ -83,10 +89,8 @@ void MainWindow::routeOperationFeedback(bool ok, const QString& message, Operati
     const auto tone = feedbackTone(ok);
     switch (id) {
     case OperationId::RulesSave:
-        // 规则页的结论行是 rulesHint_（未保存/校验错误/读取失败共用），保存结果写回同一处。
-        rulesSaving_ = false;
-        if (ok) { rulesDirty_ = false; loadRuleDraft(); rulesHint_->clear(); if (route_.view == ViewIds::Rules) controller_->refreshRules(); }
-        else rulesHint_->setText(QString("保存失败，修改已保留 · ") + message);
+        // 保存回执由真正的编辑任务承接，只读页刷新已持久化镜像。
+        if (ok) { refreshRuleMirror(); if (route_.view == ViewIds::Rules) controller_->refreshRules(); }
         break;
     case OperationId::SettingsApply:
         settingsApplying_ = false;
@@ -106,7 +110,7 @@ void MainWindow::routeOperationFeedback(bool ok, const QString& message, Operati
     if (fromHome) homeUpdate->setProperty("pendingProfileUpdate",false);
     if (target.kind == FeedbackTarget::PageHint && !fromHome) {
         // 只有真正拥有结果行的页面（订阅/连接/设置）把成功也留在页面上，避免「成功即静默」；
-        // 首页控制区只在失败时占用提示行，规则页由 rulesHint_ 自己承接。
+        // 首页控制区只在失败时占用提示行，规则编辑回执由任务自身承接。
         const bool keepSuccess = target.page == 1 || target.page == 4 || target.page == 6;
         const bool discard = ok && !keepSuccess;
         // page6 的设置条保留自己的失败前缀：它是「应用失败」而不是跨页的「操作未完成」。
@@ -126,7 +130,7 @@ void MainWindow::routeOperationFeedback(bool ok, const QString& message, Operati
             });
             notice=pending?"更新待应用，可在配置页查看":"已检查更新，当前版本无需应用";
         }
-        message_->setText(statusNoticeText(ok, notice)); message_->setToolTip(notice);
+        message_->setText(statusNoticeText(ok, notice)); message_->setToolTip(!ok && !statusCategoryHint_.isEmpty() ? notice+"\n"+statusCategoryHint_ : notice);
         feedbackTimer_.stop(); recentFeedback_ = ok; feedbackError_ = ok ? QString() : message; noticeOperation_ = id;
         if (ok) feedbackTimer_.start();
     }
@@ -135,6 +139,7 @@ void MainWindow::routeOperationFeedback(bool ok, const QString& message, Operati
 void MainWindow::setPageFeedback(int page, const QString& text, const QString& tone) {
     if (page < 0) return;
     const auto storedTone = text.isEmpty() ? QString() : tone;
+    if (!text.isEmpty() && tone=="error" && !statusCategoryHint_.isEmpty()) pageRecoveryHints_.insert(page,statusCategoryHint_); else pageRecoveryHints_.remove(page);
     while (pageFeedbackTone_.size() <= page) pageFeedbackTone_.append(QString());
     pageFeedbackTone_[page] = storedTone;
     if (page == 6) {
@@ -152,10 +157,11 @@ QString MainWindow::pageFeedbackTone(int page) const {
 }
 void MainWindow::applyPageFeedback(int page, const QString& text, const QString& tone) {
     const auto shownTone = text.isEmpty() ? QString() : tone;
+    const auto details = !text.isEmpty() && shownTone=="error" && !pageRecoveryHints_.value(page).isEmpty() ? text+"\n"+pageRecoveryHints_.value(page) : text;
     switch (page) {
     case 0:
         if (!homeControlHint_) return;
-        homeControlHint_->setText(text); homeControlHint_->setToolTip(text); homeControlHint_->setVisible(!text.isEmpty());
+        homeControlHint_->setText(text); homeControlHint_->setToolTip(details); homeControlHint_->setVisible(!text.isEmpty());
         homeControlHint_->setAccessibleName(text.isEmpty() ? QString() : QString("代理开关结果：") + text);
         // 首页控制区沿用既有的 state 属性（QSS #homeControlHint[state="error"]）。
         if (homeControlHint_->property("state").toString() != (shownTone.isEmpty() ? QStringLiteral("idle") : shownTone)) {
@@ -166,17 +172,17 @@ void MainWindow::applyPageFeedback(int page, const QString& text, const QString&
         break;
     case 1:
         // 统一走配置页 setFeedback，避免直接改 hint 导致旧语义色滞留。
-        if (proxyProfilesPage_) proxyProfilesPage_->setFeedback(text, shownTone);
+        if (proxyProfilesPage_) proxyProfilesPage_->setFeedback(text, shownTone, details);
         break;
     case 4:
         // 连接页的结论行由 ProxyConnectionsPage 持有，这里只借它多带一句操作结论及其 tone；
         // 采样状态本身仍由页面 refresh() 负责，两者不互相覆盖。
-        if (proxyConnectionsPage_) proxyConnectionsPage_->setFeedback(text, shownTone);
+        if (proxyConnectionsPage_) proxyConnectionsPage_->setFeedback(text, shownTone, details);
         break;
     case 6:
         if (!settingsDraftHint_) return;
         settingsDraftHint_->setText(text);
-        settingsDraftHint_->setToolTip(text);
+        settingsDraftHint_->setToolTip(details);
         setHintTone(settingsDraftHint_, shownTone);
         break;
     default:

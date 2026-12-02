@@ -7,6 +7,12 @@ namespace banapig {
 // 走状态栏「最近操作」段。
 FeedbackTarget feedbackTarget(OperationId id) {
     switch (id) {
+    case OperationId::ProxyBypassSettings:
+    case OperationId::HotkeysSettings:
+    case OperationId::LocalBackupConfig:
+    case OperationId::RemoteBackupConfig:
+    case OperationId::TunSettings:
+        return {FeedbackTarget::PageHint,kSurfaceOwnedPage};
     case OperationId::ProfileImport:
         // 导入回执属于发起导入的配置页（代理配置页 / 隧道配置页），由页面自身承接；
         // 不再固定 page=1，否则隧道配置的保存结果会显示在代理配置页。带上下文时用下面的
@@ -37,7 +43,6 @@ FeedbackTarget feedbackTarget(OperationId id) {
     case OperationId::Restore:
     // 对话框/页面的具名结果由提交方自己的 hint 展示（P1 收口）；这里沿用旧的
     // Unspecified 落点，只在窗口外失败时由托盘气泡提示，不额外写页面提示。
-    case OperationId::TunSettings:
     case OperationId::TunServiceManage:
     case OperationId::TunServiceRepair:
     case OperationId::TunCleanupRetry:
@@ -47,8 +52,6 @@ FeedbackTarget feedbackTarget(OperationId id) {
     case OperationId::DnsSave:
     case OperationId::ProviderPolicySave:
     case OperationId::WebsiteTargetsSave:
-    case OperationId::LocalBackupConfig:
-    case OperationId::RemoteBackupConfig:
     case OperationId::BackupExport:
     case OperationId::WireGuardDisconnect:
     case OperationId::SystemProxy:

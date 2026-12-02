@@ -1,0 +1,25 @@
+"""Verify production brand input closure without Qt or platform tools."""
+from pathlib import Path
+import hashlib,json,struct
+ROOT=Path(__file__).resolve().parent.parent
+SIZES=(16,20,24,32,48,64,128,256)
+NAMES={f'banapig-icon-{size}.png' for size in SIZES}|{'banapig-symbol.png','banapig-wordmark-dark.png','banapig-wordmark-white.png','banapig-app-icon.ico'}
+def verify(root=ROOT):
+ directory=root/'resources/brand';record=json.loads((directory/'manifest.json').read_text(encoding='utf-8'))
+ sha=lambda path:hashlib.sha256(path.read_bytes()).hexdigest()
+ if record.get('schema')!=1 or record.get('master')!='scripts/banapig_brand_art.py':raise ValueError('Invalid brand source contract')
+ if sha(root/record['master'])!=record['master_sha256']:raise ValueError('Brand master changed; regenerate exports')
+ if set(record['files'])!=NAMES:raise ValueError('Runtime brand asset set differs')
+ for name,digest in record['files'].items():
+  file=directory/name
+  if sha(file)!=digest:raise ValueError('Modified runtime asset: '+name)
+  if file.read_bytes()!=(root/'docs/design/banapig-assets'/name).read_bytes():raise ValueError('Runtime and VI export differ: '+name)
+ for size in SIZES:
+  data=(directory/f'banapig-icon-{size}.png').read_bytes()
+  if data[:8]!=b'\x89PNG\r\n\x1a\n' or struct.unpack('>II',data[16:24])!=(size,size):raise ValueError('Invalid optical PNG size')
+ if struct.unpack('<HHH',(directory/'banapig-app-icon.ico').read_bytes()[:6])!=(0,1,8):raise ValueError('Invalid ICO frame set')
+ if 'docs/' in (root/'resources/brand.qrc').read_text(encoding='utf-8'):raise ValueError('Runtime QRC must not depend on documentation')
+ return len(NAMES)
+if __name__=='__main__':
+ try:print('Runtime brand closure:',verify(),'assets verified')
+ except (ValueError,OSError,KeyError) as error:raise SystemExit(str(error))

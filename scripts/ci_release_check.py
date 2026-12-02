@@ -5,6 +5,7 @@ import json
 import os
 from pathlib import Path
 import re
+import subprocess
 import zipfile
 from package_payload import load_plan, verify_payload
 
@@ -17,6 +18,34 @@ def version_tag(source, requested=""):
     if requested and requested != "v"+version:
         raise ValueError("release tag must match current CMake version")
     return version
+
+
+def release_inputs(root, requested=""):
+    version = version_tag((root/"CMakeLists.txt").read_text(encoding="utf-8"), requested)
+    notes = root/"resources/releases"/(version+".md")
+    if not notes.is_file():
+        raise ValueError("release notes missing for CMake version: "+version)
+    lines = notes.read_text(encoding="utf-8-sig").strip().splitlines()
+    if not lines or lines[0].strip() != "# Banapig "+version or not any(line.strip() for line in lines[1:]):
+        raise ValueError("release notes heading/body does not match CMake version")
+    return version
+
+
+def source_revision(root, ref, output_name):
+    def git(*args):
+        return subprocess.run(["git", "-C", str(root), *args], check=True, capture_output=True, text=True).stdout.strip()
+    revision = git("rev-parse", "--verify", ref+"^{commit}")
+    if revision != git("rev-parse", "HEAD"):
+        raise ValueError("source archive must match checked-out HEAD")
+    if git("status", "--porcelain", "--untracked-files=no"):
+        raise ValueError("source archive requires a clean tracked working tree")
+    inputs = ["src", "resources", "scripts", "tests", "licenses", "cmake", ".github", "CMakeLists.txt", "CMakePresets.json", "dependencies.lock.json"]
+    if git("ls-files", "--others", "--exclude-standard", "--", *inputs):
+        raise ValueError("untracked production inputs must be committed before source archive")
+    version = release_inputs(root)
+    if output_name != "Banapig-"+version+"-source":
+        raise ValueError("source output name must match CMake version")
+    return revision
 
 
 def verify(root, build, expected):
@@ -47,10 +76,15 @@ def verify(root, build, expected):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--package", type=Path)
+    parser.add_argument("--source-ref")
+    parser.add_argument("--source-output")
     parser.add_argument("--build", type=Path, default=Path("build/windows-ci"))
     parser.add_argument("--output", type=Path)
     args = parser.parse_args()
-    version = version_tag(Path("CMakeLists.txt").read_text(encoding="utf-8"), os.environ.get("RELEASE_TAG", ""))
+    version = release_inputs(Path("."), os.environ.get("RELEASE_TAG", ""))
+    if args.source_ref is not None:
+        print(source_revision(Path("."), args.source_ref, args.source_output))
+        raise SystemExit(0)
     if args.package:
         result = verify(args.package, args.build, version)
         if args.output:

@@ -1,6 +1,12 @@
+// CONTRACT owner=profile layer=profile
+// invariant: WebDAV requests obey HTTPS, host policy, byte limits and explicit routing
+// forbidden: leaking credentials across redirect origins or auto-fetching from plan edits
+// lifecycle: owned bounded replies complete once and cancel with their request
+// tests: remote_backup_tests
+// spec: docs/architecture.md
 #include "WebDavClient.h"
 #include "SubscriptionDownloader.h"
-#include "app/Async.h"
+#include "common/Async.h"
 #include <QHostInfo>
 #include <QNetworkProxy>
 #include <QNetworkReply>

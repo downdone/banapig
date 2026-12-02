@@ -1,3 +1,9 @@
+// CONTRACT owner=ui layer=ui
+// invariant: DNS editor remains bound to its explicit profile and expected version
+// forbidden: editing an implicit first profile or replacing a changed source silently
+// lifecycle: parent guards load callbacks; draft and operation receipt belong to one object
+// tests: dns_tests, settings_dns_ui
+// spec: docs/architecture.md
 #include "WindowUiFactories.h"
 #include "app/AppController.h"
 #include "YamlFormEditor.h"
@@ -30,7 +36,7 @@ public:
 }
 DnsDialog::DnsDialog(AppController* controller, const QString& profileId, QWidget* parent) : TaskDialog(parent), controller_(controller), id_(profileId) {
     Profile profile; for (const auto& item : controller_->profiles()) if (item.id==id_) profile=item; saved_=profile.dnsOverride; savedEnabled_=profile.dnsOverrideEnabled; expected_={{"yaml",profile.dnsOverride},{"enabled",profile.dnsOverrideEnabled},{"candidate",profile.candidate},{"active",profile.active}};
-    setAttribute(Qt::WA_DeleteOnClose); setObjectName("dnsDialog"); setWindowTitle("DNS · "+profile.name); resize(640,460);
+    setAttribute(Qt::WA_DeleteOnClose); setObjectName("dnsDialog"); setProperty("dnsProfileId",id_); setWindowTitle("DNS · "+profile.name); resize(640,460);
     TaskScrolling::declareEditorOwnsScrolling(this);
     auto* layout=new QVBoxLayout(this); WindowParts::dialogInsets(layout); setMinimumSize(560,400);
     auto* viewRow=new QHBoxLayout; auto* viewTitle=new QLabel("当前 DNS"); viewTitle->setObjectName("dnsViewTitle"); viewRow->addWidget(viewTitle); viewRow->addStretch(); auto* views = WindowParts::button("查看…", WindowParts::ButtonTier::Quiet); views->setObjectName("dnsViews"); viewRow->addWidget(views); layout->addLayout(viewRow);
@@ -46,7 +52,7 @@ DnsDialog::DnsDialog(AppController* controller, const QString& profileId, QWidge
     retry_ = WindowParts::button("重新读取 DNS"); retry_->setObjectName("retryDnsSource"); retry_->hide();
     editLayout->addWidget(retry_,0,Qt::AlignLeft);
     connect(retry_,&QPushButton::clicked,this,&DnsDialog::inspectSource);
-    editor_=new QPlainTextEdit; editor_->setObjectName("dnsOverrideEditor"); editor_->setAccessibleName("自定义 DNS 内容"); editor_->setPlaceholderText("例如：\nenable: true\nnameserver:\n  - https://dns.google/dns-query\n\n直接填写字段，不再包裹 dns 层"); editor_->setPlainText(saved_); fields_=new YamlFormEditor("dns",editor_,this); editLayout->addWidget(fields_,1); inherit_ = WindowParts::button("撤销自定义"); inherit_->setObjectName("resetDnsOverride"); editLayout->addWidget(inherit_,0,Qt::AlignLeft); editLayout->addStretch(1); tabs->addTab(edit,"当前 DNS");
+    editor_=new QPlainTextEdit; editor_->setObjectName("dnsOverrideEditor"); editor_->setAccessibleName("自定义 DNS 内容"); editor_->setPlaceholderText("例如：\nenable: true\nnameserver:\n  - https://dns.google/dns-query\n\n直接填写字段，不再包裹 dns 层"); editor_->setPlainText(saved_); fields_=new YamlFormEditor("dns",editor_,this); editLayout->addWidget(fields_,1); inherit_ = WindowParts::button("撤销自定义"); inherit_->setObjectName("resetDnsOverride"); editLayout->addWidget(inherit_,0,Qt::AlignLeft); tabs->addTab(edit,"当前 DNS");
     auto* editYaml = WindowParts::button(QString(), WindowParts::ButtonTier::Quiet); editYaml->setObjectName("dnsEditMode");
     viewRow->insertWidget(2,editYaml);
     fields_->useModeButton(editYaml);
@@ -55,6 +61,7 @@ DnsDialog::DnsDialog(AppController* controller, const QString& profileId, QWidge
     connect(enabled_,&QCheckBox::toggled,this,showMode);
     showMode();
     source_=new QPlainTextEdit; source_->setObjectName("sourceDnsPreview"); source_->setAccessibleName("来源 DNS 预览"); source_->setReadOnly(true); tabs->addTab(source_,"来源 DNS"); effective_=new QPlainTextEdit; effective_->setObjectName("effectiveDnsPreview"); effective_->setAccessibleName("已保存配置预览"); effective_->setReadOnly(true); tabs->addTab(effective_,"已保存配置预览");
+    inherited_=new QPlainTextEdit;inherited_->setObjectName("inheritedDnsPreview");inherited_->setReadOnly(true);inherited_->setAccessibleName("当前沿用的来源 DNS");inherited_->setDocument(source_->document());editLayout->insertWidget(3,inherited_,1);
     auto* diagnostic=new QWidget; auto* diagnosticLayout=new QVBoxLayout(diagnostic); auto* row=new QHBoxLayout; name_=new QLineEdit("example.com"); name_->setObjectName("dnsQueryName"); name_->setAccessibleName("解析测试域名"); name_->setMaxLength(253); row->addWidget(name_,1); type_=new CompactComboBox; type_->setObjectName("dnsQueryType"); type_->setAccessibleName("解析记录类型"); type_->addItems({"A","AAAA"}); row->addWidget(type_); query_ = WindowParts::button("解析"); query_->setObjectName("queryDns"); row->addWidget(query_); diagnosticLayout->addLayout(row); auto* queryNote=new QLabel("使用当前配置进行解析。"); queryNote->setWordWrap(true); diagnosticLayout->addWidget(queryNote); answer_=new QPlainTextEdit; answer_->setObjectName("dnsQueryResult"); answer_->setAccessibleName("解析结果"); answer_->setReadOnly(true); diagnosticLayout->addWidget(answer_,1); tabs->addTab(diagnostic,"解析测试"); tabs->tabBar()->hide(); layout->addWidget(tabs,1);
     auto* viewMenu=new QMenu(views); viewMenu->setObjectName("dnsViewsMenu"); for (int i=0;i<tabs->count();++i) { auto* action=viewMenu->addAction(tabs->tabText(i)); action->setCheckable(true); action->setChecked(i==0); action->setData(i); connect(action,&QAction::triggered,tabs,[tabs,i] { tabs->setCurrentIndex(i); }); }
     connect(tabs,&QTabWidget::currentChanged,this,[tabs,viewMenu,viewTitle](int index) { viewTitle->setText(tabs->tabText(index)); for (auto* action:viewMenu->actions()) action->setChecked(action->data().toInt()==index); });
@@ -108,7 +115,7 @@ void DnsDialog::inspectSource() {
             guard->inspected_=true;
             guard->observedOverridden_=result.data.value("overridden").toBool();
         }
-        guard->updateSourceHint();
+        guard->updateSourceHint();guard->updateActions();
     });
 }
 void DnsDialog::setHint(const QString& text,const QString& tone) {
@@ -127,8 +134,9 @@ void DnsDialog::updateSourceHint() {
 void DnsDialog::updateActions() {
     const bool available=!controller_->state().busy&&!controller_->state().exiting&&!saving_;
     const bool dirty=enabled_->isChecked()!=savedEnabled_ || editor_->toPlainText()!=saved_;
-    const bool compact=tabs_->currentIndex()==0&&!enabled_->isChecked();
+    const bool compact=false;
     if (property("compactProfileTask").toBool()!=compact) { setProperty("compactProfileTask",compact); emit compactModeChanged(); }
+    inherited_->setVisible(!enabled_->isChecked());
     inherit_->setVisible(enabled_->isChecked()); inherit_->setEnabled(available); save_->setVisible(tabs_->currentIndex()==0); save_->setEnabled(available&&!controller_->state().readOnly&&dirty&&!fields_->unapplied()&&(!enabled_->isChecked()||fields_->readyToStage())); enabled_->setEnabled(available); fields_->setOverrideEnabled(enabled_->isChecked()); fields_->setVisible(enabled_->isChecked()); fields_->setEnabled(available&&enabled_->isChecked()); query_->setEnabled(available&&controller_->state().ready&&controller_->state().activeProfile==id_&&!queryToken_); name_->setEnabled(!queryToken_); type_->setEnabled(!queryToken_);
 }
 }

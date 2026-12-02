@@ -106,10 +106,7 @@ QIcon NodePresentation::icon(const QString& name, bool group) {
     const QColor ink(UiTheme::Secondary);
     p.setPen(Qt::NoPen); p.setBrush(QColor(UiTheme::Control)); p.drawRoundedRect(QRectF(0,0,24,18),UiTheme::SmallRadius,UiTheme::SmallRadius); p.setPen(QPen(ink,UiTheme::IconStroke,Qt::SolidLine,Qt::RoundCap,Qt::RoundJoin));
     if (!region.code.isEmpty()) { p.setFont(UiTheme::badgeFont()); p.drawText(QRectF(0,0,24,18),Qt::AlignCenter,region.code); }
-    else if (group) { p.drawLine(5,5,12,2); p.drawLine(12,2,19,5); p.drawLine(19,5,12,8); p.drawLine(12,8,5,5); p.drawPolyline(QPolygonF({{5,9},{12,12},{19,9}})); p.drawPolyline(QPolygonF({{5,13},{12,16},{19,13}})); }
-    else if (key=="direct") { p.drawLine(5,9,19,9); p.drawLine(14,4,19,9); p.drawLine(14,14,19,9); }
-    else if (key=="reject") { p.drawLine(8,5,16,13); p.drawLine(16,5,8,13); }
-    else { p.drawEllipse(QRectF(6,3,12,12)); p.drawEllipse(QRectF(9,3,6,12)); p.drawLine(6,9,18,9); }
+    else UiIcons::paint(p,group?UiIcons::Glyph::Layers:key=="direct"?UiIcons::Glyph::ArrowRight:key=="reject"?UiIcons::Glyph::Close:UiIcons::Glyph::Globe,QRectF(3,0,18,18),ink);
     p.end(); const QIcon icon(pixmap); assets.insert(assetKey,icon); return icon;
 }
 }

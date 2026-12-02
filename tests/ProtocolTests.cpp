@@ -4,11 +4,12 @@
 #include "ui/ProtocolImportQueue.h"
 #include "ui/ProtocolSettingsDialog.h"
 #include "platform/ProtocolTestSupport.h"
-#include "storage/Storage.h"
+#include "common/AtomicFile.h"
 #include <QtTest>
 #include <QTemporaryDir>
 #include <QLineEdit>
 #include <QPushButton>
+#include <QLabel>
 #include <QUrlQuery>
 #include "platform/GlobalHotkeys.h"
 #include "profile/WebDavClient.h"
@@ -25,6 +26,24 @@ class ProtocolTests final:public QObject {
     Q_OBJECT
     QString link(const QString& source="https://example.test/sub?token=private-token") const { QUrl url("banapig://import"); QUrlQuery query; query.addQueryItem("url",source); query.addQueryItem("name","链接订阅"); url.setQuery(query); return url.toString(QUrl::FullyEncoded); }
 private slots:
+    void inlineAssociationShowsOneActionAndPreservesConflicts() {
+        QTemporaryDir root;auto platform=std::make_shared<ProtocolPlatform>();
+        AppController c(root.path(),true,nullptr,platform);QSignalSpy init(&c,&AppController::initialized),finished(&c,&AppController::operationFinished);
+        c.initialize();QTRY_COMPARE(init.size(),1);
+        ProtocolSettingsDialog editor(&c,nullptr,true);editor.show();
+        auto* enable=editor.findChild<QPushButton*>("enableUrlProtocol");auto* disable=editor.findChild<QPushButton*>("disableUrlProtocol");
+        QTRY_VERIFY(enable->isEnabled());QVERIFY(enable->isVisible());QVERIFY(!disable->isVisible());
+        auto* status=editor.findChild<QLabel*>("urlProtocolStatus");QVERIFY(status);
+        QTRY_VERIFY(status->width()>=status->fontMetrics().horizontalAdvance(status->text()));
+        enable->click();QTRY_COMPARE(finished.size(),1);QTRY_VERIFY(disable->isEnabled());
+        QVERIFY(!enable->isVisible());QVERIFY(disable->isVisible());QCOMPARE(platform->associations,1);
+        disable->click();QTRY_COMPARE(finished.size(),2);QTRY_VERIFY(enable->isEnabled());
+        QVERIFY(!disable->isVisible());
+        platform->conflict=true;emit c.stateChanged();
+        QTRY_VERIFY(!enable->isVisible());QVERIFY(!disable->isVisible());
+        QCOMPARE(editor.findChild<QLabel*>("urlProtocolStatus")->text(),QString("已关联其他程序"));
+        QCOMPARE(platform->associations,2);QCOMPARE(platform->writes,0);
+    }
     void activationHasNoImportSideEffect() {
         QTemporaryDir root; ProtocolInbox inbox; QVERIFY(inbox.listen(root.path()).ok);
         QSignalSpy activated(&inbox,&ProtocolInbox::activated),received(&inbox,&ProtocolInbox::received);

@@ -32,7 +32,7 @@
 
 上游对照（`94b13ae`，即 v1.19.32 基线）**不包含** `tcp-half-close-timeout` 这个键；补丁提交才引入它。因此：
 
-- 客户端在 [ConfigBuilder](../src/profile/ConfigBuilder.cpp) 里按 H03 写入 `client=300` / `server=30`，**只有这个补丁内核能理解**；
+- 客户端在 [ConfigBuilder](../src/domain/ConfigBuilder.cpp) 里按 H03 写入 `client=300` / `server=30`，**只有这个补丁内核能理解**；
 - 切回上游会让该键变成未知字段，H03 承诺的行为随之消失，属于改变产品行为。
 
 结论：**保留补丁是当前唯一不改变行为的选项**。§5 的实验因此从"能否用上游替代"改为"上游是否存在等价机制"——按源码检索，答案是否。

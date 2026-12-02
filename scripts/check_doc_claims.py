@@ -37,8 +37,6 @@ def documents(root: Path) -> list[Path]:
     """需要事实核对的设计文档。新增需核对的文档时在此登记。"""
     return [
         root / "docs/design/performance-audit-plan.md",
-        root / "docs/design/performance-program.md",
-        root / "docs/design/delivery-review-plan.md",
     ]
 
 
@@ -167,12 +165,11 @@ def self_test() -> int:
     good = ("## 事实核对表\n\n| 断言 | 核对 | 期望 |\n|---|---|---|\n"
             "| 阈值是 100 | line:src/Sample.cpp:1 | 100 |\n"
             "| 没有 ghost 符号 | grep:src:ghostSymbol | 0 |\n")
-    # 自检根里三份登记文档都要在，否则会因"缺失文档"误报
+    # Generate the registered owning document, rather than duplicate its table in consumers.
     doc = None
-    for name in ("performance-audit-plan.md", "performance-program.md", "delivery-review-plan.md"):
-        path = root / "docs/design" / name
+    for path in documents(root):
         path.write_text(good, encoding="utf-8")
-        if name == "performance-audit-plan.md":
+        if path.name == "performance-audit-plan.md":
             doc = path
     if check_root(root) != []:
         print("self-test: 正确断言被误报", file=sys.stderr)

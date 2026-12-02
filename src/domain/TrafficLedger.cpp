@@ -1,3 +1,9 @@
+// CONTRACT owner=domain layer=domain
+// invariant: persisted totals distinguish session resets and calendar-day boundaries
+// forbidden: counting negative counter resets as traffic or silently corrupting old totals
+// lifecycle: pure ledger transition validates persisted values before aggregation
+// tests: traffic_ledger_tests, traffic_ledger_store_tests
+// spec: docs/architecture.md
 #include "TrafficLedger.h"
 
 #include <QJsonValue>

@@ -19,8 +19,8 @@
 #include "core/MihomoClient.h"
 #include "core/WireGuardSession.h"
 #include "SessionGate.h"
-#include "core/CoreUpdate.h"
-#include "core/OfficialCoreSource.h"
+#include "profile/CoreUpdate.h"
+#include "profile/OfficialCoreSource.h"
 #include "AppUpdateSource.h"
 #include "profile/WireGuardStore.h"
 #include "diagnostics/Diagnostics.h"
@@ -37,6 +37,8 @@ class WebDavClient;
 class GlobalHotkeys;
 class ProxyCoordinator;
 class ListenerObservation;
+class CoreVersionProbe;
+struct PreparedProfile;
 struct TunnelDetail;
 struct TunnelMetrics;
 
@@ -44,7 +46,7 @@ class AppController : public QObject {
     Q_OBJECT
 public:
     explicit AppController(QString root, bool smoke = false, QObject* parent = nullptr, std::shared_ptr<PlatformServices> platform = {}, QList<WebsiteTarget> websiteTargets = WebsiteTests::defaults(), std::unique_ptr<GlobalHotkeys> hotkeys = {},std::unique_ptr<WebDavClient> remoteClient={},std::unique_ptr<TunSession> tun={},std::unique_ptr<SubscriptionDownloader> sourceDownloader={},std::unique_ptr<SubscriptionDownloader> officialDownloader={});
-    void initialize();
+    void initialize(bool confirmManagedStart = true);
     // 析构在 .cpp 定义：成员含前置声明类型，需要完整定义才能销毁。
     ~AppController() override;
     void suppressAutomaticStartup() { startupSuppressed_=true; }
@@ -296,7 +298,7 @@ private:
         OperationScope& operator=(const OperationScope&) = delete;
     };
     // 拒绝时的结果也标明归属，UI 才能把它落到对应页面而不是全局状态栏。
-    void refuseOperation(const QString& message) { reportOperation(false, message); }
+    void refuseOperation(const QString& message, const QString& code = {}) { if (!code.isEmpty()) emit operationClassified(categorizeError(code), code); reportOperation(false, message); }
     // 无写入的成功（例如重复关闭已是关闭态）同样要标明归属，不能因为「没做事」就变成失败。
     void reportOperation(bool ok, const QString& message) { emit operationFinished(ok, message, operationId_); }
     void publish();
@@ -313,7 +315,7 @@ private:
     void prepareActivation(Profile profile, const QString& version, Settings settings);
     void transact(PreparedProfile prepared, Settings settings);
     void verifyRuleOverlay(const QStringList& prepend, const QStringList& append, int expectedCount, Completion done);
-    void restorePrevious(Settings settings, QVector<Profile> profiles, bool wasRunning, const QString& failure);
+    void restorePrevious(Settings settings, QVector<Profile> profiles, bool wasRunning, const Result& failure);
     struct ActivationTransaction;
     enum class ActivationStage { Release, Stop, Start, Verify, Select, Save, Resume, Completed };
     using Stage = ActivationStage;
@@ -324,7 +326,7 @@ private:
     void verifyActivation(Activation transaction, Result started);
     void reconcileActivation(Activation transaction);
     void commitActivation(Activation transaction, Profile profile);
-    void failActivation(Activation transaction, const QString& error);
+    void failActivation(Activation transaction, const Result& error);
     struct RollbackTransaction;
     using Rollback = std::shared_ptr<RollbackTransaction>;
     void prepareRollback(Rollback transaction);
@@ -352,7 +354,7 @@ private:
     QStringList profileBatchQueue_;
     QString profileBatchCurrent_;
     QJsonObject profileBatch_;
-    void downloadProfileSource(const Profile& profile, const QUrl& url, std::function<void(Result, QByteArray)> done);
+    void downloadProfileSource(const Profile& profile, const QUrl& url, std::function<void(Result, QByteArray)> done, qint64 maximumBytes = 8*1024*1024);
     void updateProfileOverrides(Profile profile, const QString& operation,const QStringList& refreshProviders={});
     void verifyProfileOverrides(const Profile& profile,int expectedCount,Completion done);
     void updateHomeProbeContext();
@@ -368,7 +370,7 @@ private:
     void reportTrafficErrorOnce(const QString& reason);
     void startOutboundProbe(bool coreRoute,bool services,const QString& id);
     void drainConnectionView();
-    bool beginPreferences(const QString& operation);
+    bool beginPreferences(const QString& operation, bool background = false);
     bool preferencesOnly_=false;
     std::optional<QJsonObject> pendingConnectionView_;
     void updateDiagnosticStream();
@@ -457,7 +459,7 @@ private:
     QJsonObject appUpdateCandidate_;
     quint64 appUpdateGeneration_=0;
     std::shared_ptr<std::atomic_bool> appUpdateCancel_;
-    CoreVersionProbe coreVersionProbe_{this};
+    std::unique_ptr<CoreVersionProbe> coreVersionProbe_;
     QJsonObject corePreview_;
     quint64 corePreviewGeneration_=0;
     std::unique_ptr<SubscriptionDownloader> downloader_;

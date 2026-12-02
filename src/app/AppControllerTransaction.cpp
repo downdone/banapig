@@ -1,7 +1,14 @@
+// CONTRACT owner=app layer=app
+// invariant: activation按阶段单向推进；只有恢复成功的旧状态保留原失败恢复类别
+// forbidden: 失败时提交候选；用exit或请求值代替观测；将恢复失败标成可原样重试
+// lifecycle: Controller串行拥有事务，worker结果经阶段与身份检查后进入下一阶段
+// tests: engine, tun_tests
+// spec: docs/api-contracts.md
+#include "domain/RuntimeFailure.h"
 #include "AppController.h"
 #include "platform/ProxyCoordinator.h"
 #include "profile/ProfileStore.h"
-#include "Async.h"
+#include "common/Async.h"
 
 namespace banapig {
 struct AppController::ActivationTransaction {
@@ -17,7 +24,7 @@ struct AppController::ActivationTransaction {
 };
 
 void AppController::transact(PreparedProfile prepared, Settings nextSettings) {
-    if (nextSettings.tunEnabled&&sessionGate().blocks(SessionIntent::ProfileActivation,true)) { finish(Result::fail(sessionGate().reason(SessionIntent::ProfileActivation,true))); return; }
+    if (nextSettings.tunEnabled&&sessionGate().blocks(SessionIntent::ProfileActivation,true)) { finish(runtimeFailure("CLEANUP_REQUIRED",sessionGate().reason(SessionIntent::ProfileActivation,true))); return; }
     if (!changeBackupDone_ && settings_.localBackup.value("before_changes").toBool()) {
         protectMajorChange([this,prepared,nextSettings] { transact(prepared,nextSettings); });
         return;
@@ -54,14 +61,14 @@ void AppController::startForActivation(Activation transaction) {
     core_.start(settings.corePath,prepared.configPath,prepared.workPath,settings.mixedPort,
         prepared.apiPort,prepared.secret,[this,transaction](Result started) {
             if (!transaction->advance(Stage::Start,Stage::Verify)) return;
-            if (!started.ok) { failActivation(transaction,started.error); return; }
+            if (!started.ok) { failActivation(transaction,started); return; }
             verifyActivation(transaction,started);
         },settings.tunEnabled);
 }
 void AppController::verifyActivation(Activation transaction, Result started) {
     const auto& prepared=transaction->prepared;
     const auto& settings=transaction->nextSettings;
-    const auto reject=[this,transaction](const QString& error) { failActivation(transaction,error); };
+    const auto reject=[this,transaction](const QString& error) { failActivation(transaction,Result::fail(error)); };
     if (!prepared.expectedCoreVersion.isEmpty()&&started.data.value("version").toString()!=prepared.expectedCoreVersion) {
         reject("新内核运行版本与预检不一致"); return;
     }
@@ -89,33 +96,33 @@ void AppController::verifyActivation(Activation transaction, Result started) {
     state_.coreVersion=started.data.value("version").toString();
     verifyProfileOverrides(prepared.profile,prepared.expectedRuleCount,[this,transaction](Result verified) {
         if (!transaction->advance(Stage::Verify,Stage::Select)) return;
-        if (!verified.ok) { failActivation(transaction,verified.error); return; }
+        if (!verified.ok) { failActivation(transaction,verified); return; }
         reconcileActivation(transaction);
     });
 }
 void AppController::reconcileActivation(Activation transaction) {
     reconcileSelections(transaction->prepared.profile,[this,transaction](Result selected,Profile profile) {
         if (!transaction->advance(Stage::Select,Stage::Save)) return;
-        if (!selected.ok) { failActivation(transaction,selected.error); return; }
+        if (!selected.ok) { failActivation(transaction,selected); return; }
         commitActivation(transaction,std::move(profile));
     });
 }
 void AppController::commitActivation(Activation transaction, Profile profile) {
     auto next=profiles_;
     const int i=profileIndex(profile.id);
-    if (i<0) { failActivation(transaction,"激活过程中订阅索引缺失"); return; }
+    if (i<0) { failActivation(transaction,Result::fail("激活过程中订阅索引缺失")); return; }
     profile.lastGood=next[i].active; profile.active=transaction->prepared.version; next[i]=profile;
     transaction->nextSettings.activeProfile=profile.id;
     saveSnapshot(transaction->nextSettings,next,[this,transaction](Result saved) {
         if (!transaction->advance(Stage::Save,Stage::Resume)) return;
-        if (!saved.ok) { failActivation(transaction,saved.error); return; }
+        if (!saved.ok) { failActivation(transaction,saved); return; }
         updateDiagnosticStream(); refresh();
         resumeDesiredProxy([this,transaction](Result result) {
             if (transaction->advance(Stage::Resume,Stage::Completed)) finish(result);
         });
     });
 }
-void AppController::failActivation(Activation transaction,const QString& error) {
+void AppController::failActivation(Activation transaction,const Result& error) {
     if (transaction->stage==Stage::Completed) return;
     transaction->stage=Stage::Completed;
     restorePrevious(transaction->previousSettings,transaction->previousProfiles,transaction->wasRunning,error);
@@ -124,28 +131,31 @@ void AppController::failActivation(Activation transaction,const QString& error) 
 struct AppController::RollbackTransaction {
     Settings settings;
     QVector<Profile> profiles;
-    QString failure;
+    Result failure;
+    Result outcome(const QString& context,bool recovered=false) const {
+        return recovered ? runtimeFailure(failure.data.value("code").toString(),failure.error+context) : Result::fail(failure.error+context);
+    }
     int index=-1;
 };
-void AppController::restorePrevious(Settings settings,QVector<Profile> profiles,bool wasRunning,const QString& failure) {
+void AppController::restorePrevious(Settings settings,QVector<Profile> profiles,bool wasRunning,const Result& failure) {
     auto transaction=std::make_shared<RollbackTransaction>();
     transaction->settings=std::move(settings); transaction->profiles=std::move(profiles); transaction->failure=failure;
     core_.stop([this,transaction,wasRunning](Result stopped) {
-        if (!stopped.ok||!wasRunning) { finish(Result::fail(transaction->failure+"；未提交候选，系统代理未接管")); return; }
+        if (!stopped.ok||!wasRunning) { finish(transaction->outcome("；未提交候选，系统代理未接管",stopped.ok)); return; }
         prepareRollback(transaction);
     });
 }
 void AppController::prepareRollback(Rollback transaction) {
     for (int i=0;i<transaction->profiles.size();++i)
         if (transaction->profiles[i].id==transaction->settings.activeProfile) transaction->index=i;
-    if (transaction->index<0) { finish(Result::fail(transaction->failure+"；旧订阅不存在，内核已安全停止")); return; }
+    if (transaction->index<0) { finish(transaction->outcome("；旧订阅不存在，内核已安全停止")); return; }
     const auto profile=transaction->profiles[transaction->index];
     const auto settings=transaction->settings;
     const auto store=store_; const int port=chooseApiPort(); const auto secret=createSecret();
-    if (port<=0) { finish(Result::fail(transaction->failure+"；本机临时端口耗尽，无法重建管理端口")); return; }
+    if (port<=0) { finish(transaction->outcome("；本机临时端口耗尽，无法重建管理端口")); return; }
     runTask(this,[store,profile,settings,port,secret] { return store->prepareExisting(profile,profile.active,settings,port,secret,false); },
         [this,transaction](PreparedProfile rollback) {
-            if (!rollback.result.ok) { finish(Result::fail(transaction->failure+"；回滚准备失败："+rollback.result.error)); return; }
+            if (!rollback.result.ok) { finish(transaction->outcome("；回滚准备失败："+rollback.result.error)); return; }
             startRollback(transaction,std::move(rollback));
         });
 }
@@ -154,11 +164,11 @@ void AppController::startRollback(Rollback transaction,PreparedProfile prepared)
     const auto& settings=transaction->settings;
     core_.start(settings.corePath,prepared.configPath,prepared.workPath,settings.mixedPort,prepared.apiPort,prepared.secret,
         [this,transaction,version=prepared.version](Result started) {
-            if (!started.ok) { finish(Result::fail(transaction->failure+"；旧内核恢复失败："+started.error)); return; }
+            if (!started.ok) { finish(transaction->outcome("；旧内核恢复失败："+started.error)); return; }
             state_.ready=true; state_.tunObserved=transaction->settings.tunEnabled;
             state_.mode=started.data.value("mode").toString("rule").toLower(); state_.coreVersion=started.data.value("version").toString();
             reconcileSelections(transaction->profiles[transaction->index],[this,transaction,version](Result selected,Profile profile) {
-                if (!selected.ok) { finish(Result::fail(transaction->failure+"；旧内核已恢复，但节点选择恢复失败："+selected.error)); return; }
+                if (!selected.ok) { finish(transaction->outcome("；旧内核已恢复，但节点选择恢复失败："+selected.error)); return; }
                 commitRollback(transaction,std::move(profile),version);
             });
         },settings.tunEnabled);
@@ -166,10 +176,10 @@ void AppController::startRollback(Rollback transaction,PreparedProfile prepared)
 void AppController::commitRollback(Rollback transaction,Profile profile,const QString& version) {
     profile.active=version; transaction->profiles[transaction->index]=std::move(profile);
     saveSnapshot(transaction->settings,transaction->profiles,[this,transaction](Result saved) {
-        if (!saved.ok) { finish(Result::fail(transaction->failure+"；旧内核恢复但索引保存失败")); return; }
+        if (!saved.ok) { finish(transaction->outcome("；旧内核恢复但索引保存失败")); return; }
         updateDiagnosticStream(); refresh();
         resumeDesiredProxy([this,transaction](Result result) {
-            finish(Result::fail(transaction->failure+(result.ok?"；已恢复旧运行版本":"；旧内核已恢复，代理未接管："+result.error)));
+            finish(transaction->outcome(result.ok?"；已恢复旧运行版本":"；旧内核已恢复，代理未接管："+result.error,result.ok));
         });
     });
 }

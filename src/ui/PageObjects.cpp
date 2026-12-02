@@ -25,13 +25,13 @@ private:
     PageServices& services_;
 };
 
-// 规则页：草稿未编辑时才重新载入；"规则"页签可见时才订阅规则刷新。
+// 规则页只读；进入时刷新保存镜像，仅实际规则页签订阅内核。
 class RulesPage final : public PageLifecycle {
 public:
     explicit RulesPage(PageServices& services) : services_(services) {}
     void onEnter(const Route&) override {
         services_.setRulesVisible(services_.hostVisible() && services_.rulesTabIndex() == 1);
-        if (!services_.rulesDraftDirty() && services_.hostVisible()) services_.loadRuleDraft();
+        if (services_.hostVisible()) services_.refreshRuleMirror();
         if (services_.rulesTabIndex() == 1) services_.refreshRules();
     }
     void onLeave() override { services_.setRulesVisible(false); }

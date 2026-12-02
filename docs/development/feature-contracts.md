@@ -90,6 +90,8 @@ proxy_edits.dialers为静态节点名→上游节点/组名，空字符串显式
 
 ## 全局快捷键
 
+界面归属为设置根页的七行固定绑定分区，编辑器不自套滚动；录制会话先消费Esc。原区保存独占HotkeysSettings回执，外部观测只刷新无草稿输入，有草稿时原区放弃并载入新值。独立任务宿主仍复用同一编辑器及注册契约。
+
 全局快捷键由独立平台适配器拥有，默认空配置不创建线程或注册。启用后最多一个Qt Core事件线程异步RegisterHotKey/UnregisterHotKey，窗口释放不影响；线程没有GUI引用/轮询，应用退出在该线程清理并结束。F08/S09将固定动作扩为show-window/show-proxy/show-connections/cycle-mode/toggle-system-proxy/toggle-tun/reload-active，新增动作默认不绑定；录制由Controller的单一token会话拦截实际注册键，失焦按事件尾取消、隐藏/任务开始立即取消，结束后300ms拒绝排队激活。网络动作忙时忽略，不接管外部代理或安装服务，重载仅使用active并保留candidate；注册使用preferences事务及期望快照，不改变Core generation。每次重注册递增平台epoch，旧排队消息不能执行新动作；Ctrl/Alt至少一个，可加Shift/字母/数字/F1–F24，排除F12/Win保留组合。固定动作ID和键/修饰符核验丢弃旧键消息，MOD_NOREPEAT防重复。新配置冲突先撤销部分新键并恢复旧键；索引保存失败也异步恢复已观测映射。注册结果与持久意图区分，启动失败显示原因，可原样重试。备份恢复保留本机快捷键，避免迁移时隐式注册；原设置主提交不改此字段，单独Controller命令负责。Qt6.10.2工作线程的线程消息走windows_generic_MSG，兼容dispatcher_MSG；源码核对：https://raw.githubusercontent.com/qt/qtbase/v6.10.2/src/corelib/kernel/qeventdispatcher_win.cpp ，Win32契约：https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-registerhotkey 。
 
 ## 服务诊断

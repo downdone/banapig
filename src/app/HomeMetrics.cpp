@@ -1,6 +1,12 @@
+// CONTRACT owner=app layer=app
+// invariant: home samples are bounded and tied to the current core generation
+// forbidden: continuing hidden polling or mixing old connection and current traffic snapshots
+// lifecycle: visibility and readiness reset owned timers and requests
+// tests: home_metrics_tests
+// spec: docs/architecture.md
 #include "HomeMetrics.h"
-#include "Async.h"
-#include "diagnostics/ProcessMetrics.h"
+#include "common/Async.h"
+#include "platform/ProcessMetrics.h"
 #include <QNetworkReply>
 #include <QDateTime>
 #include <cmath>

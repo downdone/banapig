@@ -1,3 +1,9 @@
+// CONTRACT owner=domain layer=domain
+// invariant: persistent column identities, widths and ordering are validated before use
+// forbidden: reordering stable column identities or accepting incomplete malformed layouts
+// lifecycle: pure format conversion returns a valid complete view preference
+// tests: connection_view_tests, connection_columns_ui
+// spec: docs/architecture.md
 #include "ConnectionViewPrefs.h"
 #include <QJsonArray>
 #include <QSet>

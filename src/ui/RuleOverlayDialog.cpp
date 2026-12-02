@@ -8,7 +8,7 @@
 #include "RuleCellDelegate.h"
 #include "UiTheme.h"
 #include "ProviderDefinitionDialog.h"
-#include "profile/ProviderEdits.h"
+#include "domain/ProviderEdits.h"
 #include <algorithm>
 #include <QUrl>
 #include <QColor>

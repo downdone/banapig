@@ -1,15 +1,21 @@
-#include "ProviderEdits.h"
+// CONTRACT owner=profile layer=profile
+// invariant: profile versions are immutable and index replacement is encrypted and atomic
+// forbidden: using names as paths or replacing active source bytes on download
+// lifecycle: prepared versions become visible only after guarded index publication
+// tests: engine, wireguard_profile_tests, backup_tests
+// spec: docs/architecture.md
+#include "domain/ProviderEdits.h"
 #include "domain/Validation.h"
 #include "ProviderPolicy.h"
 #include "ProfileStore.h"
 #include "domain/TunOptions.h"
-#include "ProxyEdits.h"
+#include "domain/ProxyEdits.h"
 #include "RemoteBackup.h"
 #include "LocalBackup.h"
 #include "SubscriptionInfo.h"
 #include "domain/WebsiteTargets.h"
 #include "domain/HotkeyBindings.h"
-#include "storage/Storage.h"
+#include "common/AtomicFile.h"
 #include <QDir>
 #include <QFile>
 #include <QJsonDocument>

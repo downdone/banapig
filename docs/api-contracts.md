@@ -155,3 +155,14 @@ H03 半关闭回收（2026-10-19，实施前契约）：ConfigBuilder开放顶�
 
 > 2026-11-27 扩展：`download_policy.route` 新增 `system`（Windows 系统代理）与 `custom`（`proxy_host`/`proxy_port`，HTTP CONNECT）。
 > 直连仍把 URL 钉扎到已校验公网 IP；代理路径保留域名交给代理解析（HTTP 使用绝对 URI，HTTPS 使用 CONNECT）。
+
+
+## 运行失败恢复语义（成熟度M08）
+
+复用Result.data.code与operationClassified，唯一登记为domain/ErrorCategory。DOWNLOAD_FAILED仅暂时下载故障，BUSY为重叠命令，PORT_CONFLICT为真实监听预留拒绝，READ_ONLY为数据保护，CLEANUP_REQUIRED为路由租约前置条件，VERSION_CONFLICT为快照身份变化。取消/证书/永久HTTP拒绝不冒充可重试。begin拒绝不结束当前事务；具名页面错误保留所属页面和按需恢复提示，禁止自动重放写命令。
+
+激活回滚携带原Result，恢复成功才把原code发至调用方；恢复本身失败时不沿用可原样重试类别，错误正文保留两段原因。
+
+偏好写入门控与普通写门控均只发送一次拒绝回执；计划备份显式传background，不抢占在途事务也不发前台忙提示。
+
+B07代理排除回执：updateProxyBypass使用新增的运行时OperationId::ProxyBypassSettings，不再与一般SettingsApply共用归属。ProxyBypassDialog提交前arm，只有该命令的结果能结束等待；无关内核/设置拒绝不能清掉输入或重建内嵌编辑器。此ID只用于当前进程信号，不写入持久化状态或服务协议。界面嵌入不改变ProxyCoordinator完整快照归属/恢复日志/保存失败回滚契约。

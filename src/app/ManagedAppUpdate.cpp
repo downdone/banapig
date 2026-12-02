@@ -1,3 +1,9 @@
+// CONTRACT owner=app layer=app
+// invariant: version installation is immutable; acknowledgement failures remain visible to Controller
+// forbidden: overwrite active payload, discard state failure or launch a version GUI directly
+// lifecycle: Controller serializes commands; bounded workers call native installation transactions
+// tests: app_update_tests, managed_install_tests, update_archive_tests
+// spec: docs/design/managed-installation-update.md
 #include "ManagedAppUpdate.h"
 #include "AppUpdateSource.h"
 #include "UpdateArchive.h"
@@ -22,6 +28,11 @@ Result ManagedAppUpdate::install(const QByteArray& bytes,const QJsonObject& rele
  return {true,{},{{"installed",true},{"version",v},{"release_url",release.value("release_url")}}};
 }
 Result ManagedAppUpdate::confirmStart(){auto r=root();if(r.isEmpty())return {};auto result=distribution::confirm(std::filesystem::path(r.toStdWString()),BANAPIG_VERSION);return result?Result{}:Result::fail(QString::fromStdString(result.error));}
+Result ManagedAppUpdate::collectVersions(const std::shared_ptr<std::atomic_bool>& cancelled) {
+ auto directory=root();if(directory.isEmpty())return {};
+ auto result=distribution::collectVersions(std::filesystem::path(directory.toStdWString()),{},[cancelled]{return cancelled&&cancelled->load();});
+ return result?Result{}:Result::fail("旧版本清理暂缓："+QString::fromStdString(result.error));
+}
 Result ManagedAppUpdate::scheduleRestart(const QString& dataRoot){auto r=root();if(r.isEmpty())return Result::fail("当前不是分版本安装");
  // Detached helper only waits. Controller still owns normal recovery and exit.
  if(!QProcess::startDetached(QDir(r).filePath("BanapigUpdater.exe"),{"--restart-after",QString::number(QCoreApplication::applicationPid()),"--data-dir",dataRoot},r))return Result::fail("无法启动更新器；稍后重开仍可更新");return {};

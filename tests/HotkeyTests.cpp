@@ -3,8 +3,11 @@
 #include "platform/GlobalHotkeys.h"
 #include "platform/HotkeyTestSupport.h"
 #include "app/AppController.h"
-#include "storage/Storage.h"
+#include "common/AtomicFile.h"
 #include "ui/HotkeysDialog.h"
+#include "ui/InlineTaskSection.h"
+#include "ui/DialogDraftGuard.h"
+#include <QDialogButtonBox>
 #include "ui/GuiHost.h"
 #include "ui/WidgetStyle.h"
 #include "ui/UiTheme.h"
@@ -37,8 +40,8 @@ public:
 };
 class FakeHotkeys final : public GlobalHotkeys {
 public:
-    bool conflict=false; int calls=0; QJsonObject registered;
-    void configure(const QJsonObject& bindings,std::function<void(Result)> done) override { ++calls; QTimer::singleShot(0,this,[this,bindings,done] { if (!conflict) registered=bindings; done({!conflict,conflict?QString("injected conflict"):QString(),{{"bindings",registered}}}); }); }
+    bool conflict=false; int calls=0; QJsonObject registered; int delay=0;
+    void configure(const QJsonObject& bindings,std::function<void(Result)> done) override { ++calls; QTimer::singleShot(delay,this,[this,bindings,done] { if (!conflict) registered=bindings; done({!conflict,conflict?QString("injected conflict"):QString(),{{"bindings",registered}}}); }); }
     void trigger(const QString& action) { emit activated(action); }
 };
 class HotkeyTests : public QObject {
@@ -58,7 +61,7 @@ private slots:
         QPointer<HotkeysDialog> dialog=new HotkeysDialog(&c); dialog->resize(520,400); dialog->show(); QVERIFY(QTest::qWaitForWindowExposed(dialog)); dialog->activateWindow(); QTest::qWait(30); auto* input=dialog->findChild<QLineEdit*>("showWindowHotkey"); auto* record=dialog->findChild<QPushButton*>("recordHotkey_show-window"); auto* save=dialog->findChild<QPushButton*>("saveHotkeys"); for (const auto& action:hotkeyActions()) { auto* capture=dialog->findChild<QPushButton*>("recordHotkey_"+action.id); QVERIFY(capture); QVERIFY(!capture->accessibleName().isEmpty()); QVERIFY(capture->focusPolicy()&Qt::TabFocus); QVERIFY(!capture->autoDefault()); } QTest::mouseClick(record,Qt::LeftButton); QVERIFY(c.capturingHotkey()); QVERIFY(input->isReadOnly()); QVERIFY(!save->isEnabled()); const auto output=qEnvironmentVariable("BANAPIG_UI_SCREENSHOTS"); if (!output.isEmpty()) { QVERIFY(QDir().mkpath(output)); QVERIFY(dialog->grab().save(output+"/hotkey-recording.png")); } QTest::keyClick(input,Qt::Key_J,Qt::ControlModifier|Qt::AltModifier); QVERIFY(!c.capturingHotkey()); QCOMPARE(input->text(),QString("Ctrl+Alt+J")); QCOMPARE(c.settings().hotkeys.value("show-window").toString(),QString("Ctrl+Alt+M"));
         QTest::mouseClick(record,Qt::LeftButton); QVERIFY(c.capturingHotkey()); QTest::keyClick(input,Qt::Key_Escape); QVERIFY(dialog); QVERIFY2(!c.capturingHotkey(),"Escape ends capture"); QCOMPARE(input->text(),QString("Ctrl+Alt+J")); QTest::mouseClick(record,Qt::LeftButton); QVERIFY(c.capturingHotkey()); QTest::mouseClick(record,Qt::LeftButton); QVERIFY2(!c.capturingHotkey(),"Second record click cancels capture"); QTest::mouseClick(record,Qt::LeftButton); fake->trigger("show-window"); QCOMPARE(input->text(),QString("Ctrl+Alt+M")); QVERIFY2(!c.capturingHotkey(),"Bound key ends capture"); QCOMPARE(opened.size(),0); QVERIFY(!save->isEnabled());
         QTest::mouseClick(record,Qt::LeftButton); QVERIFY(c.capturingHotkey()); QTest::keyClick(input,Qt::Key_Tab); QTRY_VERIFY2(!c.capturingHotkey(),"Tab must end recording"); QTest::mouseClick(record,Qt::LeftButton); QVERIFY(c.capturingHotkey()); dialog->hide(); QVERIFY2(!c.capturingHotkey(),"Hiding must end recording"); dialog->show(); QTest::mouseClick(record,Qt::LeftButton); QVERIFY(c.capturingHotkey()); dialog->reject(); QTRY_VERIFY(dialog.isNull()); QVERIFY(!c.capturingHotkey()); fake->trigger("show-window"); QCOMPARE(opened.size(),0); QTest::qWait(330); fake->trigger("show-window"); QCOMPARE(opened.size(),1); QCOMPARE(c.state().generation,generation); QCOMPARE(finished.size(),1);
-        dialog=new HotkeysDialog(&c); dialog->show(); input=dialog->findChild<QLineEdit*>("showWindowHotkey"); input->setText("Ctrl+Alt+K"); c.updateHotkeys({{"show-window","Ctrl+Alt+N"}}); QTRY_COMPARE(finished.size(),2); dialog->findChild<QPushButton*>("saveHotkeys")->click(); QTRY_COMPARE(finished.size(),3); QVERIFY(!finished.last()[0].toBool()); QVERIFY(dialog); QCOMPARE(input->text(),QString("Ctrl+Alt+K")); QVERIFY(dialog->findChild<QLabel*>("hotkeyHint")->text().contains("其他窗口")); dialog->reject(); QTRY_VERIFY(dialog.isNull()); QCOMPARE(platform->writes,0);
+        dialog=new HotkeysDialog(&c); dialog->show(); input=dialog->findChild<QLineEdit*>("showWindowHotkey"); input->setText("Ctrl+Alt+K"); c.updateHotkeys({{"show-window","Ctrl+Alt+N"}}); QTRY_COMPARE(finished.size(),2); dialog->findChild<QPushButton*>("saveHotkeys")->click(); QCOMPARE(finished.size(),2); QVERIFY(!dialog->findChild<QPushButton*>("saveHotkeys")->isEnabled()); QVERIFY(dialog); QCOMPARE(input->text(),QString("Ctrl+Alt+K")); QVERIFY(dialog->findChild<QLabel*>("hotkeyHint")->text().contains("已更新")); dialog->reject(); QTRY_VERIFY(dialog.isNull()); QCOMPARE(platform->writes,0);
     }
     void reloadHotkeyKeepsTheIndependentCandidate() {
 #ifndef Q_OS_WIN
@@ -77,6 +80,37 @@ private slots:
     }
     void draftErrorAndCancel() {
         QTemporaryDir root; auto platform=std::make_shared<HotkeyPlatform>(); auto adapter=std::make_unique<FakeHotkeys>(); auto* fake=adapter.get(); AppController c(root.path(),true,nullptr,platform,WebsiteTests::defaults(),std::move(adapter)); QSignalSpy initialized(&c,&AppController::initialized),finished(&c,&AppController::operationFinished); c.initialize(); QTRY_COMPARE(initialized.size(),1); QPointer<HotkeysDialog> dialog=new HotkeysDialog(&c); dialog->show(); auto* save=dialog->findChild<QPushButton*>("saveHotkeys"); QVERIFY(!save->isEnabled()); auto* input=dialog->findChild<QLineEdit*>("showWindowHotkey"); input->setText("Ctrl+F12"); save->click(); QTRY_COMPARE(finished.size(),1); QVERIFY(!finished[0][0].toBool()); QVERIFY(dialog); QCOMPARE(input->text(),QString("Ctrl+F12")); QVERIFY(dialog->findChild<QLabel*>("hotkeyHint")->text().contains("F12")); QCOMPARE(fake->calls,0); dialog->reject(); QTRY_VERIFY(dialog.isNull()); QVERIFY(c.settings().hotkeys.isEmpty()); QCOMPARE(platform->writes,0);
+    }
+    void inlineDraftObservationAndReceiptOwnership() {
+        QTemporaryDir root;auto platform=std::make_shared<HotkeyPlatform>();
+        auto adapter=std::make_unique<FakeHotkeys>();auto* fake=adapter.get();
+        AppController c(root.path(),true,nullptr,platform,WebsiteTests::defaults(),std::move(adapter));
+        QSignalSpy initialized(&c,&AppController::initialized),finished(&c,&AppController::operationFinished);
+        c.initialize();QTRY_COMPARE(initialized.size(),1);
+        InlineTaskSection host("快捷键","hotkeys",[&]{return new HotkeysDialog(&c,nullptr,true);});
+        host.resize(700,700);host.show();
+        auto* editor=host.revealEditor();auto* input=editor->findChild<QLineEdit*>("showWindowHotkey");
+        auto* save=editor->findChild<QPushButton*>("saveHotkeys");
+        auto* discard=editor->findChild<QPushButton*>("discardHotkeys");
+        auto* actions=editor->findChild<QDialogButtonBox*>("hotkeyActions");
+        QVERIFY(!actions->isVisible());QVERIFY(!editor->findChild<QScrollArea*>("hotkeyScroll"));
+        c.updateHotkeys({{"show-window","Ctrl+Alt+M"}});QTRY_COMPARE(finished.size(),1);
+        QTRY_COMPARE(input->text(),QString("Ctrl+Alt+M"));QVERIFY(!actions->isVisible());
+        input->setText("Ctrl+Alt+K");QVERIFY(actions->isVisible());
+        input->setFocus();QTest::keyClick(input,Qt::Key_Escape);
+        QCOMPARE(host.revealEditor(),editor);QCOMPARE(input->text(),QString("Ctrl+Alt+K"));
+        c.updateHotkeys({{"show-window","Ctrl+Alt+N"}});QTRY_COMPARE(finished.size(),2);
+        QCOMPARE(input->text(),QString("Ctrl+Alt+K"));QVERIFY(!save->isEnabled());
+        QCOMPARE(discard->text(),QString("放弃并载入新值"));discard->click();
+        QCOMPARE(input->text(),QString("Ctrl+Alt+N"));QVERIFY(!actions->isVisible());
+        input->setText("Ctrl+Alt+J");fake->delay=150;
+        save->click();QVERIFY(DialogDraftGuard::hasPending(editor));
+        emit c.operationFinished(true,"unrelated",OperationId::SettingsApply);
+        QVERIFY(DialogDraftGuard::hasPending(editor));QCOMPARE(host.revealEditor(),editor);
+        QTRY_COMPARE(c.settings().hotkeys.value("show-window").toString(),QString("Ctrl+Alt+J"));
+        QTRY_VERIFY(host.revealEditor()!=editor);QCOMPARE(host.findChildren<HotkeysDialog*>().size(),1);
+        QCOMPARE(qvariant_cast<OperationId>(finished.last()[2]),OperationId::HotkeysSettings);
+        QCOMPARE(platform->writes,0);
     }
     void nativeThreadDeliveryConflictAndRelease() {
 #ifndef Q_OS_WIN

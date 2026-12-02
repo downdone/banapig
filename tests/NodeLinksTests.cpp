@@ -3,7 +3,7 @@
 #include "domain/Validation.h"
 #include "profile/NodeLinks.h"
 #include "profile/ProfileStore.h"
-#include "storage/Storage.h"
+#include "common/AtomicFile.h"
 #include "app/AppController.h"
 #include "ui/ImportDialog.h"
 #include "ui/NodeLinksEditor.h"

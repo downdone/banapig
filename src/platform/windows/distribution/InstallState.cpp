@@ -24,22 +24,17 @@ Outcome readState(const fs::path& root,State& state){
 Outcome saveState(const fs::path& root,const State& s){
  try{
   for(const auto& v:{s.active,s.previous,s.pending,s.trial})if(!v.empty()&&!validVersion(v))return fail("Invalid state version");
-  if(!safeTree(root/L"config"))return fail("Unsafe state directory");fs::create_directories(root/L"config");
-  auto path=root/L"config/install-state.ini",tmp=root/L"config/install-state.tmp";
-  if(!safeTree(path)||!safeTree(tmp))return fail("Unsafe state file");
   auto bytes="schema=1\nactive="+s.active+"\nprevious="+s.previous+"\npending="+s.pending+"\ntrial="+s.trial+"\n";
-  HANDLE out=CreateFileW(tmp.c_str(),GENERIC_WRITE,0,nullptr,CREATE_ALWAYS,FILE_ATTRIBUTE_NORMAL,nullptr);if(out==INVALID_HANDLE_VALUE)return fail("Cannot write install state");
-  DWORD count=0;bool ok=WriteFile(out,bytes.data(),DWORD(bytes.size()),&count,nullptr)&&count==bytes.size()&&FlushFileBuffers(out);CloseHandle(out);
-  if(!ok||!MoveFileExW(tmp.c_str(),path.c_str(),MOVEFILE_REPLACE_EXISTING|MOVEFILE_WRITE_THROUGH))return fail("Cannot commit install state");
+  auto committed=writeMetadata(root,"install-state.ini",bytes);if(!committed)return committed;
   State actual;auto result=readState(root,actual);if(!result||actual.active!=s.active||actual.previous!=s.previous||actual.pending!=s.pending||actual.trial!=s.trial)return fail("State readback failed");return {};
  }catch(...){return fail("Cannot commit installation state");}
 }
 Outcome writeState(const fs::path& root,const State& state){try{Lock lock(root);return saveState(root,state);}catch(const std::exception&e){return {false,e.what()};}}
-static bool newer(const std::string& a,const std::string& b){int aa[3]{},bb[3]{};sscanf(a.c_str(),"%d.%d.%d",&aa[0],&aa[1],&aa[2]);sscanf(b.c_str(),"%d.%d.%d",&bb[0],&bb[1],&bb[2]);return std::lexicographical_compare(bb,bb+3,aa,aa+3);}
+
 static Outcome publish(const fs::path& root,const std::string& version,const std::string& digest){
  auto checked=verify(root/L"versions"/version,version,digest);if(!checked)return checked;State state;auto read=readState(root,state);if(!read)return read;
- if(state.active==version)return {};if(!state.active.empty()&&!newer(version,state.active))return fail("Downgrade rejected");
- if(!state.pending.empty()&&state.pending!=version&&newer(state.pending,version))return fail("A newer update is already pending");
+ if(state.active==version)return {};if(!state.active.empty()&&!versionLess(state.active,version))return fail("Downgrade rejected");
+ if(!state.pending.empty()&&state.pending!=version&&versionLess(version,state.pending))return fail("A newer update is already pending");
  state.pending=version;return saveState(root,state);
 }
 Outcome registerVersion(const fs::path& root,const std::string& v,const std::string& digest){try{Lock lock(root);return publish(root,v,digest);}catch(const std::exception&e){return {false,e.what()};}}

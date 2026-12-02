@@ -1,3 +1,9 @@
+// CONTRACT owner=app layer=app
+// invariant: a response describes only its explicit node and tested URL
+// forbidden: treating HTTP response as unlock or bandwidth qualification
+// lifecycle: one active request; generation changes cancel and discard late completion
+// tests: home_probe_tests
+// spec: docs/architecture.md
 #include "ConnectivityProbe.h"
 #include <QDateTime>
 #include <QNetworkReply>

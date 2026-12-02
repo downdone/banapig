@@ -1,7 +1,7 @@
 # 工程方法
 
 > "做完了怎么证明"另见 [交付原则 VP1–VP10](engineering/delivery-principles.md)；
-> 本文件的原则 1–13 管"做对"，那组管"证明做对了"。
+> 本文件的原则 1–14 管"做对"，那组管"证明做对了"。
 
 Codex 的执行与验证深度采用[专用工作流](development/codex-workflow.md)。本文的架构边界和验收事实继续适用；复核轮次、独立审查人及重复材料要求按专用工作流决定。
 
@@ -169,16 +169,24 @@ Codex 的执行与验证深度采用[专用工作流](development/codex-workflow
 
 - **写**：不变量、禁止操作、时序与生命周期、故障恢复边界。
 - **不写**：依赖方向、数量上限、禁止 include——这些已由[架构矩阵](../tests/architecture_matrix.py)与度量脚本检查，写进头会漂移；需要时只写"见 `architecture_boundaries`"。
-- **机检**：`scripts/check_contract_headers.py` 校验必需清单中的文件含完整字段，且 `tests:` 引用的用例在 CTest 中存在；字段缺失或引用了不存在的用例即失败。
+- **机检**：`scripts/check_contract_headers.py` 校验人工必需清单及直接进程/网络/持久写入原语命中的实现文件含完整字段（扫描排除注释和字符串），且 `tests:` 引用的用例在 CTest 中存在；字段缺失或引用了不存在的用例即失败。
 - **规模**：超过 8 行说明内容属于设计文档，头里只保留要点与 `spec:` 链接。
 
 - 依据：R6 契约未落地、R2 边界靠约定。见[根因](design/architecture-optimization-program.md#2-根因)。
-- 强制：必需清单 + 用例存在性检查；新增触发文件时同步加入清单。
+- 强制：直接原语自动覆盖 + 间接语义必需清单 + 用例存在性检查；新增秘密、跨版本或隐式时序等不能从直接原语推断的触发文件时同步加入清单。
 - 失败样例：`Append only` 一类的持久化 ID 约束只写在文档里，新会话重排枚举后旧索引无法读取，而没有任何检查或测试会因此失败。
 
 ### 原则 14：交互应当自解释，说明不能补救设计缺陷
 
 先用清楚的名称、位置、分组、控件状态和即时反馈让用户自然完成任务。不得用常驻教程、实现口径、免责声明、重复状态或冗余返回按钮弥补交互问题。页面正文只保留当前任务所需的数据、动作和可恢复错误；技术版本、采样口径、导出范围等放入对象详情、tooltip 或用户主动打开的帮助。确实影响本次决定的权限、不可逆后果和阻断原因才就近显示。
+
+默认平铺，层级必须有理由：先判定功能及其信息是否有独立存在的必要，再确定所属页面，最后才选择呈现容器。同一对象、同一任务中可以清楚并列展示的信息与常用动作，直接放在所属页面；不能为让首页看起来整洁，先拆成目录入口，再让用户逐层寻找。低频、独立提交、已有Dialog类、组件需要独立文件，都不构成独立页面的理由。组件独立与页面独立是两件事。
+
+按“所属页平铺 → 同区就地展开 → 有依据的二级任务 → 必要模态”依次选择最浅的容器。就地展开只用于条件参数、体量较大的输入或技术细节，保留可见的功能名称、当前值/状态和明确展开入口；不得把所有字段换成一排没有内容的入口。二级任务须说明独立对象或集中编辑/比较所需空间，以及平铺会具体损害哪项主要任务。仅“内容多”“高级功能”不算依据。模态仍限于下述实际决策，不能把主窗内二级页视为“没有弹窗就合格”。
+
+页面布局的规则性是平铺的前提：同级分区使用统一内容边界、标题层级与节奏；同类表单保持标签列、控件列、行高和动作位置一致，列表/表格则遵循各自共享布局，不混用任意卡片尺寸。信息增加时先按职责分组、按依赖就地展开；不能为减少层级破坏对齐、可读密度或主要任务空间。
+
+平铺不等于把所有信息塞进一张长表：按对象、操作阶段和数据密度分区；窄窗采用同一内容的纵向重排/滚动，不制造另一套功能树。每次重排保留唯一编辑实例、当前对象、草稿、提交状态和就近回执。独立提交可以是分区内的应用动作，不要求独立页面。逐页裁决与当前整改落点见[全路径原则第7节](design/banapig-ui-ux-program.md#7-默认平铺的层级裁决2026-12-01)。
 
 无必要不弹窗：普通浏览、编辑、诊断和成功反馈在主窗口内完成；一次选择用锚定弹层，系统文件选择、实际权限提升或真实损失决策才允许独立模态。具体判定与全页面动线清单见 [Banapig 全路径原则](design/banapig-ui-ux-program.md)，不能以“不弹窗”为由静默丢弃草稿或省略破坏性确认。
 
@@ -221,12 +229,14 @@ Windows PowerShell 调用 GUI 子系统程序时，直接使用 `& Banapig.exe` 
 
 | 目录 | 归属 |
 |---|---|
-| src/domain | 值对象、列布局 ID、测速目标/TUN/快捷键的纯校验；不依赖应用、内核和 UI |
+| src/domain | 值对象、序列化、配置有界变换（yaml-cpp/zstd）、列布局 ID、测速目标/TUN/快捷键的纯校验；不依赖应用、内核和 UI |
+| src/common | worker回送与通用机制，仅依赖domain |
+| src/qualification | main专用隔离验收组合根，可连接app/ui及测量；其他层不得引用 |
 | src/app | Controller、状态、串行命令及业务协调 |
 | src/core | 内核 API、进程、服务会话与就绪 |
 | src/profile | YAML、下载、Provider、不可变版本与配置合成 |
 | src/platform/windows | Windows 原生 API、权限、恢复及进程观测 |
-| src/storage / src/diagnostics | 持久化、机密与有界日志 |
+| src/storage / src/diagnostics | 持久化、机密与有界日志/启动观测；进程度量平台契约归platform，矩阵禁止层级环 |
 | src/ui | Widgets、按需主窗口、页面与托盘；只调用 Controller 命令。design 保存语义 token 和 Shadowrocket 特化，UiTheme 做 Qt 运行时适配 |
 | resources / licenses | 运行资源、品牌与第三方许可署名 |
 | docs | 当前契约、ADR、状态、验证与明确标注的归档 |
@@ -258,3 +268,17 @@ ADR 按编号保留决策意图，后续决策可替代早期取舍，不抹除�
 Qt 动态链接，yaml-cpp 等依赖按锁定提交获取，编译器 ABI 不混用。现行品牌资产及应用位置见 [VI](design/u32-banapig-visual-identity.md)。`generate-banapig-brand.py` 维护当前唯一品牌资源，`generate-service-icons.py` 维护服务图标。派生资源入库，运行包无需 Python 或 Pillow。
 
 正式发行的证据和授权材料按 [发布门禁](release-readiness.md) 管理。默认测试不改系统代理；真实写入仅在受控 VM 显式启用，失败保留恢复意图。
+
+SettingsDnsSection（src/ui/SettingsDnsSection.h/.cpp）拥有设置根区的代理配置选择与DNS摘要，完整编辑复用DnsDialog；验收settings_dns_ui，落点见全路径7.5。
+
+GeoDependencies（src/profile/GeoDependencies.h/.cpp）拥有worker上的有界依赖计划和候选Geo叶文件写入；PreparedGeo（src/app/PreparedGeo.h/.cpp）只编排计划/注入下载/取消/worker写入；验收geo_dependency_tests与geo_tests，见全路径7.6。
+
+TaskEmbedding（src/ui/TaskEmbedding.h/.cpp）统一既有任务编辑器的Qt宿主适配，TaskWorkspace与代理原区导入复用。SettingsDisclosure（src/ui/SettingsDisclosure.h/.cpp）统一设置就地展开、单箭头与在途折叠保护，内容/草稿仍由原编辑器拥有；设置最终信息架构见design/settings-information-architecture.md。
+
+InlineDismiss（src/ui/InlineDismiss.h/.cpp）拥有原区保留草稿的关闭策略，先检查在途再调用同步收起回调或退出焦点。TaskEmbedding只依赖TaskDismissHost协议；具体TaskWorkspace/InlineTaskSection实现边界决策，低层适配器不包含具体容器实现头。
+
+SettingsUpdateSection（src/ui/SettingsUpdateSection.h/.cpp）拥有根设置的单一版本事实、更新编辑器宿主与许可展开；更新网络和候选事务仍归AppController。验收flat_workspace_tests/ui_components，最终层级归settings-information-architecture。
+
+BackupPlanEditor（src/ui/BackupPlanEditor.h/.cpp）拥有本地/WebDAV唯一计划草稿与原区提交；SettingsBackupSection只负责计划宿主及历史/导出/恢复入口。LocalBackupDialog/RemoteBackupDialog只拥有历史列表与恢复动作，不重复凭据；验收backup_tests/remote_backup_tests/flat_workspace_tests。
+
+BackupPlanValue（src/domain/BackupPlanValue.h/.cpp）拥有有效备份计划的类型化字段与现行持久格式转换，保留源字段存在性，隔离两种计划的密码槽及调度元数据；UI不再维护动态字段协议，决策与验收见ADR0079。

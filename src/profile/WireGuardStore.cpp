@@ -1,6 +1,13 @@
+// CONTRACT owner=profile layer=profile
+// invariant: source and candidate WireGuard material remain encrypted immutable objects
+// forbidden: plaintext private-key persistence or implicit activation during import
+// lifecycle: prepare and index commit preserve the prior active and last-good versions
+// tests: wireguard_profile_tests
+// spec: docs/architecture.md
+#include "domain/RuntimeFailure.h"
 #include "WireGuardStore.h"
 #include "domain/Validation.h"
-#include "storage/Storage.h"
+#include "common/AtomicFile.h"
 #include <QDateTime>
 #include <QDir>
 #include <QFileInfo>
@@ -127,8 +134,10 @@ WireGuardCatalog WireGuardStore::saveCandidate(const QString& name, const QByteA
     auto row = std::find_if(next.profiles.begin(), next.profiles.end(),
         [&](const auto& profile) { return profile.id == id; });
     if ((!id.isEmpty() && (row == next.profiles.end() || row->candidate != expectedCandidate)) ||
-        (id.isEmpty() && (!expectedCandidate.isEmpty() || next.profiles.size() >= maxProfiles)))
-        return {Result::fail("WireGuard 配置数量已满、已被删除或版本已改变"), {}};
+        (id.isEmpty() && !expectedCandidate.isEmpty()))
+        return {runtimeFailure("VERSION_CONFLICT","WireGuard 配置已被删除或版本已改变，请重新读取"), {}};
+    if (id.isEmpty() && next.profiles.size() >= maxProfiles)
+        return {Result::fail("WireGuard 配置数量已满，请先删除不用的配置"), {}};
 
     auto updated = row == next.profiles.end() ? WireGuardProfile{} : *row;
     const auto previous = updated.candidate;

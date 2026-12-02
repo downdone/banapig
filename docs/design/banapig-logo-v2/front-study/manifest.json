@@ -1,0 +1,33 @@
+{
+  "status": "front-study-not-deployed",
+  "files": {
+    "app-icon.png": "4c41cdc8f52611c32d1baa98e431de12c2719e6c5155c42ab5d322e1366469f2",
+    "app-icon.svg": "061eaeb1d7d99e69b6d5d52f4c9ffd0d1c05178d660591f29a4fc87849590852",
+    "icon-16.png": "18bfac08c3e175c8fe97c871d4cc45e89c0b2db42176089c2fd1fa9486bbbf39",
+    "icon-16.svg": "29ae7864cf43f13b2d89eb0ce6e074389a27922681f03a4ab75798668cf7982b",
+    "icon-20.png": "9b439ba782106ae7d29f0eeaa87a10edae4c99474147f738e0bfa966bdd97217",
+    "icon-20.svg": "29ae7864cf43f13b2d89eb0ce6e074389a27922681f03a4ab75798668cf7982b",
+    "icon-24.png": "954638e5718e42f84004723d8d3867a76ad7737e287434a4bf608f85fb17e84f",
+    "icon-24.svg": "29ae7864cf43f13b2d89eb0ce6e074389a27922681f03a4ab75798668cf7982b",
+    "icon-32.png": "44634aca055257d1bba8ed605f32761a33322231c01b645745fb7b3b30532ab9",
+    "icon-32.svg": "061eaeb1d7d99e69b6d5d52f4c9ffd0d1c05178d660591f29a4fc87849590852",
+    "icon-48.png": "69b797116f02b82fb6929e49eb4be7eeb22a44c491299c61a07c904a6b6d4980",
+    "icon-48.svg": "061eaeb1d7d99e69b6d5d52f4c9ffd0d1c05178d660591f29a4fc87849590852",
+    "icon-64.png": "8a98113f8a2a822e22933ec9c9d0eb4a4886d3b99ad9103adbd241d4723d3812",
+    "icon-64.svg": "061eaeb1d7d99e69b6d5d52f4c9ffd0d1c05178d660591f29a4fc87849590852",
+    "lockup-black.png": "426aae0a207f6372b4d5930dbb9750993d56ad4311d109cba2b5690d9dcc9bbb",
+    "lockup-black.svg": "3ffd28df5645f4f9c5c9a5775b2927f81661ebda9bb80b28cb063e8141e7f454",
+    "lockup-gold.png": "e98734b7adb7b14e96fdb8ddb470968373388ad46f83686bc74f477971a505b8",
+    "lockup-gold.svg": "e4c3b104250f12054b4aefa496b7c2ebf90c564ffbedc072957fbe17d43ef58f",
+    "lockup-white.png": "7bdc2ac0427bc0e20ca954f044dadf227fc84f9eecb3fba0f7c1d0acb470c382",
+    "lockup-white.svg": "0add003dced6e59bc1e0f7ab8672131787683b1250fc93faa96f8d0d5af578a9",
+    "review-board.png": "3abb26a3260668a8474a1559eee353981a75522871a17b059717903ab30e367b",
+    "review-board.svg": "b5e24a7e6b165f9c204d451451d11f06fd19bdf7505201c28592bfd6e9b11b06",
+    "symbol-black.png": "f32f6aa535a93f1d2629f61b7f5094abd039c8ce7dfcb64bac7bb0d8ed39690b",
+    "symbol-black.svg": "a71adabbe5bdef28f938688464fcf3ac165b6c7f5850074a0fe833a5ed1dafd9",
+    "symbol-gold.png": "efcc4b3ae56c4d15aba511b09cefbd7e1803670f94c8ae05b78d673c6b58be70",
+    "symbol-gold.svg": "97487351476ee2a18533deae45edcc367eddeb23306e2adf130f276b1366cad5",
+    "symbol-white.png": "bd7801457eece5b2ab63f26949ae679c6939e68dc59ff088c79404a9b2abd329",
+    "symbol-white.svg": "aba3a3df4155c88271ea00d50a28bb30ddf1f91d9c834d06e52766ff29747f58"
+  }
+}

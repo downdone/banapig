@@ -1,3 +1,9 @@
+// CONTRACT owner=profile layer=profile
+// invariant: field edits preserve unrelated source YAML and its explicit target scope
+// forbidden: logging source text or editing a running file in place
+// lifecycle: pure bounded parse and reconstruction return validation errors
+// tests: yaml_forms_tests
+// spec: docs/architecture.md
 #include "YamlFields.h"
 #include <yaml-cpp/yaml.h>
 #include <QSet>

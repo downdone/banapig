@@ -7,7 +7,7 @@
 
 #include "TrafficLedgerStore.h"
 
-#include "storage/Storage.h"
+#include "common/AtomicFile.h"
 
 #include <QDir>
 #include <QFileInfo>

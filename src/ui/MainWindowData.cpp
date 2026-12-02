@@ -1,3 +1,9 @@
+// CONTRACT owner=ui layer=ui
+// invariant: detail renderers use explicit selected object and observed Controller snapshots
+// forbidden: deriving readiness from an enabled switch or exposing credential-bearing data
+// lifecycle: render pass is read-only and bound to current route identity
+// tests: ui_components, ui_model_tests
+// spec: docs/architecture.md
 #include <QAbstractItemView>
 #include "app/AppController.h"
 #include "WindowUiFactories.h"
@@ -20,7 +26,7 @@
 #include "CompactComboBox.h"
 #include "UiIcons.h"
 #include "WidgetStyle.h"
-#include "profile/RuleDraft.h"
+#include "domain/RuleDraft.h"
 #include <QDragEnterEvent>
 #include <QDropEvent>
 #include <QMimeData>
@@ -78,19 +84,6 @@
 namespace banapig {
 using namespace WindowParts;
 using ui::bindContainer;
-void MainWindow::copyDiagnosticsSummary() {
-    // 只拼可公开的事实：计数、速率、状态词。订阅、令牌与原始 YAML 都不进入这里。
-    const auto& state = controller_->state();
-    const auto& totals = controller_->homeMetrics()->snapshot();
-    const auto amount = [](const QJsonValue& value) { return value.isDouble() ? ActivityTableModel::formatBytes(value.toDouble()) : QString("—"); };
-    const auto text = QString("Banapig %1 · %2\n内核：%3 · 系统代理：%4 · TUN：%5\n上传 %6 · 下载 %7 · 活动连接 %8\n最近日志 %9 行")
-        .arg(QString(BANAPIG_VERSION), QDateTime::currentDateTime().toString(Qt::ISODate), state.ready ? QString("运行中") : QString("未就绪"),
-             proxyStateText(state.proxy), state.tunObserved ? QString("已接管") : QString("未接管"),
-             amount(totals.value("uploadTotal")), amount(totals.value("downloadTotal")),
-             QString::number(controller_->connections().size()), QString::number(controller_->diagnostics()->lines().size()));
-    QApplication::clipboard()->setText(text);
-    message_->setText("诊断摘要已复制到剪贴板"); message_->setToolTip(text);
-}
 namespace {
 // P2.1：规则页只读。来源、读取时间与唯一编辑入口说明都由 Controller 快照推导，
 // 不在 UI 保存第二份规则状态；写入仍然只发生在 RuleOverlayDialog（订阅卡右键）。
@@ -127,23 +120,20 @@ void refreshRulesReadOnlyCaptions(MainWindow* window, AppController* controller)
 QWidget* MainWindow::rulesPage() {
     auto* page = new QWidget; auto* layout = new QVBoxLayout(page); layout->setContentsMargins(0, 0, 0, 0); layout->setSpacing(UiTheme::PanelGap);
     auto* back=PrototypeUi::back(layout,"rulesBack","返回配置"); connect(back,&QPushButton::clicked,this,[this] {
-        if (rulesSaving_) return;
         // 只读页没有草稿可丢弃：返回只恢复来源配置，不再有"放弃修改"分支。
         navigate(Route{ViewIds::Profiles});
-        if (route_.view==ViewIds::Profiles && profileDetailId_!=rulesDraftProfile_ && !rulesDraftProfile_.isEmpty()) showProfileDetails(rulesDraftProfile_);
+        if (route_.view==ViewIds::Profiles && profileDetailId_!=rulesSourceProfile_ && !rulesSourceProfile_.isEmpty()) showProfileDetails(rulesSourceProfile_);
     });
     auto* contentStack=new QStackedWidget; contentStack->setObjectName("rulesContentStack"); layout->addWidget(contentStack,1);
     auto* box = panel(); box->setObjectName("rulesReadOnlySurface"); auto* content = new QVBoxLayout(box); content->setContentsMargins(UiTheme::Spacing3, UiTheme::Spacing3, UiTheme::Spacing3, UiTheme::Spacing3); contentStack->addWidget(box);
     auto* noProfile=new QWidget; noProfile->setObjectName("rulesNoProfile"); auto* emptyLayout=new QVBoxLayout(noProfile); emptyLayout->addStretch(1);
     auto* emptyTitle=new QLabel("还没有配置"); emptyTitle->setAlignment(Qt::AlignCenter); emptyLayout->addWidget(emptyTitle);
-    auto* emptyCaption=new QLabel("导入配置后可查看内核实际规则。编辑请从配置卡右键「编辑分流规则…」。"); emptyCaption->setProperty("secondary",true); emptyCaption->setAlignment(Qt::AlignCenter); emptyCaption->setWordWrap(true); emptyCaption->hide(); emptyLayout->addWidget(emptyCaption);
     auto* emptyImport = WindowParts::button("导入配置", WindowParts::ButtonTier::Primary); emptyImport->setObjectName("rulesImportProfile"); emptyLayout->addWidget(emptyImport,0,Qt::AlignHCenter); emptyLayout->addStretch(2);
     connect(emptyImport,&QPushButton::clicked,this,[this] { navigate(Route{ViewIds::Profiles}); if (route_.view==ViewIds::Profiles) addUrl(); });
     contentStack->addWidget(noProfile);
     // 来源 + 读取时间 + 唯一编辑入口：页面只复述内核事实，不承载第二个写入口。
     auto* sourceCaption=new QLabel("来源：内核 API"); sourceCaption->setObjectName("rulesSourceCaption"); sourceCaption->setProperty("secondary",true); sourceCaption->setTextFormat(Qt::PlainText); sourceCaption->setWordWrap(true); content->addWidget(sourceCaption);
     auto* updatedAt=new QLabel("读取时间：尚未读取"); updatedAt->setObjectName("rulesUpdatedAt"); updatedAt->setProperty("secondary",true); updatedAt->setTextFormat(Qt::PlainText); content->addWidget(updatedAt);
-    auto* editHint=new QLabel("编辑请从配置卡右键「编辑分流规则…」。本页只读，没有保存按钮。"); editHint->setObjectName("rulesEditHint"); editHint->setWordWrap(true); editHint->hide(); content->addWidget(editHint);
     auto* headerRow=new QHBoxLayout; auto* actualProfile=new QLabel; actualProfile->setObjectName("rulesRuntimeContext"); actualProfile->setTextFormat(Qt::PlainText); actualProfile->setSizePolicy(QSizePolicy::Ignored,QSizePolicy::Preferred); headerRow->addWidget(actualProfile,1);
     auto* ruleNext=WindowParts::button("前往配置",WindowParts::ButtonTier::Quiet); ruleNext->setObjectName("rulesNextStep"); headerRow->addWidget(ruleNext);
     // 只做导航：编辑入口唯一（配置卡右键 → RuleOverlayDialog），本页不再打开覆盖层。
@@ -193,15 +183,7 @@ QWidget* MainWindow::rulesPage() {
     auto* active = new QTableView; active->setVerticalScrollMode(QAbstractItemView::ScrollPerPixel); active->setObjectName("activeRulesTable"); active->setModel(&rulesFilter_); active->setEditTriggers(QAbstractItemView::NoEditTriggers); active->verticalHeader()->hide(); styleTable(active); active->horizontalHeader()->setSectionResizeMode(1, QHeaderView::Stretch); active->setColumnWidth(0, 130); active->setColumnWidth(2, 140); readLayout->addWidget(active); auto* emptyRuntime=emptyState(active,"暂未读取到内核规则"); emptyRuntime->setObjectName("rulesRuntimeEmpty"); tabs->addTab(readPage, "内核实际规则");
     tabs->setCurrentIndex(1);
     connect(tabs, &QTabWidget::currentChanged, this, [this](int index) { controller_->setRulesVisible(isVisible() && route_.view == ViewIds::Rules && index == 1); if (index == 1) controller_->refreshRules(); updateActions(); });
-    connect(rulesProfiles_, &QComboBox::currentIndexChanged, this, [this] { loadRuleDraft(); });
-    // 兼容外壳：MainWindowState.cpp / MainWindowFeedback.cpp（本切片无写权限）仍按成员名启停
-    // 旧编辑控件；把它们放进隐藏容器，只保留指针可达，页面上不存在第二个写入口。
-    // 后续批次应把这两个文件中的旧规则草稿分支删掉并移除这些占位。
-    auto* legacy=new QWidget(page); legacy->setObjectName("rulesLegacyHandles"); legacy->setVisible(false);
-    rulesEditor_ = new QPlainTextEdit(legacy); rulesEditor_->setObjectName("customRulesEditor"); rulesEditor_->setReadOnly(true); rulesEditor_->setVisible(false);
-    ruleTarget_ = new CompactComboBox(legacy); ruleTarget_->setObjectName("ruleTarget"); ruleTarget_->addItem("直连 · DIRECT","DIRECT"); ruleTarget_->addItem("阻断 · REJECT","REJECT"); ruleTarget_->setVisible(false);
-    saveRules_ = WindowParts::button("保存规则"); saveRules_->setParent(legacy); saveRules_->setObjectName("saveCustomRules"); saveRules_->setVisible(false);
-    auto* statusRow=new QHBoxLayout; rulesHint_ = new ElidedLabel; rulesHint_->setObjectName("secondaryText"); rulesHint_->setSizePolicy(QSizePolicy::Ignored,QSizePolicy::Preferred); rulesHint_->setText("只读视图"); statusRow->addWidget(rulesHint_,1); content->addLayout(statusRow);
+    connect(rulesProfiles_, &QComboBox::currentIndexChanged, this, [this] { refreshRuleMirror(); });
     connect(controller_,&AppController::stateChanged,page,[this,page] { refreshRulesReadOnlyCaptions(this,controller_); });
     connect(controller_,&AppController::profilesChanged,page,[this,page] { refreshRulesReadOnlyCaptions(this,controller_); });
     connect(controller_,&AppController::rulesChanged,page,[this,page] {
@@ -218,7 +200,7 @@ QWidget* MainWindow::rulesPage() {
 void MainWindow::rebuildRuleList() {
     // 只读镜像：展示所选订阅已保存的前置/追加规则；不接收任何编辑，也不产生草稿。
     Profile profile; bool found=false;
-    for (const auto& candidate:controller_->profiles()) if (candidate.id==rulesDraftProfile_) { profile=candidate; found=true; break; }
+    for (const auto& candidate:controller_->profiles()) if (candidate.id==rulesSourceProfile_) { profile=candidate; found=true; break; }
     if (auto* summary=findChild<QLabel*>("rulesMirrorSummary"))
         summary->setText(found ? QString("前置 %1 条 · 追加 %2 条 · 屏蔽 %3 条").arg(profile.customRules.size()).arg(profile.appendRules.size()).arg(profile.disabledRules.size())
                                : QString("没有可显示的配置规则"));
@@ -245,19 +227,12 @@ void MainWindow::updateRulesProfiles() {
     const bool hasProfile=rulesProfiles_->count()>0;
     if (auto* stack=findChild<QStackedWidget*>("rulesContentStack")) stack->setCurrentIndex(hasProfile?0:1);
     if (auto* back=findChild<QPushButton*>("rulesBack")) back->setVisible(hasProfile);
-    loadRuleDraft();
+    refreshRuleMirror();
     refreshRulesReadOnlyCaptions(this,controller_);
 }
-void MainWindow::loadRuleDraft() {
-    // 名字保留以兼容 PageServices 契约，但只读页没有草稿：这里只同步来源对象与只读镜像。
-    rulesDirty_ = false; rulesSaving_ = false;
+void MainWindow::refreshRuleMirror() {
     if (!rulesProfiles_) return;
-    rulesDraftProfile_ = rulesProfiles_->currentData().toString();
-    Profile profile; bool found=false;
-    for (const auto& candidate:controller_->profiles()) if (candidate.id==rulesDraftProfile_) { profile=candidate; found=true; break; }
-    rulesExpected_ = found ? RuleDraft::snapshot(profile) : QJsonObject{};
-    if (rulesEditor_) { const QSignalBlocker block(rulesEditor_); rulesEditor_->setPlainText(profile.customRules.join('\n')); rulesEditor_->setReadOnly(true); }
-    ruleTargets_.clear(); ruleProviders_.clear(); ruleReferencesKnown_=false;
+    rulesSourceProfile_ = rulesProfiles_->currentData().toString();
     rebuildRuleList(); updateActions();
     refreshRulesReadOnlyCaptions(this,controller_);
 }
@@ -273,16 +248,12 @@ void MainWindow::prefillConnectionRule(const QJsonObject& suggestion) {
     if (!exists&&prepend.size()+profile.appendRules.size()>=256) { refuse("前置和追加已达256条；请先在覆盖层里减少条目。"); return; } if (!exists) prepend.prepend(candidate);
     auto* dialog=new RuleOverlayDialog(controller_,id,this,{{"prepend",QJsonArray::fromStringList(prepend)},{"expected",expected},{"contextNote",QString("来自连接观察快照 · 采样 %1。%2请核对匹配范围和目标，点击保存前不会改变网络。").arg(suggestion.value("observed_at").toString("未知"),exists?QString("已定位已有同样条目；"):QString("新条目置于前置首行；"))}});
     if (auto* table=dialog->findChild<QTableWidget*>("prependRulesTable")) table->setCurrentCell(prepend.indexOf(candidate),2);
-    connect(dialog,&QDialog::accepted,this,[this,id] { if (rulesDraftProfile_!=id) return; loadRuleDraft(); if (route_.view==ViewIds::Rules) controller_->refreshRules(); });
+    connect(dialog,&QDialog::accepted,this,[this,id] { if (rulesSourceProfile_!=id) return; refreshRuleMirror(); if (route_.view==ViewIds::Rules) controller_->refreshRules(); });
     navigate(Route{ViewIds::Profiles});
     if (route_.view != ViewIds::Profiles) { dialog->deleteLater(); return; }
     auto* workspace=taskWorkspace();
     if (!workspace->configure("profile:"+id,profile.name,{},[this] { returnFromWorkspace(); })) { dialog->deleteLater(); return; }
     profileDetailId_=id; presentTask(dialog,"rules","规则");
-}
-QString MainWindow::ruleDraftError() const {
-    // 只读页没有草稿，也没有页内提交；校验错误只在 RuleOverlayDialog 内出现。
-    return {};
 }
 QString MainWindow::activeProfileName() const {
     const auto id = controller_->state().activeProfile;

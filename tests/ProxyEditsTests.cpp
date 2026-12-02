@@ -2,10 +2,10 @@
 #include "domain/Validation.h"
 #include <QTcpServer>
 #include "app/AppController.h"
-#include "profile/ProxyEdits.h"
+#include "domain/ProxyEdits.h"
 #include "profile/ProxyImpact.h"
 #include "profile/ProfileStore.h"
-#include "storage/Storage.h"
+#include "common/AtomicFile.h"
 #include "ui/ProxyEditorDialog.h"
 #include "ui/WidgetStyle.h"
 #include "ui/UiTheme.h"

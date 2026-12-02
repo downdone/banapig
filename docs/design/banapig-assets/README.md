@@ -1,20 +1,15 @@
-# Banapig / 蕉小猪 · VI 素材包
+# Banapig / 蕉小猪 · 正式 VI 2.0
 
-主张：代理与隧道，一个窗口管好。
+用户已确认F2：圆胖幼猪抱大香蕉。规范以[VI第14节](../banapig-vi.md#14-正式-vi-20--胖猪抱大香蕉2026-12-01)为准。
 
-![VI 总览](banapig-brand-board.png)
+![VI总览](banapig-brand-board.png)
 
-## 资产
+- 主标：杏粉猪#F2C4C3、暖金蕉#EFC34A、石墨五官/字标#26282C。
+- symbol、lockup、stacked：独立符号、横组合、竖组合；白字用于深底。
+- wordmark：原创路径字标，比例318:92，不能拉伸或用系统字体代替。
+- app-icon、icon-16至1024、ICO：包含真正的小尺寸简化；16/20/24/32px无底板，48px以上纸白圆角底。
+- mono/white：指定纸白/炭黑底的屏幕样板，不是任意底色专色印刷母版。
+- mascot与expression-family现在统一保持已确认微笑，不因连接状态变脸。
+- pattern、release-cover、download-card、business-card：同一批准造型；不再出现香蕉身体叠猪头的旧形。
 
-- banapig-symbol：裸标；mono / white 为单色和反白。
-- banapig-wordmark：原创全小写路径字标，dark / white / pink。
-- banapig-lockup / stacked：横版、上下组合。
-- banapig-app-icon：应用图标与 Windows ICO；16–1024px 尺寸集。
-- banapig-mascot / expression-family：标准、眨眼、休息、专注。
-- banapig-pattern：重复图案；release-cover / download-card / business-card 为可编辑模板。
-
-品牌色：石墨黑 #29252C、操作蓝 #006CDE；图形使用香蕉黄 #FFD66E、浅粉 #F3B3C9 和奶油白 #FFF8E7。粉色不是整个软件的背景色。标准字标为 banapig，产品名 Banapig，中文昵称蕉小猪。
-
-SVG 为矢量母版，PNG/ICO 为导出；字标已经转为原创路径，不需要额外字体。模板中的说明文字可编辑。不要拉伸、旋转字标或把表情当连接成功的证据。图形留白最少为两倍字标笔画；完整横版建议至少 112 DIP，独立图标最小 16px。
-
-平台：桌面应用 / 开发者社区 / 更新公告 / 下载卡。宣传以真实界面与双链路能力为主，吉祥物用于识别和少量点缀。
+母版为scripts/banapig_brand_art.py，generate-banapig-brand.py导出SVG/PNG/ICO及manifest；Qt仅读取PNG，Windows PE与NSIS使用同源ICO。粉色只用于品牌角色，不覆盖功能界面的状态语义。功能图标由UiIcons共享24网格绘制，不把吉祥物当按钮图标。

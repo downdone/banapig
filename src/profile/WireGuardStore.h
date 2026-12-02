@@ -1,15 +1,11 @@
 #pragma once
 
-#include "WireGuardConfig.h"
+#include "domain/WireGuardConfig.h"
+#include "domain/WireGuardProfile.h"
 #include "platform/PlatformServices.h"
 #include <optional>
 
 namespace banapig {
-struct WireGuardProfile {
-    QString id, name, candidate, active, lastGood, updated;
-    QJsonObject summary;
-};
-
 struct WireGuardCatalog {
     Result result;
     QVector<WireGuardProfile> profiles;

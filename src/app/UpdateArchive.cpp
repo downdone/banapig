@@ -1,3 +1,9 @@
+// CONTRACT owner=app layer=app
+// invariant: archive publication rejects unsafe paths and binds verified payload contents
+// forbidden: extracting links, traversal paths or unbounded archive entries
+// lifecycle: worker staging precedes atomic candidate installation
+// tests: update_archive_tests
+// spec: docs/architecture.md
 #include "UpdateArchive.h"
 #include "platform/Distribution.h"
 #include <QDir>

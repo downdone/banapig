@@ -1,8 +1,9 @@
+#include "domain/BackupPlanValue.h"
 #include "app/AppController.h"
 #include "domain/Validation.h"
 #include "profile/BackupArchive.h"
 #include "platform/PortableCrypto.h"
-#include "storage/Storage.h"
+#include "common/AtomicFile.h"
 #include "ui/BackupDialog.h"
 #include <QtTest>
 #include <QTemporaryDir>
@@ -19,6 +20,10 @@
 #include "ui/WidgetStyle.h"
 #include "ui/UiTheme.h"
 #include "ui/LocalBackupDialog.h"
+#include "ui/BackupPlanEditor.h"
+#include "ui/InlineTaskSection.h"
+#include "ui/DialogDraftGuard.h"
+#include "ui/SettingsDisclosure.h"
 #include "ui/RemoteBackupDialog.h"
 #include "profile/LocalBackup.h"
 #include <QSpinBox>
@@ -57,6 +62,24 @@ class BackupTests : public QObject {
         auto next = store.prepare(profile, yaml + "# candidate\n", Settings{}, 19091, QString(64,'b')); return next.profile;
     }
 private slots:
+    void typedPlanPreservesExpectedFieldsAndCredentialSlots() {
+        using Kind=BackupPlanValue::Kind;
+        const QJsonObject local{{"interval_hours",24},{"retain",7},{"password","local-backup-secret"}};
+        auto value=BackupPlanValue::fromJson(Kind::Local,local);
+        QCOMPARE(value.toJson(),local);QVERIFY(!value.present.contains("enabled"));
+        QVERIFY(value.accountPassword.isEmpty());QCOMPARE(value.backupPassword,QString("local-backup-secret"));
+        auto scheduled=local;scheduled["last_success_utc"]="2026-12-01T00:00:00Z";scheduled["next_due_utc"]="2026-12-02T00:00:00Z";
+        QVERIFY(value==BackupPlanValue::fromJson(Kind::Local,scheduled));
+        QCOMPARE(BackupPlanValue::fromJson(Kind::Local,scheduled).toJson(),local);
+        value.complete=true;value.enabled=true;QVERIFY(value.toJson().contains("before_changes"));
+        QVERIFY(value.toJson().value("enabled").toBool());QVERIFY(validateLocalBackup(value.toJson()).ok);
+        const QJsonObject remote{{"enabled",true},{"interval_hours",24},{"url","https://backup.example.test/store/"},{"username","operator"},{"password","account-secret"},{"backup_password","archive-secret"},{"route","direct"},{"allow_private",false}};
+        const auto remoteValue=BackupPlanValue::fromJson(Kind::Remote,remote);
+        QCOMPARE(remoteValue.toJson(),remote);QCOMPARE(remoteValue.accountPassword,QString("account-secret"));QCOMPARE(remoteValue.backupPassword,QString("archive-secret"));
+        QVERIFY(!(value==remoteValue));QVERIFY(!remoteValue.toJson().contains("retain"));
+        auto changed=remoteValue;changed.backupPassword="different-archive-secret";QVERIFY(!(changed==remoteValue));
+        BackupPlanValue clear;QVERIFY(clear.toJson().isEmpty());QVERIFY(BackupPlanValue::fromJson(Kind::Remote,{}).toJson().isEmpty());
+    }
     void automaticPlanRunsWithoutGuiAndBacksOffOnFailure() {
         QTemporaryDir data; auto platform=std::make_shared<BackupPlatform>(); ProfileStore store(data.path(),platform); QVERIFY(store.load().result.ok);
         Settings settings; settings.startCore=false;
@@ -124,17 +147,44 @@ private slots:
         const auto restored=BackupArchive::prepareRestore(store,platform,c.settings(),{},row.value("path").toString(),password,preview.data.value("sha256").toString(),true);
         QVERIFY(restored.snapshot.result.ok); QCOMPARE(restored.snapshot.settings.localBackup,c.settings().localBackup); QCOMPARE(platform->writes,0);
     }
+    void planDraftObservationAndReceiptOwnership() {
+        QTemporaryDir data;auto platform=std::make_shared<BackupPlatform>();AppController c(data.path(),true,nullptr,platform);
+        QSignalSpy init(&c,&AppController::initialized);c.initialize();QTRY_COMPARE(init.size(),1);
+        InlineTaskSection host("本地快照","local-backup-plan",[&]{return new BackupPlanEditor(&c,BackupPlanEditor::Kind::Local);});host.show();
+        auto* editor=qobject_cast<BackupPlanEditor*>(host.revealEditor());QVERIFY(editor);
+        auto* secret=editor->findChild<QLineEdit*>("localBackupPassword");auto* confirm=editor->findChild<QLineEdit*>("localBackupConfirm");
+        auto* save=editor->findChild<QPushButton*>("saveLocalBackupSettings");auto* discard=editor->findChild<QPushButton*>("discardBackupPlan");
+        auto* hours=editor->findChild<QSpinBox*>("localBackupHours");auto* disclosure=editor->findChild<SettingsDisclosure*>();
+        secret->setText(password);confirm->setText(password);disclosure->setExpanded(true);QVERIFY(save->isEnabled());save->click();
+        QVERIFY(DialogDraftGuard::hasPending(editor));QVERIFY(!disclosure->setExpanded(false));QVERIFY(disclosure->isExpanded());emit c.operationFinished(true,"unrelated",OperationId::SettingsApply);
+        QVERIFY(DialogDraftGuard::hasPending(editor));QTRY_COMPARE(c.settings().localBackup.value("password").toString(),password);
+        QTRY_VERIFY(!DialogDraftGuard::hasPending(editor));QCOMPARE(host.revealEditor(),editor);
+        auto current=c.settings().localBackup;current["interval_hours"]=12;c.updateLocalBackupConfig(current,c.settings().localBackup);
+        QTRY_COMPARE(hours->value(),12);
+        hours->setValue(13);current=c.settings().localBackup;current["interval_hours"]=14;c.updateLocalBackupConfig(current,c.settings().localBackup);
+        QTRY_COMPARE(c.settings().localBackup.value("interval_hours").toInt(),14);QCOMPARE(hours->value(),13);QVERIFY(!save->isEnabled());
+        QCOMPARE(discard->text(),QString("放弃并载入新值"));discard->click();QCOMPARE(hours->value(),14);QVERIFY(!QApplication::activeModalWidget());
+        disclosure->setExpanded(true);confirm->setText("different-confirmation");QVERIFY(DialogDraftGuard::hasDrafts(editor));
+        disclosure->setExpanded(false);QCOMPARE(confirm->text(),QString("different-confirmation"));
+        discard->click();QCOMPARE(confirm->text(),password);QVERIFY(!DialogDraftGuard::hasDrafts(editor));
+        QVERIFY(!c.diagnostics()->lines().join('\n').contains(password));QCOMPARE(platform->writes,0);
+    }
     void localBackupEditorFailureRetryAndManualRun() {
         QTemporaryDir data; auto platform=std::make_shared<BackupPlatform>(); ProfileStore store(data.path(),platform); QVERIFY(store.load().result.ok);
         Settings settings; settings.startCore=false; QVERIFY(store.save(settings,{}).ok);
         AppController c(data.path(),true,nullptr,platform); QSignalSpy init(&c,&AppController::initialized),finished(&c,&AppController::operationFinished); c.initialize(); QTRY_COMPARE(init.size(),1);
-        QPointer<LocalBackupDialog> dialog=new LocalBackupDialog(&c); dialog->show();
+        QPointer<BackupPlanEditor> dialog=new BackupPlanEditor(&c,BackupPlanEditor::Kind::Local); dialog->show();
         auto* save=dialog->findChild<QPushButton*>("saveLocalBackupSettings"); auto* edit=dialog->findChild<QLineEdit*>("localBackupPassword");
         QCOMPARE(edit->echoMode(),QLineEdit::Password); edit->setText(password); dialog->findChild<QLineEdit*>("localBackupConfirm")->setText(password);
         QTRY_VERIFY(save->isEnabled()); platform->failSealAt=platform->seals+1; save->click(); QTRY_COMPARE(finished.size(),1); QVERIFY(!finished.last()[0].toBool()); QVERIFY(dialog); QCOMPARE(edit->text(),password); QVERIFY(c.settings().localBackup.isEmpty());
         platform->failSealAt=-1; save->click(); QTRY_COMPARE(finished.size(),2); QVERIFY(finished.last()[0].toBool()); QVERIFY(!c.settings().localBackup.isEmpty());
         auto* run=dialog->findChild<QPushButton*>("runLocalBackup"); QTRY_VERIFY(run->isEnabled()); run->click(); QTRY_COMPARE_WITH_TIMEOUT(finished.size(),3,15000); QVERIFY(finished.last()[0].toBool());
-        QTRY_COMPARE(dialog->findChild<QTableWidget*>("localBackupFiles")->rowCount(),1);
+        QPointer<LocalBackupDialog> history=new LocalBackupDialog(&c);history->show();
+        QVERIFY(!history->findChild<QLineEdit*>());
+        QTRY_COMPARE(history->findChild<QTableWidget*>("localBackupFiles")->rowCount(),1);
+        const auto historyOutput=qEnvironmentVariable("BANAPIG_UI_SCREENSHOTS");
+        if(!historyOutput.isEmpty()){QVERIFY(QDir().mkpath(historyOutput));QVERIFY(history->grab().save(historyOutput+"/local-backup-history-populated.png"));}
+        history->close();QTRY_VERIFY(history.isNull());
         const auto output=qEnvironmentVariable("BANAPIG_UI_SCREENSHOTS"); if (!output.isEmpty()) { QVERIFY(QDir().mkpath(output)); QVERIFY(dialog->grab().save(output+"/local-backups.png")); }
         QVERIFY(!c.diagnostics()->lines().join('\n').contains(password)); dialog->close(); QTRY_VERIFY(dialog.isNull()); QCOMPARE(platform->writes,0);
     }

@@ -2,8 +2,10 @@
 #include "domain/Validation.h"
 #include "profile/GeoData.h"
 #include "profile/SubscriptionDownloader.h"
-#include "storage/Storage.h"
+#include "common/AtomicFile.h"
 #include "ui/GeoDataDialog.h"
+#include "ui/UiTheme.h"
+#include "ui/WidgetStyle.h"
 #include "MockHttp.h"
 #include <QtTest>
 #include <QTemporaryDir>
@@ -35,6 +37,7 @@ class GeoTests : public QObject {
     QByteArray geosite() { return field(10,field(10,"CN")+field(18,QByteArray::fromHex("0803")+field(18,"example.test"))); }
     bool validate(const QString& stage) { QProcess process; process.start(QString(BANAPIG_SOURCE_DIR)+"/cores/mihomo.exe",{"-t","-d",stage,"-f",stage+"/config.yaml"}); if (!process.waitForFinished(5000)) return false; return process.exitStatus()==QProcess::NormalExit&&process.exitCode()==0; }
 private slots:
+    void initTestCase(){WidgetStyle::install();UiTheme::setPreferences("light",100);}
     void realDataCommitHashAndVersionIsolation() {
         QTemporaryDir root,local; auto platform=std::make_shared<GeoPlatform>(); ProfileStore store(root.path(),platform); QVERIFY(store.load().result.ok); QVERIFY(writeAtomic(local.path()+"/geoip.dat",geoip()).ok); QVERIFY(store.importGeoData(local.path()).ok);
         Settings settings; Profile p; p.id=newId(); p.sourceType="file"; p.name="Geo"; const auto old=store.prepare(p,"rules: ['MATCH,DIRECT']\n",settings,19090,QString(64,'a')); QVERIFY(old.result.ok); QByteArray frozen; QVERIFY(readFile(old.workPath+"/geoip.dat",frozen).ok); QCOMPARE(frozen,geoip());
@@ -48,7 +51,28 @@ private slots:
         QTemporaryDir root,local; auto platform=std::make_shared<GeoPlatform>(); ProfileStore store(root.path(),platform); QVERIFY(store.load().result.ok); QVERIFY(writeAtomic(local.path()+"/geosite.dat",geosite()).ok); QVERIFY(store.importGeoData(local.path()).ok); QByteArray original; QVERIFY(readFile(root.path()+"/geodata/manifest.json",original).ok);
         const auto bad=GeoData::stage(store,"geosite.dat","invalid data"); QVERIFY(bad.ok); QVERIFY(!validate(bad.data.value("stage").toString())); GeoData::discard(root.path(),bad.data.value("stage").toString()); QByteArray after; QVERIFY(readFile(root.path()+"/geodata/manifest.json",after).ok); QCOMPARE(after,original);
         const auto tampered=GeoData::stage(store,"geosite.dat",geosite()); QVERIFY(tampered.ok); QVERIFY(writeAtomic(tampered.data.value("stage").toString()+"/geosite.dat",geosite()+"x").ok); QVERIFY(!GeoData::commit(store,tampered).ok); QVERIFY(readFile(root.path()+"/geodata/manifest.json",after).ok); QCOMPARE(after,original); QVERIFY(!GeoData::stage(store,"../escape",geosite()).ok); QVERIFY(GeoData::source("unknown").isEmpty()); QVERIFY(GeoData::source("asn.mmdb").path().endsWith("GeoLite2-ASN.mmdb"));
-        AppController c(root.path(),true,nullptr,platform); QSignalSpy initialized(&c,&AppController::initialized); c.initialize(); QTRY_COMPARE(initialized.size(),1); QPointer<GeoDataDialog> dialog=new GeoDataDialog(&c); dialog->show(); auto* table=dialog->findChild<QTableWidget*>("geoDataTable"); QTRY_COMPARE(table->rowCount(),1); QVERIFY(table->item(0,4)->text().contains("一致")); QVERIFY(table->item(0,0)->toolTip().contains("SHA256")); dialog->reject(); QTRY_VERIFY(dialog.isNull()); QCOMPARE(platform->writes,0);
+        AppController c(root.path(),true,nullptr,platform); QSignalSpy initialized(&c,&AppController::initialized); c.initialize(); QTRY_COMPARE(initialized.size(),1); QPointer<GeoDataDialog> dialog=new GeoDataDialog(&c); dialog->show(); auto* table=dialog->findChild<QTableWidget*>("geoDataTable"); QTRY_COMPARE(table->rowCount(),1);
+        if(const auto out=qEnvironmentVariable("BANAPIG_UI_SCREENSHOTS");!out.isEmpty()){QDir().mkpath(out);QVERIFY(dialog->grab().save(out+"/geo-populated.png"));} QVERIFY(table->item(0,4)->text().contains("一致")); QVERIFY(table->item(0,0)->toolTip().contains("SHA256")); dialog->reject(); QTRY_VERIFY(dialog.isNull()); QCOMPARE(platform->writes,0);
+    }
+    void controllerImportObtainsGeoBeforeRealValidationAndPreservesExistingCandidate() {
+        QTemporaryDir root;auto platform=std::make_shared<GeoPlatform>();ProfileStore store(root.path(),platform);QVERIFY(store.load().result.ok);
+        Settings settings;settings.startCore=false;settings.desiredProxy=false;settings.corePath=QString(BANAPIG_SOURCE_DIR)+"/cores/mihomo.exe";QVERIFY(store.save(settings,{}).ok);
+        MockHttp server;QVERIFY(listenIsolated(server));int geoRequests=0;
+        const auto base="http://127.0.0.1:"+QString::number(server.serverPort());
+        server.handler=[&](const QByteArray& request) {
+            if(request.startsWith("GET /site ")){++geoRequests;return HttpResponse{200,geosite()};}
+            if(request.startsWith("GET /fail "))return HttpResponse{503,"unavailable"};
+            const bool bad=request.startsWith("GET /bad ");
+            return HttpResponse{200,"geox-url: {geosite: '"+(base+(bad?"/fail":"/site")).toUtf8()+"'}\nrules: ['GEOSITE,CN,DIRECT','MATCH,DIRECT']\n"};
+        };
+        auto downloader=std::make_unique<SubscriptionDownloader>(nullptr,true);
+        AppController controller(root.path(),true,nullptr,platform,WebsiteTests::defaults(),{},{},{},std::move(downloader));
+        QSignalSpy init(&controller,&AppController::initialized),finished(&controller,&AppController::operationFinished);controller.initialize();QTRY_COMPARE(init.size(),1);
+        DownloadPolicy policy;policy.route="direct";
+        controller.importUrl("Geo Import",QUrl(base+"/subscription"),policy);QTRY_COMPARE_WITH_TIMEOUT(finished.size(),1,20000);QVERIFY2(finished.first()[0].toBool(),qUtf8Printable(finished.first()[1].toString()));QCOMPARE(geoRequests,1);QCOMPARE(controller.profiles().size(),1);
+        const auto original=controller.profiles().first();QVERIFY(!original.candidate.isEmpty());QVERIFY(original.active.isEmpty());
+        QByteArray file;QVERIFY(readFile(store.versionRoot(original.id,original.candidate)+"/work/geosite.dat",file).ok);QCOMPARE(file,geosite());
+        controller.importUrl("Failed Geo",QUrl(base+"/bad"),policy);QTRY_COMPARE_WITH_TIMEOUT(finished.size(),2,20000);QVERIFY(!finished.last()[0].toBool());QCOMPARE(controller.profiles().size(),1);QCOMPARE(controller.profiles().first().candidate,original.candidate);QCOMPARE(platform->writes,0);
     }
     void downloadBudgetIsExplicitAndBounded() {
         MockHttp server; QVERIFY(listenIsolated(server)); server.handler=[](const QByteArray&) { return HttpResponse{200,QByteArray(9*1024*1024,'x')}; }; const auto url=QUrl("http://127.0.0.1:"+QString::number(server.serverPort())+"/data"); SubscriptionDownloader downloader(nullptr,true); bool done=false; Result result; QByteArray received;

@@ -1,4 +1,7 @@
+#include "UiIcons.h"
 #include "WidgetStyle.h"
+#include "ThemedIcon.h"
+#include "QtStandardText.h"
 #include "design/ShadowrocketStyle.h"
 #include "UiTheme.h"
 #include <QApplication>
@@ -36,6 +39,10 @@ protected:
     bool eventFilter(QObject* watched,QEvent* event) override {
         auto* widget=qobject_cast<QWidget*>(watched); if (!widget) return false;
         if (event->type()==QEvent::Show) if (auto* dialog=qobject_cast<QDialog*>(widget);dialog&&!dialog->inherits("QMessageBox")&&!dialog->inherits("QFileDialog")&&!dialog->inherits("QInputDialog")) {
+            if(dialog->property("embeddedTask").toBool()) {
+                for(auto* box:dialog->findChildren<QDialogButtonBox*>(QString(),Qt::FindDirectChildrenOnly))
+                    if(box->buttons().size()==1&&box->standardButtons()==QDialogButtonBox::Close)box->hide();
+            }
             // Style the single accepting action without changing its default,
             // shortcut, enabled state, or the dialog's transaction semantics.
             for (auto* box:dialog->findChildren<QDialogButtonBox*>()) {
@@ -91,8 +98,7 @@ private:
     bool keyboard_=false;
 };
 void checkmark(QPainter* painter,const QPointF& center,const QColor& color) {
-    painter->setPen(QPen(color,UiTheme::IconStroke,Qt::SolidLine,Qt::RoundCap,Qt::RoundJoin));
-    painter->drawPolyline(QPolygonF{center+QPointF(-4,0),center+QPointF(-1,3),center+QPointF(5,-4)});
+    UiIcons::paint(*painter,UiIcons::Glyph::Check,QRectF(center-QPointF(7,7),QSizeF(14,14)),color,UiTheme::IconStroke);
 }
 class PopupSurface final : public QObject {
 public:
@@ -175,8 +181,16 @@ public:
     }
     }
     int pixelMetric(PixelMetric metric,const QStyleOption* option=nullptr,const QWidget* widget=nullptr) const override {
+        // Qt 6.10 adds two pixels to the side-widget height. Use a padded
+        // optical canvas; ThemedIcon keeps the visible glyph at the body tier.
+        if(metric==PM_LineEditIconSize)return UiTheme::MinimumTarget-UiTheme::SpacingHairline;
+        if(metric==PM_LineEditIconMargin)return UiTheme::SpacingHairline;
         if (qobject_cast<const QMenu*>(widget)) { if (metric==PM_MenuPanelWidth) return 5; if (metric==PM_MenuHMargin || metric==PM_MenuVMargin) return 0; if (metric==PM_SmallIconSize) return 18; }
         return QProxyStyle::pixelMetric(metric,option,widget);
+    }
+    QIcon standardIcon(StandardPixmap icon,const QStyleOption* option=nullptr,const QWidget* widget=nullptr) const override {
+        if(icon==SP_LineEditClearButton)return themedIcon(UiIcons::Glyph::Close);
+        return QProxyStyle::standardIcon(icon,option,widget);
     }
     QSize sizeFromContents(ContentsType type,const QStyleOption* option,const QSize& size,const QWidget* widget=nullptr) const override {
         if (type==CT_MenuItem) if (const auto* item=qstyleoption_cast<const QStyleOptionMenuItem*>(option)) {
@@ -188,6 +202,17 @@ public:
         return QProxyStyle::sizeFromContents(type,option,size,widget);
     }
     void drawPrimitive(PrimitiveElement element,const QStyleOption* option,QPainter* painter,const QWidget* widget=nullptr) const override {
+        if (element==PE_IndicatorArrowDown || element==PE_IndicatorArrowUp || element==PE_IndicatorArrowLeft || element==PE_IndicatorArrowRight || element==PE_IndicatorHeaderArrow) {
+            using G=UiIcons::Glyph;
+            auto glyph=element==PE_IndicatorArrowLeft?G::ChevronLeft:element==PE_IndicatorArrowRight?G::ChevronRight:element==PE_IndicatorArrowUp?G::ChevronUp:G::ChevronDown;
+            if (element==PE_IndicatorHeaderArrow) {
+                const auto* header=qstyleoption_cast<const QStyleOptionHeader*>(option);
+                if (!header || header->sortIndicator==QStyleOptionHeader::None) return;
+                glyph=header->sortIndicator==QStyleOptionHeader::SortUp?G::ChevronUp:G::ChevronDown;
+            }
+            UiIcons::paint(*painter,glyph,option->rect,QColor(option->state.testFlag(State_Enabled)?UiTheme::Secondary:UiTheme::Disabled),UiTheme::IconStroke);
+            return;
+        }
         if (element==PE_FrameFocusRect && (!widget || !widget->property("keyboardFocus").toBool())) return;
         if (element==PE_IndicatorCheckBox || element==PE_IndicatorItemViewItemCheck) {
             const bool enabled=option->state.testFlag(State_Enabled),checked=option->state.testFlag(State_On),partial=option->state.testFlag(State_NoChange);
@@ -196,7 +221,7 @@ public:
             painter->setBrush(QColor(checked||partial?(enabled?UiTheme::Primary:UiTheme::Disabled):UiTheme::Surface));
             painter->drawRoundedRect(QRectF(option->rect).adjusted(.5,.5,-.5,-.5),UiTheme::SmallRadius,UiTheme::SmallRadius);
             if (checked) checkmark(painter,option->rect.center(),QColor(UiTheme::OnPrimary));
-            else if (partial) { painter->setPen(QPen(QColor(UiTheme::OnPrimary),UiTheme::IconStroke,Qt::SolidLine,Qt::RoundCap,Qt::RoundJoin)); painter->drawLine(option->rect.center()+QPoint(-4,0),option->rect.center()+QPoint(4,0)); }
+            else if (partial) { painter->setPen(QPen(QColor(UiTheme::OnPrimary),UiTheme::IconStroke,Qt::SolidLine,Qt::RoundCap,Qt::RoundJoin)); UiIcons::paint(*painter,UiIcons::Glyph::Minus,QRectF(option->rect.center()-QPoint(8,8),QSizeF(16,16)),QColor(UiTheme::OnPrimary)); }
             painter->restore(); return;
         }
         if (element==PE_PanelMenu || element==PE_FrameMenu) {
@@ -218,12 +243,13 @@ public:
         int right=rect.right()-17;
         if (parts.size()>1) { const int width=metrics.horizontalAdvance(parts.last()); painter->setPen(enabled?QColor(UiTheme::Secondary):ink); painter->drawText(QRect(right-width,rect.top(),width,rect.height()),Qt::AlignVCenter|Qt::AlignRight,parts.last()); right-=width+20; }
         painter->setPen(ink); painter->drawText(QRect(left,rect.top(),qMax(0,right-left),rect.height()),Qt::AlignVCenter|Qt::AlignLeft|Qt::TextHideMnemonic,metrics.elidedText(parts.first(),Qt::ElideRight,qMax(0,right-left)));
-        if (item->menuItemType==QStyleOptionMenuItem::SubMenu) { painter->setPen(QPen(enabled?QColor(UiTheme::Secondary):ink,UiTheme::IconStroke,Qt::SolidLine,Qt::RoundCap,Qt::RoundJoin)); const QPointF center(rect.right()-9,rect.center().y()); painter->drawPolyline(QPolygonF{center+QPointF(-2,-3),center+QPointF(1,0),center+QPointF(-2,3)}); }
+        if (item->menuItemType==QStyleOptionMenuItem::SubMenu) { painter->setPen(QPen(enabled?QColor(UiTheme::Secondary):ink,UiTheme::IconStroke,Qt::SolidLine,Qt::RoundCap,Qt::RoundJoin)); const QPointF center(rect.right()-9,rect.center().y()); UiIcons::paint(*painter,UiIcons::Glyph::ChevronRight,QRectF(center-QPointF(6,6),QSizeF(12,12)),enabled?QColor(UiTheme::Secondary):ink,UiTheme::IconStroke); }
         painter->restore();
     }
 };
 }
 void WidgetStyle::install() {
+    installQtStandardText();
     // Qt's rollout/fade uses a separate rectangular effect window. Draw our
     // translucent rounded popup immediately, including on the first opening.
     QApplication::setEffectEnabled(Qt::UI_AnimateCombo,false);

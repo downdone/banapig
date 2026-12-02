@@ -1,17 +1,24 @@
+// CONTRACT owner=app layer=app
+// invariant: exit waits for owned sessions and proxy recovery before releasing the application
+// forbidden: dropping recovery intent or restoring an externally changed proxy
+// lifecycle: shutdown invalidates pending generations and retains failed journals
+// tests: engine, session_gate_tests
+// spec: docs/architecture.md
+#include "core/CoreVersionProbe.h"
 #include "profile/YamlFields.h"
 #include "profile/ProxyImpact.h"
 #include "profile/VersionChanges.h"
-#include "profile/RuleDraft.h"
-#include "profile/ProviderEdits.h"
+#include "domain/RuleDraft.h"
+#include "domain/ProviderEdits.h"
 #include "profile/ProviderPolicy.h"
 #include "AppController.h"
 #include "platform/ProxyCoordinator.h"
 #include "profile/SubscriptionDownloader.h"
-#include "Async.h"
-#include "storage/Storage.h"
+#include "common/Async.h"
+#include "common/AtomicFile.h"
 #include "profile/BackupArchive.h"
 #include "profile/GeoData.h"
-#include "core/TunPolicy.h"
+#include "domain/TunPolicy.h"
 #include <QCoreApplication>
 #include <QCryptographicHash>
 #include <QDateTime>
@@ -83,7 +90,7 @@ void AppController::requestExit() {
     groupDelayTests_.cancel();
     if (state_.busy) {
         cancelProfileBatch();
-        exitPending_ = true; officialCore_.cancel(); downloader_->cancel(); core_.cancelValidation(); coreVersionProbe_.cancel(); cancelRemoteBackup();
+        exitPending_ = true; officialCore_.cancel(); downloader_->cancel(); core_.cancelValidation(); coreVersionProbe_->cancel(); cancelRemoteBackup();
         if (delayInFlight_ > 0) cancelTests();
         return;
     }

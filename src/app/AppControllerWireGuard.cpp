@@ -1,6 +1,12 @@
+// CONTRACT owner=app layer=app
+// invariant: WireGuard activation validates managed routes and DNS before acquiring the session
+// forbidden: routing outside the managed policy or discarding cleanup evidence
+// lifecycle: serialized lease owns activation, observation and pending recovery
+// tests: wireguard_profile_tests, service_tests
+// spec: docs/architecture.md
 #include "AppController.h"
 #include "profile/ProfileStore.h"
-#include "Async.h"
+#include "common/Async.h"
 #include <QHostInfo>
 #include <QJsonArray>
 
@@ -114,6 +120,8 @@ void AppController::connectWireGuard(const QString& id,const QString& expected) 
             input->result=Result::fail("当前仅支持 WireGuard 分流配置");
             return input;
         }
+        const auto dns=checkWireGuardSplitDns(config);
+        if(!dns.ok) {input->source.fill('\0');input->result=dns;return input;}
         for (const auto& peer:config.peers) input->hosts.append(peer.endpointHost);
         return input;
     },[this,store,id,version](std::shared_ptr<WireGuardInput> input) {

@@ -4,7 +4,7 @@
 
 ## 运行包契约
 
-`scripts/package-files.json` 是运行包的唯一白名单，当前共 35 文件：两份 EXE、固定 mihomo、Qt/MinGW 与 Windows/TLS 插件、qt.conf、简短使用说明、许可/署名和完整性来源清单。缺少或混入额外文件均拒绝打包。
+`scripts/package-files.json` 是运行包的唯一白名单，当前共 39 文件：主程序、TUN服务、WireGuard helper、固定 mihomo、Qt/MinGW 与 Windows/TLS 插件、qt.conf、简短使用说明、许可/署名和完整性来源清单。缺少或混入额外文件均拒绝打包。
 
 工程文档、开发脚本、依赖源码和测试证据不进入运行 ZIP。`package.ps1` 负责 Qt 部署、PE 版本、固定内核和资格门禁；`package_payload.py` 负责资产暂存和清单前后核对。应用、服务及 mihomo 版本/哈希必须与对应清单一致。
 

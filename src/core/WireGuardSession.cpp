@@ -1,5 +1,11 @@
+// CONTRACT owner=core layer=core
+// invariant: tunnel state is observed through its scoped authenticated service lease
+// forbidden: marking connect intent as a completed handshake or hiding cleanup debt
+// lifecycle: owned lease retains recovery state until verified cleanup
+// tests: wireguard_profile_tests, service_tests
+// spec: docs/architecture.md
 #include "WireGuardSession.h"
-#include "app/Async.h"
+#include "common/Async.h"
 #include <QJsonDocument>
 
 namespace banapig {
@@ -66,7 +72,7 @@ void WireGuardSession::connectToService(bool cleanup) {
         if (!info.ok) { fail(info.error); return; }
         if (!info.data.value("installed").toBool() || !info.data.value("running").toBool() ||
             !info.data.value("wireguard").toBool()) {
-            fail("请在设置中安装或修复随包 TUN 服务，启用 WireGuard 支持");
+            fail("请安装或修复网络权限服务，以启用 WireGuard 隧道");
             return;
         }
         openPipe(epoch,cleanup);

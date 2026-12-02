@@ -2,7 +2,7 @@
 """必要性限制就地声明检查（原则 13）。
 
 规则：
-  1. REQUIRED 中的文件必须含 `// CONTRACT` 块，且至少有 owner、invariant、tests、spec 四个字段。
+  1. REQUIRED人工清单及直接进程/网络/持久写入原语命中的实现文件必须包含完整契约。
   2. 任何含 `// CONTRACT` 的文件都要通过同样的字段检查（可选文件不得写出半截契约）。
   3. `tests:` 中引用的每个名称必须是对应的 CTest 用例名（add_test NAME ...），否则失败。
   4. 头内不得重复机检事实：出现「允许依赖 / 禁止 include」一类措辞即失败，应改为引用检查名。
@@ -22,22 +22,122 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 REQUIRED = (
-    "src/app/Async.h",
+    "src/common/Async.h",
     "src/app/SessionGate.h",
     "src/core/TunSession.h",
-    "src/storage/Storage.h",
+    "src/common/AtomicFile.h",
     "src/domain/ConnectionColumns.h",
     "src/ui/ContainerIds.h",
+    "src/app/ConnectionSession.cpp",
+    "src/app/OutboundDiagnostics.cpp",
+    "src/app/ProfileMaintenance.cpp",
+    "src/app/ProtocolLink.cpp",
+    "src/core/CoreDtos.cpp",
+    "src/profile/NodeLinks.cpp",
+    "src/profile/OfficialCoreSource.cpp",
+    "src/profile/ProviderPolicy.cpp",
+    "src/profile/ProxyImpact.cpp",
+    "src/profile/SubscriptionInfo.cpp",
+    "src/profile/VersionChanges.cpp",
+    "src/profile/YamlFields.cpp",
+    "src/diagnostics/StartupProbe.cpp",
+    "src/domain/ConfigBuilder.cpp",
+    "src/domain/ConnectionViewPrefs.cpp",
+    "src/domain/HotkeyBindings.cpp",
+    "src/domain/MrsSnapshot.cpp",
+    "src/domain/ProviderEdits.cpp",
+    "src/domain/ProxyEdits.cpp",
+    "src/domain/RuleDraft.cpp",
+    "src/domain/TrafficLedger.cpp",
+    "src/domain/TunOptions.cpp",
+    "src/domain/TunPolicy.cpp",
+    "src/domain/Types.cpp",
+    "src/domain/Types.h",
+    "src/domain/WebsiteTargets.cpp",
+    "src/domain/WireGuardConfig.cpp",
+    "src/ui/BackupDialog.cpp",
+    "src/ui/DnsDialog.cpp",
+    "src/ui/ImportDialog.cpp",
+    "src/ui/LogPanel.cpp",
+    "src/ui/MainWindow.cpp",
+    "src/ui/MainWindowData.cpp",
+    "src/ui/MainWindowFeedback.cpp",
+    "src/ui/MainWindowNavigation.cpp",
+    "src/ui/MainWindowProfileActions.cpp",
+    "src/ui/MainWindowState.cpp",
+    "src/ui/MainWindowWireGuard.cpp",
+    "src/ui/NodeLinksEditor.cpp",
+    "src/ui/OutboundDialog.cpp",
+    "src/ui/ProviderDefinitionDialog.cpp",
+    "src/ui/ProxyEditorDialog.cpp",
+    "src/ui/ProxyProfilesPage.cpp",
+    "src/ui/TunDialog.cpp",
+    "src/ui/WebsiteTestsPage.cpp",
+    "src/main.cpp",
+    "src/app/AppController.cpp",
+    "src/app/AppControllerBackup.cpp",
+    "src/app/AppControllerCoreUpdate.cpp",
+    "src/app/AppControllerDiagnostics.cpp",
+    "src/app/AppControllerLifecycle.cpp",
+    "src/app/AppControllerLiveViews.cpp",
+    "src/app/AppControllerPreferences.cpp",
+    "src/app/AppControllerProfiles.cpp",
+    "src/app/AppControllerProxySwitch.cpp",
+    "src/app/AppControllerTraffic.cpp",
+    "src/app/AppControllerWireGuard.cpp",
+    "src/app/AppUpdateSource.cpp",
+    "src/app/ConnectivityProbe.cpp",
+    "src/app/GroupDelayTests.cpp",
+    "src/app/HomeMetrics.cpp",
+    "src/app/HomeNodeProbe.cpp",
+    "src/app/ListenerObservation.cpp",
+    "src/app/ProtocolInbox.cpp",
+    "src/app/StartupHealth.cpp",
+    "src/app/UpdateArchive.cpp",
+    "src/app/WebsiteTests.cpp",
+    "src/common/AtomicFile.cpp",
+    "src/core/CoreManager.cpp",
+    "src/core/CoreVersionProbe.cpp",
+    "src/core/MihomoClient.cpp",
+    "src/core/MihomoEndpoints.cpp",
+    "src/core/TunSession.cpp",
+    "src/core/WireGuardSession.cpp",
+    "src/platform/ProxyCoordinator.cpp",
+    "src/platform/TunApiGate.cpp",
+    "src/platform/UnsupportedServices.cpp",
+    "src/profile/BackupArchive.cpp",
+    "src/profile/CoreUpdate.cpp",
+    "src/profile/GeoData.cpp",
+    "src/profile/LocalBackup.cpp",
+    "src/profile/ProfileStore.cpp",
+    "src/profile/RemoteBackup.cpp",
+    "src/profile/SubscriptionDownloader.cpp",
+    "src/profile/WebDavClient.cpp",
+    "src/profile/WireGuardStore.cpp",
+    "src/qualification/QualificationRun.cpp",
+    "src/platform/windows/TunServiceMain.cpp",
+    "src/platform/windows/WindowsServices.cpp",
+    "src/platform/windows/WireGuardService.cpp",
+    "src/ui/YamlFormEditor.cpp",
 )
 REQUIRED_FIELDS = ("owner", "invariant", "forbidden", "lifecycle", "tests", "spec")
 OPTIONAL_FIELDS: tuple[str, ...] = ()
-LAYERS = {"app", "core", "profile", "platform", "storage", "diagnostics", "domain", "ui", "common"}
+LAYERS = {"app", "core", "profile", "platform", "storage", "diagnostics", "domain", "ui", "common", "qualification"}
 PLACEHOLDERS = {"", "x", "todo", "tbd", "n/a", "na", "-"}
 MIN_VALUE = 6
 MAX_BLOCK_LINES = 8
 FIELD = re.compile(r"^//\s*(owner|invariant|forbidden|lifecycle|tests|spec)\s*:\s*(.+)$")
 CONTRACT = re.compile(r"^//\s*CONTRACT\b", re.MULTILINE)
 RESTATED = re.compile(r"(允许依赖|禁止 ?include|allowed dependencies|forbidden includes)", re.IGNORECASE)
+
+
+# Direct implementation primitives are detectable; indirect ordering, secret and
+# cross-version contracts remain in the audited REQUIRED inventory above.
+NON_CODE = re.compile(r'R"([^ ()\\\t\r\n]{0,16})\(.*?\)\1"|/\*.*?\*/|//[^\n]*|"(?:\\.|[^"\\])*"|\'(?:\\.|[^\'\\])*\'', re.DOTALL)
+DIRECT_PRIMITIVE = re.compile(r"\b(?:writeAtomic|QSaveFile|QProcess|QNetworkReply|QNetworkAccessManager)\b|QtConcurrent\s*::\s*run|\b(?:seal|openTunPipe)\s*\(")
+
+def direct_contract_trigger(text: str) -> bool:
+    return bool(DIRECT_PRIMITIVE.search(NON_CODE.sub(" ", text)))
 
 
 def ctest_names() -> set[str]:
@@ -92,6 +192,8 @@ def parse_contract(text: str) -> tuple[dict[str, str], int, list[str]]:
 
 
 def check_file(path: Path, known_ctests: set[str]) -> list[str]:
+    if not path.is_file():
+        return ["强制契约文件不存在；更新清单需明确模块去向"]
     text = path.read_text(encoding="utf-8", errors="replace")
     fields, _, problems = parse_contract(text)
     if fields.get("tests"):
@@ -119,7 +221,8 @@ def candidates() -> list[Path]:
     )
     required = [ROOT / name for name in REQUIRED]
     optional = [p for p in files if CONTRACT.search(p.read_text(encoding="utf-8", errors="replace"))]
-    return sorted({*required, *optional})
+    triggered = [p for p in files if p.suffix == ".cpp" and direct_contract_trigger(p.read_text(encoding="utf-8", errors="replace"))]
+    return sorted({*required, *optional, *triggered})
 
 
 def self_test() -> int:
@@ -155,6 +258,26 @@ def self_test() -> int:
     if not parse_contract(restated)[2]:
         print("self-test: 重复机检事实未被发现", file=sys.stderr)
         return 1
+    negative = [
+        '// QProcess writeAtomic(secret)\nint ordinary = 0;',
+        'const char* text = "QNetworkReply writeAtomic(private)";',
+        '/* QSaveFile and QtConcurrent::run */ int value;',
+        'auto text = R"tag(QProcess " text writeAtomic(secret))tag";',
+    ]
+    if any(direct_contract_trigger(value) for value in negative):
+        print("self-test: 注释或字符串被当成原语", file=sys.stderr)
+        return 1
+    positive = ['QProcess process;', 'writeAtomic(path, bytes);', 'QtConcurrent :: run(worker);', 'platform->seal(bytes, result);']
+    if not all(direct_contract_trigger(value) for value in positive):
+        print("self-test: 直接跨进程/持久化原语漏检", file=sys.stderr)
+        return 1
+    with tempfile.TemporaryDirectory() as temporary:
+        root = Path(temporary)
+        plain = root / "missing.cpp"
+        plain.write_text("QProcess process;", encoding="utf-8")
+        if not check_file(plain, {"domain_contract_tests"}):
+            print("self-test: 无契约的触发实现未失败", file=sys.stderr)
+            return 1
     print("Contract headers self-test: OK")
     return 0
 

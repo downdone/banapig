@@ -33,9 +33,6 @@ TunnelProfilesPage::TunnelProfilesPage(AppController* controller, QWidget* paren
     auto* row = new QHBoxLayout(importRow);
     row->setContentsMargins(0,0,0,0);
     row->setSpacing(UiTheme::Spacing2);
-    auto* hint = new QLabel(QStringLiteral("导入 WireGuard 配置"),importRow);
-    hint->setProperty("secondary",true);
-    hint->hide();
     browse_ = new QToolButton(importRow);
     browse_->setAccessibleName(QStringLiteral("选择 WireGuard CONF 文件"));
     browse_->setAccessibleDescription(QStringLiteral("打开文件选择器，导入 .conf 或粘贴配置"));

@@ -1,8 +1,8 @@
 #include "TestPorts.h"
 #include "app/AppController.h"
-#include "diagnostics/ProcessMetrics.h"
+#include "platform/ProcessMetrics.h"
 #include "platform/ProxyCoordinator.h"
-#include "storage/Storage.h"
+#include "common/AtomicFile.h"
 #include "WindowsReleaseSupport.h"
 #include <QtTest>
 #include <QTemporaryDir>

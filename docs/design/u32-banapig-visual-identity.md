@@ -2,7 +2,7 @@
 
 2026-11-30：标志、字标与对外产品身份已由 [Banapig VI](banapig-vi.md)和 [ADR0070](../adr/0070-banapig-product-identity.md)替代。下文保留历史演进，不再拥有当前品牌素材。
 
-2026-11-30 后续视觉裁决：普通主题的产品色彩、空间和字阶按[全页重设计基准第 21 节](dual-link-ui-ux-baseline.md)执行，参考 macOS 提醒事项采用中性底与分类强调；下文的蓝色界面映射及旧导航触点仅保留演进背景，不再拥有当前产品取值。炭黑标志资产与其使用边界继续有效。
+2026-11-30 后续视觉裁决：普通主题的产品色彩、空间和字阶按[全页重设计基准第 21 节](dual-link-ui-ux-baseline.md)执行，参考 macOS 提醒事项采用中性底与分类强调；下文的蓝色界面映射及旧导航触点仅保留演进背景，不再拥有当前产品取值。当前标志与功能图标统一以Banapig VI第14节为准，本文保留旧阶段记录。
 
 2026-11-30：字体、字阶与容器表面的后续决定由 [ADR0068](../adr/0068-unified-typography-and-surface-roles.md) 和[组件规范](ui-component-specification.md#12-字体designtypography单位-pt)拥有；本文的品牌识别不变。
 

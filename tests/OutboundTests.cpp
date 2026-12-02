@@ -19,7 +19,7 @@
 #include <QScrollArea>
 #include <QScrollBar>
 #include "ui/HomeMetricsView.h"
-#include "storage/Storage.h"
+#include "common/AtomicFile.h"
 #include "platform/GlobalHotkeys.h"
 #include "platform/PlatformServices.h"
 #include "profile/ProfileStore.h"

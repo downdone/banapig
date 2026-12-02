@@ -83,6 +83,73 @@ class SmokeScriptSyntaxTests(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
 
 
+class BuildScriptTests(unittest.TestCase):
+    """Exercise argument passing and failure propagation without invoking a compiler."""
+
+    def run_driver(self, mode):
+        import shutil
+        import subprocess
+
+        pwsh = shutil.which("pwsh") or shutil.which("powershell")
+        if not pwsh:
+            self.skipTest("PowerShell 不可用")
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            (root / "bin").mkdir()
+            (root / "bin" / "g++.exe").write_bytes(b"")
+            trace = root / "trace.json"
+            driver = root / "driver.ps1"
+            driver.write_text(r'''
+param($BuildScript,$Trace,$CompilerRoot,$Mode)
+$env:BANAPIG_MINGW=$CompilerRoot
+$global:BuildTrace=@()
+$global:FailureMode=$Mode
+function global:cmake {
+    $global:BuildTrace+=,@($args)
+    $global:LASTEXITCODE=0
+    if($global:FailureMode -eq 'fail' -and $args[0] -eq '--build'){$global:LASTEXITCODE=17}
+}
+try {
+    if($Mode -eq 'default'){& $BuildScript -Preset windows-mingw-open}
+    elseif($Mode -eq 'invalid'){& $BuildScript -Preset windows-mingw-open -Targets '--clean-first'}
+    else{& $BuildScript -Preset windows-mingw-open -Targets Banapig,banapig_flat_workspace_tests}
+    ConvertTo-Json -InputObject @($global:BuildTrace) -Depth 5 | Set-Content -LiteralPath $Trace -Encoding utf8
+    exit 0
+} catch {
+    ConvertTo-Json -InputObject @($global:BuildTrace) -Depth 5 | Set-Content -LiteralPath $Trace -Encoding utf8
+    exit 9
+}
+''', encoding="utf-8")
+            script = Path(__file__).resolve().parents[1] / "scripts" / "build.ps1"
+            result = subprocess.run([pwsh, "-NoProfile", "-File", str(driver),
+                                     "-BuildScript", str(script), "-Trace", str(trace),
+                                     "-CompilerRoot", str(root), "-Mode", mode],
+                                    capture_output=True, text=True, timeout=30)
+            return result.returncode, json.loads(trace.read_text(encoding="utf-8-sig"))
+
+    def test_default_remains_full_build(self):
+        code, calls = self.run_driver("default")
+        self.assertEqual(code, 0)
+        self.assertEqual(len(calls), 2)
+        self.assertEqual(calls[1], ["--build", "--preset", "windows-mingw-open", "--parallel", "4"])
+
+    def test_selected_targets_are_distinct_arguments(self):
+        code, calls = self.run_driver("selected")
+        self.assertEqual(code, 0)
+        self.assertEqual(calls[1][-3:], ["--target", "Banapig", "banapig_flat_workspace_tests"])
+
+    def test_failed_target_does_not_fall_back_to_full_build(self):
+        code, calls = self.run_driver("fail")
+        self.assertEqual(code, 9)
+        self.assertEqual(len(calls), 2)
+        self.assertEqual(calls[1][-3:], ["--target", "Banapig", "banapig_flat_workspace_tests"])
+
+    def test_flags_cannot_be_passed_as_targets(self):
+        code, calls = self.run_driver("invalid")
+        self.assertEqual(code, 9)
+        self.assertEqual(calls, [])
+
+
 class PortablePayloadTests(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
@@ -276,7 +343,7 @@ class ReleaseToolsTests(unittest.TestCase):
         repo=Path(__file__).resolve().parents[1]
         locked=json.loads((repo/"dependencies.lock.json").read_text(encoding="utf-8"))["mihomo-release"]
         manifest=json.loads((repo/"cores/manifest.json").read_text(encoding="utf-8-sig"))
-        pin=re.search(r'TunCoreSha256 = "([a-f0-9]{64})"', (repo/"src/core/TunPolicy.h").read_text(encoding="utf-8")).group(1)
+        pin=re.search(r'TunCoreSha256 = "([a-f0-9]{64})"', (repo/"src/domain/TunPolicy.h").read_text(encoding="utf-8")).group(1)
         self.assertEqual(locked["executable_sha256"],pin)
         self.assertEqual(manifest["executable_sha256"],pin)
         self.assertEqual(manifest["version"],locked["version"])
@@ -330,5 +397,63 @@ class ReleaseToolsTests(unittest.TestCase):
         xml=self.root/"tests.xml"; xml.write_text('<TestCase><Incident type="pass"/><Incident type="fail"/><Incident type="pass"/></TestCase>')
         self.evidence["checks"]["automated"]={"status":"pass","artifacts":[{"path":str(xml),"sha256":sha256(xml)}]}; self.assertFalse(self.gate()["checks"]["automated"])
 
+
+
+class BrandInputClosureTests(unittest.TestCase):
+    def fixture(self,root):
+        import shutil
+        source=Path(__file__).resolve().parents[1]
+        for name in ['resources/brand','docs/design/banapig-assets']:
+            shutil.copytree(source/name,root/name)
+        (root/'scripts').mkdir();shutil.copyfile(source/'scripts/banapig_brand_art.py',root/'scripts/banapig_brand_art.py')
+        shutil.copyfile(source/'resources/brand.qrc',root/'resources/brand.qrc')
+    def test_brand_closure_rejects_tampering_and_stale_master(self):
+        from check_brand_assets import verify
+        with tempfile.TemporaryDirectory() as directory:
+            root=Path(directory);self.fixture(root);self.assertEqual(verify(root),12)
+            file=root/'resources/brand/banapig-icon-16.png';original=file.read_bytes();file.write_bytes(original+b'changed')
+            with self.assertRaises(ValueError):verify(root)
+            file.write_bytes(original);master=root/'scripts/banapig_brand_art.py';master.write_bytes(master.read_bytes()+b'\n# edited')
+            with self.assertRaises(ValueError):verify(root)
+    def test_production_assets_are_not_documentation_only_paths(self):
+        import fnmatch,re
+        source=Path(__file__).resolve().parents[1]
+        ignored=re.findall(r"- '([^']+)'",(source/'.github/workflows/windows.yml').read_text(encoding='utf-8'))
+        self.assertFalse(any(fnmatch.fnmatchcase('resources/brand/banapig-app-icon.ico',pattern) for pattern in ignored))
+
+
+class ReleasePreflightTests(unittest.TestCase):
+    def test_notes_missing_wrong_version_and_empty_body(self):
+        from ci_release_check import release_inputs
+        with tempfile.TemporaryDirectory() as directory:
+            root=Path(directory);(root/"CMakeLists.txt").write_text("project(Banapig VERSION 0.1.2 LANGUAGES C CXX)")
+            with self.assertRaises(ValueError): release_inputs(root)
+            notes=root/"resources/releases/0.1.2.md";notes.parent.mkdir(parents=True)
+            for invalid in ("# Banapig 0.1.1\nChanges", "# Banapig 0.1.2\n"):
+                notes.write_text(invalid)
+                with self.assertRaises(ValueError): release_inputs(root)
+            notes.write_text("# Banapig 0.1.2\nActual changes")
+            self.assertEqual(release_inputs(root,"v0.1.2"),"0.1.2")
+            with self.assertRaises(ValueError): release_inputs(root,"v0.1.1")
+
+    def test_source_identity_rejects_dirty_untracked_and_other_commit(self):
+        import subprocess
+        from ci_release_check import source_revision
+        with tempfile.TemporaryDirectory() as directory:
+            root=Path(directory)
+            def git(*args):
+                return subprocess.run(["git","-C",str(root),*args],check=True,capture_output=True,text=True).stdout.strip()
+            git("init");git("config","user.name","Test");git("config","user.email","test@example.invalid")
+            cmake=root/"CMakeLists.txt";cmake.write_text("project(Banapig VERSION 0.1.2 LANGUAGES C CXX)")
+            notes=root/"resources/releases/0.1.2.md";notes.parent.mkdir(parents=True);notes.write_text("# Banapig 0.1.2\nChanges")
+            git("add",".");git("commit","-m","fixture");first=git("rev-parse","HEAD")
+            self.assertEqual(source_revision(root,"HEAD","Banapig-0.1.2-source"),first)
+            cmake.write_text(cmake.read_text()+"\n# dirty")
+            with self.assertRaises(ValueError): source_revision(root,"HEAD","Banapig-0.1.2-source")
+            git("restore","CMakeLists.txt");extra=root/"src/untracked.cpp";extra.parent.mkdir();extra.write_text("// new")
+            with self.assertRaises(ValueError): source_revision(root,"HEAD","Banapig-0.1.2-source")
+            git("add",".");git("commit","-m","second")
+            with self.assertRaises(ValueError): source_revision(root,first,"Banapig-0.1.2-source")
+            with self.assertRaises(ValueError): source_revision(root,"HEAD","Banapig-0.1.1-source")
 
 if __name__=="__main__": unittest.main()

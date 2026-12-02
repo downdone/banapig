@@ -3,9 +3,9 @@
 #include <QTcpServer>
 #include <QApplication>
 #include "app/AppController.h"
-#include "profile/ConfigBuilder.h"
+#include "domain/ConfigBuilder.h"
 #include "profile/ProfileStore.h"
-#include "storage/Storage.h"
+#include "common/AtomicFile.h"
 #include "ui/DnsDialog.h"
 #include <QtTest>
 #include <QTemporaryDir>

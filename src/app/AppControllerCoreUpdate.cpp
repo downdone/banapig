@@ -1,9 +1,16 @@
+// CONTRACT owner=app layer=app
+// invariant: preflight binds a candidate to the selected trusted executable and current operation
+// forbidden: replacing the running executable before a successful controlled activation
+// lifecycle: owned worker results are checked before candidate publication
+// tests: core_update_tests, official_core_tests
+// spec: docs/architecture.md
+#include "core/CoreVersionProbe.h"
 #include "AppController.h"
 #include "domain/Validation.h"
 #include "profile/ProfileStore.h"
-#include "core/TunPolicy.h"
-#include "Async.h"
-#include "storage/Storage.h"
+#include "domain/TunPolicy.h"
+#include "common/Async.h"
+#include "common/AtomicFile.h"
 #include "profile/BackupArchive.h"
 #include "profile/RemoteBackup.h"
 #include "profile/LocalBackup.h"
@@ -42,16 +49,17 @@ void AppController::previewCoreUpdate(const QString& file,Completion done,const 
     auto complete=[this,done=std::move(done)](Result result) mutable { finish(result); done(result); };
     runTask(this,[store,file] { return CoreUpdate::stage(*store,file); },[this,token,store,complete,expectedVersion,source](Result staged) mutable {
         if (!staged.ok||token!=corePreviewGeneration_||exitPending_) { complete(staged.ok?Result::fail("内核预检已取消"):staged); return; }
-        coreVersionProbe_.inspect(staged.data.value("path").toString(),[this,token,store,staged,complete,expectedVersion,source](Result version) mutable { if (!version.ok||token!=corePreviewGeneration_||exitPending_) { complete(version.ok?Result::fail("内核预检已取消"):version); return; }
+        coreVersionProbe_->inspect(staged.data.value("path").toString(),[this,token,store,staged,complete,expectedVersion,source](Result version) mutable { if (!version.ok||token!=corePreviewGeneration_||exitPending_) { complete(version.ok?Result::fail("内核预检已取消"):version); return; }
             if (!expectedVersion.isEmpty()&&version.data.value("version").toString()!=expectedVersion) { complete(Result::fail("程序版本与官方资产声明不符，未允许应用")); return; }
         runTask(this,[store,staged] { return CoreUpdate::verify(store->root(),staged.data); },[this,token,staged,version,complete,expectedVersion,source](Result checked) mutable { if (!checked.ok||token!=corePreviewGeneration_||exitPending_) { complete(checked.ok?Result::fail("内核预检已取消"):checked); return; } corePreview_=staged.data; corePreview_["version"]=version.data.value("version"); corePreview_["source"]=source.isEmpty()?(expectedVersion.isEmpty()?QString("local"):QString("official")):source; corePreview_["token"]=newId(); complete({true,{},corePreview_}); });
         });
     });
 }
 
-void AppController::cancelCoreUpdatePreview() { ++corePreviewGeneration_; corePreview_={}; coreVersionProbe_.cancel(); officialCore_.cancel(); }
+void AppController::cancelCoreUpdatePreview() { ++corePreviewGeneration_; corePreview_={}; coreVersionProbe_->cancel(); officialCore_.cancel(); }
 
 void AppController::cleanCoreCopies() {
+    const OperationScope operation(this,OperationId::CoreUpdate);
     if (!begin("正在清理未使用内核副本")) return; const auto store=store_; auto keep=QStringList{settings_.corePath,settings_.previousCorePath,corePreview_.value("path").toString()}; auto history=settings_.coreHistory; for (const auto& entry:history) keep.append(entry.path);
     runTask(this,[store,keep] { return CoreUpdate::clean(*store,keep); },[this,history](Result result) mutable {
         if (!result.ok) { finish(result); return; }

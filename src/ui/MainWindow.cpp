@@ -1,3 +1,9 @@
+// CONTRACT owner=ui layer=ui
+// invariant: main-window creation and restoration preserve one application shell and route state
+// forbidden: creating duplicate tray windows or performing OS networking mutations in UI
+// lifecycle: GuiHost owns window lifetime; Controller owns effects
+// tests: page_lifecycle_tests, gui_smoke
+// spec: docs/architecture.md
 #include <QAbstractItemView>
 #include "WindowUiFactories.h"
 #include "app/AppController.h"
@@ -490,6 +496,7 @@ MainWindow::MainWindow(AppController* controller, QWidget* parent) : QMainWindow
     applyAppearance();
     connect(UiTheme::notifier(),&UiTheme::AppearanceNotifier::changed,this,&MainWindow::applyAppearance);
     // 所有页面都在上面建好了，这里才做第一次状态刷新（updateActions 依赖各页的控件）。
+    uiReady_ = true;
     updateProfiles(); updateRulesProfiles(); updateProxies(); updateState();
     // 页面对象的副作用各自实现（PageObjects.cpp），这里只做注册。
     const auto registerPage=[this](int view, PageLifecycle* page) {

@@ -26,6 +26,7 @@ jobs:
           python-version: '3.12'
       - name: Validate navigation, privacy and failure guards
         run: |
+          python scripts/check_brand_assets.py
           python scripts/check_docs.py
           python scripts/check_document_privacy.py
           python -m unittest discover -s tests -p test_documentation_tools.py

@@ -14,7 +14,7 @@ New-Item -ItemType Directory -Force $work | Out-Null
 $hash=(Get-FileHash -LiteralPath "$root/versions/$Version/payload.manifest").Hash.ToLowerInvariant()
 $md5=[Security.Cryptography.MD5]::Create();$product='{'+([guid]::new($md5.ComputeHash([Text.Encoding]::UTF8.GetBytes("Banapig/NSIS/current-user/$suffix")))).ToString().ToUpperInvariant()+'}'
 function NsisText([string]$value){return $value.Replace('$','$$').Replace('"','$\"')}
-$defines=@{MANAGED_DIR=$root;OUTPUT_FILE=$output;VERSION=$Version;PRODUCT_SUFFIX=$suffix;PRODUCT_ID=$product;PAYLOAD_HASH=$hash;BRAND_ICON="$repo/docs/design/banapig-assets/banapig-app-icon.ico"}
+$defines=@{MANAGED_DIR=$root;OUTPUT_FILE=$output;VERSION=$Version;PRODUCT_SUFFIX=$suffix;PRODUCT_ID=$product;PAYLOAD_HASH=$hash;BRAND_ICON="$repo/resources/brand/banapig-app-icon.ico"}
 $lines=@($defines.GetEnumerator() | ForEach-Object {'!define '+$_.Key+' "'+(NsisText $_.Value)+'"'})
 if($TestProduct){$lines+='!define TEST_PRODUCT'}
 [IO.File]::WriteAllLines("$work/build-config.nsh",$lines,[Text.UTF8Encoding]::new($false))

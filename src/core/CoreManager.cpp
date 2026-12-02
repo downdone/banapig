@@ -1,3 +1,10 @@
+// CONTRACT owner=core layer=core
+// invariant: core readiness requires observed API and listener ownership for the current process
+// forbidden: promoting startup intent to ready or adopting an unrelated process
+// lifecycle: owned process and generation end before a replacement begins
+// tests: core_readiness_tests, engine
+// spec: docs/architecture.md
+#include "domain/RuntimeFailure.h"
 #include "CoreManager.h"
 #include "diagnostics/Diagnostics.h"
 #include <QFileInfo>
@@ -58,12 +65,12 @@ CoreManager::~CoreManager() {
     if (process_.state()!=QProcess::NotRunning) { process_.kill(); process_.waitForFinished(2000); }
 }
 void CoreManager::start(const QString& executable, const QString& config, const QString& work, int mixedPort, int apiPort, const QString& secret, Completion done,bool tun) {
-    if (process_.state() != QProcess::NotRunning||tun_->active()||state_==CoreState::Starting||state_==CoreState::Stopping) { done(Result::fail("内核仍在运行或停止中")); return; }
+    if (process_.state() != QProcess::NotRunning||tun_->active()||state_==CoreState::Starting||state_==CoreState::Stopping) { done(runtimeFailure("BUSY","内核仍在运行或停止中")); return; }
     if (!QFileInfo(executable).isFile()) { done(Result::fail("未找到 mihomo 内核，请在设置中指定文件")); return; }
     QTcpServer mixedReservation, apiReservation;
     mixedReservation.setProxy(QNetworkProxy::NoProxy); apiReservation.setProxy(QNetworkProxy::NoProxy);
-    if (!mixedReservation.listen(QHostAddress::LocalHost, mixedPort)) { done(Result::fail(QString("Mixed 端口 %1 已被占用或无法监听").arg(mixedPort))); return; }
-    if (!apiReservation.listen(QHostAddress::LocalHost, apiPort)) { done(Result::fail("管理端口已被占用，请重新激活以分配新端口")); return; }
+    if (!mixedReservation.listen(QHostAddress::LocalHost, mixedPort)) { done(runtimeFailure("PORT_CONFLICT",QString("Mixed 端口 %1 已被占用或无法监听").arg(mixedPort))); return; }
+    if (!apiReservation.listen(QHostAddress::LocalHost, apiPort)) { done(runtimeFailure("PORT_CONFLICT","管理端口已被占用，请重新激活以分配新端口")); return; }
     mixedReservation.close(); apiReservation.close();
     mixedPort_ = mixedPort; apiPort_ = apiPort; startDone_ = std::move(done); ++generation_; usingTun_=tun;
     probeError_.clear();
@@ -154,9 +161,17 @@ void CoreManager::validate(const QString& executable, const QString& config, con
         validation_ = nullptr;
         const auto text = Diagnostics::redact(QString::fromUtf8(process->property("output").toByteArray() + process->readAllStandardOutput() + process->readAllStandardError()));
         auto callback = std::move(*completion);
-        QString error = "内核配置校验失败：" + text;
+        QString error = "内核拒绝当前配置，请查看诊断中的校验详情";
+        if(code!=0||status!=QProcess::NormalExit) {
+            for(const auto& line:text.split('\n',Qt::SkipEmptyParts))emit output(line);
+            QString failures;
+            for(const auto& line:text.split('\n',Qt::SkipEmptyParts))
+                if(line.contains("level=error") || line.contains("level=fatal"))failures+=line+'\n';
+            if(failures.contains("geosite",Qt::CaseInsensitive))error="GeoSite 数据校验失败，请更新或导入有效数据后重试";
+            else if(failures.contains("geoip",Qt::CaseInsensitive))error="GeoIP 数据校验失败，请更新或导入有效数据后重试";
+        }
         if (process->property("cancelled").toBool()) error = "配置校验已取消";
-        else if (process->property("timedOut").toBool()) error = "配置校验超时；首次 Geo 数据下载可能未完成，请检查数据源连接后重试";
+        else if (process->property("timedOut").toBool()) error = "配置校验超时，请查看诊断后重试";
         if (callback) callback(code == 0 && status == QProcess::NormalExit ? Result{} : Result::fail(error));
         process->deleteLater();
     });

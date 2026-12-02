@@ -50,13 +50,15 @@ inline constexpr char DataConnections[] = "data:connections";
 inline constexpr char DataTests[] = "data:tests";
 inline constexpr char DataLogs[] = "data:logs";
 
-// 设置任务（目录行进入的工作区）。
+// 设置容器：startup/network为主页面内的真实分区锚点，其余为具名维护任务。
 inline constexpr char SettingsStartup[] = "settings:startup";
 inline constexpr char SettingsNetwork[] = "settings:network";
 inline constexpr char SettingsEngine[] = "settings:engine";
 inline constexpr char SettingsTools[] = "settings:tools";
 inline constexpr char SettingsBackup[] = "settings:backup";
+inline constexpr char SettingsDns[] = "settings:dns";
 inline constexpr char SettingsTun[] = "settings:tun";
+inline constexpr char SettingsNetworkService[] = "settings:network-service";
 inline constexpr char SettingsAbout[] = "settings:about";
 inline constexpr char SettingsHotkeys[] = "settings:hotkeys";
 

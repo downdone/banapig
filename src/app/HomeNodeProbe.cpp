@@ -1,3 +1,9 @@
+// CONTRACT owner=app layer=app
+// invariant: only the visible ready node receives scheduled bounded probes
+// forbidden: retaining old-node results after context changes
+// lifecycle: reset increments a token and aborts its request before rescheduling
+// tests: home_probe_tests
+// spec: docs/architecture.md
 #include "HomeNodeProbe.h"
 #include <QDateTime>
 #include <QNetworkReply>

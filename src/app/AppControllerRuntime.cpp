@@ -8,17 +8,17 @@
 #include "domain/Validation.h"
 #include "profile/ProxyImpact.h"
 #include "profile/VersionChanges.h"
-#include "profile/RuleDraft.h"
-#include "profile/ProviderEdits.h"
+#include "domain/RuleDraft.h"
+#include "domain/ProviderEdits.h"
 #include "profile/ProviderPolicy.h"
 #include "AppController.h"
 #include "ManagedAppUpdate.h"
 #include "platform/ProxyCoordinator.h"
-#include "Async.h"
-#include "storage/Storage.h"
+#include "common/Async.h"
+#include "common/AtomicFile.h"
 #include "profile/BackupArchive.h"
 #include "profile/GeoData.h"
-#include "core/TunPolicy.h"
+#include "domain/TunPolicy.h"
 #include <QCoreApplication>
 #include <QCryptographicHash>
 #include <QDateTime>
@@ -99,7 +99,7 @@ void AppController::inspectTunService(Completion done) {
 void AppController::inspectNetworkInterfaces(Completion done) { const auto platform=platform_; runTask(this,[platform] { return platform->networkInterfaces(); },[done=std::move(done)](Result result) mutable { done(result); }); }
 void AppController::repairTunService() {
     const OperationScope operation(this, OperationId::TunServiceRepair);
-    if (sessionGate().blocks(SessionIntent::TunServiceMaintenance)) { refuseOperation(sessionGate().reason(SessionIntent::TunServiceMaintenance)); return; }
+    if (sessionGate().blocks(SessionIntent::TunServiceMaintenance)) { refuseOperation(sessionGate().reason(SessionIntent::TunServiceMaintenance),"CLEANUP_REQUIRED"); return; }
     if (smoke_||state_.tunObserved||settings_.tunEnabled||state_.core==CoreState::Failed) { refuseOperation("请先关闭 TUN 并确认清理，再修复服务；冒烟模式不执行安装"); return; }
     if (!begin("正在修复 TUN 服务，请确认 Windows 管理员授权")) return;
     const auto platform=platform_; const auto helper=QCoreApplication::applicationDirPath()+"/BanapigTunService.exe";
@@ -113,7 +113,7 @@ void AppController::retryTunCleanup() {
 }
 void AppController::manageTunService(bool install) {
     const OperationScope operation(this, OperationId::TunServiceManage);
-    if (sessionGate().blocks(SessionIntent::TunServiceMaintenance)) { refuseOperation(sessionGate().reason(SessionIntent::TunServiceMaintenance)); return; }
+    if (sessionGate().blocks(SessionIntent::TunServiceMaintenance)) { refuseOperation(sessionGate().reason(SessionIntent::TunServiceMaintenance),"CLEANUP_REQUIRED"); return; }
     if (smoke_||state_.tunObserved||settings_.tunEnabled||state_.core==CoreState::Failed) { refuseOperation("请先关闭 TUN 并确认内核已停止，再安装或移除服务；隔离冒烟不执行系统安装"); return; }
     if (!begin(install?"正在安装 TUN 服务，请确认 Windows 管理员授权":"正在移除 TUN 服务，请确认 Windows 管理员授权")) return;
     const auto platform=platform_; const auto helper=QCoreApplication::applicationDirPath()+"/BanapigTunService.exe";
@@ -125,12 +125,12 @@ void AppController::updateTunOptions(bool enabled,const QString& stack,bool stri
 }
 void AppController::updateTunSettings(const Settings& options,const QJsonValue& expected,OperationId id) {
     const OperationScope operation(this, id);
-    if (options.tunEnabled&&sessionGate().blocks(SessionIntent::TunEnable)) { refuseOperation(sessionGate().reason(SessionIntent::TunEnable)); return; }
+    if (options.tunEnabled&&sessionGate().blocks(SessionIntent::TunEnable)) { refuseOperation(sessionGate().reason(SessionIntent::TunEnable),"CLEANUP_REQUIRED"); return; }
     if (!expected.isUndefined()&&(!expected.isObject()||expected.toObject()!=tunOptionsJson(settings_))) { refuseOperation("TUN 设置已在其他窗口修改，请重新打开；当前草稿保留"); return; }
     auto next=settings_; next.tunEnabled=options.tunEnabled; next.tunStack=options.tunStack; next.tunStrictRoute=options.tunStrictRoute; next.tunExcludeRoutes=options.tunExcludeRoutes; next.tunMtu=options.tunMtu; next.tunDnsHijack=options.tunDnsHijack; const bool enabled=next.tunEnabled;
     if (!validTunOptions(next)) { refuseOperation("TUN 协议栈选项无效"); return; }
     if (!enabled&&!settings_.tunEnabled&&!state_.tunObserved&&core_.state()!=CoreState::Failed) {
-        if (!beginPreferences("正在保存 TUN 选项")) { refuseOperation("当前操作尚未结束"); return; }
+        if (!beginPreferences("正在保存 TUN 选项")) return;
         saveSnapshot(next,profiles_,[this](Result saved) { finish(saved); }); return;
     }
     const int i=profileIndex(settings_.activeProfile);
@@ -153,7 +153,7 @@ void AppController::updateTunSettings(const Settings& options,const QJsonValue& 
 }
 void AppController::setSystemProxy(bool enabled, bool allowExternal) {
     const OperationScope operation(this, OperationId::SystemProxy);
-    if (enabled&&sessionGate().blocks(SessionIntent::ProxyTakeover)) { refuseOperation(sessionGate().reason(SessionIntent::ProxyTakeover)); return; }
+    if (enabled&&sessionGate().blocks(SessionIntent::ProxyTakeover)) { refuseOperation(sessionGate().reason(SessionIntent::ProxyTakeover),"CLEANUP_REQUIRED"); return; }
     if (enabled && (!state_.ready || core_.state() != CoreState::Running)) { refuseOperation("内核尚未就绪，系统代理保持不变"); return; }
     if (!begin(enabled ? "正在接管系统代理" : "正在恢复系统代理")) return;
     proxyRestoreAllowed_ = true;

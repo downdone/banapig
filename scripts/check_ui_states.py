@@ -59,7 +59,7 @@ PAGE_SOURCES: dict[str, list[str]] = {
     "view:overview": ["src/ui/MainWindowOverview.cpp", "src/ui/OverviewTrafficPanel.cpp"],
     "view:profiles": ["src/ui/MainWindowProfiles.cpp", "src/ui/MainWindowProfileActions.cpp",
                       "src/ui/MainWindowProfileImport.cpp"],
-    "view:rules": ["src/ui/MainWindowData.cpp", "src/ui/MainWindowState.cpp",
+    "view:rules": ["src/ui/MainWindowData.cpp", "src/ui/MainWindowRulesState.cpp", "src/ui/MainWindowState.cpp",
                    "src/ui/RuleOverlayDialog.cpp"],
     "view:settings": ["src/ui/MainWindowSettings.cpp"],
     "view:tunnel": ["src/ui/MainWindowWireGuard.cpp"],
@@ -70,14 +70,16 @@ PAGE_SOURCES: dict[str, list[str]] = {
     "view:tunnelpeers": ["src/ui/MainWindow.cpp"],
     "view:tunnelprofiles": ["src/ui/TunnelProfilesPage.cpp"],
     "view:tunnellogs": ["src/ui/TunnelLogsPage.cpp", "src/ui/LogPanel.cpp"],
+    "settings:dns": ["src/ui/SettingsDnsSection.cpp"],
     "settings:startup": ["src/ui/MainWindowSettings.cpp"],
     "settings:network": ["src/ui/MainWindowSettings.cpp"],
     "settings:engine": ["src/ui/MainWindowSettings.cpp"],
     "settings:tools": ["src/ui/MainWindowSettings.cpp"],
     "settings:backup": ["src/ui/MainWindowSettings.cpp", "src/ui/LocalBackupDialog.cpp",
-                        "src/ui/RemoteBackupDialog.cpp", "src/ui/BackupDialog.cpp"],
-    "settings:tun": ["src/ui/MainWindowSettings.cpp", "src/ui/TunDialog.cpp"],
-    "settings:about": ["src/ui/MainWindowSettings.cpp", "src/ui/AppUpdateDialog.cpp"],
+                        "src/ui/RemoteBackupDialog.cpp", "src/ui/BackupDialog.cpp", "src/ui/BackupPlanEditor.cpp", "src/ui/SettingsBackupSection.cpp"],
+    "settings:tun": ["src/ui/MainWindowSettings.cpp", "src/ui/TunDialog.cpp", "src/ui/PrivilegeServicePanel.cpp"],
+    "settings:network-service": ["src/ui/MainWindowSettings.cpp", "src/ui/PrivilegeServicePanel.cpp"],
+    "settings:about": ["src/ui/MainWindowSettings.cpp", "src/ui/SettingsUpdateSection.cpp", "src/ui/AppUpdateDialog.cpp"],
     "settings:hotkeys": ["src/ui/MainWindowSettings.cpp", "src/ui/HotkeysDialog.cpp"],
     "profile:source": ["src/ui/MainWindowProfileActions.cpp"],
     "profile:versions": ["src/ui/MainWindowProfileActions.cpp", "src/ui/ProfileChangesDialog.cpp"],
@@ -97,6 +99,9 @@ PAGE_SOURCES: dict[str, list[str]] = {
 # 共享 UI 基础设施：这里的选择器被多个页面合法复用（例如 emptyState 工厂）。
 SHARED_SOURCES = {
     "src/ui/WindowUiFactories.h",
+    "src/ui/EmptyState.cpp",
+    "src/ui/PrivilegeServicePanel.cpp",
+    "src/ui/TaskSection.cpp",
 }
 
 

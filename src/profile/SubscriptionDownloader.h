@@ -1,5 +1,5 @@
 #pragma once
-#include "core/MihomoClient.h"
+#include "domain/Completion.h"
 #include <QHostAddress>
 #include <QNetworkAccessManager>
 #include <QPointer>

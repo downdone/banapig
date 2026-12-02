@@ -1,3 +1,9 @@
+// CONTRACT owner=ui layer=ui
+// invariant: re-rendering reflects observed state without replacing active user drafts
+// forbidden: turning stale observations into commands or clearing unsaved field values
+// lifecycle: Controller signals drive read-only rendering and scoped draft refresh
+// tests: settings_inline_ui, profile_navigation_ui
+// spec: docs/architecture.md
 #include "app/AppController.h"
 #include "WindowUiFactories.h"
 #include "MainWindow.h"
@@ -73,16 +79,17 @@ void MainWindow::refreshStatusSegments() {
     const auto& state = controller_->state();
     const bool externalConsent = state.proxy==ProxyState::External && state.lastError.contains(QStringLiteral("需明确允许接管"));
     const bool runtimeAlarm = !state.lastError.isEmpty() && !externalConsent;
-    const bool persistent = state.readOnly || runtimeAlarm;
-    const auto reason = state.readOnly ? controller_->readOnlyReason() : runtimeAlarm ? state.lastError : QString();
-    const auto summary = state.readOnly ? QString("只读保护") : runtimeAlarm ? QString("运行告警") : QString();
+    const bool updateAlarm = !state.appUpdateWarning.isEmpty();
+    const bool persistent = state.readOnly || runtimeAlarm || updateAlarm;
+    const auto reason = state.readOnly ? controller_->readOnlyReason() : runtimeAlarm ? state.lastError : state.appUpdateWarning;
+    const auto summary = state.readOnly ? QString("只读保护") : runtimeAlarm ? QString("运行告警") : updateAlarm ? (state.appUpdateConfirmationFailed?QString("更新确认失败"):QString("更新待处理")) : QString();
     operationAlarm_->setText(summary);
     operationAlarm_->setToolTip(reason);
     operationAlarm_->setVisible(persistent);
     statusAlarmMark_->setVisible(persistent);
-    if (persistent) statusAlarmMark_->setPixmap(StatusShape::pixmap(state.readOnly?"warning":"error",statusAlarmMark_->devicePixelRatioF()));
+    if (persistent) statusAlarmMark_->setPixmap(StatusShape::pixmap(state.readOnly || (!runtimeAlarm && updateAlarm && !state.appUpdateConfirmationFailed)?"warning":"error",statusAlarmMark_->devicePixelRatioF()));
     statusAlarmDetails_->setVisible(state.readOnly);
-    statusResolve_->setVisible(!state.readOnly && (runtimeAlarm || !feedbackError_.isEmpty()));
+    statusResolve_->setVisible(!state.readOnly && (runtimeAlarm || updateAlarm || !feedbackError_.isEmpty()));
     statusAlarm_->setVisible(persistent || !feedbackError_.isEmpty());
 }
 
@@ -95,7 +102,7 @@ void MainWindow::showStatusAlarm() {
 
     auto* task=new TaskDialog(this);
     task->setObjectName("statusAlarmDialog");
-    task->setWindowTitle(readOnly?"只读保护":"运行告警");
+    task->setWindowTitle(readOnly?"只读保护":(!controller_->state().appUpdateWarning.isEmpty()&&controller_->state().lastError.isEmpty()?"应用更新":"运行告警"));
     task->setAttribute(Qt::WA_DeleteOnClose);
     auto* outer=new QVBoxLayout(task); WindowParts::dialogInsets(outer); 
     auto* panel=new QFrame(task);
@@ -170,11 +177,8 @@ void MainWindow::updateState() {
     updateActions(); updateCurrentMember(); updateHome(); updateWorkspaceNavigation();
 }
 void MainWindow::updateActions() {
-    // updateActions 依赖所有页面的控件：页面全部构造完成（updateState 的首次调用）之后才可能
-    // 有意义地被调用。构造期任何提前刷新都在这里被挡住，避免半构造状态下的空指针。
-    if (!saveRules_ || !rulesEditor_ || !nodeList_ || !proxyConnectionsPage_) return;
-    // 构造期 updateState() 会调用这里，而订阅/设置页此时可能还没建出来：所有查找都判空，
-    // 让「哪些控件存在」不成为初始化顺序的隐含依赖（H3 删掉表格视图后暴露过一次空指针崩溃）。
+    // 宿主构造期不派发动作刷新；不依赖其他页面的隐藏控件判断阶段。
+    if (!uiReady_) return;
     const auto enable=[this](const char* name, bool on) { if (auto* action=findChild<QAction*>(name)) action->setEnabled(on); else if (auto* button=findChild<QPushButton*>(name)) button->setEnabled(on); };
     {
         auto* statusDetails=findChild<QToolButton*>("statusDetails");
@@ -187,64 +191,15 @@ void MainWindow::updateActions() {
     enable("exportDiagnostics", !state.busy&&!state.exiting);
     enable("tunnelExportDiagnostics", !state.busy&&!state.exiting);
     enable("nodePreferences", idle&&!selectedGroup_.isEmpty()&&profilesCombo_->currentData().toString()==state.activeProfile);
-    enable("ruleProviders", !state.busy&&!state.exiting&&!rulesProfiles_->currentData().toString().isEmpty());
     if (auto* objectActions=findChild<QWidget*>("profileObjectActions")) objectActions->setVisible(!selectedProfile().isEmpty());
     if (auto* order=findChild<QToolButton*>("profileOrder")) order->setVisible(profiles.size()>1);
-    const auto draftError=ruleDraftError();
-if (saveRules_)     saveRules_->setEnabled(idle && !rulesProfiles_->currentData().toString().isEmpty() && rulesDirty_ && draftError.isEmpty());
-    saveRules_->setToolTip(!draftError.isEmpty()?draftError:rulesDirty_?"校验并保存所选订阅的规则":"规则没有未保存修改");
-    enable("resetCustomRules", !rulesSaving_ && !state.exiting && rulesDirty_);
-    rulesEditor_->setReadOnly(rulesSaving_ || state.readOnly || rulesProfiles_->currentData().toString().isEmpty());
-    const bool ruleDraftAvailable=!rulesProfiles_->currentData().toString().isEmpty() && !rulesSaving_ && !state.exiting && !state.readOnly;
-    auto* quickRules=findChild<QTableWidget*>("customRulesList"); if (!quickRules) return; quickRules->setEnabled(!rulesSaving_ && !state.exiting);
-    const int quickRow=quickRules->currentRow(); const bool canEditQuick=!rulesEditor_->isReadOnly()&&!rulesSaving_;
-    if (auto* control=findChild<QPushButton*>("removeQuickRule")) control->setEnabled(canEditQuick&&quickRow>=0);
-    if (auto* control=findChild<QPushButton*>("moveQuickRuleUp")) control->setEnabled(canEditQuick&&quickRow>0);
-    if (auto* control=findChild<QPushButton*>("moveQuickRuleDown")) control->setEnabled(canEditQuick&&quickRow>=0&&quickRow+1<quickRules->rowCount());
-if (rulesProfiles_)     rulesProfiles_->setEnabled(!rulesSaving_ && !state.exiting && rulesProfiles_->count()>0);
-    if (auto* control=findChild<QComboBox*>("ruleType")) control->setEnabled(ruleDraftAvailable); ruleTarget_->setEnabled(ruleDraftAvailable); enable("addCustomRule", ruleDraftAvailable);
-    enable("advancedRules", ruleDraftAvailable && !state.busy);
-    if (auto* match=findChild<QLineEdit*>("ruleMatch")) match->setEnabled(ruleDraftAvailable && findChild<QComboBox*>("ruleType")->currentData().toString()!="MATCH");
-    const bool actualRules=rulesTabs_->currentIndex()==1;
-    if (rulesProfiles_) rulesProfiles_->setVisible(!actualRules); if (auto* label=findChild<QLabel*>("rulesProfileLabel")) label->setVisible(!actualRules); if (auto* providers=findChild<QPushButton*>("ruleProviders")) providers->setVisible(!actualRules);
-    auto* runtimeContext=findChild<QLabel*>("rulesRuntimeContext"); runtimeContext->setVisible(actualRules); QString runtimeName; for (const auto& profile:controller_->profiles()) if (profile.id==state.activeProfile) runtimeName=profile.name;
-    runtimeContext->setText(runtimeName.isEmpty()?QString("没有正在运行的配置"):"当前运行："+runtimeName); runtimeContext->setToolTip(runtimeContext->text());
-    if (auto* next=findChild<QPushButton*>("rulesNextStep")) { next->setVisible(actualRules?!state.ready:rulesProfiles_->count()==0); next->setText(actualRules?"前往运行":"前往配置"); }
-        // 内核实际规则的五种可见结论彼此区分：未就绪 / 读取中 / 读取失败 / 无匹配 / 已就绪但为零。
-    {
-        auto* runtimeEmpty = findChild<QLabel*>("rulesRuntimeEmpty");
-        const auto& rulesError = controller_->rulesError();
-        QString text;
-        if (!state.ready) text = QString("内核未就绪");
-        else if (!rulesError.isEmpty()) text = QString("读取内核规则失败：") + rulesError;
-        else if (!controller_->rulesLoaded()) text = QString("正在读取内核规则…");
-        else if (rulesFilter_.rowCount() > 0) text = QString();
-        else if (controller_->activeRules().isEmpty()) text = QString("内核已就绪，当前没有规则");
-        else text = QString("没有匹配的内核规则") + QChar(10) + QString("请调整检索条件");
-        // 读取中不只是一句文字：在表格视口里放三行骨架块，让「即将出现内容」与
-        // 「读到了但没有」在形状上就不一样（V1）。其余四种结论仍用文字。
-        const bool loading = state.ready && rulesError.isEmpty() && !controller_->rulesLoaded();
-        if (auto* table = findChild<QTableView*>("activeRulesTable")) {
-            if (!rulesSkeleton_) {
-                rulesSkeleton_ = new SkeletonBlock(3, table->viewport());
-                rulesSkeleton_->setObjectName("rulesSkeleton");
-                rulesSkeleton_->setGeometry(16, 12, qMax(120, table->viewport()->width() - 32), rulesSkeleton_->height());
-            }
-            rulesSkeleton_->setGeometry(16, 12, qMax(120, table->viewport()->width() - 32), rulesSkeleton_->height());
-if (rulesSkeleton_)             rulesSkeleton_->setVisible(loading);
-        }
-        runtimeEmpty->setVisible(!text.isEmpty()); runtimeEmpty->setText(text);
-        const bool failed = !rulesError.isEmpty() && state.ready;
-        setEmptyStateAction(findChild<QTableView*>("activeRulesTable"), failed ? QString("重试") : rulesFilter_.rowCount() == 0 ? QString("清除检索") : QString(),
-                            [this, failed] { if (failed) controller_->refreshRules(); else if (auto* search = findChild<QLineEdit*>("activeRulesSearch")) search->clear(); });
-    }
-    auto* quickEmpty=quickRules->findChild<QLabel*>("emptyState"); quickEmpty->setText(rulesProfiles_->count()==0?"请先添加或选择订阅":"还没有优先规则\n在上方添加，或打开完整规则编辑");
+    refreshRulesActions();
     const int networkChanges=networkSettingCount();
     if (applySettings_) { applySettings_->setEnabled(idle && networkChanges>0); }
-    if (applySettings_) { const bool urlOnly=networkChanges==1&&testUrl_->text().trimmed()!=controller_->settings().testUrl; applySettings_->setText(urlOnly?QString("保存设置"):QString("保存并重启")); }
-    if (resetSettings_) { resetSettings_->setEnabled(!state.exiting && networkChanges>0); }
+    if (applySettings_) { const bool urlOnly=networkChanges==1&&testUrl_->text().trimmed()!=controller_->settings().testUrl; applySettings_->setText(urlOnly?QString("保存测试地址"):QString("应用代理与内核设置")); }
+    if (resetSettings_) { resetSettings_->setEnabled(!state.exiting && !settingsApplying_ && networkChanges>0); }
     // K8：动作条整体按需出现——没有重启类改动时不留一条空带（原型设置页没有常驻底栏）。
-    if (auto* bar=findChild<QWidget*>("settingsActions")) bar->setVisible(settingsTask_=="network"||settingsTask_=="core"||networkChanges>0||!settingsFeedback_.isEmpty()||settingsApplying_);
+    if (auto* bar=findChild<QWidget*>("settingsActions")) bar->setVisible(networkChanges>0||!settingsFeedback_.isEmpty()||settingsApplying_);
     // page6 的结论行：应用态与「未保存项」是中性说明，只有最近一次应用结论带语义色。
     // 与实时回执共用 applyPageFeedback，切页回来不会因为缓存重放而退化成中性。
     const bool hasApplyFeedback = !settingsApplying_ && !settingsFeedback_.isEmpty();

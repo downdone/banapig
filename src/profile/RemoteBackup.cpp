@@ -1,6 +1,12 @@
+// CONTRACT owner=profile layer=profile
+// invariant: remote object operations use validated HTTPS plans and verified backup bytes
+// forbidden: deleting unknown objects or persisting plaintext credentials
+// lifecycle: bounded transfer stages restore before any store mutation
+// tests: remote_backup_tests
+// spec: docs/architecture.md
 #include "RemoteBackup.h"
 #include "domain/Validation.h"
-#include "storage/Storage.h"
+#include "common/AtomicFile.h"
 #include <QJsonDocument>
 #include <QUrl>
 #include <QDateTime>

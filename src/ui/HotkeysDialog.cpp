@@ -1,10 +1,17 @@
+// CONTRACT owner=ui layer=ui
+// invariant: capture and draft belong to this editor; only HotkeysSettings settles its submission
+// forbidden: direct OS registration, unrelated receipts, overwriting a dirty draft on observation
+// lifecycle: parent owns callbacks; folding retains inputs; explicit discard loads current values
+// tests: hotkey_tests, flat_workspace_tests
+// spec: docs/design/settings-information-architecture.md
 #include "WindowUiFactories.h"
 #include "app/AppController.h"
 #include "domain/HotkeyBindings.h"
 #include "DialogDraftGuard.h"
 #include "HotkeysDialog.h"
-#include "ContextNote.h"
-#include <QFormLayout>
+#include "SettingRow.h"
+#include "OperationClaim.h"
+
 #include <QVBoxLayout>
 #include <QHBoxLayout>
 #include <QLineEdit>
@@ -52,35 +59,101 @@ protected:
     void hideEvent(QHideEvent* event) override { stop(); QLineEdit::hideEvent(event); }
 };
 }
-HotkeysDialog::HotkeysDialog(AppController* controller,QWidget* parent):TaskDialog(parent) {
-    setAttribute(Qt::WA_DeleteOnClose); setObjectName("hotkeysDialog"); setWindowTitle("全局快捷键"); resize(620,440); setMinimumSize(480,340);
-    // 自管滚动：快捷键窗唯一的滚动源是 hotkeyScroll；高度按可用高度分配，不写死 240。
-    TaskScrolling::declareEditorOwnsScrolling(this);
-    const auto expected=controller->settings().hotkeys; auto* layout=new QVBoxLayout(this); WindowParts::dialogInsets(layout); 
-    layout->addWidget(contextNote("录制组合键，或留空停用。","留空关闭，支持手填或录制单组合。至少包含Ctrl或Alt，可加Shift和字母、数字、F键（F12/Win保留）。网络动作须空闲且状态允许；不自动接管外部代理或安装TUN服务。重载只使用运行版，模式按该版配置初始化。"));
-    auto* scroll=new QScrollArea; scroll->setObjectName("hotkeyScroll"); scroll->setWidgetResizable(true); scroll->setFrameShape(QFrame::NoFrame); scroll->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff); auto* body=new QWidget; auto* fields=new QVBoxLayout(body); fields->setContentsMargins(0,0,0,0); QFormLayout* form=nullptr; bool previousNetwork=true;
-    QMap<QString,CaptureEdit*> inputs; QMap<QString,QLabel*> observed; QList<QPushButton*> records;
-    for (const auto& action:hotkeyActions()) {
-        if (!form||action.network!=previousNetwork) { auto* label=new QLabel(action.network?"网络动作":"打开界面"); label->setObjectName("sectionTitle"); fields->addWidget(label); form=new QFormLayout; form->setFieldGrowthPolicy(QFormLayout::AllNonFixedFieldsGrow); fields->addLayout(form); previousNetwork=action.network; }
-        auto* row=new QWidget; auto* entry=new QVBoxLayout(row); entry->setContentsMargins(0,0,0,0); entry->setSpacing(UiTheme::SpacingHairline); auto* line=new QHBoxLayout; line->setSpacing(UiTheme::InlineGap1); auto* input=new CaptureEdit(controller); input->setText(expected.value(action.id).toString()); input->setAccessibleName(action.title+"快捷键"); input->setObjectName(action.id=="show-window"?QString("showWindowHotkey"):action.id=="show-proxy"?QString("showProxyHotkey"):"hotkey_"+action.id); inputs.insert(action.id,input); line->addWidget(input,1);
-        auto* record = WindowParts::button("录制"); record->setObjectName("recordHotkey_"+action.id); record->setAutoDefault(false); record->setMinimumWidth(UiTheme::CompactButtonWidth); record->setFocusPolicy(Qt::TabFocus); record->setAccessibleName("录制"+action.title); line->addWidget(record); records.append(record); const QPointer<QPushButton> recordGuard(record); input->recordingChanged=[recordGuard,title=action.title](bool recording) { if (recordGuard) { recordGuard->setText(recording?"取消":"录制"); recordGuard->setAccessibleName((recording?QString("取消录制"):QString("录制"))+title); } }; entry->addLayout(line);
-        auto* actual=new QLabel; actual->setTextFormat(Qt::PlainText); actual->setProperty("secondary",true); actual->setSizePolicy(QSizePolicy::Ignored,QSizePolicy::Preferred); actual->setObjectName("registeredHotkey_"+action.id); observed.insert(action.id,actual); entry->addWidget(actual); form->addRow(action.title,row);
+HotkeysDialog::HotkeysDialog(AppController* controller,QWidget* parent,bool inlineMode):TaskDialog(parent) {
+    setAttribute(Qt::WA_DeleteOnClose);setObjectName("hotkeysDialog");setWindowTitle("快捷键");
+    setProperty("inlineOptions",inlineMode);resize(620,540);if(!inlineMode)setMinimumSize(480,340);
+    auto expected=std::make_shared<QJsonObject>(controller->settings().hotkeys);
+    auto* layout=new QVBoxLayout(this);WindowParts::dialogInsets(layout);
+    auto* body=new QWidget;body->setObjectName("hotkeyFields");
+    auto* fields=new QVBoxLayout(body);fields->setContentsMargins(0,0,0,0);fields->setSpacing(0);
+    QMap<QString,CaptureEdit*> inputs;QMap<QString,QLabel*> observed;QList<QPushButton*> records;
+    bool previousNetwork=true;bool first=true;
+    for(const auto& action:hotkeyActions()) {
+        if(first||action.network!=previousNetwork) {
+            auto* title=new QLabel(action.network?"网络动作":"打开界面");
+            UiTheme::applyTextRole(title,UiTheme::TextRole::Caption);title->setProperty("secondary",true);
+            fields->addWidget(title);previousNetwork=action.network;first=false;
+        }
+        auto* row=new QWidget;auto* entry=new QVBoxLayout(row);entry->setContentsMargins(0,0,0,0);entry->setSpacing(UiTheme::SpacingHairline);
+        auto* line=new QHBoxLayout;line->setSpacing(UiTheme::InlineGap1);
+        auto* input=new CaptureEdit(controller);input->setText(expected->value(action.id).toString());
+        input->setPlaceholderText("未设置");input->setToolTip("手填或录制组合键；至少包含 Ctrl 或 Alt。留空停用。");
+        input->setObjectName(action.id=="show-window"?QString("showWindowHotkey"):action.id=="show-proxy"?QString("showProxyHotkey"):"hotkey_"+action.id);
+        input->setFixedWidth(UiTheme::SettingFieldWidth+UiTheme::Spacing6);inputs.insert(action.id,input);line->addWidget(input,1);
+        auto* record=WindowParts::button("录制");record->setObjectName("recordHotkey_"+action.id);
+        record->setAutoDefault(false);record->setFixedWidth(UiTheme::CompactButtonWidth);record->setFocusPolicy(Qt::TabFocus);
+        record->setAccessibleName("录制"+action.title);line->addWidget(record);records.append(record);
+        const QPointer<QPushButton> guard(record);
+        input->recordingChanged=[guard,title=action.title](bool recording) {
+            if(guard){guard->setText(recording?"取消":"录制");guard->setAccessibleName((recording?QString("取消录制"):QString("录制"))+title);}
+        };
+        row->setFixedWidth(input->width()+record->width()+UiTheme::InlineGap1);entry->addLayout(line);
+        auto* actual=new QLabel;actual->setTextFormat(Qt::PlainText);actual->setProperty("secondary",true);
+        UiTheme::applyTextRole(actual,UiTheme::TextRole::Caption);actual->setWordWrap(true);
+        actual->setObjectName("registeredHotkey_"+action.id);observed.insert(action.id,actual);entry->addWidget(actual);
+        WindowParts::settingRow(fields,action.title,{},row,false,{},action.network?UiIcons::Glyph::Route:UiIcons::Glyph::Home);
+        input->setAccessibleName(action.title+"快捷键");
     }
-    fields->addStretch(); scroll->setWidget(body); layout->addWidget(scroll,1);
-    auto* hint=new QLabel; hint->setObjectName("hotkeyHint"); hint->setTextFormat(Qt::PlainText); hint->setWordWrap(true); hint->setMinimumHeight(fontMetrics().lineSpacing()+4); layout->addWidget(hint);
-    auto* actions=new QDialogButtonBox(QDialogButtonBox::Save|QDialogButtonBox::Cancel); auto* save=actions->button(QDialogButtonBox::Save); save->setText("应用快捷键"); save->setObjectName("saveHotkeys"); actions->button(QDialogButtonBox::Cancel)->setText("取消"); layout->addWidget(actions); auto saving=std::make_shared<bool>(false); auto error=std::make_shared<QString>();
-    const auto draft=[inputs] { QJsonObject value; for (auto it=inputs.begin();it!=inputs.end();++it) value[it.key()]=it.value()->text(); return value; };
-    const auto update=[controller,inputs,observed,records,save,saving,error,hint,draft] {
-        QList<HotkeyBinding> parsed; const auto checked=parseHotkeys(draft(),parsed); const auto& state=controller->state(); const bool editable=!*saving&&!state.busy&&!state.exiting&&!state.readOnly;
-        for (auto* input:inputs) input->setEnabled(editable); for (auto* record:records) record->setEnabled(editable);
-        save->setEnabled(editable&&!controller->capturingHotkey()&&(!checked.ok||checked.data.value("bindings").toObject()!=controller->settings().hotkeys||checked.data.value("bindings").toObject()!=controller->activeHotkeys()||!controller->hotkeyError().isEmpty()));
-        for (auto it=observed.begin();it!=observed.end();++it) { const auto actual=controller->activeHotkeys().value(it.key()).toString(); it.value()->setText(actual.isEmpty()?QString():"已注册："+actual); it.value()->setToolTip(it.value()->text()); }
-        const auto status=controller->capturingHotkey()?QString("录制中：按下组合键；Esc取消，移开焦点结束。已绑定键只作输入。"):!error->isEmpty()?*error:!checked.ok?checked.error:!controller->hotkeyError().isEmpty()?controller->hotkeyError():controller->activeHotkeys().isEmpty()?QString():QString("%1 项已启用").arg(controller->activeHotkeys().size()); hint->setText(status); hint->setToolTip(status);
+    if(inlineMode)layout->addWidget(body);
+    else {
+        TaskScrolling::declareEditorOwnsScrolling(this);
+        auto* scroll=new QScrollArea;scroll->setObjectName("hotkeyScroll");scroll->setWidgetResizable(true);
+        scroll->setFrameShape(QFrame::NoFrame);scroll->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+        scroll->setWidget(body);layout->addWidget(scroll,1);
+    }
+    auto* hint=new QLabel;hint->setObjectName("hotkeyHint");hint->setTextFormat(Qt::PlainText);hint->setWordWrap(true);
+    UiTheme::applyTextRole(hint,UiTheme::TextRole::Caption);layout->addWidget(hint);
+    auto* actions=new QDialogButtonBox(QDialogButtonBox::Cancel);actions->setObjectName("hotkeyActions");
+    auto* save=actions->addButton("应用快捷键",QDialogButtonBox::AcceptRole);save->setObjectName("saveHotkeys");save->setProperty("primary",true);
+    auto* discard=actions->button(QDialogButtonBox::Cancel);discard->setText(inlineMode?"放弃修改":"取消");discard->setObjectName("discardHotkeys");
+    if(inlineMode){actions->removeButton(discard);actions->addButton(discard,QDialogButtonBox::ResetRole);}
+    layout->addWidget(actions);
+    auto saving=std::make_shared<bool>(false);auto error=std::make_shared<QString>();auto claim=std::make_shared<OperationClaim>();
+    const auto draft=[inputs]{QJsonObject value;for(auto it=inputs.begin();it!=inputs.end();++it)value[it.key()]=it.value()->text();return value;};
+    const auto dirty=[draft,expected]{QList<HotkeyBinding> parsed;const auto result=parseHotkeys(draft(),parsed);return !result.ok||result.data.value("bindings").toObject()!=*expected;};
+    const auto update=[=] {
+        QList<HotkeyBinding> parsed;const auto checked=parseHotkeys(draft(),parsed);const auto& state=controller->state();
+        const bool stale=!*saving&&*expected!=controller->settings().hotkeys;
+        const bool editable=!*saving&&!state.busy&&!state.exiting&&!state.readOnly;
+        for(auto* input:inputs)input->setEnabled(editable);for(auto* record:records)record->setEnabled(editable&&!stale);
+        const bool registrationDiff=checked.ok&&checked.data.value("bindings").toObject()!=controller->activeHotkeys();
+        save->setEnabled(editable&&!stale&&!controller->capturingHotkey()&&(dirty()||registrationDiff||!controller->hotkeyError().isEmpty()));
+        discard->setEnabled(editable);discard->setText(inlineMode?(stale?"放弃并载入新值":"放弃修改"):"取消");
+        for(auto it=observed.begin();it!=observed.end();++it){
+            const auto actual=controller->activeHotkeys().value(it.key()).toString();
+            it.value()->setText(!actual.isEmpty()&&actual!=inputs.value(it.key())->text()?"已注册："+actual:QString());
+            it.value()->setVisible(!it.value()->text().isEmpty());
+        }
+        const auto status=controller->capturingHotkey()?QString("录制中 · Esc 取消")
+            :stale?QString("快捷键已更新；放弃本区修改后可编辑新值")
+            :!error->isEmpty()?*error:!checked.ok?checked.error:controller->hotkeyError();
+        hint->setText(status);hint->setVisible(!status.isEmpty());
+        actions->setVisible(!inlineMode||dirty()||stale||*saving||registrationDiff||!status.isEmpty());
     };
-    for (auto it=inputs.begin();it!=inputs.end();++it) { auto* input=it.value(); connect(input,&QLineEdit::textChanged,this,[error,update] { error->clear(); update(); }); auto* record=findChild<QPushButton*>("recordHotkey_"+it.key()); connect(record,&QPushButton::clicked,this,[input,error,update] { if (input->recording()) input->stop(); else if (!input->start()) *error="当前不能录制，请等待正在执行的任务或注册完成。"; update(); }); }
-    connect(controller,&AppController::stateChanged,this,update); connect(controller,&AppController::hotkeyCaptureChanged,this,[update](quint64) { update(); }); connect(actions,&QDialogButtonBox::rejected,this,&QDialog::reject);
-    connect(actions,&QDialogButtonBox::accepted,this,[=] { *saving=true; error->clear(); update(); controller->updateHotkeys(draft(),expected); });
-    connect(controller,&AppController::operationFinished,this,[=,this](bool ok,const QString& message) { if (!*saving) return; *saving=false; if (ok) accept(); else { *error=message; update(); } });
-    DialogDraftGuard::protect(this,[draft,expected] { QList<HotkeyBinding> parsed; const auto checked=parseHotkeys(draft(),parsed); return !checked.ok||checked.data.value("bindings").toObject()!=expected; },[saving] { return *saving; }); update();
+    for(auto it=inputs.begin();it!=inputs.end();++it){
+        auto* input=it.value();connect(input,&QLineEdit::textChanged,this,[error,update]{error->clear();update();});
+        auto* record=findChild<QPushButton*>("recordHotkey_"+it.key());
+        connect(record,&QPushButton::clicked,this,[input,error,update]{if(input->recording())input->stop();else if(!input->start())*error="当前不能录制，请等待正在执行的任务结束";update();});
+    }
+    connect(controller,&AppController::stateChanged,this,[=]{
+        if(!*saving&&!dirty()&&*expected!=controller->settings().hotkeys){
+            *expected=controller->settings().hotkeys;
+            for(auto it=inputs.begin();it!=inputs.end();++it){QSignalBlocker block(it.value());it.value()->setText(expected->value(it.key()).toString());}
+            error->clear();
+        }update();
+    });
+    connect(controller,&AppController::hotkeyCaptureChanged,this,[update](quint64){update();});
+    connect(actions,&QDialogButtonBox::rejected,this,&QDialog::reject);
+    if(inlineMode)connect(discard,&QPushButton::clicked,this,[=]{
+        if(*saving)return;*expected=controller->settings().hotkeys;
+        for(auto it=inputs.begin();it!=inputs.end();++it){it.value()->stop();QSignalBlocker block(it.value());it.value()->setText(expected->value(it.key()).toString());}
+        error->clear();update();
+    });
+    connect(actions,&QDialogButtonBox::accepted,this,[=]{*saving=true;error->clear();claim->arm(OperationId::HotkeysSettings,this);update();controller->updateHotkeys(draft(),*expected);});
+    connect(controller,&AppController::operationFinished,this,[=,this](bool ok,const QString& message,OperationId id){
+        if(!claim->onFinished(ok,message,id)||!*saving)return;*saving=false;if(ok)accept();else{*error=message;update();}
+    });
+    connect(this,&QDialog::finished,this,[claim]{claim->disarm();});
+    DialogDraftGuard::protect(this,dirty,[saving]{return *saving;});update();
 }
 }

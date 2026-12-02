@@ -3,11 +3,11 @@
 #include "domain/Validation.h"
 #include <QTcpServer>
 #include "app/AppController.h"
-#include "profile/ConfigBuilder.h"
-#include "profile/RuleDraft.h"
+#include "domain/ConfigBuilder.h"
+#include "domain/RuleDraft.h"
 #include <QComboBox>
 #include "profile/ProfileStore.h"
-#include "storage/Storage.h"
+#include "common/AtomicFile.h"
 #include "ui/RuleOverlayDialog.h"
 #include "ui/MainWindow.h"
 #include "ui/UiTheme.h"
@@ -130,7 +130,7 @@ private slots:
         QVERIFY(!window.findChild<QPushButton*>("advancedRules"));
         QVERIFY(!window.findChild<QPushButton*>("resetCustomRules"));
         QVERIFY(!window.findChild<QToolButton*>("ruleTextMode"));
-        auto* hint=window.findChild<QLabel*>("rulesEditHint"); QVERIFY(hint&&!hint->isVisible()); QVERIFY(hint->text().contains("配置卡右键"));
+        QVERIFY(!window.findChild<QLabel*>("rulesEditHint"));
         // 来源页签是只读镜像，不改订阅规则。
         tabs->setCurrentIndex(0); QCoreApplication::processEvents();
         auto* mirror=window.findChild<QTableWidget*>("customRulesList"); QVERIFY(mirror);

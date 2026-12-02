@@ -1,6 +1,7 @@
 import json
 import os
 import sys
+import subprocess
 import tempfile
 import unittest
 from pathlib import Path
@@ -31,3 +32,15 @@ class FailureCollectionTests(unittest.TestCase):
             self.assertTrue(any("broken :: malformed XML" in item for item in messages))
             self.assertFalse((root/"evidence/old.xml").exists())
             self.assertFalse((root/"evidence/unselected.xml").exists())
+
+    def test_cli_emits_unicode_under_legacy_stdout_encoding(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            xml = root / "current.xml"
+            xml.write_text('<TestCase><TestFunction name="页面"><Incident type="fail"><Description>设置 › 启动</Description></Incident></TestFunction></TestCase>', encoding="utf-8")
+            selection = root / "selection.json"
+            selection.write_text(json.dumps({"tests": [{"name": "UI", "command": ["test", "-o", str(xml)+",xml"]}]}), encoding="utf-8")
+            process = subprocess.run([sys.executable, str(Path(__file__).resolve().parents[1]/"scripts/collect_test_failures.py"), str(selection), str(root), "0", str(root/"evidence")], capture_output=True, env={**os.environ, "PYTHONIOENCODING": "gbk"})
+            self.assertEqual(process.returncode, 0, process.stderr)
+            self.assertIn("设置 › 启动", process.stdout.decode("utf-8"))
+            self.assertTrue((root/"evidence/current.xml").exists())

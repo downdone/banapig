@@ -1,17 +1,25 @@
+// CONTRACT owner=app layer=app
+// invariant: visible observations are tied to the current core and view generation
+// forbidden: late live results changing a newer session or starting hidden polling
+// lifecycle: Controller visibility changes cancel or reset owned observations
+// tests: home_metrics_tests, home_probe_tests
+// spec: docs/architecture.md
+#include "PreparedGeo.h"
+#include "domain/RuntimeFailure.h"
 #include "profile/YamlFields.h"
 #include "domain/Validation.h"
 #include "profile/ProxyImpact.h"
 #include "profile/VersionChanges.h"
-#include "profile/RuleDraft.h"
-#include "profile/ProviderEdits.h"
+#include "domain/RuleDraft.h"
+#include "domain/ProviderEdits.h"
 #include "profile/ProviderPolicy.h"
 #include "AppController.h"
 #include "profile/ProfileStore.h"
-#include "Async.h"
-#include "storage/Storage.h"
+#include "common/Async.h"
+#include "common/AtomicFile.h"
 #include "profile/BackupArchive.h"
 #include "profile/GeoData.h"
-#include "core/TunPolicy.h"
+#include "domain/TunPolicy.h"
 #include <QCoreApplication>
 #include <QCryptographicHash>
 #include <QDateTime>
@@ -59,16 +67,23 @@ void AppController::checkPrepared(PreparedProfile prepared, std::function<void(P
             });
         }); return;
     }
-    if (!backgroundOperation_) emit operationStarted("正在校验配置；首次 Geo 数据下载可能需要数分钟");
-    core_.validate(executable.isEmpty() ? settings_.corePath : executable, prepared.configPath, prepared.workPath,
-        [prepared, done = std::move(done)](Result r) mutable { prepared.result = r; done(prepared); });
+    if (!backgroundOperation_) emit operationStarted("正在准备配置依赖并校验…");
+    const auto generation=state_.generation;
+    prepareGeo(this,prepared.configPath,prepared.workPath,
+        [this,profile=prepared.profile](const QUrl& url,auto complete) { downloadProfileSource(profile,url,std::move(complete),128*1024*1024); },
+        [this,generation] { return state_.exiting||exitPending_||generation!=state_.generation||(profileBatchActive_&&profileBatchCancelled_); },
+        [this,prepared,executable,done=std::move(done)](Result dependencies) mutable {
+            if(!dependencies.ok){prepared.result=dependencies;done(prepared);return;}
+            core_.validate(executable.isEmpty()?settings_.corePath:executable,prepared.configPath,prepared.workPath,
+                [prepared,done=std::move(done)](Result checked) mutable {prepared.result=checked;done(prepared);});
+        });
 }
 QJsonObject AppController::nodePreferences(const QString& id) const { const auto index=profileIndex(id.isEmpty()?state_.activeProfile:id); return index<0?QJsonObject{}:profiles_[index].nodePreferences; }
 QString AppController::groupTestUrl(const QString& group) const { const auto value=nodePreferences().value("groups").toObject().value(group).toObject().value("test_url").toString(); return value.isEmpty()?settings_.testUrl:value; }
 void AppController::updateNodePreferences(const QString& id,const QJsonObject& preferences,const QJsonObject& expected) {
     const auto i=profileIndex(id); if (i<0||profiles_[i].nodePreferences!=expected) { emit operationFinished(false,"节点偏好已变化，请重新打开后编辑"); return; }
     const auto checked=validateNodePreferences(preferences); if (!checked.ok) { emit operationFinished(false,checked.error); return; }
-    if (!beginPreferences("正在保存节点偏好")) { emit operationFinished(false,"当前操作尚未结束或处于只读保护，请稍后重试"); return; }
+    if (!beginPreferences("正在保存节点偏好")) return;
     cancelTrayTests(); auto next=profiles_; next[i].nodePreferences=preferences; rememberPrivateSource(next[i]); saveSnapshot(settings_,next,[this](Result r) { finish(r); });
 }
 void AppController::prepareActivation(Profile profile, const QString& version, Settings settings) {
@@ -159,7 +174,7 @@ void AppController::inspectProxyImpact(const QString& id,const QJsonObject& draf
     const int index=profileIndex(id);
     if (index<0||proxyPreviewPending_||state_.busy||state_.exiting) { done(Result::fail("订阅不可用或正在读取，请稍后重试")); return; }
     const auto profile=profiles_[index];
-    if (sourceExpected!=QJsonObject{{"candidate",profile.candidate},{"active",profile.active}}) { done(Result::fail("节点来源版本已变化，请重新打开；本窗口草稿保留")); return; }
+    if (sourceExpected!=QJsonObject{{"candidate",profile.candidate},{"active",profile.active}}) { done(runtimeFailure("VERSION_CONFLICT","节点来源版本已变化，请重新打开；本窗口草稿保留")); return; }
     proxyPreviewPending_=true; const auto settings=settings_; const auto generation=state_.generation;
     const auto root=store_->versionRoot(id,state_.ready&&state_.activeProfile==id?profile.active:profile.candidate);
     runTask(this,[profile,settings,root,draft,name] {
@@ -172,7 +187,7 @@ void AppController::inspectProxyImpact(const QString& id,const QJsonObject& draf
     },[this,profile,generation,done=std::move(done)](Result result) mutable {
         proxyPreviewPending_=false; const int current=profileIndex(profile.id);
         if (current<0||state_.exiting||generation!=state_.generation||profiles_[current].candidate!=profile.candidate||profiles_[current].active!=profile.active||profiles_[current].proxyEdits!=profile.proxyEdits)
-            done(Result::fail("节点或来源版本已变化，请重新打开；当前草稿保留"));
+            done(runtimeFailure("VERSION_CONFLICT","节点或来源版本已变化，请重新打开；当前草稿保留"));
         else done(std::move(result));
     });
 }

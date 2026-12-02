@@ -1,14 +1,24 @@
+// CONTRACT owner=ui layer=ui
+// invariant: proxy TUN parameters and shared permission observation remain separate concerns
+// forbidden: copying shared service state or consuming unrelated settings receipts
+// lifecycle: inline draft survives fold and navigation; pending writes veto dismissal
+// tests: tun_tests, flat_workspace_tests
+// spec: docs/architecture.md
 #include <QAbstractItemView>
+#include <QApplication>
 #include "WindowUiFactories.h"
 #include "app/AppController.h"
 #include "TaskWorkspace.h"
 #include "TaskDialog.h"
 #include "TunDialog.h"
+#include "PrivilegeServicePanel.h"
+#include "TaskSection.h"
+#include "ProxySwitch.h"
 #include "domain/TunnelMetrics.h"
-#include "ContextNote.h"
+#include "SettingRow.h"
 #include "CompactComboBox.h"
 #include "DialogDraftGuard.h"
-#include "core/TunPolicy.h"
+#include "domain/TunPolicy.h"
 #include <QDialogButtonBox>
 #include <QLabel>
 #include <QCheckBox>
@@ -19,129 +29,85 @@
 #include <QTableWidget>
 #include <QHeaderView>
 #include <QVBoxLayout>
-#include <QFormLayout>
 #include <QFrame>
 #include <QPointer>
 #include <QStyle>
+#include "SettingsDisclosure.h"
+#include "TaskEmbedding.h"
+#include "InlineDismiss.h"
 namespace banapig {
-TunDialog::TunDialog(AppController* c,QWidget* parent):TaskDialog(parent),controller_(c),initial_(c->settings()) {
-    setAttribute(Qt::WA_DeleteOnClose); setObjectName("tunDialog"); setWindowTitle("TUN 与权限服务"); resize(640,500);
+TunDialog::TunDialog(AppController* c,QWidget* parent,bool inlineMode,PrivilegeServicePanel* sharedService):TaskDialog(parent),controller_(c),initial_(c->settings()),inlineMode_(inlineMode) {
+    setAttribute(Qt::WA_DeleteOnClose); setObjectName("tunDialog"); setWindowTitle("代理 TUN");setMaximumWidth(UiTheme::TaskFormMaxWidth); resize(640,500);
     auto* outer=new QVBoxLayout(this); outer->setContentsMargins(0,0,0,0); auto* scroll=new QScrollArea; scroll->setWidgetResizable(true); scroll->setFrameShape(QFrame::NoFrame); auto* body=new QWidget; auto* layout=new QVBoxLayout(body); layout->setContentsMargins(4,4,4,4); layout->setSpacing(UiTheme::InlineGap2);
-    const auto group=[layout](const QString& name,const QString& key) {
-        auto* heading=new QLabel(name);
-        heading->setObjectName("sectionTitle");
-        layout->addWidget(heading);
-        auto* surface=new QFrame;
-        surface->setObjectName("panel");
-        surface->setProperty("taskGroup",key);
-        auto* content=new QVBoxLayout(surface);
-        WindowParts::dialogInsets(content); 
-        content->setSpacing(8);
-        layout->addWidget(surface);
-        return content;
+    const auto group=[layout,inlineMode](const QString& name,const QString& key) {
+        auto* section=new TaskSection(name);section->setProperty("taskGroup",key);section->setProperty("settingsCard",inlineMode);layout->addWidget(section);return section->body();
     };
-    auto* serviceGroup=group("权限服务","service");
-    status_=new QLabel("正在读取服务…");
-    status_->setTextFormat(Qt::PlainText);
-    status_->setWordWrap(true);
-    status_->setObjectName("tunServiceStatus");
-    serviceGroup->addWidget(status_);
-    auto* tools=new QHBoxLayout;
-    install_ = WindowParts::button("安装服务…", WindowParts::ButtonTier::Primary); install_->setObjectName("installTunService");
-    repair_ = WindowParts::button("修复服务…"); repair_->setObjectName("repairTunService");
-    remove_ = WindowParts::button("移除服务…", WindowParts::ButtonTier::Quiet); remove_->setObjectName("removeTunService");
-    refresh_ = WindowParts::button("刷新", WindowParts::ButtonTier::Quiet); refresh_->setObjectName("refreshTunService");
-    tools->addWidget(install_); tools->addWidget(repair_); tools->addWidget(remove_); tools->addStretch(); tools->addWidget(refresh_);
-    serviceGroup->addLayout(tools);
-    auto* authorization=new QLabel("安装、修复和移除服务需要 Windows 管理员授权。");
-    authorization->setProperty("secondary",true);
-    authorization->setWordWrap(true);
-    serviceGroup->addWidget(authorization);
-    auto* wireGuardRow=new QHBoxLayout;
-    wireGuardStatus_=new QLabel;
-    wireGuardStatus_->setObjectName("wireGuardServiceCapability");
-    wireGuardStatus_->setTextFormat(Qt::PlainText);
-    wireGuardStatus_->setWordWrap(true);
-    wireGuardStatus_->setSizePolicy(QSizePolicy::Ignored,QSizePolicy::Preferred);
-    wireGuardRow->addWidget(wireGuardStatus_,1);
-    wireGuardCleanup_ = WindowParts::button("确认清理");
-    wireGuardCleanup_->setObjectName("verifyWireGuardCleanup");
-    wireGuardRow->addWidget(wireGuardCleanup_);
-    serviceGroup->addLayout(wireGuardRow);
-    connect(wireGuardCleanup_,&QPushButton::clicked,this,[this] {
-        // 确认清理同样是一次具名提交：先记归属，回执才不会被其它页面的结果误认。
-        wireGuardCleanupPending_=true; claim_.arm(OperationId::WireGuardDisconnect,this); updateActions();
-        controller_->disconnectWireGuard(!(controller_->tunnelLink() && controller_->tunnelLink()->session==LinkSession::CleanupPending));
-    });
-    connect(c,&AppController::wireGuardChanged,this,&TunDialog::updateActions);
-    auto* tunGroup=group("代理流量接管","mihomo");
-    auto* form=new QFormLayout; form->setVerticalSpacing(UiTheme::InlineGap2); enabled_=new QCheckBox("启用 TUN"); enabled_->setObjectName("tunEnabledDraft"); enabled_->setChecked(initial_.tunEnabled); form->addRow("接管方式",enabled_);
-    stack_=new CompactComboBox; stack_->setObjectName("tunStack"); stack_->addItem("混合（推荐）","mixed"); stack_->addItem("系统","system"); stack_->addItem("gVisor","gvisor"); stack_->setCurrentIndex(stack_->findData(initial_.tunStack)); form->addRow("协议栈",stack_);
-    strict_=new QCheckBox("减少绕过虚拟网卡的流量"); strict_->setObjectName("tunStrictRoute"); strict_->setChecked(initial_.tunStrictRoute); strict_->setToolTip("可能影响局域网或部分应用，默认关闭"); form->addRow("严格路由",strict_); tunGroup->addLayout(form);
-    auto* advancedToggle = WindowParts::button("高级选项与诊断"); advancedToggle->setObjectName("tunAdvancedToggle"); advancedToggle->setCheckable(true); tunGroup->addWidget(advancedToggle,0,Qt::AlignLeft); auto* advanced=new QWidget; auto* advancedLayout=new QVBoxLayout(advanced); advancedLayout->setContentsMargins(0,0,0,0); auto* advancedForm=new QFormLayout;
-    mtu_=new QSpinBox; mtu_->setObjectName("tunMtu"); mtu_->setRange(1280,9000); mtu_->setButtonSymbols(QAbstractSpinBox::NoButtons); mtu_->setValue(initial_.tunMtu); mtu_->setMaximumWidth(130);
+    servicePanel_=sharedService;
+    if(!servicePanel_) {auto* serviceGroup=group("代理网络权限","service");servicePanel_=new PrivilegeServicePanel(c,PrivilegeServicePanel::Scope::Proxy);serviceGroup->addWidget(servicePanel_);}
+
+    auto* tunGroup=group("代理 TUN","mihomo");
+    enabled_=new WindowParts::ProxySwitch;enabled_->setObjectName("tunEnabledDraft");enabled_->setChecked(initial_.tunEnabled);
+    WindowParts::settingRow(tunGroup,"启用代理 TUN",{},enabled_,false,{},UiIcons::Glyph::Layers);
+    stack_=new CompactComboBox;stack_->setObjectName("tunStack");stack_->addItem("混合","mixed");stack_->addItem("系统","system");stack_->addItem("gVisor","gvisor");stack_->setCurrentIndex(stack_->findData(initial_.tunStack));stack_->setMinimumWidth(UiTheme::SettingFieldWidth);
+    WindowParts::settingRow(tunGroup,"协议栈",{},stack_,false,{},UiIcons::Glyph::Sliders);
+    strict_=new WindowParts::ProxySwitch;strict_->setObjectName("tunStrictRoute");strict_->setChecked(initial_.tunStrictRoute);strict_->setToolTip("减少绕过虚拟网卡的流量；可能影响局域网或部分应用，默认关闭");
+    auto* advanced=new SettingsDisclosure("高级参数",UiIcons::Glyph::Sliders);advanced->setObjectName("tunAdvancedSection");
+    auto* advancedToggle=advanced->toggle();advancedToggle->setObjectName("tunAdvancedToggle");
+    tunGroup->addWidget(advanced);auto* advancedLayout=advanced->body();
+    WindowParts::settingRow(advancedLayout,"严格路由",{},strict_,false,{},UiIcons::Glyph::Route);
+    mtu_=new QSpinBox; mtu_->setObjectName("tunMtu"); mtu_->setRange(1280,9000); mtu_->setButtonSymbols(QAbstractSpinBox::NoButtons); mtu_->setValue(initial_.tunMtu); mtu_->setFixedWidth(UiTheme::SettingFieldWidth);
     // P5 单位/建议值：此前 MTU 是一个没有单位的裸数字。后缀给单位，旁边的说明给建议区间，
     // 读屏从可访问名里也能读到单位。
     mtu_->setSuffix(" 字节"); mtu_->setAccessibleName("接口 MTU（字节）");
     mtu_->setToolTip("1280–9000 字节；有线/无线以太网通常 1500，PPPoE 常用 1492，跨境或叠加隧道可从 1420 起试");
-    auto* mtuRow=new QWidget; auto* mtuLayout=new QHBoxLayout(mtuRow); mtuLayout->setContentsMargins(0,0,0,0); mtuLayout->setSpacing(UiTheme::InlineGap2);
-    mtuLayout->addWidget(mtu_);
-    auto* mtuHint=new QLabel("建议 1420–1500"); mtuHint->setObjectName("tunMtuHint"); mtuHint->setProperty("secondary",true); mtuHint->setWordWrap(true);
-    mtuLayout->addWidget(mtuHint,1);
-    advancedForm->addRow("MTU",mtuRow);
-    dnsHijack_=new QCheckBox("接管 DNS 53 端口（推荐）"); dnsHijack_->setObjectName("tunDnsHijack"); dnsHijack_->setChecked(initial_.tunDnsHijack); advancedForm->addRow("DNS",dnsHijack_);
+    WindowParts::settingRow(advancedLayout,"MTU",{},mtu_,false,{},UiIcons::Glyph::Gauge);
+    mtu_->setAccessibleName("接口 MTU（字节）");
+    dnsHijack_=new WindowParts::ProxySwitch;dnsHijack_->setObjectName("tunDnsHijack");dnsHijack_->setChecked(initial_.tunDnsHijack);dnsHijack_->setToolTip("接管 DNS 53 端口");
+    WindowParts::settingRow(advancedLayout,"DNS 接管",{},dnsHijack_,false,{},UiIcons::Glyph::Globe);
     routes_=new QPlainTextEdit(initial_.tunExcludeRoutes.join('\n')); routes_->setObjectName("tunExcludeRoutes"); routes_->setPlaceholderText("每行一个网段，如 192.168.0.0/16 或 fd00::/8"); routes_->setFixedHeight(UiTheme::linesHeight(routes_->font(),3));
-    connect(UiTheme::notifier(),&UiTheme::AppearanceNotifier::changed,routes_,[this] { routes_->setFixedHeight(UiTheme::linesHeight(routes_->font(),3)); }); advancedForm->addRow("排除网段",routes_); advancedLayout->addLayout(advancedForm);
-    auto* routeNote=new QLabel("这些网段不经过 TUN，沿用原网络路由。"); routeNote->setWordWrap(true); advancedLayout->addWidget(routeNote);
-    auto* operations=new QHBoxLayout; auto* interfaces = WindowParts::button("查看网络接口…"); interfaces->setObjectName("inspectNetworkInterfaces"); operations->addWidget(interfaces); cleanup_ = WindowParts::button("重试确认清理"); cleanup_->setObjectName("retryTunCleanup"); operations->addWidget(cleanup_); operations->addStretch(); advancedLayout->addLayout(operations);
-    details_=new QPlainTextEdit; details_->setObjectName("tunServiceDetails"); details_->setReadOnly(true); details_->setMinimumHeight(100); advancedLayout->addWidget(details_); tunGroup->addWidget(advanced); advanced->hide(); connect(advancedToggle,&QPushButton::toggled,advanced,&QWidget::setVisible);
+    connect(UiTheme::notifier(),&UiTheme::AppearanceNotifier::changed,routes_,[this] { routes_->setFixedHeight(UiTheme::linesHeight(routes_->font(),3)); }); WindowParts::settingRow(advancedLayout,"排除网段",{},routes_,true,{},UiIcons::Glyph::List);
+    auto* operations=new QHBoxLayout; auto* interfaces = WindowParts::button("查看网络接口…",WindowParts::ButtonTier::Quiet); interfaces->setObjectName("inspectNetworkInterfaces"); operations->addWidget(interfaces); cleanup_ = WindowParts::button("重试确认清理"); cleanup_->setObjectName("retryTunCleanup"); operations->addWidget(cleanup_); operations->addStretch(); advancedLayout->addLayout(operations);
+
     validation_=new QLabel; validation_->setObjectName("tunValidationError"); validation_->setTextFormat(Qt::PlainText); validation_->setWordWrap(true); tunGroup->addWidget(validation_);
     hint_=new QLabel; hint_->setTextFormat(Qt::PlainText); hint_->setWordWrap(true); hint_->setObjectName("secondaryText"); layout->addWidget(hint_); layout->addStretch(); scroll->setWidget(body); outer->addWidget(scroll,1);
-    auto* buttons=new QDialogButtonBox(QDialogButtonBox::Close); buttons->button(QDialogButtonBox::Close)->setText("关闭"); apply_=buttons->addButton("应用",QDialogButtonBox::AcceptRole); apply_->setObjectName("applyTunOptions"); apply_->setProperty("primary",true); outer->addWidget(buttons);
-    connect(buttons,&QDialogButtonBox::rejected,this,&QDialog::reject); connect(refresh_,&QPushButton::clicked,this,&TunDialog::inspect);
-    connect(install_,&QPushButton::clicked,this,[this] { waiting_=true; claim_.arm(OperationId::TunServiceManage,this); updateActions(); controller_->manageTunService(true); }); connect(repair_,&QPushButton::clicked,this,[this] { waiting_=true; claim_.arm(OperationId::TunServiceRepair,this); updateActions(); controller_->repairTunService(); }); connect(remove_,&QPushButton::clicked,this,[this] { waiting_=true; claim_.arm(OperationId::TunServiceManage,this); updateActions(); controller_->manageTunService(false); }); connect(cleanup_,&QPushButton::clicked,this,[this] { waiting_=true; cleaning_=true; claim_.arm(OperationId::TunCleanupRetry,this); updateActions(); controller_->retryTunCleanup(); });
+    auto* buttons=new QDialogButtonBox(QDialogButtonBox::Close);buttons->setObjectName("tunOptionsActions"); buttons->button(QDialogButtonBox::Close)->setText("关闭"); apply_=buttons->addButton("应用",QDialogButtonBox::AcceptRole); apply_->setObjectName("applyTunOptions"); apply_->setProperty("primary",true); outer->addWidget(buttons);
+    connect(buttons,&QDialogButtonBox::rejected,this,&QDialog::reject);
+    connect(cleanup_,&QPushButton::clicked,this,[this] { waiting_=true; cleaning_=true; claim_.arm(OperationId::TunCleanupRetry,this); updateActions(); controller_->retryTunCleanup(); });
     connect(interfaces,&QPushButton::clicked,this,&TunDialog::showInterfaces); connect(apply_,&QPushButton::clicked,this,[this] { const auto options=draft(); if (!validTunOptions(options)) return; waiting_=true; applyingOptions_=true; claim_.arm(OperationId::TunSettings,this); updateActions(); controller_->updateTunSettings(options,tunOptionsJson(initial_)); }); connect(c,&AppController::stateChanged,this,&TunDialog::updateActions); connect(this,&QDialog::finished,this,[this] { claim_.disarm(); });
-    connect(c,&AppController::operationFinished,this,[this](bool ok,const QString& text,OperationId id) { if (!claim_.onFinished(ok,text,id)) return; if (wireGuardCleanupPending_) { wireGuardCleanupPending_=false; hint_->setText(ok?"WireGuard 路由已清理":text); updateActions(); return; } if (!waiting_) return; waiting_=false; const bool applied=applyingOptions_,cleaned=cleaning_; applyingOptions_=cleaning_=false; hint_->setText(ok?"操作完成；TUN "+(controller_->state().tunObserved?QString("运行中"):QString("未运行")):text); if (ok&&applied) { initial_=controller_->settings(); enabled_->setChecked(initial_.tunEnabled); stack_->setCurrentIndex(stack_->findData(initial_.tunStack)); strict_->setChecked(initial_.tunStrictRoute); mtu_->setValue(initial_.tunMtu); dnsHijack_->setChecked(initial_.tunDnsHijack); routes_->setPlainText(initial_.tunExcludeRoutes.join('\n')); } else if (ok&&cleaned) { initial_.tunEnabled=controller_->settings().tunEnabled; enabled_->setChecked(initial_.tunEnabled); } inspect(); });
+    connect(c,&AppController::operationFinished,this,[this](bool ok,const QString& text,OperationId id) { if (!claim_.onFinished(ok,text,id)) return; if (!waiting_) return; waiting_=false; const bool applied=applyingOptions_,cleaned=cleaning_; applyingOptions_=cleaning_=false; hint_->setText(ok?"操作完成；TUN "+(controller_->state().tunObserved?QString("运行中"):QString("未运行")):text); if (ok&&applied) { reloadDraft(); } else if (ok&&cleaned) { initial_.tunEnabled=controller_->settings().tunEnabled; enabled_->setChecked(initial_.tunEnabled); } inspect(); });
     for (auto* check:{enabled_,strict_,dnsHijack_}) connect(check,&QCheckBox::toggled,this,&TunDialog::updateActions); connect(stack_,&QComboBox::currentIndexChanged,this,&TunDialog::updateActions); connect(mtu_,&QSpinBox::valueChanged,this,&TunDialog::updateActions); connect(routes_,&QPlainTextEdit::textChanged,this,&TunDialog::updateActions);
+    connect(servicePanel_,&PrivilegeServicePanel::observed,this,[this](const Result& result) {known_=result.ok;service_=result.data;installed_=service_.value("installed").toBool();updateActions();});
+    if(inlineMode_) {
+        embedTaskEditor(this,parentWidget());setProperty("inlineSettings",true);setAttribute(Qt::WA_DeleteOnClose,false);setMaximumWidth(QWIDGETSIZE_MAX);setMinimumSize(0,0);setSizePolicy(QSizePolicy::Preferred,QSizePolicy::Maximum);
+        scroll->takeWidget();outer->removeWidget(scroll);scroll->deleteLater();layout->setContentsMargins(0,0,0,0);layout->setSpacing(UiTheme::PanelGap);layout->setAlignment(Qt::AlignTop);body->setSizePolicy(QSizePolicy::Preferred,QSizePolicy::Maximum);outer->setAlignment(Qt::AlignTop);outer->insertWidget(0,body);
+        buttons->removeButton(buttons->button(QDialogButtonBox::Close));
+        for(auto* button:buttons->findChildren<QPushButton*>())if(button->text()=="关闭")button->deleteLater();
+        outer->removeWidget(buttons);tunGroup->addWidget(buttons);layout->removeWidget(hint_);tunGroup->addWidget(hint_);
+        reset_=buttons->addButton("放弃修改",QDialogButtonBox::ResetRole);reset_->setObjectName("discardTunOptions");connect(reset_,&QPushButton::clicked,this,[this]{if(!waiting_)reloadDraft();});
+    }
     DialogDraftGuard::protect(this,[this] { return tunOptionsJson(draft())!=tunOptionsJson(initial_)||!normalizeTunRoutes(routes_->toPlainText()).ok; },[this] { return waiting_; }); inspect();
 }
-Settings TunDialog::draft() const { auto value=initial_; value.tunEnabled=enabled_->isChecked(); value.tunStack=stack_->currentData().toString(); value.tunStrictRoute=strict_->isChecked(); value.tunMtu=mtu_->value(); value.tunDnsHijack=dnsHijack_->isChecked(); value.tunExcludeRoutes.clear(); for (const auto& route:normalizeTunRoutes(routes_->toPlainText()).data.value("routes").toArray()) value.tunExcludeRoutes.append(route.toString()); return value; }
-void TunDialog::inspect() {
-    if (loading_) return; loading_=true; updateActions(); const QPointer<TunDialog> guard(this);
-    controller_->inspectTunService([guard](Result result) { if (!guard) return; guard->loading_=false; guard->known_=result.ok; guard->service_=result.data; guard->installed_=result.data.value("installed").toBool(); guard->status_->setText(!result.ok?result.error:!guard->installed_?QString("服务未安装 · 点击“安装服务”后即可启用"):result.data.value("running").toBool()?QString("权限服务已启动"):QString("服务已安装 · 按需启动"));
-        const auto data=result.data; const auto session=data.value("session").toObject(); QStringList lines{"服务版本："+data.value("version").toString("未知"),"服务内核："+(!data.contains("core_matches")?QString("未知"):data.value("core_matches").toBool()?QString("与随包版本匹配"):QString("不匹配，需要修复")),"所选内核："+(!data.contains("client_core_matches")?QString("未检查"):data.value("client_core_matches").toBool()?QString("随包版本匹配"):QString("不匹配，请在设置恢复随包 mihomo")),"高级选项："+(data.value("advanced_options").toBool()?QString("支持"):QString("旧版或未安装，修复后支持")),"会话："+(session.value("active").toBool()?QString("活动"):session.value("cleanup_pending").toBool()?QString("清理待确认"):QString("未活动")),"恢复标记："+(data.value("recovery_marker").toBool()?QString("存在（运行中正常，停止后须确认清理）"):QString("无"))}; if (session.value("active").toBool()) lines<<"接口："+(session.value("adapter_up").toBool()?QString("已启动"):QString("未确认"))<<"自动路由："+(session.value("routes").toBool()?QString("已观察"):QString("未确认"))<<"DNS接口："+(session.value("dns_configured").toBool()?QString("已配置"):QString("未确认")); if (session.contains("mtu")) lines<<"接口 MTU："+QString::number(session.value("mtu").toInt()); guard->details_->setPlainText(lines.join('\n')); guard->updateActions(); });
+void TunDialog::reloadDraft() {
+    initial_=controller_->settings();enabled_->setChecked(initial_.tunEnabled);stack_->setCurrentIndex(stack_->findData(initial_.tunStack));strict_->setChecked(initial_.tunStrictRoute);mtu_->setValue(initial_.tunMtu);dnsHijack_->setChecked(initial_.tunDnsHijack);routes_->setPlainText(initial_.tunExcludeRoutes.join('\n'));hint_->clear();updateActions();
 }
+void TunDialog::reject() {
+    if(!inlineMode_){TaskDialog::reject();return;}
+    retainDraftOnDismiss(this,[this]{auto* advanced=findChild<SettingsDisclosure*>("tunAdvancedSection");return advanced&&advanced->isExpanded()&&advanced->setExpanded(false);});
+}
+Settings TunDialog::draft() const { auto value=initial_; value.tunEnabled=enabled_->isChecked(); value.tunStack=stack_->currentData().toString(); value.tunStrictRoute=strict_->isChecked(); value.tunMtu=mtu_->value(); value.tunDnsHijack=dnsHijack_->isChecked(); value.tunExcludeRoutes.clear(); for (const auto& route:normalizeTunRoutes(routes_->toPlainText()).data.value("routes").toArray()) value.tunExcludeRoutes.append(route.toString()); return value; }
+void TunDialog::inspect() {servicePanel_->inspect();}
 void TunDialog::updateActions() {
     const auto& state=controller_->state();
     const auto wireGuard=controller_->tunnelDetail();
     const bool active=wireGuard.active, pendingWireGuard=wireGuard.cleanupPending;
     const bool wireGuardBusy=!wireGuard.phase.isEmpty();
-    const bool supportsWireGuard=service_.value("wireguard").toBool();
-    const auto wireGuardError=wireGuard.error;
-    const QString capability=loading_?"正在读取":!known_?"服务状态无法确认":
-        !installed_?"安装服务后可用":!supportsWireGuard?"需要修复旧版服务":QString("服务协议 v2");
-    const QString session=active?" · 路由已生效":pendingWireGuard?" · 路由待清理":wireGuardBusy?" · 正在检查":QString();
-    wireGuardStatus_->setText("WireGuard · "+capability+session+(wireGuardError.isEmpty()?QString():"\n"+wireGuardError));
-    wireGuardCleanup_->setVisible(pendingWireGuard||supportsWireGuard);
-    wireGuardCleanup_->setText(pendingWireGuard?"重试清理":"确认清理");
-    wireGuardCleanup_->setEnabled(!active&&!wireGuardBusy&&!state.busy&&!state.exiting&&!state.tunObserved&&
-        !controller_->settings().tunEnabled&&(pendingWireGuard||supportsWireGuard));
     const bool idle=!state.busy&&!state.exiting&&!state.readOnly&&!waiting_;
-    const bool removable=!active&&!pendingWireGuard&&!wireGuardBusy&&!controller_->settings().tunEnabled&&!state.tunObserved&&state.core!=CoreState::Failed;
-    install_->setVisible(known_&&!installed_);
-    repair_->setVisible(known_&&installed_);
-    remove_->setVisible(known_&&installed_);
-    const bool needsRepair=known_&&installed_&&(!supportsWireGuard||!service_.value("core_matches").toBool());
-    if (repair_->property("primary").toBool()!=needsRepair) {
-        repair_->setProperty("primary",needsRepair);
-        repair_->style()->unpolish(repair_);
-        repair_->style()->polish(repair_);
-    }
-    install_->setEnabled(idle&&!loading_&&known_&&!installed_&&removable); repair_->setEnabled(idle&&!loading_&&known_&&installed_&&removable); remove_->setEnabled(idle&&!loading_&&known_&&installed_&&removable); refresh_->setEnabled(!loading_&&!waiting_);
-    const bool pending=service_.value("session").toObject().value("cleanup_pending").toBool()||(service_.value("recovery_marker").toBool()&&!service_.value("session").toObject().value("active").toBool()); cleanup_->setEnabled(idle&&known_&&installed_&&!state.ready&&(pending||state.core==CoreState::Failed));
+    const bool pending=service_.value("session").toObject().value("cleanup_pending").toBool()||(service_.value("recovery_marker").toBool()&&!service_.value("session").toObject().value("active").toBool()); cleanup_->setVisible(pending||state.core==CoreState::Failed);cleanup_->setEnabled(idle&&known_&&installed_&&!state.ready&&(pending||state.core==CoreState::Failed));
     const auto checked=normalizeTunRoutes(routes_->toPlainText()); const auto options=draft(); const bool stale=tunOptionsJson(initial_)!=tunOptionsJson(controller_->settings()); const bool changed=tunOptionsJson(options)!=tunOptionsJson(initial_); validation_->setText(!checked.ok?checked.error:stale?QString("设置已在其他窗口改变，请重新打开；此处草稿保持不变"):enabled_->isChecked()&&known_&&installed_&&!service_.value("client_core_matches").toBool()?QString("启用需要随包锁定版本，请先在设置恢复随包内核"):QString());
     validation_->setVisible(!validation_->text().isEmpty());
     hint_->setVisible(!hint_->text().isEmpty());
+    if(reset_)reset_->setEnabled(idle&&(changed||!checked.ok||stale));
+    if(inlineMode_)if(auto* actions=findChild<QDialogButtonBox*>("tunOptionsActions"))actions->setVisible(changed||!checked.ok||stale||waiting_||!hint_->text().isEmpty());
     const bool canEnableTun=!active&&!pendingWireGuard&&!wireGuardBusy;
     apply_->setEnabled(idle&&!stale&&checked.ok&&changed&&(!options.tunEnabled||(canEnableTun&&known_&&installed_&&service_.value("client_core_matches").toBool()))); enabled_->setEnabled(idle&&canEnableTun&&(installed_||initial_.tunEnabled)); for (auto* widget:QList<QWidget*>{stack_,strict_,mtu_,dnsHijack_,routes_}) widget->setEnabled(idle);
 }

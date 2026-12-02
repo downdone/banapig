@@ -1,19 +1,10 @@
 #pragma once
-#include "ConfigBuilder.h"
+#include "domain/ConfigBuilder.h"
+#include "domain/PreparedProfile.h"
 #include "platform/PlatformServices.h"
 
 namespace banapig {
 struct StoreSnapshot { Result result; Settings settings; QVector<Profile> profiles; };
-struct PreparedProfile {
-    Result result;
-    Profile profile;
-    QString version, configPath, workPath;
-    QStringList secrets, remoteUrls;
-    int apiPort = 0;
-    int expectedRuleCount = -1;
-    QString secret;
-    QString expectedCoreVersion;
-};
 class ProfileStore {
 public:
     ProfileStore(QString root, std::shared_ptr<PlatformServices> platform);

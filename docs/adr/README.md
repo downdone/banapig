@@ -108,3 +108,11 @@ ADR 保留决策发生时的背景和取舍；较新的已接受决策可以替�
 - [ADR0074：Banapig 单一身份](0074-banapig-clean-identity.md)
 
 - [ADR0075：NSIS 用户安装器](0075-nsis-user-installer.md)
+
+- [ADR0076：成熟度层归属整改](0076-maturity-layer-ownership.md)
+
+- [ADR0077：显式启动健康确认](0077-explicit-update-startup-health.md)
+
+- [ADR0078：确认版本保守回收](0078-verified-version-garbage-collection.md)
+
+- [ADR0079：类型化备份计划](0079-typed-backup-plan-values.md)

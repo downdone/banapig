@@ -16,7 +16,7 @@
 #include "domain/Validation.h"
 #include "app/AppController.h"
 #include "profile/ProfileStore.h"
-#include "storage/Storage.h"
+#include "common/AtomicFile.h"
 #include "ui/MainWindow.h"
 #include "ui/ProfileCardWidget.h"
 #include "ui/DialogDraftGuard.h"
@@ -90,16 +90,17 @@ private slots:
         window.resize(840,560);
         window.setPage(6);
         window.show();
-        auto* stack=window.findChild<QStackedWidget*>("settingsTaskStack");
+        auto* stack=window.findChild<QScrollArea*>("settingsDirectoryScroll");
         auto* search=window.findChild<QLineEdit*>("settingsSearch");
         auto* results=window.findChild<QListWidget*>("settingsInlineResults");
         auto* count=window.findChild<QPushButton*>("settingsSearchResults");
         auto* locator=window.findChild<SettingsSearch*>();
-        QCOMPARE(stack->currentIndex(),0);
+        QCOMPARE(window.findChild<QScrollArea*>("settingsDirectoryScroll"),stack);
         QVERIFY(search->isVisible());
         window.activateWindow();
         QApplication::setActiveWindow(&window);
-        auto* network=window.findChild<QPushButton*>("settingsNetworkRow");
+        auto* network=window.findChild<QSpinBox*>("mixedPort");
+        window.navigate(Route{ViewIds::Settings,1});
         network->setFocus();
         QTRY_VERIFY(network->hasFocus());
         QTest::keyClick(network,Qt::Key_F,Qt::ControlModifier);
@@ -134,11 +135,11 @@ private slots:
         search->setText("本地端口");
         QCOMPARE(count->text(),QString("1 项"));
         QTest::keyClick(search,Qt::Key_Return);
-        QCOMPARE(stack->currentIndex(),1);
-        QVERIFY(!search->isVisible());
+        QCOMPARE(window.findChild<QScrollArea*>("settingsDirectoryScroll"),stack);
+        QVERIFY(search->isVisible());
         auto* port=window.findChild<QSpinBox*>("mixedPort");
         auto* target=window.findChild<QLineEdit*>("connectivityTestUrl");
-        auto* scroll=window.findChild<QScrollArea*>("settingsScroll");
+        auto* scroll=window.findChild<QScrollArea*>("settingsDirectoryScroll");
         QVERIFY(port->isVisible());
         const auto saved=controller.settings().mixedPort;
         port->setValue(saved+1);
@@ -146,9 +147,9 @@ private slots:
         const auto geometry=scroll->geometry();
         port->setFocus();
         QTest::keyClick(port,Qt::Key_F,Qt::ControlModifier);
-        QVERIFY(!search->hasFocus());
-        emit locator->anchorRequested(window.findChild<QWidget*>("settingsAutostartRow"));
-        QCOMPARE(stack->currentIndex(),1);
+        QVERIFY(search->hasFocus());
+        emit locator->anchorRequested(window.findChild<QCheckBox*>("autoStart"));
+        QCOMPARE(window.findChild<QScrollArea*>("settingsDirectoryScroll"),stack);
         QCOMPARE(scroll->geometry(),geometry);
         window.setPage(7);
         window.setPage(6);
@@ -291,8 +292,9 @@ private slots:
         window.navigate(Route{ViewIds::Settings});
         search->setText("内核实际规则"); QTest::keyClick(search,Qt::Key_Return);
         QCOMPARE(window.currentRoute().view,int(ViewIds::Rules));
-        QVERIFY(!banapig::test::requireChild<QPushButton>(&window,"saveCustomRules")->isVisible());
-        QCOMPARE(banapig::test::requireChild<QPushButton>(&window,"rulesBack")->text(),QString("‹ 返回配置"));
+        QVERIFY(!window.findChild<QPushButton*>("saveCustomRules"));
+        QCOMPARE(banapig::test::requireChild<QPushButton>(&window,"rulesBack")->text(),QString("返回配置"));
+        QVERIFY(!banapig::test::requireChild<QPushButton>(&window,"rulesBack")->icon().isNull());
         QCOMPARE(platform->writes,0);
     }
     void navigationShellKeepsHierarchyAcrossWidths() {

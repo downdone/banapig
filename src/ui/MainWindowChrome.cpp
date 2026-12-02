@@ -15,6 +15,15 @@
 #endif
 
 namespace banapig {
+bool MainWindow::event(QEvent* event) {
+    const bool handled=QMainWindow::event(event);
+#ifdef Q_OS_WIN
+    if(integratedChrome_ && testAttribute(Qt::WA_WState_Created) &&
+       (event->type()==QEvent::Show || event->type()==QEvent::WinIdChange))
+        setProperty("nativeResizeReady",WindowsWindowChrome::prepareResizableFrame(effectiveWinId()));
+#endif
+    return handled;
+}
 void MainWindow::applyWindowChrome() {
 #ifdef Q_OS_WIN
     const bool desired=true;
@@ -60,7 +69,7 @@ bool MainWindow::eventFilter(QObject* watched,QEvent* event) {
 
 bool MainWindow::nativeEvent(const QByteArray& eventType,void* message,qintptr* result) {
 #ifdef Q_OS_WIN
-    if (integratedChrome_ && WindowsWindowChrome::resizeHitTest(message,result)) return true;
+    if (integratedChrome_ && WindowsWindowChrome::handleFrameEvent(message,result,!isMaximized()&&!isFullScreen())) return true;
 #endif
     return QMainWindow::nativeEvent(eventType,message,result);
 }

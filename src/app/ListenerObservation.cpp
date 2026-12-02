@@ -1,5 +1,11 @@
+// CONTRACT owner=app layer=app
+// invariant: listener readiness requires an owned PID and port observation
+// forbidden: late worker observation promoting a replaced or exited owner
+// lifecycle: sequence invalidation suppresses obsolete observations
+// tests: listener_observation_tests
+// spec: docs/architecture.md
 #include "ListenerObservation.h"
-#include "Async.h"
+#include "common/Async.h"
 #include <QDateTime>
 
 namespace banapig {

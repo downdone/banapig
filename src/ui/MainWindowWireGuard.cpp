@@ -1,3 +1,9 @@
+// CONTRACT owner=ui layer=ui
+// invariant: tunnel UI distinguishes configured values from observed lease and handshake state
+// forbidden: logging private keys or marking saved configuration as a connected tunnel
+// lifecycle: workspace context and explicit profile identity own each command entry
+// tests: wireguard_ui, workspace_profiles_ui
+// spec: docs/architecture.md
 #include "MainWindow.h"
 #include "domain/TunnelMetrics.h"
 #include "FeedbackSync.h"
@@ -5,7 +11,7 @@
 #include "ActivityTableModel.h"
 #include "DialogDraftGuard.h"
 #include "ProxySwitch.h"
-#include "TunDialog.h"
+#include <QScrollArea>
 #include "ProxyProfilesPage.h"
 #include "TunnelProfilesPage.h"
 #include "ViewIds.h"
@@ -542,6 +548,8 @@ void MainWindow::reviewWireGuardImport(const QString& path,QByteArray pasted,QDi
         if (!result.ok) { preview->setText(result.error); return; }
         preview->setText(result.data.value("full_v4").toBool()||result.data.value("full_v6").toBool()
             ? "已识别 WireGuard · 包含默认路由，可保存供查看。" : "已识别 WireGuard · 保存后可单独连接");
+        const auto connectionWarning=result.data.value("connection_warning").toString();
+        if(!connectionWarning.isEmpty())preview->setText(connectionWarning);
         addresses->setText(scope(result.data,"addresses"));
         routes->setText(scope(result.data,"routes"));
         peers->setText(QString("%1 个 Peer · %2 个 DNS").arg(result.data.value("peer_count").toInt()).arg(result.data.value("dns_count").toInt()));
@@ -859,7 +867,8 @@ void MainWindow::showWireGuardProfile(const QString& id,int tab) {
 
 void MainWindow::openWireGuardService() {
     navigate(Route{ViewIds::Settings});
-    if (route_.view==ViewIds::Settings)
-        showTool("tun",{},[this] { return new TunDialog(controller_,this); });
+    if(route_.view!=ViewIds::Settings)return;
+    auto* section=findChild<QWidget*>("settingsNetworkServiceSection");
+    if(auto* scroll=findChild<QScrollArea*>("settingsDirectoryScroll");scroll&&section)scroll->ensureWidgetVisible(section);
 }
 }

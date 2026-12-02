@@ -1,7 +1,7 @@
 #include "TunNative.h"
 #include "platform/HelperIdentity.h"
-#include "core/TunPolicy.h"
-#include "storage/Storage.h"
+#include "domain/TunPolicy.h"
+#include "common/AtomicFile.h"
 #include <winsock2.h>
 #include <ws2tcpip.h>
 #include <windows.h>

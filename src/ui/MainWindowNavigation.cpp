@@ -1,5 +1,12 @@
+// CONTRACT owner=ui layer=ui
+// invariant: task identity deduplicates entry and returning restores its original context
+// forbidden: discarding drafts during harmless navigation or manufacturing a duplicate editor
+// lifecycle: TaskWorkspace owns retained editors and explicit real-loss dismissal
+// tests: navigation_contract_tests, flat_workspace_tests
+// spec: docs/architecture.md
 #include "app/AppController.h"
 #include "MainWindow.h"
+#include "InlineTaskSection.h"
 #include "ViewIds.h"
 #include "WebsiteTestsPage.h"
 #include "ProxyConnectionsPage.h"
@@ -10,12 +17,13 @@
 #include "DetailsDrawer.h"
 #include "DialogDraftGuard.h"
 #include "OutboundDialog.h"
+#include "DnsDialog.h"
 #include "ProxyProfilesPage.h"
 #include "TunnelProfilesPage.h"
 #include "ProfileCardList.h"
 #include "UiTheme.h"
 #include "UiIcons.h"
-#include "profile/RuleDraft.h"
+#include "domain/RuleDraft.h"
 #include <QDragEnterEvent>
 #include <QDropEvent>
 #include <QMimeData>
@@ -202,14 +210,19 @@ void MainWindow::navigate(Route route) {
     }
     if (!isRoutableView(route)) return;
     // 当前选中项已经表达位置；重复进入保持静默，不重放页面副作用。
-    const bool insideSettingsTask = route.view == ViewIds::Settings && settingsStack_ && settingsStack_->currentIndex() != 0;
-    if (route == route_ && contentStack_ && contentStack_->currentIndex() == 0 && !insideSettingsTask && isVisible()) {
+    if (route == route_ && contentStack_ && contentStack_->currentIndex() == 0 && isVisible()) {
         return;
     }
     if (route.view != route_.view) {
         // Daymark's safe navigation keeps a draft in its owning task. Only an
         // in-flight write blocks navigation; switching sections never discards.
-        if (settingsApplying_ || rulesSaving_) {
+        if (route_.view==ViewIds::ProxyProfiles && proxyProfilesPage_ && DialogDraftGuard::hasPending(proxyProfilesPage_)) {
+            showTransientNotice("正在导入，请稍后"); syncSectionNavigation(route_); return;
+        }
+        if (route_.view==ViewIds::Settings && settingsDirectory_ && DialogDraftGuard::hasPending(settingsDirectory_)) {
+            showTransientNotice("正在提交，请稍后");syncSectionNavigation(route_);return;
+        }
+        if (settingsApplying_) {
             // I4：提交进行中被拒不是静默失败，状态栏要说明原因。
             showTransientNotice("正在提交，请稍后");
             syncSectionNavigation(route_); return;
@@ -250,7 +263,6 @@ void MainWindow::navigate(Route route) {
     if (route.view == ViewIds::Settings) {
         // kNoCategory 表示「沿用当前分类」：路由里留下的是实际生效的分类，
         // 否则同一视图内的下一次导航会把视野拨回顶部，标题也会丢掉分类名。
-        if (route.category<0 && settingsStack_ && !settingsDirty()) { settingsStack_->setCurrentIndex(0); settingsTask_.clear(); }
         if (route.category >= 0 && route.category < settingsSections_.size()) {
             selectSettingsCategory(route.category);
             // 分组都在同一个滚动面里，几何要等这一轮布局结束才有效：
@@ -285,12 +297,27 @@ void MainWindow::navigate(Route route) {
     }
 }
 QWidget* MainWindow::showTool(const QString& tool, const QString& objectKey, const std::function<QWidget*()>& factory) {
+    if(objectKey.isEmpty()) for(auto* section:findChildren<InlineTaskSection*>()) if(section->property("inlineTool").toString()==tool) {
+        navigate(Route{ViewIds::Settings});if(route_.view!=ViewIds::Settings)return nullptr;
+        auto* editor=section->revealEditor();
+        if(auto* scroll=findChild<QScrollArea*>("settingsDirectoryScroll"))scroll->ensureWidgetVisible(section);
+        if(editor)editor->setFocus(Qt::OtherFocusReason);return editor;
+    }
+    if(tool=="tun") if(auto* editor=findChild<QWidget*>("tunDialog");editor&&editor->property("inlineSettings").toBool()) {
+        navigate(Route{ViewIds::Settings});if(route_.view!=ViewIds::Settings)return nullptr;
+        if(auto* scroll=findChild<QScrollArea*>("settingsDirectoryScroll"))scroll->ensureWidgetVisible(editor);editor->setFocus(Qt::OtherFocusReason);return editor;
+    }
+    if(tool=="dns") for(auto* editor:findChildren<DnsDialog*>()) if(editor->property("dnsProfileId").toString()==objectKey) {
+        for(auto* parent=editor->parentWidget();parent;parent=parent->parentWidget()) if(auto* workspace=qobject_cast<TaskWorkspace*>(parent)) {
+            if(workspace->reveal(editor)){showWorkspace(workspace);return editor;} break;
+        }
+    }
     // 唯一入口（S2）：同一「工具+对象」第二次打开时 raise 已有窗口，不再新建。
     // 单例工具把 objectKey 留空。
     auto* workspace=taskWorkspace();
     if (!workspace->creating()) {
         if (route_.view==ViewIds::Settings&&(tool=="backup"||tool=="local-backup"||tool=="remote-backup")) {
-            const auto task=tool=="backup"?objectKey:tool=="local-backup"?QString("plan"):QString("webdav");
+            const auto task=tool=="backup"?objectKey:tool=="local-backup"?QString("local-history"):QString("remote-history");
             openBackupTask(task); return taskWorkspace()->editor("backup:"+task);
         }
         const QHash<QString,QString> profileTasks{{"dns","dns"},{"proxy-editor","nodes"},{"proxy-chain","chain"}};
@@ -377,12 +404,12 @@ void MainWindow::presentTask(QDialog* editor,const QString& key,const QString& t
     workspace->mount(editor,key,title);
 }
 bool MainWindow::confirmDiscardEdits() {
-    if (DialogDraftGuard::hasPending(this) || rulesSaving_ || settingsApplying_) {
+    if (DialogDraftGuard::hasPending(this) || settingsApplying_) {
         // I5：窗口关闭与托盘退出共用这里；在途写入不是静默拒绝。
         showTransientNotice("正在提交，请稍后");
         return false;
     }
-    if (!rulesDirty_ && !settingsDirty() && !DialogDraftGuard::hasDrafts(this)) return true;
+    if (!settingsDirty() && !DialogDraftGuard::hasDrafts(this)) return true;
     return QMessageBox::question(this,"未保存的修改","继续会放弃主页面及编辑窗口中未保存的修改，是否继续？",QMessageBox::Yes|QMessageBox::No,QMessageBox::No)==QMessageBox::Yes;
 }
 void MainWindow::closeEvent(QCloseEvent* event) {
@@ -434,7 +461,7 @@ void MainWindow::updateWindowTitle() {
 }
 int MainWindow::memberView() const { return nodeViews_ && nodeViews_->currentIndex() == 1 ? 1 : 0; }
 void MainWindow::showEvent(QShowEvent* event) {
-    if (route_.view == ViewIds::Rules && !rulesDirty_) loadRuleDraft();
+    if (route_.view == ViewIds::Rules) refreshRuleMirror();
     QMainWindow::showEvent(event);
     // 构造期页面栈停留在索引 0、route_ 可能已是别处（GuiHost 在构造后立刻 navigate）；
     // 这里只补齐栈位置与可见性，页签/侧栏/订阅标记已由 navigate 处理过。

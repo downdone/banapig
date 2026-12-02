@@ -28,6 +28,7 @@ inline void settingRow(QVBoxLayout* section, const QString& name, const QString&
     if (!currentValue.isEmpty()) {
         current = new QLabel(currentValue); current->setObjectName("settingValue");
         current->setProperty("secondary", true); current->setTextFormat(Qt::PlainText);
+        current->setMinimumWidth(UiTheme::SettingFieldWidth);
         current->setWordWrap(false); current->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
         current->setToolTip(currentValue);
         current->setAccessibleName(name + " 当前值");
@@ -53,7 +54,7 @@ inline void settingRow(QVBoxLayout* section, const QString& name, const QString&
         auto* layout=new QHBoxLayout(row); layout->setContentsMargins(0,UiTheme::Spacing1,0,UiTheme::Spacing1); layout->setSpacing(UiTheme::InlineGap2);
         layout->addWidget(icon,0,Qt::AlignVCenter); layout->addLayout(labels,1);
         // 右侧「行尾」：值（若有）+ 控件 + ›。
-        auto* trail=new QHBoxLayout; trail->setSpacing(8); if (current) { labels->removeWidget(current); trail->addWidget(current,0,Qt::AlignVCenter); }
+        auto* trail=new QHBoxLayout; trail->setSpacing(UiTheme::Spacing2); if (current) { labels->removeWidget(current); trail->addWidget(current,0,Qt::AlignVCenter); }
         trail->addWidget(control,0,Qt::AlignVCenter);
         // Form editors use their controls directly; directory chevrons belong to ActionRow only.
         layout->addLayout(trail);

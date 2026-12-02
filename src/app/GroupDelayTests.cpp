@@ -1,3 +1,9 @@
+// CONTRACT owner=app layer=app
+// invariant: group results belong to the explicit tested group and generation
+// forbidden: late group measurements overwriting a newer selection
+// lifecycle: bounded request set is cancelled when its owning run ends
+// tests: home_probe_tests, engine
+// spec: docs/architecture.md
 #include "GroupDelayTests.h"
 #include "diagnostics/Diagnostics.h"
 #include <QNetworkReply>

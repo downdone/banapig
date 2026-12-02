@@ -20,6 +20,8 @@ WIDGET_CONTAINERS = [
     # view:tunnelpeers 仍是占位视图（内容复用运行页成员锚点）。
     "view:proxyprofiles", "view:proxyconnections", "view:proxytests",
     "view:proxylogs", "view:tunnelpeers", "view:tunnelprofiles", "view:tunnellogs",
+    # 设置根页的独立DNS配置选择分区
+    "settings:dns", "settings:tun", "settings:network-service", "settings:hotkeys", "settings:about", "settings:tools", "settings:backup",
     # 配置任务（8）
     "profile:source", "profile:versions", "profile:nodes", "profile:rules",
     "profile:dns", "profile:chain", "profile:providers", "profile:compatibility",
@@ -28,8 +30,7 @@ WIDGET_CONTAINERS = [
 ]
 
 SETTINGS_TASKS = [
-    "settings:startup", "settings:network", "settings:engine", "settings:tools",
-    "settings:backup", "settings:tun", "settings:about", "settings:hotkeys",
+    "settings:startup", "settings:network", "settings:engine",
 ]
 
 WORKSPACE_STATES = [
@@ -59,6 +60,6 @@ PENDING_MIGRATION_VALUES = [
 # 二者都不产生独立控件，因此不进入绑定门禁，但仍作为"屏幕"出现在状态矩阵里。
 SCREEN_ROWS = WIDGET_CONTAINERS + SETTINGS_TASKS + WORKSPACE_STATES
 
-assert len(WIDGET_CONTAINERS) == 21, len(WIDGET_CONTAINERS)
-assert len(ROUTE_STATES) == 12, len(ROUTE_STATES)
-assert len(SCREEN_ROWS) == 33, len(SCREEN_ROWS)
+assert len(WIDGET_CONTAINERS) == 28, len(WIDGET_CONTAINERS)
+assert len(ROUTE_STATES) == 7, len(ROUTE_STATES)
+assert len(SCREEN_ROWS) == 35, len(SCREEN_ROWS)

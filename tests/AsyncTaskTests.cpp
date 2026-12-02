@@ -1,6 +1,6 @@
 // Async.h 的线程与生命周期契约守护（原则 13 触发条件：跨线程状态）。
 // 目标只链接 Qt Core/Test，不链接 banapig_engine 或 UI（原则 5）。
-#include "app/Async.h"
+#include "common/Async.h"
 #include <QThreadPool>
 #include <QtTest>
 #include <atomic>

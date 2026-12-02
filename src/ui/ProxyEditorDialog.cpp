@@ -1,3 +1,9 @@
+// CONTRACT owner=ui layer=ui
+// invariant: node edits preserve explicit object identity and reference impact preview
+// forbidden: logging node credentials or bypassing candidate validation
+// lifecycle: draft guard protects source text and owned async completion
+// tests: proxy_edits_tests, workflow_depth_tests
+// spec: docs/architecture.md
 #include <QAbstractItemView>
 #include "WindowUiFactories.h"
 #include <QScrollBar>
@@ -37,7 +43,7 @@ public:
         painter->save(); painter->setRenderHint(QPainter::Antialiasing);
         const auto row=option.rect; const bool selected=option.state.testFlag(QStyle::State_Selected);
         const bool hovered=option.state.testFlag(QStyle::State_MouseOver);
-        painter->fillRect(row,QColor(selected?UiTheme::Control:hovered?UiTheme::Hover:UiTheme::Surface));
+        painter->fillRect(row,QColor(selected?UiTheme::Selection:hovered?UiTheme::Hover:UiTheme::Surface));
         if (selected) {
             painter->setPen(QPen(QColor(UiTheme::Brand),UiTheme::EmphasisStroke,Qt::SolidLine,Qt::RoundCap));
             painter->drawLine(row.left()+5,row.center().y()-5,row.left()+5,row.center().y()+5);

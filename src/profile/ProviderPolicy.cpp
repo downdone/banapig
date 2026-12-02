@@ -1,3 +1,9 @@
+// CONTRACT owner=profile layer=profile
+// invariant: provider edits retain source identity and explicit per-provider download policy
+// forbidden: replacing unrelated providers or logging their credential-bearing source
+// lifecycle: pure draft transformation precedes Controller validation and commit
+// tests: provider_edits_tests
+// spec: docs/architecture.md
 #include "ProviderPolicy.h"
 #include <QJsonDocument>
 #include <QRegularExpression>

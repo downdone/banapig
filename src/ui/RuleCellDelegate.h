@@ -1,6 +1,6 @@
 #pragma once
 #include "CompactComboBox.h"
-#include "profile/RuleDraft.h"
+#include "domain/RuleDraft.h"
 #include <QStyledItemDelegate>
 #include <QLineEdit>
 

@@ -1,17 +1,23 @@
+// CONTRACT owner=app layer=app
+// invariant: diagnostic snapshots are bounded and redacted before export
+// forbidden: exporting raw subscriptions, credentials or source YAML
+// lifecycle: Controller supplies immutable worker input and owns completion
+// tests: feedback_routing_tests, engine
+// spec: docs/architecture.md
 #include "profile/YamlFields.h"
 #include "domain/Validation.h"
 #include "profile/ProxyImpact.h"
 #include "profile/VersionChanges.h"
-#include "profile/RuleDraft.h"
-#include "profile/ProviderEdits.h"
+#include "domain/RuleDraft.h"
+#include "domain/ProviderEdits.h"
 #include "profile/ProviderPolicy.h"
 #include "AppController.h"
 #include "platform/ProxyCoordinator.h"
-#include "Async.h"
-#include "storage/Storage.h"
+#include "common/Async.h"
+#include "common/AtomicFile.h"
 #include "profile/BackupArchive.h"
 #include "profile/GeoData.h"
-#include "core/TunPolicy.h"
+#include "domain/TunPolicy.h"
 #include <QCoreApplication>
 #include <QCryptographicHash>
 #include <QDateTime>

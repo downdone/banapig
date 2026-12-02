@@ -110,7 +110,7 @@ void MainWindow::showProfileBatch() {
     table->horizontalHeader()->setDefaultAlignment(Qt::AlignLeft|Qt::AlignVCenter);
     auto* note=new QLabel("更新结果保存为候选。停止后续更新会等待当前项完成；关闭工作区后队列继续。");
     note->setObjectName("profileBatchNote"); note->setWordWrap(true); note->setProperty("secondary",true); box->addWidget(note);
-    auto* actions=new QHBoxLayout; auto* run=button(QString("更新 %1 项").arg(ids.size()),actions,ButtonTier::Primary); run->setObjectName("startProfileBatch"); run->setVisible(!monitoring); auto* cancel=button("停止后续更新",actions); cancel->setObjectName("cancelProfileBatch"); actions->addStretch(); auto* close=button("关闭",actions); box->addLayout(actions);
+    auto* actions=new QHBoxLayout; auto* run=button(QString("更新 %1 项").arg(ids.size()),actions,ButtonTier::Primary); run->setObjectName("startProfileBatch"); run->setVisible(!monitoring); auto* cancel=button("停止后续更新",actions); cancel->setObjectName("cancelProfileBatch"); actions->addStretch(); auto* closeBox=new QDialogButtonBox(QDialogButtonBox::Close);auto* close=closeBox->button(QDialogButtonBox::Close);close->setText("关闭");actions->addWidget(closeBox); box->addLayout(actions);
     box->addStretch(1);
     const auto refresh=[this,table,hint,run,cancel,scope,scopeIds,plan,monitoring] {
         const auto status=controller_->profileBatch();
@@ -161,41 +161,30 @@ void MainWindow::showProfileBatch() {
 
 void MainWindow::presentImport(ImportDialog* dialog) {
     QSet<QString> before; for (const auto& profile:controller_->profiles()) before.insert(profile.id);
-    for (const auto& profile:controller_->wireGuardProfiles()) before.insert(profile.id);
     dialog->setAttribute(Qt::WA_DeleteOnClose); dialog->bindController(controller_);
-    // 导入成功后在各自的配置页定位新对象：mihomo → 代理配置，WireGuard → 隧道配置。
+    // 此编辑器仅导入代理配置；结果定位同一配置集合。
     // 页面回执的归属由 FeedbackSync 的 area 路由决定，不在这里写死视图。
     connect(dialog,&QDialog::accepted,this,[this,before] {
         for (const auto& profile:controller_->profiles()) if (!before.contains(profile.id)) {
-            const auto target=feedbackTarget(OperationId::ProfileImport,WorkspaceArea::Proxy);
-            navigate(Route{target.page,kNoCategory,HomeAnchor::Control,-1,WorkspaceArea::Proxy});
             if (proxyProfilesPage_) { proxyProfilesPage_->select(profile.id); proxyProfilesPage_->setFeedback(QStringLiteral("代理配置已导入"),QStringLiteral("success")); }
             return;
         }
-        for (const auto& profile:controller_->wireGuardProfiles()) if (!before.contains(profile.id)) {
-            navigate(Route{ViewIds::TunnelProfiles,kNoCategory,HomeAnchor::Control,-1,WorkspaceArea::Tunnel});
-            if (tunnelProfilesPage_) tunnelProfilesPage_->select(profile.id);
-            return;
-        }
+
     });
     navigate(Route{ViewIds::ProxyProfiles,kNoCategory,HomeAnchor::Control,-1,WorkspaceArea::Proxy});
     profileImport_=dialog;
     dialog->setProperty("guardReject",true);
-    connect(dialog,&QDialog::finished,this,[this] {
+    connect(dialog,&QDialog::finished,this,[this](int) {
         profileImport_=nullptr;
         if (proxyProfilesPage_) proxyProfilesPage_->focusImport();
     });
-    dialog->open();
+    if (proxyProfilesPage_) proxyProfilesPage_->showInlineImport(dialog);
 }
 
 void MainWindow::openAdvancedImport() {
-    if (profileImport_) { profileImport_->raise(); profileImport_->activateWindow(); return; }
+    if (profileImport_) { navigate(Route{ViewIds::ProxyProfiles,kNoCategory,HomeAnchor::Control,-1,WorkspaceArea::Proxy}); profileImport_->setFocus(Qt::OtherFocusReason); return; }
     auto* dialog=new ImportDialog(this);
-    dialog->setWindowTitle("高级新增配置 · Banapig");
-    // 显式类型：在对话框内区分 mihomo 与 WireGuard，WireGuard 走既有预览/保存流程。
-    dialog->enableWireGuardImport([this](const QString& path, const QByteArray& pasted) {
-        reviewWireGuardImport(path, pasted);
-    });
+    dialog->setWindowTitle("添加代理配置");
     const auto text=proxyProfilesPage_?proxyProfilesPage_->importText():QString();
     const auto source=classifyImport(text);
     if (!source.value.isEmpty()) dialog->setPrefill(source.value,source.remote);

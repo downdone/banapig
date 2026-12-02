@@ -31,13 +31,15 @@ static_assert(radius.small < radius.control && radius.control < radius.menu &&
               radius.menu < radius.panel, "圆角四档必须严格递增");
 inline constexpr Typography typography{10.5,10.5,9, 14,12,20,18, 9};
 inline constexpr int brandPoints=16;
+inline constexpr int brandWordmarkWidth=318, brandWordmarkHeight=92;
+inline constexpr int brandSymbolCompact=32;
 inline constexpr int windowCornerRadius=radius.control;
 inline constexpr const char* windowEdgeLight="#d1d1cb";
 inline constexpr const char* windowEdgeDark="#54544f";
 // Banapig VI §10: brand-only accents; never used as health status colors.
 struct OverviewColors { const char* proxy; const char* tunnel; const char* cream; const char* blush; };
-inline constexpr OverviewColors overviewLight{"#b98100","#c75883","#fff7e3","#fff0f5"};
-inline constexpr OverviewColors overviewDark{"#ffd66e","#f3a9c6","#302a20","#32252c"};
+inline constexpr OverviewColors overviewLight{"#a67400","#b84f77","#fff8e6","#fcf0f0"};
+inline constexpr OverviewColors overviewDark{"#efc34a","#f2c4c3","#302b21","#302628"};
 inline constexpr const char* scheduleFill(bool dark) { return dark ? "#173b29" : "#def3e6"; }
 
 // Daymark DesignTokens colors, mapped to the existing Banapig widget roles.
@@ -51,11 +53,11 @@ inline constexpr const char* headingColorsLight[]{"#005bbb","#7346c8","#9d5700",
 inline constexpr const char* headingColorsDark[]{"#92c2ff","#c4a8ff","#ffc28b","#c5c5cd","#ff9db9"};
 // Banapig VI §9: warm neutral canvas, white content, restrained category accents.
 inline constexpr Colors light{
-    "#fafaf9","#f4f4f2","#ffffff",
+    "#f5f5f4","#fafaf9","#ffffff",
     "#282827","#62625e","#969690",
-    "#deded9","#e9e9e5","#005bbb","#e0e0dc",
-    "#006cde","#ffffff","#e5e5e0","#00489c",
-    "#ededea","#d1d1cc","#0058bb",
+    "#deded9","#e9e9e5","#005bbb","#dedfdb",
+    "#006cde","#ffffff","#e9e9e6","#00489c",
+    "#f1f1ef","#d5d6d1","#0058bb",
     "#247746","#965300","#c32c45","#808079","#f4f4f1","#24a450"};
 inline constexpr Colors dark{
     "#191919","#222222","#292929",

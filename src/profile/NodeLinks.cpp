@@ -1,3 +1,9 @@
+// CONTRACT owner=profile layer=profile
+// invariant: node-link credentials remain in bounded source-to-candidate transforms
+// forbidden: logging imported links or activating nodes while parsing
+// lifecycle: pure value conversion returns explicit failures without source mutation
+// tests: node_links_tests
+// spec: docs/architecture.md
 #include "NodeLinks.h"
 #include <QJsonArray>
 #include <QJsonDocument>

@@ -1,5 +1,5 @@
 #include "core/CoreManager.h"
-#include "storage/Storage.h"
+#include "common/AtomicFile.h"
 #include <QtTest>
 #include <QTemporaryDir>
 #include <QTcpServer>

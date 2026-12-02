@@ -15,6 +15,7 @@ public:
  static QString entryExecutable();
  static Result install(const QByteArray&,const QJsonObject&,const std::shared_ptr<std::atomic_bool>& cancelled);
  static Result confirmStart();
+ static Result collectVersions(const std::shared_ptr<std::atomic_bool>& cancelled);
  static Result scheduleRestart(const QString& dataRoot);
 };
 }

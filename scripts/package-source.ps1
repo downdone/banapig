@@ -1,12 +1,16 @@
 param(
     [string]$Ref = 'HEAD',
     [Parameter(Mandatory=$true)][string]$CoreRepository,
-    [ValidatePattern('^Banapig-[A-Za-z0-9][A-Za-z0-9._-]*$')][string]$OutputName = 'Banapig-0.1.0-source'
+    [ValidatePattern('^Banapig-[A-Za-z0-9][A-Za-z0-9._-]*$')][string]$OutputName = ''
 )
 $ErrorActionPreference='Stop'
 $projectRoot=Split-Path $PSScriptRoot -Parent
-$revision=(& git -C $projectRoot rev-parse --verify ($Ref+'^{commit}') | Out-String).Trim()
-if ($LASTEXITCODE -ne 0) { throw 'Banapig source revision is unavailable' }
+if (!$OutputName) { $version=[regex]::Match((Get-Content "$projectRoot/CMakeLists.txt" -Raw), 'project\(Banapig VERSION ([0-9]+\.[0-9]+\.[0-9]+)').Groups[1].Value; $OutputName="Banapig-$version-source" }
+Push-Location $projectRoot
+try {
+    $revision=(& python "$PSScriptRoot/ci_release_check.py" --source-ref $Ref --source-output $OutputName | Out-String).Trim()
+    if ($LASTEXITCODE -ne 0) { throw 'Source preflight rejected revision, version or working tree' }
+} finally { Pop-Location }
 $lockText=(& git -C $projectRoot show ($revision+':dependencies.lock.json') | Out-String)
 if ($LASTEXITCODE -ne 0) { throw 'Source revision has no dependency lock' }
 $core=($lockText | ConvertFrom-Json).'mihomo-release'
