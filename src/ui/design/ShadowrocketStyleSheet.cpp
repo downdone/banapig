@@ -11,7 +11,6 @@ QString templateStyleSheet() {
         QScrollArea#connectionColumnScroll, QWidget#connectionColumnRows { background: transparent; border: none; }
         QStackedWidget#nodeViews { background: transparent; border-radius: @RadiusMenu; }
         QDialog#importDialog, QDialog#profilePolicyDialog { background: @Window; }
-        QDialog#importDialog[inlineImport="true"] { background: transparent; }
         QDialog#proxyEditorDialog[embeddedTask="true"] { background: @Window; }
         QTabWidget#proxyEditorTabs::pane { background: transparent; border: none; top: 4px; }
         QListWidget#editableNodes, QListWidget#editableGroups { background: @Surface; border: @StrokeOutline solid @Border; border-radius: @RadiusMenu; outline: none; }
@@ -44,7 +43,7 @@ QString templateStyleSheet() {
         QListWidget#settingsInlineResults::item:hover { background: @Hover; }
         QListWidget#settingsInlineResults::item:selected { background: @Selection; color: @Brand; }
         QLabel[caption="true"] { font-size: @CaptionPoints; }
-        QToolButton[prototypeIcon="true"] { background: transparent; border: none; padding: @SpaceOpticalCompact; color: @Brand; }
+        QToolButton[prototypeIcon="true"] { background: transparent; border: none; padding: 0 @Space1; min-height: @IconButtonMinimum; color: @Brand; }
         QToolButton#browseGroup { color: @Ink; background: @Control; border: none; border-radius: @RadiusControl; padding: 4px 8px; text-align: left; }
         QToolButton#browseGroup:hover { background: @Hover; }
         QToolButton[prototypeIcon="true"]:hover { background: @Hover; }
@@ -122,13 +121,14 @@ QString templateStyleSheet() {
         QLabel#nodeHeadingCount { color: @Secondary; font-size: @CaptionPoints; }
         /* 行内按钮：28 内容 + 2 padding + 2 border = 32（最小命中区），恰好放进行高 36 的控件行。 */
 QPushButton#homeConnectivityTest { min-height: @MinimumTargetContent; padding: @MinimumTargetPaddingY @ControlPaddingX; }
-QPushButton, QToolButton { font-size: @BodyPoints; min-height: @ControlMinimum; padding: @SpaceOpticalText @SpaceOpticalInset; border: @StrokeOutline solid transparent; border-radius: @RadiusControl; background: @Control; }
+QPushButton, QToolButton { font-size: @BodyPoints; min-height: @ControlMinimum; padding: 0 @Space3; border: @StrokeOutline solid transparent; border-radius: @RadiusControl; background: @Control; }
+        QToolButton { min-height: @IconButtonMinimum; padding: 0 @Space2; }
         /* S2：按钮三档（规范 §5.1）。档位由 WindowParts::button 声明；这里只用 token 给
-           高度/内距/轮廓：内容 30 + 1px 描边 = 32（MinimumTarget），水平 12 = Space3。 */
-        QPushButton[buttonTier="primary"] { min-height: @ButtonMinimum; padding: 0 @Space3; }
+           高度/内距/轮廓：内容 34 + 上下描边 = 36（ControlHeight），主动作水平16。 */
+        QPushButton[buttonTier="primary"] { min-height: @ButtonMinimum; padding: 0 @Space4; }
         QPushButton[buttonTier="secondary"] { min-height: @ButtonMinimum; padding: 0 @Space3; border-color: @Track; }
         QPushButton[buttonTier="quiet"] { min-height: @ButtonMinimum; padding: 0 @Space2; }
-        QPushButton[buttonTier="quiet"][iconOnly="true"] { min-width: @ButtonMinimum; max-width: @ButtonMinimum; min-height: @ButtonMinimum; max-height: @ButtonMinimum; padding: 0; }
+        QPushButton[buttonTier="quiet"][iconOnly="true"] { min-width: @IconButtonMinimum; max-width: @IconButtonMinimum; min-height: @IconButtonMinimum; max-height: @IconButtonMinimum; padding: 0; }
         QPushButton#homeRouteRow { min-height: @HomeControlRowMinimum; padding: 0; }
         QPushButton:hover, QToolButton:hover { background: @Hover; }
         QPushButton:pressed, QToolButton:pressed { background: @Pressed; }
@@ -153,7 +153,7 @@ QPushButton, QToolButton { font-size: @BodyPoints; min-height: @ControlMinimum; 
         QPushButton[primary="true"]:pressed:enabled, QToolButton[primary="true"]:pressed:enabled, QPushButton[visualPrimary="true"]:pressed:enabled { background: @PrimaryPressed; border-color: @Focus; }
         QPushButton[primary="true"][keyboardFocus="true"]:focus:enabled, QToolButton[primary="true"][keyboardFocus="true"]:focus:enabled, QPushButton[visualPrimary="true"][keyboardFocus="true"]:focus:enabled { border-color: @Focus; }
         QPushButton:checked, QToolButton:checked { background: @Selection; color: @Ink; border-color: @Border; }
-        QLineEdit, QComboBox, QSpinBox { min-height: @ControlMinimum; padding: @SpaceOpticalText @Space2; border: @StrokeOutline solid @Border; border-radius: @RadiusControl; background: @Surface; }
+        QLineEdit, QComboBox, QSpinBox { min-height: @ControlMinimum; padding: 0 @Space2; border: @StrokeOutline solid @Border; border-radius: @RadiusControl; background: @Surface; }
         QLineEdit[keyboardFocus="true"]:focus, QComboBox[keyboardFocus="true"]:focus, QSpinBox[keyboardFocus="true"]:focus { border: @StrokeOutline solid @Focus; }
         QLineEdit QToolButton { min-width: 0; min-height: 0; padding: 0; margin: 0; border: none; background: transparent; }
         QLineEdit QToolButton:hover { background: @Hover; }
@@ -232,10 +232,10 @@ QPushButton, QToolButton { font-size: @BodyPoints; min-height: @ControlMinimum; 
         QWidget#proxyProfileImportField { background: @Surface; border: @StrokeOutline solid @Border; border-radius: @RadiusControl; }
         QWidget#proxyProfileImportField[editing="true"] { border-color: @Focus; }
         QLineEdit#proxyProfileImportInput, QLineEdit#proxyProfileImportInput[keyboardFocus="true"]:focus {
-            min-height: 24px; padding: @SpaceOpticalText 0; background: transparent; border: none;
+            min-height: @ControlInnerHeight; padding: 0; background: transparent; border: none;
         }
-        QToolButton#proxyProfileBrowse { min-height: 24px; min-width: 26px; padding: 0; }
-        QPushButton#proxyProfileQuickSubmit, QPushButton#importSubscription { min-height: 24px; padding: @SpaceOpticalText @SpaceOpticalInset; border-radius: @RadiusControl; }
+        QToolButton#proxyProfileBrowse { min-height: @IconButtonMinimum; min-width: @IconButtonMinimum; padding: 0; }
+        QPushButton#proxyProfileQuickSubmit, QPushButton#importSubscription { min-height: @ButtonMinimum; padding: 0 @Space3; border-radius: @RadiusControl; }
         QPushButton#proxyProfileQuickSubmit { min-width: 44px; }
         QPushButton#importSubscription { min-width: 37px; }
         QPushButton#importSubscription:enabled { background: @Control; border-color: transparent; }

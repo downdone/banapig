@@ -173,16 +173,18 @@ void MainWindow::presentImport(ImportDialog* dialog) {
     });
     navigate(Route{ViewIds::ProxyProfiles,kNoCategory,HomeAnchor::Control,-1,WorkspaceArea::Proxy});
     profileImport_=dialog;
+    if(proxyProfilesPage_)proxyProfilesPage_->setFeedback({});
     dialog->setProperty("guardReject",true);
     connect(dialog,&QDialog::finished,this,[this](int) {
         profileImport_=nullptr;
         if (proxyProfilesPage_) proxyProfilesPage_->focusImport();
     });
-    if (proxyProfilesPage_) proxyProfilesPage_->showInlineImport(dialog);
+    dialog->setWindowModality(Qt::WindowModal);
+    dialog->show(); dialog->raise(); dialog->activateWindow();
 }
 
 void MainWindow::openAdvancedImport() {
-    if (profileImport_) { navigate(Route{ViewIds::ProxyProfiles,kNoCategory,HomeAnchor::Control,-1,WorkspaceArea::Proxy}); profileImport_->setFocus(Qt::OtherFocusReason); return; }
+    if (profileImport_) { navigate(Route{ViewIds::ProxyProfiles,kNoCategory,HomeAnchor::Control,-1,WorkspaceArea::Proxy}); profileImport_->show();profileImport_->raise();profileImport_->activateWindow(); return; }
     auto* dialog=new ImportDialog(this);
     dialog->setWindowTitle("添加代理配置");
     const auto text=proxyProfilesPage_?proxyProfilesPage_->importText():QString();

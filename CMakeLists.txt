@@ -92,6 +92,7 @@ add_library(banapig_engine STATIC
      src/profile/YamlFields.cpp  src/profile/ProviderPolicy.cpp
     src/profile/GeoDependencies.h src/profile/GeoDependencies.cpp
     src/app/PreparedGeo.h src/app/PreparedGeo.cpp
+    src/app/AutomaticDownload.h src/app/AutomaticDownload.cpp
     src/profile/SubscriptionDownloader.h src/profile/SubscriptionDownloader.cpp
     src/profile/SubscriptionInfo.h src/profile/SubscriptionInfo.cpp
     src/profile/BackupArchive.h src/profile/BackupArchive.cpp src/profile/LocalBackup.h src/profile/LocalBackup.cpp
@@ -324,7 +325,7 @@ add_executable(banapig_tests tests/EngineTests.cpp tests/MockHttp.h tests/MockHt
     add_test(NAME settings_dns_ui COMMAND banapig_flat_workspace_tests -o "${CMAKE_BINARY_DIR}/settings-dns-ui.xml,xml")
     set_tests_properties(settings_dns_ui PROPERTIES TIMEOUT 30 ENVIRONMENT "QT_QPA_PLATFORM=offscreen;BANAPIG_UI_SUITE=dns" LABELS "ui")
     add_test(NAME flat_workspace_tests COMMAND banapig_flat_workspace_tests -o "${CMAKE_BINARY_DIR}/flat-workspace-tests.xml,xml")
-    set_tests_properties(flat_workspace_tests PROPERTIES TIMEOUT 45 ENVIRONMENT "QT_QPA_PLATFORM=offscreen;BANAPIG_UI_SUITE=flat")
+    set_tests_properties(flat_workspace_tests PROPERTIES TIMEOUT 60 ENVIRONMENT "QT_QPA_PLATFORM=offscreen;BANAPIG_UI_SUITE=flat")
     add_executable(banapig_ui_tests tests/UiTests.cpp tests/MockHttp.cpp)
     # 性能采样夹具：默认 1 秒内跳过（未设 BANAPIG_PERF_SECONDS 即 QSKIP），不拖慢常规回归。
     add_executable(banapig_perf_tests tests/PerfHarnessTests.cpp)

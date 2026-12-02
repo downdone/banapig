@@ -282,3 +282,5 @@ SettingsUpdateSection（src/ui/SettingsUpdateSection.h/.cpp）拥有根设置的
 BackupPlanEditor（src/ui/BackupPlanEditor.h/.cpp）拥有本地/WebDAV唯一计划草稿与原区提交；SettingsBackupSection只负责计划宿主及历史/导出/恢复入口。LocalBackupDialog/RemoteBackupDialog只拥有历史列表与恢复动作，不重复凭据；验收backup_tests/remote_backup_tests/flat_workspace_tests。
 
 BackupPlanValue（src/domain/BackupPlanValue.h/.cpp）拥有有效备份计划的类型化字段与现行持久格式转换，保留源字段存在性，隔离两种计划的密码槽及调度元数据；UI不再维护动态字段协议，决策与验收见ADR0079。
+
+AutomaticDownload（src/app/AutomaticDownload.h/.cpp）拥有自动下载路径的有界顺序尝试，DownloadAttempt为可替换契约，EngineTests使用故障替身验证传输切换和终止错误；不读写OS代理、不推断端口。见全路径7.6.2。

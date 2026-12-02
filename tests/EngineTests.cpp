@@ -1,3 +1,4 @@
+#include "app/AutomaticDownload.h"
 #include "ManualSubscriptionJourney.h"
 #include "app/AppController.h"
 #include "domain/Validation.h"
@@ -145,6 +146,13 @@ private slots:
     void privateAddresses_data();
     void privateAddresses();
     void downloadRedirectAndSize();
+    void interruptedSuccessfulHttpResponseIsRetryable() {
+        QTcpServer server;QVERIFY(listenIsolated(server));
+        connect(&server,&QTcpServer::newConnection,&server,[&]{auto* socket=server.nextPendingConnection();connect(socket,&QTcpSocket::readyRead,socket,[socket]{socket->readAll();socket->write("HTTP/1.1 200 OK\r\nContent-Length: 100000\r\nConnection: close\r\n\r\npartial-body");socket->disconnectFromHost();});connect(socket,&QTcpSocket::disconnected,socket,&QObject::deleteLater);});
+        SubscriptionDownloader downloader(nullptr,true);bool finished=false;Result result;QByteArray body;
+        downloader.download(QUrl(QString("http://127.0.0.1:%1/partial").arg(server.serverPort())),[&](Result value,QByteArray bytes){result=value;body=bytes;finished=true;});
+        QTRY_VERIFY_WITH_TIMEOUT(finished,5000);QVERIFY(!result.ok);QCOMPARE(result.data.value("http_status").toInt(),200);QCOMPARE(result.data.value("code").toString(),QString("DOWNLOAD_FAILED"));QVERIFY(result.data.value("received_bytes").toInt()>0);QVERIFY(body.isEmpty());
+    }
     void downloadPolicyRouteAndProtection();
     void startupRouteRoundTripsAndLegacyFallsBack();
     void stateCarriesTheLinkProjection();
@@ -650,6 +658,9 @@ void EngineTests::downloadRedirectAndSize() {
     SubscriptionDownloader downloader(nullptr, true); bool complete = false; Result result; QByteArray bytes;
     downloader.download(QUrl(QString("http://127.0.0.1:%1/start").arg(server.serverPort())), [&](Result r, QByteArray b) { result = r; bytes = b; complete = true; });
     QTRY_VERIFY(complete); QVERIFY2(result.ok, qUtf8Printable(result.error)); QCOMPARE(bytes, QByteArray("mode: rule\n")); QCOMPARE(server.requests.size(), 2);
+    complete=false;server.requests.clear();
+    downloader.download(QUrl(QString("http://127.0.0.1:%1/start").arg(server.serverPort())),[&](Result r,QByteArray b){result=r;bytes=b;complete=true;},{},0,128*1024*1024);
+    QTRY_VERIFY(complete);QVERIFY(result.ok);QCOMPARE(server.requests.size(),2);QVERIFY(server.requests.last().contains("Accept: application/octet-stream,*/*"));
     SubscriptionDownloader strict; complete = false;
     strict.download(QUrl(QString("http://127.0.0.1:%1/start").arg(server.serverPort())), [&](Result r, QByteArray) { result = r; complete = true; });
     QTRY_VERIFY(complete); QVERIFY(!result.ok); QCOMPARE(server.requests.size(), 2);
@@ -669,12 +680,32 @@ void EngineTests::downloadPolicyRouteAndProtection() {
     Profile profile; profile.download = policy; QCOMPARE(Profile::fromJson(profile.toJson()).download.toJson(), policy.toJson());
     QVERIFY(Profile::fromJson(QJsonObject{}).download.valid());
     // 系统代理/自定义代理端口：校验与持久化
+    policy.route = "auto"; QVERIFY(policy.valid()); QCOMPARE(DownloadPolicy::fromJson(policy.toJson()).route,QString("auto"));
+    QCOMPARE(DownloadPolicy::fromJson({}).route,QString("direct"));
     policy.route = "system"; QVERIFY(policy.valid());
     policy.route = "custom"; policy.proxyHost = "127.0.0.1"; policy.proxyPort = 7897; QVERIFY(policy.valid());
     QCOMPARE(DownloadPolicy::fromJson(policy.toJson()).toJson(), policy.toJson());
     auto broken = policy; broken.proxyPort = 0; QVERIFY(!broken.valid());
     broken = policy; broken.proxyHost = "not-an-ip"; QVERIFY(!broken.valid());
     auto invalid = policy; invalid.userAgent = "agent\r\nAuthorization: hidden"; QVERIFY(!invalid.valid()); invalid = policy; invalid.timeoutSeconds = 121; QVERIFY(!invalid.valid()); invalid = policy; invalid.route = "bogus"; QVERIFY(!invalid.valid());
+    {
+        QObject owner;DownloadPolicy automatic;automatic.route="auto";QStringList attempts;bool completed=false;
+        automaticDownload(&owner,automatic,true,[&](const DownloadPolicy& chosen,auto done) {
+            attempts.append(chosen.route);done({false,"timeout",{{"code","DOWNLOAD_FAILED"},{"download_route",chosen.route=="auto"?"system":chosen.route}}},{});
+        },[&](Result result,QByteArray){QVERIFY(!result.ok);completed=true;});
+        QVERIFY(completed);QCOMPARE(attempts,QStringList({"core","auto","direct"}));
+        attempts.clear();completed=false;
+        automaticDownload(&owner,automatic,true,[&](const DownloadPolicy& chosen,auto done){attempts.append(chosen.route);if(chosen.route=="core")done({false,"identity changed",{{"route_unavailable",true}}},{});else done({},"ready");},[&](Result result,QByteArray body){QVERIFY(result.ok);QCOMPARE(body,QByteArray("ready"));completed=true;});
+        QVERIFY(completed);QCOMPARE(attempts,QStringList({"core","auto"}));
+        attempts.clear();completed=false;
+        automaticDownload(&owner,automatic,false,[&](const DownloadPolicy& chosen,auto done){attempts.append(chosen.route);done({false,"interrupted",{{"code","DOWNLOAD_FAILED"},{"download_route",chosen.route=="auto"?"system":"direct"},{"received_bytes",100}}},{});},[&](Result result,QByteArray){QVERIFY(!result.ok);completed=true;});
+        QVERIFY(completed);QCOMPARE(attempts,QStringList({"auto","auto","direct"}));
+        for(const auto& code:QStringList{"TLS_REJECTED","AUTH_FAILED","CANCELLED","VERSION_CONFLICT"}) {
+            attempts.clear();completed=false;automaticDownload(&owner,automatic,false,[&](const DownloadPolicy& chosen,auto done){attempts.append(chosen.route);done({false,"terminal",{{"code",code}}},{});},[&](Result result,QByteArray){QVERIFY(!result.ok);completed=true;});
+            QVERIFY(completed);QCOMPARE(attempts.size(),1);
+        }
+        attempts.clear();automaticDownload(&owner,automatic,false,[&](const DownloadPolicy& chosen,auto done){attempts.append(chosen.route);done({false,"timeout",{{"code","DOWNLOAD_FAILED"},{"download_route","direct"}}},{});},[](Result,QByteArray){});QCOMPARE(attempts.size(),1);
+    }
     MockHttp target, proxy; QVERIFY(listenIsolated(target)); QVERIFY(listenIsolated(proxy));
     target.handler = [](const QByteArray&) { return HttpResponse{200, "direct"}; }; proxy.handler = [](const QByteArray& request) { if (request.startsWith("CONNECT ")) { HttpResponse response; response.tunnel=true; return response; } return HttpResponse{200, "proxied"}; };
     SubscriptionDownloader downloader(nullptr, true); const auto url = QUrl(QString("http://127.0.0.1:%1/profile").arg(target.serverPort()));

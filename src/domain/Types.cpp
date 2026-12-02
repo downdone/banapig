@@ -18,7 +18,7 @@
 
 namespace banapig {
 bool DownloadPolicy::valid() const {
-    if (!QStringList{"direct", "core", "system", "custom"}.contains(route) || timeoutSeconds < 5 || timeoutSeconds > 120 || userAgent.size() > 256) return false;
+    if (!QStringList{"auto", "direct", "core", "system", "custom"}.contains(route) || timeoutSeconds < 5 || timeoutSeconds > 120 || userAgent.size() > 256) return false;
     for (const auto ch : userAgent) if (ch.unicode() < 32 || ch.unicode() > 126) return false;
     if (route == "custom") {
         QHostAddress address;

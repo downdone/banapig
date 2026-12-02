@@ -4345,3 +4345,33 @@ M14修复复验结算：m14-closure-build-fixed.log完整构建通过；m14-clos
 | Banapig-0.1.3-windows-x64-update.zip | `98426382bb8c633773e66d74012a2dbfceac2f7e10b3939e31c471c1b1949ae0` |
 
 真实订阅成功的受控Controller→核心→HTTP204→停止→退出记录沿用B02（首次失败同样保留），OS写入尝试0、宿主完整代理快照不变；本次共享UI关闭修复不改变该引擎流程。WG真实连接未执行，原配置未更改。构建仍有既有编译告警；不声明零告警、解锁/带宽、干净机器、Win10、72小时、签名或正式发行资格。源码归档complete_distribution_sources=false仍要求第三方对应源码与分发notice的正式发布复核；当前仅交付未资格化的本地软件候选，未推送/发布远端。
+
+
+## 2026-12-02：单行导入、高级弹窗与按钮比例整改
+
+用户截图重新打开默认导入缺口；此前自定义7897路径通过不等于默认入口通过。已先记录7.6.2用户确认设计：移除主页面大嵌入表单/下载设置，高级独立弹窗，自动链路及全局按钮比例。首轮engine/Geo等专项通过；工具条旧ID样式导致按钮32/input30，页面矩阵发现节点工具按钮超出36行高，保留实际几何失败并修正专用规则及紧凑工具按钮规格，不删几何断言。import-auto-real.xml首次自动路径失败72.78秒，Geo阻断，网络日志有HTTP/2连接关闭/协议错误；清理证明代理完整快照未变、OS写入0、核心停止。传输调整为HTTP/1.1后待复验，首次失败不得覆写。自动化通用按钮、图标按钮和导航分别统一36/32/44 DIP，主按钮不放大字号。
+
+默认自动下载第二次仍失败，第三次90秒逐路记录确认：订阅经system成功120850字节，Geo经system超时，随后direct失败；宿主代理未变、OS写入0。独立Qt和curl的完整Geo读取可达，受控下载器20秒反例仍失败。将大体积二进制请求的Accept从YAML改为octet-stream，并把手动重定向安排在旧reply结束后的事件轮次，保留原代次取消检查；geo-transport-fix.xml通过，system路径完整取得4354462字节，12.56秒。该结果仅为公共Geo传输，完整真实订阅尚待最终重跑。HTTP/1.1单独调整并未解决前一失败，不能据此宣称根因已证实。
+
+进一步真实记录发现Geo已收到4007296字节但中断；加入部分传输有界重试后，又记录到HTTP200＋TimeoutError＋507904字节，却未触发重试。根因为原下载器仅在无HTTP状态时把连接错误归为DOWNLOAD_FAILED，误把已有200头的未完成响应当作终止内容失败。新增“200声明长度但提前断开”的真实TCP反例，修复为0/2xx下的临时传输错误仍可重试，HTTP401/403/404与TLS等拒绝保持终止；Geo提示不再把HTTP200当作错误原因。所有未完成内容仍只留内存，不形成候选Geo文件。
+
+设置平铺整组在原45秒预算两次超时，均到最后方法，原XML保留；脱离构建并发的60秒有界执行flat-isolated-duration.xml完整通过45.576秒，未发现断言失败。将该组合预算调整为60秒，保留全部方法/断言，仍须最终CTest通过。
+
+
+### 本轮最终验收与交付
+
+实现：ProxyProfilesPage仅保留单行输入/文件、导入、高级；不再有showInlineImport或其样式。ImportDialog由MainWindow拥有并以WindowModal独立打开，默认560×440，失败只在窗口内就近反馈，保留字段；成功关闭定位卡片，不自动激活。唯一DownloadPolicyEditor呈现自动/显式策略，条件字段就地显示，UA/超时使用共享SettingsDisclosure；无常驻下载表单。共享样式修复min-height、padding、border叠加和旧ID覆盖；输入/普通按钮36、图标32、导航44 DIP，节点工具容器不裁切大字。实际截图与几何一起验收，不能仅据QSS推导尺寸。
+
+网络：新导入显式使用auto/90秒；旧保存的direct及其他显式策略不变。AutomaticDownload最多三次顺序尝试，已有部分数据的临时中断可原路重试一次，总次数仍不增加；核心身份未确认时跳过，所有实际请求仍走既有下载器的公网/重定向/TLS/字节预算。HTTP401/403/404、证书、内容与取消仍终止。每请求无数据等待最多30秒，显示的总超时不变；失败内容不形成Geo文件。200响应中断反例及三次上限/终止错误/二进制Accept/重定向和来源秘密保护的partial-recovery-targeted.xml全部通过（5.460秒）。未放宽安全或持久化边界，没有写系统代理、扫描端口或猜测7897。
+
+真实输入最终证据import-auto-verified.xml/report.json：61.542秒通过，自动实际选择system，订阅120850字节、geosite 4354462字节、GeoIP依赖8505514字节完整下载，候选校验→激活→核心就绪→经独立端口HTTP204→停止→退出均通过；host_proxy_unchanged=true，os_write_attempts=0，core_stopped/exit_ready=true。先前所有失败记录均保留，没有通过复用用户现有Geo文件让冷启动验证变绿。受保护输入文件已精确删除，临时配置目录由测试析构清理；原始WG文件和现有服务未动。此证据是一次真实软件流程，不代表网络长期稳定或解锁资格。
+
+最终完整构建import-final-build.log通过；清理3个退役嵌入include/forward声明后，import-preview-build.log仅重建受影响生产目标通过。import-final-tests.log选择12组：engine、geo_dependency、flat_workspace、subscription_cards、node_links、appearance、architecture_boundaries、ui_tokens、QSS、ui_component_spec、contract_headers、DPI。首轮11组通过、外观整组触及100秒上限；首轮284.85秒，失败XML与failures-20261202-103053保留。自动复测appearance完整通过95.74秒，明确FLAKY，不称首轮全绿，也未提高该组100秒预算。设置整组在有据调整的60秒预算下通过54.35秒。未重跑无关的128项默认全集；按Codex流程复用前轮不变范围并定向覆盖本次网络和全局UI影响。
+
+原生import-final-native.xml四个方法全部通过（16.236秒）：单行空态/明暗120%窄窗、快捷导入与高级独立窗口、输入/秘密显示校验、失败后草稿与重试。import-final-native/quick-import-light.png、quick-import-dark.png、advanced-import.png已人工逐一查看；新增源/名称实际几何断言，确保不是首帧空壳截图。整套appearance检查也覆盖填充页面、弹层、VI与大字布局。不能从这些截图推导所有系统拖动/跨屏资格。
+
+结构结算：449文件/37068行→451文件/37113行（新增独立自动下载编排、删除旧内嵌），合法边389→390；原债务上限不变，层违规0、Controller公开123/私有66、动态声明438/出现474等保持原约束。180个CONTRACT通过；UI token、组件规范、QSS/选择器、功能映射、资源预算、无障碍名称、测试接线、文档链接/隐私/15项事实检查均通过。编译仍有既有告警，未声明零告警。
+
+本次交付为便携预览，不重新发布已有0.1.3身份的安装/更新负载。dist/Banapig-0.1.3-import-preview.zip SHA256为71e33dbdc21813709c5f18f18f3f66f9a363ee8c14d7a0d0b24ca3ece480006b，主程序a2e06c69ed3a6dc71835a2b3881204fa205101d4635be5b111762a0ad38c5f0f。import-preview-verification.json确认39项负载与构建/锁定核心/ZIP一致；import-preview-icon.json确认8档图标；最终import-delivery-smoke在最小PATH运行包内程序，schannel TLS/托盘基础图标通过，19登记单元落到12实际目的地，设置搜索/返回齐全。release_qualified=false；无远端推送、安装覆盖或WG真实接管。
+
+最后只为新AutomaticDownload构造器补明确花括号，消除本轮新增的误导缩进告警；逻辑不变。import-delivery-build.log生产重建、import-delivery-package.log重新打包、同源身份/8档图标及import-delivery-smoke实际入口再次通过，以上摘要已更新为该最终包。未重跑不变的功能/网络验收，仍保留整套外观矩阵的首轮超时记录。

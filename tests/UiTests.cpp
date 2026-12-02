@@ -807,6 +807,9 @@ private slots:
         QCOMPARE(setup->text(),QString("导入配置"));
         setup->click(); QTRY_VERIFY(input->isVisible());
         QVERIFY(!window.findChild<ImportDialog*>());
+        QVERIFY(!window.findChild<QWidget*>("quickImportDownload"));
+        QCOMPARE(submit->height(),input->parentWidget()->height());
+        QVERIFY(submit->height()<=design::ShadowrocketStyle::navigationRowHeight);
         QVERIFY(!submit->isEnabled());
 
         QSignalSpy imported(&controller,&AppController::operationFinished);
@@ -823,7 +826,8 @@ private slots:
         QCOMPARE(input->echoMode(),QLineEdit::Normal);
         add->click();
         QPointer<ImportDialog> dialog=window.findChild<ImportDialog*>();
-        QTRY_VERIFY(dialog && dialog->isVisible() && !dialog->isWindow());
+        QTRY_VERIFY(dialog && dialog->isVisible() && dialog->isWindow());
+        QCOMPARE(dialog->windowModality(),Qt::WindowModal);
         QVERIFY(!dialog->isUrl());
         QCOMPARE(dialog->source(),source);
         dialog->reject();
@@ -4134,7 +4138,7 @@ private slots:
         banapig::test::requireChild<QPushButton>(&window,"taskBack")->click();
         auto* add = window.findChild<QPushButton*>("importSubscription"); QVERIFY(add); add->click();
         auto* dialog = window.findChild<ImportDialog*>(); QTRY_VERIFY(dialog && dialog->isVisible());
-        QVERIFY(!dialog->isWindow());
+        QVERIFY(dialog->isWindow());
         dialog->setSourceTab(false); QVERIFY(!dialog->isUrl());
         dialog->reject(); QTRY_VERIFY(!window.findChild<ImportDialog*>());
         QSignalSpy exited(&controller, &AppController::exitReady); controller.requestExit(); QTRY_COMPARE(exited.count(), 1);
@@ -4697,8 +4701,8 @@ private slots:
         auto* submit=quick->findChild<QPushButton*>("proxyProfileQuickSubmit");
         auto* entry=quick->findChild<QWidget*>("proxyProfileImportField");
         QVERIFY(browse&&submit&&entry);
-        QCOMPARE(add->text(),QString("高级"));
-        QVERIFY(!add->icon().isNull());
+        QCOMPARE(add->text(),QString("高级…"));
+        QVERIFY(add->icon().isNull());
         QCOMPARE(input->parentWidget(),entry);
         QCOMPARE(browse->parentWidget(),entry);
         QVERIFY(!browse->accessibleName().isEmpty());
@@ -4729,8 +4733,13 @@ private slots:
         UiTheme::setPreferences(controller.settings().appearance,controller.settings().textScale);
         add->click();
         QPointer<ImportDialog> dialog=window.findChild<ImportDialog*>();
-        QTRY_VERIFY(dialog&&!dialog->isWindow()&&dialog->isVisible());
+        QTRY_VERIFY(dialog&&dialog->isWindow()&&dialog->isVisible());
         QVERIFY(dialog->findChild<QLineEdit*>("subscriptionName")->isVisible());
+        auto* sourceField=banapig::test::requireChild<QLineEdit>(dialog,"subscriptionUrl");
+        auto* nameField=banapig::test::requireChild<QLineEdit>(dialog,"subscriptionName");
+        QTRY_VERIFY(nameField->mapTo(dialog,QPoint()).y()>sourceField->mapTo(dialog,sourceField->rect().bottomLeft()).y());
+        auto* importViewport=banapig::test::requireChild<QScrollArea>(dialog,"importScroll")->viewport();
+        QTRY_VERIFY(importViewport->rect().contains(nameField->mapTo(importViewport,nameField->rect().bottomRight())));
         if (!shots.isEmpty()) QVERIFY(dialog->grab().save(shots+"/advanced-import.png"));
         dialog->reject();
         QTRY_VERIFY(dialog.isNull());
@@ -5854,7 +5863,7 @@ private slots:
         QPointer<ImportDialog> importDialog=window.findChild<ImportDialog*>();
         QTRY_VERIFY(importDialog&&importDialog->isVisible());
         QVERIFY(!importDialog->findChild<QToolButton*>("importTypeWireGuard"));
-        QVERIFY(!importDialog->isWindow());
+        QVERIFY(importDialog->isWindow());
         importDialog->reject(); QTRY_VERIFY(importDialog.isNull());
         // 拖放订阅 URL：落代理配置页并预填输入框，不直接发命令。
         {

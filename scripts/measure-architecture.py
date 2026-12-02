@@ -35,8 +35,8 @@ LARGE_FILE_LINES = 600
 # 普通规模结算为成熟度整改工作树（2026-12-02）；冻结提交身份由验证报告绑定。
 # 债务上限保留原值；规模变化及前后输出见M13验证记录。
 BASELINE: dict[str, int] = {
-    "source_files": 449,
-    "source_lines": 37068,
+    "source_files": 451,
+    "source_lines": 37113,
     "controller_header_lines": 506,
     "controller_public_prototypes": 123,
     "controller_public_inline": 4,
@@ -48,7 +48,7 @@ BASELINE: dict[str, int] = {
     "qjsonobject_rows": 438,
     "qjsonobject_files": 143,
     "qjsonobject_occurrences": 474,
-    "cross_module_edges": 389,
+    "cross_module_edges": 390,
     "layer_violations": 0,
     "controller_header_dependents": 54,
     "ctest_cases": 129,

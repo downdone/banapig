@@ -172,7 +172,7 @@ void MainWindow::applyPageFeedback(int page, const QString& text, const QString&
         break;
     case 1:
         // 统一走配置页 setFeedback，避免直接改 hint 导致旧语义色滞留。
-        if (proxyProfilesPage_) proxyProfilesPage_->setFeedback(text, shownTone, details);
+        if (proxyProfilesPage_) proxyProfilesPage_->setFeedback(profileImport_?QString():text, shownTone, details);
         break;
     case 4:
         // 连接页的结论行由 ProxyConnectionsPage 持有，这里只借它多带一句操作结论及其 tone；

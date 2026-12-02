@@ -1,5 +1,6 @@
 // Explicit opt-in network acceptance. No input path means no network activity.
 #include "ManualSubscriptionJourney.h"
+#include "profile/SubscriptionDownloader.h"
 #include "app/AppController.h"
 #include "profile/ProfileStore.h"
 #include "profile/WebDavClient.h"
@@ -14,6 +15,16 @@
 #include <QScopeGuard>
 using namespace banapig;
 namespace {
+class JourneyDownloader final:public SubscriptionDownloader {
+public:
+    QJsonArray attempts;
+    void download(const QUrl& url,std::function<void(Result,QByteArray)> done,const DownloadPolicy& policy,int port,qint64 maximum,bool inspect)override {
+        SubscriptionDownloader::download(url,[this,done=std::move(done)](Result result,QByteArray bytes)mutable{
+            attempts.append(QJsonObject{{"route",result.data.value("download_route")},{"ok",result.ok},{"bytes",bytes.size()},{"received",result.data.value("received_bytes")},{"transport",result.data.value("transport_error")},{"http",result.data.value("http_status")}});
+            done(result,std::move(bytes));
+        },policy,port,maximum,inspect);
+    }
+};
 class JourneyPlatform final:public PlatformServices {
     std::shared_ptr<PlatformServices> real_=createPlatformServices();
 public:
@@ -48,13 +59,15 @@ void runManualSubscriptionJourney() {
     Settings settings;settings.corePath=QString(BANAPIG_SOURCE_DIR)+"/cores/mihomo.exe";settings.mixedPort=port;
     settings.startCore=false;settings.desiredProxy=false;settings.restoreProxy=false;settings.tunEnabled=false;settings.autoStart=false;
     QVERIFY(store.save(settings,{}).ok);
-    AppController controller(root.path(),true,nullptr,platform);controller.suppressAutomaticStartup();
+    auto downloader=std::make_unique<JourneyDownloader>();auto* transport=downloader.get();
+    AppController controller(root.path(),true,nullptr,platform,WebsiteTests::defaults(),{},{},{},std::move(downloader));controller.suppressAutomaticStartup();
     QSignalSpy exited(&controller,&AppController::exitReady);
     QJsonObject report{{"imported",false},{"activated",false},{"ready",false},{"http_responded",false},{"stopped",false}};
     QObject::connect(&controller,&AppController::operationClassified,&controller,[&](ErrorCategory,const QString& code){report["failure_code"]=code;});
     const auto cleanup=qScopeGuard([&]{
+        report["downloads"]=transport->attempts;
         const auto error=controller.state().lastError;QJsonArray tags;
-        for(const auto& tag:QStringList{"Geo","超时","HTTP","证书","无响应","校验","Provider","订阅","规则","DNS","拒绝"})if(error.contains(tag,Qt::CaseInsensitive))tags.append(tag);report["error_tags"]=tags;
+        for(const auto& tag:QStringList{"Geo","直连","系统代理","自定义代理","网络请求失败","TLS","超时","HTTP","证书","无响应","校验","Provider","订阅","规则","DNS","拒绝"})if(error.contains(tag,Qt::CaseInsensitive))tags.append(tag);report["error_tags"]=tags;
         if(!controller.state().exiting)controller.requestExit();
         QElapsedTimer clock;clock.start();while(exited.isEmpty()&&clock.elapsed()<15000)QTest::qWait(25);
         const auto after=platform->readProxy();report["host_proxy_unchanged"]=after.ok&&after.data==before.data;
@@ -65,7 +78,7 @@ void runManualSubscriptionJourney() {
     });
     QSignalSpy initialized(&controller,&AppController::initialized);controller.initialize(false);QTRY_COMPARE_WITH_TIMEOUT(initialized.size(),1,10000);
     QVERIFY(!controller.state().busy);QVERIFY(controller.profiles().isEmpty());
-    DownloadPolicy policy;policy.route="custom";policy.proxyHost="127.0.0.1";policy.proxyPort=7897;policy.timeoutSeconds=90;
+    DownloadPolicy policy;policy.route=qEnvironmentVariable("BANAPIG_JOURNEY_ROUTE","custom");policy.proxyHost="127.0.0.1";policy.proxyPort=7897;policy.timeoutSeconds=90;
     QSignalSpy finished(&controller,&AppController::operationFinished);
     controller.importUrl("Controlled acceptance",url,policy);QTRY_VERIFY_WITH_TIMEOUT(!controller.state().busy,240000);
     QVERIFY(!finished.isEmpty()&&finished.last().at(0).toBool());QCOMPARE(controller.profiles().size(),1);report["imported"]=true;

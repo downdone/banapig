@@ -49,9 +49,9 @@ private:
 };
 }
 ImportDialog::ImportDialog(QWidget* parent) : TaskDialog(parent) {
-    setWindowTitle("添加代理配置 · Banapig"); setObjectName("importDialog"); resize(520, 460); setMinimumSize(420,340);setMaximumWidth(UiTheme::TaskFormMaxWidth);TaskScrolling::declareEditorOwnsScrolling(this);
+    setWindowTitle("添加代理配置 · Banapig"); setObjectName("importDialog"); resize(560, 440); setMinimumSize(420,340);setMaximumWidth(UiTheme::TaskFormMaxWidth);TaskScrolling::declareEditorOwnsScrolling(this);
     auto* outer = new QVBoxLayout(this); WindowParts::dialogInsets(outer);  outer->setSpacing(UiTheme::InlineGap2);
-    auto* scroll=new QScrollArea; scroll->setObjectName("importScroll"); scroll->setSizeAdjustPolicy(QAbstractScrollArea::AdjustToContents); scroll->setWidgetResizable(true); scroll->setFrameShape(QFrame::NoFrame); auto* body=new QWidget; body->setObjectName("importBody"); auto* bodyLayout=new QVBoxLayout(body);bodyLayout->setContentsMargins(0,0,0,0);bodyLayout->setSpacing(UiTheme::PanelGap);
+    auto* scroll=new QScrollArea; scroll->setObjectName("importScroll"); scroll->setSizeAdjustPolicy(QAbstractScrollArea::AdjustToContents); scroll->setWidgetResizable(true); scroll->setFrameShape(QFrame::NoFrame); auto* body=new QWidget; body->setObjectName("importBody"); auto* bodyLayout=new QVBoxLayout(body);bodyLayout->setSizeConstraint(QLayout::SetMinimumSize);bodyLayout->setContentsMargins(0,0,0,0);bodyLayout->setSpacing(UiTheme::PanelGap);
     auto* section=new TaskSection;bodyLayout->addWidget(section);auto* layout=section->body(); scroll->setWidget(body); outer->addWidget(scroll,1);
     tabs_ = new ImportSourceTabs; tabs_->setObjectName("importTabs");
     auto* urlPage = new QWidget; urlPage->setObjectName("importSource"); urlPage->setAttribute(Qt::WA_StyledBackground, true); auto* urlForm = new QVBoxLayout(urlPage);urlForm->setContentsMargins(0,UiTheme::Spacing3,0,0);urlForm->setSpacing(UiTheme::Spacing2);
@@ -65,15 +65,15 @@ ImportDialog::ImportDialog(QWidget* parent) : TaskDialog(parent) {
     connect(browse, &QPushButton::clicked, this, [this] { const auto path = QFileDialog::getOpenFileName(this, "选择配置", {}, "代理配置 (*.yaml *.yml)"); if (!path.isEmpty()) file_->setText(path); });
     urlForm->addStretch(1); fileLayout->addStretch(1); tabs_->addTab(urlPage, "订阅链接"); tabs_->addTab(filePage, "配置文件"); links_=new NodeLinksEditor(nullptr); tabs_->addTab(links_,"节点链接");
     static_cast<ImportSourceTabs*>(tabs_)->fitCurrent(); layout->addWidget(tabs_,0,Qt::AlignTop);
-    auto* form = new QVBoxLayout;form->setSpacing(UiTheme::Spacing2);form->addWidget(new QLabel("名称（可选）")); name_ = new QLineEdit; name_->setObjectName("subscriptionName"); name_->setMaxLength(120); name_->setPlaceholderText("可选，留空使用默认名称"); form->addWidget(name_); layout->addLayout(form);
-    auto* advanced = WindowParts::button("下载设置",WindowParts::ButtonTier::Quiet); advanced->setObjectName("importAdvanced"); advanced->setCheckable(true); advanced->setAutoDefault(false); layout->addWidget(advanced, 0, Qt::AlignLeft);
-    download_ = new DownloadPolicyEditor; download_->hide(); layout->addWidget(download_); connect(advanced, &QPushButton::toggled, download_, &QWidget::setVisible);
-    connect(tabs_, &QTabWidget::currentChanged, this, [this, advanced](int index) { advanced->setVisible(index == 0); download_->setVisible(index == 0 && advanced->isChecked()); });
+    auto* form = new QVBoxLayout;form->setSpacing(UiTheme::Spacing2);form->addWidget(new QLabel("名称")); name_ = new QLineEdit; name_->setObjectName("subscriptionName"); name_->setMaxLength(120); name_->setPlaceholderText("自动命名"); form->addWidget(name_); layout->addLayout(form);
+    DownloadPolicy initialDownload;initialDownload.route="auto";initialDownload.timeoutSeconds=90;
+    download_ = new DownloadPolicyEditor(initialDownload); layout->addWidget(download_);
+    connect(tabs_, &QTabWidget::currentChanged, this, [this](int index) { download_->setVisible(index==0); });
     connect(download_->userAgentEditor(), &QLineEdit::textChanged, this, &ImportDialog::inputChanged);
     hint_ = new ElidedLabel; hint_->setObjectName("importHint"); hint_->setSizePolicy(QSizePolicy::Ignored,QSizePolicy::Preferred); hint_->setMinimumHeight(hint_->fontMetrics().height()+6); outer->addWidget(hint_);
     bodyLayout->addStretch(1);
     auto* buttons = new QDialogButtonBox(QDialogButtonBox::Cancel); buttons->button(QDialogButtonBox::Cancel)->setText("取消");
-    import_ = buttons->addButton("导入并校验", QDialogButtonBox::AcceptRole); import_->setObjectName("importSubmit"); import_->setProperty("primary", true); import_->setDefault(true); outer->addWidget(buttons);
+    import_ = buttons->addButton("导入", QDialogButtonBox::AcceptRole); import_->setObjectName("importSubmit"); import_->setProperty("primary", true); import_->setDefault(true); outer->addWidget(buttons);
     connect(buttons, &QDialogButtonBox::accepted, this, &QDialog::accept); connect(buttons, &QDialogButtonBox::rejected, this, &QDialog::reject);
     connect(tabs_, &QTabWidget::currentChanged, this, &ImportDialog::inputChanged);
     connect(links_,&NodeLinksEditor::changed,this,&ImportDialog::inputChanged);

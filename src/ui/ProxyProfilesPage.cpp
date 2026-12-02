@@ -5,7 +5,6 @@
 // tests: subscription_cards_ui, profile_navigation_ui
 // spec: docs/architecture.md
 #include "ProxyProfilesPage.h"
-#include "TaskEmbedding.h"
 
 #include "ElidedLabel.h"
 #include "ImportSource.h"
@@ -16,7 +15,6 @@
 #include "WindowUiFactories.h"
 #include "app/AppController.h"
 #include <QDir>
-#include <QDialog>
 #include <QFileDialog>
 #include <QFileInfo>
 #include <QHBoxLayout>
@@ -107,13 +105,10 @@ ProxyProfilesPage::ProxyProfilesPage(AppController* controller, QWidget* parent)
     submit_->setAccessibleName(QStringLiteral("导入订阅或 YAML"));
     quickRow->addWidget(submit_);
     // 来源和下载选项在本页展开；隧道配置由其自己的工作区拥有。
-    advanced_ = WindowParts::button(QStringLiteral("高级"));
+    advanced_ = WindowParts::button(QStringLiteral("高级…"),WindowParts::ButtonTier::Quiet);
     advanced_->setObjectName("importSubscription");
     advanced_->setAccessibleName(QStringLiteral("高级新增配置"));
-    advanced_->setAccessibleDescription(QStringLiteral("在当前导入区域展开订阅、YAML 或节点链接选项"));
-    advanced_->setLayoutDirection(Qt::RightToLeft);
-    advanced_->setIconSize(QSize(design::ShadowrocketStyle::icons.small,design::ShadowrocketStyle::icons.small));
-    advanced_->setIcon(UiIcons::icon(UiIcons::Glyph::ChevronDown,UiTheme::Secondary));
+    advanced_->setAccessibleDescription(QStringLiteral("打开高级导入窗口，设置来源、名称和下载方式"));
     quickRow->addWidget(advanced_);
     layout->addWidget(quick);
 
@@ -297,29 +292,6 @@ void ProxyProfilesPage::setFeedback(const QString& text, const QString& tone, co
     hint_->setVisible(!text.isEmpty());
 }
 
-void ProxyProfilesPage::showInlineImport(QDialog* editor) {
-    if (!editor) return;
-    auto* quick=findChild<QWidget*>("proxyProfileQuickImport");
-    embedTaskEditor(editor,this);
-    editor->setMaximumWidth(QWIDGETSIZE_MAX);
-    editor->setSizePolicy(QSizePolicy::Preferred,QSizePolicy::Preferred);
-    if (editor->layout()) {
-        editor->layout()->setContentsMargins(0,0,0,0);
-    }
-    static_cast<QVBoxLayout*>(layout())->insertWidget(1,editor);
-    if (quick) quick->hide();
-    cards_->setMinimumHeight(qMax(UiTheme::MinimumTarget,cards_->view()->sizeHintForRow(0))+UiTheme::Spacing3);
-    connect(editor,&QDialog::finished,this,[this,editor,quick] {
-        editor->hide();
-        layout()->removeWidget(editor);
-        cards_->setMinimumHeight(0);
-        if (quick) quick->show();
-        focusImport();
-    });
-    editor->show();
-    editor->setFocus(Qt::OtherFocusReason);
-}
-
 void ProxyProfilesPage::focusImport() {
     importInput_->setFocus(Qt::ShortcutFocusReason);
 }
@@ -355,18 +327,20 @@ void ProxyProfilesPage::submitImport() {
     if (importPending_ || state.busy || state.readOnly || state.exiting) return;
     const auto text=importInput_->text().trimmed();
     if (text.isEmpty()) return;
+    const bool nodes=isNodeImport(text);
     const auto source=classifyImport(text);
     // 代理页只收订阅 URL 与 YAML：`.conf` 等其它本地文件即使粘进输入框也不导入。
     const auto suffix=source.remote?QString():QFileInfo(source.value).suffix().toLower();
     const bool yaml=!source.remote&&(suffix==QStringLiteral("yaml")||suffix==QStringLiteral("yml"));
-    if (source.value.isEmpty() || (!source.remote&&!yaml)) {
+    if (!nodes&&(source.value.isEmpty() || (!source.remote&&!yaml))) {
         setFeedback(QStringLiteral("代理配置只支持订阅 URL 或 YAML 文件"),QStringLiteral("error"));
         return;
     }
     importPending_=true;
     setFeedback(QStringLiteral("正在导入代理配置…"));
     syncAvailability();
-    if (source.remote) controller_->importUrl({},QUrl(source.value));
+    if(nodes)controller_->importNodeLinks({},text);
+    else if (source.remote) { DownloadPolicy policy;policy.route="auto";policy.timeoutSeconds=90;controller_->importUrl({},QUrl(source.value),policy); }
     else controller_->importFile({},source.value);
 }
 

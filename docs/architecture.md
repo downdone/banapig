@@ -258,3 +258,5 @@ ConnectionSearchPopup 复用 PopupShell 的开合/焦点与几何，提供既有
 原生 distribution 静态库拥有完整负载验证、原子安装状态、进程监督及卸载清理，Qt 客户端仅通过 platform/Distribution 契约调用。AppUpdateSource 保持单一 GitHub 来源，ManagedAppUpdate/UpdateArchive 在 worker 完成认证、受限提取和不可变发布；Controller 串行拥有取消、候选与正常退出。根入口和版本 GUI 分开，详细协议唯一 owner 为 [安装更新设计](design/managed-installation-update.md)。旧用户数据和服务部署协议保持兼容。
 
 备份计划值边界归domain/BackupPlanValue：字段与源字段存在性在现行JSON命令边界转换，Controller的期望快照比较、profile验证和加密持久化不变，见[ADR0079](adr/0079-typed-backup-plan-values.md)。
+
+自动导入下载由app/AutomaticDownload串行选择经AppController验证身份的应用核心、profile下载器解析的系统代理及直连。仅DOWNLOAD_FAILED允许切换，证书/鉴权/内容/取消不重试，最多三次；显式策略不进入该编排。旧缺省持久值仍为direct，新导入UI显式提交auto；见全路径7.6.2。

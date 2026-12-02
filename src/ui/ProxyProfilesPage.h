@@ -2,7 +2,6 @@
 #include <QStringList>
 #include <QWidget>
 
-class QDialog;
 class QLabel;
 class QLineEdit;
 class QMenu;
@@ -38,7 +37,6 @@ public:
 
     // 宿主的落点入口：聚焦导入框 / 预填拖放内容 / 承接已判定为 mihomo 的文件导入。
     void focusImport();
-    void showInlineImport(QDialog* editor);
     void prefillImport(const QString& text);
     void importFile(const QString& path);
     QString importText() const;

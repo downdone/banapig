@@ -13,6 +13,7 @@
 #include "profile/ProviderPolicy.h"
 #include "profile/NodeLinks.h"
 #include "AppController.h"
+#include "AutomaticDownload.h"
 #include "platform/ProxyCoordinator.h"
 #include "profile/ProfileStore.h"
 #include "profile/SubscriptionDownloader.h"
@@ -252,12 +253,20 @@ void AppController::importNodeLinks(const QString& name,const QString& text) {
 
 void AppController::downloadProfileSource(const Profile& profile, const QUrl& url, std::function<void(Result, QByteArray)> done, qint64 maximumBytes) {
     rememberPrivateSource(profile);
+    if(profile.download.route=="auto") {
+        automaticDownload(this,profile.download,state_.ready&&core_.processId()>0,
+            [this,profile,url,maximumBytes](const DownloadPolicy& policy,auto complete) {
+                auto request=profile;request.download=policy;
+                if(policy.route=="auto")downloader_->download(url,std::move(complete),policy,0,maximumBytes);
+                else downloadProfileSource(request,url,std::move(complete),maximumBytes);
+            },std::move(done));return;
+    }
     // 只有 core 路由需要应用内核；system/custom 由下载器自行处理代理。
     if (profile.download.route != "core") { downloader_->download(url, std::move(done), profile.download,0,maximumBytes); return; }
-    if (!state_.ready || core_.processId() <= 0) { done(Result::fail("内核未启动，无法经应用内核下载；请先启动代理，或把下载路径改为「系统代理」/「自定义代理」"), {}); return; }
+    if (!state_.ready || core_.processId() <= 0) { done({false,"内核未启动，无法经应用内核下载；请先启动代理，或把下载路径改为「系统代理」/「自定义代理」",{{"route_unavailable",true}}}, {}); return; }
     const auto generation = state_.generation; const auto platform = platform_; const auto pid = core_.processId(); const int port = settings_.mixedPort;
     runTask(this, [platform, pid, port] { return platform->ownsTcpPort(pid, port); }, [this, profile, url, port, generation, maximumBytes, done = std::move(done)](Result observed) mutable {
-        if (generation != state_.generation || !state_.ready || !observed.ok || !observed.data.value("owned").toBool()) { done(Result::fail("本地代理身份未能确认，未发送订阅请求"), {}); return; }
+        if (generation != state_.generation || !state_.ready || !observed.ok || !observed.data.value("owned").toBool()) { done({false,"本地代理身份未能确认，未发送订阅请求",{{"route_unavailable",true}}}, {}); return; }
         downloader_->download(url, std::move(done), profile.download, port,maximumBytes);
     });
 }
