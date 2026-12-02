@@ -16,7 +16,7 @@ public:
     using QDialog::QDialog;
     void reject() override {
         if(property("embeddedTask").toBool()&&dismissInlineTask(this))return;
-        if (property("guardReject").toBool() && !DialogDraftGuard::allowLeave(this)) return;
+        if (!property("embeddedTask").toBool() && property("guardReject").toBool() && !DialogDraftGuard::allowLeave(this)) return;
         if (property("embeddedTask").toBool()) {
             for (auto* parent=parentWidget();parent;parent=parent->parentWidget()) if (auto* workspace=dynamic_cast<TaskWorkspace*>(parent)) { if (!workspace->canClose(this)) return; break; }
             if (!DialogDraftGuard::allowLeave(this)) return;

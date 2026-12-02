@@ -1457,8 +1457,8 @@ private slots:
         QCOMPARE(window.currentRoute().view,int(ViewIds::Rules));
         auto* tabs=window.findChild<QTabWidget*>("rulesTabs"); QVERIFY(tabs);
         QCOMPARE(tabs->currentIndex(),1);
-        auto* text=window.findChild<QPlainTextEdit*>("customRulesEditor"); QVERIFY(!text || !text->isVisible());
-        auto* saveRules=window.findChild<QPushButton*>("saveCustomRules"); QVERIFY(!saveRules || !saveRules->isVisible());
+        QVERIFY(!window.findChild<QPlainTextEdit*>("customRulesEditor"));
+        QVERIFY(!window.findChild<QPushButton*>("saveCustomRules"));
         QVERIFY(!window.findChild<QPushButton*>("addCustomRule"));
         QVERIFY(!window.findChild<QPushButton*>("advancedRules"));
         QVERIFY(!window.findChild<QToolButton*>("ruleTextMode"));

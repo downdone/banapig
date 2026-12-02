@@ -124,8 +124,8 @@ private slots:
         QCOMPARE(tabs->count(),2); QCOMPARE(tabs->tabText(1),QString("内核实际规则")); QCOMPARE(tabs->currentIndex(),1);
         QVERIFY(window.findChild<QTableView*>("activeRulesTable"));
         // 页内没有第二个编辑/提交面。
-        auto* save=window.findChild<QPushButton*>("saveCustomRules"); QVERIFY(!save || !save->isVisible());
-        auto* editor=window.findChild<QPlainTextEdit*>("customRulesEditor"); QVERIFY(!editor || !editor->isVisible());
+        QVERIFY(!window.findChild<QPushButton*>("saveCustomRules"));
+        QVERIFY(!window.findChild<QPlainTextEdit*>("customRulesEditor"));
         QVERIFY(!window.findChild<QPushButton*>("addCustomRule"));
         QVERIFY(!window.findChild<QPushButton*>("advancedRules"));
         QVERIFY(!window.findChild<QPushButton*>("resetCustomRules"));

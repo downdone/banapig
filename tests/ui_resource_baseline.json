@@ -226,7 +226,7 @@
   "spawn_files": {
     "src/app/ManagedAppUpdate.cpp": 1,
     "src/core/CoreManager.cpp": 1,
-    "src/core/CoreUpdate.cpp": 1,
+    "src/core/CoreVersionProbe.cpp": 1,
     "src/platform/windows/TunNative.cpp": 1,
     "src/platform/windows/TunServiceMain.cpp": 1,
     "src/platform/windows/WireGuardService.cpp": 1,

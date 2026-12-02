@@ -1447,7 +1447,7 @@ private slots:
         window.navigate(Route{ViewIds::Rules}); QCoreApplication::processEvents();
         tabs->setCurrentIndex(0); QCoreApplication::processEvents();
         QVERIFY(!next->isVisible());
-        QVERIFY(!window.findChild<QPushButton*>("saveCustomRules") || !banapig::test::requireChild<QPushButton>(&window,"saveCustomRules")->isVisible());
+        QVERIFY(!window.findChild<QPushButton*>("saveCustomRules"));
         QVERIFY(!window.findChild<QPushButton*>("addCustomRule"));
     }
     void settingsSearchKeepsDirtyTaskVisible() {
@@ -1628,7 +1628,7 @@ private slots:
         QVERIFY2(!window.findChild<QPushButton*>("advancedRules"),"规则页不应再有「完整规则编辑」入口");
         QVERIFY(!window.findChild<QPushButton*>("addCustomRule"));
         QVERIFY(!window.findChild<QPushButton*>("resetCustomRules"));
-        auto* save=window.findChild<QPushButton*>("saveCustomRules"); QVERIFY(!save || !save->isVisible());
+        QVERIFY(!window.findChild<QPushButton*>("saveCustomRules"));
         QVERIFY(!window.findChild<QLabel*>("rulesEditHint"));
         tabs->setCurrentIndex(0); QCoreApplication::processEvents();
         auto* combo=window.findChild<QComboBox*>("rulesProfiles"); QVERIFY(combo&&combo->isVisible());
@@ -4017,7 +4017,7 @@ private slots:
         QVERIFY(banapig::test::requireChild<QWidget>(&window,"rulesNoProfile")->isVisible());
         QVERIFY(!window.findChild<QPushButton*>("addCustomRule"));
         QVERIFY(!window.findChild<QComboBox*>("ruleType"));
-        auto* emptySave=window.findChild<QPushButton*>("saveCustomRules"); QVERIFY(!emptySave || !emptySave->isVisible());
+        QVERIFY(!window.findChild<QPushButton*>("saveCustomRules"));
         for (int page = 0; page < 8; ++page) { window.setPage(page); QCoreApplication::processEvents(); }
         auto* startup = window.findChild<QCheckBox*>("startCore");
         QVERIFY(startup); const auto checked = startup->isChecked(); QTest::mouseClick(startup, Qt::LeftButton, {}, QPoint(startup->width() - 5, startup->height() / 2)); QCOMPARE(startup->isChecked(), !checked); QTest::mouseClick(startup, Qt::LeftButton, {}, QPoint(startup->width() - 5, startup->height() / 2)); QCOMPARE(startup->isChecked(), checked);
@@ -4156,8 +4156,8 @@ private slots:
         QVERIFY(!window.findChild<QPushButton*>("addCustomRule"));
         QVERIFY(!window.findChild<QPushButton*>("advancedRules"));
         QVERIFY(!window.findChild<QPushButton*>("resetCustomRules"));
-        auto* hiddenSave=window.findChild<QPushButton*>("saveCustomRules"); QVERIFY(!hiddenSave || !hiddenSave->isVisible());
-        auto* hiddenEditor=window.findChild<QPlainTextEdit*>("customRulesEditor"); QVERIFY(!hiddenEditor || !hiddenEditor->isVisible());
+        QVERIFY(!window.findChild<QPushButton*>("saveCustomRules"));
+        QVERIFY(!window.findChild<QPlainTextEdit*>("customRulesEditor"));
         QVERIFY(!window.findChild<QLabel*>("rulesEditHint"));
         QVERIFY(RuleDraft::label("DOMAIN-SUFFIX").contains("域名后缀"));
         QCOMPARE(finished.size(),0);
@@ -4386,8 +4386,8 @@ private slots:
         // P2.1：规则页只读；唯一写入口是订阅右键的 RuleOverlayDialog。
         QVERIFY(!window.findChild<QPushButton*>("addCustomRule"));
         QVERIFY(!window.findChild<QPushButton*>("advancedRules"));
-        auto* hiddenSaveRules=window.findChild<QPushButton*>("saveCustomRules"); QVERIFY(!hiddenSaveRules || !hiddenSaveRules->isVisible());
-        auto* hiddenRulesEditor=window.findChild<QPlainTextEdit*>("customRulesEditor"); QVERIFY(!hiddenRulesEditor || !hiddenRulesEditor->isVisible());
+        QVERIFY(!window.findChild<QPushButton*>("saveCustomRules"));
+        QVERIFY(!window.findChild<QPlainTextEdit*>("customRulesEditor"));
         const QString rule = "IP-CIDR,127.0.0.1/32,DIRECT,no-resolve";
         const auto activeId = controller.state().activeProfile;
         const auto editId = activeId;   // 只读页展示“当前生效规则”，编辑必须落到活动配置
@@ -5075,10 +5075,10 @@ private slots:
         QVERIFY(!values.isEmpty());
         bool hasCore = false;
         for (auto* label : values) {
-            if (label->text().contains("内核") || label->text().endsWith(".exe") || label->text().contains("尚未设置")) hasCore = true;
+            if (label->text()==QStringLiteral("未运行")) hasCore = true;
             QVERIFY(!label->text().isEmpty());
         }
-        QVERIFY2(hasCore, "内核行应显示当前路径状态");
+        QVERIFY2(hasCore, "内核版本行应显示真实未运行状态，路径在自定义路径展开行");
         // P2.5：TUN 状态改由目录行承载（隐藏的 TUN 任务行已删除）。
         QVERIFY(!window.findChild<QPushButton*>("settingsTunRow"));
         auto* tun=window.findChild<QWidget*>("tunDialog");QVERIFY(tun&&tun->property("inlineSettings").toBool());

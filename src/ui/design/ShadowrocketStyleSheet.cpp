@@ -68,7 +68,6 @@ QString templateStyleSheet() {
         QLabel#sectionTitle, QLabel#sectionHeading { font-size: @SectionPoints; font-weight: 600; }
         QLabel#sectionCount { color: @Secondary; }
         QWidget#sidebar { background: @Sidebar; border: none; border-right: @StrokeOutline solid @Separator; }
-                QLabel#dialogTitle { font-size: @DialogPoints; font-weight: 600; }
         QLabel#homeControlTitle { font-weight: 400; }
         QLabel#homeControlValue { color: @Secondary; }
         QLabel#homeControlChevron { color: @Secondary; font-size: @BodyPoints; }

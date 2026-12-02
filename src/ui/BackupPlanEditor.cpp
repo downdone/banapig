@@ -34,7 +34,7 @@ BackupPlanEditor::BackupPlanEditor(AppController* controller,Kind kind,QWidget* 
     last_=new QLabel;last_->setTextFormat(Qt::PlainText);last_->setWordWrap(true);last_->setProperty("secondary",true);UiTheme::applyTextRole(last_,UiTheme::TextRole::Caption);layout->addWidget(last_);
     details_=new SettingsDisclosure(remote?"连接与保护":"保护参数",UiIcons::Glyph::Settings);layout->addWidget(details_);
     const auto field=[this,remote](const QString& key,const QString& title,const QString& object,bool password=false) {
-        auto* edit=new QLineEdit;edit->setObjectName(object);edit->setMaxLength(1024);if(password)edit->setEchoMode(QLineEdit::Password);
+        auto* edit=new QLineEdit;edit->setObjectName(object);edit->setAccessibleName(title);edit->setMaxLength(1024);if(password)edit->setEchoMode(QLineEdit::Password);
         text_.insert(key,edit);WindowParts::settingRow(details_->body(),title,{},edit,true);
         connect(edit,&QLineEdit::textChanged,this,[this]{if(!loading_)hint_->clear();refresh();});return edit;
     };

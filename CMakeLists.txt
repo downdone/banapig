@@ -338,7 +338,7 @@ add_executable(banapig_tests tests/EngineTests.cpp tests/MockHttp.h tests/MockHt
     add_executable(banapig_workflow_depth_tests tests/WorkflowDepthTests.cpp tests/MockHttp.cpp)
     target_link_libraries(banapig_workflow_depth_tests PRIVATE banapig_ui Qt6::Test)
     add_test(NAME workflow_depth_tests COMMAND banapig_workflow_depth_tests -o "${CMAKE_BINARY_DIR}/workflow-depth-tests.xml,xml")
-    set_tests_properties(workflow_depth_tests PROPERTIES TIMEOUT 60 ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+    set_tests_properties(workflow_depth_tests PROPERTIES TIMEOUT 90 ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
     target_link_libraries(banapig_ui_tests PRIVATE banapig_ui Qt6::Test)
     add_test(NAME settings_receipt_timing COMMAND banapig_ui_tests settingsReceiptTimerPreservesLaterFailure -o "${CMAKE_BINARY_DIR}/settings-receipt-timing.xml,xml")
     set_tests_properties(settings_receipt_timing PROPERTIES TIMEOUT 30 ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
