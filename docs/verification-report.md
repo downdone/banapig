@@ -4318,3 +4318,30 @@ M14默认回归首轮128项中8项失败（包含两项超时），证据failure
 重复确认修复后node_links_tests不再超时，继续运行至此前未到达的布局方法：旧断言拿初始隐藏提示的(0,0)几何与校验后的可见反馈比较而失败。按“空提示隐藏”设计，保留窗口尺寸/提交按钮稳定断言，改为验证有反馈时提示可见、完整位于窗口内且不侵入按钮；不为旧断言恢复空解释占位。首次XML与布局差值保留。
 
 M14修复复验结算：m14-closure-build-fixed.log完整构建通过；m14-closure-tests.log的19组中18组通过（总258.03秒），剩余为上述隐藏反馈几何旧断言；m14-node-layout-build.log定向重建及m14-node-layout-tests.log的node_links_tests通过（13.19秒）。因此八项默认回归缺口均已有修复后通过证据，未改动的默认检查复用首轮通过结果；不称为首轮全绿或重新跑过一遍全套。系统接管门禁仍按默认跳过。准备冻结修复源码并重新执行包身份、资产、实际入口及隔离安装验收。旧4ba9236产物已在确认身份及无运行引用后归档至dist/archive/preliminary-4ba9236，保留失败追溯。
+
+
+## 2026-12-02：M14软件范围最终收口（0.1.3）
+
+产品源码冻结为`c95f4aa0ea03fb4f0947016500c46897e21b7cee`。此后的完成记录只改文档，不改变该提交对应的二进制、源码归档与分发身份。M01–M14、B01–B09的软件事项已完成；M15真实WG连接及外部资格继续延期/未验。
+
+默认Windows回归完整执行128项，首轮927.91秒，8项失败、系统接管门禁按默认跳过；原始XML、首轮及自动复测失败记录保留。按Codex工作流修复实际问题后，19组受影响检查中18组通过（258.03秒），剩余节点导入的旧隐藏几何断言修正后整组通过（13.19秒）。该结果是默认回归加修复后定向闭环，不能描述为128项首轮全绿或最后提交又重跑了一遍整套。未改动的检查复用首轮通过证据；最终完整构建为m14-closure-build-fixed.log，额外测试目标重建为m14-node-layout-build.log。
+
+首次最终打包调用遗漏BANAPIG_MINGW环境，部署了不匹配运行库，实际CLI启动以-1073741511拒绝，未生成便携归档或后续安装器；补齐匹配工具链后m14-c95-package-fixed.log成功。该环境失败不被算为包通过。匹配工具链是现行脚本的调用前提，没有通过复制未知DLL绕过校验。
+
+最终包身份：m14-c95-package-verification.json确认39项负载、主程序/权限服务与构建一致、锁定核心一致及ZIP身份正确。m14-c95-main-icon.json、m14-c95-service-icon.json验证8个光学尺寸的嵌入图标与源一致。m14-c95-distribution-closure.json进一步确认portable与managed版本负载逐文件一致、启动器/更新器与构建一致、更新ZIP精确一致、两种NSIS共享同一payload.manifest以及源码归档摘要。核心仍为v1.19.32-halfclose.1、提交4ec827bcef5df96560a00dfe71d6945527a07ee3，主程序SHA256为664048a61f079414f96354d3fcecb50d683584ebc4f911ef2fe3dfee009bd2f9。
+
+两种实际包内验收：build/m14-c95-portable-smoke与build/m14-c95-managed-smoke均使用最小PATH和包内插件，TLS为schannel、托盘基础图标解码356像素，19个登记单元落到12个实际目的地。逐一复看最终包的这12个目的地及设置搜索/返回图，未见新增裁切或层级冲突；这些目的地包含二级与旧键归一化入口，不能说成12个一级导航页。设置展开、DNS继承与对象上下文、备份历史/计划、动态候选及明暗/120%/840窄窗的专项和原生证据沿用前文输入未变的B07记录。
+
+最终隔离NSIS验收：m14-c95-nsis-install-test.log及build/installer-smoke/de74b9f9f36c4622b2896c1be1963e21/result.json全部通过。测试专用产品注册、中文安装路径、根启动器/更新器/配置/版本目录、桌面与开始菜单快捷方式目标及工作目录、无控制台版本探测、GUI托盘、同版修复、拒绝陌生目录、拒绝运行中安装/卸载、在线版本暂存、卸载自有文件/快捷方式并保留未知文件及用户数据均有断言。测试专用产品已卸载；未安装普通产品或修改原0.1.2服务，未写系统代理。“开始菜单快捷方式”不等于强行固定到系统开始菜单的用户置顶区域。
+
+| 最终本地产物 | SHA256 |
+|---|---|
+| Banapig-0.1.3-source-mihomo.zip | `06c8332a24dbc9a8daf82c88214ac2640ff4fcf7fe760daebc633a6134d0124e` |
+| Banapig-0.1.3-source.zip | `28261e60e717e1add9bd05ea80c7f10046fa5142257eb6db4f25f92a3f882780` |
+| Banapig-0.1.3-windows-x64-installer.exe | `4e07ea8951bb9bf6e5dbfcf17ab50a6d4903c33872e635add7615d6d0475b95e` |
+| Banapig-0.1.3-windows-x64-managed.zip | `e306daca90c274d046b3c815e999ed2080d45029026d40e2034d27b7b818bf1a` |
+| Banapig-0.1.3-windows-x64-portable.zip | `cbe0588c2a820aba06ec1ee0632e735704dada96114b5b25b2762538e35b2a93` |
+| Banapig-0.1.3-windows-x64-qualification-installer.exe | `8f81cedec3f1bcbb82454723c9226a6a4297863791c8358b8ba03848e3f9d4b2` |
+| Banapig-0.1.3-windows-x64-update.zip | `98426382bb8c633773e66d74012a2dbfceac2f7e10b3939e31c471c1b1949ae0` |
+
+真实订阅成功的受控Controller→核心→HTTP204→停止→退出记录沿用B02（首次失败同样保留），OS写入尝试0、宿主完整代理快照不变；本次共享UI关闭修复不改变该引擎流程。WG真实连接未执行，原配置未更改。构建仍有既有编译告警；不声明零告警、解锁/带宽、干净机器、Win10、72小时、签名或正式发行资格。源码归档complete_distribution_sources=false仍要求第三方对应源码与分发notice的正式发布复核；当前仅交付未资格化的本地软件候选，未推送/发布远端。

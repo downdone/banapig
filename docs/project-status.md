@@ -2,7 +2,7 @@
 
 ## 成熟度整改连续推进
 
-进行中：[执行清单](development/maturity-hardening-plan.md)的M14（0.1.3）候选冻结与Windows集成交付。M01–M13及B01–B08的软件专项已完成：设置以[最终信息架构](design/settings-information-architecture.md)统一一级字段、展开和必要二级；真实订阅已跑通导入→激活→真实核心请求204→停止→退出，宿主代理未变。B09软件缩放与右/左/上实际拖动已验，未将其他方向合成命中称为实际拖动。当前尚未完成冻结后的默认回归、同源NSIS/便携包和包内验收，不能记作本轮交付完成。WG真实连接继续延期，保持F2及Codex当前代理，不发布远端。
+已完成本轮软件范围：[执行清单](development/maturity-hardening-plan.md)的M01–M14及B01–B09软件整改与0.1.3本机分发闭环。设置以[最终信息架构](design/settings-information-architecture.md)统一11个一级分区、同族展开和必要二级；共享网络权限服务唯一展示，代理TUN、代理DNS与WireGuard配置职责分开。最终产品源码c95f4aa，默认回归发现的八项缺口经修复及19组定向收口，最终NSIS/便携/managed/更新包、源码归档、资产、实际包内页面及隔离安装通过；具体首轮失败与证据见[验证报告](verification-report.md)。真实订阅软件流程已通过，宿主代理未变。B09八向软件命中及右/左/上实际拖动已验，其余方向未宣称实际拖动。M15仍延期或范围外未验：WG真实连接、干净VM、Win10、72小时和签名；保持F2及Codex代理，不发布远端，release_qualified=false。
 
 
 ## 0.1.2整体成熟度代码审计
