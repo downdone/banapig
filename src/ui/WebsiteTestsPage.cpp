@@ -179,7 +179,7 @@ void WebsiteTestsPage::updateResults() {
     start_->setText(preparing?"取消准备":running?"停止测试":"开始测试"); start_->setIcon(UiIcons::icon(running?UiIcons::Glyph::Close:UiIcons::Glyph::Play,running?UiTheme::Secondary:UiTheme::OnPrimary));
     if (start_->property("primary").toBool()==running) { start_->setProperty("primary",!running); start_->style()->unpolish(start_); start_->style()->polish(start_); }
     auto actionFont=start_->font();int labelWidth=0;
-    for(const auto weight:{QFont::Normal,QFont::DemiBold}) { actionFont.setWeight(weight);const QFontMetrics metrics(actionFont);labelWidth=qMax(labelWidth,qMax(metrics.horizontalAdvance("开始测试"),metrics.horizontalAdvance("停止测试"))); }
+    for(const auto weight:{QFont::Normal,UiTheme::EmphasisWeight}) { actionFont.setWeight(weight);const QFontMetrics metrics(actionFont);labelWidth=qMax(labelWidth,qMax(metrics.horizontalAdvance("开始测试"),metrics.horizontalAdvance("停止测试"))); }
     start_->setFixedWidth(labelWidth+UiTheme::Spacing6+UiTheme::Spacing4);
     const auto copy=WindowParts::profileSetupCopy(!controller_->profiles().isEmpty());
     const bool setupVisible=state.activeProfile.isEmpty();

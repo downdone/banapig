@@ -7,6 +7,7 @@
 #include "ui/SettingsDnsSection.h"
 #include "ui/MainWindow.h"
 #include "ui/DnsDialog.h"
+#include "ui/ProfileTaskWindow.h"
 #include "ui/ViewIds.h"
 #include "ui/Route.h"
 #include "ui/WidgetStyle.h"
@@ -47,15 +48,15 @@ private slots:
         AppController controller(dir.path(),true,nullptr,platform);QSignalSpy init(&controller,&AppController::initialized);controller.initialize();QTRY_COMPARE(init.size(),1);const_cast<AppState&>(controller.state()).activeProfile=profile.id;
         MainWindow window(&controller);window.show();window.navigate(Route{ViewIds::Settings});auto* section=window.findChild<SettingsDnsSection*>();QVERIFY(section);QCOMPARE(section->selectedProfile(),profile.id);
         auto* scroll=window.findChild<QScrollArea*>("settingsDirectoryScroll");scroll->ensureWidgetVisible(section);QCoreApplication::processEvents();shot(&window,"dns-target");
-        // A DNS editor already opened by another entry must be revealed, never reparented or duplicated.
-        auto* original=new DnsDialog(&controller,profile.id,&window);window.presentTask(original,"dns-fixture");
-        for(auto* item:window.findChildren<QPushButton*>("taskBack"))if(item->isVisible()){item->click();break;}
         auto* edit=section->findChild<QPushButton*>("settingsDnsRow");QVERIFY(edit->isEnabled());edit->click();QCOMPARE(window.page(),6);
-        QPointer<QDialog> editor=window.findChild<QDialog*>("dnsDialog");QVERIFY(editor&&editor->isVisible());QVERIFY(!editor->isWindow());QVERIFY(editor->windowTitle().contains(profile.name));
+        QPointer<ProfileTaskWindow> host=window.findChild<ProfileTaskWindow*>();QVERIFY(host&&host->isVisible());
+        QPointer<QDialog> editor=host->findChild<QDialog*>("dnsDialog");QVERIFY(editor&&editor->isVisible());QVERIFY(!editor->isWindow());QVERIFY(editor->windowTitle().contains(profile.name));
+        edit->click();QCOMPARE(window.findChildren<ProfileTaskWindow*>().size(),1);QCOMPARE(host->findChild<QDialog*>("dnsDialog"),editor.data());
         QTRY_VERIFY(!editor->findChild<QLabel*>("dnsHint")->text().contains("正在读取"));
         auto* inherited=editor->findChild<QPlainTextEdit*>("inheritedDnsPreview");QVERIFY(inherited&&inherited->isVisible()&&inherited->isReadOnly());QVERIFY(inherited->toPlainText().contains("dns.example.test"));shot(&window,"dns-editor");
-        QPushButton* back=nullptr;for(auto* item:window.findChildren<QPushButton*>("taskBack"))if(item->isVisible())back=item;QVERIFY(back);back->click();QTRY_VERIFY(section->isVisible());QCOMPARE(window.page(),6);QCOMPARE(section->selectedProfile(),profile.id);
-        edit->click();QCOMPARE(window.findChildren<QDialog*>("dnsDialog").size(),1);QCOMPARE(window.findChild<QDialog*>("dnsDialog"),editor.data());
+        host->close();QTRY_VERIFY(host.isNull());QVERIFY(editor.isNull());QVERIFY(section->isVisible());QCOMPARE(window.page(),6);QCOMPARE(section->selectedProfile(),profile.id);
+        edit->click();QCOMPARE(window.findChildren<QDialog*>("dnsDialog").size(),1);QVERIFY(window.findChild<ProfileTaskWindow*>());
+
     }
 };
 int runSettingsDnsTests(int argc,char** argv) {SettingsDnsTests test;QTEST_SET_MAIN_SOURCE_PATH return QTest::qExec(&test,argc,argv);}

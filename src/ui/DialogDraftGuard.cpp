@@ -1,3 +1,9 @@
+// CONTRACT owner=ui layer=ui
+// invariant: a finished task is excluded before deferred destruction; retained drafts remain guarded
+// forbidden: treating a hidden retaining task as completed or allowing pending rejection
+// lifecycle: UI-thread guards live with the editor; finished state is set by its task host
+// tests: ui_components, flat_workspace_tests
+// spec: docs/adr/0085-independent-profile-task-windows.md
 #include "DialogDraftGuard.h"
 #include <QDialog>
 #include <QEvent>
@@ -7,8 +13,8 @@ namespace banapig {
 DialogDraftGuard::DialogDraftGuard(QDialog* dialog, std::function<bool()> dirty, std::function<bool()> pending)
     : QObject(dialog), dialog_(dialog), dirty_(std::move(dirty)), pending_(std::move(pending)) { dialog->installEventFilter(this); }
 void DialogDraftGuard::protect(QDialog* dialog, std::function<bool()> dirty, std::function<bool()> pending) { new DialogDraftGuard(dialog,std::move(dirty),std::move(pending)); }
-bool DialogDraftGuard::hasDrafts(QWidget* root) { for (auto* guard:root->findChildren<DialogDraftGuard*>()) if ((!guard->dialog_->isHidden()||guard->dialog_->property("embeddedTask").toBool()||guard->dialog_->property("retainHiddenDraft").toBool())&&guard->dirty_&&guard->dirty_()) return true; return false; }
-bool DialogDraftGuard::hasPending(QWidget* root) { for (auto* guard:root->findChildren<DialogDraftGuard*>()) if ((!guard->dialog_->isHidden()||guard->dialog_->property("embeddedTask").toBool()||guard->dialog_->property("retainHiddenDraft").toBool())&&guard->pending_&&guard->pending_()) return true; return false; }
+bool DialogDraftGuard::hasDrafts(QWidget* root) { for (auto* guard:root->findChildren<DialogDraftGuard*>()) if (!guard->dialog_->property("finishedTask").toBool()&&(!guard->dialog_->isHidden()||guard->dialog_->property("embeddedTask").toBool()||guard->dialog_->property("retainHiddenDraft").toBool())&&guard->dirty_&&guard->dirty_()) return true; return false; }
+bool DialogDraftGuard::hasPending(QWidget* root) { for (auto* guard:root->findChildren<DialogDraftGuard*>()) if (!guard->dialog_->property("finishedTask").toBool()&&(!guard->dialog_->isHidden()||guard->dialog_->property("embeddedTask").toBool()||guard->dialog_->property("retainHiddenDraft").toBool())&&guard->pending_&&guard->pending_()) return true; return false; }
 bool DialogDraftGuard::allowLeave(QWidget* root) {
     if (hasPending(root)) return false;
     if (!hasDrafts(root)) return true;

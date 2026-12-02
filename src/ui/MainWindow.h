@@ -145,7 +145,8 @@ private:
     void showWorkspace(TaskWorkspace* workspace);
     void returnFromWorkspace();
     void openBackupTask(const QString& task);
-    void openProfileTask(const QString& id,const QString& task);
+    TaskWorkspace* presentingProfileTask_ = nullptr;
+    QWidget* openProfileTask(const QString& id,const QString& task);
     // 打开工具窗口的唯一次入口；对象键为空表示单例工具。
     QWidget* showTool(const QString& tool, const QString& objectKey, const std::function<QWidget*()>& factory);
     static int stackIndex(int view);

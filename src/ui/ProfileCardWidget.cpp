@@ -41,6 +41,7 @@ ProfileCardWidget::ProfileCardWidget(QWidget* parent):QFrame(parent) {
     refresh_=tool(Action::Refresh,"检查更新",actionSlot_);review_=tool(Action::ReviewUpdate,"查看待应用更新",actionSlot_);
     open_=tool(Action::Open,"配置详情",actionSlot_);open_->setObjectName("openProfileCardDetails");
     for(auto* button:{refresh_,review_,open_})actionSlot_->addWidget(button);
+    progress_=new QLabel;progress_->setObjectName("profileCardProgress");progress_->setAlignment(Qt::AlignCenter);progress_->setAccessibleName("正在更新");progress_->setToolTip("正在更新，原版本保留");actionSlot_->addWidget(progress_);
     connect(UiTheme::notifier(),&UiTheme::AppearanceNotifier::changed,this,[this] { updateAppearance();arrange(); });
     nameEditor_=new QLineEdit(this);nameEditor_->setObjectName("profileInlineName");nameEditor_->setMaxLength(120);
     nameEditor_->setAccessibleName("配置名称");UiTheme::applyTextRole(nameEditor_,UiTheme::TextRole::Section);nameEditor_->hide();nameEditor_->installEventFilter(this);
@@ -68,13 +69,14 @@ void ProfileCardWidget::resizeEvent(QResizeEvent* event) { QFrame::resizeEvent(e
 void ProfileCardWidget::arrange() {
     const auto box=surfaceRect(rect());const auto g=design::ShadowrocketStyle::profileCard;const int growth=textGrowth();
     const int center=box.top()+g.rowCenter, size=g.actionSize;
-    menu_->setGeometry(box.left()+UiTheme::Spacing1,center-size/2,size,size);
+    menu_->setGeometry(box.left()+g.rightInset,box.top()+(g.surfaceHeight+growth-size)/2,size,size);
     actionSlot_->setGeometry(box.right()+1-g.rightInset-size,center-size/2,size,size);
     current_->setGeometry(box.right()+1-2*size-UiTheme::Spacing2,center-design::ShadowrocketStyle::icons.nav/2,
         design::ShadowrocketStyle::icons.nav,design::ShadowrocketStyle::icons.nav);
     title_->ensurePolished();source_->ensurePolished();time_->ensurePolished();
     const int left=box.left()+g.textLeft, titleHeight=title_->fontMetrics().height();
-    title_->setGeometry(left,center-titleHeight/2,qMax(1,box.width()-g.textLeft-3*size),titleHeight);
+    const int reserved=g.rightInset+size+UiTheme::Spacing2+(currentProfile_?design::ShadowrocketStyle::icons.nav+UiTheme::Spacing2:0);
+    title_->setGeometry(left,center-titleHeight/2,qMax(1,box.width()-g.textLeft-reserved),titleHeight);
     nameEditor_->setGeometry(title_->geometry().adjusted(-UiTheme::Spacing1,-UiTheme::Spacing1,UiTheme::Spacing1,UiTheme::Spacing1));
     const int baseline=box.top()+g.metadataBaseline+growth, height=source_->fontMetrics().height();
     const int timeWidth=time_->fontMetrics().horizontalAdvance(time_->text())+UiTheme::SpacingHairline;
@@ -82,35 +84,47 @@ void ProfileCardWidget::arrange() {
     source_->setGeometry(left,baseline-source_->fontMetrics().ascent(),qMax(1,time_->x()-UiTheme::Spacing4-left),height);
 }
 void ProfileCardWidget::setProfile(const QModelIndex& index) {
-    const auto kind=index.data(ProfileRowModel::Kind).toString();tunnel_=kind=="wireguard";
+    const bool wasCurrent=currentProfile_;
+    const auto kind=index.data(ProfileRowModel::Kind).toString();tunnel_=kind=="wireguard";local_=kind=="local";
     currentProfile_=index.data(ProfileRowModel::IsCurrent).toBool();candidate_=index.data(ProfileRowModel::HasCandidate).toBool();
     failed_=!index.data(ProfileRowModel::UpdateError).toString().isEmpty();canRefresh_=index.data(ProfileRowModel::CanRefresh).toBool();
+    running_=index.data(ProfileRowModel::IsRunning).toBool();updating_=index.data(ProfileRowModel::Updating).toBool();
     title_->setText(index.data(Qt::DisplayRole).toString());title_->setToolTip(title_->text());
     const auto source=index.data(ProfileRowModel::SourceLabel).toString();
-    source_->setText(tunnel_?QString("WireGuard"):kind=="remote"?QUrl(source).host():source);
+    const auto type=tunnel_?QString("WireGuard"):local_?QString("本地文件"):QString("订阅");
+    auto caption=tunnel_?type:kind=="remote"?QUrl(source).host():source;
+    if(caption.isEmpty()||caption==title_->text())caption=type;
+    const auto status=updating_?QString("正在更新"):failed_?QString("更新失败"):candidate_?QString("待审更新"):running_?QString("运行中"):QString();
+    source_->setText(status.isEmpty()?caption:type+" · "+status);
     source_->setToolTip(source);time_->setText(index.data(ProfileRowModel::UpdatedLabel).toString());
     const auto stamp=QDateTime::fromString(index.data(ProfileRowModel::UpdatedAt).toString(),Qt::ISODate).toLocalTime();
     time_->setToolTip(stamp.isValid()?QString("上次成功更新：%1").arg(stamp.toString("yyyy-MM-dd HH:mm:ss")):QString("尚未更新"));
     title_->setProperty("currentSubscription",currentProfile_);setProperty("currentSubscription",currentProfile_);
-    setProperty("wireGuardCard",tunnel_);title_->style()->unpolish(title_);title_->style()->polish(title_);
-    actionSlot_->setCurrentWidget(candidate_?review_:canRefresh_&&!tunnel_?refresh_:open_);
+    setProperty("wireGuardCard",tunnel_);if(wasCurrent!=currentProfile_){style()->unpolish(this);style()->polish(this);}
+    refresh_->setEnabled(writable_&&canRefresh_&&!updating_);
+    actionSlot_->setCurrentWidget(updating_?static_cast<QWidget*>(progress_):candidate_?review_:canRefresh_&&!tunnel_?refresh_:open_);
     refresh_->setToolTip(failed_?"上次更新失败；点击重试，原版本保留":"检查更新");
     setAccessibleName(title_->text());setAccessibleDescription(index.data(ProfileRowModel::Detail).toString());
     updateAppearance();arrange();
 }
 void ProfileCardWidget::setSelected(bool selected) {
-    selected_=selected;setProperty("selected",selected);style()->unpolish(this);style()->polish(this);updateAppearance();
+    if(selected_==selected&&property("selected").isValid())return;
+    selected_=selected;setProperty("selected",selected);style()->unpolish(this);style()->polish(this);if(batch_)updateAppearance();
 }
 void ProfileCardWidget::setBatchMode(bool enabled) { batch_=enabled;updateAppearance(); }
-void ProfileCardWidget::setWritable(bool writable) { writable_=writable;refresh_->setEnabled(writable_&&canRefresh_); }
+void ProfileCardWidget::setWritable(bool writable) { if(writable_==writable)return;writable_=writable;refresh_->setEnabled(writable_&&canRefresh_&&!updating_);updateAppearance(); }
 void ProfileCardWidget::updateAppearance() {
     using G=UiIcons::Glyph;
-    menu_->setAccessibleName(batch_?"选择配置":"配置操作");menu_->setToolTip(menu_->accessibleName());
-    menu_->setIcon(UiIcons::icon(batch_?(selected_?G::Check:G::Square):G::Grip,selected_&&batch_?UiTheme::Brand:UiTheme::Secondary));
+    menu_->setAccessibleName(batch_?"选择配置":"配置操作");menu_->setToolTip(batch_?menu_->accessibleName():QString("配置操作；拖动可排序"));
+    const int iconSize=batch_?design::ShadowrocketStyle::icons.body:design::ShadowrocketStyle::profileCard.actionSize;
+    menu_->setIconSize(QSize(iconSize,iconSize));
+    menu_->setIcon(batch_?UiIcons::icon(selected_?G::Check:G::Square,selected_?UiTheme::Brand:UiTheme::Secondary):UiIcons::tile(tunnel_?G::Link:local_?G::Folder:G::Globe,iconSize));
+    menu_->setCursor(batch_||!writable_?Qt::PointingHandCursor:Qt::OpenHandCursor);
     refresh_->setIcon(UiIcons::icon(G::Refresh,failed_?UiTheme::Error:UiTheme::Secondary));
     review_->setIcon(UiIcons::icon(G::Import,UiTheme::Brand));open_->setIcon(UiIcons::icon(G::Info,UiTheme::Secondary));
     current_->setPixmap(UiIcons::icon(G::Check,UiTheme::Brand).pixmap(design::ShadowrocketStyle::icons.nav,design::ShadowrocketStyle::icons.nav));
-    current_->setAccessibleName(tunnel_?"待连接配置":"当前订阅");
+    progress_->setPixmap(UiIcons::icon(G::Clock,UiTheme::Secondary).pixmap(design::ShadowrocketStyle::icons.body,design::ShadowrocketStyle::icons.body));
+    current_->setAccessibleName(tunnel_?(running_?"当前连接配置":"待连接配置"):"当前订阅");current_->setToolTip(current_->accessibleName());
     current_->setVisible(currentProfile_);
 }
 QAbstractButton* ProfileCardWidget::button(Action action) const {

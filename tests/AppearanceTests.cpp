@@ -1,3 +1,4 @@
+#include "ui/ProfileTaskWindow.h"
 #include "UiTestHelpers.h"
 #include "app/AppController.h"
 #include "app/AppControllerTraffic.h"
@@ -212,7 +213,7 @@ private slots:
             preferences.appearance=theme;
             UiTheme::setPreferences(theme,120);
             QCoreApplication::processEvents();
-            QCOMPARE(brand->font().weight(),QFont::DemiBold);
+            QCOMPARE(brand->font().weight(),UiTheme::EmphasisWeight);
             // 静态实例字体没有 wght 轴：品牌字统一用 DemiBold + 16pt，不再依赖可变轴。
     QCOMPARE(QFontInfo(brand->font()).family(), QFontInfo(UiTheme::bodyFont()).family());
     QCOMPARE(brand->font().pointSizeF(), design::ShadowrocketStyle::brandPoints * UiTheme::textScale() / 100.0);
@@ -1147,7 +1148,7 @@ private slots:
             for (auto* dialog:dialogs) {
                 dialog->setAttribute(Qt::WA_DeleteOnClose,false); dialog->show(); QCoreApplication::processEvents(); QTest::qWait(20);
                 if (auto* import=qobject_cast<ImportDialog*>(dialog)) {
-                    auto* source=import->findChild<QTabWidget*>("importTabs"); auto* scroll=import->findChild<QScrollArea*>("importScroll");
+                    auto* source=import->findChild<QComboBox*>("importMode"); auto* scroll=import->findChild<QScrollArea*>("importScroll");
                     for (int tab:{0,1,2,0}) { source->setCurrentIndex(tab); QCoreApplication::processEvents(); }
                     auto* name=import->findChild<QLineEdit*>("subscriptionName"); const QRect field(name->mapTo(scroll->viewport(),QPoint()),name->size()); QVERIFY2(scroll->viewport()->rect().contains(field),"URL import name must be visible without scrolling");
                 }
@@ -1406,11 +1407,12 @@ private slots:
         cardMenu->hide(); cardMenu->actions().first()->trigger(); QCoreApplication::processEvents();
         const auto workspaces=window.findChildren<QWidget*>("taskWorkspace");
         QVERIFY(std::any_of(workspaces.cbegin(),workspaces.cend(),[](auto* workspace) { return workspace->isVisible(); }));
+        QPointer<ProfileTaskWindow> task=window.findChild<ProfileTaskWindow*>();QVERIFY(task);task->close();QTRY_VERIFY(task.isNull());
         window.navigate(Route{ViewIds::ProxyProfiles}); QTRY_VERIFY(quickImport->isVisible()); banapig::test::requireChild<QPushButton>(&window,"importSubscription")->click(); QTRY_VERIFY(window.findChild<ImportDialog*>()); auto* import=window.findChild<ImportDialog*>();
         QVERIFY(import->isWindow()); QVERIFY(import->isVisible()); QVERIFY(quickImport->isVisible());
         QVERIFY(cards->isVisible()); QCOMPARE(import->parentWidget(),static_cast<QWidget*>(&window));
         QVERIFY(window.isAncestorOf(quickImport));
-        for (auto* workspace:workspaces) QVERIFY(!workspace->isVisible());
+        QVERIFY(window.findChildren<ProfileTaskWindow*>().isEmpty());
         auto* submit=banapig::test::requireChild<QPushButton>(import,"importSubmit");
         QVERIFY(import->rect().contains(submit->mapTo(import,QPoint(0,0))));
         const auto originalSize=window.size();

@@ -658,3 +658,33 @@ ADR0084新增一个选择命令与const getter，公开nonconst原型125→126�
 C轮设置表单审视：快捷键改复用既有InlineTaskSection懒加载展开和启用摘要，生产行数37373→37376；其余依赖、接口和状态数量不变。预算只认领这3行显示适配，不改变结构债务上限。
 
 C17首次显示修复删除冗余isVisible前置比较，直接按批量模式/队列投影setVisible，生产行数37376→37375；冻结规模随之下调一行，其他预算不变。
+
+D02共享工具带第一片：WrapLayout保留各项自然高度并居中，按容器标记统一Tab绘制外框。生产文件仍462、行数37375→37377（QWidget定义include与一条共享QSS规则），其余Controller/依赖/并发/JSON指标未增加；仅认领已说明的2行显示适配，债务与越层门禁不放宽。测量见build/d02-architecture-after.json，行为验收归D轮验证记录。
+
+D02字体落点结算：平台强调字重token及QSS替换增加8行，source_lines=37385（相对D02工具带37377），文件462、层违规0、Controller与依赖指标不变；不增加组件副本。
+
+D03任务壳预算：source_files=464、source_lines=37483（相对D02增加98行），独立窗口拥有两个文件；删除原六任务装配，复用宿主/窗口轮廓/控件/注册表。Controller规模、依赖边、层违规及UI底层依赖不变。finished排除只影响已结束的任务，不改变隐藏保留草稿。
+
+D04预算：source_files=465、source_lines=37495（相对D03增加1个容器文件、12行）；ImportSourceStack从对话框内部移至独立容器文件，移除旧Tab/QSS和更多选项包裹，不增加Controller/协议/持久化字段。DownloadPolicyEditor用context绑定的通知接口代替消费者读取内部控件；依赖边398、越层0，其余预算不变。
+
+D05首片预算：source_files=465、source_lines=37528（较D04增加33行），Controller头521行（新增一个const只读更新对象查询），状态成员/代次/命令原型计数/信号数与依赖边398不变。复用已有sourceUpdateId及publish/finish；UI追加非持久角色与紧凑renderer，32 DIP色块沿同一UiIcons渲染器和有界尺寸缓存；未新增进度定时器、JSON状态或网络取图。
+
+D06容器提取预算：source_files=468、source_lines=37592（相对D05增加3文件、64行，含独立工具带/对话框与契约）；移除MainWindow原装配及四个无用include。新ProvidersDialog显式消费Controller契约，使cross_module_edges 398→399、controller_header_dependents 55→56；其余Controller规模、JSON、底层依赖、越层预算不变。增加是容器归属拆分的可见编译依赖，收益为Provider窄窗换行、固定操作/单一表格滚动可独立验证，不以新共享状态掩盖依赖。
+
+D07规则首片预算：source_files=470、source_lines=37636（较D06增加2个纯展示容器、44行）；规则构造/过滤容器各自拥有文件，删除旧Tab与多行装配。Controller规模、跨模块边399、消费者56及其余债务预算不变。测量build/d07-rules-architecture.json，收益按原生比例/控件几何及草稿回归验收。
+
+D07滚动归属片：source_lines=37638（+2显式TaskWorkspace include）；四个编辑器声明已有滚动契约，节点列表占据余高，不新增文件/状态/依赖边。其余结构预算不变。
+
+D07来源范围片：source_lines=37649（+11行），可见范围过滤与同对象注册复用；Controller、持久/并发状态及所有依赖预算不变。build/d07-scope-architecture.json记录实际输出。
+
+D07范围回执复核：去除重复rowsInserted更新和重复错误汇总后source_lines=37647（较37649减少2行）。范围过滤同时管理当前范围空态/错误，不把隐藏来源错误显示在当前范围；其余预算不变。
+
+D08首片预算：source_lines=37648（+1 EmptyState头），文件470、Controller与依赖指标不变；复用空态与现有TUN载入草稿命令，无新增状态协议。
+
+D09窗口尺寸修订：source_lines=37659（+11行），TaskWorkspace根挂载增加一个UI尺寸信号，ProfileTaskWindow绑定父窗预算；文件470和Controller/依赖预算不变。没有持久窗口尺寸或按任务名复制尺寸表，子任务不影响用户已调整大小；实际结算build/d09-window-size-architecture.json。
+
+D09预算复核：父窗尺寸预算提取成同一局部函数，避免初始与根挂载两处复制；source_lines=37657（较37659减少2行），其余指标不变。
+
+D09深色旋钮与回执条：source_lines=37658（+1语义token），新色只由共享ProxySwitch渲染，不复用按钮文字色；没有新定时器/状态/协议，其他预算不变。
+
+D09状态归属修订：source_lines=37660（+2行），RuleBuilderPanel以setError拥有自身错误渲染，删除消费者直接操作错误标签；Provider只为现有反馈标签补对象名。没有新状态/命令或Controller变动，状态选择器归属映射指向实际模块，不放宽基线。

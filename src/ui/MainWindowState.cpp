@@ -195,9 +195,9 @@ void MainWindow::updateActions() {
     if (auto* order=findChild<QToolButton*>("profileOrder")) order->setVisible(profiles.size()>1);
     refreshRulesActions();
     const int networkChanges=networkSettingCount();
-    if (applySettings_) { applySettings_->setEnabled(idle && networkChanges>0); }
+    if (applySettings_) { applySettings_->setEnabled(idle && networkChanges>0); applySettings_->setVisible(networkChanges>0||settingsApplying_); }
     if (applySettings_) { const bool urlOnly=networkChanges==1&&testUrl_->text().trimmed()!=controller_->settings().testUrl; applySettings_->setText(urlOnly?QString("保存测试地址"):QString("应用代理与内核设置")); }
-    if (resetSettings_) { resetSettings_->setEnabled(!state.exiting && !settingsApplying_ && networkChanges>0); }
+    if (resetSettings_) { resetSettings_->setEnabled(!state.exiting && !settingsApplying_ && networkChanges>0); resetSettings_->setVisible(networkChanges>0); }
     // K8：动作条整体按需出现——没有重启类改动时不留一条空带（原型设置页没有常驻底栏）。
     if (auto* bar=findChild<QWidget*>("settingsActions")) bar->setVisible(networkChanges>0||!settingsFeedback_.isEmpty()||settingsApplying_);
     // page6 的结论行：应用态与「未保存项」是中性说明，只有最近一次应用结论带语义色。

@@ -20,7 +20,7 @@ struct OverviewStatus {
     QString text;
     // StatusShape 的状态键：success / error / warning；空表示空闲（Secondary 小点）。
     QString state;
-    // 运行中等强调态使用 DemiBold；其余保持 Normal。
+    // 运行中等强调态使用 平台强调字重；其余保持 Normal。
     bool emphasized = false;
 };
 

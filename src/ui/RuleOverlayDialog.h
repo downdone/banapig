@@ -3,7 +3,7 @@
 namespace banapig { class AppController; }
 #include "TaskDialog.h"
 
-class QTableWidget; class QLabel; class QTabWidget; class QPushButton; class QLineEdit;
+class QTableWidget; class QLabel; class QStackedWidget; class QPushButton; class QLineEdit;
 namespace banapig {
 class RuleOverlayDialog final : public TaskDialog {
     Q_OBJECT
@@ -27,7 +27,7 @@ private:
     QTableWidget *prepend_, *append_, *source_;
     QLineEdit* value_ = nullptr;
     bool focusPlaced_ = false;
-    QTabWidget* tabs_;
+    QStackedWidget* tables_;
     QLabel* hint_;
     QPushButton* save_;
     bool saving_ = false, loaded_ = false;

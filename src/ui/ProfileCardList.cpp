@@ -45,7 +45,7 @@ public:
     }
     void paint(QPainter*,const QStyleOptionViewItem&,const QModelIndex&) const override {}
 private:
-    int width_=320;
+    int width_=design::ShadowrocketStyle::profileCard.minimumWidth;
     QList<int> heights_;
 };
 }
@@ -75,7 +75,7 @@ ProfileCardList::ProfileCardList(QWidget* parent) : QWidget(parent) {
     list_->setMovement(QListView::Static);
     list_->setSpacing(0);
     list_->setUniformItemSizes(true);
-    list_->setGridSize(QSize(320,ProfileCardWidget::CellHeight));
+    list_->setGridSize(QSize(design::ShadowrocketStyle::profileCard.minimumWidth,ProfileCardWidget::CellHeight));
     list_->setMouseTracking(true);
     list_->setAcceptDrops(true);list_->viewport()->setAcceptDrops(true);
     dropMarker_=new QWidget(list_->viewport());dropMarker_->setObjectName("profileDropMarker");dropMarker_->setAttribute(Qt::WA_TransparentForMouseEvents);dropMarker_->hide();

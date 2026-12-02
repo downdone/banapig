@@ -66,7 +66,7 @@ protected:
             painter.drawRoundedRect(inset,UiTheme::CardRadius,UiTheme::CardRadius);
         }
         auto font=UiTheme::bodyFont();
-        font.setWeight(isChecked()?QFont::DemiBold:QFont::Normal);
+        font.setWeight(isChecked()?UiTheme::EmphasisWeight:QFont::Normal);
         painter.setFont(font);
         const QColor ink(isChecked()?UiTheme::Brand:UiTheme::Ink);
         const int labelWidth=QFontMetrics(font).horizontalAdvance(name_);

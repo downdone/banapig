@@ -1,3 +1,5 @@
+#include "ui/ProxySwitch.h"
+#include "ui/WrapLayout.h"
 #include "ui/AppUpdateDialog.h"
 #include "TestPorts.h"
 #include "domain/Validation.h"
@@ -80,6 +82,8 @@
 #include "ui/FeedbackSync.h"
 #include "ui/PageLifecycle.h"
 #include "ui/ToolWindowRegistry.h"
+#include "ui/ProfileTaskWindow.h"
+#include "ui/TaskDialog.h"
 #include "ui/StatusShape.h"
 #include "ui/OverviewProjection.h"
 #include "ui/SkeletonBlock.h"
@@ -123,6 +127,10 @@
 #include <QRegularExpression>
 
 using namespace banapig;
+static TaskWorkspace* visibleProfileWorkspace(MainWindow& window) {
+    for(auto* host:window.findChildren<ProfileTaskWindow*>())if(host->isVisible())return host->workspace();
+    return nullptr;
+}
 static bool seedDashboardFixture(const QString& root) {
     auto platform=createPlatformServices(); ProfileStore store(root,platform); if (!store.load().result.ok) return false;
     Settings settings; settings.startCore=false;
@@ -195,6 +203,7 @@ private slots:
         auto* hint=window.findChild<QLabel*>("settingsDraftHint"); QVERIFY(hint);
         emit c.operationFinished(true,"timer-success",OperationId::SettingsApply);
         QVERIFY(hint->text().contains("timer-success"));
+        QVERIFY(!banapig::test::requireChild<QPushButton>(&window,"applySettings")->isVisible());QVERIFY(!banapig::test::requireChild<QPushButton>(&window,"discardNetworkSettings")->isVisible());
         window.setPage(0);
         QTest::qWait(3300);
         window.setPage(6);
@@ -971,7 +980,7 @@ private slots:
         workspace->findChild<QPushButton*>("taskBack")->click();QTRY_VERIFY(batch->isVisible());QCOMPARE(controller.state().activeProfile,current);
         const auto shots=qEnvironmentVariable("BANAPIG_UI_SCREENSHOTS");if(!shots.isEmpty()) {QVERIFY(QDir().mkpath(shots));QVERIFY(window.grab().save(shots+"/profile-collection-tools.png"));}
         if(qEnvironmentVariableIsSet("BANAPIG_UI_INTERACTIVE")) {
-            window.setWindowTitle("Banapig · isolated drag verification");QTest::qWait(120000);
+            window.setWindowTitle("Banapig · isolated drag verification");QTest::qWait(qBound(120000,qEnvironmentVariableIntValue("BANAPIG_UI_INTERACTIVE_MS"),600000));
             QCOMPARE(controller.state().activeProfile,current);QVERIFY(!controller.state().ready);
             if(!shots.isEmpty())QVERIFY(window.grab().save(shots+"/profile-drag-result.png"));
         }
@@ -1136,7 +1145,7 @@ private slots:
         QCOMPARE(sourceLabel->y()+sourceLabel->fontMetrics().ascent(),timeLabel->y()+timeLabel->fontMetrics().ascent());
         QVERIFY(!titleLabel->geometry().intersects(slotRect(reviewButton)));
         QCOMPARE(titleLabel->text(),remote.name);
-        QCOMPARE(sourceLabel->text(),QString("127.0.0.1"));
+        QCOMPARE(sourceLabel->text(),QString("订阅 · 待审更新"));
         QCOMPARE(sourceLabel->toolTip(),QString("http://127.0.0.1:1"));
         QCOMPARE(timeLabel->text(),localTime);QVERIFY(!timeLabel->toolTip().isEmpty());
         QVERIFY(!card->findChild<QLabel*>("profileCardUsage"));
@@ -1172,10 +1181,10 @@ private slots:
         menu->actions().first()->trigger();
         auto* workspace = window.findChild<TaskWorkspace*>("taskWorkspace"); QVERIFY(workspace);
         QTRY_VERIFY(workspace->isVisible());
-        QVERIFY(workspace->context().endsWith(":content"));
+        QVERIFY(workspace->context().endsWith(":nodes"));
         QVERIFY(!workspace->findChild<QLabel*>("taskContextSummary"));
         QVERIFY(workspace->editor("nodes"));
-        QVERIFY(workspace->findChild<QTabBar*>("taskTabs")->isVisible());
+        QVERIFY(!workspace->findChild<QTabBar*>("taskTabs")->isVisible());
         auto* retry=window.findChild<QPushButton*>("retryProxyEntries"); QVERIFY(retry);
         QTRY_VERIFY(retry->isVisible());
         auto* failure=window.findChild<QLabel*>("proxyReadFeedback"); QVERIFY(failure);
@@ -1198,12 +1207,12 @@ private slots:
         auto* reviewControl=qobject_cast<ProfileCardWidget*>(list->indexWidget(remoteIndex))->button(ProfileCardWidget::Action::ReviewUpdate);
         reviewControl->setFocus(Qt::TabFocusReason);
         QTest::keyClick(reviewControl,Qt::Key_Space);
-        QTRY_VERIFY(workspace->context().endsWith(":candidate"));
+        QTRY_VERIFY((workspace=visibleProfileWorkspace(window))&&workspace->context().endsWith(":candidate"));
         QVERIFY(workspace->editor("candidate"));
         QCOMPARE(controller.state().activeProfile, currentId);
         workspace->findChild<QPushButton*>("taskBack")->click();
         QTest::mouseClick(reviewControl,Qt::LeftButton);
-        QTRY_VERIFY(workspace->context().endsWith(":candidate"));
+        QTRY_VERIFY((workspace=visibleProfileWorkspace(window))&&workspace->context().endsWith(":candidate"));
         QCOMPARE(controller.state().activeProfile, currentId);
         workspace->findChild<QPushButton*>("taskBack")->click();
         QTest::mouseClick(qobject_cast<ProfileCardWidget*>(list->indexWidget(localIndex))->button(ProfileCardWidget::Action::Menu),Qt::LeftButton);
@@ -1211,7 +1220,7 @@ private slots:
         QVERIFY(menu->findChild<QAction*>("profileSourceAction"));QVERIFY(menu->findChild<QAction*>("profileChainAction"));
         menu->hide();
         menu->actions().at(1)->trigger();
-        QTRY_VERIFY(workspace->context().endsWith(":source"));
+        QTRY_VERIFY((workspace=visibleProfileWorkspace(window))&&workspace->context().endsWith(":source"));
         auto* sourceEditor = window.findChild<QDialog*>("profilePolicyDialog"); QVERIFY(sourceEditor);
         QVERIFY(sourceEditor->findChild<QLineEdit*>("profileEditName"));
         QCOMPARE(controller.state().activeProfile, currentId);
@@ -1221,7 +1230,7 @@ private slots:
         longProfile.name=QString(56,QChar(0x8ba2))+QString(60,u'W')+QStringLiteral("终点");
         const QString host=QString(58,u'w')+QStringLiteral(".")+QString(58,u'm')+QStringLiteral(".example.test");
         longProfile.source="https://"+host+"/config?token=private";
-        longProfile.updated=remote.updated;
+        longProfile.updated=remote.updated;longProfile.updateError.clear();
         const auto longName=longProfile.name;
         emit controller.profilesChanged();
         window.resize(840,650);
@@ -1237,7 +1246,7 @@ private slots:
             auto* fullTime=fullCard->findChild<QLabel*>("profileCardTime");
             QVERIFY(fullTitle&&fullSource&&fullTime);
             QCOMPARE(fullTitle->text(),longName);
-            QCOMPARE(fullSource->text(),QUrl(longProfile.source).host());
+            QCOMPARE(fullSource->text(),QString("订阅 · 待审更新"));
             QCOMPARE(fullSource->toolTip(),"https://"+host);
             QCOMPARE(fullTime->text(),localTime);
             QTRY_VERIFY(fullTitle->height()>=fullTitle->heightForWidth(fullTitle->width()));
@@ -1267,7 +1276,7 @@ private slots:
         QCOMPARE(menu->property("contextProfileId").toString(),id);
         menu->hide(); menu->actions().at(1)->trigger();
         auto* workspace=window.findChild<TaskWorkspace*>("taskWorkspace"); QVERIFY(workspace);
-        QTRY_VERIFY(workspace->context().endsWith(":source"));
+        QTRY_VERIFY((workspace=visibleProfileWorkspace(window))&&workspace->context().endsWith(":source"));
         auto* editor=window.findChild<QDialog*>("profilePolicyDialog"); QVERIFY(editor);
         auto* name=editor->findChild<QLineEdit*>("profileEditName"); QVERIFY(name);
         const auto original=name->text(); name->setText("尚未保存");
@@ -1279,7 +1288,7 @@ private slots:
         QTRY_VERIFY(list->isVisible()); QCOMPARE(finished.size(),0);
         QTest::mouseClick(qobject_cast<ProfileCardWidget*>(list->indexWidget(index))->button(ProfileCardWidget::Action::Menu),Qt::LeftButton);
         menu->hide(); menu->actions().at(1)->trigger();
-        QTRY_VERIFY(workspace->context().endsWith(":source"));
+        QTRY_VERIFY((workspace=visibleProfileWorkspace(window))&&workspace->context().endsWith(":source"));
         editor=window.findChild<QDialog*>("profilePolicyDialog"); QVERIFY(editor);
         name=editor->findChild<QLineEdit*>("profileEditName"); QVERIFY(name);
         name->setText("新的配置名称");
@@ -1310,7 +1319,7 @@ private slots:
         menu->hide(); list->setCurrentIndex(list->model()->index(0,0));
         menu->actions().first()->trigger();
         auto* workspace=window.findChild<TaskWorkspace*>("taskWorkspace"); QVERIFY(workspace);
-        QTRY_VERIFY(workspace->context().endsWith(":content"));
+        QTRY_VERIFY(workspace->context().endsWith(":nodes"));
         QVERIFY(workspace->context().contains(id));
         QVERIFY(workspace->editor("nodes"));
         workspace->findChild<QPushButton*>("taskBack")->click();
@@ -1628,6 +1637,18 @@ private slots:
     // M4：禁用态必须真的变灰（用 Disabled token），而不是沿用正文/次级色。
     // M4：禁用态必须真的用 Disabled token 着色（而不是沿用正文/次级色）。
     // M4：禁用态的文本主色必须是 Disabled token（而不是沿用正文/次级色）。
+    void switchKnobKeepsContrastAcrossThemes() {
+        const auto restore=qScopeGuard([]{UiTheme::setPreferences("system",100);});
+        for(const auto& theme:QStringList{"light","dark"})for(int scale:{100,120}) {
+            UiTheme::setPreferences(theme,scale);WindowParts::ProxySwitch control;control.resize(80,40);control.show();
+            for(bool enabled:{false,true})for(bool checked:{false,true}) {
+                control.setEnabled(enabled);control.setChecked(checked);QCoreApplication::processEvents();
+                const auto image=control.grab().toImage();const auto dpr=image.devicePixelRatio();
+                const int x=control.width()-WindowParts::ProxySwitch::TrackWidth+(checked?WindowParts::ProxySwitch::TrackWidth-WindowParts::ProxySwitch::Inset-WindowParts::ProxySwitch::Knob/2:WindowParts::ProxySwitch::Inset+WindowParts::ProxySwitch::Knob/2);
+                QCOMPARE(image.pixelColor(qRound(x*dpr),qRound(control.height()/2*dpr)),QColor(design::ShadowrocketStyle::switchKnob));
+            }
+        }
+    }
     void disabledControlsUseDisabledColour() {
         // 取"深色像素里出现次数最多的颜色"，即文字主体色（忽略高亮背景与抗锯齿边缘）。
         const auto textColour = [](const QImage& image, const QRect& area) {
@@ -1727,6 +1748,11 @@ private slots:
     // 不能因为缺字重而回退到 Microsoft YaHei / Segoe UI（会与正文混排成两种字形）。
     // 诊断：普查真实窗口中所有可见控件的有效字体（族/字号/字重），识破"看起来不统一"的来源。
     // 字体统一门禁：可见控件的族必须与正文一致（等宽控件除外），字号只能是 5 档 + 品牌 16，字重只能 Normal/DemiBold。
+    void emphasisFontProducesHeavierGlyphs() {
+        auto normal=UiTheme::bodyFont();auto emphasized=normal;emphasized.setWeight(UiTheme::EmphasisWeight);
+        const auto ink=[](const QFont& font) {QImage image(640,64,QImage::Format_ARGB32_Premultiplied);image.fill(Qt::white);QPainter painter(&image);painter.setFont(font);painter.setPen(Qt::black);painter.drawText(0,40,QString::fromUtf8("Banapig 代理配置 123.45"));painter.end();qint64 total=0;for(int y=0;y<image.height();++y)for(int x=0;x<image.width();++x)total+=255-qGray(image.pixel(x,y));return total;};
+        QVERIFY(ink(normal)>0);QVERIFY2(ink(emphasized)>ink(normal)*1.1,"Emphasis must change rendered glyphs, not only the requested weight enum");
+    }
     void fontTiersAreUnified() {
         QTemporaryDir data; QVERIFY(seedDashboardFixture(data.path()));
         AppController controller(data.path(), true);
@@ -1757,7 +1783,7 @@ private slots:
                 if (points > 0 && !allowedPointSize(points))
                     offenders << QStringLiteral("%1 字号=%2pt").arg(widget->metaObject()->className()).arg(points);
                 const int weight = int(widget->font().weight());
-                if (weight != int(QFont::Normal) && weight != int(QFont::DemiBold))
+                if (weight != int(QFont::Normal) && weight != int(UiTheme::EmphasisWeight))
                     offenders << QStringLiteral("%1 字重=%2").arg(widget->metaObject()->className()).arg(weight);
             }
         }
@@ -1787,7 +1813,7 @@ private slots:
         // 一级文字与正文同档（高于二级 10.5pt 的观感要求由同一 bodyFont 保证），选中 DemiBold。
         QCOMPARE(UiTheme::navigationFont(false).pointSizeF(),UiTheme::BodyPoints);
         QCOMPARE(UiTheme::navigationFont(true).pointSizeF(),UiTheme::BodyPoints);
-        QCOMPARE(UiTheme::navigationFont(true).weight(),QFont::DemiBold);
+        QCOMPARE(UiTheme::navigationFont(true).weight(),UiTheme::EmphasisWeight);
         QCOMPARE(UiTheme::navigationFont(false).weight(),QFont::Normal);
         QCOMPARE(UiTheme::SidebarBadge,24);
         const auto activeRows=[navigation] {
@@ -2282,7 +2308,7 @@ private slots:
             auto* status=banapig::test::requireChild<QLabel>(&window,"overviewTunnelStatus");
             QCOMPARE(status->text(),QString("分流已启用"));
             QCOMPARE(status->property("statusState").toString(),QString("success"));
-            QCOMPARE(int(status->font().weight()),int(QFont::DemiBold));
+            QCOMPARE(int(status->font().weight()),int(UiTheme::EmphasisWeight));
             const auto image=banapig::test::requireChild<QLabel>(&window,"overviewTunnelStatusDot")->pixmap().toImage();
             bool successPixel=false;
             for (int y=0;y<image.height()&&!successPixel;++y) for (int x=0;x<image.width()&&!successPixel;++x) {
@@ -2594,6 +2620,23 @@ private slots:
         QVERIFY(banapig::test::requireChild<QWidget>(&window,"overviewTunnelErrorRow")->isHidden());
     }
 
+    void toolbarControlsAlignActualBounds() {
+        const auto previous=UiTheme::textScale();
+        for(int scale:{100,120}) {
+            UiTheme::setPreferences("light",scale);
+            QWidget host;host.resize(820,100);auto* row=new WrapLayout(&host);
+            auto* tabs=new QTabBar;tabs->addTab("活动");tabs->addTab("已结束");tabs->setExpanding(false);tabs->setDrawBase(false);row->addWidget(tabs);
+            auto* pause=WindowParts::button("暂停刷新");row->addWidget(pause);
+            auto* search=new QLineEdit;search->setPlaceholderText("搜索连接");row->addWidget(search);
+            auto* icon=new QToolButton;icon->setFixedSize(UiTheme::MinimumTarget,UiTheme::MinimumTarget);row->addWidget(icon);
+            host.show();QCoreApplication::processEvents();
+            QCOMPARE(tabs->tabRect(0).height(),pause->height());QCOMPARE(search->height(),pause->height());
+            QCOMPARE(icon->height(),UiTheme::MinimumTarget);
+            QVERIFY(qAbs(icon->geometry().center().y()-pause->geometry().center().y())<=1);
+            QVERIFY(tabs->tabRect(0).height()>=UiTheme::ControlHeight);
+        }
+        UiTheme::setPreferences("system",previous);
+    }
     void dialogButtonsMeetControlHeight() {
         QDialog dialog;
         auto* box=new QDialogButtonBox(QDialogButtonBox::Ok|QDialogButtonBox::Cancel,&dialog);
@@ -3048,7 +3091,7 @@ private slots:
         profileMenu->hide(); profileMenu->actions().first()->trigger();
         auto* profileTasks=window.findChild<TaskWorkspace*>("taskWorkspace"); QVERIFY(profileTasks);
         QTRY_VERIFY(profileTasks->isVisible()); QVERIFY(profileTasks->editor("nodes"));
-        QCOMPARE(profileTasks->findChild<QTabBar*>("taskTabs")->count(),6); save("profile-content");
+        QVERIFY(!profileTasks->findChild<QTabBar*>("taskTabs")->isVisible()); save("profile-content");
         profileTasks->findChild<QPushButton*>("taskBack")->click(); QTRY_VERIFY(local->isVisible());
         window.navigate(Route{ViewIds::Home}); QCoreApplication::processEvents(); save("home");
         const auto index=nodes->model()->index(1,0); nodes->scrollTo(index); QCoreApplication::processEvents();
@@ -3239,6 +3282,34 @@ private slots:
         QTRY_VERIFY(workspace->isVisible());
         workspace->select("nodes");
         QTRY_VERIFY(ui::containerWidget(&window,ContainerIds::ProfileNodes)!=nullptr);
+        QPointer<ProfileTaskWindow> first=window.findChild<ProfileTaskWindow*>();QVERIFY(first);
+        menu->actions().first()->trigger();QCOMPARE(window.findChildren<ProfileTaskWindow*>().size(),1);
+        auto* nodes=first->findChild<QListWidget*>("editableNodes");QVERIFY(nodes);QTRY_VERIFY(nodes->viewport()->height()>=UiTheme::TableRow*6);
+        for(auto* parent=nodes->parentWidget();parent;parent=parent->parentWidget())QVERIFY(parent->objectName()!="taskScroll");
+        first->close();QTRY_VERIFY(first.isNull());
+        const QStringList actions{"profileRulesAction","profileDnsAction","profileChainAction","profileProvidersAction","profileCompatibilityAction","profileSourceAction"};
+        for(const auto& action:actions){
+            auto* entry=menu->findChild<QAction*>(action);QVERIFY(entry);entry->trigger();
+            QPointer<ProfileTaskWindow> host=window.findChild<ProfileTaskWindow*>();QVERIFY(host);QTRY_VERIFY(host->isVisible());
+            QVERIFY(!host->findChild<QTabBar*>("taskTabs")->isVisible());
+            QVERIFY(host->findChildren<QScrollArea*>("taskScroll").isEmpty());
+            auto* close=host->findChild<QToolButton*>("windowClose");QVERIFY(close);
+            QTRY_VERIFY(close->isVisibleTo(host));
+            QTRY_VERIFY(host->rect().contains(QRect(close->mapTo(host,QPoint()),close->size())));
+            QTest::qWait(30);
+            QTRY_VERIFY(host->isAncestorOf(QApplication::focusWidget()));
+            QVERIFY(!QApplication::focusWidget()->property("windowChromeButton").toBool());
+            QVERIFY(close->width()>=UiTheme::MinimumTarget);QVERIFY(close->height()>=UiTheme::MinimumTarget);
+            const auto closeRect=QRect(close->mapTo(host,QPoint()),close->size());
+            qInfo()<<action<<"window"<<host->size()<<"workspace"<<host->workspace()->geometry()<<"title"<<host->findChild<QLabel*>("taskTitle")->geometry()<<"close"<<closeRect;
+            QCOMPARE(window.currentRoute().view,int(ViewIds::Profiles));
+            const auto shots=qEnvironmentVariable("BANAPIG_UI_SCREENSHOTS");if(!shots.isEmpty()){
+                QDir().mkpath(shots);
+                if(QGuiApplication::platformName()=="windows"){QVERIFY(QTest::qWaitForWindowExposed(host));host->repaint();QTest::qWait(100);QVERIFY(host->screen()->grabWindow(host->winId()).save(shots+"/d03-"+action+"-screen.png"));}
+                QVERIFY(host->grab().save(shots+"/d03-"+action+".png"));
+            }
+            host->close();QTRY_VERIFY(host.isNull());
+        }
     }
 
     void trayMenuContainerIsAddressable() {
@@ -3784,13 +3855,15 @@ private slots:
         auto* list = window.findChild<QListView*>("proxyProfileList"); QVERIFY(list); QTRY_COMPARE(list->model()->rowCount(), 1);
         QTest::mouseClick(qobject_cast<ProfileCardWidget*>(list->indexWidget(list->model()->index(0,0)))->button(ProfileCardWidget::Action::Menu),Qt::LeftButton);
         auto* menu=window.findChild<QMenu*>("profileContextMenu"); QVERIFY(menu); menu->hide(); menu->actions().first()->trigger();
-        auto* workspace=window.findChild<TaskWorkspace*>("taskWorkspace"); QVERIFY(workspace);
-        QTRY_VERIFY(workspace->context().endsWith(":content"));
-        auto* tabs=workspace->findChild<QTabBar*>("taskTabs"); QVERIFY(tabs); tabs->setCurrentIndex(5);
+        QPointer<ProfileTaskWindow> nodes=window.findChild<ProfileTaskWindow*>();QVERIFY(nodes);nodes->close();QTRY_VERIFY(nodes.isNull());
+        menu->findChild<QAction*>("profileCompatibilityAction")->trigger();
         auto* report = window.findChild<QPlainTextEdit*>("compatibilityReport"); QVERIFY(report); QTRY_VERIFY(report->toPlainText().contains("静态兼容检查通过")); QVERIFY(!report->toPlainText().contains("token=hidden")); banapig::test::requireChild<QDialog>(&window,"profileCompatibilityTask")->close();
-        tabs->setCurrentIndex(4); QPointer<QDialog> dialog = window.findChild<QDialog*>("providersDialog"); QTRY_VERIFY(dialog); auto* table = dialog->findChild<QTableWidget*>("providersTable"); QTRY_COMPARE(table->rowCount(), 1); QCOMPARE(table->item(0,2)->text(), QString("1")); table->selectRow(0);
-        auto* refresh = dialog->findChild<QPushButton*>("refreshProvider"); QTRY_VERIFY(refresh->isEnabled()); refresh->click(); QTRY_COMPARE(finished.size(),1); QVERIFY(!finished[0][0].toBool()); QCOMPARE(controller.profiles()[0].candidate, prepared.version);
-        dialog->close(); QTRY_VERIFY(dialog.isNull()); tabs->setCurrentIndex(0); tabs->setCurrentIndex(4); dialog = window.findChild<QDialog*>("providersDialog"); QTRY_VERIFY(dialog); dialog->close(); QTRY_VERIFY(dialog.isNull());
+        QTRY_VERIFY(!visibleProfileWorkspace(window));
+        banapig::test::requireChild<QAction>(menu,"profileProvidersAction")->trigger(); QPointer<QDialog> dialog = window.findChild<QDialog*>("providersDialog"); QTRY_VERIFY(dialog); auto* table = dialog->findChild<QTableWidget*>("providersTable"); QTRY_COMPARE(table->rowCount(), 1); QCOMPARE(table->item(0,2)->text(), QString("1")); table->selectRow(0);
+        auto* scope=dialog->findChild<QComboBox*>("providerScope");QVERIFY(scope);auto* refresh = dialog->findChild<QPushButton*>("refreshProvider");QTRY_VERIFY(refresh->isEnabled());
+        scope->setCurrentIndex(scope->findData("rule-providers"));QVERIFY(table->isRowHidden(0));QVERIFY(!refresh->isEnabled());QVERIFY(!banapig::test::requireChild<QPushButton>(dialog,"refreshAllProviders")->isEnabled());
+        scope->setCurrentIndex(0);QVERIFY(!table->isRowHidden(0));QTRY_VERIFY(refresh->isEnabled()); refresh->click(); QTRY_COMPARE(finished.size(),1); QVERIFY(!finished[0][0].toBool()); QCOMPARE(controller.profiles()[0].candidate, prepared.version);
+        dialog->close(); QTRY_VERIFY(dialog.isNull()); QTRY_VERIFY(!visibleProfileWorkspace(window)); banapig::test::requireChild<QAction>(menu,"profileProvidersAction")->trigger(); dialog = window.findChild<QDialog*>("providersDialog"); QTRY_VERIFY(dialog); dialog->close(); QTRY_VERIFY(dialog.isNull());
         QSignalSpy exited(&controller,&AppController::exitReady); controller.requestExit(); QTRY_COMPARE(exited.size(),1);
     }
     void trayQuickSubscriptionsKeepCurrentAndBoundMenu() {
@@ -3968,6 +4041,88 @@ private slots:
         ProfileStore persisted(data.path(), createPlatformServices()); const auto loaded = persisted.load(); QVERIFY(loaded.result.ok); QVERIFY(loaded.settings.lightweight); QCOMPARE(loaded.settings.mixedPort, settings.mixedPort);
         GuiHost noTray(&controller, false); noTray.show(); noTray.window()->close(); QTRY_COMPARE(exit.count(), 1);
     }
+    void providerToolbarWrapsInsideOneScrollingTask() {
+        const auto restore=qScopeGuard([]{UiTheme::setPreferences("system",100);});
+        QTemporaryDir data;QVERIFY(seedDashboardFixture(data.path()));AppController controller(data.path(),true);QSignalSpy init(&controller,&AppController::initialized);controller.initialize();QTRY_COMPARE(init.size(),1);
+        MainWindow window(&controller);window.resize(1040,720);window.show();window.navigate(Route{ViewIds::Profiles});
+        auto* list=window.findChild<QListView*>("proxyProfileList");QVERIFY(list);QTRY_COMPARE(list->model()->rowCount(),1);
+        for(int scale:{100,120}){
+            UiTheme::setPreferences("light",scale);auto* card=qobject_cast<ProfileCardWidget*>(list->indexWidget(list->model()->index(0,0)));QVERIFY(card);card->button(ProfileCardWidget::Action::Menu)->click();
+            auto* menu=window.findChild<QMenu*>("profileContextMenu");QVERIFY(menu);menu->hide();banapig::test::requireChild<QAction>(menu,"profileProvidersAction")->trigger();
+            QPointer<ProfileTaskWindow> host=window.findChild<ProfileTaskWindow*>();QVERIFY(host);host->resize(560,480);QCoreApplication::processEvents();
+            auto* dialog=host->findChild<QDialog*>("providersDialog");QVERIFY(dialog);auto* toolbar=dialog->findChild<QWidget*>("providerToolbar");auto* table=dialog->findChild<QTableWidget*>("providersTable");QVERIFY(toolbar&&table);
+            QVERIFY(dialog->windowTitle().contains("规则源与节点源"));for(auto* parent=table->parentWidget();parent;parent=parent->parentWidget())QVERIFY(parent->objectName()!="taskScroll");
+            const QStringList names{"reloadProviderList","refreshProvider","providerPolicy","refreshAllProviders","providerApplyCandidate"};QList<QRect> controlRects;
+            for(const auto& name:names){auto* button=toolbar->findChild<QPushButton*>(name);QVERIFY(button);QTRY_VERIFY(button->isVisible());const QRect box(button->mapTo(toolbar,QPoint()),button->size());QVERIFY2(toolbar->rect().contains(box),qUtf8Printable(name));for(const auto& previous:controlRects)QVERIFY(!previous.intersects(box));controlRects.append(box);QCOMPARE(button->height(),UiTheme::ControlHeight);}
+            QTRY_VERIFY(table->viewport()->height()>=UiTheme::TableRow*3);
+            auto* scope=dialog->findChild<QComboBox*>("providerScope");QVERIFY(scope);QCOMPARE(scope->currentData().toString(),QString());
+            window.setPage(3);auto* ruleEntry=window.findChild<QPushButton*>("ruleProviders");QVERIFY(ruleEntry);ruleEntry->click();
+            QCOMPARE(window.findChildren<ProfileTaskWindow*>().size(),1);QCOMPARE(scope->currentData().toString(),QString("rule-providers"));
+            banapig::test::requireChild<QAction>(menu,"profileProvidersAction")->trigger();QCOMPARE(window.findChildren<ProfileTaskWindow*>().size(),1);QCOMPARE(scope->currentData().toString(),QString());
+            window.navigate(Route{ViewIds::Profiles});
+            const auto shots=qEnvironmentVariable("BANAPIG_UI_SCREENSHOTS");if(!shots.isEmpty()){QDir().mkpath(shots);host->grab().save(shots+QString("/d06-provider-%1.png").arg(scale));}
+            host->close();QTRY_VERIFY(host.isNull());
+        }
+    }
+    void profileUpdateActivityUsesAcceptedObjectAndClearsAfterCompletion() {
+        QTemporaryDir data;auto platform=createPlatformServices();ProfileStore store(data.path(),platform);QVERIFY(store.load().result.ok);
+        Settings settings;settings.startCore=false;settings.desiredProxy=false;Profile updatingProfile;updatingProfile.id=newId();updatingProfile.name="更新活动";updatingProfile.sourceType="file";updatingProfile.source=data.path()+"/source.yaml";
+        const QByteArray yaml="rules: ['MATCH,DIRECT']\n";QVERIFY(writeAtomic(updatingProfile.source,yaml).ok);
+        const auto prepared=store.prepare(updatingProfile,yaml,settings,19090,QString(64,'a'));QVERIFY(prepared.result.ok);updatingProfile=prepared.profile;updatingProfile.active=updatingProfile.candidate;settings.activeProfile=updatingProfile.id;QVERIFY(store.save(settings,{updatingProfile}).ok);
+        AppController controller(data.path(),true,nullptr,platform);QSignalSpy init(&controller,&AppController::initialized),finished(&controller,&AppController::operationFinished);controller.initialize();QTRY_COMPARE(init.size(),1);
+        QStringList observed;connect(&controller,&AppController::stateChanged,this,[&]{observed.append(controller.profileUpdateId());});
+        MainWindow window(&controller);window.navigate(Route{ViewIds::Profiles});window.show();auto* list=window.findChild<QListView*>("proxyProfileList");QVERIFY(list);QTRY_COMPARE(list->model()->rowCount(),1);
+        controller.updateProfile(updatingProfile.id);QCOMPARE(controller.profileUpdateId(),updatingProfile.id);QVERIFY(observed.contains(updatingProfile.id));QVERIFY(list->model()->index(0,0).data(ProfileRowModel::Updating).toBool());
+        QTRY_COMPARE(finished.size(),1);QVERIFY2(finished.last()[0].toBool(),qUtf8Printable(finished.last()[1].toString()));QCOMPARE(controller.profileUpdateId(),QString());QVERIFY(!list->model()->index(0,0).data(ProfileRowModel::Updating).toBool());QCOMPARE(controller.state().activeProfile,updatingProfile.id);QVERIFY(!controller.state().ready);
+    }
+    void profileCardsShareCompactStateAndIdentitySlots() {
+        const auto restore=qScopeGuard([]{UiTheme::setPreferences("system",100);});
+        for(const auto& appearance:QStringList{"light","dark"})for(int scale:{100,120}){
+            UiTheme::setPreferences(appearance,scale);QWidget host;auto* layout=new QVBoxLayout(&host);auto* proxy=new ProfileCardList;auto* tunnels=new ProfileCardList;layout->addWidget(proxy,3);layout->addWidget(tunnels,1);
+            QVector<Profile> profiles;for(int i=0;i<6;++i){Profile p;p.id=QString("state-%1").arg(i);p.name=i==0?"example.test":QString("网络 %1").arg(i);p.sourceType=i==1?"file":"url";p.source=i==1?"local.yaml":"https://example.test/private?token=hidden";p.active=p.candidate="same";p.updated=QDateTime::currentDateTimeUtc().addSecs(-28800).toString(Qt::ISODate);profiles.append(p);}
+            profiles[2].candidate="next";profiles[3].updateError="连接失败";profiles[4].name=QString(60,QChar(0x7f51));
+            proxy->setProfiles(profiles,{});proxy->setState(profiles[5].id,true);proxy->model()->setUpdatingProfile(profiles[4].id);
+            WireGuardProfile selected;selected.id="wg-selected";selected.name="办公室";selected.active=selected.candidate="same";selected.updated=profiles[0].updated;auto running=selected;running.id="wg-running";running.name="测试会话";
+            tunnels->setProfiles({},{selected,running});tunnels->model()->setWireGuardSelection(selected.id);tunnels->setWireGuardState(running.id);
+            host.resize(1100,640);host.show();QCoreApplication::processEvents();
+            const auto cardAt=[](ProfileCardList* list,int row){return qobject_cast<ProfileCardWidget*>(list->view()->indexWidget(list->view()->model()->index(row,0)));};
+            QCOMPARE(cardAt(proxy,0)->findChild<QLabel*>("profileCardSource")->text(),QString("订阅"));
+            QVERIFY(cardAt(proxy,2)->findChild<QLabel*>("profileCardSource")->text().contains("待审更新"));QVERIFY(cardAt(proxy,3)->findChild<QLabel*>("profileCardSource")->text().contains("更新失败"));
+            QVERIFY(cardAt(proxy,4)->findChild<QLabel*>("profileCardProgress")->isVisible());QVERIFY(!cardAt(proxy,4)->button(ProfileCardWidget::Action::Refresh)->isEnabled());
+            QVERIFY(cardAt(proxy,5)->findChild<QLabel*>("profileCardSource")->text().contains("运行中"));QCOMPARE(cardAt(tunnels,0)->findChild<QLabel*>("profileCardCurrent")->accessibleName(),QString("待连接配置"));
+            QVERIFY(!tunnels->model()->index(0,0).data(ProfileRowModel::IsRunning).toBool());QVERIFY(tunnels->model()->index(1,0).data(ProfileRowModel::IsRunning).toBool());
+            for(auto* list:{proxy,tunnels})for(int row=0;row<list->model()->rowCount();++row){auto* card=cardAt(list,row);QVERIFY(card);auto* title=card->findChild<QLabel*>("profileCardTitle");auto* source=card->findChild<QLabel*>("profileCardSource");auto* time=card->findChild<QLabel*>("profileCardTime");
+                QCOMPARE(title->x(),source->x());QVERIFY(!source->geometry().intersects(time->geometry()));QVERIFY(!title->geometry().intersects(card->findChild<QStackedWidget*>("profileCardActionSlot")->geometry()));QVERIFY(!source->toolTip().contains("hidden"));
+                QCOMPARE(card->button(ProfileCardWidget::Action::Menu)->iconSize(),QSize(32,32));QCOMPARE(card->button(ProfileCardWidget::Action::Menu)->icon().actualSize(QSize(32,32)),QSize(32,32));
+            }
+            const auto shots=qEnvironmentVariable("BANAPIG_UI_SCREENSHOTS");if(!shots.isEmpty()){QDir().mkpath(shots);host.grab().save(shots+QString("/d05-cards-%1-%2.png").arg(appearance).arg(scale));}
+            ProfileCardList::Capabilities caps;caps.batchSelection=true;caps.selectCurrent=true;proxy->setCapabilities(caps);proxy->setBatchMode(true);proxy->view()->selectionModel()->select(proxy->model()->index(1,0),QItemSelectionModel::Select);QCOMPARE(proxy->model()->index(5,0).data(ProfileRowModel::IsCurrent).toBool(),true);proxy->setWritable(false);QVERIFY(cardAt(proxy,0)->findChild<QLabel*>("profileCardTitle")->isEnabled());QVERIFY(!cardAt(proxy,0)->button(ProfileCardWidget::Action::Refresh)->isEnabled());
+        }
+    }
+    void importModesKeepCompactRowsAndConditionalPolicy() {
+        const auto restore=qScopeGuard([]{UiTheme::setPreferences("system",100);});
+        for(int scale:{100,120}){
+            UiTheme::setPreferences("light",scale);ImportDialog dialog;dialog.resize(560,440);dialog.show();QCoreApplication::processEvents();
+            auto* mode=dialog.findChild<QComboBox*>("importMode");QVERIFY(mode);QCOMPARE(mode->count(),3);
+            QVERIFY(!dialog.findChild<QTabWidget*>("importTabs"));
+            auto* url=dialog.findChild<QLineEdit*>("subscriptionUrl");auto* name=dialog.findChild<QLineEdit*>("subscriptionName");auto* route=dialog.findChild<QComboBox*>("downloadRoute");
+            auto* agent=dialog.findChild<QLineEdit*>("downloadUserAgent");auto* timeout=dialog.findChild<QSpinBox*>("downloadTimeout");auto* host=dialog.findChild<QLineEdit*>("downloadProxyHost");
+            auto* submit=dialog.findChild<QPushButton*>("importSubmit");QVERIFY(agent->isVisible()&&timeout->isVisible());QVERIFY(!host->isVisible());
+            QCOMPARE(url->mapTo(&dialog,QPoint()).x(),name->mapTo(&dialog,QPoint()).x());QCOMPARE(route->mapTo(&dialog,QPoint()).x(),name->mapTo(&dialog,QPoint()).x());
+            auto* scroll=dialog.findChild<QScrollArea*>("importScroll");QTRY_COMPARE(scroll->verticalScrollBar()->maximum(),0);
+            QVERIFY(!DialogDraftGuard::hasDrafts(&dialog));const auto initialTimeout=timeout->value();timeout->setValue(initialTimeout+1);QVERIFY(DialogDraftGuard::hasDrafts(&dialog));timeout->setValue(initialTimeout);QVERIFY(!DialogDraftGuard::hasDrafts(&dialog));
+            route->setCurrentIndex(route->findData("system"));QVERIFY(DialogDraftGuard::hasDrafts(&dialog));route->setCurrentIndex(route->findData("auto"));QVERIFY(!DialogDraftGuard::hasDrafts(&dialog));
+            url->setText("https://example.test/subscription");QVERIFY(submit->isEnabled());
+            route->setCurrentIndex(route->findData("custom"));QVERIFY(host->isVisible());QVERIFY(!submit->isEnabled());dialog.findChild<QSpinBox*>("downloadProxyPort")->setValue(3128);host->setText("invalid");QVERIFY(!submit->isEnabled());host->setText("127.0.0.1");QVERIFY(submit->isEnabled());
+            mode->setCurrentIndex(1);QVERIFY(!agent->isVisible());auto* file=dialog.findChild<QLineEdit*>("subscriptionFile");file->setText("fixture.yaml");QCOMPARE(dialog.source(),QString("fixture.yaml"));
+            mode->setCurrentIndex(0);QVERIFY(agent->isVisible());QCOMPARE(dialog.source(),QString("https://example.test/subscription"));QCOMPARE(host->text(),QString("127.0.0.1"));
+            mode->setCurrentIndex(2);QVERIFY(dialog.isNodeLinks());QVERIFY(!agent->isVisible());mode->setCurrentIndex(1);QCOMPARE(file->text(),QString("fixture.yaml"));
+            mode->setCurrentIndex(0);route->setCurrentIndex(route->findData("auto"));QCoreApplication::processEvents();
+            QTRY_COMPARE(scroll->verticalScrollBar()->maximum(),0);
+            QTRY_VERIFY(scroll->viewport()->rect().contains(QRect(timeout->mapTo(scroll->viewport(),QPoint()),timeout->size())));
+            const auto shots=qEnvironmentVariable("BANAPIG_UI_SCREENSHOTS");if(!shots.isEmpty()){QDir().mkpath(shots);dialog.grab().save(shots+QString("/d04-import-%1.png").arg(scale));}
+        }
+    }
     void importValidationAndSecretVisibility() {
         ImportDialog dialog;
         auto* url = dialog.findChild<QLineEdit*>("subscriptionUrl"); auto* submit = dialog.findChild<QPushButton*>("importSubmit");
@@ -3978,11 +4133,11 @@ private slots:
         url->setText("https://example.test/sub#fragment"); QVERIFY(!submit->isEnabled());
         url->setText("https://example.test/sub?token=private"); QVERIFY(submit->isEnabled());
         banapig::test::requireChild<QLineEdit>(&dialog,"subscriptionName")->setText("  我的订阅  "); QCOMPARE(dialog.profileName(), QString("我的订阅"));
-        dialog.findChild<QCheckBox*>()->setChecked(true); QCOMPARE(url->echoMode(), QLineEdit::Password);  // 勾选“隐藏地址”才打码
+        dialog.findChild<QToolButton*>("hideSubscriptionAddress")->setChecked(true); QCOMPARE(url->echoMode(), QLineEdit::Password);  // 勾选“隐藏地址”才打码
         banapig::test::requireChild<QLineEdit>(&dialog,"downloadUserAgent")->setText("无效代理头"); QVERIFY(!submit->isEnabled());
-        dialog.setSourceTab(false); QVERIFY(!dialog.isUrl()); QVERIFY(!submit->isEnabled());
+        dialog.setSourceMode(false); QVERIFY(!dialog.isUrl()); QVERIFY(!submit->isEnabled());
         banapig::test::requireChild<QLineEdit>(&dialog,"subscriptionFile")->setText("  C:/test/config.yaml  "); QVERIFY(submit->isEnabled()); QCOMPARE(dialog.source(), QString("C:/test/config.yaml"));
-        dialog.setSourceTab(true); QVERIFY(!submit->isEnabled());
+        dialog.setSourceMode(true); QVERIFY(!submit->isEnabled());
     }
     void failedImportRetainsDraftUntilExplicitRetry() {
         QTemporaryDir data; auto platform=createPlatformServices(); ProfileStore store(data.path(),platform);
@@ -3996,7 +4151,7 @@ private slots:
         auto* submit=dialog->findChild<QPushButton*>("importSubmit");
         auto* name=dialog->findChild<QLineEdit*>("subscriptionName"); name->setText("保留名称");
         submit->click(); controller.startCore();
-        QVERIFY(!dialog->findChild<QTabWidget*>()->isEnabled());
+        auto* sourceMode=dialog->findChild<QComboBox*>("importMode");QVERIFY(sourceMode);QVERIFY(!sourceMode->isEnabled());
         QTRY_COMPARE(finished.size(),2); QVERIFY(!finished.last()[0].toBool());
         QVERIFY(dialog); QVERIFY(dialog->isVisible()); QVERIFY(submit->isEnabled());
         QCOMPARE(name->text(),QString("保留名称")); QVERIFY(dialog->source().endsWith("missing.yaml"));
@@ -4223,7 +4378,7 @@ private slots:
         auto* add = window.findChild<QPushButton*>("importSubscription"); QVERIFY(add); add->click();
         auto* dialog = window.findChild<ImportDialog*>(); QTRY_VERIFY(dialog && dialog->isVisible());
         QVERIFY(dialog->isWindow());
-        dialog->setSourceTab(false); QVERIFY(!dialog->isUrl());
+        dialog->setSourceMode(false); QVERIFY(!dialog->isUrl());
         dialog->reject(); QTRY_VERIFY(!window.findChild<ImportDialog*>());
         QSignalSpy exited(&controller, &AppController::exitReady); controller.requestExit(); QTRY_COMPARE(exited.count(), 1);
     }
@@ -5030,6 +5185,34 @@ private slots:
         QSignalSpy exited(&controller,&AppController::exitReady); controller.requestExit(); QTRY_COMPARE(exited.size(),1);
     }
     // S2 工具窗口：同一「工具+对象」第二次打开返回同一实例；对象被删时窗口关闭。
+    void profileTaskWindowRetainsGuardsAndChildDraft() {
+        QWidget parent;parent.resize(1040,720);parent.show();
+        auto* origin=new QPushButton("来源",&parent);origin->show();origin->setFocus();
+        ToolWindowRegistry registry;
+        QPointer<ProfileTaskWindow> host=static_cast<ProfileTaskWindow*>(registry.show("profile-task","fixture",[&parent]{return new ProfileTaskWindow(&parent);}));
+        auto* workspace=host->workspace();workspace->configure("profile:fixture:rules","示例配置",{},[host]{if(host)host->close();});
+        auto* editor=new TaskDialog;editor->setObjectName("parentEditor");editor->resize(480,300);auto* layout=new QVBoxLayout(editor);auto* input=new QLineEdit;layout->addWidget(input);
+        bool pending=true;DialogDraftGuard::protect(editor,[]{return false;},[&pending]{return pending;});
+        workspace->mount(editor,"rules","规则");host->show();QTRY_VERIFY(editor->isVisible());
+        QCOMPARE(host->size(),QSize(480+UiTheme::Spacing2,300+UiTheme::TopbarHeight+UiTheme::Spacing2));
+        host->resize(620,500);const auto manuallySized=host->size();
+        QVERIFY(!workspace->findChild<QTabBar*>("taskTabs")->isVisible());
+        QVERIFY(workspace->findChild<QLabel*>("taskTitle")->text().contains("示例配置"));
+        QVERIFY(!host->close());QVERIFY(host);QVERIFY(editor->isVisible());
+        registry.close("profile-task","fixture");QVERIFY(registry.contains("profile-task","fixture"));
+        QCOMPARE(registry.show("profile-task","fixture",[]{return static_cast<QWidget*>(nullptr);}),host.data());
+        auto* child=new TaskDialog(editor);auto* childLayout=new QVBoxLayout(child);childLayout->addWidget(new QLineEdit("child draft"));
+        presentTaskDialog(child);QTRY_VERIFY(child->isVisible());QVERIFY(!editor->isVisible());
+        QCOMPARE(host->size(),manuallySized);
+        child->reject();QTRY_VERIFY(editor->isVisible());QVERIFY(host);
+        QCOMPARE(host->size(),manuallySized);workspace->select("rules");QCOMPARE(host->size(),manuallySized);
+        pending=false;input->setText("draft");DialogDraftGuard::protect(editor,[input]{return !input->text().isEmpty();});
+        QTimer::singleShot(0,[]{for(auto* widget:QApplication::topLevelWidgets())if(auto* box=qobject_cast<QMessageBox*>(widget))box->done(QMessageBox::No);});
+        QVERIFY(!host->close());QVERIFY(host);QCOMPARE(input->text(),QString("draft"));
+        int prompts=0;QTimer answer;answer.setInterval(1);
+        connect(&answer,&QTimer::timeout,&parent,[&prompts]{for(auto* widget:QApplication::topLevelWidgets())if(auto* box=qobject_cast<QMessageBox*>(widget);box&&box->isVisible()){++prompts;box->button(QMessageBox::Yes)->click();}});
+        answer.start();editor->reject();QTRY_VERIFY(host.isNull());answer.stop();QCOMPARE(prompts,1);
+    }
     void toolWindowsAreReusedPerObject() {
         using namespace banapig;
         ToolWindowRegistry registry; int created = 0;

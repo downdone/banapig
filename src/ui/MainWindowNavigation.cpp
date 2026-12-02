@@ -310,9 +310,11 @@ QWidget* MainWindow::showTool(const QString& tool, const QString& objectKey, con
     }
     if(tool=="dns") for(auto* editor:findChildren<DnsDialog*>()) if(editor->property("dnsProfileId").toString()==objectKey) {
         for(auto* parent=editor->parentWidget();parent;parent=parent->parentWidget()) if(auto* workspace=qobject_cast<TaskWorkspace*>(parent)) {
-            if(workspace->reveal(editor)){showWorkspace(workspace);return editor;} break;
+            if(workspace->reveal(editor)){if(workspace->property("dedicatedWindow").toBool()){workspace->window()->show();workspace->window()->raise();}else showWorkspace(workspace);return editor;} break;
         }
     }
+    const QHash<QString,QString> profileTasks{{"dns","dns"},{"proxy-editor","nodes"},{"proxy-chain","chain"}};
+    if(profileTasks.contains(tool)&&!objectKey.isEmpty())return openProfileTask(objectKey,profileTasks.value(tool));
     // 唯一入口（S2）：同一「工具+对象」第二次打开时 raise 已有窗口，不再新建。
     // 单例工具把 objectKey 留空。
     auto* workspace=taskWorkspace();
@@ -321,10 +323,7 @@ QWidget* MainWindow::showTool(const QString& tool, const QString& objectKey, con
             const auto task=tool=="backup"?objectKey:tool=="local-backup"?QString("local-history"):QString("remote-history");
             openBackupTask(task); return taskWorkspace()->editor("backup:"+task);
         }
-        const QHash<QString,QString> profileTasks{{"dns","dns"},{"proxy-editor","nodes"},{"proxy-chain","chain"}};
-        if (route_.view==ViewIds::Profiles&&profileTasks.contains(tool)&&!objectKey.isEmpty()) {
-            openProfileTask(objectKey,profileTasks.value(tool)); return taskWorkspace()->editor(profileTasks.value(tool));
-        }
+
     }
     if (route_.view==ViewIds::Settings&&!workspace->creating()) workspace=taskWorkspaceFor(tool);
     const auto key=tool+":"+objectKey;
@@ -401,6 +400,8 @@ void MainWindow::returnFromWorkspace() {
     }
 }
 void MainWindow::presentTask(QDialog* editor,const QString& key,const QString& title) {
+    for(auto* parent=editor->parentWidget();parent;parent=parent->parentWidget())if(auto* host=qobject_cast<TaskWorkspace*>(parent)){host->mount(editor,key,title);return;}
+    if(presentingProfileTask_){presentingProfileTask_->mount(editor,key,title);return;}
     auto* workspace=taskWorkspace();
     workspace->mount(editor,key,title);
 }

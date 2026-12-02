@@ -252,6 +252,7 @@ void ProxyProfilesPage::syncAvailability() {
     advanced_->setEnabled(enabled);
     submit_->setText(importPending_?QStringLiteral("导入中…"):QStringLiteral("导入"));
     cards_->setState(state.activeProfile,state.ready);
+    cards_->model()->setUpdatingProfile(controller_->profileUpdateId());
     cards_->setWritable(writable);
     syncBatchActions();
 }

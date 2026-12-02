@@ -248,7 +248,7 @@ QWidget* MainWindow::overviewPage() {
             if (text->property("statusState").toString()!=status.state) {
                 text->setProperty("statusState",status.state);
                 auto font=UiTheme::bodyFont();
-                font.setWeight(status.emphasized?QFont::DemiBold:QFont::Normal);
+                font.setWeight(status.emphasized?UiTheme::EmphasisWeight:QFont::Normal);
                 text->setProperty("emphasized",status.emphasized);
                 text->setFont(font);
                 text->style()->unpolish(text); text->style()->polish(text);

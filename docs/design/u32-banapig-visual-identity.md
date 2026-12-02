@@ -128,12 +128,13 @@ U38 将卡内分为标题、来源与更新时间、状态与操作三行。内�
 | 选中底色 | `Colors.selection` | 选中行 |
 | 主按钮文字 | `Colors.onPrimary` | 配 `Colors.primary` |
 | 成功 / 警告 / 错误 | `Colors.success` `Colors.warning` `Colors.error` | 语义状态 |
-| 开关开启 | `Colors.switchOn` | 非文本 ≥3:1 |
+| 开关开启 | `Colors.switchOn` | 轨道与内容面保持 ≥3:1 非文本边界 |
+| 开关旋钮 | `ShadowrocketStyle::switchKnob` | 独立前景，不能复用主按钮文字色；共享ProxySwitch像素用例守卫 |
 | 焦点环 | `Colors.focus` | 键盘焦点 |
 | 正文边距 | `Geometry.contentInset` | 页级留白 |
 | 控件高度 | `Geometry.controlHeight` | 命中区基准 |
 | 侧栏徽标 | `UiTheme::SidebarBadge`=24（内 glyph 16） | 2026-11-26 新增 |
-| 圆角（四档） | `Radius.small`=4 `Radius.control`=8 `Radius.menu`=12 `Radius.panel`=16 | 严格递增；`@RadiusRow` 映射 control、`@RadiusGroup` 映射 menu（2026-11-26 由六档合并为四档） |
+| 圆角（四档） | `Radius.small` `Radius.control` `Radius.menu` `Radius.panel` | 现行数值由ShadowrocketStyle和VI拥有；严格递增，卡片引用menu档，不复制历史数值 |
 | 图标尺寸 | `Icons.small` `Icons.nav` `Icons.body` `Icons.large` | 严格递增 |
 | 摘要卡尺寸 | `SummaryCard.minimumHeight` `SummaryCard.inset` `SummaryCard.rowGap` | 卡片几何 |
 | 字阶 | `Typography.bodyPointsWindows` `Typography.captionPoints` `Typography.sectionPoints` | 最小可读见 caption |

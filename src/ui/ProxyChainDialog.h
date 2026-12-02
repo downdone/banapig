@@ -12,6 +12,6 @@ private:
     void updateSelection(); void updateActions(); void updatePreview();
     AppController* controller_; QString id_; QJsonObject saved_,draft_,observed_,sourceDialers_,groupMembers_;
     bool loaded_=false,saving_=false,changing_=false;
-    QListWidget* nodes_; QComboBox* target_; QLabel *hint_,*preview_; QPushButton *save_,*reset_;
+    QListWidget* nodes_; QComboBox* target_; QLabel *hint_,*preview_,*empty_,*targetLabel_; QPushButton *save_,*reset_;
 };
 }

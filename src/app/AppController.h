@@ -110,6 +110,7 @@ public:
     void importNodeLinks(const QString& name,const QString& text);
     void previewNodeLinks(const QString& text,const QStringList& reserved,Completion done);
     void updateProfile(const QString& id);
+    QString profileUpdateId() const;
     void updateProfilesBatch(const QStringList& ids);
     void cancelProfileBatch();
     const QJsonObject& profileBatch() const { return profileBatch_; }

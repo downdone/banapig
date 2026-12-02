@@ -2,7 +2,7 @@
 // invariant: downloaded candidate, active and last-good snapshots remain distinct
 // forbidden: overwriting source or active content during candidate preparation
 // lifecycle: worker preparation is bound to the current operation before publication
-// tests: engine, geo_dependency_tests
+// tests: engine, geo_dependency_tests, ui_components
 // spec: docs/architecture.md
 #include "profile/YamlFields.h"
 #include "domain/Validation.h"
@@ -277,6 +277,7 @@ void AppController::updateProfile(const QString& id) {
     const OperationScope operation(this, OperationId::ProfileUpdate);
     refreshSource(id, false);
 }
+QString AppController::profileUpdateId() const { return sourceUpdateId_; }
 
 void AppController::updateProfilesBatch(const QStringList& ids) {
     const OperationScope operation(this, OperationId::ProfileBatch);
@@ -351,6 +352,7 @@ void AppController::refreshSource(const QString& id, bool background) {
     if (i < 0) { refuseOperation("订阅不存在"); return; }
     if (!begin("正在更新候选订阅，运行版本保持不变", background)) return;
     sourceUpdateId_ = id;
+    publish();
     auto profile = profiles_[i];
     if (profile.source.isEmpty()) { finish(Result::fail("本地快照没有外部来源；请编辑节点或更换文件来源")); return; }
     if (profile.sourceType == "file") {

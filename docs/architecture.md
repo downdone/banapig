@@ -45,7 +45,7 @@ Banapig.exe 的 FileDescription 和 ProductName 均为 Banapig；辅助程序、
 普通模式使用 Windows Job 管理生命周期；TUN 模式由单独 SCM 权限服务拥有 Job。服务保留安装但核心绑定客户端心跳/管道，不能脱离客户端无限运行。任务管理器分组显示不是父子进程契约。
 界面不持有 Windows 句柄、文件事务或子进程。一级导航由全局入口与代理、隧道工作区组成。Route 的工作区作用域控制共享数据页的视图和采样，WorkspaceBookmark 作为 GuiHost 会话书签保存入口与滚动位置。历史八页入口由 ViewIds 适配，规则属于配置详情。切换工作区只更改界面路由，运行状态以 Controller 为准。 [ADR 0060](adr/0060-proxy-tunnel-workspaces.md)
 
-配置页由 `ProfileRowModel` 提供数据，`ProfileCardWidget` 在网格或单列中呈现远程或本地配置。代理卡片主体切换当前订阅，详情入口打开编辑工作区；隧道卡片主体选择独立的待连接配置，不隐式连接；运行ID仍只由会话拥有（ADR0084）。检查更新有独立动作，查看更新进入候选比较及应用流程。配置集合工具条由ProfileCollectionTools独立渲染，按集合/当前对象分组；批量选择只改变UI集合选择，排序经reorderProfiles一次CAS保存（ADR0083），不由UI循环移动。`MainWindow` 负责将动作路由至 Controller 或对应工作区。内容工作区按配置 ID 管理节点、规则、DNS、拨号链、规则源和兼容性，各任务保留自身草稿。列表排序属于集合工具，回滚属于来源维护。
+配置页由 `ProfileRowModel` 提供数据，`ProfileCardWidget` 在网格或单列中呈现远程或本地配置。代理卡片主体切换当前订阅，详情入口打开编辑工作区；隧道卡片主体选择独立的待连接配置，不隐式连接；运行ID仍只由会话拥有（ADR0084）。检查更新有独立动作，查看更新进入候选比较及应用流程。配置集合工具条由ProfileCollectionTools独立渲染，按集合/当前对象分组；批量选择只改变UI集合选择，排序经reorderProfiles一次CAS保存（ADR0083），不由UI循环移动。`MainWindow` 负责将动作路由至 Controller 或对应工作区。代理配置的节点、规则、DNS、拨号链、源管理、兼容性、来源和候选比较按工具+配置ID打开独立单任务窗口（ADR0085）。ProfileTaskWindow只管理窗口/焦点，复用TaskWorkspace的嵌入、滚动所有权、子任务和草稿守卫；不再提供六项外层Tab。各任务提交仍由原编辑器和Controller契约拥有。列表排序属于集合工具，回滚属于来源维护。
 
 快速导入在配置页可见，独立 `ImportDialog` 承载高级新增及外部来源确认。两种入口共用 Controller 的校验和导入命令，首份校验成功的代理配置自动成为当前订阅；后续导入不抢占。当前选择与系统接管分离；软件内部自动准备本地运行能力，运行设置与持久偏好在事务中分别拥有，见[ADR0081](adr/0081-managed-local-runtime.md)。布局与控件状态见[视觉识别规范](design/u32-banapig-visual-identity.md)，任务细节见[交互契约](ui-interactions.md)。
 
@@ -260,3 +260,5 @@ ConnectionSearchPopup 复用 PopupShell 的开合/焦点与几何，提供既有
 备份计划值边界归domain/BackupPlanValue：字段与源字段存在性在现行JSON命令边界转换，Controller的期望快照比较、profile验证和加密持久化不变，见[ADR0079](adr/0079-typed-backup-plan-values.md)。
 
 自动导入下载由app/AutomaticDownload串行选择经AppController验证身份的应用核心、profile下载器解析的系统代理及直连。仅DOWNLOAD_FAILED允许切换，证书/鉴权/内容/取消不重试，最多三次；显式策略不进入该编排。旧缺省持久值仍为direct，新导入UI显式提交auto；见全路径7.6.2。
+
+配置更新活动以AppController::profileUpdateId()只读读取已有sourceUpdateId，refreshSource赋值后publish，finish清空后按现有发布路径回读；ProfileRowModel::Updating为非持久角色，不以全局busy猜当前对象。隧道卡片运行ID只消费LinkState::Running投影，待连接选择仍独立。卡片renderer和UiIcons尺寸适配仍为UI层，见全路径D05。

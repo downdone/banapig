@@ -20,6 +20,7 @@
 #include <QPushButton>
 #include <QLineEdit>
 #include <QSplitter>
+#include <QScopeGuard>
 #include <QLabel>
 #include <QMessageBox>
 #include <QPlainTextEdit>
@@ -99,6 +100,29 @@ private slots:
         auto* value=dialog->findChild<QLineEdit*>("newRuleValue"); auto* search=dialog->findChild<QLineEdit*>("ruleSearch");
         auto* prepend=dialog->findChild<QTableWidget*>("prependRulesTable"); auto* append=dialog->findChild<QTableWidget*>("appendRulesTable");
         QVERIFY(value && search && prepend && append);
+        auto* scope=dialog->findChild<QComboBox*>("ruleScope"); QVERIFY(scope); QCOMPARE(scope->count(),4);
+        QVERIFY(!dialog->findChild<QTabWidget*>("ruleOverlayTabs"));
+        const auto restore=qScopeGuard([]{UiTheme::setPreferences("system",100);});
+        for (int scale:{100,120}) {
+            UiTheme::setPreferences("light",scale);
+            for (int width:{960,760}) {
+                dialog->resize(width,560); QCoreApplication::processEvents();
+                auto* builder=dialog->findChild<QWidget*>("ruleBuilder");
+                auto* results=dialog->findChild<QWidget*>("ruleResultsPanel");
+                QVERIFY(results->width()*2>=builder->width()*3);
+                QVERIFY(results->x()-builder->geometry().right()<=UiTheme::Spacing3);
+                auto* first=dialog->findChild<QPushButton*>("addPrependRule");
+                auto* last=dialog->findChild<QPushButton*>("addAppendRule");
+                QCOMPARE(first->height(),last->height());
+                QCOMPARE(first->mapTo(dialog,QPoint()).y(),last->mapTo(dialog,QPoint()).y());
+                QVERIFY(!first->geometry().intersects(last->geometry()));
+                QCOMPARE(scope->height(),search->height());
+                QVERIFY(prepend->viewport()->height()>=UiTheme::TableRow*6);
+                for (auto* ancestor=prepend->parentWidget();ancestor;ancestor=ancestor->parentWidget()) QVERIFY(ancestor->objectName()!="taskScroll");
+                const auto shots=qEnvironmentVariable("BANAPIG_UI_SCREENSHOTS");
+                if(!shots.isEmpty()){QDir().mkpath(shots);dialog->grab().save(shots+QString("/d07-rules-%1-%2.png").arg(scale).arg(width));}
+            }
+        }
         value->setText("first.example"); dialog->findChild<QPushButton*>("addPrependRule")->click();
         QCOMPARE(prepend->rowCount(),1); QCOMPARE(prepend->item(0,1)->text(),QString("first.example"));
         value->setText("last.example"); dialog->findChild<QPushButton*>("addAppendRule")->click();
@@ -245,7 +269,7 @@ private slots:
         QTemporaryDir data; auto platform=std::make_shared<RulesPlatform>(); ProfileStore store(data.path(),platform); QVERIFY(store.load().result.ok); Profile profile; profile.id=newId(); profile.sourceType="file"; profile.name="Draft"; auto prepared=store.prepare(profile,source,settings(),19090,QString(64,'a')); QVERIFY(prepared.result.ok); QVERIFY(store.save(settings(),{prepared.profile}).ok);
         AppController controller(data.path(),true,nullptr,platform); QSignalSpy initialized(&controller,&AppController::initialized),finished(&controller,&AppController::operationFinished); controller.initialize(); QTRY_COMPARE(initialized.size(),1);
         QPointer<RuleOverlayDialog> dialog=new RuleOverlayDialog(&controller,profile.id); dialog->show(); auto* original=dialog->findChild<QTableWidget*>("sourceRulesTable"); QTRY_COMPARE(original->rowCount(),2); auto* save=dialog->findChild<QPushButton*>("saveRuleOverlay"); QVERIFY(!save->isEnabled()); original->item(0,0)->setCheckState(Qt::Unchecked); QVERIFY(save->isEnabled()); dialog->findChild<QPushButton*>("addOverlayRule")->click(); auto* table=dialog->findChild<QTableWidget*>("prependRulesTable"); QCOMPARE(table->rowCount(),1); table->item(0,2)->setText("Missing"); QVERIFY(!save->isEnabled()); QCOMPARE(finished.size(),0); QCOMPARE(table->item(0,2)->text(),QString("Missing")); QVERIFY(dialog->findChild<QLabel*>("ruleOverlayHint")->text().contains("目标")); QVERIFY(!table->item(0,2)->toolTip().isEmpty()); table->item(0,2)->setText("DIRECT"); QVERIFY(save->isEnabled()); platform->failSeal=true; save->click(); QTRY_COMPARE(finished.size(),1); QVERIFY(!finished[0][0].toBool()); QVERIFY(dialog); QCOMPARE(table->item(0,2)->text(),QString("DIRECT")); QVERIFY(dialog->findChild<QLabel*>("ruleOverlayHint")->text().contains("injected")); platform->failSeal=false; save->click(); QTRY_VERIFY_WITH_TIMEOUT(dialog.isNull(),15000); QTRY_COMPARE(finished.size(),2); QVERIFY(finished[1][0].toBool()); QCOMPARE(controller.profiles()[0].customRules.size(),1); QCOMPARE(controller.profiles()[0].disabledRules,QStringList{"DOMAIN,source.test,DIRECT"}); QVERIFY(!controller.state().ready);
-        dialog=new RuleOverlayDialog(&controller,profile.id); dialog->show(); QTRY_COMPARE(dialog->findChild<QTableWidget*>("sourceRulesTable")->rowCount(),2); QVERIFY(!dialog->findChild<QPushButton*>("saveRuleOverlay")->isEnabled()); dialog->findChild<QTabWidget*>("ruleOverlayTabs")->setCurrentIndex(2); dialog->findChild<QPushButton*>("addOverlayRule")->click(); dialog->reject(); QTRY_VERIFY(dialog.isNull()); QCOMPARE(finished.size(),2); QVERIFY(controller.profiles()[0].appendRules.isEmpty()); QCOMPARE(platform->writes,0);
+        dialog=new RuleOverlayDialog(&controller,profile.id); dialog->show(); QTRY_COMPARE(dialog->findChild<QTableWidget*>("sourceRulesTable")->rowCount(),2); QVERIFY(!dialog->findChild<QPushButton*>("saveRuleOverlay")->isEnabled()); dialog->findChild<QComboBox*>("ruleScope")->setCurrentIndex(2); dialog->findChild<QPushButton*>("addOverlayRule")->click(); dialog->reject(); QTRY_VERIFY(dialog.isNull()); QCOMPARE(finished.size(),2); QVERIFY(controller.profiles()[0].appendRules.isEmpty()); QCOMPARE(platform->writes,0);
     }
 };
 QTEST_MAIN(RulesTests)

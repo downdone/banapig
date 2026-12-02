@@ -1,17 +1,18 @@
 #pragma once
 #include "domain/Types.h"
 #include "CompactComboBox.h"
-#include "SettingsDisclosure.h"
+#include "UiTheme.h"
 #include <QFormLayout>
 #include <QLineEdit>
 #include <QHBoxLayout>
 #include <QSpinBox>
+#include <functional>
 
 namespace banapig {
 class DownloadPolicyEditor final : public QWidget {
 public:
     explicit DownloadPolicyEditor(const DownloadPolicy& policy = {}, QWidget* parent = nullptr) : QWidget(parent) {
-        auto* form = new QFormLayout(this); form->setContentsMargins(0, 0, 0, 0);
+        auto* form = new QFormLayout(this); form->setContentsMargins(0, 0, 0, 0);form->setVerticalSpacing(UiTheme::Spacing2);form->setHorizontalSpacing(UiTheme::Spacing2);form->setFieldGrowthPolicy(QFormLayout::AllNonFixedFieldsGrow);
         route_ = new CompactComboBox; route_->setObjectName("downloadRoute");
         route_->addItem("自动", "auto");
         route_->addItem("直连", "direct"); route_->addItem("应用代理", "core");
@@ -25,7 +26,7 @@ public:
         proxyHost_->setAccessibleName("下载代理主机");
         proxyHost_->setPlaceholderText("主机名或 IP，例如 127.0.0.1");
         proxyPort_ = new QSpinBox; proxyPort_->setObjectName("downloadProxyPort");
-        proxyPort_->setButtonSymbols(QAbstractSpinBox::NoButtons); proxyPort_->setRange(1, 65535);
+        proxyPort_->setButtonSymbols(QAbstractSpinBox::NoButtons); proxyPort_->setRange(0, 65535);proxyPort_->setSpecialValueText("未设置");
         proxyPort_->setValue(policy.proxyPort);
         // 主机与端口各占一行：此前端口挤在「代理主机」行里没有标签，读屏只能报「数值框」。
         proxyPort_->setAccessibleName("下载代理端口");
@@ -39,10 +40,14 @@ public:
         };
         connect(route_, &QComboBox::currentIndexChanged, this, [syncProxyRows](int) { syncProxyRows(); });
         syncProxyRows();
-        auto* more=new SettingsDisclosure("更多选项",UiIcons::Glyph::Settings);
-        auto* extra=new QFormLayout;more->body()->addLayout(extra);form->addRow(more);
-        agent_ = new QLineEdit(policy.userAgent); agent_->setObjectName("downloadUserAgent"); agent_->setMaxLength(256); agent_->setPlaceholderText("默认应用 User-Agent"); extra->addRow("User-Agent", agent_);
-        timeout_ = new QSpinBox; timeout_->setObjectName("downloadTimeout"); timeout_->setButtonSymbols(QAbstractSpinBox::NoButtons); timeout_->setRange(5, 120); timeout_->setSuffix(" 秒"); timeout_->setValue(policy.timeoutSeconds); extra->addRow("总超时", timeout_);
+        agent_ = new QLineEdit(policy.userAgent); agent_->setObjectName("downloadUserAgent"); agent_->setMaxLength(256); agent_->setPlaceholderText("默认应用 User-Agent"); form->addRow("User-Agent", agent_);
+        timeout_ = new QSpinBox; timeout_->setObjectName("downloadTimeout"); timeout_->setButtonSymbols(QAbstractSpinBox::NoButtons); timeout_->setRange(5, 120); timeout_->setSuffix(" 秒"); timeout_->setValue(policy.timeoutSeconds); form->addRow("总超时", timeout_);
+        for(int row=0;row<form->rowCount();++row)if(auto* item=form->itemAt(row,QFormLayout::LabelRole);item&&item->widget())item->widget()->setMinimumWidth(UiTheme::DrawerLabelMinWidth);
+    }
+    void onChanged(QObject* context,std::function<void()> callback) {
+        connect(route_,&QComboBox::currentIndexChanged,context,[callback](int){callback();});
+        for(auto* field:{agent_,proxyHost_})connect(field,&QLineEdit::textChanged,context,[callback](const QString&){callback();});
+        for(auto* field:{timeout_,proxyPort_})connect(field,&QSpinBox::valueChanged,context,[callback](int){callback();});
     }
     DownloadPolicy policy() const { DownloadPolicy policy; policy.route = route_->currentData().toString(); policy.userAgent = agent_->text(); policy.timeoutSeconds = timeout_->value(); policy.proxyHost = proxyHost_->text().trimmed(); policy.proxyPort = proxyPort_->value(); return policy; }
     QLineEdit* userAgentEditor() const { return agent_; }

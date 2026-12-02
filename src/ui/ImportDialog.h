@@ -4,7 +4,7 @@
 #include <QByteArray>
 #include <functional>
 
-class QTabWidget; class QLineEdit; class QLabel; class QPushButton; class QUrl; class QPlainTextEdit; class QToolButton;
+class QStackedWidget; class QComboBox; class QLineEdit; class QLabel; class QPushButton; class QUrl; class QPlainTextEdit; class QToolButton;
 namespace banapig {
 class DownloadPolicyEditor;
 class NodeLinksEditor;
@@ -19,7 +19,7 @@ public:
     QString source() const;
     QString profileName() const;
     DownloadPolicy downloadPolicy() const;
-    void setSourceTab(bool url);
+    void setSourceMode(bool url);
     void setPrefill(const QString& source,bool url);
     void setNodeLinks(const QString& text);
     void setProtocolSource(const QString& url,const QString& name);
@@ -35,7 +35,8 @@ private:
     QStringList inputs() const;
     void rememberInputs() { initialInputs_=inputs(); }
     void inputChanged() { failure_.clear(); validateInput(); }
-    QTabWidget* tabs_;
+    QStackedWidget* sources_;
+    QComboBox* mode_;
     QLineEdit *url_, *file_, *name_;
     QLabel* hint_;
     QPushButton* import_;

@@ -13,6 +13,7 @@
 #include "ui/NodeRowView.h"
 #include "ui/ProfileCardWidget.h"
 #include "ui/TaskWorkspace.h"
+#include "ui/ProfileTaskWindow.h"
 #include "ui/TaskDialog.h"
 #include "ui/YamlFormEditor.h"
 #include "ui/DialogDraftGuard.h"
@@ -311,6 +312,9 @@ private slots:
         auto* mtu=tun->findChild<QSpinBox*>("tunMtu");QVERIFY(mtu);const auto originalMtu=mtu->value();mtu->setValue(originalMtu+1);
         QTest::keyClick(tun,Qt::Key_Escape);QVERIFY(!QApplication::activeModalWidget());QVERIFY(!advanced->isExpanded());QCOMPARE(mtu->value(),originalMtu+1);
         advanced->setExpanded(true);banapig::test::requireChild<QPushButton>(tun,"discardTunOptions")->click();QCOMPARE(mtu->value(),originalMtu);
+        mtu->setValue(originalMtu+1);const_cast<Settings&>(controller.settings()).tunMtu=originalMtu+2;controller.stateChanged();
+        auto* discard=tun->findChild<QPushButton*>("discardTunOptions");QVERIFY(discard->isEnabled());QVERIFY(discard->text().contains("载入"));QCOMPARE(mtu->value(),originalMtu+1);QVERIFY(!apply->isEnabled());
+        discard->click();QCOMPARE(mtu->value(),originalMtu+2);QVERIFY(!discard->isVisible());QCOMPARE(platform->writes,0);
         auto* scroll=window.findChild<QScrollArea*>("settingsDirectoryScroll");QVERIFY(scroll);scroll->ensureWidgetVisible(tun);QTest::qWait(80);
         auto* title=card->findChild<QLabel*>("sectionTitle");QVERIFY(title);
         QVERIFY2(title->geometry().top()<=UiTheme::Spacing4*2,qUtf8Printable(QString::number(title->geometry().top())));
@@ -770,10 +774,13 @@ private slots:
         auto* profileMenu=window.findChild<QMenu*>("profileContextMenu"); QVERIFY(profileMenu);
         profileMenu->hide(); profileMenu->actions().first()->trigger();
         auto* profileWorkspace=window.findChild<TaskWorkspace*>("taskWorkspace"); QVERIFY(profileWorkspace);
-        QTRY_VERIFY(profileWorkspace->isVisible()); QVERIFY(profileWorkspace->context().endsWith(":content"));
-        auto* profileTabs=profileWorkspace->findChild<QTabBar*>("taskTabs"); QVERIFY(profileTabs&&profileTabs->isVisible());
-        QCOMPARE(profileTabs->tabText(0),QString("节点与组"));
-        profileTabs->setCurrentIndex(2); auto* dns=window.findChild<QDialog*>("dnsDialog"); QVERIFY(dns&&!dns->isWindow());
+        QTRY_VERIFY(profileWorkspace->isVisible()); QVERIFY(profileWorkspace->context().endsWith(":nodes"));
+        auto* profileTabs=profileWorkspace->findChild<QTabBar*>("taskTabs"); QVERIFY(profileTabs&&!profileTabs->isVisible());
+        QPointer<ProfileTaskWindow> task=window.findChild<ProfileTaskWindow*>();QVERIFY(task&&task->isWindow());
+        task->close();QTRY_VERIFY(task.isNull());
+        profileMenu->findChild<QAction*>("profileDnsAction")->trigger();
+        task=window.findChild<ProfileTaskWindow*>();QVERIFY(task);profileWorkspace=task->workspace();
+        auto* dns=task->findChild<QDialog*>("dnsDialog");QVERIFY(dns&&!dns->isWindow());
         auto* dnsFields=dns->findChild<YamlFormEditor*>(); QVERIFY(dnsFields); QVERIFY(dnsFields->isHidden());
         auto* dnsToggle=dns->findChild<QCheckBox*>("dnsOverrideEnabled"); QVERIFY(dnsToggle);
         dnsToggle->setChecked(true); QVERIFY(dnsFields->isVisible());
@@ -781,23 +788,21 @@ private slots:
         auto* dnsMode=dns->findChild<QPushButton*>("dnsEditMode"); QVERIFY(dnsMode&&dnsMode->isVisible());
         dnsMode->click(); QVERIFY(dnsEditor->isVisible()); QCOMPARE(dnsMode->text(),QString("常用字段"));
         dnsMode->click(); QVERIFY(!dnsEditor->isVisible());
-        dnsEditor->setPlainText("enable: true\n"); snapshot(&window,"profile-dns-editing");
-        profileTabs->setCurrentIndex(1); profileTabs->setCurrentIndex(2);
+        dnsEditor->setPlainText("enable: true\n"); snapshot(task,"profile-dns-editing");
+        profileMenu->findChild<QAction*>("profileDnsAction")->trigger();
+        QCOMPARE(window.findChildren<ProfileTaskWindow*>().size(),1);
         QCOMPARE(dnsEditor->toPlainText(),QString("enable: true\n"));
-        window.setPage(0); QVERIFY(!profileWorkspace->isVisible());
-        window.setPage(1); QVERIFY(profileWorkspace->isVisible());
-        QCOMPARE(dnsEditor->toPlainText(),QString("enable: true\n"));
-        window.resize(840,560); QCoreApplication::processEvents();
-        QCOMPARE(banapig::test::requireChild<QWidget>(&window,"sidebar")->width(),144);
-        for (auto* parent=dns->parentWidget();parent;parent=parent->parentWidget())
-            QVERIFY(parent->objectName()!="taskScroll");
-        snapshot(&window,"profile-dns-compact");
+        QCOMPARE(window.currentRoute().view,int(ViewIds::Profiles));
+        task->resize(840-UiTheme::Spacing6,560-UiTheme::Spacing6);QCoreApplication::processEvents();
+        for(auto* parent=dns->parentWidget();parent;parent=parent->parentWidget())QVERIFY(parent->objectName()!="taskScroll");
+        auto* close=task->findChild<QToolButton*>("windowClose");QVERIFY(close&&close->isVisible());
+        QVERIFY(task->rect().contains(QRect(close->mapTo(task,QPoint()),close->size())));
+        snapshot(task,"profile-dns-compact");
         dnsEditor->clear(); dnsToggle->setChecked(false);
         QTimer::singleShot(0,[] { if (auto* box=qobject_cast<QMessageBox*>(QApplication::activeModalWidget())) box->button(QMessageBox::Yes)->click(); });
-        banapig::test::requireChild<QPushButton>(profileWorkspace,"taskBack")->click();
+        task->close();QTRY_VERIFY(task.isNull());
         QTRY_VERIFY(list->isVisible());
         window.setPage(0);
-        QVERIFY(!profileWorkspace->isVisible());
         auto* nodes=window.findChild<QListView*>("nodeList"); QVERIFY(nodes->model()->rowCount()>1);
         for (const auto size:{QSize(840,560),QSize(1040,720),QSize(1440,900)}) {
             window.resize(size); QTest::qWait(40); const auto item=nodes->model()->index(1,0); nodes->scrollTo(item); QCoreApplication::processEvents();

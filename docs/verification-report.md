@@ -4469,3 +4469,82 @@ c-014-delivery-native.xml四方法原生通过7.37秒，实际核对就地名称
 C19归档完成：产品提交66b7fa0a11866c94f44fdcd8be7108b1e55f4db1；c-014-source-archive.log从该HEAD和只读锁定核心提交4ec827bcef5df96560a00dfe71d6945527a07ee3生成Banapig-0.1.4-source.zip及Banapig-0.1.4-source-mihomo.zip，源码文档隐私通过。归档摘要分别66a1dbb057ee989700676a61ea9796e6bf70de2e13f8169e9c3620f4c3cc77d9、06c8332a24dbc9a8daf82c88214ac2640ff4fcf7fe760daebc633a6134d0124e；来源记录dist/Banapig-0.1.4-source.json明确complete_distribution_sources=false，第三方对应源码/分发声明的正式发行审查尚未结算，不冒充合规发行资格。随后仅更新本清单与报告的完成状态，不改变归档产品源码或包。
 
 最终原型组c-014-prototype-complete.log通过6.71秒；搜索条验证其控件高度不超过导航主行并包含统一底部间距，而非错误套用表单36 DIP。C00–C19软件范围及本机交付完成；M15用户延期/未验资格保持独立待办。没有远端发布，没有新代理切换，没有触碰用户源配置。工作树中用户自有setup.inf/setup.rpt未纳入提交/归档。
+
+
+## D轮全局审视与共享工具带首片（2026-12-02）
+
+D00–D09分析、任务归属、输入方式/展开裁决、卡片九态、字体与实际轮廓验收归全路径计划D轮补充。三个SVG是结构设计样本，源在docs/design/samples/d01-*.svg；使用作者用Qt6.10.2 SVG渲染器输出build/design-samples/d-system，未添加QtSvg产品依赖。不能把样本当作实际软件截图或字体最终验收。
+
+只读字体探针在Windows原生FreeType下回读Microsoft YaHei UI/Regular，未误选Light；可用样式Regular/Bold/Light，500没有独立Medium样式。数字字重600/700及显式Bold请求仍回读Regular样式名和请求字重，因此这些元数据不足以证明最终笔画，应继续原生字形对照，未据此盲换字体/全局加粗。Segoe候选的中文回退到宋体，未采纳。初次offscreen无字体目录得到空字体，属于无效环境数据。报告位于build/design-samples/d-system/font-*.json，无用户配置/秘密输入。
+
+D02第一片产品改动仅共享WrapLayout与工具带Tab QSS：保留每项自然高度、较小图标行内居中，工具带Tab以ControlHeight外框预算绘制；普通页面Tab不变。d02-toolbar-build.log构建通过。d02-toolbar-native.xml新用例在Windows原生100%/120%字阶比较Tab的实际tabRect与按钮/输入外框、图标中心，1.47秒通过；不是仅比较外层layout尺寸。d02-toolbar-regression.log七组首轮全通过60.02秒（prototype/workspace pages/components/architecture metrics/tokens/QSS/test wiring）。重链接连接测试目标后d02-data-toolbar-tests.log两组首轮全通过2.46秒，覆盖日志操作/连接列选项。d02-pages-native.xml实际页面原生通过7.46秒，核对build/d02-native/u11-proxy-connections.png的Tab/暂停/输入轮廓和图标居中；其“刷新失败/API尚未配置”来自隔离夹具故意缺API，不是用户订阅验收或宿主网络故障。
+
+规模d02-architecture-after.json：462文件/37377行，增加2行显示适配，其余Controller/依赖/并发预算不变；QSS选择器/Token检查0问题。没有本机代理/服务写入，没有WG连接测试。当前只完成共享工具带首片，字体角色、独立编辑壳、新建/卡片及其余D任务仍未完成。0.1.4冻结分发包未覆盖，未发布新版本。
+
+## D02字体角色收口（2026-12-02）
+
+当前Qt Windows FreeType / Microsoft YaHei UI同段文字400、500、600的ink_mass均218628，700为338046（build/design-samples/d-system/font-ink.json及png）；原600并未产生强调。采用平台强调字重token：Windows700，其他平台600，正文400及字体族/字号/引擎不变。原生emphasisFontProducesHeavierGlyphs、fontTiersAreUnified、toolbarControlsAlignActualBounds通过（build/d02-font-native.xml）；八组相关UI/结构检查首轮全部通过，76.88秒（build/d02-font-regression.log）。源文件462、行数37385，预算增长8行，未增加Controller状态或依赖。其他平台未运行，本片未打包。
+
+## D03在途证据与首次失败（2026-12-02）
+
+单任务壳原生三项用例通过（build/d03-task-native.xml）：拒绝在途关闭、保留草稿/注册项、子任务返回、七入口可达和重开复用；只证明入口及生命周期，抓图含读取中状态，不视为最终视觉验收。随后六组首轮前五通过，其中flat_workspace_tests当时尚未重链，不能作为本片证据；ui_components在来源取消场景120秒超时（build/d03-task-regression.log，失败目录build/test-temp/failures-20261202-211553）。已定位结束后延迟销毁仍参与草稿汇总的二次询问风险并修复，尚待重新构建及定向复验，不称全绿。
+
+D03后续复验：结束状态修复后来源取消用例通过；build/d03-guard-regression-final.log五组首轮全部通过（68.66秒）。原生四项最终通过（build/d03-guard-native-final.xml，5.29秒），焦点修正后两项原生通过（build/d03-focus-native.xml，2.60秒）。新增正向确认次数用例一度因测试使用QMessageBox.done(Yes)而未设置clickedButton失败；改用真实Yes按钮后确认只询问一次。设置DNS/共享宿主重链后首轮flat_workspace_tests失败于旧六Tab/:content断言；按新入口改为独立窗口和重开保稿后，两组首轮通过（build/d03-flat-final-tests.log，28.63秒）。原有ui_components自动复测运行旧挂起二进制已主动终止，未将其计为修复复验。结构/隐私/文档/契约门禁通过；当前仍核对DNS的Qt抓图与系统窗口绘制差异，不将入口截图视为完整视觉合格。
+
+D03系统抓图补充：build/d03-exposed-capture.xml入口、焦点和实际按钮几何通过；同目录screen抓图首个规则窗口出现空白帧，Qt grab与系统抓图的标题绘制也不稳定。它们不能证明最终页面视觉合格，作为D09未关闭的实际桌面证据项；不据此随意改业务或将全局视觉标为完成。
+
+## D04在途验证（2026-12-02）
+
+已实现紧凑模式选择、名称/来源标签列、下载三项平铺和自定义依赖字段，移除旧Tab/嵌套卡片/QSS；SourceStack独立归档。完整策略草稿及context通知补齐，端口0只作未设置草稿，领域范围不变。build/d04-native.xml两项原生通过，覆盖100%/120%、模式草稿、默认表单无滚动及列对齐；末次模式重排前抓图有空隙，不作最终截图证据。七组首轮六通过，ui_components在failedImportRetainsDraftUntilExplicitRetry处两次崩溃（build/d04-import-regression.log，失败目录build/test-temp/failures-20261202-214210）：测试仍无空检查地解引用已移除的QTabWidget；已改查实际选择器，未凭猜测改写生产销毁逻辑。端口未设置/姓名修改清理旧回执及稳定重排捕获已补，待最终构建与复验。
+
+D04最终定向收口：build/d04-final-regression.log七组首轮全通过（59.85秒）；build/d04-final-native.xml三项原生通过（1.40秒），含失败/重复回执/重试成功不启动及100%/120%表单。重排完成后120%截图完整，首个100%抓图仍有顶部绘制差异，未冒充全视觉合格，沿D09实际界面验收处理。QSS/文档/契约/依赖指标门禁通过；尚未重建完整外观矩阵或分发包。
+
+## D05首片验证（2026-12-02）
+
+300/88 DIP紧凑卡片、32 DIP同族色块、1.2/2 DIP轮廓、墨色标题与固定工具位已实现；更新活动读取Controller原有sourceUpdateId，不用busy猜对象。build/d05-native.xml两项原生通过（2.29秒）：真实文件更新接受/完成清空、当前不启动，以及明暗100%/120%卡片状态/列对齐/长名/类型图标原尺寸/批量与只读；截图build/d05-native/d05-cards-*.png为共享组件矩阵，非完整产品页面资格。首轮相关回归的subscription_cards_ui失败于原先期望域名的旧字幕断言，实际为设计要求的“订阅 · 待审更新”；已更新固定候选场景，并保留公共来源tooltip/隐私断言，待复验。ui_components与工作区/返回路径本轮首轮已通过，其他门禁结果随最终日志结算。
+
+D05定向结算：八组首轮七通过，订阅卡片组因上述旧字幕断言失败，两次旧断言失败如实保留（build/d05-cards-regression.log，68.97秒首轮；失败目录build/test-temp/failures-20261202-221756）。更新候选场景后subscription_cards_ui首轮通过（build/d05-card-contract-tests.log，18.73秒）。生产代码未因旧断言回退，默认完整回归和包内页面尚归D09。
+
+## D06在途验证（2026-12-02）
+
+来源管理从MainWindow迁到ProvidersDialog，动作行由ProviderActionsToolbar统一使用原按钮工厂与WrapLayout，保持命令/版本/守卫；表格声明独占滚动。build/d06-native.xml两项原生通过（3.85秒）：560×480窗口的100%/120%工具不重叠/完整命中区/36 DIP同高/表格至少三行，以及原Provider版本/失败行为。截图为读取中几何，不作最终数据填充视觉证明。首构建测试变量名slots误触Qt宏，改名后构建通过；最后仅移除无用include、补自含include及空指针断言，未改行为。连接/日志/网站/Peer保持已接受共用规则，完整页面矩阵归D09。预算变动按容器拆分结算，待本片相关回归收口。
+
+D06收口：build/d06-final-regression.log七组首轮全部通过（58.38秒），含ui_components、prototype/workspace与结构/样式/接线门禁。D06定向完成，原生填充内容与全局首帧问题仍归D09。
+
+D07规则首轮：build/d07-rules-regression.log六组首轮全部通过（75.87秒）；100%/120%原生行为及几何通过。截图复审发现左栏自身受宽度上限约束后splitter仍分配过多空间，继续收紧初始分配和下拉自然尺寸，并新增相邻边界断言；因此该原生首轮不是最终外观结论。
+
+
+D07布局与跨入口原生：build/d07-task-final-native.xml两项通过（约6秒），覆盖来源范围同窗口复用、100%/120%窄工具条、七任务入口无外层重复滚动及节点列表余高。来源表单原生复审后增加末尾伸展、110 DIP标签和720 DIP上限，避免每个字段间分摊余高；首帧抓图仍有个别标题/标签缺绘，不据此关闭D09实际桌面问题。
+
+D07受限环境回归：build/d07-task-regression.log首轮8组中5组失败，失败证据build/test-temp/failures-20261202-231814。ui_components的trayGroupDwellCacheAndSelection无法核对监听身份；链路/节点/提供者/规则的真实内核用例因本机API Permission denied或相同就绪前提失败。对应原生纯UI入口已通过，但不能代替真实内核回归；脚本自动复试仍在执行，结束后以允许本机回环的环境重跑。不修改宿主代理或放宽产品身份检查。
+
+D07沙箱外复验：build/d07-task-unrestricted-regression.log八组首轮全部通过（110.00秒），确认本机回环与监听身份限制是受限运行差异，不放宽产品校验。末次来源范围空态/错误及隐藏对象更新禁用随后单独复验；当前未称完整D09通过。
+
+D07末次来源范围验证：build/d07-scope-final-native.xml两项原生通过（约5秒），覆盖同对象跨入口、切换范围隐藏对象时禁用更新选中/全部、恢复全部保留选择及原版本/失败行为。生产范围过滤修订后未重复无关内核8组；D09最终候选再统一默认回归。D07定向完成，首帧绘制/完整页面与实际分发仍未关闭。
+
+D08结算：build/d08-regression.log八组首轮全部通过（126.09秒）；build/d08-chain-native.xml与build/d08-settings-native.xml分别通过空节点无无效控件、外部TUN变化保留草稿/原位载入新值及共享服务唯一性。静态token/结构门禁通过。原生空态文字抓图仍有缺绘疑点，不冒充实际桌面已通过，归D09首项复核。
+
+D09实际桌面首轮：使用既有collectionToolsRespectScopeAndBatchSelection的BANAPIG_UI_INTERACTIVE临时fixture（build/d09-interactive-native.xml，121.558秒通过），Windows捕获实际观察配置卡/菜单、规则、来源维护，文字/标题完整，Esc从规则返回原卡列表；未触发业务提交/宿主代理/真实隧道。该证据区分此前Qt grab缺绘与实际显示，尚不代表全部路由/主题/DPI合格。实际来源窗口过大已立项按根编辑器建议尺寸修订，待定向复验。
+
+D09窗口尺寸首轮：build/d09-task-size-native.xml根任务建议尺寸/子任务保留手动尺寸和Provider工具条通过；七入口在兼容性报告关闭按钮高度处失败，原因是该TaskDialog未声明resize而传出默认小尺寸。已补长文本阅读尺寸、单滚动，并对未resize根任务取自然sizeHint，待复验；没有降低32 DIP命中断言。
+
+D09尺寸修复复验：build/d09-task-repair-native.xml三项原生通过（5.315秒），根内容尺寸、手动大小/子任务保留、七入口窗口按钮32 DIP及Provider窄工具条不变。0.1.5作为本轮新本地候选身份，后续完整构建/默认回归/资产与包内入口仍待验，不覆盖0.1.4。
+
+D09桌面复核第二轮：独立复制的同源码测试程序（hash存build/d09-visual-review/authoring-test.sha256，仅为避免完整构建时重链接锁文件）启动成功，但实际捕获为锁屏，无法完成后续页面审视。遵守computer-use规则停止输入并请求解锁；该轮不计页面通过。完整构建与自动门禁继续，目标保持未完成。
+
+D09解锁后的实际走查：build/d09-pages-unlocked.xml交互fixture通过（122.144秒），实际观察总览、代理运行/连接/网站/日志、隧道运行/配置/日志及设置首页，停止时仍可看保存节点、无手动内核入口；窗口文字完整。深色旋钮误用OnPrimary和成功回执禁用按钮已修订共享实现。随后桌面再次锁定，最新修订的实际主题/字阶矩阵仍待解锁复核；不将锁屏捕获计入页面通过。完整源码输入哈希记录build/d09-source-inputs.json，最终默认回归运行中。
+
+
+D09完整默认首轮：build/d09-default-regression.log共130项，125通过、1系统门禁跳过、4失败（823.74秒），自动旧二进制复试仍同样失败，证据build/test-temp/failures-20261203-001245。workflow_depth旧断言仅允许400/600，与D02平台强调字重冲突；appearance旧流程在独立模态任务未关闭时通过程序导航开导入，再错误要求旧workspace不可见；assertion_completeness将两项不同测试中Controller→WG活动版本和Controller→代理当前ID的变量同名投影误作字段往返；ui_state_matrix仍指向迁移前的文件/编辑器字段。修复维持强度：字重读取语义token；导入前实际关闭编辑任务并用QPointer等销毁；明确命名更新fixture以隔离投影契约；状态映射指向实际拥有者，规则只读页用自身失败/禁用控件，来源反馈具名。Builder错误通过自身setError渲染，跨文件消费者不直接显隐标签；未增加N/A待办或放宽选择器基线。
+
+D09分发首轮：便携白名单/逐文件39项与构建身份通过（build/d09-package-verification.json），12目的地/19入口、托盘解码及Schannel冒烟通过（build/d09-portable-smoke）。NSIS test_product的桌面/开始菜单快捷方式、修复、运行中拒绝安装/卸载、独立在线99.0.0暂存、卸载及未知文件/数据保留通过（build/d09-installer-smoke.log），system_proxy_writes=false。正式名称安装器仅编译未安装。沙箱内makensis启动报系统DLL重定位，沙箱外固定同版编译成功；此环境失败保留，不视为安装器代码失败。五个EXE的八级图标均与源逐字节匹配；首轮ZIP/managed/payload一致和781输入哈希记录build/d09-distribution-closure.json。后续反馈命名/Builder接口修订使该轮包成为中间产物，最终包需重新绑定，不能沿用旧哈希作为最终身份。
+
+实际桌面最新一轮因再次锁屏未完成；600秒交互保留还触发QtTest默认300秒函数超时（build/d09-final-desktop/interactive.xml），是作者工具保留配置，不是产品默认回归失败。已从本地QtTest库确认QTEST_FUNCTION_TIMEOUT，后续作者工具显式设置覆盖，并仍有进程总时限；不会延长默认CTest门禁。完整主题/字阶实际矩阵仍未关闭。
+
+D09失败修复收口：build/d09-contract-repair-confirm-build.log全目标构建无待编译项；build/d09-repair-regression.log的13项全部首轮通过（175.30秒），包含四项原失败及受影响的组件、规则/来源编辑、架构/token/QSS/接线和检查器自测。不将首轮默认失败改写为全绿，未改系统测试门禁。build/d09-final-package-verification.json确认最终便携39项文件与最新构建一致；build/d09-final-portable-smoke的12目的地/19入口、托盘/TLS再次通过。前轮0.1.5中间分发已移入build/d09-first-package留证，0.1.4冻结产物未动；managed/NSIS重新生成中。build/d09-verified-desktop交互保留已显式覆盖QtTest函数时限，但实际Windows捕获仍显示锁屏，停止输入并再次请求解锁，不计为外观矩阵完成。
+
+D09分发复验收口：build/d09-final-distribution-closure.json逐文件核对便携/managed的39文件、启动器与更新器、便携/managed/update三个ZIP及两个NSIS负载摘要，全部一致。GUI SHA256为9a4435ebf2a9f8e34c20869df376a899064fe80f2a9c980da4936d8999017dc3；正式名称安装器0715c60f701795a0fbfc40b095f4f6ccd9abfb325e9421d00fdb8aa5489e6a57，仅编译未正式安装。最终测试安装器的build/d09-final-installer-smoke.log及build/installer-smoke/e7849795963b426091e7a89f86b0323d/result.json确认快捷方式创建/目标/清理、无控制台探测、GUI、修复、运行中拒绝、99.0.0版本暂存、卸载、未知文件与数据保留全部通过，system_proxy_writes=false。build/d09-final-{gui,service,launcher,updater,installer}-icon.json五报告均八档源资源一致；文档链接/隐私、CONTRACT、功能映射及视觉token门禁通过。781项当前构建/验证输入另存build/d09-final-source-inputs.json；这不是Git源码冻结记录，冻结/归档仍待实际外观审视结束。600秒交互fixture现正常退出（build/d09-verified-desktop/interactive.xml，601.565秒），不再触发作者工具时限；因所捕获仍为锁屏，不计任何新增页面外观通过。
+
+D09受阻审计（2026-12-03）：再次比较最终输入记录，781项无变化；重新启动有界隔离fixture并用Windows实际捕获，仍为00:58锁屏，激活失败后只重新选择并捕获一次，未再输入。该条件已跨多轮重复；自动回归、分发及静态收尾均无剩余可独立工作，实际明暗/120%/窄窗与编辑任务走查须等待用户解锁，之后才能冻结当前成品源码并归档。保留D09未完成，不以原生Qt抓图或测试绿灯替代该项实际审视，未操作LockApp或修改自动锁屏设置。
+
+D09用户调整范围（2026-12-03）：用户明确要求先遗留Computer Use技能验证、继续其他工作。该决定解除实际桌面矩阵对源码冻结/归档的前置阻塞，不改变未验事实；无需继续请求解锁或重复启动交互fixture。恢复源码/分发身份结算，产品与验证输入未变的既有检查复用；软件候选仍release_qualified=false，真实WG和系统资格延期不变。

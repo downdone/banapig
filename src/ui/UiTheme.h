@@ -9,6 +9,12 @@
 class QWidget;
 
 namespace banapig::UiTheme {
+#ifdef Q_OS_WIN
+inline constexpr QFont::Weight EmphasisWeight=QFont::Weight(design::ShadowrocketStyle::emphasisWeightWindows);
+#else
+inline constexpr QFont::Weight EmphasisWeight=QFont::Weight(design::ShadowrocketStyle::emphasisWeightOther);
+#endif
+
 // Compatibility bridge for existing components. The specialization is the
 // sole source of values; applyAppearance updates these roles as one snapshot.
 inline const char *Window=design::ShadowrocketStyle::colors(false,false).window, *Sidebar=design::ShadowrocketStyle::colors(false,false).sidebar, *Surface=design::ShadowrocketStyle::colors(false,false).surface;
@@ -137,7 +143,7 @@ int textScale();
 bool isDark();
 inline auto overviewColors() { return isDark()?design::ShadowrocketStyle::overviewDark:design::ShadowrocketStyle::overviewLight; }
 QFont bodyFont();
-// 一级导航文字：与正文同字号（层级高于二级链接），选中态 DemiBold。
+// 一级导航文字：与正文同字号（层级高于二级链接），选中态 平台强调字重。
 // 自绘 delegate 与断言共用这一处，避免把字号/字重再写第二遍。
 QFont navigationFont(bool active);
 QFont brandFont();

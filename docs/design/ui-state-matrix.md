@@ -27,7 +27,7 @@
 |---|---|---|---|---|---|---|---|---|---|---|
 | `view:home` | impl:homeNodeEmptySpace | N/A:首页无筛选 | N/A:首页无异步加载 | impl:homeCurrentNode | impl:homeControlHint | N/A:首页无取消 | impl:homeSetupTitle | impl:homeTakeoverStatus | N/A:首页无草稿 | impl:homeControlValue |
 | `view:overview` | impl:trafficEmptyState | N/A:总览无筛选 | N/A:总览无加载态 | impl:overviewTrafficPanel | N/A:总览无失败态 | N/A:总览无取消 | N/A:总览无权限态 | impl:overviewTunnelStatus | N/A:总览无草稿 | N/A:总览只读展示 |
-| `view:rules` | impl:rulesRuntimeEmpty | N/A:该容器没有独立的无匹配标记 | impl:rulesSkeleton | impl:rulesProfiles | impl:newRuleError | N/A:规则无取消 | impl:rulesRuntimeEmpty | N/A:规则无过期态 | N/A:只读页无草稿（编辑走覆盖层） | impl:newRuleTarget |
+| `view:rules` | impl:rulesRuntimeEmpty | N/A:该容器没有独立的无匹配标记 | impl:rulesSkeleton | impl:rulesProfiles | impl:rulesRuntimeEmpty | N/A:规则无取消 | impl:rulesRuntimeEmpty | N/A:规则无过期态 | N/A:只读页无草稿（编辑走覆盖层） | impl:rulesProfiles |
 | `view:settings` | N/A:设置恒有内容 | N/A:该容器没有独立的无匹配标记 | N/A:设置无加载态 | impl:settingsDirectory | N/A:设置页的失败在状态栏呈现 | N/A:设置无取消 | N/A:该行禁用态由设置页统一处理 | N/A:设置无过期态 | impl:settingsDraftHint | impl:applySettings |
 | `view:tunnel` | impl:workspaceTunnelEmpty | N/A:隧道无筛选 | impl:tunnelWorkspaceToggle | impl:workspaceTunnelStatus | impl:wireGuardNotice | impl:wireGuardImportStatus | impl:tunnelWorkspaceAction | N/A:隧道无过期态 | impl:wireGuardNotice | impl:tunnelWorkspaceToggle |
 | `view:proxyprofiles` | impl:emptyState | N/A:该页无筛选 | impl:operationMessage | impl:proxyProfileList | impl:operationMessage | N/A:导入无取消入口 | impl:proxyProfileImportInput | N/A:代理配置无过期态 | N/A:该页无草稿 | impl:proxyProfileQuickSubmit |
@@ -50,10 +50,10 @@
 | `profile:source` | N/A:任务页无空态 | N/A:任务页无筛选 | N/A:任务页无加载态 | impl:profileEditSource | impl:profileEditName | N/A:任务页无取消 | N/A:任务页无权限态 | impl:profileAutoUpdate | impl:profileEditName | impl:profileUpdateHours |
 | `profile:versions` | N/A:任务页无空态 | N/A:任务页无筛选 | N/A:任务页无加载态 | impl:profileChangesDialog | impl:versionChangesDetails | N/A:任务页无取消 | N/A:任务页无权限态 | impl:reloadComparedVersion | N/A:任务页无草稿 | impl:profilePolicyDialog |
 | `profile:nodes` | N/A:任务页无空态 | N/A:该容器没有独立的无匹配标记 | N/A:任务页无加载态 | impl:proxyEditorTabs | impl:proxyEntryFeedback | N/A:任务页无取消 | N/A:任务页无权限态 | impl:proxyReadStatus | impl:proxyEditScope | impl:addProxyEntry |
-| `profile:rules` | N/A:任务页无空态 | N/A:该容器没有独立的无匹配标记 | N/A:任务页无加载态 | impl:ruleBuilder | impl:newRuleError | N/A:任务页无取消 | N/A:任务页无权限态 | N/A:规则任务无过期态 | impl:ruleBuilder | impl:removeRuleProvider |
+| `profile:rules` | N/A:任务页无空态 | N/A:该容器没有独立的无匹配标记 | impl:ruleOverlayHint | impl:ruleBuilder | impl:newRuleError | N/A:任务页无取消 | N/A:任务页无权限态 | N/A:规则任务无过期态 | impl:ruleBuilder | impl:removeRuleProvider |
 | `profile:dns` | N/A:任务页无空态 | N/A:任务页无筛选 | N/A:任务页无加载态 | impl:dnsViews | impl:dnsQueryResult | N/A:任务页无取消 | N/A:任务页无权限态 | impl:effectiveDnsPreview | N/A:任务页无草稿 | impl:retryDnsSource |
 | `profile:chain` | N/A:任务页无空态 | N/A:任务页无筛选 | N/A:任务页无加载态 | impl:proxyChainDialog | N/A:拨号链无失败态 | N/A:任务页无取消 | N/A:任务页无权限态 | N/A:拨号链无过期态 | N/A:任务页无草稿 | impl:proxyChainDialog |
-| `profile:providers` | N/A:任务页无空态 | N/A:任务页无筛选 | N/A:任务页无加载态 | impl:providersTable | impl:providerVersion | N/A:任务页无取消 | N/A:任务页无权限态 | impl:providerVersion | N/A:任务页无草稿 | impl:refreshAllProviders |
+| `profile:providers` | impl:providersFeedback | impl:providersFeedback | impl:providersFeedback | impl:providersTable | impl:providersFeedback | N/A:只读读取无独立取消 | N/A:沿主窗只读状态禁用动作 | impl:providersFeedback | N/A:任务页无草稿（策略属于子任务） | impl:refreshAllProviders |
 | `profile:compatibility` | N/A:任务页无空态 | N/A:任务页无筛选 | N/A:任务页无加载态 | impl:compatibilityReport | impl:compatibilityReport | N/A:任务页无取消 | N/A:任务页无权限态 | N/A:兼容性无过期态 | N/A:任务页无草稿 | N/A:只读报告 |
 | `proxy:run` | impl:homeSetupAction | N/A:筛选属于运行页节点分区 | impl:homeControlCard | impl:homeControlCard | impl:homeControlHint | N/A:取消属于具体任务 | impl:homeSetupTitle | impl:homeControlValue | N/A:运行控制无草稿 | impl:homeControlValue |
 | `proxy:members` | N/A:运行页空态由首页空态（view:home）承载 | N/A:节点筛选无匹配在节点区就地提示（view:home 行） | N/A:运行页无加载态 | impl:workspaceRun | N/A:失败原因在运行页控制区与节点区就地提示 | N/A:运行页无取消 | N/A:运行页无权限态 | N/A:运行页无过期态 | N/A:运行页无草稿 | impl:workspaceRun |

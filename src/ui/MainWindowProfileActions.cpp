@@ -8,6 +8,8 @@
 #include "app/AppController.h"
 #include "TaskDialog.h"
 #include "TaskWorkspace.h"
+#include "ProfileTaskWindow.h"
+#include <QScopedValueRollback>
 #include "MainWindow.h"
 #include "ProfileCardList.h"
 #include "LinkHelpers.h"
@@ -22,7 +24,7 @@
 #include "ProfileCardWidget.h"
 #include "ProxyProfilesPage.h"
 #include "TunnelProfilesPage.h"
-#include "ProviderPolicyDialog.h"
+#include "ProvidersDialog.h"
 #include "PrototypeUi.h"
 #include "ProxyChainDialog.h"
 #include "ProxyEditorDialog.h"
@@ -40,10 +42,6 @@
 #include <QFileInfo>
 #include <QUrl>
 #include "profile/NodeLinks.h"
-#include "WrapLayout.h"
-#include <QSet>
-#include <QStyledItemDelegate>
-#include <QTimer>
 #include <algorithm>
 
 #include "ImportSource.h"
@@ -97,9 +95,9 @@ void MainWindow::showProfileMenu(const QString& id, const QPoint& globalPoint, b
         connect(review,&QAction::triggered,this,[this,id] {openProfileTask(id,"candidate");});
     }
     menu->addSeparator();
-    const QList<QPair<QString,QString>> tasks{{"rules","编辑分流规则…"},{"dns","编辑 DNS…"},{"chain","编辑拨号链…"},{"providers","管理规则源与节点源…"}};
+    const QList<QPair<QString,QString>> tasks{{"rules","编辑分流规则…"},{"dns","编辑 DNS…"},{"chain","编辑拨号链…"},{"providers","管理规则源与节点源…"},{"compatibility","检查兼容性…"}};
     for(const auto& task:tasks) {
-        auto* action=menu->addAction(task.second);action->setObjectName(task.first=="rules"?"profileRulesAction":task.first=="dns"?"profileDnsAction":task.first=="chain"?"profileChainAction":"profileProvidersAction");
+        auto* action=menu->addAction(task.second);action->setObjectName(task.first=="rules"?"profileRulesAction":task.first=="dns"?"profileDnsAction":task.first=="chain"?"profileChainAction":task.first=="providers"?"profileProvidersAction":"profileCompatibilityAction");
         connect(action,&QAction::triggered,this,[this,id,key=task.first] {openProfileTask(id,key);});
     }
     if (remote) {
@@ -182,46 +180,39 @@ void MainWindow::showTunnelProfileMenu(const QString& id,const QPoint& globalPoi
     WidgetStyle::popupMenu(menu,globalPoint);
 }
 
-void MainWindow::openProfileTask(const QString& id, const QString& task) {
+QWidget* MainWindow::openProfileTask(const QString& id, const QString& task) {
     const auto& tunnels=controller_->wireGuardProfiles();
     if (std::any_of(tunnels.begin(),tunnels.end(),[&](const auto& item) { return item.id==id; })) {
-        showWireGuardProfile(id,task=="candidate"?2:0);
-        return;
+        showWireGuardProfile(id,task=="candidate"?2:0);return nullptr;
     }
     Profile profile;
-    bool found = false;
-    for (const auto& item : controller_->profiles()) if (item.id == id) { profile = item; found = true; break; }
-    if (!found) return;
-    if(task=="dns") for(auto* editor:findChildren<DnsDialog*>()) if(editor->property("dnsProfileId").toString()==id) {
-        for(auto* parent=editor->parentWidget();parent;parent=parent->parentWidget()) if(auto* existing=qobject_cast<TaskWorkspace*>(parent)) {
-            if(existing->reveal(editor)){showWorkspace(existing);return;} break;
+    bool found=false;for(const auto& item:controller_->profiles())if(item.id==id){profile=item;found=true;break;}
+    if(!found)return nullptr;
+    const QHash<QString,QString> titles{{"nodes","节点与组"},{"rules","规则"},{"dns","DNS"},{"chain","拨号链"},{"providers","规则源/节点源"},{"compatibility","兼容性"},{"source","来源与更新"},{"candidate","更新变化"}};
+    if(!titles.contains(task))return nullptr;
+    auto* host=static_cast<ProfileTaskWindow*>(toolWindows_.show("profile-task-"+task,id,[this,id,task,profile,titles] {
+        auto* host=new ProfileTaskWindow(this);auto* workspace=host->workspace();
+        host->setWindowTitle(titles.value(task)+" · "+profile.name+" · Banapig");
+        workspace->configure("profile:"+id+":"+task,profile.name,{},[host]{host->close();});
+        QScopedValueRollback<TaskWorkspace*> scope(presentingProfileTask_,workspace);
+        selectProfile(id);
+        if(task=="source")editProfilePolicy();
+        else if(task=="providers")showProviders(id);
+        else if(task=="compatibility")showProfileCompatibility(id);
+        else {
+            QDialog* dialog=nullptr;const char* container=nullptr;
+            if(task=="nodes"){dialog=new ProxyEditorDialog(controller_,id,this);container=ContainerIds::ProfileNodes;}
+            else if(task=="rules"){dialog=new RuleOverlayDialog(controller_,id,this);container=ContainerIds::ProfileRules;}
+            else if(task=="dns"){dialog=new DnsDialog(controller_,id,this);container=ContainerIds::ProfileDns;}
+            else if(task=="chain"){dialog=new ProxyChainDialog(controller_,id,this);container=ContainerIds::ProfileChain;}
+            else {dialog=new ProfileChangesDialog(controller_,id,this);container=ContainerIds::ProfileVersions;}
+            bindContainer(dialog,container);workspace->mount(dialog,task,titles.value(task));
         }
-    }
-    auto* workspace = taskWorkspace();
-    QList<TaskWorkspace::Task> tasks;
-    QString context = "profile:" + id + ":content";
-    if (task == "source") {
-        context = "profile:" + id + ":source";
-        tasks.append({"source", "来源与更新", [this, id] { selectProfile(id); editProfilePolicy(); }});
-    } else if (task == "candidate") {
-        context = "profile:" + id + ":candidate";
-        tasks.append({"candidate", "更新变化", [this, id] { auto* dialog = new ProfileChangesDialog(controller_, id, this); bindContainer(dialog, ContainerIds::ProfileVersions); presentTask(dialog); }});
-    } else {
-        tasks = {
-            {"nodes", "节点与组", [this, id] { auto* dialog = new ProxyEditorDialog(controller_, id, this); bindContainer(dialog, ContainerIds::ProfileNodes); presentTask(dialog); }},
-            {"rules", "规则", [this, id] { auto* dialog = new RuleOverlayDialog(controller_, id, this); bindContainer(dialog, ContainerIds::ProfileRules); presentTask(dialog); }},
-            {"dns", "DNS", [this, id] { auto* dialog = new DnsDialog(controller_, id, this); bindContainer(dialog, ContainerIds::ProfileDns); presentTask(dialog); }},
-            {"chain", "拨号链", [this, id] { auto* dialog = new ProxyChainDialog(controller_, id, this); bindContainer(dialog, ContainerIds::ProfileChain); presentTask(dialog); }},
-            {"providers", "规则源/节点源", [this, id] { showProviders(id); }},
-            {"compatibility", "兼容性", [this, id] { showProfileCompatibility(id); }}
-        };
-    }
-    if (!workspace->configure(context, profile.name, tasks, [this] { returnFromWorkspace(); })) return;
-    if (proxyProfilesPage_ && contentStack_->currentIndex() == 0)
-        profileListReturnScroll_ = proxyProfilesPage_->scrollPosition();
-    profileDetailId_ = id;
-    selectProfile(id);
-    workspace->select(task);
+        return host;
+    }));
+    host->show();host->raise();host->activateWindow();
+    if(task=="providers")if(auto* providers=dynamic_cast<ProvidersDialog*>(host->findChild<QDialog*>("providersDialog")))providers->setScope({});
+    return host->workspace()->findChild<QDialog*>();
 }
 bool MainWindow::canOpenProfile(const QString& id) {
     for (const auto& profile : controller_->profiles()) if (profile.id == id) return true;
@@ -256,7 +247,7 @@ void MainWindow::shareProfileScheme() {
 
 void MainWindow::showProfileCompatibility(const QString& id) {
     auto* dialog=new TaskDialog(this); bindContainer(dialog, ContainerIds::ProfileCompatibility); dialog->setAttribute(Qt::WA_DeleteOnClose);
-    dialog->setObjectName("profileCompatibilityTask"); dialog->setWindowTitle("配置兼容性");
+    dialog->setObjectName("profileCompatibilityTask"); dialog->setWindowTitle("配置兼容性"); dialog->resize(UiTheme::TaskFormMaxWidth,UiTheme::DrawerContentMaxWidth); TaskScrolling::declareEditorOwnsScrolling(dialog);
     auto* content=new QVBoxLayout(dialog); WindowParts::dialogInsets(content); 
     auto* report=new QPlainTextEdit(dialog); report->setObjectName("compatibilityReport");
     report->setReadOnly(true); report->setPlainText("正在检查…"); content->addWidget(report,1);
@@ -278,67 +269,28 @@ void MainWindow::showProfileCompatibility(const QString& id) {
     });
 }
 
-void MainWindow::showProviders(const QString& id, const QString& kind) {
-    if (id.isEmpty()) return;
-    auto* dialog = new TaskDialog(this); bindContainer(dialog, ContainerIds::ProfileProviders); dialog->setAttribute(Qt::WA_DeleteOnClose); dialog->setObjectName("providersDialog"); dialog->setWindowTitle(kind=="rule-providers"?"规则源（Provider）":"节点源（Provider）"); dialog->resize(680, 410);
-    auto* content = new QVBoxLayout(dialog); WindowParts::dialogInsets(content); auto* versions=new CompactComboBox; versions->setObjectName("providerVersion"); versions->addItem("待使用版本",false); versions->addItem("上次使用版本",true); content->addWidget(versions);
-    auto* hint = new QLabel("正在读取…"); hint->setTextFormat(Qt::PlainText); hint->setWordWrap(true); content->addWidget(hint);
-    auto* table = new QTableWidget(0, 5); table->setVerticalScrollMode(QAbstractItemView::ScrollPerPixel); table->setObjectName("providersTable"); table->setHorizontalHeaderLabels({"名称", "类别", "条目", "快照时间", "状态"}); table->setSelectionBehavior(QAbstractItemView::SelectRows); table->setSelectionMode(QAbstractItemView::SingleSelection); table->setEditTriggers(QAbstractItemView::NoEditTriggers); table->verticalHeader()->hide(); styleTable(table); table->horizontalHeader()->setSectionResizeMode(0, QHeaderView::Stretch); table->setColumnWidth(2, 58); table->setColumnWidth(3, 125); content->addWidget(table, 1);
-    auto* row = new QHBoxLayout; auto* reload = button("刷新列表", row); auto* refresh = button("更新选中", row); refresh->setObjectName("refreshProvider"); auto* policy=button("下载与更新…",row); policy->setObjectName("providerPolicy"); auto* all = button("更新全部", row); all->setObjectName("refreshAllProviders"); row->addStretch(); auto* compare=button("查看变化 / 应用",row); compare->setObjectName("providerApplyCandidate"); auto* closeBox=new QDialogButtonBox(QDialogButtonBox::Close);auto* close=closeBox->button(QDialogButtonBox::Close);close->setText("关闭");row->addWidget(closeBox); content->addLayout(row); refresh->setEnabled(false); all->setEnabled(false);
-    auto waiting = std::make_shared<bool>(false); const QPointer<QTableWidget> guarded(table); const QPointer<QLabel> guardedHint(hint);
-    auto load = std::make_shared<std::function<void()>>();
-    *load = [this, id, kind, guarded, guardedHint, versions] {
-        if (!guarded) return;
-        const bool running=versions->currentData().toBool(); versions->setEnabled(false);
-        controller_->inspectProviders(id, [guarded, guardedHint, kind, versions](Result result) {
-            if (!guarded || !guardedHint) return;
-            versions->setEnabled(true); guarded->setRowCount(0); if (!result.ok) { guardedHint->setText(result.error); return; }
-            QStringList errors;
-            for (const auto& value : result.data.value("providers").toArray()) {
-                const auto item = value.toObject(); if (!kind.isEmpty() && item.value("kind").toString() != kind && item.value("type")!="orphan") continue;
-                const int index = guarded->rowCount(); guarded->insertRow(index); const auto stamp = QDateTime::fromString(item.value("updated_utc").toString(), Qt::ISODate).toLocalTime();
-                const QStringList cells{item.value("name").toString(), item.value("type")=="orphan"?"未引用":item.value("kind") == "proxy-providers" ? "节点" : "规则", item.contains("count") ? QString::number(item.value("count").toInt()) : "—", stamp.isValid() ? stamp.toString("MM-dd HH:mm:ss") : "—", item.value("status").toString()};
-                for (int column = 0; column < cells.size(); ++column) { auto* cell = new QTableWidgetItem(cells[column]); cell->setToolTip(item.value("source_host").toString() + "\nSHA256 " + item.value("sha256").toString() + "\n" + item.value("error").toString()); guarded->setItem(index, column, cell); }
-                guarded->item(index,0)->setData(Qt::UserRole+1,item); guarded->item(index, 0)->setData(Qt::UserRole, (item.value("type") == "http"||item.value("type")=="orphan") ? item.value("id").toString() : QString());
-                if (!item.value("error").toString().isEmpty()) errors.append(item.value("name").toString() + "：" + item.value("error").toString());
-            }
-            guardedHint->setText(errors.isEmpty() ? (guarded->rowCount() ? "" : "此版本没有对应来源") : errors.join('\n'));
-        },running);
-    };
-    auto update = [this, id, table, refresh, policy, all, reload, waiting, versions, compare] {
-        const bool available = !controller_->state().busy && !controller_->state().exiting && !controller_->state().readOnly && !versions->currentData().toBool();
-        const auto* selected = table->item(table->currentRow(), 0); refresh->setEnabled(available && selected && selected->data(Qt::UserRole+1).toJsonObject().value("type")=="http"); policy->setEnabled(available&&selected&&!selected->data(Qt::UserRole).toString().isEmpty());
-        bool remote = false; for (int i = 0; i < table->rowCount(); ++i) remote |= table->item(i,0)->data(Qt::UserRole+1).toJsonObject().value("type")=="http"; all->setEnabled(available && remote); reload->setEnabled(!*waiting); bool pending=false; for (const auto& profile:controller_->profiles()) if (profile.id==id) pending=!profile.candidate.isEmpty()&&profile.candidate!=profile.active; compare->setEnabled(pending&&!controller_->state().busy&&!controller_->state().exiting);
-    };
-    connect(table, &QTableWidget::itemSelectionChanged, dialog, update); connect(table->model(), &QAbstractItemModel::rowsInserted, dialog, [dialog, update] { QTimer::singleShot(0, dialog, update); });
-    connect(controller_, &AppController::stateChanged, dialog, update);
-    connect(reload, &QPushButton::clicked, dialog, [load] { (*load)(); });
-    connect(policy,&QPushButton::clicked,dialog,[this,id,table,dialog,load] { const auto* item=table->item(table->currentRow(),0); if (!item||item->data(Qt::UserRole).toString().isEmpty()) return; auto* editor=new ProviderPolicyDialog(controller_,id,item->data(Qt::UserRole+1).toJsonObject(),dialog); connect(editor,&QDialog::accepted,dialog,[load] { (*load)(); }); presentTask(editor); });
-    connect(refresh, &QPushButton::clicked, dialog, [this, id, table, waiting] { const auto* selected = table->item(table->currentRow(), 0); if (!selected) return; *waiting = true; controller_->refreshProviders(id, selected->data(Qt::UserRole).toString()); });
-    connect(all, &QPushButton::clicked, dialog, [this, id, kind, waiting] { *waiting = true; controller_->refreshProviders(id, kind.isEmpty() ? "*" : "kind:" + kind); });
-    connect(controller_, &AppController::operationFinished, dialog, [waiting, guardedHint, load, update](bool ok, const QString& message) { if (!*waiting) return; *waiting = false; if (guardedHint) guardedHint->setText(ok ? "更新已就绪，可查看变化并应用。" : message); (*load)(); update(); });
-    connect(versions,&QComboBox::currentIndexChanged,dialog,[load,update] { update(); (*load)(); }); connect(compare,&QPushButton::clicked,dialog,[this,id,dialog] { presentTask(new ProfileChangesDialog(controller_,id,dialog),"changes:"+id); }); connect(controller_,&AppController::profilesChanged,dialog,update);
-    connect(close, &QPushButton::clicked, dialog, &QDialog::close); presentTask(dialog);
-    // The embedded table becomes visible after TaskWorkspace switches panels.
-    QTimer::singleShot(0, dialog, [load] { (*load)(); }); update();
+void MainWindow::showProviders(const QString& id,const QString& kind) {
+    if(id.isEmpty())return;
+    if(!presentingProfileTask_){if(auto* providers=dynamic_cast<ProvidersDialog*>(openProfileTask(id,"providers")))providers->setScope(kind);return;}
+    auto* dialog=new ProvidersDialog(controller_,id,kind,this);bindContainer(dialog,ContainerIds::ProfileProviders);presentTask(dialog);
 }
 
 void MainWindow::editProfilePolicy() {
     const auto id = selectedProfile(); Profile profile; bool found = false;
     for (const auto& p : controller_->profiles()) if (p.id == id) { profile = p; found = true; break; }
     if (!found || controller_->state().busy) return;
-    auto* dialog = new TaskDialog(this); bindContainer(dialog, ContainerIds::ProfileSource); dialog->setAttribute(Qt::WA_DeleteOnClose); dialog->setObjectName("profilePolicyDialog"); dialog->setWindowTitle("订阅来源与维护"); dialog->resize(560, 540);
-    auto* outer=new QVBoxLayout(dialog); WindowParts::dialogInsets(outer); auto* scroll=new QScrollArea; scroll->setWidgetResizable(true); scroll->setFrameShape(QFrame::NoFrame); auto* body=new QWidget; auto* layout=new QVBoxLayout(body); layout->setContentsMargins(0,0,0,0); scroll->setWidget(body); outer->addWidget(scroll,1); const auto expected=controller_->profileMaintenance(id);
-    auto* form=new QFormLayout; auto* name=new QLineEdit(profile.name); name->setObjectName("profileEditName"); name->setMaxLength(120); form->addRow("名称",name);
-    auto* source=new QLineEdit(profile.source); source->setObjectName("profileEditSource"); source->setMaxLength(4096); if (profile.sourceType=="url") source->setEchoMode(QLineEdit::Password); form->addRow(profile.sourceType=="url"?"订阅地址":"源文件",source); layout->addLayout(form);
+    auto* dialog = new TaskDialog(this); bindContainer(dialog, ContainerIds::ProfileSource); dialog->setAttribute(Qt::WA_DeleteOnClose); dialog->setObjectName("profilePolicyDialog"); TaskScrolling::declareEditorOwnsScrolling(dialog); dialog->setWindowTitle("订阅来源与维护"); dialog->resize(560, 540); dialog->setMaximumWidth(UiTheme::TaskFormMaxWidth);
+    auto* outer=new QVBoxLayout(dialog); WindowParts::dialogInsets(outer); auto* scroll=new QScrollArea; scroll->setWidgetResizable(true); scroll->setFrameShape(QFrame::NoFrame); auto* body=new QWidget; auto* layout=new QVBoxLayout(body); layout->setContentsMargins(0,0,0,0); layout->setSpacing(UiTheme::Spacing2); scroll->setWidget(body); outer->addWidget(scroll,1); const auto expected=controller_->profileMaintenance(id);
+    auto* form=new QFormLayout; form->setVerticalSpacing(UiTheme::Spacing2); form->setFieldGrowthPolicy(QFormLayout::AllNonFixedFieldsGrow); auto* name=new QLineEdit(profile.name); name->setObjectName("profileEditName"); name->setMaxLength(120); auto* nameLabel=new QLabel("名称"); nameLabel->setMinimumWidth(UiTheme::DrawerLabelMinWidth); form->addRow(nameLabel,name);
+    auto* source=new QLineEdit(profile.source); source->setObjectName("profileEditSource"); source->setToolTip("更新仅创建候选版本，应用更新需另行确认"); source->setMaxLength(4096); if (profile.sourceType=="url") source->setEchoMode(QLineEdit::Password); auto* sourceLabel=new QLabel(profile.sourceType=="url"?"订阅地址":"源文件"); sourceLabel->setMinimumWidth(UiTheme::DrawerLabelMinWidth); form->addRow(sourceLabel,source); layout->addLayout(form);
     if (profile.sourceType=="url") { auto* show=new QCheckBox("显示私人地址"); layout->addWidget(show); connect(show,&QCheckBox::toggled,source,[source](bool visible) { source->setEchoMode(visible?QLineEdit::Normal:QLineEdit::Password); }); }
     else { auto* browse = WindowParts::button("更换源文件…"); layout->addWidget(browse,0,Qt::AlignLeft); connect(browse,&QPushButton::clicked,dialog,[dialog,source] { const auto file=QFileDialog::getOpenFileName(dialog,"选择订阅来源",{},"YAML (*.yaml *.yml)"); if (!file.isEmpty()) source->setText(file); }); }
     auto* automatic = new QCheckBox(profile.sourceType == "url" ? "自动定时更新订阅" : "本地文件变化时更新候选"); automatic->setObjectName("profileAutoUpdate"); automatic->setChecked(profile.autoUpdate); layout->addWidget(automatic);
     const auto allowAutomatic=[automatic,source] { const bool enabled=!source->text().trimmed().isEmpty(); automatic->setEnabled(enabled); if (!enabled) automatic->setChecked(false); automatic->setToolTip(enabled?QString():QString("本地快照没有外部来源；选择源文件后可启用监测")); }; connect(source,&QLineEdit::textChanged,dialog,allowAutomatic); allowAutomatic();
     QSpinBox* hours = nullptr;
-    if (profile.sourceType == "url") { auto* form = new QFormLayout; hours = new QSpinBox; hours->setButtonSymbols(QAbstractSpinBox::NoButtons); hours->setObjectName("profileUpdateHours"); hours->setRange(1, 168); hours->setSuffix(" 小时"); hours->setValue(profile.updateIntervalHours); hours->setEnabled(profile.autoUpdate); form->addRow("更新周期", hours); layout->addLayout(form); }
+    if (profile.sourceType == "url") { auto* form = new QFormLayout; hours = new QSpinBox; hours->setButtonSymbols(QAbstractSpinBox::NoButtons); hours->setObjectName("profileUpdateHours"); hours->setRange(1, 168); hours->setSuffix(" 小时"); hours->setValue(profile.updateIntervalHours); hours->setEnabled(profile.autoUpdate); auto* hoursLabel=new QLabel("更新周期"); hoursLabel->setMinimumWidth(UiTheme::DrawerLabelMinWidth); form->setFieldGrowthPolicy(QFormLayout::AllNonFixedFieldsGrow); form->addRow(hoursLabel, hours); layout->addLayout(form); }
     if (hours) connect(automatic, &QCheckBox::toggled, hours, &QSpinBox::setEnabled);
-    auto* download = new DownloadPolicyEditor(profile.download); layout->addWidget(download);
+    auto* download = new DownloadPolicyEditor(profile.download); download->setVisible(profile.sourceType=="url");layout->addWidget(download);
     const auto usage = SubscriptionInfo::summary(profile.subscriptionInfo); auto* info = new QLabel(usage.isEmpty() ? "" : usage + "\n来源快照：" + profile.subscriptionInfo.value("observed_at").toString()); info->setTextFormat(Qt::PlainText); info->setWordWrap(true); info->setVisible(!usage.isEmpty()); layout->addWidget(info);
     auto* maintenance=new QLabel("最近成功："+(profile.updated.isEmpty()?QString("尚无"):profile.updated)+"\n最近尝试："+(profile.lastUpdateAttempt.isEmpty()?QString("尚无"):profile.lastUpdateAttempt)+"\n"+(expected.value("next").toString().isEmpty()?QString("无定时任务"):"下次检查："+expected.value("next").toString())+(profile.updateError.isEmpty()?QString():"\n上次失败："+profile.updateError)); maintenance->setTextFormat(Qt::PlainText); maintenance->setWordWrap(true); layout->addWidget(maintenance);
     QPushButton* rollback = nullptr;
@@ -348,7 +300,7 @@ void MainWindow::editProfilePolicy() {
         rollback->setToolTip("切换此配置到上次验证成功的版本；当前运行版会经过安全校验与状态回读");
         layout->addWidget(rollback, 0, Qt::AlignLeft);
     }
-    auto* note = new QLabel("更新后需手动应用。"); note->setWordWrap(true); note->setObjectName("secondaryText"); layout->addWidget(note);
+    auto* note = new QLabel; note->setWordWrap(true); note->setObjectName("secondaryText"); layout->addWidget(note); layout->addStretch();
     auto* buttons = new QDialogButtonBox(QDialogButtonBox::Save | QDialogButtonBox::Cancel); buttons->button(QDialogButtonBox::Save)->setText("保存"); buttons->button(QDialogButtonBox::Cancel)->setText("取消"); outer->addWidget(buttons);
     connect(buttons, &QDialogButtonBox::rejected, dialog, &QDialog::reject);
     auto saving=std::make_shared<bool>(false);
@@ -389,7 +341,7 @@ void MainWindow::editProfilePolicy() {
         });
     }
     connect(controller_,&AppController::operationFinished,dialog,[dialog,buttons,note,saving](bool ok,const QString& error) { if (!*saving) return; *saving=false; buttons->setEnabled(true); if (ok) dialog->accept(); else note->setText("保存失败，修改已保留 · "+error); });
-    connect(buttons, &QDialogButtonBox::accepted, dialog, [this, dialog, id, automatic, hours, download, buttons, saving, name, source, expected, note, interval = profile.updateIntervalHours] { if (!download->policy().valid()) { note->setText("User-Agent 须为最多 256 个单行 ASCII 字符"); return; } *saving=true; buttons->setEnabled(false); controller_->editProfileSource(id,name->text(),source->text(),automatic->isChecked(),hours?hours->value():interval,download->policy(),expected); }); presentTask(dialog);
+    connect(buttons, &QDialogButtonBox::accepted, dialog, [this, dialog, id, automatic, hours, download, buttons, saving, name, source, expected, note, interval = profile.updateIntervalHours] { if (!download->policy().valid()) { note->setText("下载设置无效，请检查代理主机、端口或 User-Agent"); return; } *saving=true; buttons->setEnabled(false); controller_->editProfileSource(id,name->text(),source->text(),automatic->isChecked(),hours?hours->value():interval,download->policy(),expected); }); presentTask(dialog);
 }
 
 } // namespace banapig

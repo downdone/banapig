@@ -55,7 +55,7 @@ public:
         painter->setPen(Qt::NoPen); painter->setBrush(QColor(selected?UiTheme::Surface:UiTheme::Control)); painter->drawRoundedRect(emblem,UiTheme::ControlRadius,UiTheme::ControlRadius);
         UiIcons::icon(glyph,UiTheme::Secondary).paint(painter,emblem.adjusted(5,5,-5,-5));
         const auto status=index.data(Qt::UserRole+1).toString();
-        auto font=option.font; font.setWeight(QFont::DemiBold); painter->setFont(font); painter->setPen(QColor(UiTheme::Ink));
+        auto font=option.font; font.setWeight(UiTheme::EmphasisWeight); painter->setFont(font); painter->setPen(QColor(UiTheme::Ink));
         const int right=status.isEmpty()?row.right()-18:row.right()-100;
         const auto name=index.data(Qt::UserRole).toString();
         painter->drawText(QRect(row.left()+50,row.top(),qMax(1,right-row.left()-50),row.height()),Qt::AlignVCenter,
@@ -87,7 +87,7 @@ protected:
 ProxyEditorDialog::ProxyEditorDialog(AppController* controller,const QString& id,QWidget* parent):TaskDialog(parent),controller_(controller),id_(id) {
     const bool running=controller->state().ready&&controller->state().activeProfile==id;
     QString name; bool pending=false; for (const auto& profile:controller->profiles()) if (profile.id==id) { saved_=draft_=profile.proxyEdits; sourceExpected_={{"candidate",profile.candidate},{"active",profile.active}}; name=profile.name; editVersion_=running?profile.active:profile.candidate; pending=profile.active!=profile.candidate; }
-    setAttribute(Qt::WA_DeleteOnClose); setObjectName("proxyEditorDialog"); setWindowTitle("节点与策略组 · "+name); resize(650,480);
+    setAttribute(Qt::WA_DeleteOnClose); setObjectName("proxyEditorDialog"); TaskScrolling::declareEditorOwnsScrolling(this); setWindowTitle("节点与策略组 · "+name); resize(650,480);
     auto* layout=new QVBoxLayout(this); WindowParts::dialogInsets(layout);  layout->setSpacing(UiTheme::InlineGap2);
     auto* note=new QLabel("更改会在保存并校验后生效"); note->setObjectName("proxyEditScope"); note->setProperty("secondary",true); note->setToolTip(running?(pending?"编辑当前运行版本；待应用更新保持不变。":"编辑当前运行版本；保存后会重载。"):"编辑已保存版本；保存后可手动使用。"); layout->addWidget(note);
     tabs_=new QTabWidget; nodes_=new EntriesListWidget; groups_=new EntriesListWidget; nodes_->setObjectName("editableNodes"); groups_->setObjectName("editableGroups");
@@ -117,10 +117,10 @@ ProxyEditorDialog::ProxyEditorDialog(AppController* controller,const QString& id
     retry_->setAutoDefault(false);
     readLayout->addWidget(retry_,0,Qt::AlignVCenter);
     layout->addWidget(readStatus_);
-    layout->addWidget(tabs_);
+    layout->addWidget(tabs_,1);
     hint_=new QLabel("正在读取来源节点…"); hint_->setObjectName("proxyEditorHint"); hint_->setTextFormat(Qt::PlainText); hint_->setWordWrap(true); layout->addWidget(hint_);
     connect(retry_,&QPushButton::clicked,this,&ProxyEditorDialog::loadEntries);
-    auto* actions=new QDialogButtonBox(QDialogButtonBox::Save|QDialogButtonBox::Cancel); actions->button(QDialogButtonBox::Cancel)->setText("取消"); save_=actions->button(QDialogButtonBox::Save); save_->setText("保存并校验"); save_->setObjectName("saveProxyEdits"); actions->button(QDialogButtonBox::Cancel)->setText("取消"); layout->addWidget(actions); layout->addStretch(1);
+    auto* actions=new QDialogButtonBox(QDialogButtonBox::Save|QDialogButtonBox::Cancel); actions->button(QDialogButtonBox::Cancel)->setText("取消"); save_=actions->button(QDialogButtonBox::Save); save_->setText("保存并校验"); save_->setObjectName("saveProxyEdits"); actions->button(QDialogButtonBox::Cancel)->setText("取消"); layout->addWidget(actions);
     connect(actions,&QDialogButtonBox::rejected,this,&QDialog::reject); connect(actions,&QDialogButtonBox::accepted,this,[this] { if (!sourceCurrent()) { updateActions(); return; } saving_=true; updateActions(); controller_->updateProxyEdits(id_,draft_,saved_,sourceExpected_); });
     connect(controller,&AppController::operationFinished,this,[this](bool ok,const QString& message) { if (!saving_) return; saving_=false; if (ok) accept(); else { hint_->setText(message); hint_->show(); updateActions(); } }); connect(controller,&AppController::stateChanged,this,[this] { updateActions(); });
     connect(add_,&QPushButton::clicked,this,[this] { edit(true); }); connect(edit_,&QPushButton::clicked,this,[this] { edit(false); });

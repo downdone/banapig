@@ -43,7 +43,7 @@ public:
         // The independent details action must be discoverable without hover.
         UiIcons::icon(UiIcons::Glyph::Info,UiTheme::Secondary).paint(p,infoRect(rect).adjusted(4,4,-4,-4));
         const int left=rect.left()+46, width=qMax(0,delayRect(rect).left()-left-(current?30:8));
-        auto title=option.font; title.setWeight(current ? QFont::DemiBold : QFont::Normal); p->setFont(title); p->setPen(QColor(UiTheme::Ink));
+        auto title=option.font; title.setWeight(current ? UiTheme::EmphasisWeight : QFont::Normal); p->setFont(title); p->setPen(QColor(UiTheme::Ink));
         const int line=QFontMetrics(title).height(),caption=QFontMetrics(small).height(); const int top=rect.center().y()-(line+caption+1)/2;
         const QFontMetrics titleMetrics(title);
         const auto visibleName=titleMetrics.elidedText(name,Qt::ElideRight,width);
@@ -60,7 +60,7 @@ private:
     static void paintHeader(QPainter* p,const QStyleOptionViewItem& option,const QModelIndex& index) {
         const auto rect=contentRect(option.rect); p->fillRect(option.rect,QColor(UiTheme::Surface)); UiHairline::bottom(p,option.rect,46,QColor(UiTheme::Separator));
         UiIcons::icon(index.data(NodeRowModel::GroupCollapsed).toBool()?UiIcons::Glyph::ChevronRight:UiIcons::Glyph::ChevronDown,UiTheme::Brand).paint(p,QRect(rect.left()+12,rect.center().y()-10,20,20));
-        auto title=option.font; title.setWeight(QFont::DemiBold); auto small=UiTheme::rowCaptionFont(option.font); const int line=QFontMetrics(title).height(),left=rect.left()+46,width=qMax(0,rect.width()-175),top=rect.center().y()-(line+QFontMetrics(small).height()+1)/2;
+        auto title=option.font; title.setWeight(UiTheme::EmphasisWeight); auto small=UiTheme::rowCaptionFont(option.font); const int line=QFontMetrics(title).height(),left=rect.left()+46,width=qMax(0,rect.width()-175),top=rect.center().y()-(line+QFontMetrics(small).height()+1)/2;
         p->setFont(title); p->setPen(QColor(UiTheme::Ink)); p->drawText(QRect(left,top,width,line),Qt::AlignVCenter,QFontMetrics(title).elidedText(index.data(NodeRowModel::SourceName).toString().isEmpty()?index.data().toString():index.data(NodeRowModel::SourceName).toString(),Qt::ElideRight,width));
         p->setFont(small); p->setPen(QColor(UiTheme::Secondary));
         p->drawText(QRect(left,top+line+1,width,QFontMetrics(small).height()),Qt::AlignVCenter,QFontMetrics(small).elidedText(index.data(NodeRowModel::SourceStamp).toString().isEmpty()?index.data().toString():index.data(NodeRowModel::SourceStamp).toString(),Qt::ElideRight,width));

@@ -462,7 +462,7 @@ MainWindow::MainWindow(AppController* controller, QWidget* parent) : QMainWindow
     connect(controller_, &AppController::profilesChanged, this, [this] {
         QSet<QString> alive;
         for (const auto& profile : controller_->profiles()) alive.insert(profile.id);
-        for (const auto& tool : {"dns", "proxy-editor", "proxy-chain"}) toolWindows_.closeMissing(tool, alive);
+        for (const auto& tool : {"dns", "proxy-editor", "proxy-chain", "profile-task-nodes", "profile-task-rules", "profile-task-dns", "profile-task-chain", "profile-task-providers", "profile-task-compatibility", "profile-task-source", "profile-task-candidate"}) toolWindows_.closeMissing(tool, alive);
     });
     connect(controller_, &AppController::connectionsChanged, this, &MainWindow::updateConnections);
     connect(controller_->homeMetrics(), &HomeMetrics::changed, this, &MainWindow::updateHome);

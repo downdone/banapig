@@ -1,5 +1,6 @@
 #include <QAbstractItemView>
 #include "WindowUiFactories.h"
+#include "TaskWorkspace.h"
 #include "app/AppController.h"
 #include "ProfileChangesDialog.h"
 #include "DialogDraftGuard.h"
@@ -58,7 +59,7 @@ void confirmProfileVersion(QWidget* parent, const QString& action, const Profile
 ProfileChangesDialog::ProfileChangesDialog(AppController* controller, const QString& id, QWidget* parent)
     : TaskDialog(parent), controller_(controller), id_(id) {
     setAttribute(Qt::WA_DeleteOnClose);
-    setObjectName("profileChangesDialog");
+    setObjectName("profileChangesDialog"); TaskScrolling::declareEditorOwnsScrolling(this);
     setWindowTitle("候选版本变化");
     resize(720,510);
     auto* layout = new QVBoxLayout(this); WindowParts::dialogInsets(layout); 

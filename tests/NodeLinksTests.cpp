@@ -30,7 +30,7 @@
 #include <QScrollArea>
 #include <QScrollBar>
 #include <QTableWidget>
-#include <QTabWidget>
+#include <QComboBox>
 #include <QTemporaryDir>
 #include <yaml-cpp/yaml.h>
 #include "platform/GlobalHotkeys.h"
@@ -108,12 +108,12 @@ private slots:
         for (const int scale:{100,120}) {
             UiTheme::setPreferences("light",scale); ImportDialog dialog; dialog.bindController(&controller); dialog.resize(500,420); dialog.show(); QCoreApplication::processEvents();
             auto* submit=dialog.findChild<QPushButton*>("importSubmit"); auto* hint=dialog.findChild<QLabel*>("importHint"); const auto position=submit->mapTo(&dialog,QPoint());
-            for (const bool url:{true,false}) { dialog.setSourceTab(url); QCoreApplication::processEvents(); QCOMPARE(dialog.size(),QSize(500,420)); QCOMPARE(submit->mapTo(&dialog,QPoint()),position); }
+            for (const bool url:{true,false}) { dialog.setSourceMode(url); QCoreApplication::processEvents(); QCOMPARE(dialog.size(),QSize(500,420)); QCOMPARE(submit->mapTo(&dialog,QPoint()),position); }
             dialog.setNodeLinks(samples()); auto* editor=dialog.findChild<NodeLinksEditor*>(); banapig::test::requireChild<QPushButton>(editor,"checkNodeLinks")->click(); QTRY_VERIFY(editor->ready()); QCoreApplication::processEvents();
             QCOMPARE(dialog.size(),QSize(500,420)); QCOMPARE(submit->mapTo(&dialog,QPoint()),position); QVERIFY(hint->isVisible()); QVERIFY(dialog.rect().contains(hint->mapTo(&dialog,hint->rect().bottomRight()))); QVERIFY(hint->mapTo(&dialog,hint->rect().bottomRight()).y()<submit->mapTo(&dialog,QPoint()).y()); QVERIFY(submit->isEnabled()); QVERIFY(controller.profiles().isEmpty()); QVERIFY(dialog.rect().contains(submit->mapTo(&dialog,submit->rect().bottomRight())));
             dialog.resize(500,560); auto* scroll=dialog.findChild<QScrollArea*>("importScroll"); scroll->verticalScrollBar()->setValue(0); QCoreApplication::processEvents(); auto* check=editor->findChild<QPushButton*>("checkNodeLinks"); auto* preview=editor->findChild<QTableWidget*>("nodeLinksPreview"); QVERIFY(scroll->viewport()->rect().contains(check->mapTo(scroll->viewport(),check->rect().bottomRight()))); QVERIFY(preview->mapTo(scroll->viewport(),QPoint()).y()+preview->horizontalHeader()->height()+24<scroll->viewport()->height());
             if (!output.isEmpty()) { QVERIFY(dialog.grab().save(output+QString("/node-import-%1.png").arg(scale))); const QJsonObject context{{"dpr",dialog.devicePixelRatioF()},{"font",dialog.font().family()},{"scale",scale}}; QVERIFY(writeAtomic(output+QString("/node-context-%1.json").arg(scale),QJsonDocument(context).toJson()).ok); }
-            dialog.setSourceTab(true); banapig::test::requireChild<QTabWidget>(&dialog,"importTabs")->setCurrentIndex(2); QVERIFY(editor->ready()); dialog.reject();
+            dialog.setSourceMode(true); banapig::test::requireChild<QComboBox>(&dialog,"importMode")->setCurrentIndex(2); QVERIFY(editor->ready()); dialog.reject();
         }
         UiTheme::setPreferences("system",100);
     }

@@ -1,6 +1,8 @@
 #include "WindowUiFactories.h"
 #include "TaskWorkspace.h"
 #include "TaskEmbedding.h"
+#include "WindowControls.h"
+#include "ElidedLabel.h"
 #include "UiIcons.h"
 #include "MainWindow.h"
 #include "DialogDraftGuard.h"
@@ -39,7 +41,7 @@ TaskWorkspace::TaskWorkspace(QWidget* parent):QWidget(parent) {
     WindowParts::dialogInsets(layout);  layout->setSpacing(UiTheme::PanelGap);
     header_=new QHBoxLayout; header_->setSpacing(UiTheme::Spacing2);
     back_ = WindowParts::quietButton(UiIcons::icon(UiIcons::Glyph::ChevronLeft),"返回"); back_->setObjectName("taskBack"); back_->setProperty("taskBack",true);
-    header_->addWidget(back_); title_=new QLabel; title_->setObjectName("taskTitle"); UiTheme::applyTextRole(title_,UiTheme::TextRole::DialogTitle); title_->setTextFormat(Qt::PlainText);
+    header_->addWidget(back_); title_=new ElidedLabel; title_->setObjectName("taskTitle"); UiTheme::applyTextRole(title_,UiTheme::TextRole::DialogTitle); title_->setTextFormat(Qt::PlainText);
     header_->addWidget(title_,1); layout->addLayout(header_);
     tabs_=new QTabBar; tabs_->setObjectName("taskTabs"); tabs_->setExpanding(false); tabs_->setUsesScrollButtons(true); tabs_->setDrawBase(false); tabs_->setAccessibleName("当前对象的任务");
     layout->addWidget(tabs_,0,Qt::AlignLeft); hint_=new QLabel; hint_->setObjectName("taskFeedback"); hint_->setWordWrap(true); hint_->setTextFormat(Qt::PlainText); hint_->hide(); layout->addWidget(hint_);
@@ -50,6 +52,7 @@ TaskWorkspace::TaskWorkspace(QWidget* parent):QWidget(parent) {
         for(const auto& current:entries_)if(current.surface==panels_->currentWidget()&&current.owner) {
             for(const auto& parent:entries_)if(parent.editor==current.owner){select(parent.task.key);return;}
         }
+        if(property("dedicatedWindow").toBool()){if(backAction_)backAction_();return;}
         const bool profile=context_.startsWith("profile:");
         if (profile && !canReplace()) return;
         const auto back=backAction_;
@@ -62,13 +65,16 @@ TaskWorkspace::TaskWorkspace(QWidget* parent):QWidget(parent) {
     backShortcut_->setContext(Qt::WidgetWithChildrenShortcut);
     connect(backShortcut_,&QShortcut::activated,this,[this] {
         for (auto* widget=QApplication::focusWidget(); widget && widget!=this; widget=widget->parentWidget())
-            if (qobject_cast<QDialog*>(widget)) return;
+            if (auto* editor=qobject_cast<QDialog*>(widget)) { if(property("dedicatedWindow").toBool())editor->reject(); return; }
         if (back_ && back_->isEnabled()) back_->click();
     });
 }
 TaskWorkspace::~TaskWorkspace() {
     clearing_=true;
     for (auto& entry:entries_) if (entry.editor) QObject::disconnect(entry.editor,nullptr,this,nullptr);
+}
+void TaskWorkspace::setDedicatedWindow(QWidget* window) {
+    setProperty("dedicatedWindow",true);back_->hide();header_->addWidget(new WindowControls(window,this));
 }
 int TaskWorkspace::indexOf(const QString& key) const { for (int i=0;i<entries_.size();++i) if (entries_[i].task.key==key) return i; return -1; }
 QWidget* TaskWorkspace::editor(const QString& key) const { const int i=indexOf(key); return i<0?nullptr:entries_[i].editor.data(); }
@@ -112,7 +118,7 @@ bool TaskWorkspace::configure(const QString& context,const QString& title,const 
         }
     }
     // Profile source and candidate open as separate single-task views.
-    tabs_->setVisible(entries_.size()>1 && (contentProfile || !profile)); return true;
+    tabs_->setVisible(!property("dedicatedWindow").toBool() && entries_.size()>1 && (contentProfile || !profile)); return true;
 }
 void TaskWorkspace::clear() {
     clearing_=true; const QSignalBlocker block(tabs_); while (tabs_->count()) tabs_->removeTab(tabs_->count()-1);
@@ -129,9 +135,11 @@ void TaskWorkspace::activate(int index) {
 }
 void TaskWorkspace::select(const QString& key) { const int i=indexOf(key); if (i<0) return; if (tabs_->currentIndex()==i) activate(i); else tabs_->setCurrentIndex(i); }
 void TaskWorkspace::updateHeading(const QString& taskTitle) {
-    const bool showTabs=entries_.size()>1 && (!context_.startsWith("profile:") || context_.endsWith(":content"));
+    const bool dedicated=property("dedicatedWindow").toBool();
+    back_->setVisible(!dedicated || bool(entries_.value(tabs_->currentIndex()).owner));
+    const bool showTabs=!dedicated && entries_.size()>1 && (!context_.startsWith("profile:") || context_.endsWith(":content"));
     tabs_->setVisible(showTabs);
-    title_->setText(showTabs && !contextTitle_.isEmpty() ? contextTitle_ : taskTitle);
+    title_->setText(dedicated?taskTitle+" · "+contextTitle_:(showTabs && !contextTitle_.isEmpty() ? contextTitle_ : taskTitle));
 }
 void TaskWorkspace::mount(QWidget* editor,const QString& requestedKey,const QString& title) {
     if (!editor) return;
@@ -142,7 +150,9 @@ void TaskWorkspace::mount(QWidget* editor,const QString& requestedKey,const QStr
         const QSignalBlocker block(tabs_); entries_.append(Entry{Task{key,title.isEmpty()?editor->windowTitle():title,{}},{},{}}); tabs_->addTab(entries_.last().task.title); index=entries_.size()-1;
     }
     if (entries_[index].editor&&entries_[index].editor!=editor) { editor->deleteLater(); select(key); return; }
+    QSize preferred;
     if (!entries_[index].surface) {
+        preferred=(editor->testAttribute(Qt::WA_Resized)?editor->size():editor->sizeHint()).boundedTo(editor->maximumSize());
         for (auto* parent=editor->parentWidget();parent;parent=parent->parentWidget()) {
             bool found=false; for (const auto& entry:entries_) if (entry.editor==parent) { entries_[index].owner=parent; found=true; break; }
             if (found||parent==this) break;
@@ -171,11 +181,13 @@ void TaskWorkspace::mount(QWidget* editor,const QString& requestedKey,const QStr
     { const QSignalBlocker block(tabs_); tabs_->setCurrentIndex(index); }
     updateHeading(entries_[index].task.title);
     panels_->setCurrentWidget(entries_[index].surface); editor->show();
+    if(index==0&&preferred.isValid()&&property("dedicatedWindow").toBool())emit rootEditorMounted(preferred);
     if (requested) requested();
 }
 void TaskWorkspace::removeEditor(const QString& key) {
     const int index=indexOf(key); if (clearing_||index<0) return;
     const auto removed=entries_[index].editor;
+    if(removed)removed->setProperty("finishedTask",true);
     QStringList dependents; for (const auto& entry:entries_) if (removed&&entry.owner==removed) dependents.append(entry.task.key);
     for (const auto& child:dependents) removeEditor(child);
     const int currentIndex=indexOf(key); if (currentIndex<0) return;

@@ -124,8 +124,9 @@ QIcon icon(Glyph glyph,const QString& color) {
     cache.insert(key,result);
     return result;
 }
-QIcon tile(Glyph glyph) {
+QIcon tile(Glyph glyph,int extent) {
     namespace style=design::ShadowrocketStyle;
+    const int tileSize=qBound(style::icons.small,extent>0?extent:style::iconTileSize,UiTheme::CompactButtonWidth);
     int accent=0;
     switch (glyph) {
     case Glyph::Link: case Glyph::Home: accent=1; break;
@@ -136,18 +137,18 @@ QIcon tile(Glyph glyph) {
     default: break;
     }
     const auto color=QString::fromLatin1(style::iconTileColors[accent]);
-    const auto key=QString("tile-%1-%2-%3-%4").arg(int(glyph)).arg(color).arg(UiTheme::Disabled)
-        .arg(qRound(currentDevicePixelRatio()*100));
+    const auto key=QString("tile-%1-%2-%3-%4-%5").arg(int(glyph)).arg(color).arg(UiTheme::Disabled)
+        .arg(qRound(currentDevicePixelRatio()*100)).arg(tileSize);
     if (const auto it=cache.constFind(key); it!=cache.cend()) return *it;
     QIcon result;
     for (const auto mode:{QIcon::Normal,QIcon::Disabled}) for (const auto dpr:screenScales()) {
-        QPixmap image(qRound(style::iconTileSize*dpr),qRound(style::iconTileSize*dpr));
+        QPixmap image(qRound(tileSize*dpr),qRound(tileSize*dpr));
         image.setDevicePixelRatio(dpr); image.fill(Qt::transparent);
         QPainter painter(&image); painter.setRenderHint(QPainter::Antialiasing); painter.setPen(Qt::NoPen);
         painter.setBrush(QColor(mode==QIcon::Normal?color:QString(UiTheme::Disabled)));
-        painter.drawRoundedRect(QRectF(0,0,style::iconTileSize,style::iconTileSize),style::iconTileSize/2,style::iconTileSize/2);
-        const auto inset=style::iconTileInset;
-        icon(glyph,style::iconTileInk).paint(&painter,QRect(inset,inset,style::iconTileSize-2*inset,style::iconTileSize-2*inset));
+        painter.drawRoundedRect(QRectF(0,0,tileSize,tileSize),tileSize/2.0,tileSize/2.0);
+        const auto inset=tileSize*style::iconTileInset/style::iconTileSize;
+        icon(glyph,style::iconTileInk).paint(&painter,QRect(inset,inset,tileSize-2*inset,tileSize-2*inset));
         painter.end(); result.addPixmap(image,mode);
     }
     cache.insert(key,result); return result;

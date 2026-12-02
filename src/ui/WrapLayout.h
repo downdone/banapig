@@ -2,13 +2,14 @@
 #include <QLayout>
 #include <QList>
 #include <QVector>
+#include <QWidget>
 
 namespace banapig {
 // A bounded toolbar layout: preserve action order, grow the first expanding
 // item, and wrap at the actual available width instead of shrinking text.
 class WrapLayout final : public QLayout {
 public:
-    explicit WrapLayout(QWidget* parent=nullptr):QLayout(parent) { setContentsMargins(0,0,0,0); setSpacing(8); }
+    explicit WrapLayout(QWidget* parent=nullptr):QLayout(parent) { setContentsMargins(0,0,0,0); setSpacing(8); if(parent)parent->setProperty("controlToolbar",true); }
     ~WrapLayout() override { while (auto* item=takeAt(0)) delete item; }
     void addItem(QLayoutItem* item) override { items_.append(item); }
     int count() const override { return items_.size(); }
@@ -32,7 +33,7 @@ private:
             if (line.isEmpty()) return;
             int x=area.left(),grow=-1;
             for (int i=0;i<line.size();++i) if (line[i]->expandingDirections().testFlag(Qt::Horizontal)) { grow=i; break; }
-            for (int i=0;i<line.size();++i) { const int cell=qMin(area.width(),preferred(line[i]).width()+(i==grow?qMax(0,area.width()-width):0)); if (apply) line[i]->setGeometry(QRect(x,y,cell,height)); x+=cell+spacing(); }
+            for (int i=0;i<line.size();++i) { const int cell=qMin(area.width(),preferred(line[i]).width()+(i==grow?qMax(0,area.width()-width):0)); if (apply) { const int itemHeight=qMin(height,preferred(line[i]).height()); line[i]->setGeometry(QRect(x,y+(height-itemHeight)/2,cell,itemHeight)); } x+=cell+spacing(); }
             y+=height+spacing(); line.clear(); height=0; width=0;
         };
         for (auto* item:items_) if (!item->isEmpty()) {

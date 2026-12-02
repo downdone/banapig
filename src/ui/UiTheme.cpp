@@ -43,7 +43,7 @@ QFont textFont(TextRole role) {
     case TextRole::Body: break;
     }
     result.setPointSizeF(points*percent/100.0);
-    result.setWeight(role==TextRole::Section||role==TextRole::DialogTitle||role==TextRole::PageTitle||role==TextRole::Metric?QFont::DemiBold:QFont::Normal);
+    result.setWeight(role==TextRole::Section||role==TextRole::DialogTitle||role==TextRole::PageTitle||role==TextRole::Metric?EmphasisWeight:QFont::Normal);
     return result;
 }
 QFont rowCaptionFont(QFont) { return textFont(TextRole::Caption); }
@@ -71,15 +71,15 @@ void applySurface(QWidget* widget,SurfaceRole role) {
 QFont navigationFont(bool active) {
     // 一级导航与正文同字号：导航是页面层级，不能比二级链接（10.5pt）更小。
     auto font=bodyFont();
-    font.setWeight(active?QFont::DemiBold:QFont::Normal);
+    font.setWeight(active?EmphasisWeight:QFont::Normal);
     return font;
 }
 QFont brandFont() {
-    // 品牌字：与正文同族、同缩放，仅字号更大；字重统一为 DemiBold（与标题一致），
+    // 品牌字：与正文同族、同缩放，仅字号更大；字重统一为 平台强调字重（与标题一致），
     // 不再用合成 Bold/可变轴（当前随包字体是静态实例，没有 wght 轴）。
     auto font=bodyFont();
     font.setPointSizeF(design::ShadowrocketStyle::brandPoints*percent/100.0);
-    font.setWeight(QFont::DemiBold);
+    font.setWeight(EmphasisWeight);
     return font;
 }
 QFont badgeFont() {
@@ -87,7 +87,7 @@ QFont badgeFont() {
     // design::ShadowrocketStyle::typography.badgePixelSize，不随 textScale 漂移（零视觉变化）。
     QFont font=bodyFont();
     font.setPixelSize(design::ShadowrocketStyle::typography.badgePixelSize);
-    font.setWeight(QFont::DemiBold);
+    font.setWeight(EmphasisWeight);
     return font;
 }
 void setPreferences(const QString& appearance,int scale) { if (!validAppearance(appearance,scale)) return; if (preferred==appearance&&percent==scale) { if (!installed) install(); return; } preferred=appearance; percent=scale; if (!installed) install(); else updatePreferred(); }
@@ -142,6 +142,7 @@ QPalette palette() {
 }
 QString styleSheet() {
     QString sheet=design::ShadowrocketStyle::templateStyleSheet();
+    sheet.replace("@EmphasisWeight",QString::number(int(EmphasisWeight)));
     const auto& headings=dark?design::ShadowrocketStyle::headingColorsDark:design::ShadowrocketStyle::headingColorsLight;
     sheet.replace("@HeadingBlue",high?Ink:headings[0]);
     sheet.replace("@HeadingPurple",high?Ink:headings[1]);
@@ -164,6 +165,8 @@ QString styleSheet() {
     sheet.replace("@PanelBorder",QString::number(BorderStroke)+"px solid "+Border);
     sheet.replace("@SummaryBorder",Border);
     sheet.replace("@StrokeOutline",QString::number(BorderStroke)+"px");
+    sheet.replace("@ProfileCardBorder",QString::number(design::ShadowrocketStyle::profileCardBorder)+"px");
+    sheet.replace("@ProfileCurrentBorder",QString::number(design::ShadowrocketStyle::profileCardCurrentBorder)+"px");
     sheet.replace("@RadiusTab",QString::number(nestedRadius(ControlRadius,SpacingHairline)));
     sheet.replace("@RadiusSmall",QString::number(design::ShadowrocketStyle::radius.small));
     sheet.replace("@RadiusControl",QString::number(design::ShadowrocketStyle::radius.control));

@@ -21,7 +21,8 @@ inline constexpr int iconCorner=2, chartMarkerCorner=1, trayBadgeCorner=6;
 inline constexpr double trayOutlineStroke=3.0, traySymbolStroke=4.0;
 inline constexpr Icons icons{14, 16, 18, 22};
 inline constexpr StatusMark statusMark{8, 12};
-inline constexpr ProfileCard profileCard{320,104,40,16,29,76,32};
+inline constexpr ProfileCard profileCard{300,88,64,16,28,64,32};
+inline constexpr double profileCardBorder=1.2, profileCardCurrentBorder=stroke.emphasis;
 inline constexpr SummaryCard summaryCard{92, 236, 16, 12, 32, 7, 32, 1, 4, 8};
 static_assert(geometry.controlHeight==36 && geometry.tableRow==28 && geometry.rowHeight==36 &&
                   geometry.settingRowHeight==36 && geometry.nodeRowHeight==36 && geometry.profileRowHeight==36 &&
@@ -31,6 +32,7 @@ static_assert(icons.small < icons.nav && icons.nav < icons.body && icons.body < 
 static_assert(radius.small < radius.control && radius.control < radius.menu &&
               radius.menu < radius.panel, "圆角四档必须严格递增");
 inline constexpr Typography typography{10.5,10.5,9, 14,12,20,18, 9};
+inline constexpr int emphasisWeightWindows=700, emphasisWeightOther=600;
 inline constexpr int brandPoints=16;
 inline constexpr int brandWordmarkWidth=318, brandWordmarkHeight=92;
 inline constexpr int brandSymbolCompact=32;
@@ -48,6 +50,7 @@ inline constexpr const char* scheduleFill(bool dark) { return dark ? "#173b29" :
 inline constexpr int iconTileSize=24;
 inline constexpr int iconTileInset=4;
 inline constexpr const char* iconTileInk="#ffffff";
+inline constexpr const char* switchKnob="#ffffff";
 inline constexpr const char* iconTileColors[]{"#007aff","#5e5ce6","#af52de","#e87900","#8e8e93","#24a865"};
 // 分类标题与正文都须可辨；图标块的鲜艳色不直接用作小字。
 inline constexpr const char* headingColorsLight[]{"#005bbb","#7346c8","#9d5700","#54545c","#c02b58"};

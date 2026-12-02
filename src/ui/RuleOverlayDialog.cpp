@@ -14,7 +14,9 @@
 #include <QColor>
 #include <QComboBox>
 #include <QDialogButtonBox>
-#include <QFormLayout>
+#include "RuleBuilderPanel.h"
+#include "RuleResultsToolbar.h"
+#include "WrapLayout.h"
 #include <QHeaderView>
 #include <QLabel>
 #include <QLineEdit>
@@ -24,7 +26,7 @@
 #include <QSplitter>
 #include <QStyle>
 #include <QTableWidget>
-#include <QTabWidget>
+#include <QStackedWidget>
 #include <QVBoxLayout>
 
 namespace banapig {
@@ -40,39 +42,26 @@ RuleOverlayDialog::RuleOverlayDialog(AppController* controller, const QString& p
     if (draft.contains("expected")) expected_=draft.value("expected").toObject();
     providerEdits_=savedProviderEdits_=profile.ruleProviderEdits;
     auto initial=profile.customRules; if (draft.value("prepend").isArray()&&draft.value("prepend").toArray().size()<=256) { initial.clear(); for (const auto& rule:draft.value("prepend").toArray()) initial.append(rule.toString()); }
-    auto* layout = new QVBoxLayout(this); WindowParts::dialogInsets(layout); auto* order = new QLabel("匹配顺序：前置 → 订阅原规则 → 追加"); order->setProperty("secondary",true); layout->addWidget(order);
+    auto* layout = new QVBoxLayout(this); WindowParts::dialogInsets(layout); TaskScrolling::declareEditorOwnsScrolling(this);
     if (draft.value("contextNote").isString()) { auto* origin=new QLabel(draft.value("contextNote").toString().left(512)); origin->setObjectName("ruleDraftOrigin"); origin->setTextFormat(Qt::PlainText); origin->setWordWrap(true); layout->addWidget(origin); }
     auto* body = new QSplitter(Qt::Horizontal,this); body->setObjectName("ruleEditorSplit"); body->setChildrenCollapsible(false);
-    auto* entry = new QWidget(body); entry->setObjectName("ruleBuilder"); entry->setMinimumWidth(250);
-    auto* entryLayout = new QVBoxLayout(entry); entryLayout->setContentsMargins(0,0,12,0);
-    auto* entryTitle = new QLabel("添加规则",entry); entryTitle->setProperty("sectionTitle",true); entryLayout->addWidget(entryTitle);
-    auto* form = new QFormLayout; form->setLabelAlignment(Qt::AlignLeft);
-    auto* type = new QComboBox(entry); type->setObjectName("newRuleType");
-    type->setAccessibleName("新规则类型");
-    type->addItems({"DOMAIN-SUFFIX","DOMAIN","DOMAIN-KEYWORD","PROCESS-NAME","IP-CIDR","GEOIP","RULE-SET"});
-    auto* value = new QLineEdit(entry); value->setObjectName("newRuleValue"); value->setPlaceholderText("example.com");
-    value->setAccessibleName("规则内容");
-    value_=value;
-    auto* target = new QComboBox(entry); target->setObjectName("newRuleTarget"); target->setAccessibleName("目标策略"); target->addItem("DIRECT");
-    form->addRow("规则类型",type); form->addRow("规则内容",value); form->addRow("代理策略",target);
-    entryLayout->addLayout(form);
-    auto* entryError = new QLabel(entry); entryError->setObjectName("newRuleError"); entryError->setProperty("error",true); entryError->setWordWrap(true); entryError->hide(); entryLayout->addWidget(entryError);
-    auto* addFirst = WindowParts::button("添加前置规则"); addFirst->setObjectName("addPrependRule");
-    auto* addLast = WindowParts::button("添加追加规则"); addLast->setObjectName("addAppendRule");
-    entryLayout->addWidget(addFirst); entryLayout->addWidget(addLast); entryLayout->addStretch();
-    auto* results = new QWidget(body); results->setObjectName("ruleResultsPanel"); results->setMinimumWidth(360);
+    auto* entry = new RuleBuilderPanel(body);
+    auto* type=entry->type; auto* value=entry->value; auto* target=entry->target;
+    value_=value; auto* addFirst=entry->prepend; auto* addLast=entry->append;
+    auto* results = new QWidget(body); results->setObjectName("ruleResultsPanel"); results->setMinimumWidth(UiTheme::DrawerLabelMinWidth*3);
     auto* resultsLayout = new QVBoxLayout(results); resultsLayout->setContentsMargins(0,0,0,0);
-    auto* search = new QLineEdit(results); search->setObjectName("ruleSearch"); search->setPlaceholderText("搜索规则"); search->setAccessibleName("搜索规则"); resultsLayout->addWidget(search);
-    tabs_ = new QTabWidget; tabs_->setObjectName("ruleOverlayTabs"); prepend_ = editableTable("prependRulesTable",initial); source_ = new QTableWidget(0,3); source_->setVerticalScrollMode(QAbstractItemView::ScrollPerPixel); source_->setObjectName("sourceRulesTable"); source_->setHorizontalHeaderLabels({"保留","来源规则","状态"}); source_->verticalHeader()->hide(); source_->setEditTriggers(QAbstractItemView::NoEditTriggers); source_->setColumnWidth(0,50); source_->setColumnWidth(2,95); source_->horizontalHeader()->setSectionResizeMode(1,QHeaderView::Stretch); append_ = editableTable("appendRulesTable",profile.appendRules);
-    tabs_->addTab(prepend_,"优先规则"); tabs_->addTab(source_,"订阅原规则"); tabs_->addTab(append_,"追加规则"); resultsLayout->addWidget(tabs_,1);
-    providerDefinitions_=new QTableWidget(0,4); providerDefinitions_->setVerticalScrollMode(QAbstractItemView::ScrollPerPixel); providerDefinitions_->setObjectName("ruleProviderDefinitions"); providerDefinitions_->setHorizontalHeaderLabels({"规则集名称","声明","行为 / 格式","已显示引用"}); providerDefinitions_->setEditTriggers(QAbstractItemView::NoEditTriggers); providerDefinitions_->setSelectionBehavior(QAbstractItemView::SelectRows); providerDefinitions_->setSelectionMode(QAbstractItemView::SingleSelection); providerDefinitions_->verticalHeader()->hide(); providerDefinitions_->horizontalHeader()->setSectionResizeMode(0,QHeaderView::Stretch); providerDefinitions_->setColumnWidth(1,105); providerDefinitions_->setColumnWidth(2,145); providerDefinitions_->setColumnWidth(3,90); providerDefinitions_->setShowGrid(false); tabs_->addTab(providerDefinitions_,"规则集声明");
-    auto* providerRow=new QHBoxLayout; auto* addProvider = WindowParts::button("添加远程规则集…"); addProvider->setObjectName("addRuleProvider"); auto* editProvider = WindowParts::button("编辑声明…"); editProvider->setObjectName("editRuleProvider"); auto* removeProvider = WindowParts::button("移除声明"); removeProvider->setObjectName("removeRuleProvider"); auto* resetProvider = WindowParts::button("恢复订阅声明"); resetProvider->setObjectName("resetRuleProvider"); providerActions_={addProvider,editProvider,removeProvider,resetProvider}; for (auto* control:providerActions_) { providerRow->addWidget(control); control->hide(); } providerRow->addStretch(); resultsLayout->addLayout(providerRow);
+    auto* toolbar=new RuleResultsToolbar(results); resultsLayout->addWidget(toolbar);
+    auto* search=toolbar->search; auto* scope=toolbar->scope;
+    tables_ = new QStackedWidget; tables_->setObjectName("ruleTables"); prepend_ = editableTable("prependRulesTable",initial); source_ = new QTableWidget(0,3); source_->setVerticalScrollMode(QAbstractItemView::ScrollPerPixel); source_->setObjectName("sourceRulesTable"); source_->setHorizontalHeaderLabels({"保留","来源规则","状态"}); source_->verticalHeader()->hide(); source_->setEditTriggers(QAbstractItemView::NoEditTriggers); source_->setColumnWidth(0,50); source_->setColumnWidth(2,95); source_->horizontalHeader()->setSectionResizeMode(1,QHeaderView::Stretch); append_ = editableTable("appendRulesTable",profile.appendRules);
+    tables_->addWidget(prepend_); tables_->addWidget(source_); tables_->addWidget(append_); resultsLayout->addWidget(tables_,1);
+    providerDefinitions_=new QTableWidget(0,4); providerDefinitions_->setVerticalScrollMode(QAbstractItemView::ScrollPerPixel); providerDefinitions_->setObjectName("ruleProviderDefinitions"); providerDefinitions_->setHorizontalHeaderLabels({"规则集名称","声明","行为 / 格式","已显示引用"}); providerDefinitions_->setEditTriggers(QAbstractItemView::NoEditTriggers); providerDefinitions_->setSelectionBehavior(QAbstractItemView::SelectRows); providerDefinitions_->setSelectionMode(QAbstractItemView::SingleSelection); providerDefinitions_->verticalHeader()->hide(); providerDefinitions_->horizontalHeader()->setSectionResizeMode(0,QHeaderView::Stretch); providerDefinitions_->setColumnWidth(1,105); providerDefinitions_->setColumnWidth(2,145); providerDefinitions_->setColumnWidth(3,90); providerDefinitions_->setShowGrid(false); tables_->addWidget(providerDefinitions_);
+    auto* providerBar=new QWidget(results); auto* providerRow=new WrapLayout(providerBar); auto* addProvider = WindowParts::button("添加远程规则集…"); addProvider->setObjectName("addRuleProvider"); auto* editProvider = WindowParts::button("编辑声明…"); editProvider->setObjectName("editRuleProvider"); auto* removeProvider = WindowParts::button("移除声明"); removeProvider->setObjectName("removeRuleProvider"); auto* resetProvider = WindowParts::button("恢复订阅声明"); resetProvider->setObjectName("resetRuleProvider"); providerActions_={addProvider,editProvider,removeProvider,resetProvider}; for (auto* control:providerActions_) { providerRow->addWidget(control); control->hide(); } resultsLayout->addWidget(providerBar); providerBar->hide();
     connect(providerDefinitions_,&QTableWidget::itemSelectionChanged,this,[this] { updateSave(); });
     connect(addProvider,&QPushButton::clicked,this,[this] { editProviderDefinition(true); }); connect(editProvider,&QPushButton::clicked,this,[this] { editProviderDefinition(false); });
     connect(removeProvider,&QPushButton::clicked,this,[this] { const auto* item=providerDefinitions_->item(providerDefinitions_->currentRow(),0); if (!item) return; const auto name=item->data(Qt::UserRole).toString(); if (sourceProviderDefinitions_.contains(name)) providerEdits_[name]=QJsonValue(QJsonValue::Null); else providerEdits_.remove(name); operationError_.clear(); rebuildProviderDefinitions(); updateSave(); });
     connect(resetProvider,&QPushButton::clicked,this,[this] { const auto* item=providerDefinitions_->item(providerDefinitions_->currentRow(),0); if (!item) return; providerEdits_.remove(item->data(Qt::UserRole).toString()); operationError_.clear(); rebuildProviderDefinitions(); updateSave(); });
-    auto* row = new QHBoxLayout; auto* add = WindowParts::button("添加空白行"); add->setObjectName("addOverlayRule"); row->addWidget(add); auto* remove = WindowParts::button("删除"); row->addWidget(remove); auto* up = WindowParts::button("上移"); row->addWidget(up); auto* down = WindowParts::button("下移"); row->addWidget(down); row->addStretch(); resultsLayout->addLayout(row);
-    body->addWidget(entry); body->addWidget(results); body->setStretchFactor(1,1); body->setSizes({280,700}); layout->addWidget(body,1);
+    auto* ruleBar=new QWidget(results); auto* row = new WrapLayout(ruleBar); auto* add = WindowParts::button("添加空白行"); add->setObjectName("addOverlayRule"); row->addWidget(add); auto* remove = WindowParts::button("删除"); row->addWidget(remove); auto* up = WindowParts::button("上移"); row->addWidget(up); auto* down = WindowParts::button("下移"); row->addWidget(down); resultsLayout->addWidget(ruleBar);
+    body->addWidget(entry); body->addWidget(results); body->setStretchFactor(1,1); body->setSizes({UiTheme::DrawerLabelMinWidth*2+UiTheme::ControlHeight,UiTheme::TaskContentMaxWidth-UiTheme::DrawerLabelMinWidth*2-UiTheme::ControlHeight}); layout->addWidget(body,1);
     hint_ = new QLabel("正在读取规则来源…"); hint_->setObjectName("ruleOverlayHint"); hint_->setTextFormat(Qt::PlainText); hint_->setWordWrap(true);
     // P5 错误语义色：校验错误/写入失败用既有 QSS 状态色（QLabel[cardState][tone]），
     // 与配置卡同一套 token；正常说明保持次级文字。
@@ -87,14 +76,14 @@ RuleOverlayDialog::RuleOverlayDialog(AppController* controller, const QString& p
     save_->setAutoDefault(true);
     connect(value,&QLineEdit::returnPressed,addFirst,&QPushButton::click);
     for (auto* control:mutations_) control->setEnabled(false);
-    const auto selected = [this] { return tabs_->currentIndex() == 0 ? prepend_ : tabs_->currentIndex() == 2 ? append_ : nullptr; };
-    const auto appendFromForm=[this,type,value,target,entryError](QTableWidget* table,int tab) {
+    const auto selected = [this] { return tables_->currentIndex() == 0 ? prepend_ : tables_->currentIndex() == 2 ? append_ : nullptr; };
+    const auto appendFromForm=[this,type,value,target,entry,scope](QTableWidget* table,int tab) {
         if (!loaded_ || saving_ || prepend_->rowCount()+append_->rowCount()>=256) return;
         const QStringList fields{type->currentText(),value->text().trimmed(),target->currentText(),QString()};
         const auto definition=RuleDraft::compose(fields);
         const auto checked=RuleDraft::check({definition},QSet<QString>(targets_.begin(),targets_.end()),QSet<QString>(providers_.begin(),providers_.end()),true,"new_rule");
-        if (!checked.ok) { entryError->setText(checked.error); entryError->show(); value->setFocus(); return; }
-        entryError->hide(); appendRule(table,definition); tabs_->setCurrentIndex(tab);
+        if (!checked.ok) { entry->setError(checked.error); value->setFocus(); return; }
+        entry->setError({}); appendRule(table,definition); scope->setCurrentIndex(tab);
         table->setCurrentCell(table->rowCount()-1,1); table->scrollToBottom(); value->clear(); value->setFocus();
     };
     connect(addFirst,&QPushButton::clicked,this,[appendFromForm,this] { appendFromForm(prepend_,0); });
@@ -112,7 +101,7 @@ RuleOverlayDialog::RuleOverlayDialog(AppController* controller, const QString& p
     connect(search,&QLineEdit::textChanged,this,filterRules);
     connect(add,&QPushButton::clicked,this,[this,selected] { auto* table = selected(); if (!table || table->rowCount()+((table==prepend_)?append_:prepend_)->rowCount()>=256) return; appendRule(table,"DOMAIN-SUFFIX,example.com,DIRECT"); table->setCurrentCell(table->rowCount()-1,1); });
     connect(remove,&QPushButton::clicked,this,[selected] { if (auto* table=selected(); table && table->currentRow()>=0) table->removeRow(table->currentRow()); }); connect(up,&QPushButton::clicked,this,[this,selected] { if (auto* table=selected()) moveRow(table,-1); }); connect(down,&QPushButton::clicked,this,[this,selected] { if (auto* table=selected()) moveRow(table,1); });
-    connect(tabs_,&QTabWidget::currentChanged,this,[this,add,remove,up,down,filterRules](int index) { for (auto* control : {add,remove,up,down}) { control->setVisible(index==0||index==2); control->setEnabled(loaded_&&!saving_); } for (auto* control:providerActions_) control->setVisible(index==3); if (index==3) rebuildProviderDefinitions(); filterRules(); updateSave(); });
+    connect(scope,&QComboBox::currentIndexChanged,this,[this,add,remove,up,down,filterRules,ruleBar,providerBar](int index) { tables_->setCurrentIndex(index); ruleBar->setVisible(index==0||index==2); providerBar->setVisible(index==3); for (auto* control : {add,remove,up,down}) { control->setVisible(index==0||index==2); control->setEnabled(loaded_&&!saving_); } for (auto* control:providerActions_) control->setVisible(index==3); if (index==3) rebuildProviderDefinitions(); filterRules(); updateSave(); });
     connect(source_,&QTableWidget::itemChanged,this,[this](QTableWidgetItem* item) { if (item->column()!=0) return; operationError_.clear(); const QSignalBlocker block(source_); const auto rule=source_->item(item->row(),1)->text(); for (int row=0;row<source_->rowCount();++row) if (source_->item(row,1)->text()==rule) source_->item(row,0)->setCheckState(item->checkState()); updateSave(); });
     for (auto* table : {prepend_,append_}) { connect(table,&QTableWidget::itemChanged,this,[this] { operationError_.clear(); updateSave(); }); connect(table->model(),&QAbstractItemModel::rowsInserted,this,[this] { operationError_.clear(); updateSave(); }); connect(table->model(),&QAbstractItemModel::rowsRemoved,this,[this] { operationError_.clear(); updateSave(); }); }
     connect(controller_,&AppController::stateChanged,this,[this] { updateSave(); });
@@ -144,7 +133,7 @@ void RuleOverlayDialog::showEvent(QShowEvent* event) {
 }
 void RuleOverlayDialog::rebuildProviderDefinitions() {
     auto effective=sourceProviderDefinitions_; for (auto it=providerEdits_.begin();it!=providerEdits_.end();++it) { if (it.value().isNull()) effective.remove(it.key()); else effective[it.key()]=it.value(); } providers_=effective.keys();
-    sourceHint_=QString("前置和追加合计最多256条，屏蔽最多256条。来源共%1条%2；可引用规则集：%3").arg(sourceRuleCount_).arg(sourceRuleCount_>5000?"（仅显示前5000）":"").arg(providers_.isEmpty()?QString("无"):providers_.join(", ").left(300)); hint_->setToolTip(providers_.join('\n'));
+    sourceHint_=QString("来源 %1 条%2").arg(sourceRuleCount_).arg(sourceRuleCount_>5000?" · 显示前5000条":""); hint_->setToolTip(QString("前置和追加合计最多256条，屏蔽最多256条。可引用规则集：\n%1").arg(providers_.isEmpty()?QString("无"):providers_.join('\n')));
     for (auto* table:{prepend_,append_}) for (int column=0;column<4;++column) { auto* previous=table->itemDelegateForColumn(column); table->setItemDelegateForColumn(column,new RuleCellDelegate(column,targets_,providers_,table)); if (previous&&previous->parent()==table&&previous!=table->itemDelegate()) previous->deleteLater(); }
     const auto* selected=providerDefinitions_->item(providerDefinitions_->currentRow(),0); const auto selectedName=selected?selected->data(Qt::UserRole).toString():QString(); QSet<QString> all; for (auto it=sourceProviderDefinitions_.begin();it!=sourceProviderDefinitions_.end();++it) all.insert(it.key()); for (auto it=providerEdits_.begin();it!=providerEdits_.end();++it) all.insert(it.key()); auto names=all.values(); std::sort(names.begin(),names.end());
     QHash<QString,int> uses; const auto count=[&uses](const QString& text) { const auto parts=text.split(','); if (parts.value(0)=="RULE-SET") ++uses[parts.value(1)]; }; for (const auto& text:rules(prepend_)+rules(append_)) count(text); for (int row=0;row<source_->rowCount();++row) if (source_->item(row,0)->checkState()==Qt::Checked) count(source_->item(row,1)->text());

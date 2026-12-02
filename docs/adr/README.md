@@ -126,3 +126,5 @@ ADR 保留决策发生时的背景和取舍；较新的已接受决策可以替�
 - [0083 配置排序原子命令](0083-profile-order-command.md)
 
 - [0084 WireGuard待连接选择](0084-wireguard-selection.md)
+
+- [ADR0085：配置编辑单任务窗口](0085-independent-profile-task-windows.md)

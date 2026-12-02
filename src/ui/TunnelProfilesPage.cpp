@@ -109,14 +109,14 @@ TunnelProfilesPage::TunnelProfilesPage(AppController* controller, QWidget* paren
 void TunnelProfilesPage::refreshProfiles() {
     // 只把 WireGuard 数据集交给共享网格；订阅不在本页出现。
     cards_->setProfiles({},controller_->wireGuardProfiles());
-    cards_->setWireGuardState(controller_->runningWireGuardProfile());
-    cards_->model()->setWireGuardSelection(controller_->selectedWireGuardProfile());
+    syncRunningState();
     if (auto* label=findChild<QLabel*>("tunnelProfileCollectionCount"))
         label->setText(QStringLiteral("%1 个").arg(controller_->wireGuardProfiles().size()));
 }
 
 void TunnelProfilesPage::syncRunningState() {
-    cards_->setWireGuardState(controller_->runningWireGuardProfile());
+    const auto link=controller_->tunnelLink();
+    cards_->setWireGuardState(link&&link->session==LinkSession::Running?link->profileId:QString());
     cards_->model()->setWireGuardSelection(controller_->selectedWireGuardProfile());
 }
 

@@ -6,7 +6,7 @@ QWidget* ToolWindowRegistry::show(const QString& tool, const QString& objectKey,
     const auto id = key(tool, objectKey);
     if (auto it = windows_.find(id); it != windows_.end()) {
         // QPointer 失效说明窗口已自行销毁（WA_DeleteOnClose / 对象被删），当作没有。
-        if (it->window) { it->window->show(); it->window->raise(); it->window->activateWindow(); return it->window; }
+        if (it->window && !it->window->property("finishedTask").toBool()) { it->window->show(); it->window->raise(); it->window->activateWindow(); return it->window; }
         windows_.erase(it);
     }
     auto* window = factory ? factory() : nullptr;
@@ -20,7 +20,7 @@ void ToolWindowRegistry::close(const QString& tool, const QString& objectKey) {
     for (auto it = windows_.begin(); it != windows_.end(); ++it) {
         if (it->tool != tool) continue;
         if (!objectKey.isEmpty() && it->object != objectKey) continue;
-        if (it->window) it->window->close();
+        if (it->window && !it->window->close()) continue;
         remove.append(it.key());
     }
     for (const auto& id : remove) windows_.remove(id);
@@ -33,7 +33,7 @@ void ToolWindowRegistry::closeMissing(const QString& tool, const QSet<QString>& 
         // 单例工具没有对象键，不参与对象存活判断。
         if (it->object.isEmpty()) continue;
         if (alive.contains(it->object)) continue;
-        if (it->window) it->window->close();
+        if (it->window && !it->window->close()) continue;
         remove.append(it.key());
     }
     for (const auto& id : remove) windows_.remove(id);

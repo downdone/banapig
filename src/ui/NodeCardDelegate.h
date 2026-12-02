@@ -29,7 +29,7 @@ public:
         const int textWidth=qMax(0,hit.left()-rect.left()-57);
         const QRect titleRect(rect.left()+48,textTop,textWidth,titleHeight);
         const QRect captionRect(rect.left()+48,textTop+titleHeight+2,textWidth,captionHeight);
-        font.setWeight(current ? QFont::DemiBold : QFont::Normal); p->setFont(font); p->setPen(QColor(UiTheme::Ink));
+        font.setWeight(current ? UiTheme::EmphasisWeight : QFont::Normal); p->setFont(font); p->setPen(QColor(UiTheme::Ink));
         p->drawText(titleRect,Qt::AlignLeft|Qt::AlignVCenter,QFontMetrics(font).elidedText((index.data(Qt::UserRole+8).toBool()?QString("★ "):QString())+name,Qt::ElideRight,textWidth));
         p->setFont(caption); p->setPen(QColor(UiTheme::Secondary));
         p->drawText(captionRect,Qt::AlignLeft|Qt::AlignVCenter,QFontMetrics(caption).elidedText(protocol,Qt::ElideRight,textWidth));

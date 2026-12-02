@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.24)
-project(Banapig VERSION 0.1.4 LANGUAGES C CXX)
+project(Banapig VERSION 0.1.5 LANGUAGES C CXX)
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_AUTOMOC ON)
@@ -145,6 +145,8 @@ add_library(banapig_ui STATIC src/ui/ProfileCollectionTools.h src/ui/ProfileColl
     src/ui/TunnelPeersPage.h
     src/ui/ConnectionDetailsDialog.h src/ui/ConnectionDetailsDialog.cpp src/ui/ProviderDefinitionDialog.cpp src/ui/ProviderPolicyDialog.cpp
     src/ui/TaskWorkspace.h src/ui/TaskWorkspace.cpp
+    src/ui/ProfileTaskWindow.h src/ui/ProfileTaskWindow.cpp
+    src/ui/ProvidersDialog.h src/ui/ProvidersDialog.cpp src/ui/ProviderActionsToolbar.h
     src/ui/SettingsDnsSection.h src/ui/SettingsDnsSection.cpp
     src/ui/SettingsUpdateSection.h src/ui/SettingsUpdateSection.cpp
     src/ui/BackupPlanEditor.h src/ui/BackupPlanEditor.cpp
@@ -158,6 +160,7 @@ add_library(banapig_ui STATIC src/ui/ProfileCollectionTools.h src/ui/ProfileColl
     src/ui/WebsiteTestsPage.h src/ui/WebsiteTestsPage.cpp
     src/ui/WebsiteTargetsDialog.h src/ui/WebsiteTargetsDialog.cpp
     src/ui/RuleOverlayDialog.h src/ui/RuleOverlayDialog.cpp
+    src/ui/RuleBuilderPanel.h src/ui/RuleResultsToolbar.h
     src/ui/DnsDialog.h src/ui/DnsDialog.cpp
     src/ui/ProxyEditorDialog.h src/ui/ProxyEditorDialog.cpp
     src/ui/NodeLinksEditor.h src/ui/NodeLinksEditor.cpp
@@ -176,7 +179,7 @@ add_library(banapig_ui STATIC src/ui/ProfileCollectionTools.h src/ui/ProfileColl
     src/ui/HotkeysDialog.h src/ui/HotkeysDialog.cpp
     src/ui/ConnectionOptions.h src/ui/ConnectionOptions.cpp src/ui/ConnectionSearchPopup.h src/ui/ConnectionSearchPopup.cpp src/ui/ConnectionColumnsPopup.h src/ui/ConnectionColumnsPopup.cpp
     src/ui/ActivityTableModel.h src/ui/ActivityTableModel.cpp resources/brand.qrc resources/flags.qrc
-    src/ui/ImportDialog.h src/ui/ImportDialog.cpp src/ui/ProxyTableModel.h src/ui/ProxyTableModel.cpp
+    src/ui/ImportDialog.h src/ui/ImportDialog.cpp src/ui/ImportSourceStack.h src/ui/ProxyTableModel.h src/ui/ProxyTableModel.cpp
     src/ui/NodePresentation.h src/ui/NodePresentation.cpp
     src/ui/WidgetStyle.h src/ui/WidgetStyle.cpp
     src/ui/UiTheme.h src/ui/UiTheme.cpp
@@ -406,7 +409,7 @@ add_executable(banapig_tests tests/EngineTests.cpp tests/MockHttp.h tests/MockHt
     add_test(NAME overview_readonly_tests COMMAND banapig_ui_tests overviewIssuesNoCommands overviewFailureRowsExplainWithoutCommands overviewCardsKeepTheirOwnErrorSource -o "${CMAKE_BINARY_DIR}/overview-readonly-tests.xml,xml")
 set_tests_properties(overview_readonly_tests PROPERTIES TIMEOUT 60 ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
 
-add_test(NAME ui_components COMMAND banapig_ui_tests trayBaseDoesNotNeedOptionalImagePlugins profileSelectionKeepsWhiteSurface disabledControlsUseDisabledColour interactiveTargetsMeetMinimum fixedHeightsFollowTextScale groupPickerShowsNoMatchHint popupShellSharesDismissalAndFocusContract groupPickerEmptyStateDoesNotReserveBottomSpace rulesReadOnlyPageHasSingleSurface stateFillStepsArePerceptible dialogButtonsMeetControlHeight settingsRowsFitAtNarrowWidthAndLargeText fontTiersAreUnified menuRowsShareOneHeight drawerGeometryUsesNamedTokens
+add_test(NAME ui_components COMMAND banapig_ui_tests switchKnobKeepsContrastAcrossThemes providerToolbarWrapsInsideOneScrollingTask profileUpdateActivityUsesAcceptedObjectAndClearsAfterCompletion profileCardsShareCompactStateAndIdentitySlots importModesKeepCompactRowsAndConditionalPolicy profileTaskWindowRetainsGuardsAndChildDraft emphasisFontProducesHeavierGlyphs toolbarControlsAlignActualBounds trayBaseDoesNotNeedOptionalImagePlugins profileSelectionKeepsWhiteSurface disabledControlsUseDisabledColour interactiveTargetsMeetMinimum fixedHeightsFollowTextScale groupPickerShowsNoMatchHint popupShellSharesDismissalAndFocusContract groupPickerEmptyStateDoesNotReserveBottomSpace rulesReadOnlyPageHasSingleSurface stateFillStepsArePerceptible dialogButtonsMeetControlHeight settingsRowsFitAtNarrowWidthAndLargeText fontTiersAreUnified menuRowsShareOneHeight drawerGeometryUsesNamedTokens
         navigationVisualHierarchyAndSelection navigationEntryPointsReachEveryView
         repeatNavigationShowsTransientNotice navigationAndCloseDuringPendingWriteGiveFeedback
         navigationMovesFocusIntoPage sidebarToolButtonsActivateWithReturn

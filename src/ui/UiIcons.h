@@ -18,7 +18,7 @@ QIcon icon(Glyph glyph,const QString& color={});
 void paint(QPainter& painter,Glyph glyph,const QRectF& bounds,const QColor& color,qreal opticalStroke=0);
 QIcon service(const QString& id);
 // 导航与内容入口共用的彩色圆角图标块，沿用同一 DPR 缓存。
-QIcon tile(Glyph glyph);
+QIcon tile(Glyph glyph,int extent=0);
 // 生成位图用的有效 DPR：生产 = qApp->devicePixelRatio()（所有屏幕 DPR 的最大值）。
 qreal currentDevicePixelRatio();
 // 屏幕集合 / 有效 DPR 变化后清空缓存；cacheGeneration() 每次 +1（诊断与测试）。

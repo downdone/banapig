@@ -33,11 +33,11 @@ private:
     void arrange();
     void updateAppearance();
     ElidedLabel *title_,*source_;
-    QLabel *time_,*current_;
+    QLabel *time_,*current_,*progress_;
     QAbstractButton *refresh_,*menu_,*review_,*open_;
     QStackedWidget* actionSlot_;
     QLineEdit* nameEditor_;
-    bool currentProfile_=false, candidate_=false, failed_=false, tunnel_=false, canRefresh_=false;
+    bool currentProfile_=false, candidate_=false, failed_=false, tunnel_=false, canRefresh_=false, local_=false, running_=false, updating_=false;
     bool writable_=true, batch_=false, selected_=false;
 };
 }

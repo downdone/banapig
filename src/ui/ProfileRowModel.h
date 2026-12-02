@@ -1,4 +1,10 @@
 #pragma once
+// CONTRACT owner=ui layer=ui
+// invariant: row identity, current selection, observed runtime and update activity are independent roles
+// forbidden: publishing source tokens or inferring runtime and update identity from selection
+// lifecycle: UI-thread snapshots; incremental signals follow stable object IDs
+// tests: ui_components, workspace_profiles_ui
+// spec: docs/architecture.md
 #include "domain/Types.h"
 #include "RelativeTime.h"
 #include "profile/SubscriptionInfo.h"
@@ -17,7 +23,7 @@ class ProfileRowModel final : public QAbstractListModel {
 public:
     // data() 的自定义角色；列固定为 1。
     enum Role { RowRole = Qt::UserRole + 1, IsCurrent, Kind, ProfileId, Detail, UsageRatio, UsageText,
-                SourceLabel, UpdatedLabel, CanRefresh, HasCandidate, UpdateError, MixedEngines, IsRunning, ActiveVersion, CandidateVersion, UpdatedAt };
+                SourceLabel, UpdatedLabel, CanRefresh, HasCandidate, UpdateError, MixedEngines, IsRunning, ActiveVersion, CandidateVersion, UpdatedAt, Updating };
     explicit ProfileRowModel(QObject* parent = nullptr) : QAbstractListModel(parent) {}
     void setProfiles(QVector<Profile> profiles,QVector<WireGuardProfile> tunnels={}) {
         beginResetModel(); profiles_=std::move(profiles); tunnels_=std::move(tunnels); endResetModel();
@@ -105,6 +111,10 @@ public:
         activeId_ = activeId; ready_ = ready;
         if (!profiles_.isEmpty()) emit dataChanged(index(0), index(profiles_.size() - 1));
     }
+    void setUpdatingProfile(const QString& id) {
+        if(updatingId_==id)return;const auto previous=updatingId_;updatingId_=id;
+        for(int row=0;row<profiles_.size();++row)if(profiles_[row].id==previous||profiles_[row].id==id)emit dataChanged(index(row),index(row));
+    }
     const Profile* profile(int row) const { return row >= 0 && row < profiles_.size() ? &profiles_[row] : nullptr; }
     int rowCount(const QModelIndex& parent = {}) const override { return parent.isValid() ? 0 : profiles_.size()+tunnels_.size(); }
     QVariant data(const QModelIndex& index, int role = Qt::DisplayRole) const override {
@@ -143,6 +153,7 @@ public:
         case MixedEngines: return !tunnels_.isEmpty();
         case IsCurrent: return active;
         case IsRunning: return active&&ready_;
+        case Updating: return profile->id==updatingId_;
         case SourceLabel: {
             if (profile->sourceType != "url")
                 return (tunnels_.isEmpty()?QString():QString("代理 · "))+
@@ -201,7 +212,7 @@ private:
     QVector<Profile> profiles_;
     QVector<WireGuardProfile> tunnels_;
     QString wireGuardId_,wireGuardSelectedId_;
-    QString activeId_;
+    QString activeId_,updatingId_;
     bool ready_ = false;
 };
 }

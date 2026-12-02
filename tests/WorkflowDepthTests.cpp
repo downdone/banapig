@@ -264,7 +264,7 @@ private slots:
                     for (const qreal points:{UiTheme::BodyPoints,UiTheme::CaptionPoints,UiTheme::SectionPoints,UiTheme::DialogPoints,UiTheme::TitlePoints,UiTheme::ValuePoints,qreal(design::ShadowrocketStyle::brandPoints)})
                         if (qAbs(font.pointSizeF()-points*scale/100.0)<0.02) allowed=true;
                     if (font.pointSizeF()>0&&!allowed) errors.append(name+" points "+QString::number(font.pointSizeF()));
-                    if (font.weight()!=QFont::Normal&&font.weight()!=QFont::DemiBold) errors.append(name+" weight "+QString::number(int(font.weight())));
+                    if (font.weight()!=QFont::Normal&&font.weight()!=UiTheme::EmphasisWeight) errors.append(name+" weight "+QString::number(int(font.weight())));
                     const bool section=name=="sectionTitle"||name=="sectionHeading"||name=="proxyProfileCollectionHeading"||name=="tunnelProfileCollectionHeading";
                     if (section && qAbs(font.pointSizeF()-UiTheme::SectionPoints*scale/100.0)>0.02) errors.append(name+" missing section tier");
                 }

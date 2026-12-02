@@ -20,6 +20,7 @@ public:
     // factory 只在需要新建时调用。返回的窗口不归注册表所有以外的任何对象，
     // 但注册表只持有 QPointer：窗口自行销毁时条目自动失效。
     QWidget* show(const QString& tool, const QString& objectKey, const std::function<QWidget*()>& factory);
+    // 关闭被草稿/提交守卫拒绝时保留注册项，避免重开创建第二份草稿。
     // 关闭并移除某一工具的全部窗口（objectKey 为空时匹配该工具的所有对象）。
     void close(const QString& tool, const QString& objectKey = QString());
     // 关闭该工具下「对象已不在 alive 中」的窗口：订阅被删后，指向它的工具窗口不能继续存活。
