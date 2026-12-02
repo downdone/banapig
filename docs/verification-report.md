@@ -4464,3 +4464,8 @@ c-014-delivery-native.xml四方法原生通过7.37秒，实际核对就地名称
 唯一最终包身份：c-014-delivery-identity.json/c-014-delivery-distribution.json确认39项portable/managed一致、启动器/更新器与构建一致、update ZIP精确一致及两NSIS同manifest。主程序SHA256=3f339b3b06d71da5638a3e3608ee078c096d133e7b6e90d605918bf948a16ac5；便携ZIP SHA256=86fcd62b79553682d41c25d3476560096bf1282c3fedf450e7d41c647f4791bc；正式产品标识的NSIS SHA256=4855c3b12a87b7c94d3863f2a013e4a886978140bf978d5e3323892c9e14b4f1。c-014-delivery-smoke.log实际解压、最小PATH退出0，12目的地/19单元；c-014-delivery-install-smoke.log使用同负载TestProduct在隔离目录933d825b0d0d45ca8f812ba4ad90116b完成快捷方式、修复、运行拒绝、在线暂存、卸载及未知数据保留，system_proxy_writes=false。两PE图标c-014-delivery-main-icon.json/c-014-delivery-service-icon.json均8档匹配VI源。
 
 本轮没有切换宿主代理，收尾只读仍启用127.0.0.1:7897；没有安装/改动正式服务。用户原WG配置与私钥未改，真实连接/路由/DNS与换环境验收按用户决定延期。未验干净VM、Win10、72小时稳定性、外部签名；release_qualified=false，不发布GitHub。C19当前仅剩将这份产品源码提交为归档基点。
+
+
+C19归档完成：产品提交66b7fa0a11866c94f44fdcd8be7108b1e55f4db1；c-014-source-archive.log从该HEAD和只读锁定核心提交4ec827bcef5df96560a00dfe71d6945527a07ee3生成Banapig-0.1.4-source.zip及Banapig-0.1.4-source-mihomo.zip，源码文档隐私通过。归档摘要分别66a1dbb057ee989700676a61ea9796e6bf70de2e13f8169e9c3620f4c3cc77d9、06c8332a24dbc9a8daf82c88214ac2640ff4fcf7fe760daebc633a6134d0124e；来源记录dist/Banapig-0.1.4-source.json明确complete_distribution_sources=false，第三方对应源码/分发声明的正式发行审查尚未结算，不冒充合规发行资格。随后仅更新本清单与报告的完成状态，不改变归档产品源码或包。
+
+最终原型组c-014-prototype-complete.log通过6.71秒；搜索条验证其控件高度不超过导航主行并包含统一底部间距，而非错误套用表单36 DIP。C00–C19软件范围及本机交付完成；M15用户延期/未验资格保持独立待办。没有远端发布，没有新代理切换，没有触碰用户源配置。工作树中用户自有setup.inf/setup.rpt未纳入提交/归档。
