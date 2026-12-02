@@ -251,6 +251,7 @@ void AppController::importNodeLinks(const QString& name,const QString& text) {
 }
 
 void AppController::downloadProfileSource(const Profile& profile, const QUrl& url, std::function<void(Result, QByteArray)> done, qint64 maximumBytes) {
+    rememberPrivateSource(profile);
     // 只有 core 路由需要应用内核；system/custom 由下载器自行处理代理。
     if (profile.download.route != "core") { downloader_->download(url, std::move(done), profile.download,0,maximumBytes); return; }
     if (!state_.ready || core_.processId() <= 0) { done(Result::fail("内核未启动，无法经应用内核下载；请先启动代理，或把下载路径改为「系统代理」/「自定义代理」"), {}); return; }
@@ -454,9 +455,27 @@ void AppController::runProviderMaintenance() {
 }
 
 void AppController::rememberPrivateSource(const Profile& profile) {
-    QStringList urls; if (profile.sourceType=="url") urls.append(profile.source); for (auto it=profile.ruleProviderEdits.begin();it!=profile.ruleProviderEdits.end();++it) { const auto url=it.value().toObject().value("url").toString(); if (!url.isEmpty()) urls.append(url); }
-    const auto groups=profile.nodePreferences.value("groups").toObject(); for (auto it=groups.begin();it!=groups.end();++it) { const auto url=it.value().toObject().value("test_url").toString(); if (!url.isEmpty()) urls.append(url); }
-    QStringList values; for (const auto& source:urls) { const QUrl url(source); values.append(source); values.append(QUrl::fromPercentEncoding(source.toUtf8())); for (const auto& pair:QUrlQuery(url).queryItems(QUrl::FullyDecoded)) if (pair.second.size()>=4) values.append(pair.second); } diagnostics_.setSecrets(values);
+    QStringList urls;
+    if (profile.sourceType=="url") urls.append(profile.source);
+    for (auto it=profile.ruleProviderEdits.begin();it!=profile.ruleProviderEdits.end();++it) {
+        const auto source=it.value().toObject().value("url").toString();
+        if (!source.isEmpty()) urls.append(source);
+    }
+    const auto groups=profile.nodePreferences.value("groups").toObject();
+    for (auto it=groups.begin();it!=groups.end();++it) {
+        const auto source=it.value().toObject().value("test_url").toString();
+        if (!source.isEmpty()) urls.append(source);
+    }
+    QStringList values;
+    for (const auto& source:urls) {
+        const QUrl url(source);
+        values.append(source);
+        values.append(url.toString());
+        values.append(QUrl::fromPercentEncoding(source.toUtf8()));
+        for (const auto& pair:QUrlQuery(url).queryItems(QUrl::FullyDecoded))
+            if (pair.second.size()>=4) values.append(pair.second);
+    }
+    diagnostics_.setSecrets(values);
 }
 
 void AppController::renameProfile(const QString& id, const QString& name) {

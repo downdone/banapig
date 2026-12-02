@@ -14,6 +14,7 @@
 #include <QElapsedTimer>
 #include <QTimer>
 #include <QTcpServer>
+#include <QTcpSocket>
 #include <QLocalServer>
 #include <QSslSocket>
 #include <QRandomGenerator>
@@ -64,6 +65,42 @@ public:
 class EngineTests : public QObject {
     Q_OBJECT
 private slots:
+    void failedTransportUsesSafeSummaryWithoutPrivateUris() {
+        QTcpServer peer;QVERIFY(peer.listen(QHostAddress::LocalHost,0));int accepted=0;
+        connect(&peer,&QTcpServer::newConnection,&peer,[&]{while(auto* socket=peer.nextPendingConnection()){++accepted;socket->abort();socket->deleteLater();}});
+        SubscriptionDownloader downloader(nullptr,true);bool done=false;Result result;
+        DownloadPolicy policy;policy.timeoutSeconds=5;
+        const auto url=QUrl("http://127.0.0.1:"+QString::number(peer.serverPort())+"/transport-private-path?token=transport-private-query");
+        downloader.download(url,[&](Result value,QByteArray bytes){result=value;done=true;QVERIFY(bytes.isEmpty());},policy);
+        QTRY_VERIFY_WITH_TIMEOUT(done,7000);QVERIFY(accepted>0);QVERIFY(!result.ok);
+        QVERIFY(!result.error.contains("transport-private-path"));QVERIFY(!result.error.contains("transport-private-query"));QVERIFY(!result.error.contains("http://"));
+        QVERIFY(result.error.contains("对端关闭连接")||result.error.contains("网络连接失败"));
+        QCOMPARE(result.data.value("code").toString(),QString("DOWNLOAD_FAILED"));
+    }
+    void firstDownloadFailureProtectsPrivateSourceBeforeStaging_data() {
+        QTest::addColumn<QUrl>("url");
+        QTest::newRow("ascii")<<QUrl("https://example.test/path-private-first-import?auth=query-private-first-import");
+        QTest::newRow("idn-encoded")<<QUrl("https://例子.test/path-private-first-import%20segment?auth=query-private-first-import");
+    }
+    void firstDownloadFailureProtectsPrivateSourceBeforeStaging() {
+        QFETCH(QUrl,url);
+        class FailingSource final:public SubscriptionDownloader {
+        public:
+            void download(const QUrl& url,std::function<void(Result,QByteArray)> done,const DownloadPolicy& ={},int =0,qint64 =8*1024*1024,bool =false)override {
+                done(Result::fail("transport failed for "+url.toString()),{});
+            }
+        };
+        QTemporaryDir root;auto platform=std::make_shared<MemoryPlatform>();
+        AppController controller(root.path(),true,nullptr,platform,WebsiteTests::defaults(),{},{},{},std::make_unique<FailingSource>());
+        QSignalSpy initialized(&controller,&AppController::initialized);controller.initialize(false);QTRY_COMPARE(initialized.size(),1);
+        QSignalSpy finished(&controller,&AppController::operationFinished);
+        controller.importUrl("Failure fixture",url);
+        QTRY_COMPARE(finished.size(),1);QVERIFY(!finished.first()[0].toBool());QVERIFY(controller.profiles().isEmpty());
+        QVERIFY(!controller.state().lastError.contains("path-private-first-import"));
+        QVERIFY(!controller.state().lastError.contains("query-private-first-import"));
+        const auto lines=controller.diagnostics()->lines().join('\n');QVERIFY(!lines.contains("path-private-first-import"));QVERIFY(!lines.contains("query-private-first-import"));
+        QCOMPARE(platform->writes,0);QCOMPARE(platform->autoWrites,0);
+    }
     void manualSubscriptionSoftwareJourney(){runManualSubscriptionJourney();}
     void settingsRoundTrip();
     void pendingCandidateSurvivesRuntimeChanges();

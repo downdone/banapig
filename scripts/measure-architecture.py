@@ -36,7 +36,7 @@ LARGE_FILE_LINES = 600
 # 债务上限保留原值；规模变化及前后输出见M13验证记录。
 BASELINE: dict[str, int] = {
     "source_files": 449,
-    "source_lines": 37036,
+    "source_lines": 37069,
     "controller_header_lines": 506,
     "controller_public_prototypes": 123,
     "controller_public_inline": 4,

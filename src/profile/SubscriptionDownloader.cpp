@@ -13,6 +13,7 @@
 #include <QNetworkProxy>
 #include <QNetworkProxyFactory>
 #include <QTimer>
+#include <QHash>
 
 namespace banapig {
 SubscriptionDownloader::SubscriptionDownloader(QObject* parent, bool allowPrivateForTests)
@@ -153,7 +154,20 @@ void SubscriptionDownloader::fetch(const QUrl& url, int redirects, std::function
                 network_.clearConnectionCache();
                 fetch(next, redirects + 1, std::move(done)); return;
             } else if (reply->error() != QNetworkReply::NoError || status < 200 || status >= 300) {
-                const QString cause = reply->errorString();
+                static const QHash<int,QString> safeCauses{
+                    {QNetworkReply::ConnectionRefusedError,"目标拒绝连接"},
+                    {QNetworkReply::RemoteHostClosedError,"对端关闭连接"},
+                    {QNetworkReply::HostNotFoundError,"域名解析失败"},
+                    {QNetworkReply::TimeoutError,"请求超时"},
+                    {QNetworkReply::SslHandshakeFailedError,"TLS连接或证书校验失败"},
+                    {QNetworkReply::ProxyConnectionRefusedError,"代理拒绝连接"},
+                    {QNetworkReply::ProxyConnectionClosedError,"代理关闭连接"},
+                    {QNetworkReply::ProxyNotFoundError,"代理地址解析失败"},
+                    {QNetworkReply::ProxyTimeoutError,"代理连接超时"},
+                    {QNetworkReply::ProxyAuthenticationRequiredError,"代理需要认证"},
+                    {QNetworkReply::OperationCanceledError,"请求已取消"}
+                };
+                const QString cause=safeCauses.value(reply->error(),"网络连接失败");
                 const QString hint = policy_.route == "direct" ? QString("；如网络需要代理，请把下载路径改为「系统代理」或「自定义代理」") : QString();
                 const auto failure = status > 0 ? QString("订阅下载失败 (HTTP %1)，检查网络与证书%2").arg(status).arg(hint)
                                                  : QString("订阅下载失败（无响应：%1）%2").arg(cause, hint);
