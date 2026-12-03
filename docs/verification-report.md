@@ -4604,3 +4604,13 @@ E轮冻结归档已完成：产品提交66337c26aaec5f30d788917b69dc265b85588161
 build/f01-regression.log十组首轮全通过（82.80秒）：workflow_depth_tests42.07、ui_interactions17.22、home_control_tests2.17、proxy_chain_tests16.67秒，其余为架构边界/指标、token、CONTRACT、断言、接线。定向模拟证明12个2秒探测期间成员PUT/GET在探测完成前成功；随后取消测速时另一成员PUT仍持有busy并成功回读，取消不会伪造前台完成；迟到探测不再写结果，退出取消不写宿主代理。真实Core界面路径验证搜索/浏览、取消按钮、单节点热区、选中保持及窄窗；代理链实际探测与失败回退继续通过。另行文档链接/隐私、QSS、选择器、状态矩阵和功能映射检查通过。未重复未变的完整默认回归；未做Computer Use实际验收或真实宿主系统接管。
 
 本轮为源码及开发构建修复，未生成新安装/便携/更新包、未正式安装、未远端发布。dist的0.1.6及其66337c2冻结源码身份保持不变，新改动不包含在该冻结安装包中。系统代理与用户配置未改；既有CU、真实WG及其它系统资格遗留保持原状态。
+
+## F轮便携预览包与分发分级（2026-12-03）
+
+用户要求构建便携包；本次已启动发布级默认回归后，用户指出流程过重。已据用户新要求修订Codex工作流为P便携预览、I安装候选、R发布候选及独立发布动作；后续P仅增量运行目标、变更相关测试证据复用、负载完整性与包内冒烟，不再自动全量构建/回归。统一单命令入口/证据索引尚未实现，G01明确登记。安装步骤、默认选择、升级/静默/权限/卸载边界已参考NSIS、VS Code和Windows官方材料完成设计，G02各片尚未编码，当前NSIS没有新增选项；详见安装设计相应节。
+
+本次构建build/f02-full-build.log全目标通过。build/f02-default-regression.log首轮863.94秒：128通过、1系统门控跳过、hotkey_tests失败（reloadHotkeyKeepsTheIndependentCandidate的proxies快照断言、inlineDraftObservationAndReceiptOwnership的editor身份断言）；测试脚本复测该组10.66秒通过，FLAKY保留，首轮XML位于build/test-temp/failures-20261203-105056。不宣称这些间歇失败已修复，也不为便携包扩展成另一轮快捷键整改；后续R级须显式评估该项。产品源码没有为打包修改，仍为6073aa12fef3969c599a3e0845d5011e87805f60。
+
+scripts/package.ps1生成独立dist/Banapig-0.1.6-concurrent-probes-portable.zip。build/f02-package-verification.json确认39项负载完整性与构建一致；build/f02-portable-smoke/runtime.json和f02-smoke.log验证12目的地/19功能单元、schannel TLS与托盘解码。build/f02-icon.json验证八档图标；build/f02_verify_identity.py逐文件对照ZIP/目录和SHA侧车，并确认原0.1.6的19份冻结文件摘要不变。GUI SHA256为909327f5aae1d09184fc52f7daa3f1ea9118660a067e0d23eb61048232d8e8b9；ZIP为66caa66459fe7e1cc0b05fb7d9390febf193d04d09b9012e04fffea11aa4d8ac。同名portable.verification.json绑定源码、产物、首轮/复测结果和证据摘要。
+
+本次只生成便携预览及侧车，无NSIS、更新或源码新归档；不正式安装、不改系统代理、不发布远端，release_qualified=false，实际Computer Use与真实WG等既有遗留保持。分发层级和安装方案是本轮已交付的设计规范；自动编排和安装器新选项不算已实现。

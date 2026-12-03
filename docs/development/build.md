@@ -6,7 +6,7 @@ Windows x64、Git、Python 3、PowerShell 7、CMake 3.24+、Ninja，以及可在
 
 以下命令在项目根目录运行。构建输出位于 `build/`，发行暂存位于 `dist/`；不要使用真实用户数据或管理员权限运行默认测试。
 
-开发切片可用`./scripts/build.ps1 -Preset windows-mingw-open -Targets Banapig,banapig_flat_workspace_tests`只构建相关目标及其依赖，再运行对应CTest；不能用未重建的旧测试程序验证改过的接口。省略Targets保持完整构建，冻结、默认回归和打包前仍执行完整构建。
+开发切片可用`./scripts/build.ps1 -Preset windows-mingw-open -Targets Banapig,banapig_flat_workspace_tests`只构建相关目标及其依赖，再运行对应CTest；不能用未重建的旧测试程序验证改过的接口。省略Targets保持完整构建；发布候选执行完整构建，便携预览仅增量构建运行目标及依赖，等级与证据复用以[Codex分发工作流](codex-workflow.md#分发等级2026-12-03用户修订)为准。
 
 ## 官方公开工具链
 
