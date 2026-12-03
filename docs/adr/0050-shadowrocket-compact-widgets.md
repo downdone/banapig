@@ -1,6 +1,6 @@
 # ADR 0050：Shadowrocket 方向的紧凑 Widgets 外壳
 
-状态：接受；实施与验证按 [U10](../design/u10-implementation.md) 记录。
+状态：接受；实施与验证按 [U10](../archive/retired-ui-documents.md) 记录。
 
 ## 背景
 

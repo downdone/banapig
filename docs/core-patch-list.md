@@ -1,5 +1,7 @@
 # 随包内核补丁清单
 
+> 状态：reference；背景/专项材料，不单独新增当前约束。当前任务与主题归属见[文档入口](README.md)。
+
 本文是随包 mihomo 的唯一来源与维护说明。发行选择由 [ADR 0038](adr/0038-local-release-core.md) 确定，实际证据记录在 [验证报告](verification-report.md)。
 
 ## 1. 事实

@@ -1,5 +1,7 @@
 # 使用指南
 
+> 状态：reference；背景/专项材料，不单独新增当前约束。当前任务与主题归属见[文档入口](README.md)。
+
 ## 安装与升级
 
 从[Releases](https://github.com/downdone/banapig/releases)下载已发布的Windows x64 NSIS EXE；本地候选使用交付报告对应的安装器。便携ZIP须完整解压，再运行Banapig.exe，不能只提取EXE。实际支持与未验范围见[项目状态](project-status.md)和[验证报告](verification-report.md)。

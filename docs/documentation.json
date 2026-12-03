@@ -1,0 +1,1045 @@
+{
+  "schema": 1,
+  "documents": [
+    {
+      "path": "docs/adr/0001-build-baseline.md",
+      "kind": "decision"
+    },
+    {
+      "path": "docs/adr/0002-atomic-state-and-provider-snapshots.md",
+      "kind": "decision"
+    },
+    {
+      "path": "docs/adr/0003-core-provenance.md",
+      "kind": "decision"
+    },
+    {
+      "path": "docs/adr/0004-geo-validation-and-local-data.md",
+      "kind": "decision"
+    },
+    {
+      "path": "docs/adr/0005-home-and-proxy-navigation.md",
+      "kind": "decision"
+    },
+    {
+      "path": "docs/adr/0006-log-navigation-and-small-type.md",
+      "kind": "decision"
+    },
+    {
+      "path": "docs/adr/0007-compact-group-overview.md",
+      "kind": "decision"
+    },
+    {
+      "path": "docs/adr/0008-unified-compact-widgets.md",
+      "kind": "decision"
+    },
+    {
+      "path": "docs/adr/0009-brand-rules-and-connections.md",
+      "kind": "decision"
+    },
+    {
+      "path": "docs/adr/0010-elephant-and-lightweight-gui.md",
+      "kind": "decision"
+    },
+    {
+      "path": "docs/adr/0011-stateful-elephant-tray.md",
+      "kind": "decision"
+    },
+    {
+      "path": "docs/adr/0012-readable-type-and-executable-icon.md",
+      "kind": "decision"
+    },
+    {
+      "path": "docs/adr/0013-windows-profile-maintenance.md",
+      "kind": "decision"
+    },
+    {
+      "path": "docs/adr/0014-on-demand-diagnostic-completion.md",
+      "kind": "decision"
+    },
+    {
+      "path": "docs/adr/0015-state-recovery-and-v11-completion.md",
+      "kind": "decision"
+    },
+    {
+      "path": "docs/adr/0016-personal-qualification-and-open-sdk.md",
+      "kind": "decision"
+    },
+    {
+      "path": "docs/adr/0017-compact-connections-and-desktop-preferences.md",
+      "kind": "decision"
+    },
+    {
+      "path": "docs/adr/0018-coherent-task-oriented-ui.md",
+      "kind": "decision"
+    },
+    {
+      "path": "docs/adr/0019-dashboard-and-settings-rows.md",
+      "kind": "decision"
+    },
+    {
+      "path": "docs/adr/0020-shared-node-table-and-cards.md",
+      "kind": "decision"
+    },
+    {
+      "path": "docs/adr/0021-member-first-layout-and-inline-delay.md",
+      "kind": "decision"
+    },
+    {
+      "path": "docs/adr/0022-refined-dashboard-and-input-focus.md",
+      "kind": "decision"
+    },
+    {
+      "path": "docs/adr/0023-tray-group-demand-tests.md",
+      "kind": "decision"
+    },
+    {
+      "path": "docs/adr/0024-shared-popup-surfaces.md",
+      "kind": "decision"
+    },
+    {
+      "path": "docs/adr/0025-uiux-refinement-and-immediate-popups.md",
+      "kind": "decision"
+    },
+    {
+      "path": "docs/adr/0026-country-flags-and-node-card-polish.md",
+      "kind": "decision"
+    },
+    {
+      "path": "docs/adr/0027-on-demand-website-tests.md",
+      "kind": "decision"
+    },
+    {
+      "path": "docs/adr/0028-apple-hig-adapted-visual-system.md",
+      "kind": "decision"
+    },
+    {
+      "path": "docs/adr/0029-feature-completion-boundaries.md",
+      "kind": "decision"
+    },
+    {
+      "path": "docs/adr/0030-portable-backup-transactions.md",
+      "kind": "decision"
+    },
+    {
+      "path": "docs/adr/0031-local-link-import.md",
+      "kind": "decision"
+    },
+    {
+      "path": "docs/adr/0032-proxy-target-transition.md",
+      "kind": "decision"
+    },
+    {
+      "path": "docs/adr/0033-manual-core-update.md",
+      "kind": "decision"
+    },
+    {
+      "path": "docs/adr/0034-encrypted-webdav-snapshots.md",
+      "kind": "decision"
+    },
+    {
+      "path": "docs/adr/0035-persistent-operation-status-bar.md",
+      "kind": "decision"
+    },
+    {
+      "path": "docs/adr/0036-windows-tun-service.md",
+      "kind": "decision"
+    },
+    {
+      "path": "docs/adr/0037-feature-depth-and-task-flows.md",
+      "kind": "decision"
+    },
+    {
+      "path": "docs/adr/0038-local-release-core.md",
+      "kind": "decision"
+    },
+    {
+      "path": "docs/adr/0039-local-protection-and-explicit-core-maintenance.md",
+      "kind": "decision"
+    },
+    {
+      "path": "docs/adr/0040-task-oriented-ui-refinement.md",
+      "kind": "decision"
+    },
+    {
+      "path": "docs/adr/0041-public-documentation-baseline.md",
+      "kind": "decision"
+    },
+    {
+      "path": "docs/adr/0042-grouped-settings-and-platform-typography.md",
+      "kind": "decision"
+    },
+    {
+      "path": "docs/adr/0043-task-ownership-and-clear-actions.md",
+      "kind": "decision"
+    },
+    {
+      "path": "docs/adr/0044-immediate-settings-core-history.md",
+      "kind": "decision"
+    },
+    {
+      "path": "docs/adr/0045-ui-system-rebuild.md",
+      "kind": "decision"
+    },
+    {
+      "path": "docs/adr/0046-navigation-routability-and-feedback-routing.md",
+      "kind": "decision"
+    },
+    {
+      "path": "docs/adr/0047-website-tests-and-title-removal.md",
+      "kind": "decision"
+    },
+    {
+      "path": "docs/adr/0048-home-merged-proxy-switch.md",
+      "kind": "decision"
+    },
+    {
+      "path": "docs/adr/0049-view-ids-and-data-tabs.md",
+      "kind": "decision"
+    },
+    {
+      "path": "docs/adr/0050-shadowrocket-compact-widgets.md",
+      "kind": "decision"
+    },
+    {
+      "path": "docs/adr/0051-prototype-ui-task-hierarchy.md",
+      "kind": "decision"
+    },
+    {
+      "path": "docs/adr/0052-flat-task-workspaces.md",
+      "kind": "decision"
+    },
+    {
+      "path": "docs/adr/0053-compact-density.md",
+      "kind": "decision"
+    },
+    {
+      "path": "docs/adr/0054-shadowrocket-all-pages-refinement.md",
+      "kind": "decision"
+    },
+    {
+      "path": "docs/adr/0055-domain-contracts-and-ui-components.md",
+      "kind": "decision"
+    },
+    {
+      "path": "docs/adr/0056-independent-ui-design-system.md",
+      "kind": "decision"
+    },
+    {
+      "path": "docs/adr/0057-subscription-first-unified-list.md",
+      "kind": "decision"
+    },
+    {
+      "path": "docs/adr/0058-quick-profile-import.md",
+      "kind": "decision"
+    },
+    {
+      "path": "docs/adr/0059-wireguard-windows-service-scope.md",
+      "kind": "decision"
+    },
+    {
+      "path": "docs/adr/0060-proxy-tunnel-workspaces.md",
+      "kind": "decision"
+    },
+    {
+      "path": "docs/adr/0061-link-state-projection.md",
+      "kind": "decision"
+    },
+    {
+      "path": "docs/adr/0062-sidebar-entry-convergence.md",
+      "kind": "decision"
+    },
+    {
+      "path": "docs/adr/0063-workspace-independent-pages.md",
+      "kind": "decision"
+    },
+    {
+      "path": "docs/adr/0064-proxy-run-node-section.md",
+      "kind": "decision"
+    },
+    {
+      "path": "docs/adr/0065-listener-observation-and-view-receipts.md",
+      "kind": "decision"
+    },
+    {
+      "path": "docs/adr/0066-runtime-context-and-source-scoped-log-view.md",
+      "kind": "decision"
+    },
+    {
+      "path": "docs/adr/0067-task-first-ui-and-progressive-disclosure.md",
+      "kind": "decision"
+    },
+    {
+      "path": "docs/adr/0068-unified-typography-and-surface-roles.md",
+      "kind": "decision"
+    },
+    {
+      "path": "docs/adr/0069-peer-secondary-diagnostics.md",
+      "kind": "decision"
+    },
+    {
+      "path": "docs/adr/0070-banapig-product-identity.md",
+      "kind": "decision"
+    },
+    {
+      "path": "docs/adr/0071-integrated-banapig-window-shell.md",
+      "kind": "decision"
+    },
+    {
+      "path": "docs/adr/0072-managed-version-installation.md",
+      "kind": "decision"
+    },
+    {
+      "path": "docs/adr/0073-branded-helpers-and-payload-v2.md",
+      "kind": "decision"
+    },
+    {
+      "path": "docs/adr/0074-banapig-clean-identity.md",
+      "kind": "decision"
+    },
+    {
+      "path": "docs/adr/0075-nsis-user-installer.md",
+      "kind": "decision"
+    },
+    {
+      "path": "docs/adr/0076-maturity-layer-ownership.md",
+      "kind": "decision"
+    },
+    {
+      "path": "docs/adr/0077-explicit-update-startup-health.md",
+      "kind": "decision"
+    },
+    {
+      "path": "docs/adr/0078-verified-version-garbage-collection.md",
+      "kind": "decision"
+    },
+    {
+      "path": "docs/adr/0079-typed-backup-plan-values.md",
+      "kind": "decision"
+    },
+    {
+      "path": "docs/adr/0080-current-subscription-selection.md",
+      "kind": "decision"
+    },
+    {
+      "path": "docs/adr/0081-managed-local-runtime.md",
+      "kind": "decision"
+    },
+    {
+      "path": "docs/adr/0082-saved-node-directory.md",
+      "kind": "decision"
+    },
+    {
+      "path": "docs/adr/0083-profile-order-command.md",
+      "kind": "decision"
+    },
+    {
+      "path": "docs/adr/0084-wireguard-selection.md",
+      "kind": "decision"
+    },
+    {
+      "path": "docs/adr/0085-independent-profile-task-windows.md",
+      "kind": "decision"
+    },
+    {
+      "path": "docs/adr/0086-settings-immediate-or-confirmed.md",
+      "kind": "decision"
+    },
+    {
+      "path": "docs/adr/0087-owned-application-data-removal.md",
+      "kind": "decision"
+    },
+    {
+      "path": "docs/adr/README.md",
+      "kind": "index"
+    },
+    {
+      "path": "docs/api-contracts.md",
+      "kind": "contract"
+    },
+    {
+      "path": "docs/architecture.md",
+      "kind": "contract"
+    },
+    {
+      "path": "docs/archive/clash-feature-gap-analysis.md",
+      "kind": "history"
+    },
+    {
+      "path": "docs/archive/clash-fine-grained-review-1.13.md",
+      "kind": "history"
+    },
+    {
+      "path": "docs/archive/f08-delivery-plan.md",
+      "kind": "history"
+    },
+    {
+      "path": "docs/archive/feature-review-1.16.md",
+      "kind": "history"
+    },
+    {
+      "path": "docs/archive/project-status-history.md",
+      "kind": "history"
+    },
+    {
+      "path": "docs/archive/README.md",
+      "kind": "index"
+    },
+    {
+      "path": "docs/archive/recent-project-history.md",
+      "kind": "history"
+    },
+    {
+      "path": "docs/archive/retired-ui-documents.md",
+      "kind": "history"
+    },
+    {
+      "path": "docs/archive/ui-implementation-history.md",
+      "kind": "history"
+    },
+    {
+      "path": "docs/archive/ui-interactions-history.md",
+      "kind": "history"
+    },
+    {
+      "path": "docs/archive/verification-history.md",
+      "kind": "history"
+    },
+    {
+      "path": "docs/Banapig_Codex_Design_Spec_v2.0.md",
+      "kind": "baseline"
+    },
+    {
+      "path": "docs/compatibility-matrix.md",
+      "kind": "reference"
+    },
+    {
+      "path": "docs/core-patch-list.md",
+      "kind": "reference"
+    },
+    {
+      "path": "docs/design/architecture-optimization-program.md",
+      "kind": "reference"
+    },
+    {
+      "path": "docs/design/banapig-assets/README.md",
+      "kind": "reference"
+    },
+    {
+      "path": "docs/design/banapig-logo-v2/banana-motion/README.md",
+      "kind": "reference"
+    },
+    {
+      "path": "docs/design/banapig-logo-v2/front-study/README.md",
+      "kind": "reference"
+    },
+    {
+      "path": "docs/design/banapig-logo-v2/hug-cute-study/README.md",
+      "kind": "reference"
+    },
+    {
+      "path": "docs/design/banapig-logo-v2/hug-refined/README.md",
+      "kind": "reference"
+    },
+    {
+      "path": "docs/design/banapig-logo-v2/hug-study/README.md",
+      "kind": "reference"
+    },
+    {
+      "path": "docs/design/banapig-logo-v2/README.md",
+      "kind": "reference"
+    },
+    {
+      "path": "docs/design/banapig-logo-v2-design.md",
+      "kind": "reference"
+    },
+    {
+      "path": "docs/design/banapig-ui-ux-program.md",
+      "kind": "contract"
+    },
+    {
+      "path": "docs/design/banapig-vi.md",
+      "kind": "contract"
+    },
+    {
+      "path": "docs/design/delivery-review-plan.md",
+      "kind": "reference"
+    },
+    {
+      "path": "docs/design/dpi-audit-report.md",
+      "kind": "reference"
+    },
+    {
+      "path": "docs/design/dpi-fix-plan.md",
+      "kind": "reference"
+    },
+    {
+      "path": "docs/design/dual-link-ui-implementation.md",
+      "kind": "contract"
+    },
+    {
+      "path": "docs/design/dual-link-ui-ux-baseline.md",
+      "kind": "contract"
+    },
+    {
+      "path": "docs/design/lazy-construction-and-light-mode.md",
+      "kind": "reference"
+    },
+    {
+      "path": "docs/design/managed-installation-update.md",
+      "kind": "contract"
+    },
+    {
+      "path": "docs/design/maturity-review-0.1.2-20261201.md",
+      "kind": "reference"
+    },
+    {
+      "path": "docs/design/mihomo-wireguard-dual-engine.md",
+      "kind": "reference"
+    },
+    {
+      "path": "docs/design/mihomo-wireguard-ui.md",
+      "kind": "reference"
+    },
+    {
+      "path": "docs/design/navigation-and-overview-fix-plan.md",
+      "kind": "contract"
+    },
+    {
+      "path": "docs/design/navigation-and-overview-review.md",
+      "kind": "reference"
+    },
+    {
+      "path": "docs/design/page-audit-report.md",
+      "kind": "reference"
+    },
+    {
+      "path": "docs/design/page-optimization-plan.md",
+      "kind": "contract"
+    },
+    {
+      "path": "docs/design/performance-audit-plan.md",
+      "kind": "proposal"
+    },
+    {
+      "path": "docs/design/performance-baseline-report.md",
+      "kind": "contract"
+    },
+    {
+      "path": "docs/design/performance-program.md",
+      "kind": "proposal"
+    },
+    {
+      "path": "docs/design/settings-information-architecture.md",
+      "kind": "contract"
+    },
+    {
+      "path": "docs/design/traffic-ledger.md",
+      "kind": "contract"
+    },
+    {
+      "path": "docs/design/u16-test-architecture.md",
+      "kind": "reference"
+    },
+    {
+      "path": "docs/design/u21-windows-font-rasterization.md",
+      "kind": "reference"
+    },
+    {
+      "path": "docs/design/u32-banapig-visual-identity.md",
+      "kind": "contract"
+    },
+    {
+      "path": "docs/design/u35-information-architecture.md",
+      "kind": "reference"
+    },
+    {
+      "path": "docs/design/u40-deep-interaction-design.md",
+      "kind": "reference"
+    },
+    {
+      "path": "docs/design/u40-feature-inventory.md",
+      "kind": "contract"
+    },
+    {
+      "path": "docs/design/u40-ios-daymark-polish.md",
+      "kind": "reference"
+    },
+    {
+      "path": "docs/design/u40-leaf-design.md",
+      "kind": "reference"
+    },
+    {
+      "path": "docs/design/u40-visual-interaction-design.md",
+      "kind": "reference"
+    },
+    {
+      "path": "docs/design/ui-analysis-method.md",
+      "kind": "reference"
+    },
+    {
+      "path": "docs/design/ui-component-specification.md",
+      "kind": "proposal"
+    },
+    {
+      "path": "docs/design/ui-detail-audit.md",
+      "kind": "reference"
+    },
+    {
+      "path": "docs/design/ui-handoff-review-20261130.md",
+      "kind": "reference"
+    },
+    {
+      "path": "docs/design/ui-improvement-program.md",
+      "kind": "contract"
+    },
+    {
+      "path": "docs/design/ui-state-matrix.md",
+      "kind": "contract"
+    },
+    {
+      "path": "docs/design/workspace-pages-plan.md",
+      "kind": "contract"
+    },
+    {
+      "path": "docs/development/build.md",
+      "kind": "contract"
+    },
+    {
+      "path": "docs/development/codex-workflow.md",
+      "kind": "contract"
+    },
+    {
+      "path": "docs/development/feature-contracts.md",
+      "kind": "contract"
+    },
+    {
+      "path": "docs/development/maturity-hardening-plan.md",
+      "kind": "history"
+    },
+    {
+      "path": "docs/engineering/audit-method.md",
+      "kind": "reference"
+    },
+    {
+      "path": "docs/engineering/delivery-principles.md",
+      "kind": "contract"
+    },
+    {
+      "path": "docs/engineering/ui-method-kit/ADAPTING.md",
+      "kind": "reference"
+    },
+    {
+      "path": "docs/engineering/ui-method-kit/checklists/audit-checklist-full.md",
+      "kind": "reference"
+    },
+    {
+      "path": "docs/engineering/ui-method-kit/checklists/audit-checklist.md",
+      "kind": "reference"
+    },
+    {
+      "path": "docs/engineering/ui-method-kit/README.md",
+      "kind": "reference"
+    },
+    {
+      "path": "docs/engineering/ui-method-kit/templates/audit-report-full.md",
+      "kind": "template"
+    },
+    {
+      "path": "docs/engineering/ui-method-kit/templates/audit-report-template.md",
+      "kind": "template"
+    },
+    {
+      "path": "docs/engineering/ui-method-kit/templates/component-spec-template.md",
+      "kind": "template"
+    },
+    {
+      "path": "docs/engineering/ui-method-kit/templates/gate-spec-template.md",
+      "kind": "template"
+    },
+    {
+      "path": "docs/engineering/ui-method.md",
+      "kind": "reference"
+    },
+    {
+      "path": "docs/engineering.md",
+      "kind": "contract"
+    },
+    {
+      "path": "docs/getting-started.md",
+      "kind": "reference"
+    },
+    {
+      "path": "docs/project-status.md",
+      "kind": "status"
+    },
+    {
+      "path": "docs/README.md",
+      "kind": "index"
+    },
+    {
+      "path": "docs/release-readiness.md",
+      "kind": "contract"
+    },
+    {
+      "path": "docs/requirements-traceability.md",
+      "kind": "contract"
+    },
+    {
+      "path": "docs/ui-interactions.md",
+      "kind": "contract"
+    },
+    {
+      "path": "docs/ui-layered-design.md",
+      "kind": "contract"
+    },
+    {
+      "path": "docs/verification-report.md",
+      "kind": "evidence"
+    }
+  ],
+  "owners": [
+    {
+      "topic": "engineering",
+      "path": "docs/engineering.md"
+    },
+    {
+      "topic": "execution-and-document-maintenance",
+      "path": "docs/development/codex-workflow.md"
+    },
+    {
+      "topic": "current-work",
+      "path": "docs/project-status.md"
+    },
+    {
+      "topic": "verification",
+      "path": "docs/verification-report.md"
+    },
+    {
+      "topic": "architecture",
+      "path": "docs/architecture.md"
+    },
+    {
+      "topic": "feature-contracts",
+      "path": "docs/development/feature-contracts.md"
+    },
+    {
+      "topic": "interaction",
+      "path": "docs/ui-interactions.md"
+    },
+    {
+      "topic": "ui-composition",
+      "path": "docs/design/banapig-ui-ux-program.md"
+    },
+    {
+      "topic": "brand",
+      "path": "docs/design/banapig-vi.md"
+    },
+    {
+      "topic": "components-proposed",
+      "path": "docs/design/ui-component-specification.md"
+    },
+    {
+      "topic": "settings",
+      "path": "docs/design/settings-information-architecture.md"
+    },
+    {
+      "topic": "installation",
+      "path": "docs/design/managed-installation-update.md"
+    },
+    {
+      "topic": "api",
+      "path": "docs/api-contracts.md"
+    },
+    {
+      "topic": "feature-mapping",
+      "path": "docs/requirements-traceability.md"
+    },
+    {
+      "topic": "release-qualification",
+      "path": "docs/release-readiness.md"
+    }
+  ],
+  "retired": [
+    {
+      "path": "docs/archive/ui-ux-changelog.md",
+      "replacement": "docs/archive/retired-ui-documents.md",
+      "last_source_commit": "7c2bd90a95d1532e8239ddd6c14d3f3554fbde9c"
+    },
+    {
+      "path": "docs/archive/ui-ux-refinement-plan.md",
+      "replacement": "docs/archive/retired-ui-documents.md",
+      "last_source_commit": "7c2bd90a95d1532e8239ddd6c14d3f3554fbde9c"
+    },
+    {
+      "path": "docs/design/row-height-system.md",
+      "replacement": "docs/design/ui-component-specification.md",
+      "last_source_commit": "7c2bd90a95d1532e8239ddd6c14d3f3554fbde9c"
+    },
+    {
+      "path": "docs/design/u09-final-spec.md",
+      "replacement": "docs/archive/retired-ui-documents.md",
+      "last_source_commit": "7c2bd90a95d1532e8239ddd6c14d3f3554fbde9c"
+    },
+    {
+      "path": "docs/design/u09-final.html",
+      "replacement": "docs/archive/retired-ui-documents.md",
+      "last_source_commit": "7c2bd90a95d1532e8239ddd6c14d3f3554fbde9c"
+    },
+    {
+      "path": "docs/design/u09-preview.html",
+      "replacement": "docs/archive/retired-ui-documents.md",
+      "last_source_commit": "7c2bd90a95d1532e8239ddd6c14d3f3554fbde9c"
+    },
+    {
+      "path": "docs/design/u09-system-design.md",
+      "replacement": "docs/archive/retired-ui-documents.md",
+      "last_source_commit": "7c2bd90a95d1532e8239ddd6c14d3f3554fbde9c"
+    },
+    {
+      "path": "docs/design/u09-technology-review.md",
+      "replacement": "docs/archive/retired-ui-documents.md",
+      "last_source_commit": "7c2bd90a95d1532e8239ddd6c14d3f3554fbde9c"
+    },
+    {
+      "path": "docs/design/u09-verge-review.md",
+      "replacement": "docs/archive/retired-ui-documents.md",
+      "last_source_commit": "7c2bd90a95d1532e8239ddd6c14d3f3554fbde9c"
+    },
+    {
+      "path": "docs/design/u10-implementation.md",
+      "replacement": "docs/archive/retired-ui-documents.md",
+      "last_source_commit": "7c2bd90a95d1532e8239ddd6c14d3f3554fbde9c"
+    },
+    {
+      "path": "docs/design/u11-ui-system.md",
+      "replacement": "docs/archive/retired-ui-documents.md",
+      "last_source_commit": "7c2bd90a95d1532e8239ddd6c14d3f3554fbde9c"
+    },
+    {
+      "path": "docs/design/u12-flat-workspaces.md",
+      "replacement": "docs/archive/retired-ui-documents.md",
+      "last_source_commit": "7c2bd90a95d1532e8239ddd6c14d3f3554fbde9c"
+    },
+    {
+      "path": "docs/design/u13-compact-density.md",
+      "replacement": "docs/archive/retired-ui-documents.md",
+      "last_source_commit": "7c2bd90a95d1532e8239ddd6c14d3f3554fbde9c"
+    },
+    {
+      "path": "docs/design/u14-all-pages.html",
+      "replacement": "docs/archive/retired-ui-documents.md",
+      "last_source_commit": "7c2bd90a95d1532e8239ddd6c14d3f3554fbde9c"
+    },
+    {
+      "path": "docs/design/u14-shadowrocket-all-pages.md",
+      "replacement": "docs/archive/retired-ui-documents.md",
+      "last_source_commit": "7c2bd90a95d1532e8239ddd6c14d3f3554fbde9c"
+    },
+    {
+      "path": "docs/design/u15-precision-root-causes.md",
+      "replacement": "docs/archive/retired-ui-documents.md",
+      "last_source_commit": "7c2bd90a95d1532e8239ddd6c14d3f3554fbde9c"
+    },
+    {
+      "path": "docs/design/u16-modular-architecture.md",
+      "replacement": "docs/archive/retired-ui-documents.md",
+      "last_source_commit": "7c2bd90a95d1532e8239ddd6c14d3f3554fbde9c"
+    },
+    {
+      "path": "docs/design/u16-shadowrocket-design-system.md",
+      "replacement": "docs/archive/retired-ui-documents.md",
+      "last_source_commit": "7c2bd90a95d1532e8239ddd6c14d3f3554fbde9c"
+    },
+    {
+      "path": "docs/design/u17-visual-system-rebuild.md",
+      "replacement": "docs/archive/retired-ui-documents.md",
+      "last_source_commit": "7c2bd90a95d1532e8239ddd6c14d3f3554fbde9c"
+    },
+    {
+      "path": "docs/design/u18-fast-tests-window-chrome-update.md",
+      "replacement": "docs/archive/retired-ui-documents.md",
+      "last_source_commit": "7c2bd90a95d1532e8239ddd6c14d3f3554fbde9c"
+    },
+    {
+      "path": "docs/design/u19-daymark-ui-alignment.md",
+      "replacement": "docs/archive/retired-ui-documents.md",
+      "last_source_commit": "7c2bd90a95d1532e8239ddd6c14d3f3554fbde9c"
+    },
+    {
+      "path": "docs/design/u20-contextual-menus-and-surfaces.md",
+      "replacement": "docs/archive/retired-ui-documents.md",
+      "last_source_commit": "7c2bd90a95d1532e8239ddd6c14d3f3554fbde9c"
+    },
+    {
+      "path": "docs/design/u22-config-rethink.html",
+      "replacement": "docs/archive/retired-ui-documents.md",
+      "last_source_commit": "7c2bd90a95d1532e8239ddd6c14d3f3554fbde9c"
+    },
+    {
+      "path": "docs/design/u22-config-rethink.md",
+      "replacement": "docs/archive/retired-ui-documents.md",
+      "last_source_commit": "7c2bd90a95d1532e8239ddd6c14d3f3554fbde9c"
+    },
+    {
+      "path": "docs/design/u22-daymark-page-reaudit.md",
+      "replacement": "docs/archive/retired-ui-documents.md",
+      "last_source_commit": "7c2bd90a95d1532e8239ddd6c14d3f3554fbde9c"
+    },
+    {
+      "path": "docs/design/u22-page-operation-flows.md",
+      "replacement": "docs/archive/retired-ui-documents.md",
+      "last_source_commit": "7c2bd90a95d1532e8239ddd6c14d3f3554fbde9c"
+    },
+    {
+      "path": "docs/design/u22-subscription-first.html",
+      "replacement": "docs/archive/retired-ui-documents.md",
+      "last_source_commit": "7c2bd90a95d1532e8239ddd6c14d3f3554fbde9c"
+    },
+    {
+      "path": "docs/design/u23-daymark-navigation.md",
+      "replacement": "docs/archive/retired-ui-documents.md",
+      "last_source_commit": "7c2bd90a95d1532e8239ddd6c14d3f3554fbde9c"
+    },
+    {
+      "path": "docs/design/u24-daymark-color-and-profile-composition.md",
+      "replacement": "docs/archive/retired-ui-documents.md",
+      "last_source_commit": "7c2bd90a95d1532e8239ddd6c14d3f3554fbde9c"
+    },
+    {
+      "path": "docs/design/u25-brighter-macos-semantic-palette.md",
+      "replacement": "docs/archive/retired-ui-documents.md",
+      "last_source_commit": "7c2bd90a95d1532e8239ddd6c14d3f3554fbde9c"
+    },
+    {
+      "path": "docs/design/u26-theme-buttons-green-switches.md",
+      "replacement": "docs/archive/retired-ui-documents.md",
+      "last_source_commit": "7c2bd90a95d1532e8239ddd6c14d3f3554fbde9c"
+    },
+    {
+      "path": "docs/design/u27-shadowrocket-mobile-lessons.md",
+      "replacement": "docs/archive/retired-ui-documents.md",
+      "last_source_commit": "7c2bd90a95d1532e8239ddd6c14d3f3554fbde9c"
+    },
+    {
+      "path": "docs/design/u28-shadowrocket-task-first-delivery.md",
+      "replacement": "docs/archive/retired-ui-documents.md",
+      "last_source_commit": "7c2bd90a95d1532e8239ddd6c14d3f3554fbde9c"
+    },
+    {
+      "path": "docs/design/u29-shadowrocket-reference-audit.md",
+      "replacement": "docs/archive/retired-ui-documents.md",
+      "last_source_commit": "7c2bd90a95d1532e8239ddd6c14d3f3554fbde9c"
+    },
+    {
+      "path": "docs/design/u29-task-surface-redesign.md",
+      "replacement": "docs/archive/retired-ui-documents.md",
+      "last_source_commit": "7c2bd90a95d1532e8239ddd6c14d3f3554fbde9c"
+    },
+    {
+      "path": "docs/design/u32-banapig-vi.html",
+      "replacement": "docs/archive/retired-ui-documents.md",
+      "last_source_commit": "7c2bd90a95d1532e8239ddd6c14d3f3554fbde9c"
+    },
+    {
+      "path": "docs/design/u32-palette-comparison.html",
+      "replacement": "docs/archive/retired-ui-documents.md",
+      "last_source_commit": "7c2bd90a95d1532e8239ddd6c14d3f3554fbde9c"
+    },
+    {
+      "path": "docs/prototypes/Banapig_Shadowrocket_Style_Interactive_Prototype_from_chatgpt.html",
+      "replacement": "docs/archive/retired-ui-documents.md",
+      "last_source_commit": "7c2bd90a95d1532e8239ddd6c14d3f3554fbde9c"
+    },
+    {
+      "path": "docs/prototypes/ui-prototype.html",
+      "replacement": "docs/archive/retired-ui-documents.md",
+      "last_source_commit": "7c2bd90a95d1532e8239ddd6c14d3f3554fbde9c"
+    },
+    {
+      "path": "docs/ui-apple-review.md",
+      "replacement": "docs/archive/retired-ui-documents.md",
+      "last_source_commit": "7c2bd90a95d1532e8239ddd6c14d3f3554fbde9c"
+    },
+    {
+      "path": "docs/ui-benchmark-research.md",
+      "replacement": "docs/archive/retired-ui-documents.md",
+      "last_source_commit": "7c2bd90a95d1532e8239ddd6c14d3f3554fbde9c"
+    },
+    {
+      "path": "docs/ui-r10-feedback-routing.md",
+      "replacement": "docs/archive/retired-ui-documents.md",
+      "last_source_commit": "7c2bd90a95d1532e8239ddd6c14d3f3554fbde9c"
+    },
+    {
+      "path": "docs/ui-r2-5-sidebar-status.md",
+      "replacement": "docs/archive/retired-ui-documents.md",
+      "last_source_commit": "7c2bd90a95d1532e8239ddd6c14d3f3554fbde9c"
+    },
+    {
+      "path": "docs/ui-r2-title-slot.md",
+      "replacement": "docs/archive/retired-ui-documents.md",
+      "last_source_commit": "7c2bd90a95d1532e8239ddd6c14d3f3554fbde9c"
+    },
+    {
+      "path": "docs/ui-r3-home-merge.md",
+      "replacement": "docs/archive/retired-ui-documents.md",
+      "last_source_commit": "7c2bd90a95d1532e8239ddd6c14d3f3554fbde9c"
+    },
+    {
+      "path": "docs/ui-r3b-connectivity.md",
+      "replacement": "docs/archive/retired-ui-documents.md",
+      "last_source_commit": "7c2bd90a95d1532e8239ddd6c14d3f3554fbde9c"
+    },
+    {
+      "path": "docs/ui-r4-subscription-nodes.md",
+      "replacement": "docs/archive/retired-ui-documents.md",
+      "last_source_commit": "7c2bd90a95d1532e8239ddd6c14d3f3554fbde9c"
+    },
+    {
+      "path": "docs/ui-r5-states.md",
+      "replacement": "docs/archive/retired-ui-documents.md",
+      "last_source_commit": "7c2bd90a95d1532e8239ddd6c14d3f3554fbde9c"
+    },
+    {
+      "path": "docs/ui-r6-tool-windows.md",
+      "replacement": "docs/archive/retired-ui-documents.md",
+      "last_source_commit": "7c2bd90a95d1532e8239ddd6c14d3f3554fbde9c"
+    },
+    {
+      "path": "docs/ui-r7-empty-state.md",
+      "replacement": "docs/archive/retired-ui-documents.md",
+      "last_source_commit": "7c2bd90a95d1532e8239ddd6c14d3f3554fbde9c"
+    },
+    {
+      "path": "docs/ui-r8-tray.md",
+      "replacement": "docs/archive/retired-ui-documents.md",
+      "last_source_commit": "7c2bd90a95d1532e8239ddd6c14d3f3554fbde9c"
+    },
+    {
+      "path": "docs/ui-r9-tokens.md",
+      "replacement": "docs/archive/retired-ui-documents.md",
+      "last_source_commit": "7c2bd90a95d1532e8239ddd6c14d3f3554fbde9c"
+    },
+    {
+      "path": "docs/ui-system-review.md",
+      "replacement": "docs/archive/retired-ui-documents.md",
+      "last_source_commit": "7c2bd90a95d1532e8239ddd6c14d3f3554fbde9c"
+    },
+    {
+      "path": "docs/ui-u07-plan.md",
+      "replacement": "docs/archive/retired-ui-documents.md",
+      "last_source_commit": "7c2bd90a95d1532e8239ddd6c14d3f3554fbde9c"
+    },
+    {
+      "path": "docs/ui-u08-plan.md",
+      "replacement": "docs/archive/retired-ui-documents.md",
+      "last_source_commit": "7c2bd90a95d1532e8239ddd6c14d3f3554fbde9c"
+    },
+    {
+      "path": "docs/ui-u09-shadowrocket.md",
+      "replacement": "docs/archive/retired-ui-documents.md",
+      "last_source_commit": "7c2bd90a95d1532e8239ddd6c14d3f3554fbde9c"
+    }
+  ]
+}

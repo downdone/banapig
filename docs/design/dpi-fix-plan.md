@@ -1,5 +1,7 @@
 # DPI 缺陷针对性修复方案（DEF-1 … DEF-7）
 
+> 状态：reference；背景/专项材料，不单独新增当前约束。当前任务与主题归属见[文档入口](../README.md)。
+
 | 项 | 值 |
 | --- | --- |
 | 基线 | 分支 `feature/showroom-overhaul`，HEAD `2054eba`，工作树干净（2026-11-26 复核） |

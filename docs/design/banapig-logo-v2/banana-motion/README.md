@@ -1,6 +1,8 @@
 # 香蕉身体动态变体 C / D
 
-设计评审、未部署。按[VI13.8](../../banapig-vi.md#138-香蕉身体的动态变体用户反馈修订)先设计再绘制，沿用B稿的耳/眼/鼻矢量，不改字标。
+> 状态：reference；背景/专项材料，不单独新增当前约束。当前任务与主题归属见[文档入口](../../../README.md)。
+
+设计评审、未部署。按[VI13.8](../../../archive/retired-ui-documents.md#vi与组件规范的旧正文)先设计再绘制，沿用B稿的耳/眼/鼻矢量，不改字标。
 
 [评审板](review-board.png) · [C弹力蕉SVG](C-gold.svg) · [D卷尾蕉SVG](D-gold.svg) · [C单色](C-black.svg) · [D单色](D-black.svg) · [C组合](C-lockup.svg) · [D组合](D-lockup.svg)。
 

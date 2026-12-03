@@ -1,6 +1,6 @@
 # Banapig 架构与详细设计
 
-E轮控件密度沿ShadowrocketStyle基础token→UiTheme/QSS及语义字段宽度→WindowParts/标准Qt控件/FormField→页面组合继承；没有页面私有尺寸表或控件样式副本。FeedbackSync拥有纯告警呈现/恢复目标投影，MainWindow只渲染与分发命令；局部字段错误由所属表单承接，跨页后才提供统一恢复入口。接管决策由ProxyTakeoverDecision唯一渲染，总览/运行/托盘复用；Controller保持权限意图和事务所有权。
+控件密度的约定链路为ShadowrocketStyle基础token→UiTheme/QSS及语义字段宽度→共享组件→页面组合；DS3源码审视已发现旧尺寸继承和自绘/QSS状态混用，不能把约定视为已全面落实。当前整改与未验范围见项目状态。FeedbackSync拥有纯告警呈现/恢复目标投影，MainWindow只渲染与分发命令；局部字段错误由所属表单承接，跨页后才提供统一恢复入口。接管决策由ProxyTakeoverDecision唯一渲染，总览/运行/托盘复用；Controller保持权限意图和事务所有权。
 
 Windows GUI 入口在创建 `QApplication` 前选择 Qt Windows 插件的 FreeType 字体引擎（仅未显式指定 `QT_QPA_PLATFORM` 时）；这是全应用文字栅格策略，不改变系统 DPI、字体族/字阶或 Controller 状态。其他平台及明确指定的平台插件保留原选择，见 [U21 字体栅格设计](design/u21-windows-font-rasterization.md)。
 
@@ -8,13 +8,13 @@ Windows GUI 入口在创建 `QApplication` 前选择 Qt Windows 插件的 FreeTy
 
 原子文件读写归`common/AtomicFile`，Types序列化归domain；平台权限会话的TunApiGate适配器归platform。公共异步回送原语归`common/Async.h`；仅main可创建的隔离验收编排归`qualification/QualificationRun`，不再作为diagnostics服务暴露给底层。归属裁决见[ADR0076](adr/0076-maturity-layer-ownership.md)，依赖由architecture_boundaries机检。
 
-GeoDependencies归profile，在worker识别生成配置/已缓存classical源所需Geo；PreparedGeo归app，串行经Controller原下载策略获取到未发布候选后才调用CoreManager.validate。两者不提交默认/活动快照，不给核心接管受控依赖下载；限制与接口见[全路径7.6](design/banapig-ui-ux-program.md#76-订阅geo依赖修复的工程落点b02)。
+GeoDependencies归profile，在worker识别生成配置/已缓存classical源所需Geo；PreparedGeo归app，串行经Controller原下载策略获取到未发布候选后才调用CoreManager.validate。两者不提交默认/活动快照，不给核心接管受控依赖下载；限制与接口见[全路径7.6](archive/ui-implementation-history.md#76-订阅geo依赖修复的工程落点b02)。
 
 ## 1. 进程与依赖图
 
 WorkspaceSwitcher拥有两个只读工作区选择、渲染和键盘往返，MainWindow只传入观测快照并处理导航。WindowControls拥有窗口按钮和随实际状态更新的矢量图标；MainWindowChrome桥接拖动/双击/平台菜单。Windows固定一体化，旧window_chrome字段仅保留数据兼容；其他平台保留原生外壳。决策见[ADR0071](adr/0071-integrated-banapig-window-shell.md)，页面与操作路径见[全路径基准](design/banapig-ui-ux-program.md)。
 
-品牌标志与应用物料由 [Banapig VI 规范](design/banapig-vi.md)第14节维护最终F2母版、分尺寸图标与统一功能Glyph；UiIcons::paint是控件箭头和图形的唯一几何入口。单一技术身份见 [ADR0074](adr/0074-banapig-clean-identity.md)。UiTheme 提供统一语义色和缩放字阶（普通主题最新视觉取值及逐页内容面见[Banapig VI 第9–11节](design/banapig-vi.md)），应用级输入来源驱动键盘焦点。主路由决定侧栏选中，配置卡和网站测速卡复用摘要卡样式。托盘在同一应用图标上绘制状态徽标，内核、代理和路由状态仍由原状态投影提供。
+品牌标志与应用物料由 [Banapig VI 规范](design/banapig-vi.md)第14节维护最终F2母版、分尺寸图标与统一功能Glyph；UiIcons::paint是控件箭头和图形的唯一几何入口。单一技术身份见 [ADR0074](adr/0074-banapig-clean-identity.md)。UiTheme 提供统一语义色和缩放字阶（普通主题最新视觉取值及逐页内容面见[当前VI颜色语义](design/banapig-vi.md#1413-全局色彩层级归一用户截图新增)），应用级输入来源驱动键盘焦点。主路由决定侧栏选中，配置卡和网站测速卡复用摘要卡样式。托盘在同一应用图标上绘制状态徽标，内核、代理和路由状态仍由原状态投影提供。
 
 ```mermaid
 flowchart TD
@@ -49,11 +49,11 @@ Banapig.exe 的 FileDescription 和 ProductName 均为 Banapig；辅助程序、
 
 配置页由 `ProfileRowModel` 提供数据，`ProfileCardWidget` 在网格或单列中呈现远程或本地配置。代理卡片主体切换当前订阅，详情入口打开编辑工作区；隧道卡片主体选择独立的待连接配置，不隐式连接；运行ID仍只由会话拥有（ADR0084）。检查更新有独立动作，查看更新进入候选比较及应用流程。配置集合工具条由ProfileCollectionTools独立渲染，按集合/当前对象分组；批量选择只改变UI集合选择，排序经reorderProfiles一次CAS保存（ADR0083），不由UI循环移动。`MainWindow` 负责将动作路由至 Controller 或对应工作区。代理配置的节点、规则、DNS、拨号链、源管理、兼容性、来源和候选比较按工具+配置ID打开独立单任务窗口（ADR0085）。ProfileTaskWindow只管理窗口/焦点，复用TaskWorkspace的嵌入、滚动所有权、子任务和草稿守卫；不再提供六项外层Tab。各任务提交仍由原编辑器和Controller契约拥有。列表排序属于集合工具，回滚属于来源维护。
 
-快速导入在配置页可见，独立 `ImportDialog` 承载高级新增及外部来源确认。两种入口共用 Controller 的校验和导入命令，首份校验成功的代理配置自动成为当前订阅；后续导入不抢占。当前选择与系统接管分离；软件内部自动准备本地运行能力，运行设置与持久偏好在事务中分别拥有，见[ADR0081](adr/0081-managed-local-runtime.md)。布局与控件状态见[视觉识别规范](design/u32-banapig-visual-identity.md)，任务细节见[交互契约](ui-interactions.md)。
+快速导入在配置页可见，独立 `ImportDialog` 承载高级新增及外部来源确认。两种入口共用 Controller 的校验和导入命令，首份校验成功的代理配置自动成为当前订阅；后续导入不抢占。当前选择与系统接管分离；软件内部自动准备本地运行能力，运行设置与持久偏好在事务中分别拥有，见[ADR0081](adr/0081-managed-local-runtime.md)。品牌见[批准VI](design/banapig-vi.md)，窗口/控件整改见[DS3提案](design/ui-component-specification.md)，任务细节见[交互契约](ui-interactions.md)。
 
 WireGuard 配置详情使用同一个任务工作区框架。候选和对照版本由 Controller 在有界 worker 读取，界面只接收脱敏摘要与变更标记。连接阶段、清理状态、最近采样和冲突原因由 Controller 投影到详情、首页、托盘和数据页。 [双内核 Qt 交付设计](design/mihomo-wireguard-ui.md#qt-交付设计)
 
-U18：整组延迟由 Controller 有界队列调度 12 个异步请求，MihomoClient 使用两条独立本地 HTTP 连接池突破单池连接数限制；代次与取消仍由 Controller 统一处理，不产生每节点一个 OS 线程。窗口标题栏是纯偏好 `window_chrome=native|integrated`，应用内栏复用页面顶栏；Win32 边缘命中测试仅在 `platform/windows`，UI 只消费 Qt 事件与平台适配结果。应用在线更新由 `AppUpdateSource` 只读检查固定 GitHub Release，Controller 在有界 worker 校验大小/SHA-256 并原子保存独立候选包；运行 EXE 与内核不被覆盖，UI 显式打开候选包。发布策略与限制见 [U18 设计](design/u18-fast-tests-window-chrome-update.md)。
+U18：整组延迟由 Controller 有界队列调度 12 个异步请求，MihomoClient 使用两条独立本地 HTTP 连接池突破单池连接数限制；代次与取消仍由 Controller 统一处理，不产生每节点一个 OS 线程。窗口标题栏是纯偏好 `window_chrome=native|integrated`，应用内栏复用页面顶栏；Win32 边缘命中测试仅在 `platform/windows`，UI 只消费 Qt 事件与平台适配结果。应用在线更新由 `AppUpdateSource` 只读检查固定 GitHub Release，Controller 在有界 worker 校验大小/SHA-256 并原子保存独立候选包；运行 EXE 与内核不被覆盖，UI 显式打开候选包。发布策略与限制见 [U18 设计](archive/retired-ui-documents.md)。
 
 `banapig_domain` 是独立静态库，提供通用状态类型与不触发 I/O 的校验；`banapig_engine` 依赖它。原 `app/Types.h`、`app/ConnectionColumns.h` 转发头已移除，消费者直接包含 domain 契约。`CoreApi` 描述现有核心能力；`MihomoClient` 是唯一特化，在 `MihomoEndpoints.cpp` 集中定义 REST 方法与路径。版本、运行配置和代理组响应用 `CoreDtos` 严格解析；其他端点保留有界 `Result`/JSON。Controller 持有具体实现并负责业务回读，进程管理和只读采样依赖能力接口。UI 控件、节点模型和委托分别在所属头文件中；原 `MainWindowParts.h`、`WindowUiBasics.h`、`WindowUiIncludes.h` 聚合头已移除，主窗口实现按外壳、数据、反馈、状态、导航和各页面分文件。`PageRouter` 以 `QPointer` 观察由主窗口持有的页面生命周期对象，销毁后不再调用悬空指针。`ui/design` 提供只读语义规格与 Shadowrocket 取值，`UiTheme` 是 Qt 外观适配和兼容桥，页面分组仍由布局与交互契约定义，见 [ADR 0056](adr/0056-independent-ui-design-system.md)。此结构仍保留单个 `AppController` 状态写入者及现有轻量销毁语义，见 [ADR 0055](adr/0055-domain-contracts-and-ui-components.md)。
 
@@ -105,8 +105,8 @@ UiTheme 的 TextRole/SurfaceRole 是全页字阶与容器的适配入口。字�
 - worker 捕获值和共享服务，完成结果经 queued invoke 返回主线程；QPointer 检测接收者是否存活。
 - 写命令以 busy 串行化，不排无界队列；拒绝重复状态写入。generation 丢弃过时只读结果。
 - UI 将 busy 与浏览分开：策略组/节点可选中、过滤/排序/查看，只有 Controller 写动作锁定；测速进度/取消直接显示。settingsDirty 统一应用/还原/关闭草稿判断，未修改不提交，失败规则保存恢复编辑。
-- 当前表现树以 [U12 工作区](design/u12-flat-workspaces.md) / [ADR 0052](adr/0052-flat-task-workspaces.md) 补充 U11：正文 contentHost 始终占满顶栏/状态栏之间区域；编辑器作为 Widget 放入分区内 TaskWorkspace，同一工具/对象一份会话，同级切换保留草稿，隐藏任务的草稿/pending 仍参与关闭检查。内核直接进入完整任务，备份四任务同级，配置内容同对象切换；嵌套编辑明确从属，父任务结束释放其子编辑器。工作区可见时观察页停止采样，隐藏完成不抢回页面。平台与业务命令契约不变。
-- U11 历史表现树以 [U11 系统规范](design/u11-ui-system.md) 和 [ADR 0051](adr/0051-prototype-ui-task-hierarchy.md) 为准：首页为三行控制组与连续节点列表，配置为列表→详情→编辑任务，设置为目录→单份字段编辑会话，数据为四页签。网络字段含测试 URL 均显式保存，外观等即时偏好不夹带草稿。Inspector 宽窗收窄正文并列，窄窗替代正文；关闭恢复布局和焦点。连接命令校验配置身份、版本与代次。规则文本与列表共享草稿；鼠标与键盘焦点语义分开。
+- 当前表现树以 [U12 工作区](archive/retired-ui-documents.md) / [ADR 0052](adr/0052-flat-task-workspaces.md) 补充 U11：正文 contentHost 始终占满顶栏/状态栏之间区域；编辑器作为 Widget 放入分区内 TaskWorkspace，同一工具/对象一份会话，同级切换保留草稿，隐藏任务的草稿/pending 仍参与关闭检查。内核直接进入完整任务，备份四任务同级，配置内容同对象切换；嵌套编辑明确从属，父任务结束释放其子编辑器。工作区可见时观察页停止采样，隐藏完成不抢回页面。平台与业务命令契约不变。
+- U11 历史表现树当时参考 [U11 系统规范](archive/retired-ui-documents.md) 和 [ADR 0051](adr/0051-prototype-ui-task-hierarchy.md) 为准：首页为三行控制组与连续节点列表，配置为列表→详情→编辑任务，设置为目录→单份字段编辑会话，数据为四页签。这是历史行为；当前设置即时/确认分工以ADR0086及设置合同为准。Inspector 宽窗收窄正文并列，窄窗替代正文；关闭恢复布局和焦点。连接命令校验配置身份、版本与代次。规则文本与列表共享草稿；鼠标与键盘焦点语义分开。
 - 应用级输入来源由 WidgetStyle 的 InputSource 维护 keyboardFocus；MainWindow 不再为已取消的双列设置重排安装应用级事件过滤器。组合控件同步编辑器与外壳；鼠标不绘制残留焦点框，键盘保留提示。WidgetStyle 共用 Fusion 代理样式，在应用入口安装，Tray/MainWindow 入口幂等兜底；不以主窗口创建改变托盘风格。组合框配置已有视图与委托，不在样式遍历中替换 view，弹出面板绘制/屏幕范围过滤器由该弹窗拥有，随窗口/菜单树销毁；应用样式不持有窗口引用，不增加轮询或部署模块。单一接受按钮的 visualPrimary 仅控制外观，不改变默认按钮或快捷键；首页主次卡片、连续侧栏、设置分组和规则/连接/日志工具带重排只改变布局，命令与生命周期不变。
 - 节点表格与卡片复用同一模型、筛选代理与选择模型；卡片委托按宽度分列，NodePresentation 仅从名称推断地区提示。有限图标缓存由窗口委托拥有，GuiHost 的会话书签保存视图索引，重建恢复；不增加后台网络或存储字段。
 - 组列表按需展开，当前组标题常驻；卡片延迟区域由视图处理鼠标命中，QPersistentModelIndex 验证按下/释放目标一致，避免排序/过滤后的误测。单节点命令复用 Controller.testNodes，延迟点击不进入选择/激活流程，忙碌仍允许浏览。

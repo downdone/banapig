@@ -1,5 +1,7 @@
 # 界面精细化审计（含复核修正）
 
+> 状态：reference；背景/专项材料，不单独新增当前约束。当前任务与主题归属见[文档入口](../README.md)。
+
 日期：2026-11-25。分析 + 独立复核两轮。**本文件只保留经复核确认或已修正的结论**；被推翻的原始判断记录在文末"复核修正表"，避免后人重复踩坑。
 
 范围：`src/ui/**`、`src/ui/design/ShadowrocketStyleSheet.cpp`、`src/ui/design/UiDesignTokens.h`、`scripts/check_ui_*.py`。

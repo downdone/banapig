@@ -1,5 +1,7 @@
 # 按需构造与轻量模式释放：总体方案
 
+> 状态：reference；背景/专项材料，不单独新增当前约束。当前任务与主题归属见[文档入口](../README.md)。
+
 日期：2026-11-25。上游：`docs/design/performance-baseline-report.md`（实测数据）、`docs/adr/0010-elephant-and-lightweight-gui.md`（已有轻量模式契约）。
 
 ## 一、先纠正一个前提：生产环境的窗口没想象中贵

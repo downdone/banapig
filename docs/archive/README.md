@@ -1,77 +1,114 @@
-# 历史归档
+# 专门合同、参考与历史目录
 
-以下文档描述其分析或设计时点，不是当前需求、缺口清单或验收状态。当前实现见 [项目状态](../project-status.md)，交互见 [当前契约](../ui-interactions.md)，实际结果见 [验证报告](../verification-report.md)。
+本目录按documentation.json的状态编排；不是现行要求的并列表。先从[当前入口](../README.md)查主题owner；reference只供背景阅读，history只证明当时过程，不得覆盖现行合同或未实施提案。
 
-| 文档 | 历史用途 |
-|---|---|
-| [功能差异初评](clash-feature-gap-analysis.md) | 1.11.0 与 Verge 参考版本的功能范围比较 |
-| [细粒度对照](clash-fine-grained-review-1.13.md) | 1.13.0 功能深度和易用性分析 |
-| [F08 实施计划](f08-delivery-plan.md) | 旧对照建议的分阶段落实过程 |
-| [1.16.0 功能复核](feature-review-1.16.md) | 节点链接导入闭环的跟进范围 |
-| [UI 精修方案](ui-ux-refinement-plan.md) | 1.15.1 基线的专项设计与实施顺序 |
-| [UI 阶段变更](ui-ux-changelog.md) | 早期逐页交互调整记录 |
-| [交互迭代记录](ui-interactions-history.md) | 方案、修订和实施前设计的历史细节 |
+## 保留理由
 
-源码引用用于定位主题，行号已去除，后续源码变动可能改变入口。归档不保存个人工作站路径、真实配置、私人使用过程或原始诊断附件。
+原始规格、ADR和真实验证证据保留；源码CONTRACT引用的细分合同保留。早期重复施工稿和生产不使用的HTML原型已删除，原文按[撤销清单](retired-ui-documents.md)中的Git提交追溯，不保留逐文件跳转空壳。
 
-## 历次实施
+## 专门合同（按需查阅）
 
-- [项目阶段状态](project-status-history.md)
+- [交付原则（VP1–VP10）](../engineering/delivery-principles.md)
 
-## 界面设计与原型
+- [视觉token字段索引](../design/u32-banapig-visual-identity.md)
 
-- [U22 逐页操作链与返回上下文](../design/u22-page-operation-flows.md)
-- [U23 导航重设](../design/u23-daymark-navigation.md)
-- [U24 Daymark 配色与配置卡片](../design/u24-daymark-color-and-profile-composition.md)
-- [U25 更明亮的 macOS 式配色](../design/u25-brighter-macos-semantic-palette.md)
-- [U26 品牌蓝主按钮与绿色胶囊开关](../design/u26-theme-buttons-green-switches.md)
-- [U27 Shadowrocket 移动端交互启示](../design/u27-shadowrocket-mobile-lessons.md)
-- [U29 四处任务表面重设计](../design/u29-task-surface-redesign.md)
-- [U22 Daymark 方法逐页重审](../design/u22-daymark-page-reaudit.md)
-- [U22 订阅优先的配置页重设计](../design/u22-config-rethink.md)
-- [内容工作台原型](../design/u22-config-rethink.html)
-- [订阅列表/更新优先原型](../design/u22-subscription-first.html)
-- [U21 Windows 字体栅格精修](../design/u21-windows-font-rasterization.md)
-- [U20 Daymark 体验逻辑与就近操作审视](../design/u20-contextual-menus-and-surfaces.md)
-- [U19 Daymark 界面精修](../design/u19-daymark-ui-alignment.md)
-- [U18 并发测速、窗口顶栏与在线更新](../design/u18-fast-tests-window-chrome-update.md)
-- [U17 全界面视觉系统重建](../design/u17-visual-system-rebuild.md)
-- [U16 模块化架构与界面边界](../design/u16-modular-architecture.md)
-- [U16 独立 UI 设计系统](../design/u16-shadowrocket-design-system.md)
-- [U16 测试架构](../design/u16-test-architecture.md)
-- [U15 细节根因与施工设计](../design/u15-precision-root-causes.md)
-- [U14 全页精修设计](../design/u14-shadowrocket-all-pages.md)
-- [可切换原型](../design/u14-all-pages.html)
-- [U13 紧凑密度](../design/u13-compact-density.md)
-- [U12 页面内工作区](../design/u12-flat-workspaces.md)
-- [U11 UI 系统规范](../design/u11-ui-system.md)
-- [U10 紧凑版施工设计](../design/u10-implementation.md)
-- [ADR 0050](../adr/0050-shadowrocket-compact-widgets.md)
-- [U09 整体设计评审稿](../ui-u09-shadowrocket.md)
-- [系统六层设计](../design/u09-system-design.md)
-- [技术选型](../design/u09-technology-review.md)
-- [最终交互原型](../design/u09-final.html)
-- [最终稿说明](../design/u09-final-spec.md)
-- [结合 Verge 的补充评审](../design/u09-verge-review.md)
+- [内核/API 契约](../api-contracts.md)
+- [Banapig 架构与详细设计](../architecture.md)
+- [UI全路径与组合合同](../design/banapig-ui-ux-program.md)
+- [Banapig VI：当前批准身份](../design/banapig-vi.md)
+- [五页代理工作区的 UI/UX 实施清单](../design/dual-link-ui-implementation.md)
+- [Banapig 双链路 UI/UX 重构基准](../design/dual-link-ui-ux-baseline.md)
+- [Banapig 安装与分版本更新设计](../design/managed-installation-update.md)
+- [导航与总览：精细化实施方案](../design/navigation-and-overview-fix-plan.md)
+- [逐页优化方案（基于全量审计）](../design/page-optimization-plan.md)
+- [性能与资源实测报告（首次）](../design/performance-baseline-report.md)
+- [设置：信息架构与统一交互（B07最终裁决）](../design/settings-information-architecture.md)
+- [流量账本（TrafficLedger）](../design/traffic-ledger.md)
+- [U40 Banapig 功能清单与入口映射](../design/u40-feature-inventory.md)
+- [界面改进方案](../design/ui-improvement-program.md)
+- [界面状态矩阵](../design/ui-state-matrix.md)
+- [工作区页面重构方案（2026-11-27）](../design/workspace-pages-plan.md)
+- [构建、测试与打包](../development/build.md)
+- [Codex 专用工程工作流](../development/codex-workflow.md)
+- [功能模块契约](../development/feature-contracts.md)
+- [工程方法](../engineering.md)
+- [构建与发布验收](../release-readiness.md)
+- [需求与验证映射](../requirements-traceability.md)
+- [当前 UI / UX 契约](../ui-interactions.md)
+- [路由与UI组合边界](../ui-layered-design.md)
 
-## 早期界面施工
+## 提案（未完成实施）
 
-- [界面精修审视](../ui-apple-review.md)
-- [界面系统重构方案](../ui-system-review.md)
-- [界面分层设计](../ui-layered-design.md)
-- [R2 施工记录：标题槽](../ui-r2-title-slot.md)
-- [R2.5 施工记录：侧栏状态条](../ui-r2-5-sidebar-status.md)
-- [R3 施工记录：首页合并](../ui-r3-home-merge.md)
-- [R4 施工记录：订阅与节点](../ui-r4-subscription-nodes.md)
-- [R3b 施工记录：连通性行](../ui-r3b-connectivity.md)
-- [R7 施工记录：空态组件](../ui-r7-empty-state.md)
-- [R8 施工记录：托盘](../ui-r8-tray.md)
-- [R5 施工记录：十态](../ui-r5-states.md)
-- [R6 施工记录：工具窗口](../ui-r6-tool-windows.md)
-- [R9 施工记录：Token](../ui-r9-tokens.md)
-- [R10 施工记录：反馈路由](../ui-r10-feedback-routing.md)
-- [U07 工作计划](../ui-u07-plan.md)
-- [U08 工作计划](../ui-u08-plan.md)
-- [静态原型](../prototypes/ui-prototype.html)
-- [GPT 原型](../prototypes/Banapig_Shadowrocket_Style_Interactive_Prototype_from_chatgpt.html)
-- [对标调研](../ui-benchmark-research.md)
+- [内存、性能与响应：全面审核方案（v4）](../design/performance-audit-plan.md)
+- [性能优化方案](../design/performance-program.md)
+- [UI组件与布局合同及DS3方案](../design/ui-component-specification.md)
+
+## 参考材料（不单独增加约束）
+
+- [兼容与工具链](../compatibility-matrix.md)
+- [随包内核补丁清单](../core-patch-list.md)
+- [架构优化项清单](../design/architecture-optimization-program.md)
+- [Banapig / 蕉小猪 · 正式 VI 2.0](../design/banapig-assets/README.md)
+- [香蕉身体动态变体 C / D](../design/banapig-logo-v2/banana-motion/README.md)
+- [B稿：饱满正面香蕉猪](../design/banapig-logo-v2/front-study/README.md)
+- [F稿：柔软幼猪抱香蕉](../design/banapig-logo-v2/hug-cute-study/README.md)
+- [F2：蕉小猪品牌收敛稿](../design/banapig-logo-v2/hug-refined/README.md)
+- [E稿：胖猪抱香蕉](../design/banapig-logo-v2/hug-study/README.md)
+- [Banapig VI 2.0 / 主标评审稿](../design/banapig-logo-v2/README.md)
+- [Banapig 主标重设计：设计先于绘制](../design/banapig-logo-v2-design.md)
+- [本次交付复核方案](../design/delivery-review-plan.md)
+- [Banapig DPI 行为审计报告（字体 / 缩放 / 组件 DPI）](../design/dpi-audit-report.md)
+- [DPI 缺陷针对性修复方案（DEF-1 … DEF-7）](../design/dpi-fix-plan.md)
+- [按需构造与轻量模式释放：总体方案](../design/lazy-construction-and-light-mode.md)
+- [Banapig 0.1.2 整体成熟度审计](../design/maturity-review-0.1.2-20261201.md)
+- [Mihomo 与 WireGuard 双内核设计](../design/mihomo-wireguard-dual-engine.md)
+- [Mihomo 与 WireGuard 界面设计](../design/mihomo-wireguard-ui.md)
+- [导航与总览页分析（三方合并）](../design/navigation-and-overview-review.md)
+- [逐页审计报告（已完成，2026-11-29）](../design/page-audit-report.md)
+- [U16：架构分层后的测试组织](../design/u16-test-architecture.md)
+- [U21：Windows 字体栅格精修](../design/u21-windows-font-rasterization.md)
+- [Banapig 多层内容大纲](../design/u35-information-architecture.md)
+- [U40 深层页面与末级控件设计](../design/u40-deep-interaction-design.md)
+- [U40 Banapig 全界面重新设计与验收标准](../design/u40-ios-daymark-polish.md)
+- [U40 Banapig 末级任务设计与验收](../design/u40-leaf-design.md)
+- [U40 Banapig 视觉与交互详细设计](../design/u40-visual-interaction-design.md)
+- [界面体系分析方法](../design/ui-analysis-method.md)
+- [界面精细化审计（含复核修正）](../design/ui-detail-audit.md)
+- [双链路界面收工复评](../design/ui-handoff-review-20261130.md)
+- [全审计域方法（可移植）](../engineering/audit-method.md)
+- [移植指南（ADAPTING）](../engineering/ui-method-kit/ADAPTING.md)
+- [全审计域勾选清单（七域，可直接照做）](../engineering/ui-method-kit/checklists/audit-checklist-full.md)
+- [UI 审计清单（可直接照做）](../engineering/ui-method-kit/checklists/audit-checklist.md)
+- [UI 方法套件（ui-method-kit）](../engineering/ui-method-kit/README.md)
+- [界面审查方法与设计原则（可移植）](../engineering/ui-method.md)
+- [使用指南](../getting-started.md)
+
+## 当前证据
+
+- [当前验证报告](../verification-report.md)
+
+## 历史证据与演变（不生效）
+
+- [0.1.2基线整改与0.1.3候选执行清单](../development/maturity-hardening-plan.md)
+
+- [Clash Verge Rev 与 Banapig 功能差异及跟进清单](clash-feature-gap-analysis.md)
+- [Banapig 1.13.0 与 Clash Verge Rev 细粒度对照](clash-fine-grained-review-1.13.md)
+- [F08 功能深度与易用性实施](f08-delivery-plan.md)
+- [1.16.0 功能复核与 F09 跟进](feature-review-1.16.md)
+- [历次实施与阶段状态](project-status-history.md)
+- [0.1.0–0.1.6阶段状态](recent-project-history.md)
+- [已撤销的UI迭代稿与原型](retired-ui-documents.md)
+- [UI实施与设计演变历史](ui-implementation-history.md)
+- [交互设计](ui-interactions-history.md)
+- [历史验证记录（截至0.1.7最终复验前）](verification-history.md)
+
+## 工作模板
+
+- [{{项目}} 全审计报告（{{AUDIT_ID}}）](../engineering/ui-method-kit/templates/audit-report-full.md)
+- [{{项目}} UI 审计报告（{{AUDIT_ID}}）](../engineering/ui-method-kit/templates/audit-report-template.md)
+- [{{项目}} 控件与布局规范（唯一声明）](../engineering/ui-method-kit/templates/component-spec-template.md)
+- [门禁规格：{{GATE_NAME}}](../engineering/ui-method-kit/templates/gate-spec-template.md)
+
+## 原始规格与决策
+
+[原始规格](../Banapig_Codex_Design_Spec_v2.0.md) · [ADR索引](../adr/README.md)

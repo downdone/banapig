@@ -1,6 +1,6 @@
 # Banapig VI 2.0 / 主标评审稿
 
-状态：本目录保留历史探索稿；用户已确认F2为最终主标，正式资源见[VI资产](../banapig-assets/README.md)。设计先行依据：[VI第13节](../banapig-vi.md#13-vi-20成熟品牌修订基准设计阶段尚未部署)及[造型说明](../banapig-logo-v2-design.md)。
+状态：本目录保留历史探索稿；用户已确认F2为最终主标，正式资源见[VI资产](../banapig-assets/README.md)。设计先行依据：[VI第13节](../../archive/retired-ui-documents.md#vi与组件规范的旧正文)及[造型说明](../banapig-logo-v2-design.md)。
 
 - [主评审板](review-board.png) · [SVG](review-board.svg)
 - [软件使用样板](context-study.png) · [SVG](context-study.svg)（示意，不是已实现界面截图）

@@ -1,6 +1,8 @@
 # B稿：饱满正面香蕉猪
 
-设计评审，尚未部署。依据[VI13.7](../../banapig-vi.md#137-正面饱满方向用户反馈修订优先于132135的面部删减规则)，保留A稿不覆盖。
+> 状态：reference；背景/专项材料，不单独新增当前约束。当前任务与主题归属见[文档入口](../../../README.md)。
+
+设计评审，尚未部署。依据[VI13.7](../../../archive/retired-ui-documents.md#vi与组件规范的旧正文)，保留A稿不覆盖。
 
 [评审板](review-board.png) · [彩色SVG](symbol-gold.svg) · [单色SVG](symbol-black.svg) · [反白SVG](symbol-white.svg) · [组合SVG](lockup-gold.svg) · [方标SVG](app-icon.svg)。
 

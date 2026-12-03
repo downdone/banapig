@@ -1,5 +1,7 @@
 # 架构优化项清单
 
+> 状态：reference；背景/专项材料，不单独新增当前约束。当前任务与主题归属见[文档入口](../README.md)。
+
 本文排定架构层面的优化顺序、验收依据与实施方案。它只回答"为什么改、改什么、怎样算完成、怎么验"，不替代实现时的详细设计。当前行为以 [总体架构](../architecture.md)、[功能模块契约](../development/feature-contracts.md) 和 [交互契约](../ui-interactions.md) 为准；实际执行结果只记录在[验证报告](../verification-report.md)。产品基线仍是 [设计规格](../Banapig_Codex_Design_Spec_v2.0.md)，偏差由 [ADR](../adr/README.md) 说明。强制原则见[工程方法](../engineering.md#架构原则)。
 
 ## 1. 目的与非目标

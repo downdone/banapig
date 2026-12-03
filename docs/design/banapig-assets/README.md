@@ -1,5 +1,7 @@
 # Banapig / 蕉小猪 · 正式 VI 2.0
 
+> 状态：reference；背景/专项材料，不单独新增当前约束。当前任务与主题归属见[文档入口](../../README.md)。
+
 用户已确认F2：圆胖幼猪抱大香蕉。规范以[VI第14节](../banapig-vi.md#14-正式-vi-20--胖猪抱大香蕉2026-12-01)为准。
 
 ![VI总览](banapig-brand-board.png)

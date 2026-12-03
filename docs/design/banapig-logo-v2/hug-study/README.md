@@ -1,6 +1,8 @@
 # E稿：胖猪抱香蕉
 
-设计评审、未部署，按[VI13.9](../../banapig-vi.md#139-胖猪抱香蕉用户转向取代本轮强制香蕉形身体)执行。用户不认可香蕉形身体的C/D，转向完整胖猪抱香蕉。本稿不强制两物种共用轮廓，而以手臂遮挡和斜抱姿态形成整体。
+> 状态：reference；背景/专项材料，不单独新增当前约束。当前任务与主题归属见[文档入口](../../../README.md)。
+
+设计评审、未部署，按[VI13.9](../../../archive/retired-ui-documents.md#vi与组件规范的旧正文)执行。用户不认可香蕉形身体的C/D，转向完整胖猪抱香蕉。本稿不强制两物种共用轮廓，而以手臂遮挡和斜抱姿态形成整体。
 
 [评审板](review-board.png) · [主标SVG](symbol-main.svg) · [浅莓色样](symbol-rose.svg) · [单色SVG](symbol-mono.svg) · [反白SVG](symbol-white.svg) · [字标组合](lockup-main.svg) · [图标](app-icon.svg)。
 

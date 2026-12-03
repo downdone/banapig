@@ -1,463 +1,174 @@
-# UI 控件与布局规范（唯一声明）
+# UI组件与布局合同及DS3方案
 
-日期：2026-11-26。适用：`src/ui/**` 全部 Widgets 代码与 QSS。上位文档：[Banapig VI 第9节](banapig-vi.md)（当前品牌与逐页视觉）、`docs/engineering.md` 原则 11（token-only 样式、容器分层）。本文档**补充并取代**散落在实现里的尺寸/间距/状态约定；冲突时以本文为准，并同步修改实现与实现文档。
+状态：proposal；DS3定义目标系统，尚未迁移产品。已接受的单一renderer、token-only、草稿与Controller边界沿[工程原则](../engineering.md)；当前实现以[架构](../architecture.md)、[交互](../ui-interactions.md)和代码为事实，不把提案数字记为已实现。本文是组件/布局方案的唯一owner，旧数值与施工流水账已撤销，见[历史索引](../archive/retired-ui-documents.md#vi与组件规范的旧正文)。
 
-度量脚本：`python scripts/measure_ui_spec.py`（本文所有"现状"数字都由它产出，可复跑）。
+## DS3系统性整改方案（2026-12-03）
 
----
+### 1. 目标、边界与事实来源
 
-## 0. 三条元规则
+目标是建立能够约束实际成品的Qt Widgets设计系统，覆盖主页面、详情、配置任务、设置、弹层、菜单、告警与所有交互状态。不是继续给单个页面增加QSS选择器，也不是整体缩小字体或修改系统DPI。保留Banapig已确认的VI、功能、Controller命令、草稿/事务、安全恢复与辅助访问行为。0.1.7冻结交付不改。
 
-1. **一切数值来自 token**：颜色、字号、间距、高度、圆角、图标尺寸只能引用 `UiTheme` / `design::ShadowrocketStyle`，不允许在控件代码或 QSS 里写新数字。需要新值 → 先加 token，再使用。
-2. **只有四层容器**：Shell → Page → Section → Row/Item。任何新控件都必须能明确归属到某一层；不能确定归属即说明结构没想清楚。
-3. **一个语义一个值**：同一个用途（如"面板内距"）在全局只有一个数值；两个控件用不同值必须给出理由并登记例外。
+本方案复用现有能力的修复设计，不创建第二套应用状态或业务控制器。新增公共UI合同须在实现前登记模块与接口测试替身；不以通用UI重构为由改代理/WG权限或持久化格式。按用户最新要求，视觉验收直接使用实际程序截图并逐张审视，不依赖Computer Use。真实WG验证仍按此前决定延期。
 
----
-
-## 1. 令牌总表（唯一来源）
-
-### 1.1 颜色（23 个语义槽，`design::Colors`）
-
-| 槽位 | 用途 | 禁止用法 |
+| 事实 | 唯一拥有者 | 其他位置的处理 |
 |---|---|---|
-| `window` | 页面底色 | 不用作卡片/面板填充 |
-| `surface` | 卡片、面板、弹窗、抽屉主体 | 不用于整页背景 |
-| `sidebar` | 侧栏、状态栏 | 不用于内容区 |
-| `ink` | 正文/标题文字 | 不用于禁用态 |
-| `secondary` | 次要文字、说明、图标默认色 | 不用于主操作 |
-| `disabled` | 禁用态文字与图标 | 不用于正文 |
-| `border` | **结构**边框：面板、卡片、只读区轮廓（卡片保持 1px 结构边框，实际取值由 ShadowrocketStyle 维护） | 不用于交互控件边界（用 `track`）；不用于分隔线（用 `separator`） |
-| `separator` | **装饰**分隔线：行间、区段间 | 不承担 3:1，不用于输入框/按钮轮廓 |
-| `brand` / `primary` | 主操作、选中态强调、链接 | 一个视图内主操作 ≤1 |
-| `onPrimary` | 主操作上的文字/图标 | 不用于背景 |
-| `selection` | 选中行/选中项底色 | 不用于装饰填充 |
-| `hover` / `pressed` | 悬停/按下填充 | 不与 `selection` 混用 |
-| `focus` | 焦点环 | 不用于填充 |
-| `control` | 静置控件底色（设置行、胶囊） | 不用于页面背景 |
-| `track` | **交互**控件边界（输入框、按钮轮廓）、滑轨 | 不用于分隔线 |
-| `primaryPressed` | 主操作按下 | — |
-| `success` / `warning` / `error` | 状态文字与图标 | 不做大面积填充 |
-| `artworkSurface` | 插画/头像底 | — |
-| `switchOn` | 开关打开色 | — |
+| 品牌标志、品牌色与字形方向 | Banapig VI | 本文引用，不重定义品牌 |
+| 组件角色、状态、尺寸算法、窗口与布局规则 | 本文DS3 | 行高/设置/全路径文档引用；旧数值不再单独生效 |
+| 基础值与语义token | ui/design与UiTheme适配 | 页面只能选语义角色，禁止页面数值表 |
+| 业务事实、读写、操作代次 | AppController及既有领域合同 | UI只投影，不凭样式更改状态 |
+| 实际通过/失败/未验 | verification-report | 设计文档不写“已经通过”代替证据 |
 
-**明度层次（浅色，L\*，实测）**：window 100.0 > surface 96.9 > sidebar 96.2 > control 95.8 > hover 93.0 > selection 92.0 > pressed 88.1。
-静止 > 悬停 > 选中 > 按下 的顺序不可颠倒；深色同向。
+已确认的历史冲突包括旧规范页面标题16与当前18、强调字重600与Windows实现700、旧导航36与当前44、独立窗口与嵌入详情共用DialogTitle、按内容菜单与固定列管理弹层共用宽度。实施需列出旧token→新语义映射，逐个迁移消费者；不能给矛盾常量再加一个别名。
 
-**对比度（浅色，实测最差组合）**：
+### 2. 固定七阶段交付
 
-| 前景 | /window | /surface | 要求 |
-|---|---|---|---|
-| `ink` | 17.01 | 15.76 | ≥4.5 ✓ |
-| `secondary` | 6.52 | 6.04 | ≥3（实达 4.5）✓ |
-| `track`（交互边界） | 4.36 | 4.04 | ≥3 ✓ |
-| `brand` | 5.70 | 5.28 | ≥4.5 ✓ |
-| `success`/`warning`/`error` | 6.19/6.16/6.28 | 5.74/5.71/5.81 | ≥4.5 ✓ |
-| `border`（结构边框） | 1.30 | 1.21 | 装饰性，不作信息载体 |
-| `separator`（分隔线） | 1.16 | 1.08 | 必须比 `border` 更淡 ✓ |
-| `disabled` | 2.75 | 2.55 | 禁用态豁免 |
+| 阶段 | 本次设计输出 |
+|---|---|
+| 功能定义 | 原功能不变；页面职责与主入口沿现有路由/功能映射。新增治理对象是窗口规格、组件角色、状态及计算后几何 |
+| 技术选择 | C++20/Qt6 Widgets；沿UiTheme、QStyle/QSS、自绘与现有TaskWorkspace。每个组件只选择一个视觉渲染所有者 |
+| 架构设计 | 基础token→语义token/计算器→角色组件→页面容器；业务状态经投影进入组件。样式层不得读取Controller内部状态 |
+| 模块设计 | ComponentCatalog、WindowSpec、ComponentMetrics、InteractionVisualState作为拟议合同；WindowFrame/既有行/菜单/表单逐族迁移。每个可独立验收模块独立文件 |
+| 协议设计 | 显式enum及值对象传递角色、密度、状态、内容约束；不以objectName或任意动态属性推断语义。仅UI临时数据，不新增持久schema |
+| 接口设计 | 组件构造时声明role；页面选择已登记WindowSpec/Density；布局查询共享metrics，所有尺寸和绘制使用同一计算结果 |
+| 安全设计 | 保持草稿/取消/焦点归还/键盘/遮蔽秘密；缩放和滚动不写业务值；不将未知进程引用当作不存在，不静默强制清理 |
 
-复算：`python scripts/measure_ui_spec.py` 只给结构数据；对比度用 WCAG 相对亮度公式（本文档 §1.1 的数值即按该公式算出）。
+拟议接口属于设计，当前仓库尚未具有这些完整能力；须完成合同与测试替身再实现消费者。
 
-### 1.2 字体（`design::Typography`，单位 pt）
+### 3. 分层与派生规则
 
-| token | 值(pt) | 用途 |
+1. 基础层：颜色槽、字号刻度、间距、笔画和圆角。
+2. 语义层：WindowTitle/TaskTitle/PageTitle、MenuItem/Control/SettingRow、Message/Form/ListEditor/TextEditor等；不同语义允许共享同一基础值，但不能互相借名字。
+3. 组件层：构造/布局/绘制/交互均消费同一个ComponentMetrics；例如高度同时约束sizeHint、layout与paint，不能只修改QSS最小高度。
+4. 页面层：组合组件、提供文本和业务投影、选择预设；不能定义页面独立密度token、窗口固定resize、逐objectName覆盖颜色或外框。
+
+派生方向单向：全局值→角色默认→登记的组件变体→页面选择。页面不能反向覆盖全局，也不能隐式继承父窗口的任务类型。组件例外必须具名、说明内容需求、登记消费者与测试，不开放任意宽高参数作为逃生口。现存偏差迁移前登记债务，不默认认为已符合新合同。
+
+### 4. 全局字体、密度与空间
+
+以下为样本制作的标称设计值，单位分别为pt和DIP，不是当前实现通过结论。字体保持现有系统字体链，代码使用Code角色；不因“看着大”替换全局字体。
+
+| 字体角色 | 100%标称 | 用途 |
+|---|---:|---|
+| Caption | 9pt | 时间、来源、辅助单位 |
+| Body | 10.5pt | 正文、输入、按钮、列表 |
+| SectionTitle / WindowTitle | 12pt | 分区标题 / 独立小窗标题，语义分开 |
+| TaskTitle | 14pt | 主页面内独立详情标题 |
+| PageTitle | 18pt | 一级目的地标题 |
+| Metric | 20pt | 明确的关键测量值，禁止用于普通状态/按钮 |
+
+正文400、强调沿用VI的EmphasisWeight（Windows700、其他平台600）；VI的D02已有Windows600与400难以区分的实测依据，不因旧文档写600而回退。品牌字形不在本次变更范围。不允许QSS与自绘各自另选600/700。选中优先依靠勾选/底色，不把所有选中标签额外加粗。
+
+| 空间角色 | 标称高度 | 规则 |
+|---|---:|---|
+| DenseItem | 28 | 菜单/表格单行；表格双行不得强塞28 |
+| Control | 32 | 按钮、输入、选择器同族同高；图标视觉16，点击区域按角色 |
+| StandardItem | 36 | 普通设置/列表单行 |
+| NavigationItem | 44 | 一级导航独立角色，不再与设置行相等绑定 |
+| WindowHeader | 40 | 独立任务/消息窗标题及关闭按钮 |
+| MainHeader | 56 | 主窗口目的地与窗口控制 |
+
+标称高度是正常文字的尺寸合同；放大字号/双行时统一计算`max(角色标称高度,内容高度+角色上下内距)`，不是固定高度裁切。DPI由Qt换算；文字偏好只缩放字体一次，边距/窗口不再次整倍放大。组件外框高度包含padding与border，禁止将32当内容高度再叠加出另一规格。表单标签、输入、动作以同一基线和行中心对齐，短周期/端口字段不拉满整行。
+
+间距沿4/8/12/16/24/32基础刻度；保留具名光学补偿，但不得承担普通布局。行/按钮的小圆角、卡片轮廓、弹层外框分别消费语义radius；不因“在卡片最后一行”让悬停色块变成上直下圆。页面背景、分区surface、临时hover、持久selection各有唯一用途；状态色仅用于状态标记/必要文本，不用整块底色混淆层级。
+
+### 5. 窗口规格和内容预算
+
+| 规格 | 初始宽度 / 宽度范围 | 高度与操作 |
 |---|---|---|
-| `title` | 16 | 页面标题 |
-| `dialog` | 14 | 二级任务/对话框标题 |
-| `value` | 18 | 关键指标/数值 |
-| `section` | 12 | 区段与卡片标题（600） |
-| `body` | 10.5 | 正文、按钮、输入、列表、普通日志 |
-| `caption` | 9 | 来源、时间、单位等元数据 |
+| Message | 440 / 360–560 | 按正文自然高度；详情可展开；仅关闭及与问题直接相关的动作 |
+| Form | 480 / 400–640 | 字段自然高度；需要确认时底部固定确认/取消；来源、TUN、运行参数按内容采用此规格 |
+| ListEditor | 960 / 720–1120 | 列表为主要可伸缩区，初始正文约480；规则/节点/策略组各自单任务，不拼多层Tab |
+| TextEditor | 960 / 720–1200 | 编辑区为主要可伸缩区，初始正文约480；文本与可视化为同一对象的模式，保留草稿 |
+| AnchorMenu | 按文字/图标/快捷键内容测量 | 最长合法项决定宽度，按屏幕夹取；不借用Form或列选择器固定宽度 |
 
-2026-11-30 按 ADR0068 更新为六级。Windows 内容统一采用 Microsoft YaHei UI 优先的系统字体链。代码编辑器显式使用 Code 角色；普通多行表单和日志不使用代码字体。secondary 只改变颜色，不改变字号。
+窗口范围是偏好边界：实际可用屏幕更小时必须夹取，不能强行溢出。初始总高度不超过可用高度减屏幕保留边距；短消息/表单正文至多占可用高度80%，剩余内容只在正文滚动。大编辑器可放大，仍保证标题和操作区可见。消息窗不配置与任务无关的最大化操作；大编辑器保留合理缩放。已有模态/非模态与草稿提交语义不因几何迁移擅自改变。
 
-`UiTheme::textFont(TextRole)` 拥有绝对字号与字重；`rowCaptionFont` 无论输入为何都返回当轮 Caption，不叠乘缩小。`applyTextRole` 绑定外观变化，100/120% 等偏好对每档缩放一次。QSS 只消费相应语义 token。
+统一结构为WindowFrame(Header / BodyViewport / Footer)。标题只有WindowFrame负责；上下文只在不同且有辨识价值时拼接一次。挂入任务时不读取旧QDialog.resize作为规格，不把父窗口高度当首选高度。保存用户主动调整的会话尺寸时按任务规格分别管理，屏幕变化重新夹取；不持久化未设计的新设置项。
 
-**字重只有两档**（2026-11-26 统一，覆盖 QSS、控件字体与委托自绘文本）：
-- `Normal(400)`：正文、次要说明、输入、未选中的列表/卡片文本；
-- `DemiBold(600)`：标题、区块标题、强调、选中态、品牌字（品牌为 16pt/600；**16pt 是 100% 标称，随 textScale 等比放大**，120% 时为 19.2pt）。
-- 例外：徽标像素字体（`badgeFont()`，固定 9px 画布）也使用 DemiBold；不再有 500/700 档。
+每个任务声明正文滚动所有者：长文本编辑器自滚动，普通表单/说明由BodyViewport滚动；二者不能再外套同方向滚动。嵌入主页面与独立开窗用同一内容组件、不同外壳，不把页面标题带进窗标题。底部只有确认事务显示确认/取消，普通设置即时生效、无常驻应用/撤销。
 
-门禁用例 `fontTiersAreUnified` 校验：可见控件字体族必须等于正文族（等宽控件除外）、字号 ∈ {9, 10.5, 12, 14, 16, 18}、字重 ∈ {400, 600}。
+### 6. 组件角色与唯一渲染所有权
 
-### 1.3 间距刻度（4 的倍数，唯一刻度）
-
-**两套刻度，各管一段语义**：
-
-| 刻度 | token | 值 | 用途 |
-|---|---|---|---|
-| 布局 | `Space1` | 4 | 紧凑内联 |
-| 布局 | `Space2` | 8 | 控件间距、行内元素间距 |
-| 布局 | `Space3` | 12 | 面板内距、卡片内距 |
-| 布局 | `Space4` | 16 | 对话框内距、页面横向内距 |
-| 布局 | `Space5` | 24 | 区段之间 |
-| 布局 | `Space6` | 32 | 页面顶部/大分隔 |
-| **行内密度** | `InlineGap1` | 6 | 密集行内间隙（4 与 8 之间的半档） |
-| **行内密度** | `InlineGap2` | 10 | 控件组与说明之间（8 与 12 之间的半档） |
-| **行内密度** | `InlineGap3` | 14 | 摘要/指标列之间（12 与 16 之间的半档） |
-| **光学补偿** | `OpticalInset` | 3 | 带描边控件的文字垂直补偿 |
-| **光学补偿** | `OpticalNudge` | 5 | 行内按钮/图标的字形留白补偿 |
-| **光学补偿** | `OpticalRow` | 7 | 密集行（表头/设置行）垂直节奏 |
-| **光学补偿** | `OpticalTrack` | 9 | 目录行图标列到文字列 |
-| **光学补偿** | `OpticalInsetWide` | 13 | 22px 图标列到文字列的宽间距 |
-| **hairline** | `SpacingHairline` | 2 | 1px 描边旁每侧 1px 亚像素补偿 |
-| **hairline** | `SpacingLineTight` | 1 | 双行文字紧排 / 1px 分隔线高度 |
-
-规则：**布局用 Space\*，行内/密集用 Inline\*，光学对齐用 Optical\*，hairline 用 SpacingHairline/SpacingLineTight**；
-任何间距调用只允许引用 token，不再允许裸数字（门禁 C1 已收紧到"只认 4 网格 + token"）。
-
-> 现有 token（2026-11-26 已落地）：`geometry.contentInset=16`、`contentTop=12`、`panelInset=12`、`panelGap=8`、`sidebarInset=12`、`sidebarGap=2`、`topbarHorizontalInset=16`、`topbarActionGap=4`。
-> 页面留白与侧栏内距已进入 4 网格；`Spacing1..Spacing6` 与 QSS `@Space1..@Space6` 已被广泛消费（S3 迁移完成）。
-
-### 1.4 尺寸
-
-> 行高阶梯与归属见 [全局行高系统](row-height-system.md)：24 / 28 / 32 / 36 / 42。与高度（`design::Geometry` 与派生）
-
-| 角色 | token/值 | 用途 |
+| 家族 | 正确语义与状态载体 | 禁止用法 |
 |---|---|---|
-| 标准控件高 | `controlHeight=36` | 输入框、下拉、普通按钮 |
-| 可点击底线 | `UiTheme::MinimumTarget=32` | 独立图标按钮（触摸/键盘下限） |
-| 行高 | `rowHeight=36` | 控件行（横向） |
-| 设置行 | `settingRowHeight=36` | `settingRow()` 行 |
-| 节点行 | `nodeRowHeight=36` | 列表行（委托绘制） |
-| 配置行 | `profileRowHeight=36` | 配置卡片行 |
-| 卡片高 | `nodeCardHeight=52` | 摘要卡 |
-| 顶栏 | `topbarHeight=42` | 顶栏 |
-| 侧栏 | `sidebarWidth=200`（窄 144/收起 60） | 侧栏 |
-| 表格行 | `tableRow=28` | 表格 |
-| 抽屉 | `drawerWidth=350` | 详情抽屉 |
+| ActionButton | Primary/Secondary/Quiet/Icon，按动作呈现；一个提交域一个主动作 | 用按钮充当菜单布尔选项；把主页面所有动作都加外框 |
+| MenuItem | Action/Toggle/Radio/Submenu，固定勾选/图标列、文字列、快捷键列 | PopupShell里摆普通QToolButton假扮菜单；靠焦点框表示勾选 |
+| NavigationRow | 点击进入对象/目的地，箭头表示导航 | 将导航行设checkable表达普通hover |
+| DisclosureRow | expanded控制内容与箭头；保持编辑实例 | 用checked套按钮选中样式代替展开状态 |
+| SettingRow | 标签、观察值与一个控件/动作；即时变更显示实际观察 | 状态说明、临时回执、复杂表单混入导航行 |
+| CollectionItem | current、selected、health、updating为独立字段；主体选择，工具独立 | 当前对象与运行对象混用；把hover视为选中 |
+| FormField | label、editor、local validation、optional helper；共享字段宽度角色 | 每页不同label列宽；只靠placeholder说明必填含义 |
+| FeedbackView | 接收结构化严重度/归属/动作，不决定业务状态 | 原始异常句直接拼标题/按钮/常驻告警 |
 
-### 1.5 圆角（`design::Radius`）
+视觉绘制只允许一个所有者：简单Qt控件由共享QStyle/QSS实现；确需自绘的组件全部状态由它的renderer实现，并退出通用QSS边框/背景选择器。两者不得共同画同一外框、焦点或底色。控件行为可复用Qt，但其视觉角色必须显式声明。WindowFrame、MenuItem、行组件不复制到页面中。
 
-| token | 值 | 用途 |
+状态按独立维度组合，而非单一checked：交互enabled/hover/pressed/focusVisible；值checked/current/selected；结构expanded；过程idle/pending；结果healthy/failed。禁用取消交互反馈但保留事实；pressed覆盖hover；current/checked标记在hover时仍存在；焦点最后叠加为唯一轮廓，不改变padding、尺寸或持久值。expanded只改变箭头和内容。键盘焦点按真实输入来源显示，点击打开菜单不能假装用户已用键盘；键盘仍能清楚定位当前项。
+
+### 7. 全局反馈系统
+
+| 类型 | 出现位置与寿命 | 用户路径 |
 |---|---|---|
-| `small` | 4 | 徽标、chip、小图标按钮 |
-| `control` | 10 | 输入框、下拉、按钮、列表行（原 `row` 并入） |
-| `menu` | 16 | 菜单、弹窗、卡片（原 `group` 并入） |
-| `panel` | 20 | 品牌强调面、独立大容器；不强画系统窗口外角 |
+| 常规成功 | 已回显值/当前对象；默认无额外成功条 | 无需动作 |
+| 字段校验 | 对应字段附近，直到修正/取消 | 聚焦错误字段，保留输入 |
+| 用户操作失败 | 所属任务的固定反馈区/统一失败入口，去重 | 明确重试/修改/恢复；跨页时仍指回原对象 |
+| 需要授权/有损决策 | 一个决策弹窗，默认取消 | 具体确认动作与保留现状，不只显示“操作失败” |
+| 持续影响运行或数据安全 | 唯一全局状态入口，恢复后消失 | 可执行恢复动作；技术详情次级 |
+| 后台维护暂缓 | 更新维护区域的紧凑状态/详情，不进全局运行告警 | 可重试维护；不要求强制接管或删除 |
 
-规则：四档严格递增；同一层轮廓不得随意混用两档；焦点/内片按嵌套规则派生。历史上 `control=7` 与 `row=8` 差 1px 不可辨，2026-11-26 起合并为四档；
-QSS 的 `@RadiusRow`/`@RadiusGroup` 作为别名分别映射到 `control`/`menu`，不再有独立取值。
+反馈输入须有reasonCode、scope/resourceId、operation/generation、severity、summary、availableActions；复用既有操作归属与代次，不新增第二套事务系统。底层详细异常只放技术详情且脱敏；UI不能解析异常字符串授予权限。实现先定义纯投影接口和测试替身，若需要改变现有协议/持久结构另补所属合同后再改消费者。
 
-**卡片统一 `menu`(16)**（2026-11-26）：面板、摘要卡、设置组、首页控制卡等区段级卡片一律 12；
-卡片内控件使用 `control`(10)，小徽标使用 `small`(4)。
+同一事件只有一个主要呈现者；跨页、弹窗与底部状态不能各复制一份红/黄段落。文案采用“发生了什么＋影响＋下一步”，没有实际影响不写三段解释。维护清理仍要求完整引用证明，不能为消除警告放宽底层安全检查。
 
-**嵌套圆角**：同底色嵌套使用 UiTheme::nestedRadius（外角减内距并截到零），属于派生值而非第五档；工作区外16、内距2、内片14。独立背景的子控件按自己的语义档。线条及光学校准角色由 [VI第11节](banapig-vi.md#11-全局线条与轮廓语言2026-12-01先设计后实施) 拥有，旧4/8/12/16是历史记录，不再是当前取值。
+### 8. 门禁与验收能力
 
-### 1.6 图标（`design::Icons`）
+不能以token合法推导设计合格。保留现有token/路由/状态机门禁，新增以下可执行合同，先写失败反例再迁移：
 
-| token | 值 | 用途 |
+- 角色登记：每个可见共享交互组件声明角色与renderer，页面未登记覆盖、多个视觉所有者和新裸控件变体拒绝进入；历史债务显式列出且不得增加。
+- 计算后几何：控件实际总高度/文本包围盒/点击区/基线/窗口标题预算/操作区可见性符合角色；不是只检查常量32。
+- 状态矩阵：鼠标打开、Tab/Shift+Tab、空格、回车、Esc，以及hover/pressed/current/checked/expanded/disabled/pending组合；尺寸稳定、焦点明确且不伪装选中。
+- 内容与屏幕矩阵：真实密度、空态、长中文/英文、错误详情、100/120%文字、Windows缩放、窄窗、明暗色；验证唯一滚动与标题无重复。
+- 功能保持：取消/失败保留草稿、切换返回位置不变、等待态不误写、滚轮不改值；原Controller回读与权限检查继续成立。
+- 实际程序截图验收：由最终候选EXE和生产字体/样式生成四个系统样本、关键状态及全部消费者的截图；逐张打开检查完整画面和必要局部，不以“截图已生成”代替审视。每组绑定提交/EXE摘要、主题、文字比例、DPI、窗口尺寸与场景；同条件前后对照，检查标题、对齐、内容密度、截断、焦点/选中区分及色彩层级。不得用HTML原型或另一套渲染器代替程序成品。不要求Computer Use；交互正确性由相关Qt行为测试证明，截图负责成品视觉。未截图/未审视的范围不得记通过。
+
+### 9. 迁移和收口
+
+| 阶段 | 成果与进入下一阶段的条件 |
+|---|---|
+| DS0 规范收敛 | 旧规范冲突表、token/renderer/调用点清单；本方案成为唯一当前设计，旧文档只引用 |
+| DS1 合同与样本 | 共享角色、尺寸/状态纯计算合同和测试替身；消息、短表单、大编辑器、菜单四个完整样本，覆盖关键状态；本阶段不批量改页面 |
+| DS2 公共基础迁移 | WindowFrame/菜单/行/字段/反馈分别按族替换，逐族构建与反例验证；每族同一次迁移删除退役样式，不能留两套可选实现 |
+| DS3 全部消费者迁移 | 代理/隧道/配置/设置/连接/测试/日志按组件调用清单回查；保留功能映射与草稿/路由，禁止漏掉低频窗口和失败态 |
+| DS4 收口 | 角色覆盖无遗漏、冲突样式与尺寸来源清零或明确阻塞、相关原生矩阵通过；最终候选按工程工作流执行一次集成验证 |
+
+每片以“某个共享角色及全部消费者”作为范围，截图是复现入口而非修复边界。每片记录变更前后总尺寸、可用内容面积、重复渲染/私有覆盖数量与功能反例。只有截图审视及相关行为证据覆盖的范围记完成；不再将Computer Use作为当前视觉验收依赖。其他系统资格延期继续可见。发布是DS4之后单独动作，本次设计不自动触发新版本。
+
+
+### 10. 多轮整改仍失效的复盘与退出条件
+
+本轮问题并非缺少设计文档或token数量，而是修复与验收没有改变产生问题的机制。责任属于实施范围及完成判断，不能归因于用户没有启用Computer Use。
+
+| 根因 | 已有源码/证据 | 机制退出条件 |
 |---|---|---|
-| `small` | 14 | 行内提示、状态点 |
-| `nav` | 16 | 导航、弹窗列表 |
-| `body` | 18 | 工具栏、行内主图标 |
-| `large` | 22 | 页面级图标、卡片主图标 |
+| 将数值统一等同于语义统一 | 普通按钮充当菜单项，列选择弹层宽度用于搜索选项 | 消费者使用明确角色和对应尺寸/交互；用错角色的调用清零 |
+| 复用外壳时忽略内容职责 | 告警套ProfileTaskWindow，重复标题拼接，继承编辑器旧resize | 内容独立于外壳；每个任务声明窗口规格，宿主不读取旧窗口几何作为设计 |
+| 新样式叠在旧机制上 | ActionRow自绘焦点/首末圆角，QSS又处理通用按钮状态 | 旧属性、选择器、绘制分支随组件迁移删除；每种外观只有一个所有者 |
+| 只改报错文案，没有修正状态分类 | 清理暂缓被投影到全局持久告警，又在更新区重复 | 维护/运行/更新状态分开投影，主要反馈只有一个位置 |
+| 测试主要证明存在和可操作 | token/可见性/路由通过仍出现拥挤、过大和状态误读 | 行为测试加最终程序截图审视；通过范围与截图场景一一对应 |
+| 规范漂移和完成判定过宽 | 旧文档与实现的导航/标题/字重冲突；多轮完成记录不能覆盖新截图问题 | 事实只在所属文档维护；实现、行为、截图效果分别结算，不能由其中一项代替其它项 |
 
-规则：图标只用四档；`QLabel` 显示图标时必须 `setFixedSize(token,token)`；不得把 24 位图压成 13×18 这类非等比尺寸。
+实施前列清每个角色的消费者和待退役机制；实施后用同一清单检查删除结果及截图，发现同类缺陷即回到共享组件，不再给对应页面增加覆盖规则。任何“完成”表述必须包含实际截图审视范围和剩余缺口。
 
----
 
-## 2. 容器层级（四层，不可越级）
+### 11. 定义完整性审视：VI、产品交互与组件合同
 
-```
-L0 Shell(MainWindow)
- ├─ L1 Sidebar               固定宽 token；导航列表
- ├─ L1 Content
- │   ├─ L1 Topbar            高 topbarHeight
- │   ├─ L1 Pages(QStackedWidget) → L2 Page
- │   │   └─ L3 Section/Group  面板/分组，可多个
- │   │       └─ L4 Toolbar（工具带）/ Row（设置行、表单行）
- │   │           └─ L5 Item    行内控件或卡片单元格
- │   └─ L1 StatusBar
- └─ L2 浮层：Dialog / Popup / Menu（独立窗口）；Drawer 为覆盖层；ToolWindow 为注册的顶层窗口
-```
+VI并非完全没有覆盖控件：第11节已有圆角/笔画/焦点，14.13已有内容面与状态色语义，后续修订已有按钮/导航比例及D02字重。但这些规定仍不足以成为完整可执行组件系统；同时同一文档累积多版替代条款，读取旧段落容易得到相反结论。
 
-**层级说明**：L0–L5 共 6 层，其中 Shell 与浮层不参与页面内边距分配；原则 11 的"工具带"在本规范中落到 **L4 Toolbar**，
-与 Row 同层但职责不同（Toolbar 放动作，Row 放字段/文本）。
-
-**归属规则**
-
-| 层 | 谁拥有边距 | 谁拥有滚动 | 允许的子元素 |
-|---|---|---|---|
-| Shell | 无（0） | 无 | 侧栏、内容区 |
-| Sidebar | `sidebarInset` | 自身列表可滚动 | 导航项 |
-| Topbar | `topbarHorizontalInset` | 无 | 标题、动作 |
-| StatusBar | `spacing(0)` + 行内 `Space2` | 无 | 状态段、按钮 |
-| Page | 页面内距 `Space4/ContentTop` | **每页每语义区一个 QScrollArea** | Section 或直接 Row |
-| Section | `panelInset` | 无（由页面滚动） | Toolbar、Row、Item |
-| Toolbar | `Space2` | 无 | 动作按钮/图标 |
-| Row | 无外边距，行内 `Space2` | 无 | 控件/图标/标签 |
-| Item | `Space3` 或委托绘制 | 无 | 文本/图标/子控件 |
-| Dialog | 12/16 | 内容区一个滚动 | 表单/列表 |
-| Popup/Menu | 8 | 列表可滚动 | 选项 |
-| Drawer（覆盖层） | `contentInset` | 内部一个滚动 | 分组行 |
-| ToolWindow | 12/16 | 内容区一个滚动 | 与 Page 同构 |
-
-> **例外（已登记）**：`pages_` 当前承载 `contentInset` 边距且下边距为 `contentTop`；设置页同时有 `settingsScroll` 与
-> `settingsDirectoryScroll` 两级滚动（目录栏 + 内容区，属"每语义区一个滚动"的合法形态）。两处将在 S3 迁移时收口或登记为长期例外。
-
-**禁止**：Section 内部再套垂直滚动；Page 之外再包滚动；Row 里放 Section。
-
----
-
-## 3. 布局类型选择（决策表）
-
-| 场景 | 必须使用 | 禁止 |
+| 缺口类型 | 已核对事实 | 修复归属 |
 |---|---|---|
-| 纵向堆叠区段/行 | `QVBoxLayout` | 用 `addSpacing(大值)` 硬撑间距 |
-| 单行多个控件 | `QHBoxLayout` + 弹簧放中间 | 用固定宽度占位控件 |
-| 二维卡片/网格 | `QGridLayout` | 手工 `resize/move` 计算坐标 |
-| 表单标签+控件 | `QFormLayout`（`labelAlignment=AlignLeft`、`fieldGrowthPolicy=AllNonFixedFieldsGrow`、`rowWrapPolicy=DontWrapRows`）；用于对话框与内嵌编辑器（现状 19 处：14 个对话框 + 5 处内嵌表单） | 用 QHBox 模拟表单 |
-| 互斥视图/页签内容 | `QStackedWidget` | 用 show/hide 切换多页 |
-| 可拖拽分割 | `QSplitter`（仅对话框内的可调分割；现状 1 处 `RuleOverlayDialog`） | 自绘拖拽；页面级布局用 QSplitter |
-| 滚动区域 | `QScrollArea`（`widgetResizable=true`、`ScrollPerPixel`、无嵌套垂直滚动） | 默认按项滚动、嵌套滚动 |
-| 多页签 | `QTabWidget` | 自绘 tab 按钮条 |
-
-**布局通用规则**
-
-1. 布局对象必须设置 `setContentsMargins(...)`：页面/Section 用角色 token，Row 一律 `0,0,0,0`；
-2. `setSpacing` 只用 `Space2/Space3`，禁止 0 间距替代视觉分组（分组用 Section）；
-3. 拉伸只允许一个方向且必须有明确"谁吃掉剩余空间"（`addStretch` 或 stretch 因子）；
-4. 不得用 `setFixedWidth` 撑布局；宽度由内容或 token 决定。
-
-**现状（`scripts/measure_ui_spec.py`）**：QVBox 137 / QHBox 105 / QGrid 1 / QForm 19 / QStacked 8 / QSplitter 1 / QScrollArea 13 / QTabWidget 6。
-QGrid 仅 1 处（`WebsiteTestsPage` 卡片网格，正是二维网格的正确用法）；QForm 19 处集中在对话框与内嵌编辑器，符合预期；QSplitter 1 处在对话框内，符合"页面不用可调分割"的约束。需要重点治理的是 Row 内间距被当作自由数值。
-
----
-
-## 4. 边距矩阵（唯一答案）
-
-| 容器 | 上 | 右 | 下 | 左 | 间距 |
-|---|---|---|---|---|---|
-| Page（普通） | `contentTop`(12) | `contentInset`(14→目标16) | 0 | `contentInset`(14→目标16) | `Space2`(8) |
-| Page（带滚动） | 同上，作用在滚动内容上 | 同上 | 同上 | 同上 | 8 |
-| Section/panel | `panelInset`(12) | 12 | 12 | 12 | `Space2`(8)（行间与组间统一） |
-| Row（设置行/工具行） | 0 | 0 | 0 | 0 | `Space2`(8) |
-| 卡片 | `Space3`(12) | 12 | 12 | 12 | 8 |
-| 对话框 | 12 | 16 | 12 | 16 | `Space2`(8) |
-| 弹窗/菜单 | 8 | 8 | 8 | 8 | `Space2`(8) |
-| 列表项（委托） | 0 | 12 | 0 | 12 | — |
-| 侧栏 | `sidebarInset`(10→目标12) | 8 | 8 | 8 | `sidebarGap`(2) |
-
----
-
-## 5. 控件规范（按类型）
-
-> 所有控件：必须有 `objectName`（可定位）、`accessibleName`（图标型必须）、键盘可达（`StrongFocus` 或随 Tab 链）、禁用态使用 `disabled` 色。
-
-### 5.1 按钮
-
-| 类型 | 字体 | 高度 | 水平内距 | 圆角 | 边框 | 图标 | 状态 |
-|---|---|---|---|---|---|---|---|
-| 主操作 `primary` | body | 32 | 12 | control | 无（填充 `primary`） | 无/16 | hover=primary→亮度↑、pressed=`primaryPressed`、focus=`focus` 环、disabled=文字 `disabled` + 底 `control` |
-| 次操作 | body | 32 | 12 | control | 1px `track` | 16 | hover=`hover`、pressed=`pressed`、disabled 同主操作 |
-| 安静图标按钮（工具栏） | — | 32 | 0 | control | 无 | 18 | hover=`hover`、pressed=`pressed`、focus 环 |
-| 窗口控制钮 | body | 32×32 | 0 | small | 无 | 无（字符） | hover=`hover`、pressed=`pressed`；**必须有 accessibleName** |
-| 行内文字按钮/链接 | body | 32 | 8 | control | 无 | 无 | hover=文字 `brand`、focus 环 |
-
-### 5.2 输入类
-
-| 类型 | 字体 | 高度 | 内距 | 圆角 | 边框 | 状态 |
-|---|---|---|---|---|---|---|
-| 单行输入 `QLineEdit` | body | `controlHeight`(30) | 3,8 | control | 1px `track` | hover=边框 `border`、focus=边框 `focus`、disabled=底 `control`+文字 `disabled`、error=边框 `error` |
-| 搜索框 | body | 30 | 3,8 | control | 1px `track` | 同上 + 清空按钮 18 |
-| 下拉 `QComboBox` | body | 30 | 3,8 | control | 1px `track` | 同上；弹层最大可视 10 项 |
-| 数字 `QSpinBox` | body | 30 | 3,8 | control | 1px `track` | 同上 |
-| 多行 `QPlainTextEdit` | body/mono | `linesHeight(行数)` | `Space1`(4) | control | 1px `track` | 同上；行数必须来自内容语义（3/4/6/8 行） |
-
-### 5.3 选择类
-
-| 类型 | 尺寸 | 状态 | 规则 |
-|---|---|---|---|
-| 开关 `ProxySwitch` | 高 ≥32，轨 46×26 | on=`switchOn`、off=`track`、disabled=整体 `disabled` | 整行可点（`hitButton(rect)`）；禁用文字用 `disabled` |
-| 复选 `QCheckBox` | 指示器 18，整行高 ≥32 | 同上 | 文字与指示器间距 `Space1` |
-| 单选/标签页 | 高 30 | 选中=底 `selection`+字 `brand` | 不得自绘 |
-
-### 5.4 数据结构
-
-| 类型 | 行高 | 内距 | 规则 |
-|---|---|---|---|
-| 列表/表格行 | `tableRow`(28) 或 `nodeRowHeight`(36) | 水平 12 | 逐像素滚动、`setUniformItemSizes(true)`、固定行高 |
-| 卡片 `SummaryCard` | `nodeCardHeight`(52)+ | 12 | 图标 22、标题 body、副标题 caption |
-| 空态 `emptyState` | — | 16 | 居中，标题 `secondary`；**空态与无匹配必须文案不同** |
-
-### 5.5 文字与状态
-
-| 类型 | token | 规则 |
-|---|---|---|
-| 页面标题 | title | 每页唯一 |
-| 区段标题 | section（600） | 每 Section 唯一 |
-| 正文/值 | body/dialog | 值右对齐时用 `dialog` |
-| 说明 | caption + `secondary` | 不换行时 `ElideRight` + tooltip |
-| 状态点/徽标 | small 尺寸 | 底色来自状态槽，不做大面积填充 |
-
----
-
-## 6. 状态矩阵（每个控件必须覆盖）
-
-> **两个矩阵，各有唯一 owner**：
-> - **控件交互态（本节，8 态）**：owner 为本规范，用于按钮/输入/列表项等"控件"；
-> - **容器语义态（10 态）**：owner 为 `docs/design/ui-state-matrix.md`，用于页面/Section 等"容器"（内核未启动、TUN 未装、候选过期、N/A 等）。
-> 二者不合并：一个描述"控件此刻可交互的样子"，一个描述"容器此刻表达的业务状态"。`check_ui_states.py` 只校验后者。
-
-| 状态 | 必须存在的控件 | 视觉来源 |
-|---|---|---|
-| 默认 | 全部 | 见 §5 |
-| 悬停 | 全部可交互 | `hover` |
-| 按下 | 全部可交互 | `pressed` |
-| 焦点（键盘） | 全部可交互 | `focus` 1–2px 环；自绘控件必须自己画 |
-| 禁用 | 全部可交互 | 文字/图标 `disabled`，底 `control`，不得沿用正文色 |
-| 选中 | 列表/表格/页签/开关 | `selection` + 文字 `brand`（列表）/`onPrimary`（主操作） |
-| 错误 | 输入、表单行、状态条 | `error` 描边或文字 |
-| 加载/进行中 | 列表、按钮、页面 | 文字或 `SkeletonBlock`；不得空白 |
-
-**自绘控件额外要求**：`paintEvent` 必须处理 `isEnabled()` 分支；`focusInEvent/focusOutEvent` 必须更新 `keyboardFocus_` 并 `update()`。
-
----
-
-## 7. 配色使用规则（摘要）
-
-1. 背景只用 `window/surface/sidebar/control` 四者，且同一层级只用一种；
-2. 文字只用 `ink/secondary/disabled/brand/onPrimary/状态色`；
-3. 边框：结构 `border`、交互 `track`、装饰 `separator` —— 三者不可互换；
-4. 强调色 `primary` 每视图主操作 ≤1；
-5. 状态色只用于文字/图标/小徽标；大面积绿底必须用专门的 `*Fill` 槽（已有 `ProfileActiveFill`/`scheduleFill` 先例）。
-
----
-
-## 8. 现状偏差与迁移表
-
-`scripts/measure_ui_spec.py` 在 166 个 `src/ui` 源文件上的结果（**S3 迁移后，2026-11-26**）：
-
-| 指标 | 现状 | 规范目标 |
-|---|---|---|
-| 边距/间距调用 | 262 次，其中纯零重置 113 | 纯零只允许 Row/委托 |
-| **非网格字面量** | **0**（审计起点 174；全部改为 token） | 0（门禁 C1 咬新增） |
-| `setFixed*` | 70 次，**70 次全部用 token 或表达式**，字面量 0 | 0 |
-| QSS | `font-size` 29/29 token；`padding/margin` 中 **9 条仍为字面声明但落在 4 网格上**（如 `padding:8px`、`margin:8px`、`padding-left:4px`），门禁放行；C1Q 违例 0；px 总数 **74**，其余为 1px 描边/边框与 2 处 `border-radius` 数字 | 描边与圆角允许；网格内字面量属可选优化 |
-| 直接设字体 | `setFont` 23、`setPointSizeF` 3、`setPixelSize` 1 | 只允许 `UiTheme` 内部设置；控件内禁止 |
-| QSS `px` 数值 | 116 处（font-size 已 29/29 token） | 间距/尺寸逐步 token 化 |
-| 布局类 | QVBox 137/QHBox 105/QGrid 1/QForm 19/QStacked 8/QSplitter 1/QScrollArea 13/QTab 6 | 保持；新增页面按 §3 选择 |
-
-### 迁移状态（S3 已完成 4 个文件）
-
-| 文件 | commit | 迁移处 | 基线变化（键/出现） |
-|---|---|---|---|
-| `MainWindowSettings.cpp` | `d1e7562` | 6 | 125/155 → 120/149 |
-| `MainWindowHome.cpp` | `fbbd5f7` | 6+1 | 120/149 → 117/143 |
-| `MainWindowData.cpp` | `0f6a756` | 9+1 | 117/143 → 110/134 |
-| `MainWindowProfiles.cpp` | `306019a` | 4 | 110/134 → 106/130 |
-| 按钮/尺寸/对话框/滚动四阶段（S2+S4） | `6ebbe0b`/`c58e90d`/`3baa812`/`9ce40a3` | 119 文件次 | 105/129 → 82/96 → 69/82 |
-
-> 注：门禁基线在 C3 词法修正（表达式不再当字面量）后按新口径重建为 62 键/75 处；
-> 随后第二轮债务清理（`078e50f` 具名 C3 值、`f63c1bd` C1 迁移、`a935ed2` QSS token 化、`3a628ce` 死 token 清理、
-> `378fa31` 行内密度刻度、`bef14e0` 徽标字体、`4de90d7` hairline token 化）把基线清空：
-> **0 键/0 处**，且门禁进一步收紧（移除 1/2 白名单、C3 禁止任何字面量）。
-
-跳过 1 类（`0,2,0,2` 共 3 处，home 页）：32px 命中区装进 36px 行高的 2px 光学补偿，改 4 会破坏行高与卡片密度不变量，登记为长期例外。
-
-### 复核后的修正（2026-11-26）
-
-独立复核判定迁移"可接受"，并给出 4 处语义建议，采纳 3 处：
-
-| 位置 | 原迁移 | 修正 | 理由 |
-|---|---|---|---|
-| `MainWindowSettings.cpp` 目录底距 | 0,0,0,8 | **0,0,0,0** | Page 角色底距为 0，8 既非 Page 也非 Panel |
-| `MainWindowData.cpp` / `MainWindowProxy.cpp` 空态内距 | 12,12,12,0 与 14,12,14,0 并存 | **16,16,16,0（Spacing4）** | §5.4 规定空态内距 16，并消除两处同型代码口径不一致 |
-| `MainWindowData.cpp` 行内补偿 | 4,0,4,0 | **2,0,2,0** | 与 home 的 2px 光学补偿一致，避免 18px 图标行被撑高 |
-| `MainWindowData.cpp` 规则编辑页内距 | 8,8,8,8 | **保持 8**（不采纳"改 12"） | 外层 `rulesEditorSurface` 已给 12，再叠加 12 会使编辑区明显内缩；8 已在网格上，登记为既有密度 |
-
-### 迁移映射（非网格 → 规范值）
-
-| 现值 | 出现 | 归入 |
-|---|---|---|
-| 10 | 54 | `Space2`(8) 或 `Space3`(12)，按"行内 vs 面板"判定 |
-| 14 | 35 | `Space3`(12) 或 `Space4`(16)；页面内距统一 16 |
-| 6 | 22 | `Space1`(4) 或 `Space2`(8) |
-| 5 / 7 / 9 / 13 | 20 | 最近的 4 的倍数 |
-| 18 / 20 | 8 | `Space4`(16) 或 `Space5`(24) |
-| 2 / 1 | 29 | 仅描边/hairline 例外，其余改 4 |
-| 28 | 1 | `Space5`(24) 或 `Space6`(32) |
-
----
-
-## 9. 落地路径（每步可独立验证）
-
-| 阶段 | 内容 | 验证 |
-|---|---|---|
-| **S1 令牌补全** | 新增 `Space1..Space6` 具名 token；`UiTheme` 暴露 `Spacing::*`；QSS 增加对应 `@Space*` | `check_ui_tokens.py` 通过；新增 token 有引用 |
-| **S2 控件封装统一** | 把 `button()`/`settingRow()`/`panel()` 等 88/29/11 处调用收口到 §5 规格；主/次/安静按钮三档 | 组件级用例断言高度/字号/圆角 |
-| **S3 布局与边距迁移** | 按 §4 矩阵改页面/Section/Row 边距；174 处非网格值按 §8 映射 | `measure_ui_spec.py` 非网格值下降；截图对比 |
-| **S4 门禁** | `scripts/check_ui_component_spec.py`（已落地，注册为 `ui_component_spec`/`_self_test`）：C1 间距网格、C2 控件内禁设字体、C3 固定尺寸须 token；基线 `tests/ui_component_spec_baseline.txt` 棘轮 | 注入 `setContentsMargins(7,3,7,3)` → exit=1；基线收缩提示 |
-
-## 10. 门禁设计（S4 判据草案）
-
-1. **间距**：`setContentsMargins/setSpacing` 的整数字面量 ∈ {0,4,8,12,16,24,32}，或来自 token；违例进基线 `tests/ui_spacing_baseline.txt`（只减不增）。
-2. **字体**：`src/ui` 内除 `UiTheme.cpp` 外禁止 `setPointSizeF/setPixelSize`；`setFont` 仅允许继承/加粗。
-3. **尺寸**：`setFixedSize/FixedHeight` 的数字必须来自 token 或白名单（分隔线 1、图标档位）。
-4. **布局**：`new Q*Layout` 的类型必须在 §3 白名单内；`QScrollArea` 必须有 `ScrollPerPixel`。
-5. **状态**：自绘控件（含 `paintEvent`）必须有 `isEnabled()` 分支与 `focus` 处理，由现有 `check_ui_states.py` 扩展。
-
-## 10bis. DPI 约定（2026-11-26 落地）
-
-- **图标缓存**：`UiIcons::icon()` 的 DPR 档位按当前屏幕集合每次重算，缓存 key 含有效 DPR；
-  `UiIcons::invalidate()` 后由 `UiDpi::DpiWatcher` 触发 `UiTheme::refreshAppearanceBindings()`。
-  持久 `QIcon` 副本（`setIcon/addAction`）不会自动更新，必须在 `changed` 回调里重设；
-`QLabel::setPixmap` 存的是 QIcon，`paintEvent` 按**控件** DPR 取图（`QLabel::pixmap()` 访问器用 app DPR）。
-- **刷新顺序**：先 `invalidate()` 再发 `changed`；顺序反了消费者会拿回旧图。
-- **测试接缝**：`UiIcons::Testing::{setDprOverride,setScreenScalesOverride,clear}` 仅测试用。
-- **已接受限制**：
-  - DEF-3：QSS `1px` 在 125% 下相邻线为 1.00/1.25 设备像素交替（150%/200% 均匀 1.5/2.0）。纯装饰，不修；
-  - DEF-7：125% 下 14/16/18/22 DIP 图标重采样 0.5px，属 DPI 固有，不修。
-
-## 11. 决策记录与未决问题
-
-**已决策（2026-11-26）**
-
-1. `contentInset` 由 14 改为 **16**，`sidebarInset` 由 10 改为 **12**，落入 4 网格；接受 1–2px 的页面留白变化。
-2. 圆角由六档合并为 **四档**（4/8/12/16），`Radius` 结构体同步为四字段；`@RadiusRow`→`control`、`@RadiusGroup`→`menu` 作为别名。
-3. 布局使用复核结论：
-   - `QGridLayout` 唯一使用点 `WebsiteTestsPage` 是**二维卡片网格的正确用法**，无需改动；
-   - `QSplitter` 唯一使用点 `RuleOverlayDialog` 是**对话框内可调分割**，符合"页面不使用可调分割"的约束；
-   - 结论：两处均为"确实需要且用对"，不是布局选错。
-
-**仍未决**
-
-4. 174 处非网格值的迁移会带来像素级视觉变化，需人工目检（本会话无可视化能力）；迁移按 S3 分批进行。
-
-
-## 运行页行规则（2026-11-27）
-
-- 运行页的“本地代理 / WireGuard 分流隧道”行只放：图标 + 单个标题 + 动作/开关，行高固定 `max(rowHeight, MinimumTarget+4)`。
-- 状态（运行中/启动中/失败/端口等）**不在行内**显示，改为本地代理行下方的独立状态行（`localProxyStatus`，单行省略）；行高在开关/启动过程中不变。
-- 隧道工作区的运行页有自己的状态展示（`workspaceTunnelStatus`），不在代理工作区重复。
-- 弹出菜单项行高统一为 `UiTheme::MenuRowHeight`（28），不随图标、勾选态或字体漂移；分隔线仍为细线。
-- 组合框下拉行由 `ComboItemDelegate` 控制（约 26–31），与菜单行不共用 token，属预期差异。
-
-### 统一表面后续决定（ADR0068）
-
-全页容器采用 Panel/Card/Inset 三类：Panel 以 Surface 背景和 Separator 边线承载内容；Card 以 Surface 与 Border 承载可打开/选择对象；Inset 以 Control 承载内部编辑区。值由 UiTheme/设计 token 统一提供，选中、焦点和错误不共用装饰色。浅色画布为冷中性、内容面为白色；暗色以不同明度区分。圆角为 4/6/10/12 DIP。后续决定替代本文件历史测量表中的旧色值、圆角与字体示例，实际自动审计见验证报告。
-
-
-### 导航与低亮度配色后续决定
-
-基准第 16 节拥有当前导航外壳与普通主题修订：NavigationItem 是总览、任务和设置的唯一条目画法，NavigationButton 只把 QToolButton 状态转给它；上下文页签与页面选中层级分离，重复工作区标题不占布局。按用户最新裁决普通主题参考 iOS：浅灰画布、白色内容面、鲜明蓝色主行动与绿色启用态，导航和内容入口共用彩色圆角图标块；高对比模式不变。本决定替代上方“内容面为白色”及旧导航徽章描述；色值只在 ShadowrocketStyle token 维护。原生折叠/键盘和对比度检查见验证报告。
-
-导航/总览摘要/设置目录入口的彩色图标块由 UiIcons::tile 唯一拥有，沿用屏幕 DPR 分桶与主题刷新；列表对象（节点、网站、配置）保留自身标识，不用装饰图标替换对象身份。导航条目卡片由 NavigationItem 统一绘制背景、边线与选择标记，不复制到各页。
-
-基准第 17 节随后按用户反馈减轻导航：普通条目无外框/底色，选中使用圆角底色，键盘才显示焦点环；彩色图标、内容页卡片与配色保留。区域切换用独立胶囊，条目仍由 NavigationItem 唯一绘制。该决定替代导航普通态逐项白卡和细竖线要求。
-
-
-后续用户反馈按[基准第 18 节](dual-link-ui-ux-baseline.md)修正普通主题为中性表面与中性选中面；共享 ProfileCardList 拥有显示/尺寸变化后的自适应布局，宿主不得成为正确列宽的前提。
-
-
-[基准第 19 节](dual-link-ui-ux-baseline.md)约束首帧：ActionRow 的全部文本/图标在创建时归属行容器，不能让 setVisible 在装配前生成临时顶层窗口。GuiHost 的首次显示验收包含构造期顶层 Show 和恢复尺寸，不只比较稳定后的截图。
-
-
-[全页视觉重设计基准第 20 节](dual-link-ui-ux-baseline.md)取代普通主题此前配色与圆角取值：瓷白/薄荷、4/8/12/16 DIP 圆角、24/20 DIP 页面内距、16 DIP 区块间距；正文/注释不变，页标题 18pt、指标 20pt。高对比及状态可辨性门槛保持，所有取值由 design token 提供。
-
-
-[基准第 21 节](dual-link-ui-ux-baseline.md)替代第 20 节绿色方向：普通主题采用白色正文、中性灰侧栏/选择/分组面；分类标题拥有 design token 的独立可读色，按路由声明 headingTone，由共享顶栏与 QSS 渲染，分类图标使用圆形彩色标记。高对比标题回正文色。保留既有圆角/字阶/密度与恢复首帧契约。
-
-
-当前页面色面与逐页布局以 [Banapig VI 第9节](banapig-vi.md)为准：独立摘要/任务使用 Surface 白内容面，设置成组行使用 Control 轻灰 inset；所有页面、详情、弹层共享同一 token 与控件 renderer，禁止逐页复制皮肤。
+| 定义缺失 | 没有覆盖全部独立窗口的任务规格/尺寸算法；缺少完整组件变体、组合状态、内容增长与布局配方的统一合同 | 本文DS3负责，不把所有工程合同塞回Logo/VI章节 |
+| 定义冲突/难检索 | VI先后出现常规按钮36与代码32、配置卡104与后续88、当前卡无彩框与后续2品牌边；旧控件规范强调600而VI D02明确Windows700 | 保留历史修订，提供现行规则索引与明确替代范围；值/消费者/证据对照，不能只追加最新段落 |
+| 定义已有但未落实 | VI已禁止checked整框蓝描边、要求标题/正文不截断、背景语义统一，现有截图仍出现混淆或遮挡 | 组件实现及调用点迁移、删除冲突renderer；不是再改VI颜色 |
+| 状态/产品语义未闭合 | VI只能规定warning如何显示，不能决定版本维护暂缓是否值得全局告警 | 业务投影/反馈合同明确影响范围、寿命、恢复动作与唯一呈现者 |
+| 效果证据不足 | 文字规范和token通过无法证明弹窗/菜单/配置编辑的最终比例与全部状态可辨 | 最终候选程序截图矩阵逐张审视，行为测试配套 |
+
+完整性清单按“组件族×变体×交互状态×容器/内容约束×主题/文字/DPI×实际截图”列出每个格子的定义/实现/验证状态；无定义明确标缺口，不允许采用实现默认值后宣称设计完成。共享语义只在所属合同定义一次，索引负责连到实现与验证。DS0须完成这份清单和现行值对照，DS1才进入样本。

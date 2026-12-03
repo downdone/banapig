@@ -1,5 +1,7 @@
 # 本次交付复核方案
 
+> 状态：reference；背景/专项材料，不单独新增当前约束。当前任务与主题归属见[文档入口](../README.md)。
+
 对象：`feature/showroom-overhaul` 分支上 U0–U10 整改的最终结果。
 依据：`docs/engineering/delivery-principles.md`（VP1–VP10）。
 

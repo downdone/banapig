@@ -1,5 +1,7 @@
 # U40 深层页面与末级控件设计
 
+> 状态：reference；背景/专项材料，不单独新增当前约束。当前任务与主题归属见[文档入口](../README.md)。
+
 五个一级入口及其字号、配色与间距沿用[视觉规范](u40-visual-interaction-design.md)。本设计规定深入对象后如何展示版本、原因、草稿、结果和返回路径，补足 144 条[末级任务](u40-leaf-design.md)的组件归属。下面的样板场景使用合成数据，实际指令和前置条件以 Controller 及[功能契约](../development/feature-contracts.md)为准。
 
 七场景样板用于验证操作状态。实施以原生对象工作区、列表密度和操作槽为基线，具体处置见[当前 Widgets 实现复审](u40-visual-interaction-design.md#当前-widgets-实现复审)。

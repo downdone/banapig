@@ -68,7 +68,7 @@ python -m unittest discover -s tests -p test_release_tools.py
 
 ## WireGuard SDK 验证
 
-Windows 构建需要 Go 1.23.1 或更新版本。Go 模块依赖版本和校验和位于 `src/core/wireguard/go.mod` 与 `go.sum`。CMake 构建 x64 helper 并将其哈希编入服务。便携打包以固定摘要和签名复核官方 Wintun 0.14.1，再连同 helper 和许可文件一起装入。Windows x64 验证结果见[验证报告](../verification-report.md#双内核架构与首轮-sdk-验证)。
+Windows 构建需要 Go 1.23.1 或更新版本。Go 模块依赖版本和校验和位于 `src/core/wireguard/go.mod` 与 `go.sum`。CMake 构建 x64 helper 并将其哈希编入服务。便携打包以固定摘要和签名复核官方 Wintun 0.14.1，再连同 helper 和许可文件一起装入。Windows x64 验证结果见[验证报告](../archive/verification-history.md#双内核架构与首轮-sdk-验证)。
 
 ```powershell
 ./scripts/test.ps1 -WireGuardSdk

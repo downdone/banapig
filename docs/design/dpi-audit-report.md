@@ -1,5 +1,7 @@
 # Banapig DPI 行为审计报告（字体 / 缩放 / 组件 DPI）
 
+> 状态：reference；背景/专项材料，不单独新增当前约束。当前任务与主题归属见[文档入口](../README.md)。
+
 | 项 | 值 |
 | --- | --- |
 | 仓库 / 分支 | `$BANAPIG_ROOT`，`feature/showroom-overhaul` |

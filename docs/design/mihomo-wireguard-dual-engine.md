@@ -1,5 +1,7 @@
 # Mihomo 与 WireGuard 双内核设计
 
+> 状态：reference；背景/专项材料，不单独新增当前约束。当前任务与主题归属见[文档入口](../README.md)。
+
 基线是 Banapig 1.23.0 的 Windows 实现与用户提供的 `wireguard-go-0.0.20250522`。Windows 接管权限由 [ADR 0036](../adr/0036-windows-tun-service.md) 和 [ADR 0059](../adr/0059-wireguard-windows-service-scope.md) 定义。配置导入、设备 SDK、服务接管和界面已进入实现与验收。全隧道、断线保护和含 WireGuard 的密码备份仍按后续设计管理。
 
 ## 1. 功能定义
@@ -199,4 +201,4 @@ Windows 客户端走已认证的本机服务管道，WireGuard 请求头以 v2 �
 | 错误、退出及并发 | 每个切换阶段注入驱动缺失、路由冲突、服务断开、取消、索引写失败或迟到回调。收集旧会话、候选、端口和路由前后快照，要求只有一份系统租约，外部改动保留，清理失败保持恢复记录。 |
 | 备份、升级与打包 | 比对密钥包含与省略两种归档，验证旧备份可导入、降级只读、恢复时无启动意图。由包内进程验证 Go helper 与签名依赖的来源、哈希、安装/移除和协议兼容。 |
 
-全隧道、断线保护、内网 DNS 后缀策略和含 WireGuard 密钥的密码备份仍待后续设计。用户态真实 Peer 通信和现有 Mihomo 兼容性已有测试结果，Windows 真实网络写入与三路出口留待隔离 VM 验收。 [实际验证结果](../verification-report.md#windows-双链路接入与便携预览)
+全隧道、断线保护、内网 DNS 后缀策略和含 WireGuard 密钥的密码备份仍待后续设计。用户态真实 Peer 通信和现有 Mihomo 兼容性已有测试结果，Windows 真实网络写入与三路出口留待隔离 VM 验收。 [实际验证结果](../archive/verification-history.md#windows-双链路接入与便携预览)
