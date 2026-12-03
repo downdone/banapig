@@ -114,7 +114,9 @@ foreach($folder in @('Desktop','Programs')){
  if((Get-Content (Join-Path $shortcutRoot "$folder/keep.txt") -Raw) -ne 'unrelated shortcut file'){throw 'Uninstall changed unrelated shortcut files'}
 }
 if((Get-Content "$privateData/state.dat" -Raw) -ne 'private-data-fixture'){throw 'Default uninstall removed application state'}
-# Reinstall and verify that pending recovery blocks all data removal before explicit retry.
+# Use a fresh root: the previous uninstall intentionally retained an unknown user file.
+$install=Join-Path $testRoot '数据清理 安装目录'
+# Verify that pending recovery blocks all data removal before explicit retry.
 if((RunExe $setup @('/S',('/D='+$install))) -ne 0){throw 'Data cleanup fixture reinstall failed'}
 New-Item -ItemType Directory -Force "$privateData/recovery","$privateData/backups" | Out-Null
 [IO.File]::WriteAllText("$privateData/recovery/proxy-journal.dat",'pending-recovery-fixture')
