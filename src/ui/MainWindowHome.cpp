@@ -88,12 +88,7 @@ QWidget* MainWindow::homePage() {
         const auto& state = controller_->state();
         // 这个开关是代理总开关：打开时若内核未运行，setProxyEnabled 内部会先启动内核（ADR 0048）。
         if (enabled && state.activeProfile.isEmpty()) { proxyEnabled_->setChecked(false); openProfileSetup(); return; }
-        bool allow = false;
-        if (enabled && state.proxy == ProxyState::External) {
-            allow = QMessageBox::question(this, "接管系统代理", "系统已有代理或 PAC。允许暂时接管，并在退出时恢复？") == QMessageBox::Yes;
-            if (!allow) { updateState(); return; }
-        }
-        controller_->setProxyEnabled(enabled, allow); updateState();
+        requestProxyEnabled(enabled);
     };
     connect(proxyEnabled_,&QCheckBox::clicked,this,toggleTakeover);
 
@@ -224,7 +219,7 @@ QWidget* MainWindow::homePage() {
     });
     connect(localAction,&QPushButton::clicked,localRow,[this] {
         if (controller_->state().activeProfile.isEmpty()) { openProfileSetup(); return; }
-        controller_->setProxyEnabled(controller_->state().proxy!=ProxyState::Owned && !controller_->state().tunObserved);
+        requestProxyEnabled(controller_->state().proxy!=ProxyState::Owned && !controller_->state().tunObserved);
     });
     const auto updateLinks=[this,tunnelAction,localStatusLabel,localAction,localToggle] {
         // 隧道状态取自投影：语义字段只有一处提取（AppControllerLinkState.cpp）。
@@ -279,9 +274,6 @@ QWidget* MainWindow::homePage() {
     startupProbeMark("home_tunnel_done");
     // 对象内结果（P4.1）：挂到「更多运行信息」抽屉之前的位置无法保证可见，改挂在控制区之后——
     // 「请先激活订阅」这类结论恰恰出现在控制区被隐藏的时候，所以它按原设计留在面板外。
-    homeControlHint_ = new ElidedLabel; homeControlHint_->setObjectName("homeControlHint");
-    homeControlHint_->setAccessibleName("代理开关与切换结果"); homeControlHint_->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
-    homeControlHint_->hide(); layout->addWidget(homeControlHint_);
 
     // 运行页下方承载策略组与节点视图（2026-11-30：节点信息回到运行页，不再有独立节点页）。
     homeNodeHost_=new QWidget;

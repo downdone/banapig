@@ -385,6 +385,7 @@ void MainWindow::openBackupTask(const QString& task) {
 }
 void MainWindow::openSettingsTask(const QString& task) {
     if (!settingsScroll_ || settingsApplying_) return;
+    navigate(Route{ViewIds::Settings});if(route_.view!=ViewIds::Settings)return;
     if (task=="backup") { openBackupTask("create"); return; }
     if(task=="tools") {
         if(auto* card=findChild<QWidget*>("settingsFilesSection"))if(auto* scroll=findChild<QScrollArea*>("settingsDirectoryScroll"))scroll->ensureWidgetVisible(card);

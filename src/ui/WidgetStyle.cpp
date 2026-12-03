@@ -29,6 +29,10 @@
 #include <QKeyEvent>
 #include <QDialog>
 #include <QDialogButtonBox>
+#include <QSpinBox>
+#include <QDoubleSpinBox>
+#include "FormField.h"
+#include <QTimer>
 
 namespace banapig {
 namespace {
@@ -38,6 +42,21 @@ public:
 protected:
     bool eventFilter(QObject* watched,QEvent* event) override {
         auto* widget=qobject_cast<QWidget*>(watched); if (!widget) return false;
+        if(event->type()==QEvent::Polish||event->type()==QEvent::Show||event->type()==QEvent::FontChange||event->type()==QEvent::StyleChange) {
+            const auto role=widget->property("_fieldWidthRole");
+            if(role.isValid()) {
+                if(event->type()==QEvent::FontChange||event->type()==QEvent::StyleChange) {
+                    if(!widget->property("_fieldSizingScheduled").toBool()) {
+                        widget->setProperty("_fieldSizingScheduled",true);
+                        QTimer::singleShot(0,widget,[widget]{widget->setProperty("_fieldSizingScheduled",false);applyFieldWidth(widget,static_cast<FieldWidth>(widget->property("_fieldWidthRole").toInt()));});
+                    }
+                } else applyFieldWidth(widget,static_cast<FieldWidth>(role.toInt()));
+            }
+            else if(qobject_cast<QSpinBox*>(widget)||qobject_cast<QDoubleSpinBox*>(widget)) {
+                bool tableEditor=false;for(auto* parent=widget->parentWidget();parent;parent=parent->parentWidget())if(qobject_cast<QAbstractItemView*>(parent)){tableEditor=true;break;}
+                if(!tableEditor)applyFieldWidth(widget,FieldWidth::Short);
+            }
+        }
         if (event->type()==QEvent::Show) if (auto* dialog=qobject_cast<QDialog*>(widget);dialog&&!dialog->inherits("QMessageBox")&&!dialog->inherits("QFileDialog")&&!dialog->inherits("QInputDialog")) {
             if(dialog->property("embeddedTask").toBool()) {
                 for(auto* box:dialog->findChildren<QDialogButtonBox*>(QString(),Qt::FindDirectChildrenOnly))

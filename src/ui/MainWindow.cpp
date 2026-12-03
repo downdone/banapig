@@ -434,11 +434,31 @@ MainWindow::MainWindow(AppController* controller, QWidget* parent) : QMainWindow
     connect(statusAlarmDetails_,&QToolButton::clicked,this,&MainWindow::showStatusAlarm);
     auto* resolveMenu=new QMenu(statusResolve_);
     statusResolve_->setMenu(resolveMenu);
-    resolveMenu->addAction("查看告警详情…",this,&MainWindow::showStatusAlarm);
-    resolveMenu->addAction("查看日志",this,[this] { navigate(Route{ViewIds::ProxyLogs,kNoCategory,HomeAnchor::Control,-1,WorkspaceArea::Proxy}); });
-    resolveMenu->addAction("订阅管理",this,[this] { navigate(Route{ViewIds::ProxyProfiles,kNoCategory,HomeAnchor::Control,-1,WorkspaceArea::Proxy}); });
-    resolveMenu->addAction("TUN 与服务…",this,[this] { showTool("tun",{},[this] { return new TunDialog(controller_,this); }); });
-    resolveMenu->addAction("刷新运行状态",controller_,&AppController::refresh);
+    connect(resolveMenu,&QMenu::aboutToShow,this,[this,resolveMenu] {
+        resolveMenu->clear();
+        const auto issue=currentAlarmPresentation();
+        if(!issue.visible())return;
+        resolveMenu->addAction("查看原因与处理建议",this,&MainWindow::showStatusAlarm);
+        const auto& observed=controller_->state();
+        if(!observed.readOnly&&!feedbackError_.isEmpty()&&!observed.lastError.isEmpty()&&observed.lastError!=feedbackError_&&!(observed.lastError==acknowledgedError_&&observed.generation==acknowledgedGeneration_))resolveMenu->addAction("查看运行状态问题",this,[this]{showStatusAlarm(true);});
+        switch(issue.target) {
+        case RecoveryTarget::Proxy:
+            if(feedbackCode_=="PROXY_CONSENT_REQUIRED")resolveMenu->addAction("接管系统代理…",this,[this]{requestProxyEnabled(true);});
+            else resolveMenu->addAction("返回代理运行页",this,[this]{navigate(workspaceRoute(WorkspaceArea::Proxy,WorkspacePage::Run));});break;
+        case RecoveryTarget::Updates:
+            resolveMenu->addAction("更新与版本",this,[this]{openSettingsTask("update");});return;
+        case RecoveryTarget::Profiles:
+            resolveMenu->addAction("打开配置页",this,[this,origin=feedbackOrigin_]{navigate(Route{origin.area==WorkspaceArea::Tunnel?ViewIds::TunnelProfiles:ViewIds::ProxyProfiles,kNoCategory,HomeAnchor::Control,-1,origin.area});});break;
+        case RecoveryTarget::Network:
+            resolveMenu->addAction("打开网络设置",this,[this]{openSettingsTask("network");});break;
+        case RecoveryTarget::Component:
+            resolveMenu->addAction("检查运行组件",this,[this]{openSettingsTask("engine");});break;
+        case RecoveryTarget::Data: return;
+        case RecoveryTarget::Runtime: break;
+        }
+        resolveMenu->addAction("查看相关日志",this,[this]{navigate(workspaceRoute(route_.area,WorkspacePage::Logs));});
+        resolveMenu->addAction("重新检查运行状态",controller_,&AppController::refresh);
+    });
     operationStatus_->addPermanentWidget(statusAlarm_);
     statusAlarm_->hide();
     connect(&refreshTimer_, &QTimer::timeout, this, [this] { if (!controller_->state().busy) controller_->refresh(); });
@@ -476,13 +496,15 @@ MainWindow::MainWindow(AppController* controller, QWidget* parent) : QMainWindow
     connect(&feedbackTimer_,&QTimer::timeout,this,[this] { recentFeedback_=false; noticeOperation_=OperationId::Unspecified; if (!settingsFeedback_.startsWith("应用失败")) settingsFeedback_.clear(); updateState(); });
     // 「最近操作」段只承载跨页结果；页面级结果由 routeOperationFeedback 落到所属页面。
     connect(controller_, &AppController::operationStarted, this, [this](const QString& text, OperationId id) {
+        operationOrigin_=route_;operationOriginId_=id;
         if (id != OperationId::Unspecified) { updateState(); return; }
         recentFeedback_=false; feedbackError_.clear(); noticeOperation_=OperationId::Unspecified; feedbackTimer_.stop();
         message_->setText(text); message_->setToolTip(text);
         refreshStatusSegments();
         findChild<QToolButton*>("statusDetails")->show();
     });
-    connect(controller_, &AppController::operationClassified, this, [this](ErrorCategory category, const QString&) {
+    connect(controller_, &AppController::operationClassified, this, [this](ErrorCategory category, const QString& code) {
+        classifiedCode_=code;
         switch (category) {
         case ErrorCategory::Rejected: statusCategoryHint_ = QStringLiteral("需要修正输入或配置"); break;
         case ErrorCategory::Retryable: statusCategoryHint_ = QStringLiteral("可重试"); break;
@@ -493,13 +515,7 @@ MainWindow::MainWindow(AppController* controller, QWidget* parent) : QMainWindow
         }
     });
     connect(controller_, &AppController::operationFinished, this, [this](bool ok, const QString& text, OperationId id) {
-        if (id != OperationId::Unspecified) { routeOperationFeedback(ok, text, id); statusCategoryHint_.clear(); return; }
-        message_->setText(statusNoticeText(ok, text));
-        message_->setToolTip(statusCategoryHint_.isEmpty() ? text : text + "\n" + statusCategoryHint_);
-        statusCategoryHint_.clear();
-        feedbackTimer_.stop(); recentFeedback_=ok; feedbackError_=ok?QString():text; noticeOperation_=id; if (ok) feedbackTimer_.start();
-        refreshStatusSegments();
-        updateActions();
+        routeOperationFeedback(ok,text,id);statusCategoryHint_.clear();
     });
     // 测速进度只落在状态栏：节点区不再有底部按钮条（H3），单独一行进度会随列表变化跳位。
     connect(controller_, &AppController::delayProgress, this, [this](int done, int total) { message_->setText(QString("测延迟 %1 / %2").arg(done).arg(total)); message_->setToolTip(message_->text()); updateActions(); });
@@ -559,7 +575,7 @@ void MainWindow::applyAppearance() {
     // QToolButton 保存 QIcon 值副本：DPR 变化后必须重设，否则一直画旧档位。
     if (auto* button=findChild<QToolButton*>("toolbarAdd")) button->setIcon(UiIcons::icon(G::Plus,UiTheme::Brand));
     if (locateAction_) locateAction_->setIcon(UiIcons::icon(G::Locate,UiTheme::Secondary));
-    for (const auto& entry:QList<QPair<QString,G>>{{"browseGroup",G::Layers},{"nodeToolsButton",G::More},{"nodeSortButton",G::Sliders},{"nodeSearchToggle",G::Search}}) if (auto* button=findChild<QToolButton*>(entry.first)) button->setIcon(UiIcons::icon(entry.second,UiTheme::Secondary));
+    for (const auto& entry:QList<QPair<QString,G>>{{"browseGroup",G::Layers},{"nodeToolsButton",G::More},{"nodeSortButton",G::Sliders}}) if (auto* button=findChild<QToolButton*>(entry.first)) button->setIcon(UiIcons::icon(entry.second,UiTheme::Secondary));
     for (const auto& pair:QList<QPair<QString,G>>{{"addSubscription",G::Plus},{"updateProfile",G::Refresh},{"clearLogViewButton",G::Clear},{"followLatestLogs",G::Refresh},{"saveCustomRules",G::Save}}) if (auto* control=findChild<QAbstractButton*>(pair.first)) control->setIcon(UiIcons::icon(pair.second,control->property("primary").toBool()?UiTheme::OnPrimary:UiTheme::Secondary));
     for (const auto& name:{"nodeSearch","logSearch","connectionsSearch","activeRulesSearch"}) if (auto* field=findChild<QLineEdit*>(name)) {
         if (!field->property("searchGlyph").toBool()) { field->addAction(UiIcons::icon(G::Search),QLineEdit::LeadingPosition)->setObjectName("searchGlyph"); field->setProperty("searchGlyph",true); }

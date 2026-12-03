@@ -45,8 +45,8 @@ QWidget* MainWindow::nodeSection() {
     auto* page = new QWidget; page->setObjectName("nodeSection"); auto* layout = new QVBoxLayout(page);
     layout->setContentsMargins(0, 0, 0, 0); layout->setSpacing(4);
     // 标题行（原型 01）：左「节点选择 + 计数」，右订阅选择 / 搜索 / 测速 / 更多。
-    auto* heading = new QWidget; heading->setObjectName("nodeHeading"); heading->setMinimumHeight(UiTheme::RowStandard); heading->setSizePolicy(QSizePolicy::Preferred,QSizePolicy::Fixed);
-    auto* headingLayout = new QHBoxLayout(heading); headingLayout->setContentsMargins(UiTheme::SpacingHairline, 0, UiTheme::SpacingHairline, 0); headingLayout->setSpacing(8);
+    auto* heading = new QWidget; heading->setObjectName("nodeHeading"); heading->setMinimumHeight(UiTheme::ControlHeight); heading->setSizePolicy(QSizePolicy::Preferred,QSizePolicy::Minimum);
+    auto* headingLayout = new WrapLayout(heading); headingLayout->setContentsMargins(UiTheme::SpacingHairline, 0, UiTheme::SpacingHairline, 0); headingLayout->setSpacing(UiTheme::Spacing2);
     nodeHeadingTitle_ = new QLabel("节点"); nodeHeadingTitle_->setObjectName("nodeHeadingTitle"); nodeHeadingTitle_->setSizePolicy(QSizePolicy::Preferred,QSizePolicy::Preferred);
     nodeCount_ = new QLabel; nodeCount_->setObjectName("nodeHeadingCount"); nodeCount_->setProperty("secondary", true);
     profilesCombo_ = new CompactComboBox; profilesCombo_->setObjectName("nodeProfile"); profilesCombo_->setSizeAdjustPolicy(QComboBox::AdjustToMinimumContentsLengthWithIcon); profilesCombo_->setMinimumContentsLength(4); profilesCombo_->setMaximumWidth(150); profilesCombo_->setToolTip("节点来源订阅；切换只改变浏览的订阅"); profilesCombo_->setParent(heading); profilesCombo_->hide();
@@ -58,9 +58,7 @@ QWidget* MainWindow::nodeSection() {
         popup->chosen=[this](const QString& group) { groupHistory_.clear(); selectGroup(group); };
         popup->openBelow(groupPicker);
     });
-    search_ = new QLineEdit; search_->setObjectName("nodeSearch"); search_->setPlaceholderText("搜索节点"); search_->setClearButtonEnabled(true); search_->setMinimumWidth(UiTheme::CompactButtonWidth); search_->setMaximumWidth(280); search_->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed); headingLayout->addWidget(search_); search_->hide();
-    auto* searchToggle=new QToolButton; searchToggle->setObjectName("nodeSearchToggle"); searchToggle->setProperty("prototypeIcon",true); searchToggle->setIcon(UiIcons::icon(UiIcons::Glyph::Search,UiTheme::Secondary)); searchToggle->setToolTip("搜索节点"); searchToggle->setCheckable(true);
-    connect(searchToggle,&QToolButton::toggled,search_,[this](bool shown) { search_->setVisible(shown); if (shown) search_->setFocus(); else search_->clear(); });
+    search_ = new QLineEdit; search_->setObjectName("nodeSearch"); search_->setPlaceholderText("搜索节点"); search_->setAccessibleName("搜索节点"); search_->setClearButtonEnabled(true); search_->setMinimumWidth(UiTheme::SettingFieldWidth); search_->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed); headingLayout->addWidget(search_);
     testSelectedAction_ = new QAction("测速所选", this);
     cancelTestAction_ = new QAction("取消测速", this); cancelTestAction_->setObjectName("cancelNodeTests");
     // P3-A：测速/取消必须有页内可见入口（原来只在「更多 › 测速操作」两层菜单里，取消不可发现）。
@@ -198,11 +196,9 @@ QWidget* MainWindow::nodeSection() {
       headingLayout->addWidget(nodeHeadingTitle_);
       headingLayout->addWidget(groupPicker);
       headingLayout->addWidget(nodeCount_);
-      headingLayout->addStretch(1);
-      for (auto* widget:QList<QWidget*>{search_,searchToggle,locate,testButton,update,tools}) headingLayout->addWidget(widget);
+      for (auto* widget:QList<QWidget*>{search_,locate,testButton,update,tools}) headingLayout->addWidget(widget);
       for (auto* cell:cells) delete cell;
     }
-    searchToggle->setText("搜索");
     locate->setText("定位");
     testButton->setText("测速");
     tools->setText("更多");
@@ -213,12 +209,8 @@ QWidget* MainWindow::nodeSection() {
     }
     // P3-A 窄窗宽度预算：搜索/定位是纯工具按钮，保持图标形态（图标 + tooltip + 可访问名），
     // 否则 840 窗口 + 120% 文字比例下节点标题行会超出首页可用宽度而产生横向滚动。
-    for (auto* control:QList<QToolButton*>{searchToggle,locate}) { control->setToolButtonStyle(Qt::ToolButtonIconOnly); control->setFixedHeight(UiTheme::MinimumTarget); }
-    searchToggle->setAccessibleName("搜索节点");
+    for (auto* control:QList<QToolButton*>{locate}) { control->setToolButtonStyle(Qt::ToolButtonIconOnly); control->setFixedHeight(UiTheme::MinimumTarget); }
     locate->setAccessibleName("定位当前成员"); locate->setToolTip("定位当前成员");
-    headingLayout->removeWidget(search_);
-    search_->setMaximumWidth(QWIDGETSIZE_MAX);
-    layout->insertWidget(1,search_);
     tools->setMenu(more);
     nodeGroupHint_ = new QLabel; nodeGroupHint_->setObjectName("nodeGroupHint"); nodeGroupHint_->setProperty("secondary", true); nodeGroupHint_->setSizePolicy(QSizePolicy::Preferred,QSizePolicy::Maximum); nodeGroupHint_->setTextFormat(Qt::PlainText);
     layout->addWidget(nodeGroupHint_);
@@ -263,7 +255,7 @@ QWidget* MainWindow::nodeSection() {
     auto* escape = new QShortcut(QKeySequence(Qt::Key_Escape), page); escape->setContext(Qt::WidgetWithChildrenShortcut);
     connect(escape, &QShortcut::activated, this, [this] { if (auto* popup = QApplication::activePopupWidget()) { popup->close(); return; } nodeList_->selectionModel()->clear(); updateActions(); });
     auto* searchShortcut = new QShortcut(QKeySequence::Find, page); searchShortcut->setContext(Qt::WidgetWithChildrenShortcut);
-    connect(searchShortcut, &QShortcut::activated, search_, [this] { search_->show(); if (auto* button=findChild<QToolButton*>("nodeSearchToggle")) button->setChecked(true); search_->setFocus(Qt::ShortcutFocusReason); search_->selectAll(); });
+    connect(searchShortcut, &QShortcut::activated, search_, [this] { search_->setFocus(Qt::ShortcutFocusReason); search_->selectAll(); });
     return page;
 }
 

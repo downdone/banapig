@@ -81,7 +81,7 @@ Result ProxyCoordinator::acquire(int port, bool allowExternal,const std::optiona
     }
     auto before = platform_->readProxy(); if (!before.ok) return before;
     if (platform_->proxyEnabled(before.data) && !allowExternal)
-        return {false, "系统已有代理/PAC/自动检测，需明确允许接管", {{"state", "external"}, {"conflict", true}}};
+        return {false, "系统已有代理/PAC/自动检测，需明确允许接管", {{"state", "external"}, {"conflict", true}, {"code","PROXY_CONSENT_REQUIRED"}}};
     if (!validProxySnapshot(before.data) || !validProxySnapshot(target)) return Result::fail("系统代理快照格式不受支持，未写入");
     QJsonObject journal{{"schema", 1}, {"token", newId()}, {"time", QDateTime::currentDateTimeUtc().toString(Qt::ISODate)},
         {"before", before.data}, {"written", target}};

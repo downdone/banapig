@@ -16,22 +16,23 @@ struct AppController::ActivationTransaction {
     PreparedProfile prepared;
     Settings nextSettings, previousSettings, runtimeSettings, previousRuntimeSettings;
     QVector<Profile> previousProfiles;
-    bool wasRunning=false;
+    bool wasRunning=false, allowExternalProxy=false;
     bool advance(Stage expected,Stage next) {
         if (stage!=expected) return false;
         stage=next; return true;
     }
 };
 
-void AppController::transact(PreparedProfile prepared, Settings nextSettings, ActivationRuntime mode) {
+void AppController::transact(PreparedProfile prepared, Settings nextSettings, ActivationRuntime mode, bool allowExternalProxy) {
     const auto runtime=activationSettings(nextSettings,mode);
     if (runtime.tunEnabled&&sessionGate().blocks(SessionIntent::ProfileActivation,true)) { finish(runtimeFailure("CLEANUP_REQUIRED",sessionGate().reason(SessionIntent::ProfileActivation,true))); return; }
     if (!changeBackupDone_ && settings_.localBackup.value("before_changes").toBool()) {
-        protectMajorChange([this,prepared,nextSettings,mode] { transact(prepared,nextSettings,mode); });
+        protectMajorChange([this,prepared,nextSettings,mode,allowExternalProxy] { transact(prepared,nextSettings,mode,allowExternalProxy); });
         return;
     }
     auto transaction=std::make_shared<ActivationTransaction>();
     transaction->prepared=std::move(prepared);
+    transaction->allowExternalProxy=allowExternalProxy;
     transaction->nextSettings=std::move(nextSettings);
     transaction->runtimeSettings=runtime;
     if(mode!=ActivationRuntime::SavedIntent) proxyRestoreAllowed_=runtime.desiredProxy;
@@ -123,7 +124,7 @@ void AppController::commitActivation(Activation transaction, Profile profile) {
         updateDiagnosticStream(); refresh();
         resumeDesiredProxy([this,transaction](Result result) {
             if (transaction->advance(Stage::Resume,Stage::Completed)) finish(result);
-        });
+        },transaction->allowExternalProxy);
     });
 }
 void AppController::failActivation(Activation transaction,const Result& error) {

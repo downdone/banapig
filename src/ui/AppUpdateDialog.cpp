@@ -3,6 +3,7 @@
 #include "app/AppController.h"
 #include "MainWindow.h"
 #include "WrapLayout.h"
+#include "FeedbackSync.h"
 #include <QDesktopServices>
 #include <QFileInfo>
 #include <QHBoxLayout>
@@ -27,7 +28,8 @@ AppUpdateDialog::AppUpdateDialog(AppController* controller,QWidget* parent)
     const auto syncWarning=[controller,startupWarning] { const auto warning=controller->state().appUpdateWarning;
         const auto tone=controller->state().appUpdateConfirmationFailed?QString("error"):QString("warning");
         if(startupWarning->property("tone").toString()!=tone){startupWarning->setProperty("tone",tone);startupWarning->style()->unpolish(startupWarning);startupWarning->style()->polish(startupWarning);}
-        startupWarning->setText(warning); startupWarning->setVisible(!warning.isEmpty()); };
+        const auto issue=updateWarningPresentation(controller->state());
+        startupWarning->setText(issue.title+"\n"+issue.explanation);startupWarning->setToolTip(warning); startupWarning->setVisible(!warning.isEmpty()); };
     connect(controller,&AppController::stateChanged,startupWarning,syncWarning); syncWarning(); layout->addWidget(startupWarning);
     status_=new QLabel("尚未检查更新",this); status_->setWordWrap(true); status_->setAccessibleName("更新状态"); layout->addWidget(status_);
     detail_=new QLabel(this); detail_->hide();

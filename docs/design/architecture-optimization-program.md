@@ -688,3 +688,13 @@ D09预算复核：父窗尺寸预算提取成同一局部函数，避免初始�
 D09深色旋钮与回执条：source_lines=37658（+1语义token），新色只由共享ProxySwitch渲染，不复用按钮文字色；没有新定时器/状态/协议，其他预算不变。
 
 D09状态归属修订：source_lines=37660（+2行），RuleBuilderPanel以setError拥有自身错误渲染，删除消费者直接操作错误标签；Provider只为现有反馈标签补对象名。没有新状态/命令或Controller变动，状态选择器归属映射指向实际模块，不放宽基线。
+
+E轮初步结构结算：470/37660→472/37751（+2文件/+91行）；新增FormField语义宽度选择、ProxyTakeoverDecision共享决策renderer，移除运行页独立错误行/渲染分支和重复接管文案。Controller头521行、公有126命令、并发/代次/依赖预算均不变；授权仅是激活事务临时参数，不新增持久或全局权限标志。全局反馈以已有操作身份和AppState投影提供恢复目标；局部结果增加一个UI归属页编号，用于避免与当前表单重复呈现。度量见build/e03-architecture-before-settlement.json及最终复测记录，后续修复仅按实际增量结算。
+
+E轮全局字段策略结算：source_lines=37780（较初步+29），仍472文件；WidgetStyle既有全局过滤器按语义角色设置宽度，数值控件默认Short并响应字体/样式变化，表格单元格按列管理。其余结构度量不变，build/e04-architecture-current.json记录实际值；未新建常驻观察器或扩张Controller状态。
+
+E轮结构化接管回执：source_lines=37795（较前项+15），472文件及Controller/依赖预算不变。复用UserAction类别与既有信号传递PROXY_CONSENT_REQUIRED，UI临时分类随单次回执消费；取消的重复提醒以错误/generation配对确认，不改观测、不隐藏新代次失败、不保存接管授权。未增加Controller成员、协议文件或权限范围。
+
+E轮统一确认条件结算：source_lines=37799（+4），cross_module_edges=400（+1）：ProxyTakeoverDecision直接依赖domain值对象以统一主开关/仅系统代理开关的确认条件，避免TUN启动误问系统代理；未新增越层依赖，layer_violations仍0。其它预算不变，既有UI全局策略和控件消费同一角色。
+
+E轮收口：独立可寻址的原因窗由 AlarmDialog 两文件拥有，只消费只读呈现合同；MainWindow 保留导航和 Controller 命令。源文件474、行数37826、跨模块边400；本次新增UI容器而未新增跨层依赖，层违规0。

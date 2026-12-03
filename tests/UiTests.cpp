@@ -1,5 +1,8 @@
+#include "ui/SettingsDisclosure.h"
 #include "ui/ProxySwitch.h"
 #include "ui/WrapLayout.h"
+#include "ui/FormField.h"
+#include "ui/ProxyTakeoverDecision.h"
 #include "ui/AppUpdateDialog.h"
 #include "TestPorts.h"
 #include "domain/Validation.h"
@@ -127,6 +130,22 @@
 #include <QRegularExpression>
 
 using namespace banapig;
+class ConsentPlatform final:public PlatformServices {
+    std::shared_ptr<PlatformServices> codec_=createPlatformServices();
+public:
+    int writes=0;
+    Result readProxy() override{return {true,{},{{"flags",3},{"server","external.test:8899"},{"pac",""},{"bypass",""}}};}
+    Result writeProxy(const QJsonObject&) override{++writes;return Result::fail("OS writes forbidden in consent UI fixture");}
+    QJsonObject proxyTarget(int port)const override{return codec_->proxyTarget(port);}
+    bool proxyEnabled(const QJsonObject& value)const override{return codec_->proxyEnabled(value);}
+    Result autoStart(bool,const QString&)override{return Result::fail("OS writes forbidden");}
+    Result readAutoStart(const QString&)override{return {true,{},{{"enabled",false}}};}
+    Result seal(const QByteArray& plain,QByteArray& bytes)override{return codec_->seal(plain,bytes);}
+    Result open(const QByteArray& bytes,QByteArray& plain)override{return codec_->open(bytes,plain);}
+    Result secureDirectory(const QString& path)override{return codec_->secureDirectory(path);}
+    Result attachChild(qint64)override{return Result::fail("Processes forbidden in consent UI fixture");}
+    Result ownsTcpPort(qint64,int)override{return Result::fail("Processes forbidden in consent UI fixture");}
+};
 static TaskWorkspace* visibleProfileWorkspace(MainWindow& window) {
     for(auto* host:window.findChildren<ProfileTaskWindow*>())if(host->isVisible())return host->workspace();
     return nullptr;
@@ -480,9 +499,8 @@ private slots:
         QVERIFY(!banapig::test::requireChild<QPushButton>(&window,"wireGuardHomeToggle")->isVisible());
         QVERIFY(capture("workspace-proxy"));
         auto* nodeSearch=window.findChild<QLineEdit*>("nodeSearch");
-        auto* searchToggle=window.findChild<QToolButton*>("nodeSearchToggle");
         const int unfilteredCount=nodeList->model()->rowCount();
-        searchToggle->click();
+        QVERIFY(nodeSearch->isVisible());
         nodeSearch->setText("东京");
         QTRY_VERIFY(nodeList->model()->rowCount()>0&&nodeList->model()->rowCount()<unfilteredCount);
         const int filteredCount=nodeList->model()->rowCount();
@@ -503,7 +521,7 @@ private slots:
         QVERIFY(!banapig::test::requireChild<QToolButton>(&window,"workspaceMembers")->isVisible());
         QVERIFY(nodeList->isVisible());
         QCOMPARE(nodeSearch->text(),QString("东京"));
-        searchToggle->click();
+        nodeSearch->clear();
         // W4：流量页已并入总览；代理/隧道两个旧入口都落到只读流量面板，旧分栏控件退役。
         window.navigate(workspaceRoute(WorkspaceArea::Proxy,WorkspacePage::Traffic));
         QCOMPARE(window.currentRoute(),Route{ViewIds::Overview});
@@ -1364,8 +1382,8 @@ private slots:
         auto* menu=window.findChild<QMenu*>("profileContextMenu"); QVERIFY(menu);
         menu->hide(); menu->actions().at(1)->trigger();
         auto* editor=window.findChild<QDialog*>("profilePolicyDialog"); QVERIFY(editor);
-        auto* rollback=editor->findChild<QPushButton*>("rollbackProfile"); QVERIFY(rollback);
-        rollback->click();
+        auto* rollback=editor->findChild<QAction*>("rollbackProfile"); QVERIFY(rollback);
+        rollback->trigger();
         auto* prompt=editor->findChild<QMessageBox*>("profileVersionConfirmation"); QVERIFY(prompt);
         QVERIFY(prompt->text().contains(profile.lastGood));
         QCOMPARE(prompt->defaultButton(),prompt->button(QMessageBox::No));
@@ -2369,7 +2387,7 @@ private slots:
         QVERIFY(banapig::test::requireChild<QPushButton>(&window,"overviewTunnelRetry")->isHidden());
         auto* alarm=banapig::test::requireChild<QLabel>(&window,"operationAlarm");
         QVERIFY(alarm->isVisible());
-        QCOMPARE(alarm->text(),QString("运行告警"));
+        QCOMPARE(alarm->text(),QString("代理准备失败"));
         QVERIFY2(alarm->toolTip().contains(controller.state().lastError),qPrintable(alarm->toolTip()));
         // 总览零命令：可见且可点的非导入按钮都只导航，不发任何控制命令。
         const int startedBefore=started.size(), finishedBefore=finished.size();
@@ -2641,7 +2659,11 @@ private slots:
         QDialog dialog;
         auto* box=new QDialogButtonBox(QDialogButtonBox::Ok|QDialogButtonBox::Cancel,&dialog);
         auto* layout=new QVBoxLayout(&dialog); layout->addWidget(box);
+        auto* number=new QSpinBox;number->setRange(1,168);number->setSuffix(" 小时");applyFieldWidth(number,FieldWidth::Short);layout->addWidget(number);
+        auto* text=new QLineEdit;applyFieldWidth(text,FieldWidth::Expanding);layout->addWidget(text);
+        dialog.resize(UiTheme::TaskFormMaxWidth,UiTheme::ControlHeight*6);
         dialog.show(); QCoreApplication::processEvents();
+        QCOMPARE(number->maximumWidth(),design::ShadowrocketStyle::shortFieldWidth);QVERIFY(number->width()<=number->maximumWidth());QVERIFY(text->width()>number->width());
         for (auto* button : box->findChildren<QPushButton*>()) {
             QCOMPARE(button->height(), int(UiTheme::ControlHeight));
         }
@@ -3243,7 +3265,7 @@ private slots:
             window.setPage(page); QCoreApplication::processEvents(); const auto central=window.centralWidget()->geometry(),pageRect=pages->geometry(),barRect=status->geometry();
             const auto stable=[&] { QCoreApplication::processEvents(); return status->isVisible()&&window.centralWidget()->geometry()==central&&pages->geometry()==pageRect&&status->geometry()==barRect; };
             controller.operationStarted("正在安全停止内核"); QVERIFY(stable()); controller.delayProgress(12,500); QVERIFY(stable());
-            controller.operationFinished(false,longMessage); QVERIFY(stable()); QCOMPARE(message->toolTip(),longMessage); QVERIFY(message->text().contains("操作未完成"));
+            controller.operationFinished(false,longMessage); QVERIFY(stable()); QCOMPARE(message->toolTip(),longMessage); QVERIFY(message->text().isEmpty());
             controller.operationFinished(true,"操作完成"); QVERIFY(stable());
         }
         const auto before=window.centralWidget()->geometry(); QTRY_VERIFY_WITH_TIMEOUT(message->text().isEmpty(),4500); QVERIFY(!details->isVisible()); QCOMPARE(window.centralWidget()->geometry(),before); QVERIFY(status->isVisible());
@@ -3624,9 +3646,9 @@ private slots:
         QVERIFY(!statusFacts(state,Settings{},QStringLiteral("P"),links).tunObserved);
     }
 
-    void externalProxyConsentDoesNotRaiseGlobalAlarm() {
+    void externalProxyConsentUsesExplicitDecisionAndRecovery() {
         QTemporaryDir data; QVERIFY(seedDashboardFixture(data.path()));
-        AppController controller(data.path(),true);
+        auto platform=std::make_shared<ConsentPlatform>();AppController controller(data.path(),true,nullptr,platform);
         QSignalSpy initialized(&controller,&AppController::initialized);
         controller.initialize(); QTRY_COMPARE(initialized.size(),1);
         MainWindow window(&controller); window.resize(900,600); window.show();
@@ -3635,13 +3657,30 @@ private slots:
         state.core=CoreState::Running; state.ready=true;
         state.proxy=ProxyState::External;
         state.lastError=QStringLiteral("检测到系统已有代理，需明确允许接管");
+        QVERIFY(needsProxyConsent(state,controller.settings(),true));auto tun=controller.settings();tun.tunEnabled=true;QVERIFY(!needsProxyConsent(state,tun,true));QVERIFY(needsProxyConsent(state,tun,true,true));QVERIFY(!needsProxyConsent(state,tun,false,true));
         controller.stateChanged(); QCoreApplication::processEvents();
 
-        auto* alarm=window.findChild<QWidget*>("operationAlarm");
-        auto* resolve=window.findChild<QWidget*>("statusResolve");
+        QSignalSpy commands(&controller,&AppController::operationFinished);
+        int decisions=0;
+        for(const auto* entry:{"proxyWorkspaceToggle","systemProxy"}) {
+            auto* toggle=banapig::test::requireChild<QCheckBox>(&window,entry);QVERIFY(toggle->isEnabled());
+            QTimer::singleShot(0,&window,[&]{auto* choice=window.findChild<QMessageBox*>("proxyTakeoverDecision");QVERIFY(choice);++decisions;QCOMPARE(choice->defaultButton()->text(),QString("取消"));choice->defaultButton()->click();});
+            toggle->click();QCOMPARE(commands.size(),0);QCOMPARE(platform->writes,0);QCOMPARE(state.proxy,ProxyState::External);
+        }
+        QCOMPARE(decisions,2);
+        controller.operationClassified(ErrorCategory::UserAction,"PROXY_CONSENT_REQUIRED");controller.operationFinished(false,state.lastError,OperationId::ProxyToggle);
+        auto* alarm=window.findChild<QLabel*>("operationAlarm");
+        auto* resolve=window.findChild<QToolButton*>("statusResolve");
         QVERIFY(alarm);
-        QVERIFY2(!alarm->isVisible(), "外部代理提示不应点亮全局运行告警");
-        QVERIFY(!resolve || !resolve->isVisible());
+        QVERIFY(alarm->isVisible());QCOMPARE(alarm->text(),QString("需要接管确认"));
+        QVERIFY(resolve&&resolve->isVisible());QVERIFY(resolve->menu());QVERIFY(QMetaObject::invokeMethod(resolve->menu(),"aboutToShow"));
+        QStringList actions;for(auto* action:resolve->menu()->actions())actions.append(action->text());
+        QVERIFY(actions.contains("接管系统代理…"));QVERIFY(!actions.contains("TUN 与服务…"));
+        QTimer::singleShot(0,&window,[&]{auto* choice=window.findChild<QMessageBox*>("proxyTakeoverDecision");QVERIFY(choice);choice->defaultButton()->click();});
+        resolve->menu()->actions().at(actions.indexOf("接管系统代理…"))->trigger();
+        QCOMPARE(commands.size(),1);QCOMPARE(platform->writes,0);QVERIFY(!alarm->isVisible());
+        controller.stateChanged();QVERIFY(!alarm->isVisible());
+        ++state.generation;controller.operationClassified(ErrorCategory::UserAction,"PROXY_CONSENT_REQUIRED");controller.operationFinished(false,state.lastError,OperationId::ProxyToggle);QVERIFY(alarm->isVisible());
     }
 
     void readOnlyAlarmKeepsFailureDetails() {
@@ -3700,6 +3739,7 @@ private slots:
             QCOMPARE(reason->toPlainText(),initialReason);
             auto* directory=task->findChild<QPushButton*>("openReadOnlyDataDirectory");
             QVERIFY(directory&&directory->isEnabled());
+            QVERIFY(task->rect().contains(QRect(directory->mapTo(task,QPoint()),directory->size())));
             QCOMPARE(bar->geometry(),geometry);
             if (!output.isEmpty()) QVERIFY(window.grab().save(output+"/readonly-detail-"+theme+".png"));
             task->reject();
@@ -4322,17 +4362,16 @@ private slots:
             MainWindow window(&controller); window.resize(840,560); window.show(); window.setPage(2); window.setMemberView(1); QCoreApplication::processEvents(); QCoreApplication::sendPostedEvents(nullptr,QEvent::LayoutRequest); QCoreApplication::processEvents();
             QCOMPARE(window.size(),QSize(840,560));
             QList<QPair<QString,QRect>> rectangles;
-            // U12：搜索默认收起，明确展开后检查紧凑工具排。
-            auto* searchToggle=window.findChild<QToolButton*>("nodeSearchToggle"); QVERIFY(searchToggle&&searchToggle->isVisible()); searchToggle->click(); QCoreApplication::processEvents();
-            // 搜索独占工具行下方，其他操作仍须处于工具行内且互不压叠。
+            // 搜索常驻共享工具带；窄窗自然换行，不再额外展开。
+            QVERIFY(!window.findChild<QToolButton*>("nodeSearchToggle"));
             auto* heading=window.findChild<QWidget*>("nodeHeading"); QVERIFY(heading);
             auto* nodeSearch=window.findChild<QLineEdit*>("nodeSearch"); QVERIFY(nodeSearch&&nodeSearch->isVisible());
             auto* section=heading->parentWidget();
             QVERIFY(section->isAncestorOf(nodeSearch));
             const QRect searchRect(nodeSearch->mapTo(section,QPoint()),nodeSearch->size());
             QVERIFY(section->rect().contains(searchRect));
-            QVERIFY(searchRect.top()>=heading->mapTo(section,QPoint(0,heading->height())).y());
-            for (const auto& name:{"browseGroup","nodeSearchToggle","nodeLocateButton","nodeUpdateProfile","nodeToolsButton"}) {
+            QVERIFY(heading->isAncestorOf(nodeSearch));
+            for (const auto& name:{"browseGroup","nodeSearch","nodeLocateButton","nodeUpdateProfile","nodeToolsButton"}) {
                 auto* control=window.findChild<QWidget*>(name); QVERIFY2(control,qPrintable(QString("missing %1").arg(name))); QVERIFY(control->isVisible());
                 const QRect rect(control->mapTo(heading,QPoint()),control->size());
                 QVERIFY2(heading->rect().contains(rect),qPrintable(QString("%1 at %2,%3 %4x%5 heading %6x%7").arg(name).arg(rect.x()).arg(rect.y()).arg(rect.width()).arg(rect.height()).arg(heading->width()).arg(heading->height())));
@@ -5004,20 +5043,19 @@ private slots:
         QVERIFY(!window.findChild<QLabel*>("proxyProfileImportHint"));
         controller.operationFinished(false,"订阅源返回 404",OperationId::ProfileUpdate);
         QCoreApplication::processEvents();
-        QVERIFY(notice->text().contains("404"));
+        QVERIFY(notice->text().isEmpty());QVERIFY(alarm->toolTip().contains("404"));
         window.setPage(5); QCoreApplication::processEvents();
         QVERIFY(!window.findChild<QLabel*>("proxyProfileImportHint"));
         // 3. 跨页结果进「最近操作」段，而不是页面提示。
         controller.operationFinished(false,"安装失败：权限不足",OperationId::CoreUpdate);
         QCoreApplication::processEvents();
-        QVERIFY(notice->text().contains("权限不足"));
+        QVERIFY(notice->text().isEmpty());QVERIFY(alarm->toolTip().contains("权限不足"));
         // 4. 首页对象内结果（代理总开关失败）落在控制区，不进状态栏。
         window.setPage(0); QCoreApplication::processEvents();
         const auto noticeAfterCrossPage=notice->text();
         controller.operationFinished(false,"请先导入并激活一个订阅，再开启代理",OperationId::ProxyToggle);
         QCoreApplication::processEvents();
-        auto* control=window.findChild<QLabel*>("homeControlHint");
-        QVERIFY(control && control->isVisible()); QVERIFY(control->text().contains("激活"));
+        QVERIFY(!window.findChild<QLabel*>("homeControlHint")); QVERIFY(alarm->toolTip().contains("激活"));
         QCOMPARE(notice->text(),noticeAfterCrossPage);
         // 4b. 真实命令路径：代理总开关被拒绝时回执必须带 ProxyToggle 归属，由首页控制区承接；
         // 作用域若在拒绝分支之后建立，回执会掉成 Unspecified 并被状态栏当成跨页结果。
@@ -5026,7 +5064,7 @@ private slots:
         QCOMPARE(rejected.size(),1);
         QVERIFY(!rejected.last()[0].toBool());
         QCOMPARE(qvariant_cast<OperationId>(rejected.last()[2]),OperationId::ProxyToggle);
-        QVERIFY(control->text().contains(rejected.last()[1].toString()));
+        QCOMPARE(alarm->toolTip(),rejected.last()[1].toString());
         QCOMPARE(notice->text(),noticeAfterCrossPage);
         // 4c. 同一条根因的其余命令：早退拒绝也要带自己的归属（页面级/对象级）。
         rejected.clear(); controller.updateCustomRules("missing",{},QJsonValue());
@@ -5042,6 +5080,14 @@ private slots:
         rejected.clear(); controller.importUrl("bad",QUrl("https://example.test/source.yaml"),invalidDownload);
         QCOMPARE(rejected.size(),1); QVERIFY(!rejected.last()[0].toBool());
         QCOMPARE(qvariant_cast<OperationId>(rejected.last()[2]),OperationId::ProfileImport);
+        auto& observed=const_cast<AppState&>(controller.state());observed.lastError="先前的运行问题";
+        controller.operationFinished(false,"新的订阅操作失败",OperationId::ProfileUpdate);QCOMPARE(alarm->toolTip(),QString("新的订阅操作失败"));
+        auto* resolve=banapig::test::requireChild<QToolButton>(&window,"statusResolve");QVERIFY(resolve->menu());QVERIFY(QMetaObject::invokeMethod(resolve->menu(),"aboutToShow"));
+        QAction* runtimeIssue=nullptr;for(auto* action:resolve->menu()->actions())if(action->text()=="查看运行状态问题")runtimeIssue=action;QVERIFY(runtimeIssue);runtimeIssue->trigger();
+        QPointer<QDialog> context=window.findChild<QDialog*>("statusAlarmDialog");QVERIFY(context);auto* runtimeReason=banapig::test::requireChild<QTextEdit>(context,"statusAlarmReason");QCOMPARE(runtimeReason->toPlainText(),observed.lastError);context->reject();QTRY_VERIFY(context.isNull());
+        window.navigate(Route{ViewIds::ProxyProfiles,kNoCategory,HomeAnchor::Control,-1,WorkspaceArea::Proxy});controller.operationStarted("导入夹具",OperationId::ProfileImport);
+        window.navigate(Route{ViewIds::TunnelProfiles,kNoCategory,HomeAnchor::Control,-1,WorkspaceArea::Tunnel});controller.operationFinished(false,"原代理工作区导入失败",OperationId::ProfileImport);
+        QVERIFY(QMetaObject::invokeMethod(resolve->menu(),"aboutToShow"));QAction* originalProfiles=nullptr;for(auto* action:resolve->menu()->actions())if(action->text()=="打开配置页")originalProfiles=action;QVERIFY(originalProfiles);originalProfiles->trigger();QCOMPARE(window.currentRoute().view,int(ViewIds::ProxyProfiles));QCOMPARE(window.currentRoute().area,WorkspaceArea::Proxy);
         // 5. 告警段与最近操作段互不覆盖：注入告警后，跨页结果仍然在「最近操作」段。
         QSignalSpy exited(&controller,&AppController::exitReady); controller.requestExit(); QTRY_COMPARE(exited.size(),1);
     }
@@ -5056,10 +5102,22 @@ private slots:
         auto* alarm=banapig::test::requireChild<QLabel>(&window,"operationAlarm");
         QVERIFY(alarm->isVisible());QCOMPARE(alarm->text(),QString("更新确认失败"));QVERIFY(alarm->toolTip().contains("测试拒写"));
         AppUpdateDialog panel(&controller);panel.show();QCoreApplication::processEvents();
-        auto* warning=banapig::test::requireChild<QLabel>(&panel,"appStartupWarning");QVERIFY(warning->isVisible());QVERIFY(warning->text().contains("测试拒写"));
+        auto* warning=banapig::test::requireChild<QLabel>(&panel,"appStartupWarning");QVERIFY(warning->isVisible());QVERIFY(warning->toolTip().contains("测试拒写"));
         QCOMPARE(controller.state().lastError,coreError);
         state.appUpdateWarning="旧版本清理暂缓";state.appUpdateConfirmationFailed=false;controller.stateChanged();
-        QCOMPARE(alarm->text(),QString("更新待处理"));QCOMPARE(warning->property("tone").toString(),QString("warning"));
+        QCOMPARE(alarm->text(),QString("旧版本已保留"));QCOMPARE(warning->property("tone").toString(),QString("warning"));
+        window.setPage(5);const auto previousRoute=window.currentRoute();
+        auto* resolve=banapig::test::requireChild<QToolButton>(&window,"statusResolve");QVERIFY(resolve->menu());QVERIFY(QMetaObject::invokeMethod(resolve->menu(),"aboutToShow"));
+        const auto actions=resolve->menu()->actions();QCOMPARE(actions.size(),2);QCOMPARE(actions.last()->text(),QString("更新与版本"));actions.first()->trigger();
+        auto* detail=window.findChild<QDialog*>("statusAlarmDialog");QVERIFY(detail&&detail->isVisible());QCOMPARE(window.currentRoute(),previousRoute);QCOMPARE(detail->windowTitle(),QString("旧版本已保留"));
+        auto* description=banapig::test::requireChild<QLabel>(detail,"statusAlarmExplanation");QVERIFY(description->text().contains("不修改代理或隧道"));
+        auto* technical=banapig::test::requireChild<QTextEdit>(detail,"statusAlarmReason");QVERIFY(!technical->isVisible());
+        auto* recovery=banapig::test::requireChild<QPushButton>(detail,"resolveCurrentIssue");
+        const auto footerY=recovery->mapTo(detail,QPoint()).y();
+        auto* disclosure=detail->findChild<SettingsDisclosure*>();QVERIFY(disclosure);QVERIFY(disclosure->setExpanded(true));
+        QTRY_VERIFY(technical->isVisible());QCOMPARE(recovery->mapTo(detail,QPoint()).y(),footerY);
+        QVERIFY(detail->rect().contains(QRect(recovery->mapTo(detail,QPoint()),recovery->size())));
+        recovery->click();QTRY_COMPARE(window.currentRoute().view,int(ViewIds::Settings));
         state.appUpdateWarning.clear();state.appUpdateConfirmationFailed=false;controller.stateChanged();
         QVERIFY(!alarm->isVisible());QVERIFY(!warning->isVisible());panel.close();
         QSignalSpy exited(&controller,&AppController::exitReady);controller.requestExit();QTRY_COMPARE(exited.size(),1);
@@ -5069,16 +5127,17 @@ private slots:
         QSignalSpy initialized(&controller,&AppController::initialized); controller.initialize(); QTRY_COMPARE(initialized.size(),1);
         MainWindow window(&controller); window.resize(940,640); window.show(); window.setPage(1);
         auto* notice=banapig::test::requireChild<QLabel>(&window,"operationMessage");
+        auto* failure=banapig::test::requireChild<QLabel>(&window,"operationAlarm");
         controller.operationFinished(false,"订阅源返回 404",OperationId::ProfileUpdate);
-        QTRY_VERIFY(notice->text().contains("404"));
+        QTRY_VERIFY(failure->toolTip().contains("404"));QVERIFY(notice->text().isEmpty());
         window.setPage(5); window.setPage(1);
         QVERIFY(!window.findChild<QLabel*>("proxyProfileImportHint"));
         controller.operationFinished(true,"操作完成",OperationId::ProfileUpdate);
-        QTRY_VERIFY(!notice->text().contains("404"));
+        QTRY_VERIFY(!failure->toolTip().contains("404"));
         auto* page=banapig::test::requireChild<ProxyProfilesPage>(&window,"proxyProfilesPage");
         auto* input=banapig::test::requireChild<QLineEdit>(page,"proxyProfileImportInput");
         input->setText("invalid.conf"); banapig::test::requireChild<QPushButton>(page,"proxyProfileQuickSubmit")->click();
-        QTRY_VERIFY(notice->text().contains("YAML"));
+        QTRY_VERIFY(failure->toolTip().contains("YAML"));QVERIFY(notice->text().isEmpty());
         QVERIFY(!window.findChild<QLabel*>("proxyProfileImportHint"));
     }
 
@@ -5118,7 +5177,7 @@ private slots:
         QCOMPARE(feedbackTarget(OperationId::ProfileImport, WorkspaceArea::Tunnel).page, int(ViewIds::TunnelProfiles));
         QCOMPARE(feedbackTarget(OperationId::ProfileImport, WorkspaceArea::Tunnel).kind, FeedbackTarget::PageHint);
         for (const auto id:{OperationId::ProxyToggle,OperationId::ModeSwitch,OperationId::MemberSelect,OperationId::TunToggle})
-            QCOMPARE(feedbackTarget(id).page, 0);
+            QCOMPARE(feedbackTarget(id).kind,FeedbackTarget::StatusNotice);
         for (const auto id:{OperationId::ConnectionClose,OperationId::ConnectionCloseAll})
             QCOMPARE(feedbackTarget(id).page, 4);
         QCOMPARE(feedbackTarget(OperationId::SettingsApply).page, 6);
@@ -5138,37 +5197,36 @@ private slots:
         MainWindow window(&controller); window.resize(940,640); window.show();
         window.setPage(0); QCoreApplication::processEvents();
         auto* notice=window.findChild<QLabel*>("operationMessage"); QVERIFY(notice);
-        auto* hint=window.findChild<QLabel*>("homeControlHint"); QVERIFY(hint);
+        QVERIFY(!window.findChild<QLabel*>("homeControlHint"));
         auto& state=const_cast<AppState&>(controller.state());
         QSignalSpy finished(&controller,&AppController::operationFinished);
         // 1) 启动中：忙且未就绪——旧实现这条早退发 2 参 Unspecified，结论只进状态栏。
         state.busy=true; state.ready=false;
-        const auto noticeBefore=notice->text();
+        auto* alarm=banapig::test::requireChild<QLabel>(&window,"operationAlarm");
         controller.setMode("global");
         QCOMPARE(finished.size(),1);
         QVERIFY(!finished[0][0].toBool());
         QCOMPARE(qvariant_cast<OperationId>(finished[0][2]),OperationId::ModeSwitch);
         QCoreApplication::processEvents();
-        QVERIFY2(hint->isVisible(),"首页控制区必须显示带归属的拒绝原因");
-        QCOMPARE(hint->property("state").toString(),QString("error"));
-        QVERIFY2(hint->text().contains("未就绪"),qUtf8Printable(hint->text()));
-        QCOMPARE(notice->text(),noticeBefore);                 // 归属明确的结论不进「最近操作」
+        QVERIFY(alarm->isVisible());
+        QVERIFY2(alarm->toolTip().contains("未就绪"),qUtf8Printable(alarm->toolTip()));
+        QVERIFY(notice->text().isEmpty());
         // 2) 已就绪但忙：begin() 的拒绝同样按 ModeSwitch 落到控制区。
         state.ready=true;
         controller.setMode("global");
         QCOMPARE(finished.size(),2);
         QCOMPARE(qvariant_cast<OperationId>(finished[1][2]),OperationId::ModeSwitch);
         QCoreApplication::processEvents();
-        QVERIFY2(hint->text().contains("尚未结束"),qUtf8Printable(hint->text()));
-        QCOMPARE(notice->text(),noticeBefore);
+        QVERIFY2(alarm->toolTip().contains("尚未结束"),qUtf8Printable(alarm->toolTip()));
+        QVERIFY(notice->text().isEmpty());
         // 3) 组成员选择：早退（组不支持手动选择）同样带 MemberSelect 归属。
         controller.selectMember("G","M");
         QCOMPARE(finished.size(),3);
         QVERIFY(!finished[2][0].toBool());
         QCOMPARE(qvariant_cast<OperationId>(finished[2][2]),OperationId::MemberSelect);
         QCoreApplication::processEvents();
-        QVERIFY2(hint->text().contains("策略组"),qUtf8Printable(hint->text()));
-        QCOMPARE(notice->text(),noticeBefore);
+        QVERIFY2(alarm->toolTip().contains("策略组"),qUtf8Printable(alarm->toolTip()));
+        QVERIFY(notice->text().isEmpty());
         state.busy=false; state.ready=false;
         QSignalSpy exited(&controller,&AppController::exitReady); controller.requestExit(); QTRY_COMPARE(exited.size(),1);
     }
@@ -5438,12 +5496,10 @@ private slots:
         rows->setCurrentIndex(rows->model()->index(1,0)); QTest::keyClick(rows,Qt::Key_Return); QCoreApplication::processEvents();
         QCOMPARE(controller.proxies().value("自动组").toObject().value("now").toString(),autoNowBefore);
         // 控制区失败原因：代理总开关被拒绝时，原因落在控制区而不是全局状态栏。
-        auto* control=window.findChild<QLabel*>("homeControlHint"); QVERIFY(control);
+        QVERIFY(!window.findChild<QLabel*>("homeControlHint"));
         controller.operationFinished(false,"请先导入并激活一个订阅，再开启代理",OperationId::ProxyToggle);
         QCoreApplication::processEvents();
-        QVERIFY(control->isVisible());
-        QCOMPARE(control->property("state").toString(), QString("error"));
-        QVERIFY(control->text().contains("激活"));
+        auto* failure=banapig::test::requireChild<QLabel>(&window,"operationAlarm");QVERIFY(failure->isVisible());QVERIFY(failure->toolTip().contains("激活"));
         state.ready=false;
         QSignalSpy exited(&controller,&AppController::exitReady); controller.requestExit(); QTRY_COMPARE(exited.size(),1);
     }
@@ -5916,8 +5972,8 @@ private slots:
         submit->click();
         QCoreApplication::processEvents();
         QCOMPARE(started.size(),0);
-        auto* hint=banapig::test::requireChild<QLabel>(&window,"operationMessage");
-        QVERIFY(hint->text().contains("YAML"));
+        auto* hint=banapig::test::requireChild<QLabel>(&window,"operationAlarm");
+        QVERIFY(hint->isVisible()&&hint->toolTip().contains("YAML"));
         QVERIFY(!page->findChild<QLabel*>("proxyProfileImportHint"));
         input->clear(); QCoreApplication::processEvents();
         QVERIFY(!submit->isEnabled());
@@ -6121,7 +6177,7 @@ private slots:
             QApplication::sendEvent(&window,&drop);
         }
         QCoreApplication::processEvents();
-        QVERIFY(!banapig::test::requireChild<QLabel>(&window,"operationMessage")->text().isEmpty());
+        QVERIFY(!banapig::test::requireChild<QLabel>(&window,"operationAlarm")->toolTip().isEmpty());
         // 首页 + 落点：顶栏加号回代理配置页并聚焦导入框。
         window.navigate(Route{ViewIds::Home}); QCoreApplication::processEvents();
         auto* add=banapig::test::requireChild<QToolButton>(&window,"toolbarAdd");
@@ -6248,11 +6304,9 @@ private slots:
         QVERIFY(banapig::test::requireChild<QScrollArea>(&window,"homeScroll")->isAncestorOf(nodeSection));
         QVERIFY(banapig::test::requireChild<QListView>(&window,"nodeList")->isVisible());
         // 节点区在运行页内仍可搜索、筛选、测速与选择。
-        QVERIFY(banapig::test::requireChild<QToolButton>(&window,"nodeSearchToggle")->isVisible());
+        QVERIFY(!window.findChild<QToolButton*>("nodeSearchToggle"));
         auto* search=banapig::test::requireChild<QLineEdit>(&window,"nodeSearch");
-        banapig::test::requireChild<QToolButton>(&window,"nodeSearchToggle")->click();
         QVERIFY(search->isVisible());
-        banapig::test::requireChild<QToolButton>(&window,"nodeSearchToggle")->click();
         QVERIFY(banapig::test::requireChild<QToolButton>(&window,"nodeTestButton")->isVisible());
         QVERIFY(banapig::test::requireChild<QToolButton>(&window,"browseGroup")->isVisible());
         // 独立节点页已删除：视图 7 不再有页面容器，也不残留占位页。

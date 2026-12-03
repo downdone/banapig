@@ -6,6 +6,7 @@ namespace {
 // 26 个 ConfigBuilder 结构化码值 + YAML_SYNTAX + NODE_LINK 全部属于"输入被拒绝"。
 // 运行时失败码值在此登记；新增码值必须同步回归断言。
 const QList<ErrorCodeEntry> kCodes = {
+    {"PROXY_CONSENT_REQUIRED", ErrorCategory::UserAction},
     {"UNSUPPORTED_FIELD", ErrorCategory::Rejected},
     {"ADDITIONAL_LISTENER", ErrorCategory::Rejected},
     {"PROXY_SHAPE", ErrorCategory::Rejected},

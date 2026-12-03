@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.24)
-project(Banapig VERSION 0.1.5 LANGUAGES C CXX)
+project(Banapig VERSION 0.1.6 LANGUAGES C CXX)
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_AUTOMOC ON)
@@ -145,6 +145,7 @@ add_library(banapig_ui STATIC src/ui/ProfileCollectionTools.h src/ui/ProfileColl
     src/ui/TunnelPeersPage.h
     src/ui/ConnectionDetailsDialog.h src/ui/ConnectionDetailsDialog.cpp src/ui/ProviderDefinitionDialog.cpp src/ui/ProviderPolicyDialog.cpp
     src/ui/TaskWorkspace.h src/ui/TaskWorkspace.cpp
+    src/ui/AlarmDialog.h src/ui/AlarmDialog.cpp
     src/ui/ProfileTaskWindow.h src/ui/ProfileTaskWindow.cpp
     src/ui/ProvidersDialog.h src/ui/ProvidersDialog.cpp src/ui/ProviderActionsToolbar.h
     src/ui/SettingsDnsSection.h src/ui/SettingsDnsSection.cpp
@@ -424,7 +425,7 @@ add_test(NAME ui_components COMMAND banapig_ui_tests switchKnobKeepsContrastAcro
         dataTabContainersAreAddressable
         viewContainersAreAddressable
         statusFactsPreferTheLiveProjection
-        externalProxyConsentDoesNotRaiseGlobalAlarm
+        externalProxyConsentUsesExplicitDecisionAndRecovery
         trayDistinguishesTunFromSystemProxy
         groupedRowHoverCoversWholeInterior pageToolbarsStayHorizontal homeOwnsNodeSectionInOneScrollView
         compactNodeDelayDoesNotSelectAndProfileBrowseDoesNotApply popupSurfacesWithoutMainWindow groupPickerSearchKeepsStablePopupAndSelection responsivePageGeometry

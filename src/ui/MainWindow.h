@@ -33,6 +33,7 @@ class ProxyTestsPage;
 class ProxyLogsPage;
 class TunnelLogsPage;
 class LogPanel;
+struct AlarmPresentation;
 class MainWindow : public QMainWindow, public PageServices {
     Q_OBJECT
 public:
@@ -252,13 +253,15 @@ private:
     QToolButton* statusResolve_ = nullptr;
     // 页面级提示：操作结果按 OperationId 落到所属页面，不写全局状态栏（P4.1 反馈路由）。
     void routeOperationFeedback(bool ok, const QString& message, OperationId id);
+    void requestProxyEnabled(bool enabled);
     // tone 取 ""（中性）/ "success" / "error"；文案与 tone 一起缓存，切回该页时重放。
     void setPageFeedback(int page, const QString& text, const QString& tone = QString());
     // 只渲染、不写缓存：实时回执与缓存重放共用这一处，重放不再绕过页面的 setFeedback。
     void applyPageFeedback(int page, const QString& text, const QString& tone);
     QString pageFeedbackTone(int page) const;
     void refreshStatusSegments();
-    void showStatusAlarm();
+    AlarmPresentation currentAlarmPresentation(bool runtimeOnly=false) const;
+    void showStatusAlarm(bool runtimeOnly=false);
     QStringList pageFeedback_;   // 按页面序号缓存，切回该页时可见
     // 与 pageFeedback_ 同下标并行；page6 的文案缓存在 settingsFeedback_（见 setPageFeedback）。
     QStringList pageFeedbackTone_;
@@ -277,7 +280,6 @@ private:
     QAction *automaticAction_ = nullptr, *locateAction_ = nullptr, *recentNodes_ = nullptr,
         *backGroup_ = nullptr, *enterGroup_ = nullptr, *memberSort_ = nullptr;
     QPushButton *coreButton_ = nullptr, *cancelTestButton_ = nullptr;
-    QLabel* homeControlHint_ = nullptr;          // 控制区：代理开关/切换的对象内结果
     QLabel* nodeGroupHint_ = nullptr;            // 节点区：选中策略组的选路说明
     // 首页控制区（H1）：三行的标签与动作，文案由 updateHome 统一写入。
     QLabel* homeRouteValue_ = nullptr;           // 第 2 行：当前路由方式
@@ -324,6 +326,12 @@ private:
     QTimer feedbackTimer_;
     bool recentFeedback_ = false, settingsApplying_ = false;
     QString settingsFeedback_, feedbackError_;
+    QString classifiedCode_, feedbackCode_;
+    QString acknowledgedError_;
+    quint64 acknowledgedGeneration_=0;
+    int feedbackOwnerPage_ = -1;
+    Route operationOrigin_, feedbackOrigin_;
+    OperationId operationOriginId_=OperationId::Unspecified;
     // 结构化失败的恢复提示，只进状态栏 hint，不改变可见文案。
     QString statusCategoryHint_;
     ActivityTableModel rulesModel_{false, this};

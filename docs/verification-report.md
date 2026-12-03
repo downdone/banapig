@@ -4566,3 +4566,29 @@ D09用户调整范围（2026-12-03）：用户明确要求先遗留Computer Use�
 交付位于dist：Banapig-0.1.5-windows-x64-{portable.zip,managed.zip,update.zip,installer.exe}、Banapig-0.1.5-source{,-mihomo}.zip及各SHA256侧车；Banapig-0.1.5-verification.json绑定源码提交、归档/分发摘要与本地验证记录。build/d09-source-package.log为归档实际记录，build/d09_verify_frozen.py执行逐对象核验；build/d09-frozen-package-verification.json再次确认构建/包内GUI、服务与固定Core一致。后续仅文档提交补结算，不改变产品冻结身份或覆盖源码归档。
 
 遗留：Computer Use完整实际明暗/120%/窄窗与集中编辑任务审视；真实WG连接、宿主接管/恢复、Win10/干净机、72小时、签名与性能资格仍未执行。本轮没有正式安装、远端发布或改用户源/宿主代理，release_qualified=false；两份源码归档不等同于全部第三方对应源码发行资格，complete_distribution_sources=false。无关setup.inf/setup.rpt保留未跟踪，未加入冻结源码。
+
+## E轮控件密度与可恢复反馈（2026-12-03）
+
+本轮先在全路径E节记录基础token→语义字段→共享控件→页面继承及反馈分流设计，再实施32 DIP、默认数值字段Short角色、常驻搜索、来源维护重排、统一接管决策与告警恢复目标。旧版本清理暂缓按维护说明呈现，不改安全清理逻辑或提权。代码引入本次接管授权的冷启动事务传递，后续恢复默认无授权；操作失败码复用现有分类信号，不解析错误句授予权限。
+
+构建首轮build/e01-density-build.log因移除搜索展开控件后旧测试仍留一处searchToggle变量引用而失败；已更新为常驻搜索断言，未保留兼容控件。随后开发构建通过；集成中补齐维护入口的设置导航、取消确认的同代回执去重及托盘共享条件，故早期开发构建不作为最终候选身份。最终稳定输入与候选构建/回归仍在收口。Token、QSS、CONTRACT、状态矩阵及自测、功能映射、断言和测试接线检查实际通过；全局失败从运行页独立行迁到窗口统一恢复入口，状态矩阵相应引用真正的窗口组合/渲染所有者，未增加N/A或放宽选择器基线。
+
+测试范围包含MemoryPlatform真实内核回环下的冷/热接管、恢复外部设置、后续未授权拒绝；ConsentPlatform在UI确认用例禁止OS写入和进程操作，只复用临时数据的加解密。检查默认取消、原设置不变、结构化接管回执、取消后不重复提醒及新generation重新提示；实际结果待执行，不以用例存在记为通过。Computer Use实际审视继续按用户决定遗留，未运行真实WG连接或宿主系统接管。
+
+E04集成构建：build/e04-integrated-build.log因新增展开几何用例缺少SettingsDisclosure显式头文件而失败；补齐后build/e04-integrated-repair-build.log全目标通过。新增AlarmDialog独立容器，正文自管滚动、操作区固定，检查展开详情与只读长说明不使按钮离开可见区域。当前786项构建/验证输入已记录，后续集成回归与分发以此候选为准。
+
+E04重点回归build/e04-integrated-targeted.log四组首轮全通过，60.22秒：ui_components49.72、status_bar_tests5.69、feedback_routing_tests2.54、home_control_tests2.25秒。覆盖常驻搜索、100%/120%几何、短字段自然尺寸兜底、默认取消与同代去重、最新操作优先/既有运行问题独立查看、异步工作区归属，以及维护/只读原因窗展开后的固定操作区。真实内核配MemoryPlatform的externalProxyConsentBelongsOnlyToCurrentActivation此前独立通过（build/e03-external-consent.xml），本轮默认engine套件再次包含该反例。无宿主代理写入。
+
+E04默认回归首轮build/e04-default-regression.log：130项中125通过、1门控跳过、4失败，首轮821.04秒；失败为flat_workspace_tests、workspace_profiles_ui、appearance_tests、ui_selector_contract。三组遗留断言仍要求搜索隐藏或把失败写入operationMessage，选择器仍正引用退役nodeSearchToggle/homeControlHint；测试脚本自动复测仍复现三组旧断言，选择器在源码清理后通过。修复只改测试预期到常驻搜索与唯一operationAlarm，不恢复旧控件、不放宽选择器基线；失败XML留在build/test-temp/failures-20261203-100659。修复后相关回归结果待执行。
+
+E04失败项修复后的首轮局部回归进一步发现密度用例的旧绝对坐标预算：常驻搜索后headerY=241、节点38、可见10行，超过旧240上限1 DIP。改为共享ControlHeight×8的顶部预算并保留至少10行、行高、窄窗无横滚和卡片完整可见断言；不修改产品几何来迁就1 DIP固定坐标。测试修复重建还发现同函数一处旧searchToggle尾部引用，已删除；保留build/e04-regression-repair-build.log失败，最终修复构建另记。
+
+## E轮最终交付结算（2026-12-03）
+
+已实现全局32 DIP与共享字段角色、常驻搜索、来源维护重排、显式接管决策及结构化错误恢复；维护提醒不占日志页面、不混入TUN/订阅动作。新AlarmDialog独占正文滚动并固定操作区；最新失败优先，旧运行问题仍可独立查看，异步恢复绑定原工作区。Controller的接管授权仅属于当前事务，取消与后续重试不继承权限。
+
+自动验证：完整Windows默认首轮125通过、1门控跳过、4失败（821.04秒），失败证据如上保留。build/e04-repair-regression.log九组通过、遗留坐标预算一组失败；补齐共享预算后build/e04-density-budget-regression.log该组32.65秒通过，合计十组相关检查全部收口，不称首轮全绿。全目标集成构建通过；后续只修测试预期，产品二进制未变。架构、token、QSS、CONTRACT、选择器、状态矩阵、功能映射、接线/断言及文档隐私门禁通过。
+
+同包验证：build/e04-final-package-verification.json确认39项完整性及固定Core；build/e04-final-portable-smoke覆盖12目的地/19单元，TLS和托盘解码通过。build/e04-installer-smoke.log确认test_product隔离安装、桌面/开始菜单快捷方式及目标/清理、无控制台探测、修复、运行中拒绝、在线99.0.0暂存、卸载、未知文件/数据保留均通过，system_proxy_writes=false。build/e04-final-distribution-closure.json确认便携/managed39文件、启动器/更新器、三个ZIP与两安装器负载完全一致；五EXE八档图标匹配。GUI SHA256 ee2ec3b36a8abaf483121b72f8722d355de8e1064457d7e2ca454fa357e8d3a3；NSIS候选88a856a74af3cc76071124261b896b31f0c89d1a1f342bf36360e84fe9df3623。786项构建/验证输入已绑定，产品源码冻结和归档身份在同版verification.json中登记。
+
+交付：dist/Banapig-0.1.6-windows-x64-{portable.zip,managed.zip,update.zip,installer.exe}，同版源码归档及SHA256侧车。0.1.5冻结产物未变；未正式安装或发布远端。Computer Use完整实际明暗/120%/窄窗与编辑任务审视按用户决定遗留；真实WG连接、宿主接管/恢复、Win10/干净机、72小时、签名和性能资格未执行，release_qualified=false；源码发行仍为complete_distribution_sources=false。无关setup.inf/setup.rpt保持未跟踪。

@@ -55,7 +55,7 @@ VISIBILITY_CALL = re.compile(r"(?:->|\.)(?:show|setVisible|setHidden)\s*\(")
 # 容器 → 页面实现文件（selector 归属的唯一判据）。新增容器必须在这里登记归属，
 # 否则门禁报"未声明所属页面"，避免又回到"任意字面量都算"的假绿。
 PAGE_SOURCES: dict[str, list[str]] = {
-    "view:home": ["src/ui/MainWindowHome.cpp", "src/ui/MainWindowProxy.cpp"],
+    "view:home": ["src/ui/MainWindowHome.cpp", "src/ui/MainWindowProxy.cpp", "src/ui/MainWindow.cpp", "src/ui/MainWindowState.cpp"],
     "view:overview": ["src/ui/MainWindowOverview.cpp", "src/ui/OverviewTrafficPanel.cpp"],
     "view:profiles": ["src/ui/MainWindowProfiles.cpp", "src/ui/MainWindowProfileActions.cpp",
                       "src/ui/MainWindowProfileImport.cpp"],
@@ -89,7 +89,7 @@ PAGE_SOURCES: dict[str, list[str]] = {
     "profile:chain": ["src/ui/ProxyChainDialog.cpp"],
     "profile:providers": ["src/ui/ProvidersDialog.cpp", "src/ui/ProviderActionsToolbar.h"],
     "profile:compatibility": ["src/ui/MainWindowProfileActions.cpp"],
-    "proxy:run": ["src/ui/MainWindowHome.cpp"],
+    "proxy:run": ["src/ui/MainWindowHome.cpp", "src/ui/MainWindow.cpp", "src/ui/MainWindowState.cpp"],
     "proxy:members": ["src/ui/MainWindowWorkspaces.cpp"],
     "tunnel:run": ["src/ui/MainWindowWireGuard.cpp"],
     "tunnel:members": ["src/ui/MainWindowWireGuard.cpp"],

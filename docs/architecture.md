@@ -1,5 +1,7 @@
 # Banapig 架构与详细设计
 
+E轮控件密度沿ShadowrocketStyle基础token→UiTheme/QSS及语义字段宽度→WindowParts/标准Qt控件/FormField→页面组合继承；没有页面私有尺寸表或控件样式副本。FeedbackSync拥有纯告警呈现/恢复目标投影，MainWindow只渲染与分发命令；局部字段错误由所属表单承接，跨页后才提供统一恢复入口。接管决策由ProxyTakeoverDecision唯一渲染，总览/运行/托盘复用；Controller保持权限意图和事务所有权。
+
 Windows GUI 入口在创建 `QApplication` 前选择 Qt Windows 插件的 FreeType 字体引擎（仅未显式指定 `QT_QPA_PLATFORM` 时）；这是全应用文字栅格策略，不改变系统 DPI、字体族/字阶或 Controller 状态。其他平台及明确指定的平台插件保留原选择，见 [U21 字体栅格设计](design/u21-windows-font-rasterization.md)。
 
 当前总体契约；功能的有界字段、计划与取消细则见 [功能模块契约](development/feature-contracts.md)。需求偏差由 [ADR](adr/README.md) 解释，实际验证由 [验证报告](verification-report.md) 记录。
@@ -262,3 +264,5 @@ ConnectionSearchPopup 复用 PopupShell 的开合/焦点与几何，提供既有
 自动导入下载由app/AutomaticDownload串行选择经AppController验证身份的应用核心、profile下载器解析的系统代理及直连。仅DOWNLOAD_FAILED允许切换，证书/鉴权/内容/取消不重试，最多三次；显式策略不进入该编排。旧缺省持久值仍为direct，新导入UI显式提交auto；见全路径7.6.2。
 
 配置更新活动以AppController::profileUpdateId()只读读取已有sourceUpdateId，refreshSource赋值后publish，finish清空后按现有发布路径回读；ProfileRowModel::Updating为非持久角色，不以全局busy猜当前对象。隧道卡片运行ID只消费LinkState::Running投影，待连接选择仍独立。卡片renderer和UiIcons尺寸适配仍为UI层，见全路径D05。
+
+E轮原因窗由独立 AlarmDialog 负责只读呈现与正文滚动，固定操作区通过按钮合同交回 MainWindow；既不持有 Controller，也不发起后台恢复。

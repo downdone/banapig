@@ -1,5 +1,9 @@
 # 内核/API 契约
 
+E轮接管授权修正：setProxyEnabled的allowExternal只属于本次显式命令。冷启动经prepareActivation/transact传到最终resumeDesiredProxy，与热启动直接acquire保持一致；ActivationTransaction拥有临时许可，不持久化、不放进Settings，恢复旧版本、后台恢复及下一次命令均默认false。底层完整快照回读、恢复日志先行和有归属才恢复规则不变；engine的externalProxyConsentBelongsOnlyToCurrentActivation使用MemoryPlatform验证成功、恢复原外部代理及后续未授权拒绝，禁止宿主OS写入。
+
+外部代理拒绝返回稳定码PROXY_CONSENT_REQUIRED，登记为UserAction，经既有operationClassified/operationFinished传递；UI消费当前回执的码值后清空临时分类，不通过中文/英文报错句判断是否需要授权。未分类的失败保持普通恢复路径，不能被猜测成接管许可。
+
 `CoreApi` 是进程管理、首页采样和测速会话依赖的能力接口；`MihomoClient` 是当前唯一特化，持有 `/dns/query`、`/rules`、`/connections`、`/configs` 与 `/proxies/{name}` 的方法、路径和转义。Controller 持有具体实现，通过具名方法调用，不自行拼接 URL。`versionInfo`、`configInfo`、`proxyGroups` 在适配层将响应严格解析为已命名字段，同时保留原始对象供现有状态快照使用；缺字段和字段类型错误返回失败，原有传输错误不丢失。其余端点仍按有界 `Result`/JSON 处理，Controller 完成写后回读与代次判断。低层 `request` 保留协议测试入口；取消句柄目前仍是 `QNetworkReply*`，并非完全传输无关。见 [ADR 0055](adr/0055-domain-contracts-and-ui-components.md)。
 
 U18 应用更新：`checkAppUpdate(done)` 只读取 `api.github.com/repos/downdone/banapig/releases`，按语义版本大于当前版筛选非草稿发行，优先精确匹配唯一的 `Banapig-<version>-windows-x64-portable.zip`，兼容唯一旧名 `Banapig-<version>-windows-x64-portable.zip`（新名重复或无效不回退绕过验证，ADR0070）、固定 `github.com/downdone/banapig/releases/download/<tag>/...` 地址、有效资产大小与 GitHub `sha256:` 摘要。`downloadAppUpdate(done)` 在限制 128 MiB/120 秒的独立网络任务后，于 worker 复核 SHA-256、大小和文件名，以 `QSaveFile` 保存到数据目录 `updates/`，只返回已验证候选路径；不覆盖当前运行包。`cancelAppUpdate()` 丢弃过期回复；UI 明确打开候选包，安装仍由用户按便携包说明完成。`window_chrome` 仍仅允许 `native|integrated`、旧索引缺省 `native`，作为旧数据兼容字段往返保存；Windows外壳固定integrated，不再由该字段切换，其他平台保留原生栏（ADR0071）。整组节点延迟最多 12 个异步客户端请求，两个连接池、总数和取消保持 Controller 约束；不可用组端点代替，以免重置非选择器的成员。

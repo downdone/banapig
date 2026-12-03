@@ -8,6 +8,7 @@
 #include "app/AppController.h"
 #include "MainWindow.h"
 #include "FeedbackSync.h"
+#include "ProxyTakeoverDecision.h"
 #include "StatusSentence.h"
 #include "ViewIds.h"
 #include "ProxyConnectionsPage.h"
@@ -66,6 +67,7 @@
 #include <QKeyEvent>
 #include <functional>
 #include <algorithm>
+#include <utility>
 
 namespace banapig {
 using namespace WindowParts;
@@ -78,7 +80,36 @@ void setHintTone(QLabel* label, const QString& tone) {
     label->style()->polish(label);
 }
 } // namespace
+void MainWindow::requestProxyEnabled(bool enabled) {
+    const auto& state=controller_->state();
+    if(state.busy||state.exiting||state.readOnly){updateState();return;}
+    if(enabled&&state.activeProfile.isEmpty()){openProfileSetup();updateState();return;}
+    bool allowExternal=false;
+    if(needsProxyConsent(state,controller_->settings(),enabled)){
+        allowExternal=confirmProxyTakeover(this);
+        if(!allowExternal){
+            if(feedbackCode_=="PROXY_CONSENT_REQUIRED") {
+                acknowledgedError_=feedbackError_;acknowledgedGeneration_=state.generation;
+                feedbackError_.clear();feedbackCode_.clear();
+            }
+            updateState();return;
+        }
+    }
+    controller_->setProxyEnabled(enabled,allowExternal);updateState();
+}
+AlarmPresentation MainWindow::currentAlarmPresentation(bool runtimeOnly) const {
+    auto state=controller_->state();
+    if(state.generation==acknowledgedGeneration_&&state.lastError==acknowledgedError_)state.lastError.clear();
+    if(runtimeOnly)return alarmPresentation(state,controller_->readOnlyReason(),{},OperationId::Unspecified);
+    const bool localOwner=feedbackOwnerPage_>=0&&feedbackOwnerPage_==toLegacyPage(route_);
+    if(localOwner&&state.lastError==feedbackError_)state.lastError.clear();
+    if(!localOwner&&!feedbackError_.isEmpty())state.lastError.clear();
+    return alarmPresentation(state,controller_->readOnlyReason(),localOwner?QString():feedbackError_,noticeOperation_,feedbackCode_);
+}
 void MainWindow::routeOperationFeedback(bool ok, const QString& message, OperationId id) {
+    feedbackCode_=std::exchange(classifiedCode_,{});
+    feedbackOrigin_=route_;
+    if(!controller_->state().busy&&id!=OperationId::Unspecified&&id==operationOriginId_){feedbackOrigin_=operationOrigin_;operationOriginId_=OperationId::Unspecified;}
     // 对象/设置结果按归属呈现，配置集合操作统一走状态栏。目标页不可见时先把
     // 文案连同 tone 缓存进 pageFeedback_/pageFeedbackTone_，切回该页即可见，因此不会因为
     // 「用户当时不在这页」而丢失——也不会在重放时丢掉失败/成功的语义色。
@@ -96,18 +127,13 @@ void MainWindow::routeOperationFeedback(bool ok, const QString& message, Operati
         settingsApplying_ = false;
         // 结论统一由下面的 setPageFeedback(6, ...) 写进 settingsFeedback_，这里只收尾应用态。
         break;
-    case OperationId::ProxyToggle:
-        // 必须先扩到下标 0 再写：pageFeedback_ 首次使用时是空的，operator[] 越界是未定义行为。
-        while (pageFeedback_.size() < 1) pageFeedback_.append(QString());
-        while (pageFeedbackTone_.size() < 1) pageFeedbackTone_.append(QString());
-        pageFeedback_[0] = ok ? QString() : text;
-        pageFeedbackTone_[0] = ok ? QString() : tone;
-        break;
     default: break;
     }
     auto* homeUpdate=findChild<QToolButton*>("nodeUpdateProfile");
     const bool fromHome=id==OperationId::ProfileUpdate && homeUpdate && homeUpdate->property("pendingProfileUpdate").toBool();
     if (fromHome) homeUpdate->setProperty("pendingProfileUpdate",false);
+    feedbackOwnerPage_=target.kind==FeedbackTarget::PageHint&&target.page!=1&&!fromHome?target.page:-1;
+    feedbackError_=ok?QString():message;noticeOperation_=id;
     if (target.kind == FeedbackTarget::PageHint && target.page != 1 && !fromHome) {
         // 只有真正拥有结果行的页面（订阅/连接/设置）把成功也留在页面上，避免「成功即静默」；
         // 首页控制区只在失败时占用提示行，规则编辑回执由任务自身承接。
@@ -130,7 +156,7 @@ void MainWindow::routeOperationFeedback(bool ok, const QString& message, Operati
             });
             notice=pending?"更新待应用，可在配置页查看":"已检查更新，当前版本无需应用";
         }
-        message_->setText(statusNoticeText(ok, notice)); message_->setToolTip(!ok && !statusCategoryHint_.isEmpty() ? notice+"\n"+statusCategoryHint_ : notice);
+        message_->setText(ok?notice:QString()); message_->setToolTip(!ok && !statusCategoryHint_.isEmpty() ? notice+"\n"+statusCategoryHint_ : notice);
         feedbackTimer_.stop(); recentFeedback_ = ok; feedbackError_ = ok ? QString() : message; noticeOperation_ = id;
         if (ok) feedbackTimer_.start();
     }
@@ -159,17 +185,6 @@ void MainWindow::applyPageFeedback(int page, const QString& text, const QString&
     const auto shownTone = text.isEmpty() ? QString() : tone;
     const auto details = !text.isEmpty() && shownTone=="error" && !pageRecoveryHints_.value(page).isEmpty() ? text+"\n"+pageRecoveryHints_.value(page) : text;
     switch (page) {
-    case 0:
-        if (!homeControlHint_) return;
-        homeControlHint_->setText(text); homeControlHint_->setToolTip(details); homeControlHint_->setVisible(!text.isEmpty());
-        homeControlHint_->setAccessibleName(text.isEmpty() ? QString() : QString("代理开关结果：") + text);
-        // 首页控制区沿用既有的 state 属性（QSS #homeControlHint[state="error"]）。
-        if (homeControlHint_->property("state").toString() != (shownTone.isEmpty() ? QStringLiteral("idle") : shownTone)) {
-            homeControlHint_->setProperty("state", shownTone.isEmpty() ? QStringLiteral("idle") : shownTone);
-            homeControlHint_->style()->unpolish(homeControlHint_);
-            homeControlHint_->style()->polish(homeControlHint_);
-        }
-        break;
     case 1:
         // 集合页不重放操作回执，统一由底部状态栏承接。
         break;

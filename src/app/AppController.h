@@ -325,8 +325,8 @@ private:
     void ensureLocalRuntime(bool requested = false);
     enum class ActivationRuntime { PreserveObserved, SavedIntent, LocalTools };
     Settings activationSettings(const Settings& settings, ActivationRuntime mode) const;
-    void prepareActivation(Profile profile, const QString& version, Settings settings, bool start = true, ActivationRuntime mode = ActivationRuntime::PreserveObserved);
-    void transact(PreparedProfile prepared, Settings settings, ActivationRuntime mode = ActivationRuntime::PreserveObserved);
+    void prepareActivation(Profile profile, const QString& version, Settings settings, bool start = true, ActivationRuntime mode = ActivationRuntime::PreserveObserved, bool allowExternalProxy = false);
+    void transact(PreparedProfile prepared, Settings settings, ActivationRuntime mode = ActivationRuntime::PreserveObserved, bool allowExternalProxy = false);
     void verifyRuleOverlay(const QStringList& prepend, const QStringList& append, int expectedCount, Completion done);
     void restorePrevious(Settings settings, QVector<Profile> profiles, bool wasRunning, const Result& failure, Settings runtime);
     struct ActivationTransaction;
@@ -346,7 +346,7 @@ private:
     void startRollback(Rollback transaction, PreparedProfile prepared);
     void commitRollback(Rollback transaction, Profile profile, const QString& version);
 
-    void resumeDesiredProxy(Completion done);
+    void resumeDesiredProxy(Completion done, bool allowExternalProxy = false);
     void reconcileSelections(Profile profile, std::function<void(Result, Profile)> done);
     void restoreSelectionList(Profile profile, QJsonObject proxies, QStringList groups, std::function<void(Result, Profile)> done);
     void closeAffectedConnections(const QStringList& ids,int skipped,Completion done);

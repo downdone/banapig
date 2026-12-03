@@ -2,7 +2,7 @@
 // invariant: 写命令串行化；模式或成员写后回读失败只保留上次观测，不再发布为当前事实
 // forbidden: 用请求值替代观测；回读失败保留当前勾选；写前拒绝修改既有观测
 // lifecycle: Controller 主线程协调异步核心请求；成功回读或新组快照恢复确认状态
-// tests: workflow_depth_tests
+// tests: workflow_depth_tests, engine
 // spec: docs/adr/0066-runtime-context-and-source-scoped-log-view.md
 #include "profile/YamlFields.h"
 #include "domain/Validation.h"
@@ -47,10 +47,10 @@ void AppController::startCore(bool allowProxyRestore) {
     proxyRestoreAllowed_ = allowProxyRestore;
     prepareActivation(profiles_[i], profiles_[i].active.isEmpty() ? profiles_[i].candidate : profiles_[i].active, settings_,true,ActivationRuntime::SavedIntent);
 }
-void AppController::resumeDesiredProxy(Completion done) {
+void AppController::resumeDesiredProxy(Completion done, bool allowExternalProxy) {
     if (!settings_.desiredProxy || !state_.ready || !proxyRestoreAllowed_ || sessionGate().skipsProxyRestore()) { done({}); return; }
     const auto proxy = proxy_; const int port = settings_.mixedPort; const auto bypass=settings_.proxyBypass;
-    runTask(this, [proxy, port,bypass] { return proxy->acquire(port,false,bypass); }, [this, done = std::move(done)](Result r) mutable { applyProxyObservation(r); publish(); done(r); });
+    runTask(this, [proxy, port,bypass,allowExternalProxy] { return proxy->acquire(port,allowExternalProxy,bypass); }, [this, done = std::move(done)](Result r) mutable { applyProxyObservation(r); publish(); done(r); });
 }
 void AppController::verifyProfileOverrides(const Profile& profile,int expectedCount,Completion done) {
     verifyRuleOverlay(profile.customRules,profile.appendRules,expectedCount,[this,edits=profile.proxyEdits,done=std::move(done)](Result rules) mutable {

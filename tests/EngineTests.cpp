@@ -147,6 +147,26 @@ private slots:
         QCOMPARE(platform->writes,0);
     }
 
+    void externalProxyConsentBelongsOnlyToCurrentActivation() {
+        QTemporaryDir root;auto platform=std::make_shared<MemoryPlatform>();
+        platform->current={{"flags",3},{"server","external.test:8899"},{"bypass","external-bypass"},{"pac",""}};
+        const auto external=platform->current;
+        ProfileStore store(root.path(),platform);QVERIFY(store.load().result.ok);
+        Settings settings;settings.corePath=QString(BANAPIG_SOURCE_DIR)+"/cores/mihomo.exe";settings.mixedPort=freePort();settings.startCore=false;settings.restoreProxy=false;
+        QVERIFY(store.save(settings,{}).ok);
+        AppController controller(root.path(),true,nullptr,platform);
+        QSignalSpy init(&controller,&AppController::initialized);controller.initialize(false);QTRY_COMPARE(init.size(),1);
+        const auto file=root.path()+"/consent.yaml";QVERIFY(writeAtomic(file,minimalYaml()).ok);
+        QSignalSpy done(&controller,&AppController::operationFinished);controller.importFile("Consent fixture",file);QTRY_COMPARE_WITH_TIMEOUT(done.size(),1,20000);QVERIFY(done.last()[0].toBool());done.clear();
+        controller.setProxyEnabled(true,true);QTRY_COMPARE_WITH_TIMEOUT(done.size(),1,20000);
+        QVERIFY2(done.last()[0].toBool(),qUtf8Printable(done.last()[1].toString()));QCOMPARE(controller.state().proxy,ProxyState::Owned);QVERIFY(platform->writes>0);done.clear();
+        controller.stopCore();QTRY_COMPARE_WITH_TIMEOUT(done.size(),1,20000);QVERIFY(done.last()[0].toBool());QCOMPARE(platform->current,external);done.clear();
+        const auto writes=platform->writes;QSignalSpy classified(&controller,&AppController::operationClassified);
+        controller.setProxyEnabled(true);QTRY_COMPARE_WITH_TIMEOUT(done.size(),1,20000);
+        QVERIFY(!done.last()[0].toBool());QCOMPARE(controller.state().proxy,ProxyState::External);QCOMPARE(platform->writes,writes);QCOMPARE(platform->current,external);QCOMPARE(classified.size(),1);QCOMPARE(classified.last()[1].toString(),QString("PROXY_CONSENT_REQUIRED"));done.clear();
+        controller.setProxyEnabled(true,true);QTRY_COMPARE_WITH_TIMEOUT(done.size(),1,20000);QVERIFY(done.last()[0].toBool());QCOMPARE(controller.state().proxy,ProxyState::Owned);done.clear();
+        QSignalSpy exited(&controller,&AppController::exitReady);controller.requestExit();QTRY_COMPARE_WITH_TIMEOUT(exited.size(),1,10000);QCOMPARE(platform->current,external);
+    }
     void managedRuntimePreparesWithoutTakeover() {
         QTemporaryDir root; auto platform=std::make_shared<MemoryPlatform>();
         ProfileStore store(root.path(),platform); QVERIFY(store.load().result.ok);

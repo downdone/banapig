@@ -2,6 +2,7 @@
 #include "domain/Types.h"
 #include "CompactComboBox.h"
 #include "UiTheme.h"
+#include "FormField.h"
 #include <QFormLayout>
 #include <QLineEdit>
 #include <QHBoxLayout>
@@ -42,6 +43,7 @@ public:
         syncProxyRows();
         agent_ = new QLineEdit(policy.userAgent); agent_->setObjectName("downloadUserAgent"); agent_->setMaxLength(256); agent_->setPlaceholderText("默认应用 User-Agent"); form->addRow("User-Agent", agent_);
         timeout_ = new QSpinBox; timeout_->setObjectName("downloadTimeout"); timeout_->setButtonSymbols(QAbstractSpinBox::NoButtons); timeout_->setRange(5, 120); timeout_->setSuffix(" 秒"); timeout_->setValue(policy.timeoutSeconds); form->addRow("总超时", timeout_);
+        applyFieldWidth(route_,FieldWidth::Medium);applyFieldWidth(timeout_,FieldWidth::Short);applyFieldWidth(proxyPort_,FieldWidth::Short);
         for(int row=0;row<form->rowCount();++row)if(auto* item=form->itemAt(row,QFormLayout::LabelRole);item&&item->widget())item->widget()->setMinimumWidth(UiTheme::DrawerLabelMinWidth);
     }
     void onChanged(QObject* context,std::function<void()> callback) {

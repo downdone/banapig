@@ -36,4 +36,15 @@ QString statusNoticeText(bool ok, const QString& message);
 // QLabel[cardState][tone] 规则同源，页面侧只设置属性，不再各自拼颜色判断。
 QString feedbackTone(bool ok);
 
+enum class RecoveryTarget { Runtime, Proxy, Profiles, Network, Component, Updates, Data };
+struct AlarmPresentation {
+    QString title, explanation, technical;
+    RecoveryTarget target=RecoveryTarget::Runtime;
+    bool warning=false;
+    bool visible() const { return !title.isEmpty(); }
+};
+AlarmPresentation alarmPresentation(const AppState& state,const QString& readOnlyReason,
+    const QString& operationError,OperationId operation,const QString& errorCode = {});
+AlarmPresentation updateWarningPresentation(const AppState& state);
+
 } // namespace banapig

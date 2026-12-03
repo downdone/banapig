@@ -2,7 +2,7 @@
 // invariant: visible observations are tied to the current core and view generation
 // forbidden: late live results changing a newer session or starting hidden polling
 // lifecycle: Controller visibility changes cancel or reset owned observations
-// tests: home_metrics_tests, home_probe_tests
+// tests: home_metrics_tests, home_probe_tests, engine
 // spec: docs/architecture.md
 #include "PreparedGeo.h"
 #include "domain/RuntimeFailure.h"
@@ -94,18 +94,18 @@ Settings AppController::activationSettings(const Settings& settings,ActivationRu
     }
     return runtime;
 }
-void AppController::prepareActivation(Profile profile, const QString& version, Settings settings, bool start, ActivationRuntime mode) {
+void AppController::prepareActivation(Profile profile, const QString& version, Settings settings, bool start, ActivationRuntime mode, bool allowExternalProxy) {
     const auto store = store_; const int port = chooseApiPort(); const auto secret = createSecret();
     const auto runtime=activationSettings(settings,mode);
     if(mode!=ActivationRuntime::SavedIntent) proxyRestoreAllowed_=runtime.desiredProxy;
     if (port<=0) { finish(Result::fail("本机临时端口耗尽，无法分配管理端口；请关闭占用本地回环端口的程序后重试")); return; }
     runTask(this, [store, profile, version, runtime, port, secret] { return store->prepareExisting(profile, version, runtime, port, secret); },
-        [this, settings, start, mode](PreparedProfile prepared) {
+        [this, settings, start, mode, allowExternalProxy](PreparedProfile prepared) {
             if (!prepared.result.ok) { finish(prepared.result); return; }
             diagnostics_.setSecrets(prepared.secrets);
-            checkPrepared(prepared, [this, settings, start, mode](PreparedProfile checked) {
+            checkPrepared(prepared, [this, settings, start, mode, allowExternalProxy](PreparedProfile checked) {
                 if (!checked.result.ok) { finish(checked.result); return; }
-                if (start) { transact(checked, settings, mode); return; }
+                if (start) { transact(checked, settings, mode, allowExternalProxy); return; }
                 auto next = settings; next.activeProfile = checked.profile.id;
                 saveSnapshot(next, profiles_, [this](Result saved) { finish(saved); });
             }, settings.corePath);

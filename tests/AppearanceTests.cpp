@@ -1193,8 +1193,9 @@ private slots:
         const auto geometry=window.centralWidget()->geometry();
         controller.operationStarted("正在导入…"); QVERIFY(details->isVisible());
         const QString error="配置校验失败 · "+QString(1024,QChar(0x6d4b)); controller.operationFinished(false,error);
-        QCOMPARE(message->toolTip(),error); QVERIFY(message->text().contains("校验失败")); QVERIFY(details->isVisible());
-        window.setPage(5); QCoreApplication::processEvents(); QVERIFY(message->text().contains("校验失败"));
+        auto* alarm=banapig::test::requireChild<QLabel>(&window,"operationAlarm");
+        QCOMPARE(alarm->toolTip(),error); QVERIFY(alarm->isVisible()); QVERIFY(message->text().isEmpty());
+        window.setPage(5); QCoreApplication::processEvents(); QCOMPARE(alarm->toolTip(),error); QVERIFY(alarm->isVisible());
         controller.operationFinished(true,"已完成"); QTRY_VERIFY_WITH_TIMEOUT(message->text().isEmpty(),4500); QVERIFY(!details->isVisible()); QCOMPARE(window.centralWidget()->geometry(),geometry);
         window.setPage(6); QVERIFY(draft->text().contains("未保存的网络设置"));
         auto* dialog=new ProtocolSettingsDialog(&controller,&window); dialog->show(); QCoreApplication::processEvents();

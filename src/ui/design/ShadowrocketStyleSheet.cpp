@@ -113,7 +113,7 @@ QString templateStyleSheet() {
         QListWidget#navigation { border: none; background: transparent; outline: none; }
         QLabel[groupTitle="true"] { padding-left: @Space2; }
         QToolButton#toggleSidebar { min-height: @NavButtonInnerHeight; max-height: @NavButtonInnerHeight; padding: 0; border: @StrokeOutline solid transparent; border-radius: @RadiusControl; }
-        QToolButton#nodeSearchToggle:enabled, QToolButton#nodeLocateButton:enabled, QToolButton#nodeToolsButton:enabled { color: @Secondary; }
+        QToolButton#nodeLocateButton:enabled, QToolButton#nodeToolsButton:enabled { color: @Secondary; }
         QToolButton[navigationItem="true"] { min-height: @RowStandard; max-height: @RowStandard; padding: 0; border: none; background: transparent; }
         QLabel#nodeHeadingTitle { font-size: @SectionPoints; font-weight: @EmphasisWeight; }
         QLabel#nodeHeadingCount { color: @Secondary; font-size: @CaptionPoints; }
@@ -207,7 +207,6 @@ QPushButton, QToolButton { font-size: @BodyPoints; min-height: @ControlMinimum; 
         QStatusBar::item { border: none; }
         QStatusBar QLabel#operationMessage { padding-left: @SpaceOpticalInset; color: @Secondary; }
         /* 控制区的失败原因行（V5）：用告警色，与普通说明文字区分；成功时不显示。 */
-        QLabel#homeControlHint[state="error"] { color: @Error; }
         QLabel#nodeGroupHint { color: @Secondary; }
         /* 菜单分组标题（V4）：禁用 action 默认会被画成灰色，这里统一压低对比并缩小上下留白。 */
         QMenu::item:disabled { color: @Disabled; }

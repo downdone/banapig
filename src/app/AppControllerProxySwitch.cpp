@@ -50,7 +50,7 @@ void AppController::setProxyEnabled(bool enabled, bool allowExternal) {
         auto next = settings_;
         next.desiredProxy = true;
         if (!running || !state_.ready) {
-            prepareActivation(profiles_[index], profiles_[index].active.isEmpty() ? profiles_[index].candidate : profiles_[index].active, next,true,ActivationRuntime::SavedIntent);
+            prepareActivation(profiles_[index], profiles_[index].active.isEmpty() ? profiles_[index].candidate : profiles_[index].active, next,true,ActivationRuntime::SavedIntent,allowExternal);
             return;
         }
         const auto proxy = proxy_;

@@ -4,6 +4,7 @@
 #include "ContainerIds.h"
 #include "StatusSentence.h"
 #include "FeedbackSync.h"
+#include "ProxyTakeoverDecision.h"
 #include "NodePresentation.h"
 #include "WidgetStyle.h"
 #include "UiTheme.h"
@@ -127,8 +128,8 @@ TrayController::TrayController(AppController* controller, QObject* parent)
         if (action!="toggle-proxy") { emit showWindow(); return; }
         // 与首页代理总开关同一命令与同一确认规则（5.9 约束）。
         const auto& state=controller_->state(); const bool on = state.proxy==ProxyState::Owned || state.tunObserved;
-        if (!on && state.proxy==ProxyState::External) {
-            if (QMessageBox::question(nullptr,QStringLiteral("Banapig 接管系统代理"),QStringLiteral("系统已有代理/PAC/自动检测，允许暂时接管并在退出时恢复？"))!=QMessageBox::Yes) return;
+        if (needsProxyConsent(state,controller_->settings(),!on)) {
+            if (!confirmProxyTakeover(nullptr)) return;
             controller_->setProxyEnabled(true,true); return;
         }
         controller_->setProxyEnabled(!on);
@@ -178,7 +179,7 @@ void TrayController::updateState() {
         if (link->session==LinkSession::CleanupPending) tooltip+="\nWireGuard · 待清理";
         else if (link->session==LinkSession::Running) tooltip+="\nWireGuard · 分流已启用";
     }
-    if (!state.appUpdateWarning.isEmpty()) tooltip+="\n应用更新需要处理";
+    if (!state.appUpdateWarning.isEmpty()) tooltip+="\n"+updateWarningPresentation(state).title;
     if (tray_.toolTip() != tooltip) tray_.setToolTip(tooltip);
     if (!state.ready || state.busy || state.exiting) { groupDwell_.stop(); controller_->cancelTrayTests(); }
     updateGroupMenu();
@@ -226,8 +227,8 @@ void TrayController::rebuildMenu() {
     master->setEnabled(enabled && !ownsRoutes && !state.activeProfile.isEmpty());
     connect(master, &QAction::triggered, this, [this] {
         const auto& s = controller_->state(); const bool on = s.proxy == ProxyState::Owned || s.tunObserved;
-        if (!on && s.proxy == ProxyState::External) {
-            if (QMessageBox::question(nullptr, QStringLiteral("Banapig 接管系统代理"), QStringLiteral("系统已有代理/PAC/自动检测，允许暂时接管并在退出时恢复？")) != QMessageBox::Yes) return;
+        if (needsProxyConsent(s,controller_->settings(),!on)) {
+            if (!confirmProxyTakeover(nullptr)) return;
             controller_->setProxyEnabled(true, true); return;
         }
         controller_->setProxyEnabled(!on);
@@ -235,8 +236,8 @@ void TrayController::rebuildMenu() {
     auto* proxy = menu_.addAction("系统代理"); proxy->setCheckable(true); proxy->setChecked(state.proxy == ProxyState::Owned); proxy->setEnabled(enabled && !ownsRoutes && (state.ready || state.proxy == ProxyState::Owned));
     connect(proxy, &QAction::triggered, this, [this](bool checked) {
         bool allow = false;
-        if (checked && controller_->state().proxy == ProxyState::External) {
-            allow = QMessageBox::question(nullptr, QStringLiteral("Banapig 接管系统代理"), QStringLiteral("系统已有代理/PAC/自动检测，允许暂时接管并在退出时恢复？")) == QMessageBox::Yes;
+        if (needsProxyConsent(controller_->state(),controller_->settings(),checked,true)) {
+            allow = confirmProxyTakeover(nullptr);
             if (!allow) return;
         }
         controller_->setSystemProxy(checked, allow);

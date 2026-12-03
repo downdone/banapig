@@ -12,6 +12,9 @@
 #include <QScopedValueRollback>
 #include "MainWindow.h"
 #include "ProfileCardList.h"
+#include "FormField.h"
+#include "WrapLayout.h"
+#include <QDateTime>
 #include "LinkHelpers.h"
 #include "ContainerBinding.h"
 #include "ContainerIds.h"
@@ -282,23 +285,27 @@ void MainWindow::editProfilePolicy() {
     auto* dialog = new TaskDialog(this); bindContainer(dialog, ContainerIds::ProfileSource); dialog->setAttribute(Qt::WA_DeleteOnClose); dialog->setObjectName("profilePolicyDialog"); TaskScrolling::declareEditorOwnsScrolling(dialog); dialog->setWindowTitle("订阅来源与维护"); dialog->resize(560, 540); dialog->setMaximumWidth(UiTheme::TaskFormMaxWidth);
     auto* outer=new QVBoxLayout(dialog); WindowParts::dialogInsets(outer); auto* scroll=new QScrollArea; scroll->setWidgetResizable(true); scroll->setFrameShape(QFrame::NoFrame); auto* body=new QWidget; auto* layout=new QVBoxLayout(body); layout->setContentsMargins(0,0,0,0); layout->setSpacing(UiTheme::Spacing2); scroll->setWidget(body); outer->addWidget(scroll,1); const auto expected=controller_->profileMaintenance(id);
     auto* form=new QFormLayout; form->setVerticalSpacing(UiTheme::Spacing2); form->setFieldGrowthPolicy(QFormLayout::AllNonFixedFieldsGrow); auto* name=new QLineEdit(profile.name); name->setObjectName("profileEditName"); name->setMaxLength(120); auto* nameLabel=new QLabel("名称"); nameLabel->setMinimumWidth(UiTheme::DrawerLabelMinWidth); form->addRow(nameLabel,name);
-    auto* source=new QLineEdit(profile.source); source->setObjectName("profileEditSource"); source->setToolTip("更新仅创建候选版本，应用更新需另行确认"); source->setMaxLength(4096); if (profile.sourceType=="url") source->setEchoMode(QLineEdit::Password); auto* sourceLabel=new QLabel(profile.sourceType=="url"?"订阅地址":"源文件"); sourceLabel->setMinimumWidth(UiTheme::DrawerLabelMinWidth); form->addRow(sourceLabel,source); layout->addLayout(form);
-    if (profile.sourceType=="url") { auto* show=new QCheckBox("显示私人地址"); layout->addWidget(show); connect(show,&QCheckBox::toggled,source,[source](bool visible) { source->setEchoMode(visible?QLineEdit::Normal:QLineEdit::Password); }); }
+    auto* source=new QLineEdit(profile.source); source->setObjectName("profileEditSource"); source->setToolTip("更新仅创建候选版本，应用更新需另行确认"); source->setMaxLength(4096); if (profile.sourceType=="url") source->setEchoMode(QLineEdit::Password); auto* sourceLabel=new QLabel(profile.sourceType=="url"?"订阅地址":"源文件"); sourceLabel->setMinimumWidth(UiTheme::DrawerLabelMinWidth);
+    auto* sourceRow=new QWidget;auto* sourceLayout=new QHBoxLayout(sourceRow);sourceLayout->setContentsMargins(0,0,0,0);sourceLayout->setSpacing(UiTheme::Spacing2);sourceLayout->addWidget(source,1);form->addRow(sourceLabel,sourceRow);layout->addLayout(form);
+    if (profile.sourceType=="url") { auto* show=WindowParts::button("显示",WindowParts::ButtonTier::Quiet);show->setCheckable(true);show->setAccessibleName("显示私人地址");sourceLayout->addWidget(show);connect(show,&QPushButton::toggled,source,[source,show](bool visible) { source->setEchoMode(visible?QLineEdit::Normal:QLineEdit::Password);show->setText(visible?"隐藏":"显示"); }); }
     else { auto* browse = WindowParts::button("更换源文件…"); layout->addWidget(browse,0,Qt::AlignLeft); connect(browse,&QPushButton::clicked,dialog,[dialog,source] { const auto file=QFileDialog::getOpenFileName(dialog,"选择订阅来源",{},"YAML (*.yaml *.yml)"); if (!file.isEmpty()) source->setText(file); }); }
-    auto* automatic = new QCheckBox(profile.sourceType == "url" ? "自动定时更新订阅" : "本地文件变化时更新候选"); automatic->setObjectName("profileAutoUpdate"); automatic->setChecked(profile.autoUpdate); layout->addWidget(automatic);
+    auto* automatic = new QCheckBox(profile.sourceType == "url" ? "自动更新" : "本地文件变化时更新候选"); automatic->setObjectName("profileAutoUpdate"); automatic->setChecked(profile.autoUpdate);
+    auto* schedule=new QWidget;auto* scheduleRow=new WrapLayout(schedule);scheduleRow->addWidget(automatic);layout->addWidget(schedule);
     const auto allowAutomatic=[automatic,source] { const bool enabled=!source->text().trimmed().isEmpty(); automatic->setEnabled(enabled); if (!enabled) automatic->setChecked(false); automatic->setToolTip(enabled?QString():QString("本地快照没有外部来源；选择源文件后可启用监测")); }; connect(source,&QLineEdit::textChanged,dialog,allowAutomatic); allowAutomatic();
     QSpinBox* hours = nullptr;
-    if (profile.sourceType == "url") { auto* form = new QFormLayout; hours = new QSpinBox; hours->setButtonSymbols(QAbstractSpinBox::NoButtons); hours->setObjectName("profileUpdateHours"); hours->setRange(1, 168); hours->setSuffix(" 小时"); hours->setValue(profile.updateIntervalHours); hours->setEnabled(profile.autoUpdate); auto* hoursLabel=new QLabel("更新周期"); hoursLabel->setMinimumWidth(UiTheme::DrawerLabelMinWidth); form->setFieldGrowthPolicy(QFormLayout::AllNonFixedFieldsGrow); form->addRow(hoursLabel, hours); layout->addLayout(form); }
+    if (profile.sourceType == "url") { hours = new QSpinBox; hours->setButtonSymbols(QAbstractSpinBox::NoButtons); hours->setObjectName("profileUpdateHours"); hours->setAccessibleName("更新周期"); hours->setRange(1, 168); hours->setSuffix(" 小时"); hours->setValue(profile.updateIntervalHours); hours->setEnabled(profile.autoUpdate);applyFieldWidth(hours,FieldWidth::Short);scheduleRow->addWidget(hours); }
     if (hours) connect(automatic, &QCheckBox::toggled, hours, &QSpinBox::setEnabled);
     auto* download = new DownloadPolicyEditor(profile.download); download->setVisible(profile.sourceType=="url");layout->addWidget(download);
     const auto usage = SubscriptionInfo::summary(profile.subscriptionInfo); auto* info = new QLabel(usage.isEmpty() ? "" : usage + "\n来源快照：" + profile.subscriptionInfo.value("observed_at").toString()); info->setTextFormat(Qt::PlainText); info->setWordWrap(true); info->setVisible(!usage.isEmpty()); layout->addWidget(info);
-    auto* maintenance=new QLabel("最近成功："+(profile.updated.isEmpty()?QString("尚无"):profile.updated)+"\n最近尝试："+(profile.lastUpdateAttempt.isEmpty()?QString("尚无"):profile.lastUpdateAttempt)+"\n"+(expected.value("next").toString().isEmpty()?QString("无定时任务"):"下次检查："+expected.value("next").toString())+(profile.updateError.isEmpty()?QString():"\n上次失败："+profile.updateError)); maintenance->setTextFormat(Qt::PlainText); maintenance->setWordWrap(true); layout->addWidget(maintenance);
-    QPushButton* rollback = nullptr;
+    const auto stamp=[](const QString& value){const auto time=QDateTime::fromString(value,Qt::ISODate);return time.isValid()?time.toLocalTime().toString("MM-dd HH:mm"):QString("尚无");};
+    QString maintenanceText="上次更新："+stamp(profile.updated);if(!profile.updateError.isEmpty())maintenanceText+="\n最近尝试："+stamp(profile.lastUpdateAttempt)+" · "+profile.updateError;if(profile.autoUpdate&&!expected.value("next").toString().isEmpty())maintenanceText+="\n下次更新："+stamp(expected.value("next").toString());
+    auto* maintenance=new QLabel(maintenanceText);maintenance->setObjectName("profileMaintenanceSummary");maintenance->setProperty("secondary",true); maintenance->setTextFormat(Qt::PlainText); maintenance->setWordWrap(true); layout->addWidget(maintenance);
+    QAction* rollback = nullptr;
     if (!profile.lastGood.isEmpty() && profile.lastGood != profile.active) {
-        rollback = WindowParts::button("回滚上次良好版本…");
+        auto* versions=WindowParts::button("版本操作",WindowParts::ButtonTier::Quiet);auto* menu=new QMenu(versions);versions->setMenu(menu);rollback=menu->addAction("回滚上次良好版本…");
         rollback->setObjectName("rollbackProfile");
         rollback->setToolTip("切换此配置到上次验证成功的版本；当前运行版会经过安全校验与状态回读");
-        layout->addWidget(rollback, 0, Qt::AlignLeft);
+        layout->addWidget(versions, 0, Qt::AlignLeft);
     }
     auto* note = new QLabel; note->setWordWrap(true); note->setObjectName("secondaryText"); layout->addWidget(note); layout->addStretch();
     auto* buttons = new QDialogButtonBox(QDialogButtonBox::Save | QDialogButtonBox::Cancel); buttons->button(QDialogButtonBox::Save)->setText("保存"); buttons->button(QDialogButtonBox::Cancel)->setText("取消"); outer->addWidget(buttons);
@@ -312,7 +319,7 @@ void MainWindow::editProfilePolicy() {
     };
     DialogDraftGuard::protect(dialog,dirty,[saving,rolling] { return *saving || *rolling; });
     if (rollback) {
-        connect(rollback,&QPushButton::clicked,dialog,[this,dialog,rollback,rolling,id,profile,dirty,note,buttons] {
+        connect(rollback,&QAction::triggered,dialog,[this,dialog,rollback,rolling,id,profile,dirty,note,buttons] {
             const auto& state=controller_->state();
             if (state.busy || state.readOnly || state.exiting) return;
             confirmProfileVersion(dialog,"回滚配置",profile,profile.lastGood,dirty(),

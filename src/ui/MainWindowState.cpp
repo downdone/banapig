@@ -16,6 +16,9 @@
 #include "SkeletonBlock.h"
 #include "ProxyConnectionsPage.h"
 #include "TaskDialog.h"
+#include "FeedbackSync.h"
+#include "AlarmDialog.h"
+#include "ProfileTaskWindow.h"
 #include <algorithm>
 #include <QDragEnterEvent>
 #include <QDropEvent>
@@ -77,75 +80,46 @@ namespace banapig {
 using namespace WindowParts;
 void MainWindow::refreshStatusSegments() {
     const auto& state = controller_->state();
-    const bool externalConsent = state.proxy==ProxyState::External && state.lastError.contains(QStringLiteral("需明确允许接管"));
-    const bool runtimeAlarm = !state.lastError.isEmpty() && !externalConsent;
-    const bool updateAlarm = !state.appUpdateWarning.isEmpty();
-    const bool persistent = state.readOnly || runtimeAlarm || updateAlarm;
-    const auto reason = state.readOnly ? controller_->readOnlyReason() : runtimeAlarm ? state.lastError : state.appUpdateWarning;
-    const auto summary = state.readOnly ? QString("只读保护") : runtimeAlarm ? QString("运行告警") : updateAlarm ? (state.appUpdateConfirmationFailed?QString("更新确认失败"):QString("更新待处理")) : QString();
-    operationAlarm_->setText(summary);
-    operationAlarm_->setToolTip(reason);
+    const auto issue=currentAlarmPresentation();
+    const bool persistent=issue.visible();
+    operationAlarm_->setText(issue.title);
+    operationAlarm_->setToolTip(issue.technical);
     operationAlarm_->setVisible(persistent);
     statusAlarmMark_->setVisible(persistent);
-    if (persistent) statusAlarmMark_->setPixmap(StatusShape::pixmap(state.readOnly || (!runtimeAlarm && updateAlarm && !state.appUpdateConfirmationFailed)?"warning":"error",statusAlarmMark_->devicePixelRatioF()));
+    if (persistent) statusAlarmMark_->setPixmap(StatusShape::pixmap(issue.warning?"warning":"error",statusAlarmMark_->devicePixelRatioF()));
     statusAlarmDetails_->setVisible(state.readOnly);
-    statusResolve_->setVisible(!state.readOnly && (runtimeAlarm || updateAlarm || !feedbackError_.isEmpty()));
-    statusAlarm_->setVisible(persistent || !feedbackError_.isEmpty());
+    statusResolve_->setVisible(!state.readOnly&&persistent);
+    statusResolve_->setText(issue.target==RecoveryTarget::Updates?"查看维护":"处理");
+    statusAlarm_->setVisible(persistent);
 }
 
-void MainWindow::showStatusAlarm() {
+void MainWindow::showStatusAlarm(bool runtimeOnly) {
     const bool readOnly=controller_->state().readOnly;
-    auto reason=operationAlarm_->toolTip();
-    if (reason.isEmpty()) reason=readOnly?QString("应用数据无法加载"):feedbackError_;
-    if (reason.isEmpty()) return;
-    if (auto* previous=qobject_cast<QDialog*>(taskWorkspace()->editor("alarm-details"))) previous->reject();
-
-    auto* task=new TaskDialog(this);
-    task->setObjectName("statusAlarmDialog");
-    task->setWindowTitle(readOnly?"只读保护":(!controller_->state().appUpdateWarning.isEmpty()&&controller_->state().lastError.isEmpty()?"应用更新":"运行告警"));
-    task->setAttribute(Qt::WA_DeleteOnClose);
-    auto* outer=new QVBoxLayout(task); WindowParts::dialogInsets(outer); 
-    auto* panel=new QFrame(task);
-    panel->setObjectName("panel");
-    panel->setMaximumWidth(600);
-    panel->setSizePolicy(QSizePolicy::Expanding,QSizePolicy::Preferred);
-    outer->addWidget(panel);
-    outer->addStretch();
-    auto* layout=new QVBoxLayout(panel);
-    layout->setContentsMargins(UiTheme::Spacing3,UiTheme::Spacing3,UiTheme::Spacing3,UiTheme::Spacing3);
-    layout->setSpacing(UiTheme::InlineGap2);
-    if (readOnly) {
-        auto* summary=new QLabel("应用数据无法加载，写入已暂停。请先备份数据目录。",panel);
-        summary->setWordWrap(true);
-        layout->addWidget(summary);
-    }
-    auto* detail=new QTextEdit(panel);
-    detail->setObjectName("statusAlarmReason");
-    detail->setAccessibleName("告警原因");
-    detail->setPlainText(reason);
-    detail->setReadOnly(true);
-    detail->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
-    detail->setFixedHeight(detail->fontMetrics().lineSpacing()*(readOnly?3:5)+12);
-    layout->addWidget(detail);
-    if (readOnly) {
-        auto* guidance=new QLabel("如果数据来自另一 Windows 账户，请在原账户中打开原始数据并导出密码备份。",panel);
-        guidance->setProperty("secondary",true);
-        guidance->setWordWrap(true);
-        layout->addWidget(guidance);
+    const auto issue=currentAlarmPresentation(runtimeOnly);
+    const auto reason=issue.technical;
+    if (!issue.visible()) return;
+    for(auto* previous:findChildren<ProfileTaskWindow*>("statusAlarmWindow"))if(previous->isVisible()){
+        if(previous->workspace()->editor("alarm-details")&&previous->windowTitle()==issue.title&&previous->property("issueTechnical").toString()==reason){previous->raise();previous->activateWindow();return;}
+        previous->close();
     }
 
-    auto* buttons=new QDialogButtonBox(QDialogButtonBox::Close,panel);
-    buttons->button(QDialogButtonBox::Close)->setText("完成");
-    auto* copy=buttons->addButton("复制原因",QDialogButtonBox::ActionRole);
-    connect(copy,&QPushButton::clicked,task,[reason] { QApplication::clipboard()->setText(reason); });
-    if (readOnly) {
-        auto* directory=buttons->addButton("打开数据目录",QDialogButtonBox::ActionRole);
-        directory->setObjectName("openReadOnlyDataDirectory");
-        connect(directory,&QPushButton::clicked,task,[this] { openDirectory(controller_->dataRoot()); });
+    auto* host=new ProfileTaskWindow(this);host->setObjectName("statusAlarmWindow");host->setWindowTitle(issue.title);
+    host->setProperty("issueTechnical",reason);
+    host->workspace()->configure("alarm-details",issue.title,{},[host]{host->close();});
+    auto* task=new AlarmDialog(issue,readOnly,host->workspace());
+    if (auto* directory=task->directoryButton())
+        connect(directory,&QPushButton::clicked,task,[this]{openDirectory(controller_->dataRoot());});
+    if (auto* resolve=task->recoveryButton()) {
+        connect(resolve,&QPushButton::clicked,task,[this,host,target=issue.target,origin=feedbackOrigin_,consent=feedbackCode_=="PROXY_CONSENT_REQUIRED"]{host->close();QTimer::singleShot(0,this,[this,target,origin,consent]{
+            if(target==RecoveryTarget::Updates)openSettingsTask("update");
+            else if(target==RecoveryTarget::Proxy){if(consent)requestProxyEnabled(true);else navigate(workspaceRoute(WorkspaceArea::Proxy,WorkspacePage::Run));}
+            else if(target==RecoveryTarget::Profiles)navigate(Route{origin.area==WorkspaceArea::Tunnel?ViewIds::TunnelProfiles:ViewIds::ProxyProfiles,kNoCategory,HomeAnchor::Control,-1,origin.area});
+            else if(target==RecoveryTarget::Network)openSettingsTask("network");
+            else if(target==RecoveryTarget::Component)openSettingsTask("engine");
+            else controller_->refresh();
+        });});
     }
-    connect(buttons,&QDialogButtonBox::rejected,task,&QDialog::reject);
-    layout->addWidget(buttons);
-    presentTask(task,"alarm-details");
+    host->workspace()->mount(task,"alarm-details",issue.title);host->show();host->raise();host->activateWindow();
 }
 void MainWindow::updateState() {
     const auto& state = controller_->state();
