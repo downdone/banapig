@@ -4673,3 +4673,25 @@ build/h017-installer-repair.log 已通过完整隔离NSIS复验：快捷方式�
 
 
 品牌换行修复：本机check_brand_assets确认12项素材闭合；build/h017-brand-repair-tests.log 的release_tools及documentation_tools两组首轮通过，6.06秒；新增反例覆盖旧CRLF记录/新LF记录、两种检出以及真实源码变化拒绝。该改动只属于发布后开发校验工具，不改变GUI/服务/Core/素材字节或冻结附件。
+
+
+## 0.1.7最终发布结算（2026-12-03）
+
+软件实现与本机自动验收完成，并按用户授权发布[Windows x64预发布v0.1.7](https://github.com/downdone/banapig/releases/tag/v0.1.7)。设置即时/确认窗口、统一反馈与滚轮、节点菜单、网站测试职责以及分发P/I/R和安装逐步选项已落地。不是仅设计完成。首次完整回归128通过、1门控跳过、4失败；修复后19组相关检查164.47秒全部通过。NSIS初次夹具错误及修复后的完整通过记录保留如前，不改记首轮全绿。
+
+最终R级闭环：复用相同产品验证输入，39文件白名单/ZIP字节一致、12实际目的地/19单元、TLS/托盘解码通过；同包隔离安装/修复/卸载、快捷方式、自启/链接归属、在线暂存、默认保留与主动清理及恢复保护通过。R入口首次中断后，修正测试夹具，从同一产品包继续执行完整NSIS复验、正式安装器和源码归档，没有替换候选字节或重跑未变的完整回归。应用源码1357/Core1055个Git对象、ZIP提交注释和侧车逐项核对。
+
+冻结提交：`dea63073f8b0ceb12252d549c59442b96573bbd2`；Core：`4ec827bcef5df96560a00dfe71d6945527a07ee3`。15个GitHub附件digest与本地匹配；全部15附件重新下载并复算SHA256通过，远端标签解析提交与冻结源码一致。实际证据：build/h017-final-verification.log、build/h017-installer-repair.log、build/h017-published.json及build/h017-remote-verification.json。CLI直连和大附件下载停滞保留日志，改为请求级7897代理回验；没有修改系统或持久Git代理配置，也未正式安装本产品。
+
+| 交付 | SHA256 |
+|---|---|
+| Banapig-0.1.7-windows-x64-portable.zip | 10a87d799d89969620e913debc4046342fd77029252e1c360e7fa07ae4feebba |
+| Banapig-0.1.7-windows-x64-managed.zip | b0c50a1c813c94d19b16a3c26db753d84de5d0b3bbf5302b25d698d23ade06ad |
+| Banapig-0.1.7-windows-x64-update.zip | c33f646ea7e1cb8ddcfd75cc31848b83d2ca8cf6b716379872b94a0786e5328f |
+| Banapig-0.1.7-windows-x64-installer.exe | f7b97b51eb5b53d10c0a96cc772cfb2ecdd771d4a5fbd20fb6385e8729fb3dab |
+| Banapig-0.1.7-source.zip | c3d5af3d1bc211258511f9af43f336f806d2f382abb15561545552a278a53e13 |
+| Banapig-0.1.7-source-mihomo.zip | 06c8332a24dbc9a8daf82c88214ac2640ff4fcf7fe760daebc633a6134d0124e |
+
+云端push47040067569的品牌CRLF/LF预检误判已由main提交d8d9cf6修复；本地两组6.06秒通过，新云端47040838956的品牌预检已观察通过，后续完整云端流程尚未结算，不声称云端全绿。release事件47040157497按已存在附件规则跳过重复构建。冻结源码归档保留原身份，其品牌预检兼容修复位置已在Release正文披露；GUI/服务/Core/素材不受该工具修复影响，已发布附件与标签不改。
+
+Computer Use实际明暗/120%/窄窗和编辑任务、真实WG连接仍按用户决定遗留；真实宿主接管/恢复、Win10/干净机器、签名、72小时和性能资格未验。release_qualified=false，complete_distribution_sources=false；第三方完整对应源码资格未宣称满足。旧0.1.5/0.1.6冻结交付未覆盖；无关setup.inf/setup.rpt保持未跟踪。
