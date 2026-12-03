@@ -92,7 +92,7 @@ private:
     void updateState(); void updateProfiles(); void updateProxies(); void updateGroup();
     QString selectedProfile() const;
     void presentImport(ImportDialog* dialog);
-    void addUrl(); void openAdvancedImport(); void applySettings();
+    void addUrl(); void openAdvancedImport();
     void reviewWireGuardImport(const QString& path,QByteArray pasted={},QDialog* sourceEditor=nullptr,
                                const QString& id = {}, const QString& expected = {});
     void pasteWireGuard(const QString& id = {});
@@ -185,11 +185,8 @@ private:
     void rebuildRecentMenu();
     void connectionDetails(bool copy=false);
     void prefillConnectionRule(const QJsonObject& suggestion);
-    bool settingsDirty() const;
-    int networkSettingCount() const;
     void commitInstantSettings();
     void refreshRulesActions();
-    void resetSettingsDraft();
     void selectSettingsCategory(int index);
     // 把第 index 组滚进视口（滚到组顶），「视野定位」与窗口标题共用同一处几何计算。
     void ensureSettingsGroupVisible(int index);
@@ -201,8 +198,6 @@ private:
     QString selectedVisibleNode() const;
     AppController* controller_;
     bool trayAvailable_ = false, updating_ = false;
-    bool hasDisplayedSettings_ = false;
-    Settings displayedSettings_;
     QListWidget* navigation_;
     QWidget* workspaceSelector_ = nullptr;
     std::array<QToolButton*,2> workspaceChoices_{};
@@ -263,7 +258,7 @@ private:
     AlarmPresentation currentAlarmPresentation(bool runtimeOnly=false) const;
     void showStatusAlarm(bool runtimeOnly=false);
     QStringList pageFeedback_;   // 按页面序号缓存，切回该页时可见
-    // 与 pageFeedback_ 同下标并行；page6 的文案缓存在 settingsFeedback_（见 setPageFeedback）。
+    // Parallel tone cache for owned feedback.
     QStringList pageFeedbackTone_;
     QHash<int, QString> pageRecoveryHints_;
     OperationId noticeOperation_ = OperationId::Unspecified;
@@ -289,10 +284,8 @@ private:
     QPointer<QWidget> rulesSkeleton_;            // 内核实际规则读取中的骨架占位
     QPushButton* homeConnectivityButton_ = nullptr;
     QLabel *nodeEmpty_ = nullptr;
-    QPushButton *applySettings_, *resetSettings_;
     QMenu* recentMenu_;
     QCheckBox *proxyEnabled_;   // 首页行尾的代理总开关（ADR 0048）
-    QComboBox* logLevel_;
     QString selectedGroup_;
     QStringList groupHistory_;
     QPointer<QDialog> groupEditor_;
@@ -317,15 +310,14 @@ private:
     QAction* importFilesAction_ = nullptr;   // 标题行「导入文件」
     QAction* updateAllAction_ = nullptr;     // 标题行「更新全部」
     QAction* addProfileAction_ = nullptr;    // 标题行「添加订阅」
-    QLineEdit *search_, *corePath_, *testUrl_;
+    QLineEdit *search_, *testUrl_;
     // 数据页日志控件已由各工作区页面的 LogPanel 接管（W3）；这里不再保留单例引用。
     QCheckBox *autoStart_, *silentStart_, *startCore_, *restoreProxy_, *lightweight_;
-    QSpinBox* mixedPort_;
     QVector<QWidget*> mutations_;
     QTimer refreshTimer_;
     QTimer feedbackTimer_;
-    bool recentFeedback_ = false, settingsApplying_ = false;
-    QString settingsFeedback_, feedbackError_;
+    bool recentFeedback_ = false;
+    QString feedbackError_;
     QString classifiedCode_, feedbackCode_;
     QString acknowledgedError_;
     quint64 acknowledgedGeneration_=0;
@@ -338,7 +330,7 @@ private:
     QSortFilterProxyModel rulesFilter_{this};
     QTabWidget* rulesTabs_;
     QComboBox* rulesProfiles_ = nullptr;
-    QComboBox *startupPage_, *trayClick_, *ipv6Mode_, *unifiedDelayMode_;
+    QComboBox *startupPage_, *trayClick_;
     QComboBox *appearance_,*textScale_;
     QWidget* chromeDragArea_ = nullptr;
     QWidget* chromeTrailing_ = nullptr;
@@ -354,7 +346,6 @@ private:
     QJsonObject homeOutboundSnapshot_;
     quint64 homeOutboundGeneration_=0;
     bool homeOutboundReady_=false;
-    QLabel *settingsDraftHint_;
     QList<QWidget*> settingsSections_;
     QPointer<QScrollArea> settingsScroll_;
     bool settingsSyncing_ = false;

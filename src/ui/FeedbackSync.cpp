@@ -12,6 +12,7 @@ FeedbackTarget feedbackTarget(OperationId id) {
     case OperationId::LocalBackupConfig:
     case OperationId::RemoteBackupConfig:
     case OperationId::TunSettings:
+    case OperationId::ProtocolSettings:
         return {FeedbackTarget::PageHint,kSurfaceOwnedPage};
     case OperationId::ProfileImport:
     case OperationId::ProfileUpdate:
@@ -29,7 +30,7 @@ FeedbackTarget feedbackTarget(OperationId id) {
     case OperationId::ConnectionViewSave:
         return {FeedbackTarget::PageHint, 4};
     case OperationId::SettingsApply:
-        return {FeedbackTarget::PageHint, 6};
+        return {FeedbackTarget::StatusNotice, -1};
     case OperationId::RulesSave:
         return {FeedbackTarget::PageHint, 3};
     case OperationId::CoreStart:
@@ -42,7 +43,6 @@ FeedbackTarget feedbackTarget(OperationId id) {
     case OperationId::TunServiceManage:
     case OperationId::TunServiceRepair:
     case OperationId::TunCleanupRetry:
-    case OperationId::ProtocolSettings:
     case OperationId::GeoUpdate:
     case OperationId::GeoImport:
     case OperationId::DnsSave:
@@ -78,6 +78,8 @@ AlarmPresentation alarmPresentation(const AppState& state,const QString& readOnl
     if(!state.lastError.isEmpty()&&!operationOwnsError)
         return {"运行需要处理","当前运行遇到问题。可以查看原因、日志，或重新检查运行状态。",state.lastError};
     if(!operationError.isEmpty()) {
+        if(operation==OperationId::SettingsApply)
+            return {"设置未保存","请回到设置修正输入后重试。已保存的设置仍然有效。",operationError,RecoveryTarget::Network};
         if(errorCode=="PROXY_CONSENT_REQUIRED")return {"需要接管确认","已有系统代理设置保持不变。可以明确选择接管，或继续使用原设置。",operationError,RecoveryTarget::Proxy,true};
         if(operation==OperationId::CoreStart||operation==OperationId::CoreUpdate)
             return {"代理准备失败","运行组件或配置未能准备就绪。请查看具体原因，并检查运行组件。",operationError,RecoveryTarget::Component};

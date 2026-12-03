@@ -1,3 +1,4 @@
+#include "SettingsTestActions.h"
 #include "diagnostics/Diagnostics.h"
 #include "ui/SettingsSearch.h"
 #include "ui/ProfileCardList.h"
@@ -99,7 +100,7 @@ private slots:
         QVERIFY(search->isVisible());
         window.activateWindow();
         QApplication::setActiveWindow(&window);
-        auto* network=window.findChild<QSpinBox*>("mixedPort");
+        auto* network=window.findChild<QLineEdit*>("connectivityTestUrl");
         window.navigate(Route{ViewIds::Settings,1});
         network->setFocus();
         QTRY_VERIFY(network->hasFocus());
@@ -137,29 +138,16 @@ private slots:
         QTest::keyClick(search,Qt::Key_Return);
         QCOMPARE(window.findChild<QScrollArea*>("settingsDirectoryScroll"),stack);
         QVERIFY(search->isVisible());
-        auto* port=window.findChild<QSpinBox*>("mixedPort");
-        auto* target=window.findChild<QLineEdit*>("connectivityTestUrl");
-        auto* scroll=window.findChild<QScrollArea*>("settingsDirectoryScroll");
-        QVERIFY(port->isVisible());
-        const auto saved=controller.settings().mixedPort;
-        port->setValue(saved+1);
-        target->setText("https://private-search-fixture.test/");
-        const auto geometry=scroll->geometry();
-        port->setFocus();
-        QTest::keyClick(port,Qt::Key_F,Qt::ControlModifier);
-        QVERIFY(search->hasFocus());
-        emit locator->anchorRequested(window.findChild<QCheckBox*>("autoStart"));
-        QCOMPARE(window.findChild<QScrollArea*>("settingsDirectoryScroll"),stack);
-        QCOMPARE(scroll->geometry(),geometry);
-        window.setPage(7);
-        window.setPage(6);
-        QVERIFY(port->isVisible());
-        QCOMPARE(port->value(),saved+1);
-        QCOMPARE(target->text(),QString("https://private-search-fixture.test/"));
-        QCOMPARE(controller.settings().mixedPort,saved);
-        QCOMPARE(finished.size(),0);
-        QCOMPARE(platform->writes,0);
+        auto* entry=window.findChild<QPushButton*>("settingsRuntimeRow");QVERIFY(entry&&entry->isVisible());
+        auto* editor=banapig::test::openRuntimeSettings(window);QVERIFY(editor);
+        auto* port=editor->findChild<QSpinBox*>("mixedPort");QVERIFY(port);
+        const auto saved=controller.settings().mixedPort;port->setValue(saved+1);
+        emit locator->anchorRequested(entry);
+        window.setPage(7);window.setPage(6);
+        QCOMPARE(port->value(),saved+1);QCOMPARE(controller.settings().mixedPort,saved);
+        QCOMPARE(finished.size(),0);QCOMPARE(platform->writes,0);
         QVERIFY(!QFile::exists(root.path()+"/state.dat"));
+
     }
     void unchangedFileWatchDoesNotResaveItsOwnIndexForever() {
         QTemporaryDir root; auto platform=std::make_shared<DepthPlatform>(); ProfileStore store(root.path(),platform); QVERIFY(store.load().result.ok); Settings settings; settings.startCore=false; settings.corePath=QCoreApplication::applicationDirPath()+"/fake_core.exe"; Profile p; p.id=newId(); p.name="Watch"; p.sourceType="file"; p.autoUpdate=true; p.source=root.path()+"/watched.yaml"; const QByteArray source="proxies: [{name: A, type: direct}]\nrules: [\"MATCH,DIRECT\"]\n"; QVERIFY(writeAtomic(p.source,source).ok); const auto prepared=store.prepare(p,source,settings,19090,QString(64,'a')); QVERIFY(prepared.result.ok); p=prepared.profile; p.sourceHash=QString::fromLatin1(QCryptographicHash::hash(source,QCryptographicHash::Sha256).toHex()); QVERIFY(store.save(settings,{p}).ok);
@@ -227,7 +215,7 @@ private slots:
         auto& state=const_cast<AppState&>(c.state()); state.ready=true; state.core=CoreState::Running; const_cast<QJsonObject&>(c.proxies())={{"HK 香港 A",QJsonObject{{"type","Shadowsocks"}}},{"JP 日本 B",QJsonObject{{"type","Vless"}}},{"G",QJsonObject{{"type","Selector"},{"now","JP 日本 B"},{"all",QJsonArray{"HK 香港 A","JP 日本 B"}}}}};
         GuiHost host(&c,true); host.show(2); auto* window=host.window(); QVERIFY(window); QCOMPARE(window->memberView(),1);
         // H3：节点区是行列表；筛选、显示方式、节点选项都在「更多」菜单里。
-        window->setMemberView(1); window->findChild<QLineEdit*>("nodeSearch")->setText("香港"); window->findChild<QCheckBox*>("nodeFavoritesOnly")->setChecked(true);
+        window->setMemberView(1); banapig::test::requireChild<QLineEdit>( window,"nodeSearch")->setText("香港"); banapig::test::requireChild<QCheckBox>( window,"nodeFavoritesOnly")->setChecked(true);
         auto* rows=window->findChild<QListView*>("nodeList"); QVERIFY(rows); auto* filtered=rows->model();
         QTRY_COMPARE(filtered->rowCount(),2);   // 组头 + 1 个匹配成员
         // 卡片视图开启时，书签取当前可见卡片，不读取隐藏行列表的旧选中。
@@ -569,7 +557,8 @@ private slots:
         c.startWebsiteTests("东京"); QTRY_VERIFY(!c.websiteTests()->running());
         QCOMPARE(c.websiteTests()->node(),QString("东京"));
         QCOMPARE(c.websiteTests()->result(c.websiteTests()->targets().first().id).status,WebsiteResult::Responded);
-        QVERIFY(!banapig::test::requireChild<QLabel>(&window,"websiteExplanation")->isVisible());
+        QVERIFY(!window.findChild<QLabel*>("websiteExplanation"));
+        QVERIFY(banapig::test::requireChild<QComboBox>(&window,"websiteNode")->toolTip().contains("HTTP"));
         QVERIFY(!window.findChild<QPushButton*>("websiteReturnToRun"));
         QVERIFY(banapig::test::requireChild<QLabel>(&window,"websiteProgress")->width()>UiTheme::CompactButtonWidth);
         capture("website-results");
@@ -578,7 +567,7 @@ private slots:
             auto* progress=banapig::test::requireChild<QLabel>(&window,"websiteProgress");
             QVERIFY(progress->width()>UiTheme::CompactButtonWidth);
             auto* toolbar=banapig::test::requireChild<QWidget>(&window,"websiteResultToolbar");
-            for (const auto* name:{"clearWebsiteTests","websiteDiagnostics","editWebsiteTargets","websiteMethod"}) {
+            for (const auto* name:{"clearWebsiteTests","editWebsiteTargets"}) {
                 auto* action=banapig::test::requireChild<QWidget>(toolbar,name);
                 QVERIFY(toolbar->rect().contains(QRect(action->mapTo(toolbar,QPoint()),action->size())));
             }
@@ -779,7 +768,7 @@ private slots:
         for (auto* action:detailsMenu->actions()) if (action->text()=="分享配置…") shareAction=action;
         QVERIFY(shareAction);
         detailsMenu->hide(); shareAction->trigger();
-        auto* share=window.findChild<QDialog*>("profileShareDialog"); QVERIFY(share); auto* image=share->findChild<QLabel*>("profileQrImage"); QVERIFY(image->pixmap().isNull()); share->findChild<QPushButton*>("revealProfileQr")->click(); QCoreApplication::processEvents(); QVERIFY(!image->pixmap().isNull()); const auto pixels=image->pixmap().toImage(); QCOMPARE(pixels.pixelColor(0,0),QColor(Qt::white));
+        auto* share=window.findChild<QDialog*>("profileShareDialog"); QVERIFY(share); auto* image=share->findChild<QLabel*>("profileQrImage"); QVERIFY(image->pixmap().isNull()); banapig::test::requireChild<QPushButton>( share,"revealProfileQr")->click(); QCoreApplication::processEvents(); QVERIFY(!image->pixmap().isNull()); const auto pixels=image->pixmap().toImage(); QCOMPARE(pixels.pixelColor(0,0),QColor(Qt::white));
         const auto output=qEnvironmentVariable("BANAPIG_UI_SCREENSHOTS"); if (!output.isEmpty()) { QVERIFY(QDir().mkpath(output)); QVERIFY(image->pixmap().save(output+"/subscription-qr.png")); QVERIFY(share->grab().save(output+"/subscription-share.png")); } share->close(); QCOMPARE(platform->writes,0);
     }
     void versionChangesAreBoundedPrivateAndStaleSafe() {
@@ -796,7 +785,7 @@ private slots:
         QVERIFY(store.save(settings,{p}).ok); AppController c(root.path(),true,nullptr,platform); QSignalSpy init(&c,&AppController::initialized); c.initialize(); QTRY_COMPARE(init.size(),1); bool inspected=false; Result providerInfo; c.inspectProviders(p.id,[&](Result result) { providerInfo=result; inspected=true; }); QTRY_VERIFY(inspected); QVERIFY(providerInfo.ok); QCOMPARE(providerInfo.data.value("scope").toString(),QString("candidate")); QCOMPARE(providerInfo.data.value("providers").toArray().first().toObject().value("count").toInt(),2); inspected=false; c.inspectProviders(p.id,[&](Result result) { providerInfo=result; inspected=true; },true); QTRY_VERIFY(inspected); QVERIFY(providerInfo.ok); QCOMPARE(providerInfo.data.value("scope").toString(),QString("active")); QCOMPARE(providerInfo.data.value("providers").toArray().first().toObject().value("count").toInt(),1);
         QSignalSpy submitted(&c,&AppController::operationFinished);
         auto* dialog=new ProfileChangesDialog(&c,p.id); dialog->show();
-        QTRY_COMPARE(dialog->findChild<QTableWidget*>("versionChangesTable")->rowCount(),5);
+        QTRY_COMPARE(banapig::test::requireChild<QTableWidget>( dialog,"versionChangesTable")->rowCount(),5);
         auto* apply=dialog->findChild<QPushButton*>("applyComparedVersion"); QVERIFY(apply && apply->isEnabled());
         auto* hint=dialog->findChild<QLabel*>("versionChangesHint"); QVERIFY(hint);
         auto* summary=dialog->findChild<QLabel*>("versionChangesSummary"); QVERIFY(summary);
@@ -881,7 +870,7 @@ private slots:
         auto* list=window.findChild<QListView*>("proxyProfileList"); QVERIFY(list); QTRY_COMPARE(list->model()->rowCount(),1);
         QTest::mouseClick(qobject_cast<ProfileCardWidget*>(list->indexWidget(list->model()->index(0,0)))->button(ProfileCardWidget::Action::Menu),Qt::LeftButton);
         auto* menu=window.findChild<QMenu*>("profileContextMenu"); QVERIFY(menu); menu->hide(); menu->actions().at(1)->trigger();
-        auto* dialog=window.findChild<QDialog*>("profilePolicyDialog"); QVERIFY(dialog); auto* automatic=dialog->findChild<QCheckBox*>("profileAutoUpdate"); const auto output=qEnvironmentVariable("BANAPIG_UI_SCREENSHOTS"); if (!output.isEmpty()) { QCoreApplication::processEvents(); QVERIFY(dialog->grab().save(output+"/subscription-details.png")); } automatic->setChecked(true); dialog->findChild<QSpinBox*>("profileUpdateHours")->setValue(6); platform->failSeal=true; dialog->findChild<QDialogButtonBox*>()->button(QDialogButtonBox::Save)->click(); QTRY_COMPARE(finished.size(),1); QVERIFY(!finished.last()[0].toBool()); QVERIFY(dialog->isVisible()); QVERIFY(automatic->isChecked()); QVERIFY(!c.profiles()[0].autoUpdate); QVERIFY(!store.load().profiles[0].autoUpdate);
+        auto* dialog=window.findChild<QDialog*>("profilePolicyDialog"); QVERIFY(dialog); auto* automatic=dialog->findChild<QCheckBox*>("profileAutoUpdate"); const auto output=qEnvironmentVariable("BANAPIG_UI_SCREENSHOTS"); if (!output.isEmpty()) { QCoreApplication::processEvents(); QVERIFY(dialog->grab().save(output+"/subscription-details.png")); } automatic->setChecked(true); banapig::test::requireChild<QSpinBox>( dialog,"profileUpdateHours")->setValue(6); platform->failSeal=true; dialog->findChild<QDialogButtonBox*>()->button(QDialogButtonBox::Save)->click(); QTRY_COMPARE(finished.size(),1); QVERIFY(!finished.last()[0].toBool()); QVERIFY(dialog->isVisible()); QVERIFY(automatic->isChecked()); QVERIFY(!c.profiles()[0].autoUpdate); QVERIFY(!store.load().profiles[0].autoUpdate);
         platform->failSeal=false; dialog->findChild<QDialogButtonBox*>()->button(QDialogButtonBox::Save)->click(); QTRY_COMPARE(finished.size(),2); QVERIFY(finished.last()[0].toBool()); QVERIFY(c.profiles()[0].autoUpdate); QCOMPARE(c.profiles()[0].updateIntervalHours,6); QCOMPARE(platform->writes,0);
     }
     void childDraftAndPendingPreventSilentGuiRelease() {

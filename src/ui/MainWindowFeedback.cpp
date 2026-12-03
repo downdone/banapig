@@ -8,6 +8,7 @@
 #include "app/AppController.h"
 #include "MainWindow.h"
 #include "FeedbackSync.h"
+#include "RuntimeSettingsDialog.h"
 #include "ProxyTakeoverDecision.h"
 #include "StatusSentence.h"
 #include "ViewIds.h"
@@ -113,19 +114,27 @@ void MainWindow::routeOperationFeedback(bool ok, const QString& message, Operati
     // 对象/设置结果按归属呈现，配置集合操作统一走状态栏。目标页不可见时先把
     // 文案连同 tone 缓存进 pageFeedback_/pageFeedbackTone_，切回该页即可见，因此不会因为
     // 「用户当时不在这页」而丢失——也不会在重放时丢掉失败/成功的语义色。
-    const auto target = feedbackTarget(id);
+    auto target = feedbackTarget(id);
+    if (id==OperationId::SettingsApply) {
+        for (auto* dialog:findChildren<QDialog*>("runtimeSettingsDialog"))
+            if (auto* editor=dynamic_cast<RuntimeSettingsDialog*>(dialog);editor&&editor->ownsReceipt()) {
+                target={FeedbackTarget::PageHint,kSurfaceOwnedPage};break;
+            }
+    }
+    if (target.kind==FeedbackTarget::PageHint&&target.page==kSurfaceOwnedPage) {
+        // The initiating editor renders this receipt; one result has one location.
+        if (!ok) { acknowledgedError_=message;acknowledgedGeneration_=controller_->state().generation; }
+        feedbackError_.clear();feedbackCode_.clear();message_->clear();message_->setToolTip({});
+        updateState();updateActions();return;
+    }
     // 前缀只有 statusNoticeText 一个来源：这里不再复制「操作未完成 · 」字面量。
     const auto text = ok && id==OperationId::ConnectionViewSave
-        ? QString("显示偏好已保存") : statusNoticeText(ok, message);
+        ? QString() : statusNoticeText(ok, message);
     const auto tone = feedbackTone(ok);
     switch (id) {
     case OperationId::RulesSave:
         // 保存回执由真正的编辑任务承接，只读页刷新已持久化镜像。
         if (ok) { refreshRuleMirror(); if (route_.view == ViewIds::Rules) controller_->refreshRules(); }
-        break;
-    case OperationId::SettingsApply:
-        settingsApplying_ = false;
-        // 结论统一由下面的 setPageFeedback(6, ...) 写进 settingsFeedback_，这里只收尾应用态。
         break;
     default: break;
     }
@@ -135,16 +144,11 @@ void MainWindow::routeOperationFeedback(bool ok, const QString& message, Operati
     feedbackOwnerPage_=target.kind==FeedbackTarget::PageHint&&target.page!=1&&!fromHome?target.page:-1;
     feedbackError_=ok?QString():message;noticeOperation_=id;
     if (target.kind == FeedbackTarget::PageHint && target.page != 1 && !fromHome) {
-        // 只有真正拥有结果行的页面（订阅/连接/设置）把成功也留在页面上，避免「成功即静默」；
-        // 首页控制区只在失败时占用提示行，规则编辑回执由任务自身承接。
-        const bool keepSuccess = target.page == 4 || target.page == 6;
+        // Settings already reflect success in their observed values; retain only actionable feedback.
+        const bool keepSuccess = target.page == 4;
         const bool discard = ok && !keepSuccess;
-        // page6 的设置条保留自己的失败前缀：它是「应用失败」而不是跨页的「操作未完成」。
-        const auto pageText = discard ? QString()
-            : (target.page == 6 && !ok) ? QStringLiteral("应用失败：") + message : text;
+        const auto pageText = discard ? QString() : text;
         setPageFeedback(target.page, pageText, discard ? QString() : tone);
-        // 设置页的成功回执沿用「最近操作」段的 3s 自动清除，避免动作条长期挂着「操作完成」。
-        if (ok && target.page == 6) feedbackTimer_.start();
     } else {
         // 跨页操作：仍进「最近操作」段，成功随时间消失，失败保留。
         QString notice=message;
@@ -156,10 +160,12 @@ void MainWindow::routeOperationFeedback(bool ok, const QString& message, Operati
             });
             notice=pending?"更新待应用，可在配置页查看":"已检查更新，当前版本无需应用";
         }
+        if(id==OperationId::SettingsApply&&ok)notice.clear();
         message_->setText(ok?notice:QString()); message_->setToolTip(!ok && !statusCategoryHint_.isEmpty() ? notice+"\n"+statusCategoryHint_ : notice);
         feedbackTimer_.stop(); recentFeedback_ = ok; feedbackError_ = ok ? QString() : message; noticeOperation_ = id;
         if (ok) feedbackTimer_.start();
     }
+    if(id==OperationId::SettingsApply&&!controller_->state().busy){if(ok&&testUrl_->text().trimmed()==controller_->settings().testUrl)testUrl_->setModified(false);updateProfiles();}
     updateState(); updateActions();
 }
 void MainWindow::setPageFeedback(int page, const QString& text, const QString& tone) {
@@ -168,11 +174,7 @@ void MainWindow::setPageFeedback(int page, const QString& text, const QString& t
     if (!text.isEmpty() && tone=="error" && !statusCategoryHint_.isEmpty()) pageRecoveryHints_.insert(page,statusCategoryHint_); else pageRecoveryHints_.remove(page);
     while (pageFeedbackTone_.size() <= page) pageFeedbackTone_.append(QString());
     pageFeedbackTone_[page] = storedTone;
-    if (page == 6) {
-        // page6 的文案唯一来源仍是 settingsFeedback_：updateState 要用它区分「正在应用」
-        // 与「最近一次应用结论」，因此只把 tone 并行缓存在这里，不复制第二份文案。
-        settingsFeedback_ = text;
-    } else {
+    {
         while (pageFeedback_.size() <= page) pageFeedback_.append(QString());
         pageFeedback_[page] = text;
     }
@@ -192,12 +194,6 @@ void MainWindow::applyPageFeedback(int page, const QString& text, const QString&
         // 连接页的结论行由 ProxyConnectionsPage 持有，这里只借它多带一句操作结论及其 tone；
         // 采样状态本身仍由页面 refresh() 负责，两者不互相覆盖。
         if (proxyConnectionsPage_) proxyConnectionsPage_->setFeedback(text, shownTone, details);
-        break;
-    case 6:
-        if (!settingsDraftHint_) return;
-        settingsDraftHint_->setText(text);
-        settingsDraftHint_->setToolTip(details);
-        setHintTone(settingsDraftHint_, shownTone);
         break;
     default:
         break;

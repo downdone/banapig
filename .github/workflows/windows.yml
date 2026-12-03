@@ -48,6 +48,8 @@ concurrency:
 
 jobs:
   build:
+    # A locally verified immutable release already carries its assets; publishing it is not another build.
+    if: github.event_name != 'release' || github.event.release.assets[0] == null
     runs-on: windows-2022
     timeout-minutes: 60
     outputs:

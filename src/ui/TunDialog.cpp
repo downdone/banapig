@@ -70,12 +70,12 @@ TunDialog::TunDialog(AppController* c,QWidget* parent,bool inlineMode,PrivilegeS
 
     validation_=new QLabel; validation_->setObjectName("tunValidationError"); validation_->setTextFormat(Qt::PlainText); validation_->setWordWrap(true); tunGroup->addWidget(validation_);
     hint_=new QLabel; hint_->setTextFormat(Qt::PlainText); hint_->setWordWrap(true); hint_->setObjectName("secondaryText"); layout->addWidget(hint_); layout->addStretch(); scroll->setWidget(body); outer->addWidget(scroll,1);
-    auto* buttons=new QDialogButtonBox(QDialogButtonBox::Close);buttons->setObjectName("tunOptionsActions"); buttons->button(QDialogButtonBox::Close)->setText("关闭"); apply_=buttons->addButton("应用",QDialogButtonBox::AcceptRole); apply_->setObjectName("applyTunOptions"); apply_->setProperty("primary",true); outer->addWidget(buttons);
+    auto* buttons=new QDialogButtonBox(QDialogButtonBox::Close);buttons->setObjectName("tunOptionsActions"); buttons->button(QDialogButtonBox::Close)->setText("取消"); apply_=buttons->addButton("确认并生效",QDialogButtonBox::AcceptRole); apply_->setObjectName("applyTunOptions"); apply_->setProperty("primary",true); outer->addWidget(buttons);
     reset_=buttons->addButton("放弃修改",QDialogButtonBox::ResetRole);reset_->setObjectName("discardTunOptions");connect(reset_,&QPushButton::clicked,this,[this]{if(!waiting_)reloadDraft();});
     connect(buttons,&QDialogButtonBox::rejected,this,&QDialog::reject);
     connect(cleanup_,&QPushButton::clicked,this,[this] { waiting_=true; cleaning_=true; claim_.arm(OperationId::TunCleanupRetry,this); updateActions(); controller_->retryTunCleanup(); });
     connect(interfaces,&QPushButton::clicked,this,&TunDialog::showInterfaces); connect(apply_,&QPushButton::clicked,this,[this] { const auto options=draft(); if (!validTunOptions(options)) return; waiting_=true; applyingOptions_=true; claim_.arm(OperationId::TunSettings,this); updateActions(); controller_->updateTunSettings(options,tunOptionsJson(initial_)); }); connect(c,&AppController::stateChanged,this,&TunDialog::updateActions); connect(this,&QDialog::finished,this,[this] { claim_.disarm(); });
-    connect(c,&AppController::operationFinished,this,[this](bool ok,const QString& text,OperationId id) { if (!claim_.onFinished(ok,text,id)) return; if (!waiting_) return; waiting_=false; const bool applied=applyingOptions_,cleaned=cleaning_; applyingOptions_=cleaning_=false; hint_->setText(ok?"操作完成；TUN "+(controller_->state().tunObserved?QString("运行中"):QString("未运行")):text); if (ok&&applied) { reloadDraft(); } else if (ok&&cleaned) { initial_.tunEnabled=controller_->settings().tunEnabled; enabled_->setChecked(initial_.tunEnabled); } inspect(); });
+    connect(c,&AppController::operationFinished,this,[this](bool ok,const QString& text,OperationId id) { if (!claim_.onFinished(ok,text,id)) return; if (!waiting_) return; waiting_=false; const bool applied=applyingOptions_,cleaned=cleaning_; applyingOptions_=cleaning_=false; hint_->setText(ok?QString():text); if (ok&&applied) { reloadDraft(); if(!inlineMode_){accept();return;} } else if (ok&&cleaned) { initial_.tunEnabled=controller_->settings().tunEnabled; enabled_->setChecked(initial_.tunEnabled); } inspect(); });
     for (auto* check:{enabled_,strict_,dnsHijack_}) connect(check,&QCheckBox::toggled,this,&TunDialog::updateActions); connect(stack_,&QComboBox::currentIndexChanged,this,&TunDialog::updateActions); connect(mtu_,&QSpinBox::valueChanged,this,&TunDialog::updateActions); connect(routes_,&QPlainTextEdit::textChanged,this,&TunDialog::updateActions);
     connect(servicePanel_,&PrivilegeServicePanel::observed,this,[this](const Result& result) {known_=result.ok;service_=result.data;installed_=service_.value("installed").toBool();updateActions();});
     if(inlineMode_) {
@@ -85,7 +85,7 @@ TunDialog::TunDialog(AppController* c,QWidget* parent,bool inlineMode,PrivilegeS
         for(auto* button:buttons->findChildren<QPushButton*>())if(button->text()=="关闭")button->deleteLater();
         outer->removeWidget(buttons);tunGroup->addWidget(buttons);layout->removeWidget(hint_);tunGroup->addWidget(hint_);
     }
-    DialogDraftGuard::protect(this,[this] { return tunOptionsJson(draft())!=tunOptionsJson(initial_)||!normalizeTunRoutes(routes_->toPlainText()).ok; },[this] { return waiting_; }); inspect();
+    DialogDraftGuard::protect(this,[this] { return tunOptionsJson(draft())!=tunOptionsJson(initial_)||!normalizeTunRoutes(routes_->toPlainText()).ok; },[this] { return waiting_; }); updateActions();inspect();
 }
 void TunDialog::reloadDraft() {
     initial_=controller_->settings();enabled_->setChecked(initial_.tunEnabled);stack_->setCurrentIndex(stack_->findData(initial_.tunStack));strict_->setChecked(initial_.tunStrictRoute);mtu_->setValue(initial_.tunMtu);dnsHijack_->setChecked(initial_.tunDnsHijack);routes_->setPlainText(initial_.tunExcludeRoutes.join('\n'));hint_->clear();updateActions();
@@ -106,7 +106,7 @@ void TunDialog::updateActions() {
     const auto checked=normalizeTunRoutes(routes_->toPlainText()); const auto options=draft(); const bool stale=tunOptionsJson(initial_)!=tunOptionsJson(controller_->settings()); const bool changed=tunOptionsJson(options)!=tunOptionsJson(initial_); validation_->setText(!checked.ok?checked.error:stale?QString("设置已更新；放弃修改可载入新值，当前草稿已保留"):enabled_->isChecked()&&known_&&installed_&&!service_.value("client_core_matches").toBool()?QString("启用需要随包锁定版本，请先在设置恢复随包内核"):QString());
     validation_->setVisible(!validation_->text().isEmpty());
     hint_->setVisible(!hint_->text().isEmpty());
-    if(reset_){reset_->setText(stale?"放弃并载入新值":"放弃修改");reset_->setVisible(changed||!checked.ok||stale);reset_->setEnabled(idle&&(changed||!checked.ok||stale));}
+    if(reset_){reset_->setText(stale?"放弃并载入新值":"放弃修改");reset_->setVisible(inlineMode_?(changed||!checked.ok||stale):stale);reset_->setEnabled(idle&&(changed||!checked.ok||stale));}
     if(inlineMode_)if(auto* actions=findChild<QDialogButtonBox*>("tunOptionsActions"))actions->setVisible(changed||!checked.ok||stale||waiting_||!hint_->text().isEmpty());
     const bool canEnableTun=!active&&!pendingWireGuard&&!wireGuardBusy;
     apply_->setEnabled(idle&&!stale&&checked.ok&&changed&&(!options.tunEnabled||(canEnableTun&&known_&&installed_&&service_.value("client_core_matches").toBool()))); enabled_->setEnabled(idle&&canEnableTun&&(installed_||initial_.tunEnabled)); for (auto* widget:QList<QWidget*>{stack_,strict_,mtu_,dnsHijack_,routes_}) widget->setEnabled(idle);

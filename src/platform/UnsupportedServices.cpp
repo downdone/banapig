@@ -23,4 +23,5 @@ public:
     Result ownsTcpPort(qint64, int) override { return Result::fail("此平台尚未支持内核端口身份核验"); }
 };
 std::shared_ptr<PlatformServices> createPlatformServices() { return std::make_shared<UnsupportedServices>(); }
+std::shared_ptr<PlatformServices> createInstallerPlatformServices(bool) { return createPlatformServices(); }
 }

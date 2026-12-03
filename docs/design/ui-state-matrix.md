@@ -14,7 +14,7 @@
 | `cancelled` | 用户取消或任务被冻结 | `taskFeedback` |
 | `unavailable` | 服务/权限未就绪（TUN 服务未装、只读保护） | `restorePrerequisite` / `tunServiceDetails` |
 | `stale` | 数据过期（候选版本、上次成功时间过久） | `profileVersionConfirmation` |
-| `dirty` | 有未保存草稿 | `settingsDraftHint` / `proxyEditScope` |
+| `dirty` | 有未保存草稿 | `runtimeSettingsError` / `proxyEditScope` |
 | `disabled` | 控件被禁用（忙碌/只读/无权限） | `statusResolve` 之外的禁用态 |
 
 六态审计映射：`empty-none`+`empty-filter`+`content` → 空/成功；`loading` → 加载；`failed` → 失败；`cancelled` → 取消；`unavailable` → 无权限；`stale`/`dirty`/`disabled` 是界面特有的补充态。
@@ -28,7 +28,7 @@
 | `view:home` | impl:homeNodeEmptySpace | N/A:首页无筛选 | N/A:首页无异步加载 | impl:homeCurrentNode | impl:operationAlarm | N/A:首页无取消 | impl:homeSetupTitle | impl:homeTakeoverStatus | N/A:首页无草稿 | impl:homeControlValue |
 | `view:overview` | impl:trafficEmptyState | N/A:总览无筛选 | N/A:总览无加载态 | impl:overviewTrafficPanel | N/A:总览无失败态 | N/A:总览无取消 | N/A:总览无权限态 | impl:overviewTunnelStatus | N/A:总览无草稿 | N/A:总览只读展示 |
 | `view:rules` | impl:rulesRuntimeEmpty | N/A:该容器没有独立的无匹配标记 | impl:rulesSkeleton | impl:rulesProfiles | impl:rulesRuntimeEmpty | N/A:规则无取消 | impl:rulesRuntimeEmpty | N/A:规则无过期态 | N/A:只读页无草稿（编辑走覆盖层） | impl:rulesProfiles |
-| `view:settings` | N/A:设置恒有内容 | N/A:该容器没有独立的无匹配标记 | N/A:设置无加载态 | impl:settingsDirectory | N/A:设置页的失败在状态栏呈现 | N/A:设置无取消 | N/A:该行禁用态由设置页统一处理 | N/A:设置无过期态 | impl:settingsDraftHint | impl:applySettings |
+| `view:settings` | N/A:设置恒有内容 | N/A:该容器没有独立的无匹配标记 | N/A:设置无加载态 | impl:settingsDirectory | N/A:设置页的失败在状态栏呈现 | N/A:设置无取消 | N/A:该行禁用态由设置页统一处理 | N/A:设置无过期态 | N/A:根设置不持有确认任务草稿 | impl:settingsRuntimeRow |
 | `view:tunnel` | impl:workspaceTunnelEmpty | N/A:隧道无筛选 | impl:tunnelWorkspaceToggle | impl:workspaceTunnelStatus | impl:wireGuardNotice | impl:wireGuardImportStatus | impl:tunnelWorkspaceAction | N/A:隧道无过期态 | impl:wireGuardNotice | impl:tunnelWorkspaceToggle |
 | `view:proxyprofiles` | impl:emptyState | N/A:该页无筛选 | impl:operationMessage | impl:proxyProfileList | impl:operationMessage | N/A:导入无取消入口 | impl:proxyProfileImportInput | N/A:代理配置无过期态 | N/A:该页无草稿 | impl:proxyProfileQuickSubmit |
 | `view:proxyconnections` | impl:emptyState | impl:emptyState | impl:connectionSamplingStatus | impl:connectionsTable | impl:connectionSamplingStatus | impl:pauseConnections | impl:connectionSamplingStatus | impl:connectionSamplingStatus | N/A:连接页无草稿 | impl:closeSelectedConnection |
@@ -38,15 +38,15 @@
 | `view:tunnelprofiles` | impl:emptyState | N/A:该页无筛选 | N/A:该页无异步加载 | impl:tunnelProfileList | N/A:导入失败在操作反馈呈现 | N/A:导入无取消入口 | impl:tunnelProfileBrowse | N/A:隧道配置无过期态 | N/A:该页无草稿 | impl:tunnelProfilePaste |
 | `view:tunnellogs` | impl:tunnelLogEmptyState | impl:tunnelLogEmptyState | N/A:日志流无加载态 | impl:tunnelLogView | N/A:日志页无失败态 | impl:tunnelPauseLogs | impl:tunnelLogEmptyState | N/A:日志无过期态 | N/A:日志无草稿 | N/A:日志控件不随状态禁用 |
 | `settings:dns` | impl:settingsDnsImport | N/A:按配置选择无筛选 | N/A:仅投影已载入配置 | impl:settingsDnsProfile | N/A:编辑错误在同一DNS编辑器 | N/A:选择浏览不写入 | N/A:不管理平台能力 | N/A:Controller配置变更即时刷新 | N/A:根区不持有DNS草稿 | impl:settingsDnsRow |
-| `settings:startup` | N/A:设置分区复用设置页 | N/A:同左 | N/A:同左 | impl:startupPage | N/A:同左 | N/A:同左 | N/A:同左 | N/A:同左 | impl:settingsDraftHint | impl:silentStart |
-| `settings:network` | N/A:设置分区复用设置页 | N/A:同左 | N/A:同左 | impl:mixedPort | N/A:同左 | N/A:同左 | N/A:同左 | N/A:同左 | impl:settingsDraftHint | impl:mixedPort |
-| `settings:engine` | N/A:设置分区复用设置页 | N/A:同左 | N/A:同左 | impl:coreLogLevel | N/A:同左 | N/A:同左 | impl:coreLogLevel | N/A:同左 | impl:settingsDraftHint | impl:coreLogLevel |
-| `settings:tools` | N/A:设置分区复用设置页 | N/A:同左 | N/A:同左 | impl:settingsFilesSection | N/A:同左 | N/A:同左 | N/A:同左 | N/A:同左 | impl:settingsDraftHint | impl:settingsFilesSection |
-| `settings:backup` | impl:localBackupHint | N/A:同左 | N/A:同左 | impl:localBackupDialog | impl:remoteBackupHint | N/A:同左 | impl:restorePrerequisite | N/A:同左 | impl:settingsDraftHint | impl:restoreLocalBackup |
+| `settings:startup` | N/A:设置分区复用设置页 | N/A:同左 | N/A:同左 | impl:startupPage | N/A:同左 | N/A:同左 | N/A:同左 | N/A:同左 | N/A:根设置不持有确认任务草稿 | impl:silentStart |
+| `settings:network` | N/A:设置分区复用设置页 | N/A:同左 | N/A:同左 | impl:settingsRuntimeRow | N/A:同左 | N/A:同左 | N/A:同左 | N/A:同左 | N/A:根设置不持有确认任务草稿 | impl:settingsRuntimeRow |
+| `settings:engine` | N/A:设置分区复用设置页 | N/A:同左 | N/A:同左 | impl:manageCoreUpdate | N/A:同左 | N/A:同左 | impl:manageCoreUpdate | N/A:同左 | N/A:根设置不持有确认任务草稿 | impl:manageCoreUpdate |
+| `settings:tools` | N/A:设置分区复用设置页 | N/A:同左 | N/A:同左 | impl:settingsFilesSection | N/A:同左 | N/A:同左 | N/A:同左 | N/A:同左 | N/A:根设置不持有确认任务草稿 | impl:settingsFilesSection |
+| `settings:backup` | impl:localBackupHint | N/A:同左 | N/A:同左 | impl:localBackupDialog | impl:remoteBackupHint | N/A:同左 | impl:restorePrerequisite | N/A:同左 | N/A:根设置不持有确认任务草稿 | impl:restoreLocalBackup |
 | `settings:tun` | N/A:设置分区复用设置页 | N/A:同左 | N/A:同左 | impl:tunEnabledDraft | impl:retryTunCleanup | N/A:同左 | impl:tunEnabledDraft | N/A:同左 | impl:tunEnabledDraft | impl:tunStrictRoute |
 | `settings:network-service` | N/A:服务状态恒有内容 | N/A:无筛选 | impl:tunServiceStatus | impl:networkPrivilegePanel | impl:tunServiceStatus | N/A:取消授权回执沿用当前任务 | impl:tunServiceStatus | N/A:刷新读取当前状态 | N/A:服务管理无表单草稿 | impl:refreshTunService |
 | `settings:about` | N/A:设置分区复用设置页 | N/A:同左 | N/A:同左 | impl:settingsUpdateSection | N/A:同左 | N/A:同左 | N/A:同左 | impl:appUpdateDialog | N/A:同左 | N/A:只读展示 |
-| `settings:hotkeys` | impl:hotkeyFields | N/A:同左 | N/A:同左 | impl:hotkeyFields | impl:hotkeyHint | N/A:同左 | N/A:同左 | N/A:同左 | impl:settingsDraftHint | impl:hotkeyFields |
+| `settings:hotkeys` | impl:hotkeyFields | N/A:同左 | N/A:同左 | impl:hotkeyFields | impl:hotkeyHint | N/A:同左 | N/A:同左 | N/A:同左 | N/A:根设置不持有确认任务草稿 | impl:hotkeyFields |
 | `profile:source` | N/A:任务页无空态 | N/A:任务页无筛选 | N/A:任务页无加载态 | impl:profileEditSource | impl:profileEditName | N/A:任务页无取消 | N/A:任务页无权限态 | impl:profileAutoUpdate | impl:profileEditName | impl:profileUpdateHours |
 | `profile:versions` | N/A:任务页无空态 | N/A:任务页无筛选 | N/A:任务页无加载态 | impl:profileChangesDialog | impl:versionChangesDetails | N/A:任务页无取消 | N/A:任务页无权限态 | impl:reloadComparedVersion | N/A:任务页无草稿 | impl:profilePolicyDialog |
 | `profile:nodes` | N/A:任务页无空态 | N/A:该容器没有独立的无匹配标记 | N/A:任务页无加载态 | impl:proxyEditorTabs | impl:proxyEntryFeedback | N/A:任务页无取消 | N/A:任务页无权限态 | impl:proxyReadStatus | impl:proxyEditScope | impl:addProxyEntry |

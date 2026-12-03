@@ -223,11 +223,6 @@ void MainWindow::navigate(Route route) {
         if (route_.view==ViewIds::Settings && settingsDirectory_ && DialogDraftGuard::hasPending(settingsDirectory_)) {
             showTransientNotice("正在提交，请稍后");syncSectionNavigation(route_);return;
         }
-        if (settingsApplying_) {
-            // I4：提交进行中被拒不是静默失败，状态栏要说明原因。
-            showTransientNotice("正在提交，请稍后");
-            syncSectionNavigation(route_); return;
-        }
         if (contentStack_ && contentStack_->currentIndex() != 0) {
             if (auto* workspace = qobject_cast<TaskWorkspace*>(contentStack_->currentWidget())) {
                 if (DialogDraftGuard::hasPending(workspace)) {
@@ -406,12 +401,12 @@ void MainWindow::presentTask(QDialog* editor,const QString& key,const QString& t
     workspace->mount(editor,key,title);
 }
 bool MainWindow::confirmDiscardEdits() {
-    if (DialogDraftGuard::hasPending(this) || settingsApplying_) {
+    if (DialogDraftGuard::hasPending(this)) {
         // I5：窗口关闭与托盘退出共用这里；在途写入不是静默拒绝。
         showTransientNotice("正在提交，请稍后");
         return false;
     }
-    if (!settingsDirty() && !DialogDraftGuard::hasDrafts(this)) return true;
+    if (!DialogDraftGuard::hasDrafts(this)) return true;
     return QMessageBox::question(this,"未保存的修改","继续会放弃主页面及编辑窗口中未保存的修改，是否继续？",QMessageBox::Yes|QMessageBox::No,QMessageBox::No)==QMessageBox::Yes;
 }
 void MainWindow::closeEvent(QCloseEvent* event) {

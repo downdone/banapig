@@ -11,6 +11,12 @@ bool inTemp(fs::path path) {
     return value.size()>prefix.size()&&CompareStringOrdinal(value.c_str(),int(prefix.size()),prefix.c_str(),int(prefix.size()),TRUE)==CSTR_EQUAL;
 }
 }
+Outcome makeFileHardLink(const fs::path& link,const fs::path& target) {
+    try {
+        if(!inTemp(link)||!inTemp(target)||!safeTree(link.parent_path())||!safeTree(target)||fs::exists(link)||!fs::is_regular_file(target))return fail("Unsafe hard link fixture");
+        return CreateHardLinkW(link.c_str(),target.c_str(),nullptr)?Outcome{}:fail("Cannot create hard link fixture");
+    }catch(...){return fail("Cannot create isolated hard link fixture");}
+}
 Outcome makeDirectoryRedirect(const fs::path& link,const fs::path& target) {
     try {
         if(!inTemp(link)||!inTemp(target)||!safeTree(link.parent_path())||!safeTree(target)||fs::exists(link)||!fs::is_directory(target))return fail("Unsafe redirect fixture");

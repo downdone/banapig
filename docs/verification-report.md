@@ -4614,3 +4614,50 @@ build/f01-regression.log十组首轮全通过（82.80秒）：workflow_depth_tes
 scripts/package.ps1生成独立dist/Banapig-0.1.6-concurrent-probes-portable.zip。build/f02-package-verification.json确认39项负载完整性与构建一致；build/f02-portable-smoke/runtime.json和f02-smoke.log验证12目的地/19功能单元、schannel TLS与托盘解码。build/f02-icon.json验证八档图标；build/f02_verify_identity.py逐文件对照ZIP/目录和SHA侧车，并确认原0.1.6的19份冻结文件摘要不变。GUI SHA256为909327f5aae1d09184fc52f7daa3f1ea9118660a067e0d23eb61048232d8e8b9；ZIP为66caa66459fe7e1cc0b05fb7d9390febf193d04d09b9012e04fffea11aa4d8ac。同名portable.verification.json绑定源码、产物、首轮/复测结果和证据摘要。
 
 本次只生成便携预览及侧车，无NSIS、更新或源码新归档；不正式安装、不改系统代理、不发布远端，release_qualified=false，实际Computer Use与真实WG等既有遗留保持。分发层级和安装方案是本轮已交付的设计规范；自动编排和安装器新选项不算已实现。
+
+## H轮与G02a阶段证据（2026-12-03，在途）
+
+G02a：独立测试安装器 `dist/Banapig-0.1.6-h-options-test-installer.exe` 使用原0.1.6冻结运行负载，只验证新安装向导，不作为新产品交付。固定NSIS3.13编译通过；`build/g02a-installer-test.log`记录隔离产品在中文临时路径完成安装、稳定启动器/GUI探测、同版修复、两组相反快捷方式选择、无参数修复保留选择、非法参数拒绝且原链接不变、运行中安装/卸载拒绝、在线99.0.0负载、卸载保留未知文件和数据。测试根 `build/installer-smoke/29c6aa46338c4192ba4d0be81e142a06`，未触及正式安装、系统代理或服务。首次沙箱运行NSIS返回系统DLL重定位错误，沙箱外同一固定编译器成功；完成页实际鼠标操作未验。自启/协议/可选数据删除仍未实现。
+
+H02构建首轮因设置构造块范围错误失败，修正后构建通过；测试迁移中删除旧端口变量后出现测试编译错误，已修正，保留build/h02-build.log与h02-migration-build.log。`build/h02-regression.log`的13组定向检查首轮10通过/3失败，失败是flat_workspace_tests、workflow_depth_tests、ui_components；失败现场已保留在build/test-temp/failures-20261203-113051。实际暴露的输入覆盖、tooltip刷新覆盖、TUN重置按钮首帧及取消后立即重开空窗口均已修改，尚待本轮最后收口，不能据文件存在称已通过。
+
+`build/h02-fixes-tests.log`中appearance_prefs_tests通过，包括新增运行参数保存失败保留、无关回执不关闭、与外观更新合并、同一字段并发冲突拒绝；workflow_depth_tests通过。界面外观用例仍有旧交互假设及超时，正在定位；不称本轮全绿。G01身份缓存的源码/二进制/Core/Qt与编译器替换失效、说明文档不失效的3个Python反例通过，PowerShell入口语法通过；完整分级入口尚未实际跑通。
+
+Computer Use实际桌面验收、真实WG连接和系统接管仍按用户决定遗留；本阶段没有生成新的最终便携包或正式安装器。
+
+### H02及G01/G02b收口增量（2026-12-03）
+
+H02：最后6组 `build/g02b-h02-targeted.log` 首轮全过（53.82秒），包括完整appearance_tests、feedback_routing_tests、installer_integration_tests、architecture_boundaries、contract_headers及ui_selector_contract。此前`h02-ready-tests.log`中flat_workspace_tests、workflow_depth_tests、ui_components、appearance_prefs_tests、settings_value_tests及相关工具已通过；外观单项失败是设置确认窗口未退出导致测试误取任务，修正真实取消路径后全外观复验通过。未抹掉先前超时/崩溃或旧断言失败证据，尚未执行最终候选默认集成回归。
+
+G02b：6个平台替身反例验证意图先于原生写入、第二步失败回滚、回滚失败保留并重试恢复、外部归属不覆盖/不移除、修复保留应用里的实际修改、成功幂等。实际隔离NSIS结果为`build/installer-smoke/4bfdc415100e4b74b27e9b43c2a16c80/result.json`：自启与链接关联目标精确回读、应用主动关闭后修复不重新启用、外部关联冲突整次拒绝、明确关闭不删除外部关联、卸载清理自己的自启并保留外部关联均通过。命名空间Software/BanapigInstallerIntegration-test独立于产品注册并在核对已注入标记后清理；不写宿主Run/Classes或代理。
+
+G01：`scripts/distribute.ps1 -Tier Installer -Preset windows-mingw-open -OutputName Banapig-0.1.6-h-integration -TestRegex '^installer_integration_tests$' -TestTargets banapig_installer_integration_tests`已实际跑通，证据`build/g01-g02b-distribution.log`及同名verification.json。39文件完整性、12目的地/19单元包内冒烟、同包隔离安装和不同入口目标回读通过；只生成本地候选，不正式安装或发布。R等级及最终0.1.7交付仍待本轮功能冻结后验收。
+
+- Banapig-0.1.6-h-integration.zip SHA256：2907963c07d7ead6916b48ce0224203af77560cb0025542009aac27217a941db。
+
+- Banapig-0.1.6-h-integration-installer.exe SHA256：889ab7abbfcb4c205e1451c49b8eea3abeebf1a936a51f56777a565e1ac41570。
+
+- Banapig-0.1.6-h-integration-managed-test-installer.exe SHA256：0309a5755e7fba6760d7b813d49f78ae46774a1b6700b16942cf13879225e68b。
+
+### G01便携复用及G02c定向（2026-12-03）
+
+P入口`build/g01-portable-reuse.log`实际记录Reused matching verification receipt：同一输入不重新运行产品测试、不生成NSIS，只增量构建+39文件完整性+12目的地/19单元包内冒烟。独立ZIP为`dist/Banapig-0.1.6-h-portable.zip`，SHA256 35a7751b9378553cb7c7650f7db29929f7ed55b6002f63833c11cddc6a0110fa。此为阶段候选，最终发布使用0.1.7。
+
+G02c及提示统一的`build/g02c-tests.log`六组首轮通过（94.64秒）：application_data_cleanup_tests、version_gc_tests、managed_install_tests、connection_view_tests、hotkey_tests、backup_tests。清理反例包括已知文件删除/备份未知保留、恢复记录/服务/实例锁阻断、晚到恢复、摘要变化、硬链接和目录跳转拒绝、外来意图保留。版本回收已复用新的VerifiedRemoval并通过旧反例。第一次新测试编译缺少newId声明（g02c-build.log），补声明后通过。
+
+H03定向首轮4通过/3失败；链接关联读取失败重试与写入失败后观察不抹掉原因、运行参数提交期间禁用输入已通过。其余失败分别是连接测试仍查已删除hint导致空控件访问、备份旧载入文案、快捷键测试用释放地址判断重建及未等待异步节点快照；改为新入口、QPointer生命期和有界等待后，六组收口通过。原失败保留build/h03-tests.log。当前正在构建0.1.7全目标并执行一次默认回归，尚不能声称最终R包已通过。
+
+发布授权增量：2026-12-03用户明确要求“继续，完成后发布版本”。本轮最终版本选择0.1.7，不覆盖0.1.0远端或0.1.1–0.1.6本地冻结产物。现行仓库为downdone/banapig，原远端只有v0.1.0预发布；0.1.7发布前仍须最终Windows默认回归、同包安装/数据清理和远端digest核对。Computer Use/真实WG/干净机/Win10/签名/72小时继续未验，发布标记预发布及release_qualified=false。
+
+### 0.1.7默认回归首轮与修复（2026-12-03）
+
+全目标构建通过，默认133组首轮128通过/1系统接管门禁跳过/4失败，751.60秒。失败为tun_tests崩溃、architecture_metrics、qss_selector_contract和container_binding；同项自动复测仍失败，不记为FLAKY或全绿。现场保留build/h017-default-tests.log与build/test-temp/failures-20261203-124715。调试器整组复现定位TunTests::uiServiceLifecycleWithoutOsWrites：确认保存成功后窗口按ADR0086关闭，旧测试继续访问refresh悬空指针；改为等待销毁、重新打开验证。不是绕过关闭或保留隐藏旧控件。
+
+样式门禁删除退役settingsActions选择器；容器绑定从动作按钮移至实际TUN分区。架构门禁促使安装意图从app内JSON改为storage/InstallerJournal类型协议，保留旧本地候选读取与双记录拒绝；JSON债务维持444行/143文件/480次不增加。只对新增独立模块/接线/测试更新普通规模快照，前后与收益记录在架构优化清单。缓存畸形值、命令归属和启动器/更新器实际摘要纳入身份；单独反例已通过。正在增量重建并复测失败项及所有受影响路径，不重复整套默认回归；最终发布仍等待同包安装/远端摘要核对。
+
+
+### 0.1.7 最终失败项与影响面复验（发布前）
+
+build/h017-final-repair-build.log 全目标增量构建通过；build/h017-final-repair-tests.log 中19组首轮全部通过，164.47秒。包含TUN、安装集成事务、数据清理与旧日志兼容、UI组件/平铺/外观、反馈归属、架构边界与指标自测、QSS、容器绑定、CONTRACT、选择器/接线、文档、分发证据和发布工具。完整默认回归首次128通过/1门控跳过/4失败的记录保留；四个失败及受影响路径已定向复验，不改记首轮全绿，也不重复未变的全套检查。
+
+最终证据复用基于完整回归及上述修复复验组成，绑定最终源码/工具链/运行二进制摘要，并在本地收据记录两份实际日志。产品冻结后执行R级同包、NSIS隔离和源码归档，尚未发布。桌面Computer Use、真实WG与宿主接管/恢复、Win10/干净机器、签名/长期资格仍未执行。

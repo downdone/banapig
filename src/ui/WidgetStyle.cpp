@@ -32,16 +32,23 @@
 #include <QSpinBox>
 #include <QDoubleSpinBox>
 #include "FormField.h"
+#include "ValueWheelPolicy.h"
+#include <QWheelEvent>
 #include <QTimer>
 
 namespace banapig {
 namespace {
+int menuLeadingWidth(const QStyleOptionMenuItem& item) {
+    return item.menuHasCheckableItems||item.maxIconWidth>0?design::ShadowrocketStyle::icons.body+UiTheme::Spacing2:0;
+}
+
 class InputSource final : public QObject {
 public:
     explicit InputSource(QObject* parent):QObject(parent) { qApp->installEventFilter(this); }
 protected:
     bool eventFilter(QObject* watched,QEvent* event) override {
         auto* widget=qobject_cast<QWidget*>(watched); if (!widget) return false;
+        if(event->type()==QEvent::Wheel&&filterValueWheel(widget,static_cast<QWheelEvent*>(event)))return true;
         if(event->type()==QEvent::Polish||event->type()==QEvent::Show||event->type()==QEvent::FontChange||event->type()==QEvent::StyleChange) {
             const auto role=widget->property("_fieldWidthRole");
             if(role.isValid()) {
@@ -215,8 +222,8 @@ public:
         if (type==CT_MenuItem) if (const auto* item=qstyleoption_cast<const QStyleOptionMenuItem*>(option)) {
             if (item->menuItemType==QStyleOptionMenuItem::Separator) return QSize(24,9);
             const QFontMetrics metrics(item->font); const auto parts=item->text.split('\t');
-            const int width=28+(item->maxIconWidth>0?24:0)+metrics.size(Qt::TextHideMnemonic,parts.first()).width()+(parts.size()>1?22+metrics.horizontalAdvance(parts.last()):0)+22;
-            return QSize(qBound(180,width,460),UiTheme::MenuRowHeight);
+            const int width=UiTheme::Spacing3*2+menuLeadingWidth(*item)+metrics.size(Qt::TextHideMnemonic,parts.first()).width()+(parts.size()>1?UiTheme::Spacing3+metrics.horizontalAdvance(parts.last()):0)+design::ShadowrocketStyle::icons.nav;
+            return QSize(qBound(UiTheme::ControlHeight*5,width,design::ShadowrocketStyle::mediumFieldWidth*2),UiTheme::MenuRowHeight);
         }
         return QProxyStyle::sizeFromContents(type,option,size,widget);
     }
@@ -255,9 +262,11 @@ public:
         if (item->menuItemType==QStyleOptionMenuItem::Separator) { painter->setPen(QColor(UiTheme::Separator)); painter->drawLine(rect.left()+8,rect.center().y(),rect.right()-8,rect.center().y()); painter->restore(); return; }
         const bool enabled=item->state.testFlag(State_Enabled),selected=item->state.testFlag(State_Selected); const auto ink=enabled?QColor(UiTheme::Ink):QColor(UiTheme::Disabled);
         if ((item->checked || selected) && enabled) { painter->setPen(Qt::NoPen); painter->setBrush(QColor(item->checked?UiTheme::Selection:UiTheme::Hover)); painter->drawRoundedRect(rect.adjusted(1,1,-1,-1),UiTheme::ControlRadius,UiTheme::ControlRadius); }
-        if (item->checked) checkmark(painter,QPointF(rect.left()+10,rect.center().y()),enabled?QColor(UiTheme::Brand):ink);
-        int left=rect.left()+23;
-        if (item->maxIconWidth>0) { if (!item->icon.isNull()) item->icon.paint(painter,QRect(left,rect.center().y()-9,18,18),Qt::AlignCenter,enabled?QIcon::Normal:QIcon::Disabled); left+=24; }
+        const int leading=menuLeadingWidth(*item),icon=design::ShadowrocketStyle::icons.body;
+        const int start=rect.left()+UiTheme::Spacing3;
+        if (item->checked) checkmark(painter,QPointF(start+icon/2,rect.center().y()),enabled?QColor(UiTheme::Brand):ink);
+        else if (!item->icon.isNull()) item->icon.paint(painter,QRect(start,rect.center().y()-icon/2,icon,icon),Qt::AlignCenter,enabled?QIcon::Normal:QIcon::Disabled);
+        int left=start+leading;
         const auto parts=item->text.split('\t'); const QFontMetrics metrics(item->font); painter->setFont(item->font);
         int right=rect.right()-17;
         if (parts.size()>1) { const int width=metrics.horizontalAdvance(parts.last()); painter->setPen(enabled?QColor(UiTheme::Secondary):ink); painter->drawText(QRect(right-width,rect.top(),width,rect.height()),Qt::AlignVCenter|Qt::AlignRight,parts.last()); right-=width+20; }

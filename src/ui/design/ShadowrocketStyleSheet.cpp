@@ -194,7 +194,6 @@ QPushButton, QToolButton { font-size: @BodyPoints; min-height: @ControlMinimum; 
         QLabel#settingIcon { background: transparent; border-radius: @RadiusControl; }
         QLabel#settingChevron { color: @Secondary; font-size: @BodyPoints; }
         QLabel#settingValue { color: @Secondary; }
-        QWidget#settingsActions { border-top: @StrokeOutline solid @Separator; padding-top: @SpaceOpticalInset; }
         QDialog { background: @Window; }
         QDialogButtonBox QPushButton { min-width: 64px; min-height: @ButtonMinimum; padding: 0 @Space3; }
         QScrollBar:horizontal { background: transparent; height: 8px; margin: 0; }
@@ -219,7 +218,7 @@ QPushButton, QToolButton { font-size: @BodyPoints; min-height: @ControlMinimum; 
         QToolButton[statusAction="true"]:pressed { background: @Pressed; }
         QToolButton[statusAction="true"][keyboardFocus="true"]:focus { border-color: @Focus; }
         QToolButton#websiteResultDetails { min-height: 0; padding: @SpaceOpticalText; }
-        QToolButton#contextHelp, QToolButton#websiteMethod { min-width: 0; min-height: 0; padding: 0; border-radius: @RadiusGroup; color: @Secondary; }
+        QToolButton#contextHelp { min-width: 0; min-height: 0; padding: 0; border-radius: @RadiusGroup; color: @Secondary; }
         QToolButton#websiteResultDetails[keyboardFocus="true"]:focus { padding: @SpaceOpticalText; }
         QToolButton#statusDetails { min-height: 0; padding: @SpaceHairline @Space2; border-color: transparent; background: transparent; }
         QToolButton#statusDetails:hover { background: @Hover; }

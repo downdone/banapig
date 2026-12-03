@@ -62,10 +62,10 @@ Outcome stage(const fs::path& root,const fs::path& source,const std::string& v,c
  }catch(const std::exception&e){return {false,e.what()};}
 }
 Outcome confirm(const fs::path& root,const std::string& v){try{Lock lock(root);State s;auto r=readState(root,s);if(!r)return r;if(s.active!=v)return fail("Another version is active");if(s.trial==v){s.trial.clear();return saveState(root,s);}return {};}catch(const std::exception&e){return {false,e.what()};}}
-Outcome select(const fs::path& root,std::string& version,bool diagnostic){
+Outcome select(const fs::path& root,std::string& version,bool diagnostic,bool preferPending){
  try{Lock lock(root);State s;auto r=readState(root,s);if(!r)return r;
   auto valid=[&](const std::string& v){return !v.empty()&&bool(verify(root/L"versions"/v,v));};
-  if(diagnostic){version=valid(s.active)?s.active:valid(s.pending)?s.pending:std::string{};return version.empty()?fail("No valid application version"):Outcome{};}
+  if(diagnostic){version=preferPending&&valid(s.pending)?s.pending:valid(s.active)?s.active:valid(s.pending)?s.pending:std::string{};return version.empty()?fail("No valid application version"):Outcome{};}
   if(!s.trial.empty()) {if(valid(s.previous)){s.active=s.previous;s.previous.clear();}s.trial.clear();}
   if(!s.pending.empty()){
    if(valid(s.pending)){s.previous=s.active;s.active=s.pending;s.trial=s.active;}s.pending.clear();

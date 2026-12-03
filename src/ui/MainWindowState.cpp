@@ -143,7 +143,7 @@ void MainWindow::updateState() {
     { const QSignalBlocker block(proxyEnabled_); proxyEnabled_->setChecked(state.proxy == ProxyState::Owned || state.tunObserved); }
     proxyEnabled_->setToolTip(wireGuardOwnsRoutes ? "隧道运行期间使用本地代理" :
         "代理总开关：接管系统代理（必要时先启动内核）；只影响遵循系统代理设置的应用。外部代理/PAC 需要确认接管。");
-    autoStart_->setToolTip(!state.autoStartKnown ? "系统自启状态无法确认；应用设置时重新读取" : state.autoStartConflict ? "系统自启项指向其他路径，修改会被拒绝" : state.autoStartEnabled ? "系统当前已启用 Banapig 自启；勾选修改后点击应用" : "系统当前未启用 Banapig 自启；勾选修改后点击应用");
+    autoStart_->setToolTip(!state.autoStartKnown ? "系统自启状态无法确认；修改时重新读取" : state.autoStartConflict ? "系统自启项指向其他路径，修改会被拒绝" : state.autoStartEnabled ? "系统当前已启用 Banapig 自启；修改后立即保存" : "系统当前未启用 Banapig 自启；修改后立即保存");
     refreshStatusSegments();
     // 「最近操作」段不再被 lastError 覆盖：告警有自己的段（P4.1 / N10）。
     if (feedbackError_.isEmpty() && !recentFeedback_ && noticeOperation_ == OperationId::Unspecified && !state.busy) { message_->clear(); message_->setToolTip({}); }
@@ -168,19 +168,6 @@ void MainWindow::updateActions() {
     if (auto* objectActions=findChild<QWidget*>("profileObjectActions")) objectActions->setVisible(!selectedProfile().isEmpty());
     if (auto* order=findChild<QToolButton*>("profileOrder")) order->setVisible(profiles.size()>1);
     refreshRulesActions();
-    const int networkChanges=networkSettingCount();
-    if (applySettings_) { applySettings_->setEnabled(idle && networkChanges>0); applySettings_->setVisible(networkChanges>0||settingsApplying_); }
-    if (applySettings_) { const bool urlOnly=networkChanges==1&&testUrl_->text().trimmed()!=controller_->settings().testUrl; applySettings_->setText(urlOnly?QString("保存测试地址"):QString("应用代理与内核设置")); }
-    if (resetSettings_) { resetSettings_->setEnabled(!state.exiting && !settingsApplying_ && networkChanges>0); resetSettings_->setVisible(networkChanges>0); }
-    // K8：动作条整体按需出现——没有重启类改动时不留一条空带（原型设置页没有常驻底栏）。
-    if (auto* bar=findChild<QWidget*>("settingsActions")) bar->setVisible(networkChanges>0||!settingsFeedback_.isEmpty()||settingsApplying_);
-    // page6 的结论行：应用态与「未保存项」是中性说明，只有最近一次应用结论带语义色。
-    // 与实时回执共用 applyPageFeedback，切页回来不会因为缓存重放而退化成中性。
-    const bool hasApplyFeedback = !settingsApplying_ && !settingsFeedback_.isEmpty();
-    applyPageFeedback(6, settingsApplying_ ? QString("正在校验并应用…")
-        : hasApplyFeedback ? settingsFeedback_
-        : networkChanges>0 ? QString("有 %1 项未保存的网络设置").arg(networkChanges) : QString(),
-        hasApplyFeedback ? pageFeedbackTone(6) : QString());
     enable("importGeoData", idle); enable("previewActiveConfig", !state.busy && !state.exiting && !state.activeProfile.isEmpty());
     if (cancelTestAction_) cancelTestAction_->setEnabled(controller_->testingNodes());
     {

@@ -16,7 +16,6 @@ public:
     void suggestNode(const QString& node);
 signals:
     void pageRequested(int page);
-    void diagnosticsRequested();
 protected:
     void resizeEvent(QResizeEvent* event) override;
     bool eventFilter(QObject* watched,QEvent* event) override;

@@ -26,17 +26,22 @@ Result winError(const QString& action) {
 }
 const wchar_t* wide(const QString& s) { return reinterpret_cast<const wchar_t*>(s.utf16()); }
 class WindowsServices final : public PlatformServices {
+    QString runKey_,protocolKey_;
+    bool installerTest_=false;
     HANDLE job_ = nullptr;
     QMutex jobMutex_;
 public:
-    Result tunServiceInfo(bool start) override { return tunNative::info(start); }
+    explicit WindowsServices(bool installerTest=false)
+        :runKey_(installerTest?"Software\\BanapigInstallerIntegration-test\\Run":"Software\\Microsoft\\Windows\\CurrentVersion\\Run"),
+         protocolKey_(installerTest?"Software\\BanapigInstallerIntegration-test\\Protocol":"Software\\Classes\\banapig"),installerTest_(installerTest) {}
+    Result tunServiceInfo(bool start) override { if(installerTest_)return {true,{},{{"installed",false},{"running",false}}};return tunNative::info(start); }
     Result manageTunService(bool install,const QString& helper) override { return tunNative::manage(install,helper); }
     Result repairTunService(const QString& helper) override { return tunNative::repair(helper); }
     Result networkInterfaces() override { return tunNative::networkInterfaces(); }
     Result verifyTunServer(qintptr handle) override { return tunNative::verifyServer(handle); }
     TunPipeOpen openTunPipe(const QString& name) override { return tunNative::openPipe(name); }
-    Result readUrlProtocol(const QString& exe) override { return readProtocolRegistry("Software\\Classes\\banapig",exe); }
-    Result setUrlProtocol(bool enabled,const QString& exe) override { return writeProtocolRegistry("Software\\Classes\\banapig",exe,enabled); }
+    Result readUrlProtocol(const QString& exe) override { return readProtocolRegistry(protocolKey_,exe); }
+    Result setUrlProtocol(bool enabled,const QString& exe) override { return writeProtocolRegistry(protocolKey_,exe,enabled); }
     ~WindowsServices() override { if (job_) CloseHandle(job_); }
     Result readProxy() override {
         INTERNET_PER_CONN_OPTIONW options[4]{};
@@ -81,7 +86,7 @@ public:
     }
     Result readAutoStart(const QString& executable) override {
         HKEY key = nullptr;
-        LONG status = RegOpenKeyExW(HKEY_CURRENT_USER, L"Software\\Microsoft\\Windows\\CurrentVersion\\Run", 0, KEY_QUERY_VALUE, &key);
+        LONG status = RegOpenKeyExW(HKEY_CURRENT_USER, wide(runKey_), 0, KEY_QUERY_VALUE, &key);
         if (status == ERROR_FILE_NOT_FOUND) return {true, {}, {{"enabled", false}}};
         if (status != ERROR_SUCCESS) return Result::fail(QString("读取自启失败 (%1)").arg(status));
         DWORD type = 0, size = 0;
@@ -100,7 +105,7 @@ public:
         auto existing = readAutoStart(executable);
         if (!existing.ok || existing.data.value("conflict").toBool()) return Result::fail("自启项存在冲突，未覆盖");
         HKEY key = nullptr;
-        LONG status = RegCreateKeyExW(HKEY_CURRENT_USER, L"Software\\Microsoft\\Windows\\CurrentVersion\\Run", 0, nullptr, 0, KEY_SET_VALUE, nullptr, &key, nullptr);
+        LONG status = RegCreateKeyExW(HKEY_CURRENT_USER, wide(runKey_), 0, nullptr, 0, KEY_SET_VALUE, nullptr, &key, nullptr);
         if (status != ERROR_SUCCESS) return Result::fail(QString("打开自启项失败 (%1)").arg(status));
         QString command = QString("\"%1\" --silent").arg(QDir::toNativeSeparators(executable));
         status = enabled ? RegSetValueExW(key, L"Banapig", 0, REG_SZ, reinterpret_cast<const BYTE*>(command.utf16()), (command.size() + 1) * sizeof(wchar_t))
@@ -176,4 +181,5 @@ public:
 };
 }
 std::shared_ptr<PlatformServices> createPlatformServices() { return std::make_shared<WindowsServices>(); }
+std::shared_ptr<PlatformServices> createInstallerPlatformServices(bool testProduct) { return std::make_shared<WindowsServices>(testProduct); }
 }

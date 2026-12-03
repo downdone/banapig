@@ -6,6 +6,8 @@ SetCompressorDictSize 32
 !include "MUI2.nsh"
 !include "LogicLib.nsh"
 !include "x64.nsh"
+!include "nsDialogs.nsh"
+!include "FileFunc.nsh"
 !include "build-config.nsh"
 Name "Banapig${PRODUCT_SUFFIX}"
 OutFile "${OUTPUT_FILE}"
@@ -20,14 +22,21 @@ VIAddVersionKey /LANG=2052 "LegalCopyright" "Banapig Contributors"
 !define MUI_ICON "${BRAND_ICON}"
 !define MUI_UNICON "${BRAND_ICON}"
 !define MUI_ABORTWARNING
-!define MUI_WELCOMEPAGE_TITLE "安装 Banapig"
+!define MUI_WELCOMEPAGE_TITLE "安装 Banapig ${VERSION}"
 !define MUI_WELCOMEPAGE_TEXT "代理与隧道，一处管理。$\r$\n$\r$\n将为当前用户安装 Banapig，无需管理员权限。"
-!define MUI_FINISHPAGE_TEXT "Banapig 已安装。已创建桌面和开始菜单快捷方式。$\r$\n用户配置独立保存，卸载时会保留。"
+!define MUI_FINISHPAGE_TEXT "Banapig ${VERSION} 已安装。$\r$\n用户配置独立保存，卸载时默认保留。"
+!define MUI_FINISHPAGE_RUN
+!define MUI_FINISHPAGE_RUN_TEXT "启动 Banapig"
+!define MUI_FINISHPAGE_RUN_FUNCTION LaunchInstalled
 !insertmacro MUI_PAGE_WELCOME
+!define MUI_PAGE_CUSTOMFUNCTION_LEAVE DirectoryLeave
 !insertmacro MUI_PAGE_DIRECTORY
+Page custom OptionsCreate OptionsLeave
 !insertmacro MUI_PAGE_INSTFILES
+!define MUI_PAGE_CUSTOMFUNCTION_SHOW FinishShow
 !insertmacro MUI_PAGE_FINISH
 !insertmacro MUI_UNPAGE_CONFIRM
+UninstPage custom un.DataOptionsCreate un.DataOptionsLeave
 !insertmacro MUI_UNPAGE_INSTFILES
 !insertmacro MUI_LANGUAGE "SimpChinese"
 Var MutexHandle
@@ -35,6 +44,19 @@ Var Result
 Var Detail
 Var ShortcutDesktop
 Var ShortcutPrograms
+Var OptionDesktop
+Var OptionPrograms
+Var DesktopCheckbox
+Var ProgramsCheckbox
+Var ExistingInstall
+Var OptionAutoStart
+Var OptionProtocol
+Var AutoStartChoice
+Var ProtocolChoice
+Var DeleteData
+Var DeleteDataCheckbox
+!include "UninstallDataOptions.nsh"
+!include "InstallationOptions.nsh"
 !macro ShortcutRoots
  !ifdef TEST_PRODUCT
   StrCpy $ShortcutDesktop "$INSTDIR\..\shortcuts\Desktop"
@@ -62,12 +84,36 @@ Function .onInit
   Abort
  ${EndIf}
  !insertmacro InstallerMutex
-FunctionEnd
-Section "Banapig"
  InitPluginsDir
  SetOutPath "$PLUGINSDIR\bootstrap"
  File "${MANAGED_DIR}\Banapig.exe"
  File "${MANAGED_DIR}\BanapigUpdater.exe"
+ File /oname=LICENSE.txt "..\..\LICENSE"
+ Call OptionsLoad
+FunctionEnd
+Function DirectoryLeave
+ ReadRegStr $0 HKCU "Software\Banapig${PRODUCT_SUFFIX}" "InstallLocation"
+ ${If} $0 != ""
+ ${AndIf} $0 != $INSTDIR
+  MessageBox MB_OK|MB_ICONSTOP "已有安装在其他目录，请沿用原位置或先卸载。"
+  Abort
+ ${EndIf}
+ IfFileExists "$INSTDIR\*.*" 0 directory_check_idle
+ ReadINIStr $0 "$INSTDIR\config\install-proof.ini" "Banapig" "Product"
+ ${If} $0 != "${PRODUCT_ID}"
+  MessageBox MB_OK|MB_ICONSTOP "此目录包含其他文件，请选择空目录。"
+  Abort
+ ${EndIf}
+ directory_check_idle:
+ nsExec::ExecToStack '"$PLUGINSDIR\bootstrap\BanapigUpdater.exe" --check-root "$INSTDIR"'
+ Pop $Result
+ Pop $Detail
+ ${If} $Result != 0
+  MessageBox MB_OK|MB_ICONSTOP "目录不可用或应用仍在运行。请完全退出应用，并选择普通本地目录后重试。"
+  Abort
+ ${EndIf}
+FunctionEnd
+Section "Banapig"
  ReadRegStr $0 HKCU "Software\Banapig${PRODUCT_SUFFIX}" "InstallLocation"
  ${If} $0 != ""
  ${AndIf} $0 != $INSTDIR
@@ -126,8 +172,29 @@ Section "Banapig"
  ClearErrors
  CreateDirectory "$ShortcutDesktop"
  CreateDirectory "$ShortcutPrograms"
- CreateShortcut "$ShortcutDesktop\Banapig.lnk" "$INSTDIR\Banapig.exe" "" "$INSTDIR\Banapig.exe" 0
- CreateShortcut "$ShortcutPrograms\Banapig.lnk" "$INSTDIR\Banapig.exe" "" "$INSTDIR\Banapig.exe" 0
+ ${If} $OptionDesktop = 1
+  CreateShortcut "$ShortcutDesktop\Banapig.lnk" "$INSTDIR\Banapig.exe" "" "$INSTDIR\Banapig.exe" 0
+ ${Else}
+  Delete "$ShortcutDesktop\Banapig.lnk"
+ ${EndIf}
+ ${If} $OptionPrograms = 1
+  CreateShortcut "$ShortcutPrograms\Banapig.lnk" "$INSTDIR\Banapig.exe" "" "$INSTDIR\Banapig.exe" 0
+ ${Else}
+  Delete "$ShortcutPrograms\Banapig.lnk"
+ ${EndIf}
+ IfErrors install_failed
+ nsExec::ExecToStack '"$INSTDIR\Banapig.exe" --installer-options $OptionAutoStart $OptionProtocol'
+ Pop $Result
+ Pop $Detail
+ ${If} $Result != 0
+  MessageBox MB_OK|MB_ICONSTOP "启动入口设置未完成。请完全退出 Banapig 后重试；若入口属于其他程序，请取消对应选项。已有配置会保留。" /SD IDOK
+  SetErrorLevel 1
+  Abort
+ ${EndIf}
+ WriteINIStr "$INSTDIR\config\install-proof.ini" "Options" "AutoStart" "$OptionAutoStart"
+ WriteINIStr "$INSTDIR\config\install-proof.ini" "Options" "Protocol" "$OptionProtocol"
+ WriteINIStr "$INSTDIR\config\install-proof.ini" "Options" "Desktop" "$OptionDesktop"
+ WriteINIStr "$INSTDIR\config\install-proof.ini" "Options" "StartMenu" "$OptionPrograms"
  IfErrors install_failed
  Goto install_done
  install_failed:
@@ -137,9 +204,11 @@ Section "Banapig"
  install_done:
 SectionEnd
 Function un.onInit
+ StrCpy $DeleteData 0
  SetShellVarContext current
  SetRegView 64
  !insertmacro InstallerMutex
+ Call un.LoadDataOption
  ReadINIStr $0 "$INSTDIR\config\install-proof.ini" "Banapig" "Product"
  ${If} $0 != "${PRODUCT_ID}"
   SetErrorLevel 1
@@ -154,6 +223,24 @@ Section "Uninstall"
  Pop $Detail
  ${If} $Result != 0
   MessageBox MB_OK|MB_ICONSTOP "请先从托盘完全退出 Banapig，再重试卸载。" /SD IDOK
+  SetErrorLevel 1
+  Abort
+ ${EndIf}
+ ${If} $DeleteData = 1
+  nsExec::ExecToStack '"$INSTDIR\Banapig.exe" --installer-clear-data'
+  Pop $Result
+  Pop $Detail
+  ${If} $Result != 0
+   MessageBox MB_OK|MB_ICONSTOP "数据清理未完成。请先退出应用并确认代理恢复、移除网络权限服务后重试；未知文件和备份始终保留。" /SD IDOK
+   SetErrorLevel 1
+   Abort
+  ${EndIf}
+ ${EndIf}
+ nsExec::ExecToStack '"$INSTDIR\Banapig.exe" --installer-options 0 0'
+ Pop $Result
+ Pop $Detail
+ ${If} $Result != 0
+  MessageBox MB_OK|MB_ICONSTOP "无法确认启动入口已清理。请先完全退出 Banapig，并在应用设置中处理启动和链接关联后重试。" /SD IDOK
   SetErrorLevel 1
   Abort
  ${EndIf}

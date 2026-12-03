@@ -66,3 +66,5 @@ WireGuard 正式资格要求 wireguard_split、wireguard_dns、wireguard_coexist
 验收为actionlint、发布工具单测和新工作流实际Windows运行；没有创建伪造版本或重新发布既有0.1.0来制造事件证据。
 
 当前安装器产物为Banapig-<version>-windows-x64-installer.exe，NSIS编译器固定版本与SHA256见dependencies.lock.json。发布入口不再生成MSI，隔离安装测试使用独立测试产品EXE及元数据。
+
+2026-12-03分级发布补充：已在Windows完成R级本地验收并将不可变附件上传草稿后发布时，release.published事件检测附件已存在即跳过重编译，避免相同标签生成另一套字节。空附件Release及显式workflow_dispatch仍走云端构建/验收；用户授权的本地发布必须先完成摘要清单、源码归档与同包安装验收，再发布草稿并核对远端digest，不用工作流跳过替代验收。

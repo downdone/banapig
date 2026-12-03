@@ -18,7 +18,6 @@
 #include <QLabel>
 #include <QLineEdit>
 #include <QMessageBox>
-#include <QTimer>
 namespace banapig {
 BackupPlanEditor::BackupPlanEditor(AppController* controller,Kind kind,QWidget* parent)
     :TaskDialog(parent),controller_(controller),kind_(kind) {
@@ -66,10 +65,17 @@ BackupPlanEditor::BackupPlanEditor(AppController* controller,Kind kind,QWidget* 
     connect(controller_,&AppController::remoteBackupChanged,this,[this]{refresh();});
     connect(controller_,&AppController::operationFinished,this,[this](bool ok,const QString& message,OperationId id){
         if(!claim_.onFinished(ok,message,id)||!saving_)return;saving_=false;
-        if(ok){loadSaved();hint_->setText("已保存");QTimer::singleShot(3000,this,[this]{if(!saving_&&hint_->text()=="已保存"){hint_->clear();refresh();}});}else hint_->setText(message);refresh();
+        if(ok&&property("confirmationWindow").toBool()){loadSaved();accept();return;}
+        if(ok){loadSaved();hint_->clear();}else hint_->setText(message);refresh();
     });
     connect(details_->toggle(),&QPushButton::toggled,this,[this]{refresh();});
     DialogDraftGuard::protect(this,[this]{return hasChanges();},[this]{return saving_;});loadSaved();refresh();
+}
+void BackupPlanEditor::useConfirmationWindow(){
+    setProperty("confirmationWindow",true);setProperty("inlineOptions",false);
+    save_->setText("确认并生效");discard_->hide();
+    auto* cancel=actions_->addButton(QDialogButtonBox::Cancel);cancel->setText("取消");connect(cancel,&QPushButton::clicked,this,&QDialog::reject);
+    details_->setExpanded(true);resize(UiTheme::TaskFormMaxWidth,UiTheme::ControlHeight*16);refresh();
 }
 bool BackupPlanEditor::hasChanges()const{return draft()!=displayed_||text_.value("confirm")->text()!=text_.value(kind_==Kind::Local?"password":"backup_password")->text();}
 BackupPlanValue BackupPlanEditor::current()const{return BackupPlanValue::fromJson(kind_,kind_==Kind::Local?controller_->settings().localBackup:controller_->settings().remoteBackup);}
@@ -100,10 +106,10 @@ void BackupPlanEditor::refresh() {
     enabled_->setEnabled(available);hours_->setEnabled(available);option_->setEnabled(available);for(auto* edit:text_)edit->setEnabled(available);
     if(retain_)retain_->setEnabled(available);if(route_)route_->setEnabled(available);
     save_->setEnabled(available&&dirty&&!stale&&checked.ok&&match);discard_->setEnabled(available);
-    discard_->setText(stale?"放弃并载入新值":"放弃修改");clear_->setEnabled(available&&saved_.configured);run_->setEnabled(available&&!dirty&&!stale&&saved_.configured);history_->setEnabled(!saving_&&!controller_->state().exiting);
+    discard_->setText(stale?"载入新值":"放弃修改");discard_->setVisible(stale||!property("confirmationWindow").toBool());clear_->setEnabled(available&&saved_.configured);run_->setEnabled(available&&!dirty&&!stale&&saved_.configured);history_->setEnabled(!saving_&&!controller_->state().exiting);
     if(stale)hint_->setText("计划已更新；放弃本区修改后可编辑新值");
     else if(dirty&&hint_->text().isEmpty()&&(!checked.ok||!match))hint_->setText(!match?"两次备份密码须一致":checked.error);
-    hint_->setVisible(!hint_->text().isEmpty());actions_->setVisible(dirty||stale||saving_||(!hint_->text().isEmpty()&&hint_->text()!="已保存"));
+    hint_->setVisible(!hint_->text().isEmpty());actions_->setVisible(property("confirmationWindow").toBool()||dirty||stale||saving_||!hint_->text().isEmpty());
     const auto stamp=current().lastSuccessUtc;last_->setVisible(!stamp.isEmpty()||saved_.configured);last_->setText(stamp.isEmpty()?"尚无成功备份":"最近成功："+QDateTime::fromString(stamp,Qt::ISODate).toLocalTime().toString("MM-dd HH:mm"));
     details_->setSummary(details_->isExpanded()?QString():dirty?QString("未保存"):!saved_.configured?QString("未配置"):QString("已配置"));
 }

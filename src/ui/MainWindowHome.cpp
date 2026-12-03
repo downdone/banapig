@@ -351,10 +351,10 @@ void MainWindow::updateHome() {
     proxyEnabled_->setAccessibleDescription(takeover);
     if (auto* action=nodeSection_->findChild<QAction*>("systemTakeoverInMenu")) {
         action->setVisible(scoped);
-        action->setText("系统接管 · "+takeover);
+        action->setText("系统代理");
         action->setChecked(proxyEnabled_->isChecked());
         action->setEnabled(proxyEnabled_->isEnabled());
-        action->setToolTip(proxyEnabled_->toolTip());
+        action->setToolTip(takeover+"\n"+proxyEnabled_->toolTip());
     }
     if (auto* tool=nodeSection_->findChild<QToolButton*>("nodeToolsButton")) {
         tool->setAccessibleName(scoped?"更多代理操作":"更多节点操作");

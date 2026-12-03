@@ -34,12 +34,13 @@ static int spawn(const fs::path& exe,const std::vector<std::wstring>& args,bool 
  CloseHandle(pi.hThread);DWORD code=0;if(wait){WaitForSingleObject(pi.hProcess,INFINITE);GetExitCodeProcess(pi.hProcess,&code);}CloseHandle(pi.hProcess);return int(code);
 }
 int launch(const fs::path& root,const std::vector<std::wstring>& args){
+ const bool installer=!args.empty()&&(args.front()==L"--installer-options"||args.front()==L"--installer-clear-data");
  try{
   // A second launcher forwards through the already running GUI's authenticated local inbox.
-  auto existing=running(root);if(!existing.empty())return spawn(existing,args,true);
-  Lock session(root,L"Session",5000);existing=running(root);if(!existing.empty())return spawn(existing,args,true);
-  bool diagnostic=false;for(const auto&a:args)if(a==L"--version"||a==L"--help"||a==L"--smoke-test"||a==L"--qualification-seconds"||a.starts_with(L"--qualification-seconds="))diagnostic=true;
-  std::string v;auto selected=select(root,v,diagnostic);if(!selected){MessageBoxA(nullptr,selected.error.c_str(),"Banapig",MB_OK|MB_ICONERROR);return 121;}
+  auto existing=running(root);if(!existing.empty())return installer?124:spawn(existing,args,true);
+  Lock session(root,L"Session",5000);existing=running(root);if(!existing.empty())return installer?124:spawn(existing,args,true);
+  bool diagnostic=installer;for(const auto&a:args)if(a==L"--version"||a==L"--help"||a==L"--smoke-test"||a==L"--qualification-seconds"||a.starts_with(L"--qualification-seconds="))diagnostic=true;
+  std::string v;auto selected=select(root,v,diagnostic,installer);if(!selected){if(!installer)MessageBoxA(nullptr,selected.error.c_str(),"Banapig",MB_OK|MB_ICONERROR);return 121;}
   auto code=spawn(root/L"versions"/v/L"Banapig.exe",args,true);
   if(!diagnostic){
    Lock mutation(root);State s;auto read=readState(root,s);
@@ -51,7 +52,7 @@ int launch(const fs::path& root,const std::vector<std::wstring>& args){
    }
   }
   return code;
- }catch(const std::exception&e){MessageBoxA(nullptr,e.what(),"Banapig",MB_OK|MB_ICONERROR);return 122;}
+ }catch(const std::exception&e){if(!installer)MessageBoxA(nullptr,e.what(),"Banapig",MB_OK|MB_ICONERROR);return 122;}
 }
 Outcome restartAfter(const fs::path& root,unsigned long pid,const std::vector<std::wstring>& args){
  auto image=processPath(pid);if(image.empty()) { auto idle=checkIdle(root); if(!idle)return idle; return spawn(root/L"Banapig.exe",args,false)==0?Outcome{}:fail("Cannot restart Banapig"); }

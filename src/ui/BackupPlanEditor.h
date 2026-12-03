@@ -17,6 +17,7 @@ class BackupPlanEditor final:public TaskDialog {
 public:
     using Kind=BackupPlanValue::Kind;
     BackupPlanEditor(AppController*,Kind,QWidget* parent=nullptr);
+    void useConfirmationWindow();
 signals:
     void historyRequested();
 private:

@@ -75,7 +75,7 @@ private slots:
         auto* hint=window.findChild<QLabel*>("connectionSamplingStatus");
         QVERIFY(hint); QVERIFY(hint->text().contains("操作未完成"));
         window.setPage(6);
-        QVERIFY(!banapig::test::requireChild<QLabel>(&window,"settingsDraftHint")->text().contains("操作未完成"));
+        QVERIFY(!window.findChild<QLabel*>("settingsDraftHint"));
         window.setPage(4);
         QVERIFY(hint->text().contains("操作未完成"));
     }
@@ -164,7 +164,7 @@ private slots:
         QCOMPARE(hint->property("tone").toString(),QString("success"));
         c.operationFinished(true,"操作完成",OperationId::ConnectionViewSave);
         QCoreApplication::processEvents();
-        QVERIFY(hint->text().contains("显示偏好已保存"));
+        QVERIFY(hint->text().isEmpty());
         QVERIFY(!hint->text().startsWith(" · "));
         QCOMPARE(platform->writes,0); window.hide();
     }

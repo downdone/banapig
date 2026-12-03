@@ -284,3 +284,9 @@ BackupPlanEditor（src/ui/BackupPlanEditor.h/.cpp）拥有本地/WebDAV唯一计
 BackupPlanValue（src/domain/BackupPlanValue.h/.cpp）拥有有效备份计划的类型化字段与现行持久格式转换，保留源字段存在性，隔离两种计划的密码槽及调度元数据；UI不再维护动态字段协议，决策与验收见ADR0079。
 
 AutomaticDownload（src/app/AutomaticDownload.h/.cpp）拥有自动下载路径的有界顺序尝试，DownloadAttempt为可替换契约，EngineTests使用故障替身验证传输切换和终止错误；不读写OS代理、不推断端口。见全路径7.6.2。
+
+本轮新增模块：`ui/RuntimeSettingsDialog`拥有代理运行参数确认草稿、字段冲突与单次提交；`ui/SettingsTaskWindow`复用既有ProfileTaskWindow承载设置确认任务，按任务键复用活动实例；`ui/ValueWheelPolicy`拥有应用级值控件滚轮拦截及向最近滚动视口转交。设置根页面不拥有这些任务的草稿，最新行为由ADR0086维护。
+
+G02新增模块：`app/InstallerIntegration`拥有安装入口恢复事务；`app/InstallerCommand`拥有无界面入口、安装身份和worker组合；`app/ApplicationDataCleanup`拥有已知格式清理计划与意图。`platform/windows/distribution/VerifiedRemoval`拥有祖先/文件句柄及摘要约束，`DataRemoval`拥有显式数据批次与最终守卫桥接，`PayloadRemoval`保留版本清单策略。原版本回收的锁/摘要原语已抽取复用，禁止第二套递归删除逻辑；完整合同见ADR0087。
+
+`storage/InstallerJournal`拥有有类型的IntegrationIntent和固定清理意图格式、严格读取及旧候选适配；app只持有布尔数组/预期路径，不传递无类型持久记录。结构结算保持既有JSON债务上限，新增普通规模与收益记录于架构优化清单H/G发布前结算。

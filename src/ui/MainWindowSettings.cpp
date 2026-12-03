@@ -6,6 +6,8 @@
 // spec: docs/design/settings-information-architecture.md
 #include "app/AppController.h"
 #include "TaskDialog.h"
+#include "RuntimeSettingsDialog.h"
+#include "SettingsTaskWindow.h"
 #include "TaskWorkspace.h"
 #include "TaskSection.h"
 #include "SettingsDnsSection.h"
@@ -47,8 +49,8 @@ namespace SettingsCatalog {
 const QList<SectionSpec>& sections() {
     static const QList<SectionSpec> value{
         SectionSpec{QStringLiteral("startup"),QStringLiteral("启动与托盘"),QStringList{"登录启动","启动时隐藏窗口","启动时恢复代理开关","启动页面","托盘单击"}},
-        SectionSpec{QStringLiteral("network"),QStringLiteral("本地代理"),QStringList{"本地端口","节点延迟测试地址","本地代理地址","代理环境变量"}},
-        SectionSpec{QStringLiteral("engine"),QStringLiteral("内核与数据"),QStringList{"mihomo 文件","内核更新","日志等级","IPv6","统一延迟"}},
+        SectionSpec{QStringLiteral("network"),QStringLiteral("本地代理"),QStringList{"节点延迟测试地址","本地代理地址","代理环境变量"}},
+        SectionSpec{QStringLiteral("engine"),QStringLiteral("内核与数据"),QStringList{"内核更新"}},
         SectionSpec{QStringLiteral("tools"),QStringLiteral("诊断与文件"),QStringList{"数据目录","日志目录","内核目录","当前激活配置"}},
         SectionSpec{QStringLiteral("appearance"),QStringLiteral("外观与窗口"),QStringList{"关闭窗口时释放界面"}},
     };
@@ -79,15 +81,6 @@ void MainWindow::ensureSettingsGroupVisible(int index) {
     bar->setValue(target);
 }
 
-// Rows that need a core restart keep an explicit action; they are the only reason the bar appears.
-int MainWindow::networkSettingCount() const {
-    const auto& s=controller_->settings(); int count=0;
-    for (bool changed:{testUrl_->text().trimmed()!=s.testUrl,mixedPort_->value()!=s.mixedPort,logLevel_->currentData().toString()!=s.logLevel,corePath_->text().trimmed()!=s.corePath,ipv6Mode_->currentData().toString()!=s.ipv6Mode,unifiedDelayMode_->currentData().toString()!=s.unifiedDelayMode}) count+=changed;
-    return count;
-}
-
-bool MainWindow::settingsDirty() const { return networkSettingCount()>0; }
-
 void MainWindow::commitInstantSettings() {
     if (settingsSyncing_) return;
     const auto& current=controller_->settings();
@@ -106,21 +99,11 @@ void MainWindow::commitInstantSettings() {
     next.appearance=appearance_->currentData().toString(); next.textScale=textScale_->currentData().toInt();
     const bool unchanged=next.autoStart==current.autoStart&&next.silentStart==current.silentStart&&next.startCore==current.startCore&&next.restoreProxy==current.restoreProxy&&next.lightweight==current.lightweight&&next.startupPage==current.startupPage&&next.trayClick==current.trayClick&&next.appearance==current.appearance&&next.textScale==current.textScale&&next.windowChrome==current.windowChrome&&next.testUrl==current.testUrl;
     if (unchanged) return;
-    // Instant preferences must not carry an unrelated pending restart value into the controller.
-    next.mixedPort=current.mixedPort; next.logLevel=current.logLevel; next.corePath=current.corePath; next.ipv6Mode=current.ipv6Mode; next.unifiedDelayMode=current.unifiedDelayMode;
     controller_->updateSettings(next);
 }
 
-void MainWindow::resetSettingsDraft() { settingsFeedback_.clear(); hasDisplayedSettings_=false; updateProfiles(); updateActions(); }
-
-void MainWindow::applySettings() {
-    settingsApplying_=true; settingsFeedback_="正在校验并应用…";
-    // Carries whatever instant preferences are already saved plus this explicit network change.
-    auto s = controller_->settings(); s.mixedPort = mixedPort_->value(); s.logLevel = logLevel_->currentData().toString(); s.corePath = corePath_->text().trimmed(); s.ipv6Mode=ipv6Mode_->currentData().toString(); s.unifiedDelayMode=unifiedDelayMode_->currentData().toString(); s.testUrl=testUrl_->text().trimmed(); controller_->updateSettings(s);
-}
 QWidget* MainWindow::settingsPage() {
     // 常用设置直接平铺，复杂维护任务复用同一设置草稿。
-    // 「应用网络设置 / 放弃修改」仍固定在组末（ADR 0044 的显式提交）。
     auto* page=new QWidget;page->setObjectName("settingsDirectory");page->setAttribute(Qt::WA_StyledBackground,true);settingsDirectory_=page;
     auto* directory=new QVBoxLayout(page);directory->setContentsMargins(0,0,0,0);directory->setSpacing(UiTheme::PanelGap);
     // group() 建一张卡片并把「行容器」交回调用方。
@@ -158,17 +141,14 @@ QWidget* MainWindow::settingsPage() {
 
     // —— 网络：TUN、系统代理排除、本地端口、连通测试地址 ——
     // TUN直接平铺，系统代理排除在本地代理分区原区展开。
-    mixedPort_ = new CompactSpinBox; mixedPort_->setObjectName("mixedPort"); mixedPort_->setMinimumWidth(UiTheme::SettingFieldWidth); mixedPort_->setButtonSymbols(QAbstractSpinBox::NoButtons); mixedPort_->setToolTip("1024–65535；修改后重新校验和安全重启"); mixedPort_->setRange(1024,65535); settingRow(networkRows,"本地端口","HTTP / SOCKS5 共用，仅本机",mixedPort_,false,{},UiIcons::Glyph::Route);
-    testUrl_ = new QLineEdit; testUrl_->setObjectName("connectivityTestUrl"); testUrl_->setToolTip("手动 HTTP 连通测试，5 秒超时，不表示所有目的地址可用"); settingRow(networkRows,"节点延迟测试地址","仅用于手动延迟测试",testUrl_,true,{},UiIcons::Glyph::Gauge);
-
-    // —— 内核与维护：内核路径/更新、高级开关、日志、工具与备份 ——
-    auto* coreRow = new QWidget; auto* coreLayout = new QHBoxLayout(coreRow); coreLayout->setContentsMargins(0,0,0,0); coreLayout->setSpacing(UiTheme::Spacing2); corePath_ = new QLineEdit;corePath_->setObjectName("customCorePath"); corePath_->setAccessibleName("mihomo 文件路径"); coreLayout->addWidget(corePath_,1); auto* browse=button("选择…",coreLayout); settingRow(coreRows,"mihomo 文件","应用后校验并安全重启",coreRow,true,{},UiIcons::Glyph::Folder);
-    connect(browse, &QPushButton::clicked, this, [this] { const auto path = QFileDialog::getOpenFileName(this, "选择可信 mihomo 文件", {}, "Executable (*.exe);;All files (*)"); if (!path.isEmpty()) corePath_->setText(path); });
-    auto* coreUpdate = WindowParts::button("版本与回退…"); coreUpdate->setObjectName("manageCoreUpdate"); settingRow(coreRows,"内核更新","官方稳定版、本地预检与回退",coreUpdate,false,QStringLiteral("未运行"),UiIcons::Glyph::Refresh); connect(coreUpdate,&QPushButton::clicked,this,[this] { showTool("core-update", {}, [this] { return new CoreUpdateDialog(controller_,this); }); });
-    logLevel_ = new CompactComboBox; logLevel_->setMinimumWidth(UiTheme::SettingFieldWidth); logLevel_->setObjectName("coreLogLevel"); for (const auto& option:QList<QPair<QString,QString>>{{"警告","warning"},{"信息","info"},{"错误","error"},{"调试","debug"},{"关闭日志","silent"}}) logLevel_->addItem(option.first,option.second); settingRow(coreRows,"日志等级","应用后校验并安全重启",logLevel_,false,{},UiIcons::Glyph::List);
-    ipv6Mode_=new CompactComboBox; ipv6Mode_->setObjectName("ipv6Mode"); unifiedDelayMode_=new CompactComboBox; unifiedDelayMode_->setObjectName("unifiedDelayMode");
-    for (auto* option:{ipv6Mode_,unifiedDelayMode_}) { option->addItem("跟随订阅","source"); option->addItem("开启","enabled"); option->addItem("关闭","disabled"); }
-    ipv6Mode_->setMinimumWidth(UiTheme::SettingFieldWidth); unifiedDelayMode_->setMinimumWidth(UiTheme::SettingFieldWidth); settingRow(coreRows,"IPv6","默认跟随订阅",ipv6Mode_,false,{},UiIcons::Glyph::Globe); settingRow(coreRows,"统一延迟","默认跟随订阅",unifiedDelayMode_,false,{},UiIcons::Glyph::Gauge);
+    auto* runtimeRow=PrototypeUi::row(networkRows,"settingsRuntimeRow","代理运行参数",UiIcons::Glyph::Route);
+    connect(runtimeRow,&QPushButton::clicked,this,[this]{openSettingsEditor(this,"runtime-settings","代理运行参数",[this]{return new RuntimeSettingsDialog(controller_,this);});});
+    const auto runtimeValue=[this,runtimeRow]{runtimeRow->setValue(QString("端口 %1").arg(controller_->settings().mixedPort));runtimeRow->setToolTip("端口、内核文件、日志、IPv6 与统一延迟");};
+    connect(controller_,&AppController::stateChanged,runtimeRow,runtimeValue);runtimeValue();
+    testUrl_=new QLineEdit;testUrl_->setObjectName("connectivityTestUrl");testUrl_->setToolTip("完成编辑后保存测速地址");settingRow(networkRows,"节点延迟测试地址",{},testUrl_,true,{},UiIcons::Glyph::Gauge);
+    connect(testUrl_,&QLineEdit::editingFinished,this,[this]{if(settingsSyncing_||testUrl_->text().trimmed()==controller_->settings().testUrl)return;auto next=controller_->settings();next.testUrl=testUrl_->text().trimmed();testUrl_->setModified(true);controller_->updateSettings(next);});
+    auto* coreUpdate=WindowParts::button("版本与回退…");coreUpdate->setObjectName("manageCoreUpdate");settingRow(coreRows,"内核更新",{},coreUpdate,false,QStringLiteral("未运行"),UiIcons::Glyph::Refresh);
+    connect(coreUpdate,&QPushButton::clicked,this,[this]{openSettingsEditor(this,"core-update","内核管理",[this]{return new CoreUpdateDialog(controller_,this);});});
     auto* address = WindowParts::button("复制地址"); settingRow(networkRows,"本地代理地址","复制已应用的 HTTP 代理地址",address,false,{},UiIcons::Glyph::Copy);
     auto* data = WindowParts::button("打开目录"); settingRow(coreRows,"数据目录","订阅快照与加密状态",data,false,{},UiIcons::Glyph::Folder);
     connect(address, &QPushButton::clicked, this, [this] { QApplication::clipboard()->setText(QString("http://127.0.0.1:%1").arg(controller_->settings().mixedPort)); });
@@ -183,17 +163,11 @@ QWidget* MainWindow::settingsPage() {
     for (const auto& pair:QList<QPair<QAction*,QString>>{{preview,"当前激活配置"},{coreDirectory,"内核目录"}}) { auto* control = WindowParts::button(pair.first==coreDirectory?"打开目录":"查看…"); connect(control,&QPushButton::clicked,pair.first,&QAction::trigger); connect(pair.first,&QAction::changed,control,[control,action=pair.first] { control->setEnabled(action->isEnabled()); }); settingRow(coreRows,pair.second,pair.first==preview?"脱敏的只读快照":"当前配置的 mihomo 文件位置",control,false,{},pair.first==preview?UiIcons::Glyph::Info:UiIcons::Glyph::Folder); }
     auto* logDirectory = WindowParts::button("打开目录"); connect(logDirectory,&QPushButton::clicked,this,[this] { openDirectory(controller_->dataRoot()+"/logs"); }); settingRow(coreRows,"日志目录","有界运行记录",logDirectory,false,{},UiIcons::Glyph::Folder);
 
-    // 「应用网络设置 / 放弃修改」：只有需要重启内核的改动才会出现，位置固定在组末。
-    auto* actions=new QWidget; actions->setObjectName("settingsActions"); auto* actionsLayout=new QHBoxLayout(actions); actionsLayout->setContentsMargins(0,0,0,0); actionsLayout->setSpacing(UiTheme::Spacing2);
-    settingsDraftHint_=new QLabel; settingsDraftHint_->setObjectName("settingsDraftHint"); settingsDraftHint_->setProperty("secondary",true); settingsDraftHint_->setProperty("cardState",true); settingsDraftHint_->setSizePolicy(QSizePolicy::Ignored,QSizePolicy::Preferred); actionsLayout->addWidget(settingsDraftHint_,1);
-    resetSettings_=button("放弃修改",actionsLayout); resetSettings_->setObjectName("discardNetworkSettings"); connect(resetSettings_,&QPushButton::clicked,this,[this] { if (settingsApplying_) return; resetSettingsDraft(); });
-    auto* apply=button("应用代理与内核设置",actionsLayout,ButtonTier::Primary); applySettings_=apply; apply->setObjectName("applySettings"); mutations_ += {apply}; connect(apply,&QPushButton::clicked,this,&MainWindow::applySettings);
-    actions->hide();
-
     // 搜索属于设置页本身，不是另一张“全部设置”编辑页。
     auto* locator=new SettingsSearch(page); locator->setObjectName("settingsLocator");
     connect(locator,&SettingsSearch::pageRequested,this,&MainWindow::setPage);
     connect(locator,&SettingsSearch::routeRequested,this,&MainWindow::navigate);
+    locator->addAnchor("本地代理 › 代理运行参数","本地端口 日志等级 IPv6 统一延迟 mihomo 文件 自定义内核路径",runtimeRow);
     locator->addRoute("代理配置 › 来源与更新","订阅 URL provider 来源 更新 用量 subscription",1);
     locator->addRoute("代理配置 › 上游代理链","上游 拨号 链 chain",1);
     locator->addRoute("节点 › 选择节点与策略组","代理 节点 策略组 proxy node",workspaceRoute(WorkspaceArea::Proxy,WorkspacePage::Members));
@@ -210,8 +184,6 @@ QWidget* MainWindow::settingsPage() {
     for (auto* toggle:{autoStart_,silentStart_,startCore_,restoreProxy_,lightweight_}) connect(toggle,&QCheckBox::toggled,this,&MainWindow::commitInstantSettings);
     for (auto* combo:instantCombos) connect(combo,&QComboBox::currentIndexChanged,this,&MainWindow::commitInstantSettings);
 
-    for (auto* combo:{logLevel_,ipv6Mode_,unifiedDelayMode_}) connect(combo,&QComboBox::currentIndexChanged,this,&MainWindow::updateActions);
-    connect(mixedPort_,&QSpinBox::valueChanged,this,&MainWindow::updateActions); connect(corePath_,&QLineEdit::textChanged,this,&MainWindow::updateActions); connect(testUrl_,&QLineEdit::textChanged,this,&MainWindow::updateActions);
     using namespace PrototypeUi; using G=UiIcons::Glyph;
     const auto directoryGroup=[](QVBoxLayout* page,const QString& title) {
         auto* card=new TaskSection(title); card->setObjectName("prototypeGroup"); card->setProperty("settingSection",title);
@@ -240,11 +212,10 @@ QWidget* MainWindow::settingsPage() {
     auto* appearanceRow=choice(appearanceRows,"settingsAppearanceRow","外观",G::Moon,appearance_);
     auto* textSizeRow=choice(appearanceRows,"settingsTextSizeRow","文字大小",G::Sliders,textScale_);
     auto* hotkeyCard=new TaskSection("快捷键");hotkeyCard->setObjectName("settingsHotkeysSection");ui::bindContainer(hotkeyCard,ContainerIds::SettingsHotkeys);
-    auto* keys=new InlineTaskSection("编辑快捷键","hotkeys",[this]{return new HotkeysDialog(controller_,this,true);},true,hotkeyCard);
-    keys->setObjectName("settingsHotkeysEditor");
-    const auto refreshKeys=[this,keys] {keys->setSummary(!controller_->hotkeyError().isEmpty()?QString("注册失败"):controller_->activeHotkeys().isEmpty()?QString("未设置"):QString("已启用 %1 项").arg(controller_->activeHotkeys().size()));};
+    auto* keys=PrototypeUi::row(hotkeyCard->body(),"settingsHotkeysRow","快捷键",G::Settings);
+    connect(keys,&QPushButton::clicked,this,[this]{openSettingsEditor(this,"hotkeys","快捷键",[this]{return new HotkeysDialog(controller_,this);});});
+    const auto refreshKeys=[this,keys]{keys->setValue(QString("%1 项").arg(controller_->activeHotkeys().size()));};
     connect(controller_,&AppController::stateChanged,keys,refreshKeys);refreshKeys();
-    hotkeyCard->body()->addWidget(keys);
     const auto toggleRow=[](QVBoxLayout* rows,const QString& title,G glyph,QCheckBox* toggle) {
         WindowParts::settingRow(rows,title,{},toggle,false,{},glyph);return rows->itemAt(rows->count()-1)->widget();
     };
@@ -256,13 +227,16 @@ QWidget* MainWindow::settingsPage() {
     generalRows->addWidget(locationHint);generalRows->addWidget(startupHelp,0,Qt::AlignLeft);
     directory->addWidget(generalCard);directory->addWidget(hotkeyCard);
     directory->addWidget(networkCard);
-    auto* bypassRow=new InlineTaskSection("系统代理排除","bypass",[this]{return new ProxyBypassDialog(controller_,this,true);},true,networkCard);
-    bypassRow->setObjectName("settingsBypassSection");bypassRow->findChild<SettingsDisclosure*>()->toggle()->setObjectName("settingsBypassRow");networkRows->addWidget(bypassRow);
-    const auto refreshBypassSummary=[this,bypassRow]{bypassRow->setSummary(QString("%1 项").arg(controller_->settings().proxyBypass.split(';',Qt::SkipEmptyParts).size()));};
+    auto* bypassRow=PrototypeUi::row(networkRows,"settingsBypassSection","系统代理排除",G::Globe);
+    connect(bypassRow,&QPushButton::clicked,this,[this]{openSettingsEditor(this,"bypass","系统代理排除",[this]{return new ProxyBypassDialog(controller_,this);});});
+    const auto refreshBypassSummary=[this,bypassRow]{bypassRow->setValue(QString("%1 项").arg(controller_->settings().proxyBypass.split(';',Qt::SkipEmptyParts).size()));};
     connect(controller_,&AppController::stateChanged,bypassRow,refreshBypassSummary);refreshBypassSummary();
     auto* serviceSection=new TaskSection("网络权限服务");serviceSection->setObjectName("settingsNetworkServiceSection");serviceSection->setProperty("settingsCard",true);ui::bindContainer(serviceSection,ContainerIds::SettingsNetworkService);
     auto* servicePanel=new PrivilegeServicePanel(controller_,PrivilegeServicePanel::Scope::Shared,serviceSection);serviceSection->body()->addWidget(servicePanel);
-    auto* tunEditor=new TunDialog(controller_,settingsDirectory_,true,servicePanel);ui::bindContainer(tunEditor,ContainerIds::SettingsTun);directory->addWidget(tunEditor);
+    auto* tunSection=new TaskSection("代理 TUN");tunSection->setObjectName("settingsTunSection");auto* tunEditor=PrototypeUi::row(tunSection->body(),"settingsTunRow","代理 TUN",G::Layers);
+    ui::bindContainer(tunSection,ContainerIds::SettingsTun);directory->addWidget(tunSection);
+    connect(tunEditor,&QPushButton::clicked,this,[this]{openSettingsEditor(this,"tun","代理 TUN",[this]{return new TunDialog(controller_,this);});});
+    const auto syncTun=[this,tunEditor]{tunEditor->setValue(controller_->settings().tunEnabled?"已启用":"未启用");};connect(controller_,&AppController::stateChanged,tunEditor,syncTun);syncTun();
     auto* dnsSection=new SettingsDnsSection(controller_); ui::bindContainer(dnsSection,ContainerIds::SettingsDns);directory->addWidget(dnsSection);
     connect(dnsSection,&SettingsDnsSection::editRequested,this,[this](const QString& id) { if(route_.view==ViewIds::Settings) showTool("dns",id,[this,id] { return new DnsDialog(controller_,id,this); }); });
     connect(dnsSection,&SettingsDnsSection::importRequested,this,&MainWindow::addUrl);
@@ -282,10 +256,6 @@ QWidget* MainWindow::settingsPage() {
         }return static_cast<QWidget*>(nullptr);
     };
     for(const auto& name:QStringList{"数据目录","日志目录","内核目录","当前激活配置"})moveRow(name,fileRows);
-    auto* customPath=new SettingsDisclosure("自定义内核路径",G::Folder,coreCard);customPath->setObjectName("settingsCorePathDisclosure");
-    moveRow("mihomo 文件",customPath->body());coreRows->insertWidget(0,customPath);
-    const auto syncPath=[this,customPath]{customPath->setSummary(corePath_->text().trimmed()!=controller_->settings().corePath?QString("未保存"):controller_->settings().corePath);};
-    connect(corePath_,&QLineEdit::textChanged,customPath,syncPath);connect(controller_,&AppController::stateChanged,customPath,syncPath);syncPath();
     auto* diagnostics=row(fileRows,"settingsDiagnosticsRow","诊断",G::Gauge,{},"出口 IP、地区与 ASN（只读）"); connect(diagnostics,&QPushButton::clicked,this,&MainWindow::showOutboundDiagnostics);
     auto* updateSection=new SettingsUpdateSection(controller_);ui::bindContainer(updateSection,ContainerIds::SettingsAbout);
     directory->insertWidget(directory->indexOf(filesCard),updateSection);
@@ -355,7 +325,7 @@ QWidget* MainWindow::settingsPage() {
     locator->addAnchor("应用行为 › 登录启动","登录启动 开机 随 Windows 启动",autostartRow);
     locator->addAnchor("应用行为 › 关闭窗口时释放界面","关闭窗口时释放界面 轻量模式 托盘",lightweightRow);
     connect(locator,&SettingsSearch::anchorRequested,root,[this,directoryScroll](QWidget* anchor) {
-        if (!anchor || settingsApplying_) return;
+        if (!anchor) return;
         if (route_.view!=ViewIds::Settings) navigate(Route{ViewIds::Settings});
         if (route_.view!=ViewIds::Settings) return;
         if (settingsDirectory_->isAncestorOf(anchor)) {
@@ -365,14 +335,14 @@ QWidget* MainWindow::settingsPage() {
             return;
         }
     });
-    rootLayout->addWidget(directoryScroll,1); rootLayout->addWidget(actions);
+    rootLayout->addWidget(directoryScroll,1);
     return root;
 }
 void MainWindow::openBackupTask(const QString& task) {
     if(task=="plan"||task=="webdav") {
-        if(auto* section=findChild<InlineTaskSection*>(task=="plan"?"settingsLocalBackupPlan":"settingsRemoteBackupPlan")){
-            section->revealEditor();if(auto* scroll=findChild<QScrollArea*>("settingsDirectoryScroll"))scroll->ensureWidgetVisible(section);
-        }return;
+        if(auto* section=findChild<QPushButton*>(task=="plan"?"settingsLocalBackupPlan":"settingsRemoteBackupPlan"))section->click();
+        return;
+
     }
     auto* workspace=taskWorkspaceFor("backup");
     const QList<TaskWorkspace::Task> tasks{
@@ -384,7 +354,7 @@ void MainWindow::openBackupTask(const QString& task) {
     if (workspace->configure("settings","备份与恢复",tasks,[this] { returnFromWorkspace(); })) workspace->select("backup:"+task);
 }
 void MainWindow::openSettingsTask(const QString& task) {
-    if (!settingsScroll_ || settingsApplying_) return;
+    if (!settingsScroll_) return;
     navigate(Route{ViewIds::Settings});if(route_.view!=ViewIds::Settings)return;
     if (task=="backup") { openBackupTask("create"); return; }
     if(task=="tools") {

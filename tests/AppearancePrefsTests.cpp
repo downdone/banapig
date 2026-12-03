@@ -1,3 +1,6 @@
+#include "UiTestHelpers.h"
+#include "ui/RuntimeSettingsDialog.h"
+#include "SettingsTestActions.h"
 #include "TestPorts.h"
 #include "domain/Validation.h"
 #include "app/AppController.h"
@@ -65,10 +68,36 @@ private slots:
     void initTestCase() { WidgetStyle::install(); }
     void cleanup() { UiTheme::setPreferences("system",100); UiTheme::applyAppearance(Qt::ColorScheme::Light); }
     void draftApplyFailureAndPersistence() {
-        QTemporaryDir root; auto platform=std::make_shared<AppearancePlatform>(); AppController c(root.path(),true,nullptr,platform); QSignalSpy initialized(&c,&AppController::initialized),finished(&c,&AppController::operationFinished); c.initialize(); QTRY_COMPARE(initialized.size(),1); MainWindow window(&c); window.show(); window.setPage(6); auto* theme=window.findChild<QComboBox*>("appearancePreference"); auto* scale=window.findChild<QComboBox*>("textScalePreference"); auto* apply=window.findChild<QPushButton*>("applySettings"); QVERIFY(!apply->isVisible());
-        int before=UiTheme::isDark(); theme->setCurrentIndex(theme->findData("dark")); QCOMPARE(UiTheme::isDark(),before); QVERIFY(!apply->isVisible()); const auto generation=c.state().generation; QTRY_COMPARE_WITH_TIMEOUT(finished.size(),1,10000); QVERIFY(finished[0][0].toBool()); QTRY_VERIFY_WITH_TIMEOUT(!c.state().busy,10000); scale->setCurrentIndex(scale->findData(110)); QTRY_COMPARE_WITH_TIMEOUT(finished.size(),2,10000); QVERIFY(finished[1][0].toBool()); QCOMPARE(c.settings().appearance,QString("dark")); QCOMPARE(c.settings().textScale,110); QCOMPARE(UiTheme::textScale(),110); if (qApp->styleHints()->accessibility()->contrastPreference()!=Qt::ContrastPreference::HighContrast) QVERIFY(UiTheme::isDark()); QCOMPARE(c.state().generation,generation); ProfileStore store(root.path(),platform); QCOMPARE(store.load().settings.textScale,110);
+        QTemporaryDir root; auto platform=std::make_shared<AppearancePlatform>(); AppController c(root.path(),true,nullptr,platform); QSignalSpy initialized(&c,&AppController::initialized),finished(&c,&AppController::operationFinished); c.initialize(); QTRY_COMPARE(initialized.size(),1); MainWindow window(&c); window.show(); window.setPage(6); auto* theme=window.findChild<QComboBox*>("appearancePreference"); auto* scale=window.findChild<QComboBox*>("textScalePreference"); QVERIFY(!window.findChild<QPushButton*>("applySettings"));
+        int before=UiTheme::isDark(); theme->setCurrentIndex(theme->findData("dark")); QCOMPARE(UiTheme::isDark(),before); QVERIFY(!window.findChild<QPushButton*>("applySettings")); const auto generation=c.state().generation; QTRY_COMPARE_WITH_TIMEOUT(finished.size(),1,10000); QVERIFY(finished[0][0].toBool()); QTRY_VERIFY_WITH_TIMEOUT(!c.state().busy,10000); scale->setCurrentIndex(scale->findData(110)); QTRY_COMPARE_WITH_TIMEOUT(finished.size(),2,10000); QVERIFY(finished[1][0].toBool()); QCOMPARE(c.settings().appearance,QString("dark")); QCOMPARE(c.settings().textScale,110); QCOMPARE(UiTheme::textScale(),110); if (qApp->styleHints()->accessibility()->contrastPreference()!=Qt::ContrastPreference::HighContrast) QVERIFY(UiTheme::isDark()); QCOMPARE(c.state().generation,generation); ProfileStore store(root.path(),platform); QCOMPARE(store.load().settings.textScale,110);
         // A restart-class edit stays pending and is untouched by later preference commits.
-        auto* port=window.findChild<QSpinBox*>("mixedPort"); const int draft=port->value()+1; port->setValue(draft); c.updateAppearance("light",120); QTRY_COMPARE(finished.size(),3); QVERIFY(finished[2][0].toBool()); QCOMPARE(port->value(),draft); QCOMPARE(c.settings().mixedPort,draft-1); platform->failSeal=true; c.updateAppearance("dark",90); QTRY_COMPARE(finished.size(),4); QVERIFY(!finished[3][0].toBool()); QCOMPARE(c.settings().appearance,QString("light")); QCOMPARE(UiTheme::textScale(),120); const auto old=Settings::fromJson({}); QCOMPARE(old.appearance,QString("system")); QCOMPARE(old.textScale,100); QVERIFY(!validAppearance("custom",100)); QVERIFY(!validAppearance("dark",500)); QCOMPARE(platform->writes,0);
+        QVERIFY(banapig::test::openRuntimeSettings(window)); auto* port=window.findChild<QSpinBox*>("mixedPort"); const int draft=port->value()+1; port->setValue(draft); c.updateAppearance("light",120); QTRY_COMPARE(finished.size(),3); QVERIFY(finished[2][0].toBool()); QCOMPARE(port->value(),draft); QCOMPARE(c.settings().mixedPort,draft-1); platform->failSeal=true; c.updateAppearance("dark",90); QTRY_COMPARE(finished.size(),4); QVERIFY(!finished[3][0].toBool()); QCOMPARE(c.settings().appearance,QString("light")); QCOMPARE(UiTheme::textScale(),120); const auto old=Settings::fromJson({}); QCOMPARE(old.appearance,QString("system")); QCOMPARE(old.textScale,100); QVERIFY(!validAppearance("custom",100)); QVERIFY(!validAppearance("dark",500)); QCOMPARE(platform->writes,0);
+    }
+    void confirmedRuntimeSettingsRebaseAndRetainFailure() {
+        QTemporaryDir root;auto platform=std::make_shared<AppearancePlatform>();
+        AppController c(root.path(),true,nullptr,platform);QSignalSpy initialized(&c,&AppController::initialized),finished(&c,&AppController::operationFinished);
+        c.initialize();QTRY_COMPARE(initialized.size(),1);
+        RuntimeSettingsDialog editor(&c);editor.show();
+        auto* log=editor.findChild<QComboBox*>("coreLogLevel");QVERIFY(log);log->setCurrentIndex(log->findData("info"));
+        c.updateAppearance("dark",120);QTRY_COMPARE(finished.size(),1);QVERIFY(finished.last()[0].toBool());
+        auto* confirm=editor.findChild<QDialogButtonBox*>()->button(QDialogButtonBox::Ok);QVERIFY(confirm->isEnabled());
+        platform->failSeal=true;confirm->click();QVERIFY(!log->isEnabled());QTRY_COMPARE(finished.size(),2);QVERIFY(!finished.last()[0].toBool());
+        QVERIFY(editor.isVisible());QCOMPARE(log->currentData().toString(),QString("info"));
+        QVERIFY(banapig::test::requireChild<QLabel>( &editor,"runtimeSettingsError")->isVisible());
+        emit c.operationFinished(true,"unrelated",OperationId::ProfileUpdate);QVERIFY(editor.isVisible());
+        platform->failSeal=false;QSignalSpy accepted(&editor,&QDialog::accepted);confirm->click();
+        QTRY_COMPARE(accepted.size(),1);QCOMPARE(c.settings().logLevel,QString("info"));
+        QCOMPARE(c.settings().appearance,QString("dark"));QCOMPARE(c.settings().textScale,120);
+        ProfileStore store(root.path(),platform);QCOMPARE(store.load().settings.logLevel,QString("info"));QCOMPARE(platform->writes,0);
+    }
+    void confirmedRuntimeSettingsRejectConflictingObservedChange() {
+        QTemporaryDir root;auto platform=std::make_shared<AppearancePlatform>();AppController c(root.path(),true,nullptr,platform);
+        QSignalSpy init(&c,&AppController::initialized),finished(&c,&AppController::operationFinished);c.initialize();QTRY_COMPARE(init.size(),1);
+        RuntimeSettingsDialog editor(&c);editor.show();auto* log=editor.findChild<QComboBox*>("coreLogLevel");log->setCurrentIndex(log->findData("info"));
+        auto next=c.settings();next.logLevel="error";c.updateSettings(next);QTRY_COMPARE(finished.size(),1);QVERIFY(finished.last()[0].toBool());
+        QVERIFY(!editor.findChild<QDialogButtonBox*>()->button(QDialogButtonBox::Ok)->isEnabled());
+        QCOMPARE(log->currentData().toString(),QString("info"));QVERIFY(banapig::test::requireChild<QLabel>( &editor,"runtimeSettingsError")->text().contains("已在其他位置更新"));
+        editor.reject();QCOMPARE(c.settings().logLevel,QString("error"));QCOMPARE(platform->writes,0);
     }
     void allPagesAtLimitedTextScales() {
         QTemporaryDir root; auto platform=std::make_shared<AppearancePlatform>(); AppController c(root.path(),true,nullptr,platform); QSignalSpy initialized(&c,&AppController::initialized); c.initialize(); QTRY_COMPARE(initialized.size(),1); MainWindow window(&c); window.show(); const auto output=qEnvironmentVariable("BANAPIG_UI_SCREENSHOTS"); if (!output.isEmpty()) QDir().mkpath(output);

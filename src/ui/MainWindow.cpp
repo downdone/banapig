@@ -331,7 +331,6 @@ MainWindow::MainWindow(AppController* controller, QWidget* parent) : QMainWindow
         connect(logPanelFor(area), &LogPanel::runPageRequested, this, [this,area] {
             navigate(workspaceRoute(area,WorkspacePage::Run));
         });
-    connect(websitePage_,&WebsiteTestsPage::diagnosticsRequested,this,&MainWindow::showOutboundDiagnostics);
     connect(proxyConnectionsPage_,&ProxyConnectionsPage::detailsRequested,this,&MainWindow::connectionDetails);
     connect(proxyConnectionsPage_,&ProxyConnectionsPage::logRequested,this,[this] { navigate(Route{ViewIds::ProxyLogs,kNoCategory,HomeAnchor::Control,-1,WorkspaceArea::Proxy}); });
     connect(proxyConnectionsPage_,&ProxyConnectionsPage::profileSetupRequested,this,&MainWindow::openProfileSetup);
@@ -493,7 +492,7 @@ MainWindow::MainWindow(AppController* controller, QWidget* parent) : QMainWindow
     connect(controller_, &AppController::proxiesChanged, this, &MainWindow::updateProxies);
     connect(controller_, &AppController::nodeDelay, this, [this](const QString& name, int delay, const QString& error) { if (controller_->lastNodeTestUrl()==controller_->groupTestUrl(selectedGroup_)) model_.setDelay(name, delay, error); updateCurrentMember(); updateHome(); });
     feedbackTimer_.setSingleShot(true); feedbackTimer_.setInterval(3000);
-    connect(&feedbackTimer_,&QTimer::timeout,this,[this] { recentFeedback_=false; noticeOperation_=OperationId::Unspecified; if (!settingsFeedback_.startsWith("应用失败")) settingsFeedback_.clear(); updateState(); });
+    connect(&feedbackTimer_,&QTimer::timeout,this,[this] { recentFeedback_=false; noticeOperation_=OperationId::Unspecified; updateState(); });
     // 「最近操作」段只承载跨页结果；页面级结果由 routeOperationFeedback 落到所属页面。
     connect(controller_, &AppController::operationStarted, this, [this](const QString& text, OperationId id) {
         operationOrigin_=route_;operationOriginId_=id;

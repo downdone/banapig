@@ -1,3 +1,4 @@
+#include "SettingsTestActions.h"
 #include "app/AppController.h"
 #include "domain/Validation.h"
 #include "ui/MainWindow.h"
@@ -118,133 +119,78 @@ private slots:
         QVERIFY(banapig::test::requireChild<QScrollArea>(&window,"settingsDirectoryScroll")->isVisible());QCOMPARE(platform->writes,0);
     }
     void rootCoreFieldsPathAndFilesKeepOneDraft() {
-        QTemporaryDir root;auto platform=std::make_shared<WorkspacePlatform>();AppController controller(root.path(),true,nullptr,platform);
-        QSignalSpy init(&controller,&AppController::initialized);controller.initialize();QTRY_COMPARE(init.size(),1);
-        MainWindow window(&controller);window.resize(940,700);window.show();window.setPage(6);
-        auto* directory=window.findChild<QWidget*>("settingsDirectory");
-        QWidget* coreSection=nullptr;
-        for(auto* group:directory->findChildren<QWidget*>("settingsGroup"))if(group->property("settingsGroup")=="core")coreSection=group;
-        QVERIFY(coreSection);
-        auto* version=coreSection->findChild<QLabel*>("settingValue");QVERIFY(version);
-        QTRY_VERIFY(version->isVisible());QCOMPARE(version->text(),QString("未运行"));
-        QTRY_VERIFY(version->width()>=version->fontMetrics().horizontalAdvance(version->text()));
-        auto* filesSection=banapig::test::requireChild<QWidget>(&window,"settingsFilesSection");
-        for(auto* item:directory->findChildren<QWidget*>("settingRow"))
-            if(item->property("settingSearchName")=="当前激活配置")QVERIFY(filesSection->isAncestorOf(item)&&!coreSection->isAncestorOf(item));
-        auto* log=banapig::test::requireChild<QComboBox>(&window,"coreLogLevel");
-        auto* ipv6=banapig::test::requireChild<QComboBox>(&window,"ipv6Mode");
-        auto* delay=banapig::test::requireChild<QComboBox>(&window,"unifiedDelayMode");
-        for(auto* field:{log,ipv6,delay})QVERIFY(directory->isAncestorOf(field)&&field->isVisible());
-        QVERIFY(!window.findChild<QPushButton*>("settingsCoreRow"));QVERIFY(!window.findChild<QPushButton*>("settingsToolsRow"));
-        auto* path=banapig::test::requireChild<QLineEdit>(&window,"customCorePath");
-        auto* disclosure=window.findChild<SettingsDisclosure*>("settingsCorePathDisclosure");QVERIFY(disclosure);
-        QVERIFY(!disclosure->isExpanded());QVERIFY(!path->isVisible());
-        const auto saved=controller.settings().corePath;const auto generation=controller.state().generation;
-        disclosure->toggle()->click();path->setText("draft-core-path");disclosure->toggle()->click();
-        QVERIFY(!disclosure->isExpanded());QCOMPARE(path->text(),QString("draft-core-path"));
-        window.setPage(0);window.setPage(6);QCOMPARE(window.findChild<QLineEdit*>("customCorePath"),path);
-        auto* search=window.findChild<QLineEdit*>("settingsSearch");search->setText("mihomo 文件");QTest::keyClick(search,Qt::Key_Return);
-        QTRY_VERIFY(disclosure->isExpanded());QVERIFY(path->isVisible());QCOMPARE(path->text(),QString("draft-core-path"));
-        QVERIFY(banapig::test::requireChild<QScrollArea>(&window,"settingsDirectoryScroll")->isVisible());
-        QCOMPARE(controller.settings().corePath,saved);QCOMPARE(controller.state().generation,generation);
-        banapig::test::requireChild<QPushButton>(&window,"discardNetworkSettings")->click();QCOMPARE(path->text(),saved);
-        search->clear();
-        auto* scroll=window.findChild<QScrollArea*>("settingsDirectoryScroll");
+        QTemporaryDir root;auto platform=std::make_shared<WorkspacePlatform>();
+        AppController controller(root.path(),true,nullptr,platform);QSignalSpy init(&controller,&AppController::initialized);
+        controller.initialize();QTRY_COMPARE(init.size(),1);
+        MainWindow window(&controller);window.resize(940,760);window.show();window.setPage(6);
+        auto* directory=window.findChild<QWidget*>("settingsDirectory");QVERIFY(directory);
+        QVERIFY(!window.findChild<QLineEdit*>("customCorePath"));
+        auto* editor=banapig::test::openRuntimeSettings(window);QVERIFY(editor);
+        auto* path=editor->findChild<QLineEdit*>("customCorePath");QVERIFY(path&&path->isVisible());
+        const auto saved=controller.settings().corePath;path->setText("draft-core-path");
+        window.setPage(0);window.setPage(6);QCOMPARE(banapig::test::openRuntimeSettings(window),editor);
+        QCOMPARE(path->text(),QString("draft-core-path"));QCOMPARE(controller.settings().corePath,saved);
         for(const auto& theme:{QString("light"),QString("dark")}) {
-            UiTheme::setPreferences(theme,120);window.resize(840,620);scroll->ensureWidgetVisible(disclosure);
-            QCoreApplication::processEvents();QCOMPARE(scroll->horizontalScrollBar()->maximum(),0);
-            snapshot(&window,"settings-core-root-"+theme);
+            UiTheme::setPreferences(theme,120);QCoreApplication::processEvents();
+            auto* scroll=editor->findChild<QScrollArea*>();QVERIFY(scroll);QCOMPARE(scroll->horizontalScrollBar()->maximum(),0);
+            snapshot(editor->window(),"runtime-settings-"+theme);
         }
-        UiTheme::setPreferences("light",100);
-        window.navigate(Route{ViewIds::Settings,2});QCoreApplication::processEvents();
-        const int previousMaximum=scroll->verticalScrollBar()->maximum();
-        scroll->verticalScrollBar()->setValue(0);window.resize(840,760);
-        QTRY_VERIFY(scroll->verticalScrollBar()->maximum()!=previousMaximum);
-        QTRY_VERIFY(!scroll->property("settingsAnchorGroup").isValid());
-        QCOMPARE(scroll->verticalScrollBar()->value(),0);
+        UiTheme::setPreferences("light",100);path->setText(saved);editor->reject();
+
     }
 
     void rootBackupPlansOwnDraftsAndHistoriesHaveNoForms() {
-        QTemporaryDir root;auto platform=std::make_shared<WorkspacePlatform>();AppController c(root.path(),true,nullptr,platform);
-        QSignalSpy init(&c,&AppController::initialized);c.initialize();QTRY_COMPARE(init.size(),1);
-        MainWindow window(&c);window.resize(940,760);window.show();window.setPage(6);
-        auto* section=banapig::test::requireChild<QWidget>(&window,"settingsBackupSection");
-        auto* local=section->findChild<BackupPlanEditor*>("localBackupPlan");auto* remote=section->findChild<BackupPlanEditor*>("remoteBackupPlan");
-        QVERIFY(local&&remote);QCOMPARE(section->findChildren<BackupPlanEditor*>().size(),2);QVERIFY(!local->isWindow()&&!remote->isWindow());
-        QVERIFY(local->findChildren<QScrollArea*>().isEmpty());QVERIFY(remote->findChildren<QScrollArea*>().isEmpty());
-        auto* password=local->findChild<QLineEdit*>("localBackupPassword");password->setText("retained-local-draft");
-        banapig::test::requireChild<QLineEdit>(local,"localBackupConfirm")->setText(password->text());
-        banapig::test::requireChild<QPushButton>(local,"localBackupHistory")->click();
-        auto* history=window.findChild<LocalBackupDialog*>();QVERIFY(history&&history->isVisible());QVERIFY(!history->isWindow());QVERIFY(!history->findChild<QLineEdit*>());
-        for(auto* back:window.findChildren<QPushButton*>("taskBack"))if(back->isVisible()){back->click();break;}
-        QCOMPARE(section->findChild<BackupPlanEditor*>("localBackupPlan"),local);QCOMPARE(password->text(),QString("retained-local-draft"));
-        banapig::test::requireChild<QPushButton>(remote,"remoteBackupHistory")->click();
-        auto* remoteHistory=window.findChild<RemoteBackupDialog*>();QVERIFY(remoteHistory&&remoteHistory->isVisible());QVERIFY(!remoteHistory->findChild<QLineEdit*>());
-        for(auto* back:window.findChildren<QPushButton*>("taskBack"))if(back->isVisible()){back->click();break;}
-        banapig::test::requireChild<QPushButton>(local,"discardBackupPlan")->click();QCOMPARE(password->text(),QString());
-        auto* scroll=window.findChild<QScrollArea*>("settingsDirectoryScroll");
-        for(const auto& theme:{QString("light"),QString("dark")}) {
-            UiTheme::setPreferences(theme,120);window.resize(840,620);QCoreApplication::processEvents();
-            const auto alignTop=[scroll](QWidget* target){scroll->verticalScrollBar()->setValue(target->mapTo(scroll->widget(),QPoint()).y());QCoreApplication::processEvents();};
-            alignTop(section);QCOMPARE(scroll->horizontalScrollBar()->maximum(),0);snapshot(&window,"settings-backup-plans-"+theme);
-            banapig::test::requireChild<SettingsDisclosure>(local,"settingsDisclosure")->setExpanded(true);alignTop(local);
-            QCOMPARE(scroll->horizontalScrollBar()->maximum(),0);snapshot(&window,"settings-backup-local-"+theme);
-            banapig::test::requireChild<SettingsDisclosure>(local,"settingsDisclosure")->setExpanded(false);
-            banapig::test::requireChild<SettingsDisclosure>(remote,"settingsDisclosure")->setExpanded(true);
-            QTRY_VERIFY(local->height()<=local->sizeHint().height()+UiTheme::Spacing3);alignTop(remote);
-            QCOMPARE(scroll->horizontalScrollBar()->maximum(),0);snapshot(&window,"settings-backup-remote-"+theme);
-            banapig::test::requireChild<SettingsDisclosure>(remote,"settingsDisclosure")->setExpanded(false);
-        }
-        UiTheme::setPreferences("light",100);
-        QVERIFY(!window.findChild<QPushButton*>("settingsBackupRow"));
+        QTemporaryDir root;auto platform=std::make_shared<WorkspacePlatform>();
+        AppController controller(root.path(),true,nullptr,platform);QSignalSpy init(&controller,&AppController::initialized);
+        controller.initialize();QTRY_COMPARE(init.size(),1);
+        MainWindow window(&controller);window.resize(940,760);window.show();window.setPage(6);
+        QVERIFY(window.findChildren<BackupPlanEditor*>().isEmpty());
+        auto* localEntry=window.findChild<QPushButton*>("settingsLocalBackupPlan");QVERIFY(localEntry);localEntry->click();
+        auto* local=window.findChild<BackupPlanEditor*>("localBackupPlan");QVERIFY(local&&local->isVisible());
+        QVERIFY(local->property("confirmationWindow").toBool());
+        auto* password=local->findChild<QLineEdit*>("localBackupPassword");QVERIFY(password);password->setText("retained-local-draft");
+        banapig::test::requireChild<QLineEdit>( local,"localBackupConfirm")->setText(password->text());
+        localEntry->click();QCOMPARE(window.findChildren<BackupPlanEditor*>().size(),1);
+        QCOMPARE(password->text(),QString("retained-local-draft"));
+        password->clear();banapig::test::requireChild<QLineEdit>( local,"localBackupConfirm")->clear();
+        local->reject();QCoreApplication::sendPostedEvents(nullptr,QEvent::DeferredDelete);
+        auto* remoteEntry=window.findChild<QPushButton*>("settingsRemoteBackupPlan");QVERIFY(remoteEntry);remoteEntry->click();
+        auto* remote=window.findChild<BackupPlanEditor*>("remoteBackupPlan");QVERIFY(remote&&remote->isVisible());
+        QVERIFY(remote->property("confirmationWindow").toBool());remote->reject();
+
     }
     void rootHotkeysAndAssociationStayInTheirSections() {
         QTemporaryDir root;auto platform=std::make_shared<WorkspacePlatform>();
         AppController controller(root.path(),true,nullptr,platform);QSignalSpy init(&controller,&AppController::initialized);
         controller.initialize();QTRY_COMPARE(init.size(),1);
         MainWindow window(&controller);window.resize(940,760);window.show();window.setPage(6);
-        auto* card=banapig::test::requireChild<QWidget>(&window,"settingsHotkeysSection");
-        auto* section=card->findChild<InlineTaskSection*>("settingsHotkeysEditor");QVERIFY(section);
-        QVERIFY(!section->editor());auto* disclosure=section->findChild<SettingsDisclosure*>();QVERIFY(disclosure&&!disclosure->isExpanded());
-        auto* initialScroll=window.findChild<QScrollArea*>("settingsDirectoryScroll");initialScroll->ensureWidgetVisible(card);QCoreApplication::processEvents();snapshot(&window,"settings-hotkeys-collapsed");
-        auto* editor=qobject_cast<HotkeysDialog*>(section->revealEditor());QVERIFY(editor);QVERIFY(!editor->isWindow());
-        QCOMPARE(editor->findChildren<QLineEdit*>().size(),7);QVERIFY(!editor->findChild<QScrollArea*>());
-        auto* input=editor->findChild<QLineEdit*>("showWindowHotkey");input->setText("Ctrl+Alt+K");
-        auto* scroll=window.findChild<QScrollArea*>("settingsDirectoryScroll");scroll->ensureWidgetVisible(card);
-        QCoreApplication::processEvents();
-        const int column=input->mapTo(editor,QPoint()).x();
-        for(auto* field:editor->findChildren<QLineEdit*>())QCOMPARE(field->mapTo(editor,QPoint()).x(),column);
-        QCOMPARE(banapig::test::requireChild<QPushButton>(editor,"saveHotkeys")->text(),QString("应用快捷键"));
-        snapshot(&window,"settings-hotkeys-inline");
-        input->setFocus();QTest::keyClick(input,Qt::Key_Escape);
-        QVERIFY(!QApplication::activeModalWidget());QCOMPARE(input->text(),QString("Ctrl+Alt+K"));
-        QVERIFY(!disclosure->isExpanded());QCOMPARE(section->revealEditor(),editor);
-        window.setPage(0);window.setPage(6);QCOMPARE(card->findChild<HotkeysDialog*>(),editor);
-        QCOMPARE(input->text(),QString("Ctrl+Alt+K"));banapig::test::requireChild<QPushButton>(editor,"discardHotkeys")->click();
-        QCOMPARE(input->text(),QString());QVERIFY(!banapig::test::requireChild<QDialogButtonBox>(editor,"hotkeyActions")->isVisible());
-        auto* protocol=banapig::test::requireChild<QWidget>(&window,"protocolSettingsDialog");
-        QVERIFY(!protocol->isWindow());QVERIFY(protocol->property("inlineOptions").toBool());
-        QWidget* startup=nullptr;for(auto* widget:window.findChildren<QWidget*>("settingsGroup"))if(widget->property("settingsGroup")=="general")startup=widget;
-        QVERIFY(startup&&startup->isAncestorOf(protocol));
-        scroll->ensureWidgetVisible(startup);QCoreApplication::processEvents();snapshot(&window,"settings-startup-inline");
-        QVERIFY(!window.findChild<QPushButton*>("configureUrlProtocol"));QVERIFY(!window.findChild<QPushButton*>("settingsHotkeysRow"));
+        QVERIFY(!window.findChild<HotkeysDialog*>());
+        auto* entry=window.findChild<QPushButton*>("settingsHotkeysRow");QVERIFY(entry);entry->click();
+        auto* editor=window.findChild<HotkeysDialog*>();QVERIFY(editor&&editor->isVisible());
+        auto* input=editor->findChild<QLineEdit*>("showWindowHotkey");QVERIFY(input);const auto saved=input->text();input->setText("Ctrl+Alt+K");
+        entry->click();QCOMPARE(window.findChildren<HotkeysDialog*>().size(),1);QCOMPARE(input->text(),QString("Ctrl+Alt+K"));
+        QVERIFY(editor->findChild<QScrollArea*>("hotkeyScroll"));
+        input->setText(saved);editor->reject();
+        auto* protocol=window.findChild<QWidget*>("protocolSettingsDialog");QVERIFY(protocol&&protocol->property("inlineOptions").toBool());
+        QVERIFY(!window.findChild<QWidget*>("settingsActions"));
+
     }
 
     void inlineBypassObservedUpdatesRefreshOnlyCleanDrafts() {
-        QTemporaryDir root;auto platform=std::make_shared<WorkspacePlatform>();AppController controller(root.path(),true,nullptr,platform);
-        QSignalSpy init(&controller,&AppController::initialized);controller.initialize();QTRY_COMPARE(init.size(),1);
-        MainWindow window(&controller);window.show();window.setPage(6);
-        auto* host=window.findChild<InlineTaskSection*>("settingsBypassSection");QVERIFY(host);
-        QPointer<QDialog> editor=host->revealEditor();QVERIFY(editor);
+        QTemporaryDir root;auto platform=std::make_shared<WorkspacePlatform>();
+        AppController controller(root.path(),true,nullptr,platform);QSignalSpy init(&controller,&AppController::initialized);
+        controller.initialize();QTRY_COMPARE(init.size(),1);
+        MainWindow window(&controller);window.resize(940,760);window.show();window.setPage(6);
+        auto* entry=window.findChild<QPushButton*>("settingsBypassSection");QVERIFY(entry);entry->click();
+        auto* editor=window.findChild<ProxyBypassDialog*>();QVERIFY(editor);
         auto* input=editor->findChild<QPlainTextEdit*>("proxyBypassEditor");
         controller.updateProxyBypass("*.external.test");QTRY_COMPARE(controller.settings().proxyBypass,QString("*.external.test"));
-        QCOMPARE(input->toPlainText(),QString("*.external.test"));QCOMPARE(host->editor(),editor.data());
+        QCOMPARE(input->toPlainText(),QString("*.external.test"));
         input->setPlainText("*.local-draft.test");controller.updateProxyBypass("*.second.test");
         QTRY_COMPARE(controller.settings().proxyBypass,QString("*.second.test"));QCOMPARE(input->toPlainText(),QString("*.local-draft.test"));
-        QVERIFY(!banapig::test::requireChild<QPushButton>(editor,"saveProxyBypass")->isEnabled());
-        auto* discard=editor->findChild<QPushButton*>("discardProxyBypass");QVERIFY(discard->isEnabled());QVERIFY(discard->text().contains("载入"));
-        discard->click();QVERIFY(!QApplication::activeModalWidget());QCOMPARE(host->editor(),editor.data());
-        QCOMPARE(input->toPlainText(),QString("*.second.test"));QVERIFY(!banapig::test::requireChild<QWidget>(editor,"proxyBypassActions")->isVisible());
+        QVERIFY(!banapig::test::requireChild<QPushButton>( editor,"saveProxyBypass")->isEnabled());
+        QVERIFY(banapig::test::requireChild<QLabel>( editor,"proxyBypassHint")->text().contains("已更新"));
+
     }
     void nearestTaskDismissBoundaryOwnsTheDecision() {
         DismissTestHost outer(true),inner(false,&outer);QDialog editor(&inner);
@@ -252,35 +198,24 @@ private slots:
         inner.handled=true;QVERIFY(dismissInlineTask(&editor));QCOMPARE(inner.calls,2);QCOMPARE(outer.calls,0);
     }
     void inlineBypassKeepsOneDraftAcrossFoldNavigationAndSave() {
+        QTemporaryDir root;auto platform=std::make_shared<WorkspacePlatform>();
+        AppController controller(root.path(),true,nullptr,platform);QSignalSpy init(&controller,&AppController::initialized);
+        controller.initialize();QTRY_COMPARE(init.size(),1);
+        MainWindow window(&controller);window.resize(940,760);window.show();window.setPage(6);
         QCOMPARE(feedbackTarget(OperationId::ProxyBypassSettings).page,kSurfaceOwnedPage);
-        QTemporaryDir root;auto platform=std::make_shared<WorkspacePlatform>();AppController controller(root.path(),true,nullptr,platform);
-        QSignalSpy init(&controller,&AppController::initialized);controller.initialize();QTRY_COMPARE(init.size(),1);
-        MainWindow window(&controller);window.show();window.setPage(6);
-        auto* section=window.findChild<InlineTaskSection*>("settingsBypassSection");QVERIFY(section);QVERIFY(!section->editor());
-        auto* disclosure=section->findChild<SettingsDisclosure*>();QVERIFY(disclosure);QTest::mouseClick(disclosure->toggle(),Qt::LeftButton);
-        QPointer<ProxyBypassDialog> editor=window.findChild<ProxyBypassDialog*>();QVERIFY(editor&&!editor->isWindow());
-        auto* input=editor->findChild<QPlainTextEdit*>("proxyBypassEditor");QVERIFY(!banapig::test::requireChild<QWidget>(editor,"proxyBypassActions")->isVisible());input->setPlainText("*.retained.test");QVERIFY(banapig::test::requireChild<QWidget>(editor,"proxyBypassActions")->isVisible());
-        window.setPage(0);window.setPage(6);QCOMPARE(window.findChild<ProxyBypassDialog*>(),editor.data());QCOMPARE(input->toPlainText(),QString("*.retained.test"));
-        QTest::mouseClick(disclosure->toggle(),Qt::LeftButton);QVERIFY(!disclosure->isExpanded());
-        QVERIFY(disclosure->toggle()->accessibleDescription().contains("未保存"));
-        QTest::mouseClick(disclosure->toggle(),Qt::LeftButton);QCOMPARE(section->editor(),editor.data());QCOMPARE(input->toPlainText(),QString("*.retained.test"));
-        auto* discard=editor->findChild<QPushButton*>("discardProxyBypass");QVERIFY(discard);discard->click();
-        QVERIFY(!QApplication::activeModalWidget());QCOMPARE(section->editor(),editor.data());
-        QCOMPARE(input->toPlainText(),controller.settings().proxyBypass.split(';').join('\n'));input->setPlainText("*.retained.test");
-        banapig::test::requireChild<QPushButton>(editor,"saveProxyBypass")->click();
+        auto* entry=window.findChild<QPushButton*>("settingsBypassSection");QVERIFY(entry);entry->click();
+        QPointer<ProxyBypassDialog> editor=window.findChild<ProxyBypassDialog*>();QVERIFY(editor);
+        auto* input=editor->findChild<QPlainTextEdit*>("proxyBypassEditor");input->setPlainText("*.retained.test");
+        entry->click();QCOMPARE(window.findChildren<ProxyBypassDialog*>().size(),1);QCOMPARE(input->toPlainText(),QString("*.retained.test"));
+        banapig::test::requireChild<QPushButton>( editor,"saveProxyBypass")->click();
         emit controller.operationFinished(true,"unrelated settings",OperationId::SettingsApply);
-        QVERIFY(editor);QVERIFY(!input->isEnabled());QVERIFY(!disclosure->setExpanded(false));
-        QTRY_VERIFY(editor.isNull());QTRY_VERIFY(section->editor());QCOMPARE(controller.settings().proxyBypass,QString("*.retained.test"));
-        QCOMPARE(window.findChildren<ProxyBypassDialog*>().size(),1);
-        QCOMPARE(section->editor()->findChild<QPlainTextEdit*>("proxyBypassEditor")->toPlainText(),QString("*.retained.test"));
-        QTRY_VERIFY(!banapig::test::requireChild<QWidget>(&window,"settingsActions")->isVisible());
-        banapig::test::requireChild<QScrollArea>(&window,"settingsDirectoryScroll")->ensureWidgetVisible(section);QTest::qWait(80);snapshot(&window,"bypass-inline-saved");
-        auto* content=section->editor();QWidget* card=content;
-        while(card&&card->property("surfaceRole").toString()!="card")card=card->parentWidget();QVERIFY(card);
-        const QPoint localPoint(content->width()/2,content->height()-UiTheme::Spacing2);
-        QVERIFY(!qobject_cast<QAbstractButton*>(content->childAt(localPoint)));
-        const auto point=content->mapTo(card,localPoint);const auto pixels=card->grab().toImage();
-        QCOMPARE(pixels.pixelColor(qRound(point.x()*pixels.devicePixelRatio()),qRound(point.y()*pixels.devicePixelRatio())),QColor(UiTheme::Surface));
+        QVERIFY(editor);QVERIFY(!input->isEnabled());
+        QTRY_COMPARE(controller.settings().proxyBypass,QString("*.retained.test"));QTRY_VERIFY(editor.isNull());
+        QCoreApplication::processEvents();entry->click();
+        auto* next=window.findChild<ProxyBypassDialog*>();QVERIFY(next);
+        QCOMPARE(banapig::test::requireChild<QPlainTextEdit>( next,"proxyBypassEditor")->toPlainText(),QString("*.retained.test"));
+        QVERIFY(!window.findChild<QWidget*>("settingsActions"));next->reject();
+
     }
     void disclosurePreservesDraftAndRefusesPendingFold() {
         SettingsDisclosure section("高级参数",UiIcons::Glyph::Sliders);
@@ -297,34 +232,24 @@ private slots:
         UiTheme::setPreferences("dark",120);QCOMPARE(section.content()->findChildren<QDialog*>().size(),count);
     }
     void rootServiceIsUniqueAndTunActionsBelongToItsCard() {
-        QCOMPARE(feedbackTarget(OperationId::TunSettings).page,kSurfaceOwnedPage);
-        QTemporaryDir root;auto platform=std::make_shared<WorkspacePlatform>();platform->networkServiceFixture=true;AppController controller(root.path(),true,nullptr,platform);
-        QSignalSpy init(&controller,&AppController::initialized);controller.initialize();QTRY_COMPARE(init.size(),1);
-        MainWindow window(&controller);window.resize(1040,720);window.show();window.setPage(6);
-        const auto panels=window.findChildren<PrivilegeServicePanel*>();QCOMPARE(panels.size(),1);
-        auto* tun=window.findChild<TunDialog*>("tunDialog");QVERIFY(tun);QVERIFY(tun->findChildren<PrivilegeServicePanel*>().isEmpty());
-        auto* section=window.findChild<QWidget*>("settingsNetworkServiceSection");QVERIFY(section);QVERIFY(section->isAncestorOf(panels.first()));
-        auto* apply=tun->findChild<QPushButton*>("applyTunOptions");QVERIFY(apply);
-        QWidget* card=apply;while(card&&!card->property("settingsCard").toBool())card=card->parentWidget();
-        QVERIFY(card);QVERIFY(tun->isAncestorOf(card));QVERIFY(card->isAncestorOf(tun->findChild<QCheckBox*>("tunEnabledDraft")));
-        auto* advanced=tun->findChild<SettingsDisclosure*>("tunAdvancedSection");QVERIFY(advanced);QVERIFY(!advanced->isExpanded());
-        QVERIFY(advanced->setExpanded(true));QVERIFY(advanced->content()->isAncestorOf(tun->findChild<QPlainTextEdit*>("tunExcludeRoutes")));
-        auto* mtu=tun->findChild<QSpinBox*>("tunMtu");QVERIFY(mtu);const auto originalMtu=mtu->value();mtu->setValue(originalMtu+1);
-        QTest::keyClick(tun,Qt::Key_Escape);QVERIFY(!QApplication::activeModalWidget());QVERIFY(!advanced->isExpanded());QCOMPARE(mtu->value(),originalMtu+1);
-        advanced->setExpanded(true);banapig::test::requireChild<QPushButton>(tun,"discardTunOptions")->click();QCOMPARE(mtu->value(),originalMtu);
-        mtu->setValue(originalMtu+1);const_cast<Settings&>(controller.settings()).tunMtu=originalMtu+2;controller.stateChanged();
-        auto* discard=tun->findChild<QPushButton*>("discardTunOptions");QVERIFY(discard->isEnabled());QVERIFY(discard->text().contains("载入"));QCOMPARE(mtu->value(),originalMtu+1);QVERIFY(!apply->isEnabled());
-        discard->click();QCOMPARE(mtu->value(),originalMtu+2);QVERIFY(!discard->isVisible());QCOMPARE(platform->writes,0);
-        auto* scroll=window.findChild<QScrollArea*>("settingsDirectoryScroll");QVERIFY(scroll);scroll->ensureWidgetVisible(tun);QTest::qWait(80);
-        auto* title=card->findChild<QLabel*>("sectionTitle");QVERIFY(title);
-        QVERIFY2(title->geometry().top()<=UiTheme::Spacing4*2,qUtf8Printable(QString::number(title->geometry().top())));
-        snapshot(&window,"network-unique-root");
+        QTemporaryDir root;auto platform=std::make_shared<WorkspacePlatform>();
+        AppController controller(root.path(),true,nullptr,platform);QSignalSpy init(&controller,&AppController::initialized);
+        controller.initialize();QTRY_COMPARE(init.size(),1);
+        MainWindow window(&controller);window.resize(940,760);window.show();window.setPage(6);
+        QCOMPARE(window.findChildren<PrivilegeServicePanel*>().size(),1);
+        QVERIFY(!window.findChild<TunDialog*>());
+        auto* entry=window.findChild<QPushButton*>("settingsTunRow");QVERIFY(entry);entry->click();
+        auto* tun=window.findChild<TunDialog*>();QVERIFY(tun&&tun->isVisible());
+        auto* apply=tun->findChild<QPushButton*>("applyTunOptions");QVERIFY(apply);QCOMPARE(apply->text(),QString("确认并生效"));
+        auto* reset=tun->findChild<QPushButton*>("discardTunOptions");QVERIFY(reset&&!reset->isVisible());
+        tun->reject();
     }
+
     void cleanup() { UiTheme::setPreferences("system",100); }
     void diagnosticWorkspaceDestructionClearsSnapshots() {
         QTemporaryDir root; auto platform=std::make_shared<WorkspacePlatform>(); AppController controller(root.path(),true,nullptr,platform);
         QSignalSpy initialized(&controller,&AppController::initialized); controller.initialize(); QTRY_COMPARE(initialized.size(),1);
-        auto* window=new MainWindow(&controller); window->show(); window->setPage(7); banapig::test::requireChild<QPushButton>(window,"websiteDiagnostics")->click();
+        auto* window=new MainWindow(&controller); window->show(); window->setPage(6); banapig::test::requireChild<QPushButton>(window,"settingsDiagnosticsRow")->click();
         QPointer<OutboundDialog> diagnostic=window->findChild<OutboundDialog*>(); QVERIFY(diagnostic);
         auto* service=diagnostic->findChild<QTabWidget*>("outboundTabs"); service->setCurrentIndex(1);
         auto* state=const_cast<OutboundDiagnostics*>(controller.outboundDiagnostics());
@@ -393,7 +318,7 @@ private slots:
                 auto* local=task->findChild<SettingsDisclosure*>("coreLocalFileDisclosure");QVERIFY(local&&!local->isExpanded());
 
                 for (auto* scroll:workspace->findChildren<QScrollArea*>()) if (scroll->isVisible()) QCOMPARE(scroll->horizontalScrollBar()->maximum(),0);
-                QVERIFY(task->width()<=workspace->width()); QVERIFY(banapig::test::requireChild<QPushButton>(workspace,"taskBack")->isVisible());
+                QVERIFY(task->width()<=workspace->width()); QVERIFY(!banapig::test::requireChild<QPushButton>(workspace,"taskBack")->isVisible());
                 snapshot(&window,QString("core-%1-%2-%3").arg(theme).arg(scale).arg(size.width()));
                 QVERIFY(local->setExpanded(true));QCoreApplication::processEvents();
                 for(auto* scroll:workspace->findChildren<QScrollArea*>())if(scroll->isVisible())QCOMPARE(scroll->horizontalScrollBar()->maximum(),0);
@@ -435,18 +360,19 @@ private slots:
         QCOMPARE(window.findChildren<CoreUpdateDialog*>().size(),1); QCOMPARE(path->text(),QString("not-a-real-core"));
         for (auto* back:window.findChildren<QPushButton*>("taskBack")) if (back->isVisible()) { back->click(); break; } QVERIFY(DialogDraftGuard::hasDrafts(&window));
         answer(QMessageBox::No); QVERIFY(!window.confirmDiscardEdits());
+        answer(QMessageBox::Yes);core->reject();QCoreApplication::processEvents();QCoreApplication::sendPostedEvents(nullptr,QEvent::DeferredDelete);
         QVERIFY(!window.findChild<QPushButton*>("settingsBack"));
-        QVERIFY(banapig::test::requireChild<QPushButton>(&window,"settingsBypassRow")->isVisible());
-        banapig::test::requireChild<QPushButton>(&window,"settingsBypassRow")->click(); auto* bypass=window.findChild<ProxyBypassDialog*>(); QVERIFY(bypass&&!bypass->isWindow());
+        QVERIFY(banapig::test::requireChild<QPushButton>(&window,"settingsBypassSection")->isVisible());
+        banapig::test::requireChild<QPushButton>(&window,"settingsBypassSection")->click(); auto* bypass=window.findChild<ProxyBypassDialog*>(); QVERIFY(bypass&&!bypass->isWindow());
         auto* editor=bypass->findChild<QPlainTextEdit*>("proxyBypassEditor"); editor->setPlainText(QString(5000,'x'));
         auto* save=bypass->findChild<QPushButton*>("saveProxyBypass"); QVERIFY(save->isEnabled()); save->click();
         QTRY_VERIFY(!banapig::test::requireChild<QLabel>(bypass,"proxyBypassHint")->text().contains("系统代理已开启"));
         QCOMPARE(editor->toPlainText(),QString(5000,'x')); QVERIFY(bypass->isVisible());
-        auto* inlineHost=window.findChild<InlineTaskSection*>("settingsBypassSection");QVERIFY(inlineHost);
-        QTest::keyClick(bypass,Qt::Key_Escape);QVERIFY(!QApplication::activeModalWidget());QVERIFY(!bypass->isVisible());QCOMPARE(editor->toPlainText(),QString(5000,'x'));
-        QCOMPARE(inlineHost->revealEditor(),bypass);QVERIFY(bypass->isVisible());
-        banapig::test::requireChild<QPushButton>(bypass,"discardProxyBypass")->click();QVERIFY(!QApplication::activeModalWidget());
-        QCOMPARE(window.findChild<ProxyBypassDialog*>(),bypass);QCOMPARE(editor->toPlainText(),controller.settings().proxyBypass.split(';').join('\n'));
+        answer(QMessageBox::Yes);bypass->reject();QCoreApplication::processEvents();QCoreApplication::sendPostedEvents(nullptr,QEvent::DeferredDelete);
+        banapig::test::requireChild<QPushButton>( &window,"settingsBypassSection")->click();
+        auto* reopened=window.findChild<ProxyBypassDialog*>();QVERIFY(reopened);
+        QCOMPARE(banapig::test::requireChild<QPlainTextEdit>( reopened,"proxyBypassEditor")->toPlainText(),controller.settings().proxyBypass.split(';').join('\n'));
+        reopened->reject();
         window.setPage(7);
         auto* nav=window.findChild<QListWidget*>("navigation");
         const auto navRow=[nav](int view) {
@@ -484,7 +410,7 @@ private slots:
         QVERIFY(banapig::test::requireChild<QScrollArea>(&window,"settingsDirectoryScroll")->isVisible());
         banapig::test::requireChild<QPushButton>(&window,"exportBackupFile")->click();
         auto backups=window.findChildren<BackupDialog*>(); QCOMPARE(backups.size(),1); QVERIFY(!backups.first()->isWindow());
-        workspace=nullptr; for (auto* candidate:window.findChildren<TaskWorkspace*>()) if (candidate->isVisible()) workspace=candidate; QVERIFY(workspace);
+        workspace=nullptr;for(auto* parent=backups.first()->parentWidget();parent;parent=parent->parentWidget())if(auto* candidate=dynamic_cast<TaskWorkspace*>(parent)){workspace=candidate;break;}QVERIFY(workspace);
         auto* tabs=workspace->findChild<QTabBar*>("taskTabs"); int restore=-1; for (int i=0;i<tabs->count();++i) if (tabs->tabText(i)=="恢复备份") restore=i; QVERIFY(restore>=0);
         auto* password=backups.first()->findChild<QLineEdit*>("backupPassword"); QVERIFY(password); password->setText("local-test-password");
         auto* heading=workspace->findChild<QLabel*>("taskTitle");
@@ -552,7 +478,7 @@ private slots:
         QVERIFY(!window.findChild<QStackedWidget*>("settingsTaskStack"));
         QVERIFY(!window.findChild<QWidget*>("settingsSurface"));QVERIFY(!window.findChild<QWidget*>("settingsCanvas"));
         QCOMPARE(window.findChildren<QScrollArea*>("settingsDirectoryScroll").size(),1);
-        const QStringList sections{"prototypeGroup","settingsGroup","settingsHotkeysSection","settingsGroup","tunDialog","settingsDnsSection","settingsNetworkServiceSection","settingsBackupSection","settingsGroup","settingsUpdateSection","settingsFilesSection"};
+        const QStringList sections{"prototypeGroup","settingsGroup","settingsHotkeysSection","settingsGroup","settingsTunSection","settingsDnsSection","settingsNetworkServiceSection","settingsBackupSection","settingsGroup","settingsUpdateSection","settingsFilesSection"};
         auto* directory=window.findChild<QWidget*>("settingsDirectory");QCOMPARE(directory->layout()->count(),sections.size()+1);
         for(int i=0;i<sections.size();++i){auto* widget=directory->layout()->itemAt(i)->widget();QVERIFY(widget);QCOMPARE(widget->objectName(),sections[i]);}
         QSet<QString> fields;
@@ -579,23 +505,20 @@ private slots:
             QVERIFY2(action->accessibleName().contains(QStringLiteral("›")),qUtf8Printable(action->accessibleName()));
             QVERIFY2(!action->accessibleDescription().isEmpty(),qUtf8Printable(action->accessibleName()));
         }
-        const QStringList entries{"settingsAppearanceRow","settingsTextSizeRow","settingsGeoRow","settingsDiagnosticsRow"};
+        const QStringList entries{"settingsAppearanceRow","settingsTextSizeRow","settingsGeoRow","settingsDiagnosticsRow","settingsRuntimeRow","settingsBypassSection"};
         QCOMPARE(directoryRows,entries.size());
         for(const auto& name:entries) QCOMPARE(window.findChildren<QPushButton*>(name).size(),1);
         QVERIFY(window.findChild<QWidget*>("settingsNetworkServiceSection"));
-        QVERIFY(banapig::test::requireChild<QWidget>(&window,"tunDialog")->property("inlineSettings").toBool());
+        QVERIFY(window.findChild<QPushButton*>("settingsTunRow"));
         QVERIFY(banapig::test::requireChild<QWidget>(&window,"settingsUpdateSection")->isVisible());
         QVERIFY(!window.findChild<QPushButton*>("settingsStartupRow"));
         QVERIFY(banapig::test::requireChild<QComboBox>(&window,"startupPage")->isVisible());
         QVERIFY(!window.findChild<QWidget*>("hotkeyFields"));
-        auto* hotkeySection=window.findChild<InlineTaskSection*>("settingsHotkeysEditor");QVERIFY(hotkeySection);
-        hotkeySection->revealEditor();QCoreApplication::processEvents();
-        auto* hotkeys=banapig::test::requireChild<QWidget>(&window,"hotkeyFields");
-        QVERIFY(hotkeys->isVisible());QVERIFY(!window.findChild<QPushButton*>("settingsHotkeysRow"));
-        QVERIFY(!window.findChild<QScrollArea*>("hotkeyScroll"));
+        auto* hotkeyEntry=window.findChild<QPushButton*>("settingsHotkeysRow");QVERIFY(hotkeyEntry);hotkeyEntry->click();
+        auto* hotkeys=window.findChild<QWidget*>("hotkeyFields");QVERIFY(hotkeys&&hotkeys->isVisible());
         QCOMPARE(hotkeys->findChildren<QLineEdit*>().size(),7);
-        QVERIFY(!window.findChild<QPushButton*>("settingsBackupRow"));
-        QCOMPARE(window.findChildren<BackupPlanEditor*>().size(),2);
+        QVERIFY(window.findChild<QScrollArea*>("hotkeyScroll"));
+        QCOMPARE(window.findChildren<BackupPlanEditor*>().size(),0);
         QSignalSpy exited(&controller,&AppController::exitReady); controller.requestExit(); QTRY_COMPARE(exited.size(),1);
     }
     // P4.1：滚动所有权显式化。自管滚动的编辑器声明 editorOwnsScrolling，任务工作区
@@ -778,7 +701,7 @@ private slots:
         auto* profileTabs=profileWorkspace->findChild<QTabBar*>("taskTabs"); QVERIFY(profileTabs&&!profileTabs->isVisible());
         QPointer<ProfileTaskWindow> task=window.findChild<ProfileTaskWindow*>();QVERIFY(task&&task->isWindow());
         task->close();QTRY_VERIFY(task.isNull());
-        profileMenu->findChild<QAction*>("profileDnsAction")->trigger();
+        banapig::test::requireChild<QAction>( profileMenu,"profileDnsAction")->trigger();
         task=window.findChild<ProfileTaskWindow*>();QVERIFY(task);profileWorkspace=task->workspace();
         auto* dns=task->findChild<QDialog*>("dnsDialog");QVERIFY(dns&&!dns->isWindow());
         auto* dnsFields=dns->findChild<YamlFormEditor*>(); QVERIFY(dnsFields); QVERIFY(dnsFields->isHidden());
@@ -789,7 +712,7 @@ private slots:
         dnsMode->click(); QVERIFY(dnsEditor->isVisible()); QCOMPARE(dnsMode->text(),QString("常用字段"));
         dnsMode->click(); QVERIFY(!dnsEditor->isVisible());
         dnsEditor->setPlainText("enable: true\n"); snapshot(task,"profile-dns-editing");
-        profileMenu->findChild<QAction*>("profileDnsAction")->trigger();
+        banapig::test::requireChild<QAction>( profileMenu,"profileDnsAction")->trigger();
         QCOMPARE(window.findChildren<ProfileTaskWindow*>().size(),1);
         QCOMPARE(dnsEditor->toPlainText(),QString("enable: true\n"));
         QCOMPARE(window.currentRoute().view,int(ViewIds::Profiles));

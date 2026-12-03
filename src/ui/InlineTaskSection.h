@@ -11,7 +11,7 @@
 #include <QDialog>
 #include <functional>
 #include "TaskEmbedding.h"
-class QLabel;class QVBoxLayout;class QTimer;
+class QVBoxLayout;
 namespace banapig {
 class SettingsDisclosure;
 class InlineTaskSection final:public QWidget,public TaskDismissHost {
@@ -31,8 +31,6 @@ private:
     QPointer<QDialog> editor_;
     SettingsDisclosure* disclosure_=nullptr;
     QVBoxLayout* editorLayout_;
-    QLabel* receipt_;
-    QTimer* receiptTimer_;
     QString summary_;
 };
 }

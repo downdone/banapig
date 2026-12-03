@@ -1,10 +1,12 @@
-param([Parameter(Mandatory)][string]$PayloadDirectory,[string]$Preset='windows-mingw',[switch]$TestProduct)
+param([Parameter(Mandatory)][string]$PayloadDirectory,[string]$Preset='windows-mingw',[switch]$TestProduct,[ValidatePattern('^Banapig-[A-Za-z0-9][A-Za-z0-9._-]*$')][string]$OutputName='')
 $ErrorActionPreference='Stop'
 $repo=Split-Path $PSScriptRoot -Parent
 $version=[regex]::Match((Get-Content "$repo/CMakeLists.txt" -Raw),'project\(Banapig VERSION ([0-9.]+)').Groups[1].Value
 $payload=(Resolve-Path -LiteralPath $PayloadDirectory).Path
 $dist=Join-Path $repo 'dist'
-$managed=Join-Path $dist "Banapig-$version-windows-x64-managed"
+$customName=[bool]$OutputName
+if(!$OutputName){$OutputName="Banapig-$version-windows-x64-managed"}
+$managed=Join-Path $dist $OutputName
 if(Test-Path -LiteralPath $managed){throw 'Managed staging exists; choose a fresh version or remove the verified old staging explicitly'}
 $versionDir=Join-Path $managed "versions/$version"
 New-Item -ItemType Directory -Force $versionDir | Out-Null
@@ -22,12 +24,13 @@ $manifestHash=(Get-FileHash -LiteralPath "$versionDir/payload.manifest").Hash.To
 $process=Start-Process -FilePath "$managed/BanapigUpdater.exe" -ArgumentList @('--register',$version,$manifestHash) -WindowStyle Hidden -PassThru -Wait
 if($process.ExitCode){throw 'Managed payload verification/registration failed'}
 Add-Type -AssemblyName System.IO.Compression.FileSystem
-$update=Join-Path $dist "Banapig-$version-windows-x64-update.zip"
+$update=Join-Path $dist $(if($customName){"$OutputName-update.zip"}else{"Banapig-$version-windows-x64-update.zip"})
 [IO.Compression.ZipFile]::CreateFromDirectory($versionDir,$update,[IO.Compression.CompressionLevel]::Optimal,$false)
 $managedZip="$managed.zip"
 [IO.Compression.ZipFile]::CreateFromDirectory($managed,$managedZip,[IO.Compression.CompressionLevel]::Optimal,$false)
-& "$PSScriptRoot/build-installer.ps1" -ManagedDirectory $managed -Version $version -TestProduct:$TestProduct
-foreach($file in @($update,$managedZip,(Join-Path $dist "Banapig-$version-windows-x64$(if($TestProduct){'-test'}else{''})-installer.exe"))){
+$installerName="$(if($customName){$OutputName}else{"Banapig-$version-windows-x64"})$(if($TestProduct){'-test'}else{''})-installer.exe"
+& "$PSScriptRoot/build-installer.ps1" -ManagedDirectory $managed -Version $version -TestProduct:$TestProduct -OutputName $installerName
+foreach($file in @($update,$managedZip,(Join-Path $dist $installerName))){
  $hash=(Get-FileHash -LiteralPath $file).Hash.ToLowerInvariant();[IO.File]::WriteAllText("$file.sha256","$hash  $([IO.Path]::GetFileName($file))`n")
 }
 Write-Output "Managed directory: $managed"

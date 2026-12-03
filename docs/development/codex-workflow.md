@@ -50,4 +50,4 @@
 
 复用判定使用生产源码树、构建选项/Qt/编译器、Core和依赖锁、打包脚本及实际二进制摘要；只改说明文档不使产品测试失效。测试记录须包含通过状态、命令、输入身份，不能仅凭“版本号相同”或口头称上轮跑过。没有相同输入证据时按变更影响执行定向验证，不自动跳级为R。系统接管/真实WG、干净机/签名/稳定性资格仍分别记录，便携打包不得触发宿主接管。
 
-执行入口现状：build.ps1 -Targets、test.ps1 -TestRegex、package.ps1、package-managed.ps1及现有冒烟可完成上述分级；统一单命令入口与机器可复用证据索引尚待实现，见项目状态G01。不能将流程规范已修订误写为自动编排已实现。
+执行入口：`scripts/distribute.ps1 -Tier Portable|Installer|ReleaseCandidate -Preset windows-mingw-open`。P/I只增量构建所需目标；定向测试用`-TestRegex`与`-TestTargets`成对指定，避免测试旧二进制。R要求`-CoreRepository`，全构建/严格默认回归/源码归档；均不上传。证据索引绑定源码、工具链与Qt文件、实际二进制/Core摘要和测试选择；测试期间输入改变则拒绝写入通过记录。输出已存在即拒绝，不能覆盖冻结包。P/I已实际验证范围见verification-report，R只在最终候选验收后记为通过。

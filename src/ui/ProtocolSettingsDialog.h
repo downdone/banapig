@@ -10,7 +10,7 @@ class ProtocolSettingsDialog final:public TaskDialog {
 public:
     ProtocolSettingsDialog(AppController* controller,QWidget* parent=nullptr,bool inlineMode=false);
 private:
-    void refresh(const QString& feedback={});
-    AppController* controller_; QLabel* status_; QPushButton *enable_,*disable_; OperationClaim claim_; bool saving_=false,reading_=false;
+    void refresh(const QString& feedback={},bool clearError=false);
+    AppController* controller_; QLabel *status_,*error_; QPushButton *enable_,*disable_,*retry_; QString lastError_; OperationClaim claim_; bool saving_=false,reading_=false,readFailure_=false;
 };
 }

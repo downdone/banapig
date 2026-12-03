@@ -163,7 +163,7 @@ private slots:
         QTRY_COMPARE(hours->value(),12);
         hours->setValue(13);current=c.settings().localBackup;current["interval_hours"]=14;c.updateLocalBackupConfig(current,c.settings().localBackup);
         QTRY_COMPARE(c.settings().localBackup.value("interval_hours").toInt(),14);QCOMPARE(hours->value(),13);QVERIFY(!save->isEnabled());
-        QCOMPARE(discard->text(),QString("放弃并载入新值"));discard->click();QCOMPARE(hours->value(),14);QVERIFY(!QApplication::activeModalWidget());
+        QCOMPARE(discard->text(),QString("载入新值"));discard->click();QCOMPARE(hours->value(),14);QVERIFY(!QApplication::activeModalWidget());
         disclosure->setExpanded(true);confirm->setText("different-confirmation");QVERIFY(DialogDraftGuard::hasDrafts(editor));
         disclosure->setExpanded(false);QCOMPARE(confirm->text(),QString("different-confirmation"));
         discard->click();QCOMPARE(confirm->text(),password);QVERIFY(!DialogDraftGuard::hasDrafts(editor));

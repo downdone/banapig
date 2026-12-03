@@ -36,4 +36,6 @@ public:
     virtual TunPipeOpen openTunPipe(const QString& name) { Q_UNUSED(name); return {}; }
 };
 std::shared_ptr<PlatformServices> createPlatformServices();
+// Fixed isolated namespace for installer verification; never accepts a registry path.
+std::shared_ptr<PlatformServices> createInstallerPlatformServices(bool testProduct);
 }

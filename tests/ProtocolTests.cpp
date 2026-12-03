@@ -17,15 +17,28 @@
 using namespace banapig;
 class ProtocolPlatform final:public PlatformServices {
 public:
-    int writes=0,associations=0; bool associated=false,conflict=false,failWrite=false;
+    int writes=0,associations=0; bool associated=false,conflict=false,failWrite=false,failRead=false;
     Result readProxy() override { return {true,{},{{"flags",1},{"server",""},{"bypass",""},{"pac",""}}}; } Result writeProxy(const QJsonObject&) override { ++writes; return Result::fail("prohibited"); } QJsonObject proxyTarget(int) const override { return {}; } bool proxyEnabled(const QJsonObject&) const override { return false; }
     Result autoStart(bool,const QString&) override { ++writes; return Result::fail("prohibited"); } Result readAutoStart(const QString&) override { return {true,{},{{"enabled",false}}}; } Result seal(const QByteArray& in,QByteArray& out) override { out=in; return {}; } Result open(const QByteArray& in,QByteArray& out) override { out=in; return {}; } Result secureDirectory(const QString& path) override { return QDir().mkpath(path)?Result{}:Result::fail("mkdir"); } Result attachChild(qint64) override { return {}; } Result ownsTcpPort(qint64,int) override { return {true,{},{{"owned",true}}}; }
-    Result readUrlProtocol(const QString&) override { return {true,{},{{"enabled",associated},{"conflict",conflict}}}; } Result setUrlProtocol(bool enabled,const QString&) override { ++associations; if (conflict||failWrite) return Result::fail("injected association conflict"); associated=enabled; return {}; }
+    Result readUrlProtocol(const QString&) override { if(failRead)return Result::fail("injected read failure");return {true,{},{{"enabled",associated},{"conflict",conflict}}}; } Result setUrlProtocol(bool enabled,const QString&) override { ++associations; if (conflict||failWrite) return Result::fail("injected association conflict"); associated=enabled; return {}; }
 };
 class ProtocolTests final:public QObject {
     Q_OBJECT
     QString link(const QString& source="https://example.test/sub?token=private-token") const { QUrl url("banapig://import"); QUrlQuery query; query.addQueryItem("url",source); query.addQueryItem("name","链接订阅"); url.setQuery(query); return url.toString(QUrl::FullyEncoded); }
 private slots:
+    void associationReadFailureOffersRetryAndWriteErrorSurvivesObservation() {
+        QTemporaryDir root;auto platform=std::make_shared<ProtocolPlatform>();platform->failRead=true;
+        AppController c(root.path(),true,nullptr,platform);QSignalSpy init(&c,&AppController::initialized),finished(&c,&AppController::operationFinished);
+        c.initialize();QTRY_COMPARE(init.size(),1);ProtocolSettingsDialog editor(&c,nullptr,true);editor.show();
+        auto* retry=editor.findChild<QPushButton*>("refreshUrlProtocol");auto* error=editor.findChild<QLabel*>("urlProtocolError");
+        QVERIFY(retry&&error);QTRY_VERIFY(retry->isVisible()&&retry->isEnabled());QVERIFY(error->isVisible());
+        platform->failRead=false;retry->click();auto* enable=editor.findChild<QPushButton*>("enableUrlProtocol");
+        QTRY_VERIFY(enable->isEnabled());QVERIFY(!error->isVisible());
+        platform->failWrite=true;enable->click();QTRY_COMPARE(finished.size(),1);QVERIFY(!finished.last()[0].toBool());
+        QTRY_VERIFY(error->isVisible());emit c.stateChanged();QTRY_VERIFY(enable->isEnabled());QVERIFY(error->isVisible());
+        platform->failWrite=false;enable->click();QTRY_COMPARE(finished.size(),2);QVERIFY(finished.last()[0].toBool());QTRY_VERIFY(!error->isVisible());
+        QCOMPARE(platform->writes,0);QVERIFY(platform->associated);
+    }
     void inlineAssociationShowsOneActionAndPreservesConflicts() {
         QTemporaryDir root;auto platform=std::make_shared<ProtocolPlatform>();
         AppController c(root.path(),true,nullptr,platform);QSignalSpy init(&c,&AppController::initialized),finished(&c,&AppController::operationFinished);

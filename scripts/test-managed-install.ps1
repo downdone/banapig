@@ -5,6 +5,8 @@ $setup=(Resolve-Path -LiteralPath $Installer).Path
 $metadata=Get-Content -LiteralPath "$setup.json" -Raw | ConvertFrom-Json
 if($metadata.kind -ne 'nsis' -or !$metadata.test_product -or (Get-FileHash -LiteralPath $setup).Hash -ine $metadata.sha256){throw 'Only the verified isolated NSIS test product is authorized'}
 $reg='HKCU:\Software\Banapig-test'
+$integrationReg='HKCU:\Software\BanapigInstallerIntegration-test'
+if(Test-Path -LiteralPath $integrationReg){throw 'Isolated integration namespace already exists; do not overwrite another run'}
 if(Test-Path -LiteralPath $reg){throw 'Test product already installed; do not overwrite another run'}
 $testRoot=Join-Path $repo ('build/installer-smoke/'+[guid]::NewGuid().ToString('N'))
 $install=Join-Path $testRoot '中文 安装目录';$data=Join-Path $testRoot 'data'
@@ -45,6 +47,30 @@ $qualificationData="$testRoot/qualification-data";$report="$testRoot/runtime.jso
 if((RunExe "$install/Banapig.exe" @('--smoke-test','--data-dir',('"'+$qualificationData+'"'),'--runtime-report',('"'+$report+'"'))) -ne 0 -or !(Test-Path $report)){throw 'Installed GUI runtime probe failed'}
 if(!(Get-Content $report -Raw | ConvertFrom-Json).tray_icon_ready){throw 'Installed tray icon missing'}
 if((RunExe $setup @('/S',('/D='+$install))) -ne 0){throw 'Same-version installer repair failed'}
+# Explicit choices are persisted; a later repair without flags keeps them.
+if((RunExe $setup @('/S','/DESKTOP=0','/STARTMENU=1',('/D='+$install))) -ne 0){throw 'Shortcut option install failed'}
+if((Test-Path "$shortcutRoot/Desktop/Banapig.lnk") -or !(Test-Path "$shortcutRoot/Programs/Banapig.lnk")){throw 'Shortcut choices were ignored'}
+if((RunExe $setup @('/S',('/D='+$install))) -ne 0){throw 'Shortcut preference repair failed'}
+if(Test-Path "$shortcutRoot/Desktop/Banapig.lnk"){throw 'Repair reset the saved desktop preference'}
+if((RunExe $setup @('/S','/DESKTOP=1','/STARTMENU=0',('/D='+$install))) -ne 0){throw 'Inverse shortcut choices failed'}
+if(!(Test-Path "$shortcutRoot/Desktop/Banapig.lnk") -or (Test-Path "$shortcutRoot/Programs/Banapig.lnk")){throw 'Inverse shortcut choices were ignored'}
+if((RunExe $setup @('/S','/DESKTOP=invalid',('/D='+$install))) -eq 0){throw 'Invalid option was accepted'}
+if(!(Test-Path "$shortcutRoot/Desktop/Banapig.lnk") -or (Test-Path "$shortcutRoot/Programs/Banapig.lnk")){throw 'Rejected option changed existing shortcuts'}
+# Integration options use only the isolated namespace and the headless application contract.
+if((RunExe $setup @('/S','/AUTOSTART=1','/PROTOCOL=1',('/D='+$install))) -ne 0){throw 'Integration choices failed'}
+$runKey=$integrationReg+'\Run';$protocolKey=$integrationReg+'\Protocol'
+$entry=$install+'\Banapig.exe'
+if((Get-ItemProperty -LiteralPath $runKey).Banapig -ne ('"'+$entry+'" --silent')){throw 'Autostart target mismatch'}
+$protocolCommand=(Get-Item -LiteralPath ($protocolKey+'\shell\open\command')).GetValue('')
+if($protocolCommand -ne ('"'+$entry+'" --import-url "%1"')){throw 'Protocol target mismatch'}
+if((RunExe "$install/Banapig.exe" @('--installer-options','0','0')) -ne 0){throw 'Headless integration removal failed'}
+if((RunExe $setup @('/S',('/D='+$install))) -ne 0){throw 'Repair preserving observed integration failed'}
+if((Get-ItemProperty -LiteralPath $runKey -ErrorAction SilentlyContinue).Banapig -or (Test-Path -LiteralPath $protocolKey)){throw 'Repair re-enabled integration changed by the user'}
+New-Item -Path $protocolKey -Force | Out-Null
+Set-Item -LiteralPath $protocolKey -Value 'Banapig installer foreign-owner fixture'
+if((RunExe $setup @('/S','/AUTOSTART=1','/PROTOCOL=1',('/D='+$install))) -eq 0){throw 'Foreign protocol was overwritten'}
+if((Get-Item -LiteralPath $protocolKey).GetValue('') -ne 'Banapig installer foreign-owner fixture'){throw 'Foreign protocol changed on rejection'}
+if((RunExe $setup @('/S','/AUTOSTART=1','/PROTOCOL=0',('/D='+$install))) -ne 0){throw 'Foreign protocol could not be left unchanged'}
 # An unrelated directory is never adopted or cleared.
 $foreign=Join-Path $testRoot 'foreign';New-Item -ItemType Directory $foreign | Out-Null
 [IO.File]::WriteAllText("$foreign/keep.txt",'keep')
@@ -69,14 +95,38 @@ $text=[IO.File]::ReadAllText("$source/payload.manifest").Replace("version`t$vers
 $hash=(Get-FileHash "$source/payload.manifest").Hash.ToLowerInvariant()
 if((RunExe "$install/BanapigUpdater.exe" @('--stage',('"'+$source+'"'),'99.0.0',$hash)) -ne 0){throw 'Online payload installation failed'}
 [IO.File]::WriteAllText("$install/personal.txt",'owned-by-user')
+# Default uninstall preserves application state; opt-in deletion is tested on a second isolated install.
+$privateData=Join-Path $testRoot 'installer-data';New-Item -ItemType Directory -Force $privateData | Out-Null
+[IO.File]::WriteAllText("$privateData/state.dat",'private-data-fixture')
 # Copy uninstaller outside the root and set _?= to wait for the actual uninstaller process.
 Copy-Item "$install/Uninstall.exe" "$testRoot/remove.exe"
 if((RunExe "$testRoot/remove.exe" @('/S',('_?='+$install))) -ne 0){throw 'Isolated NSIS uninstall failed'}
 if((Test-Path "$install/Banapig.exe") -or (Test-Path "$install/versions") -or (Test-Path $reg)){throw 'Owned files or registration remain after uninstall'}
+if((Get-ItemProperty -LiteralPath $runKey -ErrorAction SilentlyContinue).Banapig){throw 'Owned autostart survived uninstall'}
+if((Get-Item -LiteralPath $protocolKey).GetValue('') -ne 'Banapig installer foreign-owner fixture'){throw 'Uninstall removed foreign protocol'}
+# Remove only the exact marker tree created above; the test namespace was absent at entry.
+Remove-Item -LiteralPath $protocolKey -Recurse
+Remove-Item -LiteralPath $runKey
+Remove-Item -LiteralPath $integrationReg
 if((Get-Content "$install/personal.txt" -Raw) -ne 'owned-by-user' -or (Get-Content "$data/preserved.txt" -Raw) -ne 'preserved'){throw 'Uninstall changed user data'}
 foreach($folder in @('Desktop','Programs')){
  if(Test-Path (Join-Path $shortcutRoot "$folder/Banapig.lnk")){throw 'Owned shortcut remains after uninstall'}
  if((Get-Content (Join-Path $shortcutRoot "$folder/keep.txt") -Raw) -ne 'unrelated shortcut file'){throw 'Uninstall changed unrelated shortcut files'}
 }
-[ordered]@{desktop_shortcut=$true;start_menu_shortcut=$true;shortcut_targets_verified=$true;shortcut_cleanup=$true;no_console_version_probe=$true;kind='nsis';installed=$true;stable_launcher=$true;isolated_gui=$true;repair=$true;unknown_directory_rejected=$true;running_install_rejected=$true;running_uninstall_rejected=$true;online_version_installed=$true;uninstalled=$true;unknown_file_preserved=$true;data_preserved=$true;test_root=$testRoot;system_proxy_writes=$false} | ConvertTo-Json | Set-Content "$testRoot/result.json"
+if((Get-Content "$privateData/state.dat" -Raw) -ne 'private-data-fixture'){throw 'Default uninstall removed application state'}
+# Reinstall and verify that pending recovery blocks all data removal before explicit retry.
+if((RunExe $setup @('/S',('/D='+$install))) -ne 0){throw 'Data cleanup fixture reinstall failed'}
+New-Item -ItemType Directory -Force "$privateData/recovery","$privateData/backups" | Out-Null
+[IO.File]::WriteAllText("$privateData/recovery/proxy-journal.dat",'pending-recovery-fixture')
+[IO.File]::WriteAllText("$privateData/personal.txt",'unknown-data')
+[IO.File]::WriteAllText("$privateData/backups/keep.banapigbackup",'backup-fixture')
+Copy-Item -LiteralPath "$install/Uninstall.exe" -Destination "$testRoot/remove-data.exe"
+if((RunExe "$testRoot/remove-data.exe" @('/S','/DELETE_DATA=1',('_?='+$install))) -eq 0){throw 'Pending recovery allowed data deletion'}
+if(!(Test-Path "$privateData/state.dat") -or !(Test-Path "$install/Banapig.exe")){throw 'Rejected cleanup changed state or installation'}
+Remove-Item -LiteralPath "$privateData/recovery/proxy-journal.dat"
+if((RunExe "$testRoot/remove-data.exe" @('/S','/DELETE_DATA=1',('_?='+$install))) -ne 0){throw 'Explicit application data cleanup failed'}
+if((Test-Path "$privateData/state.dat") -or (Test-Path "$install/Banapig.exe")){throw 'Explicit cleanup retained known state or launcher'}
+if((Get-Content "$privateData/personal.txt" -Raw) -ne 'unknown-data' -or (Get-Content "$privateData/backups/keep.banapigbackup" -Raw) -ne 'backup-fixture'){throw 'Explicit cleanup changed unknown data or backups'}
+if((Test-Path "$install/config/data-removal.dat") -or (Test-Path "$install/config/data-removal.json")){throw 'Completed data cleanup retained intent'}
+[ordered]@{opt_in_data_cleanup_verified=$true;recovery_blocks_data_cleanup=$true;default_data_preservation_verified=$true;integration_choices_verified=$true;integration_foreign_owner_preserved=$true;desktop_shortcut=$true;start_menu_shortcut=$true;shortcut_targets_verified=$true;shortcut_cleanup=$true;no_console_version_probe=$true;kind='nsis';installed=$true;stable_launcher=$true;isolated_gui=$true;repair=$true;unknown_directory_rejected=$true;running_install_rejected=$true;running_uninstall_rejected=$true;online_version_installed=$true;uninstalled=$true;unknown_file_preserved=$true;data_preserved=$true;test_root=$testRoot;system_proxy_writes=$false} | ConvertTo-Json | Set-Content "$testRoot/result.json"
 Get-Content "$testRoot/result.json"

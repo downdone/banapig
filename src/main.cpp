@@ -5,6 +5,8 @@
 // tests: gui_smoke, protocol_tests
 // spec: docs/architecture.md
 #include "app/AppController.h"
+#include "app/InstallerCommand.h"
+#include "platform/Distribution.h"
 // 构造 AppController 需要这些参数类型的完整定义（默认实参的空 unique_ptr 也要可析构）。
 #include "platform/GlobalHotkeys.h"
 #include "profile/SubscriptionDownloader.h"
@@ -42,6 +44,8 @@
 #include <string_view>
 
 int main(int argc, char** argv) {
+    if(argc>1&&(std::string_view(argv[1])=="--installer-options"||std::string_view(argv[1])=="--installer-clear-data"))
+        return banapig::runInstallerCommand(argc,argv);
     // Version probes must not initialize a GUI or show Qt's no-console message box.
     if(argc==2&&(std::string_view(argv[1])=="--version"||std::string_view(argv[1])=="-v")) {
         std::fputs("Banapig " BANAPIG_VERSION "\n",stdout);return 0;
@@ -71,6 +75,10 @@ int main(int argc, char** argv) {
     const auto importLink=parser.value("import-url"); if (parser.isSet("import-url")&&(!banapig::parseProtocolLink(importLink).ok||app.arguments().size()!=3||app.arguments()[1]!="--import-url")) { QMessageBox::warning(nullptr,"Banapig","导入链接无效；链接启动不能附带其他命令行选项"); return 4; }
     const bool qualification = parser.isSet("qualification-seconds"); bool validSeconds=false; const int seconds=parser.value("qualification-seconds").toInt(&validSeconds);
     const auto root = QDir::cleanPath(parser.isSet("data-dir") ? QFileInfo(parser.value("data-dir")).absoluteFilePath() : QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation) + "/Banapig");
+    const auto installation=banapig::distribution::managedRoot(std::filesystem::path(QCoreApplication::applicationFilePath().toStdWString()));
+    if(!installation.empty()&&(QFileInfo::exists(QString::fromStdWString((installation/L"config/data-removal.dat").wstring()))||QFileInfo::exists(QString::fromStdWString((installation/L"config/data-removal.json").wstring())))) {
+        QMessageBox::warning(nullptr,"数据清理未完成","请重新运行卸载程序，继续清理后再安装或启动应用。");return 4;
+    }
     if (qualification && (smoke || !parser.isSet("data-dir") || !parser.isSet("qualification-report") || !validSeconds || seconds<1 || seconds>604800 ||
         QFileInfo::exists(parser.value("qualification-report")) || QFileInfo::exists(parser.value("qualification-report")+".samples.jsonl") ||
         !QDir(root).entryList(QDir::AllEntries | QDir::NoDotAndDotDot | QDir::Hidden).isEmpty())) return 4;

@@ -55,8 +55,7 @@ WebsiteTestsPage::WebsiteTestsPage(AppController* controller,QWidget* parent):QW
     cards_=new QWidget; cards_->setObjectName("websiteSurface"); cards_->setAttribute(Qt::WA_StyledBackground); grid_=new QGridLayout(cards_); grid_->setContentsMargins(0,0,0,0); grid_->setSpacing(design::ShadowrocketStyle::summaryCard.gridGap); scroll->setWidget(cards_);
     auto* summaryHost=new QWidget; summaryHost->setObjectName("websiteResultToolbar"); auto* summary=new WrapLayout(summaryHost); progress_=new ElidedLabel; progress_->setObjectName("websiteProgress"); progress_->setAccessibleName("测试进度或未能开始的原因"); progress_->setProperty("secondary",true); progress_->setSizePolicy(QSizePolicy::Expanding,QSizePolicy::Preferred); summary->addWidget(progress_); auto* sampled=new QWidget; auto* sampledLine=new QHBoxLayout(sampled); sampledLine->setContentsMargins(0,0,0,0); sampledLine->setSpacing(UiTheme::Spacing1); lastTestIcon_=new QLabel; lastTestIcon_->setFixedSize(design::ShadowrocketStyle::icons.nav,design::ShadowrocketStyle::icons.nav); sampledLine->addWidget(lastTestIcon_); lastTest_=new QLabel; lastTest_->setObjectName("lastWebsiteTest"); lastTest_->setProperty("secondary",true); sampledLine->addWidget(lastTest_); summary->addWidget(sampled);
     summary->addWidget(clear_);
-    auto* diagnostic = WindowParts::button("出口诊断…", WindowParts::ButtonTier::Quiet); diagnostic->setObjectName("websiteDiagnostics"); summary->addWidget(diagnostic); connect(diagnostic,&QPushButton::clicked,this,&WebsiteTestsPage::diagnosticsRequested);
-    auto* edit = WindowParts::button("编辑目标", WindowParts::ButtonTier::Quiet); edit->setObjectName("editWebsiteTargets"); summary->addWidget(edit); connect(edit,&QPushButton::clicked,this,[this] { presentTaskDialog(new WebsiteTargetsDialog(controller_,this)); });
+    auto* edit = WindowParts::button("测试目标", WindowParts::ButtonTier::Quiet); edit->setObjectName("editWebsiteTargets"); summary->addWidget(edit); connect(edit,&QPushButton::clicked,this,[this] { presentTaskDialog(new WebsiteTargetsDialog(controller_,this)); });
     layout->addWidget(summaryHost);
     auto* setup=new QWidget; setup->setObjectName("websiteSetup");
     auto* setupLayout=new QVBoxLayout(setup);
@@ -86,10 +85,9 @@ WebsiteTestsPage::WebsiteTestsPage(AppController* controller,QWidget* parent):QW
     updateSurface();
     scroll->viewport()->installEventFilter(this); rebuildCards();
     connect(controller_->websiteTests(),&WebsiteTests::targetsChanged,this,&WebsiteTestsPage::rebuildCards);
-    auto* method=new QToolButton; method->setObjectName("websiteMethod"); method->setProperty("quiet",true); method->setToolButtonStyle(Qt::ToolButtonIconOnly); method->setAutoRaise(true); method->setIconSize(QSize(design::ShadowrocketStyle::icons.body,design::ShadowrocketStyle::icons.body)); method->setIcon(UiIcons::icon(UiIcons::Glyph::Info)); method->setFixedSize(UiTheme::MinimumTarget,UiTheme::MinimumTarget); method->setToolTip("测试说明"); method->setAccessibleName("查看测试说明"); summary->addWidget(method);
-    connect(UiTheme::notifier(),&UiTheme::AppearanceNotifier::changed,method,[method]{method->setIcon(UiIcons::icon(UiIcons::Glyph::Info));});
-    auto* explanation=new QLabel("通过受控内核的指定节点测试 HTTP 响应。已响应不代表解锁、登录可用或带宽；离页停止采样，已发请求可能持续至超时。"); explanation->setObjectName("websiteExplanation"); explanation->setWordWrap(true); explanation->setProperty("secondary",true); explanation->hide(); layout->insertWidget(qMin(2,layout->count()),explanation);
-    method->setCheckable(true); connect(method,&QToolButton::toggled,explanation,&QWidget::setVisible);
+    const QString method="测量所选节点的 HTTP 响应时间；已响应不代表登录、播放或地区解锁可用。";
+    nodes_->setToolTip(method);nodes_->setAccessibleDescription(method);
+    start_->setAccessibleDescription(method);
     connect(start_,&QPushButton::clicked,this,[this] { if (controller_->websiteTests()->running() || controller_->websiteTestPreparing()) controller_->cancelWebsiteTests(); else controller_->startWebsiteTests(nodes_->currentData().toString()); });
     connect(clear_,&QPushButton::clicked,controller_,&AppController::clearWebsiteTests);
     connect(nodes_,&QComboBox::activated,this,[this] { userPicked_=true; controller_->selectWebsiteTestNode(nodes_->currentData().toString()); updateResults(); });
@@ -175,7 +173,7 @@ void WebsiteTestsPage::updateNodes() {
 void WebsiteTestsPage::updateResults() {
     const auto* tests=controller_->websiteTests(); const auto& state=controller_->state(); const bool preparing=controller_->websiteTestPreparing(); const bool running=tests->running() || preparing;
     const bool allowed=active_ && isVisible() && !state.activeProfile.isEmpty() && !state.busy && !state.exiting && !state.readOnly && !nodes_->currentData().toString().isEmpty();
-    nodes_->setEnabled(!state.busy && !running && !state.exiting && !state.activeProfile.isEmpty()); nodes_->setToolTip(nodes_->currentText()); start_->setEnabled(running||allowed); clear_->setEnabled(!running && !tests->node().isEmpty());
+    nodes_->setEnabled(!state.busy && !running && !state.exiting && !state.activeProfile.isEmpty()); nodes_->setToolTip(nodes_->currentText()+"\n"+nodes_->accessibleDescription()); start_->setEnabled(running||allowed); clear_->setEnabled(!running && !tests->node().isEmpty());
     start_->setText(preparing?"取消准备":running?"停止测试":"开始测试"); start_->setIcon(UiIcons::icon(running?UiIcons::Glyph::Close:UiIcons::Glyph::Play,running?UiTheme::Secondary:UiTheme::OnPrimary));
     if (start_->property("primary").toBool()==running) { start_->setProperty("primary",!running); start_->style()->unpolish(start_); start_->style()->polish(start_); }
     auto actionFont=start_->font();int labelWidth=0;

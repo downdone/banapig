@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.24)
-project(Banapig VERSION 0.1.6 LANGUAGES C CXX)
+project(Banapig VERSION 0.1.7 LANGUAGES C CXX)
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_AUTOMOC ON)
@@ -95,6 +95,10 @@ add_library(banapig_engine STATIC
     src/profile/NodeDirectoryReader.h src/profile/NodeDirectoryReader.cpp
     src/app/PreparedGeo.h src/app/PreparedGeo.cpp
     src/app/AutomaticDownload.h src/app/AutomaticDownload.cpp
+    src/app/InstallerIntegration.h src/app/InstallerIntegration.cpp
+    src/app/InstallerCommand.h src/app/InstallerCommand.cpp
+    src/app/ApplicationDataCleanup.h src/app/ApplicationDataCleanup.cpp
+    src/storage/InstallerJournal.h src/storage/InstallerJournal.cpp
     src/profile/SubscriptionDownloader.h src/profile/SubscriptionDownloader.cpp
     src/profile/SubscriptionInfo.h src/profile/SubscriptionInfo.cpp
     src/profile/BackupArchive.h src/profile/BackupArchive.cpp src/profile/LocalBackup.h src/profile/LocalBackup.cpp
@@ -107,7 +111,7 @@ target_include_directories(banapig_engine PUBLIC src)
 target_link_libraries(banapig_engine PUBLIC banapig_domain Qt6::Core Qt6::Network yaml-cpp::yaml-cpp libzstd_static ${BANAPIG_ZLIB_TARGET})
 target_compile_definitions(banapig_engine PUBLIC BANAPIG_VERSION="${PROJECT_VERSION}")
 if(WIN32)
-    add_library(banapig_distribution STATIC src/platform/windows/distribution/MetadataFile.cpp src/platform/windows/distribution/VersionReferences.cpp src/platform/windows/distribution/PayloadRemoval.cpp src/platform/windows/distribution/VersionGc.cpp src/platform/windows/HelperIdentity.cpp src/platform/windows/distribution/UninstallCleanup.cpp src/platform/windows/distribution/Payload.cpp src/platform/windows/distribution/InstallState.cpp src/platform/windows/distribution/BootstrapProcess.cpp)
+    add_library(banapig_distribution STATIC src/platform/windows/distribution/MetadataFile.cpp src/platform/windows/distribution/VersionReferences.cpp src/platform/windows/distribution/VerifiedRemoval.cpp src/platform/windows/distribution/DataRemoval.cpp src/platform/windows/distribution/PayloadRemoval.cpp src/platform/windows/distribution/VersionGc.cpp src/platform/windows/HelperIdentity.cpp src/platform/windows/distribution/UninstallCleanup.cpp src/platform/windows/distribution/Payload.cpp src/platform/windows/distribution/InstallState.cpp src/platform/windows/distribution/BootstrapProcess.cpp)
     set_target_properties(banapig_distribution PROPERTIES AUTOMOC OFF AUTORCC OFF)
     target_include_directories(banapig_distribution PUBLIC src)
     target_compile_definitions(banapig_distribution PRIVATE UNICODE _UNICODE)
@@ -145,6 +149,9 @@ add_library(banapig_ui STATIC src/ui/ProfileCollectionTools.h src/ui/ProfileColl
     src/ui/TunnelPeersPage.h
     src/ui/ConnectionDetailsDialog.h src/ui/ConnectionDetailsDialog.cpp src/ui/ProviderDefinitionDialog.cpp src/ui/ProviderPolicyDialog.cpp
     src/ui/TaskWorkspace.h src/ui/TaskWorkspace.cpp
+    src/ui/SettingsTaskWindow.h src/ui/SettingsTaskWindow.cpp
+    src/ui/RuntimeSettingsDialog.h src/ui/RuntimeSettingsDialog.cpp
+    src/ui/ValueWheelPolicy.h src/ui/ValueWheelPolicy.cpp
     src/ui/AlarmDialog.h src/ui/AlarmDialog.cpp
     src/ui/ProfileTaskWindow.h src/ui/ProfileTaskWindow.cpp
     src/ui/ProvidersDialog.h src/ui/ProvidersDialog.cpp src/ui/ProviderActionsToolbar.h
@@ -492,6 +499,17 @@ add_test(NAME ui_components COMMAND banapig_ui_tests switchKnobKeepsContrastAcro
     add_executable(banapig_hotkey_tests tests/HotkeyTests.cpp tests/MockHttp.cpp)
     target_compile_definitions(banapig_hotkey_tests PRIVATE BANAPIG_SOURCE_DIR="${CMAKE_SOURCE_DIR}")
     add_executable(banapig_connection_view_tests tests/ConnectionViewTests.cpp tests/MockHttp.cpp)
+    if(WIN32)
+        add_executable(banapig_application_data_cleanup_tests tests/ApplicationDataCleanupTests.cpp src/platform/windows/distribution/DistributionTestSupport.cpp)
+        target_link_libraries(banapig_application_data_cleanup_tests PRIVATE banapig_engine Qt6::Test)
+        target_compile_definitions(banapig_application_data_cleanup_tests PRIVATE WIN32_LEAN_AND_MEAN NOMINMAX UNICODE _UNICODE)
+        add_test(NAME application_data_cleanup_tests COMMAND banapig_application_data_cleanup_tests)
+        set_tests_properties(application_data_cleanup_tests PROPERTIES TIMEOUT 30)
+    endif()
+    add_executable(banapig_installer_integration_tests tests/InstallerIntegrationTests.cpp)
+    target_link_libraries(banapig_installer_integration_tests PRIVATE banapig_engine Qt6::Test)
+    add_test(NAME installer_integration_tests COMMAND banapig_installer_integration_tests)
+    set_tests_properties(installer_integration_tests PROPERTIES TIMEOUT 20)
     add_executable(banapig_appearance_prefs_tests tests/AppearancePrefsTests.cpp tests/MockHttp.cpp)
     add_executable(banapig_proxy_edits_tests tests/ProxyEditsTests.cpp)
     add_executable(banapig_proxy_chain_tests tests/ProxyChainTests.cpp tests/MockHttp.cpp)
@@ -688,6 +706,7 @@ add_test(NAME ui_component_spec_self_test COMMAND "${Python3_EXECUTABLE}" "${CMA
     add_test(NAME ui_test_wiring COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/scripts/check_test_wiring.py")
     add_test(NAME ui_test_wiring_self_test COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/scripts/check_test_wiring.py" --self-test)
 add_test(NAME documentation_tools COMMAND "${Python3_EXECUTABLE}" -m unittest discover -s "${CMAKE_SOURCE_DIR}/tests" -p test_documentation_tools.py)
+        add_test(NAME distribution_evidence_tests COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tests/test_distribution_evidence.py")
         add_test(NAME release_tools COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tests/test_release_tools.py")
         set_tests_properties(release_tools PROPERTIES TIMEOUT 20)
         add_test(NAME failure_collection_tools COMMAND "${Python3_EXECUTABLE}" -m unittest discover -s "${CMAKE_SOURCE_DIR}/tests" -p test_failure_collection.py)

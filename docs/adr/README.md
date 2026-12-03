@@ -128,3 +128,7 @@ ADR 保留决策发生时的背景和取舍；较新的已接受决策可以替�
 - [0084 WireGuard待连接选择](0084-wireguard-selection.md)
 
 - [ADR0085：配置编辑单任务窗口](0085-independent-profile-task-windows.md)
+
+- [ADR0086：设置即时生效或窗口确认](0086-settings-immediate-or-confirmed.md)
+
+- [ADR0087：已知应用数据的受控清理](0087-owned-application-data-removal.md)
