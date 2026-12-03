@@ -2,6 +2,7 @@
 from pathlib import Path
 import argparse,base64,hashlib,json,os,struct,subprocess,shutil
 import banapig_brand_art as art
+from check_brand_assets import master_hashes
 ROOT=Path(__file__).resolve().parent.parent
 OUT=ROOT/'docs/design/banapig-assets'
 def main():
@@ -53,7 +54,7 @@ def main():
  runtime=ROOT/'resources/brand';runtime.mkdir(parents=True,exist_ok=True)
  names=[f'banapig-icon-{z}.png' for z in [16,20,24,32,48,64,128,256]]+['banapig-symbol.png','banapig-wordmark-dark.png','banapig-wordmark-white.png','banapig-app-icon.ico']
  for name in names:shutil.copyfile(OUT/name,runtime/name)
- record={'schema':1,'master':'scripts/banapig_brand_art.py','master_sha256':hashlib.sha256((ROOT/'scripts/banapig_brand_art.py').read_bytes()).hexdigest(),'files':{name:hashlib.sha256((runtime/name).read_bytes()).hexdigest() for name in names}}
+ record={'schema':1,'master':'scripts/banapig_brand_art.py','master_sha256':master_hashes(ROOT/'scripts/banapig_brand_art.py')[0],'files':{name:hashlib.sha256((runtime/name).read_bytes()).hexdigest() for name in names}}
  (runtime/'manifest.json').write_text(json.dumps(record,indent=2)+'\n',encoding='utf-8')
  print('Generated',len(assets),'brand exports and',len(names),'runtime assets')
 if __name__=='__main__':main()

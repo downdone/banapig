@@ -4,11 +4,16 @@ import hashlib,json,struct
 ROOT=Path(__file__).resolve().parent.parent
 SIZES=(16,20,24,32,48,64,128,256)
 NAMES={f'banapig-icon-{size}.png' for size in SIZES}|{'banapig-symbol.png','banapig-wordmark-dark.png','banapig-wordmark-white.png','banapig-app-icon.ico'}
+def master_hashes(path):
+ # Source line endings vary by checkout; retain legacy CRLF provenance without accepting code edits.
+ canonical=path.read_bytes().replace(b'\r\n',b'\n')
+ return tuple(hashlib.sha256(data).hexdigest() for data in (canonical,canonical.replace(b'\n',b'\r\n')))
+
 def verify(root=ROOT):
  directory=root/'resources/brand';record=json.loads((directory/'manifest.json').read_text(encoding='utf-8'))
  sha=lambda path:hashlib.sha256(path.read_bytes()).hexdigest()
  if record.get('schema')!=1 or record.get('master')!='scripts/banapig_brand_art.py':raise ValueError('Invalid brand source contract')
- if sha(root/record['master'])!=record['master_sha256']:raise ValueError('Brand master changed; regenerate exports')
+ if record['master_sha256'] not in master_hashes(root/record['master']):raise ValueError('Brand master changed; regenerate exports')
  if set(record['files'])!=NAMES:raise ValueError('Runtime brand asset set differs')
  for name,digest in record['files'].items():
   file=directory/name

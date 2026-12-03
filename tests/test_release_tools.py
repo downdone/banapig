@@ -415,6 +415,17 @@ class BrandInputClosureTests(unittest.TestCase):
             with self.assertRaises(ValueError):verify(root)
             file.write_bytes(original);master=root/'scripts/banapig_brand_art.py';master.write_bytes(master.read_bytes()+b'\n# edited')
             with self.assertRaises(ValueError):verify(root)
+    def test_brand_master_checkout_line_endings_preserve_identity(self):
+        from check_brand_assets import verify,master_hashes
+        with tempfile.TemporaryDirectory() as directory:
+            root=Path(directory);self.fixture(root);master=root/'scripts/banapig_brand_art.py'
+            original=master.read_bytes().replace(b'\r\n',b'\n')
+            for content in (original,original.replace(b'\n',b'\r\n'),original):
+                master.write_bytes(content);self.assertEqual(verify(root),12)
+            record=root/'resources/brand/manifest.json';data=json.loads(record.read_text());data['master_sha256']=master_hashes(master)[0];record.write_text(json.dumps(data))
+            master.write_bytes(original.replace(b'\n',b'\r\n'));self.assertEqual(verify(root),12)
+            master.write_bytes(original+b'\n# actual code change')
+            with self.assertRaises(ValueError):verify(root)
     def test_production_assets_are_not_documentation_only_paths(self):
         import fnmatch,re
         source=Path(__file__).resolve().parents[1]
