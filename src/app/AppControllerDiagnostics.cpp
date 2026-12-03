@@ -2,7 +2,7 @@
 // invariant: diagnostic snapshots are bounded and redacted before export
 // forbidden: exporting raw subscriptions, credentials or source YAML
 // lifecycle: Controller supplies immutable worker input and owns completion
-// tests: feedback_routing_tests, engine
+// tests: feedback_routing_tests, engine, workflow_depth_tests
 // spec: docs/architecture.md
 #include "profile/YamlFields.h"
 #include "domain/Validation.h"
@@ -94,32 +94,11 @@ void AppController::closeAllConnections() {
     });
 }
 void AppController::testNodes(const QStringList& names,const QString& group) {
-    if (!state_.ready || names.isEmpty() || !begin("正在测速")) return;
-    delayTestUrl_=groupTestUrl(group); delayQueue_ = names; delayQueue_.removeDuplicates(); delayQueue_ = delayQueue_.mid(0, 500);
-    delayTotal_ = delayQueue_.size(); delayCompleted_ = delayInFlight_ = 0; ++delayGeneration_; emit delayProgress(0, delayTotal_); runDelayBatch();
+    if (!state_.ready || state_.busy || state_.exiting || state_.readOnly || names.isEmpty() || testingNodes()) return;
+    nodeDelayActive_=true;
+    nodeDelayTests_.start(group,names,groupTestUrl(group));
 }
-void AppController::runDelayBatch() {
-    const auto generation = delayGeneration_;
-    constexpr int kConcurrentProbes = 12; // Two local HTTP pools; no per-node OS threads.
-    while (delayInFlight_ < kConcurrentProbes && !delayQueue_.isEmpty()) {
-        const auto name = delayQueue_.takeFirst(); ++delayInFlight_;
-        api_.delay(name, [this, name, generation](Result r) {
-            if (generation != delayGeneration_) return;
-            --delayInFlight_; ++delayCompleted_;
-            const int delay = r.data.value("delay").toInt(-1);
-            const auto error=r.ok && delay>0 ? QString() : r.error.isEmpty()?QString("测速失败"):r.error;
-            recordTrayDelay(name,r.ok && delay>0?delay:-1,error,delayTestUrl_);
-            emit nodeDelay(name, r.ok && delay > 0 ? delay : -1, error);
-            emit delayProgress(delayCompleted_, delayTotal_);
-            if (delayQueue_.isEmpty() && delayInFlight_ == 0) { finish({}); return; }
-            runDelayBatch();
-        }, 5000, delayTestUrl_);
-    }
-}
-void AppController::cancelTests() {
-    if (delayInFlight_ == 0 && delayQueue_.isEmpty()) return;
-    ++delayGeneration_; delayQueue_.clear(); delayInFlight_ = 0; api_.cancelAll(); updateDiagnosticStream(); finish({true,{},{{"cancelled",true}}});
-}
+void AppController::cancelTests() { nodeDelayTests_.cancel(); }
 void AppController::startHomeGroupTests(const QString& group) {
     if (!state_.ready || state_.busy || state_.exiting || state_.readOnly) return;
     const auto object=proxies_.value(group).toObject();

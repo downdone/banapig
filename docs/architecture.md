@@ -266,3 +266,5 @@ ConnectionSearchPopup 复用 PopupShell 的开合/焦点与几何，提供既有
 配置更新活动以AppController::profileUpdateId()只读读取已有sourceUpdateId，refreshSource赋值后publish，finish清空后按现有发布路径回读；ProfileRowModel::Updating为非持久角色，不以全局busy猜当前对象。隧道卡片运行ID只消费LinkState::Running投影，待连接选择仍独立。卡片renderer和UiIcons尺寸适配仍为UI层，见全路径D05。
 
 E轮原因窗由独立 AlarmDialog 负责只读呈现与正文滚动，固定操作区通过按钮合同交回 MainWindow；既不持有 Controller，也不发起后台恢复。
+
+F轮：运行页批量测速复用GroupDelayTests独立有界队列，不再使用Controller前台begin/finish。nodeTestsFinished与前台operationFinished分离；MemberSelect保留测速与已测缓存，改变运行上下文的前台事务、内核停止和退出取消旧队列。每个测速实例只取消自己持有的reply，取消不得影响成员PUT/回读；HTTP控制池与两测速池原本已隔离。

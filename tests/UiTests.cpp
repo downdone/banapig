@@ -4773,24 +4773,17 @@ private slots:
         QTRY_COMPARE(nodeTestButton->text(),QString("测速"));
         QVERIFY(nodeTestButton->isEnabled());
         const auto nowBeforeTest=controller.proxies().value("节点选择").toObject().value("now").toString();
-        controller.testNodes({"香港示例","日本示例","新加坡示例"}); QVERIFY(controller.state().busy); QVERIFY(controller.testingNodes());
+        QSignalSpy probesFinished(&controller,&AppController::nodeTestsFinished);
+        controller.testNodes({"香港示例","日本示例","新加坡示例"}); QVERIFY(!controller.state().busy); QVERIFY(controller.testingNodes());
         QVERIFY(nodeRowsView->isEnabled()); QVERIFY(banapig::test::requireChild<QLineEdit>(&window,"nodeSearch")->isEnabled()); QVERIFY(!window.findChild<QPushButton*>("chooseMember"));
         // 进行中状态：同一个入口变成「取消测速」，并给出可见进度说明。
         QTRY_COMPARE(nodeTestButton->text(),QString("取消测速"));
         QVERIFY(nodeTestButton->isEnabled());
-        QVERIFY2(nodeHint->isVisible(),"测速进行中必须有可见的状态说明");
-        QVERIFY2(nodeHint->text().contains("测速"),qPrintable(nodeHint->text()));
-        // P3-A：busy 时切换节点不得静默 return——点击后给出可见归因，且真的没有切换。
-        QString blockedMember;
-        for (int row=1;row<viewsRows->rowCount()&&blockedMember.isEmpty();++row) {
-            if (viewsRows->data(viewsRows->index(row,0),NodeRowModel::RowKind).toInt()!=1) continue;
-            const auto candidate=viewsRows->data(viewsRows->index(row,0),Qt::DisplayRole).toString();
-            if (candidate!=nowBeforeTest&&candidate!="HK") blockedMember=candidate;
-        }
-        QVERIFY(!blockedMember.isEmpty());
-        clickRow(memberRow(blockedMember));
-        QTRY_VERIFY2(nodeHint->isVisible(),"被拒的切换必须给出可见归因");
-        QVERIFY2(nodeHint->text().contains("任务进行中"),qPrintable(nodeHint->text()));
+        QVERIFY(!nodeHint->isVisible());
+        QVERIFY(nodeTestButton->toolTip().contains("测速"));
+        // Batch measurements leave foreground selection enabled.
+        QVERIFY(nodeRowsView->isEnabled());
+        QVERIFY(banapig::test::requireChild<QLineEdit>(&window,"nodeSearch")->isEnabled());
         QCOMPARE(controller.proxies().value("节点选择").toObject().value("now").toString(),nowBeforeTest);
         // 「更多」菜单里的「恢复自动」在手动组上不可用。
         QVERIFY(!banapig::test::requireChild<QAction>(&window,"automaticAction")->isEnabled());
@@ -4799,7 +4792,7 @@ private slots:
         nodeTestButton->click(); QTRY_VERIFY(!controller.state().busy); QVERIFY(!controller.testingNodes());
         QTRY_COMPARE(nodeTestButton->text(),QString("测速"));
         QTRY_VERIFY(!nodeHint->isVisible());
-        QVERIFY(controller.state().lastError.isEmpty()); QVERIFY(finished.last()[0].toBool()); QCOMPARE(finished.last()[1].toString(),QString("测速已取消"));
+        QVERIFY(controller.state().lastError.isEmpty()); QCOMPARE(probesFinished.size(),1); QVERIFY(probesFinished.last()[0].toBool());
         // P3-A 窄窗回归：节点工具条新增入口不得把首页挤出横向滚动（840×560 / 120% / light）。
         UiTheme::setPreferences("light",120); window.resize(840,560);
         window.setPage(0); QCoreApplication::processEvents(); QTest::qWait(30);
@@ -4827,7 +4820,7 @@ private slots:
         if (!output.isEmpty()) QVERIFY(window.grab().save(output+"/nodes-delay-hover.png"));
         QSignalSpy measured(&controller,&AppController::nodeDelay); const int beforeTest=finished.size();
         QTest::mouseClick(cards->viewport(),Qt::LeftButton,{},delayPoint); QVERIFY(controller.testingNodes());
-        QTRY_COMPARE_WITH_TIMEOUT(measured.size(),1,6000); QTRY_COMPARE(finished.size(),beforeTest+1); QCOMPARE(measured.first()[0].toString(),QString("香港示例"));
+        QTRY_COMPARE_WITH_TIMEOUT(measured.size(),1,6000); QTRY_COMPARE(probesFinished.size(),2); QCOMPARE(finished.size(),beforeTest); QCOMPARE(measured.first()[0].toString(),QString("香港示例"));
         QCOMPARE(controller.proxies().value("节点选择").toObject().value("now").toString(),nowBefore); QCOMPARE(controller.coreProcessId(),pidBefore);
         QCOMPARE(cards->currentIndex().data(Qt::UserRole).toString(),selectedBefore);
         members->setDelay("香港示例",2000,{}); const int beforeSortPress=finished.size(); QCoreApplication::processEvents(); QCOMPARE(finished.size(),beforeSortPress);

@@ -4594,3 +4594,13 @@ E04失败项修复后的首轮局部回归进一步发现密度用例的旧绝�
 交付：dist/Banapig-0.1.6-windows-x64-{portable.zip,managed.zip,update.zip,installer.exe}，同版源码归档及SHA256侧车。0.1.5冻结产物未变；未正式安装或发布远端。Computer Use完整实际明暗/120%/窄窗与编辑任务审视按用户决定遗留；真实WG连接、宿主接管/恢复、Win10/干净机、72小时、签名和性能资格未执行，release_qualified=false；源码发行仍为complete_distribution_sources=false。无关setup.inf/setup.rpt保持未跟踪。
 
 E轮冻结归档已完成：产品提交66337c26aaec5f30d788917b69dc265b85588161，固定Core提交4ec827bcef5df96560a00dfe71d6945527a07ee3。build/e04_verify_frozen.py实际逐对象核验应用1329/Core1055个文件、ZIP提交注释和SHA256侧车；786项构建/验证输入未变，七份交付摘要已写dist/Banapig-0.1.6-verification.json并生成侧车。应用源码ZIP a659cea0c8a8dcd6da440da851b8db25fac3154f5942ed5d0a957615e7d3888a；Core源码ZIP06c8332a24dbc9a8daf82c88214ac2640ff4fcf7fe760daebc633a6134d0124e。后续仅文档结算，不改变产品源码或覆盖归档。
+
+## F轮批量测速并发修复（2026-12-03）
+
+根因：testNodes通过begin/finish占全局busy，cancelTests调用api.cancelAll；测速虽异步，写入口仍被拒绝且取消会误伤控制请求。修复复用GroupDelayTests独立会话，移除旧runDelayBatch/队列/代次，节点选择仍串行写入并回读；nodeTestsFinished独立结束测速，不修改前台busy/回执/错误。生命周期变化和退出取消旧测速，已完成结果保留，URL缓存隔离；进度归工具按钮，删除列表底部常驻说明。
+
+设计先记录在全路径F节及API契约。首次构建build/f01-build.log因调用了不存在的测试目标名而未进入编译，修正后build/f01-build-final.log、build/f01-stable-build.log通过；收尾更新旧测速完成信号断言后，最终build/f01-verified-build.log通过。本次未宣称全目标重新构建：构建范围为GUI、workflow_depth、ui和proxy_chain测试及其依赖。
+
+build/f01-regression.log十组首轮全通过（82.80秒）：workflow_depth_tests42.07、ui_interactions17.22、home_control_tests2.17、proxy_chain_tests16.67秒，其余为架构边界/指标、token、CONTRACT、断言、接线。定向模拟证明12个2秒探测期间成员PUT/GET在探测完成前成功；随后取消测速时另一成员PUT仍持有busy并成功回读，取消不会伪造前台完成；迟到探测不再写结果，退出取消不写宿主代理。真实Core界面路径验证搜索/浏览、取消按钮、单节点热区、选中保持及窄窗；代理链实际探测与失败回退继续通过。另行文档链接/隐私、QSS、选择器、状态矩阵和功能映射检查通过。未重复未变的完整默认回归；未做Computer Use实际验收或真实宿主系统接管。
+
+本轮为源码及开发构建修复，未生成新安装/便携/更新包、未正式安装、未远端发布。dist的0.1.6及其66337c2冻结源码身份保持不变，新改动不包含在该冻结安装包中。系统代理与用户配置未改；既有CU、真实WG及其它系统资格遗留保持原状态。

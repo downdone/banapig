@@ -518,7 +518,7 @@ MainWindow::MainWindow(AppController* controller, QWidget* parent) : QMainWindow
         routeOperationFeedback(ok,text,id);statusCategoryHint_.clear();
     });
     // 测速进度只落在状态栏：节点区不再有底部按钮条（H3），单独一行进度会随列表变化跳位。
-    connect(controller_, &AppController::delayProgress, this, [this](int done, int total) { message_->setText(QString("测延迟 %1 / %2").arg(done).arg(total)); message_->setToolTip(message_->text()); updateActions(); });
+    connect(controller_, &AppController::delayProgress, this, [this](int done, int total) { if(auto* button=findChild<QToolButton*>("nodeTestButton"))button->setProperty("probeProgress",QString("测速 %1 / %2").arg(done).arg(total)); updateActions(); });
     connect(controller_->diagnostics(), &Diagnostics::lineAdded, this, [this](const QString& line) {
         // W3：每一行只进当前可见的日志页；隐藏的页面不维持第二份模型状态。
         if (isVisible()) {

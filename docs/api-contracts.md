@@ -78,10 +78,10 @@ G01 兼容性检查：`ConfigBuilder::build` 的明确能力拒绝返回 `Result
 单节点 delay 源码 timeout 用 signed 16-bit 解析，客户端固定 5000ms，避免超界。
 url 来自已保存的 test_url，默认 https://www.gstatic.com/generate_204；必须是有界 HTTP/HTTPS，无用户凭据或片段，作为 query 项编码，不拼接原始查询字符串。连通性仅限该次 HTTP 测试。
 单节点测速的内核任务使用后台 context，客户端取消不保证立刻停止其内核任务；由 5s 上限约束。
-组 delay 会清除非 Selector 自动组的固定选择。因此客户端批量测试用最多三并发的节点 delay，
+组 delay 会清除非 Selector 自动组的固定选择。因此客户端批量测试用最多十二并发的节点 delay，
 不调用有此副作用的组测速接口。最多 500 个条目，用户可取消。
-Controller 在队列准备后发布 0/total 的初始进度，testingNodes 仅描述当前测速队列/在途请求，不能代替 ready 或节点健康；UI 浏览保持可用，写命令仍由 busy 串行拒绝。
-明确 cancelTests 清空客户端队列/取消请求并结束当前任务；operationFinished(true,"测速已取消") 为正常用户操作，清除普通错误状态且保留已有结果，不记录成故障。仍不保证内核已开始的 5s 测试立即终止。
+Controller 在队列准备后发布 0/total 的初始进度，testingNodes 仅描述当前测速队列/在途请求，不能代替 ready 或节点健康；测速不持有busy；UI浏览、节点切换保持可用，写命令彼此仍由busy串行化。
+明确cancelTests只清空自身队列/取消请求，nodeTestsFinished(true)为正常用户取消，保留已有结果，不清空前台错误、不释放前台busy、不触发operationFinished。仍不保证内核已开始的 5s 测试立即终止。
 托盘按需测速同样使用单成员 `/proxies/{name}/delay`，最多三个客户端请求、5s 目标超时；不调用会解除自动组固定的 `/group/{name}/delay`。独立只读队列不占 busy，写命令优先取消它；只 abort 本队列借用的 QNetworkReply，不能调用全局 cancelAll。request/delay 返回请求句柄（未配置时 nullptr），所有权仍属 MihomoClient/Qt，调用者不 delete；completion 的格式/取消/上限不变。结果缓存按操作代次和单调时钟 60 秒，旧回调不写缓存、不通知菜单，自动失败仅就近显示，不作为应用操作失败。
 
 Selector、URLTest、Fallback 支持手动选择；后二者手动选择属于固定当前成员，UI 提示。
@@ -170,3 +170,5 @@ H03 半关闭回收（2026-10-19，实施前契约）：ConfigBuilder开放顶�
 偏好写入门控与普通写门控均只发送一次拒绝回执；计划备份显式传background，不抢占在途事务也不发前台忙提示。
 
 B07代理排除回执：updateProxyBypass使用新增的运行时OperationId::ProxyBypassSettings，不再与一般SettingsApply共用归属。ProxyBypassDialog提交前arm，只有该命令的结果能结束等待；无关内核/设置拒绝不能清掉输入或重建内嵌编辑器。此ID只用于当前进程信号，不写入持久化状态或服务协议。界面嵌入不改变ProxyCoordinator完整快照归属/恢复日志/保存失败回滚契约。
+
+运行页批量测速复用GroupDelayTests的有界独立请求合同：nodeTestsFinished(bool cancelled)仅表示测速会话结束，不是operationFinished前台命令回执。节点选择仍由原串行事务提交并回读；取消测速不得取消成员写入/回读。其它前台事务和内核/退出边界使旧测速代次失效。

@@ -239,7 +239,7 @@ public:
     bool rulesLoaded() const { return rulesLoaded_; }
     void refresh();
     void testNodes(const QStringList& names,const QString& group={});
-    bool testingNodes() const { return state_.busy && (delayInFlight_ > 0 || !delayQueue_.isEmpty()); }
+    bool testingNodes() const { return nodeDelayTests_.running(); }
     void cancelTests();
     void startHomeGroupTests(const QString& group);
     void cancelHomeGroupTests();
@@ -287,6 +287,7 @@ signals:
     void operationStarted(const QString& message, OperationId id = OperationId::Unspecified);
     void nodeDelay(const QString& name, int delay, const QString& error);
     void delayProgress(int done, int total);
+    void nodeTestsFinished(bool cancelled);
     // 账本或速率发生变化（每个采样 tick 至多一次）；总览只读消费，不驱动采样。
     void trafficChanged();
     void homeGroupTestsChanged();
@@ -351,7 +352,6 @@ private:
     void restoreSelectionList(Profile profile, QJsonObject proxies, QStringList groups, std::function<void(Result, Profile)> done);
     void closeAffectedConnections(const QStringList& ids,int skipped,Completion done);
     void handleCrash(const QString& error);
-    void runDelayBatch();
     void runTrayDelayBatch();
     void recordTrayDelay(const QString& name, int delay, const QString& error,const QString& url={});
     void refreshConnections();
@@ -400,10 +400,8 @@ private:
     QString readOnlyError_;
     bool proxyRestoreAllowed_ = true;
     QString crashError_;
-    int restartAttempts_ = 0, delayInFlight_ = 0, delayCompleted_ = 0, delayTotal_ = 0;
-    quint64 delayGeneration_ = 0;
-    QStringList delayQueue_;
-    QString delayTestUrl_;
+    int restartAttempts_ = 0;
+    bool nodeDelayActive_=false;
     struct TrayDelay { int delay; QString error; qint64 measured; QDateTime time; };
     QString trayTestUrl_,lastNodeTestUrl_;
     QHash<QString, TrayDelay> trayDelays_;
@@ -459,6 +457,7 @@ private:
     WebsiteTests websiteTests_;
     std::optional<WebsiteTestRequest> websiteRequest_;
     GroupDelayTests groupDelayTests_{&api_,this};
+    GroupDelayTests nodeDelayTests_{&api_,this};
     // 账本只在控制器线程采样；flush 在 worker 上执行，TrafficAccounting 内部互斥。
     std::shared_ptr<TrafficAccounting> traffic_;
     QString trafficLedgerError_;

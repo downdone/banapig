@@ -475,8 +475,7 @@ void MainWindow::updateCurrentMember() {
             : (type == "URLTest" || type == "Fallback") ? QString("自动策略组由内核选路，不能手动切换组内成员。") : QString();
         nodeGroupHint_->setText(hint); nodeGroupHint_->hide();
     }
-    if (controller_->testingNodes()) setNodeActionHint(this,QStringLiteral("正在测速：可按「取消测速」停止，已写入的结果保留"),false);
-    else if (auto* hint=findChild<QLabel*>("nodeActionHint"); hint&&hint->property("blocked").toBool()) {
+    if (auto* hint=findChild<QLabel*>("nodeActionHint"); hint&&hint->property("blocked").toBool()) {
         const auto blocked=nodeSwitchBlock(controller_->state()); setNodeActionHint(this,blocked,!blocked.isEmpty());
     }
 }

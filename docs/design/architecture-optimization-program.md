@@ -698,3 +698,5 @@ E轮结构化接管回执：source_lines=37795（较前项+15），472文件及C
 E轮统一确认条件结算：source_lines=37799（+4），cross_module_edges=400（+1）：ProxyTakeoverDecision直接依赖domain值对象以统一主开关/仅系统代理开关的确认条件，避免TUN启动误问系统代理；未新增越层依赖，layer_violations仍0。其它预算不变，既有UI全局策略和控件消费同一角色。
 
 E轮收口：独立可寻址的原因窗由 AlarmDialog 两文件拥有，只消费只读呈现合同；MainWindow 保留导航和 Controller 命令。源文件474、行数37826、跨模块边400；本次新增UI容器而未新增跨层依赖，层违规0。
+
+F轮测速复用既有GroupDelayTests，删除runDelayBatch及旧队列/代次字段，增独立完成信号；源行37826→37808、Controller头521→520、私有原型67→66、代次字段9→8、信号22→23。文件数474/跨模块边400未增，前台变更仍串行；并发只放开只读探测。

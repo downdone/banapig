@@ -2,7 +2,7 @@
 // invariant: exit waits for owned sessions and proxy recovery before releasing the application
 // forbidden: dropping recovery intent or restoring an externally changed proxy
 // lifecycle: shutdown invalidates pending generations and retains failed journals
-// tests: engine, session_gate_tests
+// tests: engine, session_gate_tests, workflow_depth_tests
 // spec: docs/architecture.md
 #include "core/CoreVersionProbe.h"
 #include "profile/YamlFields.h"
@@ -107,11 +107,11 @@ void AppController::updateWebsiteTargets(const QJsonArray& targets) {
 void AppController::requestExit() {
     if (state_.exiting) return;
     cancelWebsiteTests();
+    cancelTests();
     groupDelayTests_.cancel();
     if (state_.busy) {
         cancelProfileBatch();
         exitPending_ = true; officialCore_.cancel(); downloader_->cancel(); core_.cancelValidation(); coreVersionProbe_->cancel(); cancelRemoteBackup();
-        if (delayInFlight_ > 0) cancelTests();
         return;
     }
     if (sessionGate().leaseHeld) {

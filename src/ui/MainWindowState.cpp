@@ -233,7 +233,7 @@ if (nodeList_)     nodeList_->setEnabled(!state.exiting); nodeCards_->setEnabled
     // 行列表里选中的是子策略组时才能进入；顶层成员没有下一层。
     if (enterGroup_) { const bool groupSelected=!selectedName.isEmpty() && controller_->proxies().value(selectedName).toObject().value("all").isArray(); enterGroup_->setVisible(groupSelected); enterGroup_->setEnabled(state.ready && viewingActive && groupSelected && !state.exiting); }
     // 提交条已取消（ADR 0048）：手动组单击/Enter 即生效，自动组行内不提供切换。
-    const bool canTest=idle && state.ready && viewingActive && model_.rowCount()>0;
+    const bool canTest=idle && !controller_->testingNodes() && state.ready && viewingActive && model_.rowCount()>0;
     if (testSelectedAction_) testSelectedAction_->setEnabled(canTest && hasNode);
     static_cast<NodeCardView*>(nodeCards_)->setTestEnabled(canTest);
     static_cast<NodeRowView*>(nodeList_)->setTestEnabled(canTest);
@@ -247,7 +247,7 @@ if (nodeList_)     nodeList_->setEnabled(!state.exiting); nodeCards_->setEnabled
         testButton->setIcon(UiIcons::icon(testing?UiIcons::Glyph::Close:UiIcons::Glyph::Gauge,
             testing?UiTheme::Error:UiTheme::Secondary));
         testButton->setEnabled(testing||(canTest&&hasNode));
-        testButton->setToolTip(testing?QString("取消进行中的测速；已写入的延迟结果保留")
+        testButton->setToolTip(testing?testButton->property("probeProgress").toString()+QString(" · 点击取消")
             : !state.ready?QString("内核未就绪，暂不能测速")
             : !viewingActive?QString("先切到正在运行的订阅再测速")
             : !hasNode?QString("先选择一个节点")

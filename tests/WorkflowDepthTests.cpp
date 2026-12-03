@@ -167,28 +167,53 @@ private slots:
     }
     void perGroupDelayUrlsDoNotShareCachedResults() {
         QTemporaryDir root; auto platform=std::make_shared<DepthPlatform>(); ProfileStore store(root.path(),platform); QVERIFY(store.load().result.ok); Settings settings; settings.startCore=false; Profile p; p.id=newId(); p.name="URLs"; p.sourceType="file"; const auto prepared=store.prepare(p,"proxies: [{name: A, type: direct}]\nrules: [\"MATCH,DIRECT\"]\n",settings,19090,QString(64,'a')); QVERIFY(prepared.result.ok); p=prepared.profile; settings.activeProfile=p.id; p.nodePreferences={{"groups",QJsonObject{{"G",QJsonObject{{"test_url","https://example.test/one"}}},{"H",QJsonObject{{"test_url","https://example.test/two"}}}}}}; QVERIFY(store.save(settings,{p}).ok);
-        AppController c(root.path(),true,nullptr,platform); QSignalSpy init(&c,&AppController::initialized),finished(&c,&AppController::operationFinished); c.initialize(); QTRY_COMPARE(init.size(),1); const_cast<AppState&>(c.state()).ready=true; MockHttp server; QVERIFY(listenIsolated(server)); QStringList targets;
-        server.handler=[&](const QByteArray& request) { const auto path=request.split(' ').value(1); const QUrlQuery query(QUrl::fromEncoded(path)); targets.append(query.queryItemValue("url")); return HttpResponse{200,QJsonDocument(QJsonObject{{"delay",targets.size()==1?51:92}}).toJson()}; }; c.findChild<MihomoClient*>()->configure(server.serverPort(),"secret"); c.testNodes({"A"},"G"); QTRY_COMPARE(finished.size(),1); QVERIFY(c.trayNodeDelay("A","G").value("known").toBool()); QVERIFY(!c.trayNodeDelay("A","H").value("known").toBool()); QCOMPARE(c.trayNodeDelay("A","G").value("delay").toInt(),51); QVERIFY(!c.trayNodeDelay("A","G").value("measured_at").toString().isEmpty()); c.testNodes({"A"},"H"); QTRY_COMPARE(finished.size(),2); QCOMPARE(targets,QStringList({"https://example.test/one","https://example.test/two"})); QCOMPARE(c.trayNodeDelay("A","H").value("delay").toInt(),92); QVERIFY(!c.trayNodeDelay("A","G").value("known").toBool()); QCOMPARE(platform->writes,0);
+        AppController c(root.path(),true,nullptr,platform); QSignalSpy init(&c,&AppController::initialized),finished(&c,&AppController::nodeTestsFinished); c.initialize(); QTRY_COMPARE(init.size(),1); const_cast<AppState&>(c.state()).ready=true; MockHttp server; QVERIFY(listenIsolated(server)); QStringList targets;
+        server.handler=[&](const QByteArray& request) { const auto path=request.split(' ').value(1); const QUrlQuery query(QUrl::fromEncoded(path)); targets.append(query.queryItemValue("url")); return HttpResponse{200,QJsonDocument(QJsonObject{{"delay",targets.size()==1?51:92}}).toJson()}; }; c.findChild<MihomoClient*>()->configure(server.serverPort(),"secret"); c.testNodes({"A"},"G"); QTRY_COMPARE(finished.size(),1); QVERIFY(c.trayNodeDelay("A","G").value("known").toBool()); QVERIFY(!c.trayNodeDelay("A","H").value("known").toBool()); QCOMPARE(c.trayNodeDelay("A","G").value("delay").toInt(),51); QVERIFY(!c.trayNodeDelay("A","G").value("measured_at").toString().isEmpty()); c.testNodes({"A"},"H"); QTRY_COMPARE(finished.size(),2); QCOMPARE(targets,QStringList({"https://example.test/one","https://example.test/two"})); QCOMPARE(c.trayNodeDelay("A","H").value("delay").toInt(),92); QVERIFY(c.trayNodeDelay("A","G").value("known").toBool()); QCOMPARE(c.trayNodeDelay("A","G").value("delay").toInt(),51); QCOMPARE(platform->writes,0);
     }
     void groupDelayUsesBoundedParallelRequestsAndCancels() {
         QTemporaryDir root; auto platform=std::make_shared<DepthPlatform>(); AppController c(root.path(),true,nullptr,platform);
-        QSignalSpy initialized(&c,&AppController::initialized), finished(&c,&AppController::operationFinished);
+        QSignalSpy initialized(&c,&AppController::initialized), finished(&c,&AppController::nodeTestsFinished);
         QSignalSpy delays(&c,&AppController::nodeDelay), progress(&c,&AppController::delayProgress);
         c.initialize(); QTRY_COMPARE(initialized.size(),1); const_cast<AppState&>(c.state()).ready=true;
         MockHttp server; QVERIFY(listenIsolated(server));
         server.handler=[](const QByteArray&) { return HttpResponse{200,"{\"delay\":72}",1200}; };
         c.findChild<MihomoClient*>()->configure(server.serverPort(),"secret");
         QStringList names; for (int i=0;i<24;++i) names.append(QString("node-%1").arg(i));
-        c.testNodes(names); QTRY_VERIFY_WITH_TIMEOUT(server.requests.size()>=12,5000);
+        c.testNodes(names); QVERIFY(!c.state().busy); QTRY_VERIFY_WITH_TIMEOUT(server.requests.size()>=12,5000);
         QCOMPARE(server.requests.size(),12); QCOMPARE(progress.first()[0].toInt(),0); QCOMPARE(progress.first()[1].toInt(),24);
         QTRY_COMPARE_WITH_TIMEOUT(delays.size(),24,6000); QTRY_COMPARE(finished.size(),1);
         QCOMPARE(server.requests.size(),24); QCOMPARE(progress.last()[0].toInt(),24);
         for (const auto& result:delays) QCOMPARE(result[1].toInt(),72);
         server.requests.clear(); server.handler=[](const QByteArray&) { return HttpResponse{200,"{\"delay\":72}",2000}; };
-        c.testNodes(names); QTRY_VERIFY_WITH_TIMEOUT(server.requests.size()>=12,5000);
+        c.testNodes(names); QVERIFY(!c.state().busy); QTRY_VERIFY_WITH_TIMEOUT(server.requests.size()>=12,5000);
         const int before=delays.size(); c.cancelTests(); QTRY_COMPARE(finished.size(),2);
         QTest::qWait(100); QCOMPARE(delays.size(),before); QCOMPARE(server.requests.size(),12);
         QVERIFY(!c.testingNodes()); QCOMPARE(platform->writes,0);
+        // Twelve slow probes must neither starve nor cancel a foreground member PUT/GET.
+        auto& proxies=const_cast<QJsonObject&>(c.proxies());
+        proxies["G"]=QJsonObject{{"type","Selector"},{"all",QJsonArray{"A","B"}},{"now","A"}};
+        QSignalSpy commands(&c,&AppController::operationFinished);QString selected="A";bool putSeen=false;
+        server.requests.clear();server.handler=[&](const QByteArray& request){
+            const auto path=request.split(' ').value(1);
+            if(path.contains("/delay?"))return HttpResponse{200,"{\"delay\":91}",2000};
+            if(request.startsWith("PUT ")){putSeen=true;selected=request.contains("\"A\"")?"A":"B";return HttpResponse{200,"{}",300};}
+            return HttpResponse{200,QJsonDocument(QJsonObject{{"type","Selector"},{"all",QJsonArray{"A","B"}},{"now",selected}}).toJson(),300};
+        };
+        c.testNodes(names);QTRY_COMPARE(server.requests.size(),12);c.selectMember("G","B");
+        QTRY_VERIFY(putSeen);QVERIFY(c.state().busy);QVERIFY(c.testingNodes());
+        QTRY_COMPARE(commands.size(),1);QVERIFY(commands.last()[0].toBool());
+        QCOMPARE(c.proxies().value("G").toObject().value("now").toString(),QString("B"));
+        QVERIFY(c.testingNodes()); // Selection completes before the two-second probes.
+        putSeen=false;c.selectMember("G","A");QTRY_VERIFY(putSeen);
+        c.cancelTests();QCOMPARE(finished.size(),3);QVERIFY(finished.last()[0].toBool());
+        QVERIFY(c.state().busy);QCOMPARE(commands.size(),1);
+        QTRY_COMPARE(commands.size(),2);QVERIFY(commands.last()[0].toBool());
+        QCOMPARE(c.proxies().value("G").toObject().value("now").toString(),QString("A"));
+        const auto accepted=delays.size();QTest::qWait(2100);QCOMPARE(delays.size(),accepted);
+        QCOMPARE(commands.size(),2);QVERIFY(!c.state().busy);QCOMPARE(platform->writes,0);
+        c.testNodes(names);QVERIFY(c.testingNodes());QSignalSpy exited(&c,&AppController::exitReady);
+        c.requestExit();QTRY_COMPARE(exited.size(),1);QVERIFY(!c.testingNodes());
+        QCOMPARE(finished.size(),4);QVERIFY(finished.last()[0].toBool());QCOMPARE(platform->writes,0);
     }
     void nodeFiltersAndPreferenceValidation() {
         ProxyTableModel model; const QJsonObject proxies{{"HK 香港 A",QJsonObject{{"type","Shadowsocks"}}},{"JP 日本 B",QJsonObject{{"type","Vless"}}},{"Unknown",QJsonObject{{"type","Trojan"}}},{"G",QJsonObject{{"all",QJsonArray{"HK 香港 A","JP 日本 B","Unknown"}}}}}; model.setGroup(proxies,"G"); model.setDelay("HK 香港 A",80,{}); model.setDelay("JP 日本 B",-1,"timeout"); NodeFilter filter; filter.setSourceModel(&model); filter.setFilterKeyColumn(0); filter.setFilterCaseSensitivity(Qt::CaseInsensitive);

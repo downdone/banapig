@@ -2,7 +2,7 @@
 // invariant: Controller serializes mutation and publishes observed application snapshots
 // forbidden: concurrent mutation or treating requested state as readiness
 // lifecycle: QObject owns services; operation completion releases only its own transaction
-// tests: engine, session_gate_tests
+// tests: engine, session_gate_tests, workflow_depth_tests
 // spec: docs/architecture.md
 #include "StartupHealth.h"
 #include "core/CoreVersionProbe.h"
@@ -100,6 +100,11 @@ AppController::AppController(QString root, bool smoke, QObject* parent, std::sha
     connect(&homeProbe_,&HomeNodeProbe::measured,this,[this](const QString& node,int delay,const QString& error) { recordTrayDelay(node,delay,error); emit nodeDelay(node,delay,error); });
     connect(&groupDelayTests_,&GroupDelayTests::result,this,[this](const QString& node,int delay,const QString& error,const QString& url) { recordTrayDelay(node,delay,error,url); emit nodeDelay(node,delay,error); });
     connect(&groupDelayTests_,&GroupDelayTests::changed,this,&AppController::homeGroupTestsChanged);
+    connect(&nodeDelayTests_,&GroupDelayTests::result,this,[this](const QString& node,int delay,const QString& error,const QString& url) { recordTrayDelay(node,delay,error,url); emit nodeDelay(node,delay,error); });
+    connect(&nodeDelayTests_,&GroupDelayTests::changed,this,[this] {
+        emit delayProgress(nodeDelayTests_.completed(),nodeDelayTests_.total());
+        if(nodeDelayActive_&&!nodeDelayTests_.running()){nodeDelayActive_=false;emit nodeTestsFinished(nodeDelayTests_.cancelled());}
+    });
     connect(hotkeys_.get(),&GlobalHotkeys::activated,this,&AppController::dispatchHotkey);
     connect(&maintenance_, &ProfileMaintenance::workAvailable, this, &AppController::runMaintenance);
     providerTimer_.setInterval(60000); providerTimer_.setTimerType(Qt::VeryCoarseTimer); connect(&providerTimer_,&QTimer::timeout,this,&AppController::runProviderMaintenance);
@@ -116,7 +121,7 @@ AppController::AppController(QString root, bool smoke, QObject* parent, std::sha
             // 重启后的首次采样走计数器回退分支，按新会话当前累计记入。
             if (traffic_) { traffic_->markProxyStopped(); emit trafficChanged(); }
         }
-        if (s != CoreState::Running) { outboundDiagnostics_.cancel(); websiteTests_.clear(); groupDelayTests_.cancel(); cancelTrayTests(); trayDelays_.clear(); cancelConnectionRead(); connectionSession_.reset(); connections_ = {}; connectionError_.clear(); activeRules_ = {}; emit rulesChanged(); emit connectionsChanged(); }
+        if (s != CoreState::Running) { outboundDiagnostics_.cancel(); websiteTests_.clear(); cancelTests(); groupDelayTests_.cancel(); cancelTrayTests(); trayDelays_.clear(); cancelConnectionRead(); connectionSession_.reset(); connections_ = {}; connectionError_.clear(); activeRules_ = {}; emit rulesChanged(); emit connectionsChanged(); }
         if (s == CoreState::Running && !smoke_) health_.start(15000); else health_.stop(); publish();
     });
     connect(&core_, &CoreManager::output, this, [this](const QString& output) { for (const auto& line : output.split('\n', Qt::SkipEmptyParts)) diagnostics_.append("core", line); });
@@ -259,7 +264,7 @@ bool AppController::begin(const QString& operation, bool background, bool allowR
         refuseOperation(readOnly_ ? "状态文件不可用，已进入只读保护；请检查数据目录" : "当前操作尚未结束", readOnly_ ? "READ_ONLY" : "BUSY"); return false;
     }
     cancelTrayTests();
-    if (operationId_ != OperationId::MemberSelect) groupDelayTests_.cancel();
+    if (operationId_ != OperationId::MemberSelect) { cancelTests(); groupDelayTests_.cancel(); }
     cancelDnsQuery();
     websiteTests_.clear();
     changeBackupDone_=false;
@@ -270,7 +275,7 @@ bool AppController::begin(const QString& operation, bool background, bool allowR
     state_.busy = true; ++state_.generation;
     // A member switch changes selection, not the tested node definitions.
     // Keep completed delay evidence from the independent home group test.
-    if (operationId_ == OperationId::MemberSelect && groupDelayTests_.running()) trayCacheGeneration_=state_.generation;
+    if (operationId_ == OperationId::MemberSelect && (groupDelayTests_.running()||testingNodes())) trayCacheGeneration_=state_.generation;
     state_.lastError.clear(); publish(); if (!background) emit operationStarted(operation, transactionOperation_); return true;
 }
 void AppController::finish(Result r) {

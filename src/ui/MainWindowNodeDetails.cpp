@@ -55,8 +55,8 @@ void MainWindow::showNodeDetails(const QString& name) {
         next["favorites"]=values; controller_->updateNodePreferences(profile,next,expected);
     });
     auto* retest=PrototypeUi::row(rows,"nodeDetailsRetest","重新测试",UiIcons::Glyph::Gauge);
-    const auto enabled=[this,retest,favorite,contextCurrent] { const auto& state=controller_->state(); const bool valid=state.ready&&contextCurrent()&&!state.busy&&!state.exiting; retest->setEnabled(valid); favorite->setEnabled(valid&&!state.readOnly); };
-    connect(controller_,&AppController::stateChanged,retest,enabled); enabled();
+    const auto enabled=[this,retest,favorite,contextCurrent] { const auto& state=controller_->state(); const bool valid=state.ready&&contextCurrent()&&!state.busy&&!state.exiting; retest->setEnabled(valid&&!controller_->testingNodes()); favorite->setEnabled(valid&&!state.readOnly); };
+    connect(controller_,&AppController::stateChanged,retest,enabled); connect(controller_,&AppController::delayProgress,retest,enabled); enabled();
     connect(retest,&QPushButton::clicked,this,[this,name,group,contextCurrent] { if (contextCurrent()) controller_->testNodes({name},group); });
     auto* websites=PrototypeUi::row(rows,"nodeDetailsWebsites","测试网站",UiIcons::Glyph::Globe);
     const auto updateWebsites=[this,websites,contextCurrent,name] {
