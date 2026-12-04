@@ -366,3 +366,15 @@ pt21-native.txt的4个原生方法（含新增稀疏通知、列/未知值、规
 pt21-feedback-repair-build.log仅重建banapig_ui_tests通过。三项复验ui_components/status_bar_tests/feedback_routing_tests通过51.07秒；因测试程序字节变化，按实际CTest命令枚举其31个消费者，另外28个全部通过74.20秒（pt21-ui-consumers-tests.log），不把同一程序的旧结果直接复用。原生startupUpdateWarningsStayIndependent通过，含初始化/清理3 PASS、1.38秒；两图逐张审视，实际告警窗口默认显示完整原因与恢复动作、无隐藏详情，维护状态仍中性。第二图为更新内容renderer，不当作完整窗口验收。
 
 此次为测试合同修复，产品/依赖/工具链保持不变。最终默认覆盖由原集成中102个未变输入通过和1个资格守卫跳过，加重建后的31个UI消费者通过结果构成；不是第二次完整134项全绿运行，原失败继续保留。按实际命令和程序闭包复验，再绑定最终输入生成聚合证据，后续R可复用；不降低测试发现或哈希规则。首次完整运行没有获得通过收据，原UI测试EXE在修复链接前已另存作追溯，Git文本哈希不是预录的工作区字节身份。
+
+### PT21 包内与安装验收
+
+pt21-release-candidate-resumed.log复用与当前字节匹配的聚合收据，未重复整套默认集成；39文件/清单/ZIP/EXE一致性与隔离包内TLS schannel、托盘、12目的地/19单元覆盖通过。ZIP46,369,732 bytes，SHA256 `1c97aea706148319a6428e14cb5cf6ce9d4279dbbb21ccf63013523aae7c4e42`；主程序`49d1136af86973d9e9ee35d8621f6be084218f3fead4936e5be14a94e4359bcc`。新包连接空态、完整设置与搜索3图逐张审视，无模型改动导致的列错位；其它未变界面复用既有有效范围，不宣称全部样式无缺陷。ready_ms=1204只是一次空数据包内采样，不是冷启动或p95。
+
+安装首轮在最终remove.exe返回失败（脚本103行），保留根启动器/证明、完整99.0.0负载和未知文件；停止在正式安装器及源码生成前。原现场另存build/pt21-uninstall-first-failure，原探针stdout/stderr和pt21-release-candidate-resumed.log保留。只读检查发现剩余版本完整且无本安装GUI/服务占用；多版本临时夹具及两份真实负载副本清理成功，不能据此宣称找到了根因。诊断用例/探针仅留build，未改变产品或删除保护。
+
+随后用同一原始卸载程序继续其保留现场，重试完成，并通过默认数据保留、未知文件/外部关联保留、主动清理、恢复journal阻止删除等后半程，见pt21-installer-recovery.log。另用全新隔离目录重新运行未修改的scripts/test-managed-install.ps1，全部步骤通过，结果在build/installer-smoke/b5f590b059314a94b4f72929c02bf1e8/result.json及pt21-installer-clean-retest.log。首轮失败原因仍未定位，不标为已修复，也不把清洁复验覆盖它；这是预发布已知限制，正式安装/干净机资格保留。
+
+临时诊断曾重编managed_install_tests，恢复测试源码后对同一程序的version_gc_tests/managed_install_tests两组重新验证，55.17秒通过（pt21-managed-retest.log）。最终默认覆盖为原始100个未变输入通过+1资格守卫跳过，加33个重建测试消费者通过；首轮完整记录仍为132通过/1失败/1跳过，未再次运行全套134。最终聚合覆盖、实际命令/日志SHA和新旧UI测试程序SHA由build/pt21-r-coverage.json绑定，不声称首次全绿。
+
+性能多维结算：响应/同步工作确认连接表两类根因并有同场景前后数据；内存/CPU仅有原生短时资源观察，没有新增缓存成本，不能得出长期预算；日志批处理/限额、节点映射和缓存为代码/资源门禁审视，不冒充日志压力或真实Core进程树测量。原夹具navigation_us重复同一路由，可能是no-op，明确排除切页速度结论；first_paint_ms起点在窗口构造之后，也不是冷启动。网络吞吐、真实Core/TUN/WG、多实例融合预算、干净机及72小时仍待正式资格。未为无测量收益的timer/缓存/线程改写增加风险。
