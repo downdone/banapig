@@ -1,5 +1,6 @@
 #include "GuiHost.h"
 #include "ViewIds.h"
+#include "UiIcons.h"
 #include "app/AppController.h"
 #include <QTimer>
 #include <QScopedValueRollback>
@@ -72,7 +73,7 @@ void GuiHost::show(Route route) {
             nodeBookmark_=window_->nodeBookmark(); workspaceBookmark_=window_->workspaceBookmark(); retiring_=true;
         });
         connect(window_, &QObject::destroyed, this, [this] {
-            retiring_ = false; QPixmapCache::clear();
+            retiring_ = false; UiIcons::invalidate(); QPixmapCache::clear();
             if (reopen_) { reopen_ = false; const auto token = scheduleGeneration_; QTimer::singleShot(0, this, [this, token] { if (token == scheduleGeneration_) show(route_); }); }
         });
     } else window_->navigate(route_);
@@ -85,6 +86,6 @@ void GuiHost::dispose() {
     reopen_ = false;
     ++scheduleGeneration_;
     if (window_) { disconnect(window_, nullptr, this, nullptr); delete window_; }
-    retiring_ = false; QPixmapCache::clear();
+    retiring_ = false; UiIcons::invalidate(); QPixmapCache::clear();
 }
 }
