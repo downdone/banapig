@@ -134,8 +134,7 @@ jobs:
           ./scripts/package-managed.ps1 -Preset windows-ci -PayloadDirectory $package
           ./scripts/build-installer.ps1 -ManagedDirectory "dist/Banapig-$version-windows-x64-managed" -Version $version -TestProduct -OutputName installer-ci-test.exe
           ./scripts/test-managed-install.ps1 -Installer dist/installer-ci-test.exe
-          ./scripts/build-legacy-installer.ps1 -ManagedDirectory "dist/Banapig-$version-windows-x64-managed" -Version $version -TestProduct -OutputName installer-ci-legacy-test.exe
-          ./scripts/test-installer-migration.ps1 -LegacyInstaller dist/installer-ci-legacy-test.exe -Installer dist/installer-ci-test.exe
+          # IN26: NSIS is current; test-managed-install verifies rejection of Inno-owned roots.
           ./scripts/package-source.ps1 -CoreRepository build/_deps/mihomo-source -OutputName "Banapig-$version-source"
           New-Item -ItemType Directory -Force build/release-assets | Out-Null
           Copy-Item dist/Banapig-*.zip,dist/Banapig-*-installer.exe,dist/Banapig-*.sha256,dist/Banapig-*-source.json build/release-assets
