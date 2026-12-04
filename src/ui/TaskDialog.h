@@ -38,6 +38,8 @@ protected:
         const auto initial=taskWindowSize(windowKind_,screen()->availableGeometry().size(),fontMetrics().lineSpacing());
         const auto size=taskWindowSize(windowKind_,screen()->availableGeometry().size(),fontMetrics().lineSpacing(),taskContentHeight(this,initial.preferred.width()));
         setMinimumSize(size.minimum);resize(size.preferred);
+        const auto preferred=parentWidget()?parentWidget()->mapToGlobal(parentWidget()->rect().center())-rect().center():frameGeometry().topLeft();
+        move(taskWindowPosition(frameGeometry().size(),screen()->availableGeometry(),preferred));
     }
 private:
     TaskWindowKind windowKind_=TaskWindowKind::Form;

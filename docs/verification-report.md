@@ -447,3 +447,21 @@ MU22内存长测补充：30轮×3进程原始long-1..3.json仍出现释放点波
 MU22真实流水线47252406919结束为failure：默认134项中ui_interactions首轮SEGFAULT，重试通过；StrictFlaky正确拒绝假绿。appearance_tests本轮通过。首失败截断XML已保存在build/mu22-new-ci-evidence/test-temp/failures-20261204-030130，重试XML与LastTest.log不得覆盖首失败结论。缺少原生栈，尚不能归因Qt或产品；本机隔离调试追溯中。发布job正确跳过，未上传新附件。先前watch命令TLS握手超时仅是监控查询失败，不是本次运行失败原因。
 
 MU22云端首失败已本机确证并修复：gdb原生栈mu22-ui-gdb3.log为MainWindow::event在基类DeferredDelete销毁后继续testAttribute，属于真实释放后访问，非仅测试断言/Qt偶发；首轮gdb命令行多词解析失败只有停点无栈，另用命令文件获取完整栈，不将空栈称定位成功。非帧事件现在直接返回基类，Show/WinIdChange后处理以QPointer防重入销毁；缩放准备保留。mu22-deferred-delete-tests.log最终perf_gui/ui_interactions/ui_components三项首次全部通过74.16秒（1.56/18.66/53.92），未重试。新默认测试覆盖实际GuiHost关闭/延迟删除，30轮登记表生命周期用例也在其中。最终普通源规模39161，其余架构数字/JSON/接口债务均不变，资源0 drift/0 hint、样式0 hits、边界/CONTRACT/文档/隐私通过。该事件修复不改变布局，不另生成同样截图冒充新视觉验收。
+
+MU22远端闭环：e39654f对应Windows运行47257339738的build最终success，默认回归使用StrictFlaky；文档运行47257339679 success。publish因普通push正确skip，没有新Release资产上传，也未覆盖0.1.8。原47252406919释放后访问崩溃保留为首次失败；修复后本机及远端均通过，不将这次结果追记为首轮全绿。
+
+## DM24 共享组件与Daymark规则适配（2026-12-04，验证中）
+
+根因追溯：固定ControlHeight不能代表放大后的字体实际需求；通用QSS垂直收进传播到已有固定导航/卡片槽和嵌套输入，发生重复计入；数值框同时由原生style和QSS分配步进空间，导致单位被裁；表单仅按Qt极小minimumWidth判断是否可维持双列，未定义可读预算；菜单测量和绘制各自计算尾列，快捷键/箭头缺少共同预算；子任务只相对父窗居中而未夹紧到可用屏幕。样本本身的固定HBox也曾阻止窄窗，不能把夹具限制归因产品表单。
+
+实现将尺寸统一为全局token→UiTheme字体度量→共享renderer/语义宽度→容器；数值框由同一QStyle拥有几何、命中与绘制，QSS只清理内部文本编辑器。导航、纯图标和嵌套输入明确自己的容器合同，不能靠放宽裁切断言结算。表单创建静态C5及其注释/字符串/全局限定反例已通过，生产未发现裸new QFormLayout。菜单checked保留勾选，背景只属于当前活动项。
+
+首失败保留：dm24-refine-native.txt固定宽度旧断言失败；dm24-native.txt暴露原步进裁字及120%窄窗；dm24-layout-native.txt揭示样本HBox最小宽度；dm24-prefs.txt揭示文件输入/浏览按钮中心差1；dm24-all-appearance.txt揭示卡片32槽被33控件撑破；dm24-component-ctest.log揭示图标宽度误扣垂直收进和导航重复外边距；dm24-ui-regressions.log的快速导入复合框重复计入间距另行修复。dm24-icon-role-build.log曾因测试程序仍运行而链接拒绝，等待测试结束后再重建，不把它记产品构建缺陷。编译目标误写banapig_design_system_tests也已纠正，该CTest实际复用banapig_ui_tests。
+
+当前原生维护证据：dm24-final-maintenance.txt的真实ProfileTaskWindow内运行参数、提供者继承/覆盖/收回、本地/WebDAV备份全部通过；dm24-final-maintenance内24张明暗100/120%图已逐张审视，标题紧凑、字段/动作完整、两区布局和状态切换可见。生成程序SHA及最终整合结果待本片冻结补入；组件样本仍在补窄窗标签上置断言，未提前宣告整片完成。
+
+逐图复核撤回dm24-approved-native/dm24-content-verified的窄窗视觉通过：120%长标签末行仍被字段覆盖，边界及heightForWidth单独断言曾漏检。dm24-parent-trace.txt捕获240×520宿主的自然尺寸452、按宽度需求505，表单只分配241而需要294；问题来自父子自然/最小/按宽度测量合同不一致，不能归罪于字体或增加隐藏滚动。临时几何调试不含字段值，已从生产源码删除；新增文字高度和标签字段不重叠断言。修订实现仍须重新生成并审视，不以dm24-final-regressions.log的12项中间通过冒充最终候选（当时部分程序尚未重链最新表单）。
+
+DM24-A–E最终结算：FormLayout明确允许父容器纵向工作面积，内部仍靠上排列；统一最小/自然/按宽度预算，并保留上次排列宽度（QLayout失效会清空geometry）。顶部对齐父容器保留，分别实测无stretch文字不裁切及末尾stretch紧凑组合，不以去掉失败触发条件让测试转绿。最新dm24-final-compact共12图、dm24-final-object-forms共24图全部逐张审视；240宽、120%两行长标签及其字段完整、没有重叠，菜单尾列和步进单位完整。dm24-closed-ui-regressions.log：12/12首次通过251.72秒、StrictFlaky开启，无复测。覆盖TUN、flat workspace、design system、UI交互、订阅卡、导航、工作区、即时设置、共享组件、内核更新及两个完整外观目标；不据此宣称真实系统接管/长期资格。
+
+最终身份见build/dm24-ui-evidence.json：GUI ee6885f7185831dd6406c846dc10d907900c30eeac818ba451542a1a10a1938e；appearance f22d5a09f4eb19e16ea60c0e349f5c83dc32e14cb3762ab2ad259501b4d94020；prefs f0717705ad18f24f4f321f612a4166b100298f6fae4e3fc725b4d3fcd0dfff54；UI fa70a435263ec37bc5c5f6be009d3535b4cc843ac0a690bfb3464ebce121ef6a。Qt6.10.2/Windows FreeType，明暗100/120%输入由测试固定；36图摘要及实际像素尺寸逐张记录。文档206、CONTRACT208、token/QSS/组件与反例检查通过；普通源行39300，其他结构指标无变化。安装器迁移、更新安全及OV23仍是后续任务，本片未发布或打包。

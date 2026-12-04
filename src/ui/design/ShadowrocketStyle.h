@@ -5,6 +5,11 @@
 namespace banapig::design::ShadowrocketStyle {
 
 inline constexpr Geometry geometry{32,28,16,16, 24,24,16,200, 56,32,36,36, 36,36,52,350, 12,2,24,76,4, 64,120, 80,80,300, 360,480,280, 8,6,6};
+// Visible surfaces are inset inside the accessible target, never by page-specific padding.
+inline constexpr int controlVisualHeight=geometry.controlHeight-4;
+inline constexpr int controlTextPadding=8;
+inline constexpr int menuShortcutGap=12, menuEdgeInset=12;
+inline constexpr int switchTrackWidth=46, switchTrackHeight=26, switchKnobSize=20;
 // Semantic form widths inherit the global control scale; pages select roles, never private sizes.
 inline constexpr int shortFieldWidth=geometry.controlHeight*4;
 inline constexpr int mediumFieldWidth=geometry.controlHeight*8;

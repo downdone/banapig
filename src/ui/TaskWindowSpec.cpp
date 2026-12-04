@@ -3,6 +3,10 @@
 #include <QLayout>
 #include <QScrollArea>
 namespace banapig {
+QPoint taskWindowPosition(const QSize& frame,const QRect& available,const QPoint& preferred) {
+    return {qBound(available.left(),preferred.x(),qMax(available.left(),available.right()-frame.width()+1)),
+        qBound(available.top(),preferred.y(),qMax(available.top(),available.bottom()-frame.height()+1))};
+}
 TaskWindowSize taskWindowSize(TaskWindowKind kind,const QSize& available,int fontLineHeight,int naturalContentHeight) {
     using namespace design::ShadowrocketStyle;
     const auto spec=kind==TaskWindowKind::Message?messageWindow:kind==TaskWindowKind::ListEditor?listEditorWindow:kind==TaskWindowKind::TextEditor?textEditorWindow:kind==TaskWindowKind::Selection?selectionWindow:formWindow;

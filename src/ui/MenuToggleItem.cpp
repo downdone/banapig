@@ -10,7 +10,7 @@ MenuToggleItem::MenuToggleItem(QWidget* parent):QToolButton(parent) {
 }
 QSize MenuToggleItem::sizeHint()const {
     return {fontMetrics().horizontalAdvance(text())+UiTheme::Spacing3*2+design::ShadowrocketStyle::icons.nav*2,
-        qMax(UiTheme::MenuRowHeight,fontMetrics().height()+UiTheme::Spacing1)};
+        qMax(UiTheme::MenuRowHeight,fontMetrics().height()+UiTheme::Spacing2)};
 }
 void MenuToggleItem::paintEvent(QPaintEvent*) {
     QStyleOptionMenuItem item;item.initFrom(this);item.rect=rect();item.text=text();item.font=font();

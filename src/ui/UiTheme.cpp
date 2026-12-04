@@ -38,6 +38,9 @@ void updatePreferred() { const auto* hints=qApp->styleHints(); const bool high=h
 AppearanceNotifier* notifier() { if (!changes) changes=new AppearanceNotifier(qApp); return changes; }
 bool isDark() { return dark; }
 int textScale() { return percent; }
+int controlVisualHeight() { return qMax(design::ShadowrocketStyle::controlVisualHeight,QFontMetrics(bodyFont()).height()+design::ShadowrocketStyle::controlTextPadding); }
+int controlHeight() { return qMax(ControlHeight,controlVisualHeight()+Spacing1); }
+int controlInset() { return (controlHeight()-controlVisualHeight())/2; }
 QFont bodyFont() {
 auto font=QFontDatabase::systemFont(QFontDatabase::GeneralFont);
 #ifdef Q_OS_WIN
@@ -217,12 +220,12 @@ QString styleSheet() {
         // 行尾图标预留宽度由图标档位推导：22 = icons.large，26 = icons.large + Space1。
         .replace("@TrailingGlyphInset",QString::number(design::ShadowrocketStyle::icons.large)+"px")
         .replace("@TrailingActionInset",QString::number(design::ShadowrocketStyle::icons.large+Spacing1)+"px")
-        .replace("@ControlInnerHeight",QString::number(ControlHeight-2)+"px")
-        .replace("@ControlMinimum",QString::number(ControlHeight-2)+"px")
-        .replace("@ButtonMinimum",QString::number(ControlHeight-2)+"px")
-        .replace("@IconButtonMinimum",QString::number(MinimumTarget-2)+"px")
-        .replace("@MinimumTargetContent", QString::number(MinimumTarget - 4))
-        .replace("@MinimumTargetPaddingY", QStringLiteral("1px"))
+        .replace("@ControlInnerHeight",QString::number(controlHeight()-2)+"px")
+        .replace("@ControlMinimum",QString::number(controlVisualHeight()-2)+"px")
+        .replace("@ButtonMinimum",QString::number(controlVisualHeight()-2)+"px")
+        .replace("@ControlVisualInset",QString::number(controlInset())+"px")
+        .replace("@IconButtonMinimum",QString::number(MinimumTarget-2-2*controlInset())+"px")
+        .replace("@IconButtonWidthMinimum",QString::number(MinimumTarget-2)+"px")
         .replace("@MinimumTarget", QString::number(MinimumTarget))
         .replace("@ControlPaddingX", QString::number(design::ShadowrocketStyle::geometry.panelInset - 2) + QStringLiteral("px"));
     sheet.replace("@NavButtonInnerHeight",QString::number(SidebarItemHeight-2)+"px");

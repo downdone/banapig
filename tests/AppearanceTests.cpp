@@ -15,6 +15,14 @@
 #include "ui/UiTheme.h"
 #include "ui/UiIcons.h"
 #include "ui/WidgetStyle.h"
+#include "ui/FormLayout.h"
+#include "ui/WrapLayout.h"
+#include "ui/TaskDialog.h"
+#include "ui/TaskFooter.h"
+#include "ui/WindowUiFactories.h"
+#include "ui/ProxySwitch.h"
+#include <QStyleOptionMenuItem>
+#include <QStyleOptionSpinBox>
 #include "ui/ViewIds.h"
 #include "ui/ElidedLabel.h"
 #include "ui/ImportDialog.h"
@@ -113,6 +121,63 @@ class AppearanceTests : public QObject {
 private slots:
     void initTestCase() { WidgetStyle::install(); }
     void cleanup() { UiIcons::Testing::clear(); UiTheme::setPreferences("system",100); UiTheme::applyAppearance(Qt::ColorScheme::Light); }
+    void sharedComponentGeometryAndSamples(){
+        for(const auto& theme:QStringList{"light","dark"})for(int scale:{100,120}){
+            UiTheme::setPreferences(theme,scale);
+            QWidget panel;auto* layout=new QVBoxLayout(&panel);layout->setAlignment(Qt::AlignTop);layout->setSpacing(UiTheme::Spacing2);
+            auto* heading=new QLabel("控件与表单样本");UiTheme::applyTextRole(heading,UiTheme::TextRole::Section);layout->addWidget(heading);
+            auto* row=new WrapLayout;layout->addLayout(row);
+            auto* primary=WindowParts::button("保存",WindowParts::ButtonTier::Primary);row->addWidget(primary);
+            auto* secondary=WindowParts::button("取消");row->addWidget(secondary);
+            auto* quiet=WindowParts::button("详情",WindowParts::ButtonTier::Quiet);row->addWidget(quiet);
+            auto* disabled=WindowParts::button("不可用");disabled->setEnabled(false);row->addWidget(disabled);
+            auto* form=new FormLayout;layout->addLayout(form);
+            auto* name=new QLineEdit("示例订阅");form->addField("名称",name);
+            auto* route=new QComboBox;route->addItems({"自动","直连","系统代理"});form->addField("下载路径",route,FieldWidth::Medium);
+            auto* period=new QSpinBox;period->setRange(1,720);period->setValue(12);period->setSuffix(" 小时");form->addField("更新周期",period,FieldWidth::Short);
+            auto* longLabel=new QLabel("发生网络错误时保留上次成功版本");auto* retained=new QLineEdit("已启用");form->addRow(longLabel,retained);
+            auto* toggles=new WrapLayout;auto* check=new QCheckBox("自动更新");check->setChecked(true);toggles->addWidget(check);auto* toggle=new WindowParts::ProxySwitch("系统代理");toggle->setChecked(true);toggles->addWidget(toggle);layout->addLayout(toggles);
+            layout->addStretch();panel.resize(620,360);panel.show();QTest::qWait(40);
+            QCOMPARE(primary->height(),secondary->height());QCOMPARE(primary->height(),name->height());
+            QCOMPARE(primary->height(),UiTheme::controlHeight());
+            QCOMPARE(name->geometry().left(),route->geometry().left());QCOMPARE(name->geometry().left(),period->geometry().left());
+            QVERIFY(period->width()>=period->minimumSizeHint().width());
+            QVERIFY(period->width()<=qRound(design::ShadowrocketStyle::shortFieldWidth*scale/100.0)+UiTheme::controlHeight());
+            QVERIFY(longLabel->wordWrap());QVERIFY(longLabel->height()>=longLabel->fontMetrics().height()*2);
+            QStyleOptionSpinBox option;option.initFrom(period);option.frame=true;option.buttonSymbols=period->buttonSymbols();option.stepEnabled=QAbstractSpinBox::StepUpEnabled|QAbstractSpinBox::StepDownEnabled;
+            const auto up=period->style()->subControlRect(QStyle::CC_SpinBox,&option,QStyle::SC_SpinBoxUp,period),down=period->style()->subControlRect(QStyle::CC_SpinBox,&option,QStyle::SC_SpinBoxDown,period);
+            QVERIFY(up.width()>=design::ShadowrocketStyle::icons.small);QVERIFY(down.right()<up.left());
+            QTest::mouseClick(period,Qt::LeftButton,{},up.center());QCOMPARE(period->value(),13);QTest::mouseClick(period,Qt::LeftButton,{},down.center());QCOMPARE(period->value(),12);
+            const auto* valueEditor=period->findChild<QLineEdit*>();QVERIFY(valueEditor);
+            QVERIFY(valueEditor->width()>=valueEditor->fontMetrics().horizontalAdvance(period->text()));
+            period->clearFocus();
+            const auto identity=QString("dm24-%1-%2").arg(theme).arg(scale);save(&panel,identity+"-wide");
+            const auto unchanged=disabled->grab().toImage();QTest::mouseMove(disabled,disabled->rect().center());QTest::qWait(10);QCOMPARE(disabled->grab().toImage(),unchanged);
+            panel.resize(240,520);QTest::qWait(30);
+            QVERIFY2(panel.width()<=240,"Shared form must not grow beyond the requested narrow viewport");
+            QCOMPARE(form->rowWrapPolicy(),QFormLayout::WrapAllRows);
+            QVERIFY2(longLabel->height()>=longLabel->heightForWidth(longLabel->width()),"A stacked label must fit its actual wrapped text, not just its widget bounds");
+            for(int row=0;row<form->rowCount();++row){const auto* label=form->itemAt(row,QFormLayout::LabelRole);const auto* field=form->itemAt(row,QFormLayout::FieldRole);QVERIFY(label&&field);QVERIFY(label->widget()->geometry().bottom()<field->widget()->geometry().top());}
+            for(auto* field:{static_cast<QWidget*>(name),static_cast<QWidget*>(route),static_cast<QWidget*>(period),static_cast<QWidget*>(retained)})QVERIFY(panel.rect().contains(field->geometry()));
+            save(&panel,identity+"-narrow");
+            QMenu menu;menu.addAction("更新全部订阅\tCtrl+Shift+U");auto* chosen=menu.addAction("当前配置");chosen->setCheckable(true);chosen->setChecked(true);menu.addMenu("更多操作")->addAction("详情");menu.addAction("不可用")->setEnabled(false);
+            WidgetStyle::popupMenu(&menu,panel.mapToGlobal(QPoint(panel.width(),0)),true);QTest::qWait(20);save(&menu,identity+"-menu");
+            QVERIFY(menu.actionGeometry(menu.actions().first()).height()>=menu.fontMetrics().height()+UiTheme::Spacing2);menu.close();
+        }
+    }
+    void menuMeasurementIncludesEveryColumn(){
+        QStyleOptionMenuItem item;item.font=UiTheme::bodyFont();item.text="更新全部订阅\tCtrl+Shift+U";item.menuHasCheckableItems=true;item.menuItemType=QStyleOptionMenuItem::SubMenu;
+        const auto size=qApp->style()->sizeFromContents(QStyle::CT_MenuItem,&item,{},nullptr);
+        const QFontMetrics fm(item.font);const auto parts=item.text.split('\t');
+        const auto occupied=UiTheme::Spacing3+design::ShadowrocketStyle::icons.body+UiTheme::Spacing2+fm.horizontalAdvance(parts.first())+fm.horizontalAdvance(parts.last())+design::ShadowrocketStyle::menuShortcutGap+design::ShadowrocketStyle::menuEdgeInset+design::ShadowrocketStyle::icons.nav+UiTheme::Spacing1;
+        QVERIFY(size.width()>=occupied);
+        item.rect=QRect(QPoint(),size);item.state=QStyle::State_Enabled;item.checked=true;
+        const auto frame=[&]{QImage image(size,QImage::Format_ARGB32_Premultiplied);image.fill(QColor(UiTheme::Surface));QPainter painter(&image);qApp->style()->drawControl(QStyle::CE_MenuItem,&item,&painter,nullptr);painter.end();return image;};
+        QCOMPARE(frame().pixelColor(4,size.height()/2),QColor(UiTheme::Surface));
+        item.state|=QStyle::State_Selected;QCOMPARE(frame().pixelColor(4,size.height()/2),QColor(UiTheme::Hover));
+        item.state&=~QStyle::State_Enabled;QCOMPARE(frame().pixelColor(4,size.height()/2),QColor(UiTheme::Surface));
+        QCOMPARE(taskWindowPosition(QSize(480,360),QRect(-1920,40,1920,1000),QPoint(-2100,900)),QPoint(-1920,680));
+    }
     void interactionRowsUseOneStateContour(){
         const auto reset=qScopeGuard([]{UiTheme::setPreferences("system",100);});
         for(const auto& theme:QStringList{"light","dark"})for(int scale:{100,120}){

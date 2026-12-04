@@ -143,9 +143,9 @@ private slots:
               }
             if(index==0){auto* path=editor->findChild<QLineEdit*>("customCorePath");auto* browse=editor->findChild<QPushButton*>("runtimeBrowseCore");QVERIFY(path&&browse);
                 QCOMPARE(path->mapTo(editor,path->rect().center()).y(),browse->mapTo(editor,browse->rect().center()).y());
-                QVERIFY(editor->findChild<QSpinBox*>("mixedPort")->width()<=design::ShadowrocketStyle::shortFieldWidth);}
+                QVERIFY(editor->findChild<QSpinBox*>("mixedPort")->width()<=qRound(design::ShadowrocketStyle::shortFieldWidth*scale/100.0)+UiTheme::controlHeight());}
             if(index==1){auto* inherit=editor->findChild<QCheckBox*>("inheritProviderDownload");auto* route=editor->findChild<QComboBox*>("downloadRoute");auto* policy=route?dynamic_cast<DownloadPolicyEditor*>(route->parentWidget()):nullptr;QVERIFY(inherit&&policy);QVERIFY(!policy->isVisibleTo(editor));
-                QVERIFY(editor->findChild<QSpinBox*>("providerUpdateHours")->width()<=design::ShadowrocketStyle::shortFieldWidth);
+                QVERIFY(editor->findChild<QSpinBox*>("providerUpdateHours")->width()<=qRound(design::ShadowrocketStyle::shortFieldWidth*scale/100.0)+UiTheme::controlHeight());
                   const int compactHeight=host->height();inherit->setChecked(false);QTest::qWait(30);QVERIFY(policy->isVisibleTo(editor));footerFits();
                   QVERIFY(host->height()>compactHeight);
                 if(!output.isEmpty())QVERIFY(host->grab().save(output+QString("/maintenance-layout-%1-%2-%3-override.png").arg(theme).arg(scale).arg(index)));

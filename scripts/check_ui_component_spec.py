@@ -10,6 +10,7 @@ C2 **控件内禁止直接设字体**：`src/ui` 除 `UiTheme.cpp` 外不得出�
 C3 **尺寸须来自 token**：`setFixedWidth/Height/Size` 不允许任何数字字面量，必须引用 token 或表达式。
 C4 **QSS token 覆盖率**：QSS 中出现的每个 `@Token` 必须在 `UiTheme.cpp` 有替换，
    否则整条规则会静默失效。
+C5 **表单单一适配入口**：对象表单必须经FormLayout创建，禁止页面另建裸QFormLayout。
 
 棘轮
 ----
@@ -171,7 +172,19 @@ def collect() -> Counter[str]:
     result.update(qss_spacing_violations())
     result.update(qss_token_violations())
     result.update(qss_row_height_violations())
+    result.update(form_factory_violations(files))
     return result
+
+
+def form_factory_violations(files: dict[str, str]) -> Counter[str]:
+    found: Counter[str] = Counter()
+    non_code = re.compile(r'//[^\n]*|/\*.*?\*/|"(?:\\.|[^"\\])*"|\'(?:\\.|[^\'\\])*\'', re.S)
+    for path, text in files.items():
+        code = non_code.sub("", text)
+        count = len(re.findall(r'\bnew\s+(?:::)?QFormLayout\b', code))
+        if count:
+            found[f"C5|{path}|raw-form-factory"] = count
+    return found
 
 
 def load_baseline() -> dict[str, int]:
@@ -269,6 +282,10 @@ def self_test() -> int:
         return 1
     if not QSS_MINIMUM_ROW.search("min-height: 34px;"):
         print("自检失败：C3 未识别 QSS 残留行高")
+        return 1
+    forms = form_factory_violations({"sample.cpp": 'auto* a=new QFormLayout; auto* b=new ::QFormLayout(parent); auto* c=new FormLayout; // new QFormLayout\nconst char* text="new QFormLayout"; /* new QFormLayout */'})
+    if forms != {"C5|sample.cpp|raw-form-factory": 2}:
+        print("自检失败：C5未准确约束表单创建入口")
         return 1
     print("UI component spec self-test: OK")
     return 0

@@ -1,5 +1,6 @@
 #pragma once
 #include <QSize>
+#include <QRect>
 #include <QString>
 class QWidget;
 namespace banapig {
@@ -9,4 +10,5 @@ struct TaskWindowSize { QSize preferred, minimum; };
 TaskWindowSize taskWindowSize(TaskWindowKind kind,const QSize& available,int fontLineHeight,int naturalContentHeight=-1);
 int taskContentHeight(QWidget* editor,int contentWidth);
 QString taskWindowHeading(const QString& task,const QString& context);
+QPoint taskWindowPosition(const QSize& frame,const QRect& available,const QPoint& preferred);
 }

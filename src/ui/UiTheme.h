@@ -29,13 +29,13 @@ inline constexpr int ControlHeight = design::ShadowrocketStyle::geometry.control
 inline constexpr int ContentInset = design::ShadowrocketStyle::geometry.contentInset, ContentTop = design::ShadowrocketStyle::geometry.contentTop, PanelInset = design::ShadowrocketStyle::geometry.panelInset, SidebarWidth = design::ShadowrocketStyle::geometry.sidebarWidth;
 inline constexpr int TopbarHeight = design::ShadowrocketStyle::geometry.topbarHeight, SidebarItemHeight = design::ShadowrocketStyle::geometry.sidebarItemHeight, RowHeight = design::ShadowrocketStyle::geometry.rowHeight, NodeRowHeight = design::ShadowrocketStyle::geometry.nodeRowHeight;
 // 独立图标按钮的最小可点击尺寸（触摸与键盘可达性）。
-inline constexpr int MinimumTarget = 32;
+inline constexpr int MinimumTarget = ControlHeight;
 // 全局行高阶梯（2026-11-27）：24 分区标题 / 28 密集（菜单、表格）/ 32 控件 / 36 标准行 / 56 顶栏。
 inline constexpr int RowSection = 24;
 inline constexpr int RowStandard = 36;
 inline constexpr int RowControl = 32;
 inline constexpr int RowBar = 56;
-inline constexpr int MenuRowHeight = 28;
+inline constexpr int MenuRowHeight = TableRow;
 static_assert(RowSection==24 && MenuRowHeight==28 && RowControl==32 && RowStandard==36 && RowBar==56,
               "行高阶梯必须是 24/28/32/36/56");
 static_assert(MenuRowHeight==TableRow, "菜单与表格必须同为密集行 28");
@@ -140,6 +140,9 @@ void applyAppearance(Qt::ColorScheme scheme,bool highContrast=false);
 void refreshAppearanceBindings();
 void setPreferences(const QString& appearance,int percent);
 int textScale();
+int controlHeight();
+int controlVisualHeight();
+int controlInset();
 bool isDark();
 inline auto overviewColors() { return isDark()?design::ShadowrocketStyle::overviewDark:design::ShadowrocketStyle::overviewLight; }
 QFont bodyFont();

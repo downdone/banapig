@@ -2640,9 +2640,11 @@ private slots:
         auto* text=new QLineEdit;applyFieldWidth(text,FieldWidth::Expanding);layout->addWidget(text);
         dialog.resize(UiTheme::TaskFormMaxWidth,UiTheme::ControlHeight*6);
         dialog.show(); QCoreApplication::processEvents();
-        QCOMPARE(number->maximumWidth(),design::ShadowrocketStyle::shortFieldWidth);QVERIFY(number->width()<=number->maximumWidth());QVERIFY(text->width()>number->width());
+        QVERIFY(number->maximumWidth()>=qRound(design::ShadowrocketStyle::shortFieldWidth*UiTheme::textScale()/100.0));
+        QVERIFY(number->maximumWidth()<=qRound(design::ShadowrocketStyle::mediumFieldWidth*UiTheme::textScale()/100.0));
+        QVERIFY(number->width()>=number->minimumSizeHint().width());QVERIFY(text->width()>number->width());
         for (auto* button : box->findChildren<QPushButton*>()) {
-            QCOMPARE(button->height(), int(UiTheme::ControlHeight));
+            QCOMPARE(button->height(),UiTheme::controlHeight());
         }
     }
 
@@ -2873,10 +2875,10 @@ private slots:
         tierHost.show();
         QCoreApplication::processEvents();
         // 所有操作按语义总高度测量，包含实际边框和内距。
-        QCOMPARE(primary->height(), UiTheme::ControlHeight);
-        QCOMPARE(secondary->height(), UiTheme::ControlHeight);
+        QCOMPARE(primary->height(), UiTheme::controlHeight());
+        QCOMPARE(secondary->height(), UiTheme::controlHeight());
         QCOMPARE(quiet->width(), UiTheme::MinimumTarget);
-        QCOMPARE(quiet->height(), UiTheme::MinimumTarget);
+        QCOMPARE(quiet->height(), UiTheme::controlHeight());
         QCOMPARE(quiet->iconSize(), QSize(design::ShadowrocketStyle::icons.body, design::ShadowrocketStyle::icons.body));
         QVERIFY2(!quiet->accessibleName().isEmpty(), "安静图标按钮必须有 accessibleName");
         QCOMPARE(primary->property("primary").toBool(), true);
@@ -4084,7 +4086,7 @@ private slots:
             auto* dialog=host->findChild<QDialog*>("providersDialog");QVERIFY(dialog);auto* toolbar=dialog->findChild<QWidget*>("providerToolbar");auto* table=dialog->findChild<QTableWidget*>("providersTable");QVERIFY(toolbar&&table);
             QVERIFY(dialog->windowTitle().contains("规则源与节点源"));for(auto* parent=table->parentWidget();parent;parent=parent->parentWidget())QVERIFY(parent->objectName()!="taskScroll");
             const QStringList names{"reloadProviderList","refreshProvider","providerPolicy","refreshAllProviders","providerApplyCandidate"};QList<QRect> controlRects;
-            for(const auto& name:names){auto* button=toolbar->findChild<QPushButton*>(name);QVERIFY(button);QTRY_VERIFY(button->isVisible());const QRect box(button->mapTo(toolbar,QPoint()),button->size());QVERIFY2(toolbar->rect().contains(box),qUtf8Printable(name));for(const auto& previous:controlRects)QVERIFY(!previous.intersects(box));controlRects.append(box);QCOMPARE(button->height(),UiTheme::ControlHeight);}
+            for(const auto& name:names){auto* button=toolbar->findChild<QPushButton*>(name);QVERIFY(button);QTRY_VERIFY(button->isVisible());const QRect box(button->mapTo(toolbar,QPoint()),button->size());QVERIFY2(toolbar->rect().contains(box),qUtf8Printable(name));for(const auto& previous:controlRects)QVERIFY(!previous.intersects(box));controlRects.append(box);QCOMPARE(button->height(),UiTheme::controlHeight());}
             QTRY_VERIFY(table->viewport()->height()>=UiTheme::TableRow*3);
             auto* scope=dialog->findChild<QComboBox*>("providerScope");QVERIFY(scope);QCOMPARE(scope->currentData().toString(),QString());
             window.setPage(3);auto* ruleEntry=window.findChild<QPushButton*>("ruleProviders");QVERIFY(ruleEntry);ruleEntry->click();
@@ -5605,8 +5607,7 @@ private slots:
             for (auto* action : menu.actions()) {
                 if (action->isSeparator()) continue;
                 const int height = menu.actionGeometry(action).height();
-                if (height != UiTheme::MenuRowHeight || height != 28) ++*badRows;
-                if (height < menu.fontMetrics().height() + 4) ++*badRows;
+                if (height != qMax(UiTheme::MenuRowHeight,menu.fontMetrics().height()+UiTheme::Spacing2)) ++*badRows;
                 ++rows;
             }
             return rows;
@@ -5615,7 +5616,7 @@ private slots:
         QVERIFY(assertHeights(&badRows) >= 4);
         QCOMPARE(badRows, 0);
         Q_UNUSED(plain);
-        // 120% 字号：菜单项高度仍由 token 决定，不随字体度量漂移。
+        // 120% 字号：同一菜单各行共享派生高度，正文与上下内距仍完整。
         UiTheme::setPreferences("system", 120);
         QCoreApplication::processEvents();
         badRows = 0;

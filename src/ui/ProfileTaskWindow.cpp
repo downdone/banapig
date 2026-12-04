@@ -29,7 +29,7 @@ ProfileTaskWindow::ProfileTaskWindow(QWidget* parent,TaskWindowKind kind):QDialo
     const auto available=screen()->availableGeometry().size();
     const auto size=taskWindowSize(kind,available,fontMetrics().lineSpacing());
     setMinimumSize(size.minimum);resize(size.preferred);automaticSize_=size.preferred;
-    if(parent)move(parent->mapToGlobal(parent->rect().center())-rect().center());
+    if(parent)move(taskWindowPosition(frameGeometry().size(),parent->screen()->availableGeometry(),parent->mapToGlobal(parent->rect().center())-rect().center()));
     connect(workspace_,&TaskWorkspace::rootContentMounted,this,[this,parent,kind](QWidget* editor){
         // 只读取当前内容布局；旧窗口resize和父窗口比例不能决定短表单高度。
         if(kind==TaskWindowKind::Message||kind==TaskWindowKind::Form||kind==TaskWindowKind::Selection){rootContent_=editor;editor->installEventFilter(this);for(auto* child:editor->findChildren<QWidget*>())child->installEventFilter(this);}
@@ -37,7 +37,7 @@ ProfileTaskWindow::ProfileTaskWindow(QWidget* parent,TaskWindowKind kind):QDialo
         const int natural=taskContentHeight(editor,width()-UiTheme::Spacing6);
         const auto measured=taskWindowSize(kind,screen()->availableGeometry().size(),fontMetrics().lineSpacing(),natural);
         if(!userSized_){sizingContent_=true;resize(measured.preferred);automaticSize_=this->size();sizingContent_=false;}
-        if(parent)move(parent->mapToGlobal(parent->rect().center())-rect().center());
+        if(parent)move(taskWindowPosition(frameGeometry().size(),parent->screen()->availableGeometry(),parent->mapToGlobal(parent->rect().center())-rect().center()));
     });
     new WindowOutline(this);
     connect(this,&QDialog::finished,this,[this]{setProperty("finishedTask",true);});
@@ -70,7 +70,7 @@ bool ProfileTaskWindow::eventFilter(QObject* watched,QEvent* event){
                 contentSizingScheduled_=false;auto* editor=rootContent_.data();if(!editor||!editor->layout()||userSized_)return;
                 const auto measured=taskWindowSize(windowKind_,screen()->availableGeometry().size(),fontMetrics().lineSpacing(),taskContentHeight(editor,width()-UiTheme::Spacing6));
                 const int desired=(windowKind_==TaskWindowKind::Form||windowKind_==TaskWindowKind::Selection)?measured.preferred.height():qMax(height(),measured.preferred.height());
-                if(desired!=height()){sizingContent_=true;resize(width(),desired);automaticSize_=size();sizingContent_=false;}
+                if(desired!=height()){sizingContent_=true;resize(width(),desired);move(taskWindowPosition(frameGeometry().size(),screen()->availableGeometry(),frameGeometry().topLeft()));automaticSize_=size();sizingContent_=false;}
             });
         }
     }

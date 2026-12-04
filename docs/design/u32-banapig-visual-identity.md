@@ -24,9 +24,12 @@
 | 成功 / 警告 / 错误 | `Colors.success` `Colors.warning` `Colors.error` | 语义状态 |
 | 开关开启 | `Colors.switchOn` | 轨道与内容面保持 ≥3:1 非文本边界 |
 | 开关旋钮 | `ShadowrocketStyle::switchKnob` | 独立前景，不能复用主按钮文字色；共享ProxySwitch像素用例守卫 |
+| 开关几何 | `ShadowrocketStyle::switchTrackWidth`、`ShadowrocketStyle::switchTrackHeight`、`ShadowrocketStyle::switchKnobSize` | renderer与几何反例共用，轨道不随文字等比放大，命中区随控件度量增长 |
 | 焦点环 | `Colors.focus` | 键盘焦点 |
 | 正文边距 | `Geometry.contentInset` | 页级留白 |
 | 控件高度 | `Geometry.controlHeight` | 命中区基准 |
+| 控件视觉高度 | `ShadowrocketStyle::controlVisualHeight`、`ShadowrocketStyle::controlTextPadding` | UiTheme按实际字体派生视觉面与命中区，QSS只消费结果 |
+| 菜单列预算 | `ShadowrocketStyle::menuShortcutGap`、`ShadowrocketStyle::menuEdgeInset` | 测量与绘制共用，子菜单箭头另继承图标档位 |
 | 侧栏徽标 | `UiTheme::SidebarBadge`=24（内 glyph 16） | 2026-11-26 新增 |
 | 圆角（四档） | `Radius.small` `Radius.control` `Radius.menu` `Radius.panel` | 现行数值由ShadowrocketStyle和VI拥有；严格递增，卡片引用menu档，不复制历史数值 |
 | 图标尺寸 | `Icons.small` `Icons.nav` `Icons.body` `Icons.large` | 严格递增 |

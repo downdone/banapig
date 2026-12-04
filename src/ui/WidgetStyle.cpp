@@ -18,6 +18,7 @@
 #include <QStyledItemDelegate>
 #include <QStyleFactory>
 #include <QStyleOptionMenuItem>
+#include <QStyleOptionSpinBox>
 #include <QToolTip>
 #include <QHelpEvent>
 #include <QScreen>
@@ -40,6 +41,12 @@ namespace banapig {
 namespace {
 int menuLeadingWidth(const QStyleOptionMenuItem& item) {
     return item.menuHasCheckableItems||item.maxIconWidth>0?design::ShadowrocketStyle::icons.body+UiTheme::Spacing2:0;
+}
+int menuTrailingWidth(const QStyleOptionMenuItem& item) {
+    const auto parts=item.text.split('\t');
+    return design::ShadowrocketStyle::menuEdgeInset+
+        (item.menuItemType==QStyleOptionMenuItem::SubMenu?design::ShadowrocketStyle::icons.nav+UiTheme::Spacing1:0)+
+        (parts.size()>1?QFontMetrics(item.font).horizontalAdvance(parts.last())+design::ShadowrocketStyle::menuShortcutGap:0);
 }
 
 class InputSource final : public QObject {
@@ -199,11 +206,15 @@ public:
         return QProxyStyle::standardIcon(icon,option,widget);
     }
     QSize sizeFromContents(ContentsType type,const QStyleOption* option,const QSize& size,const QWidget* widget=nullptr) const override {
+        if(type==CT_SpinBox)if(const auto* spin=qstyleoption_cast<const QStyleOptionSpinBox*>(option)){
+            const int step=spin->buttonSymbols==QAbstractSpinBox::NoButtons?0:UiTheme::controlVisualHeight();
+            return {size.width()+2*(step+UiTheme::Spacing2),qMax(UiTheme::controlHeight(),size.height()+UiTheme::Spacing1)};
+        }
         if (type==CT_MenuItem) if (const auto* item=qstyleoption_cast<const QStyleOptionMenuItem*>(option)) {
             if (item->menuItemType==QStyleOptionMenuItem::Separator) return QSize(24,9);
             const QFontMetrics metrics(item->font); const auto parts=item->text.split('\t');
-            const int width=UiTheme::Spacing3*2+menuLeadingWidth(*item)+metrics.size(Qt::TextHideMnemonic,parts.first()).width()+(parts.size()>1?UiTheme::Spacing3+metrics.horizontalAdvance(parts.last()):0)+design::ShadowrocketStyle::icons.nav;
-            return QSize(qBound(UiTheme::ControlHeight*5,width,design::ShadowrocketStyle::mediumFieldWidth*2),UiTheme::MenuRowHeight);
+            const int width=UiTheme::Spacing3+menuLeadingWidth(*item)+metrics.size(Qt::TextHideMnemonic,parts.first()).width()+menuTrailingWidth(*item);
+            return QSize(qBound(UiTheme::ControlHeight*5,width,design::ShadowrocketStyle::mediumFieldWidth*2),qMax(UiTheme::MenuRowHeight,metrics.height()+UiTheme::Spacing2));
         }
         return QProxyStyle::sizeFromContents(type,option,size,widget);
     }
@@ -235,21 +246,51 @@ public:
         }
         QProxyStyle::drawPrimitive(element,option,painter,widget);
     }
+    QRect subControlRect(ComplexControl control,const QStyleOptionComplex* option,SubControl part,const QWidget* widget=nullptr)const override {
+        if(control!=CC_SpinBox)return QProxyStyle::subControlRect(control,option,part,widget);
+        const auto* spin=qstyleoption_cast<const QStyleOptionSpinBox*>(option);if(!spin)return {};
+        const auto body=spin->rect.adjusted(0,UiTheme::controlInset(),0,-UiTheme::controlInset());
+        const int step=spin->buttonSymbols==QAbstractSpinBox::NoButtons?0:UiTheme::controlVisualHeight();
+        if(part==SC_SpinBoxEditField)return body.adjusted(step+UiTheme::Spacing2,UiTheme::SpacingLineTight,-step-UiTheme::Spacing2,-UiTheme::SpacingLineTight);
+        if(part==SC_SpinBoxUp)return step?QRect(body.right()-step+1,body.top(),step,body.height()):QRect{};
+        if(part==SC_SpinBoxDown)return step?QRect(body.left(),body.top(),step,body.height()):QRect{};
+        return body;
+    }
+    void drawComplexControl(ComplexControl control,const QStyleOptionComplex* option,QPainter* painter,const QWidget* widget=nullptr)const override {
+        if(control!=CC_SpinBox){QProxyStyle::drawComplexControl(control,option,painter,widget);return;}
+        const auto* spin=qstyleoption_cast<const QStyleOptionSpinBox*>(option);if(!spin)return;
+        const bool enabled=spin->state.testFlag(State_Enabled);
+        const bool focus=enabled&&spin->state.testFlag(State_HasFocus)&&widget&&widget->property("keyboardFocus").toBool();
+        painter->save();painter->setRenderHint(QPainter::Antialiasing);
+        const QRectF body=subControlRect(control,option,SC_SpinBoxFrame,widget);
+        const qreal inset=UiTheme::BorderStroke/2;
+        painter->setPen(QPen(QColor(focus?UiTheme::Focus:UiTheme::Border),UiTheme::BorderStroke));painter->setBrush(QColor(enabled?UiTheme::Surface:UiTheme::Control));
+        painter->drawRoundedRect(body.adjusted(inset,inset,-inset,-inset),UiTheme::ControlRadius,UiTheme::ControlRadius);
+        if(spin->buttonSymbols!=QAbstractSpinBox::NoButtons)for(const auto part:{SC_SpinBoxDown,SC_SpinBoxUp}){
+            const bool up=part==SC_SpinBoxUp;const auto area=subControlRect(control,option,part,widget);
+            const bool available=enabled&&spin->stepEnabled.testFlag(up?QAbstractSpinBox::StepUpEnabled:QAbstractSpinBox::StepDownEnabled);
+            if(available&&spin->activeSubControls.testFlag(part)&&(spin->state.testFlag(State_MouseOver)||spin->state.testFlag(State_Sunken))){painter->setPen(Qt::NoPen);painter->setBrush(QColor(spin->state.testFlag(State_Sunken)?UiTheme::Pressed:UiTheme::Hover));painter->drawRoundedRect(QRectF(area).adjusted(inset,inset,-inset,-inset),UiTheme::ControlRadius,UiTheme::ControlRadius);}
+            const auto icon=design::ShadowrocketStyle::icons.small;
+            UiIcons::paint(*painter,up?UiIcons::Glyph::Plus:UiIcons::Glyph::Minus,QRectF(area.center()-QPoint(icon/2,icon/2),QSize(icon,icon)),QColor(available?UiTheme::Secondary:UiTheme::Disabled),UiTheme::IconStroke);
+        }
+        painter->restore();
+    }
     void drawControl(ControlElement element,const QStyleOption* option,QPainter* painter,const QWidget* widget=nullptr) const override {
         if (element!=CE_MenuItem) { QProxyStyle::drawControl(element,option,painter,widget); return; }
         const auto* item=qstyleoption_cast<const QStyleOptionMenuItem*>(option); if (!item) return;
         const auto rect=item->rect; painter->save(); painter->setRenderHint(QPainter::Antialiasing);
         if (item->menuItemType==QStyleOptionMenuItem::Separator) { painter->setPen(QColor(UiTheme::Separator)); painter->drawLine(rect.left()+8,rect.center().y(),rect.right()-8,rect.center().y()); painter->restore(); return; }
         const bool enabled=item->state.testFlag(State_Enabled),selected=item->state.testFlag(State_Selected); const auto ink=enabled?QColor(UiTheme::Ink):QColor(UiTheme::Disabled);
-        if ((item->checked || selected) && enabled) { painter->setPen(Qt::NoPen); painter->setBrush(QColor(item->checked?UiTheme::Selection:UiTheme::Hover)); painter->drawRoundedRect(rect.adjusted(1,1,-1,-1),UiTheme::ControlRadius,UiTheme::ControlRadius); }
+        // The tick owns the saved value; only the active menu item owns a hover surface.
+        if (selected && enabled) { painter->setPen(Qt::NoPen); painter->setBrush(QColor(UiTheme::Hover)); painter->drawRoundedRect(rect.adjusted(1,1,-1,-1),UiTheme::ControlRadius,UiTheme::ControlRadius); }
         const int leading=menuLeadingWidth(*item),icon=design::ShadowrocketStyle::icons.body;
         const int start=rect.left()+UiTheme::Spacing3;
         if (item->checked) checkmark(painter,QPointF(start+icon/2,rect.center().y()),enabled?QColor(UiTheme::Brand):ink);
         else if (!item->icon.isNull()) item->icon.paint(painter,QRect(start,rect.center().y()-icon/2,icon,icon),Qt::AlignCenter,enabled?QIcon::Normal:QIcon::Disabled);
         int left=start+leading;
         const auto parts=item->text.split('\t'); const QFontMetrics metrics(item->font); painter->setFont(item->font);
-        int right=rect.right()-17;
-        if (parts.size()>1) { const int width=metrics.horizontalAdvance(parts.last()); painter->setPen(enabled?QColor(UiTheme::Secondary):ink); painter->drawText(QRect(right-width,rect.top(),width,rect.height()),Qt::AlignVCenter|Qt::AlignRight,parts.last()); right-=width+20; }
+        const int right=rect.right()+1-menuTrailingWidth(*item);
+        if (parts.size()>1) { const int width=metrics.horizontalAdvance(parts.last()); painter->setPen(enabled?QColor(UiTheme::Secondary):ink); painter->drawText(QRect(right+design::ShadowrocketStyle::menuShortcutGap,rect.top(),width,rect.height()),Qt::AlignVCenter|Qt::AlignRight,parts.last()); }
         painter->setPen(ink); painter->drawText(QRect(left,rect.top(),qMax(0,right-left),rect.height()),Qt::AlignVCenter|Qt::AlignLeft|Qt::TextHideMnemonic,metrics.elidedText(parts.first(),Qt::ElideRight,qMax(0,right-left)));
         if (item->menuItemType==QStyleOptionMenuItem::SubMenu) { painter->setPen(QPen(enabled?QColor(UiTheme::Secondary):ink,UiTheme::IconStroke,Qt::SolidLine,Qt::RoundCap,Qt::RoundJoin)); const QPointF center(rect.right()-9,rect.center().y()); UiIcons::paint(*painter,UiIcons::Glyph::ChevronRight,QRectF(center-QPointF(6,6),QSizeF(12,12)),enabled?QColor(UiTheme::Secondary):ink,UiTheme::IconStroke); }
         painter->restore();

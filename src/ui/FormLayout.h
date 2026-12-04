@@ -12,5 +12,14 @@ public:
     void addRow(QWidget* label,QWidget* editor);
     void addRow(QWidget* label,QLayout* editor);
     void addField(const QString& label,QWidget* editor,FieldWidth width=FieldWidth::Expanding);
+    QSize minimumSize() const override;
+    QSize sizeHint() const override;
+    bool hasHeightForWidth() const override { return true; }
+    int heightForWidth(int width) const override;
+    Qt::Orientations expandingDirections() const override;
+    void setGeometry(const QRect& rect) override;
+private:
+    bool stackedAtWidth(int width) const;
+    int arrangedWidth_=0;
 };
 }
