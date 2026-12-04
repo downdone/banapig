@@ -207,7 +207,7 @@ CA25修复向导截图`build/ca25-wizard-fixed-repair.png`已逐图审视：摘�
 
 当前本轮软件/文档/发行任务已结算；真实接管/TUN/WireGuard端到端、干净Win10/11、72小时、端到端性能预算、其他平台和Windows Authenticode未获得资格。源码记录complete_distribution_sources=false仍保留，第三方完整对应源码/通知尚非正式发行资格；本次为预发布，不将隔离/软件测试推导为正式资格。无新增宿主代理/服务操作，用户原有setup.inf/setup.rpt未触碰。
 
-## IN26 NSIS安装流程UI（2026-12-04，验收中）
+## IN26 NSIS安装流程UI（2026-12-04，已发布）
 
 用户依次要求完整流程先分析/设计/实现、改回NSIS、无需兼容Inno并直接发布。设计归安装更新IN26；Inno UI原型撤出、未交付，未引入新GUID或迁移代码，应用安装命令保持原状。0.1.11目标：官方NSIS外壳x86+应用x64，不覆盖旧0.1.10。
 
@@ -218,3 +218,15 @@ CA25修复向导截图`build/ca25-wizard-fixed-repair.png`已逐图审视：摘�
 - v3完整交互：build/installer-ui/35902a37506c4574b59b2b863eddd14c/result.json及6df9e366e8684ad68249eb4f952a8a06、a34e4a7e9b064e1a82ef43af002e3eda均实跑新装/修复/许可/返回保持/确认-结果匹配/交互卸载通过，system_proxy_writes=false；透明Static的原生打印不完整，不能把这些图片算视觉通过。
 - v4统一UiLabel原生内容面背景后，build/installer-ui/66373a134c0f4cdf9534061bbf74209a实际图片已恢复全部静态文字；已审视fresh-options/fresh-finished，分组、标签、四项摘要均完整。其余原图审视和最终短字段预算、I全链/R交付尚未结算。原生打印截图不等同于DWM合成/所有主题/DPI实跑；不使用Computer Use。
 - v5的21张向导原图分四张总览审视，右侧短选择框、许可/目录/确认/完成/卸载均完整；审视发现真实进度条仍为提取百分比，原因是从外层窗口取控件而非MUI内层进度页，未把这一轮记作进度效果通过。v6改取MUI持有的真实进度条，UI驱动通过Win32子窗口枚举断言PBS_MARQUEE（UIA进度元素可能没有原生句柄）；build/installer-ui/5b0f553932dc49ef9d3aab94df92a971/result.json完整新装/修复/交互卸载通过，安装器SHA256 ae6f6064e3ba62d4f5817b9a1a7a54cebb8cbdb841db441d27386abeac883394。已另看三个真实阶段及选项/完成/修复确认/卸载数据原图，忙碌动画与阶段文字一致。最初UIA句柄误判失败和其残留测试窗口的清理失败保留在in26-nsis-ui-v6相关日志，校验测试PID/路径后关闭并清理同一隔离产品，未操作生产实例。
+
+### IN26 最终交付
+
+- 冻结源码/公开tag为e1930aee41772598fa5625bfbf38344234f60cde / v0.1.11，[公开预发布](https://github.com/downdone/banapig/releases/tag/v0.1.11)，Release 469208762。历史0.1.10和其他冻结资产不改写，未上传TestProduct夹具。
+- build/in26-release-frozen.log：全目标构建后一次默认集成134通过/1受控系统跳过/0失败，805.29秒，StrictFlaky。运行期间仅NSIS进度及驱动发生修正，输入身份检查拒绝生成旧输入收据，保留原始退出1；未伪造缓存通过。最终进度由v6真实向导补验，流水线删除已取消的Inno迁移后，39项发布工具测试再通过（build/in26-final-release-tools.log，7.152秒），未重复整套产品测试。
+- build/in26-release-packaging.log从最终干净源码继续R打包：39文件白名单/摘要、12目的地/19单元包内冒烟通过，最终App SHA256 f49f41a70b86384ffe1ad609f590dac671d77d666d953512cfbe52ee52604343。正式负载清单与v6截图夹具均为a1d9e540b02ba7c0048eb3a12bead502ec780221d681d29000e8bcbd406c3d7c，安装UI/编译器输入一致；生产与测试身份隔离。
+- build/installer-smoke/ac078fdfffb74118b67aa83de104228d/result.json全部语义项true：新装/修复、占用拒绝与重试、入口继承和外部所有权、快捷方式、在线版本、默认保留/显式清理/恢复阻止清理及未知文件保留。另有Inno归属根拒绝反例；未运行旧Inno覆盖迁移，system_proxy_writes=false。
+- 六负载/六摘要侧车/源码记录/更新元数据及签名/验收记录共16附件；build/in26-prepare-publish.py核对五ZIP CRC、P-256更新签名与compiled trust root、源码归档身份、平台/版本/大小/摘要通过。便携SHA256 7c083874e49ff5a00b424639c3144abd7bac0612c90ad8b99f9d41ecf76a4e4a；生产NSIS安装器d73877182a1c12ddab9aad850649f7b35ba4384bd977241bcc2094e7636e332a。官方NSIS安装/卸载外壳为x86，应用负载为x64，未称原生64位安装器。
+- 远端tag指向冻结提交，16附件大小/摘要一致。初次公开下载因TLS中断，package-verification.json三次失败使批次退出1，curl重试也失败，日志in26-public-download/in26-public-curl-retry保留；无需鉴权的GitHub公开附件API补齐该文件成功。build/in26-verify-public-files.py对16个实际下载文件独立全部回验及五ZIP CRC通过，最终收据build/in26-public-verification.json，不把上传元数据核对冒充下载通过。
+- GitHub文档检查47345472828成功；Release事件47345749714的release_preflight成功，完整资产已冻结，因此build/publish跳过，证据build/in26-release-workflow.json。push的Windows回归47345472839查询时仍在运行，未记通过；按用户平台发布策略不等待跨平台或远端批准。
+
+本轮实施、原生行为、指定截图审视与预发布已完成。真实接管/TUN/WireGuard、干净Win10/11、72小时、端到端性能预算、其他平台、所有安装器主题/DPI及Windows Authenticode未获得资格；complete_distribution_sources=false仍保留第三方对应源码/通知的正式发行资格边界。未操作宿主系统代理/服务，用户setup.inf/setup.rpt未触碰。
