@@ -43,7 +43,14 @@ Source: "{#ManagedDir}\BanapigUpdater.exe"; DestDir: "{tmp}\bootstrap"; Flags: d
 Source: "{#ManagedDir}\versions\{#AppVersion}\*"; DestDir: "{tmp}\payload"; Flags: dontcopy recursesubdirs createallsubdirs
 
 [Run]
-Filename: "{app}\Banapig.exe"; Description: "启动 Banapig"; Flags: postinstall nowait skipifsilent; Check: MayLaunch
+#ifdef TestProduct
+; Keep the native choices visible in isolated wizard tests; neither action opens GUI/browser.
+Filename: "{app}\Banapig.exe"; Parameters: "--version"; Description: "启动 Banapig"; Flags: postinstall nowait skipifsilent unchecked; Check: MayLaunch
+Filename: "{app}\Banapig.exe"; Parameters: "--version"; Description: "查看本版本更新"; Flags: postinstall nowait skipifsilent unchecked; Check: MayLaunch
+#else
+Filename: "{app}\Banapig.exe"; Description: "启动 Banapig"; Flags: postinstall nowait skipifsilent unchecked; Check: MayLaunch
+Filename: "https://github.com/downdone/banapig/releases/tag/v{#AppVersion}"; Description: "查看本版本更新"; Flags: postinstall shellexec skipifsilent unchecked; Check: MayLaunch
+#endif
 
 [UninstallDelete]
 Type: dirifempty; Name: "{app}\config\uninstaller"
@@ -269,13 +276,34 @@ begin
   if ProofChanged and not InstallCommitted and (OldProof <> '') then SetIniString('Banapig','Product',OldProof,ProofPath);
 end;
 
+function ChoiceSummary(Value: Integer): String;
+begin
+  case Value of
+    0: Result := '关闭';
+    1: Result := '开启';
+  else Result := '保持原设置'; end;
+end;
+
+procedure CurPageChanged(CurPageID: Integer);
+var
+  InstallKind: String;
+begin
+  if (CurPageID <> wpFinished) or not InstallCommitted then Exit;
+  InstallKind := '已安装';
+  if ExistingRoot <> '' then InstallKind := '已更新或修复';
+  WizardForm.FinishedLabel.Caption := InstallKind+' Banapig {#AppVersion}'+#13#10+#13#10+
+    '桌面快捷方式：'+ChoiceSummary(DesktopValue)+#13#10+
+    '开始菜单入口：'+ChoiceSummary(ProgramsValue)+#13#10+
+    '登录后启动：'+ChoiceSummary(AutoStartValue)+#13#10+
+    'banapig 链接：'+ChoiceSummary(ProtocolValue);
+  { Repair offers launch without assuming permission to restart the application. }
+  if WizardForm.RunList.Items.Count > 0 then
+    WizardForm.RunList.Checked[0] := ExistingRoot = '';
+end;
+
 function MayLaunch: Boolean;
 begin
-#ifdef TestProduct
-  Result := False;
-#else
-  Result := ExistingRoot = '';
-#endif
+  Result := InstallCommitted;
 end;
 
 function InitializeUninstall: Boolean;
