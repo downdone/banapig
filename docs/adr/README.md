@@ -138,3 +138,5 @@ ADR 保留决策发生时的背景和取舍；较新的已接受决策可以替�
 [0089 常规记录与显式临时调试](0089-regular-logs-and-explicit-debug-capture.md)：取代全部隐式开启debug的采集映射，保留视图筛选独立。
 
 [0090 每日静默检查与明确重启](0090-daily-update-checks.md)。
+
+[0091 原生x64安装器迁移](0091-native-x64-installer.md)：取代0075的工具选择，实施与资格单独结算。

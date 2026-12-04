@@ -1,0 +1,21 @@
+# ADR0091：原生x64安装器迁移
+
+状态：接受，2026-12-04；实施及隔离验收未完成。按用户要求取代ADR0075的NSIS工具选择，保留原受管版本、恢复、数据和权限边界。冻结版本不重做。
+
+| 阶段 | 决策与落点 |
+|---|---|
+| 功能 | Windows x64当前用户安装、修复、升级和卸载；中文向导、安装位置、快捷方式、自启/关联选择、默认保留数据及静默部署 |
+| 选型 | Inno Setup 7.1.1官方x64工具包，SetupArchitecture=x64；工具仅以官方PORTABLE模式展开到build/_deps。WiX/MSIX改变部署所有权过多，第三方NSIS stub增加供应链负担，不采用 |
+| 架构 | Inno只负责向导和明确安装入口；既有BanapigUpdater继续拥有空闲检查、manifest校验、不可变版本暂存与受限清理；应用无界面命令继续拥有自启/协议和数据事务 |
+| 模块 | resources/installer内独立Inno脚本及共享参数；prepare_inno.py固定工具链，build-installer.ps1生成新安装器；旧NSIS只作为兼容验收夹具保留，不进入新版本分发 |
+| 协议 | 继续config/install-proof.ini，但新Inno使用独立固定产品GUID；迁移只接受同产品旧GUID或新GUID，升级提交时轮换，失败保留重试路径。ARP沿用同一Banapig键，只有一个卸载入口；Inno卸载元数据在config/uninstaller，不占受管payload清单 |
+| 接口 | 原--check-root/--stage-root/--cleanup-root及--installer-options/--installer-clear-data不变；Inno采用原生静默参数，构建元数据携带kind和卸载相对路径，测试按元数据选调用协议，禁止猜后缀 |
+| 安全 | PrivilegesRequired=lowest、HKCU only、不安装服务、不启用代理、不强杀、不递归删安装根。未知/reparse/运行中拒绝；保留旧卸载器于隔离legacy位置，不能让旧卸载入口在新树继续生效；子进程阶段/退出码写日志，失败不得伪成功 |
+
+快捷方式默认桌面/开始菜单开，自启/关联新装默认关；修复保持当前原生值，显式选择高于保存值。完成页可启动，静默绝不启动。删除数据需独立确认，静默仅明确标志可选，仍走现有归属/恢复/实例/服务保护。
+
+Inno不自动跟踪或删除payload和根启动器；安装暂存先验证，卸载先检查与处理应用拥有的入口，再由外置helper清理已验证版本。仅成功后清理已知启动器/自身卸载元数据/快捷方式/产品键；失败保留证明和恢复所需文件。空目录可移除，未知文件保留。
+
+验收要求：实际PE Machine=AMD64的安装/卸载程序；新装、重复修复、旧NSIS→Inno、运行中拒绝、非法目录、选项继承/显式覆盖、数据默认保留/明确删除、外部入口保留、占用失败及重试。TestProduct使用隔离注册表和快捷方式，不能把静默链路推导为真人向导/干净机资格。
+
+来源：[官方SetupArchitecture](https://jrsoftware.org/inno-setup/documentation/topic_setup_setuparchitecture.htm)、[官方稳定工具包](https://github.com/jrsoftware/issrc/releases/tag/is-7_1_1)、[官方便携模式](https://jrsoftware.org/inno-setup/documentation/topic_technotes.htm)。工具包SHA-256由dependencies.lock维护，不在多处复制。

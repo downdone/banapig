@@ -2,6 +2,10 @@
   "schema": 1,
   "documents": [
     {
+      "path": "docs/adr/0091-native-x64-installer.md",
+      "kind": "decision"
+    },
+    {
       "path": "docs/adr/0001-build-baseline.md",
       "kind": "decision"
     },
