@@ -359,10 +359,10 @@ pt21-native.txt的4个原生方法（含新增稀疏通知、列/未知值、规
 
 ### PT21 默认集成首轮失败与修复
 
-冻结98c137b全目标构建通过。pt21-release-candidate.log保留一次完整默认集成：134项中133项通过，feedback_routing_tests失败；780.60秒。脚本自动仅复测失败项，仍在startupUpdateWarningsStayIndependent断言失败（2.08秒），不是偶发通过。失败材料在build/test-temp/failures-20261204-083750，原日志ctest-7d7343cf7ce240e286e2d242abd92b39.log保留。打包尚未开始，没有冻结/覆盖任何0.1.8产物。
+冻结98c137b全目标构建通过。pt21-release-candidate.log保留一次完整默认集成：134项中132项通过、system_test_guard按资格开关跳过，feedback_routing_tests失败；780.60秒。脚本自动仅复测失败项，仍在startupUpdateWarningsStayIndependent断言失败（2.08秒），不是偶发通过。失败材料在build/test-temp/failures-20261204-083750，原日志ctest-7d7343cf7ce240e286e2d242abd92b39.log保留。打包尚未开始，没有冻结/覆盖任何0.1.8产物。
 
 追溯至旧测试仍要求技术详情默认隐藏并点击SettingsDisclosure，而现行组件合同RT09同类裁决已明确AlarmDialog原因直接显示，产品实现和nativeRoleSamples也已取消折叠。按现行设计修测试：默认可见、只读、内容精确匹配且不存在Disclosure，并继续验证恢复动作的完整可见/路由和维护中性状态；不把产品退回用户否决的隐藏交互。不修改产品或放宽几何/内容断言。此前进度仅看日志尾部误报“尚无失败”，以本段完整结算为准。
 
 pt21-feedback-repair-build.log仅重建banapig_ui_tests通过。三项复验ui_components/status_bar_tests/feedback_routing_tests通过51.07秒；因测试程序字节变化，按实际CTest命令枚举其31个消费者，另外28个全部通过74.20秒（pt21-ui-consumers-tests.log），不把同一程序的旧结果直接复用。原生startupUpdateWarningsStayIndependent通过，含初始化/清理3 PASS、1.38秒；两图逐张审视，实际告警窗口默认显示完整原因与恢复动作、无隐藏详情，维护状态仍中性。第二图为更新内容renderer，不当作完整窗口验收。
 
-此次为测试合同修复，产品/依赖/工具链保持不变。最终默认覆盖由原集成中103个未变输入消费者的通过结果，加重建后的31个UI消费者通过结果构成；不是第二次完整134项全绿运行，原失败继续保留。按实际命令和程序闭包复验，再绑定最终输入生成聚合证据，后续R可复用；不降低测试发现或哈希规则。首次完整运行没有获得通过收据，原UI测试EXE在修复链接前已另存作追溯，Git文本哈希不是预录的工作区字节身份。
+此次为测试合同修复，产品/依赖/工具链保持不变。最终默认覆盖由原集成中102个未变输入通过和1个资格守卫跳过，加重建后的31个UI消费者通过结果构成；不是第二次完整134项全绿运行，原失败继续保留。按实际命令和程序闭包复验，再绑定最终输入生成聚合证据，后续R可复用；不降低测试发现或哈希规则。首次完整运行没有获得通过收据，原UI测试EXE在修复链接前已另存作追溯，Git文本哈希不是预录的工作区字节身份。
