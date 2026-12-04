@@ -544,3 +544,13 @@ Panel/Chart继续各自拥有容器和renderer，去除标题行重挂及多档d
 OV23最终冻结结算：ov23-chart-freeze-checks.log实际18/18全部首次通过，78.85秒；其中完整appearance_tests通过48.72秒，首页5.48秒，流量1.81秒，架构规模/功能outline/文档/隐私/声明/资源/token/颜色/状态/无障碍/用词/选择器/测试映射均通过。至此原默认集成五个失败项均有对应修复与最终通过证据；129个首通过项按未变影响面复用，系统资格守卫1项跳过不改记。未创建伪装为一次默认全绿的缓存收据。
 
 最后内距修订后的36原图在build/ov23-chart-frozen、九张四图对照在build/ov23-chart-frozen-contact，全部逐项审视；另查看原尺寸120%明色窄窗双链路及深色宽窗双链路，确认图例、今日用量单位、独立绘图区、共同实际时间轴和标题时间对应。缺少运行配置的隔离状态显示—，不泄漏“运行配置未确认”；图标分别为导入Folder、检查Refresh、进入ChevronRight。冻结二进制/36图摘要由ov23-chart-frozen-evidence.json绑定，后续发行仅复制/验收同一负载。
+
+### DM24-H 包内追加与维护完成协议
+
+031db70首次便携候选白名单39文件、12目的地/19单元隔离启动通过；ZIP SHA为1afe9e4facfe232d410d3be9906a9b8a1fca0c6380d559416e850fc387117ed9。但包内1040×720截图揭示外部代理长状态与文字动作挤压标题，资格撤回，不发布、不覆盖该候选。修复按ADR0093以每张卡片实际宽度选择共享图标动作，并在宽度变化后重新投影；新增1040×720明暗100/120%关闭/外部8图，完整状态与标题宽度、零滚动均断言。ov23-middle-native.txt实际3PASS/0FAIL/12.728秒，8中间尺寸图全部对照审视，并查看120%明色和100%深色原图，原有流量视图保持。原overview_readonly旧断言要求按钮文字，图标模式改验证可访问名称与实际图标；命令/只读回读语义不放宽。
+
+安装验收首失败证据保留在ov23-chart-release-packaging.log与installer-smoke/ccd2c8a8bbc44aa096acab6efe882991：重装于17:35:41.725因维护互斥存在拒绝，而前次卸载克隆于17:35:41.758才清理完成，.816关闭日志；明确为测试只等待启动器、不等待真实维护所有权释放。生产即时拒绝并发正确，不改生产互斥。隔离RunExe在下一独立维护前增加最多10秒等待互斥对象退出（与既有migration测试一致），超时保留诊断；真正并发拒绝仍由migration反例负责。ov23-installer-completion-retest.log同一test-installer EXE完整实际通过：安装/修复/选项与外部入口保留/运行中拒绝/占用卸载重试/在线暂存/默认数据保留/待恢复阻止数据删除/显式清理/未知文件与备份保留，system_proxy_writes=false，结果根installer-smoke/57f076917095409e8153390ba3b69906。不是新UI负载资格，最终新负载仍复验同包及安装。
+
+中间尺寸复验首轮ov23-middle-regressions.log：完整appearance_tests通过60.97秒，其余token/CONTRACT/文档/颜色/发布工具通过；overview_readonly/ui_components仍断言图标化后空的text，首轮与自动一次复验均失败，保留failures-20261204-190351。仅改为验证同一动作accessibleName、非空图标及原点击目标/命令行为，不将旧断言直接删除。原031db70候选与九个附件/侧车完整移至dist/withdrawn-0.1.9-031db70，withdrawn.json逐个保存SHA/尺寸，非删除或覆盖；后续同版候选用新提交身份，公开tag尚不存在。
+
+最终动作语义复验：ov23-middle-contract-build.log重建UI程序后，ov23-middle-contract-tests.log实际2/2首次通过45.38秒（首页6.72秒、共享UI38.65秒），点击仍路由原命令/目标，未知状态只读检查零OS写入。完整外观/其余工具采用ov23-middle-regressions.log未变范围通过证据，不重复跑内核全集；普通规模40164→40167行、其他规模及债务上限不变，前后见ov23-middle-metrics.json。中间尺寸8图/原生3PASS另存，冻结新提交后仅生成并验收新身份负载。

@@ -921,6 +921,17 @@ private slots:
                 QCOMPARE(UiTheme::isDark(),theme=="dark");QCOMPARE(UiTheme::textScale(),120);
                 save(&window,QString("overview-observed-%1-%2").arg(theme).arg(int(observed)));
             }
+            for(int scale:{100,120}){
+                preferences.textScale=scale;UiTheme::setPreferences(theme,scale);window.resize(1040,720);
+                for(const auto observed:{ProxyState::Disabled,ProxyState::External}){
+                    app.proxy=observed;emit controller.stateChanged();QTest::qWait(60);
+                    for(const auto* name:{"overviewProxyStatus","overviewTunnelStatus"}){auto* text=banapig::test::requireChild<QLabel>(&window,name);if(text->isVisible())QVERIFY2(text->width()>=text->fontMetrics().horizontalAdvance(text->text()),name);}
+                    auto* title=banapig::test::requireChild<QWidget>(&window,"overviewProxyCard")->findChild<QLabel*>("sectionTitle");QVERIFY(title);QVERIFY(title->width()>=title->fontMetrics().horizontalAdvance(title->text()));
+                    QCOMPARE(banapig::test::requireChild<QScrollArea>(&window,"overviewScroll")->verticalScrollBar()->maximum(),0);
+                    save(&window,QString("overview-middle-%1-%2-%3").arg(theme).arg(scale).arg(int(observed)));
+                }
+            }
+            preferences.textScale=120;UiTheme::setPreferences(theme,120);app.proxy=ProxyState::Unknown;emit controller.stateChanged();
             window.resize(840,560);QTest::qWait(30);
             auto* node=banapig::test::requireChild<QLabel>(&window,"overviewCurrentNodeName");
             auto* delay=banapig::test::requireChild<QLabel>(&window,"overviewCurrentNodeDelay");

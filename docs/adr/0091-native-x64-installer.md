@@ -19,3 +19,5 @@ Inno不自动跟踪或删除payload和根启动器；安装暂存先验证，卸
 验收要求：实际PE Machine=AMD64的安装/卸载程序；新装、重复修复、旧NSIS→Inno、运行中拒绝、非法目录、选项继承/显式覆盖、数据默认保留/明确删除、外部入口保留、占用失败及重试。TestProduct使用隔离注册表和快捷方式，不能把静默链路推导为真人向导/干净机资格。
 
 来源：[官方SetupArchitecture](https://jrsoftware.org/inno-setup/documentation/topic_setup_setuparchitecture.htm)、[官方稳定工具包](https://github.com/jrsoftware/issrc/releases/tag/is-7_1_1)、[官方便携模式](https://jrsoftware.org/inno-setup/documentation/topic_technotes.htm)。工具包SHA-256由dependencies.lock维护，不在多处复制。
+
+隔离验收完成协议追加：原生卸载启动器返回后，其克隆进程仍可能短暂持有维护互斥并清理自身。测试在发起下一项独立维护前须有界等待互斥对象消失（上限10秒），不能以固定睡眠或关闭生产互斥绕过。真实同时安装/卸载仍应立即拒绝；等待超时保留首失败与原生日志。

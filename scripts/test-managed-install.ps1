@@ -26,6 +26,17 @@ function RunExe([string]$exe,[string[]]$arguments,[int]$timeout=120000){
   })
   $arguments+=('"/LOG='+$probe+'.log"')
  }
+ # Inno的等待启动器退出不代表卸载克隆已清理自身；下一独立场景须等维护所有权释放。
+ if($native){
+  for($attempt=0;$attempt -lt 100;$attempt++){
+   $gate=$null
+   try{$gate=[Threading.Mutex]::OpenExisting('Local\Banapig.Installer-test')}
+   catch [Threading.WaitHandleCannotBeOpenedException]{break}
+   finally{if($gate){$gate.Dispose()}}
+   if($attempt -eq 99){throw 'Previous maintenance process has not released its mutex'}
+   Start-Sleep -Milliseconds 100
+  }
+ }
  $p=Start-Process -FilePath $exe -ArgumentList $arguments -WindowStyle Hidden -PassThru -RedirectStandardOutput ($probe+'.stdout') -RedirectStandardError ($probe+'.stderr')
  if(!$p.WaitForExit($timeout)){throw "Installer test process timed out; PID $($p.Id)"}
  return $p.ExitCode

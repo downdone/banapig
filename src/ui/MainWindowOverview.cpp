@@ -251,6 +251,7 @@ QWidget* MainWindow::overviewPage() {
             QTimer::singleShot(0,page,[this]{emit displayRouteChanged();});
         }
         const int available=scroll->viewport()->width();
+        if(page->property("overviewWidth").toInt()!=available){page->setProperty("overviewWidth",available);QTimer::singleShot(0,page,[this]{emit displayRouteChanged();});}
         const int measured=cards->itemAt(0)->widget()->minimumSizeHint().width()+
             cards->itemAt(1)->widget()->minimumSizeHint().width()+cards->spacing();
         const bool stacked=available>0&&available<(compact?measured:qMax(kOverviewCardsStackBelow,measured));
@@ -401,8 +402,10 @@ QWidget* MainWindow::overviewPage() {
         proxy.status->setToolTip(QString());
         // 短屏的卡片导航使用标准箭头；读屏/提示保留完整动作名，让名称和开关有独立预算。
         for(const auto& card:{proxy,tunnel}){
-            if(card.action->property("iconOnly").toBool()!=micro){card.action->setProperty("iconOnly",micro);card.action->style()->unpolish(card.action);card.action->style()->polish(card.action);card.action->updateGeometry();}
-            if(micro){card.action->setAccessibleName(card.action->text());card.action->setToolTip(card.action->text());card.action->setText(QString());}
+            // 导航可用图标表达，不能让长动作挤掉中等宽度卡片的名称与状态。
+            const bool iconOnly=micro||card.panel->width()<kOverviewCardsStackBelow;
+            if(card.action->property("iconOnly").toBool()!=iconOnly){card.action->setProperty("iconOnly",iconOnly);card.action->style()->unpolish(card.action);card.action->style()->polish(card.action);card.action->updateGeometry();}
+            if(iconOnly){card.action->setAccessibleName(card.action->text());card.action->setToolTip(card.action->text());card.action->setText(QString());}
         }
 
 

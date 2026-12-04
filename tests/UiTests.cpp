@@ -2245,7 +2245,7 @@ private slots:
             MainWindow window(&controller); window.resize(1040,720); window.show();
             window.navigate(Route{ViewIds::Overview}); QCoreApplication::processEvents(); QTest::qWait(20);
             auto* action=banapig::test::requireChild<QPushButton>(&window,"overviewProxyAction");
-            QCOMPARE(action->text(),QString("导入代理配置"));
+            QCOMPARE(action->accessibleName(),QString("导入代理配置"));QVERIFY(!action->icon().isNull());
             auto* dot=banapig::test::requireChild<QLabel>(&window,"overviewProxyStatusDot");
             const auto pixmapHas=[&](const QColor& colour) {
                 const auto image=dot->pixmap().toImage();
@@ -2279,7 +2279,7 @@ private slots:
             MainWindow window(&controller); window.resize(1040,720); window.show();
             window.navigate(Route{ViewIds::Overview}); QCoreApplication::processEvents(); QTest::qWait(20);
             auto* action=banapig::test::requireChild<QPushButton>(&window,"overviewProxyAction");
-            QCOMPARE(action->text(),QString("运行页"));
+            QCOMPARE(action->accessibleName(),QString("运行页"));QVERIFY(!action->icon().isNull());
             action->click(); QCoreApplication::processEvents();
             QCOMPARE(window.currentRoute(),workspaceRoute(WorkspaceArea::Proxy,WorkspacePage::Run));
         }
@@ -2301,7 +2301,7 @@ private slots:
             MainWindow window(&controller); window.resize(1040,720); window.show();
             window.navigate(Route{ViewIds::Overview}); QCoreApplication::processEvents(); QTest::qWait(20);
             auto* action=banapig::test::requireChild<QPushButton>(&window,"overviewTunnelAction");
-            QCOMPARE(action->text(),QString("运行页"));
+            QCOMPARE(action->accessibleName(),QString("运行页"));QVERIFY(!action->icon().isNull());
             auto* status=banapig::test::requireChild<QLabel>(&window,"overviewTunnelStatus");
             QCOMPARE(status->text(),QString("已连接"));
             QCOMPARE(status->property("statusState").toString(),QString("success"));
@@ -2632,7 +2632,7 @@ private slots:
         QVERIFY(window.findChild<QLabel*>("overviewProxyEndpoint")->isHidden());
         observed.proxy=ProxyState::Unknown;emit controller.stateChanged();
         auto* recheck=banapig::test::requireChild<QPushButton>(&window,"overviewProxyAction");
-        QCOMPARE(recheck->text(),QString("检查连接"));recheck->click();
+        QCOMPARE(recheck->accessibleName(),QString("检查连接"));QVERIFY(!recheck->icon().isNull());recheck->click();
         QTRY_COMPARE(controller.state().proxy,ProxyState::External);QTRY_VERIFY(!controller.state().busy);
         QCOMPARE(platform->writes,0);
     }
