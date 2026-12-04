@@ -139,3 +139,18 @@ G02b修复模式细化：自启和关联采用同族下拉“保持当前/关闭
 A先补证：旧remove.exe首失败未捕获updater错误/Win32码，保留现场无法追溯当时文件共享冲突；不能断言杀毒或迭代器就是原因。新增固定阶段/原生错误码输出（不带路径/配置）供安装器详情与测试记录，不把异常吞成单句；占用失败必须保留证明和未删文件，重试恢复通过才可结算。未知文件、校验/恢复与归属保护不放宽。
 
 C保留published事件（覆盖正式与预发布），空资产构建/完整资产校验后复用/部分拒绝，不能重编覆盖0.1.8。核对Actions权限、冻结tag及GITHUB_TOKEN产生事件不递归触发的限制；发布包上传完成以资产清单和远端摘要为准，客户端只接受完整可验证目标资产。工作流失败必须有证据Artifact。
+
+## 安装器架构复审（2026-12-04，选型建议未实施）
+
+用户要求：NSIS若官方提供64位安装器就采用，否则比较替代方案。核对固定官方3.13 ZIP的Stubs只有x86（ANSI/Unicode），当前x64资产名指应用负载；不能把SetRegView 64或64位编译器当成安装/卸载程序已64位，也不把沙箱32位进程失败误判为应用32位。
+
+| 方案 | 判断与代价 |
+|---|---|
+| Inno Setup 7，SetupArchitecture=x64 | 首选评估。官方7.1.1稳定版可生成真正x64 Setup/Uninstall，支持单EXE、当前用户和任务选项；复用既有受管负载/updater，不将版本事务搬入安装脚本 |
+| WiX x64 MSI/Burn | 可选，官方支持x64 bundle；适合企业MSI部署，但需重审Windows Installer与现有受管版本/清理所有权，迁移面较大 |
+| 自建/第三方x64 NSIS | 技术上可选，但增加stub/插件构建、供应链与版本维护，不作为默认方案 |
+| MSIX | 独立部署模式，涉及包身份、签名及服务/更新模型，不能仅为改变安装器位数直接替换现有分版本协议 |
+
+下一阶段若采用Inno，须先追加ADR取代ADR0075对应选型，明确旧NSIS产品识别、单一卸载入口、偏好继承、未知文件/用户数据保留、运行中拒绝及失败重试；再以独立TestProduct完整验收旧→新升级和新卸载。不重写0.1.8附件，不将现有NSIS日志字段改名冒充迁移完成。
+
+来源：[Inno官方稳定下载](https://jrsoftware.org/inno-setup/downloads)、[SetupArchitecture](https://jrsoftware.org/inno-setup/documentation/topic_setup_setuparchitecture.htm)、[WiX架构FAQ](https://docs.firegiant.com/wix/whatsnew/faqs/)、[MSIX部署约束](https://learn.microsoft.com/en-us/windows/uwp/porting/desktop-to-uwp-prepare)。
