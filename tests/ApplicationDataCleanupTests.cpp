@@ -32,13 +32,13 @@ private slots:
     void knownFilesAreRemovedButUnknownAndBackupsRemain() {
         QTemporaryDir temp;const auto root=temp.filePath("data"),intent=temp.filePath("clear.json");
         auto platform=std::make_shared<CleanupPlatform>();
-        for(const auto& file:{"state.dat","state.last-good.dat","traffic-ledger.json","wireguard/catalog.dat","logs/app.log","personal.txt","backups/private.banapigbackup"})QVERIFY(writeAtomic(root+'/'+file,"fixture").ok);
+        for(const auto& file:{"state.dat","state.last-good.dat","update-check.dat","traffic-ledger.json","wireguard/catalog.dat","logs/app.log","personal.txt","backups/private.banapigbackup"})QVERIFY(writeAtomic(root+'/'+file,"fixture").ok);
         const auto version="profiles/"+newId()+"/versions/"+newId();
         QVERIFY(writeAtomic(root+'/'+version+"/source.yaml","secret fixture").ok);
         QVERIFY(writeAtomic(root+'/'+version+"/personal.txt","unknown").ok);
         const auto check=clearApplicationData(root,intent,platform,true,[]{return Result{};});QVERIFY(check.ok);QVERIFY(QFile::exists(root+"/state.dat"));QVERIFY(!QFile::exists(intent));
         const auto result=clearApplicationData(root,intent,platform,false,[]{return Result{};});QVERIFY2(result.ok,qUtf8Printable(result.error));
-        QVERIFY(!QFile::exists(root+"/state.dat"));QVERIFY(!QFile::exists(root+'/'+version+"/source.yaml"));
+        QVERIFY(!QFile::exists(root+"/state.dat"));QVERIFY(!QFile::exists(root+"/update-check.dat"));QVERIFY(!QFile::exists(root+'/'+version+"/source.yaml"));
         QVERIFY(QFile::exists(root+"/personal.txt"));QVERIFY(QFile::exists(root+"/backups/private.banapigbackup"));QVERIFY(QFile::exists(root+'/'+version+"/personal.txt"));QVERIFY(!QFile::exists(intent));
     }
     void recoveryServiceAndInstancePreventAnyDeletion() {

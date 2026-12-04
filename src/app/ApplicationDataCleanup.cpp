@@ -23,7 +23,7 @@ bool knownFile(const QString& path) {
     static const QRegularExpression wireguard("^wireguard/versions/"+uuid+"_"+uuid+"\\.dat$");
     static const QRegularExpression core("^core-updates/[0-9a-f]{64}/(?:mihomo\\.exe|managed-core\\.json)$");
     static const QRegularExpression geodata("^(?:geodata(?:\\.previous)?|geo-import-"+uuid+")/(?:manifest\\.json|"+geo+")$");
-    return QStringList{"state.dat","state.last-good.dat","traffic-ledger.json","wireguard/catalog.dat","logs/app.log","logs/app.log.1"}.contains(path)
+    return QStringList{"state.dat","state.last-good.dat","update-check.dat","traffic-ledger.json","wireguard/catalog.dat","logs/app.log","logs/app.log.1"}.contains(path)
         ||profile.match(path).hasMatch()||wireguard.match(path).hasMatch()||core.match(path).hasMatch()||geodata.match(path).hasMatch();
 }
 Result ready(const QString& root,const std::shared_ptr<PlatformServices>& platform,const std::function<Result()>& guard) {

@@ -2,6 +2,9 @@
 #include <QThread>
 #include <atomic>
 #include "app/AppUpdateSource.h"
+#include "app/AppUpdateSchedule.h"
+#include "storage/UpdateCheckStamp.h"
+#include "common/AtomicFile.h"
 #include <QCryptographicHash>
 #include <QFile>
 #include <QJsonArray>
@@ -31,6 +34,54 @@ public:
 class AppUpdateTests final:public QObject {
     Q_OBJECT
 private slots:
+    void dailyChecksPersistAttemptsAndStaySilentOnFailure(){
+        QTemporaryDir root;QVERIFY(root.isValid());auto now=QDateTime::fromString("2026-12-04T00:00:00Z",Qt::ISODate);
+        bool eligible=false;int checks=0,found=0;
+        auto check=[&](Completion done){++checks;done(Result::fail("offline"));};
+        AppUpdateSchedule schedule(root.path(),[&]{return eligible;},check,[&](Result){++found;},nullptr,[&]{return now;});
+        schedule.start();QTest::qWait(50);schedule.poll();QTest::qWait(30);QCOMPARE(checks,0);
+        eligible=true;schedule.poll();QTRY_COMPARE(checks,1);QCOMPARE(found,0);
+        for(int i=0;i<5;++i)schedule.poll();QTest::qWait(30);QCOMPARE(checks,1);
+        now=now.addSecs(86400);schedule.poll();QTRY_COMPARE(checks,2);
+        QByteArray stamp;QVERIFY(readFile(root.filePath("update-check.dat"),stamp,64).ok);QVERIFY(stamp.startsWith("BANAPIG-UPDATE-CHECK-1\n"));
+        AppUpdateSchedule restarted(root.path(),[]{return true;},check,[&](Result){++found;},nullptr,[&]{return now;});
+        restarted.start();QTest::qWait(50);restarted.poll();QTest::qWait(30);QCOMPARE(checks,2);
+        now=now.addDays(-3);restarted.poll();QTRY_COMPARE(checks,3);QCOMPARE(found,0);
+    }
+    void dailyCheckSuccessBusyAndManualAttempt(){
+        QTemporaryDir root;auto now=QDateTime::fromString("2026-12-04T00:00:00Z",Qt::ISODate);int checks=0,found=0;Completion pending;
+        AppUpdateSchedule schedule(root.path(),[]{return true;},[&](Completion done){++checks;pending=std::move(done);},[&](Result result){++found;QCOMPARE(result.data.value("version").toString(),QString("2.0.0"));},nullptr,[&]{return now;});
+        schedule.start();QTest::qWait(50);schedule.noteManualAttempt();QTest::qWait(50);schedule.poll();QTest::qWait(30);QCOMPARE(checks,0);
+        now=now.addDays(1);schedule.poll();QTRY_COMPARE(checks,1);schedule.poll();QCOMPARE(checks,1);
+        pending({true,{},{{"version","2.0.0"}}});QCOMPARE(found,1);schedule.poll();QCOMPARE(checks,1);
+    }
+    void manualAttemptSupersedesQueuedBackgroundCheck(){
+        QTemporaryDir root;int checks=0;
+        AppUpdateSchedule schedule(root.path(),[]{return true;},[&](Completion done){++checks;done({true,{},{{"up_to_date",true}}});},[](Result){});
+        schedule.start();QTest::qWait(50);schedule.poll();schedule.noteManualAttempt();
+        QTest::qWait(80);schedule.poll();QTest::qWait(20);QCOMPARE(checks,0);
+    }
+    void updateTimingStorageRejectsUnknownWithoutOverwrite(){
+        QTemporaryDir root;auto path=root.filePath("stamp");
+        QVERIFY(UpdateCheckStamp::write(path,123).ok);QCOMPARE(UpdateCheckStamp::read(path).attempted,qint64(123));
+        for(const QByteArray bad:{QByteArray("unknown"),QByteArray(65,'x'),QByteArray("BANAPIG-UPDATE-CHECK-1\n-1\n"),QByteArray("BANAPIG-UPDATE-CHECK-1\n123\nextra"),QByteArray("BANAPIG-UPDATE-CHECK-1\n123\n\n")}){
+            QVERIFY(writeAtomic(path,bad).ok);QVERIFY(!UpdateCheckStamp::write(path,456).ok);QByteArray actual;QVERIFY(readFile(path,actual).ok);QCOMPARE(actual,bad);
+        }
+    }
+    void dailyCheckCorruptRecordAndDestroyedCallbackFailClosed(){
+        QTemporaryDir root;QVERIFY(writeAtomic(root.filePath("update-check.dat"),"unknown-format").ok);
+        int checks=0;Completion completion;
+        AppUpdateSchedule corrupt(root.path(),[]{return true;},[&](Completion){++checks;},[](Result){});
+        corrupt.start();QTest::qWait(50);corrupt.poll();QTest::qWait(20);QCOMPARE(checks,0);
+        QTemporaryDir other;auto* schedule=new AppUpdateSchedule(other.path(),[]{return true;},[&](Completion done){++checks;completion=std::move(done);},[](Result){QFAIL("Destroyed receiver callback");});
+        schedule->start();QTest::qWait(50);schedule->poll();QTRY_COMPARE(checks,1);delete schedule;completion({true,{},{{"version","2.0.0"}}});
+        QTest::qWait(20);
+    }
+    void dailyCheckWriteFailureDoesNotRequestNetwork(){
+        QTemporaryDir root;QVERIFY(QDir().mkdir(root.filePath("update-check.dat")));
+        int checks=0;AppUpdateSchedule schedule(root.path(),[]{return true;},[&](Completion){++checks;},[](Result){});
+        schedule.start();QTest::qWait(50);schedule.poll();QTest::qWait(30);QCOMPARE(checks,0);
+    }
     void startupHealthKeepsFailureAndReceiverLifetime() {
         std::atomic<int> calls{0}; std::atomic_bool worker{false};
         const auto* ownerThread=QThread::currentThread();

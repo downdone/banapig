@@ -133,6 +133,23 @@ private slots:
             QTest::mouseClick(first,Qt::LeftButton);QTRY_VERIFY(!first->property("keyboardFocus").toBool());QVERIFY(!second->property("keyboardFocus").toBool());shot("mouse");
         }
     }
+    void updateEventsRefreshTheSharedPanelWithoutRestart(){
+        QTemporaryDir root;AppController controller(root.path(),true);
+        QSignalSpy init(&controller,&AppController::initialized),exit(&controller,&AppController::exitReady);
+        controller.initialize();QTRY_COMPARE(init.size(),1);
+        AppUpdateDialog panel(&controller);panel.show();
+        controller.applicationUpdateAvailable("9.0.0");
+        QCOMPARE(banapig::test::requireChild<QPushButton>(&panel,"checkApplicationUpdate")->text(),QString("下载并准备"));
+        QVERIFY(banapig::test::requireChild<QLabel>(&panel,"appUpdateStatus")->text().contains("9.0.0"));
+        auto& candidate=const_cast<QJsonObject&>(controller.appUpdateCandidate());
+        candidate={{"version","9.0.0"},{"installed",true}};controller.applicationUpdatePrepared();
+        QVERIFY(banapig::test::requireChild<QLabel>(&panel,"appUpdateStatus")->text().contains("重启后启用"));QCOMPARE(exit.size(),0);
+        // Production installation kind comes from the executable; a portable panel never promises an automatic replacement.
+        candidate={{"version","9.0.0"},{"path",root.filePath("ready.zip")}};QVERIFY(writeAtomic(candidate["path"].toString(),"fixture").ok);
+        controller.applicationUpdatePrepared();
+        QCOMPARE(banapig::test::requireChild<QPushButton>(&panel,"checkApplicationUpdate")->text(),QString("打开更新包"));QCOMPARE(exit.size(),0);
+        save(&panel,"mu22-update-ready");
+    }
     void applicationUpdateUsesOnePhaseAction(){
         const auto reset=qScopeGuard([]{UiTheme::setPreferences("system",100);});
         for(const auto& theme:QStringList{"light","dark"})for(int scale:{100,120}){
@@ -218,7 +235,9 @@ private slots:
         for(const int size:{16,20,24,32,48,64,128,256}) {
             const QImage expected(QString(":/brand/banapig-icon-%1.png").arg(size));
             QVERIFY(!expected.isNull()); QCOMPARE(expected.size(),QSize(size,size));
-            QCOMPARE(brand.pixmap(QSize(size,size),1.0).toImage().convertToFormat(QImage::Format_ARGB32),expected.convertToFormat(QImage::Format_ARGB32));
+            // Compare authored frames in the native pixmap representation: Windows may premultiply PNG alpha.
+            const auto nativeExpected=QPixmap::fromImage(expected).toImage().convertToFormat(QImage::Format_ARGB32_Premultiplied);
+            QCOMPARE(brand.pixmap(QSize(size,size),1.0).toImage().convertToFormat(QImage::Format_ARGB32_Premultiplied),nativeExpected);
         }
         // Header direction comes from sortIndicator, not the generic arrow state bit.
         const auto headerArrow=[](QStyleOptionHeader::SortIndicator direction) {

@@ -32,6 +32,7 @@
 #include <optional>
 
 namespace banapig {
+class AppUpdateSchedule;
 class NodeDirectorySession;
 // 仅按指针持有的服务：前置声明即可，避免把它们的实现头传递给 38 个界面翻译单元。
 class ProfileStore;
@@ -141,6 +142,7 @@ public:
     void cancelAppUpdate();
     void restartAppUpdate(Completion done);
     bool managedInstallation() const;
+    QString availableAppUpdateVersion() const { return appUpdate_.release().value("version").toString(); }
     const QJsonObject& appUpdateCandidate() const { return appUpdateCandidate_; }
     void downloadOfficialCore(Completion done);
     void previewCoreUpdate(const QString& file,Completion done,const QString& expectedVersion={},const QString& source={});
@@ -266,6 +268,8 @@ public:
     void closeAllConnections();
     void requestExit();
 signals:
+    void applicationUpdateAvailable(const QString& version);
+    void applicationUpdatePrepared();
     void wireGuardChanged();
     void profileBatchChanged();
     void remoteBackupChanged();
@@ -469,6 +473,7 @@ private:
     CoreManager core_;
     std::unique_ptr<ListenerObservation> listener_;
     OfficialCoreSource officialCore_{this};
+    AppUpdateSchedule* appUpdateSchedule_=nullptr;
     AppUpdateSource appUpdate_{this};
     QJsonObject appUpdateCandidate_;
     quint64 appUpdateGeneration_=0;

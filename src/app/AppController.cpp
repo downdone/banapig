@@ -13,6 +13,7 @@
 #include "domain/ProviderEdits.h"
 #include "profile/ProviderPolicy.h"
 #include "AppController.h"
+#include "AppUpdateSchedule.h"
 #include "NodeDirectorySession.h"
 #include "profile/NodeDirectoryReader.h"
 #include "ManagedAppUpdate.h"
@@ -107,7 +108,7 @@ AppController::AppController(QString root, bool smoke, QObject* parent, std::sha
     });
     connect(hotkeys_.get(),&GlobalHotkeys::activated,this,&AppController::dispatchHotkey);
     connect(&maintenance_, &ProfileMaintenance::workAvailable, this, &AppController::runMaintenance);
-    providerTimer_.setInterval(60000); providerTimer_.setTimerType(Qt::VeryCoarseTimer); connect(&providerTimer_,&QTimer::timeout,this,&AppController::runProviderMaintenance);
+    providerTimer_.setInterval(60000); providerTimer_.setTimerType(Qt::VeryCoarseTimer); connect(&providerTimer_,&QTimer::timeout,this,[this]{runProviderMaintenance();if(appUpdateSchedule_)appUpdateSchedule_->poll();});
     connect(&core_, &CoreManager::stateChanged, this, [this](CoreState s) {
         state_.core = s;
         if (s == CoreState::Starting) { listener_->reset(); proxies_={}; emit proxiesChanged(); }
@@ -250,6 +251,11 @@ void AppController::initialize(bool confirmManagedStart) {
                     });
                 }
             });
+        }
+        if(!smoke_&&!startupSuppressed_&&!readOnly_){
+            appUpdateSchedule_=new AppUpdateSchedule(root_,[this]{return !state_.busy&&!state_.exiting&&!state_.readOnly&&!appUpdate_.busy()&&appUpdateCandidate_.isEmpty();},
+                [this](Completion done){checkAppUpdate(std::move(done));},[](Result){},this);
+            appUpdateSchedule_->start();providerTimer_.start();
         }
         QTimer::singleShot(0,this,&AppController::runRemoteMaintenance);
         QTimer::singleShot(0,this,&AppController::drainConnectionView);

@@ -65,7 +65,10 @@ jobs:
         id: assets
         env:
           RELEASE_TAG: ${{ github.event.release.tag_name }}
-        run: python scripts/ci_release_check.py --release-event "$GITHUB_EVENT_PATH" >> "$GITHUB_OUTPUT"
+        run: |
+          set -euo pipefail
+          python scripts/ci_release_check.py --release-event "$GITHUB_EVENT_PATH" >> "$GITHUB_OUTPUT"
+          echo 'Release assets: empty builds the frozen tag; complete immutable assets are reused; partial inputs fail.' >> "$GITHUB_STEP_SUMMARY"
   build:
     needs: release_preflight
     # A partial attachment set must fail preflight, never silently skip verification or rebuild old bytes.
@@ -85,7 +88,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ github.event_name == 'release' && format('refs/tags/{0}', github.event.release.tag_name) || github.sha }}
+          ref: ${{ github.event_name == 'release' && format('refs/tags/{0}', github.event.release.tag_name) || (github.event_name == 'workflow_dispatch' && format('refs/tags/{0}', inputs.release_tag) || github.sha) }}
           fetch-depth: 0
           persist-credentials: false
       - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
@@ -116,7 +119,7 @@ jobs:
         run: ./scripts/build.ps1 -Preset windows-ci
       - name: Default isolated regression tests
         if: github.event_name != 'workflow_dispatch' || inputs.run_windows_regression
-        run: ./scripts/test.ps1 -Preset windows-ci
+        run: ./scripts/test.ps1 -Preset windows-ci -StrictFlaky
       - name: Package and isolated native smoke
         if: github.event_name == 'workflow_dispatch' || github.event_name == 'release'
         run: |
@@ -153,6 +156,8 @@ jobs:
           path: |
             build/windows-ci/*.xml
             build/windows-ci/Testing/Temporary/LastTest.log
+            build/test-temp/ctest-*.log
+            build/test-temp/failures-*/
             build/ci-evidence/*.json
             build/ci-evidence/version.txt
             build/ci-evidence/screenshots/
@@ -216,3 +221,13 @@ jobs:
             test "$RELEASE_EVENT" != true
             gh release create "$RELEASE_TAG" assets/*.zip assets/*-installer.exe assets/*.sha256 assets/*-source.json assets/package-verification.json --verify-tag --title "Banapig $RELEASE_TAG · 预发布" --notes-file assets/release-notes.md --prerelease --latest=false
           fi
+
+          gh api "repos/$GH_REPO/releases/tags/$RELEASE_TAG" > published-assets.json
+          for asset in assets/*.zip assets/*-installer.exe assets/*.sha256 assets/*-source.json assets/package-verification.json; do
+            name=$(basename "$asset")
+            expected="sha256:$(sha256sum "$asset" | cut -d' ' -f1)"
+            actual=$(jq -r --arg name "$name" '.assets[] | select(.name == $name) | .digest' published-assets.json)
+            test "$actual" = "$expected"
+            test "$(jq -r --arg name "$name" '.assets[] | select(.name == $name) | .size' published-assets.json)" = "$(wc -c < "$asset" | tr -d ' ')"
+          done
+          echo "Verified frozen source $BUILD_SHA and all uploaded asset digests/sizes." >> "$GITHUB_STEP_SUMMARY"

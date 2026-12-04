@@ -392,3 +392,48 @@ R脚本在首轮卸载失败处停止后，用同一test installer完成保留�
 默认覆盖最终133通过/1 system_test_guard明确跳过；首轮132通过/1失败/1跳过及33个重建程序消费者复验保留，不把聚合结论写成首次全绿。当前只检查到旧0.1.7的Release事件运行，未观察到本次对应GitHub run，不能声称远端事件已验；按用户平台政策使用本机Windows检查发布，不等待PR、跨平台或云端批准。真实性限制还包括首轮隔离卸载原因未定位、真实系统接管/WG、干净Win10/11、真实受管在线升级、签名、完整第三方对应源码及72小时/固定资源预算；这些不由包结构、短时采样和清洁复验补齐。
 
 补充资格边界：安装“运行中拒绝”段只检查隔离instance锁及安装/卸载退出码；其既有running.json中500节点资格夹具报告不完整、0个采样，不能把该过程计为15秒性能采样、Core就绪或500节点资格通过。真实子进程归属/拒绝另由managed_install_tests等反例守护，本轮有效性能数据只使用前述成功完成的模型/原生GUI夹具。正式资源夹具与真实系统资格仍需修复/补证。
+
+## MU22 首次失败、内存与自动更新（2026-12-04，执行中）
+
+### A 首次卸载失败根因边界
+
+重新读取PT21首失败现场和NSIS/updater路径：当时原始维护子进程仅以退出码传递，NSIS Pop到Detail后丢弃，且UninstallCleanup catch把文件系统异常压成统一失败。因此无法从保留现场追溯当时共享冲突、权限或目录异常；后续成功不能证明某一假设。缺失诊断是可证的工程根因，历史触发原因仍未确证，不能写成“杀毒/锁/迭代器已修复”。
+
+新增固定阶段/native码和维护stdout到NSIS详情，其他命令只输出通用失败，避免把std::filesystem带路径的异常写入安装日志。另发现可复现缺陷：removeVerifiedPayload准备失败时返回success+removed=false，cleanup过去忽略removed仍返回成功。现在拒绝“锁住或变化的负载”，保留证明和版本，给重试方向；不强删未知文件、不解锁用户进程。新增临时文件读租约反例确认失败时完整负载与证明保留，释放后重试清理成功。
+
+mu22-a-tests.log保留新沙箱环境下目录跳转/服务查询夹具失败及自动重试；不能作为产品回归。经显式受控原生执行，mu22-a-native-tests.log的version_gc_tests/managed_install_tests全部通过46.29秒，含新增确定性占用反例。不改变宿主系统代理，不安装服务。PT21首失败现场继续保留。
+
+### B 内存生命周期
+
+复用真实Qt窗口、1000生成节点、只读平台，每进程5次shown→hidden→dispose→reopen；保持缓存3进程、显式清缓存实验3进程、正式回收3进程。raw JSON与Qt日志在build/mu22-memory，results.json汇总所有原始点。不是吞吐或进程树/长期资格。
+
+| private MiB（三进程中位数） | 之前 | 生命周期回收后 |
+|---|---:|---:|
+| Controller/无窗口 | 8.26 | 8.09 |
+| 首次显示 | 42.88 | 42.58 |
+| 首次仅隐藏 | 43.12 | 42.61 |
+| 首次释放窗口 | 28.36 | 22.51 |
+| 第五次重开 | 44.73 | 43.82 |
+| 第五次释放窗口 | 28.91 | 24.45 |
+
+982控件在隐藏时全部存活，dispose后widget归零但UiIcons全局QIcon缓存仍持有位图。只在窗口实际销毁/dispose清此缓存，然后清QPixmapCache；托盘既有图标保持Qt共享引用，业务Controller/网络/书签不销毁。首次释放中位数减少5.85MiB，第五次减少4.46MiB；重复重开没有明显常驻增长，但5轮不能证明无泄漏。缓存实验数值区间和正式组接近，不把全部Qt/字体/分配器保留都误判泄漏，也不调用EmptyWorkingSet。初轮生命周期JSON未写入程序SHA，只能与当次构建日志/源码增量联合追溯，不提升为可跨版本复用的正式证据；后续夹具补齐身份。
+
+### C GitHub 实际证据
+
+只读GitHub API确认仓库Actions enabled，两个workflow active、默认token read，publish job显式contents:write。0.1.8 release事件实际已成功运行47243381742：release_preflight成功、build/publish因15完整附件而skip。修正PT21“尚未观察到运行”的时点记录，不声称空Release全链路已验。普通push47242390895的Windows build成功、默认回归失败，诊断artifact在build/mu22-ci-evidence；AppearanceTests.cpp:221比较原PNG和平台QPixmap往返图像失败，无其它像素差异附件，表示差异是已定位的比较风险，精确触发差值待新的CI图证。
+
+修复比较双方都转为平台QPixmap/预乘格式，仍逐帧精确比较而非扩大容差。workflow_dispatch checkout指定tag，默认回归StrictFlaky，保留ctest首失败/收集材料，上传后回读所有附件digest/size。35个release_tools用例和actionlint本地通过（mu22-release-tools.log），真实新工作流构建/资产上传另记，不覆盖0.1.8。
+
+### D 每日检查、提醒与整合验证
+
+ADR0090先定义时序记录/协议/所有权，再实现app/AppUpdateSchedule与storage/UpdateCheckStamp独立模块。存储只写magic+UTC毫秒、64字节上限，读取后原子写，损坏/未知/符号链接拒绝覆盖；明确清应用数据时沿原归属/恢复守卫删除已知更新时间戳。启动延迟10秒，复用现有provider维护时钟，不增加常驻timer；按24小时尝试节流，跨启动/小幅回拨重新计时、大幅未来记录可恢复。人工请求绕过节流，先接受的人工请求撤销排队后台请求；失败不弹错或重复重试，不自动下载。Controller仍拥有更新源/命令串行，退出/只读/资格与smoke不启动调度。
+
+Controller只增加两个语义事件（版本字符串/无参数就绪），没有扩散QJsonObject协议；JSON行444/文件143/次数480、Controller公开原型126保持，新增4个源文件为509，两个事件25，普通代码规模/5条显式依赖边据实更新。初稿新增timer被资源棘轮拦截，改为共享时钟；初稿跨层JSON事件被棘轮拦截，改为窄语义事件，未放宽债务上限。初构建缺Completion所属头编译失败，补domain/Completion，日志mu22-updates-build.log保留，修复构建与最终增量通过。
+
+更新区与托盘消费同一结果：就绪受管候选为“立即重启/重启后启用”，便携候选为“打开更新包”；重启仍由用户触发并沿原草稿/退出恢复链路。不在已可见更新区重复弹气泡。AppUpdateDialog关闭不会取消其它后台检查，普通偏好没有新增应用/撤销按钮。纯被动提醒/菜单仅导航设置，不强制重启。
+
+mu22-targeted-tests.log的11项首轮9通过，ui_components/appearance_tests因新沙箱无法读测试子进程TCP监听PID而失败，重试仍失败（首次材料failures-20261204-101615及ctest-c5ca2511160f47c1a0b3625ae6a9a9d0.log）。未放宽身份校验或更改代理替身；受控原生复验两组98.89秒全部通过（mu22-ui-native-tests.log）。mu22-final-native-tests.log的application_data_cleanup/version_gc/managed_install三组65.91秒通过，含读租约失败/重试与更新时间戳清理；mu22-schedule-race-tests.log的app_update_tests最终2.14秒通过，包含日期节流、跨启动、离线静默、未知格式/上限/尾部拒绝、销毁迟到、准入、待写时间戳时人工检查抢先与无重复请求。默认压力未混入常规CTest。
+
+mu22-native.txt的更新就绪事件/无自动退出和品牌逐尺寸用例通过，含初始化清理4 PASS、0.99秒。3张原生图逐张审视：便携就绪动作与说明正确，明暗图标atlas状态/轮廓无裁切；第一张是更新内容renderer而非完整主窗。缓存清理后的既有窗口重开/路由/托盘/控件回归由ui_components覆盖。最终生命周期夹具补程序SHA/Qt/规模/周期，3进程身份061943142851a1f70b01665b394325470ca3447b433f97772b66845c67bf78d3：首次释放中位23.84MiB、第五次25.35MiB，分别比原组28.36/28.91少4.52/3.56MiB；显示42.84/第五次44.89MiB。此前生产实验22.51/24.45为另一3进程组，不能择优替换最终组。此后只增加人工抢先的调度计数守卫，smoke关闭此调度；不把前后不同程序身份的样本提升为发行资格。
+
+CONTRACT、205文档导航/236文档隐私、结构/资源/样式门禁通过；python -m unittest调用architecture脚本得到0 tests不计验证，已用其直接入口得到Architecture boundaries: OK。Updater无效证明探针验证非零退出且stdout为固定Uninstall cleanup precondition failed，不包含用户路径。NSIS新TraceMaintenanceResult同时写交互详情和重定向stdout，避免静默验收继续丢原因；原沙箱makensis启动失败“系统DLL重定位”，属于32位进程沙箱条件，原日志保留，受控原生编译/安装结果另续。

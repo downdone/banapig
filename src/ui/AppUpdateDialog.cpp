@@ -46,6 +46,10 @@ AppUpdateDialog::AppUpdateDialog(AppController* controller,QWidget* parent,UrlOp
     connect(check_,&QPushButton::clicked,this,[this]{if(candidateReady_)openCandidate();else if(!available_.isEmpty())download();else check();});
     connect(release_,&QPushButton::clicked,this,[this] { const auto url=available_.value("release_url").toString("https://github.com/downdone/banapig/releases");if(!openUrl_(QUrl(url)))status_->setText("系统未能打开发行说明，请重试。"); });
     connect(cancel_,&QPushButton::clicked,this,[this] { if (working_) controller_->cancelAppUpdate(); });
+    if(const auto version=controller_->availableAppUpdateVersion();!version.isEmpty())available_={{"version",version}};
+    if(!available_.isEmpty())status_->setText(QString("发现 v%1").arg(available_.value("version").toString()));
+    connect(controller_,&AppController::applicationUpdateAvailable,this,[this](const QString& version){if(working_)return;available_={{"version",version}};status_->setText(QString("发现 v%1").arg(version));syncActionVisibility();});
+    connect(controller_,&AppController::applicationUpdatePrepared,this,[this]{available_={};showCandidate(controller_->appUpdateCandidate());});
     if (!controller_->appUpdateCandidate().isEmpty()) showCandidate(controller_->appUpdateCandidate());
     connect(controller_,&AppController::stateChanged,this,&AppUpdateDialog::syncActionVisibility);
     syncActionVisibility();
@@ -88,7 +92,7 @@ void AppUpdateDialog::download(){
 void AppUpdateDialog::syncActionVisibility(){
     cancel_->setVisible(working_);cancel_->setEnabled(working_);progress_->setVisible(working_);const auto& state=controller_->state();check_->setEnabled(!working_&&!state.busy&&!state.exiting&&!state.readOnly);
     // No hidden proxy buttons: one action is derived from the current phase, not other widgets' enabled flags.
-    check_->setText(candidateReady_?(controller_->managedInstallation()?QString("立即重启"):QString("打开更新包")):!available_.isEmpty()?QString("下载并准备"):QString("检查更新"));
+    check_->setText(candidateReady_?(controller_->appUpdateCandidate().value("installed").toBool()?QString("立即重启"):QString("打开更新包")):!available_.isEmpty()?QString("下载并准备"):QString("检查更新"));
     release_->setVisible(true);release_->setEnabled(true);
 }
 void AppUpdateDialog::showCandidate(const QJsonObject& candidate){

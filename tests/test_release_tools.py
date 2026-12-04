@@ -479,6 +479,14 @@ class ReleasePreflightTests(unittest.TestCase):
         self.assertIn("needs.release_preflight.outputs.build_required == 'true'", workflow)
         self.assertNotIn('github.event.release.assets[0]', workflow)
 
+    def test_dispatch_checks_out_the_requested_tag_and_retains_diagnostics(self):
+        workflow=(Path(__file__).resolve().parents[1]/'.github/workflows/windows.yml').read_text(encoding='utf-8')
+        self.assertIn("github.event_name == 'workflow_dispatch' && format('refs/tags/{0}', inputs.release_tag)",workflow)
+        self.assertIn('./scripts/test.ps1 -Preset windows-ci -StrictFlaky',workflow)
+        self.assertIn('build/test-temp/ctest-*.log',workflow)
+        self.assertIn('> published-assets.json',workflow)
+        self.assertIn('all uploaded asset digests/sizes',workflow)
+
     def test_notes_missing_wrong_version_and_empty_body(self):
         from ci_release_check import release_inputs
         with tempfile.TemporaryDirectory() as directory:

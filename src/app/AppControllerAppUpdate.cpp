@@ -5,13 +5,18 @@
 // tests: app_update_tests, managed_install_tests, update_archive_tests
 // spec: docs/design/managed-installation-update.md
 #include "AppController.h"
+#include "AppUpdateSchedule.h"
 #include "common/Async.h"
 #include "ManagedAppUpdate.h"
 
 namespace banapig {
 void AppController::checkAppUpdate(Completion done) {
-    if (state_.exiting || state_.busy || state_.readOnly) { done(Result::fail("当前不能检查应用更新")); return; }
-    appUpdate_.check(QStringLiteral(BANAPIG_VERSION),std::move(done),managedInstallation());
+    if (state_.exiting || state_.busy || state_.readOnly || appUpdate_.busy()) { done(Result::fail("当前不能检查应用更新")); return; }
+    if(appUpdateSchedule_)appUpdateSchedule_->noteManualAttempt();
+    appUpdate_.check(QStringLiteral(BANAPIG_VERSION),[this,done=std::move(done)](Result result) mutable {
+        if(!state_.exiting&&result.ok&&!result.data.value("up_to_date").toBool())emit applicationUpdateAvailable(result.data.value("version").toString());
+        done(result);
+    },managedInstallation());
 }
 
 void AppController::downloadAppUpdate(Completion done) {
@@ -30,7 +35,7 @@ void AppController::downloadAppUpdate(Completion done) {
         },[this,token,done=std::move(done)](Result staged) mutable {
             if ((token!=appUpdateGeneration_ || state_.exiting) && !staged.data.value("installed").toBool()) staged=Result::fail("应用更新已取消；当前应用保持不变");
             if (staged.ok) appUpdateCandidate_=staged.data;
-            finish(staged); done(staged);
+            finish(staged); if(staged.ok)emit applicationUpdatePrepared(); done(staged);
         });
     });
 }

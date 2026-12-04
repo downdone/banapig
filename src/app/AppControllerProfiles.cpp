@@ -468,7 +468,7 @@ void AppController::updateProviderPolicy(const QString& id,const QString& provid
 
 void AppController::configureProviderMaintenance() {
     bool automatic=false; for (const auto& profile:profiles_) for (auto it=profile.providerPolicies.begin();it!=profile.providerPolicies.end();++it) automatic|=it.value().toObject().value("automatic").toBool();
-    if (!smoke_&&!readOnly_&&!startupSuppressed_&&!state_.exiting&&automatic) { if (!providerTimer_.isActive()) { providerTimer_.start(); QTimer::singleShot(0,this,&AppController::runProviderMaintenance); } } else providerTimer_.stop();
+    if (!smoke_&&!readOnly_&&!startupSuppressed_&&!state_.exiting&&(automatic||appUpdateSchedule_)) { if (!providerTimer_.isActive()) { providerTimer_.start(); QTimer::singleShot(0,this,&AppController::runProviderMaintenance); } } else providerTimer_.stop();
 }
 
 void AppController::runProviderMaintenance() {

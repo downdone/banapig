@@ -26,6 +26,14 @@ static void initializeBrand() { static const bool initialized = [] { Q_INIT_RESO
 
 namespace banapig {
 namespace {
+bool updatePanelVisible(){
+    for(auto* window:QApplication::topLevelWidgets()){
+        if(!window->isVisible())continue;
+        if(window->objectName()=="appUpdateDialog")return true;
+        if(auto* panel=window->findChild<QWidget*>("appUpdateDialog");panel&&panel->isVisible())return true;
+    }
+    return false;
+}
 QIcon makeTrayBadge(const QIcon& mark, const QString& key) {
     if (key == "idle") return mark;
     const auto& colors = design::ShadowrocketStyle::dark;
@@ -152,6 +160,14 @@ TrayController::TrayController(AppController* controller, QObject* parent)
         if (feedbackTarget(id).kind != FeedbackTarget::StatusNotice) return;
         tray_.showMessage("Banapig", text, QSystemTrayIcon::Warning, 5000);
     });
+    connect(controller_,&AppController::applicationUpdateAvailable,this,[this](const QString& version){
+        if(available_&&!updatePanelVisible())tray_.showMessage("发现应用更新",QString("Banapig v%1 可下载，请在设置中查看。").arg(version),QSystemTrayIcon::Information,8000);
+    });
+    connect(controller_,&AppController::applicationUpdatePrepared,this,[this]{
+        const auto& candidate=controller_->appUpdateCandidate();
+        if(available_&&!updatePanelVisible())tray_.showMessage("应用更新已准备好",candidate.value("installed").toBool()?"重启 Banapig 后启用；请在设置中确认重启。":"便携更新包已准备好，请在设置中打开更新包。",QSystemTrayIcon::Information,10000);
+    });
+    connect(&tray_,&QSystemTrayIcon::messageClicked,this,[this]{if(!controller_->availableAppUpdateVersion().isEmpty()||!controller_->appUpdateCandidate().isEmpty())emit showPage(6);});
     updateState(); if (available_) tray_.show();
 }
 TrayController::~TrayController() { groupDwell_.stop(); controller_->cancelTrayTests(); }
@@ -333,6 +349,8 @@ void TrayController::rebuildMenu() {
 
     // 页面只保留连接与设置；网站测试、规则、日志只走侧栏，不在托盘重复。
     connect(menu_.addAction("连接…"), &QAction::triggered, this, [this] { emit showPage(4); });
+    if(!controller_->appUpdateCandidate().isEmpty()||!controller_->availableAppUpdateVersion().isEmpty())
+        connect(menu_.addAction(controller_->appUpdateCandidate().isEmpty()?"发现应用更新…":"更新已准备好…"),&QAction::triggered,this,[this]{emit showPage(6);});
     connect(menu_.addAction("设置…"), &QAction::triggered, this, [this] { emit showPage(6); });
     menu_.addSeparator();
     connect(menu_.addAction("退出 Banapig"), &QAction::triggered, this, &TrayController::exitRequested);

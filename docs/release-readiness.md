@@ -68,3 +68,9 @@ WireGuard 正式资格要求 wireguard_split、wireguard_dns、wireguard_coexist
 M20追加发布风险：windows.yml原条件仅看release.assets[0]是否存在，部分附件也会跳过build/publish，留下假完成。功能为已本地验证版本的完整附件判定；沿用Python/GitHub事件JSON及只读预检，不新增下载或发布工具；现有ci_release_check拥有canonical附件集合，工作流只消费build_required；协议为empty→build、complete→reuse、partial/duplicate/invalid→fail，输出不能代表release-qualified；接口输入当前版本与release事件，返回构建决定；安全保留固定tag、只读job及原publish写权限，不删除/覆盖/补传远端附件。
 
 预检只核对事件中的当前版本14项必需附件名、非零大小与GitHub提供的SHA256格式，不能证明远端字节、对应源码和长期资格已通过；既有本地R验收/远端摘要核对仍必需。部分附件要求先由发布者完成不可变产物/摘要核对，不能在同名旧资产上自动重编或静默跳过。测试用隔离事件夹具覆盖空/完整/缺项/重复/无digest/错tag；GitHub实际事件执行另记未验。
+
+## MU22 自动发布路径核对
+
+现行published事件覆盖正式及预发布：发布空资产Release自动构建冻结tag、完整Windows回归/包内/安装验收，然后上传运行/更新/安装/源码附件。已有完整资产只复用，部分资产拒绝；不重编覆盖旧版本。workflow_dispatch同样checkout用户给的tag，不再检出当前默认分支后仅校验版本。上传后回读每个资产digest/size，失败与首次回归日志进入Artifact；StrictFlaky不能把重试绿静默当首轮成功。
+
+实际0.1.8发布预检已在GitHub成功，build/publish按完整附件而跳过，证明了复用事件路径，不能当作空Release云端全链路构建通过。MU22读取到同提交push构建已完成、外观回归失败，资产未发布；PNG原始非预乘图像与平台QPixmap往返的表示差异是所指比较风险，使用同一平台预乘表示比较仍须保留逐帧精确像素断言，不能扩大容差跳过真实图标回归。修复后的云端结果另记验证报告。

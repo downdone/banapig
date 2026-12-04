@@ -704,6 +704,10 @@
     {
       "path": "docs/adr/0089-regular-logs-and-explicit-debug-capture.md",
       "kind": "decision"
+    },
+    {
+      "path": "docs/adr/0090-daily-update-checks.md",
+      "kind": "decision"
     }
   ],
   "owners": [

@@ -63,7 +63,7 @@ add_library(banapig_engine STATIC
     src/app/AppControllerTraffic.cpp
     src/app/AppControllerTraffic.h
     src/app/TrafficLedgerStore.cpp
-    src/app/TrafficLedgerStore.h src/app/AppControllerLiveViews.cpp src/app/AppControllerLinkState.cpp src/app/AppControllerRuntime.cpp src/app/AppControllerPreferences.cpp src/app/AppControllerDiagnostics.cpp src/app/AppControllerLifecycle.cpp src/app/RuntimeStop.h src/app/RuntimeStop.cpp src/app/AppControllerBackup.cpp src/app/AppControllerCoreUpdate.cpp src/app/AppControllerAppUpdate.cpp src/app/AppControllerProfiles.cpp src/app/AppControllerTransaction.cpp src/app/AppControllerProxySwitch.cpp
+    src/app/TrafficLedgerStore.h src/app/AppControllerLiveViews.cpp src/app/AppControllerLinkState.cpp src/app/AppControllerRuntime.cpp src/app/AppControllerPreferences.cpp src/app/AppControllerDiagnostics.cpp src/app/AppControllerLifecycle.cpp src/app/RuntimeStop.h src/app/RuntimeStop.cpp src/app/AppControllerBackup.cpp src/app/AppControllerCoreUpdate.cpp src/app/AppControllerAppUpdate.cpp src/app/AppUpdateSchedule.h src/app/AppUpdateSchedule.cpp src/app/AppControllerProfiles.cpp src/app/AppControllerTransaction.cpp src/app/AppControllerProxySwitch.cpp
     src/app/ProfileMaintenance.h src/app/ProfileMaintenance.cpp
     src/app/AppControllerWireGuard.cpp
     src/app/ConnectionSession.h src/app/ConnectionSession.cpp
@@ -98,7 +98,7 @@ add_library(banapig_engine STATIC
     src/app/InstallerIntegration.h src/app/InstallerIntegration.cpp
     src/app/InstallerCommand.h src/app/InstallerCommand.cpp
     src/app/ApplicationDataCleanup.h src/app/ApplicationDataCleanup.cpp
-    src/storage/InstallerJournal.h src/storage/InstallerJournal.cpp
+    src/storage/InstallerJournal.h src/storage/InstallerJournal.cpp src/storage/UpdateCheckStamp.h src/storage/UpdateCheckStamp.cpp
     src/profile/SubscriptionDownloader.h src/profile/SubscriptionDownloader.cpp
     src/profile/SubscriptionInfo.h src/profile/SubscriptionInfo.cpp
     src/profile/BackupArchive.h src/profile/BackupArchive.cpp src/profile/LocalBackup.h src/profile/LocalBackup.cpp
