@@ -378,3 +378,17 @@ pt21-release-candidate-resumed.log复用与当前字节匹配的聚合收据，�
 临时诊断曾重编managed_install_tests，恢复测试源码后对同一程序的version_gc_tests/managed_install_tests两组重新验证，55.17秒通过（pt21-managed-retest.log）。最终默认覆盖为原始100个未变输入通过+1资格守卫跳过，加33个重建测试消费者通过；首轮完整记录仍为132通过/1失败/1跳过，未再次运行全套134。最终聚合覆盖、实际命令/日志SHA和新旧UI测试程序SHA由build/pt21-r-coverage.json绑定，不声称首次全绿。
 
 性能多维结算：响应/同步工作确认连接表两类根因并有同场景前后数据；内存/CPU仅有原生短时资源观察，没有新增缓存成本，不能得出长期预算；日志批处理/限额、节点映射和缓存为代码/资源门禁审视，不冒充日志压力或真实Core进程树测量。原夹具navigation_us重复同一路由，可能是no-op，明确排除切页速度结论；first_paint_ms起点在窗口构造之后，也不是冷启动。网络吞吐、真实Core/TUN/WG、多实例融合预算、干净机及72小时仍待正式资格。未为无测量收益的timer/缓存/线程改写增加风险。
+
+### 0.1.8 最终公开发布结算（2026-12-04）
+
+实际公开发布：[Banapig 0.1.8 · 性能优化预发布](https://github.com/downdone/banapig/releases/tag/v0.1.8)，UTC01:24:26（上海09:24:26）；Release ID468553700，prerelease=true、latest=false、release_qualified=false。main与不可变注释tag v0.1.8先原子推送，tag/source.zip/source.json/package-verification绑定提交`0a5f829fd5f8a19f992d461e497383277d914888`。后续仅文档结算，不移动tag或替换资产。
+
+R脚本在首轮卸载失败处停止后，用同一test installer完成保留现场恢复，再用原始脚本在新目录完成全流程清洁复验；正式附件按原脚本剩余阶段继续（build-installer.ps1、package-source.ps1，pt21-final-attachments.log），未重编/覆盖已验便携负载。正式NSIS33,216,866 bytes；两份源码ZIP从当前冻结提交和锁定Core提交归档，隐私235文件零发现。R阶段记录明确manual continuation和首轮未定位原因，不伪造一轮完整集成或一次无失败安装。
+
+15资产为14项canonical附件加性能JSON。上传草稿后先核对所有远端size/digest及下载字节/ZIP CRC/源码Git注释，再公开；公开后另一个新目录重新下载全部15项，再核对SHA256、大小、6份侧车、ZIP CRC、源码注释及tag。发布输入预检对完整14项返回无需重编；GitHub Release API按ID读取草稿（tag端点对草稿404），没有因此重复上传或覆盖。最终计划与核验分别为build/pt21-release-assets.json、pt21-publication.json，发布后下载日志pt21-published-download.log，完整验证脚本pt21-verify-remote.py。
+
+便携ZIP与主程序摘要沿本节前述`1c97aea7…e7c4e42`及`49d1136a…4359bcc`不变；完整值在package-verification、ZIP侧车与公开资产元数据。旧v0.1.7仍指向dea63073f8b0ceb12252d549c59442b96573bbd2，旧M20 ZIP复算仍为85ea6d9ccedba95a08424158102649989a5e0f3f55c36f80d8f561b36a810223。build源码/源码归档/远端附件均不包含无关setup.inf/setup.rpt、工作站配置或真实订阅。
+
+默认覆盖最终133通过/1 system_test_guard明确跳过；首轮132通过/1失败/1跳过及33个重建程序消费者复验保留，不把聚合结论写成首次全绿。当前只检查到旧0.1.7的Release事件运行，未观察到本次对应GitHub run，不能声称远端事件已验；按用户平台政策使用本机Windows检查发布，不等待PR、跨平台或云端批准。真实性限制还包括首轮隔离卸载原因未定位、真实系统接管/WG、干净Win10/11、真实受管在线升级、签名、完整第三方对应源码及72小时/固定资源预算；这些不由包结构、短时采样和清洁复验补齐。
+
+补充资格边界：安装“运行中拒绝”段只检查隔离instance锁及安装/卸载退出码；其既有running.json中500节点资格夹具报告不完整、0个采样，不能把该过程计为15秒性能采样、Core就绪或500节点资格通过。真实子进程归属/拒绝另由managed_install_tests等反例守护，本轮有效性能数据只使用前述成功完成的模型/原生GUI夹具。正式资源夹具与真实系统资格仍需修复/补证。
