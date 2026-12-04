@@ -33,9 +33,9 @@
  ${EndIf}
 !macroend
 !macro ModeChoice Handle Variable Label Top
- ${NSD_CreateLabel} 0 ${Top}u 44% 14u "${Label}"
+ ${UiLabel} 0 ${Top}u 44% ${UiRowU}u "${Label}"
  Pop $3
- ${NSD_CreateDropList} 48% ${Top}u 52% 70u ""
+ ${NSD_CreateDropList} -${UiFieldU}u ${Top}u ${UiFieldU}u 70u ""
  Pop ${Handle}
  ${NSD_CB_AddString} ${Handle} "保持当前"
  ${NSD_CB_AddString} ${Handle} "关闭"
@@ -64,26 +64,27 @@ FunctionEnd
 Function OptionsCreate
  ${If} $ExistingInstall != ""
   ReadRegStr $0 HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\Banapig${PRODUCT_SUFFIX}" "DisplayVersion"
-  !insertmacro MUI_HEADER_TEXT "升级或修复 Banapig" "当前版本 $0 → ${VERSION}；选择快捷方式和启动入口"
+  !insertmacro MUI_HEADER_TEXT "安装选项" "当前版本 $0 → ${VERSION}"
  ${Else}
-  !insertmacro MUI_HEADER_TEXT "安装 Banapig ${VERSION}" "选择快捷方式和启动入口"
+  !insertmacro MUI_HEADER_TEXT "安装选项" "选择快捷方式、登录启动和链接入口。"
  ${EndIf}
  nsDialogs::Create 1018
  Pop $0
  ${If} $0 == error
   Abort
  ${EndIf}
- ${NSD_CreateCheckbox} 0 8u 100% 14u "创建桌面快捷方式"
+ !insertmacro UiHeading "快捷方式" 0
+ ${NSD_CreateCheckbox} 0 24u 100% ${UiRowU}u "创建桌面快捷方式"
  Pop $DesktopCheckbox
  ${NSD_SetState} $DesktopCheckbox $OptionDesktop
- ${NSD_CreateCheckbox} 0 32u 100% 14u "创建开始菜单快捷方式"
+ ${NSD_CreateCheckbox} 0 44u 100% ${UiRowU}u "创建开始菜单入口"
  Pop $ProgramsCheckbox
  ${NSD_SetState} $ProgramsCheckbox $OptionPrograms
- !insertmacro ModeChoice $AutoStartChoice $OptionAutoStart "登录 Windows 后启动" 66
- !insertmacro ModeChoice $ProtocolChoice $OptionProtocol "接收 banapig 链接" 94
- ${NSD_CreateLink} 0 132u 100% 14u "查看 Banapig 许可证"
- Pop $3
- ${NSD_OnClick} $3 ShowLicense
+ !insertmacro UiHeading "启动与链接" 72
+ !insertmacro ModeChoice $AutoStartChoice $OptionAutoStart "登录 Windows 后启动" 96
+ !insertmacro ModeChoice $ProtocolChoice $OptionProtocol "接收 banapig 链接" 120
+ GetDlgItem $3 $HWNDPARENT 1
+ SendMessage $3 ${WM_SETTEXT} 0 "STR:下一步(&N)"
  nsDialogs::Show
 FunctionEnd
 
@@ -94,23 +95,4 @@ Function OptionsLeave
  IntOp $OptionAutoStart $OptionAutoStart - 1
  ${NSD_CB_GetSelectionIndex} $ProtocolChoice $OptionProtocol
  IntOp $OptionProtocol $OptionProtocol - 1
-FunctionEnd
-
-Function FinishShow
- ${If} $ExistingInstall != ""
-  ${NSD_SetState} $mui.FinishPage.Run ${BST_UNCHECKED}
- ${EndIf}
-FunctionEnd
-
-Function LaunchInstalled
- ; Silent mode never opens the application, including isolated installer tests.
- IfSilent launch_done
- !ifndef TEST_PRODUCT
-  Exec '"$INSTDIR\Banapig.exe"'
- !endif
- launch_done:
-FunctionEnd
-
-Function ShowLicense
- ExecShell "open" "$PLUGINSDIR\bootstrap\LICENSE.txt"
 FunctionEnd

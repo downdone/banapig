@@ -55,9 +55,9 @@ WireGuard 正式资格要求 wireguard_split、wireguard_dns、wireguard_coexist
 
 现行流程为release_preflight→build→publish。release_preflight只读事件和冻结tag：无附件允许构建；相应版本必需附件齐备且大小/摘要有效才允许跳过；部分、重复或无效附件直接失败，不能由“有一个附件”推导已本地验收。完整事件元数据仍不代替R级本地资格或远端字节核验。
 
-空Release检出tag源码并验证版本，执行Windows构建/隔离回归、同源便携/受管/更新/原生x64安装器、包内原生冒烟、隔离安装卸载及旧安装迁移、源码归档。build只读仓库；publish传递实际checkout SHA并在上传前回读tag，保留已发布Release正文及正式/预发布属性。同名不同摘要拒绝，失败保留诊断Artifact。按tag串行且不取消在途发布；既有冻结tag不移动。
+空Release检出tag源码并验证版本，执行Windows构建/隔离回归、同源便携/受管/更新/NSIS安装器、包内原生冒烟、隔离安装卸载及非本NSIS归属拒绝、源码归档。build只读仓库；publish传递实际checkout SHA并在上传前回读tag，保留已发布Release正文及正式/预发布属性。同名不同摘要拒绝，失败保留诊断Artifact。按tag串行且不取消在途发布；既有冻结tag不移动。
 
-安装器使用锁定版本及SHA的Inno Setup7，必须检查Setup和Uninstall的PE均为AMD64；不生成MSI。旧NSIS只生成隔离迁移夹具，不能成为新发布资产；已经冻结的0.1.8保留原NSIS。隔离测试使用独立测试产品。工作流本地验收包括actionlint、发布工具正常/失败夹具；GitHub实际事件、真实安装升级与正式系统资格分别记录，不能由本地语法检查推导。
+安装器按用户IN26裁决使用锁定官方NSIS3.13，应用负载x64、安装/卸载外壳x86明确区分；不生成MSI，不兼容直接覆盖Inno目录。0.1.9/0.1.10冻结Inno资产保留，不重做。隔离测试使用独立测试产品。工作流本地验收包括actionlint、发布工具正常/失败夹具；GitHub实际事件、真实安装升级与正式系统资格分别记录，不能由本地语法检查推导。
 
 ## M20 验证缓存的输入闭包
 

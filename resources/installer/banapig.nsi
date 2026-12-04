@@ -1,6 +1,7 @@
 Unicode true
 ManifestDPIAware true
 RequestExecutionLevel user
+AutoCloseWindow true
 SetCompressor /SOLID lzma
 SetCompressorDictSize 32
 !include "MUI2.nsh"
@@ -9,6 +10,9 @@ SetCompressorDictSize 32
 !include "nsDialogs.nsh"
 !include "FileFunc.nsh"
 !include "build-config.nsh"
+!include "ui-tokens.nsh"
+SetFont "Microsoft YaHei UI" ${UiBodyPoints}
+BrandingText " "
 Name "Banapig${PRODUCT_SUFFIX}"
 OutFile "${OUTPUT_FILE}"
 InstallDir "$LOCALAPPDATA\Programs\Banapig${PRODUCT_SUFFIX}"
@@ -22,22 +26,22 @@ VIAddVersionKey /LANG=2052 "LegalCopyright" "Banapig Contributors"
 !define MUI_ICON "${BRAND_ICON}"
 !define MUI_UNICON "${BRAND_ICON}"
 !define MUI_ABORTWARNING
-!define MUI_WELCOMEPAGE_TITLE "安装 Banapig ${VERSION}"
-!define MUI_WELCOMEPAGE_TEXT "代理与隧道，一处管理。$\r$\n$\r$\n将为当前用户安装 Banapig，无需管理员权限。"
-!define MUI_FINISHPAGE_TEXT "Banapig ${VERSION} 已安装。$\r$\n用户配置独立保存，卸载时默认保留。"
-!define MUI_FINISHPAGE_RUN
-!define MUI_FINISHPAGE_RUN_TEXT "启动 Banapig"
-!define MUI_FINISHPAGE_RUN_FUNCTION LaunchInstalled
-!insertmacro MUI_PAGE_WELCOME
+!define MUI_CUSTOMFUNCTION_GUIINIT UiInit
+!define MUI_CUSTOMFUNCTION_UNGUIINIT un.UiInit
+Caption "Banapig 安装"
+UninstallCaption "Banapig 卸载"
+Page custom WelcomeCreate
+!insertmacro MUI_PAGE_LICENSE "${REPO_ROOT}\LICENSE"
 !define MUI_PAGE_CUSTOMFUNCTION_LEAVE DirectoryLeave
 !insertmacro MUI_PAGE_DIRECTORY
 Page custom OptionsCreate OptionsLeave
+Page custom ReadyCreate
 !insertmacro MUI_PAGE_INSTFILES
-!define MUI_PAGE_CUSTOMFUNCTION_SHOW FinishShow
-!insertmacro MUI_PAGE_FINISH
+Page custom CompleteCreate CompleteLeave
 !insertmacro MUI_UNPAGE_CONFIRM
 UninstPage custom un.DataOptionsCreate un.DataOptionsLeave
 !insertmacro MUI_UNPAGE_INSTFILES
+UninstPage custom un.CompleteCreate
 !insertmacro MUI_LANGUAGE "SimpChinese"
 Var MutexHandle
 Var Result
@@ -75,6 +79,7 @@ FunctionEnd
 !macroend
 !insertmacro DefineMaintenanceTrace ""
 !insertmacro DefineMaintenanceTrace "un."
+!include "InstallerUi.nsh"
 !include "UninstallDataOptions.nsh"
 !include "InstallationOptions.nsh"
 !macro ShortcutRoots
@@ -108,7 +113,8 @@ Function .onInit
  SetOutPath "$PLUGINSDIR\bootstrap"
  File "${MANAGED_DIR}\Banapig.exe"
  File "${MANAGED_DIR}\BanapigUpdater.exe"
- File /oname=LICENSE.txt "..\..\LICENSE"
+ File /oname=LICENSE.txt "${REPO_ROOT}\LICENSE"
+ File /oname=brand.ico "${BRAND_ICON}"
  Call OptionsLoad
 FunctionEnd
 Function DirectoryLeave
@@ -121,7 +127,7 @@ Function DirectoryLeave
  IfFileExists "$INSTDIR\*.*" 0 directory_check_idle
  ReadINIStr $0 "$INSTDIR\config\install-proof.ini" "Banapig" "Product"
  ${If} $0 != "${PRODUCT_ID}"
-  MessageBox MB_OK|MB_ICONSTOP "此目录包含其他文件，请选择空目录。"
+  MessageBox MB_OK|MB_ICONSTOP "此目录不是此安装器管理的安装。若使用过 Inno 版，请先卸载旧版并保留数据，再重新安装。"
   Abort
  ${EndIf}
  directory_check_idle:
@@ -145,11 +151,12 @@ Section "Banapig"
  IfFileExists "$INSTDIR\*.*" 0 root_ok
  ReadINIStr $0 "$INSTDIR\config\install-proof.ini" "Banapig" "Product"
  ${If} $0 != "${PRODUCT_ID}"
-  MessageBox MB_OK|MB_ICONSTOP "所选目录包含其他文件，请选择空目录。" /SD IDOK
+  MessageBox MB_OK|MB_ICONSTOP "所选目录不是此安装器管理的安装。请选择空目录；若使用过 Inno 版，请先卸载旧版并保留数据。" /SD IDOK
   SetErrorLevel 1
   Abort
  ${EndIf}
  root_ok:
+ !insertmacro InstallerStage "正在检查安装条件…"
  nsExec::ExecToStack '"$PLUGINSDIR\bootstrap\BanapigUpdater.exe" --check-root "$INSTDIR"'
  Pop $Result
  Pop $Detail
@@ -159,8 +166,10 @@ Section "Banapig"
   SetErrorLevel 1
   Abort
  ${EndIf}
+ !insertmacro InstallerStage "正在提取程序文件…"
  SetOutPath "$PLUGINSDIR\payload"
  File /r "${MANAGED_DIR}\versions\${VERSION}\*.*"
+ !insertmacro InstallerStage "正在校验并安装版本…"
  nsExec::ExecToStack '"$PLUGINSDIR\bootstrap\BanapigUpdater.exe" --stage-root "$INSTDIR" "$PLUGINSDIR\payload" ${VERSION} ${PAYLOAD_HASH}'
  Pop $Result
  Pop $Detail
@@ -187,6 +196,7 @@ Section "Banapig"
  WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\Banapig${PRODUCT_SUFFIX}" "QuietUninstallString" '$\"$INSTDIR\Uninstall.exe$\" /S'
  WriteRegDWORD HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\Banapig${PRODUCT_SUFFIX}" "NoModify" 1
  WriteRegDWORD HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\Banapig${PRODUCT_SUFFIX}" "NoRepair" 1
+ !insertmacro InstallerStage "正在保存启动入口…"
  !insertmacro ShortcutRoots
  ${If} $ShortcutDesktop == ""
  ${OrIf} $ShortcutPrograms == ""
@@ -226,6 +236,7 @@ Section "Banapig"
  SetErrorLevel 1
  Abort
  install_done:
+ !insertmacro InstallerStageDone
 SectionEnd
 Function un.onInit
  StrCpy $DeleteData 0
@@ -240,6 +251,7 @@ Function un.onInit
  ${EndIf}
 FunctionEnd
 Section "Uninstall"
+ !insertmacro InstallerStage "正在检查卸载条件…"
  InitPluginsDir
  CopyFiles /SILENT "$INSTDIR\BanapigUpdater.exe" "$PLUGINSDIR\BanapigUpdater.exe"
  nsExec::ExecToStack '"$PLUGINSDIR\BanapigUpdater.exe" --check-root "$INSTDIR"'
@@ -252,6 +264,7 @@ Section "Uninstall"
   Abort
  ${EndIf}
  ${If} $DeleteData = 1
+  !insertmacro InstallerStage "正在清理已确认的应用数据…"
   nsExec::ExecToStack '"$INSTDIR\Banapig.exe" --installer-clear-data'
   Pop $Result
   Pop $Detail
@@ -261,6 +274,7 @@ Section "Uninstall"
    Abort
   ${EndIf}
  ${EndIf}
+ !insertmacro InstallerStage "正在清理本程序的启动入口…"
  nsExec::ExecToStack '"$INSTDIR\Banapig.exe" --installer-options 0 0'
  Pop $Result
  Pop $Detail
@@ -273,6 +287,7 @@ Section "Uninstall"
  ClearErrors
  Rename "$INSTDIR\Banapig.exe" "$INSTDIR\Banapig.exe.uninstall"
  IfErrors uninstall_failed
+ !insertmacro InstallerStage "正在移除已验证的程序文件…"
  nsExec::ExecToStack '"$PLUGINSDIR\BanapigUpdater.exe" --cleanup-root "$INSTDIR" ${PRODUCT_ID}'
  Pop $Result
  Pop $Detail
@@ -296,4 +311,5 @@ Section "Uninstall"
  SetErrorLevel 1
  Abort
  uninstall_done:
+ !insertmacro InstallerStageDone
 SectionEnd

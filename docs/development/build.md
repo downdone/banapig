@@ -89,6 +89,6 @@ Windows 构建需要 Go 1.23.1 或更新版本。Go 模块依赖版本和校验�
 `package.ps1 -Release` 是额外的正式资格门禁，普通打包不代表正式资格。流水线、触发方式和门禁见 [构建与发布验收](../release-readiness.md)，验证结果只记录在 [验证报告](../verification-report.md)。
 
 
-安装器：`scripts/package-managed.ps1 -PayloadDirectory <portable-dir>` 调用固定Inno Setup 7生成原生x64 EXE。单独重建用 `scripts/build-installer.ps1 -ManagedDirectory <managed-dir> -Version <semver>`；隔离验收必须加 `-TestProduct`，再运行 `scripts/test-managed-install.ps1 -Installer <test-exe>`。工具链仅以官方便携模式准备到build/_deps；旧NSIS只由build-legacy-installer.ps1生成迁移夹具，不进入新版本资产。
+安装器：`scripts/package-managed.ps1 -PayloadDirectory <portable-dir>` 调用固定官方NSIS3.13生成EXE（应用负载x64，安装/卸载外壳x86）。单独重建用 `scripts/build-installer.ps1 -ManagedDirectory <managed-dir> -Version <semver>`；隔离验收必须加 `-TestProduct`，再运行 `scripts/test-managed-install.ps1 -Installer <test-exe>`。工具链只准备到build/_deps；实际界面验收另运行test-installer-ui.ps1，仅支持隔离TestProduct。无需兼容Inno，旧Inno版先卸载保留数据后再装；不覆盖冻结旧包。
 
 R级发布还须生成独立签名元数据：CI仅发布步骤使用BANAPIG_UPDATE_SIGNING_KEY Secret；本机R入口可用-ProtectedSigningKeyFile指定当前账户DPAPI保护的当次材料。签名工具sign-update.ps1拒绝无密钥、公钥不匹配或覆盖既有元数据；P/I预览不需要私钥。信任根与轮换归ADR0092。

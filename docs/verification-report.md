@@ -206,3 +206,14 @@ CA25修复向导截图`build/ca25-wizard-fixed-repair.png`已逐图审视：摘�
 - GitHub文档检查47331120635成功；Release事件47331299554成功，release_preflight验证完整不可变附件后build/publish跳过。push的Windows回归47331120703仍在运行，未记通过；按用户平台发布策略，本机Windows检查与已验证资产满足本次预发布，不等待其它平台或CI批准。
 
 当前本轮软件/文档/发行任务已结算；真实接管/TUN/WireGuard端到端、干净Win10/11、72小时、端到端性能预算、其他平台和Windows Authenticode未获得资格。源码记录complete_distribution_sources=false仍保留，第三方完整对应源码/通知尚非正式发行资格；本次为预发布，不将隔离/软件测试推导为正式资格。无新增宿主代理/服务操作，用户原有setup.inf/setup.rpt未触碰。
+
+## IN26 NSIS安装流程UI（2026-12-04，验收中）
+
+用户依次要求完整流程先分析/设计/实现、改回NSIS、无需兼容Inno并直接发布。设计归安装更新IN26；Inno UI原型撤出、未交付，未引入新GUID或迁移代码，应用安装命令保持原状。0.1.11目标：官方NSIS外壳x86+应用x64，不覆盖旧0.1.10。
+
+- 新UI独立InstallerUi.nsh，原选项/数据模块复用，确认/完成共用同一值摘要；许可明确接受，位置保护、默认数据保留不变。原生进度覆盖真正helper阶段，不拿提取100%当完成；紧凑完成与卸载页，无工具品牌页脚。
+- 初次Inno原型编译的脚本语法/回调/路径错误原记录在in26-build-v1*；撤出后不作资格。NSIS编译沙箱32位DLL重定位拒绝，非产品32位负载错误；官方锁定编译器在授权外执行正常。缺少明确Qt/MinGW环境的CLI探测失败，保留in26-portable*首失败；显式环境后新命名候选包通过。
+- 安装/数据保护定向首轮受沙箱文件/进程限制失败；in26-tests-native.log在原生授权环境2/2通过13.33秒，保留首失败，不改原安全逻辑。发布工具39通过，211文档0发现。
+- 原生UI驱动首轮误判包括隐藏窗口不被UIA枚举、非活动NSIS按钮模拟不分发、instfiles“安装完成”被当最终动作页、卸载第一页实际为“下一步”；逐项修正为校验PID/路径的原生动作、显式最终动作辨识，未放松结果断言。
+- v3完整交互：build/installer-ui/35902a37506c4574b59b2b863eddd14c/result.json及6df9e366e8684ad68249eb4f952a8a06、a34e4a7e9b064e1a82ef43af002e3eda均实跑新装/修复/许可/返回保持/确认-结果匹配/交互卸载通过，system_proxy_writes=false；透明Static的原生打印不完整，不能把这些图片算视觉通过。
+- v4统一UiLabel原生内容面背景后，build/installer-ui/66373a134c0f4cdf9534061bbf74209a实际图片已恢复全部静态文字；已审视fresh-options/fresh-finished，分组、标签、四项摘要均完整。其余原图审视和最终短字段预算、I全链/R交付尚未结算。原生打印截图不等同于DWM合成/所有主题/DPI实跑；不使用Computer Use。

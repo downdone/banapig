@@ -42,6 +42,15 @@ function RunExe([string]$exe,[string[]]$arguments,[int]$timeout=120000){
  return $p.ExitCode
 }
 # Scenarios share choices; RunExe adapts only the installer's declared command-line protocol.
+if(!$native){
+ # Inno-owned directories are not adopted, even if they contain a familiar product name.
+ $innoRoot=Join-Path $testRoot 'inno-owned'
+ New-Item -ItemType Directory -Force "$innoRoot/config"|Out-Null
+ [IO.File]::WriteAllText("$innoRoot/config/install-proof.ini","[Banapig]`nProduct={003E2BAE-68E9-63B6-6C00-4FED75228C96}`n")
+ [IO.File]::WriteAllText("$innoRoot/keep.txt",'inno-owned-data')
+ if((RunExe $setup @('/S',('/D='+$innoRoot))) -eq 0){throw 'NSIS adopted an Inno-owned root'}
+ if((Get-Content "$innoRoot/keep.txt" -Raw) -ne 'inno-owned-data' -or (Test-Path "$innoRoot/Banapig.exe")){throw 'Rejected Inno root was changed'}
+}
 $code=RunExe $setup @('/S',('/D='+$install))
 if($code -ne 0){throw "Installer failed: $code"}
 $expected=@('Banapig.exe','BanapigUpdater.exe','config','versions')

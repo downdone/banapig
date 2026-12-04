@@ -19,7 +19,16 @@ $defines=@{MANAGED_DIR=$root;OUTPUT_FILE=$output;VERSION=$Version;PRODUCT_SUFFIX
 $lines=@($defines.GetEnumerator() | ForEach-Object {'!define '+$_.Key+' "'+(NsisText $_.Value)+'"'})
 if($TestProduct){$lines+='!define TEST_PRODUCT'}
 [IO.File]::WriteAllLines("$work/build-config.nsh",$lines,[Text.UTF8Encoding]::new($false))
-& $compiler /INPUTCHARSET UTF8 /V3 "/X!addincludedir $work" "$repo/resources/installer/banapig.nsi"
+# A historical fixture must compile its frozen renderers, not today's production UI.
+$fixture=Join-Path $work 'fixture'
+New-Item -ItemType Directory $fixture|Out-Null
+foreach($name in @('banapig.nsi','InstallationOptions.nsh','UninstallDataOptions.nsh')){
+ $text=(& git -C $repo show ('60329246ad2178754ddf34e69c6a3a8fc74aae3e:resources/installer/'+$name)|Out-String)
+ if($LASTEXITCODE){throw 'Frozen NSIS fixture source is unavailable'}
+ $text=$text.Replace('"..\..\LICENSE"',('"'+(Join-Path $repo 'LICENSE')+'"'))
+ [IO.File]::WriteAllText((Join-Path $fixture $name),$text,[Text.UTF8Encoding]::new($false))
+}
+& $compiler /INPUTCHARSET UTF8 /V3 "/X!addincludedir $work" "$fixture/banapig.nsi"
 if($LASTEXITCODE -ne 0 -or !(Test-Path -LiteralPath $output)){throw 'NSIS compilation failed'}
 $sha=(Get-FileHash -LiteralPath $output).Hash.ToLowerInvariant()
 [IO.File]::WriteAllText("$output.sha256","$sha  $([IO.Path]::GetFileName($output))`n")

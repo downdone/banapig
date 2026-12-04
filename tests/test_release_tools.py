@@ -15,6 +15,17 @@ from prepare_inno import amd64, compiler_inputs
 
 
 class NativeInstallerArchitectureTests(unittest.TestCase):
+    def test_native_metrics_follow_the_global_tokens_and_reject_unknown_shape(self):
+        from installer_ui_tokens import installer_tokens
+        source=(Path(__file__).resolve().parents[1]/'src/ui/design/ShadowrocketStyle.h').read_text(encoding='utf-8')
+        baseline=installer_tokens(source)
+        changed=installer_tokens(source.replace('Geometry geometry{32,','Geometry geometry{40,',1))
+        self.assertEqual(changed['UiRow'],40)
+        self.assertEqual(changed['UiRowU']-baseline['UiRowU'],4)
+        self.assertEqual(changed['UiHeadingPoints'],baseline['UiHeadingPoints'])
+        with self.assertRaises(ValueError): installer_tokens(source.replace('Typography typography{','Typography removed{',1))
+        with self.assertRaises(ValueError): installer_tokens(source.replace('Geometry geometry{32,','Geometry geometry{',1))
+
     def test_compiler_cache_tracks_stubs_and_ignores_its_own_receipt(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)

@@ -22,7 +22,7 @@ Function un.DataOptionsCreate
  ${NSD_CreateCheckbox} 0 8u 100% 24u "删除此账户的 Banapig 配置、订阅、凭据、日志和缓存"
  Pop $DeleteDataCheckbox
  ${NSD_SetState} $DeleteDataCheckbox $DeleteData
- ${NSD_CreateLabel} 0 42u 100% 38u "主动选择后无法撤销。备份、自定义数据位置和未知文件保留。恢复未完成或仍有网络权限服务时，请先返回应用处理。"
+ ${UiLabel} 0 42u 100% 38u "主动选择后无法撤销。备份、自定义数据位置和未知文件保留。恢复未完成或仍有网络权限服务时，请先返回应用处理。"
  Pop $0
  nsDialogs::Show
 FunctionEnd
