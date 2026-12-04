@@ -247,13 +247,13 @@ QWidget* MainWindow::overviewPage() {
             const int gap=micro?UiTheme::SpacingHairline:compact?UiTheme::Spacing1:UiTheme::PanelGap;
             content->setSpacing(gap);cards->setSpacing(gap);
             for(const auto& card:{proxy,tunnel}){const int inset=compact?UiTheme::Spacing1:UiTheme::Spacing4;card.body->setContentsMargins(inset,inset,inset,inset);card.body->setSpacing(compact?UiTheme::Spacing1:UiTheme::Spacing3);}
-            accessPanel->setShortScreen(micro);
+            accessPanel->setShortScreen(micro);trafficPanel->setShortScreen(compact);
             QTimer::singleShot(0,page,[this]{emit displayRouteChanged();});
         }
         const int available=scroll->viewport()->width();
         const int measured=cards->itemAt(0)->widget()->minimumSizeHint().width()+
             cards->itemAt(1)->widget()->minimumSizeHint().width()+cards->spacing();
-        const bool stacked=available>0&&available<qMax(kOverviewCardsStackBelow,measured);
+        const bool stacked=available>0&&available<(compact?measured:qMax(kOverviewCardsStackBelow,measured));
         const auto direction=stacked?QBoxLayout::TopToBottom:QBoxLayout::LeftToRight;
         if (cards->direction()!=direction) {
             cards->setDirection(direction);
@@ -344,18 +344,18 @@ QWidget* MainWindow::overviewPage() {
             const auto label=action.opensImport?importText:QString("运行页");
             if (button->text()!=label) button->setText(label);
             button->setProperty("opensImport",action.opensImport);
-            button->setAccessibleName(label);
+            button->setAccessibleName(label);button->setIcon(UiIcons::icon(action.opensImport?Glyph::Folder:Glyph::ChevronRight,UiTheme::Secondary));
             button->setToolTip(action.opensImport?QStringLiteral("打开导入对话框"):QStringLiteral("进入该工作区的运行页"));
         };
         applyAction(proxy.action,overviewProxyAction(!controller_->profiles().isEmpty(),app),QStringLiteral("导入代理配置"));
         applyAction(tunnel.action,overviewTunnelAction(!controller_->wireGuardProfiles().isEmpty(),controller_->tunnelDetail()),QStringLiteral("导入隧道配置"));
-        if(app.proxy==ProxyState::Unknown){proxy.action->setText("检查连接");proxy.action->setEnabled(!app.busy&&!app.exiting);proxy.action->setToolTip(QString());}
+        if(app.proxy==ProxyState::Unknown){proxy.action->setIcon(UiIcons::icon(Glyph::Refresh,UiTheme::Secondary));proxy.action->setText("检查连接");proxy.action->setEnabled(!app.busy&&!app.exiting);proxy.action->setToolTip(QString());}
         proxy.toggle->setVisible(app.proxy!=ProxyState::Unknown||app.tunObserved);
         const auto profileName=activeProfileName();
-        proxy.title->setText(compact&&!profileName.isEmpty()?"本地代理 · "+profileName:QString("本地代理"));
+        proxy.title->setText(compact&&!profileName.isEmpty()?profileName:QString("本地代理"));proxy.title->setToolTip("本地代理"+(profileName.isEmpty()?QString():" · "+profileName));
         if(proxy.nodeCaption)proxy.nodeCaption->setText(compact?(app.mode=="global"?"全局":app.mode=="rule"?"规则":app.mode=="direct"?"直连":"节点"):"当前节点");
         const auto mode=app.mode=="rule"?QString("规则模式"):app.mode=="global"?QString("全局模式"):
-            app.mode=="direct"?QString("直连模式"):QString("模式未确认");
+            app.mode=="direct"?QString("直连模式"):QString("—");
         setField(proxy.fields[0],profileName.isEmpty()?WindowParts::profileSetupCopy(!controller_->profiles().isEmpty()).title:
             app.ready?profileName:"已选用 · "+profileName);
         setField(proxy.fields[1],app.ready?mode:QString("未生效"));
@@ -386,7 +386,7 @@ QWidget* MainWindow::overviewPage() {
             const auto stamp=QDateTime::fromString(peer.lastHandshake,Qt::ISODate);
             if (stamp.isValid()&&(!latest.isValid()||stamp>latest)) latest=stamp;
         }
-        setField(tunnel.fields[0],active?(running!=catalog.cend()?running->name:QString("运行配置未确认")):
+        setField(tunnel.fields[0],active?(running!=catalog.cend()?running->name:QString("—")):
             catalog.isEmpty()?QString("还没有配置"):running!=catalog.cend()?running->name:QString("%1 份配置").arg(catalog.size()));
         setField(tunnel.fields[1],active?(seen.routes.isEmpty()?QString("—"):seen.routes.join("、")):
             seen.cleanupPending?QStringLiteral("上次连接尚未关闭"):QString("连接后生效"));
@@ -399,6 +399,12 @@ QWidget* MainWindow::overviewPage() {
             proxy.fields[i]->hide();proxy.labels[i]->hide();
         }
         proxy.status->setToolTip(QString());
+        // 短屏的卡片导航使用标准箭头；读屏/提示保留完整动作名，让名称和开关有独立预算。
+        for(const auto& card:{proxy,tunnel}){
+            if(card.action->property("iconOnly").toBool()!=micro){card.action->setProperty("iconOnly",micro);card.action->style()->unpolish(card.action);card.action->style()->polish(card.action);card.action->updateGeometry();}
+            if(micro){card.action->setAccessibleName(card.action->text());card.action->setToolTip(card.action->text());card.action->setText(QString());}
+        }
+
 
 
         applyAlert(proxy,overviewProxyAlert(findLink(links,LinkKind::Proxy)));

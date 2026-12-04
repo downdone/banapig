@@ -14,7 +14,7 @@
 namespace banapig {
 OverviewBanner::OverviewBanner(AppController* controller,QWidget* parent):QWidget(parent),controller_(controller){
     setObjectName("overviewBanner");auto* outer=new QVBoxLayout(this);outer->setContentsMargins(0,0,0,0);
-    auto* panel=new QWidget(this);outer->addWidget(panel);auto* row=new WrapLayout(panel);row->setContentsMargins(UiTheme::Spacing4,UiTheme::Spacing1,UiTheme::Spacing4,UiTheme::Spacing1);row->setSpacing(UiTheme::Spacing4);
+    auto* panel=new QWidget(this);outer->addWidget(panel);auto* row=new WrapLayout(panel);row->setContentsMargins(UiTheme::Spacing4,UiTheme::SpacingHairline,UiTheme::Spacing4,UiTheme::SpacingHairline);row->setSpacing(UiTheme::Spacing4);
     auto* brand=new QWidget;auto* identity=new QHBoxLayout(brand);identity->setContentsMargins(0,0,0,0);identity->setSpacing(UiTheme::Spacing2);
     identity->addWidget(makeBrandSignature(brand,UiTheme::MinimumTarget,"overviewWordmark"));auto* version=new QLabel(QStringLiteral(BANAPIG_VERSION));version->setProperty("secondary",true);UiTheme::applyTextRole(version,UiTheme::TextRole::Caption);identity->addWidget(version);identity->addStretch(1);brand->setSizePolicy(QSizePolicy::Expanding,QSizePolicy::Preferred);row->addWidget(brand);
     auto* stats=new QWidget;auto* columns=new QHBoxLayout(stats);columns->setContentsMargins(0,0,0,0);columns->setSpacing(UiTheme::Spacing4);

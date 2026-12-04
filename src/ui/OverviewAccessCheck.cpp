@@ -50,11 +50,11 @@ void OverviewAccessCheck::rebuildTargets(){
                 auto* detail=new OverviewAccessDetails(value,[this,id]{if(controller_->connectivity()->accessCheck()->result(id).phase!=AccessCheckPhase::Finished)return;if(controller_->connectivity()->accessCheck()->result(id).outcome==AccessCheckOutcome::ProxyOff)enableProxy_();else chooseNode_();},[this,id]{controller_->runConnectivityProbe(id);},host->workspace());
                 connect(controller_->connectivity(),&ConnectivityProbe::changed,detail,[this,detail,id]{if(controller_->connectivity()->accessCheck()->result(id).phase==AccessCheckPhase::Idle)detail->reject();});host->workspace()->mount(detail,"overview-access-result",host->windowTitle());host->show();host->raise();host->activateWindow();
             }else controller_->runConnectivityProbe(id);
-        });cards_.append({target.id,card});targets_->addWidget(card);
+        });card->setCompact(pageSize_==12);cards_.append({target.id,card});targets_->addWidget(card);
     }
     pageIndex_=0;paginate();
 }
-void OverviewAccessCheck::setShortScreen(bool enabled){const int inset=enabled?UiTheme::Spacing1:UiTheme::Spacing3;body_->setContentsMargins(inset,inset,inset,inset);const int size=enabled?12:24;if(pageSize_==size)return;pageSize_=size;pageIndex_=0;paginate();}
+void OverviewAccessCheck::setShortScreen(bool enabled){targets_->setSpacing(enabled?UiTheme::Spacing1:UiTheme::Spacing2);body_->setSpacing(enabled?UiTheme::SpacingHairline:UiTheme::Spacing1);for(auto& [id,card]:cards_)card->setCompact(enabled);const int inset=enabled?UiTheme::Spacing1:UiTheme::Spacing3;body_->setContentsMargins(inset,inset,inset,inset);const int size=enabled?12:24;if(pageSize_==size)return;pageSize_=size;pageIndex_=0;paginate();}
 void OverviewAccessCheck::paginate(){
     const int pages=qMax(1,(int(cards_.size())+pageSize_-1)/pageSize_);pageIndex_=qBound(0,pageIndex_,pages-1);
     for(int i=0;i<cards_.size();++i)cards_[i].second->setVisible(i/pageSize_==pageIndex_);

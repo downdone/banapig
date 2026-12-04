@@ -1,3 +1,9 @@
+// CONTRACT owner=ui layer=ui
+// invariant: each link keeps at most 60 monotonic real timestamped samples; totals are never combined
+// forbidden: network requests, control commands, timers, or synthetic samples
+// lifecycle: real sample ticks update buffers; stopping or clock rollback retires the affected history
+// tests: overview_traffic_tests, appearance_tests
+// spec: docs/adr/0093-overview-quick-controls.md
 #include "OverviewTrafficPanel.h"
 #include "OverviewTrafficChart.h"
 
@@ -83,7 +89,7 @@ OverviewTrafficPanel::OverviewTrafficPanel(QWidget* parent) : QFrame(parent) {
     layout->setContentsMargins(UiTheme::PanelInset, UiTheme::PanelInset, UiTheme::PanelInset, UiTheme::PanelInset);
     layout->setSpacing(UiTheme::Spacing2);
 
-    auto* header = new QHBoxLayout;header_=header;
+    auto* header = new QHBoxLayout;
     header->setSpacing(UiTheme::Spacing2);
     auto* title = new QLabel(QStringLiteral("链路流量"));heading_=title;
     title->setObjectName(QStringLiteral("sectionTitle"));
@@ -100,18 +106,17 @@ OverviewTrafficPanel::OverviewTrafficPanel(QWidget* parent) : QFrame(parent) {
     auto* links = new QHBoxLayout;
     links->setSpacing(UiTheme::Spacing3);
     const auto addLink = [this, links](TrafficLink link, const QString& name, QLabel*& rate, QLabel*& direction, QLabel*& run, QLabel*& today) {
-        auto* column = new QVBoxLayout;
+        auto* column = new QVBoxLayout;columns_.append(column);
         column->setSpacing(UiTheme::Spacing1);
         auto* legend = new QHBoxLayout;
         legend->setSpacing(UiTheme::Spacing1);
         auto* swatch = new SeriesSwatch(link);
         swatches_.append(swatch);
         legend->addWidget(swatch);
-        auto* legendText = new QLabel(name);
+        auto* legendText = new QLabel(name);legends_.append(legendText);
         legendText->setObjectName(link == TrafficLink::Proxy ? QStringLiteral("trafficProxyLegend")
                                                              : QStringLiteral("trafficTunnelLegend"));
         legend->addWidget(legendText);
-        legend->addStretch(1);
         rate = new QLabel;
         rate->setObjectName(link == TrafficLink::Proxy ? QStringLiteral("trafficProxyRate")
                                                        : QStringLiteral("trafficTunnelRate"));
@@ -154,17 +159,19 @@ OverviewTrafficPanel::OverviewTrafficPanel(QWidget* parent) : QFrame(parent) {
     });
 
     refreshText();
-    setDensity(0);
+    refreshVisibility();
 }
 void OverviewTrafficPanel::setSummaryOnly(){
-    if(density_==3)return;
-    layout()->removeWidget(chart_);delete header_->takeAt(1);header_->insertWidget(1,chart_,1);
-    static_cast<OverviewTrafficChart*>(chart_)->setCompact(true);setDensity(3);
+    summary_=true;setShortScreen(shortScreen_);refreshText();refreshVisibility();
 }
-void OverviewTrafficPanel::setDensity(int level){
-    if(density_==level)return;density_=level;const int inset=level>=2?UiTheme::Spacing1:level?UiTheme::Spacing2:UiTheme::PanelInset;
-    layout()->setContentsMargins(inset,inset,inset,inset);layout()->setSpacing(level?UiTheme::Spacing1:UiTheme::Spacing2);
-    chart_->setFixedHeight(level==3?UiTheme::RowControl:level?UiTheme::RowBar+UiTheme::Spacing4:UiTheme::RowBar*2);refreshText();refreshVisibility();
+void OverviewTrafficPanel::setShortScreen(bool enabled){
+    shortScreen_=enabled;
+    const int inset=enabled?UiTheme::Spacing1:UiTheme::PanelInset;
+    layout()->setContentsMargins(inset,enabled?UiTheme::SpacingHairline:inset,inset,enabled?UiTheme::SpacingHairline:inset);layout()->setSpacing(enabled?UiTheme::SpacingHairline:UiTheme::Spacing2);
+    static_cast<OverviewTrafficChart*>(chart_)->setCompact(enabled);
+    for(auto* column:columns_)column->setSpacing(enabled?UiTheme::SpacingHairline:UiTheme::Spacing1);
+    for(auto* legend:legends_)UiTheme::applyTextRole(legend,enabled?UiTheme::TextRole::Caption:UiTheme::TextRole::Body);
+    refreshText();refreshVisibility();
 }
 
 void OverviewTrafficPanel::setData(const Data& data) {
@@ -181,7 +188,7 @@ void OverviewTrafficPanel::setData(const Data& data) {
     }
     refreshText();
     refreshVisibility();
-    static_cast<OverviewTrafficChart*>(chart_)->setSeries(proxySeries_, tunnelSeries_);
+    static_cast<OverviewTrafficChart*>(chart_)->setSeries(proxySeries_, tunnelSeries_,data_.sampledAt);
 }
 
 OverviewTrafficPanel::EmptyState OverviewTrafficPanel::emptyState() const {
@@ -219,10 +226,10 @@ void OverviewTrafficPanel::refreshText() {
     tunnelRun_->setText(totalsText(data_.totals.tunnel, false));
     proxyToday_->setText(totalsText(data_.totals.proxy, true));
     tunnelToday_->setText(totalsText(data_.totals.tunnel, true));
-    if(density_==3){
-        const auto today=[](const TrafficLinkTotals& totals,bool running){
+    if(summary_){
+        const auto today=[this](const TrafficLinkTotals& totals,bool running){
             if(!running&&!totals.todayUp&&!totals.todayDown)return QString("未连接");
-            return QString("上传 %1 · 下载 %2").arg(ActivityTableModel::formatBytes(totals.todayUp),ActivityTableModel::formatBytes(totals.todayDown));
+            return QString(shortScreen_?"今日 ↑ %1 · ↓ %2":"上传 %1 · 下载 %2").arg(ActivityTableModel::formatBytes(totals.todayUp),ActivityTableModel::formatBytes(totals.todayDown));
         };
         proxyToday_->setText(today(data_.totals.proxy,data_.proxyRunning));tunnelToday_->setText(today(data_.totals.tunnel,data_.tunnelRunning));
     }
@@ -233,12 +240,12 @@ void OverviewTrafficPanel::refreshText() {
 
 void OverviewTrafficPanel::refreshVisibility() {
     const auto state = emptyState();
-    heading_->setText(density_==3?QString("今日流量"):QString("链路流量"));heading_->setVisible(density_<2||density_==3);
-    for(auto* swatch:swatches_)swatch->show();sampledAt_->setVisible((density_<2||density_==3)&&data_.sampledAt.isValid());
-    for(auto* label:{proxyRate_,tunnelRate_,proxyRun_,tunnelRun_})label->setVisible(density_==0);
-    proxyDirection_->setVisible(density_==0&&data_.proxyRateKnown);tunnelDirection_->setVisible(density_==0&&data_.tunnelRateKnown);
-    empty_->setVisible(density_==0&&state!=EmptyState::Ready);
-    chart_->setVisible((density_<2||density_==3)&&state==EmptyState::Ready);
+    heading_->setText(summary_?QString("流量趋势"):QString("链路流量"));heading_->show();
+    for(auto* swatch:swatches_)swatch->show();sampledAt_->setVisible(data_.sampledAt.isValid());
+    for(auto* label:{proxyRate_,tunnelRate_,proxyRun_,tunnelRun_})label->setVisible(!summary_);
+    proxyDirection_->setVisible(!summary_&&data_.proxyRateKnown);tunnelDirection_->setVisible(!summary_&&data_.tunnelRateKnown);
+    empty_->setVisible(!summary_&&state!=EmptyState::Ready);
+    chart_->setVisible(summary_||state==EmptyState::Ready);
     if (state == EmptyState::NotStarted) {
         empty_->setText(QStringLiteral("暂无流量"));
     } else if (state == EmptyState::AwaitingSample) {
@@ -247,12 +254,17 @@ void OverviewTrafficPanel::refreshVisibility() {
     empty_->setToolTip(QStringLiteral("代理与隧道分别计数、不相加；Windows 直连未统计"));
 }
 
-void OverviewTrafficPanel::appendSample(QVector<qreal>& series, qint64 bytesPerSecond) {
-    series.append(qreal(std::max<qint64>(0, bytesPerSecond)));
+void OverviewTrafficPanel::appendSample(QVector<TrafficChartSample>& series, qint64 bytesPerSecond) {
+    if(!data_.sampledAt.isValid())return;
+    const TrafficChartSample sample{data_.sampledAt,qreal(std::max<qint64>(0,bytesPerSecond))};
+    // 同一采样回执只占一个时间点；时钟回拨时清除旧轴，避免倒序连线。
+    if(!series.isEmpty()&&sample.at<series.last().at)series.clear();
+    if(!series.isEmpty()&&sample.at==series.last().at)series.last()=sample;
+    else series.append(sample);
     while (series.size() > 60) series.removeFirst();
 }
 
-const QVector<qreal>& OverviewTrafficPanel::seriesFor(TrafficLink link) const {
+const QVector<TrafficChartSample>& OverviewTrafficPanel::seriesFor(TrafficLink link) const {
     return link == TrafficLink::Proxy ? proxySeries_ : tunnelSeries_;
 }
 

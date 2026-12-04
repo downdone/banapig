@@ -5,6 +5,7 @@
 // 双序列用颜色 + 线型/标记双编码，符合 ADR 0061 的“不得只靠颜色”约束。
 
 #include "domain/TrafficLedger.h"
+#include "OverviewTrafficChart.h"
 
 #include <QColor>
 #include <QDateTime>
@@ -13,7 +14,7 @@
 #include <Qt>
 
 class QLabel;
-class QHBoxLayout;
+class QVBoxLayout;
 
 namespace banapig {
 
@@ -45,8 +46,8 @@ public:
 
     // 每次采样 tick 调用一次。只更新展示，不触发控制命令。
     void setData(const Data& data);
-    void setDensity(int level);
     void setSummaryOnly();
+    void setShortScreen(bool enabled);
     const Data& data() const { return data_; }
 
     EmptyState emptyState() const;
@@ -57,14 +58,16 @@ public:
 private:
     void refreshText();
     void refreshVisibility();
-    void appendSample(QVector<qreal>& series, qint64 bytesPerSecond);
-    const QVector<qreal>& seriesFor(TrafficLink link) const;
+    void appendSample(QVector<TrafficChartSample>& series, qint64 bytesPerSecond);
+    const QVector<TrafficChartSample>& seriesFor(TrafficLink link) const;
 
-    QHBoxLayout* header_=nullptr;
-    int density_=-1;QLabel* heading_=nullptr;
+    bool summary_=false,shortScreen_=false;
+    QLabel* heading_=nullptr;
+    QVector<QLabel*> legends_;
+    QVector<QVBoxLayout*> columns_;
     Data data_;
-    QVector<qreal> proxySeries_;
-    QVector<qreal> tunnelSeries_;
+    QVector<TrafficChartSample> proxySeries_;
+    QVector<TrafficChartSample> tunnelSeries_;
     QLabel* proxyRate_ = nullptr;
     QLabel* tunnelRate_ = nullptr;
     QLabel* proxyDirection_ = nullptr;

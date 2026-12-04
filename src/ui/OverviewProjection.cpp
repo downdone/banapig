@@ -20,7 +20,7 @@ OverviewStatus overviewTunnelStatus(const TunnelDetail& detail) {
     if (detail.phase == QStringLiteral("connecting")) return {QStringLiteral("正在连接"), QStringLiteral("warning"), false};
     if (detail.phase == QStringLiteral("disconnecting")) return {QStringLiteral("正在断开"), QStringLiteral("warning"), false};
     if (detail.cleanupPending) return {QStringLiteral("断开未完成"), QStringLiteral("error"), false};
-    if (detail.active && detail.phase.isEmpty()) return {QStringLiteral("分流已启用"), QStringLiteral("success"), true};
+    if (detail.active && detail.phase.isEmpty()) return {QStringLiteral("已连接"), QStringLiteral("success"), true};
     if (!detail.error.isEmpty()) return {QStringLiteral("连接失败"), QStringLiteral("error"), false};
     return {QStringLiteral("未连接"), QString(), false};
 }

@@ -128,7 +128,7 @@ private slots:
             auto* panel=new OverviewTrafficPanel(&host);layout->addWidget(panel);layout->addStretch();
             host.resize(width,640);host.show();
             const int speeds[]{14,19,17,36,25,45,40,64,42,31,48,53,28,36,24,32};
-            for(int i=0;i<32;++i){auto d=panelData(true,true,true);d.proxyDownRate=speeds[i%16]*16000;d.tunnelDownRate=speeds[(i+6)%16]*7000;panel->setData(d);}
+            for(int i=0;i<32;++i){auto d=panelData(true,true,true);d.sampledAt=dayOneLater(i*4);d.proxyDownRate=speeds[i%16]*16000;d.tunnelDownRate=speeds[(i+6)%16]*7000;panel->setData(d);}
             QTest::qWait(20);
             QVERIFY(host.width()<=width);QVERIFY(panel->minimumSizeHint().width()<=width);
             if(const auto output=qEnvironmentVariable("BANAPIG_UI_SCREENSHOTS");!output.isEmpty()) {
@@ -371,7 +371,7 @@ private slots:
         QVERIFY(empty->isVisible());
         QVERIFY(empty->text().contains(QStringLiteral("暂无流量")));
         QVERIFY(!chart->isVisible());
-        QCOMPARE(paintedPixels(chart), 0);
+        QVERIFY(!panel.hasSeries(TrafficLink::Proxy));QVERIFY(!panel.hasSeries(TrafficLink::Tunnel));
 
         panel.setData(panelData(true, false, false));
         QCOMPARE(panel.emptyState(), OverviewTrafficPanel::EmptyState::AwaitingSample);
@@ -379,7 +379,7 @@ private slots:
         QVERIFY(empty->text().contains(QStringLiteral("等待")));
         QVERIFY(!chart->isVisible());
         QCOMPARE(panel.sampleCount(TrafficLink::Proxy), 0);
-        QCOMPARE(paintedPixels(chart), 0);
+        QVERIFY(!panel.hasSeries(TrafficLink::Proxy));QVERIFY(!panel.hasSeries(TrafficLink::Tunnel));
 
         panel.setData(panelData(true, false, true));
         QCOMPARE(panel.emptyState(), OverviewTrafficPanel::EmptyState::Ready);
@@ -395,7 +395,7 @@ private slots:
         panel.resize(840, 360);
         panel.show();
         const auto data = panelData(true, true, true);
-        for (int tick = 0; tick < 3; ++tick) panel.setData(data);
+        for (int tick = 0; tick < 3; ++tick) {auto sample=data;sample.sampledAt=data.sampledAt.addSecs(tick*2);panel.setData(sample);}
         QTest::qWait(0);
 
         QCOMPARE(panel.emptyState(), OverviewTrafficPanel::EmptyState::Ready);
@@ -417,6 +417,33 @@ private slots:
         QVERIFY(proxyStyle.color != tunnelStyle.color);
         QVERIFY(proxyStyle.line != tunnelStyle.line);
         QVERIFY(proxyStyle.marker != tunnelStyle.marker);
+    }
+
+    void laterTunnelSamplesDoNotStretchAcrossEarlierProxyTime() {
+        OverviewTrafficChart chart;chart.setCompact(true);chart.resize(620,chart.minimumSizeHint().height());chart.show();
+        const auto now=dayOneLater(120);
+        chart.setSeries({{now.addSecs(-120),1024},{now,1024}},{{now.addSecs(-30),512},{now,512}});
+        const auto image=chart.grab().toImage().convertToFormat(QImage::Format_ARGB32);const auto ratio=chart.devicePixelRatioF();
+        const auto tunnel=OverviewTrafficPanel::seriesStyle(TrafficLink::Tunnel).color;
+        int first=image.width();for(int y=0;y<image.height();++y)for(int x=0;x<image.width();++x)if(image.pixelColor(x,y)==tunnel)first=qMin(first,x);
+        QVERIFY(first<image.width());QVERIFY(first/ratio>chart.plotRect().center().x());
+    }
+
+    void homeChartOwnsReadablePlotAndActualTimeSamples() {
+        OverviewTrafficPanel panel;panel.setSummaryOnly();panel.setShortScreen(true);panel.resize(620,260);panel.show();
+        auto data=panelData(true,true,true);data.sampledAt=dayOne();panel.setData(data);panel.setData(data);
+        QCOMPARE(panel.sampleCount(TrafficLink::Proxy),1);
+        data.sampledAt=dayOneLater(15);panel.setData(data);QCOMPARE(panel.sampleCount(TrafficLink::Proxy),2);
+        auto* chart=dynamic_cast<OverviewTrafficChart*>(banapig::test::requireChild<QWidget>(&panel,"overviewTrafficChart"));
+        for(const auto& theme:QStringList{"light","dark"})for(int scale:{100,120}){
+            UiTheme::setPreferences(theme,scale);QTest::qWait(10);
+            QVERIFY(chart->plotRect().height()>=UiTheme::RowControl*2);
+            auto* legend=banapig::test::requireChild<QLabel>(&panel,"trafficProxyLegend");
+            QVERIFY(chart->y()>legend->mapTo(&panel,legend->rect().bottomLeft()).y());
+        }
+        // 相同回执不制造等间隔样本；回拨时旧时间轴退出。
+        data.sampledAt=dayOne().addSecs(-1);panel.setData(data);QCOMPARE(panel.sampleCount(TrafficLink::Proxy),1);
+        UiTheme::setPreferences("system",100);
     }
 
     // 只读：面板里没有可触发控制命令的按钮，也没有自建定时器。

@@ -740,7 +740,7 @@ private slots:
         QCOMPARE(panel->emptyState(),OverviewTrafficPanel::EmptyState::AwaitingSample);
         QVERIFY(panel->findChildren<QAbstractButton*>().isEmpty());
         auto* empty=panel->findChild<QLabel*>("trafficEmptyState");
-        QVERIFY(empty&&empty->isVisible());
+        QVERIFY(empty);QVERIFY(window.findChild<QWidget*>("overviewTrafficChart")->isVisible());
         QVERIFY(empty->text().contains("等待"));
         // 840×560：纵向滚动承载，横向既不滚动也不溢出。
         QCOMPARE(scroll->horizontalScrollBar()->maximum(),0);
@@ -813,6 +813,22 @@ private slots:
             QVERIFY2(found,"流量图例必须随主题使用 Banapig 链路配色"); ++swatches;
         }
         QCOMPARE(swatches,2);
+        // 真实首页消费者：完整两分钟、有不同波形的双链路，时间轴与绘图面积一起验。
+        for(int i=2;i<=60;++i){raw.proxy.uploadTotal+=1024*(1+i%5);raw.proxy.downloadTotal+=2048*(1+i%7);raw.tunnel.peers={{1,8192LL+i*3072LL+(i%4)*256,4096LL+i*1024LL}};controller.applyTrafficSampleForTests(raw,now.addSecs(i*2));}
+        for(const auto& theme:QStringList{"light","dark"})for(int scale:{100,120})for(const auto size:{QSize(840,560),QSize(1440,900)}){
+            auto& preferences=const_cast<Settings&>(controller.settings());preferences.appearance=theme;preferences.textScale=scale;
+            UiTheme::setPreferences(theme,scale);window.resize(size);window.navigate(Route{ViewIds::Overview});QTest::qWait(60);
+            auto* chart=dynamic_cast<OverviewTrafficChart*>(banapig::test::requireChild<QWidget>(&window,"overviewTrafficChart"));QVERIFY(chart);QVERIFY(chart->plotRect().height()>=UiTheme::RowControl*2);
+            QCOMPARE(chart->accessibleDescription(),banapig::test::requireChild<QLabel>(&window,"trafficSampledAt")->text());
+            if(scroll->verticalScrollBar()->maximum()>0){const auto output=qEnvironmentVariable("BANAPIG_UI_SCREENSHOTS");if(!output.isEmpty())window.grab().save(output+QString("/dual-overflow-%1-%2-%3.png").arg(theme).arg(scale).arg(size.width()));}
+            QCOMPARE(scroll->horizontalScrollBar()->maximum(),0);QCOMPARE(scroll->verticalScrollBar()->maximum(),0);
+            QVERIFY(panel->hasSeries(TrafficLink::Proxy));QVERIFY(panel->hasSeries(TrafficLink::Tunnel));
+            for(auto* label:window.findChildren<QLabel*>())if(label->isVisible())QVERIFY2(!label->text().contains("未确认"),qPrintable(label->text()));
+            for(const auto name:{"trafficProxyToday","trafficTunnelToday","overviewProxyStatus","overviewTunnelStatus"}){
+                auto* text=banapig::test::requireChild<QLabel>(&window,name);if(text->isVisible())QVERIFY2(text->width()>=text->fontMetrics().horizontalAdvance(text->text()),name);
+            }
+            if(const auto output=qEnvironmentVariable("BANAPIG_UI_SCREENSHOTS");!output.isEmpty()){QDir().mkpath(output);QVERIFY(window.grab().save(output+QString("/overview-dual-traffic-%1-%2-%3.png").arg(theme).arg(scale).arg(size.width())));}
+        }
         QCOMPARE(operations.size(),0);
     }
 
@@ -833,12 +849,16 @@ private slots:
                 QCOMPARE(scroll->horizontalScrollBar()->maximum(),0);
                 if(scroll->verticalScrollBar()->maximum()>0){const auto output=qEnvironmentVariable("BANAPIG_UI_SCREENSHOTS");if(!output.isEmpty()){QDir().mkpath(output);window.grab().save(output+QString("/overflow-%1-%2-%3.png").arg(theme).arg(scale).arg(size.width()));}}
                 QCOMPARE(scroll->verticalScrollBar()->maximum(),0);
+                auto* trend=dynamic_cast<OverviewTrafficChart*>(banapig::test::requireChild<QWidget>(&window,"overviewTrafficChart"));
+                QVERIFY(trend->isVisible());QVERIFY(trend->plotRect().height()>=UiTheme::RowControl*2);
+                auto* legend=banapig::test::requireChild<QLabel>(&window,"trafficProxyLegend");
+                QVERIFY(trend->mapTo(scroll->widget(),QPoint()).y()>legend->mapTo(scroll->widget(),legend->rect().bottomLeft()).y());
                 QVERIFY2(scroll->widget()->minimumSizeHint().width()<=scroll->viewport()->width(),
                          qPrintable(QStringLiteral("%1/%2 %3: surface min %4 > viewport %5").arg(theme).arg(scale).arg(size.width())
                              .arg(scroll->widget()->minimumSizeHint().width()).arg(scroll->viewport()->width())));
                 auto* cards=window.findChild<QBoxLayout*>("overviewCards"); QVERIFY(cards);
-                // 断点：840 窗口（内容 ~696 DIP）上下堆叠；1440 窗口并排。120% 不改变断点。
-                QCOMPARE(cards->direction(),size.width()==840?QBoxLayout::TopToBottom:QBoxLayout::LeftToRight);
+                // 短屏按内容预算并排，为独立绘图区保留高度。
+                QCOMPARE(cards->direction(),QBoxLayout::LeftToRight);
                 // 状态文本必须可 Elide：ElidedLabel + 忽略水平尺寸，长状态不撑破卡片。
                 for (const auto* name:{"overviewProxyStatus","overviewTunnelStatus"}) {
                     auto* status=banapig::test::requireChild<QLabel>(&window,name);
@@ -912,7 +932,9 @@ private slots:
                 QVERIFY(item->isVisible());
             }
             QVERIFY(node->width()>=node->fontMetrics().horizontalAdvance(currentNode));
-            auto* overviewScroll=banapig::test::requireChild<QScrollArea>(&window,"overviewScroll");QCOMPARE(overviewScroll->verticalScrollBar()->maximum(),0);
+            auto* overviewScroll=banapig::test::requireChild<QScrollArea>(&window,"overviewScroll");
+            if(overviewScroll->verticalScrollBar()->maximum()>0){const auto output=qEnvironmentVariable("BANAPIG_UI_SCREENSHOTS");if(!output.isEmpty())window.grab().save(output+"/node-overflow-"+theme+".png");}
+            QCOMPARE(overviewScroll->verticalScrollBar()->maximum(),0);
             save(&window,"overview-node-narrow-"+theme);
             window.resize(1440,900);
             auto* access=const_cast<AccessCheckSession*>(controller.connectivity()->accessCheck()->session("google"));
@@ -932,7 +954,7 @@ private slots:
             QCOMPARE(overviewScroll->verticalScrollBar()->maximum(),0);int visible=0;for(int i=0;i<24;++i){auto* item=window.findChild<QWidget*>("overviewAccessCard_custom-"+QString::number(i));QVERIFY(item);if(item->isVisible())++visible;}QCOMPARE(visible,12);
             save(&window,"overview-custom-pagination-"+theme);
             for(auto* button:window.findChildren<QPushButton*>())if(button->accessibleName()=="下一页网站"){button->click();break;}
-            QTest::qWait(80);QCOMPARE(overviewScroll->verticalScrollBar()->maximum(),0);QVERIFY(window.findChild<QWidget*>("overviewAccessCard_custom-23")->isVisible());QVERIFY(!window.findChild<QWidget*>("overviewAccessCard_custom-0")->isVisible());
+            QTest::qWait(80);QCOMPARE(overviewScroll->verticalScrollBar()->maximum(),0);QVERIFY(banapig::test::requireChild<QWidget>(&window,"overviewAccessCard_custom-23")->isVisible());QVERIFY(!banapig::test::requireChild<QWidget>(&window,"overviewAccessCard_custom-0")->isVisible());
             save(&window,"overview-custom-page-two-"+theme);
             controller.updateWebsiteTargets({});QTRY_COMPARE(controller.connectivity()->accessCheck()->targets().size(),12);
         }
@@ -1428,7 +1450,7 @@ private slots:
         // K5：控制卡不再随订阅出现/消失——没有订阅时三行显示「尚未连接 / 规则模式 / 尚未测试」，
         // 空态由这三行自己承担，不再整卡替换。
         QVERIFY(message->text().isEmpty()); QVERIFY(!details->isVisible()); QVERIFY(banapig::test::requireChild<QFrame>(&window,"homeControlCard")->isVisible());
-        QCOMPARE(banapig::test::requireChild<QLabel>(&window,"homeTakeoverStatus")->text(),QString("未接管流量"));
+        QCOMPARE(banapig::test::requireChild<QLabel>(&window,"homeTakeoverStatus")->text(),QString("未开启系统代理"));
         window.setPage(6); QVERIFY(banapig::test::openRuntimeSettings(window)); auto* port=window.findChild<QSpinBox*>("mixedPort"); QVERIFY(!DialogDraftGuard::hasDrafts(&window));
         port->setValue(port->value()+1); QVERIFY(DialogDraftGuard::hasDrafts(&window));
         const auto geometry=window.centralWidget()->geometry();
@@ -1582,7 +1604,7 @@ private slots:
         clickNavigation(0); QCOMPARE(window.page(),homePage); QVERIFY(!settingsNav->isChecked()); window.navigate(Route{ViewIds::Home});
         navigation->setFocus(); navigation->setCurrentRow(0); QTest::keyClick(navigation,Qt::Key_Return); QCOMPARE(window.currentRoute().view,int(ViewIds::Overview)); window.navigate(Route{ViewIds::Home});
         // 首页空态由节点区引导；连接页按缺失条件只给一处空态动作。
-        QVERIFY(!window.findChild<QPushButton*>("homeNextStep")); QCOMPARE(banapig::test::requireChild<QLabel>(&window,"homeTakeoverStatus")->text(),QString("未接管流量"));
+        QVERIFY(!window.findChild<QPushButton*>("homeNextStep")); QCOMPARE(banapig::test::requireChild<QLabel>(&window,"homeTakeoverStatus")->text(),QString("未开启系统代理"));
         // K5：抽屉与代理总开关按钮都已删除，首屏的代理入口就是控制区第一行的行尾开关。
         QVERIFY(!window.findChild<QPushButton*>("homeProxySwitch"));
         // 工作区模型：代理运行页用 proxyWorkspaceToggle 承担接管开关，legacy systemProxy 只在旧全局形态出现。

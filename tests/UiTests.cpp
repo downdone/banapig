@@ -462,7 +462,7 @@ private slots:
         QCOMPARE(banapig::test::requireChild<QLabel>(&window,"overviewProxyProfile")->text(),QString("Dashboard fixture"));
         QCOMPARE(banapig::test::requireChild<QLabel>(&window,"overviewProxyEndpoint")->text(),QString("监听状态待确认"));
         QCOMPARE(banapig::test::requireChild<QLabel>(&window,"overviewTunnelProfile")->text(),QString("Office"));
-        QCOMPARE(banapig::test::requireChild<QLabel>(&window,"overviewTunnelRoutes")->text(),QString("10.42.0.0/16 · 配置值"));
+        QCOMPARE(banapig::test::requireChild<QLabel>(&window,"overviewTunnelRoutes")->text(),QString("连接后生效"));
         QCOMPARE(banapig::test::requireChild<QLabel>(&window,"overviewTunnelHandshake")->text(),QString("—"));
         QCOMPARE(proxyChoice->property("observedStatus").toString(),QString("运行中"));
         QCOMPARE(tunnelChoice->property("observedStatus").toString(),QString("未连接"));
@@ -2303,7 +2303,7 @@ private slots:
             auto* action=banapig::test::requireChild<QPushButton>(&window,"overviewTunnelAction");
             QCOMPARE(action->text(),QString("运行页"));
             auto* status=banapig::test::requireChild<QLabel>(&window,"overviewTunnelStatus");
-            QCOMPARE(status->text(),QString("分流已启用"));
+            QCOMPARE(status->text(),QString("已连接"));
             QCOMPARE(status->property("statusState").toString(),QString("success"));
             QCOMPARE(int(status->font().weight()),int(UiTheme::EmphasisWeight));
             const auto image=banapig::test::requireChild<QLabel>(&window,"overviewTunnelStatusDot")->pixmap().toImage();
@@ -2581,7 +2581,7 @@ private slots:
         AppController controller(data.path(),true,nullptr,platform);QSignalSpy initialized(&controller,&AppController::initialized);
         controller.initialize();QTRY_COMPARE(initialized.size(),1);MainWindow window(&controller);window.resize(1040,720);window.show();window.navigate(Route{ViewIds::Overview});
         QVERIFY(window.findChild<QWidget*>("overviewBanner"));
-        QVERIFY(window.findChild<QWidget*>("trafficProxyRate")->isHidden());QVERIFY(window.findChild<QWidget*>("overviewTrafficChart")->isHidden());
+        QVERIFY(window.findChild<QWidget*>("trafficProxyRate")->isHidden());QVERIFY(window.findChild<QWidget*>("overviewTrafficChart")->isVisible());
         QCOMPARE(banapig::test::requireChild<QLabel>(&window,"trafficTunnelToday")->text(),QString("未连接"));
         QCOMPARE(banapig::test::requireChild<QLabel>(&window,"overviewBannerMetric2")->text(),QString("—"));
         auto& metrics=const_cast<QJsonObject&>(controller.homeMetrics()->snapshot());metrics={{"core_working_set",64.0*1024*1024},{"active_count",12}};
@@ -2602,7 +2602,7 @@ private slots:
         auto* editor=window.findChild<QDialog*>("websiteTargetsDialog");QVERIFY(editor);QTRY_VERIFY(editor->isVisible());editor->reject();
         QJsonArray custom{QJsonObject{{"id","google"},{"name","Google"},{"url","https://www.google.com/generate_204"}},QJsonObject{{"id","custom-site"},{"name","自定义网站"},{"url","https://example.org/"}}};
         controller.updateWebsiteTargets(custom);QTRY_COMPARE(batch->targets().size(),2);
-        QTRY_VERIFY(window.findChild<QWidget*>("overviewAccessCard_custom-site"));QVERIFY(!window.findChild<QWidget*>("overviewAccessCard_youtube"));
+        QTRY_VERIFY(banapig::test::requireChild<QWidget>(&window,"overviewAccessCard_custom-site"));QVERIFY(!window.findChild<QWidget*>("overviewAccessCard_youtube"));
         for(int i=0;i<10;++i)emit controller.stateChanged();QCoreApplication::processEvents();QVERIFY(!batch->running());QCOMPARE(platform->writes,0);
     }
 

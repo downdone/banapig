@@ -135,7 +135,7 @@ private slots:
         auto* takeover=window.findChild<QLabel*>("homeTakeoverStatus"); QVERIFY(takeover);
         // 开启：内核已运行 → 只接管系统代理，内核进程不变。
         proxySwitch->click(); QTRY_COMPARE_WITH_TIMEOUT(finished.size(),4,12000); QVERIFY2(finished.last()[0].toBool(),qUtf8Printable(finished.last()[1].toString()));
-        QVERIFY(proxySwitch->isChecked()); QCOMPARE(takeover->text(),QString("系统代理已接管"));
+        QVERIFY(proxySwitch->isChecked()); QCOMPARE(takeover->text(),QString("系统代理已开启"));
         QCOMPARE(c.state().proxy,ProxyState::Owned); QVERIFY(c.settings().desiredProxy); QCOMPARE(c.coreProcessId(),pid); QCOMPARE(platform->current.value("flags").toInt(),3);
         // 关闭：只撤销接管，内核继续运行（ADR 0048）。
         c.setProxyEnabled(false); QTRY_COMPARE_WITH_TIMEOUT(finished.size(),5,12000); QVERIFY(finished.last()[0].toBool());
@@ -145,7 +145,7 @@ private slots:
         // 写入失败：开关不能虚报成功，接管意图回到点击前。
         platform->failNextWrites=1; const auto intentBefore=c.settings().desiredProxy; const auto beforeWrites=platform->writes;
         proxySwitch->click(); QTRY_COMPARE_WITH_TIMEOUT(finished.size(),7,12000); QVERIFY(!finished.last()[0].toBool());
-        QVERIFY(!proxySwitch->isChecked()); QCOMPARE(takeover->text(),QString("未接管流量"));
+        QVERIFY(!proxySwitch->isChecked()); QCOMPARE(takeover->text(),QString("未开启系统代理"));
         QCOMPARE(c.settings().desiredProxy,intentBefore); QCOMPARE(c.state().core,CoreState::Running); QCOMPARE(c.coreProcessId(),pid); QVERIFY(platform->writes>beforeWrites); QCOMPARE(platform->current,original);
         // 恢复能力保留：失败后仍可正常开启。
         c.setProxyEnabled(true); QTRY_COMPARE_WITH_TIMEOUT(finished.size(),8,12000); QVERIFY2(finished.last()[0].toBool(),qUtf8Printable(finished.last()[1].toString())); QCOMPARE(c.state().proxy,ProxyState::Owned);
@@ -269,7 +269,7 @@ private slots:
         QTRY_VERIFY(dialog.isNull()); dialog=new TunDialog(&c);dialog->show();
         QTRY_VERIFY(dialog->findChild<QPushButton*>("refreshTunService")->isEnabled()); const auto dir=qEnvironmentVariable("BANAPIG_UI_SCREENSHOTS"); if (!dir.isEmpty()) { QDir().mkpath(dir); dialog->grab().save(dir+"/tun-dialog.png"); }
         dialog->close(); QTRY_VERIFY(dialog.isNull()); AppState state; state.core=CoreState::Running; state.ready=true; state.proxy=ProxyState::Disabled; state.tunObserved=true; // U1：TUN 接管不再与系统代理同键，托盘必须能分辨。
-        QCOMPARE(TrayController::appearance(state),QString("tun-rule")); QVERIFY(TrayController::statusTooltip(state,Settings()).contains("TUN"));
+        QCOMPARE(TrayController::appearance(state),QString("tun-rule")); QVERIFY(TrayController::statusTooltip(state,Settings()).contains("已开启"));
         QSignalSpy exit(&c,&AppController::exitReady); c.requestExit(); QTRY_COMPARE(exit.size(),1); QCOMPARE(platform->writes,0);
     }
 // P1 收口：对话框提交带具名归属后，注入的无关回执（别的 id 与 Unspecified 两种）都不得被误认。
