@@ -10,6 +10,8 @@ Windows GUI 入口在创建 `QApplication` 前选择 Qt Windows 插件的 FreeTy
 
 GeoDependencies归profile，在worker识别生成配置/已缓存classical源所需Geo；PreparedGeo归app，串行经Controller原下载策略获取到未发布候选后才调用CoreManager.validate。两者不提交默认/活动快照，不给核心接管受控依赖下载；限制与接口见[全路径7.6](archive/ui-implementation-history.md#76-订阅geo依赖修复的工程落点b02)。
 
+ActivityTableModel只拥有UI快照：标量角色按需读取，数字排序不格式化；相同有序ID用单段变更范围通知，身份/顺序变化reset。它不缓存Controller内部状态、不写回业务，也不引入线程。测量与语义守护归[性能专题](design/performance-program.md)PT21。
+
 ## 1. 进程与依赖图
 
 WorkspaceSwitcher拥有两个只读工作区选择、渲染和键盘往返，MainWindow只传入观测快照并处理导航。WindowControls拥有窗口按钮和随实际状态更新的矢量图标；MainWindowChrome桥接拖动/双击/平台菜单。Windows固定一体化，旧window_chrome字段仅保留数据兼容；其他平台保留原生外壳。决策见[ADR0071](adr/0071-integrated-banapig-window-shell.md)，页面与操作路径见[全路径基准](design/banapig-ui-ux-program.md)。

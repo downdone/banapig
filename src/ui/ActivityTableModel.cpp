@@ -1,3 +1,9 @@
+// CONTRACT owner=ui layer=ui
+// invariant: stable ordered connection IDs retain indexes; role values preserve display/search/sort semantics
+// forbidden: reusing an index across identity changes or formatting unrelated columns for scalar roles
+// lifecycle: replace snapshot before notification; reset on identity/order/count changes
+// tests: connection_view_tests, connection_return_ui
+// spec: docs/architecture.md
 #include "ActivityTableModel.h"
 #include <QJsonObject>
 #include <QStringList>
@@ -10,7 +16,17 @@ void ActivityTableModel::setRows(QJsonArray rows) {
     if (rows == rows_) return;
     bool same = rows.size() == rows_.size();
     for (int i = 0; same && i < rows.size(); ++i) same = connections_ && rows[i].toObject().value("id") == rows_[i].toObject().value("id");
-    if (same) { rows_ = std::move(rows); if (!rows_.isEmpty()) emit dataChanged(index(0,0), index(rows_.size()-1,columnCount()-1)); return; }
+    if (same) {
+        int first = -1, last = -1;
+        for (int i = 0; i < rows.size(); ++i) if (rows[i] != rows_[i]) {
+            if (first < 0) first = i;
+            last = i;
+        }
+        rows_ = std::move(rows);
+        // One bounding range keeps sparse refresh cheap without flooding dense snapshots with signals.
+        if (first >= 0) emit dataChanged(index(first,0), index(last,columnCount()-1));
+        return;
+    }
     beginResetModel(); rows_ = std::move(rows); endResetModel();
 }
 QString ActivityTableModel::formatBytes(double value) { QStringList units{"B","KiB","MiB","GiB","TiB"}; int unit=0; value=qMax(0.0,value); while (value>=1024 && unit<units.size()-1) { value/=1024; ++unit; } return QString::number(value,'f',unit?1:0)+" "+units[unit]; }
@@ -28,28 +44,49 @@ QVariant ActivityTableModel::data(const QModelIndex& index, int role) const {
         if (role != Qt::DisplayRole && role != Qt::ToolTipRole) return {};
         return row.value(QStringList{"type", "payload", "proxy"}.value(index.column())).toString();
     }
-    const auto metadata = row.value("metadata").toObject();
-    const auto host = metadata.value("host").toString(); const auto ip = metadata.value("destinationIP").toString();
-    auto port = metadata.value("destinationPort").toVariant().toString();
-    const auto destination = endpoint(host.isEmpty()?ip:host,port);
-    QStringList chain; for (const auto& value : row.value("chains").toArray()) chain.append(value.toString());
-    const auto rule = row.value("rule").toString(); const auto payload = row.value("rulePayload").toString();
-    const auto rate=[&row](const QString& key) { return row.value(key).isDouble()?formatBytes(row.value(key).toDouble())+"/s":QString("—"); };
-    const auto process=processName(metadata);
-    const auto started=QDateTime::fromString(row.value("start").toString(),Qt::ISODateWithMs);
-    const QStringList cells{destination, metadata.value("network").toString().toUpper(), rule.isEmpty() ? "—" : rule + (payload.isEmpty() ? QString() : " · " + payload), chain.join(" › "), formatBytes(row.value("upload").toDouble()) + " / " + formatBytes(row.value("download").toDouble()), rate("_upload_rate")+" / "+rate("_download_rate"), !row.value("_active").toBool(true)?"离开快照":row.value("_paused").toBool()?"暂停快照":"活动", process,endpoint(metadata.value("sourceIP").toString(),metadata.value("sourcePort").toVariant().toString()),ip.isEmpty()?QString("—"):ip,started.isValid()?started.toLocalTime().toString("MM-dd HH:mm:ss"):QString("—"),formatBytes(row.value("upload").toDouble()),formatBytes(row.value("download").toDouble()),rate("_upload_rate"),rate("_download_rate")};
-    if (role==Qt::UserRole+2) return (cells.join(' ')+' '+metadata.value("processPath").toString()+' '+metadata.value("process").toString()+' '+metadata.value("sourceIP").toString()+' '+ip).left(4096);
-    if (role==Qt::UserRole+1) {
+    // Qt asks for decoration/background roles during painting; these never need cell formatting.
+    if (role != Qt::DisplayRole && role != Qt::ToolTipRole && role != Qt::UserRole+1 && role != Qt::UserRole+2) return {};
+    if (role == Qt::UserRole+1) {
         switch (index.column()) {
         case ConnectionColumns::Bytes: case ConnectionColumns::Download: return row.value("download").toDouble();
         case ConnectionColumns::Upload: return row.value("upload").toDouble();
         case ConnectionColumns::Rates: case ConnectionColumns::DownloadRate: return row.value("_download_rate").toDouble(-1);
         case ConnectionColumns::UploadRate: return row.value("_upload_rate").toDouble(-1);
-        case ConnectionColumns::Started: return started.isValid()?started.toMSecsSinceEpoch():qint64(-1);
-        default: return cells.value(index.column());
+        case ConnectionColumns::Started: {
+            const auto time = QDateTime::fromString(row.value("start").toString(),Qt::ISODateWithMs);
+            return time.isValid()?time.toMSecsSinceEpoch():qint64(-1);
+        }
+        default: break;
         }
     }
-    if (role == Qt::DisplayRole) return cells.value(index.column());
+    const auto metadata = row.value("metadata").toObject();
+    const auto ip = metadata.value("destinationIP").toString();
+    const auto rate=[&row](const QString& key) { return row.value(key).isDouble()?formatBytes(row.value(key).toDouble())+"/s":QString("—"); };
+    // Display and textual sorting format only the requested column; search/tooltips retain all fields.
+    const auto cell = [&](int column) -> QString {
+        switch (column) {
+        case 0: { const auto host=metadata.value("host").toString(); return endpoint(host.isEmpty()?ip:host,metadata.value("destinationPort").toVariant().toString()); }
+        case 1: return metadata.value("network").toString().toUpper();
+        case 2: { const auto rule=row.value("rule").toString(), payload=row.value("rulePayload").toString(); return rule.isEmpty()?QString("—"):rule+(payload.isEmpty()?QString():" · "+payload); }
+        case 3: { QStringList chain; for (const auto& value:row.value("chains").toArray()) chain.append(value.toString()); return chain.join(" › "); }
+        case 4: return formatBytes(row.value("upload").toDouble())+" / "+formatBytes(row.value("download").toDouble());
+        case 5: return rate("_upload_rate")+" / "+rate("_download_rate");
+        case 6: return !row.value("_active").toBool(true)?"离开快照":row.value("_paused").toBool()?"暂停快照":"活动";
+        case 7: return processName(metadata);
+        case 8: return endpoint(metadata.value("sourceIP").toString(),metadata.value("sourcePort").toVariant().toString());
+        case 9: return ip.isEmpty()?QString("—"):ip;
+        case 10: { const auto time=QDateTime::fromString(row.value("start").toString(),Qt::ISODateWithMs); return time.isValid()?time.toLocalTime().toString("MM-dd HH:mm:ss"):QString("—"); }
+        case 11: return formatBytes(row.value("upload").toDouble());
+        case 12: return formatBytes(row.value("download").toDouble());
+        case 13: return rate("_upload_rate");
+        case 14: return rate("_download_rate");
+        default: return {};
+        }
+    };
+    if (role == Qt::DisplayRole || role == Qt::UserRole+1) return cell(index.column());
+    QStringList cells;
+    for (int column=0;column<ConnectionColumns::Count;++column) cells.append(cell(column));
+    if (role==Qt::UserRole+2) return (cells.join(' ')+' '+metadata.value("processPath").toString()+' '+metadata.value("process").toString()+' '+metadata.value("sourceIP").toString()+' '+ip).left(4096);
     if (role == Qt::ToolTipRole) {
         const auto known=[](const QString& value) { return value.isEmpty()?QString("—"):value; };
         return QStringList{"目标："+cells[0],"网络："+cells[1]+" / "+known(metadata.value("type").toString()),"来源："+cells[8],"目的 IP："+known(ip),"命中规则："+cells[2],"代理链："+known(cells[3]),"上传 / 下载："+cells[4],"速率 ↑ / ↓："+cells[5],"状态："+cells[6],"进程："+known(metadata.value("processPath").toString(metadata.value("process").toString())),"开始："+known(row.value("start").toString()),"离开快照："+known(row.value("_left_at").toString()),"采样："+known(row.value("_observed_at").toString())}.join('\n');

@@ -61,6 +61,31 @@ public:
 class ConnectionViewTests final : public QObject {
     Q_OBJECT
 private slots:
+    void sparseConnectionRefreshPreservesIdentityAndBoundsNotifications() {
+        ActivityTableModel model(true);
+        QJsonArray rows;
+        for (int i=0;i<100;++i) rows.append(QJsonObject{{"id",QString::number(i)},{"download",i}});
+        model.setRows(rows);
+        QSortFilterProxyModel proxy; proxy.setSourceModel(&model); proxy.setSortRole(Qt::UserRole+1);
+        proxy.sort(ConnectionColumns::Download,Qt::DescendingOrder);
+        QPersistentModelIndex selected(proxy.mapFromSource(model.index(50,0)));
+        QSignalSpy changed(&model,&QAbstractItemModel::dataChanged), reset(&model,&QAbstractItemModel::modelReset);
+        auto update=[&](int index) { auto row=rows[index].toObject(); row["download"]=row["download"].toInt()+1; rows[index]=row; };
+        update(50); model.setRows(rows);
+        QCOMPARE(changed.size(),1); QCOMPARE(reset.size(),0);
+        QCOMPARE(qvariant_cast<QModelIndex>(changed[0][0]).row(),50);
+        QCOMPARE(qvariant_cast<QModelIndex>(changed[0][1]).row(),50);
+        QVERIFY(selected.isValid()); QCOMPARE(selected.data(Qt::UserRole).toString(),QString("50"));
+        for (int i=1;i<proxy.rowCount();++i)
+            QVERIFY(proxy.index(i-1,ConnectionColumns::Download).data(Qt::UserRole+1).toDouble() >= proxy.index(i,ConnectionColumns::Download).data(Qt::UserRole+1).toDouble());
+        changed.clear(); model.setRows(rows); QCOMPARE(changed.size(),0);
+        update(2); update(98); model.setRows(rows);
+        QCOMPARE(changed.size(),1);
+        QCOMPARE(qvariant_cast<QModelIndex>(changed[0][0]).row(),2);
+        QCOMPARE(qvariant_cast<QModelIndex>(changed[0][1]).row(),98);
+        auto reordered=rows; reordered[0]=rows[1]; reordered[1]=rows[0]; model.setRows(reordered);
+        QCOMPARE(reset.size(),1); QVERIFY(!selected.isValid());
+    }
     void viewPreferenceRejectionBelongsToConnections() {
         QTemporaryDir root;
         auto platform=std::make_shared<ViewPlatform>();
