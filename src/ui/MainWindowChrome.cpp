@@ -7,6 +7,7 @@
 #include <QLabel>
 #include <QListView>
 #include <QMouseEvent>
+#include <QPointer>
 #include <QStackedWidget>
 #include <QToolButton>
 #include <QWindow>
@@ -16,13 +17,18 @@
 
 namespace banapig {
 bool MainWindow::event(QEvent* event) {
-    const bool handled=QMainWindow::event(event);
 #ifdef Q_OS_WIN
-    if(integratedChrome_ && testAttribute(Qt::WA_WState_Created) &&
-       (event->type()==QEvent::Show || event->type()==QEvent::WinIdChange))
+    // DeferredDelete can destroy this inside the base handler; unrelated events return directly.
+    const bool frameEvent=event->type()==QEvent::Show || event->type()==QEvent::WinIdChange;
+    if (!frameEvent) return QMainWindow::event(event);
+    const QPointer<MainWindow> alive(this);
+    const bool handled=QMainWindow::event(event);
+    if(alive && integratedChrome_ && testAttribute(Qt::WA_WState_Created))
         setProperty("nativeResizeReady",WindowsWindowChrome::prepareResizableFrame(effectiveWinId()));
-#endif
     return handled;
+#else
+    return QMainWindow::event(event);
+#endif
 }
 void MainWindow::applyWindowChrome() {
 #ifdef Q_OS_WIN

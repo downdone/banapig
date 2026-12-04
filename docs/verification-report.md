@@ -416,7 +416,7 @@ mu22-a-tests.log保留新沙箱环境下目录跳转/服务查询夹具失败及
 | 第五次重开 | 44.73 | 43.82 |
 | 第五次释放窗口 | 28.91 | 24.45 |
 
-982控件在隐藏时全部存活，dispose后widget归零但UiIcons全局QIcon缓存仍持有位图。只在窗口实际销毁/dispose清此缓存，然后清QPixmapCache；托盘既有图标保持Qt共享引用，业务Controller/网络/书签不销毁。首次释放中位数减少5.85MiB，第五次减少4.46MiB；重复重开没有明显常驻增长，但5轮不能证明无泄漏。缓存实验数值区间和正式组接近，不把全部Qt/字体/分配器保留都误判泄漏，也不调用EmptyWorkingSet。初轮生命周期JSON未写入程序SHA，只能与当次构建日志/源码增量联合追溯，不提升为可跨版本复用的正式证据；后续夹具补齐身份。
+982控件在隐藏时全部存活，dispose后widget归零但UiIcons全局QIcon缓存仍持有位图。只在窗口实际销毁/dispose清此缓存，然后清QPixmapCache；托盘既有图标保持Qt共享引用，业务Controller/网络/书签不销毁。首次释放中位数减少5.85MiB，第五次减少4.46MiB；此5轮不足以判断常驻趋势；后续30轮结果另记，不能据此证明无泄漏。缓存实验数值区间和正式组接近，不把全部Qt/字体/分配器保留都误判泄漏，也不调用EmptyWorkingSet。初轮生命周期JSON未写入程序SHA，只能与当次构建日志/源码增量联合追溯，不提升为可跨版本复用的正式证据；后续夹具补齐身份。
 
 ### C GitHub 实际证据
 
@@ -437,3 +437,13 @@ mu22-targeted-tests.log的11项首轮9通过，ui_components/appearance_tests因
 mu22-native.txt的更新就绪事件/无自动退出和品牌逐尺寸用例通过，含初始化清理4 PASS、0.99秒。3张原生图逐张审视：便携就绪动作与说明正确，明暗图标atlas状态/轮廓无裁切；第一张是更新内容renderer而非完整主窗。缓存清理后的既有窗口重开/路由/托盘/控件回归由ui_components覆盖。最终生命周期夹具补程序SHA/Qt/规模/周期，3进程身份061943142851a1f70b01665b394325470ca3447b433f97772b66845c67bf78d3：首次释放中位23.84MiB、第五次25.35MiB，分别比原组28.36/28.91少4.52/3.56MiB；显示42.84/第五次44.89MiB。此前生产实验22.51/24.45为另一3进程组，不能择优替换最终组。此后只增加人工抢先的调度计数守卫，smoke关闭此调度；不把前后不同程序身份的样本提升为发行资格。
 
 CONTRACT、205文档导航/236文档隐私、结构/资源/样式门禁通过；python -m unittest调用architecture脚本得到0 tests不计验证，已用其直接入口得到Architecture boundaries: OK。Updater无效证明探针验证非零退出且stdout为固定Uninstall cleanup precondition failed，不包含用户路径。NSIS新TraceMaintenanceResult同时写交互详情和重定向stdout，避免静默验收继续丢原因；原沙箱makensis启动失败“系统DLL重定位”，属于32位进程沙箱条件，原日志保留，受控原生编译/安装结果另续。
+
+MU22安装诊断闭环：受控原生NSIS 3.13编译通过，诊断测试EXE33,214,932 bytes（独立新名，非发行包）。mu22-installer-tests.log的原始完整安装/修复/选项/陌生目录/外部关联/运行中拒绝/更新暂存/卸载/默认保留/主动清理与恢复journal守卫全部通过，结果在build/installer-smoke/10dc19b180c9416f9df781709d369381/result.json。检索该次stdout，15个探针确实捕获maintenance=，两个运行拒绝明确输出Exit Banapig before installation or removal。没有因为静默模式再次丢掉这些子进程原因。诊断fixture复用0.1.8冻结的真实负载，仅替换新updater及NSIS脚本以定位维护路径，不宣称它是新软件完整发行候选；正式安装目录/服务/宿主代理未改。
+
+源码按11a0ec5（维护失败/占用反例）、24dd512（窗口缓存回收）、71b503c（每日更新与交付链路）三片提交并推送main；无关setup.inf/setup.rpt未纳入。旧0.1.8便携ZIP复算仍为1c97aea706148319a6428e14cb5cf6ce9d4279dbbb21ccf63013523aae7c4e42，标签和公开附件不变。本轮没有创建新Release或伪称当前0.1.8已获得新代码；能力随下一个新版本交付。真实GitHub文档运行47252406894成功，Windows运行47252406919已启动，最终结果待续。
+
+MU22内存长测补充：30轮×3进程原始long-1..3.json仍出现释放点波动/上移，不能沿5轮样本称常驻稳定。代码追溯确认WindowChrome的QPointer值清空不删除裸地址键，新增销毁清理及重复注册守卫。registry-1..3.json程序SHA=815b339f616845681109db6e2141ab24c5d33ae0c3c7baf392d63addea5d31d2，全部90个释放点widget=0、topbar_entries=0，Controller子对象固定19，qApp子对象50–51且未随轮数增长。首次释放三进程中位23.49MiB、第五次25.28MiB、第三十次29.14MiB；第三十次进程间24.91–29.88MiB。前5轮相较原缓存组减少4.87/3.63MiB；没有原缓存30轮对照，不外推30轮收益，仍未证明余下private保留属于分配器还是未观测原生资源，不宣称无泄漏或固定预算通过。新默认旁表重复注册/30次销毁用例与perf_gui通过1.03秒，源文件规模39151→39155，其他结构/JSON/接口指标不变。
+
+MU22真实流水线47252406919结束为failure：默认134项中ui_interactions首轮SEGFAULT，重试通过；StrictFlaky正确拒绝假绿。appearance_tests本轮通过。首失败截断XML已保存在build/mu22-new-ci-evidence/test-temp/failures-20261204-030130，重试XML与LastTest.log不得覆盖首失败结论。缺少原生栈，尚不能归因Qt或产品；本机隔离调试追溯中。发布job正确跳过，未上传新附件。先前watch命令TLS握手超时仅是监控查询失败，不是本次运行失败原因。
+
+MU22云端首失败已本机确证并修复：gdb原生栈mu22-ui-gdb3.log为MainWindow::event在基类DeferredDelete销毁后继续testAttribute，属于真实释放后访问，非仅测试断言/Qt偶发；首轮gdb命令行多词解析失败只有停点无栈，另用命令文件获取完整栈，不将空栈称定位成功。非帧事件现在直接返回基类，Show/WinIdChange后处理以QPointer防重入销毁；缩放准备保留。mu22-deferred-delete-tests.log最终perf_gui/ui_interactions/ui_components三项首次全部通过74.16秒（1.56/18.66/53.92），未重试。新默认测试覆盖实际GuiHost关闭/延迟删除，30轮登记表生命周期用例也在其中。最终普通源规模39161，其余架构数字/JSON/接口债务均不变，资源0 drift/0 hint、样式0 hits、边界/CONTRACT/文档/隐私通过。该事件修复不改变布局，不另生成同样截图冒充新视觉验收。

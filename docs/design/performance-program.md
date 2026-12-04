@@ -216,3 +216,9 @@ PT21基线裁决：大连接集合排序和单行更新在GUI同步路径达到�
 先用既有PerfGuiTests/ProcessMetrics和GuiHost测空壳、1000节点界面可见、仅hide、dispose后、重复重建后；每场景至少3独立进程、采样private/working-set/句柄及widget数量。区分Qt/字形/QPixmapCache、应用QIcon缓存与真实业务快照；清工作集不是优化，不能用EmptyWorkingSet或删减必要功能做漂亮数字。只针对实测存活所有者实施回收，保留托盘、Controller/网络与窗口书签，结果用相同流程复测。短时释放实验不等同泄漏/72小时或真实Core进程树预算。
 
 MU22测量裁决：982控件隐藏几乎不释放内存；dispose后widget归零但UiIcons全局QIcon缓存仍持有位图。3次保持缓存和3次清缓存的原生进程显示可回收数MiB；只在窗口真正销毁/dispose后清此缓存，再清QPixmapCache。托盘已有QIcon按Qt共享引用继续存活，Controller/业务快照不销毁，重开按原renderer重建。不是每次hide或重绘清缓存。逐轮样本/准确统计归验证报告。
+
+MU22补充观察：首5轮仍有约1–2MiB波动，增加每进程30轮、3个独立进程，检查后半程释放点是否持续增长。只扩展既有显式测量夹具、上限30轮，默认CTest继续跳过；不以短时间线性外推小时/72小时泄漏结论。
+
+30轮进一步发现WindowChrome旁表以裸窗口地址为键，QPointer值置空不会移除表项；销毁窗口时在注册点移除键，重复注册不增加销毁连接。夹具同时记录旁表项、应用/Controller子对象与widget数量，并对释放点表项/widget为零作断言；此小型保留问题不能未经测量归因为全部private增长。
+
+MU22生命周期崩溃修复设计：本机gdb复现SIGSEGV栈位于MainWindow::event→QWidget::testAttribute_helper；event先调用QMainWindow::event处理DeferredDelete，窗口已销毁后仍访问integratedChrome_/testAttribute，是确定的释放后访问。非Show/WinIdChange直接返回基类结果；仅帧准备事件保留后处理，并用QPointer防重入销毁。保留原生缩放准备，不取消WA_DeleteOnClose、不把异步释放改成常驻隐藏。新增实际GuiHost关闭/DeferredDelete反例，与既有交互完整场景复验。

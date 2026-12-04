@@ -8,6 +8,7 @@
 #include <QPixmapCache>
 #include "ui/UiTheme.h"
 #include "ui/UiIcons.h"
+#include "ui/WindowChrome.h"
 #include "diagnostics/StartupProbe.h"
 #include "qualification/QualificationRun.h"
 #include "ui/ActivityTableModel.h"
@@ -37,6 +38,8 @@ using namespace banapig;
 class PerfGuiTests final : public QObject {
     Q_OBJECT
 private slots:
+    void topbarRegistryFollowsWindowLifetime();
+    void releasedWindowHandlesDeferredDeletion();
     void measureLifecycleMemory();
     void measureGuiFootprint();
     void measureConnectionHotPaths();
@@ -61,16 +64,43 @@ QByteArray syntheticConfig(int nodes) {
 }
 } // namespace
 
+void PerfGuiTests::topbarRegistryFollowsWindowLifetime() {
+    const auto baseline=WindowParts::topbarRegistry().size();
+    for (int cycle=0;cycle<30;++cycle) {
+        auto* window=new QWidget;
+        auto* title=new QLabel(window);
+        WindowParts::TopbarInfo info;info.title=title;
+        WindowParts::registerTopbar(window,info);
+        WindowParts::registerTopbar(window,info);
+        QCOMPARE(WindowParts::topbarRegistry().size(),baseline+1);
+        WindowParts::updateTopbar(window,"fixture",{},{},{});
+        QCOMPARE(title->text(),QString("fixture"));
+        delete window;
+        QCOMPARE(WindowParts::topbarRegistry().size(),baseline);
+    }
+}
+
+void PerfGuiTests::releasedWindowHandlesDeferredDeletion() {
+    QTemporaryDir root;QVERIFY(root.isValid());
+    AppController controller(root.path(),true,nullptr,createMeasurementPlatform());
+    GuiHost host(&controller,true);host.show(Route{ViewIds::Overview});
+    QPointer<MainWindow> window=host.window();QVERIFY(window);
+    window->close();
+    QCoreApplication::sendPostedEvents(nullptr,QEvent::DeferredDelete);
+    QVERIFY(window.isNull());
+    QCOMPARE(WindowParts::topbarRegistry().size(),0);
+}
 
 void PerfGuiTests::measureLifecycleMemory(){
  if(!qEnvironmentVariableIntValue("BANAPIG_MEMORY_LIFECYCLE"))QSKIP("Explicit lifecycle memory experiment only");
  QTemporaryDir root;QVERIFY(root.isValid());QFile config(root.filePath("fixture.yaml"));QVERIFY(config.open(QIODevice::WriteOnly));config.write(syntheticConfig(1000));config.close();
  AppController controller(root.path(),true,nullptr,createMeasurementPlatform());QSignalSpy init(&controller,&AppController::initialized),finished(&controller,&AppController::operationFinished);
  controller.initialize();QTRY_COMPARE_WITH_TIMEOUT(init.size(),1,60000);controller.importFile("fixture",config.fileName());QTRY_VERIFY_WITH_TIMEOUT(!finished.isEmpty(),60000);
+ const int requested=qEnvironmentVariableIntValue("BANAPIG_MEMORY_CYCLES");const int cycles=requested>0?qBound(1,requested,30):5;
  GuiHost host(&controller,true);QJsonArray stages;
- auto sample=[&](const QString& name){QCoreApplication::sendPostedEvents(nullptr,QEvent::DeferredDelete);QTest::qWait(500);auto counters=processCounters(QCoreApplication::applicationPid());QVERIFY(counters.ok);auto row=counters.data;row["stage"]=name;row["widgets"]=QApplication::allWidgets().size();stages.append(row);};
+ auto sample=[&](const QString& name){QCoreApplication::sendPostedEvents(nullptr,QEvent::DeferredDelete);QTest::qWait(500);auto counters=processCounters(QCoreApplication::applicationPid());QVERIFY(counters.ok);auto row=counters.data;row["stage"]=name;row["widgets"]=QApplication::allWidgets().size();row["topbar_entries"]=WindowParts::topbarRegistry().size();row["app_objects"]=qApp->findChildren<QObject*>().size();row["controller_objects"]=controller.findChildren<QObject*>().size();if(name.startsWith("released-")){QCOMPARE(WindowParts::topbarRegistry().size(),0);QCOMPARE(QApplication::allWidgets().size(),0);}stages.append(row);};
  sample("controller");
- for(int cycle=0;cycle<5;++cycle){
+ for(int cycle=0;cycle<cycles;++cycle){
   host.show(Route{ViewIds::Overview});QCoreApplication::processEvents();sample("shown-"+QString::number(cycle));
   host.window()->hide();sample("hidden-"+QString::number(cycle));
   host.dispose();
@@ -80,7 +110,7 @@ void PerfGuiTests::measureLifecycleMemory(){
  QFile output(qEnvironmentVariable("BANAPIG_PERF_GUI_OUT"));QVERIFY(output.open(QIODevice::WriteOnly));
  QFile executable(QCoreApplication::applicationFilePath());QVERIFY(executable.open(QIODevice::ReadOnly));
  output.write(QJsonDocument(QJsonObject{{"stages",stages},{"clear_icons",qEnvironmentVariableIntValue("BANAPIG_MEMORY_CLEAR_ICONS")!=0},{"platform",QGuiApplication::platformName()},
-  {"qt_version",qVersion()},{"nodes",1000},{"cycles",5},{"system_writes_blocked",true},
+  {"qt_version",qVersion()},{"nodes",1000},{"cycles",cycles},{"system_writes_blocked",true},
   {"executable_sha256",QString::fromLatin1(QCryptographicHash::hash(executable.readAll(),QCryptographicHash::Sha256).toHex())}}).toJson());
 }
 

@@ -24,10 +24,14 @@ inline UiIcons::Glyph navigationGlyph(NavKind kind) {
 }
 // K1：顶栏文案的旁表。MainWindow.h 不能反向包含本文件（本文件包含它），
 // 因此顶栏控件登记在 WindowParts 自己的表里，updateTopbar() 统一写。
-// 用 QPointer：MainWindow 析构时标签先被删除，表项自动置空，不会留下悬空指针。
+// QPointer 保护标签；窗口销毁时还须移除键，避免反复重建积累空表项。
 struct TopbarInfo { QPointer<QLabel> title, subtitle; QPointer<QWidget> status; QPointer<QLabel> dot, statusText; };
 inline QHash<QWidget*, TopbarInfo>& topbarRegistry() { static QHash<QWidget*, TopbarInfo> registry; return registry; }
-inline void registerTopbar(QWidget* window, const TopbarInfo& info) { topbarRegistry().insert(window, info); }
+inline void registerTopbar(QWidget* window, const TopbarInfo& info) {
+    const bool registered=topbarRegistry().contains(window);
+    topbarRegistry().insert(window, info);
+    if (!registered) QObject::connect(window,&QObject::destroyed,qApp,[window] { topbarRegistry().remove(window); });
+}
 inline void updateTopbar(QWidget* window, const QString& title, const QString& subtitle, const QString& status, const QString& dotState) {
     const auto it = topbarRegistry().find(window); if (it == topbarRegistry().end()) return;
     const auto& info = *it;
