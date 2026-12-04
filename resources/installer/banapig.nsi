@@ -55,6 +55,26 @@ Var AutoStartChoice
 Var ProtocolChoice
 Var DeleteData
 Var DeleteDataCheckbox
+; Silent tests redirect stdout; keep the helper failure reason as well as the interactive detail log.
+!macro DefineMaintenanceTrace Prefix
+Function ${Prefix}TraceMaintenanceResult
+ Push $0
+ Push $1
+ Push $2
+ Push $3
+ DetailPrint "维护结果：$Result $Detail"
+ System::Call 'kernel32::GetStdHandle(i -11) p.r0'
+ StrCpy $1 "maintenance=$Result $Detail$\r$\n"
+ StrLen $2 $1
+ System::Call 'kernel32::WriteFile(p r0, m r1, i r2, *i .r3, p 0)'
+ Pop $3
+ Pop $2
+ Pop $1
+ Pop $0
+FunctionEnd
+!macroend
+!insertmacro DefineMaintenanceTrace ""
+!insertmacro DefineMaintenanceTrace "un."
 !include "UninstallDataOptions.nsh"
 !include "InstallationOptions.nsh"
 !macro ShortcutRoots
@@ -108,6 +128,7 @@ Function DirectoryLeave
  nsExec::ExecToStack '"$PLUGINSDIR\bootstrap\BanapigUpdater.exe" --check-root "$INSTDIR"'
  Pop $Result
  Pop $Detail
+ Call TraceMaintenanceResult
  ${If} $Result != 0
   MessageBox MB_OK|MB_ICONSTOP "目录不可用或应用仍在运行。请完全退出应用，并选择普通本地目录后重试。"
   Abort
@@ -132,6 +153,7 @@ Section "Banapig"
  nsExec::ExecToStack '"$PLUGINSDIR\bootstrap\BanapigUpdater.exe" --check-root "$INSTDIR"'
  Pop $Result
  Pop $Detail
+ Call TraceMaintenanceResult
  ${If} $Result != 0
   MessageBox MB_OK|MB_ICONSTOP "请先从托盘完全退出 Banapig，再重试安装。目录也不能是链接。" /SD IDOK
   SetErrorLevel 1
@@ -142,6 +164,7 @@ Section "Banapig"
  nsExec::ExecToStack '"$PLUGINSDIR\bootstrap\BanapigUpdater.exe" --stage-root "$INSTDIR" "$PLUGINSDIR\payload" ${VERSION} ${PAYLOAD_HASH}'
  Pop $Result
  Pop $Detail
+ Call TraceMaintenanceResult
  ${If} $Result != 0
   MessageBox MB_OK|MB_ICONSTOP "版本校验或安装失败，现有版本未被覆盖。请检查磁盘空间，或使用更新版本安装器。" /SD IDOK
   SetErrorLevel 1
@@ -186,6 +209,7 @@ Section "Banapig"
  nsExec::ExecToStack '"$INSTDIR\Banapig.exe" --installer-options $OptionAutoStart $OptionProtocol'
  Pop $Result
  Pop $Detail
+ Call TraceMaintenanceResult
  ${If} $Result != 0
   MessageBox MB_OK|MB_ICONSTOP "启动入口设置未完成。请完全退出 Banapig 后重试；若入口属于其他程序，请取消对应选项。已有配置会保留。" /SD IDOK
   SetErrorLevel 1
@@ -221,6 +245,7 @@ Section "Uninstall"
  nsExec::ExecToStack '"$PLUGINSDIR\BanapigUpdater.exe" --check-root "$INSTDIR"'
  Pop $Result
  Pop $Detail
+ Call un.TraceMaintenanceResult
  ${If} $Result != 0
   MessageBox MB_OK|MB_ICONSTOP "请先从托盘完全退出 Banapig，再重试卸载。" /SD IDOK
   SetErrorLevel 1
@@ -239,6 +264,7 @@ Section "Uninstall"
  nsExec::ExecToStack '"$INSTDIR\Banapig.exe" --installer-options 0 0'
  Pop $Result
  Pop $Detail
+ Call un.TraceMaintenanceResult
  ${If} $Result != 0
   MessageBox MB_OK|MB_ICONSTOP "无法确认启动入口已清理。请先完全退出 Banapig，并在应用设置中处理启动和链接关联后重试。" /SD IDOK
   SetErrorLevel 1
@@ -250,6 +276,7 @@ Section "Uninstall"
  nsExec::ExecToStack '"$PLUGINSDIR\BanapigUpdater.exe" --cleanup-root "$INSTDIR" ${PRODUCT_ID}'
  Pop $Result
  Pop $Detail
+ Call un.TraceMaintenanceResult
  ${If} $Result != 0
   Rename "$INSTDIR\Banapig.exe.uninstall" "$INSTDIR\Banapig.exe"
   Goto uninstall_failed

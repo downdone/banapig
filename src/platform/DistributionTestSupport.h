@@ -8,5 +8,6 @@
 #include "Distribution.h"
 namespace banapig::distribution::testing {
 Outcome makeDirectoryRedirect(const fs::path& link,const fs::path& target);
+Outcome withReadLease(const fs::path& file,const std::function<Outcome()>& work);
 Outcome makeFileHardLink(const fs::path& link,const fs::path& target);
 }

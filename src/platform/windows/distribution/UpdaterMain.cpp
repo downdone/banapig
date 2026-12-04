@@ -13,5 +13,11 @@ int WINAPI wWinMain(HINSTANCE,HINSTANCE,PWSTR,int){
   else if(a.size()>=2&&a[0]==L"--restart-after"){auto pid=std::stoul(a[1]);r=restartAfter(root,pid,{a.begin()+2,a.end()});}
  }catch(...){r={false,"Invalid updater arguments"};}
  // Installer and application receive an exit status; unattended errors never block on a modal dialog.
+ if(!r.ok){
+  // nsExec captures this fixed diagnostic; unattended failure must remain observable without a modal.
+  const bool maintenance=!a.empty()&&(a[0]==L"--cleanup-root"||a[0]==L"--check-root");
+  const auto text=(maintenance?r.error:std::string("Updater operation failed"))+"\r\n";DWORD written=0;auto output=GetStdHandle(STD_OUTPUT_HANDLE);
+  if(output&&output!=INVALID_HANDLE_VALUE)WriteFile(output,text.data(),DWORD(text.size()),&written,nullptr);
+ }
  return r.ok?0:1;
 }

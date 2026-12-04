@@ -11,6 +11,12 @@ bool inTemp(fs::path path) {
     return value.size()>prefix.size()&&CompareStringOrdinal(value.c_str(),int(prefix.size()),prefix.c_str(),int(prefix.size()),TRUE)==CSTR_EQUAL;
 }
 }
+Outcome withReadLease(const fs::path& file,const std::function<Outcome()>& work) {
+ if(!inTemp(file)||!safeTree(file))return fail("Unsafe lease fixture");
+ HANDLE held=CreateFileW(file.c_str(),GENERIC_READ,FILE_SHARE_READ|FILE_SHARE_WRITE,nullptr,OPEN_EXISTING,FILE_ATTRIBUTE_NORMAL,nullptr);
+ if(held==INVALID_HANDLE_VALUE)return fail("Cannot hold fixture lease");
+ try {auto result=work();CloseHandle(held);return result;} catch(...){CloseHandle(held);throw;}
+}
 Outcome makeFileHardLink(const fs::path& link,const fs::path& target) {
     try {
         if(!inTemp(link)||!inTemp(target)||!safeTree(link.parent_path())||!safeTree(target)||fs::exists(link)||!fs::is_regular_file(target))return fail("Unsafe hard link fixture");
