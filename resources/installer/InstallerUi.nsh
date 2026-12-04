@@ -186,7 +186,8 @@ FunctionEnd
 
 ; Native progress is indeterminate while helpers run; never display a completed extraction as 100% installation.
 !macro InstallerStage Text
- GetDlgItem $9 $HWNDPARENT 1004
+ ; MUI owns the nested progress page; the bar is not a child of the outer wizard.
+ StrCpy $9 $mui.InstFilesPage.ProgressBar
  System::Call 'user32::GetWindowLongW(p r9, i -16) i.r8'
  IntOp $8 $8 | 8
  System::Call 'user32::SetWindowLongW(p r9, i -16, i r8)'
@@ -196,7 +197,7 @@ FunctionEnd
  SetDetailsPrint none
 !macroend
 !macro InstallerStageDone
- GetDlgItem $9 $HWNDPARENT 1004
+ StrCpy $9 $mui.InstFilesPage.ProgressBar
  SendMessage $9 0x040A 0 0
  SendMessage $9 0x0402 100 0
  SetDetailsPrint textonly

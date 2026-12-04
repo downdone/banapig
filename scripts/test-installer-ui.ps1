@@ -19,10 +19,13 @@ public static class InstallerUiNative {
  [DllImport("user32.dll")]public static extern bool EnumWindows(EnumCallback callback,IntPtr data);
  [DllImport("user32.dll")]public static extern uint GetWindowThreadProcessId(IntPtr h,out uint pid);
  [DllImport("user32.dll",CharSet=CharSet.Unicode)]public static extern int GetWindowText(IntPtr h,System.Text.StringBuilder text,int length);
+ [DllImport("user32.dll",CharSet=CharSet.Unicode)]public static extern int GetClassName(IntPtr h,System.Text.StringBuilder text,int length);
  public static IntPtr FindOwn(uint pid){IntPtr found=IntPtr.Zero;EnumWindows((h,d)=>{uint owner;GetWindowThreadProcessId(h,out owner);var text=new System.Text.StringBuilder(256);GetWindowText(h,text,256);if(owner==pid&&text.ToString().Contains("Banapig")){found=h;return false;}return true;},IntPtr.Zero);return found;}
+ public static IntPtr FindProgress(IntPtr root){IntPtr found=IntPtr.Zero;EnumChildWindows(root,(h,d)=>{var text=new System.Text.StringBuilder(128);GetClassName(h,text,128);if(text.ToString()=="msctls_progress32"&&IsWindowVisible(h)){found=h;return false;}return true;},IntPtr.Zero);return found;}
  [DllImport("user32.dll")]public static extern bool PostMessage(IntPtr h,uint m,IntPtr w,IntPtr l);
  [DllImport("user32.dll")]public static extern IntPtr GetParent(IntPtr h);
  [DllImport("user32.dll")]public static extern int GetDlgCtrlID(IntPtr h);
+ [DllImport("user32.dll")]public static extern int GetWindowLong(IntPtr h,int index);
  [DllImport("user32.dll")]public static extern IntPtr SendMessage(IntPtr h,uint m,IntPtr w,IntPtr l);
  [DllImport("user32.dll")]public static extern bool PrintWindow(IntPtr h,IntPtr dc,uint flags);
  [DllImport("user32.dll")]public static extern bool GetWindowRect(IntPtr h,out Rect r);
@@ -130,7 +133,12 @@ function InstallJourney([bool]$repair){
   $next=Named $window '下一步(N)'
   if($next -and $next.Current.IsEnabled -and (($names -contains '操作完成') -or ($names -contains '安装完成'))){Click $next;continue}
   foreach($stage in @('正在检查安装条件…','正在提取程序文件…','正在校验并安装版本…','正在保存启动入口…')){
-   if($names -contains $stage -and !$stages.ContainsKey($stage)){$stages[$stage]=$true;Capture $window ($prefix+'-stage-'+$stages.Count)}
+   if($names -contains $stage -and !$stages.ContainsKey($stage)){
+    $bar=[InstallerUiNative]::FindProgress([IntPtr]$window.Current.NativeWindowHandle)
+    $style=[InstallerUiNative]::GetWindowLong($bar,-16)
+    if($bar -eq [IntPtr]::Zero -or ($style -band 8) -eq 0){throw "Busy installation stage is showing a determinate progress bar (handle=$bar, style=$style)"}
+    $stages[$stage]=$true;Capture $window ($prefix+'-stage-'+$stages.Count)
+   }
   }
   Start-Sleep -Milliseconds 100
  }
