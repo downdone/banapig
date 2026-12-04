@@ -6,7 +6,6 @@
 #include "profile/SubscriptionDownloader.h"
 #include "profile/WebDavClient.h"
 #include "ui/OverviewTrafficPanel.h"
-#include "ui/OverviewBrandHeader.h"
 #include "ui/UiTheme.h"
 #include "UiTestHelpers.h"
 
@@ -121,12 +120,11 @@ private slots:
 
     void cleanup() { dir_.reset(); }
 
-    void brandSurfaceVisualMatrix() {
+    void trafficSurfaceVisualMatrix() {
         initializeBrandFixture();
         for(const auto& theme:QStringList{"light","dark"})for(int scale:{100,120})for(int width:{1040,560}) {
             UiTheme::setPreferences(theme,scale);
             QWidget host;auto* layout=new QVBoxLayout(&host);
-            auto* brand=new OverviewBrandHeader(&host);layout->addWidget(brand);
             auto* panel=new OverviewTrafficPanel(&host);layout->addWidget(panel);layout->addStretch();
             host.resize(width,640);host.show();
             const int speeds[]{14,19,17,36,25,45,40,64,42,31,48,53,28,36,24,32};
@@ -134,7 +132,7 @@ private slots:
             QTest::qWait(20);
             QVERIFY(host.width()<=width);QVERIFY(panel->minimumSizeHint().width()<=width);
             if(const auto output=qEnvironmentVariable("BANAPIG_UI_SCREENSHOTS");!output.isEmpty()) {
-                QDir().mkpath(output);QVERIFY(host.grab().save(output+QString("/overview-brand-%1-%2-%3.png").arg(theme).arg(scale).arg(width)));
+                QDir().mkpath(output);QVERIFY(host.grab().save(output+QString("/overview-traffic-%1-%2-%3.png").arg(theme).arg(scale).arg(width)));
             }
         }
         UiTheme::setPreferences("system",100);

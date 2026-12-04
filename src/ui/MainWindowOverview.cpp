@@ -1,8 +1,16 @@
+// CONTRACT owner=ui layer=ui
+// invariant: explicit quick controls reuse existing consent and session commands
+// forbidden: issuing writes during refresh, navigation or traffic sampling
+// lifecycle: Controller snapshots drive controls; cancellation restores observed state
+// tests: overview_readonly_tests, ui_components, appearance_tests
+// spec: docs/adr/0093-overview-quick-controls.md
 #include "MainWindow.h"
+#include "LinkHelpers.h"
+#include "ProxySwitch.h"
 #include "domain/TunnelMetrics.h"
 #include "ElidedLabel.h"
 #include "OverviewProjection.h"
-#include "OverviewBrandHeader.h"
+#include "OverviewNodeSummary.h"
 #include "OverviewTrafficPanel.h"
 #include "StatusShape.h"
 #include "StatusSentence.h"
@@ -34,7 +42,7 @@ public:
     std::function<void()> onResize;
 protected:
     bool eventFilter(QObject* watched,QEvent* event) override {
-        if (event->type()==QEvent::Resize&&onResize) onResize();
+        if ((event->type()==QEvent::Resize||event->type()==QEvent::LayoutRequest)&&onResize) onResize();
         return QObject::eventFilter(watched,event);
     }
 };
@@ -58,7 +66,6 @@ QWidget* MainWindow::overviewPage() {
     auto* content=new QVBoxLayout(surface);
     content->setContentsMargins(0,0,0,0);
     content->setSpacing(UiTheme::PanelGap);
-    content->addWidget(new OverviewBrandHeader(surface));
     auto* cards=new QBoxLayout(QBoxLayout::LeftToRight);
     cards->setObjectName("overviewCards");
     cards->setSpacing(UiTheme::PanelGap);
@@ -70,11 +77,13 @@ QWidget* MainWindow::overviewPage() {
         QLabel* error = nullptr;
         QPushButton* retry = nullptr;
         QPushButton* action = nullptr;
+        WindowParts::ProxySwitch* toggle = nullptr;
         std::array<QLabel*,4> fields{};
         std::array<QLabel*,4> labels{};
         QWidget* fieldsHost = nullptr;
         QWidget* errorRow = nullptr;
         QLabel* emptyHint = nullptr;
+        QLabel* nodeCaption = nullptr;
     };
     const auto addCard=[this,cards](const QString& name,Glyph glyph,WorkspaceArea area,
                                    const char* prefix,const char* statusName,
@@ -134,6 +143,16 @@ QWidget* MainWindow::overviewPage() {
             navigate(workspaceRoute(area,WorkspacePage::Run));
         });
         header->addWidget(card.action,0,Qt::AlignVCenter);
+        card.toggle=new WindowParts::ProxySwitch;
+        card.toggle->setObjectName(object("Toggle"));
+        card.toggle->setAccessibleName(area==WorkspaceArea::Proxy?"本地代理开关":"分流隧道开关");
+        connect(card.toggle,&QCheckBox::clicked,this,[this,area,toggle=card.toggle](bool enabled){
+            if(area==WorkspaceArea::Proxy)requestProxyEnabled(enabled);
+            else invokeTunnelAction(toggle);
+            // 取消确认/进入复审不代表开启；马上从同一观测态恢复开关。
+            emit displayRouteChanged();
+        });
+        header->addWidget(card.toggle,0,Qt::AlignVCenter);
         layout->addLayout(header);
         // 字段：标签 + 左对齐的值（ElideRight + tooltip），行距 Space1。
         card.fieldsHost=new QWidget;
@@ -155,6 +174,13 @@ QWidget* MainWindow::overviewPage() {
             card.fields[i]=value;
         }
         grid->setColumnStretch(1,1);
+        if(area==WorkspaceArea::Proxy){
+            card.nodeCaption=new QLabel("当前节点");card.nodeCaption->setProperty("secondary",true);
+            UiTheme::applyTextRole(card.nodeCaption,UiTheme::TextRole::Caption);
+            // 同一个grid拥有所有标签轴，避免独立行用像素补齐造成字体缩放后错列。
+            grid->addWidget(card.nodeCaption,4,0,Qt::AlignVCenter|Qt::AlignLeft);
+            grid->addWidget(new OverviewNodeSummary(controller_,card.fieldsHost),4,1);
+        }
         layout->addWidget(card.fieldsHost);
         card.emptyHint=new QLabel(area==WorkspaceArea::Proxy
             ? "订阅链接 · YAML 文件"
@@ -179,8 +205,7 @@ QWidget* MainWindow::overviewPage() {
         card.retry=WindowParts::button(QString(),WindowParts::ButtonTier::Quiet);
         card.retry->setObjectName(object("Retry"));
         card.retry->hide();
-        // 总览只读（ADR 0063）：错误行的入口只导航到该工作区的运行页，
-        // 启动/清理等命令一律在运行页执行，总览不再直发任何控制器命令。
+        // 错误行仍只导航，不把查看错误隐式变成重试；显式开关另复用原命令（ADR0093）。
         connect(card.retry,&QPushButton::clicked,this,[this,area] {
             navigate(workspaceRoute(area,WorkspacePage::Run));
         });
@@ -191,7 +216,7 @@ QWidget* MainWindow::overviewPage() {
         return card;
     };
     const auto proxy=addCard("本地代理",Glyph::Globe,WorkspaceArea::Proxy,"overviewProxy","overviewProxyStatus",
-        {"配置","路由 / 节点","本地入口","系统代理"},{"overviewProxyProfile","overviewProxyRoute","overviewProxyEndpoint","overviewProxyOwnership"});
+        {"配置","路由","本地入口","系统代理"},{"overviewProxyProfile","overviewProxyRoute","overviewProxyEndpoint","overviewProxyOwnership"});
     const auto tunnel=addCard("分流隧道",Glyph::Link,WorkspaceArea::Tunnel,"overviewTunnel","overviewTunnelStatus",
         {"配置","分流网段","最近握手","接口 DNS"},{"overviewTunnelProfile","overviewTunnelRoutes","overviewTunnelHandshake","overviewTunnelSampledAt"});
     content->addLayout(cards);
@@ -206,7 +231,9 @@ QWidget* MainWindow::overviewPage() {
     reflow->setParent(scroll->viewport());
     reflow->onResize=[scroll,cards] {
         const int available=scroll->viewport()->width();
-        const bool stacked=available>0&&available<kOverviewCardsStackBelow;
+        const int measured=cards->itemAt(0)->widget()->minimumSizeHint().width()+
+            cards->itemAt(1)->widget()->minimumSizeHint().width()+cards->spacing();
+        const bool stacked=available>0&&available<qMax(kOverviewCardsStackBelow,measured);
         const auto direction=stacked?QBoxLayout::TopToBottom:QBoxLayout::LeftToRight;
         if (cards->direction()!=direction) {
             cards->setDirection(direction);
@@ -215,6 +242,8 @@ QWidget* MainWindow::overviewPage() {
         }
     };
     scroll->viewport()->installEventFilter(reflow);
+    // 字号或动作文字改变也必须重新算两列预算，不能只等窗口Resize。
+    surface->installEventFilter(reflow);
     QTimer::singleShot(0,reflow,[reflow] { if (reflow->onResize) reflow->onResize(); });
     // 总览不驱动采样：数据只从控制器的账本/速率快照读取，离开总览后采样照常继续。
     const auto refreshTraffic=[this,trafficPanel] {
@@ -256,6 +285,16 @@ QWidget* MainWindow::overviewPage() {
         };
         applyStatus(proxy.dot,proxy.status,overviewProxyStatus(app));
         applyStatus(tunnel.dot,tunnel.status,overviewTunnelStatus(controller_->tunnelDetail()));
+        const auto applyControl=[](WindowParts::ProxySwitch* toggle,const QuickControlView& view){
+            const QSignalBlocker blocked(toggle);
+            if(toggle->isChecked()!=view.checked)toggle->setChecked(view.checked);
+            if(toggle->isEnabled()!=view.enabled)toggle->setEnabled(view.enabled);
+            if(toggle->isHidden()==view.visible)toggle->setVisible(view.visible);
+            if(toggle->toolTip()!=view.hint)toggle->setToolTip(view.hint);
+        };
+        const bool hasProxy=std::any_of(controller_->profiles().cbegin(),controller_->profiles().cend(),
+            [&app](const auto& profile){return profile.id==app.activeProfile;});
+        applyControl(proxy.toggle,proxyControlView(app,hasProxy,tunnelHoldsResources(*controller_)));
         const auto setField=[](QLabel* value,const QString& text) {
             if (value->text()!=text) { value->setText(text); value->setToolTip(text); }
         };
@@ -290,10 +329,9 @@ QWidget* MainWindow::overviewPage() {
         const auto profileName=activeProfileName();
         const auto mode=app.mode=="rule"?QString("规则模式"):app.mode=="global"?QString("全局模式"):
             app.mode=="direct"?QString("直连模式"):QString("模式未确认");
-        const auto node=controller_->homeNode();
         setField(proxy.fields[0],profileName.isEmpty()?WindowParts::profileSetupCopy(!controller_->profiles().isEmpty()).title:
             app.ready?profileName:"已选用 · "+profileName);
-        setField(proxy.fields[1],app.ready?mode+(node.isEmpty()?QString():" · "+node):QString("未生效"));
+        setField(proxy.fields[1],app.ready?mode:QString("未生效"));
         const auto* proxyLink = findLink(links, LinkKind::Proxy);
         setField(proxy.fields[2], proxyLink && proxyLink->owns(OwnsLocalPort)
             ? QString("127.0.0.1:%1 · 已确认监听").arg(proxyLink->listenerPort)
@@ -303,6 +341,7 @@ QWidget* MainWindow::overviewPage() {
         const bool noProxy=controller_->profiles().isEmpty()&&app.core==CoreState::Stopped;
         proxy.emptyHint->setVisible(noProxy);
         proxy.fieldsHost->setVisible(!noProxy);
+        proxy.nodeCaption->setVisible(app.ready&&app.core==CoreState::Running);
         const auto seen=controller_->tunnelDetail();
         const auto& catalog=controller_->wireGuardProfiles();
         const bool active=seen.active&&seen.phase.isEmpty();
@@ -310,6 +349,8 @@ QWidget* MainWindow::overviewPage() {
         tunnel.fieldsHost->setVisible(!catalog.isEmpty()||seen.active||seen.cleanupPending);
         const auto id=seen.active||seen.cleanupPending||!seen.phase.isEmpty()?seen.profileId:controller_->selectedWireGuardProfile();
         const auto running=std::find_if(catalog.cbegin(),catalog.cend(),[&id](const auto& item) { return item.id==id; });
+        applyControl(tunnel.toggle,tunnelControlView(app,seen,running!=catalog.cend(),
+            running!=catalog.cend()&&tunnelNeedsReview(*running)));
         QDateTime latest;
         if (active) for (const auto& peer:seen.peers) {
             const auto stamp=QDateTime::fromString(peer.lastHandshake,Qt::ISODate);
@@ -322,8 +363,13 @@ QWidget* MainWindow::overviewPage() {
         setField(tunnel.fields[2],active?(latest.isValid()?latest.toLocalTime().toString("MM-dd HH:mm:ss"):QString("等待握手")):QString("—"));
         setField(tunnel.fields[3],seen.dnsConfigured?QString("已配置"):QString("未配置"));
         tunnel.fields[3]->setToolTip(seen.sampledAt.isEmpty()?QString():"最近采样 "+seen.sampledAt);
-        for (int i:{2,3}) { tunnel.fields[i]->setVisible(active); tunnel.labels[i]->setVisible(active); }
-        for (int i:{1,2}) { proxy.fields[i]->setVisible(app.ready); proxy.labels[i]->setVisible(app.ready); }
+        // 首屏保留任务摘要，完整技术回读仍在运行页；不增加折叠或菜单让用户找字段。
+        for(int i:{2,3}){
+            tunnel.fields[i]->hide();tunnel.labels[i]->hide();
+            proxy.fields[i]->hide();proxy.labels[i]->hide();
+        }
+        proxy.status->setToolTip(takeoverText(statusFacts(app,controller_->settings(),profileName,links))+"\n"+
+            (app.ready?QString("本地运行已就绪"):QString("本地运行未就绪"))+"\n"+listenerText(proxyLink));
 
 
         applyAlert(proxy,overviewProxyAlert(findLink(links,LinkKind::Proxy)));

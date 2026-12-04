@@ -102,6 +102,10 @@ Result AppUpdateSource::stageArchive(const QByteArray& bytes,const QJsonObject& 
 }
 
 void AppUpdateSource::check(const QString& currentVersion,Completion done,bool managed) {
+#ifndef Q_OS_WIN
+    Q_UNUSED(currentVersion);Q_UNUSED(managed);
+    done(Result::fail("Unsupported：此平台尚不支持应用更新签名验证"));return;
+#endif
     if (busy_) { done(Result::fail("应用更新任务正在进行")); return; }
     busy_=true; release_={}; const auto token=++generation_;
     done_=[done=std::move(done)](Result result,QByteArray) mutable { done(result); };

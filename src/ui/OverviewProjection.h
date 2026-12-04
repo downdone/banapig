@@ -7,7 +7,7 @@
 // forbidden: 在此包含 Widgets；在页面里重复 if/else 推导状态或重试动作
 // lifecycle: 纯函数，无状态
 // tests: ui_components
-// spec: docs/design/navigation-and-overview-fix-plan.md
+// spec: docs/adr/0093-overview-quick-controls.md
 
 #include "domain/LinkState.h"
 #include "domain/TunnelMetrics.h"
@@ -32,8 +32,7 @@ struct OverviewAction {
 
 struct OverviewAlert {
     QString reason;      // 空 = 无错误；错误行显示固定占位，避免抖动
-    // 空 = 无动作。非空时是**导航**入口文案：总览只解释原因并带去运行页，
-    // 绝不在这里直发启停/清理命令（ADR 0063「总览零控制命令」）。
+    // 错误行只解释并导航；显式开关另复用启停命令，不能把查看错误变成自动重试。
     QString actionText;
 };
 

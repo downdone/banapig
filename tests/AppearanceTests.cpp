@@ -857,8 +857,56 @@ private slots:
                     QVERIFY(action->isVisible());
                     QVERIFY2(inside(card,action),qPrintable(QStringLiteral("%1 的 %2 被挤出卡片").arg(QString::fromLatin1(entry.first),QString::fromLatin1(entry.second))));
                 }
+                auto* toggle=banapig::test::requireChild<QCheckBox>(&window,"overviewProxyToggle");
+                auto* card=banapig::test::requireChild<QWidget>(&window,"overviewProxyCard");
+                auto* action=banapig::test::requireChild<QPushButton>(&window,"overviewProxyAction");
+                QVERIFY(inside(card,toggle));
+                const auto actionBounds=QRect(action->mapTo(card,QPoint()),action->size());
+                const auto toggleBounds=QRect(toggle->mapTo(card,QPoint()),toggle->size());
+                QVERIFY(!actionBounds.intersects(toggleBounds));
+                QVERIFY(qAbs(actionBounds.center().y()-toggleBounds.center().y())<=1);
+                const auto output=qEnvironmentVariable("BANAPIG_UI_SCREENSHOTS");
+                if(!output.isEmpty()){
+                    QCOMPARE(UiTheme::isDark(),theme=="dark");QCOMPARE(UiTheme::textScale(),scale);
+                    QDir().mkpath(output);QVERIFY(window.grab().save(output+QString("/overview-control-%1-%2-%3.png").arg(theme).arg(scale).arg(size.width())));
+                }
             }
         }
+        // 真实页面状态夹具：观察态变化不会启动内核、接管系统或发起采样。
+        auto& profiles=const_cast<QVector<Profile>&>(controller.profiles());
+        Profile proxy;proxy.id="overview-proxy";proxy.name="示例订阅";proxy.active="review";profiles.append(proxy);
+        auto& app=const_cast<AppState&>(controller.state());app.activeProfile=proxy.id;app.core=CoreState::Running;app.ready=true;app.busy=false;
+        app.mode="global";const auto currentNode=QString("日本01 · Mieru");
+        auto& proxies=const_cast<QJsonObject&>(controller.proxies());proxies={{"GLOBAL",QJsonObject{{"type","Selector"},{"all",QJsonArray{currentNode}},{"now",currentNode}}},{currentNode,QJsonObject{{"type","Mieru"}}}};
+        emit const_cast<HomeNodeProbe*>(controller.homeProbe())->measured(currentNode,37,{});
+
+        for(const auto& theme:QStringList{"light","dark"}){
+            // stateChanged会重读Controller偏好；夹具必须同步真实来源，不能仅改全局颜色后错标截图。
+            auto& preferences=const_cast<Settings&>(controller.settings());preferences.appearance=theme;preferences.textScale=120;
+            UiTheme::setPreferences(theme,120);window.resize(1440,900);
+            for(const auto observed:{ProxyState::Owned,ProxyState::External,ProxyState::Unknown}){
+                app.proxy=observed;emit controller.stateChanged();QTest::qWait(20);
+                auto* toggle=banapig::test::requireChild<QCheckBox>(&window,"overviewProxyToggle");
+                QCOMPARE(toggle->isChecked(),observed==ProxyState::Owned);
+                QCOMPARE(UiTheme::isDark(),theme=="dark");QCOMPARE(UiTheme::textScale(),120);
+                save(&window,QString("overview-observed-%1-%2").arg(theme).arg(int(observed)));
+            }
+            window.resize(840,560);QTest::qWait(30);
+            auto* node=banapig::test::requireChild<QLabel>(&window,"overviewCurrentNodeName");
+            auto* delay=banapig::test::requireChild<QLabel>(&window,"overviewCurrentNodeDelay");
+            auto* test=banapig::test::requireChild<QPushButton>(&window,"overviewCurrentNodeTest");
+            auto* card=banapig::test::requireChild<QWidget>(&window,"overviewProxyCard");
+            QCOMPARE(node->text(),currentNode);QCOMPARE(delay->text(),QString("37 ms"));
+            for(auto* item:QList<QWidget*>{node,delay,test}){
+                QVERIFY(card->rect().contains(QRect(item->mapTo(card,QPoint()),item->size())));
+                QVERIFY(item->isVisible());
+            }
+            QVERIFY(node->width()>=node->fontMetrics().horizontalAdvance(currentNode));
+            save(&window,"overview-node-narrow-"+theme);
+        }
+        app.proxy=ProxyState::Disabled;app.ready=false;app.core=CoreState::Stopped;emit controller.stateChanged();
+        QCOMPARE(platform->writes,0);
+        auto& preferences=const_cast<Settings&>(controller.settings());preferences.appearance="system";preferences.textScale=100;
         UiTheme::setPreferences("system",100);
     }
     void semanticContrastAndArtwork() {

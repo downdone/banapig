@@ -8,6 +8,7 @@
 #include "WindowUiFactories.h"
 #include "MainWindow.h"
 #include "LinkHelpers.h"
+#include "LinkHelpers.h"
 #include "StatusSentence.h"
 #include "ViewIds.h"
 #include "NodeCardView.h"
@@ -135,14 +136,10 @@ void MainWindow::updateState() {
     // 连接是用户意图；Controller 在必要时自行启动内核并处理回滚。
     const bool activeProfileExists=std::any_of(controller_->profiles().cbegin(),controller_->profiles().cend(),
         [&state](const Profile& profile) { return profile.id==state.activeProfile; });
-    const auto tunnelLink=controller_->tunnelLink();
-    const bool wireGuardOwnsRoutes=tunnelLink && (tunnelLink->owns(OwnsTun)||
-        tunnelLink->owns(OwnsRouteLease)||tunnelLink->session==LinkSession::Starting);
-    proxyEnabled_->setEnabled(!wireGuardOwnsRoutes && !state.busy && !state.exiting && !state.readOnly
-        && (activeProfileExists || state.proxy==ProxyState::Owned || state.tunObserved));
-    { const QSignalBlocker block(proxyEnabled_); proxyEnabled_->setChecked(state.proxy == ProxyState::Owned || state.tunObserved); }
-    proxyEnabled_->setToolTip(wireGuardOwnsRoutes ? "隧道运行期间使用本地代理" :
-        "代理总开关：接管系统代理（必要时先启动内核）；只影响遵循系统代理设置的应用。外部代理/PAC 需要确认接管。");
+    const auto proxyControl=proxyControlView(state,activeProfileExists,tunnelHoldsResources(*controller_));
+    proxyEnabled_->setEnabled(proxyControl.enabled);
+    { const QSignalBlocker block(proxyEnabled_); proxyEnabled_->setChecked(proxyControl.checked); }
+    proxyEnabled_->setToolTip(proxyControl.hint);
     autoStart_->setToolTip(!state.autoStartKnown ? "系统自启状态无法确认；修改时重新读取" : state.autoStartConflict ? "系统自启项指向其他路径，修改会被拒绝" : state.autoStartEnabled ? "系统当前已启用 Banapig 自启；修改后立即保存" : "系统当前未启用 Banapig 自启；修改后立即保存");
     refreshStatusSegments();
     // 「最近操作」段不再被 lastError 覆盖：告警有自己的段（P4.1 / N10）。

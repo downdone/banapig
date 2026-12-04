@@ -485,3 +485,13 @@ DM24-F结算：最新dm24-inno-reviewed-test.exe SHA256=ea93a519f750e9b0ba3c9a68
 签名模块使用独立纯协议+平台密码契约，未扩散JSON接口。最初AppUpdateSource头引入协议类型造成Controller闭包37，被门禁拒绝；改为前置声明与私有策略对象，闭包仍36。JSON债务仍444行/143文件/480次，不放宽；普通规模514文件，新增5个接口/实现，边增加2，源行以本次measure输出为准。
 
 首轮dm24-signed-update-tests.log两次失败：15ms传输与QTRY轮询可能在观察第三阶段前完成，测试误认已验证候选为未验证。改为手动推进替身，逐阶段取消/迟到确定性验证；未放宽产品行为。dm24-signature-verified-tests.log app_update_tests首次通过2.57秒，包含真实CNG已知正确/改字节/错key、签名身份/大小/摘要/渠道、三阶段取消/迟到、缺签名拒绝；生产公钥与.NET工具签出的独立fixture实际交叉验证通过（显式fixture环境启用，非skip）。release_tools38通过，包括0.1.9起缺少manifest/signature任一附件拒绝；旧冻结版本保留原完整性规则。真实新Release/CI Secret执行和远端附件核对仍归H，不提前称已完成发行或Authenticode签名。
+
+### OV23 首页快捷控制与当前节点
+
+按ADR0093取代只读总览：共享LinkHelpers拥有代理/隧道开关投影及候选复审判定，运行页与总览同源；状态不再把ready称已开启，外部/未知/Owned/TUN分开。OverviewNodeSummary复用Controller代次/节点/全局目标缓存与现有有界测速，不新增网络/定时器；明确测速/取消，切换后不会冒用其它节点结果，直连/拒绝不测，不抢占外部队列。规则模式提示当前策略组实际成员，不把多规则链路伪称单一路由。移除大品牌横幅及无消费者模块，标签轴归同一grid。
+
+首次构建dm24-overview-build.log缺TunnelMetrics完整头，dm24-overview-corrected-build.log测试mapTo空花括号重载歧义；均已修复。dm24-overview-behavior.txt旧用例假定宿主无外部代理而失败，改隔离ConsentPlatform固定外部状态；最终dm24-overview-verified-behavior.txt八项+初始化清理10PASS。首份状态截图虽名dark却被Controller偏好刷新回浅色，已撤回该组资格，夹具同步真实偏好并断言实际主题/字号。
+
+当前节点首测dm24-current-node-behavior.txt把已有连接指标请求误当测速；修正为只数delay端点。沙箱内dm24-current-node-final-behavior.txt延迟失败，未凭此放宽超时；原生dm24-current-node-native-behavior.txt确证真实直连项误启用，修复共享measurableNode守卫。dm24-home-final-behavior.txt实际本机HTTP替身测试成功/失败/取消/节点切换/外部队列/直连未知/关闭隐藏，以及投影与确认取消，共5PASS、0FAIL、2.44秒；替身OS写入0。受限环境Ninja缓存recompaction Permission denied已用获准本机构建解决，未记产品功能失败。
+
+dm24-home-approved-appearance.txt原生明暗100/120%、840/1440宽、已接管/外部/未知、有实际叶子和37ms缓存，以及有节点120%窄窗，3PASS、0FAIL、5.57秒。最终16张图逐张审视：无横向溢出，开关/动作居中无重叠，节点完整且延迟/测试操作可见，品牌不占首屏，流量双链路独立。840×560/120%保留必要纵向滚动，不谎称所有内容一屏；真实WG按用户延期。身份与16图摘要在build/dm24-home-evidence.json；该证据绑定当次测试程序，不冒充0.1.9发行EXE。普通规模514文件/39584行、跨层边429、JSON债务444/143/480和Controller闭包36保持；新增独立节点摘要消费者使Controller头消费者快照58→59（普通规模，非债务上限），测试/工具链和发行资格另由H结算。

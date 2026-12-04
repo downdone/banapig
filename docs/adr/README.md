@@ -142,3 +142,5 @@ ADR 保留决策发生时的背景和取舍；较新的已接受决策可以替�
 [0091 原生x64安装器迁移](0091-native-x64-installer.md)：取代0075的工具选择，实施与资格单独结算。
 
 [0092 独立发布签名信任根](0092-signed-update-metadata.md)。
+
+[0093 总览实际状态与共享快捷开关](0093-overview-quick-controls.md)。

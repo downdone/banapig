@@ -36,7 +36,7 @@ LARGE_FILE_LINES = 600
 # 债务上限保留原值；规模变化及前后输出见M13验证记录。
 BASELINE: dict[str, int] = {
     "source_files": 514,
-    "source_lines": 39459,
+    "source_lines": 39584,
     "controller_header_lines": 525,
     # ADR0080: selectProfile separates stopped selection from candidate activation (+1 reviewed command).
     "controller_public_prototypes": 126,
@@ -49,9 +49,9 @@ BASELINE: dict[str, int] = {
     "qjsonobject_rows": 444,
     "qjsonobject_files": 143,
     "qjsonobject_occurrences": 480,
-    "cross_module_edges": 427,
+    "cross_module_edges": 429,
     "layer_violations": 0,
-    "controller_header_dependents": 58,
+    "controller_header_dependents": 59,
     "ctest_cases": 135,
     "executables": 58,
     "test_executables": 51,

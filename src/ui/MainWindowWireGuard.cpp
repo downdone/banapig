@@ -8,6 +8,7 @@
 // tests: wireguard_ui, workspace_profiles_ui
 // spec: docs/architecture.md
 #include "MainWindow.h"
+#include "LinkHelpers.h"
 #include "domain/TunnelMetrics.h"
 #include "FeedbackSync.h"
 #include "TaskDialog.h"
@@ -161,10 +162,6 @@ const WireGuardProfile* tunnelProfile(const AppController& controller,const QStr
     return entry==catalog.cend()?nullptr:&*entry;
 }
 
-bool requiresTunnelReview(const WireGuardProfile& profile) {
-    return profile.summary.value("full_v4").toBool() || profile.summary.value("full_v6").toBool()
-        || (!profile.active.isEmpty()&&profile.candidate!=profile.active);
-}
 }
 
 void MainWindow::invokeTunnelAction(QWidget* anchor) {
@@ -187,7 +184,7 @@ void MainWindow::invokeTunnelAction(QWidget* anchor) {
     const auto activate=[this](const QString& id) {
         const auto* profile=tunnelProfile(*controller_,id);
         if (!profile) return;
-        if (requiresTunnelReview(*profile)) {
+        if (tunnelNeedsReview(*profile)) {
             showWireGuardProfile(id,!profile->active.isEmpty()&&profile->candidate!=profile->active?2:0);
         } else controller_->connectWireGuard(id,profile->candidate);
     };
@@ -360,7 +357,7 @@ QWidget* MainWindow::tunnelPage() {
         const auto error=tunnelDetail.error;
         const auto blocked=tunnelDetail.blockedReason;
         const bool serviceIssue=error.contains("服务");
-        const bool review=profile&&requiresTunnelReview(*profile);
+        const bool review=profile&&tunnelNeedsReview(*profile);
         const bool transitional=!phase.isEmpty();
         const bool canUse=!state.busy&&!state.exiting&&!transitional;
         const bool canStart=canUse&&!state.readOnly&&blocked.isEmpty();
@@ -377,10 +374,11 @@ QWidget* MainWindow::tunnelPage() {
         }
         notice->setVisible(needsAttention);
 
-        toggle->setChecked(active);
-        const bool standard=!cleanup&&!serviceIssue&&(active||(profile&&!review&&blocked.isEmpty()));
+        const auto quick=tunnelControlView(state,tunnelDetail,profile,review);
+        toggle->setChecked(quick.checked);
+        const bool standard=quick.visible;
         toggle->setVisible(standard);
-        toggle->setEnabled(active?canUse:canStart);
+        toggle->setEnabled(quick.enabled);
         toggle->setAccessibleDescription(message);
         action->setVisible(!standard);
         action->setText(cleanup?"重试清理":serviceIssue?"权限服务…":catalog.isEmpty()?"导入配置":review?"查看配置":"选择配置");

@@ -26,7 +26,7 @@ platform/Distribution.h：无Qt的State/Outcome与平台事务契约；Windows P
 
 config/install-state.ini：schema=1及active/previous/pending/trial固定ASCII键，空值或严格三段semver；有界、重复/未知键拒绝，同目录临时写入Flush后原子替换并回读。版本不可覆盖，同版本仅允许相同清单幂等。根程序协议v1稳定，未来不兼容bootstrap升级需新安装器。
 
-payload.manifest：首行BANAPIG-PAYLOAD-1，第二行version<TAB>semver，后续sha256<TAB>bytes<TAB>relative-path。最多512文件，单个256MiB、总计512MiB，额外文件/哈希/大小不符拒绝。manifest摘要绑定到已验GitHub SHA256的ZIP。拒绝绝对路径、..、反斜线、ADS、Windows保留名、末尾点空格、大小写重名、symlink/junction和特殊文件。
+payload.manifest：首行BANAPIG-PAYLOAD-1，第二行version<TAB>semver，后续sha256<TAB>bytes<TAB>relative-path。最多512文件，单个256MiB、总计512MiB，额外文件/哈希/大小不符拒绝。manifest摘要绑定到独立签名元数据及GitHub SHA256共同验证的ZIP。拒绝绝对路径、..、反斜线、ADS、Windows保留名、末尾点空格、大小写重名、symlink/junction和特殊文件。
 
 安装版精确资产Banapig-<version>-windows-x64-update.zip，固定downdone/banapig仓库/HTTPS/资产名/大小/digest。metadata2MiB，ZIP128MiB；拒绝ZIP64、加密、多卷、伪本地头、重叠数据和CRC错误。ZIP流式解压，限制累计512MiB。取消在发布pending前有效；提交后竞争以真实状态为准，不将已安装伪报为取消。
 
@@ -38,7 +38,7 @@ payload.manifest：首行BANAPIG-PAYLOAD-1，第二行version<TAB>semver，后�
 
 ## 7. 安全设计与验收
 
-DM24-G现行扩展：独立签名协议、模块、密钥托管与轮换归[ADR0092](../adr/0092-signed-update-metadata.md)；其完成前下述GitHub摘要边界仍是实际行为，不能提前称已签名。
+DM24-G现行扩展：独立签名协议、模块、密钥托管与轮换归[ADR0092](../adr/0092-signed-update-metadata.md)；新客户端先验签再允许候选下载；实际发行闭环和未验范围见验证报告。
 
 GitHub摘要不是代码签名，不宣称已签名。根/版本reparse拒绝；启动前全文件校验。旧版本只按ADR0078的确认历史与运行/配置服务引用执行保守回收，观察不完整不删；卸载先检查运行程序/服务，要求用户先从应用移除该服务，不提权或强制停止。未知文件和用户数据保留。NSIS EXE测试使用独立产品GUID/临时安装根并禁用快捷方式，不改宿主代理或真实服务。
 
@@ -50,7 +50,7 @@ GitHub摘要不是代码签名，不宣称已签名。根/版本reparse拒绝；
 2. `scripts/package-managed.ps1 -PayloadDirectory dist/Banapig-<version>-windows-x64-portable` 生成原生x64安装EXE、managed ZIP、update ZIP 和 SHA256。相同 staging 不覆盖，发布版本号不可复用。原生根入口为静态 MinGW 构建；MSVC工具链未完成分发验收。
 3. 用户双击 `Banapig-<version>-windows-x64-installer.exe`，默认当前用户 `%LOCALAPPDATA%/Programs/Banapig`，开始菜单入口指向根启动器。安装不自动启动、不更改代理、自启、协议或服务。NSIS EXE支持 `INSTALLDIR`；卸载在 Windows 应用列表进行，用户配置保留。未知或已修改的版本文件保留，避免误删。
 4. 设置 → 应用与版本：检查更新 → 下载并安装 → 重启并更新。也可稍后正常关闭并重开。安装完成与切换版本是两个独立步骤；旧版本不在后台被覆盖。
-5. `.github/workflows/windows.yml` 将 update ZIP、NSIS EXE、managed/portable ZIP 随 Release 发布。更新客户端只取固定仓库 Release asset；尚未发布的新包不会被客户端发现。代码未签名，GitHub digest只验证资产一致性。
+5. `.github/workflows/windows.yml` 将 update ZIP、NSIS EXE、managed/portable ZIP 随 Release 发布。更新客户端只取固定仓库 Release asset；尚未发布的新包不会被客户端发现。没有Authenticode签名；更新元数据另按ADR0092签名，GitHub digest继续验证资产一致性。
 6. `scripts/build-installer.ps1 -TestProduct` + `scripts/test-managed-install.ps1 -Installer <test-exe>` 使用独立产品证明/HKCU键、隔离安装和快捷方式目录，实际验证安装/根入口/GUI冒烟/非NSIS EXE版本清理/用户数据保留。普通产品不会被测试安装。NSIS不再依赖Windows Installer服务，旧MSI链仅为历史证据。
 
 首次启动失败且没有 previous 时保留该版本供重试；存在 previous 才回退。启动失败回退在下次启动生效，异常退出当次不会自动重新打开旧GUI。旧版便携进程仍占用相同数据目录时应先正常退出；安装器不强杀旧版。

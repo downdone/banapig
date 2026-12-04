@@ -9,8 +9,11 @@ OverviewStatus overviewProxyStatus(const AppState& state) {
         return {QStringLiteral("正在确认内核"), QStringLiteral("warning"), false};
     if (state.core == CoreState::Stopping) return {QStringLiteral("正在停止"), QStringLiteral("warning"), false};
     if (state.core == CoreState::Failed) return {QStringLiteral("启动或运行失败"), QStringLiteral("error"), false};
-    if (state.ready) return {QStringLiteral("运行中"), QStringLiteral("success"), true};
-    return {QStringLiteral("未启动"), QString(), false};
+    if(state.tunObserved)return {QStringLiteral("TUN已开启"),QStringLiteral("success"),true};
+    if(state.proxy==ProxyState::Owned)return {QStringLiteral("已接管"),QStringLiteral("success"),true};
+    if(state.proxy==ProxyState::External)return {QStringLiteral("由其他程序管理"),QString(),false};
+    if(state.proxy==ProxyState::Unknown)return {QStringLiteral("状态待确认"),QStringLiteral("warning"),false};
+    return {QStringLiteral("未开启"), QString(), false};
 }
 
 OverviewStatus overviewTunnelStatus(const TunnelDetail& detail) {
