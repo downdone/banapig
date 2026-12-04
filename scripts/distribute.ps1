@@ -64,6 +64,10 @@ try {
   if(!$?){throw 'Installer build failed'}
  }
  if($Tier -eq 'ReleaseCandidate'){
+  & "$PSScriptRoot/build-legacy-installer.ps1" -ManagedDirectory $managed -Version $version -TestProduct -OutputName "$OutputName-legacy-migration-test.exe"
+  if(!$?){throw 'Legacy migration fixture build failed'}
+  & "$PSScriptRoot/test-installer-migration.ps1" -LegacyInstaller "dist/$OutputName-legacy-migration-test.exe" -Installer $testInstaller
+  if(!$?){throw 'Native installer migration verification failed'}
   & "$PSScriptRoot/package-source.ps1" -CoreRepository $CoreRepository -OutputName "Banapig-$version-source"
   if(!$?){throw 'Source archive failed'}
  }

@@ -32,7 +32,7 @@ Banapig 源码归档执行文档隐私检查。第三方完整对应源码与声
 
 包内冒烟必须用 `scripts/smoke-portable.ps1`：它解压 ZIP、检查 `platforms/` 存在，并把 PATH 收窄到系统目录后启动包内 EXE，避免从开发环境的 Qt 加载插件造成假绿。脚本断言退出码为 0，按 scripts/smoke-units.json 核对每条输入及实际 view/area，并复算每张截图的 SHA-256。目前为 12 个实际目的地、19 条含兼容入口的记录；额外设置交互截图另计。CI 与本地复用 smoke_coverage.py。
 
-当前完整预发布附件为14项：便携ZIP、受管ZIP、受管更新ZIP、NSIS安装EXE、Banapig源码ZIP及固定内核源码ZIP共6份负载，各带SHA256侧车，再加source.json与package-verification.json。具体命名和事件判定由scripts/ci_release_check.py拥有；测试安装器与本地预览不上传。
+当前必需预发布附件为14项：便携ZIP、受管ZIP、受管更新ZIP、安装EXE、Banapig源码ZIP及固定内核源码ZIP共6份负载，各带SHA256侧车，再加source.json与package-verification.json。额外发布说明不计入必需集合。具体命名和事件判定由scripts/ci_release_check.py拥有；测试安装器、旧NSIS迁移夹具与本地预览不上传。
 
 发布后重新下载核对字节、侧车SHA、包白名单、源码提交及tag；记录实际运行链接。预发布保持prerelease、latest=false、release_qualified=false。结构齐备、软件验收和正式系统资格是三种事实。
 
@@ -55,9 +55,9 @@ WireGuard 正式资格要求 wireguard_split、wireguard_dns、wireguard_coexist
 
 现行流程为release_preflight→build→publish。release_preflight只读事件和冻结tag：无附件允许构建；14项必需附件齐备且大小/摘要有效才允许跳过；部分、重复或无效附件直接失败，不能由“有一个附件”推导已本地验收。完整事件元数据仍不代替R级本地资格或远端字节核验。
 
-空Release检出tag源码并验证版本，执行Windows构建/隔离回归、同源便携/受管/更新/NSIS、包内原生冒烟、隔离安装卸载及源码归档。build只读仓库；publish传递实际checkout SHA并在上传前回读tag，保留已发布Release正文及正式/预发布属性。同名不同摘要拒绝，失败保留诊断Artifact。按tag串行且不取消在途发布；既有冻结tag不移动。
+空Release检出tag源码并验证版本，执行Windows构建/隔离回归、同源便携/受管/更新/原生x64安装器、包内原生冒烟、隔离安装卸载及旧安装迁移、源码归档。build只读仓库；publish传递实际checkout SHA并在上传前回读tag，保留已发布Release正文及正式/预发布属性。同名不同摘要拒绝，失败保留诊断Artifact。按tag串行且不取消在途发布；既有冻结tag不移动。
 
-安装器使用锁定版本及SHA的NSIS，不生成MSI；隔离测试使用独立测试产品。工作流本地验收包括actionlint、发布工具正常/失败夹具；GitHub实际事件、真实安装升级与正式系统资格分别记录，不能由本地语法检查推导。
+安装器使用锁定版本及SHA的Inno Setup7，必须检查Setup和Uninstall的PE均为AMD64；不生成MSI。旧NSIS只生成隔离迁移夹具，不能成为新发布资产；已经冻结的0.1.8保留原NSIS。隔离测试使用独立测试产品。工作流本地验收包括actionlint、发布工具正常/失败夹具；GitHub实际事件、真实安装升级与正式系统资格分别记录，不能由本地语法检查推导。
 
 ## M20 验证缓存的输入闭包
 

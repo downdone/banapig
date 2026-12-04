@@ -3,7 +3,9 @@ $ErrorActionPreference='Stop'
 $repo=Split-Path $PSScriptRoot -Parent
 $setup=(Resolve-Path -LiteralPath $Installer).Path
 $metadata=Get-Content -LiteralPath "$setup.json" -Raw | ConvertFrom-Json
-if($metadata.kind -ne 'nsis' -or !$metadata.test_product -or (Get-FileHash -LiteralPath $setup).Hash -ine $metadata.sha256){throw 'Only the verified isolated NSIS test product is authorized'}
+if($metadata.kind -notin @('nsis','inno-setup') -or !$metadata.test_product -or (Get-FileHash -LiteralPath $setup).Hash -ine $metadata.sha256){throw 'Only a verified isolated installer test product is authorized'}
+$native=$metadata.kind -eq 'inno-setup'
+if($native -and ($metadata.product -ne '{003E2BAE-68E9-63B6-6C00-4FED75228C96}' -or $metadata.uninstall_relative -ne 'config/uninstaller/unins000.exe')){throw 'Unexpected isolated native product identity'}
 $reg='HKCU:\Software\Banapig-test'
 $integrationReg='HKCU:\Software\BanapigInstallerIntegration-test'
 if(Test-Path -LiteralPath $integrationReg){throw 'Isolated integration namespace already exists; do not overwrite another run'}
@@ -16,18 +18,33 @@ function RunExe([string]$exe,[string[]]$arguments,[int]$timeout=120000){
  Write-Output ("INSTALLER-PROBE " + [IO.Path]::GetFileName($exe)) | Write-Host
  $probe=Join-Path $testRoot ([guid]::NewGuid().ToString('N'))
  $script:lastProbeOutput=$probe+'.stdout'
+ if($native -and ($exe -eq $setup -or [IO.Path]::GetFileName($exe) -eq 'unins000.exe')){
+  $arguments=@($arguments | ForEach-Object {
+   if($_ -eq '/S'){'/VERYSILENT';'/SUPPRESSMSGBOXES';'/NORESTART'}
+   elseif($_.StartsWith('/D=')){'"/DIR='+$_.Substring(3)+'"'}
+   elseif(!$_.StartsWith('_?=')){$_}
+  })
+  $arguments+=('"/LOG='+$probe+'.log"')
+ }
  $p=Start-Process -FilePath $exe -ArgumentList $arguments -WindowStyle Hidden -PassThru -RedirectStandardOutput ($probe+'.stdout') -RedirectStandardError ($probe+'.stderr')
  if(!$p.WaitForExit($timeout)){throw "Installer test process timed out; PID $($p.Id)"}
  return $p.ExitCode
 }
-# /D must be last and unquoted, per the NSIS installer command-line contract.
+# Scenarios share choices; RunExe adapts only the installer's declared command-line protocol.
 $code=RunExe $setup @('/S',('/D='+$install))
-if($code -ne 0){throw "NSIS install failed: $code"}
-$expected=@('Banapig.exe','BanapigUpdater.exe','Uninstall.exe','config','versions')|Sort-Object
+if($code -ne 0){throw "Installer failed: $code"}
+$expected=@('Banapig.exe','BanapigUpdater.exe','config','versions')
+if(!$native){$expected+='Uninstall.exe'}
+$expected=$expected|Sort-Object
 $actual=@(Get-ChildItem -LiteralPath $install | Select-Object -ExpandProperty Name | Sort-Object)
-if(Compare-Object $expected $actual){throw 'Root layout differs from NSIS contract'}
+if(Compare-Object $expected $actual){throw 'Root layout differs from installer contract'}
 if((Get-ItemProperty -LiteralPath $reg).InstallLocation -ne $install){throw 'Current-user install registration mismatch'}
-if((Get-Content "$install/config/install-proof.ini" -Raw) -notmatch [regex]::Escape($metadata.product)){throw 'NSIS ownership proof missing'}
+if((Get-Content "$install/config/install-proof.ini" -Raw) -notmatch [regex]::Escape($metadata.product)){throw 'Installer ownership proof missing'}
+$uninstaller=if($native){Join-Path $install $metadata.uninstall_relative}else{"$install/Uninstall.exe"}
+if($native){
+ & python -c "import sys;sys.path.insert(0,sys.argv[1]);from pathlib import Path;from prepare_inno import amd64;assert amd64(Path(sys.argv[2])), 'Uninstaller must be AMD64'" $PSScriptRoot $uninstaller
+ if($LASTEXITCODE){throw 'Native uninstaller architecture mismatch'}
+}
 $shortcutRoot=Join-Path $testRoot 'shortcuts'
 $shell=New-Object -ComObject WScript.Shell
 foreach($folder in @('Desktop','Programs')){
@@ -82,12 +99,13 @@ try {
  for($i=0;$i -lt 50;$i++){if(Test-Path "$testRoot/running-data/instance.lock"){$started=$true;break};Start-Sleep -Milliseconds 100}
  if(!$started){throw 'Running GUI did not initialize'}
  if((RunExe $setup @('/S',('/D='+$install))) -eq 0){throw 'Installer modified a running payload'}
- if((RunExe "$install/Uninstall.exe" @('/S',('_?='+$install))) -eq 0){throw 'Uninstaller accepted a running GUI'}
+ if((RunExe $uninstaller @('/S',('_?='+$install))) -eq 0){throw 'Uninstaller accepted a running GUI'}
+ if(!(Test-Path $uninstaller) -or !(Test-Path "$install/config/install-proof.ini")){throw 'Rejected uninstall removed its retry path'}
  if(!$running.WaitForExit(30000)){throw 'Qualification process did not finish'}
 } finally {
  if(!$running.HasExited -and (Get-Process -Id $running.Id -ErrorAction SilentlyContinue).Path -eq "$install/versions/$version/Banapig.exe"){Stop-Process -Id $running.Id}
 }
-# A complete online payload is staged independently of NSIS file ownership.
+# A complete online payload is staged independently of the wizard's file ownership.
 $source="$testRoot/online-source";New-Item -ItemType Directory -Force $source | Out-Null
 Get-ChildItem -LiteralPath "$install/versions/$version" | Copy-Item -Destination $source -Recurse
 $text=[IO.File]::ReadAllText("$source/payload.manifest").Replace("version`t$version`n","version`t99.0.0`n")
@@ -98,9 +116,17 @@ if((RunExe "$install/BanapigUpdater.exe" @('--stage',('"'+$source+'"'),'99.0.0',
 # Default uninstall preserves application state; opt-in deletion is tested on a second isolated install.
 $privateData=Join-Path $testRoot 'installer-data';New-Item -ItemType Directory -Force $privateData | Out-Null
 [IO.File]::WriteAllText("$privateData/state.dat",'private-data-fixture')
+# An occupied verified payload must preserve the uninstaller, proof and stable entry for retry.
+if($native){
+ $held=[IO.File]::Open("$install/versions/$version/Qt6Core.dll",[IO.FileMode]::Open,[IO.FileAccess]::Read,[IO.FileShare]::Read)
+ try{
+  if((RunExe $uninstaller @('/S')) -eq 0){throw 'Occupied payload uninstall reported success'}
+  if(!(Test-Path $uninstaller) -or !(Test-Path "$install/Banapig.exe") -or !(Test-Path "$install/config/install-proof.ini")){throw 'Occupied uninstall lost its retry path'}
+ }finally{$held.Dispose()}
+}
 # Copy uninstaller outside the root and set _?= to wait for the actual uninstaller process.
-Copy-Item "$install/Uninstall.exe" "$testRoot/remove.exe"
-if((RunExe "$testRoot/remove.exe" @('/S',('_?='+$install))) -ne 0){throw 'Isolated NSIS uninstall failed'}
+if(!$native){Copy-Item $uninstaller "$testRoot/remove.exe";$uninstaller="$testRoot/remove.exe"}
+if((RunExe $uninstaller @('/S',('_?='+$install))) -ne 0){throw 'Isolated uninstall failed'}
 if((Test-Path "$install/Banapig.exe") -or (Test-Path "$install/versions") -or (Test-Path $reg)){throw 'Owned files or registration remain after uninstall'}
 if((Get-ItemProperty -LiteralPath $runKey -ErrorAction SilentlyContinue).Banapig){throw 'Owned autostart survived uninstall'}
 if((Get-Item -LiteralPath $protocolKey).GetValue('') -ne 'Banapig installer foreign-owner fixture'){throw 'Uninstall removed foreign protocol'}
@@ -122,13 +148,14 @@ New-Item -ItemType Directory -Force "$privateData/recovery","$privateData/backup
 [IO.File]::WriteAllText("$privateData/recovery/proxy-journal.dat",'pending-recovery-fixture')
 [IO.File]::WriteAllText("$privateData/personal.txt",'unknown-data')
 [IO.File]::WriteAllText("$privateData/backups/keep.banapigbackup",'backup-fixture')
-Copy-Item -LiteralPath "$install/Uninstall.exe" -Destination "$testRoot/remove-data.exe"
-if((RunExe "$testRoot/remove-data.exe" @('/S','/DELETE_DATA=1',('_?='+$install))) -eq 0){throw 'Pending recovery allowed data deletion'}
+$uninstaller=if($native){Join-Path $install $metadata.uninstall_relative}else{"$testRoot/remove-data.exe"}
+if(!$native){Copy-Item -LiteralPath "$install/Uninstall.exe" -Destination $uninstaller}
+if((RunExe $uninstaller @('/S','/DELETE_DATA=1',('_?='+$install))) -eq 0){throw 'Pending recovery allowed data deletion'}
 if(!(Test-Path "$privateData/state.dat") -or !(Test-Path "$install/Banapig.exe")){throw 'Rejected cleanup changed state or installation'}
 Remove-Item -LiteralPath "$privateData/recovery/proxy-journal.dat"
-if((RunExe "$testRoot/remove-data.exe" @('/S','/DELETE_DATA=1',('_?='+$install))) -ne 0){throw 'Explicit application data cleanup failed'}
+if((RunExe $uninstaller @('/S','/DELETE_DATA=1',('_?='+$install))) -ne 0){throw 'Explicit application data cleanup failed'}
 if((Test-Path "$privateData/state.dat") -or (Test-Path "$install/Banapig.exe")){throw 'Explicit cleanup retained known state or launcher'}
 if((Get-Content "$privateData/personal.txt" -Raw) -ne 'unknown-data' -or (Get-Content "$privateData/backups/keep.banapigbackup" -Raw) -ne 'backup-fixture'){throw 'Explicit cleanup changed unknown data or backups'}
 if((Test-Path "$install/config/data-removal.dat") -or (Test-Path "$install/config/data-removal.json")){throw 'Completed data cleanup retained intent'}
-[ordered]@{opt_in_data_cleanup_verified=$true;recovery_blocks_data_cleanup=$true;default_data_preservation_verified=$true;integration_choices_verified=$true;integration_foreign_owner_preserved=$true;desktop_shortcut=$true;start_menu_shortcut=$true;shortcut_targets_verified=$true;shortcut_cleanup=$true;no_console_version_probe=$true;kind='nsis';installed=$true;stable_launcher=$true;isolated_gui=$true;repair=$true;unknown_directory_rejected=$true;running_install_rejected=$true;running_uninstall_rejected=$true;online_version_installed=$true;uninstalled=$true;unknown_file_preserved=$true;data_preserved=$true;test_root=$testRoot;system_proxy_writes=$false} | ConvertTo-Json | Set-Content "$testRoot/result.json"
+[ordered]@{opt_in_data_cleanup_verified=$true;recovery_blocks_data_cleanup=$true;default_data_preservation_verified=$true;integration_choices_verified=$true;integration_foreign_owner_preserved=$true;desktop_shortcut=$true;start_menu_shortcut=$true;shortcut_targets_verified=$true;shortcut_cleanup=$true;no_console_version_probe=$true;kind=$metadata.kind;installed=$true;stable_launcher=$true;isolated_gui=$true;repair=$true;unknown_directory_rejected=$true;running_install_rejected=$true;running_uninstall_rejected=$true;online_version_installed=$true;uninstalled=$true;unknown_file_preserved=$true;data_preserved=$true;test_root=$testRoot;system_proxy_writes=$false} | ConvertTo-Json | Set-Content "$testRoot/result.json"
 Get-Content "$testRoot/result.json"

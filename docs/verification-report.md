@@ -465,3 +465,15 @@ MU22远端闭环：e39654f对应Windows运行47257339738的build最终success，
 DM24-A–E最终结算：FormLayout明确允许父容器纵向工作面积，内部仍靠上排列；统一最小/自然/按宽度预算，并保留上次排列宽度（QLayout失效会清空geometry）。顶部对齐父容器保留，分别实测无stretch文字不裁切及末尾stretch紧凑组合，不以去掉失败触发条件让测试转绿。最新dm24-final-compact共12图、dm24-final-object-forms共24图全部逐张审视；240宽、120%两行长标签及其字段完整、没有重叠，菜单尾列和步进单位完整。dm24-closed-ui-regressions.log：12/12首次通过251.72秒、StrictFlaky开启，无复测。覆盖TUN、flat workspace、design system、UI交互、订阅卡、导航、工作区、即时设置、共享组件、内核更新及两个完整外观目标；不据此宣称真实系统接管/长期资格。
 
 最终身份见build/dm24-ui-evidence.json：GUI ee6885f7185831dd6406c846dc10d907900c30eeac818ba451542a1a10a1938e；appearance f22d5a09f4eb19e16ea60c0e349f5c83dc32e14cb3762ab2ad259501b4d94020；prefs f0717705ad18f24f4f321f612a4166b100298f6fae4e3fc725b4d3fcd0dfff54；UI fa70a435263ec37bc5c5f6be009d3535b4cc843ac0a690bfb3464ebce121ef6a。Qt6.10.2/Windows FreeType，明暗100/120%输入由测试固定；36图摘要及实际像素尺寸逐张记录。文档206、CONTRACT208、token/QSS/组件与反例检查通过；普通源行39300，其他结构指标无变化。安装器迁移、更新安全及OV23仍是后续任务，本片未发布或打包。
+
+### DM24-F 原生x64安装器（实施及隔离验证中）
+
+固定官方Inno Setup7.1.1，仅PORTABLE展开build/_deps；ISCC版本实际7.1.1，工具包/编译器实际PE均AMD64。缓存摘要覆盖全部编译器DLL、模板和stub，不仅ISCC.exe；PE边界及stub篡改反例在release_tools中，37用例通过。旧NSIS构建入口改为只允许TestProduct，默认构建与CI改为Inno，未覆盖0.1.8冻结附件。
+
+安装首失败保留：dm24-inno-install-chain.log错误报“Foreign protocol was overwritten”，实际独立注册表仍是精确外部夹具标记；真实故障是Inno ssPostInstall普通异常不导致退出失败。按官方Abort事件合同将受保护操作移到ssInstall，显式Abort；卸载同样限定usUninstall中止，不能继续删除自己的重试入口。旧失败夹具经新安装器修复并卸载，未知文件及外部标记均保留到显式夹具清理。
+
+第二次dm24-inno-guarded-chain.log的“Unowned directory was not rejected”实际是InitializeWizard覆盖了显式/DIR，操作仍落在旧安装目录；foreign/keep.txt未写坏。改为DefaultDirName的受管默认值，命令行仍由Inno原生解析，显式位置优先。两次首次失败和逐探针stdout/stderr/Inno日志留在各自build/installer-smoke目录，不被后续通过覆盖。
+
+dm24-inno-directory-chain.log现已全链通过：原生x64安装/卸载、GUI/托盘、选择/继承/逆向选择、invalid拒绝、自启/协议观察保持及外部归属保护、未知目录/运行中安装卸载拒绝、在线新版本暂存、占用payload失败并保留证明/启动器/卸载器后重试、默认保留/明确删除、恢复阻止数据删除及未知文件/备份保留。原始结果在build/installer-smoke/12727f29026749cfa79069a1c31e5d2b/result.json。installer_integration/application_data_cleanup两项首次通过0.55秒。原生互斥补充及旧NSIS→Inno迁移仍须复验，未提前结算F；便携/受管fixture明确为本地0.1.8开发夹具，不是对公开版本的重发。
+
+DM24-F结算：最新dm24-inno-reviewed-test.exe SHA256=ea93a519f750e9b0ba3c9a686024c7019730a261043c09d656ea91ae5ff50b1f，实际旧NSIS→Inno迁移、proof轮换、旧卸载器拒绝、选项保留、单ARP入口、安装/卸载共同维护互斥拒绝、未知文件保留及原生卸载通过；结果build/installer-migration/43db1ae3ba48463a8d07a21e428fc834/result.json，命令日志dm24-native-migration-complete.log。中间dm24-native-migration-mutex.log失败来自测试变量install/installRoot笔误，实际文件未变；修正后紧接运行的dm24-native-migration-final.log在旧安装入口失败，未记录原退出码，不能确证原因。后续增加探针退出码并在测试入口有界等候上一原生卸载克隆释放互斥，不放宽产品互斥；最新链首次通过。release_tools37、distribution_evidence11、CONTRACT208、文档206及隐私237、PowerShell语法通过。仅隔离静默链，未宣称真人向导、干净机器或宿主系统接管通过；用户无关setup文件保留。

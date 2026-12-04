@@ -31,8 +31,8 @@ def main(include_source=False):
     download(core["asset_url"], ROOT/"cores/mihomo.exe", core["executable_sha256"])
     subprocess.run(["pwsh", "-NoProfile", "-File", str(ROOT/"scripts/bootstrap.ps1")], check=True)
     if include_source:
-        from prepare_nsis import main as prepare_nsis
-        prepare_nsis()
+        from prepare_inno import main as prepare_inno
+        prepare_inno()
         source = ROOT/"build/_deps/mihomo-source"
         source.mkdir(parents=True, exist_ok=True)
         subprocess.run(["git", "init", str(source)], check=True, stdout=subprocess.DEVNULL)

@@ -89,4 +89,4 @@ Windows 构建需要 Go 1.23.1 或更新版本。Go 模块依赖版本和校验�
 `package.ps1 -Release` 是额外的正式资格门禁，普通打包不代表正式资格。流水线、触发方式和门禁见 [构建与发布验收](../release-readiness.md)，验证结果只记录在 [验证报告](../verification-report.md)。
 
 
-安装器：`scripts/package-managed.ps1 -PayloadDirectory <portable-dir>` 调用固定NSIS生成EXE。单独重建用 `scripts/build-installer.ps1 -ManagedDirectory <managed-dir> -Version <semver>`；隔离验收必须加 `-TestProduct`，再运行 `scripts/test-managed-install.ps1 -Installer <test-exe>`。
+安装器：`scripts/package-managed.ps1 -PayloadDirectory <portable-dir>` 调用固定Inno Setup 7生成原生x64 EXE。单独重建用 `scripts/build-installer.ps1 -ManagedDirectory <managed-dir> -Version <semver>`；隔离验收必须加 `-TestProduct`，再运行 `scripts/test-managed-install.ps1 -Installer <test-exe>`。工具链仅以官方便携模式准备到build/_deps；旧NSIS只由build-legacy-installer.ps1生成迁移夹具，不进入新版本资产。

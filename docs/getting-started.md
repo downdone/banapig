@@ -4,7 +4,7 @@
 
 ## 安装与升级
 
-从[Releases](https://github.com/downdone/banapig/releases)下载已发布的Windows x64 NSIS EXE；本地候选使用交付报告对应的安装器。便携ZIP须完整解压，再运行Banapig.exe，不能只提取EXE。实际支持与未验范围见[项目状态](project-status.md)和[验证报告](verification-report.md)。
+从[Releases](https://github.com/downdone/banapig/releases)下载已发布的Windows x64 EXE；本地候选使用交付报告对应的安装器。便携ZIP须完整解压，再运行Banapig.exe，不能只提取EXE。实际支持与未验范围见[项目状态](project-status.md)和[验证报告](verification-report.md)。
 
 安装器创建桌面和开始菜单入口。安装版根目录保留启动器、更新器与配置，负载放在versions的独立版本目录；不同内容不能覆盖同名版本。在线更新在「设置 → 更新与版本」显式检查、下载并准备候选，按当前可用动作重启切换。下载失败继续使用旧版；便携版按界面提示打开候选包并在退出后使用完整新目录。
 

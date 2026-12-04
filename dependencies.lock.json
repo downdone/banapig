@@ -58,11 +58,18 @@
     "asset_url": "https://github.com/downdone/mihomo/releases/download/v1.19.32-halfclose.1/mihomo-windows-amd64-v1.19.32-halfclose.1.exe",
     "repository": "https://github.com/downdone/mihomo.git"
   },
+  "inno-setup": {
+    "version": "7.1.1",
+    "archive_url": "https://github.com/jrsoftware/issrc/releases/download/is-7_1_1/innosetup-7.1.1-x64.exe",
+    "archive_sha256": "8a5a6711c3766a6e5fb74f280ba0e3551e719ce94538d901fdbd1f8f9920b3f0",
+    "license": "Inno Setup License",
+    "use": "Native x64 Windows installer compiler; build-only portable toolchain"
+  },
   "nsis": {
     "version": "3.13",
     "archive_url": "https://downloads.sourceforge.net/project/nsis/NSIS%203/3.13/nsis-3.13.zip",
     "archive_sha256": "ba63dffc4410ee89193e1cb5a41989991bd77c61068da17e3156d136b7b0b3d8",
     "license": "zlib/libpng (core); individual component notices",
-    "use": "Windows installer compiler; build-only"
+    "use": "Legacy isolated installer migration fixture only; never a new release installer"
   }
 }

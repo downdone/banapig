@@ -20,4 +20,6 @@ Banapig 自有代码采用 GPL-3.0-or-later，完整文本见包根目录 LICENS
 
 固定版本、仓库、提交和归档 SHA256 见 dependencies.lock.json。Qt 官方公开 SDK 由 scripts/prepare_open_qt.py 准备；运行包文件清单由 scripts/package-files.json 管理。
 
+Windows安装器由官方Inno Setup 7构建，采用[Inno Setup License](https://github.com/jrsoftware/issrc/blob/is-7_1_1/license.txt)，Copyright (C) 1997–2026 Jordan Russell、Portions Copyright (C) 2000–2026 Martijn Laan。工具链只用于构建，保留官方安装/卸载引擎的版权和站点信息；不将编译器放入运行ZIP。旧NSIS构建工具仅保留为历史安装迁移测试夹具。
+
 Banapig 采用 GPL-3.0-or-later，第三方代码与资源保留各自许可。随包提供许可文本不替代完整的对应源码和分发义务核对；正式发布资格见 docs/release-readiness.md。

@@ -37,8 +37,8 @@ int runInstallerCommand(int argc,char** argv) {
             const auto directory=QString::fromStdWString(root.wstring());
             QSettings proof(QDir(directory).filePath("config/install-proof.ini"),QSettings::IniFormat);
             const auto product=proof.value("Banapig/Product").toString();
-            const bool test=product=="{41D7961B-A34F-6CE6-81DB-403CD89547FA}";
-            if(!test&&product!="{FF173DA5-8247-D0EF-18DA-C8421A93C6D1}")return Result::fail("安装归属不可确认");
+            const bool test=product=="{41D7961B-A34F-6CE6-81DB-403CD89547FA}"||product=="{003E2BAE-68E9-63B6-6C00-4FED75228C96}";
+            if(!test&&product!="{FF173DA5-8247-D0EF-18DA-C8421A93C6D1}"&&product!="{35136DB4-633A-D0D9-116E-2A375A3691D0}")return Result::fail("安装归属不可确认");
             const auto payload=fs::path(own.toStdWString()).parent_path();
             if(!distribution::verify(payload,payload.filename().string()))return Result::fail("安装负载不完整");
             const auto data=test?QDir(directory).absoluteFilePath("../installer-data"):QDir(dataBase).filePath("Banapig");

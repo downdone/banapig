@@ -11,6 +11,42 @@ from qualification_summary import sha256, summarize
 from release_gate import REQUIRED, evaluate
 from package_payload import load_plan, stage_payload, verify_payload
 from ci_release_check import version_tag
+from prepare_inno import amd64, compiler_inputs
+
+
+class NativeInstallerArchitectureTests(unittest.TestCase):
+    def test_compiler_cache_tracks_stubs_and_ignores_its_own_receipt(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            (root/"ISCC.exe").write_bytes(b"compiler")
+            stub = root/"Setup.e64"
+            stub.write_bytes(b"original stub")
+            expected = compiler_inputs(root)
+            (root/"banapig-toolchain.json").write_text("receipt", encoding="utf-8")
+            self.assertEqual(expected, compiler_inputs(root))
+            stub.write_bytes(b"changed stub")
+            self.assertNotEqual(expected, compiler_inputs(root))
+
+    def test_pe_machine_rejects_x86_truncation_and_invalid_offsets(self):
+        import struct
+        with tempfile.TemporaryDirectory() as temporary:
+            path = Path(temporary)/"tool.exe"
+            image = bytearray(134)
+            image[:2] = b"MZ"
+            struct.pack_into("<I", image, 60, 128)
+            image[128:132] = b"PE\0\0"
+            struct.pack_into("<H", image, 132, 0x8664)
+            path.write_bytes(image)
+            self.assertTrue(amd64(path))
+            struct.pack_into("<H", image, 132, 0x14c)
+            path.write_bytes(image)
+            self.assertFalse(amd64(path))
+            for invalid in (image[:63], image[:132], b"not a PE"):
+                path.write_bytes(invalid)
+                self.assertFalse(amd64(path))
+            struct.pack_into("<I", image, 60, 0xffffffff)
+            path.write_bytes(image)
+            self.assertFalse(amd64(path))
 
 
 class SmokeUnitsManifestTests(unittest.TestCase):
