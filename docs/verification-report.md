@@ -576,3 +576,5 @@ OV23最终冻结结算：ov23-chart-freeze-checks.log实际18/18全部首次通�
 文档/发布工具初验：`python scripts/check_docs.py` 210文档0发现，`python tests/test_release_tools.py` 38通过7.913秒；原生Inno首个隔离原型编译通过34.187秒。原型使用0.1.9既有负载、独立命名，不能算0.1.10同包交付。真实向导、最终全回归和新版本发行尚未结算。错误调用不存在的check_documentation.py已改用仓库实际check_docs.py，不记前者通过。
 
 明确未验项和裁决：真实网络/WG、干净Win10/11、72小时、其他平台与Authenticode保留；Computer Use已由用户改为截图审视，不作为遗漏门槛；任意卡片图标是已裁决不引入的建议；历史0.1.8首失败证据不足不伪造根因。0.1.9公开16附件校验事实不受本轮影响。
+
+CA25向导首失败已保留：`build/ca25-wizard-fresh.png`实际六行摘要被原生FinishedLabel旧101像素预算裁掉。并非编译问题；修复为AdjustHeight测量正文后重排RunList，`build/ca25-wizard-fixed-fresh.png`显示完整六行及两个选项，新装启动勾选、查看更新未勾选。原型隔离产品只执行--version，不启动GUI/网页；真正生产动作URL和根启动器绑定由脚本审视，不将原型0.1.9负载冒充0.1.10资格。

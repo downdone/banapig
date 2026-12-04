@@ -287,6 +287,7 @@ end;
 procedure CurPageChanged(CurPageID: Integer);
 var
   InstallKind: String;
+  RunBottom, RunTop: Integer;
 begin
   if (CurPageID <> wpFinished) or not InstallCommitted then Exit;
   InstallKind := '已安装';
@@ -296,6 +297,12 @@ begin
     '开始菜单入口：'+ChoiceSummary(ProgramsValue)+#13#10+
     '登录后启动：'+ChoiceSummary(AutoStartValue)+#13#10+
     'banapig 链接：'+ChoiceSummary(ProtocolValue);
+  { Native FinishedLabel starts with a one-paragraph budget; reflow both siblings. }
+  RunBottom := WizardForm.RunList.Top + WizardForm.RunList.Height;
+  WizardForm.FinishedLabel.AdjustHeight;
+  RunTop := WizardForm.FinishedLabel.Top + WizardForm.FinishedLabel.Height + ScaleY(12);
+  WizardForm.RunList.SetBounds(WizardForm.RunList.Left, RunTop,
+    WizardForm.RunList.Width, RunBottom - RunTop);
   { Repair offers launch without assuming permission to restart the application. }
   if WizardForm.RunList.Items.Count > 0 then
     WizardForm.RunList.Checked[0] := ExistingRoot = '';
