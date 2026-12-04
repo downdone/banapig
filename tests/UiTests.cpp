@@ -5115,16 +5115,17 @@ private slots:
         const auto actions=resolve->menu()->actions();QCOMPARE(actions.size(),2);QCOMPARE(actions.last()->text(),QString("更新与版本"));actions.first()->trigger();
         auto* detail=window.findChild<QDialog*>("statusAlarmDialog");QVERIFY(detail&&detail->isVisible());QCOMPARE(window.currentRoute(),previousRoute);QCOMPARE(detail->windowTitle(),QString("更新确认失败"));
         auto* description=banapig::test::requireChild<QLabel>(detail,"statusAlarmExplanation");QVERIFY(description->text().contains("新版本"));
-        auto* technical=banapig::test::requireChild<QTextEdit>(detail,"statusAlarmReason");QVERIFY(!technical->isVisible());
+        auto* technical=banapig::test::requireChild<QTextEdit>(detail,"statusAlarmReason");
+        // RT09: a dedicated alert shows its reason directly, without another disclosure step.
+        QVERIFY(technical->isVisible());QVERIFY(technical->isReadOnly());QCOMPARE(technical->toPlainText(),state.appUpdateWarning);
         auto* recovery=banapig::test::requireChild<QPushButton>(detail,"resolveCurrentIssue");
 
-        auto* disclosure=detail->findChild<SettingsDisclosure*>();QVERIFY(disclosure);QVERIFY(disclosure->setExpanded(true));
-        QTRY_VERIFY(technical->isVisible());QCoreApplication::processEvents();
+        QVERIFY(!detail->findChild<SettingsDisclosure*>());QCoreApplication::processEvents();
         for(auto* ancestor=recovery->parentWidget();ancestor;ancestor=ancestor->parentWidget()){
             QVERIFY(ancestor->rect().contains(QRect(recovery->mapTo(ancestor,QPoint()),recovery->size())));if(ancestor==detail)break;
         }
         const auto output=qEnvironmentVariable("BANAPIG_UI_SCREENSHOTS");
-        if(!output.isEmpty()){QDir().mkpath(output);QVERIFY(detail->window()->grab().save(output+"/update-confirmation-expanded.png"));}
+        if(!output.isEmpty()){QDir().mkpath(output);QVERIFY(detail->window()->grab().save(output+"/update-confirmation-visible.png"));}
         QVERIFY(detail->rect().contains(QRect(recovery->mapTo(detail,QPoint()),recovery->size())));
         recovery->click();QTRY_COMPARE(window.currentRoute().view,int(ViewIds::Settings));
         state.appUpdateWarning="旧版本清理暂缓";state.appUpdateConfirmationFailed=false;controller.stateChanged();
