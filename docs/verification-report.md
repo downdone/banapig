@@ -1,6 +1,6 @@
 # 当前验证报告
 
-最新：[CA25历史任务闭环](#ca25-历史对话闭环2026-12-04)。最近已交付：[v0.1.9](#dm24-h-v019实际交付)。当前施工状态只看[项目状态](project-status.md)。
+最新：[CA25历史任务闭环](#ca25-历史对话闭环2026-12-04)。最近已交付：[v0.1.10](#ca25-最终发布结算2026-12-04)。当前施工状态只看[项目状态](project-status.md)。
 
 本页保留当前MU22/DM24/OV23至CA25的实际证据；[早期完整证据](archive/verification-history.md)归档0.1.7/0.1.8与更早UI阶段的首次失败、复测和资格边界。下文按发生顺序记录，“进行中”等描述不替代后续结算；设计、自动测试、截图效果和真实系统资格分别判断。
 
@@ -191,3 +191,18 @@ OV23最终冻结结算：ov23-chart-freeze-checks.log实际18/18全部首次通�
 CA25向导首失败已保留：`build/ca25-wizard-fresh.png`实际六行摘要被原生FinishedLabel旧101像素预算裁掉。并非编译问题；修复为AdjustHeight测量正文后重排RunList，`build/ca25-wizard-fixed-fresh.png`显示完整六行及两个选项，新装启动勾选、查看更新未勾选。原型隔离产品只执行--version，不启动GUI/网页；真正生产动作URL和根启动器绑定由脚本审视，不将原型0.1.9负载冒充0.1.10资格。
 
 CA25修复向导截图`build/ca25-wizard-fixed-repair.png`已逐图审视：摘要完整，实际已更新或修复，自启/链接标明保持原设置；启动和更新说明均默认不勾选，两个动作仍可见。原型新装/修复与卸载均使用隔离产品，没有宿主系统代理写入。任务队列/安装合同去重，并将0.1.7/0.1.8过程证据归入既有archive owner，210文档链接/登记0发现；没有删除首次失败。最终0.1.10同包仍在执行。
+
+## CA25 最终发布结算（2026-12-04）
+
+历史对话全部要求按项目状态CA25矩阵核对；本轮确切漏项为原生安装完成页及文档事实漂移，已补齐。其余已实现项复用原合同/证据并随本次默认集成验证；已裁决不引入的建议与明确延期资格不伪装成漏实现或已验。
+
+- 冻结源码/公开tag：`d2894e5df5c8a6ba2d533d872e3f7c202ae1b775` / `v0.1.10`，源归档身份一致；[公开预发布](https://github.com/downdone/banapig/releases/tag/v0.1.10)，Release 469108663。旧0.1.9未覆盖，未分发TestProduct/legacy夹具。
+- `build/ca25-release.log`：全目标构建、一次默认集成134通过/1受控系统跳过/0失败，799.18秒，StrictFlaky，没有以重试隐藏失败；便携39文件白名单/摘要、12目的地/19单元包内冒烟通过。App SHA256 `d38591ca8495d01c29d100794eb9deb727808402b341760dc0875f877d0e3c75`，Core仍为锁定输入，未写宿主系统代理。
+- 首页原生补验：`build/ca25-home-native.log` 两个实际控件测试共4PASS/0FAIL，14.926秒，生成44图；本轮审视8张受版本宽度/尺寸影响的原图（明暗120%、840/1040/1440及双链路图），其余未变组合复用0.1.9既有审视，不声称44张全部重新逐图审视。另审视实际包内page-0运行空态、page-8总览；`view:home`是历史运行页ID，真实总览为`view:overview`，按路由记录查找，不以截图序号猜页面。
+- 最终隔离向导：`build/ca25-final-wizard-fresh.png`显示0.1.10及桌面关闭/开始菜单开启，启动默认勾选；`build/ca25-final-wizard-repair-visible.png`保持桌面关闭，启动/查看更新均未勾选。repair的首次隐藏窗口PrintWindow图仍是旧绘制，UIA/持久值均已关闭；显式显示自身窗口并重绘后画面一致。保留旧图及UIA JSON，不把隐藏缓存图当产品状态证据。最终原生向导卸载退出0；TestProduct动作仅--version，不实际打开生产GUI/浏览器，生产绑定经脚本审视。
+- 原生安装全链：`build/installer-smoke/7cf823d5aa464306aa666e2cef7506d0/result.json`全部语义项true；安装/卸载PE均AMD64，选项继承/覆盖、外部归属保护、占用拒绝/重试、已知数据显式清理/默认保留、未知文件保留通过，system_proxy_writes=false。旧NSIS迁移`build/installer-migration/c614ce631e6241418ab9a44edcd632c3/result.json`八项true，单一卸载入口/证明轮换/并发拒绝通过。
+- 本地16附件：`build/ca25-prepare-publish.py`校验六负载/六侧车/源码身份、五ZIP CRC及独立P-256签名与compiled trust root互操作通过。冻结便携SHA256 `fe2c6b02332d31092cbd7a77e2153f4ee9dfc26110dc4c6b7d36e5ac7983523c`；原生安装器SHA256 `f05be20a053ddffd634212cd1d2a2c84a11021db70bdf688061f8bc97404a456`。
+- 远端tag确指冻结提交，16附件大小/SHA256与本地完全一致。实际全部公开下载后再次逐字节核对与五ZIP CRC通过：`build/ca25-public-verification.json`。初次下载`managed.zip.sha256`连续TLS EOF使初次批处理退出1，保留`ca25-public-download.log`；带防缓存查询重试成功，`ca25-public-retry.log`及最终独立全文件核对收据通过，不篡改首失败。
+- GitHub文档检查47331120635成功；Release事件47331299554成功，release_preflight验证完整不可变附件后build/publish跳过。push的Windows回归47331120703仍在运行，未记通过；按用户平台发布策略，本机Windows检查与已验证资产满足本次预发布，不等待其它平台或CI批准。
+
+当前本轮软件/文档/发行任务已结算；真实接管/TUN/WireGuard端到端、干净Win10/11、72小时、端到端性能预算、其他平台和Windows Authenticode未获得资格。源码记录complete_distribution_sources=false仍保留，第三方完整对应源码/通知尚非正式发行资格；本次为预发布，不将隔离/软件测试推导为正式资格。无新增宿主代理/服务操作，用户原有setup.inf/setup.rpt未触碰。
