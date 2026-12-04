@@ -5,6 +5,8 @@
 // tests: app_update_tests
 // spec: docs/architecture.md
 #include "AppUpdateSource.h"
+#include "SignedUpdateMetadata.h"
+#include "platform/UpdateSignature.h"
 #include <QCryptographicHash>
 #include <QJsonArray>
 #include <QJsonDocument>
@@ -21,7 +23,11 @@ const QRegularExpression VersionPattern("^v([0-9]{1,4}\\.[0-9]{1,4}\\.[0-9]{1,4}
 const QRegularExpression DigestPattern("^sha256:([a-f0-9]{64})$");
 }
 AppUpdateSource::AppUpdateSource(QObject* parent,std::unique_ptr<SubscriptionDownloader> downloader)
-    :QObject(parent),downloader_(downloader?std::move(downloader):std::make_unique<SubscriptionDownloader>()) {}
+    :AppUpdateSource(parent,std::move(downloader),{releaseTrustKeys(),verifyUpdateSignature}){}
+AppUpdateSource::AppUpdateSource(QObject* parent,std::unique_ptr<SubscriptionDownloader> downloader,const SignedUpdatePolicy& policy)
+    :QObject(parent),signaturePolicy_(std::make_unique<SignedUpdatePolicy>(policy)),
+      downloader_(downloader?std::move(downloader):std::make_unique<SubscriptionDownloader>()) {}
+AppUpdateSource::~AppUpdateSource()=default;
 
 Result AppUpdateSource::parseReleases(const QByteArray& bytes,const QString& currentVersion,bool managed) {
     if (bytes.size()>MetadataLimit) return Result::fail("应用版本元数据超过2 MiB");
@@ -104,9 +110,34 @@ void AppUpdateSource::check(const QString& currentVersion,Completion done,bool m
             if (token!=generation_) return;
             if (result.ok) result=parseReleases(bytes,currentVersion,managed);
             else result.error="检查应用版本失败。"+result.error;
-            if (result.ok && !result.data.value("up_to_date").toBool()) release_=result.data;
-            busy_=false; auto done=std::move(done_); if (done) done(result,{});
+            if(result.ok&&!result.data.value("up_to_date").toBool()){checkMetadata(std::move(result),token);return;}
+            finishCheck(std::move(result));
         },{},0,MetadataLimit);
+}
+
+void AppUpdateSource::finishCheck(Result result){
+    if(result.ok&&!result.data.value("up_to_date").toBool())release_=result.data;
+    busy_=false;auto done=std::move(done_);if(done)done(result,{});
+}
+
+void AppUpdateSource::checkMetadata(Result selected,quint64 token){
+    const auto base="https://github.com/downdone/banapig/releases/download/"+selected.data.value("tag").toString()+
+                    "/Banapig-"+selected.data.value("version").toString()+"-update.json";
+    // 同一downloader串行取两份小元数据；取消在每个阶段撤销整条链，未验签不暴露可下载候选。
+    downloader_->download(QUrl(base),[this,token,base,selected](Result result,QByteArray manifest){
+        if(token!=generation_)return;
+        if(!result.ok){finishCheck(Result::fail("无法读取更新签名清单；请重试或查看发布页"));return;}
+        downloader_->download(QUrl(base+".sig"),[this,token,selected,manifest=std::move(manifest)](Result result,QByteArray envelope){
+            if(token!=generation_)return;
+            if(result.ok){
+                const auto& value=selected.data;
+                result=verifySignedUpdateMetadata(manifest,envelope,{value.value("version").toString(),value.value("tag").toString(),
+                    value.value("asset").toString(),value.value("sha256").toString(),value.value("prerelease").toBool(),
+                    qint64(value.value("bytes").toDouble())},signaturePolicy_->keys,signaturePolicy_->verifier);
+            }else result=Result::fail("无法读取更新签名；请重试或查看发布页");
+            finishCheck(result.ok?selected:result);
+        },{},0,4096);
+    },{},0,65536);
 }
 
 void AppUpdateSource::download(DownloadDone done) {

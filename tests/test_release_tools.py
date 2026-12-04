@@ -484,6 +484,19 @@ class ReleasePreflightTests(unittest.TestCase):
         event['release']['assets'] = []
         self.assertTrue(release_event_requires_build(event, '0.1.7'))
 
+    def test_new_releases_require_both_signed_metadata_assets(self):
+        from ci_release_check import release_event_requires_build
+        event=self.release_event()
+        event['release']['tag_name']='v0.1.9'
+        for asset in event['release']['assets']:
+            asset['name']=asset['name'].replace('0.1.7','0.1.9')
+        with self.assertRaises(ValueError): release_event_requires_build(event,'0.1.9')
+        for name in ('Banapig-0.1.9-update.json','Banapig-0.1.9-update.json.sig'):
+            event['release']['assets'].append(dict(name=name,size=123,digest='sha256:'+'b'*64))
+        self.assertFalse(release_event_requires_build(event,'0.1.9'))
+        event['release']['assets'].pop()
+        with self.assertRaises(ValueError): release_event_requires_build(event,'0.1.9')
+
     def test_release_event_any_missing_or_duplicate_asset_fails(self):
         from ci_release_check import release_event_requires_build
         for index in range(14):

@@ -282,3 +282,5 @@ VI10共享状态落点：ActionRow.h拥有目录行唯一renderer和交互事件
 M20更新恢复：AppUpdateDialog的外部URL交接可注入bool返回替身，默认Qt桌面能力；该结果只表示请求接受，不表示目标内容已打开。候选就绪派生统一经showCandidate，失效时同时撤销阶段说明与动作；下载/候选数据及受管重启继续由Controller拥有，UI不验证或改写安装数据。
 
 AppUpdateSchedule拥有每日UTC尝试节流（ADR0090），AppController准入后仍经AppUpdateSource唯一源检查；就绪通知和重启动作不转移安装/退出所有权。新模块有独立源文件，可控时钟及网络替身由app_update_tests验证。
+
+DM24-G：SignedUpdateMetadata拥有独立签名身份协议及编译信任根，platform/UpdateSignature拥有CNG P256验证；AppUpdateSource串行获取原始manifest/签名，验证前不发布候选。密钥及轮换归ADR0092；新增协议类型不进入Controller头闭包。

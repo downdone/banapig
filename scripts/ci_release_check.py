@@ -45,6 +45,8 @@ def release_event_requires_build(event, version):
         '-windows-x64-portable.zip', '-windows-x64-managed.zip', '-windows-x64-update.zip',
         '-windows-x64-installer.exe', '-source.zip', '-source-mihomo.zip')}
     required = payloads | {name + '.sha256' for name in payloads} | {base + '-source.json', 'package-verification.json'}
+    if tuple(map(int, version.split('.'))) >= (0, 1, 9):
+        required |= {base + '-update.json', base + '-update.json.sig'}
     indexed = {}
     for asset in assets:
         if not isinstance(asset, dict) or not isinstance(asset.get('name'), str) or asset['name'] in indexed:

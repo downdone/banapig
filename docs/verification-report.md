@@ -477,3 +477,11 @@ DM24-A–E最终结算：FormLayout明确允许父容器纵向工作面积，内
 dm24-inno-directory-chain.log现已全链通过：原生x64安装/卸载、GUI/托盘、选择/继承/逆向选择、invalid拒绝、自启/协议观察保持及外部归属保护、未知目录/运行中安装卸载拒绝、在线新版本暂存、占用payload失败并保留证明/启动器/卸载器后重试、默认保留/明确删除、恢复阻止数据删除及未知文件/备份保留。原始结果在build/installer-smoke/12727f29026749cfa79069a1c31e5d2b/result.json。installer_integration/application_data_cleanup两项首次通过0.55秒。原生互斥补充及旧NSIS→Inno迁移仍须复验，未提前结算F；便携/受管fixture明确为本地0.1.8开发夹具，不是对公开版本的重发。
 
 DM24-F结算：最新dm24-inno-reviewed-test.exe SHA256=ea93a519f750e9b0ba3c9a686024c7019730a261043c09d656ea91ae5ff50b1f，实际旧NSIS→Inno迁移、proof轮换、旧卸载器拒绝、选项保留、单ARP入口、安装/卸载共同维护互斥拒绝、未知文件保留及原生卸载通过；结果build/installer-migration/43db1ae3ba48463a8d07a21e428fc834/result.json，命令日志dm24-native-migration-complete.log。中间dm24-native-migration-mutex.log失败来自测试变量install/installRoot笔误，实际文件未变；修正后紧接运行的dm24-native-migration-final.log在旧安装入口失败，未记录原退出码，不能确证原因。后续增加探针退出码并在测试入口有界等候上一原生卸载克隆释放互斥，不放宽产品互斥；最新链首次通过。release_tools37、distribution_evidence11、CONTRACT208、文档206及隐私237、PowerShell语法通过。仅隔离静默链，未宣称真人向导、干净机器或宿主系统接管通过；用户无关setup文件保留。
+
+### DM24-G 独立签名元数据
+
+用户确认独立密钥/Actions Secret；首次配置脚本错误地访问.NET嵌套NamedCurves，ECDsa工厂返回null，未生成材料/写Secret；改用嵌套类型后成功。私钥未进入源码、包、日志或参数，仅当次DPAPI临时材料与GitHub Secret；公钥资源由CMake内置，测试已知私钥不在生产信任集。默认/PR不注入Secret，发布签名步骤才注入；没有Secret或公钥不匹配即失败，不降级无签名。
+
+签名模块使用独立纯协议+平台密码契约，未扩散JSON接口。最初AppUpdateSource头引入协议类型造成Controller闭包37，被门禁拒绝；改为前置声明与私有策略对象，闭包仍36。JSON债务仍444行/143文件/480次，不放宽；普通规模514文件，新增5个接口/实现，边增加2，源行以本次measure输出为准。
+
+首轮dm24-signed-update-tests.log两次失败：15ms传输与QTRY轮询可能在观察第三阶段前完成，测试误认已验证候选为未验证。改为手动推进替身，逐阶段取消/迟到确定性验证；未放宽产品行为。dm24-signature-verified-tests.log app_update_tests首次通过2.57秒，包含真实CNG已知正确/改字节/错key、签名身份/大小/摘要/渠道、三阶段取消/迟到、缺签名拒绝；生产公钥与.NET工具签出的独立fixture实际交叉验证通过（显式fixture环境启用，非skip）。release_tools38通过，包括0.1.9起缺少manifest/signature任一附件拒绝；旧冻结版本保留原完整性规则。真实新Release/CI Secret执行和远端附件核对仍归H，不提前称已完成发行或Authenticode签名。

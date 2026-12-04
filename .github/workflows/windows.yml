@@ -141,6 +141,14 @@ jobs:
           Copy-Item dist/Banapig-*.zip,dist/Banapig-*-installer.exe,dist/Banapig-*.sha256,dist/Banapig-*-source.json build/release-assets
           Copy-Item "resources/releases/$version.md" build/release-assets/release-notes.md
           Copy-Item build/ci-evidence/package-verification.json build/release-assets
+      - name: Sign verified update metadata
+        if: github.event_name == 'workflow_dispatch' || github.event_name == 'release'
+        env:
+          BANAPIG_UPDATE_SIGNING_KEY: ${{ secrets.BANAPIG_UPDATE_SIGNING_KEY }}
+          RELEASE_PRERELEASE: ${{ github.event_name != 'release' || github.event.release.prerelease }}
+        run: |
+          $channel=if($env:RELEASE_PRERELEASE -eq 'true'){'preview'}else{'stable'}
+          ./scripts/sign-update.ps1 -AssetDirectory build/release-assets -Version '${{ steps.version.outputs.version }}' -Channel $channel
       - name: Upload verified version assets
         if: github.event_name == 'workflow_dispatch' || github.event_name == 'release'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -206,7 +214,7 @@ jobs:
               test "$(jq -r '.isPrerelease' release.json)" = true
             fi
             gh api "repos/$GH_REPO/releases/tags/$RELEASE_TAG" > release-assets.json
-            for asset in assets/*.zip assets/*-installer.exe assets/*.sha256 assets/*-source.json assets/package-verification.json; do
+            for asset in assets/*.zip assets/*-installer.exe assets/*.sha256 assets/*-source.json assets/*-update.json assets/*.sig assets/package-verification.json; do
               name=$(basename "$asset")
               expected="sha256:$(sha256sum "$asset" | cut -d' ' -f1)"
               actual=$(jq -r --arg name "$name" '.assets[] | select(.name == $name) | .digest' release-assets.json)
@@ -221,11 +229,11 @@ jobs:
             fi
           else
             test "$RELEASE_EVENT" != true
-            gh release create "$RELEASE_TAG" assets/*.zip assets/*-installer.exe assets/*.sha256 assets/*-source.json assets/package-verification.json --verify-tag --title "Banapig $RELEASE_TAG · 预发布" --notes-file assets/release-notes.md --prerelease --latest=false
+            gh release create "$RELEASE_TAG" assets/*.zip assets/*-installer.exe assets/*.sha256 assets/*-source.json assets/*-update.json assets/*.sig assets/package-verification.json --verify-tag --title "Banapig $RELEASE_TAG · 预发布" --notes-file assets/release-notes.md --prerelease --latest=false
           fi
 
           gh api "repos/$GH_REPO/releases/tags/$RELEASE_TAG" > published-assets.json
-          for asset in assets/*.zip assets/*-installer.exe assets/*.sha256 assets/*-source.json assets/package-verification.json; do
+          for asset in assets/*.zip assets/*-installer.exe assets/*.sha256 assets/*-source.json assets/*-update.json assets/*.sig assets/package-verification.json; do
             name=$(basename "$asset")
             expected="sha256:$(sha256sum "$asset" | cut -d' ' -f1)"
             actual=$(jq -r --arg name "$name" '.assets[] | select(.name == $name) | .digest' published-assets.json)

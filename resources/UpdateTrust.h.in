@@ -1,0 +1,2 @@
+#pragma once
+inline constexpr char BanapigUpdateTrust[]=R"trust(@BANAPIG_UPDATE_TRUST@)trust";

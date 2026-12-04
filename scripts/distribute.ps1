@@ -2,7 +2,7 @@ param(
  [ValidateSet('Portable','Installer','ReleaseCandidate')][string]$Tier='Portable',
  [string]$Preset='windows-mingw-open',
  [ValidatePattern('^Banapig-[A-Za-z0-9][A-Za-z0-9._-]*$')][string]$OutputName='',
- [string]$TestRegex='', [string[]]$TestTargets=@(), [string]$CoreRepository=''
+ [string]$TestRegex='', [string[]]$TestTargets=@(), [string]$CoreRepository='', [string]$ProtectedSigningKeyFile=''
 )
 $ErrorActionPreference='Stop'
 $repo=Split-Path $PSScriptRoot -Parent
@@ -70,6 +70,8 @@ try {
   if(!$?){throw 'Native installer migration verification failed'}
   & "$PSScriptRoot/package-source.ps1" -CoreRepository $CoreRepository -OutputName "Banapig-$version-source"
   if(!$?){throw 'Source archive failed'}
+  & "$PSScriptRoot/sign-update.ps1" -AssetDirectory dist -Version $version -ProtectedKeyFile $ProtectedSigningKeyFile
+  if(!$?){throw 'Release metadata signing failed'}
  }
  [ordered]@{schema=1;tier=$Tier;version=$version;test_selection=$selection;package="$OutputName.zip";sha256=(Get-FileHash "$stage.zip").Hash.ToLowerInvariant();remote_published=$false;release_qualified=$false}|
   ConvertTo-Json | Set-Content -LiteralPath "$stage.verification.json" -Encoding utf8
