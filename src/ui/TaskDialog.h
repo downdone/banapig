@@ -9,11 +9,16 @@
 #include "TaskWorkspace.h"
 #include "TaskEmbedding.h"
 #include <QDialog>
+#include <QLayout>
+#include <QScreen>
+#include "TaskWindowSpec.h"
 namespace banapig {
 // A reusable form can run standalone in tests or inside the main workspace.
 class TaskDialog : public QDialog {
 public:
     using QDialog::QDialog;
+    void setTaskWindowKind(TaskWindowKind kind) { windowKind_=kind; }
+    TaskWindowKind taskWindowKind() const { return windowKind_; }
     void reject() override {
         if(property("embeddedTask").toBool()&&dismissInlineTask(this))return;
         if (!property("embeddedTask").toBool() && property("guardReject").toBool() && !DialogDraftGuard::allowLeave(this)) return;
@@ -23,5 +28,19 @@ public:
         }
         QDialog::reject();
     }
+protected:
+    void showEvent(QShowEvent* event) override {
+        QDialog::showEvent(event);
+        if(!isWindow()||geometryInitialized_)return;
+        geometryInitialized_=true;
+        // 嵌入内容不改宿主；独立任务也不能继承散落在编辑器里的旧resize。
+        if(layout())layout()->activate();
+        const auto initial=taskWindowSize(windowKind_,screen()->availableGeometry().size(),fontMetrics().lineSpacing());
+        const auto size=taskWindowSize(windowKind_,screen()->availableGeometry().size(),fontMetrics().lineSpacing(),taskContentHeight(this,initial.preferred.width()));
+        setMinimumSize(size.minimum);resize(size.preferred);
+    }
+private:
+    TaskWindowKind windowKind_=TaskWindowKind::Form;
+    bool geometryInitialized_=false;
 };
 }

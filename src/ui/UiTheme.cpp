@@ -10,9 +10,29 @@
 #include <QFont>
 #include <QWidget>
 #include <QFontDatabase>
+#include <QTimer>
 
 namespace banapig::UiTheme {
 namespace { QPointer<AppearanceNotifier> changes; bool dark=false,high=false,installed=false; QString preferred="system"; int percent=100;
+class TextRoleBinding final : public QObject {
+public:
+    explicit TextRoleBinding(QWidget* widget):QObject(widget),widget_(widget){widget->installEventFilter(this);}
+protected:
+    bool eventFilter(QObject*,QEvent* event) override {
+        if(event->type()==QEvent::Polish||event->type()==QEvent::Show||event->type()==QEvent::StyleChange||
+           (event->type()==QEvent::FontChange&&widget_->font()!=textFont(static_cast<TextRole>(widget_->property("_banapigTextRole").toInt())))) {
+            if(!pending_){pending_=true;QTimer::singleShot(0,this,[this]{
+                pending_=false;
+                // Qt parent/style polish can restore a cached font after the role was assigned.
+                const auto desired=textFont(static_cast<TextRole>(widget_->property("_banapigTextRole").toInt()));
+                if(widget_->font()!=desired)widget_->setFont(desired);
+            });}
+        }
+        return false;
+    }
+private:
+    QWidget* widget_;bool pending_=false;
+};
 void updatePreferred() { const auto* hints=qApp->styleHints(); const bool high=hints->accessibility()->contrastPreference()==Qt::ContrastPreference::HighContrast; const auto scheme=high||preferred=="system"?hints->colorScheme():preferred=="dark"?Qt::ColorScheme::Dark:Qt::ColorScheme::Light; applyAppearance(scheme,high); }
 }
 AppearanceNotifier* notifier() { if (!changes) changes=new AppearanceNotifier(qApp); return changes; }
@@ -40,26 +60,28 @@ QFont textFont(TextRole role) {
     case TextRole::PageTitle: points=TitlePoints; break;
     case TextRole::Metric: points=ValuePoints; break;
     case TextRole::Code: result=QFontDatabase::systemFont(QFontDatabase::FixedFont); break;
-    case TextRole::Body: break;
+    case TextRole::WindowTitle: case TextRole::Emphasis: case TextRole::Body: break;
     }
     result.setPointSizeF(points*percent/100.0);
-    result.setWeight(role==TextRole::Section||role==TextRole::DialogTitle||role==TextRole::PageTitle||role==TextRole::Metric?EmphasisWeight:QFont::Normal);
+    result.setWeight(role==TextRole::Section||role==TextRole::DialogTitle||role==TextRole::PageTitle||role==TextRole::Metric||role==TextRole::WindowTitle||role==TextRole::Emphasis?EmphasisWeight:QFont::Normal);
     return result;
 }
 QFont rowCaptionFont(QFont) { return textFont(TextRole::Caption); }
 void applyTextRole(QWidget* widget,TextRole role) {
     if (!widget) return;
-    static const char* names[]{"body","caption","section","dialogTitle","pageTitle","metric","code"};
+    static const char* names[]{"body","caption","section","dialogTitle","pageTitle","metric","code","windowTitle","emphasis"};
     widget->setProperty("textRole",QString::fromLatin1(names[int(role)]));
     widget->setProperty("_banapigTextRole",int(role));
-    widget->setFont(textFont(role));
     if (!widget->property("_banapigTextRoleBound").toBool()) {
         widget->setProperty("_banapigTextRoleBound",true);
+      new TextRoleBinding(widget);
         QObject::connect(notifier(),&AppearanceNotifier::changed,widget,[widget] {
             widget->setFont(textFont(static_cast<TextRole>(widget->property("_banapigTextRole").toInt())));
         });
     }
     widget->style()->unpolish(widget); widget->style()->polish(widget);
+    // QSS unpolish may restore its cached pre-role font; the semantic role wins last.
+    widget->setFont(textFont(role));
 }
 void applySurface(QWidget* widget,SurfaceRole role) {
     if (!widget) return;

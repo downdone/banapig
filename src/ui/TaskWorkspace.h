@@ -27,7 +27,7 @@ public:
     bool handleTaskDismiss()override{return false;}
     struct Task { QString key, title; std::function<void()> open; };
     explicit TaskWorkspace(QWidget* parent=nullptr);
-    void setDedicatedWindow(QWidget* window);
+    void setDedicatedWindow(QWidget* window,bool compact=false);
     ~TaskWorkspace() override;
     bool configure(const QString& context, const QString& title, const QList<Task>& tasks,
                    std::function<void()> back);
@@ -43,7 +43,7 @@ public:
     void note(const QString& text);
     std::function<void()> requested;
 signals:
-    void rootEditorMounted(const QSize& preferred);
+    void rootContentMounted(QWidget* editor);
 private:
     struct Entry { Task task; QPointer<QWidget> editor, surface, owner; };
     void activate(int index);

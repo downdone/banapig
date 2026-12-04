@@ -57,10 +57,10 @@ TunnelProfilesPage::TunnelProfilesPage(AppController* controller, QWidget* paren
     auto* tools = new QHBoxLayout;
     tools->setSpacing(UiTheme::InlineGap2);
     auto* heading = new QLabel(QStringLiteral("已保存"),this);
-    heading->setObjectName("tunnelProfileCollectionHeading");
+    heading->setObjectName("tunnelProfileCollectionHeading");UiTheme::applyTextRole(heading,UiTheme::TextRole::Section);
     tools->addWidget(heading);
     auto* count = new QLabel(this);
-    count->setObjectName("tunnelProfileCollectionCount");
+    count->setObjectName("tunnelProfileCollectionCount");UiTheme::applyTextRole(count,UiTheme::TextRole::Caption);
     count->setProperty("secondary",true);
     count->setAccessibleName(QStringLiteral("隧道配置数量"));
     tools->addWidget(count);

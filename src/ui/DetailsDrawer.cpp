@@ -81,7 +81,7 @@ void DetailsDrawer::setHeader(const QString& title, const QString& subtitle) {
 
 void DetailsDrawer::addSection(const QString& title) {
     auto* label = new QLabel(title);
-    label->setObjectName("sectionTitle");
+    label->setObjectName("sectionTitle");UiTheme::applyTextRole(label,UiTheme::TextRole::Section);
     label->setContentsMargins(0, UiTheme::InlineGap2, 0, UiTheme::SpacingHairline);
     body_->insertWidget(qMax(0, body_->count() - 1), label);
 }

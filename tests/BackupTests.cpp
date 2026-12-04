@@ -1,3 +1,5 @@
+#include <QMessageBox>
+#include <QTimer>
 #include "domain/BackupPlanValue.h"
 #include "app/AppController.h"
 #include "domain/Validation.h"
@@ -5,6 +7,11 @@
 #include "platform/PortableCrypto.h"
 #include "common/AtomicFile.h"
 #include "ui/BackupDialog.h"
+#include "ui/ProfileTaskWindow.h"
+#include "ui/TaskWorkspace.h"
+#include "ui/TaskColumns.h"
+#include <QScrollArea>
+#include <QScreen>
 #include <QtTest>
 #include <QTemporaryDir>
 #include <QJsonDocument>
@@ -189,26 +196,49 @@ private slots:
         QVERIFY(!c.diagnostics()->lines().join('\n').contains(password)); dialog->close(); QTRY_VERIFY(dialog.isNull()); QCOMPARE(platform->writes,0);
     }
     void initTestCase() { WidgetStyle::install(); UiTheme::install(); }
+    void restoreSelectionFitsActualTaskWindow() {
+        const auto reset=qScopeGuard([]{UiTheme::setPreferences("system",100);});
+        QTemporaryDir sourceData,target;auto platform=std::make_shared<BackupPlatform>();ProfileStore source(sourceData.path(),platform);
+        QVERIFY(source.load().result.ok);const auto first=seed(source),second=seed(source);Settings settings;settings.startCore=false;
+        const auto small=sourceData.filePath("small.banapigbackup"),large=sourceData.filePath("large.banapigbackup");
+        QVERIFY(BackupArchive::create(source,settings,{first,second},small,password).ok);
+        QList<Profile> many{first,second};for(int i=0;i<12;++i)many.append(seed(source));
+        QVERIFY(BackupArchive::create(source,settings,many,large,password).ok);
+        AppController controller(target.path(),true,nullptr,platform);QSignalSpy initialized(&controller,&AppController::initialized);controller.initialize();QTRY_COMPARE(initialized.size(),1);
+        const auto output=qEnvironmentVariable("BANAPIG_UI_SCREENSHOTS");if(!output.isEmpty())QVERIFY(QDir().mkpath(output));
+        for(const auto& theme:QStringList{"light","dark"})for(int scale:{100,120})for(int width:{800,560}){
+            UiTheme::setPreferences(theme,scale);auto* editor=new BackupDialog(&controller,true);
+            auto host=std::make_unique<ProfileTaskWindow>(nullptr,editor->taskWindowKind());host->setAttribute(Qt::WA_DeleteOnClose,false);
+            host->workspace()->configure("restore","恢复备份",{},[]{});host->workspace()->mount(editor,"restore","恢复备份");host->show();QTest::qWait(30);
+            if(width==560)host->resize(width,taskWindowSize(TaskWindowKind::Selection,host->screen()->availableGeometry().size(),host->fontMetrics().lineSpacing()).preferred.height());
+            auto* list=editor->findChild<QListWidget*>("backupSelection");auto* outer=editor->findChild<QScrollArea*>("backupScroll");auto* preview=editor->findChild<QPushButton*>("previewBackup");
+            editor->findChild<QLineEdit*>("backupPath")->setText(small);editor->findChild<QLineEdit*>("backupPassword")->setText(password);preview->click();QTRY_COMPARE_WITH_TIMEOUT(list->count(),2,15000);QTest::qWait(80);
+            QTRY_VERIFY(!outer->verticalScrollBar()->isVisible());QTRY_COMPARE(outer->verticalScrollBar()->maximum(),0);
+            for(int i=0;i<2;++i)QTRY_VERIFY(list->viewport()->rect().contains(list->visualItemRect(list->item(i))));
+            for(auto* ancestor=list->parentWidget();ancestor;ancestor=ancestor->parentWidget()){QTRY_VERIFY(ancestor->rect().contains(QRect(list->mapTo(ancestor,QPoint()),list->size())));if(ancestor==host.get())break;}
+            QCOMPARE(editor->findChild<TaskColumns*>()->sideBySide(),width==800);
+            if(!output.isEmpty())QVERIFY(host->grab().save(output+QString("/restore-%1-%2-%3-small.png").arg(theme).arg(scale).arg(width)));
+            editor->findChild<QLineEdit*>("backupPath")->setText(large);preview->click();QTRY_COMPARE_WITH_TIMEOUT(list->count(),many.size(),15000);QTest::qWait(80);
+            QTRY_VERIFY(!outer->verticalScrollBar()->isVisible());QTRY_COMPARE(outer->verticalScrollBar()->maximum(),0);QTRY_VERIFY(list->verticalScrollBar()->maximum()>0);
+            if(!output.isEmpty())QVERIFY(host->grab().save(output+QString("/restore-%1-%2-%3-many.png").arg(theme).arg(scale).arg(width)));
+        }
+        QCOMPARE(platform->writes,0);
+    }
     void selectedRestoreNamesValidationAndDialog() {
         QTemporaryDir data,target; auto platform=std::make_shared<BackupPlatform>(); ProfileStore source(data.path(),platform),destination(target.path(),platform); QVERIFY(source.load().result.ok); QVERIFY(destination.load().result.ok); const auto first=seed(source),second=seed(source); auto existing=seed(destination); existing.name="BACKUP SAMPLE"; Settings settings; settings.startCore=false; QVERIFY(destination.save(settings,{existing}).ok); const auto path=data.path()+"/selected.banapigbackup"; QVERIFY(BackupArchive::create(source,settings,{first,second},path,password).ok); const auto preview=BackupArchive::inspect(path,password); QVERIFY(preview.ok); const auto hash=preview.data.value("sha256").toString(); QByteArray before; QVERIFY(readFile(target.path()+"/state.dat",before).ok);
         for (const auto& invalid:QList<QJsonValue>{QJsonValue(),true,QJsonArray{0,0},QJsonArray{-1},QJsonArray{2},QJsonArray{0.5},QJsonArray{"0"},QJsonArray{}}) { const auto result=BackupArchive::prepareRestore(destination,platform,settings,{existing},path,password,hash,false,invalid); QVERIFY(!result.snapshot.result.ok); QVERIFY(result.createdProfiles.isEmpty()); QCOMPARE(QDir(target.path()+"/profiles").entryList(QDir::Dirs|QDir::NoDotAndDotDot).size(),1); } QByteArray after; QVERIFY(readFile(target.path()+"/state.dat",after).ok); QCOMPARE(after,before);
         const auto preferences=BackupArchive::prepareRestore(destination,platform,settings,{existing},path,password,hash,true,QJsonArray{}); QVERIFY(preferences.snapshot.result.ok); QCOMPARE(preferences.snapshot.profiles.size(),1); QVERIFY(preferences.createdProfiles.isEmpty());
         const auto names=restoreProfileNames({first.name,second.name},{existing}); QCOMPARE(names,QStringList({"Backup sample（恢复 2）","Backup sample（恢复 3）"})); const auto longNames=restoreProfileNames({QString(120,'x'),QString(120,'x')},{}); QCOMPARE(longNames[1].size(),120); QVERIFY(longNames[0]!=longNames[1]);
         AppController controller(target.path(),true,nullptr,platform); QSignalSpy initialized(&controller,&AppController::initialized),finished(&controller,&AppController::operationFinished); controller.initialize(); QTRY_COMPARE(initialized.size(),1); QPointer<BackupDialog> dialog=new BackupDialog(&controller,true); dialog->resize(560,500); dialog->show(); dialog->findChild<QLineEdit*>("backupPath")->setText(path); dialog->findChild<QLineEdit*>("backupPassword")->setText(password); dialog->findChild<QPushButton*>("previewBackup")->click(); auto* submit=dialog->findChild<QPushButton*>("submitBackup"); QTRY_VERIFY_WITH_TIMEOUT(submit->isEnabled(),15000); auto* list=dialog->findChild<QListWidget*>("backupSelection"); QCOMPARE(list->count(),2); QVERIFY(list->item(0)->text().contains(names[0])); QVERIFY(list->item(1)->text().contains(names[1])); dialog->findChild<QCheckBox*>("backupRestoreSettings")->setChecked(false); list->item(0)->setCheckState(Qt::Unchecked); list->item(1)->setCheckState(Qt::Unchecked); QVERIFY(!submit->isEnabled()); list->item(1)->setCheckState(Qt::Checked); QVERIFY(submit->isEnabled()); QVERIFY(list->item(1)->text().contains(names[0]));
-        // Presentation reacts to observed preconditions; stopping never submits a restore.
-        auto& state=const_cast<AppState&>(controller.state()); state.proxy=ProxyState::Owned;
-        emit controller.stateChanged(); QVERIFY(!submit->isEnabled());
-        auto* stop=dialog->findChild<QPushButton*>("backupStopCore"); QVERIFY(stop->isVisible()); QVERIFY(stop->isEnabled());
-        const auto blockedOutput=qEnvironmentVariable("BANAPIG_UI_SCREENSHOTS");
-        if (!blockedOutput.isEmpty()) { QVERIFY(QDir().mkpath(blockedOutput)); QVERIFY(dialog->grab().save(blockedOutput+"/restore-stop-required.png")); }
-
-        stop->click(); QTRY_COMPARE_WITH_TIMEOUT(finished.size(),1,10000); QVERIFY(finished.last()[0].toBool());
-        QVERIFY(dialog); QCOMPARE(controller.profiles().size(),1); QCOMPARE(list->item(1)->checkState(),Qt::Checked);
-        QTRY_VERIFY(submit->isEnabled()); QVERIFY(stop->isHidden()); finished.clear();
-        // Explicit stop is its own committed operation; compare restore failure to this checkpoint.
+        QVERIFY(dialog->findChild<QLabel*>("backupHint")->isHidden());
+        // A single recovery decision belongs to Restore, never a separate process command.
+        auto& state=const_cast<AppState&>(controller.state());state.proxy=ProxyState::Owned;emit controller.stateChanged();QVERIFY(submit->isEnabled());
+        QVERIFY(!dialog->findChild<QPushButton*>("backupStopCore"));
+        const auto decide=[](QMessageBox::StandardButton answer){QTimer::singleShot(0,qApp,[answer]{for(auto* top:QApplication::topLevelWidgets())if(auto* box=qobject_cast<QMessageBox*>(top))if(auto* button=box->button(answer))button->click();});};
+        decide(QMessageBox::No);submit->click();QCOMPARE(finished.size(),0);QCOMPARE(controller.state().proxy,ProxyState::Owned);QCOMPARE(list->item(1)->checkState(),Qt::Checked);
         QVERIFY(readFile(target.path()+"/state.dat",before).ok);
         const auto output=qEnvironmentVariable("BANAPIG_UI_SCREENSHOTS"); if (!output.isEmpty()) { QVERIFY(QDir().mkpath(output)); QVERIFY(dialog->grab().save(output+"/selected-restore.png")); }
-        platform->failSealAt=platform->seals+2; submit->click(); QTRY_COMPARE_WITH_TIMEOUT(finished.size(),1,15000); QVERIFY(!finished.last()[0].toBool()); QVERIFY(dialog); QCOMPARE(list->item(1)->checkState(),Qt::Checked); QCOMPARE(controller.profiles().size(),1); QCOMPARE(QDir(target.path()+"/profiles").entryList(QDir::Dirs|QDir::NoDotAndDotDot).size(),1); QVERIFY(readFile(target.path()+"/state.dat",after).ok); QCOMPARE(after,before); platform->failSealAt=-1; submit->click(); QTRY_VERIFY_WITH_TIMEOUT(dialog.isNull(),15000); QCOMPARE(controller.profiles().size(),2); QCOMPARE(controller.profiles()[0].id,existing.id); QCOMPARE(controller.profiles()[1].name,names[0]); QVERIFY(controller.profiles()[1].id!=first.id&&controller.profiles()[1].id!=second.id); QCOMPARE(QDir(target.path()+"/profiles").entryList(QDir::Dirs|QDir::NoDotAndDotDot).size(),2); QCOMPARE(platform->writes,0);
+        platform->failSealAt=platform->seals+2; decide(QMessageBox::Yes);submit->click(); QTRY_COMPARE_WITH_TIMEOUT(finished.size(),1,15000); QVERIFY(!finished.last()[0].toBool()); QVERIFY(dialog); QCOMPARE(list->item(1)->checkState(),Qt::Checked); QCOMPARE(controller.profiles().size(),1); QCOMPARE(QDir(target.path()+"/profiles").entryList(QDir::Dirs|QDir::NoDotAndDotDot).size(),1); QVERIFY(readFile(target.path()+"/state.dat",after).ok); QCOMPARE(after,before); platform->failSealAt=-1;decide(QMessageBox::Yes);submit->click(); QTRY_VERIFY_WITH_TIMEOUT(dialog.isNull(),15000); QCOMPARE(controller.profiles().size(),2); QCOMPARE(controller.profiles()[0].id,existing.id); QCOMPARE(controller.profiles()[1].name,names[0]); QVERIFY(controller.profiles()[1].id!=first.id&&controller.profiles()[1].id!=second.id); QCOMPARE(QDir(target.path()+"/profiles").entryList(QDir::Dirs|QDir::NoDotAndDotDot).size(),2); QCOMPARE(platform->writes,0);
     }
     void authenticatedPortableEncryption() {
 #ifndef Q_OS_WIN

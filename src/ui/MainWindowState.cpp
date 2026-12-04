@@ -103,7 +103,7 @@ void MainWindow::showStatusAlarm(bool runtimeOnly) {
         previous->close();
     }
 
-    auto* host=new ProfileTaskWindow(this);host->setObjectName("statusAlarmWindow");host->setWindowTitle(issue.title);
+    auto* host=new ProfileTaskWindow(this,TaskWindowKind::Message);host->setObjectName("statusAlarmWindow");host->setWindowTitle(issue.title);
     host->setProperty("issueTechnical",reason);
     host->workspace()->configure("alarm-details",issue.title,{},[host]{host->close();});
     auto* task=new AlarmDialog(issue,readOnly,host->workspace());

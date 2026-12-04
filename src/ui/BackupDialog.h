@@ -1,6 +1,6 @@
 #pragma once
 #include "domain/Types.h"
-namespace banapig { class AppController; }
+namespace banapig { class AppController; class TaskColumns; }
 #include "TaskDialog.h"
 #include "OperationClaim.h"
 
@@ -11,11 +11,13 @@ class BackupDialog final : public TaskDialog {
 public:
     BackupDialog(AppController* controller, bool restore, QWidget* parent = nullptr);
     void setBackupPath(const QString& path);
+protected:
+    bool eventFilter(QObject*,QEvent*) override;
 private:
     void updateActions();
     AppController* controller_;
     bool restore_, previewing_ = false, submitted_ = false;
-    bool stopping_ = false;
+    bool selectionSizingPending_=false;
     OperationClaim claim_;
     QString digest_;
     QLineEdit *path_, *password_, *confirm_;
@@ -24,9 +26,10 @@ private:
     QLabel* contents_;
     QLabel* emptyState_;
     QListWidget* selection_;
+    QWidget* selectionPanel_;
+    TaskColumns* columns_;
     QStringList previewNames_;
     QPushButton *selectAll_, *selectNone_;
     QPushButton *preview_, *submit_;
-    QPushButton* stopCore_;
 };
 }

@@ -125,6 +125,68 @@ def scan_numeric_radius(root: Path) -> list[tuple[Path, int, str, str]]:
     return findings
 
 
+def scan_task_geometry(root: Path) -> list[tuple[Path, int, str, str]]:
+    # 任务内容不能重新获得窗口尺寸所有权；宿主及纯规格计算不在此约束内。
+    findings = []
+    for path in (root / "src" / "ui").glob("*.cpp"):
+        text = path.read_text(encoding="utf-8")
+        header = path.with_suffix(".h")
+        derives = header.exists() and re.search(r":\s*public\s+TaskDialog\b", header.read_text(encoding="utf-8"))
+        variables = re.findall(r"auto\s*\*\s*(\w+)\s*=\s*new TaskDialog\b", text)
+        patterns = [r"(?<![\w>.])\bresize\s*\("] if derives else []
+        patterns += [r"\b" + re.escape(name) + r"\s*->\s*resize\s*\(" for name in variables]
+        for number, line in enumerate(text.splitlines(), 1):
+            if any(re.search(pattern, line) for pattern in patterns):
+                findings.append((path, number, "task-window-geometry", line.strip()))
+    return findings
+
+
+def scan_shared_ui_roles(root: Path):
+    findings=[]
+    owners={"QDialogButtonBox":"TaskFooter.cpp","QTableWidget":"WindowUiFactories.h","QTableView":"WindowUiFactories.h","QFormLayout":"FormLayout.cpp"}
+    for path in (root/"src"/"ui").glob("*"):
+        if path.suffix not in (".cpp",".h"):continue
+        source=re.sub(r'"(?:\\.|[^"\\])*"|//[^\n]*|/\*.*?\*/',lambda m:"".join("\n" if c=="\n" else " " for c in m[0]),path.read_text(encoding="utf-8"),flags=re.S)
+        for kind,owner in owners.items():
+            if path.name==owner:continue
+            for match in re.finditer(r"\bnew\s+"+kind+r"\b",source):
+                findings.append((path,source.count("\n",0,match.start())+1,"shared-ui-role",kind+" must use its shared adapter"))
+    return findings
+
+def self_test_shared_roles():
+    with tempfile.TemporaryDirectory() as directory:
+        root=Path(directory);ui=root/"src"/"ui";ui.mkdir(parents=True)
+        bad=ui/"Example.cpp";bad.write_text("new QFormLayout; new QDialogButtonBox; new QTableWidget(0,2);",encoding="utf-8")
+        assert len(scan_shared_ui_roles(root))==3
+        bad.write_text('const char* url="https://example.test"; new QTableWidget(0,2); // new QFormLayout',encoding="utf-8")
+        assert len(scan_shared_ui_roles(root))==1
+        bad.write_text("new FormLayout; new TaskFooter; WindowParts::table(0,2); new QTableWidgetItem;",encoding="utf-8")
+        assert not scan_shared_ui_roles(root)
+        (ui/"WindowUiFactories.h").write_text("new QTableWidget(0,2);",encoding="utf-8")
+        assert not scan_shared_ui_roles(root)
+    print("Shared UI roles self-test: OK")
+    return 0
+
+
+def self_test_task_geometry() -> int:
+    with tempfile.TemporaryDirectory() as directory:
+        root = Path(directory)
+        ui = root / "src" / "ui"
+        ui.mkdir(parents=True)
+        (ui / "Form.h").write_text("class Form : public TaskDialog {};", encoding="utf-8")
+        body = ui / "Form.cpp"
+        for fragment in ("resize(900,700);", "auto* child=new TaskDialog(this);child->resize(900,700);"):
+            body.write_text(fragment, encoding="utf-8")
+            if not scan_task_geometry(root):
+                print("self-test: task geometry bypass missed", file=sys.stderr)
+                return 1
+        body.write_text("setTaskWindowKind(TaskWindowKind::Form);", encoding="utf-8")
+        if scan_task_geometry(root):
+            return 1
+    print("Task window geometry self-test: OK")
+    return 0
+
+
 def scan(paths: list[Path]) -> list[tuple[Path, int, str, str]]:
     hits = []
     for path in paths:
@@ -198,11 +260,13 @@ def main() -> int:
         # 两条自检都要跑：圆角与图标尺寸的规则此前从未被自检覆盖过。
         if self_test() != 0:
             return 1
-        return self_test_numeric_radius()
+        return self_test_numeric_radius() or self_test_task_geometry() or self_test_shared_roles()
 
     paths = [Path(name) for name in args.files] if args.files else default_paths()
     hits = scan(paths)
     hits.extend(scan_numeric_radius(ROOT))
+    hits.extend(scan_task_geometry(ROOT))
+    hits.extend(scan_shared_ui_roles(ROOT))
     for path, number, label, text in hits:
         try:
             shown = path.relative_to(ROOT).as_posix()

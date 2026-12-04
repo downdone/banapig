@@ -7,6 +7,12 @@
 #include "ui/UiTheme.h"
 #include "ui/UiIcons.h"
 #include "diagnostics/StartupProbe.h"
+#include "qualification/QualificationRun.h"
+#include "ui/ActivityTableModel.h"
+#include <QSortFilterProxyModel>
+#include <QCryptographicHash>
+#include <QFileInfo>
+#include <cmath>
 #include "ui/ViewIds.h"
 #include <QApplication>
 #include <QElapsedTimer>
@@ -30,6 +36,7 @@ class PerfGuiTests final : public QObject {
     Q_OBJECT
 private slots:
     void measureGuiFootprint();
+    void measureConnectionHotPaths();
 };
 
 namespace {
@@ -110,7 +117,7 @@ void PerfGuiTests::measureGuiFootprint() {
         file.write(syntheticConfig(nodes));
     }
 
-    AppController controller(data.path(), true);
+    AppController controller(data.path(), true,nullptr,createMeasurementPlatform());
     QSignalSpy initialized(&controller, &AppController::initialized);
     QSignalSpy finished(&controller, &AppController::operationFinished);
     QElapsedTimer startup;
@@ -164,6 +171,7 @@ void PerfGuiTests::measureGuiFootprint() {
     mergeStage(stage("after_show"));
     QTest::qWait(500);
     mergeStage(stage("after_settle"));
+    if(qEnvironmentVariableIntValue("BANAPIG_PERF_GUI_HIDDEN"))window.hide();
 
     const bool loadMode = qEnvironmentVariableIntValue("BANAPIG_PERF_GUI_LOAD") != 0;
     const QVector<int> loadViews{ViewIds::Home, ViewIds::Profiles, ViewIds::Rules, ViewIds::Overview,
@@ -230,6 +238,8 @@ void PerfGuiTests::measureGuiFootprint() {
                        {"seconds", seconds},
                        {"navigation_us", navigation},
                        {"load_mode", loadMode},
+                       {"hidden",!window.isVisible()},
+                       {"platform",QGuiApplication::platformName()},
                        {"qobject_count", window.findChildren<QObject*>().size()},
                        {"widget_count", window.findChildren<QWidget*>().size()},
                        {"stages_mib", stages},
@@ -242,6 +252,41 @@ void PerfGuiTests::measureGuiFootprint() {
         file.write(QJsonDocument(report).toJson(QJsonDocument::Compact));
     }
     QVERIFY2(samples.size() >= seconds - 2, "采样点数量不足");
+}
+
+void PerfGuiTests::measureConnectionHotPaths(){
+    const int count=qEnvironmentVariableIntValue("BANAPIG_PERF_CONNECTIONS");
+    if(count<=0)QSKIP("显式设置BANAPIG_PERF_CONNECTIONS才测模型热点");
+    QVERIFY(count<=10000);QJsonArray rows;
+    for(int i=0;i<count;++i)rows.append(QJsonObject{{"id",QString::number(i)},{"upload",i*100.0},{"download",double((i*7919)%100003)},
+        {"_upload_rate",double(i)},{"_download_rate",double(i%10)},{"start","2026-01-01T00:00:00.123Z"},
+        {"rule","DOMAIN-SUFFIX"},{"rulePayload","example.invalid"},{"chains",QJsonArray{"Fixture","DIRECT"}},
+        {"metadata",QJsonObject{{"host",QString("target-%1.example.invalid").arg(i)},{"destinationIP","192.0.2.1"},{"destinationPort","443"},
+                               {"sourceIP","127.0.0.1"},{"sourcePort","20000"},{"network","tcp"},{"processPath","C:/fixture/client.exe"}}}});
+    ActivityTableModel model(true);model.setRows(rows);QSortFilterProxyModel proxy;proxy.setSourceModel(&model);proxy.setSortRole(Qt::UserRole+1);
+    QJsonArray semantics;
+    for(int row=0;row<qMin(count,10);++row)for(int col=0;col<model.columnCount();++col)
+        for(int role:{int(Qt::DisplayRole),int(Qt::ToolTipRole),Qt::UserRole+1,Qt::UserRole+2,int(Qt::BackgroundRole)})
+            semantics.append(QJsonValue::fromVariant(model.data(model.index(row,col),role)));
+    const auto semanticHash=QString::fromLatin1(QCryptographicHash::hash(QJsonDocument(semantics).toJson(QJsonDocument::Compact),QCryptographicHash::Sha256).toHex());
+    quint64 checksum=0;QJsonObject timings;
+    const auto measure=[&](const QString& name,const std::function<void()>& work){
+        for(int warm=0;warm<2;++warm)work();QVector<double> sorted;QJsonArray samples;
+        for(int repeat=0;repeat<20;++repeat){QElapsedTimer timer;timer.start();work();const double ms=timer.nsecsElapsed()/1e6;sorted.append(ms);samples.append(ms);}
+        std::sort(sorted.begin(),sorted.end());timings[name]=QJsonObject{{"samples_ms",samples},{"p50_ms",sorted[9]},{"p95_ms",sorted[18]}};
+    };
+    measure("display_cells",[&]{for(int row=0;row<count;++row)for(int col:{0,2,4,5,7})checksum+=model.data(model.index(row,col)).toString().size();});
+    measure("ignored_roles",[&]{for(int row=0;row<count;++row)checksum+=model.data(model.index(row,0),Qt::BackgroundRole).isValid();});
+    measure("numeric_sort",[&]{proxy.sort(-1);proxy.sort(ConnectionColumns::Download,Qt::DescendingOrder);checksum+=proxy.index(0,0).data(Qt::UserRole).toString().size();});
+    qint64 notified=0;connect(&model,&QAbstractItemModel::dataChanged,&model,[&](const QModelIndex& first,const QModelIndex& last){notified+=last.row()-first.row()+1;});
+    int mutation=0;measure("single_row_sorted_update",[&]{auto next=rows;auto row=next[count/2].toObject();row["download"]=double(++mutation);next[count/2]=row;model.setRows(next);});
+    const auto counters=processCounters(QCoreApplication::applicationPid());
+    QFile executable(QCoreApplication::applicationFilePath());QVERIFY(executable.open(QIODevice::ReadOnly));
+    QJsonObject report{{"connections",count},{"warmups",2},{"samples_per_metric",20},{"timings",timings},{"semantic_sha256",semanticHash},
+        {"notified_rows",double(notified)},{"checksum",double(checksum)},{"platform",QGuiApplication::platformName()},
+        {"qt_version",qVersion()},{"executable_sha256",QString::fromLatin1(QCryptographicHash::hash(executable.readAll(),QCryptographicHash::Sha256).toHex())},
+        {"private_bytes",counters.data.value("private_bytes")},{"working_set",counters.data.value("working_set")}};
+    QFile out(qEnvironmentVariable("BANAPIG_PERF_GUI_OUT"));QVERIFY(out.open(QIODevice::WriteOnly));out.write(QJsonDocument(report).toJson());
 }
 
 QTEST_MAIN(PerfGuiTests)

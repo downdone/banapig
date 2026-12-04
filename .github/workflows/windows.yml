@@ -47,9 +47,29 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  release_preflight:
+    if: github.event_name == 'release'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      build_required: ${{ steps.assets.outputs.build_required }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ format('refs/tags/{0}', github.event.release.tag_name) }}
+          persist-credentials: false
+      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+        with:
+          python-version: '3.12'
+      - name: Decide whether frozen release inputs require a build
+        id: assets
+        env:
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+        run: python scripts/ci_release_check.py --release-event "$GITHUB_EVENT_PATH" >> "$GITHUB_OUTPUT"
   build:
-    # A locally verified immutable release already carries its assets; publishing it is not another build.
-    if: github.event_name != 'release' || github.event.release.assets[0] == null
+    needs: release_preflight
+    # A partial attachment set must fail preflight, never silently skip verification or rebuild old bytes.
+    if: always() && !cancelled() && (github.event_name != 'release' || (needs.release_preflight.result == 'success' && needs.release_preflight.outputs.build_required == 'true'))
     runs-on: windows-2022
     timeout-minutes: 60
     outputs:

@@ -31,6 +31,36 @@ def release_inputs(root, requested=""):
     return version
 
 
+def release_event_requires_build(event, version):
+    release = event.get('release')
+    if not isinstance(release, dict) or release.get('tag_name') != 'v' + version:
+        raise ValueError('Release event tag does not match the checked-out version')
+    assets = release.get('assets')
+    if not isinstance(assets, list):
+        raise ValueError('Release assets metadata is missing')
+    if not assets:
+        return True
+    base = 'Banapig-' + version
+    payloads = {base + suffix for suffix in (
+        '-windows-x64-portable.zip', '-windows-x64-managed.zip', '-windows-x64-update.zip',
+        '-windows-x64-installer.exe', '-source.zip', '-source-mihomo.zip')}
+    required = payloads | {name + '.sha256' for name in payloads} | {base + '-source.json', 'package-verification.json'}
+    indexed = {}
+    for asset in assets:
+        if not isinstance(asset, dict) or not isinstance(asset.get('name'), str) or asset['name'] in indexed:
+            raise ValueError('Release asset metadata is invalid or duplicated')
+        indexed[asset['name']] = asset
+    if not required.issubset(indexed):
+        raise ValueError('Release attachments are incomplete; refusing to skip or rebuild immutable assets')
+    for name in required:
+        asset = indexed[name]
+        size = asset.get('size')
+        if type(size) is not int or size <= 0 or not re.fullmatch(r'sha256:[a-f0-9]{64}', str(asset.get('digest', ''))):
+            raise ValueError('Release attachment lacks a valid size or GitHub digest: ' + name)
+    # Structural completeness allows the already-verified local path; it is not release qualification.
+    return False
+
+
 def source_revision(root, ref, output_name):
     def git(*args):
         return subprocess.run(["git", "-C", str(root), *args], check=True, capture_output=True, text=True).stdout.strip()
@@ -78,10 +108,16 @@ if __name__ == "__main__":
     parser.add_argument("--package", type=Path)
     parser.add_argument("--source-ref")
     parser.add_argument("--source-output")
+    parser.add_argument("--release-event", type=Path)
     parser.add_argument("--build", type=Path, default=Path("build/windows-ci"))
     parser.add_argument("--output", type=Path)
     args = parser.parse_args()
     version = release_inputs(Path("."), os.environ.get("RELEASE_TAG", ""))
+    if args.release_event:
+        event = json.loads(args.release_event.read_text(encoding='utf-8'))
+        required = release_event_requires_build(event, version)
+        print('build_required=' + str(required).lower())
+        raise SystemExit(0)
     if args.source_ref is not None:
         print(source_revision(Path("."), args.source_ref, args.source_output))
         raise SystemExit(0)

@@ -29,13 +29,18 @@
 #include <QPushButton>
 #include <QToolButton>
 #include <QPlainTextEdit>
+#include "ui/ProfileTaskWindow.h"
+#include "ui/TaskWorkspace.h"
+#include "ui/SettingsDisclosure.h"
+#include "ui/UiTheme.h"
+#include <QScrollArea>
 #include <QSpinBox>
 #include <QLocalServer>
 #include <yaml-cpp/yaml.h>
 using namespace banapig;
 class TunPlatform final:public PlatformServices {
 public:
-    bool installed=true; int writes=0,installs=0,autoWrites=0; bool failState=false,verifyPeer=true,advanced=true;
+    bool serviceFails=false; bool installed=true; int writes=0,installs=0,autoWrites=0; bool failState=false,verifyPeer=true,advanced=true;
     // 真实快照语义的可注入替身：写入按请求生效，便于驱动代理总开关的接管/释放路径。
     QJsonObject current{{"flags",1},{"server",""},{"bypass",""},{"pac",""}};
     int failNextWrites=0;
@@ -49,7 +54,7 @@ public:
     Result secureDirectory(const QString& path) override { return QDir().mkpath(path)?Result{}:Result::fail("mkdir"); }
     Result attachChild(qint64) override { return {}; }
     Result ownsTcpPort(qint64 pid,int) override { return {true,{},{{"owned",pid>0}}}; }
-    Result tunServiceInfo(bool=false) override { return {true,{},{{"installed",installed},{"running",installed},{"advanced_options",advanced},{"core_matches",true}}}; }
+    Result tunServiceInfo(bool=false) override { if(serviceFails)return Result::fail("无法读取网络权限服务状态，请检查服务后重新检查；现有配置保留。");return {true,{},{{"installed",installed},{"running",installed},{"advanced_options",advanced},{"core_matches",true}}}; }
     Result manageTunService(bool,const QString&) override { ++installs; return Result::fail("prohibited"); }
     Result verifyTunServer(qintptr) override { return verifyPeer?Result{}:Result::fail("injected service identity mismatch"); }
 };
@@ -75,6 +80,25 @@ class TunTests final:public QObject {
     const QByteArray source="proxies: []\nproxy-groups: [{name: Test, type: select, proxies: [DIRECT, REJECT]}]\nrules: [\"MATCH,Test\"]\n";
     int freePort() { return isolatedListenerPort(); }
 private slots:
+    void taskPresentationShowsAllFieldsWithoutScrolling() {
+        const auto reset=qScopeGuard([]{UiTheme::setPreferences("system",100);});
+        QTemporaryDir root;auto platform=std::make_shared<TunPlatform>();AppController controller(root.path(),true,nullptr,platform);
+        QSignalSpy initialized(&controller,&AppController::initialized);controller.initialize();QTRY_COMPARE(initialized.size(),1);
+        const auto output=qEnvironmentVariable("BANAPIG_UI_SCREENSHOTS");if(!output.isEmpty())QVERIFY(QDir().mkpath(output));
+        for(const auto& theme:QStringList{"light","dark"})for(int scale:{100,120})for(int serviceState:{0,1,2}){
+            platform->installed=serviceState==1;platform->serviceFails=serviceState==2;UiTheme::setPreferences(theme,scale);auto* editor=new TunDialog(&controller);
+            auto host=std::make_unique<ProfileTaskWindow>(nullptr,editor->taskWindowKind());host->setAttribute(Qt::WA_DeleteOnClose,false);
+            host->workspace()->configure("tun","代理 TUN",{},[]{});host->workspace()->mount(editor,"tun","代理 TUN");host->show();QTest::qWait(80);
+            auto* details=editor->findChild<QLabel*>("tunServiceDetails");QVERIFY(details);QTRY_VERIFY(!details->text().isEmpty());QVERIFY(details->isVisibleTo(host.get()));
+            QVERIFY(!editor->findChild<SettingsDisclosure*>());QVERIFY(editor->findChildren<QScrollArea*>().isEmpty());
+            for(const auto& name:QStringList{"tunEnabledDraft","tunStack","tunStrictRoute","tunMtu","tunDnsHijack","tunExcludeRoutes","tunServiceDetails"}){
+                auto* field=editor->findChild<QWidget*>(name);QVERIFY(field&&field->isVisibleTo(host.get()));
+                for(auto* ancestor=field->parentWidget();ancestor;ancestor=ancestor->parentWidget()){QTRY_VERIFY2(ancestor->rect().contains(QRect(field->mapTo(ancestor,QPoint()),field->size())),qPrintable(name));if(ancestor==host.get())break;}
+            }
+            if(!output.isEmpty())QVERIFY(host->grab().save(output+QString("/tun-task-%1-%2-%3.png").arg(theme).arg(scale).arg(serviceState)));
+        }
+        QCOMPARE(platform->writes,0);QCOMPARE(platform->installs,0);
+    }
     void initTestCase() { WidgetStyle::install(); UiTheme::install(); }
     void advancedOptionsAreCanonicalAndProtected() {
         const auto normalized=normalizeTunRoutes("192.168.1.25/24; 192.168.1.0/24\nfd00:1234::1/64"); QVERIFY(normalized.ok); QCOMPARE(normalized.data.value("routes").toArray(),(QJsonArray{"192.168.1.0/24","fd00:1234::/64"}));
@@ -229,13 +253,13 @@ private slots:
         auto* repair=service->findChild<QPushButton*>("repairTunService");
         auto* remove=service->findChild<QAction*>("removeNetworkService");
         auto* refresh=service->findChild<QPushButton*>("refreshTunService");
-        QTRY_VERIFY(install->isVisible()&&repair->isHidden()&&!remove->isVisible());
+        QTRY_VERIFY(install->isVisible()&&repair->isHidden()&&remove->isVisible()&&!remove->isEnabled());
         install->click();QCOMPARE(platform->installs,0);
         platform->installed=true;refresh->click();
         QTRY_VERIFY(install->isHidden()&&repair->isHidden()&&remove->isVisible());
         QVERIFY(!service->findChild<QPushButton*>("retryWireGuardCleanup"));
         QCOMPARE(platform->installs,0);platform->installed=false;refresh->click();QTRY_VERIFY(install->isVisible());
-        c.repairTunService(); c.retryTunCleanup(); QCOMPARE(platform->installs,0); QSignalSpy saves(&c,&AppController::operationFinished); dialog->findChild<QPushButton*>("tunAdvancedToggle")->click(); auto* mtu=dialog->findChild<QSpinBox*>("tunMtu"); auto* routes=dialog->findChild<QPlainTextEdit*>("tunExcludeRoutes");
+        c.repairTunService(); c.retryTunCleanup(); QCOMPARE(platform->installs,0); QSignalSpy saves(&c,&AppController::operationFinished); QVERIFY(!dialog->findChild<QPushButton*>("tunAdvancedToggle")); auto* mtu=dialog->findChild<QSpinBox*>("tunMtu"); auto* routes=dialog->findChild<QPlainTextEdit*>("tunExcludeRoutes");
         // P5 单位/建议值：MTU 带单位后缀、读屏名字里含单位，旁边有建议区间——不再是裸数字。
         QCOMPARE(mtu->suffix(),QString(" 字节"));
         QVERIFY2(mtu->accessibleName().contains("MTU")&&mtu->accessibleName().contains("字节"),qUtf8Printable(mtu->accessibleName()));
@@ -254,7 +278,7 @@ private slots:
         QSignalSpy initialized(&c,&AppController::initialized); c.initialize(); QTRY_COMPARE(initialized.size(),1);
         QPointer<TunDialog> dialog=new TunDialog(&c); dialog->show();
         QTRY_VERIFY(dialog->findChild<QLabel*>("tunServiceStatus")->text().contains("权限服务"));
-        dialog->findChild<QPushButton*>("tunAdvancedToggle")->click();
+        QVERIFY(!dialog->findChild<QPushButton*>("tunAdvancedToggle"));
         dialog->findChild<QSpinBox*>("tunMtu")->setValue(1400);
         auto* apply=dialog->findChild<QPushButton*>("applyTunOptions");
         auto* hint=dialog->findChild<QLabel*>("secondaryText");
@@ -285,7 +309,7 @@ private slots:
         QSignalSpy initialized(&c,&AppController::initialized); c.initialize(); QTRY_COMPARE(initialized.size(),1);
         QPointer<TunDialog> dialog=new TunDialog(&c); dialog->show();
         QTRY_VERIFY(dialog->findChild<QLabel*>("tunServiceStatus")->text().contains("权限服务"));
-        dialog->findChild<QPushButton*>("tunAdvancedToggle")->click();
+        QVERIFY(!dialog->findChild<QPushButton*>("tunAdvancedToggle"));
         dialog->findChild<QSpinBox*>("tunMtu")->setValue(1400);
         auto* mtu=dialog->findChild<QSpinBox*>("tunMtu");
         auto* apply=dialog->findChild<QPushButton*>("applyTunOptions");

@@ -8,11 +8,21 @@ inline constexpr Geometry geometry{32,28,16,16, 24,24,16,200, 56,32,36,36, 36,36
 // Semantic form widths inherit the global control scale; pages select roles, never private sizes.
 inline constexpr int shortFieldWidth=geometry.controlHeight*4;
 inline constexpr int mediumFieldWidth=geometry.controlHeight*8;
+inline constexpr int formLabelEmCount=7;
+inline constexpr int taskColumnMinWidth=geometry.controlHeight*10;
+inline constexpr int taskSelectionVisibleRows=6;
 inline constexpr int narrowSidebarWidth=144;
 inline constexpr int minimumSidebarWindowWidth=840;
 inline constexpr int fullSidebarWindowWidth=1040;
 inline constexpr int collapsedSidebarWidth=60;
 inline constexpr int navigationRowHeight=44;
+struct TaskWindowMetrics { int width, minimumWidth, maximumWidth, bodyHeight; };
+inline constexpr TaskWindowMetrics messageWindow{440,360,560,240};
+inline constexpr TaskWindowMetrics formWindow{480,400,640,360};
+inline constexpr TaskWindowMetrics selectionWindow{800,480,960,440};
+inline constexpr TaskWindowMetrics listEditorWindow{960,720,1120,480};
+inline constexpr TaskWindowMetrics textEditorWindow{960,720,1200,480};
+inline constexpr int taskWindowHeader=geometry.controlHeight;
 inline constexpr int sidebarTopInset=12, sidebarBrandHeight=40, sidebarBrandGap=12;
 inline constexpr int sidebarWorkspaceGap=24, sidebarNavigationGap=12;
 // 光学补偿间距：非 4 网格但属于既有设计值，见 UiDesignTokens.h 的说明。

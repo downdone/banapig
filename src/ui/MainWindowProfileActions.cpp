@@ -1,3 +1,7 @@
+#include "FormLayout.h"
+#include "TaskSection.h"
+#include "TaskColumns.h"
+#include "TaskFooter.h"
 // CONTRACT owner=ui layer=ui
 // invariant: profile actions bind the selected object and expected candidate version
 // forbidden: silently applying a newly downloaded version or logging source subscriptions
@@ -194,7 +198,8 @@ QWidget* MainWindow::openProfileTask(const QString& id, const QString& task) {
     const QHash<QString,QString> titles{{"nodes","节点与组"},{"rules","规则"},{"dns","DNS"},{"chain","拨号链"},{"providers","规则源/节点源"},{"compatibility","兼容性"},{"source","来源与更新"},{"candidate","更新变化"}};
     if(!titles.contains(task))return nullptr;
     auto* host=static_cast<ProfileTaskWindow*>(toolWindows_.show("profile-task-"+task,id,[this,id,task,profile,titles] {
-        auto* host=new ProfileTaskWindow(this);auto* workspace=host->workspace();
+        const auto kind=task=="source"&&profile.sourceType=="url"?TaskWindowKind::Selection:(task=="source"||task=="compatibility")?TaskWindowKind::Form:TaskWindowKind::ListEditor;
+        auto* host=new ProfileTaskWindow(this,kind);auto* workspace=host->workspace();
         host->setWindowTitle(titles.value(task)+" · "+profile.name+" · Banapig");
         workspace->configure("profile:"+id+":"+task,profile.name,{},[host]{host->close();});
         QScopedValueRollback<TaskWorkspace*> scope(presentingProfileTask_,workspace);
@@ -244,17 +249,17 @@ void MainWindow::shareProfileScheme() {
             painter.end(); image->setPixmap(QPixmap::fromImage(pixels)); image->setMinimumSize(pixels.size()); reveal->hide(); dialog->adjustSize();
         } catch (const std::exception&) { image->setText("地址无法编码为二维码"); }
     });
-    auto* closeBox=new QDialogButtonBox(QDialogButtonBox::Close);auto* close=closeBox->button(QDialogButtonBox::Close);close->setText("关闭");box->addWidget(closeBox); connect(close, &QPushButton::clicked, dialog, &QDialog::close); dialog->resize(380, 180); presentTask(dialog);
+    auto* closeBox=new TaskFooter(QDialogButtonBox::Close);auto* close=closeBox->button(QDialogButtonBox::Close);close->setText("关闭");box->addWidget(closeBox); connect(close, &QPushButton::clicked, dialog, &QDialog::close); presentTask(dialog);
 }
 
 
 void MainWindow::showProfileCompatibility(const QString& id) {
     auto* dialog=new TaskDialog(this); bindContainer(dialog, ContainerIds::ProfileCompatibility); dialog->setAttribute(Qt::WA_DeleteOnClose);
-    dialog->setObjectName("profileCompatibilityTask"); dialog->setWindowTitle("配置兼容性"); dialog->resize(UiTheme::TaskFormMaxWidth,UiTheme::DrawerContentMaxWidth); TaskScrolling::declareEditorOwnsScrolling(dialog);
+    dialog->setObjectName("profileCompatibilityTask"); dialog->setWindowTitle("配置兼容性"); TaskScrolling::declareEditorOwnsScrolling(dialog);
     auto* content=new QVBoxLayout(dialog); WindowParts::dialogInsets(content); 
     auto* report=new QPlainTextEdit(dialog); report->setObjectName("compatibilityReport");
     report->setReadOnly(true); report->setPlainText("正在检查…"); content->addWidget(report,1);
-    auto* closeBox=new QDialogButtonBox(QDialogButtonBox::Close);auto* close=closeBox->button(QDialogButtonBox::Close);close->setText("关闭");content->addWidget(closeBox);
+    auto* closeBox=new TaskFooter(QDialogButtonBox::Close);auto* close=closeBox->button(QDialogButtonBox::Close);close->setText("关闭");content->addWidget(closeBox);
     connect(close,&QPushButton::clicked,dialog,&QDialog::close);
     presentTask(dialog);
     controller_->inspectProfileCompatibility(id,[guard=QPointer<QPlainTextEdit>(report)](Result result) {
@@ -282,9 +287,12 @@ void MainWindow::editProfilePolicy() {
     const auto id = selectedProfile(); Profile profile; bool found = false;
     for (const auto& p : controller_->profiles()) if (p.id == id) { profile = p; found = true; break; }
     if (!found || controller_->state().busy) return;
-    auto* dialog = new TaskDialog(this); bindContainer(dialog, ContainerIds::ProfileSource); dialog->setAttribute(Qt::WA_DeleteOnClose); dialog->setObjectName("profilePolicyDialog"); TaskScrolling::declareEditorOwnsScrolling(dialog); dialog->setWindowTitle("订阅来源与维护"); dialog->resize(560, 540); dialog->setMaximumWidth(UiTheme::TaskFormMaxWidth);
-    auto* outer=new QVBoxLayout(dialog); WindowParts::dialogInsets(outer); auto* scroll=new QScrollArea; scroll->setWidgetResizable(true); scroll->setFrameShape(QFrame::NoFrame); auto* body=new QWidget; auto* layout=new QVBoxLayout(body); layout->setContentsMargins(0,0,0,0); layout->setSpacing(UiTheme::Spacing2); scroll->setWidget(body); outer->addWidget(scroll,1); const auto expected=controller_->profileMaintenance(id);
-    auto* form=new QFormLayout; form->setVerticalSpacing(UiTheme::Spacing2); form->setFieldGrowthPolicy(QFormLayout::AllNonFixedFieldsGrow); auto* name=new QLineEdit(profile.name); name->setObjectName("profileEditName"); name->setMaxLength(120); auto* nameLabel=new QLabel("名称"); nameLabel->setMinimumWidth(UiTheme::DrawerLabelMinWidth); form->addRow(nameLabel,name);
+    auto* dialog = new TaskDialog(this); bindContainer(dialog, ContainerIds::ProfileSource); dialog->setAttribute(Qt::WA_DeleteOnClose); dialog->setObjectName("profilePolicyDialog"); TaskScrolling::declareEditorOwnsScrolling(dialog); dialog->setWindowTitle("订阅来源与维护"); dialog->setMaximumWidth(profile.sourceType=="url"?UiTheme::TaskContentMaxWidth:UiTheme::TaskFormMaxWidth);
+    auto* outer=new QVBoxLayout(dialog);WindowParts::dialogInsets(outer);auto* body=new QWidget;auto* bodyLayout=new QVBoxLayout(body);bodyLayout->setContentsMargins(0,0,0,0);
+    auto* sourceSection=new TaskSection("来源与更新");auto* policySection=new TaskSection("下载设置");auto* layout=sourceSection->body();
+    bodyLayout->addWidget(new TaskColumns(sourceSection,policySection));outer->addWidget(body,1);
+    if(profile.sourceType=="url")dialog->setTaskWindowKind(TaskWindowKind::Selection);else policySection->hide(); const auto expected=controller_->profileMaintenance(id);
+    auto* form=new FormLayout; form->setVerticalSpacing(UiTheme::Spacing2); form->setFieldGrowthPolicy(QFormLayout::AllNonFixedFieldsGrow); auto* name=new QLineEdit(profile.name); name->setObjectName("profileEditName"); name->setMaxLength(120); auto* nameLabel=new QLabel("名称"); nameLabel->setMinimumWidth(UiTheme::DrawerLabelMinWidth); form->addRow(nameLabel,name);
     auto* source=new QLineEdit(profile.source); source->setObjectName("profileEditSource"); source->setToolTip("更新仅创建候选版本，应用更新需另行确认"); source->setMaxLength(4096); if (profile.sourceType=="url") source->setEchoMode(QLineEdit::Password); auto* sourceLabel=new QLabel(profile.sourceType=="url"?"订阅地址":"源文件"); sourceLabel->setMinimumWidth(UiTheme::DrawerLabelMinWidth);
     auto* sourceRow=new QWidget;auto* sourceLayout=new QHBoxLayout(sourceRow);sourceLayout->setContentsMargins(0,0,0,0);sourceLayout->setSpacing(UiTheme::Spacing2);sourceLayout->addWidget(source,1);form->addRow(sourceLabel,sourceRow);layout->addLayout(form);
     if (profile.sourceType=="url") { auto* show=WindowParts::button("显示",WindowParts::ButtonTier::Quiet);show->setCheckable(true);show->setAccessibleName("显示私人地址");sourceLayout->addWidget(show);connect(show,&QPushButton::toggled,source,[source,show](bool visible) { source->setEchoMode(visible?QLineEdit::Normal:QLineEdit::Password);show->setText(visible?"隐藏":"显示"); }); }
@@ -295,7 +303,7 @@ void MainWindow::editProfilePolicy() {
     QSpinBox* hours = nullptr;
     if (profile.sourceType == "url") { hours = new QSpinBox; hours->setButtonSymbols(QAbstractSpinBox::NoButtons); hours->setObjectName("profileUpdateHours"); hours->setAccessibleName("更新周期"); hours->setRange(1, 168); hours->setSuffix(" 小时"); hours->setValue(profile.updateIntervalHours); hours->setEnabled(profile.autoUpdate);applyFieldWidth(hours,FieldWidth::Short);scheduleRow->addWidget(hours); }
     if (hours) connect(automatic, &QCheckBox::toggled, hours, &QSpinBox::setEnabled);
-    auto* download = new DownloadPolicyEditor(profile.download); download->setVisible(profile.sourceType=="url");layout->addWidget(download);
+    auto* download = new DownloadPolicyEditor(profile.download); download->setVisible(profile.sourceType=="url");policySection->body()->addWidget(download);
     const auto usage = SubscriptionInfo::summary(profile.subscriptionInfo); auto* info = new QLabel(usage.isEmpty() ? "" : usage + "\n来源快照：" + profile.subscriptionInfo.value("observed_at").toString()); info->setTextFormat(Qt::PlainText); info->setWordWrap(true); info->setVisible(!usage.isEmpty()); layout->addWidget(info);
     const auto stamp=[](const QString& value){const auto time=QDateTime::fromString(value,Qt::ISODate);return time.isValid()?time.toLocalTime().toString("MM-dd HH:mm"):QString("尚无");};
     QString maintenanceText="上次更新："+stamp(profile.updated);if(!profile.updateError.isEmpty())maintenanceText+="\n最近尝试："+stamp(profile.lastUpdateAttempt)+" · "+profile.updateError;if(profile.autoUpdate&&!expected.value("next").toString().isEmpty())maintenanceText+="\n下次更新："+stamp(expected.value("next").toString());
@@ -307,8 +315,8 @@ void MainWindow::editProfilePolicy() {
         rollback->setToolTip("切换此配置到上次验证成功的版本；当前运行版会经过安全校验与状态回读");
         layout->addWidget(versions, 0, Qt::AlignLeft);
     }
-    auto* note = new QLabel; note->setWordWrap(true); note->setObjectName("secondaryText"); layout->addWidget(note); layout->addStretch();
-    auto* buttons = new QDialogButtonBox(QDialogButtonBox::Save | QDialogButtonBox::Cancel); buttons->button(QDialogButtonBox::Save)->setText("保存"); buttons->button(QDialogButtonBox::Cancel)->setText("取消"); outer->addWidget(buttons);
+    auto* note = new QLabel; note->setWordWrap(true); note->setObjectName("secondaryText");UiTheme::applyTextRole(note,UiTheme::TextRole::Caption); layout->addWidget(note); layout->addStretch();
+    auto* buttons = new TaskFooter(QDialogButtonBox::Save | QDialogButtonBox::Cancel); buttons->button(QDialogButtonBox::Save)->setText("保存"); buttons->button(QDialogButtonBox::Cancel)->setText("取消"); outer->addWidget(buttons);
     connect(buttons, &QDialogButtonBox::rejected, dialog, &QDialog::reject);
     auto saving=std::make_shared<bool>(false);
     auto rolling=std::make_shared<bool>(false);

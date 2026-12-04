@@ -1,3 +1,4 @@
+#include "FormLayout.h"
 #pragma once
 #include "domain/Types.h"
 #include "CompactComboBox.h"
@@ -13,7 +14,7 @@ namespace banapig {
 class DownloadPolicyEditor final : public QWidget {
 public:
     explicit DownloadPolicyEditor(const DownloadPolicy& policy = {}, QWidget* parent = nullptr) : QWidget(parent) {
-        auto* form = new QFormLayout(this); form->setContentsMargins(0, 0, 0, 0);form->setVerticalSpacing(UiTheme::Spacing2);form->setHorizontalSpacing(UiTheme::Spacing2);form->setFieldGrowthPolicy(QFormLayout::AllNonFixedFieldsGrow);
+        auto* form = new FormLayout(this); form->setContentsMargins(0, 0, 0, 0);form->setVerticalSpacing(UiTheme::Spacing2);form->setHorizontalSpacing(UiTheme::Spacing2);form->setFieldGrowthPolicy(QFormLayout::AllNonFixedFieldsGrow);
         route_ = new CompactComboBox; route_->setObjectName("downloadRoute");
         route_->addItem("自动", "auto");
         route_->addItem("直连", "direct"); route_->addItem("应用代理", "core");
@@ -44,7 +45,6 @@ public:
         agent_ = new QLineEdit(policy.userAgent); agent_->setObjectName("downloadUserAgent"); agent_->setMaxLength(256); agent_->setPlaceholderText("默认应用 User-Agent"); form->addRow("User-Agent", agent_);
         timeout_ = new QSpinBox; timeout_->setObjectName("downloadTimeout"); timeout_->setButtonSymbols(QAbstractSpinBox::NoButtons); timeout_->setRange(5, 120); timeout_->setSuffix(" 秒"); timeout_->setValue(policy.timeoutSeconds); form->addRow("总超时", timeout_);
         applyFieldWidth(route_,FieldWidth::Medium);applyFieldWidth(timeout_,FieldWidth::Short);applyFieldWidth(proxyPort_,FieldWidth::Short);
-        for(int row=0;row<form->rowCount();++row)if(auto* item=form->itemAt(row,QFormLayout::LabelRole);item&&item->widget())item->widget()->setMinimumWidth(UiTheme::DrawerLabelMinWidth);
     }
     void onChanged(QObject* context,std::function<void()> callback) {
         connect(route_,&QComboBox::currentIndexChanged,context,[callback](int){callback();});

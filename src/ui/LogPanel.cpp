@@ -5,6 +5,8 @@
 // tests: log_commands_ui, log_pause_clear_ui
 // spec: docs/architecture.md
 #include "LogPanel.h"
+#include <QTimer>
+#include <QHideEvent>
 
 #include "CompactComboBox.h"
 #include "MenuPushButton.h"
@@ -97,6 +99,19 @@ LogPanel::LogPanel(AppController* controller, WorkspaceArea area, QWidget* paren
     menu_ = new QMenu(more);
     menu_->setObjectName(tunnel ? "tunnelLogOptionsMenu" : "logOptionsMenu");
     more->setMenu(menu_);
+    if(!tunnel){
+        debugCapture_=menu_->addAction("临时采集调试日志");debugCapture_->setObjectName("captureDebugLogs");debugCapture_->setCheckable(true);
+        debugCapture_->setToolTip("最多10分钟；暂停、离开日志页或运行上下文改变后结束，不改常规日志设置");
+        debugTimer_=new QTimer(this);debugTimer_->setObjectName("debugLogCaptureTimer");debugTimer_->setSingleShot(true);debugTimer_->setInterval(10*60*1000);
+        auto* stop=new QToolButton;stop->setObjectName("stopDebugLogCapture");stop->setDefaultAction(debugCapture_);actions->addWidget(stop);stop->hide();
+        connect(debugCapture_,&QAction::toggled,this,[this,stop](bool enabled){
+            debugCapture_->setText(enabled?"结束调试采集":"临时采集调试日志");stop->setVisible(enabled);
+            if(enabled){debugGeneration_=controller_->state().generation;debugTimer_->start();}else debugTimer_->stop();
+            applyStream();
+        });
+        connect(debugTimer_,&QTimer::timeout,this,[this]{debugCapture_->setChecked(false);});
+        menu_->addSeparator();
+    }
 
     // 唯一所有权：导出/目录/清空/暂停/回到最新只在这里定义，两个实例复用同一实现。
     export_ = new QAction("导出诊断…", this);
@@ -125,6 +140,8 @@ LogPanel::LogPanel(AppController* controller, WorkspaceArea area, QWidget* paren
     view_->setLineWrapMode(QPlainTextEdit::NoWrap);
     view_->setMaximumBlockCount(2000);
     logLayout->addWidget(view_, 1);
+    renderTimer_=new QTimer(this);renderTimer_->setSingleShot(true);renderTimer_->setInterval(100);
+    connect(renderTimer_,&QTimer::timeout,this,[this]{if(active_&&isVisible())refresh();});
 
     auto* wrap = menu_->addAction("自动换行");
     wrap->setObjectName(tunnel ? "tunnelWrapLogs" : "wrapLogs");
@@ -184,6 +201,7 @@ LogPanel::LogPanel(AppController* controller, WorkspaceArea area, QWidget* paren
     connect(filter_, &QComboBox::currentIndexChanged, this, [this] { refresh(); });
     connect(pause_, &QPushButton::toggled, this, [this](bool paused) {
         paused_ = paused;
+        if(paused&&debugCapture_)debugCapture_->setChecked(false);
         pause_->setText(paused ? "恢复显示" : "暂停显示");
         pausedLines_ = paused ? controller_->diagnostics()->lines() : QStringList{};
         applyStream();
@@ -225,14 +243,14 @@ bool LogPanel::streamWanted() const {
 
 void LogPanel::applyStream() {
     if (area_ == WorkspaceArea::Proxy) {
-        // 订阅始终请求完整（debug）流，级别只在视图内过滤，避免「选了错误级就再也收不到调试行」。
-        controller_->setDiagnosticsLevel(QStringLiteral("all"));
+        controller_->setDiagnosticsLevel(debugCapture_&&debugCapture_->isChecked()?QStringLiteral("debug"):QStringLiteral("all"));
     }
     controller_->setDiagnosticsVisible(streamWanted());
 }
 
 void LogPanel::setActive(bool active) {
     active_ = active;
+    if(!active&&debugCapture_)debugCapture_->setChecked(false);
     if (active_) for (const auto& line:controller_->diagnostics()->lines())
         if (matchesSource(line)) { cleared_=false; break; }
     applyStream();
@@ -240,6 +258,10 @@ void LogPanel::setActive(bool active) {
 }
 
 void LogPanel::refresh() {
+    if(debugCapture_){
+        if(debugCapture_->isChecked()&&(!controller_->state().ready||controller_->state().generation!=debugGeneration_||controller_->state().exiting))debugCapture_->setChecked(false);
+        debugCapture_->setEnabled(streamWanted()&&controller_->state().ready&&!controller_->state().exiting);
+    }
     export_->setEnabled(!controller_->state().busy && !controller_->state().exiting);
     export_->setToolTip(controller_->state().exiting ? "正在退出" : controller_->state().busy ? "操作进行中" :
         "导出全部来源的脱敏日志，不含配置或连接快照");
@@ -264,10 +286,8 @@ void LogPanel::appendLine(const QString& line) {
     if (!active_ || !matchesSource(line)) return;
     if (!paused_) cleared_ = false;
     if (paused_) return;
-    if (!matches(line)) { updateEmptyState(); return; }
-    appendToView(line);
-    updateEmptyState();
-    updateFollowVisibility();
+    // Render the bounded model in batches, including its priority eviction; never keep discarded debug rows alive in a second buffer.
+    if(!renderTimer_->isActive())renderTimer_->start();
 }
 
 void LogPanel::appendToView(const QString& line) {
@@ -357,6 +377,9 @@ bool LogPanel::eventFilter(QObject* watched, QEvent* event) {
     if (watched == view_->viewport() && (event->type() == QEvent::Resize || event->type() == QEvent::Show))
         positionFollow();
     return QWidget::eventFilter(watched, event);
+}
+void LogPanel::hideEvent(QHideEvent* event){
+    QWidget::hideEvent(event);renderTimer_->stop();if(debugCapture_)debugCapture_->setChecked(false);applyStream();
 }
 
 void LogPanel::followLatest() {

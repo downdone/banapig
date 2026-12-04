@@ -1,3 +1,4 @@
+#include "TaskFooter.h"
 // CONTRACT owner=ui layer=ui
 // invariant: history consumes saved plans; plan and password editing belongs only to BackupPlanEditor
 // forbidden: duplicating plan inputs, OS writes, restoring an unverified row
@@ -21,8 +22,8 @@
 #include <QVBoxLayout>
 namespace banapig {
 LocalBackupDialog::LocalBackupDialog(AppController* controller,QWidget* parent):TaskDialog(parent),controller_(controller) {
-    setAttribute(Qt::WA_DeleteOnClose);setObjectName("localBackupDialog");setWindowTitle("本地快照历史");resize(660,540);
-    TaskScrolling::declareEditorOwnsScrolling(this);
+    setTaskWindowKind(TaskWindowKind::ListEditor);
+    setAttribute(Qt::WA_DeleteOnClose);setObjectName("localBackupDialog");setWindowTitle("本地快照历史");TaskScrolling::declareEditorOwnsScrolling(this);
     auto* outer=new QVBoxLayout(this);WindowParts::dialogInsets(outer);
     auto* scroll=new QScrollArea;scroll->setObjectName("localBackupScroll");scroll->setFrameShape(QFrame::NoFrame);scroll->setWidgetResizable(true);scroll->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
     auto* surface=new QWidget;auto* layout=new QVBoxLayout(surface);layout->setContentsMargins(0,0,0,0);scroll->setWidget(surface);outer->addWidget(scroll,1);
@@ -30,7 +31,7 @@ LocalBackupDialog::LocalBackupDialog(AppController* controller,QWidget* parent):
     run_=WindowParts::button("立即备份");run_->setObjectName("runLocalBackup");refresh_=WindowParts::button("刷新列表");
     auto* directory=WindowParts::button("打开目录");restore_=WindowParts::button("预览恢复…");restore_->setObjectName("restoreLocalBackup");
     tools->addWidget(run_);tools->addWidget(refresh_);tools->addWidget(directory);tools->addWidget(restore_);layout->addLayout(tools);
-    files_=new QTableWidget(0,4);files_->setObjectName("localBackupFiles");files_->setHorizontalHeaderLabels({"创建时间","原因","订阅数","完整性"});
+    files_=WindowParts::table(0,4);files_->setObjectName("localBackupFiles");files_->setHorizontalHeaderLabels({"创建时间","原因","订阅数","完整性"});
     files_->setShowGrid(false);files_->setFrameShape(QFrame::NoFrame);files_->setVerticalScrollMode(QAbstractItemView::ScrollPerPixel);
     files_->verticalHeader()->setDefaultSectionSize(UiTheme::TableRow);files_->horizontalHeader()->setDefaultAlignment(Qt::AlignLeft|Qt::AlignVCenter);
     files_->setEditTriggers(QAbstractItemView::NoEditTriggers);files_->setSelectionBehavior(QAbstractItemView::SelectRows);files_->setSelectionMode(QAbstractItemView::SingleSelection);files_->verticalHeader()->hide();
@@ -38,7 +39,7 @@ LocalBackupDialog::LocalBackupDialog(AppController* controller,QWidget* parent):
     files_->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);files_->setMinimumHeight(UiTheme::TableRow*3);layout->addWidget(files_,1);
     empty_=new QLabel("暂无本地快照");empty_->setObjectName("localBackupEmpty");empty_->setTextFormat(Qt::PlainText);empty_->setProperty("secondary",true);empty_->hide();files_->hide();layout->addWidget(empty_);
     hint_=new QLabel;hint_->setObjectName("localBackupHint");hint_->setTextFormat(Qt::PlainText);hint_->setWordWrap(true);layout->addWidget(hint_);
-    auto* buttons=new QDialogButtonBox(QDialogButtonBox::Close);outer->addWidget(buttons);connect(buttons,&QDialogButtonBox::rejected,this,&QDialog::reject);
+    auto* buttons=new TaskFooter(QDialogButtonBox::Close);outer->addWidget(buttons);connect(buttons,&QDialogButtonBox::rejected,this,&QDialog::reject);
     connect(run_,&QPushButton::clicked,this,[this]{working_=true;claim_.arm(OperationId::Backup,this);updateActions();controller_->startLocalBackup();});
     connect(refresh_,&QPushButton::clicked,this,&LocalBackupDialog::refresh);
     connect(directory,&QPushButton::clicked,this,[this]{QDesktopServices::openUrl(QUrl::fromLocalFile(controller_->dataRoot()+"/backups/local"));});

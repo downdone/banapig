@@ -1,3 +1,4 @@
+#include "TaskFooter.h"
 // CONTRACT owner=ui layer=ui
 // invariant: only this command's receipt completes saving; observed updates never overwrite a local draft
 // forbidden: OS writes in UI, unrelated receipts, silent replacement of a stale draft
@@ -20,8 +21,7 @@ ProxyBypassDialog::ProxyBypassDialog(AppController* controller,QWidget* parent,b
     setAttribute(Qt::WA_DeleteOnClose);
     setProperty("inlineOptions",inlineMode);
     setObjectName("proxyBypassDialog");
-    setWindowTitle("系统代理排除列表");resize(490,370);
-    auto* layout=new QVBoxLayout(this);WindowParts::dialogInsets(layout);
+    setWindowTitle("系统代理排除列表");auto* layout=new QVBoxLayout(this);WindowParts::dialogInsets(layout);
     editor_=new QPlainTextEdit(saved_.split(';').join('\n'));
     editor_->setObjectName("proxyBypassEditor");
     editor_->setPlaceholderText("每行一个主机、IP 或通配模式");
@@ -33,7 +33,7 @@ ProxyBypassDialog::ProxyBypassDialog(AppController* controller,QWidget* parent,b
     hint_=new QLabel;hint_->setTextFormat(Qt::PlainText);hint_->setWordWrap(true);
     hint_->setObjectName("proxyBypassHint");hint_->setProperty("cardState",true);hint_->setProperty("tone","error");
     UiTheme::applyTextRole(hint_,UiTheme::TextRole::Caption);layout->addWidget(hint_);
-    auto* buttons=new QDialogButtonBox(QDialogButtonBox::Save|QDialogButtonBox::Cancel);
+    auto* buttons=new TaskFooter(QDialogButtonBox::Save|QDialogButtonBox::Cancel);
     buttons->setObjectName("proxyBypassActions");
     save_=buttons->button(QDialogButtonBox::Save);save_->setObjectName("saveProxyBypass");
     save_->setProperty("primary",true);save_->setText("保存排除列表");

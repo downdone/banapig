@@ -146,21 +146,6 @@ void MainWindow::updateProfiles() {
         const bool found=std::any_of(mihomo.cbegin(),mihomo.cend(),matches)||std::any_of(wireGuard.cbegin(),wireGuard.cend(),matches);
         if (!found) { profileDetailId_.clear(); returnFromWorkspace(); }
     }
-    // 行内「当前值」（V3）：只更新已有 settingValue 的行；控件本身就显示值的行不建这个标签。
-    {
-        const QList<QPair<QString, QString>> values{
-            {"内核更新", controller_->state().core==CoreState::Running&&!controller_->state().coreVersion.isEmpty()?controller_->state().coreVersion:QString("未运行")},
-        };
-        for (auto* row : findChildren<QWidget*>("settingRow")) {
-            const auto name = row->property("settingSearchName").toString();
-            for (const auto& pair : values) {
-                if (pair.first != name) continue;
-                if (auto* current = row->findChild<QLabel*>("settingValue")) {
-                    if (current->text() != pair.second) { current->setText(pair.second); current->setToolTip(pair.second); }
-                }
-            }
-        }
-    }
     updateProxies();
 }
 

@@ -16,29 +16,25 @@ Banapig 源码归档执行文档隐私检查。第三方完整对应源码与声
 
 ## 自动化与触发
 
-| 变更 | 本地最小验证 | CI | 产物 |
-|---|---|---|---|
-| 仅文档 | 文档链接、隐私与工具测试 | 文档轻检 | 无 |
-| 代码/构建脚本 | 受影响测试，提交前确认构建 | 文档轻检 + Windows 构建/完整隔离回归 | 测试证据，无发行 ZIP |
-| 标签/显式发布 | 核对版本、提交与已有回归 | Windows 构建/回归、便携打包、原生冒烟、来源和完整性 | 八个预发布附件 |
+| 事件 | 实际行为 | 输出 |
+|---|---|---|
+| main/PR文档变更 | 文档导航、隐私与工具反例 | 检查结果 |
+| main/PR代码变更 | 固定Windows工具链、构建与隔离回归 | 测试证据，不发行 |
+| 仅推送标签 | 不触发发布工作流 | 无发行附件 |
+| release.published | 先判定附件；空集合构建，完整集合复用，部分/无效集合失败 | 沿同一冻结tag的实际产物 |
+| workflow_dispatch | 从所选ref构建验收，publish_assets决定是否上传 | Artifact及按需Release附件 |
 
-[文档工作流](../.github/workflows/docs.yml) 对每次 main/PR 变更检查导航、隐私和检查器的失败路径，不准备 Qt/内核。[Windows 工作流](../.github/workflows/windows.yml) 使用 Windows Server 2022、公开 Qt 6.10.2 和 MinGW 13.1 固定输入；Action 固定提交，下载核验 SHA256。代码变更执行版本检查、构建与默认隔离回归；仅标签或显式发布才拉取固定内核源码，继续便携部署、原生冒烟/Schannel、图标、源码附件和上传。
+[文档工作流](../.github/workflows/docs.yml)不准备Qt/内核。[Windows工作流](../.github/workflows/windows.yml)固定Windows Server 2022、公开Qt 6.10.2、MinGW13.1，Action及依赖有摘要。PR不发布；只有publish job具有写权限。失败或取消不上传；同名附件只接受相同SHA256，不能覆盖冻结字节。
 
-纯文档的 main 推送和 PR 只运行文档工作流；代码变更运行 Windows 工作流。v* 标签或 workflow_dispatch 才触发发布，版本必须匹配 CMake；标签推送不受文档路径过滤影响。写权限仅授予发布 job，PR 不执行发布。失败/取消不上传版本；对已有预发布只补齐缺失附件，已有同名附件的 SHA256 必须一致，禁止静默覆盖。
-
-推荐顺序是定向测试、提交并推送代码、核对该提交的 main/PR 回归结果，再从同一提交发布。手动发布时在 Actions 选择 windows.yml，以目标提交或标签为 ref，release_tag 填入与 CMake 一致的版本。按开发平台验收：Windows 开发机仅要求 Windows 检查，macOS 开发机仅要求 macOS 检查，不要求跨平台回归先通过才推送或发布。macOS 本机检查已通过时，手动发布可将 run_windows_regression 关闭；Windows 构建、便携部署、包内冒烟与附件完整性仍执行，因为它们生成实际分发文件。发布记录须注明实际执行、跳过及未验平台，不把未运行测试标记为通过。成功后标签绑定该构建提交；之后的文档更新可以继续进入 main，不能把新代码覆盖到旧标签冒充原构建。
+本地P/I/R流程与最小检查由[Codex工作流](development/codex-workflow.md)唯一拥有。按开发平台验收后可直接推送，不等待PR或跨平台CI批准；云端构建策略不因此删减。手动发布的release_tag须与CMake及目标tag提交一致；publish_assets=false只构建验收，run_windows_regression跳过时必须记录实际平台证据。不得以main替代旧tag，文档提交也不改变冻结产品身份。
 
 ## 预发布核验
 
 包内冒烟必须用 `scripts/smoke-portable.ps1`：它解压 ZIP、检查 `platforms/` 存在，并把 PATH 收窄到系统目录后启动包内 EXE，避免从开发环境的 Qt 加载插件造成假绿。脚本断言退出码为 0，按 scripts/smoke-units.json 核对每条输入及实际 view/area，并复算每张截图的 SHA-256。目前为 12 个实际目的地、19 条含兼容入口的记录；额外设置交互截图另计。CI 与本地复用 smoke_coverage.py。
 
-每个预发布应包含：
+当前完整预发布附件为14项：便携ZIP、受管ZIP、受管更新ZIP、NSIS安装EXE、Banapig源码ZIP及固定内核源码ZIP共6份负载，各带SHA256侧车，再加source.json与package-verification.json。具体命名和事件判定由scripts/ci_release_check.py拥有；测试安装器与本地预览不上传。
 
-- Windows x64 便携 ZIP 与 SHA256。
-- Banapig、固定内核源码 ZIP 及各自 SHA256。
-- source.json 和 package-verification.json。
-
-共八个附件；发布后重新下载，核对 ZIP 字节、侧车 SHA、包白名单、来源提交和标签。记录对应实际运行链接与结果。预发布保持 prerelease、latest=false、release_qualified=false，不把它标为正式合格包。
+发布后重新下载核对字节、侧车SHA、包白名单、源码提交及tag；记录实际运行链接。预发布保持prerelease、latest=false、release_qualified=false。结构齐备、软件验收和正式系统资格是三种事实。
 
 ## 正式发行门禁
 
@@ -57,14 +53,18 @@ WireGuard 正式资格要求 wireguard_split、wireguard_dns、wireguard_coexist
 
 ## Release 发布事件构建（2026-12-01）
 
-功能沿用既有Windows发布链：GitHub Release点击Publish（含预发布）后，由release.published触发，检出该tag对应源码，校验tag与CMake版本一致，Windows2022编译/完整隔离测试/便携与NSIS EXE打包/包内原生冒烟/安装卸载/源码归档，成功后回传同一个Release。普通main/PR仍只构建测试；不再用tag push预先发布，避免双次构建。标签必须包含本版工作流，已冻结0.1.0不移动标签。
+现行流程为release_preflight→build→publish。release_preflight只读事件和冻结tag：无附件允许构建；14项必需附件齐备且大小/摘要有效才允许跳过；部分、重复或无效附件直接失败，不能由“有一个附件”推导已本地验收。完整事件元数据仍不代替R级本地资格或远端字节核验。
 
-模块仍为windows.yml的build/publish，两者传递实际checkout SHA，上传前确认tag仍绑定该SHA；build只读仓库，publish独享contents:write。已发布Release保持原正文、正式/预发布属性，不改写为预发布。同名已存在附件仅允许摘要完全一致，拒绝替换不同内容，失败保留诊断Artifact。构建/发布按标签串行且不取消在途发布，不被main新提交取消。
+空Release检出tag源码并验证版本，执行Windows构建/隔离回归、同源便携/受管/更新/NSIS、包内原生冒烟、隔离安装卸载及源码归档。build只读仓库；publish传递实际checkout SHA并在上传前回读tag，保留已发布Release正文及正式/预发布属性。同名不同摘要拒绝，失败保留诊断Artifact。按tag串行且不取消在途发布；既有冻结tag不移动。
 
-手动入口release_tag沿用CMake精确校验，新增publish_assets开关（默认true）；false仍执行完整构建/产物验收和Artifact上传，但不改远程Release，用于验证当前工作流。手动入口检出所选workflow ref；发布已有标签必须指向相同源码，否则拒绝，不能用main偷偷替代冻结版本。
+安装器使用锁定版本及SHA的NSIS，不生成MSI；隔离测试使用独立测试产品。工作流本地验收包括actionlint、发布工具正常/失败夹具；GitHub实际事件、真实安装升级与正式系统资格分别记录，不能由本地语法检查推导。
 
-验收为actionlint、发布工具单测和新工作流实际Windows运行；没有创建伪造版本或重新发布既有0.1.0来制造事件证据。
+## M20 验证缓存的输入闭包
 
-当前安装器产物为Banapig-<version>-windows-x64-installer.exe，NSIS编译器固定版本与SHA256见dependencies.lock.json。发布入口不再生成MSI，隔离安装测试使用独立测试产品EXE及元数据。
+缓存只是避免重复执行相同检查，不是新的资格来源。功能定义：同一测试选择仅在实际输入相同且发现信息完整时复用；技术选型：复用CTest JSON发现与Python哈希，不解析CMake文本、不引入服务；架构：distribution_evidence只读收集，distribute继续拥有构建/执行/记录；模块：现有脚本与其独立Python测试；协议：收据schema升级，旧收据不授予新规则复用，绑定选中测试的名称、命令、属性、实际测试/解释器程序与Qt插件；接口保留identity/query/record，缺失发现/程序时query=missing、record拒绝；安全：不执行测试命令、不打印环境或秘密、不写OS，发现命令有限超时，失败关闭复用。
 
-2026-12-03分级发布补充：已在Windows完成R级本地验收并将不可变附件上传草稿后发布时，release.published事件检测附件已存在即跳过重编译，避免相同标签生成另一套字节。空附件Release及显式workflow_dispatch仍走云端构建/验收；用户授权的本地发布必须先完成摘要清单、源码归档与同包安装验收，再发布草稿并核对远端digest，不用工作流跳过替代验收。
+实际Qt runtime与全部平台/TLS/样式等插件变化必须失效，编译器和产品/Core输入继续绑定；未选中测试程序单独重建不应让无关选择失效。仅文档解释变更不失效。CTest元数据变化不能拿旧的选择文本充数；不存在测试或程序、损坏元数据与发现失败均不能授予复用。反例覆盖同路径替换测试程序/插件、命令属性改变、未选中程序、缺失程序、旧/坏收据。
+
+M20追加发布风险：windows.yml原条件仅看release.assets[0]是否存在，部分附件也会跳过build/publish，留下假完成。功能为已本地验证版本的完整附件判定；沿用Python/GitHub事件JSON及只读预检，不新增下载或发布工具；现有ci_release_check拥有canonical附件集合，工作流只消费build_required；协议为empty→build、complete→reuse、partial/duplicate/invalid→fail，输出不能代表release-qualified；接口输入当前版本与release事件，返回构建决定；安全保留固定tag、只读job及原publish写权限，不删除/覆盖/补传远端附件。
+
+预检只核对事件中的当前版本14项必需附件名、非零大小与GitHub提供的SHA256格式，不能证明远端字节、对应源码和长期资格已通过；既有本地R验收/远端摘要核对仍必需。部分附件要求先由发布者完成不可变产物/摘要核对，不能在同名旧资产上自动重编或静默跳过。测试用隔离事件夹具覆盖空/完整/缺项/重复/无digest/错tag；GitHub实际事件执行另记未验。

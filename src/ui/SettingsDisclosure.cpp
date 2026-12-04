@@ -7,22 +7,22 @@
 #include "SettingsDisclosure.h"
 #include "PrototypeUi.h"
 #include "DialogDraftGuard.h"
-#include <QSignalBlocker>
 #include <QDialog>
 namespace banapig {
 SettingsDisclosure::SettingsDisclosure(const QString& title,UiIcons::Glyph glyph,QWidget* parent):QWidget(parent) {
     setObjectName("settingsDisclosure");setSizePolicy(QSizePolicy::Preferred,QSizePolicy::Maximum);
     auto* layout=new QVBoxLayout(this);layout->setContentsMargins(0,0,0,0);layout->setSpacing(UiTheme::Spacing2);
     header_=new PrototypeUi::ActionRow(title,glyph);header_->setObjectName("settingsDisclosureToggle");
-    header_->setCheckable(true);header_->setProperty("firstRow",true);header_->setProperty("lastRow",true);layout->addWidget(header_);
+    header_->setCheckable(false);header_->setProperty("firstRow",true);header_->setProperty("lastRow",true);layout->addWidget(header_);
     content_=new QWidget;content_->setObjectName("settingsDisclosureContent");bodyLayout_=new QVBoxLayout(content_);
     bodyLayout_->setContentsMargins(UiTheme::Spacing3,0,UiTheme::Spacing3,UiTheme::Spacing3);bodyLayout_->setSpacing(UiTheme::Spacing3);layout->addWidget(content_);
-    connect(header_,&QPushButton::toggled,this,[this](bool expanded){setExpanded(expanded);});setExpanded(false);
+    connect(header_,&QPushButton::clicked,this,[this]{setExpanded(!isExpanded());});setExpanded(false);
 }
 QPushButton* SettingsDisclosure::toggle()const{return header_;}
 bool SettingsDisclosure::isExpanded()const{return !content_->isHidden();}
 bool SettingsDisclosure::setExpanded(bool expanded) {
     const bool requested=expanded;
+    const bool previous=isExpanded();
     if(!expanded) {
         bool pending=DialogDraftGuard::hasPending(content_);
         // An advanced section shares its nearest dialog's transaction; the
@@ -30,9 +30,10 @@ bool SettingsDisclosure::setExpanded(bool expanded) {
         for(auto* owner=parentWidget();owner&&!pending;owner=owner->parentWidget())if(auto* dialog=qobject_cast<QDialog*>(owner)){pending=DialogDraftGuard::hasPending(dialog);break;}
         if(pending)expanded=true;
     }
-    const QSignalBlocker blocker(header_);header_->setChecked(expanded);
+    // 展开只表达结构，不借用按钮checked状态染色或改变焦点。
     header_->setChevron(expanded?UiIcons::Glyph::ChevronUp:UiIcons::Glyph::ChevronDown);
     content_->setVisible(expanded);setSummary(summary_);
+    if(previous!=expanded)emit expandedChanged(expanded);
     return expanded==requested;
 }
 void SettingsDisclosure::setSummary(const QString& value){summary_=value;header_->setValue(value);header_->setAccessibleDescription((isExpanded()?QString("已展开"):QString("已收起"))+(value.isEmpty()?QString():QString(" · ")+value));}

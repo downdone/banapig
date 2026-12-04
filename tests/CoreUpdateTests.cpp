@@ -1,3 +1,4 @@
+#include <QAction>
 #include "TestPorts.h"
 #include "domain/Validation.h"
 #include "app/AppController.h"
@@ -6,8 +7,10 @@
 #include "core/CoreVersionProbe.h"
 #include "common/AtomicFile.h"
 #include "ui/CoreUpdateDialog.h"
+#include "ui/CoreVersionCatalog.h"
 #include "ui/AppUpdateDialog.h"
 #include "ui/TaskWorkspace.h"
+#include "ui/ProfileTaskWindow.h"
 #include "ui/FeedbackSync.h"
 #include "ui/UiTheme.h"
 #include "ui/WidgetStyle.h"
@@ -43,6 +46,39 @@ class CoreUpdateTests final:public QObject {
     Result preview(AppController& c,const QString& path) { Result result; bool done=false; c.previewCoreUpdate(path,[&](Result r) { result=r; done=true; }); QElapsedTimer clock; clock.start(); while (!done&&clock.elapsed()<6000) QTest::qWait(20); if (!done) return Result::fail("test preview deadline"); return result; }
 private slots:
     void initTestCase(){WidgetStyle::install();UiTheme::setPreferences("light",100);}
+    void versionCatalogKeepsConfiguredAndPreviousIdentity(){
+        Settings settings;settings.corePath="C:/fixture/current.exe";settings.previousCorePath="C:/fixture/previous.exe";
+        AppState state;state.ready=false;state.coreVersion="stale-version";
+        auto rows=coreVersionRows(settings,state);QCOMPARE(rows.size(),2);QCOMPARE(rows[0].version,QString("版本待确认"));QCOMPARE(rows[1].status,QString("上次"));
+        settings.coreHistory={{QString(64,'a'),"v1",settings.corePath,"official","2026-12-04T00:00:00Z",100},{QString(64,'b'),"v2",settings.previousCorePath,"local","2026-12-04T00:00:00Z",100},{QString(64,'c'),"v3","C:/fixture/other.exe","local","2026-12-04T00:00:00Z",100}};
+        rows=coreVersionRows(settings,state);QCOMPARE(rows.size(),3);QCOMPARE(rows[0].version,QString("v1"));
+        state.ready=true;state.coreVersion="v-observed";rows=coreVersionRows(settings,state);QCOMPARE(rows[0].version,state.coreVersion);
+        QTemporaryDir data;auto platform=std::make_shared<UpdatePlatform>();ProfileStore store(data.path(),platform);QVERIFY(store.load().result.ok);settings.startCore=false;QVERIFY(store.save(settings,{}).ok);
+        AppController controller(data.path(),true,nullptr,platform);QSignalSpy initialized(&controller,&AppController::initialized);controller.initialize();QTRY_COMPARE(initialized.size(),1);
+        CoreUpdateDialog dialog(&controller);dialog.setAttribute(Qt::WA_DeleteOnClose,false);dialog.show();auto* table=dialog.findChild<QTableWidget*>("coreHistory");QTRY_COMPARE(table->rowCount(),3);table->selectRow(2);const auto path=table->item(2,0)->data(Qt::UserRole);
+        emit controller.stateChanged();QCOMPARE(table->selectedItems().first()->data(Qt::UserRole),path);QCOMPARE(platform->writes,0);
+    }
+    void previewTaskFitsActualHost() {
+        const auto reset=qScopeGuard([]{UiTheme::setPreferences("system",100);});
+        QTemporaryDir data;auto platform=std::make_shared<UpdatePlatform>();AppController controller(data.path(),true,nullptr,platform);
+        QSignalSpy initialized(&controller,&AppController::initialized);controller.initialize();QTRY_COMPARE(initialized.size(),1);
+        const auto output=qEnvironmentVariable("BANAPIG_UI_SCREENSHOTS");if(!output.isEmpty())QDir().mkpath(output);
+        for(const auto& theme:QStringList{"light","dark"})for(int scale:{100,120}){
+            UiTheme::setPreferences(theme,scale);auto* editor=new CoreUpdateDialog(&controller);
+            auto host=std::make_unique<ProfileTaskWindow>(nullptr,editor->taskWindowKind());host->setAttribute(Qt::WA_DeleteOnClose,false);
+            host->workspace()->configure("core","内核管理",{},[]{});host->workspace()->mount(editor,"core","内核管理");host->show();
+            editor->findChild<QLineEdit*>("coreUpdatePath")->setText(original);editor->findChild<QPushButton*>("previewCoreUpdate")->click();
+            QTRY_VERIFY_WITH_TIMEOUT(editor->findChild<QPushButton*>("applyCoreUpdate")->isEnabled(),6000);QTest::qWait(100);
+            auto* scroll=editor->findChild<QScrollArea*>("coreUpdateScroll");QVERIFY(scroll);qInfo()<<theme<<scale<<"host"<<host->size()<<"scroll"<<scroll->size()<<"viewport"<<scroll->viewport()->size()<<"frame"<<scroll->frameWidth()<<"body"<<scroll->widget()->sizeHint();QTRY_COMPARE(scroll->verticalScrollBar()->maximum(),0);
+            auto* details=editor->findChild<QLabel*>("coreUpdateDetails");QVERIFY(details->isVisibleTo(host.get()));
+            for(auto* ancestor=details->parentWidget();ancestor;ancestor=ancestor->parentWidget()){
+                QTRY_VERIFY(ancestor->rect().contains(QRect(details->mapTo(ancestor,QPoint()),details->size())));if(ancestor==host.get())break;
+            }
+            QVERIFY(!editor->findChild<SettingsDisclosure*>());
+            if(!output.isEmpty())QVERIFY(host->grab().save(output+QString("/core-task-%1-%2.png").arg(theme).arg(scale)));
+        }
+        QCOMPARE(platform->writes,0);
+    }
     void copyBoundsHashAndExplicitCleanup() {
         QTemporaryDir data; auto platform=std::make_shared<UpdatePlatform>(); ProfileStore store(data.path(),platform); QVERIFY(store.load().result.ok); QByteArray pe(128,'\0'); pe.replace(0,2,"MZ"); qToLittleEndian<quint32>(64,pe.data()+0x3c); pe.replace(64,4,QByteArray("PE\0\0",4)); qToLittleEndian<quint16>(0x8664,pe.data()+68); const auto input=data.path()+"/input.exe"; QVERIFY(writeAtomic(input,"not an executable").ok); QVERIFY(!CoreUpdate::stage(store,input).ok); auto x86=pe; qToLittleEndian<quint16>(0x14c,x86.data()+68); QVERIFY(writeAtomic(input,x86).ok); QVERIFY(!CoreUpdate::stage(store,input).ok);
         QJsonObject first; for (int i=0;i<8;++i) { QVERIFY(writeAtomic(input,pe+QByteArray::number(i)).ok); const auto stage=CoreUpdate::stage(store,input); QVERIFY2(stage.ok,qUtf8Printable(stage.error)); QVERIFY(CoreUpdate::verify(data.path(),stage.data).ok); if (i==0) first=stage.data; } QVERIFY(writeAtomic(input,pe+"ninth").ok); QVERIFY(!CoreUpdate::stage(store,input).ok); const auto kept=first.value("path").toString(); const auto clean=CoreUpdate::clean(store,{kept}); QVERIFY(clean.ok); QCOMPARE(clean.data.value("removed").toInt(),7); QVERIFY(QFileInfo::exists(kept)); QVERIFY(CoreUpdate::verify(data.path(),first).ok); QVERIFY(writeAtomic(kept,pe+"modified").ok); QVERIFY(!CoreUpdate::verify(data.path(),first).ok); QVERIFY(CoreUpdate::clean(store,{kept}).ok); QVERIFY(QFileInfo::exists(kept)); QVERIFY(CoreUpdate::clean(store,{}).ok); QVERIFY(!QFileInfo::exists(kept));
@@ -63,8 +99,8 @@ private slots:
         QCOMPARE(qvariant_cast<OperationId>(finished.last()[2]),OperationId::CoreUpdate);
         QCOMPARE(feedbackTarget(OperationId::CoreUpdate).kind,FeedbackTarget::StatusNotice);
         QCOMPARE(feedbackTarget(OperationId::CoreStart).kind,FeedbackTarget::StatusNotice);
-        finished.clear(); c.applyCoreUpdate(inspected.data.value("token").toString()); QTRY_COMPARE(finished.size(),1); QVERIFY(!finished.last()[0].toBool()); QVERIFY(!c.state().ready); c.cleanCoreCopies(); QTRY_COMPARE(finished.size(),2); QVERIFY2(finished.last()[0].toBool(),qUtf8Printable(finished.last()[1].toString())); QPointer<CoreUpdateDialog> dialog=new CoreUpdateDialog(&c); dialog->show(); auto* apply=dialog->findChild<QPushButton*>("applyCoreUpdate"); QVERIFY(!apply->isEnabled()); dialog->findChild<QLineEdit*>("coreUpdatePath")->setText(original); dialog->findChild<QPushButton*>("previewCoreUpdate")->click(); QTRY_VERIFY_WITH_TIMEOUT(apply->isEnabled(),6000); QVERIFY(dialog->findChild<QPlainTextEdit*>("coreUpdateDetails")->toPlainText().contains("SHA-256"));auto* local=dialog->findChild<SettingsDisclosure*>("coreLocalFileDisclosure");QVERIFY(local);
-        QTRY_VERIFY(local->height()>=local->toggle()->minimumHeight());QTRY_VERIFY(local->toggle()->geometry().bottom()<local->height());
+        finished.clear(); c.applyCoreUpdate(inspected.data.value("token").toString()); QTRY_COMPARE(finished.size(),1); QVERIFY(!finished.last()[0].toBool()); QVERIFY(!c.state().ready); c.cleanCoreCopies(); QTRY_COMPARE(finished.size(),2); QVERIFY2(finished.last()[0].toBool(),qUtf8Printable(finished.last()[1].toString())); QPointer<CoreUpdateDialog> dialog=new CoreUpdateDialog(&c); dialog->show(); auto* apply=dialog->findChild<QPushButton*>("applyCoreUpdate"); QVERIFY(!apply->isEnabled()); dialog->findChild<QLineEdit*>("coreUpdatePath")->setText(original); dialog->findChild<QPushButton*>("previewCoreUpdate")->click(); QTRY_VERIFY_WITH_TIMEOUT(apply->isEnabled(),6000); QVERIFY(dialog->findChild<QLabel*>("coreUpdateDetails")->text().contains("SHA-256"));auto* section=dialog->findChild<QWidget*>("coreVersionSection");QVERIFY(section);
+        QVERIFY(dialog->findChild<QLineEdit*>("coreUpdatePath")->isVisibleTo(dialog));QVERIFY(section->rect().contains(dialog->findChild<QPushButton*>("previewCoreUpdate")->mapTo(section,QPoint())));
         if(const auto out=qEnvironmentVariable("BANAPIG_UI_SCREENSHOTS");!out.isEmpty()){QDir().mkpath(out);QVERIFY(dialog->grab().save(out+"/core-preview.png"));} apply->click(); QVERIFY(dialog);emit c.operationFinished(true,"unrelated receipt",OperationId::Backup);QVERIFY(dialog); QTRY_VERIFY_WITH_TIMEOUT(dialog.isNull(),15000); QVERIFY(!c.state().ready); QVERIFY(c.settings().corePath.contains("/core-updates/")); QCOMPARE(platform->writes,0);
     }
     void stoppedIndexFailureKeepsOldPathAndCleansValidation() {
@@ -82,10 +118,10 @@ private slots:
         QCOMPARE(c.settings().corePath,first.path);
         // The manager lists recorded versions and can drive the same preview from a selected row.
         QPointer<CoreUpdateDialog> dialog=new CoreUpdateDialog(&c); dialog->show(); auto* table=dialog->findChild<QTableWidget*>("coreHistory"); auto* useHistory=dialog->findChild<QPushButton*>("previewHistoryCore"); QVERIFY(table&&useHistory);
-        QTRY_VERIFY(table->rowCount()>=1); QCOMPARE(table->item(0,0)->data(Qt::UserRole).toString(),first.path); QCOMPARE(table->item(0,3)->text(),QString("当前")); table->selectRow(0); QVERIFY(useHistory->isEnabled());
+        QTRY_VERIFY(table->rowCount()>=1); QCOMPARE(table->item(0,0)->data(Qt::UserRole).toString(),first.path); QVERIFY(table->item(0,3)->text().startsWith("当前")); table->selectRow(0); QVERIFY(!useHistory->isEnabled());
         if(const auto out=qEnvironmentVariable("BANAPIG_UI_SCREENSHOTS");!out.isEmpty()){QDir().mkpath(out);QVERIFY(dialog->grab().save(out+"/core-history-populated.png"));}
         // Selecting the running version is refused in place instead of re-previewing it.
-        useHistory->click(); QVERIFY(dialog->findChild<QLabel*>("coreUpdateHint")->text().contains("当前内核"));
+        useHistory->click(); QVERIFY(!useHistory->isEnabled());
         QVERIFY(!dialog->findChild<QPushButton*>("applyCoreUpdate")->isEnabled()); dialog->close(); QTRY_VERIFY(dialog.isNull());
         c.cancelCoreUpdatePreview();
         // One entry per digest, newest first, capped at the same bound as the copy store.
@@ -125,7 +161,11 @@ private slots:
         QVERIFY(core->geometry().right()<=workspace.width());
         QCOMPARE(core->findChild<QScrollArea*>("coreUpdateScroll")->horizontalScrollBar()->maximum(),0);
         QVERIFY(core->width()<workspace.width());
-        checkNatural(core,"coreUpdate","updateActionRow");
+        checkNatural(core,"coreUpdate","taskHeaderActions");
+        auto* section=core->findChild<QWidget*>("coreVersionSection");auto* current=core->findChild<QLabel*>("coreCurrentSummary");auto* check=core->findChild<QPushButton*>("checkOfficialCore");QVERIFY(section&&current&&check);
+        QCOMPARE(current->mapTo(section,current->rect().center()).y(),check->mapTo(section,check->rect().center()).y());
+        auto* cleanup=core->findChild<QAction*>("cleanCoreCopies");QVERIFY(cleanup);QVERIFY(!core->findChild<QPushButton*>("cleanCoreCopies"));
+        cleanup->trigger();QVERIFY(!cleanup->isEnabled());emit c.operationFinished(true,"unrelated receipt",OperationId::Backup);QVERIFY(!cleanup->isEnabled());QTRY_VERIFY(cleanup->isEnabled());
         auto* history=core->findChild<QTableWidget*>("coreHistory"); QVERIFY(history);
         QVERIFY2(history->maximumHeight()!=112,qUtf8Printable(QStringLiteral("history max %1").arg(history->maximumHeight())));
         QCOMPARE(history->verticalScrollBarPolicy(),Qt::ScrollBarAlwaysOff);

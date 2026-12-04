@@ -1,5 +1,7 @@
+#include "UiTheme.h"
 #include "WindowUiFactories.h"
 #include "TaskWorkspace.h"
+#include "TaskWindowSpec.h"
 #include "TaskEmbedding.h"
 #include "WindowControls.h"
 #include "ElidedLabel.h"
@@ -41,7 +43,7 @@ TaskWorkspace::TaskWorkspace(QWidget* parent):QWidget(parent) {
     WindowParts::dialogInsets(layout);  layout->setSpacing(UiTheme::PanelGap);
     header_=new QHBoxLayout; header_->setSpacing(UiTheme::Spacing2);
     back_ = WindowParts::quietButton(UiIcons::icon(UiIcons::Glyph::ChevronLeft),"返回"); back_->setObjectName("taskBack"); back_->setProperty("taskBack",true);
-    header_->addWidget(back_); title_=new ElidedLabel; title_->setObjectName("taskTitle"); UiTheme::applyTextRole(title_,UiTheme::TextRole::DialogTitle); title_->setTextFormat(Qt::PlainText);
+    header_->addWidget(back_); title_=new ElidedLabel; title_->setObjectName("taskTitle");UiTheme::applyTextRole(title_,UiTheme::TextRole::DialogTitle); title_->setTextFormat(Qt::PlainText);
     header_->addWidget(title_,1); layout->addLayout(header_);
     tabs_=new QTabBar; tabs_->setObjectName("taskTabs"); tabs_->setExpanding(false); tabs_->setUsesScrollButtons(true); tabs_->setDrawBase(false); tabs_->setAccessibleName("当前对象的任务");
     layout->addWidget(tabs_,0,Qt::AlignLeft); hint_=new QLabel; hint_->setObjectName("taskFeedback"); hint_->setWordWrap(true); hint_->setTextFormat(Qt::PlainText); hint_->hide(); layout->addWidget(hint_);
@@ -73,8 +75,11 @@ TaskWorkspace::~TaskWorkspace() {
     clearing_=true;
     for (auto& entry:entries_) if (entry.editor) QObject::disconnect(entry.editor,nullptr,this,nullptr);
 }
-void TaskWorkspace::setDedicatedWindow(QWidget* window) {
-    setProperty("dedicatedWindow",true);back_->hide();header_->addWidget(new WindowControls(window,this));
+void TaskWorkspace::setDedicatedWindow(QWidget* window,bool compact) {
+    setProperty("dedicatedWindow",true);back_->hide();
+    title_->setProperty("windowTitleRole",true);UiTheme::applyTextRole(title_,UiTheme::TextRole::WindowTitle);
+    layout()->setContentsMargins(UiTheme::Spacing2,0,UiTheme::Spacing2,UiTheme::Spacing2);layout()->setSpacing(UiTheme::Spacing1);
+    header_->addWidget(new WindowControls(window,this,compact?WindowControlRole::CompactTask:WindowControlRole::Task));
 }
 int TaskWorkspace::indexOf(const QString& key) const { for (int i=0;i<entries_.size();++i) if (entries_[i].task.key==key) return i; return -1; }
 QWidget* TaskWorkspace::editor(const QString& key) const { const int i=indexOf(key); return i<0?nullptr:entries_[i].editor.data(); }
@@ -139,7 +144,7 @@ void TaskWorkspace::updateHeading(const QString& taskTitle) {
     back_->setVisible(!dedicated || bool(entries_.value(tabs_->currentIndex()).owner));
     const bool showTabs=!dedicated && entries_.size()>1 && (!context_.startsWith("profile:") || context_.endsWith(":content"));
     tabs_->setVisible(showTabs);
-    title_->setText(dedicated?taskTitle+" · "+contextTitle_:(showTabs && !contextTitle_.isEmpty() ? contextTitle_ : taskTitle));
+    title_->setText(dedicated?taskWindowHeading(taskTitle,contextTitle_):(showTabs && !contextTitle_.isEmpty() ? contextTitle_ : taskTitle));
 }
 void TaskWorkspace::mount(QWidget* editor,const QString& requestedKey,const QString& title) {
     if (!editor) return;
@@ -150,9 +155,7 @@ void TaskWorkspace::mount(QWidget* editor,const QString& requestedKey,const QStr
         const QSignalBlocker block(tabs_); entries_.append(Entry{Task{key,title.isEmpty()?editor->windowTitle():title,{}},{},{}}); tabs_->addTab(entries_.last().task.title); index=entries_.size()-1;
     }
     if (entries_[index].editor&&entries_[index].editor!=editor) { editor->deleteLater(); select(key); return; }
-    QSize preferred;
     if (!entries_[index].surface) {
-        preferred=(editor->testAttribute(Qt::WA_Resized)?editor->size():editor->sizeHint()).boundedTo(editor->maximumSize());
         for (auto* parent=editor->parentWidget();parent;parent=parent->parentWidget()) {
             bool found=false; for (const auto& entry:entries_) if (entry.editor==parent) { entries_[index].owner=parent; found=true; break; }
             if (found||parent==this) break;
@@ -170,6 +173,7 @@ void TaskWorkspace::mount(QWidget* editor,const QString& requestedKey,const QStr
         // 契约：声明了 editorOwnsScrolling 的编辑器自己填满可用高度；未声明者在这里
         // 获得唯一的外层滚动源。mount 不允许“已声明却又被包一层”的双源。
         if (!TaskScrolling::editorOwnsScrolling(editor)) {
+            center->setSizeConstraint(QLayout::SetMinimumSize);
             auto* scroll=new QScrollArea; scroll->setFrameShape(QFrame::NoFrame); scroll->setObjectName("taskScroll");
             scroll->setWidgetResizable(true); scroll->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
             scroll->setWidget(canvas);
@@ -181,7 +185,7 @@ void TaskWorkspace::mount(QWidget* editor,const QString& requestedKey,const QStr
     { const QSignalBlocker block(tabs_); tabs_->setCurrentIndex(index); }
     updateHeading(entries_[index].task.title);
     panels_->setCurrentWidget(entries_[index].surface); editor->show();
-    if(index==0&&preferred.isValid()&&property("dedicatedWindow").toBool())emit rootEditorMounted(preferred);
+    if(index==0&&property("dedicatedWindow").toBool())emit rootContentMounted(editor);
     if (requested) requested();
 }
 void TaskWorkspace::removeEditor(const QString& key) {

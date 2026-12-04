@@ -1,3 +1,5 @@
+#include "FormLayout.h"
+#include "TaskFooter.h"
 #include "app/AppController.h"
 #include "NodeDirectoryView.h"
 #include "TaskDialog.h"
@@ -47,8 +49,8 @@ QWidget* MainWindow::nodeSection() {
     // 标题行（原型 01）：左「节点选择 + 计数」，右订阅选择 / 搜索 / 测速 / 更多。
     auto* heading = new QWidget; heading->setObjectName("nodeHeading"); heading->setMinimumHeight(UiTheme::ControlHeight); heading->setSizePolicy(QSizePolicy::Preferred,QSizePolicy::Minimum);
     auto* headingLayout = new WrapLayout(heading); headingLayout->setContentsMargins(UiTheme::SpacingHairline, 0, UiTheme::SpacingHairline, 0); headingLayout->setSpacing(UiTheme::Spacing2);
-    nodeHeadingTitle_ = new QLabel("节点"); nodeHeadingTitle_->setObjectName("nodeHeadingTitle"); nodeHeadingTitle_->setSizePolicy(QSizePolicy::Preferred,QSizePolicy::Preferred);
-    nodeCount_ = new QLabel; nodeCount_->setObjectName("nodeHeadingCount"); nodeCount_->setProperty("secondary", true);
+    nodeHeadingTitle_ = new QLabel("节点"); nodeHeadingTitle_->setObjectName("nodeHeadingTitle");UiTheme::applyTextRole(nodeHeadingTitle_,UiTheme::TextRole::Section); nodeHeadingTitle_->setSizePolicy(QSizePolicy::Preferred,QSizePolicy::Preferred);
+    nodeCount_ = new QLabel; nodeCount_->setObjectName("nodeHeadingCount");UiTheme::applyTextRole(nodeCount_,UiTheme::TextRole::Caption); nodeCount_->setProperty("secondary", true);
     profilesCombo_ = new CompactComboBox; profilesCombo_->setObjectName("nodeProfile"); profilesCombo_->setSizeAdjustPolicy(QComboBox::AdjustToMinimumContentsLengthWithIcon); profilesCombo_->setMinimumContentsLength(4); profilesCombo_->setMaximumWidth(150); profilesCombo_->setToolTip("节点来源订阅；切换只改变浏览的订阅"); profilesCombo_->setParent(heading); profilesCombo_->hide();
     auto* groupPicker=new QToolButton; groupPicker->setMinimumHeight(UiTheme::MinimumTarget); groupPicker->setMinimumWidth(UiTheme::CompactButtonWidth); groupPicker->setObjectName("browseGroup"); groupPicker->setToolButtonStyle(Qt::ToolButtonTextBesideIcon); groupPicker->setToolTip("选择节点分组"); groupPicker->setIcon(UiIcons::icon(UiIcons::Glyph::Layers,UiTheme::Secondary)); groupPicker->setIconSize(QSize(design::ShadowrocketStyle::icons.nav,design::ShadowrocketStyle::icons.nav)); groupPicker->setText("选择策略组"); headingLayout->addWidget(groupPicker);
     connect(groupPicker,&QToolButton::clicked,this,[this,groupPicker] {
@@ -326,16 +328,15 @@ void MainWindow::editNodePreferences() {
         groupEditor_->done(QDialog::Rejected); groupEditor_=nullptr;
     }
     const auto expected=controller_->nodePreferences(id),initial=expected.value("groups").toObject().value(group).toObject();
-    auto* dialog=new TaskDialog(this); groupEditor_=dialog; dialog->setProperty("profileId",id); dialog->setProperty("groupName",group); dialog->setProperty("guardReject",true); dialog->setProperty("retainHiddenDraft",true); dialog->setAttribute(Qt::WA_DeleteOnClose); dialog->setObjectName("nodePreferencesDialog"); dialog->setWindowTitle("策略组设置 · "+group); dialog->resize(490,310);
-    auto* box=new QVBoxLayout(dialog); WindowParts::dialogInsets(box);  box->setSpacing(12);
-    auto* label=new QLabel(group); label->setTextFormat(Qt::PlainText); label->setObjectName("sectionTitle"); box->addWidget(label);
-    auto* form=new QFormLayout; form->setContentsMargins(0,0,0,0); form->setHorizontalSpacing(UiTheme::InlineGap3); form->setVerticalSpacing(UiTheme::InlineGap2);
+    auto* dialog=new TaskDialog(this); groupEditor_=dialog; dialog->setProperty("profileId",id); dialog->setProperty("groupName",group); dialog->setProperty("guardReject",true); dialog->setProperty("retainHiddenDraft",true); dialog->setAttribute(Qt::WA_DeleteOnClose); dialog->setObjectName("nodePreferencesDialog"); dialog->setWindowTitle("策略组设置 · "+group); auto* box=new QVBoxLayout(dialog); WindowParts::dialogInsets(box);  box->setSpacing(12);
+    auto* label=new QLabel(group); label->setTextFormat(Qt::PlainText); label->setObjectName("sectionTitle");UiTheme::applyTextRole(label,UiTheme::TextRole::Section); box->addWidget(label);
+    auto* form=new FormLayout; form->setContentsMargins(0,0,0,0); form->setHorizontalSpacing(UiTheme::InlineGap3); form->setVerticalSpacing(UiTheme::InlineGap2);
     auto* url=new QLineEdit(initial.value("test_url").toString()); url->setObjectName("groupTestUrl"); url->setMaxLength(2048); url->setPlaceholderText("使用默认测试地址"); form->addRow("测速地址",url);
     auto* view=new CompactComboBox; view->addItems({"行列表","卡片"}); view->setCurrentIndex(memberView()); form->addRow("显示方式",view); box->addLayout(form);
     auto* common=new QCheckBox("常用策略组"); common->setToolTip("在组列表和托盘中优先显示"); common->setChecked(expected.value("common_groups").toArray().contains(group)); box->addWidget(common);
     auto* subscriptionScope=new QLabel("此配置的切换行为"); subscriptionScope->setProperty("secondary",true); box->addWidget(subscriptionScope);
     auto* disconnect=new QCheckBox("切换成员后断开受影响连接"); disconnect->setObjectName("disconnectAffected"); disconnect->setChecked(expected.value("disconnect_affected").toBool()); disconnect->setToolTip("此开关用于该订阅的所有策略组。默认保留。只处理切换前经过所切策略组的连接，单次最多32条；其他连接保留，结果以回读为准。"); box->addWidget(disconnect);
-    auto* note=new QLabel; note->setTextFormat(Qt::PlainText); note->setWordWrap(true); box->addWidget(note); auto* buttons=new QDialogButtonBox(QDialogButtonBox::Save|QDialogButtonBox::Cancel); buttons->button(QDialogButtonBox::Save)->setText("保存"); buttons->button(QDialogButtonBox::Cancel)->setText("取消"); box->addWidget(buttons);
+    auto* note=new QLabel; note->setTextFormat(Qt::PlainText); note->setWordWrap(true); box->addWidget(note); auto* buttons=new TaskFooter(QDialogButtonBox::Save|QDialogButtonBox::Cancel); buttons->button(QDialogButtonBox::Save)->setText("保存"); buttons->button(QDialogButtonBox::Cancel)->setText("取消"); box->addWidget(buttons);
     const auto draft=[expected,group,url,view,common,disconnect] { auto value=expected; auto groups=value.value("groups").toObject(); groups[group]=QJsonObject{{"test_url",url->text().trimmed()},{"view",view->currentIndex()}}; value["groups"]=groups; value["last_group"]=group; value["disconnect_affected"]=disconnect->isChecked(); auto commons=value.value("common_groups").toArray(); for (int i=commons.size()-1;i>=0;--i) if (commons[i].toString()==group) commons.removeAt(i); if (common->isChecked()) commons.append(group); value["common_groups"]=commons; return value; };
     const auto baseline=draft(); auto pending=std::make_shared<bool>(false); DialogDraftGuard::protect(dialog,[draft,baseline] { return draft()!=baseline; },[pending] { return *pending; }); connect(buttons,&QDialogButtonBox::rejected,dialog,&QDialog::reject);
     connect(buttons,&QDialogButtonBox::accepted,dialog,[this,id,expected,draft,pending,buttons] { *pending=true; buttons->setEnabled(false); controller_->updateNodePreferences(id,draft(),expected); });

@@ -91,7 +91,7 @@ AlarmPresentation alarmPresentation(const AppState& state,const QString& readOnl
             return {"网络设置未完成","请检查网络权限和TUN设置后重试。",operationError,RecoveryTarget::Network};
         return {"操作未完成","可以查看原因和日志，并在原操作位置重试。",operationError};
     }
-    return updateWarningPresentation(state);
+    return state.appUpdateConfirmationFailed?updateWarningPresentation(state):AlarmPresentation{};
 }
 AlarmPresentation updateWarningPresentation(const AppState& state) {
     if(state.appUpdateWarning.isEmpty())return {};

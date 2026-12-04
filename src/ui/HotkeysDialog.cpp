@@ -1,3 +1,4 @@
+#include "TaskFooter.h"
 // CONTRACT owner=ui layer=ui
 // invariant: capture and draft belong to this editor; only HotkeysSettings settles its submission
 // forbidden: direct OS registration, unrelated receipts, overwriting a dirty draft on observation
@@ -61,7 +62,7 @@ protected:
 }
 HotkeysDialog::HotkeysDialog(AppController* controller,QWidget* parent,bool inlineMode):TaskDialog(parent) {
     setAttribute(Qt::WA_DeleteOnClose);setObjectName("hotkeysDialog");setWindowTitle("快捷键");
-    setProperty("inlineOptions",inlineMode);resize(620,540);if(!inlineMode)setMinimumSize(480,340);
+    setProperty("inlineOptions",inlineMode);
     auto expected=std::make_shared<QJsonObject>(controller->settings().hotkeys);
     auto* layout=new QVBoxLayout(this);WindowParts::dialogInsets(layout);
     auto* body=new QWidget;body->setObjectName("hotkeyFields");
@@ -103,7 +104,7 @@ HotkeysDialog::HotkeysDialog(AppController* controller,QWidget* parent,bool inli
     }
     auto* hint=new QLabel;hint->setObjectName("hotkeyHint");hint->setTextFormat(Qt::PlainText);hint->setWordWrap(true);
     UiTheme::applyTextRole(hint,UiTheme::TextRole::Caption);layout->addWidget(hint);
-    auto* actions=new QDialogButtonBox(QDialogButtonBox::Cancel);actions->setObjectName("hotkeyActions");
+    auto* actions=new TaskFooter(QDialogButtonBox::Cancel);actions->setObjectName("hotkeyActions");
     auto* save=actions->addButton("应用快捷键",QDialogButtonBox::AcceptRole);save->setObjectName("saveHotkeys");save->setProperty("primary",true);
     auto* discard=actions->button(QDialogButtonBox::Cancel);discard->setText(inlineMode?"放弃修改":"取消");discard->setObjectName("discardHotkeys");
     if(inlineMode){actions->removeButton(discard);actions->addButton(discard,QDialogButtonBox::ResetRole);}

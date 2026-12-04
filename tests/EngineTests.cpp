@@ -824,6 +824,14 @@ void EngineTests::diagnosticApiPreferencesAndRecentMembers() {
     QCOMPARE(Profile::fromJson(p.toJson()).recentSelections,p.recentSelections); QTemporaryDir root; auto platform = std::make_shared<MemoryPlatform>(); ProfileStore store(root.path(),platform); QVERIFY(store.load().result.ok); QVERIFY(store.save(settings,{p}).ok);
     p.recentSelections.append(QJsonObject{{"group","Test"},{"secret","must-not-be-stored"}}); QVERIFY(!store.save(settings,{p}).ok); QCOMPARE(store.load().profiles[0].recentSelections.size(),1);
     p.recentSelections = {QJsonObject{{"group","Test"},{"member","REJECT"}}}; auto prepared = store.prepare(p,minimalYaml()+"profile: {store-selected: false}\n",settings,freePort(),QString(64,'s')); QVERIFY2(prepared.result.ok,qUtf8Printable(prepared.result.error)); QVERIFY(prepared.profile.recentSelections.isEmpty());
+    QTemporaryDir logsRoot;
+    { Diagnostics logs(logsRoot.path());logs.append("core","level=error ordinary-error");
+      for(int i=0;i<1200;++i)logs.append("core-log","debug diagnostic-burst "+QString::number(i));
+      QVERIFY(logs.lines().size()<=2000);QVERIFY(logs.lines().join('\n').contains("ordinary-error"));
+      int debugCount=0;for(const auto& line:logs.lines())if(Diagnostics::levelOf(line)=="debug")++debugCount;QCOMPARE(debugCount,1000);
+      logs.clearView({"core-log"});QCOMPARE(logs.lines().size(),1);QVERIFY(logs.lines().first().contains("ordinary-error")); }
+    QByteArray ordinary,debug;QVERIFY(readFile(logsRoot.path()+"/logs/app.log",ordinary).ok);QVERIFY(readFile(logsRoot.path()+"/logs/debug.log",debug).ok);
+    QVERIFY(ordinary.contains("ordinary-error"));QVERIFY(!ordinary.contains("diagnostic-burst"));QVERIFY(!debug.contains("ordinary-error"));
     QCOMPARE(Diagnostics::levelOf("[core-log] warning warn"),QString("warning")); QCOMPARE(Diagnostics::levelOf("[core] level=fatal message"),QString("error"));
 }
 void EngineTests::privateAddresses_data() {

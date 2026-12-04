@@ -7,23 +7,29 @@
 // spec: docs/design/settings-information-architecture.md
 #include "TaskDialog.h"
 #include <QJsonObject>
-class QLabel; class QPushButton;
+#include <QUrl>
+#include <functional>
+class QLabel; class QPushButton;class QProgressBar;
 namespace banapig {
 class AppController;
 class AppUpdateDialog final : public TaskDialog {
     Q_OBJECT
 public:
-    explicit AppUpdateDialog(AppController* controller,QWidget* parent=nullptr);
+    using UrlOpener=std::function<bool(const QUrl&)>;
+    explicit AppUpdateDialog(AppController* controller,QWidget* parent=nullptr,UrlOpener opener={});
     ~AppUpdateDialog() override;
 private:
     void check();
     void download();
+    void openCandidate();
     void showCandidate(const QJsonObject& candidate);
     void syncActionVisibility();
     AppController* controller_;
+    UrlOpener openUrl_;
     QJsonObject available_;
     QLabel *status_,*detail_;
-    QPushButton *check_,*download_,*open_,*release_,*cancel_;
-    bool working_=false;
+    QPushButton *check_,*release_,*cancel_;
+    QProgressBar* progress_;
+    bool working_=false,candidateReady_=false;
 };
 }

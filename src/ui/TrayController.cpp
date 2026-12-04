@@ -179,7 +179,7 @@ void TrayController::updateState() {
         if (link->session==LinkSession::CleanupPending) tooltip+="\nWireGuard · 待清理";
         else if (link->session==LinkSession::Running) tooltip+="\nWireGuard · 分流已启用";
     }
-    if (!state.appUpdateWarning.isEmpty()) tooltip+="\n"+updateWarningPresentation(state).title;
+    if (state.appUpdateConfirmationFailed&&!state.appUpdateWarning.isEmpty()) tooltip+="\n"+updateWarningPresentation(state).title;
     if (tray_.toolTip() != tooltip) tray_.setToolTip(tooltip);
     if (!state.ready || state.busy || state.exiting) { groupDwell_.stop(); controller_->cancelTrayTests(); }
     updateGroupMenu();

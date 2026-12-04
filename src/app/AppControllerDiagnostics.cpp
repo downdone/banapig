@@ -38,7 +38,9 @@
 namespace banapig {
 void AppController::updateDiagnosticStream() {
     const bool coreLogs=diagnosticsLevel_!="app"&&diagnosticsLevel_!="wireguard";
-    api_.setLogsVisible(diagnosticsVisible_&&state_.ready&&coreLogs,diagnosticsLevel_=="all"||!coreLogs?"debug":diagnosticsLevel_);
+    // View filters never raise collection verbosity; debug requires an explicit capture session.
+    const auto level=diagnosticsLevel_=="all"?settings_.logLevel:diagnosticsLevel_;
+    api_.setLogsVisible(diagnosticsVisible_&&state_.ready&&coreLogs&&level!="silent",level);
 }
 void AppController::setDiagnosticsVisible(bool visible) { if (diagnosticsVisible_ == visible) return; diagnosticsVisible_ = visible; updateDiagnosticStream(); }
 void AppController::setDiagnosticsLevel(const QString& level) {
@@ -59,7 +61,8 @@ void AppController::exportDiagnostics(const QString& path) {
         {"core_state",coreStateText(state_.core)},{"core_ready",state_.ready},{"proxy_state",proxyStateText(state_.proxy)},
         {"mode",state_.mode},{"mixed_port",settings_.mixedPort},{"profile_count",profiles_.size()},{"read_only",readOnly_},
         {"auto_start_known",state_.autoStartKnown},{"auto_start_enabled",state_.autoStartEnabled},
-        {"last_error",lastError}};
+        {"last_error",lastError},{"dropped_disk_log_lines",qint64(snapshot.droppedDiskLines)},
+        {"core_log_level",settings_.logLevel},{"log_capture_level",diagnosticsLevel_=="all"?settings_.logLevel:diagnosticsLevel_}};
     runTask(this, [path, report = report, snapshot]() mutable { QStringList logs; for (const auto& line : snapshot.lines) logs.append(Diagnostics::sanitize(line, snapshot.secrets)); report["logs"] = QJsonArray::fromStringList(logs); return writeAtomic(path, QJsonDocument(report).toJson()); }, [this](Result r) { finish(r); });
 }
 void AppController::closeConnection(const QString& id) {

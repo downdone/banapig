@@ -132,3 +132,7 @@ ADR 保留决策发生时的背景和取舍；较新的已接受决策可以替�
 - [ADR0086：设置即时生效或窗口确认](0086-settings-immediate-or-confirmed.md)
 
 - [ADR0087：已知应用数据的受控清理](0087-owned-application-data-removal.md)
+
+- [ADR0088：任务窗口规格与语义菜单项](0088-semantic-task-windows-and-menu-items.md)
+
+[0089 常规记录与显式临时调试](0089-regular-logs-and-explicit-debug-capture.md)：取代全部隐式开启debug的采集映射，保留视图筛选独立。

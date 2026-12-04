@@ -12,6 +12,7 @@
 #include "domain/ProviderEdits.h"
 #include "profile/ProviderPolicy.h"
 #include "AppController.h"
+#include "RuntimeStop.h"
 #include "ManagedAppUpdate.h"
 #include "platform/ProxyCoordinator.h"
 #include "common/Async.h"
@@ -80,15 +81,10 @@ void AppController::verifyRuleOverlay(const QStringList& prepend, const QStringL
 void AppController::stopCore() {
     const OperationScope operation(this, OperationId::CoreStop);
     if (!begin("正在安全停止内核")) return;
-    const auto proxy = proxy_;
-    runTask(this, [proxy] { return proxy->release(); }, [this](Result released) {
-        applyProxyObservation(released);
-        if (!released.ok && !released.data.value("conflict").toBool()) { finish(released); return; }
-        core_.stop([this, released](Result r) {
-            proxies_ = {}; emit proxiesChanged();
-            auto settings = settings_; settings.desiredProxy = false;
-            saveSnapshot(settings, profiles_, [this, r, released](Result saved) { finish(!saved.ok ? saved : !r.ok ? r : released); });
-        });
+    stopOwnedRuntime(this,proxy_,&core_,[this](const Result& result){applyProxyObservation(result);},[this](RuntimeStopResult stopped){
+        if(!stopped.stopAttempted){finish(stopped.result);return;}
+        proxies_={};emit proxiesChanged();auto next=settings_;next.desiredProxy=false;
+        saveSnapshot(next,profiles_,[this,stopped](Result saved){finish(saved.ok?stopped.result:saved);});
     });
 }
 void AppController::setTunEnabled(bool enabled) { updateTunOptions(enabled,settings_.tunStack,settings_.tunStrictRoute); }

@@ -1,3 +1,5 @@
+#include "FormLayout.h"
+#include "TaskFooter.h"
 // CONTRACT owner=ui layer=ui
 // invariant: node edits preserve explicit object identity and reference impact preview
 // forbidden: logging node credentials or bypassing candidate validation
@@ -85,10 +87,10 @@ protected:
 };
 }
 ProxyEditorDialog::ProxyEditorDialog(AppController* controller,const QString& id,QWidget* parent):TaskDialog(parent),controller_(controller),id_(id) {
+    setTaskWindowKind(TaskWindowKind::ListEditor);
     const bool running=controller->state().ready&&controller->state().activeProfile==id;
     QString name; bool pending=false; for (const auto& profile:controller->profiles()) if (profile.id==id) { saved_=draft_=profile.proxyEdits; sourceExpected_={{"candidate",profile.candidate},{"active",profile.active}}; name=profile.name; editVersion_=running?profile.active:profile.candidate; pending=profile.active!=profile.candidate; }
-    setAttribute(Qt::WA_DeleteOnClose); setObjectName("proxyEditorDialog"); TaskScrolling::declareEditorOwnsScrolling(this); setWindowTitle("节点与策略组 · "+name); resize(650,480);
-    auto* layout=new QVBoxLayout(this); WindowParts::dialogInsets(layout);  layout->setSpacing(UiTheme::InlineGap2);
+    setAttribute(Qt::WA_DeleteOnClose); setObjectName("proxyEditorDialog"); TaskScrolling::declareEditorOwnsScrolling(this); setWindowTitle("节点与策略组 · "+name); auto* layout=new QVBoxLayout(this); WindowParts::dialogInsets(layout);  layout->setSpacing(UiTheme::InlineGap2);
     auto* note=new QLabel("更改会在保存并校验后生效"); note->setObjectName("proxyEditScope"); note->setProperty("secondary",true); note->setToolTip(running?(pending?"编辑当前运行版本；待应用更新保持不变。":"编辑当前运行版本；保存后会重载。"):"编辑已保存版本；保存后可手动使用。"); layout->addWidget(note);
     tabs_=new QTabWidget; nodes_=new EntriesListWidget; groups_=new EntriesListWidget; nodes_->setObjectName("editableNodes"); groups_->setObjectName("editableGroups");
     nodes_->setProperty("emptyHint","正在读取节点…"); groups_->setProperty("emptyHint","正在读取策略组…");
@@ -120,7 +122,7 @@ ProxyEditorDialog::ProxyEditorDialog(AppController* controller,const QString& id
     layout->addWidget(tabs_,1);
     hint_=new QLabel("正在读取来源节点…"); hint_->setObjectName("proxyEditorHint"); hint_->setTextFormat(Qt::PlainText); hint_->setWordWrap(true); layout->addWidget(hint_);
     connect(retry_,&QPushButton::clicked,this,&ProxyEditorDialog::loadEntries);
-    auto* actions=new QDialogButtonBox(QDialogButtonBox::Save|QDialogButtonBox::Cancel); actions->button(QDialogButtonBox::Cancel)->setText("取消"); save_=actions->button(QDialogButtonBox::Save); save_->setText("保存并校验"); save_->setObjectName("saveProxyEdits"); actions->button(QDialogButtonBox::Cancel)->setText("取消"); layout->addWidget(actions);
+    auto* actions=new TaskFooter(QDialogButtonBox::Save|QDialogButtonBox::Cancel); actions->button(QDialogButtonBox::Cancel)->setText("取消"); save_=actions->button(QDialogButtonBox::Save); save_->setText("保存并校验"); save_->setObjectName("saveProxyEdits"); actions->button(QDialogButtonBox::Cancel)->setText("取消"); layout->addWidget(actions);
     connect(actions,&QDialogButtonBox::rejected,this,&QDialog::reject); connect(actions,&QDialogButtonBox::accepted,this,[this] { if (!sourceCurrent()) { updateActions(); return; } saving_=true; updateActions(); controller_->updateProxyEdits(id_,draft_,saved_,sourceExpected_); });
     connect(controller,&AppController::operationFinished,this,[this](bool ok,const QString& message) { if (!saving_) return; saving_=false; if (ok) accept(); else { hint_->setText(message); hint_->show(); updateActions(); } }); connect(controller,&AppController::stateChanged,this,[this] { updateActions(); });
     connect(add_,&QPushButton::clicked,this,[this] { edit(true); }); connect(edit_,&QPushButton::clicked,this,[this] { edit(false); });
@@ -196,8 +198,7 @@ void ProxyEditorDialog::filterEntries() {
         applyHint(groups_,false);
     }
     if (list()->currentItem() && list()->currentItem()->isHidden()) list()->setCurrentRow(-1);
-    int visible=0; for (int row=0;row<list()->count();++row) if (!list()->item(row)->isHidden()) ++visible;
-    tabs_->setMaximumHeight(qBound(170,visible*46+54,620));
+    // 列表拥有剩余工作面积；按条目限高会把空白转移到顶部说明。
     nodes_->viewport()->update(); groups_->viewport()->update();
     updateActions();
 }
@@ -234,9 +235,9 @@ void ProxyEditorDialog::resetDraft() {
 void ProxyEditorDialog::importLinks() {
     if (!import_->isEnabled()) return; const auto before=draft_; QStringList names;
     for (const auto* kind:{"nodes","groups"}) { const auto original=source_.value(kind).toObject(),edited=draft_.value(kind).toObject(); names.append(original.keys()); names.append(edited.keys()); }
-    auto* dialog=new TaskDialog(this); dialog->setAttribute(Qt::WA_DeleteOnClose); dialog->setObjectName("nodeLinksDialog"); dialog->setWindowTitle("导入节点链接"); dialog->resize(620,470); auto* layout=new QVBoxLayout(dialog);
+    auto* dialog=new TaskDialog(this); dialog->setAttribute(Qt::WA_DeleteOnClose); dialog->setObjectName("nodeLinksDialog");dialog->setTaskWindowKind(TaskWindowKind::TextEditor); dialog->setWindowTitle("导入节点链接"); auto* layout=new QVBoxLayout(dialog);
     auto* editor=new NodeLinksEditor(controller_,dialog,names); layout->addWidget(editor,1); auto* feedback=new ElidedLabel("仅新增节点草稿；可在策略组页添加成员，最后保存并校验。"); feedback->setObjectName("stageNodeLinksHint"); feedback->setSizePolicy(QSizePolicy::Ignored,QSizePolicy::Preferred); layout->addWidget(feedback);
-    auto* actions=new QDialogButtonBox(QDialogButtonBox::Cancel); actions->button(QDialogButtonBox::Cancel)->setText("取消"); auto* stage=actions->addButton("加入草稿",QDialogButtonBox::AcceptRole); stage->setObjectName("stageNodeLinks"); stage->setProperty("primary",true); stage->setEnabled(false); layout->addWidget(actions);
+    auto* actions=new TaskFooter(QDialogButtonBox::Cancel); actions->button(QDialogButtonBox::Cancel)->setText("取消"); auto* stage=actions->addButton("加入草稿",QDialogButtonBox::AcceptRole); stage->setObjectName("stageNodeLinks"); stage->setProperty("primary",true); stage->setEnabled(false); layout->addWidget(actions);
     const auto current=[this,before] { return draft_==before&&sourceCurrent(); };
     const auto update=[this,editor,stage,feedback,current] { const bool fresh=current(); stage->setEnabled(fresh&&editor->ready()&&!controller_->state().busy&&!controller_->state().readOnly&&!controller_->state().exiting); if (!fresh) feedback->setText("来源或父窗口草稿已变化，请返回重新导入；未写入任何节点。"); };
     connect(editor,&NodeLinksEditor::changed,dialog,update); connect(controller_,&AppController::stateChanged,dialog,update);
@@ -250,11 +251,10 @@ void ProxyEditorDialog::importLinks() {
 void ProxyEditorDialog::previewRemoval() {
     if (!list()->currentItem()||analyzing_) return;
     const auto name=list()->currentItem()->data(Qt::UserRole).toString(),kind=key(); const auto before=draft_; const auto ownDialerNote=kind=="nodes"&&before.value("dialers").toObject().contains(name)?QString(" 同时移除此节点自身的拨号覆盖。"):QString();
-    auto* dialog=new TaskDialog(this); dialog->setAttribute(Qt::WA_DeleteOnClose); dialog->setObjectName("proxyRemovalDialog"); dialog->setWindowTitle("移除影响 · "+name); dialog->resize(560,400);
-    auto* layout=new QVBoxLayout(dialog); WindowParts::dialogInsets(layout); auto* summary=new QLabel("正在分析当前草稿的静态引用…"); summary->setTextFormat(Qt::PlainText); summary->setWordWrap(true); summary->setObjectName("proxyRemovalSummary"); layout->addWidget(summary);
+    auto* dialog=new TaskDialog(this); dialog->setAttribute(Qt::WA_DeleteOnClose); dialog->setObjectName("proxyRemovalDialog");dialog->setTaskWindowKind(TaskWindowKind::ListEditor); dialog->setWindowTitle("移除影响 · "+name); auto* layout=new QVBoxLayout(dialog); WindowParts::dialogInsets(layout); auto* summary=new QLabel("正在分析当前草稿的静态引用…"); summary->setTextFormat(Qt::PlainText); summary->setWordWrap(true); summary->setObjectName("proxyRemovalSummary"); layout->addWidget(summary);
     auto* references=new QListWidget; references->setVerticalScrollMode(QAbstractItemView::ScrollPerPixel); references->setObjectName("proxyRemovalReferences"); references->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff); references->setTextElideMode(Qt::ElideRight); layout->addWidget(references,1);
     auto* boundary=new QLabel(QString("仅分析静态定义和已保存规则；最终保存仍检查全图并由内核校验。加入草稿不会修改运行配置。")+ownDialerNote); boundary->setTextFormat(Qt::PlainText); boundary->setWordWrap(true); boundary->setObjectName("proxyRemovalBoundary"); layout->addWidget(boundary);
-    auto* actions=new QDialogButtonBox(QDialogButtonBox::Cancel); actions->button(QDialogButtonBox::Cancel)->setText("返回调整"); auto* stage=actions->addButton("加入移除草稿",QDialogButtonBox::AcceptRole); stage->setObjectName("stageProxyRemoval"); stage->setEnabled(false); layout->addWidget(actions);
+    auto* actions=new TaskFooter(QDialogButtonBox::Cancel); actions->button(QDialogButtonBox::Cancel)->setText("返回调整"); auto* stage=actions->addButton("加入移除草稿",QDialogButtonBox::AcceptRole); stage->setObjectName("stageProxyRemoval"); stage->setEnabled(false); layout->addWidget(actions);
     analyzing_=true; updateActions(); connect(actions,&QDialogButtonBox::rejected,dialog,&QDialog::reject); connect(dialog,&QDialog::finished,this,[this] { analyzing_=false; updateActions(); });
     connect(actions,&QDialogButtonBox::accepted,dialog,[this,dialog,summary,stage,name,kind,before] {
         const bool current=sourceCurrent();
@@ -291,10 +291,10 @@ void ProxyEditorDialog::previewRemoval() {
 }
 void ProxyEditorDialog::edit(bool create) {
     if (!create&&!list()->currentItem()) return; const auto k=key(); const auto selected=create?QString():list()->currentItem()->data(Qt::UserRole).toString();
-    auto* dialog=new TaskDialog(this); dialog->setAttribute(Qt::WA_DeleteOnClose); dialog->setObjectName("proxyEntryDialog"); dialog->setWindowTitle(create?"新增定义":"编辑定义"); dialog->resize(620,510); auto* layout=new QVBoxLayout(dialog); auto* name=new QLineEdit(selected); name->setMaxLength(256); name->setObjectName("proxyEntryName"); name->setReadOnly(!create); auto* form=new QFormLayout; form->addRow("名称",name); layout->addLayout(form);
+    auto* dialog=new TaskDialog(this); dialog->setAttribute(Qt::WA_DeleteOnClose); dialog->setObjectName("proxyEntryDialog");dialog->setTaskWindowKind(TaskWindowKind::TextEditor); dialog->setWindowTitle(create?"新增定义":"编辑定义"); auto* layout=new QVBoxLayout(dialog); auto* name=new QLineEdit(selected); name->setMaxLength(256); name->setObjectName("proxyEntryName"); name->setReadOnly(!create); auto* form=new FormLayout; form->addRow("名称",name); layout->addLayout(form);
     auto* text=new QPlainTextEdit; text->setObjectName("proxyEntryYaml"); UiTheme::applyTextRole(text,UiTheme::TextRole::Code); text->setPlainText(draft_.value(k).toObject().value(selected).toString(source_.value(k).toObject().value(selected).toString())); text->setPlaceholderText(k=="nodes"?"name: MyNode\ntype: socks5\nserver: example.com\nport: 1080":"name: MyGroup\ntype: select\nproxies: [DIRECT]"); auto* fields=new YamlFormEditor(k,text,dialog,name); layout->addWidget(fields,1); if (k=="groups") { QSet<QString> members{"DIRECT","REJECT","REJECT-DROP","PASS","COMPATIBLE"}; for (const auto* field:{"nodes","groups"}) { const auto original=source_.value(field).toObject(),changed=draft_.value(field).toObject(); const auto removed=draft_.value(QString::fromLatin1(field)=="nodes"?"remove_nodes":"remove_groups").toArray(); for (auto it=original.begin();it!=original.end();++it) if (!removed.contains(it.key())) members.insert(it.key()); for (auto it=changed.begin();it!=changed.end();++it) members.insert(it.key()); } members.remove(selected); auto choices=members.values(); choices.sort(); QStringList providers; for (const auto& value:source_.value("provider_names").toArray()) providers.append(value.toString()); fields->setReferenceOptions(choices,providers); }
     const auto initial=text->toPlainText(); DialogDraftGuard::protect(dialog,[text,name,initial,selected,fields] { return text->toPlainText()!=initial || name->text()!=selected || fields->unapplied(); });
-    layout->addWidget(contextNote("YAML 名称须与上方一致。","填写单个 mihomo YAML 定义，name 必须与上方一致。节点可能含凭据；只在编辑器内显示，不写日志。")); auto* note=new QLabel; note->setObjectName("proxyEntryFeedback"); note->setTextFormat(Qt::PlainText); note->setWordWrap(true); layout->addWidget(note); auto* actions=new QDialogButtonBox(QDialogButtonBox::Ok|QDialogButtonBox::Cancel); actions->button(QDialogButtonBox::Cancel)->setText("取消"); actions->button(QDialogButtonBox::Ok)->setText("保留到草稿"); actions->button(QDialogButtonBox::Ok)->setObjectName("acceptProxyEntry"); layout->addWidget(actions); connect(actions,&QDialogButtonBox::rejected,dialog,&QDialog::reject); auto* stage=actions->button(QDialogButtonBox::Ok); const auto updateStage=[fields,stage] { stage->setEnabled(fields->readyToStage()); }; connect(fields,&YamlFormEditor::activityChanged,dialog,updateStage); updateStage();
+    layout->addWidget(contextNote("YAML 名称须与上方一致。","填写单个 mihomo YAML 定义，name 必须与上方一致。节点可能含凭据；只在编辑器内显示，不写日志。")); auto* note=new QLabel; note->setObjectName("proxyEntryFeedback"); note->setTextFormat(Qt::PlainText); note->setWordWrap(true); layout->addWidget(note); auto* actions=new TaskFooter(QDialogButtonBox::Ok|QDialogButtonBox::Cancel); actions->button(QDialogButtonBox::Cancel)->setText("取消"); actions->button(QDialogButtonBox::Ok)->setText("保留到草稿"); actions->button(QDialogButtonBox::Ok)->setObjectName("acceptProxyEntry"); layout->addWidget(actions); connect(actions,&QDialogButtonBox::rejected,dialog,&QDialog::reject); auto* stage=actions->button(QDialogButtonBox::Ok); const auto updateStage=[fields,stage] { stage->setEnabled(fields->readyToStage()); }; connect(fields,&YamlFormEditor::activityChanged,dialog,updateStage); updateStage();
     connect(actions,&QDialogButtonBox::accepted,dialog,[this,dialog,name,text,note,k,create,fields] { if (!sourceCurrent()) { note->setText("运行状态或来源版本已变化，请返回重新打开；草稿仍保留。"); return; } if (!fields->readyToStage()) return; const auto n=name->text(); if (fields->identity()!=n) { note->setText("YAML中的name须与名称一致，请修正后加入草稿"); return; } if (n.trimmed()!=n||n.isEmpty()||text->toPlainText().toUtf8().size()>64*1024||(create&&(source_.value(k).toObject().contains(n)||draft_.value(k).toObject().contains(n)))) { note->setText("名称为空、已存在或定义超过64KiB，请修改"); return; } auto entries=draft_.value(k).toObject(); entries[n]=text->toPlainText(); change(k,entries); const auto removeKey=k=="nodes"?"remove_nodes":"remove_groups"; auto removed=draft_.value(removeKey).toArray(); for (int i=removed.size()-1;i>=0;--i) if (removed[i].toString()==n) removed.removeAt(i); change(removeKey,removed); refresh(); dialog->accept(); }); presentTaskDialog(dialog);
 }
 }

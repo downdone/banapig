@@ -1,3 +1,5 @@
+#include "FormLayout.h"
+#include "TaskFooter.h"
 // CONTRACT owner=ui layer=ui
 // invariant: source kind follows the owning workspace and imported content remains a candidate
 // forbidden: switching workspace or activating a downloaded configuration implicitly
@@ -33,11 +35,11 @@
 
 namespace banapig {
 ImportDialog::ImportDialog(QWidget* parent) : TaskDialog(parent) {
-    setWindowTitle("添加代理配置 · Banapig"); setObjectName("importDialog"); resize(560, 440); setMinimumSize(420,340);setMaximumWidth(UiTheme::TaskFormMaxWidth);TaskScrolling::declareEditorOwnsScrolling(this);
+    setWindowTitle("添加代理配置 · Banapig"); setObjectName("importDialog"); setMaximumWidth(UiTheme::TaskFormMaxWidth);TaskScrolling::declareEditorOwnsScrolling(this);
     auto* outer = new QVBoxLayout(this); WindowParts::dialogInsets(outer);  outer->setSpacing(UiTheme::InlineGap2);
     auto* scroll=new QScrollArea; scroll->setObjectName("importScroll"); scroll->setSizeAdjustPolicy(QAbstractScrollArea::AdjustToContents); scroll->setWidgetResizable(true); scroll->setFrameShape(QFrame::NoFrame); auto* body=new QWidget; body->setObjectName("importBody"); auto* bodyLayout=new QVBoxLayout(body);bodyLayout->setSizeConstraint(QLayout::SetMinimumSize);bodyLayout->setContentsMargins(0,0,0,0);bodyLayout->setSpacing(UiTheme::Spacing3);
     auto* layout=bodyLayout;scroll->setWidget(body);outer->addWidget(scroll,1);
-    const auto formFor=[](QWidget* owner){auto* form=new QFormLayout(owner);form->setContentsMargins(0,0,0,0);form->setVerticalSpacing(UiTheme::Spacing2);form->setHorizontalSpacing(UiTheme::Spacing2);form->setFieldGrowthPolicy(QFormLayout::AllNonFixedFieldsGrow);form->setLabelAlignment(Qt::AlignLeft|Qt::AlignVCenter);return form;};
+    const auto formFor=[](QWidget* owner){auto* form=new FormLayout(owner);form->setContentsMargins(0,0,0,0);form->setVerticalSpacing(UiTheme::Spacing2);form->setHorizontalSpacing(UiTheme::Spacing2);form->setFieldGrowthPolicy(QFormLayout::AllNonFixedFieldsGrow);form->setLabelAlignment(Qt::AlignLeft|Qt::AlignVCenter);return form;};
     const auto label=[](const QString& text){auto* value=new QLabel(text);value->setMinimumWidth(UiTheme::DrawerLabelMinWidth);return value;};
     auto* modeForm=formFor(nullptr);mode_=new CompactComboBox;mode_->setObjectName("importMode");mode_->setAccessibleName("输入方式");mode_->addItems({"订阅链接","配置文件","节点链接"});modeForm->addRow(label("输入方式"),mode_);layout->addLayout(modeForm);
     sources_=new ImportSourceStack;sources_->setObjectName("importSources");
@@ -59,7 +61,7 @@ ImportDialog::ImportDialog(QWidget* parent) : TaskDialog(parent) {
     download_->onChanged(this,[this]{inputChanged();});
     hint_ = new ElidedLabel; hint_->setObjectName("importHint"); hint_->setSizePolicy(QSizePolicy::Ignored,QSizePolicy::Preferred); hint_->setMinimumHeight(hint_->fontMetrics().height()+6); outer->addWidget(hint_);
     bodyLayout->addStretch(1);
-    auto* buttons = new QDialogButtonBox(QDialogButtonBox::Cancel); buttons->button(QDialogButtonBox::Cancel)->setText("取消");
+    auto* buttons = new TaskFooter(QDialogButtonBox::Cancel); buttons->button(QDialogButtonBox::Cancel)->setText("取消");
     import_ = buttons->addButton("导入", QDialogButtonBox::AcceptRole); import_->setObjectName("importSubmit"); import_->setProperty("primary", true); import_->setDefault(true); outer->addWidget(buttons);
     connect(buttons, &QDialogButtonBox::accepted, this, &QDialog::accept); connect(buttons, &QDialogButtonBox::rejected, this, &QDialog::reject);
     connect(sources_, &QStackedWidget::currentChanged, this, &ImportDialog::inputChanged);

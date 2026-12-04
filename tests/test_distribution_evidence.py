@@ -6,6 +6,7 @@ from unittest.mock import patch
 import contextlib
 import io
 import json
+import subprocess
 
 spec = importlib.util.spec_from_file_location("evidence", Path(__file__).parents[1] / "scripts/distribution_evidence.py")
 evidence = importlib.util.module_from_spec(spec)
@@ -13,6 +14,87 @@ spec.loader.exec_module(evidence)
 
 
 class DistributionEvidenceTests(unittest.TestCase):
+    def selected_fixture(self, root):
+        build = root / 'build/test'
+        (build / 'bin').mkdir(parents=True)
+        (build / 'CTestTestfile.cmake').write_text('# fixture')
+        binary = build / 'bin/selected.exe'
+        binary.write_bytes(b'first')
+        metadata = {'tests': [{'name': 'selected', 'command': [str(binary), '--isolated'],
+                               'properties': [{'name': 'ENVIRONMENT', 'value': ['MODE=safe']}]}]}
+        return binary, metadata
+
+    def test_selected_test_binary_and_command_changes_invalidate(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            binary, metadata = self.selected_fixture(root)
+            with patch('subprocess.run', side_effect=lambda *a, **k: subprocess.CompletedProcess(a, 0, json.dumps(metadata), '')):
+                first = evidence.identity(root, 'test', '^selected$')
+                binary.write_bytes(b'replacement')
+                second = evidence.identity(root, 'test', '^selected$')
+                self.assertNotEqual(first, second)
+                (binary.parent / 'unselected.exe').write_bytes(b'unrelated')
+                self.assertEqual(second, evidence.identity(root, 'test', '^selected$'))
+                metadata['tests'][0]['properties'][0]['value'] = ['MODE=other']
+                self.assertNotEqual(second, evidence.identity(root, 'test', '^selected$'))
+
+    def test_qt_plugin_changes_invalidate(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            build = root / 'build/test'
+            build.mkdir(parents=True)
+            qt = root / 'qt'
+            (qt / 'lib/cmake/Qt6').mkdir(parents=True)
+            plugin = qt / 'plugins/platforms/qwindows.dll'
+            plugin.parent.mkdir(parents=True)
+            plugin.write_bytes(b'first')
+            (build / 'CMakeCache.txt').write_text(f'Qt6_DIR:PATH={qt / "lib/cmake/Qt6"}\n')
+            first = evidence.identity(root, 'test', 'unit')
+            plugin.write_bytes(b'replaced')
+            self.assertNotEqual(first, evidence.identity(root, 'test', 'unit'))
+
+    def test_missing_test_binary_cannot_grant_a_receipt(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            binary, metadata = self.selected_fixture(root)
+            binary.unlink()
+            with patch('subprocess.run', side_effect=lambda *a, **k: subprocess.CompletedProcess(a, 0, json.dumps(metadata), '')):
+                key = evidence.identity(root, 'test', '^selected$')
+                with patch.object(evidence, 'ROOT', root), patch('sys.argv', ['evidence', 'record', '--preset', 'test', '--selection', '^selected$', '--expected-identity', key]):
+                    with self.assertRaises(ValueError):
+                        evidence.main()
+
+    def test_receipt_round_trip_and_legacy_schema_rejection(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            _, metadata = self.selected_fixture(root)
+            with patch('subprocess.run', side_effect=lambda *a, **k: subprocess.CompletedProcess(a, 0, json.dumps(metadata), '')), patch.object(evidence, 'ROOT', root):
+                key = evidence.identity(root, 'test', '^selected$')
+                arguments = ['evidence', 'record', '--preset', 'test', '--selection', '^selected$', '--expected-identity', key]
+                with patch('sys.argv', arguments):
+                    evidence.main()
+                for legacy in (False, True):
+                    if legacy:
+                        path = root / f'build/distribution-evidence/{key}.json'
+                        receipt = json.loads(path.read_text())
+                        receipt['schema'] = 1
+                        path.write_text(json.dumps(receipt))
+                    output = io.StringIO()
+                    with patch('sys.argv', ['evidence', 'query', '--preset', 'test', '--selection', '^selected$']), contextlib.redirect_stdout(output):
+                        evidence.main()
+                    self.assertEqual(output.getvalue().strip(), 'missing' if legacy else 'verified')
+
+    def test_discovery_failure_cannot_be_recorded(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            self.selected_fixture(root)
+            for response in ('{', '{"tests": []}', '{"tests": [{"name": "broken"}]}'):
+                with patch('subprocess.run', return_value=subprocess.CompletedProcess([], 0, response, '')), patch.object(evidence, 'ROOT', root):
+                    key = evidence.identity(root, 'test', '^selected$')
+                    with patch('sys.argv', ['evidence', 'record', '--preset', 'test', '--selection', '^selected$', '--expected-identity', key]):
+                        with self.assertRaises(ValueError):
+                            evidence.main()
+
     def test_changed_inputs_cannot_be_recorded_as_verified(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
@@ -52,6 +134,16 @@ class DistributionEvidenceTests(unittest.TestCase):
             self.assertNotEqual(initial, evidence.identity(root, "test", "integration"))
             source.write_text("changed")
             self.assertNotEqual(initial, evidence.identity(root, "test", "unit"))
+
+    def test_workflow_changes_invalidate_release_tool_evidence(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            workflow = root / '.github/workflows/windows.yml'
+            workflow.parent.mkdir(parents=True)
+            workflow.write_text('before')
+            first = evidence.identity(root, 'test', '^release_tools$')
+            workflow.write_text('after')
+            self.assertNotEqual(first, evidence.identity(root, 'test', '^release_tools$'))
 
     def test_replaced_compiler_and_runtime_invalidate_same_cache_paths(self):
         with tempfile.TemporaryDirectory() as directory:

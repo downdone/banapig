@@ -36,7 +36,7 @@ inline void settingRow(QVBoxLayout* section, const QString& name, const QString&
     }
     const bool explain=QStringList{"启动时恢复代理开关","关闭窗口时释放界面"}.contains(name);
     if (!description.isEmpty()) { control->setToolTip(control->toolTip().isEmpty()?description:control->toolTip()+"\n"+description); }
-    if (explain&&!description.isEmpty()) { auto* detail = new QLabel(description); detail->setObjectName("secondaryText"); detail->setWordWrap(true); detail->setSizePolicy(QSizePolicy::Ignored,QSizePolicy::Preferred); labels->addWidget(detail); }
+    if (explain&&!description.isEmpty()) { auto* detail = new QLabel(description); detail->setObjectName("secondaryText");UiTheme::applyTextRole(detail,UiTheme::TextRole::Caption); detail->setWordWrap(true); detail->setSizePolicy(QSizePolicy::Ignored,QSizePolicy::Preferred); labels->addWidget(detail); }
     if (auto* button=qobject_cast<QPushButton*>(control)) applyButtonTier(button, ButtonTier::Quiet);
     if (control->layout()) control->layout()->setSizeConstraint(QLayout::SetMinimumSize);
     control->setAccessibleName(name); control->setAccessibleDescription(description);
@@ -46,6 +46,8 @@ inline void settingRow(QVBoxLayout* section, const QString& name, const QString&
         icon->setPixmap(UiIcons::icon(glyph,UiTheme::Secondary).pixmap(design::ShadowrocketStyle::icons.nav,design::ShadowrocketStyle::icons.nav));
     });
     if (stacked) {
+        // 双行控件保留布局自然高度；空间不足由所属滚动面承接，不能裁掉输入框。
+        row->setSizePolicy(QSizePolicy::Preferred,QSizePolicy::Fixed);
         auto* layout=new QVBoxLayout(row); layout->setContentsMargins(0,UiTheme::Spacing2,0,UiTheme::Spacing2); layout->setSpacing(UiTheme::InlineGap1);
         auto* head=new QHBoxLayout; head->setSpacing(UiTheme::OpticalInsetWide); head->addWidget(icon,0,Qt::AlignVCenter); head->addLayout(labels,1);
         layout->addLayout(head); layout->addWidget(control);

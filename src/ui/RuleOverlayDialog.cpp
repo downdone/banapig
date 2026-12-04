@@ -1,3 +1,4 @@
+#include "TaskFooter.h"
 #include <QAbstractItemView>
 #include "WindowUiFactories.h"
 #include "app/AppController.h"
@@ -36,8 +37,8 @@ namespace banapig {
 // 保存时由 Controller 比对；期间任何其他窗口先写入都会以「其他窗口」冲突被拒绝，
 // 本窗口保留草稿并显示原因，绝不会把旧快照覆盖到新版本上。
 RuleOverlayDialog::RuleOverlayDialog(AppController* controller, const QString& profileId, QWidget* parent,const QJsonObject& draft) : TaskDialog(parent), controller_(controller), id_(profileId) {
-    setAttribute(Qt::WA_DeleteOnClose); setObjectName("ruleOverlayDialog"); setWindowTitle("分流规则"); setAccessibleName("分流规则编辑（唯一写入口）"); resize(1040,650);
-    Profile profile; for (const auto& item : controller_->profiles()) if (item.id == id_) profile = item; savedDisabled_ = profile.disabledRules;
+    setTaskWindowKind(TaskWindowKind::ListEditor);
+    setAttribute(Qt::WA_DeleteOnClose); setObjectName("ruleOverlayDialog"); setWindowTitle("分流规则"); setAccessibleName("分流规则编辑（唯一写入口）"); Profile profile; for (const auto& item : controller_->profiles()) if (item.id == id_) profile = item; savedDisabled_ = profile.disabledRules;
     savedPrepend_=profile.customRules; savedAppend_=profile.appendRules; expected_=RuleDraft::snapshot(profile); setWindowTitle("分流规则 · "+profile.name);
     if (draft.contains("expected")) expected_=draft.value("expected").toObject();
     providerEdits_=savedProviderEdits_=profile.ruleProviderEdits;
@@ -52,9 +53,9 @@ RuleOverlayDialog::RuleOverlayDialog(AppController* controller, const QString& p
     auto* resultsLayout = new QVBoxLayout(results); resultsLayout->setContentsMargins(0,0,0,0);
     auto* toolbar=new RuleResultsToolbar(results); resultsLayout->addWidget(toolbar);
     auto* search=toolbar->search; auto* scope=toolbar->scope;
-    tables_ = new QStackedWidget; tables_->setObjectName("ruleTables"); prepend_ = editableTable("prependRulesTable",initial); source_ = new QTableWidget(0,3); source_->setVerticalScrollMode(QAbstractItemView::ScrollPerPixel); source_->setObjectName("sourceRulesTable"); source_->setHorizontalHeaderLabels({"保留","来源规则","状态"}); source_->verticalHeader()->hide(); source_->setEditTriggers(QAbstractItemView::NoEditTriggers); source_->setColumnWidth(0,50); source_->setColumnWidth(2,95); source_->horizontalHeader()->setSectionResizeMode(1,QHeaderView::Stretch); append_ = editableTable("appendRulesTable",profile.appendRules);
+    tables_ = new QStackedWidget; tables_->setObjectName("ruleTables"); prepend_ = editableTable("prependRulesTable",initial); source_ = WindowParts::table(0,3); source_->setVerticalScrollMode(QAbstractItemView::ScrollPerPixel); source_->setObjectName("sourceRulesTable"); source_->setHorizontalHeaderLabels({"保留","来源规则","状态"}); source_->verticalHeader()->hide(); source_->setEditTriggers(QAbstractItemView::NoEditTriggers); source_->setColumnWidth(0,50); source_->setColumnWidth(2,95); source_->horizontalHeader()->setSectionResizeMode(1,QHeaderView::Stretch); append_ = editableTable("appendRulesTable",profile.appendRules);
     tables_->addWidget(prepend_); tables_->addWidget(source_); tables_->addWidget(append_); resultsLayout->addWidget(tables_,1);
-    providerDefinitions_=new QTableWidget(0,4); providerDefinitions_->setVerticalScrollMode(QAbstractItemView::ScrollPerPixel); providerDefinitions_->setObjectName("ruleProviderDefinitions"); providerDefinitions_->setHorizontalHeaderLabels({"规则集名称","声明","行为 / 格式","已显示引用"}); providerDefinitions_->setEditTriggers(QAbstractItemView::NoEditTriggers); providerDefinitions_->setSelectionBehavior(QAbstractItemView::SelectRows); providerDefinitions_->setSelectionMode(QAbstractItemView::SingleSelection); providerDefinitions_->verticalHeader()->hide(); providerDefinitions_->horizontalHeader()->setSectionResizeMode(0,QHeaderView::Stretch); providerDefinitions_->setColumnWidth(1,105); providerDefinitions_->setColumnWidth(2,145); providerDefinitions_->setColumnWidth(3,90); providerDefinitions_->setShowGrid(false); tables_->addWidget(providerDefinitions_);
+    providerDefinitions_=WindowParts::table(0,4); providerDefinitions_->setVerticalScrollMode(QAbstractItemView::ScrollPerPixel); providerDefinitions_->setObjectName("ruleProviderDefinitions"); providerDefinitions_->setHorizontalHeaderLabels({"规则集名称","声明","行为 / 格式","已显示引用"}); providerDefinitions_->setEditTriggers(QAbstractItemView::NoEditTriggers); providerDefinitions_->setSelectionBehavior(QAbstractItemView::SelectRows); providerDefinitions_->setSelectionMode(QAbstractItemView::SingleSelection); providerDefinitions_->verticalHeader()->hide(); providerDefinitions_->horizontalHeader()->setSectionResizeMode(0,QHeaderView::Stretch); providerDefinitions_->setColumnWidth(1,105); providerDefinitions_->setColumnWidth(2,145); providerDefinitions_->setColumnWidth(3,90); providerDefinitions_->setShowGrid(false); tables_->addWidget(providerDefinitions_);
     auto* providerBar=new QWidget(results); auto* providerRow=new WrapLayout(providerBar); auto* addProvider = WindowParts::button("添加远程规则集…"); addProvider->setObjectName("addRuleProvider"); auto* editProvider = WindowParts::button("编辑声明…"); editProvider->setObjectName("editRuleProvider"); auto* removeProvider = WindowParts::button("移除声明"); removeProvider->setObjectName("removeRuleProvider"); auto* resetProvider = WindowParts::button("恢复订阅声明"); resetProvider->setObjectName("resetRuleProvider"); providerActions_={addProvider,editProvider,removeProvider,resetProvider}; for (auto* control:providerActions_) { providerRow->addWidget(control); control->hide(); } resultsLayout->addWidget(providerBar); providerBar->hide();
     connect(providerDefinitions_,&QTableWidget::itemSelectionChanged,this,[this] { updateSave(); });
     connect(addProvider,&QPushButton::clicked,this,[this] { editProviderDefinition(true); }); connect(editProvider,&QPushButton::clicked,this,[this] { editProviderDefinition(false); });
@@ -67,7 +68,7 @@ RuleOverlayDialog::RuleOverlayDialog(AppController* controller, const QString& p
     // 与配置卡同一套 token；正常说明保持次级文字。
     hint_->setProperty("cardState",true);
     layout->addWidget(hint_);
-    auto* actions = new QDialogButtonBox(QDialogButtonBox::Save|QDialogButtonBox::Cancel); save_ = actions->button(QDialogButtonBox::Save); save_->setText("保存规则"); save_->setObjectName("saveRuleOverlay"); save_->setEnabled(false); actions->button(QDialogButtonBox::Cancel)->setText("取消"); layout->addWidget(actions);
+    auto* actions = new TaskFooter(QDialogButtonBox::Save|QDialogButtonBox::Cancel); save_ = actions->button(QDialogButtonBox::Save); save_->setText("保存规则"); save_->setObjectName("saveRuleOverlay"); save_->setEnabled(false); actions->button(QDialogButtonBox::Cancel)->setText("取消"); layout->addWidget(actions);
     mutations_ = {prepend_,source_,append_,add,remove,up,down,save_,addFirst,addLast};
     mutations_.append(providerDefinitions_); mutations_.append(providerActions_);
     // 键盘契约：只有「保存规则」是 Enter 默认动作；行内按钮在 QDialog 里默认 autoDefault，
@@ -146,7 +147,7 @@ void RuleOverlayDialog::editProviderDefinition(bool adding) {
     auto* dialog=new ProviderDefinitionDialog(name,initial,occupied,targets_,prepend_->rowCount()+append_->rowCount()<256,this); connect(dialog,&QDialog::accepted,this,[this,dialog] { auto next=providerEdits_; next[dialog->providerName()]=dialog->definition(); const auto valid=validateRuleProviderEdits(next); if (!valid.ok) { operationError_=valid.error; updateSave(); return; } providerEdits_=next; operationError_.clear(); if (dialog->addReference()) appendRule(prepend_,"RULE-SET,"+dialog->providerName()+','+dialog->target()); rebuildProviderDefinitions(); updateSave(); }); presentTaskDialog(dialog);
 }
 QTableWidget* RuleOverlayDialog::editableTable(const QString& name, const QStringList& definitions) {
-    auto* table=new QTableWidget(0,4); table->setVerticalScrollMode(QAbstractItemView::ScrollPerPixel); table->setObjectName(name); table->setHorizontalHeaderLabels({"类型","匹配内容","目标策略","选项"}); table->verticalHeader()->hide(); table->setSelectionBehavior(QAbstractItemView::SelectRows); table->setSelectionMode(QAbstractItemView::SingleSelection); table->horizontalHeader()->setSectionResizeMode(1,QHeaderView::Stretch); table->setColumnWidth(0,145); table->setColumnWidth(2,120); table->setColumnWidth(3,95); for (const auto& rule : definitions) appendRule(table,rule); return table;
+    auto* table=WindowParts::table(0,4); table->setVerticalScrollMode(QAbstractItemView::ScrollPerPixel); table->setObjectName(name); table->setHorizontalHeaderLabels({"类型","匹配内容","目标策略","选项"}); table->verticalHeader()->hide(); table->setSelectionBehavior(QAbstractItemView::SelectRows); table->setSelectionMode(QAbstractItemView::SingleSelection); table->horizontalHeader()->setSectionResizeMode(1,QHeaderView::Stretch); table->setColumnWidth(0,145); table->setColumnWidth(2,120); table->setColumnWidth(3,95); for (const auto& rule : definitions) appendRule(table,rule); return table;
 }
 void RuleOverlayDialog::appendRule(QTableWidget* table, const QString& definition) {
     const auto cells=RuleDraft::fields(definition); const int row=table->rowCount(); table->insertRow(row); for (int column=0;column<4;++column) table->setItem(row,column,new QTableWidgetItem(cells[column]));

@@ -1,3 +1,4 @@
+#include "FormLayout.h"
 #pragma once
 #include "UiTheme.h"
 #include "WindowUiFactories.h"
@@ -15,7 +16,7 @@ public:
         setObjectName("ruleBuilder"); setMinimumWidth(UiTheme::DrawerLabelMinWidth*2); setMaximumWidth(UiTheme::DrawerLabelMinWidth*2+UiTheme::ControlHeight);
         auto* layout=new QVBoxLayout(this); layout->setContentsMargins(0,0,UiTheme::Spacing3,0); layout->setSpacing(UiTheme::Spacing2);
         auto* title=new QLabel("添加规则",this); title->setProperty("sectionTitle",true); layout->addWidget(title);
-        auto* form=new QFormLayout; form->setLabelAlignment(Qt::AlignLeft); form->setFieldGrowthPolicy(QFormLayout::AllNonFixedFieldsGrow); form->setVerticalSpacing(UiTheme::Spacing2);
+        auto* form=new FormLayout; form->setLabelAlignment(Qt::AlignLeft); form->setFieldGrowthPolicy(QFormLayout::AllNonFixedFieldsGrow); form->setVerticalSpacing(UiTheme::Spacing2);
         type=new QComboBox(this); type->setObjectName("newRuleType"); type->setAccessibleName("新规则类型"); type->setSizeAdjustPolicy(QComboBox::AdjustToMinimumContentsLengthWithIcon); type->setMinimumContentsLength(10);
         type->addItems({"DOMAIN-SUFFIX","DOMAIN","DOMAIN-KEYWORD","PROCESS-NAME","IP-CIDR","GEOIP","RULE-SET"});
         value=new QLineEdit(this); value->setObjectName("newRuleValue"); value->setPlaceholderText("example.com"); value->setAccessibleName("规则内容");

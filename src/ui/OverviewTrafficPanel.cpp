@@ -87,6 +87,7 @@ OverviewTrafficPanel::OverviewTrafficPanel(QWidget* parent) : QFrame(parent) {
     header->setSpacing(UiTheme::Spacing2);
     auto* title = new QLabel(QStringLiteral("链路流量"));
     title->setObjectName(QStringLiteral("sectionTitle"));
+    UiTheme::applyTextRole(title,UiTheme::TextRole::Section);
     header->addWidget(title);
     header->addStretch(1);
     sampledAt_ = new QLabel(QStringLiteral("尚无采样"));
@@ -114,7 +115,7 @@ OverviewTrafficPanel::OverviewTrafficPanel(QWidget* parent) : QFrame(parent) {
         rate = new QLabel;
         rate->setObjectName(link == TrafficLink::Proxy ? QStringLiteral("trafficProxyRate")
                                                        : QStringLiteral("trafficTunnelRate"));
-        rate->setProperty("metricValue", true);
+        rate->setProperty("metricValue", true);UiTheme::applyTextRole(rate,UiTheme::TextRole::Metric);
         UiTheme::applyTextRole(rate,UiTheme::TextRole::Metric);
         rate->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Preferred);
         column->addLayout(legend);

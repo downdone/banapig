@@ -11,6 +11,7 @@ public:
     enum class Scope { Proxy, WireGuard, Shared };
     PrivilegeServicePanel(AppController*,Scope,QWidget* parent=nullptr);
     void inspect();
+    void useTaskPresentation();
 signals:
     void observed(const Result& result);
 private:
@@ -18,7 +19,8 @@ private:
     void execute(OperationId,bool install=true);
     AppController* controller_;Scope scope_;
     QLabel *status_=nullptr,*hint_=nullptr,*authorization_=nullptr;
-    QPlainTextEdit* details_=nullptr;
+    QLabel* details_=nullptr;
+    bool taskPresentation_=false;
     QPushButton *install_=nullptr,*repair_=nullptr,*refresh_=nullptr,*cleanup_=nullptr;
     QAction *repairAction_=nullptr,*removeAction_=nullptr,*verifyAction_=nullptr,*detailsAction_=nullptr;
     QToolButton* more_=nullptr;

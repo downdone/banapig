@@ -1,3 +1,4 @@
+#include "TaskFooter.h"
 #include <QAbstractItemView>
 #include "WindowUiFactories.h"
 #include "TaskWorkspace.h"
@@ -58,10 +59,10 @@ void confirmProfileVersion(QWidget* parent, const QString& action, const Profile
 
 ProfileChangesDialog::ProfileChangesDialog(AppController* controller, const QString& id, QWidget* parent)
     : TaskDialog(parent), controller_(controller), id_(id) {
+    setTaskWindowKind(TaskWindowKind::ListEditor);
     setAttribute(Qt::WA_DeleteOnClose);
     setObjectName("profileChangesDialog"); TaskScrolling::declareEditorOwnsScrolling(this);
     setWindowTitle("候选版本变化");
-    resize(720,510);
     auto* layout = new QVBoxLayout(this); WindowParts::dialogInsets(layout); 
 
     versions_ = new QLabel;
@@ -76,7 +77,7 @@ ProfileChangesDialog::ProfileChangesDialog(AppController* controller, const QStr
     hint_->setTextFormat(Qt::PlainText);
     layout->addWidget(hint_);
 
-    table_ = new QTableWidget(0,6); table_->setVerticalScrollMode(QAbstractItemView::ScrollPerPixel);
+    table_ = WindowParts::table(0,6); table_->setVerticalScrollMode(QAbstractItemView::ScrollPerPixel);
     table_->setObjectName("versionChangesTable");
     table_->setHorizontalHeaderLabels({"类别","已使用","候选","新增","移除","修改"});
     table_->setEditTriggers(QAbstractItemView::NoEditTriggers);
@@ -103,13 +104,13 @@ ProfileChangesDialog::ProfileChangesDialog(AppController* controller, const QStr
     metadata_->setWordWrap(true);
     layout->addWidget(metadata_);
 
-    auto* buttons = new QDialogButtonBox(QDialogButtonBox::Close);
+    auto* buttons = new TaskFooter(QDialogButtonBox::Close);
     buttons->button(QDialogButtonBox::Close)->setText("关闭");
     refresh_ = buttons->addButton("重新比较", QDialogButtonBox::ActionRole);
     refresh_->setObjectName("reloadComparedVersion");
     apply_ = buttons->addButton("应用更新…", QDialogButtonBox::ActionRole);
     apply_->setObjectName("applyComparedVersion");
-    apply_->setProperty("primary",true);
+    apply_->setProperty("primary",true);buttons->setPrimaryAction(apply_,false);
     apply_->setAutoDefault(false);
     layout->addWidget(buttons);
 

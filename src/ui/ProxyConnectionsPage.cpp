@@ -112,7 +112,7 @@ void ProxyConnectionsPage::buildUi() {
     filter_.setFilterCaseSensitivity(Qt::CaseInsensitive);
     connect(viewTabs_, &QTabBar::currentChanged, this, &ProxyConnectionsPage::refresh);
 
-    table_ = new QTableView;
+    table_ = WindowParts::tableView();
     table_->setVerticalScrollMode(QAbstractItemView::ScrollPerPixel);
     table_->setObjectName("connectionsTable");
     table_->setModel(&filter_);

@@ -1,3 +1,4 @@
+#include "TaskFooter.h"
 // CONTRACT owner=ui layer=ui
 // invariant: remote history uses the saved plan; listing requires an explicit action
 // forbidden: duplicating credential inputs, automatic network listing, restoring unverified downloads
@@ -29,19 +30,19 @@ QDateTime remoteModifiedTime(const QString& raw) {
 }
 }
 RemoteBackupDialog::RemoteBackupDialog(AppController* controller,QWidget* parent):TaskDialog(parent),controller_(controller) {
-    setAttribute(Qt::WA_DeleteOnClose);setObjectName("remoteBackupDialog");setWindowTitle("WebDAV备份历史");resize(740,600);
-    TaskScrolling::declareEditorOwnsScrolling(this);auto* outer=new QVBoxLayout(this);WindowParts::dialogInsets(outer);
+    setTaskWindowKind(TaskWindowKind::ListEditor);
+    setAttribute(Qt::WA_DeleteOnClose);setObjectName("remoteBackupDialog");setWindowTitle("WebDAV备份历史");TaskScrolling::declareEditorOwnsScrolling(this);auto* outer=new QVBoxLayout(this);WindowParts::dialogInsets(outer);
     auto* scroll=new QScrollArea;scroll->setObjectName("remoteBackupScroll");scroll->setFrameShape(QFrame::NoFrame);scroll->setWidgetResizable(true);scroll->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
     auto* body=new QWidget;auto* layout=new QVBoxLayout(body);layout->setContentsMargins(0,0,0,0);scroll->setWidget(body);outer->addWidget(scroll,1);
     auto* actions=new WrapLayout;actions->setProperty("backupActionRow",true);actions->setSpacing(UiTheme::Spacing2);
     upload_=WindowParts::button("立即备份");upload_->setObjectName("uploadRemoteBackup");list_=WindowParts::button("读取远端目录");list_->setObjectName("listRemoteBackups");download_=WindowParts::button("下载并预览所选…");download_->setObjectName("downloadRemoteBackup");cancel_=WindowParts::button("取消传输");cancel_->setObjectName("cancelRemoteBackup");
     actions->addWidget(upload_);actions->addWidget(list_);actions->addWidget(download_);actions->addWidget(cancel_);layout->addLayout(actions);
-    files_=new QTableWidget(0,3);files_->setObjectName("remoteBackupFiles");files_->setMinimumHeight(UiTheme::TableRow*4);files_->setVerticalScrollMode(QAbstractItemView::ScrollPerPixel);files_->setHorizontalHeaderLabels({"备份文件","字节","远端时间"});
+    files_=WindowParts::table(0,3);files_->setObjectName("remoteBackupFiles");files_->setMinimumHeight(UiTheme::TableRow*4);files_->setVerticalScrollMode(QAbstractItemView::ScrollPerPixel);files_->setHorizontalHeaderLabels({"备份文件","字节","远端时间"});
     files_->setShowGrid(false);files_->setFrameShape(QFrame::NoFrame);files_->horizontalHeader()->setDefaultAlignment(Qt::AlignLeft|Qt::AlignVCenter);files_->verticalHeader()->setDefaultSectionSize(UiTheme::TableRow);files_->setEditTriggers(QAbstractItemView::NoEditTriggers);files_->setSelectionBehavior(QAbstractItemView::SelectRows);files_->setSelectionMode(QAbstractItemView::SingleSelection);files_->verticalHeader()->hide();
     files_->horizontalHeader()->setSectionResizeMode(0,QHeaderView::Stretch);for(int column=1;column<files_->columnCount();++column)files_->horizontalHeader()->setSectionResizeMode(column,QHeaderView::ResizeToContents);files_->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);layout->addWidget(files_,1);
     empty_=new QLabel("尚未读取远端历史");empty_->setObjectName("remoteBackupEmpty");empty_->setTextFormat(Qt::PlainText);empty_->setProperty("secondary",true);layout->addWidget(empty_);
     hint_=new QLabel;hint_->setObjectName("remoteBackupHint");hint_->setTextFormat(Qt::PlainText);hint_->setWordWrap(true);layout->addWidget(hint_);
-    auto* buttons=new QDialogButtonBox(QDialogButtonBox::Close);outer->addWidget(buttons);connect(buttons,&QDialogButtonBox::rejected,this,&QDialog::reject);
+    auto* buttons=new TaskFooter(QDialogButtonBox::Close);outer->addWidget(buttons);connect(buttons,&QDialogButtonBox::rejected,this,&QDialog::reject);
     connect(upload_,&QPushButton::clicked,this,[this]{controller_->startRemoteBackup();});connect(cancel_,&QPushButton::clicked,controller_,&AppController::cancelRemoteBackup);
     connect(list_,&QPushButton::clicked,this,[this] {
         listing_=true;updateActions();const QPointer<RemoteBackupDialog> guard(this);

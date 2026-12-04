@@ -2,6 +2,8 @@
 #include "UiTheme.h"
 #include "ChevronToolButton.h"
 #include "EmptyState.h"
+#include <QTableWidget>
+#include <QHeaderView>
 
 namespace banapig::WindowParts {
 struct ProfileSetupCopy {
@@ -25,14 +27,16 @@ inline const char* buttonTierName(ButtonTier tier) {
 // 把档位落到控件上：primary/quiet 复用既有 QSS 属性选择器，高度取 MinimumTarget token。
 inline void applyButtonTier(QAbstractButton* control, ButtonTier tier) {
     if (!control) return;
-    control->setProperty("buttonTier", buttonTierName(tier));
-    if (tier == ButtonTier::Primary) control->setProperty("primary", true);
-    if (tier == ButtonTier::Quiet) control->setProperty("quiet", true);
-    // 高度/内距/圆角由 QSS 的 [buttonTier] 规则按 MinimumTarget/Spacing/Radius token 给出；
-    // 工厂不再逐处 setFixedHeight，避免调用点各自维护尺寸。
+    const auto name=buttonTierName(tier);
+    if(control->property("buttonTier").toString()==name&&control->property("primary").toBool()==(tier==ButtonTier::Primary)&&control->property("quiet").toBool()==(tier==ButtonTier::Quiet)&&!control->property("visualPrimary").toBool())return;
+    control->setProperty("buttonTier",name);
+    // Role changes replace the old visual state rather than accumulating flags.
+    control->setProperty("primary",tier==ButtonTier::Primary);control->setProperty("quiet",tier==ButtonTier::Quiet);control->setProperty("visualPrimary",false);
+    control->style()->unpolish(control);control->style()->polish(control);control->updateGeometry();control->update();
 }
 inline QPushButton* button(const QString& text, ButtonTier tier = ButtonTier::Secondary) {
     auto* b = new QPushButton(text);
+    b->setAutoDefault(false);
     applyButtonTier(b, tier);
     return b;
 }
@@ -82,17 +86,28 @@ inline QString ruleTargetValue(const QComboBox* box) {
 }
 inline void openDirectory(const QString& directory) { QDesktopServices::openUrl(QUrl::fromLocalFile(directory)); }
 inline void styleTable(QTableView* table) {
-    table->setAlternatingRowColors(false); table->setShowGrid(false); table->verticalHeader()->setDefaultSectionSize(UiTheme::TableRow);
+    // This adapter owns row density; QStyle polish must not overwrite scaled rows.
+    if(table->verticalHeader()->sectionResizeMode(0)==QHeaderView::Stretch)
+        table->verticalHeader()->setSectionResizeMode(QHeaderView::Interactive);
+    table->setProperty("tableRole","singleLine");table->setAlternatingRowColors(false); table->setShowGrid(false);
+    const auto rows=[table]{table->verticalHeader()->setDefaultSectionSize(qMax(UiTheme::TableRow,table->fontMetrics().height()+UiTheme::Spacing2));};
+    rows();if(!table->property("_tableStyleBound").toBool()){table->setProperty("_tableStyleBound",true);QObject::connect(UiTheme::notifier(),&UiTheme::AppearanceNotifier::changed,table,rows);}
     table->horizontalHeader()->setDefaultAlignment(Qt::AlignLeft | Qt::AlignVCenter);
     table->horizontalHeader()->setHighlightSections(false); const auto names=QHash<QString,QString>{{"nodesTable","代理成员列表"},{"profilesTable","订阅列表"},{"connectionsTable","实时连接列表"},{"activeRulesTable","内核规则列表"}}; table->setAccessibleName(names.value(table->objectName(),"数据列表"));
     auto palette = table->palette(); palette.setColor(QPalette::Inactive, QPalette::HighlightedText, palette.color(QPalette::Active, QPalette::HighlightedText)); table->setPalette(palette);
+}
+inline QTableWidget* table(int rows,int columns,QWidget* parent=nullptr) {
+    auto* result=new QTableWidget(rows,columns,parent);styleTable(result);return result;
+}
+inline QTableView* tableView(QWidget* parent=nullptr) {
+    auto* result=new QTableView(parent);styleTable(result);return result;
 }
 inline QFrame* panel() { auto* frame = new QFrame; frame->setObjectName("panel"); UiTheme::applySurface(frame,UiTheme::SurfaceRole::Panel); return frame; }
 // K7：配置页的分组标题（原型 .section-heading / .section-title），右侧可挂工具按钮。
 inline QWidget* sectionHeading(const QString& title, QLayout* tools = nullptr, QWidget* parent = nullptr) {
     auto* heading = new QWidget(parent); auto* layout = new QHBoxLayout(heading);
     layout->setContentsMargins(UiTheme::SpacingHairline, 0, UiTheme::SpacingHairline, 0); layout->setSpacing(UiTheme::InlineGap2);
-    auto* label = new QLabel(title); label->setObjectName("sectionTitle"); layout->addWidget(label);
+    auto* label = new QLabel(title); label->setObjectName("sectionTitle");UiTheme::applyTextRole(label,UiTheme::TextRole::Section); layout->addWidget(label);
     layout->addStretch(1);
     if (tools) { auto* holder = new QWidget; holder->setLayout(tools); tools->setContentsMargins(0, 0, 0, 0); layout->addWidget(holder); }
     return heading;

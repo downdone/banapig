@@ -3,6 +3,9 @@
 #include <QWidget>
 
 namespace banapig::test {
+// FocusReason alone is not an input event; model the keyboard epoch before placing test focus.
+inline void keyboardFocus(QWidget* widget){QTest::keyClick(widget,Qt::Key_Shift);widget->setFocus(Qt::TabFocusReason);}
+
 
 // 按对象名取子控件，取不到就直接失败并打印名字。
 // 直接写 findChild<T>(...)-> 会在控件改名后变成空指针解引用（历史上让测试进程崩溃过），

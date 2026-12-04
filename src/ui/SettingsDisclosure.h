@@ -14,6 +14,8 @@ public:
     bool setExpanded(bool expanded);
     bool isExpanded()const;
     void setSummary(const QString& value);
+signals:
+    void expandedChanged(bool expanded);
 private:
     PrototypeUi::ActionRow* header_;
     QWidget* content_;

@@ -12,7 +12,7 @@
 | `content` | 有内容 | 列表/表格本体 |
 | `failed` | 操作失败且有可见原因 | `operationAlarm` / `connectionFeedback` |
 | `cancelled` | 用户取消或任务被冻结 | `taskFeedback` |
-| `unavailable` | 服务/权限未就绪（TUN 服务未装、只读保护） | `restorePrerequisite` / `tunServiceDetails` |
+| `unavailable` | 服务/权限未就绪（TUN 服务未装、只读保护） | `tunServiceDetails` |
 | `stale` | 数据过期（候选版本、上次成功时间过久） | `profileVersionConfirmation` |
 | `dirty` | 有未保存草稿 | `runtimeSettingsError` / `proxyEditScope` |
 | `disabled` | 控件被禁用（忙碌/只读/无权限） | `statusResolve` 之外的禁用态 |
@@ -33,7 +33,7 @@
 | `view:proxyprofiles` | impl:emptyState | N/A:该页无筛选 | impl:operationMessage | impl:proxyProfileList | impl:operationMessage | N/A:导入无取消入口 | impl:proxyProfileImportInput | N/A:代理配置无过期态 | N/A:该页无草稿 | impl:proxyProfileQuickSubmit |
 | `view:proxyconnections` | impl:emptyState | impl:emptyState | impl:connectionSamplingStatus | impl:connectionsTable | impl:connectionSamplingStatus | impl:pauseConnections | impl:connectionSamplingStatus | impl:connectionSamplingStatus | N/A:连接页无草稿 | impl:closeSelectedConnection |
 | `view:proxytests` | impl:websiteSetup | N/A:测试页无筛选 | impl:websiteProgress | impl:websiteSurface | impl:websiteProgress | impl:websiteProgress | impl:websiteSetupReason | N/A:测试结果无过期态 | N/A:目标编辑在独立对话框提交 | impl:startWebsiteTests |
-| `view:proxylogs` | impl:logEmptyState | impl:logEmptyState | N/A:日志流无加载态 | impl:logView | N/A:日志页无失败态 | impl:pauseLogs | impl:logEmptyState | N/A:日志无过期态 | N/A:日志无草稿 | N/A:日志控件不随状态禁用 |
+| `view:proxylogs` | impl:logEmptyState | impl:logEmptyState | N/A:日志流无加载态 | impl:logView | N/A:日志页无失败态 | impl:pauseLogs | impl:logEmptyState | N/A:日志无过期态 | N/A:日志无草稿 | impl:captureDebugLogs |
 | `view:tunnelpeers` | N/A:占位视图：内容复用运行页成员锚点 | N/A:占位视图无筛选 | N/A:占位视图无加载态 | N/A:占位视图内容尚未迁移（ADR 0063 后续批次） | N/A:占位视图无失败态 | N/A:占位视图无取消 | N/A:占位视图无权限态 | N/A:占位视图无过期态 | N/A:占位视图无草稿 | N/A:占位视图无禁用态 |
 | `view:tunnelprofiles` | impl:emptyState | N/A:该页无筛选 | N/A:该页无异步加载 | impl:tunnelProfileList | N/A:导入失败在操作反馈呈现 | N/A:导入无取消入口 | impl:tunnelProfileBrowse | N/A:隧道配置无过期态 | N/A:该页无草稿 | impl:tunnelProfilePaste |
 | `view:tunnellogs` | impl:tunnelLogEmptyState | impl:tunnelLogEmptyState | N/A:日志流无加载态 | impl:tunnelLogView | N/A:日志页无失败态 | impl:tunnelPauseLogs | impl:tunnelLogEmptyState | N/A:日志无过期态 | N/A:日志无草稿 | N/A:日志控件不随状态禁用 |
@@ -42,10 +42,10 @@
 | `settings:network` | N/A:设置分区复用设置页 | N/A:同左 | N/A:同左 | impl:settingsRuntimeRow | N/A:同左 | N/A:同左 | N/A:同左 | N/A:同左 | N/A:根设置不持有确认任务草稿 | impl:settingsRuntimeRow |
 | `settings:engine` | N/A:设置分区复用设置页 | N/A:同左 | N/A:同左 | impl:manageCoreUpdate | N/A:同左 | N/A:同左 | impl:manageCoreUpdate | N/A:同左 | N/A:根设置不持有确认任务草稿 | impl:manageCoreUpdate |
 | `settings:tools` | N/A:设置分区复用设置页 | N/A:同左 | N/A:同左 | impl:settingsFilesSection | N/A:同左 | N/A:同左 | N/A:同左 | N/A:同左 | N/A:根设置不持有确认任务草稿 | impl:settingsFilesSection |
-| `settings:backup` | impl:localBackupHint | N/A:同左 | N/A:同左 | impl:localBackupDialog | impl:remoteBackupHint | N/A:同左 | impl:restorePrerequisite | N/A:同左 | N/A:根设置不持有确认任务草稿 | impl:restoreLocalBackup |
+| `settings:backup` | impl:localBackupHint | N/A:同左 | N/A:同左 | impl:localBackupDialog | impl:remoteBackupHint | N/A:同左 | N/A:运行中由恢复确认协调停止 | N/A:同左 | N/A:根设置不持有确认任务草稿 | impl:restoreLocalBackup |
 | `settings:tun` | N/A:设置分区复用设置页 | N/A:同左 | N/A:同左 | impl:tunEnabledDraft | impl:retryTunCleanup | N/A:同左 | impl:tunEnabledDraft | N/A:同左 | impl:tunEnabledDraft | impl:tunStrictRoute |
 | `settings:network-service` | N/A:服务状态恒有内容 | N/A:无筛选 | impl:tunServiceStatus | impl:networkPrivilegePanel | impl:tunServiceStatus | N/A:取消授权回执沿用当前任务 | impl:tunServiceStatus | N/A:刷新读取当前状态 | N/A:服务管理无表单草稿 | impl:refreshTunService |
-| `settings:about` | N/A:设置分区复用设置页 | N/A:同左 | N/A:同左 | impl:settingsUpdateSection | N/A:同左 | N/A:同左 | N/A:同左 | impl:appUpdateDialog | N/A:同左 | N/A:只读展示 |
+| `settings:about` | N/A:设置分区复用设置页 | N/A:无筛选 | impl:appUpdateProgress | impl:settingsUpdateSection | impl:appUpdateStatus | impl:appUpdateStatus | impl:checkApplicationUpdate | impl:appUpdateDialog | N/A:无草稿 | impl:checkApplicationUpdate |
 | `settings:hotkeys` | impl:hotkeyFields | N/A:同左 | N/A:同左 | impl:hotkeyFields | impl:hotkeyHint | N/A:同左 | N/A:同左 | N/A:同左 | N/A:根设置不持有确认任务草稿 | impl:hotkeyFields |
 | `profile:source` | N/A:任务页无空态 | N/A:任务页无筛选 | N/A:任务页无加载态 | impl:profileEditSource | impl:profileEditName | N/A:任务页无取消 | N/A:任务页无权限态 | impl:profileAutoUpdate | impl:profileEditName | impl:profileUpdateHours |
 | `profile:versions` | N/A:任务页无空态 | N/A:任务页无筛选 | N/A:任务页无加载态 | impl:profileChangesDialog | impl:versionChangesDetails | N/A:任务页无取消 | N/A:任务页无权限态 | impl:reloadComparedVersion | N/A:任务页无草稿 | impl:profilePolicyDialog |

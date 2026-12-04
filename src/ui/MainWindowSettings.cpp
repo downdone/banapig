@@ -1,3 +1,4 @@
+#include "TaskFooter.h"
 // CONTRACT owner=ui layer=ui
 // invariant: one settings draft and root scroll; explicit section anchors survive asynchronous layout only until user moves
 // forbidden: copying editor transactions, forcing a stale navigation anchor after manual scrolling
@@ -50,7 +51,7 @@ const QList<SectionSpec>& sections() {
     static const QList<SectionSpec> value{
         SectionSpec{QStringLiteral("startup"),QStringLiteral("启动与托盘"),QStringList{"登录启动","启动时隐藏窗口","启动时恢复代理开关","启动页面","托盘单击"}},
         SectionSpec{QStringLiteral("network"),QStringLiteral("本地代理"),QStringList{"节点延迟测试地址","本地代理地址","代理环境变量"}},
-        SectionSpec{QStringLiteral("engine"),QStringLiteral("内核与数据"),QStringList{"内核更新"}},
+        SectionSpec{QStringLiteral("engine"),QStringLiteral("内核与数据"),QStringList{"内核版本"}},
         SectionSpec{QStringLiteral("tools"),QStringLiteral("诊断与文件"),QStringList{"数据目录","日志目录","内核目录","当前激活配置"}},
         SectionSpec{QStringLiteral("appearance"),QStringLiteral("外观与窗口"),QStringList{"关闭窗口时释放界面"}},
     };
@@ -147,10 +148,13 @@ QWidget* MainWindow::settingsPage() {
     connect(controller_,&AppController::stateChanged,runtimeRow,runtimeValue);runtimeValue();
     testUrl_=new QLineEdit;testUrl_->setObjectName("connectivityTestUrl");testUrl_->setToolTip("完成编辑后保存测速地址");settingRow(networkRows,"节点延迟测试地址",{},testUrl_,true,{},UiIcons::Glyph::Gauge);
     connect(testUrl_,&QLineEdit::editingFinished,this,[this]{if(settingsSyncing_||testUrl_->text().trimmed()==controller_->settings().testUrl)return;auto next=controller_->settings();next.testUrl=testUrl_->text().trimmed();testUrl_->setModified(true);controller_->updateSettings(next);});
-    auto* coreUpdate=WindowParts::button("版本与回退…");coreUpdate->setObjectName("manageCoreUpdate");settingRow(coreRows,"内核更新",{},coreUpdate,false,QStringLiteral("未运行"),UiIcons::Glyph::Refresh);
+    auto* coreUpdate=PrototypeUi::row(coreRows,"manageCoreUpdate","内核版本",UiIcons::Glyph::Refresh);
+    coreUpdate->setProperty("settingSearchName","内核版本");
+    const auto coreValue=[this,coreUpdate]{const auto& state=controller_->state();coreUpdate->setValue(state.ready&&!state.coreVersion.isEmpty()?state.coreVersion:QString("未运行"));coreUpdate->setToolTip("查看、导入和切换内核版本");};
+    connect(controller_,&AppController::stateChanged,coreUpdate,coreValue);coreValue();
     connect(coreUpdate,&QPushButton::clicked,this,[this]{openSettingsEditor(this,"core-update","内核管理",[this]{return new CoreUpdateDialog(controller_,this);});});
     auto* address = WindowParts::button("复制地址"); settingRow(networkRows,"本地代理地址","复制已应用的 HTTP 代理地址",address,false,{},UiIcons::Glyph::Copy);
-    auto* data = WindowParts::button("打开目录"); settingRow(coreRows,"数据目录","订阅快照与加密状态",data,false,{},UiIcons::Glyph::Folder);
+    auto* data=PrototypeUi::row(coreRows,"settingsDataDirectory","数据目录",UiIcons::Glyph::Folder,"打开");data->setProperty("settingSearchName","数据目录");
     connect(address, &QPushButton::clicked, this, [this] { QApplication::clipboard()->setText(QString("http://127.0.0.1:%1").arg(controller_->settings().mixedPort)); });
     connect(data, &QPushButton::clicked, this, [this] { openDirectory(controller_->dataRoot()); });
     // Commands back the inline controls; there is no hidden menu to open or refresh.
@@ -158,10 +162,14 @@ QWidget* MainWindow::settingsPage() {
     for (const auto& format:QStringList{"PowerShell","CMD","sh"}) { auto* action=new QAction(format,environment); action->setObjectName("copyProxyEnvironment"+format); connect(action,&QAction::triggered,this,[this,format] { const auto http=QString("http://127.0.0.1:%1").arg(controller_->settings().mixedPort), socks=QString("socks5://127.0.0.1:%1").arg(controller_->settings().mixedPort); QStringList lines; for (const auto& pair:QList<QPair<QString,QString>>{{"HTTP_PROXY",http},{"HTTPS_PROXY",http},{"ALL_PROXY",socks},{"NO_PROXY","localhost,127.0.0.1,::1"}}) lines.append(format=="PowerShell"?QString("$env:%1=\"%2\"").arg(pair.first,pair.second):format=="CMD"?QString("set \"%1=%2\"").arg(pair.first,pair.second):QString("export %1='%2'").arg(pair.first,pair.second)); QApplication::clipboard()->setText(lines.join('\n')); }); }
     auto* geo=new QAction("Geo 数据…",toolsScope); geo->setObjectName("importGeoData"); geo->setToolTip("管理默认快照与运行文件，按需下载或本地导入"); connect(geo,&QAction::triggered,this,[this] { showTool("geo", {}, [this] { return new GeoDataDialog(controller_,this); }); });
     auto* preview=new QAction("当前激活配置（脱敏）…",toolsScope); preview->setObjectName("previewActiveConfig"); const auto refreshPreview=[this,preview] { preview->setEnabled(!controller_->settings().activeProfile.isEmpty()); }; connect(controller_,&AppController::stateChanged,preview,refreshPreview); refreshPreview();
-    connect(preview,&QAction::triggered,this,[this] { const QPointer<MainWindow> window(this); controller_->previewActiveConfig([window](Result result,QString text) { if (!window || !window->isVisible()) return; if (window->configPreview_) window->configPreview_->close(); auto* dialog=new TaskDialog(window); window->configPreview_=dialog; dialog->setObjectName("configPreview"); dialog->setWindowTitle("当前激活配置（脱敏，只读快照）"); dialog->setAttribute(Qt::WA_DeleteOnClose); dialog->resize(620,420); auto* layout=new QVBoxLayout(dialog); WindowParts::dialogInsets(layout);  auto* content=new QPlainTextEdit(result.ok?text:result.error); content->setReadOnly(true); layout->addWidget(content); auto* buttons=new QDialogButtonBox(QDialogButtonBox::Close); layout->addWidget(buttons); connect(buttons,&QDialogButtonBox::rejected,dialog,&QDialog::reject); window->presentTask(dialog); }); });
+    connect(preview,&QAction::triggered,this,[this] { const QPointer<MainWindow> window(this); controller_->previewActiveConfig([window](Result result,QString text) { if (!window || !window->isVisible()) return; if (window->configPreview_) window->configPreview_->close(); auto* dialog=new TaskDialog(window); window->configPreview_=dialog; dialog->setObjectName("configPreview");dialog->setTaskWindowKind(TaskWindowKind::TextEditor); dialog->setWindowTitle("当前激活配置（脱敏，只读快照）"); dialog->setAttribute(Qt::WA_DeleteOnClose); auto* layout=new QVBoxLayout(dialog); WindowParts::dialogInsets(layout);  auto* content=new QPlainTextEdit(result.ok?text:result.error); content->setReadOnly(true); layout->addWidget(content); auto* buttons=new TaskFooter(QDialogButtonBox::Close); layout->addWidget(buttons); connect(buttons,&QDialogButtonBox::rejected,dialog,&QDialog::reject); window->presentTask(dialog); }); });
     auto* coreDirectory=new QAction("内核目录",toolsScope); connect(coreDirectory,&QAction::triggered,this,[this] { openDirectory(QFileInfo(controller_->settings().corePath).absolutePath()); });
-    for (const auto& pair:QList<QPair<QAction*,QString>>{{preview,"当前激活配置"},{coreDirectory,"内核目录"}}) { auto* control = WindowParts::button(pair.first==coreDirectory?"打开目录":"查看…"); connect(control,&QPushButton::clicked,pair.first,&QAction::trigger); connect(pair.first,&QAction::changed,control,[control,action=pair.first] { control->setEnabled(action->isEnabled()); }); settingRow(coreRows,pair.second,pair.first==preview?"脱敏的只读快照":"当前配置的 mihomo 文件位置",control,false,{},pair.first==preview?UiIcons::Glyph::Info:UiIcons::Glyph::Folder); }
-    auto* logDirectory = WindowParts::button("打开目录"); connect(logDirectory,&QPushButton::clicked,this,[this] { openDirectory(controller_->dataRoot()+"/logs"); }); settingRow(coreRows,"日志目录","有界运行记录",logDirectory,false,{},UiIcons::Glyph::Folder);
+    for(const auto& pair:QList<QPair<QAction*,QString>>{{preview,"当前激活配置"},{coreDirectory,"内核目录"}}){
+        auto* control=PrototypeUi::row(coreRows,pair.first==coreDirectory?"settingsCoreDirectory":"settingsActiveConfig",pair.second,pair.first==preview?UiIcons::Glyph::Info:UiIcons::Glyph::Folder,pair.first==preview?"查看":"打开");control->setProperty("settingSearchName",pair.second);
+        connect(control,&QPushButton::clicked,pair.first,&QAction::trigger);connect(pair.first,&QAction::changed,control,[control,action=pair.first]{control->setEnabled(action->isEnabled());});control->setEnabled(pair.first->isEnabled());
+    }
+    auto* logDirectory=PrototypeUi::row(coreRows,"settingsLogDirectory","日志目录",UiIcons::Glyph::Folder,"打开");logDirectory->setProperty("settingSearchName","日志目录");
+    connect(logDirectory,&QPushButton::clicked,this,[this]{openDirectory(controller_->dataRoot()+"/logs");});
 
     // 搜索属于设置页本身，不是另一张“全部设置”编辑页。
     auto* locator=new SettingsSearch(page); locator->setObjectName("settingsLocator");
@@ -262,7 +270,6 @@ QWidget* MainWindow::settingsPage() {
     // Navigation rows retain their section context; ordinary switches use the shared form renderer.
     for (auto* action:settingsDirectory_->findChildren<QPushButton*>()) {
         if (!action->property("prototypeRow").toBool()) continue;
-        if (action->layout()) action->layout()->setContentsMargins(0,UiTheme::Spacing1,0,UiTheme::Spacing1);
         auto* holder=action->parentWidget();
         const auto section=holder?holder->property("settingSection").toString():QString();
         const auto title=action->accessibleName();
@@ -271,7 +278,7 @@ QWidget* MainWindow::settingsPage() {
         action->setProperty("settingsDirectorySection",section);
         action->setProperty("settingsDirectoryTitle",title);
     }
-    for(auto* item:settingsDirectory_->findChildren<QWidget*>("settingRow"))item->setProperty("settingsEntry","inline");
+    for(auto* item:settingsDirectory_->findChildren<QWidget*>())if(!item->property("settingSearchName").toString().isEmpty())item->setProperty("settingsEntry","inline");
     directory->addStretch(1);
     auto* directoryScroll=new QScrollArea; directoryScroll->setObjectName("settingsDirectoryScroll"); directoryScroll->setFrameShape(QFrame::NoFrame); directoryScroll->setWidgetResizable(true); directoryScroll->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff); directoryScroll->setWidget(settingsDirectory_);
     connect(directoryScroll->verticalScrollBar(),&QScrollBar::rangeChanged,directoryScroll,[this,directoryScroll](int,int maximum) {

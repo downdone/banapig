@@ -434,6 +434,51 @@ class BrandInputClosureTests(unittest.TestCase):
 
 
 class ReleasePreflightTests(unittest.TestCase):
+    def release_event(self):
+        base = 'Banapig-0.1.7'
+        payloads = [base + suffix for suffix in ('-windows-x64-portable.zip', '-windows-x64-managed.zip',
+                    '-windows-x64-update.zip', '-windows-x64-installer.exe', '-source.zip', '-source-mihomo.zip')]
+        names = payloads + [name + '.sha256' for name in payloads] + [base + '-source.json', 'package-verification.json']
+        return {'release': {'tag_name': 'v0.1.7', 'assets': [{'name': name, 'size': 1, 'digest': 'sha256:' + 'a' * 64} for name in names]}}
+
+    def test_release_event_empty_builds_complete_reuses(self):
+        from ci_release_check import release_event_requires_build
+        event = self.release_event()
+        self.assertFalse(release_event_requires_build(event, '0.1.7'))
+        event['release']['assets'] = []
+        self.assertTrue(release_event_requires_build(event, '0.1.7'))
+
+    def test_release_event_any_missing_or_duplicate_asset_fails(self):
+        from ci_release_check import release_event_requires_build
+        for index in range(14):
+            event = self.release_event()
+            del event['release']['assets'][index]
+            with self.assertRaises(ValueError):
+                release_event_requires_build(event, '0.1.7')
+        event = self.release_event()
+        event['release']['assets'].append(event['release']['assets'][0])
+        with self.assertRaises(ValueError):
+            release_event_requires_build(event, '0.1.7')
+
+    def test_release_event_invalid_metadata_or_wrong_version_fails(self):
+        from ci_release_check import release_event_requires_build
+        for field, value in [('digest', None), ('digest', 'sha256:wrong'), ('size', 0), ('size', True)]:
+            event = self.release_event()
+            event['release']['assets'][0][field] = value
+            with self.assertRaises(ValueError):
+                release_event_requires_build(event, '0.1.7')
+        for event in ({}, {'release': {'tag_name': 'v0.1.7'}}, {'release': {'tag_name': 'v9.0.0', 'assets': []}}):
+            with self.assertRaises(ValueError):
+                release_event_requires_build(event, '0.1.7')
+
+    def test_workflow_uses_the_release_preflight_result(self):
+        source = Path(__file__).resolve().parents[1]
+        workflow = (source / '.github/workflows/windows.yml').read_text(encoding='utf-8')
+        self.assertIn('needs: release_preflight', workflow)
+        self.assertIn("needs.release_preflight.result == 'success'", workflow)
+        self.assertIn("needs.release_preflight.outputs.build_required == 'true'", workflow)
+        self.assertNotIn('github.event.release.assets[0]', workflow)
+
     def test_notes_missing_wrong_version_and_empty_body(self):
         from ci_release_check import release_inputs
         with tempfile.TemporaryDirectory() as directory:

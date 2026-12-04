@@ -333,7 +333,7 @@ private slots:
                 QVERIFY(settings->isVisible());
                 QVERIFY(sidebar->rect().contains(QRect(settings->mapTo(sidebar,QPoint()),settings->size())));
                 if (collapsed) QCOMPARE(sidebar->width(),design::ShadowrocketStyle::collapsedSidebarWidth);
-                proxy->setFocus(Qt::TabFocusReason);
+                banapig::test::keyboardFocus(proxy);
                 QTest::keyClick(proxy,collapsed?Qt::Key_Down:Qt::Key_Right);
                 QCoreApplication::processEvents();
                 QCOMPARE(window.currentRoute().area,WorkspaceArea::Tunnel);

@@ -59,7 +59,7 @@ QCheckBox* ConnectionColumnsPopup::addColumn(int id, const QString& title, bool 
 }
 
 QPushButton* ConnectionColumnsPopup::addFooterAction(const QString& title, const QString& name) {
-    // 页脚是动作区，不是说明文字：用次级按钮（Control 底 + Track 描边）保证可发现与对比度，
+    // 页脚是动作区，不是说明文字：复用共享次级按钮的表面与边框，保证动作可发现，
     // 并让文字/可访问名同时可见（复核：页脚按钮可见文案缺失）。
     auto* action = WindowParts::button(title, WindowParts::ButtonTier::Secondary);
     action->setObjectName(name);

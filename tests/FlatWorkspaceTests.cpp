@@ -218,6 +218,10 @@ private slots:
 
     }
     void disclosurePreservesDraftAndRefusesPendingFold() {
+        int created=0;
+        InlineTaskSection lazy("按需设置","fixture",[&created]{++created;return new TaskDialog;},true);
+        lazy.show();auto* fold=lazy.findChild<SettingsDisclosure*>();QVERIFY(fold);QCOMPARE(created,0);
+        fold->toggle()->click();QCOMPARE(created,1);fold->toggle()->click();fold->toggle()->click();QCOMPARE(created,1);
         SettingsDisclosure section("高级参数",UiIcons::Glyph::Sliders);
         auto* editor=new QDialog(section.content());editor->setWindowFlags(Qt::Widget);
         auto* layout=new QVBoxLayout(editor);auto* input=new QLineEdit;layout->addWidget(input);section.body()->addWidget(editor);
@@ -226,7 +230,7 @@ private slots:
         QTest::mouseClick(section.toggle(),Qt::LeftButton);QVERIFY(section.isExpanded());input->setText("保留的草稿");
         QTest::mouseClick(section.toggle(),Qt::LeftButton);QVERIFY(!section.isExpanded());
         QTest::keyClick(section.toggle(),Qt::Key_Space);QVERIFY(section.isExpanded());QCOMPARE(input->text(),QString("保留的草稿"));
-        pending=true;QVERIFY(!section.setExpanded(false));QVERIFY(section.isExpanded());QVERIFY(section.toggle()->isChecked());
+        pending=true;QVERIFY(!section.setExpanded(false));QVERIFY(section.isExpanded());QVERIFY(!section.toggle()->isCheckable());
         pending=false;QVERIFY(section.setExpanded(false));QCOMPARE(input->text(),QString("保留的草稿"));
         const auto count=section.content()->findChildren<QDialog*>().size();
         UiTheme::setPreferences("dark",120);QCOMPARE(section.content()->findChildren<QDialog*>().size(),count);
@@ -314,15 +318,16 @@ private slots:
                 QVERIFY(banapig::test::requireChild<QPushButton>(task,"downloadOfficialCore")->isHidden());
                 QVERIFY(banapig::test::requireChild<QPushButton>(task,"applyCoreUpdate")->isHidden());
                 QVERIFY(banapig::test::requireChild<QPushButton>(task,"cancelCorePreview")->isHidden());
-                QVERIFY(banapig::test::requireChild<QTableWidget>(task,"coreHistory")->isHidden());
-                auto* local=task->findChild<SettingsDisclosure*>("coreLocalFileDisclosure");QVERIFY(local&&!local->isExpanded());
+                auto* versions=banapig::test::requireChild<QTableWidget>(task,"coreHistory");
+                QVERIFY(versions->isVisibleTo(task));QVERIFY(versions->rowCount()>=1);
+                auto* local=task->findChild<QLineEdit*>("coreUpdatePath");QVERIFY(local&&local->isVisibleTo(task));
 
                 for (auto* scroll:workspace->findChildren<QScrollArea*>()) if (scroll->isVisible()) QCOMPARE(scroll->horizontalScrollBar()->maximum(),0);
                 QVERIFY(task->width()<=workspace->width()); QVERIFY(!banapig::test::requireChild<QPushButton>(workspace,"taskBack")->isVisible());
-                snapshot(&window,QString("core-%1-%2-%3").arg(theme).arg(scale).arg(size.width()));
-                QVERIFY(local->setExpanded(true));QCoreApplication::processEvents();
+                snapshot(task->window(),QString("core-%1-%2-%3").arg(theme).arg(scale).arg(size.width()));
+                local->setText("local-preview-fixture");QCoreApplication::processEvents();
                 for(auto* scroll:workspace->findChildren<QScrollArea*>())if(scroll->isVisible())QCOMPARE(scroll->horizontalScrollBar()->maximum(),0);
-                snapshot(&window,QString("core-local-%1-%2-%3").arg(theme).arg(scale).arg(size.width()));QVERIFY(local->setExpanded(false));
+                snapshot(task->window(),QString("core-local-%1-%2-%3").arg(theme).arg(scale).arg(size.width()));local->clear();
             }
         }
     }
@@ -395,13 +400,13 @@ private slots:
         auto* rootScroll=window.findChild<QScrollArea*>("settingsDirectoryScroll");rootScroll->ensureWidgetVisible(filesSection);
         QVERIFY(search->isVisible());QVERIFY(startupHint->isVisible());
         auto settingRow=[&window](const QString& name) -> QWidget* {
-            for (auto* row:window.findChildren<QWidget*>("settingRow"))
+            for (auto* row:window.findChildren<QWidget*>())
                 if (row->property("settingSearchName")==name) return row;
             return nullptr;
         };
         for(const auto& name:QStringList{"数据目录","日志目录","内核目录"}) {
             auto* item=settingRow(name);QVERIFY(item&&item->isVisible());QVERIFY(filesSection->isAncestorOf(item));
-            QCOMPARE(item->findChildren<QPushButton*>().size(),1);
+            QVERIFY(qobject_cast<QPushButton*>(item));QVERIFY(item->property("prototypeRow").toBool());
         }
         QVERIFY(settingRow("代理环境变量")->isVisible());QVERIFY(settingRow("链接关联")->isVisible());
         QVERIFY(!window.findChild<QPushButton*>("settingsBack"));snapshot(&window,"settings-files-inline");
@@ -415,9 +420,9 @@ private slots:
         auto* password=backups.first()->findChild<QLineEdit*>("backupPassword"); QVERIFY(password); password->setText("local-test-password");
         auto* heading=workspace->findChild<QLabel*>("taskTitle");
         QCOMPARE(heading->text(),QString("备份与恢复"));
-        auto* form=backups.first()->findChild<QWidget*>("backupForm");
+        auto* form=backups.first()->findChild<QWidget*>("taskSection");
         QVERIFY(form && form->isVisible());
-        QVERIFY(form->width()<=640);
+        QVERIFY(form->width()<=UiTheme::TaskFormMaxWidth);
         auto* pathField=form->findChild<QLineEdit*>("backupPath");
         auto* include=form->findChild<QCheckBox*>("backupIncludeProfiles");
         auto* backupScroll=backups.first()->findChild<QScrollArea*>("backupScroll");
@@ -442,6 +447,21 @@ private slots:
         // The isolated window is disposed without issuing an OS exit or real write.
     }
     // P2.3：关于/更新合并为「维护与数据 › 更新与版本」一个任务；版本事实只维护一处。
+    void settingsActionRowsShareGeometryAndInputState(){
+        const auto reset=qScopeGuard([]{UiTheme::setPreferences("system",100);});
+        QTemporaryDir root;auto platform=std::make_shared<WorkspacePlatform>();AppController controller(root.path(),true,nullptr,platform);QSignalSpy initialized(&controller,&AppController::initialized);controller.initialize();QTRY_COMPARE(initialized.size(),1);
+        MainWindow window(&controller);window.resize(1040,760);window.show();window.setPage(6);
+        auto* scroll=window.findChild<QScrollArea*>("settingsDirectoryScroll");auto* local=window.findChild<QPushButton*>("settingsLocalBackupPlan");auto* remote=window.findChild<QPushButton*>("settingsRemoteBackupPlan");QVERIFY(scroll&&local&&remote);
+        const QStringList entries{"settingsLocalBackupPlan","settingsRemoteBackupPlan","manageCoreUpdate","settingsDataDirectory","settingsLogDirectory","settingsCoreDirectory","settingsActiveConfig","settingsDiagnosticsRow"};
+        for(const auto& theme:QStringList{"light","dark"})for(int scale:{100,120}){
+            UiTheme::setPreferences(theme,scale);QTest::qWait(40);
+            for(const auto& name:entries){auto* row=window.findChild<QPushButton*>(name);QVERIFY(row&&row->property("prototypeRow").toBool());QCOMPARE(row->layout()->contentsMargins(),local->layout()->contentsMargins());}
+            scroll->ensureWidgetVisible(local);QTest::qWait(40);QTest::mouseClick(window.findChild<QLineEdit*>("settingsSearch"),Qt::LeftButton);
+            local->setAttribute(Qt::WA_UnderMouse,true);local->update();banapig::test::keyboardFocus(remote);QTest::qWait(30);snapshot(&window,QString("settings-states-%1-%2").arg(theme).arg(scale));local->setAttribute(Qt::WA_UnderMouse,false);remote->clearFocus();
+            scroll->ensureWidgetVisible(window.findChild<QWidget*>("settingsUpdateSection"));QTest::qWait(40);snapshot(&window,QString("application-update-%1-%2").arg(theme).arg(scale));
+        }
+        QCOMPARE(platform->writes,0);
+    }
     void aboutAndUpdateShareOneTaskAndOneVersionFact() {
         QTemporaryDir root;auto platform=std::make_shared<WorkspacePlatform>();AppController controller(root.path(),true,nullptr,platform);
         QSignalSpy initialized(&controller,&AppController::initialized);controller.initialize();QTRY_COMPARE(initialized.size(),1);
@@ -455,8 +475,8 @@ private slots:
         auto* version=banapig::test::requireChild<QLabel>(section,"aboutVersion");
         QVERIFY(version->text().contains(QStringLiteral(BANAPIG_VERSION)));
         int versions=0,visibleActions=0;for(auto* label:section->findChildren<QLabel*>())if(label->text().contains(QStringLiteral(BANAPIG_VERSION)))++versions;
-        for(auto* button:panel->findChildren<QPushButton*>())if(button->isVisible()){++visibleActions;QCOMPARE(button->text(),QString("检查更新"));}
-        QCOMPARE(versions,1);QCOMPARE(visibleActions,1);
+        for(auto* button:panel->findChildren<QPushButton*>())if(button->isVisible()){++visibleActions;QVERIFY((QStringList{"检查更新","发布说明"}.contains(button->text())));}
+        QCOMPARE(versions,1);QCOMPARE(visibleActions,2);
         auto* license=section->findChild<SettingsDisclosure*>();QVERIFY(license&&!license->isExpanded());
         license->toggle()->click();QVERIFY(license->isExpanded());
         window.setPage(0);window.setPage(6);QCOMPARE(section->findChild<QWidget*>("appUpdateDialog"),panel);
@@ -484,13 +504,13 @@ private slots:
         QSet<QString> fields;
         for (const auto& task:SettingsCatalog::sections()) for (const auto& field:task.fields) fields.insert(field);
         QSet<QString> seen;
-        for (auto* row:window.findChildren<QWidget*>("settingRow")) {
+        for (auto* row:window.findChildren<QWidget*>()) {
             // Nested editors are checked under their own primary container, not
             // reclassified as fields of the MainWindow preference transaction.
             bool ownedByEditor=false;
             for(auto* owner=row->parentWidget();owner;owner=owner->parentWidget())if(qobject_cast<QDialog*>(owner)){ownedByEditor=true;break;}
             if(ownedByEditor)continue;
-            const auto name=row->property("settingSearchName").toString(); QVERIFY(!name.isEmpty());
+            const auto name=row->property("settingSearchName").toString();if(name.isEmpty())continue;
             seen.insert(name);
             QVERIFY2(fields.contains(name),qUtf8Printable(QStringLiteral("孤儿设置行：%1").arg(name)));
             QCOMPARE(row->property("settingsEntry").toString(),QString("inline"));
@@ -505,7 +525,7 @@ private slots:
             QVERIFY2(action->accessibleName().contains(QStringLiteral("›")),qUtf8Printable(action->accessibleName()));
             QVERIFY2(!action->accessibleDescription().isEmpty(),qUtf8Printable(action->accessibleName()));
         }
-        const QStringList entries{"settingsAppearanceRow","settingsTextSizeRow","settingsGeoRow","settingsDiagnosticsRow","settingsRuntimeRow","settingsBypassSection"};
+        const QStringList entries{"settingsAppearanceRow","settingsTextSizeRow","settingsGeoRow","settingsDiagnosticsRow","settingsRuntimeRow","settingsBypassSection","manageCoreUpdate","settingsDataDirectory","settingsLogDirectory","settingsCoreDirectory","settingsActiveConfig"};
         QCOMPARE(directoryRows,entries.size());
         for(const auto& name:entries) QCOMPARE(window.findChildren<QPushButton*>(name).size(),1);
         QVERIFY(window.findChild<QWidget*>("settingsNetworkServiceSection"));

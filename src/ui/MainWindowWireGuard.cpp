@@ -1,3 +1,6 @@
+#include "FormLayout.h"
+#include "UiTheme.h"
+#include "TaskFooter.h"
 // CONTRACT owner=ui layer=ui
 // invariant: tunnel UI distinguishes configured values from observed lease and handshake state
 // forbidden: logging private keys or marking saved configuration as a connected tunnel
@@ -61,13 +64,13 @@ QLabel* textLabel(const QString& text = {},bool secondary = false) {
     return label;
 }
 
-QFormLayout* groupedFields(QVBoxLayout* parent) {
+FormLayout* groupedFields(QVBoxLayout* parent) {
     auto* surface=WindowParts::panel();
     surface->setAttribute(Qt::WA_StyledBackground);
-    auto* form=new QFormLayout(surface);
+    auto* form=new FormLayout(surface);
     form->setContentsMargins(UiTheme::Spacing3,UiTheme::Spacing3,UiTheme::Spacing3,UiTheme::Spacing3);
     form->setVerticalSpacing(UiTheme::InlineGap2);
-    form->setHorizontalSpacing(16);
+    form->setHorizontalSpacing(UiTheme::Spacing2);
     form->setRowWrapPolicy(QFormLayout::WrapLongRows);
     form->setFieldGrowthPolicy(QFormLayout::AllNonFixedFieldsGrow);
     surface->setProperty("engineFields",true);
@@ -281,7 +284,7 @@ QWidget* MainWindow::tunnelPage() {
 
     auto* heading=new QHBoxLayout;
     auto* peersTitle=new QLabel("Peer");
-    peersTitle->setObjectName("sectionTitle");
+    peersTitle->setObjectName("sectionTitle");UiTheme::applyTextRole(peersTitle,UiTheme::TextRole::Section);
     heading->addWidget(peersTitle);
     auto* peerSummary=textLabel({},true);
     peerSummary->setObjectName("workspaceTunnelPeerSummary");
@@ -300,7 +303,7 @@ QWidget* MainWindow::tunnelPage() {
         if (!id.isEmpty()) showWireGuardProfile(id,route_.anchor==HomeAnchor::Nodes?1:0);
     });
     layout->addLayout(heading);
-    auto* list=new QTableWidget(0,4,body); list->setVerticalScrollMode(QAbstractItemView::ScrollPerPixel);
+    auto* list=WindowParts::table(0,4,body); list->setVerticalScrollMode(QAbstractItemView::ScrollPerPixel);
     list->setObjectName("workspaceTunnelPeers");
     list->setHorizontalHeaderLabels({"Peer","最近握手","接收","发送"});
     list->setEditTriggers(QAbstractItemView::NoEditTriggers);
@@ -443,13 +446,13 @@ void MainWindow::pasteWireGuard(const QString& id) {
     auto* editor=new TaskDialog(this);
     editor->setAttribute(Qt::WA_DeleteOnClose);
     editor->setObjectName("wireGuardPaste");
-    editor->setWindowTitle("粘贴 WireGuard 配置");
+    editor->setWindowTitle("粘贴 WireGuard 配置");editor->setTaskWindowKind(TaskWindowKind::TextEditor);
     auto* layout=new QVBoxLayout(editor);
     layout->addWidget(textLabel("粘贴 [Interface] 与 [Peer] 配置。保存前可先查看地址和分流范围。",true));
     auto* text=new QPlainTextEdit(editor);
     text->setPlaceholderText("[Interface]\n…");
     layout->addWidget(text);
-    auto* buttons=new QDialogButtonBox(QDialogButtonBox::Ok|QDialogButtonBox::Cancel,editor);
+    auto* buttons=new TaskFooter(QDialogButtonBox::Ok|QDialogButtonBox::Cancel,editor);
     buttons->button(QDialogButtonBox::Ok)->setText("预览");
     layout->addWidget(buttons);
     connect(buttons,&QDialogButtonBox::rejected,editor,&QDialog::reject);
@@ -458,7 +461,6 @@ void MainWindow::pasteWireGuard(const QString& id) {
         if (pasted.isEmpty()) return;
         reviewWireGuardImport({},std::move(pasted),editor,id,expected);
     });
-    editor->resize(480,280);
     presentTask(editor);
 }
 
@@ -501,7 +503,7 @@ void MainWindow::reviewWireGuardImport(const QString& path,QByteArray pasted,QDi
     auto* routes=valueRow(fields,"分流网段");
     auto* peers=valueRow(fields,"Peer 与 DNS");
     fields->parentWidget()->hide();
-    auto* buttons=new QDialogButtonBox(QDialogButtonBox::Save|QDialogButtonBox::Cancel,dialog);
+    auto* buttons=new TaskFooter(QDialogButtonBox::Save|QDialogButtonBox::Cancel,dialog);
     auto* save=buttons->button(QDialogButtonBox::Save);
     save->setText(id.isEmpty()?"保存配置":"保存候选");
     save->setProperty("primary",true);
@@ -510,7 +512,6 @@ void MainWindow::reviewWireGuardImport(const QString& path,QByteArray pasted,QDi
     connect(buttons,&QDialogButtonBox::rejected,dialog,&QDialog::reject);
     connect(dialog,&QDialog::rejected,controller_,&AppController::cancelWireGuardPreview);
     DialogDraftGuard::protect(dialog,[] { return false; },[dialog] { return dialog->property("saving").toBool(); });
-    dialog->resize(500,315);
     auto resultHandler=[this,path,id,expected,known,importArea,receipt,guard=QPointer<QDialog>(dialog),source=QPointer<QDialog>(sourceEditor),
         name,preview,save,fields,addresses,routes,peers](Result result) {
         if (!guard) return;
@@ -662,7 +663,7 @@ void MainWindow::showWireGuardProfile(const QString& id,int tab) {
     auto* peerNote=textLabel({},true);
     peerNote->setObjectName("wireGuardPeerNote");
     peerLayout->addWidget(peerNote);
-    auto* peerTable=new QTableWidget(0,4); peerTable->setVerticalScrollMode(QAbstractItemView::ScrollPerPixel);
+    auto* peerTable=WindowParts::table(0,4); peerTable->setVerticalScrollMode(QAbstractItemView::ScrollPerPixel);
     peerTable->setObjectName("wireGuardPeerTable");
     peerTable->setHorizontalHeaderLabels({"Peer","最近握手","接收","发送"});
     const auto peerAlignment=[](int column) { return Qt::AlignVCenter|(column<2?Qt::AlignLeft:Qt::AlignRight); };

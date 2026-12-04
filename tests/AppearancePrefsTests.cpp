@@ -1,3 +1,10 @@
+#include "ui/ProfileTaskWindow.h"
+#include "ui/TaskWorkspace.h"
+#include "ui/BackupPlanEditor.h"
+#include "ui/ProviderPolicyDialog.h"
+#include "ui/DownloadPolicyEditor.h"
+#include "ui/SettingsDisclosure.h"
+#include "ui/FormField.h"
 #include "UiTestHelpers.h"
 #include "ui/RuntimeSettingsDialog.h"
 #include "SettingsTestActions.h"
@@ -112,6 +119,54 @@ private slots:
         }
         UiTheme::applyAppearance(Qt::ColorScheme::Dark,true); QCOMPARE(QApplication::palette().color(QPalette::Window),QColor(UiTheme::Window)); QVERIFY(!UiTheme::styleSheet().contains('@')); QCOMPARE(platform->writes,0);
     }
+    void maintenanceFormsUseTaskLayouts() {
+        QTemporaryDir root;auto platform=std::make_shared<AppearancePlatform>();AppController controller(root.path(),true,nullptr,platform);
+        QSignalSpy initialized(&controller,&AppController::initialized);controller.initialize();QTRY_COMPARE(initialized.size(),1);
+        const auto output=qEnvironmentVariable("BANAPIG_UI_SCREENSHOTS");if(!output.isEmpty())QDir().mkpath(output);
+        const auto plan=[&](BackupPlanEditor::Kind kind){auto* editor=new BackupPlanEditor(&controller,kind);editor->useConfirmationWindow();return editor;};
+        const QList<std::function<TaskDialog*()>> factories={
+            [&]{return new RuntimeSettingsDialog(&controller);},
+            [&]{return new ProviderPolicyDialog(&controller,"fixture",QJsonObject{{"id","proxy:Remote"},{"name","示例源"}});},
+            [&]{return plan(BackupPlanEditor::Kind::Local);},[&]{return plan(BackupPlanEditor::Kind::Remote);}
+        };
+        for(const auto& theme:QStringList{"light","dark"})for(int scale:{100,120})for(int index=0;index<factories.size();++index){
+            UiTheme::setPreferences(theme,scale);auto* editor=factories[index]();
+            auto host=std::make_unique<ProfileTaskWindow>(nullptr,editor->taskWindowKind());host->setAttribute(Qt::WA_DeleteOnClose,false);
+            host->workspace()->configure("audit",editor->windowTitle(),{},[]{});host->workspace()->mount(editor,"audit",editor->windowTitle());host->show();QTest::qWait(30);
+            const auto footerFits=[&]{for(auto* box:editor->findChildren<QDialogButtonBox*>())for(auto* button:box->buttons())if(button->isVisibleTo(host.get()))
+                for(auto* ancestor=button->parentWidget();ancestor;ancestor=ancestor->parentWidget()){QTRY_VERIFY2(ancestor->rect().contains(QRect(button->mapTo(ancestor,QPoint()),button->size())),qUtf8Printable(QString("%1 %2 case %3 %4 outside %5").arg(theme).arg(scale).arg(index).arg(button->text(),ancestor->objectName())));if(ancestor==host.get())break;}};
+            footerFits();
+              // 页脚可达不等于正文完整：每个字段还必须落在所属行内。
+              for(auto* field:editor->findChildren<QLineEdit*>())if(field->isVisibleTo(editor)) {
+                  auto* row=field->parentWidget();while(row&&row->objectName()!="settingRow")row=row->parentWidget();
+                  if(row)QTRY_VERIFY2(row->rect().contains(QRect(field->mapTo(row,QPoint()),field->size())),qUtf8Printable(field->objectName()+" clipped in settingRow"));
+              }
+            if(index==0){auto* path=editor->findChild<QLineEdit*>("customCorePath");auto* browse=editor->findChild<QPushButton*>("runtimeBrowseCore");QVERIFY(path&&browse);
+                QCOMPARE(path->mapTo(editor,path->rect().center()).y(),browse->mapTo(editor,browse->rect().center()).y());
+                QVERIFY(editor->findChild<QSpinBox*>("mixedPort")->width()<=design::ShadowrocketStyle::shortFieldWidth);}
+            if(index==1){auto* inherit=editor->findChild<QCheckBox*>("inheritProviderDownload");auto* route=editor->findChild<QComboBox*>("downloadRoute");auto* policy=route?dynamic_cast<DownloadPolicyEditor*>(route->parentWidget()):nullptr;QVERIFY(inherit&&policy);QVERIFY(!policy->isVisibleTo(editor));
+                QVERIFY(editor->findChild<QSpinBox*>("providerUpdateHours")->width()<=design::ShadowrocketStyle::shortFieldWidth);
+                  const int compactHeight=host->height();inherit->setChecked(false);QTest::qWait(30);QVERIFY(policy->isVisibleTo(editor));footerFits();
+                  QVERIFY(host->height()>compactHeight);
+                if(!output.isEmpty())QVERIFY(host->grab().save(output+QString("/maintenance-layout-%1-%2-%3-override.png").arg(theme).arg(scale).arg(index)));
+                inherit->setChecked(true);QTRY_VERIFY(host->height()<=compactHeight);
+                if(!output.isEmpty())QVERIFY(host->grab().save(output+QString("/maintenance-layout-%1-%2-%3-collapsed.png").arg(theme).arg(scale).arg(index)));
+                  host->resize(host->width(),host->height()+UiTheme::Spacing6);const auto chosen=host->size();
+                  inherit->setChecked(false);QTest::qWait(30);QCOMPARE(host->size(),chosen);inherit->setChecked(true);QTest::qWait(30);QCOMPARE(host->size(),chosen);
+                  }
+            if(index>=2){QVERIFY(!editor->findChild<SettingsDisclosure*>());
+                  QVERIFY(editor->findChildren<QWidget*>("settingIcon").isEmpty());
+                  auto* password=editor->findChild<QLineEdit*>(index==2?"localBackupPassword":"remoteBackupPassword");
+                  auto* confirm=editor->findChild<QLineEdit*>(index==2?"localBackupConfirm":"remoteBackupConfirm");QVERIFY(password&&confirm);
+                  QCOMPARE(password->mapTo(editor,QPoint()).x(),confirm->mapTo(editor,QPoint()).x());
+                  QVERIFY(password->width()>editor->findChild<QSpinBox*>(index==2?"localBackupHours":"remoteBackupHours")->width());
+                  if(index==3)QCOMPARE(password->mapTo(editor,QPoint()).x(),editor->findChild<QLineEdit*>("webDavUrl")->mapTo(editor,QPoint()).x());
+                  QVERIFY(editor->findChildren<QScrollArea*>().isEmpty());
+                for(const auto& name:QStringList{"runLocalBackup","uploadRemoteBackup","localBackupHistory","remoteBackupHistory"})if(auto* action=editor->findChild<QPushButton*>(name))QVERIFY(action->isHidden());}
+            if(!output.isEmpty())QVERIFY(host->grab().save(output+QString("/maintenance-layout-%1-%2-%3.png").arg(theme).arg(scale).arg(index)));
+        }
+        QCOMPARE(platform->writes,0);
+    }
     void addedDialogsFitSmallWindows() {
         QTemporaryDir root; auto platform=std::make_shared<AppearancePlatform>(); ProfileStore store(root.path(),platform); QVERIFY(store.load().result.ok); Settings settings; settings.mixedPort=isolatedListenerPort(); QVERIFY(settings.mixedPort>0); settings.startCore=false; Profile profile; profile.id=newId(); profile.name="视觉测试订阅"; profile.sourceType="file"; const auto prepared=store.prepare(profile,"proxies: [{name: JP Test, type: http, server: 127.0.0.1, port: 1080}]\nproxy-groups: [{name: Test, type: select, proxies: [JP Test]}]\nrules: ['MATCH,Test']\n",settings,19090,QString(64,'a')); QVERIFY(prepared.result.ok); QVERIFY(store.save(settings,{prepared.profile}).ok);
         AppController c(root.path(),true,nullptr,platform); QSignalSpy initialized(&c,&AppController::initialized); c.initialize(); QTRY_COMPARE(initialized.size(),1); MainWindow window(&c); window.resize(840,560); window.show();
@@ -132,8 +187,18 @@ private slots:
             UiTheme::setPreferences(theme=="contrast"?"light":theme,scale); if (theme=="contrast") UiTheme::applyAppearance(Qt::ColorScheme::Light,true);
             int index=0;
             for (const auto& create:factories) {
-                QPointer<QDialog> dialog=create(); dialog->resize(qMin(dialog->width(),780),qMin(dialog->height(),500)); dialog->show(); QTest::qWait(30);
+                QPointer<QDialog> dialog=create(); dialog->resize(qMin(dialog->width(),780),qMin(dialog->height(),500)); dialog->show(); QCoreApplication::processEvents();
+                // 先验证角色初始化，再主动缩窄，检查真实缩放后的操作区。
+                const auto limit=QGuiApplication::primaryScreen()->availableGeometry().size();
+                QVERIFY(dialog->width()<=limit.width()&&dialog->height()<=limit.height());
+                dialog->resize(780,500);QTest::qWait(30);
                 QVERIFY2(dialog->width()<=800&&dialog->height()<=520,qUtf8Printable(QString("%1 %2 %3: %4x%5").arg(dialog->objectName(),theme).arg(scale).arg(dialog->width()).arg(dialog->height())));
+                if(dialog->objectName()=="proxyEditorDialog") {
+                    auto* list=dialog->findChild<QWidget*>("proxyEditorTabs");auto* note=dialog->findChild<QLabel*>("proxyEditScope");
+                    QVERIFY(list&&note);QTRY_VERIFY(list->isVisible());
+                    QVERIFY(note->height()<=note->fontMetrics().height()+UiTheme::Spacing2);
+                    QVERIFY(list->height()>dialog->height()/2);
+                }
                 for (auto* button:dialog->findChildren<QPushButton*>()) if (button->isVisible()) QVERIFY2(button->width()>=button->minimumSizeHint().width(),qUtf8Printable(dialog->objectName()+"/"+button->text()+" clipped"));
                 for (auto* scroll:dialog->findChildren<QScrollArea*>()) if (scroll->isVisible())
                     QVERIFY2(scroll->horizontalScrollBar()->maximum()==0,

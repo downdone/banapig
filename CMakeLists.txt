@@ -63,7 +63,7 @@ add_library(banapig_engine STATIC
     src/app/AppControllerTraffic.cpp
     src/app/AppControllerTraffic.h
     src/app/TrafficLedgerStore.cpp
-    src/app/TrafficLedgerStore.h src/app/AppControllerLiveViews.cpp src/app/AppControllerLinkState.cpp src/app/AppControllerRuntime.cpp src/app/AppControllerPreferences.cpp src/app/AppControllerDiagnostics.cpp src/app/AppControllerLifecycle.cpp src/app/AppControllerBackup.cpp src/app/AppControllerCoreUpdate.cpp src/app/AppControllerAppUpdate.cpp src/app/AppControllerProfiles.cpp src/app/AppControllerTransaction.cpp src/app/AppControllerProxySwitch.cpp
+    src/app/TrafficLedgerStore.h src/app/AppControllerLiveViews.cpp src/app/AppControllerLinkState.cpp src/app/AppControllerRuntime.cpp src/app/AppControllerPreferences.cpp src/app/AppControllerDiagnostics.cpp src/app/AppControllerLifecycle.cpp src/app/RuntimeStop.h src/app/RuntimeStop.cpp src/app/AppControllerBackup.cpp src/app/AppControllerCoreUpdate.cpp src/app/AppControllerAppUpdate.cpp src/app/AppControllerProfiles.cpp src/app/AppControllerTransaction.cpp src/app/AppControllerProxySwitch.cpp
     src/app/ProfileMaintenance.h src/app/ProfileMaintenance.cpp
     src/app/AppControllerWireGuard.cpp
     src/app/ConnectionSession.h src/app/ConnectionSession.cpp
@@ -154,6 +154,8 @@ add_library(banapig_ui STATIC src/ui/ProfileCollectionTools.h src/ui/ProfileColl
     src/ui/ValueWheelPolicy.h src/ui/ValueWheelPolicy.cpp
     src/ui/AlarmDialog.h src/ui/AlarmDialog.cpp
     src/ui/ProfileTaskWindow.h src/ui/ProfileTaskWindow.cpp
+    src/ui/TaskWindowSpec.h src/ui/TaskWindowSpec.cpp
+    src/ui/MenuToggleItem.h src/ui/MenuToggleItem.cpp
     src/ui/ProvidersDialog.h src/ui/ProvidersDialog.cpp src/ui/ProviderActionsToolbar.h
     src/ui/SettingsDnsSection.h src/ui/SettingsDnsSection.cpp
     src/ui/SettingsUpdateSection.h src/ui/SettingsUpdateSection.cpp
@@ -199,7 +201,10 @@ add_library(banapig_ui STATIC src/ui/ProfileCollectionTools.h src/ui/ProfileColl
     src/ui/QtStandardText.h src/ui/QtStandardText.cpp
     src/ui/EmptyState.h src/ui/EmptyState.cpp
     src/ui/PrivilegeServicePanel.h src/ui/PrivilegeServicePanel.cpp
-    src/ui/TaskSection.h src/ui/TaskSection.cpp
+    src/ui/FormLayout.h src/ui/FormLayout.cpp
+    src/ui/TaskFooter.h src/ui/TaskFooter.cpp
+    src/ui/TaskColumns.h src/ui/TaskColumns.cpp
+    src/ui/TaskSection.h src/ui/TaskSection.cpp src/ui/ActionRow.h src/ui/CoreVersionCatalog.h
     src/ui/TaskEmbedding.h src/ui/TaskEmbedding.cpp
     src/ui/SettingsDisclosure.h src/ui/SettingsDisclosure.cpp
     src/ui/InlineTaskSection.h src/ui/InlineTaskSection.cpp
@@ -343,11 +348,14 @@ add_executable(banapig_tests tests/EngineTests.cpp tests/MockHttp.h tests/MockHt
     set_tests_properties(settings_dns_ui PROPERTIES TIMEOUT 30 ENVIRONMENT "QT_QPA_PLATFORM=offscreen;BANAPIG_UI_SUITE=dns" LABELS "ui")
     add_test(NAME flat_workspace_tests COMMAND banapig_flat_workspace_tests -o "${CMAKE_BINARY_DIR}/flat-workspace-tests.xml,xml")
     set_tests_properties(flat_workspace_tests PROPERTIES TIMEOUT 60 ENVIRONMENT "QT_QPA_PLATFORM=offscreen;BANAPIG_UI_SUITE=flat")
+    add_test(NAME design_system_tests COMMAND banapig_ui_tests windowContractsIgnoreLegacyGeometryAndClampScreens disclosureAndMenuStatesKeepDistinctMeaning nativeRoleSamples -o "${CMAKE_BINARY_DIR}/design-system-tests.xml,xml")
+    set_tests_properties(design_system_tests PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen" TIMEOUT 60)
     add_executable(banapig_ui_tests tests/UiTests.cpp tests/MockHttp.cpp)
     # 性能采样夹具：默认 1 秒内跳过（未设 BANAPIG_PERF_SECONDS 即 QSKIP），不拖慢常规回归。
     add_executable(banapig_perf_tests tests/PerfHarnessTests.cpp)
     target_link_libraries(banapig_perf_tests PRIVATE banapig_ui Qt6::Test)
     add_executable(banapig_perf_gui_tests tests/PerfGuiTests.cpp)
+    target_sources(banapig_perf_gui_tests PRIVATE src/qualification/QualificationRun.cpp)
     target_link_libraries(banapig_perf_gui_tests PRIVATE banapig_ui Qt6::Test)
     add_test(NAME perf_gui COMMAND banapig_perf_gui_tests -o "${CMAKE_BINARY_DIR}/perf-gui.xml,xml")
     set_tests_properties(perf_gui PROPERTIES TIMEOUT 30 ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
@@ -404,7 +412,7 @@ add_executable(banapig_tests tests/EngineTests.cpp tests/MockHttp.h tests/MockHt
     set_tests_properties(settings_inline_ui PROPERTIES TIMEOUT 25 ENVIRONMENT "QT_QPA_PLATFORM=offscreen" LABELS "ui")
     add_test(NAME tray_quick_menu_ui COMMAND banapig_ui_tests trayQuickSubscriptionsKeepCurrentAndBoundMenu -o "${CMAKE_BINARY_DIR}/tray-quick-menu-ui.xml,xml")
     set_tests_properties(tray_quick_menu_ui PROPERTIES TIMEOUT 100 ENVIRONMENT "QT_QPA_PLATFORM=offscreen" LABELS "ui")
-    add_test(NAME log_pause_clear_ui COMMAND banapig_ui_tests logPauseClearAndDiagnosticPrivacy logLevelsStayViewOnlyAndPagesShareOneActionSet -o "${CMAKE_BINARY_DIR}/log-pause-clear-ui.xml,xml")
+    add_test(NAME log_pause_clear_ui COMMAND banapig_ui_tests logPauseClearAndDiagnosticPrivacy logLevelsStayViewOnlyAndPagesShareOneActionSet ordinaryLogsAndTemporaryDebugHaveSeparateLifetimes -o "${CMAKE_BINARY_DIR}/log-pause-clear-ui.xml,xml")
     set_tests_properties(log_pause_clear_ui PROPERTIES TIMEOUT 100 ENVIRONMENT "QT_QPA_PLATFORM=offscreen" LABELS "ui" RESOURCE_LOCK system_clipboard)
     # W3：四个数据页退役 Data 视图后的独立可达、连接页离开停采样、两个日志页按工作区隔离。
     add_test(NAME workspace_pages_ui COMMAND banapig_ui_tests

@@ -2,8 +2,8 @@
 // invariant: 内存模型由所属线程串行修改；按来源清空不影响其他来源或磁盘；写线程只接收脱敏行
 // forbidden: 在写线程访问内存视图；清空时删除磁盘文件；把原始秘密交给后台写入
 // lifecycle: QObject 拥有写线程；析构等待已排队写入结束；清空只刷新内存订阅者
-// tests: log_pause_clear_ui, log_commands_ui
-// spec: docs/adr/0066-runtime-context-and-source-scoped-log-view.md
+// tests: log_pause_clear_ui, log_commands_ui, engine
+// spec: docs/adr/0089-regular-logs-and-explicit-debug-capture.md
 #include "Diagnostics.h"
 #include <QDateTime>
 #include <QDir>
@@ -48,27 +48,33 @@ QString Diagnostics::levelOf(const QString& line) {
     return value == "fatal" ? "error" : value;
 }
 void Diagnostics::clearView(const QStringList& sources) {
-    if (sources.isEmpty()) lines_.clear();
-    else lines_.removeIf([&sources](const QString& line) {
-        const auto source = QStringView(line).sliced(qMin(qsizetype{20}, line.size()));
-        for (const auto& name : sources) if (source.startsWith("[" + name + "] ")) return true;
-        return false;
-    });
+    for(int i=lines_.size()-1;i>=0;--i){
+        const auto source=QStringView(lines_[i]).sliced(qMin(qsizetype{20},lines_[i].size()));
+        bool remove=sources.isEmpty();for(const auto& name:sources)if(source.startsWith("["+name+"] "))remove=true;
+        if(remove){if(debugFlags_[i])--debugCount_;debugFlags_.removeAt(i);lines_.removeAt(i);}
+    }
     emit viewCleared();
 }
 void Diagnostics::append(const QString& source, const QString& message) {
     const auto filtered = sanitize(message);
     const QString line = QDateTime::currentDateTime().toString("yyyy-MM-dd HH:mm:ss") + " [" + source + "] " + filtered;
-    lines_.append(line); if (lines_.size() > 2000) lines_.removeFirst();
+    const bool debug=levelOf(line)=="debug";
+    // Debug bursts share the bound but cannot evict all ordinary evidence.
+    if((debug&&debugCount_>=1000)||lines_.size()>=2000){
+        const int firstDebug=debugFlags_.indexOf(true),index=firstDebug<0?0:firstDebug;
+        if(debugFlags_[index])--debugCount_;debugFlags_.removeAt(index);lines_.removeAt(index);
+    }
+    lines_.append(line);debugFlags_.append(debug);if(debug)++debugCount_;
     emit lineAdded(line);
-    const auto path = logPath_;
+    const auto path = debug?QFileInfo(logPath_).dir().filePath("debug.log"):logPath_;
     const auto pending = pending_;
-    if (pending->fetch_add(1) >= 512) { pending->fetch_sub(1); return; }
-    QMetaObject::invokeMethod(writer_, [path, line, pending] {
+    if (pending->fetch_add(1) >= (debug?384:512)) { pending->fetch_sub(1);droppedDiskLines_->fetch_add(1);return; }
+    QMetaObject::invokeMethod(writer_, [path, line, pending, debug] {
         QDir().mkpath(QFileInfo(path).absolutePath());
-        if (QFileInfo(path).size() >= 5 * 1024 * 1024) {
-            QFile::remove(path + ".4");
-            for (int i = 3; i >= 1; --i) QFile::rename(path + "." + QString::number(i), path + "." + QString::number(i + 1));
+        const int copies=debug?1:4;
+        if (QFileInfo(path).size() >= (debug?1:5) * 1024 * 1024) {
+            QFile::remove(path + "."+QString::number(copies));
+            for (int i = copies-1; i >= 1; --i) QFile::rename(path + "." + QString::number(i), path + "." + QString::number(i + 1));
             QFile::rename(path, path + ".1");
         }
         QFile file(path);

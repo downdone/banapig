@@ -64,26 +64,6 @@ protected:
                 if(!tableEditor)applyFieldWidth(widget,FieldWidth::Short);
             }
         }
-        if (event->type()==QEvent::Show) if (auto* dialog=qobject_cast<QDialog*>(widget);dialog&&!dialog->inherits("QMessageBox")&&!dialog->inherits("QFileDialog")&&!dialog->inherits("QInputDialog")) {
-            if(dialog->property("embeddedTask").toBool()) {
-                for(auto* box:dialog->findChildren<QDialogButtonBox*>(QString(),Qt::FindDirectChildrenOnly))
-                    if(box->buttons().size()==1&&box->standardButtons()==QDialogButtonBox::Close)box->hide();
-            }
-            // Style the single accepting action without changing its default,
-            // shortcut, enabled state, or the dialog's transaction semantics.
-            for (auto* box:dialog->findChildren<QDialogButtonBox*>()) {
-                QList<QAbstractButton*> accepting;
-                for (auto* button:box->buttons()) if (box->buttonRole(button)==QDialogButtonBox::AcceptRole&&!button->property("danger").toBool()) accepting.append(button);
-                if (accepting.size()==1&&!accepting.first()->property("visualPrimary").toBool()) {
-                    auto* button=accepting.first(); button->setProperty("visualPrimary",true); button->style()->unpolish(button); button->style()->polish(button);
-                }
-            }
-            QList<QPushButton*> primary;
-            const auto buttons=dialog->findChildren<QPushButton*>();
-            for (auto* button:buttons) if (button->window()==dialog&&button->isVisibleTo(dialog)&&button->property("primary").toBool()) primary.append(button);
-            for (auto* button:buttons) if (button->window()==dialog&&!button->property("primary").toBool()) { button->setAutoDefault(false); if (!primary.isEmpty()&&button->isDefault()) button->setDefault(false); }
-            if (primary.size()==1) primary.first()->setDefault(true);
-        }
         const auto mark=[](QWidget* target,bool keyboard) {
             if (!target) return;
             QList<QWidget*> controls{target};
@@ -100,7 +80,11 @@ protected:
                 },Qt::QueuedConnection);
             }
         };
-        if (event->type()==QEvent::MouseButtonPress) { keyboard_=false; mark(widget,false); mark(QApplication::focusWidget(),false); }
+        if (event->type()==QEvent::MouseButtonPress) {
+            keyboard_=false;mark(widget,false);mark(QApplication::focusWidget(),false);
+            // Restored/programmatic focus may outlive its original target; mouse input ends that keyboard epoch.
+            mark(keyboardTarget_,false);keyboardTarget_.clear();
+        }
         else if (event->type()==QEvent::KeyPress) {
             keyboard_=true; mark(QApplication::focusWidget(),true);
             const auto* key=static_cast<QKeyEvent*>(event);
@@ -116,12 +100,14 @@ protected:
                 return true;
             }
         }
-        else if (event->type()==QEvent::FocusIn) { const auto reason=static_cast<QFocusEvent*>(event)->reason(); if (reason==Qt::TabFocusReason||reason==Qt::BacktabFocusReason||reason==Qt::ShortcutFocusReason) keyboard_=true; else if (reason==Qt::MouseFocusReason) keyboard_=false; mark(widget,keyboard_); }
+        else if (event->type()==QEvent::FocusIn) { const auto reason=static_cast<QFocusEvent*>(event)->reason(); // Qt also reports TabFocusReason when disabling a control moves focus automatically.
+            if(reason==Qt::MouseFocusReason)keyboard_=false; mark(widget,keyboard_);keyboardTarget_=keyboard_?widget:nullptr; }
         else if (event->type()==QEvent::FocusOut) mark(widget,false);
         return false;
     }
 private:
     bool keyboard_=false;
+    QPointer<QWidget> keyboardTarget_;
 };
 void checkmark(QPainter* painter,const QPointF& center,const QColor& color) {
     UiIcons::paint(*painter,UiIcons::Glyph::Check,QRectF(center-QPointF(7,7),QSizeF(14,14)),color,UiTheme::IconStroke);
@@ -199,12 +185,6 @@ public:
         QProxyStyle::polish(widget);
         if (auto* combo=qobject_cast<QComboBox*>(widget)) WidgetStyle::prepareCombo(combo);
         if (qobject_cast<QMenu*>(widget)) preparePopup(widget,true);
-    if (auto* table=qobject_cast<QTableView*>(widget)) {
-        // 只统一默认行高；保留 Interactive，允许个别表格按内容展开（如多行地址）。
-        table->verticalHeader()->setDefaultSectionSize(UiTheme::TableRow);
-        if (table->verticalHeader()->sectionResizeMode(0)==QHeaderView::Stretch)
-            table->verticalHeader()->setSectionResizeMode(QHeaderView::Interactive);
-    }
     }
     int pixelMetric(PixelMetric metric,const QStyleOption* option=nullptr,const QWidget* widget=nullptr) const override {
         // Qt 6.10 adds two pixels to the side-widget height. Use a padded

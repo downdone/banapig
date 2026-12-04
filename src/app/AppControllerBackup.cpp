@@ -5,6 +5,7 @@
 // tests: backup_tests, remote_backup_tests
 // spec: docs/architecture.md
 #include "AppController.h"
+#include "RuntimeStop.h"
 #include "profile/ProfileStore.h"
 #include "profile/WebDavClient.h"
 #include "common/Async.h"
@@ -94,15 +95,24 @@ void AppController::previewBackup(const QString& path, const QString& password, 
 
 void AppController::restoreBackup(const QString& path, const QString& password, const QString& expectedHash, bool restoreSettings, const QJsonValue& selectedProfiles) {
     const OperationScope operation(this, OperationId::Restore);
-    if (state_.core != CoreState::Stopped || state_.proxy == ProxyState::Owned) { refuseOperation("请先停止内核并释放 Banapig 系统代理，再恢复备份"); return; }
     if (!begin("正在校验并恢复备份；现有订阅保持")) return;
     protectMajorChange([this,path,password,expectedHash,restoreSettings,selectedProfiles] {
     const auto store = store_; const auto platform = platform_; const auto settings = settings_; const auto profiles = profiles_;
     runTask(this, [store, platform, settings, profiles, path, password, expectedHash, restoreSettings, selectedProfiles] { return BackupArchive::prepareRestore(*store, platform, settings, profiles, path, password, expectedHash, restoreSettings, selectedProfiles); }, [this, store](BackupRestore restored) {
         if (!restored.snapshot.result.ok) { finish(restored.snapshot.result); return; }
-        saveSnapshot(restored.snapshot.settings, restored.snapshot.profiles, [this, store, ids = restored.createdProfiles](Result result) {
-            if (result.ok) { finish(result); return; }
-            runTask(this, [store, ids, result] { for (const auto& id : ids) store->removeProfile(id); return result; }, [this](Result failed) { finish(failed); });
+        restored.snapshot.settings.desiredProxy=false;
+        const auto cleanup=[this,store,ids=restored.createdProfiles](Result failure){
+            runTask(this,[store,ids,failure]{for(const auto& id:ids)store->removeProfile(id);return failure;},[this](Result result){finish(result);});
+        };
+        const auto commit=[this,restored,cleanup]{
+            saveSnapshot(restored.snapshot.settings,restored.snapshot.profiles,[this,cleanup](Result saved){if(saved.ok)finish(saved);else cleanup(saved);});
+        };
+        if(state_.core==CoreState::Stopped&&state_.proxy!=ProxyState::Owned){commit();return;}
+        // Validate the complete candidate before disrupting connections; only this Restore owns the completion.
+        stopOwnedRuntime(this,proxy_,&core_,[this](const Result& result){applyProxyObservation(result);},[this,commit,cleanup](RuntimeStopResult stopped){
+            if(!stopped.result.ok){cleanup(stopped.result);return;}proxies_={};emit proxiesChanged();
+            auto next=settings_;next.desiredProxy=false;
+            saveSnapshot(next,profiles_,[commit,cleanup](Result saved){if(saved.ok)commit();else cleanup(saved);});
         });
     });
     });

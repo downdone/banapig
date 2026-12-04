@@ -1,6 +1,6 @@
 # Banapig 架构与详细设计
 
-控件密度的约定链路为ShadowrocketStyle基础token→UiTheme/QSS及语义字段宽度→共享组件→页面组合；DS3源码审视已发现旧尺寸继承和自绘/QSS状态混用，不能把约定视为已全面落实。当前整改与未验范围见项目状态。FeedbackSync拥有纯告警呈现/恢复目标投影，MainWindow只渲染与分发命令；局部字段错误由所属表单承接，跨页后才提供统一恢复入口。接管决策由ProxyTakeoverDecision唯一渲染，总览/运行/托盘复用；Controller保持权限意图和事务所有权。
+控件密度的约定链路为ShadowrocketStyle基础token→UiTheme/QSS及语义字段宽度→共享组件→页面组合；任务窗口统一由TaskWindowSpec计算屏幕/正文预算，TaskDialog与ProfileTaskWindow共用测量；窗口标题独立采用Body加粗与紧凑外壳。展开用expandedChanged，菜单勾选项复用菜单renderer，ActionRow自绘状态不再与通用QSS重复拥有。实际验收与未验范围见项目状态。FeedbackSync拥有纯告警呈现/恢复目标投影，MainWindow只渲染与分发命令；局部字段错误由所属表单承接，跨页后才提供统一恢复入口。接管决策由ProxyTakeoverDecision唯一渲染，总览/运行/托盘复用；Controller保持权限意图和事务所有权。
 
 Windows GUI 入口在创建 `QApplication` 前选择 Qt Windows 插件的 FreeType 字体引擎（仅未显式指定 `QT_QPA_PLATFORM` 时）；这是全应用文字栅格策略，不改变系统 DPI、字体族/字阶或 Controller 状态。其他平台及明确指定的平台插件保留原选择，见 [U21 字体栅格设计](design/u21-windows-font-rasterization.md)。
 
@@ -53,7 +53,7 @@ Banapig.exe 的 FileDescription 和 ProductName 均为 Banapig；辅助程序、
 
 WireGuard 配置详情使用同一个任务工作区框架。候选和对照版本由 Controller 在有界 worker 读取，界面只接收脱敏摘要与变更标记。连接阶段、清理状态、最近采样和冲突原因由 Controller 投影到详情、首页、托盘和数据页。 [双内核 Qt 交付设计](design/mihomo-wireguard-ui.md#qt-交付设计)
 
-U18：整组延迟由 Controller 有界队列调度 12 个异步请求，MihomoClient 使用两条独立本地 HTTP 连接池突破单池连接数限制；代次与取消仍由 Controller 统一处理，不产生每节点一个 OS 线程。窗口标题栏是纯偏好 `window_chrome=native|integrated`，应用内栏复用页面顶栏；Win32 边缘命中测试仅在 `platform/windows`，UI 只消费 Qt 事件与平台适配结果。应用在线更新由 `AppUpdateSource` 只读检查固定 GitHub Release，Controller 在有界 worker 校验大小/SHA-256 并原子保存独立候选包；运行 EXE 与内核不被覆盖，UI 显式打开候选包。发布策略与限制见 [U18 设计](archive/retired-ui-documents.md)。
+U18：整组延迟由 Controller 有界队列调度 12 个异步请求，MihomoClient 使用两条独立本地 HTTP 连接池突破单池连接数限制；代次与取消仍由 Controller 统一处理，不产生每节点一个 OS 线程。Win32边缘命中仅在platform/windows，UI只消费Qt事件与平台适配结果；现行Windows外壳以本文ADR0071段落为准。应用在线更新由 `AppUpdateSource` 只读检查固定 GitHub Release，Controller 在有界 worker 校验大小/SHA-256 并原子保存独立候选包；运行 EXE 与内核不被覆盖，UI 显式打开候选包。发布策略与限制见 [U18 设计](archive/retired-ui-documents.md)。
 
 `banapig_domain` 是独立静态库，提供通用状态类型与不触发 I/O 的校验；`banapig_engine` 依赖它。原 `app/Types.h`、`app/ConnectionColumns.h` 转发头已移除，消费者直接包含 domain 契约。`CoreApi` 描述现有核心能力；`MihomoClient` 是唯一特化，在 `MihomoEndpoints.cpp` 集中定义 REST 方法与路径。版本、运行配置和代理组响应用 `CoreDtos` 严格解析；其他端点保留有界 `Result`/JSON。Controller 持有具体实现并负责业务回读，进程管理和只读采样依赖能力接口。UI 控件、节点模型和委托分别在所属头文件中；原 `MainWindowParts.h`、`WindowUiBasics.h`、`WindowUiIncludes.h` 聚合头已移除，主窗口实现按外壳、数据、反馈、状态、导航和各页面分文件。`PageRouter` 以 `QPointer` 观察由主窗口持有的页面生命周期对象，销毁后不再调用悬空指针。`ui/design` 提供只读语义规格与 Shadowrocket 取值，`UiTheme` 是 Qt 外观适配和兼容桥，页面分组仍由布局与交互契约定义，见 [ADR 0056](adr/0056-independent-ui-design-system.md)。此结构仍保留单个 `AppController` 状态写入者及现有轻量销毁语义，见 [ADR 0055](adr/0055-domain-contracts-and-ui-components.md)。
 
@@ -272,3 +272,9 @@ F轮：运行页批量测速复用GroupDelayTests独立有界队列，不再使�
 H轮设置根只持有即时偏好，RuntimeSettingsDialog持有独立运行参数确认草稿；提交前以当前Settings合并自身字段，并对自身字段做冲突检查，其他偏好不会被旧快照覆盖。SettingsTaskWindow复用ProfileTaskWindow，唯一活动任务按键定位；操作回执由认领编辑器承接，成功值回显不另造成功条。ValueWheelPolicy在应用输入层拦截值控件滚轮，向最近滚动视口交回滚动。
 
 安装器无界面入口由app/InstallerCommand组成QtCore单worker，不初始化AppController、代理恢复或GUI；InstallerIntegration只经PlatformServices处理有归属的自启/协议，两步事务先存意图、失败回滚并真实回读。ApplicationDataCleanup拥有固定格式的已知文件计划，平台VerifiedRemoval锁定祖先与摘要绑定的文件后执行句柄删除；旧版本回收也复用这个原语。默认保留用户数据，显式清理见ADR0087；未知文件和备份不进入删除计划。测试产品使用固定独立命名空间和临时数据根，不触及宿主Run/Classes或系统代理。
+
+RT恢复编排：RuntimeStop共享有界worker代理释放→观测回送→异步Core停止的顺序；stopCore与restoreBackup复用，Controller仍独占busy/OperationId/索引提交。恢复先验证候选，停止成功才发布，失败清理本次新增候选；不由UI串接CoreStop和Restore。
+
+VI10共享状态落点：ActionRow.h拥有目录行唯一renderer和交互事件重绘，PrototypeUi仅组合；页面不得在创建后覆写行内距。InputSource以实际输入事件维护键盘epoch，不把Qt自动焦点迁移理由当成用户输入。CoreVersionCatalog.h为Settings/AppState到当前/上次/历史行的纯投影，不扫描磁盘、不发命令；CoreUpdateDialog按路径身份保留选择，所有切换仍经Controller预检事务。AppUpdateDialog以工作阶段驱动唯一主动作，不以隐藏按钮状态当模型；进度未知时不伪造百分比。
+
+M20更新恢复：AppUpdateDialog的外部URL交接可注入bool返回替身，默认Qt桌面能力；该结果只表示请求接受，不表示目标内容已打开。候选就绪派生统一经showCandidate，失效时同时撤销阶段说明与动作；下载/候选数据及受管重启继续由Controller拥有，UI不验证或改写安装数据。

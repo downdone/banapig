@@ -98,7 +98,7 @@ QWidget* MainWindow::overviewPage() {
         connect(UiTheme::notifier(),&UiTheme::AppearanceNotifier::changed,icon,redraw);
         header->addWidget(icon,0,Qt::AlignVCenter);
         auto* title=new QLabel(name);
-        title->setObjectName("sectionTitle");
+        title->setObjectName("sectionTitle");UiTheme::applyTextRole(title,UiTheme::TextRole::Section);
         header->addWidget(title,0,Qt::AlignVCenter);
         card.dot=new QLabel;
         card.dot->setObjectName(object("StatusDot"));
@@ -247,11 +247,8 @@ QWidget* MainWindow::overviewPage() {
             }
             if (text->property("statusState").toString()!=status.state) {
                 text->setProperty("statusState",status.state);
-                auto font=UiTheme::bodyFont();
-                font.setWeight(status.emphasized?UiTheme::EmphasisWeight:QFont::Normal);
                 text->setProperty("emphasized",status.emphasized);
-                text->setFont(font);
-                text->style()->unpolish(text); text->style()->polish(text);
+                UiTheme::applyTextRole(text,status.emphasized?UiTheme::TextRole::Emphasis:UiTheme::TextRole::Body);
                 const auto key=status.state.isEmpty()?QStringLiteral("idle"):status.state;
                 dot->setPixmap(StatusShape::pixmap(key,dot->devicePixelRatioF()));
                 dot->setAccessibleName(StatusShape::accessibleName(key));

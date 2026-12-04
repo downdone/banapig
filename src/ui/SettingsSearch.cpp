@@ -43,7 +43,8 @@ SettingsSearch::SettingsSearch(QWidget* catalog,QWidget* parent):QWidget(parent)
     setObjectName("settingsLocator"); auto* layout=new QHBoxLayout(this); layout->setContentsMargins(0,0,0,0); layout->setSpacing(UiTheme::InlineGap1);
     search_=new QLineEdit; search_->setObjectName("settingsSearch"); search_->setAccessibleName("搜索设置与功能"); search_->setPlaceholderText("搜索设置或功能"); search_->setMaxLength(80); search_->setClearButtonEnabled(true); search_->setMinimumWidth(160); search_->addAction(UiIcons::icon(UiIcons::Glyph::Search),QLineEdit::LeadingPosition); layout->addWidget(search_,1);
     count_ = WindowParts::button("查找"); count_->setObjectName("settingsSearchResults"); count_->setMinimumWidth(UiTheme::CompactButtonWidth); count_->setToolTip("输入关键词；Enter下一项，Shift+Enter上一项，Esc清空"); layout->addWidget(count_);
-    for (auto* row:catalog->findChildren<QWidget*>("settingRow")) {
+    // Search registration follows the field contract, independently of its form/navigation renderer.
+    for (auto* row:catalog->findChildren<QWidget*>()) {
         const auto name=row->property("settingSearchName").toString(); if (name.isEmpty()||entries_.size()>=96) continue;
         QString section; if (auto* label=row->parentWidget()->findChild<QLabel*>("sectionTitle",Qt::FindDirectChildrenOnly)) section=label->text();
         QString terms=row->property("settingSearchTerms").toString(); for (auto* child:row->findChildren<QWidget*>()) if (!child->objectName().isEmpty()) terms+=' '+child->objectName();

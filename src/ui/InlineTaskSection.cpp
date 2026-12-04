@@ -22,7 +22,7 @@ InlineTaskSection::InlineTaskSection(const QString& title,const QString& tool,Fa
     auto* layout=new QVBoxLayout(this);layout->setContentsMargins(0,0,0,0);layout->setSpacing(UiTheme::Spacing3);layout->setAlignment(Qt::AlignTop);
     if(collapsible) {
         disclosure_=new SettingsDisclosure(title,UiIcons::Glyph::Sliders);layout->addWidget(disclosure_);editorLayout_=disclosure_->body();
-        connect(disclosure_->toggle(),&QPushButton::toggled,this,[this](bool expanded){if(expanded)createEditor();refreshSummary();});
+        connect(disclosure_,&SettingsDisclosure::expandedChanged,this,[this](bool expanded){if(expanded)createEditor();refreshSummary();});
     } else editorLayout_=layout;
     if(!collapsible)createEditor();
 }

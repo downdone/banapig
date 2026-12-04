@@ -24,7 +24,7 @@ int textGrowth() { return qMax(0,UiTheme::textScale()-100)*UiTheme::Spacing4/20;
 ProfileCardWidget::ProfileCardWidget(QWidget* parent):QFrame(parent) {
     setObjectName("profileCard"); UiTheme::applySurface(this,UiTheme::SurfaceRole::Card);
     setProperty("summaryCard",true);setAttribute(Qt::WA_StyledBackground);
-    title_=new ElidedLabel(this);title_->setObjectName("profileCardTitle");title_->setProperty("summaryTitle",true);
+    title_=new ElidedLabel(this);title_->setObjectName("profileCardTitle");title_->setProperty("summaryTitle",true);UiTheme::applyTextRole(title_,UiTheme::TextRole::Section);
     UiTheme::applyTextRole(title_,UiTheme::TextRole::Section);
     source_=new ElidedLabel(this);source_->setObjectName("profileCardSource");source_->setProperty("secondary",true);UiTheme::applyTextRole(source_,UiTheme::TextRole::Caption);
     time_=new QLabel(this);time_->setObjectName("profileCardTime");time_->setTextFormat(Qt::PlainText);UiTheme::applyTextRole(time_,UiTheme::TextRole::Caption);

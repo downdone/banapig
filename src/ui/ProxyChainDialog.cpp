@@ -1,3 +1,4 @@
+#include "TaskFooter.h"
 #include "WindowUiFactories.h"
 #include "TaskWorkspace.h"
 #include "app/AppController.h"
@@ -14,13 +15,14 @@
 #include <QVBoxLayout>
 namespace banapig {
 ProxyChainDialog::ProxyChainDialog(AppController* controller,const QString& id,QWidget* parent):TaskDialog(parent),controller_(controller),id_(id) {
+    setTaskWindowKind(TaskWindowKind::ListEditor);
     QString name; for (const auto& p:controller->profiles()) if (p.id==id) { name=p.name; saved_=draft_=p.proxyEdits.value("dialers").toObject(); }
-    setAttribute(Qt::WA_DeleteOnClose); setObjectName("proxyChainDialog"); TaskScrolling::declareEditorOwnsScrolling(this); setWindowTitle("上游代理链 · "+name); resize(600,430); auto* layout=new QVBoxLayout(this); WindowParts::dialogInsets(layout);
+    setAttribute(Qt::WA_DeleteOnClose); setObjectName("proxyChainDialog"); TaskScrolling::declareEditorOwnsScrolling(this); setWindowTitle("上游代理链 · "+name); auto* layout=new QVBoxLayout(this); WindowParts::dialogInsets(layout);
     layout->addWidget(contextNote("为节点选择连接上游。","为静态节点指定连接其服务器时使用的上游节点或策略组。流量先经过上游，再连接所选节点；保存前检查间接循环。动态Provider节点沿用来源配置。"));
     nodes_=new QListWidget; nodes_->setObjectName("chainNodes"); nodes_->setVerticalScrollMode(QAbstractItemView::ScrollPerPixel); nodes_->setUniformItemSizes(true); empty_=createEmptyState(nodes_,"此配置没有可设置上游的静态节点",false); layout->addWidget(nodes_,1); auto* row=new QHBoxLayout; targetLabel_=new QLabel("连接上游"); row->addWidget(targetLabel_); target_=new CompactComboBox; target_->setObjectName("chainTarget"); target_->addItem("沿用订阅或节点定义",QVariant()); target_->addItem("无上游（直接拨号）",QString()); row->addWidget(target_,1); layout->addLayout(row);
     preview_=new QLabel("选择节点以预览草稿路径"); preview_->setObjectName("chainFlowPreview"); preview_->setTextFormat(Qt::PlainText); preview_->setWordWrap(true); preview_->setAccessibleName("草稿中的代理链方向"); layout->addWidget(preview_);
     reset_ = WindowParts::button("全部沿用来源"); reset_->setObjectName("resetProxyDialers"); layout->addWidget(reset_,0,Qt::AlignLeft); hint_=new QLabel("正在读取节点…"); hint_->setObjectName("chainHint"); hint_->setTextFormat(Qt::PlainText); hint_->setWordWrap(true); layout->addWidget(hint_);
-    auto* buttons=new QDialogButtonBox(QDialogButtonBox::Save|QDialogButtonBox::Cancel); save_=buttons->button(QDialogButtonBox::Save); save_->setText("保存并校验"); save_->setObjectName("saveProxyDialers"); buttons->button(QDialogButtonBox::Cancel)->setText("取消"); layout->addWidget(buttons);
+    auto* buttons=new TaskFooter(QDialogButtonBox::Save|QDialogButtonBox::Cancel); save_=buttons->button(QDialogButtonBox::Save); save_->setText("保存并校验"); save_->setObjectName("saveProxyDialers"); buttons->button(QDialogButtonBox::Cancel)->setText("取消"); layout->addWidget(buttons);
     connect(buttons,&QDialogButtonBox::rejected,this,&QDialog::reject); connect(buttons,&QDialogButtonBox::accepted,this,[this] { saving_=true; updateActions(); controller_->updateProxyDialers(id_,draft_,saved_); });
     connect(controller,&AppController::operationFinished,this,[this](bool ok,const QString& message) { if (!saving_) return; saving_=false; if (ok) accept(); else { hint_->setText(message); updateActions(); } }); connect(controller,&AppController::stateChanged,this,[this] { updateActions(); });
     connect(nodes_,&QListWidget::currentRowChanged,this,[this] { updateSelection(); }); connect(target_,&QComboBox::currentIndexChanged,this,[this](int index) { if (changing_||!nodes_->currentItem()) return; const auto name=nodes_->currentItem()->data(Qt::UserRole).toString(); if (index==0) draft_.remove(name); else draft_[name]=target_->currentData().toString(); updateActions(); });

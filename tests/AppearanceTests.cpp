@@ -1,4 +1,7 @@
 #include "ui/DialogDraftGuard.h"
+#include "ui/ActionRow.h"
+#include "ui/AppUpdateDialog.h"
+#include <QProgressBar>
 #include "SettingsTestActions.h"
 #include "ui/ProfileTaskWindow.h"
 #include "UiTestHelpers.h"
@@ -110,6 +113,74 @@ class AppearanceTests : public QObject {
 private slots:
     void initTestCase() { WidgetStyle::install(); }
     void cleanup() { UiIcons::Testing::clear(); UiTheme::setPreferences("system",100); UiTheme::applyAppearance(Qt::ColorScheme::Light); }
+    void interactionRowsUseOneStateContour(){
+        const auto reset=qScopeGuard([]{UiTheme::setPreferences("system",100);});
+        for(const auto& theme:QStringList{"light","dark"})for(int scale:{100,120}){
+            UiTheme::setPreferences(theme,scale);QWidget panel;auto* layout=new QVBoxLayout(&panel);
+            auto* first=new PrototypeUi::ActionRow("本地快照",UiIcons::Glyph::Folder,"未启用");first->setProperty("lastRow",true);
+            auto* second=new PrototypeUi::ActionRow("WebDAV",UiIcons::Glyph::Folder,"未启用");second->setProperty("lastRow",true);
+            auto* detail=new PrototypeUi::ActionRow("诊断",UiIcons::Glyph::Gauge,{},"出口 IP、地区与 ASN");detail->setProperty("lastRow",true);
+            for(auto* row:{first,second,detail})layout->addWidget(row);panel.resize(680,240);panel.show();panel.activateWindow();QTest::qWait(50);
+            const auto shot=[&](const QString& state){const auto output=qEnvironmentVariable("BANAPIG_UI_SCREENSHOTS");if(!output.isEmpty()){QDir().mkpath(output);QVERIFY(panel.grab().save(output+QString("/vi10-state-%1-%2-%3.png").arg(theme).arg(scale).arg(state)));}};
+            QTest::mouseMove(&panel,QPoint(1,1));first->clearFocus();second->clearFocus();shot("rest");
+            // Inject the Qt hover state explicitly: native cursor delivery is unavailable on locked desktops.
+            first->setAttribute(Qt::WA_UnderMouse,true);first->update();QTest::qWait(20);shot("hover");
+            const auto sample=[](QWidget* row){auto image=row->grab().toImage();return image.pixelColor(image.width()/2,image.height()/2);};
+            QCOMPARE(sample(first),QColor(UiTheme::Hover));
+            QTest::mousePress(first,Qt::LeftButton);QVERIFY(first->isDown());QCOMPARE(sample(first),QColor(UiTheme::Pressed));shot("pressed");QTest::mouseRelease(first,Qt::LeftButton);
+            first->setEnabled(false);QTest::qWait(20);QVERIFY(sample(first)!=QColor(UiTheme::Hover));QVERIFY(!second->property("keyboardFocus").toBool());shot("disabled");first->setEnabled(true);first->setAttribute(Qt::WA_UnderMouse,false);
+            QTest::mouseMove(&panel,QPoint(1,1));banapig::test::keyboardFocus(second);QTRY_VERIFY(second->property("keyboardFocus").toBool());shot("keyboard");
+            QTest::mouseClick(first,Qt::LeftButton);QTRY_VERIFY(!first->property("keyboardFocus").toBool());QVERIFY(!second->property("keyboardFocus").toBool());shot("mouse");
+        }
+    }
+    void applicationUpdateUsesOnePhaseAction(){
+        const auto reset=qScopeGuard([]{UiTheme::setPreferences("system",100);});
+        for(const auto& theme:QStringList{"light","dark"})for(int scale:{100,120}){
+        UiTheme::setPreferences(theme,scale);
+        QTemporaryDir root;AppController controller(root.path(),true);QSignalSpy initialized(&controller,&AppController::initialized);controller.initialize();QTRY_COMPARE(initialized.size(),1);
+        AppUpdateDialog dialog(&controller);dialog.show();auto* action=dialog.findChild<QPushButton*>("checkApplicationUpdate");auto* progress=dialog.findChild<QProgressBar*>("appUpdateProgress");QVERIFY(action&&progress);QCOMPARE(action->text(),QString("检查更新"));QVERIFY(!progress->isVisible());QVERIFY(banapig::test::requireChild<QPushButton>(&dialog,"applicationReleaseNotes")->isVisible());
+        auto& state=const_cast<AppState&>(controller.state());state.busy=true;emit controller.stateChanged();QVERIFY(!action->isEnabled());QTest::mouseClick(action,Qt::LeftButton);QCOMPARE(banapig::test::requireChild<QLabel>(&dialog,"appUpdateStatus")->text(),QString("尚未检查更新"));QVERIFY(!progress->isVisible());state.busy=false;emit controller.stateChanged();QVERIFY(action->isEnabled());
+        // Cancel before processing network events: this exercises the real UI command without requiring a server response.
+        action->click();QVERIFY(progress->isVisible());QVERIFY(!action->isEnabled());
+        auto* cancel=banapig::test::requireChild<QPushButton>(&dialog,"cancelApplicationUpdate");QVERIFY(cancel->isVisible());
+        dialog.layout()->activate();
+        save(&dialog,QString("vi10-update-%1-%2-checking").arg(theme).arg(scale));
+        cancel->click();QVERIFY(!progress->isVisible());QVERIFY(!cancel->isVisible());QVERIFY(action->isEnabled());
+        QVERIFY(banapig::test::requireChild<QLabel>(&dialog,"appUpdateStatus")->text().contains("已取消"));
+        dialog.layout()->activate();
+        auto* notes=banapig::test::requireChild<QPushButton>(&dialog,"applicationReleaseNotes");
+        QTRY_COMPARE(notes->geometry().left()-action->geometry().right()-1,UiTheme::Spacing2);
+        save(&dialog,QString("vi10-update-%1-%2-cancelled").arg(theme).arg(scale));
+        const auto path=root.path()+"/update.zip";QVERIFY(writeAtomic(path,"fixture").ok);auto& candidate=const_cast<QJsonObject&>(controller.appUpdateCandidate());candidate={{"version","9.0.0"},{"path",path}};
+        AppUpdateDialog ready(&controller);ready.show();QCOMPARE(banapig::test::requireChild<QPushButton>(&ready,"checkApplicationUpdate")->text(),QString("打开更新包"));QVERIFY(!banapig::test::requireChild<QProgressBar>(&ready,"appUpdateProgress")->isVisible());
+        save(&ready,QString("vi10-update-%1-%2-ready").arg(theme).arg(scale));
+        }
+    }
+    void updateCandidateFailuresKeepARecoveryPath(){
+        const auto reset=qScopeGuard([]{UiTheme::setPreferences("system",100);});
+        for(const auto& theme:QStringList{"light","dark"})for(int scale:{100,120}){
+            UiTheme::setPreferences(theme,scale);QTemporaryDir root;AppController controller(root.path(),true);
+            QSignalSpy initialized(&controller,&AppController::initialized);controller.initialize();QTRY_COMPARE(initialized.size(),1);
+            const auto path=root.path()+"/candidate.zip";QVERIFY(writeAtomic(path,"fixture").ok);
+            auto& candidate=const_cast<QJsonObject&>(controller.appUpdateCandidate());candidate={{"version","9.0.0"},{"path",path}};
+            bool accepted=false;int calls=0;QUrl requested;
+            AppUpdateDialog dialog(&controller,nullptr,[&](const QUrl& url){++calls;requested=url;return accepted;});dialog.show();
+            auto* action=banapig::test::requireChild<QPushButton>(&dialog,"checkApplicationUpdate");
+            auto* status=banapig::test::requireChild<QLabel>(&dialog,"appUpdateStatus");
+            auto* detail=banapig::test::requireChild<QLabel>(&dialog,"appUpdateDetail");
+            action->click();QCOMPARE(calls,1);QCOMPARE(requested,QUrl::fromLocalFile(path));
+            QCOMPARE(action->text(),QString("打开更新包"));QVERIFY(status->text().contains("重试"));QCOMPARE(detail->text(),path);
+            QVERIFY(detail->textInteractionFlags().testFlag(Qt::TextSelectableByKeyboard));dialog.layout()->activate();
+            save(&dialog,QString("m20-update-%1-%2-open-failed").arg(theme).arg(scale));
+            accepted=true;action->click();QCOMPARE(calls,2);QVERIFY(status->text().contains("已准备好"));
+            QVERIFY(QFile::remove(path));action->click();QCOMPARE(calls,2);QCOMPARE(action->text(),QString("检查更新"));QVERIFY(!detail->isVisible());
+            QVERIFY(status->text().contains("不存在"));dialog.layout()->activate();save(&dialog,QString("m20-update-%1-%2-missing").arg(theme).arg(scale));
+            QVERIFY(QDir().mkpath(path));AppUpdateDialog notAFile(&controller,nullptr,[&](const QUrl&){++calls;return false;});notAFile.show();QCOMPARE(calls,2);
+            QCOMPARE(banapig::test::requireChild<QPushButton>(&notAFile,"checkApplicationUpdate")->text(),QString("检查更新"));
+            accepted=false;banapig::test::requireChild<QPushButton>(&dialog,"applicationReleaseNotes")->click();
+            QCOMPARE(calls,3);QVERIFY(status->text().contains("发行说明"));QVERIFY(requested.scheme()=="https");
+        }
+    }
     void standardInputsShareIconsAndChineseActions() {
         UiIcons::Testing::setScreenScalesOverride({1.0,2.0}); UiIcons::invalidate();
         QLineEdit input; input.setClearButtonEnabled(true); input.resize(320,UiTheme::MinimumTarget);
@@ -767,7 +838,7 @@ private slots:
                      "QFrame#panel 不得再用 border:none 盖掉结构边框");
             for (const auto& selector:{QStringLiteral("QFrame#panel"),QStringLiteral("QFrame[summaryCard=\"true\"]"),
                      QStringLiteral("QFrame#homeControlCard"),QStringLiteral("QFrame#settingsGroup"),
-                     QStringLiteral("QFrame#trafficChart"),QStringLiteral("QFrame#backupForm"),
+                     QStringLiteral("QFrame#trafficChart"),QStringLiteral("QFrame[surfaceRole=\"card\"]"),
                      QStringLiteral("QFrame#profileImportGroup"),QStringLiteral("QFrame#overview"),
                      QStringLiteral("QFrame#proxyReadStatus")}) {
                 const auto rule=styleRule(sheet,selector);
@@ -813,7 +884,7 @@ private slots:
         for (const auto& selector:{QStringLiteral("QStackedWidget#nodeViews"),QStringLiteral("QFrame#panel"),
                  QStringLiteral("QFrame[summaryCard=\"true\"]"),QStringLiteral("QFrame#homeControlCard"),
                  QStringLiteral("QFrame#settingsGroup"),QStringLiteral("QFrame#trafficChart"),
-                 QStringLiteral("QFrame#backupForm"),QStringLiteral("QFrame#profileImportGroup"),
+                 QStringLiteral("QFrame[surfaceRole=\"card\"]"),QStringLiteral("QFrame#profileImportGroup"),
                  QStringLiteral("QFrame#overview"),QStringLiteral("QFrame#proxyReadStatus"),
                  QStringLiteral("QFrame#remoteProfileGroup")})
             QCOMPARE(ruleRadius(selector),style::radius.menu);
@@ -1038,7 +1109,7 @@ private slots:
         QCOMPARE(controller.settings().mixedPort,original); QCOMPARE(platform->writes,0);
         window.activateWindow(); QApplication::setActiveWindow(&window); window.setPage(2);
         // H3：排序收进「更多」菜单；键盘焦点样式改用标题行的订阅下拉验证（同一条 QSS 规则）。
-        auto* sort=window.findChild<QToolButton*>("browseGroup"); QVERIFY(sort); sort->setFocus(Qt::TabFocusReason); QCoreApplication::processEvents(); QVERIFY(sort->property("keyboardFocus").toBool());
+        auto* sort=window.findChild<QToolButton*>("browseGroup"); QVERIFY(sort); banapig::test::keyboardFocus(sort); QCoreApplication::processEvents(); QVERIFY(sort->property("keyboardFocus").toBool());
         sort->clearFocus(); sort->setFocus(Qt::MouseFocusReason); QCoreApplication::processEvents(); QVERIFY(!sort->property("keyboardFocus").toBool());
         auto* submit=window.findChild<QPushButton*>("manageCoreUpdate"); window.setPage(6); window.navigate(Route{ViewIds::Settings,1}); submit->setEnabled(true); const auto released=submit->grab().toImage();
         QTest::mousePress(submit,Qt::LeftButton); QVERIFY(submit->grab().toImage()!=released); QTest::mouseRelease(submit,Qt::LeftButton,Qt::NoModifier,QPoint(-2,-2));
@@ -1153,6 +1224,10 @@ private slots:
                     auto* source=import->findChild<QComboBox*>("importMode"); auto* scroll=import->findChild<QScrollArea*>("importScroll");
                     for (int tab:{0,1,2,0}) { source->setCurrentIndex(tab); QCoreApplication::processEvents(); }
                     auto* name=import->findChild<QLineEdit*>("subscriptionName"); const QRect field(name->mapTo(scroll->viewport(),QPoint()),name->size()); QVERIFY2(scroll->viewport()->rect().contains(field),"URL import name must be visible without scrolling");
+                }
+                if(dialog->objectName()=="backupDialog") {
+                    auto* scroll=dialog->findChild<QScrollArea*>("backupScroll");QVERIFY(scroll);
+                    QCOMPARE(scroll->verticalScrollBar()->maximum(),0);
                 }
                 QJsonArray fontRows;
                 const auto family=QFontInfo(UiTheme::bodyFont()).family();
@@ -1294,7 +1369,7 @@ private slots:
         auto* setupAction=banapig::test::requireChild<QPushButton>(&window,"homeSetupAction");
         QVERIFY(setupAction->isVisible());
         QCOMPARE(setupAction->text(),QString("导入配置"));
-        setupAction->setFocus(Qt::TabFocusReason);
+        banapig::test::keyboardFocus(setupAction);
         QTest::keyClick(setupAction,Qt::Key_Space);
         QCOMPARE(window.currentRoute().view,int(ViewIds::Profiles));
         QTRY_VERIFY(banapig::test::requireChild<QLineEdit>(&window,"proxyProfileImportInput")->isVisible());
@@ -1500,7 +1575,7 @@ private slots:
         window.setPage(0);
         // K2：路由方式改为整行点击弹出浮层菜单，行内不再有分段按钮；键盘焦点样式用行本身验证。
         QPushButton* mode=window.findChild<QPushButton*>("homeRouteRow"); QVERIFY(mode && mode->isEnabled());
-        mode->clearFocus(); mode->setFocus(Qt::MouseFocusReason); QCoreApplication::processEvents(); const auto mouse=mode->grab().toImage(); mode->clearFocus(); mode->setFocus(Qt::TabFocusReason); QCoreApplication::processEvents(); QVERIFY(mode->property("keyboardFocus").toBool()); QVERIFY(mode->grab().toImage()!=mouse);
+        mode->clearFocus(); mode->setFocus(Qt::MouseFocusReason); QCoreApplication::processEvents(); const auto mouse=mode->grab().toImage(); mode->clearFocus(); banapig::test::keyboardFocus(mode); QCoreApplication::processEvents(); QVERIFY(mode->property("keyboardFocus").toBool()); QVERIFY(mode->grab().toImage()!=mouse);
         QSignalSpy exit(&controller,&AppController::exitReady); controller.requestExit(); QTRY_COMPARE(exit.size(),1);
     }
 };

@@ -5,7 +5,7 @@
 #include <QHBoxLayout>
 #include <QToolButton>
 namespace banapig {
-WindowControls::WindowControls(QWidget* window,QWidget* parent):QWidget(parent),window_(window) {
+WindowControls::WindowControls(QWidget* window,QWidget* parent,WindowControlRole role):QWidget(parent),window_(window) {
     setObjectName("windowControls"); setAccessibleName("窗口操作");
     auto* row=new QHBoxLayout(this); row->setContentsMargins(0,0,0,0); row->setSpacing(0);
     const auto make=[this,row](const char* name,const QString& description) {
@@ -16,6 +16,7 @@ WindowControls::WindowControls(QWidget* window,QWidget* parent):QWidget(parent),
         button->setFocusPolicy(Qt::StrongFocus); button->installEventFilter(this); row->addWidget(button); return button;
     };
     minimize_=make("windowMinimize","最小化"); maximize_=make("windowMaximize","最大化"); close_=make("windowClose","关闭窗口");
+    minimize_->setVisible(role==WindowControlRole::Main);maximize_->setVisible(role!=WindowControlRole::CompactTask);
     close_->setProperty("destructiveChrome",true);
     connect(minimize_,&QToolButton::clicked,this,[this] { if (window_) window_->showMinimized(); });
     connect(maximize_,&QToolButton::clicked,this,[this] { if (window_) window_->isMaximized()?window_->showNormal():window_->showMaximized(); });

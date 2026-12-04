@@ -106,7 +106,7 @@ private slots:
         QTemporaryDir root; saveSettings(root.path()); AppController controller(root.path(),true); QSignalSpy init(&controller,&AppController::initialized); controller.initialize(); QTRY_COMPARE(init.size(),1);
         const auto output=qEnvironmentVariable("BANAPIG_UI_SCREENSHOTS"); if (!output.isEmpty()) QDir().mkpath(output);
         for (const int scale:{100,120}) {
-            UiTheme::setPreferences("light",scale); ImportDialog dialog; dialog.bindController(&controller); dialog.resize(500,420); dialog.show(); QCoreApplication::processEvents();
+            UiTheme::setPreferences("light",scale); ImportDialog dialog; dialog.bindController(&controller); dialog.show(); QCoreApplication::processEvents(); dialog.resize(500,420); QCoreApplication::processEvents();
             auto* submit=dialog.findChild<QPushButton*>("importSubmit"); auto* hint=dialog.findChild<QLabel*>("importHint"); const auto position=submit->mapTo(&dialog,QPoint());
             for (const bool url:{true,false}) { dialog.setSourceMode(url); QCoreApplication::processEvents(); QCOMPARE(dialog.size(),QSize(500,420)); QCOMPARE(submit->mapTo(&dialog,QPoint()),position); }
             dialog.setNodeLinks(samples()); auto* editor=dialog.findChild<NodeLinksEditor*>(); banapig::test::requireChild<QPushButton>(editor,"checkNodeLinks")->click(); QTRY_VERIFY(editor->ready()); QCoreApplication::processEvents();

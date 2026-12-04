@@ -297,3 +297,12 @@ AutomaticDownload（src/app/AutomaticDownload.h/.cpp）拥有自动下载路径�
 G02新增模块：`app/InstallerIntegration`拥有安装入口恢复事务；`app/InstallerCommand`拥有无界面入口、安装身份和worker组合；`app/ApplicationDataCleanup`拥有已知格式清理计划与意图。`platform/windows/distribution/VerifiedRemoval`拥有祖先/文件句柄及摘要约束，`DataRemoval`拥有显式数据批次与最终守卫桥接，`PayloadRemoval`保留版本清单策略。原版本回收的锁/摘要原语已抽取复用，禁止第二套递归删除逻辑；完整合同见ADR0087。
 
 `storage/InstallerJournal`拥有有类型的IntegrationIntent和固定清理意图格式、严格读取及旧候选适配；app只持有布尔数组/预期路径，不传递无类型持久记录。结构结算保持既有JSON债务上限，新增普通规模与收益记录于架构优化清单H/G发布前结算。
+
+
+DS3新增UI模块：TaskWindowSpec拥有任务规格、屏幕纯计算与UI线程正文布局测量；MenuToggleItem拥有菜单勾选项并复用共享菜单renderer。两者独立文件，无Controller/持久化/系统写入依赖；合同见ADR0088，测试归现有UI宿主的design_system_tests。
+
+RT根治组合模块：`ui/FormLayout`拥有对象表单列/间距/字段宽度适配；`ui/TaskFooter`拥有单个提交域的主次按钮角色，禁止全局后代扫描推断任务。两者不持有Controller/业务草稿，行为与几何由ui_components及相关对象UI测试守护。
+
+RT事务复用模块：`app/RuntimeStop`拥有代理释放、观测回送及Core停止的串行组合，不拥有busy/索引/授权。stopCore与恢复命令复用；backup_tests及workflow_depth_tests守护失败/观测/顺序。
+
+RT08新增ui/TaskColumns：拥有两个任务内容区的全局列预算断点与横/纵重排，不拥有编辑值或业务状态；Selection任务规格归TaskWindowSpec。备份用例与appearance_prefs_tests守护对象可见性。

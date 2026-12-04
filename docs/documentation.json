@@ -350,6 +350,10 @@
       "kind": "decision"
     },
     {
+      "path": "docs/adr/0088-semantic-task-windows-and-menu-items.md",
+      "kind": "decision"
+    },
+    {
       "path": "docs/adr/README.md",
       "kind": "index"
     },
@@ -579,7 +583,7 @@
     },
     {
       "path": "docs/design/ui-component-specification.md",
-      "kind": "proposal"
+      "kind": "contract"
     },
     {
       "path": "docs/design/ui-detail-audit.md",
@@ -696,6 +700,10 @@
     {
       "path": "docs/verification-report.md",
       "kind": "evidence"
+    },
+    {
+      "path": "docs/adr/0089-regular-logs-and-explicit-debug-capture.md",
+      "kind": "decision"
     }
   ],
   "owners": [
@@ -736,7 +744,7 @@
       "path": "docs/design/banapig-vi.md"
     },
     {
-      "topic": "components-proposed",
+      "topic": "components",
       "path": "docs/design/ui-component-specification.md"
     },
     {

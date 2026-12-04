@@ -12,6 +12,8 @@ class QLineEdit;
 class QMenu;
 class QPlainTextEdit;
 class QPushButton;
+class QTimer;
+class QHideEvent;
 
 namespace banapig {
 class AppController;
@@ -53,6 +55,7 @@ signals:
 
 protected:
     bool eventFilter(QObject* watched, QEvent* event) override;
+    void hideEvent(QHideEvent*) override;
 
 private:
     bool matchesSource(const QString& line) const;
@@ -79,6 +82,10 @@ private:
     QAction* export_ = nullptr;
     QAction* clear_ = nullptr;
     QAction* directory_ = nullptr;
+    QAction* debugCapture_ = nullptr;
+    QTimer* debugTimer_ = nullptr;
+    QTimer* renderTimer_ = nullptr;
+    quint64 debugGeneration_=0;
     QMenu* menu_ = nullptr;
     bool paused_ = false;
     bool active_ = false;

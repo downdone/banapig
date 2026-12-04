@@ -114,10 +114,10 @@ ProxyProfilesPage::ProxyProfilesPage(AppController* controller, QWidget* parent)
     auto* tools = new QHBoxLayout;
     tools->setSpacing(UiTheme::InlineGap2);
     auto* heading = new QLabel(QStringLiteral("已保存"),this);
-    heading->setObjectName("proxyProfileCollectionHeading");
+    heading->setObjectName("proxyProfileCollectionHeading");UiTheme::applyTextRole(heading,UiTheme::TextRole::Section);
     tools->addWidget(heading);
     auto* count = new QLabel(this);
-    count->setObjectName("proxyProfileCollectionCount");
+    count->setObjectName("proxyProfileCollectionCount");UiTheme::applyTextRole(count,UiTheme::TextRole::Caption);
     count->setProperty("secondary",true);
     count->setAccessibleName(QStringLiteral("代理配置数量"));
     tools->addWidget(count);

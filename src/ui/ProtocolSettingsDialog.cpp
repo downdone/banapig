@@ -1,3 +1,4 @@
+#include "TaskFooter.h"
 // CONTRACT owner=ui layer=ui
 // invariant: association actions use Controller observations and their own receipt
 // forbidden: registry writes in UI, claiming another command, replacing another application's association
@@ -17,8 +18,7 @@ namespace banapig {
 ProtocolSettingsDialog::ProtocolSettingsDialog(AppController* controller,QWidget* parent,bool inlineMode)
     :TaskDialog(parent),controller_(controller) {
     setAttribute(Qt::WA_DeleteOnClose);setObjectName("protocolSettingsDialog");setWindowTitle("链接关联");
-    setProperty("inlineOptions",inlineMode);resize(460,250);
-    auto* layout=new QVBoxLayout(this);WindowParts::dialogInsets(layout);
+    setProperty("inlineOptions",inlineMode);auto* layout=new QVBoxLayout(this);WindowParts::dialogInsets(layout);
     auto* controls=new QWidget;auto* row=new QHBoxLayout(controls);row->setContentsMargins(0,0,0,0);row->setSpacing(UiTheme::Spacing2);
     status_=new QLabel;status_->setObjectName("urlProtocolStatus");status_->setTextFormat(Qt::PlainText);status_->setWordWrap(true);
     status_->setMinimumWidth(UiTheme::SettingFieldWidth);status_->setSizePolicy(QSizePolicy::Ignored,QSizePolicy::Preferred);row->addWidget(status_,1);
@@ -32,7 +32,7 @@ ProtocolSettingsDialog::ProtocolSettingsDialog(AppController* controller,QWidget
     WindowParts::settingRow(layout,"链接关联",{},controls,false,{},UiIcons::Glyph::Globe);layout->itemAt(0)->widget()->setProperty("last",true);
     error_=new QLabel;error_->setObjectName("urlProtocolError");error_->setWordWrap(true);error_->setTextFormat(Qt::PlainText);error_->setProperty("cardState",true);error_->setProperty("tone","error");error_->hide();layout->addWidget(error_);
     if(!inlineMode){
-        auto* buttons=new QDialogButtonBox(QDialogButtonBox::Close);buttons->button(QDialogButtonBox::Close)->setText("关闭");
+        auto* buttons=new TaskFooter(QDialogButtonBox::Close);buttons->button(QDialogButtonBox::Close)->setText("关闭");
         layout->addWidget(buttons);connect(buttons,&QDialogButtonBox::rejected,this,&QDialog::reject);
     }
     const auto set=[this](bool enabled){saving_=true;claim_.arm(OperationId::ProtocolSettings,this);enable_->setEnabled(false);disable_->setEnabled(false);controller_->setUrlProtocol(enabled);};

@@ -1,3 +1,4 @@
+#include "TaskFooter.h"
 #include "app/AppController.h"
 #include "TaskDialog.h"
 #include "TaskWorkspace.h"
@@ -103,14 +104,14 @@ void MainWindow::showProfileBatch() {
     for (const auto& profile : controller_->profiles()) {
         if (scopedIds.contains(profile.id)) plan.append(QJsonObject{{"name",profile.name}});
     }
-    auto* dialog=new TaskDialog(this); dialog->setAttribute(Qt::WA_DeleteOnClose); dialog->setObjectName("profileBatchDialog"); dialog->setWindowTitle("批量更新订阅"); dialog->resize(600,400); auto* box=new QVBoxLayout(dialog); WindowParts::dialogInsets(box);
+    auto* dialog=new TaskDialog(this); dialog->setAttribute(Qt::WA_DeleteOnClose); dialog->setObjectName("profileBatchDialog");dialog->setTaskWindowKind(TaskWindowKind::ListEditor); dialog->setWindowTitle("批量更新订阅"); auto* box=new QVBoxLayout(dialog); WindowParts::dialogInsets(box);
     auto* hint=new QLabel; hint->setObjectName("profileBatchStatus"); hint->setWordWrap(true); hint->setTextFormat(Qt::PlainText); box->addWidget(hint);
-    auto* table=new QTableWidget(0,3); table->setVerticalScrollMode(QAbstractItemView::ScrollPerPixel); table->setObjectName("profileBatchResults"); table->setHorizontalHeaderLabels({"配置","状态","说明"}); table->horizontalHeader()->setSectionResizeMode(2,QHeaderView::Stretch); table->verticalHeader()->hide(); table->setEditTriggers(QAbstractItemView::NoEditTriggers); box->addWidget(table);
+    auto* table=WindowParts::table(0,3); table->setVerticalScrollMode(QAbstractItemView::ScrollPerPixel); table->setObjectName("profileBatchResults"); table->setHorizontalHeaderLabels({"配置","状态","说明"}); table->horizontalHeader()->setSectionResizeMode(2,QHeaderView::Stretch); table->verticalHeader()->hide(); table->setEditTriggers(QAbstractItemView::NoEditTriggers); box->addWidget(table);
     table->setShowGrid(false);
     table->horizontalHeader()->setDefaultAlignment(Qt::AlignLeft|Qt::AlignVCenter);
     auto* note=new QLabel("更新结果保存为候选。停止后续更新会等待当前项完成；关闭工作区后队列继续。");
     note->setObjectName("profileBatchNote"); note->setWordWrap(true); note->setProperty("secondary",true); box->addWidget(note);
-    auto* actions=new QHBoxLayout; auto* run=button(QString("更新 %1 项").arg(ids.size()),actions,ButtonTier::Primary); run->setObjectName("startProfileBatch"); run->setVisible(!monitoring); auto* cancel=button("停止后续更新",actions); cancel->setObjectName("cancelProfileBatch"); actions->addStretch(); auto* closeBox=new QDialogButtonBox(QDialogButtonBox::Close);auto* close=closeBox->button(QDialogButtonBox::Close);close->setText("关闭");actions->addWidget(closeBox); box->addLayout(actions);
+    auto* actions=new QHBoxLayout; auto* run=button(QString("更新 %1 项").arg(ids.size()),actions,ButtonTier::Primary); run->setObjectName("startProfileBatch"); run->setVisible(!monitoring); auto* cancel=button("停止后续更新",actions); cancel->setObjectName("cancelProfileBatch"); actions->addStretch(); auto* closeBox=new TaskFooter(QDialogButtonBox::Close);auto* close=closeBox->button(QDialogButtonBox::Close);close->setText("关闭");actions->addWidget(closeBox); box->addLayout(actions);
     box->addStretch(1);
     const auto refresh=[this,table,hint,run,cancel,scope,scopeIds,plan,monitoring] {
         const auto status=controller_->profileBatch();

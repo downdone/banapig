@@ -1,3 +1,4 @@
+#include "WindowUiFactories.h"
 // CONTRACT owner=ui layer=ui
 // invariant: source scope and version remain bound to the owning profile task
 // forbidden: reading profile files in the UI or applying a candidate during refresh
@@ -22,12 +23,13 @@
 namespace banapig {
 using namespace WindowParts;
 ProvidersDialog::ProvidersDialog(AppController* controller,const QString& id,const QString& kind,QWidget* parent):TaskDialog(parent),controller_(controller) {
+    setTaskWindowKind(TaskWindowKind::ListEditor);
     auto* dialog=this;setAttribute(Qt::WA_DeleteOnClose);setObjectName("providersDialog");
-    setWindowTitle("规则源与节点源");resize(680,410);TaskScrolling::declareEditorOwnsScrolling(this);
+    setWindowTitle("规则源与节点源");TaskScrolling::declareEditorOwnsScrolling(this);
     auto* content = new QVBoxLayout(dialog); WindowParts::dialogInsets(content); auto* versions=new CompactComboBox; versions->setObjectName("providerVersion"); versions->addItem("待使用版本",false); versions->addItem("上次使用版本",true); auto* selectors=new QWidget; auto* selectorRow=new WrapLayout(selectors); versions->setAccessibleName("来源版本"); selectorRow->addWidget(versions);
     scope_=new CompactComboBox; scope_->setObjectName("providerScope"); scope_->setAccessibleName("来源范围"); scope_->addItem("全部来源",QString()); scope_->addItem("规则源","rule-providers"); scope_->addItem("节点源","proxy-providers"); setScope(kind); selectorRow->addWidget(scope_); content->addWidget(selectors);
     auto* hint = new QLabel("正在读取…"); hint->setObjectName("providersFeedback"); hint->setTextFormat(Qt::PlainText); hint->setWordWrap(true); content->addWidget(hint);
-    auto* table = new QTableWidget(0, 5); table->setVerticalScrollMode(QAbstractItemView::ScrollPerPixel); table->setObjectName("providersTable"); table->setHorizontalHeaderLabels({"名称", "类别", "条目", "快照时间", "状态"}); table->setSelectionBehavior(QAbstractItemView::SelectRows); table->setSelectionMode(QAbstractItemView::SingleSelection); table->setEditTriggers(QAbstractItemView::NoEditTriggers); table->verticalHeader()->hide(); styleTable(table); table->horizontalHeader()->setSectionResizeMode(0, QHeaderView::Stretch); table->setColumnWidth(2, 58); table->setColumnWidth(3, 125); content->addWidget(table, 1);
+    auto* table = WindowParts::table(0, 5); table->setVerticalScrollMode(QAbstractItemView::ScrollPerPixel); table->setObjectName("providersTable"); table->setHorizontalHeaderLabels({"名称", "类别", "条目", "快照时间", "状态"}); table->setSelectionBehavior(QAbstractItemView::SelectRows); table->setSelectionMode(QAbstractItemView::SingleSelection); table->setEditTriggers(QAbstractItemView::NoEditTriggers); table->verticalHeader()->hide(); styleTable(table); table->horizontalHeader()->setSectionResizeMode(0, QHeaderView::Stretch); table->setColumnWidth(2, 58); table->setColumnWidth(3, 125); content->addWidget(table, 1);
     auto* toolbar=new ProviderActionsToolbar;
     using Action=ProviderActionsToolbar::Action;
     auto* reload=toolbar->button(Action::Reload);auto* refresh=toolbar->button(Action::Refresh);auto* policy=toolbar->button(Action::Policy);auto* all=toolbar->button(Action::All);auto* compare=toolbar->button(Action::Compare);

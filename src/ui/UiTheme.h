@@ -99,7 +99,7 @@ inline constexpr double BodyPoints=design::ShadowrocketStyle::typography.bodyPoi
 #endif
 inline constexpr double DialogPoints=design::ShadowrocketStyle::typography.dialogPoints, SectionPoints=design::ShadowrocketStyle::typography.sectionPoints, ValuePoints=design::ShadowrocketStyle::typography.valuePoints, TitlePoints=design::ShadowrocketStyle::typography.titlePoints;
 inline constexpr double CaptionPoints=design::ShadowrocketStyle::typography.captionPoints;
-enum class TextRole { Body, Caption, Section, DialogTitle, PageTitle, Metric, Code };
+enum class TextRole { Body, Caption, Section, DialogTitle, PageTitle, Metric, Code, WindowTitle, Emphasis };
 enum class SurfaceRole { Panel, Card, Inset };
 QFont textFont(TextRole role);
 QFont rowCaptionFont(QFont font);

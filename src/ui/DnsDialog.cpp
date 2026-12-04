@@ -1,3 +1,4 @@
+#include "TaskFooter.h"
 // CONTRACT owner=ui layer=ui
 // invariant: DNS editor remains bound to its explicit profile and expected version
 // forbidden: editing an implicit first profile or replacing a changed source silently
@@ -35,10 +36,10 @@ public:
 };
 }
 DnsDialog::DnsDialog(AppController* controller, const QString& profileId, QWidget* parent) : TaskDialog(parent), controller_(controller), id_(profileId) {
+    setTaskWindowKind(TaskWindowKind::ListEditor);
     Profile profile; for (const auto& item : controller_->profiles()) if (item.id==id_) profile=item; saved_=profile.dnsOverride; savedEnabled_=profile.dnsOverrideEnabled; expected_={{"yaml",profile.dnsOverride},{"enabled",profile.dnsOverrideEnabled},{"candidate",profile.candidate},{"active",profile.active}};
-    setAttribute(Qt::WA_DeleteOnClose); setObjectName("dnsDialog"); setProperty("dnsProfileId",id_); setWindowTitle("DNS · "+profile.name); resize(640,460);
-    TaskScrolling::declareEditorOwnsScrolling(this);
-    auto* layout=new QVBoxLayout(this); WindowParts::dialogInsets(layout); setMinimumSize(560,400);
+    setAttribute(Qt::WA_DeleteOnClose); setObjectName("dnsDialog"); setProperty("dnsProfileId",id_); setWindowTitle("DNS · "+profile.name); TaskScrolling::declareEditorOwnsScrolling(this);
+    auto* layout=new QVBoxLayout(this); WindowParts::dialogInsets(layout);
     auto* viewRow=new QHBoxLayout; auto* viewTitle=new QLabel("当前 DNS"); viewTitle->setObjectName("dnsViewTitle"); viewRow->addWidget(viewTitle); viewRow->addStretch(); auto* views = WindowParts::button("查看…", WindowParts::ButtonTier::Quiet); views->setObjectName("dnsViews"); viewRow->addWidget(views); layout->addLayout(viewRow);
     tabs_=new DnsTabs; auto* tabs=tabs_; tabs->setObjectName("dnsTabs"); auto* edit=new QWidget; auto* editLayout=new QVBoxLayout(edit); enabled_=new QCheckBox("自定义 DNS"); enabled_->setObjectName("dnsOverrideEnabled"); enabled_->setChecked(savedEnabled_);
     // 初始焦点落在本对话框唯一的开关上；读屏先听到它，Tab 再进编辑区。
@@ -67,7 +68,7 @@ DnsDialog::DnsDialog(AppController* controller, const QString& profileId, QWidge
     connect(tabs,&QTabWidget::currentChanged,this,[tabs,viewMenu,viewTitle](int index) { viewTitle->setText(tabs->tabText(index)); for (auto* action:viewMenu->actions()) action->setChecked(action->data().toInt()==index); });
     connect(tabs,&QTabWidget::currentChanged,this,[this] { updateActions(); });
     connect(views,&QPushButton::clicked,this,[views,viewMenu] { WidgetStyle::popupMenu(viewMenu,views->mapToGlobal(QPoint(views->width()-viewMenu->sizeHint().width(),views->height()))); });
-    auto* actions=new QDialogButtonBox(QDialogButtonBox::Save|QDialogButtonBox::Cancel); save_=actions->button(QDialogButtonBox::Save); save_->setObjectName("saveDnsOverride"); save_->setText("保存 DNS"); actions->button(QDialogButtonBox::Cancel)->setText("取消"); layout->addWidget(actions);
+    auto* actions=new TaskFooter(QDialogButtonBox::Save|QDialogButtonBox::Cancel); save_=actions->button(QDialogButtonBox::Save); save_->setObjectName("saveDnsOverride"); save_->setText("保存 DNS"); actions->button(QDialogButtonBox::Cancel)->setText("取消"); layout->addWidget(actions);
     connect(fields_,&YamlFormEditor::activityChanged,this,[this] { updateActions(); });
     connect(enabled_,&QCheckBox::toggled,this,[this] { updateSourceHint(); updateActions(); }); connect(editor_,&QPlainTextEdit::textChanged,this,[this] { updateActions(); }); connect(inherit_,&QPushButton::clicked,this,[this] { enabled_->setChecked(false); editor_->clear(); });
     connect(controller_,&AppController::stateChanged,this,[this] { updateActions(); }); connect(actions,&QDialogButtonBox::rejected,this,&QDialog::reject);
@@ -85,8 +86,7 @@ DnsDialog::DnsDialog(AppController* controller, const QString& profileId, QWidge
     inspectSource(); updateActions();
     // Enter 的默认动作：在解析域名框里回车=点「解析」，而不是触发对话框的保存按钮。
     connect(name_,&QLineEdit::returnPressed,query_,&QPushButton::click);
-    DialogDraftGuard::protect(this,[this] { return enabled_->isChecked()!=savedEnabled_ || editor_->toPlainText()!=saved_ || fields_->unapplied(); },[this] { return saving_; }); ensurePolished(); layout->activate(); resize(640,500);
-}
+    DialogDraftGuard::protect(this,[this] { return enabled_->isChecked()!=savedEnabled_ || editor_->toPlainText()!=saved_ || fields_->unapplied(); },[this] { return saving_; }); ensurePolished(); layout->activate(); }
 void DnsDialog::showEvent(QShowEvent* event) {
     TaskDialog::showEvent(event);
     // 初始焦点：对话框打开即落在唯一开关上（Tab 再进编辑区），不是「查看…」这类次要按钮。

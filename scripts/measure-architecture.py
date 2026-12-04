@@ -32,11 +32,11 @@ INCLUDE = re.compile(r'^\s*#\s*include\s*"([^"]+)"', re.MULTILINE)
 LARGE_FILE_LINES = 600
 
 # --check 的基线。由首次运行结果填入；任何改动必须附验证报告中的前后两次输出。
-# 普通规模结算为成熟度整改工作树（2026-12-02）；冻结提交身份由验证报告绑定。
+# 普通规模结算含ADR0088及RT共享组合模块（2026-12-03）；身份及收益见验证报告。
 # 债务上限保留原值；规模变化及前后输出见M13验证记录。
 BASELINE: dict[str, int] = {
-    "source_files": 491,
-    "source_lines": 38352,
+    "source_files": 505,
+    "source_lines": 38949,
     "controller_header_lines": 520,
     # ADR0080: selectProfile separates stopped selection from candidate activation (+1 reviewed command).
     "controller_public_prototypes": 126,
@@ -49,10 +49,10 @@ BASELINE: dict[str, int] = {
     "qjsonobject_rows": 444,
     "qjsonobject_files": 143,
     "qjsonobject_occurrences": 480,
-    "cross_module_edges": 415,
+    "cross_module_edges": 420,
     "layer_violations": 0,
     "controller_header_dependents": 58,
-    "ctest_cases": 134,
+    "ctest_cases": 135,
     "executables": 58,
     "test_executables": 51,
     "tests_linking_ui": 29,

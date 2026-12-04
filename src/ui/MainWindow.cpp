@@ -342,7 +342,7 @@ MainWindow::MainWindow(AppController* controller, QWidget* parent) : QMainWindow
     auto* topbar = new QWidget(content); topbar->setObjectName("topbar"); topbar->setFixedHeight(UiTheme::TopbarHeight);
     chromeDragArea_=topbar; topbar->installEventFilter(this);
     auto* topbarLayout = new QHBoxLayout(topbar); topbarLayout->setContentsMargins(design::ShadowrocketStyle::geometry.topbarHorizontalInset,0,design::ShadowrocketStyle::geometry.topbarHorizontalInset,0); topbarLayout->setSpacing(0);
-    topbarTitle_ = new QLabel; topbarTitle_->setObjectName("topbarTitle"); UiTheme::applyTextRole(topbarTitle_,UiTheme::TextRole::PageTitle); topbarTitle_->setTextFormat(Qt::PlainText); topbarTitle_->setAlignment(Qt::AlignLeft | Qt::AlignVCenter);
+    topbarTitle_ = new QLabel; topbarTitle_->setObjectName("topbarTitle");UiTheme::applyTextRole(topbarTitle_,UiTheme::TextRole::PageTitle); UiTheme::applyTextRole(topbarTitle_,UiTheme::TextRole::PageTitle); topbarTitle_->setTextFormat(Qt::PlainText); topbarTitle_->setAlignment(Qt::AlignLeft | Qt::AlignVCenter);
     topbarTitle_->installEventFilter(this);
     topbarLayout->addWidget(topbarTitle_,1);
     // Retain readback labels for diagnostics without duplicating visible status.
