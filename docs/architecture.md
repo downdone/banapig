@@ -51,7 +51,7 @@ Banapig.exe 的 FileDescription 和 ProductName 均为 Banapig；辅助程序、
 
 配置页由 `ProfileRowModel` 提供数据，`ProfileCardWidget` 在网格或单列中呈现远程或本地配置。代理卡片主体切换当前订阅，详情入口打开编辑工作区；隧道卡片主体选择独立的待连接配置，不隐式连接；运行ID仍只由会话拥有（ADR0084）。检查更新有独立动作，查看更新进入候选比较及应用流程。配置集合工具条由ProfileCollectionTools独立渲染，按集合/当前对象分组；批量选择只改变UI集合选择，排序经reorderProfiles一次CAS保存（ADR0083），不由UI循环移动。`MainWindow` 负责将动作路由至 Controller 或对应工作区。代理配置的节点、规则、DNS、拨号链、源管理、兼容性、来源和候选比较按工具+配置ID打开独立单任务窗口（ADR0085）。ProfileTaskWindow只管理窗口/焦点，复用TaskWorkspace的嵌入、滚动所有权、子任务和草稿守卫；不再提供六项外层Tab。各任务提交仍由原编辑器和Controller契约拥有。列表排序属于集合工具，回滚属于来源维护。
 
-快速导入在配置页可见，独立 `ImportDialog` 承载高级新增及外部来源确认。两种入口共用 Controller 的校验和导入命令，首份校验成功的代理配置自动成为当前订阅；后续导入不抢占。当前选择与系统接管分离；软件内部自动准备本地运行能力，运行设置与持久偏好在事务中分别拥有，见[ADR0081](adr/0081-managed-local-runtime.md)。品牌见[批准VI](design/banapig-vi.md)，窗口/控件整改见[DS3提案](design/ui-component-specification.md)，任务细节见[交互契约](ui-interactions.md)。
+快速导入在配置页可见，独立 `ImportDialog` 承载高级新增及外部来源确认。两种入口共用 Controller 的校验和导入命令，首份校验成功的代理配置自动成为当前订阅；后续导入不抢占。当前选择与系统接管分离；软件内部自动准备本地运行能力，运行设置与持久偏好在事务中分别拥有，见[ADR0081](adr/0081-managed-local-runtime.md)。品牌见[批准VI](design/banapig-vi.md)，窗口/控件整改见[DS3组件合同](design/ui-component-specification.md)，任务细节见[交互契约](ui-interactions.md)。
 
 WireGuard 配置详情使用同一个任务工作区框架。候选和对照版本由 Controller 在有界 worker 读取，界面只接收脱敏摘要与变更标记。连接阶段、清理状态、最近采样和冲突原因由 Controller 投影到详情、首页、托盘和数据页。 [双内核 Qt 交付设计](design/mihomo-wireguard-ui.md#qt-交付设计)
 

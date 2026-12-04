@@ -1,6 +1,6 @@
 # UI全路径与组合合同
 
-状态：contract；只维护当前页面/任务的组合边界，逐轮施工、早期方案和结果已移入[实施历史](../archive/ui-implementation-history.md)。品牌归[VI](banapig-vi.md)，状态/命令归[交互合同](../ui-interactions.md)，组件系统整改是[DS3提案](ui-component-specification.md)，实际通过范围归[验证报告](../verification-report.md)。
+状态：contract；只维护当前页面/任务的组合边界，逐轮施工、早期方案和结果已移入[实施历史](../archive/ui-implementation-history.md)。品牌归[VI](banapig-vi.md)，状态/命令归[交互合同](../ui-interactions.md)，组件系统整改是[DS3组件合同](ui-component-specification.md)，实际通过范围归[验证报告](../verification-report.md)。
 
 ## 页面职责
 

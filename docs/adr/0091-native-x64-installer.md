@@ -21,3 +21,7 @@ Inno不自动跟踪或删除payload和根启动器；安装暂存先验证，卸
 来源：[官方SetupArchitecture](https://jrsoftware.org/inno-setup/documentation/topic_setup_setuparchitecture.htm)、[官方稳定工具包](https://github.com/jrsoftware/issrc/releases/tag/is-7_1_1)、[官方便携模式](https://jrsoftware.org/inno-setup/documentation/topic_technotes.htm)。工具包SHA-256由dependencies.lock维护，不在多处复制。
 
 隔离验收完成协议追加：原生卸载启动器返回后，其克隆进程仍可能短暂持有维护互斥并清理自身。测试在发起下一项独立维护前须有界等待互斥对象消失（上限10秒），不能以固定睡眠或关闭生产互斥绕过。真实同时安装/卸载仍应立即拒绝；等待超时保留首失败与原生日志。
+
+## CA25 完成页闭环补充（先设计）
+
+定义：完成页显示实际版本、全新/更新或修复、已选择的桌面/开始菜单/自启/链接入口摘要；提供固定官方本版Release链接。全新安装启动默认勾选，更新/修复默认不勾选，但用户可主动选择；静默模式绝不启动或打开网页。选型/架构/模块继续复用Inno原生FinishedLabel、RunList与既有稳定根启动器，不另造应用设置或运行事务。协议无生产持久格式变化，启动/查看更新仅完成页显式用户动作；绑定编译期版本和固定仓库HTTPS。TestProduct不启动应用或打开网页；不为测试新增生产持久格式。安全：失败不显示成功页；不新增服务/代理/提权，不让测试启动真实GUI，不接受任意浏览地址或任意报告路径。验收新装/修复启动默认值、未选入口不误报、静默零启动、原维护与迁移保护；截图和实际向导资格单独记录。

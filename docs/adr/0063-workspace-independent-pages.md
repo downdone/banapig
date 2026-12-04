@@ -33,3 +33,4 @@ ADR 0062 收敛了侧栏入口，但工作区仍只有"运行/成员"两个入�
 
 - 节点/Peer 已迁移为独立视图页；`view:profiles@tunnel` 已归一化到 TunnelProfiles；功能映射 PENDING 清零。
 - 剩余：`TunnelPeers` 容器仍是占位实现的 PENDING 基线；`settings:about`→`settings:update` 容器改名待 ADR。
+CA25现状补注（2026-12-04）：本文原阶段遗留不再作为当前待办。TunnelPeers已按ADR0069实现为独立二级诊断页；当前唯一队列归project-status，原设计意图保留。
