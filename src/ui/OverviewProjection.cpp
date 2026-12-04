@@ -6,13 +6,13 @@ OverviewStatus overviewProxyStatus(const AppState& state) {
     if (state.core == CoreState::Starting)
         return {QStringLiteral("正在启动"), QStringLiteral("warning"), false};
     if (state.core == CoreState::Running && !state.ready)
-        return {QStringLiteral("正在确认内核"), QStringLiteral("warning"), false};
+        return {QStringLiteral("正在连接"), QStringLiteral("warning"), false};
     if (state.core == CoreState::Stopping) return {QStringLiteral("正在停止"), QStringLiteral("warning"), false};
     if (state.core == CoreState::Failed) return {QStringLiteral("启动或运行失败"), QStringLiteral("error"), false};
-    if(state.tunObserved)return {QStringLiteral("TUN已开启"),QStringLiteral("success"),true};
-    if(state.proxy==ProxyState::Owned)return {QStringLiteral("已接管"),QStringLiteral("success"),true};
-    if(state.proxy==ProxyState::External)return {QStringLiteral("由其他程序管理"),QString(),false};
-    if(state.proxy==ProxyState::Unknown)return {QStringLiteral("状态待确认"),QStringLiteral("warning"),false};
+    if(state.tunObserved)return {QStringLiteral("已开启"),QStringLiteral("success"),true};
+    if(state.proxy==ProxyState::Owned)return {QStringLiteral("已开启"),QStringLiteral("success"),true};
+    if(state.proxy==ProxyState::External)return {QStringLiteral("其他代理已开启"),QString(),false};
+    if(state.proxy==ProxyState::Unknown)return {state.busy?QStringLiteral("正在检查"):QStringLiteral("无法读取系统代理"),state.busy?QString():QStringLiteral("warning"),false};
     return {QStringLiteral("未开启"), QString(), false};
 }
 

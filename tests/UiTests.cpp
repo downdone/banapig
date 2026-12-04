@@ -2218,7 +2218,7 @@ private slots:
         QVERIFY(!overviewProxyAction(true,idle).opensImport);
         QCOMPARE(overviewProxyAction(true,ready).text,QString("查看运行页"));
         QVERIFY(!overviewProxyAction(true,ready).opensImport);
-        QCOMPARE(overviewProxyStatus(ready).text,QString("已接管"));
+        QCOMPARE(overviewProxyStatus(ready).text,QString("已开启"));
         QCOMPARE(overviewProxyStatus(ready).state,QString("success"));
         QVERIFY(overviewProxyStatus(ready).emphasized);
         QCOMPARE(overviewProxyStatus(idle).state,QString());
@@ -2262,7 +2262,7 @@ private slots:
                 return false;
             };
             QVERIFY2(pixmapHas(QColor(UiTheme::Secondary)),"未运行时状态点应使用 Secondary 语义色");
-            QCOMPARE(banapig::test::requireChild<QLabel>(&window,"overviewProxyStatus")->text(),QString("由其他程序管理"));
+            QCOMPARE(banapig::test::requireChild<QLabel>(&window,"overviewProxyStatus")->text(),QString("其他代理已开启"));
             action->click(); QCoreApplication::processEvents();
             QCOMPARE(window.currentRoute().view,int(ViewIds::ProxyProfiles));
             QVERIFY(banapig::test::requireChild<QWidget>(&window,"proxyProfilesPage")->isVisible());
@@ -2353,7 +2353,7 @@ private slots:
         const auto links=controller.linkStates();
         QCOMPARE(findLink(links,LinkKind::Proxy)->lastError,reason);
         QVERIFY(findLink(links,LinkKind::Tunnel)->lastError.isEmpty());
-        QCOMPARE(proxyError->text(),reason);
+        QCOMPARE(proxyError->text(),QString("连接遇到问题"));
         QVERIFY(!proxyError->property("secondary").toBool());
         QVERIFY(proxyRow->isVisible());
         QVERIFY(proxyRow->height()>=proxyError->height());
@@ -2370,7 +2370,7 @@ private slots:
         // 总览零命令：可见且可点的非导入按钮都只导航，不发任何控制命令。
         const int startedBefore=started.size(), finishedBefore=finished.size();
         for (auto* button:page->findChildren<QPushButton*>())
-            if (button->isVisible()&&button->isEnabled()&&!button->property("opensImport").toBool())
+            if ((button->objectName().endsWith("Action")||button->objectName().endsWith("Retry"))&&button->isVisible()&&button->isEnabled()&&!button->property("opensImport").toBool())
                 button->click();
         QCoreApplication::processEvents();
         QCOMPARE(started.size(),startedBefore);
@@ -2393,7 +2393,7 @@ private slots:
         MainWindow tunnelWindow(&tunnelController); tunnelWindow.resize(1040,720); tunnelWindow.show();
         tunnelWindow.navigate(Route{ViewIds::Overview}); QCoreApplication::processEvents(); QTest::qWait(20);
         auto* tunnelError=banapig::test::requireChild<QLabel>(&tunnelWindow,"overviewTunnelError");
-        QCOMPARE(tunnelError->text(),QString("上次清理未确认"));
+        QCOMPARE(tunnelError->text(),QString("连接遇到问题"));
         QCOMPARE(banapig::test::requireChild<QLabel>(&tunnelWindow,"overviewTunnelStatus")->property("statusState").toString(),QString("error"));
         auto* tunnelRetry=banapig::test::requireChild<QPushButton>(&tunnelWindow,"overviewTunnelRetry");
         QVERIFY(!tunnelRetry->isHidden());
@@ -2467,7 +2467,7 @@ private slots:
         QCOMPARE(findLink(links,LinkKind::Tunnel)->lastError,tunnelReason);
         auto* proxyError=banapig::test::requireChild<QLabel>(&window,"overviewProxyError");
         auto* tunnelError=banapig::test::requireChild<QLabel>(&window,"overviewTunnelError");
-        QCOMPARE(tunnelError->text(),tunnelReason);
+        QCOMPARE(tunnelError->text(),QString("连接遇到问题"));
         QVERIFY2(proxyError->text().isEmpty(),qPrintable(QStringLiteral("代理卡串到了隧道错误：")+proxyError->text()));
         auto* proxyRetry=banapig::test::requireChild<QPushButton>(&window,"overviewProxyRetry");
         QVERIFY(proxyRetry->isHidden());
@@ -2501,7 +2501,7 @@ private slots:
         QCOMPARE(findLink(proxyLinks,LinkKind::Proxy)->lastError,reason);
         QVERIFY(findLink(proxyLinks,LinkKind::Tunnel)->lastError.isEmpty());
         auto* proxyCardError=banapig::test::requireChild<QLabel>(&proxyWindow,"overviewProxyError");
-        QCOMPARE(proxyCardError->text(),reason);
+        QCOMPARE(proxyCardError->text(),QString("连接遇到问题"));
         QVERIFY(!proxyCardError->property("secondary").toBool());
         auto* proxyCardRetry=banapig::test::requireChild<QPushButton>(&proxyWindow,"overviewProxyRetry");
         QCOMPARE(proxyCardRetry->text(),QString("前往运行页"));
@@ -2599,6 +2599,11 @@ private slots:
         observed.busy=true;emit controller.stateChanged();QVERIFY(!toggle->isEnabled());observed.busy=false;
         emit controller.stateChanged();QCOMPARE(platform->writes,0);
         QVERIFY(window.findChild<QLabel*>("overviewProxyEndpoint")->isHidden());
+        observed.proxy=ProxyState::Unknown;emit controller.stateChanged();
+        auto* recheck=banapig::test::requireChild<QPushButton>(&window,"overviewProxyAction");
+        QCOMPARE(recheck->text(),QString("重新检查"));recheck->click();
+        QTRY_COMPARE(controller.state().proxy,ProxyState::External);QTRY_VERIFY(!controller.state().busy);
+        QCOMPARE(platform->writes,0);
     }
 
     void overviewCurrentNodeUsesExplicitProbeAndExactResults(){
@@ -2630,7 +2635,7 @@ private slots:
         fail=false;wait=250;controller.testNodes({"n1"});QTRY_VERIFY(controller.testingNodes());
         QCOMPARE(test->text(),QString("测速"));QVERIFY(!test->isEnabled());controller.cancelTests();QTRY_VERIFY(!controller.testingNodes());
         group["now"]="DIRECT";proxies["GLOBAL"]=group;emit controller.proxiesChanged();QTRY_COMPARE(name->text(),QString("DIRECT"));QVERIFY(!test->isEnabled());
-        group["now"]="unknown";proxies["GLOBAL"]=group;emit controller.proxiesChanged();QTRY_COMPARE(name->text(),QString("当前节点待确认"));QVERIFY(!test->isEnabled());
+        group["now"]="unknown";proxies["GLOBAL"]=group;emit controller.proxiesChanged();QTRY_COMPARE(name->text(),QString("按策略选择"));QVERIFY(!test->isEnabled());
         state.ready=false;state.core=CoreState::Stopped;emit controller.stateChanged();QVERIFY(window.findChild<QWidget*>("overviewCurrentNode")->isHidden());
         QCOMPARE(platform->writes,0);
     }

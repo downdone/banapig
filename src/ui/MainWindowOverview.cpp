@@ -11,6 +11,7 @@
 #include "ElidedLabel.h"
 #include "OverviewProjection.h"
 #include "OverviewNodeSummary.h"
+#include "OverviewAccessCheck.h"
 #include "OverviewTrafficPanel.h"
 #include "StatusShape.h"
 #include "StatusSentence.h"
@@ -130,6 +131,7 @@ QWidget* MainWindow::overviewPage() {
         card.action->setIcon(UiIcons::icon(UiIcons::Glyph::ChevronRight,UiTheme::Secondary));
         card.action->setLayoutDirection(Qt::RightToLeft);
         connect(card.action,&QPushButton::clicked,this,[this,area] {
+            if(area==WorkspaceArea::Proxy&&controller_->state().proxy==ProxyState::Unknown){controller_->refresh(true);return;}
             const auto action=area==WorkspaceArea::Proxy
                 ? overviewProxyAction(!controller_->profiles().isEmpty(),controller_->state())
                 : overviewTunnelAction(!controller_->wireGuardProfiles().isEmpty(),controller_->tunnelDetail());
@@ -220,6 +222,9 @@ QWidget* MainWindow::overviewPage() {
     const auto tunnel=addCard("分流隧道",Glyph::Link,WorkspaceArea::Tunnel,"overviewTunnel","overviewTunnelStatus",
         {"配置","分流网段","最近握手","接口 DNS"},{"overviewTunnelProfile","overviewTunnelRoutes","overviewTunnelHandshake","overviewTunnelSampledAt"});
     content->addLayout(cards);
+    content->addWidget(new OverviewAccessCheck(controller_,[this]{requestProxyEnabled(true);},
+        [this]{navigate(workspaceRoute(WorkspaceArea::Proxy,WorkspacePage::Run));},
+        [this]{Route route;route.view=ViewIds::ProxyTests;route.area=WorkspaceArea::Proxy;navigate(route);},surface));
     // 流量区：代理与隧道两条独立序列（不求和），直连不计入；面板只读、不自建定时器。
     auto* trafficPanel=new OverviewTrafficPanel;
     content->addWidget(trafficPanel);
@@ -299,8 +304,9 @@ QWidget* MainWindow::overviewPage() {
             if (value->text()!=text) { value->setText(text); value->setToolTip(text); }
         };
         const auto applyAlert=[this](const Card& card,const OverviewAlert& alert) {
-            const auto text=alert.reason;
-            if (card.error->text()!=text) { card.error->setText(text); card.error->setToolTip(alert.reason); }
+            // 首页不泄露原始底层错误；完整原因留给运行页的诊断入口。
+            const auto text=alert.reason.isEmpty()?QString():QString("连接遇到问题");
+            if (card.error->text()!=text) { card.error->setText(text); card.error->setToolTip(QString()); }
             const bool hasError=!alert.reason.isEmpty();
             card.errorRow->setVisible(hasError);
             // 错误行只靠 text + secondary 两个实际被读的属性表达状态；
@@ -326,6 +332,7 @@ QWidget* MainWindow::overviewPage() {
         };
         applyAction(proxy.action,overviewProxyAction(!controller_->profiles().isEmpty(),app),QStringLiteral("导入代理配置"));
         applyAction(tunnel.action,overviewTunnelAction(!controller_->wireGuardProfiles().isEmpty(),controller_->tunnelDetail()),QStringLiteral("导入隧道配置"));
+        if(app.proxy==ProxyState::Unknown){proxy.action->setText("重新检查");proxy.action->setEnabled(!app.busy&&!app.exiting);proxy.action->setToolTip(QString());}
         const auto profileName=activeProfileName();
         const auto mode=app.mode=="rule"?QString("规则模式"):app.mode=="global"?QString("全局模式"):
             app.mode=="direct"?QString("直连模式"):QString("模式未确认");
@@ -368,8 +375,7 @@ QWidget* MainWindow::overviewPage() {
             tunnel.fields[i]->hide();tunnel.labels[i]->hide();
             proxy.fields[i]->hide();proxy.labels[i]->hide();
         }
-        proxy.status->setToolTip(takeoverText(statusFacts(app,controller_->settings(),profileName,links))+"\n"+
-            (app.ready?QString("本地运行已就绪"):QString("本地运行未就绪"))+"\n"+listenerText(proxyLink));
+        proxy.status->setToolTip(QString());
 
 
         applyAlert(proxy,overviewProxyAlert(findLink(links,LinkKind::Proxy)));
@@ -379,7 +385,7 @@ QWidget* MainWindow::overviewPage() {
         const bool idle=!app.busy&&!app.exiting&&!app.readOnly;
         for (auto* button:{proxy.action,tunnel.action}) {
             const bool navigation=!button->property("opensImport").toBool();
-            const bool enabled=navigation||idle;
+            const bool enabled=button==proxy.action&&app.proxy==ProxyState::Unknown?idle:navigation||idle;
             if (button->isEnabled()!=enabled) button->setEnabled(enabled);
         }
     };

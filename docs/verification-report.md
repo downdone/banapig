@@ -495,3 +495,18 @@ DM24-F结算：最新dm24-inno-reviewed-test.exe SHA256=ea93a519f750e9b0ba3c9a68
 当前节点首测dm24-current-node-behavior.txt把已有连接指标请求误当测速；修正为只数delay端点。沙箱内dm24-current-node-final-behavior.txt延迟失败，未凭此放宽超时；原生dm24-current-node-native-behavior.txt确证真实直连项误启用，修复共享measurableNode守卫。dm24-home-final-behavior.txt实际本机HTTP替身测试成功/失败/取消/节点切换/外部队列/直连未知/关闭隐藏，以及投影与确认取消，共5PASS、0FAIL、2.44秒；替身OS写入0。受限环境Ninja缓存recompaction Permission denied已用获准本机构建解决，未记产品功能失败。
 
 dm24-home-approved-appearance.txt原生明暗100/120%、840/1440宽、已接管/外部/未知、有实际叶子和37ms缓存，以及有节点120%窄窗，3PASS、0FAIL、5.57秒。最终16张图逐张审视：无横向溢出，开关/动作居中无重叠，节点完整且延迟/测试操作可见，品牌不占首屏，流量双链路独立。840×560/120%保留必要纵向滚动，不谎称所有内容一屏；真实WG按用户延期。身份与16图摘要在build/dm24-home-evidence.json；该证据绑定当次测试程序，不冒充0.1.9发行EXE。普通规模514文件/39584行、跨层边429、JSON债务444/143/480和Controller闭包36保持；新增独立节点摘要消费者使Controller头消费者快照58→59（普通规模，非债务上限），测试/工具链和发行资格另由H结算。
+
+OV23追加范围：用户指出“状态待确认”不可理解，并要求首页支持网站访问与排障。此前16图仅证明原布局/技术状态呈现，不代表新方案已验收。0.1.9 R级包装在全目标构建阶段按进程身份停止，未进入新包/标签/发布；已有构建子进程可完成，不据此称完整回归通过。签名提交3411568的GitHub Windows运行47280353572已实际success；该结果不包含后续总览改动。
+
+
+### OV23 追加：首页访问检查与直接解决路径
+
+按ADR0093先补七阶段设计，再新增AccessCheckSession与OverviewAccessCheck。复用既有下载证书/公网地址校验、CoreApi.delay、Controller命令和接管确认；当前电脑访问失败才串行做同目标直连/当前节点对照，最多3次、各5秒、响应2MiB。更换配置/核心代次/节点/代理观察或目标配置会撤销旧结果，进入/刷新首页不发请求。未知代理不擅自当关闭；当前访问成功与指定节点成功分开。默认文案仅任务结论和相关操作；原始错误不进入首页，内部“状态待确认”退出。重新检查通过串行门真正调用只读ProxyCoordinator.inspect，验证零OS写入。
+
+首次ov23-access-build.log在构建期间刷新接口更新导致旧对象链接失败，未记通过；随后完整重建相关消费者，ov23-access-reviewed-build.log完成。ov23-access-unit-final.log实际access_check_tests通过1.40秒，覆盖六组证据、0ms节点成功、未知代理、坏目标、无节点、取消/上下文变化/销毁后迟到和请求边界。ov23-access-ui-behavior.log实际overview_readonly_tests通过5.00秒：原命令/错误来源隔离、当前节点测速及真正代理重新检查，隔离平台写入0。
+
+原生ov23-access-final-appearance.txt实际3PASS、0FAIL、5.85秒；build/ov23-access-final内22图全部逐张审视，明暗100/120%、宽窄窗、代理自有/外部/未知、访问成功/应开启代理/全失败。发现首轮网站入口铺满且缺操作感，改为左对齐紧凑次级按钮及统一Section标题；启用代理主操作复用确认。最终无控件重叠、无横向滚动；小窗口仍使用整页纵向滚动，不冒称全部一屏。结果状态截图为隔离证据夹具，不是公网/真实WG资格。首次ov23-access-review截图非最终版本，最终身份另存ov23-access-evidence.json。
+
+普通规模结算见build/ov23-access-metrics-final.json：{"source_files": [514, 518], "source_lines": [39584, 39836], "cross_module_edges": [429, 436], "controller_header_dependents": [59, 60], "ctest_cases": [135, 136], "executables": [58, 59], "test_executables": [51, 52]}；只更新普通规模快照，JSON债务444/143/480、Controller命令和闭包上限不放宽。功能主入口仍F-U40-36/view:overview，完整指定节点网站测试页不复制。发布整合仍归H，未据局部验收宣布发布。
+
+冻结补验：ov23-access-freeze-tests.log所选7项全部首次通过，10.24秒。将用户自定义目标结果强制PlainText后，ov23-access-frozen-appearance.txt实际3PASS、5.76秒；22张PNG与已逐张审视的final目录逐文件SHA256完全相同，故复用效果审视。ov23-access-evidence.json绑定最终三个测试EXE和图像摘要；不据此冒称发行EXE已验。

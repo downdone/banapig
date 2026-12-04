@@ -59,7 +59,7 @@ target_link_libraries(banapig_domain PUBLIC Qt6::Core Qt6::Network yaml-cpp::yam
 add_library(banapig_engine STATIC
     src/app/StartupHealth.h src/app/StartupHealth.cpp
     src/app/ManagedAppUpdate.h src/app/ManagedAppUpdate.cpp src/app/UpdateArchive.h src/app/UpdateArchive.cpp
-    src/common/Async.h src/app/AppUpdateSource.h src/app/AppUpdateSource.cpp src/app/ConnectivityProbe.h src/app/ConnectivityProbe.cpp src/app/AppController.h src/app/ListenerObservation.cpp src/app/ListenerObservation.h src/app/AppController.cpp
+    src/common/Async.h src/app/AppUpdateSource.h src/app/AppUpdateSource.cpp src/app/ConnectivityProbe.h src/app/ConnectivityProbe.cpp src/app/AccessCheckSession.h src/app/AccessCheckSession.cpp src/app/AppController.h src/app/ListenerObservation.cpp src/app/ListenerObservation.h src/app/AppController.cpp
     src/app/AppControllerTraffic.cpp
     src/app/AppControllerTraffic.h
     src/app/TrafficLedgerStore.cpp
@@ -215,7 +215,7 @@ add_library(banapig_ui STATIC src/ui/ProfileCollectionTools.h src/ui/ProfileColl
     src/ui/OverviewProjection.h src/ui/OverviewProjection.cpp
     src/ui/TrayController.h src/ui/TrayController.cpp)
 target_link_libraries(banapig_ui PUBLIC banapig_engine Qt6::Widgets banapig_qrcode)
-target_sources(banapig_ui PRIVATE src/ui/OverviewNodeSummary.h src/ui/OverviewNodeSummary.cpp)
+target_sources(banapig_ui PRIVATE src/ui/OverviewNodeSummary.h src/ui/OverviewNodeSummary.cpp src/ui/OverviewAccessCheck.h src/ui/OverviewAccessCheck.cpp)
 
 add_executable(Banapig WIN32 src/main.cpp src/qualification/QualificationRun.h src/qualification/QualificationRun.cpp)
 set_target_properties(Banapig PROPERTIES OUTPUT_NAME Banapig)
@@ -525,6 +525,10 @@ add_test(NAME ui_components COMMAND banapig_ui_tests switchKnobKeepsContrastAcro
     add_executable(banapig_appearance_prefs_tests tests/AppearancePrefsTests.cpp tests/MockHttp.cpp)
     add_executable(banapig_proxy_edits_tests tests/ProxyEditsTests.cpp)
     add_executable(banapig_proxy_chain_tests tests/ProxyChainTests.cpp tests/MockHttp.cpp)
+    add_executable(banapig_access_check_tests tests/AccessCheckTests.cpp)
+    target_link_libraries(banapig_access_check_tests PRIVATE banapig_engine Qt6::Test)
+    add_test(NAME access_check_tests COMMAND banapig_access_check_tests)
+    set_tests_properties(access_check_tests PROPERTIES TIMEOUT 15)
     add_executable(banapig_home_probe_tests tests/HomeProbeTests.cpp tests/MockHttp.cpp)
     add_executable(banapig_protocol_tests tests/ProtocolTests.cpp)
     add_executable(banapig_proxy_bypass_tests tests/ProxyBypassTests.cpp)

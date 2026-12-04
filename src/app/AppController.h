@@ -161,7 +161,7 @@ public:
     const HomeNodeProbe* homeProbe() const { return &homeProbe_; }
     // 首页「连通性」行（R3b）：不受测速页可见性约束的只读探测。
     const ConnectivityProbe* connectivity() const { return &connectivity_; }
-    void runConnectivityProbe();
+    void runConnectivityProbe(const QString& targetId={});
     void cancelConnectivityProbe();
     // 仅供测试注入被测 API 端点：连通性探测走与该 API 相同的只读延迟请求，
     // 生产路径由 CoreManager 在启动内核时配置同一端点。
@@ -239,7 +239,7 @@ public:
     // 把空表说成「没有匹配」。
     const QString& rulesError() const { return rulesError_; }
     bool rulesLoaded() const { return rulesLoaded_; }
-    void refresh();
+    void refresh(bool inspectProxy=false);
     void testNodes(const QStringList& names,const QString& group={});
     bool testingNodes() const { return nodeDelayTests_.running(); }
     void cancelTests();

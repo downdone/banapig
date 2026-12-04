@@ -5,6 +5,7 @@
 // tests: home_probe_tests
 // spec: docs/architecture.md
 #include "ConnectivityProbe.h"
+#include "AccessCheckSession.h"
 #include <QDateTime>
 #include <QNetworkReply>
 namespace banapig {
@@ -13,7 +14,15 @@ namespace {
 constexpr qint64 kStaleSeconds = 600;   // 10 分钟：超过即视为过期，界面需标注
 }
 
-ConnectivityProbe::ConnectivityProbe(CoreApi* api, QObject* parent) : QObject(parent), api_(api) {}
+ConnectivityProbe::ConnectivityProbe(CoreApi* api, QObject* parent) : QObject(parent), api_(api) {
+    access_=std::make_unique<AccessCheckSession>([api](const QString& node,const QString& url,Completion done){
+        QPointer<QNetworkReply> reply=api->delay(node,std::move(done),5000,url);
+        return [reply]{if(reply)reply->abort();};
+    });
+    connect(access_.get(),&AccessCheckSession::changed,this,&ConnectivityProbe::changed);
+}
+void ConnectivityProbe::setAccessContext(QString profile,QString node,quint64 generation,bool enabled,bool known){access_->setContext({std::move(profile),std::move(node),generation,enabled,known});}
+void ConnectivityProbe::checkAccess(const WebsiteTarget& target){access_->start(target);}
 
 ConnectivityProbe::~ConnectivityProbe() {
     ++generation_;
@@ -48,6 +57,7 @@ void ConnectivityProbe::run(const QString& node) {
 }
 
 void ConnectivityProbe::cancel() {
+    access_->cancel();
     ++generation_;
     const auto request = request_;
     request_ = nullptr;

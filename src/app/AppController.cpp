@@ -98,6 +98,7 @@ AppController::AppController(QString root, bool smoke, QObject* parent, std::sha
     localBackupTimer_.setParent(this); localBackupTimer_.setObjectName("localBackupTimer"); localBackupTimer_.setInterval(60000); connect(&localBackupTimer_,&QTimer::timeout,this,&AppController::runLocalMaintenance);
     remoteTimer_.setInterval(60000); connect(&remoteTimer_,&QTimer::timeout,this,&AppController::runRemoteMaintenance);
     connect(this,&AppController::proxiesChanged,this,&AppController::updateHomeProbeContext);
+    connect(&websiteTests_,&WebsiteTests::targetsChanged,this,[this]{connectivity_.cancel();});
     connect(&homeProbe_,&HomeNodeProbe::measured,this,[this](const QString& node,int delay,const QString& error) { recordTrayDelay(node,delay,error); emit nodeDelay(node,delay,error); });
     connect(&groupDelayTests_,&GroupDelayTests::result,this,[this](const QString& node,int delay,const QString& error,const QString& url) { recordTrayDelay(node,delay,error,url); emit nodeDelay(node,delay,error); });
     connect(&groupDelayTests_,&GroupDelayTests::changed,this,&AppController::homeGroupTestsChanged);
@@ -158,7 +159,12 @@ void AppController::publish() {
  if (hotkeyCaptureToken_&&(state_.busy||state_.exiting||state_.readOnly)) endHotkeyCapture(hotkeyCaptureToken_); if ((state_.busy&&!preferencesOnly_)||state_.exiting||(!state_.ready&&outboundDiagnostics_.result().value("route").toString()=="core")) outboundDiagnostics_.cancel(); homeMetrics_.setContext(state_.ready&&(!state_.busy||preferencesOnly_)&&!state_.exiting,core_.processId(),state_.generation); updateHomeProbeContext(); emit stateChanged(); }
 void AppController::setHomeVisible(bool visible) { homeMetrics_.setVisible(visible); homeProbe_.setVisible(visible); }
 void AppController::setHomeProbeGroup(const QString& group) { if (homeProbeGroup_==group) return; homeProbeGroup_=group; updateHomeProbeContext(); }
-void AppController::runConnectivityProbe() {
+void AppController::runConnectivityProbe(const QString& targetId) {
+    if(!targetId.isEmpty()){
+        if(state_.exiting||state_.readOnly)return;
+        for(const auto& target:websiteTests_.targets())if(target.id==targetId){updateHomeProbeContext();connectivity_.checkAccess(target);return;}
+        return;
+    }
     // R3b：首页连通性行。与 startWebsiteTests 不同，这里不受页面可见性限制——
     // 它是首页自己的只读探测，也不写入任何节点选择（WebsiteTests 的跨页复用另立切片）。
     const auto node=websiteNode(homeNode());
@@ -175,7 +181,8 @@ QString AppController::homeNode() const {
     for (int hop=0;hop<16&&!visited.contains(node);++hop) { if (state_.unconfirmedGroups.contains(node)) return {}; visited.insert(node); const auto object=proxies_.value(node).toObject(); if (object.isEmpty()) return {}; if (!object.value("all").isArray()) return node; if (!QStringList{"Selector","URLTest","Fallback"}.contains(object.value("type").toString())) return {}; const auto next=object.value("now").toString(); if (next.isEmpty()||!object.value("all").toArray().contains(next)) return {}; node=next; }
     return {};
 }
-void AppController::updateHomeProbeContext() { homeProbe_.setContext(state_.ready&&(!state_.busy||preferencesOnly_)&&!state_.exiting&&!state_.readOnly,websiteNode(homeNode()),state_.generation,settings_.testUrl,settings_.homeProbeSeconds); }
+void AppController::updateHomeProbeContext() { connectivity_.setAccessContext(settings_.activeProfile,websiteNode(homeNode()),state_.generation,state_.proxy==ProxyState::Owned||state_.proxy==ProxyState::External||state_.tunObserved,state_.proxy!=ProxyState::Unknown);
+    if(state_.exiting)connectivity_.cancel(); homeProbe_.setContext(state_.ready&&(!state_.busy||preferencesOnly_)&&!state_.exiting&&!state_.readOnly,websiteNode(homeNode()),state_.generation,settings_.testUrl,settings_.homeProbeSeconds); }
 void AppController::updateHomeProbe(int seconds) { if (!QList<int>{0,60,300}.contains(seconds)) { emit operationFinished(false,"首页探测周期无效"); return; } if (settings_.homeProbeSeconds==seconds) return; if (!beginPreferences("正在保存首页探测偏好")) return; auto next=settings_; next.homeProbeSeconds=seconds; saveSnapshot(next,profiles_,[this](Result result) { finish(result); }); }
 void AppController::inspectUrlProtocol(Completion done) { if (protocolPreviewPending_||state_.exiting) { done(Result::fail("关联状态正在读取或即将退出")); return; } protocolPreviewPending_=true; const auto platform=platform_; const auto exe=ManagedAppUpdate::entryExecutable(); runTask(this,[platform,exe] { return platform->readUrlProtocol(exe); },[this,done=std::move(done)](Result result) mutable { protocolPreviewPending_=false; done(result); }); }
 void AppController::setUrlProtocol(bool enabled) { const OperationScope operation(this, OperationId::ProtocolSettings); if (!begin("正在更新Banapig链接关联")) return; const auto platform=platform_; const auto exe=ManagedAppUpdate::entryExecutable(); runTask(this,[platform,exe,enabled] { const auto written=platform->setUrlProtocol(enabled,exe); if (!written.ok) return written; const auto observed=platform->readUrlProtocol(exe); if (!observed.ok||observed.data.value("enabled").toBool()!=enabled||observed.data.value("conflict").toBool()) return Result::fail("链接关联回读不一致"); return observed; },[this](Result result) { finish(result); }); }

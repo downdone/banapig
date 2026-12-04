@@ -262,7 +262,14 @@ void AppController::clearAutomaticSelection(const QString& group) {
         });
     });
 }
-void AppController::refresh() {
+void AppController::refresh(bool inspectProxy) {
+    // 明确的重新检查只读OS快照；共用串行门，防止连续点击堆积worker。
+    if(inspectProxy){
+        if(!beginPreferences("正在检查系统代理"))return;
+        const auto proxy=proxy_;
+        runTask(this,[proxy]{return proxy->inspect();},[this](Result result){applyProxyObservation(result);finish(result);});
+        return;
+    }
     if (!state_.ready || state_.exiting) return;
     const auto generation = state_.generation;
     api_.proxyGroups([this, generation](CoreObservation<CoreProxyGroups> observed) { if (generation == state_.generation && observed.ok()) { proxies_ = observed.value.groups; state_.unconfirmedGroups.clear(); publish(); emit proxiesChanged(); } });

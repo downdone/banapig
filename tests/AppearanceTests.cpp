@@ -6,6 +6,7 @@
 #include "ui/ProfileTaskWindow.h"
 #include "UiTestHelpers.h"
 #include "app/AppController.h"
+#include "app/AccessCheckSession.h"
 #include "app/AppControllerTraffic.h"
 #include "domain/Validation.h"
 #include "TestPorts.h"
@@ -903,6 +904,16 @@ private slots:
             }
             QVERIFY(node->width()>=node->fontMetrics().horizontalAdvance(currentNode));
             save(&window,"overview-node-narrow-"+theme);
+            window.resize(1440,900);
+            auto* access=const_cast<AccessCheckSession*>(controller.connectivity()->accessCheck());
+            auto& evidence=const_cast<AccessCheckResult&>(access->result());
+            for(const auto outcome:{AccessCheckOutcome::Available,AccessCheckOutcome::ProxyOff,AccessCheckOutcome::Unavailable}){
+                evidence.target={"google","Google","https://www.google.com/generate_204","G"};evidence.phase=AccessCheckPhase::Finished;evidence.outcome=outcome;evidence.elapsedMs=42;
+                emit access->changed();QTest::qWait(20);
+                auto* result=banapig::test::requireChild<QLabel>(&window,"overviewAccessResult");QVERIFY(!result->text().isEmpty());QVERIFY(!result->text().contains("injected"));
+                save(&window,QString("overview-access-%1-%2").arg(theme).arg(int(outcome)));
+            }
+            access->cancel();
         }
         app.proxy=ProxyState::Disabled;app.ready=false;app.core=CoreState::Stopped;emit controller.stateChanged();
         QCOMPARE(platform->writes,0);

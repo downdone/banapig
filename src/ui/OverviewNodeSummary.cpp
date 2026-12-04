@@ -59,7 +59,7 @@ void OverviewNodeSummary::refresh(){
     const bool own=controller_->testingNodes()&&!requestedNode_.isEmpty()&&requestedNode_==node;
     const bool pending=own||value.value("pending").toBool();const bool known=value.value("known").toBool();
     const int delay=value.value("delay").toInt(-1);
-    const auto name=node.isEmpty()?QString("当前节点待确认"):node;
+    const auto name=node.isEmpty()?QString("按策略选择"):node;
     const auto text=!measurable?QString("—"):pending?QString("测速中…"):known?
         (delay>0?QString::number(delay)+" ms":QString("测速失败")):value.value("cached").toBool()?QString("已过期"):QString("未测速");
     const auto tone=pending?QString("warning"):known?(delay>0?QString("success"):QString("error")):QString();
