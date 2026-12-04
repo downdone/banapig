@@ -13,6 +13,7 @@
 #include <Qt>
 
 class QLabel;
+class QHBoxLayout;
 
 namespace banapig {
 
@@ -44,6 +45,8 @@ public:
 
     // 每次采样 tick 调用一次。只更新展示，不触发控制命令。
     void setData(const Data& data);
+    void setDensity(int level);
+    void setSummaryOnly();
     const Data& data() const { return data_; }
 
     EmptyState emptyState() const;
@@ -57,6 +60,8 @@ private:
     void appendSample(QVector<qreal>& series, qint64 bytesPerSecond);
     const QVector<qreal>& seriesFor(TrafficLink link) const;
 
+    QHBoxLayout* header_=nullptr;
+    int density_=-1;QLabel* heading_=nullptr;
     Data data_;
     QVector<qreal> proxySeries_;
     QVector<qreal> tunnelSeries_;

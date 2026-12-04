@@ -545,6 +545,7 @@ MainWindow::MainWindow(AppController* controller, QWidget* parent) : QMainWindow
         pageRouter_.registerPage(view, page);
     };
     registerPage(ViewIds::Home, makeHomePage(*this));
+    registerPage(ViewIds::Overview,makeOverviewPage(*this));
     registerPage(ViewIds::Rules, makeRulesPage(*this));
     // W3：数据页拆成四页，各自一个生命周期对象；连接、测试、两个日志页分别声明进入/离开。
     registerPage(ViewIds::ProxyConnections, makeConnectionsPage(*this));
@@ -552,7 +553,7 @@ MainWindow::MainWindow(AppController* controller, QWidget* parent) : QMainWindow
     registerPage(ViewIds::ProxyLogs, makeLogsPage(*this, WorkspaceArea::Proxy));
     registerPage(ViewIds::TunnelLogs, makeLogsPage(*this, WorkspaceArea::Tunnel));
     for (int view=0;view<ViewIds::Count;++view) {
-        if (view==ViewIds::Home||view==ViewIds::Rules||view==ViewIds::ProxyConnections
+        if (view==ViewIds::Overview||view==ViewIds::Home||view==ViewIds::Rules||view==ViewIds::ProxyConnections
             ||view==ViewIds::ProxyTests||view==ViewIds::ProxyLogs||view==ViewIds::TunnelLogs) continue;
         registerPage(view, makeQuietPage());
     }

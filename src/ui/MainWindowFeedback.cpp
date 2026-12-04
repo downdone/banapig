@@ -160,7 +160,7 @@ void MainWindow::routeOperationFeedback(bool ok, const QString& message, Operati
             });
             notice=pending?"更新待应用，可在配置页查看":"已检查更新，当前版本无需应用";
         }
-        if(id==OperationId::SettingsApply&&ok)notice.clear();
+        if((id==OperationId::SettingsApply||id==OperationId::WebsiteTargetsSave)&&ok)notice.clear();
         message_->setText(ok?notice:QString()); message_->setToolTip(!ok && !statusCategoryHint_.isEmpty() ? notice+"\n"+statusCategoryHint_ : notice);
         feedbackTimer_.stop(); recentFeedback_ = ok; feedbackError_ = ok ? QString() : message; noticeOperation_ = id;
         if (ok) feedbackTimer_.start();

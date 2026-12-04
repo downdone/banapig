@@ -24,6 +24,7 @@
 #include "domain/TunnelMetrics.h"
 #include "domain/LinkProjection.h"
 #include "app/AppController.h"
+#include "app/AccessCheckBatch.h"
 #include "ui/ContainerBinding.h"
 #include "ui/ContainerIds.h"
 #include "ui/MainWindow.h"
@@ -2575,11 +2576,41 @@ private slots:
         for (auto* button:page->findChildren<QPushButton*>()) QVERIFY2(!button->text().contains("流量总览"),"页脚不再重复侧栏已有的流量入口");
     }
 
+    void overviewAccessCardsShareEditableTargetsWithoutImplicitChecks(){
+        QTemporaryDir data;QVERIFY(seedDashboardFixture(data.path()));auto platform=std::make_shared<ConsentPlatform>();
+        AppController controller(data.path(),true,nullptr,platform);QSignalSpy initialized(&controller,&AppController::initialized);
+        controller.initialize();QTRY_COMPARE(initialized.size(),1);MainWindow window(&controller);window.resize(1040,720);window.show();window.navigate(Route{ViewIds::Overview});
+        QVERIFY(window.findChild<QWidget*>("overviewBanner"));
+        QVERIFY(window.findChild<QWidget*>("trafficProxyRate")->isHidden());QVERIFY(window.findChild<QWidget*>("overviewTrafficChart")->isHidden());
+        QCOMPARE(banapig::test::requireChild<QLabel>(&window,"trafficTunnelToday")->text(),QString("未连接"));
+        QCOMPARE(banapig::test::requireChild<QLabel>(&window,"overviewBannerMetric2")->text(),QString("—"));
+        auto& metrics=const_cast<QJsonObject&>(controller.homeMetrics()->snapshot());metrics={{"core_working_set",64.0*1024*1024},{"active_count",12}};
+        emit const_cast<HomeMetrics*>(controller.homeMetrics())->changed();
+        QCOMPARE(banapig::test::requireChild<QLabel>(&window,"overviewBannerMetric2")->text(),QString("64.0 MiB"));QCOMPARE(banapig::test::requireChild<QLabel>(&window,"overviewBannerMetric3")->text(),QString("12"));
+        const auto* batch=controller.connectivity()->accessCheck();QCOMPARE(batch->targets(),controller.websiteTests()->targets());
+        QCOMPARE(batch->targets().size(),12);QVERIFY(!batch->running());
+        for(const auto& item:batch->targets()){QVERIFY(window.findChild<QWidget*>("overviewAccessCard_"+item.id));QCOMPARE(banapig::test::requireChild<QLabel>(&window,("overviewAccessDelay_"+item.id).toUtf8().constData())->text(),QString("—"));}
+        auto* all=banapig::test::requireChild<QPushButton>(&window,"overviewAccessTestAll");QCOMPARE(all->text(),QString("全部测试"));QVERIFY(all->isEnabled());
+        auto* google=const_cast<AccessCheckSession*>(batch->session("google"));auto& evidence=const_cast<AccessCheckResult&>(google->result());
+        evidence.phase=AccessCheckPhase::Finished;evidence.outcome=AccessCheckOutcome::ProxyOff;emit google->changed();
+        QSignalSpy commands(&controller,&AppController::operationStarted);
+        banapig::test::requireChild<QPushButton>(&window,"overviewAccessTarget_google")->click();
+        QCOMPARE(banapig::test::requireChild<QPushButton>(&window,"overviewAccessRecover")->text(),QString("开启代理"));
+        QVERIFY(banapig::test::requireChild<QLabel>(&window,"overviewAccessResult")->text().contains("节点可以访问"));QCOMPARE(commands.size(),0);QVERIFY(!batch->running());
+        auto* detail=window.findChild<QDialog*>("overviewAccessDetails");QVERIFY(detail);QCOMPARE(detail->window()->objectName(),QString("overviewAccessDetailsWindow"));QVERIFY(detail->window()->width()<window.width());detail->reject();
+        banapig::test::requireChild<QPushButton>(&window,"overviewAccessEditTargets")->click();
+        auto* editor=window.findChild<QDialog*>("websiteTargetsDialog");QVERIFY(editor);QTRY_VERIFY(editor->isVisible());editor->reject();
+        QJsonArray custom{QJsonObject{{"id","google"},{"name","Google"},{"url","https://www.google.com/generate_204"}},QJsonObject{{"id","custom-site"},{"name","自定义网站"},{"url","https://example.org/"}}};
+        controller.updateWebsiteTargets(custom);QTRY_COMPARE(batch->targets().size(),2);
+        QTRY_VERIFY(window.findChild<QWidget*>("overviewAccessCard_custom-site"));QVERIFY(!window.findChild<QWidget*>("overviewAccessCard_youtube"));
+        for(int i=0;i<10;++i)emit controller.stateChanged();QCoreApplication::processEvents();QVERIFY(!batch->running());QCOMPARE(platform->writes,0);
+    }
+
     void overviewQuickControlsFollowObservedState(){
         AppState state;state.busy=false;state.ready=true;state.core=CoreState::Running;state.proxy=ProxyState::Disabled;
         QVERIFY(!proxyControlView(state,true,false).checked);QCOMPARE(overviewProxyStatus(state).text,QString("未开启"));
         state.proxy=ProxyState::External;QVERIFY(!proxyControlView(state,true,false).checked);QVERIFY(proxyControlView(state,true,false).enabled);
-        state.proxy=ProxyState::Unknown;QVERIFY(!proxyControlView(state,true,false).checked);QCOMPARE(overviewProxyStatus(state).state,QString("warning"));
+        state.proxy=ProxyState::Unknown;QVERIFY(!proxyControlView(state,true,false).checked);QVERIFY(overviewProxyStatus(state).text.isEmpty());
         state.proxy=ProxyState::Owned;QVERIFY(proxyControlView(state,false,false).checked);QVERIFY(proxyControlView(state,false,false).enabled);
         QVERIFY(!proxyControlView(state,true,true).enabled);state.readOnly=true;QVERIFY(!proxyControlView(state,true,false).enabled);
         state.readOnly=false;state.busy=true;QVERIFY(!proxyControlView(state,true,false).enabled);state.busy=false;
@@ -2601,7 +2632,7 @@ private slots:
         QVERIFY(window.findChild<QLabel*>("overviewProxyEndpoint")->isHidden());
         observed.proxy=ProxyState::Unknown;emit controller.stateChanged();
         auto* recheck=banapig::test::requireChild<QPushButton>(&window,"overviewProxyAction");
-        QCOMPARE(recheck->text(),QString("重新检查"));recheck->click();
+        QCOMPARE(recheck->text(),QString("检查连接"));recheck->click();
         QTRY_COMPARE(controller.state().proxy,ProxyState::External);QTRY_VERIFY(!controller.state().busy);
         QCOMPARE(platform->writes,0);
     }
@@ -3488,6 +3519,12 @@ private slots:
         QVERIFY(fake.calls.contains("timer-stop"));
         QVERIFY(fake.calls.contains("home:false"));
 
+        Fake overview;
+        std::unique_ptr<PageLifecycle> overviewPage(makeOverviewPage(overview));
+        overviewPage->onEnter(Route{ViewIds::Overview});QCOMPARE(overview.calls,QStringList{"home:true"});
+        overviewPage->onLeave();QCOMPARE(overview.calls,QStringList({"home:true","home:false"}));
+        overview.visible=false;overview.calls.clear();overviewPage->onEnter(Route{ViewIds::Overview});QCOMPARE(overview.calls,QStringList{"home:false"});
+
         Fake rules;
         std::unique_ptr<PageLifecycle> rulesPage(makeRulesPage(rules));
         rulesPage->onEnter(Route{ViewIds::Rules});
@@ -3655,12 +3692,12 @@ private slots:
     void statusWordsAgreeWithEachOther() {
         struct Case { CoreState core; ProxyState proxy; bool ready; bool tunObserved; bool tunRequested; const char* accent; const char* shortText; };
         const QList<Case> cases{
-            {CoreState::Failed,ProxyState::Disabled,true,false,false,"error","启动失败"},
-            {CoreState::Starting,ProxyState::Disabled,false,false,false,"warning","启动中"},
-            {CoreState::Running,ProxyState::Owned,true,false,false,"success","已接管"},
-            {CoreState::Running,ProxyState::External,true,true,true,"warning","已接管"},
-            {CoreState::Running,ProxyState::Disabled,true,true,true,"success","已接管"},
-            {CoreState::Running,ProxyState::Disabled,true,false,false,"secondary","内核就绪"},
+            {CoreState::Failed,ProxyState::Disabled,true,false,false,"error","连接失败"},
+            {CoreState::Starting,ProxyState::Disabled,false,false,false,"warning","正在连接"},
+            {CoreState::Running,ProxyState::Owned,true,false,false,"success","已开启"},
+            {CoreState::Running,ProxyState::External,true,true,true,"warning","已开启"},
+            {CoreState::Running,ProxyState::Disabled,true,true,true,"success","已开启"},
+            {CoreState::Running,ProxyState::Disabled,true,false,false,"secondary","未开启"},
         };
         for (const auto& item:cases) {
             StatusFacts facts; facts.core=item.core; facts.proxy=item.proxy; facts.ready=item.ready;
@@ -3688,10 +3725,15 @@ private slots:
         for (const auto& item : cases) {
             const auto sentence = statusSentence(item.first);
             QCOMPARE(sentence.accent, item.second);
-            QVERIFY2(!sentence.line1.isEmpty(), "第一行不得为空");
-            QVERIFY2(!shortStatus(item.first).isEmpty(), "短状态不得为空");
+            QCOMPARE(sentence.line1.isEmpty(),item.first.proxy==ProxyState::Unknown&&item.first.core==CoreState::Stopped);
+            QCOMPARE(shortStatus(item.first).isEmpty(),item.first.proxy==ProxyState::Unknown&&item.first.core==CoreState::Stopped);
             QCOMPARE(shortStatus(item.first), shortStatus(item.first));  // 同一事实必须稳定
         }
+    }
+
+    void unknownObservationIsNotAUserStatus(){
+        StatusFacts facts;facts.core=CoreState::Running;facts.ready=true;facts.proxy=ProxyState::Unknown;
+        QVERIFY(shortStatus(facts).isEmpty());QVERIFY(takeoverText(facts).isEmpty());QVERIFY(statusSentence(facts).line1.isEmpty());QCOMPARE(statusSentence(facts).accent,QString("secondary"));
     }
 
     void statusFactsPreferTheLiveProjection() {
@@ -4064,9 +4106,9 @@ private slots:
         const QRect sharedMark(0,0,8,8);
         for (auto it=images.cbegin(); it!=images.cend(); ++it)
             if (it.key()!="idle") QCOMPARE(it.value().copy(sharedMark),images.value("rule").copy(sharedMark));
-        QVERIFY(TrayController::statusTooltip(state(CoreState::Running, ProxyState::Disabled, "global"),Settings()).contains("系统代理未开启"));
-        QVERIFY(TrayController::statusTooltip(state(CoreState::Running, ProxyState::External, "direct"),Settings()).contains("其他程序管理"));
-        QVERIFY(TrayController::statusTooltip(state(CoreState::Running, ProxyState::Owned),Settings()).contains("内核模式：规则"));
+        QVERIFY(TrayController::statusTooltip(state(CoreState::Running, ProxyState::Disabled, "global"),Settings()).contains("未开启"));
+        QVERIFY(TrayController::statusTooltip(state(CoreState::Running, ProxyState::External, "direct"),Settings()).contains("其他代理已开启"));
+        QVERIFY(TrayController::statusTooltip(state(CoreState::Running, ProxyState::Owned),Settings()).contains("规则模式"));
     }
 
     // U1 判别性要求：TUN 接管与系统代理接管必须给出不同的托盘表现。

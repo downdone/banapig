@@ -1,11 +1,11 @@
 // CONTRACT owner=app layer=app
 // invariant: a response describes only its explicit node and tested URL
 // forbidden: treating HTTP response as unlock or bandwidth qualification
-// lifecycle: one active request; generation changes cancel and discard late completion
-// tests: home_probe_tests
+// lifecycle: one node probe and bounded access batch; separate cancellation and generation guards
+// tests: home_probe_tests, access_check_tests
 // spec: docs/architecture.md
 #include "ConnectivityProbe.h"
-#include "AccessCheckSession.h"
+#include "AccessCheckBatch.h"
 #include <QDateTime>
 #include <QNetworkReply>
 namespace banapig {
@@ -15,14 +15,15 @@ constexpr qint64 kStaleSeconds = 600;   // 10 分钟：超过即视为过期，�
 }
 
 ConnectivityProbe::ConnectivityProbe(CoreApi* api, QObject* parent) : QObject(parent), api_(api) {
-    access_=std::make_unique<AccessCheckSession>([api](const QString& node,const QString& url,Completion done){
+    access_=std::make_unique<AccessCheckBatch>([api]{return std::make_unique<AccessCheckSession>([api](const QString& node,const QString& url,Completion done){
         QPointer<QNetworkReply> reply=api->delay(node,std::move(done),5000,url);
         return [reply]{if(reply)reply->abort();};
-    });
-    connect(access_.get(),&AccessCheckSession::changed,this,&ConnectivityProbe::changed);
+    });});
+    connect(access_.get(),&AccessCheckBatch::changed,this,&ConnectivityProbe::changed);
 }
 void ConnectivityProbe::setAccessContext(QString profile,QString node,quint64 generation,bool enabled,bool known){access_->setContext({std::move(profile),std::move(node),generation,enabled,known});}
-void ConnectivityProbe::checkAccess(const WebsiteTarget& target){access_->start(target);}
+void ConnectivityProbe::configureAccessTargets(const QList<WebsiteTarget>& targets){access_->configure(targets);}
+void ConnectivityProbe::checkAccess(const QString& id){if(id=="*")access_->startAll();else access_->start(id);}
 
 ConnectivityProbe::~ConnectivityProbe() {
     ++generation_;
@@ -56,8 +57,8 @@ void ConnectivityProbe::run(const QString& node) {
     }, 5000, url_);
 }
 
+void ConnectivityProbe::cancelAccess(){access_->cancel();}
 void ConnectivityProbe::cancel() {
-    access_->cancel();
     ++generation_;
     const auto request = request_;
     request_ = nullptr;

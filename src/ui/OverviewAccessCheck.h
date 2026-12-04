@@ -9,21 +9,26 @@
 #include <functional>
 class QLabel;
 class QPushButton;
-class QHBoxLayout;
+class QVBoxLayout;
+
 namespace banapig {
 class AppController;
+class WrapLayout;
+class OverviewAccessCard;
 class OverviewAccessCheck final:public QWidget {
 public:
     OverviewAccessCheck(AppController* controller,std::function<void()> enableProxy,std::function<void()> chooseNode,std::function<void()> allWebsites,QWidget* parent=nullptr);
+    void setShortScreen(bool enabled);
 private:
+    void paginate();
     void rebuildTargets();
     void refresh();
     AppController* controller_;
-    QHBoxLayout* targets_;
-    QLabel* result_;
-    QPushButton* cancel_;
-    QPushButton* recover_;
-    QPushButton* retry_;
+    WrapLayout* targets_;QVBoxLayout* body_;
+    QList<QPair<QString,OverviewAccessCard*>> cards_;
+    QString selected_;
+    QWidget* pageTools_;QLabel* pageCount_;int pageSize_=24,pageIndex_=0;
+    QPushButton* all_;
     std::function<void()> enableProxy_,chooseNode_;
 };
 }

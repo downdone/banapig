@@ -144,6 +144,7 @@ int controlHeight();
 int controlVisualHeight();
 int controlInset();
 bool isDark();
+bool highContrast();
 inline auto overviewColors() { return isDark()?design::ShadowrocketStyle::overviewDark:design::ShadowrocketStyle::overviewLight; }
 QFont bodyFont();
 // 一级导航文字：与正文同字号（层级高于二级链接），选中态 平台强调字重。

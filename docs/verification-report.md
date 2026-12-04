@@ -510,3 +510,17 @@ OV23追加范围：用户指出“状态待确认”不可理解，并要求首�
 普通规模结算见build/ov23-access-metrics-final.json：{"source_files": [514, 518], "source_lines": [39584, 39836], "cross_module_edges": [429, 436], "controller_header_dependents": [59, 60], "ctest_cases": [135, 136], "executables": [58, 59], "test_executables": [51, 52]}；只更新普通规模快照，JSON债务444/143/480、Controller命令和闭包上限不放宽。功能主入口仍F-U40-36/view:overview，完整指定节点网站测试页不复制。发布整合仍归H，未据局部验收宣布发布。
 
 冻结补验：ov23-access-freeze-tests.log所选7项全部首次通过，10.24秒。将用户自定义目标结果强制PlainText后，ov23-access-frozen-appearance.txt实际3PASS、5.76秒；22张PNG与已逐张审视的final目录逐文件SHA256完全相同，故复用效果审视。ov23-access-evidence.json绑定最终三个测试EXE和图像摘要；不据此冒称发行EXE已验。
+
+### OV23 最终追加：全目标小卡、性能横幅、一屏与流量趋势
+
+按ADR0093追加设计后实施：AccessCheckBatch复用共享网站配置，默认12/最多24、并发3，逐项/全测、取消保留完成项；每会话终态释放下载器及TLS池，延迟/过期结果不穿越上下文。首页与指定节点网站页只共享目标，当前电脑访问和指定节点测试含义不混淆。OverviewAccessCard/Details/Banner及页面生命周期各有独立文件；可见时复用HomeMetrics，隐藏停止，不新增轮询器。失败结果通过紧凑ProfileTaskWindow承载，只提供任务结论与恢复动作，进入/刷新不发访问请求。
+
+默认语言同步投影、托盘与工作区：未知不暴露内部读取状态，不冒充关闭开关，通过“检查连接”实际只读重新检查；技术原因留详情。网站目标保存值已回显，不再常驻“操作完成”。品牌横幅使用批准VI浅渐变，高对比回退Surface；上传/下载范围是本地代理，内存明确为代理内存，不将独立隧道相加。底部只保留两链路今日上传/下载、HH:mm:ss采样时间戳及有界真实曲线，删除重复实时速度、本次累计和数轴。无样本不画假趋势，未连接没有虚假零速结论。
+
+首次问题保留：ov23-language-final.txt因猜错Qt槽名未运行用例，修正后的ov23-language-verified.txt实际6PASS/0FAIL/1.31秒；ov23-home-final-behavior.log中工作流旧文案断言首次失败，ov23-status-workflow-fixed.txt修正后实际3PASS/0FAIL/1.156秒，其余overview/page_lifecycle/access/home_probe四项均通过。分页第二页首次严格几何发现6DIP溢出，改为全局紧排token重新分配空间；小卡高度改用Caption真实字体度量避免隐藏页面首polish漂移。初版失败详情误挂整页，最终改为独立Message窗口；这些失败不记为通过。
+
+最终ov23-final-host-build.log相关消费者构建完成，ov23-final-host-tests.log的overview_readonly_tests实际通过5.84秒（regex另一个不存在名称未选中，不称两项）。验证卡片完整目标/编辑同源、无隐式测速、指标范围、恢复窗口及零OS写入。ov23-summary-trend-build.log亦已重建工作流消费者；批量访问取消/迟到/并发/下载器释放由access_check_tests覆盖，完整发行回归另记H。
+
+最终原生ov23-complete-reviewed-appearance.txt实际3PASS/0FAIL/7.91秒；build/ov23-complete-reviewed内28张图全部逐张审视：明暗100/120%、840×560与1440×900、代理自有/外部/未知、节点及37ms、Google成功/两类失败、紧凑恢复窗口、24自定义网站两页。断言首页横纵scroll maximum均0（未强行隐藏滚动条），短屏默认12卡两行、自定义12卡分页，全部测试仍覆盖全部24；10次隔离采样证明实际趋势与时间戳可见。最终测试EXE及28图SHA身份见build/ov23-final-home-evidence.json；隔离样本不是公网或真实WG资格。
+
+普通规模518→527文件、39836→40123行、跨模块边436→438、Controller头消费者60→61；只更新规模快照，Controller525行/126公开原型/闭包36及JSON444/143/480债务限值不放宽。完整前后见build/ov23-final-metrics.json。0.1.9此前两次候选在用户追加范围后停止，旧回归未跑完、未形成发行产物；本次冻结再执行R级整合，不能复用中断任务冒称全通过。

@@ -49,17 +49,17 @@ using Activity=WorkspaceActivity;
 
 Activity proxyActivity(const AppState& state) {
     if (state.core==CoreState::Starting)
-        return {"正在启动",Tone::Busy};
-    if (state.core==CoreState::Running&&!state.ready) return {"正在确认内核",Tone::Busy};
-    if (state.core==CoreState::Stopping) return {"正在停止",Tone::Busy};
-    if (state.core==CoreState::Failed) return {"启动或运行失败",Tone::Error};
+        return {"正在连接",Tone::Busy};
+    if (state.core==CoreState::Running&&!state.ready) return {"正在连接",Tone::Busy};
+    if (state.core==CoreState::Stopping) return {"正在关闭",Tone::Busy};
+    if (state.core==CoreState::Failed) return {"连接失败",Tone::Error};
     return state.ready?Activity{"运行中",Tone::Ready}:Activity{"未启动",Tone::Idle};
 }
 
 Activity tunnelActivity(const TunnelDetail& detail) {
     if (detail.phase=="connecting") return {"正在连接",Tone::Busy};
-    if (detail.phase=="disconnecting") return {"正在清理",Tone::Busy};
-    if (detail.cleanupPending) return {"待清理",Tone::Error};
+    if (detail.phase=="disconnecting") return {"正在断开",Tone::Busy};
+    if (detail.cleanupPending) return {"断开未完成",Tone::Error};
     if (detail.active) return {"分流已启用",Tone::Ready};
     if (!detail.error.isEmpty()) return {"连接失败",Tone::Error};
     return {"未连接",Tone::Idle};

@@ -8,8 +8,8 @@ namespace banapig {
 // 常驻状态句的唯一实现：侧栏状态条与托盘 tooltip 都从这里取文案（分层设计 P1/P2）。
 // 纯函数，只读 state 与 settings，不缓存、不判断可见性。
 struct StatusSentence {
-    QString line1;   // 内核 + 接管
-    QString line2;   // TUN + 当前订阅
+    QString line1;   // 可判断的连接结果；未知不生成默认标签
+    QString line2;   // 当前配置
     QString accent;  // 状态点颜色角色名："success" / "warning" / "error" / "secondary"
 };
 

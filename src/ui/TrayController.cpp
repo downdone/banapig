@@ -111,15 +111,10 @@ QIcon TrayController::statusIcon(const AppState& state) {
     return icons.value(key);
 }
 QString TrayController::statusTooltip(const AppState& state, const Settings& settings, const QString& profileName) {
-    const auto key = appearance(state);
-    const QString title = key == "idle" ? "内核未就绪" : key == "working" ? "正在启停" :
-        key == "attention" ? "内核或代理入口异常" : key == "checking" ? "状态待确认" :
-        key.startsWith("tun+proxy-") ? "TUN 与系统代理均已接管" : key.startsWith("tun-") ? "TUN 已接管" : key.startsWith("ready-") ? "系统代理未开启" : key.startsWith("external-") ? "系统代理由其他程序管理" :
-        state.tunObserved ? "TUN 已开启" : "系统代理已接管";
-    const QString mode = !state.ready ? "未就绪" : state.mode == "rule" ? "规则" : state.mode == "global" ? "全局" : state.mode == "direct" ? "直连" : "未知";
-    // 前两行与侧栏状态条逐字相同（分层设计 P1/P2），第三行是托盘独有的内核模式。
-    const auto sentence = statusSentence(statusFacts(state, settings, profileName));
-    return "Banapig · " + title + QChar(10) + sentence.line1 + QChar(10) + sentence.line2 + QChar(10) + "内核模式：" + mode;
+    const auto sentence=statusSentence(statusFacts(state,settings,profileName));QStringList parts{QStringLiteral("Banapig")};
+    if(!sentence.line1.isEmpty())parts.append(sentence.line1);if(!sentence.line2.isEmpty())parts.append(sentence.line2);
+    if(state.ready){if(state.mode=="rule")parts.append("规则模式");else if(state.mode=="global")parts.append("全局模式");else if(state.mode=="direct")parts.append("直连模式");}
+    return parts.join(QChar(10));
 }
 TrayController::TrayController(AppController* controller, QObject* parent)
     : QObject(parent), controller_(controller), tray_(this), available_(QSystemTrayIcon::isSystemTrayAvailable()) {
@@ -280,8 +275,8 @@ void TrayController::rebuildMenu() {
     }
     menu_.addSeparator();
 
-    const auto routeLabel = state.mode.isEmpty() ? QString("待确认") : state.mode == "global" ? QString("全局") : state.mode == "direct" ? QString("直连") : QString("规则");
-    auto* mode = menu_.addMenu("路由模式 · " + routeLabel); mode->setEnabled(enabled && state.ready);
+    const auto routeLabel = state.mode.isEmpty() ? QString() : state.mode == "global" ? QString("全局") : state.mode == "direct" ? QString("直连") : QString("规则");
+    auto* mode = menu_.addMenu(routeLabel.isEmpty()?QString("路由模式"):"路由模式 · " + routeLabel); mode->setEnabled(enabled && state.ready);
     for (const auto& entry : QList<QPair<QString, QString>>{{"规则","rule"},{"全局","global"},{"直连","direct"}}) {
         auto* action = mode->addAction(entry.first); action->setCheckable(true); action->setChecked(entry.second == state.mode);
         connect(action, &QAction::triggered, this, [this, entry] { controller_->setMode(entry.second); });

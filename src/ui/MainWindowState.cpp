@@ -126,10 +126,6 @@ void MainWindow::updateState() {
     const auto& state = controller_->state();
     if (state.core == CoreState::Starting) model_.clearDelays();
     // 运行细节统一由固定状态栏和诊断入口承载，不塞进首页控制行。
-    QString title = state.ready ? "内核运行中" : state.core==CoreState::Running ? "正在确认内核" : "内核已停止";
-    if (state.core == CoreState::Starting) title = "正在准备代理…";
-    if (state.core == CoreState::Failed) title = "内核启动或运行失败";
-    if (state.core==CoreState::Stopping) title="正在停止内核…";
     // 首页状态点的颜色与字形同样交给 QSS：代码只声明状态，不写颜色与字号。
     for (auto* widget : mutations_) widget->setEnabled(!state.busy && !state.exiting && !state.readOnly);
     nodeList_->setEnabled(!state.exiting); nodeCards_->setEnabled(!state.exiting);

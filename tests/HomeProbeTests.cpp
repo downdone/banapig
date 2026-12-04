@@ -60,6 +60,7 @@ private slots:
         // 失败保留原因；取消清空结果。
         fail=true; c.runConnectivityProbe(); QTRY_COMPARE_WITH_TIMEOUT(c.connectivity()->result().value("status").toString(),QString("failed"),6000);
         QVERIFY(!c.connectivity()->result().value("error").toString().isEmpty());
+        c.cancelConnectivityProbe("*"); QVERIFY(!c.connectivity()->result().isEmpty());
         c.cancelConnectivityProbe(); QVERIFY(c.connectivity()->result().isEmpty()); QVERIFY(!c.connectivity()->running());
         QSignalSpy exit(&c,&AppController::exitReady); c.requestExit(); QTRY_COMPARE_WITH_TIMEOUT(exit.size(),1,10000); QCOMPARE(platform->writes,0);
     }

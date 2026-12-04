@@ -4,22 +4,22 @@ namespace banapig {
 
 OverviewStatus overviewProxyStatus(const AppState& state) {
     if (state.core == CoreState::Starting)
-        return {QStringLiteral("正在启动"), QStringLiteral("warning"), false};
+        return {QStringLiteral("正在连接"), QStringLiteral("warning"), false};
     if (state.core == CoreState::Running && !state.ready)
         return {QStringLiteral("正在连接"), QStringLiteral("warning"), false};
-    if (state.core == CoreState::Stopping) return {QStringLiteral("正在停止"), QStringLiteral("warning"), false};
-    if (state.core == CoreState::Failed) return {QStringLiteral("启动或运行失败"), QStringLiteral("error"), false};
+    if (state.core == CoreState::Stopping) return {QStringLiteral("正在关闭"), QStringLiteral("warning"), false};
+    if (state.core == CoreState::Failed) return {QStringLiteral("连接失败"), QStringLiteral("error"), false};
     if(state.tunObserved)return {QStringLiteral("已开启"),QStringLiteral("success"),true};
     if(state.proxy==ProxyState::Owned)return {QStringLiteral("已开启"),QStringLiteral("success"),true};
     if(state.proxy==ProxyState::External)return {QStringLiteral("其他代理已开启"),QString(),false};
-    if(state.proxy==ProxyState::Unknown)return {state.busy?QStringLiteral("正在检查"):QStringLiteral("无法读取系统代理"),state.busy?QString():QStringLiteral("warning"),false};
+    if(state.proxy==ProxyState::Unknown)return {QString(),QString(),false};
     return {QStringLiteral("未开启"), QString(), false};
 }
 
 OverviewStatus overviewTunnelStatus(const TunnelDetail& detail) {
     if (detail.phase == QStringLiteral("connecting")) return {QStringLiteral("正在连接"), QStringLiteral("warning"), false};
-    if (detail.phase == QStringLiteral("disconnecting")) return {QStringLiteral("正在清理"), QStringLiteral("warning"), false};
-    if (detail.cleanupPending) return {QStringLiteral("待清理"), QStringLiteral("error"), false};
+    if (detail.phase == QStringLiteral("disconnecting")) return {QStringLiteral("正在断开"), QStringLiteral("warning"), false};
+    if (detail.cleanupPending) return {QStringLiteral("断开未完成"), QStringLiteral("error"), false};
     if (detail.active && detail.phase.isEmpty()) return {QStringLiteral("分流已启用"), QStringLiteral("success"), true};
     if (!detail.error.isEmpty()) return {QStringLiteral("连接失败"), QStringLiteral("error"), false};
     return {QStringLiteral("未连接"), QString(), false};

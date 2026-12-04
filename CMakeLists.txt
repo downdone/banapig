@@ -59,7 +59,7 @@ target_link_libraries(banapig_domain PUBLIC Qt6::Core Qt6::Network yaml-cpp::yam
 add_library(banapig_engine STATIC
     src/app/StartupHealth.h src/app/StartupHealth.cpp
     src/app/ManagedAppUpdate.h src/app/ManagedAppUpdate.cpp src/app/UpdateArchive.h src/app/UpdateArchive.cpp
-    src/common/Async.h src/app/AppUpdateSource.h src/app/AppUpdateSource.cpp src/app/ConnectivityProbe.h src/app/ConnectivityProbe.cpp src/app/AccessCheckSession.h src/app/AccessCheckSession.cpp src/app/AppController.h src/app/ListenerObservation.cpp src/app/ListenerObservation.h src/app/AppController.cpp
+    src/common/Async.h src/app/AppUpdateSource.h src/app/AppUpdateSource.cpp src/app/ConnectivityProbe.h src/app/ConnectivityProbe.cpp src/app/AccessCheckSession.h src/app/AccessCheckSession.cpp src/app/AccessCheckBatch.h src/app/AccessCheckBatch.cpp src/app/AppController.h src/app/ListenerObservation.cpp src/app/ListenerObservation.h src/app/AppController.cpp
     src/app/AppControllerTraffic.cpp
     src/app/AppControllerTraffic.h
     src/app/TrafficLedgerStore.cpp
@@ -215,7 +215,7 @@ add_library(banapig_ui STATIC src/ui/ProfileCollectionTools.h src/ui/ProfileColl
     src/ui/OverviewProjection.h src/ui/OverviewProjection.cpp
     src/ui/TrayController.h src/ui/TrayController.cpp)
 target_link_libraries(banapig_ui PUBLIC banapig_engine Qt6::Widgets banapig_qrcode)
-target_sources(banapig_ui PRIVATE src/ui/OverviewNodeSummary.h src/ui/OverviewNodeSummary.cpp src/ui/OverviewAccessCheck.h src/ui/OverviewAccessCheck.cpp)
+target_sources(banapig_ui PRIVATE src/ui/OverviewNodeSummary.h src/ui/OverviewNodeSummary.cpp src/ui/OverviewAccessCheck.h src/ui/OverviewAccessCheck.cpp src/ui/OverviewAccessCard.h src/ui/OverviewAccessCard.cpp src/ui/OverviewBanner.h src/ui/OverviewBanner.cpp src/ui/OverviewPageLifecycle.cpp src/ui/OverviewAccessDetails.h src/ui/OverviewAccessDetails.cpp)
 
 add_executable(Banapig WIN32 src/main.cpp src/qualification/QualificationRun.h src/qualification/QualificationRun.cpp)
 set_target_properties(Banapig PROPERTIES OUTPUT_NAME Banapig)
@@ -426,7 +426,7 @@ add_executable(banapig_tests tests/EngineTests.cpp tests/MockHttp.h tests/MockHt
         logsPagesFilterByWorkspaceAndKeepOwnState
         -o "${CMAKE_BINARY_DIR}/workspace-pages-ui.xml,xml")
     set_tests_properties(workspace_pages_ui PROPERTIES TIMEOUT 100 ENVIRONMENT "QT_QPA_PLATFORM=offscreen" LABELS "ui")
-    add_test(NAME overview_readonly_tests COMMAND banapig_ui_tests overviewIssuesNoCommands overviewFailureRowsExplainWithoutCommands overviewCardsKeepTheirOwnErrorSource overviewQuickControlsFollowObservedState overviewCurrentNodeUsesExplicitProbeAndExactResults -o "${CMAKE_BINARY_DIR}/overview-readonly-tests.xml,xml")
+    add_test(NAME overview_readonly_tests COMMAND banapig_ui_tests overviewIssuesNoCommands overviewFailureRowsExplainWithoutCommands overviewCardsKeepTheirOwnErrorSource overviewAccessCardsShareEditableTargetsWithoutImplicitChecks overviewQuickControlsFollowObservedState overviewCurrentNodeUsesExplicitProbeAndExactResults -o "${CMAKE_BINARY_DIR}/overview-readonly-tests.xml,xml")
 set_tests_properties(overview_readonly_tests PROPERTIES TIMEOUT 60 ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
 
 add_test(NAME ui_components COMMAND banapig_ui_tests switchKnobKeepsContrastAcrossThemes providerToolbarWrapsInsideOneScrollingTask profileUpdateActivityUsesAcceptedObjectAndClearsAfterCompletion profileCardsShareCompactStateAndIdentitySlots importModesKeepCompactRowsAndConditionalPolicy profileTaskWindowRetainsGuardsAndChildDraft emphasisFontProducesHeavierGlyphs toolbarControlsAlignActualBounds trayBaseDoesNotNeedOptionalImagePlugins profileSelectionKeepsWhiteSurface disabledControlsUseDisabledColour interactiveTargetsMeetMinimum fixedHeightsFollowTextScale groupPickerShowsNoMatchHint popupShellSharesDismissalAndFocusContract groupPickerEmptyStateDoesNotReserveBottomSpace rulesReadOnlyPageHasSingleSurface stateFillStepsArePerceptible dialogButtonsMeetControlHeight settingsRowsFitAtNarrowWidthAndLargeText fontTiersAreUnified menuRowsShareOneHeight drawerGeometryUsesNamedTokens
@@ -438,7 +438,7 @@ add_test(NAME ui_components COMMAND banapig_ui_tests switchKnobKeepsContrastAcro
         overviewPrimaryActionFollowsConfigurationState overviewFailureRowsShowReasonAndRetry
         overviewIsReadOnly overviewFieldsAlignAndElide
         routeKeysRoundTripAndLegacyStaysStable
-        statusWordsAgreeWithEachOther
+        statusWordsAgreeWithEachOther unknownObservationIsNotAUserStatus
         profileTaskContainersAppearOnlyWhenOpened
         trayMenuContainerIsAddressable
         dataTabContainersAreAddressable

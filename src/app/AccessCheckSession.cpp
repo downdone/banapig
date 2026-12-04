@@ -15,11 +15,13 @@ AccessCheckSession::AccessCheckSession(NodeProbe probe,QObject* parent,DownloadF
     nodeProbe_(std::move(probe)),factory_(factory?std::move(factory):[]{return std::make_unique<SubscriptionDownloader>();}){}
 AccessCheckSession::~AccessCheckSession(){++generation_;if(cancelNode_)cancelNode_();if(downloader_)downloader_->cancel();}
 bool AccessCheckSession::running()const{return result_.phase==AccessCheckPhase::Current||result_.phase==AccessCheckPhase::Direct||result_.phase==AccessCheckPhase::Node;}
-void AccessCheckSession::cancel(){
+void AccessCheckSession::cancel(bool preserveResult){
+    const bool wasRunning=running();
     ++generation_;const auto cancel=std::move(cancelNode_);if(cancel)cancel();
     // DNS也可能在取消后迟到；换新下载器，避免新检查被旧downloading标志阻塞。
     if(auto* old=downloader_.release()){old->cancel();old->deleteLater();}
-    result_={};emit changed();
+    if(!preserveResult)result_={};else if(wasRunning){result_.phase=AccessCheckPhase::Cancelled;result_.outcome=AccessCheckOutcome::None;}
+    emit changed();
 }
 void AccessCheckSession::setContext(AccessCheckContext context){if(context_==context)return;cancel();context_=std::move(context);}
 void AccessCheckSession::start(const WebsiteTarget& target){
@@ -63,5 +65,9 @@ void AccessCheckSession::probeNode(quint64 token){
     // 同步替身可能已完成；不能给完成或新代次会话留下旧取消句柄。
     if(token==generation_&&result_.phase==AccessCheckPhase::Node)cancelNode_=std::move(cancel);
 }
-void AccessCheckSession::finish(AccessCheckOutcome outcome){result_.phase=AccessCheckPhase::Finished;result_.outcome=outcome;emit changed();}
+void AccessCheckSession::finish(AccessCheckOutcome outcome){
+    // 批量仅保留小结果，不为每个已完成网站长期保留TLS连接池。
+    if(auto* retired=downloader_.release())retired->deleteLater();
+    result_.phase=AccessCheckPhase::Finished;result_.outcome=outcome;emit changed();
+}
 }

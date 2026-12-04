@@ -21,11 +21,11 @@ void OverviewTrafficChart::paintEvent(QPaintEvent*) {
     p.setFont(UiTheme::textFont(UiTheme::TextRole::Caption));
     qreal maximum=0;
     for(const auto& series:{proxy_,tunnel_})for(auto v:series)maximum=std::max(maximum,v);
-    const qreal left=std::max(UiTheme::Spacing6+UiTheme::Spacing5,p.fontMetrics().horizontalAdvance(ActivityTableModel::formatBytes(maximum)+"/s")+UiTheme::Spacing2);
-    const qreal top=UiTheme::Spacing3;
-    const QRectF plot(left,top,width()-left-UiTheme::Spacing3,height()-top-UiTheme::Spacing5);
+    const qreal left=compact_?UiTheme::Spacing2:std::max(UiTheme::Spacing6+UiTheme::Spacing5,p.fontMetrics().horizontalAdvance(ActivityTableModel::formatBytes(maximum)+"/s")+UiTheme::Spacing2);
+    const qreal top=compact_?UiTheme::Spacing2:UiTheme::Spacing3;
+    const QRectF plot(left,top,width()-left-UiTheme::Spacing3,height()-top-(compact_?UiTheme::Spacing2:UiTheme::Spacing5));
     if(plot.width()<=0||plot.height()<=0)return;
-    for(int tick=0;tick<3;++tick) {
+    for(int tick=0;!compact_&&tick<3;++tick) {
         const qreal y=plot.top()+plot.height()*tick/2;
         QColor grid(UiTheme::Separator);grid.setAlpha(tick==2?220:140);
         p.setPen(QPen(grid,UiTheme::BorderStroke,Qt::DotLine));p.drawLine(QPointF(plot.left(),y),QPointF(plot.right(),y));
@@ -60,6 +60,7 @@ void OverviewTrafficChart::paintEvent(QPaintEvent*) {
         else p.drawRoundedRect(QRectF(points.last().x()-UiTheme::Spacing1,points.last().y()-UiTheme::Spacing1,UiTheme::Spacing2,UiTheme::Spacing2),UiTheme::ChartMarkerCorner,UiTheme::ChartMarkerCorner);
     };
     paint(proxy_,TrafficLink::Proxy);paint(tunnel_,TrafficLink::Tunnel);
+    if(compact_)return;
     p.setPen(QColor(UiTheme::Secondary));
     const QRectF axis(plot.left(),plot.bottom()+UiTheme::Spacing1,plot.width(),UiTheme::Spacing5-UiTheme::Spacing1);
     p.drawText(axis,Qt::AlignLeft|Qt::AlignBottom,"较早");p.drawText(axis,Qt::AlignRight|Qt::AlignBottom,"最新");

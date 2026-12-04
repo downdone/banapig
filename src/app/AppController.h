@@ -159,10 +159,10 @@ public:
     void cancelRemoteBackup();
     const QJsonObject& remoteBackupStatus() const { return remoteBackupStatus_; }
     const HomeNodeProbe* homeProbe() const { return &homeProbe_; }
-    // 首页「连通性」行（R3b）：不受测速页可见性约束的只读探测。
+    // 只读探测：空ID为节点，目标ID为网站，"*"为首页全测/取消；两个入口互不取消。
     const ConnectivityProbe* connectivity() const { return &connectivity_; }
     void runConnectivityProbe(const QString& targetId={});
-    void cancelConnectivityProbe();
+    void cancelConnectivityProbe(const QString& targetId={});
     // 仅供测试注入被测 API 端点：连通性探测走与该 API 相同的只读延迟请求，
     // 生产路径由 CoreManager 在启动内核时配置同一端点。
     void configureApiForTests(int port, const QString& secret) { api_.configure(port, secret); }

@@ -6,7 +6,13 @@
 // spec: docs/adr/0093-overview-quick-controls.md
 #include "OverviewAccessCheck.h"
 #include "app/AppController.h"
-#include "app/AccessCheckSession.h"
+#include "app/AccessCheckBatch.h"
+#include "OverviewAccessCard.h"
+#include "OverviewAccessDetails.h"
+#include "ProfileTaskWindow.h"
+#include "TaskWorkspace.h"
+#include "UiIcons.h"
+#include "WrapLayout.h"
 #include "UiTheme.h"
 #include "WindowUiFactories.h"
 #include <QHBoxLayout>
@@ -19,50 +25,52 @@ OverviewAccessCheck::OverviewAccessCheck(AppController* controller,std::function
     setObjectName("overviewAccessCheck");
     auto* outer=new QVBoxLayout(this);outer->setContentsMargins(0,0,0,0);
     auto* panel=WindowParts::panel();outer->addWidget(panel);
-    auto* body=new QVBoxLayout(panel);body->setContentsMargins(UiTheme::Spacing4,UiTheme::Spacing4,UiTheme::Spacing4,UiTheme::Spacing4);body->setSpacing(UiTheme::Spacing3);
-    auto* header=new QHBoxLayout;auto* title=new QLabel("访问检查");UiTheme::applyTextRole(title,UiTheme::TextRole::Section);header->addWidget(title);header->addStretch();
-    auto* all=WindowParts::button("全部网站",WindowParts::ButtonTier::Quiet);connect(all,&QPushButton::clicked,this,std::move(allWebsites));header->addWidget(all);body->addLayout(header);
-    targets_=new QHBoxLayout;targets_->setSpacing(UiTheme::Spacing3);body->addLayout(targets_);
-    result_=new QLabel;result_->setTextFormat(Qt::PlainText);result_->setObjectName("overviewAccessResult");result_->setWordWrap(true);body->addWidget(result_);
-    auto* actions=new QHBoxLayout;actions->setSpacing(UiTheme::Spacing3);
-    recover_=WindowParts::button("",WindowParts::ButtonTier::Quiet);retry_=WindowParts::button("重试",WindowParts::ButtonTier::Quiet);cancel_=WindowParts::button("取消检查",WindowParts::ButtonTier::Quiet);
-    actions->addWidget(recover_);actions->addWidget(retry_);actions->addWidget(cancel_);actions->addStretch();body->addLayout(actions);
-    connect(cancel_,&QPushButton::clicked,this,[this]{controller_->cancelConnectivityProbe();});
-    connect(retry_,&QPushButton::clicked,this,[this]{controller_->runConnectivityProbe(controller_->connectivity()->accessCheck()->result().target.id);});
-    connect(recover_,&QPushButton::clicked,this,[this]{if(controller_->connectivity()->accessCheck()->result().outcome==AccessCheckOutcome::ProxyOff)enableProxy_();else chooseNode_();});
+    auto* body=new QVBoxLayout(panel);body_=body;body->setContentsMargins(UiTheme::Spacing1,UiTheme::Spacing1,UiTheme::Spacing1,UiTheme::Spacing1);body->setSpacing(UiTheme::Spacing1);
+    auto* header=new QHBoxLayout;header->setSpacing(UiTheme::Spacing3);auto* title=new QLabel("访问检查");UiTheme::applyTextRole(title,UiTheme::TextRole::Section);header->addWidget(title);header->addStretch();
+    pageTools_=new QWidget;auto* pages=new QHBoxLayout(pageTools_);pages->setContentsMargins(0,0,0,0);pages->setSpacing(UiTheme::Spacing1);
+    auto* previous=WindowParts::quietButton(UiIcons::icon(UiIcons::Glyph::ChevronLeft),"上一页网站");previous->setAccessibleName("上一页网站");pages->addWidget(previous);pageCount_=new QLabel;pages->addWidget(pageCount_);auto* next=WindowParts::quietButton(UiIcons::icon(UiIcons::Glyph::ChevronRight),"下一页网站");next->setAccessibleName("下一页网站");pages->addWidget(next);header->addWidget(pageTools_);
+    connect(previous,&QPushButton::clicked,this,[this]{if(pageIndex_>0){--pageIndex_;paginate();}});connect(next,&QPushButton::clicked,this,[this]{if((pageIndex_+1)*pageSize_<cards_.size()){++pageIndex_;paginate();}});
+    all_=WindowParts::button("全部测试",WindowParts::ButtonTier::Secondary);all_->setObjectName("overviewAccessTestAll");header->addWidget(all_);
+    auto* edit=WindowParts::button("编辑目标",WindowParts::ButtonTier::Quiet);edit->setObjectName("overviewAccessEditTargets");connect(edit,&QPushButton::clicked,this,std::move(allWebsites));header->addWidget(edit);body->addLayout(header);
+    auto* list=new QWidget;targets_=new WrapLayout(list);targets_->setSpacing(UiTheme::Spacing2);body->addWidget(list);
+    connect(all_,&QPushButton::clicked,this,[this]{if(controller_->connectivity()->accessCheck()->running())controller_->cancelConnectivityProbe("*");else {selected_.clear();controller_->runConnectivityProbe("*");}});
     connect(controller_->connectivity(),&ConnectivityProbe::changed,this,[this]{refresh();});
     connect(controller_,&AppController::stateChanged,this,[this]{refresh();});
     connect(controller_->websiteTests(),&WebsiteTests::targetsChanged,this,[this]{rebuildTargets();refresh();});
     rebuildTargets();refresh();
 }
 void OverviewAccessCheck::rebuildTargets(){
-    while(auto* item=targets_->takeAt(0)){delete item->widget();delete item;}
-    auto catalog=controller_->websiteTests()->targets();
-    const QStringList preferred{"google","github","youtube"};
-    std::stable_sort(catalog.begin(),catalog.end(),[&](const auto& a,const auto& b){const auto rank=[&](const QString& id){const int at=preferred.indexOf(id);return at<0?preferred.size():at;};return rank(a.id)<rank(b.id);});
-    int count=0;
-    for(const auto& target:catalog){if(count++==3)break;auto* button=WindowParts::button(target.name,WindowParts::ButtonTier::Secondary);button->setObjectName("overviewAccessTarget_"+target.id);
-        connect(button,&QPushButton::clicked,this,[this,id=target.id]{controller_->runConnectivityProbe(id);});button->setToolTip("检查 "+target.name+" 的当前访问");button->setText(button->fontMetrics().elidedText(target.name,Qt::ElideRight,UiTheme::SettingFieldWidth));targets_->addWidget(button);}
-    targets_->addStretch();
+    cards_.clear();selected_.clear();while(auto* item=targets_->takeAt(0)){delete item->widget();delete item;}
+    for(const auto& target:controller_->connectivity()->accessCheck()->targets()){
+        auto* card=new OverviewAccessCard(target.id,target.name,[this,id=target.id]{
+            selected_=id;const auto value=controller_->connectivity()->accessCheck()->result(id);
+            if(value.phase==AccessCheckPhase::Finished&&value.outcome!=AccessCheckOutcome::Available){
+                auto* host=new ProfileTaskWindow(window(),TaskWindowKind::Message);host->setObjectName("overviewAccessDetailsWindow");host->setWindowTitle(value.target.name+" 访问检查");
+                host->workspace()->configure("overview-access-result",host->windowTitle(),{},[host]{host->close();});
+                auto* detail=new OverviewAccessDetails(value,[this,id]{if(controller_->connectivity()->accessCheck()->result(id).phase!=AccessCheckPhase::Finished)return;if(controller_->connectivity()->accessCheck()->result(id).outcome==AccessCheckOutcome::ProxyOff)enableProxy_();else chooseNode_();},[this,id]{controller_->runConnectivityProbe(id);},host->workspace());
+                connect(controller_->connectivity(),&ConnectivityProbe::changed,detail,[this,detail,id]{if(controller_->connectivity()->accessCheck()->result(id).phase==AccessCheckPhase::Idle)detail->reject();});host->workspace()->mount(detail,"overview-access-result",host->windowTitle());host->show();host->raise();host->activateWindow();
+            }else controller_->runConnectivityProbe(id);
+        });cards_.append({target.id,card});targets_->addWidget(card);
+    }
+    pageIndex_=0;paginate();
+}
+void OverviewAccessCheck::setShortScreen(bool enabled){const int inset=enabled?UiTheme::Spacing1:UiTheme::Spacing3;body_->setContentsMargins(inset,inset,inset,inset);const int size=enabled?12:24;if(pageSize_==size)return;pageSize_=size;pageIndex_=0;paginate();}
+void OverviewAccessCheck::paginate(){
+    const int pages=qMax(1,(int(cards_.size())+pageSize_-1)/pageSize_);pageIndex_=qBound(0,pageIndex_,pages-1);
+    for(int i=0;i<cards_.size();++i)cards_[i].second->setVisible(i/pageSize_==pageIndex_);
+    pageTools_->setVisible(pages>1);pageCount_->setText(QString::number(pageIndex_+1)+"/"+QString::number(pages));
 }
 void OverviewAccessCheck::refresh(){
-    const auto* session=controller_->connectivity()->accessCheck();const auto& value=session->result();const bool running=session->running();
-    for(int i=0;i<targets_->count();++i)if(auto* widget=targets_->itemAt(i)->widget())widget->setEnabled(!running&&!controller_->state().exiting&&!controller_->state().readOnly);
-    QString text;QString action;
-    if(running)text="正在检查 "+value.target.name+"…";
-    else switch(value.outcome){
-        case AccessCheckOutcome::Available:text=value.target.name+" 可以访问 · "+QString::number(value.elapsedMs)+" ms";break;
-        case AccessCheckOutcome::Refused:text=value.target.name+(value.httpStatus>=500?" 暂时不可用":" 拒绝了本次访问");break;
-        case AccessCheckOutcome::ProxyOff:text="节点可以访问，请开启系统代理";action="开启代理";break;
-        case AccessCheckOutcome::CurrentPathFailed:text="节点可以访问，当前访问未成功";action="检查代理与规则";break;
-        case AccessCheckOutcome::ProxyFailed:text="直接访问成功，代理节点未响应";action="更换节点";break;
-        case AccessCheckOutcome::Unavailable:text="暂时无法访问 "+value.target.name;action="检查连接";break;
-        default:break;
+    const auto* session=controller_->connectivity()->accessCheck();const auto value=session->result(selected_);const bool running=session->running();
+    const bool enabled=!controller_->state().exiting&&!controller_->state().readOnly;
+    for(const auto& [id,card]:cards_){const auto item=session->result(id);QString text="—",tone;
+        if(item.phase==AccessCheckPhase::Queued)text="排队中";
+        else if(item.phase==AccessCheckPhase::Current||item.phase==AccessCheckPhase::Direct||item.phase==AccessCheckPhase::Node)text="…";
+        else if(item.phase==AccessCheckPhase::Cancelled)text="已取消";
+        else if(item.outcome==AccessCheckOutcome::Available){text=QString::number(item.elapsedMs)+" ms";tone="success";}
+        else if(item.phase==AccessCheckPhase::Finished){text="失败";tone="error";}
+        card->present(text,tone,enabled&&!running);
     }
-    result_->setText(text);result_->setVisible(!text.isEmpty());
-    WindowParts::applyButtonTier(recover_,value.outcome==AccessCheckOutcome::ProxyOff?WindowParts::ButtonTier::Primary:WindowParts::ButtonTier::Secondary);
-    recover_->setText(action);recover_->setVisible(!running&&!action.isEmpty());
-    retry_->setVisible(!running&&value.outcome!=AccessCheckOutcome::None&&value.outcome!=AccessCheckOutcome::Available);
-    cancel_->setVisible(running);
+    all_->setText(running?"取消测试":"全部测试");all_->setEnabled(enabled&&!cards_.isEmpty());
 }
 }

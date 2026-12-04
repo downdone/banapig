@@ -37,6 +37,7 @@ void updatePreferred() { const auto* hints=qApp->styleHints(); const bool high=h
 }
 AppearanceNotifier* notifier() { if (!changes) changes=new AppearanceNotifier(qApp); return changes; }
 bool isDark() { return dark; }
+bool highContrast() { return high; }
 int textScale() { return percent; }
 int controlVisualHeight() { return qMax(design::ShadowrocketStyle::controlVisualHeight,QFontMetrics(bodyFont()).height()+design::ShadowrocketStyle::controlTextPadding); }
 int controlHeight() { return qMax(ControlHeight,controlVisualHeight()+Spacing1); }

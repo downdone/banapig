@@ -18,7 +18,7 @@ struct AccessCheckContext {
     QString profile,node;quint64 generation=0;bool proxyEnabled=false,proxyKnown=true;
     bool operator==(const AccessCheckContext&)const=default;
 };
-enum class AccessCheckPhase {Idle,Current,Direct,Node,Finished};
+enum class AccessCheckPhase {Idle,Queued,Current,Direct,Node,Finished,Cancelled};
 enum class AccessCheckOutcome {None,Available,Refused,ProxyOff,CurrentPathFailed,ProxyFailed,Unavailable};
 struct AccessCheckResult {
     WebsiteTarget target;AccessCheckPhase phase=AccessCheckPhase::Idle;
@@ -35,7 +35,7 @@ public:
     ~AccessCheckSession()override;
     void setContext(AccessCheckContext context);
     void start(const WebsiteTarget& target);
-    void cancel();
+    void cancel(bool preserveResult=false);
     bool running()const;
     const AccessCheckResult& result()const{return result_;}
 signals:

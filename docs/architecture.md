@@ -286,3 +286,5 @@ AppUpdateSchedule拥有每日UTC尝试节流（ADR0090），AppController准入�
 DM24-G：SignedUpdateMetadata拥有独立签名身份协议及编译信任根，platform/UpdateSignature拥有CNG P256验证；AppUpdateSource串行获取原始manifest/签名，验证前不发布候选。密钥及轮换归ADR0092；新增协议类型不进入Controller头闭包。
 
 OV23补充：OverviewNodeSummary拥有首页当前叶子、按节点/代次/全局目标隔离的既有延迟缓存呈现及显式单节点测速来源；不新增网络/定时器，不抢占其他入口的测速队列。合同见ADR0093，自动测试overview_readonly_tests。
+
+总览复用HomeMetrics可见采样，以OverviewPageLifecycle管理启停；OverviewBanner纯渲染品牌与性能。AccessCheckBatch拥有最多24目标/3并发、与节点探测分离的取消权，目标配置归原WebsiteTargets设置。短屏布局按ADR0093的高度预算收拢重复指标，保留今日上传/下载与时间戳/轻量趋势，目标超量明示分页。未知OS观察不投影成默认用户状态或关闭开关，仅给检查入口，技术证据归诊断。

@@ -83,14 +83,14 @@ OverviewTrafficPanel::OverviewTrafficPanel(QWidget* parent) : QFrame(parent) {
     layout->setContentsMargins(UiTheme::PanelInset, UiTheme::PanelInset, UiTheme::PanelInset, UiTheme::PanelInset);
     layout->setSpacing(UiTheme::Spacing2);
 
-    auto* header = new QHBoxLayout;
+    auto* header = new QHBoxLayout;header_=header;
     header->setSpacing(UiTheme::Spacing2);
-    auto* title = new QLabel(QStringLiteral("链路流量"));
+    auto* title = new QLabel(QStringLiteral("链路流量"));heading_=title;
     title->setObjectName(QStringLiteral("sectionTitle"));
     UiTheme::applyTextRole(title,UiTheme::TextRole::Section);
     header->addWidget(title);
     header->addStretch(1);
-    sampledAt_ = new QLabel(QStringLiteral("尚无采样"));
+    sampledAt_ = new QLabel(QString());
     sampledAt_->setObjectName(QStringLiteral("trafficSampledAt"));
     sampledAt_->setProperty("secondary", true);
     UiTheme::applyTextRole(sampledAt_,UiTheme::TextRole::Caption);
@@ -154,7 +154,17 @@ OverviewTrafficPanel::OverviewTrafficPanel(QWidget* parent) : QFrame(parent) {
     });
 
     refreshText();
-    refreshVisibility();
+    setDensity(0);
+}
+void OverviewTrafficPanel::setSummaryOnly(){
+    if(density_==3)return;
+    layout()->removeWidget(chart_);delete header_->takeAt(1);header_->insertWidget(1,chart_,1);
+    static_cast<OverviewTrafficChart*>(chart_)->setCompact(true);setDensity(3);
+}
+void OverviewTrafficPanel::setDensity(int level){
+    if(density_==level)return;density_=level;const int inset=level>=2?UiTheme::Spacing1:level?UiTheme::Spacing2:UiTheme::PanelInset;
+    layout()->setContentsMargins(inset,inset,inset,inset);layout()->setSpacing(level?UiTheme::Spacing1:UiTheme::Spacing2);
+    chart_->setFixedHeight(level==3?UiTheme::RowControl:level?UiTheme::RowBar+UiTheme::Spacing4:UiTheme::RowBar*2);refreshText();refreshVisibility();
 }
 
 void OverviewTrafficPanel::setData(const Data& data) {
@@ -209,15 +219,26 @@ void OverviewTrafficPanel::refreshText() {
     tunnelRun_->setText(totalsText(data_.totals.tunnel, false));
     proxyToday_->setText(totalsText(data_.totals.proxy, true));
     tunnelToday_->setText(totalsText(data_.totals.tunnel, true));
+    if(density_==3){
+        const auto today=[](const TrafficLinkTotals& totals,bool running){
+            if(!running&&!totals.todayUp&&!totals.todayDown)return QString("未连接");
+            return QString("上传 %1 · 下载 %2").arg(ActivityTableModel::formatBytes(totals.todayUp),ActivityTableModel::formatBytes(totals.todayDown));
+        };
+        proxyToday_->setText(today(data_.totals.proxy,data_.proxyRunning));tunnelToday_->setText(today(data_.totals.tunnel,data_.tunnelRunning));
+    }
     sampledAt_->setText(data_.sampledAt.isValid()
-                            ? QStringLiteral("采样 %1").arg(data_.sampledAt.toLocalTime().toString(QStringLiteral("HH:mm:ss")))
-                            : QStringLiteral("尚无采样"));
+                            ? QStringLiteral("%1").arg(data_.sampledAt.toLocalTime().toString(QStringLiteral("HH:mm:ss")))
+                            : QString());
 }
 
 void OverviewTrafficPanel::refreshVisibility() {
     const auto state = emptyState();
-    empty_->setVisible(state != EmptyState::Ready);
-    chart_->setVisible(state == EmptyState::Ready);
+    heading_->setText(density_==3?QString("今日流量"):QString("链路流量"));heading_->setVisible(density_<2||density_==3);
+    for(auto* swatch:swatches_)swatch->show();sampledAt_->setVisible((density_<2||density_==3)&&data_.sampledAt.isValid());
+    for(auto* label:{proxyRate_,tunnelRate_,proxyRun_,tunnelRun_})label->setVisible(density_==0);
+    proxyDirection_->setVisible(density_==0&&data_.proxyRateKnown);tunnelDirection_->setVisible(density_==0&&data_.tunnelRateKnown);
+    empty_->setVisible(density_==0&&state!=EmptyState::Ready);
+    chart_->setVisible((density_<2||density_==3)&&state==EmptyState::Ready);
     if (state == EmptyState::NotStarted) {
         empty_->setText(QStringLiteral("暂无流量"));
     } else if (state == EmptyState::AwaitingSample) {

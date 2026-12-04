@@ -7,6 +7,7 @@
 #include "UiTestHelpers.h"
 #include "app/AppController.h"
 #include "app/AccessCheckSession.h"
+#include "app/AccessCheckBatch.h"
 #include "app/AppControllerTraffic.h"
 #include "domain/Validation.h"
 #include "TestPorts.h"
@@ -830,6 +831,8 @@ private slots:
                 QCoreApplication::processEvents(); QTest::qWait(40);
                 auto* scroll=banapig::test::requireChild<QScrollArea>(&window,"overviewScroll");
                 QCOMPARE(scroll->horizontalScrollBar()->maximum(),0);
+                if(scroll->verticalScrollBar()->maximum()>0){const auto output=qEnvironmentVariable("BANAPIG_UI_SCREENSHOTS");if(!output.isEmpty()){QDir().mkpath(output);window.grab().save(output+QString("/overflow-%1-%2-%3.png").arg(theme).arg(scale).arg(size.width()));}}
+                QCOMPARE(scroll->verticalScrollBar()->maximum(),0);
                 QVERIFY2(scroll->widget()->minimumSizeHint().width()<=scroll->viewport()->width(),
                          qPrintable(QStringLiteral("%1/%2 %3: surface min %4 > viewport %5").arg(theme).arg(scale).arg(size.width())
                              .arg(scroll->widget()->minimumSizeHint().width()).arg(scroll->viewport()->width())));
@@ -880,11 +883,17 @@ private slots:
         app.mode="global";const auto currentNode=QString("日本01 · Mieru");
         auto& proxies=const_cast<QJsonObject&>(controller.proxies());proxies={{"GLOBAL",QJsonObject{{"type","Selector"},{"all",QJsonArray{currentNode}},{"now",currentNode}}},{currentNode,QJsonObject{{"type","Mieru"}}}};
         emit const_cast<HomeNodeProbe*>(controller.homeProbe())->measured(currentNode,37,{});
+        auto& metrics=const_cast<QJsonObject&>(controller.homeMetrics()->snapshot());metrics={{"core_working_set",64.0*1024*1024},{"active_count",12}};emit const_cast<HomeMetrics*>(controller.homeMetrics())->changed();
+        TrafficRawSample raw;raw.proxy={true,1000,2000};const auto sampled=QDateTime::currentDateTime();controller.applyTrafficSampleForTests(raw,sampled);raw.proxy={true,3048,6096};controller.applyTrafficSampleForTests(raw,sampled.addSecs(2));
 
+        for(int i=2;i<10;++i){raw.proxy.uploadTotal+=1024*(i%3+1);raw.proxy.downloadTotal+=2048*(i%4+1);controller.applyTrafficSampleForTests(raw,sampled.addSecs(i*2));}
         for(const auto& theme:QStringList{"light","dark"}){
             // stateChanged会重读Controller偏好；夹具必须同步真实来源，不能仅改全局颜色后错标截图。
             auto& preferences=const_cast<Settings&>(controller.settings());preferences.appearance=theme;preferences.textScale=120;
             UiTheme::setPreferences(theme,120);window.resize(1440,900);
+            // 目标编辑会按设计撤销旧缓存；每个主题重新注入本主题的独立已测证据。
+            app.activeProfile=proxy.id;auto& metrics=const_cast<QJsonObject&>(controller.homeMetrics()->snapshot());metrics={{"core_working_set",64.0*1024*1024},{"active_count",12}};emit const_cast<HomeMetrics*>(controller.homeMetrics())->changed();
+            emit const_cast<HomeNodeProbe*>(controller.homeProbe())->measured(currentNode,37,{});
             for(const auto observed:{ProxyState::Owned,ProxyState::External,ProxyState::Unknown}){
                 app.proxy=observed;emit controller.stateChanged();QTest::qWait(20);
                 auto* toggle=banapig::test::requireChild<QCheckBox>(&window,"overviewProxyToggle");
@@ -903,17 +912,29 @@ private slots:
                 QVERIFY(item->isVisible());
             }
             QVERIFY(node->width()>=node->fontMetrics().horizontalAdvance(currentNode));
+            auto* overviewScroll=banapig::test::requireChild<QScrollArea>(&window,"overviewScroll");QCOMPARE(overviewScroll->verticalScrollBar()->maximum(),0);
             save(&window,"overview-node-narrow-"+theme);
             window.resize(1440,900);
-            auto* access=const_cast<AccessCheckSession*>(controller.connectivity()->accessCheck());
+            auto* access=const_cast<AccessCheckSession*>(controller.connectivity()->accessCheck()->session("google"));
             auto& evidence=const_cast<AccessCheckResult&>(access->result());
             for(const auto outcome:{AccessCheckOutcome::Available,AccessCheckOutcome::ProxyOff,AccessCheckOutcome::Unavailable}){
                 evidence.target={"google","Google","https://www.google.com/generate_204","G"};evidence.phase=AccessCheckPhase::Finished;evidence.outcome=outcome;evidence.elapsedMs=42;
                 emit access->changed();QTest::qWait(20);
-                auto* result=banapig::test::requireChild<QLabel>(&window,"overviewAccessResult");QVERIFY(!result->text().isEmpty());QVERIFY(!result->text().contains("injected"));
+                auto* result=banapig::test::requireChild<QLabel>(&window,"overviewAccessDelay_google");QCOMPARE(result->text(),outcome==AccessCheckOutcome::Available?QString("42 ms"):QString("失败"));
                 save(&window,QString("overview-access-%1-%2").arg(theme).arg(int(outcome)));
             }
             access->cancel();
+            window.resize(840,560);evidence.target={"google","Google","https://www.google.com/generate_204","G"};evidence.phase=AccessCheckPhase::Finished;evidence.outcome=AccessCheckOutcome::ProxyOff;emit access->changed();
+            banapig::test::requireChild<QPushButton>(&window,"overviewAccessTarget_google")->click();QTest::qWait(20);
+            auto* detail=window.findChild<QDialog*>("overviewAccessDetails");QVERIFY(detail);QVERIFY(detail->isVisible());QVERIFY(detail->window()->width()<window.width());QVERIFY(detail->window()->height()<window.height());save(detail->window(),"overview-access-recovery-"+theme);detail->reject();
+            QJsonArray custom;for(int i=0;i<24;++i)custom.append(QJsonObject{{"id","custom-"+QString::number(i)},{"name","自定义"+QString::number(i)},{"url","https://example.org/"}});
+            controller.updateWebsiteTargets(custom);QTRY_COMPARE(controller.connectivity()->accessCheck()->targets().size(),24);QTest::qWait(40);
+            QCOMPARE(overviewScroll->verticalScrollBar()->maximum(),0);int visible=0;for(int i=0;i<24;++i){auto* item=window.findChild<QWidget*>("overviewAccessCard_custom-"+QString::number(i));QVERIFY(item);if(item->isVisible())++visible;}QCOMPARE(visible,12);
+            save(&window,"overview-custom-pagination-"+theme);
+            for(auto* button:window.findChildren<QPushButton*>())if(button->accessibleName()=="下一页网站"){button->click();break;}
+            QTest::qWait(80);QCOMPARE(overviewScroll->verticalScrollBar()->maximum(),0);QVERIFY(window.findChild<QWidget*>("overviewAccessCard_custom-23")->isVisible());QVERIFY(!window.findChild<QWidget*>("overviewAccessCard_custom-0")->isVisible());
+            save(&window,"overview-custom-page-two-"+theme);
+            controller.updateWebsiteTargets({});QTRY_COMPARE(controller.connectivity()->accessCheck()->targets().size(),12);
         }
         app.proxy=ProxyState::Disabled;app.ready=false;app.core=CoreState::Stopped;emit controller.stateChanged();
         QCOMPARE(platform->writes,0);
