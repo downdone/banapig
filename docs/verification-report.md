@@ -554,3 +554,17 @@ OV23最终冻结结算：ov23-chart-freeze-checks.log实际18/18全部首次通�
 中间尺寸复验首轮ov23-middle-regressions.log：完整appearance_tests通过60.97秒，其余token/CONTRACT/文档/颜色/发布工具通过；overview_readonly/ui_components仍断言图标化后空的text，首轮与自动一次复验均失败，保留failures-20261204-190351。仅改为验证同一动作accessibleName、非空图标及原点击目标/命令行为，不将旧断言直接删除。原031db70候选与九个附件/侧车完整移至dist/withdrawn-0.1.9-031db70，withdrawn.json逐个保存SHA/尺寸，非删除或覆盖；后续同版候选用新提交身份，公开tag尚不存在。
 
 最终动作语义复验：ov23-middle-contract-build.log重建UI程序后，ov23-middle-contract-tests.log实际2/2首次通过45.38秒（首页6.72秒、共享UI38.65秒），点击仍路由原命令/目标，未知状态只读检查零OS写入。完整外观/其余工具采用ov23-middle-regressions.log未变范围通过证据，不重复跑内核全集；普通规模40164→40167行、其他规模及债务上限不变，前后见ov23-middle-metrics.json。中间尺寸8图/原生3PASS另存，冻结新提交后仅生成并验收新身份负载。
+
+### DM24-H v0.1.9实际交付
+
+冻结60329246ad2178754ddf34e69c6a3a8fc74aae3e，同版此前未公开的031db70候选按提交归档保留；6032924未覆盖旧字节。ov23-middle-release-packaging.log实际完成package/ci_smoke/ci_release_check、原生test安装全链、生产x64安装器、旧NSIS夹具迁移、源码归档隐私与签名。新便携ZIP SHA256=e91640c4e166ab8c20a2e8da155a792fc1da237514330272a85cb2e55309fb35，应用EXE=9c0db6294a057add25602fa830fa04acf788a7c41e4b32126b871bdd4aa0e35c，39文件与当前构建逐字节一致；包内12目的地/19单元及TLS/托盘通过。smoke/screenshots/page-8.png实际审视标题/状态完整且独立图表空态可见。原图证据位于build/distribution-runs/Banapig-0.1.9-windows-x64-portable-middle-fixed。
+
+新负载installer-smoke/2fd210877e724c71938babc08e54046d/result.json全部实际true：原生安装/修复/选项/外部入口/占用失败重试/运行中拒绝/在线暂存/默认保留/恢复阻止清理/明确数据删除/未知文件和备份保护，system_proxy_writes=false。installer-migration/7d69c88a09d84841a1477305e572dd75/result.json实际证明旧→新、证明轮换、旧入口拒绝、单一卸载、选择继承、真正并发维护拒绝、未知文件与原生卸载通过。生产安装器PE=AMD64，摘要20c1884b7921aa6a23b99ce0e0f4e5c737ea4b136d8ca75ef5b39f955a6b18b2；旧NSIS只测试，不发布。源码隐私240检查0发现，与source.json冻结提交一致。
+
+本地build/ov23-prepare-publish.py验证16附件：五ZIP CRC、六负载SHA侧车、源码身份；使用独立发布公钥再次验P-256域分离签名，校验manifest版本/平台/资产大小摘要。无私钥进入附件，非Windows Authenticode。打包级结果release_qualified=false保留：非稳定版资格，不伪称Win10/11干净机、真实代理/TUN/WG、72小时或端到端性能预算。初次135默认集成失败与后续对应复验按原记录，未伪造一次全绿收据。
+
+已授权公开预发布：https://github.com/downdone/banapig/releases/tag/v0.1.9；Release ID469054012。先上传draft，build/ov23-draft-verified.json证明16附件远端SHA/大小与本地一致，才发布；公开tag已回读为冻结6032924，build/ov23-remote-tag.json及ov23-published-release.json留证。Release事件47323416645实际success，preflight成功判完整不可变附件，build跳过不重编；不把此结果称为远端Windows回归通过。push事件47322406392仍in_progress、文档47322406254success。公开下载字节回验待下一条结算。Windows本机检查有效，macOS/Linux未跑；未改变宿主代理与延期真实WG。
+
+公开字节最终结算：gh release download大附件长时间停留在传输阶段，未据此授予通过。保留初始目录后，以带no-cache查询的公开下载地址重新取得16附件；build/ov23-public-no-cache.log全部逐项VERIFIED，build/ov23-public-verification.json实际记录16/16 SHA256/大小一致、五ZIP CRC全部通过，实际文件在build/ov23-public-no-cache。期间分段下载的独立尝试保留URLError重试日志；完整公开下载先完成，已停止本任务冗余分段进程，未删除其部分文件、未改变发行字节、未把未完成分段尝试记通过。公开下载字节相同也闭合签名manifest/侧车/来源与本地验签身份。
+
+本轮交付已完成：v0.1.9 Windows x64预发布、16附件、便携/受管/更新/原生x64安装/源码同源，冻结版本未覆盖。最终结果为本机已实现/自动行为通过/原生及包内视觉已审视/预发布资产已回验；真实系统代理/TUN/WG、干净Win10/11、72小时、端到端预算、其他平台仍未授予资格。19:00单次续跑已在本聊天承接并停用；不再重复发布或新增自动任务。
