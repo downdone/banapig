@@ -15,7 +15,8 @@ enum class Glyph { Play, Clear, Clock, Search, Refresh, Plus, Folder, Settings, 
     Dashboard, Pulse, FileSliders, Network, GlobePulse, LogLines };
 enum class BadgeTone { Blue, Violet, Teal, Neutral };
 // Navigation has its own line treatment; QIcon::On follows the actual selected route.
-QIcon navigation(Glyph glyph);
+enum class NavigationTone { Indigo, Blue, Violet, Teal, Orange, Slate };
+QIcon navigation(Glyph glyph,NavigationTone tone);
 QIcon badge(Glyph glyph,BadgeTone tone);
 // QIcon 消费者（setIcon/addAction）用：缓存按「有效 DPR」分桶，屏幕集合变化由 invalidate() 重建。
 // QLabel 位图消费者在 Qt 6.10 里也经 QIcon 解析（QLabel::setPixmap 存 QIcon），DPR 变化后重设即可。

@@ -178,7 +178,7 @@ void MainWindow::syncSectionNavigation(const Route& route) {
       navigation_->setCurrentRow(current); }
     // 设置齿轮是列表项的快捷方式：两者的选中态永远同步。
     settingsNav_->setChecked(highlight.listView==ViewIds::Settings);
-    settingsNav_->setIcon(UiIcons::navigation(UiIcons::Glyph::Settings));
+    settingsNav_->setIcon(UiIcons::navigation(UiIcons::Glyph::Settings,UiIcons::NavigationTone::Slate));
     if (route.area!=WorkspaceArea::Global) {
         workspace_.area=route.area;
         workspace_.routes[route.area==WorkspaceArea::Tunnel?1:0]=route;

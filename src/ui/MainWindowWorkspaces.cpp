@@ -47,22 +47,10 @@ inline constexpr int kOverviewCardsStackBelow = 760;
 
 using Activity=WorkspaceActivity;
 
-Activity proxyActivity(const AppState& state) {
-    if (state.core==CoreState::Starting)
-        return {"正在连接",Tone::Busy};
-    if (state.core==CoreState::Running&&!state.ready) return {"正在连接",Tone::Busy};
-    if (state.core==CoreState::Stopping) return {"正在关闭",Tone::Busy};
-    if (state.core==CoreState::Failed) return {"连接失败",Tone::Error};
-    return state.ready?Activity{"运行中",Tone::Ready}:Activity{"未启动",Tone::Idle};
-}
-
-Activity tunnelActivity(const TunnelDetail& detail) {
-    if (detail.phase=="connecting") return {"正在连接",Tone::Busy};
-    if (detail.phase=="disconnecting") return {"正在断开",Tone::Busy};
-    if (detail.cleanupPending) return {"断开未完成",Tone::Error};
-    if (detail.active) return {"分流已启用",Tone::Ready};
-    if (!detail.error.isEmpty()) return {"连接失败",Tone::Error};
-    return {"未连接",Tone::Idle};
+Activity workspaceActivity(const OverviewStatus& status) {
+    // Navigation and overview describe observed use, never readiness alone.
+    const auto tone=status.state=="success"?Tone::Ready:status.state=="error"?Tone::Error:status.state=="warning"?Tone::Busy:Tone::Idle;
+    return {status.text.isEmpty()?QStringLiteral("查看运行状态"):status.text,tone};
 }
 
 int workspaceIndex(WorkspaceArea area) { return area==WorkspaceArea::Tunnel?1:0; }
@@ -194,8 +182,8 @@ void MainWindow::updateWorkspaceNavigation() {
     const auto highlight=activeNavigation(route_);
     const bool workspaceActive=highlight.area>=0;
     const int areaIndex=workspaceActive?workspaceIndex(WorkspaceArea(highlight.area)):workspaceIndex(workspace_.area);
-    const auto proxy=proxyActivity(controller_->state());
-    const auto tunnel=tunnelActivity(controller_->tunnelDetail());
+    const auto proxy=workspaceActivity(overviewProxyStatus(controller_->state()));
+    const auto tunnel=workspaceActivity(overviewTunnelStatus(controller_->tunnelDetail()));
     static_cast<WorkspaceSwitcher*>(workspaceSelector_)->setState(areaIndex,workspaceActive,{proxy,tunnel});
     // 组标题随区名变化；折叠态不显示文字（保留行高），但 tooltip 与可访问名仍带区名。
     const auto area=areaIndex==1?WorkspaceArea::Tunnel:WorkspaceArea::Proxy;
@@ -218,7 +206,8 @@ void MainWindow::updateWorkspaceNavigation() {
         const auto tooltip=sidebarCollapsed_?areaCaption(area)+QStringLiteral("工作区 · ")+label:label;
         if (button->toolTip()!=tooltip) button->setToolTip(tooltip);
         if (button->isChecked()!=active) button->setChecked(active);
-        button->setIcon(UiIcons::navigation(workspacePageGlyph(area,slot)));
+        constexpr std::array tones{UiIcons::NavigationTone::Blue,UiIcons::NavigationTone::Teal,UiIcons::NavigationTone::Violet,UiIcons::NavigationTone::Teal,UiIcons::NavigationTone::Blue,UiIcons::NavigationTone::Orange};
+        button->setIcon(UiIcons::navigation(workspacePageGlyph(area,slot),tones[slot]));
     }
 }
 

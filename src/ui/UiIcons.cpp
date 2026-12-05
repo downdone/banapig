@@ -141,14 +141,17 @@ QIcon icon(Glyph glyph,const QString& color) {
     cache.insert(key,result);
     return result;
 }
-QIcon navigation(Glyph glyph){
+QIcon navigation(Glyph glyph,NavigationTone tone){
     namespace style=design::ShadowrocketStyle;
-    const auto key=QString("navigation-%1-%2-%3-%4-%5-%6").arg(int(glyph)).arg(UiTheme::Secondary).arg(UiTheme::Brand).arg(UiTheme::Disabled).arg(UiTheme::highContrast()).arg(qRound(currentDevicePixelRatio()*100));
+    const auto colors=(UiTheme::isDark()?style::navigationInkDark:style::navigationInkLight)[int(tone)];
+    const QString normal=UiTheme::highContrast()?UiTheme::Ink:colors.normal;
+    const QString selected=UiTheme::highContrast()?UiTheme::Focus:colors.selected;
+    const auto key=QString("navigation-%1-%2-%3-%4-%5").arg(int(glyph)).arg(normal).arg(selected).arg(UiTheme::Disabled).arg(qRound(currentDevicePixelRatio()*100));
     if(const auto it=cache.constFind(key);it!=cache.cend())return *it;
     QIcon result;const int size=style::navigationIconSize;
     for(const auto state:{QIcon::Off,QIcon::On})for(const auto mode:{QIcon::Normal,QIcon::Disabled})for(const auto dpr:screenScales()){
         QPixmap image(qRound(size*dpr),qRound(size*dpr));image.setDevicePixelRatio(dpr);image.fill(Qt::transparent);
-        const auto ink=mode==QIcon::Disabled?UiTheme::Disabled:state==QIcon::On?(UiTheme::highContrast()?UiTheme::Focus:UiTheme::Brand):(UiTheme::highContrast()?UiTheme::Ink:UiTheme::Secondary);
+        const auto ink=mode==QIcon::Disabled?QString(UiTheme::Disabled):state==QIcon::On?selected:normal;
         QPainter painter(&image);paint(painter,glyph,QRectF(0,0,size,size),QColor(ink),style::navigationIconStroke);painter.end();
         result.addPixmap(image,mode,state);
     }

@@ -22,9 +22,18 @@ inline constexpr int fullSidebarWindowWidth=1040;
 inline constexpr int collapsedSidebarWidth=60;
 inline constexpr int navigationRowHeight=44;
 inline constexpr int sidebarCompactBelow=640,sidebarCompactRowHeight=40,sidebarCollapsedBrandHeight=72;
-inline constexpr int navigationStatusSize=6;
+inline constexpr int navigationStatusSize=12;
+inline constexpr double navigationStatusHaloOpacity=0.12;
 inline constexpr int navigationIconSlot=28,navigationIconGap=10,navigationInset=12,navigationIconSize=22;
 inline constexpr double navigationIconStroke=1.65;
+struct NavigationInk {const char* normal;const char* selected;};
+// Palette order follows NavigationTone; functional hue never represents runtime health.
+inline constexpr NavigationInk navigationInkLight[]{
+    {"#6862b2","#5147a5"},{"#447aa5","#24679d"},{"#8a62a4","#75418f"},
+    {"#448779","#257465"},{"#a77a43","#956128"},{"#6c8193","#4d6c85"}};
+inline constexpr NavigationInk navigationInkDark[]{
+    {"#a69bdf","#c1b4f5"},{"#7faed7","#9bc9f3"},{"#b998d2","#d2b2e8"},
+    {"#7cb9a9","#a2d7c7"},{"#d1ad79","#e7c28d"},{"#9baebd","#bfd0df"}};
 struct NavigationColors {const char* selection;const char* edge;const char* cool;const char* warm;const char* blush;};
 inline constexpr NavigationColors navigationLight{"#ffffff","#e1e1e6","#c6d8ef","#eee3c7","#ead8de"};
 inline constexpr NavigationColors navigationDark{"#3a3a3e","#4c4c51","#334552","#443f34","#413b49"};

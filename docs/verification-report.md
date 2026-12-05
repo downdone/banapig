@@ -1,5 +1,25 @@
 # 当前验证报告
 
+## NS32 导航工作区运行状态（2026-12-05，本地完成，未发布）
+
+根因：Idle提前return导致关闭状态不可见；共享12DIP形状缩入6DIP后主体更小；导航另推导Core ready为运行中，与首页实际接管投影矛盾。改为复用overviewProxyStatus/overviewTunnelStatus，删去重复推导；WorkspaceSwitcher常驻12DIP标记和全局12%底晕token，开启绿实点、未开启灰点、过渡环和失败方框，保持颜色之外的形状区分。状态独立于路由选中，tooltip仅给简短状态；未知只提示“查看运行状态”。
+
+`scripts/build.ps1 -Preset windows-mingw-open -Targets Banapig,banapig_appearance_tests,banapig_workflow_depth_tests`通过（build/ns32-build.log）。原生Windows appearance五槽（NS31三槽加navigationReflectsObservedUseInsteadOfCoreReadiness、navigationStatusLightsStayVisibleAcrossSelectionAndTheme）7 passed/0 failed，workflow导航/键盘槽3 passed/0 failed（均含init/cleanup；build/ns32-native.txt、ns32-switcher-native.txt）。反例涵盖ready但未接管不显示开启、Owned与TUN观测开启、进入设置仍保留状态、启动/失败/未知、零平台写入；标记矩阵覆盖Ready/Idle/Busy/Error、明暗与折叠，不依赖真实网络或写宿主代理。
+
+build/ns32-native中8张状态灯/过渡失败图，以及全窗口明暗/100与120%/短屏/折叠截图已生成；直接审视浅色完整导航、深色大字短屏、明暗两段Ready/Idle和折叠Busy/Error原图，状态位置固定、光晕克制、与文字/功能轮廓不重叠。所有导航颜色、禁用与高对比回归保持通过。token 0 hits、224份CONTRACT与215份Markdown链接检查0发现；合并重复投影后规模541文件/40664行，架构指标0 drift，原有债务阈值不放宽。
+
+NS31/32均为本地实现及针对性原生验收，未执行新版本分发或公开发布，公开版仍0.1.15；真实系统接管/WG、其他平台与长期性能资格不在本轮范围。
+
+## NS31 导航线形功能色（2026-12-05，本地完成，未发布）
+
+共享UiIcons::navigation接受显式功能色角色；全局token提供明暗各六种柔和轮廓色和同色系选中色。代理/隧道双段沿用蓝/紫，禁用统一Disabled，高对比沿用Ink/Focus；保留原有路径、尺寸、材质、状态与入口。功能色不表示节点健康。
+
+`scripts/build.ps1 -Preset windows-mingw-open -Targets Banapig,banapig_appearance_tests,banapig_workflow_depth_tests`成功（build/ns31-build.log）。Windows原生Qt平台执行appearance三槽navigationColorsRespectRoleThemeAndAccessibility、navigationMaterialAndShortScreenBudget、brandSignatureAndNavigationFeedbackShareVi：5 passed/0 failed（含init/cleanup，build/ns31-native.txt）；workflow的navigationShellKeepsHierarchyAcrossWidths：3 passed/0 failed（含init/cleanup，build/ns31-switcher-native.txt）。断言覆盖明暗、100/120%、840×560与1040×720、展开/折叠、双段/键盘、选中/禁用、高对比/缓存恢复，以及所有功能色在侧栏底面的至少3:1对比度。
+
+截图build/ns31-native与build/ns31-switcher由隔离数据生成；已直接审视浅色1040展开、深色120%短屏、浅色短屏折叠与明暗六色普通/选中/禁用色板，色彩可辨、轮廓完整、底面中性。没有增加彩色底块或改变设置徽标。编译后仅删除重复cmath include并补色板顺序注释，不改变已验产品逻辑。规模从NS30的541文件/40658行到541文件/40672行，仅结算新增色板与显式角色，不放宽债务阈值。token检查0 hits、224份CONTRACT及215份Markdown链接检查0发现；规模检查首轮因补注释多1行拦截，按实际差异结算后复测。
+
+本轮为局部样式验收，不执行发布候选全回归、打包或公开发布；公开版仍为0.1.15。未改宿主代理，其他平台、真实接管/WG、干净机及长期性能资格不在本次范围。
+
 ## NS30 实施验收（2026-12-05，0.1.12候选）
 
 产品构建ns30-build.log通过。原生v1明暗/100%与120%/三尺寸及折叠检查通过；截图发现Settings外轮廓生成时以QPainterPath::isEmpty判断首点，moveTo不使path非空，导致全部顶点被覆盖为moveTo。已改为显式首顶点判断并新增齿轮外环像素断言。新增短屏测试首编译引用不存在的持久字段sidebarCollapsed，修正为导航既有只读属性；原始失败保留ns30-build2.log。

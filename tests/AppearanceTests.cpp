@@ -6,6 +6,7 @@
 #include "ui/TaskSection.h"
 #include "ui/SettingsGroup.h"
 #include "ui/SettingsIcon.h"
+#include "ui/WorkspaceSwitcher.h"
 #include "ui/AppUpdateDialog.h"
 #include <QProgressBar>
 #include "SettingsTestActions.h"
@@ -445,6 +446,61 @@ private slots:
         UiTheme::setPreferences("system",100);
     }
 
+    void navigationReflectsObservedUseInsteadOfCoreReadiness() {
+        QTemporaryDir data;auto platform=std::make_shared<ReviewPlatform>();
+        AppController controller(data.path(),true,nullptr,platform);QSignalSpy initialized(&controller,&AppController::initialized);
+        controller.initialize();QTRY_COMPARE(initialized.size(),1);
+        MainWindow window(&controller);window.resize(1040,720);window.show();
+        auto* proxy=banapig::test::requireChild<QToolButton>(&window,"proxyWorkspaceChoice");
+        auto& state=const_cast<AppState&>(controller.state());state.core=CoreState::Running;state.ready=true;state.proxy=ProxyState::Disabled;
+        emit controller.stateChanged();QCOMPARE(proxy->property("observedStatus").toString(),QString("未开启"));
+        state.proxy=ProxyState::Owned;emit controller.stateChanged();QCOMPARE(proxy->property("observedStatus").toString(),QString("已开启"));
+        window.navigate(Route{ViewIds::Settings});QCOMPARE(proxy->property("observedStatus").toString(),QString("已开启"));QVERIFY(!proxy->isChecked());
+        state.proxy=ProxyState::Disabled;state.tunObserved=true;emit controller.stateChanged();QCOMPARE(proxy->property("observedStatus").toString(),QString("已开启"));
+        state.tunObserved=false;state.core=CoreState::Starting;emit controller.stateChanged();QCOMPARE(proxy->property("observedStatus").toString(),QString("正在连接"));
+        state.core=CoreState::Failed;emit controller.stateChanged();QCOMPARE(proxy->property("observedStatus").toString(),QString("连接失败"));
+        state.core=CoreState::Stopped;state.ready=false;state.proxy=ProxyState::Unknown;emit controller.stateChanged();QCOMPARE(proxy->property("observedStatus").toString(),QString("查看运行状态"));
+        QCOMPARE(platform->writes,0);
+    }
+
+    void navigationStatusLightsStayVisibleAcrossSelectionAndTheme() {
+        for(const auto scheme:{Qt::ColorScheme::Light,Qt::ColorScheme::Dark})for(const bool folded:{false,true}){
+            UiTheme::applyAppearance(scheme,false);WorkspaceSwitcher selector;selector.setCollapsed(folded);selector.resize(folded?56:180,selector.height());selector.show();
+            const std::array activity{WorkspaceActivity{"已开启",WorkspaceTone::Ready},WorkspaceActivity{"未连接",WorkspaceTone::Idle}};
+            selector.setState(0,true,activity);QCoreApplication::processEvents();const auto on=selector.choice(0)->grab().toImage();
+            selector.setState(0,true,{WorkspaceActivity{"未开启",WorkspaceTone::Idle},activity[1]});QCoreApplication::processEvents();QVERIFY(on!=selector.choice(0)->grab().toImage());
+            selector.setState(1,true,activity);QCOMPARE(selector.choice(0)->property("observedStatus").toString(),QString("已开启"));
+            const auto out=qEnvironmentVariable("BANAPIG_UI_SCREENSHOTS");if(!out.isEmpty()){QDir().mkpath(out);QVERIFY(selector.grab().save(out+QString("/ns32-lights-%1-%2.png").arg(scheme==Qt::ColorScheme::Dark?"dark":"light").arg(folded?"folded":"full")));}
+            selector.setState(0,true,{WorkspaceActivity{"正在连接",WorkspaceTone::Busy},WorkspaceActivity{"连接失败",WorkspaceTone::Error}});
+            if(!out.isEmpty())QVERIFY(selector.grab().save(out+QString("/ns32-progress-%1-%2.png").arg(scheme==Qt::ColorScheme::Dark?"dark":"light").arg(folded?"folded":"full")));
+        }
+    }
+
+    void navigationColorsRespectRoleThemeAndAccessibility() {
+        using Tone=UiIcons::NavigationTone;using Glyph=UiIcons::Glyph;
+        for(const auto scheme:{Qt::ColorScheme::Light,Qt::ColorScheme::Dark}){
+            UiTheme::applyAppearance(scheme,false);
+            const auto icon=UiIcons::navigation(Glyph::Globe,Tone::Blue);
+            const auto normal=icon.pixmap(44,44,QIcon::Normal,QIcon::Off).toImage();
+            QVERIFY(normal!=UiIcons::navigation(Glyph::Globe,Tone::Violet).pixmap(44,44,QIcon::Normal,QIcon::Off).toImage());
+            QVERIFY(normal!=icon.pixmap(44,44,QIcon::Normal,QIcon::On).toImage());
+            QCOMPARE(icon.pixmap(44,44,QIcon::Disabled,QIcon::Off).toImage(),UiIcons::navigation(Glyph::Globe,Tone::Violet).pixmap(44,44,QIcon::Disabled,QIcon::Off).toImage());
+            QImage atlas(360,240,QImage::Format_ARGB32_Premultiplied);atlas.fill(QColor(UiTheme::Surface));QPainter painter(&atlas);
+            const auto& palette=scheme==Qt::ColorScheme::Dark?design::ShadowrocketStyle::navigationInkDark:design::ShadowrocketStyle::navigationInkLight;
+            const auto luminance=[](const QColor& color){const auto linear=[](double x){return x<=0.04045?x/12.92:std::pow((x+0.055)/1.055,2.4);};return .2126*linear(color.redF())+.7152*linear(color.greenF())+.0722*linear(color.blueF());};
+            const double background=luminance(QColor(UiTheme::Sidebar));
+            for(int role=0;role<6;++role){
+                const auto item=UiIcons::navigation(Glyph::Globe,Tone(role));
+                for(const auto ink:{palette[role].normal,palette[role].selected}){const double foreground=luminance(QColor(ink));QVERIFY((qMax(background,foreground)+.05)/(qMin(background,foreground)+.05)>=3.0);}
+                for(int column=0;column<3;++column)item.paint(&painter,QRect(column*120+40,role*40+9,22,22),Qt::AlignCenter,column==2?QIcon::Disabled:QIcon::Normal,column==1?QIcon::On:QIcon::Off);
+            }
+            painter.end();const auto output=qEnvironmentVariable("BANAPIG_UI_SCREENSHOTS");if(!output.isEmpty()){QDir().mkpath(output);QVERIFY(atlas.save(output+(scheme==Qt::ColorScheme::Dark?"/ns31-colors-dark.png":"/ns31-colors-light.png")));}
+            UiTheme::applyAppearance(scheme,true);
+            QCOMPARE(UiIcons::navigation(Glyph::Globe,Tone::Blue).pixmap(44,44,QIcon::Normal,QIcon::Off).toImage(),UiIcons::navigation(Glyph::Globe,Tone::Violet).pixmap(44,44,QIcon::Normal,QIcon::Off).toImage());
+            UiTheme::applyAppearance(scheme,false);QCOMPARE(UiIcons::navigation(Glyph::Globe,Tone::Blue).pixmap(44,44,QIcon::Normal,QIcon::Off).toImage(),normal);
+        }
+    }
+
     // Native composition is required: isolated button tests cannot see sidebar height contention.
     void navigationMaterialAndShortScreenBudget() {
         QTemporaryDir data; auto platform=std::make_shared<ReviewPlatform>();
@@ -482,7 +538,7 @@ private slots:
             QCOMPARE(plane.pixelColor(10,10),QColor(UiTheme::Sidebar));QCOMPARE(plane.pixelColor(10,700),QColor(UiTheme::Sidebar));
         }
         for(const auto glyph:{UiIcons::Glyph::Dashboard,UiIcons::Glyph::Pulse,UiIcons::Glyph::FileSliders,UiIcons::Glyph::Network,UiIcons::Glyph::Globe,UiIcons::Glyph::LogLines,UiIcons::Glyph::Settings}){
-            const auto icon=UiIcons::navigation(glyph);
+            const auto icon=UiIcons::navigation(glyph,UiIcons::NavigationTone::Blue);
             const QSize size(design::ShadowrocketStyle::navigationIconSize,design::ShadowrocketStyle::navigationIconSize);
             const auto off=icon.pixmap(size,QIcon::Normal,QIcon::Off).toImage();
             const auto on=icon.pixmap(size,QIcon::Normal,QIcon::On).toImage();
