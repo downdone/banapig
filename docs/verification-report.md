@@ -257,3 +257,9 @@ CA25修复向导截图`build/ca25-wizard-fixed-repair.png`已逐图审视：摘�
 - 效果审视：直接审视最终settings-light-100-1440、settings-dark-120-1040、navigation-light-100-1040、section-dark-100-4、section-light-100-10原图；单项卡没有重复标题，分隔线沿名称起点，末端控件与入口同轴，窄窗大字未横向溢出，底部更新/文件目录与普通设置共用图标骨架。另复用同实现v2四张分组联系表与折叠深色原图；部分section抓图因隐藏组或滚动范围而内容重复，不据80文件数声称80个独立场景全审。长设置页保留单一纵向滚动，不假称一屏。
 - 边界：Windows本机UI行为与图像，未进行干净机、其它DPI/平台、真实系统接管或长期资格。本轮未打包、未发布，公开版仍0.1.11；setup.inf/setup.rpt未修改。
 - 最终静态检查：文档链接211文件、隐私242文件、CONTRACT223文件均0发现，token检查0命中，品牌14资产完整性通过，git diff --check通过。
+
+### NS28 设置留白追加修订（2026-12-05）
+
+用户指出快捷键卡空白过高属实：前轮给所有目录卡统一24DIP边距，没有区分无标题单行入口。保持40DIP行下限/字体/控件不变，目录组合统一为水平16DIP、带标题上下16DIP、无标题上下8DIP，组间16→12DIP；在100%下单行卡含边框由约90→58DIP，正文可见内容增多。没有改变其它任务窗口的TaskSection默认边距。
+
+构建命令scripts/build.ps1 -Preset windows-mingw-open -Targets Banapig,banapig_appearance_tests成功（ns28-spacing-build.log）；原生定向执行navigationAndSettingsHaveBoundedComfortableLayout，首轮高度断言未计卡片两侧边框而失败，记录ns28-spacing-native.txt，产品未改，预算纳入2×BorderStroke后重建测试（ns28-spacing-test-build.log）。ns28-spacing-native-final.txt最终3PASS（含init/cleanup）、0失败、10.279秒；覆盖明暗×100%/120%×1440、1040、840三尺寸的现有宽度/缩放/布局及新增单行卡高度上限，替身平台写入0。build/ns28-spacing-ui原生截图中已直接审视light-100-1440与dark-120-840，确认单行卡与邻组留白降低，大字窄窗没有横向溢出；未宣称全部生成截图均审视。token、文档链接/隐私检查通过，本地修订未打包/发布。

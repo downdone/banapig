@@ -107,7 +107,7 @@ void MainWindow::commitInstantSettings() {
 QWidget* MainWindow::settingsPage() {
     // 常用设置直接平铺，复杂维护任务复用同一设置草稿。
     auto* page=new QWidget;page->setObjectName("settingsDirectory");page->setAttribute(Qt::WA_StyledBackground,true);settingsDirectory_=page;
-    auto* directory=new QVBoxLayout(page);directory->setContentsMargins(0,0,0,0);directory->setSpacing(UiTheme::PanelGap);
+    auto* directory=new QVBoxLayout(page);directory->setContentsMargins(0,0,0,0);directory->setSpacing(UiTheme::Spacing3);
     // group() 建一张卡片并把「行容器」交回调用方。
     const auto editorGroup=[page](const SettingsCatalog::SectionSpec& spec, const QString& name, QVBoxLayout*& rows) {
         const auto& title=spec.title;
@@ -281,7 +281,11 @@ QWidget* MainWindow::settingsPage() {
     }
     for(auto* item:settingsDirectory_->findChildren<QWidget*>())if(!item->property("settingSearchName").toString().isEmpty())item->setProperty("settingsEntry","inline");
     for(auto* child:settingsDirectory_->findChildren<QWidget*>(QString(),Qt::FindDirectChildrenOnly))
-        if(auto* section=dynamic_cast<TaskSection*>(child))section->body()->setContentsMargins(UiTheme::Spacing5,UiTheme::Spacing5,UiTheme::Spacing5,UiTheme::Spacing5);
+        if(auto* section=dynamic_cast<TaskSection*>(child)){
+            // A single entry has no heading budget; preserve row size without a full group of whitespace.
+            const int vertical=section->heading()?UiTheme::Spacing4:UiTheme::Spacing2;
+            section->body()->setContentsMargins(UiTheme::Spacing4,vertical,UiTheme::Spacing4,vertical);
+        }
     directory->addStretch(1);
     auto* directoryScroll=new QScrollArea; directoryScroll->setObjectName("settingsDirectoryScroll"); directoryScroll->setFrameShape(QFrame::NoFrame); directoryScroll->setWidgetResizable(true); directoryScroll->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff); directoryScroll->setWidget(settingsDirectory_);
     connect(directoryScroll->verticalScrollBar(),&QScrollBar::rangeChanged,directoryScroll,[this,directoryScroll](int,int maximum) {

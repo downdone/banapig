@@ -361,6 +361,8 @@ private slots:
                 for(const auto* name:{"settingsHotkeysSection","settingsTunSection"}){
                     auto* single=banapig::test::requireChild<QWidget>(&window,name);
                     QVERIFY(!single->findChild<QLabel*>("sectionTitle"));QVERIFY(!single->accessibleName().isEmpty());
+                    auto* row=single->findChild<QWidget*>(QString::fromLatin1(name)=="settingsHotkeysSection"?"settingsHotkeysRow":"settingsTunRow");QVERIFY(row);
+                    QVERIFY2(single->height()<=row->height()+2*(UiTheme::Spacing2+UiTheme::BorderStroke),qPrintable(QString("single=%1 row=%2").arg(single->height()).arg(row->height())));
                 }
                 auto* root=banapig::test::requireChild<QWidget>(&window,"settingsRoot");
                 QCOMPARE(root->width(),qMin(root->parentWidget()->width(),design::ShadowrocketStyle::settingsContentMaximumWidth));
