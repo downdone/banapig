@@ -42,6 +42,12 @@ release_tools 40例通过，文档链接及CONTRACT/隐私检查通过。修订�
 
 根据官方IShellLinkW合同，新增只读Unicode适配器，与固定NSIS微复现共享；同时保留WScript自动化读取作对照。ns30-unicode-local.log本地中文系统两个接口均保持中文，说明本机成功不能验证英文系统。新增仅探针的Windows工作流路径以先取得同环境A/W证据，避免再用整套产品编译定位一个路径问题；默认发布仍要求完整回归与安装资格。产品运行代码及删除边界未变。
 
+### NS30 Unicode根因闭环与0.1.14候选
+
+仅探针运行47495044565成功：同一英文Windows Server 2022、同一固定NSIS产生的同一.lnk，显式IShellLinkW读取target与working_directory均为完整“中文 安装目录”，WScript.Shell读取两个字段均为“?? ????”。原始result.json位于build/ns30-unicode-ci。结合本机中文系统两接口都正确，根因已定位为验收自动化适配器的代码页转换，不能称安装器写坏或认为路径分隔符修订已解决该问题。
+
+安装验收改用共享tests/windows/ShortcutReader.cs的显式Unicode只读接口，仍按规范化身份拒绝错误目录/空路径；探针不执行目标、不写宿主入口，且进入默认Windows完整构建前检查。原生产品代码/安装器行为未改变。发行工具40例通过；原0.1.12/0.1.13标签与失败证据保留，不公开、不覆盖。最终版本改0.1.14，待完整候选重新验收。
+
 ## NS30 导航设计复核（2026-12-05，仅设计）
 
 核对NavigationItem/NavigationButton、MainWindow内SidebarNavigationDelegate、workspaceNavigation、WorkspaceSwitcher、BrandSignature和实际token使用，发现总览使用44DIP、工作区/设置使用RowStandard的尺寸入口分裂，及12DIP行间距/窄栏预算/图标语义覆盖不足。UI组合NS30已记录详细几何、状态、六个图形语义、响应式预算、模块归属和实施验收；没有修改产品代码。

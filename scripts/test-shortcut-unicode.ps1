@@ -1,4 +1,4 @@
-$ErrorActionPreference='Stop'
+﻿$ErrorActionPreference='Stop'
 $repo=Split-Path $PSScriptRoot -Parent
 $root=[IO.Path]::GetFullPath((Join-Path $repo ('build/shortcut-unicode/'+[guid]::NewGuid().ToString('N'))))
 New-Item -ItemType Directory -Force $root|Out-Null
@@ -23,7 +23,7 @@ SectionEnd
 if($LASTEXITCODE){throw 'Shortcut producer failed to compile'}
 $p=Start-Process -FilePath "$root/probe.exe" -PassThru -WindowStyle Hidden
 if(!$p.WaitForExit(10000) -or $p.ExitCode -ne 0){throw 'Shortcut producer failed'}
-Add-Type -Path "$repo/tests/windows/ShortcutReader.cs"
+if(!('BanapigShortcutReader' -as [type])){Add-Type -Path "$repo/tests/windows/ShortcutReader.cs"}
 $observed=[BanapigShortcutReader]::Read("$root/probe.lnk")
 $expected=Join-Path $root '中文 安装目录'
 $shell=New-Object -ComObject WScript.Shell

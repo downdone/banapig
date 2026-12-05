@@ -1,4 +1,4 @@
-param([Parameter(Mandatory)][string]$Installer)
+﻿param([Parameter(Mandatory)][string]$Installer)
 $ErrorActionPreference='Stop'
 $repo=Split-Path $PSScriptRoot -Parent
 $setup=(Resolve-Path -LiteralPath $Installer).Path
@@ -66,7 +66,7 @@ if($native){
  if($LASTEXITCODE){throw 'Native uninstaller architecture mismatch'}
 }
 $shortcutRoot=Join-Path $testRoot 'shortcuts'
-Add-Type -Path (Join-Path $PSScriptRoot '../tests/windows/ShortcutReader.cs')
+if(!('BanapigShortcutReader' -as [type])){Add-Type -Path (Join-Path $PSScriptRoot '../tests/windows/ShortcutReader.cs')}
 $shortcutEvidence=@()
 # WScript normalizes target separators; compare canonical paths, never their incidental spelling.
 function SameShortcutPath([string]$actual,[string]$expected){
