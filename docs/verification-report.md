@@ -1,5 +1,15 @@
 # 当前验证报告
 
+## NS33 0.1.17发布与公开回验（2026-12-06）
+
+最终冻结8b324aab7b595ca3c57265303ab0c413ca3ae7a9（v0.1.17）；Windows流水线47538258522成功：全目标构建、135项默认回归零失败（713.35秒，system_test_guard按受控资格规则跳过）、39文件包内完整性与原生启动、Schannel TLS/托盘/页面覆盖、NSIS全链、源码及独立更新签名均通过。installer-smoke/660026035865434dae32a7bb1726bbe9/result.json确认安装、修复、99.0.0在线版本、运行中拒绝、快捷方式Unicode目标、卸载、默认数据保留/恢复记录拒删及显式清理；system_proxy_writes=false。证据为build/ns33-ci17-complete.log、ns33-ci17-evidence及ns33-ci17-result.json；已审视包内设置搜索截图，导航配色与常驻状态灯完整。
+
+16份不可变附件已独立验证侧车SHA、五ZIP CRC、运行负载/固定Core身份、源码提交及关键修改文件逐字节一致性、P256签名和preview通道（build/ns33-ci-verified-assets.json）。公开Release470481323、tag v0.1.17及远端全部大小/digest与该集合一致，保持prerelease、latest=false；发布事件47543817079成功确认完整附件并跳过重复构建/上传。
+
+公开后通过Release资产API重新下载16附件，逐字节SHA/大小和五ZIP CRC全部通过（build/ns33-public-download、ns33-remote-verified.json）。首次GitHub草稿创建500后确认无Release再重试；浏览器下载入口连接错误及单连接慢，改为有界分段下载，核对范围/ETag与整体摘要，不重编或改变固定附件。草稿按列表ID回读，公开后按tag回读。dist已保存同一附件集合，通用package-verification历史文件未覆盖，本版证据另存Banapig-0.1.17-package-verification.json。
+
+NS31/NS32至此随0.1.17发布；下方本地及失败记录保留为发生时事实。0.1.16未公开且标签不改写。实际平台为本机Windows11定向原生检查及Windows Server2022完整发行检查，其他平台未跑；真实接管/TUN/WG、干净Win10/11、72小时、正式性能和Authenticode资格不由本轮推导。
+
 ## NS33 0.1.16首次发行回归（2026-12-05，未公开）
 
 冻结d257a17，Windows流水线47534220789全目标构建通过；默认135项用时794.54秒，仅wireguard_ui失败，system_test_guard按受控规则跳过，其余通过。该组自动复测仍失败，包内/安装/签名/上传均未执行，0.1.16标签保留且不公开。原始日志build/ns33-ci-failed.log及Artifact镜像build/ns33-ci-evidence保留。
