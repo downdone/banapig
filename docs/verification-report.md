@@ -54,6 +54,10 @@ release_tools 40例通过，文档链接及CONTRACT/隐私检查通过。修订�
 
 随后package-source拒绝“source archive requires a clean tracked working tree”。该守卫有效，未被跳过，签名/公开上传未执行。现通过输入准备的独立短前置检查定位哪个阶段修改跟踪文件；不对未取得的Git状态猜测根因，也不重置未知修改来伪造干净输入。原始证据build/ns30-ci14-failed.log及ns30-ci14-evidence保留。
 
+### NS30 输入准备脏树根因与修订
+
+前置运行47497978799定位到唯一受跟踪状态cores/manifest.json，diff无语义差异。ci_prepare调用开发bootstrap，后者用PowerShell重新序列化manifest并写Windows行尾；该流程对冻结CI输入没有必要。改为下载摘要锁定Core后，只读核验现有manifest的版本/来源/提交/摘要及实际-v输出，绝不修复或重写源码。新增三项回归验证原字节不变、错来源/摘要拒绝、实际版本不符拒绝；release_tools共43例通过。源码洁净守卫仍开启，并提前到昂贵构建前；待独立前置运行证明Git状态为空。
+
 ## NS30 导航设计复核（2026-12-05，仅设计）
 
 核对NavigationItem/NavigationButton、MainWindow内SidebarNavigationDelegate、workspaceNavigation、WorkspaceSwitcher、BrandSignature和实际token使用，发现总览使用44DIP、工作区/设置使用RowStandard的尺寸入口分裂，及12DIP行间距/窄栏预算/图标语义覆盖不足。UI组合NS30已记录详细几何、状态、六个图形语义、响应式预算、模块归属和实施验收；没有修改产品代码。

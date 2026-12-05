@@ -14,6 +14,38 @@ from ci_release_check import version_tag
 from prepare_inno import amd64, compiler_inputs
 
 
+class FrozenCoreInputTests(unittest.TestCase):
+    def fixture(self, root):
+        core = {"version": "v1.19.32-test", "origin": "pinned", "source_commit": "a"*40,
+                "executable_sha256": "b"*64, "asset_url": "https://example.invalid/core.exe"}
+        reported = ["Mihomo Meta v1.19.32-test windows amd64", "Use tags: fixture"]
+        manifest = {key: core[key] for key in ("version", "origin", "source_commit", "executable_sha256")}
+        manifest.update(source=core["asset_url"], reported_version=reported)
+        path=root/"manifest.json";path.write_bytes((json.dumps(manifest,indent=2)+"\n").encode())
+        return path,core,reported
+
+    def test_frozen_manifest_validation_never_reserializes_checkout(self):
+        from ci_prepare import validate_core_manifest
+        with tempfile.TemporaryDirectory() as directory:
+            path,core,reported=self.fixture(Path(directory));before=path.read_bytes()
+            validate_core_manifest(path,core,reported)
+            self.assertEqual(path.read_bytes(),before)
+
+    def test_changed_provenance_is_rejected_without_repairing_source(self):
+        from ci_prepare import validate_core_manifest
+        with tempfile.TemporaryDirectory() as directory:
+            path,core,reported=self.fixture(Path(directory));value=json.loads(path.read_text())
+            value['executable_sha256']='c'*64;path.write_text(json.dumps(value));before=path.read_bytes()
+            with self.assertRaises(ValueError): validate_core_manifest(path,core,reported)
+            self.assertEqual(path.read_bytes(),before)
+
+    def test_reported_binary_version_must_match_frozen_metadata(self):
+        from ci_prepare import validate_core_manifest
+        with tempfile.TemporaryDirectory() as directory:
+            path,core,reported=self.fixture(Path(directory))
+            with self.assertRaises(ValueError): validate_core_manifest(path,core,["another executable"])
+
+
 class NativeInstallerArchitectureTests(unittest.TestCase):
     def test_native_metrics_follow_the_global_tokens_and_reject_unknown_shape(self):
         from installer_ui_tokens import installer_tokens

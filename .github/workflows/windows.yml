@@ -73,7 +73,7 @@ jobs:
           git status --porcelain --untracked-files=no | Tee-Object build/input-source-status.txt
           git diff --stat | Out-File build/input-source-diff-stat.txt
           git diff -- cores/manifest.json | Out-File build/input-core-manifest.diff
-          if((Get-Content build/input-source-status.txt -Raw).Trim()){throw 'Input preparation changed tracked source; see evidence'}
+          if(([string](Get-Content build/input-source-status.txt -Raw)).Trim()){throw 'Input preparation changed tracked source; see evidence'}
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         if: always()
         with:
@@ -153,6 +153,8 @@ jobs:
           $prepareArgs = @()
           if ($env:RELEASE_BUILD -eq 'true') { $prepareArgs += '--include-source' }
           python scripts/ci_prepare.py @prepareArgs
+      - name: Verify frozen source before the expensive build
+        run: python scripts/ci_release_check.py --source-ref HEAD --source-output "Banapig-${{ steps.version.outputs.version }}-source"
       - name: Verify Unicode shortcut paths before the expensive build
         run: ./scripts/test-shortcut-unicode.ps1
       - name: Build

@@ -7,6 +7,17 @@ import subprocess
 from prepare_open_qt import ROOT, DEST, download, main as prepare_qt
 
 
+def validate_core_manifest(path, core, reported):
+    manifest = json.loads(path.read_text(encoding="utf-8-sig"))
+    expected = {key: core[key] for key in ("version", "origin", "source_commit", "executable_sha256")}
+    expected["source"] = core["asset_url"]
+    for key, value in expected.items():
+        if manifest.get(key) != value:
+            raise ValueError("Pinned core manifest differs from locked input: " + key)
+    if manifest.get("reported_version") != reported or not any(core["version"] in line for line in reported):
+        raise ValueError("Pinned core manifest differs from the executable version")
+
+
 def main(include_source=False):
     lock = json.loads((ROOT/"dependencies.lock.json").read_text(encoding="utf-8"))
     prepare_qt()
@@ -29,7 +40,9 @@ def main(include_source=False):
         raise ValueError("unexpected compiler version")
     core = lock["mihomo-release"]
     download(core["asset_url"], ROOT/"cores/mihomo.exe", core["executable_sha256"])
-    subprocess.run(["pwsh", "-NoProfile", "-File", str(ROOT/"scripts/bootstrap.ps1")], check=True)
+    # CI consumes a frozen manifest; reserializing it changes LF checkout bytes on Windows.
+    reported = subprocess.check_output([str(ROOT/"cores/mihomo.exe"), "-v"], text=True, encoding="utf-8").splitlines()
+    validate_core_manifest(ROOT/"cores/manifest.json", core, reported)
     if include_source:
         from prepare_inno import main as prepare_inno
         prepare_inno()

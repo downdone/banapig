@@ -69,8 +69,9 @@ def source_revision(root, ref, output_name):
     revision = git("rev-parse", "--verify", ref+"^{commit}")
     if revision != git("rev-parse", "HEAD"):
         raise ValueError("source archive must match checked-out HEAD")
-    if git("status", "--porcelain", "--untracked-files=no"):
-        raise ValueError("source archive requires a clean tracked working tree")
+    tracked = git("status", "--porcelain", "--untracked-files=no")
+    if tracked:
+        raise ValueError("source archive requires a clean tracked working tree: " + tracked)
     inputs = ["src", "resources", "scripts", "tests", "licenses", "cmake", ".github", "CMakeLists.txt", "CMakePresets.json", "dependencies.lock.json"]
     if git("ls-files", "--others", "--exclude-standard", "--", *inputs):
         raise ValueError("untracked production inputs must be committed before source archive")
