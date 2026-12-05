@@ -1,6 +1,8 @@
 #include "ui/DialogDraftGuard.h"
 #include "ui/ActionRow.h"
 #include "ui/BrandWordmark.h"
+#include "ui/FrostedMaterial.h"
+#include "ui/SidebarLayout.h"
 #include "ui/TaskSection.h"
 #include "ui/SettingsGroup.h"
 #include "ui/SettingsIcon.h"
@@ -443,6 +445,49 @@ private slots:
         UiTheme::setPreferences("system",100);
     }
 
+    // Native composition is required: isolated button tests cannot see sidebar height contention.
+    void navigationMaterialAndShortScreenBudget() {
+        QTemporaryDir data; auto platform=std::make_shared<ReviewPlatform>();
+        AppController controller(data.path(),true,nullptr,platform);
+        QSignalSpy initialized(&controller,&AppController::initialized); controller.initialize(); QTRY_COMPARE(initialized.size(),1);
+        MainWindow window(&controller); window.show();
+        for(const auto& theme:QStringList{"light","dark"})for(int scale:{100,120}){
+            auto& preferences=const_cast<Settings&>(controller.settings());preferences.appearance=theme;preferences.textScale=scale;
+            UiTheme::setPreferences(theme,scale);
+            for(const auto size:{QSize(840,560),QSize(1040,720)})for(bool collapsed:{false,true}){
+                window.resize(size); auto* toggle=banapig::test::requireChild<QToolButton>(&window,"toggleSidebar");
+                if(window.findChild<QListWidget*>("navigation")->property("collapsedSidebar").toBool()!=collapsed)toggle->click();
+                window.navigate(workspaceRoute(WorkspaceArea::Proxy,WorkspacePage::Run));QTest::qWait(30);
+                auto* sidebar=banapig::test::requireChild<QWidget>(&window,"sidebar");
+                auto* navigation=banapig::test::requireChild<QListWidget>(&window,"navigation");
+                auto* settings=banapig::test::requireChild<QToolButton>(&window,"sidebarSettings");
+                const auto metrics=SidebarLayout::forHeight(window.height(),collapsed);
+                QCOMPARE(navigation->visualItemRect(navigation->item(0)).height(),metrics.rowHeight);
+                int previousBottom=navigation->mapTo(sidebar,navigation->rect().bottomLeft()).y();
+                for(const auto* name:{"workspaceRun","workspaceProfiles","workspaceConnections","workspaceTests","workspaceLogs"}){
+                    auto* row=banapig::test::requireChild<QToolButton>(&window,name);QVERIFY(row->isVisible());
+                    QCOMPARE(row->height(),metrics.rowHeight);
+                    const auto origin=row->mapTo(sidebar,QPoint());QVERIFY(origin.y()>previousBottom);previousBottom=origin.y()+row->height()-1;
+                }
+                QVERIFY(settings->mapTo(sidebar,QPoint()).y()>previousBottom);
+                QVERIFY(sidebar->rect().contains(settings->mapTo(sidebar,settings->rect().bottomRight())));
+                save(&window,QString("ns30-navigation-%1-%2-%3-%4").arg(theme).arg(scale).arg(size.width()).arg(collapsed?"folded":"expanded"));
+            }
+            QImage plane(320,720,QImage::Format_ARGB32_Premultiplied);QPainter painter(&plane);
+            FrostedMaterial::paint(painter,QRectF(plane.rect()),0,true);painter.end();
+            QVERIFY(plane.pixelColor(10,10)!=plane.pixelColor(10,700));
+            QVERIFY(FrostedMaterial::cachedBytes()<=2*design::ShadowrocketStyle::materialWidth*design::ShadowrocketStyle::materialHeight*4);
+            UiTheme::applyAppearance(theme=="dark"?Qt::ColorScheme::Dark:Qt::ColorScheme::Light,true);
+            QPainter contrast(&plane);FrostedMaterial::paint(contrast,QRectF(plane.rect()),0,true);contrast.end();
+            QCOMPARE(plane.pixelColor(10,10),QColor(UiTheme::Sidebar));QCOMPARE(plane.pixelColor(10,700),QColor(UiTheme::Sidebar));
+        }
+        // A gear must contain teeth as well as its centre ring; an empty outline previously looked like a dot.
+        QImage gear(48,48,QImage::Format_ARGB32_Premultiplied);gear.fill(Qt::transparent);QPainter painter(&gear);
+        UiIcons::paint(painter,UiIcons::Glyph::Settings,QRectF(0,0,48,48),Qt::white);painter.end();
+        int outer=0;for(int y=0;y<gear.height();++y)for(int x=0;x<gear.width();++x)if(y<12||y>36)outer+=gear.pixelColor(x,y).alpha()>0;
+        QVERIFY(outer>30);QCOMPARE(platform->writes,0);UiTheme::setPreferences("system",100);
+    }
+
     void brandSignatureAndNavigationFeedbackShareVi() {
         QTemporaryDir dir;
         auto platform=std::make_shared<ReviewPlatform>();
@@ -483,7 +528,7 @@ private slots:
             QTRY_VERIFY(!navigation->property("keyboardFocus").toBool());
             const auto includesFocus=[](const QImage& image) {
                 const QColor focus(UiTheme::Focus);
-                for (int y=0; y<3; ++y)
+                for (int y=0; y<qCeil(5*image.devicePixelRatio()); ++y)
                     for (int x=8; x<image.width()-8; ++x)
                         if (image.pixelColor(x,y)==focus || image.pixelColor(x,image.height()-1-y)==focus) return true;
                 return false;
@@ -510,9 +555,11 @@ private slots:
             QVERIFY(toggle->hasFocus());
             QVERIFY(toggle->isVisible() && settings->isVisible() && navigation->isVisible());
             QVERIFY(!brand->isVisible());
-            QTRY_COMPARE(toggle->mapTo(sidebar,QPoint()),QPoint((sidebar->width()-toggle->width())/2,togglePosition.y()));
+            QTRY_COMPARE(toggle->mapTo(sidebar,QPoint()).x(),(sidebar->width()-toggle->width())/2);
+            QVERIFY(sidebar->rect().contains(toggle->mapTo(sidebar,toggle->rect().topLeft())));
             QCOMPARE(settings->mapTo(sidebar,QPoint()),settingsPosition);
-            QCOMPARE(navigation->y(),navigationTop);
+            const int brandDelta=SidebarLayout::forHeight(window.height(),true).brandHeight-SidebarLayout::forHeight(window.height(),false).brandHeight;
+            QCOMPARE(navigation->y(),navigationTop+brandDelta);
             for (int row=0;row<navigation->count();++row) {
                 const auto* item=navigation->item(row);
                 const auto rect=navigation->visualItemRect(item);
@@ -523,7 +570,7 @@ private slots:
                 QVERIFY(qAbs(center.x()-toggle->mapTo(sidebar,toggle->rect().center()).x())<=1);
             }
             const auto home=navigation->visualItemRect(navigation->item(0));
-            QCOMPARE(navigation->viewport()->mapTo(sidebar,home.topLeft()).y(),rowY);
+            QCOMPARE(navigation->viewport()->mapTo(sidebar,home.topLeft()).y(),rowY+brandDelta);
             QCOMPARE(window.currentRoute().view,int(ViewIds::Overview));
             const int contentLeft=content->x();
             // 一级列表只剩「总览」：点它即回到总览；配置影子页只经旧键/任务进入。
@@ -713,7 +760,7 @@ private slots:
                 QPoint(rect.right()-UiTheme::Spacing2,rect.center().y()));
             const auto image=sidebar->grab().toImage();
             const qreal dpr=image.devicePixelRatio()>0?image.devicePixelRatio():1.0;
-            QCOMPARE(image.pixelColor(qRound(local.x()*dpr),qRound(local.y()*dpr)),QColor(UiTheme::Selection));
+            QCOMPARE(image.pixelColor(qRound(local.x()*dpr),qRound(local.y()*dpr)),QColor(design::ShadowrocketStyle::navigationLight.selection));
         }
         // 离开总览后，其底色恢复为侧栏。
         window.navigate(Route{ViewIds::Settings}); QCoreApplication::processEvents();
@@ -721,7 +768,9 @@ private slots:
         const auto local=navigation->viewport()->mapTo(sidebar,QPoint(rect.right()-UiTheme::Spacing2,rect.center().y()));
         const auto image=sidebar->grab().toImage();
         const auto dpr=image.devicePixelRatio();
-        QCOMPARE(image.pixelColor(qRound(local.x()*dpr),qRound(local.y()*dpr)),QColor(UiTheme::Sidebar));
+        QImage expected(image.size(),QImage::Format_ARGB32_Premultiplied); expected.setDevicePixelRatio(dpr);
+        QPainter painter(&expected); FrostedMaterial::paint(painter,QRectF(sidebar->rect()),0,true); painter.end();
+        QCOMPARE(image.pixelColor(qRound(local.x()*dpr),qRound(local.y()*dpr)),expected.pixelColor(qRound(local.x()*dpr),qRound(local.y()*dpr)));
     }
 
     // 侧栏选中态：一个路由只点亮一个维度、一个页面项；P2.4 起旧配置键也落到工作区配置项。

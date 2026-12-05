@@ -10,6 +10,8 @@
 #include "TaskDialog.h"
 #include "MainWindow.h"
 #include "NavigationItem.h"
+#include "SidebarLayout.h"
+#include "FrostedMaterial.h"
 #include "NavigationButton.h"
 #include "diagnostics/StartupProbe.h"
 #include "ContainerBinding.h"
@@ -99,8 +101,6 @@ namespace banapig {
 using namespace WindowParts;
 using ui::bindContainer;
 namespace {
-constexpr int sidebarControlOffset=(design::ShadowrocketStyle::collapsedSidebarWidth-UiTheme::SidebarItemHeight)/2
-    - design::ShadowrocketStyle::geometry.sidebarInset;
 
 class SidebarNavigationDelegate final : public QStyledItemDelegate {
 public:
@@ -112,8 +112,8 @@ public:
         const bool focus=option.state.testFlag(QStyle::State_HasFocus)&&option.widget&&
             option.widget->property("keyboardFocus").toBool();
         paintNavigationItem(*painter,option.rect,index.data().toString(),
-            UiIcons::icon(navigationGlyph(kind),active?UiTheme::Brand:UiTheme::Secondary),
-            NavigationItemState{active,option.state.testFlag(QStyle::State_MouseOver),focus,collapsed,true});
+            UiIcons::navigation(navigationGlyph(kind),UiIcons::BadgeTone::Indigo),
+            NavigationItemState{active,option.state.testFlag(QStyle::State_MouseOver),focus,collapsed,true,option.state.testFlag(QStyle::State_Sunken)});
     }
 };
 }
@@ -139,18 +139,29 @@ void MainWindow::updateSidebar() {
     auto* mark=brand->findChild<QLabel*>("brandMark");
     auto* toggle=sidebar->findChild<QToolButton*>("toggleSidebar");
     auto* header=toggle->parentWidget();
-    const int headerInset=sidebarCollapsed_?sidebarControlOffset:0;
-    header->layout()->setContentsMargins(headerInset,0,headerInset,0);
-    // 2：侧栏左右两侧各收进一个 sidebarInset（边距不属于内容宽度）。
-    const int horizontalInset=2*style::geometry.sidebarInset;
-    const int brandWidth=expandedWidth-horizontalInset-toggle->width()-header->layout()->spacing();
-    const auto wordmarkSize=wordmark->sizeHint();
-    const bool showWordmark=wordmarkSize.width()<=brandWidth;
-    wordmark->setVisible(showWordmark);
-    mark->setVisible(!showWordmark || wordmarkSize.width()+mark->width()+brand->layout()->spacing()<=brandWidth);
-    brand->setVisible(!sidebarCollapsed_);
-    header->setFixedSize(desired-horizontalInset,qMax(style::sidebarBrandHeight,qMax(toggle->height(),wordmarkSize.height())));
-    header->layout()->setAlignment(toggle,sidebarCollapsed_?Qt::AlignCenter:Qt::AlignVCenter);
+    const auto metrics=SidebarLayout::forHeight(height(),sidebarCollapsed_);
+    const int horizontalInset=2*UiTheme::Spacing2;
+    auto* headerLayout=static_cast<QBoxLayout*>(header->layout());
+    headerLayout->setDirection(sidebarCollapsed_?QBoxLayout::TopToBottom:QBoxLayout::LeftToRight);
+    headerLayout->setContentsMargins(sidebarCollapsed_?0:UiTheme::Spacing3,0,sidebarCollapsed_?0:UiTheme::Spacing3,0);
+    headerLayout->setSpacing(UiTheme::Spacing2);headerLayout->setStretch(0,sidebarCollapsed_?0:1);
+    const int brandWidth=desired-horizontalInset-toggle->width()-UiTheme::Spacing2-2*UiTheme::Spacing3;
+    wordmark->setVisible(!sidebarCollapsed_&&wordmark->sizeHint().width()+mark->width()+brand->layout()->spacing()<=brandWidth);
+    mark->show();brand->setVisible(!metrics.compactBrand);
+    if(sidebarCollapsed_)brand->setFixedSize(mark->size());else {brand->setMinimumSize(0,0);brand->setMaximumSize(QWIDGETSIZE_MAX,QWIDGETSIZE_MAX);}
+    header->setFixedSize(desired-horizontalInset,metrics.brandHeight);
+    headerLayout->setAlignment(brand,sidebarCollapsed_?Qt::AlignCenter:Qt::AlignVCenter);
+    headerLayout->setAlignment(toggle,Qt::AlignCenter);
+    toggle->setIcon(metrics.compactBrand?TrayController::icon():UiIcons::icon(UiIcons::Glyph::Sidebar));
+    toggle->setIconSize(QSize(metrics.compactBrand?mark->width():style::icons.body,metrics.compactBrand?mark->height():style::icons.body));
+    if(auto* gap=findChild<QWidget*>("sidebarBrandGap"))gap->setFixedHeight(metrics.brandGap);
+    for(int i=0;i<navigation_->count();++i)navigation_->item(i)->setSizeHint(QSize(0,metrics.rowHeight));
+    navigation_->setFixedHeight(navigation_->count()*metrics.rowHeight);
+    settingsNav_->setFixedHeight(metrics.rowHeight);
+    for(auto* button:workspacePages_)if(button)button->setFixedHeight(metrics.rowHeight);
+    if(auto* gap=findChild<QWidget*>("workspaceTopGap"))gap->setFixedHeight(metrics.workspaceGap);
+    if(auto* gap=findChild<QWidget*>("workspacePageGap"))gap->setFixedHeight(metrics.sectionGap);
+    if(auto* rows=findChild<QWidget*>("workspacePageRows"))rows->layout()->setSpacing(metrics.itemGap);
 
     if (navigation_->property("collapsedSidebar").toBool()!=sidebarCollapsed_) {
         navigation_->setProperty("collapsedSidebar",sidebarCollapsed_);
@@ -194,7 +205,7 @@ MainWindow::MainWindow(AppController* controller, QWidget* parent) : QMainWindow
     startupProbeMark("ctor_start");
     central->setObjectName("mainSurface"); central->setAttribute(Qt::WA_StyledBackground, true);
     layout->setContentsMargins(0,0,0,0); layout->setSpacing(0);
-    auto* sidebar = new QWidget; sidebar->setObjectName("sidebar"); sidebar->setFixedWidth(UiTheme::SidebarWidth); sidebar->setAttribute(Qt::WA_StyledBackground); auto* sideLayout = new QVBoxLayout(sidebar); sideLayout->setContentsMargins(design::ShadowrocketStyle::geometry.sidebarInset,design::ShadowrocketStyle::sidebarTopInset,design::ShadowrocketStyle::geometry.sidebarInset,design::ShadowrocketStyle::geometry.sidebarInset); sideLayout->setSpacing(design::ShadowrocketStyle::geometry.sidebarGap);
+    auto* sidebar = new FrostedMaterial::Surface; sidebar->setObjectName("sidebar"); sidebar->setFixedWidth(UiTheme::SidebarWidth); sidebar->setAttribute(Qt::WA_StyledBackground); auto* sideLayout = new QVBoxLayout(sidebar); sideLayout->setContentsMargins(UiTheme::Spacing2,design::ShadowrocketStyle::sidebarTopInset,UiTheme::Spacing2,UiTheme::Spacing2); sideLayout->setSpacing(0);
     auto* brandHeader=new QWidget(sidebar); brandHeader->setObjectName("sidebarBrandHeader");
     auto* brandLayout=new QHBoxLayout(brandHeader); brandLayout->setContentsMargins(0,0,0,0); brandLayout->setSpacing(UiTheme::InlineGap1);
     brandLayout->addWidget(makeBrandSignature(brandHeader,28,"sidebarBrand"),1);
@@ -205,7 +216,7 @@ MainWindow::MainWindow(AppController* controller, QWidget* parent) : QMainWindow
     brandLayout->addWidget(toggleSidebar,0,Qt::AlignVCenter);
     brandHeader->setProperty("windowDragRegion",true); brandHeader->installEventFilter(this);
     for (auto* label:brandHeader->findChildren<QLabel*>()) { label->setProperty("windowDragRegion",true); label->installEventFilter(this); }
-    sideLayout->addWidget(brandHeader); sideLayout->addSpacing(design::ShadowrocketStyle::sidebarBrandGap);
+    sideLayout->addWidget(brandHeader); auto* brandGap=new QWidget;brandGap->setObjectName("sidebarBrandGap");brandGap->setFixedHeight(UiTheme::Spacing3);sideLayout->addWidget(brandGap);
     navigation_ = new QListWidget(sidebar); navigation_->setVerticalScrollMode(QAbstractItemView::ScrollPerPixel); navigation_->setObjectName("navigation");
     // 设置保留左下角齿轮入口（用户 2026-11-27 决定），一级列表只放「总览」。
     // 规则跟订阅右键进入；配置已在工作区内拆成代理配置 / 隧道配置，不再占一级入口。
@@ -214,7 +225,7 @@ MainWindow::MainWindow(AppController* controller, QWidget* parent) : QMainWindow
     for (const int view:pageOrder) navigation_->addItem(ViewIds::title(view));
     navigation_->setItemDelegate(new SidebarNavigationDelegate(navigation_));
     navigation_->setViewMode(QListView::ListMode);
-    navigation_->setSpacing(design::ShadowrocketStyle::geometry.sidebarGap);
+    navigation_->setSpacing(0);
     navigation_->setResizeMode(QListView::Adjust); navigation_->setUniformItemSizes(true);
     navigation_->setFrameShape(QFrame::NoFrame); navigation_->setVerticalScrollBarPolicy(Qt::ScrollBarAlwaysOff); navigation_->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
     navigation_->setMouseTracking(true);
@@ -231,7 +242,7 @@ MainWindow::MainWindow(AppController* controller, QWidget* parent) : QMainWindow
     sideLayout->addStretch(1);
     auto* divider=new QFrame(sidebar); divider->setObjectName("sidebarDivider"); divider->setFixedHeight(UiTheme::SpacingLineTight); sideLayout->addWidget(divider); divider->hide(); sideLayout->addSpacing(UiTheme::InlineGap1);
     settingsNav_=new NavigationButton(sidebar); settingsNav_->setObjectName("sidebarSettings"); settingsNav_->setText("设置");
-    settingsNav_->setIconSize(QSize(design::ShadowrocketStyle::icons.body,design::ShadowrocketStyle::icons.body)); settingsNav_->setToolButtonStyle(Qt::ToolButtonIconOnly); settingsNav_->setCheckable(true);
+    settingsNav_->setIconSize(QSize(design::ShadowrocketStyle::iconTileSize,design::ShadowrocketStyle::iconTileSize)); settingsNav_->setToolButtonStyle(Qt::ToolButtonIconOnly); settingsNav_->setCheckable(true);
     settingsNav_->setFixedSize(UiTheme::RowStandard,UiTheme::RowStandard);
     settingsNav_->setFocusPolicy(Qt::StrongFocus);
     settingsNav_->setAccessibleName("设置"); settingsNav_->setCursor(Qt::PointingHandCursor);
@@ -570,7 +581,7 @@ void MainWindow::applyAppearance() {
     if (auto* toggle=findChild<QToolButton*>("toggleSidebar")) toggle->setIcon(UiIcons::icon(UiIcons::Glyph::Sidebar));
     updateSidebar();
     navigation_->viewport()->update();
-    settingsNav_->setIcon(UiIcons::icon(UiIcons::Glyph::Settings,settingsNav_->isChecked()?UiTheme::Brand:UiTheme::Secondary));
+    settingsNav_->setIcon(UiIcons::navigation(UiIcons::Glyph::Settings,UiIcons::BadgeTone::Neutral));
     using G=UiIcons::Glyph;
     // QToolButton 保存 QIcon 值副本：DPR 变化后必须重设，否则一直画旧档位。
     if (auto* button=findChild<QToolButton*>("toolbarAdd")) button->setIcon(UiIcons::icon(G::Plus,UiTheme::Brand));

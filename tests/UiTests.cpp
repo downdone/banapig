@@ -1885,10 +1885,10 @@ private slots:
         for (const auto* name:{"proxyWorkspaceChoice","tunnelWorkspaceChoice","workspaceRun","workspaceMembers",
                                "workspaceProfiles","workspaceConnections","workspaceTests","workspaceLogs"}) {
             auto* button=banapig::test::requireChild<QToolButton>(&window,name);
-            const int extent=QString::fromLatin1(name).endsWith("WorkspaceChoice")?design::ShadowrocketStyle::icons.body:design::ShadowrocketStyle::icons.nav;
+            const int extent=QString::fromLatin1(name).endsWith("WorkspaceChoice")?design::ShadowrocketStyle::icons.body:design::ShadowrocketStyle::iconTileSize;
             QCOMPARE(button->iconSize(),QSize(extent,extent));
         }
-        QCOMPARE(settingsNav->iconSize(),QSize(18,18));
+        QCOMPARE(settingsNav->iconSize(),QSize(design::ShadowrocketStyle::iconTileSize,design::ShadowrocketStyle::iconTileSize));
         // 组标题：只保留工作区组标题并写区名；单项目的「页面」组标题已删除。
         QVERIFY(!window.findChild<QLabel*>("navigationGroupTitle"));
         auto* workspaceGroupTitle=banapig::test::requireChild<QLabel>(&window,"workspaceGroupTitle");

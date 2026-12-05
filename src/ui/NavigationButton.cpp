@@ -7,6 +7,6 @@ void NavigationButton::paintEvent(QPaintEvent*) {
     QPainter painter(this);
     paintNavigationItem(painter,rect(),text(),icon(),NavigationItemState{
         isChecked(),underMouse(),hasFocus()&&property("keyboardFocus").toBool(),
-        toolButtonStyle()==Qt::ToolButtonIconOnly,isEnabled()});
+        toolButtonStyle()==Qt::ToolButtonIconOnly,isEnabled(),isDown()});
 }
 }

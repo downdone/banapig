@@ -87,12 +87,12 @@ QString workspacePageLabel(WorkspaceArea area,int slot) {
 
 Glyph workspacePageGlyph(WorkspaceArea area,int slot) {
     switch (slot) {
-    case 0: return Glyph::Rocket;
+    case 0: return Glyph::Pulse;
     case 1: return area==WorkspaceArea::Tunnel?Glyph::Link:Glyph::Layers;
-    case 2: return Glyph::Sliders;
-    case 3: return Glyph::Route;
-    case 4: return Glyph::Globe;
-    default: return Glyph::List;
+    case 2: return Glyph::FileSliders;
+    case 3: return Glyph::Network;
+    case 4: return Glyph::GlobePulse;
+    default: return Glyph::LogLines;
     }
 }
 
@@ -123,13 +123,13 @@ QWidget* MainWindow::workspaceNavigation() {
     box->setSizePolicy(QSizePolicy::Preferred,QSizePolicy::Maximum);
     auto* layout=new QVBoxLayout(box);
     layout->setContentsMargins(0,0,0,0);
-    layout->setSpacing(design::ShadowrocketStyle::sidebarNavigationGap);
+    layout->setSpacing(0);
     layout->setAlignment(Qt::AlignTop);
     auto* separator=new QFrame(box);
     separator->setObjectName("sidebarDivider");
     separator->setFixedHeight(UiTheme::SpacingLineTight);
     separator->hide();
-    layout->addSpacing(design::ShadowrocketStyle::sidebarWorkspaceGap);
+    auto* topGap=new QWidget;topGap->setObjectName("workspaceTopGap");topGap->setFixedHeight(UiTheme::Spacing4);layout->addWidget(topGap);
     // 组标题写当前工作区名（代理工作区 / 隧道工作区）：页面项的区名靠它，折叠态改为 tooltip。
     workspaceGroupTitle_=new QLabel(box);
     workspaceGroupTitle_->setObjectName("workspaceGroupTitle");
@@ -153,6 +153,8 @@ QWidget* MainWindow::workspaceNavigation() {
         });
     }
     layout->addWidget(workspaceSelector_);
+    auto* pageGap=new QWidget;pageGap->setObjectName("workspacePageGap");pageGap->setFixedHeight(UiTheme::Spacing3);layout->addWidget(pageGap);
+    auto* pageRows=new QWidget;pageRows->setObjectName("workspacePageRows");auto* pageLayout=new QVBoxLayout(pageRows);pageLayout->setContentsMargins(0,0,0,0);pageLayout->setSpacing(UiTheme::Spacing1);layout->addWidget(pageRows);
     // 页面项按区渲染：代理五项、隧道三项，槽位固定；点击直达对应视图。
     // 数据类页面（连接 / 测试 / 日志）自此各有独立视图，侧栏不再有旧的四链接数组。
     const std::array names{"workspaceRun","workspaceMembers","workspaceProfiles",
@@ -166,12 +168,12 @@ QWidget* MainWindow::workspaceNavigation() {
         button->setProperty("workspaceLink",true);
         button->setProperty("workspacePage",slot);
         button->setCheckable(true);
-        button->setIconSize(QSize(design::ShadowrocketStyle::icons.nav,design::ShadowrocketStyle::icons.nav));
+        button->setIconSize(QSize(design::ShadowrocketStyle::iconTileSize,design::ShadowrocketStyle::iconTileSize));
         button->setFocusPolicy(Qt::StrongFocus);
         button->setCursor(Qt::PointingHandCursor);
         button->setSizePolicy(QSizePolicy::Ignored,QSizePolicy::Fixed);
         button->setFixedHeight(UiTheme::RowStandard);
-        layout->addWidget(button);
+        pageLayout->addWidget(button);
         connect(button,&QToolButton::clicked,this,[this,slot] {
             navigate(workspacePageRoute(workspace_.area,slot));
         });
@@ -216,7 +218,8 @@ void MainWindow::updateWorkspaceNavigation() {
         const auto tooltip=sidebarCollapsed_?areaCaption(area)+QStringLiteral("工作区 · ")+label:label;
         if (button->toolTip()!=tooltip) button->setToolTip(tooltip);
         if (button->isChecked()!=active) button->setChecked(active);
-        button->setIcon(UiIcons::icon(workspacePageGlyph(area,slot),active?UiTheme::Brand:UiTheme::Secondary));
+        const auto tone=slot==2?UiIcons::BadgeTone::Violet:slot==3?UiIcons::BadgeTone::Teal:slot==5?UiIcons::BadgeTone::Orange:UiIcons::BadgeTone::Blue;
+        button->setIcon(UiIcons::navigation(workspacePageGlyph(area,slot),tone));
     }
 }
 

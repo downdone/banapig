@@ -9,6 +9,8 @@
 #include <QSet>
 #include <algorithm>
 #include <utility>
+#include <cmath>
+#include <QtMath>
 
 static void initializeServices() { Q_INIT_RESOURCE(services); }
 namespace banapig::UiIcons {
@@ -48,7 +50,7 @@ void drawGlyph(QPainter& p,Glyph glyph,const QColor& ink,qreal stroke) {
     case Glyph::Plus: p.drawLine(12,5,12,19);p.drawLine(5,12,19,12);break;
     case Glyph::Minus: case Glyph::WindowMinimize:p.drawLine(6,12,18,12);break;
     case Glyph::Folder:path.moveTo(3,7);path.quadTo(3,5,5,5);path.lineTo(9,5);path.lineTo(12,8);path.lineTo(19,8);path.quadTo(21,8,21,10);path.lineTo(21,18);path.quadTo(21,20,19,20);path.lineTo(5,20);path.quadTo(3,20,3,18);path.closeSubpath();break;
-    case Glyph::Settings:p.drawEllipse(QRectF(6,6,12,12));p.drawEllipse(QRectF(9.5,9.5,5,5));for(int angle=0;angle<360;angle+=45){p.save();p.translate(12,12);p.rotate(angle);p.drawLine(0,7,0,9);p.restore();}break;
+    case Glyph::Settings:{for(int tooth=0;tooth<8;++tooth)for(int j=0;j<4;++j){const double angle=qDegreesToRadians(tooth*45.0+(j==0?-15:j==1?-9:j==2?9:15));const double r=j==1||j==2?10:8;const QPointF v(12+r*std::cos(angle),12+r*std::sin(angle));if(tooth==0&&j==0)path.moveTo(v);else path.lineTo(v);}path.closeSubpath();p.drawEllipse(QRectF(9,9,6,6));break;}
     case Glyph::Copy:p.drawRoundedRect(QRectF(8,8,12,13),UiTheme::IconCorner,UiTheme::IconCorner);path.moveTo(5,16);path.lineTo(4,16);path.lineTo(4,4);path.lineTo(15,4);break;
     case Glyph::WindowMaximize:p.drawRoundedRect(QRectF(6,6,12,12),UiTheme::IconCorner,UiTheme::IconCorner);break;
     case Glyph::WindowRestore:path.moveTo(9,6);path.lineTo(18,6);path.lineTo(18,15);p.drawRoundedRect(QRectF(6,9,9,9),UiTheme::IconCorner,UiTheme::IconCorner);break;
@@ -83,6 +85,12 @@ void drawGlyph(QPainter& p,Glyph glyph,const QColor& ink,qreal stroke) {
     case Glyph::Archive:p.drawRoundedRect(QRectF(4,7,16,14),UiTheme::IconCorner,UiTheme::IconCorner);p.drawRect(QRectF(3,3,18,4));p.drawLine(9,12,15,12);break;
     case Glyph::Cloud:path.moveTo(6,19);path.cubicTo(-1,18,1,10,6,10);path.cubicTo(6,1,19,1,19,11);path.cubicTo(25,12,23,19,18,19);path.closeSubpath();break;
     case Glyph::Chip:p.drawRoundedRect(QRectF(6,6,12,12),UiTheme::IconCorner,UiTheme::IconCorner);p.drawRect(QRectF(9,9,6,6));for(int v:{8,12,16}){p.drawLine(v,2,v,6);p.drawLine(v,18,v,22);p.drawLine(2,v,6,v);p.drawLine(18,v,22,v);}break;
+    case Glyph::Dashboard:for(int x:{3,14})for(int y:{3,14})p.drawRoundedRect(QRectF(x,y,7,7),UiTheme::IconCorner,UiTheme::IconCorner);break;
+    case Glyph::Pulse:path.moveTo(2,13);path.lineTo(7,13);path.lineTo(10,6);path.lineTo(14,18);path.lineTo(17,10);path.lineTo(22,10);break;
+    case Glyph::FileSliders:p.drawRoundedRect(QRectF(5,2,14,20),UiTheme::IconCorner,UiTheme::IconCorner);p.drawLine(8,9,16,9);p.drawLine(8,16,16,16);p.drawEllipse(QRectF(9,7,3,4));p.drawEllipse(QRectF(12,14,3,4));break;
+    case Glyph::Network:path.moveTo(12,7);path.lineTo(12,12);path.lineTo(5,12);path.lineTo(5,17);path.moveTo(12,12);path.lineTo(19,12);path.lineTo(19,17);for(auto pt:{QPointF(12,5),QPointF(5,19),QPointF(19,19)})p.drawEllipse(pt,2,2);break;
+    case Glyph::GlobePulse:p.drawEllipse(QRectF(4,2,16,16));p.drawEllipse(QRectF(9,2,6,16));p.drawLine(4,10,20,10);path.moveTo(2,21);path.lineTo(7,21);path.lineTo(9,18);path.lineTo(12,22);path.lineTo(15,20);path.lineTo(22,20);break;
+    case Glyph::LogLines:p.drawRoundedRect(QRectF(4,2,16,20),UiTheme::IconCorner,UiTheme::IconCorner);for(int y:{7,12,17})p.drawLine(8,y,16,y);break;
     case Glyph::More:p.setPen(Qt::NoPen);p.setBrush(ink);for(const int x:{5,12,19})p.drawEllipse(QPointF(x,12),1.3,1.3);break;
     }
     p.drawPath(path);
@@ -133,6 +141,7 @@ QIcon icon(Glyph glyph,const QString& color) {
     cache.insert(key,result);
     return result;
 }
+QIcon navigation(Glyph glyph,BadgeTone tone){return badge(glyph,tone);}
 QIcon badge(Glyph glyph,BadgeTone tone) {
     namespace style=design::ShadowrocketStyle;
     const int size=style::iconTileSize;

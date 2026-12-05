@@ -1,12 +1,36 @@
 # 当前验证报告
 
+## NS30 实施验收（2026-12-05，0.1.12候选）
+
+产品构建ns30-build.log通过。原生v1明暗/100%与120%/三尺寸及折叠检查通过；截图发现Settings外轮廓生成时以QPainterPath::isEmpty判断首点，moveTo不使path非空，导致全部顶点被覆盖为moveTo。已改为显式首顶点判断并新增齿轮外环像素断言。新增短屏测试首编译引用不存在的持久字段sidebarCollapsed，修正为导航既有只读属性；原始失败保留ns30-build2.log。
+
+ns30-native-v2.txt：短屏/缓存/高对比、导航选中与设置布局通过；旧品牌回归仍假设折叠前后品牌等高，因短屏批准的40→32DIP预算失败，修订为按SidebarLayout差值验证。build/ns30-ui-v2生成原生明暗/100与120/840×560与1040×720展开折叠16张，已直接审视短屏折叠与深色大字原图；齿轮、入口、文本及细边缘完整。两槽缓存上限262144字节由测试验证；没有将其当作帧率/内存专题性能资格。
+
+ns30-build3/4增量构建通过；ns30-native-v3.txt品牌/键盘/折叠回归复测3 passed、0 failed。其他v2通过证据保持。发布候选默认回归、同包/安装/UI及远端资产回验尚待执行。宿主代理未改，其他平台、真实接管/WG、干净Win10/11和72小时不在本轮资格。
+
+## NS30 导航设计复核（2026-12-05，仅设计）
+
+核对NavigationItem/NavigationButton、MainWindow内SidebarNavigationDelegate、workspaceNavigation、WorkspaceSwitcher、BrandSignature和实际token使用，发现总览使用44DIP、工作区/设置使用RowStandard的尺寸入口分裂，及12DIP行间距/窄栏预算/图标语义覆盖不足。UI组合NS30已记录详细几何、状态、六个图形语义、响应式预算、模块归属和实施验收；没有修改产品代码。
+
+build/ns30-design/render.py基于批准F2符号/字标路径和设计几何生成navigation-concept.png（1840×1660），已直接审视浅色代理、深色隧道、窄栏120%及折叠四个构图。图中状态点为示意数据；Pillow绘制不等同Qt/Windows字体与实际控件预算，未称原生效果/行为验收。产品仍为NS29，本轮不构建/打包/发布；待实现和Qt验收已登记项目状态。
+
+文档链接检查211文件0发现、隐私检查242文件0发现、git diff --check通过；setup.inf/setup.rpt未修改。
+
+NS30方向确认后的精修：检查初稿发现分段宽度(W−24)/2造成右侧少4DIP内边距、GlobePulse叠加白色遮罩不适配暗色，以及预览字标M子路径被错误连接。设计渲染改为对称(W−28)/2、无背景遮罩、按SVG子路径/原始描边绘制；实际产品代码未涉及这些预览问题。另明确44DIP点击区/40DIP可见选中面、真实强调字重、去停用灰点、三点分支/闭合齿轮和座内光学修正，已写入UI组合精修裁决。build/ns30-design/render-refined.py生成navigation-refined.png（1840×1660），已直接审视四形态；初稿保留。此阶段没有运行产品构建或新Qt测试。
+
+圆角追加复核：读取WidgetStyle::drawPrimitive/drawControl，菜单外壳实际为PopupRadius16、菜单条目ControlRadius10。NS30分段轨道原10/内选中7缺少容器派生关系，已在设计中改为16/12，并去掉预览侧栏画板的12DIP圆角，防止误当软件外壳。render-radius.py生成navigation-radius.png，仍为设计稿；产品未改。
+
+配色/选中再次修订：按导航功能图标理解用户“logo”反馈，未修改F2品牌母版。参考其iOS截图改为实色圆角方块/白符号，复用NS29现有分类色并补Indigo/Orange角色；中性白/灰选中面和细轮廓、Ink强调字重承载路由，图标跨选中状态保持原色。render-ios-color.py生成navigation-ios-color.png（1840×1660），已直接审视明暗/窄栏/折叠四形态，文档目标同步替代早期提案。白符号与六个预览底色按相对亮度计算均大于3:1；未执行Qt效果或产品行为检查，不能由静态设计稿推定高级感或最终可用性通过。
+
+材质/对齐候选：render-material.py生成navigation-material.png（1840×1660），直接审视左排与居中对照、深色/折叠；低对比背景预先模糊后叠中性色面，符号/文字后绘保持清楚。此为静态设计比较，不是Qt运行时/系统背景模糊效果，也没有CPU/内存资格。侧栏总览推荐左排，真实模糊需先选型验证，未修改产品。
+
 ## NS29 标题与分类图标设计复核（2026-12-05，仅设计）
 
 对照NS28最新原生图、MainWindowSettings/TaskSection、ActionRow/SettingRow、UiIcons/ShadowrocketStyle及DNS/备份/更新分区继承结构。确认标题角色、图标全中性及Glyph隐式配色是设计覆盖问题；另识别包装层改变将使直接父节点元数据和TaskSection动态转换截图失效，已列为迁移条件。详细设计及角色/对齐/尺寸/映射/状态/验收在UI组合NS29，VI、IA、总体架构仅登记各自事实。该阶段仅完成设计，尚未运行产品构建或新增效果验证；后续实施结果见本页末NS29结算，不能用NS28的通过替代。本轮只检查设计文档及链接/隐私，不修改宿主系统、软件代码或发行资产。
 
 实际文档核验：check_docs.py检查211份Markdown、0发现；check_document_privacy.py检查242文件、0发现；git diff --check通过。未修改setup.inf/setup.rpt。
 
-最新：NS29实施结果见本页末；本页上方保留先行设计复核。当前公开版0.1.11；OV27/NS28/NS29只在本地实现并验证，未打包发布。当前施工状态只看[项目状态](project-status.md)。
+最新设计：NS30（本页上方，待实现）；最新产品验证：NS29（本页末）。当前公开版0.1.11；OV27/NS28/NS29只在本地实现并验证，未打包发布。当前施工状态只看[项目状态](project-status.md)。
 
 本页保留当前MU22/DM24/OV23至CA25的实际证据；[早期完整证据](archive/verification-history.md)归档0.1.7/0.1.8与更早UI阶段的首次失败、复测和资格边界。下文按发生顺序记录，“进行中”等描述不替代后续结算；设计、自动测试、截图效果和真实系统资格分别判断。
 

@@ -6,6 +6,8 @@
 
 NS29：SettingsGroup独立文件拥有设置目录的组外标题和卡内内容，TaskSection默认行为不变；DNS/备份/更新及普通设置组统一迁移。SettingsIcon在两类行中拥有图标槽与主题/禁用刷新，分类徽标由UiIcons共享绘制，Glyph与显式Tone分离；Controller、持久格式、路由及业务事务不变。搜索和分类标题使用显式所属分组，不依赖内卡的父子层级。接口及验收归UI组合NS29，实际结果见验证报告。
 
+NS30实现：由SidebarLayout统一侧栏行高/间距/窄栏与短屏预算；NavigationItem仍是Delegate/NavigationButton唯一行renderer，UiIcons以显式导航角色消费共享Glyph几何。WorkspaceSwitcher/BrandSignature只消费投影与既有状态，Route和WorkspaceBookmark行为不变。详细规格归UI组合NS30，原生效果与自动测试分别在验证报告结算。
+
 首页组合的尺寸投影由design/OverviewLayout从全局几何token派生，MainWindowOverview分配有界内容宽度与图表预算；OverviewBanner拥有品牌/指标构图，OverviewTargetGrid拥有均衡分列，OverviewTrafficPanel通过公开呈现接口复用同一图例/用量标签形成自然宽度摘要组。视口变化只重排UI，不改变字体偏好、采样或Controller命令；舒适/下限策略归[UI组合OV27](design/banapig-ui-ux-program.md)。
 
 Windows GUI 入口在创建 `QApplication` 前选择 Qt Windows 插件的 FreeType 字体引擎（仅未显式指定 `QT_QPA_PLATFORM` 时）；这是全应用文字栅格策略，不改变系统 DPI、字体族/字阶或 Controller 状态。其他平台及明确指定的平台插件保留原选择，见 [U21 字体栅格设计](design/u21-windows-font-rasterization.md)。
@@ -294,3 +296,5 @@ DM24-G：SignedUpdateMetadata拥有独立签名身份协议及编译信任根，
 OV23补充：OverviewNodeSummary拥有首页当前叶子、按节点/代次/全局目标隔离的既有延迟缓存呈现及显式单节点测速来源；不新增网络/定时器，不抢占其他入口的测速队列。合同见ADR0093，自动测试overview_readonly_tests。
 
 总览复用HomeMetrics可见采样，以OverviewPageLifecycle管理启停；OverviewBanner纯渲染品牌与性能。AccessCheckBatch拥有最多24目标/3并发、与节点探测分离的取消权，目标配置归原WebsiteTargets设置。短屏布局按ADR0093的高度预算收拢重复指标，保留今日上传/下载与时间戳/独立双链路绘图区及实际时间轴，目标超量明示分页。未知OS观察不投影成默认用户状态或关闭开关，仅给检查入口，技术证据归诊断。
+
+NS30实施：SidebarLayout拥有正常/短屏统一几何值，MainWindow及workspace容器只消费预算；FrostedMaterial拥有UI线程的两槽固定图片缓存，Surface和WidgetStyle菜单共享绘制，高对比回退纯色。导航保持单一NavigationItem renderer和显式功能徽标色，不将UI材质引入平台层或新增后台任务。

@@ -1,5 +1,6 @@
 #include "UiIcons.h"
 #include "WidgetStyle.h"
+#include "FrostedMaterial.h"
 #include "ThemedIcon.h"
 #include "QtStandardText.h"
 #include "design/ShadowrocketStyle.h"
@@ -242,7 +243,7 @@ public:
             painter->restore(); return;
         }
         if (element==PE_PanelMenu || element==PE_FrameMenu) {
-            if (element==PE_PanelMenu) { painter->save(); painter->setRenderHint(QPainter::Antialiasing); const qreal inset=0.5/painter->device()->devicePixelRatioF(); painter->setPen(QPen(QColor(UiTheme::Border),UiTheme::PopupStroke)); painter->setBrush(QColor(UiTheme::Surface)); painter->drawRoundedRect(QRectF(option->rect).adjusted(inset,inset,-inset,-inset),UiTheme::PopupRadius,UiTheme::PopupRadius); painter->restore(); } return;
+            if (element==PE_PanelMenu) { painter->save(); painter->setRenderHint(QPainter::Antialiasing); const qreal inset=0.5/painter->device()->devicePixelRatioF(); painter->setPen(QPen(QColor(UiTheme::Border),UiTheme::PopupStroke)); painter->setBrush(QColor(UiTheme::Surface)); FrostedMaterial::paint(*painter,QRectF(option->rect).adjusted(inset,inset,-inset,-inset),UiTheme::PopupRadius);painter->setBrush(Qt::NoBrush);painter->drawRoundedRect(QRectF(option->rect).adjusted(inset,inset,-inset,-inset),UiTheme::PopupRadius,UiTheme::PopupRadius); painter->restore(); } return;
         }
         QProxyStyle::drawPrimitive(element,option,painter,widget);
     }

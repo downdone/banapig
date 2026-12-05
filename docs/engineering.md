@@ -308,3 +308,5 @@ RT根治组合模块：`ui/FormLayout`拥有对象表单列/间距/字段宽度�
 RT事务复用模块：`app/RuntimeStop`拥有代理释放、观测回送及Core停止的串行组合，不拥有busy/索引/授权。stopCore与恢复命令复用；backup_tests及workflow_depth_tests守护失败/观测/顺序。
 
 RT08新增ui/TaskColumns：拥有两个任务内容区的全局列预算断点与横/纵重排，不拥有编辑值或业务状态；Selection任务规格归TaskWindowSpec。备份用例与appearance_prefs_tests守护对象可见性。
+
+NS30新增UI模块：SidebarLayout（独立.h/.cpp）只派生侧栏行高/间距/短屏品牌预算；FrostedMaterial（独立.h/.cpp）拥有至多两份固定分辨率的主题色面缓存，Surface及菜单复用同一绘制入口，高对比纯色。不读取桌面、不持有业务状态、不新增定时器；appearance_tests验证短屏几何、缓存上限和回退，复用既有UI材质/容器架构。

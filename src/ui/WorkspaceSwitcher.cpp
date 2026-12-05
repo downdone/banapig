@@ -83,9 +83,9 @@ protected:
         }
         const QPointF dot(width()-UiTheme::Spacing2,drawLabel?height()/2.0:UiTheme::Spacing2);
         const auto state=tone_==Tone::Error?QStringLiteral("error"):tone_==Tone::Ready?QStringLiteral("success"):tone_==Tone::Busy?QStringLiteral("active"):QStringLiteral("idle");
+        if(tone_==Tone::Idle)return;
         const auto mark=StatusShape::pixmap(state,devicePixelRatioF());
-        const auto size=mark.deviceIndependentSize();
-        const qreal side=collapsed_?design::ShadowrocketStyle::statusMark.dot:size.width();
+        const qreal side=design::ShadowrocketStyle::navigationStatusSize;
         painter.setRenderHint(QPainter::SmoothPixmapTransform);
         painter.drawPixmap(QRectF(dot-QPointF(side/2,side/2),QSizeF(side,side)),mark,QRectF(mark.rect()));
 
@@ -130,12 +130,13 @@ void WorkspaceSwitcher::setState(int index,bool active,const std::array<Workspac
 void WorkspaceSwitcher::paintEvent(QPaintEvent*) {
     QPainter painter(this); painter.setRenderHint(QPainter::Antialiasing); painter.setPen(Qt::NoPen);
     const QRectF track(rect()); painter.setBrush(QColor(UiTheme::Control));
-    painter.drawRoundedRect(track,UiTheme::ControlRadius,UiTheme::ControlRadius);
+    painter.drawRoundedRect(track,UiTheme::PopupRadius,UiTheme::PopupRadius);
     if (!active_) return;
     // Use the actual segment geometry: outer padding and collapsed layout must share one contour.
     QRectF selection=choices_[selected_]->geometry();
-    painter.setBrush(QColor(UiTheme::Surface));
+    const auto colors=UiTheme::isDark()?design::ShadowrocketStyle::navigationDark:design::ShadowrocketStyle::navigationLight;
+    painter.setBrush(QColor(UiTheme::highContrast()?UiTheme::Surface:colors.selection));
     painter.setPen(QPen(QColor(UiTheme::Border),UiTheme::BorderStroke));
-    painter.drawRoundedRect(selection,UiTheme::nestedRadius(UiTheme::ControlRadius,UiTheme::SpacingHairline),UiTheme::nestedRadius(UiTheme::ControlRadius,UiTheme::SpacingHairline));
+    painter.drawRoundedRect(selection,UiTheme::nestedRadius(UiTheme::PopupRadius,design::ShadowrocketStyle::workspaceInset),UiTheme::nestedRadius(UiTheme::PopupRadius,design::ShadowrocketStyle::workspaceInset));
 }
 }

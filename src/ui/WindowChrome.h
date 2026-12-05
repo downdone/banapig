@@ -18,7 +18,7 @@ inline NavKind navKindOfView(int view) {
     }
 }
 inline UiIcons::Glyph navigationGlyph(NavKind kind) {
-    return kind == NavKind::Home ? UiIcons::Glyph::Home
+    return kind == NavKind::Home ? UiIcons::Glyph::Dashboard
         : kind == NavKind::Config ? UiIcons::Glyph::Folder
         : kind == NavKind::Data ? UiIcons::Glyph::Chart : UiIcons::Glyph::Settings;
 }
