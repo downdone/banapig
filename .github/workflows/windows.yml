@@ -33,6 +33,11 @@ on:
         required: true
         default: true
         type: boolean
+      shortcut_probe_only:
+        description: '仅运行中文快捷方式诊断，不构建或发布产品'
+        required: false
+        default: false
+        type: boolean
       run_windows_regression:
         description: '执行 Windows 完整回归；macOS 开发且本机检查已通过时可关闭，发布记录必须注明平台'
         required: true
@@ -47,6 +52,27 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  shortcut_probe:
+    if: github.event_name == 'workflow_dispatch' && inputs.shortcut_probe_only
+    runs-on: windows-2022
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97
+        with:
+          python-version: '3.12'
+      - name: Verify Unicode shortcut paths using the pinned installer
+        shell: pwsh
+        run: ./scripts/test-shortcut-unicode.ps1
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: shortcut-unicode-evidence
+          path: build/shortcut-unicode/*/result.json
+          if-no-files-found: error
+
   release_preflight:
     if: github.event_name == 'release'
     runs-on: ubuntu-latest
@@ -72,7 +98,7 @@ jobs:
   build:
     needs: release_preflight
     # A partial attachment set must fail preflight, never silently skip verification or rebuild old bytes.
-    if: always() && !cancelled() && (github.event_name != 'release' || (needs.release_preflight.result == 'success' && needs.release_preflight.outputs.build_required == 'true'))
+    if: always() && !cancelled() && !(github.event_name == 'workflow_dispatch' && inputs.shortcut_probe_only) && (github.event_name != 'release' || (needs.release_preflight.result == 'success' && needs.release_preflight.outputs.build_required == 'true'))
     runs-on: windows-2022
     timeout-minutes: 60
     outputs:
@@ -115,6 +141,8 @@ jobs:
           $prepareArgs = @()
           if ($env:RELEASE_BUILD -eq 'true') { $prepareArgs += '--include-source' }
           python scripts/ci_prepare.py @prepareArgs
+      - name: Verify Unicode shortcut paths before the expensive build
+        run: ./scripts/test-shortcut-unicode.ps1
       - name: Build
         run: ./scripts/build.ps1 -Preset windows-ci
       - name: Default isolated regression tests
@@ -167,6 +195,7 @@ jobs:
             build/windows-ci/Testing/Temporary/LastTest.log
             build/test-temp/ctest-*.log
             build/test-temp/failures-*/
+            build/shortcut-unicode/*/result.json
             build/installer-smoke/*/shortcut-verification.json
             build/installer-smoke/*/*.stdout
             build/installer-smoke/*/*.stderr

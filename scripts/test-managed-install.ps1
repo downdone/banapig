@@ -66,7 +66,7 @@ if($native){
  if($LASTEXITCODE){throw 'Native uninstaller architecture mismatch'}
 }
 $shortcutRoot=Join-Path $testRoot 'shortcuts'
-$shell=New-Object -ComObject WScript.Shell
+Add-Type -Path (Join-Path $PSScriptRoot '../tests/windows/ShortcutReader.cs')
 $shortcutEvidence=@()
 # WScript normalizes target separators; compare canonical paths, never their incidental spelling.
 function SameShortcutPath([string]$actual,[string]$expected){
@@ -76,15 +76,15 @@ function SameShortcutPath([string]$actual,[string]$expected){
 foreach($folder in @('Desktop','Programs')){
  $link=Join-Path $shortcutRoot "$folder/Banapig.lnk"
  if(!(Test-Path -LiteralPath $link)){throw "Missing $folder shortcut"}
- $shortcut=$shell.CreateShortcut($link)
+ $shortcut=[BanapigShortcutReader]::Read($link)
  $expectedTarget=Join-Path $install 'Banapig.exe'
- $pathsMatch=(SameShortcutPath $shortcut.TargetPath $expectedTarget) -and (SameShortcutPath $shortcut.WorkingDirectory $install)
- $shortcutEvidence+=[ordered]@{folder=$folder;target=$shortcut.TargetPath;working_directory=$shortcut.WorkingDirectory;expected_target=$expectedTarget;expected_working_directory=$install;paths_match=$pathsMatch}
+ $pathsMatch=(SameShortcutPath $shortcut[0] $expectedTarget) -and (SameShortcutPath $shortcut[1] $install)
+ $shortcutEvidence+=[ordered]@{folder=$folder;target=$shortcut[0];working_directory=$shortcut[1];expected_target=$expectedTarget;expected_working_directory=$install;paths_match=$pathsMatch}
  $shortcutEvidence|ConvertTo-Json -Depth 3|Set-Content -LiteralPath "$testRoot/shortcut-verification.json" -Encoding utf8
  if(!$pathsMatch){throw "Wrong $folder shortcut path; actual values: $testRoot/shortcut-verification.json"}
  [IO.File]::WriteAllText((Join-Path $shortcutRoot "$folder/keep.txt"),'unrelated shortcut file')
 }
-[Runtime.InteropServices.Marshal]::FinalReleaseComObject($shell)|Out-Null
+
 $version=$metadata.version
 if((RunExe "$install/Banapig.exe" @('--version')) -ne 0){throw 'Stable launcher version probe failed'}
 if((Get-Content -LiteralPath $script:lastProbeOutput -Raw).Trim() -ne "Banapig $version"){throw 'Installed launcher/GUI version mismatch'}

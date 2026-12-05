@@ -128,3 +128,5 @@ Release published事件覆盖预发布：空资产构建，完整资产校验并
 参考：[NSIS MUI2](https://nsis.sourceforge.io/Docs/Modern%20UI%202/Readme.html)、[官方nsDialogs](https://nsis.sourceforge.io/Docs/nsDialogs/Readme.html)。
 
 快捷方式验收按Windows规范化路径身份比较TargetPath和WorkingDirectory，不以斜杠写法判错；空路径、其他目录或其他程序仍拒绝。测试根在创建前规范化，实际值/预期值写入隔离shortcut-verification.json，流水线失败附件只收集固定测试报告和维护stdout/stderr，不打包用户配置。
+
+中文快捷方式验收以显式IShellLinkW/IPersistFile只读接口为准；WScript.Shell返回值仅用于对照诊断，不作为Unicode路径真值。tests/windows/ShortcutReader.cs由安装验收与固定NSIS微复现共享，微复现只在build创建文本和.lnk，不执行快捷方式目标、不写用户入口；独立Windows探针可先于昂贵产品构建运行。接口依据Microsoft IShellLinkW文档，实际A/W差异须有同环境结果，不凭本机中文系统推定英文系统通过。

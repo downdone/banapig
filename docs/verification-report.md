@@ -36,6 +36,12 @@ Windows流水线47487877695默认集成135项完成，100% tests passed，system
 
 release_tools 40例通过，文档链接及CONTRACT/隐私检查通过。修订脚本再次对本地0.1.12隔离负载运行，两个快捷方式的实际/预期路径均完全一致（b29530cd7115446cb17d111695c4aa5e/shortcut-verification.json），后续正常卸载仍出现Verified file removal incomplete；该失败单独保留ns30-installer-path-final.log，不伪称修订脚本整轮通过。卸载仍保留重试入口，产品删除边界未放宽。新0.1.13使用独立Windows环境完整重新验收。
 
+### NS30 0.1.13独立验收：取得Unicode实际值后修正归因
+
+47491820845全目标构建及完整默认回归再次通过，但安装Desktop校验仍失败。新增shortcut-verification.json已取得实际值：target与working_directory中的“中文 安装目录”被读取为“?? ????”；expected_directory为完整中文。因此分隔符修订没有解决此CI问题，不能把此前本机分隔符实验写成其唯一根因。原0.1.13不公开，标签34922a3保留。
+
+根据官方IShellLinkW合同，新增只读Unicode适配器，与固定NSIS微复现共享；同时保留WScript自动化读取作对照。ns30-unicode-local.log本地中文系统两个接口均保持中文，说明本机成功不能验证英文系统。新增仅探针的Windows工作流路径以先取得同环境A/W证据，避免再用整套产品编译定位一个路径问题；默认发布仍要求完整回归与安装资格。产品运行代码及删除边界未变。
+
 ## NS30 导航设计复核（2026-12-05，仅设计）
 
 核对NavigationItem/NavigationButton、MainWindow内SidebarNavigationDelegate、workspaceNavigation、WorkspaceSwitcher、BrandSignature和实际token使用，发现总览使用44DIP、工作区/设置使用RowStandard的尺寸入口分裂，及12DIP行间距/窄栏预算/图标语义覆盖不足。UI组合NS30已记录详细几何、状态、六个图形语义、响应式预算、模块归属和实施验收；没有修改产品代码。
