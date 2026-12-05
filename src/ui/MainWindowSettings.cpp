@@ -11,6 +11,7 @@
 #include "SettingsTaskWindow.h"
 #include "TaskWorkspace.h"
 #include "TaskSection.h"
+#include "ReadingFrame.h"
 #include "SettingsDnsSection.h"
 #include "SettingsUpdateSection.h"
 #include "SettingsBackupSection.h"
@@ -219,7 +220,7 @@ QWidget* MainWindow::settingsPage() {
     };
     auto* appearanceRow=choice(appearanceRows,"settingsAppearanceRow","外观",G::Moon,appearance_);
     auto* textSizeRow=choice(appearanceRows,"settingsTextSizeRow","文字大小",G::Sliders,textScale_);
-    auto* hotkeyCard=new TaskSection("快捷键");hotkeyCard->setObjectName("settingsHotkeysSection");ui::bindContainer(hotkeyCard,ContainerIds::SettingsHotkeys);
+    auto* hotkeyCard=new TaskSection;hotkeyCard->setAccessibleName("快捷键");hotkeyCard->setProperty("settingSection","快捷键");hotkeyCard->setObjectName("settingsHotkeysSection");ui::bindContainer(hotkeyCard,ContainerIds::SettingsHotkeys);
     auto* keys=PrototypeUi::row(hotkeyCard->body(),"settingsHotkeysRow","快捷键",G::Settings);
     connect(keys,&QPushButton::clicked,this,[this]{openSettingsEditor(this,"hotkeys","快捷键",[this]{return new HotkeysDialog(controller_,this);});});
     const auto refreshKeys=[this,keys]{keys->setValue(QString("%1 项").arg(controller_->activeHotkeys().size()));};
@@ -241,7 +242,7 @@ QWidget* MainWindow::settingsPage() {
     connect(controller_,&AppController::stateChanged,bypassRow,refreshBypassSummary);refreshBypassSummary();
     auto* serviceSection=new TaskSection("网络权限服务");serviceSection->setObjectName("settingsNetworkServiceSection");serviceSection->setProperty("settingsCard",true);ui::bindContainer(serviceSection,ContainerIds::SettingsNetworkService);
     auto* servicePanel=new PrivilegeServicePanel(controller_,PrivilegeServicePanel::Scope::Shared,serviceSection);serviceSection->body()->addWidget(servicePanel);
-    auto* tunSection=new TaskSection("代理 TUN");tunSection->setObjectName("settingsTunSection");auto* tunEditor=PrototypeUi::row(tunSection->body(),"settingsTunRow","代理 TUN",G::Layers);
+    auto* tunSection=new TaskSection;tunSection->setAccessibleName("代理 TUN");tunSection->setProperty("settingSection","代理 TUN");tunSection->setObjectName("settingsTunSection");auto* tunEditor=PrototypeUi::row(tunSection->body(),"settingsTunRow","代理 TUN",G::Layers);
     ui::bindContainer(tunSection,ContainerIds::SettingsTun);directory->addWidget(tunSection);
     connect(tunEditor,&QPushButton::clicked,this,[this]{openSettingsEditor(this,"tun","代理 TUN",[this]{return new TunDialog(controller_,this);});});
     const auto syncTun=[this,tunEditor]{tunEditor->setValue(controller_->settings().tunEnabled?"已启用":"未启用");};connect(controller_,&AppController::stateChanged,tunEditor,syncTun);syncTun();
@@ -273,12 +274,14 @@ QWidget* MainWindow::settingsPage() {
         auto* holder=action->parentWidget();
         const auto section=holder?holder->property("settingSection").toString():QString();
         const auto title=action->accessibleName();
-        if (!section.isEmpty()) action->setAccessibleName(section+" › "+title);
-        if (action->accessibleDescription().isEmpty()) action->setAccessibleDescription(section.isEmpty()?title:section+" › "+title);
+        if (!section.isEmpty()&&section!=title) action->setAccessibleName(section+" › "+title);
+        if (action->accessibleDescription().isEmpty()) action->setAccessibleDescription(section.isEmpty()||section==title?title:section+" › "+title);
         action->setProperty("settingsDirectorySection",section);
         action->setProperty("settingsDirectoryTitle",title);
     }
     for(auto* item:settingsDirectory_->findChildren<QWidget*>())if(!item->property("settingSearchName").toString().isEmpty())item->setProperty("settingsEntry","inline");
+    for(auto* child:settingsDirectory_->findChildren<QWidget*>(QString(),Qt::FindDirectChildrenOnly))
+        if(auto* section=dynamic_cast<TaskSection*>(child))section->body()->setContentsMargins(UiTheme::Spacing5,UiTheme::Spacing5,UiTheme::Spacing5,UiTheme::Spacing5);
     directory->addStretch(1);
     auto* directoryScroll=new QScrollArea; directoryScroll->setObjectName("settingsDirectoryScroll"); directoryScroll->setFrameShape(QFrame::NoFrame); directoryScroll->setWidgetResizable(true); directoryScroll->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff); directoryScroll->setWidget(settingsDirectory_);
     connect(directoryScroll->verticalScrollBar(),&QScrollBar::rangeChanged,directoryScroll,[this,directoryScroll](int,int maximum) {
@@ -343,7 +346,9 @@ QWidget* MainWindow::settingsPage() {
         }
     });
     rootLayout->addWidget(directoryScroll,1);
-    return root;
+    // The one scroll/catalog instance stays intact; only its reading width is bounded.
+    auto* frame=new ReadingFrame(root,design::ShadowrocketStyle::settingsContentMaximumWidth);frame->setObjectName("settingsReadingFrame");
+    return frame;
 }
 void MainWindow::openBackupTask(const QString& task) {
     if(task=="plan"||task=="webdav") {

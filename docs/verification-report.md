@@ -1,6 +1,6 @@
 # 当前验证报告
 
-最新：[CA25历史任务闭环](#ca25-历史对话闭环2026-12-04)。最近已交付：[v0.1.10](#ca25-最终发布结算2026-12-04)。当前施工状态只看[项目状态](project-status.md)。
+最新：NS28导航与设置精修（本页末）。当前公开版0.1.11；OV27/NS28只在本地实现并验证，未打包发布。当前施工状态只看[项目状态](project-status.md)。
 
 本页保留当前MU22/DM24/OV23至CA25的实际证据；[早期完整证据](archive/verification-history.md)归档0.1.7/0.1.8与更早UI阶段的首次失败、复测和资格边界。下文按发生顺序记录，“进行中”等描述不替代后续结算；设计、自动测试、截图效果和真实系统资格分别判断。
 
@@ -244,3 +244,16 @@ CA25修复向导截图`build/ca25-wizard-fixed-repair.png`已逐图审视：摘�
 - 截图效果：最终目录70张（含调试overflow图），没有宣称全部重新逐图合格。已直接审视最终运行态overview-observed-light-1、中等120%外部代理overview-middle-light-120-2、双链路暗色overview-dual-traffic-dark-120-1440、宽窗暗色ov27-dark-100-1640、最小窗节点/自定义第二页原图；横向摘要名称与所属用量同一行、不再半幅分列，时间戳右上、真实时间轴与两条独立曲线保留。Banner/空态的未变组合另复用v4同实现的原图审视；真实主题/DPR资格只涵盖本机，不以截图生成推导其它平台/全部DPI。
 - 自动回归：scripts/test.ps1 -Preset windows-mingw-open -TestRegex '^(appearance_tests|overview_readonly_tests|overview_traffic_tests|ui_tokens|ui_test_wiring|architecture_boundaries)$' -StrictFlaky：6/6通过，68.97秒，ov27-regression.log；包含完整appearance（58.14秒）、显式节点/网站操作与只读守护、双链路/跨日/真实时间轴，以及新增“图例和自身用量同一行、第二组不强制从半幅开始、窄窗整组不裁切”反例。无宿主系统代理/服务写入。
 - 文档链接211文件0发现、隐私242文件0发现、CONTRACT223文件0发现、token检查0命中，diff检查通过。用户setup.inf/setup.rpt未动；本轮没有创建安装/便携包，也未覆盖或发布0.1.11资产。
+
+## NS28 导航与设置精修（2026-12-05，已实现/本机验证，未发布）
+
+设计与七阶段交付集中在UI组合合同NS28，VI及设置IA只记录各自归属事实。iOS参考提取为稳定行骨架、组内分隔/组间留白、单项去重复标题；不复制手机字号、全屏宽度或额外彩色图标底板。
+
+- 根因与落地：旧字标以文字比例扩大位图，图标混用彩色tile和线性icon，工作区选中背景用估算几何，设置行分隔线固定偏移，长设置正文缺少独立宽度容器。现以原批准F2路径导出矢量SVG，在QtBase内用限定资源适配器绘制，不增加QtSvg依赖；导航/设置统一中性线性图标与ControlRadius。工作区选中背景跟随真实子控件，运行点独立；共享ActionRow/SettingRow统一22DIP槽、18DIP图标、12DIP间距和40DIP行下限，均由全局token派生。ReadingFrame承载最大960DIP设置正文与同轴搜索，缩窄后允许恢复宽度。快捷键/代理TUN单项卡去重复组标题，保留路由/搜索/无障碍元数据，名称不重复朗读。
+- 首轮真实布局失败：ns28-native-v1.txt的图标/文字轴严格相等断言遇到Qt取整35/34DIP；同时原图发现AlignHCenter让正文收缩到自然宽度。ReadingFrame显式分配可用宽度并阻止上次子控件宽度成为主窗最小宽度；光学轴容许1DIP取整，仍断言窗口实际尺寸、正文宽度、无横向滚动和缩放前后字标尺寸不变。没有只放宽断言来掩盖窄正文。
+- 构建：ns28-build.log、ns28-build-v2.log、ns28-final-build.log、ns28-final-polish-build.log记录相应增量构建；最后测试语义修订只重建flat_workspace，日志ns28-a11y-test-build.log。生产代码最终构建成功。
+- 自动检查：scripts/test.ps1使用windows-mingw-open及StrictFlaky；ns28-regression.log的appearance_tests、ui_components、settings_inline_ui、settings_value_tests、settings_dns_ui、navigation_contract_tests、flat_workspace_tests、ui_tokens、architecture_boundaries、ui_test_wiring通过，release_tools因资产旧预期12/实际14失败。更新合法资产数，并增加“篡改字标路径且重算manifest仍拒绝”的反例；ns28-polish-regression.log的release_tools通过（40个Python用例），navigation_contract/settings_inline也通过。该次flat_workspace的旧假设要求所有名称含层级分隔符，与去重复单项名称冲突而失败；改为逐行核对section/title及13个实际入口，ns28-a11y-regression.log最终1/1通过，21.62秒。原始失败及自动重试保存在test-temp，未称一次全绿；相关11项最终均有通过证据，未运行本次范围之外的整套发布回归。
+- 原生截图：windows:fontengine=freetype，字体目录为SystemRoot Fonts；ns28-native-final.txt三项实际用例加init/cleanup合计5PASS、0失败、12.829秒。明暗×100%/120%×1440×900、1040×720、840×640，DPR1.5；build/ns28-ui-final含80张PNG。只读替身、无宿主代理或服务写入；旧用例保留Unsupported平台反例，新视觉夹具显式使用正常协议读回，避免把替身错误当默认设计。
+- 效果审视：直接审视最终settings-light-100-1440、settings-dark-120-1040、navigation-light-100-1040、section-dark-100-4、section-light-100-10原图；单项卡没有重复标题，分隔线沿名称起点，末端控件与入口同轴，窄窗大字未横向溢出，底部更新/文件目录与普通设置共用图标骨架。另复用同实现v2四张分组联系表与折叠深色原图；部分section抓图因隐藏组或滚动范围而内容重复，不据80文件数声称80个独立场景全审。长设置页保留单一纵向滚动，不假称一屏。
+- 边界：Windows本机UI行为与图像，未进行干净机、其它DPI/平台、真实系统接管或长期资格。本轮未打包、未发布，公开版仍0.1.11；setup.inf/setup.rpt未修改。
+- 最终静态检查：文档链接211文件、隐私242文件、CONTRACT223文件均0发现，token检查0命中，品牌14资产完整性通过，git diff --check通过。

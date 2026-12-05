@@ -19,18 +19,18 @@ public:
     ActionRow(const QString& title, UiIcons::Glyph glyph, const QString& value={}, const QString& subtitle={}, QWidget* parent=nullptr)
         : QPushButton(parent) {
         setAttribute(Qt::WA_Hover);setProperty("prototypeRow",true); setCursor(Qt::PointingHandCursor); setAccessibleName(title); setAutoDefault(false);
-        auto* layout=new QHBoxLayout(this); layout->setContentsMargins(0,UiTheme::Spacing1,0,UiTheme::Spacing1); layout->setSpacing(UiTheme::InlineGap2);
-        icon_=new QLabel(this); icon_->setFixedSize(design::ShadowrocketStyle::icons.large,design::ShadowrocketStyle::icons.large); icon_->setPixmap(UiIcons::tile(glyph).pixmap(design::ShadowrocketStyle::icons.large,design::ShadowrocketStyle::icons.large));
-        icon_->setAttribute(Qt::WA_TransparentForMouseEvents); layout->addWidget(icon_);
+        auto* layout=new QHBoxLayout(this); layout->setContentsMargins(0,UiTheme::Spacing1,0,UiTheme::Spacing1); layout->setSpacing(design::ShadowrocketStyle::settingsIconGap);
+        icon_=new QLabel(this); icon_->setFixedSize(design::ShadowrocketStyle::icons.large,design::ShadowrocketStyle::icons.large); icon_->setPixmap(UiIcons::icon(glyph,UiTheme::Secondary).pixmap(design::ShadowrocketStyle::icons.body,design::ShadowrocketStyle::icons.body));
+        icon_->setAlignment(Qt::AlignCenter);icon_->setAttribute(Qt::WA_TransparentForMouseEvents); layout->addWidget(icon_);
         auto* text=new QVBoxLayout; text->setSpacing(UiTheme::SpacingLineTight); title_=new ElidedLabel(title,this); title_->setObjectName("directoryTitle");
         title_->setAttribute(Qt::WA_TransparentForMouseEvents); text->addWidget(title_);
         subtitle_=new ElidedLabel(subtitle,this); subtitle_->setProperty("secondary",true); subtitle_->setProperty("caption",true);UiTheme::applyTextRole(subtitle_,UiTheme::TextRole::Caption);
         subtitle_->setAttribute(Qt::WA_TransparentForMouseEvents); subtitle_->setVisible(!subtitle.isEmpty()); text->addWidget(subtitle_); layout->addLayout(text,1);
-        value_=new ElidedLabel(value,this); value_->setProperty("secondary",true); value_->setMaximumWidth(240); value_->setAttribute(Qt::WA_TransparentForMouseEvents); layout->addWidget(value_);
+        value_=new ElidedLabel(value,this); value_->setProperty("secondary",true); value_->setMaximumWidth(UiTheme::SettingFieldWidth*2); value_->setAttribute(Qt::WA_TransparentForMouseEvents); layout->addWidget(value_);
         chevron_=new QLabel(this); chevron_->setFixedSize(design::ShadowrocketStyle::icons.small,design::ShadowrocketStyle::icons.small); chevron_->setPixmap(UiIcons::icon(UiIcons::Glyph::ChevronRight,UiTheme::Secondary).pixmap(design::ShadowrocketStyle::icons.small,design::ShadowrocketStyle::icons.small));
         chevron_->setAttribute(Qt::WA_TransparentForMouseEvents); layout->addWidget(chevron_);
         connect(UiTheme::notifier(),&UiTheme::AppearanceNotifier::changed,this,[this,glyph] {
-            icon_->setPixmap(UiIcons::tile(glyph).pixmap(design::ShadowrocketStyle::icons.large,design::ShadowrocketStyle::icons.large));
+            icon_->setPixmap(UiIcons::icon(glyph,UiTheme::Secondary).pixmap(design::ShadowrocketStyle::icons.body,design::ShadowrocketStyle::icons.body));
             setChevron(arrow_);
         });
     }
@@ -40,7 +40,7 @@ public:
     void setValue(const QString& value) { value_->setText(value); setAccessibleDescription(value); }
     void setSubtitle(const QString& text) { subtitle_->setText(text); subtitle_->setVisible(!text.isEmpty()); updateGeometry(); }
     void setTrailingControl(QWidget* control) { value_->hide(); chevron_->hide(); static_cast<QHBoxLayout*>(layout())->addWidget(control,0,Qt::AlignVCenter); }
-    QSize sizeHint() const override { return {260,qMax(UiTheme::RowHeight,layout()->minimumSize().height())}; }
+    QSize sizeHint() const override { return {260,qMax(design::ShadowrocketStyle::settingsRowHeight,layout()->minimumSize().height())}; }
     QSize minimumSizeHint() const override { return {100,sizeHint().height()}; }
 protected:
     void paintEvent(QPaintEvent*) override {
@@ -61,7 +61,7 @@ protected:
     bool event(QEvent* event) override {
         const auto result=QPushButton::event(event);
         if(event->type()==QEvent::HoverEnter||event->type()==QEvent::HoverLeave||event->type()==QEvent::EnabledChange||event->type()==QEvent::FocusIn||event->type()==QEvent::FocusOut)update();
-        if ((event->type()==QEvent::LayoutRequest||event->type()==QEvent::FontChange||event->type()==QEvent::StyleChange)&&layout()) setMinimumHeight(qMax(UiTheme::RowHeight,layout()->minimumSize().height()));
+        if ((event->type()==QEvent::LayoutRequest||event->type()==QEvent::FontChange||event->type()==QEvent::StyleChange)&&layout()) setMinimumHeight(qMax(design::ShadowrocketStyle::settingsRowHeight,layout()->minimumSize().height()));
         return result;
     }
 private:

@@ -52,7 +52,7 @@ def main():
  assets={p.name:hashlib.sha256(p.read_bytes()).hexdigest() for p in sorted(OUT.iterdir()) if p.suffix in ('.svg','.png','.ico')}
  (OUT/'manifest.json').write_text(json.dumps({'schema':1,'identity':'Banapig-F2-approved','creator':'Original Banapig VI 2.0','files':assets},ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
  runtime=ROOT/'resources/brand';runtime.mkdir(parents=True,exist_ok=True)
- names=[f'banapig-icon-{z}.png' for z in [16,20,24,32,48,64,128,256]]+['banapig-symbol.png','banapig-wordmark-dark.png','banapig-wordmark-white.png','banapig-app-icon.ico']
+ names=[f'banapig-icon-{z}.png' for z in [16,20,24,32,48,64,128,256]]+['banapig-symbol.png','banapig-wordmark-dark.png','banapig-wordmark-white.png','banapig-app-icon.ico','banapig-wordmark-dark.svg','banapig-wordmark-white.svg']
  for name in names:shutil.copyfile(OUT/name,runtime/name)
  record={'schema':1,'master':'scripts/banapig_brand_art.py','master_sha256':master_hashes(ROOT/'scripts/banapig_brand_art.py')[0],'files':{name:hashlib.sha256((runtime/name).read_bytes()).hexdigest() for name in names}}
  (runtime/'manifest.json').write_text(json.dumps(record,indent=2)+'\n',encoding='utf-8')

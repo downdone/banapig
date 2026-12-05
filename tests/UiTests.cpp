@@ -1881,11 +1881,11 @@ private slots:
             "workspaceConnections","workspaceTests","workspaceLogs"}));
         QCOMPARE(pageLabels(),QStringList({"运行","配置","连接","网站测试","日志"}));
         QVERIFY(!banapig::test::requireChild<QToolButton>(&window,"workspaceMembers")->isVisible());
-        // 分段器采用同族24 DIP圆形图标块，页面项保留既有图标接口档位。
+        // 分段器使用中性18 DIP轮廓；页面项保留图标接口档位，绘制由导航renderer统一。
         for (const auto* name:{"proxyWorkspaceChoice","tunnelWorkspaceChoice","workspaceRun","workspaceMembers",
                                "workspaceProfiles","workspaceConnections","workspaceTests","workspaceLogs"}) {
             auto* button=banapig::test::requireChild<QToolButton>(&window,name);
-            const int extent=QString::fromLatin1(name).endsWith("WorkspaceChoice")?design::ShadowrocketStyle::iconTileSize:design::ShadowrocketStyle::icons.nav;
+            const int extent=QString::fromLatin1(name).endsWith("WorkspaceChoice")?design::ShadowrocketStyle::icons.body:design::ShadowrocketStyle::icons.nav;
             QCOMPARE(button->iconSize(),QSize(extent,extent));
         }
         QCOMPARE(settingsNav->iconSize(),QSize(18,18));

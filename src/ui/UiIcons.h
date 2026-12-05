@@ -17,7 +17,7 @@ QIcon icon(Glyph glyph,const QString& color={});
 // 无缓存的共享轮廓入口；按钮箭头、菜单和图谱都复用同一几何。
 void paint(QPainter& painter,Glyph glyph,const QRectF& bounds,const QColor& color,qreal opticalStroke=0);
 QIcon service(const QString& id);
-// 导航与内容入口共用的彩色圆角图标块，沿用同一 DPR 缓存。
+// 明确选择彩色对象徽标时使用；导航与设置默认使用 icon() 中性轮廓。
 QIcon tile(Glyph glyph,int extent=0);
 // 生成位图用的有效 DPR：生产 = qApp->devicePixelRatio()（所有屏幕 DPR 的最大值）。
 qreal currentDevicePixelRatio();

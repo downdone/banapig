@@ -517,15 +517,17 @@ private slots:
         }
         for (const auto& field:fields) QVERIFY2(seen.contains(field),qUtf8Printable(QStringLiteral("任务字段没有对应行：%1").arg(field)));
         QCOMPARE(seen,fields);
-        // 目录行统一带「分组 › 标题」可访问名与可核对状态。
+        // 分组不同于标题时保留上下文；单项同名组只读一次，路由元数据仍完整。
         int directoryRows=0;
         for (auto* action:window.findChildren<QPushButton*>()) {
             if (action->property("settingsDirectorySection").toString().isEmpty()) continue;
             ++directoryRows;
-            QVERIFY2(action->accessibleName().contains(QStringLiteral("›")),qUtf8Printable(action->accessibleName()));
+            const auto section=action->property("settingsDirectorySection").toString();
+            const auto title=action->property("settingsDirectoryTitle").toString();
+            QCOMPARE(action->accessibleName(),section==title?title:section+QStringLiteral(" › ")+title);
             QVERIFY2(!action->accessibleDescription().isEmpty(),qUtf8Printable(action->accessibleName()));
         }
-        const QStringList entries{"settingsAppearanceRow","settingsTextSizeRow","settingsGeoRow","settingsDiagnosticsRow","settingsRuntimeRow","settingsBypassSection","manageCoreUpdate","settingsDataDirectory","settingsLogDirectory","settingsCoreDirectory","settingsActiveConfig"};
+        const QStringList entries{"settingsHotkeysRow","settingsTunRow","settingsAppearanceRow","settingsTextSizeRow","settingsGeoRow","settingsDiagnosticsRow","settingsRuntimeRow","settingsBypassSection","manageCoreUpdate","settingsDataDirectory","settingsLogDirectory","settingsCoreDirectory","settingsActiveConfig"};
         QCOMPARE(directoryRows,entries.size());
         for(const auto& name:entries) QCOMPARE(window.findChildren<QPushButton*>(name).size(),1);
         QVERIFY(window.findChild<QWidget*>("settingsNetworkServiceSection"));

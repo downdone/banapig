@@ -14,7 +14,11 @@ protected:
         QStyleOption option; option.initFrom(this);
         QPainter painter(this);
         style()->drawPrimitive(QStyle::PE_Widget,&option,&painter,this);
-        if (!property("last").toBool()) UiHairline::bottom(&painter,rect(),46,QColor(UiTheme::Separator));
+        if (!property("last").toBool()) {
+            // Both row families start separators at the measured text axis, including large text.
+            const auto* title=findChild<QLabel*>("settingName");
+            if(title)UiHairline::bottom(&painter,rect(),title->mapTo(this,QPoint()).x(),QColor(UiTheme::Separator));
+        }
     }
 };
 inline void settingRow(QVBoxLayout* section, const QString& name, const QString& description, QWidget* control,bool stacked=false, const QString& currentValue = QString(), UiIcons::Glyph glyph = UiIcons::Glyph::Settings) {
@@ -41,9 +45,9 @@ inline void settingRow(QVBoxLayout* section, const QString& name, const QString&
     if (control->layout()) control->layout()->setSizeConstraint(QLayout::SetMinimumSize);
     control->setAccessibleName(name); control->setAccessibleDescription(description);
     row->setProperty("settingKind",stacked?"stacked":explain?"explained":"single");
-    auto* icon = new QLabel; icon->setObjectName("settingIcon"); icon->setFixedSize(design::ShadowrocketStyle::icons.large,design::ShadowrocketStyle::icons.large); icon->setPixmap(UiIcons::icon(glyph,UiTheme::Secondary).pixmap(design::ShadowrocketStyle::icons.nav,design::ShadowrocketStyle::icons.nav)); icon->setAlignment(Qt::AlignCenter);
+    auto* icon = new QLabel; icon->setObjectName("settingIcon"); icon->setFixedSize(design::ShadowrocketStyle::icons.large,design::ShadowrocketStyle::icons.large); icon->setPixmap(UiIcons::icon(glyph,UiTheme::Secondary).pixmap(design::ShadowrocketStyle::icons.body,design::ShadowrocketStyle::icons.body)); icon->setAlignment(Qt::AlignCenter);
     QObject::connect(UiTheme::notifier(),&UiTheme::AppearanceNotifier::changed,row,[icon,glyph] {
-        icon->setPixmap(UiIcons::icon(glyph,UiTheme::Secondary).pixmap(design::ShadowrocketStyle::icons.nav,design::ShadowrocketStyle::icons.nav));
+        icon->setPixmap(UiIcons::icon(glyph,UiTheme::Secondary).pixmap(design::ShadowrocketStyle::icons.body,design::ShadowrocketStyle::icons.body));
     });
     if (stacked) {
         // 双行控件保留布局自然高度；空间不足由所属滚动面承接，不能裁掉输入框。
@@ -53,14 +57,14 @@ inline void settingRow(QVBoxLayout* section, const QString& name, const QString&
         layout->addLayout(head); layout->addWidget(control);
     }
     else {
-        auto* layout=new QHBoxLayout(row); layout->setContentsMargins(0,UiTheme::Spacing1,0,UiTheme::Spacing1); layout->setSpacing(UiTheme::InlineGap2);
+        auto* layout=new QHBoxLayout(row); layout->setContentsMargins(0,UiTheme::Spacing1,0,UiTheme::Spacing1); layout->setSpacing(design::ShadowrocketStyle::settingsIconGap);
         layout->addWidget(icon,0,Qt::AlignVCenter); layout->addLayout(labels,1);
         // 右侧「行尾」：值（若有）+ 控件 + ›。
         auto* trail=new QHBoxLayout; trail->setSpacing(UiTheme::Spacing2); if (current) { labels->removeWidget(current); trail->addWidget(current,0,Qt::AlignVCenter); }
         trail->addWidget(control,0,Qt::AlignVCenter);
         // Form editors use their controls directly; directory chevrons belong to ActionRow only.
         layout->addLayout(trail);
-        row->setMinimumHeight(qMax(UiTheme::SettingRowHeight,title->fontMetrics().height()+14));
+        row->setMinimumHeight(qMax(design::ShadowrocketStyle::settingsRowHeight,title->fontMetrics().height()+UiTheme::Spacing3));
     }
     section->addWidget(row);
 }

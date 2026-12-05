@@ -3,7 +3,7 @@ from pathlib import Path
 import hashlib,json,struct
 ROOT=Path(__file__).resolve().parent.parent
 SIZES=(16,20,24,32,48,64,128,256)
-NAMES={f'banapig-icon-{size}.png' for size in SIZES}|{'banapig-symbol.png','banapig-wordmark-dark.png','banapig-wordmark-white.png','banapig-app-icon.ico'}
+NAMES={f'banapig-icon-{size}.png' for size in SIZES}|{'banapig-symbol.png','banapig-wordmark-dark.png','banapig-wordmark-white.png','banapig-app-icon.ico','banapig-wordmark-dark.svg','banapig-wordmark-white.svg'}
 def master_hashes(path):
  # Source line endings vary by checkout; retain legacy CRLF provenance without accepting code edits.
  canonical=path.read_bytes().replace(b'\r\n',b'\n')
@@ -19,6 +19,12 @@ def verify(root=ROOT):
   file=directory/name
   if sha(file)!=digest:raise ValueError('Modified runtime asset: '+name)
   if file.read_bytes()!=(root/'docs/design/banapig-assets'/name).read_bytes():raise ValueError('Runtime and VI export differ: '+name)
+ import xml.etree.ElementTree as ET
+ import banapig_brand_art as art
+ for tone,color in [('dark',art.INK),('white',art.WHITE)]:
+  raw=(directory/('banapig-wordmark-'+tone+'.svg')).read_text(encoding='utf-8')
+  if raw!=art.svg(art.wordmark(color),318,92):raise ValueError('SVG differs from approved wordmark master')
+  if any(node.tag.rsplit('}',1)[-1] not in {'svg','g','path','rect'} for node in ET.fromstring(raw).iter()):raise ValueError('Wordmark must contain geometry only')
  for size in SIZES:
   data=(directory/f'banapig-icon-{size}.png').read_bytes()
   if data[:8]!=b'\x89PNG\r\n\x1a\n' or struct.unpack('>II',data[16:24])!=(size,size):raise ValueError('Invalid optical PNG size')

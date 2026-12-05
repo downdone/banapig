@@ -20,9 +20,9 @@ public:
         setFocusPolicy(Qt::StrongFocus);
         setCursor(Qt::PointingHandCursor);
         setSizePolicy(QSizePolicy::Ignored,QSizePolicy::Fixed);
-        setFixedHeight(UiTheme::SidebarItemHeight);
-        // 与侧栏入口使用同一圆形彩色图标块和尺寸；自绘仍暴露 iconSize。
-        setIconSize(QSize(design::ShadowrocketStyle::iconTileSize,design::ShadowrocketStyle::iconTileSize));
+        setFixedHeight(design::ShadowrocketStyle::workspaceSegmentHeight);
+        // Same neutral contour family as navigation/settings; status belongs to its own marker.
+        setIconSize(QSize(design::ShadowrocketStyle::icons.body,design::ShadowrocketStyle::icons.body));
     }
 
     void setPresentation(bool collapsed,const Activity& activity) {
@@ -58,24 +58,24 @@ protected:
         if (!isChecked() && (isDown() || underMouse())) {
             painter.setPen(Qt::NoPen);
             painter.setBrush(QColor(isDown()?UiTheme::Pressed:UiTheme::Hover));
-            painter.drawRoundedRect(inset,UiTheme::CardRadius,UiTheme::CardRadius);
+            painter.drawRoundedRect(inset,UiTheme::ControlRadius,UiTheme::ControlRadius);
         }
         if (hasFocus()&&property("keyboardFocus").toBool()) {
             painter.setBrush(Qt::NoBrush);
             painter.setPen(QPen(QColor(UiTheme::Focus),UiTheme::BorderStroke));
-            painter.drawRoundedRect(inset,UiTheme::CardRadius,UiTheme::CardRadius);
+            painter.drawRoundedRect(inset,UiTheme::ControlRadius,UiTheme::ControlRadius);
         }
         auto font=UiTheme::bodyFont();
         font.setWeight(isChecked()?UiTheme::EmphasisWeight:QFont::Normal);
         painter.setFont(font);
-        const QColor ink(isChecked()?UiTheme::Brand:UiTheme::Ink);
+        const QColor ink(isChecked()?UiTheme::Ink:UiTheme::Secondary);
         const int labelWidth=QFontMetrics(font).horizontalAdvance(name_);
         const bool drawLabel=!collapsed_;
         const bool drawIcon=collapsed_||labelWidth+UiTheme::Spacing6+UiTheme::Spacing4<=width();
-        const int iconSize=design::ShadowrocketStyle::iconTileSize;
+        const int iconSize=design::ShadowrocketStyle::icons.body;
         const int iconLeft=drawLabel?UiTheme::Spacing2:(width()-iconSize)/2;
         if (drawIcon)
-            UiIcons::tile(glyph_).paint(&painter,QRect(iconLeft,(height()-iconSize)/2,iconSize,iconSize));
+            UiIcons::icon(glyph_,isChecked()?UiTheme::Ink:UiTheme::Secondary).paint(&painter,QRect(iconLeft,(height()-iconSize)/2,iconSize,iconSize));
         if (drawLabel) {
             painter.setPen(ink);
             const int labelLeft=drawIcon?iconLeft+iconSize+UiTheme::Spacing1:(width()-labelWidth-UiTheme::Spacing2)/2;
@@ -103,7 +103,7 @@ private:
 WorkspaceSwitcher::WorkspaceSwitcher(QWidget* parent):QWidget(parent) {
     setObjectName("workspaceSelector"); setAccessibleName("切换工作区");
     segments_=new QBoxLayout(QBoxLayout::LeftToRight,this);
-    segments_->setContentsMargins(0,0,0,UiTheme::Spacing1); segments_->setSpacing(0);
+    segments_->setContentsMargins(design::ShadowrocketStyle::workspaceInset,design::ShadowrocketStyle::workspaceInset,design::ShadowrocketStyle::workspaceInset,design::ShadowrocketStyle::workspaceInset); segments_->setSpacing(design::ShadowrocketStyle::workspaceInset);
     for (int i=0;i<2;++i) {
         auto* button=new WorkspaceChoice(i?"隧道":"代理",i?Glyph::Link:Glyph::Globe,this);
         button->setObjectName(i?"tunnelWorkspaceChoice":"proxyWorkspaceChoice");
@@ -116,7 +116,7 @@ QToolButton* WorkspaceSwitcher::choice(int index) const { return index>=0&&index
 void WorkspaceSwitcher::setCollapsed(bool collapsed) {
     collapsed_=collapsed;
     segments_->setDirection(collapsed?QBoxLayout::TopToBottom:QBoxLayout::LeftToRight);
-    setFixedHeight((collapsed?2:1)*UiTheme::SidebarItemHeight+UiTheme::WorkspaceSelectorGap);
+    setFixedHeight((collapsed?2:1)*design::ShadowrocketStyle::workspaceSegmentHeight+(collapsed?3:2)*design::ShadowrocketStyle::workspaceInset);
     update();
 }
 void WorkspaceSwitcher::setState(int index,bool active,const std::array<WorkspaceActivity,2>& activity) {
@@ -130,13 +130,12 @@ void WorkspaceSwitcher::setState(int index,bool active,const std::array<Workspac
 void WorkspaceSwitcher::paintEvent(QPaintEvent*) {
     QPainter painter(this); painter.setRenderHint(QPainter::Antialiasing); painter.setPen(Qt::NoPen);
     const QRectF track(rect()); painter.setBrush(QColor(UiTheme::Control));
-    painter.drawRoundedRect(track,UiTheme::CardRadius,UiTheme::CardRadius);
+    painter.drawRoundedRect(track,UiTheme::ControlRadius,UiTheme::ControlRadius);
     if (!active_) return;
-    QRectF selection=track;
-    if (collapsed_) { selection.setHeight(selection.height()/2); selection.translate(0,selection.height()*selected_); }
-    else { selection.setWidth(selection.width()/2); selection.translate(selection.width()*selected_,0); }
-    selection.adjust(UiTheme::SpacingHairline,UiTheme::SpacingHairline,-UiTheme::SpacingHairline,-UiTheme::SpacingHairline);
+    // Use the actual segment geometry: outer padding and collapsed layout must share one contour.
+    QRectF selection=choices_[selected_]->geometry();
     painter.setBrush(QColor(UiTheme::Surface));
-    painter.drawRoundedRect(selection,UiTheme::nestedRadius(UiTheme::CardRadius,UiTheme::SpacingHairline),UiTheme::nestedRadius(UiTheme::CardRadius,UiTheme::SpacingHairline));
+    painter.setPen(QPen(QColor(UiTheme::Border),UiTheme::BorderStroke));
+    painter.drawRoundedRect(selection,UiTheme::nestedRadius(UiTheme::ControlRadius,UiTheme::SpacingHairline),UiTheme::nestedRadius(UiTheme::ControlRadius,UiTheme::SpacingHairline));
 }
 }

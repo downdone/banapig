@@ -2,6 +2,8 @@
 
 控件密度的约定链路为ShadowrocketStyle基础token→UiTheme/QSS及语义字段宽度→共享组件→页面组合；任务窗口统一由TaskWindowSpec计算屏幕/正文预算，TaskDialog与ProfileTaskWindow共用测量；窗口标题独立采用Body加粗与紧凑外壳。展开用expandedChanged，菜单勾选项复用菜单renderer，ActionRow自绘状态不再与通用QSS重复拥有。实际验收与未验范围见项目状态。FeedbackSync拥有纯告警呈现/恢复目标投影，MainWindow只渲染与分发命令；局部字段错误由所属表单承接，跨页后才提供统一恢复入口。接管决策由ProxyTakeoverDecision唯一渲染，总览/运行/托盘复用；Controller保持权限意图和事务所有权。
 
+导航与设置的视觉组合由BrandSignature/BrandWordmark资源适配、NavigationItem、WorkspaceSwitcher及ActionRow/SettingRow分别拥有；ReadingFrame只处理有界阅读宽度，Controller事务与搜索目录实例不变。字标读编译资源中的批准M/V/C路径SVG，不处理外部SVG、不依赖系统字体或新增QtSvg运行库；图标语义与尺寸派生归UI组合NS28/批准VI。
+
 首页组合的尺寸投影由design/OverviewLayout从全局几何token派生，MainWindowOverview分配有界内容宽度与图表预算；OverviewBanner拥有品牌/指标构图，OverviewTargetGrid拥有均衡分列，OverviewTrafficPanel通过公开呈现接口复用同一图例/用量标签形成自然宽度摘要组。视口变化只重排UI，不改变字体偏好、采样或Controller命令；舒适/下限策略归[UI组合OV27](design/banapig-ui-ux-program.md)。
 
 Windows GUI 入口在创建 `QApplication` 前选择 Qt Windows 插件的 FreeType 字体引擎（仅未显式指定 `QT_QPA_PLATFORM` 时）；这是全应用文字栅格策略，不改变系统 DPI、字体族/字阶或 Controller 状态。其他平台及明确指定的平台插件保留原选择，见 [U21 字体栅格设计](design/u21-windows-font-rasterization.md)。

@@ -21,6 +21,12 @@ inline constexpr int minimumSidebarWindowWidth=840;
 inline constexpr int fullSidebarWindowWidth=1040;
 inline constexpr int collapsedSidebarWidth=60;
 inline constexpr int navigationRowHeight=44;
+// Navigation/settings compose global primitives; neither page owns private icon or row scales.
+inline constexpr int settingsContentMaximumWidth=geometry.controlHeight*30;
+inline constexpr int settingsRowHeight=geometry.rowHeight+geometry.panelGap/4;
+inline constexpr int settingsIconGap=geometry.panelGap*3/4;
+inline constexpr int workspaceInset=geometry.panelGap/4;
+inline constexpr int workspaceSegmentHeight=geometry.rowHeight;
 struct TaskWindowMetrics { int width, minimumWidth, maximumWidth, bodyHeight; };
 inline constexpr TaskWindowMetrics messageWindow{440,360,560,240};
 inline constexpr TaskWindowMetrics formWindow{480,400,640,360};

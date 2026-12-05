@@ -1,6 +1,7 @@
 #include "BrandSignature.h"
 #include "UiTheme.h"
 #include "UiIcons.h"
+#include "BrandWordmark.h"
 #include <QHBoxLayout>
 #include <QLabel>
 #include <QPainter>
@@ -18,14 +19,15 @@ QWidget* banapig::makeBrandSignature(QWidget* parent,int iconSize,const QString&
             ? ":/brand/banapig-icon-32.png" : ":/brand/banapig-symbol.png";
         mark->setPixmap(QIcon(markResource).pixmap(iconSize,iconSize));
         wordmark->setFont(UiTheme::brandFont());
-        const int width=qRound(iconSize*3.0*UiTheme::textScale()/100.0);
+        const int width=iconSize*3;
         const int height=qRound(width*double(design::ShadowrocketStyle::brandWordmarkHeight)/design::ShadowrocketStyle::brandWordmarkWidth);
         const qreal dpr=UiIcons::currentDevicePixelRatio();
         QPixmap image(qRound(width*dpr),qRound(height*dpr));
         image.setDevicePixelRatio(dpr); image.fill(Qt::transparent);
         QPainter painter(&image); painter.setRenderHint(QPainter::SmoothPixmapTransform);
         const QPixmap source(UiTheme::isDark()?":/brand/banapig-wordmark-white.png":":/brand/banapig-wordmark-dark.png");
-        painter.drawPixmap(QRect(0,0,width,height),source); painter.end();
+        if(!paintBrandWordmark(painter,QRectF(0,0,width,height),QColor(UiTheme::Ink)))painter.drawPixmap(QRect(0,0,width,height),source);
+        painter.end();
         wordmark->setPixmap(image);
     };
     redraw();

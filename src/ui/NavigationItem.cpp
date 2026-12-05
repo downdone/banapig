@@ -10,8 +10,8 @@ void paintNavigationItem(QPainter& painter,const QRect& bounds,const QString& te
     painter.setPen(state.focused?QPen(QColor(UiTheme::Focus),UiTheme::EmphasisStroke):QPen(Qt::NoPen));
     painter.setBrush(state.selected?QBrush(QColor(UiTheme::Selection)):
         state.hovered?QBrush(QColor(UiTheme::Hover)):QBrush(Qt::NoBrush));
-    painter.drawRoundedRect(shape,UiTheme::CardRadius,UiTheme::CardRadius);
-    const int size=design::ShadowrocketStyle::iconTileSize;
+    painter.drawRoundedRect(shape,UiTheme::ControlRadius,UiTheme::ControlRadius);
+    const int size=design::ShadowrocketStyle::icons.large;
     const int x=state.collapsed?bounds.left()+(bounds.width()-size)/2:bounds.left()+UiTheme::Spacing3;
     icon.paint(&painter,QRect(x,bounds.top()+(bounds.height()-size)/2,size,size),Qt::AlignCenter,
                state.enabled?QIcon::Normal:QIcon::Disabled);

@@ -216,7 +216,7 @@ void MainWindow::updateWorkspaceNavigation() {
         const auto tooltip=sidebarCollapsed_?areaCaption(area)+QStringLiteral("工作区 · ")+label:label;
         if (button->toolTip()!=tooltip) button->setToolTip(tooltip);
         if (button->isChecked()!=active) button->setChecked(active);
-        button->setIcon(UiIcons::tile(workspacePageGlyph(area,slot)));
+        button->setIcon(UiIcons::icon(workspacePageGlyph(area,slot),active?UiTheme::Ink:UiTheme::Secondary));
     }
 }
 

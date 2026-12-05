@@ -2,6 +2,8 @@
 <file alias="banapig-app-icon.ico">brand/banapig-app-icon.ico</file>
 <file alias="banapig-app-icon.png">brand/banapig-icon-256.png</file>
 <file alias="banapig-symbol.png">brand/banapig-symbol.png</file>
+<file alias="banapig-wordmark-dark.svg">brand/banapig-wordmark-dark.svg</file>
+<file alias="banapig-wordmark-white.svg">brand/banapig-wordmark-white.svg</file>
 <file alias="banapig-wordmark-dark.png">brand/banapig-wordmark-dark.png</file>
 <file alias="banapig-wordmark-white.png">brand/banapig-wordmark-white.png</file>
 <file alias="banapig-icon-16.png">brand/banapig-icon-16.png</file>

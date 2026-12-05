@@ -1,5 +1,7 @@
 #include "ui/DialogDraftGuard.h"
 #include "ui/ActionRow.h"
+#include "ui/BrandWordmark.h"
+#include "ui/TaskSection.h"
 #include "ui/AppUpdateDialog.h"
 #include <QProgressBar>
 #include "SettingsTestActions.h"
@@ -92,7 +94,8 @@ namespace {
 // UI-only fixtures never call the host platform or start a core.
 class ReviewPlatform final : public PlatformServices {
 public:
-    int writes=0;
+    int writes=0;bool normalProtocol=false;
+    Result readUrlProtocol(const QString& path)override{return normalProtocol?Result{true,{},{{"enabled",false},{"exists",false},{"conflict",false}}}:PlatformServices::readUrlProtocol(path);}
     Result readProxy() override { return {true,{},{{"flags",1},{"server",""},{"bypass",""},{"pac",""}}}; }
     Result writeProxy(const QJsonObject&) override { ++writes; return Result::fail("UI fixture prohibits OS writes"); }
     QJsonObject proxyTarget(int) const override { return {}; }
@@ -343,6 +346,52 @@ private slots:
             if(!output.isEmpty()) { QVERIFY(QDir().mkpath(output));QVERIFY(atlas.save(output+(scheme==Qt::ColorScheme::Dark?"/glyph-family-dark.png":"/glyph-family-light.png"))); }
         }
     }
+    void navigationAndSettingsHaveBoundedComfortableLayout() {
+        QTemporaryDir data;auto platform=std::make_shared<ReviewPlatform>();platform->normalProtocol=true;AppController controller(data.path(),true,nullptr,platform);
+        QSignalSpy initialized(&controller,&AppController::initialized);controller.initialize();QTRY_COMPARE(initialized.size(),1);
+        MainWindow window(&controller);window.show();
+        QSize wordmarkSize;
+        for(const auto& theme:QStringList{"light","dark"})for(int scale:{100,120}){
+            auto& preferences=const_cast<Settings&>(controller.settings());preferences.appearance=theme;preferences.textScale=scale;UiTheme::setPreferences(theme,scale);
+            for(const auto size:{QSize(1440,900),QSize(1040,720),QSize(840,640)}){
+                window.resize(size);window.navigate(Route{ViewIds::Settings});QTest::qWait(60);QCOMPARE(window.size(),size);
+                auto* brand=banapig::test::requireChild<QLabel>(&window,"sidebarBrand");
+                if(wordmarkSize.isEmpty())wordmarkSize=brand->pixmap().deviceIndependentSize().toSize();
+                QCOMPARE(brand->pixmap().deviceIndependentSize().toSize(),wordmarkSize);
+                for(const auto* name:{"settingsHotkeysSection","settingsTunSection"}){
+                    auto* single=banapig::test::requireChild<QWidget>(&window,name);
+                    QVERIFY(!single->findChild<QLabel*>("sectionTitle"));QVERIFY(!single->accessibleName().isEmpty());
+                }
+                auto* root=banapig::test::requireChild<QWidget>(&window,"settingsRoot");
+                QCOMPARE(root->width(),qMin(root->parentWidget()->width(),design::ShadowrocketStyle::settingsContentMaximumWidth));
+                auto* scroll=banapig::test::requireChild<QScrollArea>(&window,"settingsDirectoryScroll");QCOMPARE(scroll->horizontalScrollBar()->maximum(),0);
+                scroll->verticalScrollBar()->setValue(0);QTest::qWait(20);
+                save(&window,QString("ns28-settings-%1-%2-%3").arg(theme).arg(scale).arg(size.width()));
+                auto* appearance=banapig::test::requireChild<QWidget>(&window,"settingsAppearanceRow");
+                auto* entry=appearance->findChild<QLabel*>("directoryTitle");QVERIFY(entry);
+                for(auto* row:root->findChildren<QWidget*>("settingRow")){
+                    auto* title=row->findChild<QLabel*>("settingName");if(title)QVERIFY(qAbs(title->mapTo(row,QPoint()).x()-entry->mapTo(appearance,QPoint()).x())<=1);
+                }
+                if(size.width()==1440){
+                    int section=0;auto* directory=banapig::test::requireChild<QWidget>(&window,"settingsDirectory");
+                    for(auto* group:directory->findChildren<QWidget*>(QString(),Qt::FindDirectChildrenOnly))if(dynamic_cast<TaskSection*>(group)){
+                        scroll->ensureWidgetVisible(group,0,0);QTest::qWait(20);save(&window,QString("ns28-section-%1-%2-%3").arg(theme).arg(scale).arg(section++));
+                    }
+                }
+                window.navigate(workspaceRoute(WorkspaceArea::Proxy,WorkspacePage::Run));QTest::qWait(30);
+                save(&window,QString("ns28-navigation-%1-%2-%3").arg(theme).arg(scale).arg(size.width()));
+            }
+            window.resize(1040,720);auto* collapse=banapig::test::requireChild<QToolButton>(&window,"toggleSidebar");collapse->click();QTest::qWait(20);
+            save(&window,QString("ns28-collapsed-%1-%2").arg(theme).arg(scale));collapse->click();
+        }
+        // The SVG adapter must render complete contours rather than silently using a font or an empty path.
+        QImage image(318,92,QImage::Format_ARGB32_Premultiplied);image.fill(Qt::transparent);QPainter painter(&image);
+        QVERIFY(paintBrandWordmark(painter,QRectF(0,0,318,92),QColor(UiTheme::Ink)));painter.end();
+        int covered=0;for(int y=0;y<image.height();++y)for(int x=0;x<image.width();++x)covered+=image.pixelColor(x,y).alpha()>0;
+        QVERIFY(covered>2000);QCOMPARE(platform->writes,0);
+        UiTheme::setPreferences("system",100);
+    }
+
     void brandSignatureAndNavigationFeedbackShareVi() {
         QTemporaryDir dir;
         auto platform=std::make_shared<ReviewPlatform>();

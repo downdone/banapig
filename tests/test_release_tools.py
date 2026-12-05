@@ -457,20 +457,34 @@ class BrandInputClosureTests(unittest.TestCase):
     def test_brand_closure_rejects_tampering_and_stale_master(self):
         from check_brand_assets import verify
         with tempfile.TemporaryDirectory() as directory:
-            root=Path(directory);self.fixture(root);self.assertEqual(verify(root),12)
+            root=Path(directory);self.fixture(root);self.assertEqual(verify(root),14)
             file=root/'resources/brand/banapig-icon-16.png';original=file.read_bytes();file.write_bytes(original+b'changed')
             with self.assertRaises(ValueError):verify(root)
             file.write_bytes(original);master=root/'scripts/banapig_brand_art.py';master.write_bytes(master.read_bytes()+b'\n# edited')
             with self.assertRaises(ValueError):verify(root)
+    def test_wordmark_svg_must_match_the_approved_paths_even_with_rehashed_exports(self):
+        from check_brand_assets import verify
+        import hashlib
+        with tempfile.TemporaryDirectory() as directory:
+            root=Path(directory);self.fixture(root)
+            name='banapig-wordmark-dark.svg'
+            changed=(root/'resources/brand'/name).read_bytes().replace(b'M10 10',b'M11 10',1)
+            for folder in ['resources/brand','docs/design/banapig-assets']:
+                (root/folder/name).write_bytes(changed)
+            record=root/'resources/brand/manifest.json';data=json.loads(record.read_text())
+            data['files'][name]=hashlib.sha256(changed).hexdigest();record.write_text(json.dumps(data))
+            with self.assertRaisesRegex(ValueError,'SVG differs from approved'):
+                verify(root)
+
     def test_brand_master_checkout_line_endings_preserve_identity(self):
         from check_brand_assets import verify,master_hashes
         with tempfile.TemporaryDirectory() as directory:
             root=Path(directory);self.fixture(root);master=root/'scripts/banapig_brand_art.py'
             original=master.read_bytes().replace(b'\r\n',b'\n')
             for content in (original,original.replace(b'\n',b'\r\n'),original):
-                master.write_bytes(content);self.assertEqual(verify(root),12)
+                master.write_bytes(content);self.assertEqual(verify(root),14)
             record=root/'resources/brand/manifest.json';data=json.loads(record.read_text());data['master_sha256']=master_hashes(master)[0];record.write_text(json.dumps(data))
-            master.write_bytes(original.replace(b'\n',b'\r\n'));self.assertEqual(verify(root),12)
+            master.write_bytes(original.replace(b'\n',b'\r\n'));self.assertEqual(verify(root),14)
             master.write_bytes(original+b'\n# actual code change')
             with self.assertRaises(ValueError):verify(root)
     def test_production_assets_are_not_documentation_only_paths(self):
