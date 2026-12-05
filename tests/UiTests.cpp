@@ -448,6 +448,7 @@ private slots:
         auto& observed=const_cast<AppState&>(controller.state());
         const auto originalCore=observed.core;
         const auto originalReady=observed.ready;
+        const auto originalProxy=observed.proxy;
         auto& runningGroups=const_cast<QJsonObject&>(controller.proxies());
         const auto originalGroups=runningGroups;
         runningGroups.insert("日常选择",QJsonObject{{"type","Selector"},{"all",QJsonArray{"东京 01","香港 01"}},{"now","东京 01"}});
@@ -455,6 +456,8 @@ private slots:
         runningGroups.insert("香港 01",QJsonObject{{"type","VLESS"}});
         observed.core=CoreState::Running;
         observed.ready=true;
+        // Keep this ready-but-not-owned fixture independent of the host's observed proxy.
+        observed.proxy=ProxyState::Disabled;
         emit controller.stateChanged();
         emit controller.proxiesChanged();
         window.navigate(Route{ViewIds::Overview});
@@ -464,9 +467,9 @@ private slots:
         QCOMPARE(banapig::test::requireChild<QLabel>(&window,"overviewTunnelProfile")->text(),QString("Office"));
         QCOMPARE(banapig::test::requireChild<QLabel>(&window,"overviewTunnelRoutes")->text(),QString("连接后生效"));
         QCOMPARE(banapig::test::requireChild<QLabel>(&window,"overviewTunnelHandshake")->text(),QString("—"));
-        QCOMPARE(proxyChoice->property("observedStatus").toString(),QString("运行中"));
+        QCOMPARE(proxyChoice->property("observedStatus").toString(),QString("未开启"));
         QCOMPARE(tunnelChoice->property("observedStatus").toString(),QString("未连接"));
-        QVERIFY(proxyChoice->accessibleName().contains("运行中"));
+        QVERIFY(proxyChoice->accessibleName().contains("未开启"));
         QVERIFY(capture("workspace-overview"));
         auto* contentSurface=window.findChild<QWidget*>("contentSurface");
         const auto edge=contentSurface->x();
@@ -577,7 +580,7 @@ private slots:
         fold->click();
         QVERIFY(proxyChoice->isVisible()&&tunnelChoice->isVisible());
         QTRY_VERIFY(proxyChoice->geometry().bottom()<tunnelChoice->geometry().top());
-        QCOMPARE(proxyChoice->property("observedStatus").toString(),QString("运行中"));
+        QCOMPARE(proxyChoice->property("observedStatus").toString(),QString("未开启"));
         QVERIFY(capture("workspace-folded"));
         QTest::keyClick(proxyChoice,Qt::Key_Down);
         // 键盘切换工作区同样恢复到该区最后停留的页面（此前是隧道日志页）。
@@ -619,6 +622,7 @@ private slots:
         QVERIFY(!localStatus->isVisible()); QVERIFY(localStatus->text().startsWith("未启动")); QVERIFY(localStatus->text().contains("监听状态待确认")); QVERIFY(!localToggle->isChecked());
         observed.core=originalCore;
         observed.ready=originalReady;
+        observed.proxy=originalProxy;
         runningGroups=originalGroups;
         emit controller.stateChanged();
         emit controller.proxiesChanged();

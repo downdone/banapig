@@ -1,5 +1,13 @@
 # 当前验证报告
 
+## NS33 0.1.16首次发行回归（2026-12-05，未公开）
+
+冻结d257a17，Windows流水线47534220789全目标构建通过；默认135项用时794.54秒，仅wireguard_ui失败，system_test_guard按受控规则跳过，其余通过。该组自动复测仍失败，包内/安装/签名/上传均未执行，0.1.16标签保留且不公开。原始日志build/ns33-ci-failed.log及Artifact镜像build/ns33-ci-evidence保留。
+
+失败精确位于UiTests::wireGuardCardAndTrafficUseTypedDetails:467：夹具仅设Core Running/ready=true，仍断言导航“运行中”，但新合同以实际接管为准，且原夹具继承环境External快照，实际为“其他代理已开启”。NS32定向检查未覆盖此旧组，是本轮受影响测试定位遗漏；不能称产品全部回归已通过。修订显式设只读测试快照ProxyState::Disabled，展开/折叠与可访问名断言“未开启”，结束恢复快照；不写OS、不放宽断言、不把新产品恢复成旧错误语义。其余observedStatus引用已全量搜索核对。新冻结候选待局部复测后重新发行验收。
+
+本地scripts/build.ps1重建banapig_ui_tests成功（ns33-ui-fixture-build.log），scripts/test.ps1 -Preset windows-mingw-open -TestRegex '^wireguard_ui$' -StrictFlaky首轮通过，1/1 CTest、7.16秒（ns33-wireguard-retest.log）。新候选改0.1.17，产品逻辑仍为NS31/32；重新完整发行验收，旧0.1.16标签不改写。
+
 ## NS32 导航工作区运行状态（2026-12-05，本地完成，未发布）
 
 根因：Idle提前return导致关闭状态不可见；共享12DIP形状缩入6DIP后主体更小；导航另推导Core ready为运行中，与首页实际接管投影矛盾。改为复用overviewProxyStatus/overviewTunnelStatus，删去重复推导；WorkspaceSwitcher常驻12DIP标记和全局12%底晕token，开启绿实点、未开启灰点、过渡环和失败方框，保持颜色之外的形状区分。状态独立于路由选中，tooltip仅给简短状态；未知只提示“查看运行状态”。
