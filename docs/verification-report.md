@@ -62,6 +62,14 @@ release_tools 40例通过，文档链接及CONTRACT/隐私检查通过。修订�
 
 47505857826在英文Windows上Unicode探针及只读依赖准备/源码洁净检查全部success。前两次快速诊断中空状态文件未创建、空文件null读取均为诊断脚本自身问题，已保留47505352380/47505636468原始日志；最终按捕获Git状态数组数量判定，空报告仍显式写出。未放宽源码归档保护。0.1.14旧标签不改写，最终版本0.1.15；产品UI实现不再变更。
 
+### NS30 0.1.15最终发行资格与公开记录
+
+最终源码842e1b4c05d717fd37286c79295256826c31d26a（v0.1.15），Windows运行47506061874 success。全目标构建、Unicode/冻结源码前置、135项默认集成0失败（受控system_test_guard按规则跳过，786.86秒）、39文件包内完整性/Schannel/托盘/入口覆盖、NSIS安装/修复/99.0.0在线版本/运行中拒绝/卸载/默认保留/恢复拒删/显式数据清理全部通过；实际证据build/ns30-ci15-evidence。无宿主系统代理写入。
+
+build/ns30-ci-release-assets下载原始CI发行资产，ns30-verify-ci-assets.py核对16附件、五ZIP CRC、六负载SHA侧车、源码提交及Core提交、包内EXE/Core/manifest身份，并用客户端内置公钥独立验证P256域分离签名。程序SHA256为5b49821c3e2ab03c3214c1ed0488f319c3a72c16c4153a12a8b6f5203182852d；便携ZIP为5d3904ad616b64a720b10e2a5dc5d3cc7d7ebc8ba7c7d5eaae050da18c50f201。GitHub draft按ID470229114验证16附件远端大小/SHA与提交一致后，于2026-12-05公开预发布：https://github.com/downdone/banapig/releases/tag/v0.1.15。公开事件47510405542 success，完整附件被复用、未重编覆盖。16个公开附件已从browser_download_url重新下载，全部大小/SHA与冻结本地一致，五ZIP CRC通过；证据build/ns30-public-verification.json、ns30-remote-verified.json。网络TLS EOF首次失败保留ns30-public-download.log，对相同资产重试后通过；没有将截断下载算通过。发行产物复制到dist时，通用历史package-verification.json未覆盖，本版证据另存Banapig-0.1.15-package-verification.json。
+
+本机原生UI/NSIS交互截图与独立Windows Server 2022流水线分别结算；不声称Win10/11干净机、真实代理/TUN/WG端到端、72小时、其他平台或完整性能预算。更新元数据P256签名不等于Windows Authenticode。原0.1.12/0.1.13安装校验、0.1.14源码归档、本机网络压力及卸载首次失败均保留，不追记为首次全绿。
+
 ## NS30 导航设计复核（2026-12-05，仅设计）
 
 核对NavigationItem/NavigationButton、MainWindow内SidebarNavigationDelegate、workspaceNavigation、WorkspaceSwitcher、BrandSignature和实际token使用，发现总览使用44DIP、工作区/设置使用RowStandard的尺寸入口分裂，及12DIP行间距/窄栏预算/图标语义覆盖不足。UI组合NS30已记录详细几何、状态、六个图形语义、响应式预算、模块归属和实施验收；没有修改产品代码。
@@ -84,7 +92,7 @@ NS30方向确认后的精修：检查初稿发现分段宽度(W−24)/2造成右
 
 实际文档核验：check_docs.py检查211份Markdown、0发现；check_document_privacy.py检查242文件、0发现；git diff --check通过。未修改setup.inf/setup.rpt。
 
-最新设计及产品验收：NS30（本页上方，最终线形导航）。当前公开版0.1.11；OV27/NS28/NS29/NS30仍为本地候选，发布回归失败未放行。当前施工状态只看[项目状态](project-status.md)。
+最新设计及产品验收：NS30（本页上方，最终线形导航及0.1.15公开记录）。历史未发布描述按发生时点保留，不替代最新结算。当前施工状态只看[项目状态](project-status.md)。
 
 本页保留当前MU22/DM24/OV23至CA25的实际证据；[早期完整证据](archive/verification-history.md)归档0.1.7/0.1.8与更早UI阶段的首次失败、复测和资格边界。下文按发生顺序记录，“进行中”等描述不替代后续结算；设计、自动测试、截图效果和真实系统资格分别判断。
 
