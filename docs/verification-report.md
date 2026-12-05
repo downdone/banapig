@@ -46,7 +46,13 @@ release_tools 40例通过，文档链接及CONTRACT/隐私检查通过。修订�
 
 仅探针运行47495044565成功：同一英文Windows Server 2022、同一固定NSIS产生的同一.lnk，显式IShellLinkW读取target与working_directory均为完整“中文 安装目录”，WScript.Shell读取两个字段均为“?? ????”。原始result.json位于build/ns30-unicode-ci。结合本机中文系统两接口都正确，根因已定位为验收自动化适配器的代码页转换，不能称安装器写坏或认为路径分隔符修订已解决该问题。
 
-安装验收改用共享tests/windows/ShortcutReader.cs的显式Unicode只读接口，仍按规范化身份拒绝错误目录/空路径；探针不执行目标、不写宿主入口，且进入默认Windows完整构建前检查。原生产品代码/安装器行为未改变。发行工具40例通过；原0.1.12/0.1.13标签与失败证据保留，不公开、不覆盖。最终版本改0.1.14，待完整候选重新验收。
+安装验收改用共享tests/windows/ShortcutReader.cs的显式Unicode只读接口，仍按规范化身份拒绝错误目录/空路径；探针不执行目标、不写宿主入口，且进入默认Windows完整构建前检查。原生产品代码/安装器行为未改变。发行工具40例通过；原0.1.12/0.1.13标签与失败证据保留，不公开、不覆盖。最终版本改0.1.14，冻结226bf1b；独立Windows运行47495317192已通过Unicode前置守卫与全目标构建，完整默认集成正在执行，尚未签名或发布。
+
+### NS30 0.1.14：产品与安装资格通过，源码洁净检查保留阻塞
+
+47495317192全目标构建、Unicode前置守卫、完整135项默认集成、39文件包内完整性/启动及NSIS全链均通过。shortcut-verification.json实际target/working_directory保留完整中文；安装result.json确认快捷方式、修复、运行中拒绝、99.0.0在线版本、卸载、默认数据保留/恢复拒删与显式清理全部通过，system_proxy_writes=false。
+
+随后package-source拒绝“source archive requires a clean tracked working tree”。该守卫有效，未被跳过，签名/公开上传未执行。现通过输入准备的独立短前置检查定位哪个阶段修改跟踪文件；不对未取得的Git状态猜测根因，也不重置未知修改来伪造干净输入。原始证据build/ns30-ci14-failed.log及ns30-ci14-evidence保留。
 
 ## NS30 导航设计复核（2026-12-05，仅设计）
 
