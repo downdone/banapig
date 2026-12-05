@@ -4,6 +4,8 @@
 
 导航与设置的视觉组合由BrandSignature/BrandWordmark资源适配、NavigationItem、WorkspaceSwitcher及ActionRow/SettingRow分别拥有；ReadingFrame只处理有界阅读宽度，Controller事务与搜索目录实例不变。字标读编译资源中的批准M/V/C路径SVG，不处理外部SVG、不依赖系统字体或新增QtSvg运行库；图标语义与尺寸派生归UI组合NS28/批准VI。
 
+NS29：SettingsGroup独立文件拥有设置目录的组外标题和卡内内容，TaskSection默认行为不变；DNS/备份/更新及普通设置组统一迁移。SettingsIcon在两类行中拥有图标槽与主题/禁用刷新，分类徽标由UiIcons共享绘制，Glyph与显式Tone分离；Controller、持久格式、路由及业务事务不变。搜索和分类标题使用显式所属分组，不依赖内卡的父子层级。接口及验收归UI组合NS29，实际结果见验证报告。
+
 首页组合的尺寸投影由design/OverviewLayout从全局几何token派生，MainWindowOverview分配有界内容宽度与图表预算；OverviewBanner拥有品牌/指标构图，OverviewTargetGrid拥有均衡分列，OverviewTrafficPanel通过公开呈现接口复用同一图例/用量标签形成自然宽度摘要组。视口变化只重排UI，不改变字体偏好、采样或Controller命令；舒适/下限策略归[UI组合OV27](design/banapig-ui-ux-program.md)。
 
 Windows GUI 入口在创建 `QApplication` 前选择 Qt Windows 插件的 FreeType 字体引擎（仅未显式指定 `QT_QPA_PLATFORM` 时）；这是全应用文字栅格策略，不改变系统 DPI、字体族/字阶或 Controller 状态。其他平台及明确指定的平台插件保留原选择，见 [U21 字体栅格设计](design/u21-windows-font-rasterization.md)。

@@ -3877,13 +3877,13 @@ private slots:
         // K8：分类不再是页签；三组卡片同时可见，窄窗口靠纵向滚动而不是单列重排。
         window.setMinimumWidth(700); window.resize(700,560); QCoreApplication::processEvents();
         QVERIFY(!window.findChild<QTabBar*>("settingsCategories"));
-        QList<QFrame*> groups;
-        for(const auto& name:{"general","network","core"}) for(auto* group:window.findChildren<QFrame*>("settingsGroup")) if(group->property("settingsGroup").toString()==name) groups.append(group);
+        QList<QWidget*> groups;
+        for(const auto& name:{"general","network","core"}) for(auto* group:window.findChildren<QWidget*>("settingsGroup")) if(group->property("settingsGroup").toString()==name) groups.append(group);
         QCOMPARE(groups.size(),3);
         { int visible=0; for (auto* group:groups) if (group->isVisible()) ++visible; QCOMPARE(visible,3); }
         QCOMPARE(settings->horizontalScrollBar()->maximum(),0);
         window.resize(940,620); QCoreApplication::processEvents();
-        QCOMPARE(window.findChildren<QFrame*>("settingsGroup").size(),3); QCOMPARE(settings->horizontalScrollBar()->maximum(),0);
+        QCOMPARE(window.findChildren<QWidget*>("settingsGroup").size(),3); QCOMPARE(settings->horizontalScrollBar()->maximum(),0);
         QTRY_VERIFY(!controller.state().busy); QSignalSpy finished(&controller,&AppController::operationFinished); auto* url=window.findChild<QLineEdit*>("connectivityTestUrl"); url->setText("file:///invalid-test-address"); url->setFocus(); emit url->editingFinished(); QTRY_COMPARE(finished.size(),1); QVERIFY(!finished.last()[0].toBool()); QVERIFY(banapig::test::requireChild<QLabel>( &window,"operationAlarm")->toolTip().contains("HTTP/HTTPS")); QCOMPARE(port->value(),controller.settings().mixedPort+1); QCOMPARE(url->text(),QString("file:///invalid-test-address"));
         window.setPage(0); auto* message=window.findChild<QLabel*>("operationMessage"); QVERIFY(banapig::test::requireChild<QLabel>( &window,"operationAlarm")->isVisible()); window.setPage(6); QVERIFY(message->text().isEmpty());
         QSignalSpy exited(&controller,&AppController::exitReady); controller.requestExit(); QTRY_COMPARE(exited.size(),1);
@@ -4656,7 +4656,7 @@ private slots:
         // 分类路由定位同一根滚动面，不再隐藏其他一级分区。
         QVERIFY(!window.findChild<QTabBar*>("settingsCategories"));
         auto* rootScroll=window.findChild<QScrollArea*>("settingsDirectoryScroll"); QVERIFY(rootScroll->isVisible());
-        const auto groups=rootScroll->widget()->findChildren<QFrame*>("settingsGroup"); QCOMPARE(groups.size(),3);
+        const auto groups=rootScroll->widget()->findChildren<QWidget*>("settingsGroup"); QCOMPARE(groups.size(),3);
         for(auto* group:groups) { QVERIFY(group->isVisible()); QVERIFY(group->height()>=group->minimumSizeHint().height()); }
         QCOMPARE(rootScroll->horizontalScrollBar()->maximum(),0);
         // K5：控制卡在任何状态下都存在；首页不再有整卡空态或抽屉入口。
@@ -4983,8 +4983,8 @@ private slots:
         // 设置分类可深链；未指定分类时沿用当前分类。
         // K8：设置分类不再是页签，而是「视野滚到第几组」；窗口标题仍带分类名。
         QVERIFY(!window.findChild<QTabBar*>("settingsCategories"));
-        QList<QFrame*> groups;
-        for(const auto& name:{"general","network","core"}) for(auto* group:window.findChildren<QFrame*>("settingsGroup")) if(group->property("settingsGroup").toString()==name) groups.append(group);
+        QList<QWidget*> groups;
+        for(const auto& name:{"general","network","core"}) for(auto* group:window.findChildren<QWidget*>("settingsGroup")) if(group->property("settingsGroup").toString()==name) groups.append(group);
         QCOMPARE(groups.size(),3);
         // K1/K8：视图号只剩 0–4；旧编号 6 只能经 fromLegacyPage 解释。分类 2 = 内核与维护。
         window.navigate(Route{ViewIds::Settings,2}); QCOMPARE(window.page(),6); QCOMPARE(window.currentRoute().category,2);

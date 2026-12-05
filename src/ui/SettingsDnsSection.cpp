@@ -11,7 +11,7 @@
 #include <QSignalBlocker>
 namespace banapig {
 SettingsDnsSection::SettingsDnsSection(AppController* controller,QWidget* parent)
-    :TaskSection("代理 DNS",parent),controller_(controller) {
+    :SettingsGroup("代理 DNS",parent),controller_(controller) {
     setObjectName("settingsDnsSection");
     auto* row=new QHBoxLayout; row->setSpacing(UiTheme::Spacing2);
     auto* label=new QLabel("配置");label->setObjectName("dnsProfileLabel"); row->addWidget(label);

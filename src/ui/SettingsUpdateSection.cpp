@@ -7,7 +7,7 @@
 #include <QVBoxLayout>
 namespace banapig {
 SettingsUpdateSection::SettingsUpdateSection(AppController* controller,QWidget* parent)
-    :TaskSection("更新与版本",parent) {
+    :SettingsGroup("更新与版本",parent) {
     setObjectName("settingsUpdateSection");
     auto* version=new QLabel(QStringLiteral("Banapig " BANAPIG_VERSION));
     version->setObjectName("aboutVersion");version->setTextFormat(Qt::PlainText);

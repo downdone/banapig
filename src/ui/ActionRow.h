@@ -1,6 +1,7 @@
 #pragma once
 #include "UiTheme.h"
 #include "UiIcons.h"
+#include "SettingsIcon.h"
 #include "ElidedLabel.h"
 #include "UiHairline.h"
 #include <QPushButton>
@@ -20,7 +21,7 @@ public:
         : QPushButton(parent) {
         setAttribute(Qt::WA_Hover);setProperty("prototypeRow",true); setCursor(Qt::PointingHandCursor); setAccessibleName(title); setAutoDefault(false);
         auto* layout=new QHBoxLayout(this); layout->setContentsMargins(0,UiTheme::Spacing1,0,UiTheme::Spacing1); layout->setSpacing(design::ShadowrocketStyle::settingsIconGap);
-        icon_=new QLabel(this); icon_->setFixedSize(design::ShadowrocketStyle::icons.large,design::ShadowrocketStyle::icons.large); icon_->setPixmap(UiIcons::icon(glyph,UiTheme::Secondary).pixmap(design::ShadowrocketStyle::icons.body,design::ShadowrocketStyle::icons.body));
+        icon_=new SettingsIcon(glyph,this);
         icon_->setAlignment(Qt::AlignCenter);icon_->setAttribute(Qt::WA_TransparentForMouseEvents); layout->addWidget(icon_);
         auto* text=new QVBoxLayout; text->setSpacing(UiTheme::SpacingLineTight); title_=new ElidedLabel(title,this); title_->setObjectName("directoryTitle");
         title_->setAttribute(Qt::WA_TransparentForMouseEvents); text->addWidget(title_);
@@ -30,7 +31,6 @@ public:
         chevron_=new QLabel(this); chevron_->setFixedSize(design::ShadowrocketStyle::icons.small,design::ShadowrocketStyle::icons.small); chevron_->setPixmap(UiIcons::icon(UiIcons::Glyph::ChevronRight,UiTheme::Secondary).pixmap(design::ShadowrocketStyle::icons.small,design::ShadowrocketStyle::icons.small));
         chevron_->setAttribute(Qt::WA_TransparentForMouseEvents); layout->addWidget(chevron_);
         connect(UiTheme::notifier(),&UiTheme::AppearanceNotifier::changed,this,[this,glyph] {
-            icon_->setPixmap(UiIcons::icon(glyph,UiTheme::Secondary).pixmap(design::ShadowrocketStyle::icons.body,design::ShadowrocketStyle::icons.body));
             setChevron(arrow_);
         });
     }

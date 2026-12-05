@@ -74,6 +74,15 @@ void drawGlyph(QPainter& p,Glyph glyph,const QColor& ink,qreal stroke) {
     case Glyph::Moon:path.moveTo(19,15);path.cubicTo(9,18,6,9,10,3);path.cubicTo(0,5,1,20,11,21);path.cubicTo(15,21,18,19,19,15);break;
     case Glyph::Grip:p.setPen(Qt::NoPen);p.setBrush(ink);for(const int x:{8,16})for(const int y:{5,12,19})p.drawEllipse(QPointF(x,y),1.2,1.2);break;
     case Glyph::Square:p.drawRoundedRect(QRectF(5,5,14,14),UiTheme::IconCorner,UiTheme::IconCorner);break;
+    case Glyph::TextSize:p.drawLine(3,5,13,5);p.drawLine(8,5,8,20);p.drawLine(5,20,11,20);p.drawLine(15,10,22,10);p.drawLine(18.5,10,18.5,20);break;
+    case Glyph::Window:case Glyph::WindowHidden:
+        p.drawRoundedRect(QRectF(3,4,18,16),UiTheme::IconCorner,UiTheme::IconCorner);p.drawLine(3,8,21,8);
+        if(glyph==Glyph::WindowHidden){p.drawLine(9,14,16,14);path.moveTo(13,11);path.lineTo(16,14);path.lineTo(13,17);}break;
+    case Glyph::Tray:path.moveTo(3,7);path.lineTo(3,20);path.lineTo(21,20);path.lineTo(21,7);p.drawLine(3,13,8,13);path.moveTo(8,13);path.lineTo(10,16);path.lineTo(14,16);path.lineTo(16,13);path.lineTo(21,13);break;
+    case Glyph::Keyboard:p.drawRoundedRect(QRectF(2,5,20,14),UiTheme::IconCorner,UiTheme::IconCorner);for(int x:{6,10,14,18}){p.drawPoint(QPointF(x,9));p.drawPoint(QPointF(x,12));}p.drawLine(8,16,16,16);break;
+    case Glyph::Archive:p.drawRoundedRect(QRectF(4,7,16,14),UiTheme::IconCorner,UiTheme::IconCorner);p.drawRect(QRectF(3,3,18,4));p.drawLine(9,12,15,12);break;
+    case Glyph::Cloud:path.moveTo(6,19);path.cubicTo(-1,18,1,10,6,10);path.cubicTo(6,1,19,1,19,11);path.cubicTo(25,12,23,19,18,19);path.closeSubpath();break;
+    case Glyph::Chip:p.drawRoundedRect(QRectF(6,6,12,12),UiTheme::IconCorner,UiTheme::IconCorner);p.drawRect(QRectF(9,9,6,6));for(int v:{8,12,16}){p.drawLine(v,2,v,6);p.drawLine(v,18,v,22);p.drawLine(2,v,6,v);p.drawLine(18,v,22,v);}break;
     case Glyph::More:p.setPen(Qt::NoPen);p.setBrush(ink);for(const int x:{5,12,19})p.drawEllipse(QPointF(x,12),1.3,1.3);break;
     }
     p.drawPath(path);
@@ -123,6 +132,26 @@ QIcon icon(Glyph glyph,const QString& color) {
     QIcon result=iconForScales(glyph,color,screenScales());
     cache.insert(key,result);
     return result;
+}
+QIcon badge(Glyph glyph,BadgeTone tone) {
+    namespace style=design::ShadowrocketStyle;
+    const int size=style::iconTileSize;
+    const auto color=QString::fromLatin1((UiTheme::isDark()?style::categoryBadgeDark:style::categoryBadgeLight)[int(tone)]);
+    const auto key=QString("badge-%1-%2-%3-%4-%5").arg(int(glyph)).arg(color).arg(UiTheme::Disabled).arg(UiTheme::highContrast()).arg(qRound(currentDevicePixelRatio()*100));
+    if(const auto it=cache.constFind(key);it!=cache.cend())return *it;
+    QIcon result;
+    for(const auto mode:{QIcon::Normal,QIcon::Disabled})for(const auto dpr:screenScales()){
+        QPixmap image(qRound(size*dpr),qRound(size*dpr));image.setDevicePixelRatio(dpr);image.fill(Qt::transparent);
+        QPainter p(&image);p.setRenderHint(QPainter::Antialiasing);
+        if(UiTheme::highContrast())paint(p,glyph,QRectF(style::iconTileInset,style::iconTileInset,size-2*style::iconTileInset,size-2*style::iconTileInset),QColor(mode==QIcon::Disabled?UiTheme::Disabled:UiTheme::Ink),style::categoryBadgeStroke);
+        else{
+            p.setPen(Qt::NoPen);p.setBrush(QColor(mode==QIcon::Disabled?QString(UiTheme::Disabled):color));
+            p.drawRoundedRect(QRectF(0,0,size,size),style::categoryBadgeRadius,style::categoryBadgeRadius);
+            paint(p,glyph,QRectF(style::iconTileInset,style::iconTileInset,size-2*style::iconTileInset,size-2*style::iconTileInset),QColor(style::iconTileInk),style::categoryBadgeStroke);
+        }
+        p.end();result.addPixmap(image,mode);
+    }
+    cache.insert(key,result);return result;
 }
 QIcon tile(Glyph glyph,int extent) {
     namespace style=design::ShadowrocketStyle;

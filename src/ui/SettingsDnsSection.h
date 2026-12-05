@@ -1,11 +1,11 @@
 #pragma once
-#include "TaskSection.h"
+#include "SettingsGroup.h"
 class QComboBox;
 class QLabel;
 class QPushButton;
 namespace banapig {
 class AppController;
-class SettingsDnsSection final : public TaskSection {
+class SettingsDnsSection final : public SettingsGroup {
     Q_OBJECT
 public:
     explicit SettingsDnsSection(AppController*,QWidget* parent=nullptr);

@@ -73,6 +73,10 @@ inline constexpr const char* scheduleFill(bool dark) { return dark ? "#173b29" :
 // iOS 参考：分组背景/内容面与语义强调分离，文字蓝保留对比度。
 inline constexpr int iconTileSize=24;
 inline constexpr int iconTileInset=4;
+inline constexpr int categoryBadgeRadius=6;
+inline constexpr double categoryBadgeStroke=1.5;
+inline constexpr const char* categoryBadgeLight[]{"#006cde","#7346c8","#087f83","#62625e"};
+inline constexpr const char* categoryBadgeDark[]{"#176bc0","#7750ba","#147c80","#686862"};
 inline constexpr const char* iconTileInk="#ffffff";
 inline constexpr const char* switchKnob="#ffffff";
 inline constexpr const char* iconTileColors[]{"#007aff","#5e5ce6","#af52de","#e87900","#8e8e93","#24a865"};

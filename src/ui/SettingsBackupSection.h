@@ -1,8 +1,8 @@
 #pragma once
-#include "TaskSection.h"
+#include "SettingsGroup.h"
 namespace banapig {
 class AppController;
-class SettingsBackupSection final:public TaskSection {
+class SettingsBackupSection final:public SettingsGroup {
     Q_OBJECT
 public:
     explicit SettingsBackupSection(AppController*,QWidget* parent=nullptr);

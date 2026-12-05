@@ -10,7 +10,8 @@
 #include "RuntimeSettingsDialog.h"
 #include "SettingsTaskWindow.h"
 #include "TaskWorkspace.h"
-#include "TaskSection.h"
+#include "SettingsGroup.h"
+#include "SettingsIcon.h"
 #include "ReadingFrame.h"
 #include "SettingsDnsSection.h"
 #include "SettingsUpdateSection.h"
@@ -111,7 +112,7 @@ QWidget* MainWindow::settingsPage() {
     // group() 建一张卡片并把「行容器」交回调用方。
     const auto editorGroup=[page](const SettingsCatalog::SectionSpec& spec, const QString& name, QVBoxLayout*& rows) {
         const auto& title=spec.title;
-        auto* card = new TaskSection(title,page); card->setObjectName("settingsGroup"); card->setProperty("settingsGroup",name);card->setProperty("settingSection",title); card->setAccessibleName(title);
+        auto* card = new SettingsGroup(title,page); card->setObjectName("settingsGroup"); card->setProperty("settingsGroup",name);card->setProperty("settingSection",title); card->setAccessibleName(title);
         auto* layout=card->body();
         rows = new QVBoxLayout; rows->setContentsMargins(0, 0, 0, 0); rows->setSpacing(0); layout->addLayout(rows);
         return card;
@@ -195,7 +196,7 @@ QWidget* MainWindow::settingsPage() {
 
     using namespace PrototypeUi; using G=UiIcons::Glyph;
     const auto directoryGroup=[](QVBoxLayout* page,const QString& title) {
-        auto* card=new TaskSection(title); card->setObjectName("prototypeGroup"); card->setProperty("settingSection",title);
+        auto* card=new SettingsGroup(title); card->setObjectName("prototypeGroup"); card->setProperty("settingSection",title);
         auto* rows=new QVBoxLayout; rows->setContentsMargins(0,0,0,0); rows->setSpacing(0);
         card->body()->addLayout(rows); page->addWidget(card); return rows;
     };
@@ -220,7 +221,7 @@ QWidget* MainWindow::settingsPage() {
     };
     auto* appearanceRow=choice(appearanceRows,"settingsAppearanceRow","外观",G::Moon,appearance_);
     auto* textSizeRow=choice(appearanceRows,"settingsTextSizeRow","文字大小",G::Sliders,textScale_);
-    auto* hotkeyCard=new TaskSection;hotkeyCard->setAccessibleName("快捷键");hotkeyCard->setProperty("settingSection","快捷键");hotkeyCard->setObjectName("settingsHotkeysSection");ui::bindContainer(hotkeyCard,ContainerIds::SettingsHotkeys);
+    auto* hotkeyCard=new SettingsGroup;hotkeyCard->setAccessibleName("快捷键");hotkeyCard->setProperty("settingSection","快捷键");hotkeyCard->setObjectName("settingsHotkeysSection");ui::bindContainer(hotkeyCard,ContainerIds::SettingsHotkeys);
     auto* keys=PrototypeUi::row(hotkeyCard->body(),"settingsHotkeysRow","快捷键",G::Settings);
     connect(keys,&QPushButton::clicked,this,[this]{openSettingsEditor(this,"hotkeys","快捷键",[this]{return new HotkeysDialog(controller_,this);});});
     const auto refreshKeys=[this,keys]{keys->setValue(QString("%1 项").arg(controller_->activeHotkeys().size()));};
@@ -240,9 +241,9 @@ QWidget* MainWindow::settingsPage() {
     connect(bypassRow,&QPushButton::clicked,this,[this]{openSettingsEditor(this,"bypass","系统代理排除",[this]{return new ProxyBypassDialog(controller_,this);});});
     const auto refreshBypassSummary=[this,bypassRow]{bypassRow->setValue(QString("%1 项").arg(controller_->settings().proxyBypass.split(';',Qt::SkipEmptyParts).size()));};
     connect(controller_,&AppController::stateChanged,bypassRow,refreshBypassSummary);refreshBypassSummary();
-    auto* serviceSection=new TaskSection("网络权限服务");serviceSection->setObjectName("settingsNetworkServiceSection");serviceSection->setProperty("settingsCard",true);ui::bindContainer(serviceSection,ContainerIds::SettingsNetworkService);
+    auto* serviceSection=new SettingsGroup("网络权限服务");serviceSection->setObjectName("settingsNetworkServiceSection");serviceSection->setProperty("settingsCard",true);ui::bindContainer(serviceSection,ContainerIds::SettingsNetworkService);
     auto* servicePanel=new PrivilegeServicePanel(controller_,PrivilegeServicePanel::Scope::Shared,serviceSection);serviceSection->body()->addWidget(servicePanel);
-    auto* tunSection=new TaskSection;tunSection->setAccessibleName("代理 TUN");tunSection->setProperty("settingSection","代理 TUN");tunSection->setObjectName("settingsTunSection");auto* tunEditor=PrototypeUi::row(tunSection->body(),"settingsTunRow","代理 TUN",G::Layers);
+    auto* tunSection=new SettingsGroup;tunSection->setAccessibleName("代理 TUN");tunSection->setProperty("settingSection","代理 TUN");tunSection->setObjectName("settingsTunSection");auto* tunEditor=PrototypeUi::row(tunSection->body(),"settingsTunRow","代理 TUN",G::Layers);
     ui::bindContainer(tunSection,ContainerIds::SettingsTun);directory->addWidget(tunSection);
     connect(tunEditor,&QPushButton::clicked,this,[this]{openSettingsEditor(this,"tun","代理 TUN",[this]{return new TunDialog(controller_,this);});});
     const auto syncTun=[this,tunEditor]{tunEditor->setValue(controller_->settings().tunEnabled?"已启用":"未启用");};connect(controller_,&AppController::stateChanged,tunEditor,syncTun);syncTun();
@@ -257,7 +258,7 @@ QWidget* MainWindow::settingsPage() {
     connect(geoRow,&QPushButton::clicked,geo,&QAction::trigger);
     connect(geo,&QAction::changed,geoRow,[geoRow,geo] { geoRow->setEnabled(geo->isEnabled()); }); geoRow->setEnabled(geo->isEnabled());
     directory->addWidget(coreCard);
-    auto* filesCard=new TaskSection(catalog.at(3).title);filesCard->setObjectName("settingsFilesSection");filesCard->setProperty("settingSection","诊断与文件");ui::bindContainer(filesCard,ContainerIds::SettingsTools);
+    auto* filesCard=new SettingsGroup(catalog.at(3).title);filesCard->setObjectName("settingsFilesSection");filesCard->setProperty("settingSection","诊断与文件");ui::bindContainer(filesCard,ContainerIds::SettingsTools);
     directory->addWidget(filesCard);auto* fileRows=new QVBoxLayout;fileRows->setContentsMargins(0,0,0,0);fileRows->setSpacing(0);filesCard->body()->addLayout(fileRows);
     const auto moveRow=[coreRows](const QString& name,QVBoxLayout* target) {
         for(int i=0;i<coreRows->count();++i)if(auto* item=coreRows->itemAt(i)->widget();item&&item->property("settingSearchName")==name){
@@ -272,7 +273,8 @@ QWidget* MainWindow::settingsPage() {
     for (auto* action:settingsDirectory_->findChildren<QPushButton*>()) {
         if (!action->property("prototypeRow").toBool()) continue;
         auto* holder=action->parentWidget();
-        const auto section=holder?holder->property("settingSection").toString():QString();
+        const auto* group=SettingsGroup::owner(holder);
+        const auto section=group?group->property("settingSection").toString():QString();
         const auto title=action->accessibleName();
         if (!section.isEmpty()&&section!=title) action->setAccessibleName(section+" › "+title);
         if (action->accessibleDescription().isEmpty()) action->setAccessibleDescription(section.isEmpty()||section==title?title:section+" › "+title);
@@ -280,12 +282,26 @@ QWidget* MainWindow::settingsPage() {
         action->setProperty("settingsDirectoryTitle",title);
     }
     for(auto* item:settingsDirectory_->findChildren<QWidget*>())if(!item->property("settingSearchName").toString().isEmpty())item->setProperty("settingsEntry","inline");
-    for(auto* child:settingsDirectory_->findChildren<QWidget*>(QString(),Qt::FindDirectChildrenOnly))
-        if(auto* section=dynamic_cast<TaskSection*>(child)){
-            // A single entry has no heading budget; preserve row size without a full group of whitespace.
-            const int vertical=section->heading()?UiTheme::Spacing4:UiTheme::Spacing2;
-            section->body()->setContentsMargins(UiTheme::Spacing4,vertical,UiTheme::Spacing4,vertical);
-        }
+    // Functional identity owns the tone: the same folder/refresh glyph is not a category.
+    using Tone=UiIcons::BadgeTone;
+    struct Category { const char* title;G glyph;Tone tone; };
+    const Category categories[]{
+        {"外观",G::Moon,Tone::Violet},{"文字大小",G::TextSize,Tone::Violet},
+        {"关闭窗口时释放界面",G::Window,Tone::Neutral},{"登录启动",G::Rocket,Tone::Neutral},
+        {"启动时隐藏窗口",G::WindowHidden,Tone::Neutral},{"启动时恢复代理开关",G::Refresh,Tone::Neutral},
+        {"启动页面",G::Home,Tone::Neutral},{"托盘单击",G::Tray,Tone::Neutral},{"快捷键",G::Keyboard,Tone::Neutral},
+        {"链接关联",G::Link,Tone::Blue},{"代理运行参数",G::Route,Tone::Blue},
+        {"节点延迟测试地址",G::Gauge,Tone::Blue},{"系统代理排除",G::Globe,Tone::Blue},
+        {"代理 TUN",G::Layers,Tone::Blue},{"本地快照",G::Archive,Tone::Teal},{"WebDAV",G::Cloud,Tone::Teal},
+        {"内核版本",G::Chip,Tone::Violet},{"Geo 数据",G::Globe,Tone::Blue},
+        {"数据目录",G::Folder,Tone::Neutral},{"日志目录",G::Folder,Tone::Neutral},{"内核目录",G::Folder,Tone::Neutral},
+        {"当前激活配置",G::Info,Tone::Neutral},{"诊断",G::Gauge,Tone::Blue}};
+    for(auto* label:settingsDirectory_->findChildren<QLabel*>("settingIcon"))if(auto* icon=dynamic_cast<SettingsIcon*>(label)){
+        icon->useDirectorySlot();
+        auto* row=icon->parentWidget();const auto* title=row->findChild<QLabel*>("directoryTitle");
+        const auto name=title?title->text():row->property("settingSearchName").toString();
+        for(const auto& category:categories)if(name==QString::fromUtf8(category.title)){icon->setCategory(category.glyph,category.tone);break;}
+    }
     directory->addStretch(1);
     auto* directoryScroll=new QScrollArea; directoryScroll->setObjectName("settingsDirectoryScroll"); directoryScroll->setFrameShape(QFrame::NoFrame); directoryScroll->setWidgetResizable(true); directoryScroll->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff); directoryScroll->setWidget(settingsDirectory_);
     connect(directoryScroll->verticalScrollBar(),&QScrollBar::rangeChanged,directoryScroll,[this,directoryScroll](int,int maximum) {

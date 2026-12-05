@@ -178,7 +178,7 @@ void MainWindow::syncSectionNavigation(const Route& route) {
       navigation_->setCurrentRow(current); }
     // 设置齿轮是列表项的快捷方式：两者的选中态永远同步。
     settingsNav_->setChecked(highlight.listView==ViewIds::Settings);
-    settingsNav_->setIcon(UiIcons::icon(UiIcons::Glyph::Settings,settingsNav_->isChecked()?UiTheme::Ink:UiTheme::Secondary));
+    settingsNav_->setIcon(UiIcons::icon(UiIcons::Glyph::Settings,settingsNav_->isChecked()?UiTheme::Brand:UiTheme::Secondary));
     if (route.area!=WorkspaceArea::Global) {
         workspace_.area=route.area;
         workspace_.routes[route.area==WorkspaceArea::Tunnel?1:0]=route;
@@ -451,9 +451,9 @@ void MainWindow::updateTopbar() {
     if (topbarStatusText_) topbarStatusText_->setToolTip(sentence.line1);
 }
 void MainWindow::updateWindowTitle() {
-    // 窗口标题由路由决定；设置页的分组名还是由三组卡片自己的标题给出。
+    // 路由使用分组身份，不依赖标题标签位于卡内或卡外。
     const QString category = route_.view == ViewIds::Settings && route_.category >= 0 && route_.category < settingsSections_.size()
-        ? settingsSections_[route_.category]->findChild<QLabel*>("sectionTitle")->text() : QString();
+        ? settingsSections_[route_.category]->property("settingSection").toString() : QString();
     const QString title = routeTitle(route_, category);
     if (windowTitle() != title) setWindowTitle(title);
 }

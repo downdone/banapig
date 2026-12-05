@@ -7,7 +7,7 @@
 #include <QLabel>
 #include <QVBoxLayout>
 namespace banapig {
-SettingsBackupSection::SettingsBackupSection(AppController* controller,QWidget* parent):TaskSection("备份与恢复",parent) {
+SettingsBackupSection::SettingsBackupSection(AppController* controller,QWidget* parent):SettingsGroup("备份与恢复",parent) {
     setObjectName("settingsBackupSection");
     for(const auto kind:{BackupPlanEditor::Kind::Local,BackupPlanEditor::Kind::Remote}) {
         const bool remote=kind==BackupPlanEditor::Kind::Remote;

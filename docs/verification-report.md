@@ -1,6 +1,12 @@
 # 当前验证报告
 
-最新：NS28导航与设置精修（本页末）。当前公开版0.1.11；OV27/NS28只在本地实现并验证，未打包发布。当前施工状态只看[项目状态](project-status.md)。
+## NS29 标题与分类图标设计复核（2026-12-05，仅设计）
+
+对照NS28最新原生图、MainWindowSettings/TaskSection、ActionRow/SettingRow、UiIcons/ShadowrocketStyle及DNS/备份/更新分区继承结构。确认标题角色、图标全中性及Glyph隐式配色是设计覆盖问题；另识别包装层改变将使直接父节点元数据和TaskSection动态转换截图失效，已列为迁移条件。详细设计及角色/对齐/尺寸/映射/状态/验收在UI组合NS29，VI、IA、总体架构仅登记各自事实。该阶段仅完成设计，尚未运行产品构建或新增效果验证；后续实施结果见本页末NS29结算，不能用NS28的通过替代。本轮只检查设计文档及链接/隐私，不修改宿主系统、软件代码或发行资产。
+
+实际文档核验：check_docs.py检查211份Markdown、0发现；check_document_privacy.py检查242文件、0发现；git diff --check通过。未修改setup.inf/setup.rpt。
+
+最新：NS29实施结果见本页末；本页上方保留先行设计复核。当前公开版0.1.11；OV27/NS28/NS29只在本地实现并验证，未打包发布。当前施工状态只看[项目状态](project-status.md)。
 
 本页保留当前MU22/DM24/OV23至CA25的实际证据；[早期完整证据](archive/verification-history.md)归档0.1.7/0.1.8与更早UI阶段的首次失败、复测和资格边界。下文按发生顺序记录，“进行中”等描述不替代后续结算；设计、自动测试、截图效果和真实系统资格分别判断。
 
@@ -263,3 +269,21 @@ CA25修复向导截图`build/ca25-wizard-fixed-repair.png`已逐图审视：摘�
 用户指出快捷键卡空白过高属实：前轮给所有目录卡统一24DIP边距，没有区分无标题单行入口。保持40DIP行下限/字体/控件不变，目录组合统一为水平16DIP、带标题上下16DIP、无标题上下8DIP，组间16→12DIP；在100%下单行卡含边框由约90→58DIP，正文可见内容增多。没有改变其它任务窗口的TaskSection默认边距。
 
 构建命令scripts/build.ps1 -Preset windows-mingw-open -Targets Banapig,banapig_appearance_tests成功（ns28-spacing-build.log）；原生定向执行navigationAndSettingsHaveBoundedComfortableLayout，首轮高度断言未计卡片两侧边框而失败，记录ns28-spacing-native.txt，产品未改，预算纳入2×BorderStroke后重建测试（ns28-spacing-test-build.log）。ns28-spacing-native-final.txt最终3PASS（含init/cleanup）、0失败、10.279秒；覆盖明暗×100%/120%×1440、1040、840三尺寸的现有宽度/缩放/布局及新增单行卡高度上限，替身平台写入0。build/ns28-spacing-ui原生截图中已直接审视light-100-1440与dark-120-840，确认单行卡与邻组留白降低，大字窄窗没有横向溢出；未宣称全部生成截图均审视。token、文档链接/隐私检查通过，本地修订未打包/发布。
+
+## NS29 全目录标题/图标实施结算（2026-12-05）
+
+先行设计复核在本页开头，具体视觉合同归UI组合NS29。已完成SettingsGroup/SettingsIcon两个独立模块（.h/.cpp），外观/启动/快捷键/网络/TUN/DNS/权限服务/备份/内核/更新/文件目录统一迁移；TaskSection默认行为不改。UiIcons新增显式BadgeTone的圆角方形徽标及TextSize/Window/WindowHidden/Tray/Keyboard/Archive/Cloud/Chip八个原创Glyph；设置目录提供功能映射，复制等动作仍线性，导航选中Brand强调。搜索、分类窗口标题及无障碍上下文读取所属分组身份，避免卡片包装层变化破坏入口。无新业务线程、采样或持久协议。
+
+构建：scripts/build.ps1 -Preset windows-mingw-open，目标Banapig、banapig_appearance_tests、banapig_ui_tests、banapig_flat_workspace_tests；ns29-build.log/ns29-final-build.log/ns29-polish-build.log保存增量过程并成功。首次批量编辑脚本默认以GBK读取UTF-8源而中止，改显式UTF-8后重跑，未通过忽略解码错误丢字符。产品原图发现Caption自动字体绑定会抹掉小标题强调字重；共享SettingsGroup改为从全局Caption/EmphasisWeight组合并随主题刷新，新增实际字重断言，最终通过。测试语义修订后分别重建（ns29-regression-fix-build.log、ns29-state-test-build.log）；没有替换平台身份校验或放宽产品安全判断。
+
+首轮CTest：scripts/test.ps1 -Preset windows-mingw-open -TestRegex '^(appearance_tests|ui_components|settings_inline_ui|settings_dns_ui|flat_workspace_tests|navigation_contract_tests|ui_tokens|ui_test_wiring|architecture_boundaries|feature_outline)$' -StrictFlaky，ns29-regression.log记录6/10通过、4项失败，131.69秒，自动重试同四项仍失败。实际问题为旧测试限定QFrame（现容器QWidget）、目录行预期遗漏备份两项和许可展开；改为既有分组身份及实际16条入口，仍检查唯一性/名称/可达性，不删除覆盖。另有trayGroupDwellCacheAndSelection、ruleListAndHomeSelectionRequireExplicitApply、websiteResponseCardsUseRealFixtureAndButtons在受限运行中失败：WindowsServices::ownsTcpPort的GetExtendedTcpTable未能返回监听归属，未提交候选/接管代理。没有原始API数值码，不能声称具体Windows错误码；受限运行与原生复测分别保留。首轮诊断ctest-4f637ee097354d1f839341488eaad675.log及failures-20261205-103211在test-temp。
+
+定向复验：原生沙箱外运行同一scripts/test.ps1及StrictFlaky，ns29-native-regression.log的flat_workspace_tests/navigation_contract_tests/ui_components为3/3通过，67.34秒（22.78/3.18/41.35秒）；ns29-appearance-regression.log的完整appearance_tests为1/1通过，65.73秒。未改上述端口身份产品代码或内核夹具，原先端口失败相关用例也通过；这支持受限执行环境差异，不能反推之前用户运行失败原因。其余6项沿用同产品代码首轮通过，相关10项最终均有通过证据，不称一次全绿。另直接运行lightweightLifecycleAndQuickReopen，ns29-lightweight.txt为3PASS含init/cleanup、0失败、3.282秒；不是长期内存资格。
+
+原生效果：QT_QPA_PLATFORM=windows:fontengine=freetype，字体目录SystemRoot Fonts；ns29-native-states.txt两实际用例加init/cleanup为4PASS、0失败、11.333秒。新增守护显式色调与图形分离、禁用→启用复原、高对比不依赖彩色底板、标题在卡外/强调字重/对齐、单项卡高度上限、页面实际尺寸与无横向滚动、原生搜索结果/定位及只读平台写入0。主题明暗×100%/120%×1440×900、1040×720、840×640，DPR1.5；build/ns29-ui-final最终84张PNG（保留共享用例ns28前缀，不表示旧程序）。已审视最终首屏、两主题八Glyph正常/禁用图例、焦点、深色搜索结果、定位、窄窗与底部更新/文件代表原图，以及覆盖全部11分组的三张联系表；部分分组抓图会重复包含邻组，不用文件数量代替逐场景资格。hover/空搜索/折叠也有截图，行为由相关测试守护。没有Computer Use。
+
+空间收益以相同1440×900、DPR1.5原生截图比较：ns28-spacing-ui与ns29-ui-final的settings-light-100-1440，竖线x=1480处快捷键白色内容段均84物理像素；其下沿从y=1038移至963，前置分组累计节约75物理像素（50DIP），单项本身未缩小。此为截图中的首屏累计排版变化，不宣称全部分组都精确节约相同高度。两主题8个分类底色与白色符号按相对亮度计算最小4.80:1，高于设计3:1目标；这不是其它显示器/全部高对比主题的实测资格。
+
+未打包、未发布，公开版仍0.1.11；未写宿主系统代理或安装服务，测试内核仅隔离临时数据/本地夹具。Windows本机范围之外、真实系统接管/长期/干净机资格不由本轮推定。setup.inf/setup.rpt未修改。
+
+最终静态核验：文档链接211文件0发现、隐私242文件0发现、token检查0命中、CONTRACT223文件0发现、feature_outline与architecture_boundaries通过、git diff --check通过。build/ns29-evidence.json记录基线提交、UI源码覆盖层逐文件摘要、四个最终二进制SHA-256及Qt/编译器身份和84张截图数，避免以0.1.11资源版本号复用证据。

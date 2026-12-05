@@ -301,6 +301,8 @@ G02新增模块：`app/InstallerIntegration`拥有安装入口恢复事务；`ap
 
 DS3新增UI模块：TaskWindowSpec拥有任务规格、屏幕纯计算与UI线程正文布局测量；MenuToggleItem拥有菜单勾选项并复用共享菜单renderer。两者独立文件，无Controller/持久化/系统写入依赖；合同见ADR0088，测试归现有UI宿主的design_system_tests。
 
+NS29新增UI模块：SettingsGroup（独立.h/.cpp）拥有组外标题、内卡片与显式所属分组查询，复用TaskSection表面，不改变任务窗口默认容器；SettingsIcon（独立.h/.cpp）拥有两类设置行的同一图标槽及主题/禁用刷新，分类色调由目录显式指定，复用UiIcons::badge/paint，不拥有业务状态。组合合同归UI组合NS29，appearance_tests/flat_workspace_tests及设置与导航回归守护。
+
 RT根治组合模块：`ui/FormLayout`拥有对象表单列/间距/字段宽度适配；`ui/TaskFooter`拥有单个提交域的主次按钮角色，禁止全局后代扫描推断任务。两者不持有Controller/业务草稿，行为与几何由ui_components及相关对象UI测试守护。
 
 RT事务复用模块：`app/RuntimeStop`拥有代理释放、观测回送及Core停止的串行组合，不拥有busy/索引/授权。stopCore与恢复命令复用；backup_tests及workflow_depth_tests守护失败/观测/顺序。

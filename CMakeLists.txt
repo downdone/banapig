@@ -207,7 +207,7 @@ add_library(banapig_ui STATIC src/ui/ProfileCollectionTools.h src/ui/ProfileColl
     src/ui/FormLayout.h src/ui/FormLayout.cpp
     src/ui/TaskFooter.h src/ui/TaskFooter.cpp
     src/ui/TaskColumns.h src/ui/TaskColumns.cpp
-    src/ui/TaskSection.h src/ui/TaskSection.cpp src/ui/ActionRow.h src/ui/CoreVersionCatalog.h
+    src/ui/SettingsGroup.h src/ui/SettingsGroup.cpp src/ui/SettingsIcon.h src/ui/SettingsIcon.cpp src/ui/TaskSection.h src/ui/TaskSection.cpp src/ui/ActionRow.h src/ui/CoreVersionCatalog.h
     src/ui/TaskEmbedding.h src/ui/TaskEmbedding.cpp
     src/ui/SettingsDisclosure.h src/ui/SettingsDisclosure.cpp
     src/ui/InlineTaskSection.h src/ui/InlineTaskSection.cpp

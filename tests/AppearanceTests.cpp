@@ -2,6 +2,8 @@
 #include "ui/ActionRow.h"
 #include "ui/BrandWordmark.h"
 #include "ui/TaskSection.h"
+#include "ui/SettingsGroup.h"
+#include "ui/SettingsIcon.h"
 #include "ui/AppUpdateDialog.h"
 #include <QProgressBar>
 #include "SettingsTestActions.h"
@@ -346,6 +348,32 @@ private slots:
             if(!output.isEmpty()) { QVERIFY(QDir().mkpath(output));QVERIFY(atlas.save(output+(scheme==Qt::ColorScheme::Dark?"/glyph-family-dark.png":"/glyph-family-light.png"))); }
         }
     }
+    void categoryBadgesSeparateIdentityFromState() {
+        using G=UiIcons::Glyph;using T=UiIcons::BadgeTone;
+        for(const auto& theme:QStringList{"light","dark"}){
+            UiTheme::setPreferences(theme,100);
+            const QList<G> glyphs{G::TextSize,G::Window,G::WindowHidden,G::Tray,G::Keyboard,G::Archive,G::Cloud,G::Chip};
+            const QStringList names{"TextSize","Window","Hidden","Tray","Keyboard","Archive","Cloud","Chip"};
+            QImage atlas(640,120,QImage::Format_ARGB32_Premultiplied);atlas.fill(QColor(UiTheme::Surface));
+            QPainter page(&atlas);page.setFont(UiTheme::textFont(UiTheme::TextRole::Caption));page.setPen(QColor(UiTheme::Ink));
+            for(int i=0;i<glyphs.size();++i){
+                const auto tone=i==0||i==7?T::Violet:i>=5?T::Teal:T::Neutral;
+                const auto badge=UiIcons::badge(glyphs[i],tone);
+                badge.paint(&page,QRect(i*80+28,12,24,24));badge.paint(&page,QRect(i*80+28,50,24,24),Qt::AlignCenter,QIcon::Disabled);
+                page.drawText(QRect(i*80,88,80,24),Qt::AlignCenter,names[i]);
+            }
+            page.end();const auto output=qEnvironmentVariable("BANAPIG_UI_SCREENSHOTS");if(!output.isEmpty()){QDir().mkpath(output);QVERIFY(atlas.save(output+"/ns29-badges-"+theme+".png"));}
+            const auto blue=UiIcons::badge(G::Cloud,T::Blue).pixmap(24,24).toImage();
+            const auto teal=UiIcons::badge(G::Cloud,T::Teal).pixmap(24,24).toImage();
+            QVERIFY(blue!=teal);QVERIFY(blue.pixelColor(0,0).alpha()==0);
+            SettingsIcon icon(G::Cloud);icon.setCategory(G::Cloud,T::Teal);icon.show();
+            const auto enabled=icon.pixmap().toImage();icon.setEnabled(false);
+            QVERIFY(enabled!=icon.pixmap().toImage());icon.setEnabled(true);QCOMPARE(enabled,icon.pixmap().toImage());
+            UiTheme::applyAppearance(theme=="dark"?Qt::ColorScheme::Dark:Qt::ColorScheme::Light,true);
+            QVERIFY(UiIcons::badge(G::Cloud,T::Blue).pixmap(24,24).toImage()!=blue);
+        }
+        UiTheme::setPreferences("system",100);
+    }
     void navigationAndSettingsHaveBoundedComfortableLayout() {
         QTemporaryDir data;auto platform=std::make_shared<ReviewPlatform>();platform->normalProtocol=true;AppController controller(data.path(),true,nullptr,platform);
         QSignalSpy initialized(&controller,&AppController::initialized);controller.initialize();QTRY_COMPARE(initialized.size(),1);
@@ -365,6 +393,13 @@ private slots:
                     QVERIFY2(single->height()<=row->height()+2*(UiTheme::Spacing2+UiTheme::BorderStroke),qPrintable(QString("single=%1 row=%2").arg(single->height()).arg(row->height())));
                 }
                 auto* root=banapig::test::requireChild<QWidget>(&window,"settingsRoot");
+                for(auto* widget:root->findChildren<QWidget*>())if(auto* group=dynamic_cast<SettingsGroup*>(widget))if(auto* heading=group->heading()){
+                    auto* card=group->findChild<QWidget*>("settingsGroupCard");QVERIFY(card);
+                    QVERIFY(heading->geometry().bottom()<card->geometry().top());
+                    QCOMPARE(heading->x(),UiTheme::Spacing4);
+                    QCOMPARE(heading->font().weight(),UiTheme::EmphasisWeight);
+                }
+                QVERIFY(banapig::test::requireChild<QWidget>(&window,"settingsAppearanceRow")->findChild<QLabel*>("settingIcon")->property("categoryBadge").toBool());
                 QCOMPARE(root->width(),qMin(root->parentWidget()->width(),design::ShadowrocketStyle::settingsContentMaximumWidth));
                 auto* scroll=banapig::test::requireChild<QScrollArea>(&window,"settingsDirectoryScroll");QCOMPARE(scroll->horizontalScrollBar()->maximum(),0);
                 scroll->verticalScrollBar()->setValue(0);QTest::qWait(20);
@@ -376,9 +411,23 @@ private slots:
                 }
                 if(size.width()==1440){
                     int section=0;auto* directory=banapig::test::requireChild<QWidget>(&window,"settingsDirectory");
-                    for(auto* group:directory->findChildren<QWidget*>(QString(),Qt::FindDirectChildrenOnly))if(dynamic_cast<TaskSection*>(group)){
+                    for(auto* group:directory->findChildren<QWidget*>(QString(),Qt::FindDirectChildrenOnly))if(dynamic_cast<SettingsGroup*>(group)){
                         scroll->ensureWidgetVisible(group,0,0);QTest::qWait(20);save(&window,QString("ns28-section-%1-%2-%3").arg(theme).arg(scale).arg(section++));
                     }
+                }
+                if(size.width()==1440&&scale==100){
+                    scroll->verticalScrollBar()->setValue(0);QTest::qWait(20);
+                    QTest::mouseMove(appearance,appearance->rect().center());QTest::qWait(20);
+                    save(&window,"ns29-hover-"+theme);
+                    auto* search=banapig::test::requireChild<QLineEdit>(&window,"settingsSearch");
+                    search->setFocus();QTest::keyClick(search,Qt::Key_Tab);appearance->setFocus(Qt::TabFocusReason);QTest::qWait(20);
+                    save(&window,"ns29-focus-"+theme);
+                    search->setText("no-such-setting-ns29");QTest::qWait(20);save(&window,"ns29-search-empty-"+theme);
+                    search->setText("WebDAV");QTest::qWait(20);save(&window,"ns29-search-results-"+theme);
+                    QTest::keyClick(search,Qt::Key_Return);QTest::qWait(30);
+                    auto* target=banapig::test::requireChild<QWidget>(&window,"settingsRemoteBackupPlan");
+                    QVERIFY(target->isVisible());QVERIFY(SettingsGroup::owner(target)->isVisible());
+                    save(&window,"ns29-search-located-"+theme);search->clear();scroll->verticalScrollBar()->setValue(0);
                 }
                 window.navigate(workspaceRoute(WorkspaceArea::Proxy,WorkspacePage::Run));QTest::qWait(30);
                 save(&window,QString("ns28-navigation-%1-%2-%3").arg(theme).arg(scale).arg(size.width()));
@@ -1362,7 +1411,7 @@ private slots:
                 // U10：设置单列随内容视口展开，不产生横向滚动。
                 QVERIFY(banapig::test::requireChild<QWidget>(&window,"settingsDirectory")->width()<=banapig::test::requireChild<QScrollArea>(&window,"settingsDirectoryScroll")->viewport()->width());
                 // 三组按顺序取自属性 settingsGroup = general/network/core（K8 的卡片命名）。
-                QList<QFrame*> groups; for (const auto& name:{"general","network","core"}) for (auto* card:window.findChildren<QFrame*>("settingsGroup")) if (card->property("settingsGroup").toString()==name) { groups.append(card); break; }
+                QList<QWidget*> groups; for (const auto& name:{"general","network","core"}) for (auto* card:window.findChildren<QWidget*>("settingsGroup")) if (card->property("settingsGroup").toString()==name) { groups.append(card); break; }
                 QVERIFY2(groups.size()==3,qUtf8Printable(QString("groups %1").arg(groups.size())));
                 for (int index=0;index<3;++index) {
                     window.navigate(Route{ViewIds::Settings,index}); QCoreApplication::processEvents();

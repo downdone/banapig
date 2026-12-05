@@ -112,7 +112,7 @@ public:
         const bool focus=option.state.testFlag(QStyle::State_HasFocus)&&option.widget&&
             option.widget->property("keyboardFocus").toBool();
         paintNavigationItem(*painter,option.rect,index.data().toString(),
-            UiIcons::icon(navigationGlyph(kind),active?UiTheme::Ink:UiTheme::Secondary),
+            UiIcons::icon(navigationGlyph(kind),active?UiTheme::Brand:UiTheme::Secondary),
             NavigationItemState{active,option.state.testFlag(QStyle::State_MouseOver),focus,collapsed,true});
     }
 };
@@ -570,7 +570,7 @@ void MainWindow::applyAppearance() {
     if (auto* toggle=findChild<QToolButton*>("toggleSidebar")) toggle->setIcon(UiIcons::icon(UiIcons::Glyph::Sidebar));
     updateSidebar();
     navigation_->viewport()->update();
-    settingsNav_->setIcon(UiIcons::icon(UiIcons::Glyph::Settings,settingsNav_->isChecked()?UiTheme::Ink:UiTheme::Secondary));
+    settingsNav_->setIcon(UiIcons::icon(UiIcons::Glyph::Settings,settingsNav_->isChecked()?UiTheme::Brand:UiTheme::Secondary));
     using G=UiIcons::Glyph;
     // QToolButton 保存 QIcon 值副本：DPR 变化后必须重设，否则一直画旧档位。
     if (auto* button=findChild<QToolButton*>("toolbarAdd")) button->setIcon(UiIcons::icon(G::Plus,UiTheme::Brand));

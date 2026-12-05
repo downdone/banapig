@@ -1,8 +1,8 @@
 #pragma once
-#include "TaskSection.h"
+#include "SettingsGroup.h"
 namespace banapig {
 class AppController;
-class SettingsUpdateSection final : public TaskSection {
+class SettingsUpdateSection final : public SettingsGroup {
 public:
     explicit SettingsUpdateSection(AppController*,QWidget* parent=nullptr);
 };

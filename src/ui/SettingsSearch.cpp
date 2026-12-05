@@ -1,6 +1,7 @@
 #include <QAbstractItemView>
 #include "WindowUiFactories.h"
 #include "SettingsSearch.h"
+#include "SettingsGroup.h"
 #include "UiIcons.h"
 #include "UiTheme.h"
 #include <QHBoxLayout>
@@ -34,8 +35,9 @@ public:
 void SettingsSearch::remapAnchor(const QString& name,QWidget* anchor) {
     for (auto& entry:entries_) if (entry.anchor&&entry.anchor->property("settingSearchName").toString()==name) {
         entry.anchor=anchor;
-        const auto section=anchor&&anchor->parentWidget()?anchor->parentWidget()->property("settingSection").toString():QString();
-        entry.title=section.isEmpty()?name:section+" › "+name;
+        const auto* group=SettingsGroup::owner(anchor);
+        const auto section=group?group->property("settingSection").toString():QString();
+        entry.title=section.isEmpty()||section==name?name:section+" › "+name;
         entry.terms+=' '+section;
     }
 }
@@ -46,7 +48,8 @@ SettingsSearch::SettingsSearch(QWidget* catalog,QWidget* parent):QWidget(parent)
     // Search registration follows the field contract, independently of its form/navigation renderer.
     for (auto* row:catalog->findChildren<QWidget*>()) {
         const auto name=row->property("settingSearchName").toString(); if (name.isEmpty()||entries_.size()>=96) continue;
-        QString section; if (auto* label=row->parentWidget()->findChild<QLabel*>("sectionTitle",Qt::FindDirectChildrenOnly)) section=label->text();
+        const auto* group=SettingsGroup::owner(row);
+        const auto section=group?group->property("settingSection").toString():QString();
         QString terms=row->property("settingSearchTerms").toString(); for (auto* child:row->findChildren<QWidget*>()) if (!child->objectName().isEmpty()) terms+=' '+child->objectName();
         entries_.append({section.isEmpty()?name:section+" › "+name,section+" "+terms,row,-1});
     }

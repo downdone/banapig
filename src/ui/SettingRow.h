@@ -1,6 +1,7 @@
 #pragma once
 #include "UiTheme.h"
 #include "UiIcons.h"
+#include "SettingsIcon.h"
 #include "UiHairline.h"
 #include "WindowUiFactories.h"
 #include <QtWidgets>
@@ -23,7 +24,7 @@ protected:
 };
 inline void settingRow(QVBoxLayout* section, const QString& name, const QString& description, QWidget* control,bool stacked=false, const QString& currentValue = QString(), UiIcons::Glyph glyph = UiIcons::Glyph::Settings) {
     auto* row = new SettingRowSurface; row->setObjectName("settingRow"); row->setProperty("settingSearchName",name); row->setProperty("settingSearchTerms",name+" "+description);
-    // K8：行首 21px 图标位（原型 .setting-icon）。下拉/数字框本身已经显示值，不再重复写在行里。
+    // 两类设置行共用图标槽；控件本身显示当前值，不在正文重复。
     auto* labels = new QVBoxLayout; labels->setSpacing(UiTheme::SpacingHairline); auto* title = new QLabel(name); title->setObjectName("settingName"); labels->addWidget(title);
     // 行内「当前值」（原型 05a/05b / 切片 V3）：值不在控件里的那些行（启动页面、TUN 状态、
     // 内核路径…）用一行次要文字说明现状，控件本身仍只负责「改」。
@@ -45,10 +46,7 @@ inline void settingRow(QVBoxLayout* section, const QString& name, const QString&
     if (control->layout()) control->layout()->setSizeConstraint(QLayout::SetMinimumSize);
     control->setAccessibleName(name); control->setAccessibleDescription(description);
     row->setProperty("settingKind",stacked?"stacked":explain?"explained":"single");
-    auto* icon = new QLabel; icon->setObjectName("settingIcon"); icon->setFixedSize(design::ShadowrocketStyle::icons.large,design::ShadowrocketStyle::icons.large); icon->setPixmap(UiIcons::icon(glyph,UiTheme::Secondary).pixmap(design::ShadowrocketStyle::icons.body,design::ShadowrocketStyle::icons.body)); icon->setAlignment(Qt::AlignCenter);
-    QObject::connect(UiTheme::notifier(),&UiTheme::AppearanceNotifier::changed,row,[icon,glyph] {
-        icon->setPixmap(UiIcons::icon(glyph,UiTheme::Secondary).pixmap(design::ShadowrocketStyle::icons.body,design::ShadowrocketStyle::icons.body));
-    });
+    auto* icon = new SettingsIcon(glyph);
     if (stacked) {
         // 双行控件保留布局自然高度；空间不足由所属滚动面承接，不能裁掉输入框。
         row->setSizePolicy(QSizePolicy::Preferred,QSizePolicy::Fixed);
