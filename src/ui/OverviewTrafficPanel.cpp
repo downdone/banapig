@@ -6,9 +6,11 @@
 // spec: docs/adr/0093-overview-quick-controls.md
 #include "OverviewTrafficPanel.h"
 #include "OverviewTrafficChart.h"
+#include "design/OverviewLayout.h"
 
 #include "ActivityTableModel.h"
 #include "UiTheme.h"
+#include "WrapLayout.h"
 
 #include <QHBoxLayout>
 #include <QLabel>
@@ -103,12 +105,13 @@ OverviewTrafficPanel::OverviewTrafficPanel(QWidget* parent) : QFrame(parent) {
     header->addWidget(sampledAt_);
     layout->addLayout(header);
 
-    auto* links = new QHBoxLayout;
+    linksHost_=new QWidget;
+    auto* links = new QHBoxLayout(linksHost_);links->setContentsMargins(0,0,0,0);
     links->setSpacing(UiTheme::Spacing3);
     const auto addLink = [this, links](TrafficLink link, const QString& name, QLabel*& rate, QLabel*& direction, QLabel*& run, QLabel*& today) {
         auto* column = new QVBoxLayout;columns_.append(column);
         column->setSpacing(UiTheme::Spacing1);
-        auto* legend = new QHBoxLayout;
+        auto* legend = new QHBoxLayout;legendRows_.append(legend);
         legend->setSpacing(UiTheme::Spacing1);
         auto* swatch = new SeriesSwatch(link);
         swatches_.append(swatch);
@@ -138,7 +141,7 @@ OverviewTrafficPanel::OverviewTrafficPanel(QWidget* parent) : QFrame(parent) {
     };
     addLink(TrafficLink::Proxy, QStringLiteral("本地代理"), proxyRate_, proxyDirection_, proxyRun_, proxyToday_);
     addLink(TrafficLink::Tunnel, QStringLiteral("分流隧道"), tunnelRate_, tunnelDirection_, tunnelRun_, tunnelToday_);
-    layout->addLayout(links);
+    layout->addWidget(linksHost_);
 
     empty_ = new QLabel;
     empty_->setObjectName(QStringLiteral("trafficEmptyState"));
@@ -162,17 +165,39 @@ OverviewTrafficPanel::OverviewTrafficPanel(QWidget* parent) : QFrame(parent) {
     refreshVisibility();
 }
 void OverviewTrafficPanel::setSummaryOnly(){
-    summary_=true;setShortScreen(shortScreen_);refreshText();refreshVisibility();
+    if(summary_)return;
+    summary_=true;
+    auto* strip=new QWidget;strip->setObjectName("overviewTrafficSummary");
+    auto* groups=new WrapLayout(strip);groups->setSpacing(UiTheme::Spacing5);
+    const QList<QLabel*> totals{proxyToday_,tunnelToday_};
+    for(int i=0;i<legendRows_.size();++i){
+        // Reuse the original swatch/name/value; summary and full views cannot drift apart.
+        auto* row=legendRows_[i];columns_[i]->removeItem(row);columns_[i]->removeWidget(totals[i]);
+        auto* group=new QWidget;group->setSizePolicy(QSizePolicy::Maximum,QSizePolicy::Preferred);
+        group->setLayout(row);row->setContentsMargins(0,0,0,0);row->addSpacing(UiTheme::Spacing2);
+        totals[i]->setSizePolicy(QSizePolicy::Maximum,QSizePolicy::Preferred);row->addWidget(totals[i]);
+        groups->addWidget(group);
+    }
+    static_cast<QVBoxLayout*>(layout())->insertWidget(1,strip);linksHost_->hide();
+    setShortScreen(shortScreen_);refreshText();refreshVisibility();
 }
 void OverviewTrafficPanel::setShortScreen(bool enabled){
     shortScreen_=enabled;
-    const int inset=enabled?UiTheme::Spacing1:UiTheme::PanelInset;
-    layout()->setContentsMargins(inset,enabled?UiTheme::SpacingHairline:inset,inset,enabled?UiTheme::SpacingHairline:inset);layout()->setSpacing(enabled?UiTheme::SpacingHairline:UiTheme::Spacing2);
+    const int inset=enabled?UiTheme::Spacing3:UiTheme::Spacing5;
+    layout()->setContentsMargins(inset,inset,inset,inset);layout()->setSpacing(enabled?UiTheme::Spacing1:UiTheme::Spacing2);
     static_cast<OverviewTrafficChart*>(chart_)->setCompact(enabled);
     for(auto* column:columns_)column->setSpacing(enabled?UiTheme::SpacingHairline:UiTheme::Spacing1);
     for(auto* legend:legends_)UiTheme::applyTextRole(legend,enabled?UiTheme::TextRole::Caption:UiTheme::TextRole::Body);
     refreshText();refreshVisibility();
 }
+
+void OverviewTrafficPanel::setLayoutDensity(const design::OverviewLayout& density){
+    setShortScreen(density.compact);
+    layout()->setContentsMargins(density.inset,density.inset,density.inset,density.inset);
+}
+void OverviewTrafficPanel::setChartHeight(int height){chart_->setFixedHeight(qMax(height,minimumChartHeight()));}
+int OverviewTrafficPanel::chartHeight()const{return chart_->height();}
+int OverviewTrafficPanel::minimumChartHeight()const{return chart_->minimumSizeHint().height();}
 
 void OverviewTrafficPanel::setData(const Data& data) {
     data_ = data;

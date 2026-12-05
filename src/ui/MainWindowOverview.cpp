@@ -13,6 +13,7 @@
 #include "OverviewNodeSummary.h"
 #include "OverviewAccessCheck.h"
 #include "OverviewBanner.h"
+#include "design/OverviewLayout.h"
 #include "WebsiteTargetsDialog.h"
 #include "TaskDialog.h"
 #include "OverviewTrafficPanel.h"
@@ -67,10 +68,14 @@ QWidget* MainWindow::overviewPage() {
     auto* surface=new QWidget;
     surface->setObjectName("overviewSurface");
     scroll->setWidget(surface);
-    auto* content=new QVBoxLayout(surface);
+    auto* surfaceLayout=new QVBoxLayout(surface);surfaceLayout->setContentsMargins(0,0,0,0);
+    auto* composition=new QWidget;composition->setObjectName("overviewComposition");
+    composition->setMaximumWidth(design::OverviewLayout::maximumWidth);
+    surfaceLayout->addWidget(composition,1,Qt::AlignHCenter);
+    auto* content=new QVBoxLayout(composition);
     content->setContentsMargins(0,0,0,0);
     content->setSpacing(UiTheme::PanelGap);
-    content->addWidget(new OverviewBanner(controller_,surface));
+    auto* banner=new OverviewBanner(controller_,composition);content->addWidget(banner);
     auto* cards=new QBoxLayout(QBoxLayout::LeftToRight);
     cards->setObjectName("overviewCards");
     cards->setSpacing(UiTheme::PanelGap);
@@ -239,19 +244,29 @@ QWidget* MainWindow::overviewPage() {
     // 单滚动源仍是 overviewScroll；重排只改方向与伸缩，不新增滚动区域。
     auto* reflow=new ResizeRelay;
     reflow->setParent(scroll->viewport());
-    reflow->onResize=[this,page,scroll,cards,content,proxy,tunnel,accessPanel,trafficPanel] {
-        const int height=scroll->viewport()->height();const bool compact=height<UiTheme::RowBar*12;const bool micro=height<UiTheme::RowBar*9;
-        if(!page->property("densityReady").toBool()||page->property("overviewCompact").toBool()!=compact||page->property("overviewMicro").toBool()!=micro){
-            page->setProperty("densityReady",true);page->setProperty("overviewCompact",compact);page->setProperty("overviewMicro",micro);
-            // 短屏的四个分区间隔使用全局紧排档，给分页/趋势留实际高度。
-            const int gap=micro?UiTheme::SpacingHairline:compact?UiTheme::Spacing1:UiTheme::PanelGap;
-            content->setSpacing(gap);cards->setSpacing(gap);
-            for(const auto& card:{proxy,tunnel}){const int inset=compact?UiTheme::Spacing1:UiTheme::Spacing4;card.body->setContentsMargins(inset,inset,inset,inset);card.body->setSpacing(compact?UiTheme::Spacing1:UiTheme::Spacing3);}
-            accessPanel->setShortScreen(micro);trafficPanel->setShortScreen(compact);
+    reflow->onResize=[this,page,scroll,cards,content,proxy,tunnel,accessPanel,trafficPanel,banner,composition] {
+        const int height=scroll->viewport()->height();
+        const auto density=design::overviewLayout(height,UiTheme::textScale());
+        const bool compact=density.compact,micro=density.shortScreen;
+        if(page->property("overviewHeight").toInt()!=height||page->property("overviewScale").toInt()!=UiTheme::textScale()){
+            page->setProperty("overviewHeight",height);page->setProperty("overviewScale",UiTheme::textScale());
+            page->setProperty("overviewCompact",compact);page->setProperty("overviewMicro",micro);
+            content->setSpacing(density.gap);cards->setSpacing(density.gap);
+            for(const auto& card:{proxy,tunnel}){card.body->setContentsMargins(density.inset,density.inset,density.inset,density.inset);card.body->setSpacing(compact?UiTheme::Spacing2:UiTheme::Spacing3);}
+            banner->setMinimumHeight(density.bannerHeight);
+            accessPanel->setLayoutDensity(density);trafficPanel->setLayoutDensity(density);
+            trafficPanel->setChartHeight(density.chartHeight);
             QTimer::singleShot(0,page,[this]{emit displayRouteChanged();});
         }
-        const int available=scroll->viewport()->width();
+        const int available=qMin(scroll->viewport()->width(),design::OverviewLayout::maximumWidth);
+        composition->setMinimumWidth(qMax(0,available));
         if(page->property("overviewWidth").toInt()!=available){page->setProperty("overviewWidth",available);QTimer::singleShot(0,page,[this]{emit displayRouteChanged();});}
+        // Height-for-width includes the balanced website rows; spend spare space on the plot only.
+        const int preferred=content->totalHeightForWidth(available);
+        const int minimum=trafficPanel->minimumChartHeight();
+        const int budget=height-(preferred-trafficPanel->chartHeight());
+        const int target=qBound(minimum,budget,qMax(minimum,density.chartHeight));
+        if(trafficPanel->chartHeight()!=target)trafficPanel->setChartHeight(target);
         const int measured=cards->itemAt(0)->widget()->minimumSizeHint().width()+
             cards->itemAt(1)->widget()->minimumSizeHint().width()+cards->spacing();
         const bool stacked=available>0&&available<(compact?measured:qMax(kOverviewCardsStackBelow,measured));

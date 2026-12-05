@@ -4,30 +4,49 @@
 #include "BrandSignature.h"
 #include "UiTheme.h"
 #include "WindowUiFactories.h"
-#include "WrapLayout.h"
 #include <QCoreApplication>
 #include <QLabel>
 #include <QHBoxLayout>
 #include <QVBoxLayout>
 #include <QPainter>
 #include <QLinearGradient>
+#include <QPainterPath>
 namespace banapig {
 OverviewBanner::OverviewBanner(AppController* controller,QWidget* parent):QWidget(parent),controller_(controller){
-    setObjectName("overviewBanner");auto* outer=new QVBoxLayout(this);outer->setContentsMargins(0,0,0,0);
-    auto* panel=new QWidget(this);outer->addWidget(panel);auto* row=new WrapLayout(panel);row->setContentsMargins(UiTheme::Spacing4,UiTheme::SpacingHairline,UiTheme::Spacing4,UiTheme::SpacingHairline);row->setSpacing(UiTheme::Spacing4);
-    auto* brand=new QWidget;auto* identity=new QHBoxLayout(brand);identity->setContentsMargins(0,0,0,0);identity->setSpacing(UiTheme::Spacing2);
-    identity->addWidget(makeBrandSignature(brand,UiTheme::MinimumTarget,"overviewWordmark"));auto* version=new QLabel(QStringLiteral(BANAPIG_VERSION));version->setProperty("secondary",true);UiTheme::applyTextRole(version,UiTheme::TextRole::Caption);identity->addWidget(version);identity->addStretch(1);brand->setSizePolicy(QSizePolicy::Expanding,QSizePolicy::Preferred);row->addWidget(brand);
-    auto* stats=new QWidget;auto* columns=new QHBoxLayout(stats);columns->setContentsMargins(0,0,0,0);columns->setSpacing(UiTheme::Spacing4);
+    setObjectName("overviewBanner");
+    composition_=new QBoxLayout(QBoxLayout::LeftToRight,this);
+    composition_->setContentsMargins(UiTheme::Spacing5,UiTheme::Spacing3,UiTheme::Spacing5,UiTheme::Spacing3);
+    composition_->setSpacing(UiTheme::Spacing5);
+    brand_=new QWidget;auto* identity=new QVBoxLayout(brand_);identity->setContentsMargins(0,0,0,0);identity->setSpacing(UiTheme::Spacing1);
+    identity->addWidget(makeBrandSignature(brand_,UiTheme::Spacing5+UiTheme::Spacing4,"overviewWordmark"),0,Qt::AlignLeft);
+    auto* version=new QLabel(QStringLiteral("v%1").arg(QStringLiteral(BANAPIG_VERSION)));version->setProperty("secondary",true);UiTheme::applyTextRole(version,UiTheme::TextRole::Caption);auto* baseline=new QHBoxLayout;baseline->addSpacing(UiTheme::Spacing5+UiTheme::Spacing4+UiTheme::Spacing2);baseline->addWidget(version);baseline->addStretch();identity->addLayout(baseline);
+    composition_->addWidget(brand_,1);
+    stats_=new QWidget;auto* columns=new QHBoxLayout(stats_);columns->setContentsMargins(0,0,0,0);columns->setSpacing(UiTheme::Spacing4);
     const QStringList labels{"↑ 上传","↓ 下载","代理内存","活跃连接"};
-    for(int i=0;i<int(values_.size());++i){auto* column=new QVBoxLayout;column->setSpacing(UiTheme::SpacingHairline);auto* label=new QLabel(labels[i]);label->setProperty("secondary",true);UiTheme::applyTextRole(label,UiTheme::TextRole::Caption);column->addWidget(label);values_[i]=new QLabel("—");values_[i]->setObjectName("overviewBannerMetric"+QString::number(i));UiTheme::applyTextRole(values_[i],UiTheme::TextRole::Emphasis);column->addWidget(values_[i]);columns->addLayout(column);}
-    values_[0]->setToolTip("本地代理上传速率");values_[1]->setToolTip("本地代理下载速率");values_[2]->setToolTip("受控代理进程工作集；不包含界面及独立隧道进程");values_[3]->setToolTip("本地代理当前活跃连接数");row->addWidget(stats);
+    for(int i=0;i<int(values_.size());++i){auto* column=new QVBoxLayout;column->setSpacing(UiTheme::Spacing1);auto* label=new QLabel(labels[i]);label->setProperty("secondary",true);UiTheme::applyTextRole(label,UiTheme::TextRole::Caption);column->addWidget(label);values_[i]=new QLabel("—");values_[i]->setObjectName("overviewBannerMetric"+QString::number(i));UiTheme::applyTextRole(values_[i],i<2?UiTheme::TextRole::Section:UiTheme::TextRole::Emphasis);column->addWidget(values_[i]);columns->addLayout(column,1);}
+    composition_->addWidget(stats_,2);
+    values_[0]->setToolTip("本地代理上传速率");values_[1]->setToolTip("本地代理下载速率");values_[2]->setToolTip("受控代理进程工作集；不包含界面及独立隧道进程");values_[3]->setToolTip("本地代理当前活跃连接数");
     connect(controller_,&AppController::trafficChanged,this,[this]{refresh();});connect(controller_,&AppController::stateChanged,this,[this]{refresh();});connect(controller_->homeMetrics(),&HomeMetrics::changed,this,[this]{refresh();});connect(UiTheme::notifier(),&UiTheme::AppearanceNotifier::changed,this,[this]{update();});refresh();
 }
 void OverviewBanner::paintEvent(QPaintEvent*){
     QPainter painter(this);painter.setRenderHint(QPainter::Antialiasing);const auto colors=UiTheme::overviewColors();
-    QLinearGradient fill(rect().topLeft(),rect().bottomRight());fill.setColorAt(0,QColor(UiTheme::highContrast()?UiTheme::Surface:colors.cream));fill.setColorAt(1,QColor(UiTheme::highContrast()?UiTheme::Surface:colors.blush));
-    painter.setBrush(fill);painter.setPen(QPen(QColor(UiTheme::Border),UiTheme::BorderStroke));const auto inset=UiTheme::BorderStroke/2;
-    painter.drawRoundedRect(QRectF(rect()).adjusted(inset,inset,-inset,-inset),design::ShadowrocketStyle::radius.panel,design::ShadowrocketStyle::radius.panel);
+    const QRectF bounds=QRectF(rect()).adjusted(UiTheme::BorderStroke/2,UiTheme::BorderStroke/2,-UiTheme::BorderStroke/2,-UiTheme::BorderStroke/2);
+    QPainterPath clip;clip.addRoundedRect(bounds,design::ShadowrocketStyle::radius.panel,design::ShadowrocketStyle::radius.panel);painter.setClipPath(clip);
+    QLinearGradient fill(rect().topLeft(),rect().topRight());fill.setColorAt(0,QColor(UiTheme::highContrast()?UiTheme::Surface:colors.cream));fill.setColorAt(0.55,QColor(UiTheme::Surface));fill.setColorAt(1,QColor(UiTheme::highContrast()?UiTheme::Surface:colors.blush));
+    painter.fillPath(clip,fill);
+    if(!UiTheme::highContrast()){
+        // Brand arcs sit behind the identity; metrics retain a quiet surface.
+        auto accent=QColor(colors.proxy);accent.setAlphaF(0.07);painter.setPen(QPen(accent,UiTheme::Spacing3));
+        const qreal diameter=height()*3;painter.drawEllipse(QRectF(-diameter*0.45,-diameter*0.65,diameter,diameter));
+        accent=QColor(colors.tunnel);accent.setAlphaF(0.05);painter.setPen(QPen(accent,UiTheme::Spacing2));painter.drawEllipse(QRectF(-diameter*0.45+UiTheme::Spacing4,-diameter*0.65,diameter,diameter));
+    }
+    painter.setBrush(Qt::NoBrush);painter.setPen(QPen(QColor(UiTheme::Border),UiTheme::BorderStroke));painter.drawPath(clip);
+}
+void OverviewBanner::resizeEvent(QResizeEvent* event){
+    QWidget::resizeEvent(event);
+    const bool stacked=width()<brand_->minimumSizeHint().width()+stats_->minimumSizeHint().width()+UiTheme::Spacing5*3;
+    composition_->setDirection(stacked?QBoxLayout::TopToBottom:QBoxLayout::LeftToRight);
+    composition_->setContentsMargins(UiTheme::Spacing5,stacked?UiTheme::Spacing2:UiTheme::Spacing3,UiTheme::Spacing5,stacked?UiTheme::Spacing2:UiTheme::Spacing3);
 }
 void OverviewBanner::refresh(){
     const auto rates=controller_->trafficRates();const auto& metrics=controller_->homeMetrics()->snapshot();

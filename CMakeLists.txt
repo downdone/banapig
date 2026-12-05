@@ -215,7 +215,7 @@ add_library(banapig_ui STATIC src/ui/ProfileCollectionTools.h src/ui/ProfileColl
     src/ui/OverviewProjection.h src/ui/OverviewProjection.cpp
     src/ui/TrayController.h src/ui/TrayController.cpp)
 target_link_libraries(banapig_ui PUBLIC banapig_engine Qt6::Widgets banapig_qrcode)
-target_sources(banapig_ui PRIVATE src/ui/OverviewNodeSummary.h src/ui/OverviewNodeSummary.cpp src/ui/OverviewAccessCheck.h src/ui/OverviewAccessCheck.cpp src/ui/OverviewAccessCard.h src/ui/OverviewAccessCard.cpp src/ui/OverviewBanner.h src/ui/OverviewBanner.cpp src/ui/OverviewPageLifecycle.cpp src/ui/OverviewAccessDetails.h src/ui/OverviewAccessDetails.cpp)
+target_sources(banapig_ui PRIVATE src/ui/OverviewNodeSummary.h src/ui/OverviewNodeSummary.cpp src/ui/OverviewAccessCheck.h src/ui/OverviewAccessCheck.cpp src/ui/OverviewAccessCard.h src/ui/OverviewAccessCard.cpp src/ui/OverviewBanner.h src/ui/OverviewBanner.cpp src/ui/design/OverviewLayout.h src/ui/OverviewTargetGrid.h src/ui/OverviewPageLifecycle.cpp src/ui/OverviewAccessDetails.h src/ui/OverviewAccessDetails.cpp)
 
 add_executable(Banapig WIN32 src/main.cpp src/qualification/QualificationRun.h src/qualification/QualificationRun.cpp)
 set_target_properties(Banapig PROPERTIES OUTPUT_NAME Banapig)

@@ -12,7 +12,8 @@
 #include "ProfileTaskWindow.h"
 #include "TaskWorkspace.h"
 #include "UiIcons.h"
-#include "WrapLayout.h"
+#include "OverviewTargetGrid.h"
+#include "design/OverviewLayout.h"
 #include "UiTheme.h"
 #include "WindowUiFactories.h"
 #include <QHBoxLayout>
@@ -32,7 +33,7 @@ OverviewAccessCheck::OverviewAccessCheck(AppController* controller,std::function
     connect(previous,&QPushButton::clicked,this,[this]{if(pageIndex_>0){--pageIndex_;paginate();}});connect(next,&QPushButton::clicked,this,[this]{if((pageIndex_+1)*pageSize_<cards_.size()){++pageIndex_;paginate();}});
     all_=WindowParts::button("全部测试",WindowParts::ButtonTier::Secondary);all_->setObjectName("overviewAccessTestAll");header->addWidget(all_);
     auto* edit=WindowParts::button("编辑目标",WindowParts::ButtonTier::Quiet);edit->setObjectName("overviewAccessEditTargets");connect(edit,&QPushButton::clicked,this,std::move(allWebsites));header->addWidget(edit);body->addLayout(header);
-    auto* list=new QWidget;targets_=new WrapLayout(list);targets_->setSpacing(UiTheme::Spacing2);body->addWidget(list);
+    auto* list=new QWidget;targets_=new OverviewTargetGrid(list);targets_->setSpacing(UiTheme::Spacing2);body->addWidget(list);
     connect(all_,&QPushButton::clicked,this,[this]{if(controller_->connectivity()->accessCheck()->running())controller_->cancelConnectivityProbe("*");else {selected_.clear();controller_->runConnectivityProbe("*");}});
     connect(controller_->connectivity(),&ConnectivityProbe::changed,this,[this]{refresh();});
     connect(controller_,&AppController::stateChanged,this,[this]{refresh();});
@@ -54,7 +55,12 @@ void OverviewAccessCheck::rebuildTargets(){
     }
     pageIndex_=0;paginate();
 }
-void OverviewAccessCheck::setShortScreen(bool enabled){targets_->setSpacing(enabled?UiTheme::Spacing1:UiTheme::Spacing2);body_->setSpacing(enabled?UiTheme::SpacingHairline:UiTheme::Spacing1);for(auto& [id,card]:cards_)card->setCompact(enabled);const int inset=enabled?UiTheme::Spacing1:UiTheme::Spacing3;body_->setContentsMargins(inset,inset,inset,inset);const int size=enabled?12:24;if(pageSize_==size)return;pageSize_=size;pageIndex_=0;paginate();}
+void OverviewAccessCheck::setShortScreen(bool enabled){targets_->setSpacing(enabled?UiTheme::Spacing1:UiTheme::Spacing2);body_->setSpacing(enabled?UiTheme::Spacing1:UiTheme::Spacing3);for(auto& [id,card]:cards_)card->setCompact(enabled);const int inset=enabled?UiTheme::Spacing2:UiTheme::Spacing4;body_->setContentsMargins(inset,inset,inset,inset);const int size=enabled?12:24;if(pageSize_==size)return;pageSize_=size;pageIndex_=0;paginate();}
+void OverviewAccessCheck::setLayoutDensity(const design::OverviewLayout& density){
+    setShortScreen(density.compact);
+    body_->setContentsMargins(density.inset,density.inset,density.inset,density.inset);
+    body_->setSpacing(density.compact?UiTheme::Spacing2:UiTheme::Spacing3);
+}
 void OverviewAccessCheck::paginate(){
     const int pages=qMax(1,(int(cards_.size())+pageSize_-1)/pageSize_);pageIndex_=qBound(0,pageIndex_,pages-1);
     for(int i=0;i<cards_.size();++i)cards_[i].second->setVisible(i/pageSize_==pageIndex_);

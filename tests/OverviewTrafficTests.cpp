@@ -429,6 +429,24 @@ private slots:
         QVERIFY(first<image.width());QVERIFY(first/ratio>chart.plotRect().center().x());
     }
 
+    void homeSummaryKeepsEachLegendBesideItsOwnTotals() {
+        OverviewTrafficPanel panel;panel.setSummaryOnly();panel.setData(panelData(true,true,true));
+        panel.resize(1100,300);panel.show();QTest::qWait(10);
+        auto* proxy=banapig::test::requireChild<QLabel>(&panel,"trafficProxyLegend");
+        auto* total=banapig::test::requireChild<QLabel>(&panel,"trafficProxyToday");
+        auto* tunnel=banapig::test::requireChild<QLabel>(&panel,"trafficTunnelLegend");
+        const auto bounds=[&panel](QWidget* widget){return QRect(widget->mapTo(&panel,QPoint()),widget->size());};
+        QVERIFY(qAbs(bounds(proxy).center().y()-bounds(total).center().y())<=1);
+        QVERIFY(bounds(total).left()>bounds(proxy).right());
+        QVERIFY(bounds(tunnel).left()>bounds(total).right());
+        QVERIFY(bounds(tunnel).left()<panel.width()/2);
+        // Narrow presentation may wrap whole evidence groups, never detach a total from its link.
+        panel.resize(480,300);QTest::qWait(10);
+        QVERIFY(qAbs(bounds(proxy).center().y()-bounds(total).center().y())<=1);
+        QVERIFY(panel.rect().contains(bounds(total)));
+        QVERIFY(panel.rect().contains(bounds(tunnel)));
+    }
+
     void homeChartOwnsReadablePlotAndActualTimeSamples() {
         OverviewTrafficPanel panel;panel.setSummaryOnly();panel.setShortScreen(true);panel.resize(620,260);panel.show();
         auto data=panelData(true,true,true);data.sampledAt=dayOne();panel.setData(data);panel.setData(data);

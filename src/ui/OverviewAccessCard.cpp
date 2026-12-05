@@ -22,8 +22,9 @@ void OverviewAccessCard::setCompact(bool enabled){
     compact_=enabled;body_->setDirection(enabled?QBoxLayout::LeftToRight:QBoxLayout::TopToBottom);
     const int icon=design::ShadowrocketStyle::icons.nav;
     const QFontMetrics caption(UiTheme::textFont(UiTheme::TextRole::Caption));
-    setFixedWidth(caption.horizontalAdvance("9999 ms")+(enabled?icon+UiTheme::Spacing1*3:UiTheme::Spacing2*2));
-    button_->setFixedHeight(enabled?UiTheme::controlHeight():qMax(UiTheme::controlHeight(),icon+caption.height()+UiTheme::Spacing1*3));
+    setMinimumWidth(caption.horizontalAdvance("9999 ms")+(enabled?icon+UiTheme::Spacing1*3:UiTheme::Spacing3*2));
+    setSizePolicy(QSizePolicy::Expanding,QSizePolicy::Fixed);
+    button_->setFixedHeight(enabled?UiTheme::controlHeight():qMax(UiTheme::controlHeight(),icon+caption.height()+UiTheme::Spacing2*3));
 }
 void OverviewAccessCard::present(const QString& text,const QString& tone,bool enabled){
     value_->setText(text);button_->setEnabled(enabled);button_->setToolTip(name_+" · "+text+(tone=="error"?"\n点击查看处理方法":"\n点击测试"));button_->setAccessibleName(name_+" · "+text);

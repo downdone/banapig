@@ -230,3 +230,17 @@ CA25修复向导截图`build/ca25-wizard-fixed-repair.png`已逐图审视：摘�
 - GitHub文档检查47345472828成功；Release事件47345749714的release_preflight成功，完整资产已冻结，因此build/publish跳过，证据build/in26-release-workflow.json。push的Windows回归47345472839查询时仍在运行，未记通过；按用户平台发布策略不等待跨平台或远端批准。
 
 本轮实施、原生行为、指定截图审视与预发布已完成。真实接管/TUN/WireGuard、干净Win10/11、72小时、端到端性能预算、其他平台、所有安装器主题/DPI及Windows Authenticode未获得资格；complete_distribution_sources=false仍保留第三方对应源码/通知的正式发行资格边界。未操作宿主系统代理/服务，用户setup.inf/setup.rpt未触碰。
+
+
+## OV27 首页视觉与舒适响应式（2026-12-05，已实现/本机验证，未发布）
+
+用户确认默认舒适、尺寸变化有限收紧且有上下限，要求品牌横幅与全页视觉整体设计；实施中又指出流量区两列两行占空间，已并入同一切片。先分析/七阶段设计记录于UI组合合同OV27，ADR0093追加用户修订，未重写历史决策。
+
+- 根因：原固定672DIP阈值把大量常用窗口推入4DIP内边距/1DIP区间距的紧排档；横幅与网站沿用工具条的贪心换行，没有品牌构图与均衡末行；图表固定高度/尾部stretch没有按真实height-for-width分配。不是字体族或系统DPI错误，本轮不改全局字体/DPI/开关按钮尺寸。
+- 落地：design/OverviewLayout从全局controlHeight/panelGap派生单一首页尺寸规则；默认区间距最大24、最小8DIP，模块边距12–20DIP，横幅偏好64–96DIP且服从实际文字最小高度，正文最大1280DIP居中，绘图区不小于原两控件高度+时间轴预算。MainWindowOverview只分配预算；OverviewBanner使用批准品牌、柔和底色和低对比弧形，版本沿字标轴对齐，四等列指标有主次；OverviewTargetGrid均衡分列；TrafficPanel保留原图例/标签，summaryOnly只移动现有renderer为自然宽度横向组，宽度不足整组换行，不复制流量数据。
+- 原始失败：ov27-build.log中遗留的row/stats旧变量导致首编译失败，v2已修正。ov27-appearance-v1.txt为直接offscreen运行且未设Windows字体目录，截图缺字，不能当视觉效果证据；后续显式QT_QPA_FONTDIR并使用windows:fontengine=freetype。v2/v3保留旧最小窗强制无滚动断言的40/80DIP溢出失败；用户已确认最低尺寸/大字号优先可读可滚动，ADR追加该裁决，未隐藏滚动条，正常尺寸仍严格断言无滚动。1920宽原生请求被屏幕限制，最终改用实际可实现的1640×1000，不以文件名伪称1920实跑。
+- 最终构建：ov27-build-v6.log四目标Banapig/appearance/UI/traffic成功；仅补充横向摘要回归后ov27-final-test-build.log重建traffic测试。最终产品仅UI层与设计投影变化，无新的网络、采样定时器或权限操作。
+- 原生验证：QT_QPA_PLATFORM=windows:fontengine=freetype、QT_QPA_FONTDIR指向Windows系统Fonts目录、BANAPIG_UI_SCREENSHOTS=build/ov27-ui-final；appearance三个首页用例合计5PASS（含init/cleanup）、0失败，19.865秒，ov27-appearance-final.txt。真实DPR=1.5；16个主题/字号/尺寸组合，正常1040×720与1440×900滚动范围0；宽窗1640×1000内容1280DIP达到上限。空态840×560在100%/120%滚动35/54DIP，运行/自定义场景可能更多，明确是可读下限后的页面滚动，不称所有尺寸一屏。
+- 截图效果：最终目录70张（含调试overflow图），没有宣称全部重新逐图合格。已直接审视最终运行态overview-observed-light-1、中等120%外部代理overview-middle-light-120-2、双链路暗色overview-dual-traffic-dark-120-1440、宽窗暗色ov27-dark-100-1640、最小窗节点/自定义第二页原图；横向摘要名称与所属用量同一行、不再半幅分列，时间戳右上、真实时间轴与两条独立曲线保留。Banner/空态的未变组合另复用v4同实现的原图审视；真实主题/DPR资格只涵盖本机，不以截图生成推导其它平台/全部DPI。
+- 自动回归：scripts/test.ps1 -Preset windows-mingw-open -TestRegex '^(appearance_tests|overview_readonly_tests|overview_traffic_tests|ui_tokens|ui_test_wiring|architecture_boundaries)$' -StrictFlaky：6/6通过，68.97秒，ov27-regression.log；包含完整appearance（58.14秒）、显式节点/网站操作与只读守护、双链路/跨日/真实时间轴，以及新增“图例和自身用量同一行、第二组不强制从半幅开始、窄窗整组不裁切”反例。无宿主系统代理/服务写入。
+- 文档链接211文件0发现、隐私242文件0发现、CONTRACT223文件0发现、token检查0命中，diff检查通过。用户setup.inf/setup.rpt未动；本轮没有创建安装/便携包，也未覆盖或发布0.1.11资产。

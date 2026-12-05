@@ -15,8 +15,10 @@
 
 class QLabel;
 class QVBoxLayout;
+class QHBoxLayout;
 
 namespace banapig {
+namespace design {struct OverviewLayout;}
 
 class OverviewTrafficPanel final : public QFrame {
 public:
@@ -48,6 +50,10 @@ public:
     void setData(const Data& data);
     void setSummaryOnly();
     void setShortScreen(bool enabled);
+    void setLayoutDensity(const design::OverviewLayout& density);
+    void setChartHeight(int height);
+    int chartHeight() const;
+    int minimumChartHeight() const;
     const Data& data() const { return data_; }
 
     EmptyState emptyState() const;
@@ -65,6 +71,8 @@ private:
     QLabel* heading_=nullptr;
     QVector<QLabel*> legends_;
     QVector<QVBoxLayout*> columns_;
+    QVector<QHBoxLayout*> legendRows_;
+    QWidget* linksHost_=nullptr;
     Data data_;
     QVector<TrafficChartSample> proxySeries_;
     QVector<TrafficChartSample> tunnelSeries_;
