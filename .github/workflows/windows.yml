@@ -167,6 +167,10 @@ jobs:
             build/windows-ci/Testing/Temporary/LastTest.log
             build/test-temp/ctest-*.log
             build/test-temp/failures-*/
+            build/installer-smoke/*/shortcut-verification.json
+            build/installer-smoke/*/*.stdout
+            build/installer-smoke/*/*.stderr
+            build/installer-smoke/*/result.json
             build/ci-evidence/*.json
             build/ci-evidence/version.txt
             build/ci-evidence/screenshots/

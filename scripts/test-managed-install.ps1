@@ -10,7 +10,7 @@ $reg='HKCU:\Software\Banapig-test'
 $integrationReg='HKCU:\Software\BanapigInstallerIntegration-test'
 if(Test-Path -LiteralPath $integrationReg){throw 'Isolated integration namespace already exists; do not overwrite another run'}
 if(Test-Path -LiteralPath $reg){throw 'Test product already installed; do not overwrite another run'}
-$testRoot=Join-Path $repo ('build/installer-smoke/'+[guid]::NewGuid().ToString('N'))
+$testRoot=[IO.Path]::GetFullPath((Join-Path $repo ('build/installer-smoke/'+[guid]::NewGuid().ToString('N'))))
 $install=Join-Path $testRoot '中文 安装目录';$data=Join-Path $testRoot 'data'
 New-Item -ItemType Directory -Force $data | Out-Null
 [IO.File]::WriteAllText("$data/preserved.txt",'preserved')
@@ -67,11 +67,21 @@ if($native){
 }
 $shortcutRoot=Join-Path $testRoot 'shortcuts'
 $shell=New-Object -ComObject WScript.Shell
+$shortcutEvidence=@()
+# WScript normalizes target separators; compare canonical paths, never their incidental spelling.
+function SameShortcutPath([string]$actual,[string]$expected){
+ if([string]::IsNullOrWhiteSpace($actual)){return $false}
+ try{return [string]::Equals([IO.Path]::GetFullPath($actual),[IO.Path]::GetFullPath($expected),[StringComparison]::OrdinalIgnoreCase)}catch{return $false}
+}
 foreach($folder in @('Desktop','Programs')){
  $link=Join-Path $shortcutRoot "$folder/Banapig.lnk"
  if(!(Test-Path -LiteralPath $link)){throw "Missing $folder shortcut"}
  $shortcut=$shell.CreateShortcut($link)
- if($shortcut.TargetPath -ne "$install\Banapig.exe" -or $shortcut.WorkingDirectory -ne $install){throw "Wrong $folder shortcut target or working directory"}
+ $expectedTarget=Join-Path $install 'Banapig.exe'
+ $pathsMatch=(SameShortcutPath $shortcut.TargetPath $expectedTarget) -and (SameShortcutPath $shortcut.WorkingDirectory $install)
+ $shortcutEvidence+=[ordered]@{folder=$folder;target=$shortcut.TargetPath;working_directory=$shortcut.WorkingDirectory;expected_target=$expectedTarget;expected_working_directory=$install;paths_match=$pathsMatch}
+ $shortcutEvidence|ConvertTo-Json -Depth 3|Set-Content -LiteralPath "$testRoot/shortcut-verification.json" -Encoding utf8
+ if(!$pathsMatch){throw "Wrong $folder shortcut path; actual values: $testRoot/shortcut-verification.json"}
  [IO.File]::WriteAllText((Join-Path $shortcutRoot "$folder/keep.txt"),'unrelated shortcut file')
 }
 [Runtime.InteropServices.Marshal]::FinalReleaseComObject($shell)|Out-Null

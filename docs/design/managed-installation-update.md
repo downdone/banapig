@@ -126,3 +126,5 @@ Release published事件覆盖预发布：空资产构建，完整资产校验并
 验收必须包含实际新装/修复/交互卸载、许可接受、返回保持、未选摘要、静默与所有权拒绝、取消/失败和截图审视。长路径可复制，短内容无多余滚动。未实际跑的DPI/主题/干净机如实未验，图片生成或自动通过不代替效果。构建P/I/R深度仍归工作流；发布只上传本机验证的不可变附件。
 
 参考：[NSIS MUI2](https://nsis.sourceforge.io/Docs/Modern%20UI%202/Readme.html)、[官方nsDialogs](https://nsis.sourceforge.io/Docs/nsDialogs/Readme.html)。
+
+快捷方式验收按Windows规范化路径身份比较TargetPath和WorkingDirectory，不以斜杠写法判错；空路径、其他目录或其他程序仍拒绝。测试根在创建前规范化，实际值/预期值写入隔离shortcut-verification.json，流水线失败附件只收集固定测试报告和维护stdout/stderr，不打包用户配置。

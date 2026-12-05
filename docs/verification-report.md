@@ -18,6 +18,24 @@ architecture_metrics还拦截了此前OV27–NS30累计规模未结算：从公�
 
 最终线形构建ns30-line-final-build.log成功，ns30-line-final-native.txt五项原生用例加init/cleanup共7 passed/0 failed；ns30-switcher-native.txt工作区切换/键盘/明暗/宽度/折叠检查3 passed/0 failed。最终截图已审视浅色大字焦点、深色选中/折叠、设置/菜单代表图。离屏appearance_tests的实际网络用例仍失败（规则写入0次、网站候选端口身份无法核对），不是布局通过的替代。check_ui_tokens 0 hits、224 CONTRACT 0发现、212文档链接0发现、243隐私文件0发现和14品牌资源校验通过。ns30-ui-final-regression.txt：navigationVisualHierarchyAndSelection与prototypeSystemPagesAndResponsiveInspector加init/cleanup共4 passed/0 failed；已清除余下旧Selection/RowStandard断言，布局/行为未为过测试放宽。继续只读复核仍约1.1万CLOSE_WAIT；尚未将连接压力定为全部失败唯一根因。
 
+### NS30 最终冻结与独立Windows候选
+
+线形导航源码冻结6706ec8（tag v0.1.12），ns30-final-all-build.log全目标构建成功。本机P/I预览Banapig-0.1.12-ns30-line-preview：39文件白名单、ZIP/EXE/Core一致性通过，包内隔离启动/Schannel TLS/托盘及页面覆盖通过（build/distribution-runs同名目录payload.json/smoke）。此不是公开发布包。
+
+本地隔离安装首轮在已安装在线版本99.0.0后的正常卸载失败，stdout为Verified file removal incomplete；原测试保留proof、launcher及Uninstall。未直接删除文件，按原路径/摘要正常重试remove.exe后maintenance=0三项、exit0。通过build/ns30-resume-isolated-install.ps1接续原后续断言（不是重写首轮为通过），ns30-install-resume.log证明默认保留、外部入口保留、恢复记录拒删和显式已知数据清理全部通过。尚未确认首次删除失败的具体文件或Windows错误，不将其未经验证归为网络压力。
+
+NSIS独立原生UI：scripts/test-installer-ui.ps1对预览test installer验收通过，build/installer-ui/ad1d5730b84b4747b7593c862bfe3bcf/result.json；21张新装/修复/许可/往返/选项/摘要/三阶段/完成/卸载图生成，联系表及选项原图已直接审视；安装器sha256 ad5af4274fa21736d0e1e42654b4d07177c6f968393601a92394b4946c894e36。仅测试产品命名空间，system_proxy_writes=false。
+
+为避免宿主资源压力阻塞完整资格，启动现有Windows流水线47487877695，checkout冻结v0.1.12、run_windows_regression=true、publish_assets=false。本机失败记录保留，独立Windows Server 2022检查不得称本机首轮全绿、干净Win10/11或其他平台。完成后仅发布该候选的已验不可变附件，不以本地预览替换其负载。
+
+### NS30 0.1.12首次独立发行失败与0.1.13修订
+
+Windows流水线47487877695默认集成135项完成，100% tests passed，system_test_guard按受控资格规则跳过；实际总耗时787.06秒，原始文件build/ns30-ci-evidence/test-temp及windows-ci/Testing/Temporary/LastTest.log。随后Package阶段在test-managed-install.ps1:74的Desktop快捷方式断言失败，签名及公开上传均未执行，未产生公开0.1.12。原tag 6706ec8不改写，后续版本改0.1.13。
+
+旧断言按原始字符串比较路径，缺少实际值输出。build/shortcut-path-probe真实WScript实验：TargetPath把混合斜杠改为反斜杠，而WorkingDirectory保留原写法；原始字符串可不等、规范化目标相等。这证实该校验缺陷，尚未取得原CI的快捷方式原始值，不能将原CI唯一根因写为已完全确认。修订将测试根规范化、TargetPath/WorkingDirectory分别规范化比较，继续拒绝空值和错误目录，并保存实际值/预期值供CI取证。对实际修改函数执行四个场景：等价目标、等价工作目录通过，错误目录、空路径拒绝，全部通过；原始错误不会被忽略。无安装器行为或权限放宽。
+
+release_tools 40例通过，文档链接及CONTRACT/隐私检查通过。修订脚本再次对本地0.1.12隔离负载运行，两个快捷方式的实际/预期路径均完全一致（b29530cd7115446cb17d111695c4aa5e/shortcut-verification.json），后续正常卸载仍出现Verified file removal incomplete；该失败单独保留ns30-installer-path-final.log，不伪称修订脚本整轮通过。卸载仍保留重试入口，产品删除边界未放宽。新0.1.13使用独立Windows环境完整重新验收。
+
 ## NS30 导航设计复核（2026-12-05，仅设计）
 
 核对NavigationItem/NavigationButton、MainWindow内SidebarNavigationDelegate、workspaceNavigation、WorkspaceSwitcher、BrandSignature和实际token使用，发现总览使用44DIP、工作区/设置使用RowStandard的尺寸入口分裂，及12DIP行间距/窄栏预算/图标语义覆盖不足。UI组合NS30已记录详细几何、状态、六个图形语义、响应式预算、模块归属和实施验收；没有修改产品代码。
