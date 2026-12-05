@@ -70,7 +70,8 @@ jobs:
         shell: pwsh
         run: |
           python scripts/ci_prepare.py
-          git status --porcelain --untracked-files=no | Tee-Object build/input-source-status.txt
+          $tracked=@(git status --porcelain --untracked-files=no)
+          [IO.File]::WriteAllText((Join-Path $pwd 'build/input-source-status.txt'),($tracked -join "`n"))
           git diff --stat | Out-File build/input-source-diff-stat.txt
           git diff -- cores/manifest.json | Out-File build/input-core-manifest.diff
           if(([string](Get-Content build/input-source-status.txt -Raw)).Trim()){throw 'Input preparation changed tracked source; see evidence'}
