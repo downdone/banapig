@@ -112,7 +112,7 @@ public:
         const bool focus=option.state.testFlag(QStyle::State_HasFocus)&&option.widget&&
             option.widget->property("keyboardFocus").toBool();
         paintNavigationItem(*painter,option.rect,index.data().toString(),
-            UiIcons::navigation(navigationGlyph(kind),UiIcons::BadgeTone::Indigo),
+            UiIcons::navigation(navigationGlyph(kind)),
             NavigationItemState{active,option.state.testFlag(QStyle::State_MouseOver),focus,collapsed,true,option.state.testFlag(QStyle::State_Sunken)});
     }
 };
@@ -171,11 +171,8 @@ void MainWindow::updateSidebar() {
         }
         navigation_->viewport()->update();
     }
-    // 折叠态宽度只有图标列：组标题留空但保留行高，避免裁字或让下方行位置跳动。
-    // 标题文字（代理工作区 / 隧道工作区）由 updateWorkspaceNavigation 统一写入。
-    const int groupTitleHeight=QFontMetrics(UiTheme::rowCaptionFont(UiTheme::bodyFont())).height();
+    // The switcher owns the workspace identity; a second group heading is redundant.
     if (workspaceGroupTitle_) workspaceGroupTitle_->hide();
-    Q_UNUSED(groupTitleHeight)
     const QString label=sidebarCollapsed_?QStringLiteral("展开导航"):QStringLiteral("收起导航");
     toggle->setAccessibleName(label);
     toggle->setToolTip(label);
@@ -242,7 +239,7 @@ MainWindow::MainWindow(AppController* controller, QWidget* parent) : QMainWindow
     sideLayout->addStretch(1);
     auto* divider=new QFrame(sidebar); divider->setObjectName("sidebarDivider"); divider->setFixedHeight(UiTheme::SpacingLineTight); sideLayout->addWidget(divider); divider->hide(); sideLayout->addSpacing(UiTheme::InlineGap1);
     settingsNav_=new NavigationButton(sidebar); settingsNav_->setObjectName("sidebarSettings"); settingsNav_->setText("设置");
-    settingsNav_->setIconSize(QSize(design::ShadowrocketStyle::iconTileSize,design::ShadowrocketStyle::iconTileSize)); settingsNav_->setToolButtonStyle(Qt::ToolButtonIconOnly); settingsNav_->setCheckable(true);
+    settingsNav_->setIconSize(QSize(design::ShadowrocketStyle::navigationIconSize,design::ShadowrocketStyle::navigationIconSize)); settingsNav_->setToolButtonStyle(Qt::ToolButtonIconOnly); settingsNav_->setCheckable(true);
     settingsNav_->setFixedSize(UiTheme::RowStandard,UiTheme::RowStandard);
     settingsNav_->setFocusPolicy(Qt::StrongFocus);
     settingsNav_->setAccessibleName("设置"); settingsNav_->setCursor(Qt::PointingHandCursor);
@@ -581,7 +578,7 @@ void MainWindow::applyAppearance() {
     if (auto* toggle=findChild<QToolButton*>("toggleSidebar")) toggle->setIcon(UiIcons::icon(UiIcons::Glyph::Sidebar));
     updateSidebar();
     navigation_->viewport()->update();
-    settingsNav_->setIcon(UiIcons::navigation(UiIcons::Glyph::Settings,UiIcons::BadgeTone::Neutral));
+    settingsNav_->setIcon(UiIcons::navigation(UiIcons::Glyph::Settings));
     using G=UiIcons::Glyph;
     // QToolButton 保存 QIcon 值副本：DPR 变化后必须重设，否则一直画旧档位。
     if (auto* button=findChild<QToolButton*>("toolbarAdd")) button->setIcon(UiIcons::icon(G::Plus,UiTheme::Brand));

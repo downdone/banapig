@@ -12,10 +12,10 @@ void paintNavigationItem(QPainter& painter,const QRect& bounds,const QString& te
     painter.setBrush(state.pressed?QBrush(QColor(UiTheme::Pressed)):state.selected?QBrush(QColor(UiTheme::highContrast()?UiTheme::Selection:colors.selection)):
         state.hovered?QBrush(QColor(UiTheme::Hover)):QBrush(Qt::NoBrush));
     painter.drawRoundedRect(shape,UiTheme::ControlRadius,UiTheme::ControlRadius);
-    const int size=design::ShadowrocketStyle::iconTileSize;
+    const int size=design::ShadowrocketStyle::navigationIconSize;
     const int x=state.collapsed?bounds.left()+(bounds.width()-size)/2:bounds.left()+design::ShadowrocketStyle::navigationInset+(design::ShadowrocketStyle::navigationIconSlot-size)/2;
     icon.paint(&painter,QRect(x,bounds.top()+(bounds.height()-size)/2,size,size),Qt::AlignCenter,
-               state.enabled?QIcon::Normal:QIcon::Disabled);
+               state.enabled?QIcon::Normal:QIcon::Disabled,state.selected?QIcon::On:QIcon::Off);
     if (!state.collapsed) {
         painter.setFont(UiTheme::navigationFont(state.selected));
         painter.setPen(QColor(state.enabled?UiTheme::Ink:UiTheme::Disabled));

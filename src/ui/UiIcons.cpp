@@ -141,7 +141,19 @@ QIcon icon(Glyph glyph,const QString& color) {
     cache.insert(key,result);
     return result;
 }
-QIcon navigation(Glyph glyph,BadgeTone tone){return badge(glyph,tone);}
+QIcon navigation(Glyph glyph){
+    namespace style=design::ShadowrocketStyle;
+    const auto key=QString("navigation-%1-%2-%3-%4-%5-%6").arg(int(glyph)).arg(UiTheme::Secondary).arg(UiTheme::Brand).arg(UiTheme::Disabled).arg(UiTheme::highContrast()).arg(qRound(currentDevicePixelRatio()*100));
+    if(const auto it=cache.constFind(key);it!=cache.cend())return *it;
+    QIcon result;const int size=style::navigationIconSize;
+    for(const auto state:{QIcon::Off,QIcon::On})for(const auto mode:{QIcon::Normal,QIcon::Disabled})for(const auto dpr:screenScales()){
+        QPixmap image(qRound(size*dpr),qRound(size*dpr));image.setDevicePixelRatio(dpr);image.fill(Qt::transparent);
+        const auto ink=mode==QIcon::Disabled?UiTheme::Disabled:state==QIcon::On?(UiTheme::highContrast()?UiTheme::Focus:UiTheme::Brand):(UiTheme::highContrast()?UiTheme::Ink:UiTheme::Secondary);
+        QPainter painter(&image);paint(painter,glyph,QRectF(0,0,size,size),QColor(ink),style::navigationIconStroke);painter.end();
+        result.addPixmap(image,mode,state);
+    }
+    cache.insert(key,result);return result;
+}
 QIcon badge(Glyph glyph,BadgeTone tone) {
     namespace style=design::ShadowrocketStyle;
     const int size=style::iconTileSize;

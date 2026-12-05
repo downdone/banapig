@@ -1842,7 +1842,7 @@ private slots:
         settingsNav->click(); QCoreApplication::processEvents();
         QCOMPARE(navigation->currentRow(),-1);
         QVERIFY(settingsNav->isChecked());
-        // 选中行用 Selection 填充（一级列表只剩「总览」一项）。
+        // Navigation selection has its own neutral surface; table selection stays independent.
         window.navigate(Route{ViewIds::Overview}); QCoreApplication::processEvents();
         const auto sampleRow=[&](int view) {
             const auto rect=navigation->visualItemRect(navigation->item(navRow(view)));
@@ -1851,7 +1851,7 @@ private slots:
             const qreal dpr=image.devicePixelRatio()>0?image.devicePixelRatio():1.0;
             return image.pixelColor(qRound(local.x()*dpr),qRound(local.y()*dpr));
         };
-        QCOMPARE(sampleRow(ViewIds::Overview),QColor(UiTheme::Selection));
+        QCOMPARE(sampleRow(ViewIds::Overview),QColor(UiTheme::isDark()?design::ShadowrocketStyle::navigationDark.selection:design::ShadowrocketStyle::navigationLight.selection));
         // 工作区路由：一级列表不亮，工作区组内恰有一个分段与一个页面项选中。
         const std::array<QString,6> pageNames{"workspaceRun","workspaceMembers","workspaceProfiles",
             "workspaceConnections","workspaceTests","workspaceLogs"};
@@ -1885,10 +1885,10 @@ private slots:
         for (const auto* name:{"proxyWorkspaceChoice","tunnelWorkspaceChoice","workspaceRun","workspaceMembers",
                                "workspaceProfiles","workspaceConnections","workspaceTests","workspaceLogs"}) {
             auto* button=banapig::test::requireChild<QToolButton>(&window,name);
-            const int extent=QString::fromLatin1(name).endsWith("WorkspaceChoice")?design::ShadowrocketStyle::icons.body:design::ShadowrocketStyle::iconTileSize;
+            const int extent=QString::fromLatin1(name).endsWith("WorkspaceChoice")?design::ShadowrocketStyle::icons.body:design::ShadowrocketStyle::navigationIconSize;
             QCOMPARE(button->iconSize(),QSize(extent,extent));
         }
-        QCOMPARE(settingsNav->iconSize(),QSize(design::ShadowrocketStyle::iconTileSize,design::ShadowrocketStyle::iconTileSize));
+        QCOMPARE(settingsNav->iconSize(),QSize(design::ShadowrocketStyle::navigationIconSize,design::ShadowrocketStyle::navigationIconSize));
         // 组标题：只保留工作区组标题并写区名；单项目的「页面」组标题已删除。
         QVERIFY(!window.findChild<QLabel*>("navigationGroupTitle"));
         auto* workspaceGroupTitle=banapig::test::requireChild<QLabel>(&window,"workspaceGroupTitle");
@@ -1908,7 +1908,7 @@ private slots:
                 auto* before=window.findChild<QToolButton*>(pageNames[previous]);
                 if (before->isVisible()) QVERIFY(before->y()<button->y());
             }
-            QCOMPARE(button->height(),UiTheme::RowStandard);
+            QCOMPARE(button->height(),design::ShadowrocketStyle::navigationRowHeight);
         }
         // 560 高度预算：工作区页面项 + 组标题 + 分段仍在侧栏内，滚动条不参与。
         window.resize(840,560); QCoreApplication::processEvents();
@@ -3133,7 +3133,7 @@ private slots:
         QCOMPARE(workspaceGroupTitle->text(),QString("代理工作区"));
         QVERIFY(workspaceGroupTitle->property("secondary").toBool());
         QVERIFY(!workspaceGroupTitle->isVisible());
-        QCOMPARE(settingsNav->height(),UiTheme::RowStandard);
+        QCOMPARE(settingsNav->height(),design::ShadowrocketStyle::navigationRowHeight);
         QVERIFY(settingsNav->width()>32);
         auto& preferences=const_cast<Settings&>(controller.settings());
         const auto appearance=preferences.appearance;
@@ -3147,7 +3147,7 @@ private slots:
             QVERIFY(!settingsNav->isChecked());
             QTest::mouseClick(settingsNav,Qt::LeftButton,Qt::NoModifier,QPoint(8,settingsNav->height()-3));
             QVERIFY(settingsNav->isChecked());
-            QTRY_COMPARE(settingsNav->height(),UiTheme::RowStandard);
+            QTRY_COMPARE(settingsNav->height(),design::ShadowrocketStyle::navigationRowHeight);
         }
         preferences.appearance=appearance;
         preferences.textScale=textScale;

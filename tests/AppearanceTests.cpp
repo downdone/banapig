@@ -481,6 +481,14 @@ private slots:
             QPainter contrast(&plane);FrostedMaterial::paint(contrast,QRectF(plane.rect()),0,true);contrast.end();
             QCOMPARE(plane.pixelColor(10,10),QColor(UiTheme::Sidebar));QCOMPARE(plane.pixelColor(10,700),QColor(UiTheme::Sidebar));
         }
+        for(const auto glyph:{UiIcons::Glyph::Dashboard,UiIcons::Glyph::Pulse,UiIcons::Glyph::FileSliders,UiIcons::Glyph::Network,UiIcons::Glyph::Globe,UiIcons::Glyph::LogLines,UiIcons::Glyph::Settings}){
+            const auto icon=UiIcons::navigation(glyph);
+            const QSize size(design::ShadowrocketStyle::navigationIconSize,design::ShadowrocketStyle::navigationIconSize);
+            const auto off=icon.pixmap(size,QIcon::Normal,QIcon::Off).toImage();
+            const auto on=icon.pixmap(size,QIcon::Normal,QIcon::On).toImage();
+            QVERIFY(off!=on);QCOMPARE(off.pixelColor(0,0).alpha(),0);
+            QVERIFY(icon.pixmap(size,QIcon::Disabled,QIcon::Off).toImage()!=off);
+        }
         // A gear must contain teeth as well as its centre ring; an empty outline previously looked like a dot.
         QImage gear(48,48,QImage::Format_ARGB32_Premultiplied);gear.fill(Qt::transparent);QPainter painter(&gear);
         UiIcons::paint(painter,UiIcons::Glyph::Settings,QRectF(0,0,48,48),Qt::white);painter.end();

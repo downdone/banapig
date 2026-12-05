@@ -91,7 +91,7 @@ Glyph workspacePageGlyph(WorkspaceArea area,int slot) {
     case 1: return area==WorkspaceArea::Tunnel?Glyph::Link:Glyph::Layers;
     case 2: return Glyph::FileSliders;
     case 3: return Glyph::Network;
-    case 4: return Glyph::GlobePulse;
+    case 4: return Glyph::Globe;
     default: return Glyph::LogLines;
     }
 }
@@ -168,7 +168,7 @@ QWidget* MainWindow::workspaceNavigation() {
         button->setProperty("workspaceLink",true);
         button->setProperty("workspacePage",slot);
         button->setCheckable(true);
-        button->setIconSize(QSize(design::ShadowrocketStyle::iconTileSize,design::ShadowrocketStyle::iconTileSize));
+        button->setIconSize(QSize(design::ShadowrocketStyle::navigationIconSize,design::ShadowrocketStyle::navigationIconSize));
         button->setFocusPolicy(Qt::StrongFocus);
         button->setCursor(Qt::PointingHandCursor);
         button->setSizePolicy(QSizePolicy::Ignored,QSizePolicy::Fixed);
@@ -218,8 +218,7 @@ void MainWindow::updateWorkspaceNavigation() {
         const auto tooltip=sidebarCollapsed_?areaCaption(area)+QStringLiteral("工作区 · ")+label:label;
         if (button->toolTip()!=tooltip) button->setToolTip(tooltip);
         if (button->isChecked()!=active) button->setChecked(active);
-        const auto tone=slot==2?UiIcons::BadgeTone::Violet:slot==3?UiIcons::BadgeTone::Teal:slot==5?UiIcons::BadgeTone::Orange:UiIcons::BadgeTone::Blue;
-        button->setIcon(UiIcons::navigation(workspacePageGlyph(area,slot),tone));
+        button->setIcon(UiIcons::navigation(workspacePageGlyph(area,slot)));
     }
 }
 

@@ -8,6 +8,16 @@ ns30-native-v2.txt：短屏/缓存/高对比、导航选中与设置布局通过
 
 ns30-build3/4增量构建通过；ns30-native-v3.txt品牌/键盘/折叠回归复测3 passed、0 failed。其他v2通过证据保持。发布候选默认回归、同包/安装/UI及远端资产回验尚待执行。宿主代理未改，其他平台、真实接管/WG、干净Win10/11和72小时不在本轮资格。
 
+### NS30 线形导航与首轮发布回归纠正
+
+用户复核后选择“保留双段切换，导航改精细线形”，作为最终产品目标；先前彩色方块导航候选不发布。导航现复用路径但独立22DIP/1.65DIP光学线宽及On/Off/Disabled，设置徽标不变；ns30-line-build.log构建通过，ns30-line-native.txt三项原生用例（加init/cleanup共5 passed）通过，明暗/文字比例/短屏/折叠16图及设置分区截图生成，已审视设置浅色原图、深色大字运行页；缓存/高对比和图标透明角/On-Off/禁用差异有断言。
+
+原彩色候选a28592d首轮默认135项有17失败，原始证据build/test-temp/failures-20261205-134257、ns30-release.log；不把后续复测当首次全绿。两项断言仍依赖旧行高36/分段器外缘像素，已改为44统一行高及实际选中segment内部采样。其余网络组反复出现本地连接失败/地址已用；只读系统统计观察到Foxmail PID28488持有约11035连接、整体CLOSE_WAIT11047及FIN_WAIT_210999。此为共同资源压力证据，需退出后复测才能归因，未关闭用户进程/代理，已请求用户正常退出Foxmail。
+
+architecture_metrics还拦截了此前OV27–NS30累计规模未结算：从公开版0868f49实际归档扫描527文件/40167行/2个600行以上文件，到当前541文件/40658行/2个大文件（ns30-architecture-before/final.json）。14文件为新增UI容器/设置/布局/材质模块；原MainWindow603行含已过期组标题高度计算，移除无效计算及过期注释后600行。只更新两项规模基线，不放宽大文件、Controller、JSON或依赖债务；measure-architecture --check现0 drift。最终发布仍待新候选验收。
+
+最终线形构建ns30-line-final-build.log成功，ns30-line-final-native.txt五项原生用例加init/cleanup共7 passed/0 failed；ns30-switcher-native.txt工作区切换/键盘/明暗/宽度/折叠检查3 passed/0 failed。最终截图已审视浅色大字焦点、深色选中/折叠、设置/菜单代表图。离屏appearance_tests的实际网络用例仍失败（规则写入0次、网站候选端口身份无法核对），不是布局通过的替代。check_ui_tokens 0 hits、224 CONTRACT 0发现、212文档链接0发现、243隐私文件0发现和14品牌资源校验通过。ns30-ui-final-regression.txt：navigationVisualHierarchyAndSelection与prototypeSystemPagesAndResponsiveInspector加init/cleanup共4 passed/0 failed；已清除余下旧Selection/RowStandard断言，布局/行为未为过测试放宽。继续只读复核仍约1.1万CLOSE_WAIT；尚未将连接压力定为全部失败唯一根因。
+
 ## NS30 导航设计复核（2026-12-05，仅设计）
 
 核对NavigationItem/NavigationButton、MainWindow内SidebarNavigationDelegate、workspaceNavigation、WorkspaceSwitcher、BrandSignature和实际token使用，发现总览使用44DIP、工作区/设置使用RowStandard的尺寸入口分裂，及12DIP行间距/窄栏预算/图标语义覆盖不足。UI组合NS30已记录详细几何、状态、六个图形语义、响应式预算、模块归属和实施验收；没有修改产品代码。
@@ -30,7 +40,7 @@ NS30方向确认后的精修：检查初稿发现分段宽度(W−24)/2造成右
 
 实际文档核验：check_docs.py检查211份Markdown、0发现；check_document_privacy.py检查242文件、0发现；git diff --check通过。未修改setup.inf/setup.rpt。
 
-最新设计：NS30（本页上方，待实现）；最新产品验证：NS29（本页末）。当前公开版0.1.11；OV27/NS28/NS29只在本地实现并验证，未打包发布。当前施工状态只看[项目状态](project-status.md)。
+最新设计及产品验收：NS30（本页上方，最终线形导航）。当前公开版0.1.11；OV27/NS28/NS29/NS30仍为本地候选，发布回归失败未放行。当前施工状态只看[项目状态](project-status.md)。
 
 本页保留当前MU22/DM24/OV23至CA25的实际证据；[早期完整证据](archive/verification-history.md)归档0.1.7/0.1.8与更早UI阶段的首次失败、复测和资格边界。下文按发生顺序记录，“进行中”等描述不替代后续结算；设计、自动测试、截图效果和真实系统资格分别判断。
 

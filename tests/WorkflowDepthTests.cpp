@@ -347,8 +347,9 @@ private slots:
                 QTRY_VERIFY(tunnel->hasFocus());
                 auto* selector=banapig::test::requireChild<QWidget>(&window,"workspaceSelector");
                 const auto selectedImage=selector->grab().toImage(); const auto dpr=selectedImage.devicePixelRatio();
-                const QPoint marker=collapsed?QPoint(UiTheme::Spacing1,selector->height()*3/4):QPoint(selector->width()*3/4,selector->height()-UiTheme::Spacing1);
-                QCOMPARE(selectedImage.pixelColor(qRound(marker.x()*dpr),qRound(marker.y()*dpr)),QColor(UiTheme::Surface));
+                const QRect chosen=tunnel->geometry();
+                const QPoint marker(chosen.center().x(),chosen.bottom()-UiTheme::Spacing1);
+                QCOMPARE(selectedImage.pixelColor(qRound(marker.x()*dpr),qRound(marker.y()*dpr)),QColor(UiTheme::isDark()?design::ShadowrocketStyle::navigationDark.selection:design::ShadowrocketStyle::navigationLight.selection));
                 QVERIFY(run->toolTip().contains(collapsed?QString("隧道工作区"):QString("运行")));
                 if (const auto out=qEnvironmentVariable("BANAPIG_UI_SCREENSHOTS"); !out.isEmpty()) {
                     QVERIFY(QDir().mkpath(out)); QVERIFY(window.grab().save(out+QString("/navigation-%1-%2-%3-%4.png")
