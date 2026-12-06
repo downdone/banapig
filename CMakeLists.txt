@@ -42,6 +42,7 @@ target_include_directories(banapig_qrcode PUBLIC "${qrcodegen_SOURCE_DIR}/cpp")
 
 add_library(banapig_domain STATIC
     src/common/Translation.h src/common/Translation.cpp
+    src/common/TranslationScope.h src/common/TranslationScope.cpp
     src/domain/ConfigBuilder.h src/domain/ConfigBuilder.cpp src/domain/RuleDraft.h src/domain/RuleDraft.cpp src/domain/ProviderEdits.h src/domain/ProviderEdits.cpp src/domain/ProxyEdits.h src/domain/ProxyEdits.cpp src/domain/MrsSnapshot.h src/domain/MrsSnapshot.cpp src/domain/WireGuardConfig.h src/domain/WireGuardConfig.cpp src/domain/TunPolicy.h src/domain/TunPolicy.cpp src/domain/RuntimeFailure.h src/domain/Completion.h src/domain/PreparedProfile.h src/domain/WireGuardProfile.h
     src/domain/Types.h src/domain/Types.cpp src/domain/ConnectionColumns.h
     src/domain/CleanupState.h src/domain/ErrorCategory.h src/domain/ErrorCategory.cpp

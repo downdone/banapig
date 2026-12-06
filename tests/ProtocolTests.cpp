@@ -1,3 +1,4 @@
+#include "common/Translation.h"
 #include "app/AppController.h"
 #include "domain/Validation.h"
 #include "app/ProtocolInbox.h"
@@ -26,6 +27,7 @@ class ProtocolTests final:public QObject {
     Q_OBJECT
     QString link(const QString& source="https://example.test/sub?token=private-token") const { QUrl url("banapig://import"); QUrlQuery query; query.addQueryItem("url",source); query.addQueryItem("name","链接订阅"); url.setQuery(query); return url.toString(QUrl::FullyEncoded); }
 private slots:
+    void initTestCase(){QVERIFY(Translation::instance().setLanguage("zh_CN"));}
     void associationReadFailureOffersRetryAndWriteErrorSurvivesObservation() {
         QTemporaryDir root;auto platform=std::make_shared<ProtocolPlatform>();platform->failRead=true;
         AppController c(root.path(),true,nullptr,platform);QSignalSpy init(&c,&AppController::initialized),finished(&c,&AppController::operationFinished);

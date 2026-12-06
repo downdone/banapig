@@ -122,69 +122,7 @@ void MainWindow::resizeEvent(QResizeEvent* event) {
     QMainWindow::resizeEvent(event);
     updateSidebar();
 }
-void MainWindow::updateSidebar() {
-    auto* sidebar=findChild<QWidget*>("sidebar");
-    if (!sidebar || !settingsNav_) return;
-    namespace style=design::ShadowrocketStyle;
-    constexpr int resizeSpan=style::fullSidebarWindowWidth-style::minimumSidebarWindowWidth;
-    const int resizeProgress=qBound(0,width()-style::minimumSidebarWindowWidth,resizeSpan);
-    const int expandedWidth=style::narrowSidebarWidth
-        + (UiTheme::SidebarWidth-style::narrowSidebarWidth)*resizeProgress/resizeSpan;
-    const int desired=sidebarCollapsed_?style::collapsedSidebarWidth:expandedWidth;
-    const bool widthChanged=sidebar->minimumWidth()!=desired;
-    if (widthChanged) sidebar->setFixedWidth(desired);
 
-    auto* wordmark=sidebar->findChild<QLabel*>("sidebarBrand");
-    auto* brand=wordmark->parentWidget();
-    auto* mark=brand->findChild<QLabel*>("brandMark");
-    auto* toggle=sidebar->findChild<QToolButton*>("toggleSidebar");
-    auto* header=toggle->parentWidget();
-    const auto metrics=SidebarLayout::forHeight(height(),sidebarCollapsed_);
-    const int horizontalInset=2*UiTheme::Spacing2;
-    auto* headerLayout=static_cast<QBoxLayout*>(header->layout());
-    headerLayout->setDirection(sidebarCollapsed_?QBoxLayout::TopToBottom:QBoxLayout::LeftToRight);
-    headerLayout->setContentsMargins(sidebarCollapsed_?0:UiTheme::Spacing3,0,sidebarCollapsed_?0:UiTheme::Spacing3,0);
-    headerLayout->setSpacing(UiTheme::Spacing2);headerLayout->setStretch(0,sidebarCollapsed_?0:1);
-    const int brandWidth=desired-horizontalInset-toggle->width()-UiTheme::Spacing2-2*UiTheme::Spacing3;
-    wordmark->setVisible(!sidebarCollapsed_&&wordmark->sizeHint().width()+mark->width()+brand->layout()->spacing()<=brandWidth);
-    mark->show();brand->setVisible(!metrics.compactBrand);
-    if(sidebarCollapsed_)brand->setFixedSize(mark->size());else {brand->setMinimumSize(0,0);brand->setMaximumSize(QWIDGETSIZE_MAX,QWIDGETSIZE_MAX);}
-    header->setFixedSize(desired-horizontalInset,metrics.brandHeight);
-    headerLayout->setAlignment(brand,sidebarCollapsed_?Qt::AlignCenter:Qt::AlignVCenter);
-    headerLayout->setAlignment(toggle,Qt::AlignCenter);
-    toggle->setIcon(metrics.compactBrand?TrayController::icon():UiIcons::icon(UiIcons::Glyph::Sidebar));
-    toggle->setIconSize(QSize(metrics.compactBrand?mark->width():style::icons.body,metrics.compactBrand?mark->height():style::icons.body));
-    if(auto* gap=findChild<QWidget*>("sidebarBrandGap"))gap->setFixedHeight(metrics.brandGap);
-    for(int i=0;i<navigation_->count();++i)navigation_->item(i)->setSizeHint(QSize(0,metrics.rowHeight));
-    navigation_->setFixedHeight(navigation_->count()*metrics.rowHeight);
-    settingsNav_->setFixedHeight(metrics.rowHeight);
-    for(auto* button:workspacePages_)if(button)button->setFixedHeight(metrics.rowHeight);
-    if(auto* gap=findChild<QWidget*>("workspaceTopGap"))gap->setFixedHeight(metrics.workspaceGap);
-    if(auto* gap=findChild<QWidget*>("workspacePageGap"))gap->setFixedHeight(metrics.sectionGap);
-    if(auto* rows=findChild<QWidget*>("workspacePageRows"))rows->layout()->setSpacing(metrics.itemGap);
-
-    if (navigation_->property("collapsedSidebar").toBool()!=sidebarCollapsed_) {
-        navigation_->setProperty("collapsedSidebar",sidebarCollapsed_);
-        for (int i=0;i<navigation_->count();++i) {
-            auto* item=navigation_->item(i);
-            item->setToolTip(sidebarCollapsed_?item->text():QString());
-        }
-        navigation_->viewport()->update();
-    }
-    // The switcher owns the workspace identity; a second group heading is redundant.
-    if (workspaceGroupTitle_) workspaceGroupTitle_->hide();
-    const QString label=sidebarCollapsed_?QCoreApplication::translate("Navigation","Expand navigation"):QCoreApplication::translate("Navigation","Collapse navigation");
-    toggle->setAccessibleName(label);
-    toggle->setToolTip(label);
-    settingsNav_->setToolButtonStyle(sidebarCollapsed_?Qt::ToolButtonIconOnly:Qt::ToolButtonTextBesideIcon);
-    settingsNav_->setFixedWidth(desired-horizontalInset);
-    resizeWorkspaceNavigation();
-    if (widthChanged && centralWidget()) {
-        centralWidget()->layout()->activate();
-        sidebar->layout()->activate();
-        header->layout()->activate();
-    }
-}
 MainWindow::MainWindow(AppController* controller, QWidget* parent) : QMainWindow(parent), controller_(controller), model_(this), filter_(this) {
     setAcceptDrops(true);
     startupProbeMark("after_base");

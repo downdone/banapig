@@ -2,6 +2,7 @@
 #include "WindowUiFactories.h"
 #include "SettingsSearch.h"
 #include "SettingsGroup.h"
+#include "common/TranslationScope.h"
 #include "UiIcons.h"
 #include "UiTheme.h"
 #include <QHBoxLayout>
@@ -42,26 +43,36 @@ void SettingsSearch::remapAnchor(const QString& name,QWidget* anchor) {
     }
 }
 SettingsSearch::SettingsSearch(QWidget* catalog,QWidget* parent):QWidget(parent) {
+    catalog_=catalog;
     setObjectName("settingsLocator"); auto* layout=new QHBoxLayout(this); layout->setContentsMargins(0,0,0,0); layout->setSpacing(UiTheme::InlineGap1);
-    search_=new QLineEdit; search_->setObjectName("settingsSearch"); search_->setAccessibleName("搜索设置与功能"); search_->setPlaceholderText("搜索设置或功能"); search_->setMaxLength(80); search_->setClearButtonEnabled(true); search_->setMinimumWidth(160); search_->addAction(UiIcons::icon(UiIcons::Glyph::Search),QLineEdit::LeadingPosition); layout->addWidget(search_,1);
-    count_ = WindowParts::button("查找"); count_->setObjectName("settingsSearchResults"); count_->setMinimumWidth(UiTheme::CompactButtonWidth); count_->setToolTip("输入关键词；Enter下一项，Shift+Enter上一项，Esc清空"); layout->addWidget(count_);
-    // Search registration follows the field contract, independently of its form/navigation renderer.
-    for (auto* row:catalog->findChildren<QWidget*>()) {
+    search_=new QLineEdit; search_->setObjectName("settingsSearch"); search_->setAccessibleName(QCoreApplication::translate("Settings","Search settings and features")); search_->setPlaceholderText(QCoreApplication::translate("Settings","Search settings or features")); search_->setMaxLength(80); search_->setClearButtonEnabled(true); search_->setMinimumWidth(160); search_->addAction(UiIcons::icon(UiIcons::Glyph::Search),QLineEdit::LeadingPosition); layout->addWidget(search_,1);
+    count_ = WindowParts::button(QCoreApplication::translate("Settings","Find")); count_->setObjectName("settingsSearchResults"); count_->setMinimumWidth(UiTheme::CompactButtonWidth); count_->setToolTip(QCoreApplication::translate("Settings","Enter: next result; Shift+Enter: previous; Esc: clear")); layout->addWidget(count_);
+    resetCatalog();
+    auto* language=new TranslationScope(this);language->bind(this,[this]{
+        search_->setAccessibleName(QCoreApplication::translate("Settings","Search settings and features"));search_->setPlaceholderText(QCoreApplication::translate("Settings","Search settings or features"));
+        if(results_)results_->setAccessibleName(QCoreApplication::translate("Settings","Settings search results"));refresh();
+    });
+    connect(search_,&QLineEdit::textChanged,this,&SettingsSearch::refresh); connect(count_,&QPushButton::clicked,this,&SettingsSearch::showMatches); search_->installEventFilter(this);
+    markTimer_.setSingleShot(true); markTimer_.setInterval(1800); connect(&markTimer_,&QTimer::timeout,this,&SettingsSearch::clearMark);
+    refresh();
+}
+void SettingsSearch::resetCatalog(){
+    entries_.clear();if(!catalog_)return;
+    // Reindex metadata, never inspect editable values or recreate directory controls.
+    for (auto* row:catalog_->findChildren<QWidget*>()) {
         const auto name=row->property("settingSearchName").toString(); if (name.isEmpty()||entries_.size()>=96) continue;
         const auto* group=SettingsGroup::owner(row);
         const auto section=group?group->property("settingSection").toString():QString();
         QString terms=row->property("settingSearchTerms").toString(); for (auto* child:row->findChildren<QWidget*>()) if (!child->objectName().isEmpty()) terms+=' '+child->objectName();
         entries_.append({section.isEmpty()?name:section+" › "+name,section+" "+terms,row,-1});
     }
-    connect(search_,&QLineEdit::textChanged,this,&SettingsSearch::refresh); connect(count_,&QPushButton::clicked,this,&SettingsSearch::showMatches); search_->installEventFilter(this);
-    markTimer_.setSingleShot(true); markTimer_.setInterval(1800); connect(&markTimer_,&QTimer::timeout,this,&SettingsSearch::clearMark);
     refresh();
 }
 void SettingsSearch::installResults(QWidget* resultsParent,QWidget* taskBody) {
     taskBody_=taskBody;
     results_=new QListWidget(resultsParent); results_->setVerticalScrollMode(QAbstractItemView::ScrollPerPixel);
     results_->setObjectName("settingsInlineResults");
-    results_->setAccessibleName("设置搜索结果");
+    results_->setAccessibleName(QCoreApplication::translate("Settings","Settings search results"));
     results_->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
     results_->setUniformItemSizes(true);
     results_->setItemDelegate(new SettingsResultDelegate(results_));
@@ -76,7 +87,7 @@ void SettingsSearch::clearMark() { markTimer_.stop(); if (!marked_) return; mark
 void SettingsSearch::refresh() {
     clearMark(); matches_.clear(); current_=-1; const auto words=search_->text().trimmed().split(QRegularExpression("\\s+"),Qt::SkipEmptyParts);
     if (!words.isEmpty()) for (int i=0;i<entries_.size();++i) { bool match=true; for (const auto& word:words) if (!entries_[i].terms.contains(word,Qt::CaseInsensitive)) { match=false; break; } if (match) matches_.append(i); }
-    count_->setText(QString("%1 项").arg(matches_.size())); count_->setVisible(!words.isEmpty()); count_->setEnabled(!matches_.isEmpty()); count_->setAccessibleName(words.isEmpty()?QString("输入关键词后查看结果"):QString("找到%1项设置与功能").arg(matches_.size())); search_->setToolTip(words.isEmpty()?QString("只检索设置名称和说明，不读取用户字段；Enter定位"):matches_.isEmpty()?QString("没有匹配项；可尝试DNS、备份、快捷键、规则等关键词"):QString("找到%1项；Enter下一项，Shift+Enter上一项，点击结果数选择").arg(matches_.size()));
+    count_->setText(QCoreApplication::translate("Settings","Items: %1").arg(matches_.size())); count_->setVisible(!words.isEmpty()); count_->setEnabled(!matches_.isEmpty()); count_->setAccessibleName(words.isEmpty()?QCoreApplication::translate("Settings","Enter a keyword to see results"):QCoreApplication::translate("Settings","Found %1 settings and features").arg(matches_.size())); search_->setToolTip(words.isEmpty()?QCoreApplication::translate("Settings","Search setting names and descriptions; Enter to locate"):matches_.isEmpty()?QCoreApplication::translate("Settings","No matches. Try DNS, backup, hotkeys or rules"):QCoreApplication::translate("Settings","Found %1 results; Enter: next; Shift+Enter: previous; click the count to choose").arg(matches_.size()));
     if (words.isEmpty()) dismissMatches(); else showMatches();
 }
 void SettingsSearch::locate(int match) {
@@ -84,7 +95,7 @@ void SettingsSearch::locate(int match) {
     const bool focusResult=results_ && results_->hasFocus();
     dismissMatches();
     if (focusResult) search_->setFocus(Qt::OtherFocusReason);
-    count_->setAccessibleName(QString("%1，共%2项：%3").arg(match+1).arg(matches_.size()).arg(entry.title)); count_->setToolTip(entry.title);
+    count_->setAccessibleName(QCoreApplication::translate("Settings","%1 of %2: %3").arg(match+1).arg(matches_.size()).arg(entry.title)); count_->setToolTip(entry.title);
     if (entry.hasRoute) { emit routeRequested(entry.route); return; }
     if (entry.page>=0) { emit pageRequested(entry.page); return; }
     if (!entry.anchor) return;
@@ -99,7 +110,7 @@ void SettingsSearch::showMatches() {
     if (!results_ || search_->text().trimmed().isEmpty()) return;
     results_->clear();
     if (matches_.isEmpty()) {
-        auto* empty=new QListWidgetItem("未找到匹配的设置。试试其他关键词。",results_);
+        auto* empty=new QListWidgetItem(QCoreApplication::translate("Settings","No matching settings. Try another keyword."),results_);
         empty->setFlags(Qt::NoItemFlags);
     }
     for (const int index:matches_) {

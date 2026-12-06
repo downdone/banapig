@@ -2,6 +2,16 @@
 
 ## I18N35 规则与国际化基础（2026-12-06，全局迁移进行中）
 
+第五片设置目录：主设置、搜索、DNS摘要、备份入口、应用更新、权限服务与链接关联均改英文源/中文TS，中文词条421、英文标准词条21；余3206个文件内中文候选。TranslationScope的QtCore测试检查事件合并、登记顺序、目标销毁及owner销毁后取消；不链接UI验证其生命周期。搜索在子容器刷新后按元数据重新登记，不读编辑值；图标/行布局/目录搬移改为稳定ID或显式属性。更新保留源键与参数，关联/服务从最后观测重绘，不新增读取或业务命令。
+
+构建i18n35-settings-components/fixtures/owner-build通过，产品及受影响测试均重建；关联/TUN/偏好三项CTest通过，59.32秒（i18n35-settings-editors-tests.log），初次六项目录/规则/DNS/翻译回归通过31.18秒（i18n35-settings-final-tests.log）。语言事务旧测试原只期待裸“语言”，目录重译后正确携带分组上下文，首轮失败已保留settings-tests，改为检查稳定目录标题并等待语言队列，不删可访问上下文。新增测试检查中英双向切换、搜索词/未提交地址/选中值、更新版本提示同步，以及平台写入0、服务和关联读取次数均不增加。
+
+原生settings-visual含两个槽及init/cleanup共4 passed、0 failed；直接审视英文顶部/底部和dark/120%/840×600截图，初版英文关联按钮裁切、托盘组合框省略、窄栏文字与状态灯拥挤均保留。缩短动作名称、有限选项AdjustToContents并增加有上限的本地化导航预算后，settings-budget原生槽含init/cleanup共3 passed、0 failed；新顶部/窄窗原图显示Show window完整、导航文字和灯分离，底部更新/诊断无溢出。设置保留唯一滚动面；截图中语言值来自夹具保存的zh_CN而临时translator为en，真实设置保存入口另由languageMenu槽验证。未把临时语言夹具显示当成偏好写回。
+
+规模实测从546文件/40973行→548文件/41161行，cross-module edges440→449为各UI容器到共用QtCore重译owner；Controller依赖者61及边界违规0不变。updateSidebar归工作区容器实现文件，超600行文件仍2，未放宽债务阈值。其余独立编辑器/业务错误/全局动态刷新和分发仍未完成；本片无新包/发布。
+
+最终owner构建后十项定向CTest首轮全过、97.48秒（i18n35-settings-verified-tests.log）。219份链接/226份CONTRACT/250份隐私文件、token/翻译/测试接线/功能映射/架构边界均0发现，度量0 drift。截图库和失败记录均保留在build，未入源码提交。
+
 第四片Qt标准词条：对照已安装锁定Qt6.10.2翻译上下文，仅手工维护标准按钮/详情入口21条中英文短词；未复制第三方QM或开发DLL。英文同样装载明确词条，避免系统中文默认影响Save/Cancel。两目录编入域库资源，校验覆盖全部TS；提取锚点防止lupdate丢弃框架词条。产品/规则/Core-only翻译目标重建成功（i18n35-standard-final-build.log）；4项CTest首轮通过、10.84秒（i18n35-standard-final-tests.log），Windows原生按钮槽含init/cleanup共3 passed、0 failed（i18n35-standard-native.txt）。目录196条中文及21条英文标准词，源码546文件/40973行；其余标准控件与原生OS对话框语言仍未验，不称全局完成。
 
 第三片共享StatusSentence与控制tooltip：英文源/中文TS累计175条；相同事实中英文词变化，但语义色与用户配置名不变，英文On与中文既有断言均测。产品及相关目标构建成功（i18n35-status-build.log）；translation/rules/catalog/self-test/status_bar五CTest首轮通过，17.31秒（i18n35-status-tests.log），状态词/未知观测/实时投影三槽含init/cleanup共5 passed、0 failed（i18n35-status-projection.txt）。源码546文件/40947行，新增两条QtCore include，无边界方向变化；余3443个中文候选。服务错误内容判断保持原样并列为未完迁移，不把内部判断当成可直接翻译的UI文本。

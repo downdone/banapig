@@ -1,4 +1,5 @@
 #include "common/Translation.h"
+#include "common/TranslationScope.h"
 #include "domain/RuleDraft.h"
 #include <QCoreApplication>
 #include <QtTest>
@@ -6,6 +7,15 @@ using namespace banapig;
 class TranslationTests final:public QObject {
     Q_OBJECT
 private slots:
+    void containerRefreshCoalescesAndHonorsLifetime() {
+        QObject owner,first;auto* second=new QObject;TranslationScope scope(&owner);QString order;
+        scope.bind(&first,[&]{order+='a';});scope.bind(second,[&]{order+='b';});
+        QEvent event(QEvent::LanguageChange);QCoreApplication::sendEvent(&owner,&event);QCoreApplication::sendEvent(&owner,&event);
+        QVERIFY(order.isEmpty());QCoreApplication::processEvents();QCOMPARE(order,QString("ab"));
+        QCoreApplication::sendEvent(&owner,&event);delete second;QCoreApplication::processEvents();QCOMPARE(order,QString("aba"));
+        int cancelled=0;auto* temporary=new QObject;auto* pending=new TranslationScope(temporary);pending->bind(&first,[&]{++cancelled;});
+        QCoreApplication::sendEvent(temporary,&event);delete temporary;QCoreApplication::processEvents();QCOMPARE(cancelled,0);
+    }
     void localeSelectionUsesStableCodes() {
         QCOMPARE(Translation::resolve("system",QLocale("zh_CN")),QString("zh_CN"));
         QCOMPARE(Translation::resolve("system",QLocale("de_DE")),QString("en"));

@@ -23,7 +23,7 @@ protected:
     }
 };
 inline void settingRow(QVBoxLayout* section, const QString& name, const QString& description, QWidget* control,bool stacked=false, const QString& currentValue = QString(), UiIcons::Glyph glyph = UiIcons::Glyph::Settings) {
-    auto* row = new SettingRowSurface; row->setObjectName("settingRow"); row->setProperty("settingSearchName",name); row->setProperty("settingSearchTerms",name+" "+description);
+    auto* row = new SettingRowSurface; row->setObjectName("settingRow"); row->setProperty("settingKey",control->objectName()); row->setProperty("settingSearchName",name); row->setProperty("settingSearchTerms",name+" "+description);
     // 两类设置行共用图标槽；控件本身显示当前值，不在正文重复。
     auto* labels = new QVBoxLayout; labels->setSpacing(UiTheme::SpacingHairline); auto* title = new QLabel(name); title->setObjectName("settingName"); labels->addWidget(title);
     // 行内「当前值」（原型 05a/05b / 切片 V3）：值不在控件里的那些行（启动页面、TUN 状态、
@@ -36,10 +36,10 @@ inline void settingRow(QVBoxLayout* section, const QString& name, const QString&
         current->setMinimumWidth(UiTheme::SettingFieldWidth);
         current->setWordWrap(false); current->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
         current->setToolTip(currentValue);
-        current->setAccessibleName(name + " 当前值");
+        current->setAccessibleName(QCoreApplication::translate("Settings","%1 current value").arg(name));
         labels->addWidget(current);
     }
-    const bool explain=QStringList{"启动时恢复代理开关","关闭窗口时释放界面"}.contains(name);
+    const bool explain=control->property("settingsExplain").toBool();
     if (!description.isEmpty()) { control->setToolTip(control->toolTip().isEmpty()?description:control->toolTip()+"\n"+description); }
     if (explain&&!description.isEmpty()) { auto* detail = new QLabel(description); detail->setObjectName("secondaryText");UiTheme::applyTextRole(detail,UiTheme::TextRole::Caption); detail->setWordWrap(true); detail->setSizePolicy(QSizePolicy::Ignored,QSizePolicy::Preferred); labels->addWidget(detail); }
     if (auto* button=qobject_cast<QPushButton*>(control)) applyButtonTier(button, ButtonTier::Quiet);
@@ -65,5 +65,14 @@ inline void settingRow(QVBoxLayout* section, const QString& name, const QString&
         row->setMinimumHeight(qMax(design::ShadowrocketStyle::settingsRowHeight,title->fontMetrics().height()+UiTheme::Spacing3));
     }
     section->addWidget(row);
+}
+inline void setSettingRowText(QWidget* control,const QString& name,const QString& description={}) {
+    auto* row=dynamic_cast<SettingRowSurface*>(control->parentWidget());if(!row)return;
+    row->setProperty("settingSearchName",name);row->setProperty("settingSearchTerms",name+" "+description);
+    row->findChild<QLabel*>("settingName")->setText(name);
+    if(auto* detail=row->findChild<QLabel*>("secondaryText"))detail->setText(description);
+    if(auto* value=row->findChild<QLabel*>("settingValue"))value->setAccessibleName(QCoreApplication::translate("Settings","%1 current value").arg(name));
+    control->setAccessibleName(name);control->setAccessibleDescription(description);
+    if(!description.isEmpty())control->setToolTip(description);
 }
 }

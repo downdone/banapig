@@ -9,6 +9,7 @@
 #include <QJsonObject>
 #include <QUrl>
 #include <functional>
+#include <QStringList>
 class QLabel; class QPushButton;class QProgressBar;
 namespace banapig {
 class AppController;
@@ -24,6 +25,12 @@ private:
     void openCandidate();
     void showCandidate(const QJsonObject& candidate);
     void syncActionVisibility();
+    void setStatus(const char* source,const QStringList& arguments={});
+    void setRawStatus(const QString& text);
+    void renderStatus();
+    const char* statusSource_="Not checked yet";
+    QStringList statusArguments_;
+    bool detailIsInstructions_=false;
     AppController* controller_;
     UrlOpener openUrl_;
     QJsonObject available_;

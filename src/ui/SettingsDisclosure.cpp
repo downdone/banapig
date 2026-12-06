@@ -1,3 +1,4 @@
+#include <QCoreApplication>
 // CONTRACT owner=ui layer=ui
 // invariant: folding preserves the editor and its draft; pending writes keep content visible
 // forbidden: destroying drafts on fold or duplicating the editor command/receipt handling
@@ -5,6 +6,7 @@
 // tests: flat_workspace_tests, tun_tests
 // spec: docs/design/settings-information-architecture.md
 #include "SettingsDisclosure.h"
+#include "common/TranslationScope.h"
 #include "PrototypeUi.h"
 #include "DialogDraftGuard.h"
 #include <QDialog>
@@ -17,8 +19,10 @@ SettingsDisclosure::SettingsDisclosure(const QString& title,UiIcons::Glyph glyph
     content_=new QWidget;content_->setObjectName("settingsDisclosureContent");bodyLayout_=new QVBoxLayout(content_);
     bodyLayout_->setContentsMargins(UiTheme::Spacing3,0,UiTheme::Spacing3,UiTheme::Spacing3);bodyLayout_->setSpacing(UiTheme::Spacing3);layout->addWidget(content_);
     connect(header_,&QPushButton::clicked,this,[this]{setExpanded(!isExpanded());});setExpanded(false);
+    auto* language=new TranslationScope(this);language->bind(this,[this]{setSummary(summary_);});
 }
 QPushButton* SettingsDisclosure::toggle()const{return header_;}
+void SettingsDisclosure::setTitle(const QString& title){header_->setTitle(title);}
 bool SettingsDisclosure::isExpanded()const{return !content_->isHidden();}
 bool SettingsDisclosure::setExpanded(bool expanded) {
     const bool requested=expanded;
@@ -36,5 +40,5 @@ bool SettingsDisclosure::setExpanded(bool expanded) {
     if(previous!=expanded)emit expandedChanged(expanded);
     return expanded==requested;
 }
-void SettingsDisclosure::setSummary(const QString& value){summary_=value;header_->setValue(value);header_->setAccessibleDescription((isExpanded()?QString("已展开"):QString("已收起"))+(value.isEmpty()?QString():QString(" · ")+value));}
+void SettingsDisclosure::setSummary(const QString& value){summary_=value;header_->setValue(value);header_->setAccessibleDescription((isExpanded()?QCoreApplication::translate("Settings","Expanded"):QCoreApplication::translate("Settings","Collapsed"))+(value.isEmpty()?QString():QString(" · ")+value));}
 }

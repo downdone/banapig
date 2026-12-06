@@ -17,6 +17,8 @@ signals:
 private:
     void updateActions();
     void execute(OperationId,bool install=true);
+    void renderDetails();
+    Result observation_;
     AppController* controller_;Scope scope_;
     QLabel *status_=nullptr,*hint_=nullptr,*authorization_=nullptr;
     QLabel* details_=nullptr;

@@ -1,3 +1,4 @@
+#include "common/Translation.h"
 #include "ui/ProfileTaskWindow.h"
 #include "ui/TaskWorkspace.h"
 #include "ui/BackupPlanEditor.h"
@@ -72,7 +73,7 @@ public:
 class AppearancePrefsTests final : public QObject {
     Q_OBJECT
 private slots:
-    void initTestCase() { WidgetStyle::install(); }
+    void initTestCase() { QVERIFY(Translation::instance().setLanguage("zh_CN")); WidgetStyle::install(); }
     void cleanup() { UiTheme::setPreferences("system",100); UiTheme::applyAppearance(Qt::ColorScheme::Light); }
     void draftApplyFailureAndPersistence() {
         QTemporaryDir root; auto platform=std::make_shared<AppearancePlatform>(); AppController c(root.path(),true,nullptr,platform); QSignalSpy initialized(&c,&AppController::initialized),finished(&c,&AppController::operationFinished); c.initialize(); QTRY_COMPARE(initialized.size(),1); MainWindow window(&c); window.show(); window.setPage(6); auto* theme=window.findChild<QComboBox*>("appearancePreference"); auto* scale=window.findChild<QComboBox*>("textScalePreference"); QVERIFY(!window.findChild<QPushButton*>("applySettings"));

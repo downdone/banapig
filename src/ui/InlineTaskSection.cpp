@@ -1,3 +1,4 @@
+#include <QCoreApplication>
 // CONTRACT owner=ui layer=ui
 // invariant: one editor owns each draft and command; finishing reloads only that section
 // forbidden: writing settings in the host, destroying drafts on navigation, duplicate editor instances
@@ -43,6 +44,6 @@ QDialog* InlineTaskSection::revealEditor() {
     if(disclosure_)disclosure_->setExpanded(true);createEditor();return editor_;
 }
 void InlineTaskSection::setSummary(const QString& value){summary_=value;refreshSummary();}
-void InlineTaskSection::refreshSummary(){if(disclosure_)disclosure_->setSummary(disclosure_->isExpanded()?QString():editor_&&DialogDraftGuard::hasDrafts(editor_)?QString("未保存"):summary_);}
+void InlineTaskSection::refreshSummary(){if(disclosure_)disclosure_->setSummary(disclosure_->isExpanded()?QString():editor_&&DialogDraftGuard::hasDrafts(editor_)?QCoreApplication::translate("Settings","Unsaved"):summary_);}
 void InlineTaskSection::dismissEditor(){retainDraftOnDismiss(this,[this]{return disclosure_&&disclosure_->setExpanded(false);});refreshSummary();}
 }

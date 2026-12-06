@@ -9,6 +9,7 @@ public:
     explicit SettingsGroup(const QString& title={},QWidget* parent=nullptr);
     QVBoxLayout* body()const;
     QLabel* heading()const{return heading_;}
+    void setTitle(const QString& title);
     void addHeaderAction(QWidget* action);
     static SettingsGroup* owner(QWidget* entry);
 private:

@@ -22,6 +22,7 @@ SettingsGroup::SettingsGroup(const QString& title,QWidget* parent):QWidget(paren
     connect(UiTheme::notifier(),&UiTheme::AppearanceNotifier::changed,this,[this]{if(heading_){auto font=UiTheme::textFont(UiTheme::TextRole::Caption);font.setWeight(UiTheme::EmphasisWeight);heading_->setFont(font);}});
 }
 QVBoxLayout* SettingsGroup::body()const{return card_->body();}
+void SettingsGroup::setTitle(const QString& title){if(heading_)heading_->setText(title);setAccessibleName(title);setProperty("settingSection",title);}
 void SettingsGroup::addHeaderAction(QWidget* action){if(header_)header_->addWidget(action);else card_->addHeaderAction(action);}
 SettingsGroup* SettingsGroup::owner(QWidget* entry){
     for(auto* node=entry;node;node=node->parentWidget())if(auto* group=dynamic_cast<SettingsGroup*>(node))return group;

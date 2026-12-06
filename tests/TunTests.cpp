@@ -1,3 +1,4 @@
+#include "common/Translation.h"
 #include <QThreadPool>
 #include "TestPorts.h"
 #include "domain/Validation.h"
@@ -99,7 +100,7 @@ private slots:
         }
         QCOMPARE(platform->writes,0);QCOMPARE(platform->installs,0);
     }
-    void initTestCase() { WidgetStyle::install(); UiTheme::install(); }
+    void initTestCase() { QVERIFY(Translation::instance().setLanguage("zh_CN")); WidgetStyle::install(); UiTheme::install(); }
     void advancedOptionsAreCanonicalAndProtected() {
         const auto normalized=normalizeTunRoutes("192.168.1.25/24; 192.168.1.0/24\nfd00:1234::1/64"); QVERIFY(normalized.ok); QCOMPARE(normalized.data.value("routes").toArray(),(QJsonArray{"192.168.1.0/24","fd00:1234::/64"}));
         for (const auto& invalid:QStringList{"0.0.0.0/0","::/0","192.168.1.1/33","fd00::/129","host.example/24","127.0.0.1","::1%12/128","1.1.1.1/32\nPRIVATE_BAD_VALUE"}) QVERIFY(!normalizeTunRoutes(invalid).ok);

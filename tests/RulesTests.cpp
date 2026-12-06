@@ -1,4 +1,7 @@
 #include <QDialogButtonBox>
+#include <QScrollArea>
+#include <QScrollBar>
+#include <atomic>
 #include "ui/StatusSentence.h"
 #include "UiTestHelpers.h"
 #include "TestPorts.h"
@@ -48,6 +51,9 @@ using namespace banapig;
 class RulesPlatform final : public PlatformServices {
 public:
     int writes=0; bool failSeal=false;
+    std::atomic<int> serviceReads{0},protocolReads{0};
+    Result tunServiceInfo(bool=false) override {++serviceReads;return {true,{},{{"installed",true},{"running",true},{"core_matches",true},{"wireguard",true},{"version","test"}}};}
+    Result readUrlProtocol(const QString&) override {++protocolReads;return {true,{},{{"enabled",false},{"conflict",false}}};}
     Result readProxy() override { return {true,{},{{"flags",1},{"server",""},{"bypass",""},{"pac",""}}}; }
     Result writeProxy(const QJsonObject&) override { ++writes; return Result::fail("proxy write prohibited"); }
     QJsonObject proxyTarget(int) const override { return {}; }
@@ -89,6 +95,38 @@ class RulesTests : public QObject {
     Settings settings() const { static const int isolatedPort=isolatedListenerPort(); Settings settings; settings.mixedPort=isolatedPort; settings.startCore=false; settings.corePath=QString(BANAPIG_SOURCE_DIR)+"/cores/mihomo.exe"; return settings; }
 private slots:
     void initTestCase() { QVERIFY(Translation::instance().setLanguage("zh_CN"));WidgetStyle::install(); UiTheme::install(); }
+    void settingsLanguagePreservesDraftAndReindexesSearch() {
+        const auto restore=qScopeGuard([]{Translation::instance().setLanguage("zh_CN");});
+        QTemporaryDir data;auto platform=std::make_shared<RulesPlatform>();ProfileStore store(data.path(),platform);QVERIFY(store.load().result.ok);auto base=settings();base.language="zh_CN";QVERIFY(store.save(base,{}).ok);
+        AppController controller(data.path(),true,nullptr,platform);QSignalSpy initialized(&controller,&AppController::initialized),finished(&controller,&AppController::operationFinished);
+        controller.initialize(false);QTRY_COMPARE(initialized.size(),1);QVERIFY(Translation::instance().setLanguage("zh_CN"));MainWindow window(&controller);window.resize(1040,720);window.show();window.navigate(Route{ViewIds::Settings});
+        auto* field=banapig::test::requireChild<QLineEdit>(&window,"connectivityTestUrl");auto* search=banapig::test::requireChild<QLineEdit>(&window,"settingsSearch");auto* startup=banapig::test::requireChild<QComboBox>(&window,"startupPage");
+        auto* protocol=banapig::test::requireChild<QLabel>(&window,"urlProtocolStatus");auto* service=banapig::test::requireChild<QLabel>(&window,"tunServiceStatus");
+        QTRY_COMPARE(protocol->text(),QString("未关联"));QTRY_COMPARE(service->text(),QString("网络权限服务已就绪"));
+        const int reads=platform->serviceReads.load(),protocolReads=platform->protocolReads.load(),operations=finished.size();const auto selected=startup->currentData();
+        field->setText("https://draft.example.test/generate_204");field->setModified(true);search->setText("language");
+        QVERIFY(Translation::instance().setLanguage("en"));
+        auto* results=banapig::test::requireChild<QListWidget>(&window,"settingsInlineResults");
+        QTRY_VERIFY(results->count()>0&&results->item(0)->text().contains("Language"));
+        QCOMPARE(search->text(),QString("language"));QCOMPARE(field->text(),QString("https://draft.example.test/generate_204"));QCOMPARE(startup->currentData(),selected);
+        QTRY_COMPARE(startup->itemText(0),QString("Overview"));QTRY_COMPARE(protocol->text(),QString("Not associated"));QTRY_COMPARE(service->text(),QString("Network permission service is ready"));
+        emit controller.applicationUpdateAvailable("9.9.0");auto* status=banapig::test::requireChild<QLabel>(&window,"appUpdateStatus");QCOMPARE(status->text(),QString("Found v9.9.0"));
+        search->clear();const auto out=qEnvironmentVariable("BANAPIG_UI_SCREENSHOTS");
+        const auto screenshot=[&](const QString& tag){
+            if(out.isEmpty())return;QDir().mkpath(out);auto* scroll=banapig::test::requireChild<QScrollArea>(&window,"settingsDirectoryScroll");
+            scroll->verticalScrollBar()->setValue(0);QCoreApplication::processEvents();QVERIFY(window.grab().save(out+"/settings-"+tag+".png"));
+            QCOMPARE(scroll->horizontalScrollBar()->maximum(),0);
+            scroll->verticalScrollBar()->setValue(scroll->verticalScrollBar()->maximum());QCoreApplication::processEvents();QVERIFY(window.grab().save(out+"/settings-"+tag+"-bottom.png"));
+            scroll->verticalScrollBar()->setValue(0);
+        };
+        screenshot("en");
+        window.resize(840,600);UiTheme::setPreferences("dark",120);QCoreApplication::processEvents();screenshot("en-dark-narrow");
+        UiTheme::setPreferences("light",100);window.resize(1040,720);
+        QVERIFY(Translation::instance().setLanguage("zh_CN"));QTRY_COMPARE(status->text(),QString("发现 v9.9.0"));QTRY_COMPARE(startup->itemText(0),QString("总览"));
+        QCOMPARE(field->text(),QString("https://draft.example.test/generate_204"));QCOMPARE(startup->currentData(),selected);QCOMPARE(finished.size(),operations);
+        QCOMPARE(platform->serviceReads.load(),reads);QCOMPARE(platform->protocolReads.load(),protocolReads);QCOMPARE(platform->writes,0);
+        screenshot("zh");
+    }
     void languageMenuCommitsStableCodesAfterSuccessfulSave() {
         QTemporaryDir data;auto platform=std::make_shared<RulesPlatform>();ProfileStore store(data.path(),platform);QVERIFY(store.load().result.ok);auto base=settings();QVERIFY(store.save(base,{}).ok);
         AppController controller(data.path(),true,nullptr,platform);QSignalSpy initialized(&controller,&AppController::initialized),finished(&controller,&AppController::operationFinished);
@@ -96,7 +134,7 @@ private slots:
         controller.initialize(false);QTRY_COMPARE(initialized.size(),1);MainWindow window(&controller);window.resize(1040,720);window.show();window.navigate(Route{ViewIds::Settings});
         auto* row=banapig::test::requireChild<QPushButton>(&window,"settingsLanguageRow");QVERIFY(row->isEnabled());
         const auto choose=[&](const QString& code){row->click();auto* menu=row->findChild<QMenu*>("languagePreferenceMenu");QVERIFY(menu);QAction* selected=nullptr;for(auto* action:menu->actions())if(action->data().toString()==code)selected=action;QVERIFY(selected);selected->trigger();menu->close();QCoreApplication::sendPostedEvents(nullptr,QEvent::DeferredDelete);};
-        choose("en");QTRY_COMPARE(finished.size(),1);QVERIFY(finished.last()[0].toBool());QCOMPARE(controller.settings().language,QString("en"));QCOMPARE(row->accessibleName(),QString("Language"));
+        choose("en");QTRY_COMPARE(finished.size(),1);QVERIFY(finished.last()[0].toBool());QCOMPARE(controller.settings().language,QString("en"));QTRY_COMPARE(row->property("settingsDirectoryTitle").toString(),QString("Language"));
         QTRY_COMPARE(banapig::test::requireChild<QToolButton>(&window,"sidebarSettings")->text(),QString("Settings"));
         QCOMPARE(banapig::test::requireChild<QToolButton>(&window,"proxyWorkspaceChoice")->text(),QString("Proxy"));
         QCOMPARE(banapig::test::requireChild<QToolButton>(&window,"workspaceRun")->text(),QString("Run"));
@@ -104,7 +142,7 @@ private slots:
         QCOMPARE(workspaceTitle(Route{ViewIds::Home,kNoCategory,HomeAnchor::Control,-1,WorkspaceArea::Proxy}),QString("Proxy / Run"));
         const auto out=qEnvironmentVariable("BANAPIG_UI_SCREENSHOTS");if(!out.isEmpty())QVERIFY(window.grab().save(out+"/navigation-en.png"));
         platform->failSeal=true;choose("zh_CN");QTRY_COMPARE(finished.size(),2);QVERIFY(!finished.last()[0].toBool());QCOMPARE(controller.settings().language,QString("en"));QCOMPARE(Translation::instance().language(),QString("en"));
-        platform->failSeal=false;choose("zh_CN");QTRY_COMPARE(finished.size(),3);QVERIFY(finished.last()[0].toBool());QCOMPARE(store.load().settings.language,QString("zh_CN"));QCOMPARE(row->accessibleName(),QString("语言"));QCOMPARE(platform->writes,0);
+        platform->failSeal=false;choose("zh_CN");QTRY_COMPARE(finished.size(),3);QVERIFY(finished.last()[0].toBool());QCOMPARE(store.load().settings.language,QString("zh_CN"));QTRY_COMPARE(row->property("settingsDirectoryTitle").toString(),QString("语言"));QCOMPARE(platform->writes,0);
     }
     void processMatchersUseLocalizedLabelsAndStablePayloads() {
         auto& languages=Translation::instance();QVERIFY(languages.setLanguage("zh_CN"));

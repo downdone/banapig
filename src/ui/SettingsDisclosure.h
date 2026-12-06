@@ -14,6 +14,7 @@ public:
     bool setExpanded(bool expanded);
     bool isExpanded()const;
     void setSummary(const QString& value);
+    void setTitle(const QString& title);
 signals:
     void expandedChanged(bool expanded);
 private:
