@@ -758,12 +758,6 @@
       "9d9fd02432dc5196",
       "dcf333e5278d4829"
     ],
-    "src/domain/TunOptions.cpp": [
-      "18a5e52790a438b3",
-      "5501d6e4e5d54530",
-      "8858c08e71f4f7f6",
-      "cef7a3942c4f9fa8"
-    ],
     "src/domain/TunPolicy.cpp": [
       "042abd01c81265c9",
       "14371f025ab02e88",
@@ -3301,44 +3295,6 @@
       "ec8269e267e724c9",
       "f2a26b723b570a23",
       "f552faa457bc5187"
-    ],
-    "src/ui/TunDialog.cpp": [
-      "066bc46e7b70324d",
-      "0a0c6cf7d28f1b6b",
-      "0d776a1b1f7afb94",
-      "1002e13660d02c90",
-      "17d135aa33b67e8a",
-      "1aa113551fb2d273",
-      "1e05e480d59e6edc",
-      "316aad2db9297869",
-      "323219ad0778b2bd",
-      "3ffa97c2f47706f0",
-      "472319102e3c77f1",
-      "4c73667c95756504",
-      "4cc1ae816b83e72e",
-      "4fa6cdbf13079926",
-      "61da61521f582f81",
-      "73bef3454d994601",
-      "7c4ee8914acd9924",
-      "7dc96b1d8c1f54ed",
-      "83c6d5fdd5c2546e",
-      "867a9d1b242f75ac",
-      "87b2c0e42cdf224e",
-      "8b5e7566d9b5ab6d",
-      "90a311c78e30120e",
-      "94f1cd3a8d86ddc4",
-      "96aba11b6194de1e",
-      "a1e25e38896d730e",
-      "a7b422534e2f3cf7",
-      "a96dffdf6911ad26",
-      "b51f221fe076abf8",
-      "c6d1cd7b6ff4f289",
-      "ca797a7ffd25c8ab",
-      "dca8ab8967a7b5ac",
-      "e417260c88dafdde",
-      "e55a49f0c0ea033b",
-      "e5b36450c7091498",
-      "ea8cc7ff3f0bfe20"
     ],
     "src/ui/TunnelLogsPage.cpp": [
       "1551340f1df588a4"

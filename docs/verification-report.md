@@ -2,6 +2,10 @@
 
 ## I18N35 规则与国际化基础（2026-12-06，全局迁移进行中）
 
+第九片TUN：参数、单位、有限选项、动作和纯路由校验改英文源；接口查看器缓存最后观测，语言刷新只重绘表头/启用状态，不重复查询接口。新增中英往返测试保持协议栈、MTU、原始路由草稿和接口选中行，非法/0仍阻止提交，平台写入/服务安装和接口读取次数不增加。首编译漏测试QTableWidget头文件（i18n35-tun-build.log），补齐后产品及相关目标构建成功（tun-final-build）。五项CTest首轮全部通过55.27秒（i18n35-tun-tests.log），其中TUN34.30秒、工作区20.56秒；原生新增槽含init/cleanup共3 passed、0 failed（tun-native.txt），tun-en原图已直接审视，参数/校验/动作完整。服务后端错误和其余编辑器仍未迁移，不以本片推导全局完成。
+
+规模548文件/41207→548文件/41246，cross-module452→453，Controller依赖者61/边界0不变；527中文词条/21英文标准词条，3101个中文候选待迁移。没有新包或发布。
+
 第八片快捷键：动作目录titleSource为英文源，hotkeyActionTitle按稳定ID即时翻译，append-only索引、PortableText及注册协议不变；录制按钮/分组/动作/校验/冲突提示随语言更新，不调用start/stop/configure。新增录制中切换语言、组合键草稿、冲突校验双语及注册次数/平台写入不增加反例。首轮四项CTest通过12.20秒（i18n35-hotkeys-tests.log），扩大工作区五项通过33.60秒（hotkeys-verified-tests）。
 
 首张原生hotkeys-en-recording发现固定宽度按钮裁字；按两态文字测量后第二张发现长标签挤出按钮，进一步让共享SettingRow标签按词换行。最终原生槽含init/cleanup共3 passed、0 failed（hotkeys-final-native.txt），加入field宽度不超过viewport、所有录制按钮完整处于内容rect的断言；最终原图已审视，Cancel/Record完整、长动作换行、录制会话保持。此前两版图保留，不以测试绿代替视觉通过。产品/快捷键/工作区/偏好消费者已重建（hotkeys-wrap/geometry-build）。

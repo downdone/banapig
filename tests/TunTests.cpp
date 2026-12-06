@@ -1,4 +1,8 @@
 #include "common/Translation.h"
+#include "UiTestHelpers.h"
+#include <atomic>
+#include <QComboBox>
+#include <QTableWidget>
 #include <QThreadPool>
 #include "TestPorts.h"
 #include "domain/Validation.h"
@@ -45,6 +49,8 @@ public:
     // 真实快照语义的可注入替身：写入按请求生效，便于驱动代理总开关的接管/释放路径。
     QJsonObject current{{"flags",1},{"server",""},{"bypass",""},{"pac",""}};
     int failNextWrites=0;
+    std::atomic<int> interfaceReads{0};
+    Result networkInterfaces() override {++interfaceReads;return {true,{},{{"route_interface","Test adapter"},{"route_target","1.1.1.1"},{"interfaces",QJsonArray{QJsonObject{{"label","Test adapter"},{"up",true},{"addresses",QJsonArray{"192.0.2.3"}}}}}}};}
     Result readProxy() override { return {true,{},current}; }
     Result writeProxy(const QJsonObject& value) override { ++writes; if (failNextWrites>0) { --failNextWrites; return Result::fail("injected write failure"); } current=value; return {}; }
     QJsonObject proxyTarget(int port) const override { return {{"flags",3},{"server",QString("127.0.0.1:%1").arg(port)},{"bypass",""},{"pac",""}}; } bool proxyEnabled(const QJsonObject& snapshot) const override { return snapshot.value("flags").toInt()!=1; }
@@ -101,6 +107,19 @@ private slots:
         QCOMPARE(platform->writes,0);QCOMPARE(platform->installs,0);
     }
     void initTestCase() { QVERIFY(Translation::instance().setLanguage("zh_CN")); WidgetStyle::install(); UiTheme::install(); }
+    void languageSwitchKeepsTunDraftAndInterfaceObservation(){
+        const auto restore=qScopeGuard([]{Translation::instance().setLanguage("zh_CN");});
+        QTemporaryDir root;auto platform=std::make_shared<TunPlatform>();AppController c(root.path(),true,nullptr,platform);QSignalSpy init(&c,&AppController::initialized),finished(&c,&AppController::operationFinished);c.initialize();QTRY_COMPARE(init.size(),1);
+        TunDialog dialog(&c);dialog.setAttribute(Qt::WA_DeleteOnClose,false);dialog.show();auto* mtu=banapig::test::requireChild<QSpinBox>(&dialog,"tunMtu");auto* routes=banapig::test::requireChild<QPlainTextEdit>(&dialog,"tunExcludeRoutes");auto* stack=banapig::test::requireChild<QComboBox>(&dialog,"tunStack");
+        mtu->setValue(1400);routes->setPlainText("0.0.0.0/0");stack->setCurrentIndex(stack->findData("system"));
+        banapig::test::requireChild<QPushButton>(&dialog,"inspectNetworkInterfaces")->click();auto* table=banapig::test::requireChild<QTableWidget>(&dialog,"networkInterfacesTable");QTRY_COMPARE(table->rowCount(),1);table->selectRow(0);
+        const int reads=platform->interfaceReads.load(),operations=finished.size();QVERIFY(Translation::instance().setLanguage("en"));
+        auto* apply=banapig::test::requireChild<QPushButton>(&dialog,"applyTunOptions");QTRY_COMPARE(apply->text(),QString("Confirm and apply"));QTRY_COMPARE(table->horizontalHeaderItem(1)->text(),QString("Status"));QCOMPARE(table->item(0,1)->text(),QString("Enabled"));QCOMPARE(table->currentRow(),0);
+        QCOMPARE(stack->currentData().toString(),QString("system"));QCOMPARE(mtu->value(),1400);QCOMPARE(mtu->suffix(),QString(" bytes"));QCOMPARE(routes->toPlainText(),QString("0.0.0.0/0"));QVERIFY(!apply->isEnabled());
+        QVERIFY(banapig::test::requireChild<QLabel>(&dialog,"tunValidationError")->text().contains("/0"));QCOMPARE(platform->interfaceReads.load(),reads);QCOMPARE(platform->writes,0);QCOMPARE(platform->installs,0);QCOMPARE(finished.size(),operations);
+        const auto out=qEnvironmentVariable("BANAPIG_UI_SCREENSHOTS");if(!out.isEmpty()){QDir().mkpath(out);QVERIFY(dialog.grab().save(out+"/tun-en.png"));}
+        QVERIFY(Translation::instance().setLanguage("zh_CN"));QTRY_COMPARE(mtu->suffix(),QString(" 字节"));QCOMPARE(routes->toPlainText(),QString("0.0.0.0/0"));dialog.close();
+    }
     void advancedOptionsAreCanonicalAndProtected() {
         const auto normalized=normalizeTunRoutes("192.168.1.25/24; 192.168.1.0/24\nfd00:1234::1/64"); QVERIFY(normalized.ok); QCOMPARE(normalized.data.value("routes").toArray(),(QJsonArray{"192.168.1.0/24","fd00:1234::/64"}));
         for (const auto& invalid:QStringList{"0.0.0.0/0","::/0","192.168.1.1/33","fd00::/129","host.example/24","127.0.0.1","::1%12/128","1.1.1.1/32\nPRIVATE_BAD_VALUE"}) QVERIFY(!normalizeTunRoutes(invalid).ok);

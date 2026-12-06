@@ -2689,4 +2689,165 @@ Third-party licenses: licenses/README.md</source>
             <translation>已注册：%1</translation>
         </message>
     </context>
+    <context>
+        <name>Tun</name>
+        <message>
+            <source>Proxy TUN</source>
+            <translation>代理 TUN</translation>
+        </message>
+        <message>
+            <source>Proxy network permissions</source>
+            <translation>代理网络权限</translation>
+        </message>
+        <message>
+            <source>Enable proxy TUN</source>
+            <translation>启用代理 TUN</translation>
+        </message>
+        <message>
+            <source>Mixed</source>
+            <translation>混合</translation>
+        </message>
+        <message>
+            <source>System</source>
+            <translation>系统</translation>
+        </message>
+        <message>
+            <source>Network stack</source>
+            <translation>协议栈</translation>
+        </message>
+        <message>
+            <source>Reduce traffic bypassing the virtual adapter; may affect LAN access or some apps. Off by default.</source>
+            <translation>减少绕过虚拟网卡的流量；可能影响局域网或部分应用，默认关闭</translation>
+        </message>
+        <message>
+            <source>Advanced options</source>
+            <translation>高级参数</translation>
+        </message>
+        <message>
+            <source>Strict routing</source>
+            <translation>严格路由</translation>
+        </message>
+        <message>
+            <source> bytes</source>
+            <translation> 字节</translation>
+        </message>
+        <message>
+            <source>Interface MTU (bytes)</source>
+            <translation>接口 MTU（字节）</translation>
+        </message>
+        <message>
+            <source>1280–9000 bytes; Ethernet/Wi-Fi usually uses 1500, PPPoE 1492. Try 1420 for nested or long-distance tunnels.</source>
+            <translation>1280–9000 字节；有线/无线以太网通常 1500，PPPoE 常用 1492，跨境或叠加隧道可从 1420 起试</translation>
+        </message>
+        <message>
+            <source>Intercept DNS port 53</source>
+            <translation>接管 DNS 53 端口</translation>
+        </message>
+        <message>
+            <source>DNS interception</source>
+            <translation>DNS 接管</translation>
+        </message>
+        <message>
+            <source>One subnet per line
+For example 192.168.0.0/16</source>
+            <translation>每行一个网段
+如 192.168.0.0/16</translation>
+        </message>
+        <message>
+            <source>Excluded subnets</source>
+            <translation>排除网段</translation>
+        </message>
+        <message>
+            <source>View network interfaces…</source>
+            <translation>查看网络接口…</translation>
+        </message>
+        <message>
+            <source>Retry cleanup verification</source>
+            <translation>重试确认清理</translation>
+        </message>
+        <message>
+            <source>Cancel</source>
+            <translation>取消</translation>
+        </message>
+        <message>
+            <source>Confirm and apply</source>
+            <translation>确认并生效</translation>
+        </message>
+        <message>
+            <source>Discard changes</source>
+            <translation>放弃修改</translation>
+        </message>
+        <message>
+            <source>Settings changed. Discard your edits to load the new values; your draft is kept.</source>
+            <translation>设置已更新；放弃修改可载入新值，当前草稿已保留</translation>
+        </message>
+        <message>
+            <source>Restore the bundled core in settings before enabling TUN</source>
+            <translation>启用需要随包锁定版本，请先在设置恢复随包内核</translation>
+        </message>
+        <message>
+            <source>Discard and reload</source>
+            <translation>放弃并载入新值</translation>
+        </message>
+        <message>
+            <source>Network interfaces (read-only)</source>
+            <translation>网络接口（只读）</translation>
+        </message>
+        <message>
+            <source>Interface</source>
+            <translation>接口</translation>
+        </message>
+        <message>
+            <source>Status</source>
+            <translation>状态</translation>
+        </message>
+        <message>
+            <source>Local addresses</source>
+            <translation>本机地址</translation>
+        </message>
+        <message>
+            <source>Close</source>
+            <translation>关闭</translation>
+        </message>
+        <message>
+            <source>Reading local interfaces…</source>
+            <translation>正在读取本机接口…</translation>
+        </message>
+        <message>
+            <source>Enabled</source>
+            <translation>已启用</translation>
+        </message>
+        <message>
+            <source>Disabled</source>
+            <translation>未启用</translation>
+        </message>
+        <message>
+            <source>TUN exclusions are limited to 4096 characters and 64 subnets</source>
+            <translation>TUN 排除列表最多4096字符、64个网段</translation>
+        </message>
+        <message>
+            <source>Use IPv4/IPv6 CIDR subnets, for example 192.168.0.0/16</source>
+            <translation>请使用 IPv4/IPv6 CIDR 网段，例如 192.168.0.0/16</translation>
+        </message>
+        <message>
+            <source>Invalid TUN exclusion; the entire default route /0 cannot be excluded</source>
+            <translation>TUN 排除网段无效，不能排除整个默认路由 /0</translation>
+        </message>
+        <message>
+            <source>TUN exclusions are limited to 64 subnets</source>
+            <translation>TUN 排除列表最多64个网段</translation>
+        </message>
+        <message>
+            <source>IPv4 egress · %1</source>
+            <translation>IPv4 出口 · %1</translation>
+        </message>
+        <message>
+            <source>Unknown</source>
+            <translation>未知</translation>
+        </message>
+        <message>
+            <source>Route lookup target: %1. No request is sent; the interface may be virtual while TUN is enabled.</source>
+            <translation>查询目标：%1。仅查询路由，不发送请求；TUN开启时可能为虚拟网卡。</translation>
+        </message>
+    </context>
 </TS>
