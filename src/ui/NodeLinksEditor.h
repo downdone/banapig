@@ -10,6 +10,7 @@ public:
     explicit NodeLinksEditor(AppController* controller,QWidget* parent=nullptr,const QStringList& reserved={});
     QString text() const;
     void setText(const QString& text);
+    void useTaskPresentation();
     void bindController(AppController* controller) { controller_=controller; }
     bool ready() const { return !result_.isEmpty()&&!checking_; }
     bool checking() const { return checking_; }
@@ -18,6 +19,9 @@ signals:
     void changed();
 private:
     void check();
+    void renderHint();
+    enum class Hint {Initial,TooLarge,Changed,ChangedDuringCheck,Checking,Recheck,Failed,Checked};
+    Hint hintState_=Hint::Initial;QString error_;
     AppController* controller_;
     QStringList reserved_;
     QJsonObject result_;

@@ -1,4 +1,5 @@
 #include "UiTestHelpers.h"
+#include "common/Translation.h"
 #include "TestPorts.h"
 #include "domain/Validation.h"
 #include "profile/NodeLinks.h"
@@ -50,7 +51,7 @@ void saveSettings(const QString& root) { auto platform=createPlatformServices();
 class NodeLinksTests final : public QObject {
     Q_OBJECT
 private slots:
-    void initTestCase() { WidgetStyle::install(); }
+    void initTestCase() { QVERIFY(Translation::instance().setLanguage("zh_CN"));WidgetStyle::install(); }
     void commonLinksEncodingAndUniqueNames() {
         const auto parsed=NodeLinks::parse(samples(),{"香港","香港 (2)"}); QVERIFY2(parsed.ok,qUtf8Printable(parsed.error));
         QCOMPARE(parsed.data.value("items").toArray().size(),9); auto definitions=parsed.data.value("definitions").toObject(); QVERIFY(definitions.contains("香港 (3)"));

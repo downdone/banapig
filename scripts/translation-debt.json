@@ -2472,21 +2472,6 @@
       "09e9ba50211cda39",
       "935fab636534df63"
     ],
-    "src/ui/NodeLinksEditor.cpp": [
-      "0572694c4a4fd374",
-      "0a0f55d9ab33cffe",
-      "144f9d51a7681ce6",
-      "3ba5f7c3135d6772",
-      "68b277fc62fa2452",
-      "9dc0059dcb40a8cb",
-      "9eaaa92925eab70b",
-      "a3df4de5e9111a4d",
-      "a5c31cc195ba71c7",
-      "ce52272276b670db",
-      "d90e8cee8f22914a",
-      "e01979985f212500",
-      "ea640944f0fe869f"
-    ],
     "src/ui/NodeNameDelegate.h": [
       "00c2ca7c745fd98c",
       "077b4c9c06c06e5a",
@@ -2980,28 +2965,6 @@
       "f1a313585d2bca5b",
       "f75ca3eddc6bd5fe",
       "f81fd5f1bb5c850c"
-    ],
-    "src/ui/ProxyEditorDialog.cpp": [
-      "016dd4f8495ddbc7",
-      "077b4c9c06c06e5a",
-      "0797c90130fd3c82",
-      "2a5799276a141d40",
-      "2abb646441821519",
-      "37aa8e881d6d5027",
-      "3b3a7e00290b997b",
-      "4448cc13e1a1ba84",
-      "4fa6cdbf13079926",
-      "71261895ba85cbc1",
-      "7c1b79d913bae81f",
-      "857351f325085f82",
-      "a794d0d6249ced9b",
-      "a86f420e29d5e13b",
-      "ac49cc435f1b99d8",
-      "b81a42f0fb076fab",
-      "d6e801c99a841c2b",
-      "d8b249e256689f5a",
-      "d8e5d7b680a05660",
-      "db6784ab65072cb2"
     ],
     "src/ui/ProxyLogsPage.cpp": [
       "9bb4dcd9dc9abe7c"

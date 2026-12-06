@@ -2,6 +2,16 @@
 
 ## I18N35 规则与国际化基础（2026-12-06，全局迁移进行中）
 
+第十三片链接导入与移除预览：NodeLinksEditor按稳定Hint枚举及缓存结果重译提示/表头，不改变revision、不发changed、不重查链接。NodeLinksImportDialog与ProxyRemovalDialog分别拥有导入暂存和引用呈现，以current/available/stage回调连接目录；两者不直接依赖Controller，不发布配置。移除缓存Result、kind/name角色就地更新前缀，保留项身份、选择及滚动，最多显示100引用；stage前再次校验新鲜度和可用性。目录仍唯一拥有before/版本/草稿与拨号链裁剪，异步回送保留owner/子窗口QPointer。解析器/Controller原始错误仍是未完成迁移范围。
+
+产品/节点编辑/链接及主UI测试目标构建成功（i18n35-node-tasks-build.log）。首次五项CTest全过35.26秒（node-tasks-tests.log），含workspace_profiles_ui；原生新增两槽含init/cleanup共4 passed、0 failed、1.503秒（node-tasks-native.txt），但截图审视发现紧凑预览上限使独立窗口产生大间距，不作最终视觉资格。新增显式useTaskPresentation只让独立任务的预览列表填剩余高度，紧凑入口默认上限不变；产品及两个受影响测试重建（node-tasks-layout-build），最终原生4 passed、0 failed、1.553秒（node-tasks-final-native.txt）。已直接审视最终英文深色导入/移除图，输入/检查/预览连续、底部动作完整，移除列表保留所选引用；初版图保留。
+
+最终四项CTest首轮全过31.09秒（i18n35-node-tasks-final-tests.log）：链接12.49秒、节点编辑18.31秒与两项翻译目录。新增断言涵盖检查中切语言/改输入、旧结果失效、解析失败原reason且不暴露凭据、表头/项/选中/定义不变且零changed/modelReset、过期/暂时忙阻止stage、修正后只stage一次、无额外freshness读取、100条引用预算及零平台写入。使用隔离假平台/回调替身与现有真实目录集成，不等于系统代理/WG资格。
+
+规模550文件/41463→554文件/41582，新增两对独立UI模块；cross-module458→462为公共TranslationScope及显式Result合同，Controller头依赖者仍61、边界0。QJsonObject行444→448/文件143→145/出现480→484为导入stage定义与移除缓存Result，未新增持久格式/路由/运行依赖，未放宽债务阈值。目录697中文/21英文标准，2932个中文候选待迁移；全局任务仍进行中，无新包/发布。
+
+最终219链接/230CONTRACT/250隐私文件、token/翻译/测试接线/功能映射/架构边界均0发现，度量0 drift；最终浅色导入原图亦已直接审视。新增公开接口仅补ownership/异步回送简短注释，产品行为与已验二进制逻辑不变。
+
 第十二片节点目录与定义编辑：目录重译在原model上更新标题/菜单/空态/呈现回执，不调用refresh/loadEntries；搜索、选中项和滚动保持。EntryEditState枚举分离Unchanged/Edited/Removed与显示文字，颜色不再匹配中文“已移除”；Delegate按当前文字自然宽度安排状态，可访问描述同步。重置/导入/移除的父级回执保留参数，保存失败原reason保持，不反向解析译文。
 
 定义表单抽为独立ProxyDefinitionDialog/ProxyDefinitionDraft，以current与stage回调连接父目录；不依赖Controller或写配置，目录继续拥有saved/draft/expected。复用YamlFormEditor、ContextNote与TaskFooter，名称/YAML一致性、空白/重复/64KiB限制和过期源拒绝保持。ContextNote自己的语言renderer更新帮助入口，setContextNoteText更新内容不改变展开状态。回调替身验证不新鲜不stage、错误跨语言保留、原始YAML/名称不变、重复拒绝及修正后只stage一次；真实节点/组入口、取消和保存失败由现有集成覆盖。导入/移除子任务与其他后端错误仍未迁移。

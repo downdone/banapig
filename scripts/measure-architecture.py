@@ -39,8 +39,8 @@ LARGE_FILE_LINES = 600
 # MU22增加隔离调度/存储模块及两个更新事件，普通规模结算见验证报告；不放宽JSON或命令债务。
 # 债务上限保留原值；规模变化及前后输出见M13验证记录。
 BASELINE: dict[str, int] = {
-    "source_files": 550,
-    "source_lines": 41463,
+    "source_files": 554,
+    "source_lines": 41582,
     "controller_header_lines": 525,
     # ADR0080: selectProfile separates stopped selection from candidate activation (+1 reviewed command).
     "controller_public_prototypes": 126,
@@ -50,10 +50,10 @@ BASELINE: dict[str, int] = {
     "controller_private_inline": 3,
     "controller_pending_members": 16,
     "controller_generation_members": 8,
-    "qjsonobject_rows": 444,
-    "qjsonobject_files": 143,
-    "qjsonobject_occurrences": 480,
-    "cross_module_edges": 458,
+    "qjsonobject_rows": 448,
+    "qjsonobject_files": 145,
+    "qjsonobject_occurrences": 484,
+    "cross_module_edges": 462,
     "layer_violations": 0,
     "controller_header_dependents": 61,
     "ctest_cases": 139,
