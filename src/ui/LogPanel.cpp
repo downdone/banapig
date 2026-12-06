@@ -1,3 +1,5 @@
+#include "UiText.h"
+#include "common/TranslationScope.h"
 // CONTRACT owner=ui layer=ui
 // invariant: only redacted bounded log rows reach the display and exports
 // forbidden: storing raw core logs or confusing paused display with stopped collection
@@ -42,7 +44,7 @@ LogPanel::LogPanel(AppController* controller, WorkspaceArea area, QWidget* paren
     : QWidget(parent), controller_(controller), area_(area) {
     const bool tunnel = area_ == WorkspaceArea::Tunnel;
     setObjectName(tunnel ? "tunnelLogPanel" : "proxyLogPanel");
-    setAccessibleName(tunnel ? QStringLiteral("隧道日志面板") : QStringLiteral("代理日志面板"));
+    UiText::set(this,"accessibleName",tunnel ? localized("Logs","Tunnel log panel") : localized("Logs","Proxy log panel"));
     auto* layout = new QVBoxLayout(this);
     layout->setContentsMargins(0, 0, 0, 0);
     layout->setSpacing(UiTheme::PanelGap);
@@ -58,8 +60,8 @@ LogPanel::LogPanel(AppController* controller, WorkspaceArea area, QWidget* paren
 
     search_ = new QLineEdit;
     search_->setObjectName(tunnel ? "tunnelLogSearch" : "logSearch");
-    search_->setPlaceholderText("搜索日志…");
-    search_->setAccessibleName("搜索日志");
+    UiText::set(search_,"placeholderText",localized("Logs","Search logs…"));
+    UiText::set(search_,"accessibleName",localized("Logs","Search logs"));
     search_->setClearButtonEnabled(true);
     actions->addWidget(search_);
 
@@ -71,41 +73,41 @@ LogPanel::LogPanel(AppController* controller, WorkspaceArea area, QWidget* paren
     auto* levelRow = new QHBoxLayout(levelGroup);
     levelRow->setContentsMargins(0, 0, 0, 0);
     levelRow->setSpacing(UiTheme::InlineGap1);
-    auto* levelLabel = new QLabel(QStringLiteral("级别"), levelGroup);
+    auto* levelLabel = UiText::label(localized("Logs","Level"), levelGroup);
     levelLabel->setObjectName(tunnel ? "tunnelLogLevelLabel" : "logLevelLabel");
     levelLabel->setProperty("secondary", true);
-    levelLabel->setAccessibleName(QStringLiteral("日志级别"));
+    UiText::set(levelLabel,"accessibleName",localized("Logs","Log level"));
     filter_ = new CompactComboBox(levelGroup);
     filter_->setObjectName(tunnel ? "tunnelLogLevelFilter" : "logLevelFilter");
-    filter_->setAccessibleName("日志级别筛选");
-    filter_->setAccessibleDescription("只筛选本页来源，不改变内核日志订阅");
-    filter_->setToolTip("只筛选本页来源的日志级别；不改变内核日志订阅");
-    for (const auto& pair : QList<QPair<QString, QString>>{{"全部", "all"}, {"调试", "debug"}, {"信息", "info"}, {"警告", "warning"}, {"错误", "error"}})
+    UiText::set(filter_,"accessibleName",localized("Logs","Log level filter"));
+    UiText::set(filter_,"accessibleDescription",localized("Logs","Filter this page only; core log subscriptions are unchanged"));
+    UiText::set(filter_,"toolTip",localized("Logs","Filter log levels for this page only; core log subscriptions are unchanged"));
+    for (const auto& pair : QList<QPair<QString, QString>>{{localized("Logs","All").render(), "all"}, {localized("Logs","Debug").render(), "debug"}, {localized("Logs","Info").render(), "info"}, {localized("Logs","Warning").render(), "warning"}, {localized("Logs","Error").render(), "error"}})
         filter_->addItem(pair.first, pair.second);
     levelLabel->setBuddy(filter_);
     levelRow->addWidget(levelLabel);
     levelRow->addWidget(filter_);
     actions->addWidget(levelGroup);
 
-    pause_ = button("暂停显示");
+    pause_ = button(localized("Logs","Pause display"));
     pause_->setObjectName(tunnel ? "tunnelPauseLogs" : "pauseLogs");
     pause_->setCheckable(true);
-    pause_->setToolTip("冻结当前视图并停止详细日志流；恢复后继续接收");
+    UiText::set(pause_,"toolTip",localized("Logs","Freeze this view and stop detailed log streaming; resume to receive new logs"));
     actions->addWidget(pause_);
 
-    auto* more = new MenuPushButton("日志选项");
+    auto* more = new MenuPushButton(QString());UiText::set(more,"text",localized("Logs","Log options"));
     more->setObjectName(tunnel ? "tunnelLogOptionsButton" : "logOptionsButton");
     actions->addWidget(more);
     menu_ = new QMenu(more);
     menu_->setObjectName(tunnel ? "tunnelLogOptionsMenu" : "logOptionsMenu");
     more->setMenu(menu_);
     if(!tunnel){
-        debugCapture_=menu_->addAction("临时采集调试日志");debugCapture_->setObjectName("captureDebugLogs");debugCapture_->setCheckable(true);
-        debugCapture_->setToolTip("最多10分钟；暂停、离开日志页或运行上下文改变后结束，不改常规日志设置");
+        debugCapture_=UiText::action(menu_,localized("Logs","Capture debug logs temporarily"));debugCapture_->setObjectName("captureDebugLogs");debugCapture_->setCheckable(true);
+        UiText::set(debugCapture_,"toolTip",localized("Logs","Up to 10 minutes. Ends when paused, leaving Logs or changing runtime context; regular log settings are unchanged."));
         debugTimer_=new QTimer(this);debugTimer_->setObjectName("debugLogCaptureTimer");debugTimer_->setSingleShot(true);debugTimer_->setInterval(10*60*1000);
         auto* stop=new QToolButton;stop->setObjectName("stopDebugLogCapture");stop->setDefaultAction(debugCapture_);actions->addWidget(stop);stop->hide();
         connect(debugCapture_,&QAction::toggled,this,[this,stop](bool enabled){
-            debugCapture_->setText(enabled?"结束调试采集":"临时采集调试日志");stop->setVisible(enabled);
+            UiText::set(debugCapture_,"text",enabled?localized("Logs","Stop debug capture"):localized("Logs","Capture debug logs temporarily"));stop->setVisible(enabled);
             if(enabled){debugGeneration_=controller_->state().generation;debugTimer_->start();}else debugTimer_->stop();
             applyStream();
         });
@@ -114,19 +116,18 @@ LogPanel::LogPanel(AppController* controller, WorkspaceArea area, QWidget* paren
     }
 
     // 唯一所有权：导出/目录/清空/暂停/回到最新只在这里定义，两个实例复用同一实现。
-    export_ = new QAction("导出诊断…", this);
+    export_ = new QAction(this);UiText::set(export_,"text",localized("Logs","Export diagnostics…"));
     export_->setObjectName(tunnel ? "tunnelExportDiagnostics" : "exportDiagnostics");
-    export_->setToolTip("导出控制器记录的全部来源（代理核心/隧道/应用/错误）最近日志；已脱敏，不含订阅配置或连接快照");
+    UiText::set(export_,"toolTip",localized("Logs","Export recent redacted logs from all sources: proxy core, tunnel, app and errors. Subscription configurations and connection snapshots are excluded."));
     auto* exportButton = new QToolButton;
     exportButton->setObjectName(tunnel ? "tunnelExportDiagnosticsButton" : "exportDiagnosticsButton");
-    exportButton->setAccessibleName(QStringLiteral("导出脱敏诊断（全部来源）"));
+    UiText::set(exportButton,"accessibleName",localized("Logs","Export redacted diagnostics from all sources"));
     exportButton->setToolButtonStyle(Qt::ToolButtonTextOnly);
     exportButton->setDefaultAction(export_);
     // 可见文案必须写明范围：导出的是控制器全部来源，不只是本页来源（P2 复核③）。
-    exportButton->setText("导出诊断…");
     actions->addWidget(exportButton);
     connect(export_, &QAction::triggered, this, [this] {
-        const auto path = QFileDialog::getSaveFileName(this, "导出全部来源的脱敏日志",
+        const auto path = QFileDialog::getSaveFileName(this, localized("Logs","Export redacted logs from all sources").render(),
             QDir::homePath() + "/Banapig-diagnostics.json", "JSON (*.json)");
         if (!path.isEmpty()) controller_->exportDiagnostics(path);
     });
@@ -134,7 +135,7 @@ LogPanel::LogPanel(AppController* controller, WorkspaceArea area, QWidget* paren
     logLayout->addWidget(toolbar);
     view_ = new QPlainTextEdit;
     view_->setObjectName(tunnel ? "tunnelLogView" : "logView");
-    view_->setAccessibleName(tunnel ? QStringLiteral("隧道日志内容") : QStringLiteral("代理日志内容"));
+    UiText::set(view_,"accessibleName",tunnel ? localized("Logs","Tunnel log content") : localized("Logs","Proxy log content"));
     view_->setReadOnly(true);
     view_->setProperty("readingSurface",true);
     view_->setLineWrapMode(QPlainTextEdit::NoWrap);
@@ -143,7 +144,7 @@ LogPanel::LogPanel(AppController* controller, WorkspaceArea area, QWidget* paren
     renderTimer_=new QTimer(this);renderTimer_->setSingleShot(true);renderTimer_->setInterval(100);
     connect(renderTimer_,&QTimer::timeout,this,[this]{if(active_&&isVisible())refresh();});
 
-    auto* wrap = menu_->addAction("自动换行");
+    auto* wrap = UiText::action(menu_,localized("Logs","Wrap lines"));
     wrap->setObjectName(tunnel ? "tunnelWrapLogs" : "wrapLogs");
     wrap->setCheckable(true);
     connect(wrap, &QAction::toggled, view_, [this](bool enabled) {
@@ -152,29 +153,29 @@ LogPanel::LogPanel(AppController* controller, WorkspaceArea area, QWidget* paren
         view_->setTextCursor(cursor);
     });
     menu_->addSeparator();
-    auto* copyAction = menu_->addAction("复制选中");
+    auto* copyAction = UiText::action(menu_,localized("Logs","Copy selection"));
     copyAction->setEnabled(false);
     connect(view_, &QPlainTextEdit::copyAvailable, copyAction, &QAction::setEnabled);
     connect(copyAction, &QAction::triggered, view_, &QPlainTextEdit::copy);
-    clear_ = menu_->addAction("清空视图");
+    clear_ = UiText::action(menu_,localized("Logs","Clear view"));
     clear_->setObjectName(tunnel ? "tunnelClearLogView" : "clearLogView");
-    clear_->setToolTip("只清除本页来源的内存日志，不影响另一来源或磁盘日志；未暂停时新日志继续出现");
+    UiText::set(clear_,"toolTip",localized("Logs","Clear in-memory logs for this page only. Other sources and disk logs are unchanged; new logs continue unless paused."));
     menu_->addSeparator();
-    directory_ = menu_->addAction("日志目录");
-    view_->setToolTip("仅日志页可见时接收日志；最多保留 2000 行。");
+    directory_ = UiText::action(menu_,localized("Logs","Log folder"));
+    UiText::set(view_,"toolTip",localized("Logs","Receive logs while this page is visible; keep up to 2000 lines."));
     connect(directory_, &QAction::triggered, this, [this] { openDirectory(controller_->dataRoot() + "/logs"); });
 
     // 空/无匹配/未连接/已暂停/刚清空彼此区分，不再用一块空白面板顶替状态（状态呈现规格：禁止空表格）。
     empty_ = new QLabel(view_->viewport());
     empty_->setObjectName(tunnel ? "tunnelLogEmptyState" : "logEmptyState");
-    empty_->setAccessibleName(QStringLiteral("日志空态说明"));
+    UiText::set(empty_,"accessibleName",localized("Logs","Log empty state"));
     empty_->setWordWrap(true);
     empty_->setTextFormat(Qt::PlainText);
     empty_->setAttribute(Qt::WA_TransparentForMouseEvents);
     auto* placeholder = new QVBoxLayout(view_->viewport());
     placeholder->setContentsMargins(UiTheme::Spacing4, UiTheme::Spacing4, UiTheme::Spacing4, 0);
     placeholder->addWidget(empty_);
-    emptyAction_ = button("查看运行状态");
+    emptyAction_ = button(localized("Logs","View runtime status"));
     emptyAction_->setObjectName(tunnel ? "tunnelLogEmptyAction" : "logEmptyAction");
     placeholder->addWidget(emptyAction_, 0, Qt::AlignLeft);
     connect(emptyAction_, &QPushButton::clicked, this, [this] {
@@ -186,10 +187,10 @@ LogPanel::LogPanel(AppController* controller, WorkspaceArea area, QWidget* paren
     empty_->hide();
 
     // 回到最新是浮层胶囊：贴在文本视口右下角，不占工具条骨架行，收起/显示都不改变页面几何。
-    follow_ = button("回到最新");
+    follow_ = button(localized("Logs","Jump to latest"));
     follow_->setObjectName(tunnel ? "tunnelFollowLatestLogs" : "followLatestLogs");
-    follow_->setAccessibleName(QStringLiteral("回到最新"));
-    follow_->setToolTip("滚动到最新记录");
+    UiText::set(follow_,"accessibleName",localized("Logs","Jump to latest"));
+    UiText::set(follow_,"toolTip",localized("Logs","Scroll to the latest record"));
     follow_->setParent(view_->viewport());
     follow_->hide();
     view_->viewport()->installEventFilter(this);
@@ -202,7 +203,7 @@ LogPanel::LogPanel(AppController* controller, WorkspaceArea area, QWidget* paren
     connect(pause_, &QPushButton::toggled, this, [this](bool paused) {
         paused_ = paused;
         if(paused&&debugCapture_)debugCapture_->setChecked(false);
-        pause_->setText(paused ? "恢复显示" : "暂停显示");
+        UiText::set(pause_,"text",paused ? localized("Logs","Resume display") : localized("Logs","Pause display"));
         pausedLines_ = paused ? controller_->diagnostics()->lines() : QStringList{};
         applyStream();
         refresh();
@@ -212,6 +213,12 @@ LogPanel::LogPanel(AppController* controller, WorkspaceArea area, QWidget* paren
         pausedLines_.clear();
         controller_->clearLogView(area_ == WorkspaceArea::Tunnel ? "tunnel" : "proxy");
         refresh();
+    });
+    auto* language=new TranslationScope(this);language->bind(this,[this]{
+        const QSignalBlocker blocker(filter_);
+        const QStringList labels{localized("Logs","All").render(),localized("Logs","Debug").render(),localized("Logs","Info").render(),localized("Logs","Warning").render(),localized("Logs","Error").render()};
+        for(int index=0;index<labels.size();++index)filter_->setItemText(index,labels[index]);
+        updateEmptyState();positionFollow();
     });
 }
 
@@ -263,8 +270,8 @@ void LogPanel::refresh() {
         debugCapture_->setEnabled(streamWanted()&&controller_->state().ready&&!controller_->state().exiting);
     }
     export_->setEnabled(!controller_->state().busy && !controller_->state().exiting);
-    export_->setToolTip(controller_->state().exiting ? "正在退出" : controller_->state().busy ? "操作进行中" :
-        "导出全部来源的脱敏日志，不含配置或连接快照");
+    UiText::set(export_,"toolTip",controller_->state().exiting ? localized("Logs","Exiting") : controller_->state().busy ? localized("Logs","Operation in progress") :
+        localized("Logs","Export redacted logs from all sources, excluding configurations and connection snapshots"));
     const auto& all = paused_ ? pausedLines_ : controller_->diagnostics()->lines();
     QStringList filtered;
     for (const auto& line : all) if (matches(line)) filtered.append(line);
@@ -327,34 +334,34 @@ void LogPanel::updateEmptyState() {
     QString title, detail;
     if (!anyMatch) {
         if (paused_) {
-            title = "已暂停";
-            detail = cleared_ ? "视图已清空，恢复显示后继续接收"
-                              : filtered ? "当前筛选没有匹配的日志；恢复显示后继续接收" : "恢复显示后继续接收";
+            title = localized("Logs","Paused").render();
+            detail = cleared_ ? localized("Logs","The view is clear; resume display to receive new logs").render()
+                              : filtered ? localized("Logs","No logs match the current filter; resume display to receive new logs").render() : localized("Logs","Resume display to receive new logs").render();
         } else if (anySource && filtered) {
-            title = "没有匹配的日志";
-            detail = "请调整搜索或级别";
+            title = localized("Logs","No matching logs").render();
+            detail = localized("Logs","Change the search or level filter").render();
         } else if (cleared_) {
-            title = "视图已清空";
-            detail = "新日志会继续出现；磁盘日志未删除";
+            title = localized("Logs","View cleared").render();
+            detail = localized("Logs","New logs will continue; disk logs were not deleted").render();
         } else if (area_ == WorkspaceArea::Tunnel) {
             // 「未连接」与「已连接但还没有事件」是两种结论，不能共用一句「还没有隧道日志」。
             const auto tunnel = controller_->tunnelLink();
             const bool connected = tunnel && tunnel->active();
-            title = "暂无日志";
-            detail = connected ? "连接建立后这里记录 WireGuard 事件" : "连接隧道后这里记录 WireGuard 事件";
+            title = localized("Logs","No logs yet").render();
+            detail = connected ? localized("Logs","WireGuard events appear here after connecting").render() : localized("Logs","Connect the tunnel to see WireGuard events here").render();
         } else if (!controller_->state().ready) {
-            title = "暂无日志";
-            detail = "启动内核后才会收到代理日志";
+            title = localized("Logs","No logs yet").render();
+            detail = localized("Logs","Start the core to receive proxy logs").render();
         } else {
-            title = "暂无日志";
-            detail = "内核输出出现后这里会记录";
+            title = localized("Logs","No logs yet").render();
+            detail = localized("Logs","Core output will appear here").render();
         }
     }
     empty_->setText(anyMatch ? QString() : title);
     empty_->setToolTip(detail);
     empty_->setVisible(!anyMatch);
     emptyAction_->setVisible(!anyMatch && filtered);
-    emptyAction_->setText(filtered ? "重置筛选" : "查看运行状态");
+    UiText::set(emptyAction_,"text",filtered ? localized("Logs","Reset filters") : localized("Logs","View runtime status"));
 }
 
 void LogPanel::updateFollowVisibility() {

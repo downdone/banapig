@@ -5762,4 +5762,288 @@ Measured: </source>
             <translation>暂时无法完整确认哪些版本仍在使用。为避免误删，已跳过清理；这项维护不修改代理或隧道连接。</translation>
         </message>
     </context>
+    <context>
+        <name>Logs</name>
+        <message>
+            <location filename="../../src/ui/LogPanel.cpp" line="47" />
+            <source>Tunnel log panel</source>
+            <translation>隧道日志面板</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/LogPanel.cpp" line="47" />
+            <source>Proxy log panel</source>
+            <translation>代理日志面板</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/LogPanel.cpp" line="63" />
+            <source>Search logs…</source>
+            <translation>搜索日志…</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/LogPanel.cpp" line="64" />
+            <source>Search logs</source>
+            <translation>搜索日志</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/LogPanel.cpp" line="76" />
+            <source>Level</source>
+            <translation>级别</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/LogPanel.cpp" line="79" />
+            <source>Log level</source>
+            <translation>日志级别</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/LogPanel.cpp" line="82" />
+            <source>Log level filter</source>
+            <translation>日志级别筛选</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/LogPanel.cpp" line="83" />
+            <source>Filter this page only; core log subscriptions are unchanged</source>
+            <translation>只筛选本页来源，不改变内核日志订阅</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/LogPanel.cpp" line="84" />
+            <source>Filter log levels for this page only; core log subscriptions are unchanged</source>
+            <translation>只筛选本页来源的日志级别；不改变内核日志订阅</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/LogPanel.cpp" line="85" />
+            <location filename="../../src/ui/LogPanel.cpp" line="219" />
+            <source>All</source>
+            <translation>全部</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/LogPanel.cpp" line="85" />
+            <location filename="../../src/ui/LogPanel.cpp" line="219" />
+            <source>Debug</source>
+            <translation>调试</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/LogPanel.cpp" line="85" />
+            <location filename="../../src/ui/LogPanel.cpp" line="219" />
+            <source>Info</source>
+            <translation>信息</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/LogPanel.cpp" line="85" />
+            <location filename="../../src/ui/LogPanel.cpp" line="219" />
+            <source>Warning</source>
+            <translation>警告</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/LogPanel.cpp" line="85" />
+            <location filename="../../src/ui/LogPanel.cpp" line="219" />
+            <source>Error</source>
+            <translation>错误</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/LogPanel.cpp" line="92" />
+            <location filename="../../src/ui/LogPanel.cpp" line="206" />
+            <source>Pause display</source>
+            <translation>暂停显示</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/LogPanel.cpp" line="95" />
+            <source>Freeze this view and stop detailed log streaming; resume to receive new logs</source>
+            <translation>冻结当前视图并停止详细日志流；恢复后继续接收</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/LogPanel.cpp" line="98" />
+            <source>Log options</source>
+            <translation>日志选项</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/LogPanel.cpp" line="105" />
+            <location filename="../../src/ui/LogPanel.cpp" line="110" />
+            <source>Capture debug logs temporarily</source>
+            <translation>临时采集调试日志</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/LogPanel.cpp" line="106" />
+            <source>Up to 10 minutes. Ends when paused, leaving Logs or changing runtime context; regular log settings are unchanged.</source>
+            <translation>最多10分钟；暂停、离开日志页或运行上下文改变后结束，不改常规日志设置</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/LogPanel.cpp" line="110" />
+            <source>Stop debug capture</source>
+            <translation>结束调试采集</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/LogPanel.cpp" line="119" />
+            <source>Export diagnostics…</source>
+            <translation>导出诊断…</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/LogPanel.cpp" line="121" />
+            <source>Export recent redacted logs from all sources: proxy core, tunnel, app and errors. Subscription configurations and connection snapshots are excluded.</source>
+            <translation>导出控制器记录的全部来源（代理核心/隧道/应用/错误）最近日志；已脱敏，不含订阅配置或连接快照</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/LogPanel.cpp" line="124" />
+            <source>Export redacted diagnostics from all sources</source>
+            <translation>导出脱敏诊断（全部来源）</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/LogPanel.cpp" line="130" />
+            <source>Export redacted logs from all sources</source>
+            <translation>导出全部来源的脱敏日志</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/LogPanel.cpp" line="138" />
+            <source>Tunnel log content</source>
+            <translation>隧道日志内容</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/LogPanel.cpp" line="138" />
+            <source>Proxy log content</source>
+            <translation>代理日志内容</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/LogPanel.cpp" line="147" />
+            <source>Wrap lines</source>
+            <translation>自动换行</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/LogPanel.cpp" line="156" />
+            <source>Copy selection</source>
+            <translation>复制选中</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/LogPanel.cpp" line="160" />
+            <source>Clear view</source>
+            <translation>清空视图</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/LogPanel.cpp" line="162" />
+            <source>Clear in-memory logs for this page only. Other sources and disk logs are unchanged; new logs continue unless paused.</source>
+            <translation>只清除本页来源的内存日志，不影响另一来源或磁盘日志；未暂停时新日志继续出现</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/LogPanel.cpp" line="164" />
+            <source>Log folder</source>
+            <translation>日志目录</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/LogPanel.cpp" line="165" />
+            <source>Receive logs while this page is visible; keep up to 2000 lines.</source>
+            <translation>仅日志页可见时接收日志；最多保留 2000 行。</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/LogPanel.cpp" line="171" />
+            <source>Log empty state</source>
+            <translation>日志空态说明</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/LogPanel.cpp" line="178" />
+            <location filename="../../src/ui/LogPanel.cpp" line="364" />
+            <source>View runtime status</source>
+            <translation>查看运行状态</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/LogPanel.cpp" line="190" />
+            <location filename="../../src/ui/LogPanel.cpp" line="192" />
+            <source>Jump to latest</source>
+            <translation>回到最新</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/LogPanel.cpp" line="193" />
+            <source>Scroll to the latest record</source>
+            <translation>滚动到最新记录</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/LogPanel.cpp" line="206" />
+            <source>Resume display</source>
+            <translation>恢复显示</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/LogPanel.cpp" line="273" />
+            <source>Exiting</source>
+            <translation>正在退出</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/LogPanel.cpp" line="273" />
+            <source>Operation in progress</source>
+            <translation>操作进行中</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/LogPanel.cpp" line="274" />
+            <source>Export redacted logs from all sources, excluding configurations and connection snapshots</source>
+            <translation>导出全部来源的脱敏日志，不含配置或连接快照</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/LogPanel.cpp" line="337" />
+            <source>Paused</source>
+            <translation>已暂停</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/LogPanel.cpp" line="338" />
+            <source>The view is clear; resume display to receive new logs</source>
+            <translation>视图已清空，恢复显示后继续接收</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/LogPanel.cpp" line="339" />
+            <source>No logs match the current filter; resume display to receive new logs</source>
+            <translation>当前筛选没有匹配的日志；恢复显示后继续接收</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/LogPanel.cpp" line="339" />
+            <source>Resume display to receive new logs</source>
+            <translation>恢复显示后继续接收</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/LogPanel.cpp" line="341" />
+            <source>No matching logs</source>
+            <translation>没有匹配的日志</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/LogPanel.cpp" line="342" />
+            <source>Change the search or level filter</source>
+            <translation>请调整搜索或级别</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/LogPanel.cpp" line="344" />
+            <source>View cleared</source>
+            <translation>视图已清空</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/LogPanel.cpp" line="345" />
+            <source>New logs will continue; disk logs were not deleted</source>
+            <translation>新日志会继续出现；磁盘日志未删除</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/LogPanel.cpp" line="350" />
+            <location filename="../../src/ui/LogPanel.cpp" line="353" />
+            <location filename="../../src/ui/LogPanel.cpp" line="356" />
+            <source>No logs yet</source>
+            <translation>暂无日志</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/LogPanel.cpp" line="351" />
+            <source>WireGuard events appear here after connecting</source>
+            <translation>连接建立后这里记录 WireGuard 事件</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/LogPanel.cpp" line="351" />
+            <source>Connect the tunnel to see WireGuard events here</source>
+            <translation>连接隧道后这里记录 WireGuard 事件</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/LogPanel.cpp" line="354" />
+            <source>Start the core to receive proxy logs</source>
+            <translation>启动内核后才会收到代理日志</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/LogPanel.cpp" line="357" />
+            <source>Core output will appear here</source>
+            <translation>内核输出出现后这里会记录</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/LogPanel.cpp" line="364" />
+            <source>Reset filters</source>
+            <translation>重置筛选</translation>
+        </message>
+    </context>
 </TS>

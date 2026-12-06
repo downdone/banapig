@@ -2,6 +2,7 @@
 #include "app/AppController.h"
 #include "domain/Validation.h"
 #include "common/AtomicFile.h"
+#include "common/Translation.h"
 #include "ui/ConnectionOptions.h"
 #include "ui/ConnectionDetailsDialog.h"
 #include "ui/RuleOverlayDialog.h"
@@ -125,7 +126,7 @@ private slots:
         QCOMPARE(finished.size(),attempts);
         QCOMPARE(platform->writes,0);
     }
-    void initTestCase() { WidgetStyle::install(); }
+    void initTestCase() { QVERIFY(Translation::instance().setLanguage("zh_CN"));WidgetStyle::install(); }
     void returningToConnectionsRestoresFilterSelectionAndPosition() {
         QTemporaryDir root; auto platform=std::make_shared<ViewPlatform>(); AppController c(root.path(),true,nullptr,platform);
         QSignalSpy initialized(&c,&AppController::initialized); c.initialize(); QTRY_COMPARE(initialized.size(),1);

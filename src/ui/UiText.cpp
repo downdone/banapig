@@ -10,6 +10,7 @@
 #include <QAction>
 #include <QHash>
 #include <QLabel>
+#include <QMenu>
 #include <QPointer>
 #include <QThread>
 namespace banapig::UiText {
@@ -45,5 +46,8 @@ bool set(QObject* target,const char* property,LocalizedText value) {
 }
 QLabel* label(LocalizedText value,QWidget* parent) {
     auto* result=new QLabel(parent);set(result,"text",std::move(value));return result;
+}
+QAction* action(QMenu* menu,LocalizedText value){
+    auto* result=menu->addAction(QString());set(result,"text",std::move(value));return result;
 }
 }

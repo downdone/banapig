@@ -6627,6 +6627,27 @@ private slots:
         QSignalSpy exited(&controller,&AppController::exitReady); controller.requestExit(); QTRY_COMPARE(exited.size(),1);
     }
     // P2.2：级别只过滤本页视图（不改订阅/来源），来源按页面固定；两页动作与暂停状态各自独立。
+    void logLanguageKeepsPausedDocumentSelectionAndFilters() {
+        const auto restore=qScopeGuard([]{Translation::instance().setLanguage("zh_CN");});
+        QTemporaryDir data;AppController controller(data.path(),true);QSignalSpy initialized(&controller,&AppController::initialized);
+        controller.initialize();QTRY_COMPARE(initialized.size(),1);
+        for(const auto area:{WorkspaceArea::Proxy,WorkspaceArea::Tunnel}){
+            const bool tunnel=area==WorkspaceArea::Tunnel;LogPanel panel(&controller,area);panel.resize(900,480);panel.show();panel.setActive(true);
+            for(int i=0;i<50;++i)controller.diagnostics()->append(tunnel?"wireguard":"core","needle fixture "+QString::number(i));
+            panel.searchField()->setText("needle");panel.levelFilter()->setCurrentIndex(panel.levelFilter()->findData("info"));panel.refresh();
+            auto* view=panel.findChild<QPlainTextEdit*>();QVERIFY(view);QTRY_VERIFY(view->toPlainText().contains("needle"));panel.pauseButton()->click();
+            auto cursor=view->textCursor();cursor.setPosition(0);cursor.setPosition(10,QTextCursor::KeepAnchor);view->setTextCursor(cursor);view->verticalScrollBar()->setValue(0);
+            const auto content=view->toPlainText(),selection=view->textCursor().selectedText();auto* document=view->document();const auto lines=controller.diagnostics()->lines();
+            QSignalSpy edits(document,&QTextDocument::contentsChanged),filter(panel.levelFilter(),&QComboBox::currentIndexChanged),pause(panel.pauseButton(),&QPushButton::toggled);
+            QVERIFY(Translation::instance().setLanguage("en"));QTRY_COMPARE(panel.levelFilter()->itemText(0),QString("All"));
+            QCOMPARE(panel.pauseButton()->text(),QString("Resume display"));QCOMPARE(panel.searchField()->text(),QString("needle"));QCOMPARE(panel.levelFilter()->currentData().toString(),QString("info"));
+            QCOMPARE(view->document(),document);QCOMPARE(view->toPlainText(),content);QCOMPARE(view->textCursor().selectedText(),selection);QCOMPARE(view->verticalScrollBar()->value(),0);QCOMPARE(controller.diagnostics()->lines(),lines);
+            QCOMPARE(edits.count(),0);QCOMPARE(filter.count(),0);QCOMPARE(pause.count(),0);QVERIFY(panel.paused());
+            if(const auto out=qEnvironmentVariable("BANAPIG_UI_SCREENSHOTS");!out.isEmpty()){QDir().mkpath(out);QVERIFY(panel.grab().save(out+(tunnel?"/tunnel-logs-en.png":"/proxy-logs-en.png")));}
+            QVERIFY(Translation::instance().setLanguage("zh_CN"));QTRY_COMPARE(panel.levelFilter()->itemText(0),QString::fromUtf8("全部"));QCOMPARE(edits.count(),0);QCOMPARE(filter.count(),0);QCOMPARE(pause.count(),0);
+            panel.setActive(false);
+        }
+    }
     void ordinaryLogsAndTemporaryDebugHaveSeparateLifetimes() {
         QTemporaryDir data;MockHttp server;QVERIFY(listenIsolated(server));
         server.handler=[](const QByteArray&){return HttpResponse{200,"{\"type\":\"warning\",\"payload\":\"fixture warning\"}\n",0,{},true};};
@@ -6638,6 +6659,12 @@ private slots:
         panel.levelFilter()->setCurrentIndex(panel.levelFilter()->findData("error"));panel.searchField()->setText("needle");QTest::qWait(30);QCOMPARE(server.requests.size(),ordinaryCount);
         auto* capture=panel.findChild<QAction*>("captureDebugLogs");auto* timer=panel.findChild<QTimer*>("debugLogCaptureTimer");QVERIFY(capture&&timer&&capture->isEnabled());
         capture->trigger();QTRY_VERIFY(server.requests.last().contains("level=debug"));QCOMPARE(controller.settings().logLevel,QString("warning"));
+        const int requestsBeforeLanguage=server.requests.size(),remaining=timer->remainingTime();
+        QSignalSpy captureChanges(capture,&QAction::toggled),filterChanges(panel.levelFilter(),&QComboBox::currentIndexChanged);
+        QVERIFY(Translation::instance().setLanguage("en"));QTRY_COMPARE(panel.levelFilter()->itemText(0),QString("All"));
+        QCOMPARE(capture->text(),QString("Stop debug capture"));QVERIFY(capture->isChecked());QVERIFY(timer->isActive());QVERIFY(timer->remainingTime()>0&&timer->remainingTime()<=remaining);
+        QCOMPARE(server.requests.size(),requestsBeforeLanguage);QCOMPARE(captureChanges.count(),0);QCOMPARE(filterChanges.count(),0);
+        QVERIFY(Translation::instance().setLanguage("zh_CN"));QTRY_COMPARE(panel.levelFilter()->itemText(0),QString::fromUtf8("全部"));QCOMPARE(server.requests.size(),requestsBeforeLanguage);QCOMPARE(captureChanges.count(),0);
         QVERIFY(QMetaObject::invokeMethod(timer,"timeout",Qt::DirectConnection));QTRY_VERIFY(server.requests.last().contains("level=warning"));QVERIFY(!capture->isChecked());
         capture->trigger();QTRY_VERIFY(server.requests.last().contains("level=debug"));panel.pauseButton()->click();QVERIFY(!capture->isChecked());QTRY_COMPARE(server.activeConnections(),0);
         panel.pauseButton()->click();QTRY_VERIFY(server.requests.last().contains("level=warning"));

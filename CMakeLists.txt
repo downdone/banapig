@@ -434,7 +434,7 @@ add_executable(banapig_tests tests/EngineTests.cpp tests/MockHttp.h tests/MockHt
     set_tests_properties(settings_inline_ui PROPERTIES TIMEOUT 25 ENVIRONMENT "QT_QPA_PLATFORM=offscreen" LABELS "ui")
     add_test(NAME tray_quick_menu_ui COMMAND banapig_ui_tests trayQuickSubscriptionsKeepCurrentAndBoundMenu -o "${CMAKE_BINARY_DIR}/tray-quick-menu-ui.xml,xml")
     set_tests_properties(tray_quick_menu_ui PROPERTIES TIMEOUT 100 ENVIRONMENT "QT_QPA_PLATFORM=offscreen" LABELS "ui")
-    add_test(NAME log_pause_clear_ui COMMAND banapig_ui_tests logPauseClearAndDiagnosticPrivacy logLevelsStayViewOnlyAndPagesShareOneActionSet ordinaryLogsAndTemporaryDebugHaveSeparateLifetimes -o "${CMAKE_BINARY_DIR}/log-pause-clear-ui.xml,xml")
+    add_test(NAME log_pause_clear_ui COMMAND banapig_ui_tests logPauseClearAndDiagnosticPrivacy logLevelsStayViewOnlyAndPagesShareOneActionSet ordinaryLogsAndTemporaryDebugHaveSeparateLifetimes logLanguageKeepsPausedDocumentSelectionAndFilters -o "${CMAKE_BINARY_DIR}/log-pause-clear-ui.xml,xml")
     set_tests_properties(log_pause_clear_ui PROPERTIES TIMEOUT 100 ENVIRONMENT "QT_QPA_PLATFORM=offscreen" LABELS "ui" RESOURCE_LOCK system_clipboard)
     # W3：四个数据页退役 Data 视图后的独立可达、连接页离开停采样、两个日志页按工作区隔离。
     add_test(NAME workspace_pages_ui COMMAND banapig_ui_tests

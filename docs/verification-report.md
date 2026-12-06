@@ -2,6 +2,10 @@
 
 ## I18N35 规则与国际化基础（2026-12-06，全局迁移进行中）
 
+日志片：静态文字和QAction由UiText绑定，语言回调只更新筛选标签、空态和浮动动作几何；不调用refresh/rebuildView/applyStream，不重置采集timer。导出工具按钮只继承QAction文字，取消重复renderer。logs-build产品/主UI/连接视图目标成功。logs-tests首轮log_pause_clear_ui4.45秒及两项目录通过；log_commands_ui旧夹具仍用未固定语言的“级别”断言而失败，两次结果保留。ConnectionViewTests显式zh_CN后仅重建该目标，log-commands-tests首轮通过4.32秒；未改默认语言或实际命令。
+
+新增代理/隧道暂停文档双语测试：document实例/正文/选择/滚动/查询/level代码/全来源日志保持，contentsChanged/indexChanged/toggled均0；调试流中语言往返无新HTTP请求、原timer继续且不重启、采集保持选中。logs-native为3 passed/0 failed/1185毫秒，代理和隧道英文原图均已直接审视，工具条完整、正文/选择可见。目录1068→1122（1101中文+21英文标准），源债务2509→2455仅收紧；后台历史日志不做反向翻译，其他任务继续，无包。
+
 告警源文本片：AlarmPresentation保留title/explanation源值和兼容显示快照，FeedbackSync仍唯一分类恢复目标；AlarmDialog只绑定呈现，不读Controller或重新分类。技术原因保持原文，原文构造的测试/外部原因不被反向匹配。TaskFooter自定义标准按钮名增加源值重载，在Qt重置标准文字后渲染；Done/完成不被Close覆盖。feedback-source-final-build产品/主UI目标通过；feedback-tests五项首轮全过45.49秒（状态栏、反馈路由、通用控件及两项目录）。新增真实告警语言往返保持技术原文和恢复目标，零点击；原生feedback-native为3 passed/0 failed/799毫秒，英文深色120%原图已直接审视，说明/技术原因/复制/恢复/完成完整可见。
 
 目录1032→1068（1047中文+21英文标准），中文源候选2545→2509；规模/边数由本片度量输出收紧登记，无新增持久或权限协议。其他业务错误、页面及最终打包仍进行中，本片未生成预览包。
