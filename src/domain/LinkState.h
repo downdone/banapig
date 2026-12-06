@@ -53,6 +53,7 @@ struct LinkState {
     QString detail;  // 诊断用的一句话，不参与状态词表
     QString blockedReason;  // 无法启动/连接的原因（可空）
     QString lastError;      // 最近一次失败（可空）
+    bool serviceIssue = false; // Recovery destination is independent of translated error text.
 
     ListenerState listener = ListenerState::Unknown;
     QString listenerSampledAt;

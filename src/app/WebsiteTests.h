@@ -11,6 +11,7 @@ struct WebsiteResult {
     int delay=-1;
     QString error;
     QDateTime measured;
+    bool timedOut=false;
 };
 // Bounded, on-demand reads. No periodic polling and no proxy-selection writes.
 class WebsiteTests final : public QObject {

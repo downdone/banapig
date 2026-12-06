@@ -170,7 +170,7 @@ void MainWindow::invokeTunnelAction(QWidget* anchor) {
         controller_->disconnectWireGuard();
         return;
     }
-    if (link && link->lastError.contains("服务")) {
+    if (link && link->serviceIssue) {
         openWireGuardService();
         return;
     }
@@ -356,7 +356,7 @@ QWidget* MainWindow::tunnelPage() {
         const auto phase=tunnelDetail.phase;
         const auto error=tunnelDetail.error;
         const auto blocked=tunnelDetail.blockedReason;
-        const bool serviceIssue=error.contains("服务");
+        const bool serviceIssue=tunnelDetail.serviceIssue;
         const bool review=profile&&tunnelNeedsReview(*profile);
         const bool transitional=!phase.isEmpty();
         const bool canUse=!state.busy&&!state.exiting&&!transitional;

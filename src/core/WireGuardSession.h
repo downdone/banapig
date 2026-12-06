@@ -17,6 +17,7 @@ public:
     void stop(Done done, bool verifyIdle = false);
     bool active() const { return active_; }
     bool leasePending() const { return lease_; }
+    bool serviceIssue() const { return serviceIssue_; }
     const QJsonObject& observation() const { return observation_; }
 
 signals:
@@ -30,7 +31,7 @@ private:
     void readReplies();
     void write(const QJsonObject& request);
     void finishStop(Result result);
-    void fail(const QString& reason);
+    void fail(const QString& reason,bool serviceIssue=false);
     void clearPayload();
 
     std::shared_ptr<PlatformServices> platform_;
@@ -41,6 +42,6 @@ private:
     Done startDone_,stopDone_;
     QJsonObject observation_;
     quint64 epoch_=0;
-    bool active_=false,lease_=false;
+    bool active_=false,lease_=false,serviceIssue_=false;
 };
 }

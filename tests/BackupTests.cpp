@@ -6,10 +6,13 @@
 #include "profile/BackupArchive.h"
 #include "platform/PortableCrypto.h"
 #include "common/AtomicFile.h"
+#include "common/Translation.h"
+#include <QComboBox>
 #include "ui/BackupDialog.h"
 #include "ui/ProfileTaskWindow.h"
 #include "ui/TaskWorkspace.h"
 #include "ui/TaskColumns.h"
+#include "ui/FormLayout.h"
 #include <QScrollArea>
 #include <QScreen>
 #include <QtTest>
@@ -69,6 +72,66 @@ class BackupTests : public QObject {
         auto next = store.prepare(profile, yaml + "# candidate\n", Settings{}, 19091, QString(64,'b')); return next.profile;
     }
 private slots:
+    void init(){QVERIFY(Translation::instance().setLanguage("zh_CN"));}
+    void planLanguageRetainsCredentialsAndConfirmationDraft() {
+        QTemporaryDir data;auto platform=std::make_shared<BackupPlatform>();AppController c(data.path(),true,nullptr,platform);
+        QSignalSpy initialized(&c,&AppController::initialized);c.initialize();QTRY_COMPARE(initialized.size(),1);
+        QSignalSpy operations(&c,&AppController::operationFinished);
+        for(auto kind:{BackupPlanEditor::Kind::Local,BackupPlanEditor::Kind::Remote}){
+            const bool remote=kind==BackupPlanEditor::Kind::Remote;
+            auto* editor=new BackupPlanEditor(&c,kind);editor->useConfirmationWindow();editor->show();editor->resize(editor->minimumWidth(),editor->sizeHint().height());
+            auto* secret=editor->findChild<QLineEdit*>(remote?"remoteBackupPassword":"localBackupPassword");
+            auto* confirm=editor->findChild<QLineEdit*>(remote?"remoteBackupConfirm":"localBackupConfirm");
+            secret->setText(password);confirm->setText(password);
+            auto* hours=editor->findChild<QSpinBox*>(remote?"remoteBackupHours":"localBackupHours");hours->setValue(17);
+            auto* route=editor->findChild<QComboBox*>("webDavRoute");if(route)route->setCurrentIndex(route->findData("core"));
+            QSignalSpy edits(secret,&QLineEdit::textChanged),period(hours,&QSpinBox::valueChanged);
+            const int seals=platform->seals;
+            QVERIFY(Translation::instance().setLanguage("en"));QCoreApplication::processEvents();
+            QCOMPARE(editor->windowTitle(),remote?QString("WebDAV backup plan"):QString("Local backup plan"));
+            QCOMPARE(hours->suffix(),QString(" hours"));QCOMPARE(hours->value(),17);QCOMPARE(secret->text(),password);QCOMPARE(confirm->text(),password);
+            QCOMPARE(edits.count(),0);QCOMPARE(period.count(),0);if(route)QCOMPARE(route->currentData().toString(),QString("core"));
+            UiTheme::setPreferences(remote?"dark":"light",remote?120:100);
+            const auto labelsFit=[editor]{
+                for(auto* form:editor->findChildren<QFormLayout*>())for(int row=0;row<form->rowCount();++row){
+                    auto* item=form->itemAt(row,QFormLayout::LabelRole);auto* label=item?qobject_cast<QLabel*>(item->widget()):nullptr;
+                    if(!label||!label->isVisibleTo(editor))continue;
+                    if(label->height()<label->heightForWidth(label->width()))return false;
+                    for(auto* ancestor=label->parentWidget();ancestor&&ancestor!=editor;ancestor=ancestor->parentWidget())
+                        if(!ancestor->rect().contains(QRect(label->mapTo(ancestor,QPoint()),label->size())))return false;
+                    if(auto* next=form->itemAt(row+1,QFormLayout::LabelRole);next&&next->widget()&&next->widget()->isVisibleTo(editor))
+                        if(label->geometry().bottom()>=next->widget()->geometry().top())return false;
+                }
+                for(auto* field:editor->findChildren<QLineEdit*>())if(field->isVisibleTo(editor))
+                    for(auto* ancestor=field->parentWidget();ancestor;ancestor=ancestor->parentWidget()){
+                        if(!ancestor->rect().contains(QRect(field->mapTo(ancestor,QPoint()),field->size())))return false;
+                        if(ancestor==editor)break;
+                    }
+                return true;
+            };
+            QTest::qWait(200);
+            if(!labelsFit()){
+                for(auto* widget:editor->findChildren<QWidget*>())if(widget->objectName()=="taskColumns"||widget->objectName()=="taskSection")
+                    qWarning()<<widget->objectName()<<widget->geometry()<<widget->minimumSizeHint()<<widget->sizeHint()<<widget->heightForWidth(widget->width())<<"layout"<<widget->layout()->totalHeightForWidth(widget->width());
+                for(auto* form:editor->findChildren<QFormLayout*>())for(int row=0;row<form->rowCount();++row){
+                    auto* item=form->itemAt(row,QFormLayout::LabelRole);auto* label=item?qobject_cast<QLabel*>(item->widget()):nullptr;
+                    if(label&&label->isVisibleTo(editor))qWarning()<<label->text()<<label->geometry()<<label->heightForWidth(label->width())<<"form"<<form->geometry()<<form->heightForWidth(form->geometry().width());
+                }
+                if(const auto out=qEnvironmentVariable("BANAPIG_UI_SCREENSHOTS");!out.isEmpty()){QDir().mkpath(out);editor->grab().save(out+"/failed-plan.png");}
+            }
+            QTRY_VERIFY(labelsFit());
+            if(const auto out=qEnvironmentVariable("BANAPIG_UI_SCREENSHOTS");!out.isEmpty()){
+                QDir().mkpath(out);QCoreApplication::processEvents();
+                QVERIFY(editor->grab().save(out+(remote?"/remote-plan-en-dark.png":"/local-plan-en.png")));
+            }
+            QVERIFY(Translation::instance().setLanguage("zh_CN"));QCoreApplication::processEvents();
+            QCOMPARE(hours->suffix(),QString::fromUtf8(" 小时"));QCOMPARE(secret->text(),password);QCOMPARE(edits.count(),0);QCOMPARE(period.count(),0);
+            QCOMPARE(platform->seals,seals);QCOMPARE(operations.count(),0);QCOMPARE(platform->writes,0);
+            editor->resize(editor->width(),qMax(editor->minimumHeight(),editor->height()-UiTheme::Spacing6));
+            const auto manualSize=editor->size();QTest::qWait(30);QCOMPARE(editor->size(),manualSize);
+            delete editor;UiTheme::setPreferences("light",100);
+        }
+    }
     void typedPlanPreservesExpectedFieldsAndCredentialSlots() {
         using Kind=BackupPlanValue::Kind;
         const QJsonObject local{{"interval_hours",24},{"retain",7},{"password","local-backup-secret"}};
@@ -189,6 +252,13 @@ private slots:
         QPointer<LocalBackupDialog> history=new LocalBackupDialog(&c);history->show();
         QVERIFY(!history->findChild<QLineEdit*>());
         QTRY_COMPARE(history->findChild<QTableWidget*>("localBackupFiles")->rowCount(),1);
+        auto* historyTable=history->findChild<QTableWidget*>("localBackupFiles");historyTable->selectRow(0);
+        const QPersistentModelIndex selected(historyTable->model()->index(0,0));QSignalSpy reset(historyTable->model(),&QAbstractItemModel::modelReset);
+        const auto path=historyTable->item(0,0)->data(Qt::UserRole);
+        QVERIFY(Translation::instance().setLanguage("en"));QCoreApplication::processEvents();
+        QCOMPARE(history->windowTitle(),QString("Local snapshot history"));QTRY_COMPARE(historyTable->item(0,1)->text(),QString("Manual"));
+        QCOMPARE(historyTable->item(0,3)->text(),QString("Verified"));QCOMPARE(historyTable->currentRow(),0);QVERIFY(selected.isValid());QCOMPARE(reset.count(),0);QCOMPARE(historyTable->item(0,0)->data(Qt::UserRole),path);
+        QVERIFY(Translation::instance().setLanguage("zh_CN"));QCoreApplication::processEvents();QCOMPARE(reset.count(),0);
         const auto historyOutput=qEnvironmentVariable("BANAPIG_UI_SCREENSHOTS");
         if(!historyOutput.isEmpty()){QVERIFY(QDir().mkpath(historyOutput));QVERIFY(history->grab().save(historyOutput+"/local-backup-history-populated.png"));}
         history->close();QTRY_VERIFY(history.isNull());
@@ -228,8 +298,14 @@ private slots:
         QTemporaryDir data,target; auto platform=std::make_shared<BackupPlatform>(); ProfileStore source(data.path(),platform),destination(target.path(),platform); QVERIFY(source.load().result.ok); QVERIFY(destination.load().result.ok); const auto first=seed(source),second=seed(source); auto existing=seed(destination); existing.name="BACKUP SAMPLE"; Settings settings; settings.startCore=false; QVERIFY(destination.save(settings,{existing}).ok); const auto path=data.path()+"/selected.banapigbackup"; QVERIFY(BackupArchive::create(source,settings,{first,second},path,password).ok); const auto preview=BackupArchive::inspect(path,password); QVERIFY(preview.ok); const auto hash=preview.data.value("sha256").toString(); QByteArray before; QVERIFY(readFile(target.path()+"/state.dat",before).ok);
         for (const auto& invalid:QList<QJsonValue>{QJsonValue(),true,QJsonArray{0,0},QJsonArray{-1},QJsonArray{2},QJsonArray{0.5},QJsonArray{"0"},QJsonArray{}}) { const auto result=BackupArchive::prepareRestore(destination,platform,settings,{existing},path,password,hash,false,invalid); QVERIFY(!result.snapshot.result.ok); QVERIFY(result.createdProfiles.isEmpty()); QCOMPARE(QDir(target.path()+"/profiles").entryList(QDir::Dirs|QDir::NoDotAndDotDot).size(),1); } QByteArray after; QVERIFY(readFile(target.path()+"/state.dat",after).ok); QCOMPARE(after,before);
         const auto preferences=BackupArchive::prepareRestore(destination,platform,settings,{existing},path,password,hash,true,QJsonArray{}); QVERIFY(preferences.snapshot.result.ok); QCOMPARE(preferences.snapshot.profiles.size(),1); QVERIFY(preferences.createdProfiles.isEmpty());
-        const auto names=restoreProfileNames({first.name,second.name},{existing}); QCOMPARE(names,QStringList({"Backup sample（恢复 2）","Backup sample（恢复 3）"})); const auto longNames=restoreProfileNames({QString(120,'x'),QString(120,'x')},{}); QCOMPARE(longNames[1].size(),120); QVERIFY(longNames[0]!=longNames[1]);
+        const auto names=restoreProfileNames({first.name,second.name},{existing}); QCOMPARE(names,QStringList({"Backup sample (restored 2)","Backup sample (restored 3)"})); const auto longNames=restoreProfileNames({QString(120,'x'),QString(120,'x')},{}); QCOMPARE(longNames[1].size(),120); QVERIFY(longNames[0]!=longNames[1]);
         AppController controller(target.path(),true,nullptr,platform); QSignalSpy initialized(&controller,&AppController::initialized),finished(&controller,&AppController::operationFinished); controller.initialize(); QTRY_COMPARE(initialized.size(),1); QPointer<BackupDialog> dialog=new BackupDialog(&controller,true); dialog->resize(560,500); dialog->show(); dialog->findChild<QLineEdit*>("backupPath")->setText(path); dialog->findChild<QLineEdit*>("backupPassword")->setText(password); dialog->findChild<QPushButton*>("previewBackup")->click(); auto* submit=dialog->findChild<QPushButton*>("submitBackup"); QTRY_VERIFY_WITH_TIMEOUT(submit->isEnabled(),15000); auto* list=dialog->findChild<QListWidget*>("backupSelection"); QCOMPARE(list->count(),2); QVERIFY(list->item(0)->text().contains(names[0])); QVERIFY(list->item(1)->text().contains(names[1])); dialog->findChild<QCheckBox*>("backupRestoreSettings")->setChecked(false); list->item(0)->setCheckState(Qt::Unchecked); list->item(1)->setCheckState(Qt::Unchecked); QVERIFY(!submit->isEnabled()); list->item(1)->setCheckState(Qt::Checked); QVERIFY(submit->isEnabled()); QVERIFY(list->item(1)->text().contains(names[0]));
+        const QPersistentModelIndex selectedRestore(list->model()->index(1,0));QSignalSpy selectionReset(list->model(),&QAbstractItemModel::modelReset);QSignalSpy passwordEdits(dialog->findChild<QLineEdit*>("backupPassword"),&QLineEdit::textChanged);
+        QVERIFY(Translation::instance().setLanguage("en"));QCoreApplication::processEvents();
+        QTRY_VERIFY(list->item(0)->text().contains("skip restore"));
+        QCOMPARE(dialog->windowTitle(),QString("Restore local backup"));QCOMPARE(list->count(),2);QVERIFY(selectedRestore.isValid());QCOMPARE(selectionReset.count(),0);QCOMPARE(passwordEdits.count(),0);QCOMPARE(list->item(1)->checkState(),Qt::Checked);QCOMPARE(finished.size(),0);
+        QVERIFY(Translation::instance().setLanguage("zh_CN"));QCoreApplication::processEvents();QTRY_VERIFY(list->item(0)->text().contains(QString::fromUtf8("不恢复")));QCOMPARE(selectionReset.count(),0);
+
         QVERIFY(dialog->findChild<QLabel*>("backupHint")->isHidden());
         // A single recovery decision belongs to Restore, never a separate process command.
         auto& state=const_cast<AppState&>(controller.state());state.proxy=ProxyState::Owned;emit controller.stateChanged();QVERIFY(submit->isEnabled());

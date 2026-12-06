@@ -106,6 +106,7 @@ private slots:
         tests.start("ignored"); QTRY_VERIFY(!tests.running()); QCOMPARE(server.requests.size(),7); QCOMPARE(tests.node(),QString("香港/节点 &A"));
         QCOMPARE(tests.result("0").status,WebsiteResult::Responded); QCOMPARE(tests.result("0").delay,0);
         QCOMPARE(tests.result("1").delay,123); for (const auto& id:{"2","3","4","5"}) QCOMPARE(tests.result(id).status,WebsiteResult::Failed);
+        QVERIFY(tests.result("2").timedOut);QVERIFY(!tests.result("3").timedOut);
         for (const auto& request:server.requests) { QVERIFY(request.startsWith("GET /proxies/")); const auto url=requestUrl(request); QCOMPARE(url.path(),QString("/proxies/香港/节点 &A/delay")); QCOMPARE(QUrlQuery(url).queryItemValue("timeout"),QString("5000")); QVERIFY(QUrlQuery(url).queryItemValue("url").contains("?a=b")); }
         const auto preserved=tests.result("1").measured; tests.start("香港/节点 &A","0"); QTRY_VERIFY(!tests.running()); QCOMPARE(server.requests.size(),8); QCOMPARE(tests.result("1").measured,preserved);
         tests.start("different","unknown"); tests.start(""); QCOMPARE(server.requests.size(),8); QCOMPARE(tests.node(),QString("香港/节点 &A"));

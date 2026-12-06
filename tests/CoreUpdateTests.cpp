@@ -6,6 +6,7 @@
 #include "profile/ProfileStore.h"
 #include "core/CoreVersionProbe.h"
 #include "common/AtomicFile.h"
+#include "common/Translation.h"
 #include "ui/CoreUpdateDialog.h"
 #include "ui/CoreVersionCatalog.h"
 #include "ui/AppUpdateDialog.h"
@@ -45,6 +46,7 @@ class CoreUpdateTests final:public QObject {
     QString fixture() const { return QCoreApplication::applicationDirPath()+"/fake_core_update.exe"; }
     Result preview(AppController& c,const QString& path) { Result result; bool done=false; c.previewCoreUpdate(path,[&](Result r) { result=r; done=true; }); QElapsedTimer clock; clock.start(); while (!done&&clock.elapsed()<6000) QTest::qWait(20); if (!done) return Result::fail("test preview deadline"); return result; }
 private slots:
+    void init(){QVERIFY(Translation::instance().setLanguage("zh_CN"));}
     void initTestCase(){WidgetStyle::install();UiTheme::setPreferences("light",100);}
     void versionCatalogKeepsConfiguredAndPreviousIdentity(){
         Settings settings;settings.corePath="C:/fixture/current.exe";settings.previousCorePath="C:/fixture/previous.exe";
@@ -57,6 +59,17 @@ private slots:
         AppController controller(data.path(),true,nullptr,platform);QSignalSpy initialized(&controller,&AppController::initialized);controller.initialize();QTRY_COMPARE(initialized.size(),1);
         CoreUpdateDialog dialog(&controller);dialog.setAttribute(Qt::WA_DeleteOnClose,false);dialog.show();auto* table=dialog.findChild<QTableWidget*>("coreHistory");QTRY_COMPARE(table->rowCount(),3);table->selectRow(2);const auto path=table->item(2,0)->data(Qt::UserRole);
         emit controller.stateChanged();QCOMPARE(table->selectedItems().first()->data(Qt::UserRole),path);QCOMPARE(platform->writes,0);
+        const QPersistentModelIndex selected(table->model()->index(2,0));QSignalSpy resets(table->model(),&QAbstractItemModel::modelReset);
+        auto* input=dialog.findChild<QLineEdit*>("coreUpdatePath");input->setText("C:/fixture/draft.exe");QSignalSpy edits(input,&QLineEdit::textChanged);
+        QSignalSpy operations(&controller,&AppController::operationFinished);
+        QVERIFY(Translation::instance().setLanguage("en"));QTRY_COMPARE(table->horizontalHeaderItem(0)->text(),QString("Version"));
+        QCOMPARE(dialog.windowTitle(),QString("Core manager"));QCOMPARE(table->item(0,3)->text(),QString("Current · stopped"));
+        QCOMPARE(table->item(1,3)->text(),QString("Previous"));QVERIFY(selected.isValid());QCOMPARE(table->currentRow(),2);
+        QCOMPARE(input->text(),QString("C:/fixture/draft.exe"));QCOMPARE(edits.count(),0);QCOMPARE(resets.count(),0);QCOMPARE(operations.count(),0);
+        if(const auto out=qEnvironmentVariable("BANAPIG_UI_SCREENSHOTS");!out.isEmpty()){
+            QDir().mkpath(out);QVERIFY(dialog.grab().save(out+"/core-history-en.png"));
+        }
+        QVERIFY(Translation::instance().setLanguage("zh_CN"));QTRY_COMPARE(table->horizontalHeaderItem(0)->text(),QString::fromUtf8("版本"));QCOMPARE(resets.count(),0);QCOMPARE(platform->writes,0);
     }
     void previewTaskFitsActualHost() {
         const auto reset=qScopeGuard([]{UiTheme::setPreferences("system",100);});

@@ -52,6 +52,7 @@
 #include "profile/ProfileStore.h"
 #include "profile/WireGuardStore.h"
 #include "common/AtomicFile.h"
+#include "common/Translation.h"
 #include "MockHttp.h"
 #include <QAction>
 #include <QtTest>
@@ -130,7 +131,7 @@ void save(QWidget* widget,const QString& name) { const auto output=qEnvironmentV
 class AppearanceTests : public QObject {
     Q_OBJECT
 private slots:
-    void initTestCase() { WidgetStyle::install(); }
+    void initTestCase() { QVERIFY(Translation::instance().setLanguage("zh_CN"));WidgetStyle::install(); }
     void cleanup() { UiIcons::Testing::clear(); UiTheme::setPreferences("system",100); UiTheme::applyAppearance(Qt::ColorScheme::Light); }
     void sharedComponentGeometryAndSamples(){
         for(const auto& theme:QStringList{"light","dark"})for(int scale:{100,120}){
@@ -604,6 +605,7 @@ private slots:
             preferences.appearance=theme;
             UiTheme::setPreferences(theme,120);
             QCoreApplication::processEvents();
+            const int expandedSidebarWidth=sidebar->width();
             QCOMPARE(brand->font().weight(),UiTheme::EmphasisWeight);
             // 静态实例字体没有 wght 轴：品牌字统一用 DemiBold + 16pt，不再依赖可变轴。
     QCOMPARE(QFontInfo(brand->font()).family(), QFontInfo(UiTheme::bodyFont()).family());
@@ -693,7 +695,8 @@ private slots:
             QApplication::setActiveWindow(&window);
 
             toggle->click();
-            QTRY_COMPARE(sidebar->width(),144);
+            QTRY_COMPARE(sidebar->width(),expandedSidebarWidth);
+            QVERIFY(sidebar->width()<=UiTheme::SidebarWidth);
             QTRY_COMPARE(content->x(),sidebar->width());
             QVERIFY(navigation->isVisible());
             QCOMPARE(window.currentRoute().view,int(ViewIds::Settings));

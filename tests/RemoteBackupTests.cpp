@@ -5,6 +5,7 @@
 #include "platform/PortableCrypto.h"
 #include "common/AtomicFile.h"
 #include "ui/RemoteBackupDialog.h"
+#include "common/Translation.h"
 #include "ui/BackupPlanEditor.h"
 #include "ui/WidgetStyle.h"
 #include "ui/UiTheme.h"
@@ -70,6 +71,7 @@ public:
 class RemoteBackupTests final:public QObject {
     Q_OBJECT
 private slots:
+    void init(){QVERIFY(Translation::instance().setLanguage("zh_CN"));}
     void initTestCase() {
         WidgetStyle::install();UiTheme::install();
 #ifndef Q_OS_WIN
@@ -101,7 +103,12 @@ private slots:
         DavFixture server; QVERIFY(server.listen()); QTemporaryDir data; auto platform=std::make_shared<RemotePlatform>(); AppController c(data.path(),true,nullptr,platform,WebsiteTests::defaults(),{},std::make_unique<WebDavClient>(nullptr,server.endpoint())); QSignalSpy init(&c,&AppController::initialized),finished(&c,&AppController::operationFinished),downloaded(&c,&AppController::remoteBackupDownloaded); c.initialize(); QTRY_COMPARE(init.size(),1); QPointer<BackupPlanEditor> plan=new BackupPlanEditor(&c,BackupPlanEditor::Kind::Remote); plan->show(); plan->findChild<QLineEdit*>("webDavUrl")->setText(config().value("url").toString()); plan->findChild<QLineEdit*>("webDavUser")->setText("test-user"); plan->findChild<QLineEdit*>("webDavPassword")->setText("webdav-private-secret"); plan->findChild<QLineEdit*>("remoteBackupPassword")->setText("portable-private-password"); auto* save=plan->findChild<QPushButton*>("saveRemoteBackupSettings"); QVERIFY(!save->isEnabled()); plan->findChild<QLineEdit*>("remoteBackupConfirm")->setText("portable-private-password"); QVERIFY(save->isEnabled()); save->click(); QTRY_COMPARE(finished.size(),1); QVERIFY2(finished.last()[0].toBool(),qUtf8Printable(finished.last()[1].toString())); QCOMPARE(server.http.requests.size(),0); QByteArray state; QVERIFY(readFile(data.path()+"/state.dat",state).ok); QVERIFY(!state.contains("webdav-private-secret")); QVERIFY(!state.contains("portable-private-password")); ProfileStore store(data.path(),platform); QVERIFY(store.load().result.ok); QCOMPARE(store.load().settings.remoteBackup.value("password").toString(),QString("webdav-private-secret")); const auto generation=c.state().generation;
         plan->close();QTRY_VERIFY(plan.isNull());QPointer<RemoteBackupDialog> dialog=new RemoteBackupDialog(&c);dialog->show();QVERIFY(!dialog->findChild<QLineEdit*>());
         dialog->findChild<QPushButton*>("uploadRemoteBackup")->click(); QTRY_COMPARE_WITH_TIMEOUT(finished.size(),2,10000); QVERIFY2(finished.last()[0].toBool(),qUtf8Printable(finished.last()[1].toString())); QCOMPARE(server.finalCount(),1); QCOMPARE(c.state().generation,generation); QString name; for (auto file=server.files.begin();file!=server.files.end();++file) if (remoteBackupFileName(file.key())) name=file.key(); const auto encrypted=server.files.value(name); QVERIFY(!encrypted.contains("webdav-private-secret")); QByteArray plain; QVERIFY(openPortable(encrypted,"portable-private-password",plain).ok); const auto archive=QJsonDocument::fromJson(plain).object(); QVERIFY(archive.value("settings").toObject().value("remote_backup").toObject().isEmpty()); QVERIFY(!plain.contains("webdav-private-secret")); QVERIFY(!plain.contains("portable-private-password")); QVERIFY(!c.settings().remoteBackup.value("last_success_utc").toString().isEmpty());
-        dialog->findChild<QPushButton*>("listRemoteBackups")->click(); auto* table=dialog->findChild<QTableWidget*>("remoteBackupFiles"); QTRY_COMPARE(table->rowCount(),1); QCOMPARE(table->item(0,0)->text(),name);
+        dialog->findChild<QPushButton*>("listRemoteBackups")->click(); auto* table=dialog->findChild<QTableWidget*>("remoteBackupFiles"); QTRY_COMPARE(table->rowCount(),1); QCOMPARE(table->item(0,0)->text(),name);table->selectRow(0);const QPersistentModelIndex selected(table->model()->index(0,0));QSignalSpy resets(table->model(),&QAbstractItemModel::modelReset);
+        const int requestsBeforeLanguage=server.http.requests.size();
+        QVERIFY(Translation::instance().setLanguage("en"));QCoreApplication::processEvents();
+        QTRY_COMPARE(table->horizontalHeaderItem(0)->text(),QString("Backup file"));
+        QCOMPARE(dialog->windowTitle(),QString("WebDAV backup history"));QCOMPARE(table->currentRow(),0);QVERIFY(selected.isValid());QCOMPARE(resets.count(),0);QCOMPARE(server.http.requests.size(),requestsBeforeLanguage);
+        QVERIFY(Translation::instance().setLanguage("zh_CN"));QCoreApplication::processEvents();
         const auto modified=QDateTime::fromString("2026-10-15T00:00:00Z",Qt::ISODate);
         QCOMPARE(table->item(0,2)->text(),modified.toLocalTime().toString("MM-dd HH:mm"));
         const auto historyOutput=qEnvironmentVariable("BANAPIG_UI_SCREENSHOTS");if(!historyOutput.isEmpty()){QVERIFY(QDir().mkpath(historyOutput));QVERIFY(dialog->grab().save(historyOutput+"/remote-backup-history-populated.png"));}

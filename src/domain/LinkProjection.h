@@ -37,6 +37,7 @@ struct LinkInputs {
     QString tunnelPhase;
     QString tunnelBlockedReason;
     QString tunnelError;
+    bool tunnelServiceIssue = false;
 };
 
 QVector<LinkState> projectLinks(const LinkInputs& inputs);

@@ -43,6 +43,7 @@ target_include_directories(banapig_qrcode PUBLIC "${qrcodegen_SOURCE_DIR}/cpp")
 add_library(banapig_domain STATIC
     src/common/Translation.h src/common/Translation.cpp
     src/common/TranslationScope.h src/common/TranslationScope.cpp
+    src/domain/LocalizedText.h src/domain/LocalizedText.cpp
     src/domain/ConfigBuilder.h src/domain/ConfigBuilder.cpp src/domain/RuleDraft.h src/domain/RuleDraft.cpp src/domain/ProviderEdits.h src/domain/ProviderEdits.cpp src/domain/ProxyEdits.h src/domain/ProxyEdits.cpp src/domain/MrsSnapshot.h src/domain/MrsSnapshot.cpp src/domain/WireGuardConfig.h src/domain/WireGuardConfig.cpp src/domain/TunPolicy.h src/domain/TunPolicy.cpp src/domain/RuntimeFailure.h src/domain/Completion.h src/domain/PreparedProfile.h src/domain/WireGuardProfile.h
     src/domain/Types.h src/domain/Types.cpp src/domain/ConnectionColumns.h
     src/domain/CleanupState.h src/domain/ErrorCategory.h src/domain/ErrorCategory.cpp
@@ -60,7 +61,7 @@ target_include_directories(banapig_domain PUBLIC src)
 target_link_libraries(banapig_domain PUBLIC Qt6::Core Qt6::Network yaml-cpp::yaml-cpp libzstd_static)
 qt_add_lrelease(TS_FILES resources/i18n/banapig_zh_CN.ts resources/i18n/banapig_en.ts QM_FILES_OUTPUT_VARIABLE BANAPIG_QM_FILES)
 qt_add_resources(banapig_domain banapig_translations PREFIX "/i18n" BASE "${CMAKE_CURRENT_BINARY_DIR}" FILES ${BANAPIG_QM_FILES})
-add_custom_target(update_translations COMMAND Qt6::lupdate "${CMAKE_CURRENT_SOURCE_DIR}/src" -no-obsolete -ts "${CMAKE_CURRENT_SOURCE_DIR}/resources/i18n/banapig_zh_CN.ts" VERBATIM)
+add_custom_target(update_translations COMMAND Qt6::lupdate "${CMAKE_CURRENT_SOURCE_DIR}/src" -tr-function-alias "translate+=localized" -no-obsolete -ts "${CMAKE_CURRENT_SOURCE_DIR}/resources/i18n/banapig_zh_CN.ts" VERBATIM)
 
 add_library(banapig_engine STATIC
     src/app/StartupHealth.h src/app/StartupHealth.cpp
@@ -152,7 +153,7 @@ else()
     target_compile_options(banapig_engine PRIVATE -Wall -Wextra -Wpedantic)
 endif()
 
-add_library(banapig_ui STATIC src/ui/ProfileCollectionTools.h src/ui/ProfileCollectionTools.cpp src/ui/NodeDirectoryView.h src/ui/NodeDirectoryView.cpp src/ui/LinkHelpers.h src/ui/LinkHelpers.cpp src/ui/PageServices.h src/ui/PageObjects.cpp src/ui/MainWindowPageServices.cpp src/ui/RouteKey.cpp src/ui/ContainerBinding.h src/ui/ContainerBinding.cpp src/ui/Route.h src/ui/Route.cpp src/ui/ViewIds.h src/ui/ViewIds.cpp src/ui/StatusSentence.h src/ui/StatusSentence.cpp src/ui/FeedbackSync.h src/ui/FeedbackSync.cpp src/ui/PageLifecycle.h src/ui/PageLifecycle.cpp src/ui/ToolWindowRegistry.h src/ui/ToolWindowRegistry.cpp src/ui/StatusShape.h src/ui/StatusShape.cpp src/ui/SkeletonBlock.h src/ui/SkeletonBlock.cpp src/ui/UsageDelegate.h src/ui/UsageDelegate.cpp src/ui/MenuSection.h src/ui/ContextNote.h src/ui/SettingsSearch.h src/ui/SettingsSearch.cpp src/ui/CompactSpinBox.h src/ui/MainWindow.h src/ui/BrandSignature.h src/ui/BrandSignature.cpp src/ui/BrandWordmark.h src/ui/BrandWordmark.cpp src/ui/ReadingFrame.h src/ui/ReadingFrame.cpp src/ui/WorkspaceSwitcher.h src/ui/WorkspaceSwitcher.cpp src/ui/WindowControls.h src/ui/WindowControls.cpp src/ui/SidebarLayout.h src/ui/SidebarLayout.cpp src/ui/FrostedMaterial.h src/ui/FrostedMaterial.cpp src/ui/NavigationItem.cpp src/ui/NavigationItem.h src/ui/NavigationButton.cpp src/ui/NavigationButton.h src/ui/MainWindow.cpp src/ui/MainWindowChrome.cpp src/ui/MainWindowData.cpp src/ui/MainWindowFeedback.cpp src/ui/MainWindowState.cpp src/ui/MainWindowRulesState.cpp src/ui/MainWindowNavigation.cpp src/ui/MainWindowHome.cpp src/ui/TunnelPeersPage.cpp src/ui/MainWindowSettings.cpp src/ui/MainWindowProxy.cpp src/ui/MainWindowNodeDetails.cpp src/ui/MainWindowProfiles.cpp src/ui/MainWindowProfileImport.cpp src/ui/MainWindowProfileActions.cpp src/ui/ProfileCardList.h src/ui/ProfileCardList.cpp src/ui/ProxyProfilesPage.h src/ui/ProxyProfilesPage.cpp
+add_library(banapig_ui STATIC src/ui/UiText.h src/ui/UiText.cpp src/ui/ProfileCollectionTools.h src/ui/ProfileCollectionTools.cpp src/ui/NodeDirectoryView.h src/ui/NodeDirectoryView.cpp src/ui/LinkHelpers.h src/ui/LinkHelpers.cpp src/ui/PageServices.h src/ui/PageObjects.cpp src/ui/MainWindowPageServices.cpp src/ui/RouteKey.cpp src/ui/ContainerBinding.h src/ui/ContainerBinding.cpp src/ui/Route.h src/ui/Route.cpp src/ui/ViewIds.h src/ui/ViewIds.cpp src/ui/StatusSentence.h src/ui/StatusSentence.cpp src/ui/FeedbackSync.h src/ui/FeedbackSync.cpp src/ui/PageLifecycle.h src/ui/PageLifecycle.cpp src/ui/ToolWindowRegistry.h src/ui/ToolWindowRegistry.cpp src/ui/StatusShape.h src/ui/StatusShape.cpp src/ui/SkeletonBlock.h src/ui/SkeletonBlock.cpp src/ui/UsageDelegate.h src/ui/UsageDelegate.cpp src/ui/MenuSection.h src/ui/ContextNote.h src/ui/SettingsSearch.h src/ui/SettingsSearch.cpp src/ui/CompactSpinBox.h src/ui/MainWindow.h src/ui/BrandSignature.h src/ui/BrandSignature.cpp src/ui/BrandWordmark.h src/ui/BrandWordmark.cpp src/ui/ReadingFrame.h src/ui/ReadingFrame.cpp src/ui/WorkspaceSwitcher.h src/ui/WorkspaceSwitcher.cpp src/ui/WindowControls.h src/ui/WindowControls.cpp src/ui/SidebarLayout.h src/ui/SidebarLayout.cpp src/ui/FrostedMaterial.h src/ui/FrostedMaterial.cpp src/ui/NavigationItem.cpp src/ui/NavigationItem.h src/ui/NavigationButton.cpp src/ui/NavigationButton.h src/ui/MainWindow.cpp src/ui/MainWindowChrome.cpp src/ui/MainWindowData.cpp src/ui/MainWindowFeedback.cpp src/ui/MainWindowState.cpp src/ui/MainWindowRulesState.cpp src/ui/MainWindowNavigation.cpp src/ui/MainWindowHome.cpp src/ui/TunnelPeersPage.cpp src/ui/MainWindowSettings.cpp src/ui/MainWindowProxy.cpp src/ui/MainWindowNodeDetails.cpp src/ui/MainWindowProfiles.cpp src/ui/MainWindowProfileImport.cpp src/ui/MainWindowProfileActions.cpp src/ui/ProfileCardList.h src/ui/ProfileCardList.cpp src/ui/ProxyProfilesPage.h src/ui/ProxyProfilesPage.cpp
     src/ui/ProxyConnectionsPage.cpp src/ui/ProxyConnectionsPage.h src/ui/ProxyTestsPage.cpp src/ui/ProxyTestsPage.h src/ui/ProxyLogsPage.cpp src/ui/ProxyLogsPage.h src/ui/TunnelLogsPage.cpp src/ui/TunnelLogsPage.h src/ui/LogPanel.cpp src/ui/LogPanel.h src/ui/WindowOutline.cpp src/ui/WindowOutline.h src/ui/SelectionAccent.cpp src/ui/SelectionAccent.h src/ui/OverviewTrafficPanel.cpp src/ui/OverviewTrafficPanel.h src/ui/OverviewTrafficChart.cpp src/ui/OverviewTrafficChart.h  src/ui/TunnelProfilesPage.h src/ui/TunnelProfilesPage.cpp src/ui/ImportSource.h src/ui/ImportSource.cpp src/ui/SmokeRunner.cpp src/ui/DashboardCardButton.h src/ui/ChevronToolButton.h src/ui/MenuPushButton.h src/ui/WindowUiFactories.h src/ui/SettingRow.h src/ui/ProfileCardWidget.h src/ui/ProfileCardWidget.cpp src/ui/NodeNameDelegate.h src/ui/NodeCardDelegate.h src/ui/NodeCardView.h src/ui/ProxySwitch.h src/ui/DetailsDrawer.h src/ui/DetailsDrawer.cpp src/ui/NodeRowModel.h src/ui/NodeRowDelegate.h src/ui/NodeRowView.h src/ui/WindowChrome.h src/ui/NodeFilter.cpp
     src/ui/ProviderDefinitionDialog.h src/ui/YamlFormEditor.h src/ui/YamlFormEditor.cpp
     src/ui/TunnelPeersPage.h
@@ -294,6 +295,10 @@ add_executable(banapig_domain_contract_tests tests/DomainContractTests.cpp)
     target_link_libraries(banapig_translation_tests PRIVATE banapig_domain Qt6::Test)
     add_test(NAME translation_tests COMMAND banapig_translation_tests -o "${CMAKE_BINARY_DIR}/translation-tests.xml,xml")
     set_tests_properties(translation_tests PROPERTIES TIMEOUT 15 LABELS "unit")
+    add_executable(banapig_ui_text_tests tests/UiTextTests.cpp src/ui/UiText.cpp)
+    target_link_libraries(banapig_ui_text_tests PRIVATE banapig_domain Qt6::Widgets Qt6::Test)
+    add_test(NAME ui_text_tests COMMAND banapig_ui_text_tests -o "${CMAKE_BINARY_DIR}/ui-text-tests.xml,xml")
+    set_tests_properties(ui_text_tests PROPERTIES TIMEOUT 15 LABELS "unit;ui" ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
     add_executable(banapig_session_gate_tests tests/SessionGateTests.cpp)
     target_include_directories(banapig_session_gate_tests PRIVATE src)
     target_link_libraries(banapig_session_gate_tests PRIVATE Qt6::Core Qt6::Test)
@@ -348,7 +353,7 @@ add_executable(banapig_tests tests/EngineTests.cpp tests/MockHttp.h tests/MockHt
     set_tests_properties(wireguard_profile_tests PROPERTIES TIMEOUT 30 LABELS "integration")
     set_tests_properties(engine PROPERTIES TIMEOUT 180 ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
     add_executable(banapig_ui_model_tests tests/UiModelTests.cpp src/ui/ProxyTableModel.h src/ui/ProxyTableModel.cpp)
-    target_link_libraries(banapig_ui_model_tests PRIVATE Qt6::Core Qt6::Gui Qt6::Test)
+    target_link_libraries(banapig_ui_model_tests PRIVATE banapig_domain Qt6::Gui Qt6::Test)
     target_include_directories(banapig_ui_model_tests PRIVATE src)
     add_test(NAME ui_model_tests COMMAND banapig_ui_model_tests -o "${CMAKE_BINARY_DIR}/ui-model-tests.xml,xml")
     set_tests_properties(ui_model_tests PROPERTIES TIMEOUT 15 LABELS "unit;ui")

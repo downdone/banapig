@@ -21,8 +21,7 @@ public:
         nodeIcon(index).paint(p,QRect(rect.left()+14,rect.center().y()-9,24,18)); auto font=option.font; font.setWeight(QFont::Normal); const auto delay=index.siblingAtColumn(2); const auto value=delay.data().toString(); const auto hit=delayRect(rect,font,value);
         const auto name=index.data(Qt::UserRole).toString(); const auto* view=qobject_cast<QListView*>(parent());
         if (view && view->property("nodeTestEnabled").toBool() && view->property("nodeDelayHover").toString()==name) { p->setPen(Qt::NoPen); p->setBrush(QColor(UiTheme::Selection)); p->drawRoundedRect(hit,UiTheme::SmallRadius,UiTheme::SmallRadius); }
-        const bool group=index.siblingAtColumn(1).data().toString()=="策略组 ›";
-        const auto protocol=group?QStringLiteral("策略组 ›"):index.siblingAtColumn(1).data().toString();
+        const auto protocol=index.siblingAtColumn(1).data().toString();
         const auto caption=UiTheme::rowCaptionFont(option.font);
         const int titleHeight=QFontMetrics(font).height(),captionHeight=QFontMetrics(caption).height();
         const int textTop=rect.center().y()-(titleHeight+captionHeight+2)/2;

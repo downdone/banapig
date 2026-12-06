@@ -90,6 +90,7 @@ AppController::AppController(QString root, bool smoke, QObject* parent, std::sha
     connect(&wireGuard_,&WireGuardSession::lost,this,[this](const QString& reason) {
         diagnostics_.append("wireguard",reason);
         wireGuardError_=reason;
+        wireGuardServiceIssue_=wireGuard_.serviceIssue();
         emit wireGuardChanged();
         state_.lastError=reason;
         publish();

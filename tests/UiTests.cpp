@@ -4581,6 +4581,12 @@ private slots:
         QCOMPARE(NodePresentation::location("🇸🇬 Singapore 03").code,QString("SG"));
         QCOMPARE(NodePresentation::location("🇯🇵 香港转发").code,QString("JP"));
         QCOMPARE(NodePresentation::location("US-01").label,QString("美国"));
+        QVERIFY(Translation::instance().setLanguage("en"));
+        QCOMPARE(NodePresentation::location("US-01").label,QString("United States"));
+        QCOMPARE(NodePresentation::location("🇯🇵 香港转发").label,QString("Japan"));
+        QCOMPARE(NodePresentation::location("香港").code,QString("HK"));
+        QVERIFY(Translation::instance().setLanguage("zh_CN"));
+        QCOMPARE(NodePresentation::location("US-01").label,QString("美国"));
         QVERIFY(NodePresentation::location("AUS route").code.isEmpty());
         QVERIFY(NodePresentation::location("VLESS unknown").code.isEmpty());
         QVERIFY(NodePresentation::location("made in nowhere").code.isEmpty());

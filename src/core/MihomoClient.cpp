@@ -58,6 +58,7 @@ QNetworkReply* MihomoClient::request(const QByteArray& method, const QByteArray&
         else if (status < 200 || status >= 300 || reply->error() != QNetworkReply::NoError) {
             QJsonObject error = QJsonDocument::fromJson(bytes).object();
             result = Result::fail(QString("内核 API %1：%2").arg(status).arg(Diagnostics::redact(error.value("message").toString(reply->errorString()))));
+            result.data["timeout"]=status==504||reply->error()==QNetworkReply::TimeoutError;
         } else if (status != 204 && !bytes.trimmed().isEmpty()) {
             QJsonParseError error; const auto doc = QJsonDocument::fromJson(bytes, &error);
             if (error.error != QJsonParseError::NoError || !doc.isObject()) result = Result::fail("内核返回无效 JSON 对象");

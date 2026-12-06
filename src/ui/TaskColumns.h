@@ -8,6 +8,10 @@ class TaskColumns final : public QWidget {
 public:
     TaskColumns(QWidget* first,QWidget* second,QWidget* parent=nullptr);
     bool sideBySide() const;
+    bool hasHeightForWidth() const override { return true; }
+    int heightForWidth(int width) const override;
+    QSize sizeHint() const override;
+    QSize minimumSizeHint() const override;
 signals:
     void columnsChanged();
 protected:

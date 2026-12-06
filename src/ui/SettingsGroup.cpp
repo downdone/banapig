@@ -16,7 +16,7 @@ SettingsGroup::SettingsGroup(const QString& title,QWidget* parent):QWidget(paren
         auto font=UiTheme::textFont(UiTheme::TextRole::Caption);font.setWeight(UiTheme::EmphasisWeight);heading_->setFont(font);
         header_->addWidget(heading_,1);layout->addLayout(header_);
     }else{delete header_;header_=nullptr;}
-    card_=new TaskSection({},this);card_->setObjectName("settingsGroupCard");
+    card_=new TaskSection(QString(),this);card_->setObjectName("settingsGroupCard");
     card_->body()->setContentsMargins(UiTheme::Spacing4,UiTheme::Spacing2,UiTheme::Spacing4,UiTheme::Spacing2);
     layout->addWidget(card_);
     connect(UiTheme::notifier(),&UiTheme::AppearanceNotifier::changed,this,[this]{if(heading_){auto font=UiTheme::textFont(UiTheme::TextRole::Caption);font.setWeight(UiTheme::EmphasisWeight);heading_->setFont(font);}});

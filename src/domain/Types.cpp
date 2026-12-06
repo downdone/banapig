@@ -2,10 +2,11 @@
 // invariant: settings and profile formats preserve source, candidate, active and last-good identities
 // forbidden: persisting plaintext serialized secrets outside protected storage or inventing missing readiness
 // lifecycle: pure versioned conversion; storage owns encryption and atomic publication
-// tests: engine, backup_tests
+// tests: engine, backup_tests, translation_tests
 // spec: docs/architecture.md
 #include <QHostAddress>
 #include "Types.h"
+#include "LocalizedText.h"
 #include "domain/ConnectionColumns.h"
 #include "domain/ConnectionViewPrefs.h"
 #include <QFileInfo>
@@ -17,6 +18,15 @@
 #include <QSet>
 
 namespace banapig {
+struct Result::Message { LocalizedText source;QString snapshot; };
+Result Result::fail(LocalizedText source) {
+    Result result;result.ok=false;result.error=source.render();
+    result.message=std::make_shared<const Message>(Message{std::move(source),result.error});return result;
+}
+LocalizedText Result::errorMessage() const {
+    // Replacing the rendered error (including sanitization) invalidates its original source.
+    return message&&message->snapshot==error?message->source:LocalizedText::literal(error);
+}
 bool DownloadPolicy::valid() const {
     if (!QStringList{"auto", "direct", "core", "system", "custom"}.contains(route) || timeoutSeconds < 5 || timeoutSeconds > 120 || userAgent.size() > 256) return false;
     for (const auto ch : userAgent) if (ch.unicode() < 32 || ch.unicode() > 126) return false;

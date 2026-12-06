@@ -53,10 +53,15 @@ bool Translation::setLanguage(const QString& preference) {
     Q_ASSERT(QCoreApplication::instance()&&QThread::currentThread()==QCoreApplication::instance()->thread());
     if (!validPreference(preference)) return false;
     const auto next=resolve(preference);if(next==language_)return true;
-    if(!translator_.load(next=="zh_CN"?":/i18n/banapig_zh_CN.qm":":/i18n/banapig_en.qm"))return false;
-    if(!language_.isEmpty())QCoreApplication::removeTranslator(&translator_);
+    // Workers may render failure snapshots: never reload an installed translator in place.
+    auto candidate=std::make_unique<QTranslator>();
+    if(!candidate->load(next=="zh_CN"?":/i18n/banapig_zh_CN.qm":":/i18n/banapig_en.qm"))return false;
+    auto previous=std::move(translator_);
+    if(previous)QCoreApplication::removeTranslator(previous.get());
+    translator_=std::move(candidate);
     language_=next;
-    QCoreApplication::installTranslator(&translator_);
+    QCoreApplication::installTranslator(translator_.get());
+    emit languageChanged();
     return true;
 }
 }

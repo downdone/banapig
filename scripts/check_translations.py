@@ -5,6 +5,7 @@ import json
 from pathlib import Path
 import re
 import sys
+import tempfile
 import xml.etree.ElementTree as ET
 
 ROOT=Path(__file__).resolve().parents[1]
@@ -12,6 +13,8 @@ BASELINE=ROOT/'scripts/translation-debt.json'
 TOKENS=re.compile(r'//[^\n]*|/\*.*?\*/|"(?:\\.|[^"\\])*"',re.S)
 HAN=re.compile(r'[\u3400-\u9fff]')
 PLACEHOLDERS=re.compile(r'%(?:L?\d+|L?n)')
+CPP_STRING=r'"(?:\\.|[^"\\])*"'
+MARKED_TEXT=re.compile(r'\b(?:localized|QCoreApplication::translate|QT_TRANSLATE_NOOP)\s*\(\s*('+CPP_STRING+r')\s*,\s*('+CPP_STRING+r')')
 
 def strings(source):
     return [m.group() for m in TOKENS.finditer(source) if m.group().startswith('"') and HAN.search(m.group())]
@@ -40,12 +43,31 @@ def catalog_errors(root):
                 elif sorted(PLACEHOLDERS.findall(source))!=sorted(PLACEHOLDERS.findall(value.text)):errors.append('Translation placeholders differ')
     return errors
 
+def marked_keys(source):
+    # Ignore commented-out calls; Qt owns extraction of QObject tr() contexts.
+    source=TOKENS.sub(lambda match:' ' if match.group().startswith(('/',)) else match.group(),source)
+    return {(json.loads(match[1]),json.loads(match[2])) for match in MARKED_TEXT.finditer(source)}
+
+def source_catalog_errors(catalogs,source_root=ROOT):
+    keys={(context.findtext('name'),message.findtext('source')) for root in catalogs for context in root.findall('context') for message in context.findall('message')}
+    errors=[]
+    for path in sorted((source_root/'src').rglob('*')):
+        if path.suffix not in {'.cpp','.h'}:continue
+        missing=marked_keys(path.read_text(encoding='utf-8-sig'))-keys
+        if missing:errors.append(f'Marked source missing from Qt catalog: {path.relative_to(source_root).as_posix()} ({len(missing)} keys)')
+    return errors
+
 def main():
     parser=argparse.ArgumentParser();parser.add_argument('--inventory',action='store_true');parser.add_argument('--self-test',action='store_true');args=parser.parse_args()
     if args.self_test:
         assert strings('// "中文注释"\na="界面"; /* "忽略" */ b="English";')==['"界面"']
         root=ET.fromstring('<TS><context><name>X</name><message><source>Count %1</source><translation>数量 %2</translation></message></context></TS>')
         assert 'Translation placeholders differ' in catalog_errors(root)
+        assert marked_keys('localized("X","Count %1"); // localized("Ignored","Comment")\nQCoreApplication::translate("Y","Line\\nnext");')=={('X','Count %1'),('Y','Line\nnext')}
+        with tempfile.TemporaryDirectory() as temporary:
+            fixture=Path(temporary);(fixture/'src').mkdir();unit=fixture/'src/Unit.cpp'
+            unit.write_text('localized("X","Count %1");',encoding='utf-8');assert not source_catalog_errors([root],fixture)
+            unit.write_text('localized("WrongContext","Count %1");',encoding='utf-8');assert len(source_catalog_errors([root],fixture))==1
         print('Translation checker self-test: OK');return 0
     current=inventory()
     if args.inventory:print(json.dumps(current,indent=2));return 0
@@ -54,6 +76,7 @@ def main():
         if set(values)-set(baseline.get(path,[])):errors.append('New unmigrated text: '+path)
     catalogs=[ET.parse(path).getroot() for path in sorted((ROOT/"resources/i18n").glob("*.ts"))]
     for root in catalogs:errors.extend(catalog_errors(root))
+    errors.extend(source_catalog_errors(catalogs))
     for error in errors:print(error,file=sys.stderr)
     print(f'Translation catalog: {sum(len(root.findall(".//message")) for root in catalogs)} messages; remaining source debt: {sum(map(len,current.values()))} file-local literals; {len(errors)} findings')
     return bool(errors)

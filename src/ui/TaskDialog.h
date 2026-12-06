@@ -3,7 +3,7 @@
 // invariant: a retaining inline host handles dismiss before destructive dialog guards
 // forbidden: treating a fold as completion or bypassing a focused workspace's close guard
 // lifecycle: UI-thread rejection; parent chain and editor draft remain owned by the window
-// tests: flat_workspace_tests
+// tests: flat_workspace_tests, backup_tests, appearance_tests
 // spec: docs/design/settings-information-architecture.md
 #include "DialogDraftGuard.h"
 #include "TaskWorkspace.h"
@@ -11,7 +11,9 @@
 #include <QDialog>
 #include <QLayout>
 #include <QScreen>
+#include <QTimer>
 #include "TaskWindowSpec.h"
+#include "UiTheme.h"
 namespace banapig {
 // A reusable form can run standalone in tests or inside the main workspace.
 class TaskDialog : public QDialog {
@@ -29,6 +31,30 @@ public:
         QDialog::reject();
     }
 protected:
+    bool event(QEvent* event) override {
+        const bool handled=QDialog::event(event);
+        if((event->type()==QEvent::LanguageChange||event->type()==QEvent::FontChange)&&geometryInitialized_&&!fitPending_&&isWindow()&&isVisible()&&
+           !property("embeddedTask").toBool()&&windowKind_!=TaskWindowKind::ListEditor&&windowKind_!=TaskWindowKind::TextEditor){
+            fitPending_=true;QTimer::singleShot(0,this,[this]{
+                fitPending_=false;if(!isVisible()||isMaximized()||isFullScreen()||!isWindow())return;
+                const auto available=screen()->availableGeometry();
+                const auto maximumWidth=windowKind_==TaskWindowKind::Selection?design::ShadowrocketStyle::selectionWindow.maximumWidth:
+                    windowKind_==TaskWindowKind::Message?design::ShadowrocketStyle::messageWindow.maximumWidth:design::ShadowrocketStyle::formWindow.maximumWidth;
+                const int limit=qMin(maximumWidth,available.width()-UiTheme::Spacing6);
+                int fittedWidth=width(),natural=taskContentHeight(this,fittedWidth);
+                auto measured=taskWindowSize(windowKind_,available.size(),fontMetrics().lineSpacing(),natural);
+                while(natural>measured.preferred.height()&&fittedWidth<limit){
+                    fittedWidth=qMin(limit,fittedWidth+UiTheme::Spacing6);natural=taskContentHeight(this,fittedWidth);
+                    measured=taskWindowSize(windowKind_,available.size(),fontMetrics().lineSpacing(),natural);
+                }
+                if(natural>height()||fittedWidth>width()){
+                    resize(fittedWidth,qMax(height(),measured.preferred.height()));
+                    move(taskWindowPosition(frameGeometry().size(),available,frameGeometry().topLeft()));
+                }
+            });
+        }
+        return handled;
+    }
     void showEvent(QShowEvent* event) override {
         QDialog::showEvent(event);
         if(!isWindow()||geometryInitialized_)return;
@@ -44,5 +70,6 @@ protected:
 private:
     TaskWindowKind windowKind_=TaskWindowKind::Form;
     bool geometryInitialized_=false;
+    bool fitPending_=false;
 };
 }

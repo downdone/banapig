@@ -2,6 +2,34 @@
 
 日期：2026-12-06。状态：接受，完整迁移进行中；跟踪I18N35。
 
+## 完整迁移的源绑定合同（2026-12-06）
+
+| 阶段 | 决策与可观察结果 |
+|---|---|
+| 定义 | 所有内置显示文本采用英文源键；已有错误和异步结果在切换语言后可重绘，输入、选择、版本、操作代次不变。地区识别别名等外部匹配数据保留多语言，不作为显示文本翻译 |
+| 选型 | 复用Qt TS/QM和QTranslator；引入QtCore纯值LocalizedText保存源键及按值参数，不扫描/反向匹配已显示字符串，不调用网络翻译。现有TranslationScope继续承担组合级刷新 |
+| 架构 | domain拥有不可变文本值，Translation发出语言完成信号；ui/UiText唯一拥有显式呈现属性绑定。引擎仅传递文本值/稳定错误码，不依赖Widgets；语言事件不得调用业务命令 |
+| 模块 | domain/LocalizedText独立文件，ui/UiText独立文件；先以QtCore值测试和仅链接Widgets的属性替身验证生命周期，再迁移消费者。每个目标/属性只保留最新绑定，不叠加历史回调 |
+| 协议 | 文本上下文/英文源及格式参数仅为进程内值，参数含用户数据时保持原文。持久JSON/YAML及服务协议不写入本地化文本；地区别名与稳定状态字段分离。已有Result/状态的兼容迁移逐片记录 |
+| 接口 | localized(context,source).arg(原文或嵌套文本).render()；UiText::set(target,presentationProperty,value)原位替换绑定，目标销毁自动取消。禁止绑定编辑器正文和combo当前值；模型只更新呈现角色，不reset |
+| 安全 | 参数按值持有，禁止捕获临时QStringView/对象指针；绑定不存档、不记录参数、不改变脱敏边界；协议码和错误分类不得经过翻译。验收源键/参数保留、往返重译、重绑定覆盖、目标销毁及零输入变更 |
+
+该补充机制及其消费者在验证前仍为进行中，不能由设计表推定全量迁移完成。
+
+内核管理迁移：复用LocalizedText/UiText与TranslationScope，预检和官方检查回执只存源参数，不因locale重复下载或重新预检。coreVersionRows负责按当前语言投影只读历史，CoreUpdateDialog重译更新既有单元格/表头而不调用rebuildHistory，不改路径、预检token、选中身份或待提交状态。标题/维护菜单/动作/详情同源绑定，Controller仍唯一拥有候选及清理。守护已有Core失败/取消/切换集成，并增加双语选中/输入/token可用性及零额外请求/模型reset反例；截图与行为分别结算。
+
+英文大字截图发现布局反例：纵向TaskColumns仍沿用横向1:1伸展槽，产生分区间空白；父级测量只消费当前方向，不能提前按拟分配宽度预算高度；换行标签的Qt最小高度仍可退回单行，导致高字阶下被压缩。修正共享容器而非备份专用尺寸：TaskColumns显式heightForWidth按拟宽度计算同一断点下横向max/纵向sum高度，纵向槽不伸展；FormLayout标签按实际轴宽保护文字高度，变化后使父布局失效。增加真实备份任务中英/大字/窄宽标签高度、祖先视口和分区间距断言，等待布局稳定后再截图。原source-binding-native的remote-plan-en-dark/local-plan-en不作为视觉通过资格；全量行为通过不能替代新几何反例。
+
+原生反例继续表明独立TaskDialog只在首次show测量，语言/字阶变化后旧窗口高度不能容纳新自然高度。有限Form/Selection/Message任务收到LanguageChange/FontChange后合并一次重新测量，只在内容放不下时增加高度，受现行屏幕预算约束；若当前宽度在可用屏幕内仍放不下，可增加至该任务既定maximumWidth以触发双栏。不得因一般LayoutRequest或用户主动resize不断回弹窗口尺寸；原首版LayoutRequest触发器已被外观回归反例纠正。嵌入任务由已有宿主负责，列表/文本任务不把全部数据变成窗口高度，不收缩用户已扩大窗口，不调用业务刷新。用真实备份任务验证所有可见标签与输入位于祖先视口，不能以文字不重叠替代整体可见。
+
+后台Result可能在语言切换时生成呈现快照，因此安装后的QTranslator实例保持只读。先在独立candidate加载固定资源，成功后经Qt的install/remove替换并释放旧实例；加载失败继续使用旧实例，禁止对已安装对象调用load。translation_tests以后台持续render和主线程100次中英替换守护此生命周期，不引入翻译工作线程或后台定时器。
+
+Result在进程内附带可选Message（源值/创建时snapshot），原error字段保持兼容。errorMessage仅在error仍等于原snapshot时返回源值；包装/脱敏改写error后自动回退改写后的原文，禁止经重译恢复已被脱敏的数据。此元数据不进入Result.data或任何持久/服务格式。核心回归守护原三字段聚合构造和现有错误传播；translation_tests验证复制、切换及脱敏失效反例。
+
+稳定事实补充：ProxyTableModel的IsGroup/DelayFailed角色与NodeRowModel转发角色拥有分组和失败外观，DisplayRole只呈现；语言刷新发dataChanged/headerDataChanged，不reset/重排身份。MihomoClient把本地计时器、网络TimeoutError与HTTP504记到Result.data.timeout，WebsiteResult.timedOut只消费该事实，不查错误字符串。WireGuardSession的本地服务/传输/认证/协议失败显式带recovery_target=service，其他失败为tunnel；Controller以service_issue传入LinkInputs/LinkState/TunnelDetail，首页和运行页只消费布尔恢复目的地。此为进程内字段，未改变权限、服务协议或路由闸门。
+
+Geo检查进程内数据使用scope=active/default、policy_code=none/automatic/manual/unreadable与custom_source布尔值；用户来源和历史记录按原值保留。GeoDataDialog缓存最后Result，重译只改原单元格/表头/提示，不再次检查或重置选中行。LocalBackupDialog同样将reason/valid保留为角色值，在原行上重译。备份计划、FormLayout、TaskSection、SettingsDisclosure复用源绑定，locale事件禁止loadSaved/submit/备份命令；周期、凭据、路径、展开和确认草稿保持。地区多语别名归编译资源region-aliases.tsv，匹配与缓存保存英文名称/稳定代码，返回时翻译Regions显示名，避免缓存旧语言。对应守护为ui_model_tests、website_tests、wireguard_profile_tests、geo_tests、backup_tests及原生截图；未验证前不结算通过。
+
 | 阶段 | 决策 |
 |---|---|
 | 定义 | 首批English/简体中文，默认system；中文系统选zh_CN，其他语言回退en；偏好可覆盖。规则类型显示本地化说明，协议代码永不翻译 |
@@ -20,7 +48,7 @@
 
 导航切片：ViewIds与Route只翻译显示名，整数ID和routeKey不变；主窗口LanguageChange只刷新导航/标题及工作区观测投影，不执行navigate、不重建页面、不改变当前路由/选中/折叠/运行状态。工作区分段保留英文源名，状态文字由原结构化状态重新派生；不根据已显示语言反向解析。
 
-状态切片：共享StatusSentence按同一结构化事实生成本地化展示，语义色仍为稳定标识符，用户配置名保持原文；LinkHelpers仅迁移tooltip。既有服务错误文字判断留待稳定错误码切片，不能翻译后破坏控制行为。
+状态切片：共享StatusSentence按同一结构化事实生成本地化展示，语义色仍为稳定标识符，用户配置名保持原文；LinkHelpers仅迁移tooltip。服务恢复目标现已由稳定service_issue/recovery_target字段提供，不再检查显示错误文字。
 
 标准按钮切片：对照本机锁定Qt6.10.2的Qt翻译上下文，为常用Qt标准按钮和详情入口维护应用自己的中英文短词；英文同样安装明确的标准词翻译，不能只移除中文后假设平台默认就是英文。两份应用目录均编入资源；其他Qt控件、原生系统对话框语言与完整发行资源仍需另验，不以少量按钮通过推断全部覆盖。
 

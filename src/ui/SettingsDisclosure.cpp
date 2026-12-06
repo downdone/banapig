@@ -21,6 +21,9 @@ SettingsDisclosure::SettingsDisclosure(const QString& title,UiIcons::Glyph glyph
     connect(header_,&QPushButton::clicked,this,[this]{setExpanded(!isExpanded());});setExpanded(false);
     auto* language=new TranslationScope(this);language->bind(this,[this]{setSummary(summary_);});
 }
+SettingsDisclosure::SettingsDisclosure(LocalizedText title,UiIcons::Glyph glyph,QWidget* parent):SettingsDisclosure(title.render(),glyph,parent){
+    auto* language=new TranslationScope(this);language->bind(this,[this,title=std::move(title)]{setTitle(title.render());});
+}
 QPushButton* SettingsDisclosure::toggle()const{return header_;}
 void SettingsDisclosure::setTitle(const QString& title){header_->setTitle(title);}
 bool SettingsDisclosure::isExpanded()const{return !content_->isHidden();}

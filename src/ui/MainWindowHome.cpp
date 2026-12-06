@@ -235,7 +235,7 @@ QWidget* MainWindow::homePage() {
         const auto active=std::find_if(profiles.cbegin(),profiles.cend(),[&](const auto& profile) {
             return link && profile.id==link->profileId;
         });
-        const bool serviceIssue=error.contains("服务");
+        const bool serviceIssue=link&&link->serviceIssue;
         tunnelAction->setText(on?"断开":cleanup?"重试清理":serviceIssue?"权限服务…":profiles.isEmpty()?"导入配置":active!=profiles.cend()&&tunnelNeedsReview(*active)?"查看配置":"连接");
         tunnelAction->setEnabled(!state.busy&&!state.exiting&&phase.isEmpty()&&
             (on||cleanup||serviceIssue||(!state.readOnly&&block.isEmpty())));

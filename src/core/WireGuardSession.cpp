@@ -13,7 +13,7 @@ WireGuardSession::WireGuardSession(std::shared_ptr<PlatformServices> platform,QO
     : QObject(parent),platform_(std::move(platform)),pipeName_(std::move(pipeName)) {
     deadline_.setSingleShot(true);
     heartbeat_.setInterval(1200);
-    connect(&deadline_,&QTimer::timeout,this,[this] { fail("WireGuard 服务通信超时"); });
+    connect(&deadline_,&QTimer::timeout,this,[this] { fail("WireGuard 服务通信超时",true); });
     connect(&heartbeat_,&QTimer::timeout,this,[this] {
         if (deadline_.isActive()) return;
         write({{"op","status"}});
@@ -21,10 +21,10 @@ WireGuardSession::WireGuardSession(std::shared_ptr<PlatformServices> platform,QO
     });
     connect(&socket_,&QLocalSocket::readyRead,this,&WireGuardSession::readReplies);
     connect(&socket_,&QLocalSocket::disconnected,this,[this] {
-        if (active_ || startDone_ || stopDone_) fail("WireGuard 服务连接已断开");
+        if (active_ || startDone_ || stopDone_) fail("WireGuard 服务连接已断开",true);
     });
     connect(&socket_,&QLocalSocket::errorOccurred,this,[this](QLocalSocket::LocalSocketError) {
-        if (active_ || startDone_ || stopDone_) fail("无法连接 WireGuard 服务");
+        if (active_ || startDone_ || stopDone_) fail("无法连接 WireGuard 服务",true);
     });
 }
 
@@ -69,10 +69,10 @@ void WireGuardSession::connectToService(bool cleanup) {
     const auto epoch=++epoch_;
     runTask(this,[platform] { return platform->tunServiceInfo(true); },[this,epoch,cleanup](Result info) {
         if (epoch!=epoch_) return;
-        if (!info.ok) { fail(info.error); return; }
+        if (!info.ok) { fail(info.error,true); return; }
         if (!info.data.value("installed").toBool() || !info.data.value("running").toBool() ||
             !info.data.value("wireguard").toBool()) {
-            fail("请安装或修复网络权限服务，以启用 WireGuard 隧道");
+            fail("请安装或修复网络权限服务，以启用 WireGuard 隧道",true);
             return;
         }
         openPipe(epoch,cleanup);
@@ -90,7 +90,7 @@ void WireGuardSession::openPipe(quint64 epoch,bool cleanup) {
                 return;
             }
             if (!socket_.setSocketDescriptor(pipe.pipe->value,QLocalSocket::ConnectedState,QIODevice::ReadWrite)) {
-                fail("WireGuard 服务句柄不可用");
+                fail("WireGuard 服务句柄不可用",true);
                 return;
             }
             pipe.pipe->take();
@@ -101,7 +101,7 @@ void WireGuardSession::openPipe(quint64 epoch,bool cleanup) {
         connect(&socket_,&QLocalSocket::connected,this,[this,epoch,cleanup] {
             if (epoch!=epoch_) return;
             const auto verified=platform_->verifyTunServer(socket_.socketDescriptor());
-            if (!verified.ok) { fail(verified.error); return; }
+            if (!verified.ok) { fail(verified.error,true); return; }
             sendInitial(cleanup);
         });
         socket_.connectToServer(pipeName_,QIODevice::ReadWrite);
@@ -115,17 +115,17 @@ void WireGuardSession::sendInitial(bool cleanup) {
     const auto written=socket_.write(pending_);
     const auto expected=pending_.size();
     clearPayload();
-    if (written!=expected) fail("WireGuard 配置请求未完整提交");
+    if (written!=expected) fail("WireGuard 配置请求未完整提交",true);
 }
 
 void WireGuardSession::readReplies() {
     input_+=socket_.readAll();
-    if (input_.size()>32768) { fail("WireGuard 服务响应超过预算"); return; }
+    if (input_.size()>32768) { fail("WireGuard 服务响应超过预算",true); return; }
     while (input_.contains('\n')) {
         const auto split=input_.indexOf('\n');
         const auto row=QJsonDocument::fromJson(input_.left(split)).object();
         input_.remove(0,split+1);
-        if (row.value("protocol").toInt()!=2 || !row.value("ok").isBool()) { fail("WireGuard 服务协议不兼容"); return; }
+        if (row.value("protocol").toInt()!=2 || !row.value("ok").isBool()) { fail("WireGuard 服务协议不兼容",true); return; }
         if (!row.value("ok").toBool()) {
             if (row.value("cleanup_confirmed").toBool()) lease_=false;
             fail(row.value("error").toString("WireGuard 请求失败").left(400));
@@ -145,7 +145,7 @@ void WireGuardSession::readReplies() {
         const auto observed=row.value("observation").toObject();
         if ((op!="wireguard-started"&&op!="wireguard-status") || !row.value("routes").isArray() ||
             !observed.value("peers").isArray() || observed.value("adapter_luid").toString().isEmpty()) {
-            fail("WireGuard 服务未返回可核验的接口状态");
+            fail("WireGuard 服务未返回可核验的接口状态",true);
             return;
         }
         observation_=row;
@@ -173,11 +173,13 @@ void WireGuardSession::finishStop(Result result) {
     if (done) done(std::move(result));
 }
 
-void WireGuardSession::fail(const QString& reason) {
+void WireGuardSession::fail(const QString& reason,bool serviceIssue) {
+    serviceIssue_=serviceIssue;
+    auto result=Result::fail(reason);result.data["recovery_target"]=serviceIssue?"service":"tunnel";
     const bool lostActive=active_ && !stopDone_;
     auto done=std::exchange(startDone_,{});
-    finishStop(Result::fail(reason));
-    if (done) done(Result::fail(reason));
+    finishStop(result);
+    if (done) done(result);
     if (lostActive) emit lost(reason);
 }
 

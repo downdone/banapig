@@ -1,5 +1,6 @@
 <RCC>
   <qresource prefix="/flags">
+    <file alias="region-aliases.tsv">region-aliases.tsv</file>
     <file alias="HK.png">flags/HK.png</file>
     <file alias="TW.png">flags/TW.png</file>
     <file alias="JP.png">flags/JP.png</file>

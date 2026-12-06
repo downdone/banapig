@@ -8,6 +8,7 @@ class RemoteBackupDialog final:public TaskDialog {
 public:
     RemoteBackupDialog(AppController* controller,QWidget* parent=nullptr);
 private:
+    void renderRows();
     void updateActions();
     AppController* controller_;bool listing_=false;
     QPushButton *upload_,*list_,*download_,*cancel_;QLabel *hint_,*empty_;

@@ -1,6 +1,8 @@
+#include <QCoreApplication>
 #pragma once
 #include "NodePresentation.h"
 #include "UiTheme.h"
+#include "ProxyTableModel.h"
 #include <QtWidgets>
 
 namespace banapig::WindowParts {
@@ -15,19 +17,19 @@ public:
         if (!index.isValid()) return false;
         const auto card=option.rect.adjusted(3,3,-5,-5);
         if (view->objectName()=="nodeCards" && QRect(card.right()-30,card.center().y()-13,26,26).contains(event->pos())) {
-            QToolTip::showText(event->globalPos(),QStringLiteral("查看节点详情；不会切换节点"),view); return true;
+            QToolTip::showText(event->globalPos(),QCoreApplication::translate("Nodes","View node details without switching nodes"),view); return true;
         }
         if (view->objectName()=="nodeCards" && nodeDelayRect(card.adjusted(0,0,-32,0),view->font(),index.siblingAtColumn(2).data().toString()).contains(event->pos())) {
-            const auto action=view->property("nodeTestEnabled").toBool()?QString("点击重新测试此节点延迟；不会使用或切换节点"):QString("当前无法测速；等待任务结束或内核就绪"); QToolTip::showText(event->globalPos(),action+"<br>"+index.data(Qt::ToolTipRole).toString().toHtmlEscaped().replace('\n',"<br>"),view); return true;
+            const auto action=view->property("nodeTestEnabled").toBool()?QCoreApplication::translate("Nodes","Test this node again without selecting or switching it"):QCoreApplication::translate("Nodes","Testing is unavailable; wait for the current task or core readiness"); QToolTip::showText(event->globalPos(),action+"<br>"+index.data(Qt::ToolTipRole).toString().toHtmlEscaped().replace('\n',"<br>"),view); return true;
         }
-        const auto name=index.siblingAtColumn(0).data(Qt::UserRole).toString(); const bool group=index.siblingAtColumn(1).data().toString()=="策略组 ›";
+        const auto name=index.siblingAtColumn(0).data(Qt::UserRole).toString(); const bool group=index.data(ProxyTableModel::IsGroup).toBool();
         const auto region=NodePresentation::location(name);
-        const auto hint=(group?QString("策略组 · "):QString())+(!region.code.isEmpty()?region.label+"（按名称识别）":QString("位置未识别"));
+        const auto hint=(group?QCoreApplication::translate("Nodes","Group · "):QString())+(!region.code.isEmpty()?region.label+QCoreApplication::translate("Nodes"," (identified by name)"):QCoreApplication::translate("Nodes","Location not identified"));
         QToolTip::showText(event->globalPos(),index.data(Qt::ToolTipRole).toString().toHtmlEscaped().replace('\n',"<br>")+"<br>"+hint,view); return true;
     }
 protected:
     QIcon nodeIcon(const QModelIndex& index) const {
-        const auto name=index.siblingAtColumn(0).data(Qt::UserRole).toString(); const bool group=index.siblingAtColumn(1).data().toString()=="策略组 ›";
+        const auto name=index.siblingAtColumn(0).data(Qt::UserRole).toString(); const bool group=index.data(ProxyTableModel::IsGroup).toBool();
         const auto key=NodePresentation::iconKey(name,group)+QChar::Null+QString(UiTheme::Secondary);
         if (!icons_.contains(key)) icons_.insert(key,NodePresentation::icon(name,group)); return icons_.value(key);
     }

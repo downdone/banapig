@@ -1,4 +1,5 @@
 #include "TaskSection.h"
+#include "UiText.h"
 #include "UiTheme.h"
 #include <QVBoxLayout>
 #include <QHBoxLayout>
@@ -9,6 +10,9 @@ TaskSection::TaskSection(const QString& title,QWidget* parent):QFrame(parent) {
     setSizePolicy(QSizePolicy::Preferred,QSizePolicy::Maximum);
     body_=new QVBoxLayout(this);body_->setContentsMargins(UiTheme::Spacing4,UiTheme::Spacing4,UiTheme::Spacing4,UiTheme::Spacing4);body_->setSpacing(UiTheme::Spacing3);body_->setAlignment(Qt::AlignTop);
     if(!title.isEmpty()) {auto* label=new QLabel(title);heading_=label;label->setObjectName("sectionTitle");UiTheme::applyTextRole(label,UiTheme::TextRole::Section);label->setTextFormat(Qt::PlainText);body_->addWidget(label);}
+}
+TaskSection::TaskSection(LocalizedText title,QWidget* parent):TaskSection(title.render(),parent) {
+    if(heading_)UiText::set(heading_,"text",std::move(title));
 }
 void TaskSection::addHeaderAction(QWidget* action) {
     if(!header_) {

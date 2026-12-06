@@ -10,6 +10,21 @@ using namespace banapig;
 class UiModelTests final : public QObject {
     Q_OBJECT
 private slots:
+    void init(){QVERIFY(Translation::instance().setLanguage("zh_CN"));}
+    void languagePreservesIdentitySortingAndStableRoles() {
+        ProxyTableModel model;QJsonObject proxies{{"Parent",QJsonObject{{"all",QJsonArray{"Child","node"}}}},{"Child",QJsonObject{{"all",QJsonArray{"node"}},{"type","Selector"}}},{"node",QJsonObject{{"type","Mieru"}}}};
+        model.setGroup(proxies,"Parent");model.setDelay("node",-1,"opaque-504-looking-user-text");
+        QSortFilterProxyModel filter;filter.setSourceModel(&model);filter.setSortRole(Qt::UserRole);filter.sort(2);
+        QPersistentModelIndex selected(model.index(0,0));QSignalSpy reset(&model,&QAbstractItemModel::modelReset);
+        QVERIFY(model.index(0,1).data(ProxyTableModel::IsGroup).toBool());
+        QVERIFY(model.index(1,2).data(ProxyTableModel::DelayFailed).toBool());
+        const auto identity=filter.index(0,0).data(Qt::UserRole);
+        QVERIFY(Translation::instance().setLanguage("en"));
+        QCOMPARE(model.index(0,1).data().toString(),QString("Group ›"));QCOMPARE(model.index(1,2).data().toString(),QString("Failed"));
+        QCOMPARE(reset.count(),0);QVERIFY(selected.isValid());QCOMPARE(selected.data(Qt::UserRole).toString(),QString("Child"));
+        QCOMPARE(filter.index(0,0).data(Qt::UserRole),identity);
+        QVERIFY(Translation::instance().setLanguage("zh_CN"));QCOMPARE(reset.count(),0);
+    }
     void hairlineStaysOnePhysicalPixelAtFractionalDpi() {
         QImage image(90,60,QImage::Format_ARGB32_Premultiplied);
         image.setDevicePixelRatio(1.5);

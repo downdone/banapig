@@ -2,6 +2,7 @@
 #include "UiTheme.h"
 #include "ChevronToolButton.h"
 #include "EmptyState.h"
+#include "UiText.h"
 #include <QTableWidget>
 #include <QHeaderView>
 
@@ -44,6 +45,12 @@ inline QPushButton* button(const QString& text, QLayout* layout, ButtonTier tier
     auto* b = button(text, tier);
     layout->addWidget(b);
     return b;
+}
+inline QPushButton* button(LocalizedText value,ButtonTier tier=ButtonTier::Secondary) {
+    auto* result=button(QString(),tier);UiText::set(result,"text",std::move(value));return result;
+}
+inline QPushButton* button(LocalizedText value,QLayout* layout,ButtonTier tier=ButtonTier::Secondary) {
+    auto* result=button(std::move(value),tier);layout->addWidget(result);return result;
 }
 // 对话框与弹窗内距（规范 §4）：对话框 上12 右16 下12 左16；弹窗/菜单 8 四边。
 inline void dialogInsets(QLayout* layout) {

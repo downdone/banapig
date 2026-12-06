@@ -2,7 +2,7 @@
 // invariant: public persistent values preserve distinct version identities and explicit default policy
 // forbidden: logging credential-bearing values or treating transient intent as observed state
 // lifecycle: values cross documented boundaries; Controller and storage own effects
-// tests: engine, domain_contract_tests
+// tests: engine, domain_contract_tests, translation_tests
 // spec: docs/architecture.md
 #pragma once
 #include <QJsonObject>
@@ -12,13 +12,19 @@
 #include <QVector>
 #include <algorithm>
 #include <iterator>
+#include <memory>
 
 namespace banapig {
+class LocalizedText;
 struct Result {
+    struct Message;
     bool ok = true;
     QString error;
     QJsonObject data;
+    std::shared_ptr<const Message> message=nullptr;
     static Result fail(const QString& message) { return {false, message, {}}; }
+    static Result fail(LocalizedText source);
+    LocalizedText errorMessage() const;
 };
 enum class CoreState { Stopped, Starting, Running, Stopping, Failed };
 enum class ProxyState { Disabled, Owned, External, Unknown };

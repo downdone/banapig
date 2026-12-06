@@ -25,6 +25,12 @@ class LinkStateTests : public QObject {
     Q_OBJECT
 
 private slots:
+    void recoveryTargetDoesNotDependOnLanguageOrErrorContents() {
+        LinkInputs input;input.hasTunnelProfiles=true;input.tunnelError="opaque";input.tunnelServiceIssue=true;
+        QVERIFY(projectLinks(input).last().serviceIssue);
+        input.tunnelServiceIssue=false;input.tunnelError=QString::fromUtf8("服务");
+        QVERIFY(!projectLinks(input).last().serviceIssue);
+    }
     void listenerOwnershipRequiresObservedFact() {
         LinkInputs input;
         input.core = CoreState::Starting;

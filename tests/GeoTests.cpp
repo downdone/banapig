@@ -4,6 +4,8 @@
 #include "profile/SubscriptionDownloader.h"
 #include "common/AtomicFile.h"
 #include "ui/GeoDataDialog.h"
+#include "common/Translation.h"
+#include <QComboBox>
 #include "ui/UiTheme.h"
 #include "ui/WidgetStyle.h"
 #include "MockHttp.h"
@@ -37,7 +39,7 @@ class GeoTests : public QObject {
     QByteArray geosite() { return field(10,field(10,"CN")+field(18,QByteArray::fromHex("0803")+field(18,"example.test"))); }
     bool validate(const QString& stage) { QProcess process; process.start(QString(BANAPIG_SOURCE_DIR)+"/cores/mihomo.exe",{"-t","-d",stage,"-f",stage+"/config.yaml"}); if (!process.waitForFinished(5000)) return false; return process.exitStatus()==QProcess::NormalExit&&process.exitCode()==0; }
 private slots:
-    void initTestCase(){WidgetStyle::install();UiTheme::setPreferences("light",100);}
+    void initTestCase(){QVERIFY(Translation::instance().setLanguage("zh_CN"));WidgetStyle::install();UiTheme::setPreferences("light",100);}
     void realDataCommitHashAndVersionIsolation() {
         QTemporaryDir root,local; auto platform=std::make_shared<GeoPlatform>(); ProfileStore store(root.path(),platform); QVERIFY(store.load().result.ok); QVERIFY(writeAtomic(local.path()+"/geoip.dat",geoip()).ok); QVERIFY(store.importGeoData(local.path()).ok);
         Settings settings; Profile p; p.id=newId(); p.sourceType="file"; p.name="Geo"; const auto old=store.prepare(p,"rules: ['MATCH,DIRECT']\n",settings,19090,QString(64,'a')); QVERIFY(old.result.ok); QByteArray frozen; QVERIFY(readFile(old.workPath+"/geoip.dat",frozen).ok); QCOMPARE(frozen,geoip());
@@ -52,7 +54,14 @@ private slots:
         const auto bad=GeoData::stage(store,"geosite.dat","invalid data"); QVERIFY(bad.ok); QVERIFY(!validate(bad.data.value("stage").toString())); GeoData::discard(root.path(),bad.data.value("stage").toString()); QByteArray after; QVERIFY(readFile(root.path()+"/geodata/manifest.json",after).ok); QCOMPARE(after,original);
         const auto tampered=GeoData::stage(store,"geosite.dat",geosite()); QVERIFY(tampered.ok); QVERIFY(writeAtomic(tampered.data.value("stage").toString()+"/geosite.dat",geosite()+"x").ok); QVERIFY(!GeoData::commit(store,tampered).ok); QVERIFY(readFile(root.path()+"/geodata/manifest.json",after).ok); QCOMPARE(after,original); QVERIFY(!GeoData::stage(store,"../escape",geosite()).ok); QVERIFY(GeoData::source("unknown").isEmpty()); QVERIFY(GeoData::source("asn.mmdb").path().endsWith("GeoLite2-ASN.mmdb"));
         AppController c(root.path(),true,nullptr,platform); QSignalSpy initialized(&c,&AppController::initialized); c.initialize(); QTRY_COMPARE(initialized.size(),1); QPointer<GeoDataDialog> dialog=new GeoDataDialog(&c); dialog->show(); auto* table=dialog->findChild<QTableWidget*>("geoDataTable"); QTRY_COMPARE(table->rowCount(),1);
-        if(const auto out=qEnvironmentVariable("BANAPIG_UI_SCREENSHOTS");!out.isEmpty()){QDir().mkpath(out);QVERIFY(dialog->grab().save(out+"/geo-populated.png"));} QVERIFY(table->item(0,4)->text().contains("一致")); QVERIFY(table->item(0,0)->toolTip().contains("SHA256")); dialog->reject(); QTRY_VERIFY(dialog.isNull()); QCOMPARE(platform->writes,0);
+        if(const auto out=qEnvironmentVariable("BANAPIG_UI_SCREENSHOTS");!out.isEmpty()){QDir().mkpath(out);QVERIFY(dialog->grab().save(out+"/geo-populated.png"));} QVERIFY(table->item(0,4)->text().contains("一致")); QVERIFY(table->item(0,0)->toolTip().contains("SHA-256")); auto* file=dialog->findChild<QComboBox*>("geoUpdateFile");file->setCurrentIndex(2);table->selectRow(0);
+        const QPersistentModelIndex selected(table->model()->index(0,0));QSignalSpy reset(table->model(),&QAbstractItemModel::modelReset);
+        QVERIFY(Translation::instance().setLanguage("en"));QCoreApplication::processEvents();
+        QCOMPARE(dialog->windowTitle(),QString("Geo data"));QTRY_COMPARE(table->item(0,4)->text(),QString("Hash matches"));
+        QCOMPARE(file->currentIndex(),2);QCOMPARE(table->currentRow(),0);QVERIFY(selected.isValid());QCOMPARE(reset.count(),0);
+        if(const auto out=qEnvironmentVariable("BANAPIG_UI_SCREENSHOTS");!out.isEmpty()){QVERIFY(dialog->grab().save(out+"/geo-en.png"));UiTheme::setPreferences("dark",120);QCoreApplication::processEvents();QVERIFY(dialog->grab().save(out+"/geo-en-dark.png"));}
+        QVERIFY(Translation::instance().setLanguage("zh_CN"));QCoreApplication::processEvents();QCOMPARE(reset.count(),0);
+        UiTheme::setPreferences("light",100);dialog->reject(); QTRY_VERIFY(dialog.isNull()); QCOMPARE(platform->writes,0);
     }
     void controllerImportObtainsGeoBeforeRealValidationAndPreservesExistingCandidate() {
         QTemporaryDir root;auto platform=std::make_shared<GeoPlatform>();ProfileStore store(root.path(),platform);QVERIFY(store.load().result.ok);

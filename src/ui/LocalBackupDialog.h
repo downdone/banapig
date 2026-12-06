@@ -11,8 +11,9 @@ public:
 private:
     void updateActions();
     void refresh();
+    void renderRows();
     AppController* controller_;
-    bool working_=false,listing_=false;
+    bool working_=false,listing_=false,showingLoading_=false;
     OperationClaim claim_;
     QPushButton *run_,*refresh_,*restore_;
     QLabel* hint_;

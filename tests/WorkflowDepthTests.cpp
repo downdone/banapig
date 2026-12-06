@@ -449,7 +449,7 @@ private slots:
         c.configureWireGuardObservationForTests({{"active",false},{"profile_id",profile.id},{"phase","connecting"}});
         emit c.wireGuardChanged();
         QVERIFY(notice->isVisible()); QCOMPARE(notice->text(),QString("正在连接"));
-        c.configureWireGuardObservationForTests({{"active",false},{"profile_id",profile.id},{"error","服务不可用"}});
+        c.configureWireGuardObservationForTests({{"active",false},{"profile_id",profile.id},{"error","服务不可用"},{"service_issue",true}});
         emit c.wireGuardChanged();
         QVERIFY(notice->isVisible()); QCOMPARE(notice->text(),QString("服务不可用"));
         c.configureWireGuardObservationForTests({{"active",true},{"profile_id",profile.id},{"error","采样失败"}});

@@ -446,6 +446,7 @@ private:
     QJsonObject wireGuardObservationForTests_;
     bool hasWireGuardObservationForTests_ = false;
     QString wireGuardPhase_, wireGuardError_, wireGuardSample_;
+    bool wireGuardServiceIssue_=false;
     QString wireGuardConnectBlock() const;
     // 租约闸门的唯一构造点：所有「是否被 WireGuard 租约拒绝」都经此判定。
     SessionGate sessionGate() const;

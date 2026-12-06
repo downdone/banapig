@@ -1,3 +1,4 @@
+#include <QCoreApplication>
 #pragma once
 #include "UiTheme.h"
 #include "UiIcons.h"
@@ -28,13 +29,13 @@ public:
         UiHairline::bottom(p,rect,46,QColor(UiTheme::Separator));
         const QRect badge(rect.left()+12,rect.center().y()-11,22,22);
         const auto name=index.data(Qt::DisplayRole).toString();
-        NodePresentation::icon(name,index.data(NodeRowModel::Subtitle).toString().contains("策略组")).paint(p,badge);
+        NodePresentation::icon(name,index.data(NodeRowModel::IsNestedGroup).toBool()).paint(p,badge);
         auto small=UiTheme::rowCaptionFont(option.font);
         const auto latency=index.data(NodeRowModel::LatencyText).toString();
         auto color=QColor(UiTheme::Secondary);
         bool numeric=false; const int ms=latency.section(' ',0,0).toInt(&numeric);
         if (numeric) color=QColor(ms<=300?UiTheme::Success:UiTheme::Warning);
-        if (latency.contains("失败")||latency.contains("超时")) color=QColor(UiTheme::Error);
+        if (index.data(NodeRowModel::DelayFailed).toBool()) color=QColor(UiTheme::Error);
         if (const auto* view=qobject_cast<const QListView*>(option.widget); view&&view->property("nodeTestEnabled").toBool()&&view->property("nodeDelayHover").toString()==name) {
             p->setPen(Qt::NoPen); p->setBrush(QColor(UiTheme::Control)); p->drawRoundedRect(delayRect(rect),UiTheme::ControlRadius,UiTheme::ControlRadius);
         }
@@ -51,7 +52,7 @@ public:
         if (current) UiIcons::icon(UiIcons::Glyph::Check,UiTheme::Brand).paint(p,
             QRect(left+titleMetrics.horizontalAdvance(visibleName)+8,top+(line-16)/2,16,16));
         p->setFont(small); p->setPen(QColor(UiTheme::Secondary));
-        const auto sub=index.data(NodeRowModel::IsAutoGroup).toBool()?QString("自动选路 · 不可手动切换"):index.data(NodeRowModel::Subtitle).toString();
+        const auto sub=index.data(NodeRowModel::IsAutoGroup).toBool()?QCoreApplication::translate("Nodes","Automatic routing · manual switching unavailable"):index.data(NodeRowModel::Subtitle).toString();
         p->drawText(QRect(left,top+line+1,width,QFontMetrics(small).height()),Qt::AlignLeft|Qt::AlignVCenter,QFontMetrics(small).elidedText(sub,Qt::ElideRight,width));
         if (option.state.testFlag(QStyle::State_HasFocus)&&option.widget&&option.widget->property("keyboardFocus").toBool()) { p->setPen(QPen(QColor(UiTheme::Focus),UiTheme::EmphasisStroke)); p->setBrush(Qt::NoBrush); p->drawRoundedRect(rect.adjusted(1,1,-1,-1),UiTheme::nestedRadius(UiTheme::ControlRadius,UiTheme::SpacingLineTight),UiTheme::nestedRadius(UiTheme::ControlRadius,UiTheme::SpacingLineTight)); }
         p->restore();

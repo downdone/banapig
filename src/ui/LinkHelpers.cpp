@@ -30,7 +30,7 @@ bool tunnelNeedsReview(const WireGuardProfile& profile){
 }
 QuickControlView tunnelControlView(const AppState& state,const TunnelDetail& detail,bool hasProfile,bool review){
     const bool canUse=!state.busy&&!state.exiting&&detail.phase.isEmpty();
-    const bool standard=!detail.cleanupPending&&!detail.error.contains("服务")&&
+    const bool standard=!detail.cleanupPending&&!detail.serviceIssue&&
         (detail.active||(hasProfile&&!review));
     return {detail.active,detail.active?canUse:canUse&&!state.readOnly&&detail.blockedReason.isEmpty(),standard,
         detail.active?QCoreApplication::translate("Status","Disconnect the active tunnel"):QCoreApplication::translate("Status","Connect the selected tunnel profile")};

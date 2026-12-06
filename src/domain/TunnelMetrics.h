@@ -37,6 +37,7 @@ struct TunnelDetail {
     bool cleanupPending = false;
     QString phase;
     QString error;
+    bool serviceIssue = false;
     QString blockedReason;
     QString profileId;
     QStringList routes;

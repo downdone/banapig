@@ -2,6 +2,24 @@
 
 ## I18N35 规则与国际化基础（2026-12-06，全局迁移进行中）
 
+上述源绑定/布局追加的最终结算：shared-layout-regression中10/12通过，appearance_prefs_tests暴露一般LayoutRequest触发窗口回弹（Hotkeys主动780×500后被增高582）；appearance_tests曾在brandSignature场景发生SEGV，单场景GDB未复现崩溃，只观察到默认英文下硬编码144侧栏断言失败（实为185），原崩溃根因未确证，不反推成布局原因。窗口重测触发器改为LanguageChange/FontChange，增加主动resize不回弹反例；外观夹具显式中文后宽度实际146，按既有I18N自然宽度合同改为折叠/展开恢复实际初值并继续检查全局上限、所有入口和对齐，没有改产品侧栏宽度。原始回归/重试失败日志均保留。
+
+layout-policy-final中appearance_prefs_tests21.86秒、backup_tests18.00秒首轮通过；旧144断言仍失败并保留后，仅重建外观测试（sidebar-roundtrip-build），最终appearance_tests首轮通过69.79秒，无崩溃。task-policy-native新增几何+手动resize反例为3 passed/0 failed/1371毫秒；core-native为3 passed/0 failed/834毫秒，英文原图已直接审视，历史/维护动作/路径字段完整、选中身份保留。相同源文本机制的13项集成证据沿上段；最终全量冻结仍需一次默认集成，未将本片局部通过当作全量包资格。
+
+当前目录1032消息=1011中文词条+21英文标准；源债务2932→2545，已移除候选的基线棘轮仅收紧子集，剩余显示/后台文本不隐藏。规模554/41582→558/42020（新增LocalizedText/UiText两对文件）、cross-module462→478；新Widgets独立测试目标使CTest139→140、exe60→61、testexe53→54。Controller头仅增服务恢复bool一行，依赖者61/闭包36/直接include23不变；JSON债务448/145/484和层违规0不变。最终文档219/CONTRACT233/隐私250、token/目录/测试接线/功能映射及架构边界通过；其余任务继续，尚无包。
+
+完整迁移追加（进行中）：引入domain/LocalizedText与ui/UiText；源键/按值参数、嵌套参数、百分号原文、最新绑定覆盖、销毁与重入、拒绝编辑正文均有替身测试。Result保留不可变源值且error改写自动失效，脱敏不能经重译恢复；Translator由独立候选替换而非原位load，后台render与主线程100次切换测试通过。QtCore单元与Widgets独立绑定目标不链接引擎/UI整库。新增英文源调用与TS目录的双向提取缺失门禁及错context反例。
+
+稳定状态修正：节点IsGroup/DelayFailed角色取代中文比较；WireGuard服务恢复用显式service_issue/recovery_target；HTTP504、Network TimeoutError及本地计时器用timeout事实。Geo使用scope/policy_code/custom_source，检查结果与本地/远端备份历史缓存原位重译，版本、路径、密码/周期/选择不改；Regions显示名分离自多语匹配TSV，缓存只保存英文源和代码。备份计划/创建恢复及相关profile校验错误、内核管理菜单/详情/历史已迁移；其他Controller错误与独立任务仍未完成，不能称全局交付。
+
+初次文本值构建因QString无QStringList动态arg重载失败（text-bindings-build），改为一次源占位符替换避免用户参数中的%被再次解释；第一次节点模型链接漏接domain（stable-states-build），新增button重载暴露旧button({})歧义（stable-states-rebuild），已显式QString空值。BackupErrors helper原名text与局部text冲突（backup-source-final-build），统一为localized；首次反向层依赖已纠正为domain值，并以隐藏Message实现保持Controller头闭包36、边界0与JSON债务448/145/484不变。所有原始日志保留。
+
+首次12项回归仅Geo/备份新测试在LanguageChange排队回调执行前立即断言而失败（bound-consumers-tests，含两次结果）；改为QTRY等待真实结果，没有改产品数据行为。最终source-binding-qualified-build与13项source-binding-qualified-tests首轮全过88.45秒：翻译值/绑定/节点模型/LinkState、WG、工作流、WebDAV、服务、Geo、备份、网站及目录。Regions原生3 passed/0 failed/574毫秒；Geo原生3 passed/0 failed/930毫秒；备份原生5 passed/0 failed/4385毫秒。均临时数据/假平台，不写宿主代理或路由。
+
+截图source-binding-native审视未通过：remote-plan-en-dark英文120%标签裁切，local-plan-en分区空白过大。第一次去stretch/补行高仍未消除Qt缓存（layout-repair、layout-geometry、layout-diagnostic及layout-invalidation原图/日志保留）；统一行高测量和实际排布后文字不重叠但祖先视口仍裁切（layout-arrangement）。补有限TaskDialog布局后重测及祖先视口断言；task-refit-native为3 passed/0 failed/1360毫秒，已直接审视最终浅色本地与深色120%远端原图，所有字段/底部动作可见、分区不等分留白。扩大会消费同一FormLayout/TaskColumns的回归进行中，未结算最终通过。
+
+一次附加构建在前一构建未结束时启动，Ninja restat因并发占用失败（shared-layout-additional-build）；等待原构建完成后串行重建成功（additional-rebuild），没有改产品或放宽检查。后续构建保持串行。内核管理语言断言及新的共享几何回归包含在shared-layout-regression候选，结果待追加。全量迁移/包资源/最终默认集成仍未完成，无预览包。
+
 第十三片链接导入与移除预览：NodeLinksEditor按稳定Hint枚举及缓存结果重译提示/表头，不改变revision、不发changed、不重查链接。NodeLinksImportDialog与ProxyRemovalDialog分别拥有导入暂存和引用呈现，以current/available/stage回调连接目录；两者不直接依赖Controller，不发布配置。移除缓存Result、kind/name角色就地更新前缀，保留项身份、选择及滚动，最多显示100引用；stage前再次校验新鲜度和可用性。目录仍唯一拥有before/版本/草稿与拨号链裁剪，异步回送保留owner/子窗口QPointer。解析器/Controller原始错误仍是未完成迁移范围。
 
 产品/节点编辑/链接及主UI测试目标构建成功（i18n35-node-tasks-build.log）。首次五项CTest全过35.26秒（node-tasks-tests.log），含workspace_profiles_ui；原生新增两槽含init/cleanup共4 passed、0 failed、1.503秒（node-tasks-native.txt），但截图审视发现紧凑预览上限使独立窗口产生大间距，不作最终视觉资格。新增显式useTaskPresentation只让独立任务的预览列表填剩余高度，紧凑入口默认上限不变；产品及两个受影响测试重建（node-tasks-layout-build），最终原生4 passed、0 failed、1.553秒（node-tasks-final-native.txt）。已直接审视最终英文深色导入/移除图，输入/检查/预览连续、底部动作完整，移除列表保留所选引用；初版图保留。

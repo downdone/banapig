@@ -197,7 +197,7 @@ void WebsiteTestsPage::updateResults() {
         case WebsiteResult::Queued: label="等待中"; color=UiTheme::Brand; break;
         case WebsiteResult::Testing: label="测试中…"; color=UiTheme::Brand; break;
         case WebsiteResult::Responded: label="已响应"; color=UiTheme::Success; ++completed; ++responded; break;
-        case WebsiteResult::Failed: label=result.error.contains("超时") || result.error.contains("504") || result.error.contains("timeout",Qt::CaseInsensitive) || result.error.contains("deadline exceeded",Qt::CaseInsensitive)?"超时":"未响应"; color=UiTheme::Error; ++completed; break;
+        case WebsiteResult::Failed: label=result.timedOut?"超时":"未响应"; color=UiTheme::Error; ++completed; break;
         case WebsiteResult::Cancelled: label="已取消"; ++cancelled; break;
         default: break;
         }

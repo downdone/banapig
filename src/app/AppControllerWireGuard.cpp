@@ -57,6 +57,7 @@ QJsonObject AppController::wireGuardObservation() const {
     seen["profile_id"]=runningWireGuardProfile_;
     seen["phase"]=wireGuardPhase_;
     seen["error"]=wireGuardError_;
+    seen["service_issue"]=wireGuardServiceIssue_;
     seen["sampled_at"]=wireGuardSample_;
     seen["connect_block"]=wireGuardConnectBlock();
     // 测试缝只覆盖指定键，不跳过上面的合并：否则这段主干在测试里永不执行（VP7）。
@@ -97,6 +98,7 @@ void AppController::compareWireGuardVersions(const QString& id, Completion done)
 void AppController::finishWireGuard(Result result) {
     wireGuardPhase_.clear();
     wireGuardError_=result.ok?QString{}:result.error;
+    wireGuardServiceIssue_=!result.ok&&result.data.value("recovery_target")=="service";
     const auto message=result.ok?result.data.value("notice").toString():result.error;
     if (!message.isEmpty()) diagnostics_.append("wireguard",message);
     emit wireGuardChanged();
@@ -118,7 +120,7 @@ void AppController::connectWireGuard(const QString& id,const QString& expected) 
     }
     if (!begin("正在连接 WireGuard")) return;
     wireGuardPhase_="connecting";
-    wireGuardError_.clear();
+    wireGuardError_.clear();wireGuardServiceIssue_=false;
     emit wireGuardChanged();
     const QString version=expected.isEmpty()?entry->candidate:expected;
     const auto store=wireGuardStore_;
@@ -200,7 +202,7 @@ void AppController::disconnectWireGuard(bool verifyIdle) {
     if (verifyIdle&&smoke_) { refuseOperation("冒烟模式不执行隧道断开"); return; }
     if (!begin("正在断开 WireGuard",false,true)) return;
     wireGuardPhase_="disconnecting";
-    wireGuardError_.clear();
+    wireGuardError_.clear();wireGuardServiceIssue_=false;
     emit wireGuardChanged();
     wireGuard_.stop([this](Result stopped) {
         if (!stopped.ok) { finishWireGuard(stopped); return; }

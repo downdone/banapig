@@ -1,5 +1,7 @@
+#include <QCoreApplication>
 #pragma once
 #include "NodePresentation.h"
+#include "ProxyTableModel.h"
 #include <QtWidgets>
 
 namespace banapig {
@@ -11,7 +13,8 @@ public:
     // data() 的自定义角色：委托据此区分行类型并取副标题。
     enum Role {
         RowKind = Qt::UserRole + 20,   // 0 组头 / 1 成员
-        IsAutoGroup, IsCurrent, RegionCode, LatencyText, Subtitle, GroupNote, GroupCollapsed, SourceName, SourceStamp
+        IsAutoGroup, IsCurrent, RegionCode, LatencyText, Subtitle, GroupNote, GroupCollapsed, SourceName, SourceStamp,
+        IsNestedGroup, DelayFailed
     };
     explicit NodeRowModel(QObject* parent = nullptr) : QAbstractTableModel(parent) {}
     // source 为 NodeFilter（任何以 UserRole 0 列给出成员名的模型都可以）。
@@ -65,12 +68,12 @@ public:
         if (row.member < 0) {
             switch (role) {
             case RowKind: return 0;
-            case Qt::DisplayRole: return groupName_.isEmpty()?(automatic?QString("自动策略组"):QString("手动选择")):groupName_;
+            case Qt::DisplayRole: return groupName_.isEmpty()?(automatic?QCoreApplication::translate("Nodes","Automatic group"):QCoreApplication::translate("Nodes","Manual selection")):groupName_;
             case SourceName: return sourceName_;
             case SourceStamp: return sourceStamp_;
-            case GroupNote: return QString("%1 个").arg(members_.size());
+            case GroupNote: return QCoreApplication::translate("Nodes","%1 items").arg(members_.size());
             case GroupCollapsed: return collapsed(automatic);
-            case Subtitle: return groupCurrent_.isEmpty()?QString("尚未选定成员"):QString("当前 → ")+groupCurrent_;
+            case Subtitle: return groupCurrent_.isEmpty()?QCoreApplication::translate("Nodes","No member selected"):QCoreApplication::translate("Nodes","Current → ")+groupCurrent_;
             case IsAutoGroup: return automatic;
             default: return {};
             }
@@ -83,14 +86,16 @@ public:
         case RowKind: return 1;
         case IsAutoGroup: return automatic;
         case IsCurrent: return name == current_;
+        case IsNestedGroup: return source_->data(column(0),ProxyTableModel::IsGroup);
+        case DelayFailed: return source_->data(column(2),ProxyTableModel::DelayFailed);
         case RegionCode: return NodePresentation::location(name).code;
         case LatencyText: return source_->data(column(2), Qt::DisplayRole);
         case Subtitle: {
             const auto type = source_->data(column(1), Qt::DisplayRole).toString();
-            return type == QStringLiteral("策略组 ›") ? QString("子策略组") : type;
+            return data(index,IsNestedGroup).toBool() ? QCoreApplication::translate("Nodes","Nested group") : type;
         }
-        case Qt::AccessibleTextRole: return name+" · "+data(index,Subtitle).toString()+" · "+data(index,LatencyText).toString()+(name==current_?QString(" · 当前成员"):QString());
-        case Qt::AccessibleDescriptionRole: return automatic?QString("自动选路，Enter 不修改成员；F5 测试，Ctrl+I 查看详情"):QString("Enter 选择成员，F5 测试，Ctrl+I 查看详情");
+        case Qt::AccessibleTextRole: return name+" · "+data(index,Subtitle).toString()+" · "+data(index,LatencyText).toString()+(name==current_?QCoreApplication::translate("Nodes"," · current member"):QString());
+        case Qt::AccessibleDescriptionRole: return automatic?QCoreApplication::translate("Nodes","Automatic routing; Enter does not change the member. F5: test; Ctrl+I: details"):QCoreApplication::translate("Nodes","Enter: select member; F5: test; Ctrl+I: details");
         case Qt::DisplayRole: return name;
         case Qt::ToolTipRole: return source_->data(column(0), Qt::ToolTipRole);
         default: return {};

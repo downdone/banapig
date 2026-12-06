@@ -5,12 +5,19 @@
 #include <QDateTime>
 #include <QSortFilterProxyModel>
 #include <QSet>
+#include "common/Translation.h"
 
 namespace banapig {
 class ProxyTableModel : public QAbstractTableModel {
     Q_OBJECT
 public:
-    explicit ProxyTableModel(QObject* parent = nullptr) : QAbstractTableModel(parent) {}
+    enum Role { IsGroup=Qt::UserRole+9, DelayFailed };
+    explicit ProxyTableModel(QObject* parent = nullptr) : QAbstractTableModel(parent) {
+        connect(&Translation::instance(),&Translation::languageChanged,this,[this]{
+            emit headerDataChanged(Qt::Horizontal,0,columnCount()-1);
+            if(!names_.isEmpty())emit dataChanged(index(0,0),index(names_.size()-1,columnCount()-1));
+        });
+    }
     int rowCount(const QModelIndex& parent = {}) const override;
     int columnCount(const QModelIndex& parent = {}) const override;
     QVariant data(const QModelIndex& index, int role = Qt::DisplayRole) const override;

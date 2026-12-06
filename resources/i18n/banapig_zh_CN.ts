@@ -1,4 +1,5 @@
-<?xml version='1.0' encoding='utf-8'?>
+<?xml version="1.0" encoding="utf-8"?>
+<!DOCTYPE TS>
 <TS version="2.1" language="zh_CN" sourcelanguage="en">
     <context>
         <name>DraftGuard</name>
@@ -2023,12 +2024,12 @@
             <translation>下载并准备</translation>
         </message>
         <message>
-            <location filename="../../src/ui/SettingsDisclosure.cpp" line="43" />
+            <location filename="../../src/ui/SettingsDisclosure.cpp" line="46" />
             <source>Expanded</source>
             <translation>已展开</translation>
         </message>
         <message>
-            <location filename="../../src/ui/SettingsDisclosure.cpp" line="43" />
+            <location filename="../../src/ui/SettingsDisclosure.cpp" line="46" />
             <source>Collapsed</source>
             <translation>已收起</translation>
         </message>
@@ -3940,6 +3941,1639 @@ nameserver:
             <location filename="../../src/ui/ProxyRemovalDialog.cpp" line="47" />
             <source>Rule #</source>
             <translation>规则 #</translation>
+        </message>
+    </context>
+    <context>
+        <name>Backup</name>
+        <message>
+            <location filename="../../src/ui/BackupDialog.cpp" line="39" />
+            <source>Restore local backup</source>
+            <translation>恢复本地备份</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/BackupDialog.cpp" line="39" />
+            <source>Create local backup</source>
+            <translation>创建本地备份</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/BackupDialog.cpp" line="59" />
+            <source>Restore as new subscriptions and keep existing data.</source>
+            <translation>恢复为新订阅，保留现有数据。</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/BackupDialog.cpp" line="59" />
+            <source>Encrypt the selected content with a password.</source>
+            <translation>使用密码加密保存所选内容。</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/BackupDialog.cpp" line="60" />
+            <source>Browse…</source>
+            <translation>浏览…</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/BackupDialog.cpp" line="60" />
+            <source>Backup file</source>
+            <translation>备份文件</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/BackupDialog.cpp" line="61" />
+            <source>At least 8 characters</source>
+            <translation>至少 8 个字符</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/BackupDialog.cpp" line="61" />
+            <source>Backup password</source>
+            <translation>备份密码</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/BackupDialog.cpp" line="62" />
+            <source>Confirm password</source>
+            <translation>确认密码</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/BackupDialog.cpp" line="63" />
+            <source>Include subscriptions, node secrets and custom rules</source>
+            <translation>包含订阅、节点机密与自定义规则</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/BackupDialog.cpp" line="64" />
+            <source>Also restore appearance and local preferences</source>
+            <translation>同时恢复界面与本地偏好</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/BackupDialog.cpp" line="65" />
+            <source>Keep the password safe; it cannot be recovered.</source>
+            <translation>请妥善保存密码；无法找回备份密码。</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/BackupDialog.cpp" line="68" />
+            <source>Preview required</source>
+            <translation>待预览</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/BackupDialog.cpp" line="71" />
+            <source>Choose subscriptions to add</source>
+            <translation>选择新增订阅</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/BackupDialog.cpp" line="71" />
+            <source>Select all</source>
+            <translation>全选</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/BackupDialog.cpp" line="71" />
+            <source>Clear</source>
+            <translation>清空</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/BackupDialog.cpp" line="72" />
+            <source>Choose subscriptions to restore and their new names</source>
+            <translation>选择恢复的订阅及新增名称</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/BackupDialog.cpp" line="75" />
+            <source>Validate preview</source>
+            <translation>预览校验</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/BackupDialog.cpp" line="88" />
+            <source>Choose backup</source>
+            <translation>选择备份</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/BackupDialog.cpp" line="88" />
+            <source>Banapig backups (*.banapigbackup)</source>
+            <translation>Banapig 备份 (*.banapigbackup)</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/BackupDialog.cpp" line="88" />
+            <source>Save backup</source>
+            <translation>保存备份</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/BackupDialog.cpp" line="101" />
+            <source>Created: %1
+Subscriptions: %2</source>
+            <translation>创建时间：%1
+备份订阅：%2</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/BackupDialog.cpp" line="101" />
+            <source>Unknown</source>
+            <translation>未知</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/BackupDialog.cpp" line="106" />
+            <source>Overwrite backup</source>
+            <translation>覆盖备份</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/BackupDialog.cpp" line="106" />
+            <source>Replace the existing backup file?</source>
+            <translation>替换现有备份文件？</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/BackupDialog.cpp" line="107" />
+            <source>Confirm restore</source>
+            <translation>确认恢复</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/BackupDialog.cpp" line="107" />
+            <source>Restore will stop this app's proxy connection and add the selected content as new subscriptions. Existing subscriptions will be kept. Continue?</source>
+            <translation>恢复将停止本程序的代理连接，并将所选内容恢复为新订阅。现有订阅保留。继续？</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/BackupDialog.cpp" line="145" />
+            <source>%1 (skip restore)</source>
+            <translation>%1（不恢复）</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/BackupDialog.cpp" line="158" />
+            <source>Restore %1 items</source>
+            <translation>恢复 %1 项</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/BackupDialog.cpp" line="159" />
+            <source>Restore backup</source>
+            <translation>恢复备份</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/BackupDialog.cpp" line="159" />
+            <source>Create backup</source>
+            <translation>创建备份</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/BackupDialog.cpp" line="160" />
+            <source>Confirm to stop this app's connection safely and restore. Cancel to keep the connection and selection.</source>
+            <translation>确认后安全停止本程序连接并恢复；取消保留当前连接和选择。</translation>
+        </message>
+    </context>
+    <context>
+        <name>BackupErrors</name>
+        <message>
+            <location filename="../../src/profile/BackupArchive.cpp" line="28" />
+            <source>The backup exceeds 64 MiB</source>
+            <translation>备份内容超过 64 MiB</translation>
+        </message>
+        <message>
+            <location filename="../../src/profile/BackupArchive.cpp" line="30" />
+            <source>The backup does not contain a valid object</source>
+            <translation>备份内容不是有效对象</translation>
+        </message>
+        <message>
+            <location filename="../../src/profile/BackupArchive.cpp" line="31" />
+            <source>Unsupported backup version or structure</source>
+            <translation>备份版本或结构不受支持</translation>
+        </message>
+        <message>
+            <location filename="../../src/profile/BackupArchive.cpp" line="41" />
+            <source>Use the .banapigbackup extension for backup files</source>
+            <translation>备份文件请使用 .banapigbackup 扩展名</translation>
+        </message>
+        <message>
+            <location filename="../../src/profile/BackupArchive.cpp" line="47" />
+            <source>A subscription version could not be read; an incomplete backup was not created</source>
+            <translation>备份无法读取某个订阅版本，未生成不完整备份</translation>
+        </message>
+        <message>
+            <location filename="../../src/profile/BackupArchive.cpp" line="54" />
+            <source>The provider manifest is damaged; an incomplete backup was not created</source>
+            <translation>提供者清单损坏，未生成不完整备份</translation>
+        </message>
+        <message>
+            <location filename="../../src/profile/BackupArchive.cpp" line="57" />
+            <location filename="../../src/profile/BackupArchive.cpp" line="61" />
+            <source>Backup source data exceeds 32 MiB; back up in smaller batches</source>
+            <translation>备份源数据超过 32 MiB，请分批备份</translation>
+        </message>
+        <message>
+            <location filename="../../src/profile/BackupArchive.cpp" line="59" />
+            <source>A provider snapshot is missing; an incomplete backup was not created</source>
+            <translation>备份缺少提供者快照，未生成不完整备份</translation>
+        </message>
+        <message>
+            <location filename="../../src/profile/BackupArchive.cpp" line="63" />
+            <source>The provider declaration does not match its snapshot source; an incomplete backup was not created</source>
+            <translation>提供者声明与快照来源不一致，未生成不完整备份</translation>
+        </message>
+        <message>
+            <location filename="../../src/profile/BackupArchive.cpp" line="64" />
+            <source>A provider snapshot hash does not match; an incomplete backup was not created</source>
+            <translation>提供者快照哈希不一致，未生成不完整备份</translation>
+        </message>
+        <message>
+            <location filename="../../src/profile/BackupArchive.cpp" line="73" />
+            <source>The backup exceeds 64 MiB; the existing file was not overwritten</source>
+            <translation>备份内容超过 64 MiB，未覆盖现有文件</translation>
+        </message>
+        <message>
+            <location filename="../../src/profile/BackupArchive.cpp" line="84" />
+            <location filename="../../src/profile/BackupArchive.cpp" line="101" />
+            <source>The backup subscription structure is damaged</source>
+            <translation>备份订阅结构损坏</translation>
+        </message>
+        <message>
+            <location filename="../../src/profile/BackupArchive.cpp" line="94" />
+            <source>The backup changed after preview; preview it again</source>
+            <translation>备份文件在预览后发生变化，请重新预览</translation>
+        </message>
+        <message>
+            <location filename="../../src/profile/BackupArchive.cpp" line="97" />
+            <source>Invalid restore selection; preview the backup again</source>
+            <translation>恢复选择无效，请重新预览</translation>
+        </message>
+        <message>
+            <location filename="../../src/profile/BackupArchive.cpp" line="98" />
+            <source>Select subscriptions or restore preferences</source>
+            <translation>请选择订阅或恢复偏好</translation>
+        </message>
+        <message>
+            <location filename="../../src/profile/BackupArchive.cpp" line="99" />
+            <source>Restoring would exceed 256 subscriptions</source>
+            <translation>恢复后订阅数量超过 256</translation>
+        </message>
+        <message>
+            <location filename="../../src/profile/BackupArchive.cpp" line="102" />
+            <source>Could not create the restore verification folder</source>
+            <translation>无法创建恢复校验目录</translation>
+        </message>
+        <message>
+            <location filename="../../src/profile/BackupArchive.cpp" line="106" />
+            <source>Backup settings or subscription metadata is invalid; current data is unchanged</source>
+            <translation>备份设置或订阅元数据无效，未修改当前数据</translation>
+        </message>
+        <message>
+            <location filename="../../src/profile/BackupArchive.cpp" line="122" />
+            <source>Invalid number of backup versions</source>
+            <translation>备份版本数无效</translation>
+        </message>
+        <message>
+            <location filename="../../src/profile/BackupArchive.cpp" line="126" />
+            <source>A backup configuration version is damaged</source>
+            <translation>备份配置版本损坏</translation>
+        </message>
+        <message>
+            <location filename="../../src/profile/BackupArchive.cpp" line="127" />
+            <source>A backup override snapshot is damaged</source>
+            <translation>备份覆盖快照损坏</translation>
+        </message>
+        <message>
+            <location filename="../../src/profile/BackupArchive.cpp" line="129" />
+            <source>The backup provider set is incomplete or contains unknown files</source>
+            <translation>备份提供者集合不完整或含未知文件</translation>
+        </message>
+        <message>
+            <location filename="../../src/profile/BackupArchive.cpp" line="132" />
+            <source>Invalid backup provider timestamp</source>
+            <translation>备份提供者时间无效</translation>
+        </message>
+        <message>
+            <location filename="../../src/profile/BackupArchive.cpp" line="142" />
+            <source>A referenced configuration version is missing from the backup</source>
+            <translation>备份缺少引用的配置版本</translation>
+        </message>
+        <message>
+            <location filename="../../src/profile/LocalBackup.cpp" line="31" />
+            <source>The local backup folder cannot be a link</source>
+            <translation>本地备份目录不能为链接</translation>
+        </message>
+        <message>
+            <location filename="../../src/profile/LocalBackup.cpp" line="38" />
+            <source>Backup metadata is missing or does not describe an app snapshot</source>
+            <translation>备份元数据缺失或不是本程序快照</translation>
+        </message>
+        <message>
+            <location filename="../../src/profile/LocalBackup.cpp" line="48" />
+            <source>Backup integrity verification failed. The file is retained and excluded from automatic cleanup.</source>
+            <translation>备份完整性校验失败；保留文件，不参与自动清理</translation>
+        </message>
+        <message>
+            <location filename="../../src/profile/LocalBackup.cpp" line="58" />
+            <source>Local backup settings exceed the limit</source>
+            <translation>本地备份设置超过限制</translation>
+        </message>
+        <message>
+            <location filename="../../src/profile/LocalBackup.cpp" line="61" />
+            <source>Local backup settings contain unknown fields</source>
+            <translation>本地备份设置含未知字段</translation>
+        </message>
+        <message>
+            <location filename="../../src/profile/LocalBackup.cpp" line="63" />
+            <source>Invalid local backup switch type</source>
+            <translation>本地备份开关类型无效</translation>
+        </message>
+        <message>
+            <location filename="../../src/profile/LocalBackup.cpp" line="67" />
+            <source>Set a local backup interval of 1–168 hours and keep 1–30 copies</source>
+            <translation>本地备份周期为1–168小时，保留数为1–30份</translation>
+        </message>
+        <message>
+            <location filename="../../src/profile/LocalBackup.cpp" line="71" />
+            <source>The backup password must contain 8–1024 characters</source>
+            <translation>备份密码须为8–1024字符</translation>
+        </message>
+        <message>
+            <location filename="../../src/profile/LocalBackup.cpp" line="72" />
+            <source>The backup password cannot contain control characters</source>
+            <translation>备份密码不能含控制字符</translation>
+        </message>
+        <message>
+            <location filename="../../src/profile/LocalBackup.cpp" line="75" />
+            <source>Invalid local backup time</source>
+            <translation>本地备份时间无效</translation>
+        </message>
+        <message>
+            <location filename="../../src/profile/LocalBackup.cpp" line="89" />
+            <source>The backup folder contains more than 128 snapshots. Organize it before trying again.</source>
+            <translation>备份目录快照超过128份，请手动整理后重试</translation>
+        </message>
+        <message>
+            <location filename="../../src/profile/LocalBackup.cpp" line="106" />
+            <source>Save local backup settings first</source>
+            <translation>请先保存本地备份设置</translation>
+        </message>
+        <message>
+            <location filename="../../src/profile/LocalBackup.cpp" line="107" />
+            <source>Invalid backup reason</source>
+            <translation>备份原因无效</translation>
+        </message>
+        <message>
+            <location filename="../../src/profile/LocalBackup.cpp" line="117" />
+            <source>New backup verification failed; existing snapshots are unchanged</source>
+            <translation>新备份验证失败；旧快照保持</translation>
+        </message>
+        <message>
+            <location filename="../../src/profile/RemoteBackup.cpp" line="22" />
+            <source>Remote backup settings exceed the limit</source>
+            <translation>远端备份设置超过限制</translation>
+        </message>
+        <message>
+            <location filename="../../src/profile/RemoteBackup.cpp" line="23" />
+            <source>Remote backup settings contain unknown fields</source>
+            <translation>远端备份设置含未知字段</translation>
+        </message>
+        <message>
+            <location filename="../../src/profile/RemoteBackup.cpp" line="24" />
+            <source>Invalid remote backup text setting type</source>
+            <translation>远端备份文本设置类型无效</translation>
+        </message>
+        <message>
+            <location filename="../../src/profile/RemoteBackup.cpp" line="25" />
+            <source>Invalid remote backup switch type</source>
+            <translation>远端备份开关类型无效</translation>
+        </message>
+        <message>
+            <location filename="../../src/profile/RemoteBackup.cpp" line="26" />
+            <source>Use an HTTPS WebDAV folder URL ending in /, without credentials, a query or a fragment</source>
+            <translation>WebDAV目录须为以/结尾的HTTPS地址，不含凭据、查询或片段</translation>
+        </message>
+        <message>
+            <location filename="../../src/profile/RemoteBackup.cpp" line="27" />
+            <source>Invalid WebDAV account or backup password length; the backup password requires at least 8 characters</source>
+            <translation>WebDAV账户或备份密码长度无效（备份密码至少8字符）</translation>
+        </message>
+        <message>
+            <location filename="../../src/profile/RemoteBackup.cpp" line="28" />
+            <source>Remote backup settings cannot contain control characters</source>
+            <translation>远端备份设置不能含控制字符</translation>
+        </message>
+        <message>
+            <location filename="../../src/profile/RemoteBackup.cpp" line="29" />
+            <source>Invalid backup route or interval; use 1–168 hours</source>
+            <translation>备份路径或周期无效（1–168小时）</translation>
+        </message>
+        <message>
+            <location filename="../../src/profile/RemoteBackup.cpp" line="30" />
+            <source>Invalid backup timestamp</source>
+            <translation>备份时间字段无效</translation>
+        </message>
+        <message>
+            <location filename="../../src/profile/RemoteBackup.cpp" line="33" />
+            <location filename="../../src/profile/RemoteBackup.cpp" line="39" />
+            <source>The backup folder cannot be a link</source>
+            <translation>备份目录不能为链接</translation>
+        </message>
+        <message>
+            <location filename="../../src/profile/RemoteBackup.cpp" line="39" />
+            <source>Invalid downloaded backup size or destination extension</source>
+            <translation>下载备份大小或目标扩展名无效</translation>
+        </message>
+    </context>
+    <context>
+        <name>BackupPlan</name>
+        <message>
+            <location filename="../../src/ui/BackupPlanEditor.cpp" line="34" />
+            <source>WebDAV backup plan</source>
+            <translation>WebDAV备份计划</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/BackupPlanEditor.cpp" line="34" />
+            <source>Local backup plan</source>
+            <translation>本地备份计划</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/BackupPlanEditor.cpp" line="37" />
+            <source>Local snapshots</source>
+            <translation>本地快照</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/BackupPlanEditor.cpp" line="40" />
+            <source>Scheduled backups</source>
+            <translation>定时备份</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/BackupPlanEditor.cpp" line="41" />
+            <source> hours</source>
+            <translation> 小时</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/BackupPlanEditor.cpp" line="42" />
+            <source>Backup interval</source>
+            <translation>备份周期</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/BackupPlanEditor.cpp" line="44" />
+            <location filename="../../src/ui/BackupPlanEditor.cpp" line="92" />
+            <source>Connection and protection</source>
+            <translation>连接与保护</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/BackupPlanEditor.cpp" line="44" />
+            <location filename="../../src/ui/BackupPlanEditor.cpp" line="92" />
+            <source>Protection</source>
+            <translation>保护参数</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/BackupPlanEditor.cpp" line="53" />
+            <source>HTTPS folder</source>
+            <translation>HTTPS目录</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/BackupPlanEditor.cpp" line="53" />
+            <source>Account</source>
+            <translation>账户</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/BackupPlanEditor.cpp" line="53" />
+            <source>Account password</source>
+            <translation>账户密码</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/BackupPlanEditor.cpp" line="54" />
+            <location filename="../../src/ui/BackupPlanEditor.cpp" line="62" />
+            <source>Backup password</source>
+            <translation>备份密码</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/BackupPlanEditor.cpp" line="54" />
+            <location filename="../../src/ui/BackupPlanEditor.cpp" line="62" />
+            <source>Confirm backup password</source>
+            <translation>确认备份密码</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/BackupPlanEditor.cpp" line="55" />
+            <location filename="../../src/ui/BackupPlanEditor.cpp" line="83" />
+            <source>Direct</source>
+            <translation>直连</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/BackupPlanEditor.cpp" line="55" />
+            <location filename="../../src/ui/BackupPlanEditor.cpp" line="83" />
+            <source>Through current core</source>
+            <translation>经当前内核</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/BackupPlanEditor.cpp" line="56" />
+            <source>Transfer route</source>
+            <translation>传输路径</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/BackupPlanEditor.cpp" line="57" />
+            <source>Local network server</source>
+            <translation>本地网络服务器</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/BackupPlanEditor.cpp" line="57" />
+            <source>Allow a local network server; a valid HTTPS certificate is still required</source>
+            <translation>允许本地网络服务器，仍须有效HTTPS证书</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/BackupPlanEditor.cpp" line="59" />
+            <source>Snapshot before major changes</source>
+            <translation>重大变更前快照</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/BackupPlanEditor.cpp" line="60" />
+            <source> copies</source>
+            <translation> 份</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/BackupPlanEditor.cpp" line="61" />
+            <source>Keep latest</source>
+            <translation>保留最近</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/BackupPlanEditor.cpp" line="64" />
+            <source>Disable and clear credentials</source>
+            <translation>停用并清除凭据</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/BackupPlanEditor.cpp" line="64" />
+            <source>Disable and clear password</source>
+            <translation>停用并清除密码</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/BackupPlanEditor.cpp" line="65" />
+            <source>Back up now</source>
+            <translation>立即备份</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/BackupPlanEditor.cpp" line="65" />
+            <source>Remote history</source>
+            <translation>远端历史</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/BackupPlanEditor.cpp" line="65" />
+            <source>Snapshot history</source>
+            <translation>快照历史</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/BackupPlanEditor.cpp" line="67" />
+            <source>Apply plan</source>
+            <translation>应用计划</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/BackupPlanEditor.cpp" line="70" />
+            <source>Clear backup protection</source>
+            <translation>清除备份保护</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/BackupPlanEditor.cpp" line="70" />
+            <source>Stop this plan and clear its saved credentials? Existing snapshots stay available and still require the original backup password.</source>
+            <translation>停止本计划并清除本机保存的凭据？已有快照保留，恢复仍需原备份密码。</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/BackupPlanEditor.cpp" line="88" />
+            <source>Confirm and apply</source>
+            <translation>确认并生效</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/BackupPlanEditor.cpp" line="89" />
+            <source>Cancel</source>
+            <translation>取消</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/BackupPlanEditor.cpp" line="92" />
+            <source>Backup plan</source>
+            <translation>备份计划</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/BackupPlanEditor.cpp" line="135" />
+            <source>Load current values</source>
+            <translation>载入新值</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/BackupPlanEditor.cpp" line="135" />
+            <source>Discard changes</source>
+            <translation>放弃修改</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/BackupPlanEditor.cpp" line="136" />
+            <source>The plan changed. Discard this draft to edit its current values.</source>
+            <translation>计划已更新；放弃本区修改后可编辑新值</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/BackupPlanEditor.cpp" line="137" />
+            <source>The backup passwords must match</source>
+            <translation>两次备份密码须一致</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/BackupPlanEditor.cpp" line="139" />
+            <source>No successful backup yet</source>
+            <translation>尚无成功备份</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/BackupPlanEditor.cpp" line="139" />
+            <source>Last success: %1</source>
+            <translation>最近成功：%1</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/BackupPlanEditor.cpp" line="140" />
+            <source>Unsaved</source>
+            <translation>未保存</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/BackupPlanEditor.cpp" line="140" />
+            <source>Not configured</source>
+            <translation>未配置</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/BackupPlanEditor.cpp" line="140" />
+            <source>Configured</source>
+            <translation>已配置</translation>
+        </message>
+    </context>
+    <context>
+        <name>CoreManager</name>
+        <message>
+            <location filename="../../src/ui/CoreUpdateDialog.cpp" line="37" />
+            <source>Core manager</source>
+            <translation>内核管理</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/CoreUpdateDialog.cpp" line="42" />
+            <source>Current core</source>
+            <translation>当前内核</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/CoreUpdateDialog.cpp" line="45" />
+            <source>Not running</source>
+            <translation>尚未运行</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/CoreUpdateDialog.cpp" line="47" />
+            <source>Check for updates</source>
+            <translation>检查更新</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/CoreUpdateDialog.cpp" line="47" />
+            <source>Check the official MetaCubeX/mihomo stable release. Preflight is required before applying; proxy TUN supports only the bundled fixed version.</source>
+            <translation>检查MetaCubeX/mihomo官方稳定版；需预检后应用，代理TUN仅支持随包固定版本</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/CoreUpdateDialog.cpp" line="48" />
+            <source>Download and preflight</source>
+            <translation>下载并预检</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/CoreUpdateDialog.cpp" line="49" />
+            <source>Checking the official MetaCubeX/mihomo stable release…</source>
+            <translation>正在检查MetaCubeX/mihomo官方稳定版本…</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/CoreUpdateDialog.cpp" line="49" />
+            <source>Official %1</source>
+            <translation>官方 %1</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/CoreUpdateDialog.cpp" line="49" />
+            <source>Official stable release: %1
+Asset: %2
+ZIP SHA-256: %3
+Running core: %4</source>
+            <translation>官方稳定版：%1
+资产：%2
+ZIP SHA-256：%3
+当前运行内核：%4</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/CoreUpdateDialog.cpp" line="49" />
+            <source>Download the release to preflight and apply it.</source>
+            <translation>下载后可预检并应用。</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/CoreUpdateDialog.cpp" line="50" />
+            <source>Downloading, verifying SHA-256 and preflighting a separate copy…</source>
+            <translation>正在下载、核验SHA-256并预检独立副本…</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/CoreUpdateDialog.cpp" line="52" />
+            <source>Local core file</source>
+            <translation>本地内核文件</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/CoreUpdateDialog.cpp" line="52" />
+            <source>Choose a local mihomo.exe</source>
+            <translation>选择本地 mihomo.exe</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/CoreUpdateDialog.cpp" line="53" />
+            <source>Choose local core file</source>
+            <translation>选择本地内核文件</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/CoreUpdateDialog.cpp" line="54" />
+            <source>Preflight</source>
+            <translation>预检</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/CoreUpdateDialog.cpp" line="54" />
+            <source>Preflight local core</source>
+            <translation>预检本地内核</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/CoreUpdateDialog.cpp" line="54" />
+            <source>Local file</source>
+            <translation>本地文件</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/CoreUpdateDialog.cpp" line="55" />
+            <source>Core versions</source>
+            <translation>内核版本</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/CoreUpdateDialog.cpp" line="57" />
+            <source>Core version list</source>
+            <translation>内核版本列表</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/CoreUpdateDialog.cpp" line="58" />
+            <source>No core available</source>
+            <translation>尚无可用内核</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/CoreUpdateDialog.cpp" line="59" />
+            <source>Version and verification details</source>
+            <translation>版本与校验详情</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/CoreUpdateDialog.cpp" line="61" />
+            <source>Preflight and switch…</source>
+            <translation>预检并切换…</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/CoreUpdateDialog.cpp" line="61" />
+            <source>Preflight previous</source>
+            <translation>预检上次</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/CoreUpdateDialog.cpp" line="62" />
+            <source>Version maintenance</source>
+            <translation>版本维护</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/CoreUpdateDialog.cpp" line="63" />
+            <source>Clean up unused copies</source>
+            <translation>清理未使用副本</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/CoreUpdateDialog.cpp" line="65" />
+            <source>Cancel preflight</source>
+            <translation>取消预检</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/CoreUpdateDialog.cpp" line="65" />
+            <source>Apply this version</source>
+            <translation>应用此版本</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/CoreUpdateDialog.cpp" line="66" />
+            <source>Choose local Mihomo</source>
+            <translation>选择本地Mihomo</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/CoreUpdateDialog.cpp" line="66" />
+            <source>Windows programs (*.exe)</source>
+            <translation>Windows程序 (*.exe)</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/CoreUpdateDialog.cpp" line="67" />
+            <source>This is the current core; applying it again is unnecessary.</source>
+            <translation>这是当前内核，无需重复应用。</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/CoreUpdateDialog.cpp" line="68" />
+            <source>Removed unused core copies with complete manifests; current, previous and historical copies were kept</source>
+            <translation>已清理未使用且清单完整的内核副本；当前、上次和历史中的副本保留</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/CoreUpdateDialog.cpp" line="68" />
+            <source>%1; run preflight again before retrying</source>
+            <translation>%1；重新预检后可再试</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/CoreUpdateDialog.cpp" line="72" />
+            <source>Creating a separate copy and preflighting its version…</source>
+            <translation>正在建立副本并预检版本…</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/CoreUpdateDialog.cpp" line="79" />
+            <source>Preflight %1</source>
+            <translation>预检 %1</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/CoreUpdateDialog.cpp" line="80" />
+            <source>Preflight version: %1
+File size: %2 B
+SHA-256: %3
+Separate copy: %4</source>
+            <translation>预检版本：%1
+文件大小：%2 B
+SHA-256：%3
+独立副本：%4</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/CoreUpdateDialog.cpp" line="81" />
+            <source>Preflight passed. You can apply this version.</source>
+            <translation>预检通过，可应用此版本。</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/CoreUpdateDialog.cpp" line="104" />
+            <source>Version</source>
+            <translation>版本</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/CoreUpdateDialog.cpp" line="104" />
+            <source>Recorded</source>
+            <translation>记录时间</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/CoreUpdateDialog.cpp" line="104" />
+            <source>Source</source>
+            <translation>来源</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/CoreUpdateDialog.cpp" line="104" />
+            <source>Status</source>
+            <translation>状态</translation>
+        </message>
+    </context>
+    <context>
+        <name>CoreVersions</name>
+        <message>
+            <location filename="../../src/ui/CoreVersionCatalog.h" line="12" />
+            <source>Version not verified</source>
+            <translation>版本待确认</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/CoreVersionCatalog.h" line="12" />
+            <source>Current configuration</source>
+            <translation>当前配置</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/CoreVersionCatalog.h" line="12" />
+            <source>Previous configuration</source>
+            <translation>上次配置</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/CoreVersionCatalog.h" line="15" />
+            <source>Official</source>
+            <translation>官方</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/CoreVersionCatalog.h" line="15" />
+            <source>Bundled</source>
+            <translation>随包</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/CoreVersionCatalog.h" line="15" />
+            <source>Before switch</source>
+            <translation>切换前</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/CoreVersionCatalog.h" line="15" />
+            <source>Local</source>
+            <translation>本地</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/CoreVersionCatalog.h" line="20" />
+            <source>Current · running</source>
+            <translation>当前 · 运行中</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/CoreVersionCatalog.h" line="20" />
+            <source>Current · stopped</source>
+            <translation>当前 · 未运行</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/CoreVersionCatalog.h" line="21" />
+            <source>Previous</source>
+            <translation>上次</translation>
+        </message>
+    </context>
+    <context>
+        <name>GeoData</name>
+        <message>
+            <location filename="../../src/profile/GeoData.cpp" line="30" />
+            <source>The default Geo directory is a link; it was not read</source>
+            <translation>Geo默认目录为链接，未读取</translation>
+        </message>
+        <message>
+            <location filename="../../src/profile/GeoData.cpp" line="53" />
+            <source>Invalid Geo file name or size</source>
+            <translation>Geo名称或大小无效</translation>
+        </message>
+        <message>
+            <location filename="../../src/profile/GeoData.cpp" line="65" />
+            <source>Invalid staged Geo snapshot</source>
+            <translation>Geo暂存快照无效</translation>
+        </message>
+        <message>
+            <location filename="../../src/profile/GeoData.cpp" line="66" />
+            <source>The Geo file changed during validation; it was not replaced</source>
+            <translation>Geo文件在校验期间发生变化，未替换</translation>
+        </message>
+        <message>
+            <location filename="../../src/profile/GeoData.cpp" line="71" />
+            <source>An existing Geo file is a link; it was not merged</source>
+            <translation>既有Geo文件为链接，未合并</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/GeoDataDialog.cpp" line="22" />
+            <source>Geo data</source>
+            <translation>Geo 数据</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/GeoDataDialog.cpp" line="24" />
+            <source>Download update</source>
+            <translation>下载更新</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/GeoDataDialog.cpp" line="24" />
+            <source>Validate and save a default snapshot. The running version stays unchanged; reload the subscription to use it. Custom sources take priority.</source>
+            <translation>校验后保存默认快照；当前版本保持不变，重新加载订阅后生效，自定义来源优先</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/GeoDataDialog.cpp" line="24" />
+            <source>Import local files…</source>
+            <translation>导入本地…</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/GeoDataDialog.cpp" line="24" />
+            <source>Refresh list</source>
+            <translation>刷新列表</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/GeoDataDialog.cpp" line="27" />
+            <source>Downloading, validating and saving the default snapshot…</source>
+            <translation>正在下载、校验并保存默认快照…</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/GeoDataDialog.cpp" line="28" />
+            <source>Choose Geo data directory</source>
+            <translation>选择Geo数据目录</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/GeoDataDialog.cpp" line="33" />
+            <source>File</source>
+            <translation>文件</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/GeoDataDialog.cpp" line="33" />
+            <source>Location</source>
+            <translation>位置</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/GeoDataDialog.cpp" line="33" />
+            <source>Size</source>
+            <translation>大小</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/GeoDataDialog.cpp" line="33" />
+            <source>Updated</source>
+            <translation>更新时间</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/GeoDataDialog.cpp" line="33" />
+            <source>Status</source>
+            <translation>状态</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/GeoDataDialog.cpp" line="41" />
+            <source>Running version</source>
+            <translation>当前运行版本</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/GeoDataDialog.cpp" line="41" />
+            <source>Default snapshot</source>
+            <translation>默认快照</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/GeoDataDialog.cpp" line="41" />
+            <source>Unknown</source>
+            <translation>未知</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/GeoDataDialog.cpp" line="41" />
+            <source>Version file</source>
+            <translation>版本内文件</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/GeoDataDialog.cpp" line="41" />
+            <source>Hash matches</source>
+            <translation>哈希一致</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/GeoDataDialog.cpp" line="41" />
+            <source>Unrecorded or changed hash</source>
+            <translation>无记录/哈希变化</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/GeoDataDialog.cpp" line="42" />
+            <source>File in active version</source>
+            <translation>激活版本内文件</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/GeoDataDialog.cpp" line="45" />
+            <source>Source: %1
+SHA-256: %2</source>
+            <translation>来源：%1
+SHA-256：%2</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/GeoDataDialog.cpp" line="49" />
+            <source>No Geo data yet</source>
+            <translation>尚无 Geo 数据</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/GeoDataDialog.cpp" line="49" />
+            <source>This subscription uses a custom source</source>
+            <translation>当前订阅使用自定义来源</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/GeoDataDialog.cpp" line="51" />
+            <source>Core Geo auto-update is enabled; running files may change automatically</source>
+            <translation>来源开启内核自动Geo更新；运行文件可能自行变化</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/GeoDataDialog.cpp" line="51" />
+            <source>Core Geo auto-update is disabled</source>
+            <translation>当前来源未开启内核自动Geo更新</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/GeoDataDialog.cpp" line="51" />
+            <source>Could not read the current Geo policy</source>
+            <translation>当前Geo策略无法读取</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/GeoDataDialog.cpp" line="51" />
+            <source>No running configuration</source>
+            <translation>没有当前运行配置</translation>
+        </message>
+    </context>
+    <context>
+        <name>LocalBackups</name>
+        <message>
+            <location filename="../../src/ui/LocalBackupDialog.cpp" line="28" />
+            <source>Local snapshot history</source>
+            <translation>本地快照历史</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/LocalBackupDialog.cpp" line="33" />
+            <source>Back up now</source>
+            <translation>立即备份</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/LocalBackupDialog.cpp" line="33" />
+            <source>Refresh list</source>
+            <translation>刷新列表</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/LocalBackupDialog.cpp" line="34" />
+            <source>Open folder</source>
+            <translation>打开目录</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/LocalBackupDialog.cpp" line="34" />
+            <source>Preview restore…</source>
+            <translation>预览恢复…</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/LocalBackupDialog.cpp" line="42" />
+            <source>No local snapshots yet</source>
+            <translation>暂无本地快照</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/LocalBackupDialog.cpp" line="54" />
+            <source>Created</source>
+            <translation>创建时间</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/LocalBackupDialog.cpp" line="54" />
+            <source>Reason</source>
+            <translation>原因</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/LocalBackupDialog.cpp" line="54" />
+            <source>Subscriptions</source>
+            <translation>订阅数</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/LocalBackupDialog.cpp" line="54" />
+            <source>Integrity</source>
+            <translation>完整性</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/LocalBackupDialog.cpp" line="58" />
+            <source>Manual</source>
+            <translation>手动</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/LocalBackupDialog.cpp" line="58" />
+            <source>Scheduled</source>
+            <translation>计划</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/LocalBackupDialog.cpp" line="58" />
+            <source>Before change</source>
+            <translation>变更前</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/LocalBackupDialog.cpp" line="60" />
+            <source>Verified</source>
+            <translation>已校验</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/LocalBackupDialog.cpp" line="60" />
+            <source>Needs review</source>
+            <translation>需检查</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/LocalBackupDialog.cpp" line="61" />
+            <source>File SHA-256 matches. Restore will also verify the password and archive authentication.</source>
+            <translation>文件SHA-256匹配；恢复时还会验证密码和档案认证</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/LocalBackupDialog.cpp" line="71" />
+            <source>Reading snapshots…</source>
+            <translation>正在读取快照…</translation>
+        </message>
+    </context>
+    <context>
+        <name>Nodes</name>
+        <message>
+            <location filename="../../src/ui/NodeNameDelegate.h" line="20" />
+            <source>View node details without switching nodes</source>
+            <translation>查看节点详情；不会切换节点</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/NodeNameDelegate.h" line="23" />
+            <source>Test this node again without selecting or switching it</source>
+            <translation>点击重新测试此节点延迟；不会使用或切换节点</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/NodeNameDelegate.h" line="23" />
+            <source>Testing is unavailable; wait for the current task or core readiness</source>
+            <translation>当前无法测速；等待任务结束或内核就绪</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/NodeNameDelegate.h" line="27" />
+            <source>Group · </source>
+            <translation>策略组 · </translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/NodeNameDelegate.h" line="27" />
+            <source> (identified by name)</source>
+            <translation>（按名称识别）</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/NodeNameDelegate.h" line="27" />
+            <source>Location not identified</source>
+            <translation>位置未识别</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/NodeRowDelegate.h" line="55" />
+            <source>Automatic routing · manual switching unavailable</source>
+            <translation>自动选路 · 不可手动切换</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/NodeRowModel.h" line="71" />
+            <source>Automatic group</source>
+            <translation>自动策略组</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/NodeRowModel.h" line="71" />
+            <source>Manual selection</source>
+            <translation>手动选择</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/NodeRowModel.h" line="74" />
+            <source>%1 items</source>
+            <translation>%1 个</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/NodeRowModel.h" line="76" />
+            <source>No member selected</source>
+            <translation>尚未选定成员</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/NodeRowModel.h" line="76" />
+            <source>Current → </source>
+            <translation>当前 → </translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/NodeRowModel.h" line="95" />
+            <location filename="../../src/ui/ProxyTableModel.cpp" line="40" />
+            <source>Nested group</source>
+            <translation>子策略组</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/NodeRowModel.h" line="97" />
+            <source> · current member</source>
+            <translation> · 当前成员</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/NodeRowModel.h" line="98" />
+            <source>Automatic routing; Enter does not change the member. F5: test; Ctrl+I: details</source>
+            <translation>自动选路，Enter 不修改成员；F5 测试，Ctrl+I 查看详情</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/NodeRowModel.h" line="98" />
+            <source>Enter: select member; F5: test; Ctrl+I: details</source>
+            <translation>Enter 选择成员，F5 测试，Ctrl+I 查看详情</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ProxyTableModel.cpp" line="14" />
+            <source>Member</source>
+            <translation>成员名称</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ProxyTableModel.cpp" line="14" />
+            <source>Type</source>
+            <translation>类型</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ProxyTableModel.cpp" line="14" />
+            <source>Latency</source>
+            <translation>延迟</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ProxyTableModel.cpp" line="14" />
+            <source>Status</source>
+            <translation>状态</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ProxyTableModel.cpp" line="35" />
+            <source>
+Type: </source>
+            <translation>
+类型：</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ProxyTableModel.cpp" line="35" />
+            <location filename="../../src/ui/ProxyTableModel.cpp" line="39" />
+            <source>Unknown</source>
+            <translation>未知</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ProxyTableModel.cpp" line="35" />
+            <source>
+Measured: </source>
+            <translation>
+测于：</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ProxyTableModel.cpp" line="35" />
+            <source> · stale after 60 seconds</source>
+            <translation> · 60 秒后视为旧结果</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ProxyTableModel.cpp" line="39" />
+            <source>Group ›</source>
+            <translation>策略组 ›</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ProxyTableModel.cpp" line="40" />
+            <source>Current · </source>
+            <translation>当前 · </translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ProxyTableModel.cpp" line="40" />
+            <source>Stale</source>
+            <translation>已过期</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ProxyTableModel.cpp" line="40" />
+            <source>Tested</source>
+            <translation>已测</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ProxyTableModel.cpp" line="40" />
+            <location filename="../../src/ui/ProxyTableModel.cpp" line="42" />
+            <source>Failed</source>
+            <translation>失败</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ProxyTableModel.cpp" line="40" />
+            <source>Not tested</source>
+            <translation>未测速</translation>
+        </message>
+    </context>
+    <context>
+        <name>Regions</name>
+        <message>
+            <location filename="../../src/ui/NodePresentation.cpp" line="18" />
+            <source>Hong Kong</source>
+            <translation>香港</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/NodePresentation.cpp" line="19" />
+            <source>Taiwan</source>
+            <translation>台湾</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/NodePresentation.cpp" line="20" />
+            <source>Japan</source>
+            <translation>日本</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/NodePresentation.cpp" line="21" />
+            <source>Singapore</source>
+            <translation>新加坡</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/NodePresentation.cpp" line="22" />
+            <source>United States</source>
+            <translation>美国</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/NodePresentation.cpp" line="23" />
+            <source>United Kingdom</source>
+            <translation>英国</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/NodePresentation.cpp" line="24" />
+            <source>South Korea</source>
+            <translation>韩国</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/NodePresentation.cpp" line="25" />
+            <source>Germany</source>
+            <translation>德国</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/NodePresentation.cpp" line="26" />
+            <source>France</source>
+            <translation>法国</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/NodePresentation.cpp" line="27" />
+            <source>Canada</source>
+            <translation>加拿大</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/NodePresentation.cpp" line="28" />
+            <source>Australia</source>
+            <translation>澳大利亚</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/NodePresentation.cpp" line="29" />
+            <source>New Zealand</source>
+            <translation>新西兰</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/NodePresentation.cpp" line="30" />
+            <source>Malaysia</source>
+            <translation>马来西亚</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/NodePresentation.cpp" line="31" />
+            <source>Thailand</source>
+            <translation>泰国</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/NodePresentation.cpp" line="32" />
+            <source>Vietnam</source>
+            <translation>越南</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/NodePresentation.cpp" line="33" />
+            <source>Indonesia</source>
+            <translation>印度尼西亚</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/NodePresentation.cpp" line="34" />
+            <source>India</source>
+            <translation>印度</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/NodePresentation.cpp" line="35" />
+            <source>Philippines</source>
+            <translation>菲律宾</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/NodePresentation.cpp" line="36" />
+            <source>Pakistan</source>
+            <translation>巴基斯坦</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/NodePresentation.cpp" line="37" />
+            <source>Israel</source>
+            <translation>以色列</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/NodePresentation.cpp" line="38" />
+            <source>United Arab Emirates</source>
+            <translation>阿联酋</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/NodePresentation.cpp" line="39" />
+            <source>Egypt</source>
+            <translation>埃及</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/NodePresentation.cpp" line="40" />
+            <source>Nigeria</source>
+            <translation>尼日利亚</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/NodePresentation.cpp" line="41" />
+            <source>Türkiye</source>
+            <translation>土耳其</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/NodePresentation.cpp" line="42" />
+            <source>Netherlands</source>
+            <translation>荷兰</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/NodePresentation.cpp" line="43" />
+            <source>Switzerland</source>
+            <translation>瑞士</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/NodePresentation.cpp" line="44" />
+            <source>Sweden</source>
+            <translation>瑞典</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/NodePresentation.cpp" line="45" />
+            <source>Russia</source>
+            <translation>俄罗斯</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/NodePresentation.cpp" line="46" />
+            <source>Brazil</source>
+            <translation>巴西</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/NodePresentation.cpp" line="47" />
+            <source>Argentina</source>
+            <translation>阿根廷</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/NodePresentation.cpp" line="48" />
+            <source>South Africa</source>
+            <translation>南非</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/NodePresentation.cpp" line="49" />
+            <source>Macao</source>
+            <translation>澳门</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/NodePresentation.cpp" line="50" />
+            <source>China</source>
+            <translation>中国</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/NodePresentation.cpp" line="51" />
+            <source>Spain</source>
+            <translation>西班牙</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/NodePresentation.cpp" line="52" />
+            <source>Italy</source>
+            <translation>意大利</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/NodePresentation.cpp" line="53" />
+            <source>Hungary</source>
+            <translation>匈牙利</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/NodePresentation.cpp" line="54" />
+            <source>Chile</source>
+            <translation>智利</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/NodePresentation.cpp" line="55" />
+            <source>Norway</source>
+            <translation>挪威</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/NodePresentation.cpp" line="56" />
+            <source>Austria</source>
+            <translation>奥地利</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/NodePresentation.cpp" line="57" />
+            <source>Poland</source>
+            <translation>波兰</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/NodePresentation.cpp" line="58" />
+            <source>Belgium</source>
+            <translation>比利时</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/NodePresentation.cpp" line="59" />
+            <source>Finland</source>
+            <translation>芬兰</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/NodePresentation.cpp" line="60" />
+            <source>Denmark</source>
+            <translation>丹麦</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/NodePresentation.cpp" line="61" />
+            <source>Ireland</source>
+            <translation>爱尔兰</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/NodePresentation.cpp" line="62" />
+            <source>Portugal</source>
+            <translation>葡萄牙</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/NodePresentation.cpp" line="63" />
+            <source>Ukraine</source>
+            <translation>乌克兰</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/NodePresentation.cpp" line="64" />
+            <source>Morocco</source>
+            <translation>摩洛哥</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/NodePresentation.cpp" line="65" />
+            <source>Romania</source>
+            <translation>罗马尼亚</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/NodePresentation.cpp" line="66" />
+            <source>Czechia</source>
+            <translation>捷克</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/NodePresentation.cpp" line="67" />
+            <source>Mexico</source>
+            <translation>墨西哥</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/NodePresentation.cpp" line="68" />
+            <source>Iceland</source>
+            <translation>冰岛</translation>
+        </message>
+    </context>
+    <context>
+        <name>RemoteBackups</name>
+        <message>
+            <location filename="../../src/ui/RemoteBackupDialog.cpp" line="36" />
+            <source>WebDAV backup history</source>
+            <translation>WebDAV备份历史</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/RemoteBackupDialog.cpp" line="40" />
+            <source>Back up now</source>
+            <translation>立即备份</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/RemoteBackupDialog.cpp" line="40" />
+            <source>Read remote folder</source>
+            <translation>读取远端目录</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/RemoteBackupDialog.cpp" line="40" />
+            <source>Download and preview selection…</source>
+            <translation>下载并预览所选…</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/RemoteBackupDialog.cpp" line="40" />
+            <source>Cancel transfer</source>
+            <translation>取消传输</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/RemoteBackupDialog.cpp" line="45" />
+            <source>Remote history has not been read</source>
+            <translation>尚未读取远端历史</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/RemoteBackupDialog.cpp" line="61" />
+            <location filename="../../src/ui/RemoteBackupDialog.cpp" line="74" />
+            <source>The server did not provide a valid timestamp</source>
+            <translation>服务器未提供有效时间</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/RemoteBackupDialog.cpp" line="63" />
+            <source>%1 copies · %2 KiB</source>
+            <translation>%1 份 · %2 KiB</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/RemoteBackupDialog.cpp" line="66" />
+            <source>Save encrypted backup</source>
+            <translation>保存加密备份</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/RemoteBackupDialog.cpp" line="66" />
+            <source>Banapig backups (*.banapigbackup)</source>
+            <translation>Banapig备份 (*.banapigbackup)</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/RemoteBackupDialog.cpp" line="72" />
+            <source>Backup file</source>
+            <translation>备份文件</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/RemoteBackupDialog.cpp" line="72" />
+            <source>Bytes</source>
+            <translation>字节</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/RemoteBackupDialog.cpp" line="72" />
+            <source>Remote modified time</source>
+            <translation>远端时间</translation>
         </message>
     </context>
 </TS>

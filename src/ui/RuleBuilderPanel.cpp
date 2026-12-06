@@ -16,7 +16,7 @@ RuleBuilderPanel::RuleBuilderPanel(QWidget* parent):QWidget(parent) {
     form->addRow(typeLabel_,type);form->addRow(valueLabel_,value);form->addRow(targetLabel_,target);layout->addLayout(form);
     error_=new QLabel(this);error_->setObjectName("newRuleError");error_->setProperty("error",true);error_->setWordWrap(true);setError({});layout->addWidget(error_);
     auto* actions=new QHBoxLayout;actions->setSpacing(UiTheme::Spacing2);
-    prepend=WindowParts::button({});prepend->setObjectName("addPrependRule");append=WindowParts::button({});append->setObjectName("addAppendRule");
+    prepend=WindowParts::button(QString());prepend->setObjectName("addPrependRule");append=WindowParts::button(QString());append->setObjectName("addAppendRule");
     actions->addWidget(prepend);actions->addWidget(append);layout->addLayout(actions);layout->addStretch();
     connect(type,&QComboBox::currentIndexChanged,this,&RuleBuilderPanel::updateExample);retranslate();
 }

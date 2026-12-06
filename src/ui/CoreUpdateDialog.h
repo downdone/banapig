@@ -17,7 +17,7 @@ public:
     CoreUpdateDialog(AppController* controller,QWidget* parent=nullptr);
     ~CoreUpdateDialog() override;
 private:
-    void inspect(); void updateActions(); void presentPreview(Result result); void rebuildHistory();
+    void inspect(); void updateActions(); void presentPreview(Result result); void rebuildHistory();void renderHistory();
     OperationClaim claim_;
     TaskSection* technical_;QLabel* emptyHistory_;
     AppController* controller_; QString token_; bool previewing_=false,saving_=false,cleaning_=false,officialChecked_=false;
