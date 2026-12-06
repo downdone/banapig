@@ -57,7 +57,7 @@ add_library(banapig_domain STATIC
     src/domain/TrafficLedger.h)
 target_include_directories(banapig_domain PUBLIC src)
 target_link_libraries(banapig_domain PUBLIC Qt6::Core Qt6::Network yaml-cpp::yaml-cpp libzstd_static)
-qt_add_lrelease(TS_FILES resources/i18n/banapig_zh_CN.ts QM_FILES_OUTPUT_VARIABLE BANAPIG_QM_FILES)
+qt_add_lrelease(TS_FILES resources/i18n/banapig_zh_CN.ts resources/i18n/banapig_en.ts QM_FILES_OUTPUT_VARIABLE BANAPIG_QM_FILES)
 qt_add_resources(banapig_domain banapig_translations PREFIX "/i18n" BASE "${CMAKE_CURRENT_BINARY_DIR}" FILES ${BANAPIG_QM_FILES})
 add_custom_target(update_translations COMMAND Qt6::lupdate "${CMAKE_CURRENT_SOURCE_DIR}/src" -no-obsolete -ts "${CMAKE_CURRENT_SOURCE_DIR}/resources/i18n/banapig_zh_CN.ts" VERBATIM)
 

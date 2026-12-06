@@ -52,9 +52,10 @@ def main():
     baseline=json.loads(BASELINE.read_text())['remaining_literals'];errors=[]
     for path,values in current.items():
         if set(values)-set(baseline.get(path,[])):errors.append('New unmigrated text: '+path)
-    root=ET.parse(ROOT/'resources/i18n/banapig_zh_CN.ts').getroot();errors.extend(catalog_errors(root))
+    catalogs=[ET.parse(path).getroot() for path in sorted((ROOT/"resources/i18n").glob("*.ts"))]
+    for root in catalogs:errors.extend(catalog_errors(root))
     for error in errors:print(error,file=sys.stderr)
-    print(f'Translation catalog: {len(root.findall(".//message"))} messages; remaining source debt: {sum(map(len,current.values()))} file-local literals; {len(errors)} findings')
+    print(f'Translation catalog: {sum(len(root.findall(".//message")) for root in catalogs)} messages; remaining source debt: {sum(map(len,current.values()))} file-local literals; {len(errors)} findings')
     return bool(errors)
 
 if __name__=='__main__':sys.exit(main())

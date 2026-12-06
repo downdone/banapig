@@ -18,8 +18,10 @@ private slots:
         QVERIFY(languages.setLanguage("zh_CN"));
         QCOMPARE(RuleDraft::label("PROCESS-NAME-REGEX"),QString("进程名称（正则表达式） · PROCESS-NAME-REGEX"));
         QCOMPARE(QCoreApplication::translate("banapig::RuleBuilderPanel","Prepend"),QString("添加前置"));
+        QCOMPARE(QCoreApplication::translate("QPlatformTheme","Save"),QString("保存"));
         QVERIFY(!languages.setLanguage("invalid"));QCOMPARE(languages.language(),QString("zh_CN"));
         QVERIFY(languages.setLanguage("en"));QCOMPARE(QCoreApplication::translate("banapig::RuleBuilderPanel","Prepend"),QString("Prepend"));
+        QCOMPARE(QCoreApplication::translate("QPlatformTheme","Save"),QString("Save"));
     }
     void persistedLanguageDefaultsAndRoundTrips() {
         QCOMPARE(Settings::fromJson({}).language,QString("system"));

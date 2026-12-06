@@ -2,6 +2,8 @@
 
 ## I18N35 规则与国际化基础（2026-12-06，全局迁移进行中）
 
+第四片Qt标准词条：对照已安装锁定Qt6.10.2翻译上下文，仅手工维护标准按钮/详情入口21条中英文短词；未复制第三方QM或开发DLL。英文同样装载明确词条，避免系统中文默认影响Save/Cancel。两目录编入域库资源，校验覆盖全部TS；提取锚点防止lupdate丢弃框架词条。产品/规则/Core-only翻译目标重建成功（i18n35-standard-final-build.log）；4项CTest首轮通过、10.84秒（i18n35-standard-final-tests.log），Windows原生按钮槽含init/cleanup共3 passed、0 failed（i18n35-standard-native.txt）。目录196条中文及21条英文标准词，源码546文件/40973行；其余标准控件与原生OS对话框语言仍未验，不称全局完成。
+
 第三片共享StatusSentence与控制tooltip：英文源/中文TS累计175条；相同事实中英文词变化，但语义色与用户配置名不变，英文On与中文既有断言均测。产品及相关目标构建成功（i18n35-status-build.log）；translation/rules/catalog/self-test/status_bar五CTest首轮通过，17.31秒（i18n35-status-tests.log），状态词/未知观测/实时投影三槽含init/cleanup共5 passed、0 failed（i18n35-status-projection.txt）。源码546文件/40947行，新增两条QtCore include，无边界方向变化；余3443个中文候选。服务错误内容判断保持原样并列为未完迁移，不把内部判断当成可直接翻译的UI文本。
 
 第二片导航：ViewIds/Route、侧栏双段、页面项、总览状态投影与折叠提示累计157条TS；MainWindow LanguageChange就地更新，不调用navigate。产品/规则/主UI/工作区/Core-only翻译目标重新构建（i18n35-navigation-complete-build.log）。原生语言事务槽含init/cleanup共3 passed、0 failed（i18n35-navigation-native-verified.txt），navigation-en原图已审视，侧栏英文完整、原路由Settings不变；截图设置内容仍中文，明确尚未全页迁移。导航切片实测546文件/40945行，其他架构指标不变。

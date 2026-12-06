@@ -11,6 +11,32 @@
 
 static void initTranslations() { Q_INIT_RESOURCE(banapig_translations); }
 
+// Extraction anchors for Qt framework messages, whose call sites live outside this repository.
+[[maybe_unused]] static constexpr const char* qtStandardTexts[] = {
+    QT_TRANSLATE_NOOP("QPlatformTheme","OK"),
+    QT_TRANSLATE_NOOP("QPlatformTheme","&No"),
+    QT_TRANSLATE_NOOP("QPlatformTheme","&Yes"),
+    QT_TRANSLATE_NOOP("QPlatformTheme","Help"),
+    QT_TRANSLATE_NOOP("QPlatformTheme","Open"),
+    QT_TRANSLATE_NOOP("QPlatformTheme","Save"),
+    QT_TRANSLATE_NOOP("QPlatformTheme","Abort"),
+    QT_TRANSLATE_NOOP("QPlatformTheme","Apply"),
+    QT_TRANSLATE_NOOP("QPlatformTheme","Close"),
+    QT_TRANSLATE_NOOP("QPlatformTheme","Reset"),
+    QT_TRANSLATE_NOOP("QPlatformTheme","Retry"),
+    QT_TRANSLATE_NOOP("QPlatformTheme","Restore Defaults"),
+    QT_TRANSLATE_NOOP("QPlatformTheme","Cancel"),
+    QT_TRANSLATE_NOOP("QPlatformTheme","Ignore"),
+    QT_TRANSLATE_NOOP("QPlatformTheme","N&o to All"),
+    QT_TRANSLATE_NOOP("QPlatformTheme","Save All"),
+    QT_TRANSLATE_NOOP("QPlatformTheme","Discard"),
+    QT_TRANSLATE_NOOP("QPlatformTheme","Yes to &All"),
+    QT_TRANSLATE_NOOP("QDialogButtonBox","OK"),
+    QT_TRANSLATE_NOOP("QMessageBox","Show Details..."),
+    QT_TRANSLATE_NOOP("QMessageBox","Hide Details..."),
+};
+
+
 namespace banapig {
 Translation::Translation() { initTranslations(); }
 Translation& Translation::instance() {
@@ -27,10 +53,10 @@ bool Translation::setLanguage(const QString& preference) {
     Q_ASSERT(QCoreApplication::instance()&&QThread::currentThread()==QCoreApplication::instance()->thread());
     if (!validPreference(preference)) return false;
     const auto next=resolve(preference);if(next==language_)return true;
-    if(next=="zh_CN"&&!translator_.load(":/i18n/banapig_zh_CN.qm"))return false;
+    if(!translator_.load(next=="zh_CN"?":/i18n/banapig_zh_CN.qm":":/i18n/banapig_en.qm"))return false;
     if(!language_.isEmpty())QCoreApplication::removeTranslator(&translator_);
     language_=next;
-    if(next=="zh_CN")QCoreApplication::installTranslator(&translator_);
+    QCoreApplication::installTranslator(&translator_);
     return true;
 }
 }
