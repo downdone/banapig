@@ -2558,4 +2558,135 @@ Third-party licenses: licenses/README.md</source>
             <translation>代理排除列表最多64项</translation>
         </message>
     </context>
+    <context>
+        <name>Hotkeys</name>
+        <message>
+            <source>Show window</source>
+            <translation>打开主窗口</translation>
+        </message>
+        <message>
+            <source>Open proxy page</source>
+            <translation>打开代理页</translation>
+        </message>
+        <message>
+            <source>Open connections</source>
+            <translation>打开连接页</translation>
+        </message>
+        <message>
+            <source>Cycle proxy mode</source>
+            <translation>循环代理模式</translation>
+        </message>
+        <message>
+            <source>Toggle app system proxy</source>
+            <translation>切换本程序系统代理</translation>
+        </message>
+        <message>
+            <source>Toggle TUN</source>
+            <translation>切换 TUN</translation>
+        </message>
+        <message>
+            <source>Reload active configuration</source>
+            <translation>重载当前运行版</translation>
+        </message>
+        <message>
+            <source>Too many global shortcut actions</source>
+            <translation>超过允许的全局快捷键动作数量</translation>
+        </message>
+        <message>
+            <source>Invalid shortcut action or format</source>
+            <translation>快捷键动作或格式无效</translation>
+        </message>
+        <message>
+            <source>Use Ctrl/Alt/Shift with a letter, digit or function key</source>
+            <translation>快捷键使用Ctrl/Alt/Shift加字母、数字或F键</translation>
+        </message>
+        <message>
+            <source>Use a letter, digit or F1–F24; F12 is reserved by the system</source>
+            <translation>主键需要字母、数字或F1–F24（F12由系统保留）</translation>
+        </message>
+        <message>
+            <source>Use Ctrl/Alt/Shift modifiers without duplicates</source>
+            <translation>只支持不重复的Ctrl/Alt/Shift修饰键</translation>
+        </message>
+        <message>
+            <source>Global shortcuts require Ctrl or Alt</source>
+            <translation>全局快捷键至少包含Ctrl或Alt</translation>
+        </message>
+        <message>
+            <source>Actions cannot share the same shortcut</source>
+            <translation>多个动作不能使用同一快捷键</translation>
+        </message>
+        <message>
+            <source>For example Ctrl+Alt+M; leave blank to disable</source>
+            <translation>例如 Ctrl+Alt+M；留空关闭</translation>
+        </message>
+        <message>
+            <source>Hotkeys</source>
+            <translation>快捷键</translation>
+        </message>
+        <message>
+            <source>Network actions</source>
+            <translation>网络动作</translation>
+        </message>
+        <message>
+            <source>Open pages</source>
+            <translation>打开界面</translation>
+        </message>
+        <message>
+            <source>Not set</source>
+            <translation>未设置</translation>
+        </message>
+        <message>
+            <source>Enter or record a shortcut with Ctrl or Alt; leave blank to disable</source>
+            <translation>手填或录制组合键；至少包含 Ctrl 或 Alt。留空停用。</translation>
+        </message>
+        <message>
+            <source>Record</source>
+            <translation>录制</translation>
+        </message>
+        <message>
+            <source>Cancel</source>
+            <translation>取消</translation>
+        </message>
+        <message>
+            <source>Apply shortcuts</source>
+            <translation>应用快捷键</translation>
+        </message>
+        <message>
+            <source>Discard changes</source>
+            <translation>放弃修改</translation>
+        </message>
+        <message>
+            <source>Discard and reload</source>
+            <translation>放弃并载入新值</translation>
+        </message>
+        <message>
+            <source>Recording · Esc to cancel</source>
+            <translation>录制中 · Esc 取消</translation>
+        </message>
+        <message>
+            <source>Shortcuts changed. Discard local edits to load the new values.</source>
+            <translation>快捷键已更新；放弃本区修改后可编辑新值</translation>
+        </message>
+        <message>
+            <source>Cannot record now. Wait for the current operation to finish.</source>
+            <translation>当前不能录制，请等待正在执行的任务结束</translation>
+        </message>
+        <message>
+            <source>Record %1</source>
+            <translation>录制%1</translation>
+        </message>
+        <message>
+            <source>Cancel recording %1</source>
+            <translation>取消录制%1</translation>
+        </message>
+        <message>
+            <source>%1 shortcut</source>
+            <translation>%1快捷键</translation>
+        </message>
+        <message>
+            <source>Registered: %1</source>
+            <translation>已注册：%1</translation>
+        </message>
+    </context>
 </TS>

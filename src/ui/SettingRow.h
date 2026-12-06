@@ -25,7 +25,7 @@ protected:
 inline void settingRow(QVBoxLayout* section, const QString& name, const QString& description, QWidget* control,bool stacked=false, const QString& currentValue = QString(), UiIcons::Glyph glyph = UiIcons::Glyph::Settings) {
     auto* row = new SettingRowSurface; row->setObjectName("settingRow"); row->setProperty("settingKey",control->objectName()); row->setProperty("settingSearchName",name); row->setProperty("settingSearchTerms",name+" "+description);
     // 两类设置行共用图标槽；控件本身显示当前值，不在正文重复。
-    auto* labels = new QVBoxLayout; labels->setSpacing(UiTheme::SpacingHairline); auto* title = new QLabel(name); title->setObjectName("settingName"); labels->addWidget(title);
+    auto* labels = new QVBoxLayout; labels->setSpacing(UiTheme::SpacingHairline); auto* title = new QLabel(name); title->setObjectName("settingName");title->setWordWrap(true); labels->addWidget(title);
     // 行内「当前值」（原型 05a/05b / 切片 V3）：值不在控件里的那些行（启动页面、TUN 状态、
     // 内核路径…）用一行次要文字说明现状，控件本身仍只负责「改」。
     // 文案为空表示这行的控件已经显示了值（下拉、数字框），不重复。

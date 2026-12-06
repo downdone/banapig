@@ -5,6 +5,8 @@
 #include "app/AppController.h"
 #include "common/AtomicFile.h"
 #include "ui/HotkeysDialog.h"
+#include "common/Translation.h"
+#include "UiTestHelpers.h"
 #include "ui/InlineTaskSection.h"
 #include "ui/DialogDraftGuard.h"
 #include <QDialogButtonBox>
@@ -47,7 +49,21 @@ public:
 class HotkeyTests : public QObject {
     Q_OBJECT
 private slots:
-    void initTestCase() { WidgetStyle::install(); UiTheme::install(); }
+    void initTestCase() { QVERIFY(Translation::instance().setLanguage("zh_CN"));WidgetStyle::install(); UiTheme::install(); }
+    void languageSwitchPreservesRecordingAndPortableDraft(){
+        const auto restore=qScopeGuard([]{Translation::instance().setLanguage("zh_CN");});
+        QTemporaryDir root;auto platform=std::make_shared<HotkeyPlatform>();auto adapter=std::make_unique<FakeHotkeys>();auto* fake=adapter.get();AppController c(root.path(),true,nullptr,platform,WebsiteTests::defaults(),std::move(adapter));
+        QSignalSpy init(&c,&AppController::initialized),finished(&c,&AppController::operationFinished);c.initialize();QTRY_COMPARE(init.size(),1);
+        HotkeysDialog dialog(&c);dialog.setAttribute(Qt::WA_DeleteOnClose,false);dialog.show();auto* input=banapig::test::requireChild<QLineEdit>(&dialog,"showWindowHotkey");auto* record=banapig::test::requireChild<QPushButton>(&dialog,"recordHotkey_show-window");auto* hint=banapig::test::requireChild<QLabel>(&dialog,"hotkeyHint");
+        input->setText("Ctrl+Alt+J");record->click();QVERIFY(c.capturingHotkey());const int calls=fake->calls,operations=finished.size();
+        QVERIFY(Translation::instance().setLanguage("en"));QTRY_COMPARE(record->text(),QString("Cancel"));QVERIFY(c.capturingHotkey());QVERIFY(input->isReadOnly());QCOMPARE(input->text(),QString("Ctrl+Alt+J"));QCOMPARE(hotkeyActionTitle("show-window"),QString("Show window"));QCOMPARE(hotkeyActionIndex("reload-active"),6);
+        QCoreApplication::processEvents();auto* fields=banapig::test::requireChild<QWidget>(&dialog,"hotkeyFields");auto* scroll=banapig::test::requireChild<QScrollArea>(&dialog,"hotkeyScroll");QVERIFY(fields->width()<=scroll->viewport()->width());
+        for(const auto& action:hotkeyActions()){auto* button=banapig::test::requireChild<QPushButton>(&dialog,qPrintable("recordHotkey_"+action.id));QVERIFY(fields->rect().contains(QRect(button->mapTo(fields,QPoint()),button->size())));}
+        const auto out=qEnvironmentVariable("BANAPIG_UI_SCREENSHOTS");if(!out.isEmpty()){QDir().mkpath(out);QVERIFY(dialog.grab().save(out+"/hotkeys-en-recording.png"));}
+        QTest::keyClick(input,Qt::Key_Escape);QVERIFY(!c.capturingHotkey());
+        banapig::test::requireChild<QLineEdit>(&dialog,"showProxyHotkey")->setText("Ctrl+Alt+J");QTRY_COMPARE(hint->text(),QString("Actions cannot share the same shortcut"));
+        QVERIFY(Translation::instance().setLanguage("zh_CN"));QTRY_COMPARE(hint->text(),QString("多个动作不能使用同一快捷键"));QCOMPARE(input->text(),QString("Ctrl+Alt+J"));QCOMPARE(fake->calls,calls);QCOMPARE(finished.size(),operations);QCOMPARE(platform->writes,0);dialog.close();
+    }
     void captureSessionsAndModeReadbackDoNotBlindlyReplayNetworkCommands() {
         QTemporaryDir root; auto platform=std::make_shared<HotkeyPlatform>(); auto adapter=std::make_unique<FakeHotkeys>(); auto* fake=adapter.get(); AppController c(root.path(),true,nullptr,platform,WebsiteTests::defaults(),std::move(adapter)); QSignalSpy init(&c,&AppController::initialized),finished(&c,&AppController::operationFinished),recorded(&c,&AppController::hotkeyCaptured),opened(&c,&AppController::openPageRequested); c.initialize(); QTRY_COMPARE(init.size(),1);
         const QJsonObject bindings{{"show-window","Ctrl+Alt+M"},{"show-connections","Ctrl+Alt+N"},{"cycle-mode","Ctrl+Alt+C"},{"toggle-system-proxy","Ctrl+Alt+P"},{"toggle-tun","Ctrl+Alt+T"},{"reload-active","Ctrl+Alt+R"}}; const auto initialGeneration=c.state().generation; c.updateHotkeys(bindings); QTRY_COMPARE(finished.size(),1); QVERIFY(finished.last()[0].toBool()); QCOMPARE(c.state().generation,initialGeneration);

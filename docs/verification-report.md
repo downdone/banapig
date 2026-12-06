@@ -2,6 +2,14 @@
 
 ## I18N35 规则与国际化基础（2026-12-06，全局迁移进行中）
 
+第八片快捷键：动作目录titleSource为英文源，hotkeyActionTitle按稳定ID即时翻译，append-only索引、PortableText及注册协议不变；录制按钮/分组/动作/校验/冲突提示随语言更新，不调用start/stop/configure。新增录制中切换语言、组合键草稿、冲突校验双语及注册次数/平台写入不增加反例。首轮四项CTest通过12.20秒（i18n35-hotkeys-tests.log），扩大工作区五项通过33.60秒（hotkeys-verified-tests）。
+
+首张原生hotkeys-en-recording发现固定宽度按钮裁字；按两态文字测量后第二张发现长标签挤出按钮，进一步让共享SettingRow标签按词换行。最终原生槽含init/cleanup共3 passed、0 failed（hotkeys-final-native.txt），加入field宽度不超过viewport、所有录制按钮完整处于内容rect的断言；最终原图已审视，Cancel/Record完整、长动作换行、录制会话保持。此前两版图保留，不以测试绿代替视觉通过。产品/快捷键/工作区/偏好消费者已重建（hotkeys-wrap/geometry-build）。
+
+规模548文件/41190→548文件/41207、cross-module451→452，Controller依赖者61、边界0不变。488中文词条/21英文标准词条、3141个中文候选待迁移；未打新包或发布。
+
+最终共享行换行修订后六项CTest首轮全部通过57.33秒（i18n35-hotkeys-final-tests.log），其中工作区23.01秒；226份CONTRACT/219链接/250隐私文件与token/翻译/测试接线/架构边界均0发现，度量0 drift。
+
 第七片代理排除：编辑器、默认/保存/丢弃动作、过期提示及三个纯校验错误改英文源/中文TS；分号归一化、大小写去重、64项/2048字符界限、saved_/expected及Controller恢复事务均不变。中英往返保持原文、局部错误不回显输入、无平台写入/登录写入/额外提交；原生localeSwitch槽含init/cleanup共3 passed、0 failed（i18n35-bypass-native.txt），bypass-en已直接审视，正文/动作完整。
 
 首轮五项回归中排除/翻译四项通过，但flat_workspace_tests两次60秒超时，另次复查亦超时；停点不同。独立两槽4 passed、0 failed（bypass-flat-isolated），直接全组26 passed、0 failed但78.246秒（bypass-flat-direct），没有将其当成60秒门禁通过。临时取HEAD中修改前的ProxyBypassDialog/Validation做对照并在finally恢复当前修改；初版脚本缺工具链/字体环境而提前退出，修正后基线门禁21.44秒通过（bypass-baseline-result/build/tests）。恢复当前源码重新构建，最终原门禁五项首轮通过22.87秒，其中工作区20.06秒（i18n35-bypass-restored-tests.log）。前后对照不支持新增功能导致持续回归；超时根因未确定，不冒称已修复性能或提高TIMEOUT。

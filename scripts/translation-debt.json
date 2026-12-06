@@ -705,22 +705,6 @@
       "b014506f38d3d0bd",
       "c92cccb8297c387c"
     ],
-    "src/domain/HotkeyBindings.cpp": [
-      "1e5f15727ecc30d1",
-      "1fe6e73d4f041ed0",
-      "52c7ecbea979f685",
-      "6b22747ebe21bb3f",
-      "7027be27cb7658ec",
-      "8449b6d0677a4163",
-      "a9d586ff473e592d",
-      "ac25b797c324f813",
-      "c12ce15af8c400b2",
-      "c26a1bfefcf8b9e3",
-      "c6eaa757754cfedd",
-      "da20bd35f21196a1",
-      "dfbd9fe5f098ba6c",
-      "e8b1789017791579"
-    ],
     "src/domain/MrsSnapshot.cpp": [
       "f1c049914f377826"
     ],
@@ -1891,24 +1875,6 @@
       "ec444743b2578ec4",
       "ee404583822bb858",
       "f5b682477c0a482d"
-    ],
-    "src/ui/HotkeysDialog.cpp": [
-      "0d776a1b1f7afb94",
-      "2c157b95e2aecb48",
-      "39c48fca42d2b47a",
-      "3ed7305c2c957135",
-      "4fa6cdbf13079926",
-      "55290f14ec5a28a8",
-      "5d2fa010a1e6f69b",
-      "615dce39a8c38a96",
-      "6facbd69a7ee6ae3",
-      "78b1ae45e7e03c48",
-      "8122c5c03d052039",
-      "8601d7b85edd33ae",
-      "bf0f57d08750ecb8",
-      "c4846a3dd00dd8b9",
-      "c9c1e1189209b4b9",
-      "dca8ab8967a7b5ac"
     ],
     "src/ui/ImportDialog.cpp": [
       "007e85146c4d0c13",
