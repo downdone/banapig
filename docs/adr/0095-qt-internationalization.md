@@ -24,6 +24,8 @@
 
 日志页迁移：仅本页控件、菜单、筛选显示名、空态和动作源参与重译。filter的all/debug/info/warning/error数据保持，使用QSignalBlocker更新标签；原始脱敏日志行、document、文本选择、滚动、暂停快照、换行及调试采集代次保持。TranslationScope只重绘空态和浮动动作几何，禁止refresh/rebuildView/applyStream/clear/setActive或重启采集timer。默认QAction拥有导出工具按钮文字，避免两处渲染；语言切换不能触发toggled/triggered/level变化或新增日志订阅。新增正在暂停/选择/过滤情况下语言往返反例，并复验日志命令/清空/暂停集成及原生截图；后台原始日志不通过逆向匹配重译。
 
+托盘迁移：静态动作/菜单标题按LocalizedText绑定，用户配置/组/成员名不翻译，模式提交仍取rule/global/direct。分离updateState的副作用和refreshPresentation纯呈现，语言通知只更新tooltip、现有状态头和当前组延迟文字，不调用rebuildMenu/cancelTrayTests或重启groupDwell；菜单和当前QAction身份、选中/自动测试偏好与请求代次保持。通知气泡只在原事件发生时按当前语言生成，不因locale重放；coreStateText/proxyStateText按枚举返回本地化文本，不参与逻辑分支。验收打开组菜单/缓存结果时切语言无新请求或取消、活跃action与成员勾选不变、英文根菜单/延迟和tooltip；保留现有接管与路由闸门，不混入行为重设计。
+
 英文大字截图发现布局反例：纵向TaskColumns仍沿用横向1:1伸展槽，产生分区间空白；父级测量只消费当前方向，不能提前按拟分配宽度预算高度；换行标签的Qt最小高度仍可退回单行，导致高字阶下被压缩。修正共享容器而非备份专用尺寸：TaskColumns显式heightForWidth按拟宽度计算同一断点下横向max/纵向sum高度，纵向槽不伸展；FormLayout标签按实际轴宽保护文字高度，变化后使父布局失效。增加真实备份任务中英/大字/窄宽标签高度、祖先视口和分区间距断言，等待布局稳定后再截图。原source-binding-native的remote-plan-en-dark/local-plan-en不作为视觉通过资格；全量行为通过不能替代新几何反例。
 
 原生反例继续表明独立TaskDialog只在首次show测量，语言/字阶变化后旧窗口高度不能容纳新自然高度。有限Form/Selection/Message任务收到LanguageChange/FontChange后合并一次重新测量，只在内容放不下时增加高度，受现行屏幕预算约束；若当前宽度在可用屏幕内仍放不下，可增加至该任务既定maximumWidth以触发双栏。不得因一般LayoutRequest或用户主动resize不断回弹窗口尺寸；原首版LayoutRequest触发器已被外观回归反例纠正。嵌入任务由已有宿主负责，列表/文本任务不把全部数据变成窗口高度，不收缩用户已扩大窗口，不调用业务刷新。用真实备份任务验证所有可见标签与输入位于祖先视口，不能以文字不重叠替代整体可见。
@@ -87,3 +89,5 @@ DNS及共享YAML表单切片：沿用Qt翻译/TranslationScope，不新增控件
 链接导入/移除切片：NodeLinksEditor用稳定Hint状态与已缓存result/reason重译，语言事件只改标签、表头与提示，不清空输入/定义/选中行，不改变revision、不发changed、不调用preview。NodeLinksImportDialog接收唯一共享editor与current/available/stage回调，目录继续拥有before/版本和最终草稿，组件不依赖Controller；父目录将stateChanged接入可用性刷新。ProxyRemovalDialog只消费显式对象名/是否裁剪自身拨号覆盖、异步Result及current/available/stage，按稳定kind重绘引用行，重译保留选中/滚动、不重查引用。两个任务独立文件替代原内嵌布局，无新增路由/持久/网络协议。检查中/失败/迟到/改输入/过期/忙/取消分别守护；stage前再次检查current和available，链接凭据不进入预览/日志，64KiB/100条引用等原预算保持。测试替身用可切换current/available和stage计数；再跑真实目录入口与共享链接导入集成，截图覆盖英语/中文、明暗和全局最小宽度。解析器原始业务错误另片迁移，不以静态文案覆盖完成代替全部错误双语。
 
 导入原生排版补充：共享NodeLinksEditor默认保持原紧凑入口的预览上限，独立任务显式useTaskPresentation让预览表占据剩余高度，防止多个受限控件把富余空间分散为大间距。输入仍有界，字段/解析逻辑不复制；复验紧凑导入布局原测试及独立任务最小宽度截图。
+
+网站测试迁移：WebsiteTestsPage按原始WebsiteResult状态、当前节点与目标定义就地重译，不调用updateNodes/rebuildCards/selectNode/start/cancel；DIRECT选项只setItemText并阻断信号。卡片可访问名使用target.name，禁止从已翻译按钮截取；详情缓存打开时target/result/node事实，以呈现函数重译，后续测试不能改变快照。WebsiteTargetsDialog仅更新标题/表头/动作/当前校验提示，保持编辑中的model、行身份、选择与未保存输入；新建名称作为用户数据只在创建时生成。校验错误保留LocalizedText来源，不因语言重跑保存或请求。沿用现有模块/协议/草稿保护，无新增持久字段及网络调用；验收语言往返的请求计数、快照冻结、草稿及模型保留和原生布局。

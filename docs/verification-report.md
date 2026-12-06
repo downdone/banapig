@@ -2,6 +2,8 @@
 
 ## I18N35 规则与国际化基础（2026-12-06，全局迁移进行中）
 
+托盘片：tray-build产品及主UI目标成功；tray-native原生四用例加初始化/清理共6 passed/0 failed，8070毫秒。打开菜单/缓存延迟及测速进行中的中英往返保持QAction身份、activeAction、成员勾选与pending，无新请求、取消或operationFinished；通知不重放。英文组菜单原图已审视，动作、失败与延迟列完整。目录1122→1176，源债务2455→2401；代码行42057→42071，跨模块边481→482（domain状态标签接入QtCore翻译），约束债务指标未增。未构建预览包，其他显示和错误迁移继续。
+
 日志片：静态文字和QAction由UiText绑定，语言回调只更新筛选标签、空态和浮动动作几何；不调用refresh/rebuildView/applyStream，不重置采集timer。导出工具按钮只继承QAction文字，取消重复renderer。logs-build产品/主UI/连接视图目标成功。logs-tests首轮log_pause_clear_ui4.45秒及两项目录通过；log_commands_ui旧夹具仍用未固定语言的“级别”断言而失败，两次结果保留。ConnectionViewTests显式zh_CN后仅重建该目标，log-commands-tests首轮通过4.32秒；未改默认语言或实际命令。
 
 新增代理/隧道暂停文档双语测试：document实例/正文/选择/滚动/查询/level代码/全来源日志保持，contentsChanged/indexChanged/toggled均0；调试流中语言往返无新HTTP请求、原timer继续且不重启、采集保持选中。logs-native为3 passed/0 failed/1185毫秒，代理和隧道英文原图均已直接审视，工具条完整、正文/选择可见。目录1068→1122（1101中文+21英文标准），源债务2509→2455仅收紧；后台历史日志不做反向翻译，其他任务继续，无包。

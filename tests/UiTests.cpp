@@ -4042,9 +4042,15 @@ private slots:
         for (auto* action:subscriptions->actions()) if (action->isCheckable()) { ++quick; if (action->isChecked()&&action->text()==profiles.last().name) current=true; }
         QCOMPARE(quick,5); QVERIFY(current);
         QVERIFY(subscriptions->actions().last()->text().contains("配置页"));
+        const auto actions=subscriptions->actions();QSignalSpy operations(&controller,&AppController::operationFinished);
+        QVERIFY(Translation::instance().setLanguage("en"));QTRY_COMPARE(subscriptions->title(),QString("Profiles"));
+        QCOMPARE(subscriptions->actions(),actions);QCOMPARE(operations.count(),0);
+        for(auto* action:subscriptions->actions())if(action->isChecked())QCOMPARE(action->text(),profiles.last().name);
+        QVERIFY(Translation::instance().setLanguage("zh_CN"));QTRY_COMPARE(subscriptions->title(),QString::fromUtf8("配置"));QCOMPARE(operations.count(),0);
         QSignalSpy exited(&controller,&AppController::exitReady); controller.requestExit(); QTRY_COMPARE(exited.size(),1);
     }
     void trayGroupDwellCacheAndSelection() {
+        const auto restoreLanguage=qScopeGuard([]{Translation::instance().setLanguage("zh_CN");});
         QTemporaryDir data; MockHttp proxy; QVERIFY(listenIsolated(proxy)); int responseDelay=60;
         proxy.handler=[&](const QByteArray& request) { if (request.startsWith("CONNECT")) { HttpResponse response; response.tunnel=true; return response; } return HttpResponse{204,{},responseDelay}; };
         const auto requests=[&] { int count=0; for (const auto& request:proxy.requests) if (request.startsWith("HEAD")) ++count; return count; };
@@ -4058,10 +4064,19 @@ private slots:
         const auto pid=controller.coreProcessId(); const auto member=controller.proxies().value("A").toObject().value("now").toString(); group->popup(QPoint(100,100)); QTRY_VERIFY_WITH_TIMEOUT(delays.size()==5,2500); QVERIFY(!controller.state().busy); QCOMPARE(requests(),4); QCOMPARE(controller.coreProcessId(),pid); QCOMPARE(controller.proxies().value("A").toObject().value("now").toString(),member); QCOMPARE(finished.size(),2);
         QVERIFY(controller.trayNodeDelay("n1").value("delay").toInt()>0); QVERIFY(controller.trayNodeDelay("bad").value("known").toBool()); QCOMPARE(controller.trayNodeDelay("bad").value("delay").toInt(),-1); QVERIFY(!controller.trayNodeDelay("other").value("known").toBool());
         QAction* node=nullptr; for (auto* action:group->actions()) if (action->property("memberName").toString()=="n1") node=action; QVERIFY(node && node->isEnabled()); QVERIFY(node->text().contains(" ms")); QVERIFY(!node->icon().isNull());
+        const auto existingActions=group->actions();group->setActiveAction(node);const int requestsBeforeLanguage=requests();
+        QVERIFY(Translation::instance().setLanguage("en"));
+        QTRY_COMPARE(group->findChild<QAction*>("trayRetestGroup")->text(),QString("Retest this group"));
+        QCOMPARE(group->actions(),existingActions);QCOMPARE(group->activeAction(),node);QVERIFY(group->isVisible());QCOMPARE(requests(),requestsBeforeLanguage);QCOMPARE(finished.size(),2);QCOMPARE(delays.size(),5);
+        for(auto* action:group->actions())if(action->property("memberName").toString()=="bad")QVERIFY(action->text().contains("Failed"));
+        if(const auto out=qEnvironmentVariable("BANAPIG_UI_SCREENSHOTS");!out.isEmpty()){QDir().mkpath(out);QVERIFY(group->grab().save(out+"/tray-group-en.png"));}
+        QVERIFY(Translation::instance().setLanguage("zh_CN"));QTRY_COMPARE(group->findChild<QAction*>("trayRetestGroup")->text(),QString::fromUtf8("重测本组延迟"));QCOMPARE(requests(),requestsBeforeLanguage);
         const auto output=qEnvironmentVariable("BANAPIG_UI_SCREENSHOTS"); if (!output.isEmpty()) { QDir().mkpath(output); QVERIFY(group->grab().save(output+"/tray-group-delays.png")); }
         group->hide(); group->popup(QPoint(100,100)); QTest::qWait(340); QCOMPARE(requests(),4); QCOMPARE(delays.size(),5);
         auto* automatic=root->findChild<QAction*>("trayAutoTestGroups"); QVERIFY(automatic); automatic->setChecked(false); group->hide(); group->popup(QPoint(100,100)); QTest::qWait(340); QCOMPARE(requests(),4);
         responseDelay=1000; auto* retest=group->findChild<QAction*>("trayRetestGroup"); QVERIFY(retest && retest->isEnabled()); group->setActiveAction(retest); QTest::keyClick(group,Qt::Key_Return); QVERIFY(group->isVisible()); QVERIFY(!controller.state().busy); QTRY_VERIFY_WITH_TIMEOUT(requests()==7,1000); QVERIFY(controller.trayNodeDelay("n1").value("pending").toBool());
+        QVERIFY(Translation::instance().setLanguage("en"));QTRY_COMPARE(retest->text(),QString("Retest this group"));QVERIFY(controller.trayNodeDelay("n1").value("pending").toBool());QCOMPARE(requests(),7);QCOMPARE(finished.size(),2);QCOMPARE(group->activeAction(),retest);
+        QVERIFY(Translation::instance().setLanguage("zh_CN"));QTRY_COMPARE(retest->text(),QString::fromUtf8("重测本组延迟"));QVERIFY(controller.trayNodeDelay("n1").value("pending").toBool());
         controller.selectMember("A","REJECT"); QTRY_COMPARE_WITH_TIMEOUT(finished.size(),3,3000); QVERIFY(finished.last()[0].toBool()); QCOMPARE(controller.proxies().value("A").toObject().value("now").toString(),QString("REJECT")); QVERIFY(!controller.trayNodeDelay("n1").value("pending").toBool()); QVERIFY(!controller.trayNodeDelay("n1").value("known").toBool()); group->hide(); QTest::qWait(100); QCOMPARE(delays.size(),5); QCOMPARE(requests(),7);
         automatic->setChecked(true); group->popup(QPoint(100,100)); QTRY_VERIFY_WITH_TIMEOUT(requests()==10,1000); group->hide(); const auto before=delays.size(); QTest::qWait(100); QCOMPARE(delays.size(),before); QVERIFY(!controller.trayNodeDelay("n1").value("pending").toBool()); QVERIFY(controller.state().ready);
         QPointer<QMenu> oldGroup=group; tray.measureMenuPreparation(); QVERIFY(oldGroup.isNull()); const auto count=root->findChildren<QMenu*>().size(); for (int i=0;i<10;++i) tray.measureMenuPreparation(); QCOMPARE(root->findChildren<QMenu*>().size(),count);

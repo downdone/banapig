@@ -34,6 +34,7 @@ protected:
 private:
     void rebuildMenu();
     void updateState();
+    void refreshPresentation();
     void updateGroupMenu();
     AppController* controller_;
     QSystemTrayIcon tray_;

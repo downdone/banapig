@@ -1,3 +1,5 @@
+#include "UiText.h"
+#include "common/Translation.h"
 #include "app/AppController.h"
 #include "TrayController.h"
 #include "ContainerBinding.h"
@@ -113,7 +115,7 @@ QIcon TrayController::statusIcon(const AppState& state) {
 QString TrayController::statusTooltip(const AppState& state, const Settings& settings, const QString& profileName) {
     const auto sentence=statusSentence(statusFacts(state,settings,profileName));QStringList parts{QStringLiteral("Banapig")};
     if(!sentence.line1.isEmpty())parts.append(sentence.line1);if(!sentence.line2.isEmpty())parts.append(sentence.line2);
-    if(state.ready){if(state.mode=="rule")parts.append("规则模式");else if(state.mode=="global")parts.append("全局模式");else if(state.mode=="direct")parts.append("直连模式");}
+    if(state.ready){if(state.mode=="rule")parts.append(localized("Tray","Rule mode").render());else if(state.mode=="global")parts.append(localized("Tray","Global mode").render());else if(state.mode=="direct")parts.append(localized("Tray","Direct mode").render());}
     return parts.join(QChar(10));
 }
 TrayController::TrayController(AppController* controller, QObject* parent)
@@ -156,13 +158,14 @@ TrayController::TrayController(AppController* controller, QObject* parent)
         tray_.showMessage("Banapig", text, QSystemTrayIcon::Warning, 5000);
     });
     connect(controller_,&AppController::applicationUpdateAvailable,this,[this](const QString& version){
-        if(available_&&!updatePanelVisible())tray_.showMessage("发现应用更新",QString("Banapig v%1 可下载，请在设置中查看。").arg(version),QSystemTrayIcon::Information,8000);
+        if(available_&&!updatePanelVisible())tray_.showMessage(localized("Tray","Application update available").render(),localized("Tray","Banapig v%1 is available to download. Open Settings to review it.").arg(version).render(),QSystemTrayIcon::Information,8000);
     });
     connect(controller_,&AppController::applicationUpdatePrepared,this,[this]{
         const auto& candidate=controller_->appUpdateCandidate();
-        if(available_&&!updatePanelVisible())tray_.showMessage("应用更新已准备好",candidate.value("installed").toBool()?"重启 Banapig 后启用；请在设置中确认重启。":"便携更新包已准备好，请在设置中打开更新包。",QSystemTrayIcon::Information,10000);
+        if(available_&&!updatePanelVisible())tray_.showMessage(localized("Tray","Application update ready").render(),candidate.value("installed").toBool()?localized("Tray","Restart Banapig to use the update. Confirm the restart in Settings.").render():localized("Tray","The portable update is ready. Open the update package in Settings.").render(),QSystemTrayIcon::Information,10000);
     });
     connect(&tray_,&QSystemTrayIcon::messageClicked,this,[this]{if(!controller_->availableAppUpdateVersion().isEmpty()||!controller_->appUpdateCandidate().isEmpty())emit showPage(6);});
+    connect(&Translation::instance(),&Translation::languageChanged,this,&TrayController::refreshPresentation);
     updateState(); if (available_) tray_.show();
 }
 TrayController::~TrayController() { groupDwell_.stop(); controller_->cancelTrayTests(); }
@@ -182,17 +185,26 @@ QString TrayController::activeProfileName() const {
 void TrayController::updateState() {
     const auto& state = controller_->state(); const auto key = appearance(state);
     if (key != visualKey_) { visualKey_ = key; tray_.setIcon(statusIcon(state)); }
+    refreshPresentation();
+    if (!state.ready || state.busy || state.exiting) { groupDwell_.stop(); controller_->cancelTrayTests(); }
+}
+void TrayController::refreshPresentation(){
+    const auto& state=controller_->state();
     auto tooltip = statusTooltip(state, controller_->settings(), activeProfileName());
     const auto links = controller_->linkStates();
     tooltip += "\n" + listenerText(findLink(links, LinkKind::Proxy));
     // 隧道状态取自投影，不再直读观测 JSON。
     if (const auto link=controller_->tunnelLink()) {
-        if (link->session==LinkSession::CleanupPending) tooltip+="\nWireGuard · 待清理";
-        else if (link->session==LinkSession::Running) tooltip+="\nWireGuard · 分流已启用";
+        if (link->session==LinkSession::CleanupPending) tooltip+=localized("Tray","\nWireGuard · cleanup required").render();
+        else if (link->session==LinkSession::Running) tooltip+=localized("Tray","\nWireGuard · split routing enabled").render();
     }
     if (state.appUpdateConfirmationFailed&&!state.appUpdateWarning.isEmpty()) tooltip+="\n"+updateWarningPresentation(state).title;
     if (tray_.toolTip() != tooltip) tray_.setToolTip(tooltip);
-    if (!state.ready || state.busy || state.exiting) { groupDwell_.stop(); controller_->cancelTrayTests(); }
+
+    if(auto* header=menu_.findChild<QAction*>("trayStatusHeader")){
+        header->setText(state.ready?localized("Tray","Banapig · Core running").render():localized("Tray","Banapig · Core %1").arg(coreStateText(state.core)).render());
+        header->setToolTip(statusTooltip(state,controller_->settings(),activeProfileName()));
+    }
     updateGroupMenu();
 }
 void TrayController::updateGroupMenu() {
@@ -207,10 +219,10 @@ void TrayController::updateGroupMenu() {
         pending=pending || result.value("pending").toBool();
         const auto type=controller_->proxies().value(name).toObject().value("type").toString();
         const bool builtin=QStringList{"Direct","Reject","RejectDrop","Pass"}.contains(type);
-        const auto delay=builtin?QString():result.value("pending").toBool()?QString("测速中…"):!result.value("known").toBool()?QString("—"):result.value("delay").toInt()>0?QString::number(result.value("delay").toInt())+" ms":QString("失败");
+        const auto delay=builtin?QString():result.value("pending").toBool()?localized("Tray","Testing…").render():!result.value("known").toBool()?QString("—"):result.value("delay").toInt()>0?QString::number(result.value("delay").toInt())+" ms":localized("Tray","Failed").render();
         action->setText(QString(name).replace('&',"&&")+(delay.isEmpty()?QString():"\t"+delay));
         action->setChecked(!state.unconfirmedGroups.contains(activeGroupMenu_->property("groupName").toString()) && name==group.value("now").toString()); action->setEnabled(idle && selectable);
-        action->setToolTip(name+(builtin?QString():"\n手动目标延迟，仅供本次选择参考")+(result.value("error").toString().isEmpty()?QString():"\n"+result.value("error").toString()));
+        action->setToolTip(name+(builtin?QString():localized("Tray","\nManual target latency, for this selection only").render())+(result.value("error").toString().isEmpty()?QString():"\n"+result.value("error").toString()));
     }
     if (retest) retest->setEnabled(idle && !pending);
 }
@@ -225,16 +237,16 @@ void TrayController::rebuildMenu() {
     const auto state = controller_->state(); const bool enabled = !state.busy && !state.exiting;
     // 跨对象六组（设计 5.9）：窗口 / 代理 / 运行控制 / 订阅 / 页面 / 退出。
     // 托盘只承载动作与状态，不镜像完整页面列表；「节点」不再单独占入口（策略组子菜单已承担）。
-    auto* status=menu_.addAction("Banapig · "+(state.ready?QString("内核运行中"):"内核"+coreStateText(state.core)));
+    auto* status=menu_.addAction(state.ready?localized("Tray","Banapig · Core running").render():localized("Tray","Banapig · Core %1").arg(coreStateText(state.core)).render());
     status->setEnabled(false); status->setObjectName("trayStatusHeader"); status->setToolTip(statusTooltip(state, controller_->settings(), activeProfileName())); menu_.setToolTipsVisible(true);
-    connect(menu_.addAction("显示主窗口"), &QAction::triggered, this, &TrayController::showWindow);
+    connect(UiText::action(&menu_,localized("Tray","Show main window")), &QAction::triggered, this, &TrayController::showWindow);
     menu_.addSeparator();
 
     const auto tunnel=controller_->tunnelLink();
     const bool wireGuardBusy=tunnel && tunnel->session==LinkSession::Starting;
     const bool ownsRoutes=tunnel && (tunnel->owns(OwnsRouteLease)||tunnel->owns(OwnsTun)||wireGuardBusy);
     const bool takingOver = state.proxy == ProxyState::Owned || state.tunObserved;
-    auto* master = menu_.addAction(takingOver ? "关闭代理" : "开启代理"); master->setObjectName("trayProxyMaster");
+    auto* master = UiText::action(&menu_,takingOver ? localized("Tray","Turn proxy off") : localized("Tray","Turn proxy on")); master->setObjectName("trayProxyMaster");
     master->setEnabled(enabled && !ownsRoutes && !state.activeProfile.isEmpty());
     connect(master, &QAction::triggered, this, [this] {
         const auto& s = controller_->state(); const bool on = s.proxy == ProxyState::Owned || s.tunObserved;
@@ -244,7 +256,7 @@ void TrayController::rebuildMenu() {
         }
         controller_->setProxyEnabled(!on);
     });
-    auto* proxy = menu_.addAction("系统代理"); proxy->setCheckable(true); proxy->setChecked(state.proxy == ProxyState::Owned); proxy->setEnabled(enabled && !ownsRoutes && (state.ready || state.proxy == ProxyState::Owned));
+    auto* proxy = UiText::action(&menu_,localized("Tray","System proxy")); proxy->setCheckable(true); proxy->setChecked(state.proxy == ProxyState::Owned); proxy->setEnabled(enabled && !ownsRoutes && (state.ready || state.proxy == ProxyState::Owned));
     connect(proxy, &QAction::triggered, this, [this](bool checked) {
         bool allow = false;
         if (needsProxyConsent(controller_->state(),controller_->settings(),checked,true)) {
@@ -253,18 +265,18 @@ void TrayController::rebuildMenu() {
         }
         controller_->setSystemProxy(checked, allow);
     });
-    auto* tun=menu_.addAction("TUN 虚拟网卡"); tun->setObjectName("trayTunSwitch"); tun->setCheckable(true); tun->setChecked(state.tunObserved); tun->setEnabled(enabled&&!ownsRoutes&&!state.readOnly&&!state.activeProfile.isEmpty());
+    auto* tun=UiText::action(&menu_,localized("Tray","TUN adapter")); tun->setObjectName("trayTunSwitch"); tun->setCheckable(true); tun->setChecked(state.tunObserved); tun->setEnabled(enabled&&!ownsRoutes&&!state.readOnly&&!state.activeProfile.isEmpty());
     connect(tun,&QAction::triggered,this,[this](bool checked) { controller_->setTunEnabled(checked); });
     if (wireGuardBusy) {
-        menu_.addAction(tunnel && tunnel->detail=="connecting" ? "WireGuard · 正在连接" : "WireGuard · 正在断开")->setEnabled(false);
+        UiText::action(&menu_,tunnel && tunnel->detail=="connecting" ? localized("Tray","WireGuard · connecting") : localized("Tray","WireGuard · disconnecting"))->setEnabled(false);
     } else if (ownsRoutes) {
-        auto* disconnect=menu_.addAction(tunnel && tunnel->session==LinkSession::Running ? "断开 WireGuard" : "继续 WireGuard 清理");
+        auto* disconnect=UiText::action(&menu_,tunnel && tunnel->session==LinkSession::Running ? localized("Tray","Disconnect WireGuard") : localized("Tray","Continue WireGuard cleanup"));
         disconnect->setObjectName("trayWireGuardAction");
         disconnect->setEnabled(enabled);
         connect(disconnect,&QAction::triggered,this,[this] { controller_->disconnectWireGuard(); });
     } else if (!controller_->wireGuardProfiles().isEmpty()) {
         const auto block=tunnel ? tunnel->blockedReason : QString();
-        auto* available=menu_.addMenu(block.isEmpty()?"连接 WireGuard":"WireGuard · "+block);
+        auto* available=menu_.addMenu(QString());UiText::set(available,"title",block.isEmpty()?localized("Tray","Connect WireGuard"):LocalizedText::literal("WireGuard · "+block));
         available->setObjectName("trayWireGuardProfiles");
         available->setEnabled(enabled&&!state.readOnly&&block.isEmpty());
         for (const auto& item:controller_->wireGuardProfiles()) {
@@ -275,14 +287,14 @@ void TrayController::rebuildMenu() {
     }
     menu_.addSeparator();
 
-    const auto routeLabel = state.mode.isEmpty() ? QString() : state.mode == "global" ? QString("全局") : state.mode == "direct" ? QString("直连") : QString("规则");
-    auto* mode = menu_.addMenu(routeLabel.isEmpty()?QString("路由模式"):"路由模式 · " + routeLabel); mode->setEnabled(enabled && state.ready);
-    for (const auto& entry : QList<QPair<QString, QString>>{{"规则","rule"},{"全局","global"},{"直连","direct"}}) {
-        auto* action = mode->addAction(entry.first); action->setCheckable(true); action->setChecked(entry.second == state.mode);
+    const auto routeLabel = state.mode.isEmpty() ? LocalizedText{} : state.mode == "global" ? localized("Tray","Global") : state.mode == "direct" ? localized("Tray","Direct") : localized("Tray","Rules");
+    auto* mode=menu_.addMenu(QString());UiText::set(mode,"title",state.mode.isEmpty()?localized("Tray","Routing mode"):localized("Tray","Routing mode · %1").arg(routeLabel)); mode->setEnabled(enabled && state.ready);
+    for (const auto& entry : QList<QPair<QString, QString>>{{localized("Tray","Rules").render(),"rule"},{localized("Tray","Global").render(),"global"},{localized("Tray","Direct").render(),"direct"}}) {
+        auto* action=UiText::action(mode,entry.second=="rule"?localized("Tray","Rules"):entry.second=="global"?localized("Tray","Global"):localized("Tray","Direct")); action->setCheckable(true); action->setChecked(entry.second == state.mode);
         connect(action, &QAction::triggered, this, [this, entry] { controller_->setMode(entry.second); });
     }
-    auto* groups = menu_.addMenu("策略组 · 快速选择"); groups->setEnabled(enabled && state.ready);
-    auto* automatic=groups->addAction("展开时测延迟"); automatic->setObjectName("trayAutoTestGroups"); automatic->setCheckable(true); automatic->setChecked(autoTestGroups_); automatic->setToolTip("本次启动有效；复用 60 秒结果");
+    auto* groups = menu_.addMenu(QString());UiText::set(groups,"title",localized("Tray","Groups · quick selection")); groups->setEnabled(enabled && state.ready);
+    auto* automatic=UiText::action(groups,localized("Tray","Test latency when expanded")); automatic->setObjectName("trayAutoTestGroups"); automatic->setCheckable(true); automatic->setChecked(autoTestGroups_); UiText::set(automatic,"toolTip",localized("Tray","For this app session; reuse results for 60 seconds"));
     connect(automatic,&QAction::toggled,this,[this](bool checked) { autoTestGroups_=checked; if (!checked) { groupDwell_.stop(); controller_->cancelTrayTests(); } }); groups->addSeparator();
     const auto& proxies = controller_->proxies();
     const auto preferences=controller_->nodePreferences();
@@ -315,16 +327,16 @@ void TrayController::rebuildMenu() {
                 connect(action, &QAction::triggered, this, [this, name, value] { controller_->selectMember(name, value); });
             }
             sub->addSeparator();
-            if (members.size()>quick.size()) connect(sub->addAction(QString("在主窗口查看全部 %1 个节点…").arg(members.size())),&QAction::triggered,this,[this] { emit showRoute(workspaceRoute(WorkspaceArea::Proxy,WorkspacePage::Members)); });
-            auto* retest=sub->addAction("重测本组延迟"); retest->setObjectName("trayRetestGroup"); connect(retest,&QAction::triggered,this,[this,sub,name] { groupDwell_.stop(); if (activeGroupMenu_==sub && sub->isVisible()) controller_->testTrayGroup(name,true); });
+            if (members.size()>quick.size()) connect(UiText::action(sub,localized("Tray","View all %1 nodes in the main window…").arg(members.size())),&QAction::triggered,this,[this] { emit showRoute(workspaceRoute(WorkspaceArea::Proxy,WorkspacePage::Members)); });
+            auto* retest=UiText::action(sub,localized("Tray","Retest this group")); retest->setObjectName("trayRetestGroup"); connect(retest,&QAction::triggered,this,[this,sub,name] { groupDwell_.stop(); if (activeGroupMenu_==sub && sub->isVisible()) controller_->testTrayGroup(name,true); });
             updateGroupMenu(); if (autoTestGroups_) groupDwell_.start();
         });
         connect(sub,&QMenu::aboutToHide,this,[this,sub] { if (activeGroupMenu_!=sub) return; groupDwell_.stop(); activeGroupMenu_=nullptr; controller_->cancelTrayTests(); });
     }
-    groups->addSeparator(); auto* browse=groups->addAction("打开完整节点页…"); connect(browse,&QAction::triggered,this,[this] { emit showRoute(workspaceRoute(WorkspaceArea::Proxy,WorkspacePage::Members)); });
+    groups->addSeparator(); auto* browse=UiText::action(groups,localized("Tray","Open all nodes…")); connect(browse,&QAction::triggered,this,[this] { emit showRoute(workspaceRoute(WorkspaceArea::Proxy,WorkspacePage::Members)); });
     menu_.addSeparator();
 
-    auto* subscriptions = menu_.addMenu("配置"); subscriptions->setEnabled(enabled);
+    auto* subscriptions=menu_.addMenu(QString());UiText::set(subscriptions,"title",localized("Tray","Profiles")); subscriptions->setEnabled(enabled);
     QList<QPair<QString,QString>> quickProfiles;
     const auto appendProfile=[&](const auto& profile) {
         if (quickProfiles.size()<5) quickProfiles.append({profile.id,profile.name});
@@ -335,19 +347,19 @@ void TrayController::rebuildMenu() {
         auto* action=subscriptions->addAction(name); action->setCheckable(true); action->setChecked(id==state.activeProfile);
         connect(action,&QAction::triggered,this,[this,id] { controller_->selectProfile(id); });
     }
-    subscriptions->addSeparator(); auto* update = subscriptions->addAction("更新当前配置");
+    subscriptions->addSeparator(); auto* update = UiText::action(subscriptions,localized("Tray","Update current profile"));
     bool canUpdate = false; for (const auto& p : controller_->profiles()) if (p.id == state.activeProfile && p.sourceType == "url") canUpdate = true;
     update->setEnabled(canUpdate);
     connect(update, &QAction::triggered, this, [this] { controller_->updateProfile(controller_->settings().activeProfile); });
-    connect(subscriptions->addAction("打开配置页…"), &QAction::triggered, this, [this] { emit showPage(1); });
+    connect(UiText::action(subscriptions,localized("Tray","Open Profiles…")), &QAction::triggered, this, [this] { emit showPage(1); });
     menu_.addSeparator();
 
     // 页面只保留连接与设置；网站测试、规则、日志只走侧栏，不在托盘重复。
-    connect(menu_.addAction("连接…"), &QAction::triggered, this, [this] { emit showPage(4); });
+    connect(UiText::action(&menu_,localized("Tray","Connections…")), &QAction::triggered, this, [this] { emit showPage(4); });
     if(!controller_->appUpdateCandidate().isEmpty()||!controller_->availableAppUpdateVersion().isEmpty())
-        connect(menu_.addAction(controller_->appUpdateCandidate().isEmpty()?"发现应用更新…":"更新已准备好…"),&QAction::triggered,this,[this]{emit showPage(6);});
-    connect(menu_.addAction("设置…"), &QAction::triggered, this, [this] { emit showPage(6); });
+        connect(UiText::action(&menu_,controller_->appUpdateCandidate().isEmpty()?localized("Tray","Update available…"):localized("Tray","Update ready…")),&QAction::triggered,this,[this]{emit showPage(6);});
+    connect(UiText::action(&menu_,localized("Tray","Settings…")), &QAction::triggered, this, [this] { emit showPage(6); });
     menu_.addSeparator();
-    connect(menu_.addAction("退出 Banapig"), &QAction::triggered, this, &TrayController::exitRequested);
+    connect(UiText::action(&menu_,localized("Tray","Quit Banapig")), &QAction::triggered, this, &TrayController::exitRequested);
 }
 }

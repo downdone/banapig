@@ -1,3 +1,4 @@
+#include <QCoreApplication>
 // CONTRACT owner=domain layer=domain
 // invariant: settings and profile formats preserve source, candidate, active and last-good identities
 // forbidden: persisting plaintext serialized secrets outside protected storage or inventing missing readiness
@@ -125,12 +126,12 @@ Profile Profile::fromJson(const QJsonObject& o) {
     return p;
 }
 QString coreStateText(CoreState s) {
-    switch(s) { case CoreState::Stopped: return "已停止"; case CoreState::Starting:return "启动中";
-    case CoreState::Running:return "运行中";case CoreState::Stopping:return "停止中";case CoreState::Failed:return "故障"; }
-    return "未知";
+    switch(s) { case CoreState::Stopped: return QCoreApplication::translate("RuntimeState","Stopped"); case CoreState::Starting:return QCoreApplication::translate("RuntimeState","Starting");
+    case CoreState::Running:return QCoreApplication::translate("RuntimeState","Running");case CoreState::Stopping:return QCoreApplication::translate("RuntimeState","Stopping");case CoreState::Failed:return QCoreApplication::translate("RuntimeState","Failed"); }
+    return QCoreApplication::translate("RuntimeState","Unknown");
 }
 QString proxyStateText(ProxyState s) {
-    switch(s) {case ProxyState::Disabled:return "未启用";case ProxyState::Owned:return "Banapig 已接管";
-    case ProxyState::External:return "外部代理";case ProxyState::Unknown:return "状态未知";} return "未知";
+    switch(s) {case ProxyState::Disabled:return QCoreApplication::translate("RuntimeState","Off");case ProxyState::Owned:return QCoreApplication::translate("RuntimeState","Managed by Banapig");
+    case ProxyState::External:return QCoreApplication::translate("RuntimeState","External proxy");case ProxyState::Unknown:return QCoreApplication::translate("RuntimeState","Unknown status");} return QCoreApplication::translate("RuntimeState","Unknown");
 }
 }

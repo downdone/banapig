@@ -6046,4 +6046,295 @@ Measured: </source>
             <translation>重置筛选</translation>
         </message>
     </context>
+    <context>
+        <name>RuntimeState</name>
+        <message>
+            <location filename="../../src/domain/Types.cpp" line="129" />
+            <source>Stopped</source>
+            <translation>已停止</translation>
+        </message>
+        <message>
+            <location filename="../../src/domain/Types.cpp" line="129" />
+            <source>Starting</source>
+            <translation>启动中</translation>
+        </message>
+        <message>
+            <location filename="../../src/domain/Types.cpp" line="130" />
+            <source>Running</source>
+            <translation>运行中</translation>
+        </message>
+        <message>
+            <location filename="../../src/domain/Types.cpp" line="130" />
+            <source>Stopping</source>
+            <translation>停止中</translation>
+        </message>
+        <message>
+            <location filename="../../src/domain/Types.cpp" line="130" />
+            <source>Failed</source>
+            <translation>故障</translation>
+        </message>
+        <message>
+            <location filename="../../src/domain/Types.cpp" line="131" />
+            <location filename="../../src/domain/Types.cpp" line="135" />
+            <source>Unknown</source>
+            <translation>未知</translation>
+        </message>
+        <message>
+            <location filename="../../src/domain/Types.cpp" line="134" />
+            <source>Off</source>
+            <translation>未启用</translation>
+        </message>
+        <message>
+            <location filename="../../src/domain/Types.cpp" line="134" />
+            <source>Managed by Banapig</source>
+            <translation>Banapig 已接管</translation>
+        </message>
+        <message>
+            <location filename="../../src/domain/Types.cpp" line="135" />
+            <source>External proxy</source>
+            <translation>外部代理</translation>
+        </message>
+        <message>
+            <location filename="../../src/domain/Types.cpp" line="135" />
+            <source>Unknown status</source>
+            <translation>状态未知</translation>
+        </message>
+    </context>
+    <context>
+        <name>Tray</name>
+        <message>
+            <location filename="../../src/ui/TrayController.cpp" line="118" />
+            <source>Rule mode</source>
+            <translation>规则模式</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/TrayController.cpp" line="118" />
+            <source>Global mode</source>
+            <translation>全局模式</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/TrayController.cpp" line="118" />
+            <source>Direct mode</source>
+            <translation>直连模式</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/TrayController.cpp" line="161" />
+            <source>Application update available</source>
+            <translation>发现应用更新</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/TrayController.cpp" line="161" />
+            <source>Banapig v%1 is available to download. Open Settings to review it.</source>
+            <translation>Banapig v%1 可下载，请在设置中查看。</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/TrayController.cpp" line="165" />
+            <source>Application update ready</source>
+            <translation>应用更新已准备好</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/TrayController.cpp" line="165" />
+            <source>Restart Banapig to use the update. Confirm the restart in Settings.</source>
+            <translation>重启 Banapig 后启用；请在设置中确认重启。</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/TrayController.cpp" line="165" />
+            <source>The portable update is ready. Open the update package in Settings.</source>
+            <translation>便携更新包已准备好，请在设置中打开更新包。</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/TrayController.cpp" line="198" />
+            <source>
+WireGuard · cleanup required</source>
+            <translation>
+WireGuard · 待清理</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/TrayController.cpp" line="199" />
+            <source>
+WireGuard · split routing enabled</source>
+            <translation>
+WireGuard · 分流已启用</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/TrayController.cpp" line="205" />
+            <location filename="../../src/ui/TrayController.cpp" line="240" />
+            <source>Banapig · Core running</source>
+            <translation>Banapig · 内核运行中</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/TrayController.cpp" line="205" />
+            <location filename="../../src/ui/TrayController.cpp" line="240" />
+            <source>Banapig · Core %1</source>
+            <translation>Banapig · 内核%1</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/TrayController.cpp" line="222" />
+            <source>Testing…</source>
+            <translation>测速中…</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/TrayController.cpp" line="222" />
+            <source>Failed</source>
+            <translation>失败</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/TrayController.cpp" line="225" />
+            <source>
+Manual target latency, for this selection only</source>
+            <translation>
+手动目标延迟，仅供本次选择参考</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/TrayController.cpp" line="242" />
+            <source>Show main window</source>
+            <translation>显示主窗口</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/TrayController.cpp" line="249" />
+            <source>Turn proxy off</source>
+            <translation>关闭代理</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/TrayController.cpp" line="249" />
+            <source>Turn proxy on</source>
+            <translation>开启代理</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/TrayController.cpp" line="259" />
+            <source>System proxy</source>
+            <translation>系统代理</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/TrayController.cpp" line="268" />
+            <source>TUN adapter</source>
+            <translation>TUN 虚拟网卡</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/TrayController.cpp" line="271" />
+            <source>WireGuard · connecting</source>
+            <translation>WireGuard · 正在连接</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/TrayController.cpp" line="271" />
+            <source>WireGuard · disconnecting</source>
+            <translation>WireGuard · 正在断开</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/TrayController.cpp" line="273" />
+            <source>Disconnect WireGuard</source>
+            <translation>断开 WireGuard</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/TrayController.cpp" line="273" />
+            <source>Continue WireGuard cleanup</source>
+            <translation>继续 WireGuard 清理</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/TrayController.cpp" line="279" />
+            <source>Connect WireGuard</source>
+            <translation>连接 WireGuard</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/TrayController.cpp" line="290" />
+            <location filename="../../src/ui/TrayController.cpp" line="292" />
+            <location filename="../../src/ui/TrayController.cpp" line="293" />
+            <source>Global</source>
+            <translation>全局</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/TrayController.cpp" line="290" />
+            <location filename="../../src/ui/TrayController.cpp" line="292" />
+            <location filename="../../src/ui/TrayController.cpp" line="293" />
+            <source>Direct</source>
+            <translation>直连</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/TrayController.cpp" line="290" />
+            <location filename="../../src/ui/TrayController.cpp" line="292" />
+            <location filename="../../src/ui/TrayController.cpp" line="293" />
+            <source>Rules</source>
+            <translation>规则</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/TrayController.cpp" line="291" />
+            <source>Routing mode</source>
+            <translation>路由模式</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/TrayController.cpp" line="291" />
+            <source>Routing mode · %1</source>
+            <translation>路由模式 · %1</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/TrayController.cpp" line="296" />
+            <source>Groups · quick selection</source>
+            <translation>策略组 · 快速选择</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/TrayController.cpp" line="297" />
+            <source>Test latency when expanded</source>
+            <translation>展开时测延迟</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/TrayController.cpp" line="297" />
+            <source>For this app session; reuse results for 60 seconds</source>
+            <translation>本次启动有效；复用 60 秒结果</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/TrayController.cpp" line="330" />
+            <source>View all %1 nodes in the main window…</source>
+            <translation>在主窗口查看全部 %1 个节点…</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/TrayController.cpp" line="331" />
+            <source>Retest this group</source>
+            <translation>重测本组延迟</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/TrayController.cpp" line="336" />
+            <source>Open all nodes…</source>
+            <translation>打开完整节点页…</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/TrayController.cpp" line="339" />
+            <source>Profiles</source>
+            <translation>配置</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/TrayController.cpp" line="350" />
+            <source>Update current profile</source>
+            <translation>更新当前配置</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/TrayController.cpp" line="354" />
+            <source>Open Profiles…</source>
+            <translation>打开配置页…</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/TrayController.cpp" line="358" />
+            <source>Connections…</source>
+            <translation>连接…</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/TrayController.cpp" line="360" />
+            <source>Update available…</source>
+            <translation>发现应用更新…</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/TrayController.cpp" line="360" />
+            <source>Update ready…</source>
+            <translation>更新已准备好…</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/TrayController.cpp" line="361" />
+            <source>Settings…</source>
+            <translation>设置…</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/TrayController.cpp" line="363" />
+            <source>Quit Banapig</source>
+            <translation>退出 Banapig</translation>
+        </message>
+    </context>
 </TS>
