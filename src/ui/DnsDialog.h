@@ -3,6 +3,7 @@
 namespace banapig { class AppController; }
 #include "TaskDialog.h"
 #include "OperationClaim.h"
+#include <optional>
 
 class QCheckBox; class QPlainTextEdit; class QLineEdit; class QComboBox; class QPushButton; class QLabel; class QTabWidget;
 namespace banapig {
@@ -18,11 +19,13 @@ protected:
     void showEvent(QShowEvent* event) override;
 private:
     void updateActions();
+    void renderAnswer();
     void updateSourceHint();
     void setHint(const QString& text, const QString& tone = QString());
     void inspectSource();
     AppController* controller_;
-    QString id_, saved_, sourceError_;
+    QString id_, saved_, sourceError_,saveError_;
+    std::optional<Result> queryResult_;
     QJsonObject expected_;
     bool savedEnabled_ = false, saving_ = false;
     bool focusPlaced_ = false;

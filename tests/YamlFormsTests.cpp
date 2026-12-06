@@ -1,4 +1,6 @@
 #include <QScreen>
+#include "common/Translation.h"
+#include <QScopeGuard>
 #include "UiTestHelpers.h"
 #include "app/AppController.h"
 #include "domain/Validation.h"
@@ -50,7 +52,40 @@ class YamlFormsTests final : public QObject {
     Settings settings() const { static const int port=isolatedListenerPort(); Settings s; s.mixedPort=port; s.startCore=false; s.corePath=QString(BANAPIG_SOURCE_DIR)+"/cores/mihomo.exe"; return s; }
     void screenshot(QWidget* widget,const QString& name) { const auto output=qEnvironmentVariable("BANAPIG_UI_SCREENSHOTS"); if (output.isEmpty()) return; QVERIFY(QDir().mkpath(output)); QCoreApplication::processEvents(); QVERIFY(widget->grab().save(output+'/'+name+".png")); QJsonArray geometry; const auto add=[&](QWidget* item) { geometry.append(QJsonObject{{"hfw",item->heightForWidth(item->width())},{"layout_hfw",item->layout()?item->layout()->totalHeightForWidth(item->width()):-1},{"class",item->metaObject()->className()},{"name",item->objectName()},{"height",item->height()},{"min_height",item->minimumHeight()},{"min_hint",item->minimumSizeHint().height()},{"hint",item->sizeHint().height()},{"layout_min",item->layout()?item->layout()->minimumSize().height():0}}); }; add(widget); for (auto* child:widget->findChildren<QWidget*>()) add(child); QVERIFY(writeAtomic(output+'/'+name+"-layout.json",QJsonDocument(geometry).toJson()).ok); }
 private slots:
-    void initTestCase() { WidgetStyle::install(); UiTheme::install(); }
+    void initTestCase() { QVERIFY(Translation::instance().setLanguage("zh_CN"));WidgetStyle::install(); UiTheme::install(); }
+    void languageChangePreservesUnsyncedEditsReferencesAndSecrets() {
+        const auto restore=qScopeGuard([]{Translation::instance().setLanguage("zh_CN");});
+        auto* raw=new QPlainTextEdit("name: Group\ntype: fallback\nproxies: [A]\n");YamlFormEditor group("groups",raw);group.resize(640,500);group.setReferenceOptions({"A","Custom member"},{"Provider"});group.show();QTRY_VERIFY(group.valid());
+        auto* selector=banapig::test::requireChild<QComboBox>(&group,"yamlReference_proxies");QVERIFY(selector);selector->setCurrentIndex(selector->findData("Custom member"));
+        auto* type=banapig::test::requireChild<QComboBox>(&group,"yamlField_type");QVERIFY(type);const auto groupYaml=raw->toPlainText();QSignalSpy groupActivity(&group,&YamlFormEditor::activityChanged);
+        auto* privateRaw=new QPlainTextEdit("name: Node\ntype: http\nserver: fixture.test\nport: 80\npassword: private-fixture\n");YamlFormEditor node("nodes",privateRaw);node.resize(640,500);node.show();QTRY_VERIFY(node.valid());
+        auto* secret=banapig::test::requireChild<QLineEdit>(&node,"yamlField_password");QVERIFY(secret);
+        auto* dnsRaw=new QPlainTextEdit("nameserver: {complex: kept}\nipv6: false\n");YamlFormEditor dns("dns",dnsRaw);dns.resize(640,500);dns.show();QTRY_VERIFY(dns.valid());
+        auto* complex=banapig::test::requireChild<QPlainTextEdit>(&dns,"yamlField_nameserver");QVERIFY(complex);const auto dnsYaml=dnsRaw->toPlainText();
+        QVERIFY(Translation::instance().setLanguage("en"));QTRY_COMPARE(secret->accessibleName(),QString("Password"));QTRY_COMPARE(type->currentText(),QString("Failover · fallback"));QTRY_VERIFY(complex->toolTip().startsWith("Edit this complex"));
+        QCOMPARE(selector->currentData().toString(),QString("Custom member"));QCOMPARE(selector->itemText(0),QString("Choose a member"));QCOMPARE(raw->toPlainText(),groupYaml);QCOMPARE(dnsRaw->toPlainText(),dnsYaml);QCOMPARE(groupActivity.size(),0);QVERIFY(!complex->isEnabled());QCOMPARE(secret->text(),QString("private-fixture"));QCOMPARE(secret->echoMode(),QLineEdit::Password);
+        screenshot(&group,"group-en");screenshot(&dns,"dns-fields-en");
+        const auto large=QString("name: Large\ntype: http\nblob: '")+QString(64000,'x')+"'\n";privateRaw->setPlainText(large);QTRY_VERIFY(node.valid());auto* server=banapig::test::requireChild<QLineEdit>(&node,"yamlField_server");QVERIFY(server);server->setText(QString(3000,'y'));
+        auto* undo=banapig::test::requireChild<QPushButton>(&node,"undoUnappliedYamlFields");QVERIFY(undo);QTRY_VERIFY(undo->isVisible());QVERIFY(node.unapplied());QSignalSpy failedActivity(&node,&YamlFormEditor::activityChanged);
+        QVERIFY(Translation::instance().setLanguage("zh_CN"));QTRY_COMPARE(undo->text(),QString("撤销未同步修改"));QCOMPARE(privateRaw->toPlainText(),large);QCOMPARE(server->text(),QString(3000,'y'));QVERIFY(node.unapplied());QCOMPARE(failedActivity.size(),0);QCOMPARE(selector->currentData().toString(),QString("Custom member"));
+    }
+    void dnsLanguageChangeKeepsViewsDraftAndFailedSave() {
+        const auto restore=qScopeGuard([]{Translation::instance().setLanguage("zh_CN");UiTheme::setPreferences("system",100);});
+        QTemporaryDir root;auto platform=std::make_shared<FormsPlatform>();ProfileStore store(root.path(),platform);QVERIFY(store.load().result.ok);
+        Profile profile;profile.id=newId();profile.name="DNS 用户名称";profile.sourceType="file";profile.dnsOverrideEnabled=true;profile.dnsOverride="ipv6: false\n";
+        const auto prepared=store.prepare(profile,"dns: {enable: true, nameserver: ['https://dns.example.test/query']}\nrules: ['MATCH,DIRECT']\n",settings(),19090,QString(64,'a'));QVERIFY(prepared.result.ok);QVERIFY(store.save(settings(),{prepared.profile}).ok);
+        AppController controller(root.path(),true,nullptr,platform);QSignalSpy init(&controller,&AppController::initialized),finished(&controller,&AppController::operationFinished);controller.initialize();QTRY_COMPARE(init.size(),1);
+        DnsDialog dialog(&controller,profile.id);dialog.setAttribute(Qt::WA_DeleteOnClose,false);dialog.resize(720,600);dialog.show();auto* form=dialog.findChild<YamlFormEditor*>();QVERIFY(form);QTRY_VERIFY(form->valid());
+        auto* raw=banapig::test::requireChild<QPlainTextEdit>(&dialog,"dnsOverrideEditor");QVERIFY(raw);auto* upstream=banapig::test::requireChild<QPlainTextEdit>(&dialog,"yamlField_nameserver");QVERIFY(upstream);upstream->setPlainText("https://custom.example.test/query");QTRY_VERIFY(form->valid());const auto draft=raw->toPlainText();
+        auto* source=banapig::test::requireChild<QPlainTextEdit>(&dialog,"sourceDnsPreview");QVERIFY(source);QTRY_VERIFY(!source->toPlainText().isEmpty());const auto sourceText=source->toPlainText();
+        auto* tabs=banapig::test::requireChild<QTabWidget>(&dialog,"dnsTabs");QVERIFY(tabs);tabs->setCurrentIndex(1);
+        auto* save=banapig::test::requireChild<QPushButton>(&dialog,"saveDnsOverride");QVERIFY(save);
+        QVERIFY(Translation::instance().setLanguage("en"));QTRY_COMPARE(save->text(),QString("Save DNS"));QTRY_COMPARE(upstream->accessibleName(),QString("DNS servers"));QCOMPARE(tabs->currentIndex(),1);QCOMPARE(source->toPlainText(),sourceText);QCOMPARE(raw->toPlainText(),draft);QVERIFY(dialog.windowTitle().contains(profile.name));QCOMPARE(finished.size(),0);QCOMPARE(platform->writes,0);
+        tabs->setCurrentIndex(0);screenshot(&dialog,"dns-editor-en");UiTheme::setPreferences("dark",120);dialog.resize(640,500);QCoreApplication::processEvents();QVERIFY(dialog.rect().contains(QRect(save->mapTo(&dialog,QPoint()),save->size())));screenshot(&dialog,"dns-editor-en-dark-narrow");
+        platform->failSeal=true;QTRY_VERIFY(save->isEnabled());save->click();QTRY_COMPARE_WITH_TIMEOUT(finished.size(),1,15000);QVERIFY(!finished.first()[0].toBool());
+        auto* hint=banapig::test::requireChild<QLabel>(&dialog,"dnsHint");QVERIFY(hint);QVERIFY(hint->text().startsWith("Could not save DNS: "));
+        QVERIFY(Translation::instance().setLanguage("zh_CN"));QTRY_VERIFY(hint->text().startsWith("保存 DNS 失败："));QCOMPARE(raw->toPlainText(),draft);QCOMPARE(platform->writes,0);QCOMPARE(finished.size(),1);
+    }
     void typedPatchesPreserveUntouchedValuesAndRejectDamagedInput() {
         const QString source="name: Test\ntype: vless\nserver: old.test\nport: 443\nuuid: private-fixture\ntls: false\nreality-opts: {public-key: preserve-me, short-id: abc}\n";
         auto result=patchYamlFields(source,"nodes",{{"server","new.test"},{"port","0"},{"udp","false"}}); QVERIFY2(result.ok,qUtf8Printable(result.error)); auto parsed=YAML::Load(result.data["yaml"].toString().toStdString()); QCOMPARE(parsed["server"].as<std::string>(),std::string("new.test")); QCOMPARE(parsed["port"].as<int>(),0); QVERIFY(!parsed["tls"].as<bool>()); QVERIFY(!parsed["udp"].as<bool>()); QCOMPARE(parsed["uuid"].as<std::string>(),std::string("private-fixture")); QCOMPARE(parsed["reality-opts"]["public-key"].as<std::string>(),std::string("preserve-me"));

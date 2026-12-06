@@ -1795,7 +1795,7 @@
         </message>
         <message>
             <location filename="../../src/ui/PrivilegeServicePanel.cpp" line="34" />
-            <location filename="../../src/ui/PrivilegeServicePanel.cpp" line="106" />
+            <location filename="../../src/ui/PrivilegeServicePanel.cpp" line="115" />
             <source>Requires Windows administrator permission</source>
             <translation>需要 Windows 管理员授权</translation>
         </message>
@@ -1846,123 +1846,112 @@
             <translation>移除后代理 TUN 和隧道将无法使用此服务。已有配置保留，之后可以重新安装。继续？</translation>
         </message>
         <message>
-            <location filename="../../src/ui/PrivilegeServicePanel.cpp" line="89" />
-            <location filename="../../src/ui/PrivilegeServicePanel.cpp" line="90" />
-            <source>Unconfirmed</source>
-            <translation>未确认</translation>
-        </message>
-        <message>
-            <location filename="../../src/ui/PrivilegeServicePanel.cpp" line="90" />
+            <location filename="../../src/ui/PrivilegeServicePanel.cpp" line="96" />
             <source>Yes</source>
             <translation>是</translation>
         </message>
         <message>
-            <location filename="../../src/ui/PrivilegeServicePanel.cpp" line="90" />
+            <location filename="../../src/ui/PrivilegeServicePanel.cpp" line="96" />
             <source>No</source>
             <translation>否</translation>
         </message>
         <message>
-            <location filename="../../src/ui/PrivilegeServicePanel.cpp" line="91" />
+            <location filename="../../src/ui/PrivilegeServicePanel.cpp" line="92" />
             <source>Service version: </source>
             <translation>服务版本：</translation>
         </message>
         <message>
-            <location filename="../../src/ui/PrivilegeServicePanel.cpp" line="91" />
-            <source>Unknown</source>
-            <translation>未知</translation>
-        </message>
-        <message>
-            <location filename="../../src/ui/PrivilegeServicePanel.cpp" line="91" />
+            <location filename="../../src/ui/PrivilegeServicePanel.cpp" line="93" />
             <source>WireGuard: </source>
             <translation>WireGuard：</translation>
         </message>
         <message>
-            <location filename="../../src/ui/PrivilegeServicePanel.cpp" line="91" />
+            <location filename="../../src/ui/PrivilegeServicePanel.cpp" line="93" />
             <source>Supported</source>
             <translation>支持</translation>
         </message>
         <message>
-            <location filename="../../src/ui/PrivilegeServicePanel.cpp" line="91" />
+            <location filename="../../src/ui/PrivilegeServicePanel.cpp" line="93" />
             <source>Unsupported</source>
             <translation>不支持</translation>
         </message>
         <message>
-            <location filename="../../src/ui/PrivilegeServicePanel.cpp" line="91" />
+            <location filename="../../src/ui/PrivilegeServicePanel.cpp" line="94" />
             <source>Core match: </source>
             <translation>内核匹配：</translation>
         </message>
         <message>
-            <location filename="../../src/ui/PrivilegeServicePanel.cpp" line="91" />
+            <location filename="../../src/ui/PrivilegeServicePanel.cpp" line="94" />
             <source>Confirmed</source>
             <translation>已确认</translation>
         </message>
         <message>
-            <location filename="../../src/ui/PrivilegeServicePanel.cpp" line="91" />
+            <location filename="../../src/ui/PrivilegeServicePanel.cpp" line="94" />
             <source>Mismatch</source>
             <translation>不匹配</translation>
         </message>
         <message>
-            <location filename="../../src/ui/PrivilegeServicePanel.cpp" line="91" />
+            <location filename="../../src/ui/PrivilegeServicePanel.cpp" line="95" />
             <source>Active session: </source>
             <translation>活动会话：</translation>
         </message>
         <message>
-            <location filename="../../src/ui/PrivilegeServicePanel.cpp" line="91" />
+            <location filename="../../src/ui/PrivilegeServicePanel.cpp" line="95" />
             <source>Cleanup pending: </source>
             <translation>清理待办：</translation>
         </message>
         <message>
-            <location filename="../../src/ui/PrivilegeServicePanel.cpp" line="91" />
+            <location filename="../../src/ui/PrivilegeServicePanel.cpp" line="97" />
             <source>Recovery marker: </source>
             <translation>恢复标记：</translation>
         </message>
         <message>
-            <location filename="../../src/ui/PrivilegeServicePanel.cpp" line="91" />
+            <location filename="../../src/ui/PrivilegeServicePanel.cpp" line="97" />
             <source>Present</source>
             <translation>存在</translation>
         </message>
         <message>
-            <location filename="../../src/ui/PrivilegeServicePanel.cpp" line="91" />
+            <location filename="../../src/ui/PrivilegeServicePanel.cpp" line="97" />
             <source>None</source>
             <translation>无</translation>
         </message>
         <message>
-            <location filename="../../src/ui/PrivilegeServicePanel.cpp" line="98" />
+            <location filename="../../src/ui/PrivilegeServicePanel.cpp" line="106" />
             <source>Checking…</source>
             <translation>正在检查…</translation>
         </message>
         <message>
-            <location filename="../../src/ui/PrivilegeServicePanel.cpp" line="98" />
+            <location filename="../../src/ui/PrivilegeServicePanel.cpp" line="106" />
             <source>Network permission service is not installed</source>
             <translation>尚未安装网络权限服务</translation>
         </message>
         <message>
-            <location filename="../../src/ui/PrivilegeServicePanel.cpp" line="98" />
+            <location filename="../../src/ui/PrivilegeServicePanel.cpp" line="106" />
             <source>Network permission service needs repair</source>
             <translation>需要修复网络权限服务</translation>
         </message>
         <message>
-            <location filename="../../src/ui/PrivilegeServicePanel.cpp" line="98" />
+            <location filename="../../src/ui/PrivilegeServicePanel.cpp" line="106" />
             <source>Network permission service is ready</source>
             <translation>网络权限服务已就绪</translation>
         </message>
         <message>
-            <location filename="../../src/ui/PrivilegeServicePanel.cpp" line="98" />
+            <location filename="../../src/ui/PrivilegeServicePanel.cpp" line="106" />
             <source>Installed · starts when needed</source>
             <translation>已安装 · 按需启动</translation>
         </message>
         <message>
-            <location filename="../../src/ui/PrivilegeServicePanel.cpp" line="106" />
+            <location filename="../../src/ui/PrivilegeServicePanel.cpp" line="115" />
             <source>Read the service status first</source>
             <translation>请先读取服务状态</translation>
         </message>
         <message>
-            <location filename="../../src/ui/PrivilegeServicePanel.cpp" line="106" />
+            <location filename="../../src/ui/PrivilegeServicePanel.cpp" line="115" />
             <source>Service is not installed</source>
             <translation>尚未安装服务</translation>
         </message>
         <message>
-            <location filename="../../src/ui/PrivilegeServicePanel.cpp" line="106" />
+            <location filename="../../src/ui/PrivilegeServicePanel.cpp" line="115" />
             <source>Turn off proxy TUN and tunnels, then wait for cleanup to finish</source>
             <translation>请先关闭代理 TUN 和隧道，并等待清理结束</translation>
         </message>
@@ -2506,54 +2495,74 @@ Third-party licenses: licenses/README.md</source>
     <context>
         <name>ProxyBypass</name>
         <message>
+            <location filename="../../src/ui/ProxyBypassDialog.cpp" line="26" />
+            <location filename="../../src/ui/ProxyBypassDialog.cpp" line="78" />
             <source>System proxy exclusions</source>
             <translation>系统代理排除列表</translation>
         </message>
         <message>
+            <location filename="../../src/ui/ProxyBypassDialog.cpp" line="29" />
+            <location filename="../../src/ui/ProxyBypassDialog.cpp" line="78" />
             <source>One host, IP or wildcard pattern per line</source>
             <translation>每行一个主机、IP 或通配模式</translation>
         </message>
         <message>
+            <location filename="../../src/ui/ProxyBypassDialog.cpp" line="30" />
+            <location filename="../../src/ui/ProxyBypassDialog.cpp" line="79" />
             <source>Semicolons also separate entries. &lt;local&gt; excludes local hostnames without a dot. Applies only to the Windows system proxy.</source>
             <translation>也可用分号分隔；&lt;local&gt; 排除不含点的本地主机名。只影响 Windows 系统代理。</translation>
         </message>
         <message>
+            <location filename="../../src/ui/ProxyBypassDialog.cpp" line="33" />
+            <location filename="../../src/ui/ProxyBypassDialog.cpp" line="80" />
             <source>Restore defaults</source>
             <translation>恢复默认列表</translation>
         </message>
         <message>
+            <location filename="../../src/ui/ProxyBypassDialog.cpp" line="41" />
+            <location filename="../../src/ui/ProxyBypassDialog.cpp" line="80" />
             <source>Save exclusions</source>
             <translation>保存排除列表</translation>
         </message>
         <message>
+            <location filename="../../src/ui/ProxyBypassDialog.cpp" line="42" />
+            <location filename="../../src/ui/ProxyBypassDialog.cpp" line="106" />
             <source>Discard changes</source>
             <translation>放弃修改</translation>
         </message>
         <message>
+            <location filename="../../src/ui/ProxyBypassDialog.cpp" line="42" />
+            <location filename="../../src/ui/ProxyBypassDialog.cpp" line="81" />
             <source>Cancel</source>
             <translation>取消</translation>
         </message>
         <message>
+            <location filename="../../src/ui/ProxyBypassDialog.cpp" line="101" />
             <source>The exclusion list changed. Discard local edits to load the new value.</source>
             <translation>排除列表已更新；放弃本区修改后可编辑新值</translation>
         </message>
         <message>
+            <location filename="../../src/ui/ProxyBypassDialog.cpp" line="101" />
             <source>The exclusion list changed. Reopen this window to load it; your draft is kept.</source>
             <translation>排除列表已更新，请关闭后重新打开；当前草稿保留</translation>
         </message>
         <message>
+            <location filename="../../src/ui/ProxyBypassDialog.cpp" line="106" />
             <source>Discard and reload</source>
             <translation>放弃并载入新值</translation>
         </message>
         <message>
+            <location filename="../../src/domain/Validation.cpp" line="15" />
             <source>Proxy exclusions are limited to 2048 characters</source>
             <translation>代理排除列表最多2048字符</translation>
         </message>
         <message>
+            <location filename="../../src/domain/Validation.cpp" line="16" />
             <source>Use host/IP patterns, * or &lt;local&gt;; do not enter URLs, paths or credentials</source>
             <translation>排除项只能为主机/IP模式、*或&lt;local&gt;；不填写URL、路径或凭据</translation>
         </message>
         <message>
+            <location filename="../../src/domain/Validation.cpp" line="17" />
             <source>Proxy exclusions are limited to 64 entries</source>
             <translation>代理排除列表最多64项</translation>
         </message>
@@ -2561,130 +2570,176 @@ Third-party licenses: licenses/README.md</source>
     <context>
         <name>Hotkeys</name>
         <message>
+            <location filename="../../src/domain/HotkeyBindings.cpp" line="14" />
             <source>Show window</source>
             <translation>打开主窗口</translation>
         </message>
         <message>
+            <location filename="../../src/domain/HotkeyBindings.cpp" line="14" />
             <source>Open proxy page</source>
             <translation>打开代理页</translation>
         </message>
         <message>
+            <location filename="../../src/domain/HotkeyBindings.cpp" line="14" />
             <source>Open connections</source>
             <translation>打开连接页</translation>
         </message>
         <message>
+            <location filename="../../src/domain/HotkeyBindings.cpp" line="14" />
             <source>Cycle proxy mode</source>
             <translation>循环代理模式</translation>
         </message>
         <message>
+            <location filename="../../src/domain/HotkeyBindings.cpp" line="14" />
             <source>Toggle app system proxy</source>
             <translation>切换本程序系统代理</translation>
         </message>
         <message>
+            <location filename="../../src/domain/HotkeyBindings.cpp" line="14" />
             <source>Toggle TUN</source>
             <translation>切换 TUN</translation>
         </message>
         <message>
+            <location filename="../../src/domain/HotkeyBindings.cpp" line="14" />
             <source>Reload active configuration</source>
             <translation>重载当前运行版</translation>
         </message>
         <message>
+            <location filename="../../src/domain/HotkeyBindings.cpp" line="21" />
             <source>Too many global shortcut actions</source>
             <translation>超过允许的全局快捷键动作数量</translation>
         </message>
         <message>
+            <location filename="../../src/domain/HotkeyBindings.cpp" line="23" />
             <source>Invalid shortcut action or format</source>
             <translation>快捷键动作或格式无效</translation>
         </message>
         <message>
+            <location filename="../../src/domain/HotkeyBindings.cpp" line="25" />
             <source>Use Ctrl/Alt/Shift with a letter, digit or function key</source>
             <translation>快捷键使用Ctrl/Alt/Shift加字母、数字或F键</translation>
         </message>
         <message>
+            <location filename="../../src/domain/HotkeyBindings.cpp" line="27" />
             <source>Use a letter, digit or F1–F24; F12 is reserved by the system</source>
             <translation>主键需要字母、数字或F1–F24（F12由系统保留）</translation>
         </message>
         <message>
+            <location filename="../../src/domain/HotkeyBindings.cpp" line="29" />
             <source>Use Ctrl/Alt/Shift modifiers without duplicates</source>
             <translation>只支持不重复的Ctrl/Alt/Shift修饰键</translation>
         </message>
         <message>
+            <location filename="../../src/domain/HotkeyBindings.cpp" line="30" />
             <source>Global shortcuts require Ctrl or Alt</source>
             <translation>全局快捷键至少包含Ctrl或Alt</translation>
         </message>
         <message>
+            <location filename="../../src/domain/HotkeyBindings.cpp" line="31" />
             <source>Actions cannot share the same shortcut</source>
             <translation>多个动作不能使用同一快捷键</translation>
         </message>
         <message>
+            <location filename="../../src/ui/HotkeysDialog.cpp" line="40" />
             <source>For example Ctrl+Alt+M; leave blank to disable</source>
             <translation>例如 Ctrl+Alt+M；留空关闭</translation>
         </message>
         <message>
+            <location filename="../../src/ui/HotkeysDialog.cpp" line="66" />
+            <location filename="../../src/ui/HotkeysDialog.cpp" line="172" />
             <source>Hotkeys</source>
             <translation>快捷键</translation>
         </message>
         <message>
+            <location filename="../../src/ui/HotkeysDialog.cpp" line="77" />
+            <location filename="../../src/ui/HotkeysDialog.cpp" line="79" />
             <source>Network actions</source>
             <translation>网络动作</translation>
         </message>
         <message>
+            <location filename="../../src/ui/HotkeysDialog.cpp" line="77" />
+            <location filename="../../src/ui/HotkeysDialog.cpp" line="79" />
             <source>Open pages</source>
             <translation>打开界面</translation>
         </message>
         <message>
+            <location filename="../../src/ui/HotkeysDialog.cpp" line="84" />
+            <location filename="../../src/ui/HotkeysDialog.cpp" line="106" />
             <source>Not set</source>
             <translation>未设置</translation>
         </message>
         <message>
+            <location filename="../../src/ui/HotkeysDialog.cpp" line="84" />
+            <location filename="../../src/ui/HotkeysDialog.cpp" line="106" />
             <source>Enter or record a shortcut with Ctrl or Alt; leave blank to disable</source>
             <translation>手填或录制组合键；至少包含 Ctrl 或 Alt。留空停用。</translation>
         </message>
         <message>
+            <location filename="../../src/ui/HotkeysDialog.cpp" line="87" />
+            <location filename="../../src/ui/HotkeysDialog.cpp" line="93" />
+            <location filename="../../src/ui/HotkeysDialog.cpp" line="96" />
             <source>Record</source>
             <translation>录制</translation>
         </message>
         <message>
+            <location filename="../../src/ui/HotkeysDialog.cpp" line="93" />
+            <location filename="../../src/ui/HotkeysDialog.cpp" line="96" />
+            <location filename="../../src/ui/HotkeysDialog.cpp" line="122" />
+            <location filename="../../src/ui/HotkeysDialog.cpp" line="135" />
             <source>Cancel</source>
             <translation>取消</translation>
         </message>
         <message>
+            <location filename="../../src/ui/HotkeysDialog.cpp" line="121" />
+            <location filename="../../src/ui/HotkeysDialog.cpp" line="172" />
             <source>Apply shortcuts</source>
             <translation>应用快捷键</translation>
         </message>
         <message>
+            <location filename="../../src/ui/HotkeysDialog.cpp" line="122" />
+            <location filename="../../src/ui/HotkeysDialog.cpp" line="135" />
             <source>Discard changes</source>
             <translation>放弃修改</translation>
         </message>
         <message>
+            <location filename="../../src/ui/HotkeysDialog.cpp" line="135" />
             <source>Discard and reload</source>
             <translation>放弃并载入新值</translation>
         </message>
         <message>
+            <location filename="../../src/ui/HotkeysDialog.cpp" line="141" />
             <source>Recording · Esc to cancel</source>
             <translation>录制中 · Esc 取消</translation>
         </message>
         <message>
+            <location filename="../../src/ui/HotkeysDialog.cpp" line="142" />
             <source>Shortcuts changed. Discard local edits to load the new values.</source>
             <translation>快捷键已更新；放弃本区修改后可编辑新值</translation>
         </message>
         <message>
+            <location filename="../../src/ui/HotkeysDialog.cpp" line="143" />
             <source>Cannot record now. Wait for the current operation to finish.</source>
             <translation>当前不能录制，请等待正在执行的任务结束</translation>
         </message>
         <message>
+            <location filename="../../src/ui/HotkeysDialog.cpp" line="89" />
+            <location filename="../../src/ui/HotkeysDialog.cpp" line="93" />
             <source>Record %1</source>
             <translation>录制%1</translation>
         </message>
         <message>
+            <location filename="../../src/ui/HotkeysDialog.cpp" line="93" />
             <source>Cancel recording %1</source>
             <translation>取消录制%1</translation>
         </message>
         <message>
+            <location filename="../../src/ui/HotkeysDialog.cpp" line="103" />
+            <location filename="../../src/ui/HotkeysDialog.cpp" line="106" />
             <source>%1 shortcut</source>
             <translation>%1快捷键</translation>
         </message>
         <message>
+            <location filename="../../src/ui/HotkeysDialog.cpp" line="138" />
             <source>Registered: %1</source>
             <translation>已注册：%1</translation>
         </message>
@@ -2692,162 +2747,740 @@ Third-party licenses: licenses/README.md</source>
     <context>
         <name>Tun</name>
         <message>
+            <location filename="../../src/ui/TunDialog.cpp" line="49" />
+            <location filename="../../src/ui/TunDialog.cpp" line="58" />
+            <location filename="../../src/ui/TunDialog.cpp" line="65" />
+            <location filename="../../src/ui/TunDialog.cpp" line="125" />
             <source>Proxy TUN</source>
             <translation>代理 TUN</translation>
         </message>
         <message>
+            <location filename="../../src/ui/TunDialog.cpp" line="58" />
+            <location filename="../../src/ui/TunDialog.cpp" line="62" />
             <source>Proxy network permissions</source>
             <translation>代理网络权限</translation>
         </message>
         <message>
+            <location filename="../../src/ui/TunDialog.cpp" line="81" />
+            <location filename="../../src/ui/TunDialog.cpp" line="126" />
             <source>Enable TUN</source>
             <translation>启用代理 TUN</translation>
         </message>
         <message>
+            <location filename="../../src/ui/TunDialog.cpp" line="82" />
+            <location filename="../../src/ui/TunDialog.cpp" line="128" />
             <source>Mixed</source>
             <translation>混合</translation>
         </message>
         <message>
+            <location filename="../../src/ui/TunDialog.cpp" line="82" />
+            <location filename="../../src/ui/TunDialog.cpp" line="128" />
             <source>System</source>
             <translation>系统</translation>
         </message>
         <message>
+            <location filename="../../src/ui/TunDialog.cpp" line="83" />
+            <location filename="../../src/ui/TunDialog.cpp" line="126" />
             <source>Network stack</source>
             <translation>协议栈</translation>
         </message>
         <message>
+            <location filename="../../src/ui/TunDialog.cpp" line="84" />
+            <location filename="../../src/ui/TunDialog.cpp" line="130" />
             <source>Reduce traffic bypassing the virtual adapter; may affect LAN access or some apps. Off by default.</source>
             <translation>减少绕过虚拟网卡的流量；可能影响局域网或部分应用，默认关闭</translation>
         </message>
         <message>
+            <location filename="../../src/ui/TunDialog.cpp" line="87" />
+            <location filename="../../src/ui/TunDialog.cpp" line="132" />
             <source>Advanced options</source>
             <translation>高级参数</translation>
         </message>
         <message>
+            <location filename="../../src/ui/TunDialog.cpp" line="90" />
+            <location filename="../../src/ui/TunDialog.cpp" line="126" />
             <source>Strict routing</source>
             <translation>严格路由</translation>
         </message>
         <message>
+            <location filename="../../src/ui/TunDialog.cpp" line="94" />
+            <location filename="../../src/ui/TunDialog.cpp" line="129" />
             <source> bytes</source>
             <translation> 字节</translation>
         </message>
         <message>
+            <location filename="../../src/ui/TunDialog.cpp" line="94" />
+            <location filename="../../src/ui/TunDialog.cpp" line="97" />
+            <location filename="../../src/ui/TunDialog.cpp" line="129" />
             <source>Interface MTU (bytes)</source>
             <translation>接口 MTU（字节）</translation>
         </message>
         <message>
+            <location filename="../../src/ui/TunDialog.cpp" line="95" />
+            <location filename="../../src/ui/TunDialog.cpp" line="130" />
             <source>1280–9000 bytes; Ethernet/Wi-Fi usually uses 1500, PPPoE 1492. Try 1420 for nested or long-distance tunnels.</source>
             <translation>1280–9000 字节；有线/无线以太网通常 1500，PPPoE 常用 1492，跨境或叠加隧道可从 1420 起试</translation>
         </message>
         <message>
+            <location filename="../../src/ui/TunDialog.cpp" line="98" />
+            <location filename="../../src/ui/TunDialog.cpp" line="131" />
             <source>Intercept DNS port 53</source>
             <translation>接管 DNS 53 端口</translation>
         </message>
         <message>
+            <location filename="../../src/ui/TunDialog.cpp" line="99" />
+            <location filename="../../src/ui/TunDialog.cpp" line="126" />
             <source>Intercept DNS</source>
             <translation>DNS 接管</translation>
         </message>
         <message>
+            <location filename="../../src/ui/TunDialog.cpp" line="100" />
+            <location filename="../../src/ui/TunDialog.cpp" line="131" />
             <source>One subnet per line
 For example 192.168.0.0/16</source>
             <translation>每行一个网段
 如 192.168.0.0/16</translation>
         </message>
         <message>
+            <location filename="../../src/ui/TunDialog.cpp" line="101" />
+            <location filename="../../src/ui/TunDialog.cpp" line="126" />
             <source>Excluded subnets</source>
             <translation>排除网段</translation>
         </message>
         <message>
+            <location filename="../../src/ui/TunDialog.cpp" line="102" />
+            <location filename="../../src/ui/TunDialog.cpp" line="133" />
             <source>View network interfaces…</source>
             <translation>查看网络接口…</translation>
         </message>
         <message>
+            <location filename="../../src/ui/TunDialog.cpp" line="102" />
+            <location filename="../../src/ui/TunDialog.cpp" line="133" />
             <source>Retry cleanup verification</source>
             <translation>重试确认清理</translation>
         </message>
         <message>
+            <location filename="../../src/ui/TunDialog.cpp" line="109" />
+            <location filename="../../src/ui/TunDialog.cpp" line="133" />
             <source>Cancel</source>
             <translation>取消</translation>
         </message>
         <message>
+            <location filename="../../src/ui/TunDialog.cpp" line="109" />
+            <location filename="../../src/ui/TunDialog.cpp" line="133" />
             <source>Confirm and apply</source>
             <translation>确认并生效</translation>
         </message>
         <message>
+            <location filename="../../src/ui/TunDialog.cpp" line="110" />
+            <location filename="../../src/ui/TunDialog.cpp" line="155" />
             <source>Discard changes</source>
             <translation>放弃修改</translation>
         </message>
         <message>
+            <location filename="../../src/ui/TunDialog.cpp" line="152" />
             <source>Settings changed. Discard your edits to load the new values; your draft is kept.</source>
             <translation>设置已更新；放弃修改可载入新值，当前草稿已保留</translation>
         </message>
         <message>
+            <location filename="../../src/ui/TunDialog.cpp" line="152" />
             <source>Restore the bundled core in settings before enabling TUN</source>
             <translation>启用需要随包锁定版本，请先在设置恢复随包内核</translation>
         </message>
         <message>
+            <location filename="../../src/ui/TunDialog.cpp" line="155" />
             <source>Discard and reload</source>
             <translation>放弃并载入新值</translation>
         </message>
         <message>
+            <location filename="../../src/ui/TunDialog.cpp" line="167" />
             <source>Network interfaces (read-only)</source>
             <translation>网络接口（只读）</translation>
         </message>
         <message>
+            <location filename="../../src/ui/TunDialog.cpp" line="167" />
             <source>Interface</source>
             <translation>接口</translation>
         </message>
         <message>
+            <location filename="../../src/ui/TunDialog.cpp" line="167" />
             <source>Status</source>
             <translation>状态</translation>
         </message>
         <message>
+            <location filename="../../src/ui/TunDialog.cpp" line="167" />
             <source>Local addresses</source>
             <translation>本机地址</translation>
         </message>
         <message>
+            <location filename="../../src/ui/TunDialog.cpp" line="167" />
             <source>Close</source>
             <translation>关闭</translation>
         </message>
         <message>
+            <location filename="../../src/ui/TunDialog.cpp" line="168" />
             <source>Reading local interfaces…</source>
             <translation>正在读取本机接口…</translation>
         </message>
         <message>
+            <location filename="../../src/ui/TunDialog.cpp" line="172" />
             <source>Enabled</source>
             <translation>已启用</translation>
         </message>
         <message>
+            <location filename="../../src/ui/TunDialog.cpp" line="172" />
             <source>Disabled</source>
             <translation>未启用</translation>
         </message>
         <message>
+            <location filename="../../src/domain/TunOptions.cpp" line="16" />
             <source>TUN exclusions are limited to 4096 characters and 64 subnets</source>
             <translation>TUN 排除列表最多4096字符、64个网段</translation>
         </message>
         <message>
+            <location filename="../../src/domain/TunOptions.cpp" line="19" />
             <source>Use IPv4/IPv6 CIDR subnets, for example 192.168.0.0/16</source>
             <translation>请使用 IPv4/IPv6 CIDR 网段，例如 192.168.0.0/16</translation>
         </message>
         <message>
+            <location filename="../../src/domain/TunOptions.cpp" line="21" />
             <source>Invalid TUN exclusion; the entire default route /0 cannot be excluded</source>
             <translation>TUN 排除网段无效，不能排除整个默认路由 /0</translation>
         </message>
         <message>
+            <location filename="../../src/domain/TunOptions.cpp" line="22" />
             <source>TUN exclusions are limited to 64 subnets</source>
             <translation>TUN 排除列表最多64个网段</translation>
         </message>
         <message>
+            <location filename="../../src/ui/TunDialog.cpp" line="170" />
             <source>IPv4 egress · %1</source>
             <translation>IPv4 出口 · %1</translation>
         </message>
         <message>
+            <location filename="../../src/ui/TunDialog.cpp" line="170" />
             <source>Unknown</source>
             <translation>未知</translation>
         </message>
         <message>
+            <location filename="../../src/ui/TunDialog.cpp" line="171" />
             <source>Route lookup target: %1. No request is sent; the interface may be virtual while TUN is enabled.</source>
             <translation>查询目标：%1。仅查询路由，不发送请求；TUN开启时可能为虚拟网卡。</translation>
+        </message>
+    </context>
+    <context>
+        <name>Dns</name>
+        <message>
+            <location filename="../../src/ui/DnsDialog.cpp" line="46" />
+            <location filename="../../src/ui/DnsDialog.cpp" line="59" />
+            <location filename="../../src/ui/DnsDialog.cpp" line="96" />
+            <source>Current DNS</source>
+            <translation>当前 DNS</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/DnsDialog.cpp" line="46" />
+            <location filename="../../src/ui/DnsDialog.cpp" line="90" />
+            <source>Views…</source>
+            <translation>查看…</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/DnsDialog.cpp" line="47" />
+            <location filename="../../src/ui/DnsDialog.cpp" line="90" />
+            <source>Custom DNS</source>
+            <translation>自定义 DNS</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/DnsDialog.cpp" line="49" />
+            <location filename="../../src/ui/DnsDialog.cpp" line="90" />
+            <source>Use source DNS when turned off</source>
+            <translation>关闭时沿用来源 DNS</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/DnsDialog.cpp" line="51" />
+            <location filename="../../src/ui/DnsDialog.cpp" line="148" />
+            <source>Reading current DNS…</source>
+            <translation>正在读取当前 DNS…</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/DnsDialog.cpp" line="56" />
+            <location filename="../../src/ui/DnsDialog.cpp" line="91" />
+            <source>Reload DNS</source>
+            <translation>重新读取 DNS</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/DnsDialog.cpp" line="59" />
+            <location filename="../../src/ui/DnsDialog.cpp" line="92" />
+            <source>Custom DNS content</source>
+            <translation>自定义 DNS 内容</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/DnsDialog.cpp" line="59" />
+            <location filename="../../src/ui/DnsDialog.cpp" line="92" />
+            <source>For example:
+enable: true
+nameserver:
+  - https://dns.google/dns-query
+
+Enter fields directly without a dns wrapper</source>
+            <translation>例如：
+enable: true
+nameserver:
+  - https://dns.google/dns-query
+
+直接填写字段，不再包裹 dns 层</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/DnsDialog.cpp" line="59" />
+            <location filename="../../src/ui/DnsDialog.cpp" line="91" />
+            <source>Use source DNS</source>
+            <translation>撤销自定义</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/DnsDialog.cpp" line="67" />
+            <location filename="../../src/ui/DnsDialog.cpp" line="93" />
+            <source>Source DNS preview</source>
+            <translation>来源 DNS 预览</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/DnsDialog.cpp" line="67" />
+            <location filename="../../src/ui/DnsDialog.cpp" line="96" />
+            <source>Source DNS</source>
+            <translation>来源 DNS</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/DnsDialog.cpp" line="67" />
+            <location filename="../../src/ui/DnsDialog.cpp" line="93" />
+            <location filename="../../src/ui/DnsDialog.cpp" line="96" />
+            <source>Saved configuration</source>
+            <translation>已保存配置预览</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/DnsDialog.cpp" line="68" />
+            <location filename="../../src/ui/DnsDialog.cpp" line="93" />
+            <source>Inherited source DNS</source>
+            <translation>当前沿用的来源 DNS</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/DnsDialog.cpp" line="69" />
+            <location filename="../../src/ui/DnsDialog.cpp" line="94" />
+            <source>DNS test domain</source>
+            <translation>解析测试域名</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/DnsDialog.cpp" line="69" />
+            <location filename="../../src/ui/DnsDialog.cpp" line="94" />
+            <source>DNS record type</source>
+            <translation>解析记录类型</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/DnsDialog.cpp" line="69" />
+            <location filename="../../src/ui/DnsDialog.cpp" line="95" />
+            <source>Resolve</source>
+            <translation>解析</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/DnsDialog.cpp" line="69" />
+            <location filename="../../src/ui/DnsDialog.cpp" line="95" />
+            <source>Resolves using the active configuration.</source>
+            <translation>使用当前配置进行解析。</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/DnsDialog.cpp" line="69" />
+            <location filename="../../src/ui/DnsDialog.cpp" line="94" />
+            <source>DNS results</source>
+            <translation>解析结果</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/DnsDialog.cpp" line="69" />
+            <location filename="../../src/ui/DnsDialog.cpp" line="96" />
+            <source>DNS lookup</source>
+            <translation>解析测试</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/DnsDialog.cpp" line="74" />
+            <location filename="../../src/ui/DnsDialog.cpp" line="99" />
+            <source>Save DNS</source>
+            <translation>保存 DNS</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/DnsDialog.cpp" line="74" />
+            <location filename="../../src/ui/DnsDialog.cpp" line="99" />
+            <source>Cancel</source>
+            <translation>取消</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/DnsDialog.cpp" line="81" />
+            <location filename="../../src/ui/DnsDialog.cpp" line="152" />
+            <source>Querying…</source>
+            <translation>查询中…</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/DnsDialog.cpp" line="144" />
+            <source>Could not save DNS: %1</source>
+            <translation>保存 DNS 失败：%1</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/DnsDialog.cpp" line="145" />
+            <source>Could not read current DNS: </source>
+            <translation>读取当前 DNS 失败：</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/DnsDialog.cpp" line="146" />
+            <source>Custom DNS will be used after saving</source>
+            <translation>保存后使用自定义 DNS</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/DnsDialog.cpp" line="146" />
+            <source>Source DNS will be used after saving</source>
+            <translation>保存后沿用来源 DNS</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/DnsDialog.cpp" line="147" />
+            <source>Using custom DNS</source>
+            <translation>当前使用自定义 DNS</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/DnsDialog.cpp" line="147" />
+            <source>Using source DNS</source>
+            <translation>当前沿用来源 DNS</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/DnsDialog.cpp" line="155" />
+            <source>DNS status: </source>
+            <translation>DNS 状态码：</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/DnsDialog.cpp" line="156" />
+            <source>No answer records returned</source>
+            <translation>没有返回 Answer 记录</translation>
+        </message>
+    </context>
+    <context>
+        <name>YamlFields</name>
+        <message>
+            <location filename="../../src/profile/YamlFields.cpp" line="15" />
+            <location filename="../../src/profile/YamlFields.cpp" line="16" />
+            <source>Name</source>
+            <translation>名称</translation>
+        </message>
+        <message>
+            <location filename="../../src/profile/YamlFields.cpp" line="15" />
+            <source>Protocol</source>
+            <translation>协议</translation>
+        </message>
+        <message>
+            <location filename="../../src/profile/YamlFields.cpp" line="15" />
+            <source>Server</source>
+            <translation>服务器</translation>
+        </message>
+        <message>
+            <location filename="../../src/profile/YamlFields.cpp" line="15" />
+            <source>Port</source>
+            <translation>端口</translation>
+        </message>
+        <message>
+            <location filename="../../src/profile/YamlFields.cpp" line="15" />
+            <source>Username</source>
+            <translation>用户名</translation>
+        </message>
+        <message>
+            <location filename="../../src/profile/YamlFields.cpp" line="15" />
+            <source>Password</source>
+            <translation>密码</translation>
+        </message>
+        <message>
+            <location filename="../../src/profile/YamlFields.cpp" line="15" />
+            <source>Cipher</source>
+            <translation>加密方式</translation>
+        </message>
+        <message>
+            <location filename="../../src/profile/YamlFields.cpp" line="15" />
+            <source>TLS name · servername</source>
+            <translation>TLS服务器名 · servername</translation>
+        </message>
+        <message>
+            <location filename="../../src/profile/YamlFields.cpp" line="15" />
+            <source>TLS name · sni</source>
+            <translation>TLS服务器名 · sni</translation>
+        </message>
+        <message>
+            <location filename="../../src/profile/YamlFields.cpp" line="15" />
+            <source>Skip certificate check</source>
+            <translation>跳过证书验证</translation>
+        </message>
+        <message>
+            <location filename="../../src/profile/YamlFields.cpp" line="16" />
+            <source>Group type</source>
+            <translation>组类型</translation>
+        </message>
+        <message>
+            <location filename="../../src/profile/YamlFields.cpp" line="16" />
+            <source>Members</source>
+            <translation>成员（每行一个，按顺序）</translation>
+        </message>
+        <message>
+            <location filename="../../src/profile/YamlFields.cpp" line="16" />
+            <source>Providers</source>
+            <translation>Provider（每行一个）</translation>
+        </message>
+        <message>
+            <location filename="../../src/profile/YamlFields.cpp" line="16" />
+            <source>Test URL</source>
+            <translation>测试地址</translation>
+        </message>
+        <message>
+            <location filename="../../src/profile/YamlFields.cpp" line="16" />
+            <source>Interval (seconds)</source>
+            <translation>测试周期（秒）</translation>
+        </message>
+        <message>
+            <location filename="../../src/profile/YamlFields.cpp" line="16" />
+            <source>Tolerance (ms)</source>
+            <translation>容差（毫秒）</translation>
+        </message>
+        <message>
+            <location filename="../../src/profile/YamlFields.cpp" line="16" />
+            <source>Test on demand</source>
+            <translation>按需测试</translation>
+        </message>
+        <message>
+            <location filename="../../src/profile/YamlFields.cpp" line="17" />
+            <source>DNS servers</source>
+            <translation>主上游（每行一个）</translation>
+        </message>
+        <message>
+            <location filename="../../src/profile/YamlFields.cpp" line="17" />
+            <source>DNS mode</source>
+            <translation>解析模式</translation>
+        </message>
+        <message>
+            <location filename="../../src/profile/YamlFields.cpp" line="17" />
+            <source>Resolve IPv6</source>
+            <translation>IPv6解析</translation>
+        </message>
+        <message>
+            <location filename="../../src/profile/YamlFields.cpp" line="17" />
+            <source>Enable core DNS</source>
+            <translation>启用内核DNS</translation>
+        </message>
+        <message>
+            <location filename="../../src/profile/YamlFields.cpp" line="17" />
+            <source>Fallback servers</source>
+            <translation>回退上游（每行一个）</translation>
+        </message>
+        <message>
+            <location filename="../../src/profile/YamlFields.cpp" line="17" />
+            <source>Bootstrap servers</source>
+            <translation>默认解析上游（每行一个）</translation>
+        </message>
+        <message>
+            <location filename="../../src/profile/YamlFields.cpp" line="17" />
+            <source>Node DNS servers</source>
+            <translation>节点域名解析上游</translation>
+        </message>
+        <message>
+            <location filename="../../src/profile/YamlFields.cpp" line="17" />
+            <source>Follow routing rules</source>
+            <translation>上游连接遵循规则</translation>
+        </message>
+    </context>
+    <context>
+        <name>YamlForm</name>
+        <message>
+            <location filename="../../src/ui/YamlFormEditor.cpp" line="28" />
+            <location filename="../../src/ui/YamlFormEditor.cpp" line="48" />
+            <source>Yes · true</source>
+            <translation>是 · true</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/YamlFormEditor.cpp" line="28" />
+            <location filename="../../src/ui/YamlFormEditor.cpp" line="48" />
+            <source>No · false</source>
+            <translation>否 · false</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/YamlFormEditor.cpp" line="28" />
+            <source>Manual · select</source>
+            <translation>手动选择 · select</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/YamlFormEditor.cpp" line="28" />
+            <source>Automatic · url-test</source>
+            <translation>自动测速 · url-test</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/YamlFormEditor.cpp" line="28" />
+            <source>Failover · fallback</source>
+            <translation>故障转移 · fallback</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/YamlFormEditor.cpp" line="28" />
+            <source>Load balance · load-balance</source>
+            <translation>负载均衡 · load-balance</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/YamlFormEditor.cpp" line="28" />
+            <source>Virtual IP · fake-ip</source>
+            <translation>虚拟地址 · fake-ip</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/YamlFormEditor.cpp" line="28" />
+            <source>Real IP · redir-host</source>
+            <translation>真实地址 · redir-host</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/YamlFormEditor.cpp" line="47" />
+            <location filename="../../src/ui/YamlFormEditor.cpp" line="82" />
+            <source>One item per line; leave empty to remove this field</source>
+            <translation>每行一项，留空移除此字段</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/YamlFormEditor.cpp" line="48" />
+            <location filename="../../src/ui/YamlFormEditor.cpp" line="84" />
+            <location filename="../../src/ui/YamlFormEditor.cpp" line="113" />
+            <source>Inherit from source</source>
+            <translation>沿用订阅</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/YamlFormEditor.cpp" line="48" />
+            <location filename="../../src/ui/YamlFormEditor.cpp" line="84" />
+            <source>Not set</source>
+            <translation>未填写</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/YamlFormEditor.cpp" line="49" />
+            <location filename="../../src/ui/YamlFormEditor.cpp" line="81" />
+            <source>Leave empty to inherit from source</source>
+            <translation>留空沿用订阅</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/YamlFormEditor.cpp" line="49" />
+            <location filename="../../src/ui/YamlFormEditor.cpp" line="81" />
+            <source>Leave empty to remove this field</source>
+            <translation>留空移除此字段</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/YamlFormEditor.cpp" line="50" />
+            <location filename="../../src/ui/YamlFormEditor.cpp" line="88" />
+            <source>Add</source>
+            <translation>加入</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/YamlFormEditor.cpp" line="52" />
+            <location filename="../../src/ui/YamlFormEditor.cpp" line="74" />
+            <source>Show credentials</source>
+            <translation>显示凭据</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/YamlFormEditor.cpp" line="53" />
+            <location filename="../../src/ui/YamlFormEditor.cpp" line="72" />
+            <source>Form edits reformat YAML and remove comments. Unchanged fields are preserved. Empty-field behavior is shown in each input hint.</source>
+            <translation>表单修改会重新排版 YAML，不保留注释；未修改的字段保留。留空字段的含义以对应输入提示为准。</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/YamlFormEditor.cpp" line="53" />
+            <location filename="../../src/ui/YamlFormEditor.cpp" line="61" />
+            <location filename="../../src/ui/YamlFormEditor.cpp" line="71" />
+            <source>Fields</source>
+            <translation>常用字段</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/YamlFormEditor.cpp" line="53" />
+            <location filename="../../src/ui/YamlFormEditor.cpp" line="71" />
+            <source>Advanced YAML</source>
+            <translation>高级 YAML</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/YamlFormEditor.cpp" line="53" />
+            <location filename="../../src/ui/YamlFormEditor.cpp" line="105" />
+            <source>Reading draft…</source>
+            <translation>正在读取草稿…</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/YamlFormEditor.cpp" line="53" />
+            <location filename="../../src/ui/YamlFormEditor.cpp" line="73" />
+            <source>Discard unsynced edits</source>
+            <translation>撤销未同步修改</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/YamlFormEditor.cpp" line="61" />
+            <source>Edit YAML</source>
+            <translation>编辑 YAML</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/YamlFormEditor.cpp" line="80" />
+            <location filename="../../src/ui/YamlFormEditor.cpp" line="102" />
+            <source>Edit this complex field in Advanced YAML; the form preserves its original value</source>
+            <translation>复杂字段在高级 YAML 中编辑，不会被表单清空</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/YamlFormEditor.cpp" line="80" />
+            <location filename="../../src/ui/YamlFormEditor.cpp" line="102" />
+            <source>Long value preserved; edit in Advanced YAML</source>
+            <translation>超长字段保留，请在高级 YAML 编辑</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/YamlFormEditor.cpp" line="82" />
+            <location filename="../../src/ui/YamlFormEditor.cpp" line="102" />
+            <source>Edit in Advanced YAML; the original value is preserved</source>
+            <translation>复杂字段请在高级 YAML 编辑，原文保留</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/YamlFormEditor.cpp" line="87" />
+            <location filename="../../src/ui/YamlFormEditor.cpp" line="110" />
+            <source>Choose a member</source>
+            <translation>选择成员</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/YamlFormEditor.cpp" line="87" />
+            <location filename="../../src/ui/YamlFormEditor.cpp" line="110" />
+            <source>Choose a provider</source>
+            <translation>选择Provider</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/YamlFormEditor.cpp" line="104" />
+            <source>Enter at least one DNS field, or turn off custom DNS to use the source</source>
+            <translation>至少填写一个需要覆盖的DNS字段，或关闭覆盖沿用订阅</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/YamlFormEditor.cpp" line="104" />
+            <source>Choose a protocol or group type</source>
+            <translation>请选择协议或组类型</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/YamlFormEditor.cpp" line="104" />
+            <source>Enter a server</source>
+            <translation>请填写服务器</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/YamlFormEditor.cpp" line="104" />
+            <source>Port must be 1–65535</source>
+            <translation>端口须为1–65535</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/YamlFormEditor.cpp" line="105" />
+            <source>Syncing draft…</source>
+            <translation>正在同步草稿…</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/YamlFormEditor.cpp" line="105" />
+            <source>Edit complex fields in Advanced YAML.</source>
+            <translation>部分复杂字段需在高级 YAML 中编辑。</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/YamlFormEditor.cpp" line="108" />
+            <source> · Preserved extra</source>
+            <translation> · 额外保留</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/YamlFormEditor.cpp" line="113" />
+            <source>Draft override</source>
+            <translation>草稿覆盖</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/YamlFormEditor.cpp" line="113" />
+            <source>Draft filled · Override off</source>
+            <translation>草稿已填 · 覆盖关闭</translation>
         </message>
     </context>
 </TS>

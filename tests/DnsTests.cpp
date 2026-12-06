@@ -1,4 +1,8 @@
 #include "TestPorts.h"
+#include "common/Translation.h"
+#include "UiTestHelpers.h"
+#include <QScopeGuard>
+#include <QTabWidget>
 #include "domain/Validation.h"
 #include <QTcpServer>
 #include <QApplication>
@@ -63,6 +67,7 @@ class DnsTests final : public QObject {
     Settings settings() const { static const int isolatedPort=isolatedListenerPort(); Settings s; s.mixedPort=isolatedPort; s.startCore=false; s.corePath=QString(BANAPIG_SOURCE_DIR)+"/cores/mihomo.exe"; return s; }
     QByteArray source(int port) const { return base+"dns:\n  enable: true\n  enhanced-mode: normal\n  use-hosts: false\n  use-system-hosts: false\n  nameserver: ['127.0.0.1:"+QByteArray::number(port)+"']\n  nameserver-policy: {example.test: '127.0.0.1:"+QByteArray::number(port)+"'}\n"; }
 private slots:
+    void initTestCase(){QVERIFY(Translation::instance().setLanguage("zh_CN"));}
     void mergeBoundsAndPersistence() {
         Profile p; p.id=newId(); p.name="DNS"; p.sourceType="file"; p.dnsOverrideEnabled=true; p.dnsOverride="ipv6: false\nnameserver-policy: {added.test: 1.1.1.1}\n";
         const auto original=source(5353); const auto built=ConfigBuilder::buildProfile(original,settings(),19090,QString(64,'a'),p); QVERIFY2(built.result.ok,qUtf8Printable(built.result.error));
@@ -78,6 +83,15 @@ private slots:
         c.setHomeVisible(true); QTRY_VERIFY_WITH_TIMEOUT(c.homeMetrics()->snapshot().contains("active_count"),4000); QVERIFY(c.homeMetrics()->snapshot().value("core_working_set").toDouble()>0); c.setHomeVisible(false); QVERIFY(c.homeMetrics()->snapshot().isEmpty());
         platform->owned=false; c.startIpProbe(true); QTRY_VERIFY(!c.outboundDiagnostics()->busy()); QVERIFY(c.outboundDiagnostics()->result().value("error").toString().contains("端口")); c.cancelOutboundDiagnostics(); platform->owned=true;
         bool done=false; Result result; c.queryDns("before.example","A",[&](Result r){result=r;done=true;}); QTRY_VERIFY_WITH_TIMEOUT(done,6000); QVERIFY2(result.ok,qUtf8Printable(result.error)); QCOMPARE(result.data["Answer"].toArray()[0].toObject()["data"].toString(),QString("203.0.113.9")); QVERIFY(first.requests>0);
+        {
+            const auto restore=qScopeGuard([]{Translation::instance().setLanguage("zh_CN");});
+            DnsDialog dialog(&c,p.id);dialog.setAttribute(Qt::WA_DeleteOnClose,false);dialog.resize(720,560);dialog.show();
+            auto* tabs=banapig::test::requireChild<QTabWidget>(&dialog,"dnsTabs");QVERIFY(tabs);tabs->setCurrentIndex(3);
+            auto* query=banapig::test::requireChild<QPushButton>(&dialog,"queryDns");QVERIFY(query);auto* domain=banapig::test::requireChild<QLineEdit>(&dialog,"dnsQueryName");QVERIFY(domain);domain->setText("locale.example");
+            auto* answer=banapig::test::requireChild<QPlainTextEdit>(&dialog,"dnsQueryResult");QVERIFY(answer);QTRY_VERIFY(query->isEnabled());query->click();QTRY_VERIFY_WITH_TIMEOUT(answer->toPlainText().contains("203.0.113.9"),6000);const int reads=first.requests,operations=finished.size();
+            QVERIFY(Translation::instance().setLanguage("en"));QTRY_VERIFY(answer->toPlainText().startsWith("DNS status: "));QTRY_COMPARE(query->text(),QString("Resolve"));QCOMPARE(tabs->currentIndex(),3);QCOMPARE(domain->text(),QString("locale.example"));QCOMPARE(first.requests,reads);QCOMPARE(finished.size(),operations);QCOMPARE(platform->writes,0);
+            QVERIFY(Translation::instance().setLanguage("zh_CN"));QTRY_VERIFY(answer->toPlainText().startsWith("DNS 状态码："));QCOMPARE(first.requests,reads);QCOMPARE(tabs->currentIndex(),3);
+        }
         const auto pendingPath=data.path()+"/pending.yaml"; QVERIFY(writeAtomic(pendingPath,source(first.localPort())+"# pending\n").ok); c.importFile("",pendingPath,p.id); QTRY_COMPARE_WITH_TIMEOUT(finished.size(),2,15000); QVERIFY(finished[1][0].toBool()); const auto candidate=c.profiles()[0].candidate;
         c.updateDnsOverride(p.id,"nameserver: ['127.0.0.1:"+QString::number(second.localPort())+"']",true); QTRY_COMPARE_WITH_TIMEOUT(finished.size(),3,15000); QVERIFY2(finished[2][0].toBool(),qUtf8Printable(finished[2][1].toString())); QCOMPARE(c.profiles()[0].candidate,candidate);
         done=false; c.queryDns("after.example","A",[&](Result r){result=r;done=true;}); QTRY_VERIFY_WITH_TIMEOUT(done,6000); QVERIFY(result.ok); QCOMPARE(result.data["Answer"].toArray()[0].toObject()["data"].toString(),QString("203.0.113.10")); QVERIFY(second.requests>0);

@@ -6,6 +6,7 @@
 #include <QHash>
 class QFormLayout; class QLineEdit; class QPlainTextEdit; class QTabWidget; class QLabel; class QPushButton;
 namespace banapig {
+class TranslationScope;
 class YamlFormEditor final : public QWidget {
     Q_OBJECT
 public:
@@ -24,9 +25,12 @@ signals:
     void activityChanged();
 private:
     void enqueue(const YamlField& field,const QString& value);
+    void retranslate();
     void pump(); void fill(const QJsonObject& result); void updateState(); void updateOrigins(); void updateFieldVisibility(); void updateHint();
     QString kind_,baseHint_; QFormLayout* form_; QLineEdit* identity_; QPlainTextEdit* editor_; QTabWidget* tabs_; QWidget* formBody_; QLabel* hint_; QPushButton* undo_;
-    QHash<QString,QWidget*> controls_,referenceRows_,fieldRows_; QHash<QString,QLabel*> origins_; QSet<QString> sourceFields_; QJsonObject changes_,values_;
+    QHash<QString,QWidget*> controls_,referenceRows_,fieldRows_; QHash<QString,QLabel*> origins_; QSet<QString> sourceFields_,unsupportedFields_; QJsonObject changes_,values_;
+    TranslationScope* language_;
+    bool complexFields_=false;
     QTimer timer_; quint64 revision_=0; bool active_=false,activePatch_=false,readQueued_=true,parsed_=false,updating_=false,settingText_=false,failed_=false,overrideEnabled_=true;
 };
 }

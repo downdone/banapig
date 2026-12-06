@@ -2,6 +2,14 @@
 
 ## I18N35 规则与国际化基础（2026-12-06，全局迁移进行中）
 
+第十一片DNS与共享YAML表单：YamlFields标签按当前语言投影，key/kind/choices不变；共享编辑器只重译标签、固定选项、占位、来源和提示，不调用fill/pump/enqueue、不发activityChanged、不清空待同步patch/凭据或引用选择。复杂字段与失败待同步输入中英往返，原始YAML保持；有限选项按itemData重译。DNS视图/菜单/动作、保存失败包装和已有查询结果重译，最后Result缓存只用于显示，不重新inspect/query。YAML纯解析错误及Controller原始错误仍未迁移，当前不称所有错误已双语。
+
+首次lupdate报告choiceLabel初始化括号多余（i18n35-dns-lupdate.log），构建前修正；最终lupdate无发现、615个既有源词条（dns-lupdate-final.log）。产品/表单/DNS/工作区目标重建成功（i18n35-dns-build/final-build.log）。原生两个新增槽含init/cleanup共4 passed、0 failed、2.640秒（i18n35-dns-native.txt）：保留失败未同步草稿、原始YAML、引用选择、密码掩码/原文、复杂字段禁用、当前DNS视图/来源预览和保存失败草稿，零平台写入。直接审视dns-editor-en、dns-editor-en-dark-narrow及group-en原图，英文标签/固定选项/动作完整；共享字段列表继续由唯一内滚动面拥有，未新增外层滚动或隐藏参数。
+
+最终六项CTest首轮全过39.67秒（i18n35-dns-tests.log）：设置DNS2.36秒、工作区19.21秒、DNS11.88秒、YAML表单5.92秒及两项翻译目录。DNS集成使用本机回环解析器和隔离内核，验证结果中英双向刷新、域名/视图不变、真实请求计数不增加；不写宿主代理/路由，不等于外网DNS或真实接管资格。规模548文件/41271→548文件/41336、cross-module453→455为两个UI容器接入公共TranslationScope；Controller依赖者61及边界0不变。目录615中文词条/21英文标准，余3012个中文候选。全局迁移仍进行中，无新包/发布。
+
+最终只将TS整理为既有稳定顺序以缩小评审diff，翻译资源及受影响目标重建（i18n35-dns-catalog-build.log），新增两槽再验4 passed、0 failed、2.553秒（dns-catalog-final.txt）；未重复生成相同截图。219链接/226CONTRACT/250隐私文件、token/翻译/测试接线/功能映射/架构边界均0发现，度量0 drift。
+
 第十片TUN排版与任务外壳复核：用户指出tun-en整体排版不合格，前片仅确认文字完整，漏审布局；原截图不再作为视觉通过证据。根因是多行路由自然宽度参与FormLayout短字段断点，触发全部标签/字段上下排，加上服务/参数两大卡等分放大高度差。先分离路由块的试版仍有等分空洞，继续改为顶部服务摘要、卡内基础/路由短表单自适应分组及底部全宽路由；短字段用全局语义宽度，空动作容器/空事实不占行。技术事实只显示实际返回且属于当前scope的项，不以缺失冒充成功；维护动作与OS安全闸门不变。早期tun-layout-native/tun-composition-native保留，最终以tun-final-native为准。
 
 最终产品/受影响测试重建（i18n35-tun-layout-final-build.log、tun-narrow-build），原生两槽含init/cleanup共4 passed、0 failed，9.799秒（i18n35-tun-final-native.txt）；25组平铺布局场景涵盖中英文/明暗/100与120%/服务已安装、未安装、读取失败，附加640 DIP英文深色大字窄窗；标签与控件垂直交叠、全部有效字段处于祖先视口、无额外滚动/折叠均有断言。直接审视最终英文常宽、英文窄窗深色120%与中文未安装原图，标题/标签/字段/路由及底部动作完整，原左右空洞已消除。
