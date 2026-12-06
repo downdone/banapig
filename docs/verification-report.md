@@ -2,6 +2,12 @@
 
 ## I18N35 规则与国际化基础（2026-12-06，全局迁移进行中）
 
+第二片导航：ViewIds/Route、侧栏双段、页面项、总览状态投影与折叠提示累计157条TS；MainWindow LanguageChange就地更新，不调用navigate。产品/规则/主UI/工作区/Core-only翻译目标重新构建（i18n35-navigation-complete-build.log）。原生语言事务槽含init/cleanup共3 passed、0 failed（i18n35-navigation-native-verified.txt），navigation-en原图已审视，侧栏英文完整、原路由Settings不变；截图设置内容仍中文，明确尚未全页迁移。导航切片实测546文件/40945行，其他架构指标不变。
+
+最终重建后六项定向CTest再次通过（i18n35-navigation-complete-tests.log，33.20秒）；219份链接/225份CONTRACT/250份隐私文件、token、翻译目录、UI测试接线及架构边界均0发现，架构指标0 drift。该结论只覆盖本切片，不替代余下全局迁移或发行资格。
+
+扩大回归首次暴露语言行未登记settingSearchName/settingsEntry，flat_workspace_tests失败；补共享登记并删除重复搜索anchor，再暴露旧目录入口清单漏新增行；同步实际入口清单后六项全部通过（i18n35-navigation-final-tests.log，31.40秒）。原生单槽又发现保存完成信号早于Windows队列中的LanguageChange；断言改为等实际导航文字刷新后检查，未以固定sleep或重建界面规避。首次失败记录navigation-tests/verified-tests/native保留。设置目录现在每次按locale投影，不缓存首次中文/英文结果；中文候选剩3461条，仍需分类迁移。
+
 规则Builder/Delegate共享中文说明与稳定itemData；新增进程名/路径的通配、正则，保留精确匹配。锁定cores/mihomo.exe隔离校验六种规则及非法正则拒绝共7项通过（build/i18n35-core-rules-0da7b8d08f304cd68fdf64c6955055b9/result.json），不监听、不写系统代理。真实正则兼容性由内核判断，不以Qt语法冒充。规则源、用户名称及策略代码不翻译。
 
 QtCore Translation负责system/en/zh_CN与资源，98条完成TS由LinguistTools生成QM编入静态域库；设置语言走既有加密偏好事务，语言单独更新不启动Core或写系统代理/登录项。失败保存保持原偏好；缺失/未知旧值回退system。translation_tests、rules_tests、translation_catalog及self-test最终4/4通过、10.94秒（i18n35-footer-tests.log）；EngineTests语言事务专项含init/cleanup共3 passed、0 failed（i18n35-language-persistence.txt）。未把全局中文候选库存当作已翻译。

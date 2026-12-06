@@ -95,6 +95,12 @@ private slots:
         auto* row=banapig::test::requireChild<QPushButton>(&window,"settingsLanguageRow");QVERIFY(row->isEnabled());
         const auto choose=[&](const QString& code){row->click();auto* menu=row->findChild<QMenu*>("languagePreferenceMenu");QVERIFY(menu);QAction* selected=nullptr;for(auto* action:menu->actions())if(action->data().toString()==code)selected=action;QVERIFY(selected);selected->trigger();menu->close();QCoreApplication::sendPostedEvents(nullptr,QEvent::DeferredDelete);};
         choose("en");QTRY_COMPARE(finished.size(),1);QVERIFY(finished.last()[0].toBool());QCOMPARE(controller.settings().language,QString("en"));QCOMPARE(row->accessibleName(),QString("Language"));
+        QTRY_COMPARE(banapig::test::requireChild<QToolButton>(&window,"sidebarSettings")->text(),QString("Settings"));
+        QCOMPARE(banapig::test::requireChild<QToolButton>(&window,"proxyWorkspaceChoice")->text(),QString("Proxy"));
+        QCOMPARE(banapig::test::requireChild<QToolButton>(&window,"workspaceRun")->text(),QString("Run"));
+        QCOMPARE(window.currentRoute().view,int(ViewIds::Settings));
+        QCOMPARE(workspaceTitle(Route{ViewIds::Home,kNoCategory,HomeAnchor::Control,-1,WorkspaceArea::Proxy}),QString("Proxy / Run"));
+        const auto out=qEnvironmentVariable("BANAPIG_UI_SCREENSHOTS");if(!out.isEmpty())QVERIFY(window.grab().save(out+"/navigation-en.png"));
         platform->failSeal=true;choose("zh_CN");QTRY_COMPARE(finished.size(),2);QVERIFY(!finished.last()[0].toBool());QCOMPARE(controller.settings().language,QString("en"));QCOMPARE(Translation::instance().language(),QString("en"));
         platform->failSeal=false;choose("zh_CN");QTRY_COMPARE(finished.size(),3);QVERIFY(finished.last()[0].toBool());QCOMPARE(store.load().settings.language,QString("zh_CN"));QCOMPARE(row->accessibleName(),QString("语言"));QCOMPARE(platform->writes,0);
     }

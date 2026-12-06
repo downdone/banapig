@@ -1,3 +1,4 @@
+#include "common/Translation.h"
 #include "ui/AlarmDialog.h"
 #include "ui/LogPanel.h"
 #include "core/MihomoClient.h"
@@ -1439,6 +1440,7 @@ private slots:
         QTRY_VERIFY(guard.isNull());
     }
     void initTestCase() {
+        QVERIFY(banapig::Translation::instance().setLanguage("zh_CN"));
         // Match the production QApplication font, including item delegate fallback.
         QApplication::setFont(QFont("Microsoft YaHei UI",9));
         WidgetStyle::install();

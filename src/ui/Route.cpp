@@ -1,18 +1,19 @@
+#include <QCoreApplication>
 #include "Route.h"
 #include "ViewIds.h"
 
 namespace banapig {
 namespace {
 // 视图名只用于窗口标题，不参与布局。数据页的页签不改变窗口标题。
-const char* viewName(int view) {
+QString viewName(int view) {
     switch (view) {
-    case ViewIds::Home: return "首页";
-    case ViewIds::Profiles: return "配置";
-    case ViewIds::Rules: return "规则";
-    case ViewIds::Data: return "数据";
-    case ViewIds::Settings: return "设置";
-    case ViewIds::Overview: return "总览";
-    case ViewIds::Tunnel: return "隧道";
+    case ViewIds::Home: return QCoreApplication::translate("Navigation","Home");
+    case ViewIds::Profiles: return QCoreApplication::translate("Navigation","Profiles");
+    case ViewIds::Rules: return QCoreApplication::translate("Navigation","Rules");
+    case ViewIds::Data: return QCoreApplication::translate("Navigation","Data");
+    case ViewIds::Settings: return QCoreApplication::translate("Navigation","Settings");
+    case ViewIds::Overview: return QCoreApplication::translate("Navigation","Overview");
+    case ViewIds::Tunnel: return QCoreApplication::translate("Navigation","Tunnel");
     default: return "";
     }
 }
@@ -51,21 +52,21 @@ WorkspacePage workspacePage(const Route& route) {
 QString workspaceTitle(const Route& route) {
     if (route.area==WorkspaceArea::Global) return {};
     const bool tunnel=route.area==WorkspaceArea::Tunnel;
-    const QString name=tunnel?"隧道":"代理";
+    const QString name=tunnel?QCoreApplication::translate("Navigation","Tunnel"):QCoreApplication::translate("Navigation","Proxy");
     const auto label=[&] {
         switch (route.view) {
-        case ViewIds::ProxyProfiles: return QString("配置");
-        case ViewIds::ProxyConnections: return QString("连接");
-        case ViewIds::ProxyTests: return QString("网站测试");
-        case ViewIds::ProxyLogs: return QString("日志");
+        case ViewIds::ProxyProfiles: return QCoreApplication::translate("Navigation","Profiles");
+        case ViewIds::ProxyConnections: return QCoreApplication::translate("Navigation","Connections");
+        case ViewIds::ProxyTests: return QCoreApplication::translate("Navigation","Website tests");
+        case ViewIds::ProxyLogs: return QCoreApplication::translate("Navigation","Logs");
         case ViewIds::TunnelPeers: return QString("Peer");
-        case ViewIds::TunnelProfiles: return QString("配置");
-        case ViewIds::TunnelLogs: return QString("日志");
+        case ViewIds::TunnelProfiles: return QCoreApplication::translate("Navigation","Profiles");
+        case ViewIds::TunnelLogs: return QCoreApplication::translate("Navigation","Logs");
         default: break;
         }
         // 代理运行页已包含节点区：Home 的任何锚点都显示为「运行」。
-        if (route.anchor==HomeAnchor::Nodes) return tunnel?QString("Peer"):QString("运行");
-        return QString("运行");
+        if (route.anchor==HomeAnchor::Nodes) return tunnel?QString("Peer"):QCoreApplication::translate("Navigation","Run");
+        return QCoreApplication::translate("Navigation","Run");
     }();
     return name+" / "+label;
 }
@@ -118,7 +119,7 @@ int toLegacyPage(const Route& route) {
 QString routeTitle(const Route& route, const QString& categoryName) {
     const auto workspace=workspaceTitle(route);
     if (!workspace.isEmpty()) return "Banapig · "+workspace;
-    const QString name = QString::fromUtf8(viewName(route.view));
+    const QString name = viewName(route.view);
     if (name.isEmpty()) return "Banapig";
     if (route.view == ViewIds::Settings && !categoryName.isEmpty()) return QString("Banapig · %1 › %2").arg(name, categoryName);
     return QString("Banapig · %1").arg(name);

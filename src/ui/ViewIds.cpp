@@ -1,3 +1,4 @@
+#include <QCoreApplication>
 #include "ViewIds.h"
 
 #include <QHash>
@@ -89,48 +90,48 @@ int fromKey(const QString& key) {
 
 QString title(int view) {
     switch (view) {
-    case Home:     return QStringLiteral("首页");
-    case Data:     return QStringLiteral("数据");
-    case Settings: return QStringLiteral("设置");
-    case Rules:    return QStringLiteral("运行规则");
-    case Overview: return QStringLiteral("总览");
-    case Tunnel:   return QStringLiteral("隧道");
-    case ProxyNodes: return QStringLiteral("节点");
-    case ProxyProfiles: return QStringLiteral("代理配置");
-    case ProxyConnections: return QStringLiteral("连接");
-    case ProxyTests: return QStringLiteral("网站测试");
-    case ProxyLogs: return QStringLiteral("日志");
+    case Home:     return QCoreApplication::translate("Navigation","Home");
+    case Data:     return QCoreApplication::translate("Navigation","Data");
+    case Settings: return QCoreApplication::translate("Navigation","Settings");
+    case Rules:    return QCoreApplication::translate("Navigation","Active rules");
+    case Overview: return QCoreApplication::translate("Navigation","Overview");
+    case Tunnel:   return QCoreApplication::translate("Navigation","Tunnel");
+    case ProxyNodes: return QCoreApplication::translate("Navigation","Nodes");
+    case ProxyProfiles: return QCoreApplication::translate("Navigation","Proxy profiles");
+    case ProxyConnections: return QCoreApplication::translate("Navigation","Connections");
+    case ProxyTests: return QCoreApplication::translate("Navigation","Website tests");
+    case ProxyLogs: return QCoreApplication::translate("Navigation","Logs");
     case TunnelPeers: return QStringLiteral("Peer");
-    case TunnelProfiles: return QStringLiteral("隧道配置");
-    case TunnelLogs: return QStringLiteral("日志");
+    case TunnelProfiles: return QCoreApplication::translate("Navigation","Tunnel profiles");
+    case TunnelLogs: return QCoreApplication::translate("Navigation","Logs");
     default:       return QStringLiteral("Banapig");
     }
 }
 
 QString subtitle(int view) {
     switch (view) {
-    case Home:     return QStringLiteral("代理控制与节点选择");
-    case ProxyNodes: return QStringLiteral("节点列表与测速");
-    case ProxyProfiles: return QStringLiteral("订阅与本地配置");
-    case ProxyConnections: return QStringLiteral("活动连接");
-    case ProxyTests: return QStringLiteral("网站连通性测试");
-    case ProxyLogs: return QStringLiteral("代理日志");
-    case TunnelPeers: return QStringLiteral("隧道 Peer 与握手");
-    case TunnelProfiles: return QStringLiteral("WireGuard 配置");
-    case TunnelLogs: return QStringLiteral("隧道日志");
-    case Data:     return QStringLiteral("流量、连接与诊断");
-    case Settings: return QStringLiteral("客户端偏好设置");
-    case Rules:    return QStringLiteral("分流规则与匹配顺序");
+    case Home:     return QCoreApplication::translate("Navigation","Proxy controls and node selection");
+    case ProxyNodes: return QCoreApplication::translate("Navigation","Node list and latency tests");
+    case ProxyProfiles: return QCoreApplication::translate("Navigation","Subscriptions and local profiles");
+    case ProxyConnections: return QCoreApplication::translate("Navigation","Active connections");
+    case ProxyTests: return QCoreApplication::translate("Navigation","Website connectivity tests");
+    case ProxyLogs: return QCoreApplication::translate("Navigation","Proxy logs");
+    case TunnelPeers: return QCoreApplication::translate("Navigation","Tunnel peers and handshakes");
+    case TunnelProfiles: return QCoreApplication::translate("Navigation","WireGuard profiles");
+    case TunnelLogs: return QCoreApplication::translate("Navigation","Tunnel logs");
+    case Data:     return QCoreApplication::translate("Navigation","Traffic, connections and diagnostics");
+    case Settings: return QCoreApplication::translate("Navigation","Application preferences");
+    case Rules:    return QCoreApplication::translate("Navigation","Routing rules and match order");
     default:       return QString();
     }
 }
 
 QString dataTabName(DataTab tab) {
     switch (tab) {
-    case DataTab::Traffic:     return QStringLiteral("流量");
-    case DataTab::Connections: return QStringLiteral("连接");
-    case DataTab::Tests:       return QStringLiteral("测试");
-    case DataTab::Logs:        return QStringLiteral("日志");
+    case DataTab::Traffic:     return QCoreApplication::translate("Navigation","Traffic");
+    case DataTab::Connections: return QCoreApplication::translate("Navigation","Connections");
+    case DataTab::Tests:       return QCoreApplication::translate("Navigation","Tests");
+    case DataTab::Logs:        return QCoreApplication::translate("Navigation","Logs");
     }
     return QString();
 }

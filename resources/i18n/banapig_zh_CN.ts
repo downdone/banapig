@@ -1,6 +1,338 @@
-<?xml version="1.0" encoding="utf-8"?>
-<!DOCTYPE TS>
+<?xml version='1.0' encoding='utf-8'?>
 <TS version="2.1" language="zh_CN" sourcelanguage="en">
+    <context>
+        <name>Navigation</name>
+        <message>
+            <location filename="../../src/ui/ViewIds.cpp" line="93" />
+            <location filename="../../src/ui/Route.cpp" line="10" />
+            <source>Home</source>
+            <translation>首页</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ViewIds.cpp" line="94" />
+            <location filename="../../src/ui/Route.cpp" line="13" />
+            <source>Data</source>
+            <translation>数据</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ViewIds.cpp" line="95" />
+            <location filename="../../src/ui/Route.cpp" line="14" />
+            <source>Settings</source>
+            <translation>设置</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ViewIds.cpp" line="96" />
+            <source>Active rules</source>
+            <translation>运行规则</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ViewIds.cpp" line="97" />
+            <location filename="../../src/ui/Route.cpp" line="15" />
+            <source>Overview</source>
+            <translation>总览</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ViewIds.cpp" line="98" />
+            <location filename="../../src/ui/Route.cpp" line="16" />
+            <location filename="../../src/ui/Route.cpp" line="55" />
+            <location filename="../../src/ui/MainWindowWorkspaces.cpp" line="59" />
+            <location filename="../../src/ui/WorkspaceSwitcher.cpp" line="115" />
+            <source>Tunnel</source>
+            <translation>隧道</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ViewIds.cpp" line="99" />
+            <source>Nodes</source>
+            <translation>节点</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ViewIds.cpp" line="100" />
+            <source>Proxy profiles</source>
+            <translation>代理配置</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ViewIds.cpp" line="101" />
+            <location filename="../../src/ui/ViewIds.cpp" line="132" />
+            <location filename="../../src/ui/Route.cpp" line="59" />
+            <location filename="../../src/ui/MainWindowWorkspaces.cpp" line="71" />
+            <source>Connections</source>
+            <translation>连接</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ViewIds.cpp" line="102" />
+            <location filename="../../src/ui/Route.cpp" line="60" />
+            <location filename="../../src/ui/MainWindowWorkspaces.cpp" line="72" />
+            <source>Website tests</source>
+            <translation>网站测试</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ViewIds.cpp" line="103" />
+            <location filename="../../src/ui/ViewIds.cpp" line="106" />
+            <location filename="../../src/ui/ViewIds.cpp" line="134" />
+            <location filename="../../src/ui/Route.cpp" line="61" />
+            <location filename="../../src/ui/Route.cpp" line="64" />
+            <location filename="../../src/ui/MainWindowWorkspaces.cpp" line="73" />
+            <source>Logs</source>
+            <translation>日志</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ViewIds.cpp" line="105" />
+            <source>Tunnel profiles</source>
+            <translation>隧道配置</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ViewIds.cpp" line="113" />
+            <source>Proxy controls and node selection</source>
+            <translation>代理控制与节点选择</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ViewIds.cpp" line="114" />
+            <source>Node list and latency tests</source>
+            <translation>节点列表与测速</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ViewIds.cpp" line="115" />
+            <source>Subscriptions and local profiles</source>
+            <translation>订阅与本地配置</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ViewIds.cpp" line="116" />
+            <source>Active connections</source>
+            <translation>活动连接</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ViewIds.cpp" line="117" />
+            <source>Website connectivity tests</source>
+            <translation>网站连通性测试</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ViewIds.cpp" line="118" />
+            <source>Proxy logs</source>
+            <translation>代理日志</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ViewIds.cpp" line="119" />
+            <source>Tunnel peers and handshakes</source>
+            <translation>隧道 Peer 与握手</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ViewIds.cpp" line="120" />
+            <source>WireGuard profiles</source>
+            <translation>WireGuard 配置</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ViewIds.cpp" line="121" />
+            <source>Tunnel logs</source>
+            <translation>隧道日志</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ViewIds.cpp" line="122" />
+            <source>Traffic, connections and diagnostics</source>
+            <translation>流量、连接与诊断</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ViewIds.cpp" line="123" />
+            <source>Application preferences</source>
+            <translation>客户端偏好设置</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ViewIds.cpp" line="124" />
+            <source>Routing rules and match order</source>
+            <translation>分流规则与匹配顺序</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ViewIds.cpp" line="131" />
+            <source>Traffic</source>
+            <translation>流量</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ViewIds.cpp" line="133" />
+            <source>Tests</source>
+            <translation>测试</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/Route.cpp" line="11" />
+            <location filename="../../src/ui/Route.cpp" line="58" />
+            <location filename="../../src/ui/Route.cpp" line="63" />
+            <location filename="../../src/ui/MainWindowWorkspaces.cpp" line="70" />
+            <source>Profiles</source>
+            <translation>配置</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/Route.cpp" line="12" />
+            <source>Rules</source>
+            <translation>规则</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/Route.cpp" line="55" />
+            <location filename="../../src/ui/MainWindowWorkspaces.cpp" line="59" />
+            <location filename="../../src/ui/WorkspaceSwitcher.cpp" line="115" />
+            <source>Proxy</source>
+            <translation>代理</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/Route.cpp" line="68" />
+            <location filename="../../src/ui/Route.cpp" line="69" />
+            <location filename="../../src/ui/MainWindowWorkspaces.cpp" line="68" />
+            <source>Run</source>
+            <translation>运行</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/MainWindowWorkspaces.cpp" line="54" />
+            <source>View connection status</source>
+            <translation>查看运行状态</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/MainWindowWorkspaces.cpp" line="191" />
+            <source> workspace</source>
+            <translation>工作区</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/MainWindowWorkspaces.cpp" line="207" />
+            <source> workspace · </source>
+            <translation>工作区 · </translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/MainWindowWorkspaces.cpp" line="247" />
+            <source>No tunnel profiles yet</source>
+            <translation>还没有隧道配置</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/MainWindowWorkspaces.cpp" line="248" />
+            <source>Waiting for peer data</source>
+            <translation>等待 Peer 数据</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/MainWindowWorkspaces.cpp" line="249" />
+            <source>No peer data yet</source>
+            <translation>尚无 Peer 数据</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/MainWindowWorkspaces.cpp" line="253" />
+            <location filename="../../src/ui/OverviewProjection.cpp" line="30" />
+            <location filename="../../src/ui/OverviewProjection.cpp" line="36" />
+            <source>Import profile</source>
+            <translation>导入配置</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/MainWindowWorkspaces.cpp" line="254" />
+            <location filename="../../src/ui/OverviewProjection.cpp" line="31" />
+            <location filename="../../src/ui/OverviewProjection.cpp" line="37" />
+            <source>View run page</source>
+            <translation>查看运行页</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/MainWindowWorkspaces.cpp" line="254" />
+            <source>Open tunnel profiles</source>
+            <translation>打开隧道配置</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/OverviewProjection.cpp" line="8" />
+            <location filename="../../src/ui/OverviewProjection.cpp" line="10" />
+            <location filename="../../src/ui/OverviewProjection.cpp" line="21" />
+            <source>Connecting</source>
+            <translation>正在连接</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/OverviewProjection.cpp" line="11" />
+            <source>Turning off</source>
+            <translation>正在关闭</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/OverviewProjection.cpp" line="12" />
+            <location filename="../../src/ui/OverviewProjection.cpp" line="25" />
+            <source>Connection failed</source>
+            <translation>连接失败</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/OverviewProjection.cpp" line="13" />
+            <location filename="../../src/ui/OverviewProjection.cpp" line="14" />
+            <source>On</source>
+            <translation>已开启</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/OverviewProjection.cpp" line="15" />
+            <source>Another proxy is on</source>
+            <translation>其他代理已开启</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/OverviewProjection.cpp" line="17" />
+            <source>Off</source>
+            <translation>未开启</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/OverviewProjection.cpp" line="22" />
+            <source>Disconnecting</source>
+            <translation>正在断开</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/OverviewProjection.cpp" line="23" />
+            <source>Disconnection incomplete</source>
+            <translation>断开未完成</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/OverviewProjection.cpp" line="24" />
+            <source>Connected</source>
+            <translation>已连接</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/OverviewProjection.cpp" line="26" />
+            <source>Disconnected</source>
+            <translation>未连接</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/OverviewProjection.cpp" line="32" />
+            <location filename="../../src/ui/OverviewProjection.cpp" line="38" />
+            <source>Open run page</source>
+            <translation>打开运行页</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/OverviewProjection.cpp" line="49" />
+            <location filename="../../src/ui/OverviewProjection.cpp" line="61" />
+            <source>Go to run page</source>
+            <translation>前往运行页</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/OverviewProjection.cpp" line="57" />
+            <source>Previous cleanup is unconfirmed</source>
+            <translation>上次清理未确认</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/OverviewProjection.cpp" line="58" />
+            <source>Confirming cleanup</source>
+            <translation>正在确认清理</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/MainWindow.cpp" line="229" />
+            <location filename="../../src/ui/MainWindowNavigation.cpp" line="198" />
+            <source>Page navigation</source>
+            <translation>页面导航</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/WorkspaceSwitcher.cpp" line="111" />
+            <location filename="../../src/ui/WorkspaceSwitcher.cpp" line="130" />
+            <source>Switch workspace</source>
+            <translation>切换工作区</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/WorkspaceSwitcher.cpp" line="37" />
+            <source>Switch workspace without changing connections</source>
+            <translation>只切换查看位置，不改变连接状态</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/MainWindowNavigation.cpp" line="448" />
+            <source>Active core rules (read-only)</source>
+            <translation>内核实际规则（只读）</translation>
+        </message>
+        <message>
+            <source>Expand navigation</source>
+            <translation>展开导航</translation>
+        </message>
+        <message>
+            <source>Collapse navigation</source>
+            <translation>收起导航</translation>
+        </message>
+    </context>
     <context>
         <name>RuleDraft</name>
         <message>
@@ -172,37 +504,44 @@
     <context>
         <name>RuleResultsToolbar</name>
         <message>
-            <location filename="../../src/ui/RuleResultsToolbar.h" line="12" />
+            <location filename="../../src/ui/RuleResultsToolbar.h" line="14" />
+            <location filename="../../src/ui/RuleResultsToolbar.h" line="30" />
             <source>Rule scope</source>
             <translation>规则范围</translation>
         </message>
         <message>
-            <location filename="../../src/ui/RuleResultsToolbar.h" line="13" />
+            <location filename="../../src/ui/RuleResultsToolbar.h" line="15" />
+            <location filename="../../src/ui/RuleResultsToolbar.h" line="28" />
             <source>Prepend rules</source>
             <translation>前置规则</translation>
         </message>
         <message>
-            <location filename="../../src/ui/RuleResultsToolbar.h" line="13" />
+            <location filename="../../src/ui/RuleResultsToolbar.h" line="15" />
+            <location filename="../../src/ui/RuleResultsToolbar.h" line="28" />
             <source>Subscription rules</source>
             <translation>订阅原规则</translation>
         </message>
         <message>
-            <location filename="../../src/ui/RuleResultsToolbar.h" line="13" />
+            <location filename="../../src/ui/RuleResultsToolbar.h" line="15" />
+            <location filename="../../src/ui/RuleResultsToolbar.h" line="28" />
             <source>Append rules</source>
             <translation>追加规则</translation>
         </message>
         <message>
-            <location filename="../../src/ui/RuleResultsToolbar.h" line="13" />
+            <location filename="../../src/ui/RuleResultsToolbar.h" line="15" />
+            <location filename="../../src/ui/RuleResultsToolbar.h" line="28" />
             <source>Rule set declarations</source>
             <translation>规则集声明</translation>
         </message>
         <message>
-            <location filename="../../src/ui/RuleResultsToolbar.h" line="14" />
+            <location filename="../../src/ui/RuleResultsToolbar.h" line="16" />
+            <location filename="../../src/ui/RuleResultsToolbar.h" line="31" />
             <source>Match order: prepend → subscription → append</source>
             <translation>匹配顺序：前置规则 → 订阅原规则 → 追加规则</translation>
         </message>
         <message>
-            <location filename="../../src/ui/RuleResultsToolbar.h" line="15" />
+            <location filename="../../src/ui/RuleResultsToolbar.h" line="17" />
+            <location filename="../../src/ui/RuleResultsToolbar.h" line="32" />
             <source>Search rules</source>
             <translation>搜索规则</translation>
         </message>
@@ -318,194 +657,227 @@
     <context>
         <name>banapig::RuleOverlayDialog</name>
         <message>
-            <location filename="../../src/ui/RuleOverlayDialog.cpp" line="41" />
+            <location filename="../../src/ui/RuleOverlayDialog.cpp" line="42" />
             <source>Routing rules</source>
             <translation>分流规则</translation>
         </message>
         <message>
-            <location filename="../../src/ui/RuleOverlayDialog.cpp" line="41" />
+            <location filename="../../src/ui/RuleOverlayDialog.cpp" line="42" />
+            <location filename="../../src/ui/RuleOverlayDialog.cpp" line="74" />
             <source>Routing rule editor</source>
             <translation>分流规则编辑（唯一写入口）</translation>
         </message>
         <message>
-            <location filename="../../src/ui/RuleOverlayDialog.cpp" line="42" />
+            <location filename="../../src/ui/RuleOverlayDialog.cpp" line="43" />
+            <location filename="../../src/ui/RuleOverlayDialog.cpp" line="74" />
             <source>Routing rules · </source>
             <translation>分流规则 · </translation>
         </message>
         <message>
-            <location filename="../../src/ui/RuleOverlayDialog.cpp" line="56" />
+            <location filename="../../src/ui/RuleOverlayDialog.cpp" line="57" />
+            <location filename="../../src/ui/RuleOverlayDialog.cpp" line="76" />
             <source>Keep</source>
             <translation>保留</translation>
         </message>
         <message>
-            <location filename="../../src/ui/RuleOverlayDialog.cpp" line="56" />
+            <location filename="../../src/ui/RuleOverlayDialog.cpp" line="57" />
+            <location filename="../../src/ui/RuleOverlayDialog.cpp" line="76" />
             <source>Source rule</source>
             <translation>来源规则</translation>
         </message>
         <message>
-            <location filename="../../src/ui/RuleOverlayDialog.cpp" line="56" />
+            <location filename="../../src/ui/RuleOverlayDialog.cpp" line="57" />
+            <location filename="../../src/ui/RuleOverlayDialog.cpp" line="76" />
             <source>Status</source>
             <translation>状态</translation>
         </message>
         <message>
-            <location filename="../../src/ui/RuleOverlayDialog.cpp" line="58" />
+            <location filename="../../src/ui/RuleOverlayDialog.cpp" line="59" />
+            <location filename="../../src/ui/RuleOverlayDialog.cpp" line="77" />
             <source>Rule set name</source>
             <translation>规则集名称</translation>
         </message>
         <message>
-            <location filename="../../src/ui/RuleOverlayDialog.cpp" line="58" />
+            <location filename="../../src/ui/RuleOverlayDialog.cpp" line="59" />
+            <location filename="../../src/ui/RuleOverlayDialog.cpp" line="77" />
             <source>Declaration</source>
             <translation>声明</translation>
         </message>
         <message>
-            <location filename="../../src/ui/RuleOverlayDialog.cpp" line="58" />
+            <location filename="../../src/ui/RuleOverlayDialog.cpp" line="59" />
+            <location filename="../../src/ui/RuleOverlayDialog.cpp" line="77" />
             <source>Behavior / format</source>
             <translation>行为 / 格式</translation>
         </message>
         <message>
-            <location filename="../../src/ui/RuleOverlayDialog.cpp" line="58" />
+            <location filename="../../src/ui/RuleOverlayDialog.cpp" line="59" />
+            <location filename="../../src/ui/RuleOverlayDialog.cpp" line="77" />
             <source>Visible references</source>
             <translation>已显示引用</translation>
         </message>
         <message>
-            <location filename="../../src/ui/RuleOverlayDialog.cpp" line="59" />
+            <location filename="../../src/ui/RuleOverlayDialog.cpp" line="60" />
+            <location filename="../../src/ui/RuleOverlayDialog.cpp" line="79" />
             <source>Add remote rule set…</source>
             <translation>添加远程规则集…</translation>
         </message>
         <message>
-            <location filename="../../src/ui/RuleOverlayDialog.cpp" line="59" />
+            <location filename="../../src/ui/RuleOverlayDialog.cpp" line="60" />
+            <location filename="../../src/ui/RuleOverlayDialog.cpp" line="79" />
             <source>Edit declaration…</source>
             <translation>编辑声明…</translation>
         </message>
         <message>
-            <location filename="../../src/ui/RuleOverlayDialog.cpp" line="59" />
+            <location filename="../../src/ui/RuleOverlayDialog.cpp" line="60" />
+            <location filename="../../src/ui/RuleOverlayDialog.cpp" line="79" />
             <source>Remove declaration</source>
             <translation>移除声明</translation>
         </message>
         <message>
-            <location filename="../../src/ui/RuleOverlayDialog.cpp" line="59" />
+            <location filename="../../src/ui/RuleOverlayDialog.cpp" line="60" />
+            <location filename="../../src/ui/RuleOverlayDialog.cpp" line="79" />
             <source>Restore subscription declaration</source>
             <translation>恢复订阅声明</translation>
         </message>
         <message>
-            <location filename="../../src/ui/RuleOverlayDialog.cpp" line="64" />
+            <location filename="../../src/ui/RuleOverlayDialog.cpp" line="65" />
+            <location filename="../../src/ui/RuleOverlayDialog.cpp" line="78" />
             <source>Add blank row</source>
             <translation>添加空白行</translation>
         </message>
         <message>
-            <location filename="../../src/ui/RuleOverlayDialog.cpp" line="64" />
+            <location filename="../../src/ui/RuleOverlayDialog.cpp" line="65" />
+            <location filename="../../src/ui/RuleOverlayDialog.cpp" line="78" />
             <source>Delete</source>
             <translation>删除</translation>
         </message>
         <message>
-            <location filename="../../src/ui/RuleOverlayDialog.cpp" line="64" />
+            <location filename="../../src/ui/RuleOverlayDialog.cpp" line="65" />
+            <location filename="../../src/ui/RuleOverlayDialog.cpp" line="78" />
             <source>Move up</source>
             <translation>上移</translation>
         </message>
         <message>
-            <location filename="../../src/ui/RuleOverlayDialog.cpp" line="64" />
+            <location filename="../../src/ui/RuleOverlayDialog.cpp" line="65" />
+            <location filename="../../src/ui/RuleOverlayDialog.cpp" line="78" />
             <source>Move down</source>
             <translation>下移</translation>
         </message>
         <message>
-            <location filename="../../src/ui/RuleOverlayDialog.cpp" line="66" />
+            <location filename="../../src/ui/RuleOverlayDialog.cpp" line="67" />
+            <location filename="../../src/ui/RuleOverlayDialog.cpp" line="94" />
             <source>Reading rule source…</source>
             <translation>正在读取规则来源…</translation>
         </message>
         <message>
-            <location filename="../../src/ui/RuleOverlayDialog.cpp" line="71" />
+            <location filename="../../src/ui/RuleOverlayDialog.cpp" line="72" />
+            <location filename="../../src/ui/RuleOverlayDialog.cpp" line="80" />
             <source>Save rules</source>
             <translation>保存规则</translation>
         </message>
         <message>
-            <location filename="../../src/ui/RuleOverlayDialog.cpp" line="71" />
+            <location filename="../../src/ui/RuleOverlayDialog.cpp" line="72" />
+            <location filename="../../src/ui/RuleOverlayDialog.cpp" line="80" />
             <source>Cancel</source>
             <translation>取消</translation>
         </message>
         <message>
-            <location filename="../../src/ui/RuleOverlayDialog.cpp" line="117" />
+            <location filename="../../src/ui/RuleOverlayDialog.cpp" line="141" />
             <source>Not in current source</source>
             <translation>不在当前来源</translation>
         </message>
         <message>
-            <location filename="../../src/ui/RuleOverlayDialog.cpp" line="117" />
+            <location filename="../../src/ui/RuleOverlayDialog.cpp" line="141" />
             <source>Too long to edit</source>
             <translation>超长只读</translation>
         </message>
         <message>
-            <location filename="../../src/ui/RuleOverlayDialog.cpp" line="117" />
+            <location filename="../../src/ui/RuleOverlayDialog.cpp" line="141" />
             <source>Subscription</source>
             <translation>订阅</translation>
         </message>
         <message>
-            <location filename="../../src/ui/RuleOverlayDialog.cpp" line="138" />
+            <location filename="../../src/ui/RuleOverlayDialog.cpp" line="84" />
+            <location filename="../../src/ui/RuleOverlayDialog.cpp" line="166" />
             <source>%1 source rules%2</source>
             <translation>来源 %1 条%2</translation>
         </message>
         <message>
-            <location filename="../../src/ui/RuleOverlayDialog.cpp" line="138" />
+            <location filename="../../src/ui/RuleOverlayDialog.cpp" line="84" />
+            <location filename="../../src/ui/RuleOverlayDialog.cpp" line="166" />
             <source> · showing the first 5000</source>
             <translation> · 显示前5000条</translation>
         </message>
         <message>
-            <location filename="../../src/ui/RuleOverlayDialog.cpp" line="138" />
+            <location filename="../../src/ui/RuleOverlayDialog.cpp" line="85" />
+            <location filename="../../src/ui/RuleOverlayDialog.cpp" line="166" />
             <source>Up to 256 added rules and 256 disabled rules. Available rule sets:
 %1</source>
             <translation>前置和追加合计最多256条，屏蔽最多256条。可引用规则集：
 %1</translation>
         </message>
         <message>
-            <location filename="../../src/ui/RuleOverlayDialog.cpp" line="138" />
+            <location filename="../../src/ui/RuleOverlayDialog.cpp" line="85" />
+            <location filename="../../src/ui/RuleOverlayDialog.cpp" line="166" />
             <source>None</source>
             <translation>无</translation>
         </message>
         <message>
-            <location filename="../../src/ui/RuleOverlayDialog.cpp" line="142" />
+            <location filename="../../src/ui/RuleOverlayDialog.cpp" line="90" />
+            <location filename="../../src/ui/RuleOverlayDialog.cpp" line="170" />
             <source>Removed</source>
             <translation>已移除</translation>
         </message>
         <message>
-            <location filename="../../src/ui/RuleOverlayDialog.cpp" line="142" />
+            <location filename="../../src/ui/RuleOverlayDialog.cpp" line="90" />
+            <location filename="../../src/ui/RuleOverlayDialog.cpp" line="170" />
             <source>Local override</source>
             <translation>本地覆盖</translation>
         </message>
         <message>
-            <location filename="../../src/ui/RuleOverlayDialog.cpp" line="142" />
+            <location filename="../../src/ui/RuleOverlayDialog.cpp" line="90" />
+            <location filename="../../src/ui/RuleOverlayDialog.cpp" line="170" />
             <source>Added locally</source>
             <translation>本地新增</translation>
         </message>
         <message>
-            <location filename="../../src/ui/RuleOverlayDialog.cpp" line="142" />
+            <location filename="../../src/ui/RuleOverlayDialog.cpp" line="90" />
+            <location filename="../../src/ui/RuleOverlayDialog.cpp" line="170" />
             <source>From subscription</source>
             <translation>沿用订阅</translation>
         </message>
         <message>
-            <location filename="../../src/ui/RuleOverlayDialog.cpp" line="142" />
+            <location filename="../../src/ui/RuleOverlayDialog.cpp" line="91" />
+            <location filename="../../src/ui/RuleOverlayDialog.cpp" line="170" />
             <source>Only visible RULE-SET references are counted; the core validates all references</source>
             <translation>只统计已显示的普通RULE-SET；完整及复杂引用由内核校验</translation>
         </message>
         <message>
-            <location filename="../../src/ui/RuleOverlayDialog.cpp" line="151" />
+            <location filename="../../src/ui/RuleOverlayDialog.cpp" line="75" />
+            <location filename="../../src/ui/RuleOverlayDialog.cpp" line="179" />
             <source>Type</source>
             <translation>类型</translation>
         </message>
         <message>
-            <location filename="../../src/ui/RuleOverlayDialog.cpp" line="151" />
+            <location filename="../../src/ui/RuleOverlayDialog.cpp" line="75" />
+            <location filename="../../src/ui/RuleOverlayDialog.cpp" line="179" />
             <source>Match</source>
             <translation>匹配内容</translation>
         </message>
         <message>
-            <location filename="../../src/ui/RuleOverlayDialog.cpp" line="151" />
+            <location filename="../../src/ui/RuleOverlayDialog.cpp" line="75" />
+            <location filename="../../src/ui/RuleOverlayDialog.cpp" line="179" />
             <source>Target policy</source>
             <translation>目标策略</translation>
         </message>
         <message>
-            <location filename="../../src/ui/RuleOverlayDialog.cpp" line="151" />
+            <location filename="../../src/ui/RuleOverlayDialog.cpp" line="75" />
+            <location filename="../../src/ui/RuleOverlayDialog.cpp" line="179" />
             <source>Options</source>
             <translation>选项</translation>
         </message>
         <message>
-            <location filename="../../src/ui/RuleOverlayDialog.cpp" line="171" />
+            <location filename="../../src/ui/RuleOverlayDialog.cpp" line="199" />
             <source>Prepend and append rules are limited to 256 in total</source>
             <translation>前置和追加规则合计最多256条</translation>
         </message>

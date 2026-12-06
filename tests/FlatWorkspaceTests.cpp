@@ -452,7 +452,7 @@ private slots:
         QTemporaryDir root;auto platform=std::make_shared<WorkspacePlatform>();AppController controller(root.path(),true,nullptr,platform);QSignalSpy initialized(&controller,&AppController::initialized);controller.initialize();QTRY_COMPARE(initialized.size(),1);
         MainWindow window(&controller);window.resize(1040,760);window.show();window.setPage(6);
         auto* scroll=window.findChild<QScrollArea*>("settingsDirectoryScroll");auto* local=window.findChild<QPushButton*>("settingsLocalBackupPlan");auto* remote=window.findChild<QPushButton*>("settingsRemoteBackupPlan");QVERIFY(scroll&&local&&remote);
-        const QStringList entries{"settingsDisclosureToggle","settingsLocalBackupPlan","settingsRemoteBackupPlan","manageCoreUpdate","settingsDataDirectory","settingsLogDirectory","settingsCoreDirectory","settingsActiveConfig","settingsDiagnosticsRow"};
+        const QStringList entries{"settingsLanguageRow","settingsDisclosureToggle","settingsLocalBackupPlan","settingsRemoteBackupPlan","manageCoreUpdate","settingsDataDirectory","settingsLogDirectory","settingsCoreDirectory","settingsActiveConfig","settingsDiagnosticsRow"};
         for(const auto& theme:QStringList{"light","dark"})for(int scale:{100,120}){
             UiTheme::setPreferences(theme,scale);QTest::qWait(40);
             for(const auto& name:entries){auto* row=window.findChild<QPushButton*>(name);QVERIFY(row&&row->property("prototypeRow").toBool());QCOMPARE(row->layout()->contentsMargins(),local->layout()->contentsMargins());}
@@ -527,7 +527,7 @@ private slots:
             QCOMPARE(action->accessibleName(),section==title?title:section+QStringLiteral(" › ")+title);
             QVERIFY2(!action->accessibleDescription().isEmpty(),qUtf8Printable(action->accessibleName()));
         }
-        const QStringList entries{"settingsDisclosureToggle","settingsLocalBackupPlan","settingsRemoteBackupPlan","settingsHotkeysRow","settingsTunRow","settingsAppearanceRow","settingsTextSizeRow","settingsGeoRow","settingsDiagnosticsRow","settingsRuntimeRow","settingsBypassSection","manageCoreUpdate","settingsDataDirectory","settingsLogDirectory","settingsCoreDirectory","settingsActiveConfig"};
+        const QStringList entries{"settingsLanguageRow","settingsDisclosureToggle","settingsLocalBackupPlan","settingsRemoteBackupPlan","settingsHotkeysRow","settingsTunRow","settingsAppearanceRow","settingsTextSizeRow","settingsGeoRow","settingsDiagnosticsRow","settingsRuntimeRow","settingsBypassSection","manageCoreUpdate","settingsDataDirectory","settingsLogDirectory","settingsCoreDirectory","settingsActiveConfig"};
         QCOMPARE(directoryRows,entries.size());
         for(const auto& name:entries) QCOMPARE(window.findChildren<QPushButton*>(name).size(),1);
         QVERIFY(window.findChild<QWidget*>("settingsNetworkServiceSection"));

@@ -2067,18 +2067,14 @@
       "2d50779c2f09db2f",
       "414dcfcff6628177",
       "43be52cef8ed4666",
-      "43e9174894e49490",
       "4f64ce179c031419",
       "578a7f330fd9ae22",
       "5c69095b0b7a10ad",
       "60fdd80b9bec4286",
       "6a4b2817f6711606",
       "6dc2298d53646015",
-      "7440b7c2f2ad2366",
-      "7f05862e5d2d4ac5",
       "84bb5d350aa08bcc",
       "8d58fbd0033b02f0",
-      "94dfe5d54c4e3a09",
       "9a4d03d6929d4939",
       "9d23404a4eff6b44",
       "a054ecd0d202dad1",
@@ -2202,7 +2198,6 @@
       "fa20a84f21da9693"
     ],
     "src/ui/MainWindowNavigation.cpp": [
-      "04a4bf53ed0a424f",
       "33691a699a00ae89",
       "3e8772559dc57b19",
       "c659b772fe6b0645",
@@ -2735,24 +2730,6 @@
       "fdf5a91a6187c5d0",
       "fe7924154ec0333a"
     ],
-    "src/ui/MainWindowWorkspaces.cpp": [
-      "0943c408d5a6f621",
-      "16ab82ef32f42952",
-      "5f0b3fc988b15d4a",
-      "6db23269fa996094",
-      "76d5fd9ff196f372",
-      "83477a60610f26a4",
-      "91fb12ac824243d5",
-      "a746d64ce767cef5",
-      "af7ac69df437fcd8",
-      "b74694cda1a68fe4",
-      "b8c66c9e1b8f62c5",
-      "bb0c03623ae76df1",
-      "c40194a1d5e982cc",
-      "dacc71b38642c28c",
-      "f0b3f44b95701f3d",
-      "fc7ebd3b4f468d26"
-    ],
     "src/ui/NodeCardDelegate.h": [
       "ffbdda6e6c13245d"
     ],
@@ -3019,24 +2996,6 @@
       "a9bb0e257106cd98",
       "b3b2c1b125a2842d",
       "ea381214c39f05ce"
-    ],
-    "src/ui/OverviewProjection.cpp": [
-      "1e228b9cef49de61",
-      "24d575897e9a4c76",
-      "2a9e9175f08b3b12",
-      "2b22f47119208827",
-      "5590761e6b9e23a9",
-      "5b723084121e30c2",
-      "5cd385ff9866540d",
-      "6579bb0c99531e32",
-      "7f4176927acece9d",
-      "82eea4e22883d07a",
-      "90de5dc8ca66a621",
-      "c22b870f7f35146b",
-      "c40194a1d5e982cc",
-      "d14cd8097f54d1da",
-      "dacc71b38642c28c",
-      "f96ef8db56946e85"
     ],
     "src/ui/OverviewTrafficChart.cpp": [
       "3dfd04cfee0c3f75",
@@ -3538,20 +3497,6 @@
       "9fae14d65a4f8470",
       "ad72bf712504d304"
     ],
-    "src/ui/Route.cpp": [
-      "16ab82ef32f42952",
-      "51ad103901a64833",
-      "6db23269fa996094",
-      "76d5fd9ff196f372",
-      "91fb12ac824243d5",
-      "94dfe5d54c4e3a09",
-      "adf31ee19ccf0a6a",
-      "b8c66c9e1b8f62c5",
-      "bb0c03623ae76df1",
-      "d2031e07a198e4cd",
-      "f0b3f44b95701f3d",
-      "f552faa457bc5187"
-    ],
     "src/ui/RuntimeSettingsDialog.cpp": [
       "01651e4621de21c8",
       "01977d0b1c7601b9",
@@ -3785,34 +3730,6 @@
       "a73bce312e382b1d",
       "b390a3d7a18be900"
     ],
-    "src/ui/ViewIds.cpp": [
-      "16ab82ef32f42952",
-      "386713567a25373a",
-      "4420b38fc2c791a9",
-      "51ad103901a64833",
-      "639ebaa491dc72f1",
-      "689d457ea390695c",
-      "6db23269fa996094",
-      "703666035a926e44",
-      "727f962c3536d0cf",
-      "76d5fd9ff196f372",
-      "8592670254478acf",
-      "888200551fcd03a8",
-      "8b4ad00c308636ad",
-      "8b83c282e9b3853d",
-      "94dfe5d54c4e3a09",
-      "96480a71537c05e2",
-      "9e0a32461d53aa6e",
-      "a0899a344ad69a2c",
-      "adf31ee19ccf0a6a",
-      "b73fa1d6b0527d91",
-      "bc2e4a6fe1adf2cd",
-      "d2031e07a198e4cd",
-      "d2e94edcc4a2116b",
-      "e6fffaa92729cf7b",
-      "f0b3f44b95701f3d",
-      "f398b9732378fd04"
-    ],
     "src/ui/ViewIds.h": [
       "f6dde6d2b3f23317"
     ],
@@ -3908,12 +3825,6 @@
       "dacc71b38642c28c",
       "dee0abc11d29354e",
       "f9e540115f2cd8bc"
-    ],
-    "src/ui/WorkspaceSwitcher.cpp": [
-      "7df4c3244b24f226",
-      "bb0c03623ae76df1",
-      "bc9df1b0e547858a",
-      "f0b3f44b95701f3d"
     ],
     "src/ui/YamlFormEditor.cpp": [
       "00c82b905c6bca31",

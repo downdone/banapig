@@ -1,40 +1,41 @@
+#include <QCoreApplication>
 #include "OverviewProjection.h"
 
 namespace banapig {
 
 OverviewStatus overviewProxyStatus(const AppState& state) {
     if (state.core == CoreState::Starting)
-        return {QStringLiteral("正在连接"), QStringLiteral("warning"), false};
+        return {QCoreApplication::translate("Navigation","Connecting"), QStringLiteral("warning"), false};
     if (state.core == CoreState::Running && !state.ready)
-        return {QStringLiteral("正在连接"), QStringLiteral("warning"), false};
-    if (state.core == CoreState::Stopping) return {QStringLiteral("正在关闭"), QStringLiteral("warning"), false};
-    if (state.core == CoreState::Failed) return {QStringLiteral("连接失败"), QStringLiteral("error"), false};
-    if(state.tunObserved)return {QStringLiteral("已开启"),QStringLiteral("success"),true};
-    if(state.proxy==ProxyState::Owned)return {QStringLiteral("已开启"),QStringLiteral("success"),true};
-    if(state.proxy==ProxyState::External)return {QStringLiteral("其他代理已开启"),QString(),false};
+        return {QCoreApplication::translate("Navigation","Connecting"), QStringLiteral("warning"), false};
+    if (state.core == CoreState::Stopping) return {QCoreApplication::translate("Navigation","Turning off"), QStringLiteral("warning"), false};
+    if (state.core == CoreState::Failed) return {QCoreApplication::translate("Navigation","Connection failed"), QStringLiteral("error"), false};
+    if(state.tunObserved)return {QCoreApplication::translate("Navigation","On"),QStringLiteral("success"),true};
+    if(state.proxy==ProxyState::Owned)return {QCoreApplication::translate("Navigation","On"),QStringLiteral("success"),true};
+    if(state.proxy==ProxyState::External)return {QCoreApplication::translate("Navigation","Another proxy is on"),QString(),false};
     if(state.proxy==ProxyState::Unknown)return {QString(),QString(),false};
-    return {QStringLiteral("未开启"), QString(), false};
+    return {QCoreApplication::translate("Navigation","Off"), QString(), false};
 }
 
 OverviewStatus overviewTunnelStatus(const TunnelDetail& detail) {
-    if (detail.phase == QStringLiteral("connecting")) return {QStringLiteral("正在连接"), QStringLiteral("warning"), false};
-    if (detail.phase == QStringLiteral("disconnecting")) return {QStringLiteral("正在断开"), QStringLiteral("warning"), false};
-    if (detail.cleanupPending) return {QStringLiteral("断开未完成"), QStringLiteral("error"), false};
-    if (detail.active && detail.phase.isEmpty()) return {QStringLiteral("已连接"), QStringLiteral("success"), true};
-    if (!detail.error.isEmpty()) return {QStringLiteral("连接失败"), QStringLiteral("error"), false};
-    return {QStringLiteral("未连接"), QString(), false};
+    if (detail.phase == QStringLiteral("connecting")) return {QCoreApplication::translate("Navigation","Connecting"), QStringLiteral("warning"), false};
+    if (detail.phase == QStringLiteral("disconnecting")) return {QCoreApplication::translate("Navigation","Disconnecting"), QStringLiteral("warning"), false};
+    if (detail.cleanupPending) return {QCoreApplication::translate("Navigation","Disconnection incomplete"), QStringLiteral("error"), false};
+    if (detail.active && detail.phase.isEmpty()) return {QCoreApplication::translate("Navigation","Connected"), QStringLiteral("success"), true};
+    if (!detail.error.isEmpty()) return {QCoreApplication::translate("Navigation","Connection failed"), QStringLiteral("error"), false};
+    return {QCoreApplication::translate("Navigation","Disconnected"), QString(), false};
 }
 
 OverviewAction overviewProxyAction(bool hasProfiles, const AppState& state) {
-    if (!hasProfiles) return {QStringLiteral("导入配置"), true};
-    if (state.ready) return {QStringLiteral("查看运行页"), false};
-    return {QStringLiteral("打开运行页"), false};
+    if (!hasProfiles) return {QCoreApplication::translate("Navigation","Import profile"), true};
+    if (state.ready) return {QCoreApplication::translate("Navigation","View run page"), false};
+    return {QCoreApplication::translate("Navigation","Open run page"), false};
 }
 
 OverviewAction overviewTunnelAction(bool hasTunnelProfiles, const TunnelDetail& detail) {
-    if (!hasTunnelProfiles) return {QStringLiteral("导入配置"), true};
-    if (detail.active && detail.phase.isEmpty()) return {QStringLiteral("查看运行页"), false};
-    return {QStringLiteral("打开运行页"), false};
+    if (!hasTunnelProfiles) return {QCoreApplication::translate("Navigation","Import profile"), true};
+    if (detail.active && detail.phase.isEmpty()) return {QCoreApplication::translate("Navigation","View run page"), false};
+    return {QCoreApplication::translate("Navigation","Open run page"), false};
 }
 
 OverviewAlert overviewProxyAlert(const LinkState* proxy) {
@@ -45,7 +46,7 @@ OverviewAlert overviewProxyAlert(const LinkState* proxy) {
     const QString reason = proxy ? proxy->lastError : QString();
     if (reason.isEmpty()) return {};
     // 只给导航入口：真正的启动/停止在运行页里执行，总览自己不发命令。
-    return {reason, QStringLiteral("前往运行页")};
+    return {reason, QCoreApplication::translate("Navigation","Go to run page")};
 }
 
 OverviewAlert overviewTunnelAlert(const LinkState* tunnel, const TunnelDetail& detail) {
@@ -53,11 +54,11 @@ OverviewAlert overviewTunnelAlert(const LinkState* tunnel, const TunnelDetail& d
     // 也不借用代理的失败原因：两卡的错误由此彼此独立。
     QString reason = tunnel ? tunnel->lastError : QString();
     if (reason.isEmpty()) reason = detail.error;
-    if (reason.isEmpty() && detail.cleanupPending) reason = QStringLiteral("上次清理未确认");
-    if (reason.isEmpty() && detail.phase == QStringLiteral("disconnecting")) reason = QStringLiteral("正在确认清理");
+    if (reason.isEmpty() && detail.cleanupPending) reason = QCoreApplication::translate("Navigation","Previous cleanup is unconfirmed");
+    if (reason.isEmpty() && detail.phase == QStringLiteral("disconnecting")) reason = QCoreApplication::translate("Navigation","Confirming cleanup");
     if (reason.isEmpty()) return {};
     // 清理的确认/重试只在运行页（TunDialog/隧道运行页）执行，总览只导航。
-    return {reason, QStringLiteral("前往运行页")};
+    return {reason, QCoreApplication::translate("Navigation","Go to run page")};
 }
 
 } // namespace banapig

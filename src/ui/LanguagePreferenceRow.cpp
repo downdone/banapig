@@ -31,6 +31,8 @@ LanguagePreferenceRow::LanguagePreferenceRow(PrototypeUi::ActionRow* row,Read re
 }
 void LanguagePreferenceRow::refresh() {
     const auto state=read_();row_->setTitle(QCoreApplication::translate("Settings","Language"));row_->setValue(label(state.language));row_->setEnabled(state.enabled);
+    row_->setProperty("settingSearchName",QCoreApplication::translate("Settings","Language"));
+    row_->setProperty("settingSearchTerms","language locale English Chinese");row_->setProperty("settingsEntry","inline");
 }
 bool LanguagePreferenceRow::eventFilter(QObject* watched,QEvent* event) {
     if(watched==row_&&event->type()==QEvent::LanguageChange)refresh();return QObject::eventFilter(watched,event);

@@ -1,3 +1,4 @@
+#include <QCoreApplication>
 #include "MainWindow.h"
 #include "NavigationButton.h"
 #include "WorkspaceSwitcher.h"
@@ -50,12 +51,12 @@ using Activity=WorkspaceActivity;
 Activity workspaceActivity(const OverviewStatus& status) {
     // Navigation and overview describe observed use, never readiness alone.
     const auto tone=status.state=="success"?Tone::Ready:status.state=="error"?Tone::Error:status.state=="warning"?Tone::Busy:Tone::Idle;
-    return {status.text.isEmpty()?QStringLiteral("查看运行状态"):status.text,tone};
+    return {status.text.isEmpty()?QCoreApplication::translate("Navigation","View connection status"):status.text,tone};
 }
 
 int workspaceIndex(WorkspaceArea area) { return area==WorkspaceArea::Tunnel?1:0; }
 
-QString areaCaption(WorkspaceArea area) { return area==WorkspaceArea::Tunnel?QStringLiteral("隧道"):QStringLiteral("代理"); }
+QString areaCaption(WorkspaceArea area) { return area==WorkspaceArea::Tunnel?QCoreApplication::translate("Navigation","Tunnel"):QCoreApplication::translate("Navigation","Proxy"); }
 
 // 工作区页面槽位（§10.1 固定位置）：运行(0) / 成员(1) / 配置(2) / 连接(3) / 测试(4) / 日志(5)。
 // 隧道工作区没有连接与测试，但日志仍占末位槽 5；切回代理时六项顺序不重排。
@@ -64,12 +65,12 @@ QString areaCaption(WorkspaceArea area) { return area==WorkspaceArea::Tunnel?QSt
 QString workspacePageLabel(WorkspaceArea area,int slot) {
     Q_UNUSED(area)
     switch (slot) {
-    case 0: return QStringLiteral("运行");
+    case 0: return QCoreApplication::translate("Navigation","Run");
     case 1: return QStringLiteral("Peer");
-    case 2: return QStringLiteral("配置");
-    case 3: return QStringLiteral("连接");
-    case 4: return QStringLiteral("网站测试");
-    default: return QStringLiteral("日志");
+    case 2: return QCoreApplication::translate("Navigation","Profiles");
+    case 3: return QCoreApplication::translate("Navigation","Connections");
+    case 4: return QCoreApplication::translate("Navigation","Website tests");
+    default: return QCoreApplication::translate("Navigation","Logs");
     }
 }
 
@@ -187,7 +188,7 @@ void MainWindow::updateWorkspaceNavigation() {
     static_cast<WorkspaceSwitcher*>(workspaceSelector_)->setState(areaIndex,workspaceActive,{proxy,tunnel});
     // 组标题随区名变化；折叠态不显示文字（保留行高），但 tooltip 与可访问名仍带区名。
     const auto area=areaIndex==1?WorkspaceArea::Tunnel:WorkspaceArea::Proxy;
-    const auto caption=areaCaption(area)+QStringLiteral("工作区");
+    const auto caption=areaCaption(area)+QCoreApplication::translate("Navigation"," workspace");
     workspaceGroupTitle_->setText(sidebarCollapsed_?QString():caption);
     workspaceGroupTitle_->setToolTip(caption);
     workspaceGroupTitle_->setAccessibleName(caption);
@@ -203,7 +204,7 @@ void MainWindow::updateWorkspaceNavigation() {
         if (button->text()!=label) button->setText(label);
         button->setAccessibleName(label);
         // 折叠态看不到组标题，tooltip 必须带区名才能区分同名的「运行 / 配置 / 日志」。
-        const auto tooltip=sidebarCollapsed_?areaCaption(area)+QStringLiteral("工作区 · ")+label:label;
+        const auto tooltip=sidebarCollapsed_?areaCaption(area)+QCoreApplication::translate("Navigation"," workspace · ")+label:label;
         if (button->toolTip()!=tooltip) button->setToolTip(tooltip);
         if (button->isChecked()!=active) button->setChecked(active);
         constexpr std::array tones{UiIcons::NavigationTone::Blue,UiIcons::NavigationTone::Teal,UiIcons::NavigationTone::Violet,UiIcons::NavigationTone::Teal,UiIcons::NavigationTone::Blue,UiIcons::NavigationTone::Orange};
@@ -243,14 +244,14 @@ void MainWindow::updateWorkspacePage() {
             if (!empty) return;
             const auto& catalog=controller_->wireGuardProfiles();
             const auto detail=controller_->tunnelDetail();
-            const auto text=catalog.isEmpty()?QStringLiteral("还没有隧道配置"):
-                detail.active?QStringLiteral("等待 Peer 数据"):
-                QStringLiteral("尚无 Peer 数据");
+            const auto text=catalog.isEmpty()?QCoreApplication::translate("Navigation","No tunnel profiles yet"):
+                detail.active?QCoreApplication::translate("Navigation","Waiting for peer data"):
+                QCoreApplication::translate("Navigation","No peer data yet");
             auto* copy=peerEmpty->findChild<QLabel*>("tunnelPeerEmptyText");
             copy->setText(text); copy->setToolTip(text);
             auto* next=peerEmpty->findChild<QPushButton*>("tunnelPeerEmptyAction");
-            next->setText(catalog.isEmpty()?QStringLiteral("导入配置"):
-                detail.active?QStringLiteral("查看运行页"):QStringLiteral("打开隧道配置"));
+            next->setText(catalog.isEmpty()?QCoreApplication::translate("Navigation","Import profile"):
+                detail.active?QCoreApplication::translate("Navigation","View run page"):QCoreApplication::translate("Navigation","Open tunnel profiles"));
             next->setAccessibleName(next->text());
             next->setToolTip(text);
         };

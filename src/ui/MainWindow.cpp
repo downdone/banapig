@@ -173,7 +173,7 @@ void MainWindow::updateSidebar() {
     }
     // The switcher owns the workspace identity; a second group heading is redundant.
     if (workspaceGroupTitle_) workspaceGroupTitle_->hide();
-    const QString label=sidebarCollapsed_?QStringLiteral("展开导航"):QStringLiteral("收起导航");
+    const QString label=sidebarCollapsed_?QCoreApplication::translate("Navigation","Expand navigation"):QCoreApplication::translate("Navigation","Collapse navigation");
     toggle->setAccessibleName(label);
     toggle->setToolTip(label);
     settingsNav_->setToolButtonStyle(sidebarCollapsed_?Qt::ToolButtonIconOnly:Qt::ToolButtonTextBesideIcon);
@@ -226,7 +226,7 @@ MainWindow::MainWindow(AppController* controller, QWidget* parent) : QMainWindow
     navigation_->setResizeMode(QListView::Adjust); navigation_->setUniformItemSizes(true);
     navigation_->setFrameShape(QFrame::NoFrame); navigation_->setVerticalScrollBarPolicy(Qt::ScrollBarAlwaysOff); navigation_->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
     navigation_->setMouseTracking(true);
-    navigation_->setAccessibleName("页面导航");
+    navigation_->setAccessibleName(QCoreApplication::translate("Navigation","Page navigation"));
     const int navigationRowHeight=design::ShadowrocketStyle::navigationRowHeight;
     for (int i=0;i<pageOrder.size();++i) {
         auto* item=navigation_->item(i);
@@ -238,12 +238,12 @@ MainWindow::MainWindow(AppController* controller, QWidget* parent) : QMainWindow
     sideLayout->addWidget(workspaceNavigation());
     sideLayout->addStretch(1);
     auto* divider=new QFrame(sidebar); divider->setObjectName("sidebarDivider"); divider->setFixedHeight(UiTheme::SpacingLineTight); sideLayout->addWidget(divider); divider->hide(); sideLayout->addSpacing(UiTheme::InlineGap1);
-    settingsNav_=new NavigationButton(sidebar); settingsNav_->setObjectName("sidebarSettings"); settingsNav_->setText("设置");
+    settingsNav_=new NavigationButton(sidebar); settingsNav_->setObjectName("sidebarSettings"); settingsNav_->setText(ViewIds::title(ViewIds::Settings));
     settingsNav_->setIconSize(QSize(design::ShadowrocketStyle::navigationIconSize,design::ShadowrocketStyle::navigationIconSize)); settingsNav_->setToolButtonStyle(Qt::ToolButtonIconOnly); settingsNav_->setCheckable(true);
     settingsNav_->setFixedSize(UiTheme::RowStandard,UiTheme::RowStandard);
     settingsNav_->setFocusPolicy(Qt::StrongFocus);
-    settingsNav_->setAccessibleName("设置"); settingsNav_->setCursor(Qt::PointingHandCursor);
-    settingsNav_->setToolTip("设置");
+    settingsNav_->setAccessibleName(ViewIds::title(ViewIds::Settings)); settingsNav_->setCursor(Qt::PointingHandCursor);
+    settingsNav_->setToolTip(ViewIds::title(ViewIds::Settings));
     auto* settingsLayout=new QHBoxLayout;
     settingsLayout->setContentsMargins(0,0,0,0);
     settingsLayout->addWidget(settingsNav_,0,Qt::AlignLeft);

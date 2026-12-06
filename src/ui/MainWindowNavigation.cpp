@@ -170,6 +170,8 @@ void MainWindow::syncSectionNavigation(const Route& route) {
       int current=-1;
       for (int i=0;i<navigation_->count();++i) {
           auto* item=navigation_->item(i);
+          const auto label=ViewIds::title(item->data(Qt::UserRole).toInt());
+          item->setText(label); item->setToolTip(label);
           const bool active=item->data(Qt::UserRole).toInt()==highlight.listView;
           item->setData(ActiveNavigationRole,active);
           if (active) current=i;
@@ -186,6 +188,15 @@ void MainWindow::syncSectionNavigation(const Route& route) {
     updateWorkspaceNavigation();
     updateTopbar();
     updateWindowTitle();
+}
+void MainWindow::changeEvent(QEvent* event) {
+    QMainWindow::changeEvent(event);
+    if(event->type()!=QEvent::LanguageChange||!uiReady_)return;
+    // Locale changes only presentation; preserve routes, drafts and connection intent.
+    const auto settings=ViewIds::title(ViewIds::Settings);
+    settingsNav_->setText(settings); settingsNav_->setAccessibleName(settings); settingsNav_->setToolTip(settings);
+    navigation_->setAccessibleName(QCoreApplication::translate("Navigation","Page navigation"));
+    updateSidebar(); syncSectionNavigation(route_);
 }
 // 视图 ID 与页面栈下标一一对应。
 int MainWindow::stackIndex(int view) { return view; }
@@ -434,7 +445,7 @@ void MainWindow::updateTopbar() {
     const auto scopedTitle=workspaceTitle(route_);
     // P2.1：规则页是独立只读视图（不再是「配置」的附属页），标题与副标题直接说明其只读性。
     const auto title=!scopedTitle.isEmpty()?scopedTitle:ViewIds::title(route_.view);
-    const auto subtitle=route_.view==ViewIds::Rules?QStringLiteral("内核实际规则（只读）"):ViewIds::subtitle(route_.view);
+    const auto subtitle=route_.view==ViewIds::Rules?QCoreApplication::translate("Navigation","Active core rules (read-only)"):ViewIds::subtitle(route_.view);
     WindowParts::updateTopbar(this,title,subtitle,status,dotState);
     QString tone="blue";
     switch (route_.view) {

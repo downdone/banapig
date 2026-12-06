@@ -6,6 +6,7 @@
 #include <QKeyEvent>
 #include <QPainter>
 #include <QToolButton>
+#include <QCoreApplication>
 namespace banapig {
 namespace {
 using Tone=WorkspaceTone;
@@ -13,9 +14,9 @@ using Activity=WorkspaceActivity;
 using Glyph=UiIcons::Glyph;
 class WorkspaceChoice final : public QToolButton {
 public:
-    WorkspaceChoice(const QString& name,Glyph glyph,UiIcons::NavigationTone tone,QWidget* parent)
-        : QToolButton(parent), name_(name), glyph_(glyph), navigationTone_(tone) {
-        setText(name);
+    WorkspaceChoice(const char* source,Glyph glyph,UiIcons::NavigationTone tone,QWidget* parent)
+        : QToolButton(parent), source_(source), glyph_(glyph), navigationTone_(tone) {
+        name_=QCoreApplication::translate("Navigation",source_);setText(name_);
         setCheckable(true);
         setFocusPolicy(Qt::StrongFocus);
         setCursor(Qt::PointingHandCursor);
@@ -26,13 +27,14 @@ public:
     }
 
     void setPresentation(bool collapsed,const Activity& activity) {
+        name_=QCoreApplication::translate("Navigation",source_);setText(name_);
         collapsed_=collapsed;
         tone_=activity.tone;
         const auto description=name_+" · "+activity.text;
         if (accessibleName()!=description) {
             setAccessibleName(description);
             setToolTip(description);
-            setAccessibleDescription("只切换查看位置，不改变连接状态");
+            setAccessibleDescription(QCoreApplication::translate("Navigation","Switch workspace without changing connections"));
             setProperty("observedStatus",activity.text);
         }
         update();
@@ -95,6 +97,7 @@ protected:
     }
 private:
     QString name_;
+    const char* source_;
     Glyph glyph_;
     UiIcons::NavigationTone navigationTone_;
     Tone tone_ = Tone::Idle;
@@ -105,11 +108,11 @@ private:
 
 }
 WorkspaceSwitcher::WorkspaceSwitcher(QWidget* parent):QWidget(parent) {
-    setObjectName("workspaceSelector"); setAccessibleName("切换工作区");
+    setObjectName("workspaceSelector"); setAccessibleName(QCoreApplication::translate("Navigation","Switch workspace"));
     segments_=new QBoxLayout(QBoxLayout::LeftToRight,this);
     segments_->setContentsMargins(design::ShadowrocketStyle::workspaceInset,design::ShadowrocketStyle::workspaceInset,design::ShadowrocketStyle::workspaceInset,design::ShadowrocketStyle::workspaceInset); segments_->setSpacing(design::ShadowrocketStyle::workspaceInset);
     for (int i=0;i<2;++i) {
-        auto* button=new WorkspaceChoice(i?"隧道":"代理",i?Glyph::Link:Glyph::Globe,i?UiIcons::NavigationTone::Violet:UiIcons::NavigationTone::Blue,this);
+        auto* button=new WorkspaceChoice(i?QT_TRANSLATE_NOOP("Navigation","Tunnel"):QT_TRANSLATE_NOOP("Navigation","Proxy"),i?Glyph::Link:Glyph::Globe,i?UiIcons::NavigationTone::Violet:UiIcons::NavigationTone::Blue,this);
         button->setObjectName(i?"tunnelWorkspaceChoice":"proxyWorkspaceChoice");
         choices_[i]=button; segments_->addWidget(button,1);
     }
@@ -124,6 +127,7 @@ void WorkspaceSwitcher::setCollapsed(bool collapsed) {
     update();
 }
 void WorkspaceSwitcher::setState(int index,bool active,const std::array<WorkspaceActivity,2>& activity) {
+    setAccessibleName(QCoreApplication::translate("Navigation","Switch workspace"));
     selected_=index; active_=active;
     for (int i=0;i<2;++i) {
         choices_[i]->setChecked(active&&index==i);
