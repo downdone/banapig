@@ -180,6 +180,13 @@ void TaskWorkspace::mount(QWidget* editor,const QString& requestedKey,const QStr
             surface=scroll;
         }
         entries_[index].editor=editor; entries_[index].surface=surface; panels_->addWidget(surface);
+        // The editor owns its translated title; update chrome without reactivating its draft.
+        connect(editor,&QWidget::windowTitleChanged,this,[this,key,editor](const QString& title){
+            const int i=indexOf(key);if(clearing_||i<0||entries_[i].editor!=editor)return;
+            entries_[i].task.title=title;tabs_->setTabText(i,title);
+            if(property("dedicatedWindow").toBool()&&i==0){contextTitle_=title;window()->setWindowTitle(title);}
+            for(const auto& current:entries_)if(current.surface==panels_->currentWidget()){updateHeading(current.task.title);break;}
+        });
         connect(editor,&QObject::destroyed,this,[this,key,identity=QPointer<QWidget>(surface)] { const int i=indexOf(key); if (!clearing_&&i>=0&&entries_[i].surface==identity) removeEditor(key); });
     }
     { const QSignalBlocker block(tabs_); tabs_->setCurrentIndex(index); }

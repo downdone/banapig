@@ -12,6 +12,7 @@
 #include "common/AtomicFile.h"
 #include "ui/MainWindow.h"
 #include "ui/TunDialog.h"
+#include "ui/FormLayout.h"
 #include "ui/PrivilegeServicePanel.h"
 #include "ui/TrayController.h"
 #include "ui/UiTheme.h"
@@ -88,21 +89,32 @@ class TunTests final:public QObject {
     int freePort() { return isolatedListenerPort(); }
 private slots:
     void taskPresentationShowsAllFieldsWithoutScrolling() {
-        const auto reset=qScopeGuard([]{UiTheme::setPreferences("system",100);});
+        const auto reset=qScopeGuard([]{UiTheme::setPreferences("system",100);Translation::instance().setLanguage("zh_CN");});
         QTemporaryDir root;auto platform=std::make_shared<TunPlatform>();AppController controller(root.path(),true,nullptr,platform);
         QSignalSpy initialized(&controller,&AppController::initialized);controller.initialize();QTRY_COMPARE(initialized.size(),1);
         const auto output=qEnvironmentVariable("BANAPIG_UI_SCREENSHOTS");if(!output.isEmpty())QVERIFY(QDir().mkpath(output));
-        for(const auto& theme:QStringList{"light","dark"})for(int scale:{100,120})for(int serviceState:{0,1,2}){
+        for(const auto& locale:QStringList{"zh_CN","en"})for(const auto& theme:QStringList{"light","dark"})for(int scale:{100,120})for(int serviceState:{0,1,2})for(int width:(locale=="en"&&theme=="dark"&&scale==120&&serviceState==1?QList<int>{0,640}:QList<int>{0})){
+            QVERIFY(Translation::instance().setLanguage(locale));
             platform->installed=serviceState==1;platform->serviceFails=serviceState==2;UiTheme::setPreferences(theme,scale);auto* editor=new TunDialog(&controller);
             auto host=std::make_unique<ProfileTaskWindow>(nullptr,editor->taskWindowKind());host->setAttribute(Qt::WA_DeleteOnClose,false);
-            host->workspace()->configure("tun","代理 TUN",{},[]{});host->workspace()->mount(editor,"tun","代理 TUN");host->show();QTest::qWait(80);
-            auto* details=editor->findChild<QLabel*>("tunServiceDetails");QVERIFY(details);QTRY_VERIFY(!details->text().isEmpty());QVERIFY(details->isVisibleTo(host.get()));
+            host->workspace()->configure("tun",editor->windowTitle(),{},[]{});host->workspace()->mount(editor,"tun",editor->windowTitle());if(width)host->resize(width,host->height());host->show();QTest::qWait(80);
+            auto* details=editor->findChild<QLabel*>("tunServiceDetails");QVERIFY(details);auto* status=banapig::test::requireChild<QLabel>(editor,"tunServiceStatus");QVERIFY(status);
+            QTRY_VERIFY(status->text()!=QCoreApplication::translate("Settings","Checking…"));
+            if(serviceState==2)QVERIFY(details->text().isEmpty());else QTRY_VERIFY(!details->text().isEmpty());
+            QVERIFY(!details->text().contains("Unconfirmed"));QVERIFY(!details->text().contains("Unknown"));
+            auto forms=editor->findChildren<QFormLayout*>();QCOMPARE(forms.size(),2);
+            for(const auto& name:QStringList{"tunEnabledDraft","tunStack","tunStrictRoute","tunMtu","tunDnsHijack"}){
+                auto* field=editor->findChild<QWidget*>(name);QVERIFY(field);QWidget* label=nullptr;for(auto* form:forms)if(auto* candidate=form->labelForField(field))label=candidate;QVERIFY(label);
+                const QRect labelRect(label->mapTo(editor,QPoint()),label->size()),fieldRect(field->mapTo(editor,QPoint()),field->size());
+                QVERIFY2(labelRect.top()<=fieldRect.bottom()&&fieldRect.top()<=labelRect.bottom(),qPrintable(name+" should share its label row"));
+            }
+            for(auto* form:forms)QVERIFY(!form->labelForField(editor->findChild<QPlainTextEdit*>("tunExcludeRoutes")));
             QVERIFY(!editor->findChild<SettingsDisclosure*>());QVERIFY(editor->findChildren<QScrollArea*>().isEmpty());
             for(const auto& name:QStringList{"tunEnabledDraft","tunStack","tunStrictRoute","tunMtu","tunDnsHijack","tunExcludeRoutes","tunServiceDetails"}){
-                auto* field=editor->findChild<QWidget*>(name);QVERIFY(field&&field->isVisibleTo(host.get()));
+                auto* field=editor->findChild<QWidget*>(name);QVERIFY(field);if(field==details&&details->text().isEmpty())continue;QVERIFY(field->isVisibleTo(host.get()));
                 for(auto* ancestor=field->parentWidget();ancestor;ancestor=ancestor->parentWidget()){QTRY_VERIFY2(ancestor->rect().contains(QRect(field->mapTo(ancestor,QPoint()),field->size())),qPrintable(name));if(ancestor==host.get())break;}
             }
-            if(!output.isEmpty())QVERIFY(host->grab().save(output+QString("/tun-task-%1-%2-%3.png").arg(theme).arg(scale).arg(serviceState)));
+            if(!output.isEmpty())QVERIFY(host->grab().save(output+QString("/tun-task-%1-%2-%3-%4-%5.png").arg(locale,theme).arg(scale).arg(serviceState).arg(width)));
         }
         QCOMPARE(platform->writes,0);QCOMPARE(platform->installs,0);
     }

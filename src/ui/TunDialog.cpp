@@ -63,15 +63,23 @@ TunDialog::TunDialog(AppController* c,QWidget* parent,bool inlineMode,PrivilegeS
 
     if(!inlineMode&&!sharedService)servicePanel_->useTaskPresentation();
     auto* tunGroup=group(QCoreApplication::translate("Tun","Proxy TUN"),"mihomo");
-    auto* form=inlineMode?nullptr:new FormLayout;
-    if(form)tunGroup->addLayout(form);
-    const auto addSetting=[inlineMode,form](QVBoxLayout* target,const QString& title,const QString& subtitle,QWidget* field,bool stacked,const QString& value,UiIcons::Glyph icon){
+    auto* form=inlineMode?nullptr:new FormLayout;auto* routingForm=inlineMode?nullptr:new FormLayout;
+    if(form){
+        auto* basic=new QWidget;basic->setObjectName("tunBasicFields");basic->setLayout(form);
+        auto* routing=new QWidget;routing->setObjectName("tunRoutingFields");routing->setLayout(routingForm);
+        tunGroup->addWidget(new TaskColumns(basic,routing));
+    }
+    const auto addSetting=[inlineMode,form,routingForm](QVBoxLayout* target,const QString& title,const QString& subtitle,QWidget* field,bool stacked,const QString& value,UiIcons::Glyph icon){
         if(inlineMode)WindowParts::settingRow(target,title,subtitle,field,stacked,value,icon);
-        else form->addRow(title,field);
+        else if(stacked){
+            // Multiline inputs own a full-width block, not the short-form wrapping budget.
+            auto* label=new QLabel(title);label->setObjectName(field->objectName()+"Label");label->setBuddy(field);label->setWordWrap(true);
+            UiTheme::applyTextRole(label,UiTheme::TextRole::Body);target->addWidget(label);target->addWidget(field);field->setAccessibleName(title);
+        }else {const bool routing=field->objectName()=="tunStrictRoute"||field->objectName()=="tunMtu";(routing?routingForm:form)->addRow(title,field);}
     };
     enabled_=new WindowParts::ProxySwitch;enabled_->setObjectName("tunEnabledDraft");enabled_->setChecked(initial_.tunEnabled);
-    addSetting(tunGroup,QCoreApplication::translate("Tun","Enable proxy TUN"),{},enabled_,false,{},UiIcons::Glyph::Layers);
-    stack_=new CompactComboBox;stack_->setObjectName("tunStack");stack_->addItem(QCoreApplication::translate("Tun","Mixed"),"mixed");stack_->addItem(QCoreApplication::translate("Tun","System"),"system");stack_->addItem("gVisor","gvisor");stack_->setCurrentIndex(stack_->findData(initial_.tunStack));stack_->setMinimumWidth(UiTheme::SettingFieldWidth);
+    addSetting(tunGroup,QCoreApplication::translate("Tun","Enable TUN"),{},enabled_,false,{},UiIcons::Glyph::Layers);
+    stack_=new CompactComboBox;stack_->setObjectName("tunStack");stack_->addItem(QCoreApplication::translate("Tun","Mixed"),"mixed");stack_->addItem(QCoreApplication::translate("Tun","System"),"system");stack_->addItem("gVisor","gvisor");stack_->setCurrentIndex(stack_->findData(initial_.tunStack));stack_->setMinimumWidth(UiTheme::SettingFieldWidth);applyFieldWidth(stack_,FieldWidth::Medium);
     addSetting(tunGroup,QCoreApplication::translate("Tun","Network stack"),{},stack_,false,{},UiIcons::Glyph::Sliders);
     strict_=new WindowParts::ProxySwitch;strict_->setObjectName("tunStrictRoute");strict_->setChecked(initial_.tunStrictRoute);strict_->setToolTip(QCoreApplication::translate("Tun","Reduce traffic bypassing the virtual adapter; may affect LAN access or some apps. Off by default."));
     auto* advancedLayout=tunGroup;
@@ -88,14 +96,14 @@ TunDialog::TunDialog(AppController* c,QWidget* parent,bool inlineMode,PrivilegeS
     addSetting(advancedLayout,"MTU",{},mtu_,false,{},UiIcons::Glyph::Gauge);
     mtu_->setAccessibleName(QCoreApplication::translate("Tun","Interface MTU (bytes)"));
     dnsHijack_=new WindowParts::ProxySwitch;dnsHijack_->setObjectName("tunDnsHijack");dnsHijack_->setChecked(initial_.tunDnsHijack);dnsHijack_->setToolTip(QCoreApplication::translate("Tun","Intercept DNS port 53"));
-    addSetting(advancedLayout,QCoreApplication::translate("Tun","DNS interception"),{},dnsHijack_,false,{},UiIcons::Glyph::Globe);
+    addSetting(advancedLayout,QCoreApplication::translate("Tun","Intercept DNS"),{},dnsHijack_,false,{},UiIcons::Glyph::Globe);
     routes_=new QPlainTextEdit(initial_.tunExcludeRoutes.join('\n')); routes_->setObjectName("tunExcludeRoutes"); routes_->setPlaceholderText(QCoreApplication::translate("Tun","One subnet per line\nFor example 192.168.0.0/16")); routes_->setFixedHeight(UiTheme::linesHeight(routes_->font(),3));
     connect(UiTheme::notifier(),&UiTheme::AppearanceNotifier::changed,routes_,[this] { routes_->setFixedHeight(UiTheme::linesHeight(routes_->font(),3)); }); addSetting(advancedLayout,QCoreApplication::translate("Tun","Excluded subnets"),{},routes_,true,{},UiIcons::Glyph::List);
     auto* operations=new QHBoxLayout; auto* interfaces = WindowParts::button(QCoreApplication::translate("Tun","View network interfaces…"),WindowParts::ButtonTier::Quiet); interfaces->setObjectName("inspectNetworkInterfaces"); operations->addWidget(interfaces); cleanup_ = WindowParts::button(QCoreApplication::translate("Tun","Retry cleanup verification")); cleanup_->setObjectName("retryTunCleanup"); operations->addWidget(cleanup_); operations->addStretch(); advancedLayout->addLayout(operations);
 
     validation_=new QLabel; validation_->setObjectName("tunValidationError"); validation_->setTextFormat(Qt::PlainText); validation_->setWordWrap(true); tunGroup->addWidget(validation_);
     hint_=new QLabel; hint_->setTextFormat(Qt::PlainText); hint_->setWordWrap(true); hint_->setObjectName("secondaryText");UiTheme::applyTextRole(hint_,UiTheme::TextRole::Caption); if(!inlineMode){
-        if(sections.size()==2)layout->addWidget(new TaskColumns(sections[0],sections[1]));else for(auto* section:sections)layout->addWidget(section);
+        for(auto* section:sections)layout->addWidget(section);
     }
     layout->addWidget(hint_);outer->addWidget(body,1);
     auto* buttons=new TaskFooter(QDialogButtonBox::Close);buttons->setObjectName("tunOptionsActions"); buttons->setActionText(QDialogButtonBox::Close,QCoreApplication::translate("Tun","Cancel")); apply_=buttons->addButton(QCoreApplication::translate("Tun","Confirm and apply"),QDialogButtonBox::AcceptRole); apply_->setObjectName("applyTunOptions"); apply_->setProperty("primary",true); outer->addWidget(buttons);
@@ -113,10 +121,10 @@ TunDialog::TunDialog(AppController* c,QWidget* parent,bool inlineMode,PrivilegeS
         outer->removeWidget(buttons);tunGroup->addWidget(buttons);layout->removeWidget(hint_);tunGroup->addWidget(hint_);
     }
     DialogDraftGuard::protect(this,[this] { return tunOptionsJson(draft())!=tunOptionsJson(initial_)||!normalizeTunRoutes(routes_->toPlainText()).ok; },[this] { return waiting_; }); updateActions();inspect();
-    language->bind(this,[this,form,interfaces,buttons]{
+    language->bind(this,[this,form,routingForm,interfaces,buttons]{
         setWindowTitle(QCoreApplication::translate("Tun","Proxy TUN"));
-        const QList<QPair<QWidget*,QString>> labels{{enabled_,QCoreApplication::translate("Tun","Enable proxy TUN")},{stack_,QCoreApplication::translate("Tun","Network stack")},{strict_,QCoreApplication::translate("Tun","Strict routing")},{mtu_,"MTU"},{dnsHijack_,QCoreApplication::translate("Tun","DNS interception")},{routes_,QCoreApplication::translate("Tun","Excluded subnets")}};
-        for(const auto& item:labels){if(form){if(auto* label=qobject_cast<QLabel*>(form->labelForField(item.first)))label->setText(item.second);item.first->setAccessibleName(item.second);}else WindowParts::setSettingRowText(item.first,item.second);}
+        const QList<QPair<QWidget*,QString>> labels{{enabled_,QCoreApplication::translate("Tun","Enable TUN")},{stack_,QCoreApplication::translate("Tun","Network stack")},{strict_,QCoreApplication::translate("Tun","Strict routing")},{mtu_,"MTU"},{dnsHijack_,QCoreApplication::translate("Tun","Intercept DNS")},{routes_,QCoreApplication::translate("Tun","Excluded subnets")}};
+        for(const auto& item:labels){if(form){auto* label=qobject_cast<QLabel*>(form->labelForField(item.first));if(!label)label=qobject_cast<QLabel*>(routingForm->labelForField(item.first));if(!label)label=findChild<QLabel*>(item.first->objectName()+"Label");if(label)label->setText(item.second);item.first->setAccessibleName(item.second);}else WindowParts::setSettingRowText(item.first,item.second);}
         {const QSignalBlocker block(stack_);stack_->setItemText(0,QCoreApplication::translate("Tun","Mixed"));stack_->setItemText(1,QCoreApplication::translate("Tun","System"));}
         {const QSignalBlocker block(mtu_);mtu_->setSuffix(QCoreApplication::translate("Tun"," bytes"));}mtu_->setAccessibleName(QCoreApplication::translate("Tun","Interface MTU (bytes)"));
         strict_->setToolTip(QCoreApplication::translate("Tun","Reduce traffic bypassing the virtual adapter; may affect LAN access or some apps. Off by default."));mtu_->setToolTip(QCoreApplication::translate("Tun","1280–9000 bytes; Ethernet/Wi-Fi usually uses 1500, PPPoE 1492. Try 1420 for nested or long-distance tunnels."));

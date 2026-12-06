@@ -2700,7 +2700,7 @@ Third-party licenses: licenses/README.md</source>
             <translation>代理网络权限</translation>
         </message>
         <message>
-            <source>Enable proxy TUN</source>
+            <source>Enable TUN</source>
             <translation>启用代理 TUN</translation>
         </message>
         <message>
@@ -2744,7 +2744,7 @@ Third-party licenses: licenses/README.md</source>
             <translation>接管 DNS 53 端口</translation>
         </message>
         <message>
-            <source>DNS interception</source>
+            <source>Intercept DNS</source>
             <translation>DNS 接管</translation>
         </message>
         <message>

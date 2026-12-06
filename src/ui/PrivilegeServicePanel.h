@@ -22,6 +22,7 @@ private:
     AppController* controller_;Scope scope_;
     QLabel *status_=nullptr,*hint_=nullptr,*authorization_=nullptr;
     QLabel* details_=nullptr;
+    QWidget* primaryActions_=nullptr;
     bool taskPresentation_=false;
     QPushButton *install_=nullptr,*repair_=nullptr,*refresh_=nullptr,*cleanup_=nullptr;
     QAction *repairAction_=nullptr,*removeAction_=nullptr,*verifyAction_=nullptr,*detailsAction_=nullptr;

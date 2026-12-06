@@ -35,13 +35,13 @@ PrivilegeServicePanel::PrivilegeServicePanel(AppController* controller,Scope sco
         if(scope_!=Scope::Proxy){verifyAction_=menu->addAction(QCoreApplication::translate("Settings","Verify tunnel cleanup"));verifyAction_->setObjectName("verifyWireGuardCleanup");}
         menu->addSeparator();detailsAction_=menu->addAction(QCoreApplication::translate("Settings","Technical details"));detailsAction_->setCheckable(true);
         more_=new WindowParts::ChevronToolButton;more_->setObjectName("networkServiceMore");more_->setProperty("quiet",true);more_->setProperty("iconOnly",true);more_->setIcon(UiIcons::icon(UiIcons::Glyph::More));more_->setIconSize(QSize(design::ShadowrocketStyle::icons.body,design::ShadowrocketStyle::icons.body));more_->setAccessibleName(QCoreApplication::translate("Settings","Service options"));more_->setToolTip(QCoreApplication::translate("Settings","Service options"));more_->setMenu(menu);more_->setPopupMode(QToolButton::InstantPopup);row->addWidget(more_);
-        auto* actions=new QHBoxLayout;actions->setSpacing(UiTheme::Spacing2);layout->addLayout(actions);
+        primaryActions_=new QWidget(this);auto* actions=new QHBoxLayout(primaryActions_);actions->setContentsMargins(0,0,0,0);actions->setSpacing(UiTheme::Spacing2);layout->addWidget(primaryActions_);
         install_=WindowParts::button(QCoreApplication::translate("Settings","Install service…"),WindowParts::ButtonTier::Primary);install_->setObjectName("installTunService");actions->addWidget(install_);
         repair_=WindowParts::button(QCoreApplication::translate("Settings","Repair service…"),WindowParts::ButtonTier::Primary);repair_->setObjectName("repairTunService");actions->addWidget(repair_);
         if(scope_!=Scope::Proxy){cleanup_=WindowParts::button(QCoreApplication::translate("Settings","Retry cleanup"),WindowParts::ButtonTier::Primary);cleanup_->setObjectName("retryWireGuardCleanup");actions->addWidget(cleanup_);connect(cleanup_,&QPushButton::clicked,this,[this]{execute(OperationId::WireGuardDisconnect);});}
         authorization_=new QLabel(QCoreApplication::translate("Settings","Requires administrator permission"));UiTheme::applyTextRole(authorization_,UiTheme::TextRole::Caption);authorization_->setProperty("secondary",true);actions->addWidget(authorization_);actions->addStretch();
         details_=new QLabel;details_->setObjectName("tunServiceDetails");details_->setTextFormat(Qt::PlainText);details_->setWordWrap(true);details_->setTextInteractionFlags(Qt::TextSelectableByMouse);layout->addWidget(details_);details_->hide();
-        connect(detailsAction_,&QAction::toggled,details_,&QWidget::setVisible);
+        connect(detailsAction_,&QAction::toggled,details_,[this](bool checked){details_->setVisible(checked&&!details_->text().isEmpty());});
         connect(refresh_,&QPushButton::clicked,this,&PrivilegeServicePanel::inspect);
         connect(install_,&QPushButton::clicked,this,[this]{execute(OperationId::TunServiceManage);});
         connect(repair_,&QPushButton::clicked,this,[this]{execute(OperationId::TunServiceRepair);});connect(repairAction_,&QAction::triggered,this,[this]{execute(OperationId::TunServiceRepair);});
@@ -61,12 +61,12 @@ PrivilegeServicePanel::PrivilegeServicePanel(AppController* controller,Scope sco
     });
 }
 void PrivilegeServicePanel::useTaskPresentation(){
-    taskPresentation_=true;more_->hide();detailsAction_->setVisible(false);details_->show();
+    taskPresentation_=true;UiTheme::applyTextRole(details_,UiTheme::TextRole::Caption);details_->setProperty("secondary",true);more_->hide();detailsAction_->setVisible(false);details_->show();
     auto* actions=new QHBoxLayout;actions->setSpacing(UiTheme::Spacing2);
     WindowParts::actionButton(repairAction_,actions,"repairNetworkServiceButton");
     WindowParts::actionButton(removeAction_,actions,"removeNetworkServiceButton");
     if(verifyAction_)WindowParts::actionButton(verifyAction_,actions,"verifyNetworkCleanupButton");
-    actions->addStretch();qobject_cast<QVBoxLayout*>(layout())->addLayout(actions);updateActions();
+    actions->addStretch();qobject_cast<QVBoxLayout*>(layout())->addLayout(actions);renderDetails();updateActions();
 }
 void PrivilegeServicePanel::execute(OperationId id,bool install) {
     if(waiting_)return;waiting_=true;claim_.arm(id,this);updateActions();
@@ -86,9 +86,17 @@ void PrivilegeServicePanel::inspect() {
 }
 void PrivilegeServicePanel::renderDetails(){
     if(!details_)return;const auto& result=observation_;const auto data=result.data;const auto session=data.value("session").toObject();
-    const auto fact=[&](const QString& key,const QString& yes,const QString& no){return !result.ok||!data.contains(key)?QCoreApplication::translate("Settings","Unconfirmed"):data.value(key).toBool()?yes:no;};
-    const auto sessionFact=[&](const QString& key){return !result.ok||!session.contains(key)?QCoreApplication::translate("Settings","Unconfirmed"):session.value(key).toBool()?QCoreApplication::translate("Settings","Yes"):QCoreApplication::translate("Settings","No");};
-    const QStringList lines{QCoreApplication::translate("Settings","Service version: ")+data.value("version").toString(QCoreApplication::translate("Settings","Unknown")),QCoreApplication::translate("Settings","WireGuard: ")+fact("wireguard",QCoreApplication::translate("Settings","Supported"),QCoreApplication::translate("Settings","Unsupported")),QCoreApplication::translate("Settings","Core match: ")+fact("core_matches",QCoreApplication::translate("Settings","Confirmed"),QCoreApplication::translate("Settings","Mismatch")),QCoreApplication::translate("Settings","Active session: ")+sessionFact("active"),QCoreApplication::translate("Settings","Cleanup pending: ")+sessionFact("cleanup_pending"),QCoreApplication::translate("Settings","Recovery marker: ")+fact("recovery_marker",QCoreApplication::translate("Settings","Present"),QCoreApplication::translate("Settings","None"))};details_->setText(lines.join('\n'));
+    // Missing observations are not user-facing states; list only facts actually returned for this scope.
+    QStringList lines;
+    if(result.ok){
+        if(data.contains("version"))lines.append(QCoreApplication::translate("Settings","Service version: ")+data.value("version").toString());
+        if(scope_!=Scope::Proxy&&data.contains("wireguard"))lines.append(QCoreApplication::translate("Settings","WireGuard: ")+(data.value("wireguard").toBool()?QCoreApplication::translate("Settings","Supported"):QCoreApplication::translate("Settings","Unsupported")));
+        if(scope_!=Scope::WireGuard&&data.contains("core_matches"))lines.append(QCoreApplication::translate("Settings","Core match: ")+(data.value("core_matches").toBool()?QCoreApplication::translate("Settings","Confirmed"):QCoreApplication::translate("Settings","Mismatch")));
+        for(const auto& item:QList<QPair<QString,QString>>{{"active",QCoreApplication::translate("Settings","Active session: ")},{"cleanup_pending",QCoreApplication::translate("Settings","Cleanup pending: ")}})
+            if(session.contains(item.first))lines.append(item.second+(session.value(item.first).toBool()?QCoreApplication::translate("Settings","Yes"):QCoreApplication::translate("Settings","No")));
+        if(data.contains("recovery_marker"))lines.append(QCoreApplication::translate("Settings","Recovery marker: ")+(data.value("recovery_marker").toBool()?QCoreApplication::translate("Settings","Present"):QCoreApplication::translate("Settings","None")));
+    }
+    details_->setText(lines.join(taskPresentation_?QStringLiteral(" · "):QStringLiteral("\n")));details_->setVisible(!lines.isEmpty()&&(taskPresentation_||detailsAction_->isChecked()));
 }
 void PrivilegeServicePanel::updateActions() {
     const auto& state=controller_->state();const auto tunnel=controller_->tunnelDetail();
@@ -101,6 +109,7 @@ void PrivilegeServicePanel::updateActions() {
     install_->setVisible(known_&&!installed_);install_->setEnabled(idle&&removable&&!loading_);
     repair_->setVisible(repair);repair_->setEnabled(idle&&removable&&!loading_);
     authorization_->setVisible(known_&&(!installed_||repair));
+    primaryActions_->setVisible((known_&&(!installed_||repair))||(cleanup_&&pending));
     repairAction_->setVisible(taskPresentation_?!repair:known_&&installed_);removeAction_->setVisible(taskPresentation_||(known_&&installed_));
     repairAction_->setEnabled(known_&&installed_&&idle&&removable&&!loading_);removeAction_->setEnabled(known_&&installed_&&idle&&removable&&!loading_);
     const auto maintenanceHint=!known_?QCoreApplication::translate("Settings","Read the service status first"):!installed_?QCoreApplication::translate("Settings","Service is not installed"):!removable?QCoreApplication::translate("Settings","Turn off proxy TUN and tunnels, then wait for cleanup to finish"):QCoreApplication::translate("Settings","Requires Windows administrator permission");

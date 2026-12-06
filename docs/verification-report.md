@@ -2,6 +2,18 @@
 
 ## I18N35 规则与国际化基础（2026-12-06，全局迁移进行中）
 
+第十片TUN排版与任务外壳复核：用户指出tun-en整体排版不合格，前片仅确认文字完整，漏审布局；原截图不再作为视觉通过证据。根因是多行路由自然宽度参与FormLayout短字段断点，触发全部标签/字段上下排，加上服务/参数两大卡等分放大高度差。先分离路由块的试版仍有等分空洞，继续改为顶部服务摘要、卡内基础/路由短表单自适应分组及底部全宽路由；短字段用全局语义宽度，空动作容器/空事实不占行。技术事实只显示实际返回且属于当前scope的项，不以缺失冒充成功；维护动作与OS安全闸门不变。早期tun-layout-native/tun-composition-native保留，最终以tun-final-native为准。
+
+最终产品/受影响测试重建（i18n35-tun-layout-final-build.log、tun-narrow-build），原生两槽含init/cleanup共4 passed、0 failed，9.799秒（i18n35-tun-final-native.txt）；25组平铺布局场景涵盖中英文/明暗/100与120%/服务已安装、未安装、读取失败，附加640 DIP英文深色大字窄窗；标签与控件垂直交叠、全部有效字段处于祖先视口、无额外滚动/折叠均有断言。直接审视最终英文常宽、英文窄窗深色120%与中文未安装原图，标题/标签/字段/路由及底部动作完整，原左右空洞已消除。
+
+TaskWorkspace现在监听当前挂载editor的windowTitleChanged，只重绘Tab/标题，独立根任务同步外壳/context标题；后台条目改名不触发requested或切换当前任务，旧实例迟到信号不覆盖替代实例。新增真实代理排除草稿的中英往返、零平台写入与后台/旧实例反例。首轮工作区两次60秒超时（i18n35-task-title-tests.log，failures-20261206-152515），新增夹具清理调用close触发未保存草稿确认；改为直接销毁夹具，不改变产品关闭保护。修订后两槽含init/cleanup共4 passed、0 failed、249毫秒（task-title-cleanup.txt）；原生外壳英文标题图已审视，首次59.383秒native记录保留，不作最终清理性能资格。
+
+最终五项定向CTest首轮全部通过58.09秒（i18n35-tun-layout-verified-tests.log）：TUN36.39秒、设置DNS2.42秒、工作区18.98秒与两项翻译目录检查。219份链接/226份CONTRACT/250份隐私文件、token/翻译/测试接线/功能映射/架构边界均0发现，度量0 drift。
+
+共享服务消费者已重链接（i18n35-shared-service-consumer-build.log），wireguard_ui首轮通过6.58秒（shared-service-consumer-tests.log），仅隔离假平台，不推导真实WireGuard连接资格。
+
+规模548文件/41246→548文件/41271，cross-module453、Controller依赖者61和边界0不变；目录527中文/21英文标准，剩余3101个中文候选。全局国际化仍进行中，没有新包/发布。
+
 第九片TUN：参数、单位、有限选项、动作和纯路由校验改英文源；接口查看器缓存最后观测，语言刷新只重绘表头/启用状态，不重复查询接口。新增中英往返测试保持协议栈、MTU、原始路由草稿和接口选中行，非法/0仍阻止提交，平台写入/服务安装和接口读取次数不增加。首编译漏测试QTableWidget头文件（i18n35-tun-build.log），补齐后产品及相关目标构建成功（tun-final-build）。五项CTest首轮全部通过55.27秒（i18n35-tun-tests.log），其中TUN34.30秒、工作区20.56秒；原生新增槽含init/cleanup共3 passed、0 failed（tun-native.txt），tun-en原图已直接审视，参数/校验/动作完整。服务后端错误和其余编辑器仍未迁移，不以本片推导全局完成。
 
 规模548文件/41207→548文件/41246，cross-module452→453，Controller依赖者61/边界0不变；527中文词条/21英文标准词条，3101个中文候选待迁移。没有新包或发布。

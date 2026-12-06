@@ -1,4 +1,7 @@
 #include "SettingsTestActions.h"
+#include "common/Translation.h"
+#include "ui/SettingsTaskWindow.h"
+#include <QScopeGuard>
 #include "app/AppController.h"
 #include "domain/Validation.h"
 #include "ui/MainWindow.h"
@@ -90,6 +93,36 @@ class FlatWorkspaceTests final:public QObject {
     static void answer(QMessageBox::StandardButton button) { QTimer::singleShot(0,[button] { if (auto* box=qobject_cast<QMessageBox*>(QApplication::activeModalWidget())) box->button(button)->click(); }); }
     static void snapshot(QWidget* widget,const QString& name) { const auto out=qEnvironmentVariable("BANAPIG_UI_SCREENSHOTS"); if (!out.isEmpty()) { QDir().mkpath(out); QVERIFY(widget->grab().save(out+"/u12-"+name+".png")); } }
 private slots:
+    void editorTitleRetranslatesHostWithoutReplacingDraft() {
+        const auto restore=qScopeGuard([]{Translation::instance().setLanguage("zh_CN");});
+        QVERIFY(Translation::instance().setLanguage("zh_CN"));
+        QTemporaryDir root;auto platform=std::make_shared<WorkspacePlatform>();AppController controller(root.path(),true,nullptr,platform);
+        QSignalSpy initialized(&controller,&AppController::initialized);controller.initialize();QTRY_COMPARE(initialized.size(),1);
+        QWidget owner;owner.show();QPointer<ProxyBypassDialog> editor;
+        openSettingsEditor(&owner,"bypass","Proxy exclusions",[&]{editor=new ProxyBypassDialog(&controller);return editor.data();});
+        auto* host=banapig::test::requireChild<ProfileTaskWindow>(&owner,"settingsTaskWindow");QVERIFY(host);QVERIFY(editor);
+        auto* draft=banapig::test::requireChild<QPlainTextEdit>(editor,"proxyBypassEditor");QVERIFY(draft);draft->setPlainText("*.example.test");
+        auto* title=banapig::test::requireChild<QLabel>(host,"taskTitle");QVERIFY(title);
+        int activations=0;host->workspace()->requested=[&]{++activations;};
+        QVERIFY(Translation::instance().setLanguage("en"));QTRY_COMPARE(host->windowTitle(),QString("System proxy exclusions"));
+        QCOMPARE(title->text(),host->windowTitle());QCOMPARE(host->workspace()->editor("bypass"),editor.data());QCOMPARE(draft->toPlainText(),QString("*.example.test"));
+        QCOMPARE(activations,0);QCOMPARE(platform->writes,0);snapshot(host,"settings-title-en");
+        QVERIFY(Translation::instance().setLanguage("zh_CN"));QTRY_COMPARE(host->windowTitle(),editor->windowTitle());QTRY_VERIFY(host->windowTitle()!=QString("System proxy exclusions"));
+        QCOMPARE(title->text(),host->windowTitle());QCOMPARE(draft->toPlainText(),QString("*.example.test"));QCOMPARE(activations,0);QCOMPARE(platform->writes,0);
+        // Dispose the fixture directly; close() would test draft confirmation instead of retranslation.
+        host->workspace()->requested={};delete host;
+    }
+    void backgroundTitleChangesDoNotActivateOrReplaceTasks() {
+        TaskWorkspace workspace;workspace.configure("test","Root",{},{});
+        auto* first=new QDialog;first->setWindowTitle("First");auto* second=new QDialog;second->setWindowTitle("Second");
+        workspace.mount(first,"first");workspace.mount(second,"second");int activations=0;workspace.requested=[&]{++activations;};
+        auto* panels=banapig::test::requireChild<QStackedWidget>(&workspace,"taskPanels");QVERIFY(panels);auto* current=panels->currentWidget();
+        first->setWindowTitle("Renamed first");QCOMPARE(panels->currentWidget(),current);QCOMPARE(activations,0);
+        auto* tabs=banapig::test::requireChild<QTabBar>(&workspace,"taskTabs");QVERIFY(tabs);QCOMPARE(tabs->tabText(0),QString("Renamed first"));
+        QCOMPARE(workspace.editor("first"),first);QCOMPARE(workspace.editor("second"),second);
+        workspace.clear();auto* replacement=new QDialog;replacement->setWindowTitle("Replacement");workspace.mount(replacement,"first");
+        first->setWindowTitle("Late old title");QCOMPARE(workspace.editor("first"),replacement);QCOMPARE(tabs->tabText(0),QString("Replacement"));
+    }
     void embeddingHidesOnlyOwnedCloseAndKeepsLateApply() {
         QWidget host;auto* layout=new QVBoxLayout(&host);auto* editor=new TaskDialog;
         auto* body=new QVBoxLayout(editor);auto* box=new QDialogButtonBox(QDialogButtonBox::Close|QDialogButtonBox::Apply|QDialogButtonBox::Cancel);body->addWidget(box);
