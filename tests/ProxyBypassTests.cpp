@@ -2,6 +2,10 @@
 #include "domain/Validation.h"
 #include "common/AtomicFile.h"
 #include "ui/ProxyBypassDialog.h"
+#include "common/Translation.h"
+#include "ui/UiTheme.h"
+#include "ui/WidgetStyle.h"
+#include "UiTestHelpers.h"
 #include <QtTest>
 #include <QTemporaryDir>
 #include <QJsonDocument>
@@ -27,6 +31,20 @@ public:
 class ProxyBypassTests final:public QObject {
     Q_OBJECT
 private slots:
+    void initTestCase(){QVERIFY(Translation::instance().setLanguage("zh_CN"));WidgetStyle::install();UiTheme::install();}
+    void localeSwitchKeepsExclusionDraftAndValidation(){
+        const auto restore=qScopeGuard([]{Translation::instance().setLanguage("zh_CN");});
+        QTemporaryDir root;auto platform=std::make_shared<BypassPlatform>();AppController c(root.path(),true,nullptr,platform);QSignalSpy init(&c,&AppController::initialized),finished(&c,&AppController::operationFinished);
+        c.initialize();QTRY_COMPARE(init.size(),1);ProxyBypassDialog dialog(&c);dialog.setAttribute(Qt::WA_DeleteOnClose,false);dialog.show();
+        auto* editor=banapig::test::requireChild<QPlainTextEdit>(&dialog,"proxyBypassEditor");auto* save=banapig::test::requireChild<QPushButton>(&dialog,"saveProxyBypass");auto* hint=banapig::test::requireChild<QLabel>(&dialog,"proxyBypassHint");
+        editor->setPlainText("https://private.example.test/token");save->click();QTRY_COMPARE(finished.size(),1);QVERIFY(!finished.last()[0].toBool());
+        QVERIFY(Translation::instance().setLanguage("en"));QTRY_COMPARE(save->text(),QString("Save exclusions"));
+        QCOMPARE(editor->toPlainText(),QString("https://private.example.test/token"));QVERIFY(hint->text().startsWith("Use host/IP patterns"));QVERIFY(!hint->text().contains("private.example"));QCOMPARE(finished.size(),1);
+        editor->setPlainText("*.Example.test\n<local>");QCOMPARE(normalizeProxyBypass(editor->toPlainText()).data.value("bypass").toString(),QString("*.Example.test;<local>"));
+        const auto out=qEnvironmentVariable("BANAPIG_UI_SCREENSHOTS");if(!out.isEmpty()){QDir().mkpath(out);QVERIFY(dialog.grab().save(out+"/bypass-en.png"));}
+        QVERIFY(Translation::instance().setLanguage("zh_CN"));QTRY_COMPARE(save->text(),QString("保存排除列表"));QCOMPARE(editor->toPlainText(),QString("*.Example.test\n<local>"));
+        QCOMPARE(platform->writes,0);QCOMPARE(platform->autoWrites,0);QCOMPARE(finished.size(),1);dialog.close();
+    }
     void unrelatedSettingsReceiptCannotFinishBypassSave() {
         QTemporaryDir root;auto platform=std::make_shared<BypassPlatform>();AppController c(root.path(),true,nullptr,platform);
         QSignalSpy init(&c,&AppController::initialized),finished(&c,&AppController::operationFinished);c.initialize();QTRY_COMPARE(init.size(),1);

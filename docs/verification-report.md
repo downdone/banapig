@@ -2,6 +2,12 @@
 
 ## I18N35 规则与国际化基础（2026-12-06，全局迁移进行中）
 
+第七片代理排除：编辑器、默认/保存/丢弃动作、过期提示及三个纯校验错误改英文源/中文TS；分号归一化、大小写去重、64项/2048字符界限、saved_/expected及Controller恢复事务均不变。中英往返保持原文、局部错误不回显输入、无平台写入/登录写入/额外提交；原生localeSwitch槽含init/cleanup共3 passed、0 failed（i18n35-bypass-native.txt），bypass-en已直接审视，正文/动作完整。
+
+首轮五项回归中排除/翻译四项通过，但flat_workspace_tests两次60秒超时，另次复查亦超时；停点不同。独立两槽4 passed、0 failed（bypass-flat-isolated），直接全组26 passed、0 failed但78.246秒（bypass-flat-direct），没有将其当成60秒门禁通过。临时取HEAD中修改前的ProxyBypassDialog/Validation做对照并在finally恢复当前修改；初版脚本缺工具链/字体环境而提前退出，修正后基线门禁21.44秒通过（bypass-baseline-result/build/tests）。恢复当前源码重新构建，最终原门禁五项首轮通过22.87秒，其中工作区20.06秒（i18n35-bypass-restored-tests.log）。前后对照不支持新增功能导致持续回归；超时根因未确定，不冒称已修复性能或提高TIMEOUT。
+
+本片规模548文件/41178→548文件/41190，跨模块450→451；中文456条/英文标准21条，3171个文件内中文候选未迁移。公开版仍0.1.17，无新分发包。
+
 第六片运行参数与丢弃确认：窗口标签、有限选项、文件选择文案、确认动作与失败/冲突包装改英文源；Qt语言刷新保持当前端口/路径和itemData。保存失败原始reason单独保留，本地化包装随语言更新；外部修改仍由原sameRuntime快照判定且禁止提交。产品/UI/翻译/偏好目标重建（i18n35-runtime-build.log），偏好/设置值/翻译与目录共5项CTest首轮通过24.39秒（i18n35-runtime-tests.log）。原生正常语言重译+失败保留、外部冲突两槽含init/cleanup共4 passed、0 failed（i18n35-runtime-native.txt）；直接审视runtime-en-failure，标签/选项/失败原因/确认动作完整，草稿和未授权写入边界保持。上述结果不可推导其他编辑器覆盖；当前443中文/21英文标准词，3184个中文候选待迁移。
 
 本片规模548文件/41161→548文件/41178，cross-module449→450，仅运行参数到公共TranslationScope；原有Controller依赖/边界与规模债务不变。没有新包或发布。
