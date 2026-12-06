@@ -377,7 +377,7 @@ QWidget* MainWindow::settingsPage() {
     });
     const auto refreshSearch=[=,this]{
         locator->resetCatalog();
-    locator->addAnchor(QCoreApplication::translate("Settings","Local proxy › Runtime settings"),QCoreApplication::translate("Settings","port log level IPv6 unified delay mihomo file custom core path"),runtimeRow);
+    locator->addAnchor(QCoreApplication::translate("Settings","Runtime settings"),QCoreApplication::translate("Settings","port log level IPv6 unified delay mihomo file custom core path"),runtimeRow);
     locator->addRoute(QCoreApplication::translate("Settings","Proxy profiles › Sources and updates"),QCoreApplication::translate("Settings","subscription URL provider source update usage"),1);
     locator->addRoute(QCoreApplication::translate("Settings","Proxy profiles › Upstream proxy chain"),QCoreApplication::translate("Settings","upstream dialer chain"),1);
     locator->addRoute(QCoreApplication::translate("Settings","Nodes › Nodes and policy groups"),QCoreApplication::translate("Settings","proxy node policy group"),workspaceRoute(WorkspaceArea::Proxy,WorkspacePage::Members));
@@ -388,20 +388,20 @@ QWidget* MainWindow::settingsPage() {
     locator->addRoute(QCoreApplication::translate("Settings","Connections › Live connections and processes"),QCoreApplication::translate("Settings","connection process rule traffic"),Route{ViewIds::ProxyConnections,kNoCategory,HomeAnchor::Control,-1,WorkspaceArea::Proxy});
     locator->addRoute(QCoreApplication::translate("Settings","Website tests › Response time"),QCoreApplication::translate("Settings","website latency target YouTube ChatGPT Google"),Route{ViewIds::ProxyTests,kNoCategory,HomeAnchor::Control,-1,WorkspaceArea::Proxy});
     locator->addRoute(QCoreApplication::translate("Settings","Logs › Filtering and diagnostics"),QCoreApplication::translate("Settings","log error diagnostics redacted export"),Route{ViewIds::ProxyLogs,kNoCategory,HomeAnchor::Control,-1,WorkspaceArea::Proxy});
-    locator->addAnchor(QCoreApplication::translate("Settings","General › Appearance"),QCoreApplication::translate("Settings","appearance theme light dark follow system"),appearanceRow);
-    locator->addAnchor(QCoreApplication::translate("Settings","General › Text size"),QCoreApplication::translate("Settings","text font size scale 120%"),textSizeRow);
-    locator->addAnchor(QCoreApplication::translate("Settings","App behavior › Global hotkeys"),QCoreApplication::translate("Settings","global hotkeys show window"),keys);
-    locator->addAnchor(QCoreApplication::translate("Settings","Backup and restore › Local plan"),QCoreApplication::translate("Settings","local backup automatic before change snapshot plan retention password"),backupSection->findChild<QWidget*>("settingsLocalBackupPlan"));
-    locator->addAnchor(QCoreApplication::translate("Settings","Backup and restore › WebDAV"),QCoreApplication::translate("Settings","WebDAV remote backup scheduled connection plan"),backupSection->findChild<QWidget*>("settingsRemoteBackupPlan"));
-    locator->addAnchor(QCoreApplication::translate("Settings","Backup and restore › Restore file"),QCoreApplication::translate("Settings","restore migration import backup file"),backupSection->findChild<QPushButton*>("restoreBackupFile"));
+    locator->addAnchor(QCoreApplication::translate("Settings","Appearance"),QCoreApplication::translate("Settings","appearance theme light dark follow system"),appearanceRow);
+    locator->addAnchor(QCoreApplication::translate("Settings","Text size"),QCoreApplication::translate("Settings","text font size scale 120%"),textSizeRow);
+    locator->addAnchor(QCoreApplication::translate("Settings","Hotkeys"),QCoreApplication::translate("Settings","global hotkeys show window"),keys);
+    locator->addAnchor(QCoreApplication::translate("Settings","Local snapshots"),QCoreApplication::translate("Settings","local backup automatic before change snapshot plan retention password"),backupSection->findChild<QWidget*>("settingsLocalBackupPlan"));
+    locator->addAnchor(QCoreApplication::translate("Settings","WebDAV"),QCoreApplication::translate("Settings","WebDAV remote backup scheduled connection plan"),backupSection->findChild<QWidget*>("settingsRemoteBackupPlan"));
+    locator->addAnchor(QCoreApplication::translate("Settings","Restore from file…"),QCoreApplication::translate("Settings","restore migration import backup file"),backupSection->findChild<QPushButton*>("restoreBackupFile"));
     locator->addAnchor(QCoreApplication::translate("Settings","Network permission service"),QCoreApplication::translate("Settings","proxy TUN WireGuard permission service install repair cleanup"),serviceSection);
-    locator->addAnchor(QCoreApplication::translate("Settings","Network › TUN adapter"),QCoreApplication::translate("Settings","TUN adapter proxy takeover"),tunEditor);
+    locator->addAnchor(QCoreApplication::translate("Settings","Proxy TUN"),QCoreApplication::translate("Settings","TUN adapter proxy takeover"),tunEditor);
     locator->addAnchor(QCoreApplication::translate("Settings","Proxy DNS"),QCoreApplication::translate("Settings","DNS override upstream name resolution"),dnsSection);
-    locator->addAnchor(QCoreApplication::translate("Settings","Network › System proxy exclusions"),QCoreApplication::translate("Settings","system proxy exclusions host IP local address bypass"),bypassRow);
-    locator->addAnchor(QCoreApplication::translate("Settings","Maintenance and data › IP and domain databases"),QCoreApplication::translate("Settings","IP domain database Geo data snapshot source"),geoRow);
-    locator->addAnchor(QCoreApplication::translate("Settings","Maintenance and data › Updates and version"),QCoreApplication::translate("Settings","update version application about check updates"),updateSection);
-    locator->addAnchor(QCoreApplication::translate("Settings","App behavior › Start at login"),QCoreApplication::translate("Settings","login boot start with Windows"),autostartRow);
-    locator->addAnchor(QCoreApplication::translate("Settings","App behavior › Release UI when closed"),QCoreApplication::translate("Settings","release UI close lightweight tray"),lightweightRow);
+    locator->addAnchor(QCoreApplication::translate("Settings","System proxy exclusions"),QCoreApplication::translate("Settings","system proxy exclusions host IP local address bypass"),bypassRow);
+    locator->addAnchor(QCoreApplication::translate("Settings","Geo data"),QCoreApplication::translate("Settings","IP domain database Geo data snapshot source"),geoRow);
+    locator->addAnchor(QCoreApplication::translate("Settings","Updates and version"),QCoreApplication::translate("Settings","update version application about check updates"),updateSection);
+    locator->addAnchor(QCoreApplication::translate("Settings","Start at login"),QCoreApplication::translate("Settings","login boot start with Windows"),autostartRow);
+    locator->addAnchor(QCoreApplication::translate("Settings","Release UI when closed"),QCoreApplication::translate("Settings","release UI close lightweight tray"),lightweightRow);
     };refreshSearch();
     // Run after child scopes so section and search metadata see the final language.
     language->bind(locator,[locator,refreshSearch,syncDirectoryContext]{QMetaObject::invokeMethod(locator,[refreshSearch,syncDirectoryContext]{syncDirectoryContext();refreshSearch();},Qt::QueuedConnection);});

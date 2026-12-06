@@ -2,6 +2,12 @@
 
 ## I18N35 规则与国际化基础（2026-12-06，全局迁移进行中）
 
+网站与搜索片：website-build/final-build及directory-metadata-build产品、网站与工作流目标成功。初次目录刷新有两条Settings缺译（WebDAV/Runtime settings），已补齐；该次PowerShell外部断言失败未阻断后续命令，后续命令加显式LASTEXITCODE检查，未复用未完成目录资格。website-native4 passed，但夹具无活动配置导致截图只有空态，不能算卡片审视；补活动配置和真实WidgetStyle/UiTheme后重做。
+
+website-final-native首次待测刷新断言失败：旧中文快照也含42 ms，等待该值不能证明英文回调已执行；改等待英文Selected node后再检查42 ms和running。网站完整CTest的同一失败及一次诊断重试保留在website-tests.log。search-native首次实际目录标题与测试路径不一致，追溯发现ActionRow没有settingSearchName而依赖手工面包屑；共享ActionRow构造/setTitle维护元数据，自动目录按原控件身份索引，同anchor只合关键词；新增实际owner路径及唯一性断言通过，未恢复旧“常用”分组。
+
+website-reviewed-native4 passed/1813毫秒、search-reviewed-native3 passed/1341毫秒；卡片/打开时快照/目标校验草稿和英文搜索原图已直接审视。截图发现快照拉高同排卡片，改网格卡片顶部对齐后相邻卡片恢复自然高度。语言往返不发请求、不重建卡片、目标model/reset/dataChanged均0、不保存草稿，快照在后续重测时仍为42 ms。website-search-final-tests四项首轮全部通过48.82秒（workflow_depth_tests35.80、website_tests12.60及两目录检查）。目录1176→1238（含21英文标准），源债务2401→2324；代码行42071→42116，跨模块边482→484，机检债务未增。文档/合同/token/隐私/测试映射/功能大纲/分层通过；未打新包，其余页面和错误继续迁移。
+
 托盘片：tray-build产品及主UI目标成功；tray-native原生四用例加初始化/清理共6 passed/0 failed，8070毫秒。打开菜单/缓存延迟及测速进行中的中英往返保持QAction身份、activeAction、成员勾选与pending，无新请求、取消或operationFinished；通知不重放。英文组菜单原图已审视，动作、失败与延迟列完整。目录1122→1176，源债务2455→2401；代码行42057→42071，跨模块边481→482（domain状态标签接入QtCore翻译），约束债务指标未增。未构建预览包，其他显示和错误迁移继续。
 
 日志片：静态文字和QAction由UiText绑定，语言回调只更新筛选标签、空态和浮动动作几何；不调用refresh/rebuildView/applyStream，不重置采集timer。导出工具按钮只继承QAction文字，取消重复renderer。logs-build产品/主UI/连接视图目标成功。logs-tests首轮log_pause_clear_ui4.45秒及两项目录通过；log_commands_ui旧夹具仍用未固定语言的“级别”断言而失败，两次结果保留。ConnectionViewTests显式zh_CN后仅重建该目标，log-commands-tests首轮通过4.32秒；未改默认语言或实际命令。

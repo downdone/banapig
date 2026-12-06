@@ -64,7 +64,7 @@ void SettingsSearch::resetCatalog(){
         const auto* group=SettingsGroup::owner(row);
         const auto section=group?group->property("settingSection").toString():QString();
         QString terms=row->property("settingSearchTerms").toString(); for (auto* child:row->findChildren<QWidget*>()) if (!child->objectName().isEmpty()) terms+=' '+child->objectName();
-        entries_.append({section.isEmpty()?name:section+" › "+name,section+" "+terms,row,-1});
+        entries_.append({section.isEmpty()||section==name?name:section+" › "+name,section+" "+name+" "+terms,row,-1});
     }
     refresh();
 }
@@ -82,7 +82,18 @@ void SettingsSearch::installResults(QWidget* resultsParent,QWidget* taskBody) {
 }
 void SettingsSearch::addRoute(const QString& title,const QString& terms,int page) { if (entries_.size()>=96) return; entries_.append({title,title+' '+terms,{},page,{},false}); refresh(); }
 void SettingsSearch::addRoute(const QString& title,const QString& terms,Route route) { if (entries_.size()>=96) return; entries_.append({title,title+' '+terms,{},-1,route,true}); refresh(); }
-void SettingsSearch::addAnchor(const QString& title,const QString& terms,QWidget* anchor) { if (!anchor||entries_.size()>=96) return; entries_.append({title,title+' '+terms,anchor,-1}); refresh(); }
+void SettingsSearch::addAnchor(const QString& name,const QString& terms,QWidget* anchor) {
+    if(!anchor)return;
+    // Directory metadata owns visible paths; extra anchors only enrich its keywords.
+    for(auto& entry:entries_)if(entry.anchor==anchor){entry.terms+=' '+terms;refresh();return;}
+    if(entries_.size()>=96)return;
+    const auto* group=SettingsGroup::owner(anchor);
+    const auto section=group?group->property("settingSection").toString():QString();
+    const auto metadata=anchor->property("settingSearchName").toString();
+    const auto label=metadata.isEmpty()?name:metadata;
+    const auto title=section.isEmpty()||section==label?label:section+" › "+label;
+    entries_.append({title,title+' '+terms,anchor,-1});refresh();
+}
 void SettingsSearch::clearMark() { markTimer_.stop(); if (!marked_) return; marked_->setProperty("located",false); marked_->style()->unpolish(marked_); marked_->style()->polish(marked_); marked_->update(); marked_=nullptr; }
 void SettingsSearch::refresh() {
     clearMark(); matches_.clear(); current_=-1; const auto words=search_->text().trimmed().split(QRegularExpression("\\s+"),Qt::SkipEmptyParts);

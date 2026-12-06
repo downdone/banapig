@@ -12,8 +12,8 @@ struct ProfileSetupCopy {
     QString action;
 };
 inline ProfileSetupCopy profileSetupCopy(bool hasProfiles) {
-    return hasProfiles ? ProfileSetupCopy{"还未使用配置","选择配置"}
-                       : ProfileSetupCopy{"还没有配置","导入配置"};
+    return hasProfiles ? ProfileSetupCopy{localized("ProfileSetup","No profile selected").render(),localized("ProfileSetup","Select profile").render()}
+                       : ProfileSetupCopy{localized("ProfileSetup","No profiles yet").render(),localized("ProfileSetup","Import profile").render()};
 }
 // S2：按钮三档（规范 §5.1）。工厂负责高度/内距/圆角/图标尺寸，调用点只表达档位与文本/图标。
 enum class ButtonTier { Primary, Secondary, Quiet };

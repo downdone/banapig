@@ -1,3 +1,6 @@
+#include "ui/WidgetStyle.h"
+#include "ui/UiTheme.h"
+#include "common/Translation.h"
 #include "UiTestHelpers.h"
 #include "app/AppController.h"
 #include "TestPorts.h"
@@ -43,7 +46,7 @@ QUrl requestUrl(const QByteArray& request) { return QUrl::fromEncoded("http://lo
 class WebsiteTestCases : public QObject {
     Q_OBJECT
 private slots:
-    void initTestCase() { QApplication::setFont(QFont("Microsoft YaHei UI",9)); }
+    void initTestCase() { QVERIFY(Translation::instance().setLanguage("zh_CN")); QApplication::setFont(QFont("Microsoft YaHei UI",9));WidgetStyle::install();UiTheme::install(); }
     void nodeSwitchKeepsBoundedResultsUntilExplicitClear() {
         MockHttp server; QVERIFY(listenIsolated(server));
         server.handler=[](const QByteArray& request) {
@@ -66,11 +69,42 @@ private slots:
         tests.selectNode("node-B"); QCOMPARE(tests.result("0").status,WebsiteResult::Untested);
     }
     void resultDetailsAreFrozenAndDoNotStartRequests() {
-        QTemporaryDir data; AppController c(data.path(),true); QSignalSpy initialized(&c,&AppController::initialized); c.initialize(); QTRY_COMPARE(initialized.size(),1); MockHttp server; QVERIFY(listenIsolated(server)); int delay=42; server.handler=[&](const QByteArray&) { return HttpResponse{200,QJsonDocument(QJsonObject{{"delay",delay}}).toJson()}; }; c.findChild<MihomoClient*>()->configure(server.serverPort(),"fixture"); auto& state=const_cast<AppState&>(c.state()); state.ready=true; state.core=CoreState::Running; const_cast<QJsonObject&>(c.proxies())={{"Leaf",QJsonObject{{"type","Http"}}}};
+        QTemporaryDir data; AppController c(data.path(),true); QSignalSpy initialized(&c,&AppController::initialized); c.initialize(); QTRY_COMPARE(initialized.size(),1); MockHttp server; QVERIFY(listenIsolated(server)); int delay=42,responseDelay=0; server.handler=[&](const QByteArray&) { return HttpResponse{200,QJsonDocument(QJsonObject{{"delay",delay}}).toJson(),responseDelay}; }; c.findChild<MihomoClient*>()->configure(server.serverPort(),"fixture"); auto& state=const_cast<AppState&>(c.state()); state.ready=true; state.core=CoreState::Running;state.activeProfile="language-fixture"; const_cast<QJsonObject&>(c.proxies())={{"Leaf",QJsonObject{{"type","Http"}}}};
         WebsiteTestsPage page(&c); page.resize(900,600); page.show(); page.setActive(true); QToolButton* button=nullptr; for (auto* item:page.findChildren<QToolButton*>("websiteResultDetails")) if (item->property("targetId").toString()=="github") button=item; QVERIFY(button); QVERIFY(!button->icon().isNull()); QVERIFY(button->accessibleName().contains("GitHub")); button->click(); QPointer<QDialog> dialog=page.findChild<QDialog*>("websiteResultSnapshot"); QVERIFY(dialog); auto* evidence=dialog->findChild<QPlainTextEdit*>("websiteResultEvidence"); QVERIFY(evidence->isReadOnly()); QVERIFY(evidence->toPlainText().contains("尚未开始")); QVERIFY(evidence->toPlainText().contains("https://github.com")); QVERIFY(server.requests.isEmpty()); dialog->reject(); QTRY_VERIFY(dialog.isNull());
         c.startWebsiteTests("Leaf","github"); QTRY_VERIFY(!c.websiteTests()->running()); QCOMPARE(c.websiteTests()->result("github").status,WebsiteResult::Responded); button->click(); dialog=page.findChild<QDialog*>("websiteResultSnapshot"); QVERIFY(dialog); evidence=dialog->findChild<QPlainTextEdit*>("websiteResultEvidence"); const auto frozen=evidence->toPlainText(); QVERIFY(frozen.contains("指定节点：Leaf")); QVERIFY(frozen.contains("42 ms")); QVERIFY(frozen.contains("HTTP 状态：未知")); QVERIFY(frozen.contains("不证明解锁")); QVERIFY(frozen.contains("测试时间：")); const auto reads=server.requests.size(); QTest::qWait(60); QCOMPARE(server.requests.size(),reads);
         const auto output=qEnvironmentVariable("BANAPIG_UI_SCREENSHOTS"); if (!output.isEmpty()) { QVERIFY(QDir().mkpath(output)); QVERIFY(dialog->grab().save(output+"/website-result-details.png")); QVERIFY(page.grab().save(output+"/website-result-cards.png")); }
-        delay=91; c.startWebsiteTests("Leaf","github"); QTRY_VERIFY(!c.websiteTests()->running()); QCOMPARE(evidence->toPlainText(),frozen); c.clearWebsiteTests(); QTRY_VERIFY(dialog.isNull()); button->click(); dialog=page.findChild<QDialog*>("websiteResultSnapshot"); QVERIFY(dialog); page.setActive(false); QTRY_VERIFY(dialog.isNull()); for (const auto& request:server.requests) QVERIFY(request.startsWith("GET /proxies/Leaf/delay?"));
+        const auto restoreLanguage=qScopeGuard([] { Translation::instance().setLanguage("zh_CN"); });
+        auto* nodes=page.findChild<QComboBox*>("websiteNode");const auto selected=nodes->currentData();
+        const auto cards=page.findChildren<QFrame*>("websiteCard");QSignalSpy selection(nodes,&QComboBox::currentIndexChanged);
+        const auto document=evidence->document();QSignalSpy changes(c.websiteTests(),&WebsiteTests::changed);
+        QVERIFY(Translation::instance().setLanguage("en"));QTRY_VERIFY(evidence->toPlainText().contains("Selected node: Leaf"));
+        QVERIFY(evidence->toPlainText().contains("42 ms"));QCOMPARE(evidence->document(),document);QCOMPARE(nodes->currentData(),selected);
+        QCOMPARE(page.findChildren<QFrame*>("websiteCard"),cards);QCOMPARE(server.requests.size(),reads);QCOMPARE(selection.count(),0);QCOMPARE(changes.count(),0);
+        if(!output.isEmpty()){QVERIFY(page.grab().save(output+"/website-cards-en.png"));QVERIFY(dialog->grab().save(output+"/website-snapshot-en.png"));}
+        QVERIFY(Translation::instance().setLanguage("zh_CN"));QTRY_COMPARE(evidence->toPlainText(),frozen);QCOMPARE(server.requests.size(),reads);
+        delay=91;responseDelay=250;c.startWebsiteTests("Leaf","github");QVERIFY(c.websiteTests()->running());
+        QVERIFY(Translation::instance().setLanguage("en"));QTRY_VERIFY(evidence->toPlainText().contains("Selected node: Leaf"));
+        QVERIFY(c.websiteTests()->running());QVERIFY(evidence->toPlainText().contains("42 ms"));QCOMPARE(nodes->currentData(),selected);
+        QVERIFY(Translation::instance().setLanguage("zh_CN"));QTRY_COMPARE(evidence->toPlainText(),frozen);QTRY_VERIFY(!c.websiteTests()->running()); QCOMPARE(evidence->toPlainText(),frozen); c.clearWebsiteTests(); QTRY_VERIFY(dialog.isNull()); button->click(); dialog=page.findChild<QDialog*>("websiteResultSnapshot"); QVERIFY(dialog); page.setActive(false); QTRY_VERIFY(dialog.isNull()); for (const auto& request:server.requests) QVERIFY(request.startsWith("GET /proxies/Leaf/delay?"));
+    }
+    void targetDraftAndValidationSurviveLanguageChange() {
+        const auto restoreLanguage=qScopeGuard([] {Translation::instance().setLanguage("zh_CN");});
+        QTemporaryDir data;AppController controller(data.path(),true);QSignalSpy ready(&controller,&AppController::initialized);
+        controller.initialize();QTRY_COMPARE(ready.size(),1);QSignalSpy operations(&controller,&AppController::operationFinished);
+        WebsiteTargetsDialog dialog(&controller);dialog.setAttribute(Qt::WA_DeleteOnClose,false);dialog.show();
+        auto* table=dialog.findChild<QTableWidget*>("websiteTargetsTable");QVERIFY(table);auto* model=table->model();
+        const auto original=table->item(0,0)->text();table->item(0,0)->setText("Draft %1 中文");table->item(0,1)->setText("invalid");table->setCurrentCell(0,1);
+        dialog.findChild<QDialogButtonBox*>()->button(QDialogButtonBox::Save)->click();QCOMPARE(operations.count(),0);
+        auto* hint=dialog.findChild<QLabel*>("websiteTargetsHint");QVERIFY(!hint->text().isEmpty());
+        QSignalSpy resets(model,&QAbstractItemModel::modelReset),edits(model,&QAbstractItemModel::dataChanged);
+        QVERIFY(Translation::instance().setLanguage("en"));QTRY_COMPARE(dialog.windowTitle(),QString("Test targets"));
+        QTRY_COMPARE(table->horizontalHeaderItem(0)->text(),QString("Name"));QTRY_VERIFY(hint->text().startsWith("Target 1 is invalid"));
+        QCOMPARE(table->model(),model);QCOMPARE(table->item(0,0)->text(),QString::fromUtf8("Draft %1 中文"));QCOMPARE(table->item(0,1)->text(),QString("invalid"));
+        QCOMPARE(table->currentRow(),0);QCOMPARE(table->currentColumn(),1);QCOMPARE(resets.count(),0);QCOMPARE(edits.count(),0);QCOMPARE(operations.count(),0);
+        const auto output=qEnvironmentVariable("BANAPIG_UI_SCREENSHOTS");if(!output.isEmpty()){QDir().mkpath(output);QVERIFY(dialog.grab().save(output+"/website-targets-en.png"));}
+        QVERIFY(Translation::instance().setLanguage("zh_CN"));QTRY_COMPARE(table->horizontalHeaderItem(0)->text(),QString::fromUtf8("名称"));
+        QTRY_VERIFY(hint->text().startsWith(QString::fromUtf8("第 1 个目标无效")));QCOMPARE(operations.count(),0);
+        table->item(0,0)->setText(original);table->item(0,1)->setText(WebsiteTests::defaults().first().url);dialog.reject();
     }
     void customTargetValidationAndCancellation() {
         QJsonArray definitions{WebsiteTarget{"custom-check","自定义服务","https://example.test/check?sample=1",""}.toJson()}; QVERIFY(WebsiteTests::validateTargets(definitions).ok);

@@ -842,6 +842,7 @@
             <location filename="../../src/ui/MainWindowSettings.cpp" line="57" />
             <location filename="../../src/ui/MainWindowSettings.cpp" line="231" />
             <location filename="../../src/ui/MainWindowSettings.cpp" line="363" />
+            <location filename="../../src/ui/MainWindowSettings.cpp" line="403" />
             <source>Start at login</source>
             <translation>登录启动</translation>
         </message>
@@ -957,6 +958,7 @@
             <location filename="../../src/ui/MainWindowSettings.cpp" line="61" />
             <location filename="../../src/ui/MainWindowSettings.cpp" line="228" />
             <location filename="../../src/ui/MainWindowSettings.cpp" line="363" />
+            <location filename="../../src/ui/MainWindowSettings.cpp" line="404" />
             <source>Release UI when closed</source>
             <translation>关闭窗口时释放界面</translation>
         </message>
@@ -1194,12 +1196,14 @@
         <message>
             <location filename="../../src/ui/MainWindowSettings.cpp" line="218" />
             <location filename="../../src/ui/MainWindowSettings.cpp" line="367" />
+            <location filename="../../src/ui/MainWindowSettings.cpp" line="391" />
             <source>Appearance</source>
             <translation>外观</translation>
         </message>
         <message>
             <location filename="../../src/ui/MainWindowSettings.cpp" line="219" />
             <location filename="../../src/ui/MainWindowSettings.cpp" line="367" />
+            <location filename="../../src/ui/MainWindowSettings.cpp" line="392" />
             <source>Text size</source>
             <translation>文字大小</translation>
         </message>
@@ -1209,13 +1213,14 @@
             <location filename="../../src/ui/MainWindowSettings.cpp" line="222" />
             <location filename="../../src/ui/MainWindowSettings.cpp" line="356" />
             <location filename="../../src/ui/MainWindowSettings.cpp" line="368" />
+            <location filename="../../src/ui/MainWindowSettings.cpp" line="393" />
             <source>Hotkeys</source>
             <translation>快捷键</translation>
         </message>
         <message>
             <location filename="../../src/ui/MainWindowSettings.cpp" line="223" />
             <location filename="../../src/ui/MainWindowSettings.cpp" line="238" />
-            <location filename="../../src/ui/SettingsSearch.cpp" line="90" />
+            <location filename="../../src/ui/SettingsSearch.cpp" line="101" />
             <source>Items: %1</source>
             <translation>%1 项</translation>
         </message>
@@ -1223,6 +1228,7 @@
             <location filename="../../src/ui/MainWindowSettings.cpp" line="236" />
             <location filename="../../src/ui/MainWindowSettings.cpp" line="237" />
             <location filename="../../src/ui/MainWindowSettings.cpp" line="368" />
+            <location filename="../../src/ui/MainWindowSettings.cpp" line="400" />
             <source>System proxy exclusions</source>
             <translation>系统代理排除</translation>
         </message>
@@ -1238,6 +1244,7 @@
             <location filename="../../src/ui/MainWindowSettings.cpp" line="244" />
             <location filename="../../src/ui/MainWindowSettings.cpp" line="356" />
             <location filename="../../src/ui/MainWindowSettings.cpp" line="368" />
+            <location filename="../../src/ui/MainWindowSettings.cpp" line="398" />
             <source>Proxy TUN</source>
             <translation>代理 TUN</translation>
         </message>
@@ -1256,6 +1263,7 @@
         <message>
             <location filename="../../src/ui/MainWindowSettings.cpp" line="252" />
             <location filename="../../src/ui/MainWindowSettings.cpp" line="373" />
+            <location filename="../../src/ui/MainWindowSettings.cpp" line="401" />
             <source>Geo data</source>
             <translation>Geo 数据</translation>
         </message>
@@ -1277,11 +1285,6 @@
             <location filename="../../src/ui/MainWindowSettings.cpp" line="373" />
             <source>Exit IP, region and ASN (read-only)</source>
             <translation>出口 IP、地区与 ASN（只读）</translation>
-        </message>
-        <message>
-            <location filename="../../src/ui/MainWindowSettings.cpp" line="380" />
-            <source>Local proxy › Runtime settings</source>
-            <translation>本地代理 › 代理运行参数</translation>
         </message>
         <message>
             <location filename="../../src/ui/MainWindowSettings.cpp" line="380" />
@@ -1370,18 +1373,8 @@
         </message>
         <message>
             <location filename="../../src/ui/MainWindowSettings.cpp" line="391" />
-            <source>General › Appearance</source>
-            <translation>常用 › 外观</translation>
-        </message>
-        <message>
-            <location filename="../../src/ui/MainWindowSettings.cpp" line="391" />
             <source>appearance theme light dark follow system</source>
             <translation>外观 主题 明暗 跟随系统 appearance light dark</translation>
-        </message>
-        <message>
-            <location filename="../../src/ui/MainWindowSettings.cpp" line="392" />
-            <source>General › Text size</source>
-            <translation>常用 › 文字大小</translation>
         </message>
         <message>
             <location filename="../../src/ui/MainWindowSettings.cpp" line="392" />
@@ -1390,18 +1383,8 @@
         </message>
         <message>
             <location filename="../../src/ui/MainWindowSettings.cpp" line="393" />
-            <source>App behavior › Global hotkeys</source>
-            <translation>应用行为 › 全局快捷键</translation>
-        </message>
-        <message>
-            <location filename="../../src/ui/MainWindowSettings.cpp" line="393" />
             <source>global hotkeys show window</source>
             <translation>全局快捷键 快捷键 唤起 hotkey hotkeys</translation>
-        </message>
-        <message>
-            <location filename="../../src/ui/MainWindowSettings.cpp" line="394" />
-            <source>Backup and restore › Local plan</source>
-            <translation>备份与恢复 › 本地计划</translation>
         </message>
         <message>
             <location filename="../../src/ui/MainWindowSettings.cpp" line="394" />
@@ -1410,18 +1393,8 @@
         </message>
         <message>
             <location filename="../../src/ui/MainWindowSettings.cpp" line="395" />
-            <source>Backup and restore › WebDAV</source>
-            <translation>备份与恢复 › WebDAV</translation>
-        </message>
-        <message>
-            <location filename="../../src/ui/MainWindowSettings.cpp" line="395" />
             <source>WebDAV remote backup scheduled connection plan</source>
             <translation>WebDAV 远端 备份 定时 连接 计划</translation>
-        </message>
-        <message>
-            <location filename="../../src/ui/MainWindowSettings.cpp" line="396" />
-            <source>Backup and restore › Restore file</source>
-            <translation>备份与恢复 › 恢复文件</translation>
         </message>
         <message>
             <location filename="../../src/ui/MainWindowSettings.cpp" line="396" />
@@ -1432,11 +1405,6 @@
             <location filename="../../src/ui/MainWindowSettings.cpp" line="397" />
             <source>proxy TUN WireGuard permission service install repair cleanup</source>
             <translation>代理 TUN WireGuard 权限 服务 安装 修复 清理</translation>
-        </message>
-        <message>
-            <location filename="../../src/ui/MainWindowSettings.cpp" line="398" />
-            <source>Network › TUN adapter</source>
-            <translation>网络能力 › TUN 虚拟网卡</translation>
         </message>
         <message>
             <location filename="../../src/ui/MainWindowSettings.cpp" line="398" />
@@ -1457,18 +1425,8 @@
         </message>
         <message>
             <location filename="../../src/ui/MainWindowSettings.cpp" line="400" />
-            <source>Network › System proxy exclusions</source>
-            <translation>网络能力 › 系统代理排除</translation>
-        </message>
-        <message>
-            <location filename="../../src/ui/MainWindowSettings.cpp" line="400" />
             <source>system proxy exclusions host IP local address bypass</source>
             <translation>系统代理排除 主机 IP 本地地址 bypass</translation>
-        </message>
-        <message>
-            <location filename="../../src/ui/MainWindowSettings.cpp" line="401" />
-            <source>Maintenance and data › IP and domain databases</source>
-            <translation>维护与数据 › IP 与域名分类库</translation>
         </message>
         <message>
             <location filename="../../src/ui/MainWindowSettings.cpp" line="401" />
@@ -1477,28 +1435,13 @@
         </message>
         <message>
             <location filename="../../src/ui/MainWindowSettings.cpp" line="402" />
-            <source>Maintenance and data › Updates and version</source>
-            <translation>维护与数据 › 更新与版本</translation>
-        </message>
-        <message>
-            <location filename="../../src/ui/MainWindowSettings.cpp" line="402" />
             <source>update version application about check updates</source>
             <translation>更新 版本 版本信息 应用更新 关于 检查更新 version about update</translation>
         </message>
         <message>
             <location filename="../../src/ui/MainWindowSettings.cpp" line="403" />
-            <source>App behavior › Start at login</source>
-            <translation>应用行为 › 登录启动</translation>
-        </message>
-        <message>
-            <location filename="../../src/ui/MainWindowSettings.cpp" line="403" />
             <source>login boot start with Windows</source>
             <translation>登录启动 开机 随 Windows 启动</translation>
-        </message>
-        <message>
-            <location filename="../../src/ui/MainWindowSettings.cpp" line="404" />
-            <source>App behavior › Release UI when closed</source>
-            <translation>应用行为 › 关闭窗口时释放界面</translation>
         </message>
         <message>
             <location filename="../../src/ui/MainWindowSettings.cpp" line="404" />
@@ -1561,37 +1504,37 @@
             <translation>设置搜索结果</translation>
         </message>
         <message>
-            <location filename="../../src/ui/SettingsSearch.cpp" line="90" />
+            <location filename="../../src/ui/SettingsSearch.cpp" line="101" />
             <source>Enter a keyword to see results</source>
             <translation>输入关键词后查看结果</translation>
         </message>
         <message>
-            <location filename="../../src/ui/SettingsSearch.cpp" line="90" />
+            <location filename="../../src/ui/SettingsSearch.cpp" line="101" />
             <source>Found %1 settings and features</source>
             <translation>找到%1项设置与功能</translation>
         </message>
         <message>
-            <location filename="../../src/ui/SettingsSearch.cpp" line="90" />
+            <location filename="../../src/ui/SettingsSearch.cpp" line="101" />
             <source>Search setting names and descriptions; Enter to locate</source>
             <translation>只检索设置名称和说明，不读取用户字段；Enter定位</translation>
         </message>
         <message>
-            <location filename="../../src/ui/SettingsSearch.cpp" line="90" />
+            <location filename="../../src/ui/SettingsSearch.cpp" line="101" />
             <source>No matches. Try DNS, backup, hotkeys or rules</source>
             <translation>没有匹配项；可尝试DNS、备份、快捷键、规则等关键词</translation>
         </message>
         <message>
-            <location filename="../../src/ui/SettingsSearch.cpp" line="90" />
+            <location filename="../../src/ui/SettingsSearch.cpp" line="101" />
             <source>Found %1 results; Enter: next; Shift+Enter: previous; click the count to choose</source>
             <translation>找到%1项；Enter下一项，Shift+Enter上一项，点击结果数选择</translation>
         </message>
         <message>
-            <location filename="../../src/ui/SettingsSearch.cpp" line="98" />
+            <location filename="../../src/ui/SettingsSearch.cpp" line="109" />
             <source>%1 of %2: %3</source>
             <translation>%1，共%2项：%3</translation>
         </message>
         <message>
-            <location filename="../../src/ui/SettingsSearch.cpp" line="113" />
+            <location filename="../../src/ui/SettingsSearch.cpp" line="124" />
             <source>No matching settings. Try another keyword.</source>
             <translation>未找到匹配的设置。试试其他关键词。</translation>
         </message>
@@ -1641,6 +1584,7 @@
             <translation>还没有代理配置</translation>
         </message>
         <message>
+            <location filename="../../src/ui/MainWindowSettings.cpp" line="394" />
             <location filename="../../src/ui/SettingsBackupSection.cpp" line="17" />
             <location filename="../../src/ui/SettingsBackupSection.cpp" line="23" />
             <source>Local snapshots</source>
@@ -1663,12 +1607,14 @@
             <translation>导出备份文件…</translation>
         </message>
         <message>
+            <location filename="../../src/ui/MainWindowSettings.cpp" line="396" />
             <location filename="../../src/ui/SettingsBackupSection.cpp" line="27" />
             <location filename="../../src/ui/SettingsBackupSection.cpp" line="31" />
             <source>Restore from file…</source>
             <translation>从文件恢复…</translation>
         </message>
         <message>
+            <location filename="../../src/ui/MainWindowSettings.cpp" line="402" />
             <location filename="../../src/ui/SettingsUpdateSection.cpp" line="12" />
             <location filename="../../src/ui/SettingsUpdateSection.cpp" line="25" />
             <source>Updates and version</source>
@@ -2097,6 +2043,16 @@
 Third-party licenses: licenses/README.md</source>
             <translation>GPL-3.0-or-later · Qt %1
 第三方许可随发行包提供：licenses/README.md</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/MainWindowSettings.cpp" line="395" />
+            <source>WebDAV</source>
+            <translation>WebDAV</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/MainWindowSettings.cpp" line="380" />
+            <source>Runtime settings</source>
+            <translation>运行参数</translation>
         </message>
     </context>
     <context>
@@ -6335,6 +6291,403 @@ Manual target latency, for this selection only</source>
             <location filename="../../src/ui/TrayController.cpp" line="363" />
             <source>Quit Banapig</source>
             <translation>退出 Banapig</translation>
+        </message>
+    </context>
+    <context>
+        <name>ProfileSetup</name>
+        <message>
+            <location filename="../../src/ui/WindowUiFactories.h" line="15" />
+            <source>No profile selected</source>
+            <translation>还未使用配置</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/WindowUiFactories.h" line="15" />
+            <source>Select profile</source>
+            <translation>选择配置</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/WindowUiFactories.h" line="16" />
+            <source>No profiles yet</source>
+            <translation>还没有配置</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/WindowUiFactories.h" line="16" />
+            <source>Import profile</source>
+            <translation>导入配置</translation>
+        </message>
+    </context>
+    <context>
+        <name>WebsiteTargets</name>
+        <message>
+            <location filename="../../src/domain/WebsiteTargets.cpp" line="15" />
+            <source>At most 24 test targets</source>
+            <translation>测速目标最多 24 个</translation>
+        </message>
+        <message>
+            <location filename="../../src/domain/WebsiteTargets.cpp" line="19" />
+            <source>Target %1 is invalid: use a 1–64 character name and an HTTPS URL without credentials or fragments; IDs must be unique</source>
+            <translation>第 %1 个目标无效：名称 1–64 字符，HTTPS 地址不得含用户凭据/片段，目标标识不得重复</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/WebsiteTargetsDialog.cpp" line="20" />
+            <source>Test targets</source>
+            <translation>测速目标</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/WebsiteTargetsDialog.cpp" line="20" />
+            <source>Enter HTTPS test URLs.</source>
+            <translation>填写 HTTPS 测试地址。</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/WebsiteTargetsDialog.cpp" line="21" />
+            <source>Name</source>
+            <translation>名称</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/WebsiteTargetsDialog.cpp" line="21" />
+            <source>HTTPS target URL</source>
+            <translation>HTTPS 目标地址</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/WebsiteTargetsDialog.cpp" line="23" />
+            <source>Add</source>
+            <translation>添加</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/WebsiteTargetsDialog.cpp" line="23" />
+            <source>Delete</source>
+            <translation>删除</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/WebsiteTargetsDialog.cpp" line="23" />
+            <source>Move up</source>
+            <translation>上移</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/WebsiteTargetsDialog.cpp" line="23" />
+            <source>Move down</source>
+            <translation>下移</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/WebsiteTargetsDialog.cpp" line="23" />
+            <source>Restore defaults</source>
+            <translation>恢复默认</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/WebsiteTargetsDialog.cpp" line="29" />
+            <source>At most 24 targets</source>
+            <translation>最多 24 个目标</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/WebsiteTargetsDialog.cpp" line="29" />
+            <source>New target</source>
+            <translation>新目标</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/WebsiteTargetsDialog.cpp" line="35" />
+            <source>Keep at least one target, or restore defaults</source>
+            <translation>至少保留一个目标，或恢复默认列表</translation>
+        </message>
+    </context>
+    <context>
+        <name>WebsiteTests</name>
+        <message>
+            <location filename="../../src/ui/WebsiteTestsPage.cpp" line="53" />
+            <source>Test node</source>
+            <translation>测试节点</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/WebsiteTestsPage.cpp" line="53" />
+            <location filename="../../src/ui/WebsiteTestsPage.cpp" line="102" />
+            <location filename="../../src/ui/WebsiteTestsPage.cpp" line="220" />
+            <source>Select a node</source>
+            <translation>请选择节点</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/WebsiteTestsPage.cpp" line="53" />
+            <location filename="../../src/ui/WebsiteTestsPage.cpp" line="103" />
+            <source>Website test node</source>
+            <translation>网站测试节点</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/WebsiteTestsPage.cpp" line="55" />
+            <source>Clear results</source>
+            <translation>清空结果</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/WebsiteTestsPage.cpp" line="59" />
+            <location filename="../../src/ui/WebsiteTestsPage.cpp" line="107" />
+            <source>Test progress or the reason tests cannot start</source>
+            <translation>测试进度或未能开始的原因</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/WebsiteTestsPage.cpp" line="61" />
+            <source>Test targets</source>
+            <translation>测试目标</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/WebsiteTestsPage.cpp" line="70" />
+            <location filename="../../src/ui/WebsiteTestsPage.cpp" line="106" />
+            <source>Next step</source>
+            <translation>下一步</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/WebsiteTestsPage.cpp" line="91" />
+            <location filename="../../src/ui/WebsiteTestsPage.cpp" line="104" />
+            <source>Measure HTTP response time through the selected node; a response does not confirm sign-in, playback or regional access.</source>
+            <translation>测量所选节点的 HTTP 响应时间；已响应不代表登录、播放或地区解锁可用。</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/WebsiteTestsPage.cpp" line="108" />
+            <location filename="../../src/ui/WebsiteTestsPage.cpp" line="187" />
+            <source>Direct · DIRECT</source>
+            <translation>直连 · DIRECT</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/WebsiteTestsPage.cpp" line="111" />
+            <location filename="../../src/ui/WebsiteTestsPage.cpp" line="126" />
+            <source>%1 icon</source>
+            <translation>%1 图标</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/WebsiteTestsPage.cpp" line="112" />
+            <location filename="../../src/ui/WebsiteTestsPage.cpp" line="129" />
+            <source>View %1 test details</source>
+            <translation>查看 %1 测试详情</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/WebsiteTestsPage.cpp" line="113" />
+            <location filename="../../src/ui/WebsiteTestsPage.cpp" line="129" />
+            <source>View test details</source>
+            <translation>查看测试详情</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/WebsiteTestsPage.cpp" line="114" />
+            <location filename="../../src/ui/WebsiteTestsPage.cpp" line="131" />
+            <source>Test %1</source>
+            <translation>测试 %1</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/WebsiteTestsPage.cpp" line="142" />
+            <location filename="../../src/ui/WebsiteTestsPage.cpp" line="227" />
+            <source>Queued</source>
+            <translation>等待中</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/WebsiteTestsPage.cpp" line="142" />
+            <source>Testing</source>
+            <translation>测试中</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/WebsiteTestsPage.cpp" line="142" />
+            <location filename="../../src/ui/WebsiteTestsPage.cpp" line="229" />
+            <source>Responded</source>
+            <translation>已响应</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/WebsiteTestsPage.cpp" line="142" />
+            <location filename="../../src/ui/WebsiteTestsPage.cpp" line="230" />
+            <source>No response</source>
+            <translation>未响应</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/WebsiteTestsPage.cpp" line="142" />
+            <location filename="../../src/ui/WebsiteTestsPage.cpp" line="231" />
+            <source>Cancelled</source>
+            <translation>已取消</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/WebsiteTestsPage.cpp" line="142" />
+            <location filename="../../src/ui/WebsiteTestsPage.cpp" line="225" />
+            <source>Not tested</source>
+            <translation>未测试</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/WebsiteTestsPage.cpp" line="143" />
+            <source>Target name: </source>
+            <translation>目标名称：</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/WebsiteTestsPage.cpp" line="143" />
+            <source>Target URL: </source>
+            <translation>目标地址：</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/WebsiteTestsPage.cpp" line="143" />
+            <source>Selected node: </source>
+            <translation>指定节点：</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/WebsiteTestsPage.cpp" line="143" />
+            <source>Unknown · No test started</source>
+            <translation>未知 · 尚未开始测试</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/WebsiteTestsPage.cpp" line="143" />
+            <source>Result: </source>
+            <translation>结果：</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/WebsiteTestsPage.cpp" line="143" />
+            <source>Response time: </source>
+            <translation>响应延迟：</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/WebsiteTestsPage.cpp" line="143" />
+            <source>Unknown</source>
+            <translation>未知</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/WebsiteTestsPage.cpp" line="143" />
+            <source>Test time: </source>
+            <translation>测试时间：</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/WebsiteTestsPage.cpp" line="143" />
+            <source>HTTP status: Unknown (not provided by the core delay API)</source>
+            <translation>HTTP 状态：未知（核心 delay 接口未提供）</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/WebsiteTestsPage.cpp" line="143" />
+            <source>Error: </source>
+            <translation>错误：</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/WebsiteTestsPage.cpp" line="143" />
+            <source>No reported error</source>
+            <translation>无已报告错误</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/WebsiteTestsPage.cpp" line="143" />
+            <source>Method: request this target through the selected node in the managed core; leave group selections unchanged.</source>
+            <translation>方法：经受控内核的指定节点请求以上目标；不主动修改策略组。</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/WebsiteTestsPage.cpp" line="143" />
+            <source>A response measures this HTTP request only; it does not confirm regional access, account availability or bandwidth.</source>
+            <translation>已响应只表示本次 HTTP 响应延迟，不证明解锁、账号可用或带宽。</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/WebsiteTestsPage.cpp" line="146" />
+            <location filename="../../src/ui/WebsiteTestsPage.cpp" line="148" />
+            <source>Test details · Snapshot</source>
+            <translation>测试详情 · 打开时快照</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/WebsiteTestsPage.cpp" line="146" />
+            <location filename="../../src/ui/WebsiteTestsPage.cpp" line="149" />
+            <source>Results captured when opened; later tests do not change this snapshot.</source>
+            <translation>打开时的结果快照；后续重测不会改变此处内容。</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/WebsiteTestsPage.cpp" line="146" />
+            <source>Done</source>
+            <translation>完成</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/WebsiteTestsPage.cpp" line="146" />
+            <location filename="../../src/ui/WebsiteTestsPage.cpp" line="150" />
+            <source>Copy details</source>
+            <translation>复制详情</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/WebsiteTestsPage.cpp" line="208" />
+            <source>Cancel preparation</source>
+            <translation>取消准备</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/WebsiteTestsPage.cpp" line="208" />
+            <location filename="../../src/ui/WebsiteTestsPage.cpp" line="211" />
+            <source>Stop tests</source>
+            <translation>停止测试</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/WebsiteTestsPage.cpp" line="208" />
+            <location filename="../../src/ui/WebsiteTestsPage.cpp" line="211" />
+            <source>Start tests</source>
+            <translation>开始测试</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/WebsiteTestsPage.cpp" line="216" />
+            <source>Preparing tests</source>
+            <translation>正在准备测试</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/WebsiteTestsPage.cpp" line="220" />
+            <source>Preparing tests…</source>
+            <translation>正在准备测试…</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/WebsiteTestsPage.cpp" line="220" />
+            <source>Read-only mode</source>
+            <translation>只读模式</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/WebsiteTestsPage.cpp" line="220" />
+            <source>Wait for the current operation</source>
+            <translation>等待当前操作完成</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/WebsiteTestsPage.cpp" line="228" />
+            <source>Testing…</source>
+            <translation>测试中…</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/WebsiteTestsPage.cpp" line="230" />
+            <source>Timed out</source>
+            <translation>超时</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/WebsiteTestsPage.cpp" line="239" />
+            <source> · %1 ms</source>
+            <translation> · %1 毫秒</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/WebsiteTestsPage.cpp" line="243" />
+            <source>Test HTTP response through the selected node; account and regional restrictions are not checked</source>
+            <translation>通过指定节点测试 HTTP 响应，不判断服务账号或地区限制</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/WebsiteTestsPage.cpp" line="243" />
+            <source>
+Test time: </source>
+            <translation>
+测试时间：</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/WebsiteTestsPage.cpp" line="243" />
+            <source>Test</source>
+            <translation>测试</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/WebsiteTestsPage.cpp" line="243" />
+            <source>Retest</source>
+            <translation>重测</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/WebsiteTestsPage.cpp" line="246" />
+            <source>Last tested </source>
+            <translation>上次测试 </translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/WebsiteTestsPage.cpp" line="248" />
+            <source>%1 targets</source>
+            <translation>%1 个目标</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/WebsiteTestsPage.cpp" line="248" />
+            <source>%2 / %1 completed · %3 responded</source>
+            <translation>%2 / %1 完成 · %3 已响应</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/WebsiteTestsPage.cpp" line="248" />
+            <source> · %1 cancelled</source>
+            <translation> · %1 项取消</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/WebsiteTestsPage.cpp" line="258" />
+            <source>9999 ms Responded Retest</source>
+            <translation>9999 ms 已响应 重测</translation>
         </message>
     </context>
 </TS>

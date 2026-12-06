@@ -1,3 +1,4 @@
+#include "ui/SettingsGroup.h"
 #include "SettingsTestActions.h"
 #include "common/Translation.h"
 #include "diagnostics/Diagnostics.h"
@@ -124,10 +125,23 @@ private slots:
         QVERIFY(results->isVisible());
         // Section matches can precede a specific setting; assert the target, not its incidental rank.
         QListWidgetItem* appearanceResult=nullptr;QStringList appearanceResults;
-        for(int i=0;i<results->count();++i){auto* item=results->item(i);appearanceResults.append(item->text());if(item->text().contains("常用 › 外观"))appearanceResult=item;}
-        QVERIFY2(appearanceResult,qPrintable(appearanceResults.join(" | ")));
+        auto* appearanceEntry=window.findChild<QWidget*>("settingsAppearanceRow");QVERIFY(appearanceEntry);
+        auto* appearanceGroup=SettingsGroup::owner(appearanceEntry);QVERIFY(appearanceGroup);
+        const auto expectedPath=appearanceGroup->property("settingSection").toString()+" › "+appearanceEntry->property("settingSearchName").toString();
+        int samePath=0;
+        for(int i=0;i<results->count();++i){auto* item=results->item(i);appearanceResults.append(item->text());if(item->text()==expectedPath){appearanceResult=item;++samePath;}}
+        QVERIFY2(appearanceResult,qPrintable(appearanceResults.join(" | ")));QCOMPARE(samePath,1);
         QVERIFY(appearanceResult->data(Qt::UserRole).toBool());
         if (!output.isEmpty()) QVERIFY(window.grab().save(output+"/settings-search-appearance.png"));
+        const auto restoreLanguage=qScopeGuard([]{Translation::instance().setLanguage("zh_CN");});
+        search->setText("120%");
+        QVERIFY(Translation::instance().setLanguage("en"));
+        QTRY_VERIFY(appearanceGroup->property("settingSection").toString().contains("Appearance"));
+        QTRY_VERIFY(count->text().endsWith("1"));QCOMPARE(search->text(),QString("120%"));QCOMPARE(results->count(),1);
+        const auto expectedEnglish=appearanceGroup->property("settingSection").toString()+" › "+window.findChild<QWidget*>("settingsTextSizeRow")->property("settingSearchName").toString();
+        QTRY_COMPARE(results->item(0)->text(),expectedEnglish);QCOMPARE(platform->writes,0);QCOMPARE(finished.size(),0);
+        if(!output.isEmpty())QVERIFY(window.grab().save(output+"/settings-search-en.png"));
+        QVERIFY(Translation::instance().setLanguage("zh_CN"));QTRY_VERIFY(appearanceGroup->property("settingSection").toString()!=QString("Appearance and window"));
         search->setText("规则 自定义");
         QVERIFY(results->isVisible());
         QVERIFY(results->item(0)->text().contains("自定义规则"));

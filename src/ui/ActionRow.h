@@ -19,7 +19,7 @@ class ActionRow final : public QPushButton {
 public:
     ActionRow(const QString& title, UiIcons::Glyph glyph, const QString& value={}, const QString& subtitle={}, QWidget* parent=nullptr)
         : QPushButton(parent) {
-        setAttribute(Qt::WA_Hover);setProperty("prototypeRow",true); setCursor(Qt::PointingHandCursor); setAccessibleName(title); setAutoDefault(false);
+        setAttribute(Qt::WA_Hover);setProperty("prototypeRow",true);setProperty("settingSearchName",title); setCursor(Qt::PointingHandCursor); setAccessibleName(title); setAutoDefault(false);
         auto* layout=new QHBoxLayout(this); layout->setContentsMargins(0,UiTheme::Spacing1,0,UiTheme::Spacing1); layout->setSpacing(design::ShadowrocketStyle::settingsIconGap);
         icon_=new SettingsIcon(glyph,this);
         icon_->setAlignment(Qt::AlignCenter);icon_->setAttribute(Qt::WA_TransparentForMouseEvents); layout->addWidget(icon_);
@@ -36,7 +36,7 @@ public:
     }
     QPoint trailingMenuAnchor() const { return mapToGlobal(QPoint(chevron_->geometry().right()+1,height())); }
     void setChevron(UiIcons::Glyph glyph) { arrow_=glyph;chevron_->setPixmap(UiIcons::icon(glyph,UiTheme::Secondary).pixmap(design::ShadowrocketStyle::icons.small,design::ShadowrocketStyle::icons.small)); }
-    void setTitle(const QString& title) { title_->setText(title); setAccessibleName(title); }
+    void setTitle(const QString& title) { title_->setText(title); setAccessibleName(title);setProperty("settingSearchName",title); }
     void setValue(const QString& value) { value_->setText(value); setAccessibleDescription(value); }
     void setSubtitle(const QString& text) { subtitle_->setText(text); subtitle_->setVisible(!text.isEmpty()); updateGeometry(); }
     void setTrailingControl(QWidget* control) { value_->hide(); chevron_->hide(); static_cast<QHBoxLayout*>(layout())->addWidget(control,0,Qt::AlignVCenter); }

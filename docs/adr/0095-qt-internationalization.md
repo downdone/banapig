@@ -91,3 +91,7 @@ DNS及共享YAML表单切片：沿用Qt翻译/TranslationScope，不新增控件
 导入原生排版补充：共享NodeLinksEditor默认保持原紧凑入口的预览上限，独立任务显式useTaskPresentation让预览表占据剩余高度，防止多个受限控件把富余空间分散为大间距。输入仍有界，字段/解析逻辑不复制；复验紧凑导入布局原测试及独立任务最小宽度截图。
 
 网站测试迁移：WebsiteTestsPage按原始WebsiteResult状态、当前节点与目标定义就地重译，不调用updateNodes/rebuildCards/selectNode/start/cancel；DIRECT选项只setItemText并阻断信号。卡片可访问名使用target.name，禁止从已翻译按钮截取；详情缓存打开时target/result/node事实，以呈现函数重译，后续测试不能改变快照。WebsiteTargetsDialog仅更新标题/表头/动作/当前校验提示，保持编辑中的model、行身份、选择与未保存输入；新建名称作为用户数据只在创建时生成。校验错误保留LocalizedText来源，不因语言重跑保存或请求。沿用现有模块/协议/草稿保护，无新增持久字段及网络调用；验收语言往返的请求计数、快照冻结、草稿及模型保留和原生布局。
+
+设置搜索归属修正：目录元数据是面包屑唯一来源，手工anchor只补充关键词和缺失入口，不再重复添加同一控件。addAnchor从当前SettingsGroup与settingSearchName组合标题；没有行元数据的动作仅接收短名称，组本身不重复自己的标题。既有自动条目保留实际anchor及顺序，合并同anchor关键词；不从旧译文拆解路径。语言刷新沿原有队列重建只读目录，查询/草稿/实际路由保持；测试实际分组标题、唯一目标、双语往返与零平台写入。
+
+原生反例补充：ActionRow原先未定义settingSearchName，设置搜索只依赖手工条目；由ActionRow构造/setTitle同步唯一元数据，resetCatalog直接取目录所有行，手工补充同anchor合并。网站结果快照打开后，网格同排相邻卡片被拉到快照高度导致内部空间分散；卡片顶部对齐，保留独立自然高度，行仍由最长内容预算。测试只看模型不够，重新审视实际可见卡片/详情。
