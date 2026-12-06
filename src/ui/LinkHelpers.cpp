@@ -1,3 +1,4 @@
+#include <QCoreApplication>
 #include "LinkHelpers.h"
 
 #include "app/AppController.h"
@@ -21,7 +22,7 @@ bool tunnelBlocksProxyTakeover(const AppController& controller){
 QuickControlView proxyControlView(const AppState& state,bool hasProfile,bool tunnelBlocksProxy){
     const bool checked=state.proxy==ProxyState::Owned||state.tunObserved;
     return {checked,!tunnelBlocksProxy&&!state.busy&&!state.exiting&&!state.readOnly&&(hasProfile||checked),true,
-        tunnelBlocksProxy?QString("等待隧道连接或清理完成"):QString("接管系统代理；必要时由软件准备运行。外部代理/PAC须确认接管。")};
+        tunnelBlocksProxy?QCoreApplication::translate("Status","Wait for the tunnel to connect or finish cleanup"):QCoreApplication::translate("Status","Use the system proxy. The core starts when needed; replacing an external proxy or PAC requires confirmation.")};
 }
 bool tunnelNeedsReview(const WireGuardProfile& profile){
     return profile.summary.value("full_v4").toBool()||profile.summary.value("full_v6").toBool()||
@@ -32,7 +33,7 @@ QuickControlView tunnelControlView(const AppState& state,const TunnelDetail& det
     const bool standard=!detail.cleanupPending&&!detail.error.contains("服务")&&
         (detail.active||(hasProfile&&!review));
     return {detail.active,detail.active?canUse:canUse&&!state.readOnly&&detail.blockedReason.isEmpty(),standard,
-        detail.active?QString("断开当前实际运行隧道"):QString("连接选中的隧道配置")};
+        detail.active?QCoreApplication::translate("Status","Disconnect the active tunnel"):QCoreApplication::translate("Status","Connect the selected tunnel profile")};
 }
 
 } // namespace banapig

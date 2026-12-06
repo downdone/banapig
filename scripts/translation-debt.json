@@ -1979,11 +1979,7 @@
       "bc3201a59298c0e3"
     ],
     "src/ui/LinkHelpers.cpp": [
-      "1230f829fdd6a2cb",
-      "623fa7533286840d",
-      "7edca80dc69e0a65",
-      "840e648b3836d6d8",
-      "9423ea9a8616ce85"
+      "7edca80dc69e0a65"
     ],
     "src/ui/LocalBackupDialog.cpp": [
       "0a0e68413ac37a9e",
@@ -3576,22 +3572,6 @@
     "src/ui/SmokeRunner.cpp": [
       "c08f8117dd2de1b8",
       "c796b1f596b0af89"
-    ],
-    "src/ui/StatusSentence.cpp": [
-      "088a8cf08375eb08",
-      "20dc504a5910b139",
-      "24d575897e9a4c76",
-      "36a3deca46aa5b6f",
-      "5590761e6b9e23a9",
-      "5cd385ff9866540d",
-      "90de5dc8ca66a621",
-      "980285938c06193b",
-      "99735866b7ecb3e1",
-      "b58044bec55eabf0",
-      "c22b870f7f35146b",
-      "c62e7888e98ade0c",
-      "f96ef8db56946e85",
-      "fce8fb0ca0fe9def"
     ],
     "src/ui/StatusShape.cpp": [
       "08729fca199db9d1",

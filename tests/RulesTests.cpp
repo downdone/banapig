@@ -1,3 +1,4 @@
+#include "ui/StatusSentence.h"
 #include "UiTestHelpers.h"
 #include "TestPorts.h"
 #include "domain/Validation.h"
@@ -119,6 +120,9 @@ private slots:
         QVERIFY(languages.setLanguage("en"));QCoreApplication::processEvents();
         QCOMPARE(panel.type->currentData().toString(),QString("PROCESS-NAME-REGEX"));QCOMPARE(panel.value->text(),expression);
         QVERIFY(panel.type->currentText().contains("(regex)"));
+        StatusFacts facts;facts.proxy=ProxyState::Owned;facts.profileName="User profile";
+        QCOMPARE(shortStatus(facts),QString("On"));QCOMPARE(statusSentence(facts).line2,facts.profileName);
+        QCOMPARE(statusSentence(facts).accent,QString("secondary"));
         if(!out.isEmpty())QVERIFY(panel.grab().save(out+"/rule-builder-en.png"));
         QVERIFY(languages.setLanguage("zh_CN"));
     }

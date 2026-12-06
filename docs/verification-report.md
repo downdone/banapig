@@ -2,6 +2,8 @@
 
 ## I18N35 规则与国际化基础（2026-12-06，全局迁移进行中）
 
+第三片共享StatusSentence与控制tooltip：英文源/中文TS累计175条；相同事实中英文词变化，但语义色与用户配置名不变，英文On与中文既有断言均测。产品及相关目标构建成功（i18n35-status-build.log）；translation/rules/catalog/self-test/status_bar五CTest首轮通过，17.31秒（i18n35-status-tests.log），状态词/未知观测/实时投影三槽含init/cleanup共5 passed、0 failed（i18n35-status-projection.txt）。源码546文件/40947行，新增两条QtCore include，无边界方向变化；余3443个中文候选。服务错误内容判断保持原样并列为未完迁移，不把内部判断当成可直接翻译的UI文本。
+
 第二片导航：ViewIds/Route、侧栏双段、页面项、总览状态投影与折叠提示累计157条TS；MainWindow LanguageChange就地更新，不调用navigate。产品/规则/主UI/工作区/Core-only翻译目标重新构建（i18n35-navigation-complete-build.log）。原生语言事务槽含init/cleanup共3 passed、0 failed（i18n35-navigation-native-verified.txt），navigation-en原图已审视，侧栏英文完整、原路由Settings不变；截图设置内容仍中文，明确尚未全页迁移。导航切片实测546文件/40945行，其他架构指标不变。
 
 最终重建后六项定向CTest再次通过（i18n35-navigation-complete-tests.log，33.20秒）；219份链接/225份CONTRACT/250份隐私文件、token、翻译目录、UI测试接线及架构边界均0发现，架构指标0 drift。该结论只覆盖本切片，不替代余下全局迁移或发行资格。

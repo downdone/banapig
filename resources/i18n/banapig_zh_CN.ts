@@ -882,4 +882,79 @@
             <translation>前置和追加规则合计最多256条</translation>
         </message>
     </context>
+    <context>
+        <name>Status</name>
+        <message>
+            <source>Listener status unconfirmed</source>
+            <translation>监听状态待确认</translation>
+        </message>
+        <message>
+            <source>Listener confirmed</source>
+            <translation>已确认监听</translation>
+        </message>
+        <message>
+            <source>Previous session released</source>
+            <translation>原会话已释放</translation>
+        </message>
+        <message>
+            <source>Connecting</source>
+            <translation>正在连接</translation>
+        </message>
+        <message>
+            <source>Turning off</source>
+            <translation>正在关闭</translation>
+        </message>
+        <message>
+            <source>Connection failed</source>
+            <translation>连接失败</translation>
+        </message>
+        <message>
+            <source>On</source>
+            <translation>已开启</translation>
+        </message>
+        <message>
+            <source>Another proxy is on</source>
+            <translation>其他代理已开启</translation>
+        </message>
+        <message>
+            <source>Off</source>
+            <translation>未开启</translation>
+        </message>
+        <message>
+            <source>System proxy is on</source>
+            <translation>系统代理已开启</translation>
+        </message>
+        <message>
+            <source>Another application is using the system proxy</source>
+            <translation>其他程序正在使用系统代理</translation>
+        </message>
+        <message>
+            <source>System proxy is off</source>
+            <translation>未开启系统代理</translation>
+        </message>
+        <message>
+            <source>TUN is on</source>
+            <translation>TUN 已开启</translation>
+        </message>
+        <message>
+            <source>No profile selected</source>
+            <translation>未选择配置</translation>
+        </message>
+        <message>
+            <source>Wait for the tunnel to connect or finish cleanup</source>
+            <translation>等待隧道连接或清理完成</translation>
+        </message>
+        <message>
+            <source>Use the system proxy. The core starts when needed; replacing an external proxy or PAC requires confirmation.</source>
+            <translation>接管系统代理；必要时由软件准备运行。外部代理/PAC须确认接管。</translation>
+        </message>
+        <message>
+            <source>Disconnect the active tunnel</source>
+            <translation>断开当前实际运行隧道</translation>
+        </message>
+        <message>
+            <source>Connect the selected tunnel profile</source>
+            <translation>连接选中的隧道配置</translation>
+        </message>
+    </context>
 </TS>
