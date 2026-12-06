@@ -10,6 +10,8 @@ Windows x64、Git、Python 3、PowerShell 7、CMake 3.24+、Ninja，以及可在
 
 ## 官方公开工具链
 
+I18N35：构建使用Qt LinguistTools的lrelease将`resources/i18n/banapig_zh_CN.ts`编成内置QM资源，不在运行包增加翻译路径或Qt工具。`update_translations`目标供维护者运行lupdate更新TS；本机官方qttools的lupdate还依赖QtQml，若开发SDK没有它应补齐同版本开发组件，不能为此扩大发行运行依赖。执行`python scripts/check_translations.py`检查英文源、中文译文/占位符及新增未迁移文本；迁移债务见项目状态，Qt标准控件翻译和全局动态刷新仍属于后续迁移验收范围。
+
 ```powershell
 python scripts/ci_prepare.py
 $compiler = Get-ChildItem build/_deps/mingw -Recurse -Filter g++.exe |

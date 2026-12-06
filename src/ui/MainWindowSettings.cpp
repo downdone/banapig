@@ -21,6 +21,8 @@
 #include "DnsDialog.h"
 #include "MainWindow.h"
 #include "MainWindowSettings.h"
+#include "LanguagePreferenceRow.h"
+#include <QCoreApplication>
 #include "BackupDialog.h"
 #include "CompactComboBox.h"
 #include "CompactSpinBox.h"
@@ -55,7 +57,7 @@ const QList<SectionSpec>& sections() {
         SectionSpec{QStringLiteral("network"),QStringLiteral("本地代理"),QStringList{"节点延迟测试地址","本地代理地址","代理环境变量"}},
         SectionSpec{QStringLiteral("engine"),QStringLiteral("内核与数据"),QStringList{"内核版本"}},
         SectionSpec{QStringLiteral("tools"),QStringLiteral("诊断与文件"),QStringList{"数据目录","日志目录","内核目录","当前激活配置"}},
-        SectionSpec{QStringLiteral("appearance"),QStringLiteral("外观与窗口"),QStringList{"关闭窗口时释放界面"}},
+        SectionSpec{QStringLiteral("appearance"),QStringLiteral("外观与窗口"),QStringList{QCoreApplication::translate("Settings","Language"),"关闭窗口时释放界面"}},
     };
     return value;
 }
@@ -201,6 +203,9 @@ QWidget* MainWindow::settingsPage() {
         card->body()->addLayout(rows); page->addWidget(card); return rows;
     };
     auto* appearanceRows=directoryGroup(directory,catalog.at(4).title);
+    auto* languagePreference=LanguagePreferenceRow::create(appearanceRows,[this]{const auto& state=controller_->state();return LanguagePreferenceState{controller_->settings().language,!state.busy&&!state.readOnly&&!state.exiting};},[this](const QString& language){auto next=controller_->settings();next.language=language;controller_->updateSettings(next);});
+    connect(controller_,&AppController::stateChanged,languagePreference,&LanguagePreferenceRow::refresh);
+    auto* languageRow=languagePreference->row();
     const auto choice=[this](QVBoxLayout* rows,const QString& name,const QString& title,G glyph,QComboBox* combo) {
         auto* item=row(rows,name,title,glyph,combo->currentText());
         item->setValue(combo->currentText());
@@ -341,6 +346,7 @@ QWidget* MainWindow::settingsPage() {
     // P2.5：这些交互只由目录行承载，不再保留永远打不开的隐藏 settingRow；
     // 搜索仍按原名称定位到同一个目录行，因此可达性与目录入口一致。
     locator->addAnchor("常用 › 外观","外观 主题 明暗 跟随系统 appearance light dark",appearanceRow);
+    locator->addAnchor(QCoreApplication::translate("Settings","Language"),"language locale English Chinese",languageRow);
     locator->addAnchor("常用 › 文字大小","文字大小 字号 缩放 120% text scale",textSizeRow);
     locator->addAnchor("应用行为 › 全局快捷键","全局快捷键 快捷键 唤起 hotkey hotkeys",keys);
     locator->addAnchor("备份与恢复 › 本地计划","本地备份 自动备份 变更前 快照 计划 保留 密码",backupSection->findChild<QWidget*>("settingsLocalBackupPlan"));

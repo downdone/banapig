@@ -93,6 +93,7 @@ struct Settings {
     QJsonObject hotkeys;
     QJsonObject connectionView;
     QString appearance="system";
+    QString language="system";
     QString windowChrome="native"; // native or integrated; presentation only
     int textScale=100;
     int homeProbeSeconds=0;

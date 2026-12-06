@@ -284,6 +284,7 @@ private slots:
     void localMaintenancePreservesActive();
     void managedYamlPreservesRules();
     void managedYamlCollectsConnectionProcesses();
+    void languagePreferencesPersistWithoutOsChanges();
     void wireGuardServiceFailurePreservesOwnedProxy();
     void rejectedConfigEmitsErrorCategory();
     void halfCloseDefaultsAndSourceOverrides();
@@ -639,6 +640,16 @@ void EngineTests::managedYamlPreservesRules() {
     QCOMPARE(output["mixed-port"].as<int>(), 17890); QVERIFY(!output["allow-lan"].as<bool>()); QVERIFY(!output["tun"]["enable"].as<bool>());
     QVERIFY(!output["ipv6"].as<bool>()); QCOMPARE(output["proxy-groups"][0]["name"].as<std::string>(), std::string("Test"));
     QCOMPARE(output["dns"]["nameserver"][0].as<std::string>(), std::string("https://dns.google/dns-query"));
+}
+void EngineTests::languagePreferencesPersistWithoutOsChanges() {
+    QTemporaryDir data;auto platform=std::make_shared<MemoryPlatform>();AppController controller(data.path(),true,nullptr,platform);
+    QSignalSpy initialized(&controller,&AppController::initialized),finished(&controller,&AppController::operationFinished);
+    controller.initialize(false);QTRY_COMPARE(initialized.size(),1);
+    auto next=controller.settings();next.language="en";controller.updateSettings(next);QTRY_COMPARE(finished.size(),1);QVERIFY(finished.last()[0].toBool());
+    QCOMPARE(controller.settings().language,QString("en"));ProfileStore store(data.path(),platform);QCOMPARE(store.load().settings.language,QString("en"));
+    platform->failSeal=true;next.language="zh_CN";controller.updateSettings(next);QTRY_COMPARE(finished.size(),2);QVERIFY(!finished.last()[0].toBool());QCOMPARE(controller.settings().language,QString("en"));
+    platform->failSeal=false;next.language="unsupported";controller.updateSettings(next);QCOMPARE(finished.size(),3);QVERIFY(!finished.last()[0].toBool());
+    QCOMPARE(controller.settings().language,QString("en"));QCOMPARE(platform->writes,0);QCOMPARE(platform->autoWrites,0);
 }
 void EngineTests::managedYamlCollectsConnectionProcesses() {
     for (const auto mode:QList<QByteArray>{"","strict","off","always"}) {

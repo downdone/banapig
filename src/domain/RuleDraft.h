@@ -8,6 +8,7 @@ class RuleDraft {
 public:
     static QStringList types();
     static QString label(const QString& type);
+    static QString policyLabel(const QString& policy);
     static QStringList fields(const QString& rule);
     static QString compose(const QStringList& fields);
     static Result check(const QStringList& rules,const QSet<QString>& targets={},const QSet<QString>& providers={},bool checkReferences=true,const QString& location="custom_rules");

@@ -5,6 +5,8 @@
 #include "app/AppController.h"
 #include "domain/ConfigBuilder.h"
 #include "domain/RuleDraft.h"
+#include "common/Translation.h"
+#include "ui/RuleBuilderPanel.h"
 #include <QComboBox>
 #include "profile/ProfileStore.h"
 #include "common/AtomicFile.h"
@@ -84,8 +86,38 @@ class RulesTests : public QObject {
     const QByteArray source="proxies: []\nproxy-groups: [{name: Test, type: select, proxies: [DIRECT, REJECT]}]\nrule-providers: {sites: {type: inline, behavior: domain, payload: [example.test]}}\nrules: [\"DOMAIN,source.test,DIRECT\", \"MATCH,Test\"]\n";
     Settings settings() const { static const int isolatedPort=isolatedListenerPort(); Settings settings; settings.mixedPort=isolatedPort; settings.startCore=false; settings.corePath=QString(BANAPIG_SOURCE_DIR)+"/cores/mihomo.exe"; return settings; }
 private slots:
-    void initTestCase() { WidgetStyle::install(); UiTheme::install(); }
+    void initTestCase() { QVERIFY(Translation::instance().setLanguage("zh_CN"));WidgetStyle::install(); UiTheme::install(); }
+    void languageMenuCommitsStableCodesAfterSuccessfulSave() {
+        QTemporaryDir data;auto platform=std::make_shared<RulesPlatform>();ProfileStore store(data.path(),platform);QVERIFY(store.load().result.ok);auto base=settings();QVERIFY(store.save(base,{}).ok);
+        AppController controller(data.path(),true,nullptr,platform);QSignalSpy initialized(&controller,&AppController::initialized),finished(&controller,&AppController::operationFinished);
+        connect(&controller,&AppController::stateChanged,&controller,[&controller]{Translation::instance().setLanguage(controller.settings().language);});
+        controller.initialize(false);QTRY_COMPARE(initialized.size(),1);MainWindow window(&controller);window.resize(1040,720);window.show();window.navigate(Route{ViewIds::Settings});
+        auto* row=banapig::test::requireChild<QPushButton>(&window,"settingsLanguageRow");QVERIFY(row->isEnabled());
+        const auto choose=[&](const QString& code){row->click();auto* menu=row->findChild<QMenu*>("languagePreferenceMenu");QVERIFY(menu);QAction* selected=nullptr;for(auto* action:menu->actions())if(action->data().toString()==code)selected=action;QVERIFY(selected);selected->trigger();menu->close();QCoreApplication::sendPostedEvents(nullptr,QEvent::DeferredDelete);};
+        choose("en");QTRY_COMPARE(finished.size(),1);QVERIFY(finished.last()[0].toBool());QCOMPARE(controller.settings().language,QString("en"));QCOMPARE(row->accessibleName(),QString("Language"));
+        platform->failSeal=true;choose("zh_CN");QTRY_COMPARE(finished.size(),2);QVERIFY(!finished.last()[0].toBool());QCOMPARE(controller.settings().language,QString("en"));QCOMPARE(Translation::instance().language(),QString("en"));
+        platform->failSeal=false;choose("zh_CN");QTRY_COMPARE(finished.size(),3);QVERIFY(finished.last()[0].toBool());QCOMPARE(store.load().settings.language,QString("zh_CN"));QCOMPARE(row->accessibleName(),QString("语言"));QCOMPARE(platform->writes,0);
+    }
+    void processMatchersUseLocalizedLabelsAndStablePayloads() {
+        auto& languages=Translation::instance();QVERIFY(languages.setLanguage("zh_CN"));
+        RuleBuilderPanel panel;panel.show();
+        const QString expression=QStringLiteral("(?i)^chrome.*\\.exe$");
+        for(const auto& code:QStringList{"PROCESS-NAME","PROCESS-NAME-WILDCARD","PROCESS-NAME-REGEX","PROCESS-PATH","PROCESS-PATH-WILDCARD","PROCESS-PATH-REGEX"}){
+            QVERIFY(RuleDraft::types().contains(code));const int index=panel.type->findData(code);QVERIFY(index>=0);panel.type->setCurrentIndex(index);
+            QVERIFY(panel.type->currentText().contains("进程"));
+            const auto rule=RuleDraft::compose({panel.type->currentData().toString(),expression,"DIRECT",{}});
+            QVERIFY(rule.startsWith(code+','));QVERIFY(RuleDraft::check({rule},{"DIRECT"},{},true).ok);
+        }
+        panel.type->setCurrentIndex(panel.type->findData("PROCESS-NAME-REGEX"));panel.value->setText(expression);
+        const auto out=qEnvironmentVariable("BANAPIG_UI_SCREENSHOTS");if(!out.isEmpty()){QDir().mkpath(out);QVERIFY(panel.grab().save(out+"/rule-builder-zh.png"));}
+        QVERIFY(languages.setLanguage("en"));QCoreApplication::processEvents();
+        QCOMPARE(panel.type->currentData().toString(),QString("PROCESS-NAME-REGEX"));QCOMPARE(panel.value->text(),expression);
+        QVERIFY(panel.type->currentText().contains("(regex)"));
+        if(!out.isEmpty())QVERIFY(panel.grab().save(out+"/rule-builder-en.png"));
+        QVERIFY(languages.setLanguage("zh_CN"));
+    }
     void ruleEntryAndExistingRulesStayInOneWorkspace() {
+        const auto restoreLanguage=qScopeGuard([]{Translation::instance().setLanguage("zh_CN");});
         QTemporaryDir data; auto platform=std::make_shared<RulesPlatform>(); ProfileStore store(data.path(),platform);
         QVERIFY(store.load().result.ok); Profile profile; profile.id=newId(); profile.sourceType="file"; profile.name="Rule workspace";
         const auto prepared=store.prepare(profile,source,settings(),19090,QString(64,'a'));
@@ -128,6 +160,17 @@ private slots:
         value->setText("last.example"); dialog->findChild<QPushButton*>("addAppendRule")->click();
         QCOMPARE(append->rowCount(),1); QCOMPARE(append->item(0,1)->text(),QString("last.example"));
         search->setText("missing.example"); QVERIFY(append->isRowHidden(0));
+        value->setText("draft.example");
+        const int selectedScope=scope->currentIndex();
+        QVERIFY(Translation::instance().setLanguage("en")); QCoreApplication::processEvents();
+        QCOMPARE(scope->currentIndex(),selectedScope); QCOMPARE(scope->itemText(0),QString("Prepend rules"));
+        QCOMPARE(value->text(),QString("draft.example")); QCOMPARE(search->text(),QString("missing.example"));
+        QCOMPARE(prepend->item(0,1)->text(),QString("first.example")); QCOMPARE(append->item(0,1)->text(),QString("last.example"));
+        QCOMPARE(prepend->horizontalHeaderItem(0)->text(),QString("Type"));
+        QCOMPARE(dialog->findChild<QPushButton*>("saveRuleOverlay")->text(),QString("Save rules"));
+        QVERIFY(Translation::instance().setLanguage("zh_CN")); QCoreApplication::processEvents();
+        QCOMPARE(scope->itemText(0),QString::fromUtf8("前置规则"));
+        value->clear();
         search->clear(); QVERIFY(!append->isRowHidden(0));
         QVERIFY(dialog->findChild<QPushButton*>("saveRuleOverlay")->isEnabled());
         dialog->reject(); QTRY_VERIFY(dialog.isNull()); QCOMPARE(finished.size(),0);
@@ -247,7 +290,7 @@ private slots:
         QTemporaryDir data; auto platform=std::make_shared<RulesPlatform>(); ProfileStore store(data.path(),platform); QVERIFY(store.load().result.ok); Profile profile; profile.id=newId(); profile.sourceType="file"; profile.name="Concurrent"; const auto prepared=store.prepare(profile,source,settings(),19090,QString(64,'a')); QVERIFY(prepared.result.ok); profile=prepared.profile; QVERIFY(store.save(settings(),{profile}).ok);
         AppController controller(data.path(),true,nullptr,platform); QSignalSpy init(&controller,&AppController::initialized),finished(&controller,&AppController::operationFinished); controller.initialize(); QTRY_COMPARE(init.size(),1);
         QPointer<RuleOverlayDialog> first=new RuleOverlayDialog(&controller,profile.id),second=new RuleOverlayDialog(&controller,profile.id); first->show(); second->show(); QTRY_COMPARE(first->findChild<QTableWidget*>("sourceRulesTable")->rowCount(),2); QTRY_COMPARE(second->findChild<QTableWidget*>("sourceRulesTable")->rowCount(),2);
-        first->findChild<QPushButton*>("addOverlayRule")->click(); second->findChild<QPushButton*>("addOverlayRule")->click(); auto* table=second->findChild<QTableWidget*>("prependRulesTable"); table->editItem(table->item(0,0)); QTRY_VERIFY(table->findChild<QComboBox*>("ruleCellEditor")); auto* editor=table->findChild<QComboBox*>("ruleCellEditor"); QCOMPARE(editor->currentData().toString(),QString("DOMAIN-SUFFIX")); QVERIFY(editor->currentText().contains("域名后缀")); QTest::keyClick(editor,Qt::Key_Return);
+        first->findChild<QPushButton*>("addOverlayRule")->click(); second->findChild<QPushButton*>("addOverlayRule")->click(); auto* table=second->findChild<QTableWidget*>("prependRulesTable"); table->editItem(table->item(0,0)); QTRY_VERIFY(table->findChild<QComboBox*>("ruleCellEditor")); auto* editor=table->findChild<QComboBox*>("ruleCellEditor"); QCOMPARE(editor->currentData().toString(),QString("DOMAIN-SUFFIX")); QCOMPARE(editor->currentText(),RuleDraft::label("DOMAIN-SUFFIX")); QTest::keyClick(editor,Qt::Key_Return);
         first->findChild<QPushButton*>("saveRuleOverlay")->click(); QTRY_COMPARE_WITH_TIMEOUT(finished.size(),1,15000); QVERIFY(finished.last()[0].toBool()); QTRY_VERIFY(first.isNull()); table->item(0,1)->setText("unsaved.test"); second->findChild<QPushButton*>("saveRuleOverlay")->click(); QCOMPARE(finished.size(),2); QVERIFY(!finished.last()[0].toBool()); QVERIFY(second); QVERIFY(finished.last()[1].toString().contains("其他窗口")); QVERIFY(second->findChild<QLabel*>("ruleOverlayHint")->text().contains("其他窗口")); QCOMPARE(table->item(0,1)->text(),QString("unsaved.test")); QCOMPARE(store.load().profiles[0].customRules,QStringList{"DOMAIN-SUFFIX,example.com,DIRECT"});
         const auto output=qEnvironmentVariable("BANAPIG_UI_SCREENSHOTS"); if (!output.isEmpty()) { QVERIFY(QDir().mkpath(output)); QCoreApplication::processEvents(); QVERIFY(second->grab().save(output+"/rule-stale-draft.png")); } second->reject(); QCOMPARE(platform->writes,0);
     }

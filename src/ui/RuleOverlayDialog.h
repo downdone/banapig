@@ -2,6 +2,7 @@
 #include "domain/Types.h"
 namespace banapig { class AppController; }
 #include "TaskDialog.h"
+#include <functional>
 
 class QTableWidget; class QLabel; class QStackedWidget; class QPushButton; class QLineEdit;
 namespace banapig {
@@ -11,6 +12,7 @@ public:
     RuleOverlayDialog(AppController* controller, const QString& profileId, QWidget* parent = nullptr,const QJsonObject& draft={});
 protected:
     void showEvent(QShowEvent* event) override;
+    void changeEvent(QEvent* event) override;
 private:
     QTableWidget* editableTable(const QString& name, const QStringList& rules);
     void appendRule(QTableWidget* table, const QString& rule);
@@ -22,6 +24,7 @@ private:
     void editProviderDefinition(bool adding);
     AppController* controller_;
     QString id_;
+    std::function<void()> retranslate_;
     QStringList savedDisabled_;
     QStringList savedPrepend_, savedAppend_;
     QTableWidget *prepend_, *append_, *source_;

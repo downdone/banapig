@@ -16,6 +16,7 @@
 #include "ManagedAppUpdate.h"
 #include "platform/ProxyCoordinator.h"
 #include "common/Async.h"
+#include "common/Translation.h"
 #include "common/AtomicFile.h"
 #include "profile/BackupArchive.h"
 #include "profile/GeoData.h"
@@ -276,6 +277,12 @@ void AppController::refresh(bool inspectProxy) {
 }
 void AppController::updateSettings(const Settings& desired) {
     const OperationScope operation(this, OperationId::SettingsApply);
+    if (!Translation::validPreference(desired.language)) { refuseOperation(QCoreApplication::translate("Settings","Invalid language preference")); return; }
+    auto withoutLanguage=desired;withoutLanguage.language=settings_.language;
+    if(desired.language!=settings_.language&&withoutLanguage.toJson()==settings_.toJson()){
+        if(!beginPreferences(QCoreApplication::translate("Settings","Saving language")))return;
+        saveSnapshot(desired,profiles_,[this](Result result){finish(result);});return;
+    }
     if (!validAppearance(desired.appearance,desired.textScale) || !QStringList{"native","integrated"}.contains(desired.windowChrome)) { refuseOperation("外观、文字比例或窗口栏选项无效"); return; }
     auto withoutAppearance=desired; withoutAppearance.appearance=settings_.appearance; withoutAppearance.textScale=settings_.textScale; withoutAppearance.windowChrome=settings_.windowChrome;
     if (withoutAppearance.toJson()==settings_.toJson()&&(desired.appearance!=settings_.appearance||desired.textScale!=settings_.textScale||desired.windowChrome!=settings_.windowChrome)) { updateAppearance(desired.appearance,desired.textScale,desired.windowChrome); return; }
@@ -292,7 +299,7 @@ void AppController::updateSettings(const Settings& desired) {
     auto preferences = settings_; preferences.autoStart = desired.autoStart; preferences.silentStart = desired.silentStart;
     preferences.startCore = desired.startCore; preferences.restoreProxy = desired.restoreProxy; preferences.lightweight = desired.lightweight;
     preferences.testUrl = desired.testUrl;
-    preferences.appearance=desired.appearance; preferences.textScale=desired.textScale; preferences.windowChrome=desired.windowChrome;
+    preferences.appearance=desired.appearance; preferences.language=desired.language; preferences.textScale=desired.textScale; preferences.windowChrome=desired.windowChrome;
     preferences.startupPage=desired.startupPage; preferences.trayClick=desired.trayClick;
     const auto platform = platform_; const auto executable = ManagedAppUpdate::entryExecutable();
     const bool autoChanged = preferences.autoStart != settings_.autoStart;

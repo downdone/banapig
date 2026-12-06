@@ -6,6 +6,7 @@ set(CMAKE_AUTOMOC ON)
 set(CMAKE_AUTORCC ON)
 set(CMAKE_RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin")
 find_package(Qt6 6.10.2 EXACT REQUIRED COMPONENTS Core Widgets Network)
+find_package(Qt6 6.10.2 EXACT REQUIRED COMPONENTS LinguistTools)
 if(WIN32)
     find_package(Qt6 6.10.2 EXACT REQUIRED COMPONENTS ZlibPrivate)
     set(BANAPIG_ZLIB_TARGET Qt6::ZlibPrivate)
@@ -40,6 +41,7 @@ add_library(banapig_qrcode STATIC "${qrcodegen_SOURCE_DIR}/cpp/qrcodegen.cpp")
 target_include_directories(banapig_qrcode PUBLIC "${qrcodegen_SOURCE_DIR}/cpp")
 
 add_library(banapig_domain STATIC
+    src/common/Translation.h src/common/Translation.cpp
     src/domain/ConfigBuilder.h src/domain/ConfigBuilder.cpp src/domain/RuleDraft.h src/domain/RuleDraft.cpp src/domain/ProviderEdits.h src/domain/ProviderEdits.cpp src/domain/ProxyEdits.h src/domain/ProxyEdits.cpp src/domain/MrsSnapshot.h src/domain/MrsSnapshot.cpp src/domain/WireGuardConfig.h src/domain/WireGuardConfig.cpp src/domain/TunPolicy.h src/domain/TunPolicy.cpp src/domain/RuntimeFailure.h src/domain/Completion.h src/domain/PreparedProfile.h src/domain/WireGuardProfile.h
     src/domain/Types.h src/domain/Types.cpp src/domain/ConnectionColumns.h
     src/domain/CleanupState.h src/domain/ErrorCategory.h src/domain/ErrorCategory.cpp
@@ -55,6 +57,9 @@ add_library(banapig_domain STATIC
     src/domain/TrafficLedger.h)
 target_include_directories(banapig_domain PUBLIC src)
 target_link_libraries(banapig_domain PUBLIC Qt6::Core Qt6::Network yaml-cpp::yaml-cpp libzstd_static)
+qt_add_lrelease(TS_FILES resources/i18n/banapig_zh_CN.ts QM_FILES_OUTPUT_VARIABLE BANAPIG_QM_FILES)
+qt_add_resources(banapig_domain banapig_translations PREFIX "/i18n" BASE "${CMAKE_CURRENT_BINARY_DIR}" FILES ${BANAPIG_QM_FILES})
+add_custom_target(update_translations COMMAND Qt6::lupdate "${CMAKE_CURRENT_SOURCE_DIR}/src" -no-obsolete -ts "${CMAKE_CURRENT_SOURCE_DIR}/resources/i18n/banapig_zh_CN.ts" VERBATIM)
 
 add_library(banapig_engine STATIC
     src/app/StartupHealth.h src/app/StartupHealth.cpp
@@ -215,6 +220,8 @@ add_library(banapig_ui STATIC src/ui/ProfileCollectionTools.h src/ui/ProfileColl
     src/ui/OverviewProjection.h src/ui/OverviewProjection.cpp
     src/ui/TrayController.h src/ui/TrayController.cpp)
 target_link_libraries(banapig_ui PUBLIC banapig_engine Qt6::Widgets banapig_qrcode)
+target_sources(banapig_ui PRIVATE src/ui/RuleBuilderPanel.h src/ui/RuleBuilderPanel.cpp)
+target_sources(banapig_ui PRIVATE src/ui/LanguagePreferenceRow.h src/ui/LanguagePreferenceRow.cpp)
 target_sources(banapig_ui PRIVATE src/ui/OverviewNodeSummary.h src/ui/OverviewNodeSummary.cpp src/ui/OverviewAccessCheck.h src/ui/OverviewAccessCheck.cpp src/ui/OverviewAccessCard.h src/ui/OverviewAccessCard.cpp src/ui/OverviewBanner.h src/ui/OverviewBanner.cpp src/ui/design/OverviewLayout.h src/ui/OverviewTargetGrid.h src/ui/OverviewPageLifecycle.cpp src/ui/OverviewAccessDetails.h src/ui/OverviewAccessDetails.cpp)
 
 add_executable(Banapig WIN32 src/main.cpp src/qualification/QualificationRun.h src/qualification/QualificationRun.cpp)
@@ -281,6 +288,10 @@ add_executable(banapig_domain_contract_tests tests/DomainContractTests.cpp)
     add_test(NAME async_task_tests COMMAND banapig_async_tests -o "${CMAKE_BINARY_DIR}/async-task-tests.xml,xml")
     set_tests_properties(async_task_tests PROPERTIES TIMEOUT 30 LABELS "unit")
     # SessionGate 的租约语义：只链接 Qt Core/Test，不链接引擎或界面。
+    add_executable(banapig_translation_tests tests/TranslationTests.cpp)
+    target_link_libraries(banapig_translation_tests PRIVATE banapig_domain Qt6::Test)
+    add_test(NAME translation_tests COMMAND banapig_translation_tests -o "${CMAKE_BINARY_DIR}/translation-tests.xml,xml")
+    set_tests_properties(translation_tests PROPERTIES TIMEOUT 15 LABELS "unit")
     add_executable(banapig_session_gate_tests tests/SessionGateTests.cpp)
     target_include_directories(banapig_session_gate_tests PRIVATE src)
     target_link_libraries(banapig_session_gate_tests PRIVATE Qt6::Core Qt6::Test)
@@ -679,6 +690,8 @@ add_test(NAME ui_components COMMAND banapig_ui_tests switchKnobKeepsContrastAcro
     endif()
     find_package(Python3 COMPONENTS Interpreter QUIET)
     if(Python3_Interpreter_FOUND)
+        add_test(NAME translation_catalog COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/scripts/check_translations.py")
+        add_test(NAME translation_catalog_self_test COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/scripts/check_translations.py" --self-test)
         add_test(NAME product_identity COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/scripts/check_product_identity.py")
         set_tests_properties(product_identity PROPERTIES LABELS "unit" TIMEOUT 30)
         add_test(NAME architecture_boundaries COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tests/test_architecture_boundaries.py")

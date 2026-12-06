@@ -1,5 +1,17 @@
 # 当前验证报告
 
+## I18N35 规则与国际化基础（2026-12-06，全局迁移进行中）
+
+规则Builder/Delegate共享中文说明与稳定itemData；新增进程名/路径的通配、正则，保留精确匹配。锁定cores/mihomo.exe隔离校验六种规则及非法正则拒绝共7项通过（build/i18n35-core-rules-0da7b8d08f304cd68fdf64c6955055b9/result.json），不监听、不写系统代理。真实正则兼容性由内核判断，不以Qt语法冒充。规则源、用户名称及策略代码不翻译。
+
+QtCore Translation负责system/en/zh_CN与资源，98条完成TS由LinguistTools生成QM编入静态域库；设置语言走既有加密偏好事务，语言单独更新不启动Core或写系统代理/登录项。失败保存保持原偏好；缺失/未知旧值回退system。translation_tests、rules_tests、translation_catalog及self-test最终4/4通过、10.94秒（i18n35-footer-tests.log）；EngineTests语言事务专项含init/cleanup共3 passed、0 failed（i18n35-language-persistence.txt）。未把全局中文候选库存当作已翻译。
+
+原生三槽含init/cleanup共5 passed、0 failed（i18n35-native-verified.txt）；直接审视rule-builder-en/zh及d07-rules-100-960原图，完整英文短名称、中文说明及本地化DIRECT标签可见。规则范围、搜索、表格及输入草稿在语言切换时保持，表头与操作文字更新；不重建单元格delegate。原英文字段过长截断，改为Process name (regex)后重建截图；中文仍保留完整说明。
+
+首次lupdate缺匹配Qt6Qml开发依赖，改用已安装同版本开发工具路径；未向运行包增加该DLL。早期测试上下文误写为非命名空间类，修订准确Qt上下文。动态刷新首轮rules_tests失败：QDialogButtonBox在子控件LanguageChange覆盖父级“Save rules”；公共TaskFooter增加显式动作文字保留，修复后4项通过，原始i18n35-live-tests.log及native-final失败证据保留。测试另加locale作用域回退，防止失败污染后续测试。
+
+架构HEAD对照541文件/40675行→546文件/40925行；新增域QtCore翻译owner、独立规则Builder与callback语言行，Controller依赖者仍61，边界违例0；cross-module edges438→440，CTest136→139。中文源码候选3540条尚含内部比较/搜索词，需分类后逐片迁移；导航、其他页面、错误、全局重译及Qt标准资源尚未完成。没有新打包或发布，公开版仍0.1.17；其他平台、宿主网络接管与长期资格未跑。
+
 ## RT34 连接进程与隧道启用（2026-12-06，本地完成，未发布）
 
 根因及范围：ActivityTableModel已支持metadata.process与processPath文件名回退，字段为空显示“—”，不是列宽隐藏。固定内核源码归档证明默认find-process-mode=strict，只在进程规则需要时查找；受控合成未覆盖此字段。ConfigBuilder现统一always，来源同名字段记managed_fields，原始YAML/规则不变，不在UI增加OS查询。隔离固定内核实测同一回环CONNECT：strict返回空进程/路径，always返回python.exe及路径（build/rt34-core-probe-5fcc046f959248bb8dac7a44d9cbf0f2/result.json、rt34-process-probe.log），system_proxy_writes=false；新配置需经既有重建/重启事务采用，旧连接不能补出当时未采集的进程。远程来源或受保护进程仍可能无法识别，不以缺失冒充成功。

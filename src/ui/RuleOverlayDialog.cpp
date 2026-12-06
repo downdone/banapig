@@ -12,6 +12,7 @@
 #include "domain/ProviderEdits.h"
 #include <algorithm>
 #include <QUrl>
+#include <QEvent>
 #include <QColor>
 #include <QComboBox>
 #include <QDialogButtonBox>
@@ -38,8 +39,8 @@ namespace banapig {
 // 本窗口保留草稿并显示原因，绝不会把旧快照覆盖到新版本上。
 RuleOverlayDialog::RuleOverlayDialog(AppController* controller, const QString& profileId, QWidget* parent,const QJsonObject& draft) : TaskDialog(parent), controller_(controller), id_(profileId) {
     setTaskWindowKind(TaskWindowKind::ListEditor);
-    setAttribute(Qt::WA_DeleteOnClose); setObjectName("ruleOverlayDialog"); setWindowTitle("分流规则"); setAccessibleName("分流规则编辑（唯一写入口）"); Profile profile; for (const auto& item : controller_->profiles()) if (item.id == id_) profile = item; savedDisabled_ = profile.disabledRules;
-    savedPrepend_=profile.customRules; savedAppend_=profile.appendRules; expected_=RuleDraft::snapshot(profile); setWindowTitle("分流规则 · "+profile.name);
+    setAttribute(Qt::WA_DeleteOnClose); setObjectName("ruleOverlayDialog"); setWindowTitle(tr("Routing rules")); setAccessibleName(tr("Routing rule editor")); Profile profile; for (const auto& item : controller_->profiles()) if (item.id == id_) profile = item; savedDisabled_ = profile.disabledRules;
+    savedPrepend_=profile.customRules; savedAppend_=profile.appendRules; expected_=RuleDraft::snapshot(profile); setWindowTitle(tr("Routing rules · ")+profile.name);
     if (draft.contains("expected")) expected_=draft.value("expected").toObject();
     providerEdits_=savedProviderEdits_=profile.ruleProviderEdits;
     auto initial=profile.customRules; if (draft.value("prepend").isArray()&&draft.value("prepend").toArray().size()<=256) { initial.clear(); for (const auto& rule:draft.value("prepend").toArray()) initial.append(rule.toString()); }
@@ -53,22 +54,45 @@ RuleOverlayDialog::RuleOverlayDialog(AppController* controller, const QString& p
     auto* resultsLayout = new QVBoxLayout(results); resultsLayout->setContentsMargins(0,0,0,0);
     auto* toolbar=new RuleResultsToolbar(results); resultsLayout->addWidget(toolbar);
     auto* search=toolbar->search; auto* scope=toolbar->scope;
-    tables_ = new QStackedWidget; tables_->setObjectName("ruleTables"); prepend_ = editableTable("prependRulesTable",initial); source_ = WindowParts::table(0,3); source_->setVerticalScrollMode(QAbstractItemView::ScrollPerPixel); source_->setObjectName("sourceRulesTable"); source_->setHorizontalHeaderLabels({"保留","来源规则","状态"}); source_->verticalHeader()->hide(); source_->setEditTriggers(QAbstractItemView::NoEditTriggers); source_->setColumnWidth(0,50); source_->setColumnWidth(2,95); source_->horizontalHeader()->setSectionResizeMode(1,QHeaderView::Stretch); append_ = editableTable("appendRulesTable",profile.appendRules);
+    tables_ = new QStackedWidget; tables_->setObjectName("ruleTables"); prepend_ = editableTable("prependRulesTable",initial); source_ = WindowParts::table(0,3); source_->setVerticalScrollMode(QAbstractItemView::ScrollPerPixel); source_->setObjectName("sourceRulesTable"); source_->setHorizontalHeaderLabels({tr("Keep"),tr("Source rule"),tr("Status")}); source_->verticalHeader()->hide(); source_->setEditTriggers(QAbstractItemView::NoEditTriggers); source_->setColumnWidth(0,50); source_->setColumnWidth(2,95); source_->horizontalHeader()->setSectionResizeMode(1,QHeaderView::Stretch); append_ = editableTable("appendRulesTable",profile.appendRules);
     tables_->addWidget(prepend_); tables_->addWidget(source_); tables_->addWidget(append_); resultsLayout->addWidget(tables_,1);
-    providerDefinitions_=WindowParts::table(0,4); providerDefinitions_->setVerticalScrollMode(QAbstractItemView::ScrollPerPixel); providerDefinitions_->setObjectName("ruleProviderDefinitions"); providerDefinitions_->setHorizontalHeaderLabels({"规则集名称","声明","行为 / 格式","已显示引用"}); providerDefinitions_->setEditTriggers(QAbstractItemView::NoEditTriggers); providerDefinitions_->setSelectionBehavior(QAbstractItemView::SelectRows); providerDefinitions_->setSelectionMode(QAbstractItemView::SingleSelection); providerDefinitions_->verticalHeader()->hide(); providerDefinitions_->horizontalHeader()->setSectionResizeMode(0,QHeaderView::Stretch); providerDefinitions_->setColumnWidth(1,105); providerDefinitions_->setColumnWidth(2,145); providerDefinitions_->setColumnWidth(3,90); providerDefinitions_->setShowGrid(false); tables_->addWidget(providerDefinitions_);
-    auto* providerBar=new QWidget(results); auto* providerRow=new WrapLayout(providerBar); auto* addProvider = WindowParts::button("添加远程规则集…"); addProvider->setObjectName("addRuleProvider"); auto* editProvider = WindowParts::button("编辑声明…"); editProvider->setObjectName("editRuleProvider"); auto* removeProvider = WindowParts::button("移除声明"); removeProvider->setObjectName("removeRuleProvider"); auto* resetProvider = WindowParts::button("恢复订阅声明"); resetProvider->setObjectName("resetRuleProvider"); providerActions_={addProvider,editProvider,removeProvider,resetProvider}; for (auto* control:providerActions_) { providerRow->addWidget(control); control->hide(); } resultsLayout->addWidget(providerBar); providerBar->hide();
+    providerDefinitions_=WindowParts::table(0,4); providerDefinitions_->setVerticalScrollMode(QAbstractItemView::ScrollPerPixel); providerDefinitions_->setObjectName("ruleProviderDefinitions"); providerDefinitions_->setHorizontalHeaderLabels({tr("Rule set name"),tr("Declaration"),tr("Behavior / format"),tr("Visible references")}); providerDefinitions_->setEditTriggers(QAbstractItemView::NoEditTriggers); providerDefinitions_->setSelectionBehavior(QAbstractItemView::SelectRows); providerDefinitions_->setSelectionMode(QAbstractItemView::SingleSelection); providerDefinitions_->verticalHeader()->hide(); providerDefinitions_->horizontalHeader()->setSectionResizeMode(0,QHeaderView::Stretch); providerDefinitions_->setColumnWidth(1,105); providerDefinitions_->setColumnWidth(2,145); providerDefinitions_->setColumnWidth(3,90); providerDefinitions_->setShowGrid(false); tables_->addWidget(providerDefinitions_);
+    auto* providerBar=new QWidget(results); auto* providerRow=new WrapLayout(providerBar); auto* addProvider = WindowParts::button(tr("Add remote rule set…")); addProvider->setObjectName("addRuleProvider"); auto* editProvider = WindowParts::button(tr("Edit declaration…")); editProvider->setObjectName("editRuleProvider"); auto* removeProvider = WindowParts::button(tr("Remove declaration")); removeProvider->setObjectName("removeRuleProvider"); auto* resetProvider = WindowParts::button(tr("Restore subscription declaration")); resetProvider->setObjectName("resetRuleProvider"); providerActions_={addProvider,editProvider,removeProvider,resetProvider}; for (auto* control:providerActions_) { providerRow->addWidget(control); control->hide(); } resultsLayout->addWidget(providerBar); providerBar->hide();
     connect(providerDefinitions_,&QTableWidget::itemSelectionChanged,this,[this] { updateSave(); });
     connect(addProvider,&QPushButton::clicked,this,[this] { editProviderDefinition(true); }); connect(editProvider,&QPushButton::clicked,this,[this] { editProviderDefinition(false); });
     connect(removeProvider,&QPushButton::clicked,this,[this] { const auto* item=providerDefinitions_->item(providerDefinitions_->currentRow(),0); if (!item) return; const auto name=item->data(Qt::UserRole).toString(); if (sourceProviderDefinitions_.contains(name)) providerEdits_[name]=QJsonValue(QJsonValue::Null); else providerEdits_.remove(name); operationError_.clear(); rebuildProviderDefinitions(); updateSave(); });
     connect(resetProvider,&QPushButton::clicked,this,[this] { const auto* item=providerDefinitions_->item(providerDefinitions_->currentRow(),0); if (!item) return; providerEdits_.remove(item->data(Qt::UserRole).toString()); operationError_.clear(); rebuildProviderDefinitions(); updateSave(); });
-    auto* ruleBar=new QWidget(results); auto* row = new WrapLayout(ruleBar); auto* add = WindowParts::button("添加空白行"); add->setObjectName("addOverlayRule"); row->addWidget(add); auto* remove = WindowParts::button("删除"); row->addWidget(remove); auto* up = WindowParts::button("上移"); row->addWidget(up); auto* down = WindowParts::button("下移"); row->addWidget(down); resultsLayout->addWidget(ruleBar);
+    auto* ruleBar=new QWidget(results); auto* row = new WrapLayout(ruleBar); auto* add = WindowParts::button(tr("Add blank row")); add->setObjectName("addOverlayRule"); row->addWidget(add); auto* remove = WindowParts::button(tr("Delete")); row->addWidget(remove); auto* up = WindowParts::button(tr("Move up")); row->addWidget(up); auto* down = WindowParts::button(tr("Move down")); row->addWidget(down); resultsLayout->addWidget(ruleBar);
     body->addWidget(entry); body->addWidget(results); body->setStretchFactor(1,1); body->setSizes({UiTheme::DrawerLabelMinWidth*2+UiTheme::ControlHeight,UiTheme::TaskContentMaxWidth-UiTheme::DrawerLabelMinWidth*2-UiTheme::ControlHeight}); layout->addWidget(body,1);
-    hint_ = new QLabel("正在读取规则来源…"); hint_->setObjectName("ruleOverlayHint"); hint_->setTextFormat(Qt::PlainText); hint_->setWordWrap(true);
+    hint_ = new QLabel(tr("Reading rule source…")); hint_->setObjectName("ruleOverlayHint"); hint_->setTextFormat(Qt::PlainText); hint_->setWordWrap(true);
     // P5 错误语义色：校验错误/写入失败用既有 QSS 状态色（QLabel[cardState][tone]），
     // 与配置卡同一套 token；正常说明保持次级文字。
     hint_->setProperty("cardState",true);
     layout->addWidget(hint_);
-    auto* actions = new TaskFooter(QDialogButtonBox::Save|QDialogButtonBox::Cancel); save_ = actions->button(QDialogButtonBox::Save); save_->setText("保存规则"); save_->setObjectName("saveRuleOverlay"); save_->setEnabled(false); actions->button(QDialogButtonBox::Cancel)->setText("取消"); layout->addWidget(actions);
+    auto* actions = new TaskFooter(QDialogButtonBox::Save|QDialogButtonBox::Cancel); save_ = actions->button(QDialogButtonBox::Save); actions->setActionText(QDialogButtonBox::Save,tr("Save rules")); save_->setObjectName("saveRuleOverlay"); save_->setEnabled(false); actions->setActionText(QDialogButtonBox::Cancel,tr("Cancel")); layout->addWidget(actions);
+    retranslate_=[this,name=profile.name,add,remove,up,down,addProvider,editProvider,removeProvider,resetProvider,actions] {
+        setWindowTitle(tr("Routing rules · ")+name); setAccessibleName(tr("Routing rule editor"));
+        for(auto* table:{prepend_,append_}) { const QSignalBlocker block(table); table->setHorizontalHeaderLabels({tr("Type"),tr("Match"),tr("Target policy"),tr("Options")}); table->viewport()->update(); }
+        source_->setHorizontalHeaderLabels({tr("Keep"),tr("Source rule"),tr("Status")});
+        providerDefinitions_->setHorizontalHeaderLabels({tr("Rule set name"),tr("Declaration"),tr("Behavior / format"),tr("Visible references")});
+        add->setText(tr("Add blank row")); remove->setText(tr("Delete")); up->setText(tr("Move up")); down->setText(tr("Move down"));
+        addProvider->setText(tr("Add remote rule set…")); editProvider->setText(tr("Edit declaration…")); removeProvider->setText(tr("Remove declaration")); resetProvider->setText(tr("Restore subscription declaration"));
+        actions->setActionText(QDialogButtonBox::Save,tr("Save rules")); actions->setActionText(QDialogButtonBox::Cancel,tr("Cancel"));
+        // Source rows retain their stable status key, never infer it from translated text.
+        for(int row=0;row<source_->rowCount();++row) if(auto* status=source_->item(row,2)) status->setText(tr(status->data(Qt::UserRole).toByteArray().constData()));
+        if(loaded_) {
+            sourceHint_=tr("%1 source rules%2").arg(sourceRuleCount_).arg(sourceRuleCount_>5000?tr(" · showing the first 5000"):"");
+            hint_->setToolTip(tr("Up to 256 added rules and 256 disabled rules. Available rule sets:\n%1").arg(providers_.isEmpty()?tr("None"):providers_.join('\n')));
+            // Do not rebuild delegates here: an open cell editor may own an uncommitted draft.
+            for(int row=0;row<providerDefinitions_->rowCount();++row) {
+                const auto name=providerDefinitions_->item(row,0)->data(Qt::UserRole).toString();
+                const bool local=providerEdits_.contains(name),removed=local&&providerEdits_.value(name).isNull();
+                providerDefinitions_->item(row,1)->setText(removed?tr("Removed"):local?sourceProviderDefinitions_.contains(name)?tr("Local override"):tr("Added locally"):tr("From subscription"));
+                providerDefinitions_->item(row,3)->setToolTip(tr("Only visible RULE-SET references are counted; the core validates all references"));
+            }
+            updateSave();
+        } else hint_->setText(tr("Reading rule source…"));
+    };
     mutations_ = {prepend_,source_,append_,add,remove,up,down,save_,addFirst,addLast};
     mutations_.append(providerDefinitions_); mutations_.append(providerActions_);
     // 键盘契约：只有「保存规则」是 Enter 默认动作；行内按钮在 QDialog 里默认 autoDefault，
@@ -80,7 +104,8 @@ RuleOverlayDialog::RuleOverlayDialog(AppController* controller, const QString& p
     const auto selected = [this] { return tables_->currentIndex() == 0 ? prepend_ : tables_->currentIndex() == 2 ? append_ : nullptr; };
     const auto appendFromForm=[this,type,value,target,entry,scope](QTableWidget* table,int tab) {
         if (!loaded_ || saving_ || prepend_->rowCount()+append_->rowCount()>=256) return;
-        const QStringList fields{type->currentText(),value->text().trimmed(),target->currentText(),QString()};
+        // Display labels are localized; only stable protocol codes may enter the rule draft.
+        const QStringList fields{type->currentData().toString(),value->text().trimmed(),target->currentData().toString(),QString()};
         const auto definition=RuleDraft::compose(fields);
         const auto checked=RuleDraft::check({definition},QSet<QString>(targets_.begin(),targets_.end()),QSet<QString>(providers_.begin(),providers_.end()),true,"new_rule");
         if (!checked.ok) { entry->setError(checked.error); value->setFocus(); return; }
@@ -113,14 +138,14 @@ RuleOverlayDialog::RuleOverlayDialog(AppController* controller, const QString& p
     controller_->inspectRuleSource(id_,[guard,target,filterRules](Result result) {
         if (!guard) return; if (!result.ok) { guard->setHint(result.error,QStringLiteral("error")); return; }
         const QSignalBlocker block(guard->source_); QSet<QString> present;
-        const auto add = [&](const QString& rule, bool stale) { const int row = guard->source_->rowCount(); guard->source_->insertRow(row); auto* keep=new QTableWidgetItem; keep->setFlags(Qt::ItemIsEnabled | (rule.size()<=1024?Qt::ItemIsUserCheckable:Qt::NoItemFlags)); keep->setCheckState(guard->savedDisabled_.contains(rule)?Qt::Unchecked:Qt::Checked); guard->source_->setItem(row,0,keep); guard->source_->setItem(row,1,new QTableWidgetItem(rule)); guard->source_->setItem(row,2,new QTableWidgetItem(stale?"不在当前来源":rule.size()>1024?"超长只读":"订阅")); };
+        const auto add = [&](const QString& rule, bool stale) { const int row = guard->source_->rowCount(); guard->source_->insertRow(row); auto* keep=new QTableWidgetItem; keep->setFlags(Qt::ItemIsEnabled | (rule.size()<=1024?Qt::ItemIsUserCheckable:Qt::NoItemFlags)); keep->setCheckState(guard->savedDisabled_.contains(rule)?Qt::Unchecked:Qt::Checked); guard->source_->setItem(row,0,keep); guard->source_->setItem(row,1,new QTableWidgetItem(rule)); const char* status=stale?QT_TR_NOOP("Not in current source"):rule.size()>1024?QT_TR_NOOP("Too long to edit"):QT_TR_NOOP("Subscription"); auto* statusItem=new QTableWidgetItem(tr(status)); statusItem->setData(Qt::UserRole,QByteArray(status)); guard->source_->setItem(row,2,statusItem); };
         for (const auto& value : result.data.value("rules").toArray()) { const auto rule=value.toString(); present.insert(rule); add(rule,false); }
         for (const auto& rule : guard->savedDisabled_) if (!present.contains(rule)) add(rule,true);
         QStringList names; for (const auto& value : result.data.value("rule_providers").toArray()) names.append(value.toString());
         guard->sourceProviderDefinitions_=result.data.value("source_provider_definitions").toObject();
         guard->sourceRuleCount_=result.data.value("total").toInt();
         guard->providers_=names; for (const auto& value:result.data.value("targets").toArray()) guard->targets_.append(value.toString());
-        target->clear(); target->addItems(guard->targets_); target->setCurrentText("DIRECT");
+        target->clear();for(const auto& policy:guard->targets_)target->addItem(RuleDraft::policyLabel(policy),policy);target->setCurrentIndex(target->findData("DIRECT"));
         guard->loaded_=true; for (auto* control:guard->mutations_) control->setEnabled(true); guard->rebuildProviderDefinitions(); filterRules(); guard->updateSave();
     });
     DialogDraftGuard::protect(this,[this] { if (!loaded_) return false; QSet<QString> disabled,original(savedDisabled_.begin(),savedDisabled_.end()); for (int row=0;row<source_->rowCount();++row) if (source_->item(row,0)->checkState()==Qt::Unchecked) disabled.insert(source_->item(row,1)->text()); return rules(prepend_)!=savedPrepend_ || rules(append_)!=savedAppend_ || disabled!=original || providerEdits_!=savedProviderEdits_; },[this] { return saving_; });
@@ -132,13 +157,17 @@ void RuleOverlayDialog::showEvent(QShowEvent* event) {
     focusPlaced_=true;
     value_->setFocus(Qt::OtherFocusReason);
 }
+void RuleOverlayDialog::changeEvent(QEvent* event) {
+    TaskDialog::changeEvent(event);
+    if(event->type()==QEvent::LanguageChange&&retranslate_) retranslate_();
+}
 void RuleOverlayDialog::rebuildProviderDefinitions() {
     auto effective=sourceProviderDefinitions_; for (auto it=providerEdits_.begin();it!=providerEdits_.end();++it) { if (it.value().isNull()) effective.remove(it.key()); else effective[it.key()]=it.value(); } providers_=effective.keys();
-    sourceHint_=QString("来源 %1 条%2").arg(sourceRuleCount_).arg(sourceRuleCount_>5000?" · 显示前5000条":""); hint_->setToolTip(QString("前置和追加合计最多256条，屏蔽最多256条。可引用规则集：\n%1").arg(providers_.isEmpty()?QString("无"):providers_.join('\n')));
+    sourceHint_=tr("%1 source rules%2").arg(sourceRuleCount_).arg(sourceRuleCount_>5000?tr(" · showing the first 5000"):""); hint_->setToolTip(tr("Up to 256 added rules and 256 disabled rules. Available rule sets:\n%1").arg(providers_.isEmpty()?tr("None"):providers_.join('\n')));
     for (auto* table:{prepend_,append_}) for (int column=0;column<4;++column) { auto* previous=table->itemDelegateForColumn(column); table->setItemDelegateForColumn(column,new RuleCellDelegate(column,targets_,providers_,table)); if (previous&&previous->parent()==table&&previous!=table->itemDelegate()) previous->deleteLater(); }
     const auto* selected=providerDefinitions_->item(providerDefinitions_->currentRow(),0); const auto selectedName=selected?selected->data(Qt::UserRole).toString():QString(); QSet<QString> all; for (auto it=sourceProviderDefinitions_.begin();it!=sourceProviderDefinitions_.end();++it) all.insert(it.key()); for (auto it=providerEdits_.begin();it!=providerEdits_.end();++it) all.insert(it.key()); auto names=all.values(); std::sort(names.begin(),names.end());
     QHash<QString,int> uses; const auto count=[&uses](const QString& text) { const auto parts=text.split(','); if (parts.value(0)=="RULE-SET") ++uses[parts.value(1)]; }; for (const auto& text:rules(prepend_)+rules(append_)) count(text); for (int row=0;row<source_->rowCount();++row) if (source_->item(row,0)->checkState()==Qt::Checked) count(source_->item(row,1)->text());
-    const QSignalBlocker block(providerDefinitions_); providerDefinitions_->setRowCount(names.size()); for (int row=0;row<names.size();++row) { const auto name=names[row]; const bool local=providerEdits_.contains(name),removed=local&&providerEdits_.value(name).isNull(); const auto definition=local&&!removed?providerEdits_.value(name).toObject():sourceProviderDefinitions_.value(name).toObject(); const QStringList cells{name,removed?QString("已移除"):local?sourceProviderDefinitions_.contains(name)?QString("本地覆盖"):QString("本地新增"):QString("沿用订阅"),definition.value("behavior").toString()+" / "+definition.value("format").toString("yaml"),QString::number(uses.value(name))}; for (int column=0;column<4;++column) { auto* item=new QTableWidgetItem(cells[column]); item->setData(Qt::UserRole,name); item->setToolTip(column==3?QString("只统计已显示的普通RULE-SET；完整及复杂引用由内核校验"):QString()); providerDefinitions_->setItem(row,column,item); } if (name==selectedName) providerDefinitions_->setCurrentCell(row,0); } if (providerDefinitions_->currentRow()<0&&providerDefinitions_->rowCount()) providerDefinitions_->setCurrentCell(0,0);
+    const QSignalBlocker block(providerDefinitions_); providerDefinitions_->setRowCount(names.size()); for (int row=0;row<names.size();++row) { const auto name=names[row]; const bool local=providerEdits_.contains(name),removed=local&&providerEdits_.value(name).isNull(); const auto definition=local&&!removed?providerEdits_.value(name).toObject():sourceProviderDefinitions_.value(name).toObject(); const QStringList cells{name,removed?tr("Removed"):local?sourceProviderDefinitions_.contains(name)?tr("Local override"):tr("Added locally"):tr("From subscription"),definition.value("behavior").toString()+" / "+definition.value("format").toString("yaml"),QString::number(uses.value(name))}; for (int column=0;column<4;++column) { auto* item=new QTableWidgetItem(cells[column]); item->setData(Qt::UserRole,name); item->setToolTip(column==3?tr("Only visible RULE-SET references are counted; the core validates all references"):QString()); providerDefinitions_->setItem(row,column,item); } if (name==selectedName) providerDefinitions_->setCurrentCell(row,0); } if (providerDefinitions_->currentRow()<0&&providerDefinitions_->rowCount()) providerDefinitions_->setCurrentCell(0,0);
 }
 void RuleOverlayDialog::editProviderDefinition(bool adding) {
     if (!loaded_||saving_||controller_->state().busy) return; QString name; QJsonObject initial;
@@ -147,7 +176,7 @@ void RuleOverlayDialog::editProviderDefinition(bool adding) {
     auto* dialog=new ProviderDefinitionDialog(name,initial,occupied,targets_,prepend_->rowCount()+append_->rowCount()<256,this); connect(dialog,&QDialog::accepted,this,[this,dialog] { auto next=providerEdits_; next[dialog->providerName()]=dialog->definition(); const auto valid=validateRuleProviderEdits(next); if (!valid.ok) { operationError_=valid.error; updateSave(); return; } providerEdits_=next; operationError_.clear(); if (dialog->addReference()) appendRule(prepend_,"RULE-SET,"+dialog->providerName()+','+dialog->target()); rebuildProviderDefinitions(); updateSave(); }); presentTaskDialog(dialog);
 }
 QTableWidget* RuleOverlayDialog::editableTable(const QString& name, const QStringList& definitions) {
-    auto* table=WindowParts::table(0,4); table->setVerticalScrollMode(QAbstractItemView::ScrollPerPixel); table->setObjectName(name); table->setHorizontalHeaderLabels({"类型","匹配内容","目标策略","选项"}); table->verticalHeader()->hide(); table->setSelectionBehavior(QAbstractItemView::SelectRows); table->setSelectionMode(QAbstractItemView::SingleSelection); table->horizontalHeader()->setSectionResizeMode(1,QHeaderView::Stretch); table->setColumnWidth(0,145); table->setColumnWidth(2,120); table->setColumnWidth(3,95); for (const auto& rule : definitions) appendRule(table,rule); return table;
+    auto* table=WindowParts::table(0,4); table->setVerticalScrollMode(QAbstractItemView::ScrollPerPixel); table->setObjectName(name); table->setHorizontalHeaderLabels({tr("Type"),tr("Match"),tr("Target policy"),tr("Options")}); table->verticalHeader()->hide(); table->setSelectionBehavior(QAbstractItemView::SelectRows); table->setSelectionMode(QAbstractItemView::SingleSelection); table->horizontalHeader()->setSectionResizeMode(1,QHeaderView::Stretch); table->setColumnWidth(0,145); table->setColumnWidth(2,120); table->setColumnWidth(3,95); for (const auto& rule : definitions) appendRule(table,rule); return table;
 }
 void RuleOverlayDialog::appendRule(QTableWidget* table, const QString& definition) {
     const auto cells=RuleDraft::fields(definition); const int row=table->rowCount(); table->insertRow(row); for (int column=0;column<4;++column) table->setItem(row,column,new QTableWidgetItem(cells[column]));
@@ -167,7 +196,7 @@ void RuleOverlayDialog::setHint(const QString& text,const QString& tone) {
 }
 void RuleOverlayDialog::updateSave() {
     if (!loaded_ || saving_ || controller_->state().busy || controller_->state().readOnly || controller_->state().exiting) { save_->setEnabled(false); return; }
-    if (prepend_->rowCount()+append_->rowCount()>256) { setHint("前置和追加规则合计最多256条",QStringLiteral("error")); save_->setEnabled(false); return; }
+    if (prepend_->rowCount()+append_->rowCount()>256) { setHint(tr("Prepend and append rules are limited to 256 in total"),QStringLiteral("error")); save_->setEnabled(false); return; }
     for (int i=0;i<providerActions_.size();++i) providerActions_[i]->setEnabled(i==0||providerDefinitions_->currentRow()>=0);
     const QSet<QString> targets(targets_.begin(),targets_.end()),providers(providers_.begin(),providers_.end());
     Result first; for (auto* table:{prepend_,append_}) { const auto checked=RuleDraft::check(rules(table),targets,providers,true,table==prepend_?"custom_rules":"append_rules"); const QSignalBlocker block(table); for (int row=0;row<table->rowCount();++row) for (int column=0;column<4;++column) { auto* cell=table->item(row,column); if (!cell) continue; const bool error=!checked.ok&&row==checked.data.value("row").toInt()-1&&column==checked.data.value("column").toInt(); QColor background(UiTheme::Error); background.setAlpha(error?25:0); cell->setBackground(error?QBrush(background):QBrush()); cell->setToolTip(error?checked.error:QString()); } if (!checked.ok&&first.ok) first=checked; }

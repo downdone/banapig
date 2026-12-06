@@ -1,0 +1,60 @@
+"""Validate Qt catalogs and prevent new unmigrated display-text debt."""
+import argparse
+import hashlib
+import json
+from pathlib import Path
+import re
+import sys
+import xml.etree.ElementTree as ET
+
+ROOT=Path(__file__).resolve().parents[1]
+BASELINE=ROOT/'scripts/translation-debt.json'
+TOKENS=re.compile(r'//[^\n]*|/\*.*?\*/|"(?:\\.|[^"\\])*"',re.S)
+HAN=re.compile(r'[\u3400-\u9fff]')
+PLACEHOLDERS=re.compile(r'%(?:L?\d+|L?n)')
+
+def strings(source):
+    return [m.group() for m in TOKENS.finditer(source) if m.group().startswith('"') and HAN.search(m.group())]
+
+def inventory(root=ROOT):
+    result={}
+    for path in sorted((root/'src').rglob('*')):
+        if path.suffix not in {'.cpp','.h'}: continue
+        values=strings(path.read_text(encoding='utf-8-sig'))
+        if values:result[path.relative_to(root).as_posix()]=sorted({hashlib.sha256(v.encode()).hexdigest()[:16] for v in values})
+    return result
+
+def catalog_errors(root):
+    errors=[];seen=set()
+    for context in root.findall('context'):
+        for message in context.findall('message'):
+            source=message.findtext('source','');key=(context.findtext('name'),source,message.findtext('comment'))
+            if key in seen:errors.append('Duplicate Qt translation key')
+            seen.add(key)
+            translation=message.find('translation')
+            if HAN.search(source):errors.append('Translation source must use English')
+            if translation is None or translation.get('type') in {'unfinished','vanished','obsolete'}:errors.append('Incomplete translation');continue
+            values=translation.findall('numerusform') or [translation]
+            for value in values:
+                if not value.text:errors.append('Empty translation')
+                elif sorted(PLACEHOLDERS.findall(source))!=sorted(PLACEHOLDERS.findall(value.text)):errors.append('Translation placeholders differ')
+    return errors
+
+def main():
+    parser=argparse.ArgumentParser();parser.add_argument('--inventory',action='store_true');parser.add_argument('--self-test',action='store_true');args=parser.parse_args()
+    if args.self_test:
+        assert strings('// "中文注释"\na="界面"; /* "忽略" */ b="English";')==['"界面"']
+        root=ET.fromstring('<TS><context><name>X</name><message><source>Count %1</source><translation>数量 %2</translation></message></context></TS>')
+        assert 'Translation placeholders differ' in catalog_errors(root)
+        print('Translation checker self-test: OK');return 0
+    current=inventory()
+    if args.inventory:print(json.dumps(current,indent=2));return 0
+    baseline=json.loads(BASELINE.read_text())['remaining_literals'];errors=[]
+    for path,values in current.items():
+        if set(values)-set(baseline.get(path,[])):errors.append('New unmigrated text: '+path)
+    root=ET.parse(ROOT/'resources/i18n/banapig_zh_CN.ts').getroot();errors.extend(catalog_errors(root))
+    for error in errors:print(error,file=sys.stderr)
+    print(f'Translation catalog: {len(root.findall(".//message"))} messages; remaining source debt: {sum(map(len,current.values()))} file-local literals; {len(errors)} findings')
+    return bool(errors)
+
+if __name__=='__main__':sys.exit(main())

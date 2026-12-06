@@ -12,6 +12,7 @@
 #include "profile/SubscriptionDownloader.h"
 #include "profile/WebDavClient.h"
 #include "common/AtomicFile.h"
+#include "common/Translation.h"
 #include "ui/MainWindow.h"
 #include "ui/SmokeRunner.h"
 #include "ui/TrayController.h"
@@ -58,6 +59,7 @@ int main(int argc, char** argv) {
         qputenv("QT_QPA_PLATFORM", "windows:fontengine=freetype");
 #endif
     QApplication app(argc, argv);
+    if(!banapig::Translation::instance().setLanguage("system"))return 7;
     banapig::WidgetStyle::install();
     app.setApplicationName("Banapig"); app.setOrganizationName("Banapig"); app.setApplicationVersion(BANAPIG_VERSION); app.setQuitOnLastWindowClosed(false);
     app.setWindowIcon(banapig::TrayController::icon());
@@ -89,7 +91,7 @@ int main(int argc, char** argv) {
     QThreadPool::globalInstance()->setMaxThreadCount(2);
     banapig::AppController controller(root, smoke, nullptr, qualification ? banapig::createMeasurementPlatform() : nullptr);
     if (!importLink.isEmpty()) controller.suppressAutomaticStartup();
-    QObject::connect(&controller,&banapig::AppController::stateChanged,&app,[&controller] { banapig::UiTheme::setPreferences(controller.settings().appearance,controller.settings().textScale); });
+    QObject::connect(&controller,&banapig::AppController::stateChanged,&app,[&controller] { banapig::Translation::instance().setLanguage(controller.settings().language);banapig::UiTheme::setPreferences(controller.settings().appearance,controller.settings().textScale); });
     banapig::TrayController tray(&controller);
     banapig::GuiHost gui(&controller, !smoke && tray.available());
     QObject::connect(&protocolInbox,&banapig::ProtocolInbox::activated,&gui,[&gui] { gui.show(); });
