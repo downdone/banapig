@@ -4571,6 +4571,26 @@ private slots:
         const auto output=qEnvironmentVariable("BANAPIG_UI_SCREENSHOTS"); if (!output.isEmpty()) { window.setPage(3); QVERIFY(window.grab().save(output+"/rules-bilingual.png")); window.setPage(6); QVERIFY(window.grab().save(output+"/settings-footer.png")); }
         QSignalSpy exited(&controller,&AppController::exitReady); controller.requestExit(); QTRY_COMPARE(exited.size(),1);
     }
+    void alarmLanguageRetainsReasonAndRecoveryTarget() {
+        const auto restore=qScopeGuard([]{Translation::instance().setLanguage("zh_CN");UiTheme::setPreferences("light",100);});
+        QVERIFY(Translation::instance().setLanguage("zh_CN"));
+        AppState state;const auto issue=alarmPresentation(state,{},"opaque fixture reason",OperationId::ProfileImport);
+        QCOMPARE(issue.target,RecoveryTarget::Profiles);QVERIFY(issue.visible());
+        AlarmDialog dialog(issue,false,nullptr);dialog.setAttribute(Qt::WA_DeleteOnClose,false);dialog.show();
+        auto* reason=dialog.findChild<QTextEdit*>("statusAlarmReason");auto* explanation=dialog.findChild<QLabel*>("statusAlarmExplanation");
+        QVERIFY(reason&&explanation&&dialog.recoveryButton());QSignalSpy recovery(dialog.recoveryButton(),&QPushButton::clicked);
+        QVERIFY(Translation::instance().setLanguage("en"));
+        QTRY_COMPARE(dialog.windowTitle(),QString("Profile operation incomplete"));
+        QCOMPARE(dialog.recoveryButton()->text(),QString("Open Profiles"));QVERIFY(explanation->text().startsWith("Your input"));
+        auto* footer=dialog.findChild<QDialogButtonBox*>();QVERIFY(footer);QTRY_COMPARE(footer->button(QDialogButtonBox::Close)->text(),QString("Done"));
+        QCOMPARE(reason->toPlainText(),QString("opaque fixture reason"));QCOMPARE(recovery.count(),0);
+        if(const auto out=qEnvironmentVariable("BANAPIG_UI_SCREENSHOTS");!out.isEmpty()){
+            QDir().mkpath(out);UiTheme::setPreferences("dark",120);QTest::qWait(50);QVERIFY(dialog.grab().save(out+"/alarm-en-dark.png"));
+        }
+        QVERIFY(Translation::instance().setLanguage("zh_CN"));QTRY_COMPARE(dialog.windowTitle(),QString::fromUtf8("配置操作未完成"));
+        QCOMPARE(dialog.recoveryButton()->text(),QString::fromUtf8("打开配置页"));QCOMPARE(reason->toPlainText(),QString("opaque fixture reason"));QCOMPARE(recovery.count(),0);
+        QTRY_COMPARE(footer->button(QDialogButtonBox::Close)->text(),QString::fromUtf8("完成"));
+    }
     void nodeLocationHints() {
         QCOMPARE(NodePresentation::icon("HK one",true).cacheKey(),NodePresentation::icon("香港 two").cacheKey());
         QCOMPARE(NodePresentation::icon("unknown one").cacheKey(),NodePresentation::icon("unknown two").cacheKey());

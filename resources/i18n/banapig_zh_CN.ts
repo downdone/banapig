@@ -5576,4 +5576,190 @@ Measured: </source>
             <translation>远端时间</translation>
         </message>
     </context>
+    <context>
+        <name>Alerts</name>
+        <message>
+            <location filename="../../src/ui/AlarmDialog.cpp" line="23" />
+            <source>App data could not be loaded. Writes are paused; back up the data folder first.</source>
+            <translation>应用数据无法加载，写入已暂停。请先备份数据目录。</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/AlarmDialog.cpp" line="25" />
+            <source>Alert reason</source>
+            <translation>告警原因</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/AlarmDialog.cpp" line="30" />
+            <source>If the data belongs to another Windows account, open it in that account and export a password-protected backup.</source>
+            <translation>如果数据来自另一 Windows 账户，请在原账户中打开原始数据并导出密码备份。</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/AlarmDialog.cpp" line="32" />
+            <source>Done</source>
+            <translation>完成</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/AlarmDialog.cpp" line="33" />
+            <source>Copy reason</source>
+            <translation>复制原因</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/AlarmDialog.cpp" line="35" />
+            <source>Open data folder</source>
+            <translation>打开数据目录</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/AlarmDialog.cpp" line="37" />
+            <source>Updates and version</source>
+            <translation>更新与版本</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/AlarmDialog.cpp" line="37" />
+            <source>Resolve proxy settings</source>
+            <translation>处理代理设置</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/AlarmDialog.cpp" line="37" />
+            <source>Open Profiles</source>
+            <translation>打开配置页</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/AlarmDialog.cpp" line="37" />
+            <source>Open network settings</source>
+            <translation>打开网络设置</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/AlarmDialog.cpp" line="37" />
+            <source>Check runtime component</source>
+            <translation>检查运行组件</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/AlarmDialog.cpp" line="37" />
+            <source>Check runtime status again</source>
+            <translation>重新检查运行状态</translation>
+        </message>
+    </context>
+    <context>
+        <name>Feedback</name>
+        <message>
+            <location filename="../../src/ui/FeedbackSync.cpp" line="67" />
+            <source>Operation incomplete · %1</source>
+            <translation>操作未完成 · %1</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/FeedbackSync.cpp" line="76" />
+            <source>Read-only protection</source>
+            <translation>只读保护</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/FeedbackSync.cpp" line="76" />
+            <source>App data cannot be written safely right now. View details or open the data folder to resolve it.</source>
+            <translation>应用数据暂时不能安全写入。请查看详情或打开数据目录处理。</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/FeedbackSync.cpp" line="79" />
+            <source>Runtime needs attention</source>
+            <translation>运行需要处理</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/FeedbackSync.cpp" line="79" />
+            <source>A runtime problem occurred. View the reason or logs, or check runtime status again.</source>
+            <translation>当前运行遇到问题。可以查看原因、日志，或重新检查运行状态。</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/FeedbackSync.cpp" line="82" />
+            <source>Settings not saved</source>
+            <translation>设置未保存</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/FeedbackSync.cpp" line="82" />
+            <source>Correct the input in Settings and try again. Saved settings remain in effect.</source>
+            <translation>请回到设置修正输入后重试。已保存的设置仍然有效。</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/FeedbackSync.cpp" line="83" />
+            <source>Takeover confirmation required</source>
+            <translation>需要接管确认</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/FeedbackSync.cpp" line="83" />
+            <source>Existing system proxy settings are unchanged. Choose takeover explicitly or keep the current settings.</source>
+            <translation>已有系统代理设置保持不变。可以明确选择接管，或继续使用原设置。</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/FeedbackSync.cpp" line="85" />
+            <source>Proxy preparation failed</source>
+            <translation>代理准备失败</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/FeedbackSync.cpp" line="85" />
+            <source>The runtime component or configuration could not be prepared. View the reason and check the runtime component.</source>
+            <translation>运行组件或配置未能准备就绪。请查看具体原因，并检查运行组件。</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/FeedbackSync.cpp" line="87" />
+            <source>Proxy operation incomplete</source>
+            <translation>代理操作未完成</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/FeedbackSync.cpp" line="87" />
+            <source>The system proxy is still managed by other settings. Choose takeover or keep the current settings.</source>
+            <translation>系统代理仍由其他设置管理。可以选择接管，或保持现状。</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/FeedbackSync.cpp" line="87" />
+            <source>Try the proxy switch again; view details for the reason.</source>
+            <translation>可以重试代理开关；具体原因见详情。</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/FeedbackSync.cpp" line="89" />
+            <source>Profile operation incomplete</source>
+            <translation>配置操作未完成</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/FeedbackSync.cpp" line="89" />
+            <source>Your input and existing profiles are retained. Return to Profiles to correct the input or try again.</source>
+            <translation>输入和已有配置保持可用。请回到配置页修正或重试。</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/FeedbackSync.cpp" line="91" />
+            <source>Network settings incomplete</source>
+            <translation>网络设置未完成</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/FeedbackSync.cpp" line="91" />
+            <source>Check network permissions and TUN settings, then try again.</source>
+            <translation>请检查网络权限和TUN设置后重试。</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/FeedbackSync.cpp" line="92" />
+            <source>Operation incomplete</source>
+            <translation>操作未完成</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/FeedbackSync.cpp" line="92" />
+            <source>View the reason and logs, then try again where you started the operation.</source>
+            <translation>可以查看原因和日志，并在原操作位置重试。</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/FeedbackSync.cpp" line="98" />
+            <source>Update confirmation failed</source>
+            <translation>更新确认失败</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/FeedbackSync.cpp" line="98" />
+            <source>The new version has not completed startup confirmation. Exit and reopen the app. If it still fails, repair it with the latest installer.</source>
+            <translation>新版本尚未完成启动确认。请退出后重新打开；仍失败时使用最新安装包修复。</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/FeedbackSync.cpp" line="99" />
+            <source>Previous versions retained</source>
+            <translation>旧版本已保留</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/FeedbackSync.cpp" line="99" />
+            <source>Cleanup was skipped because the versions still in use could not be fully identified. Proxy and tunnel connections are unchanged.</source>
+            <translation>暂时无法完整确认哪些版本仍在使用。为避免误删，已跳过清理；这项维护不修改代理或隧道连接。</translation>
+        </message>
+    </context>
 </TS>

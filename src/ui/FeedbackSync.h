@@ -1,8 +1,10 @@
 #pragma once
 #include "Route.h"
 #include "domain/Types.h"
+#include "domain/LocalizedText.h"
 #include <QObject>
 #include <QStringList>
+#include <utility>
 
 namespace banapig {
 
@@ -41,7 +43,17 @@ struct AlarmPresentation {
     QString title, explanation, technical;
     RecoveryTarget target=RecoveryTarget::Runtime;
     bool warning=false;
+    AlarmPresentation()=default;
+    AlarmPresentation(QString title,QString explanation,QString technical,RecoveryTarget target=RecoveryTarget::Runtime,bool warning=false)
+        :title(std::move(title)),explanation(std::move(explanation)),technical(std::move(technical)),target(target),warning(warning),
+         titleSource_(LocalizedText::literal(this->title)),explanationSource_(LocalizedText::literal(this->explanation)){}
+    AlarmPresentation(LocalizedText title,LocalizedText explanation,QString technical,RecoveryTarget target=RecoveryTarget::Runtime,bool warning=false)
+        :AlarmPresentation(title.render(),explanation.render(),std::move(technical),target,warning){titleSource_=std::move(title);explanationSource_=std::move(explanation);}
+    LocalizedText titleText()const{return titleSource_;}
+    LocalizedText explanationText()const{return explanationSource_;}
     bool visible() const { return !title.isEmpty(); }
+private:
+    LocalizedText titleSource_,explanationSource_;
 };
 AlarmPresentation alarmPresentation(const AppState& state,const QString& readOnlyReason,
     const QString& operationError,OperationId operation,const QString& errorCode = {});

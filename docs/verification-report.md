@@ -2,6 +2,10 @@
 
 ## I18N35 规则与国际化基础（2026-12-06，全局迁移进行中）
 
+告警源文本片：AlarmPresentation保留title/explanation源值和兼容显示快照，FeedbackSync仍唯一分类恢复目标；AlarmDialog只绑定呈现，不读Controller或重新分类。技术原因保持原文，原文构造的测试/外部原因不被反向匹配。TaskFooter自定义标准按钮名增加源值重载，在Qt重置标准文字后渲染；Done/完成不被Close覆盖。feedback-source-final-build产品/主UI目标通过；feedback-tests五项首轮全过45.49秒（状态栏、反馈路由、通用控件及两项目录）。新增真实告警语言往返保持技术原文和恢复目标，零点击；原生feedback-native为3 passed/0 failed/799毫秒，英文深色120%原图已直接审视，说明/技术原因/复制/恢复/完成完整可见。
+
+目录1032→1068（1047中文+21英文标准），中文源候选2545→2509；规模/边数由本片度量输出收紧登记，无新增持久或权限协议。其他业务错误、页面及最终打包仍进行中，本片未生成预览包。
+
 上述源绑定/布局追加的最终结算：shared-layout-regression中10/12通过，appearance_prefs_tests暴露一般LayoutRequest触发窗口回弹（Hotkeys主动780×500后被增高582）；appearance_tests曾在brandSignature场景发生SEGV，单场景GDB未复现崩溃，只观察到默认英文下硬编码144侧栏断言失败（实为185），原崩溃根因未确证，不反推成布局原因。窗口重测触发器改为LanguageChange/FontChange，增加主动resize不回弹反例；外观夹具显式中文后宽度实际146，按既有I18N自然宽度合同改为折叠/展开恢复实际初值并继续检查全局上限、所有入口和对齐，没有改产品侧栏宽度。原始回归/重试失败日志均保留。
 
 layout-policy-final中appearance_prefs_tests21.86秒、backup_tests18.00秒首轮通过；旧144断言仍失败并保留后，仅重建外观测试（sidebar-roundtrip-build），最终appearance_tests首轮通过69.79秒，无崩溃。task-policy-native新增几何+手动resize反例为3 passed/0 failed/1371毫秒；core-native为3 passed/0 failed/834毫秒，英文原图已直接审视，历史/维护动作/路径字段完整、选中身份保留。相同源文本机制的13项集成证据沿上段；最终全量冻结仍需一次默认集成，未将本片局部通过当作全量包资格。

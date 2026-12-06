@@ -478,7 +478,7 @@ add_test(NAME ui_components COMMAND banapig_ui_tests switchKnobKeepsContrastAcro
     set_tests_properties(ui_components PROPERTIES TIMEOUT 120 ENVIRONMENT "QT_QPA_PLATFORM=offscreen" RESOURCE_LOCK system_clipboard)
     add_test(NAME operation_claim COMMAND banapig_ui_tests operationClaimOnlyAdmitsItsOwnOperation -o "${CMAKE_BINARY_DIR}/operation-claim.xml,xml")
     set_tests_properties(operation_claim PROPERTIES TIMEOUT 30 ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
-    add_test(NAME status_bar_tests COMMAND banapig_ui_tests persistentStatusBarDoesNotMovePages readOnlyAlarmKeepsFailureDetails statusCoversEveryFactKind -o "${CMAKE_BINARY_DIR}/status-bar-tests.xml,xml")
+    add_test(NAME status_bar_tests COMMAND banapig_ui_tests persistentStatusBarDoesNotMovePages readOnlyAlarmKeepsFailureDetails statusCoversEveryFactKind alarmLanguageRetainsReasonAndRecoveryTarget -o "${CMAKE_BINARY_DIR}/status-bar-tests.xml,xml")
     # P4.1 反馈路由：页面级结果不进状态栏、告警与最近操作两段并存、归属表逐条固定。
     add_test(NAME feedback_routing_tests COMMAND banapig_ui_tests rulesNextStepOnlyNavigatesWithoutOpeningTheEditor operationResultsGoToTheirOwnPage feedbackTargetsStayExplicit pageFeedbackKeepsToneAcrossPages startupUpdateWarningsStayIndependent -o "${CMAKE_BINARY_DIR}/feedback-routing-tests.xml,xml")
     set_tests_properties(feedback_routing_tests PROPERTIES TIMEOUT 60 ENVIRONMENT "QT_QPA_PLATFORM=offscreen")

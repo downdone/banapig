@@ -1,3 +1,4 @@
+#include "UiText.h"
 #include "TaskFooter.h"
 #include "AlarmDialog.h"
 #include "UiIcons.h"
@@ -12,29 +13,29 @@
 namespace banapig {
 AlarmDialog::AlarmDialog(const AlarmPresentation& issue,bool readOnly,QWidget* parent):TaskDialog(parent) {
     setTaskWindowKind(TaskWindowKind::Message);
-    setObjectName("statusAlarmDialog");setWindowTitle(issue.title);setAttribute(Qt::WA_DeleteOnClose);
+    setObjectName("statusAlarmDialog");UiText::set(this,"windowTitle",issue.titleText());setAttribute(Qt::WA_DeleteOnClose);
     TaskScrolling::declareEditorOwnsScrolling(this);
     auto* outer=new QVBoxLayout(this);WindowParts::dialogInsets(outer);
     // 说明自然换行，只有技术文本滚动，操作区始终在正文之外。
     auto* panel=new QWidget(this);outer->addWidget(panel,1);
     auto* body=new QVBoxLayout(panel);body->setContentsMargins(0,0,0,0);body->setSpacing(UiTheme::InlineGap2);
     auto addText=[&](const QString& text){auto* label=new QLabel(text,panel);label->setWordWrap(true);body->addWidget(label);return label;};
-    if(readOnly)addText("应用数据无法加载，写入已暂停。请先备份数据目录。");
-    addText(issue.explanation)->setObjectName("statusAlarmExplanation");
-    auto* detail=new QTextEdit(panel);detail->setObjectName("statusAlarmReason");detail->setAccessibleName("告警原因");
+    if(readOnly){auto* label=addText({});UiText::set(label,"text",localized("Alerts","App data could not be loaded. Writes are paused; back up the data folder first."));}
+    auto* explanation=addText({});explanation->setObjectName("statusAlarmExplanation");UiText::set(explanation,"text",issue.explanationText());
+    auto* detail=new QTextEdit(panel);detail->setObjectName("statusAlarmReason");UiText::set(detail,"accessibleName",localized("Alerts","Alert reason"));
     detail->setPlainText(issue.technical);detail->setReadOnly(true);detail->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
     detail->setMinimumHeight(detail->fontMetrics().lineSpacing()*2+UiTheme::Spacing3);
     detail->setMaximumHeight(detail->fontMetrics().lineSpacing()*(readOnly?5:4)+UiTheme::Spacing3);
     detail->setVisible(!issue.technical.isEmpty());body->addWidget(detail);
-    if(readOnly)addText("如果数据来自另一 Windows 账户，请在原账户中打开原始数据并导出密码备份。")->setProperty("secondary",true);
+    if(readOnly){auto* label=addText({});label->setProperty("secondary",true);UiText::set(label,"text",localized("Alerts","If the data belongs to another Windows account, open it in that account and export a password-protected backup."));}
     body->addStretch();
-    auto* buttons=new TaskFooter(QDialogButtonBox::Close,this);buttons->button(QDialogButtonBox::Close)->setText("完成");
-    auto* copy=buttons->addButton("复制原因",QDialogButtonBox::ActionRole);
+    auto* buttons=new TaskFooter(QDialogButtonBox::Close,this);buttons->setActionText(QDialogButtonBox::Close,localized("Alerts","Done"));
+    auto* copy=buttons->addButton(QString(),QDialogButtonBox::ActionRole);UiText::set(copy,"text",localized("Alerts","Copy reason"));
     connect(copy,&QPushButton::clicked,this,[reason=issue.technical]{QApplication::clipboard()->setText(reason);});
-    if(readOnly){directory_=buttons->addButton("打开数据目录",QDialogButtonBox::ActionRole);directory_->setObjectName("openReadOnlyDataDirectory");}
+    if(readOnly){directory_=buttons->addButton(QString(),QDialogButtonBox::ActionRole);UiText::set(directory_,"text",localized("Alerts","Open data folder"));directory_->setObjectName("openReadOnlyDataDirectory");}
     else {
-        const auto label=issue.target==RecoveryTarget::Updates?QString("更新与版本"):issue.target==RecoveryTarget::Proxy?QString("处理代理设置"):issue.target==RecoveryTarget::Profiles?QString("打开配置页"):issue.target==RecoveryTarget::Network?QString("打开网络设置"):issue.target==RecoveryTarget::Component?QString("检查运行组件"):QString("重新检查运行状态");
-        recovery_=buttons->addButton(label,QDialogButtonBox::ActionRole);recovery_->setObjectName("resolveCurrentIssue");
+        const auto label=issue.target==RecoveryTarget::Updates?localized("Alerts","Updates and version"):issue.target==RecoveryTarget::Proxy?localized("Alerts","Resolve proxy settings"):issue.target==RecoveryTarget::Profiles?localized("Alerts","Open Profiles"):issue.target==RecoveryTarget::Network?localized("Alerts","Open network settings"):issue.target==RecoveryTarget::Component?localized("Alerts","Check runtime component"):localized("Alerts","Check runtime status again");
+        recovery_=buttons->addButton(QString(),QDialogButtonBox::ActionRole);UiText::set(recovery_,"text",label);recovery_->setObjectName("resolveCurrentIssue");
     }
     connect(buttons,&QDialogButtonBox::rejected,this,&QDialog::reject);outer->addWidget(buttons);
 }

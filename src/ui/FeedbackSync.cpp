@@ -64,7 +64,7 @@ FeedbackTarget feedbackTarget(OperationId id, WorkspaceArea area) {
 }
 
 QString statusNoticeText(bool ok, const QString& message) {
-    return ok ? message : QStringLiteral("操作未完成 · ") + message;
+    return ok ? message : localized("Feedback","Operation incomplete · %1").arg(message).render();
 }
 
 QString feedbackTone(bool ok) {
@@ -73,30 +73,30 @@ QString feedbackTone(bool ok) {
 
 AlarmPresentation alarmPresentation(const AppState& state,const QString& readOnlyReason,
     const QString& operationError,OperationId operation,const QString& errorCode) {
-    if(state.readOnly)return {"只读保护","应用数据暂时不能安全写入。请查看详情或打开数据目录处理。",readOnlyReason,RecoveryTarget::Data,true};
+    if(state.readOnly)return {localized("Feedback","Read-only protection"),localized("Feedback","App data cannot be written safely right now. View details or open the data folder to resolve it."),readOnlyReason,RecoveryTarget::Data,true};
     const bool operationOwnsError=!operationError.isEmpty()&&state.lastError==operationError;
     if(!state.lastError.isEmpty()&&!operationOwnsError)
-        return {"运行需要处理","当前运行遇到问题。可以查看原因、日志，或重新检查运行状态。",state.lastError};
+        return {localized("Feedback","Runtime needs attention"),localized("Feedback","A runtime problem occurred. View the reason or logs, or check runtime status again."),state.lastError};
     if(!operationError.isEmpty()) {
         if(operation==OperationId::SettingsApply)
-            return {"设置未保存","请回到设置修正输入后重试。已保存的设置仍然有效。",operationError,RecoveryTarget::Network};
-        if(errorCode=="PROXY_CONSENT_REQUIRED")return {"需要接管确认","已有系统代理设置保持不变。可以明确选择接管，或继续使用原设置。",operationError,RecoveryTarget::Proxy,true};
+            return {localized("Feedback","Settings not saved"),localized("Feedback","Correct the input in Settings and try again. Saved settings remain in effect."),operationError,RecoveryTarget::Network};
+        if(errorCode=="PROXY_CONSENT_REQUIRED")return {localized("Feedback","Takeover confirmation required"),localized("Feedback","Existing system proxy settings are unchanged. Choose takeover explicitly or keep the current settings."),operationError,RecoveryTarget::Proxy,true};
         if(operation==OperationId::CoreStart||operation==OperationId::CoreUpdate)
-            return {"代理准备失败","运行组件或配置未能准备就绪。请查看具体原因，并检查运行组件。",operationError,RecoveryTarget::Component};
+            return {localized("Feedback","Proxy preparation failed"),localized("Feedback","The runtime component or configuration could not be prepared. View the reason and check the runtime component."),operationError,RecoveryTarget::Component};
         if(operation==OperationId::ProxyToggle||operation==OperationId::SystemProxy)
-            return {"代理操作未完成",state.proxy==ProxyState::External?"系统代理仍由其他设置管理。可以选择接管，或保持现状。":"可以重试代理开关；具体原因见详情。",operationError,RecoveryTarget::Proxy};
+            return {localized("Feedback","Proxy operation incomplete"),state.proxy==ProxyState::External?localized("Feedback","The system proxy is still managed by other settings. Choose takeover or keep the current settings."):localized("Feedback","Try the proxy switch again; view details for the reason."),operationError,RecoveryTarget::Proxy};
         if(operation==OperationId::ProfileImport||operation==OperationId::ProfileUpdate||operation==OperationId::ProfileActivate||operation==OperationId::ProfileBatch)
-            return {"配置操作未完成","输入和已有配置保持可用。请回到配置页修正或重试。",operationError,RecoveryTarget::Profiles};
+            return {localized("Feedback","Profile operation incomplete"),localized("Feedback","Your input and existing profiles are retained. Return to Profiles to correct the input or try again."),operationError,RecoveryTarget::Profiles};
         if(operation==OperationId::TunToggle||operation==OperationId::TunSettings)
-            return {"网络设置未完成","请检查网络权限和TUN设置后重试。",operationError,RecoveryTarget::Network};
-        return {"操作未完成","可以查看原因和日志，并在原操作位置重试。",operationError};
+            return {localized("Feedback","Network settings incomplete"),localized("Feedback","Check network permissions and TUN settings, then try again."),operationError,RecoveryTarget::Network};
+        return {localized("Feedback","Operation incomplete"),localized("Feedback","View the reason and logs, then try again where you started the operation."),operationError};
     }
     return state.appUpdateConfirmationFailed?updateWarningPresentation(state):AlarmPresentation{};
 }
 AlarmPresentation updateWarningPresentation(const AppState& state) {
     if(state.appUpdateWarning.isEmpty())return {};
-    if(state.appUpdateConfirmationFailed)return {"更新确认失败","新版本尚未完成启动确认。请退出后重新打开；仍失败时使用最新安装包修复。",state.appUpdateWarning,RecoveryTarget::Updates,false};
-    return {"旧版本已保留","暂时无法完整确认哪些版本仍在使用。为避免误删，已跳过清理；这项维护不修改代理或隧道连接。",state.appUpdateWarning,RecoveryTarget::Updates,true};
+    if(state.appUpdateConfirmationFailed)return {localized("Feedback","Update confirmation failed"),localized("Feedback","The new version has not completed startup confirmation. Exit and reopen the app. If it still fails, repair it with the latest installer."),state.appUpdateWarning,RecoveryTarget::Updates,false};
+    return {localized("Feedback","Previous versions retained"),localized("Feedback","Cleanup was skipped because the versions still in use could not be fully identified. Proxy and tunnel connections are unchanged."),state.appUpdateWarning,RecoveryTarget::Updates,true};
 }
 
 } // namespace banapig

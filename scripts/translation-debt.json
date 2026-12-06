@@ -1395,20 +1395,6 @@
       "f9e98e2bacb1ad55",
       "fa1a62a0e7cb6f3f"
     ],
-    "src/ui/AlarmDialog.cpp": [
-      "09ced6a56b6e317c",
-      "0dbd517cb7ed4a6f",
-      "14b7ba2f9777b161",
-      "22a5a13141782838",
-      "4f64ce179c031419",
-      "5a73ae60f30b9728",
-      "7fcfa0bd2902ee62",
-      "a225aef8de947f16",
-      "b5743c168f3bad20",
-      "bc53455a7abcf23a",
-      "dcc3b58fc682a47c",
-      "e5fe51d3532cc9a7"
-    ],
     "src/ui/BrandSignature.cpp": [
       "6bbd5d2d0d9028fd",
       "804b9950c6233fdb"
@@ -1533,32 +1519,6 @@
       "dca50c34c6d53b26",
       "e8f27854336652e1",
       "ee54ace69cb5e5e8"
-    ],
-    "src/ui/FeedbackSync.cpp": [
-      "0d0857c021c90536",
-      "199734ab95fec1b3",
-      "1cb8beab58a4ec00",
-      "2ed1fe3a98b03c8c",
-      "316a0c5092bacae5",
-      "3ea53f8df778d7a3",
-      "4e0c9010153bf4fe",
-      "4ec7bf15d06cf394",
-      "51b679cd57c5d4dc",
-      "592c4f465966359b",
-      "688354bcb0dd924c",
-      "715d8242d2a94ebf",
-      "76a0d0a64f3a23e6",
-      "83593b0570adabb4",
-      "8cd2c975025a9a17",
-      "a9cb2a8d38d0db07",
-      "b8806909e04d3948",
-      "bd1f131b006cfa9b",
-      "bdc584bdaa194051",
-      "cee3dea80f60fd69",
-      "d141ae389d12257e",
-      "df1390703ab583d8",
-      "e96acef50ca2e9fe",
-      "ea561a39e3be8ca6"
     ],
     "src/ui/GroupPickerPopup.h": [
       "853d17b1fb6837d1",
