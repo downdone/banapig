@@ -45,3 +45,7 @@ TUN排版复核（用户截图纠正）：原生文字完整并不代表视觉�
 TUN构图进一步收敛：服务摘要横跨顶部，真实技术事实使用次级文字自然换行的短摘要；参数卡内以TaskColumns分为基础与路由两组短表单，路由文本全宽置底。窄窗仅重排这两组，不改变控件实例、单位或草稿。取消服务/参数等分左右两大卡的布局，避免左侧长期空洞。
 
 DNS及共享YAML表单切片：沿用Qt翻译/TranslationScope，不新增控件副本或持久字段。YamlFields仅标签按当前语言投影，key/kind/choices与patch协议保持；表单重译不得调用fill/pump/enqueue，不改变待同步changes、revision、原始YAML、凭据显隐或选中视图。复杂字段/超长只读提示由已有值与unsupported集合派生；引用选择器只改占位label，保留用户成员及选择。DNS查询保留最后Result，重译结果标题/状态不重发query或inspect，不改变domain/type/当前视图；保存失败原reason保留。纯解析错误及其他业务错误分批迁移，原错误不得反向匹配译文。接口/持久/安全沿ADR既有约束；验收中英往返、未同步失败草稿、复杂字段、秘密回显、引用选择、只读预览/查询结果与零平台写入，原生正常/窄窗截图另行审视。
+
+节点/策略组目录切片：先迁移ProxyEditorDialog列表容器与其拥有的回执，不把尚未迁移的定义/导入/移除子任务计为完成。列表状态改为Unchanged/Edited/Removed稳定枚举，颜色与删改控制不得依赖中文状态文本；Delegate按当前语言投影并为状态文字测量自然宽度。重译只改标题/标签/菜单/空态/当前回执和可访问描述，不调用refresh/loadEntries，不清空model/搜索/选中/滚动，不改变draft/saved/expected或Controller命令。加载失败保留原reason；列表内回执由呈现回调保留参数，就地重译不从已有显示文字反推。复用TranslationScope与TaskFooter，无持久协议、路由及权限变化；验收双语、搜索选中/模型身份/滚动保留、Edited/Removed状态、重置计数、保存失败及零平台写入，并审视真实中英/窄窗截图。子任务独立容器及其动态状态迁移另片完成。
+
+定义编辑子任务设计：将现有内嵌布局抽为独立ProxyDefinitionDialog（ui），输入ProxyDefinitionDraft仅包含kind/稳定名称/YAML/已存在名称/成员/Provider列表；通过current与stage回调与目录集成，组件不依赖Controller、不保存配置。保留原name/YAML一致性、重复/空白/64KiB限制、sourceCurrent检查和DialogDraftGuard；stage仅回交显式名称/YAML，本地父草稿继续由目录拥有。复用YamlFormEditor/ContextNote/TaskFooter，字段与错误枚举就地重译，不复制校验或恢复状态。先用current=false/true与stage计数替身验证；再复验目录真实入口、失败保留、取消和原生中英/窄窗。无持久/网络/权限协议变化；凭据仅在原编辑器内，中文帮助按钮文字由ContextNote自己的renderer重译。

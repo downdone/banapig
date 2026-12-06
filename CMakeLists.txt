@@ -181,7 +181,7 @@ add_library(banapig_ui STATIC src/ui/ProfileCollectionTools.h src/ui/ProfileColl
     src/ui/RuleOverlayDialog.h src/ui/RuleOverlayDialog.cpp
     src/ui/RuleBuilderPanel.h src/ui/RuleResultsToolbar.h
     src/ui/DnsDialog.h src/ui/DnsDialog.cpp
-    src/ui/ProxyEditorDialog.h src/ui/ProxyEditorDialog.cpp
+    src/ui/ProxyEditorDialog.h src/ui/ProxyEditorDialog.cpp src/ui/ProxyDefinitionDialog.h src/ui/ProxyDefinitionDialog.cpp
     src/ui/NodeLinksEditor.h src/ui/NodeLinksEditor.cpp
     src/ui/ProxyChainDialog.h src/ui/ProxyChainDialog.cpp
     src/ui/ProtocolImportQueue.h src/ui/ProtocolImportQueue.cpp

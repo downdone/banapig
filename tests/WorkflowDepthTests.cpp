@@ -1,4 +1,5 @@
 #include "SettingsTestActions.h"
+#include "common/Translation.h"
 #include "diagnostics/Diagnostics.h"
 #include "ui/SettingsSearch.h"
 #include "ui/ProfileCardList.h"
@@ -79,7 +80,7 @@ class WorkflowDepthTests final : public QObject {
         QTimer::singleShot(0,[button] { for (auto* widget:QApplication::topLevelWidgets()) if (auto* box=qobject_cast<QMessageBox*>(widget)) box->button(button)->click(); });
     }
 private slots:
-    void initTestCase() { WidgetStyle::install(); UiTheme::install(); }
+    void initTestCase() { QVERIFY(Translation::instance().setLanguage("zh_CN"));WidgetStyle::install(); UiTheme::install(); }
     void settingsSearchLocatesWithoutEditingOrDiscardingDrafts() {
         QTemporaryDir root;
         auto platform=std::make_shared<DepthPlatform>();
@@ -121,8 +122,11 @@ private slots:
 
         search->setText("外观");
         QVERIFY(results->isVisible());
-        QVERIFY(results->item(0)->text().contains("常用 › 外观"));
-        QVERIFY(results->item(0)->data(Qt::UserRole).toBool());
+        // Section matches can precede a specific setting; assert the target, not its incidental rank.
+        QListWidgetItem* appearanceResult=nullptr;QStringList appearanceResults;
+        for(int i=0;i<results->count();++i){auto* item=results->item(i);appearanceResults.append(item->text());if(item->text().contains("常用 › 外观"))appearanceResult=item;}
+        QVERIFY2(appearanceResult,qPrintable(appearanceResults.join(" | ")));
+        QVERIFY(appearanceResult->data(Qt::UserRole).toBool());
         if (!output.isEmpty()) QVERIFY(window.grab().save(output+"/settings-search-appearance.png"));
         search->setText("规则 自定义");
         QVERIFY(results->isVisible());

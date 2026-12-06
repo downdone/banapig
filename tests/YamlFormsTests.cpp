@@ -10,6 +10,8 @@
 #include "common/AtomicFile.h"
 #include "ui/YamlFormEditor.h"
 #include "ui/ProxyEditorDialog.h"
+#include "ui/ProxyDefinitionDialog.h"
+#include <QToolButton>
 #include "ui/DnsDialog.h"
 #include "ui/UiTheme.h"
 #include "ui/WidgetStyle.h"
@@ -85,6 +87,23 @@ private slots:
         platform->failSeal=true;QTRY_VERIFY(save->isEnabled());save->click();QTRY_COMPARE_WITH_TIMEOUT(finished.size(),1,15000);QVERIFY(!finished.first()[0].toBool());
         auto* hint=banapig::test::requireChild<QLabel>(&dialog,"dnsHint");QVERIFY(hint);QVERIFY(hint->text().startsWith("Could not save DNS: "));
         QVERIFY(Translation::instance().setLanguage("zh_CN"));QTRY_VERIFY(hint->text().startsWith("保存 DNS 失败："));QCOMPARE(raw->toPlainText(),draft);QCOMPARE(platform->writes,0);QCOMPARE(finished.size(),1);
+    }
+    void definitionLanguageKeepsIdentityErrorsAndStagesOnlyFreshDrafts(){
+        const auto restore=qScopeGuard([]{Translation::instance().setLanguage("zh_CN");UiTheme::setPreferences("system",100);});
+        ProxyDefinitionDraft spec;spec.kind="nodes";spec.name="Node";spec.yaml="name: Node\ntype: http\nserver: fixture.test\nport: 80\npassword: private-fixture\n";
+        bool fresh=false;int staged=0;QString stagedName,stagedYaml;
+        const auto stage=[&](const QString& name,const QString& yaml){++staged;stagedName=name;stagedYaml=yaml;};
+        ProxyDefinitionDialog dialog(spec,[&]{return fresh;},stage);dialog.setAttribute(Qt::WA_DeleteOnClose,false);dialog.resize(700,560);dialog.show();
+        auto* fields=dialog.findChild<YamlFormEditor*>();QVERIFY(fields);QTRY_VERIFY(fields->valid());auto* keep=banapig::test::requireChild<QPushButton>(&dialog,"acceptProxyEntry");QVERIFY(keep);auto* raw=banapig::test::requireChild<QPlainTextEdit>(&dialog,"proxyEntryYaml");QVERIFY(raw);auto* name=banapig::test::requireChild<QLineEdit>(&dialog,"proxyEntryName");QVERIFY(name);QVERIFY(name->isReadOnly());
+        keep->click();QCOMPARE(staged,0);auto* issue=banapig::test::requireChild<QLabel>(&dialog,"proxyEntryFeedback");QVERIFY(issue);QVERIFY(!issue->text().isEmpty());auto* help=banapig::test::requireChild<QToolButton>(&dialog,"contextHelp");QVERIFY(help);help->setChecked(true);
+        QVERIFY(Translation::instance().setLanguage("en"));QTRY_COMPARE(dialog.windowTitle(),QString("Edit definition"));QTRY_VERIFY(issue->text().startsWith("The running state"));QCOMPARE(raw->toPlainText(),spec.yaml);QCOMPARE(name->text(),spec.name);QCOMPARE(staged,0);QTRY_COMPARE(help->toolTip(),QString("Usage notes"));QVERIFY(help->isChecked());
+        auto* details=banapig::test::requireChild<QLabel>(&dialog,"contextExplanation");QVERIFY(details);QVERIFY(details->isVisible());screenshot(&dialog,"definition-en-stale");
+        fresh=true;raw->setPlainText("name: Other\ntype: http\nserver: fixture.test\nport: 80\n");QTRY_VERIFY(fields->valid());keep->click();QCOMPARE(staged,0);QVERIFY(issue->text().startsWith("The YAML name"));
+        QVERIFY(Translation::instance().setLanguage("zh_CN"));QTRY_VERIFY(issue->text().contains("name"));QCOMPARE(raw->toPlainText(),QString("name: Other\ntype: http\nserver: fixture.test\nport: 80\n"));QVERIFY(help->isChecked());
+        raw->setPlainText(spec.yaml);QTRY_VERIFY(fields->valid());keep->click();QCOMPARE(staged,1);QCOMPARE(stagedName,spec.name);QCOMPARE(stagedYaml,spec.yaml);
+        ProxyDefinitionDraft duplicate=spec;duplicate.creating=true;duplicate.existingNames.insert(spec.name);ProxyDefinitionDialog add(duplicate,[]{return true;},stage);add.setAttribute(Qt::WA_DeleteOnClose,false);add.show();const int narrowWidth=design::ShadowrocketStyle::textEditorWindow.minimumWidth;add.resize(narrowWidth,480);auto* addFields=add.findChild<YamlFormEditor*>();QVERIFY(addFields);QTRY_VERIFY(addFields->valid());auto* addKeep=banapig::test::requireChild<QPushButton>(&add,"acceptProxyEntry");QVERIFY(addKeep);addKeep->click();QCOMPARE(staged,1);
+        auto* addIssue=banapig::test::requireChild<QLabel>(&add,"proxyEntryFeedback");QVERIFY(addIssue);QVERIFY(!addIssue->text().isEmpty());QVERIFY(Translation::instance().setLanguage("en"));QTRY_VERIFY(addIssue->text().startsWith("Use a unique"));UiTheme::setPreferences("dark",120);QCoreApplication::processEvents();QCOMPARE(add.width(),narrowWidth);QVERIFY(add.rect().contains(QRect(addKeep->mapTo(&add,QPoint()),addKeep->size())));screenshot(&add,"definition-en-dark-duplicate");
+        auto* newName=banapig::test::requireChild<QLineEdit>(&add,"proxyEntryName");QVERIFY(newName);newName->setText("Unique");QTRY_VERIFY(addFields->valid());addKeep->click();QCOMPARE(staged,2);QCOMPARE(stagedName,QString("Unique"));QVERIFY(stagedYaml.contains("private-fixture"));
     }
     void typedPatchesPreserveUntouchedValuesAndRejectDamagedInput() {
         const QString source="name: Test\ntype: vless\nserver: old.test\nport: 443\nuuid: private-fixture\ntls: false\nreality-opts: {public-key: preserve-me, short-id: abc}\n";

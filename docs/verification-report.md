@@ -2,6 +2,20 @@
 
 ## I18N35 规则与国际化基础（2026-12-06，全局迁移进行中）
 
+第十二片节点目录与定义编辑：目录重译在原model上更新标题/菜单/空态/呈现回执，不调用refresh/loadEntries；搜索、选中项和滚动保持。EntryEditState枚举分离Unchanged/Edited/Removed与显示文字，颜色不再匹配中文“已移除”；Delegate按当前文字自然宽度安排状态，可访问描述同步。重置/导入/移除的父级回执保留参数，保存失败原reason保持，不反向解析译文。
+
+定义表单抽为独立ProxyDefinitionDialog/ProxyDefinitionDraft，以current与stage回调连接父目录；不依赖Controller或写配置，目录继续拥有saved/draft/expected。复用YamlFormEditor、ContextNote与TaskFooter，名称/YAML一致性、空白/重复/64KiB限制和过期源拒绝保持。ContextNote自己的语言renderer更新帮助入口，setContextNoteText更新内容不改变展开状态。回调替身验证不新鲜不stage、错误跨语言保留、原始YAML/名称不变、重复拒绝及修正后只stage一次；真实节点/组入口、取消和保存失败由现有集成覆盖。导入/移除子任务与其他后端错误仍未迁移。
+
+首轮目录扩大回归暴露workflow_depth_tests旧夹具未固定语言，中文计数/导航/搜索断言遇到英文（i18n35-proxy-directory-tests.log，failures-20261206-182159）。显式zh_CN后仅搜索目标排序断言仍失败（directory-verified-tests，failures-20261206-192823）；期间把预期直接改为可见分组仍失败（workflow-fixture/target），实际输出和源码对照表明同分区Language项先匹配，外观项仍来自手工General面包屑。改为查找可定位的外观结果而不依赖首条排序，单场景3 passed、0 failed、432毫秒（workflow-target-final），流程集首轮通过35.24秒（workflow-final-tests）。手工面包屑与目录owner统一留在I18N35待办，未改产品搜索排序或弱化草稿/定位断言；原始失败保留。
+
+产品/受影响目标重新构建（i18n35-definition-build.log），最终六项CTest首轮全过84.46秒（definition-tests.log）：工作区20.11秒、流程37.91秒、节点编辑19.24秒、YAML表单6.87秒及两项翻译目录。原生目录最终槽含init/cleanup共3 passed、0 failed、1.279秒（proxy-final-native.txt），实际审视最终proxy-directory-en与前轮深色大字目录原图，英文状态/搜索/动作完整，未重建模型或增加平台写入。
+
+定义原生初验3 passed、0 failed、1.940秒（definition-native.txt），审视英文过期与重复错误图；复核发现show前resize被窗口规格覆盖，不作为窄窗资格。补实际宽度断言后640失败，实际720（definition-final-native.txt）；现行textEditorWindow最低720 DIP，测试改按全局下限在show后调整，不修改产品规格。重建夹具后最终3 passed、0 failed、2.090秒（definition-minimum-native.txt），直接审视720 DIP/深色/120%重复错误原图，错误换行与确认/取消完整，凭据仍掩码显示。其内部字段列表沿用唯一滚动面，不称所有字段一屏可见。
+
+规模548文件/41336→550文件/41463，cross-module455→458，Controller依赖者61、边界0和既有规模债务阈值不变；新增两个独立定义组件文件，未新增产品依赖/路由/持久格式。目录664中文词条/21英文标准，余2965个文件内中文候选。全局迁移仍进行中，无新包或发布。
+
+最终219份链接/228份CONTRACT/250份隐私文件、token/翻译/测试接线/功能映射/架构边界均0发现，指标0 drift。目录最终深色大字原图亦已直接审视。
+
 第十一片DNS与共享YAML表单：YamlFields标签按当前语言投影，key/kind/choices不变；共享编辑器只重译标签、固定选项、占位、来源和提示，不调用fill/pump/enqueue、不发activityChanged、不清空待同步patch/凭据或引用选择。复杂字段与失败待同步输入中英往返，原始YAML保持；有限选项按itemData重译。DNS视图/菜单/动作、保存失败包装和已有查询结果重译，最后Result缓存只用于显示，不重新inspect/query。YAML纯解析错误及Controller原始错误仍未迁移，当前不称所有错误已双语。
 
 首次lupdate报告choiceLabel初始化括号多余（i18n35-dns-lupdate.log），构建前修正；最终lupdate无发现、615个既有源词条（dns-lupdate-final.log）。产品/表单/DNS/工作区目标重建成功（i18n35-dns-build/final-build.log）。原生两个新增槽含init/cleanup共4 passed、0 failed、2.640秒（i18n35-dns-native.txt）：保留失败未同步草稿、原始YAML、引用选择、密码掩码/原文、复杂字段禁用、当前DNS视图/来源预览和保存失败草稿，零平台写入。直接审视dns-editor-en、dns-editor-en-dark-narrow及group-en原图，英文标签/固定选项/动作完整；共享字段列表继续由唯一内滚动面拥有，未新增外层滚动或隐藏参数。

@@ -3483,4 +3483,282 @@ nameserver:
             <translation>草稿已填 · 覆盖关闭</translation>
         </message>
     </context>
+    <context>
+        <name>ContextNote</name>
+        <message>
+            <location filename="../../src/ui/ContextNote.h" line="22" />
+            <source>Usage notes</source>
+            <translation>使用说明</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ContextNote.h" line="22" />
+            <source>Show usage notes</source>
+            <translation>查看使用说明</translation>
+        </message>
+    </context>
+    <context>
+        <name>ProxyDefinition</name>
+        <message>
+            <location filename="../../src/ui/ProxyDefinitionDialog.cpp" line="44" />
+            <source>Add definition</source>
+            <translation>新增定义</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ProxyDefinitionDialog.cpp" line="44" />
+            <source>Edit definition</source>
+            <translation>编辑定义</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ProxyDefinitionDialog.cpp" line="45" />
+            <source>Name</source>
+            <translation>名称</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ProxyDefinitionDialog.cpp" line="46" />
+            <source>Use the same name in YAML and above.</source>
+            <translation>YAML 名称须与上方一致。</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ProxyDefinitionDialog.cpp" line="46" />
+            <source>Enter one mihomo YAML definition with the same name. Node credentials stay in this editor and are never logged.</source>
+            <translation>填写单个 mihomo YAML 定义，name 必须与上方一致。节点可能含凭据；只在编辑器内显示，不写日志。</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ProxyDefinitionDialog.cpp" line="47" />
+            <source>Keep in draft</source>
+            <translation>保留到草稿</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ProxyDefinitionDialog.cpp" line="47" />
+            <source>Cancel</source>
+            <translation>取消</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ProxyDefinitionDialog.cpp" line="52" />
+            <source>The running state or source version changed. Reopen this task; your draft is preserved.</source>
+            <translation>运行状态或来源版本已变化，请返回重新打开；草稿仍保留。</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ProxyDefinitionDialog.cpp" line="52" />
+            <source>The YAML name must match the name above before staging.</source>
+            <translation>YAML中的name须与名称一致，请修正后加入草稿</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ProxyDefinitionDialog.cpp" line="52" />
+            <source>Use a unique non-empty name without surrounding spaces and a definition within 64 KiB.</source>
+            <translation>名称不能为空、重复或带首尾空格，定义不能超过64KiB。</translation>
+        </message>
+    </context>
+    <context>
+        <name>ProxyEdits</name>
+        <message>
+            <location filename="../../src/ui/ProxyEditorDialog.cpp" line="47" />
+            <source>Removed</source>
+            <translation>已移除</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ProxyEditorDialog.cpp" line="47" />
+            <source>Edited</source>
+            <translation>已编辑</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ProxyEditorDialog.cpp" line="102" />
+            <location filename="../../src/ui/ProxyEditorDialog.cpp" line="146" />
+            <source>Nodes and groups · </source>
+            <translation>节点与策略组 · </translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ProxyEditorDialog.cpp" line="103" />
+            <location filename="../../src/ui/ProxyEditorDialog.cpp" line="147" />
+            <source>Changes take effect after saving and validation</source>
+            <translation>更改会在保存并校验后生效</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ProxyEditorDialog.cpp" line="103" />
+            <location filename="../../src/ui/ProxyEditorDialog.cpp" line="147" />
+            <source>Editing the running version; pending updates are preserved.</source>
+            <translation>编辑当前运行版本；待应用更新保持不变。</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ProxyEditorDialog.cpp" line="103" />
+            <location filename="../../src/ui/ProxyEditorDialog.cpp" line="147" />
+            <source>Editing the running version; saving reloads it.</source>
+            <translation>编辑当前运行版本；保存后会重载。</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ProxyEditorDialog.cpp" line="103" />
+            <location filename="../../src/ui/ProxyEditorDialog.cpp" line="147" />
+            <source>Editing the saved version; activate it after saving.</source>
+            <translation>编辑已保存版本；保存后可手动使用。</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ProxyEditorDialog.cpp" line="105" />
+            <source>Reading nodes…</source>
+            <translation>正在读取节点…</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ProxyEditorDialog.cpp" line="105" />
+            <source>Reading groups…</source>
+            <translation>正在读取策略组…</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ProxyEditorDialog.cpp" line="110" />
+            <location filename="../../src/ui/ProxyEditorDialog.cpp" line="148" />
+            <source>Nodes</source>
+            <translation>节点</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ProxyEditorDialog.cpp" line="110" />
+            <location filename="../../src/ui/ProxyEditorDialog.cpp" line="148" />
+            <source>Groups</source>
+            <translation>策略组</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ProxyEditorDialog.cpp" line="111" />
+            <location filename="../../src/ui/ProxyEditorDialog.cpp" line="149" />
+            <source>Search nodes or groups</source>
+            <translation>搜索节点或策略组</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ProxyEditorDialog.cpp" line="112" />
+            <location filename="../../src/ui/ProxyEditorDialog.cpp" line="149" />
+            <source>Add…</source>
+            <translation>新增…</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ProxyEditorDialog.cpp" line="113" />
+            <location filename="../../src/ui/ProxyEditorDialog.cpp" line="149" />
+            <source>Edit</source>
+            <translation>编辑</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ProxyEditorDialog.cpp" line="114" />
+            <location filename="../../src/ui/ProxyEditorDialog.cpp" line="149" />
+            <source>More</source>
+            <translation>更多</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ProxyEditorDialog.cpp" line="115" />
+            <location filename="../../src/ui/ProxyEditorDialog.cpp" line="150" />
+            <source>Import node links…</source>
+            <translation>导入节点链接…</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ProxyEditorDialog.cpp" line="115" />
+            <location filename="../../src/ui/ProxyEditorDialog.cpp" line="150" />
+            <source>Remove selected…</source>
+            <translation>移除所选…</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ProxyEditorDialog.cpp" line="115" />
+            <location filename="../../src/ui/ProxyEditorDialog.cpp" line="150" />
+            <source>Restore selected</source>
+            <translation>还原所选</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ProxyEditorDialog.cpp" line="115" />
+            <location filename="../../src/ui/ProxyEditorDialog.cpp" line="150" />
+            <source>Use source definitions</source>
+            <translation>全部沿用订阅</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ProxyEditorDialog.cpp" line="126" />
+            <location filename="../../src/ui/ProxyEditorDialog.cpp" line="150" />
+            <source>Reload</source>
+            <translation>重新读取</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ProxyEditorDialog.cpp" line="132" />
+            <source>Reading source nodes…</source>
+            <translation>正在读取来源节点…</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ProxyEditorDialog.cpp" line="134" />
+            <location filename="../../src/ui/ProxyEditorDialog.cpp" line="151" />
+            <source>Cancel</source>
+            <translation>取消</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ProxyEditorDialog.cpp" line="134" />
+            <location filename="../../src/ui/ProxyEditorDialog.cpp" line="151" />
+            <source>Save and validate</source>
+            <translation>保存并校验</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ProxyEditorDialog.cpp" line="152" />
+            <location filename="../../src/ui/ProxyEditorDialog.cpp" line="188" />
+            <source>Could not read profile content
+%1</source>
+            <translation>配置内容读取失败
+%1</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ProxyEditorDialog.cpp" line="152" />
+            <location filename="../../src/ui/ProxyEditorDialog.cpp" line="167" />
+            <source>Reading nodes and groups from this profile…</source>
+            <translation>正在读取配置中的节点与策略组…</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ProxyEditorDialog.cpp" line="179" />
+            <location filename="../../src/ui/ProxyEditorDialog.cpp" line="220" />
+            <source>No nodes in this profile. Add a node or import links.</source>
+            <translation>此配置没有节点。可新增或导入链接。</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ProxyEditorDialog.cpp" line="180" />
+            <location filename="../../src/ui/ProxyEditorDialog.cpp" line="221" />
+            <source>No groups in this profile. Add a group.</source>
+            <translation>此配置没有策略组。可新增策略组。</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ProxyEditorDialog.cpp" line="217" />
+            <source>No matching nodes. Clear search to show all.</source>
+            <translation>没有匹配的节点。清空搜索框可显示全部。</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ProxyEditorDialog.cpp" line="218" />
+            <source>No matching groups. Clear search to show all.</source>
+            <translation>没有匹配的策略组。清空搜索框可显示全部。</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ProxyEditorDialog.cpp" line="235" />
+            <source>The running state or source version changed. Reopen this editor; your draft is preserved.</source>
+            <translation>运行状态或来源版本已变化，请重新打开；当前草稿仍保留。</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ProxyEditorDialog.cpp" line="253" />
+            <source>Restored the source nodes and groups</source>
+            <translation>已恢复为订阅的节点与策略组</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ProxyEditorDialog.cpp" line="254" />
+            <source>; cleared dialer overrides: %1</source>
+            <translation>；%1 项拨号链覆盖随草稿一并清除</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ProxyEditorDialog.cpp" line="254" />
+            <source> (%1 referenced nodes no longer in the draft)</source>
+            <translation>（其中 %1 项指向草稿中已不存在的节点）</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ProxyEditorDialog.cpp" line="255" />
+            <source>. Save and validate to apply.</source>
+            <translation>。保存并校验后生效。</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ProxyEditorDialog.cpp" line="255" />
+            <source>. No unsaved changes.</source>
+            <translation>。当前没有待保存的更改。</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ProxyEditorDialog.cpp" line="270" />
+            <source>Added %1 node drafts. Add group members, then save and validate to apply.</source>
+            <translation>已加入 %1 个节点草稿；可在策略组页添加成员，保存并校验后生效。</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ProxyEditorDialog.cpp" line="299" />
+            <source>Removed %1 and cleared %2 dialer overrides referencing removed nodes.</source>
+            <translation>已移除「%1」，并同时裁剪 %2 项拨号链覆盖（避免保存时引用已移除的节点）。</translation>
+        </message>
+    </context>
 </TS>

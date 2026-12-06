@@ -1,4 +1,8 @@
 #include "TestPorts.h"
+#include "common/Translation.h"
+#include "UiTestHelpers.h"
+#include <QScopeGuard>
+#include <QTabWidget>
 #include "domain/Validation.h"
 #include <QTcpServer>
 #include "app/AppController.h"
@@ -40,7 +44,25 @@ class ProxyEditsTests final:public QObject {
     Settings settings() const { static const int isolatedPort=isolatedListenerPort(); Settings s; s.mixedPort=isolatedPort; s.startCore=false; s.corePath=QString(BANAPIG_SOURCE_DIR)+"/cores/mihomo.exe"; return s; }
     QJsonObject edits() const { return {{"nodes",QJsonObject{{"New","name: New\ntype: socks5\nserver: 127.0.0.1\nport: 9"}}},{"groups",QJsonObject{{"Test","name: Test\ntype: select\nproxies: [New, DIRECT]"}}},{"remove_nodes",QJsonArray{"Leaf"}}}; }
 private slots:
-    void initTestCase() { WidgetStyle::install(); }
+    void initTestCase() { QVERIFY(Translation::instance().setLanguage("zh_CN"));WidgetStyle::install();UiTheme::install(); }
+    void directoryLanguagePreservesModelSearchSelectionAndReceipts() {
+        const auto restore=qScopeGuard([]{Translation::instance().setLanguage("zh_CN");UiTheme::setPreferences("system",100);});
+        QTemporaryDir root;auto platform=std::make_shared<EditPlatform>();ProfileStore store(root.path(),platform);QVERIFY(store.load().result.ok);Profile profile;profile.id=newId();profile.name="用户配置";profile.sourceType="file";profile.proxyEdits=edits();profile.proxyEdits["dialers"]=QJsonObject{{"New","DIRECT"}};
+        auto yaml=YAML::Load(source.toStdString());for(int i=0;i<40;++i)yaml["proxies"].push_back(YAML::Load(QString("{name: N%1, type: http, server: 127.0.0.1, port: 9}").arg(i,2,10,QChar('0')).toStdString()));
+        const auto prepared=store.prepare(profile,QByteArray::fromStdString(YAML::Dump(yaml)),settings(),19090,QString(64,'a'));QVERIFY(prepared.result.ok);QVERIFY(store.save(settings(),{prepared.profile}).ok);
+        AppController c(root.path(),true,nullptr,platform);QSignalSpy init(&c,&AppController::initialized),finished(&c,&AppController::operationFinished);c.initialize();QTRY_COMPARE(init.size(),1);
+        ProxyEditorDialog dialog(&c,profile.id);dialog.setAttribute(Qt::WA_DeleteOnClose,false);dialog.resize(800,580);dialog.show();auto* nodes=banapig::test::requireChild<QListWidget>(&dialog,"editableNodes");QVERIFY(nodes);QTRY_COMPARE(nodes->count(),42);
+        auto* search=banapig::test::requireChild<QLineEdit>(&dialog,"proxyEntrySearch");QVERIFY(search);search->setText("N");QListWidgetItem *edited=nullptr,*removed=nullptr;for(int i=0;i<nodes->count();++i){auto* item=nodes->item(i);if(item->data(Qt::UserRole).toString()=="New")edited=item;if(item->data(Qt::UserRole).toString()=="Leaf")removed=item;}QVERIFY(edited&&removed);nodes->setCurrentItem(edited);nodes->scrollToBottom();QCoreApplication::processEvents();const int scroll=nodes->verticalScrollBar()->value();QVERIFY(scroll>0);
+        QSignalSpy resets(nodes->model(),&QAbstractItemModel::modelReset),selection(nodes,&QListWidget::currentRowChanged);auto* save=banapig::test::requireChild<QPushButton>(&dialog,"saveProxyEdits");QVERIFY(save);
+        QVERIFY(Translation::instance().setLanguage("en"));QTRY_COMPARE(save->text(),QString("Save and validate"));QTRY_COMPARE(removed->data(Qt::AccessibleDescriptionRole).toString(),QString("Removed"));QCOMPARE(edited->data(Qt::AccessibleDescriptionRole).toString(),QString("Edited"));QCOMPARE(edited->data(Qt::UserRole+1).toInt(),1);QCOMPARE(removed->data(Qt::UserRole+1).toInt(),2);QCOMPARE(nodes->currentItem(),edited);QCOMPARE(search->text(),QString("N"));QCOMPARE(nodes->verticalScrollBar()->value(),scroll);QCOMPARE(resets.size(),0);QCOMPARE(selection.size(),0);QCOMPARE(finished.size(),0);QCOMPARE(platform->writes,0);QCOMPARE(c.profiles().first().proxyEdits,profile.proxyEdits);QVERIFY(dialog.windowTitle().contains(profile.name));
+        const auto output=qEnvironmentVariable("BANAPIG_UI_SCREENSHOTS");if(!output.isEmpty()){QDir().mkpath(output);QVERIFY(dialog.grab().save(output+"/proxy-directory-en.png"));}
+        auto* tabs=banapig::test::requireChild<QTabWidget>(&dialog,"proxyEditorTabs");QVERIFY(tabs);tabs->setCurrentIndex(1);search->clear();auto* groups=banapig::test::requireChild<QListWidget>(&dialog,"editableGroups");QVERIFY(groups);groups->setCurrentRow(0);auto* group=groups->currentItem();QVERIFY(group);
+        QVERIFY(Translation::instance().setLanguage("zh_CN"));QTRY_COMPARE(tabs->tabText(1),QString("策略组"));QCOMPARE(tabs->currentIndex(),1);QCOMPARE(groups->currentItem(),group);QCOMPARE(resets.size(),0);
+        auto* reset=banapig::test::requireChild<QAction>(&dialog,"resetProxyEdits");QVERIFY(reset);reset->trigger();auto* hint=banapig::test::requireChild<QLabel>(&dialog,"proxyEditorHint");QVERIFY(hint);QVERIFY(hint->text().contains("拨号链"));const auto chinese=hint->text();
+        QVERIFY(Translation::instance().setLanguage("en"));QTRY_VERIFY(hint->text().contains("dialer overrides: 1"));QVERIFY(save->isEnabled());UiTheme::setPreferences("dark",120);dialog.resize(640,480);QCoreApplication::processEvents();QVERIFY(dialog.rect().contains(QRect(save->mapTo(&dialog,QPoint()),save->size())));if(!output.isEmpty())QVERIFY(dialog.grab().save(output+"/proxy-directory-en-dark-narrow.png"));
+        platform->failSeal=true;save->click();QTRY_COMPARE_WITH_TIMEOUT(finished.size(),1,15000);QVERIFY(!finished.first()[0].toBool());const auto failure=hint->text();QVERIFY(!failure.isEmpty());QCOMPARE(c.profiles().first().proxyEdits,profile.proxyEdits);
+        QVERIFY(Translation::instance().setLanguage("zh_CN"));QTRY_COMPARE(save->text(),QString("保存并校验"));QCOMPARE(hint->text(),failure);QVERIFY(save->isEnabled());QCOMPARE(platform->writes,0);
+    }
     void impactsUseCurrentDraftAndBoundUncertainty() {
         const auto original=YAML::Load("proxies: [{name: Leaf, type: http, server: example.test, port: 80}, {name: Hop, type: http, server: example.test, port: 80, dialer-proxy: Leaf}]\nproxy-groups: [{name: Test, type: select, proxies: [Leaf, Leaf]}, {name: Outer, type: select, proxies: [Test]}]\n");
         const auto effective=YAML::Load("rules: ['MATCH,Leaf', 'DOMAIN,private.example,Test']");
