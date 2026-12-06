@@ -82,6 +82,7 @@ private slots:
         QVERIFY(banapig::test::openRuntimeSettings(window)); auto* port=window.findChild<QSpinBox*>("mixedPort"); const int draft=port->value()+1; port->setValue(draft); c.updateAppearance("light",120); QTRY_COMPARE(finished.size(),3); QVERIFY(finished[2][0].toBool()); QCOMPARE(port->value(),draft); QCOMPARE(c.settings().mixedPort,draft-1); platform->failSeal=true; c.updateAppearance("dark",90); QTRY_COMPARE(finished.size(),4); QVERIFY(!finished[3][0].toBool()); QCOMPARE(c.settings().appearance,QString("light")); QCOMPARE(UiTheme::textScale(),120); const auto old=Settings::fromJson({}); QCOMPARE(old.appearance,QString("system")); QCOMPARE(old.textScale,100); QVERIFY(!validAppearance("custom",100)); QVERIFY(!validAppearance("dark",500)); QCOMPARE(platform->writes,0);
     }
     void confirmedRuntimeSettingsRebaseAndRetainFailure() {
+        const auto restoreLanguage=qScopeGuard([]{Translation::instance().setLanguage("zh_CN");});
         QTemporaryDir root;auto platform=std::make_shared<AppearancePlatform>();
         AppController c(root.path(),true,nullptr,platform);QSignalSpy initialized(&c,&AppController::initialized),finished(&c,&AppController::operationFinished);
         c.initialize();QTRY_COMPARE(initialized.size(),1);
@@ -92,6 +93,14 @@ private slots:
         platform->failSeal=true;confirm->click();QVERIFY(!log->isEnabled());QTRY_COMPARE(finished.size(),2);QVERIFY(!finished.last()[0].toBool());
         QVERIFY(editor.isVisible());QCOMPARE(log->currentData().toString(),QString("info"));
         QVERIFY(banapig::test::requireChild<QLabel>( &editor,"runtimeSettingsError")->isVisible());
+        const auto path=banapig::test::requireChild<QLineEdit>(&editor,"customCorePath")->text();
+        QVERIFY(Translation::instance().setLanguage("en"));QTRY_COMPARE(confirm->text(),QString("Confirm and apply"));
+        QCOMPARE(log->currentData().toString(),QString("info"));QCOMPARE(log->currentText(),QString("Info"));
+        QCOMPARE(banapig::test::requireChild<QLineEdit>(&editor,"customCorePath")->text(),path);
+        QVERIFY(banapig::test::requireChild<QLabel>(&editor,"runtimeSettingsError")->text().startsWith("Could not save:"));
+        QCOMPARE(finished.size(),2);
+        const auto out=qEnvironmentVariable("BANAPIG_UI_SCREENSHOTS");if(!out.isEmpty()){QDir().mkpath(out);QVERIFY(editor.grab().save(out+"/runtime-en-failure.png"));}
+        QVERIFY(Translation::instance().setLanguage("zh_CN"));QTRY_COMPARE(confirm->text(),QString("确认并生效"));
         emit c.operationFinished(true,"unrelated",OperationId::ProfileUpdate);QVERIFY(editor.isVisible());
         platform->failSeal=false;QSignalSpy accepted(&editor,&QDialog::accepted);confirm->click();
         QTRY_COMPARE(accepted.size(),1);QCOMPARE(c.settings().logLevel,QString("info"));
@@ -99,12 +108,15 @@ private slots:
         ProfileStore store(root.path(),platform);QCOMPARE(store.load().settings.logLevel,QString("info"));QCOMPARE(platform->writes,0);
     }
     void confirmedRuntimeSettingsRejectConflictingObservedChange() {
+        const auto restoreLanguage=qScopeGuard([]{Translation::instance().setLanguage("zh_CN");});
         QTemporaryDir root;auto platform=std::make_shared<AppearancePlatform>();AppController c(root.path(),true,nullptr,platform);
         QSignalSpy init(&c,&AppController::initialized),finished(&c,&AppController::operationFinished);c.initialize();QTRY_COMPARE(init.size(),1);
         RuntimeSettingsDialog editor(&c);editor.show();auto* log=editor.findChild<QComboBox*>("coreLogLevel");log->setCurrentIndex(log->findData("info"));
         auto next=c.settings();next.logLevel="error";c.updateSettings(next);QTRY_COMPARE(finished.size(),1);QVERIFY(finished.last()[0].toBool());
         QVERIFY(!editor.findChild<QDialogButtonBox*>()->button(QDialogButtonBox::Ok)->isEnabled());
         QCOMPARE(log->currentData().toString(),QString("info"));QVERIFY(banapig::test::requireChild<QLabel>( &editor,"runtimeSettingsError")->text().contains("已在其他位置更新"));
+        QVERIFY(Translation::instance().setLanguage("en"));QTRY_VERIFY(banapig::test::requireChild<QLabel>(&editor,"runtimeSettingsError")->text().startsWith("Settings changed elsewhere."));
+        QVERIFY(!banapig::test::requireChild<QDialogButtonBox>(&editor,"taskFooter")->button(QDialogButtonBox::Ok)->isEnabled());QCOMPARE(log->currentData().toString(),QString("info"));QCOMPARE(finished.size(),1);
         editor.reject();QCOMPARE(c.settings().logLevel,QString("error"));QCOMPARE(platform->writes,0);
     }
     void allPagesAtLimitedTextScales() {

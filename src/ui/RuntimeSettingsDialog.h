@@ -22,5 +22,6 @@ private:
     AppController* controller_;Settings initial_;std::function<Settings()> draft_;
     QWidget* fieldsBody_;QVBoxLayout* fields_;QLabel* error_;QDialogButtonBox* actions_;
     OperationClaim claim_;bool saving_=false;
+    QString failureReason_;
 };
 }

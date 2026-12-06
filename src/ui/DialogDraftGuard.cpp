@@ -1,3 +1,4 @@
+#include <QCoreApplication>
 // CONTRACT owner=ui layer=ui
 // invariant: a finished task is excluded before deferred destruction; retained drafts remain guarded
 // forbidden: treating a hidden retaining task as completed or allowing pending rejection
@@ -18,10 +19,10 @@ bool DialogDraftGuard::hasPending(QWidget* root) { for (auto* guard:root->findCh
 bool DialogDraftGuard::allowLeave(QWidget* root) {
     if (hasPending(root)) return false;
     if (!hasDrafts(root)) return true;
-    return QMessageBox::question(root,"未保存的修改","放弃此任务尚未保存的修改？",QMessageBox::Yes|QMessageBox::No,QMessageBox::No)==QMessageBox::Yes;
+    return QMessageBox::question(root,QCoreApplication::translate("DraftGuard","Unsaved changes"),QCoreApplication::translate("DraftGuard","Discard the unsaved changes in this task?"),QMessageBox::Yes|QMessageBox::No,QMessageBox::No)==QMessageBox::Yes;
 }
 bool DialogDraftGuard::confirmDiscard(QDialog* dialog) {
-    return QMessageBox::question(dialog,"未保存的修改","取消会放弃此窗口的修改，是否继续？",QMessageBox::Yes|QMessageBox::No,QMessageBox::No)==QMessageBox::Yes;
+    return QMessageBox::question(dialog,QCoreApplication::translate("DraftGuard","Unsaved changes"),QCoreApplication::translate("DraftGuard","Cancel and discard the changes in this window?"),QMessageBox::Yes|QMessageBox::No,QMessageBox::No)==QMessageBox::Yes;
 }
 bool DialogDraftGuard::eventFilter(QObject*,QEvent* event) {
     // TaskDialog handles this small standalone editor's Cancel/Esc uniformly.
