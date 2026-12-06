@@ -8,9 +8,11 @@ UiTheme拥有语义视觉；WidgetStyle以单一应用级过滤器记录输入�
 
 ## 会话清理状态
 
+RT34/ADR0094：新路由会话仍只允许none/confirmed。系统代理是独立的WinINet设置，不是第二个路由会话：已确认active且非connecting的WireGuard分流允许ProxyTakeover及既有意图恢复；connecting/pending仍阻止。TunEnable、服务维护、删除及请求TUN的激活仍受原闸门限制。外部代理授权、完整快照比较和恢复记录先行不变。
+
 系统网络资源（TUN 接口、路由、DNS 租约）的清理状态由 `domain/CleanupState.h` 的枚举表达：`none`（无租约）、`pending`（有租约且隧道已停、尚未确认）、`active`（租约由正在运行或正在建立的隧道持有）、`confirmed`、`failed`。`SessionGate` 的 `cleanupState()` 由租约与运行标志推导，可能得到 `none`、`pending` 或 `active`；`confirmed`/`failed` 来自服务的清理回执，观测布尔值推不出来。
 
-能否开始新接管只看 `canStartSession(state)`：只有 `none` 与 `confirmed` 允许，`pending`、`failed`、`active` 一律拒绝——隧道运行中不能开第二个会话。三类语义分开，不合并成一个 `isBlocked()`：`blocks(intent)` 拒绝用户动作并给出就近原因；`skipsProxyRestore()` 是静默跳过（恢复代理意图在租约期间不执行，不算失败）；`cleanupPending()` 是派生观测，供界面显示"待清理"。契约头见 [`SessionGate.h`](../../src/app/SessionGate.h)。
+能否开始新路由接管只看 `canStartSession(state)`：只有 `none` 与 `confirmed` 允许，`pending`、`failed`、`active` 一律拒绝——隧道运行中不能开第二个路由会话。三类语义分开，不合并成一个 `isBlocked()`：`blocks(intent)` 拒绝用户动作并给出就近原因；`skipsProxyRestore()` 在连接中或清理未确认时静默跳过代理恢复，不算失败；`cleanupPending()` 是派生观测，供界面显示"待清理"。契约头见 [`SessionGate.h`](../../src/app/SessionGate.h)。
 
 ## 订阅批量维护
 

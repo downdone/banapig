@@ -132,7 +132,7 @@ void MainWindow::updateState() {
     // 连接是用户意图；Controller 在必要时自行启动内核并处理回滚。
     const bool activeProfileExists=std::any_of(controller_->profiles().cbegin(),controller_->profiles().cend(),
         [&state](const Profile& profile) { return profile.id==state.activeProfile; });
-    const auto proxyControl=proxyControlView(state,activeProfileExists,tunnelHoldsResources(*controller_));
+    const auto proxyControl=proxyControlView(state,activeProfileExists,tunnelBlocksProxyTakeover(*controller_));
     proxyEnabled_->setEnabled(proxyControl.enabled);
     { const QSignalBlocker block(proxyEnabled_); proxyEnabled_->setChecked(proxyControl.checked); }
     proxyEnabled_->setToolTip(proxyControl.hint);

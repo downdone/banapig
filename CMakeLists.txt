@@ -330,7 +330,7 @@ add_executable(banapig_tests tests/EngineTests.cpp tests/MockHttp.h tests/MockHt
     add_test(NAME core_readiness_tests COMMAND banapig_readiness_tests -o "${CMAKE_BINARY_DIR}/core-readiness-tests.xml,xml")
     set_tests_properties(core_readiness_tests PROPERTIES TIMEOUT 30)
     add_test(NAME engine COMMAND banapig_tests -o "${CMAKE_BINARY_DIR}/engine-tests.xml,xml")
-    add_test(NAME wireguard_profile_tests COMMAND banapig_tests wireGuardSelectionPersistsWithoutConnecting wireGuardConfigurationValidation wireGuardImportAndEncryptedCandidate wireGuardWindowsStorage wireGuardPreviewBindsInput wireGuardClientLeaseAndCleanup
+    add_test(NAME wireguard_profile_tests COMMAND banapig_tests wireGuardSelectionPersistsWithoutConnecting wireGuardServiceFailurePreservesOwnedProxy wireGuardConfigurationValidation wireGuardImportAndEncryptedCandidate wireGuardWindowsStorage wireGuardPreviewBindsInput wireGuardClientLeaseAndCleanup
         -o "${CMAKE_BINARY_DIR}/wireguard-profile-tests.xml,xml")
     set_tests_properties(wireguard_profile_tests PROPERTIES TIMEOUT 30 LABELS "integration")
     set_tests_properties(engine PROPERTIES TIMEOUT 180 ENVIRONMENT "QT_QPA_PLATFORM=offscreen")

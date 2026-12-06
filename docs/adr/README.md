@@ -1,5 +1,7 @@
 # 架构决策索引
 
+[0094 系统代理与WireGuard分流独立共存](0094-system-proxy-split-tunnel-coexistence.md)。
+
 [0070 banapig 产品身份与兼容边界](0070-banapig-product-identity.md)。
 
 [0058 快速配置导入与独立高级窗口](0058-quick-profile-import.md)。

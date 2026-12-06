@@ -22,7 +22,7 @@ enum class SessionIntent {
 
 // 三类语义必须分开，不能压成一个 isBlocked()：
 //   blocks()            → 拒绝用户动作，需要就近提示原因
-//   skipsProxyRestore() → 静默跳过（恢复代理意图在租约期间不执行）
+//   skipsProxyRestore() → 静默跳过（连接中或清理未确认时不恢复代理意图）
 //   cleanupPending()    → 派生观测，供界面显示「待清理」
 struct SessionGate {
     bool leaseHeld = false;     // 系统路由租约仍可能被占用
@@ -40,8 +40,8 @@ struct SessionGate {
 
     bool cleanupPending() const { return cleanupState() == CleanupState::Pending; }
 
-    // 租约期间不恢复系统代理；这不是失败，调用方应静默继续。
-    bool skipsProxyRestore() const { return leaseHeld; }
+    // Healthy split routing and WinINet ownership are independent; uncertain cleanup is not.
+    bool skipsProxyRestore() const { return blocks(SessionIntent::ProxyTakeover); }
 
     bool blocks(SessionIntent intent, bool tunRequested = false) const;
 
@@ -51,6 +51,7 @@ struct SessionGate {
 
 inline bool SessionGate::blocks(SessionIntent intent, bool tunRequested) const {
     if (!leaseHeld) return false;
+    if (intent == SessionIntent::ProxyTakeover) return !tunnelActive || connecting;
     if (intent == SessionIntent::ProfileActivation) return tunRequested;
     return true;
 }
@@ -59,7 +60,7 @@ inline QString SessionGate::reason(SessionIntent intent, bool tunRequested) cons
     if (!blocks(intent, tunRequested)) return {};
     switch (intent) {
     case SessionIntent::ProxyTakeover:
-        return QStringLiteral("WireGuard 并行期间请使用 Mihomo 本地代理");
+        return QStringLiteral("请等待隧道连接或清理完成，再开启系统代理");
     case SessionIntent::TunEnable:
         return QStringLiteral("WireGuard 持有系统路由，请先安全断开");
     case SessionIntent::TunServiceMaintenance:

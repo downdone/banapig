@@ -283,6 +283,8 @@ private slots:
     void fixtureRewriteWaitsForShortReadHandle();
     void localMaintenancePreservesActive();
     void managedYamlPreservesRules();
+    void managedYamlCollectsConnectionProcesses();
+    void wireGuardServiceFailurePreservesOwnedProxy();
     void rejectedConfigEmitsErrorCategory();
     void halfCloseDefaultsAndSourceOverrides();
     void compatibilityReportNoSecrets();
@@ -383,6 +385,10 @@ void EngineTests::wireGuardSelectionPersistsWithoutConnecting() {
     const auto a=first.profiles.first().id,b=second.profiles.last().id;
     AppController controller(root.path(),true,nullptr,platform);QSignalSpy init(&controller,&AppController::initialized),finished(&controller,&AppController::operationFinished);
     controller.initialize(false);QTRY_COMPARE(init.size(),1);QCOMPARE(controller.selectedWireGuardProfile(),a);
+    auto& observed=const_cast<AppState&>(controller.state());const auto beforeProxy=observed.proxy;
+    observed.proxy=ProxyState::Owned;QVERIFY(controller.wireGuardObservation().value("connect_block").toString().isEmpty());
+    observed.tunObserved=true;QVERIFY(controller.wireGuardObservation().value("connect_block").toString().contains("TUN"));
+    observed.tunObserved=false;observed.proxy=beforeProxy;QCOMPARE(platform->writes,0);
     controller.configureWireGuardObservationForTests({{"active",true},{"profile_id",a}});
     controller.selectWireGuardProfile(b);QTRY_COMPARE(finished.size(),1);QVERIFY(finished.last()[0].toBool());
     QCOMPARE(controller.selectedWireGuardProfile(),b);QCOMPARE(controller.wireGuardObservation().value("profile_id").toString(),a);
@@ -396,6 +402,20 @@ void EngineTests::wireGuardSelectionPersistsWithoutConnecting() {
     AppController reopened(root.path(),true,nullptr,platform);QSignalSpy loaded(&reopened,&AppController::initialized);reopened.initialize(false);QTRY_COMPARE(loaded.size(),1);
     QCOMPARE(reopened.selectedWireGuardProfile(),a);QCOMPARE(reopened.state().core,CoreState::Stopped);QCOMPARE(platform->writes,0);
     QSignalSpy done(&reopened,&AppController::exitReady);reopened.requestExit();QTRY_COMPARE(done.size(),1);
+}
+
+void EngineTests::wireGuardServiceFailurePreservesOwnedProxy() {
+    QTemporaryDir data;auto platform=std::make_shared<MemoryPlatform>();ProfileStore index(data.path(),platform);QVERIFY(index.load().result.ok);
+    Settings settings;settings.startCore=false;QVERIFY(index.save(settings,{}).ok);
+    WireGuardStore store(data.path(),platform);const auto saved=store.saveCandidate("Office",wireGuardFixture());QVERIFY(saved.result.ok);
+    AppController controller(data.path(),true,nullptr,platform);QSignalSpy initialized(&controller,&AppController::initialized),finished(&controller,&AppController::operationFinished);
+    controller.initialize(false);QTRY_COMPARE(initialized.size(),1);
+    auto& state=const_cast<AppState&>(controller.state());state.proxy=ProxyState::Owned;state.ready=true;state.core=CoreState::Running;
+    platform->current=platform->proxyTarget(17890);const auto before=platform->current;
+    controller.connectWireGuard(controller.selectedWireGuardProfile());QTRY_COMPARE(finished.size(),1);QVERIFY(!finished.last()[0].toBool());
+    QVERIFY2(finished.last()[1].toString().contains("服务"),qUtf8Printable(finished.last()[1].toString()));
+    QCOMPARE(platform->current,before);QCOMPARE(platform->writes,0);QCOMPARE(controller.state().proxy,ProxyState::Owned);
+    QVERIFY(!controller.tunnelDetail().active);QVERIFY(!controller.tunnelDetail().cleanupPending);
 }
 
 void EngineTests::wireGuardImportAndEncryptedCandidate() {
@@ -619,6 +639,16 @@ void EngineTests::managedYamlPreservesRules() {
     QCOMPARE(output["mixed-port"].as<int>(), 17890); QVERIFY(!output["allow-lan"].as<bool>()); QVERIFY(!output["tun"]["enable"].as<bool>());
     QVERIFY(!output["ipv6"].as<bool>()); QCOMPARE(output["proxy-groups"][0]["name"].as<std::string>(), std::string("Test"));
     QCOMPARE(output["dns"]["nameserver"][0].as<std::string>(), std::string("https://dns.google/dns-query"));
+}
+void EngineTests::managedYamlCollectsConnectionProcesses() {
+    for (const auto mode:QList<QByteArray>{"","strict","off","always"}) {
+        const auto source=minimalYaml()+(mode.isEmpty()?QByteArray():"find-process-mode: "+mode+"\n");
+        const auto original=source;const auto built=ConfigBuilder::build(source,Settings{},19090,QString(64,'a'));
+        QVERIFY2(built.result.ok,qUtf8Printable(built.result.error));QCOMPARE(source,original);
+        const auto config=YAML::Load(built.yaml.toStdString());QCOMPARE(config["find-process-mode"].as<std::string>(),std::string("always"));
+        QCOMPARE(built.result.data.value("managed_fields").toArray().contains("find-process-mode"),!mode.isEmpty());
+        QCOMPARE(config["rules"][config["rules"].size()-1].as<std::string>(),std::string("MATCH,Test"));
+    }
 }
 void EngineTests::halfCloseDefaultsAndSourceOverrides() {
     const auto secret=QString(64,'a');

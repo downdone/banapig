@@ -50,6 +50,7 @@
 #include "ui/DetailsDrawer.h"
 #include "ui/ConnectionColumnsPopup.h"
 #include "profile/ProfileStore.h"
+#include "profile/WireGuardStore.h"
 #include "common/AtomicFile.h"
 #include "MockHttp.h"
 #include <QAction>
@@ -444,6 +445,28 @@ private slots:
         int covered=0;for(int y=0;y<image.height();++y)for(int x=0;x<image.width();++x)covered+=image.pixelColor(x,y).alpha()>0;
         QVERIFY(covered>2000);QCOMPARE(platform->writes,0);
         UiTheme::setPreferences("system",100);
+    }
+
+    void selectedTunnelKeepsConnectControlWhenBlocked() {
+        QTemporaryDir data;auto platform=std::make_shared<ReviewPlatform>();ProfileStore index(data.path(),platform);QVERIFY(index.load().result.ok);
+        WireGuardStore store(data.path(),platform);
+        const auto saved=store.saveCandidate("Office",QByteArray("[Interface]\nAddress=10.42.0.2/32\nPrivateKey=")+QByteArray(32,'a').toBase64()+"\n[Peer]\nPublicKey="+QByteArray(32,'b').toBase64()+"\nEndpoint=203.0.113.1:51820\nAllowedIPs=172.16.1.0/24\n");QVERIFY(saved.result.ok);
+        AppController controller(data.path(),true,nullptr,platform);QSignalSpy initialized(&controller,&AppController::initialized);controller.initialize(false);QTRY_COMPARE(initialized.size(),1);
+        MainWindow window(&controller);window.show();window.navigate(workspaceRoute(WorkspaceArea::Tunnel,WorkspacePage::Run));
+        auto& state=const_cast<AppState&>(controller.state());state.proxy=ProxyState::Owned;
+        auto* toggle=banapig::test::requireChild<QCheckBox>(&window,"tunnelWorkspaceToggle");
+        auto* action=banapig::test::requireChild<QPushButton>(&window,"tunnelWorkspaceAction");
+        for(const auto& theme:QStringList{"light","dark"})for(const int scale:{100,120}){
+            // stateChanged reapplies Controller preferences; keep screenshot inputs at their real owner.
+            auto& preferences=const_cast<Settings&>(controller.settings());preferences.appearance=theme;preferences.textScale=scale;
+            UiTheme::setPreferences(theme,scale);window.resize(scale==120?840:1040,scale==120?560:720);
+            for(const bool blocked:{false,true}){
+                state.tunObserved=blocked;emit controller.stateChanged();QCoreApplication::processEvents();
+                QVERIFY(toggle->isVisible());QCOMPARE(toggle->isEnabled(),!blocked);QVERIFY(!action->isVisible());
+                const auto out=qEnvironmentVariable("BANAPIG_UI_SCREENSHOTS");if(!out.isEmpty()){QDir().mkpath(out);QVERIFY(window.grab().save(out+QString("/rt34-tunnel-%1-%2-%3.png").arg(theme).arg(scale).arg(blocked?"blocked":"ready")));}
+            }
+        }
+        state.tunObserved=false;QCOMPARE(platform->writes,0);UiTheme::setPreferences("system",100);
     }
 
     void navigationReflectsObservedUseInsteadOfCoreReadiness() {

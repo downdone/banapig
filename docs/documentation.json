@@ -2,6 +2,10 @@
   "schema": 1,
   "documents": [
     {
+      "path": "docs/adr/0094-system-proxy-split-tunnel-coexistence.md",
+      "kind": "decision"
+    },
+    {
       "path": "docs/adr/0093-overview-quick-controls.md",
       "kind": "decision"
     },

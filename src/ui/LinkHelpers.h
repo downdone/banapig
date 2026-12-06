@@ -15,11 +15,12 @@ struct TunnelDetail;
 struct WireGuardProfile;
 struct QuickControlView {bool checked=false,enabled=false,visible=true;QString hint;};
 // 总览和运行页共享观测/可用性；此投影不提交意图、不替代Controller最终校验。
-QuickControlView proxyControlView(const AppState& state,bool hasProfile,bool tunnelResources);
+QuickControlView proxyControlView(const AppState& state,bool hasProfile,bool tunnelBlocksProxy);
 QuickControlView tunnelControlView(const AppState& state,const TunnelDetail& detail,bool hasProfile,bool review);
 bool tunnelNeedsReview(const WireGuardProfile& profile);
 
 // 隧道正在运行、待清理或正在连接，都意味着它占着系统资源。
 bool tunnelHoldsResources(const AppController& controller);
+bool tunnelBlocksProxyTakeover(const AppController& controller);
 
 } // namespace banapig

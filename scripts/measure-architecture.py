@@ -33,12 +33,13 @@ LARGE_FILE_LINES = 600
 
 # --check 的基线。由首次运行结果填入；任何改动必须附验证报告中的前后两次输出。
 # NS31/32 add palette roles but share overview state projection; debt ceilings stay unchanged.
+# RT34 adds 11 lines for process collection and split-tunnel proxy gating; no debt ceiling changes.
 # NS30: OV27–NS30 add 14 UI container/layout/material files; measured scale only, debt ceilings unchanged.
 # MU22增加隔离调度/存储模块及两个更新事件，普通规模结算见验证报告；不放宽JSON或命令债务。
 # 债务上限保留原值；规模变化及前后输出见M13验证记录。
 BASELINE: dict[str, int] = {
     "source_files": 541,
-    "source_lines": 40664,
+    "source_lines": 40675,
     "controller_header_lines": 525,
     # ADR0080: selectProfile separates stopped selection from candidate activation (+1 reviewed command).
     "controller_public_prototypes": 126,

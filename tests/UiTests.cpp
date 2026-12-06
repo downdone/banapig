@@ -2621,6 +2621,7 @@ private slots:
         state.proxy=ProxyState::Disabled;state.tunObserved=true;QVERIFY(proxyControlView(state,true,false).checked);
         TunnelDetail detail;QVERIFY(!tunnelControlView(state,detail,false,false).visible);
         QVERIFY(!tunnelControlView(state,detail,true,true).visible);QVERIFY(tunnelControlView(state,detail,true,false).visible);
+        detail.blockedReason="实际路由冲突";QVERIFY(tunnelControlView(state,detail,true,false).visible);QVERIFY(!tunnelControlView(state,detail,true,false).enabled);detail.blockedReason.clear();
         detail.active=true;QVERIFY(tunnelControlView(state,detail,false,true).checked);QVERIFY(tunnelControlView(state,detail,false,true).enabled);
         detail.phase="disconnecting";QVERIFY(!tunnelControlView(state,detail,true,false).enabled);
         detail.phase.clear();detail.active=false;detail.cleanupPending=true;QVERIFY(!tunnelControlView(state,detail,true,false).visible);
@@ -2634,6 +2635,12 @@ private slots:
         observed.busy=true;emit controller.stateChanged();QVERIFY(!toggle->isEnabled());observed.busy=false;
         emit controller.stateChanged();QCOMPARE(platform->writes,0);
         QVERIFY(window.findChild<QLabel*>("overviewProxyEndpoint")->isHidden());
+        controller.configureWireGuardObservationForTests({{"active",true},{"phase",""},{"cleanup_pending",false}});
+        emit controller.wireGuardChanged();QVERIFY(!tunnelBlocksProxyTakeover(controller));
+        controller.configureWireGuardObservationForTests({{"active",false},{"phase",""},{"cleanup_pending",true}});
+        emit controller.wireGuardChanged();QVERIFY(tunnelBlocksProxyTakeover(controller));
+        controller.configureWireGuardObservationForTests({{"active",false},{"phase",""},{"cleanup_pending",false}});
+        emit controller.wireGuardChanged();
         observed.proxy=ProxyState::Unknown;emit controller.stateChanged();
         auto* recheck=banapig::test::requireChild<QPushButton>(&window,"overviewProxyAction");
         QCOMPARE(recheck->accessibleName(),QString("检查连接"));QVERIFY(!recheck->icon().isNull());recheck->click();

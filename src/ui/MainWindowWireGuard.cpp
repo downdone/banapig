@@ -381,7 +381,7 @@ QWidget* MainWindow::tunnelPage() {
         toggle->setEnabled(quick.enabled);
         toggle->setAccessibleDescription(message);
         action->setVisible(!standard);
-        action->setText(cleanup?"重试清理":serviceIssue?"权限服务…":catalog.isEmpty()?"导入配置":review?"查看配置":"选择配置");
+        action->setText(cleanup?"重试清理":serviceIssue?"权限服务…":catalog.isEmpty()?"导入配置":review?"查看配置":"连接");
         action->setEnabled(canUse&&(cleanup||serviceIssue||canStart||review||!catalog.isEmpty()));
         detail->setProperty("profileId",profile?profile->id:QString{});
         detail->setVisible(profile);

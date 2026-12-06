@@ -179,6 +179,10 @@ BuiltConfig ConfigBuilder::buildProfile(const QByteArray& source, const Settings
             if (!config["dns"]["enhanced-mode"]) config["dns"]["enhanced-mode"]="fake-ip";
             if (!config["dns"]["nameserver"]) { config["dns"]["nameserver"].push_back("https://1.1.1.1/dns-query"); config["dns"]["nameserver"].push_back("https://8.8.8.8/dns-query"); }
         }
+        // strict only resolves processes for process rules; the connections view needs every local flow.
+        if (config["find-process-mode"]) managed.append("find-process-mode");
+        config["find-process-mode"] = "always";
+        result.result.data["managed_fields"] = managed;
         config["log-level"] = settings.logLevel.toStdString();
         if (settings.ipv6Mode!="source") config["ipv6"]=settings.ipv6Mode=="enabled";
         if (settings.tunEnabled&&config["ipv6"]&&config["ipv6"].as<bool>(false)) config["tun"]["inet6-address"].push_back("fdfe:dcba:9876::1/126");

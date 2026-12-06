@@ -23,7 +23,17 @@ private slots:
     void leaseBlocksProxyTakeover() {
         const SessionGate gate{.leaseHeld = true};
         QVERIFY(gate.blocks(SessionIntent::ProxyTakeover));
-        QVERIFY(gate.reason(SessionIntent::ProxyTakeover).contains("本地代理"));
+        QVERIFY(gate.reason(SessionIntent::ProxyTakeover).contains("清理"));
+    }
+
+    void healthySplitTunnelAllowsOnlyIndependentProxyOwnership() {
+        SessionGate gate{.leaseHeld=true,.tunnelActive=true};
+        QVERIFY(!gate.blocks(SessionIntent::ProxyTakeover));QVERIFY(gate.reason(SessionIntent::ProxyTakeover).isEmpty());
+        QVERIFY(!gate.skipsProxyRestore());
+        for(const auto intent:{SessionIntent::TunEnable,SessionIntent::TunServiceMaintenance,SessionIntent::ProfileDelete,SessionIntent::TunnelConnect})QVERIFY(gate.blocks(intent));
+        QVERIFY(gate.blocks(SessionIntent::ProfileActivation,true));
+        gate.connecting=true;QVERIFY(gate.blocks(SessionIntent::ProxyTakeover));QVERIFY(gate.skipsProxyRestore());
+        gate.connecting=false;gate.tunnelActive=false;QVERIFY(gate.blocks(SessionIntent::ProxyTakeover));QVERIFY(gate.skipsProxyRestore());
     }
 
     void leaseBlocksTunEnable() {

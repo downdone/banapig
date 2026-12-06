@@ -1,6 +1,7 @@
 #include "diagnostics/StartupProbe.h"
 #include "app/AppController.h"
 #include "MainWindow.h"
+#include "LinkHelpers.h"
 #include "DashboardCardButton.h"
 #include "ElidedLabel.h"
 #include "HomeMetricsView.h"
@@ -235,7 +236,7 @@ QWidget* MainWindow::homePage() {
             return link && profile.id==link->profileId;
         });
         const bool serviceIssue=error.contains("服务");
-        tunnelAction->setText(on?"断开":cleanup?"重试清理":serviceIssue?"权限服务…":profiles.size()==1?"连接":"选择配置");
+        tunnelAction->setText(on?"断开":cleanup?"重试清理":serviceIssue?"权限服务…":profiles.isEmpty()?"导入配置":active!=profiles.cend()&&tunnelNeedsReview(*active)?"查看配置":"连接");
         tunnelAction->setEnabled(!state.busy&&!state.exiting&&phase.isEmpty()&&
             (on||cleanup||serviceIssue||(!state.readOnly&&block.isEmpty())));
         const bool starting=state.core==CoreState::Starting||(state.core==CoreState::Running&&!state.ready);

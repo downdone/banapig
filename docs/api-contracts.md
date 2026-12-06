@@ -1,5 +1,7 @@
 # 内核/API 契约
 
+RT34进程观测设计：连接列表依赖metadata.process/processPath，不能通过UI逐行扫描OS补造信息。固定内核默认strict仅在匹配进程规则时查找，故受控ConfigBuilder合成find-process-mode=always，并将来源同名字段列入managed_fields；源YAML、规则及持久schema不变。仅由已有内核按连接查询，权限不足/远程来源/连接已消失仍允许缺失，不显示虚构名称、不提升权限、不把进程路径加入日志。验收缺省/strict/off/always输入、来源不变、兼容报告及已有名称/路径回退显示；运行实例需经既有重新生成/启动事务采用新配置。
+
 E轮接管授权修正：setProxyEnabled的allowExternal只属于本次显式命令。冷启动经prepareActivation/transact传到最终resumeDesiredProxy，与热启动直接acquire保持一致；ActivationTransaction拥有临时许可，不持久化、不放进Settings，恢复旧版本、后台恢复及下一次命令均默认false。底层完整快照回读、恢复日志先行和有归属才恢复规则不变；engine的externalProxyConsentBelongsOnlyToCurrentActivation使用MemoryPlatform验证成功、恢复原外部代理及后续未授权拒绝，禁止宿主OS写入。
 
 外部代理拒绝返回稳定码PROXY_CONSENT_REQUIRED，登记为UserAction，经既有operationClassified/operationFinished传递；UI消费当前回执的码值后清空临时分类，不通过中文/英文报错句判断是否需要授权。未分类的失败保持普通恢复路径，不能被猜测成接管许可。

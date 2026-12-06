@@ -1,5 +1,19 @@
 # 当前验证报告
 
+## RT34 连接进程与隧道启用（2026-12-06，本地完成，未发布）
+
+根因及范围：ActivityTableModel已支持metadata.process与processPath文件名回退，字段为空显示“—”，不是列宽隐藏。固定内核源码归档证明默认find-process-mode=strict，只在进程规则需要时查找；受控合成未覆盖此字段。ConfigBuilder现统一always，来源同名字段记managed_fields，原始YAML/规则不变，不在UI增加OS查询。隔离固定内核实测同一回环CONNECT：strict返回空进程/路径，always返回python.exe及路径（build/rt34-core-probe-5fcc046f959248bb8dac7a44d9cbf0f2/result.json、rt34-process-probe.log），system_proxy_writes=false；新配置需经既有重建/重启事务采用，旧连接不能补出当时未采集的进程。远程来源或受保护进程仍可能无法识别，不以缺失冒充成功。
+
+隧道已有配置仍显示“选择配置”，源于blocked让tunnelControlView切到错误的fallback；同时Controller以ProxyState::Owned硬拒绝WireGuard，SessionGate与UI反向禁止任何租约下的系统代理。按ADR0094现保留选中配置开关，blocked只禁用并显示实际原因，兼容入口也不再按配置数量误称选择；健康active分流允许独立系统代理及既有意图恢复，connecting/pending、代理TUN、路由/服务/删除保护仍保留。全隧道/候选仍需查看配置。WireGuard不修改WinINet，不自动关闭另一链路或修改绕过规则。
+
+构建rt34-final-build.log与rt34-followup-build.log通过；补兼容入口调用共享helper首编译漏include而失败（rt34-home-build.log），补显式LinkHelpers include后rt34-home-final-build.log通过。最终产品及相关测试均重建。配置三槽5 passed/0 failed（含init/cleanup，rt34-final-process.txt）；SessionGate单独13 passed/0 failed；StrictFlaky的session_gate_tests、wireguard_profile_tests、wireguard_ui三项首轮全过，8.37秒（rt34-final-regression.log），已加入服务失败保留Owned代理快照、零平台写入反例。最终两个UI消费者槽4 passed/0 failed（含init/cleanup，rt34-ui-final.txt）。引擎完整CTest首轮通过，142.94秒，XML 93 pass/0 fail（rt34-engine-regression.log、engine-tests.xml）。
+
+connection_view_tests首轮受限环境60秒超时，自动复测仍超时，失败XML显示模拟回环connectionsCurrent未成立；原始rt34-regression.log及build/test-temp/failures-20261206-104420保留。获得本机回环通信权限后同一重建程序首轮通过，19.49秒（rt34-connection-native-permission.log），未以超时重试冒充首轮全绿。独立内核探针首版还误写YAML流式规则及受限socket失败，修正规则引号并在允许回环环境复验；未修改内核二进制或宿主网络配置。
+
+原生selectedTunnelKeepsConnectControlWhenBlocked覆盖明暗/100与120%/1040×720及840×560/ready与TUN blocked，3 passed/0 failed（含init/cleanup，rt34-native-final.txt），八张rt34-native-final截图生成并直接审视浅色正常与深色大字正常/阻塞原图。初版截图夹具只改UiTheme，stateChanged按Controller偏好恢复系统主题，导致深色标签错误；已在真实偏好owner设置主题和文字比例，原rt34-native保留不作最终深色证据。开关保持可见、文字完整、不退回“选择配置”。
+
+架构实际HEAD归档对照：541文件/40664行→541文件/40675行（rt34-architecture-before/after.json），仅增11行净产品逻辑，债务阈值不放宽。边界检查OK、指标0 drift、token 0 hits、224份CONTRACT/218份Markdown链接/249份隐私文件检查均0发现。实现/自动检查和原生截图已完成；未打新包或发布，公开版仍0.1.17。真实系统代理+WG路由/DNS并行、握手、干净机、其他平台及长期/性能资格未跑，不能由纯闸门测试推导。
+
 ## NS33 0.1.17发布与公开回验（2026-12-06）
 
 最终冻结8b324aab7b595ca3c57265303ab0c413ca3ae7a9（v0.1.17）；Windows流水线47538258522成功：全目标构建、135项默认回归零失败（713.35秒，system_test_guard按受控资格规则跳过）、39文件包内完整性与原生启动、Schannel TLS/托盘/页面覆盖、NSIS全链、源码及独立更新签名均通过。installer-smoke/660026035865434dae32a7bb1726bbe9/result.json确认安装、修复、99.0.0在线版本、运行中拒绝、快捷方式Unicode目标、卸载、默认数据保留/恢复记录拒删及显式清理；system_proxy_writes=false。证据为build/ns33-ci17-complete.log、ns33-ci17-evidence及ns33-ci17-result.json；已审视包内设置搜索截图，导航配色与常驻状态灯完整。

@@ -37,8 +37,7 @@ void AppController::selectWireGuardProfile(const QString& id) {
 
 QString AppController::wireGuardConnectBlock() const {
     if (!wireGuardStoreError_.isEmpty()) return wireGuardStoreError_;
-    if (state_.tunObserved) return "请先关闭 Mihomo TUN";
-    if (state_.proxy==ProxyState::Owned) return "请先关闭 Banapig 系统代理";
+    if (state_.tunObserved||settings_.tunEnabled) return "请先关闭代理 TUN";
     return {};
 }
 

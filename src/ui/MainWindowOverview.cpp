@@ -332,7 +332,7 @@ QWidget* MainWindow::overviewPage() {
         };
         const bool hasProxy=std::any_of(controller_->profiles().cbegin(),controller_->profiles().cend(),
             [&app](const auto& profile){return profile.id==app.activeProfile;});
-        applyControl(proxy.toggle,proxyControlView(app,hasProxy,tunnelHoldsResources(*controller_)));
+        applyControl(proxy.toggle,proxyControlView(app,hasProxy,tunnelBlocksProxyTakeover(*controller_)));
         const auto setField=[](QLabel* value,const QString& text) {
             if (value->text()!=text) { value->setText(text); value->setToolTip(text); }
         };
