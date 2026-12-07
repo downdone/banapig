@@ -1,3 +1,8 @@
+#include "common/Translation.h"
+#include "UiTestHelpers.h"
+#include "ui/DownloadPolicyEditor.h"
+#include "ui/ProviderDefinitionDialog.h"
+#include <QScopeGuard>
 #include <QComboBox>
 #include "TestPorts.h"
 #include "domain/Validation.h"
@@ -57,7 +62,37 @@ class ProviderEditsTests final : public QObject {
     QJsonObject declarations(QString url="https://example.invalid/sites") const { return {{"Sites",QJsonObject{{"url",url},{"behavior","domain"},{"format","yaml"}}}}; }
     Profile seed(ProfileStore& store) { Profile p; p.id=newId(); p.name="Provider"; p.sourceType="file"; return store.prepare(p,source,settings(),19090,QString(64,'a')).profile; }
 private slots:
-    void initTestCase() { WidgetStyle::install(); UiTheme::install(); }
+    void initTestCase() { QVERIFY(Translation::instance().setLanguage("zh_CN"));WidgetStyle::install(); UiTheme::install(); }
+    void providerEditorsKeepDraftsAndScheduleAcrossLanguages() {
+        const auto restore=qScopeGuard([]{Translation::instance().setLanguage("zh_CN");UiTheme::setPreferences("system",100);});
+        QTemporaryDir data;auto platform=std::make_shared<ProviderPlatform>();ProfileStore store(data.path(),platform);QVERIFY(store.load().result.ok);const auto profile=seed(store);QVERIFY(store.save(settings(),{profile}).ok);
+        auto transport=std::make_unique<ProviderTransport>();auto* network=transport.get();AppController controller(data.path(),true,nullptr,platform,WebsiteTests::defaults(),{},{},{},std::move(transport));QSignalSpy init(&controller,&AppController::initialized),finished(&controller,&AppController::operationFinished);controller.initialize();QTRY_COMPARE(init.size(),1);
+        QVERIFY(Translation::instance().setLanguage("en"));UiTheme::setPreferences("light",100);
+        const auto id=providerSnapshotId("rule-providers","Sites");const auto invalid=validateProviderPolicies({{id,QJsonObject{{"hours",0}}}});QVERIFY(!invalid.ok);const auto englishError=invalid.errorMessage().render();
+        const QJsonObject provider{{"id",id},{"name","用户规则集"},{"policy",QJsonObject{{"automatic",true},{"hours",12}}},{"updated_utc","2026-12-06T10:00:00Z"},{"next_update","2026-12-07T10:00:00Z"},{"maintenance",QJsonObject{{"last_attempt","2026-12-06T22:00:00Z"},{"failures",2},{"error","original fixture error"}}}};
+        ProviderPolicyDialog policy(&controller,profile.id,provider);policy.setAttribute(Qt::WA_DeleteOnClose,false);
+        auto* inherit=banapig::test::requireChild<QCheckBox>(&policy,"inheritProviderDownload");auto* automatic=banapig::test::requireChild<QCheckBox>(&policy,"automaticProviderUpdate");auto* hours=banapig::test::requireChild<QSpinBox>(&policy,"providerUpdateHours");auto* route=banapig::test::requireChild<QComboBox>(&policy,"downloadRoute");auto* host=banapig::test::requireChild<QLineEdit>(&policy,"downloadProxyHost");auto* port=banapig::test::requireChild<QSpinBox>(&policy,"downloadProxyPort");auto* save=banapig::test::requireChild<QPushButton>(&policy,"saveProviderPolicy");auto* status=banapig::test::requireChild<QLabel>(&policy,"providerPolicyStatus");QVERIFY(inherit&&automatic&&hours&&route&&host&&port&&save&&status);
+        inherit->setChecked(false);hours->setValue(18);route->setCurrentIndex(route->findData("custom"));host->setText("127.0.0.1");port->setValue(19001);QVERIFY(save->isEnabled());
+        auto* download=dynamic_cast<DownloadPolicyEditor*>(route->parentWidget());QVERIFY(download);const auto draft=download->policy().toJson(),stored=controller.profiles()[0].providerPolicies;int edits=0;download->onChanged(&policy,[&]{++edits;});QSignalSpy hoursChanged(hours,&QSpinBox::valueChanged),inheritChanged(inherit,&QCheckBox::toggled),automaticChanged(automatic,&QCheckBox::toggled);
+        policy.show();const auto output=qEnvironmentVariable("BANAPIG_UI_SCREENSHOTS");
+        for(const auto& language:QStringList{"zh_CN","en"}){
+            QVERIFY(Translation::instance().setLanguage(language));QTRY_COMPARE(save->text(),language=="en"?QString("Save policy"):QString("保存策略"));QTRY_COMPARE(route->currentText(),language=="en"?QString("Custom proxy"):QString("自定义代理"));
+            QVERIFY(status->text().contains(language=="en"?QString("2 consecutive failures"):QString("连续失败 2 次")));QCOMPARE(download->policy().toJson(),draft);QCOMPARE(hours->value(),18);QVERIFY(!inherit->isChecked());QVERIFY(automatic->isChecked());QVERIFY(save->isEnabled());QCOMPARE(edits,0);QCOMPARE(hoursChanged.size(),0);QCOMPARE(inheritChanged.size(),0);QCOMPARE(automaticChanged.size(),0);QCOMPARE(controller.profiles()[0].providerPolicies,stored);QCOMPARE(network->requests,0);QCOMPARE(finished.size(),0);QCOMPARE(platform->writes,0);
+            QVERIFY(policy.windowTitle().contains("用户规则集"));QCOMPARE(banapig::test::requireChild<QLabel>(&policy,"providerPolicyHint")->text(),QString("original fixture error"));QVERIFY(language=="en"?invalid.errorMessage().render()==englishError:invalid.errorMessage().render()!=englishError);
+        }
+        policy.resize(560,550);QCoreApplication::processEvents();if(!output.isEmpty()){QDir().mkpath(output);QVERIFY(policy.grab().save(output+"/provider-policy-en.png"));}policy.hide();
+        ProviderDefinitionDialog definition("",{},QSet<QString>{"Existing"},QStringList{"DIRECT","REJECT","用户组"},true);definition.setAttribute(Qt::WA_DeleteOnClose,false);
+        auto* name=banapig::test::requireChild<QLineEdit>(&definition,"ruleProviderName");auto* url=banapig::test::requireChild<QLineEdit>(&definition,"ruleProviderUrl");auto* behavior=banapig::test::requireChild<QComboBox>(&definition,"ruleProviderBehavior");auto* format=banapig::test::requireChild<QComboBox>(&definition,"ruleProviderFormat");auto* reference=banapig::test::requireChild<QCheckBox>(&definition,"addRuleProviderReference");auto* target=banapig::test::requireChild<QComboBox>(&definition,"ruleProviderTarget");auto* hint=banapig::test::requireChild<QLabel>(&definition,"providerDefinitionHint");auto* stage=banapig::test::requireChild<QPushButton>(&definition,"stageRuleProvider");QVERIFY(name&&url&&behavior&&format&&reference&&target&&hint&&stage);
+        name->setText("Existing");url->setText("https://example.com/rules?token=fixture-private");behavior->setCurrentIndex(behavior->findData("classical"));format->setCurrentIndex(format->findData("text"));reference->setChecked(true);target->setCurrentIndex(target->findData("REJECT"));const auto value=definition.definition();QVERIFY(!stage->isEnabled());QVERIFY(!hint->text().contains("fixture-private"));
+        QSignalSpy urlChanged(url,&QLineEdit::textChanged),behaviorChanged(behavior,&QComboBox::currentIndexChanged),formatChanged(format,&QComboBox::currentIndexChanged),targetChanged(target,&QComboBox::currentIndexChanged),accepted(&definition,&QDialog::accepted);definition.show();
+        for(const auto& language:QStringList{"zh_CN","en"}){
+            QVERIFY(Translation::instance().setLanguage(language));QTRY_COMPARE(stage->text(),language=="en"?QString("Add to draft"):QString("加入草稿"));QTRY_VERIFY(hint->text().contains(language=="en"?QString("already exists"):QString("已存在")));
+            QCOMPARE(definition.definition(),value);QCOMPARE(definition.providerName(),QString("Existing"));QCOMPARE(definition.target(),QString("REJECT"));QVERIFY(definition.addReference());QVERIFY(!stage->isEnabled());QCOMPARE(url->echoMode(),QLineEdit::Password);QCOMPARE(urlChanged.size(),0);QCOMPARE(behaviorChanged.size(),0);QCOMPARE(formatChanged.size(),0);QCOMPARE(targetChanged.size(),0);QCOMPARE(accepted.size(),0);QCOMPARE(network->requests,0);QCOMPARE(platform->writes,0);
+        }
+        UiTheme::setPreferences("dark",120);definition.resize(560,600);QCoreApplication::processEvents();QVERIFY(definition.rect().contains(QRect(stage->mapTo(&definition,QPoint()),stage->size())));
+        auto* show=banapig::test::requireChild<QCheckBox>(&definition,"showPrivateRuleProviderAddress");QVERIFY(show);const int gap=show->mapTo(&definition,QPoint()).y()-format->mapTo(&definition,QPoint(0,format->height())).y();QVERIFY(gap>=0&&gap<=UiTheme::Spacing6);
+        if(!output.isEmpty())QVERIFY(definition.grab().save(output+"/provider-definition-en-dark.png"));
+    }
     void providerDraftStagesWithoutNetworkAndRetainsFailure() {
         QTemporaryDir data; auto platform=std::make_shared<ProviderPlatform>(); ProfileStore store(data.path(),platform); QVERIFY(store.load().result.ok); const auto p=seed(store); QVERIFY(store.save(settings(),{p}).ok);
         auto transport=std::make_unique<ProviderTransport>(); auto* network=transport.get(); AppController controller(data.path(),true,nullptr,platform,WebsiteTests::defaults(),{},{},{},std::move(transport)); QSignalSpy init(&controller,&AppController::initialized),finished(&controller,&AppController::operationFinished); controller.initialize(); QTRY_COMPARE(init.size(),1);

@@ -693,6 +693,21 @@
       "bfdf299b7553afd0",
       "c694432f3a96d351"
     ],
+    "src/platform/windows/ProtocolRegistry.cpp": [
+      "0cff3bd31539bb51",
+      "10a6e575a60360ce",
+      "293bda076de3e991",
+      "320908fdb99a743b",
+      "3555a3c6bb11acc6",
+      "3d21138eb05c9883",
+      "40678d82623edac2",
+      "4767dc96a887d73e",
+      "5f96713f89798946",
+      "645d796b98f8db4c",
+      "83a5f9bfe7321ca8",
+      "93d6bcd3504ba8a3",
+      "ab002db9a535aef7"
+    ],
     "src/platform/windows/TunNative.cpp": [
       "0cef24efe6b5e220",
       "0d58c6150e309c27",
@@ -948,16 +963,6 @@
       "f2f3198ebee917d0",
       "fefb3090e488b3cc"
     ],
-    "src/profile/ProviderPolicy.cpp": [
-      "071a745dc5304d9a",
-      "167bf213c805e9de",
-      "4f26b87615a3232b",
-      "52025e29fc04ab45",
-      "546b7790cda66b37",
-      "587e501e413de500",
-      "7eee85573dca8508",
-      "b87ed90f1e48f7cc"
-    ],
     "src/profile/ProxyImpact.cpp": [
       "49a125df965fc46e",
       "6d9f1a7725176ab1",
@@ -1101,12 +1106,7 @@
       "f73c1bdbfc9838d5"
     ],
     "src/ui/design/ShadowrocketStyleSheet.cpp": [
-      "38c3880125120179",
-      "42fd16e262e1ed92",
-      "63c7033e602a7440",
-      "6d7fdf38ec7a7d08",
-      "8efb0e620fde3bde",
-      "b06b458bf450038f"
+      "6c68a36321a2a955"
     ],
     "src/ui/GroupPickerPopup.h": [
       "853d17b1fb6837d1",
@@ -1813,41 +1813,6 @@
       "92cf13c88da5498d",
       "a1e25e38896d730e",
       "eacdf3141e68e8eb"
-    ],
-    "src/ui/ProviderDefinitionDialog.cpp": [
-      "0797c90130fd3c82",
-      "13e85e15a8e30303",
-      "1796246177a20af5",
-      "25fdb0c5264a10b3",
-      "2e4ed634b45f7009",
-      "351ca9f989cb669f",
-      "3a45e23f7f2da52c",
-      "422ad70ef89ce7f8",
-      "4238de237d4f539a",
-      "4fa6cdbf13079926",
-      "622894cb078feedd",
-      "75d6aa76e52a0a03",
-      "7b83be32e51412f8",
-      "8e72311f7d5f0652",
-      "9bb10029a38663dc",
-      "a3df4de5e9111a4d",
-      "d8d17396d53e3b2c",
-      "daed950e86f5e713",
-      "db05d229041e66d4",
-      "f8fde2aaecb6e492"
-    ],
-    "src/ui/ProviderPolicyDialog.cpp": [
-      "16588925c9dd4e23",
-      "32e567075e19ef78",
-      "4bde2fa60944bf72",
-      "4fa6cdbf13079926",
-      "70dd5f1760684e5f",
-      "748dc351fe1e9ff0",
-      "7dfd29c3d5678815",
-      "81bd81bc7598cea7",
-      "cf6d1e3004f21e54",
-      "d647010a0f1cea48",
-      "f3edf7e3e66df5a1"
     ],
     "src/ui/ProvidersDialog.cpp": [
       "11b9806cab948214",

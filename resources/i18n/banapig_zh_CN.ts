@@ -9320,63 +9320,63 @@ Request IP: </source>
     <context>
         <name>DownloadPolicy</name>
         <message>
-            <location filename="../../src/ui/DownloadPolicyEditor.h" line="25" />
-            <location filename="../../src/ui/DownloadPolicyEditor.h" line="27" />
+            <location filename="../../src/ui/DownloadPolicyEditor.h" line="24" />
+            <location filename="../../src/ui/DownloadPolicyEditor.h" line="26" />
             <source>Download route</source>
             <translation>下载路径</translation>
         </message>
         <message>
-            <location filename="../../src/ui/DownloadPolicyEditor.h" line="26" />
+            <location filename="../../src/ui/DownloadPolicyEditor.h" line="25" />
             <source>Direct downloads pin a validated public address. Proxy routes let the proxy resolve the hostname (absolute HTTP URI or HTTPS CONNECT). System proxy reads Windows proxy settings.</source>
             <translation>直连会固定已校验的公网地址；代理路径把域名交给代理解析（HTTP 绝对 URI，HTTPS 走 CONNECT）。系统代理读取 Windows 代理设置。</translation>
         </message>
         <message>
-            <location filename="../../src/ui/DownloadPolicyEditor.h" line="30" />
+            <location filename="../../src/ui/DownloadPolicyEditor.h" line="29" />
             <source>Download proxy host</source>
             <translation>下载代理主机</translation>
         </message>
         <message>
-            <location filename="../../src/ui/DownloadPolicyEditor.h" line="31" />
+            <location filename="../../src/ui/DownloadPolicyEditor.h" line="30" />
             <source>Hostname or IP, for example 127.0.0.1</source>
             <translation>主机名或 IP，例如 127.0.0.1</translation>
         </message>
         <message>
-            <location filename="../../src/ui/DownloadPolicyEditor.h" line="36" />
+            <location filename="../../src/ui/DownloadPolicyEditor.h" line="35" />
             <source>Download proxy port</source>
             <translation>下载代理端口</translation>
         </message>
         <message>
-            <location filename="../../src/ui/DownloadPolicyEditor.h" line="37" />
+            <location filename="../../src/ui/DownloadPolicyEditor.h" line="36" />
             <source>1–65535; combines with the proxy host above to form the custom proxy address</source>
             <translation>1–65535；与上面的代理主机一起构成自定义代理地址</translation>
         </message>
         <message>
-            <location filename="../../src/ui/DownloadPolicyEditor.h" line="38" />
+            <location filename="../../src/ui/DownloadPolicyEditor.h" line="37" />
             <source>Proxy host</source>
             <translation>代理主机</translation>
         </message>
         <message>
-            <location filename="../../src/ui/DownloadPolicyEditor.h" line="39" />
+            <location filename="../../src/ui/DownloadPolicyEditor.h" line="38" />
             <source>Proxy port</source>
             <translation>代理端口</translation>
         </message>
         <message>
-            <location filename="../../src/ui/DownloadPolicyEditor.h" line="47" />
+            <location filename="../../src/ui/DownloadPolicyEditor.h" line="46" />
             <source>Default application User-Agent</source>
             <translation>默认应用 User-Agent</translation>
         </message>
         <message>
-            <location filename="../../src/ui/DownloadPolicyEditor.h" line="47" />
+            <location filename="../../src/ui/DownloadPolicyEditor.h" line="46" />
             <source>User-Agent</source>
             <translation>User-Agent</translation>
         </message>
         <message>
-            <location filename="../../src/ui/DownloadPolicyEditor.h" line="48" />
+            <location filename="../../src/ui/DownloadPolicyEditor.h" line="47" />
             <source> seconds</source>
             <translation> 秒</translation>
         </message>
         <message>
-            <location filename="../../src/ui/DownloadPolicyEditor.h" line="48" />
+            <location filename="../../src/ui/DownloadPolicyEditor.h" line="47" />
             <source>Total timeout</source>
             <translation>总超时</translation>
         </message>
@@ -9414,150 +9414,344 @@ Request IP: </source>
     <context>
         <name>Import</name>
         <message>
-            <location filename="../../src/ui/ImportDialog.cpp" line="42" />
+            <location filename="../../src/ui/ImportDialog.cpp" line="41" />
             <source>Add proxy configuration · Banapig</source>
             <translation>添加代理配置 · Banapig</translation>
         </message>
         <message>
-            <location filename="../../src/ui/ImportDialog.cpp" line="48" />
+            <location filename="../../src/ui/ImportDialog.cpp" line="47" />
             <source>Source type</source>
             <translation>输入方式</translation>
         </message>
         <message>
-            <location filename="../../src/ui/ImportDialog.cpp" line="48" />
-            <location filename="../../src/ui/ImportDialog.cpp" line="140" />
+            <location filename="../../src/ui/ImportDialog.cpp" line="139" />
             <source>Subscription URL</source>
             <translation>订阅链接</translation>
         </message>
         <message>
-            <location filename="../../src/ui/ImportDialog.cpp" line="48" />
-            <location filename="../../src/ui/ImportDialog.cpp" line="57" />
-            <location filename="../../src/ui/ImportDialog.cpp" line="60" />
-            <location filename="../../src/ui/ImportDialog.cpp" line="140" />
+            <location filename="../../src/ui/ImportDialog.cpp" line="56" />
+            <location filename="../../src/ui/ImportDialog.cpp" line="59" />
+            <location filename="../../src/ui/ImportDialog.cpp" line="139" />
             <source>Configuration file</source>
             <translation>配置文件</translation>
         </message>
         <message>
-            <location filename="../../src/ui/ImportDialog.cpp" line="48" />
-            <location filename="../../src/ui/ImportDialog.cpp" line="140" />
+            <location filename="../../src/ui/ImportDialog.cpp" line="139" />
             <source>Node links</source>
             <translation>节点链接</translation>
         </message>
         <message>
-            <location filename="../../src/ui/ImportDialog.cpp" line="51" />
-            <location filename="../../src/ui/ImportDialog.cpp" line="55" />
+            <location filename="../../src/ui/ImportDialog.cpp" line="50" />
+            <location filename="../../src/ui/ImportDialog.cpp" line="54" />
             <source>Subscription address</source>
             <translation>订阅地址</translation>
         </message>
         <message>
-            <location filename="../../src/ui/ImportDialog.cpp" line="53" />
+            <location filename="../../src/ui/ImportDialog.cpp" line="52" />
             <source>Show</source>
             <translation>显示</translation>
         </message>
         <message>
-            <location filename="../../src/ui/ImportDialog.cpp" line="53" />
+            <location filename="../../src/ui/ImportDialog.cpp" line="52" />
             <source>Hide</source>
             <translation>隐藏</translation>
         </message>
         <message>
-            <location filename="../../src/ui/ImportDialog.cpp" line="53" />
+            <location filename="../../src/ui/ImportDialog.cpp" line="52" />
             <source>Show subscription address</source>
             <translation>显示订阅地址</translation>
         </message>
         <message>
-            <location filename="../../src/ui/ImportDialog.cpp" line="53" />
+            <location filename="../../src/ui/ImportDialog.cpp" line="52" />
             <source>Hide subscription address</source>
             <translation>隐藏订阅地址</translation>
         </message>
         <message>
-            <location filename="../../src/ui/ImportDialog.cpp" line="57" />
+            <location filename="../../src/ui/ImportDialog.cpp" line="56" />
             <source>Choose a YAML configuration</source>
             <translation>选择 YAML 配置</translation>
         </message>
         <message>
-            <location filename="../../src/ui/ImportDialog.cpp" line="58" />
+            <location filename="../../src/ui/ImportDialog.cpp" line="57" />
             <source>Choose configuration file</source>
             <translation>选择配置文件</translation>
         </message>
         <message>
-            <location filename="../../src/ui/ImportDialog.cpp" line="59" />
+            <location filename="../../src/ui/ImportDialog.cpp" line="58" />
             <source>Choose configuration</source>
             <translation>选择配置</translation>
         </message>
         <message>
-            <location filename="../../src/ui/ImportDialog.cpp" line="59" />
+            <location filename="../../src/ui/ImportDialog.cpp" line="58" />
             <source>Proxy configurations (*.yaml *.yml)</source>
             <translation>代理配置 (*.yaml *.yml)</translation>
         </message>
         <message>
-            <location filename="../../src/ui/ImportDialog.cpp" line="62" />
+            <location filename="../../src/ui/ImportDialog.cpp" line="61" />
             <source>Automatic name</source>
             <translation>自动命名</translation>
         </message>
         <message>
-            <location filename="../../src/ui/ImportDialog.cpp" line="62" />
+            <location filename="../../src/ui/ImportDialog.cpp" line="61" />
             <source>Name</source>
             <translation>名称</translation>
         </message>
         <message>
-            <location filename="../../src/ui/ImportDialog.cpp" line="132" />
+            <location filename="../../src/ui/ImportDialog.cpp" line="131" />
             <source>Confirm subscription link · Banapig</source>
             <translation>确认链接订阅 · Banapig</translation>
         </message>
         <message>
-            <location filename="../../src/ui/ImportDialog.cpp" line="133" />
+            <location filename="../../src/ui/ImportDialog.cpp" line="132" />
             <source>A website requested a subscription from %1. It downloads only when you import; no subscription starts or switches automatically.</source>
             <translation>网站请求添加来自 %1 的订阅；只有点击导入才会下载，不会自动启动或切换订阅。</translation>
         </message>
         <message>
-            <location filename="../../src/ui/ImportDialog.cpp" line="141" />
+            <location filename="../../src/ui/ImportDialog.cpp" line="140" />
             <source>Import</source>
             <translation>导入</translation>
         </message>
         <message>
-            <location filename="../../src/ui/ImportDialog.cpp" line="143" />
+            <location filename="../../src/ui/ImportDialog.cpp" line="142" />
             <source>Close</source>
             <translation>关闭</translation>
         </message>
         <message>
-            <location filename="../../src/ui/ImportDialog.cpp" line="143" />
+            <location filename="../../src/ui/ImportDialog.cpp" line="142" />
             <source>Cancel</source>
             <translation>取消</translation>
         </message>
         <message>
-            <location filename="../../src/ui/ImportDialog.cpp" line="144" />
+            <location filename="../../src/ui/ImportDialog.cpp" line="143" />
             <source>Import continues after closing this window; results appear in the status bar.</source>
             <translation>返回页面后，已提交的导入仍继续；结果显示在状态栏。</translation>
         </message>
         <message>
-            <location filename="../../src/ui/ImportDialog.cpp" line="145" />
+            <location filename="../../src/ui/ImportDialog.cpp" line="144" />
             <source>Importing…</source>
             <translation>正在导入…</translation>
         </message>
         <message>
-            <location filename="../../src/ui/ImportDialog.cpp" line="150" />
+            <location filename="../../src/ui/ImportDialog.cpp" line="149" />
             <source>Checked. Import creates a local subscription snapshot; using it remains a separate action.</source>
             <translation>检查已完成；导入后创建本地订阅快照，仍需明确使用。</translation>
         </message>
         <message>
-            <location filename="../../src/ui/ImportDialog.cpp" line="150" />
+            <location filename="../../src/ui/ImportDialog.cpp" line="149" />
             <source>Check the links and confirm the node preview first.</source>
             <translation>请先检查链接并确认节点预览。</translation>
         </message>
         <message>
-            <location filename="../../src/ui/ImportDialog.cpp" line="154" />
+            <location filename="../../src/ui/ImportDialog.cpp" line="153" />
             <source>Invalid address: use HTTP/HTTPS without account information or fragments.</source>
             <translation>地址无效：需 HTTP/HTTPS，且不含账户信息或片段。</translation>
         </message>
         <message>
-            <location filename="../../src/ui/ImportDialog.cpp" line="158" />
+            <location filename="../../src/ui/ImportDialog.cpp" line="157" />
             <source>Choose a YAML proxy configuration; import WireGuard CONF in tunnel configurations.</source>
             <translation>请选择 YAML 代理配置；WireGuard CONF 请在隧道配置中导入。</translation>
         </message>
         <message>
-            <location filename="../../src/ui/ImportDialog.cpp" line="160" />
+            <location filename="../../src/ui/ImportDialog.cpp" line="159" />
             <source>Invalid download settings; check the proxy host, port or User-Agent</source>
             <translation>下载设置无效，请检查代理主机、端口或 User-Agent</translation>
+        </message>
+    </context>
+    <context>
+        <name>ProviderDefinition</name>
+        <message>
+            <location filename="../../src/ui/ProviderDefinitionDialog.cpp" line="29" />
+            <source>Add remote rule set</source>
+            <translation>添加远程规则集</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ProviderDefinitionDialog.cpp" line="29" />
+            <source>Edit rule set declaration</source>
+            <translation>编辑规则集声明</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ProviderDefinitionDialog.cpp" line="30" />
+            <source>For example, CustomSites</source>
+            <translation>例如 CustomSites</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ProviderDefinitionDialog.cpp" line="30" />
+            <source>Name</source>
+            <translation>名称</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ProviderDefinitionDialog.cpp" line="31" />
+            <source>HTTPS URL</source>
+            <translation>HTTPS地址</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ProviderDefinitionDialog.cpp" line="32" />
+            <source>Behavior</source>
+            <translation>行为</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ProviderDefinitionDialog.cpp" line="33" />
+            <source>Format</source>
+            <translation>格式</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ProviderDefinitionDialog.cpp" line="34" />
+            <source>Show private address</source>
+            <translation>显示私人地址</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ProviderDefinitionDialog.cpp" line="35" />
+            <source>Also prepend a reference rule</source>
+            <translation>同时添加一条前置引用</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ProviderDefinitionDialog.cpp" line="36" />
+            <source>Downloaded and validated when rules are saved.</source>
+            <translation>保存规则时下载并校验。</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ProviderDefinitionDialog.cpp" line="36" />
+            <source>Adding to the draft makes no network request. Saving the rules downloads and validates; failure preserves the previous version. Source subscription content is unchanged.</source>
+            <translation>加入草稿不会联网；保存主窗口规则时才下载并校验，失败保留原版本。不改写订阅原文。</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ProviderDefinitionDialog.cpp" line="37" />
+            <source>Add to draft</source>
+            <translation>加入草稿</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ProviderDefinitionDialog.cpp" line="37" />
+            <source>Cancel</source>
+            <translation>取消</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ProviderDefinitionDialog.cpp" line="42" />
+            <source>Domains · domain</source>
+            <translation>域名 · domain</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ProviderDefinitionDialog.cpp" line="42" />
+            <source>IP subnets · ipcidr</source>
+            <translation>IP网段 · ipcidr</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ProviderDefinitionDialog.cpp" line="42" />
+            <source>Full rules · classical</source>
+            <translation>完整规则 · classical</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ProviderDefinitionDialog.cpp" line="52" />
+            <source>A rule set with this name already exists; edit or restore its declaration</source>
+            <translation>同名规则集已存在，请编辑或恢复现有声明</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ProviderDefinitionDialog.cpp" line="52" />
+            <source>Choose a target policy for the reference</source>
+            <translation>请选择引用的目标策略</translation>
+        </message>
+    </context>
+    <context>
+        <name>ProviderPolicy</name>
+        <message>
+            <location filename="../../src/profile/ProviderPolicy.cpp" line="15" />
+            <source>Provider policies are limited to 64 entries and 64 KiB per subscription</source>
+            <translation>每订阅最多64项提供者策略/64KiB</translation>
+        </message>
+        <message>
+            <location filename="../../src/profile/ProviderPolicy.cpp" line="17" />
+            <source>Invalid provider policy identity or object</source>
+            <translation>提供者策略标识或对象无效</translation>
+        </message>
+        <message>
+            <location filename="../../src/profile/ProviderPolicy.cpp" line="18" />
+            <source>Provider policy contains unknown fields</source>
+            <translation>提供者策略含未知字段</translation>
+        </message>
+        <message>
+            <location filename="../../src/profile/ProviderPolicy.cpp" line="19" />
+            <source>Provider automatic update must be a boolean</source>
+            <translation>提供者自动更新必须为开关</translation>
+        </message>
+        <message>
+            <location filename="../../src/profile/ProviderPolicy.cpp" line="20" />
+            <source>Provider update interval must be 1–168 hours</source>
+            <translation>提供者更新周期须为1–168小时</translation>
+        </message>
+        <message>
+            <location filename="../../src/profile/ProviderPolicy.cpp" line="22" />
+            <source>Invalid provider download policy format</source>
+            <translation>提供者下载策略格式无效</translation>
+        </message>
+        <message>
+            <location filename="../../src/profile/ProviderPolicy.cpp" line="25" />
+            <source>Provider download policy contains unknown fields</source>
+            <translation>提供者下载策略含未知字段</translation>
+        </message>
+        <message>
+            <location filename="../../src/profile/ProviderPolicy.cpp" line="28" />
+            <source>Invalid provider download route, User-Agent, timeout or proxy port</source>
+            <translation>提供者下载路径、UA、超时或代理端口无效</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ProviderPolicyDialog.cpp" line="26" />
+            <source>Provider maintenance · %1</source>
+            <translation>提供者维护 · %1</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ProviderPolicyDialog.cpp" line="28" />
+            <source>Inherit subscription download policy</source>
+            <translation>继承订阅下载策略</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ProviderPolicyDialog.cpp" line="29" />
+            <source>Update this provider automatically</source>
+            <translation>定时更新此提供者</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ProviderPolicyDialog.cpp" line="29" />
+            <source> hours</source>
+            <translation> 小时</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ProviderPolicyDialog.cpp" line="30" />
+            <source>Snapshot downloaded: %1
+Last attempt: %2
+Next scheduled: %3%4</source>
+            <translation>快照下载：%1
+最近尝试：%2
+下次计划：%3%4</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ProviderPolicyDialog.cpp" line="30" />
+            <source>
+%1 consecutive failures; retrying with backoff</source>
+            <translation>
+连续失败 %1 次；按退避时间重试</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ProviderPolicyDialog.cpp" line="30" />
+            <source>Updates create a candidate only; applying it switches the running version. Scheduling continues after the main window closes.</source>
+            <translation>更新仅生成候选，应用后切换运行版本。关闭主窗口后计划仍有效。</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ProviderPolicyDialog.cpp" line="30" />
+            <source>Use this subscription's download policy; disable to override this provider only.</source>
+            <translation>继承当前订阅的下载策略；关闭后仅覆盖此提供者。</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ProviderPolicyDialog.cpp" line="31" />
+            <source>Save policy</source>
+            <translation>保存策略</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ProviderPolicyDialog.cpp" line="31" />
+            <source>Cancel</source>
+            <translation>取消</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ProviderPolicyDialog.cpp" line="31" />
+            <source>Clear this policy</source>
+            <translation>清除此项策略</translation>
         </message>
     </context>
 </TS>
