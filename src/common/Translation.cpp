@@ -1,5 +1,5 @@
 // CONTRACT owner=common layer=common
-// invariant: one application-thread translator owns bundled messages and locale fallback
+// invariant: application-thread product and framework catalogs share one locale owner
 // forbidden: translating protocol identifiers or loading user-selected translation paths
 // lifecycle: application-lifetime owner; locale is changed only on the application thread
 // tests: translation_tests
@@ -56,10 +56,18 @@ bool Translation::setLanguage(const QString& preference) {
     // Workers may render failure snapshots: never reload an installed translator in place.
     auto candidate=std::make_unique<QTranslator>();
     if(!candidate->load(next=="zh_CN"?":/i18n/banapig_zh_CN.qm":":/i18n/banapig_en.qm"))return false;
-    auto previous=std::move(translator_);
+    std::unique_ptr<QTranslator> framework;
+    if(next=="zh_CN"){
+        framework=std::make_unique<QTranslator>();
+        if(!framework->load(":/i18n/qtbase_zh_CN.qm"))return false;
+    }
+    auto previous=std::move(translator_);auto previousFramework=std::move(framework_);
     if(previous)QCoreApplication::removeTranslator(previous.get());
-    translator_=std::move(candidate);
+    if(previousFramework)QCoreApplication::removeTranslator(previousFramework.get());
+    framework_=std::move(framework);translator_=std::move(candidate);
     language_=next;
+    // Product terminology and standard-button overrides take precedence over Qt defaults.
+    if(framework_)QCoreApplication::installTranslator(framework_.get());
     QCoreApplication::installTranslator(translator_.get());
     emit languageChanged();
     return true;

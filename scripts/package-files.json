@@ -97,6 +97,10 @@
     {
       "source": "resources/services/NOTICE.md",
       "target": "licenses/services-NOTICE.md"
+    },
+    {
+      "source": "licenses/qttranslations-BSD.txt",
+      "target": "licenses/qttranslations-BSD.txt"
     }
   ],
   "generated_files": [

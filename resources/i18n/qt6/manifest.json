@@ -1,0 +1,10 @@
+{
+  "version": "6.10.2",
+  "source_url": "https://raw.githubusercontent.com/qt/qttranslations/v6.10.2/translations/qtbase_zh_CN.ts",
+  "source_sha256": "e63a70eedd900438ec1c63877c525bcda5c8292803bf0e228995de09fb9ddeb7",
+  "license": "BSD-3-Clause",
+  "license_authority": "https://github.com/qt/qttranslations/blob/v6.10.2/translations/CMakeLists.txt#L260",
+  "copyright": "Copyright (C) The Qt Company Ltd. and other contributors.",
+  "license_file": "licenses/qttranslations-BSD.txt",
+  "license_sha256": "95f07ec34371a5a53700d48522b1af5451908ad71c94063beb5e1a1e006ed291"
+}

@@ -57,6 +57,19 @@ def source_catalog_errors(catalogs,source_root=ROOT):
         if missing:errors.append(f'Marked source missing from Qt catalog: {path.relative_to(source_root).as_posix()} ({len(missing)} keys)')
     return errors
 
+def vendor_errors(root=ROOT):
+    directory=root/'resources/i18n/qt6'
+    manifest=json.loads((directory/'manifest.json').read_text(encoding='utf-8'))
+    source=directory/'qtbase_zh_CN.ts'
+    errors=[]
+    expected='e63a70eedd900438ec1c63877c525bcda5c8292803bf0e228995de09fb9ddeb7'
+    if manifest.get('version')!='6.10.2' or manifest.get('license')!='BSD-3-Clause':errors.append('Qt catalog provenance mismatch')
+    if manifest.get('source_sha256')!=expected or hashlib.sha256(source.read_bytes()).hexdigest()!=expected:errors.append('Qt catalog integrity mismatch')
+    license=root/'licenses/qttranslations-BSD.txt'
+    if hashlib.sha256(license.read_bytes()).hexdigest()!=manifest.get('license_sha256'):errors.append('Qt catalog license integrity mismatch')
+    if ET.parse(source).getroot().get('language')!='zh_CN':errors.append('Qt catalog language mismatch')
+    return errors
+
 def main():
     parser=argparse.ArgumentParser();parser.add_argument('--inventory',action='store_true');parser.add_argument('--self-test',action='store_true');args=parser.parse_args()
     if args.self_test:
@@ -68,6 +81,14 @@ def main():
             fixture=Path(temporary);(fixture/'src').mkdir();unit=fixture/'src/Unit.cpp'
             unit.write_text('localized("X","Count %1");',encoding='utf-8');assert not source_catalog_errors([root],fixture)
             unit.write_text('localized("WrongContext","Count %1");',encoding='utf-8');assert len(source_catalog_errors([root],fixture))==1
+        with tempfile.TemporaryDirectory() as temporary:
+            fixture=Path(temporary);(fixture/'resources/i18n/qt6').mkdir(parents=True);(fixture/'licenses').mkdir()
+            vendor=fixture/'resources/i18n/qt6';data=(ROOT/'resources/i18n/qt6/qtbase_zh_CN.ts').read_bytes()
+            (vendor/'qtbase_zh_CN.ts').write_bytes(data);(vendor/'manifest.json').write_bytes((ROOT/'resources/i18n/qt6/manifest.json').read_bytes())
+            (fixture/'licenses/qttranslations-BSD.txt').write_bytes((ROOT/'licenses/qttranslations-BSD.txt').read_bytes())
+            assert not vendor_errors(fixture)
+            (vendor/'qtbase_zh_CN.ts').write_bytes(data+b' ');assert 'Qt catalog integrity mismatch' in vendor_errors(fixture)
+            (fixture/'licenses/qttranslations-BSD.txt').write_text('changed');assert 'Qt catalog license integrity mismatch' in vendor_errors(fixture)
         print('Translation checker self-test: OK');return 0
     current=inventory()
     if args.inventory:print(json.dumps(current,indent=2));return 0
@@ -77,6 +98,7 @@ def main():
     catalogs=[ET.parse(path).getroot() for path in sorted((ROOT/"resources/i18n").glob("*.ts"))]
     for root in catalogs:errors.extend(catalog_errors(root))
     errors.extend(source_catalog_errors(catalogs))
+    errors.extend(vendor_errors())
     for error in errors:print(error,file=sys.stderr)
     print(f'Translation catalog: {sum(len(root.findall(".//message")) for root in catalogs)} messages; remaining source debt: {sum(map(len,current.values()))} file-local literals; {len(errors)} findings')
     return bool(errors)

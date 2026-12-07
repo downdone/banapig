@@ -5,6 +5,7 @@ Banapig 自有代码采用 GPL-3.0-or-later，完整文本见包根目录 LICENS
 | 组件 | 随包形式 | 许可及来源 |
 |---|---|---|
 | Qt 6.10.2 Core/Gui/Widgets/Network、Windows/TLS 插件 | 动态库，官方开源 SDK | LGPL/GPL 文本见 LGPL-3.0.txt、GPL-3.0.txt；[Qt 源码](https://code.qt.io/cgit/qt/qtbase.git/tag/?h=v6.10.2) |
+| Qt Translations 6.10.2 qtbase中文目录 | 官方TS以同版lrelease编入资源 | BSD-3-Clause，qttranslations-BSD.txt；[官方模块许可声明](https://github.com/qt/qttranslations/blob/v6.10.2/translations/CMakeLists.txt#L260)，原始源/摘要见 resources/i18n/qt6/manifest.json |
 | yaml-cpp 0.8.0 | 静态链接 | yaml-cpp-MIT.txt；[源码](https://github.com/jbeder/yaml-cpp) |
 | Zstandard 1.5.7 | 静态链接 | zstd-BSD.txt；[源码](https://github.com/facebook/zstd) |
 | QR Code generator 1.8.0 | 静态链接 | qrcodegen-MIT.txt；[源码](https://github.com/nayuki/QR-Code-generator) |

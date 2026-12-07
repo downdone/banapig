@@ -19,6 +19,7 @@ signals:
 private:
     Translation();
     std::unique_ptr<QTranslator> translator_;
+    std::unique_ptr<QTranslator> framework_;
     QString language_;
 };
 }

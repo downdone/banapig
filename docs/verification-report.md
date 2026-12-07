@@ -2,6 +2,10 @@
 
 ## I18N35 规则与国际化基础（2026-12-06，全局迁移进行中）
 
+Qt框架目录片（2026-12-07）：官方6.10.2 qtbase_zh_CN.ts原始269504字节、SHA256=e63a70eedd900438ec1c63877c525bcda5c8292803bf0e228995de09fb9ddeb7，1822消息、0unfinished；独立于自有1516消息统计。官方模块CMake第260–267行声明QT_COMMERCIAL_OR_BSD3，与本机同版SPDX Translations包及该QM条目一致；原始TS保持不改，来源/摘要归资源manifest，Qt Company及贡献者署名/BSD文本加入包白名单。许可本地文本固定LF，Git checkout后摘要不因CRLF漂移。
+
+qt-framework-build产品/QtCore翻译/仅Widgets属性目标成功；四项定向首轮全过0.95秒（translation_tests0.26，ui_text_tests0.21及两目录），包括框架翻译安装/卸载、自有Save覆盖优先、后台100次替换、输入未变和标准菜单双语。目录检查新增第三方源/许可摘要反例并通过self-test，不放宽自有未译门禁。menu-build仅重建截图用例，qt-framework-native3 passed/339毫秒，中英文原生编辑菜单已直接审视，菜单项和快捷键完整。源债务仍2039，未用vendor词条虚报自有迁移；代码行42300→42309，其余结构指标无漂移。windeployqt的no-translations保持，中文框架QM编入产品资源，后续同包启动仍待最终预览；尚无新包。
+
 任务宿主/目录定义片（2026-12-07）：workspace-build前的目录生成助手首次缺import json，未译门禁阻止构建；补助手后成功。宿主源标题原生复验3 passed/4465毫秒，Settings上下文/英文tab/正文实际主窗口图已直接审视。新增languageKeepsTaskContextAndMountedDrafts验证两个原编辑器、查询输入、tab选择、0requested/back/编辑信号和原文对象标题保持。
 
 扩大workspace-tests中诊断/目录通过，flat_workspace_tests首轮25.50秒及诊断重试失败：统一搜索元数据使普通字段覆盖测试误把任务动作归为普通字段（代理运行参数）。catalog-native首次分离时又将renderer一刀切，语言偏好缺行；roles-build另有QVERIFY初始化列表逗号的编译错误，补外层括号。随后roles-native覆盖发现实际可访问名前缀被LanguagePreferenceRow.refresh→ActionRow.setTitle清掉。最终角色由创建者显式inline/task，SettingsCatalog.fields仅普通偏好并补外观/字阶，原任务ID覆盖不删；ActionRow.setTitle保留目录组前缀、同步自有标题元数据。初次失败和错误假设均保留各日志，未删孤儿/全集/可访问性断言。

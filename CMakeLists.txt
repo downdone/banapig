@@ -59,7 +59,12 @@ add_library(banapig_domain STATIC
     src/domain/TrafficLedger.h)
 target_include_directories(banapig_domain PUBLIC src)
 target_link_libraries(banapig_domain PUBLIC Qt6::Core Qt6::Network yaml-cpp::yaml-cpp libzstd_static)
-qt_add_lrelease(TS_FILES resources/i18n/banapig_zh_CN.ts resources/i18n/banapig_en.ts QM_FILES_OUTPUT_VARIABLE BANAPIG_QM_FILES)
+# Pin the upstream catalog as source, then compile it with this exact Qt toolchain.
+file(SHA256 "${CMAKE_CURRENT_SOURCE_DIR}/resources/i18n/qt6/qtbase_zh_CN.ts" BANAPIG_QT_CATALOG_SHA)
+if(NOT BANAPIG_QT_CATALOG_SHA STREQUAL "e63a70eedd900438ec1c63877c525bcda5c8292803bf0e228995de09fb9ddeb7")
+    message(FATAL_ERROR "Qt framework translation source integrity mismatch")
+endif()
+qt_add_lrelease(TS_FILES resources/i18n/banapig_zh_CN.ts resources/i18n/banapig_en.ts resources/i18n/qt6/qtbase_zh_CN.ts QM_FILES_OUTPUT_VARIABLE BANAPIG_QM_FILES)
 qt_add_resources(banapig_domain banapig_translations PREFIX "/i18n" BASE "${CMAKE_CURRENT_BINARY_DIR}" FILES ${BANAPIG_QM_FILES})
 add_custom_target(update_translations COMMAND Qt6::lupdate "${CMAKE_CURRENT_SOURCE_DIR}/src" -tr-function-alias "translate+=localized" -no-obsolete -ts "${CMAKE_CURRENT_SOURCE_DIR}/resources/i18n/banapig_zh_CN.ts" VERBATIM)
 

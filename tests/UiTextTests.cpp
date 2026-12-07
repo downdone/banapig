@@ -2,6 +2,7 @@
 #include "common/Translation.h"
 #include <QAction>
 #include <QLabel>
+#include <QMenu>
 #include <QLineEdit>
 #include <QPushButton>
 #include <QSignalSpy>
@@ -10,6 +11,17 @@ using namespace banapig;
 class UiTextTests final:public QObject {
     Q_OBJECT
 private slots:
+    void frameworkMenusRespectTheSelectedLanguage() {
+        auto& languages=Translation::instance();QLineEdit input;input.setText("unchanged-%1 中文");input.selectAll();QSignalSpy edits(&input,&QLineEdit::textChanged);
+        QVERIFY(languages.setLanguage("zh_CN"));std::unique_ptr<QMenu> chinese(input.createStandardContextMenu());
+        QStringList labels;for(auto* action:chinese->actions())labels.append(action->text());QVERIFY(labels.join(' ').contains(QString::fromUtf8("复制")));
+        const auto output=qEnvironmentVariable("BANAPIG_UI_SCREENSHOTS");
+        if(!output.isEmpty()){QDir().mkpath(output);input.show();chinese->popup(QPoint(100,100));QCoreApplication::processEvents();QVERIFY(chinese->grab().save(output+"/qt-edit-menu-zh.png"));chinese->hide();}
+        QVERIFY(languages.setLanguage("en"));std::unique_ptr<QMenu> english(input.createStandardContextMenu());
+        labels.clear();for(auto* action:english->actions())labels.append(action->text());QVERIFY(labels.join(' ').contains("Copy"));QVERIFY(!labels.join(' ').contains(QString::fromUtf8("复制")));
+        if(!output.isEmpty()){english->popup(QPoint(100,100));QCoreApplication::processEvents();QVERIFY(english->grab().save(output+"/qt-edit-menu-en.png"));english->hide();}
+        QCOMPARE(input.text(),QString::fromUtf8("unchanged-%1 中文"));QCOMPARE(edits.count(),0);QVERIFY(input.hasSelectedText());
+    }
     void sourcesRefreshWithoutEditingDrafts() {
         auto& languages=Translation::instance();QVERIFY(languages.setLanguage("en"));
         QWidget owner;QLabel label(&owner);QLineEdit draft(&owner);QAction action(&owner);QPushButton button(&owner);

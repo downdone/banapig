@@ -2,6 +2,8 @@
 
 I18N35迁移中：common/Translation统一QtCore语言解析和QTranslator资源生命周期，main按已保存Settings.language加载，Controller仅保存system/en/zh_CN稳定代码；LanguagePreferenceRow只消费快照回调并提交既有设置命令，不新增Controller依赖。规则Builder/Delegate共用RuleDraft的协议代码与本地化名称，中文翻译位于TS，QM编入资源。完整源文本/动态刷新覆盖尚未完成，不能称全局双语已交付；方案归ADR0095，实际债务与证据见项目状态/验证报告。
 
+Qt框架中文目录以固定Qt6.10.2原始TS离线编译进资源；Translation先加载全部候选，框架translator先安装、产品translator后安装，English移除中文框架。上游目录与自有词库分开统计并做摘要/许可门禁，运行时不依赖系统Qt翻译目录或网络。
+
 TranslationScope只管理容器内语言刷新回调的顺序、合并与生命周期，不持有业务状态；设置目录在子容器重译后重建搜索元数据，保留查询、字段草稿和控件实例。更新/权限/关联区从已有观测或英文源键重绘，不因语言切换重复发起网络/平台读取。SettingRow的说明布局用显式属性，分类图标与目录搬移用稳定控件ID，禁止依赖翻译后的标题。
 
 domain/LocalizedText保存英文上下文、源键及按值参数，ui/UiText为显式呈现属性保留最新源值；不扫描已有显示字符串、不绑定输入正文。Result附带可选不可变Message，error被包装/脱敏改写后errorMessage回退改写结果，避免重译还原敏感值；该元数据不持久化。Translation候选实例先加载再替换已安装实例，后台渲染不与load同实例并发。代理成员组类型/延迟失败、隧道服务恢复目标和网站超时分别用稳定角色/布尔值，不依赖本地化错误文字；协议及权限闸门不变。

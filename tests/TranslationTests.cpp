@@ -57,6 +57,17 @@ private slots:
         QCOMPARE(Translation::resolve("en",QLocale("zh_CN")),QString("en"));
         QVERIFY(!Translation::validPreference("../external.qm"));
     }
+    void frameworkCatalogAndProductOverridesRoundTrip() {
+        auto& languages=Translation::instance();QVERIFY(languages.setLanguage("en"));
+        QCOMPARE(QCoreApplication::translate("QLineEdit","&Copy"),QString("&Copy"));
+        QVERIFY(languages.setLanguage("zh_CN"));
+        QVERIFY(QCoreApplication::translate("QLineEdit","&Copy").contains(QString::fromUtf8("复制")));
+        QVERIFY(QCoreApplication::translate("QAbstractSocket","Connection refused").contains(QString::fromUtf8("拒绝")));
+        QCOMPARE(QCoreApplication::translate("QPlatformTheme","Save"),QString::fromUtf8("保存"));
+        QVERIFY(languages.setLanguage("en"));QCOMPARE(QCoreApplication::translate("QLineEdit","&Copy"),QString("&Copy"));
+        QCOMPARE(QCoreApplication::translate("QAbstractSocket","Connection refused"),QString("Connection refused"));
+        QCOMPARE(QCoreApplication::translate("QPlatformTheme","Save"),QString("Save"));
+    }
     void bundledChinesePreservesProtocolCodes() {
         auto& languages=Translation::instance();QVERIFY(languages.setLanguage("en"));
         QCOMPARE(RuleDraft::label("PROCESS-NAME-REGEX"),QString("Process name (regex) · PROCESS-NAME-REGEX"));
