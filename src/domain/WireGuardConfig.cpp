@@ -1,3 +1,4 @@
+#include "domain/LocalizedText.h"
 // CONTRACT owner=domain layer=domain
 // invariant: private keys remain private and parsed tunnel scope stays explicit
 // forbidden: logging keys or activating routes during import parsing
@@ -23,8 +24,8 @@ QString unComment(QString line) {
     return line.trimmed();
 }
 
-Result invalid(qsizetype line, const QString& reason) {
-    return Result::fail(QString("WireGuard 第 %1 行：%2").arg(line).arg(reason));
+Result invalid(qsizetype line, LocalizedText reason) {
+    return Result::fail(localized("WireGuardConfig","WireGuard line %1: %2").arg(line).arg(reason));
 }
 
 bool readKey(const QString& input, QByteArray& decoded) {
@@ -163,11 +164,11 @@ bool hasWireGuardHeader(QByteArrayView source) {
 
 Result parseWireGuard(QByteArrayView source, WireGuardConfig& config) {
     if (source.isEmpty() || source.size() > WireGuardConfig::sourceLimit)
-        return Result::fail("WireGuard 配置必须为非空且不超过 128 KiB 的 UTF-8 文本");
+        return Result::fail(localized("WireGuardConfig","The WireGuard configuration must be nonempty UTF-8 text of at most 128 KiB"));
     QStringDecoder decoder(QStringDecoder::Utf8);
     const QString content = decoder(source);
     if (decoder.hasError() || content.contains(QChar::Null))
-        return Result::fail("WireGuard 配置须为有效的 UTF-8 文本");
+        return Result::fail(localized("WireGuardConfig","The WireGuard configuration must be valid UTF-8 text"));
 
     WireGuardConfig parsed;
     WireGuardPeer* peer = nullptr;
@@ -180,24 +181,24 @@ Result parseWireGuard(QByteArrayView source, WireGuardConfig& config) {
         if (line.isEmpty()) continue;
         const auto section = line.toLower();
         if (section == "[interface]") {
-            if (seenInterface) return invalid(row, "只允许一个 Interface 段");
+            if (seenInterface) return invalid(row, localized("WireGuardConfig","Only one Interface section is allowed"));
             seenInterface = true;
             continue;
         }
-        if (!seenInterface) return invalid(row, "首段须为 Interface");
+        if (!seenInterface) return invalid(row, localized("WireGuardConfig","The first section must be Interface"));
         if (section == "[peer]") {
-            if (parsed.peers.size() >= maxPeers) return invalid(row, "Peer 超过 32 个");
+            if (parsed.peers.size() >= maxPeers) return invalid(row, localized("WireGuardConfig","More than 32 peers"));
             parsed.peers.append(WireGuardPeer{});
             peer = &parsed.peers.last();
             fields.clear();
             continue;
         }
         const auto delimiter = line.indexOf('=');
-        if (delimiter < 1) return invalid(row, "此处需要字段和值");
+        if (delimiter < 1) return invalid(row, localized("WireGuardConfig","A field and value are required here"));
         const auto field = line.left(delimiter).trimmed().toLower();
         const auto value = line.mid(delimiter+1).trimmed();
         const bool repeatedList = (!peer && (field == "address" || field == "dns")) || (peer && field == "allowedips");
-        if (!repeatedList && fields.contains(field)) return invalid(row, "此字段重复");
+        if (!repeatedList && fields.contains(field)) return invalid(row, localized("WireGuardConfig","This field is duplicated"));
         fields.insert(field);
         bool ok = false;
         if (!peer) {
@@ -206,36 +207,36 @@ Result parseWireGuard(QByteArrayView source, WireGuardConfig& config) {
             else if (field == "dns") ok = appendList(value, parsed.dns, 8, ip);
             else if (field == "listenport") ok = integer(value, 0, 65535, parsed.listenPort);
             else if (field == "mtu") ok = integer(value, 576, 65535, parsed.mtu);
-            else return invalid(row, "不支持此 Interface 字段");
+            else return invalid(row, localized("WireGuardConfig","Unsupported Interface field"));
         } else {
             if (field == "publickey") ok = readKey(value, peer->publicKey);
             else if (field == "presharedkey") ok = readKey(value, peer->presharedKey);
             else if (field == "endpoint") ok = readEndpoint(value, *peer);
             else if (field == "allowedips") ok = appendList(value, peer->allowed, maxPeerPrefixes, [](const auto& text, auto& prefix) { return readPrefix(text, prefix, true); });
             else if (field == "persistentkeepalive") ok = integer(value, 0, 65535, peer->keepalive);
-            else return invalid(row, "不支持此 Peer 字段");
+            else return invalid(row, localized("WireGuardConfig","Unsupported Peer field"));
         }
-        if (!ok) return invalid(row, "字段值无效或超过限制");
+        if (!ok) return invalid(row, localized("WireGuardConfig","The field value is invalid or exceeds the limit"));
     }
     if (!seenInterface || parsed.privateKey.isEmpty() || parsed.addresses.isEmpty() || parsed.peers.isEmpty())
-        return Result::fail("WireGuard 配置缺少 Interface 地址、私钥或 Peer");
+        return Result::fail(localized("WireGuardConfig","The WireGuard configuration is missing Interface addresses, a private key or peers"));
 
     QSet<QByteArray> keys;
     QVector<WireGuardPrefix> accepted;
     int total = 0;
     for (auto& item : parsed.peers) {
         if (item.publicKey.isEmpty() || item.endpointHost.isEmpty() || item.allowed.isEmpty())
-            return Result::fail("每个 WireGuard Peer 都须包含 PublicKey、Endpoint 和 AllowedIPs");
-        if (keys.contains(item.publicKey)) return Result::fail("WireGuard Peer 公钥重复");
+            return Result::fail(localized("WireGuardConfig","Every WireGuard peer requires PublicKey, Endpoint and AllowedIPs"));
+        if (keys.contains(item.publicKey)) return Result::fail(localized("WireGuardConfig","Duplicate WireGuard peer public key"));
         keys.insert(item.publicKey);
         total += static_cast<int>(item.allowed.size());
-        if (total > maxPrefixes) return Result::fail("WireGuard 受管网段超过 256 个");
+        if (total > maxPrefixes) return Result::fail(localized("WireGuardConfig","More than 256 managed WireGuard subnets"));
         QSet<QString> local;
         QVector<WireGuardPrefix> distinct;
         for (const auto& prefix : item.allowed) {
             if (local.contains(prefix.text())) continue;
             if (std::any_of(accepted.cbegin(), accepted.cend(), [&](const auto& old) { return overlaps(prefix, old); }))
-                return Result::fail("不同 WireGuard Peer 的 AllowedIPs 重叠");
+                return Result::fail(localized("WireGuardConfig","AllowedIPs overlap between WireGuard peers"));
             local.insert(prefix.text());
             distinct.append(prefix);
         }
@@ -253,7 +254,7 @@ Result checkWireGuardSplitDns(const WireGuardConfig& config) {
         const bool covered=std::any_of(config.peers.begin(),config.peers.end(),[&](const auto& peer) {
             return std::any_of(peer.allowed.begin(),peer.allowed.end(),[&](const auto& prefix) {return dns.isInSubnet(prefix.address,prefix.length);});
         });
-        if(!usable||!covered)return Result::fail("DNS 不在隧道分流网段内。请将 [Interface] DNS 改为 AllowedIPs 覆盖的地址，或移除 DNS 项以沿用系统 DNS；配置可保存，暂不能连接。");
+        if(!usable||!covered)return Result::fail(localized("WireGuardConfig","DNS is outside the tunnel subnets. Set [Interface] DNS to an address covered by AllowedIPs, or remove DNS to use system DNS. The configuration can be saved but cannot connect yet."));
     }
     return {};
 }

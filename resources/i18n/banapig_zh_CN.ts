@@ -472,167 +472,167 @@
     <context>
         <name>RuleDraft</name>
         <message>
-            <location filename="../../src/domain/RuleDraft.cpp" line="16" />
+            <location filename="../../src/domain/RuleDraft.cpp" line="17" />
             <source>Domain suffix</source>
             <translation>域名后缀</translation>
         </message>
         <message>
-            <location filename="../../src/domain/RuleDraft.cpp" line="16" />
+            <location filename="../../src/domain/RuleDraft.cpp" line="17" />
             <source>Exact domain</source>
             <translation>完整域名</translation>
         </message>
         <message>
-            <location filename="../../src/domain/RuleDraft.cpp" line="16" />
+            <location filename="../../src/domain/RuleDraft.cpp" line="17" />
             <source>Domain keyword</source>
             <translation>域名关键词</translation>
         </message>
         <message>
-            <location filename="../../src/domain/RuleDraft.cpp" line="17" />
+            <location filename="../../src/domain/RuleDraft.cpp" line="18" />
             <source>Destination IPv4 subnet</source>
             <translation>目标 IPv4 网段</translation>
         </message>
         <message>
-            <location filename="../../src/domain/RuleDraft.cpp" line="17" />
+            <location filename="../../src/domain/RuleDraft.cpp" line="18" />
             <source>Destination IPv6 subnet</source>
             <translation>目标 IPv6 网段</translation>
         </message>
         <message>
-            <location filename="../../src/domain/RuleDraft.cpp" line="17" />
+            <location filename="../../src/domain/RuleDraft.cpp" line="18" />
             <source>Source IP subnet</source>
             <translation>来源 IP 网段</translation>
         </message>
         <message>
-            <location filename="../../src/domain/RuleDraft.cpp" line="18" />
+            <location filename="../../src/domain/RuleDraft.cpp" line="19" />
             <source>Source port</source>
             <translation>来源端口</translation>
         </message>
         <message>
-            <location filename="../../src/domain/RuleDraft.cpp" line="18" />
+            <location filename="../../src/domain/RuleDraft.cpp" line="19" />
             <source>Destination port</source>
             <translation>目标端口</translation>
         </message>
         <message>
-            <location filename="../../src/domain/RuleDraft.cpp" line="19" />
+            <location filename="../../src/domain/RuleDraft.cpp" line="20" />
             <source>Process name (exact)</source>
             <translation>进程名称（精确）</translation>
         </message>
         <message>
-            <location filename="../../src/domain/RuleDraft.cpp" line="19" />
+            <location filename="../../src/domain/RuleDraft.cpp" line="20" />
             <source>Process name (wildcard)</source>
             <translation>进程名称（通配符）</translation>
         </message>
         <message>
-            <location filename="../../src/domain/RuleDraft.cpp" line="20" />
+            <location filename="../../src/domain/RuleDraft.cpp" line="21" />
             <source>Process path (exact)</source>
             <translation>进程路径（精确）</translation>
         </message>
         <message>
-            <location filename="../../src/domain/RuleDraft.cpp" line="20" />
+            <location filename="../../src/domain/RuleDraft.cpp" line="21" />
             <source>Process path (wildcard)</source>
             <translation>进程路径（通配符）</translation>
         </message>
         <message>
-            <location filename="../../src/domain/RuleDraft.cpp" line="19" />
+            <location filename="../../src/domain/RuleDraft.cpp" line="20" />
             <source>Process name (regex)</source>
             <translation>进程名称（正则表达式）</translation>
         </message>
         <message>
-            <location filename="../../src/domain/RuleDraft.cpp" line="20" />
+            <location filename="../../src/domain/RuleDraft.cpp" line="21" />
             <source>Process path (regex)</source>
             <translation>进程路径（正则表达式）</translation>
         </message>
         <message>
-            <location filename="../../src/domain/RuleDraft.cpp" line="21" />
+            <location filename="../../src/domain/RuleDraft.cpp" line="22" />
             <source>IP region</source>
             <translation>IP 地区</translation>
         </message>
         <message>
-            <location filename="../../src/domain/RuleDraft.cpp" line="21" />
+            <location filename="../../src/domain/RuleDraft.cpp" line="22" />
             <source>Site category</source>
             <translation>站点分类</translation>
         </message>
         <message>
-            <location filename="../../src/domain/RuleDraft.cpp" line="21" />
+            <location filename="../../src/domain/RuleDraft.cpp" line="22" />
             <source>Rule set</source>
             <translation>规则集</translation>
         </message>
         <message>
-            <location filename="../../src/domain/RuleDraft.cpp" line="21" />
+            <location filename="../../src/domain/RuleDraft.cpp" line="22" />
             <source>Remaining traffic</source>
             <translation>其余流量</translation>
         </message>
         <message>
-            <location filename="../../src/domain/RuleDraft.cpp" line="25" />
+            <location filename="../../src/domain/RuleDraft.cpp" line="26" />
             <source>Direct · DIRECT</source>
             <translation>直连 · DIRECT</translation>
         </message>
         <message>
-            <location filename="../../src/domain/RuleDraft.cpp" line="26" />
+            <location filename="../../src/domain/RuleDraft.cpp" line="27" />
             <source>Block · REJECT</source>
             <translation>阻断 · REJECT</translation>
         </message>
         <message>
-            <location filename="../../src/domain/RuleDraft.cpp" line="33" />
+            <location filename="../../src/domain/RuleDraft.cpp" line="34" />
             <source>%1: %2. %3</source>
             <translation>%1：%2。%3</translation>
         </message>
         <message>
-            <location filename="../../src/domain/RuleDraft.cpp" line="34" />
+            <location filename="../../src/domain/RuleDraft.cpp" line="35" />
             <source>More than 256 rules</source>
             <translation>规则超过256条</translation>
         </message>
         <message>
-            <location filename="../../src/domain/RuleDraft.cpp" line="34" />
+            <location filename="../../src/domain/RuleDraft.cpp" line="35" />
             <source>Reduce the number of rules</source>
             <translation>减少规则条数</translation>
         </message>
         <message>
-            <location filename="../../src/domain/RuleDraft.cpp" line="37" />
+            <location filename="../../src/domain/RuleDraft.cpp" line="38" />
             <source>Invalid rule type or field count</source>
             <translation>规则类型或字段数量无效</translation>
         </message>
         <message>
-            <location filename="../../src/domain/RuleDraft.cpp" line="37" />
+            <location filename="../../src/domain/RuleDraft.cpp" line="38" />
             <source>Choose a supported type and check comma-separated fields</source>
             <translation>选择受支持类型，并检查逗号分隔字段</translation>
         </message>
         <message>
-            <location filename="../../src/domain/RuleDraft.cpp" line="38" />
+            <location filename="../../src/domain/RuleDraft.cpp" line="39" />
             <source>The match value is empty</source>
             <translation>匹配内容为空</translation>
         </message>
         <message>
-            <location filename="../../src/domain/RuleDraft.cpp" line="38" />
+            <location filename="../../src/domain/RuleDraft.cpp" line="39" />
             <source>Enter a domain, subnet, port or process</source>
             <translation>填写域名、网段、端口或进程</translation>
         </message>
         <message>
-            <location filename="../../src/domain/RuleDraft.cpp" line="39" />
+            <location filename="../../src/domain/RuleDraft.cpp" line="40" />
             <source>Invalid target policy</source>
             <translation>目标策略无效</translation>
         </message>
         <message>
-            <location filename="../../src/domain/RuleDraft.cpp" line="39" />
+            <location filename="../../src/domain/RuleDraft.cpp" line="40" />
             <source>Choose a node or policy group from this subscription</source>
             <translation>选择该订阅中的实际节点或策略组</translation>
         </message>
         <message>
-            <location filename="../../src/domain/RuleDraft.cpp" line="40" />
+            <location filename="../../src/domain/RuleDraft.cpp" line="41" />
             <source>This rule does not support the option</source>
             <translation>此规则不支持该选项</translation>
         </message>
         <message>
-            <location filename="../../src/domain/RuleDraft.cpp" line="40" />
+            <location filename="../../src/domain/RuleDraft.cpp" line="41" />
             <source>Only supported IP, Geo and rule-set types accept no-resolve</source>
             <translation>仅受支持的 IP/Geo/规则集类型可使用 no-resolve</translation>
         </message>
         <message>
-            <location filename="../../src/domain/RuleDraft.cpp" line="41" />
+            <location filename="../../src/domain/RuleDraft.cpp" line="42" />
             <source>The rule set is not declared</source>
             <translation>规则集未声明</translation>
         </message>
         <message>
-            <location filename="../../src/domain/RuleDraft.cpp" line="41" />
+            <location filename="../../src/domain/RuleDraft.cpp" line="42" />
             <source>Choose a declared rule-provider name</source>
             <translation>选择已声明的 rule-provider 名称</translation>
         </message>
@@ -2506,17 +2506,17 @@ Third-party licenses: licenses/README.md</source>
             <translation>放弃并载入新值</translation>
         </message>
         <message>
-            <location filename="../../src/domain/Validation.cpp" line="15" />
+            <location filename="../../src/domain/Validation.cpp" line="16" />
             <source>Proxy exclusions are limited to 2048 characters</source>
             <translation>代理排除列表最多2048字符</translation>
         </message>
         <message>
-            <location filename="../../src/domain/Validation.cpp" line="16" />
+            <location filename="../../src/domain/Validation.cpp" line="17" />
             <source>Use host/IP patterns, * or &lt;local&gt;; do not enter URLs, paths or credentials</source>
             <translation>排除项只能为主机/IP模式、*或&lt;local&gt;；不填写URL、路径或凭据</translation>
         </message>
         <message>
-            <location filename="../../src/domain/Validation.cpp" line="17" />
+            <location filename="../../src/domain/Validation.cpp" line="18" />
             <source>Proxy exclusions are limited to 64 entries</source>
             <translation>代理排除列表最多64项</translation>
         </message>
@@ -3713,6 +3713,121 @@ nameserver:
             <location filename="../../src/ui/ProxyEditorDialog.cpp" line="276" />
             <source>Removed %1 and cleared %2 dialer overrides referencing removed nodes.</source>
             <translation>已移除「%1」，并同时裁剪 %2 项拨号链覆盖（避免保存时引用已移除的节点）。</translation>
+        </message>
+        <message>
+            <location filename="../../src/domain/ProxyEdits.cpp" line="19" />
+            <source>Node and policy group overrides are limited to 256 KiB in total</source>
+            <translation>节点与策略组覆盖合计最多256KiB</translation>
+        </message>
+        <message>
+            <location filename="../../src/domain/ProxyEdits.cpp" line="22" />
+            <source>Dialer overrides are limited to 512 entries</source>
+            <translation>拨号链覆盖最多512项</translation>
+        </message>
+        <message>
+            <location filename="../../src/domain/ProxyEdits.cpp" line="22" />
+            <source>Invalid dialer name or target</source>
+            <translation>拨号链名称或目标无效</translation>
+        </message>
+        <message>
+            <location filename="../../src/domain/ProxyEdits.cpp" line="23" />
+            <source>Node overrides contain unsupported fields</source>
+            <translation>节点覆盖含未开放字段</translation>
+        </message>
+        <message>
+            <location filename="../../src/domain/ProxyEdits.cpp" line="24" />
+            <source>Invalid removal list type or count</source>
+            <translation>移除列表类型或数量无效</translation>
+        </message>
+        <message>
+            <location filename="../../src/domain/ProxyEdits.cpp" line="24" />
+            <source>Removal list names are invalid or duplicated</source>
+            <translation>移除列表名称无效或重复</translation>
+        </message>
+        <message>
+            <location filename="../../src/domain/ProxyEdits.cpp" line="25" />
+            <source>Invalid node or policy group override count</source>
+            <translation>节点或策略组覆盖数量无效</translation>
+        </message>
+        <message>
+            <location filename="../../src/domain/ProxyEdits.cpp" line="25" />
+            <source>Invalid override name, definition or removal state</source>
+            <translation>节点或策略组覆盖名称、定义或移除状态无效</translation>
+        </message>
+        <message>
+            <location filename="../../src/domain/ProxyEdits.cpp" line="34" />
+            <source>Source nodes or policy groups must be lists</source>
+            <translation>节点或策略组来源必须为列表</translation>
+        </message>
+        <message>
+            <location filename="../../src/domain/ProxyEdits.cpp" line="38" />
+            <source>Node or policy group entries must be mappings</source>
+            <translation>节点或策略组条目必须为映射</translation>
+        </message>
+        <message>
+            <location filename="../../src/domain/ProxyEdits.cpp" line="38" />
+            <source>Source node or policy group names are invalid or duplicated</source>
+            <translation>节点或策略组来源名称无效或重复</translation>
+        </message>
+        <message>
+            <location filename="../../src/domain/ProxyEdits.cpp" line="40" />
+            <source>Edited nodes or groups exceed 4096 entries</source>
+            <translation>编辑后的节点或组数量超过4096</translation>
+        </message>
+        <message>
+            <location filename="../../src/domain/ProxyEdits.cpp" line="43" />
+            <source>Node and policy group names conflict</source>
+            <translation>节点与策略组名称冲突</translation>
+        </message>
+        <message>
+            <location filename="../../src/domain/ProxyEdits.cpp" line="48" />
+            <source>The dialer target is missing or cannot be dialed</source>
+            <translation>拨号链目标不存在或不是可拨号策略</translation>
+        </message>
+        <message>
+            <location filename="../../src/domain/ProxyEdits.cpp" line="50" />
+            <source>Dialers support current static nodes only; removed or dynamic provider nodes cannot be referenced</source>
+            <translation>拨号链只能配置当前静态节点，不能引用已移除节点或动态Provider节点</translation>
+        </message>
+        <message>
+            <location filename="../../src/domain/ProxyEdits.cpp" line="54" />
+            <source>Editing supports select, automatic, fallback and load-balancing groups only</source>
+            <translation>编辑仅支持选择、自动、故障转移和负载均衡组</translation>
+        </message>
+        <message>
+            <location filename="../../src/domain/ProxyEdits.cpp" line="55" />
+            <source>Policy group members must be a list</source>
+            <translation>策略组成员必须为列表</translation>
+        </message>
+        <message>
+            <location filename="../../src/domain/ProxyEdits.cpp" line="55" />
+            <source>A policy group references a missing member or GLOBAL</source>
+            <translation>策略组引用不存在的成员或GLOBAL</translation>
+        </message>
+        <message>
+            <location filename="../../src/domain/ProxyEdits.cpp" line="56" />
+            <source>Policy group providers must be a list</source>
+            <translation>策略组提供者必须为列表</translation>
+        </message>
+        <message>
+            <location filename="../../src/domain/ProxyEdits.cpp" line="56" />
+            <source>A policy group references a missing node provider</source>
+            <translation>策略组引用不存在的节点提供者</translation>
+        </message>
+        <message>
+            <location filename="../../src/domain/ProxyEdits.cpp" line="59" />
+            <source>Policy groups or dialers contain a cycle or exceed 64 levels</source>
+            <translation>策略组或拨号链存在循环或超过64层</translation>
+        </message>
+        <message>
+            <location filename="../../src/domain/ProxyEdits.cpp" line="61" />
+            <source>Node override YAML type or syntax error at line %1; check the definition</source>
+            <translation>节点覆盖YAML类型或语法错误（第%1行）；请核对定义</translation>
+        </message>
+        <message>
+            <location filename="../../src/domain/ProxyEdits.cpp" line="62" />
+            <source>A node definition must be one mapping with name matching the edited name</source>
+            <translation>节点定义必须是单个映射，name与编辑名称一致</translation>
         </message>
     </context>
     <context>
@@ -8473,6 +8588,733 @@ Request IP: </source>
             <location filename="../../src/profile/NodeLinks.cpp" line="186" />
             <source>Paste at least one node link, one per line</source>
             <translation>请粘贴至少一个节点链接，每行一个</translation>
+        </message>
+    </context>
+    <context>
+        <name>ConfigBuilder</name>
+        <message>
+            <location filename="../../src/domain/ConfigBuilder.cpp" line="28" />
+            <source>%1: %2. %3</source>
+            <translation>%1：%2。%3</translation>
+        </message>
+        <message>
+            <location filename="../../src/domain/ConfigBuilder.cpp" line="38" />
+            <source>A node must be a mapping</source>
+            <translation>节点必须是映射对象</translation>
+        </message>
+        <message>
+            <location filename="../../src/domain/ConfigBuilder.cpp" line="38" />
+            <source>Use a complete mihomo YAML node definition</source>
+            <translation>使用完整的 mihomo YAML 节点定义</translation>
+        </message>
+        <message>
+            <location filename="../../src/domain/ConfigBuilder.cpp" line="41" />
+            <source>The node protocol is outside the verified set</source>
+            <translation>节点协议不在已验证范围内</translation>
+        </message>
+        <message>
+            <location filename="../../src/domain/ConfigBuilder.cpp" line="41" />
+            <source>Use a supported protocol, or remove this node and import again</source>
+            <translation>使用受支持协议，或移除此节点后重新导入</translation>
+        </message>
+        <message>
+            <location filename="../../src/domain/ConfigBuilder.cpp" line="44" />
+            <source>The node references an external file or listener</source>
+            <translation>节点引用了外部文件或监听器</translation>
+        </message>
+        <message>
+            <location filename="../../src/domain/ConfigBuilder.cpp" line="44" />
+            <source>Use a node configuration without external file dependencies</source>
+            <translation>改为不依赖外部文件的节点配置</translation>
+        </message>
+        <message>
+            <location filename="../../src/domain/ConfigBuilder.cpp" line="48" />
+            <source>A certificate or key uses an external path</source>
+            <translation>证书或密钥使用了外部路径</translation>
+        </message>
+        <message>
+            <location filename="../../src/domain/ConfigBuilder.cpp" line="48" />
+            <source>Use a supported inline certificate or key</source>
+            <translation>使用受支持的内联证书/密钥</translation>
+        </message>
+        <message>
+            <location filename="../../src/domain/ConfigBuilder.cpp" line="53" />
+            <source>YAML depth/alias/size limit exceeded</source>
+            <translation>YAML 深度、别名或大小超过限制</translation>
+        </message>
+        <message>
+            <location filename="../../src/domain/ConfigBuilder.cpp" line="55" />
+            <source>Custom YAML tags unsupported</source>
+            <translation>不支持自定义 YAML 标签</translation>
+        </message>
+        <message>
+            <location filename="../../src/domain/ConfigBuilder.cpp" line="59" />
+            <source>YAML keys must be strings</source>
+            <translation>YAML 键必须是字符串</translation>
+        </message>
+        <message>
+            <location filename="../../src/domain/ConfigBuilder.cpp" line="61" />
+            <source>YAML merge keys unsupported; expand before import</source>
+            <translation>不支持 YAML 合并键，请在导入前展开</translation>
+        </message>
+        <message>
+            <location filename="../../src/domain/ConfigBuilder.cpp" line="62" />
+            <source>Duplicate YAML key</source>
+            <translation>YAML 键重复</translation>
+        </message>
+        <message>
+            <location filename="../../src/domain/ConfigBuilder.cpp" line="79" />
+            <source>YAML is empty, exceeds 8 MiB or contains NUL</source>
+            <translation>YAML 为空、超过 8 MiB 或含 NUL</translation>
+        </message>
+        <message>
+            <location filename="../../src/domain/ConfigBuilder.cpp" line="81" />
+            <source>YAML must be UTF-8 text</source>
+            <translation>YAML 必须为 UTF-8 文本</translation>
+        </message>
+        <message>
+            <location filename="../../src/domain/ConfigBuilder.cpp" line="83" />
+            <source>Invalid managed ports or secret</source>
+            <translation>受控端口或 Secret 不合法</translation>
+        </message>
+        <message>
+            <location filename="../../src/domain/ConfigBuilder.cpp" line="87" />
+            <source>Exactly one YAML mapping required</source>
+            <translation>需要且只能有一个 YAML 映射</translation>
+        </message>
+        <message>
+            <location filename="../../src/domain/ConfigBuilder.cpp" line="90" />
+            <source>The DNS override is empty or exceeds 64 KiB</source>
+            <translation>DNS覆盖为空或超过64KiB</translation>
+        </message>
+        <message>
+            <location filename="../../src/domain/ConfigBuilder.cpp" line="90" />
+            <source>Enter DNS fields to override, or disable the override</source>
+            <translation>填写需要覆盖的DNS字段，或关闭覆盖</translation>
+        </message>
+        <message>
+            <location filename="../../src/domain/ConfigBuilder.cpp" line="91" />
+            <source>The DNS override must be a field mapping</source>
+            <translation>DNS覆盖必须是一个字段映射</translation>
+        </message>
+        <message>
+            <location filename="../../src/domain/ConfigBuilder.cpp" line="91" />
+            <source>Enter fields such as nameserver directly, without a surrounding dns mapping</source>
+            <translation>直接填写 nameserver 等字段，不要再包裹 dns 层</translation>
+        </message>
+        <message>
+            <location filename="../../src/domain/ConfigBuilder.cpp" line="94" />
+            <source>Source DNS must be a field mapping</source>
+            <translation>来源DNS必须是字段映射</translation>
+        </message>
+        <message>
+            <location filename="../../src/domain/ConfigBuilder.cpp" line="94" />
+            <source>Check the dns field in the source configuration</source>
+            <translation>核对来源配置的dns字段</translation>
+        </message>
+        <message>
+            <location filename="../../src/domain/ConfigBuilder.cpp" line="99" />
+            <source>The DNS override field is not supported</source>
+            <translation>DNS覆盖字段未开放</translation>
+        </message>
+        <message>
+            <location filename="../../src/domain/ConfigBuilder.cpp" line="99" />
+            <source>Override only supported DNS behavior, upstreams or policies; do not add listeners or change system DNS</source>
+            <translation>仅覆盖已支持的DNS行为/上游/策略；不增加监听或改变系统DNS</translation>
+        </message>
+        <message>
+            <location filename="../../src/domain/ConfigBuilder.cpp" line="111" />
+            <source>Proxies must be a sequence</source>
+            <translation>proxies 必须是列表</translation>
+        </message>
+        <message>
+            <location filename="../../src/domain/ConfigBuilder.cpp" line="113" />
+            <source>Custom or disabled rules exceed the limit</source>
+            <translation>自定义规则或屏蔽列表超过限制</translation>
+        </message>
+        <message>
+            <location filename="../../src/domain/ConfigBuilder.cpp" line="113" />
+            <source>Use at most 256 prepend and append rules in total, and 256 disabled rules</source>
+            <translation>前置和追加合计最多256条，屏蔽最多256条</translation>
+        </message>
+        <message>
+            <location filename="../../src/domain/ConfigBuilder.cpp" line="114" />
+            <source>Source rules must be a list</source>
+            <translation>来源规则必须是列表</translation>
+        </message>
+        <message>
+            <location filename="../../src/domain/ConfigBuilder.cpp" line="114" />
+            <source>Use a YAML list with one rule per item</source>
+            <translation>使用每项一条规则的 YAML 列表</translation>
+        </message>
+        <message>
+            <location filename="../../src/domain/ConfigBuilder.cpp" line="122" />
+            <source>Invalid disabled rule format</source>
+            <translation>屏蔽规则格式无效</translation>
+        </message>
+        <message>
+            <location filename="../../src/domain/ConfigBuilder.cpp" line="122" />
+            <source>Use a complete rule from the source list, up to 1024 characters</source>
+            <translation>使用来源列表中的完整规则，最多1024字符</translation>
+        </message>
+        <message>
+            <location filename="../../src/domain/ConfigBuilder.cpp" line="124" />
+            <source>Source rules must be strings</source>
+            <translation>来源规则必须为字符串</translation>
+        </message>
+        <message>
+            <location filename="../../src/domain/ConfigBuilder.cpp" line="124" />
+            <source>Enter one rule per item</source>
+            <translation>每项填写一条规则</translation>
+        </message>
+        <message>
+            <location filename="../../src/domain/ConfigBuilder.cpp" line="142" />
+            <source>The top-level field has not been verified for compatibility</source>
+            <translation>顶层字段尚未经过兼容性验证</translation>
+        </message>
+        <message>
+            <location filename="../../src/domain/ConfigBuilder.cpp" line="142" />
+            <source>Check the field spelling; remove it or use a configuration without this capability</source>
+            <translation>核对字段拼写；移除该字段或使用不包含此能力的配置</translation>
+        </message>
+        <message>
+            <location filename="../../src/domain/ConfigBuilder.cpp" line="146" />
+            <source>Half-close cleanup settings must be a mapping</source>
+            <translation>半关闭回收配置必须为映射</translation>
+        </message>
+        <message>
+            <location filename="../../src/domain/ConfigBuilder.cpp" line="146" />
+            <source>Use whole seconds for client/server; 0 disables that direction</source>
+            <translation>使用client/server整秒参数；0关闭对应方向</translation>
+        </message>
+        <message>
+            <location filename="../../src/domain/ConfigBuilder.cpp" line="150" />
+            <source>Unsupported half-close cleanup field</source>
+            <translation>半关闭回收字段不受支持</translation>
+        </message>
+        <message>
+            <location filename="../../src/domain/ConfigBuilder.cpp" line="150" />
+            <source>Only client and server are supported</source>
+            <translation>仅支持client和server</translation>
+        </message>
+        <message>
+            <location filename="../../src/domain/ConfigBuilder.cpp" line="152" />
+            <source>Invalid half-close cleanup seconds</source>
+            <translation>半关闭回收秒数无效</translation>
+        </message>
+        <message>
+            <location filename="../../src/domain/ConfigBuilder.cpp" line="152" />
+            <source>Use a decimal integer from 0 to 9223372036; 0 disables that direction</source>
+            <translation>使用0至9223372036的十进制整数；0关闭对应方向</translation>
+        </message>
+        <message>
+            <location filename="../../src/domain/ConfigBuilder.cpp" line="160" />
+            <source>The configuration requests an additional listener or service</source>
+            <translation>配置要求额外监听或服务</translation>
+        </message>
+        <message>
+            <location filename="../../src/domain/ConfigBuilder.cpp" line="160" />
+            <source>Remove this field; Banapig manages only the local mixed proxy and private control API</source>
+            <translation>删除此字段；Banapig 只管理本机 Mixed 代理及私有控制接口</translation>
+        </message>
+        <message>
+            <location filename="../../src/domain/ConfigBuilder.cpp" line="175" />
+            <source>Invalid TUN stack</source>
+            <translation>TUN 协议栈无效</translation>
+        </message>
+        <message>
+            <location filename="../../src/domain/ConfigBuilder.cpp" line="205" />
+            <location filename="../../src/domain/ConfigBuilder.cpp" line="212" />
+            <source>A provider must be a mapping</source>
+            <translation>提供者必须是映射对象</translation>
+        </message>
+        <message>
+            <location filename="../../src/domain/ConfigBuilder.cpp" line="205" />
+            <source>Map provider names to objects</source>
+            <translation>按提供者名称到对象的格式定义</translation>
+        </message>
+        <message>
+            <location filename="../../src/domain/ConfigBuilder.cpp" line="209" />
+            <source>More than 256 providers</source>
+            <translation>提供者总数超过 256</translation>
+        </message>
+        <message>
+            <location filename="../../src/domain/ConfigBuilder.cpp" line="209" />
+            <source>Split the subscription and import again</source>
+            <translation>拆分订阅后重新导入</translation>
+        </message>
+        <message>
+            <location filename="../../src/domain/ConfigBuilder.cpp" line="212" />
+            <source>Check the provider YAML format</source>
+            <translation>核对该提供者的 YAML 格式</translation>
+        </message>
+        <message>
+            <location filename="../../src/domain/ConfigBuilder.cpp" line="216" />
+            <source>External provider files specified by the configuration are not read</source>
+            <translation>不读取配置指定的外部提供者文件</translation>
+        </message>
+        <message>
+            <location filename="../../src/domain/ConfigBuilder.cpp" line="216" />
+            <source>Use inline payload or HTTPS providers to create rollback snapshots</source>
+            <translation>改用内联 payload 或 HTTPS 提供者，以便建立可回滚快照</translation>
+        </message>
+        <message>
+            <location filename="../../src/domain/ConfigBuilder.cpp" line="219" />
+            <source>A provider requires an HTTPS URL without user credentials or fragments</source>
+            <translation>提供者需要无用户凭据/片段的 HTTPS 地址</translation>
+        </message>
+        <message>
+            <location filename="../../src/domain/ConfigBuilder.cpp" line="219" />
+            <source>Use a valid HTTPS download URL; authentication parameters are omitted from reports</source>
+            <translation>使用有效 HTTPS 下载地址；认证参数不在报告中展示</translation>
+        </message>
+        <message>
+            <location filename="../../src/domain/ConfigBuilder.cpp" line="223" />
+            <source>Provider-specific proxy downloads are not supported</source>
+            <translation>提供者指定代理下载尚未开放</translation>
+        </message>
+        <message>
+            <location filename="../../src/domain/ConfigBuilder.cpp" line="223" />
+            <source>Remove proxy and choose direct or local proxy in provider Downloads and updates; arbitrary individual nodes are not supported</source>
+            <translation>移除proxy字段，在提供者“下载与更新”选择直连或经本地代理；不支持指定任意单节点</translation>
+        </message>
+        <message>
+            <location filename="../../src/domain/ConfigBuilder.cpp" line="224" />
+            <source>Custom provider request headers are not supported</source>
+            <translation>提供者自定义请求头尚未开放</translation>
+        </message>
+        <message>
+            <location filename="../../src/domain/ConfigBuilder.cpp" line="224" />
+            <source>Remove this field; set the user agent in provider download settings and use a supplier-signed HTTPS URL for other authentication</source>
+            <translation>移除此字段；UA可在提供者下载策略设置，其余认证可使用供应商签名HTTPS地址</translation>
+        </message>
+        <message>
+            <location filename="../../src/domain/ConfigBuilder.cpp" line="226" />
+            <source>Unsupported provider format</source>
+            <translation>提供者格式不受支持</translation>
+        </message>
+        <message>
+            <location filename="../../src/domain/ConfigBuilder.cpp" line="226" />
+            <source>Use yaml/text/mrs for rules, and yaml for proxy providers</source>
+            <translation>规则使用yaml/text/mrs，节点提供者使用yaml</translation>
+        </message>
+        <message>
+            <location filename="../../src/domain/ConfigBuilder.cpp" line="227" />
+            <source>MRS supports only domain/ipcidr behavior</source>
+            <translation>MRS只支持domain/ipcidr行为</translation>
+        </message>
+        <message>
+            <location filename="../../src/domain/ConfigBuilder.cpp" line="227" />
+            <source>Use yaml or text for classical rules</source>
+            <translation>classical规则使用yaml或text</translation>
+        </message>
+        <message>
+            <location filename="../../src/domain/ConfigBuilder.cpp" line="228" />
+            <source>Proxy providers require YAML format</source>
+            <translation>节点提供者需要 YAML 格式</translation>
+        </message>
+        <message>
+            <location filename="../../src/domain/ConfigBuilder.cpp" line="228" />
+            <source>Use a YAML source containing a proxies list</source>
+            <translation>使用包含 proxies 列表的 YAML 来源</translation>
+        </message>
+        <message>
+            <location filename="../../src/domain/ConfigBuilder.cpp" line="237" />
+            <source>Inline proxy provider requires payload sequence</source>
+            <translation>内联节点提供者需要 payload 列表</translation>
+        </message>
+        <message>
+            <location filename="../../src/domain/ConfigBuilder.cpp" line="240" />
+            <source>Unsupported provider type</source>
+            <translation>提供者类型不受支持</translation>
+        </message>
+        <message>
+            <location filename="../../src/domain/ConfigBuilder.cpp" line="245" />
+            <source>YAML serialization failed</source>
+            <translation>YAML 序列化失败</translation>
+        </message>
+        <message>
+            <location filename="../../src/domain/ConfigBuilder.cpp" line="256" />
+            <source>YAML syntax or field type error%1; check indentation and types. Raw content was not logged</source>
+            <translation>YAML 语法或字段类型错误%1；请核对缩进和类型，原始内容未写入日志</translation>
+        </message>
+        <message>
+            <location filename="../../src/domain/ConfigBuilder.cpp" line="256" />
+            <source> (line %1, column %2)</source>
+            <translation>（第 %1 行，第 %2 列）</translation>
+        </message>
+        <message>
+            <location filename="../../src/domain/ConfigBuilder.cpp" line="259" />
+            <location filename="../../src/domain/ConfigBuilder.cpp" line="262" />
+            <source>Incompatible configuration or format error: %1</source>
+            <translation>配置不兼容或格式错误：%1</translation>
+        </message>
+        <message>
+            <location filename="../../src/domain/ConfigBuilder.cpp" line="269" />
+            <source>Proxy providers cannot use MRS</source>
+            <translation>节点提供者不能使用MRS</translation>
+        </message>
+        <message>
+            <location filename="../../src/domain/ConfigBuilder.cpp" line="270" />
+            <source>Unsupported provider size or encoding</source>
+            <translation>Provider 大小/编码不受支持</translation>
+        </message>
+        <message>
+            <location filename="../../src/domain/ConfigBuilder.cpp" line="272" />
+            <source>Providers must be UTF-8 text</source>
+            <translation>Provider 必须为 UTF-8 文本</translation>
+        </message>
+        <message>
+            <location filename="../../src/domain/ConfigBuilder.cpp" line="275" />
+            <source>Provider requires one mapping</source>
+            <translation>提供者需要且只能有一个映射</translation>
+        </message>
+        <message>
+            <location filename="../../src/domain/ConfigBuilder.cpp" line="278" />
+            <source>Provider payload sequence missing</source>
+            <translation>提供者缺少 payload 列表</translation>
+        </message>
+        <message>
+            <location filename="../../src/domain/ConfigBuilder.cpp" line="281" />
+            <source>Rule provider entries must be strings</source>
+            <translation>规则提供者条目必须是字符串</translation>
+        </message>
+        <message>
+            <location filename="../../src/domain/ConfigBuilder.cpp" line="285" />
+            <source>Provider YAML syntax or field error</source>
+            <translation>Provider YAML 语法或字段错误</translation>
+        </message>
+    </context>
+    <context>
+        <name>ConnectionViewPrefs</name>
+        <message>
+            <location filename="../../src/domain/ConnectionViewPrefs.cpp" line="16" />
+            <source>Connection view contains unknown fields</source>
+            <translation>连接视图包含未知字段</translation>
+        </message>
+        <message>
+            <location filename="../../src/domain/ConnectionViewPrefs.cpp" line="17" />
+            <source>Invalid connection search option type</source>
+            <translation>连接搜索选项类型无效</translation>
+        </message>
+        <message>
+            <location filename="../../src/domain/ConnectionViewPrefs.cpp" line="18" />
+            <source>Connection columns require all seven legacy columns or all fifteen columns</source>
+            <translation>连接列配置须包含完整的七列旧版或十五列</translation>
+        </message>
+        <message>
+            <location filename="../../src/domain/ConnectionViewPrefs.cpp" line="19" />
+            <source>Invalid connection column width, order or visibility</source>
+            <translation>连接列宽、顺序或可见性无效</translation>
+        </message>
+    </context>
+    <context>
+        <name>MrsSnapshot</name>
+        <message>
+            <location filename="../../src/domain/MrsSnapshot.cpp" line="47" />
+            <source>Invalid MRS compression, version, behavior or structure (64 MiB decompression limit)</source>
+            <translation>MRS快照压缩、版本、行为或结构无效（解压最多64MiB）</translation>
+        </message>
+    </context>
+    <context>
+        <name>ProviderEdits</name>
+        <message>
+            <location filename="../../src/domain/ProviderEdits.cpp" line="17" />
+            <source>Rule set declarations are limited to 64 entries and 128 KiB</source>
+            <translation>规则集声明最多64项/128KiB</translation>
+        </message>
+        <message>
+            <location filename="../../src/domain/ProviderEdits.cpp" line="19" />
+            <source>Rule set names must contain 1–128 characters without commas or line breaks</source>
+            <translation>规则集名称须为1–128字符，不能含逗号或换行</translation>
+        </message>
+        <message>
+            <location filename="../../src/domain/ProviderEdits.cpp" line="21" />
+            <source>A rule set declaration must be an object or an explicit removal marker</source>
+            <translation>规则集声明必须为对象或明确移除标记</translation>
+        </message>
+        <message>
+            <location filename="../../src/domain/ProviderEdits.cpp" line="22" />
+            <source>Rule set declarations accept only URL, behavior and format</source>
+            <translation>规则集声明只接受URL、行为和格式</translation>
+        </message>
+        <message>
+            <location filename="../../src/domain/ProviderEdits.cpp" line="23" />
+            <source>Rule sets require an HTTPS URL without user credentials or fragments</source>
+            <translation>规则集需要无用户凭据和片段的HTTPS地址</translation>
+        </message>
+        <message>
+            <location filename="../../src/domain/ProviderEdits.cpp" line="24" />
+            <source>Unsupported rule set behavior or format</source>
+            <translation>规则集行为或格式不受支持</translation>
+        </message>
+        <message>
+            <location filename="../../src/domain/ProviderEdits.cpp" line="25" />
+            <source>MRS supports domain/ipcidr only; use yaml or text for classical</source>
+            <translation>MRS仅支持domain/ipcidr；classical请使用yaml或text</translation>
+        </message>
+        <message>
+            <location filename="../../src/domain/ProviderEdits.cpp" line="31" />
+            <source>Source rule-providers must be a mapping</source>
+            <translation>原始rule-providers必须为映射</translation>
+        </message>
+    </context>
+    <context>
+        <name>TrafficLedger</name>
+        <message>
+            <location filename="../../src/domain/TrafficLedger.cpp" line="20" />
+            <source>Traffic ledger contains unknown fields</source>
+            <translation>流量账本包含未知字段</translation>
+        </message>
+        <message>
+            <location filename="../../src/domain/TrafficLedger.cpp" line="21" />
+            <source>Unsupported traffic ledger version</source>
+            <translation>流量账本版本不受支持</translation>
+        </message>
+        <message>
+            <location filename="../../src/domain/TrafficLedger.cpp" line="22" />
+            <source>Traffic ledger is missing a date</source>
+            <translation>流量账本缺少日期</translation>
+        </message>
+        <message>
+            <location filename="../../src/domain/TrafficLedger.cpp" line="23" />
+            <source>Invalid traffic ledger date format</source>
+            <translation>流量账本日期格式无效</translation>
+        </message>
+        <message>
+            <location filename="../../src/domain/TrafficLedger.cpp" line="24" />
+            <source>Traffic ledger is missing link counters</source>
+            <translation>流量账本缺少链路读数</translation>
+        </message>
+        <message>
+            <location filename="../../src/domain/TrafficLedger.cpp" line="25" />
+            <source>Invalid traffic ledger link fields</source>
+            <translation>流量账本链路字段无效</translation>
+        </message>
+        <message>
+            <location filename="../../src/domain/TrafficLedger.cpp" line="26" />
+            <source>Invalid traffic ledger byte count</source>
+            <translation>流量账本字节数无效</translation>
+        </message>
+        <message>
+            <location filename="../../src/domain/TrafficLedger.cpp" line="106" />
+            <source>Unknown traffic link</source>
+            <translation>未知链路</translation>
+        </message>
+        <message>
+            <location filename="../../src/domain/TrafficLedger.cpp" line="107" />
+            <source>Traffic increments cannot be negative</source>
+            <translation>流量增量不能为负</translation>
+        </message>
+        <message>
+            <location filename="../../src/domain/TrafficLedger.cpp" line="108" />
+            <source>The ledger has no day; call rollover first</source>
+            <translation>账本尚未开日，先调用 rollover</translation>
+        </message>
+        <message>
+            <location filename="../../src/domain/TrafficLedger.cpp" line="117" />
+            <location filename="../../src/domain/TrafficLedger.cpp" line="119" />
+            <source>Invalid time</source>
+            <translation>时间无效</translation>
+        </message>
+        <message>
+            <location filename="../../src/domain/TrafficLedger.cpp" line="207" />
+            <source>The ledger has no day</source>
+            <translation>账本尚未开日</translation>
+        </message>
+        <message>
+            <location filename="../../src/domain/TrafficLedger.cpp" line="211" />
+            <source>Ledger byte counts are out of range</source>
+            <translation>账本字节数越界</translation>
+        </message>
+    </context>
+    <context>
+        <name>TunPolicy</name>
+        <message>
+            <location filename="../../src/domain/TunPolicy.cpp" line="22" />
+            <source>Invalid TUN provider filename</source>
+            <translation>TUN Provider 文件名无效</translation>
+        </message>
+        <message>
+            <location filename="../../src/domain/TunPolicy.cpp" line="28" />
+            <source>The TUN provider failed managed snapshot validation</source>
+            <translation>TUN Provider 未通过受控快照校验</translation>
+        </message>
+        <message>
+            <location filename="../../src/domain/TunPolicy.cpp" line="30" />
+            <source>The TUN provider is not a frozen snapshot of this configuration</source>
+            <translation>TUN Provider 不属于配置中的冻结快照</translation>
+        </message>
+        <message>
+            <location filename="../../src/domain/TunPolicy.cpp" line="31" />
+            <source>Invalid TUN provider configuration</source>
+            <translation>TUN Provider 配置无效</translation>
+        </message>
+        <message>
+            <location filename="../../src/domain/TunPolicy.cpp" line="35" />
+            <source>Invalid TUN configuration size or format</source>
+            <translation>TUN 配置大小或格式无效</translation>
+        </message>
+        <message>
+            <location filename="../../src/domain/TunPolicy.cpp" line="40" />
+            <source>The TUN configuration must be one mapping</source>
+            <translation>TUN 配置必须是单个映射</translation>
+        </message>
+        <message>
+            <location filename="../../src/domain/TunPolicy.cpp" line="50" />
+            <source>The TUN configuration exceeds structural limits or contains duplicate fields</source>
+            <translation>TUN 配置超过结构预算或含重复字段</translation>
+        </message>
+        <message>
+            <location filename="../../src/domain/TunPolicy.cpp" line="52" />
+            <source>The service accepts explicitly enabled TUN configurations only</source>
+            <translation>服务只接受显式启用的 TUN 配置</translation>
+        </message>
+        <message>
+            <location filename="../../src/domain/TunPolicy.cpp" line="55" />
+            <source>Invalid TUN exclusion list structure</source>
+            <translation>TUN 排除列表结构无效</translation>
+        </message>
+        <message>
+            <location filename="../../src/domain/TunPolicy.cpp" line="56" />
+            <source>TUN DNS interception supports any:53 or disabled only</source>
+            <translation>TUN DNS 劫持仅支持 any:53 或关闭</translation>
+        </message>
+        <message>
+            <location filename="../../src/domain/TunPolicy.cpp" line="57" />
+            <source>Invalid TUN network stack</source>
+            <translation>TUN 协议栈无效</translation>
+        </message>
+        <message>
+            <location filename="../../src/domain/TunPolicy.cpp" line="61" />
+            <source>The TUN control API must listen on loopback only</source>
+            <translation>TUN 控制接口必须仅监听本机</translation>
+        </message>
+        <message>
+            <location filename="../../src/domain/TunPolicy.cpp" line="63" />
+            <source>Invalid TUN control credential format</source>
+            <translation>TUN 控制凭据格式无效</translation>
+        </message>
+        <message>
+            <location filename="../../src/domain/TunPolicy.cpp" line="66" />
+            <source>Invalid TUN provider structure</source>
+            <translation>TUN Provider 结构无效</translation>
+        </message>
+        <message>
+            <location filename="../../src/domain/TunPolicy.cpp" line="72" />
+            <source>The TUN provider path is not a frozen snapshot</source>
+            <translation>TUN Provider 路径不属于冻结快照</translation>
+        </message>
+        <message>
+            <location filename="../../src/domain/TunPolicy.cpp" line="74" />
+            <source>TUN providers require an offline snapshot first</source>
+            <translation>TUN Provider 必须先建立离线快照</translation>
+        </message>
+        <message>
+            <location filename="../../src/domain/TunPolicy.cpp" line="78" />
+            <source>The TUN snapshot does not meet the managed configuration contract</source>
+            <translation>TUN 快照不满足受控配置契约</translation>
+        </message>
+        <message>
+            <location filename="../../src/domain/TunPolicy.cpp" line="88" />
+            <source>Could not parse the TUN configuration; raw content was not logged</source>
+            <translation>TUN 配置解析失败，原文未记录</translation>
+        </message>
+    </context>
+    <context>
+        <name>Validation</name>
+        <message>
+            <location filename="../../src/domain/Validation.cpp" line="34" />
+            <source>Node preferences have an invalid format or exceed the limits</source>
+            <translation>节点偏好格式无效或超过限制</translation>
+        </message>
+    </context>
+    <context>
+        <name>WireGuardConfig</name>
+        <message>
+            <location filename="../../src/domain/WireGuardConfig.cpp" line="28" />
+            <source>WireGuard line %1: %2</source>
+            <translation>WireGuard 第 %1 行：%2</translation>
+        </message>
+        <message>
+            <location filename="../../src/domain/WireGuardConfig.cpp" line="167" />
+            <source>The WireGuard configuration must be nonempty UTF-8 text of at most 128 KiB</source>
+            <translation>WireGuard 配置必须为非空且不超过 128 KiB 的 UTF-8 文本</translation>
+        </message>
+        <message>
+            <location filename="../../src/domain/WireGuardConfig.cpp" line="171" />
+            <source>The WireGuard configuration must be valid UTF-8 text</source>
+            <translation>WireGuard 配置须为有效的 UTF-8 文本</translation>
+        </message>
+        <message>
+            <location filename="../../src/domain/WireGuardConfig.cpp" line="184" />
+            <source>Only one Interface section is allowed</source>
+            <translation>只允许一个 Interface 段</translation>
+        </message>
+        <message>
+            <location filename="../../src/domain/WireGuardConfig.cpp" line="188" />
+            <source>The first section must be Interface</source>
+            <translation>首段须为 Interface</translation>
+        </message>
+        <message>
+            <location filename="../../src/domain/WireGuardConfig.cpp" line="190" />
+            <source>More than 32 peers</source>
+            <translation>Peer 超过 32 个</translation>
+        </message>
+        <message>
+            <location filename="../../src/domain/WireGuardConfig.cpp" line="197" />
+            <source>A field and value are required here</source>
+            <translation>此处需要字段和值</translation>
+        </message>
+        <message>
+            <location filename="../../src/domain/WireGuardConfig.cpp" line="201" />
+            <source>This field is duplicated</source>
+            <translation>此字段重复</translation>
+        </message>
+        <message>
+            <location filename="../../src/domain/WireGuardConfig.cpp" line="210" />
+            <source>Unsupported Interface field</source>
+            <translation>不支持此 Interface 字段</translation>
+        </message>
+        <message>
+            <location filename="../../src/domain/WireGuardConfig.cpp" line="217" />
+            <source>Unsupported Peer field</source>
+            <translation>不支持此 Peer 字段</translation>
+        </message>
+        <message>
+            <location filename="../../src/domain/WireGuardConfig.cpp" line="219" />
+            <source>The field value is invalid or exceeds the limit</source>
+            <translation>字段值无效或超过限制</translation>
+        </message>
+        <message>
+            <location filename="../../src/domain/WireGuardConfig.cpp" line="222" />
+            <source>The WireGuard configuration is missing Interface addresses, a private key or peers</source>
+            <translation>WireGuard 配置缺少 Interface 地址、私钥或 Peer</translation>
+        </message>
+        <message>
+            <location filename="../../src/domain/WireGuardConfig.cpp" line="229" />
+            <source>Every WireGuard peer requires PublicKey, Endpoint and AllowedIPs</source>
+            <translation>每个 WireGuard Peer 都须包含 PublicKey、Endpoint 和 AllowedIPs</translation>
+        </message>
+        <message>
+            <location filename="../../src/domain/WireGuardConfig.cpp" line="230" />
+            <source>Duplicate WireGuard peer public key</source>
+            <translation>WireGuard Peer 公钥重复</translation>
+        </message>
+        <message>
+            <location filename="../../src/domain/WireGuardConfig.cpp" line="233" />
+            <source>More than 256 managed WireGuard subnets</source>
+            <translation>WireGuard 受管网段超过 256 个</translation>
+        </message>
+        <message>
+            <location filename="../../src/domain/WireGuardConfig.cpp" line="239" />
+            <source>AllowedIPs overlap between WireGuard peers</source>
+            <translation>不同 WireGuard Peer 的 AllowedIPs 重叠</translation>
+        </message>
+        <message>
+            <location filename="../../src/domain/WireGuardConfig.cpp" line="257" />
+            <source>DNS is outside the tunnel subnets. Set [Interface] DNS to an address covered by AllowedIPs, or remove DNS to use system DNS. The configuration can be saved but cannot connect yet.</source>
+            <translation>DNS 不在隧道分流网段内。请将 [Interface] DNS 改为 AllowedIPs 覆盖的地址，或移除 DNS 项以沿用系统 DNS；配置可保存，暂不能连接。</translation>
         </message>
     </context>
 </TS>

@@ -1,3 +1,4 @@
+#include "domain/LocalizedText.h"
 #include <QCoreApplication>
 #include "Validation.h"
 #include "ConnectionColumns.h"
@@ -12,9 +13,9 @@
 namespace banapig {
 
 Result normalizeProxyBypass(const QString& text) {
-    if (text.size()>2048||text.contains(QChar::Null)) return Result::fail(QCoreApplication::translate("ProxyBypass","Proxy exclusions are limited to 2048 characters")); QString input=text; input.replace('\r','\n'); input.replace('\n',';'); QStringList entries; QSet<QString> seen; static const QRegularExpression token("^[A-Za-z0-9.*_:\\[\\]-]{1,253}$");
-    for (auto entry:input.split(';',Qt::SkipEmptyParts)) { entry=entry.trimmed(); if (entry.isEmpty()) continue; if (entry!="<local>"&&!token.match(entry).hasMatch()) return Result::fail(QCoreApplication::translate("ProxyBypass","Use host/IP patterns, * or <local>; do not enter URLs, paths or credentials")); if (!seen.contains(entry.toLower())) { seen.insert(entry.toLower()); entries.append(entry); } }
-    if (entries.size()>64) return Result::fail(QCoreApplication::translate("ProxyBypass","Proxy exclusions are limited to 64 entries")); return {true,{},{{"bypass",entries.join(';')}}};
+    if (text.size()>2048||text.contains(QChar::Null)) return Result::fail(localized("ProxyBypass","Proxy exclusions are limited to 2048 characters")); QString input=text; input.replace('\r','\n'); input.replace('\n',';'); QStringList entries; QSet<QString> seen; static const QRegularExpression token("^[A-Za-z0-9.*_:\\[\\]-]{1,253}$");
+    for (auto entry:input.split(';',Qt::SkipEmptyParts)) { entry=entry.trimmed(); if (entry.isEmpty()) continue; if (entry!="<local>"&&!token.match(entry).hasMatch()) return Result::fail(localized("ProxyBypass","Use host/IP patterns, * or <local>; do not enter URLs, paths or credentials")); if (!seen.contains(entry.toLower())) { seen.insert(entry.toLower()); entries.append(entry); } }
+    if (entries.size()>64) return Result::fail(localized("ProxyBypass","Proxy exclusions are limited to 64 entries")); return {true,{},{{"bypass",entries.join(';')}}};
 }
 
 bool validAppearance(const QString& appearance,int scale) { return QStringList{"system","light","dark"}.contains(appearance)&&QList<int>{90,100,110,120}.contains(scale); }
@@ -30,7 +31,7 @@ bool validTestUrl(const QString& text) {
 }
 
 Result validateNodePreferences(const QJsonObject& object) {
-    const auto bad=[] { return Result::fail("节点偏好格式无效或超过限制"); };
+    const auto bad=[] { return Result::fail(localized("Validation","Node preferences have an invalid format or exceed the limits")); };
     if (QJsonDocument(object).toJson(QJsonDocument::Compact).size()>256*1024) return bad();
     const auto name=[](const QString& text) { return !text.isEmpty()&&text.size()<=512&&!text.contains(QChar::Null)&&!text.contains('\n')&&!text.contains('\r'); };
     for (auto it=object.begin();it!=object.end();++it) if (!QStringList{"favorites","common_groups","groups","last_group","disconnect_affected"}.contains(it.key())) return bad();

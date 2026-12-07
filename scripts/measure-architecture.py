@@ -40,7 +40,7 @@ LARGE_FILE_LINES = 600
 # 债务上限保留原值；规模变化及前后输出见M13验证记录。
 BASELINE: dict[str, int] = {
     "source_files": 558,
-    "source_lines": 42312,
+    "source_lines": 42340,
     "controller_header_lines": 526,
     # ADR0080: selectProfile separates stopped selection from candidate activation (+1 reviewed command).
     "controller_public_prototypes": 126,

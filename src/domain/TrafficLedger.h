@@ -76,7 +76,7 @@ public:
     bool hasDay() const noexcept { return day_.isValid(); }
     QDate day() const noexcept { return day_; }
     // 非空表示 fromJson 已降级为空账本，调用方不应把它当有效数据使用。
-    QString parseError() const { return parseError_; }
+    QString parseError() const;
     // 内部一致性：已开日、无解析错误、四个计数器都在 [0, kMaxBytes]。
     Result valid() const;
 
@@ -86,7 +86,7 @@ private:
     std::array<qint64, kTrafficLinkCount> todayUp_{};
     std::array<qint64, kTrafficLinkCount> todayDown_{};
     QDate day_;
-    QString parseError_;
+    Result parseFailure_;
 };
 
 } // namespace banapig

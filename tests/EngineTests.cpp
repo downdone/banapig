@@ -4,6 +4,7 @@
 #include "domain/Validation.h"
 #include "domain/TunnelMetrics.h"
 #include "common/AtomicFile.h"
+#include "common/Translation.h"
 #include "domain/ConfigBuilder.h"
 #include "profile/SubscriptionInfo.h"
 #include "app/ProfileMaintenance.h"
@@ -70,6 +71,7 @@ static QByteArray minimalYaml();
 class EngineTests : public QObject {
     Q_OBJECT
 private slots:
+    void initTestCase() {QVERIFY(Translation::instance().setLanguage("zh_CN"));}
     void profileOrderIsAtomicAndRejectsStaleOrInvalidSequences() {
         QTemporaryDir root;auto platform=std::make_shared<MemoryPlatform>();ProfileStore store(root.path(),platform);
         QVERIFY(store.load().result.ok);Settings settings;settings.startCore=false;

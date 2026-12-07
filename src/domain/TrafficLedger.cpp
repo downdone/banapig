@@ -1,3 +1,5 @@
+#include "domain/LocalizedText.h"
+#include <QCoreApplication>
 // CONTRACT owner=domain layer=domain
 // invariant: persisted totals distinguish session resets and calendar-day boundaries
 // forbidden: counting negative counter resets as traffic or silently corrupting old totals
@@ -15,13 +17,13 @@
 namespace banapig {
 namespace {
 
-constexpr const char* kUnknownField = "流量账本包含未知字段";
-constexpr const char* kSchema = "流量账本版本不受支持";
-constexpr const char* kMissingDay = "流量账本缺少日期";
-constexpr const char* kBadDay = "流量账本日期格式无效";
-constexpr const char* kMissingLink = "流量账本缺少链路读数";
-constexpr const char* kBadLink = "流量账本链路字段无效";
-constexpr const char* kBadBytes = "流量账本字节数无效";
+constexpr const char* kUnknownField = QT_TRANSLATE_NOOP("TrafficLedger","Traffic ledger contains unknown fields");
+constexpr const char* kSchema = QT_TRANSLATE_NOOP("TrafficLedger","Unsupported traffic ledger version");
+constexpr const char* kMissingDay = QT_TRANSLATE_NOOP("TrafficLedger","Traffic ledger is missing a date");
+constexpr const char* kBadDay = QT_TRANSLATE_NOOP("TrafficLedger","Invalid traffic ledger date format");
+constexpr const char* kMissingLink = QT_TRANSLATE_NOOP("TrafficLedger","Traffic ledger is missing link counters");
+constexpr const char* kBadLink = QT_TRANSLATE_NOOP("TrafficLedger","Invalid traffic ledger link fields");
+constexpr const char* kBadBytes = QT_TRANSLATE_NOOP("TrafficLedger","Invalid traffic ledger byte count");
 
 // 2^63：double 无法精确表达 kMaxBytes，判断越界只能用这个上界。
 constexpr double kMaxBytesExclusive = 9223372036854775808.0;
@@ -101,9 +103,9 @@ TrafficLinkTotals TrafficSnapshot::forLink(TrafficLink link) const {
 
 Result TrafficLedger::add(TrafficLink link, qint64 upBytes, qint64 downBytes) {
     const int index = linkIndex(link);
-    if (index < 0) return Result::fail(QStringLiteral("未知链路"));
-    if (upBytes < 0 || downBytes < 0) return Result::fail(QStringLiteral("流量增量不能为负"));
-    if (!hasDay()) return Result::fail(QStringLiteral("账本尚未开日，先调用 rollover"));
+    if (index < 0) return Result::fail(localized("TrafficLedger","Unknown traffic link"));
+    if (upBytes < 0 || downBytes < 0) return Result::fail(localized("TrafficLedger","Traffic increments cannot be negative"));
+    if (!hasDay()) return Result::fail(localized("TrafficLedger","The ledger has no day; call rollover first"));
     runUp_[index] = saturatingAdd(runUp_[index], upBytes);
     runDown_[index] = saturatingAdd(runDown_[index], downBytes);
     todayUp_[index] = saturatingAdd(todayUp_[index], upBytes);
@@ -112,9 +114,9 @@ Result TrafficLedger::add(TrafficLink link, qint64 upBytes, qint64 downBytes) {
 }
 
 Result TrafficLedger::rollover(const QDateTime& now) {
-    if (!now.isValid()) return Result::fail(QStringLiteral("时间无效"));
+    if (!now.isValid()) return Result::fail(localized("TrafficLedger","Invalid time"));
     const QDate day = now.date();
-    if (!day.isValid()) return Result::fail(QStringLiteral("时间无效"));
+    if (!day.isValid()) return Result::fail(localized("TrafficLedger","Invalid time"));
     // 同日幂等：采样每个 tick 都可以调用，只有日期真正变化才清零。
     // 任何日期变化（含时钟回拨、切时区）都清零：今日累计只对"当前日期"有效。
     if (day == day_) return {};
@@ -122,7 +124,7 @@ Result TrafficLedger::rollover(const QDateTime& now) {
     todayUp_.fill(0);
     todayDown_.fill(0);
     // 跨日重开也把 fromJson 的降级标记清掉：今日已经归零，账本从此刻起可用。
-    parseError_.clear();
+    parseFailure_={};
     return {};
 }
 
@@ -157,7 +159,7 @@ QJsonObject TrafficLedger::toJson() const {
 TrafficLedger TrafficLedger::fromJson(const QJsonObject& object) {
     TrafficLedger empty;
     const auto reject = [&empty](const char* message) {
-        empty.parseError_ = QString::fromUtf8(message);
+        empty.parseFailure_=Result::fail(localized("TrafficLedger",message));
         return empty;
     };
     if (!hasOnlyKeys(object, {QStringLiteral("schema"), QStringLiteral("date"),
@@ -198,13 +200,15 @@ TrafficLedger TrafficLedger::fromJson(const QJsonObject& object) {
     return ledger;
 }
 
+QString TrafficLedger::parseError() const {return parseFailure_.ok?QString():parseFailure_.errorMessage().render();}
+
 Result TrafficLedger::valid() const {
-    if (!parseError_.isEmpty()) return Result::fail(parseError_);
-    if (!day_.isValid()) return Result::fail(QStringLiteral("账本尚未开日"));
+    if (!parseFailure_.ok) return parseFailure_;
+    if (!day_.isValid()) return Result::fail(localized("TrafficLedger","The ledger has no day"));
     for (std::size_t index = 0; index < static_cast<std::size_t>(kTrafficLinkCount); ++index) {
         // qint64 的上界即 kMaxBytes，写入路径已封顶；这里只防负数/内部损坏。
         if (runUp_[index] < 0 || runDown_[index] < 0 || todayUp_[index] < 0 || todayDown_[index] < 0) {
-            return Result::fail(QStringLiteral("账本字节数越界"));
+            return Result::fail(localized("TrafficLedger","Ledger byte counts are out of range"));
         }
     }
     return {};

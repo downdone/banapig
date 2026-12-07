@@ -1,3 +1,4 @@
+#include "domain/LocalizedText.h"
 // CONTRACT owner=domain layer=domain
 // invariant: binary rule snapshots obey compressed and expanded structure budgets
 // forbidden: accepting malformed lengths or decompressing unbounded rule data
@@ -43,7 +44,7 @@ bool validDomain(Reader& reader) {
 }
 }
 Result inspectMrs(const QByteArray& compressed,const QString& expectedBehavior) {
-    const auto invalid=[] { return Result::fail("MRS快照压缩、版本、行为或结构无效（解压最多64MiB）"); };
+    const auto invalid=[] { return Result::fail(localized("MrsSnapshot","Invalid MRS compression, version, behavior or structure (64 MiB decompression limit)")); };
     if (compressed.isEmpty()||compressed.size()>8*1024*1024) return invalid();
     std::unique_ptr<ZSTD_DCtx,decltype(&ZSTD_freeDCtx)> context(ZSTD_createDCtx(),ZSTD_freeDCtx);
     if (!context || ZSTD_isError(ZSTD_DCtx_setParameter(context.get(),ZSTD_d_windowLogMax,26))) return invalid();

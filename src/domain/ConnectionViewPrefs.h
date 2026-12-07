@@ -26,6 +26,8 @@ struct ConnectionViewPrefs {
     Result valid() const;
     QJsonObject toJson() const;
     static ConnectionViewPrefs fromJson(const QJsonObject& object);
+private:
+    Result parseFailure_; // Retain the source; public parseError remains a compatible snapshot.
 };
 
 } // namespace banapig

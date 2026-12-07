@@ -2,6 +2,10 @@
 
 ## I18N35 规则与国际化基础（2026-12-06，全局迁移进行中）
 
+配置/领域错误源片（2026-12-07，缓存回归已验）：首次config-builder-build使用不存在的banapig_engine_tests目标，Ninja未执行该轮编译；改为实际banapig_tests后产品/规则/翻译构建成功。新增配置拒绝、YAML行列、规则透传/元数据、凭据不回显和中英文错误源往返。config-builder-tests六项首轮全过200.50秒：translation_tests0.35、tun_tests41.00、engine145.99、rules_tests12.61及两目录门禁。该完整engine仅结算其当时输入，后续领域变更另验，不沿用为最终候选资格。
+
+领域纯校验扩展到ProxyEdits/ProviderEdits/MrsSnapshot/Validation/TunPolicy/WireGuardConfig；新单测验证每类错误中英往返、原输入不变及机密不回显。迁移脚本第一次在非中文C++转义上错误使用JSON解码，提前退出且未译门禁阻止后续构建；调整为仅处理中文原始字面值并恢复映射后构建通过。domain-errors-tests首轮五项中翻译/规则集/MRS/TUN通过，proxy_edits_tests失败且重试仍失败：旧链接导入测试要求错误切换语言仍保持英文，与已迁移源错误合同相反。修正为中英往返、草稿保持、0新操作/系统写入，保留首次日志与失败导出；未删隐私/操作断言。随后为连接偏好与流量账本缓存保留源Result并添加外部改写/序列化不变/跨日清除测试，domain-cache-build产品及七测试目标成功，domain-cache-tests八项首轮全过45.78秒：翻译、隔离WireGuard配置、节点覆盖/导入、连接视图、账本/存储及两目录；新的缓存源、外部改写和跨日清除反例通过。中文目录1573→1715，另21英文标准；源债务1980→1831、代码行42312→42340，其余结构债务无增加。无新包。
+
 节点链接业务错误片（2026-12-07）：node-parser-build产品/链接目标及tests-build成功。Invalid与每行包装改保留源值，Controller预览忙/超限/退出拒绝同源，NodeLinksEditor仅renderHint重译缓存错误。新生成策略组固定Node selection，真实Core断言同步该新默认名；已有来源不迁移。新/旧中文名称与Node selection保留名碰撞、往返生成JSON/YAML完全一致已验。
 
 node-parser-native四检查点通过1118毫秒，完整node-parser-tests三项首轮通过12.30秒（链接11.87及目录），含固定Core实际导入/失败保持运行版、原子坏批次、机密不出现在错误。新增语言回调保留输入/definitions、0changed/操作/检查。首图将独立夹具留在紧凑输入模式，出现无意义间距，不算任务效果；夹具按实际独立入口调用既有useTaskPresentation并安装应用主题，native-build后reviewed-native3 passed/1020毫秒，原图已审视。最终完整node-parser-final-tests三项首轮通过11.99秒（链接11.50及目录）。目录1516→1573，源债务2039→1980；代码行42309→42312、跨模块边501→504，其他约束债务不增。原始凭据仍仅在用户草稿中，不属于日志；未构建新预览包。

@@ -2,6 +2,17 @@
 #include "common/TranslationScope.h"
 #include "domain/LocalizedText.h"
 #include "domain/RuleDraft.h"
+#include "domain/ConfigBuilder.h"
+#include "domain/ProxyEdits.h"
+#include "domain/ProviderEdits.h"
+#include "domain/MrsSnapshot.h"
+#include "domain/TunPolicy.h"
+#include "domain/WireGuardConfig.h"
+#include "domain/Validation.h"
+#include "domain/ConnectionViewPrefs.h"
+#include "domain/TrafficLedger.h"
+#include <QJsonDocument>
+#include <QTimeZone>
 #include <QCoreApplication>
 #include <QtTest>
 #include <atomic>
@@ -41,6 +52,69 @@ private slots:
         copy.error="[redacted]";QCOMPARE(copy.errorMessage().render(),QString("[redacted]"));
         QVERIFY(languages.setLanguage("en"));QCOMPARE(copy.errorMessage().render(),QString("[redacted]"));
         QCOMPARE(original.errorMessage().render(),QString("Could not save: private-value"));
+    }
+    void configurationErrorsKeepSourceAndMetadata() {
+        auto& languages=Translation::instance();QVERIFY(languages.setLanguage("en"));
+        const auto secret=QString(64,'a');
+        const QByteArray valid="proxies: []\nproxy-groups: []\nrules: [\"MATCH,DIRECT\"]\n";
+        const QList<Result> failures{
+            ConfigBuilder::build(valid+"unknown-option: private-token\n",Settings{},19090,secret).result,
+            ConfigBuilder::build("dns: [private-token\n",Settings{},19090,secret).result,
+            ConfigBuilder::build("[]",Settings{},19090,secret).result,
+            ConfigBuilder::checkProvider("proxies: [{type: invalid, password: private-token}]","proxy-providers","yaml").result,
+            ConfigBuilder::build(valid,Settings{},19090,secret,{"DOMAIN,example.com,missing"}).result};
+        QStringList english;QList<QJsonObject> metadata;
+        for(const auto& failure:failures){QVERIFY(!failure.ok);english.append(failure.errorMessage().render());metadata.append(failure.data);QVERIFY(!english.last().contains("private-token"));}
+        QCOMPARE(failures[0].data.value("code").toString(),QString("UNSUPPORTED_FIELD"));
+        QCOMPARE(failures[1].data.value("code").toString(),QString("YAML_SYNTAX"));
+        QCOMPARE(failures[4].data.value("code").toString(),QString("CUSTOM_RULE"));
+        QVERIFY(!failures[4].data.contains("row"));QVERIFY(!failures[4].data.contains("column"));
+        QVERIFY(!failures[3].data.contains("reason"));QVERIFY(!failures[3].data.contains("suggestion"));
+        QVERIFY(languages.setLanguage("zh_CN"));
+        for(int i=0;i<failures.size();++i){const auto rendered=failures[i].errorMessage().render();QVERIFY(rendered!=english[i]);QVERIFY(!rendered.contains("private-token"));QCOMPARE(failures[i].data,metadata[i]);}
+        QVERIFY(languages.setLanguage("en"));
+        for(int i=0;i<failures.size();++i)QCOMPARE(failures[i].errorMessage().render(),english[i]);
+        const auto rule=RuleDraft::check({"DOMAIN,example.com,missing"},{"DIRECT"},{},true,"custom_rules");
+        QVERIFY(!rule.ok);QCOMPARE(rule.data.value("row").toInt(),1);QCOMPARE(rule.data.value("column").toInt(),2);
+        QVERIFY(languages.setLanguage("zh_CN"));QVERIFY(rule.errorMessage().render().contains(QString::fromUtf8("目标策略")));
+        QVERIFY(languages.setLanguage("en"));QVERIFY(rule.errorMessage().render().contains("Invalid target policy"));
+    }
+    void domainRejectionsKeepSourcesWithoutChangingInput() {
+        auto& languages=Translation::instance();QVERIFY(languages.setLanguage("en"));
+        WireGuardConfig config;QByteArray output="old";QStringList files{"old"};
+        const QJsonObject edits{{"unknown",true}};const auto original=edits;
+        const QList<Result> failures{
+            validateProxyEdits(edits),validateRuleProviderEdits({{"set",false}}),
+            inspectMrs("private-token"),validateNodePreferences(edits),
+            normalizeProxyBypass("https://private-token"),
+            prepareTunRuntime({},output,files),
+            checkTunProvider({},"private-token",{}),
+            parseWireGuard("[Interface]\nUnsupported = private-token\n",config)};
+        QVERIFY(output.isEmpty());QVERIFY(files.isEmpty());QCOMPARE(edits,original);
+        QStringList english;for(const auto& failure:failures){QVERIFY(!failure.ok);english.append(failure.errorMessage().render());QVERIFY(!english.last().contains("private-token"));}
+        QVERIFY(english.last().startsWith("WireGuard line 2:"));
+        QVERIFY(languages.setLanguage("zh_CN"));
+        for(int i=0;i<failures.size();++i){const auto label=failures[i].errorMessage().render();QVERIFY(label!=english[i]);QVERIFY(!label.contains("private-token"));}
+        QVERIFY(languages.setLanguage("en"));
+        for(int i=0;i<failures.size();++i)QCOMPARE(failures[i].errorMessage().render(),english[i]);
+    }
+    void cachedParsingErrorsSurviveLanguageAndLiteralReplacement() {
+        auto& languages=Translation::instance();QVERIFY(languages.setLanguage("en"));
+        auto preferences=ConnectionViewPrefs::fromJson({{"unknown",true}});
+        auto ledger=TrafficLedger::fromJson({{"unknown",true}});
+        const auto view=preferences.valid();const auto traffic=ledger.valid();
+        QVERIFY(!view.ok);QVERIFY(!traffic.ok);const auto english=ledger.parseError();
+        const auto json=ledger.toJson();const auto columns=preferences.toJson();
+        QVERIFY(languages.setLanguage("zh_CN"));
+        QVERIFY(ledger.parseError()!=english);QCOMPARE(ledger.valid().errorMessage().render(),ledger.parseError());
+        QCOMPARE(traffic.errorMessage().render(),ledger.parseError());
+        QCOMPARE(preferences.valid().errorMessage().render(),view.errorMessage().render());
+        QVERIFY(view.errorMessage().render()!=view.error);QCOMPARE(ledger.toJson(),json);QCOMPARE(preferences.toJson(),columns);
+        preferences.parseError="[redacted]";QCOMPARE(preferences.valid().errorMessage().render(),QString("[redacted]"));
+        QVERIFY(languages.setLanguage("en"));QCOMPARE(ledger.parseError(),english);
+        QCOMPARE(preferences.valid().errorMessage().render(),QString("[redacted]"));
+        QVERIFY(ledger.rollover(QDateTime(QDate(2026,12,7),QTime(12,0),QTimeZone::UTC)).ok);
+        QVERIFY(ledger.valid().ok);QVERIFY(ledger.parseError().isEmpty());
     }
     void containerRefreshCoalescesAndHonorsLifetime() {
         QObject owner,first;auto* second=new QObject;TranslationScope scope(&owner);QString order;

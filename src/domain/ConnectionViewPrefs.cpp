@@ -1,3 +1,5 @@
+#include "domain/LocalizedText.h"
+#include <QCoreApplication>
 // CONTRACT owner=domain layer=domain
 // invariant: persistent column identities, widths and ordering are validated before use
 // forbidden: reordering stable column identities or accepting incomplete malformed layouts
@@ -11,10 +13,10 @@
 namespace banapig {
 namespace {
 
-constexpr const char* kUnknownField = "连接视图包含未知字段";
-constexpr const char* kSearchType = "连接搜索选项类型无效";
-constexpr const char* kColumnShape = "连接列配置须包含完整的七列旧版或十五列";
-constexpr const char* kColumnValue = "连接列宽、顺序或可见性无效";
+constexpr const char* kUnknownField = QT_TRANSLATE_NOOP("ConnectionViewPrefs","Connection view contains unknown fields");
+constexpr const char* kSearchType = QT_TRANSLATE_NOOP("ConnectionViewPrefs","Invalid connection search option type");
+constexpr const char* kColumnShape = QT_TRANSLATE_NOOP("ConnectionViewPrefs","Connection columns require all seven legacy columns or all fifteen columns");
+constexpr const char* kColumnValue = QT_TRANSLATE_NOOP("ConnectionViewPrefs","Invalid connection column width, order or visibility");
 
 bool validColumnCount(int count) {
     return count == ConnectionColumns::LegacyCount || count == ConnectionColumns::Count;
@@ -35,13 +37,15 @@ ConnectionViewPrefs ConnectionViewPrefs::fromJson(const QJsonObject& object) {
     ConnectionViewPrefs preferences;
     for (auto it = object.begin(); it != object.end(); ++it) {
         if (!QStringList{"case_sensitive", "whole_word", "regex", "columns"}.contains(it.key())) {
-            preferences.parseError = QString::fromUtf8(kUnknownField);
+            preferences.parseFailure_=Result::fail(localized("ConnectionViewPrefs",kUnknownField));
+            preferences.parseError=preferences.parseFailure_.error;
             return preferences;
         }
     }
     for (const auto* key : {"case_sensitive", "whole_word", "regex"})
         if (object.contains(key) && !object.value(key).isBool()) {
-            preferences.parseError = QString::fromUtf8(kSearchType);
+            preferences.parseFailure_=Result::fail(localized("ConnectionViewPrefs",kSearchType));
+            preferences.parseError=preferences.parseFailure_.error;
             return preferences;
         }
     preferences.caseSensitive = object.value("case_sensitive").toBool();
@@ -53,7 +57,8 @@ ConnectionViewPrefs ConnectionViewPrefs::fromJson(const QJsonObject& object) {
     // 与旧校验等价：columns 出现时必须是完整的七列或十五列；空数组视为非法。
     // 未自定义列的合法表示是"没有这个键"，toJson 也据此省略。
     if (!columns.isArray() || !validColumnCount(columns.toArray().size())) {
-        preferences.parseError = QString::fromUtf8(kColumnShape);
+        preferences.parseFailure_=Result::fail(localized("ConnectionViewPrefs",kColumnShape));
+            preferences.parseError=preferences.parseFailure_.error;
         return preferences;
     }
     QSet<int> seen;
@@ -64,12 +69,14 @@ ConnectionViewPrefs ConnectionViewPrefs::fromJson(const QJsonObject& object) {
         const bool integral = row.value("id").isDouble() && row.value("id").toDouble() == id &&
                               row.value("width").isDouble() && row.value("width").toDouble() == width;
         if (!value.isObject() || row.size() != 3 || !integral || !row.value("visible").isBool()) {
-            preferences.parseError = QString::fromUtf8(kColumnValue);
+            preferences.parseFailure_=Result::fail(localized("ConnectionViewPrefs",kColumnValue));
+            preferences.parseError=preferences.parseFailure_.error;
             return preferences;
         }
         ConnectionColumnPref column{id, width, row.value("visible").toBool()};
         if (!validColumn(column, columns.toArray().size(), seen)) {
-            preferences.parseError = QString::fromUtf8(kColumnValue);
+            preferences.parseFailure_=Result::fail(localized("ConnectionViewPrefs",kColumnValue));
+            preferences.parseError=preferences.parseFailure_.error;
             return preferences;
         }
         preferences.columns.append(column);
@@ -78,12 +85,13 @@ ConnectionViewPrefs ConnectionViewPrefs::fromJson(const QJsonObject& object) {
 }
 
 Result ConnectionViewPrefs::valid() const {
-    if (!parseError.isEmpty()) return Result::fail(parseError);
+    // An externally replaced error is literal, just like Result sanitization.
+    if (!parseError.isEmpty()) return parseError==parseFailure_.error?parseFailure_:Result::fail(parseError);
     if (columns.isEmpty()) return {};
-    if (!validColumnCount(columns.size())) return Result::fail(kColumnShape);
+    if (!validColumnCount(columns.size())) return Result::fail(localized("ConnectionViewPrefs",kColumnShape));
     QSet<int> seen;
     for (const auto& column : columns)
-        if (!validColumn(column, columns.size(), seen)) return Result::fail(kColumnValue);
+        if (!validColumn(column, columns.size(), seen)) return Result::fail(localized("ConnectionViewPrefs",kColumnValue));
     return {};
 }
 

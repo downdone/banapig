@@ -1,3 +1,4 @@
+#include "domain/LocalizedText.h"
 // CONTRACT owner=domain layer=domain
 // invariant: managed route and DNS policy is checked before privileged activation
 // forbidden: allowing interface DNS outside managed prefixes or overlapping forbidden takeover
@@ -18,25 +19,25 @@ bool validTunFile(const QString& path) {
     return QStringList{"config.yaml","country.mmdb","geoip.db","geoip.metadb","geoip.dat","geosite.dat","ASN.mmdb"}.contains(path)||provider.match(path).hasMatch();
 }
 Result checkTunProvider(const QByteArray& config,const QString& relative,const QByteArray& bytes) {
-    if (!relative.startsWith("providers/")||!validTunFile(relative)) return Result::fail("TUN Provider 文件名无效");
+    if (!relative.startsWith("providers/")||!validTunFile(relative)) return Result::fail(localized("TunPolicy","Invalid TUN provider filename"));
     try {
         const auto node=YAML::Load(config.toStdString()); bool found=false;
         for (const auto* kind:{"proxy-providers","rule-providers"}) if (node[kind]) for (const auto& entry:node[kind]) {
             const auto p=entry.second; if (p["type"].as<std::string>("")!="file"||QString::fromStdString(p["path"].as<std::string>(""))!=relative) continue; found=true;
             const auto checked=ConfigBuilder::checkProvider(bytes,kind,QString::fromStdString(p["format"].as<std::string>("yaml")),QString::fromStdString(p["behavior"].as<std::string>("")));
-            if (!checked.result.ok) return Result::fail("TUN Provider 未通过受控快照校验");
+            if (!checked.result.ok) return Result::fail(localized("TunPolicy","The TUN provider failed managed snapshot validation"));
         }
-        return found?Result{}:Result::fail("TUN Provider 不属于配置中的冻结快照");
-    } catch (...) { return Result::fail("TUN Provider 配置无效"); }
+        return found?Result{}:Result::fail(localized("TunPolicy","The TUN provider is not a frozen snapshot of this configuration"));
+    } catch (...) { return Result::fail(localized("TunPolicy","Invalid TUN provider configuration")); }
 }
 Result prepareTunRuntime(const QByteArray& input, QByteArray& output, QStringList& files) {
     output.clear(); files.clear();
-    if (input.isEmpty()||input.size()>8*1024*1024||input.contains('\0')) return Result::fail("TUN 配置大小或格式无效");
+    if (input.isEmpty()||input.size()>8*1024*1024||input.contains('\0')) return Result::fail(localized("TunPolicy","Invalid TUN configuration size or format"));
     try {
         // Build once first so malformed aliases/tags/duplicates hit the usual budgets.
         // Frozen file providers need a type adapter before the second normalisation.
         auto docs=YAML::LoadAll(input.toStdString());
-        if (docs.size()!=1||!docs[0].IsMap()) return Result::fail("TUN 配置必须是单个映射");
+        if (docs.size()!=1||!docs[0].IsMap()) return Result::fail(localized("TunPolicy","The TUN configuration must be one mapping"));
         auto node=docs[0];
         // Bound aliases before traversing provider collections (including cyclic ones).
         int count=0; QSet<QString> keys;
@@ -46,35 +47,35 @@ Result prepareTunRuntime(const QByteArray& input, QByteArray& output, QStringLis
             else if (n.IsSequence()) for (auto v:n) if (!bounded(v,depth+1)) return false;
             return true;
         };
-        if (!bounded(node,0)) return Result::fail("TUN 配置超过结构预算或含重复字段");
+        if (!bounded(node,0)) return Result::fail(localized("TunPolicy","The TUN configuration exceeds structural limits or contains duplicate fields"));
         const auto tun=node["tun"];
-        if (!tun.IsMap()||!tun["enable"].as<bool>(false)) return Result::fail("服务只接受显式启用的 TUN 配置");
+        if (!tun.IsMap()||!tun["enable"].as<bool>(false)) return Result::fail(localized("TunPolicy","The service accepts explicitly enabled TUN configurations only"));
         Settings settings; settings.tunEnabled=true; settings.tunStack=QString::fromStdString(tun["stack"].as<std::string>("mixed")); settings.tunStrictRoute=tun["strict-route"].as<bool>(false);
         settings.tunMtu=tun["mtu"].as<int>(1500);
-        const auto routes=tun["route-exclude-address"]; if (routes) { if (!routes.IsSequence()||routes.size()>64) return Result::fail("TUN 排除列表结构无效"); for (const auto& route:routes) settings.tunExcludeRoutes.append(QString::fromStdString(route.as<std::string>())); }
-        const auto dns=tun["dns-hijack"]; if (dns) { if (!dns.IsSequence()||dns.size()>1||(dns.size()==1&&dns[0].as<std::string>()!="any:53")) return Result::fail("TUN DNS 劫持仅支持 any:53 或关闭"); settings.tunDnsHijack=dns.size()==1; }
-        if (!validTunOptions(settings)) return Result::fail("TUN 协议栈无效");
+        const auto routes=tun["route-exclude-address"]; if (routes) { if (!routes.IsSequence()||routes.size()>64) return Result::fail(localized("TunPolicy","Invalid TUN exclusion list structure")); for (const auto& route:routes) settings.tunExcludeRoutes.append(QString::fromStdString(route.as<std::string>())); }
+        const auto dns=tun["dns-hijack"]; if (dns) { if (!dns.IsSequence()||dns.size()>1||(dns.size()==1&&dns[0].as<std::string>()!="any:53")) return Result::fail(localized("TunPolicy","TUN DNS interception supports any:53 or disabled only")); settings.tunDnsHijack=dns.size()==1; }
+        if (!validTunOptions(settings)) return Result::fail(localized("TunPolicy","Invalid TUN network stack"));
         settings.mixedPort=node["mixed-port"].as<int>(0); settings.logLevel=QString::fromStdString(node["log-level"].as<std::string>("warning"));
         const auto endpoint=QString::fromStdString(node["external-controller"].as<std::string>(""));
         static const QRegularExpression loopback("^127\\.0\\.0\\.1:([0-9]{4,5})$"); const auto match=loopback.match(endpoint);
-        if (!match.hasMatch()) return Result::fail("TUN 控制接口必须仅监听本机");
+        if (!match.hasMatch()) return Result::fail(localized("TunPolicy","The TUN control API must listen on loopback only"));
         const auto secret=QString::fromStdString(node["secret"].as<std::string>(""));
-        if (secret.size()!=64||!QRegularExpression("^[a-f0-9]{64}$").match(secret).hasMatch()) return Result::fail("TUN 控制凭据格式无效");
+        if (secret.size()!=64||!QRegularExpression("^[a-f0-9]{64}$").match(secret).hasMatch()) return Result::fail(localized("TunPolicy","Invalid TUN control credential format"));
         YAML::Node saved(YAML::NodeType::Map);
         for (auto kind:{"proxy-providers","rule-providers"}) if (node[kind]) {
-            if (!node[kind].IsMap()||node[kind].size()>256) return Result::fail("TUN Provider 结构无效");
+            if (!node[kind].IsMap()||node[kind].size()>256) return Result::fail(localized("TunPolicy","Invalid TUN provider structure"));
             saved[kind]=YAML::Clone(node[kind]);
             for (auto entry:node[kind]) {
                 auto p=entry.second; const auto type=p["type"].as<std::string>("");
                 if (type=="file") {
                     const auto path=QString::fromStdString(p["path"].as<std::string>(""));
-                    if (!path.startsWith("providers/")||!validTunFile(path)||p["url"]) return Result::fail("TUN Provider 路径不属于冻结快照");
+                    if (!path.startsWith("providers/")||!validTunFile(path)||p["url"]) return Result::fail(localized("TunPolicy","The TUN provider path is not a frozen snapshot"));
                     files.append(path); p["type"]="inline"; p.remove("path"); p["payload"]=YAML::Node(YAML::NodeType::Sequence);
-                } else if (type!="inline") return Result::fail("TUN Provider 必须先建立离线快照");
+                } else if (type!="inline") return Result::fail(localized("TunPolicy","TUN providers require an offline snapshot first"));
             }
         }
         const auto built=ConfigBuilder::build(QByteArray::fromStdString(YAML::Dump(node)),settings,match.captured(1).toInt(),secret);
-        if (!built.result.ok) return Result::fail("TUN 快照不满足受控配置契约");
+        if (!built.result.ok) return Result::fail(localized("TunPolicy","The TUN snapshot does not meet the managed configuration contract"));
         auto safe=YAML::Load(built.yaml.toStdString());
         // Retain only whitelisted provider fields, never arbitrary file URLs/paths.
         for (auto kind:{"proxy-providers","rule-providers"}) if (saved[kind]) for (auto entry:saved[kind]) {
@@ -84,6 +85,6 @@ Result prepareTunRuntime(const QByteArray& input, QByteArray& output, QStringLis
         }
         safe["geo-auto-update"]=false;
         output=QByteArray::fromStdString(YAML::Dump(safe)); files.removeDuplicates(); return {};
-    } catch (...) { return Result::fail("TUN 配置解析失败，原文未记录"); }
+    } catch (...) { return Result::fail(localized("TunPolicy","Could not parse the TUN configuration; raw content was not logged")); }
 }
 }
