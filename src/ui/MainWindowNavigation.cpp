@@ -197,6 +197,9 @@ void MainWindow::changeEvent(QEvent* event) {
     settingsNav_->setText(settings); settingsNav_->setAccessibleName(settings); settingsNav_->setToolTip(settings);
     navigation_->setAccessibleName(QCoreApplication::translate("Navigation","Page navigation"));
     updateSidebar(); syncSectionNavigation(route_);
+    // Repaint retained feedback only; updateState can clear delays and routing can restart timers.
+    for(int page=0;page<pageFeedback_.size();++page)applyPageFeedback(page,pageFeedback_.at(page).render(),pageFeedbackTone(page));
+    refreshStatusSegments();
 }
 // 视图 ID 与页面栈下标一一对应。
 int MainWindow::stackIndex(int view) { return view; }

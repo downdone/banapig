@@ -639,3 +639,14 @@ CA25修复向导截图`build/ca25-wizard-fixed-repair.png`已逐图审视：摘�
 未打包、未发布，公开版仍0.1.11；未写宿主系统代理或安装服务，测试内核仅隔离临时数据/本地夹具。Windows本机范围之外、真实系统接管/长期/干净机资格不由本轮推定。setup.inf/setup.rpt未修改。
 
 最终静态核验：文档链接211文件0发现、隐私242文件0发现、token检查0命中、CONTRACT223文件0发现、feature_outline与architecture_boundaries通过、git diff --check通过。build/ns29-evidence.json记录基线提交、UI源码覆盖层逐文件摘要、四个最终二进制SHA-256及Qt/编译器身份和84张截图数，避免以0.1.11资源版本号复用证据。
+
+
+### I18N35：全局业务摘要与显示缓存（2026-12-07）
+
+14个Controller实现文件共334候选按用途处理：277条业务摘要英文源/Qt，57条技术原因为直接英文；反馈外壳11候选同批迁移。operationStarted改为Result notice（原ID/触发时机/背景静默不变）；begin/beginPreferences及覆盖校验helper传播源值。MainWindow完成回执和页面缓存保持源，原始错误快照与显示源分开；语言事件只重绘，不重走反馈路由/updateState。连接提示只refreshPresentation，行数据仍由观测信号更新。
+
+首次build/i18n35-feedback-owner-build.log发现覆盖校验helper仍接受QString；第二次checked-build发现配置页两个旧反馈调用签名。均在原消费者修复，未新增兼容绕道。build/i18n35-feedback-owner-final-build.log构建产品、主UI、引擎、外观/偏好与协议目标通过。build/i18n35-feedback-owner-tests.log：engine、operation_claim、status_bar_tests、feedback_routing_tests、protocol_tests、appearance_prefs_tests和两个目录门禁共8项首轮通过，185.68秒（引擎147.42秒）。真实页面用例新增中英往返：连接行及QPersistentModelIndex、选择、错误原快照保持，零modelReset/selectionChanged/额外started/finished；开始提示可重译且不重放操作。
+
+候选1413→1068（68文件，986唯一字面量，82跨文件重复），目录2249条（2228中文+21英语标准文本）。源行42505→42531、跨模块边522→533，规模据实更新；Controller命令/信号数量与债务上限不变。CONTRACT237、token0、测试接线0、架构0漂移、翻译0findings。无宿主代理/服务/路由写入，不等同全局迁移、视觉集中验收或便携包完成。
+
+原生Qt复验build/i18n35-feedback-owner-native.txt：pageFeedbackKeepsToneAcrossPages及初始化/清理3检查点通过（2569ms），同一连接页中英往返与零重放成立。文档219、隐私251均0findings；纯反馈机制无视觉token/容器变化，集中双语视觉验收仍待后续冻结。

@@ -5,6 +5,7 @@
 // tests: feedback_routing_tests, status_bar_tests
 // spec: docs/architecture.md
 #include "ProxyProfilesPage.h"
+#include "UiText.h"
 #include "app/AppController.h"
 #include "MainWindow.h"
 #include "FeedbackSync.h"
@@ -91,7 +92,7 @@ void MainWindow::requestProxyEnabled(bool enabled) {
         if(!allowExternal){
             if(feedbackCode_=="PROXY_CONSENT_REQUIRED") {
                 acknowledgedError_=feedbackError_;acknowledgedGeneration_=state.generation;
-                feedbackError_.clear();feedbackCode_.clear();
+                feedbackError_.clear();feedbackErrorText_={};feedbackCode_.clear();
             }
             updateState();return;
         }
@@ -105,9 +106,11 @@ AlarmPresentation MainWindow::currentAlarmPresentation(bool runtimeOnly) const {
     const bool localOwner=feedbackOwnerPage_>=0&&feedbackOwnerPage_==toLegacyPage(route_);
     if(localOwner&&state.lastError==feedbackError_)state.lastError.clear();
     if(!localOwner&&!feedbackError_.isEmpty())state.lastError.clear();
-    return alarmPresentation(state,controller_->readOnlyReason(),localOwner?QString():feedbackError_,noticeOperation_,feedbackCode_);
+    const auto renderedError=feedbackErrorText_.render();
+    return alarmPresentation(state,controller_->readOnlyReason(),localOwner?QString():(renderedError.isEmpty()?feedbackError_:renderedError),noticeOperation_,feedbackCode_);
 }
-void MainWindow::routeOperationFeedback(bool ok, const QString& message, OperationId id) {
+void MainWindow::routeOperationFeedback(const Result& receipt, OperationId id) {
+    const bool ok=receipt.ok;const auto message=receipt.messageText().render();
     feedbackCode_=std::exchange(classifiedCode_,{});
     feedbackOrigin_=route_;
     if(!controller_->state().busy&&id!=OperationId::Unspecified&&id==operationOriginId_){feedbackOrigin_=operationOrigin_;operationOriginId_=OperationId::Unspecified;}
@@ -123,13 +126,13 @@ void MainWindow::routeOperationFeedback(bool ok, const QString& message, Operati
     }
     if (target.kind==FeedbackTarget::PageHint&&target.page==kSurfaceOwnedPage) {
         // The initiating editor renders this receipt; one result has one location.
-        if (!ok) { acknowledgedError_=message;acknowledgedGeneration_=controller_->state().generation; }
-        feedbackError_.clear();feedbackCode_.clear();message_->clear();message_->setToolTip({});
+        if (!ok) { acknowledgedError_=receipt.error;acknowledgedGeneration_=controller_->state().generation; }
+        feedbackError_.clear();feedbackErrorText_={};feedbackCode_.clear();UiText::set(message_,"text",LocalizedText{});UiText::set(message_,"toolTip",LocalizedText{});
         updateState();updateActions();return;
     }
     // 前缀只有 statusNoticeText 一个来源：这里不再复制「操作未完成 · 」字面量。
     const auto text = ok && id==OperationId::ConnectionViewSave
-        ? QString() : statusNoticeText(ok, message);
+        ? LocalizedText{} : statusNoticeText(ok, receipt.messageText());
     const auto tone = feedbackTone(ok);
     switch (id) {
     case OperationId::RulesSave:
@@ -142,41 +145,44 @@ void MainWindow::routeOperationFeedback(bool ok, const QString& message, Operati
     const bool fromHome=id==OperationId::ProfileUpdate && homeUpdate && homeUpdate->property("pendingProfileUpdate").toBool();
     if (fromHome) homeUpdate->setProperty("pendingProfileUpdate",false);
     feedbackOwnerPage_=target.kind==FeedbackTarget::PageHint&&target.page!=1&&!fromHome?target.page:-1;
-    feedbackError_=ok?QString():message;noticeOperation_=id;
+    feedbackError_=ok?QString():receipt.error;feedbackErrorText_=ok?LocalizedText{}:receipt.messageText();noticeOperation_=id;
     if (target.kind == FeedbackTarget::PageHint && target.page != 1 && !fromHome) {
         // Settings already reflect success in their observed values; retain only actionable feedback.
         const bool keepSuccess = target.page == 4;
         const bool discard = ok && !keepSuccess;
-        const auto pageText = discard ? QString() : text;
+        const auto pageText = discard ? LocalizedText{} : text;
         setPageFeedback(target.page, pageText, discard ? QString() : tone);
     } else {
         // 跨页操作：仍进「最近操作」段，成功随时间消失，失败保留。
-        QString notice=message;
+        auto notice=receipt.messageText();
         if (fromHome && ok) {
             const auto active=controller_->state().activeProfile;
             const auto& profiles=controller_->profiles();
             const bool pending=std::any_of(profiles.cbegin(),profiles.cend(),[&active](const Profile& profile) {
                 return profile.id==active && profile.candidate!=profile.active;
             });
-            notice=pending?"更新待应用，可在配置页查看":"已检查更新，当前版本无需应用";
+            notice=pending?localized("Feedback","Update ready; review it on the Profiles page"):localized("Feedback","Updates checked; no change needs applying");
         }
-        if((id==OperationId::SettingsApply||id==OperationId::WebsiteTargetsSave)&&ok)notice.clear();
-        message_->setText(ok?notice:QString()); message_->setToolTip(!ok && !statusCategoryHint_.isEmpty() ? notice+"\n"+statusCategoryHint_ : notice);
-        feedbackTimer_.stop(); recentFeedback_ = ok; feedbackError_ = ok ? QString() : message; noticeOperation_ = id;
+        if((id==OperationId::SettingsApply||id==OperationId::WebsiteTargetsSave)&&ok)notice={};
+        UiText::set(message_,"text",ok?notice:LocalizedText{});
+        const auto tooltip=!ok&&!statusCategoryHint_.render().isEmpty()?LocalizedText::literal("%1\n%2").arg(notice).arg(statusCategoryHint_):notice;
+        UiText::set(message_,"toolTip",tooltip);
+        feedbackTimer_.stop(); recentFeedback_ = ok; feedbackError_ = ok ? QString() : receipt.error;feedbackErrorText_=ok?LocalizedText{}:receipt.messageText(); noticeOperation_ = id;
         if (ok) feedbackTimer_.start();
     }
     if(id==OperationId::SettingsApply&&!controller_->state().busy){if(ok&&testUrl_->text().trimmed()==controller_->settings().testUrl)testUrl_->setModified(false);updateProfiles();}
     updateState(); updateActions();
 }
-void MainWindow::setPageFeedback(int page, const QString& text, const QString& tone) {
+void MainWindow::setPageFeedback(int page, LocalizedText source, const QString& tone) {
+    const auto text=source.render();
     if (page < 0) return;
     const auto storedTone = text.isEmpty() ? QString() : tone;
-    if (!text.isEmpty() && tone=="error" && !statusCategoryHint_.isEmpty()) pageRecoveryHints_.insert(page,statusCategoryHint_); else pageRecoveryHints_.remove(page);
+    if (!text.isEmpty() && tone=="error" && !statusCategoryHint_.render().isEmpty()) pageRecoveryHints_.insert(page,statusCategoryHint_); else pageRecoveryHints_.remove(page);
     while (pageFeedbackTone_.size() <= page) pageFeedbackTone_.append(QString());
     pageFeedbackTone_[page] = storedTone;
     {
-        while (pageFeedback_.size() <= page) pageFeedback_.append(QString());
-        pageFeedback_[page] = text;
+        while (pageFeedback_.size() <= page) pageFeedback_.append(LocalizedText{});
+        pageFeedback_[page] = std::move(source);
     }
     applyPageFeedback(page, text, storedTone);
 }
@@ -185,7 +191,7 @@ QString MainWindow::pageFeedbackTone(int page) const {
 }
 void MainWindow::applyPageFeedback(int page, const QString& text, const QString& tone) {
     const auto shownTone = text.isEmpty() ? QString() : tone;
-    const auto details = !text.isEmpty() && shownTone=="error" && !pageRecoveryHints_.value(page).isEmpty() ? text+"\n"+pageRecoveryHints_.value(page) : text;
+    const auto details = !text.isEmpty() && shownTone=="error" && !pageRecoveryHints_.value(page).render().isEmpty() ? text+"\n"+pageRecoveryHints_.value(page).render() : text;
     switch (page) {
     case 1:
         // 集合页不重放操作回执，统一由底部状态栏承接。

@@ -90,7 +90,7 @@ void MainWindow::refreshStatusSegments() {
     if (persistent) statusAlarmMark_->setPixmap(StatusShape::pixmap(issue.warning?"warning":"error",statusAlarmMark_->devicePixelRatioF()));
     statusAlarmDetails_->setVisible(state.readOnly);
     statusResolve_->setVisible(!state.readOnly&&persistent);
-    statusResolve_->setText(issue.target==RecoveryTarget::Updates?"查看维护":"处理");
+    UiText::set(statusResolve_,"text",issue.target==RecoveryTarget::Updates?localized("Feedback","View maintenance"):localized("Feedback","Resolve"));
     statusAlarm_->setVisible(persistent);
 }
 
@@ -139,7 +139,7 @@ void MainWindow::updateState() {
     autoStart_->setToolTip(!state.autoStartKnown ? "系统自启状态无法确认；修改时重新读取" : state.autoStartConflict ? "系统自启项指向其他路径，修改会被拒绝" : state.autoStartEnabled ? "系统当前已启用 Banapig 自启；修改后立即保存" : "系统当前未启用 Banapig 自启；修改后立即保存");
     refreshStatusSegments();
     // 「最近操作」段不再被 lastError 覆盖：告警有自己的段（P4.1 / N10）。
-    if (feedbackError_.isEmpty() && !recentFeedback_ && noticeOperation_ == OperationId::Unspecified && !state.busy) { message_->clear(); message_->setToolTip({}); }
+    if (feedbackError_.isEmpty() && !recentFeedback_ && noticeOperation_ == OperationId::Unspecified && !state.busy) { UiText::set(message_,"text",LocalizedText{}); UiText::set(message_,"toolTip",LocalizedText{}); }
     findChild<QToolButton*>("statusDetails")->setVisible(!message_->text().isEmpty());
     updateActions(); updateCurrentMember(); updateHome(); updateWorkspaceNavigation();
 }
@@ -260,13 +260,13 @@ if (nodeList_)     nodeList_->setEnabled(!state.exiting); nodeCards_->setEnabled
     updateProfileBatchAction();
     // 页面级反馈（P4.1）：实时回执与缓存重放共用 applyPageFeedback；直接改 hint 会丢掉 tone。
     if (pageFeedback_.size() > 1) {
-        const bool show = route_.view == ViewIds::Profiles && !pageFeedback_[1].isEmpty();
-        applyPageFeedback(1, show ? pageFeedback_[1] : QString(), show ? pageFeedbackTone(1) : QString());
+        const bool show = route_.view == ViewIds::Profiles && !pageFeedback_[1].render().isEmpty();
+        applyPageFeedback(1, show ? pageFeedback_[1].render() : QString(), show ? pageFeedbackTone(1) : QString());
     }
     // 首页控制区同理：代理总开关/路由方式/节点切换的失败结论。
     if (!pageFeedback_.isEmpty()) {
-        const bool show = !pageFeedback_[0].isEmpty();
-        applyPageFeedback(0, show ? pageFeedback_[0] : QString(), show ? pageFeedbackTone(0) : QString());
+        const bool show = !pageFeedback_[0].render().isEmpty();
+        applyPageFeedback(0, show ? pageFeedback_[0].render() : QString(), show ? pageFeedbackTone(0) : QString());
     }
     bool hasRecent = false;
     if (const auto* activeProfile = findProfile(state.activeProfile)) for (const auto& value : activeProfile->recentSelections) { const auto pair = value.toObject(); if (pair.value("group").toString() == selectedGroup_ && group.value("all").toArray().contains(pair.value("member"))) hasRecent = true; }

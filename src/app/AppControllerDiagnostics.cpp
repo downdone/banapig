@@ -4,6 +4,7 @@
 // lifecycle: Controller supplies immutable worker input and owns completion
 // tests: feedback_routing_tests, engine, workflow_depth_tests
 // spec: docs/architecture.md
+#include "domain/LocalizedText.h"
 #include "profile/YamlFields.h"
 #include "domain/Validation.h"
 #include "profile/ProxyImpact.h"
@@ -53,9 +54,9 @@ void AppController::clearLogView(const QString& sourceGroup) {
     else if (sourceGroup.isEmpty()) diagnostics_.clearView();
 }
 void AppController::exportDiagnostics(const QString& path) {
-    if (QFileInfo(path).suffix().compare("json", Qt::CaseInsensitive) != 0) { reportOperation(Result::fail("请选择 .json 诊断文件"),OperationId::Unspecified); return; }
+    if (QFileInfo(path).suffix().compare("json", Qt::CaseInsensitive) != 0) { reportOperation(Result::fail(localized("AppControllerDiagnostics","Select a .json diagnostic file")),OperationId::Unspecified); return; }
     const auto lastError = diagnostics_.sanitize(state_.lastError);
-    if (!begin("正在导出脱敏诊断", false, true)) return;
+    if (!begin(localized("AppControllerDiagnostics","Exporting redacted diagnostics"), false, true)) return;
     const auto snapshot = diagnostics_.snapshot();
     const QJsonObject report{{"report_format",1},{"client_version",BANAPIG_VERSION},{"qt_version",QT_VERSION_STR},{"core_version",state_.coreVersion},
         {"core_state",coreStateText(state_.core)},{"core_ready",state_.ready},{"proxy_state",proxyStateText(state_.proxy)},
@@ -68,31 +69,31 @@ void AppController::exportDiagnostics(const QString& path) {
 void AppController::closeConnection(const QString& id) {
     const OperationScope operation(this, OperationId::ConnectionClose);
     bool present = false; for (const auto& value : connections_) if (value.toObject().value("id").toString() == id) present = true;
-    if (!connectionsCurrent() || !state_.ready || !isId(id) || !present) { refuseOperation(Result::fail(connectionsPaused_?"连接已暂停，请恢复并等待新快照后再关闭":"连接已离开当前快照，请重新选择")); return; }
-    if (!begin("正在关闭选中连接")) return;
+    if (!connectionsCurrent() || !state_.ready || !isId(id) || !present) { refuseOperation(Result::fail(connectionsPaused_?QCoreApplication::translate("AppControllerDiagnostics","Connections are paused; resume and wait for a fresh snapshot before closing connections"):QCoreApplication::translate("AppControllerDiagnostics","The connection left the current snapshot; select it again"))); return; }
+    if (!begin(localized("AppControllerDiagnostics","Closing selected connections"))) return;
     const auto token = connectionsGeneration_;
     api_.closeConnection(id, [this, id, token](Result written) {
         api_.connections( [this, id, token, written](Result observed) {
             if (!observed.ok) { finish(observed); return; }
             const auto field = observed.data.value("connections");
-            if (!observed.data.contains("connections") || (!field.isArray() && !field.isNull())) { finish(Result::fail("连接关闭后的回读格式错误")); return; }
+            if (!observed.data.contains("connections") || (!field.isArray() && !field.isNull())) { finish(Result::fail("Connection-close readback has an invalid format")); return; }
             const auto values = field.toArray(); bool present = false; for (const auto& value : values) if (value.toObject().value("id").toString() == id) present = true;
             if (connectionsVisible_ && token == connectionsGeneration_) { acceptConnectionSnapshot(observed.data); emit connectionsChanged(); }
-            finish(!present ? Result{} : !written.ok ? written : Result::fail("选中连接仍在内核快照中"));
+            finish(!present ? Result{} : !written.ok ? written : Result::fail("Selected connections are still present in the core snapshot"));
         });
     });
 }
 void AppController::closeAllConnections() {
     const OperationScope operation(this, OperationId::ConnectionCloseAll);
-    if (!connectionsCurrent() || !state_.ready || connections_.isEmpty()) { refuseOperation(Result::fail(connectionsPaused_?"连接已暂停，请恢复并等待新快照后再关闭":"当前没有可关闭的活动连接")); return; }
-    if (!begin("正在关闭全部活动连接")) return;
+    if (!connectionsCurrent() || !state_.ready || connections_.isEmpty()) { refuseOperation(Result::fail(connectionsPaused_?QCoreApplication::translate("AppControllerDiagnostics","Connections are paused; resume and wait for a fresh snapshot before closing connections"):QCoreApplication::translate("AppControllerDiagnostics","There are no active connections to close"))); return; }
+    if (!begin(localized("AppControllerDiagnostics","Closing all active connections"))) return;
     const auto token=connectionsGeneration_; QSet<QString> before; for (const auto& value:connections_) before.insert(value.toObject().value("id").toString());
     api_.closeAllConnections([this,token,before](Result written) {
         api_.connections([this,token,before,written](Result observed) {
-            if (!observed.ok || !observed.data.contains("connections") || (!observed.data.value("connections").isArray() && !observed.data.value("connections").isNull())) { finish(observed.ok?Result::fail("关闭全部后的回读格式错误"):observed); return; }
-            bool remaining=false; for (const auto& value:observed.data.value("connections").toArray()) { const auto id=value.toObject().value("id").toString(); if (!isId(id)) { finish(Result::fail("关闭全部后的连接 ID 回读损坏")); return; } if (before.contains(id)) remaining=true; }
+            if (!observed.ok || !observed.data.contains("connections") || (!observed.data.value("connections").isArray() && !observed.data.value("connections").isNull())) { finish(observed.ok?Result::fail("Close-all readback has an invalid format"):observed); return; }
+            bool remaining=false; for (const auto& value:observed.data.value("connections").toArray()) { const auto id=value.toObject().value("id").toString(); if (!isId(id)) { finish(Result::fail("Close-all connection ID readback is malformed")); return; } if (before.contains(id)) remaining=true; }
             if (connectionsVisible_ && token==connectionsGeneration_) { acceptConnectionSnapshot(observed.data); emit connectionsChanged(); }
-            finish(!remaining?Result{}:!written.ok?written:Result::fail("部分原活动连接仍未关闭"));
+            finish(!remaining?Result{}:!written.ok?written:Result::fail("Some previous active connections are still open"));
         });
     });
 }
@@ -169,7 +170,7 @@ void AppController::runTrayDelayBatch() {
         auto* reply=api_.delay(name,[this,name,token,run](Result result) {
             if (token!=trayGeneration_ || run!=state_.generation || !state_.ready || state_.exiting) return;
             trayRequests_.remove(name); const auto delay=result.data.value("delay").toInt(-1);
-            const auto error=result.ok && delay>0?QString():result.error.isEmpty()?QString("测速失败"):result.error;
+            const auto error=result.ok && delay>0?QString():result.error.isEmpty()?QString(QCoreApplication::translate("AppControllerDiagnostics","Test failed")):result.error;
             recordTrayDelay(name,result.ok && delay>0?delay:-1,error,trayTestUrl_); emit nodeDelay(name,result.ok && delay>0?delay:-1,error);
             QTimer::singleShot(0,this,[this,token] { if (token==trayGeneration_) runTrayDelayBatch(); });
         },5000,trayTestUrl_);

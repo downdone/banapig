@@ -333,7 +333,7 @@ MainWindow::MainWindow(AppController* controller, QWidget* parent) : QMainWindow
     TopbarInfo topbarInfo; topbarInfo.title=topbarTitle_; topbarInfo.subtitle=topbarSubtitle_; topbarInfo.statusText=topbarStatusText_; topbarInfo.dot=topbarDot_; registerTopbar(this,topbarInfo);
     operationStatus_=new QStatusBar(this); operationStatus_->setObjectName("operationStatusBar"); operationStatus_->setSizeGripEnabled(false); operationStatus_->setContentsMargins(0,0,12,0); contentLayout->addWidget(operationStatus_);
     // 两段并存（P4.1）：最近操作 = 跨页结果，当前告警 = 仍然成立的系统问题。两者互不覆盖。
-    message_=new ElidedLabel("正在初始化"); message_->setObjectName("operationMessage"); message_->setAccessibleName("操作状态"); message_->setSizePolicy(QSizePolicy::Ignored,QSizePolicy::Expanding); operationStatus_->addWidget(message_,1);
+    message_=new ElidedLabel; UiText::set(message_,"text",localized("MainWindow","Initializing…")); message_->setObjectName("operationMessage"); UiText::set(message_,"accessibleName",localized("MainWindow","Operation status")); message_->setSizePolicy(QSizePolicy::Ignored,QSizePolicy::Expanding); operationStatus_->addWidget(message_,1);
     // 瞬时提示与「最近操作」并列：导航/提交/恢复的短句只借这一格，操作结果原样保留。
     transientNotice_=new ElidedLabel(operationStatus_); transientNotice_->setObjectName("transientNotice"); transientNotice_->setAccessibleName("瞬时提示"); transientNotice_->setSizePolicy(QSizePolicy::Preferred,QSizePolicy::Expanding); transientNotice_->hide();
     operationStatus_->addPermanentWidget(transientNotice_);
@@ -440,27 +440,27 @@ MainWindow::MainWindow(AppController* controller, QWidget* parent) : QMainWindow
     feedbackTimer_.setSingleShot(true); feedbackTimer_.setInterval(3000);
     connect(&feedbackTimer_,&QTimer::timeout,this,[this] { recentFeedback_=false; noticeOperation_=OperationId::Unspecified; updateState(); });
     // 「最近操作」段只承载跨页结果；页面级结果由 routeOperationFeedback 落到所属页面。
-    connect(controller_, &AppController::operationStarted, this, [this](const QString& text, OperationId id) {
+    connect(controller_, &AppController::operationStarted, this, [this](const Result& receipt, OperationId id) {
         operationOrigin_=route_;operationOriginId_=id;
         if (id != OperationId::Unspecified) { updateState(); return; }
-        recentFeedback_=false; feedbackError_.clear(); noticeOperation_=OperationId::Unspecified; feedbackTimer_.stop();
-        message_->setText(text); message_->setToolTip(text);
+        recentFeedback_=false; feedbackError_.clear();feedbackErrorText_={}; noticeOperation_=OperationId::Unspecified; feedbackTimer_.stop();
+        UiText::set(message_,"text",receipt.messageText()); UiText::set(message_,"toolTip",receipt.messageText());
         refreshStatusSegments();
         findChild<QToolButton*>("statusDetails")->show();
     });
     connect(controller_, &AppController::operationClassified, this, [this](ErrorCategory category, const QString& code) {
         classifiedCode_=code;
         switch (category) {
-        case ErrorCategory::Rejected: statusCategoryHint_ = QStringLiteral("需要修正输入或配置"); break;
-        case ErrorCategory::Retryable: statusCategoryHint_ = QStringLiteral("可重试"); break;
-        case ErrorCategory::UserAction: statusCategoryHint_ = QStringLiteral("需要用户处理"); break;
-        case ErrorCategory::Reload: statusCategoryHint_ = QStringLiteral("需重新载入后再操作"); break;
-        case ErrorCategory::Internal: statusCategoryHint_ = QStringLiteral("内部错误"); break;
-        case ErrorCategory::Unspecified: statusCategoryHint_.clear(); break;
+        case ErrorCategory::Rejected: statusCategoryHint_ = localized("Feedback","Correct the input or configuration"); break;
+        case ErrorCategory::Retryable: statusCategoryHint_ = localized("Feedback","Retry available"); break;
+        case ErrorCategory::UserAction: statusCategoryHint_ = localized("Feedback","User action required"); break;
+        case ErrorCategory::Reload: statusCategoryHint_ = localized("Feedback","Reload before retrying"); break;
+        case ErrorCategory::Internal: statusCategoryHint_ = localized("Feedback","Internal error"); break;
+        case ErrorCategory::Unspecified: statusCategoryHint_={}; break;
         }
     });
     connect(controller_, &AppController::operationReceipt, this, [this](const Result& receipt, OperationId id) {
-        routeOperationFeedback(receipt.ok,receipt.messageText().render(),id);statusCategoryHint_.clear();
+        routeOperationFeedback(receipt,id);statusCategoryHint_={};
     });
     // 测速进度只落在状态栏：节点区不再有底部按钮条（H3），单独一行进度会随列表变化跳位。
     connect(controller_, &AppController::delayProgress, this, [this](int done, int total) { if(auto* button=findChild<QToolButton*>("nodeTestButton"))button->setProperty("probeProgress",QString("测速 %1 / %2").arg(done).arg(total)); updateActions(); });

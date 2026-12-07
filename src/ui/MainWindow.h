@@ -1,5 +1,6 @@
 #pragma once
 #include "domain/Types.h"
+#include "domain/LocalizedText.h"
 #include "ProxyTableModel.h"
 #include "ProfileRowModel.h"
 #include "ActivityTableModel.h"
@@ -248,20 +249,20 @@ private:
     QToolButton* statusAlarmDetails_ = nullptr;
     QToolButton* statusResolve_ = nullptr;
     // 页面级提示：操作结果按 OperationId 落到所属页面，不写全局状态栏（P4.1 反馈路由）。
-    void routeOperationFeedback(bool ok, const QString& message, OperationId id);
+    void routeOperationFeedback(const Result& receipt, OperationId id);
     void requestProxyEnabled(bool enabled);
     // tone 取 ""（中性）/ "success" / "error"；文案与 tone 一起缓存，切回该页时重放。
-    void setPageFeedback(int page, const QString& text, const QString& tone = QString());
+    void setPageFeedback(int page, LocalizedText source, const QString& tone = QString());
     // 只渲染、不写缓存：实时回执与缓存重放共用这一处，重放不再绕过页面的 setFeedback。
     void applyPageFeedback(int page, const QString& text, const QString& tone);
     QString pageFeedbackTone(int page) const;
     void refreshStatusSegments();
     AlarmPresentation currentAlarmPresentation(bool runtimeOnly=false) const;
     void showStatusAlarm(bool runtimeOnly=false);
-    QStringList pageFeedback_;   // 按页面序号缓存，切回该页时可见
+    QVector<LocalizedText> pageFeedback_;   // 按页面序号缓存，切回该页时可见
     // Parallel tone cache for owned feedback.
     QStringList pageFeedbackTone_;
-    QHash<int, QString> pageRecoveryHints_;
+    QHash<int, LocalizedText> pageRecoveryHints_;
     OperationId noticeOperation_ = OperationId::Unspecified;
     QLabel *proxyProfileHint_;
     QComboBox* profilesCombo_;
@@ -319,6 +320,7 @@ private:
     QTimer feedbackTimer_;
     bool recentFeedback_ = false;
     QString feedbackError_;
+    LocalizedText feedbackErrorText_;
     QString classifiedCode_, feedbackCode_;
     QString acknowledgedError_;
     quint64 acknowledgedGeneration_=0;
@@ -326,7 +328,7 @@ private:
     Route operationOrigin_, feedbackOrigin_;
     OperationId operationOriginId_=OperationId::Unspecified;
     // 结构化失败的恢复提示，只进状态栏 hint，不改变可见文案。
-    QString statusCategoryHint_;
+    LocalizedText statusCategoryHint_;
     ActivityTableModel rulesModel_{false, this};
     QSortFilterProxyModel rulesFilter_{this};
     QTabWidget* rulesTabs_;

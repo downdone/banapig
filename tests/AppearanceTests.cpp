@@ -1736,7 +1736,7 @@ private slots:
         window.setPage(6); QVERIFY(banapig::test::openRuntimeSettings(window)); auto* port=window.findChild<QSpinBox*>("mixedPort"); QVERIFY(!DialogDraftGuard::hasDrafts(&window));
         port->setValue(port->value()+1); QVERIFY(DialogDraftGuard::hasDrafts(&window));
         const auto geometry=window.centralWidget()->geometry();
-        controller.operationStarted("正在导入…"); QVERIFY(details->isVisible());
+        controller.operationStarted(Result::notice("正在导入…")); QVERIFY(details->isVisible());
         const QString error="配置校验失败 · "+QString(1024,QChar(0x6d4b)); banapig::test::deliverReceiptFixture(controller,false,error);
         auto* alarm=banapig::test::requireChild<QLabel>(&window,"operationAlarm");
         QCOMPARE(alarm->toolTip(),error); QVERIFY(alarm->isVisible()); QVERIFY(message->text().isEmpty());

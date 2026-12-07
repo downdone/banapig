@@ -340,7 +340,7 @@
             <translation>只切换查看位置，不改变连接状态</translation>
         </message>
         <message>
-            <location filename="../../src/ui/MainWindowNavigation.cpp" line="448" />
+            <location filename="../../src/ui/MainWindowNavigation.cpp" line="451" />
             <source>Active core rules (read-only)</source>
             <translation>内核实际规则（只读）</translation>
         </message>
@@ -824,12 +824,12 @@
             <translation>语言</translation>
         </message>
         <message>
-            <location filename="../../src/app/AppControllerRuntime.cpp" line="280" />
+            <location filename="../../src/app/AppControllerRuntime.cpp" line="281" />
             <source>Invalid language preference</source>
             <translation>语言选项无效</translation>
         </message>
         <message>
-            <location filename="../../src/app/AppControllerRuntime.cpp" line="283" />
+            <location filename="../../src/app/AppControllerRuntime.cpp" line="284" />
             <source>Saving language</source>
             <translation>正在保存语言设置</translation>
         </message>
@@ -5755,124 +5755,169 @@ Measured: </source>
     <context>
         <name>Feedback</name>
         <message>
-            <location filename="../../src/ui/FeedbackSync.cpp" line="67" />
+            <location filename="../../src/ui/FeedbackSync.cpp" line="70" />
             <source>Operation incomplete · %1</source>
             <translation>操作未完成 · %1</translation>
         </message>
         <message>
-            <location filename="../../src/ui/FeedbackSync.cpp" line="76" />
+            <location filename="../../src/ui/FeedbackSync.cpp" line="79" />
             <source>Read-only protection</source>
             <translation>只读保护</translation>
         </message>
         <message>
-            <location filename="../../src/ui/FeedbackSync.cpp" line="76" />
+            <location filename="../../src/ui/FeedbackSync.cpp" line="79" />
             <source>App data cannot be written safely right now. View details or open the data folder to resolve it.</source>
             <translation>应用数据暂时不能安全写入。请查看详情或打开数据目录处理。</translation>
         </message>
         <message>
-            <location filename="../../src/ui/FeedbackSync.cpp" line="79" />
+            <location filename="../../src/ui/FeedbackSync.cpp" line="82" />
             <source>Runtime needs attention</source>
             <translation>运行需要处理</translation>
         </message>
         <message>
-            <location filename="../../src/ui/FeedbackSync.cpp" line="79" />
+            <location filename="../../src/ui/FeedbackSync.cpp" line="82" />
             <source>A runtime problem occurred. View the reason or logs, or check runtime status again.</source>
             <translation>当前运行遇到问题。可以查看原因、日志，或重新检查运行状态。</translation>
         </message>
         <message>
-            <location filename="../../src/ui/FeedbackSync.cpp" line="82" />
+            <location filename="../../src/ui/FeedbackSync.cpp" line="85" />
             <source>Settings not saved</source>
             <translation>设置未保存</translation>
         </message>
         <message>
-            <location filename="../../src/ui/FeedbackSync.cpp" line="82" />
+            <location filename="../../src/ui/FeedbackSync.cpp" line="85" />
             <source>Correct the input in Settings and try again. Saved settings remain in effect.</source>
             <translation>请回到设置修正输入后重试。已保存的设置仍然有效。</translation>
         </message>
         <message>
-            <location filename="../../src/ui/FeedbackSync.cpp" line="83" />
+            <location filename="../../src/ui/FeedbackSync.cpp" line="86" />
             <source>Takeover confirmation required</source>
             <translation>需要接管确认</translation>
         </message>
         <message>
-            <location filename="../../src/ui/FeedbackSync.cpp" line="83" />
+            <location filename="../../src/ui/FeedbackSync.cpp" line="86" />
             <source>Existing system proxy settings are unchanged. Choose takeover explicitly or keep the current settings.</source>
             <translation>已有系统代理设置保持不变。可以明确选择接管，或继续使用原设置。</translation>
         </message>
         <message>
-            <location filename="../../src/ui/FeedbackSync.cpp" line="85" />
+            <location filename="../../src/ui/FeedbackSync.cpp" line="88" />
             <source>Proxy preparation failed</source>
             <translation>代理准备失败</translation>
         </message>
         <message>
-            <location filename="../../src/ui/FeedbackSync.cpp" line="85" />
+            <location filename="../../src/ui/FeedbackSync.cpp" line="88" />
             <source>The runtime component or configuration could not be prepared. View the reason and check the runtime component.</source>
             <translation>运行组件或配置未能准备就绪。请查看具体原因，并检查运行组件。</translation>
         </message>
         <message>
-            <location filename="../../src/ui/FeedbackSync.cpp" line="87" />
+            <location filename="../../src/ui/FeedbackSync.cpp" line="90" />
             <source>Proxy operation incomplete</source>
             <translation>代理操作未完成</translation>
         </message>
         <message>
-            <location filename="../../src/ui/FeedbackSync.cpp" line="87" />
+            <location filename="../../src/ui/FeedbackSync.cpp" line="90" />
             <source>The system proxy is still managed by other settings. Choose takeover or keep the current settings.</source>
             <translation>系统代理仍由其他设置管理。可以选择接管，或保持现状。</translation>
         </message>
         <message>
-            <location filename="../../src/ui/FeedbackSync.cpp" line="87" />
+            <location filename="../../src/ui/FeedbackSync.cpp" line="90" />
             <source>Try the proxy switch again; view details for the reason.</source>
             <translation>可以重试代理开关；具体原因见详情。</translation>
         </message>
         <message>
-            <location filename="../../src/ui/FeedbackSync.cpp" line="89" />
+            <location filename="../../src/ui/FeedbackSync.cpp" line="92" />
             <source>Profile operation incomplete</source>
             <translation>配置操作未完成</translation>
         </message>
         <message>
-            <location filename="../../src/ui/FeedbackSync.cpp" line="89" />
+            <location filename="../../src/ui/FeedbackSync.cpp" line="92" />
             <source>Your input and existing profiles are retained. Return to Profiles to correct the input or try again.</source>
             <translation>输入和已有配置保持可用。请回到配置页修正或重试。</translation>
         </message>
         <message>
-            <location filename="../../src/ui/FeedbackSync.cpp" line="91" />
+            <location filename="../../src/ui/FeedbackSync.cpp" line="94" />
             <source>Network settings incomplete</source>
             <translation>网络设置未完成</translation>
         </message>
         <message>
-            <location filename="../../src/ui/FeedbackSync.cpp" line="91" />
+            <location filename="../../src/ui/FeedbackSync.cpp" line="94" />
             <source>Check network permissions and TUN settings, then try again.</source>
             <translation>请检查网络权限和TUN设置后重试。</translation>
         </message>
         <message>
-            <location filename="../../src/ui/FeedbackSync.cpp" line="92" />
+            <location filename="../../src/ui/FeedbackSync.cpp" line="95" />
             <source>Operation incomplete</source>
             <translation>操作未完成</translation>
         </message>
         <message>
-            <location filename="../../src/ui/FeedbackSync.cpp" line="92" />
+            <location filename="../../src/ui/FeedbackSync.cpp" line="95" />
             <source>View the reason and logs, then try again where you started the operation.</source>
             <translation>可以查看原因和日志，并在原操作位置重试。</translation>
         </message>
         <message>
-            <location filename="../../src/ui/FeedbackSync.cpp" line="98" />
+            <location filename="../../src/ui/FeedbackSync.cpp" line="101" />
             <source>Update confirmation failed</source>
             <translation>更新确认失败</translation>
         </message>
         <message>
-            <location filename="../../src/ui/FeedbackSync.cpp" line="98" />
+            <location filename="../../src/ui/FeedbackSync.cpp" line="101" />
             <source>The new version has not completed startup confirmation. Exit and reopen the app. If it still fails, repair it with the latest installer.</source>
             <translation>新版本尚未完成启动确认。请退出后重新打开；仍失败时使用最新安装包修复。</translation>
         </message>
         <message>
-            <location filename="../../src/ui/FeedbackSync.cpp" line="99" />
+            <location filename="../../src/ui/FeedbackSync.cpp" line="102" />
             <source>Previous versions retained</source>
             <translation>旧版本已保留</translation>
         </message>
         <message>
-            <location filename="../../src/ui/FeedbackSync.cpp" line="99" />
+            <location filename="../../src/ui/FeedbackSync.cpp" line="102" />
             <source>Cleanup was skipped because the versions still in use could not be fully identified. Proxy and tunnel connections are unchanged.</source>
             <translation>暂时无法完整确认哪些版本仍在使用。为避免误删，已跳过清理；这项维护不修改代理或隧道连接。</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/MainWindow.cpp" line="454" />
+            <source>Correct the input or configuration</source>
+            <translation>需要修正输入或配置</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/MainWindow.cpp" line="455" />
+            <source>Retry available</source>
+            <translation>可重试</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/MainWindow.cpp" line="456" />
+            <source>User action required</source>
+            <translation>需要用户处理</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/MainWindow.cpp" line="457" />
+            <source>Reload before retrying</source>
+            <translation>需重新载入后再操作</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/MainWindow.cpp" line="458" />
+            <source>Internal error</source>
+            <translation>内部错误</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/MainWindowFeedback.cpp" line="164" />
+            <source>Update ready; review it on the Profiles page</source>
+            <translation>更新待应用，可在配置页查看</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/MainWindowFeedback.cpp" line="164" />
+            <source>Updates checked; no change needs applying</source>
+            <translation>已检查更新，当前版本无需应用</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/MainWindowState.cpp" line="93" />
+            <source>View maintenance</source>
+            <translation>查看维护</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/MainWindowState.cpp" line="93" />
+            <source>Resolve</source>
+            <translation>处理</translation>
         </message>
     </context>
     <context>
@@ -10142,13 +10187,13 @@ Next scheduled: %3%4</source>
         </message>
         <message>
             <location filename="../../src/ui/ProfileCardWidget.cpp" line="42" />
-            <location filename="../../src/ui/ProfileCardWidget.cpp" line="120" />
+            <location filename="../../src/ui/ProfileCardWidget.cpp" line="121" />
             <source>Profile actions</source>
             <translation>配置操作</translation>
         </message>
         <message>
             <location filename="../../src/ui/ProfileCardWidget.cpp" line="43" />
-            <location filename="../../src/ui/ProfileCardWidget.cpp" line="108" />
+            <location filename="../../src/ui/ProfileCardWidget.cpp" line="109" />
             <source>Check for updates</source>
             <translation>检查更新</translation>
         </message>
@@ -10204,42 +10249,42 @@ Next scheduled: %3%4</source>
             <translation>运行中</translation>
         </message>
         <message>
-            <location filename="../../src/ui/ProfileCardWidget.cpp" line="103" />
+            <location filename="../../src/ui/ProfileCardWidget.cpp" line="104" />
             <source>Last successful update: %1</source>
             <translation>上次成功更新：%1</translation>
         </message>
         <message>
-            <location filename="../../src/ui/ProfileCardWidget.cpp" line="103" />
+            <location filename="../../src/ui/ProfileCardWidget.cpp" line="104" />
             <source>Not updated yet</source>
             <translation>尚未更新</translation>
         </message>
         <message>
-            <location filename="../../src/ui/ProfileCardWidget.cpp" line="108" />
+            <location filename="../../src/ui/ProfileCardWidget.cpp" line="109" />
             <source>The last update failed; click to retry. The previous version is kept</source>
             <translation>上次更新失败；点击重试，原版本保留</translation>
         </message>
         <message>
-            <location filename="../../src/ui/ProfileCardWidget.cpp" line="120" />
+            <location filename="../../src/ui/ProfileCardWidget.cpp" line="121" />
             <source>Select profile</source>
             <translation>选择配置</translation>
         </message>
         <message>
-            <location filename="../../src/ui/ProfileCardWidget.cpp" line="120" />
+            <location filename="../../src/ui/ProfileCardWidget.cpp" line="121" />
             <source>Profile actions; drag to reorder</source>
             <translation>配置操作；拖动可排序</translation>
         </message>
         <message>
-            <location filename="../../src/ui/ProfileCardWidget.cpp" line="129" />
+            <location filename="../../src/ui/ProfileCardWidget.cpp" line="130" />
             <source>Connected profile</source>
             <translation>当前连接配置</translation>
         </message>
         <message>
-            <location filename="../../src/ui/ProfileCardWidget.cpp" line="129" />
+            <location filename="../../src/ui/ProfileCardWidget.cpp" line="130" />
             <source>Selected profile, not connected</source>
             <translation>待连接配置</translation>
         </message>
         <message>
-            <location filename="../../src/ui/ProfileCardWidget.cpp" line="129" />
+            <location filename="../../src/ui/ProfileCardWidget.cpp" line="130" />
             <source>Current subscription</source>
             <translation>当前订阅</translation>
         </message>
@@ -10541,6 +10586,1466 @@ Click the card to open its contents
             <location filename="../../src/ui/WindowUiFactories.h" line="104" />
             <source>Data list</source>
             <translation>数据列表</translation>
+        </message>
+    </context>
+    <context>
+        <name>AppController</name>
+        <message>
+            <location filename="../../src/app/AppController.cpp" line="75" />
+            <source>The test node changed; select it again</source>
+            <translation>测试节点已变化，请重新选择</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/AppController.cpp" line="181" />
+            <source>No testable node is available; select a node on the overview first</source>
+            <translation>当前没有可探测的叶子节点，请先在首页选择节点</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/AppController.cpp" line="181" />
+            <source>The core is not ready for a connectivity test</source>
+            <translation>内核未就绪，暂时无法测试连通性</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/AppController.cpp" line="195" />
+            <source>Saving overview probe preferences</source>
+            <translation>正在保存首页探测偏好</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/AppController.cpp" line="196" />
+            <source>The association is being read, or the application is exiting</source>
+            <translation>关联状态正在读取或即将退出</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/AppController.cpp" line="197" />
+            <source>Updating Banapig link registration</source>
+            <translation>正在更新Banapig链接关联</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/AppController.cpp" line="257" />
+            <source>Update startup confirmation failed: %1. Exit and reopen the app; if it still fails, reinstall the latest installer.</source>
+            <translation>更新启动确认失败：%1。请退出后重新打开；若仍失败，请重新安装最新安装包。</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/AppController.cpp" line="286" />
+            <source>The state file is unavailable; read-only protection is enabled. Check the data directory</source>
+            <translation>状态文件不可用，已进入只读保护；请检查数据目录</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/AppController.cpp" line="286" />
+            <source>The current operation has not finished</source>
+            <translation>当前操作尚未结束</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/AppController.cpp" line="315" />
+            <source>Deleted subscription</source>
+            <translation>已删除订阅</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/AppController.cpp" line="315" />
+            <source>Candidate checked; the running version is unchanged</source>
+            <translation>候选已检查，运行版本保持不变</translation>
+        </message>
+    </context>
+    <context>
+        <name>AppControllerAppUpdate</name>
+        <message>
+            <location filename="../../src/app/AppControllerAppUpdate.cpp" line="16" />
+            <source>Cannot check application updates right now</source>
+            <translation>当前不能检查应用更新</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/AppControllerAppUpdate.cpp" line="25" />
+            <source>Check the application version first</source>
+            <translation>请先检查应用版本</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/AppControllerAppUpdate.cpp" line="26" />
+            <source>Downloading application update</source>
+            <translation>正在下载应用更新</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/AppControllerAppUpdate.cpp" line="26" />
+            <source>The current operation has not finished</source>
+            <translation>当前操作尚未结束</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/AppControllerAppUpdate.cpp" line="33" />
+            <source>Application update cancelled</source>
+            <translation>应用更新已取消</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/AppControllerAppUpdate.cpp" line="38" />
+            <source>Application update cancelled; the current application is unchanged</source>
+            <translation>应用更新已取消；当前应用保持不变</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/AppControllerAppUpdate.cpp" line="47" />
+            <source>Cannot restart for the update right now</source>
+            <translation>当前不能重启更新</translation>
+        </message>
+    </context>
+    <context>
+        <name>AppControllerBackup</name>
+        <message>
+            <location filename="../../src/app/AppControllerBackup.cpp" line="26" />
+            <source>Local backup settings changed in another window; reopen it. Your draft was kept</source>
+            <translation>本地备份设置已在其他窗口修改，请重新打开；草稿保留</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/AppControllerBackup.cpp" line="30" />
+            <source>Saving local backup schedule</source>
+            <translation>正在保存本地备份计划</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/AppControllerBackup.cpp" line="52" />
+            <source>Save the local backup settings first</source>
+            <translation>请先保存本地备份设置</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/AppControllerBackup.cpp" line="53" />
+            <source>Creating a local encrypted backup</source>
+            <translation>正在创建本地加密备份</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/AppControllerBackup.cpp" line="63" />
+            <source>Local backup created and verified</source>
+            <translation>本地备份已创建并校验</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/AppControllerBackup.cpp" line="63" />
+            <source>The local backup was kept, but its schedule could not be saved; retry later</source>
+            <translation>本地备份已保留，但计划状态保存失败；稍后重试</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/AppControllerBackup.cpp" line="68" />
+            <source>The current operation has not finished; refresh later</source>
+            <translation>当前操作尚未结束，请稍后刷新</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/AppControllerBackup.cpp" line="80" />
+            <source>The backup was kept; the change did not continue before exit</source>
+            <translation>备份已保留；退出前未继续变更</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/AppControllerBackup.cpp" line="86" />
+            <source>Encrypting subscriptions and preferences for backup</source>
+            <translation>正在加密备份订阅与偏好</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/AppControllerBackup.cpp" line="92" />
+            <source>The current operation has not finished</source>
+            <translation>当前操作尚未结束</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/AppControllerBackup.cpp" line="94" />
+            <source>The state changed; preview the backup again</source>
+            <translation>状态已变化，请重新预览备份</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/AppControllerBackup.cpp" line="99" />
+            <source>Validating and restoring the backup; existing subscriptions are kept</source>
+            <translation>正在校验并恢复备份；现有订阅保持</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/AppControllerBackup.cpp" line="126" />
+            <source>Remote backup settings changed in another window; reopen it. Your draft was kept</source>
+            <translation>远端备份设置已在其他窗口修改，请重新打开；草稿保留</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/AppControllerBackup.cpp" line="126" />
+            <source>Encrypting and saving remote backup settings</source>
+            <translation>正在加密保存远端备份设置</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/AppControllerBackup.cpp" line="140" />
+            <source>Configure the WebDAV connection and backup password first</source>
+            <translation>请先配置WebDAV连接和备份密码</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/AppControllerBackup.cpp" line="140" />
+            <source>Creating and uploading an encrypted backup</source>
+            <translation>正在创建并上传加密备份</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/AppControllerBackup.cpp" line="140" />
+            <source>Creating a local encrypted backup…</source>
+            <translation>正在创建本地加密备份…</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/AppControllerBackup.cpp" line="141" />
+            <source>Remote backup cancelled</source>
+            <translation>远端备份已取消</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/AppControllerBackup.cpp" line="141" />
+            <source>Uploading and verifying the remote version…</source>
+            <translation>正在上传并核对远端版本…</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/AppControllerBackup.cpp" line="145" />
+            <source>The remote backup was committed, but its local schedule could not be saved; the local backup was kept</source>
+            <translation>远端备份已提交，但本机计划保存失败；本地备份保留</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/AppControllerBackup.cpp" line="148" />
+            <source>Remote operation completed</source>
+            <translation>远端操作完成</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/AppControllerBackup.cpp" line="148" />
+            <source>Remote operation cancelled</source>
+            <translation>远端操作已取消</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/AppControllerBackup.cpp" line="150" />
+            <source>Cancelling the remote operation…</source>
+            <translation>正在取消远端操作…</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/AppControllerBackup.cpp" line="153" />
+            <source>Save the connection settings and wait for the current operation to finish</source>
+            <translation>请先保存连接设置，等待当前操作结束</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/AppControllerBackup.cpp" line="153" />
+            <source>Reading the WebDAV backup directory</source>
+            <translation>正在读取WebDAV备份目录</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/AppControllerBackup.cpp" line="153" />
+            <source>Cannot read the remote directory right now</source>
+            <translation>当前不能读取远端目录</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/AppControllerBackup.cpp" line="153" />
+            <location filename="../../src/app/AppControllerBackup.cpp" line="159" />
+            <source>Processing the remote request…</source>
+            <translation>正在处理远端请求…</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/AppControllerBackup.cpp" line="159" />
+            <source>Select a valid remote backup</source>
+            <translation>请选择有效远端备份</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/AppControllerBackup.cpp" line="159" />
+            <source>Downloading and validating the encrypted backup</source>
+            <translation>正在下载并校验加密备份</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/AppControllerBackup.cpp" line="160" />
+            <source>Download cancelled</source>
+            <translation>下载已取消</translation>
+        </message>
+    </context>
+    <context>
+        <name>AppControllerCoreUpdate</name>
+        <message>
+            <location filename="../../src/app/AppControllerCoreUpdate.cpp" line="27" />
+            <source>Cannot check core versions right now</source>
+            <translation>当前不能检查内核版本</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/AppControllerCoreUpdate.cpp" line="31" />
+            <source>Check the official stable release first</source>
+            <translation>请先检查官方稳定版本</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/AppControllerCoreUpdate.cpp" line="32" />
+            <source>Downloading and validating the official core</source>
+            <translation>正在下载并校验官方内核</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/AppControllerCoreUpdate.cpp" line="32" />
+            <location filename="../../src/app/AppControllerCoreUpdate.cpp" line="48" />
+            <source>The current operation has not finished</source>
+            <translation>当前操作尚未结束</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/AppControllerCoreUpdate.cpp" line="40" />
+            <source>Official core preflight cancelled; the current core was kept</source>
+            <translation>官方内核预检已取消；当前内核保持</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/AppControllerCoreUpdate.cpp" line="42" />
+            <source>Official download verified; checking an independent copy</source>
+            <translation>官方下载已校验，正在预检独立副本</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/AppControllerCoreUpdate.cpp" line="48" />
+            <source>Cannot check the core right now</source>
+            <translation>当前不能预检内核</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/AppControllerCoreUpdate.cpp" line="48" />
+            <source>Checking a local core copy</source>
+            <translation>正在预检本地内核副本</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/AppControllerCoreUpdate.cpp" line="52" />
+            <location filename="../../src/app/AppControllerCoreUpdate.cpp" line="53" />
+            <location filename="../../src/app/AppControllerCoreUpdate.cpp" line="55" />
+            <source>Core preflight cancelled</source>
+            <translation>内核预检已取消</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/AppControllerCoreUpdate.cpp" line="54" />
+            <source>The executable version differs from the official asset declaration; application was blocked</source>
+            <translation>程序版本与官方资产声明不符，未允许应用</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/AppControllerCoreUpdate.cpp" line="64" />
+            <source>Cleaning up unused core copies</source>
+            <translation>正在清理未使用内核副本</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/AppControllerCoreUpdate.cpp" line="76" />
+            <source>Run core preflight again to confirm the version and hash</source>
+            <translation>请先重新预检内核，确认版本与哈希</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/AppControllerCoreUpdate.cpp" line="76" />
+            <source>TUN supports only the bundled core. Disable TUN before applying another core; the service's pinned hash does not change automatically.</source>
+            <translation>TUN仅支持随包固定内核；请先关闭TUN，再应用其他内核。服务固定哈希不会自动改变。</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/AppControllerCoreUpdate.cpp" line="76" />
+            <source>Validating and applying the core copy</source>
+            <translation>正在校验并应用内核副本</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/AppControllerCoreUpdate.cpp" line="79" />
+            <location filename="../../src/app/AppControllerCoreUpdate.cpp" line="87" />
+            <source>Core update cancelled</source>
+            <translation>内核更新已取消</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/AppControllerCoreUpdate.cpp" line="80" />
+            <source>Local ephemeral ports are exhausted; close programs using local loopback ports and retry</source>
+            <translation>本机临时端口耗尽，无法分配管理端口；请关闭占用本地回环端口的程序后重试</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/AppControllerCoreUpdate.cpp" line="89" />
+            <source>The running subscription changed</source>
+            <translation>运行订阅已变化</translation>
+        </message>
+    </context>
+    <context>
+        <name>AppControllerDiagnostics</name>
+        <message>
+            <location filename="../../src/app/AppControllerDiagnostics.cpp" line="57" />
+            <source>Select a .json diagnostic file</source>
+            <translation>请选择 .json 诊断文件</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/AppControllerDiagnostics.cpp" line="59" />
+            <source>Exporting redacted diagnostics</source>
+            <translation>正在导出脱敏诊断</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/AppControllerDiagnostics.cpp" line="72" />
+            <location filename="../../src/app/AppControllerDiagnostics.cpp" line="88" />
+            <source>Connections are paused; resume and wait for a fresh snapshot before closing connections</source>
+            <translation>连接已暂停，请恢复并等待新快照后再关闭</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/AppControllerDiagnostics.cpp" line="72" />
+            <source>The connection left the current snapshot; select it again</source>
+            <translation>连接已离开当前快照，请重新选择</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/AppControllerDiagnostics.cpp" line="73" />
+            <source>Closing selected connections</source>
+            <translation>正在关闭选中连接</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/AppControllerDiagnostics.cpp" line="88" />
+            <source>There are no active connections to close</source>
+            <translation>当前没有可关闭的活动连接</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/AppControllerDiagnostics.cpp" line="89" />
+            <source>Closing all active connections</source>
+            <translation>正在关闭全部活动连接</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/AppControllerDiagnostics.cpp" line="173" />
+            <source>Test failed</source>
+            <translation>测速失败</translation>
+        </message>
+    </context>
+    <context>
+        <name>AppControllerLifecycle</name>
+        <message>
+            <location filename="../../src/app/AppControllerLifecycle.cpp" line="46" />
+            <source>The core failed; restoring the system proxy</source>
+            <translation>内核故障，正在恢复系统代理</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/AppControllerLifecycle.cpp" line="57" />
+            <source>Restarting the core within the retry limit</source>
+            <translation>正在有限重启内核</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/AppControllerLifecycle.cpp" line="82" />
+            <source>The test target does not exist</source>
+            <translation>测试目标不存在</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/AppControllerLifecycle.cpp" line="84" />
+            <source>Select a test node in the current profile, or wait for the current operation to finish</source>
+            <translation>请选择当前配置中的测试节点，或等待当前操作完成</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/AppControllerLifecycle.cpp" line="91" />
+            <source>Test preparation timed out; retry</source>
+            <translation>测试准备超时，请重试</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/AppControllerLifecycle.cpp" line="105" />
+            <source>Saving test targets</source>
+            <translation>正在保存测速目标</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/AppControllerLifecycle.cpp" line="119" />
+            <source>Confirming WireGuard route cleanup</source>
+            <translation>正在确认 WireGuard 路由清理</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/AppControllerLifecycle.cpp" line="128" />
+            <source>Restoring the proxy and exiting</source>
+            <translation>正在恢复代理并退出</translation>
+        </message>
+    </context>
+    <context>
+        <name>AppControllerLiveViews</name>
+        <message>
+            <location filename="../../src/app/AppControllerLiveViews.cpp" line="71" />
+            <source>Preparing profile dependencies and validating…</source>
+            <translation>正在准备配置依赖并校验…</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/AppControllerLiveViews.cpp" line="85" />
+            <source>Node preferences changed; reopen the editor</source>
+            <translation>节点偏好已变化，请重新打开后编辑</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/AppControllerLiveViews.cpp" line="87" />
+            <source>Saving node preferences</source>
+            <translation>正在保存节点偏好</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/AppControllerLiveViews.cpp" line="102" />
+            <location filename="../../src/app/AppControllerLiveViews.cpp" line="245" />
+            <source>Local ephemeral ports are exhausted; close programs using local loopback ports and retry</source>
+            <translation>本机临时端口耗尽，无法分配管理端口；请关闭占用本地回环端口的程序后重试</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/AppControllerLiveViews.cpp" line="120" />
+            <source>Preparing the proxy</source>
+            <translation>正在准备代理</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/AppControllerLiveViews.cpp" line="126" />
+            <location filename="../../src/app/AppControllerLiveViews.cpp" line="143" />
+            <location filename="../../src/app/AppControllerLiveViews.cpp" line="156" />
+            <location filename="../../src/app/AppControllerLiveViews.cpp" line="173" />
+            <location filename="../../src/app/AppControllerLiveViews.cpp" line="176" />
+            <location filename="../../src/app/AppControllerLiveViews.cpp" line="190" />
+            <location filename="../../src/app/AppControllerLiveViews.cpp" line="234" />
+            <location filename="../../src/app/AppControllerLiveViews.cpp" line="239" />
+            <location filename="../../src/app/AppControllerLiveViews.cpp" line="255" />
+            <source>The subscription does not exist</source>
+            <translation>订阅不存在</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/AppControllerLiveViews.cpp" line="130" />
+            <source>Wait for the core to stop or recovery to finish</source>
+            <translation>请先等待内核停止或完成恢复</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/AppControllerLiveViews.cpp" line="133" />
+            <source>This profile has no usable version</source>
+            <translation>配置没有可使用版本</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/AppControllerLiveViews.cpp" line="134" />
+            <source>Switching the current subscription</source>
+            <translation>正在切换当前订阅</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/AppControllerLiveViews.cpp" line="146" />
+            <source>The target version changed or is already in use; confirm it again</source>
+            <translation>目标版本已变化或已经使用，请重新确认</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/AppControllerLiveViews.cpp" line="149" />
+            <source>There is no previous version to restore</source>
+            <translation>没有可回滚版本</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/AppControllerLiveViews.cpp" line="149" />
+            <source>No usable version is available</source>
+            <translation>没有可使用版本</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/AppControllerLiveViews.cpp" line="150" />
+            <source>Restoring the previous subscription version</source>
+            <translation>正在回滚订阅</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/AppControllerLiveViews.cpp" line="150" />
+            <source>Activating the subscription</source>
+            <translation>正在激活订阅</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/AppControllerLiveViews.cpp" line="160" />
+            <source>The subscription is unavailable or its source is being read</source>
+            <translation>订阅不可用或来源正在读取</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/AppControllerLiveViews.cpp" line="163" />
+            <source>The rules version is unavailable</source>
+            <translation>规则版本不可用</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/AppControllerLiveViews.cpp" line="170" />
+            <source>The rules version changed; reopen the editor</source>
+            <translation>规则版本已变化，请重新打开编辑器</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/AppControllerLiveViews.cpp" line="177" />
+            <source>The rules or source version changed in another window; reload it. Your draft was kept</source>
+            <translation>规则或来源版本已在其他窗口修改，请重新载入；当前草稿保留</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/AppControllerLiveViews.cpp" line="178" />
+            <source>At most 256 prepend/append rules combined and 256 disabled rules are allowed</source>
+            <translation>前置和追加合计最多256条，屏蔽最多256条</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/AppControllerLiveViews.cpp" line="181" />
+            <source>Validating rules and rule-set declarations</source>
+            <translation>正在校验规则与规则集声明</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/AppControllerLiveViews.cpp" line="185" />
+            <source>The subscription is unavailable or its DNS override exceeds 64 KiB</source>
+            <translation>订阅不可用或DNS覆盖超过64KiB</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/AppControllerLiveViews.cpp" line="186" />
+            <source>The DNS override or source version changed; reopen it. This window's draft was kept</source>
+            <translation>DNS覆盖或来源版本已变化，请重新打开；本窗口草稿保留</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/AppControllerLiveViews.cpp" line="187" />
+            <source>Validating the subscription DNS override</source>
+            <translation>正在校验订阅DNS覆盖</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/AppControllerLiveViews.cpp" line="191" />
+            <source>Node overrides changed in another window; reopen it. This window's draft was kept</source>
+            <translation>节点覆盖已在其他窗口修改，请重新打开；本窗口草稿保留</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/AppControllerLiveViews.cpp" line="192" />
+            <location filename="../../src/app/AppControllerLiveViews.cpp" line="216" />
+            <source>The node source version changed; reopen it. This window's draft was kept</source>
+            <translation>节点来源版本已变化，请重新打开；本窗口草稿保留</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/AppControllerLiveViews.cpp" line="193" />
+            <source>Validating node and proxy group edits</source>
+            <translation>正在校验节点与策略组编辑</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/AppControllerLiveViews.cpp" line="196" />
+            <source>The subscription is unavailable or nodes are being read</source>
+            <translation>订阅不可用或节点正在读取</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/AppControllerLiveViews.cpp" line="199" />
+            <location filename="../../src/app/AppControllerLiveViews.cpp" line="220" />
+            <source>The node profile version is unavailable</source>
+            <translation>节点配置版本不可用</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/AppControllerLiveViews.cpp" line="210" />
+            <source>The node version changed; reopen the editor</source>
+            <translation>节点版本已变化，请重新打开编辑器</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/AppControllerLiveViews.cpp" line="214" />
+            <source>The subscription is unavailable or being read; retry later</source>
+            <translation>订阅不可用或正在读取，请稍后重试</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/AppControllerLiveViews.cpp" line="225" />
+            <source>Could not read references; your draft was kept. Reopen the editor</source>
+            <translation>无法读取引用；草稿保留，请重新打开</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/AppControllerLiveViews.cpp" line="229" />
+            <source>The node or source version changed; reopen it. Your draft was kept</source>
+            <translation>节点或来源版本已变化，请重新打开；当前草稿保留</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/AppControllerLiveViews.cpp" line="235" />
+            <source>The dialer chain changed in another window; reopen it. Your draft was kept</source>
+            <translation>拨号链已在其他窗口修改，请重新打开；草稿保留</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/AppControllerLiveViews.cpp" line="261" />
+            <source>The subscription is unavailable or its DNS settings are being read</source>
+            <translation>订阅不可用或DNS配置正在读取</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/AppControllerLiveViews.cpp" line="264" />
+            <source>The DNS profile version is unavailable</source>
+            <translation>DNS配置版本不可用</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/AppControllerLiveViews.cpp" line="268" />
+            <source>No DNS fields are configured</source>
+            <translation>未配置DNS字段</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/AppControllerLiveViews.cpp" line="271" />
+            <source>The profile changed; read its DNS settings again</source>
+            <translation>配置已变化，请重新读取DNS</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/AppControllerLiveViews.cpp" line="276" />
+            <source>The core is not ready, a query is pending, or the domain/type is invalid</source>
+            <translation>内核未就绪、已有查询或域名/类型无效</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/AppControllerLiveViews.cpp" line="277" />
+            <source>Invalid domain label</source>
+            <translation>域名标签无效</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/AppControllerLiveViews.cpp" line="282" />
+            <source>DNS query cancelled</source>
+            <translation>DNS查询已取消</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/AppControllerLiveViews.cpp" line="309" />
+            <source>Could not read core rules</source>
+            <translation>读取内核规则失败</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/AppControllerLiveViews.cpp" line="345" />
+            <source>Only the first 5000 connections are shown; missing entries are not inferred to have ended</source>
+            <translation>仅显示前 5000 条连接，不推断遗漏条目的结束</translation>
+        </message>
+    </context>
+    <context>
+        <name>AppControllerPreferences</name>
+        <message>
+            <location filename="../../src/app/AppControllerPreferences.cpp" line="45" />
+            <source>Importing local Geo data; the running core version is unchanged</source>
+            <translation>正在导入本地 Geo 数据；当前内核运行版本保持不变</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/AppControllerPreferences.cpp" line="60" />
+            <source>Read-only protection is enabled; the hotkey did not change the network.</source>
+            <translation>当前为只读保护，快捷键没有修改网络。</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/AppControllerPreferences.cpp" line="63" />
+            <source>The system proxy is not managed by Banapig; confirm takeover on the overview. The hotkey did not overwrite the existing proxy.</source>
+            <translation>系统代理不由 Banapig 管理，请在主页确认接管；快捷键没有覆盖现有代理。</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/AppControllerPreferences.cpp" line="64" />
+            <source>The core is not ready; the hotkey did not change the system proxy.</source>
+            <translation>内核未就绪，快捷键没有修改系统代理。</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/AppControllerPreferences.cpp" line="66" />
+            <source>Start the active subscription and confirm TUN status in settings first; hotkeys do not install or repair services.</source>
+            <translation>请先启动运行订阅并在设置确认 TUN 状态；快捷键不安装或修复服务。</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/AppControllerPreferences.cpp" line="67" />
+            <source>The core is not ready; the network hotkey was not executed.</source>
+            <translation>内核尚未就绪，网络快捷键没有执行。</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/AppControllerPreferences.cpp" line="68" />
+            <source>The current proxy mode is unknown; refresh runtime status first.</source>
+            <translation>当前代理模式未知，请先刷新运行状态。</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/AppControllerPreferences.cpp" line="74" />
+            <source>Select the current subscription first</source>
+            <translation>请先选择当前订阅</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/AppControllerPreferences.cpp" line="76" />
+            <location filename="../../src/app/AppControllerPreferences.cpp" line="182" />
+            <source>The current profile has no usable version</source>
+            <translation>当前配置没有可用版本</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/AppControllerPreferences.cpp" line="77" />
+            <source>Reapplying the current subscription</source>
+            <translation>正在重新应用当前订阅</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/AppControllerPreferences.cpp" line="83" />
+            <source>Hotkeys changed in another window; reopen it. Your draft was kept.</source>
+            <translation>快捷键已在其他窗口修改，请重新打开；当前草稿保留。</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/AppControllerPreferences.cpp" line="86" />
+            <source>Startup hotkey registration has not finished</source>
+            <translation>启动快捷键注册尚未结束</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/AppControllerPreferences.cpp" line="87" />
+            <source>Registering global hotkeys</source>
+            <translation>正在注册全局快捷键</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/AppControllerPreferences.cpp" line="99" />
+            <source>Exiting or read-only protection is enabled; the connection view draft was kept</source>
+            <translation>退出或只读保护中，连接视图草稿已保留</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/AppControllerPreferences.cpp" line="103" />
+            <source>Saving the connection view</source>
+            <translation>正在保存连接视图</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/AppControllerPreferences.cpp" line="108" />
+            <source>The exclusion list changed in another window; reopen it. Your draft was kept</source>
+            <translation>排除列表已在其他窗口修改，请重新打开；草稿保留</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/AppControllerPreferences.cpp" line="109" />
+            <source>The exclusion list is unchanged</source>
+            <translation>排除列表未变化</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/AppControllerPreferences.cpp" line="109" />
+            <source>Updating the system proxy exclusion list</source>
+            <translation>正在更新系统代理排除列表</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/AppControllerPreferences.cpp" line="119" />
+            <source>Invalid appearance, text scale or window bar option</source>
+            <translation>外观、文字比例或窗口栏选项无效</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/AppControllerPreferences.cpp" line="120" />
+            <source>Saving appearance settings</source>
+            <translation>正在保存外观设置</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/AppControllerPreferences.cpp" line="127" />
+            <source>The state file is unavailable; read-only protection is enabled. Check the data directory</source>
+            <translation>状态文件不可用，已进入只读保护；请检查数据目录</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/AppControllerPreferences.cpp" line="127" />
+            <location filename="../../src/app/AppControllerPreferences.cpp" line="179" />
+            <source>The current operation has not finished</source>
+            <translation>当前操作尚未结束</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/AppControllerPreferences.cpp" line="148" />
+            <source>Runtime state changed; retry</source>
+            <translation>运行状态已变化，请重试</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/AppControllerPreferences.cpp" line="154" />
+            <source>Geo data is being read</source>
+            <translation>Geo数据正在读取</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/AppControllerPreferences.cpp" line="158" />
+            <source>The running version changed; refresh the Geo list</source>
+            <translation>运行版本已变化，请刷新Geo列表</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/AppControllerPreferences.cpp" line="162" />
+            <source>Unsupported online Geo data type</source>
+            <translation>不支持的Geo在线数据类型</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/AppControllerPreferences.cpp" line="163" />
+            <source>Downloading the default Geo snapshot; the running version is unchanged</source>
+            <translation>正在下载Geo默认快照；当前运行版本保持不变</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/AppControllerPreferences.cpp" line="170" />
+            <location filename="../../src/app/AppControllerPreferences.cpp" line="172" />
+            <source>Geo update cancelled</source>
+            <translation>Geo更新已取消</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/AppControllerPreferences.cpp" line="180" />
+            <source>There is no current profile</source>
+            <translation>没有当前配置</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/AppControllerPreferences.cpp" line="185" />
+            <source>The current profile is unreadable</source>
+            <translation>当前配置不可读取</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/AppControllerPreferences.cpp" line="189" />
+            <source>The profile format cannot be previewed safely</source>
+            <translation>配置格式不可安全预览</translation>
+        </message>
+    </context>
+    <context>
+        <name>AppControllerProfiles</name>
+        <message>
+            <location filename="../../src/app/AppControllerProfiles.cpp" line="48" />
+            <location filename="../../src/app/AppControllerProfiles.cpp" line="435" />
+            <source>Local ephemeral ports are exhausted; close programs using local loopback ports and retry</source>
+            <translation>本机临时端口耗尽，无法分配管理端口；请关闭占用本地回环端口的程序后重试</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/AppControllerProfiles.cpp" line="69" />
+            <location filename="../../src/app/AppControllerProfiles.cpp" line="379" />
+            <source>Invalid download policy: timeout must be 5-120 seconds and User-Agent must be single-line ASCII</source>
+            <translation>下载策略无效：超时须为 5–120 秒，UA 须为单行 ASCII</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/AppControllerProfiles.cpp" line="70" />
+            <source>Downloading the subscription</source>
+            <translation>正在下载订阅</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/AppControllerProfiles.cpp" line="79" />
+            <source>Importing a local profile</source>
+            <translation>正在导入本地配置</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/AppControllerProfiles.cpp" line="109" />
+            <location filename="../../src/app/AppControllerProfiles.cpp" line="120" />
+            <source>Choose a file matching the original profile type</source>
+            <translation>请选择与原配置类型一致的文件</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/AppControllerProfiles.cpp" line="117" />
+            <source>Choose a Mihomo YAML or WireGuard CONF file</source>
+            <translation>请选择 Mihomo YAML 或 WireGuard CONF 文件</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/AppControllerProfiles.cpp" line="132" />
+            <source>WireGuard configuration must be nonempty and within 128 KiB</source>
+            <translation>WireGuard 配置必须为非空且不超过 128 KiB</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/AppControllerProfiles.cpp" line="139" />
+            <source>Choose a WireGuard configuration file</source>
+            <translation>请选择 WireGuard 配置文件</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/AppControllerProfiles.cpp" line="144" />
+            <source>Cannot preview the WireGuard configuration right now</source>
+            <translation>当前无法预览 WireGuard 配置</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/AppControllerProfiles.cpp" line="151" />
+            <source>The configuration file is unreadable</source>
+            <translation>配置文件无法读取</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/AppControllerProfiles.cpp" line="180" />
+            <source>WireGuard preview cancelled</source>
+            <translation>WireGuard 预览已取消</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/AppControllerProfiles.cpp" line="202" />
+            <source>Saving the WireGuard profile</source>
+            <translation>正在保存 WireGuard 配置</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/AppControllerProfiles.cpp" line="205" />
+            <source>The WireGuard preview expired; preview it again</source>
+            <translation>WireGuard 配置预览已过期，请重新预览</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/AppControllerProfiles.cpp" line="210" />
+            <source>WireGuard tunnel</source>
+            <translation>WireGuard 隧道</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/AppControllerProfiles.cpp" line="223" />
+            <source>WireGuard configuration exceeds 128 KiB</source>
+            <translation>WireGuard 配置超过 128 KiB</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/AppControllerProfiles.cpp" line="233" />
+            <source>WireGuard profile saved</source>
+            <translation>WireGuard 配置已保存</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/AppControllerProfiles.cpp" line="248" />
+            <source>Node links exceed 64 KiB</source>
+            <translation>节点链接超过64KiB</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/AppControllerProfiles.cpp" line="249" />
+            <source>Validating node links</source>
+            <translation>正在校验节点链接</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/AppControllerProfiles.cpp" line="250" />
+            <source>Node links</source>
+            <translation>节点链接</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/AppControllerProfiles.cpp" line="269" />
+            <source>The core is not running; start the proxy or choose the system/custom proxy download route</source>
+            <translation>内核未启动，无法经应用内核下载；请先启动代理，或把下载路径改为「系统代理」/「自定义代理」</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/AppControllerProfiles.cpp" line="272" />
+            <source>The local proxy identity could not be confirmed; no subscription request was sent</source>
+            <translation>本地代理身份未能确认，未发送订阅请求</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/AppControllerProfiles.cpp" line="287" />
+            <source>The batch contains invalid subscriptions or exceeds 256 items</source>
+            <translation>批量更新包含无效订阅或超过 256 项</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/AppControllerProfiles.cpp" line="288" />
+            <source>Batch updating subscription candidates</source>
+            <translation>正在批量更新订阅候选</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/AppControllerProfiles.cpp" line="305" />
+            <source>Subscription update finished: %1 checked, %2 failed, %3 skipped</source>
+            <translation>订阅更新结束：已检查 %1 项，失败 %2 项，跳过 %3 项</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/AppControllerProfiles.cpp" line="317" />
+            <source>The subscription no longer exists</source>
+            <translation>订阅已不存在</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/AppControllerProfiles.cpp" line="319" />
+            <source>Subscription settings changed; reopen the editor</source>
+            <translation>订阅设置已变化，请重新打开后编辑</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/AppControllerProfiles.cpp" line="322" />
+            <source>Check the name, source, update interval and download settings</source>
+            <translation>请检查名称、来源、更新周期和下载设置</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/AppControllerProfiles.cpp" line="323" />
+            <source>A local source must be a YAML file</source>
+            <translation>本地来源须为 YAML 文件</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/AppControllerProfiles.cpp" line="324" />
+            <source>Saving subscription source and maintenance settings</source>
+            <translation>正在保存订阅来源与维护设置</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/AppControllerProfiles.cpp" line="342" />
+            <source>The profile list changed; retry reordering</source>
+            <translation>配置列表已变化，请重试排序</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/AppControllerProfiles.cpp" line="345" />
+            <source>Reordering profiles</source>
+            <translation>正在调整配置顺序</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/AppControllerProfiles.cpp" line="353" />
+            <location filename="../../src/app/AppControllerProfiles.cpp" line="463" />
+            <location filename="../../src/app/AppControllerProfiles.cpp" line="467" />
+            <source>The subscription does not exist</source>
+            <translation>订阅不存在</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/AppControllerProfiles.cpp" line="354" />
+            <source>Updating the subscription candidate; the running version is unchanged</source>
+            <translation>正在更新候选订阅，运行版本保持不变</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/AppControllerProfiles.cpp" line="358" />
+            <source>The local snapshot has no external source; edit nodes or choose a different source file</source>
+            <translation>本地快照没有外部来源；请编辑节点或更换文件来源</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/AppControllerProfiles.cpp" line="378" />
+            <source>The update interval must be 1-168 hours</source>
+            <translation>更新周期须为 1–168 小时</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/AppControllerProfiles.cpp" line="380" />
+            <source>The local snapshot has no external source; automatic updates cannot be enabled</source>
+            <translation>本地快照没有外部来源，不能启用自动更新</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/AppControllerProfiles.cpp" line="381" />
+            <source>Saving the subscription update policy</source>
+            <translation>正在保存订阅更新策略</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/AppControllerProfiles.cpp" line="394" />
+            <source>The subscription is unavailable or a report is being generated</source>
+            <translation>订阅不可用或报告正在生成</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/AppControllerProfiles.cpp" line="397" />
+            <source>There is no profile version to inspect</source>
+            <translation>没有可检查的配置版本</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/AppControllerProfiles.cpp" line="405" />
+            <source>The profile changed; inspect it again</source>
+            <translation>配置已变化，请重新检查</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/AppControllerProfiles.cpp" line="411" />
+            <source>The subscription is unavailable or its provider list is being read</source>
+            <translation>订阅不可用或提供者列表正在读取</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/AppControllerProfiles.cpp" line="416" />
+            <source>The profile changed; refresh the list</source>
+            <translation>配置已变化，请刷新列表</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/AppControllerProfiles.cpp" line="418" />
+            <source>Unreferenced policy · </source>
+            <translation>未引用策略 · </translation>
+        </message>
+        <message>
+            <location filename="../../src/app/AppControllerProfiles.cpp" line="418" />
+            <source>Not in the candidate; the policy can be removed</source>
+            <translation>不在候选，可清除策略</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/AppControllerProfiles.cpp" line="425" />
+            <source>The subscription is unavailable or a version comparison is pending; retry later</source>
+            <translation>订阅不可用或已有版本比较在进行，请稍后重试</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/AppControllerProfiles.cpp" line="427" />
+            <source>The version changed; compare it again</source>
+            <translation>版本已变化，请重新比较</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/AppControllerProfiles.cpp" line="431" />
+            <source>Select a subscription and a remote provider</source>
+            <translation>请选择订阅和远程提供者</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/AppControllerProfiles.cpp" line="432" />
+            <source>Refreshing provider candidates; the running snapshot is unchanged</source>
+            <translation>正在刷新提供者候选；当前运行快照保持不变</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/AppControllerProfiles.cpp" line="443" />
+            <source>The subscription changed</source>
+            <translation>订阅已变化</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/AppControllerProfiles.cpp" line="464" />
+            <source>The provider policy changed; reopen it</source>
+            <translation>提供者策略已变化，请重新打开</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/AppControllerProfiles.cpp" line="466" />
+            <source>Saving the provider download and update policy</source>
+            <translation>正在保存提供者下载与更新策略</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/AppControllerProfiles.cpp" line="467" />
+            <source>This remote provider is absent from the candidate; its old policy can be explicitly removed</source>
+            <translation>候选中没有此远程提供者；旧策略可明确清除</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/AppControllerProfiles.cpp" line="507" />
+            <source>Renaming the WireGuard profile</source>
+            <translation>正在重命名 WireGuard 配置</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/AppControllerProfiles.cpp" line="516" />
+            <source>Renaming the subscription</source>
+            <translation>正在重命名订阅</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/AppControllerProfiles.cpp" line="523" />
+            <source>Deleting the WireGuard profile</source>
+            <translation>正在删除 WireGuard 配置</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/AppControllerProfiles.cpp" line="532" />
+            <source>Deleting the subscription</source>
+            <translation>正在删除订阅</translation>
+        </message>
+    </context>
+    <context>
+        <name>AppControllerProxySwitch</name>
+        <message>
+            <location filename="../../src/app/AppControllerProxySwitch.cpp" line="30" />
+            <source>Exiting</source>
+            <translation>正在退出</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/AppControllerProxySwitch.cpp" line="34" />
+            <source>Import and activate a subscription before enabling the proxy</source>
+            <translation>请先导入并激活一个订阅，再开启代理</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/AppControllerProxySwitch.cpp" line="35" />
+            <source>The proxy is off</source>
+            <translation>代理已关闭</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/AppControllerProxySwitch.cpp" line="37" />
+            <source>Enabling the proxy</source>
+            <translation>正在开启代理</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/AppControllerProxySwitch.cpp" line="37" />
+            <source>Disabling the proxy</source>
+            <translation>正在关闭代理</translation>
+        </message>
+    </context>
+    <context>
+        <name>AppControllerRuntime</name>
+        <message>
+            <location filename="../../src/app/AppControllerRuntime.cpp" line="47" />
+            <source>Import and activate a subscription first</source>
+            <translation>先导入并激活一个订阅</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/AppControllerRuntime.cpp" line="48" />
+            <source>Starting the core</source>
+            <translation>正在启动内核</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/AppControllerRuntime.cpp" line="63" />
+            <source>The core still contains removed nodes or groups; restoring the previous profile</source>
+            <translation>内核仍包含已移除的节点或组，恢复旧配置</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/AppControllerRuntime.cpp" line="85" />
+            <source>Safely stopping the core</source>
+            <translation>正在安全停止内核</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/AppControllerRuntime.cpp" line="101" />
+            <source>Disable TUN and confirm cleanup before repairing the service; smoke mode does not install services</source>
+            <translation>请先关闭 TUN 并确认清理，再修复服务；冒烟模式不执行安装</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/AppControllerRuntime.cpp" line="102" />
+            <source>Repairing the TUN service; confirm Windows administrator authorization</source>
+            <translation>正在修复 TUN 服务，请确认 Windows 管理员授权</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/AppControllerRuntime.cpp" line="108" />
+            <source>Stop the core and confirm TUN cleanup first; smoke mode does not operate real services</source>
+            <translation>请先停止内核，再确认 TUN 清理；冒烟模式不操作真实服务</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/AppControllerRuntime.cpp" line="109" />
+            <source>Confirming the previous TUN session and route cleanup</source>
+            <translation>正在确认旧 TUN 会话和路由清理</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/AppControllerRuntime.cpp" line="115" />
+            <source>Disable TUN and confirm the core is stopped before installing or removing the service; isolated smoke mode does not install system services</source>
+            <translation>请先关闭 TUN 并确认内核已停止，再安装或移除服务；隔离冒烟不执行系统安装</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/AppControllerRuntime.cpp" line="116" />
+            <source>Installing the TUN service; confirm Windows administrator authorization</source>
+            <translation>正在安装 TUN 服务，请确认 Windows 管理员授权</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/AppControllerRuntime.cpp" line="116" />
+            <source>Removing the TUN service; confirm Windows administrator authorization</source>
+            <translation>正在移除 TUN 服务，请确认 Windows 管理员授权</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/AppControllerRuntime.cpp" line="127" />
+            <source>TUN settings changed in another window; reopen it. Your draft was kept</source>
+            <translation>TUN 设置已在其他窗口修改，请重新打开；当前草稿保留</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/AppControllerRuntime.cpp" line="129" />
+            <source>Invalid TUN network stack option</source>
+            <translation>TUN 协议栈选项无效</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/AppControllerRuntime.cpp" line="131" />
+            <source>Saving TUN options</source>
+            <translation>正在保存 TUN 选项</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/AppControllerRuntime.cpp" line="135" />
+            <source>Activate a subscription before enabling TUN</source>
+            <translation>请先激活一个订阅，再开启 TUN</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/AppControllerRuntime.cpp" line="136" />
+            <source>Validating and enabling TUN</source>
+            <translation>正在校验并启用 TUN</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/AppControllerRuntime.cpp" line="136" />
+            <source>Disabling TUN and restoring the ordinary proxy</source>
+            <translation>正在关闭 TUN 并恢复普通代理</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/AppControllerRuntime.cpp" line="140" />
+            <source>Install the TUN service in settings first</source>
+            <translation>请先在设置的 TUN 服务中完成安装</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/AppControllerRuntime.cpp" line="141" />
+            <source>The installed service core does not match; disable TUN and repair the service</source>
+            <translation>已安装服务的内核不匹配，请关闭 TUN 后修复服务</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/AppControllerRuntime.cpp" line="142" />
+            <source>The installed service does not support advanced options; disable TUN and repair the service</source>
+            <translation>已安装服务版本尚不支持高级选项，请关闭 TUN 后修复服务</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/AppControllerRuntime.cpp" line="143" />
+            <source>The TUN service supports only the pinned bundled Mihomo; restore the bundled core</source>
+            <translation>TUN 服务仅支持随包锁定版本的 mihomo，请恢复随包内核</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/AppControllerRuntime.cpp" line="146" />
+            <source>TUN change cancelled</source>
+            <translation>TUN 修改已取消</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/AppControllerRuntime.cpp" line="148" />
+            <location filename="../../src/app/AppControllerRuntime.cpp" line="323" />
+            <source>The active subscription does not exist</source>
+            <translation>活动订阅不存在</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/AppControllerRuntime.cpp" line="155" />
+            <source>The core is not ready; the system proxy is unchanged</source>
+            <translation>内核尚未就绪，系统代理保持不变</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/AppControllerRuntime.cpp" line="156" />
+            <source>Taking over the system proxy</source>
+            <translation>正在接管系统代理</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/AppControllerRuntime.cpp" line="156" />
+            <source>Restoring the system proxy</source>
+            <translation>正在恢复系统代理</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/AppControllerRuntime.cpp" line="169" />
+            <source>The core is not ready or the mode is invalid</source>
+            <translation>内核未就绪或模式不合法</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/AppControllerRuntime.cpp" line="170" />
+            <source>Switching proxy mode</source>
+            <translation>正在切换模式</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/AppControllerRuntime.cpp" line="181" />
+            <source>The core is not ready</source>
+            <translation>内核未就绪</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/AppControllerRuntime.cpp" line="183" />
+            <source>This proxy group does not support manual selection</source>
+            <translation>此策略组不支持手动选择</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/AppControllerRuntime.cpp" line="184" />
+            <source>The group member is unavailable</source>
+            <translation>组成员不可用</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/AppControllerRuntime.cpp" line="185" />
+            <source>Switching the proxy group member</source>
+            <translation>正在切换策略组成员</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/AppControllerRuntime.cpp" line="208" />
+            <source>Connections before switching could not be confirmed; the node was not switched</source>
+            <translation>未能确认切换前的连接，未切换节点</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/AppControllerRuntime.cpp" line="222" />
+            <source>Node switched; %1 connections kept</source>
+            <translation>节点已切换；%1 条连接保持</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/AppControllerRuntime.cpp" line="230" />
+            <source>Node switched; affected connection closure could not be confirmed</source>
+            <translation>节点已切换；受影响连接的关闭结果未能确认</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/AppControllerRuntime.cpp" line="233" />
+            <source>Node switched; %1 affected connections closed, %2 kept</source>
+            <translation>节点已切换；已断开 %1 条受影响连接，%2 条保持</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/AppControllerRuntime.cpp" line="244" />
+            <source>The previous member is unavailable in the new profile; using the core default</source>
+            <translation>原选中成员在新配置中不可用，采用内核默认选择</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/AppControllerRuntime.cpp" line="256" />
+            <source>Only automatic groups support removing a manual pin</source>
+            <translation>仅自动策略组可取消手动固定</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/AppControllerRuntime.cpp" line="257" />
+            <source>Restoring automatic selection</source>
+            <translation>正在恢复自动选择</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/AppControllerRuntime.cpp" line="260" />
+            <source>The automatic group is still pinned</source>
+            <translation>自动组仍处于固定状态</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/AppControllerRuntime.cpp" line="270" />
+            <source>Checking the system proxy</source>
+            <translation>正在检查系统代理</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/AppControllerRuntime.cpp" line="287" />
+            <source>Invalid appearance, text scale or window bar option</source>
+            <translation>外观、文字比例或窗口栏选项无效</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/AppControllerRuntime.cpp" line="291" />
+            <source>Invalid settings option</source>
+            <translation>设置选项不合法</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/AppControllerRuntime.cpp" line="292" />
+            <source>The connectivity test URL must be HTTP/HTTPS without credentials or fragments</source>
+            <translation>连通测试地址须为不含用户凭据/片段的 HTTP/HTTPS URL</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/AppControllerRuntime.cpp" line="294" />
+            <source>Invalid port or log level</source>
+            <translation>端口或日志级别不合法</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/AppControllerRuntime.cpp" line="296" />
+            <source>Applying settings</source>
+            <translation>正在应用设置</translation>
+        </message>
+    </context>
+    <context>
+        <name>AppControllerWireGuard</name>
+        <message>
+            <location filename="../../src/app/AppControllerWireGuard.cpp" line="34" />
+            <source>The tunnel profile does not exist</source>
+            <translation>隧道配置不存在</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/AppControllerWireGuard.cpp" line="35" />
+            <source>Selecting the tunnel profile</source>
+            <translation>正在选择隧道配置</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/AppControllerWireGuard.cpp" line="42" />
+            <source>Disable proxy TUN first</source>
+            <translation>请先关闭代理 TUN</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/AppControllerWireGuard.cpp" line="76" />
+            <source>The profile no longer exists</source>
+            <translation>配置已不存在</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/AppControllerWireGuard.cpp" line="114" />
+            <source>The WireGuard profile changed; select it again</source>
+            <translation>WireGuard 配置已改变，请重新选择</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/AppControllerWireGuard.cpp" line="123" />
+            <source>Connecting WireGuard</source>
+            <translation>正在连接 WireGuard</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/AppControllerWireGuard.cpp" line="136" />
+            <source>Only split-tunnel WireGuard profiles are currently supported</source>
+            <translation>当前仅支持 WireGuard 分流配置</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/AppControllerWireGuard.cpp" line="152" />
+            <source>WireGuard connection cancelled</source>
+            <translation>WireGuard 连接已取消</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/AppControllerWireGuard.cpp" line="167" />
+            <source>WireGuard split routes are active</source>
+            <translation>WireGuard 分流路由已生效</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/AppControllerWireGuard.cpp" line="168" />
+            <source>The WireGuard session ended; confirm cleanup</source>
+            <translation>WireGuard 会话已结束，请确认清理</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/AppControllerWireGuard.cpp" line="185" />
+            <source>WireGuard endpoint resolution failed</source>
+            <translation>WireGuard Endpoint 解析失败</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/AppControllerWireGuard.cpp" line="194" />
+            <source>WireGuard endpoint resolution timed out</source>
+            <translation>WireGuard Endpoint 解析超时</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/AppControllerWireGuard.cpp" line="202" />
+            <source>There is no split tunnel to disconnect</source>
+            <translation>当前没有可断开的分流隧道</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/AppControllerWireGuard.cpp" line="204" />
+            <source>Smoke mode does not disconnect tunnels</source>
+            <translation>冒烟模式不执行隧道断开</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/AppControllerWireGuard.cpp" line="205" />
+            <source>Disconnecting WireGuard</source>
+            <translation>正在断开 WireGuard</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/AppControllerWireGuard.cpp" line="211" />
+            <source>WireGuard routes cleaned up</source>
+            <translation>WireGuard 路由已清理</translation>
+        </message>
+    </context>
+    <context>
+        <name>MainWindow</name>
+        <message>
+            <location filename="../../src/ui/MainWindow.cpp" line="336" />
+            <source>Initializing…</source>
+            <translation>正在初始化</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/MainWindow.cpp" line="336" />
+            <source>Operation status</source>
+            <translation>操作状态</translation>
         </message>
     </context>
 </TS>

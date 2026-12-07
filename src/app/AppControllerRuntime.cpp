@@ -4,6 +4,7 @@
 // lifecycle: Controller 主线程协调异步核心请求；成功回读或新组快照恢复确认状态
 // tests: workflow_depth_tests, engine
 // spec: docs/adr/0066-runtime-context-and-source-scoped-log-view.md
+#include "domain/LocalizedText.h"
 #include "profile/YamlFields.h"
 #include "domain/Validation.h"
 #include "profile/ProxyImpact.h"
@@ -43,8 +44,8 @@ void AppController::startCore(bool allowProxyRestore) {
     const OperationScope operation(this, OperationId::CoreStart);
     if (core_.state() == CoreState::Running) return;
     const int i = profileIndex(settings_.activeProfile);
-    if (i < 0) { refuseOperation(Result::fail("先导入并激活一个订阅")); return; }
-    if (!begin("正在启动内核")) return;
+    if (i < 0) { refuseOperation(Result::fail(localized("AppControllerRuntime","Import and activate a subscription first"))); return; }
+    if (!begin(localized("AppControllerRuntime","Starting the core"))) return;
     restartAttempts_ = 0;
     proxyRestoreAllowed_ = allowProxyRestore;
     prepareActivation(profiles_[i], profiles_[i].active.isEmpty() ? profiles_[i].candidate : profiles_[i].active, settings_,true,ActivationRuntime::SavedIntent);
@@ -59,8 +60,8 @@ void AppController::verifyProfileOverrides(const Profile& profile,int expectedCo
         if (!rules.ok||edits.isEmpty()) { done(rules); return; }
         api_.proxyGroups([edits,done=std::move(done)](CoreObservation<CoreProxyGroups> observed) mutable {
             if (!observed.ok()) { done(observed.result); return; } const auto proxies=observed.value.groups;
-            for (const auto* key:{"remove_nodes","remove_groups"}) for (const auto& name:edits.value(key).toArray()) if (proxies.contains(name.toString())) { done(Result::fail("内核仍包含已移除的节点或组，恢复旧配置")); return; }
-            for (const auto* key:{"nodes","groups"}) { const auto entries=edits.value(key).toObject(); for (auto entry=entries.begin();entry!=entries.end();++entry) if (!proxies.contains(entry.key())||(QString(key)=="groups"&&!proxies.value(entry.key()).toObject().value("all").isArray())) { done(Result::fail("内核节点或策略组回读缺失，恢复旧配置")); return; } }
+            for (const auto* key:{"remove_nodes","remove_groups"}) for (const auto& name:edits.value(key).toArray()) if (proxies.contains(name.toString())) { done(Result::fail(localized("AppControllerRuntime","The core still contains removed nodes or groups; restoring the previous profile"))); return; }
+            for (const auto* key:{"nodes","groups"}) { const auto entries=edits.value(key).toObject(); for (auto entry=entries.begin();entry!=entries.end();++entry) if (!proxies.contains(entry.key())||(QString(key)=="groups"&&!proxies.value(entry.key()).toObject().value("all").isArray())) { done(Result::fail("Core node or proxy group readback is incomplete; restoring the previous profile")); return; } }
             done({});
         });
     });
@@ -70,18 +71,18 @@ void AppController::verifyRuleOverlay(const QStringList& prepend, const QStringL
     api_.rules( [prepend, append, expectedCount, done = std::move(done)](Result r) mutable {
         if (!r.ok) { done(r); return; }
         const auto observed = r.data.value("rules").toArray();
-        if (observed.size() < prepend.size() + append.size() || (expectedCount >= 0 && observed.size() != expectedCount)) { done(Result::fail("内核规则回读数量不一致")); return; }
+        if (observed.size() < prepend.size() + append.size() || (expectedCount >= 0 && observed.size() != expectedCount)) { done(Result::fail("Core rule count readback does not match")); return; }
         const auto matches = [&](const QStringList& rules, int offset) {
             for (int i=0;i<rules.size();++i) { const auto parts=rules[i].split(','); auto expected=parts[0]; expected.remove('-'); const auto row=observed[i+offset].toObject(); auto type=row.value("type").toString(); type.remove('-'); if (expected.compare(type,Qt::CaseInsensitive)!=0 || row.value("proxy").toString()!=parts.value(parts[0]=="MATCH"?1:2).trimmed()) return false; }
             return true;
         };
-        if (!matches(prepend,0) || !matches(append,observed.size()-append.size())) { done(Result::fail("内核前置/追加规则回读不一致")); return; }
+        if (!matches(prepend,0) || !matches(append,observed.size()-append.size())) { done(Result::fail("Core prepend/append rule readback does not match")); return; }
         done({});
     });
 }
 void AppController::stopCore() {
     const OperationScope operation(this, OperationId::CoreStop);
-    if (!begin("正在安全停止内核")) return;
+    if (!begin(localized("AppControllerRuntime","Safely stopping the core"))) return;
     stopOwnedRuntime(this,proxy_,&core_,[this](const Result& result){applyProxyObservation(result);},[this](RuntimeStopResult stopped){
         if(!stopped.stopAttempted){finish(stopped.result);return;}
         proxies_={};emit proxiesChanged();auto next=settings_;next.desiredProxy=false;
@@ -97,22 +98,22 @@ void AppController::inspectNetworkInterfaces(Completion done) { const auto platf
 void AppController::repairTunService() {
     const OperationScope operation(this, OperationId::TunServiceRepair);
     if (sessionGate().blocks(SessionIntent::TunServiceMaintenance)) { refuseOperation(Result::fail(sessionGate().reason(SessionIntent::TunServiceMaintenance)),"CLEANUP_REQUIRED"); return; }
-    if (smoke_||state_.tunObserved||settings_.tunEnabled||state_.core==CoreState::Failed) { refuseOperation(Result::fail("请先关闭 TUN 并确认清理，再修复服务；冒烟模式不执行安装")); return; }
-    if (!begin("正在修复 TUN 服务，请确认 Windows 管理员授权")) return;
+    if (smoke_||state_.tunObserved||settings_.tunEnabled||state_.core==CoreState::Failed) { refuseOperation(Result::fail(localized("AppControllerRuntime","Disable TUN and confirm cleanup before repairing the service; smoke mode does not install services"))); return; }
+    if (!begin(localized("AppControllerRuntime","Repairing the TUN service; confirm Windows administrator authorization"))) return;
     const auto platform=platform_; const auto helper=QCoreApplication::applicationDirPath()+"/BanapigTunService.exe";
     runTask(this,[platform,helper] { return platform->repairTunService(helper); },[this](Result result) { finish(result); });
 }
 void AppController::retryTunCleanup() {
     const OperationScope operation(this, OperationId::TunCleanupRetry);
-    if (smoke_||state_.ready||state_.core==CoreState::Starting||state_.core==CoreState::Stopping) { refuseOperation(Result::fail("请先停止内核，再确认 TUN 清理；冒烟模式不操作真实服务")); return; }
-    if (!begin("正在确认旧 TUN 会话和路由清理")) return;
+    if (smoke_||state_.ready||state_.core==CoreState::Starting||state_.core==CoreState::Stopping) { refuseOperation(Result::fail(localized("AppControllerRuntime","Stop the core and confirm TUN cleanup first; smoke mode does not operate real services"))); return; }
+    if (!begin(localized("AppControllerRuntime","Confirming the previous TUN session and route cleanup"))) return;
     core_.confirmTunCleanup([this](Result stopped) { if (!stopped.ok) { finish(stopped); return; } const auto proxy=proxy_; runTask(this,[proxy] { return proxy->release(); },[this](Result released) { applyProxyObservation(released); if (!released.ok) { finish(released); return; } auto next=settings_; next.tunEnabled=false; next.desiredProxy=false; saveSnapshot(next,profiles_,[this](Result saved) { finish(saved); }); }); });
 }
 void AppController::manageTunService(bool install) {
     const OperationScope operation(this, OperationId::TunServiceManage);
     if (sessionGate().blocks(SessionIntent::TunServiceMaintenance)) { refuseOperation(Result::fail(sessionGate().reason(SessionIntent::TunServiceMaintenance)),"CLEANUP_REQUIRED"); return; }
-    if (smoke_||state_.tunObserved||settings_.tunEnabled||state_.core==CoreState::Failed) { refuseOperation(Result::fail("请先关闭 TUN 并确认内核已停止，再安装或移除服务；隔离冒烟不执行系统安装")); return; }
-    if (!begin(install?"正在安装 TUN 服务，请确认 Windows 管理员授权":"正在移除 TUN 服务，请确认 Windows 管理员授权")) return;
+    if (smoke_||state_.tunObserved||settings_.tunEnabled||state_.core==CoreState::Failed) { refuseOperation(Result::fail(localized("AppControllerRuntime","Disable TUN and confirm the core is stopped before installing or removing the service; isolated smoke mode does not install system services"))); return; }
+    if (!begin(install?localized("AppControllerRuntime","Installing the TUN service; confirm Windows administrator authorization"):localized("AppControllerRuntime","Removing the TUN service; confirm Windows administrator authorization"))) return;
     const auto platform=platform_; const auto helper=QCoreApplication::applicationDirPath()+"/BanapigTunService.exe";
     runTask(this,[platform,install,helper] { return platform->manageTunService(install,helper); },[this](Result r) { finish(r); });
 }
@@ -123,36 +124,36 @@ void AppController::updateTunOptions(bool enabled,const QString& stack,bool stri
 void AppController::updateTunSettings(const Settings& options,const QJsonValue& expected,OperationId id) {
     const OperationScope operation(this, id);
     if (options.tunEnabled&&sessionGate().blocks(SessionIntent::TunEnable)) { refuseOperation(Result::fail(sessionGate().reason(SessionIntent::TunEnable)),"CLEANUP_REQUIRED"); return; }
-    if (!expected.isUndefined()&&(!expected.isObject()||expected.toObject()!=tunOptionsJson(settings_))) { refuseOperation(Result::fail("TUN 设置已在其他窗口修改，请重新打开；当前草稿保留")); return; }
+    if (!expected.isUndefined()&&(!expected.isObject()||expected.toObject()!=tunOptionsJson(settings_))) { refuseOperation(Result::fail(localized("AppControllerRuntime","TUN settings changed in another window; reopen it. Your draft was kept"))); return; }
     auto next=settings_; next.tunEnabled=options.tunEnabled; next.tunStack=options.tunStack; next.tunStrictRoute=options.tunStrictRoute; next.tunExcludeRoutes=options.tunExcludeRoutes; next.tunMtu=options.tunMtu; next.tunDnsHijack=options.tunDnsHijack; const bool enabled=next.tunEnabled;
-    if (!validTunOptions(next)) { refuseOperation(Result::fail("TUN 协议栈选项无效")); return; }
+    if (!validTunOptions(next)) { refuseOperation(Result::fail(localized("AppControllerRuntime","Invalid TUN network stack option"))); return; }
     if (!enabled&&!settings_.tunEnabled&&!state_.tunObserved&&core_.state()!=CoreState::Failed) {
-        if (!beginPreferences("正在保存 TUN 选项")) return;
+        if (!beginPreferences(localized("AppControllerRuntime","Saving TUN options"))) return;
         saveSnapshot(next,profiles_,[this](Result saved) { finish(saved); }); return;
     }
     const int i=profileIndex(settings_.activeProfile);
-    if (enabled&&i<0) { refuseOperation(Result::fail("请先激活一个订阅，再开启 TUN")); return; }
-    if (!begin(enabled?"正在校验并启用 TUN":"正在关闭 TUN 并恢复普通代理")) return;
+    if (enabled&&i<0) { refuseOperation(Result::fail(localized("AppControllerRuntime","Activate a subscription before enabling TUN"))); return; }
+    if (!begin(enabled?localized("AppControllerRuntime","Validating and enabling TUN"):localized("AppControllerRuntime","Disabling TUN and restoring the ordinary proxy"))) return;
     const auto platform=platform_; const bool running=core_.state()==CoreState::Running;
     runTask(this,[platform,next] {
         if (!next.tunEnabled) return Result{};
-        const auto info=platform->tunServiceInfo(false); if (!info.ok) return info; if (!info.data.value("installed").toBool()) return Result::fail("请先在设置的 TUN 服务中完成安装");
-        if (info.data.contains("core_matches")&&!info.data.value("core_matches").toBool()) return Result::fail("已安装服务的内核不匹配，请关闭 TUN 后修复服务");
-        if ((!next.tunExcludeRoutes.isEmpty()||next.tunMtu!=1500||!next.tunDnsHijack)&&!info.data.value("advanced_options").toBool()) return Result::fail("已安装服务版本尚不支持高级选项，请关闭 TUN 后修复服务");
-        QByteArray bytes; if (!readFile(next.corePath,bytes,128*1024*1024).ok||QCryptographicHash::hash(bytes,QCryptographicHash::Sha256).toHex()!=TunCoreSha256) return Result::fail("TUN 服务仅支持随包锁定版本的 mihomo，请恢复随包内核"); return Result{};
+        const auto info=platform->tunServiceInfo(false); if (!info.ok) return info; if (!info.data.value("installed").toBool()) return Result::fail(localized("AppControllerRuntime","Install the TUN service in settings first"));
+        if (info.data.contains("core_matches")&&!info.data.value("core_matches").toBool()) return Result::fail(localized("AppControllerRuntime","The installed service core does not match; disable TUN and repair the service"));
+        if ((!next.tunExcludeRoutes.isEmpty()||next.tunMtu!=1500||!next.tunDnsHijack)&&!info.data.value("advanced_options").toBool()) return Result::fail(localized("AppControllerRuntime","The installed service does not support advanced options; disable TUN and repair the service"));
+        QByteArray bytes; if (!readFile(next.corePath,bytes,128*1024*1024).ok||QCryptographicHash::hash(bytes,QCryptographicHash::Sha256).toHex()!=TunCoreSha256) return Result::fail(localized("AppControllerRuntime","The TUN service supports only the pinned bundled Mihomo; restore the bundled core")); return Result{};
     },[this,next,i,running](Result r) {
         if (!r.ok) { finish(r); return; }
-        if (exitPending_) { finish(Result::fail("TUN 修改已取消")); return; }
+        if (exitPending_) { finish(Result::fail(localized("AppControllerRuntime","TUN change cancelled"))); return; }
         if (!running&&!next.tunEnabled) { core_.stop([this,next](Result stopped) { if (!stopped.ok) { finish(stopped); return; } saveSnapshot(next,profiles_,[this](Result saved) { finish(saved); }); }); return; }
-        if (i<0||i>=profiles_.size()) { finish(Result::fail("活动订阅不存在")); return; }
+        if (i<0||i>=profiles_.size()) { finish(Result::fail(localized("AppControllerRuntime","The active subscription does not exist"))); return; }
         prepareActivation(profiles_[i],profiles_[i].active.isEmpty()?profiles_[i].candidate:profiles_[i].active,next,true,ActivationRuntime::SavedIntent);
     });
 }
 void AppController::setSystemProxy(bool enabled, bool allowExternal) {
     const OperationScope operation(this, OperationId::SystemProxy);
     if (enabled&&sessionGate().blocks(SessionIntent::ProxyTakeover)) { refuseOperation(Result::fail(sessionGate().reason(SessionIntent::ProxyTakeover)),"CLEANUP_REQUIRED"); return; }
-    if (enabled && (!state_.ready || core_.state() != CoreState::Running)) { refuseOperation(Result::fail("内核尚未就绪，系统代理保持不变")); return; }
-    if (!begin(enabled ? "正在接管系统代理" : "正在恢复系统代理")) return;
+    if (enabled && (!state_.ready || core_.state() != CoreState::Running)) { refuseOperation(Result::fail(localized("AppControllerRuntime","The core is not ready; the system proxy is unchanged"))); return; }
+    if (!begin(enabled ? localized("AppControllerRuntime","Taking over the system proxy") : localized("AppControllerRuntime","Restoring the system proxy"))) return;
     proxyRestoreAllowed_ = true;
     const auto proxy = proxy_; const int port = settings_.mixedPort; const auto bypass=settings_.proxyBypass;
     runTask(this, [proxy, port, enabled, allowExternal,bypass] { return enabled ? proxy->acquire(port, allowExternal,bypass) : proxy->release(); }, [this, enabled](Result r) {
@@ -165,23 +166,23 @@ void AppController::setSystemProxy(bool enabled, bool allowExternal) {
 void AppController::setMode(const QString& mode) {
     const OperationScope operation(this, OperationId::ModeSwitch);
     // P3 遗留：早退拒绝也带当前操作归属，否则页面级结果会按 Unspecified 落进状态栏。
-    if (!QStringList{"rule","global","direct"}.contains(mode) || !state_.ready) { refuseOperation(Result::fail("内核未就绪或模式不合法")); return; }
-    if (!begin("正在切换模式")) return;
+    if (!QStringList{"rule","global","direct"}.contains(mode) || !state_.ready) { refuseOperation(Result::fail(localized("AppControllerRuntime","The core is not ready or the mode is invalid"))); return; }
+    if (!begin(localized("AppControllerRuntime","Switching proxy mode"))) return;
     api_.setMode(mode, [this, mode](Result written) {
         api_.configInfo([this, mode, written](CoreObservation<CoreConfigInfo> observed) {
             if (observed.ok()) { state_.mode = observed.value.mode; state_.lastObservedMode.clear(); }
             else { if (!state_.mode.isEmpty()) state_.lastObservedMode=state_.mode; state_.mode.clear(); }
-            finish(observed.ok() && state_.mode == mode ? Result{} : !observed.ok() ? observed.result : !written.ok ? written : Result::fail("模式回读不一致"));
+            finish(observed.ok() && state_.mode == mode ? Result{} : !observed.ok() ? observed.result : !written.ok ? written : Result::fail("Proxy mode readback does not match"));
         });
     });
 }
 void AppController::selectMember(const QString& group, const QString& member) {
     const OperationScope operation(this, OperationId::MemberSelect);
-    if (!state_.ready) { refuseOperation(Result::fail("内核未就绪")); return; }
+    if (!state_.ready) { refuseOperation(Result::fail(localized("AppControllerRuntime","The core is not ready"))); return; }
     const auto selected = proxies_.value(group).toObject();
-    if (!QStringList{"Selector","URLTest","Fallback"}.contains(selected.value("type").toString())) { refuseOperation(Result::fail("此策略组不支持手动选择")); return; }
-    if (!selected.value("all").toArray().contains(member)) { refuseOperation(Result::fail("组成员不可用")); return; }
-    if (!begin("正在切换策略组成员")) return;
+    if (!QStringList{"Selector","URLTest","Fallback"}.contains(selected.value("type").toString())) { refuseOperation(Result::fail(localized("AppControllerRuntime","This proxy group does not support manual selection"))); return; }
+    if (!selected.value("all").toArray().contains(member)) { refuseOperation(Result::fail(localized("AppControllerRuntime","The group member is unavailable"))); return; }
+    if (!begin(localized("AppControllerRuntime","Switching the proxy group member"))) return;
     const auto apply=[this,group,member](QStringList affected,int skipped) {
     const auto complete=[this,affected,skipped](Result stored) { if (!stored.ok) { finish(stored); return; } closeAffectedConnections(affected,skipped,[this](Result result) { finish(result); }); };
     api_.select(group, member, [this, group, member,complete](Result written) {
@@ -189,7 +190,7 @@ void AppController::selectMember(const QString& group, const QString& member) {
             if (observed.ok) { state_.unconfirmedGroups.removeAll(group); proxies_[group] = observed.data; }
             else if (!state_.unconfirmedGroups.contains(group)) state_.unconfirmedGroups.append(group);
             emit proxiesChanged();
-            if (!observed.ok || observed.data.value("now").toString() != member) { finish(!observed.ok ? observed : !written.ok ? written : Result::fail("节点选择回读不一致")); return; }
+            if (!observed.ok || observed.data.value("now").toString() != member) { finish(!observed.ok ? observed : !written.ok ? written : Result::fail("Node selection readback does not match")); return; }
             const int i = profileIndex(settings_.activeProfile);
             if (i < 0 || !profiles_[i].rememberSelections) { complete({}); return; }
             auto next = profiles_; next[i].selections[group] = member;
@@ -204,7 +205,7 @@ void AppController::selectMember(const QString& group, const QString& member) {
     };
     if (!nodePreferences().value("disconnect_affected").toBool() || selected.value("now").toString()==member) { apply({},0); return; }
     api_.connections([this,group,apply](Result result) {
-        if (!result.ok||(!result.data.value("connections").isArray()&&!result.data.value("connections").isNull())) { finish(result.ok?Result::fail("未能确认切换前的连接，未切换节点"):result); return; }
+        if (!result.ok||(!result.data.value("connections").isArray()&&!result.data.value("connections").isNull())) { finish(result.ok?Result::fail(localized("AppControllerRuntime","Connections before switching could not be confirmed; the node was not switched")):result); return; }
         QStringList ids; int skipped=0; QSet<QString> seen;
         for (const auto& value:result.data.value("connections").toArray()) { const auto row=value.toObject(); const auto chains=row.value("chains").toArray(); const auto id=row.value("id").toString(); if (!chains.contains(group)||!isId(id)||seen.contains(id)) continue; seen.insert(id); if (ids.size()<32) ids.append(id); else ++skipped; }
         apply(ids,skipped);
@@ -218,7 +219,7 @@ void AppController::reconcileSelections(Profile profile, std::function<void(Resu
     });
 }
 void AppController::closeAffectedConnections(const QStringList& ids,int skipped,Completion done) {
-    if (ids.isEmpty()) { done(skipped?Result{true,{},{{"notice",QString("节点已切换；%1 条连接保持").arg(skipped)}}}:Result{}); return; }
+    if (ids.isEmpty()) { done(skipped?Result::notice(localized("AppControllerRuntime","Node switched; %1 connections kept").arg(skipped)):Result{}); return; }
     struct Batch { QStringList queue; int inFlight=0; }; auto state=std::make_shared<Batch>(); state->queue=ids; auto pump=std::make_shared<std::function<void()>>();
     const std::weak_ptr<std::function<void()>> weak=pump;
     *pump=[this,state,weak,ids,skipped,done] {
@@ -226,10 +227,10 @@ void AppController::closeAffectedConnections(const QStringList& ids,int skipped,
         if (state->queue.isEmpty()&&state->inFlight==0) {
             const auto finalize=[this,ids,skipped,done] {
             api_.connections([this,ids,skipped,done](Result result) {
-                if (!result.ok || (!result.data.value("connections").isArray()&&!result.data.value("connections").isNull())) { done({true,{},{{"notice","节点已切换；受影响连接的关闭结果未能确认"}}}); return; }
+                if (!result.ok || (!result.data.value("connections").isArray()&&!result.data.value("connections").isNull())) { done(Result::notice(localized("AppControllerRuntime","Node switched; affected connection closure could not be confirmed"))); return; }
                 int remaining=0; for (const auto& value:result.data.value("connections").toArray()) if (ids.contains(value.toObject().value("id").toString())) ++remaining;
                 if (connectionsVisible_) { acceptConnectionSnapshot(result.data); emit connectionsChanged(); }
-                done({true,{},{{"notice",QString("节点已切换；已断开 %1 条受影响连接，%2 条保持").arg(ids.size()-remaining).arg(remaining+skipped)}}});
+                done(Result::notice(localized("AppControllerRuntime","Node switched; %1 affected connections closed, %2 kept").arg(ids.size()-remaining).arg(remaining+skipped)));
             },1500); };
             finalize(); return;
         }
@@ -240,23 +241,23 @@ void AppController::restoreSelectionList(Profile profile, QJsonObject proxies, Q
     if (groups.isEmpty()) { done({}, profile); return; }
     const auto group = groups.takeFirst(); const auto member = profile.selections.value(group).toString(); const auto current = proxies.value(group).toObject();
     if (!current.value("all").toArray().contains(member) || !QStringList{"Selector","URLTest","Fallback"}.contains(current.value("type").toString())) {
-        profile.selections.remove(group); diagnostics_.append("app", "原选中成员在新配置中不可用，采用内核默认选择");
+        profile.selections.remove(group); diagnostics_.append("app", QCoreApplication::translate("AppControllerRuntime","The previous member is unavailable in the new profile; using the core default"));
         restoreSelectionList(profile, proxies, groups, std::move(done)); return;
     }
     api_.select(group, member, [this, profile, proxies, groups, group, member, done = std::move(done)](Result written) mutable {
         api_.proxy(group, [this, profile, proxies, groups, member, written, done = std::move(done)](Result observed) mutable {
-            if (!observed.ok || observed.data.value("now").toString() != member) { done(!observed.ok ? observed : !written.ok ? written : Result::fail("保存的节点选择回读不一致"), profile); return; }
+            if (!observed.ok || observed.data.value("now").toString() != member) { done(!observed.ok ? observed : !written.ok ? written : Result::fail("Saved node selection readback does not match"), profile); return; }
             restoreSelectionList(profile, proxies, groups, std::move(done));
         });
     });
 }
 void AppController::clearAutomaticSelection(const QString& group) {
     const auto type = proxies_.value(group).toObject().value("type").toString();
-    if (!state_.ready || !QStringList{"URLTest","Fallback"}.contains(type)) { reportOperation(Result::fail("仅自动策略组可取消手动固定"),OperationId::Unspecified); return; }
-    if (!begin("正在恢复自动选择")) return;
+    if (!state_.ready || !QStringList{"URLTest","Fallback"}.contains(type)) { reportOperation(Result::fail(localized("AppControllerRuntime","Only automatic groups support removing a manual pin")),OperationId::Unspecified); return; }
+    if (!begin(localized("AppControllerRuntime","Restoring automatic selection"))) return;
     api_.releaseAutomaticGroup(group, [this, group](Result written) {
         api_.proxy(group, [this, group, written](Result observed) {
-            if (!observed.ok || !observed.data.value("fixed").toString().isEmpty()) { finish(!observed.ok ? observed : !written.ok ? written : Result::fail("自动组仍处于固定状态")); return; }
+            if (!observed.ok || !observed.data.value("fixed").toString().isEmpty()) { finish(!observed.ok ? observed : !written.ok ? written : Result::fail(localized("AppControllerRuntime","The automatic group is still pinned"))); return; }
             proxies_[group] = observed.data; emit proxiesChanged();
             const int i = profileIndex(settings_.activeProfile); if (i < 0) { finish({}); return; }
             auto next = profiles_; next[i].selections.remove(group); saveSnapshot(settings_, next, [this](Result r) { finish(r); });
@@ -266,7 +267,7 @@ void AppController::clearAutomaticSelection(const QString& group) {
 void AppController::refresh(bool inspectProxy) {
     // 明确的重新检查只读OS快照；共用串行门，防止连续点击堆积worker。
     if(inspectProxy){
-        if(!beginPreferences("正在检查系统代理"))return;
+        if(!beginPreferences(localized("AppControllerRuntime","Checking the system proxy")))return;
         const auto proxy=proxy_;
         runTask(this,[proxy]{return proxy->inspect();},[this](Result result){applyProxyObservation(result);finish(result);});
         return;
@@ -277,22 +278,22 @@ void AppController::refresh(bool inspectProxy) {
 }
 void AppController::updateSettings(const Settings& desired) {
     const OperationScope operation(this, OperationId::SettingsApply);
-    if (!Translation::validPreference(desired.language)) { refuseOperation(Result::fail(QCoreApplication::translate("Settings","Invalid language preference"))); return; }
+    if (!Translation::validPreference(desired.language)) { refuseOperation(Result::fail(localized("Settings","Invalid language preference"))); return; }
     auto withoutLanguage=desired;withoutLanguage.language=settings_.language;
     if(desired.language!=settings_.language&&withoutLanguage.toJson()==settings_.toJson()){
-        if(!beginPreferences(QCoreApplication::translate("Settings","Saving language")))return;
+        if(!beginPreferences(localized("Settings","Saving language")))return;
         saveSnapshot(desired,profiles_,[this](Result result){finish(result);});return;
     }
-    if (!validAppearance(desired.appearance,desired.textScale) || !QStringList{"native","integrated"}.contains(desired.windowChrome)) { refuseOperation(Result::fail("外观、文字比例或窗口栏选项无效")); return; }
+    if (!validAppearance(desired.appearance,desired.textScale) || !QStringList{"native","integrated"}.contains(desired.windowChrome)) { refuseOperation(Result::fail(localized("AppControllerRuntime","Invalid appearance, text scale or window bar option"))); return; }
     auto withoutAppearance=desired; withoutAppearance.appearance=settings_.appearance; withoutAppearance.textScale=settings_.textScale; withoutAppearance.windowChrome=settings_.windowChrome;
     if (withoutAppearance.toJson()==settings_.toJson()&&(desired.appearance!=settings_.appearance||desired.textScale!=settings_.textScale||desired.windowChrome!=settings_.windowChrome)) { updateAppearance(desired.appearance,desired.textScale,desired.windowChrome); return; }
     if (desired.startupPage<0 || desired.startupPage>7 || !QStringList{"show","proxy-page","toggle-proxy"}.contains(desired.trayClick) ||
-        !QStringList{"source","enabled","disabled"}.contains(desired.ipv6Mode) || !QStringList{"source","enabled","disabled"}.contains(desired.unifiedDelayMode)) { refuseOperation(Result::fail("设置选项不合法")); return; }
-    if (!validTestUrl(desired.testUrl)) { refuseOperation(Result::fail("连通测试地址须为不含用户凭据/片段的 HTTP/HTTPS URL")); return; }
+        !QStringList{"source","enabled","disabled"}.contains(desired.ipv6Mode) || !QStringList{"source","enabled","disabled"}.contains(desired.unifiedDelayMode)) { refuseOperation(Result::fail(localized("AppControllerRuntime","Invalid settings option"))); return; }
+    if (!validTestUrl(desired.testUrl)) { refuseOperation(Result::fail(localized("AppControllerRuntime","The connectivity test URL must be HTTP/HTTPS without credentials or fragments"))); return; }
     if (desired.mixedPort < 1024 || desired.mixedPort > 65535 || !QStringList{"debug","info","warning","error","silent"}.contains(desired.logLevel)) {
-        refuseOperation(Result::fail("端口或日志级别不合法")); return;
+        refuseOperation(Result::fail(localized("AppControllerRuntime","Invalid port or log level"))); return;
     }
-    if (!begin("正在应用设置")) return;
+    if (!begin(localized("AppControllerRuntime","Applying settings"))) return;
     protectMajorChange([this,desired] {
     const bool reconfigure = core_.state() == CoreState::Running &&
         (desired.mixedPort != settings_.mixedPort || desired.logLevel != settings_.logLevel || desired.corePath != settings_.corePath || desired.ipv6Mode!=settings_.ipv6Mode || desired.unifiedDelayMode!=settings_.unifiedDelayMode);
@@ -306,7 +307,7 @@ void AppController::updateSettings(const Settings& desired) {
     runTask(this, [platform, executable, autoChanged, preferences] {
         auto written = autoChanged ? platform->autoStart(preferences.autoStart, executable) : Result{};
         const auto observed = platform->readAutoStart(executable);
-        if (autoChanged && written.ok && (!observed.ok || observed.data.value("enabled").toBool() != preferences.autoStart)) written = Result::fail("自启状态回读失败或不一致");
+        if (autoChanged && written.ok && (!observed.ok || observed.data.value("enabled").toBool() != preferences.autoStart)) written = Result::fail("Login startup readback failed or does not match");
         written.data["auto_start_known"] = observed.ok; written.data["auto_start_enabled"] = observed.data.value("enabled").toBool(); written.data["auto_start_conflict"] = observed.data.value("conflict").toBool();
         return written;
     }, [this, desired, preferences, reconfigure](Result r) mutable {
@@ -319,7 +320,7 @@ void AppController::updateSettings(const Settings& desired) {
                 if (!saved.ok || !reconfigure) { finish(saved); return; }
                 auto runtime = settings_; runtime.mixedPort = desired.mixedPort; runtime.logLevel = desired.logLevel; runtime.corePath = desired.corePath; runtime.ipv6Mode=desired.ipv6Mode; runtime.unifiedDelayMode=desired.unifiedDelayMode;
                 const int i = profileIndex(settings_.activeProfile);
-                if (i < 0) { finish(Result::fail("活动订阅不存在")); return; }
+                if (i < 0) { finish(Result::fail(localized("AppControllerRuntime","The active subscription does not exist"))); return; }
                 prepareActivation(profiles_[i], profiles_[i].active, runtime);
             });
         });

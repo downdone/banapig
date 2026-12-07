@@ -194,3 +194,6 @@ RT恢复流程修订（2026-12-03）：restoreBackup仍为单一Restore命令、
 验收：默认打开不出现/logs?level=debug；仅显式排障进入debug；筛选/搜索不改采集且重选可见保留记录；超时/暂停/离页/重开及迟到日志边界；debug洪峰保留正常错误并保持有界；两个工作区隔离、脱敏/导出/清空范围不退化。
 
 LG01实现预算：近期模型最多2000行，debug最多1000行并优先被淘汰；app.log为5MiB×5，debug.log为1MiB×2。后台总队列最多512行，debug在384行即退让，为普通记录保留额度。诊断JSON新增dropped_disk_log_lines、core_log_level、log_capture_level；丢弃计数只代表队列拒绝的磁盘行，不代表未采集历史完整。视图按100ms合并刷新，不为每行重绘。
+
+
+I18N35开始通知收敛（已实现并定向验证，ADR0095）：进程内operationStarted的消息参数由QString改为Result.notice，用于保留开始摘要源；OperationId、发射时机、背景静默及operationFinished快照合同不改。不改变公共命令、JSON或服务协议；只有UI重绘读取该源，语言事件不重发通知或命令。实现与验证仍以项目状态和验证报告结算。

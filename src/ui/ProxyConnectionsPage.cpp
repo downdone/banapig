@@ -389,7 +389,7 @@ void ProxyConnectionsPage::setFeedback(const QString& text, const QString& tone,
     feedbackDetails_ = !text.isEmpty() && details.startsWith(text+"\n") ? details.mid(text.size()+1) : QString();
     // 文案与 tone 一起缓存：离开再回来由 refresh() 重放，语义色不随重放丢失。
     feedbackTone_ = text.isEmpty() ? QString() : tone;
-    refresh();
+    refreshPresentation();
 }
 
 void ProxyConnectionsPage::rememberBookmark() {

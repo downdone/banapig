@@ -4,6 +4,8 @@
 // lifecycle: journal precedes OS writes and survives failed recovery
 // tests: engine, proxy_bypass_tests
 // spec: docs/architecture.md
+#include "domain/LocalizedText.h"
+#include <QCoreApplication>
 #include "AppController.h"
 #include "platform/ProxyCoordinator.h"
 #include "common/Async.h"
@@ -25,14 +27,14 @@ void AppController::setProxyEnabled(bool enabled, bool allowExternal) {
     // 首页控制区拿不到原因、状态栏却显示一条跨页结果。
     const OperationScope operation(this, OperationId::ProxyToggle);
     if (enabled&&sessionGate().blocks(SessionIntent::ProxyTakeover)) { refuseOperation(Result::fail(sessionGate().reason(SessionIntent::ProxyTakeover)),"CLEANUP_REQUIRED"); return; }
-    if (state_.exiting) { refuseOperation(Result::fail("正在退出")); return; }
+    if (state_.exiting) { refuseOperation(Result::fail(localized("AppControllerProxySwitch","Exiting"))); return; }
     const int index = profileIndex(settings_.activeProfile);
     const bool tunOn = state_.tunObserved || settings_.tunEnabled;
     const bool running = core_.state() == CoreState::Running;
-    if (enabled && index < 0) { refuseOperation(Result::fail("请先导入并激活一个订阅，再开启代理")); return; }
-    if (!enabled && !tunOn && state_.proxy != ProxyState::Owned) { reportOperation(Result::notice("代理已关闭")); return; }
+    if (enabled && index < 0) { refuseOperation(Result::fail(localized("AppControllerProxySwitch","Import and activate a subscription before enabling the proxy"))); return; }
+    if (!enabled && !tunOn && state_.proxy != ProxyState::Owned) { reportOperation(Result::notice(localized("AppControllerProxySwitch","The proxy is off"))); return; }
 
-    if (!begin(enabled ? "正在开启代理" : "正在关闭代理")) return;
+    if (!begin(enabled ? localized("AppControllerProxySwitch","Enabling the proxy") : localized("AppControllerProxySwitch","Disabling the proxy"))) return;
     proxyRestoreAllowed_ = true;
 
     // TUN 的开关只有一次完整 activation 能表达（core 启动参数与路由都在那里）。
@@ -63,7 +65,7 @@ void AppController::setProxyEnabled(bool enabled, bool allowExternal) {
                 if (!acquired.ok) {
                     auto restored = settings_; restored.desiredProxy = before;
                     saveSnapshot(restored, profiles_, [this, acquired](Result saved) {
-                        finish(saved.ok ? acquired : Result::fail(acquired.error + "；接管意图未能复原"));
+                        finish(saved.ok ? acquired : Result::fail(acquired.error + "; could not restore takeover intent"));
                     });
                     return;
                 }
@@ -80,6 +82,4 @@ void AppController::setProxyEnabled(bool enabled, bool allowExternal) {
         auto next = settings_; next.desiredProxy = false;
         saveSnapshot(next, profiles_, [this, released](Result saved) { finish(saved.ok ? released : saved); });
     });
-}
-
-} // namespace banapig
+}} // namespace banapig

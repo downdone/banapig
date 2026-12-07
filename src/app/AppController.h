@@ -289,7 +289,7 @@ signals:
     void operationReceipt(const banapig::Result& receipt, OperationId id);
     // 仅在失败带有已登记的码值时发出；界面据此补充恢复提示，不改变可见文案。
     void operationClassified(banapig::ErrorCategory category, const QString& code);
-    void operationStarted(const QString& message, OperationId id = OperationId::Unspecified);
+    void operationStarted(const banapig::Result& message, OperationId id = OperationId::Unspecified);
     void nodeDelay(const QString& name, int delay, const QString& error);
     void delayProgress(int done, int total);
     void nodeTestsFinished(bool cancelled);
@@ -301,7 +301,7 @@ signals:
 private:
 
     void dispatchHotkey(const QString& action);
-    bool begin(const QString& operation, bool background = false, bool allowReadOnly = false);
+    bool begin(const LocalizedText& operation, bool background = false, bool allowReadOnly = false);
     void finish(Result result);
     // 事务级操作标识（P4.1）。命令在函数开头用 OperationScope 声明归属，begin() 把它
     // 捕获进事务，finish() 随结果发出；被拒绝的调用也带上同一个标识。作用域结束时复位，
@@ -377,7 +377,7 @@ private:
     QString profileBatchCurrent_;
     QJsonObject profileBatch_;
     void downloadProfileSource(const Profile& profile, const QUrl& url, std::function<void(Result, QByteArray)> done, qint64 maximumBytes = 8*1024*1024);
-    void updateProfileOverrides(Profile profile, const QString& operation,const QStringList& refreshProviders={});
+    void updateProfileOverrides(Profile profile, const LocalizedText& operation,const QStringList& refreshProviders={});
     void verifyProfileOverrides(const Profile& profile,int expectedCount,Completion done);
     void updateHomeProbeContext();
     // 流量账本接线：采样入口、差分入账、节流落盘与损坏上报都收在这里。
@@ -392,7 +392,7 @@ private:
     void reportTrafficErrorOnce(const QString& reason);
     void startOutboundProbe(bool coreRoute,bool services,const QString& id);
     void drainConnectionView();
-    bool beginPreferences(const QString& operation, bool background = false);
+    bool beginPreferences(const LocalizedText& operation, bool background = false);
     bool preferencesOnly_=false;
     std::optional<QJsonObject> pendingConnectionView_;
     void updateDiagnosticStream();

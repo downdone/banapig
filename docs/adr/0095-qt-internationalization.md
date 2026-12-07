@@ -233,3 +233,21 @@ Qt框架目录补齐七阶段：标准编辑菜单、文件选择器及Qt错误�
 
 
 共用呈现首轮原图反例：英文三列卡片中“Subscription · Review update / Update failed”挤占状态槽，关键结果被省略。卡片元数据在已有状态时只显示状态，静态类型仍由图标/无状态文字及详情表达；不改token或放宽卡宽。验收英文窄卡的待审/失败/运行状态完整可见，名称/来源等用户长文本仍可按既有策略省略。首轮行为通过不等于截图效果通过，修订后重出对应原图。
+
+
+### 全局业务摘要与显示缓存（2026-12-07，实施前合同）
+
+| 阶段 | 本批收敛 |
+|---|---|
+| 定义 | Controller的可操作业务摘要英文源/Qt翻译，回读/哈希/诊断/回退技术原因直接英文；开始提示、当前回执和页面缓存切语言只重绘，不重复命令、通知或定时器 |
+| 选型 | 复用LocalizedText、Result.notice/messageText、UiText与既有反馈路由；不新增框架、Controller命令、getter或信号数量 |
+| 架构 | private begin/beginPreferences接受只读LocalizedText；进程内operationStarted的payload由QString改为Result notice，ID与触发时机不改，唯一UI消费者及测试同批迁移。operationFinished兼容快照继续保留 |
+| 模块 | Controller各owner拥有原文案与用途；FeedbackSync拥有带源的statusNoticeText重载；MainWindow只缓存页面显示源。基础错误快照/acknowledgement保持原文用于相等比较，不随语言改写 |
+| 协议 | 仅内部C++信号/函数参数变更；Qt已登记Result，开始通知仅notice源不带业务数据。JSON/YAML、错误码、服务管道与旧归档错误快照不改，不将源对象持久化；历史原因保持受控原文 |
+| 接口 | operationStarted(const Result&,OperationId)，begin/beginPreferences(const LocalizedText&,... )；完成消费者接收原Result，不先render再缓存。页面源缓存渲染后复用applyPageFeedback；LanguageChange不调用routeOperationFeedback/updateState以避免业务刷新或clearDelays |
+| 安全 | 开始提示只来自自有摘要，结果沿既有脱敏出口；源失效保护保持。界面仅重绘源、告警标题和当前页提示，不读取OS/发网络/保存/重放恢复；待办ID、背景静默、原错误快照和反馈计时器保持 |
+
+先在真实反馈入口补源往返及零额外started/finished/保存/平台写入反例；同步覆盖已打开页面反馈、进行中提示与原归属/取消/失败生命周期。Controller源码中文候选仅为审阅输入，不要求技术原因入词库，批量补丁使用已审精确映射而非按语言反查运行值。
+
+
+全局反馈实现约束补充：原错误快照继续拥有相等/ack判断，另保留当前业务错误的显示源供告警详情；清除原错误时同步清显示源。状态栏message的所有写入统一UiText，空值也替换绑定，防止语言切换恢复已清除的提示。pageFeedback及分类恢复提示保存显示源，重译只applyPageFeedback；ProxyConnectionsPage.setFeedback仅refreshPresentation，不重设行模型，观测信号仍唯一负责refresh。标准statusNoticeText增加源值重载，QString旧入口委托该重载；原前缀只留一个owner，不复制翻译字串。

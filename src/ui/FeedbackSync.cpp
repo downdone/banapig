@@ -64,7 +64,10 @@ FeedbackTarget feedbackTarget(OperationId id, WorkspaceArea area) {
 }
 
 QString statusNoticeText(bool ok, const QString& message) {
-    return ok ? message : localized("Feedback","Operation incomplete · %1").arg(message).render();
+    return statusNoticeText(ok,LocalizedText::literal(message)).render();
+}
+LocalizedText statusNoticeText(bool ok, LocalizedText message) {
+    return ok ? message : localized("Feedback","Operation incomplete · %1").arg(std::move(message));
 }
 
 QString feedbackTone(bool ok) {

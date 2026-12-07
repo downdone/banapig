@@ -72,7 +72,7 @@ AppController::AppController(QString root, bool smoke, QObject* parent, std::sha
         const auto request=*websiteRequest_; websiteRequest_.reset();
         if (websiteTestsVisible_ && !state_.exiting && request.profileId==state_.activeProfile && websiteNode(request.node)==request.node)
             websiteTests_.start(request.node,request.targetId);
-        else reportOperation(Result::fail("测试节点已变化，请重新选择"));
+        else reportOperation(Result::fail(localized("AppController","The test node changed; select it again")));
         publish();
     };
     connect(this,&AppController::proxiesChanged,this,drainWebsiteRequest);
@@ -144,8 +144,8 @@ AppController::AppController(QString root, bool smoke, QObject* parent, std::sha
         const auto generation = state_.generation;
         api_.configInfo([this, generation](CoreObservation<CoreConfigInfo> observed) {
             if (generation != state_.generation || state_.busy || state_.exiting) return;
-            if (!observed.ok()) { handleCrash("内核控制面健康检查失败"); return; }
-            if (state_.tunObserved!=observed.value.tunEnabled) { handleCrash("TUN 运行配置已改变，停止并恢复受控状态"); return; }
+            if (!observed.ok()) { handleCrash("Core control health check failed"); return; }
+            if (state_.tunObserved!=observed.value.tunEnabled) { handleCrash("The TUN runtime configuration changed; stopping and restoring managed state"); return; }
             state_.mode = observed.value.mode; state_.lastObservedMode.clear(); state_.ready = true; listener_->refresh(); publish();
             updateDiagnosticStream();
             // 首页指标不可见时也要累计账本：借用既有的 15s 健康检查 tick，不新增定时器。
@@ -178,7 +178,7 @@ void AppController::runConnectivityProbe(const QString& targetId) {
     // 它是首页自己的只读探测，也不写入任何节点选择（WebsiteTests 的跨页复用另立切片）。
     const auto node=websiteNode(homeNode());
     if (!state_.ready || state_.busy || state_.exiting || state_.readOnly || node.isEmpty()) {
-        reportOperation(Result::fail(node.isEmpty() ? QString("当前没有可探测的叶子节点，请先在首页选择节点") : QString("内核未就绪，暂时无法测试连通性")),OperationId::Unspecified);
+        reportOperation(Result::fail(node.isEmpty() ? QString(QCoreApplication::translate("AppController","No testable node is available; select a node on the overview first")) : QString(QCoreApplication::translate("AppController","The core is not ready for a connectivity test"))),OperationId::Unspecified);
         return;
     }
     connectivity_.setUrl(settings_.testUrl);
@@ -192,9 +192,9 @@ QString AppController::homeNode() const {
 }
 void AppController::updateHomeProbeContext() { connectivity_.setAccessContext(settings_.activeProfile,websiteNode(homeNode()),state_.generation,state_.proxy==ProxyState::Owned||state_.proxy==ProxyState::External||state_.tunObserved,state_.proxy!=ProxyState::Unknown);
     if(state_.exiting){connectivity_.cancel();connectivity_.cancelAccess();} homeProbe_.setContext(state_.ready&&(!state_.busy||preferencesOnly_)&&!state_.exiting&&!state_.readOnly,websiteNode(homeNode()),state_.generation,settings_.testUrl,settings_.homeProbeSeconds); }
-void AppController::updateHomeProbe(int seconds) { if (!QList<int>{0,60,300}.contains(seconds)) { reportOperation(Result::fail("首页探测周期无效"),OperationId::Unspecified); return; } if (settings_.homeProbeSeconds==seconds) return; if (!beginPreferences("正在保存首页探测偏好")) return; auto next=settings_; next.homeProbeSeconds=seconds; saveSnapshot(next,profiles_,[this](Result result) { finish(result); }); }
-void AppController::inspectUrlProtocol(Completion done) { if (protocolPreviewPending_||state_.exiting) { done(Result::fail("关联状态正在读取或即将退出")); return; } protocolPreviewPending_=true; const auto platform=platform_; const auto exe=ManagedAppUpdate::entryExecutable(); runTask(this,[platform,exe] { return platform->readUrlProtocol(exe); },[this,done=std::move(done)](Result result) mutable { protocolPreviewPending_=false; done(result); }); }
-void AppController::setUrlProtocol(bool enabled) { const OperationScope operation(this, OperationId::ProtocolSettings); if (!begin("正在更新Banapig链接关联")) return; const auto platform=platform_; const auto exe=ManagedAppUpdate::entryExecutable(); runTask(this,[platform,exe,enabled] { const auto written=platform->setUrlProtocol(enabled,exe); if (!written.ok) return written; const auto observed=platform->readUrlProtocol(exe); if (!observed.ok||observed.data.value("enabled").toBool()!=enabled||observed.data.value("conflict").toBool()) return Result::fail("链接关联回读不一致"); return observed; },[this](Result result) { finish(result); }); }
+void AppController::updateHomeProbe(int seconds) { if (!QList<int>{0,60,300}.contains(seconds)) { reportOperation(Result::fail("Invalid overview probe interval"),OperationId::Unspecified); return; } if (settings_.homeProbeSeconds==seconds) return; if (!beginPreferences(localized("AppController","Saving overview probe preferences"))) return; auto next=settings_; next.homeProbeSeconds=seconds; saveSnapshot(next,profiles_,[this](Result result) { finish(result); }); }
+void AppController::inspectUrlProtocol(Completion done) { if (protocolPreviewPending_||state_.exiting) { done(Result::fail(localized("AppController","The association is being read, or the application is exiting"))); return; } protocolPreviewPending_=true; const auto platform=platform_; const auto exe=ManagedAppUpdate::entryExecutable(); runTask(this,[platform,exe] { return platform->readUrlProtocol(exe); },[this,done=std::move(done)](Result result) mutable { protocolPreviewPending_=false; done(result); }); }
+void AppController::setUrlProtocol(bool enabled) { const OperationScope operation(this, OperationId::ProtocolSettings); if (!begin(localized("AppController","Updating Banapig link registration"))) return; const auto platform=platform_; const auto exe=ManagedAppUpdate::entryExecutable(); runTask(this,[platform,exe,enabled] { const auto written=platform->setUrlProtocol(enabled,exe); if (!written.ok) return written; const auto observed=platform->readUrlProtocol(exe); if (!observed.ok||observed.data.value("enabled").toBool()!=enabled||observed.data.value("conflict").toBool()) return Result::fail("Link registration readback does not match"); return observed; },[this](Result result) { finish(result); }); }
 void AppController::applyProxyObservation(const Result& r) {
     const auto text = r.data.value("state").toString();
     state_.proxy = text == "owned" ? ProxyState::Owned : text == "disabled" ? ProxyState::Disabled : text == "external" ? ProxyState::External : ProxyState::Unknown;
@@ -245,7 +245,7 @@ void AppController::initialize(bool confirmManagedStart) {
             state_.lastError = state_.lastError.isEmpty() ? trafficLedgerError_ : state_.lastError + "；" + trafficLedgerError_;
         }
         maintenance_.setProfiles(profiles_); maintenance_.setEnabled(!smoke_ && !readOnly_&&!startupSuppressed_); configureProviderMaintenance();
-        diagnostics_.append("app", "Banapig " BANAPIG_VERSION " 初始化完成");
+        diagnostics_.append("app", "Banapig " BANAPIG_VERSION " initialization completed");
         if (!state_.lastError.isEmpty()) diagnostics_.append("error", state_.lastError);
         if (!smoke_&&!readOnly_&&!settings_.hotkeys.isEmpty()) { hotkeysLoading_=true; hotkeys_->configure(settings_.hotkeys,[this](Result result) { hotkeysLoading_=false; activeHotkeys_=result.data.value("bindings").toObject(); hotkeyError_=result.ok?QString():result.error; if (!result.ok) diagnostics_.append("error",result.error); publish(); }); }
         remoteInitialized_=true; diagnostics_.setSecrets({settings_.localBackup.value("password").toString()}); if (!smoke_&&!readOnly_&&!startupSuppressed_&&!settings_.localBackup.isEmpty()) localBackupTimer_.start(); if (!smoke_&&!readOnly_&&!startupSuppressed_&&settings_.remoteBackup.value("enabled").toBool()) remoteTimer_.start(); emit profilesChanged(); publish(); emit initialized();
@@ -254,7 +254,7 @@ void AppController::initialize(bool confirmManagedStart) {
             health->schedule([this,health](Result result) {
                 state_.appUpdateConfirmationFailed = !result.ok;
                 state_.appUpdateWarning = diagnostics_.sanitize(result.ok ? result.data.value("cleanup_warning").toString()
-                    : QString("更新启动确认失败：%1。请退出后重新打开；若仍失败，请重新安装最新安装包。").arg(result.error)).left(1024);
+                    : QString(QCoreApplication::translate("AppController","Update startup confirmation failed: %1. Exit and reopen the app; if it still fails, reinstall the latest installer.")).arg(result.error)).left(1024);
                 if (!state_.appUpdateWarning.isEmpty()) diagnostics_.append("app",state_.appUpdateWarning);
                 health->deleteLater(); publish();
                 if (result.ok && !state_.exiting) {
@@ -281,9 +281,9 @@ void AppController::initialize(bool confirmManagedStart) {
         });
     });
 }
-bool AppController::begin(const QString& operation, bool background, bool allowReadOnly) {
+bool AppController::begin(const LocalizedText& operation, bool background, bool allowReadOnly) {
     if ((state_.busy && !profileBatchDispatch_) || state_.exiting || (readOnly_ && !allowReadOnly)) {
-        refuseOperation(Result::fail(readOnly_ ? "状态文件不可用，已进入只读保护；请检查数据目录" : "当前操作尚未结束"),readOnly_ ? "READ_ONLY" : "BUSY"); return false;
+        refuseOperation(Result::fail(readOnly_?localized("AppController","The state file is unavailable; read-only protection is enabled. Check the data directory"):localized("AppController","The current operation has not finished")),readOnly_ ? "READ_ONLY" : "BUSY"); return false;
     }
     cancelTrayTests();
     if (operationId_ != OperationId::MemberSelect) { cancelTests(); groupDelayTests_.cancel(); }
@@ -298,7 +298,7 @@ bool AppController::begin(const QString& operation, bool background, bool allowR
     // A member switch changes selection, not the tested node definitions.
     // Keep completed delay evidence from the independent home group test.
     if (operationId_ == OperationId::MemberSelect && (groupDelayTests_.running()||testingNodes())) trayCacheGeneration_=state_.generation;
-    state_.lastError.clear(); publish(); if (!background) emit operationStarted(operation, transactionOperation_); return true;
+    state_.lastError.clear(); publish(); if (!background) emit operationStarted(Result::notice(operation), transactionOperation_); return true;
 }
 void AppController::finish(Result r) {
     if (!sourceUpdateId_.isEmpty()) {
@@ -307,12 +307,12 @@ void AppController::finish(Result r) {
         if (!r.ok && i >= 0) {
             auto next = profiles_; next[i].updateError = diagnostics_.sanitize(r.error).left(1024);
             next[i].lastUpdateAttempt = QDateTime::currentDateTimeUtc().toString(Qt::ISODate);
-            saveSnapshot(settings_, next, [this, r](Result saved) { finish(saved.ok ? r : Result::fail(r.error + "；更新结果未能保存")); }); return;
+            saveSnapshot(settings_, next, [this, r](Result saved) { finish(saved.ok ? r : Result::fail(r.error + "; could not save the update result")); }); return;
         }
     }
     if (profileBatchActive_ && !profileBatchCurrent_.isEmpty()) {
         auto rows=profileBatch_.value("results").toArray(); const auto i=profileIndex(profileBatchCurrent_);
-        rows.append(QJsonObject{{"id",profileBatchCurrent_},{"name",i>=0?profiles_[i].name:QString("已删除订阅")},{"ok",r.ok},{"message",r.ok?QString("候选已检查，运行版本保持不变"):diagnostics_.sanitize(r.error).left(1024)}});
+        rows.append(QJsonObject{{"id",profileBatchCurrent_},{"name",i>=0?profiles_[i].name:QString(QCoreApplication::translate("AppController","Deleted subscription"))},{"ok",r.ok},{"message",r.ok?QString(QCoreApplication::translate("AppController","Candidate checked; the running version is unchanged")):diagnostics_.sanitize(r.error).left(1024)}});
         profileBatch_["results"]=rows; profileBatchCurrent_.clear(); emit profileBatchChanged();
         QTimer::singleShot(0,this,&AppController::runProfileBatch); return;
     }

@@ -75,11 +75,11 @@ void AppController::verifyActivation(Activation transaction, Result started) {
     const auto& settings=transaction->runtimeSettings;
     const auto reject=[this,transaction](const QString& error) { failActivation(transaction,Result::fail(error)); };
     if (!prepared.expectedCoreVersion.isEmpty()&&started.data.value("version").toString()!=prepared.expectedCoreVersion) {
-        reject("新内核运行版本与预检不一致"); return;
+        reject("The new runtime core version differs from preflight"); return;
     }
     for (const auto& pair:QList<QPair<QString,QString>>{{"ipv6",settings.ipv6Mode},{"unified-delay",settings.unifiedDelayMode}}) {
         if (pair.second!="source"&&(!started.data.value(pair.first).isBool()||started.data.value(pair.first).toBool()!=(pair.second=="enabled"))) {
-            reject("内核选项回读不一致"); return;
+            reject("Core option readback does not match"); return;
         }
     }
     if (settings.tunEnabled) {
@@ -89,11 +89,11 @@ void AppController::verifyActivation(Activation transaction, Result started) {
             ||tun.value("strict-route").toBool()!=settings.tunStrictRoute||tun.value("mtu").toInt()!=settings.tunMtu
             ||tun.value("route-exclude-address").toArray()!=QJsonArray::fromStringList(settings.tunExcludeRoutes)
             ||tun.value("dns-hijack").toArray()!=(settings.tunDnsHijack?QJsonArray{"any:53"}:QJsonArray{})) {
-            reject("TUN 选项回读不一致"); return;
+            reject("TUN option readback does not match"); return;
         }
         const auto adapter=core_.tunObservation();
         if (adapter.contains("mtu")&&adapter.value("mtu").toInt()!=settings.tunMtu) {
-            reject("TUN 接口 MTU 回读不一致"); return;
+            reject("TUN interface MTU readback does not match"); return;
         }
     }
     state_.ready=true; state_.tunObserved=settings.tunEnabled;
@@ -115,7 +115,7 @@ void AppController::reconcileActivation(Activation transaction) {
 void AppController::commitActivation(Activation transaction, Profile profile) {
     auto next=profiles_;
     const int i=profileIndex(profile.id);
-    if (i<0) { failActivation(transaction,Result::fail("激活过程中订阅索引缺失")); return; }
+    if (i<0) { failActivation(transaction,Result::fail("The subscription index disappeared during activation")); return; }
     profile.lastGood=next[i].active; profile.active=transaction->prepared.version; next[i]=profile;
     transaction->nextSettings.activeProfile=profile.id;
     saveSnapshot(transaction->nextSettings,next,[this,transaction](Result saved) {
@@ -148,21 +148,21 @@ void AppController::restorePrevious(Settings settings,QVector<Profile> profiles,
     transaction->runtimeSettings=std::move(runtime);
     proxyRestoreAllowed_=transaction->runtimeSettings.desiredProxy;
     core_.stop([this,transaction,wasRunning](Result stopped) {
-        if (!stopped.ok||!wasRunning) { finish(transaction->outcome("；未提交候选，系统代理未接管",stopped.ok)); return; }
+        if (!stopped.ok||!wasRunning) { finish(transaction->outcome("; the candidate was not committed and the system proxy was not taken over",stopped.ok)); return; }
         prepareRollback(transaction);
     });
 }
 void AppController::prepareRollback(Rollback transaction) {
     for (int i=0;i<transaction->profiles.size();++i)
         if (transaction->profiles[i].id==transaction->settings.activeProfile) transaction->index=i;
-    if (transaction->index<0) { finish(transaction->outcome("；旧订阅不存在，内核已安全停止")); return; }
+    if (transaction->index<0) { finish(transaction->outcome("; the previous subscription is missing; the core stopped safely")); return; }
     const auto profile=transaction->profiles[transaction->index];
     const auto settings=transaction->runtimeSettings;
     const auto store=store_; const int port=chooseApiPort(); const auto secret=createSecret();
-    if (port<=0) { finish(transaction->outcome("；本机临时端口耗尽，无法重建管理端口")); return; }
+    if (port<=0) { finish(transaction->outcome("; local ephemeral ports are exhausted; could not recreate the API port")); return; }
     runTask(this,[store,profile,settings,port,secret] { return store->prepareExisting(profile,profile.active,settings,port,secret,false); },
         [this,transaction](PreparedProfile rollback) {
-            if (!rollback.result.ok) { finish(transaction->outcome("；回滚准备失败："+rollback.result.error)); return; }
+            if (!rollback.result.ok) { finish(transaction->outcome("; rollback preparation failed: "+rollback.result.error)); return; }
             startRollback(transaction,std::move(rollback));
         });
 }
@@ -171,11 +171,11 @@ void AppController::startRollback(Rollback transaction,PreparedProfile prepared)
     const auto& settings=transaction->runtimeSettings;
     core_.start(settings.corePath,prepared.configPath,prepared.workPath,settings.mixedPort,prepared.apiPort,prepared.secret,
         [this,transaction,version=prepared.version](Result started) {
-            if (!started.ok) { finish(transaction->outcome("；旧内核恢复失败："+started.error)); return; }
+            if (!started.ok) { finish(transaction->outcome("; previous core recovery failed: "+started.error)); return; }
             state_.ready=true; state_.tunObserved=transaction->runtimeSettings.tunEnabled;
             state_.mode=started.data.value("mode").toString("rule").toLower(); state_.coreVersion=started.data.value("version").toString();
             reconcileSelections(transaction->profiles[transaction->index],[this,transaction,version](Result selected,Profile profile) {
-                if (!selected.ok) { finish(transaction->outcome("；旧内核已恢复，但节点选择恢复失败："+selected.error)); return; }
+                if (!selected.ok) { finish(transaction->outcome("; the previous core was restored, but node selection recovery failed: "+selected.error)); return; }
                 commitRollback(transaction,std::move(profile),version);
             });
         },settings.tunEnabled);
@@ -185,9 +185,9 @@ void AppController::commitRollback(Rollback transaction,Profile profile,const QS
     saveSnapshot(transaction->settings,transaction->profiles,[this,transaction](Result saved) {
         // A failed index rewrite does not erase the running rollback's observed state.
         updateDiagnosticStream(); refresh();
-        if (!saved.ok) { finish(transaction->outcome("；旧内核恢复但索引保存失败")); return; }
+        if (!saved.ok) { finish(transaction->outcome("; the previous core was restored, but its index could not be saved")); return; }
         resumeDesiredProxy([this,transaction](Result result) {
-            finish(transaction->outcome(result.ok?"；已恢复旧运行版本":"；旧内核已恢复，代理未接管："+result.error,result.ok));
+            finish(transaction->outcome(result.ok?"; the previous runtime version was restored":"; the previous core was restored, but the proxy was not taken over: "+result.error,result.ok));
         });
     });
 }

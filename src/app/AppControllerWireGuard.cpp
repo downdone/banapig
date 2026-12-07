@@ -4,6 +4,8 @@
 // lifecycle: serialized lease owns activation, observation and pending recovery
 // tests: wireguard_profile_tests, service_tests
 // spec: docs/architecture.md
+#include "domain/LocalizedText.h"
+#include <QCoreApplication>
 #include "AppController.h"
 #include "profile/ProfileStore.h"
 #include "common/Async.h"
@@ -29,15 +31,15 @@ QString AppController::selectedWireGuardProfile() const {
 void AppController::selectWireGuardProfile(const QString& id) {
     if(id==selectedWireGuardProfile())return;
     bool found=false;for(const auto& profile:wireGuardProfiles_)found|=profile.id==id;
-    if(!found) {refuseOperation(Result::fail("隧道配置不存在"));return;}
-    if(!beginPreferences("正在选择隧道配置"))return;
+    if(!found) {refuseOperation(Result::fail(localized("AppControllerWireGuard","The tunnel profile does not exist")));return;}
+    if(!beginPreferences(localized("AppControllerWireGuard","Selecting the tunnel profile")))return;
     auto next=settings_;next.selectedWireGuardProfile=id;
     saveSnapshot(next,profiles_,[this](Result result){emit wireGuardChanged();finish(result);});
 }
 
 QString AppController::wireGuardConnectBlock() const {
     if (!wireGuardStoreError_.isEmpty()) return wireGuardStoreError_;
-    if (state_.tunObserved||settings_.tunEnabled) return "请先关闭代理 TUN";
+    if (state_.tunObserved||settings_.tunEnabled) return QCoreApplication::translate("AppControllerWireGuard","Disable proxy TUN first");
     return {};
 }
 
@@ -71,7 +73,7 @@ QJsonObject AppController::wireGuardObservation() const {
 void AppController::compareWireGuardVersions(const QString& id, Completion done) {
     const auto entry=std::find_if(wireGuardProfiles_.cbegin(),wireGuardProfiles_.cend(),
         [&](const auto& profile) { return profile.id==id; });
-    if (entry==wireGuardProfiles_.cend()) { done(Result::fail("配置已不存在")); return; }
+    if (entry==wireGuardProfiles_.cend()) { done(Result::fail(localized("AppControllerWireGuard","The profile no longer exists"))); return; }
     const auto store=wireGuardStore_;
     runTask(this,[store,profile=*entry] {
         const auto baseline=profile.candidate==profile.active?profile.lastGood:profile.active;
@@ -109,7 +111,7 @@ void AppController::connectWireGuard(const QString& id,const QString& expected) 
     auto entry=std::find_if(wireGuardProfiles_.cbegin(),wireGuardProfiles_.cend(),[&](const auto& profile) { return profile.id==id; });
     if (entry==wireGuardProfiles_.cend() ||
         (!expected.isEmpty() && entry->candidate!=expected && entry->active!=expected && entry->lastGood!=expected)) {
-        reportOperation(Result::fail("WireGuard 配置已改变，请重新选择"),OperationId::Unspecified);
+        reportOperation(Result::fail(localized("AppControllerWireGuard","The WireGuard profile changed; select it again")),OperationId::Unspecified);
         return;
     }
     const auto block=wireGuardConnectBlock();
@@ -118,7 +120,7 @@ void AppController::connectWireGuard(const QString& id,const QString& expected) 
         reportOperation(Result::fail(gate.blocks(SessionIntent::TunnelConnect)?gate.reason(SessionIntent::TunnelConnect):block),OperationId::Unspecified);
         return;
     }
-    if (!begin("正在连接 WireGuard")) return;
+    if (!begin(localized("AppControllerWireGuard","Connecting WireGuard"))) return;
     wireGuardPhase_="connecting";
     wireGuardError_.clear();wireGuardServiceIssue_=false;
     emit wireGuardChanged();
@@ -131,7 +133,7 @@ void AppController::connectWireGuard(const QString& id,const QString& expected) 
         if (!input->result.ok) return input;
         if (input->result.data.value("full_v4").toBool()||input->result.data.value("full_v6").toBool()) {
             input->source.fill('\0');
-            input->result=Result::fail("当前仅支持 WireGuard 分流配置");
+            input->result=Result::fail(localized("AppControllerWireGuard","Only split-tunnel WireGuard profiles are currently supported"));
             return input;
         }
         const auto dns=checkWireGuardSplitDns(config);
@@ -147,7 +149,7 @@ void AppController::connectWireGuard(const QString& id,const QString& expected) 
             input->lookups.clear();
             if (!result.ok||exitPending_) {
                 input->source.fill('\0');
-                finishWireGuard(result.ok?Result::fail("WireGuard 连接已取消"):result);
+                finishWireGuard(result.ok?Result::fail(localized("AppControllerWireGuard","WireGuard connection cancelled")):result);
                 return;
             }
             wireGuard_.start(std::move(input->source),input->endpoints,[this,store,id,version](Result started) {
@@ -162,8 +164,8 @@ void AppController::connectWireGuard(const QString& id,const QString& expected) 
                     wireGuardProfiles_=std::move(saved.profiles);
                     runningWireGuardProfile_=wireGuard_.active()?id:QString{};
                     emit profilesChanged(); emit wireGuardChanged();
-                    finishWireGuard(wireGuard_.active()?Result{true,{},{{"notice","WireGuard 分流路由已生效"}}}
-                                              :Result::fail("WireGuard 会话已结束，请确认清理"));
+                    finishWireGuard(wireGuard_.active()?Result::notice(localized("AppControllerWireGuard","WireGuard split routes are active"))
+                                              :Result::fail(localized("AppControllerWireGuard","The WireGuard session ended; confirm cleanup")));
                 });
             });
         };
@@ -180,7 +182,7 @@ void AppController::connectWireGuard(const QString& id,const QString& expected) 
                     return !ip.isNull()&&!ip.isLinkLocal()&&!ip.isMulticast()&&ip.scopeId().isEmpty();
                 });
                 if (entry.error()!=QHostInfo::NoError||found==list.end()) {
-                    resolved(Result::fail("WireGuard Endpoint 解析失败"));
+                    resolved(Result::fail(localized("AppControllerWireGuard","WireGuard endpoint resolution failed")));
                     return;
                 }
                 input->endpoints[i]=found->toString();
@@ -189,7 +191,7 @@ void AppController::connectWireGuard(const QString& id,const QString& expected) 
             input->lookups.append(lookup);
         }
         if (!input->remaining) resolved({});
-        else QTimer::singleShot(8000,this,[resolved] { resolved(Result::fail("WireGuard Endpoint 解析超时")); });
+        else QTimer::singleShot(8000,this,[resolved] { resolved(Result::fail(localized("AppControllerWireGuard","WireGuard endpoint resolution timed out"))); });
     });
 }
 
@@ -197,16 +199,16 @@ void AppController::disconnectWireGuard(bool verifyIdle) {
     const OperationScope operation(this, OperationId::WireGuardDisconnect);
     const auto gate=sessionGate();
     if (verifyIdle ? gate.tunnelActive||settings_.tunEnabled||state_.tunObserved : !gate.leaseHeld) {
-        refuseOperation(Result::fail("当前没有可断开的分流隧道")); return;
+        refuseOperation(Result::fail(localized("AppControllerWireGuard","There is no split tunnel to disconnect"))); return;
     }
-    if (verifyIdle&&smoke_) { refuseOperation(Result::fail("冒烟模式不执行隧道断开")); return; }
-    if (!begin("正在断开 WireGuard",false,true)) return;
+    if (verifyIdle&&smoke_) { refuseOperation(Result::fail(localized("AppControllerWireGuard","Smoke mode does not disconnect tunnels"))); return; }
+    if (!begin(localized("AppControllerWireGuard","Disconnecting WireGuard"),false,true)) return;
     wireGuardPhase_="disconnecting";
     wireGuardError_.clear();wireGuardServiceIssue_=false;
     emit wireGuardChanged();
     wireGuard_.stop([this](Result stopped) {
         if (!stopped.ok) { finishWireGuard(stopped); return; }
-        finishWireGuard({true,{},{{"notice","WireGuard 路由已清理"}}});
+        finishWireGuard(Result::notice(localized("AppControllerWireGuard","WireGuard routes cleaned up")));
     },verifyIdle);
 }
 }

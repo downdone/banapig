@@ -54,13 +54,13 @@ Result TrafficAccounting::load(const QDateTime& now) {
 
 Result TrafficAccounting::flush() {
     QMutexLocker lock(&mutex_);
-    if (!loaded_) return Result::fail(QStringLiteral("流量账本尚未加载"));
+    if (!loaded_) return Result::fail("The traffic ledger has not been loaded");
     return store_.flush();
 }
 
 Result TrafficAccounting::sample(const TrafficRawSample& raw, const QDateTime& now) {
     QMutexLocker lock(&mutex_);
-    if (!loaded_) return Result::fail(QStringLiteral("流量账本尚未加载"));
+    if (!loaded_) return Result::fail("The traffic ledger has not been loaded");
     if (store_.corrupt()) return Result::fail(store_.error());
     if (raw.proxy.available) {
         const auto result = commitProxy(raw.proxy, now);
@@ -75,7 +75,7 @@ Result TrafficAccounting::sample(const TrafficRawSample& raw, const QDateTime& n
 
 Result TrafficAccounting::commitProxy(const TrafficProxySample& sample, const QDateTime& now) {
     if (!validBytes(sample.uploadTotal) || !validBytes(sample.downloadTotal)) {
-        return Result::fail(QStringLiteral("代理流量计数无效"));
+        return Result::fail("Invalid proxy traffic counters");
     }
     qint64 deltaUp = 0;
     qint64 deltaDown = 0;
@@ -117,7 +117,7 @@ Result TrafficAccounting::commitTunnel(const TrafficTunnelSample& sample, const 
     next.reserve(sample.peers.size());
     for (const auto& peer : sample.peers) {
         if (!validBytes(peer.rxBytes) || !validBytes(peer.txBytes)) {
-            return Result::fail(QStringLiteral("隧道流量计数无效"));
+            return Result::fail("Invalid tunnel traffic counters");
         }
         // 同一 Peer 在观察里重复出现时只取首条，避免把同一计数加两次。
         if (next.contains(peer.peerId)) continue;
@@ -295,7 +295,7 @@ void AppController::applyTrafficSampleForTests(const TrafficRawSample& raw, cons
 }
 
 Result AppController::flushTrafficLedgerForTests() {
-    if (!traffic_) return Result::fail(QStringLiteral("流量账本尚未加载"));
+    if (!traffic_) return Result::fail("The traffic ledger has not been loaded");
     return traffic_->flush();
 }
 
@@ -427,7 +427,7 @@ void AppController::reportTrafficErrorOnce(const QString& reason) {
     if (trafficErrorReported_) return;
     trafficErrorReported_ = true;
     trafficLedgerError_ = diagnostics_.sanitize(reason);
-    if (trafficLedgerError_.isEmpty()) trafficLedgerError_ = QStringLiteral("流量账本不可用");
+    if (trafficLedgerError_.isEmpty()) trafficLedgerError_ = "The traffic ledger is unavailable";
     diagnostics_.append("error", trafficLedgerError_);
     // 用户可见错误沿用现有操作反馈通道（状态栏 + 底栏告警），不新增弹窗。
     reportOperation(Result::fail(trafficLedgerError_),OperationId::Unspecified);

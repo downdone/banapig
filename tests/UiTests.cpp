@@ -3370,7 +3370,7 @@ private slots:
         for (int page=0;page<8;++page) {
             window.setPage(page); QCoreApplication::processEvents(); const auto central=window.centralWidget()->geometry(),pageRect=pages->geometry(),barRect=status->geometry();
             const auto stable=[&] { QCoreApplication::processEvents(); return status->isVisible()&&window.centralWidget()->geometry()==central&&pages->geometry()==pageRect&&status->geometry()==barRect; };
-            controller.operationStarted("正在安全停止内核"); QVERIFY(stable()); controller.delayProgress(12,500); QVERIFY(stable());
+            controller.operationStarted(Result::notice("正在安全停止内核")); QVERIFY(stable()); controller.delayProgress(12,500); QVERIFY(stable());
             banapig::test::deliverReceiptFixture(controller,false,longMessage); QVERIFY(stable()); QCOMPARE(message->toolTip(),longMessage); QVERIFY(message->text().isEmpty());
             banapig::test::deliverReceiptFixture(controller,true,"操作完成"); QVERIFY(stable());
         }
@@ -5285,7 +5285,7 @@ private slots:
         auto* resolve=banapig::test::requireChild<QToolButton>(&window,"statusResolve");QVERIFY(resolve->menu());QVERIFY(QMetaObject::invokeMethod(resolve->menu(),"aboutToShow"));
         QAction* runtimeIssue=nullptr;for(auto* action:resolve->menu()->actions())if(action->text()=="查看运行状态问题")runtimeIssue=action;QVERIFY(runtimeIssue);runtimeIssue->trigger();
         QPointer<QDialog> context=window.findChild<QDialog*>("statusAlarmDialog");QVERIFY(context);auto* runtimeReason=banapig::test::requireChild<QTextEdit>(context,"statusAlarmReason");QCOMPARE(runtimeReason->toPlainText(),observed.lastError);context->reject();QTRY_VERIFY(context.isNull());
-        window.navigate(Route{ViewIds::ProxyProfiles,kNoCategory,HomeAnchor::Control,-1,WorkspaceArea::Proxy});controller.operationStarted("导入夹具",OperationId::ProfileImport);
+        window.navigate(Route{ViewIds::ProxyProfiles,kNoCategory,HomeAnchor::Control,-1,WorkspaceArea::Proxy});controller.operationStarted(Result::notice("导入夹具"),OperationId::ProfileImport);
         window.navigate(Route{ViewIds::TunnelProfiles,kNoCategory,HomeAnchor::Control,-1,WorkspaceArea::Tunnel});banapig::test::deliverReceiptFixture(controller,false,"原代理工作区导入失败",OperationId::ProfileImport);
         QVERIFY(QMetaObject::invokeMethod(resolve->menu(),"aboutToShow"));QAction* originalProfiles=nullptr;for(auto* action:resolve->menu()->actions())if(action->text()=="打开配置页")originalProfiles=action;QVERIFY(originalProfiles);originalProfiles->trigger();QCOMPARE(window.currentRoute().view,int(ViewIds::ProxyProfiles));QCOMPARE(window.currentRoute().area,WorkspaceArea::Proxy);
         // 5. 告警段与最近操作段互不覆盖：注入告警后，跨页结果仍然在「最近操作」段。
@@ -5347,6 +5347,32 @@ private slots:
         input->setText("invalid.conf"); banapig::test::requireChild<QPushButton>(page,"proxyProfileQuickSubmit")->click();
         QTRY_VERIFY(failure->toolTip().contains("YAML"));QVERIFY(notice->text().isEmpty());
         QVERIFY(!window.findChild<QLabel*>("proxyProfileImportHint"));
+        {
+            const auto languageRestore=qScopeGuard([]{Translation::instance().setLanguage("zh_CN");});
+            QVERIFY(Translation::instance().setLanguage("en"));
+            window.navigate(Route{ViewIds::ProxyConnections,kNoCategory,HomeAnchor::Control,-1,WorkspaceArea::Proxy});QCoreApplication::processEvents();
+            auto* connections=banapig::test::requireChild<ProxyConnectionsPage>(&window,"proxyConnectionsPage");QVERIFY(connections);
+            auto* sampling=banapig::test::requireChild<QLabel>(connections,"connectionSamplingStatus");QVERIFY(sampling);
+            auto& rows=const_cast<QJsonArray&>(controller.connections());const auto originalRows=rows;const auto originalState=controller.state();
+            const auto restoreState=qScopeGuard([&]{rows=originalRows;const_cast<AppState&>(controller.state())=originalState;});
+            rows=QJsonArray{QJsonObject{{"id","source-a"},{"metadata",QJsonObject{{"host","example.test"},{"network","tcp"}}}},QJsonObject{{"id","source-b"},{"metadata",QJsonObject{{"host","other.test"},{"network","tcp"}}}}};
+            emit controller.connectionsChanged();QCoreApplication::processEvents();QCOMPARE(connections->table()->model()->rowCount(),2);connections->table()->selectRow(1);
+            const auto identity=QPersistentModelIndex(connections->table()->model()->index(1,0));
+            auto result=Result::fail(localized("AppControllerProfiles","The subscription does not exist"));
+            const_cast<AppState&>(controller.state()).lastError=result.error;
+            controller.operationClassified(ErrorCategory::Retryable,"BUSY");controller.operationReceipt(result,OperationId::ConnectionClose);
+            QTRY_VERIFY(sampling->text().contains("Operation incomplete · The subscription does not exist"));
+            QSignalSpy resets(connections->table()->model(),&QAbstractItemModel::modelReset),starts(&controller,&AppController::operationStarted),finishes(&controller,&AppController::operationFinished);
+            QSignalSpy selection(connections->table()->selectionModel(),&QItemSelectionModel::selectionChanged);
+            QVERIFY(Translation::instance().setLanguage("zh_CN"));QCoreApplication::processEvents();QVERIFY(sampling->text().contains("订阅不存在"));
+            QCOMPARE(controller.state().lastError,result.error);QVERIFY(identity.isValid());QVERIFY(connections->table()->selectionModel()->isSelected(identity));
+            QVERIFY(Translation::instance().setLanguage("en"));QCoreApplication::processEvents();QVERIFY(sampling->text().contains("The subscription does not exist"));
+            QCOMPARE(resets.size(),0);QCOMPARE(selection.size(),0);QCOMPARE(starts.size(),0);QCOMPARE(finishes.size(),0);
+            controller.operationStarted(Result::notice(localized("AppControllerProfiles","Downloading the subscription")));
+            QCOMPARE(notice->text(),QString("Downloading the subscription"));
+            QVERIFY(Translation::instance().setLanguage("zh_CN"));QCoreApplication::processEvents();QCOMPARE(notice->text(),QString("正在下载订阅"));
+            QCOMPARE(starts.size(),1);QCOMPARE(finishes.size(),0);QCOMPARE(controller.state().lastError,result.error);
+        }
     }
 
     void settingsApplyFeedbackKeepsTone() {
