@@ -331,7 +331,7 @@ private slots:
     void connectionDetailsDrawerShowsEveryFieldAndCopyAffordance() {
         QTemporaryDir root; auto platform=std::make_shared<ViewPlatform>(); AppController c(root.path(),true,nullptr,platform); QSignalSpy init(&c,&AppController::initialized); c.initialize(); QTRY_COMPARE(init.size(),1);
         const QJsonObject row{{"id",newId()},{"metadata",QJsonObject{{"host","example.test"},{"destinationIP","2001:db8::1"},{"destinationPort",443},{"network","tcp"},{"type","socks5"},{"sourceIP","::1"},{"sourcePort",5555},{"process","browser.exe"},{"processPath","C:/Apps/browser.exe"}}},{"chains",QJsonArray{"G","Leaf"}},{"rule","Domain"},{"rulePayload","example.test"},{"upload",2048},{"download",4096},{"_upload_rate",1500},{"_download_rate",2500},{"start","2026-10-17T01:02:03Z"},{"_observed_at","2026-10-17T01:02:04Z"},{"_left_at","2026-10-17T01:03:05Z"}};
-        QWidget host; host.resize(1200,800); auto* drawer=new WindowParts::DetailsDrawer(&host); auto* inspector=new ConnectionDetailsInspector(&c,drawer,row,{}, {},drawer); drawer->setHeader("连接详情","打开时的观察快照"); host.show(); drawer->open(); QTest::qWait(40);
+        QWidget host; host.resize(1200,800); auto* drawer=new WindowParts::DetailsDrawer(&host); auto* inspector=new ConnectionDetailsInspector(&c,drawer,row,{}, {},drawer); drawer->setHeader(localized("ConnectionDetails","Connection details"),localized("ConnectionDetails","Observation snapshot captured when opened")); host.show(); drawer->open(); QTest::qWait(40);
         const QStringList keys{"host","destination","network","inbound","source","process","processPath","profile","rule","rulePayload","chain","state","upload","download","rates","start","observed","left","id"};
         for (const auto& key:keys) {
             QVERIFY2(drawer->findChild<QLabel*>("connectionField_"+key),qUtf8Printable("缺少字段："+key));
@@ -344,6 +344,21 @@ private slots:
         QVERIFY(!drawer->findChild<QToolButton*>("copyConnection_profile")->isEnabled());
         QCOMPARE(drawer->findChild<QLabel*>("connectionField_profile")->text(),QString("—"));
         QCOMPARE(drawer->findChild<QLabel*>("connectionField_left")->text(),QString("2026-10-17T01:03:05Z"));
+        const auto restoreLanguage=qScopeGuard([] {Translation::instance().setLanguage("zh_CN");});
+        const auto oldClipboard=QApplication::clipboard()->text();const auto restoreClipboard=qScopeGuard([oldClipboard] {QApplication::clipboard()->setText(oldClipboard);});
+        const auto fields=drawer->findChildren<QLabel*>(QRegularExpression("^connectionField_"));const auto copies=drawer->findChildren<QToolButton*>(QRegularExpression("^copyConnection_"));
+        auto* scroll=drawer->findChild<QScrollArea*>("drawerScroll");QVERIFY(scroll);scroll->verticalScrollBar()->setValue(20);const int position=scroll->verticalScrollBar()->value();
+        auto* groups=drawer->findChild<QComboBox*>("connectionGroups");const auto group=groups->currentData();QSignalSpy commands(&c,&AppController::operationFinished),rules(inspector,&ConnectionDetailsInspector::createRule);
+        drawer->findChild<QToolButton*>("copyConnection_processPath")->click();QCOMPARE(QApplication::clipboard()->text(),QString("C:/Apps/browser.exe"));
+        QVERIFY(Translation::instance().setLanguage("en"));QTRY_COMPARE(drawer->findChild<QLabel*>("drawerTitle")->text(),QString("Connection details"));
+        QTRY_COMPARE(drawer->findChild<QLabel*>("connectionField_state")->text(),QString("Active observation snapshot"));
+        QTRY_VERIFY(drawer->findChild<QLabel*>("drawerHint")->text().contains("Copied Process path"));
+        QCOMPARE(drawer->findChildren<QLabel*>(QRegularExpression("^connectionField_")),fields);QCOMPARE(drawer->findChildren<QToolButton*>(QRegularExpression("^copyConnection_")),copies);
+        QCOMPARE(drawer->findChild<QLabel*>("connectionField_destination")->text(),QString("[2001:db8::1]:443"));QCOMPARE(groups->currentData(),group);QCOMPARE(scroll->verticalScrollBar()->value(),position);QCOMPARE(commands.count(),0);QCOMPARE(rules.count(),0);
+        QCOMPARE(drawer->findChild<QAction*>("connectionRule_DOMAIN")->text(),QString("Create a domain rule…"));
+        drawer->findChild<QToolButton*>("copyConnection_processPath")->click();QCOMPARE(QApplication::clipboard()->text(),QString("C:/Apps/browser.exe"));
+        if(const auto out=qEnvironmentVariable("BANAPIG_UI_SCREENSHOTS");!out.isEmpty()){QDir().mkpath(out);scroll->verticalScrollBar()->setValue(0);QCoreApplication::processEvents();QVERIFY(drawer->grab().save(out+"/connection-inspector-en.png"));}
+        QVERIFY(Translation::instance().setLanguage("zh_CN"));QTRY_COMPARE(drawer->findChild<QLabel*>("connectionField_state")->text(),QString::fromUtf8("活动观察快照"));QTRY_VERIFY(drawer->findChild<QLabel*>("drawerHint")->text().contains(QString::fromUtf8("已复制进程路径")));QCOMPARE(commands.count(),0);
         QCOMPARE(platform->writes,0); drawer->closeDrawer(); Q_UNUSED(inspector);
     }
     // P2.6：右键 / Enter / 双击 / 程序化 action 都打开同一个抽屉；Esc 关闭并归还焦点，

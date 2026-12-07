@@ -99,3 +99,7 @@ DNS及共享YAML表单切片：沿用Qt翻译/TranslationScope，不新增控件
 连接目录迁移设计：ActivityTableModel只通知现有索引的呈现role和表头变化，禁止reset/setRows及修改稳定ID/数值排序role；源快照不变。ProxyConnectionsPage从refresh拆出纯refreshPresentation，locale只更新动作/统计/空态/当前状态，不消费返回书签、不改暂停、采样或source/filter模型。ConnectionOptions只重译选项/列名，保持检查值、列序/宽度、过滤表达式、debounce和未保存偏好，不调用changed/applySearch/defaults/fitDefault；错误保留LocalizedText并只刷新反馈。详情抽屉独立后片迁移，不将目录完成当作详情已迁移。验收暂停快照中英、QPersistentModelIndex/选中ID/过滤/列配置及timer保持、0操作/HTTP/平台写入，正常和窄窗截图。复用既有Qt资源、UiText/TranslationScope与状态枚举，无新增存储协议或依赖。
 
 连接详情切片：DetailsDrawer增加LocalizedText标题/分区/键值标签重载，原QString入口先覆盖为literal以免共用抽屉沿用上次绑定；连接Inspector仅保留打开时row/profile/version，不重建字段。字段标签、复制动作及结果、菜单候选名保留源；候选type/payload/target原协议不变，语言不重新生成或发出rule intent。反馈保留LocalizedText，原始失败不反推。snapshot状态从原row枚举重译，不更新实时值；复制始终为完整原值。语言只updateContext并刷新已有标签，不重读连接、不关闭抽屉、不重选组；验收字段/菜单/快照/复制及上下文失效中英往返。
+
+详情原生审视补充：英文Destination IP / Port自然宽度挤占值列并裁切IPv6；共享DetailsDrawer键轴固定为既有DrawerLabelMinWidth并允许标签换行，值列保留伸展。并非仅给连接页缩字号；复验其他抽屉布局及中英窄窗。
+
+候选版本比较切片：VersionChanges瞬时report的label改为固定英文源字符串（Static nodes/Policy groups/Provider snapshots/Rules/Core options），不增加schema字段、持久化或按译文判断；UI仅对该封闭集合投影本地化，不翻译用户名称。ProfileChangesDialog缓存report及Result源错误，locale只更新现有表头/类别/当前详情/回执，不inspect/reload/reset，保留选中和滚动。confirmProfileVersion增加LocalizedText入口，兼容QString原文；确认目标版本和快照不因重译改变，确认/取消不额外提交。七阶段沿ADR0095既有源绑定方案，无新权限或持久协议；验收差异预算/敏感值、异步比较后中英、选中及0额外比较/激活，截图独立审视。

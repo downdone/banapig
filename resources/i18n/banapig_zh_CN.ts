@@ -6693,192 +6693,192 @@ Test time: </source>
     <context>
         <name>Connections</name>
         <message>
-            <location filename="../../src/ui/ActivityTableModel.cpp" line="41" />
+            <location filename="../../src/ui/ActivityTableModel.cpp" line="42" />
             <source>Sort by downloaded bytes</source>
             <translation>点击按下载量排序</translation>
         </message>
         <message>
-            <location filename="../../src/ui/ActivityTableModel.cpp" line="41" />
+            <location filename="../../src/ui/ActivityTableModel.cpp" line="42" />
             <source>Sort by download rate; unknown rates are sorted separately</source>
             <translation>点击按下载速率排序；未知速率单独排序</translation>
         </message>
         <message>
-            <location filename="../../src/ui/ActivityTableModel.cpp" line="41" />
+            <location filename="../../src/ui/ActivityTableModel.cpp" line="42" />
             <source>Click a header to sort; default order restores the order reported by the core</source>
             <translation>点击表头排序；默认顺序按钮恢复内核返回的顺序</translation>
         </message>
         <message>
-            <location filename="../../src/ui/ActivityTableModel.cpp" line="42" />
+            <location filename="../../src/ui/ActivityTableModel.cpp" line="43" />
             <source>Target</source>
             <translation>目标</translation>
         </message>
         <message>
-            <location filename="../../src/ui/ActivityTableModel.cpp" line="42" />
+            <location filename="../../src/ui/ActivityTableModel.cpp" line="43" />
             <location filename="../../src/ui/ConnectionOptions.cpp" line="28" />
             <source>Network</source>
             <translation>网络</translation>
         </message>
         <message>
-            <location filename="../../src/ui/ActivityTableModel.cpp" line="42" />
+            <location filename="../../src/ui/ActivityTableModel.cpp" line="43" />
             <location filename="../../src/ui/ConnectionOptions.cpp" line="127" />
             <source>Matched rule</source>
             <translation>命中规则</translation>
         </message>
         <message>
-            <location filename="../../src/ui/ActivityTableModel.cpp" line="42" />
+            <location filename="../../src/ui/ActivityTableModel.cpp" line="43" />
             <source>Proxy chain</source>
             <translation>代理链</translation>
         </message>
         <message>
-            <location filename="../../src/ui/ActivityTableModel.cpp" line="42" />
+            <location filename="../../src/ui/ActivityTableModel.cpp" line="43" />
             <source>Upload / Download</source>
             <translation>上传 / 下载</translation>
         </message>
         <message>
-            <location filename="../../src/ui/ActivityTableModel.cpp" line="42" />
+            <location filename="../../src/ui/ActivityTableModel.cpp" line="43" />
             <source>Rate ↑ / ↓</source>
             <translation>速率 ↑ / ↓</translation>
         </message>
         <message>
-            <location filename="../../src/ui/ActivityTableModel.cpp" line="42" />
+            <location filename="../../src/ui/ActivityTableModel.cpp" line="43" />
             <source>Status</source>
             <translation>状态</translation>
         </message>
         <message>
-            <location filename="../../src/ui/ActivityTableModel.cpp" line="42" />
+            <location filename="../../src/ui/ActivityTableModel.cpp" line="43" />
             <location filename="../../src/ui/ConnectionOptions.cpp" line="126" />
             <source>Process</source>
             <translation>进程</translation>
         </message>
         <message>
-            <location filename="../../src/ui/ActivityTableModel.cpp" line="42" />
+            <location filename="../../src/ui/ActivityTableModel.cpp" line="43" />
             <source>Source</source>
             <translation>来源</translation>
         </message>
         <message>
-            <location filename="../../src/ui/ActivityTableModel.cpp" line="42" />
+            <location filename="../../src/ui/ActivityTableModel.cpp" line="43" />
             <source>Destination IP</source>
             <translation>目标 IP</translation>
         </message>
         <message>
-            <location filename="../../src/ui/ActivityTableModel.cpp" line="42" />
+            <location filename="../../src/ui/ActivityTableModel.cpp" line="43" />
             <source>Started</source>
             <translation>开始时间</translation>
         </message>
         <message>
-            <location filename="../../src/ui/ActivityTableModel.cpp" line="42" />
+            <location filename="../../src/ui/ActivityTableModel.cpp" line="43" />
             <source>Uploaded</source>
             <translation>上传量</translation>
         </message>
         <message>
-            <location filename="../../src/ui/ActivityTableModel.cpp" line="42" />
+            <location filename="../../src/ui/ActivityTableModel.cpp" line="43" />
             <source>Downloaded</source>
             <translation>下载量</translation>
         </message>
         <message>
-            <location filename="../../src/ui/ActivityTableModel.cpp" line="42" />
+            <location filename="../../src/ui/ActivityTableModel.cpp" line="43" />
             <source>Upload rate</source>
             <translation>上传速率</translation>
         </message>
         <message>
-            <location filename="../../src/ui/ActivityTableModel.cpp" line="42" />
+            <location filename="../../src/ui/ActivityTableModel.cpp" line="43" />
             <source>Download rate</source>
             <translation>下载速率</translation>
         </message>
         <message>
-            <location filename="../../src/ui/ActivityTableModel.cpp" line="42" />
+            <location filename="../../src/ui/ActivityTableModel.cpp" line="43" />
             <source>Rule type</source>
             <translation>规则类型</translation>
         </message>
         <message>
-            <location filename="../../src/ui/ActivityTableModel.cpp" line="42" />
+            <location filename="../../src/ui/ActivityTableModel.cpp" line="43" />
             <source>Match</source>
             <translation>匹配内容</translation>
         </message>
         <message>
-            <location filename="../../src/ui/ActivityTableModel.cpp" line="42" />
+            <location filename="../../src/ui/ActivityTableModel.cpp" line="43" />
             <source>Target policy</source>
             <translation>目标策略</translation>
         </message>
         <message>
-            <location filename="../../src/ui/ActivityTableModel.cpp" line="81" />
+            <location filename="../../src/ui/ActivityTableModel.cpp" line="82" />
             <source>Ended snapshot</source>
             <translation>离开快照</translation>
         </message>
         <message>
-            <location filename="../../src/ui/ActivityTableModel.cpp" line="81" />
+            <location filename="../../src/ui/ActivityTableModel.cpp" line="82" />
             <location filename="../../src/ui/ConnectionOptions.cpp" line="29" />
             <location filename="../../src/ui/ConnectionOptions.cpp" line="128" />
             <source>Paused snapshot</source>
             <translation>暂停快照</translation>
         </message>
         <message>
-            <location filename="../../src/ui/ActivityTableModel.cpp" line="81" />
+            <location filename="../../src/ui/ActivityTableModel.cpp" line="82" />
             <source>Active</source>
             <translation>活动</translation>
         </message>
         <message>
-            <location filename="../../src/ui/ActivityTableModel.cpp" line="99" />
+            <location filename="../../src/ui/ActivityTableModel.cpp" line="100" />
             <source>Target: </source>
             <translation>目标：</translation>
         </message>
         <message>
-            <location filename="../../src/ui/ActivityTableModel.cpp" line="99" />
+            <location filename="../../src/ui/ActivityTableModel.cpp" line="100" />
             <source>Network: </source>
             <translation>网络：</translation>
         </message>
         <message>
-            <location filename="../../src/ui/ActivityTableModel.cpp" line="99" />
+            <location filename="../../src/ui/ActivityTableModel.cpp" line="100" />
             <source>Source: </source>
             <translation>来源：</translation>
         </message>
         <message>
-            <location filename="../../src/ui/ActivityTableModel.cpp" line="99" />
+            <location filename="../../src/ui/ActivityTableModel.cpp" line="100" />
             <source>Destination IP: </source>
             <translation>目的 IP：</translation>
         </message>
         <message>
-            <location filename="../../src/ui/ActivityTableModel.cpp" line="99" />
+            <location filename="../../src/ui/ActivityTableModel.cpp" line="100" />
             <source>Matched rule: </source>
             <translation>命中规则：</translation>
         </message>
         <message>
-            <location filename="../../src/ui/ActivityTableModel.cpp" line="99" />
+            <location filename="../../src/ui/ActivityTableModel.cpp" line="100" />
             <source>Proxy chain: </source>
             <translation>代理链：</translation>
         </message>
         <message>
-            <location filename="../../src/ui/ActivityTableModel.cpp" line="99" />
+            <location filename="../../src/ui/ActivityTableModel.cpp" line="100" />
             <source>Upload / Download: </source>
             <translation>上传 / 下载：</translation>
         </message>
         <message>
-            <location filename="../../src/ui/ActivityTableModel.cpp" line="99" />
+            <location filename="../../src/ui/ActivityTableModel.cpp" line="100" />
             <source>Rate ↑ / ↓: </source>
             <translation>速率 ↑ / ↓：</translation>
         </message>
         <message>
-            <location filename="../../src/ui/ActivityTableModel.cpp" line="99" />
+            <location filename="../../src/ui/ActivityTableModel.cpp" line="100" />
             <source>Status: </source>
             <translation>状态：</translation>
         </message>
         <message>
-            <location filename="../../src/ui/ActivityTableModel.cpp" line="99" />
+            <location filename="../../src/ui/ActivityTableModel.cpp" line="100" />
             <source>Process: </source>
             <translation>进程：</translation>
         </message>
         <message>
-            <location filename="../../src/ui/ActivityTableModel.cpp" line="99" />
+            <location filename="../../src/ui/ActivityTableModel.cpp" line="100" />
             <source>Started: </source>
             <translation>开始：</translation>
         </message>
         <message>
-            <location filename="../../src/ui/ActivityTableModel.cpp" line="99" />
+            <location filename="../../src/ui/ActivityTableModel.cpp" line="100" />
             <source>Left snapshot: </source>
             <translation>离开快照：</translation>
         </message>
         <message>
-            <location filename="../../src/ui/ActivityTableModel.cpp" line="99" />
+            <location filename="../../src/ui/ActivityTableModel.cpp" line="100" />
             <source>Sampled: </source>
             <translation>采样：</translation>
         </message>
@@ -7222,6 +7222,274 @@ Sample times record successful local receipt; totals come from the core. Ended s
             <location filename="../../src/ui/ProxyConnectionsPage.cpp" line="372" />
             <source>Connection empty-state action</source>
             <translation>连接空态操作</translation>
+        </message>
+    </context>
+    <context>
+        <name>ConnectionDetails</name>
+        <message>
+            <location filename="../../src/ui/ConnectionDetailsDialog.cpp" line="37" />
+            <location filename="../../src/ui/ConnectionDetailsDialog.cpp" line="65" />
+            <source>Create a domain rule…</source>
+            <translation>按域名创建规则…</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ConnectionDetailsDialog.cpp" line="38" />
+            <location filename="../../src/ui/ConnectionDetailsDialog.cpp" line="65" />
+            <source>Create a destination IP rule…</source>
+            <translation>按目标 IP 创建规则…</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ConnectionDetailsDialog.cpp" line="41" />
+            <location filename="../../src/ui/ConnectionDetailsDialog.cpp" line="65" />
+            <source>Create a process rule…</source>
+            <translation>按进程创建规则…</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ConnectionDetailsDialog.cpp" line="89" />
+            <source>Close this connection</source>
+            <translation>关闭此连接</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ConnectionDetailsDialog.cpp" line="89" />
+            <source>Close the selected connection? The current request may be interrupted.</source>
+            <translation>关闭所选连接可能中断当前请求。继续？</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ConnectionDetailsDialog.cpp" line="100" />
+            <source>Connection closure confirmed</source>
+            <translation>连接关闭已回读确认</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ConnectionDetailsDialog.cpp" line="114" />
+            <source>Target</source>
+            <translation>目标</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ConnectionDetailsDialog.cpp" line="115" />
+            <source>Host</source>
+            <translation>主机</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ConnectionDetailsDialog.cpp" line="116" />
+            <source>Destination IP / Port</source>
+            <translation>目标 IP / 端口</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ConnectionDetailsDialog.cpp" line="119" />
+            <source>Network</source>
+            <translation>网络</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ConnectionDetailsDialog.cpp" line="120" />
+            <source>Inbound type</source>
+            <translation>入站类型</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ConnectionDetailsDialog.cpp" line="121" />
+            <source>Source and process</source>
+            <translation>来源与进程</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ConnectionDetailsDialog.cpp" line="122" />
+            <source>Source</source>
+            <translation>来源</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ConnectionDetailsDialog.cpp" line="125" />
+            <source>Process</source>
+            <translation>进程</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ConnectionDetailsDialog.cpp" line="126" />
+            <source>Process path</source>
+            <translation>进程路径</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ConnectionDetailsDialog.cpp" line="127" />
+            <source>Rules and chain</source>
+            <translation>规则与链</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ConnectionDetailsDialog.cpp" line="130" />
+            <source>Source profile</source>
+            <translation>来源订阅</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ConnectionDetailsDialog.cpp" line="131" />
+            <source>Matched rule</source>
+            <translation>命中规则</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ConnectionDetailsDialog.cpp" line="132" />
+            <source>Match</source>
+            <translation>匹配内容</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ConnectionDetailsDialog.cpp" line="135" />
+            <source>Chain reported by core</source>
+            <translation>核心返回链</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ConnectionDetailsDialog.cpp" line="136" />
+            <source>Traffic and sampling</source>
+            <translation>流量与采样</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ConnectionDetailsDialog.cpp" line="143" />
+            <source>Record status</source>
+            <translation>记录状态</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ConnectionDetailsDialog.cpp" line="144" />
+            <location filename="../../src/ui/ConnectionDetailsDialog.cpp" line="177" />
+            <source>Ended snapshot</source>
+            <translation>离开快照</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ConnectionDetailsDialog.cpp" line="145" />
+            <location filename="../../src/ui/ConnectionDetailsDialog.cpp" line="177" />
+            <source>Paused snapshot</source>
+            <translation>暂停快照</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ConnectionDetailsDialog.cpp" line="146" />
+            <location filename="../../src/ui/ConnectionDetailsDialog.cpp" line="177" />
+            <source>Active observation snapshot</source>
+            <translation>活动观察快照</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ConnectionDetailsDialog.cpp" line="147" />
+            <source>Uploaded</source>
+            <translation>上传量</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ConnectionDetailsDialog.cpp" line="148" />
+            <source>Downloaded</source>
+            <translation>下载量</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ConnectionDetailsDialog.cpp" line="150" />
+            <source>Upload / Download rate</source>
+            <translation>上传 / 下载速率</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ConnectionDetailsDialog.cpp" line="153" />
+            <source>Started</source>
+            <translation>开始时间</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ConnectionDetailsDialog.cpp" line="154" />
+            <source>Sampled</source>
+            <translation>采样时间</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ConnectionDetailsDialog.cpp" line="155" />
+            <source>Left observation</source>
+            <translation>离开观察时间</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ConnectionDetailsDialog.cpp" line="156" />
+            <source>Connection ID</source>
+            <translation>连接 ID</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ConnectionDetailsDialog.cpp" line="165" />
+            <source>Groups in the connection chain</source>
+            <translation>连接经过的策略组</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ConnectionDetailsDialog.cpp" line="170" />
+            <source>Locate group</source>
+            <translation>定位策略组</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ConnectionDetailsDialog.cpp" line="182" />
+            <source>View runtime rules</source>
+            <translation>查看运行规则</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ConnectionDetailsDialog.cpp" line="186" />
+            <source>Open the current runtime rules; snapshot row numbers are not used</source>
+            <translation>打开当前运行版本的规则；不按快照行号定位</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ConnectionDetailsDialog.cpp" line="187" />
+            <source>The runtime version has changed; the original rule cannot be located</source>
+            <translation>运行版本已变化，无法定位原规则</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ConnectionDetailsDialog.cpp" line="196" />
+            <source>Add rule…</source>
+            <translation>添加规则…</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ConnectionDetailsDialog.cpp" line="198" />
+            <source>Disconnect</source>
+            <translation>断开连接</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ConnectionDetailsDialog.cpp" line="219" />
+            <location filename="../../src/ui/ConnectionDetailsDialog.cpp" line="223" />
+            <source>&lt;br&gt;Display shortened; copy retrieves the complete original value.</source>
+            <translation>&lt;br&gt;显示已省略；复制取得完整原值。</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ConnectionDetailsDialog.cpp" line="225" />
+            <source>Copy field</source>
+            <translation>复制字段</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ConnectionDetailsDialog.cpp" line="230" />
+            <source>Copy the complete original value</source>
+            <translation>复制完整原值</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ConnectionDetailsDialog.cpp" line="237" />
+            <source>Copied %1</source>
+            <translation>已复制%1</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ConnectionDetailsDialog.cpp" line="291" />
+            <source>Source context changed or core not ready; viewing the snapshot only</source>
+            <translation>来源上下文已变化或内核未就绪；仅查看快照</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ConnectionDetailsDialog.cpp" line="294" />
+            <source>Viewing the snapshot only; current activity is unconfirmed</source>
+            <translation>仅查看快照；当前活动状态未确认</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ConnectionDetailsDialog.cpp" line="297" />
+            <source>This ID is no longer in the current observation snapshot</source>
+            <translation>该 ID 已不在当前观察快照中</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ConnectionDetailsDialog.cpp" line="300" />
+            <source>This ID is still observed; fields retain their values from when opened</source>
+            <translation>当前观察仍包含此 ID；字段保持打开时值</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/MainWindowData.cpp" line="296" />
+            <source>Connection details</source>
+            <translation>连接详情</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/MainWindowData.cpp" line="296" />
+            <source>Observation snapshot captured when opened</source>
+            <translation>打开时的观察快照</translation>
+        </message>
+    </context>
+    <context>
+        <name>DetailsDrawer</name>
+        <message>
+            <location filename="../../src/ui/DetailsDrawer.cpp" line="42" />
+            <source>Close details</source>
+            <translation>关闭详情</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/DetailsDrawer.cpp" line="45" />
+            <source>Close</source>
+            <translation>关闭</translation>
         </message>
     </context>
 </TS>

@@ -1,5 +1,6 @@
 #pragma once
 #include "domain/Types.h"
+#include "domain/LocalizedText.h"
 #include "OperationClaim.h"
 #include <QObject>
 #include <QPointer>
@@ -40,12 +41,13 @@ private:
     void buildFields();
     void updateContext();
     void setStatus(const QString& text, const QString& tone);
-    void addField(const QString& key, const QString& label, const QString& value);
+    void addField(const QString& key, LocalizedText label, const QString& value);
 
     AppController* controller_;
     WindowParts::DetailsDrawer* drawer_;
     QJsonObject row_;
-    QString profile_, version_, feedback_;
+    QString profile_, version_;
+    LocalizedText feedback_;
     QString feedbackTone_;
     // 抽屉内容归本对象所有，关闭/清空时先 deleteLater 控件再 deleteLater 本对象；
     // QPointer 保证这两步之间的回执/刷新不会解引用已销毁的控件。

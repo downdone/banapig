@@ -1,3 +1,4 @@
+#include "UiText.h"
 #include "DetailsDrawer.h"
 #include "UiIcons.h"
 #include "UiTheme.h"
@@ -38,10 +39,10 @@ DetailsDrawer::DetailsDrawer(QWidget* host) : QFrame(host), host_(host) {
     titles->addWidget(title_);
     titles->addWidget(subtitle_);
     header->addLayout(titles, 1);
-    auto* close = new QToolButton; close->setAccessibleName(QStringLiteral("关闭详情"));
+    auto* close = new QToolButton; UiText::set(close,"accessibleName",localized("DetailsDrawer","Close details"));
     close->setObjectName("drawerClose");
     close->setIcon(UiIcons::icon(UiIcons::Glyph::Close));
-    close->setToolTip(QStringLiteral("关闭"));
+    UiText::set(close,"toolTip",localized("DetailsDrawer","Close"));
     close->setAutoRaise(true);
     // 抽屉按需创建后长期存在：DPR 变化时必须重设已存的 QIcon 副本。
     QObject::connect(UiTheme::notifier(), &UiTheme::AppearanceNotifier::changed, close,
@@ -74,18 +75,30 @@ DetailsDrawer::DetailsDrawer(QWidget* host) : QFrame(host), host_(host) {
 }
 
 void DetailsDrawer::setHeader(const QString& title, const QString& subtitle) {
-    title_->setText(title);
-    subtitle_->setText(subtitle);
+    UiText::set(title_,"text",LocalizedText::literal(title));
+    UiText::set(subtitle_,"text",LocalizedText::literal(subtitle));
     subtitle_->setVisible(!subtitle.isEmpty());
 }
 
-void DetailsDrawer::addSection(const QString& title) {
+QLabel* DetailsDrawer::addSection(const QString& title) {
     auto* label = new QLabel(title);
     label->setObjectName("sectionTitle");UiTheme::applyTextRole(label,UiTheme::TextRole::Section);
     label->setContentsMargins(0, UiTheme::InlineGap2, 0, UiTheme::SpacingHairline);
     body_->insertWidget(qMax(0, body_->count() - 1), label);
+    return label;
 }
 
+void DetailsDrawer::setHeader(LocalizedText title,LocalizedText subtitle) {
+    UiText::set(title_,"text",std::move(title));UiText::set(subtitle_,"text",std::move(subtitle));
+    subtitle_->setVisible(!subtitle_->text().isEmpty());
+}
+QLabel* DetailsDrawer::addSection(LocalizedText title) {
+    auto* label=addSection(QString());UiText::set(label,"text",std::move(title));return label;
+}
+QHBoxLayout* DetailsDrawer::addKeyValueRow(LocalizedText key,const QString& value,QLabel** valueLabel) {
+    auto* row=addKeyValueRow(QString(),value,valueLabel);
+    UiText::set(row->itemAt(0)->widget(),"text",std::move(key));return row;
+}
 QLabel* DetailsDrawer::addKeyValue(const QString& key, const QString& value) {
     QLabel* valueLabel = nullptr;
     addKeyValueRow(key, value, &valueLabel);
@@ -103,7 +116,9 @@ QHBoxLayout* DetailsDrawer::addKeyValueRow(const QString& key, const QString& va
     layout->setSpacing(UiTheme::InlineGap2);
     auto* keyLabel = new QLabel(key);
     keyLabel->setObjectName("drawerKey");
-    keyLabel->setMinimumWidth(UiTheme::DrawerLabelMinWidth);
+    // Keep one label axis; translated keys wrap instead of stealing the value column.
+    keyLabel->setFixedWidth(UiTheme::DrawerLabelMinWidth);
+    keyLabel->setWordWrap(true);
     layout->addWidget(keyLabel);
     auto* valueLabelWidget = new QLabel(value.isEmpty() ? QStringLiteral("—") : value);
     valueLabelWidget->setObjectName("drawerValue");

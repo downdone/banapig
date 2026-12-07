@@ -2,6 +2,8 @@
 
 ## I18N35 规则与国际化基础（2026-12-06，全局迁移进行中）
 
+连接详情片（2026-12-07）：inspector-build及tests-build产品/连接目标成功。原生三用例5 passed/1737毫秒，长路径复制用例出现一次OpenClipboard警告但断言通过；不据此推定系统剪贴板持续可用。语言往返保持19字段和复制控件身份、真实元数据、策略组值、滚动位置、0规则意图/操作回执；复制保持完整原路径。英文原图发现Destination IP / Port标签自然宽度挤压IPv6，按共享DrawerLabelMinWidth固定键轴并换行后重建axis-build；axis-native4 passed/1599毫秒，修正原图已直接审视，IPv6完整、标签换行、保留单一滚动所有者。axis-tests三项首轮全部通过18.57秒（连接18.14及两目录）；修改前完整连接片亦通过18.25秒，未用其替代轴修复后资格。目录1339→1390，源债务2218→2167；代码行42149→42181，跨模块边488→491，债务门禁未增。产品预览仍待完整迁移，候选差异及其他页面继续。
+
 连接目录片（2026-12-07）：connections-build首次因ActivityTableModel缺少QCoreApplication头失败；补明确include后rebuild测试编译发现新增headerData调用缺DisplayRole，修订测试参数后tests-rebuild产品及连接目标成功。两次首错日志保留，没有改Qt默认参数或产品行为绕过。connections-native五检查点通过10853毫秒，包含源model不reset、稳定索引/原metadata/数字排序、暂停采样的语言往返无HTTP/回执/toggled、选中/列宽/偏好和过滤表达式保持。英文暂停页原图已审视；冻结列宽下长状态会省略，完整值可在tooltip读取，未在语言回调自动改列宽。
 
 connections-tests三项首轮全部通过17.76秒（connection_view_tests17.37及两目录检查）。共享模型只发呈现roles/headerDataChanged，页面分离refreshPresentation，语言不setRows/消费返回书签，选项不changed/applySearch/重启debounce，源错误就地重译。目录1238→1339，源债务2324→2218；详情抽屉仍待下一片，不以目录测试替代详情迁移。无预览包。

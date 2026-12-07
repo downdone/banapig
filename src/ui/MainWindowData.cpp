@@ -293,7 +293,7 @@ void MainWindow::connectionDetails(bool copy) {
         connect(drawer, &DetailsDrawer::closed, this, [this] { connectionDetail_ = nullptr; });
     }
     drawer->clearContent();
-    drawer->setHeader("连接详情", "打开时的观察快照");
+    drawer->setHeader(localized("ConnectionDetails","Connection details"), localized("ConnectionDetails","Observation snapshot captured when opened"));
     auto* inspector = new ConnectionDetailsInspector(controller_, drawer, row, profile, version, drawer);
     connect(inspector, &ConnectionDetailsInspector::browseGroup, this, [this, profile, version](const QString& group) {
         bool current = false;
