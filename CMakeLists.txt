@@ -214,7 +214,6 @@ add_library(banapig_ui STATIC src/ui/UiText.h src/ui/UiText.cpp src/ui/ProfileCo
     src/ui/design/ShadowrocketStyleSheet.h src/ui/design/ShadowrocketStyleSheet.cpp
     src/ui/UiIcons.h src/ui/UiIcons.cpp resources/services.qrc
     src/ui/ThemedIcon.h src/ui/ThemedIcon.cpp
-    src/ui/QtStandardText.h src/ui/QtStandardText.cpp
     src/ui/EmptyState.h src/ui/EmptyState.cpp
     src/ui/PrivilegeServicePanel.h src/ui/PrivilegeServicePanel.cpp
     src/ui/FormLayout.h src/ui/FormLayout.cpp

@@ -2,6 +2,8 @@
 
 ## I18N35 规则与国际化基础（2026-12-06，全局迁移进行中）
 
+框架翻译唯一owner片（2026-12-07）：WidgetStyle仍安装旧全中文QtStandardText，补齐Qt框架资源后未删除该入口，未安装真实样式的早期菜单测试不能发现此重复生命周期。删除旧模块/CMake条目和安装调用，Translation唯一拥有框架/产品译器。framework-owner-build产品及节点编辑测试成功；真实样式下中英交替四次并重复install，菜单文字、标准Save、原输入和选中状态通过。原生3 passed/995毫秒，styled-edit-menu-en/zh_CN原图已直接审视，菜单/快捷键完整。完整framework-owner-tests三项首轮全过19.10秒（节点编辑18.59及两目录）。源候选1831→1801由删除废弃词库减少，自有目录数量不变，不计为新增翻译。源文件558→556，代码行42340→42300，其余架构债务不增；未打包。
+
 配置/领域错误源片（2026-12-07，缓存回归已验）：首次config-builder-build使用不存在的banapig_engine_tests目标，Ninja未执行该轮编译；改为实际banapig_tests后产品/规则/翻译构建成功。新增配置拒绝、YAML行列、规则透传/元数据、凭据不回显和中英文错误源往返。config-builder-tests六项首轮全过200.50秒：translation_tests0.35、tun_tests41.00、engine145.99、rules_tests12.61及两目录门禁。该完整engine仅结算其当时输入，后续领域变更另验，不沿用为最终候选资格。
 
 领域纯校验扩展到ProxyEdits/ProviderEdits/MrsSnapshot/Validation/TunPolicy/WireGuardConfig；新单测验证每类错误中英往返、原输入不变及机密不回显。迁移脚本第一次在非中文C++转义上错误使用JSON解码，提前退出且未译门禁阻止后续构建；调整为仅处理中文原始字面值并恢复映射后构建通过。domain-errors-tests首轮五项中翻译/规则集/MRS/TUN通过，proxy_edits_tests失败且重试仍失败：旧链接导入测试要求错误切换语言仍保持英文，与已迁移源错误合同相反。修正为中英往返、草稿保持、0新操作/系统写入，保留首次日志与失败导出；未删隐私/操作断言。随后为连接偏好与流量账本缓存保留源Result并添加外部改写/序列化不变/跨日清除测试，domain-cache-build产品及七测试目标成功，domain-cache-tests八项首轮全过45.78秒：翻译、隔离WireGuard配置、节点覆盖/导入、连接视图、账本/存储及两目录；新的缓存源、外部改写和跨日清除反例通过。中文目录1573→1715，另21英文标准；源债务1980→1831、代码行42312→42340，其余结构债务无增加。无新包。

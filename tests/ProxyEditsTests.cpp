@@ -21,6 +21,7 @@
 #include <QJsonDocument>
 #include <QtTest>
 #include <QAction>
+#include <QMenu>
 #include <QTemporaryDir>
 #include <QListWidget>
 #include <QScrollBar>
@@ -48,6 +49,24 @@ class ProxyEditsTests final:public QObject {
     Settings settings() const { static const int isolatedPort=isolatedListenerPort(); Settings s; s.mixedPort=isolatedPort; s.startCore=false; s.corePath=QString(BANAPIG_SOURCE_DIR)+"/cores/mihomo.exe"; return s; }
     QJsonObject edits() const { return {{"nodes",QJsonObject{{"New","name: New\ntype: socks5\nserver: 127.0.0.1\nport: 9"}}},{"groups",QJsonObject{{"Test","name: Test\ntype: select\nproxies: [New, DIRECT]"}}},{"remove_nodes",QJsonArray{"Leaf"}}}; }
 private slots:
+    void styledFrameworkMenusHaveOneLanguageOwner(){
+        const auto restore=qScopeGuard([]{Translation::instance().setLanguage("zh_CN");});
+        auto& languages=Translation::instance();QVERIFY(languages.setLanguage("en"));
+        WidgetStyle::install();UiTheme::install();QLineEdit input;input.setText("unchanged-%1 中文");input.selectAll();QSignalSpy edits(&input,&QLineEdit::textChanged);
+        const auto output=qEnvironmentVariable("BANAPIG_UI_SCREENSHOTS");
+        for(const auto& code:QStringList{"zh_CN","en","zh_CN","en"}){
+            QVERIFY(languages.setLanguage(code));WidgetStyle::install();
+            std::unique_ptr<QMenu> menu(input.createStandardContextMenu());QStringList labels;
+            for(auto* action:menu->actions())labels.append(action->text());
+            const auto text=labels.join(' ');QVERIFY(code=="en"?text.contains("Copy"):text.contains(QString::fromUtf8("复制")));
+            if(code=="en")QVERIFY(!text.contains(QString::fromUtf8("复制")));
+            QDialogButtonBox buttons(QDialogButtonBox::Save|QDialogButtonBox::Cancel);
+            QCOMPARE(buttons.button(QDialogButtonBox::Save)->text(),code=="en"?QString("Save"):QString::fromUtf8("保存"));
+            if(!output.isEmpty()){QDir().mkpath(output);input.show();menu->popup(QPoint(100,100));QCoreApplication::processEvents();QVERIFY(menu->grab().save(output+"/styled-edit-menu-"+code+".png"));menu->hide();}
+        }
+        QCOMPARE(input.text(),QString::fromUtf8("unchanged-%1 中文"));QVERIFY(input.hasSelectedText());QCOMPARE(edits.size(),0);
+    }
+
     void initTestCase() { QVERIFY(Translation::instance().setLanguage("zh_CN"));WidgetStyle::install();UiTheme::install(); }
     void directoryLanguagePreservesModelSearchSelectionAndReceipts() {
         const auto restore=qScopeGuard([]{Translation::instance().setLanguage("zh_CN");UiTheme::setPreferences("system",100);});

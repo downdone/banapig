@@ -2,7 +2,6 @@
 #include "WidgetStyle.h"
 #include "FrostedMaterial.h"
 #include "ThemedIcon.h"
-#include "QtStandardText.h"
 #include "design/ShadowrocketStyle.h"
 #include "UiTheme.h"
 #include <QApplication>
@@ -299,7 +298,6 @@ public:
 };
 }
 void WidgetStyle::install() {
-    installQtStandardText();
     // Qt's rollout/fade uses a separate rectangular effect window. Draw our
     // translucent rounded popup immediately, including on the first opening.
     QApplication::setEffectEnabled(Qt::UI_AnimateCombo,false);
