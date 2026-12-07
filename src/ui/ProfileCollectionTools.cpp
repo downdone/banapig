@@ -4,6 +4,8 @@
 // lifecycle: the application header owns this renderer and supplies command availability
 // tests: subscription_cards_ui
 // spec: docs/design/banapig-ui-ux-program.md
+#include "UiText.h"
+#include <QCoreApplication>
 #include "ProfileCollectionTools.h"
 #include "UiTheme.h"
 #include "UiIcons.h"
@@ -15,19 +17,19 @@ namespace banapig {
 ProfileCollectionTools::ProfileCollectionTools(QWidget* parent):QWidget(parent) {
     setObjectName("profileCollectionTools");
     auto* row=new QHBoxLayout(this);row->setContentsMargins(0,0,0,0);row->setSpacing(UiTheme::Spacing2);
-    const auto tool=[this,row](const QString& id,const QString& label) {
+    const auto tool=[this,row](const QString& id,const LocalizedText& label) {
         auto* button=new QToolButton(this);button->setObjectName(id);button->setProperty("quiet",true);
         button->setFixedSize(UiTheme::MinimumTarget,UiTheme::MinimumTarget);
         button->setIconSize(QSize(design::ShadowrocketStyle::icons.body,design::ShadowrocketStyle::icons.body));
-        button->setAccessibleName(label);button->setToolTip(label);button->setFocusPolicy(Qt::StrongFocus);
+        UiText::set(button,"accessibleName",label);UiText::set(button,"toolTip",label);button->setFocusPolicy(Qt::StrongFocus);
         row->addWidget(button);return button;
     };
-    batch_=tool("manageProfileSelection","批量管理");batch_->setCheckable(true);
-    update_=tool("updateAllProfiles","全部检查更新");
+    batch_=tool("manageProfileSelection",localized("ProfileCollectionTools","Manage selection"));batch_->setCheckable(true);
+    update_=tool("updateAllProfiles",localized("ProfileCollectionTools","Check all for updates"));
     auto* divider=new QFrame(this);divider->setObjectName("profileToolDivider");divider->setFixedWidth(UiTheme::SpacingLineTight);
     divider->setFixedHeight(design::ShadowrocketStyle::icons.body);row->addWidget(divider);
-    preview_=tool("previewCurrentProfile","查看当前配置（脱敏）");
-    reload_=tool("reapplyCurrentProfile","重新应用当前订阅");
+    preview_=tool("previewCurrentProfile",localized("ProfileCollectionTools","View current profile (redacted)"));
+    reload_=tool("reapplyCurrentProfile",localized("ProfileCollectionTools","Reapply current subscription"));
     connect(batch_,&QToolButton::toggled,this,&ProfileCollectionTools::batchToggled);
     connect(update_,&QToolButton::clicked,this,&ProfileCollectionTools::updateRequested);
     connect(preview_,&QToolButton::clicked,this,&ProfileCollectionTools::previewRequested);
@@ -41,7 +43,7 @@ void ProfileCollectionTools::applyIcons() {
 }
 void ProfileCollectionTools::sync(const State& state) {
     const QSignalBlocker block(batch_);batch_->setChecked(state.batch);batch_->setEnabled(state.hasItems);
-    update_->setEnabled(state.updating||(state.canUpdate&&state.writable));update_->setToolTip(state.updating?"查看更新进度":"全部检查更新");
+    update_->setEnabled(state.updating||(state.canUpdate&&state.writable));UiText::set(update_,"toolTip",state.updating?localized("ProfileCollectionTools","View update progress"):localized("ProfileCollectionTools","Check all for updates"));
     preview_->setEnabled(state.hasCurrent&&state.writable);reload_->setEnabled(state.hasCurrent&&state.writable);
 }
 }

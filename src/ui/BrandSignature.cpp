@@ -1,3 +1,5 @@
+#include "UiText.h"
+#include <QCoreApplication>
 #include "BrandSignature.h"
 #include "UiTheme.h"
 #include "UiIcons.h"
@@ -10,10 +12,10 @@ QWidget* banapig::makeBrandSignature(QWidget* parent,int iconSize,const QString&
     auto* layout=new QHBoxLayout(signature);
     layout->setContentsMargins(0,0,0,0); layout->setSpacing(UiTheme::Spacing2);
     auto* mark=new QLabel(signature); mark->setObjectName("brandMark");
-    mark->setFixedSize(iconSize,iconSize); mark->setAccessibleName(QStringLiteral("Banapig 香蕉猪标志"));
+    mark->setFixedSize(iconSize,iconSize); UiText::set(mark,"accessibleName",localized("BrandSignature","Banapig banana pig symbol"));
     layout->addWidget(mark);
     auto* wordmark=new QLabel(signature); wordmark->setObjectName(wordmarkName);
-    wordmark->setAccessibleName(QStringLiteral("banapig · 蕉小猪"));
+    UiText::set(wordmark,"accessibleName",localized("BrandSignature","banapig wordmark"));
     const auto redraw=[mark,wordmark,iconSize] {
         const auto markResource=iconSize<=design::ShadowrocketStyle::brandSymbolCompact
             ? ":/brand/banapig-icon-32.png" : ":/brand/banapig-symbol.png";

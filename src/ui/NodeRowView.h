@@ -1,4 +1,5 @@
 #pragma once
+#include <QCoreApplication>
 #include "UiTheme.h"
 #include "NodeRowDelegate.h"
 
@@ -47,7 +48,7 @@ protected:
         if (event->type()==QEvent::Leave) { setProperty("nodeDelayHover",QString()); viewport()->unsetCursor(); viewport()->update(); }
         if (event->type()==QEvent::ToolTip) {
             auto* help=static_cast<QHelpEvent*>(event);
-            if (delayAt(help->pos()).isValid()) { QToolTip::showText(help->globalPos(),property("nodeTestEnabled").toBool()?QString("重新测试此节点延迟，不切换节点"):QString("当前无法测速，请等待内核就绪或任务结束"),this); return true; }
+            if (delayAt(help->pos()).isValid()) { QToolTip::showText(help->globalPos(),property("nodeTestEnabled").toBool()?QString(QCoreApplication::translate("NodeRowView","Retest this node without switching to it")):QString(QCoreApplication::translate("NodeRowView","Testing is unavailable; wait for the core or the current task")),this); return true; }
         }
         return QListView::viewportEvent(event);
     }

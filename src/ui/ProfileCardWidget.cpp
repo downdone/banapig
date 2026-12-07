@@ -4,6 +4,8 @@
 // lifecycle: model identity updates repaint one card; tools emit only their own object action
 // tests: subscription_cards_ui, workspace_profiles_ui
 // spec: docs/design/banapig-ui-ux-program.md
+#include "UiText.h"
+#include <QCoreApplication>
 #include "ProfileCardWidget.h"
 #include "ProfileRowModel.h"
 #include "ElidedLabel.h"
@@ -28,23 +30,23 @@ ProfileCardWidget::ProfileCardWidget(QWidget* parent):QFrame(parent) {
     UiTheme::applyTextRole(title_,UiTheme::TextRole::Section);
     source_=new ElidedLabel(this);source_->setObjectName("profileCardSource");source_->setProperty("secondary",true);UiTheme::applyTextRole(source_,UiTheme::TextRole::Caption);
     time_=new QLabel(this);time_->setObjectName("profileCardTime");time_->setTextFormat(Qt::PlainText);UiTheme::applyTextRole(time_,UiTheme::TextRole::Caption);
-    current_=new QLabel(this);current_->setObjectName("profileCardCurrent");current_->setAccessibleName("当前配置");
+    current_=new QLabel(this);current_->setObjectName("profileCardCurrent");UiText::set(current_,"accessibleName",localized("ProfileCardWidget","Current profile"));
     actionSlot_=new QStackedWidget(this);actionSlot_->setObjectName("profileCardActionSlot");
-    const auto tool=[this](Action action,const QString& name,QWidget* parent) {
+    const auto tool=[this](Action action,const LocalizedText& name,QWidget* parent) {
         auto* button=new QToolButton(parent);button->setProperty("profileCardIcon",true);button->setProperty("quiet",true);
         button->setFixedSize(design::ShadowrocketStyle::profileCard.actionSize,design::ShadowrocketStyle::profileCard.actionSize);
         button->setIconSize(QSize(design::ShadowrocketStyle::icons.body,design::ShadowrocketStyle::icons.body));
-        button->setFocusPolicy(Qt::StrongFocus);button->setAccessibleName(name);button->setToolTip(name);
+        button->setFocusPolicy(Qt::StrongFocus);UiText::set(button,"accessibleName",name);UiText::set(button,"toolTip",name);
         connect(button,&QToolButton::clicked,this,[this,action] { emit actionRequested(action); });return button;
     };
-    menu_=tool(Action::Menu,"配置操作",this);menu_->setObjectName("profileCardGrip");
-    refresh_=tool(Action::Refresh,"检查更新",actionSlot_);review_=tool(Action::ReviewUpdate,"查看待应用更新",actionSlot_);
-    open_=tool(Action::Open,"配置详情",actionSlot_);open_->setObjectName("openProfileCardDetails");
+    menu_=tool(Action::Menu,localized("ProfileCardWidget","Profile actions"),this);menu_->setObjectName("profileCardGrip");
+    refresh_=tool(Action::Refresh,localized("ProfileCardWidget","Check for updates"),actionSlot_);review_=tool(Action::ReviewUpdate,localized("ProfileCardWidget","Review pending update"),actionSlot_);
+    open_=tool(Action::Open,localized("ProfileCardWidget","Profile details"),actionSlot_);open_->setObjectName("openProfileCardDetails");
     for(auto* button:{refresh_,review_,open_})actionSlot_->addWidget(button);
-    progress_=new QLabel;progress_->setObjectName("profileCardProgress");progress_->setAlignment(Qt::AlignCenter);progress_->setAccessibleName("正在更新");progress_->setToolTip("正在更新，原版本保留");actionSlot_->addWidget(progress_);
+    progress_=new QLabel;progress_->setObjectName("profileCardProgress");progress_->setAlignment(Qt::AlignCenter);UiText::set(progress_,"accessibleName",localized("ProfileCardWidget","Updating"));UiText::set(progress_,"toolTip",localized("ProfileCardWidget","Updating; the previous version is kept"));actionSlot_->addWidget(progress_);
     connect(UiTheme::notifier(),&UiTheme::AppearanceNotifier::changed,this,[this] { updateAppearance();arrange(); });
     nameEditor_=new QLineEdit(this);nameEditor_->setObjectName("profileInlineName");nameEditor_->setMaxLength(120);
-    nameEditor_->setAccessibleName("配置名称");UiTheme::applyTextRole(nameEditor_,UiTheme::TextRole::Section);nameEditor_->hide();nameEditor_->installEventFilter(this);
+    UiText::set(nameEditor_,"accessibleName",localized("ProfileCardWidget","Profile name"));UiTheme::applyTextRole(nameEditor_,UiTheme::TextRole::Section);nameEditor_->hide();nameEditor_->installEventFilter(this);
     connect(nameEditor_,&QLineEdit::returnPressed,this,[this] {
         const auto next=nameEditor_->text().trimmed();if(next.isEmpty())return;
         nameEditor_->hide();title_->show();if(next!=title_->text())emit renameRequested(next);
@@ -91,19 +93,20 @@ void ProfileCardWidget::setProfile(const QModelIndex& index) {
     running_=index.data(ProfileRowModel::IsRunning).toBool();updating_=index.data(ProfileRowModel::Updating).toBool();
     title_->setText(index.data(Qt::DisplayRole).toString());title_->setToolTip(title_->text());
     const auto source=index.data(ProfileRowModel::SourceLabel).toString();
-    const auto type=tunnel_?QString("WireGuard"):local_?QString("本地文件"):QString("订阅");
+    const auto type=tunnel_?QString("WireGuard"):local_?QString(QCoreApplication::translate("ProfileCardWidget","Local file")):QString(QCoreApplication::translate("ProfileCardWidget","Subscription"));
     auto caption=tunnel_?type:kind=="remote"?QUrl(source).host():source;
     if(caption.isEmpty()||caption==title_->text())caption=type;
-    const auto status=updating_?QString("正在更新"):failed_?QString("更新失败"):candidate_?QString("待审更新"):running_?QString("运行中"):QString();
-    source_->setText(status.isEmpty()?caption:type+" · "+status);
+    const auto status=updating_?QString(QCoreApplication::translate("ProfileCardWidget","Updating")):failed_?QString(QCoreApplication::translate("ProfileCardWidget","Update failed")):candidate_?QString(QCoreApplication::translate("ProfileCardWidget","Review update")):running_?QString(QCoreApplication::translate("ProfileCardWidget","Running")):QString();
+    // State is the useful new information; repeating the type can hide it on narrow cards.
+    source_->setText(status.isEmpty()?caption:status);
     source_->setToolTip(source);time_->setText(index.data(ProfileRowModel::UpdatedLabel).toString());
     const auto stamp=QDateTime::fromString(index.data(ProfileRowModel::UpdatedAt).toString(),Qt::ISODate).toLocalTime();
-    time_->setToolTip(stamp.isValid()?QString("上次成功更新：%1").arg(stamp.toString("yyyy-MM-dd HH:mm:ss")):QString("尚未更新"));
+    time_->setToolTip(stamp.isValid()?QString(QCoreApplication::translate("ProfileCardWidget","Last successful update: %1")).arg(stamp.toString("yyyy-MM-dd HH:mm:ss")):QString(QCoreApplication::translate("ProfileCardWidget","Not updated yet")));
     title_->setProperty("currentSubscription",currentProfile_);setProperty("currentSubscription",currentProfile_);
     setProperty("wireGuardCard",tunnel_);if(wasCurrent!=currentProfile_){style()->unpolish(this);style()->polish(this);}
     refresh_->setEnabled(writable_&&canRefresh_&&!updating_);
     actionSlot_->setCurrentWidget(updating_?static_cast<QWidget*>(progress_):candidate_?review_:canRefresh_&&!tunnel_?refresh_:open_);
-    refresh_->setToolTip(failed_?"上次更新失败；点击重试，原版本保留":"检查更新");
+    UiText::set(refresh_,"toolTip",failed_?localized("ProfileCardWidget","The last update failed; click to retry. The previous version is kept"):localized("ProfileCardWidget","Check for updates"));
     setAccessibleName(title_->text());setAccessibleDescription(index.data(ProfileRowModel::Detail).toString());
     updateAppearance();arrange();
 }
@@ -115,7 +118,7 @@ void ProfileCardWidget::setBatchMode(bool enabled) { batch_=enabled;updateAppear
 void ProfileCardWidget::setWritable(bool writable) { if(writable_==writable)return;writable_=writable;refresh_->setEnabled(writable_&&canRefresh_&&!updating_);updateAppearance(); }
 void ProfileCardWidget::updateAppearance() {
     using G=UiIcons::Glyph;
-    menu_->setAccessibleName(batch_?"选择配置":"配置操作");menu_->setToolTip(batch_?menu_->accessibleName():QString("配置操作；拖动可排序"));
+    UiText::set(menu_,"accessibleName",batch_?localized("ProfileCardWidget","Select profile"):localized("ProfileCardWidget","Profile actions"));UiText::set(menu_,"toolTip",batch_?localized("ProfileCardWidget","Select profile"):localized("ProfileCardWidget","Profile actions; drag to reorder"));
     const int iconSize=batch_?design::ShadowrocketStyle::icons.body:design::ShadowrocketStyle::profileCard.actionSize;
     menu_->setIconSize(QSize(iconSize,iconSize));
     menu_->setIcon(batch_?UiIcons::icon(selected_?G::Check:G::Square,selected_?UiTheme::Brand:UiTheme::Secondary):UiIcons::tile(tunnel_?G::Link:local_?G::Folder:G::Globe,iconSize));
@@ -124,7 +127,7 @@ void ProfileCardWidget::updateAppearance() {
     review_->setIcon(UiIcons::icon(G::Import,UiTheme::Brand));open_->setIcon(UiIcons::icon(G::Info,UiTheme::Secondary));
     current_->setPixmap(UiIcons::icon(G::Check,UiTheme::Brand).pixmap(design::ShadowrocketStyle::icons.nav,design::ShadowrocketStyle::icons.nav));
     progress_->setPixmap(UiIcons::icon(G::Clock,UiTheme::Secondary).pixmap(design::ShadowrocketStyle::icons.body,design::ShadowrocketStyle::icons.body));
-    current_->setAccessibleName(tunnel_?(running_?"当前连接配置":"待连接配置"):"当前订阅");current_->setToolTip(current_->accessibleName());
+    UiText::set(current_,"accessibleName",tunnel_?(running_?localized("ProfileCardWidget","Connected profile"):localized("ProfileCardWidget","Selected profile, not connected")):localized("ProfileCardWidget","Current subscription"));current_->setToolTip(current_->accessibleName());
     current_->setVisible(currentProfile_);
 }
 QAbstractButton* ProfileCardWidget::button(Action action) const {

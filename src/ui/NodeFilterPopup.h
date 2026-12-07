@@ -1,5 +1,7 @@
 #pragma once
 
+#include "UiText.h"
+#include <QCoreApplication>
 #include "PopupShell.h"
 #include "UiTheme.h"
 #include "WindowUiFactories.h"
@@ -17,7 +19,7 @@ class NodeFilterPopup final : public PopupShell {
 public:
     explicit NodeFilterPopup(QWidget* anchor) : PopupShell(anchor) {
         setObjectName("nodeFilterPopup");
-        auto* heading = new QLabel("筛选节点", this);
+        auto* heading = UiText::label(localized("NodeFilterPopup","Filter nodes"), this);
         heading->setProperty("secondary", true);
         body()->addWidget(heading);
         notice_ = new QLabel(this);
@@ -56,7 +58,7 @@ public:
             clearNotice();
             return;
         }
-        notice_->setText(QStringLiteral("筛选值已失效，已回到全部：%1").arg(labels.join(QStringLiteral("、"))));
+        UiText::set(notice_,"text",localized("NodeFilterPopup","Some filter values are no longer available; showing all: %1").arg(labels.join(QStringLiteral(", "))));
         notice_->show();
         refit();
     }

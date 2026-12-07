@@ -1,5 +1,7 @@
 #pragma once
 
+#include "UiText.h"
+#include <QCoreApplication>
 #include "PopupShell.h"
 #include "UiIcons.h"
 #include "UiTheme.h"
@@ -22,7 +24,7 @@ public:
         setAttribute(Qt::WA_DeleteOnClose);
         query_ = new QLineEdit(this);
         query_->setObjectName("groupSearch");
-        query_->setPlaceholderText("搜索策略组");
+        UiText::set(query_,"placeholderText",localized("GroupPickerPopup","Search proxy groups"));
         body()->addWidget(query_);
         choices_ = new QListWidget(this);
         choices_->setObjectName("groupChoices");
@@ -33,7 +35,7 @@ public:
                                     design::ShadowrocketStyle::icons.nav));
         body()->addWidget(choices_);
         // 过滤后没有任何可见项时必须给出提示，而不是留一块空白（M2）。
-        empty_ = new QLabel(QStringLiteral("没有匹配的策略组"), this);
+        empty_ = UiText::label(localized("GroupPickerPopup","No matching proxy groups"), this);
         empty_->setObjectName("groupPickerEmpty");
         empty_->setAlignment(Qt::AlignCenter);
         empty_->setProperty("secondary", true);

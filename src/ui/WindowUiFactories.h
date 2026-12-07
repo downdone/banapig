@@ -1,4 +1,5 @@
 #pragma once
+#include <QCoreApplication>
 #include "UiTheme.h"
 #include "ChevronToolButton.h"
 #include "EmptyState.h"
@@ -100,7 +101,7 @@ inline void styleTable(QTableView* table) {
     const auto rows=[table]{table->verticalHeader()->setDefaultSectionSize(qMax(UiTheme::TableRow,table->fontMetrics().height()+UiTheme::Spacing2));};
     rows();if(!table->property("_tableStyleBound").toBool()){table->setProperty("_tableStyleBound",true);QObject::connect(UiTheme::notifier(),&UiTheme::AppearanceNotifier::changed,table,rows);}
     table->horizontalHeader()->setDefaultAlignment(Qt::AlignLeft | Qt::AlignVCenter);
-    table->horizontalHeader()->setHighlightSections(false); const auto names=QHash<QString,QString>{{"nodesTable","代理成员列表"},{"profilesTable","订阅列表"},{"connectionsTable","实时连接列表"},{"activeRulesTable","内核规则列表"}}; table->setAccessibleName(names.value(table->objectName(),"数据列表"));
+    table->horizontalHeader()->setHighlightSections(false); const auto names=QHash<QString,LocalizedText>{{"nodesTable",localized("WindowUiFactories","Proxy member list")},{"profilesTable",localized("WindowUiFactories","Subscription list")},{"connectionsTable",localized("WindowUiFactories","Live connection list")},{"activeRulesTable",localized("WindowUiFactories","Core rule list")}}; UiText::set(table,"accessibleName",names.value(table->objectName(),localized("WindowUiFactories","Data list")));
     auto palette = table->palette(); palette.setColor(QPalette::Inactive, QPalette::HighlightedText, palette.color(QPalette::Active, QPalette::HighlightedText)); table->setPalette(palette);
 }
 inline QTableWidget* table(int rows,int columns,QWidget* parent=nullptr) {

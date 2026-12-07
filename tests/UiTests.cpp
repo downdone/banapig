@@ -1,5 +1,7 @@
 #include "app/OperationReceipts.h"
 #include "common/Translation.h"
+#include "ui/WindowControls.h"
+#include "ui/ProviderActionsToolbar.h"
 #include "ui/AlarmDialog.h"
 #include "ui/LogPanel.h"
 #include "core/MihomoClient.h"
@@ -1182,7 +1184,7 @@ private slots:
         QCOMPARE(sourceLabel->y()+sourceLabel->fontMetrics().ascent(),timeLabel->y()+timeLabel->fontMetrics().ascent());
         QVERIFY(!titleLabel->geometry().intersects(slotRect(reviewButton)));
         QCOMPARE(titleLabel->text(),remote.name);
-        QCOMPARE(sourceLabel->text(),QString("订阅 · 待审更新"));
+        QCOMPARE(sourceLabel->text(),QString("待审更新"));
         QCOMPARE(sourceLabel->toolTip(),QString("http://127.0.0.1:1"));
         QCOMPARE(timeLabel->text(),localTime);QVERIFY(!timeLabel->toolTip().isEmpty());
         QVERIFY(!card->findChild<QLabel*>("profileCardUsage"));
@@ -1283,7 +1285,7 @@ private slots:
             auto* fullTime=fullCard->findChild<QLabel*>("profileCardTime");
             QVERIFY(fullTitle&&fullSource&&fullTime);
             QCOMPARE(fullTitle->text(),longName);
-            QCOMPARE(fullSource->text(),QString("订阅 · 待审更新"));
+            QCOMPARE(fullSource->text(),QString("待审更新"));
             QCOMPARE(fullSource->toolTip(),"https://"+host);
             QCOMPARE(fullTime->text(),localTime);
             QTRY_VERIFY(fullTitle->height()>=fullTitle->heightForWidth(fullTitle->width()));
@@ -4246,7 +4248,7 @@ private slots:
         QTRY_COMPARE(finished.size(),1);QVERIFY2(finished.last()[0].toBool(),qUtf8Printable(finished.last()[1].toString()));QCOMPARE(controller.profileUpdateId(),QString());QVERIFY(!list->model()->index(0,0).data(ProfileRowModel::Updating).toBool());QCOMPARE(controller.state().activeProfile,updatingProfile.id);QVERIFY(!controller.state().ready);
     }
     void profileCardsShareCompactStateAndIdentitySlots() {
-        const auto restore=qScopeGuard([]{UiTheme::setPreferences("system",100);});
+        const auto restore=qScopeGuard([]{Translation::instance().setLanguage("zh_CN");UiTheme::setPreferences("system",100);});
         for(const auto& appearance:QStringList{"light","dark"})for(int scale:{100,120}){
             UiTheme::setPreferences(appearance,scale);QWidget host;auto* layout=new QVBoxLayout(&host);auto* proxy=new ProfileCardList;auto* tunnels=new ProfileCardList;layout->addWidget(proxy,3);layout->addWidget(tunnels,1);
             QVector<Profile> profiles;for(int i=0;i<6;++i){Profile p;p.id=QString("state-%1").arg(i);p.name=i==0?"example.test":QString("网络 %1").arg(i);p.sourceType=i==1?"file":"url";p.source=i==1?"local.yaml":"https://example.test/private?token=hidden";p.active=p.candidate="same";p.updated=QDateTime::currentDateTimeUtc().addSecs(-28800).toString(Qt::ISODate);profiles.append(p);}
@@ -4266,6 +4268,33 @@ private slots:
                 QCOMPARE(card->button(ProfileCardWidget::Action::Menu)->iconSize(),QSize(32,32));QCOMPARE(card->button(ProfileCardWidget::Action::Menu)->icon().actualSize(QSize(32,32)),QSize(32,32));
             }
             const auto shots=qEnvironmentVariable("BANAPIG_UI_SCREENSHOTS");if(!shots.isEmpty()){QDir().mkpath(shots);host.grab().save(shots+QString("/d05-cards-%1-%2.png").arg(appearance).arg(scale));}
+            if(appearance=="light"&&scale==100){
+                auto* card=cardAt(proxy,1);const auto identity=QPersistentModelIndex(proxy->model()->index(1,0));
+                proxy->view()->selectionModel()->select(identity,QItemSelectionModel::Select);card->beginRename();
+                auto* draft=banapig::test::requireChild<QLineEdit>(card,"profileInlineName");QVERIFY(draft);draft->setText("User draft %1");
+                QSignalSpy resets(proxy->model(),&QAbstractItemModel::modelReset),renames(card,&ProfileCardWidget::renameRequested),actions(card,&ProfileCardWidget::actionRequested),edited(draft,&QLineEdit::textChanged);
+                QSignalSpy selection(proxy->view()->selectionModel(),&QItemSelectionModel::selectionChanged);
+                WindowControls chrome(&host,&host);ProviderActionsToolbar providerTools;
+                auto* sourceText=banapig::test::requireChild<QLabel>(cardAt(proxy,0),"profileCardSource");QVERIFY(sourceText);
+                auto* pendingText=banapig::test::requireChild<QLabel>(cardAt(proxy,2),"profileCardSource");QVERIFY(pendingText);
+                auto* maximize=banapig::test::requireChild<QToolButton>(&chrome,"windowMaximize");QVERIFY(maximize);
+                GroupPickerPopup picker(&host);picker.setAttribute(Qt::WA_DeleteOnClose,false);picker.addChoice("User group %1",true);
+                auto* query=banapig::test::requireChild<QLineEdit>(&picker,"groupSearch");QVERIFY(query);query->setText("User");QSignalSpy queryEdits(query,&QLineEdit::textChanged);
+                QVERIFY(Translation::instance().setLanguage("en"));QCoreApplication::processEvents();
+                QCOMPARE(cardAt(proxy,1),card);QVERIFY(identity.isValid());QVERIFY(proxy->view()->selectionModel()->isSelected(identity));
+                QCOMPARE(draft->text(),QString("User draft %1"));QVERIFY(draft->isVisible());
+                QCOMPARE(sourceText->text(),QString("Subscription"));
+                QVERIFY(pendingText->text().contains("Review update"));QVERIFY(pendingText->fontMetrics().horizontalAdvance(pendingText->text())<=pendingText->width());
+                QCOMPARE(maximize->accessibleName(),QString("Maximize"));
+                QCOMPARE(providerTools.button(ProviderActionsToolbar::Action::Policy)->text(),QString("Download and updates…"));
+                QCOMPARE(query->placeholderText(),QString("Search proxy groups"));QCOMPARE(query->text(),QString("User"));
+                const auto shots=qEnvironmentVariable("BANAPIG_UI_SCREENSHOTS");if(!shots.isEmpty()){QDir().mkpath(shots);QVERIFY(host.grab().save(shots+"/shared-cards-en-draft.png"));}
+                QVERIFY(Translation::instance().setLanguage("zh_CN"));QCoreApplication::processEvents();
+                QCOMPARE(cardAt(proxy,1),card);QCOMPARE(draft->text(),QString("User draft %1"));QVERIFY(draft->isVisible());
+                QCOMPARE(sourceText->text(),QString("订阅"));
+                QCOMPARE(query->text(),QString("User"));QCOMPARE(queryEdits.size(),0);QCOMPARE(resets.size(),0);QCOMPARE(renames.size(),0);QCOMPARE(actions.size(),0);QCOMPARE(edited.size(),0);QCOMPARE(selection.size(),0);
+                draft->hide();
+            }
             ProfileCardList::Capabilities caps;caps.batchSelection=true;caps.selectCurrent=true;proxy->setCapabilities(caps);proxy->setBatchMode(true);proxy->view()->selectionModel()->select(proxy->model()->index(1,0),QItemSelectionModel::Select);QCOMPARE(proxy->model()->index(5,0).data(ProfileRowModel::IsCurrent).toBool(),true);proxy->setWritable(false);QVERIFY(cardAt(proxy,0)->findChild<QLabel*>("profileCardTitle")->isEnabled());QVERIFY(!cardAt(proxy,0)->button(ProfileCardWidget::Action::Refresh)->isEnabled());
         }
     }
@@ -4333,7 +4362,7 @@ private slots:
         QTest::qWait(60); QCOMPARE(finished.size(),2); QVERIFY(controller.profiles().isEmpty());
         const auto path=data.path()+"/valid.yaml";
         const auto before=dialog->size();
-        const auto hintHeight=banapig::test::requireChild<QLabel>( dialog,"importHint")->height(); const auto submitPosition=submit->mapTo(dialog,QPoint());
+        const auto submitPosition=submit->mapTo(dialog,QPoint());
         const auto invalid=QString("proxies: []\nrules: ['IP-CIDR,<b>%1</b>,DIRECT']\n").arg(QString(1200,'x')).toUtf8();
         QVERIFY(writeAtomic(path,invalid).ok); dialog->setPrefill(path,false); submit->click();
         QTRY_COMPARE_WITH_TIMEOUT(finished.size(),3,10000); QVERIFY(!finished.last()[0].toBool());
@@ -4341,11 +4370,11 @@ private slots:
         QCOMPARE(feedback->textFormat(),Qt::PlainText); QCOMPARE(feedback->accessibleDescription(),finished.last()[1].toString());
         QVERIFY(feedback->accessibleDescription().size()<120);
         QVERIFY(feedback->text().contains("内核拒绝当前配置"));
-        QCOMPARE(feedback->text(),feedback->accessibleDescription()); QVERIFY(!feedback->wordWrap());
+        QCOMPARE(feedback->text(),feedback->accessibleDescription()); QVERIFY(feedback->wordWrap());
         QTRY_VERIFY(controller.diagnostics()->lines().join('\n').contains("IP-CIDR"));
         QVERIFY(!feedback->text().contains(QString(100,'x')));
         QCoreApplication::processEvents(); QCOMPARE(dialog->size(),before);
-        QCOMPARE(feedback->height(),hintHeight); QCOMPARE(submit->mapTo(dialog,QPoint()),submitPosition);
+        QVERIFY(feedback->height()>=feedback->heightForWidth(feedback->width())); QCOMPARE(submit->mapTo(dialog,QPoint()),submitPosition);
         QHelpEvent tooltip(QEvent::ToolTip,QPoint(2,2),feedback->mapToGlobal(QPoint(2,2)));
         QApplication::sendEvent(feedback,&tooltip);
         QVERIFY(!QToolTip::text().contains("&lt;qt&gt;"));

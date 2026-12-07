@@ -1,3 +1,5 @@
+#include "UiText.h"
+#include <QCoreApplication>
 #include "WindowControls.h"
 #include "UiTheme.h"
 #include "UiIcons.h"
@@ -6,16 +8,16 @@
 #include <QToolButton>
 namespace banapig {
 WindowControls::WindowControls(QWidget* window,QWidget* parent,WindowControlRole role):QWidget(parent),window_(window) {
-    setObjectName("windowControls"); setAccessibleName("窗口操作");
+    setObjectName("windowControls"); UiText::set(this,"accessibleName",localized("WindowControls","Window controls"));
     auto* row=new QHBoxLayout(this); row->setContentsMargins(0,0,0,0); row->setSpacing(0);
-    const auto make=[this,row](const char* name,const QString& description) {
+    const auto make=[this,row](const char* name,const LocalizedText& description) {
         auto* button=new QToolButton(this); button->setObjectName(name);
-        button->setProperty("windowChromeButton",true); button->setAccessibleName(description); button->setToolTip(description);
+        button->setProperty("windowChromeButton",true); UiText::set(button,"accessibleName",description); UiText::set(button,"toolTip",description);
         button->setFixedSize(UiTheme::MinimumTarget,UiTheme::MinimumTarget);
         button->setIconSize(QSize(design::ShadowrocketStyle::icons.nav,design::ShadowrocketStyle::icons.nav));
         button->setFocusPolicy(Qt::StrongFocus); button->installEventFilter(this); row->addWidget(button); return button;
     };
-    minimize_=make("windowMinimize","最小化"); maximize_=make("windowMaximize","最大化"); close_=make("windowClose","关闭窗口");
+    minimize_=make("windowMinimize",localized("WindowControls","Minimize")); maximize_=make("windowMaximize",localized("WindowControls","Maximize")); close_=make("windowClose",localized("WindowControls","Close window"));
     minimize_->setVisible(role==WindowControlRole::Main);maximize_->setVisible(role!=WindowControlRole::CompactTask);
     close_->setProperty("destructiveChrome",true);
     connect(minimize_,&QToolButton::clicked,this,[this] { if (window_) window_->showMinimized(); });
@@ -32,8 +34,8 @@ void WindowControls::refresh() {
         button->setIcon(UiIcons::icon(glyph,hovered?(button==close_?UiTheme::OnPrimary:UiTheme::Ink):UiTheme::Secondary));
     };
     icon(minimize_,G::WindowMinimize); icon(maximize_,window_&&window_->isMaximized()?G::WindowRestore:G::WindowMaximize); icon(close_,G::Close);
-    const auto action=window_&&window_->isMaximized()?QStringLiteral("还原窗口"):QStringLiteral("最大化");
-    maximize_->setAccessibleName(action); maximize_->setToolTip(action);
+    const auto action=window_&&window_->isMaximized()?localized("WindowControls","Restore window"):localized("WindowControls","Maximize");
+    UiText::set(maximize_,"accessibleName",action); UiText::set(maximize_,"toolTip",action);
 }
 bool WindowControls::eventFilter(QObject* watched,QEvent* event) {
     if (watched==window_ && event->type()==QEvent::WindowStateChange) refresh();

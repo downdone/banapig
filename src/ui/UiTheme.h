@@ -37,16 +37,16 @@ inline constexpr int RowControl = 32;
 inline constexpr int RowBar = 56;
 inline constexpr int MenuRowHeight = TableRow;
 static_assert(RowSection==24 && MenuRowHeight==28 && RowControl==32 && RowStandard==36 && RowBar==56,
-              "行高阶梯必须是 24/28/32/36/56");
-static_assert(MenuRowHeight==TableRow, "菜单与表格必须同为密集行 28");
+              "The row-height ladder must be 24/28/32/36/56");
+static_assert(MenuRowHeight==TableRow, "Menus and tables must share the dense row height of 28");
 static_assert(RowSection < MenuRowHeight && MenuRowHeight < RowControl &&
-              RowControl < RowStandard && RowStandard < RowBar, "行高阶梯必须严格递增");
+              RowControl < RowStandard && RowStandard < RowBar, "Row heights must increase strictly");
 static_assert(RowStandard==design::ShadowrocketStyle::geometry.rowHeight &&
               RowStandard==design::ShadowrocketStyle::geometry.settingRowHeight &&
               RowStandard==design::ShadowrocketStyle::geometry.nodeRowHeight &&
               RowStandard==design::ShadowrocketStyle::geometry.profileRowHeight,
-              "标准行别名必须与 geometry 一致");
-static_assert(RowControl==MinimumTarget && RowBar==TopbarHeight, "控件/顶栏别名必须与基础 token 一致");
+              "Standard row aliases must match geometry");
+static_assert(RowControl==MinimumTarget && RowBar==TopbarHeight, "Control and topbar aliases must match base tokens");
 // 侧栏一级导航的徽标直径：4 网格、固定像素画布（不是图标档位，不得复用 icons）。
 inline constexpr int SidebarBadge = 24;
 // 间距只用 4 的倍数；1/2 仅用于 1px 描边与 hairline 补偿。
@@ -90,8 +90,8 @@ inline constexpr int DrawerLabelMinWidth = 110;
 inline constexpr int DrawerStackBreakpoint = 860;
 inline constexpr int DrawerActionsGap = 22;
 inline constexpr int DrawerBottomInset = 30;
-static_assert(DrawerLabelMinWidth < DrawerContentMaxWidth, "抽屉键列必须窄于正文列");
-static_assert(DrawerContentMaxWidth < DrawerStackBreakpoint, "抽屉断点必须大于正文列宽");
+static_assert(DrawerLabelMinWidth < DrawerContentMaxWidth, "The drawer label column must be narrower than its content");
+static_assert(DrawerContentMaxWidth < DrawerStackBreakpoint, "The drawer breakpoint must exceed its content width");
 #ifdef Q_OS_MACOS
 inline constexpr double BodyPoints=design::ShadowrocketStyle::typography.bodyPointsMac;
 #else

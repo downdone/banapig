@@ -28,7 +28,7 @@ inline constexpr int TunnelLogs = 14;
 // ProxyProfiles（带隧道上下文时到 TunnelProfiles），不再有独立页面。
 // 数值写成字面量是为了让 ViewIds/ContainerIds 一致性门禁仍能解析到该常量（见 static_assert）。
 inline constexpr int Profiles = 8;
-static_assert(Profiles == ProxyProfiles, "Profiles 必须保持为 ProxyProfiles 的旧键别名");
+static_assert(Profiles == ProxyProfiles, "Profiles must remain the legacy alias of ProxyProfiles");
 // 数据页的四个页签。顺序与原型一致：流量 / 连接 / 测试 / 日志。
 enum class DataTab { Traffic = 0, Connections = 1, Tests = 2, Logs = 3 };
 inline constexpr int DataTabCount = 4;

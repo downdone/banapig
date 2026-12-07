@@ -2,6 +2,12 @@
 
 ## I18N35 规则与国际化基础（2026-12-06，全局迁移进行中）
 
+共用呈现/配置卡片批（2026-12-07）：18文件94候选收口，11条编译断言直接英文，窗口按钮/品牌/弹层/工具条静态属性复用UiText；相对时间、状态形状、订阅用量与模型纯显示用Qt翻译。ProfileRowModel只发dataChanged，卡片复用原syncCard，不reset、不重建或发命令；同一菜单tooltip去掉列表的第二写入者。shared-build产品/主UI/UiText目标成功，shared-reviewed-build产品/主UI成功；首轮shared-native行为3 passed，但原图发现英文Subscription前缀挤掉关键状态，改为状态优先后补宽度断言。shared-reviewed-native为3 passed/1216毫秒，五张明暗/100与120%和英文草稿图已逐张直接审视，待审/失败/更新中/运行状态完整，用户长名可省略，订阅token未显示。
+
+shared-tests七项首轮中六项通过（UiText、工作区配置、状态形状、用量及两目录），subscription_cards旧两处断言仍要求“订阅 · 待审更新”而失败；修订为状态优先契约后，shared-final-tests订阅卡首轮通过19.44秒。该轮ui_components及自动重试暴露failedImportRetainsDraftUntilExplicitRetry旧断言仍要求!wordWrap，和此前6a2aeec已验的纯文本换行合同冲突，未改产品错误/隐私策略。修订为wordWrap与实际heightForWidth完整容纳，保留纯文本/敏感长串不泄露/草稿及操作区位置断言；shared-import-fixture-build重建主UI成功，shared-import-fixture-tests仅复验该失败场景和本批语言/卡片反例，4 passed/0 failed。原完整ui_components失败保留，不伪称本轮整项首轮通过，最终冻结再跑默认集成。
+
+源候选1507→1413、101→83文件、1399→1314种、108→99重复；中文产品1859→1940，英文标准21另计。源码42505行（此前42474）、跨模块边520→522，公共命令/Controller头闭包/债务不增；token、合同237、测试接线与架构分层/规模检查通过。未打便携包，继续全局摘要和其他业务域，不把离线映射草稿记为完成。
+
 技术诊断集中英文化（2026-12-07）：经用途核对，15文件156条平台/权限服务端、Unsupported、隔离测量和安装恢复技术原因直接英文；不加词条或动态源，不改注释、用户数据、协议字段/错误码或算法。ProxyCoordinator接管恢复、TunNative安装操作和快捷键恢复提示明确留待业务摘要批，混合ProfileStore/用量呈现未粗放替换。technical-bulk-build产品、BanapigTunService及引擎/TUN/协议/备份/快捷键/安装入口目标成功；technical-bulk-tests八项首轮全过225.83秒，包含两目录门禁。架构规模零漂移、分层和合同237通过，无新增运行机制；服务只构建未安装/启用，未改宿主代理/路由。Windows外的Unsupported分支未实跑，不宣称跨平台验证。
 
 源码扫描1663→1507候选、116→101文件、1554→1399种、109→108重复；中文产品目录1859及英文标准21不增长。离线复用现有译文候选仅138条，不能用词库匹配代替用途审查；另已准备33个共用/业务UI文件255条待用映射，尚未作为实现/验证成果。本批后继续共用呈现及配置卡片，不为每个文案单独构建。未出新包，全量用途分类和动态收口仍在实施。

@@ -68,11 +68,11 @@ inline constexpr double profileCardBorder=1.2, profileCardCurrentBorder=stroke.e
 inline constexpr SummaryCard summaryCard{92, 236, 16, 12, 32, 7, 32, 1, 4, 8};
 static_assert(geometry.controlHeight==32 && geometry.tableRow==28 && geometry.rowHeight==36 &&
                   geometry.settingRowHeight==36 && geometry.nodeRowHeight==36 && geometry.profileRowHeight==36 &&
-                  geometry.topbarHeight==56, "行高阶梯必须为 24/28/32/36/56");
+                  geometry.topbarHeight==56, "The row-height ladder must be 24/28/32/36/56");
 static_assert(icons.small < icons.nav && icons.nav < icons.body && icons.body < icons.large,
-              "图标尺寸必须递增");
+              "Icon sizes must increase strictly");
 static_assert(radius.small < radius.control && radius.control < radius.menu &&
-              radius.menu < radius.panel, "圆角四档必须严格递增");
+              radius.menu < radius.panel, "The four radius tiers must increase strictly");
 inline constexpr Typography typography{10.5,10.5,9, 14,12,20,18, 9};
 inline constexpr int emphasisWeightWindows=700, emphasisWeightOther=600;
 inline constexpr int brandPoints=16;

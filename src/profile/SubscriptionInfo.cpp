@@ -5,6 +5,7 @@
 // tests: profile_usage_tests, engine
 // spec: docs/architecture.md
 #include "SubscriptionInfo.h"
+#include <QCoreApplication>
 #include <QDateTime>
 #include <QRegularExpression>
 
@@ -50,10 +51,10 @@ QString SubscriptionInfo::summary(const QJsonObject& info) {
     if (info.contains("upload") && info.contains("download") && info.contains("total")) {
         const auto used = info["upload"].toString().toLongLong() + info["download"].toString().toLongLong();
         const auto total = info["total"].toString().toLongLong();
-        text << (total > 0 ? "剩余 " + bytes(qMax(0LL, total-used)) + " / " + bytes(total) : "已用 " + bytes(used));
+        text << (total > 0 ? QCoreApplication::translate("SubscriptionInfo","Remaining ") + bytes(qMax(0LL, total-used)) + " / " + bytes(total) : QCoreApplication::translate("SubscriptionInfo","Used ") + bytes(used));
     }
     const auto expire = info["expire"].toString().toLongLong();
-    if (expire > 0) text << "到期 " + QDateTime::fromSecsSinceEpoch(expire).toLocalTime().toString("yyyy-MM-dd");
+    if (expire > 0) text << QCoreApplication::translate("SubscriptionInfo","Expires ") + QDateTime::fromSecsSinceEpoch(expire).toLocalTime().toString("yyyy-MM-dd");
     return text.join(" · ");
 }
 }

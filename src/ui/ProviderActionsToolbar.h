@@ -13,10 +13,10 @@ public:
     enum class Action { Reload, Refresh, Policy, All, Compare };
     explicit ProviderActionsToolbar(QWidget* parent=nullptr):QWidget(parent) {
         setObjectName("providerToolbar");auto* row=new WrapLayout(this);
-        const std::array<std::pair<const char*,const char*>,5> entries{{
-            {"刷新列表","reloadProviderList"},{"更新选中","refreshProvider"},{"下载与更新…","providerPolicy"},{"更新全部","refreshAllProviders"},{"查看变化 / 应用","providerApplyCandidate"}}};
-        for(size_t i=0;i<entries.size();++i){auto* control=WindowParts::button(QString::fromUtf8(entries[i].first));control->setObjectName(QString::fromUtf8(entries[i].second));buttons_[i]=control;row->addWidget(control);}
-        close_=new TaskFooter(QDialogButtonBox::Close);close_->button(QDialogButtonBox::Close)->setText("关闭");row->addWidget(close_);
+        const std::array<std::pair<LocalizedText,const char*>,5> entries{{
+            {localized("ProviderActionsToolbar","Refresh list"),"reloadProviderList"},{localized("ProviderActionsToolbar","Update selected"),"refreshProvider"},{localized("ProviderActionsToolbar","Download and updates\u2026"),"providerPolicy"},{localized("ProviderActionsToolbar","Update all"),"refreshAllProviders"},{localized("ProviderActionsToolbar","Review changes / Apply"),"providerApplyCandidate"}}};
+        for(size_t i=0;i<entries.size();++i){auto* control=WindowParts::button(entries[i].first);control->setObjectName(QString::fromUtf8(entries[i].second));buttons_[i]=control;row->addWidget(control);}
+        close_=new TaskFooter(QDialogButtonBox::Close);row->addWidget(close_);
     }
     QPushButton* button(Action action)const{return buttons_[size_t(action)];}
     QDialogButtonBox* closeButtons()const{return close_;}

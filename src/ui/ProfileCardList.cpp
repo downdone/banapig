@@ -438,7 +438,6 @@ void ProfileCardList::syncCard(const QModelIndex& index) {
         card->setProfile(index);card->setBatchMode(batchMode_);
         card->setWritable(writable_);
         card->setSelected(list_->selectionModel()->isSelected(index));
-        if(!batchMode_ && capabilities_.reorder)card->button(ProfileCardWidget::Action::Menu)->setToolTip("配置操作；拖动调整顺序");
     }
 }
 

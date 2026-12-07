@@ -1,3 +1,4 @@
+#include <QCoreApplication>
 #include "StatusShape.h"
 #include "UiTheme.h"
 #include <QPainter>
@@ -56,11 +57,11 @@ StatusShape::Kind StatusShape::kindOf(const QString& state) {
 
 QString StatusShape::accessibleName(const QString& state) {
     switch (kindOf(state)) {
-    case Kind::SolidCircle: return QStringLiteral("成功");
-    case Kind::Triangle: return QStringLiteral("警告");
-    case Kind::Square: return QStringLiteral("失败");
-    case Kind::Ring: return QStringLiteral("进行中");
-    case Kind::Dot: return QStringLiteral("空闲");
+    case Kind::SolidCircle: return QCoreApplication::translate("StatusShape","Success");
+    case Kind::Triangle: return QCoreApplication::translate("StatusShape","Warning");
+    case Kind::Square: return QCoreApplication::translate("StatusShape","Failed");
+    case Kind::Ring: return QCoreApplication::translate("StatusShape","In progress");
+    case Kind::Dot: return QCoreApplication::translate("StatusShape","Idle");
     }
     return {};
 }

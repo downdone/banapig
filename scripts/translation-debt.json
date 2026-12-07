@@ -772,11 +772,6 @@
       "eb48ed47fc73f8a0",
       "fb46750330a7a178"
     ],
-    "src/profile/SubscriptionInfo.cpp": [
-      "0b4e187b92d41458",
-      "448f5f17536a46ea",
-      "8ae1c0fa90306e73"
-    ],
     "src/profile/WebDavClient.cpp": [
       "030f6357ec15a60a",
       "0f2fa4147c21f0de",
@@ -821,10 +816,6 @@
       "f35cb401814e4c91",
       "f7cb251618f5f1be"
     ],
-    "src/ui/BrandSignature.cpp": [
-      "6bbd5d2d0d9028fd",
-      "804b9950c6233fdb"
-    ],
     "src/ui/ChainPreview.h": [
       "06e48c0da8a3f24d",
       "0ea8cf0a0a6f9a92",
@@ -837,17 +828,8 @@
       "9da696f92953c3f7",
       "cb5da055d3f58522"
     ],
-    "src/ui/design/ShadowrocketStyle.h": [
-      "34bea58e2d41046b",
-      "40b8a73311cda2f6",
-      "f73c1bdbfc9838d5"
-    ],
     "src/ui/design/ShadowrocketStyleSheet.cpp": [
       "6c68a36321a2a955"
-    ],
-    "src/ui/GroupPickerPopup.h": [
-      "853d17b1fb6837d1",
-      "8badb9143e31a2a9"
     ],
     "src/ui/GuiHost.cpp": [
       "12b995ae7f87a07a"
@@ -1406,14 +1388,6 @@
       "fdf5a91a6187c5d0",
       "fe7924154ec0333a"
     ],
-    "src/ui/NodeFilterPopup.h": [
-      "09e9ba50211cda39",
-      "935fab636534df63"
-    ],
-    "src/ui/NodeRowView.h": [
-      "548ec772ea8e9009",
-      "e395bda3c4b35c40"
-    ],
     "src/ui/OverviewAccessCard.cpp": [
       "0af1be5c5ce30ad1",
       "b35489ea90e780c9"
@@ -1490,66 +1464,9 @@
       "e73444a586ece756",
       "f0739b467a3ad99c"
     ],
-    "src/ui/ProfileCardList.cpp": [
-      "b42a108910e8ba6b"
-    ],
-    "src/ui/ProfileCardWidget.cpp": [
-      "1ea925a2a41f8669",
-      "1f683036cf157168",
-      "23006d19efc15c98",
-      "325690af9568c99d",
-      "3869799c5a8d7f4d",
-      "4c6f27e3662f4c61",
-      "66a05c9600229d47",
-      "6a7526d17770d3bc",
-      "8379391c29c32d34",
-      "8a4d0e2e7e764b2b",
-      "9adfb2d8cadfebd3",
-      "b5efd86992d87390",
-      "ce8f4c8652e28b30",
-      "d52c1c8be82a32a2",
-      "e5e386eb8b72f73f",
-      "ed4eb45f6aad908e",
-      "ede79d38792e9b6f",
-      "edfd72b34b782b9a",
-      "f18c753771fa8a42",
-      "f4c9aa294c816655",
-      "fbe8cd930c641090"
-    ],
-    "src/ui/ProfileCollectionTools.cpp": [
-      "0ccdf72e48933446",
-      "676e7e472327c365",
-      "7d7ce83460f3ae21",
-      "cc9b44fc8b4d413b",
-      "d03a06218764d187"
-    ],
-    "src/ui/ProfileRowModel.h": [
-      "07a0ef27ebab1409",
-      "0fb6c547b9ed46d0",
-      "2492b2840d51ed5d",
-      "24c9abfb8d0d3056",
-      "28e89192a08fef1d",
-      "2e6929a0709794c6",
-      "3ad81c45c3ed672d",
-      "4dd750ee6ffc5802",
-      "62dc3cd45a189d25",
-      "7023e5b9d99a9449",
-      "70377af4ea5e8d0d",
-      "949d4e48009befc4",
-      "96a962c9fcc6af50",
-      "ad518c4bc752d4da"
-    ],
     "src/ui/ProtocolImportQueue.cpp": [
       "aa39c9ddf4ac551d",
       "bfb09f17ebf32636"
-    ],
-    "src/ui/ProviderActionsToolbar.h": [
-      "21480004213a43f4",
-      "3866806cd231e80d",
-      "7b14b89b5bb986da",
-      "92cf13c88da5498d",
-      "a1e25e38896d730e",
-      "eacdf3141e68e8eb"
     ],
     "src/ui/ProvidersDialog.cpp": [
       "11b9806cab948214",
@@ -1627,22 +1544,8 @@
       "ede1f3abd30ff4f8",
       "ef6a5735a6e5cfa1"
     ],
-    "src/ui/ProxyTakeoverDecision.h": [
-      "30456e712270c688",
-      "4fa6cdbf13079926",
-      "a1d14b9a7e72cadb",
-      "d2cd3ebcb1a33ae9",
-      "decb0b96466d8ceb"
-    ],
     "src/ui/ProxyTestsPage.cpp": [
       "2aaef17986965813"
-    ],
-    "src/ui/RelativeTime.h": [
-      "3869799c5a8d7f4d",
-      "6e79ff49cd128c32",
-      "b3c9561a8eb2825c",
-      "e04e4fe49edf3a48",
-      "eed2cb5492853a2f"
     ],
     "src/ui/SkeletonBlock.cpp": [
       "2fd6c077269f8b5a"
@@ -1650,13 +1553,6 @@
     "src/ui/SmokeRunner.cpp": [
       "c08f8117dd2de1b8",
       "c796b1f596b0af89"
-    ],
-    "src/ui/StatusShape.cpp": [
-      "08729fca199db9d1",
-      "47a68e8081d33e6f",
-      "e4f73c35da043ee9",
-      "f06dbc633bcf8add",
-      "fdeefd190544370c"
     ],
     "src/ui/TunnelLogsPage.cpp": [
       "1551340f1df588a4"
@@ -1684,32 +1580,6 @@
       "ade0afea53583e9e",
       "aedef18948366a5a",
       "bfc77ec5700435c0"
-    ],
-    "src/ui/UiTheme.h": [
-      "30bfb12edc8ad9fb",
-      "58114b65a433634d",
-      "5cb1760266bbd8e5",
-      "68e6303fcb6561d4",
-      "8c002e83c8fb85f9",
-      "a73bce312e382b1d",
-      "b390a3d7a18be900"
-    ],
-    "src/ui/ViewIds.h": [
-      "f6dde6d2b3f23317"
-    ],
-    "src/ui/WindowControls.cpp": [
-      "1e53104cd384a75b",
-      "339256b7bf14e895",
-      "861906feccd6581b",
-      "984a9563f148725b",
-      "b78a97941a27d741"
-    ],
-    "src/ui/WindowUiFactories.h": [
-      "1f604fa1a0b785e2",
-      "350622541799db64",
-      "bdec6d3779aa62d5",
-      "dee0abc11d29354e",
-      "f9e540115f2cd8bc"
     ]
   }
 }

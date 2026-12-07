@@ -5,7 +5,9 @@
 // lifecycle: UI-thread snapshots; incremental signals follow stable object IDs
 // tests: ui_components, workspace_profiles_ui
 // spec: docs/architecture.md
+#include <QCoreApplication>
 #include "domain/Types.h"
+#include "common/Translation.h"
 #include "RelativeTime.h"
 #include "profile/SubscriptionInfo.h"
 #include "domain/WireGuardProfile.h"
@@ -24,7 +26,11 @@ public:
     // data() 的自定义角色；列固定为 1。
     enum Role { RowRole = Qt::UserRole + 1, IsCurrent, Kind, ProfileId, Detail, UsageRatio, UsageText,
                 SourceLabel, UpdatedLabel, CanRefresh, HasCandidate, UpdateError, MixedEngines, IsRunning, ActiveVersion, CandidateVersion, UpdatedAt, Updating };
-    explicit ProfileRowModel(QObject* parent = nullptr) : QAbstractListModel(parent) {}
+    explicit ProfileRowModel(QObject* parent = nullptr) : QAbstractListModel(parent) {
+        connect(&Translation::instance(),&Translation::languageChanged,this,[this]{
+            if(rowCount()>0)emit dataChanged(index(0),index(rowCount()-1));
+        });
+    }
     void setProfiles(QVector<Profile> profiles,QVector<WireGuardProfile> tunnels={}) {
         beginResetModel(); profiles_=std::move(profiles); tunnels_=std::move(tunnels); endResetModel();
     }
@@ -131,19 +137,19 @@ public:
             case Kind: return QString("wireguard");
             case IsCurrent: return tunnel.id==wireGuardSelectedId_;
             case IsRunning: return tunnel.id==wireGuardId_;
-            case SourceLabel: return QString("WireGuard 隧道");
+            case SourceLabel: return QString(QCoreApplication::translate("ProfileRowModel","WireGuard tunnel"));
             case UpdatedAt: return tunnel.updated;
             case UpdatedLabel: return relativeUpdateTime(tunnel.updated);
             case HasCandidate: return !tunnel.active.isEmpty() && tunnel.candidate!=tunnel.active;
             case Detail:
-            case Qt::ToolTipRole: return QString("%1 · WireGuard 隧道 · %2 个 Peer").arg(tunnel.name).arg(tunnel.summary.value("peer_count").toInt());
+            case Qt::ToolTipRole: return QString(QCoreApplication::translate("ProfileRowModel","%1 \u00b7 WireGuard tunnel \u00b7 %2 peers")).arg(tunnel.name).arg(tunnel.summary.value("peer_count").toInt());
             default: return {};
             }
         }
         const bool active = !activeId_.isEmpty() && profile->id == activeId_;
         const bool pending = !profile->active.isEmpty() && !profile->candidate.isEmpty() && profile->candidate != profile->active;
         const auto stamp = QDateTime::fromString(profile->updated, Qt::ISODate).toLocalTime();
-        const auto when = stamp.isValid() ? stamp.toString("MM-dd HH:mm") : QStringLiteral("尚未获取");
+        const auto when = stamp.isValid() ? stamp.toString("MM-dd HH:mm") : QCoreApplication::translate("ProfileRowModel","Not fetched yet");
         switch (role) {
         case ActiveVersion: return profile->active;
         case CandidateVersion: return profile->candidate;
@@ -156,15 +162,15 @@ public:
         case Updating: return profile->id==updatingId_;
         case SourceLabel: {
             if (profile->sourceType != "url")
-                return (tunnels_.isEmpty()?QString():QString("代理 · "))+
-                    (profile->source.isEmpty() ? QStringLiteral("本地快照") : QFileInfo(profile->source).fileName());
+                return (tunnels_.isEmpty()?QString():QString(QCoreApplication::translate("ProfileRowModel","Proxy \u00b7 ")))+
+                    (profile->source.isEmpty() ? QCoreApplication::translate("ProfileRowModel","Local snapshot") : QFileInfo(profile->source).fileName());
             const QUrl source(profile->source);
-            if (source.host().isEmpty()) return QStringLiteral("远程订阅");
+            if (source.host().isEmpty()) return QCoreApplication::translate("ProfileRowModel","Remote subscription");
             QUrl publicUrl;
             publicUrl.setScheme(source.scheme());
             publicUrl.setHost(source.host());
             publicUrl.setPort(source.port());
-            return (tunnels_.isEmpty()?QString():QString("代理 · "))+publicUrl.toDisplayString();
+            return (tunnels_.isEmpty()?QString():QString(QCoreApplication::translate("ProfileRowModel","Proxy \u00b7 ")))+publicUrl.toDisplayString();
         }
         case UpdatedAt: return profile->updated;
         case UpdatedLabel: return relativeUpdateTime(profile->updated);
@@ -173,12 +179,12 @@ public:
         case UpdateError: return profile->updateError;
         case Detail: {
             QString detail = profile->sourceType == "url"
-                ? QString("远程订阅 · %1 · 每 %2 小时检查").arg(when).arg(profile->updateIntervalHours)
-                : QString("本地配置 · %1").arg(when);
-            if (active) detail += ready_ ? QStringLiteral(" · 正在运行") : QStringLiteral(" · 已选用 · 未运行");
-            else detail += QStringLiteral(" · 尚未使用");
-            if (pending) detail += QStringLiteral(" · 有更新待应用");
-            if (!profile->updateError.isEmpty()) detail += QStringLiteral(" · 更新失败，保留原版本");
+                ? QString(QCoreApplication::translate("ProfileRowModel","Remote subscription \u00b7 %1 \u00b7 check every %2 hours")).arg(when).arg(profile->updateIntervalHours)
+                : QString(QCoreApplication::translate("ProfileRowModel","Local profile \u00b7 %1")).arg(when);
+            if (active) detail += ready_ ? QCoreApplication::translate("ProfileRowModel"," \u00b7 Running") : QCoreApplication::translate("ProfileRowModel"," \u00b7 Selected \u00b7 Stopped");
+            else detail += QCoreApplication::translate("ProfileRowModel"," \u00b7 Not in use");
+            if (pending) detail += QCoreApplication::translate("ProfileRowModel"," \u00b7 Update ready to apply");
+            if (!profile->updateError.isEmpty()) detail += QCoreApplication::translate("ProfileRowModel"," \u00b7 Update failed; previous version kept");
             return detail;
         }
         case UsageRatio: {
@@ -193,7 +199,7 @@ public:
             const auto summary = SubscriptionInfo::summary(profile->subscriptionInfo);
             return summary;
         }
-        case Qt::ToolTipRole: return profile->name + "\n点击卡片打开配置内容\n" + data(index, Detail).toString() + (profile->updateError.isEmpty() ? QString() : "\n" + profile->updateError);
+        case Qt::ToolTipRole: return profile->name + QCoreApplication::translate("ProfileRowModel","\nClick the card to open its contents\n") + data(index, Detail).toString() + (profile->updateError.isEmpty() ? QString() : "\n" + profile->updateError);
         default: return {};
         }
     }

@@ -6453,22 +6453,22 @@ Manual target latency, for this selection only</source>
     <context>
         <name>ProfileSetup</name>
         <message>
-            <location filename="../../src/ui/WindowUiFactories.h" line="15" />
+            <location filename="../../src/ui/WindowUiFactories.h" line="16" />
             <source>No profile selected</source>
             <translation>还未使用配置</translation>
         </message>
         <message>
-            <location filename="../../src/ui/WindowUiFactories.h" line="15" />
+            <location filename="../../src/ui/WindowUiFactories.h" line="16" />
             <source>Select profile</source>
             <translation>选择配置</translation>
         </message>
         <message>
-            <location filename="../../src/ui/WindowUiFactories.h" line="16" />
+            <location filename="../../src/ui/WindowUiFactories.h" line="17" />
             <source>No profiles yet</source>
             <translation>还没有配置</translation>
         </message>
         <message>
-            <location filename="../../src/ui/WindowUiFactories.h" line="16" />
+            <location filename="../../src/ui/WindowUiFactories.h" line="17" />
             <source>Import profile</source>
             <translation>导入配置</translation>
         </message>
@@ -10079,6 +10079,468 @@ Next scheduled: %3%4</source>
             <location filename="../../src/profile/OfficialCoreSource.cpp" line="131" />
             <source>The ZIP executable is missing or its directory is incomplete</source>
             <translation>ZIP程序缺失或目录不完整</translation>
+        </message>
+    </context>
+    <context>
+        <name>BrandSignature</name>
+        <message>
+            <location filename="../../src/ui/BrandSignature.cpp" line="15" />
+            <source>Banapig banana pig symbol</source>
+            <translation>Banapig 香蕉猪标志</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/BrandSignature.cpp" line="18" />
+            <source>banapig wordmark</source>
+            <translation>banapig · 蕉小猪</translation>
+        </message>
+    </context>
+    <context>
+        <name>GroupPickerPopup</name>
+        <message>
+            <location filename="../../src/ui/GroupPickerPopup.h" line="27" />
+            <source>Search proxy groups</source>
+            <translation>搜索策略组</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/GroupPickerPopup.h" line="38" />
+            <source>No matching proxy groups</source>
+            <translation>没有匹配的策略组</translation>
+        </message>
+    </context>
+    <context>
+        <name>NodeFilterPopup</name>
+        <message>
+            <location filename="../../src/ui/NodeFilterPopup.h" line="22" />
+            <source>Filter nodes</source>
+            <translation>筛选节点</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/NodeFilterPopup.h" line="61" />
+            <source>Some filter values are no longer available; showing all: %1</source>
+            <translation>筛选值已失效，已回到全部：%1</translation>
+        </message>
+    </context>
+    <context>
+        <name>NodeRowView</name>
+        <message>
+            <location filename="../../src/ui/NodeRowView.h" line="51" />
+            <source>Retest this node without switching to it</source>
+            <translation>重新测试此节点延迟，不切换节点</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/NodeRowView.h" line="51" />
+            <source>Testing is unavailable; wait for the core or the current task</source>
+            <translation>当前无法测速，请等待内核就绪或任务结束</translation>
+        </message>
+    </context>
+    <context>
+        <name>ProfileCardWidget</name>
+        <message>
+            <location filename="../../src/ui/ProfileCardWidget.cpp" line="33" />
+            <source>Current profile</source>
+            <translation>当前配置</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ProfileCardWidget.cpp" line="42" />
+            <location filename="../../src/ui/ProfileCardWidget.cpp" line="120" />
+            <source>Profile actions</source>
+            <translation>配置操作</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ProfileCardWidget.cpp" line="43" />
+            <location filename="../../src/ui/ProfileCardWidget.cpp" line="108" />
+            <source>Check for updates</source>
+            <translation>检查更新</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ProfileCardWidget.cpp" line="43" />
+            <source>Review pending update</source>
+            <translation>查看待应用更新</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ProfileCardWidget.cpp" line="44" />
+            <source>Profile details</source>
+            <translation>配置详情</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ProfileCardWidget.cpp" line="46" />
+            <location filename="../../src/ui/ProfileCardWidget.cpp" line="99" />
+            <source>Updating</source>
+            <translation>正在更新</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ProfileCardWidget.cpp" line="46" />
+            <source>Updating; the previous version is kept</source>
+            <translation>正在更新，原版本保留</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ProfileCardWidget.cpp" line="49" />
+            <source>Profile name</source>
+            <translation>配置名称</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ProfileCardWidget.cpp" line="96" />
+            <source>Local file</source>
+            <translation>本地文件</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ProfileCardWidget.cpp" line="96" />
+            <source>Subscription</source>
+            <translation>订阅</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ProfileCardWidget.cpp" line="99" />
+            <source>Update failed</source>
+            <translation>更新失败</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ProfileCardWidget.cpp" line="99" />
+            <source>Review update</source>
+            <translation>待审更新</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ProfileCardWidget.cpp" line="99" />
+            <source>Running</source>
+            <translation>运行中</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ProfileCardWidget.cpp" line="103" />
+            <source>Last successful update: %1</source>
+            <translation>上次成功更新：%1</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ProfileCardWidget.cpp" line="103" />
+            <source>Not updated yet</source>
+            <translation>尚未更新</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ProfileCardWidget.cpp" line="108" />
+            <source>The last update failed; click to retry. The previous version is kept</source>
+            <translation>上次更新失败；点击重试，原版本保留</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ProfileCardWidget.cpp" line="120" />
+            <source>Select profile</source>
+            <translation>选择配置</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ProfileCardWidget.cpp" line="120" />
+            <source>Profile actions; drag to reorder</source>
+            <translation>配置操作；拖动可排序</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ProfileCardWidget.cpp" line="129" />
+            <source>Connected profile</source>
+            <translation>当前连接配置</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ProfileCardWidget.cpp" line="129" />
+            <source>Selected profile, not connected</source>
+            <translation>待连接配置</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ProfileCardWidget.cpp" line="129" />
+            <source>Current subscription</source>
+            <translation>当前订阅</translation>
+        </message>
+    </context>
+    <context>
+        <name>ProfileCollectionTools</name>
+        <message>
+            <location filename="../../src/ui/ProfileCollectionTools.cpp" line="27" />
+            <source>Manage selection</source>
+            <translation>批量管理</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ProfileCollectionTools.cpp" line="28" />
+            <location filename="../../src/ui/ProfileCollectionTools.cpp" line="46" />
+            <source>Check all for updates</source>
+            <translation>全部检查更新</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ProfileCollectionTools.cpp" line="31" />
+            <source>View current profile (redacted)</source>
+            <translation>查看当前配置（脱敏）</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ProfileCollectionTools.cpp" line="32" />
+            <source>Reapply current subscription</source>
+            <translation>重新应用当前订阅</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ProfileCollectionTools.cpp" line="46" />
+            <source>View update progress</source>
+            <translation>查看更新进度</translation>
+        </message>
+    </context>
+    <context>
+        <name>ProfileRowModel</name>
+        <message>
+            <location filename="../../src/ui/ProfileRowModel.h" line="140" />
+            <source>WireGuard tunnel</source>
+            <translation>WireGuard 隧道</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ProfileRowModel.h" line="145" />
+            <source>%1 · WireGuard tunnel · %2 peers</source>
+            <translation>%1 · WireGuard 隧道 · %2 个 Peer</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ProfileRowModel.h" line="152" />
+            <source>Not fetched yet</source>
+            <translation>尚未获取</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ProfileRowModel.h" line="165" />
+            <location filename="../../src/ui/ProfileRowModel.h" line="173" />
+            <source>Proxy · </source>
+            <translation>代理 · </translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ProfileRowModel.h" line="166" />
+            <source>Local snapshot</source>
+            <translation>本地快照</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ProfileRowModel.h" line="168" />
+            <source>Remote subscription</source>
+            <translation>远程订阅</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ProfileRowModel.h" line="182" />
+            <source>Remote subscription · %1 · check every %2 hours</source>
+            <translation>远程订阅 · %1 · 每 %2 小时检查</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ProfileRowModel.h" line="183" />
+            <source>Local profile · %1</source>
+            <translation>本地配置 · %1</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ProfileRowModel.h" line="184" />
+            <source> · Running</source>
+            <translation> · 正在运行</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ProfileRowModel.h" line="184" />
+            <source> · Selected · Stopped</source>
+            <translation> · 已选用 · 未运行</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ProfileRowModel.h" line="185" />
+            <source> · Not in use</source>
+            <translation> · 尚未使用</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ProfileRowModel.h" line="186" />
+            <source> · Update ready to apply</source>
+            <translation> · 有更新待应用</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ProfileRowModel.h" line="187" />
+            <source> · Update failed; previous version kept</source>
+            <translation> · 更新失败，保留原版本</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ProfileRowModel.h" line="202" />
+            <source>
+Click the card to open its contents
+</source>
+            <translation>
+点击卡片打开配置内容
+</translation>
+        </message>
+    </context>
+    <context>
+        <name>ProviderActionsToolbar</name>
+        <message>
+            <location filename="../../src/ui/ProviderActionsToolbar.h" line="17" />
+            <source>Refresh list</source>
+            <translation>刷新列表</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ProviderActionsToolbar.h" line="17" />
+            <source>Update selected</source>
+            <translation>更新选中</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ProviderActionsToolbar.h" line="17" />
+            <source>Download and updates…</source>
+            <translation>下载与更新…</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ProviderActionsToolbar.h" line="17" />
+            <source>Update all</source>
+            <translation>更新全部</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ProviderActionsToolbar.h" line="17" />
+            <source>Review changes / Apply</source>
+            <translation>查看变化 / 应用</translation>
+        </message>
+    </context>
+    <context>
+        <name>ProxyTakeoverDecision</name>
+        <message>
+            <location filename="../../src/ui/ProxyTakeoverDecision.h" line="13" />
+            <location filename="../../src/ui/ProxyTakeoverDecision.h" line="20" />
+            <source>Take over the system proxy?</source>
+            <translation>是否接管系统代理？</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ProxyTakeoverDecision.h" line="14" />
+            <location filename="../../src/ui/ProxyTakeoverDecision.h" line="21" />
+            <source>Existing proxy, PAC or automatic detection settings were found. After takeover, applications that follow the system proxy will connect through Banapig.</source>
+            <translation>检测到已有代理、PAC 或自动检测设置。接管后，遵循系统代理的应用将通过 Banapig 连接。</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ProxyTakeoverDecision.h" line="16" />
+            <location filename="../../src/ui/ProxyTakeoverDecision.h" line="22" />
+            <source>The previous settings are saved and restored only while the system settings still belong to Banapig, so later changes by other programs are preserved.</source>
+            <translation>原设置会被保存；仅当系统设置仍属于 Banapig 时才恢复，避免覆盖其他程序后续的修改。</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ProxyTakeoverDecision.h" line="17" />
+            <location filename="../../src/ui/ProxyTakeoverDecision.h" line="23" />
+            <source>Cancel</source>
+            <translation>取消</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ProxyTakeoverDecision.h" line="18" />
+            <location filename="../../src/ui/ProxyTakeoverDecision.h" line="23" />
+            <source>Take over system proxy</source>
+            <translation>接管系统代理</translation>
+        </message>
+    </context>
+    <context>
+        <name>RelativeTime</name>
+        <message>
+            <location filename="../../src/ui/RelativeTime.h" line="10" />
+            <source>Not updated yet</source>
+            <translation>尚未更新</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/RelativeTime.h" line="12" />
+            <source>Updated just now</source>
+            <translation>刚刚更新</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/RelativeTime.h" line="13" />
+            <source>Updated %1 min ago</source>
+            <translation>%1分钟前更新</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/RelativeTime.h" line="14" />
+            <source>Updated %1 h ago</source>
+            <translation>%1小时前更新</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/RelativeTime.h" line="15" />
+            <source>Updated %1 d ago</source>
+            <translation>%1天前更新</translation>
+        </message>
+    </context>
+    <context>
+        <name>StatusShape</name>
+        <message>
+            <location filename="../../src/ui/StatusShape.cpp" line="60" />
+            <source>Success</source>
+            <translation>成功</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/StatusShape.cpp" line="61" />
+            <source>Warning</source>
+            <translation>警告</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/StatusShape.cpp" line="62" />
+            <source>Failed</source>
+            <translation>失败</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/StatusShape.cpp" line="63" />
+            <source>In progress</source>
+            <translation>进行中</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/StatusShape.cpp" line="64" />
+            <source>Idle</source>
+            <translation>空闲</translation>
+        </message>
+    </context>
+    <context>
+        <name>SubscriptionInfo</name>
+        <message>
+            <location filename="../../src/profile/SubscriptionInfo.cpp" line="54" />
+            <source>Remaining </source>
+            <translation>剩余 </translation>
+        </message>
+        <message>
+            <location filename="../../src/profile/SubscriptionInfo.cpp" line="54" />
+            <source>Used </source>
+            <translation>已用 </translation>
+        </message>
+        <message>
+            <location filename="../../src/profile/SubscriptionInfo.cpp" line="57" />
+            <source>Expires </source>
+            <translation>到期 </translation>
+        </message>
+    </context>
+    <context>
+        <name>WindowControls</name>
+        <message>
+            <location filename="../../src/ui/WindowControls.cpp" line="11" />
+            <source>Window controls</source>
+            <translation>窗口操作</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/WindowControls.cpp" line="20" />
+            <source>Minimize</source>
+            <translation>最小化</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/WindowControls.cpp" line="20" />
+            <location filename="../../src/ui/WindowControls.cpp" line="37" />
+            <source>Maximize</source>
+            <translation>最大化</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/WindowControls.cpp" line="20" />
+            <source>Close window</source>
+            <translation>关闭窗口</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/WindowControls.cpp" line="37" />
+            <source>Restore window</source>
+            <translation>还原窗口</translation>
+        </message>
+    </context>
+    <context>
+        <name>WindowUiFactories</name>
+        <message>
+            <location filename="../../src/ui/WindowUiFactories.h" line="104" />
+            <source>Proxy member list</source>
+            <translation>代理成员列表</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/WindowUiFactories.h" line="104" />
+            <source>Subscription list</source>
+            <translation>订阅列表</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/WindowUiFactories.h" line="104" />
+            <source>Live connection list</source>
+            <translation>实时连接列表</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/WindowUiFactories.h" line="104" />
+            <source>Core rule list</source>
+            <translation>内核规则列表</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/WindowUiFactories.h" line="104" />
+            <source>Data list</source>
+            <translation>数据列表</translation>
         </message>
     </context>
 </TS>
