@@ -9889,4 +9889,196 @@ Next scheduled: %3%4</source>
             <translation>无法分析当前静态引用；原草稿保留，请检查定义或重新打开</translation>
         </message>
     </context>
+    <context>
+        <name>CoreUpdate</name>
+        <message>
+            <location filename="../../src/profile/CoreUpdate.cpp" line="26" />
+            <location filename="../../src/profile/CoreUpdate.cpp" line="34" />
+            <source>Windows core updates are not supported on this platform</source>
+            <translation>此平台不支持Windows内核更新</translation>
+        </message>
+        <message>
+            <location filename="../../src/profile/CoreUpdate.cpp" line="28" />
+            <source>Select a complete local mihomo.exe file; links are not allowed</source>
+            <translation>请选择本地完整mihomo.exe文件，不能为链接</translation>
+        </message>
+        <message>
+            <location filename="../../src/profile/CoreUpdate.cpp" line="36" />
+            <source>The core executable exceeds 128 MiB</source>
+            <translation>内核程序超过128 MiB</translation>
+        </message>
+        <message>
+            <location filename="../../src/profile/CoreUpdate.cpp" line="38" />
+            <source>The core file is not a Windows PE executable</source>
+            <translation>内核文件不是Windows PE程序</translation>
+        </message>
+        <message>
+            <location filename="../../src/profile/CoreUpdate.cpp" line="38" />
+            <source>The core file is not a Windows x64 executable</source>
+            <translation>内核文件不是Windows x64程序</translation>
+        </message>
+        <message>
+            <location filename="../../src/profile/CoreUpdate.cpp" line="39" />
+            <source>The core storage directory must not be a link</source>
+            <translation>内核存储目录不能为链接</translation>
+        </message>
+        <message>
+            <location filename="../../src/profile/CoreUpdate.cpp" line="41" />
+            <source>At most 8 core copies can be kept; clean up unused versions first</source>
+            <translation>最多保留8个内核副本，请先清理未使用版本</translation>
+        </message>
+        <message>
+            <location filename="../../src/profile/CoreUpdate.cpp" line="45" />
+            <source>The core copy path or hash is invalid</source>
+            <translation>内核副本路径或哈希无效</translation>
+        </message>
+        <message>
+            <location filename="../../src/profile/CoreUpdate.cpp" line="45" />
+            <source>The core copy changed after preflight; it was not executed</source>
+            <translation>内核副本自预检后发生变化，未执行</translation>
+        </message>
+        <message>
+            <location filename="../../src/profile/CoreUpdate.cpp" line="45" />
+            <source>The core copy manifest does not match</source>
+            <translation>内核副本清单不一致</translation>
+        </message>
+        <message>
+            <location filename="../../src/profile/CoreUpdate.cpp" line="48" />
+            <source>The core directory is a link; it was not cleaned up</source>
+            <translation>内核目录为链接，未清理</translation>
+        </message>
+        <message>
+            <location filename="../../src/profile/CoreUpdate.cpp" line="49" />
+            <source>Could not clean up an unused core copy</source>
+            <translation>未使用内核副本清理失败</translation>
+        </message>
+    </context>
+    <context>
+        <name>OfficialCoreSource</name>
+        <message>
+            <location filename="../../src/profile/OfficialCoreSource.cpp" line="29" />
+            <source>Official release metadata exceeds 2 MiB</source>
+            <translation>官方版本元数据超过2 MiB</translation>
+        </message>
+        <message>
+            <location filename="../../src/profile/OfficialCoreSource.cpp" line="35" />
+            <source>No verifiable official stable release is available; the service may be rate-limited, offline or returning invalid data</source>
+            <translation>没有可验证的官方稳定版本；可能是限流、离线或版本数据异常</translation>
+        </message>
+        <message>
+            <location filename="../../src/profile/OfficialCoreSource.cpp" line="40" />
+            <source>The official release contains duplicate Windows x64 assets</source>
+            <translation>官方版本出现重复Windows x64资产</translation>
+        </message>
+        <message>
+            <location filename="../../src/profile/OfficialCoreSource.cpp" line="47" />
+            <source>The official asset URL, size or SHA-256 is incomplete; downloading is blocked. Use local preflight instead</source>
+            <translation>官方资产地址、大小或SHA-256不完整，未允许下载；可使用本地预检</translation>
+        </message>
+        <message>
+            <location filename="../../src/profile/OfficialCoreSource.cpp" line="50" />
+            <source>The official stable release does not provide a Windows amd64-v1 archive</source>
+            <translation>官方稳定版未提供Windows amd64-v1压缩包</translation>
+        </message>
+        <message>
+            <location filename="../../src/profile/OfficialCoreSource.cpp" line="53" />
+            <source>An official core task is already running</source>
+            <translation>官方内核任务正在进行</translation>
+        </message>
+        <message>
+            <location filename="../../src/profile/OfficialCoreSource.cpp" line="61" />
+            <source>Could not check the official release (including GitHub rate limits); retry later or use local preflight. %1</source>
+            <translation>检查官方版本失败（包括GitHub限流）；可稍后重试或本地预检。%1</translation>
+        </message>
+        <message>
+            <location filename="../../src/profile/OfficialCoreSource.cpp" line="69" />
+            <source>Check the official stable release first</source>
+            <translation>请先检查官方稳定版本</translation>
+        </message>
+        <message>
+            <location filename="../../src/profile/OfficialCoreSource.cpp" line="74" />
+            <source>The official core download size does not match; it was not checked or executed</source>
+            <translation>官方内核下载大小不符，未预检或执行</translation>
+        </message>
+        <message>
+            <location filename="../../src/profile/OfficialCoreSource.cpp" line="81" />
+            <source>The official core task was cancelled</source>
+            <translation>官方内核任务已取消</translation>
+        </message>
+        <message>
+            <location filename="../../src/profile/OfficialCoreSource.cpp" line="86" />
+            <source>The official core archive SHA-256 or size does not match; it was not extracted</source>
+            <translation>官方内核压缩包SHA-256或大小不符，未解包</translation>
+        </message>
+        <message>
+            <location filename="../../src/profile/OfficialCoreSource.cpp" line="94" />
+            <source>The official archive is not a supported single-volume ZIP</source>
+            <translation>官方压缩包不是受支持的单卷ZIP</translation>
+        </message>
+        <message>
+            <location filename="../../src/profile/OfficialCoreSource.cpp" line="96" />
+            <source>The ZIP directory range is invalid</source>
+            <translation>ZIP目录范围无效</translation>
+        </message>
+        <message>
+            <location filename="../../src/profile/OfficialCoreSource.cpp" line="99" />
+            <source>The ZIP directory is damaged</source>
+            <translation>ZIP目录损坏</translation>
+        </message>
+        <message>
+            <location filename="../../src/profile/OfficialCoreSource.cpp" line="105" />
+            <source>The ZIP encryption, format or size is not supported</source>
+            <translation>ZIP加密、格式或大小不受支持</translation>
+        </message>
+        <message>
+            <location filename="../../src/profile/OfficialCoreSource.cpp" line="107" />
+            <source>The ZIP filename is invalid</source>
+            <translation>ZIP文件名无效</translation>
+        </message>
+        <message>
+            <location filename="../../src/profile/OfficialCoreSource.cpp" line="108" />
+            <source>The total ZIP extraction size exceeds 128 MiB</source>
+            <translation>ZIP解压总量超过128 MiB</translation>
+        </message>
+        <message>
+            <location filename="../../src/profile/OfficialCoreSource.cpp" line="110" />
+            <source>The ZIP local header does not match its directory</source>
+            <translation>ZIP本地头与目录不一致</translation>
+        </message>
+        <message>
+            <location filename="../../src/profile/OfficialCoreSource.cpp" line="114" />
+            <source>The ZIP data range or filename does not match</source>
+            <translation>ZIP数据范围或文件名不一致</translation>
+        </message>
+        <message>
+            <location filename="../../src/profile/OfficialCoreSource.cpp" line="116" />
+            <source>The ZIP must contain exactly one Mihomo executable</source>
+            <translation>ZIP应仅含一个Mihomo程序</translation>
+        </message>
+        <message>
+            <location filename="../../src/profile/OfficialCoreSource.cpp" line="119" />
+            <source>The uncompressed ZIP size does not match</source>
+            <translation>ZIP未压缩大小不一致</translation>
+        </message>
+        <message>
+            <location filename="../../src/profile/OfficialCoreSource.cpp" line="123" />
+            <source>Could not initialize the ZIP decoder</source>
+            <translation>ZIP解码器初始化失败</translation>
+        </message>
+        <message>
+            <location filename="../../src/profile/OfficialCoreSource.cpp" line="125" />
+            <source>The compressed ZIP data is damaged or exceeds the extraction limit</source>
+            <translation>ZIP压缩数据损坏或解压超限</translation>
+        </message>
+        <message>
+            <location filename="../../src/profile/OfficialCoreSource.cpp" line="127" />
+            <source>The ZIP executable CRC does not match</source>
+            <translation>ZIP程序CRC不符</translation>
+        </message>
+        <message>
+            <location filename="../../src/profile/OfficialCoreSource.cpp" line="131" />
+            <source>The ZIP executable is missing or its directory is incomplete</source>
+            <translation>ZIP程序缺失或目录不完整</translation>
+        </message>
+    </context>
 </TS>

@@ -2,6 +2,10 @@
 
 ## I18N35 规则与国际化基础（2026-12-06，全局迁移进行中）
 
+内核候选/官方下载源片（2026-12-07）：CoreUpdate与OfficialCoreSource的37条自有摘要全部迁移英文源/中文目录；检查失败前缀嵌套原Result.errorMessage，原data保留，取消结果保留cancelled。PE/x64、哈希/清单、ZIP范围/CRC/预算和官方下载信任条件均未改。source-build产品/官方Core/内核更新目标成功，source-tests六项首轮全过78.51秒：official_core、更新事务/历史/界面及两目录。新增实际SourceFixture反例验证嵌套原因/错误码/取消标记、字面%1、切换语言不新增下载/取消、取消后迟到不重复完成；本地非PE、坏元数据/归档拒绝及输出清空保持，平台writes=0。未执行跨平台Unsupported分支，也无宿主代理写入。
+
+中文产品目录1822→1859、英文标准21另计；源码候选1700→1663，116文件/1554种/109重复。代码42469→42474、跨模块边518→520，其余结构债务不变，架构分层/规模、翻译、合同237、文档219、隐私251及测试接线通过。纯源错误无布局修改，未生成重复截图；无预览包，继续剩余owner及UI缓存迁移。
+
 底层源错误批次（2026-12-07）：CoreDtos/CoreVersionProbe、AtomicFile、YamlFields/ProxyImpact/GeoData共6文件22条自有错误改用各owner的英文源/中文目录，保留校验/大小/深度/预检时限及取消顺序，外部原始原因不反向翻译。首次leaf-build链接失败：新增引擎入口反例错放只链接domain的TranslationTests；移至已链接engine的CoreDtoTests，不放宽目标依赖。leaf-checked-build产品及六测试目标成功。leaf-tests中7项首轮通过（core_dto0.69、translation0.41、proxy_edits20.95、geo3.11、yaml_forms11.68及两目录）；实际错误持有后中英往返、YAML第2行、文件/草稿不变及外部字面量保留通过。Core版本预检取消源往返亦已通过。
 
 core_update整项两次60秒超时，首次及自动重试日志保留在build/i18n35-leaf-tests.log和test-temp失败导出。重试已通过预览宿主9.46秒、真实隔离Core应用/回退33.56秒及停止态应用11.27秒，进入索引失败场景时累计预算耗尽。全部9槽按更新事务/历史版本/界面布局拆成三项，不改60秒、不删槽；leaf-group-tests三项首轮全过74.25秒（55.47/9.47/9.29）。check_test_wiring零未接线/重复，CONTRACT按实际组更新。workflow_depth原90秒混合超时仍保留，23槽另按事务/节点数据/搜索/表面/页面组合分组，结果另结算。

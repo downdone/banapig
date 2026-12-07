@@ -1,4 +1,7 @@
 #include "app/AppController.h"
+#include "common/Translation.h"
+#include "domain/LocalizedText.h"
+#include "profile/CoreUpdate.h"
 #include "profile/OfficialCoreSource.h"
 #include "domain/TunPolicy.h"
 #include "common/AtomicFile.h"
@@ -71,6 +74,35 @@ public:
 class OfficialCoreTests final : public QObject {
     Q_OBJECT
 private slots:
+    void init() { QVERIFY(Translation::instance().setLanguage("zh_CN")); }
+    void sourceFailuresKeepContextMetadataAndCancellation() {
+        auto& language=Translation::instance();QVERIFY(language.setLanguage("en"));
+        auto fixture=std::make_unique<SourceFixture>();auto* transport=fixture.get();
+        auto underlying=Result::fail(localized("AtomicFile","The file exceeds the size limit"));
+        underlying.data={{"code","SOURCE_LIMIT"},{"cancelled",false}};
+        transport->responses.append({underlying,{}});OfficialCoreSource source(nullptr,std::move(fixture));
+        int calls=0;Result failure;source.check([&](Result result){++calls;failure=std::move(result);});
+        QTRY_COMPARE(calls,1);QVERIFY(!failure.ok);QCOMPARE(failure.data,underlying.data);
+        const auto english=failure.errorMessage().render();QVERIFY(english.endsWith("The file exceeds the size limit"));
+        QTemporaryDir directory;auto platform=std::make_shared<IsolatedPlatform>();ProfileStore store(directory.path(),platform);
+        const auto invalidCore=CoreUpdate::stageBytes(store,"not-a-PE-file");QVERIFY(!invalidCore.ok);
+        const auto invalidRelease=OfficialCoreSource::parseRelease("{}");QVERIFY(!invalidRelease.ok);
+        QByteArray output="previous";const auto invalidArchive=OfficialCoreSource::unpack("invalid",{},output);QVERIFY(!invalidArchive.ok);QVERIFY(output.isEmpty());
+        QVERIFY(language.setLanguage("zh_CN"));
+        QVERIFY(failure.errorMessage().render().endsWith(QString::fromUtf8("文件超过大小限制")));QCOMPARE(failure.data,underlying.data);
+        QVERIFY(invalidCore.errorMessage().render().contains(QString::fromUtf8("不是Windows PE")));
+        QVERIFY(invalidRelease.errorMessage().render().contains(QString::fromUtf8("稳定版本")));
+        QVERIFY(invalidArchive.errorMessage().render().contains(QString::fromUtf8("未解包")));
+        QCOMPARE(transport->urls.size(),1);QCOMPARE(transport->cancels,0);QCOMPARE(calls,1);
+        QVERIFY(language.setLanguage("en"));QCOMPARE(failure.errorMessage().render(),english);
+        transport->responses.append({Result::fail("external-%1"),{}});
+        source.check([&](Result result){++calls;failure=std::move(result);});QTRY_COMPARE(calls,2);
+        QVERIFY(failure.errorMessage().render().endsWith("external-%1"));
+        source.check([&](Result result){++calls;failure=std::move(result);});source.cancel();QCOMPARE(calls,3);
+        QVERIFY(failure.data.value("cancelled").toBool());QCOMPARE(failure.errorMessage().render(),QString("The official core task was cancelled"));
+        QVERIFY(language.setLanguage("zh_CN"));QCOMPARE(failure.errorMessage().render(),QString::fromUtf8("官方内核任务已取消"));
+        QTest::qWait(50);QCOMPARE(calls,3);QVERIFY(source.release().isEmpty());QCOMPARE(platform->writes,0);
+    }
     void metadataRejectsUntrustedOrIncompleteAssets() {
         const auto good=release("archive"); QVERIFY(OfficialCoreSource::parseRelease(QJsonDocument(good).toJson()).ok);
         auto bad=good; bad["prerelease"]=true; QVERIFY(!OfficialCoreSource::parseRelease(QJsonDocument(bad).toJson()).ok);
