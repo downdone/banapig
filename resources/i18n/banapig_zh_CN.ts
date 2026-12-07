@@ -906,7 +906,6 @@
             <translation>内核与数据</translation>
         </message>
         <message>
-            <location filename="../../src/ui/MainWindowSettings.cpp" line="59" />
             <location filename="../../src/ui/MainWindowSettings.cpp" line="157" />
             <location filename="../../src/ui/MainWindowSettings.cpp" line="158" />
             <location filename="../../src/ui/MainWindowSettings.cpp" line="369" />
@@ -920,21 +919,18 @@
             <translation>诊断与文件</translation>
         </message>
         <message>
-            <location filename="../../src/ui/MainWindowSettings.cpp" line="60" />
             <location filename="../../src/ui/MainWindowSettings.cpp" line="163" />
             <location filename="../../src/ui/MainWindowSettings.cpp" line="370" />
             <source>Data folder</source>
             <translation>数据目录</translation>
         </message>
         <message>
-            <location filename="../../src/ui/MainWindowSettings.cpp" line="60" />
             <location filename="../../src/ui/MainWindowSettings.cpp" line="177" />
             <location filename="../../src/ui/MainWindowSettings.cpp" line="371" />
             <source>Log folder</source>
             <translation>日志目录</translation>
         </message>
         <message>
-            <location filename="../../src/ui/MainWindowSettings.cpp" line="60" />
             <location filename="../../src/ui/MainWindowSettings.cpp" line="172" />
             <location filename="../../src/ui/MainWindowSettings.cpp" line="173" />
             <location filename="../../src/ui/MainWindowSettings.cpp" line="372" />
@@ -943,7 +939,6 @@
             <translation>内核目录</translation>
         </message>
         <message>
-            <location filename="../../src/ui/MainWindowSettings.cpp" line="60" />
             <location filename="../../src/ui/MainWindowSettings.cpp" line="173" />
             <location filename="../../src/ui/MainWindowSettings.cpp" line="372" />
             <source>Active configuration</source>
@@ -1194,6 +1189,7 @@
             <translation>查看</translation>
         </message>
         <message>
+            <location filename="../../src/ui/MainWindowSettings.cpp" line="61" />
             <location filename="../../src/ui/MainWindowSettings.cpp" line="218" />
             <location filename="../../src/ui/MainWindowSettings.cpp" line="367" />
             <location filename="../../src/ui/MainWindowSettings.cpp" line="391" />
@@ -1201,6 +1197,7 @@
             <translation>外观</translation>
         </message>
         <message>
+            <location filename="../../src/ui/MainWindowSettings.cpp" line="61" />
             <location filename="../../src/ui/MainWindowSettings.cpp" line="219" />
             <location filename="../../src/ui/MainWindowSettings.cpp" line="367" />
             <location filename="../../src/ui/MainWindowSettings.cpp" line="392" />
@@ -8186,6 +8183,296 @@ Request IP: </source>
             <location filename="../../src/ui/TaskWorkspace.cpp" line="166" />
             <source>Finish or cancel an existing task before opening another.</source>
             <translation>请先完成或取消已有任务，再打开其他任务。</translation>
+        </message>
+    </context>
+    <context>
+        <name>NodeLinkParser</name>
+        <message>
+            <location filename="../../src/app/AppControllerProfiles.cpp" line="238" />
+            <source>Node links are being checked or the application is exiting. Try again later</source>
+            <translation>节点链接正在检查或即将退出，请稍后重试</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/AppControllerProfiles.cpp" line="239" />
+            <source>Node links or reserved names exceed the limit</source>
+            <translation>节点链接或名称集合超过限制</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/AppControllerProfiles.cpp" line="242" />
+            <source>Exiting; preview discarded</source>
+            <translation>正在退出，未保留预览</translation>
+        </message>
+        <message>
+            <location filename="../../src/profile/NodeLinks.cpp" line="29" />
+            <source>Invalid UTF-8 encoding</source>
+            <translation>编码不是有效 UTF-8</translation>
+        </message>
+        <message>
+            <location filename="../../src/profile/NodeLinks.cpp" line="33" />
+            <source>Invalid percent encoding</source>
+            <translation>百分号编码无效</translation>
+        </message>
+        <message>
+            <location filename="../../src/profile/NodeLinks.cpp" line="35" />
+            <source>A field contains control characters or is too long</source>
+            <translation>包含控制字符或字段过长</translation>
+        </message>
+        <message>
+            <location filename="../../src/profile/NodeLinks.cpp" line="38" />
+            <location filename="../../src/profile/NodeLinks.cpp" line="42" />
+            <source>Invalid Base64 encoding</source>
+            <translation>Base64 编码无效</translation>
+        </message>
+        <message>
+            <location filename="../../src/profile/NodeLinks.cpp" line="39" />
+            <source>Mixed Base64 encodings</source>
+            <translation>Base64 编码混用</translation>
+        </message>
+        <message>
+            <location filename="../../src/profile/NodeLinks.cpp" line="40" />
+            <source>Invalid Base64 length</source>
+            <translation>Base64 长度无效</translation>
+        </message>
+        <message>
+            <location filename="../../src/profile/NodeLinks.cpp" line="48" />
+            <source>Invalid field type</source>
+            <translation>字段类型无效</translation>
+        </message>
+        <message>
+            <location filename="../../src/profile/NodeLinks.cpp" line="53" />
+            <source>Boolean options must be 0/1 or true/false</source>
+            <translation>布尔选项须为 0/1 或 true/false</translation>
+        </message>
+        <message>
+            <location filename="../../src/profile/NodeLinks.cpp" line="57" />
+            <source>Invalid UUID format</source>
+            <translation>UUID 格式无效</translation>
+        </message>
+        <message>
+            <location filename="../../src/profile/NodeLinks.cpp" line="63" />
+            <source>An option has duplicate aliases</source>
+            <translation>同一选项存在重复别名</translation>
+        </message>
+        <message>
+            <location filename="../../src/profile/NodeLinks.cpp" line="71" />
+            <source>Unsupported TLS security mode</source>
+            <translation>不支持此 TLS 安全模式</translation>
+        </message>
+        <message>
+            <location filename="../../src/profile/NodeLinks.cpp" line="74" />
+            <source>SNI requires TLS</source>
+            <translation>未开启 TLS 却填写 SNI</translation>
+        </message>
+        <message>
+            <location filename="../../src/profile/NodeLinks.cpp" line="76" />
+            <source>Certificate options require a TLS node</source>
+            <translation>非 TLS 节点不支持证书选项</translation>
+        </message>
+        <message>
+            <location filename="../../src/profile/NodeLinks.cpp" line="78" />
+            <source>This node does not support a client TLS fingerprint</source>
+            <translation>此节点不支持客户端 TLS 指纹</translation>
+        </message>
+        <message>
+            <location filename="../../src/profile/NodeLinks.cpp" line="79" />
+            <source>A certificate fingerprint requires TLS</source>
+            <translation>未开启 TLS 却填写证书指纹</translation>
+        </message>
+        <message>
+            <location filename="../../src/profile/NodeLinks.cpp" line="81" />
+            <source>ALPN requires TLS</source>
+            <translation>未开启 TLS 却填写 ALPN</translation>
+        </message>
+        <message>
+            <location filename="../../src/profile/NodeLinks.cpp" line="82" />
+            <source>Invalid ALPN list</source>
+            <translation>ALPN 列表无效</translation>
+        </message>
+        <message>
+            <location filename="../../src/profile/NodeLinks.cpp" line="86" />
+            <source>Invalid Reality public key or short-id</source>
+            <translation>Reality 公钥或 short-id 无效</translation>
+        </message>
+        <message>
+            <location filename="../../src/profile/NodeLinks.cpp" line="88" />
+            <source>Reality parameters require the corresponding security mode</source>
+            <translation>Reality 参数缺少对应安全模式</translation>
+        </message>
+        <message>
+            <location filename="../../src/profile/NodeLinks.cpp" line="89" />
+            <source>Unsupported flow</source>
+            <translation>不支持此 flow</translation>
+        </message>
+        <message>
+            <location filename="../../src/profile/NodeLinks.cpp" line="92" />
+            <source>Unsupported transport; use a complete YAML configuration</source>
+            <translation>不支持此传输，请使用完整 YAML</translation>
+        </message>
+        <message>
+            <location filename="../../src/profile/NodeLinks.cpp" line="94" />
+            <source>Invalid WebSocket options</source>
+            <translation>WebSocket 选项无效</translation>
+        </message>
+        <message>
+            <location filename="../../src/profile/NodeLinks.cpp" line="97" />
+            <source>Conflicting or unsupported gRPC options</source>
+            <translation>gRPC 选项有冲突或不受支持</translation>
+        </message>
+        <message>
+            <location filename="../../src/profile/NodeLinks.cpp" line="99" />
+            <source>A TCP node contains options for another transport</source>
+            <translation>TCP 节点包含其他传输选项</translation>
+        </message>
+        <message>
+            <location filename="../../src/profile/NodeLinks.cpp" line="103" />
+            <source>Unsupported link protocol; use a complete YAML configuration</source>
+            <translation>不支持此链接协议，请使用完整 YAML</translation>
+        </message>
+        <message>
+            <location filename="../../src/profile/NodeLinks.cpp" line="105" />
+            <source>Missing link protocol separator</source>
+            <translation>缺少链接协议分隔符</translation>
+        </message>
+        <message>
+            <location filename="../../src/profile/NodeLinks.cpp" line="107" />
+            <source>VMess content is not a valid JSON object</source>
+            <translation>VMess 内容不是有效 JSON 对象</translation>
+        </message>
+        <message>
+            <location filename="../../src/profile/NodeLinks.cpp" line="109" />
+            <source>VMess contains unsupported or duplicate fields</source>
+            <translation>VMess 含不支持或重复字段</translation>
+        </message>
+        <message>
+            <location filename="../../src/profile/NodeLinks.cpp" line="110" />
+            <source>A VMess field is too long or contains control characters</source>
+            <translation>VMess 字段过长或含控制字符</translation>
+        </message>
+        <message>
+            <location filename="../../src/profile/NodeLinks.cpp" line="111" />
+            <source>Unsupported VMess share version</source>
+            <translation>不支持此 VMess 分享版本</translation>
+        </message>
+        <message>
+            <location filename="../../src/profile/NodeLinks.cpp" line="113" />
+            <source>Invalid VMess server or port</source>
+            <translation>VMess 服务器或端口无效</translation>
+        </message>
+        <message>
+            <location filename="../../src/profile/NodeLinks.cpp" line="115" />
+            <source>Invalid VMess alterId</source>
+            <translation>VMess alterId 无效</translation>
+        </message>
+        <message>
+            <location filename="../../src/profile/NodeLinks.cpp" line="117" />
+            <source>VMess TCP camouflage cannot be converted; use a complete YAML configuration</source>
+            <translation>VMess TCP 伪装暂不转换，请使用完整 YAML</translation>
+        </message>
+        <message>
+            <location filename="../../src/profile/NodeLinks.cpp" line="119" />
+            <source>Invalid VMess TLS mode</source>
+            <translation>VMess TLS 模式无效</translation>
+        </message>
+        <message>
+            <location filename="../../src/profile/NodeLinks.cpp" line="126" />
+            <location filename="../../src/profile/NodeLinks.cpp" line="139" />
+            <source>Invalid Shadowsocks authentication</source>
+            <translation>Shadowsocks 认证信息无效</translation>
+        </message>
+        <message>
+            <location filename="../../src/profile/NodeLinks.cpp" line="134" />
+            <source>Invalid server, port or link path</source>
+            <translation>服务器、端口或链接路径无效</translation>
+        </message>
+        <message>
+            <location filename="../../src/profile/NodeLinks.cpp" line="136" />
+            <source>A query parameter is duplicated, too long or contains control characters</source>
+            <translation>查询参数重复、过长或含控制字符</translation>
+        </message>
+        <message>
+            <location filename="../../src/profile/NodeLinks.cpp" line="137" />
+            <source>Authentication is too long or contains control characters</source>
+            <translation>认证信息过长或包含控制字符</translation>
+        </message>
+        <message>
+            <location filename="../../src/profile/NodeLinks.cpp" line="137" />
+            <source>Missing authentication</source>
+            <translation>缺少认证信息</translation>
+        </message>
+        <message>
+            <location filename="../../src/profile/NodeLinks.cpp" line="140" />
+            <source>Plugin links cannot be converted; use a complete YAML configuration</source>
+            <translation>插件链接暂不转换，请使用完整 YAML</translation>
+        </message>
+        <message>
+            <location filename="../../src/profile/NodeLinks.cpp" line="142" />
+            <source>Unsupported VLESS encryption</source>
+            <translation>不支持此 VLESS encryption</translation>
+        </message>
+        <message>
+            <location filename="../../src/profile/NodeLinks.cpp" line="143" />
+            <source>Unsupported UDP encoding</source>
+            <translation>不支持此 UDP 编码</translation>
+        </message>
+        <message>
+            <location filename="../../src/profile/NodeLinks.cpp" line="148" />
+            <source>Unsupported Hysteria2 obfuscation</source>
+            <translation>不支持此 Hysteria2 混淆</translation>
+        </message>
+        <message>
+            <location filename="../../src/profile/NodeLinks.cpp" line="149" />
+            <source>Missing Hysteria2 obfuscation password</source>
+            <translation>缺少 Hysteria2 混淆密码</translation>
+        </message>
+        <message>
+            <location filename="../../src/profile/NodeLinks.cpp" line="149" />
+            <source>An obfuscation password requires a corresponding mode</source>
+            <translation>混淆密码缺少对应模式</translation>
+        </message>
+        <message>
+            <location filename="../../src/profile/NodeLinks.cpp" line="153" />
+            <source>Missing TUIC password</source>
+            <translation>缺少 TUIC 密码</translation>
+        </message>
+        <message>
+            <location filename="../../src/profile/NodeLinks.cpp" line="161" />
+            <source>Unsupported parameters; use a complete YAML configuration. No parameters were ignored</source>
+            <translation>包含尚不支持的参数，请使用完整 YAML；未忽略任何参数</translation>
+        </message>
+        <message>
+            <location filename="../../src/profile/NodeLinks.cpp" line="172" />
+            <source>Node links exceed 64 KiB or contain invalid characters</source>
+            <translation>节点链接超过 64KiB 或包含无效字符</translation>
+        </message>
+        <message>
+            <location filename="../../src/profile/NodeLinks.cpp" line="177" />
+            <source>Line %1: %2</source>
+            <translation>第 %1 行：%2</translation>
+        </message>
+        <message>
+            <location filename="../../src/profile/NodeLinks.cpp" line="178" />
+            <source>At most 64 nodes and 8192 characters per link</source>
+            <translation>最多 64 个节点，每条链接最多 8192 字符</translation>
+        </message>
+        <message>
+            <location filename="../../src/profile/NodeLinks.cpp" line="180" />
+            <source>The name is too long or contains control characters</source>
+            <translation>名称过长或包含控制字符</translation>
+        </message>
+        <message>
+            <location filename="../../src/profile/NodeLinks.cpp" line="181" />
+            <source>The name is too long</source>
+            <translation>名称过长</translation>
+        </message>
+        <message>
+            <location filename="../../src/profile/NodeLinks.cpp" line="184" />
+            <source>The link cannot be converted; check its format or use a complete YAML configuration</source>
+            <translation>链接内容无法转换，请检查格式或使用完整 YAML</translation>
+        </message>
+        <message>
+            <location filename="../../src/profile/NodeLinks.cpp" line="186" />
+            <source>Paste at least one node link, one per line</source>
+            <translation>请粘贴至少一个节点链接，每行一个</translation>
         </message>
     </context>
 </TS>

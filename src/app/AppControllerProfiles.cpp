@@ -1,3 +1,4 @@
+#include "domain/LocalizedText.h"
 // CONTRACT owner=app layer=app
 // invariant: downloaded candidate, active and last-good snapshots remain distinct
 // forbidden: overwriting source or active content during candidate preparation
@@ -234,11 +235,11 @@ void AppController::storeWireGuardCandidate(const QString& name, QByteArray sour
 }
 
 void AppController::previewNodeLinks(const QString& text,const QStringList& reserved,Completion done) {
-    if (nodeLinksPreviewPending_||state_.exiting) { done(Result::fail("节点链接正在检查或即将退出，请稍后重试")); return; }
-    if (text.size()>64*1024||reserved.size()>20000) { done(Result::fail("节点链接或名称集合超过限制")); return; }
+    if (nodeLinksPreviewPending_||state_.exiting) { done(Result::fail(localized("NodeLinkParser","Node links are being checked or the application is exiting. Try again later"))); return; }
+    if (text.size()>64*1024||reserved.size()>20000) { done(Result::fail(localized("NodeLinkParser","Node links or reserved names exceed the limit"))); return; }
     nodeLinksPreviewPending_=true;
     runTask(this,[text,reserved] { return NodeLinks::parse(text,reserved); },[this,done=std::move(done)](Result result) mutable {
-        nodeLinksPreviewPending_=false; done(state_.exiting?Result::fail("正在退出，未保留预览"):std::move(result));
+        nodeLinksPreviewPending_=false; done(state_.exiting?Result::fail(localized("NodeLinkParser","Exiting; preview discarded")):std::move(result));
     });
 }
 

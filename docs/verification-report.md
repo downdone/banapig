@@ -2,6 +2,10 @@
 
 ## I18N35 规则与国际化基础（2026-12-06，全局迁移进行中）
 
+节点链接业务错误片（2026-12-07）：node-parser-build产品/链接目标及tests-build成功。Invalid与每行包装改保留源值，Controller预览忙/超限/退出拒绝同源，NodeLinksEditor仅renderHint重译缓存错误。新生成策略组固定Node selection，真实Core断言同步该新默认名；已有来源不迁移。新/旧中文名称与Node selection保留名碰撞、往返生成JSON/YAML完全一致已验。
+
+node-parser-native四检查点通过1118毫秒，完整node-parser-tests三项首轮通过12.30秒（链接11.87及目录），含固定Core实际导入/失败保持运行版、原子坏批次、机密不出现在错误。新增语言回调保留输入/definitions、0changed/操作/检查。首图将独立夹具留在紧凑输入模式，出现无意义间距，不算任务效果；夹具按实际独立入口调用既有useTaskPresentation并安装应用主题，native-build后reviewed-native3 passed/1020毫秒，原图已审视。最终完整node-parser-final-tests三项首轮通过11.99秒（链接11.50及目录）。目录1516→1573，源债务2039→1980；代码行42309→42312、跨模块边501→504，其他约束债务不增。原始凭据仍仅在用户草稿中，不属于日志；未构建新预览包。
+
 Qt框架目录片（2026-12-07）：官方6.10.2 qtbase_zh_CN.ts原始269504字节、SHA256=e63a70eedd900438ec1c63877c525bcda5c8292803bf0e228995de09fb9ddeb7，1822消息、0unfinished；独立于自有1516消息统计。官方模块CMake第260–267行声明QT_COMMERCIAL_OR_BSD3，与本机同版SPDX Translations包及该QM条目一致；原始TS保持不改，来源/摘要归资源manifest，Qt Company及贡献者署名/BSD文本加入包白名单。许可本地文本固定LF，Git checkout后摘要不因CRLF漂移。
 
 qt-framework-build产品/QtCore翻译/仅Widgets属性目标成功；四项定向首轮全过0.95秒（translation_tests0.26，ui_text_tests0.21及两目录），包括框架翻译安装/卸载、自有Save覆盖优先、后台100次替换、输入未变和标准菜单双语。目录检查新增第三方源/许可摘要反例并通过self-test，不放宽自有未译门禁。menu-build仅重建截图用例，qt-framework-native3 passed/339毫秒，中英文原生编辑菜单已直接审视，菜单项和快捷键完整。源债务仍2039，未用vendor词条虚报自有迁移；代码行42300→42309，其余结构指标无漂移。windeployqt的no-translations保持，中文框架QM编入产品资源，后续同包启动仍待最终预览；尚无新包。

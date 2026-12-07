@@ -51,7 +51,23 @@ void saveSettings(const QString& root) { auto platform=createPlatformServices();
 class NodeLinksTests final : public QObject {
     Q_OBJECT
 private slots:
-    void initTestCase() { QVERIFY(Translation::instance().setLanguage("zh_CN"));WidgetStyle::install(); }
+    void initTestCase() { QVERIFY(Translation::instance().setLanguage("zh_CN"));WidgetStyle::install();UiTheme::install(); }
+    void parserErrorsRetranslateWithoutRecheckingDrafts() {
+        const auto restore=qScopeGuard([]{Translation::instance().setLanguage("zh_CN");});
+        const auto invalid=NodeLinks::parse("vless://PRIVATE_SECRET@127.0.0.1:443");QVERIFY(!invalid.ok);QCOMPARE(invalid.data.value("line").toInt(),1);QVERIFY(!invalid.error.contains("PRIVATE_SECRET"));
+        QVERIFY(Translation::instance().setLanguage("en"));QCOMPARE(invalid.errorMessage().render(),QString("Line 1: Invalid UUID format"));
+        const auto generated=NodeLinks::parse(ss("Node selection")+"\n"+ss(QString::fromUtf8("节点选择")));QVERIFY(generated.ok);
+        QVERIFY(generated.data.value("definitions").toObject().contains("Node selection (2)"));QVERIFY(generated.data.value("definitions").toObject().contains(QString::fromUtf8("节点选择")));
+        QVERIFY(Translation::instance().setLanguage("zh_CN"));const auto regenerated=NodeLinks::parse(ss("Node selection")+"\n"+ss(QString::fromUtf8("节点选择")));QVERIFY(regenerated.ok);QCOMPARE(regenerated.data,generated.data);
+        QTemporaryDir data;AppController controller(data.path(),true);QSignalSpy ready(&controller,&AppController::initialized);controller.initialize();QTRY_COMPARE(ready.count(),1);
+        NodeLinksEditor editor(&controller);editor.useTaskPresentation();editor.resize(850,420);editor.show();editor.setText("vless://PRIVATE_SECRET@127.0.0.1:443");
+        auto* check=editor.findChild<QPushButton*>("checkNodeLinks");check->click();QTRY_VERIFY(!editor.checking());auto* hint=editor.findChild<QLabel*>("nodeLinksHint");QVERIFY(hint->text().contains("UUID"));
+        const auto input=editor.text();const auto definitions=editor.definitions();QSignalSpy changes(&editor,&NodeLinksEditor::changed),operations(&controller,&AppController::operationFinished);
+        QVERIFY(Translation::instance().setLanguage("en"));QTRY_COMPARE(hint->text(),QString("Line 1: Invalid UUID format"));
+        QCOMPARE(editor.text(),input);QCOMPARE(editor.definitions(),definitions);QVERIFY(!editor.checking());QCOMPARE(changes.count(),0);QCOMPARE(operations.count(),0);QVERIFY(!hint->text().contains("PRIVATE_SECRET"));
+        if(const auto out=qEnvironmentVariable("BANAPIG_UI_SCREENSHOTS");!out.isEmpty()){QDir().mkpath(out);QVERIFY(editor.grab().save(out+"/node-link-error-en.png"));}
+        QVERIFY(Translation::instance().setLanguage("zh_CN"));QTRY_COMPARE(hint->text(),invalid.error);QCOMPARE(changes.count(),0);QCOMPARE(operations.count(),0);
+    }
     void commonLinksEncodingAndUniqueNames() {
         const auto parsed=NodeLinks::parse(samples(),{"香港","香港 (2)"}); QVERIFY2(parsed.ok,qUtf8Printable(parsed.error));
         QCOMPARE(parsed.data.value("items").toArray().size(),9); auto definitions=parsed.data.value("definitions").toObject(); QVERIFY(definitions.contains("香港 (3)"));
@@ -76,7 +92,7 @@ private slots:
     void newProfileUsesRealCoreAndFailedImportKeepsRunningVersion() {
         QTemporaryDir root; saveSettings(root.path()); AppController controller(root.path(),true); QSignalSpy init(&controller,&AppController::initialized),finished(&controller,&AppController::operationFinished); controller.initialize(); QTRY_COMPARE(init.size(),1);
         controller.importNodeLinks("Links",samples()); QTRY_COMPARE_WITH_TIMEOUT(finished.size(),1,15000); QVERIFY2(finished.last()[0].toBool(),qUtf8Printable(finished.last()[1].toString())); QCOMPARE(controller.profiles().size(),1); const auto profile=controller.profiles().first(); QVERIFY(profile.source.isEmpty()); QCOMPARE(profile.sourceType,QString("file")); QVERIFY(profile.active.isEmpty()); QVERIFY(!controller.state().ready);
-        controller.activateProfile(profile.id); QTRY_COMPARE_WITH_TIMEOUT(finished.size(),2,15000); QVERIFY2(finished.last()[0].toBool(),qUtf8Printable(finished.last()[1].toString())); QVERIFY(controller.state().ready); QTRY_COMPARE_WITH_TIMEOUT(controller.proxies().value("节点选择").toObject().value("all").toArray().size(),9,5000);
+        controller.activateProfile(profile.id); QTRY_COMPARE_WITH_TIMEOUT(finished.size(),2,15000); QVERIFY2(finished.last()[0].toBool(),qUtf8Printable(finished.last()[1].toString())); QVERIFY(controller.state().ready); QTRY_COMPARE_WITH_TIMEOUT(controller.proxies().value("Node selection").toObject().value("all").toArray().size(),9,5000);
         const auto active=controller.profiles().first().active; const auto generation=controller.state().generation;
         controller.importNodeLinks("Broken",ss()+"\ntrojan://PRIVATE_SECRET@127.0.0.1:443?unsupported=PRIVATE_SECRET"); QTRY_COMPARE(finished.size(),3); QVERIFY(!finished.last()[0].toBool()); QCOMPARE(controller.profiles().size(),1); QCOMPARE(controller.profiles().first().active,active); QVERIFY(controller.state().ready); QVERIFY(controller.state().generation>=generation);
         controller.updateProfilePolicy(profile.id,true,12); QTRY_COMPARE(finished.size(),4); QVERIFY(!finished.last()[0].toBool()); QVERIFY(!controller.profiles().first().autoUpdate);
