@@ -2,6 +2,10 @@
 
 ## I18N35 规则与国际化基础（2026-12-06，全局迁移进行中）
 
+连接目录片（2026-12-07）：connections-build首次因ActivityTableModel缺少QCoreApplication头失败；补明确include后rebuild测试编译发现新增headerData调用缺DisplayRole，修订测试参数后tests-rebuild产品及连接目标成功。两次首错日志保留，没有改Qt默认参数或产品行为绕过。connections-native五检查点通过10853毫秒，包含源model不reset、稳定索引/原metadata/数字排序、暂停采样的语言往返无HTTP/回执/toggled、选中/列宽/偏好和过滤表达式保持。英文暂停页原图已审视；冻结列宽下长状态会省略，完整值可在tooltip读取，未在语言回调自动改列宽。
+
+connections-tests三项首轮全部通过17.76秒（connection_view_tests17.37及两目录检查）。共享模型只发呈现roles/headerDataChanged，页面分离refreshPresentation，语言不setRows/消费返回书签，选项不changed/applySearch/重启debounce，源错误就地重译。目录1238→1339，源债务2324→2218；详情抽屉仍待下一片，不以目录测试替代详情迁移。无预览包。
+
 网站与搜索片：website-build/final-build及directory-metadata-build产品、网站与工作流目标成功。初次目录刷新有两条Settings缺译（WebDAV/Runtime settings），已补齐；该次PowerShell外部断言失败未阻断后续命令，后续命令加显式LASTEXITCODE检查，未复用未完成目录资格。website-native4 passed，但夹具无活动配置导致截图只有空态，不能算卡片审视；补活动配置和真实WidgetStyle/UiTheme后重做。
 
 website-final-native首次待测刷新断言失败：旧中文快照也含42 ms，等待该值不能证明英文回调已执行；改等待英文Selected node后再检查42 ms和running。网站完整CTest的同一失败及一次诊断重试保留在website-tests.log。search-native首次实际目录标题与测试路径不一致，追溯发现ActionRow没有settingSearchName而依赖手工面包屑；共享ActionRow构造/setTitle维护元数据，自动目录按原控件身份索引，同anchor只合关键词；新增实际owner路径及唯一性断言通过，未恢复旧“常用”分组。

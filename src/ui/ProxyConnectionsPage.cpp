@@ -1,3 +1,5 @@
+#include "UiText.h"
+#include "common/TranslationScope.h"
 #include "ProxyConnectionsPage.h"
 
 #include "ConnectionOptions.h"
@@ -35,10 +37,11 @@ using namespace WindowParts;
 ProxyConnectionsPage::ProxyConnectionsPage(AppController* controller, QWidget* parent)
     : QWidget(parent), controller_(controller) {
     setObjectName("proxyConnectionsPage");
-    setAccessibleName(QStringLiteral("代理连接页"));
+    UiText::set(this,"accessibleName",localized("Connections","Proxy connections"));
     buildUi();
     refresh();
     syncState();
+    auto* language=new TranslationScope(this);language->bind(this,[this] {refreshPresentation();});
 }
 
 void ProxyConnectionsPage::buildUi() {
@@ -54,25 +57,25 @@ void ProxyConnectionsPage::buildUi() {
     summary_->setObjectName("connectionSummary");
     auto* summary = new QHBoxLayout(summary_);
     summary->setContentsMargins(0, 0, 0, 0);
-    stats_ = new ElidedLabel("流量 —");
+    stats_ = new ElidedLabel(QCoreApplication::translate("Connections","Traffic —"));
     stats_->setObjectName("connectionStats");
     stats_->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
     summary->addWidget(stats_, 1);
-    pause_ = button("暂停刷新");
+    pause_ = button(QString());
     pause_->setObjectName("pauseConnections");
     pause_->setCheckable(true);
-    pause_->setToolTip("暂停采样并保留阅读快照；恢复后先建立新基线");
+    UiText::set(pause_,"toolTip",localized("Connections","Pause sampling and keep the current snapshot; resume with a fresh baseline"));
     summary->addWidget(pause_);
     connect(pause_, &QPushButton::clicked, controller_, &AppController::setConnectionsPaused);
 
-    detailsAction_ = new QAction("详情", this);
+    detailsAction_ = new QAction(this);UiText::set(detailsAction_,"text",localized("Connections","Details"));
     detailsAction_->setObjectName("connectionDetailsAction");
-    orderAction_ = new QAction("恢复默认顺序", this);
+    orderAction_ = new QAction(this);UiText::set(orderAction_,"text",localized("Connections","Restore default order"));
     orderAction_->setObjectName("defaultConnectionOrder");
-    orderAction_->setToolTip("恢复内核返回的顺序");
-    closeAll_ = new QAction("断开全部…", this);
+    UiText::set(orderAction_,"toolTip",localized("Connections","Restore the order reported by the core"));
+    closeAll_ = new QAction(this);UiText::set(closeAll_,"text",localized("Connections","Disconnect all…"));
     closeAll_->setObjectName("closeAllConnections");
-    closeAll_->setToolTip("关闭内核全部活动连接，需要确认");
+    UiText::set(closeAll_,"toolTip",localized("Connections","Close all active core connections after confirmation"));
     auto* closeAllButton = actionButton(closeAll_, summary, "closeAllConnectionsButton");
     closeAllButton->setProperty("danger", true);
     content->addWidget(summary_);
@@ -80,8 +83,8 @@ void ProxyConnectionsPage::buildUi() {
     connect(detailsAction_, &QAction::triggered, this, [this] { emit detailsRequested(false); });
     connect(orderAction_, &QAction::triggered, this, [this] { if (table_) table_->sortByColumn(-1, Qt::AscendingOrder); });
     connect(closeAll_, &QAction::triggered, this, [this] {
-        if (QMessageBox::question(this, "关闭全部活动连接",
-                "将关闭内核当前的全部活动连接，正在进行的请求可能中断。继续？",
+        if (QMessageBox::question(this, QCoreApplication::translate("Connections","Close all active connections"),
+                QCoreApplication::translate("Connections","Close all active connections in the core? Requests in progress may be interrupted."),
                 QMessageBox::Yes | QMessageBox::No, QMessageBox::No) == QMessageBox::Yes) controller_->closeAllConnections();
     });
 
@@ -89,9 +92,9 @@ void ProxyConnectionsPage::buildUi() {
     viewTabs_->setObjectName("connectionView");
     viewTabs_->setExpanding(false);
     viewTabs_->setDrawBase(false);
-    viewTabs_->addTab("活动连接");
-    viewTabs_->addTab("已结束");
-    viewTabs_->setToolTip("离开快照仅表示本页观察到条目消失；最多保留 1000 条，隐藏后清空");
+    viewTabs_->addTab(QCoreApplication::translate("Connections","Active connections"));
+    viewTabs_->addTab(QCoreApplication::translate("Connections","Ended"));
+    UiText::set(viewTabs_,"toolTip",localized("Connections","An ended snapshot means this page observed the entry disappear; keep at most 1000 entries and clear them when hidden"));
     auto* searchToolbar = new QWidget;
     searchToolbar->setObjectName("connectionToolbar");
     auto* tools = new WrapLayout(searchToolbar);
@@ -99,8 +102,8 @@ void ProxyConnectionsPage::buildUi() {
     tools->addWidget(pause_);
     search_ = new QLineEdit;
     search_->setObjectName("connectionsSearch");
-    search_->setAccessibleName(QStringLiteral("搜索活动与已结束连接"));
-    search_->setPlaceholderText("搜索目标、规则、链路或进程…");
+    UiText::set(search_,"accessibleName",localized("Connections","Search active and ended connections"));
+    UiText::set(search_,"placeholderText",localized("Connections","Search targets, rules, chains or processes…"));
     search_->setClearButtonEnabled(true);
     tools->addWidget(search_);
     content->addWidget(searchToolbar);
@@ -132,8 +135,8 @@ void ProxyConnectionsPage::buildUi() {
     options_->addViewAction(orderAction_);
     connect(table_->horizontalHeader(), &QHeaderView::sortIndicatorChanged, orderAction_, [this] { orderAction_->setEnabled(filter_.sortColumn() >= 0); });
     orderAction_->setEnabled(false);
-    empty_ = emptyState(table_, "暂无活动连接", true);
-    empty_->setAccessibleName(QStringLiteral("连接空态说明"));
+    empty_ = emptyState(table_, QCoreApplication::translate("Connections","No active connections"), true);
+    UiText::set(empty_,"accessibleName",localized("Connections","Connection empty state"));
     empty_->setAlignment(Qt::AlignLeft | Qt::AlignTop);
     if (auto* placeholder = table_->viewport()->layout()) {
         placeholder->setContentsMargins(UiTheme::Spacing4, UiTheme::Spacing4, UiTheme::Spacing4, 0);
@@ -141,7 +144,7 @@ void ProxyConnectionsPage::buildUi() {
         placeholder->setAlignment(emptyStateAction(table_), Qt::AlignLeft);
     }
     auto* bottom = new QHBoxLayout;
-    hint_ = new ElidedLabel("暂无活动连接");
+    hint_ = new ElidedLabel(QCoreApplication::translate("Connections","No active connections"));
     hint_->setObjectName("connectionSamplingStatus");
     hint_->setProperty("secondary", true);
     // P5 错误语义色：采样/搜索失败时这一行用既有 QSS 状态色（QLabel[cardState][tone]）标记，
@@ -151,10 +154,10 @@ void ProxyConnectionsPage::buildUi() {
     bottom->addWidget(hint_, 1);
     // P3-A：底栏只留真正可见且有语义的写动作（断开选中）。详情/复制详情由右键菜单、
     // Enter 与双击提供；原来在这里创建后立刻 hide 的 details/copy 按钮已删除。
-    closeButton_ = button("断开选中", bottom);
+    closeButton_ = button(localized("Connections","Disconnect selected"), bottom);
     closeButton_->setObjectName("closeSelectedConnection");
     closeButton_->setProperty("danger", true);
-    closeButton_->setToolTip("关闭所选的当前连接；已结束的连接不需要断开");
+    UiText::set(closeButton_,"toolTip",localized("Connections","Close the selected current connection; ended connections do not need to be disconnected"));
     closeButton_->setEnabled(false);
     content->addLayout(bottom);
 
@@ -171,7 +174,7 @@ void ProxyConnectionsPage::buildUi() {
     table_->setContextMenuPolicy(Qt::CustomContextMenu);
     connect(table_, &QWidget::customContextMenuRequested, this, &ProxyConnectionsPage::buildContextMenu);
 
-    connect(options_, &ConnectionOptions::searchFeedback, this, [this](const QString& error) { searchError_ = error; refresh(); });
+    connect(options_, &ConnectionOptions::searchFeedback, this, [this](const QString& error) { searchError_ = error; refreshPresentation(); });
     connect(search_, &QLineEdit::textChanged, this, &ProxyConnectionsPage::syncState);
     connect(&filter_, &QAbstractItemModel::rowsRemoved, this, &ProxyConnectionsPage::syncState);
     connect(&filter_, &QAbstractItemModel::rowsInserted, this, &ProxyConnectionsPage::syncState);
@@ -192,12 +195,12 @@ void ProxyConnectionsPage::buildContextMenu(const QPoint& point) {
     auto* menu = new QMenu(table_);
     menu->setObjectName("connectionContextMenu");
     // 采样可能在菜单打开期间替换/重排行；激活时重新定位同一 ID。
-    auto* inspect = menu->addAction("详情");
+    auto* inspect = UiText::action(menu,localized("Connections","Details"));
     connect(inspect, &QAction::triggered, this, [this, id] { if (locateRow(id)) emit detailsRequested(false); });
-    auto* duplicate = menu->addAction("复制详情");
+    auto* duplicate = UiText::action(menu,localized("Connections","Copy details"));
     connect(duplicate, &QAction::triggered, this, [this, id] { if (locateRow(id)) emit detailsRequested(true); });
     menu->addSeparator();
-    auto* close = menu->addAction("断开选中");
+    auto* close = UiText::action(menu,localized("Connections","Disconnect selected"));
     close->setEnabled(closeButton_->isEnabled());
     connect(close, &QAction::triggered, this, [this, id] {
         if (locateRow(id) && closeButton_->isEnabled()) closeButton_->click();
@@ -239,20 +242,6 @@ void ProxyConnectionsPage::refresh() {
     const bool closed = viewTabs_->currentIndex() == 1;
     filter_.setDynamicSortFilter(!controller_->connectionsPaused() && !controller_->connectionTotals().value("_paused").toBool());
     model_.setRows(closed ? controller_->closedConnections() : controller_->connections());
-    const auto error = controller_->connectionError();
-    const bool paused = controller_->connectionsPaused();
-    {
-        const QSignalBlocker block(pause_);
-        pause_->setChecked(paused);
-        pause_->setText(paused ? "恢复刷新" : "暂停刷新");
-    }
-    {
-        const QSignalBlocker block(viewTabs_);
-        const auto totals = controller_->connectionTotals();
-        const auto count = totals.contains("active_count") ? QString::number(totals.value("active_count").toInt()) : QString("—");
-        viewTabs_->setTabText(0, (paused || totals.value("_paused").toBool() ? QString("快照 ") : QString("活动 ")) + count);
-        viewTabs_->setTabText(1, QString("已结束 %1").arg(controller_->closedConnections().size()));
-    }
     int restorePosition = position;
     if (controller_->connectionsVisible() && returnScroll_ >= 0 && filter_.rowCount() > 0) {
         selected = returnSelection_;
@@ -268,21 +257,39 @@ void ProxyConnectionsPage::refresh() {
             break;
         }
     table_->verticalScrollBar()->setValue(restorePosition);
+    refreshPresentation();
+}
+
+void ProxyConnectionsPage::refreshPresentation() {
+    const auto error = controller_->connectionError();
+    const bool paused = controller_->connectionsPaused();
+    {
+        const QSignalBlocker block(pause_);
+        pause_->setChecked(paused);
+        pause_->setText(paused ? QCoreApplication::translate("Connections","Resume refresh") : QCoreApplication::translate("Connections","Pause refresh"));
+    }
+    {
+        const QSignalBlocker block(viewTabs_);
+        const auto totals = controller_->connectionTotals();
+        const auto count = totals.contains("active_count") ? QString::number(totals.value("active_count").toInt()) : QString("—");
+        viewTabs_->setTabText(0, (paused || totals.value("_paused").toBool() ? QString(QCoreApplication::translate("Connections","Snapshot ")) : QString(QCoreApplication::translate("Connections","Active "))) + count);
+        viewTabs_->setTabText(1, QString(QCoreApplication::translate("Connections","Ended %1")).arg(controller_->closedConnections().size()));
+    }
     updateSummary();
     syncState();
     const auto measured = QDateTime::fromString(controller_->connectionSampleTime(), Qt::ISODateWithMs).toLocalTime();
     // 采样状态与时间分开表达：过期数据必须带「已过期」，不能用旧值冒充当前值。
     const auto totals = controller_->connectionTotals();
-    const auto sampling = paused ? QString("已暂停")
-        : totals.value("_paused").toBool() ? QString("正在恢复…")
-        : !error.isEmpty() ? (controller_->connectionsStale() ? QString("刷新失败 · 显示上次快照") : QString("采样失败"))
+    const auto sampling = paused ? QString(QCoreApplication::translate("Connections","Paused"))
+        : totals.value("_paused").toBool() ? QString(QCoreApplication::translate("Connections","Resuming…"))
+        : !error.isEmpty() ? (controller_->connectionsStale() ? QString(QCoreApplication::translate("Connections","Refresh failed · Showing the previous snapshot")) : QString(QCoreApplication::translate("Connections","Sampling failed")))
         : QString();
     const QString snapshotNotice = !previousPausedAt_.isEmpty() && !controller_->connectionsPaused()
-        ? QString("原暂停快照（%1）已失效，当前为重新采样；原连接可能已结束").arg(previousPausedAt_) : QString();
+        ? QString(QCoreApplication::translate("Connections","The paused snapshot (%1) has expired. Sampling has resumed; earlier connections may have ended")).arg(previousPausedAt_) : QString();
     QStringList notices;
-    const auto status=searchError_.isEmpty()?sampling:QString("搜索条件无效");
+    const auto status=searchError_.isEmpty()?sampling:QString(QCoreApplication::translate("Connections","Invalid search"));
     if (!status.isEmpty()) notices.append(status);
-    if (measured.isValid()) notices.append("更新于 "+measured.toString("HH:mm:ss"));
+    if (measured.isValid()) notices.append(QCoreApplication::translate("Connections","Updated at ")+measured.toString("HH:mm:ss"));
     for (const auto& note:{error,feedback_,snapshotNotice}) if (!note.isEmpty()) notices.append(note);
     hint_->setText(notices.join(" · "));
     hint_->setToolTip(feedbackDetails_.isEmpty()?hint_->text():hint_->text()+"\n"+feedbackDetails_);
@@ -295,9 +302,9 @@ void ProxyConnectionsPage::refresh() {
         hint_->style()->polish(hint_);
     }
     hint_->setToolTip(hint_->text()
-        + (measured.isValid() ? "\n上次成功采样：" + measured.toString("yyyy-MM-dd HH:mm:ss t") : QString())
+        + (measured.isValid() ? QCoreApplication::translate("Connections","\nLast successful sample: ") + measured.toString("yyyy-MM-dd HH:mm:ss t") : QString())
         + (searchError_.isEmpty() ? QString() : "\n" + searchError_)
-        + "\n采样时间为本机成功接收时间；累计量来自内核。离开快照不代表TCP断开原因，暂停间隙不推断离开，隐藏后清空。");
+        + QCoreApplication::translate("Connections","\nSample times record successful local receipt; totals come from the core. Ended snapshots do not identify why TCP closed. Paused intervals do not imply an end; hidden snapshots are cleared."));
 }
 
 void ProxyConnectionsPage::updateSummary() {
@@ -305,10 +312,10 @@ void ProxyConnectionsPage::updateSummary() {
     const auto amount = [&totals](const QString& key, bool rate = false) {
         return totals.value(key).isDouble() ? ActivityTableModel::formatBytes(totals.value(key).toDouble()) + (rate ? "/s" : "") : QString("—");
     };
-    stats_->setText(QString("↑ %1  ·  ↓ %2     上传 %3  ·  下载 %4")
+    stats_->setText(QString(QCoreApplication::translate("Connections","↑ %1  ·  ↓ %2     Uploaded %3  ·  Downloaded %4"))
         .arg(amount("_uploadTotal_rate", true), amount("_downloadTotal_rate", true),
              amount("uploadTotal"), amount("downloadTotal")));
-    stats_->setToolTip("累计量来自内核启动至今的计数；速率由连续可见快照差值计算，首次或计数回退为未知");
+    UiText::set(stats_,"toolTip",localized("Connections","Totals are counted since core startup; rates use consecutive visible snapshots and remain unknown on the first sample or a counter reset"));
 }
 
 void ProxyConnectionsPage::syncState() {
@@ -331,16 +338,16 @@ void ProxyConnectionsPage::syncState() {
     empty_->setVisible(filter_.rowCount() == 0);
     const auto setup = profileSetupCopy(!controller_->profiles().isEmpty());
     empty_->setText(!controller_->connectionError().isEmpty()
-        ? (controller_->connectionsStale() ? QString("刷新失败 · 下方保留上次快照") + QChar(10) + QString("详情见状态栏或日志页") : QString("连接读取失败"))
+        ? (controller_->connectionsStale() ? QString(QCoreApplication::translate("Connections","Refresh failed · Previous snapshot retained below")) + QChar(10) + QString(QCoreApplication::translate("Connections","See the status bar or Logs for details")) : QString(QCoreApplication::translate("Connections","Unable to read connections")))
         : !state.ready ? (state.activeProfile.isEmpty() ? setup.title
-            : state.core == CoreState::Starting ? QString("正在准备连接观测…")
-            : state.core == CoreState::Running ? QString("正在准备连接观测…")
-            : state.core == CoreState::Stopping ? QString("正在结束连接观测…") : QString("暂无活动连接"))
-        : model_.rowCount() > 0 ? QString("没有匹配的连接") + QChar(10) + QString("请调整搜索条件")
-        : viewTabs_->currentIndex() == 1 ? QString("暂无已结束的连接")
-        : controller_->connectionsPaused() ? QString("已暂停") + QChar(10) + QString("恢复刷新后继续采样")
-        : !controller_->connectionsCurrent() ? QString("正在读取连接…")
-        : QString("暂无活动连接"));
+            : state.core == CoreState::Starting ? QString(QCoreApplication::translate("Connections","Preparing connection monitoring…"))
+            : state.core == CoreState::Running ? QString(QCoreApplication::translate("Connections","Preparing connection monitoring…"))
+            : state.core == CoreState::Stopping ? QString(QCoreApplication::translate("Connections","Stopping connection monitoring…")) : QString(QCoreApplication::translate("Connections","No active connections")))
+        : model_.rowCount() > 0 ? QString(QCoreApplication::translate("Connections","No matching connections")) + QChar(10) + QString(QCoreApplication::translate("Connections","Adjust the search filters"))
+        : viewTabs_->currentIndex() == 1 ? QString(QCoreApplication::translate("Connections","No ended connections"))
+        : controller_->connectionsPaused() ? QString(QCoreApplication::translate("Connections","Paused")) + QChar(10) + QString(QCoreApplication::translate("Connections","Resume refresh to continue sampling"))
+        : !controller_->connectionsCurrent() ? QString(QCoreApplication::translate("Connections","Reading connections…"))
+        : QString(QCoreApplication::translate("Connections","No active connections")));
     // 连接空态：失败给「查看日志」，无匹配给「清除筛选」，暂停给「恢复刷新」，
     // 未就绪说明缺什么（R7）。已就绪且未暂停时不放死按钮：采样本来就是自动的。
     const bool failed = !controller_->connectionError().isEmpty();
@@ -355,14 +362,14 @@ void ProxyConnectionsPage::syncState() {
             action->style()->polish(action);
         }
     }
-    const QString text = filter_.rowCount() > 0 ? QString() : failed ? QString("查看日志")
-        : noMatch ? QString("清除筛选")
+    const QString text = filter_.rowCount() > 0 ? QString() : failed ? QString(QCoreApplication::translate("Connections","View logs"))
+        : noMatch ? QString(QCoreApplication::translate("Connections","Clear filters"))
         : !state.ready ? (needsSetup ? setup.action : QString())
-        : paused ? QString("恢复刷新")
+        : paused ? QString(QCoreApplication::translate("Connections","Resume refresh"))
         : QString();
     // 空态按钮随原因改文案：可访问名与文案同源，读屏不能只听到通用"按钮"。
     if (auto* action = emptyStateAction(table_))
-        action->setAccessibleName(text.isEmpty() ? QStringLiteral("连接空态操作") : text);
+        action->setAccessibleName(text.isEmpty() ? QCoreApplication::translate("Connections","Connection empty-state action") : text);
     setEmptyStateAction(table_, text, [this, failed, noMatch, paused] {
         if (failed) emit logRequested();
         else if (noMatch) filter_.setFilterFixedString({});

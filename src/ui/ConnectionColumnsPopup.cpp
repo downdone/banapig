@@ -18,7 +18,7 @@ ConnectionColumnsPopup::ConnectionColumnsPopup(QWidget* anchor)
     setHeightCap(UiTheme::ColumnsPopupMaxHeight);
     setAnchorEdge(AnchorEdge::Right);
 
-    heading_ = new QLabel("显示列", this);
+    heading_ = UiText::label(localized("Connections","Visible columns"), this);
     heading_->setProperty("secondary", true);
     body()->addWidget(heading_);
     scroll_ = new QScrollArea(this);

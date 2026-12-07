@@ -1,3 +1,5 @@
+#include "UiText.h"
+#include "common/TranslationScope.h"
 #include "app/AppController.h"
 #include "domain/Validation.h"
 #include "ConnectionOptions.h"
@@ -23,8 +25,8 @@ namespace banapig {
 namespace {
 QList<int> defaultConnectionWidths(const QFontMetrics& metrics) {
     QList<int> widths{180,36,95,105,112,112,70,130,150,140,130,100,100,100,100};
-    widths[1]=qMax(36,metrics.horizontalAdvance("网络")+12);
-    widths[6]=qMax(70,metrics.horizontalAdvance("暂停快照")+16);
+    widths[1]=qMax(36,metrics.horizontalAdvance(QCoreApplication::translate("Connections","Network"))+12);
+    widths[6]=qMax(70,metrics.horizontalAdvance(QCoreApplication::translate("Connections","Paused snapshot"))+16);
     return widths;
 }
 }
@@ -33,24 +35,24 @@ ConnectionOptions::ConnectionOptions(AppController* controller,QTableView* table
     setObjectName("connectionOptions"); search_->setMaxLength(256); if (error_) { error_->setObjectName("connectionsSearchError"); error_->setTextFormat(Qt::PlainText); error_->setWordWrap(true); error_->hide(); } auto* layout=new QHBoxLayout(this); layout->setContentsMargins(0,0,0,0); layout->setSpacing(UiTheme::OpticalInset);
     auto* searchOptions=new QToolButton;
     searchOptions->setObjectName("connectionSearchOptions");
-    searchOptions->setText("搜索选项");
+    searchOptions->setText(QCoreApplication::translate("Connections","Search options"));
     searchOptions->setToolButtonStyle(Qt::ToolButtonTextOnly);
     searchOptions->setSizePolicy(QSizePolicy::Minimum,QSizePolicy::Fixed);
     searchOptions->setProperty("quiet",true);
-    searchOptions->setAccessibleName("搜索选项");
+    UiText::set(searchOptions,"accessibleName",localized("Connections","Search options"));
     layout->addWidget(searchOptions);
     auto* popup=new ConnectionSearchPopup(searchOptions);
-    case_=popup->addOption("区分大小写","connectionCase","区分大小写");
-    word_=popup->addOption("匹配整词","connectionWholeWord","按 Unicode 单词边界匹配");
-    regex_=popup->addOption("正则表达式","connectionRegex","使用正则表达式");
+    case_=popup->addOption(QCoreApplication::translate("Connections","Match case"),"connectionCase",QCoreApplication::translate("Connections","Match case"));
+    word_=popup->addOption(QCoreApplication::translate("Connections","Whole words"),"connectionWholeWord",QCoreApplication::translate("Connections","Match Unicode word boundaries"));
+    regex_=popup->addOption(QCoreApplication::translate("Connections","Regular expression"),"connectionRegex",QCoreApplication::translate("Connections","Use a regular expression"));
     connect(searchOptions,&QToolButton::clicked,this,[popup,searchOptions] { popup->openBelow(searchOptions); });
     const auto syncSearchOptions=[this,searchOptions] {
         QStringList enabled;
         for (auto* option:{case_,word_,regex_}) if (option->isChecked()) enabled.append(option->text());
         searchOptions->setProperty("filterActive",!enabled.isEmpty());
-        searchOptions->setText(enabled.isEmpty()?QString("搜索选项"):QString("搜索选项 · %1").arg(enabled.size()));
+        searchOptions->setText(enabled.isEmpty()?QString(QCoreApplication::translate("Connections","Search options")):QString(QCoreApplication::translate("Connections","Search options · %1")).arg(enabled.size()));
         searchOptions->setMinimumWidth(searchOptions->fontMetrics().horizontalAdvance(searchOptions->text())+UiTheme::Spacing6);
-        searchOptions->setToolTip(enabled.isEmpty()?QString("大小写、整词、正则表达式"):enabled.join("、"));
+        searchOptions->setToolTip(enabled.isEmpty()?QString(QCoreApplication::translate("Connections","Case, whole words, regular expressions")):enabled.join(", "));
         searchOptions->style()->unpolish(searchOptions); searchOptions->style()->polish(searchOptions);
         this->layout()->invalidate();
         setMinimumWidth(this->layout()->minimumSize().width());
@@ -59,9 +61,9 @@ ConnectionOptions::ConnectionOptions(AppController* controller,QTableView* table
     for (auto* option:{case_,word_,regex_}) connect(option,&QToolButton::toggled,this,syncSearchOptions);
     connect(UiTheme::notifier(),&UiTheme::AppearanceNotifier::changed,searchOptions,syncSearchOptions);
     auto* columns=new QToolButton;
-    columns->setText("列"); columns->setObjectName("connectionColumns"); layout->addWidget(columns);
+    UiText::set(columns,"text",localized("Connections","Columns")); columns->setObjectName("connectionColumns"); layout->addWidget(columns);
     columns->setIcon(UiIcons::icon(UiIcons::Glyph::Settings,UiTheme::Brand));
-    columns->setToolButtonStyle(Qt::ToolButtonTextBesideIcon); columns->setToolTip("列与视图设置");
+    columns->setToolButtonStyle(Qt::ToolButtonTextBesideIcon); UiText::set(columns,"toolTip",localized("Connections","Columns and view settings"));
     // 列按钮在数据页构造时创建并长期存在：DPR 变化后重设已存的 QIcon 副本。
     QObject::connect(UiTheme::notifier(),&UiTheme::AppearanceNotifier::changed,columns,
                      [columns] { columns->setIcon(UiIcons::icon(UiIcons::Glyph::Settings,UiTheme::Brand)); });
@@ -74,7 +76,8 @@ ConnectionOptions::ConnectionOptions(AppController* controller,QTableView* table
         columnChecks_.append(option);
         connect(option,&QCheckBox::toggled,this,[this,col](bool visible) { table_->setColumnHidden(col,!visible); custom_=true; changed(); });
     }
-    auto* reset=columnsPopup_->addFooterAction("恢复默认列","resetConnectionColumns");
+    auto* reset=columnsPopup_->addFooterAction(QString(),"resetConnectionColumns");
+    for(const auto* property:{"text","accessibleName","toolTip"})UiText::set(reset,property,localized("Connections","Restore default columns"));
     connect(reset,&QPushButton::clicked,this,[this] {
         applying_=true; defaults(); applying_=false; fitDefault();
         for (int col=0;col<columnChecks_.size();++col) { const QSignalBlocker block(columnChecks_[col]); columnChecks_[col]->setChecked(!table_->isColumnHidden(col)); }
@@ -83,6 +86,14 @@ ConnectionOptions::ConnectionOptions(AppController* controller,QTableView* table
     connect(columns,&QToolButton::clicked,this,[this,columns] {
         for (int col=0;col<columnChecks_.size();++col) { const QSignalBlocker block(columnChecks_[col]); columnChecks_[col]->setChecked(!table_->isColumnHidden(col)); }
         columnsPopup_->openBelow(columns);
+    });
+    auto* language=new TranslationScope(this);language->bind(this,[this,syncSearchOptions] {
+        const QStringList labels{QCoreApplication::translate("Connections","Match case"),QCoreApplication::translate("Connections","Whole words"),QCoreApplication::translate("Connections","Regular expression")};
+        const QStringList hints{QCoreApplication::translate("Connections","Match case"),QCoreApplication::translate("Connections","Match Unicode word boundaries"),QCoreApplication::translate("Connections","Use a regular expression")};
+        const QList<QToolButton*> options{case_,word_,regex_};
+        for(int i=0;i<options.size();++i){options[i]->setText(labels[i]);options[i]->setAccessibleName(labels[i]);options[i]->setToolTip(hints[i]);}
+        for(int col=0;col<columnChecks_.size();++col){const auto label=table_->model()->headerData(col,Qt::Horizontal).toString();columnChecks_[col]->setText(label);columnChecks_[col]->setAccessibleName(label);}
+        syncSearchOptions();reportSearchError(searchFailure_);
     });
     debounce_.setSingleShot(true); debounce_.setInterval(400); connect(&debounce_,&QTimer::timeout,this,&ConnectionOptions::save); connect(controller_,&AppController::stateChanged,this,[this] { if (dirty_&&!saveFailed_&&!controller_->state().busy&&!controller_->state().exiting) debounce_.start(); });
     connect(controller_, &AppController::operationFinished, this,
@@ -112,9 +123,9 @@ void ConnectionOptions::fitDefault() {
     const QList<int> columns{ConnectionColumns::Target,ConnectionColumns::Process,ConnectionColumns::Rule,ConnectionColumns::Chain,ConnectionColumns::Bytes,ConnectionColumns::State};
     const QList<double> ratios{0.25,0.15,0.17,0.18,0.15,0.10};
     const int gap=UiTheme::Spacing3;
-    const QList<int> minimums{150,metrics.horizontalAdvance("进程")+gap,
-        metrics.horizontalAdvance("命中规则")+gap,metrics.horizontalAdvance("出站")+gap,
-        metrics.horizontalAdvance("999 KiB / 999 KiB")+gap,metrics.horizontalAdvance("暂停快照")+gap};
+    const QList<int> minimums{150,metrics.horizontalAdvance(QCoreApplication::translate("Connections","Process"))+gap,
+        metrics.horizontalAdvance(QCoreApplication::translate("Connections","Matched rule"))+gap,metrics.horizontalAdvance(QCoreApplication::translate("Connections","Outbound"))+gap,
+        metrics.horizontalAdvance("999 KiB / 999 KiB")+gap,metrics.horizontalAdvance(QCoreApplication::translate("Connections","Paused snapshot"))+gap};
     int minimumTotal=0;
     for (const auto width:minimums) minimumTotal+=width;
     const int extra=qMax(0,available-minimumTotal);
@@ -131,17 +142,21 @@ bool ConnectionOptions::eventFilter(QObject* watched,QEvent* event) { if (watche
 QJsonObject ConnectionOptions::preferences() const { QJsonObject object{{"case_sensitive",case_->isChecked()},{"whole_word",word_->isChecked()},{"regex",regex_->isChecked()}}; if (custom_) { QJsonArray columns; for (int visual=0;visual<ConnectionColumns::Count;++visual) { const int id=table_->horizontalHeader()->logicalIndex(visual); columns.append(QJsonObject{{"id",id},{"width",qBound(24,widths_.value(id,80),1000)},{"visible",!table_->isColumnHidden(id)}}); } object["columns"]=columns; } return object; }
 void ConnectionOptions::changed() { if (applying_) return; saveFailed_=false; dirty_=preferences()!=controller_->settings().connectionView; if (dirty_) debounce_.start(); }
 void ConnectionOptions::save() { if (!dirty_||controller_->state().busy||controller_->state().exiting) return; const auto value=preferences(); dirty_=false; controller_->updateConnectionView(value); }
-void ConnectionOptions::reportSearchError(const QString& error) { if (error_) { error_->setText(error); error_->setVisible(!error.isEmpty()); } if (searchError_!=error) { searchError_=error; emit searchFeedback(error); } }
+void ConnectionOptions::reportSearchError(LocalizedText message) {
+    searchFailure_=std::move(message);const auto error=searchFailure_.render();
+    if(error_){error_->setText(error);error_->setVisible(!error.isEmpty());}
+    if(searchError_!=error){searchError_=error;emit searchFeedback(error);}
+}
 void ConnectionOptions::applySearch() {
     const auto text=search_->text(); QString pattern=regex_->isChecked()?text:QRegularExpression::escape(text);
-    if (regex_->isChecked()&&text.contains("(*")) { reportSearchError("不支持正则控制指令，请使用普通匹配表达式"); return; }
+    if (regex_->isChecked()&&text.contains("(*")) { reportSearchError(localized("Connections","Regular expression control verbs are not supported; use a regular matching expression")); return; }
     const auto options=QRegularExpression::UseUnicodePropertiesOption|(case_->isChecked()?QRegularExpression::NoPatternOption:QRegularExpression::CaseInsensitiveOption);
     // Validate the user's expression before adding word-boundary syntax. A
     // dangling '[' can consume a bracket in our suffix and become valid syntax.
     const QRegularExpression input(pattern,options);
-    if (!input.isValid()) { reportSearchError("正则表达式无效："+input.errorString()+"；保留上一次有效结果"); return; }
+    if (!input.isValid()) { reportSearchError(localized("Connections","Invalid regular expression: %1; keeping the previous valid results").arg(input.errorString())); return; }
     if (word_->isChecked()&&!text.isEmpty()) pattern="(?<![\\p{L}\\p{N}_])(?:"+pattern+")(?![\\p{L}\\p{N}_])";
     QRegularExpression expression("(*LIMIT_MATCH=1000)(*LIMIT_DEPTH=64)"+pattern,options);
-    if (!expression.isValid()) { reportSearchError("正则表达式无效："+expression.errorString()+"；保留上一次有效结果"); return; } reportSearchError({}); filter_->setFilterRegularExpression(expression);
+    if (!expression.isValid()) { reportSearchError(localized("Connections","Invalid regular expression: %1; keeping the previous valid results").arg(expression.errorString())); return; } reportSearchError({}); filter_->setFilterRegularExpression(expression);
 }
 }

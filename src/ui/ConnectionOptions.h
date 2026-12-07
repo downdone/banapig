@@ -1,5 +1,6 @@
 #pragma once
 #include "domain/Types.h"
+#include "domain/LocalizedText.h"
 namespace banapig { class AppController; }
 #include <QWidget>
 #include <QSortFilterProxyModel>
@@ -22,7 +23,7 @@ protected:
     bool eventFilter(QObject* watched,QEvent* event) override;
 private:
     void applySearch();
-    void reportSearchError(const QString& error);
+    void reportSearchError(LocalizedText error);
     void changed();
     void save();
     void fitDefault();
@@ -39,5 +40,6 @@ private:
     QTimer debounce_;
     bool applying_=true,custom_=false,dirty_=false,saveFailed_=false;
     QString searchError_;
+    LocalizedText searchFailure_;
 };
 }

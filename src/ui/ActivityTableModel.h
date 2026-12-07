@@ -7,7 +7,7 @@
 namespace banapig {
 class ActivityTableModel final : public QAbstractTableModel {
 public:
-    explicit ActivityTableModel(bool connections, QObject* parent = nullptr) : QAbstractTableModel(parent), connections_(connections) {}
+    explicit ActivityTableModel(bool connections, QObject* parent = nullptr);
     int rowCount(const QModelIndex& parent = {}) const override { return parent.isValid() ? 0 : rows_.size(); }
     int columnCount(const QModelIndex& parent = {}) const override { return parent.isValid() ? 0 : connections_ ? ConnectionColumns::Count : 3; }
     QVariant data(const QModelIndex& index, int role = Qt::DisplayRole) const override;

@@ -6690,4 +6690,538 @@ Test time: </source>
             <translation>9999 ms 已响应 重测</translation>
         </message>
     </context>
+    <context>
+        <name>Connections</name>
+        <message>
+            <location filename="../../src/ui/ActivityTableModel.cpp" line="41" />
+            <source>Sort by downloaded bytes</source>
+            <translation>点击按下载量排序</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ActivityTableModel.cpp" line="41" />
+            <source>Sort by download rate; unknown rates are sorted separately</source>
+            <translation>点击按下载速率排序；未知速率单独排序</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ActivityTableModel.cpp" line="41" />
+            <source>Click a header to sort; default order restores the order reported by the core</source>
+            <translation>点击表头排序；默认顺序按钮恢复内核返回的顺序</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ActivityTableModel.cpp" line="42" />
+            <source>Target</source>
+            <translation>目标</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ActivityTableModel.cpp" line="42" />
+            <location filename="../../src/ui/ConnectionOptions.cpp" line="28" />
+            <source>Network</source>
+            <translation>网络</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ActivityTableModel.cpp" line="42" />
+            <location filename="../../src/ui/ConnectionOptions.cpp" line="127" />
+            <source>Matched rule</source>
+            <translation>命中规则</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ActivityTableModel.cpp" line="42" />
+            <source>Proxy chain</source>
+            <translation>代理链</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ActivityTableModel.cpp" line="42" />
+            <source>Upload / Download</source>
+            <translation>上传 / 下载</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ActivityTableModel.cpp" line="42" />
+            <source>Rate ↑ / ↓</source>
+            <translation>速率 ↑ / ↓</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ActivityTableModel.cpp" line="42" />
+            <source>Status</source>
+            <translation>状态</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ActivityTableModel.cpp" line="42" />
+            <location filename="../../src/ui/ConnectionOptions.cpp" line="126" />
+            <source>Process</source>
+            <translation>进程</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ActivityTableModel.cpp" line="42" />
+            <source>Source</source>
+            <translation>来源</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ActivityTableModel.cpp" line="42" />
+            <source>Destination IP</source>
+            <translation>目标 IP</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ActivityTableModel.cpp" line="42" />
+            <source>Started</source>
+            <translation>开始时间</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ActivityTableModel.cpp" line="42" />
+            <source>Uploaded</source>
+            <translation>上传量</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ActivityTableModel.cpp" line="42" />
+            <source>Downloaded</source>
+            <translation>下载量</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ActivityTableModel.cpp" line="42" />
+            <source>Upload rate</source>
+            <translation>上传速率</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ActivityTableModel.cpp" line="42" />
+            <source>Download rate</source>
+            <translation>下载速率</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ActivityTableModel.cpp" line="42" />
+            <source>Rule type</source>
+            <translation>规则类型</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ActivityTableModel.cpp" line="42" />
+            <source>Match</source>
+            <translation>匹配内容</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ActivityTableModel.cpp" line="42" />
+            <source>Target policy</source>
+            <translation>目标策略</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ActivityTableModel.cpp" line="81" />
+            <source>Ended snapshot</source>
+            <translation>离开快照</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ActivityTableModel.cpp" line="81" />
+            <location filename="../../src/ui/ConnectionOptions.cpp" line="29" />
+            <location filename="../../src/ui/ConnectionOptions.cpp" line="128" />
+            <source>Paused snapshot</source>
+            <translation>暂停快照</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ActivityTableModel.cpp" line="81" />
+            <source>Active</source>
+            <translation>活动</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ActivityTableModel.cpp" line="99" />
+            <source>Target: </source>
+            <translation>目标：</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ActivityTableModel.cpp" line="99" />
+            <source>Network: </source>
+            <translation>网络：</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ActivityTableModel.cpp" line="99" />
+            <source>Source: </source>
+            <translation>来源：</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ActivityTableModel.cpp" line="99" />
+            <source>Destination IP: </source>
+            <translation>目的 IP：</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ActivityTableModel.cpp" line="99" />
+            <source>Matched rule: </source>
+            <translation>命中规则：</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ActivityTableModel.cpp" line="99" />
+            <source>Proxy chain: </source>
+            <translation>代理链：</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ActivityTableModel.cpp" line="99" />
+            <source>Upload / Download: </source>
+            <translation>上传 / 下载：</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ActivityTableModel.cpp" line="99" />
+            <source>Rate ↑ / ↓: </source>
+            <translation>速率 ↑ / ↓：</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ActivityTableModel.cpp" line="99" />
+            <source>Status: </source>
+            <translation>状态：</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ActivityTableModel.cpp" line="99" />
+            <source>Process: </source>
+            <translation>进程：</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ActivityTableModel.cpp" line="99" />
+            <source>Started: </source>
+            <translation>开始：</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ActivityTableModel.cpp" line="99" />
+            <source>Left snapshot: </source>
+            <translation>离开快照：</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ActivityTableModel.cpp" line="99" />
+            <source>Sampled: </source>
+            <translation>采样：</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ConnectionColumnsPopup.cpp" line="21" />
+            <source>Visible columns</source>
+            <translation>显示列</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ConnectionOptions.cpp" line="38" />
+            <location filename="../../src/ui/ConnectionOptions.cpp" line="42" />
+            <location filename="../../src/ui/ConnectionOptions.cpp" line="53" />
+            <source>Search options</source>
+            <translation>搜索选项</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ConnectionOptions.cpp" line="45" />
+            <location filename="../../src/ui/ConnectionOptions.cpp" line="91" />
+            <location filename="../../src/ui/ConnectionOptions.cpp" line="92" />
+            <source>Match case</source>
+            <translation>区分大小写</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ConnectionOptions.cpp" line="46" />
+            <location filename="../../src/ui/ConnectionOptions.cpp" line="91" />
+            <source>Whole words</source>
+            <translation>匹配整词</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ConnectionOptions.cpp" line="46" />
+            <location filename="../../src/ui/ConnectionOptions.cpp" line="92" />
+            <source>Match Unicode word boundaries</source>
+            <translation>按 Unicode 单词边界匹配</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ConnectionOptions.cpp" line="47" />
+            <location filename="../../src/ui/ConnectionOptions.cpp" line="91" />
+            <source>Regular expression</source>
+            <translation>正则表达式</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ConnectionOptions.cpp" line="47" />
+            <location filename="../../src/ui/ConnectionOptions.cpp" line="92" />
+            <source>Use a regular expression</source>
+            <translation>使用正则表达式</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ConnectionOptions.cpp" line="53" />
+            <source>Search options · %1</source>
+            <translation>搜索选项 · %1</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ConnectionOptions.cpp" line="55" />
+            <source>Case, whole words, regular expressions</source>
+            <translation>大小写、整词、正则表达式</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ConnectionOptions.cpp" line="64" />
+            <source>Columns</source>
+            <translation>列</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ConnectionOptions.cpp" line="66" />
+            <source>Columns and view settings</source>
+            <translation>列与视图设置</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ConnectionOptions.cpp" line="80" />
+            <source>Restore default columns</source>
+            <translation>恢复默认列</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ConnectionOptions.cpp" line="127" />
+            <source>Outbound</source>
+            <translation>出站</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ConnectionOptions.cpp" line="152" />
+            <source>Regular expression control verbs are not supported; use a regular matching expression</source>
+            <translation>不支持正则控制指令，请使用普通匹配表达式</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ConnectionOptions.cpp" line="157" />
+            <location filename="../../src/ui/ConnectionOptions.cpp" line="160" />
+            <source>Invalid regular expression: %1; keeping the previous valid results</source>
+            <translation>正则表达式无效：%1；保留上一次有效结果</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ProxyConnectionsPage.cpp" line="40" />
+            <source>Proxy connections</source>
+            <translation>代理连接页</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ProxyConnectionsPage.cpp" line="60" />
+            <source>Traffic —</source>
+            <translation>流量 —</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ProxyConnectionsPage.cpp" line="67" />
+            <source>Pause sampling and keep the current snapshot; resume with a fresh baseline</source>
+            <translation>暂停采样并保留阅读快照；恢复后先建立新基线</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ProxyConnectionsPage.cpp" line="71" />
+            <location filename="../../src/ui/ProxyConnectionsPage.cpp" line="198" />
+            <source>Details</source>
+            <translation>详情</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ProxyConnectionsPage.cpp" line="73" />
+            <source>Restore default order</source>
+            <translation>恢复默认顺序</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ProxyConnectionsPage.cpp" line="75" />
+            <source>Restore the order reported by the core</source>
+            <translation>恢复内核返回的顺序</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ProxyConnectionsPage.cpp" line="76" />
+            <source>Disconnect all…</source>
+            <translation>断开全部…</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ProxyConnectionsPage.cpp" line="78" />
+            <source>Close all active core connections after confirmation</source>
+            <translation>关闭内核全部活动连接，需要确认</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ProxyConnectionsPage.cpp" line="86" />
+            <source>Close all active connections</source>
+            <translation>关闭全部活动连接</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ProxyConnectionsPage.cpp" line="87" />
+            <source>Close all active connections in the core? Requests in progress may be interrupted.</source>
+            <translation>将关闭内核当前的全部活动连接，正在进行的请求可能中断。继续？</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ProxyConnectionsPage.cpp" line="95" />
+            <source>Active connections</source>
+            <translation>活动连接</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ProxyConnectionsPage.cpp" line="96" />
+            <source>Ended</source>
+            <translation>已结束</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ProxyConnectionsPage.cpp" line="97" />
+            <source>An ended snapshot means this page observed the entry disappear; keep at most 1000 entries and clear them when hidden</source>
+            <translation>离开快照仅表示本页观察到条目消失；最多保留 1000 条，隐藏后清空</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ProxyConnectionsPage.cpp" line="105" />
+            <source>Search active and ended connections</source>
+            <translation>搜索活动与已结束连接</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ProxyConnectionsPage.cpp" line="106" />
+            <source>Search targets, rules, chains or processes…</source>
+            <translation>搜索目标、规则、链路或进程…</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ProxyConnectionsPage.cpp" line="138" />
+            <location filename="../../src/ui/ProxyConnectionsPage.cpp" line="147" />
+            <location filename="../../src/ui/ProxyConnectionsPage.cpp" line="345" />
+            <location filename="../../src/ui/ProxyConnectionsPage.cpp" line="350" />
+            <source>No active connections</source>
+            <translation>暂无活动连接</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ProxyConnectionsPage.cpp" line="139" />
+            <source>Connection empty state</source>
+            <translation>连接空态说明</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ProxyConnectionsPage.cpp" line="157" />
+            <location filename="../../src/ui/ProxyConnectionsPage.cpp" line="203" />
+            <source>Disconnect selected</source>
+            <translation>断开选中</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ProxyConnectionsPage.cpp" line="160" />
+            <source>Close the selected current connection; ended connections do not need to be disconnected</source>
+            <translation>关闭所选的当前连接；已结束的连接不需要断开</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ProxyConnectionsPage.cpp" line="200" />
+            <source>Copy details</source>
+            <translation>复制详情</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ProxyConnectionsPage.cpp" line="269" />
+            <location filename="../../src/ui/ProxyConnectionsPage.cpp" line="368" />
+            <source>Resume refresh</source>
+            <translation>恢复刷新</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ProxyConnectionsPage.cpp" line="269" />
+            <source>Pause refresh</source>
+            <translation>暂停刷新</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ProxyConnectionsPage.cpp" line="275" />
+            <source>Snapshot </source>
+            <translation>快照 </translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ProxyConnectionsPage.cpp" line="275" />
+            <source>Active </source>
+            <translation>活动 </translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ProxyConnectionsPage.cpp" line="276" />
+            <source>Ended %1</source>
+            <translation>已结束 %1</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ProxyConnectionsPage.cpp" line="283" />
+            <location filename="../../src/ui/ProxyConnectionsPage.cpp" line="348" />
+            <source>Paused</source>
+            <translation>已暂停</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ProxyConnectionsPage.cpp" line="284" />
+            <source>Resuming…</source>
+            <translation>正在恢复…</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ProxyConnectionsPage.cpp" line="285" />
+            <source>Refresh failed · Showing the previous snapshot</source>
+            <translation>刷新失败 · 显示上次快照</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ProxyConnectionsPage.cpp" line="285" />
+            <source>Sampling failed</source>
+            <translation>采样失败</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ProxyConnectionsPage.cpp" line="288" />
+            <source>The paused snapshot (%1) has expired. Sampling has resumed; earlier connections may have ended</source>
+            <translation>原暂停快照（%1）已失效，当前为重新采样；原连接可能已结束</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ProxyConnectionsPage.cpp" line="290" />
+            <source>Invalid search</source>
+            <translation>搜索条件无效</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ProxyConnectionsPage.cpp" line="292" />
+            <source>Updated at </source>
+            <translation>更新于 </translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ProxyConnectionsPage.cpp" line="305" />
+            <source>
+Last successful sample: </source>
+            <translation>
+上次成功采样：</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ProxyConnectionsPage.cpp" line="307" />
+            <source>
+Sample times record successful local receipt; totals come from the core. Ended snapshots do not identify why TCP closed. Paused intervals do not imply an end; hidden snapshots are cleared.</source>
+            <translation>
+采样时间为本机成功接收时间；累计量来自内核。离开快照不代表TCP断开原因，暂停间隙不推断离开，隐藏后清空。</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ProxyConnectionsPage.cpp" line="315" />
+            <source>↑ %1  ·  ↓ %2     Uploaded %3  ·  Downloaded %4</source>
+            <translation>↑ %1  ·  ↓ %2     上传 %3  ·  下载 %4</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ProxyConnectionsPage.cpp" line="318" />
+            <source>Totals are counted since core startup; rates use consecutive visible snapshots and remain unknown on the first sample or a counter reset</source>
+            <translation>累计量来自内核启动至今的计数；速率由连续可见快照差值计算，首次或计数回退为未知</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ProxyConnectionsPage.cpp" line="341" />
+            <source>Refresh failed · Previous snapshot retained below</source>
+            <translation>刷新失败 · 下方保留上次快照</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ProxyConnectionsPage.cpp" line="341" />
+            <source>See the status bar or Logs for details</source>
+            <translation>详情见状态栏或日志页</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ProxyConnectionsPage.cpp" line="341" />
+            <source>Unable to read connections</source>
+            <translation>连接读取失败</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ProxyConnectionsPage.cpp" line="343" />
+            <location filename="../../src/ui/ProxyConnectionsPage.cpp" line="344" />
+            <source>Preparing connection monitoring…</source>
+            <translation>正在准备连接观测…</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ProxyConnectionsPage.cpp" line="345" />
+            <source>Stopping connection monitoring…</source>
+            <translation>正在结束连接观测…</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ProxyConnectionsPage.cpp" line="346" />
+            <source>No matching connections</source>
+            <translation>没有匹配的连接</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ProxyConnectionsPage.cpp" line="346" />
+            <source>Adjust the search filters</source>
+            <translation>请调整搜索条件</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ProxyConnectionsPage.cpp" line="347" />
+            <source>No ended connections</source>
+            <translation>暂无已结束的连接</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ProxyConnectionsPage.cpp" line="348" />
+            <source>Resume refresh to continue sampling</source>
+            <translation>恢复刷新后继续采样</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ProxyConnectionsPage.cpp" line="349" />
+            <source>Reading connections…</source>
+            <translation>正在读取连接…</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ProxyConnectionsPage.cpp" line="365" />
+            <source>View logs</source>
+            <translation>查看日志</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ProxyConnectionsPage.cpp" line="366" />
+            <source>Clear filters</source>
+            <translation>清除筛选</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ProxyConnectionsPage.cpp" line="372" />
+            <source>Connection empty-state action</source>
+            <translation>连接空态操作</translation>
+        </message>
+    </context>
 </TS>

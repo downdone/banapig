@@ -1,3 +1,5 @@
+#include "common/Translation.h"
+#include <QCoreApplication>
 // CONTRACT owner=ui layer=ui
 // invariant: stable ordered connection IDs retain indexes; role values preserve display/search/sort semantics
 // forbidden: reusing an index across identity changes or formatting unrelated columns for scalar roles
@@ -10,6 +12,12 @@
 #include <QDateTime>
 
 namespace banapig {
+ActivityTableModel::ActivityTableModel(bool connections,QObject* parent):QAbstractTableModel(parent),connections_(connections) {
+    connect(&Translation::instance(),&Translation::languageChanged,this,[this] {
+        emit headerDataChanged(Qt::Horizontal,0,columnCount()-1);
+        if(!rows_.isEmpty())emit dataChanged(index(0,0),index(rowCount()-1,columnCount()-1),{Qt::DisplayRole,Qt::ToolTipRole,Qt::UserRole+2});
+    });
+}
 QString ActivityTableModel::endpoint(QString address,const QString& port) { if (address.isEmpty()) return "—"; if (port.isEmpty()) return address; if (address.contains(':')&&!address.startsWith('[')) address='['+address+']'; return address+':'+port; }
 QString ActivityTableModel::processName(const QJsonObject& metadata) { auto process=metadata.value("process").toString(); if (process.isEmpty()) { process=metadata.value("processPath").toString(); process.replace('\\','/'); process=process.section('/',-1); } return process.isEmpty()?QString("—"):process; }
 void ActivityTableModel::setRows(QJsonArray rows) {
@@ -31,8 +39,8 @@ void ActivityTableModel::setRows(QJsonArray rows) {
 }
 QString ActivityTableModel::formatBytes(double value) { QStringList units{"B","KiB","MiB","GiB","TiB"}; int unit=0; value=qMax(0.0,value); while (value>=1024 && unit<units.size()-1) { value/=1024; ++unit; } return QString::number(value,'f',unit?1:0)+" "+units[unit]; }
 QVariant ActivityTableModel::headerData(int section, Qt::Orientation orientation, int role) const {
-    if (connections_ && orientation == Qt::Horizontal && role == Qt::ToolTipRole) return section == 4 ? "点击按下载量排序" : section == 5 ? "点击按下载速率排序；未知速率单独排序" : "点击表头排序；默认顺序按钮恢复内核返回的顺序";
-    if (orientation == Qt::Horizontal && role == Qt::DisplayRole) return (connections_ ? QStringList{"目标", "网络", "命中规则", "代理链", "上传 / 下载", "速率 ↑ / ↓", "状态", "进程", "来源", "目标 IP", "开始时间", "上传量", "下载量", "上传速率", "下载速率"} : QStringList{"规则类型", "匹配内容", "目标策略"}).value(section);
+    if (connections_ && orientation == Qt::Horizontal && role == Qt::ToolTipRole) return section == 4 ? QCoreApplication::translate("Connections","Sort by downloaded bytes") : section == 5 ? QCoreApplication::translate("Connections","Sort by download rate; unknown rates are sorted separately") : QCoreApplication::translate("Connections","Click a header to sort; default order restores the order reported by the core");
+    if (orientation == Qt::Horizontal && role == Qt::DisplayRole) return (connections_ ? QStringList{QCoreApplication::translate("Connections","Target"), QCoreApplication::translate("Connections","Network"), QCoreApplication::translate("Connections","Matched rule"), QCoreApplication::translate("Connections","Proxy chain"), QCoreApplication::translate("Connections","Upload / Download"), QCoreApplication::translate("Connections","Rate ↑ / ↓"), QCoreApplication::translate("Connections","Status"), QCoreApplication::translate("Connections","Process"), QCoreApplication::translate("Connections","Source"), QCoreApplication::translate("Connections","Destination IP"), QCoreApplication::translate("Connections","Started"), QCoreApplication::translate("Connections","Uploaded"), QCoreApplication::translate("Connections","Downloaded"), QCoreApplication::translate("Connections","Upload rate"), QCoreApplication::translate("Connections","Download rate")} : QStringList{QCoreApplication::translate("Connections","Rule type"), QCoreApplication::translate("Connections","Match"), QCoreApplication::translate("Connections","Target policy")}).value(section);
     return {};
 }
 QVariant ActivityTableModel::data(const QModelIndex& index, int role) const {
@@ -71,7 +79,7 @@ QVariant ActivityTableModel::data(const QModelIndex& index, int role) const {
         case 3: { QStringList chain; for (const auto& value:row.value("chains").toArray()) chain.append(value.toString()); return chain.join(" › "); }
         case 4: return formatBytes(row.value("upload").toDouble())+" / "+formatBytes(row.value("download").toDouble());
         case 5: return rate("_upload_rate")+" / "+rate("_download_rate");
-        case 6: return !row.value("_active").toBool(true)?"离开快照":row.value("_paused").toBool()?"暂停快照":"活动";
+        case 6: return !row.value("_active").toBool(true)?QCoreApplication::translate("Connections","Ended snapshot"):row.value("_paused").toBool()?QCoreApplication::translate("Connections","Paused snapshot"):QCoreApplication::translate("Connections","Active");
         case 7: return processName(metadata);
         case 8: return endpoint(metadata.value("sourceIP").toString(),metadata.value("sourcePort").toVariant().toString());
         case 9: return ip.isEmpty()?QString("—"):ip;
@@ -89,7 +97,7 @@ QVariant ActivityTableModel::data(const QModelIndex& index, int role) const {
     if (role==Qt::UserRole+2) return (cells.join(' ')+' '+metadata.value("processPath").toString()+' '+metadata.value("process").toString()+' '+metadata.value("sourceIP").toString()+' '+ip).left(4096);
     if (role == Qt::ToolTipRole) {
         const auto known=[](const QString& value) { return value.isEmpty()?QString("—"):value; };
-        return QStringList{"目标："+cells[0],"网络："+cells[1]+" / "+known(metadata.value("type").toString()),"来源："+cells[8],"目的 IP："+known(ip),"命中规则："+cells[2],"代理链："+known(cells[3]),"上传 / 下载："+cells[4],"速率 ↑ / ↓："+cells[5],"状态："+cells[6],"进程："+known(metadata.value("processPath").toString(metadata.value("process").toString())),"开始："+known(row.value("start").toString()),"离开快照："+known(row.value("_left_at").toString()),"采样："+known(row.value("_observed_at").toString())}.join('\n');
+        return QStringList{QCoreApplication::translate("Connections","Target: ")+cells[0],QCoreApplication::translate("Connections","Network: ")+cells[1]+" / "+known(metadata.value("type").toString()),QCoreApplication::translate("Connections","Source: ")+cells[8],QCoreApplication::translate("Connections","Destination IP: ")+known(ip),QCoreApplication::translate("Connections","Matched rule: ")+cells[2],QCoreApplication::translate("Connections","Proxy chain: ")+known(cells[3]),QCoreApplication::translate("Connections","Upload / Download: ")+cells[4],QCoreApplication::translate("Connections","Rate ↑ / ↓: ")+cells[5],QCoreApplication::translate("Connections","Status: ")+cells[6],QCoreApplication::translate("Connections","Process: ")+known(metadata.value("processPath").toString(metadata.value("process").toString())),QCoreApplication::translate("Connections","Started: ")+known(row.value("start").toString()),QCoreApplication::translate("Connections","Left snapshot: ")+known(row.value("_left_at").toString()),QCoreApplication::translate("Connections","Sampled: ")+known(row.value("_observed_at").toString())}.join('\n');
     }
     return {};
 }

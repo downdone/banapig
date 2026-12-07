@@ -62,6 +62,7 @@ private:
     void buildContextMenu(const QPoint& point);
     bool locateRow(const QString& id);
     void updateSummary();
+    void refreshPresentation();
 
     AppController* controller_;
     ActivityTableModel model_{true, this};

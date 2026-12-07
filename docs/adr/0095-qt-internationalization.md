@@ -95,3 +95,7 @@ DNS及共享YAML表单切片：沿用Qt翻译/TranslationScope，不新增控件
 设置搜索归属修正：目录元数据是面包屑唯一来源，手工anchor只补充关键词和缺失入口，不再重复添加同一控件。addAnchor从当前SettingsGroup与settingSearchName组合标题；没有行元数据的动作仅接收短名称，组本身不重复自己的标题。既有自动条目保留实际anchor及顺序，合并同anchor关键词；不从旧译文拆解路径。语言刷新沿原有队列重建只读目录，查询/草稿/实际路由保持；测试实际分组标题、唯一目标、双语往返与零平台写入。
 
 原生反例补充：ActionRow原先未定义settingSearchName，设置搜索只依赖手工条目；由ActionRow构造/setTitle同步唯一元数据，resetCatalog直接取目录所有行，手工补充同anchor合并。网站结果快照打开后，网格同排相邻卡片被拉到快照高度导致内部空间分散；卡片顶部对齐，保留独立自然高度，行仍由最长内容预算。测试只看模型不够，重新审视实际可见卡片/详情。
+
+连接目录迁移设计：ActivityTableModel只通知现有索引的呈现role和表头变化，禁止reset/setRows及修改稳定ID/数值排序role；源快照不变。ProxyConnectionsPage从refresh拆出纯refreshPresentation，locale只更新动作/统计/空态/当前状态，不消费返回书签、不改暂停、采样或source/filter模型。ConnectionOptions只重译选项/列名，保持检查值、列序/宽度、过滤表达式、debounce和未保存偏好，不调用changed/applySearch/defaults/fitDefault；错误保留LocalizedText并只刷新反馈。详情抽屉独立后片迁移，不将目录完成当作详情已迁移。验收暂停快照中英、QPersistentModelIndex/选中ID/过滤/列配置及timer保持、0操作/HTTP/平台写入，正常和窄窗截图。复用既有Qt资源、UiText/TranslationScope与状态枚举，无新增存储协议或依赖。
+
+连接详情切片：DetailsDrawer增加LocalizedText标题/分区/键值标签重载，原QString入口先覆盖为literal以免共用抽屉沿用上次绑定；连接Inspector仅保留打开时row/profile/version，不重建字段。字段标签、复制动作及结果、菜单候选名保留源；候选type/payload/target原协议不变，语言不重新生成或发出rule intent。反馈保留LocalizedText，原始失败不反推。snapshot状态从原row枚举重译，不更新实时值；复制始终为完整原值。语言只updateContext并刷新已有标签，不重读连接、不关闭抽屉、不重选组；验收字段/菜单/快照/复制及上下文失效中英往返。
