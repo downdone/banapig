@@ -7492,4 +7492,257 @@ Sample times record successful local receipt; totals come from the core. Ended s
             <translation>关闭</translation>
         </message>
     </context>
+    <context>
+        <name>ProfileChanges</name>
+        <message>
+            <location filename="../../src/profile/VersionChanges.cpp" line="62" />
+            <source>No candidate version to compare</source>
+            <translation>没有可查看的候选版本</translation>
+        </message>
+        <message>
+            <location filename="../../src/profile/VersionChanges.cpp" line="70" />
+            <source>Version snapshots are missing, invalid or over the comparison budget. The running version is unchanged; update the candidate and try again</source>
+            <translation>版本快照缺失、结构无效或超过比较预算；当前运行版本保持不变，请更新候选后重试</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ProfileChangesDialog.cpp" line="25" />
+            <source>Static nodes</source>
+            <translation>静态节点</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ProfileChangesDialog.cpp" line="26" />
+            <source>Policy groups</source>
+            <translation>策略组</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ProfileChangesDialog.cpp" line="27" />
+            <source>Provider snapshots</source>
+            <translation>提供者快照</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ProfileChangesDialog.cpp" line="28" />
+            <source>Rules</source>
+            <translation>规则</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ProfileChangesDialog.cpp" line="29" />
+            <source>Core options</source>
+            <translation>核心选项</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ProfileChangesDialog.cpp" line="33" />
+            <source>None</source>
+            <translation>无</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ProfileChangesDialog.cpp" line="42" />
+            <source>Running: %1 · %2</source>
+            <translation>当前运行：%1 · %2</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ProfileChangesDialog.cpp" line="45" />
+            <source>No confirmed running version</source>
+            <translation>当前没有已确认的运行版本</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ProfileChangesDialog.cpp" line="63" />
+            <location filename="../../src/ui/ProfileChangesDialog.cpp" line="69" />
+            <source>Cancel</source>
+            <translation>取消</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ProfileChangesDialog.cpp" line="64" />
+            <source>Profile: %1
+Target version: %2</source>
+            <translation>配置：%1
+目标版本：%2</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ProfileChangesDialog.cpp" line="65" />
+            <source>Switching versions may briefly interrupt connections if the core is running.</source>
+            <translation>若内核正在运行，切换版本可能短暂中断连接。</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ProfileChangesDialog.cpp" line="65" />
+            <source>
+A successful rollback discards unsaved source changes.</source>
+            <translation>
+成功回滚后将放弃未保存的来源修改。</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ProfileChangesDialog.cpp" line="83" />
+            <source>Candidate version changes</source>
+            <translation>候选版本变化</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ProfileChangesDialog.cpp" line="100" />
+            <location filename="../../src/ui/ProfileChangesDialog.cpp" line="197" />
+            <source>Category</source>
+            <translation>类别</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ProfileChangesDialog.cpp" line="100" />
+            <location filename="../../src/ui/ProfileChangesDialog.cpp" line="197" />
+            <source>In use</source>
+            <translation>已使用</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ProfileChangesDialog.cpp" line="100" />
+            <location filename="../../src/ui/ProfileChangesDialog.cpp" line="197" />
+            <source>Candidate</source>
+            <translation>候选</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ProfileChangesDialog.cpp" line="100" />
+            <location filename="../../src/ui/ProfileChangesDialog.cpp" line="197" />
+            <source>Added</source>
+            <translation>新增</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ProfileChangesDialog.cpp" line="100" />
+            <location filename="../../src/ui/ProfileChangesDialog.cpp" line="197" />
+            <source>Removed</source>
+            <translation>移除</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ProfileChangesDialog.cpp" line="100" />
+            <location filename="../../src/ui/ProfileChangesDialog.cpp" line="197" />
+            <source>Changed</source>
+            <translation>修改</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ProfileChangesDialog.cpp" line="114" />
+            <source>Changes and affected selections for the current category</source>
+            <translation>当前类别的变更及受影响的选择</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ProfileChangesDialog.cpp" line="127" />
+            <location filename="../../src/ui/ProfileChangesDialog.cpp" line="198" />
+            <source>Compare again</source>
+            <translation>重新比较</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ProfileChangesDialog.cpp" line="129" />
+            <location filename="../../src/ui/ProfileChangesDialog.cpp" line="198" />
+            <source>Apply update…</source>
+            <translation>应用更新…</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ProfileChangesDialog.cpp" line="146" />
+            <source>Apply failed · %1
+%2</source>
+            <translation>应用失败 · %1
+%2</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ProfileChangesDialog.cpp" line="224" />
+            <source>Profile removed</source>
+            <translation>配置已移除</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ProfileChangesDialog.cpp" line="233" />
+            <source>
+%1 added · %2 removed · %3 changed</source>
+            <translation>
+新增 %1 项 · 移除 %2 项 · 修改 %3 项</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ProfileChangesDialog.cpp" line="235" />
+            <source>
+%1 saved selections are unavailable in the candidate</source>
+            <translation>
+有 %1 项已保存选择在候选中不可用</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ProfileChangesDialog.cpp" line="238" />
+            <source>In use %1  ·  Candidate %2  ·  Last known good %3</source>
+            <translation>已使用 %1  ·  候选 %2  ·  上次良好 %3</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ProfileChangesDialog.cpp" line="240" />
+            <source>In use  %1
+Candidate  %2
+Last known good  %3</source>
+            <translation>已使用  %1
+候选  %2
+上次良好  %3</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ProfileChangesDialog.cpp" line="243" />
+            <source>Validating and applying the target version…</source>
+            <translation>正在校验并应用目标版本…</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ProfileChangesDialog.cpp" line="244" />
+            <source>Comparing versions…</source>
+            <translation>正在比较版本…</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ProfileChangesDialog.cpp" line="246" />
+            <source>This comparison has expired. Choose Compare again to inspect the current versions.</source>
+            <translation>比较已失效。请选择「重新比较」查看当前版本。</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ProfileChangesDialog.cpp" line="248" />
+            <source>No candidate update to apply.</source>
+            <translation>当前没有待应用的候选版本。</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ProfileChangesDialog.cpp" line="258" />
+            <source>Apply update</source>
+            <translation>应用更新</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ProfileChangesDialog.cpp" line="261" />
+            <source>This confirmation was not submitted. Review the current versions and try again.</source>
+            <translation>此次确认未提交。请核对当前版本后重试。</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ProfileChangesDialog.cpp" line="279" />
+            <source>Added:</source>
+            <translation>新增：</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ProfileChangesDialog.cpp" line="279" />
+            <source>Removed:</source>
+            <translation>移除：</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ProfileChangesDialog.cpp" line="279" />
+            <source>Changed:</source>
+            <translation>修改：</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ProfileChangesDialog.cpp" line="282" />
+            <source>Rule contents or match order changed.</source>
+            <translation>规则内容或匹配顺序发生变化。</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ProfileChangesDialog.cpp" line="283" />
+            <source>Show at most 100 names per category; totals are listed in the table.</source>
+            <translation>各类最多展示100个名称；总数见表格。</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ProfileChangesDialog.cpp" line="286" />
+            <source>
+These saved selections are unavailable in the candidate:</source>
+            <translation>
+以下已保存选择在候选中不再可用：</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ProfileChangesDialog.cpp" line="288" />
+            <source>The new version restores the core default selections.</source>
+            <translation>使用新版本时按内核默认选择恢复。</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ProfileChangesDialog.cpp" line="291" />
+            <source>Some selections belong to dynamic providers and can only be checked after activation.</source>
+            <translation>部分选择属于动态 Provider，激活后才核对。</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ProfileChangesDialog.cpp" line="292" />
+            <source>No name changes in this category.</source>
+            <translation>此类别没有名称变化。</translation>
+        </message>
+    </context>
 </TS>

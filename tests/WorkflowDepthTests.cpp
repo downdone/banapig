@@ -819,10 +819,22 @@ private slots:
             QCoreApplication::processEvents();
             QVERIFY(dialog->grab().save(output+"/version-changes.png"));
         }
+        const auto restoreLanguage=qScopeGuard([] {Translation::instance().setLanguage("zh_CN");});
+        auto* table=dialog->findChild<QTableWidget*>("versionChangesTable");auto* model=table->model();table->setCurrentCell(2,0);
+        auto* detail=dialog->findChild<QTextEdit*>("versionChangesDetails");const auto document=detail->document();const auto candidate=c.profiles().first().candidate;const auto generation=c.state().generation;
+        QSignalSpy resets(model,&QAbstractItemModel::modelReset);QVERIFY(Translation::instance().setLanguage("en"));
+        QTRY_COMPARE(dialog->windowTitle(),QString("Candidate version changes"));QTRY_COMPARE(table->item(2,0)->text(),QString("Provider snapshots"));
+        QVERIFY(summary->text().contains("1 saved selections"));QCOMPARE(table->model(),model);QCOMPARE(table->currentRow(),2);QCOMPARE(detail->document(),document);QCOMPARE(c.profiles().first().candidate,candidate);QCOMPARE(c.state().generation,generation);QCOMPARE(resets.count(),0);QCOMPARE(submitted.count(),0);
+        if(!output.isEmpty())QVERIFY(dialog->grab().save(output+"/version-changes-en.png"));
+        QVERIFY(Translation::instance().setLanguage("zh_CN"));QTRY_COMPARE(table->item(2,0)->text(),QString::fromUtf8("提供者快照"));QCOMPARE(table->currentRow(),2);QCOMPARE(resets.count(),0);
         apply->click();
         QPointer<QMessageBox> prompt=dialog->findChild<QMessageBox*>("profileVersionConfirmation"); QVERIFY(prompt);
         QVERIFY(prompt->text().contains(p.candidate));
         QVERIFY(prompt->informativeText().contains("中断连接"));
+        QVERIFY(Translation::instance().setLanguage("en"));QTRY_VERIFY(prompt->informativeText().contains("interrupt connections"));
+        QTRY_COMPARE(prompt->button(QMessageBox::Yes)->text(),QString("Apply update"));QTRY_COMPARE(prompt->button(QMessageBox::No)->text(),QString("Cancel"));QVERIFY(prompt->text().contains(candidate));QCOMPARE(submitted.count(),0);
+        QVERIFY(Translation::instance().setLanguage("zh_CN"));QTRY_COMPARE(prompt->button(QMessageBox::Yes)->text(),QString::fromUtf8("应用更新"));QVERIFY(prompt->text().contains(candidate));
+
         QCOMPARE(prompt->defaultButton(),prompt->button(QMessageBox::No));
         QTest::keyClick(prompt,Qt::Key_Escape);
         QTRY_VERIFY(prompt.isNull());

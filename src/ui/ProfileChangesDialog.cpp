@@ -1,3 +1,5 @@
+#include "UiText.h"
+#include "common/TranslationScope.h"
 #include "TaskFooter.h"
 #include <QAbstractItemView>
 #include "WindowUiFactories.h"
@@ -7,6 +9,7 @@
 #include "DialogDraftGuard.h"
 #include "UiTheme.h"
 #include <QDateTime>
+#include <QScrollBar>
 #include <QDialogButtonBox>
 #include <QHeaderView>
 #include <QLabel>
@@ -18,37 +21,52 @@
 
 namespace banapig {
 namespace {
+QString sectionLabel(const QString& source) {
+    if(source=="Static nodes")return localized("ProfileChanges","Static nodes").render();
+    if(source=="Policy groups")return localized("ProfileChanges","Policy groups").render();
+    if(source=="Provider snapshots")return localized("ProfileChanges","Provider snapshots").render();
+    if(source=="Rules")return localized("ProfileChanges","Rules").render();
+    if(source=="Core options")return localized("ProfileChanges","Core options").render();
+    return source;
+}
 QString versionLabel(const QString& version) {
-    return version.isEmpty() ? QStringLiteral("无") : version.left(12);
+    return version.isEmpty() ? QCoreApplication::translate("ProfileChanges","None") : version.left(12);
 }
 }
 
-QString runningProfileVersion(const AppController& controller) {
+LocalizedText runningProfileVersionMessage(const AppController& controller) {
     const auto& state = controller.state();
     if (state.ready) {
         for (const auto& profile : controller.profiles()) {
             if (profile.id == state.activeProfile && !profile.active.isEmpty())
-                return QString("当前运行：%1 · %2").arg(profile.name, versionLabel(profile.active));
+                return localized("ProfileChanges","Running: %1 · %2").arg(profile.name).arg(profile.active.left(12));
         }
     }
-    return QStringLiteral("当前没有已确认的运行版本");
+    return localized("ProfileChanges","No confirmed running version");
 }
 
-void confirmProfileVersion(QWidget* parent, const QString& action, const Profile& profile,
+QString runningProfileVersion(const AppController& controller){return runningProfileVersionMessage(controller).render();}
+void confirmProfileVersion(QWidget* parent,const QString& action,const Profile& profile,const QString& version,bool discardDraft,std::function<void()> confirmed){
+    confirmProfileVersion(parent,LocalizedText::literal(action),profile,version,discardDraft,std::move(confirmed));
+}
+void confirmProfileVersion(QWidget* parent, LocalizedText action, const Profile& profile,
                            const QString& version, bool discardDraft, std::function<void()> confirmed) {
     if (auto* existing = parent->findChild<QMessageBox*>("profileVersionConfirmation", Qt::FindDirectChildrenOnly)) {
         existing->raise();
         return;
     }
-    auto* prompt = new QMessageBox(QMessageBox::Question, action, {}, QMessageBox::Yes | QMessageBox::No, parent);
+    auto* prompt = new QMessageBox(QMessageBox::Question, action.render(), {}, QMessageBox::Yes | QMessageBox::No, parent);
     prompt->setObjectName("profileVersionConfirmation");
     prompt->setAttribute(Qt::WA_DeleteOnClose);
     prompt->setTextFormat(Qt::PlainText);
-    prompt->setText(QString("配置：%1\n目标版本：%2").arg(profile.name, version));
-    prompt->setInformativeText(QString("若内核正在运行，切换版本可能短暂中断连接。")
-                               + (discardDraft ? QString("\n成功回滚后将放弃未保存的来源修改。") : QString()));
-    prompt->button(QMessageBox::Yes)->setText(action);
-    prompt->button(QMessageBox::No)->setText("取消");
+    const auto refreshPrompt=[prompt,profile,version,discardDraft,action] {
+        prompt->button(QMessageBox::Yes)->setText(action.render());prompt->button(QMessageBox::No)->setText(localized("ProfileChanges","Cancel").render());
+        prompt->setText(localized("ProfileChanges","Profile: %1\nTarget version: %2").arg(profile.name).arg(version).render());
+        prompt->setInformativeText(localized("ProfileChanges","Switching versions may briefly interrupt connections if the core is running.").render()+(discardDraft?localized("ProfileChanges","\nA successful rollback discards unsaved source changes.").render():QString()));
+    };refreshPrompt();auto* language=new TranslationScope(prompt);language->bind(prompt,refreshPrompt);
+    UiText::set(prompt->button(QMessageBox::Yes),"text",action);
+    UiText::set(prompt,"windowTitle",action);
+    UiText::set(prompt->button(QMessageBox::No),"text",localized("ProfileChanges","Cancel"));
     prompt->setDefaultButton(QMessageBox::No);
     prompt->setEscapeButton(QMessageBox::No);
     QObject::connect(prompt, &QMessageBox::finished, parent, [confirmed=std::move(confirmed)](int result) {
@@ -62,7 +80,7 @@ ProfileChangesDialog::ProfileChangesDialog(AppController* controller, const QStr
     setTaskWindowKind(TaskWindowKind::ListEditor);
     setAttribute(Qt::WA_DeleteOnClose);
     setObjectName("profileChangesDialog"); TaskScrolling::declareEditorOwnsScrolling(this);
-    setWindowTitle("候选版本变化");
+    UiText::set(this,"windowTitle",localized("ProfileChanges","Candidate version changes"));
     auto* layout = new QVBoxLayout(this); WindowParts::dialogInsets(layout); 
 
     versions_ = new QLabel;
@@ -79,7 +97,7 @@ ProfileChangesDialog::ProfileChangesDialog(AppController* controller, const QStr
 
     table_ = WindowParts::table(0,6); table_->setVerticalScrollMode(QAbstractItemView::ScrollPerPixel);
     table_->setObjectName("versionChangesTable");
-    table_->setHorizontalHeaderLabels({"类别","已使用","候选","新增","移除","修改"});
+    table_->setHorizontalHeaderLabels({QCoreApplication::translate("ProfileChanges","Category"),QCoreApplication::translate("ProfileChanges","In use"),QCoreApplication::translate("ProfileChanges","Candidate"),QCoreApplication::translate("ProfileChanges","Added"),QCoreApplication::translate("ProfileChanges","Removed"),QCoreApplication::translate("ProfileChanges","Changed")});
     table_->setEditTriggers(QAbstractItemView::NoEditTriggers);
     table_->setSelectionBehavior(QAbstractItemView::SelectRows);
     table_->setSelectionMode(QAbstractItemView::SingleSelection);
@@ -93,7 +111,7 @@ ProfileChangesDialog::ProfileChangesDialog(AppController* controller, const QStr
 
     details_ = new QTextEdit;
     details_->setObjectName("versionChangesDetails");
-    details_->setAccessibleName("当前类别的变更及受影响的选择");
+    UiText::set(details_,"accessibleName",localized("ProfileChanges","Changes and affected selections for the current category"));
     details_->setReadOnly(true);
     details_->setAcceptRichText(false);
     layout->addWidget(details_,1);
@@ -105,10 +123,10 @@ ProfileChangesDialog::ProfileChangesDialog(AppController* controller, const QStr
     layout->addWidget(metadata_);
 
     auto* buttons = new TaskFooter(QDialogButtonBox::Close);
-    buttons->button(QDialogButtonBox::Close)->setText("关闭");
-    refresh_ = buttons->addButton("重新比较", QDialogButtonBox::ActionRole);
+    
+    refresh_ = buttons->addButton(QCoreApplication::translate("ProfileChanges","Compare again"), QDialogButtonBox::ActionRole);
     refresh_->setObjectName("reloadComparedVersion");
-    apply_ = buttons->addButton("应用更新…", QDialogButtonBox::ActionRole);
+    apply_ = buttons->addButton(QCoreApplication::translate("ProfileChanges","Apply update…"), QDialogButtonBox::ActionRole);
     apply_->setObjectName("applyComparedVersion");
     apply_->setProperty("primary",true);buttons->setPrimaryAction(apply_,false);
     apply_->setAutoDefault(false);
@@ -125,11 +143,12 @@ ProfileChangesDialog::ProfileChangesDialog(AppController* controller, const QStr
         applying_ = false;
         if (ok) accept();
         else {
-            feedback_ = "应用失败 · " + error + "\n" + runningProfileVersion(*controller_);
+            feedback_ = localized("ProfileChanges","Apply failed · %1\n%2").arg(error).arg(runningProfileVersionMessage(*controller_));
             updateActions();
         }
     });
     DialogDraftGuard::protect(this,[] { return false; },[this] { return applying_; });
+    auto* language=new TranslationScope(this);language->bind(this,[this]{refreshPresentation();});
     reload();
 }
 
@@ -143,7 +162,7 @@ const Profile* ProfileChangesDialog::currentProfile() const {
 void ProfileChangesDialog::reload() {
     if (loading_ || applying_) return;
     loading_ = true;
-    feedback_.clear();
+    feedback_ = {};
     report_ = {};
     table_->setRowCount(0);
     details_->clear();
@@ -153,7 +172,7 @@ void ProfileChangesDialog::reload() {
         if (!guard) return;
         guard->loading_ = false;
         if (!result.ok) {
-            guard->feedback_ = result.error;
+            guard->feedback_ = result.errorMessage();
             guard->updateActions();
             return;
         }
@@ -162,7 +181,7 @@ void ProfileChangesDialog::reload() {
         guard->table_->setRowCount(sections.size());
         for (int row=0; row<sections.size(); ++row) {
             const auto item = sections[row].toObject();
-            const QStringList cells{item.value("label").toString(),QString::number(item.value("before").toInt()),
+            const QStringList cells{sectionLabel(item.value("label").toString()),QString::number(item.value("before").toInt()),
                 QString::number(item.value("after").toInt()),QString::number(item.value("added_count").toInt()),
                 QString::number(item.value("removed_count").toInt()),QString::number(item.value("changed_count").toInt())};
             for (int column=0; column<cells.size(); ++column)
@@ -174,6 +193,15 @@ void ProfileChangesDialog::reload() {
     });
 }
 
+void ProfileChangesDialog::refreshPresentation() {
+    table_->setHorizontalHeaderLabels({QCoreApplication::translate("ProfileChanges","Category"),QCoreApplication::translate("ProfileChanges","In use"),QCoreApplication::translate("ProfileChanges","Candidate"),QCoreApplication::translate("ProfileChanges","Added"),QCoreApplication::translate("ProfileChanges","Removed"),QCoreApplication::translate("ProfileChanges","Changed")});
+    refresh_->setText(QCoreApplication::translate("ProfileChanges","Compare again"));apply_->setText(QCoreApplication::translate("ProfileChanges","Apply update…"));
+    const auto sections=report_.value("sections").toArray();
+    for(int row=0;row<sections.size();++row)if(auto* cell=table_->item(row,0))cell->setText(sectionLabel(sections[row].toObject().value("label").toString()));
+    const auto cursor=details_->textCursor();const int anchor=cursor.anchor(),position=cursor.position();const int scroll=details_->verticalScrollBar()->value();
+    showSection(table_->currentRow());auto restored=details_->textCursor();const int end=details_->document()->characterCount()-1;restored.setPosition(qMin(anchor,end));restored.setPosition(qMin(position,end),QTextCursor::KeepAnchor);details_->setTextCursor(restored);details_->verticalScrollBar()->setValue(scroll);
+    updateActions();
+}
 void ProfileChangesDialog::updateActions() {
     const auto* profile = currentProfile();
     const auto candidate = report_.value("candidate_version").toString();
@@ -193,7 +221,7 @@ void ProfileChangesDialog::updateActions() {
         const auto local=QDateTime::fromString(stamp,Qt::ISODate).toLocalTime();
         return versionLabel(version) + (local.isValid() ? "  "+local.toString("MM-dd HH:mm") : QString());
     };
-    auto heading=profile?profile->name:QString("配置已移除");
+    auto heading=profile?profile->name:QString(QCoreApplication::translate("ProfileChanges","Profile removed"));
     if (!report_.isEmpty()) {
         int added=0,removed=0,changed=0;
         for (const auto& value : report_.value("sections").toArray()) {
@@ -202,22 +230,22 @@ void ProfileChangesDialog::updateActions() {
             removed+=section.value("removed_count").toInt();
             changed+=section.value("changed_count").toInt();
         }
-        heading+=QString("\n新增 %1 项 · 移除 %2 项 · 修改 %3 项").arg(added).arg(removed).arg(changed);
+        heading+=QString(QCoreApplication::translate("ProfileChanges","\n%1 added · %2 removed · %3 changed")).arg(added).arg(removed).arg(changed);
         const int lost=report_.value("lost_selections").toArray().size();
-        if (lost) heading+=QString("\n有 %1 项已保存选择在候选中不可用").arg(lost);
+        if (lost) heading+=QString(QCoreApplication::translate("ProfileChanges","\n%1 saved selections are unavailable in the candidate")).arg(lost);
     }
     versions_->setText(heading);
-    metadata_->setText(QString("已使用 %1  ·  候选 %2  ·  上次良好 %3")
+    metadata_->setText(QString(QCoreApplication::translate("ProfileChanges","In use %1  ·  Candidate %2  ·  Last known good %3"))
         .arg(snapshot(shownActive,activeStamp),snapshot(shownCandidate,candidateStamp),versionLabel(lastGood)));
-    metadata_->setToolTip(QString("已使用  %1\n候选  %2\n上次良好  %3").arg(shownActive,shownCandidate,lastGood));
+    metadata_->setToolTip(QString(QCoreApplication::translate("ProfileChanges","In use  %1\nCandidate  %2\nLast known good  %3")).arg(shownActive,shownCandidate,lastGood));
 
-    QString status = feedback_;
-    if (applying_) status = "正在校验并应用目标版本…";
-    else if (loading_) status = "正在比较版本…";
+    QString status = feedback_.render();
+    if (applying_) status = QCoreApplication::translate("ProfileChanges","Validating and applying the target version…");
+    else if (loading_) status = QCoreApplication::translate("ProfileChanges","Comparing versions…");
     else if (stale) {
-        const auto message = QString("比较已失效。请选择「重新比较」查看当前版本。");
+        const auto message = QString(QCoreApplication::translate("ProfileChanges","This comparison has expired. Choose Compare again to inspect the current versions."));
         status = status.isEmpty() ? message : status + "\n" + message;
-    } else if (status.isEmpty() && !fresh) status = "当前没有待应用的候选版本。";
+    } else if (status.isEmpty() && !fresh) status = QCoreApplication::translate("ProfileChanges","No candidate update to apply.");
     hint_->setText(status);
     hint_->setVisible(!status.isEmpty());
 }
@@ -227,10 +255,10 @@ void ProfileChangesDialog::confirmApply() {
     if (!profile || !apply_->isEnabled()) return;
     const auto candidate = profile->candidate;
     const auto active = profile->active;
-    confirmProfileVersion(this,"应用更新",*profile,candidate,false,[this,candidate,active] {
+    confirmProfileVersion(this,localized("ProfileChanges","Apply update"),*profile,candidate,false,[this,candidate,active] {
         const auto* current = currentProfile();
         if (!current || current->candidate!=candidate || current->active!=active || !apply_->isEnabled()) {
-            feedback_ = "此次确认未提交。请核对当前版本后重试。";
+            feedback_ = localized("ProfileChanges","This confirmation was not submitted. Review the current versions and try again.");
             updateActions();
             return;
         }
@@ -248,19 +276,19 @@ void ProfileChangesDialog::showSection(int row) {
     for (const auto& key : QStringList{"added","removed","changed"}) {
         const auto entries = section.value(key).toArray();
         if (entries.isEmpty()) continue;
-        lines.append(key=="added"?"新增：":key=="removed"?"移除：":"修改：");
+        lines.append(key=="added"?QCoreApplication::translate("ProfileChanges","Added:"):key=="removed"?QCoreApplication::translate("ProfileChanges","Removed:"):QCoreApplication::translate("ProfileChanges","Changed:"));
         for (const auto& name : entries) lines.append("  "+name.toString());
     }
-    if (section.value("order_changed").toBool()) lines.append("规则内容或匹配顺序发生变化。");
-    if (section.value("truncated").toBool()) lines.append("各类最多展示100个名称；总数见表格。");
+    if (section.value("order_changed").toBool()) lines.append(QCoreApplication::translate("ProfileChanges","Rule contents or match order changed."));
+    if (section.value("truncated").toBool()) lines.append(QCoreApplication::translate("ProfileChanges","Show at most 100 names per category; totals are listed in the table."));
     const auto lost = report_.value("lost_selections").toArray();
     if (!lost.isEmpty()) {
-        lines.append("\n以下已保存选择在候选中不再可用：");
+        lines.append(QCoreApplication::translate("ProfileChanges","\nThese saved selections are unavailable in the candidate:"));
         for (const auto& item : lost) lines.append("  "+item.toString());
-        lines.append("使用新版本时按内核默认选择恢复。");
+        lines.append(QCoreApplication::translate("ProfileChanges","The new version restores the core default selections."));
     }
     if (!report_.value("unverified_selections").toArray().isEmpty())
-        lines.append("部分选择属于动态 Provider，激活后才核对。");
-    details_->setPlainText(lines.isEmpty()?"此类别没有名称变化。":lines.join('\n'));
+        lines.append(QCoreApplication::translate("ProfileChanges","Some selections belong to dynamic providers and can only be checked after activation."));
+    details_->setPlainText(lines.isEmpty()?QCoreApplication::translate("ProfileChanges","No name changes in this category."):lines.join('\n'));
 }
 }

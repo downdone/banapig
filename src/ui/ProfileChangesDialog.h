@@ -1,11 +1,15 @@
 #pragma once
 #include "domain/Types.h"
+#include "domain/LocalizedText.h"
 #include <functional>
 namespace banapig { class AppController; }
 #include "TaskDialog.h"
 class QLabel; class QTableWidget; class QTextEdit; class QPushButton;
 namespace banapig {
 QString runningProfileVersion(const AppController& controller);
+LocalizedText runningProfileVersionMessage(const AppController& controller);
+void confirmProfileVersion(QWidget* parent,LocalizedText action,const Profile& profile,
+                           const QString& version,bool discardDraft,std::function<void()> confirmed);
 void confirmProfileVersion(QWidget* parent, const QString& action, const Profile& profile,
                            const QString& version, bool discardDraft, std::function<void()> confirmed);
 
@@ -17,6 +21,7 @@ private:
     void reload();
     void updateActions();
     void showSection(int row);
+    void refreshPresentation();
     void confirmApply();
     const Profile* currentProfile() const;
 
@@ -30,7 +35,7 @@ private:
     QPushButton* apply_;
     QPushButton* refresh_;
     QJsonObject report_;
-    QString feedback_;
+    LocalizedText feedback_;
     bool loading_ = false;
     bool applying_ = false;
 };
