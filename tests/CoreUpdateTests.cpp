@@ -1,3 +1,4 @@
+#include "UiTestHelpers.h"
 #include <QAction>
 #include "TestPorts.h"
 #include "domain/Validation.h"
@@ -114,7 +115,7 @@ private slots:
         QCOMPARE(feedbackTarget(OperationId::CoreStart).kind,FeedbackTarget::StatusNotice);
         finished.clear(); c.applyCoreUpdate(inspected.data.value("token").toString()); QTRY_COMPARE(finished.size(),1); QVERIFY(!finished.last()[0].toBool()); QVERIFY(!c.state().ready); c.cleanCoreCopies(); QTRY_COMPARE(finished.size(),2); QVERIFY2(finished.last()[0].toBool(),qUtf8Printable(finished.last()[1].toString())); QPointer<CoreUpdateDialog> dialog=new CoreUpdateDialog(&c); dialog->show(); auto* apply=dialog->findChild<QPushButton*>("applyCoreUpdate"); QVERIFY(!apply->isEnabled()); dialog->findChild<QLineEdit*>("coreUpdatePath")->setText(original); dialog->findChild<QPushButton*>("previewCoreUpdate")->click(); QTRY_VERIFY_WITH_TIMEOUT(apply->isEnabled(),6000); QVERIFY(dialog->findChild<QLabel*>("coreUpdateDetails")->text().contains("SHA-256"));auto* section=dialog->findChild<QWidget*>("coreVersionSection");QVERIFY(section);
         QVERIFY(dialog->findChild<QLineEdit*>("coreUpdatePath")->isVisibleTo(dialog));QVERIFY(section->rect().contains(dialog->findChild<QPushButton*>("previewCoreUpdate")->mapTo(section,QPoint())));
-        if(const auto out=qEnvironmentVariable("BANAPIG_UI_SCREENSHOTS");!out.isEmpty()){QDir().mkpath(out);QVERIFY(dialog->grab().save(out+"/core-preview.png"));} apply->click(); QVERIFY(dialog);emit c.operationFinished(true,"unrelated receipt",OperationId::Backup);QVERIFY(dialog); QTRY_VERIFY_WITH_TIMEOUT(dialog.isNull(),15000); QVERIFY(!c.state().ready); QVERIFY(c.settings().corePath.contains("/core-updates/")); QCOMPARE(platform->writes,0);
+        if(const auto out=qEnvironmentVariable("BANAPIG_UI_SCREENSHOTS");!out.isEmpty()){QDir().mkpath(out);QVERIFY(dialog->grab().save(out+"/core-preview.png"));} apply->click(); QVERIFY(dialog);banapig::test::deliverReceiptFixture(c,true,"unrelated receipt",OperationId::Backup);QVERIFY(dialog); QTRY_VERIFY_WITH_TIMEOUT(dialog.isNull(),15000); QVERIFY(!c.state().ready); QVERIFY(c.settings().corePath.contains("/core-updates/")); QCOMPARE(platform->writes,0);
     }
     void stoppedIndexFailureKeepsOldPathAndCleansValidation() {
         QTemporaryDir data; auto platform=std::make_shared<UpdatePlatform>(); ProfileStore store(data.path(),platform); QVERIFY(store.load().result.ok); Settings s; s.corePath=original; s.startCore=false; QVERIFY(store.save(s,{}).ok); AppController c(data.path(),true,nullptr,platform); QSignalSpy init(&c,&AppController::initialized),finished(&c,&AppController::operationFinished); c.initialize(); QTRY_COMPARE(init.size(),1); const auto inspected=preview(c,original); QVERIFY(inspected.ok); QByteArray before,after; QVERIFY(readFile(data.path()+"/state.dat",before).ok); platform->failState=true; finished.clear(); c.applyCoreUpdate(inspected.data.value("token").toString()); QTRY_COMPARE_WITH_TIMEOUT(finished.size(),1,15000); QVERIFY(!finished.last()[0].toBool()); QCOMPARE(c.settings().corePath,original); QVERIFY(!c.state().ready); QCOMPARE(c.coreProcessId(),qint64(0)); QVERIFY(readFile(data.path()+"/state.dat",after).ok); QCOMPARE(after,before); QVERIFY(QDir(data.path()).entryList({"core-check-*"},QDir::Dirs|QDir::NoDotAndDotDot).isEmpty()); QCOMPARE(platform->writes,0);
@@ -178,7 +179,7 @@ private slots:
         auto* section=core->findChild<QWidget*>("coreVersionSection");auto* current=core->findChild<QLabel*>("coreCurrentSummary");auto* check=core->findChild<QPushButton*>("checkOfficialCore");QVERIFY(section&&current&&check);
         QCOMPARE(current->mapTo(section,current->rect().center()).y(),check->mapTo(section,check->rect().center()).y());
         auto* cleanup=core->findChild<QAction*>("cleanCoreCopies");QVERIFY(cleanup);QVERIFY(!core->findChild<QPushButton*>("cleanCoreCopies"));
-        cleanup->trigger();QVERIFY(!cleanup->isEnabled());emit c.operationFinished(true,"unrelated receipt",OperationId::Backup);QVERIFY(!cleanup->isEnabled());QTRY_VERIFY(cleanup->isEnabled());
+        cleanup->trigger();QVERIFY(!cleanup->isEnabled());banapig::test::deliverReceiptFixture(c,true,"unrelated receipt",OperationId::Backup);QVERIFY(!cleanup->isEnabled());QTRY_VERIFY(cleanup->isEnabled());
         auto* history=core->findChild<QTableWidget*>("coreHistory"); QVERIFY(history);
         QVERIFY2(history->maximumHeight()!=112,qUtf8Printable(QStringLiteral("history max %1").arg(history->maximumHeight())));
         QCOMPARE(history->verticalScrollBarPolicy(),Qt::ScrollBarAlwaysOff);

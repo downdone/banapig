@@ -11,7 +11,7 @@ namespace banapig {
 // tests: operation_claim, protocol_tests, dns_tests, backup_tests
 // spec: docs/design/page-optimization-plan.md
 //
-// 对话框级回执归属：AppController::operationFinished 是全局面板广播，所有页面/对话框
+// 对话框级回执归属：Controller的typed/兼容结果通知均是全局广播，所有页面/对话框
 // 都会收到。P1.1b 之前对话框只按「我是否在等待」判断，于是任何无关操作结束都会被误认
 // 成本次提交的结果。OperationClaim 把「本次提交归属哪个 OperationId」记录下来，只有
 // 该 id（或提交命令本身未标注时的 Unspecified）才允许兑现。
@@ -42,6 +42,7 @@ public:
     // 只有归属匹配时才回调（若设置了 handler）并自动解除 claim；返回 true 表示本次结果
     // 归本 claim，调用方应执行自己的处理；false 表示必须忽略，不能改动本次界面状态。
     bool onFinished(bool ok, const QString& message, OperationId id);
+    bool onFinished(const Result& receipt, OperationId id);
 
 private:
     OperationId own_ = OperationId::Unspecified;

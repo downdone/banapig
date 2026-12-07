@@ -73,10 +73,10 @@ DnsDialog::DnsDialog(AppController* controller, const QString& profileId, QWidge
     connect(views,&QPushButton::clicked,this,[views,viewMenu] { WidgetStyle::popupMenu(viewMenu,views->mapToGlobal(QPoint(views->width()-viewMenu->sizeHint().width(),views->height()))); });
     auto* actions=new TaskFooter(QDialogButtonBox::Save|QDialogButtonBox::Cancel); save_=actions->button(QDialogButtonBox::Save); save_->setObjectName("saveDnsOverride"); actions->setActionText(QDialogButtonBox::Save,QCoreApplication::translate("Dns","Save DNS")); actions->button(QDialogButtonBox::Cancel)->setText(QCoreApplication::translate("Dns","Cancel")); layout->addWidget(actions);
     connect(fields_,&YamlFormEditor::activityChanged,this,[this] { updateActions(); });
-    connect(enabled_,&QCheckBox::toggled,this,[this] { saveError_.clear();updateSourceHint(); updateActions(); }); connect(editor_,&QPlainTextEdit::textChanged,this,[this] { saveError_.clear();updateSourceHint();updateActions(); }); connect(inherit_,&QPushButton::clicked,this,[this] { enabled_->setChecked(false); editor_->clear(); });
+    connect(enabled_,&QCheckBox::toggled,this,[this] { saveError_={};updateSourceHint(); updateActions(); }); connect(editor_,&QPlainTextEdit::textChanged,this,[this] { saveError_={};updateSourceHint();updateActions(); }); connect(inherit_,&QPushButton::clicked,this,[this] { enabled_->setChecked(false); editor_->clear(); });
     connect(controller_,&AppController::stateChanged,this,[this] { updateActions(); }); connect(actions,&QDialogButtonBox::rejected,this,&QDialog::reject);
     connect(actions,&QDialogButtonBox::accepted,this,[this] { if (saving_) return; saving_=true; claim_.arm(OperationId::DnsSave,this); updateActions(); controller_->updateDnsOverride(id_,editor_->toPlainText(),enabled_->isChecked(),expected_); });
-    connect(controller_,&AppController::operationFinished,this,[this](bool ok,const QString& message,OperationId id) { if (!claim_.onFinished(ok,message,id)||!saving_) return; saving_=false; if (ok) accept(); else { saveError_=message;updateSourceHint(); updateActions(); } }); connect(this,&QDialog::finished,this,[this] { claim_.disarm(); });
+    connect(controller_,&AppController::operationReceipt,this,[this](const Result& receipt,OperationId id) { if (!claim_.onFinished(receipt,id)||!saving_) return; saving_=false; if (receipt.ok) accept(); else { saveError_=receipt.messageText();updateSourceHint(); updateActions(); } }); connect(this,&QDialog::finished,this,[this] { claim_.disarm(); });
     connect(query_,&QPushButton::clicked,this,[this] {
         const QPointer<DnsDialog> guard(this);queryResult_.reset();answer_->setPlainText(QCoreApplication::translate("Dns","Querying…"));
         queryToken_=controller_->queryDns(name_->text(),type_->currentText(),[guard](Result result) {
@@ -112,7 +112,7 @@ void DnsDialog::showEvent(QShowEvent* event) {
 }
 DnsDialog::~DnsDialog() { if (queryToken_) controller_->cancelDnsQuery(queryToken_); }
 void DnsDialog::inspectSource() {
-    sourceError_.clear();saveError_.clear();
+    sourceError_.clear();saveError_={};
     retry_->hide();
     updateSourceHint();
     const QPointer<DnsDialog> guard(this);
@@ -141,7 +141,7 @@ void DnsDialog::setHint(const QString& text,const QString& tone) {
     hint_->style()->polish(hint_);
 }
 void DnsDialog::updateSourceHint() {
-    if(!saveError_.isEmpty()){setHint(QCoreApplication::translate("Dns","Could not save DNS: %1").arg(saveError_),QStringLiteral("error"));return;}
+    if(!saveError_.render().isEmpty()){setHint(localized("Dns","Could not save DNS: %1").arg(saveError_).render(),QStringLiteral("error"));return;}
     if (!sourceError_.isEmpty()) { setHint(QCoreApplication::translate("Dns","Could not read current DNS: ")+sourceError_,QStringLiteral("error")); return; }
     if (enabled_->isChecked()!=savedEnabled_) setHint(enabled_->isChecked()?QCoreApplication::translate("Dns","Custom DNS will be used after saving"):QCoreApplication::translate("Dns","Source DNS will be used after saving"));
     else if (inspected_) setHint(observedOverridden_?QCoreApplication::translate("Dns","Using custom DNS"):QCoreApplication::translate("Dns","Using source DNS"));

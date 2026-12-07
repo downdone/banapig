@@ -24,7 +24,10 @@ struct Result {
     std::shared_ptr<const Message> message=nullptr;
     static Result fail(const QString& message) { return {false, message, {}}; }
     static Result fail(LocalizedText source);
+    static Result notice(const QString& text);
+    static Result notice(LocalizedText source);
     LocalizedText errorMessage() const;
+    LocalizedText messageText() const;
 };
 enum class CoreState { Stopped, Starting, Running, Stopping, Failed };
 enum class ProxyState { Disabled, Owned, External, Unknown };
@@ -149,3 +152,5 @@ QString proxyStateText(ProxyState state);
 }
 // 信号签名进入 moc 元对象，QSignalSpy 与跨 TU 取用都要求它是已注册类型。
 Q_DECLARE_METATYPE(banapig::OperationId)
+
+Q_DECLARE_METATYPE(banapig::Result)

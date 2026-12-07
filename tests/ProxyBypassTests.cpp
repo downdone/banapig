@@ -51,7 +51,7 @@ private slots:
         QPointer<ProxyBypassDialog> dialog=new ProxyBypassDialog(&c);dialog->show();
         auto* editor=dialog->findChild<QPlainTextEdit*>("proxyBypassEditor");editor->setPlainText("*.owned-receipt.test");
         dialog->findChild<QPushButton*>("saveProxyBypass")->click();
-        emit c.operationFinished(true,"unrelated",OperationId::SettingsApply);
+        banapig::test::deliverReceiptFixture(c,true,"unrelated",OperationId::SettingsApply);
         QVERIFY(dialog);QVERIFY(!editor->isEnabled());
         QTRY_VERIFY(dialog.isNull());QCOMPARE(c.settings().proxyBypass,QString("*.owned-receipt.test"));
         QCOMPARE(finished.last()[2].value<OperationId>(),OperationId::ProxyBypassSettings);QCOMPARE(platform->writes,0);

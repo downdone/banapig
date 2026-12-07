@@ -81,8 +81,8 @@ void AppController::checkPrepared(PreparedProfile prepared, std::function<void(P
 QJsonObject AppController::nodePreferences(const QString& id) const { const auto index=profileIndex(id.isEmpty()?state_.activeProfile:id); return index<0?QJsonObject{}:profiles_[index].nodePreferences; }
 QString AppController::groupTestUrl(const QString& group) const { const auto value=nodePreferences().value("groups").toObject().value(group).toObject().value("test_url").toString(); return value.isEmpty()?settings_.testUrl:value; }
 void AppController::updateNodePreferences(const QString& id,const QJsonObject& preferences,const QJsonObject& expected) {
-    const auto i=profileIndex(id); if (i<0||profiles_[i].nodePreferences!=expected) { emit operationFinished(false,"节点偏好已变化，请重新打开后编辑"); return; }
-    const auto checked=validateNodePreferences(preferences); if (!checked.ok) { emit operationFinished(false,checked.error); return; }
+    const auto i=profileIndex(id); if (i<0||profiles_[i].nodePreferences!=expected) { reportOperation(Result::fail("节点偏好已变化，请重新打开后编辑"),OperationId::Unspecified); return; }
+    const auto checked=validateNodePreferences(preferences); if (!checked.ok) { reportOperation(checked,OperationId::Unspecified); return; }
     if (!beginPreferences("正在保存节点偏好")) return;
     cancelTrayTests(); auto next=profiles_; next[i].nodePreferences=preferences; rememberPrivateSource(next[i]); saveSnapshot(settings_,next,[this](Result r) { finish(r); });
 }
@@ -122,14 +122,14 @@ void AppController::ensureLocalRuntime(bool requested) {
 void AppController::selectProfile(const QString& id) {
     const OperationScope operation(this, OperationId::ProfileActivate);
     const int i = profileIndex(id);
-    if (i < 0) { refuseOperation("订阅不存在"); return; }
+    if (i < 0) { refuseOperation(Result::fail("订阅不存在")); return; }
     if (id == state_.activeProfile) return;
     const auto coreState = core_.state();
     if (coreState != CoreState::Stopped && coreState != CoreState::Running) {
-        refuseOperation("请先等待内核停止或完成恢复"); return;
+        refuseOperation(Result::fail("请先等待内核停止或完成恢复")); return;
     }
     const auto version = profiles_[i].active.isEmpty() ? profiles_[i].candidate : profiles_[i].active;
-    if (version.isEmpty()) { refuseOperation("配置没有可使用版本"); return; }
+    if (version.isEmpty()) { refuseOperation(Result::fail("配置没有可使用版本")); return; }
     if (!begin("正在切换当前订阅")) return;
     proxyRestoreAllowed_ = true;
     const bool managed = !smoke_ && !startupSuppressed_;
@@ -139,20 +139,20 @@ void AppController::selectProfile(const QString& id) {
 void AppController::activateProfile(const QString& id, bool lastGood, const QString& expectedVersion) {
     const OperationScope operation(this, OperationId::ProfileActivate);
     const int i = profileIndex(id);
-    if (i < 0) { reportOperation(false, "订阅不存在"); return; }
+    if (i < 0) { reportOperation(Result::fail("订阅不存在")); return; }
     const auto version = lastGood ? profiles_[i].lastGood : profiles_[i].candidate;
     if (!expectedVersion.isEmpty() && (version != expectedVersion || version == profiles_[i].active)) {
-        reportOperation(false, "目标版本已变化或已经使用，请重新确认");
+        reportOperation(Result::fail("目标版本已变化或已经使用，请重新确认"));
         return;
     }
-    if (version.isEmpty()) { reportOperation(false, lastGood ? "没有可回滚版本" : "没有可使用版本"); return; }
+    if (version.isEmpty()) { reportOperation(Result::fail(lastGood ? "没有可回滚版本" : "没有可使用版本")); return; }
     if (!begin(lastGood ? "正在回滚订阅" : "正在激活订阅")) return;
     proxyRestoreAllowed_ = true;
     prepareActivation(profiles_[i], version, settings_);
 }
 void AppController::updateCustomRules(const QString& id, const QStringList& rules,const QJsonValue& expected) {
     const OperationScope operation(this, OperationId::RulesSave);
-    const int index = profileIndex(id); if (index < 0) { refuseOperation("订阅不存在"); return; }
+    const int index = profileIndex(id); if (index < 0) { refuseOperation(Result::fail("订阅不存在")); return; }
     updateRuleOverlay(id, rules, profiles_[index].appendRules, profiles_[index].disabledRules,expected);
 }
 void AppController::inspectRuleSource(const QString& id, Completion done) {
@@ -169,26 +169,26 @@ void AppController::inspectRuleSource(const QString& id, Completion done) {
     },[this,generation,done=std::move(done)](Result result) mutable { --ruleSourcePending_; done(generation == state_.generation && !state_.exiting ? result : Result::fail("规则版本已变化，请重新打开编辑器")); });
 }
 void AppController::updateRuleOverlay(const QString& id,const QStringList& rules,const QStringList& appended,const QStringList& disabled,const QJsonValue& expected) {
-    const int i=profileIndex(id); if (i<0) { emit operationFinished(false,"订阅不存在"); return; } updateRuleDefinitions(id,rules,appended,disabled,profiles_[i].ruleProviderEdits,expected);
+    const int i=profileIndex(id); if (i<0) { reportOperation(Result::fail("订阅不存在"),OperationId::Unspecified); return; } updateRuleDefinitions(id,rules,appended,disabled,profiles_[i].ruleProviderEdits,expected);
 }
 void AppController::updateRuleDefinitions(const QString& id,const QStringList& rules,const QStringList& appended,const QStringList& disabled,const QJsonObject& providers,const QJsonValue& expected) {
-    const int i=profileIndex(id); if (i<0) { emit operationFinished(false,"订阅不存在"); return; }
-    if (!expected.isUndefined()&&(!expected.isObject()||expected.toObject()!=RuleDraft::snapshot(profiles_[i]))) { emit operationFinished(false,"规则或来源版本已在其他窗口修改，请重新载入；当前草稿保留"); return; }
-    if (rules.size()+appended.size()>256||disabled.size()>256) { emit operationFinished(false,"前置和追加合计最多256条，屏蔽最多256条"); return; }
-    const auto valid=validateRuleProviderEdits(providers); if (!valid.ok) { emit operationFinished(false,valid.error); return; }
+    const int i=profileIndex(id); if (i<0) { reportOperation(Result::fail("订阅不存在"),OperationId::Unspecified); return; }
+    if (!expected.isUndefined()&&(!expected.isObject()||expected.toObject()!=RuleDraft::snapshot(profiles_[i]))) { reportOperation(Result::fail("规则或来源版本已在其他窗口修改，请重新载入；当前草稿保留"),OperationId::Unspecified); return; }
+    if (rules.size()+appended.size()>256||disabled.size()>256) { reportOperation(Result::fail("前置和追加合计最多256条，屏蔽最多256条"),OperationId::Unspecified); return; }
+    const auto valid=validateRuleProviderEdits(providers); if (!valid.ok) { reportOperation(valid,OperationId::Unspecified); return; }
     QStringList refresh; const auto before=profiles_[i].ruleProviderEdits; QSet<QString> names; for (auto it=before.begin();it!=before.end();++it) names.insert(it.key()); for (auto it=providers.begin();it!=providers.end();++it) names.insert(it.key()); for (const auto& name:names) if (before.value(name)!=providers.value(name)) refresh.append(providerSnapshotId("rule-providers",name));
     auto profile=profiles_[i]; profile.customRules=rules; profile.appendRules=appended; profile.disabledRules=disabled; profile.ruleProviderEdits=providers; rememberPrivateSource(profile); updateProfileOverrides(profile,"正在校验规则与规则集声明",refresh);
 }
 void AppController::updateDnsOverride(const QString& id, const QString& yaml, bool enabled,const QJsonValue& expected) {
     const OperationScope operation(this, OperationId::DnsSave);
-    const int index=profileIndex(id); if (index<0 || yaml.toUtf8().size()>64*1024 || yaml.contains(QChar::Null)) { refuseOperation("订阅不可用或DNS覆盖超过64KiB"); return; }
-    const auto& current=profiles_[index]; const QJsonObject actual{{"yaml",current.dnsOverride},{"enabled",current.dnsOverrideEnabled},{"candidate",current.candidate},{"active",current.active}}; if (!expected.isUndefined()&&(!expected.isObject()||expected.toObject()!=actual)) { refuseOperation("DNS覆盖或来源版本已变化，请重新打开；本窗口草稿保留"); return; }
+    const int index=profileIndex(id); if (index<0 || yaml.toUtf8().size()>64*1024 || yaml.contains(QChar::Null)) { refuseOperation(Result::fail("订阅不可用或DNS覆盖超过64KiB")); return; }
+    const auto& current=profiles_[index]; const QJsonObject actual{{"yaml",current.dnsOverride},{"enabled",current.dnsOverrideEnabled},{"candidate",current.candidate},{"active",current.active}}; if (!expected.isUndefined()&&(!expected.isObject()||expected.toObject()!=actual)) { refuseOperation(Result::fail("DNS覆盖或来源版本已变化，请重新打开；本窗口草稿保留")); return; }
     auto profile=profiles_[index]; profile.dnsOverride=yaml; profile.dnsOverrideEnabled=enabled; updateProfileOverrides(profile,"正在校验订阅DNS覆盖");
 }
 void AppController::updateProxyEdits(const QString& id,const QJsonObject& edits,const QJsonValue& expected,const QJsonValue& sourceExpected) {
-    const int index=profileIndex(id); if (index<0) { emit operationFinished(false,"订阅不存在"); return; }
-    if (!expected.isUndefined()&&(!expected.isObject()||expected.toObject()!=profiles_[index].proxyEdits)) { emit operationFinished(false,"节点覆盖已在其他窗口修改，请重新打开；本窗口草稿保留"); return; }
-    if (!sourceExpected.isUndefined()&&(!sourceExpected.isObject()||sourceExpected.toObject()!=QJsonObject{{"candidate",profiles_[index].candidate},{"active",profiles_[index].active}})) { emit operationFinished(false,"节点来源版本已变化，请重新打开；本窗口草稿保留"); return; }
+    const int index=profileIndex(id); if (index<0) { reportOperation(Result::fail("订阅不存在"),OperationId::Unspecified); return; }
+    if (!expected.isUndefined()&&(!expected.isObject()||expected.toObject()!=profiles_[index].proxyEdits)) { reportOperation(Result::fail("节点覆盖已在其他窗口修改，请重新打开；本窗口草稿保留"),OperationId::Unspecified); return; }
+    if (!sourceExpected.isUndefined()&&(!sourceExpected.isObject()||sourceExpected.toObject()!=QJsonObject{{"candidate",profiles_[index].candidate},{"active",profiles_[index].active}})) { reportOperation(Result::fail("节点来源版本已变化，请重新打开；本窗口草稿保留"),OperationId::Unspecified); return; }
     auto profile=profiles_[index]; profile.proxyEdits=edits; updateProfileOverrides(profile,"正在校验节点与策略组编辑");
 }
 void AppController::inspectProxyEntries(const QString& id,Completion done) {
@@ -230,12 +230,12 @@ void AppController::inspectProxyImpact(const QString& id,const QJsonObject& draf
     });
 }
 void AppController::updateProxyDialers(const QString& id,const QJsonObject& dialers,const QJsonObject& expected) {
-    const int index=profileIndex(id); if (index<0) { emit operationFinished(false,"订阅不存在"); return; }
-    auto edits=profiles_[index].proxyEdits; if (edits.value("dialers").toObject()!=expected) { emit operationFinished(false,"拨号链已在其他窗口修改，请重新打开；草稿保留"); return; }
+    const int index=profileIndex(id); if (index<0) { reportOperation(Result::fail("订阅不存在"),OperationId::Unspecified); return; }
+    auto edits=profiles_[index].proxyEdits; if (edits.value("dialers").toObject()!=expected) { reportOperation(Result::fail("拨号链已在其他窗口修改，请重新打开；草稿保留"),OperationId::Unspecified); return; }
     if (dialers.isEmpty()) edits.remove("dialers"); else edits["dialers"]=dialers; updateProxyEdits(id,edits);
 }
 void AppController::updateProfileOverrides(Profile profile, const QString& operation,const QStringList& refreshProviders) {
-    const int i=profileIndex(profile.id); if (i<0) { emit operationFinished(false,"订阅不存在"); return; }
+    const int i=profileIndex(profile.id); if (i<0) { reportOperation(Result::fail("订阅不存在"),OperationId::Unspecified); return; }
     if (!begin(operation)) return;
     const auto previous=profiles_[i]; const auto id=profile.id;
     const bool running = state_.ready && state_.activeProfile == id;

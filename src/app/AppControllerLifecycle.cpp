@@ -78,16 +78,16 @@ void AppController::setWebsiteTestsVisible(bool visible) { if (websiteTestsVisib
 void AppController::startWebsiteTests(const QString& node,const QString& targetId) {
     bool targetKnown=targetId.isEmpty();
     for(const auto& target:websiteTests_.targets()) targetKnown|=target.id==targetId;
-    if(!targetKnown) { refuseOperation("测试目标不存在");return; }
+    if(!targetKnown) { refuseOperation(Result::fail("测试目标不存在"));return; }
     if (!websiteTestsVisible_ || state_.busy || state_.exiting || state_.readOnly || websiteNode(node)!=node || node.isEmpty()) {
-        emit operationFinished(false,"请选择当前配置中的测试节点，或等待当前操作完成"); return;
+        reportOperation(Result::fail("请选择当前配置中的测试节点，或等待当前操作完成"),OperationId::Unspecified); return;
     }
     if (state_.ready) { websiteTests_.start(node,targetId); return; }
     websiteRequest_=WebsiteTestRequest{newId(),state_.activeProfile,node,targetId};
     const auto requestId=websiteRequest_->id;
     QTimer::singleShot(120000,this,[this,requestId] {
         if (!websiteRequest_ || websiteRequest_->id!=requestId) return;
-        websiteRequest_.reset(); reportOperation(false,"测试准备超时，请重试"); publish();
+        websiteRequest_.reset(); reportOperation(Result::fail("测试准备超时，请重试")); publish();
     });
     ensureLocalRuntime(true);
 }
@@ -100,7 +100,7 @@ void AppController::cancelWebsiteTests() { const bool pending=websiteRequest_.ha
 void AppController::clearWebsiteTests() { cancelWebsiteTests(); websiteTests_.clear(); }
 void AppController::updateWebsiteTargets(const QJsonArray& targets) {
     const OperationScope operation(this, OperationId::WebsiteTargetsSave);
-    const auto valid = WebsiteTests::validateTargets(targets); if (!valid.ok) { refuseOperation(valid.error); return; }
+    const auto valid = WebsiteTests::validateTargets(targets); if (!valid.ok) { refuseOperation(valid); return; }
     if (!begin("正在保存测速目标")) return;
     auto next = settings_; next.websiteTargets = targets; saveSnapshot(next,profiles_,[this](Result result) { finish(result); });
 }

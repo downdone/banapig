@@ -57,14 +57,14 @@
 using namespace banapig;
 class AppearancePlatform final : public PlatformServices {
 public:
-    int writes=0; bool failSeal=false;
+    int writes=0; bool failSeal=false;std::optional<Result> sealFailure;int sealCalls=0;
     Result readProxy() override { return {true,{},{{"flags",1},{"server",""},{"bypass",""},{"pac",""}}}; }
     Result writeProxy(const QJsonObject&) override { ++writes; return Result::fail("prohibited"); }
     QJsonObject proxyTarget(int) const override { return {}; }
     bool proxyEnabled(const QJsonObject&) const override { return false; }
     Result autoStart(bool,const QString&) override { ++writes; return Result::fail("prohibited"); }
     Result readAutoStart(const QString&) override { return {true,{},{{"enabled",false}}}; }
-    Result seal(const QByteArray& in,QByteArray& out) override { if (failSeal) return Result::fail("injected index failure"); out=in; return {}; }
+    Result seal(const QByteArray& in,QByteArray& out) override {++sealCalls;if(failSeal)return sealFailure?*sealFailure:Result::fail("injected index failure");out=in;return {};}
     Result open(const QByteArray& in,QByteArray& out) override { out=in; return {}; }
     Result secureDirectory(const QString& path) override { return QDir().mkpath(path)?Result{}:Result::fail("mkdir"); }
     Result attachChild(qint64) override { return {}; }
@@ -90,18 +90,18 @@ private slots:
         auto* log=editor.findChild<QComboBox*>("coreLogLevel");QVERIFY(log);log->setCurrentIndex(log->findData("info"));
         c.updateAppearance("dark",120);QTRY_COMPARE(finished.size(),1);QVERIFY(finished.last()[0].toBool());
         auto* confirm=editor.findChild<QDialogButtonBox*>()->button(QDialogButtonBox::Ok);QVERIFY(confirm->isEnabled());
-        platform->failSeal=true;confirm->click();QVERIFY(!log->isEnabled());QTRY_COMPARE(finished.size(),2);QVERIFY(!finished.last()[0].toBool());
+        platform->sealFailure=Result::fail(localized("RuleDraft","Invalid target policy"));QSignalSpy receipts(&c,&AppController::operationReceipt);platform->failSeal=true;confirm->click();QVERIFY(!log->isEnabled());QTRY_COMPARE(finished.size(),2);QCOMPARE(receipts.size(),1);const auto failedReceipt=qvariant_cast<Result>(receipts.last()[0]);QVERIFY(!failedReceipt.ok);const int sealCalls=platform->sealCalls;QVERIFY(!finished.last()[0].toBool());
         QVERIFY(editor.isVisible());QCOMPARE(log->currentData().toString(),QString("info"));
         QVERIFY(banapig::test::requireChild<QLabel>( &editor,"runtimeSettingsError")->isVisible());
         const auto path=banapig::test::requireChild<QLineEdit>(&editor,"customCorePath")->text();
         QVERIFY(Translation::instance().setLanguage("en"));QTRY_COMPARE(confirm->text(),QString("Confirm and apply"));
         QCOMPARE(log->currentData().toString(),QString("info"));QCOMPARE(log->currentText(),QString("Info"));
         QCOMPARE(banapig::test::requireChild<QLineEdit>(&editor,"customCorePath")->text(),path);
-        QVERIFY(banapig::test::requireChild<QLabel>(&editor,"runtimeSettingsError")->text().startsWith("Could not save:"));
+        QVERIFY(banapig::test::requireChild<QLabel>(&editor,"runtimeSettingsError")->text().startsWith("Could not save:"));QVERIFY(banapig::test::requireChild<QLabel>(&editor,"runtimeSettingsError")->text().contains("Invalid target policy"));QCOMPARE(platform->sealCalls,sealCalls);
         QCOMPARE(finished.size(),2);
         const auto out=qEnvironmentVariable("BANAPIG_UI_SCREENSHOTS");if(!out.isEmpty()){QDir().mkpath(out);QVERIFY(editor.grab().save(out+"/runtime-en-failure.png"));}
-        QVERIFY(Translation::instance().setLanguage("zh_CN"));QTRY_COMPARE(confirm->text(),QString("确认并生效"));
-        emit c.operationFinished(true,"unrelated",OperationId::ProfileUpdate);QVERIFY(editor.isVisible());
+        QVERIFY(Translation::instance().setLanguage("zh_CN"));QTRY_COMPARE(confirm->text(),QString("确认并生效"));QVERIFY(banapig::test::requireChild<QLabel>(&editor,"runtimeSettingsError")->text().contains("目标策略"));QCOMPARE(platform->sealCalls,sealCalls);
+        banapig::test::deliverReceiptFixture(c,true,"unrelated",OperationId::ProfileUpdate);QVERIFY(editor.isVisible());
         platform->failSeal=false;QSignalSpy accepted(&editor,&QDialog::accepted);confirm->click();
         QTRY_COMPARE(accepted.size(),1);QCOMPARE(c.settings().logLevel,QString("info"));
         QCOMPARE(c.settings().appearance,QString("dark"));QCOMPARE(c.settings().textScale,120);

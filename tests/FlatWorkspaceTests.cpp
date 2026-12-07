@@ -255,7 +255,7 @@ private slots:
         auto* input=editor->findChild<QPlainTextEdit*>("proxyBypassEditor");input->setPlainText("*.retained.test");
         entry->click();QCOMPARE(window.findChildren<ProxyBypassDialog*>().size(),1);QCOMPARE(input->toPlainText(),QString("*.retained.test"));
         banapig::test::requireChild<QPushButton>( editor,"saveProxyBypass")->click();
-        emit controller.operationFinished(true,"unrelated settings",OperationId::SettingsApply);
+        banapig::test::deliverReceiptFixture(controller,true,"unrelated settings",OperationId::SettingsApply);
         QVERIFY(editor);QVERIFY(!input->isEnabled());
         QTRY_COMPARE(controller.settings().proxyBypass,QString("*.retained.test"));QTRY_VERIFY(editor.isNull());
         QCoreApplication::processEvents();entry->click();

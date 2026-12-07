@@ -66,7 +66,7 @@ void AppController::stageSource(Profile profile, QByteArray source) {
 
 void AppController::importUrl(const QString& name, const QUrl& url, const DownloadPolicy& policy) {
     const OperationScope operation(this, OperationId::ProfileImport);
-    if (!policy.valid()) { refuseOperation("下载策略无效：超时须为 5–120 秒，UA 须为单行 ASCII"); return; }
+    if (!policy.valid()) { refuseOperation(Result::fail("下载策略无效：超时须为 5–120 秒，UA 须为单行 ASCII")); return; }
     if (!begin("正在下载订阅")) return;
     Profile profile; profile.id = newId(); profile.name = name.trimmed().isEmpty() ? url.host() : name.trimmed().left(120);
     profile.sourceType = "url"; profile.source = url.toString(QUrl::FullyEncoded);
@@ -191,7 +191,7 @@ void AppController::previewWireGuardSource(QString path, QByteArray source, Comp
             });
         }
         if (preview.result.data.value("file_read_failed").toBool())
-            emit operationFinished(false,preview.result.error,OperationId::ProfileImport);
+            reportOperation(preview.result,OperationId::ProfileImport);
         done(std::move(preview.result));
     });
 }
@@ -245,7 +245,7 @@ void AppController::previewNodeLinks(const QString& text,const QStringList& rese
 
 void AppController::importNodeLinks(const QString& name,const QString& text) {
     const OperationScope operation(this, OperationId::ProfileImport);
-    if (text.size()>64*1024) { refuseOperation("节点链接超过64KiB"); return; }
+    if (text.size()>64*1024) { refuseOperation(Result::fail("节点链接超过64KiB")); return; }
     if (!begin("正在校验节点链接")) return;
     Profile profile; profile.id=newId(); profile.name=name.trimmed().isEmpty()?QString("节点链接"):name.trimmed().left(120); profile.sourceType="file";
     runTask(this,[text] { return NodeLinks::parse(text); },[this,profile](Result result) {
@@ -284,7 +284,7 @@ void AppController::updateProfilesBatch(const QStringList& ids) {
     const OperationScope operation(this, OperationId::ProfileBatch);
     // 批量回执按 ProfileBatch 归属落到订阅页聚合提示；逐项进度另经 profileBatchChanged 更新。
     QStringList unique;
-    for (const auto& id:ids) { if (profileIndex(id)<0 || unique.size()>=256) { refuseOperation("批量更新包含无效订阅或超过 256 项"); return; } if (!unique.contains(id)) unique.append(id); }
+    for (const auto& id:ids) { if (profileIndex(id)<0 || unique.size()>=256) { refuseOperation(Result::fail("批量更新包含无效订阅或超过 256 项")); return; } if (!unique.contains(id)) unique.append(id); }
     if (unique.isEmpty() || !begin("正在批量更新订阅候选")) return;
     profileBatchActive_=true; profileBatchCancelled_=false; profileBatchQueue_=unique;
     profileBatch_={{"active",true},{"cancel_requested",false},{"ids",QJsonArray::fromStringList(unique)},
@@ -314,13 +314,13 @@ QJsonObject AppController::profileMaintenance(const QString& id) const {
 }
 
 void AppController::editProfileSource(const QString& id,const QString& name,const QString& source,bool automatic,int hours,const DownloadPolicy& policy,const QJsonObject& expected) {
-    const auto i=profileIndex(id); if (i<0) { emit operationFinished(false,"订阅已不存在"); return; }
+    const auto i=profileIndex(id); if (i<0) { reportOperation(Result::fail("订阅已不存在"),OperationId::Unspecified); return; }
     const auto current=profileMaintenance(id);
-    for (const auto& key:{"name","source","source_type","automatic","hours","download"}) if (expected.value(key)!=current.value(key)) { emit operationFinished(false,"订阅设置已变化，请重新打开后编辑"); return; }
+    for (const auto& key:{"name","source","source_type","automatic","hours","download"}) if (expected.value(key)!=current.value(key)) { reportOperation(Result::fail("订阅设置已变化，请重新打开后编辑"),OperationId::Unspecified); return; }
     const auto input=source.trimmed();
     const bool localSnapshot=profiles_[i].sourceType=="file"&&profiles_[i].source.isEmpty()&&input.isEmpty()&&!automatic;
-    if (name.trimmed().isEmpty() || name.size()>120 || (input.isEmpty()&&!localSnapshot) || input.size()>4096 || hours<1 || hours>168 || !policy.valid()) { emit operationFinished(false,"请检查名称、来源、更新周期和下载设置"); return; }
-    if (profiles_[i].sourceType=="file" && !localSnapshot && !QStringList{"yml","yaml"}.contains(QFileInfo(input).suffix().toLower())) { emit operationFinished(false,"本地来源须为 YAML 文件"); return; }
+    if (name.trimmed().isEmpty() || name.size()>120 || (input.isEmpty()&&!localSnapshot) || input.size()>4096 || hours<1 || hours>168 || !policy.valid()) { reportOperation(Result::fail("请检查名称、来源、更新周期和下载设置"),OperationId::Unspecified); return; }
+    if (profiles_[i].sourceType=="file" && !localSnapshot && !QStringList{"yml","yaml"}.contains(QFileInfo(input).suffix().toLower())) { reportOperation(Result::fail("本地来源须为 YAML 文件"),OperationId::Unspecified); return; }
     if (!begin("正在保存订阅来源与维护设置")) return;
     auto profile=profiles_[i]; profile.name=name.trimmed(); profile.source=input; profile.autoUpdate=automatic; profile.updateIntervalHours=hours; profile.download=policy;
     if (input==profiles_[i].source) { auto next=profiles_; next[i]=profile; saveSnapshot(settings_,next,[this](Result r) { finish(r); }); return; }
@@ -339,7 +339,7 @@ void AppController::moveProfile(const QString& id,int direction) {
 void AppController::reorderProfiles(const QStringList& ids,const QStringList& expected) {
     QStringList actual;for(const auto& profile:profiles_)actual.append(profile.id);
     if(expected!=actual||ids.size()!=actual.size()||QSet<QString>(ids.cbegin(),ids.cend())!=QSet<QString>(actual.cbegin(),actual.cend())) {
-        refuseOperation("配置列表已变化，请重试排序");return;
+        refuseOperation(Result::fail("配置列表已变化，请重试排序"));return;
     }
     if(ids==actual)return;
     if(!beginPreferences("正在调整配置顺序"))return;
@@ -350,7 +350,7 @@ void AppController::reorderProfiles(const QStringList& ids,const QStringList& ex
 void AppController::refreshSource(const QString& id, bool background) {
     const OperationScope operation(this, OperationId::ProfileUpdate);
     const int i = profileIndex(id);
-    if (i < 0) { refuseOperation("订阅不存在"); return; }
+    if (i < 0) { refuseOperation(Result::fail("订阅不存在")); return; }
     if (!begin("正在更新候选订阅，运行版本保持不变", background)) return;
     sourceUpdateId_ = id;
     publish();
@@ -375,9 +375,9 @@ void AppController::refreshSource(const QString& id, bool background) {
 
 void AppController::updateProfilePolicy(const QString& id, bool automatic, int intervalHours, std::optional<DownloadPolicy> policy) {
     const int i = profileIndex(id);
-    if (i < 0 || intervalHours < 1 || intervalHours > 168) { emit operationFinished(false, "更新周期须为 1–168 小时"); return; }
-    if (policy && !policy->valid()) { emit operationFinished(false, "下载策略无效：超时须为 5–120 秒，UA 须为单行 ASCII"); return; }
-    if (automatic&&profiles_[i].source.isEmpty()) { emit operationFinished(false,"本地快照没有外部来源，不能启用自动更新"); return; }
+    if (i < 0 || intervalHours < 1 || intervalHours > 168) { reportOperation(Result::fail("更新周期须为 1–168 小时"),OperationId::Unspecified); return; }
+    if (policy && !policy->valid()) { reportOperation(Result::fail("下载策略无效：超时须为 5–120 秒，UA 须为单行 ASCII"),OperationId::Unspecified); return; }
+    if (automatic&&profiles_[i].source.isEmpty()) { reportOperation(Result::fail("本地快照没有外部来源，不能启用自动更新"),OperationId::Unspecified); return; }
     if (!begin("正在保存订阅更新策略")) return;
     auto next = profiles_; next[i].autoUpdate = automatic; next[i].updateIntervalHours = intervalHours;
     if (policy) next[i].download = *policy;
@@ -428,7 +428,7 @@ void AppController::inspectProfileChanges(const QString& id, Completion done) {
 }
 
 void AppController::refreshProviders(const QString& id, const QString& providerId,bool background) {
-    const int index = profileIndex(id); if (index < 0 || providerId.isEmpty()) { emit operationFinished(false, "请选择订阅和远程提供者"); return; }
+    const int index = profileIndex(id); if (index < 0 || providerId.isEmpty()) { reportOperation(Result::fail("请选择订阅和远程提供者"),OperationId::Unspecified); return; }
     if (!begin("正在刷新提供者候选；当前运行快照保持不变",background)) return;
     if (providerAttempts_.size()>=1024) providerAttempts_.erase(providerAttempts_.begin()); auto attempt=providerAttempts_.value(id+'/'+providerId); attempt["last_attempt"]=QDateTime::currentDateTimeUtc().toString(Qt::ISODate); providerAttempts_[id+'/'+providerId]=attempt;
     const auto profile = profiles_[index]; const auto store = store_; const auto settings = settings_; const int port = chooseApiPort(); const auto secret = createSecret();
@@ -460,9 +460,9 @@ void AppController::completeProviderRefresh(const QString& id,const QString& pro
 
 void AppController::updateProviderPolicy(const QString& id,const QString& providerId,const QJsonObject& policy,const QJsonValue& expected) {
     const OperationScope operation(this, OperationId::ProviderPolicySave);
-    const int index=profileIndex(id); if (index<0) { refuseOperation("订阅不存在"); return; } const auto previous=profiles_[index].providerPolicies.value(providerId).toObject();
-    if (!expected.isUndefined()&&(!expected.isObject()||expected.toObject()!=previous)) { refuseOperation("提供者策略已变化，请重新打开"); return; }
-    auto policies=profiles_[index].providerPolicies; if (policy.isEmpty()) policies.remove(providerId); else policies[providerId]=policy; auto checked=validateProviderPolicies({{providerId,policy}}); if (checked.ok) checked=validateProviderPolicies(policies); if (!checked.ok) { refuseOperation(checked.error); return; }
+    const int index=profileIndex(id); if (index<0) { refuseOperation(Result::fail("订阅不存在")); return; } const auto previous=profiles_[index].providerPolicies.value(providerId).toObject();
+    if (!expected.isUndefined()&&(!expected.isObject()||expected.toObject()!=previous)) { refuseOperation(Result::fail("提供者策略已变化，请重新打开")); return; }
+    auto policies=profiles_[index].providerPolicies; if (policy.isEmpty()) policies.remove(providerId); else policies[providerId]=policy; auto checked=validateProviderPolicies({{providerId,policy}}); if (checked.ok) checked=validateProviderPolicies(policies); if (!checked.ok) { refuseOperation(checked); return; }
     if (!beginPreferences("正在保存提供者下载与更新策略")) return; const auto profile=profiles_[index]; const auto store=store_; const auto settings=settings_;
     runTask(this,[store,profile,settings,providerId,policy] { if (policy.isEmpty()) return Result{}; const auto inspected=store->inspectProviders(profile,profile.candidate,settings); if (!inspected.ok) return inspected; for (const auto& value:inspected.data.value("providers").toArray()) { const auto row=value.toObject(); if (row.value("id")==providerId&&row.value("type")=="http") return Result{}; } return Result::fail("候选中没有此远程提供者；旧策略可明确清除"); },[this,id,policies,providerId](Result result) { if (!result.ok) { finish(result); return; } auto next=profiles_; const int index=profileIndex(id); if (index<0) { finish(Result::fail("订阅不存在")); return; } next[index].providerPolicies=policies; saveSnapshot(settings_,next,[this,id,providerId](Result saved) { if (saved.ok) providerAttempts_.remove(id+'/'+providerId); finish(saved); }); });
 }
@@ -519,7 +519,7 @@ void AppController::renameProfile(const QString& id, const QString& name) {
 
 void AppController::deleteProfile(const QString& id) {
     if (std::any_of(wireGuardProfiles_.begin(),wireGuardProfiles_.end(),[&](const auto& profile) { return profile.id==id; })) {
-        if (sessionGate().blocks(SessionIntent::ProfileDelete)) { refuseOperation(sessionGate().reason(SessionIntent::ProfileDelete),"CLEANUP_REQUIRED"); return; }
+        if (sessionGate().blocks(SessionIntent::ProfileDelete)) { refuseOperation(Result::fail(sessionGate().reason(SessionIntent::ProfileDelete)),"CLEANUP_REQUIRED"); return; }
         if (!begin("正在删除 WireGuard 配置")) return;
         const auto store=wireGuardStore_;
         runTask(this,[store,id] { return store->updateProfile(id,std::nullopt); },[this](WireGuardCatalog saved) {

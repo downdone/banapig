@@ -53,7 +53,7 @@ void AppController::clearLogView(const QString& sourceGroup) {
     else if (sourceGroup.isEmpty()) diagnostics_.clearView();
 }
 void AppController::exportDiagnostics(const QString& path) {
-    if (QFileInfo(path).suffix().compare("json", Qt::CaseInsensitive) != 0) { emit operationFinished(false, "请选择 .json 诊断文件"); return; }
+    if (QFileInfo(path).suffix().compare("json", Qt::CaseInsensitive) != 0) { reportOperation(Result::fail("请选择 .json 诊断文件"),OperationId::Unspecified); return; }
     const auto lastError = diagnostics_.sanitize(state_.lastError);
     if (!begin("正在导出脱敏诊断", false, true)) return;
     const auto snapshot = diagnostics_.snapshot();
@@ -68,7 +68,7 @@ void AppController::exportDiagnostics(const QString& path) {
 void AppController::closeConnection(const QString& id) {
     const OperationScope operation(this, OperationId::ConnectionClose);
     bool present = false; for (const auto& value : connections_) if (value.toObject().value("id").toString() == id) present = true;
-    if (!connectionsCurrent() || !state_.ready || !isId(id) || !present) { refuseOperation(connectionsPaused_?"连接已暂停，请恢复并等待新快照后再关闭":"连接已离开当前快照，请重新选择"); return; }
+    if (!connectionsCurrent() || !state_.ready || !isId(id) || !present) { refuseOperation(Result::fail(connectionsPaused_?"连接已暂停，请恢复并等待新快照后再关闭":"连接已离开当前快照，请重新选择")); return; }
     if (!begin("正在关闭选中连接")) return;
     const auto token = connectionsGeneration_;
     api_.closeConnection(id, [this, id, token](Result written) {
@@ -84,7 +84,7 @@ void AppController::closeConnection(const QString& id) {
 }
 void AppController::closeAllConnections() {
     const OperationScope operation(this, OperationId::ConnectionCloseAll);
-    if (!connectionsCurrent() || !state_.ready || connections_.isEmpty()) { refuseOperation(connectionsPaused_?"连接已暂停，请恢复并等待新快照后再关闭":"当前没有可关闭的活动连接"); return; }
+    if (!connectionsCurrent() || !state_.ready || connections_.isEmpty()) { refuseOperation(Result::fail(connectionsPaused_?"连接已暂停，请恢复并等待新快照后再关闭":"当前没有可关闭的活动连接")); return; }
     if (!begin("正在关闭全部活动连接")) return;
     const auto token=connectionsGeneration_; QSet<QString> before; for (const auto& value:connections_) before.insert(value.toObject().value("id").toString());
     api_.closeAllConnections([this,token,before](Result written) {

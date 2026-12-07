@@ -39,21 +39,21 @@ LARGE_FILE_LINES = 600
 # MU22增加隔离调度/存储模块及两个更新事件，普通规模结算见验证报告；不放宽JSON或命令债务。
 # 债务上限保留原值；规模变化及前后输出见M13验证记录。
 BASELINE: dict[str, int] = {
-    "source_files": 556,
-    "source_lines": 42344,
-    "controller_header_lines": 526,
+    "source_files": 558,
+    "source_lines": 42464,
+    "controller_header_lines": 531,
     # ADR0080: selectProfile separates stopped selection from candidate activation (+1 reviewed command).
     "controller_public_prototypes": 126,
     "controller_public_inline": 4,
-    "controller_signals": 25,
+    "controller_signals": 26,
     "controller_private_prototypes": 66,
-    "controller_private_inline": 3,
+    "controller_private_inline": 2,
     "controller_pending_members": 16,
     "controller_generation_members": 8,
     "qjsonobject_rows": 448,
     "qjsonobject_files": 145,
     "qjsonobject_occurrences": 484,
-    "cross_module_edges": 509,
+    "cross_module_edges": 513,
     "layer_violations": 0,
     "controller_header_dependents": 61,
     "ctest_cases": 140,
@@ -96,8 +96,8 @@ def controller_metrics() -> dict[str, int]:
     public = section_of.get("public", [])
     private = section_of.get("private", [])
     signals = section_of.get("signals", [])
-    declared = re.compile(r"^\s{4}[\w:<>,&*\s]+\w+\(.*\);\s*$")
-    inline = re.compile(r"^\s{4}[\w:<>,&*\s]+\w+\(.*\)\s*\{.*\}\s*$")
+    declared = re.compile(r"^ {4}(?![ \t])[\w:<>,&* ]+\w+\(.*\);\s*$")
+    inline = re.compile(r"^ {4}(?![ \t])[\w:<>,&* ]+\w+\(.*\)\s*\{")
     member = re.compile(r"^\s{4}[A-Za-z_][\w:<>,&*\s]*\s+[a-zA-Z]\w*_\s*(=.*)?;")
     return {
         "controller_header_lines": len(lines),
@@ -394,6 +394,28 @@ def self_test() -> int:
         try:
             SRC = Path(temporary)/"src"
             (SRC/"domain").mkdir(parents=True)
+            (SRC/"app").mkdir()
+            (SRC/"app/AppController.h").write_text("""class AppController {
+public:
+    void command();
+    bool ready() { return true; }
+signals:
+    void receipt();
+private:
+    struct Nested {
+        void notAControllerMethod();
+    };
+    void publish() {
+        dispatch(next());
+    }
+    void helper();
+};
+""",encoding="utf-8")
+            counted=controller_metrics()
+            assert counted["controller_public_prototypes"]==1 and counted["controller_public_inline"]==1
+            assert counted["controller_private_prototypes"]==1 and counted["controller_private_inline"]==1
+            assert counted["controller_signals"]==1
+
             (SRC/"domain/ErrorCategory.cpp").write_text('{"BUSY", ErrorCategory::Retryable}',encoding="utf-8")
             (SRC/"Failure.cpp").write_text('runtimeFailure("UNKNOWN_RUNTIME_CODE","message")',encoding="utf-8")
             if unregistered_producer_codes() != ["UNKNOWN_RUNTIME_CODE"]:

@@ -286,6 +286,7 @@ signals:
     // id 标明结果归属（P4.1 反馈路由）：页面级结果进页面提示，跨页结果进状态栏「最近操作」。
     // 默认参数保证未标注的旧调用点继续编译。
     void operationFinished(bool ok, const QString& message, OperationId id = OperationId::Unspecified);
+    void operationReceipt(const banapig::Result& receipt, OperationId id);
     // 仅在失败带有已登记的码值时发出；界面据此补充恢复提示，不改变可见文案。
     void operationClassified(banapig::ErrorCategory category, const QString& code);
     void operationStarted(const QString& message, OperationId id = OperationId::Unspecified);
@@ -313,9 +314,13 @@ private:
         OperationScope& operator=(const OperationScope&) = delete;
     };
     // 拒绝时的结果也标明归属，UI 才能把它落到对应页面而不是全局状态栏。
-    void refuseOperation(const QString& message, const QString& code = {}) { if (!code.isEmpty()) emit operationClassified(categorizeError(code), code); reportOperation(false, message); }
+    void refuseOperation(Result receipt, const QString& code = {}) { if (!code.isEmpty()) {emit operationClassified(categorizeError(code), code);receipt.data.insert("code",code);} reportOperation(std::move(receipt)); }
     // 无写入的成功（例如重复关闭已是关闭态）同样要标明归属，不能因为「没做事」就变成失败。
-    void reportOperation(bool ok, const QString& message) { emit operationFinished(ok, message, operationId_); }
+    void reportOperation(Result receipt, std::optional<OperationId> id = {}) {
+        const auto publisher=receiptPublisher_; // A receipt observer may destroy the Controller.
+        publisher(std::move(receipt),id.value_or(operationId_));
+    }
+    std::function<void(Result,OperationId)> receiptPublisher_;
     void publish();
     int profileIndex(const QString& id) const;
     int chooseApiPort() const;

@@ -186,11 +186,11 @@ private slots:
         MainWindow window(&c); window.resize(850,540); window.show(); window.setPage(4);
         QTRY_VERIFY(c.connectionsCurrent());
         auto* hint=banapig::test::requireChild<QLabel>(&window,"connectionSamplingStatus");
-        c.operationFinished(false,"连接已离开当前快照，请重新选择",OperationId::ConnectionClose);
+        banapig::test::deliverReceiptFixture(c,false,"连接已离开当前快照，请重新选择",OperationId::ConnectionClose);
         QCoreApplication::processEvents();
         QVERIFY2(hint->text().contains("重新选择"),qUtf8Printable(hint->text()));
         QCOMPARE(hint->property("tone").toString(),QString("error"));
-        c.operationFinished(true,"连接已关闭",OperationId::ConnectionClose);
+        banapig::test::deliverReceiptFixture(c,true,"连接已关闭",OperationId::ConnectionClose);
         QCoreApplication::processEvents();
         QVERIFY2(hint->text().contains("连接已关闭"),qUtf8Printable(hint->text()));
         QCOMPARE(hint->property("tone").toString(),QString("success"));
@@ -199,7 +199,7 @@ private slots:
         window.setPage(4); QCoreApplication::processEvents();
         QVERIFY2(hint->text().contains("连接已关闭"),qUtf8Printable(hint->text()));
         QCOMPARE(hint->property("tone").toString(),QString("success"));
-        c.operationFinished(true,"操作完成",OperationId::ConnectionViewSave);
+        banapig::test::deliverReceiptFixture(c,true,"操作完成",OperationId::ConnectionViewSave);
         QCoreApplication::processEvents();
         QVERIFY(hint->text().isEmpty());
         QVERIFY(!hint->text().startsWith(" · "));

@@ -6117,53 +6117,53 @@ Measured: </source>
     <context>
         <name>RuntimeState</name>
         <message>
-            <location filename="../../src/domain/Types.cpp" line="129" />
+            <location filename="../../src/domain/Types.cpp" line="142" />
             <source>Stopped</source>
             <translation>已停止</translation>
         </message>
         <message>
-            <location filename="../../src/domain/Types.cpp" line="129" />
+            <location filename="../../src/domain/Types.cpp" line="142" />
             <source>Starting</source>
             <translation>启动中</translation>
         </message>
         <message>
-            <location filename="../../src/domain/Types.cpp" line="130" />
+            <location filename="../../src/domain/Types.cpp" line="143" />
             <source>Running</source>
             <translation>运行中</translation>
         </message>
         <message>
-            <location filename="../../src/domain/Types.cpp" line="130" />
+            <location filename="../../src/domain/Types.cpp" line="143" />
             <source>Stopping</source>
             <translation>停止中</translation>
         </message>
         <message>
-            <location filename="../../src/domain/Types.cpp" line="130" />
+            <location filename="../../src/domain/Types.cpp" line="143" />
             <source>Failed</source>
             <translation>故障</translation>
         </message>
         <message>
-            <location filename="../../src/domain/Types.cpp" line="131" />
-            <location filename="../../src/domain/Types.cpp" line="135" />
+            <location filename="../../src/domain/Types.cpp" line="144" />
+            <location filename="../../src/domain/Types.cpp" line="148" />
             <source>Unknown</source>
             <translation>未知</translation>
         </message>
         <message>
-            <location filename="../../src/domain/Types.cpp" line="134" />
+            <location filename="../../src/domain/Types.cpp" line="147" />
             <source>Off</source>
             <translation>未启用</translation>
         </message>
         <message>
-            <location filename="../../src/domain/Types.cpp" line="134" />
+            <location filename="../../src/domain/Types.cpp" line="147" />
             <source>Managed by Banapig</source>
             <translation>Banapig 已接管</translation>
         </message>
         <message>
-            <location filename="../../src/domain/Types.cpp" line="135" />
+            <location filename="../../src/domain/Types.cpp" line="148" />
             <source>External proxy</source>
             <translation>外部代理</translation>
         </message>
         <message>
-            <location filename="../../src/domain/Types.cpp" line="135" />
+            <location filename="../../src/domain/Types.cpp" line="148" />
             <source>Unknown status</source>
             <translation>状态未知</translation>
         </message>
@@ -9752,6 +9752,19 @@ Next scheduled: %3%4</source>
             <location filename="../../src/ui/ProviderPolicyDialog.cpp" line="31" />
             <source>Clear this policy</source>
             <translation>清除此项策略</translation>
+        </message>
+    </context>
+    <context>
+        <name>Operations</name>
+        <message>
+            <location filename="../../src/app/AppController.cpp" line="333" />
+            <source>Testing cancelled</source>
+            <translation>测速已取消</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/AppController.cpp" line="333" />
+            <source>Operation completed</source>
+            <translation>操作完成</translation>
         </message>
     </context>
 </TS>

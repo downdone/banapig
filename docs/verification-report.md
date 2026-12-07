@@ -2,6 +2,12 @@
 
 ## I18N35 规则与国际化基础（2026-12-06，全局迁移进行中）
 
+通用回执源传播片（2026-12-07）：Result保留成功提示/失败源；OperationReceipts统一脱敏白名单快照、typed先于兼容通知、FIFO重入顺序、每轮最多32项让出事件循环及销毁停止。Controller的65处拒绝、7处无写入结果与39处直接通知收口，保留原操作ID；运行参数/DNS/提供者首次接入源消费者，主窗口入口改typed但历史QString缓存仍待迁移。替换或脱敏后的文本不能在切换语言时恢复源秘密；已知code、布尔cancelled保留，业务payload清除。
+
+最终构建`build/i18n35-receipts-checked-build.log`成功，覆盖产品及主UI/翻译/外观偏好/DNS/提供者目标。`build/i18n35-receipts-tests.log`十项首轮全过59.65秒：translation、operation_claim、status_bar、feedback_routing、settings_value、appearance_prefs、dns、provider_edits及两目录检查。新增反例验证71项通知分批/重入/销毁、秘密移除和源快照改写；实际异步保存失败后中英切换，前缀/原因均重译、草稿保留且没有再次保存。原生`build/i18n35-receipts-native.txt`为3 passed/1035毫秒，`build/i18n35-receipts-native/runtime-en-failure.png`已直接审视，完整输入/英文失败/footer无裁切。本片未改布局，不追加重复截图。
+
+首次数量检查把多行内联函数体内8空格调用误认private prototype，属于扫描器误计；修正仅匹配类层级4空格并支持多行内联定义，新增嵌套类/函数内调用反例自测通过，未放宽架构债务。源文件556→558、代码42344→42464、Controller头526→531、信号25→26、跨模块边509→513；private prototype仍66，头闭包/公共命令不增长。中文目录1800、英文标准21；待审候选1724→1722，仅两条默认回执源文案迁移，124文件/1610种/112重复。未迁移缓存、底层源错误和混合workflow_depth超时仍在队列；无新预览包，不称全局或发布完成。
+
 提供者编辑收尾片（2026-12-07）：ProviderPolicy校验的8类拒绝保留源Result；维护窗口的标题/计划快照/小时单位/动作、定义窗口的字段/引用目标/校验和ContextNote迁移源，行为/目标caption更新阻断信号，不重载或提交。provider-editors-build产品及相关目标成功。首次原生新用例误用不符合既有数字IP限制的proxy.example.com，保存应禁用，夹具改127.0.0.1，不放宽产品策略；reviewed-native验证两个编辑器的草稿/计划/引用/目标/遮罩、源错误和0网络/操作/平台写入通过。
 
 原图发现定义表单在手动拉高时FormLayout吃掉空余高度，字段与选项分离；父容器显式在内容/footer之间持有剩余空间，补实际相邻间距断言。layout-build产品/提供者目标成功，layout-native3 passed/841毫秒，英文维护及暗色120%定义图已直接审视，字段/选项/错误连续，按原窗口高度保留footer；最终provider-editors-final-tests三项首轮全过17.98秒（提供者17.37及两目录）。中文目录1761→1798、另21英文标准；产品迁移候选1755→1716，扫描口径随后修正为1724，不能把工具发现的旧漏项算新增产品退化。代码行42325→42344、跨模块边506→509，其余结构债务不增；必要CONTRACT235文件通过。

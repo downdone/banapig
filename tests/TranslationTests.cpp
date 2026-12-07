@@ -116,6 +116,14 @@ private slots:
         QVERIFY(ledger.rollover(QDateTime(QDate(2026,12,7),QTime(12,0),QTimeZone::UTC)).ok);
         QVERIFY(ledger.valid().ok);QVERIFY(ledger.parseError().isEmpty());
     }
+    void successNoticesKeepSourcesAndRespectRedaction() {
+        auto& languages=Translation::instance();QVERIFY(languages.setLanguage("en"));
+        const auto original=Result::notice(localized("QPlatformTheme","Save"));QVERIFY(original.ok);QVERIFY(original.error.isEmpty());QCOMPARE(original.messageText().render(),QString("Save"));
+        auto changed=original;changed.data.insert("notice","[redacted]");
+        QVERIFY(languages.setLanguage("zh_CN"));QCOMPARE(original.messageText().render(),QString::fromUtf8("保存"));QCOMPARE(changed.messageText().render(),QString("[redacted]"));QVERIFY(original.errorMessage().render().isEmpty());
+        QVERIFY(languages.setLanguage("en"));QCOMPARE(original.messageText().render(),QString("Save"));QCOMPARE(changed.messageText().render(),QString("[redacted]"));
+        QCOMPARE(Result::notice(QString("user-%1")).messageText().render(),QString("user-%1"));
+    }
     void containerRefreshCoalescesAndHonorsLifetime() {
         QObject owner,first;auto* second=new QObject;TranslationScope scope(&owner);QString order;
         scope.bind(&first,[&]{order+='a';});scope.bind(second,[&]{order+='b';});

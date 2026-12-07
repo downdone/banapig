@@ -1,3 +1,4 @@
+#include "UiTestHelpers.h"
 #include <QMessageBox>
 #include <QTimer>
 #include "domain/BackupPlanValue.h"
@@ -226,7 +227,7 @@ private slots:
         auto* save=editor->findChild<QPushButton*>("saveLocalBackupSettings");auto* discard=editor->findChild<QPushButton*>("discardBackupPlan");
         auto* hours=editor->findChild<QSpinBox*>("localBackupHours");auto* disclosure=editor->findChild<SettingsDisclosure*>();
         secret->setText(password);confirm->setText(password);disclosure->setExpanded(true);QVERIFY(save->isEnabled());save->click();
-        QVERIFY(DialogDraftGuard::hasPending(editor));QVERIFY(!disclosure->setExpanded(false));QVERIFY(disclosure->isExpanded());emit c.operationFinished(true,"unrelated",OperationId::SettingsApply);
+        QVERIFY(DialogDraftGuard::hasPending(editor));QVERIFY(!disclosure->setExpanded(false));QVERIFY(disclosure->isExpanded());banapig::test::deliverReceiptFixture(c,true,"unrelated",OperationId::SettingsApply);
         QVERIFY(DialogDraftGuard::hasPending(editor));QTRY_COMPARE(c.settings().localBackup.value("password").toString(),password);
         QTRY_VERIFY(!DialogDraftGuard::hasPending(editor));QCOMPARE(host.revealEditor(),editor);
         auto current=c.settings().localBackup;current["interval_hours"]=12;c.updateLocalBackupConfig(current,c.settings().localBackup);
@@ -401,7 +402,7 @@ private slots:
         const auto path = target.path() + "/claim.banapigbackup"; QPointer<BackupDialog> dialog = new BackupDialog(&controller, false); dialog->show();
         dialog->findChild<QLineEdit*>("backupPath")->setText(path); dialog->findChild<QLineEdit*>("backupPassword")->setText("fixture-password"); dialog->findChild<QLineEdit*>("backupPasswordConfirm")->setText("fixture-password");
         QTRY_VERIFY(dialog->findChild<QPushButton*>("submitBackup")->isEnabled()); dialog->findChild<QPushButton*>("submitBackup")->click();
-        emit controller.operationFinished(true, "无关操作", OperationId::CoreUpdate);
+        banapig::test::deliverReceiptFixture(controller,true, "无关操作", OperationId::CoreUpdate);
         QVERIFY(dialog);                                   // 无关结果不关闭对话框
         QVERIFY(!dialog->findChild<QPushButton*>("submitBackup")->isEnabled());
         QTRY_VERIFY(dialog.isNull());                      // 真正的导出结果才被认领

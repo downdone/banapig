@@ -1,3 +1,4 @@
+#include "app/OperationReceipts.h"
 #include "common/Translation.h"
 #include "ui/AlarmDialog.h"
 #include "ui/LogPanel.h"
@@ -238,9 +239,9 @@ private slots:
         MainWindow window(&controller); window.resize(940,700); window.show(); window.setPage(6);
         auto* message=window.findChild<QLabel*>("operationMessage"); QVERIFY(message);
         auto* alarm=window.findChild<QLabel*>("operationAlarm"); QVERIFY(alarm);
-        controller.operationFinished(true,"timer-success",OperationId::SettingsApply);
+        banapig::test::deliverReceiptFixture(controller,true,"timer-success",OperationId::SettingsApply);
         QVERIFY(message->text().isEmpty());
-        controller.operationFinished(false,"new-failure",OperationId::SettingsApply);
+        banapig::test::deliverReceiptFixture(controller,false,"new-failure",OperationId::SettingsApply);
         window.setPage(0); QTest::qWait(3300); window.setPage(6);
         QVERIFY(alarm->toolTip().contains("new-failure"));
         QVERIFY(!window.findChild<QLabel*>("settingsDraftHint"));
@@ -3368,11 +3369,11 @@ private slots:
             window.setPage(page); QCoreApplication::processEvents(); const auto central=window.centralWidget()->geometry(),pageRect=pages->geometry(),barRect=status->geometry();
             const auto stable=[&] { QCoreApplication::processEvents(); return status->isVisible()&&window.centralWidget()->geometry()==central&&pages->geometry()==pageRect&&status->geometry()==barRect; };
             controller.operationStarted("正在安全停止内核"); QVERIFY(stable()); controller.delayProgress(12,500); QVERIFY(stable());
-            controller.operationFinished(false,longMessage); QVERIFY(stable()); QCOMPARE(message->toolTip(),longMessage); QVERIFY(message->text().isEmpty());
-            controller.operationFinished(true,"操作完成"); QVERIFY(stable());
+            banapig::test::deliverReceiptFixture(controller,false,longMessage); QVERIFY(stable()); QCOMPARE(message->toolTip(),longMessage); QVERIFY(message->text().isEmpty());
+            banapig::test::deliverReceiptFixture(controller,true,"操作完成"); QVERIFY(stable());
         }
         const auto before=window.centralWidget()->geometry(); QTRY_VERIFY_WITH_TIMEOUT(message->text().isEmpty(),4500); QVERIFY(!details->isVisible()); QCOMPARE(window.centralWidget()->geometry(),before); QVERIFY(status->isVisible());
-        controller.operationFinished(false,longMessage); details->click();
+        banapig::test::deliverReceiptFixture(controller,false,longMessage); details->click();
         QPointer<QDialog> detail=window.findChild<QDialog*>("statusDetailsDialog"); QVERIFY(detail&&detail->isVisible()); QVERIFY(!detail->isWindow());
         auto* full=detail->findChild<QPlainTextEdit*>(); QVERIFY(full&&full->isReadOnly()); QCOMPARE(full->toPlainText(),longMessage); QCOMPARE(window.centralWidget()->geometry(),before);
         detail->reject(); QTRY_VERIFY(detail.isNull());
@@ -3782,7 +3783,7 @@ private slots:
             toggle->click();QCOMPARE(commands.size(),0);QCOMPARE(platform->writes,0);QCOMPARE(state.proxy,ProxyState::External);QVERIFY(!toggle->isChecked());
         }
         QCOMPARE(decisions,3);
-        controller.operationClassified(ErrorCategory::UserAction,"PROXY_CONSENT_REQUIRED");controller.operationFinished(false,state.lastError,OperationId::ProxyToggle);
+        controller.operationClassified(ErrorCategory::UserAction,"PROXY_CONSENT_REQUIRED");banapig::test::deliverReceiptFixture(controller,false,state.lastError,OperationId::ProxyToggle);
         auto* alarm=window.findChild<QLabel*>("operationAlarm");
         auto* resolve=window.findChild<QToolButton*>("statusResolve");
         QVERIFY(alarm);
@@ -3794,7 +3795,7 @@ private slots:
         resolve->menu()->actions().at(actions.indexOf("接管系统代理…"))->trigger();
         QCOMPARE(commands.size(),1);QCOMPARE(platform->writes,0);QVERIFY(!alarm->isVisible());
         controller.stateChanged();QVERIFY(!alarm->isVisible());
-        ++state.generation;controller.operationClassified(ErrorCategory::UserAction,"PROXY_CONSENT_REQUIRED");controller.operationFinished(false,state.lastError,OperationId::ProxyToggle);QVERIFY(alarm->isVisible());
+        ++state.generation;controller.operationClassified(ErrorCategory::UserAction,"PROXY_CONSENT_REQUIRED");banapig::test::deliverReceiptFixture(controller,false,state.lastError,OperationId::ProxyToggle);QVERIFY(alarm->isVisible());
     }
 
     void readOnlyAlarmKeepsFailureDetails() {
@@ -5211,19 +5212,19 @@ private slots:
         QVERIFY(notice && alarm);
         window.setPage(1); QCoreApplication::processEvents();
         QVERIFY(!window.findChild<QLabel*>("proxyProfileImportHint"));
-        controller.operationFinished(false,"订阅源返回 404",OperationId::ProfileUpdate);
+        banapig::test::deliverReceiptFixture(controller,false,"订阅源返回 404",OperationId::ProfileUpdate);
         QCoreApplication::processEvents();
         QVERIFY(notice->text().isEmpty());QVERIFY(alarm->toolTip().contains("404"));
         window.setPage(5); QCoreApplication::processEvents();
         QVERIFY(!window.findChild<QLabel*>("proxyProfileImportHint"));
         // 3. 跨页结果进「最近操作」段，而不是页面提示。
-        controller.operationFinished(false,"安装失败：权限不足",OperationId::CoreUpdate);
+        banapig::test::deliverReceiptFixture(controller,false,"安装失败：权限不足",OperationId::CoreUpdate);
         QCoreApplication::processEvents();
         QVERIFY(notice->text().isEmpty());QVERIFY(alarm->toolTip().contains("权限不足"));
         // 4. 首页对象内结果（代理总开关失败）落在控制区，不进状态栏。
         window.setPage(0); QCoreApplication::processEvents();
         const auto noticeAfterCrossPage=notice->text();
-        controller.operationFinished(false,"请先导入并激活一个订阅，再开启代理",OperationId::ProxyToggle);
+        banapig::test::deliverReceiptFixture(controller,false,"请先导入并激活一个订阅，再开启代理",OperationId::ProxyToggle);
         QCoreApplication::processEvents();
         QVERIFY(!window.findChild<QLabel*>("homeControlHint")); QVERIFY(alarm->toolTip().contains("激活"));
         QCOMPARE(notice->text(),noticeAfterCrossPage);
@@ -5251,12 +5252,12 @@ private slots:
         QCOMPARE(rejected.size(),1); QVERIFY(!rejected.last()[0].toBool());
         QCOMPARE(qvariant_cast<OperationId>(rejected.last()[2]),OperationId::ProfileImport);
         auto& observed=const_cast<AppState&>(controller.state());observed.lastError="先前的运行问题";
-        controller.operationFinished(false,"新的订阅操作失败",OperationId::ProfileUpdate);QCOMPARE(alarm->toolTip(),QString("新的订阅操作失败"));
+        banapig::test::deliverReceiptFixture(controller,false,"新的订阅操作失败",OperationId::ProfileUpdate);QCOMPARE(alarm->toolTip(),QString("新的订阅操作失败"));
         auto* resolve=banapig::test::requireChild<QToolButton>(&window,"statusResolve");QVERIFY(resolve->menu());QVERIFY(QMetaObject::invokeMethod(resolve->menu(),"aboutToShow"));
         QAction* runtimeIssue=nullptr;for(auto* action:resolve->menu()->actions())if(action->text()=="查看运行状态问题")runtimeIssue=action;QVERIFY(runtimeIssue);runtimeIssue->trigger();
         QPointer<QDialog> context=window.findChild<QDialog*>("statusAlarmDialog");QVERIFY(context);auto* runtimeReason=banapig::test::requireChild<QTextEdit>(context,"statusAlarmReason");QCOMPARE(runtimeReason->toPlainText(),observed.lastError);context->reject();QTRY_VERIFY(context.isNull());
         window.navigate(Route{ViewIds::ProxyProfiles,kNoCategory,HomeAnchor::Control,-1,WorkspaceArea::Proxy});controller.operationStarted("导入夹具",OperationId::ProfileImport);
-        window.navigate(Route{ViewIds::TunnelProfiles,kNoCategory,HomeAnchor::Control,-1,WorkspaceArea::Tunnel});controller.operationFinished(false,"原代理工作区导入失败",OperationId::ProfileImport);
+        window.navigate(Route{ViewIds::TunnelProfiles,kNoCategory,HomeAnchor::Control,-1,WorkspaceArea::Tunnel});banapig::test::deliverReceiptFixture(controller,false,"原代理工作区导入失败",OperationId::ProfileImport);
         QVERIFY(QMetaObject::invokeMethod(resolve->menu(),"aboutToShow"));QAction* originalProfiles=nullptr;for(auto* action:resolve->menu()->actions())if(action->text()=="打开配置页")originalProfiles=action;QVERIFY(originalProfiles);originalProfiles->trigger();QCOMPARE(window.currentRoute().view,int(ViewIds::ProxyProfiles));QCOMPARE(window.currentRoute().area,WorkspaceArea::Proxy);
         // 5. 告警段与最近操作段互不覆盖：注入告警后，跨页结果仍然在「最近操作」段。
         QSignalSpy exited(&controller,&AppController::exitReady); controller.requestExit(); QTRY_COMPARE(exited.size(),1);
@@ -5306,11 +5307,11 @@ private slots:
         MainWindow window(&controller); window.resize(940,640); window.show(); window.setPage(1);
         auto* notice=banapig::test::requireChild<QLabel>(&window,"operationMessage");
         auto* failure=banapig::test::requireChild<QLabel>(&window,"operationAlarm");
-        controller.operationFinished(false,"订阅源返回 404",OperationId::ProfileUpdate);
+        banapig::test::deliverReceiptFixture(controller,false,"订阅源返回 404",OperationId::ProfileUpdate);
         QTRY_VERIFY(failure->toolTip().contains("404"));QVERIFY(notice->text().isEmpty());
         window.setPage(5); window.setPage(1);
         QVERIFY(!window.findChild<QLabel*>("proxyProfileImportHint"));
-        controller.operationFinished(true,"操作完成",OperationId::ProfileUpdate);
+        banapig::test::deliverReceiptFixture(controller,true,"操作完成",OperationId::ProfileUpdate);
         QTRY_VERIFY(!failure->toolTip().contains("404"));
         auto* page=banapig::test::requireChild<ProxyProfilesPage>(&window,"proxyProfilesPage");
         auto* input=banapig::test::requireChild<QLineEdit>(page,"proxyProfileImportInput");
@@ -5326,10 +5327,10 @@ private slots:
         MainWindow window(&controller); window.resize(940,700); window.show(); window.setPage(6);
         auto* message=window.findChild<QLabel*>("operationMessage");
         auto* alarm=window.findChild<QLabel*>("operationAlarm"); QVERIFY(message&&alarm);
-        controller.operationFinished(false,"端口 7890 已被占用",OperationId::SettingsApply);
+        banapig::test::deliverReceiptFixture(controller,false,"端口 7890 已被占用",OperationId::SettingsApply);
         QVERIFY(alarm->toolTip().contains("占用"));
         window.setPage(0);window.setPage(6);QVERIFY(alarm->toolTip().contains("占用"));
-        controller.operationFinished(true,"设置已应用",OperationId::SettingsApply);
+        banapig::test::deliverReceiptFixture(controller,true,"设置已应用",OperationId::SettingsApply);
         QVERIFY(message->text().isEmpty());QVERIFY(!alarm->toolTip().contains("占用"));
 
     }
@@ -5722,7 +5723,7 @@ private slots:
         QCOMPARE(controller.proxies().value("自动组").toObject().value("now").toString(),autoNowBefore);
         // 控制区失败原因：代理总开关被拒绝时，原因落在控制区而不是全局状态栏。
         QVERIFY(!window.findChild<QLabel*>("homeControlHint"));
-        controller.operationFinished(false,"请先导入并激活一个订阅，再开启代理",OperationId::ProxyToggle);
+        banapig::test::deliverReceiptFixture(controller,false,"请先导入并激活一个订阅，再开启代理",OperationId::ProxyToggle);
         QCoreApplication::processEvents();
         auto* failure=banapig::test::requireChild<QLabel>(&window,"operationAlarm");QVERIFY(failure->isVisible());QVERIFY(failure->toolTip().contains("激活"));
         state.ready=false;
@@ -6757,6 +6758,29 @@ private slots:
         QSignalSpy exited(&controller,&AppController::exitReady); controller.requestExit(); QTRY_COMPARE(exited.size(),1);
     }
     // P1.1b：对话框只兑现自己提交时记下的 OperationId；无关操作结束不得触发回调。
+    void operationReceiptsKeepSourcesPrivateAndReentryOrdered() {
+        const auto restore=qScopeGuard([]{Translation::instance().setLanguage("zh_CN");});
+        QVERIFY(Translation::instance().setLanguage("en"));QStringList order;QList<Result> seen;OperationReceipts* channel=nullptr;
+        OperationReceipts receipts([](QString text){return text.replace("PRIVATE","[redacted]");},
+            [&](const Result& result,OperationId id){seen.append(result);order.append(id==OperationId::SettingsApply?"typed-first":"typed-next");if(id==OperationId::SettingsApply)channel->publish(Result::notice(localized("QPlatformTheme","Save")),OperationId::CoreStop);},
+            [&](bool,const QString&,OperationId id){order.append(id==OperationId::SettingsApply?"legacy-first":"legacy-next");});channel=&receipts;
+        auto failure=Result::fail(localized("RuntimeSettings","Could not save: %1").arg(QString("safe-%2")));failure.data.insert("code","BUSY");failure.data.insert("cancelled",true);failure.data.insert("source_yaml","PRIVATE");failure.data.insert("token","PRIVATE");
+        receipts.publish(failure,OperationId::SettingsApply);QCOMPARE(order,QStringList({"typed-first","legacy-first","typed-next","legacy-next"}));QCOMPARE(seen.size(),2);QCOMPARE(seen[0].data.size(),2);QCOMPARE(seen[0].data.value("code").toString(),QString("BUSY"));QVERIFY(seen[0].data.value("cancelled").toBool());QVERIFY(!seen[0].data.contains("source_yaml"));
+        const auto english=seen[0].messageText().render();failure.error="changed caller";failure.data={};QVERIFY(Translation::instance().setLanguage("zh_CN"));QVERIFY(seen[0].messageText().render()!=english);QCOMPARE(seen[1].messageText().render(),QString("保存"));
+        auto secret=Result::fail(localized("RuntimeSettings","Could not save: %1").arg(QString("PRIVATE")));secret.data.insert("code","unregistered-private");secret.data.insert("cancelled","true");receipts.publish(secret,OperationId::CoreStart);const auto masked=seen.last();QVERIFY(masked.data.isEmpty());QVERIFY(!masked.messageText().render().contains("PRIVATE"));
+        QVERIFY(Translation::instance().setLanguage("en"));QVERIFY(!masked.messageText().render().contains("PRIVATE"));QCOMPARE(seen[0].messageText().render(),english);
+        QObject context;OperationClaim claim(OperationId::SettingsApply,&context);QVERIFY(!claim.onFinished(seen[0],OperationId::CoreStop));QVERIFY(claim.onFinished(seen[0],OperationId::SettingsApply));QVERIFY(!claim.active());
+    }
+    void operationReceiptDeliveryYieldsAndStopsAfterDestruction() {
+        int typed=0,legacy=0;OperationReceipts* channel=nullptr;
+        OperationReceipts receipts([](const QString& text){return text;},[&](const Result&,OperationId){if(++typed==1)for(int i=0;i<70;++i)channel->publish(Result::notice(QString::number(i)),OperationId::CoreStop);},[&](bool,const QString&,OperationId){++legacy;});channel=&receipts;
+        receipts.publish(Result::notice(QString("first")),OperationId::CoreStart);QCOMPARE(typed,32);QCOMPARE(legacy,32);QTRY_COMPARE(typed,71);QCOMPARE(legacy,71);
+        int destroyedTyped=0,destroyedLegacy=0;auto* owner=new QObject;auto* doomed=new OperationReceipts([](const QString& text){return text;},[&](const Result&,OperationId){++destroyedTyped;delete owner;owner=nullptr;},[&](bool,const QString&,OperationId){++destroyedLegacy;},owner);
+        doomed->publish(Result::notice(QString("destroy")),OperationId::CoreStart);QCOMPARE(destroyedTyped,1);QCOMPARE(destroyedLegacy,0);QVERIFY(!owner);
+        auto* scheduledOwner=new QObject;OperationReceipts* queued=nullptr;int queuedTyped=0;
+        queued=new OperationReceipts([](const QString& text){return text;},[&](const Result&,OperationId){if(++queuedTyped==1)for(int i=0;i<70;++i)queued->publish(Result::notice(QString("queued")),OperationId::CoreStop);},[](bool,const QString&,OperationId){},scheduledOwner);
+        queued->publish(Result::notice(QString("first")),OperationId::CoreStart);QCOMPARE(queuedTyped,32);delete scheduledOwner;QCoreApplication::processEvents();QCOMPARE(queuedTyped,32);
+    }
     void operationClaimOnlyAdmitsItsOwnOperation() {
         QObject context,other; int calls=0; bool lastOk=false; QString lastMessage;
         OperationClaim claim(OperationId::CoreUpdate,&context,[&](bool ok,const QString& message) { ++calls; lastOk=ok; lastMessage=message; });

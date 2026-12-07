@@ -56,33 +56,33 @@ void AppController::dispatchHotkey(const QString& action) {
     if (action=="show-window"||action=="show-proxy"||action=="show-connections") { emit openPageRequested(action=="show-proxy"?2:action=="show-connections"?4:-1); return; }
     // Background key events must not complete another window's in-flight task.
     if (!activeHotkeys_.contains(action)||state_.busy||hotkeysLoading_) return;
-    if (state_.readOnly) { emit operationFinished(false,"当前为只读保护，快捷键没有修改网络。"); return; }
+    if (state_.readOnly) { reportOperation(Result::fail("当前为只读保护，快捷键没有修改网络。"),OperationId::Unspecified); return; }
     if (action=="toggle-system-proxy") {
         if (state_.proxy==ProxyState::Owned) { setSystemProxy(false); return; }
-        if (state_.proxy!=ProxyState::Disabled) { emit openPageRequested(0); emit operationFinished(false,"系统代理不由 Banapig 管理，请在主页确认接管；快捷键没有覆盖现有代理。"); return; }
-        if (!state_.ready) { emit operationFinished(false,"内核未就绪，快捷键没有修改系统代理。"); return; } setSystemProxy(true,false); return;
+        if (state_.proxy!=ProxyState::Disabled) { emit openPageRequested(0); reportOperation(Result::fail("系统代理不由 Banapig 管理，请在主页确认接管；快捷键没有覆盖现有代理。"),OperationId::Unspecified); return; }
+        if (!state_.ready) { reportOperation(Result::fail("内核未就绪，快捷键没有修改系统代理。"),OperationId::Unspecified); return; } setSystemProxy(true,false); return;
     }
-    if (action=="toggle-tun") { if (!state_.ready||settings_.tunEnabled!=state_.tunObserved||state_.activeProfile.isEmpty()) { emit openPageRequested(6); emit operationFinished(false,"请先启动运行订阅并在设置确认 TUN 状态；快捷键不安装或修复服务。"); return; } setTunEnabled(!state_.tunObserved); return; }
-    if (!state_.ready) { emit operationFinished(false,"内核尚未就绪，网络快捷键没有执行。"); return; }
-    if (action=="cycle-mode") { const QStringList modes{"rule","global","direct"}; const int index=modes.indexOf(state_.mode); if (index<0) { emit operationFinished(false,"当前代理模式未知，请先刷新运行状态。"); return; } setMode(modes[(index+1)%modes.size()]); }
+    if (action=="toggle-tun") { if (!state_.ready||settings_.tunEnabled!=state_.tunObserved||state_.activeProfile.isEmpty()) { emit openPageRequested(6); reportOperation(Result::fail("请先启动运行订阅并在设置确认 TUN 状态；快捷键不安装或修复服务。"),OperationId::Unspecified); return; } setTunEnabled(!state_.tunObserved); return; }
+    if (!state_.ready) { reportOperation(Result::fail("内核尚未就绪，网络快捷键没有执行。"),OperationId::Unspecified); return; }
+    if (action=="cycle-mode") { const QStringList modes{"rule","global","direct"}; const int index=modes.indexOf(state_.mode); if (index<0) { reportOperation(Result::fail("当前代理模式未知，请先刷新运行状态。"),OperationId::Unspecified); return; } setMode(modes[(index+1)%modes.size()]); }
     else if (action=="reload-active") reloadActive();
 }
 void AppController::reloadActive() {
     const OperationScope operation(this,OperationId::ProfileActivate);
     const int i=profileIndex(settings_.activeProfile);
-    if(i<0) {refuseOperation("请先选择当前订阅");return;}
+    if(i<0) {refuseOperation(Result::fail("请先选择当前订阅"));return;}
     const auto version=profiles_[i].active.isEmpty()?profiles_[i].candidate:profiles_[i].active;
-    if(!isId(version)) {refuseOperation("当前配置没有可用版本");return;}
+    if(!isId(version)) {refuseOperation(Result::fail("当前配置没有可用版本"));return;}
     if(!begin("正在重新应用当前订阅"))return;
     prepareActivation(profiles_[i],version,settings_);
 }
 
 void AppController::updateHotkeys(const QJsonObject& bindings,const QJsonValue& expected) {
     const OperationScope operation(this, OperationId::HotkeysSettings);
-    if (!expected.isUndefined()&&(!expected.isObject()||expected.toObject()!=settings_.hotkeys)) { emit operationFinished(false,"快捷键已在其他窗口修改，请重新打开；当前草稿保留。"); return; }
+    if (!expected.isUndefined()&&(!expected.isObject()||expected.toObject()!=settings_.hotkeys)) { reportOperation(Result::fail("快捷键已在其他窗口修改，请重新打开；当前草稿保留。"),OperationId::Unspecified); return; }
 
-    QList<HotkeyBinding> parsed; const auto valid=parseHotkeys(bindings,parsed); if (!valid.ok) { emit operationFinished(false,valid.error); return; }
-    if (hotkeysLoading_) { emit operationFinished(false,"启动快捷键注册尚未结束"); return; }
+    QList<HotkeyBinding> parsed; const auto valid=parseHotkeys(bindings,parsed); if (!valid.ok) { reportOperation(valid,OperationId::Unspecified); return; }
+    if (hotkeysLoading_) { reportOperation(Result::fail("启动快捷键注册尚未结束"),OperationId::Unspecified); return; }
     if (!beginPreferences("正在注册全局快捷键")) return;
     const auto previous=activeHotkeys_; const auto next=valid.data.value("bindings").toObject();
     hotkeys_->configure(next,[this,previous,next](Result registered) {
@@ -94,8 +94,8 @@ void AppController::updateHotkeys(const QJsonObject& bindings,const QJsonValue& 
 }
 void AppController::updateConnectionView(const QJsonObject& preferences) {
     const OperationScope operation(this, OperationId::ConnectionViewSave);
-    const auto valid=validateConnectionView(preferences); if (!valid.ok) { refuseOperation(valid.error); return; }
-    if (state_.exiting||state_.readOnly) { refuseOperation("退出或只读保护中，连接视图草稿已保留"); return; }
+    const auto valid=validateConnectionView(preferences); if (!valid.ok) { refuseOperation(valid); return; }
+    if (state_.exiting||state_.readOnly) { refuseOperation(Result::fail("退出或只读保护中，连接视图草稿已保留")); return; }
     if (state_.busy) { pendingConnectionView_=preferences; return; }
     pendingConnectionView_.reset();
     if (preferences==settings_.connectionView) return;
@@ -104,8 +104,8 @@ void AppController::updateConnectionView(const QJsonObject& preferences) {
 }
 void AppController::updateProxyBypass(const QString& text,const std::optional<QString>& expected) {
     const OperationScope operation(this, OperationId::ProxyBypassSettings);
-    if (expected&&*expected!=settings_.proxyBypass) { refuseOperation("排除列表已在其他窗口修改，请重新打开；草稿保留"); return; }
-    const auto checked=normalizeProxyBypass(text); if (!checked.ok) { refuseOperation(checked.error); return; } const auto bypass=checked.data.value("bypass").toString(); if (bypass==settings_.proxyBypass) { reportOperation(true,"排除列表未变化"); return; } if (!begin("正在更新系统代理排除列表")) return;
+    if (expected&&*expected!=settings_.proxyBypass) { refuseOperation(Result::fail("排除列表已在其他窗口修改，请重新打开；草稿保留")); return; }
+    const auto checked=normalizeProxyBypass(text); if (!checked.ok) { refuseOperation(checked); return; } const auto bypass=checked.data.value("bypass").toString(); if (bypass==settings_.proxyBypass) { reportOperation(Result::notice("排除列表未变化")); return; } if (!begin("正在更新系统代理排除列表")) return;
     const auto proxy=proxy_; const auto previous=settings_.proxyBypass; const int port=settings_.mixedPort;
     runTask(this,[proxy,port,bypass,previous] { auto observed=proxy->inspect(); if (!observed.ok) return observed; const bool owned=observed.data.value("state").toString()=="owned"; if (owned) { observed=proxy->acquire(port,false,bypass); if (!observed.ok) { const auto rollback=proxy->acquire(port,false,previous); observed.error+=rollback.ok?"；旧排除目标已恢复":"；保留恢复日志："+rollback.error; observed.data=rollback.data; return observed; } } observed.data["updated_os"]=owned&&observed.ok; return observed; },[this,proxy,previous,port,bypass](Result applied) {
         applyProxyObservation(applied); if (!applied.ok) { finish(applied); return; } auto next=settings_; next.proxyBypass=bypass;
@@ -115,7 +115,7 @@ void AppController::updateProxyBypass(const QString& text,const std::optional<QS
 void AppController::updateAppearance(const QString& appearance,int scale,const QString& windowChrome) {
     const OperationScope operation(this, OperationId::SettingsApply);
     const auto chrome=windowChrome.isEmpty()?settings_.windowChrome:windowChrome;
-    if (!validAppearance(appearance,scale) || !QStringList{"native","integrated"}.contains(chrome)) { refuseOperation("外观、文字比例或窗口栏选项无效"); return; }
+    if (!validAppearance(appearance,scale) || !QStringList{"native","integrated"}.contains(chrome)) { refuseOperation(Result::fail("外观、文字比例或窗口栏选项无效")); return; }
     if (!beginPreferences("正在保存外观设置")) return;
     auto next=settings_; next.appearance=appearance; next.textScale=scale; next.windowChrome=chrome;
     saveSnapshot(next,profiles_,[this](Result result) { finish(result); });
@@ -123,7 +123,7 @@ void AppController::updateAppearance(const QString& appearance,int scale,const Q
 void AppController::drainConnectionView() { if (state_.busy||state_.exiting||state_.readOnly||!pendingConnectionView_) return; const auto preferences=*pendingConnectionView_; pendingConnectionView_.reset(); updateConnectionView(preferences); if (!state_.busy) runMaintenance(); }
 bool AppController::beginPreferences(const QString& operation, bool background) {
     if (state_.busy||state_.exiting||state_.readOnly) {
-        if (!background) refuseOperation(state_.readOnly?"状态文件不可用，已进入只读保护；请检查数据目录":"当前操作尚未结束",state_.readOnly?"READ_ONLY":"BUSY");
+        if (!background) refuseOperation(Result::fail(state_.readOnly?"状态文件不可用，已进入只读保护；请检查数据目录":"当前操作尚未结束"),state_.readOnly?"READ_ONLY":"BUSY");
         return false;
     }
     preferencesOnly_=true; backgroundOperation_=background; transactionOperation_=operationId_;
@@ -158,7 +158,7 @@ void AppController::inspectGeoData(Completion done) {
 }
 void AppController::updateGeoData(const QString& name) {
     const OperationScope operation(this, OperationId::GeoUpdate);
-    const auto url=GeoData::source(name); if (url.isEmpty()) { refuseOperation("不支持的Geo在线数据类型"); return; }
+    const auto url=GeoData::source(name); if (url.isEmpty()) { refuseOperation(Result::fail("不支持的Geo在线数据类型")); return; }
     if (!begin("正在下载Geo默认快照；当前运行版本保持不变")) return;
     DownloadPolicy policy; policy.timeoutSeconds=120;
     downloader_->download(url,[this,name](Result downloaded,QByteArray bytes) {

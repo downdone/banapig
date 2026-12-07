@@ -24,13 +24,13 @@ void AppController::setProxyEnabled(bool enabled, bool allowExternal) {
     // 作用域必须先于任何拒绝分支建立，否则被拒绝的开关请求会以 Unspecified 发回执，
     // 首页控制区拿不到原因、状态栏却显示一条跨页结果。
     const OperationScope operation(this, OperationId::ProxyToggle);
-    if (enabled&&sessionGate().blocks(SessionIntent::ProxyTakeover)) { refuseOperation(sessionGate().reason(SessionIntent::ProxyTakeover),"CLEANUP_REQUIRED"); return; }
-    if (state_.exiting) { refuseOperation("正在退出"); return; }
+    if (enabled&&sessionGate().blocks(SessionIntent::ProxyTakeover)) { refuseOperation(Result::fail(sessionGate().reason(SessionIntent::ProxyTakeover)),"CLEANUP_REQUIRED"); return; }
+    if (state_.exiting) { refuseOperation(Result::fail("正在退出")); return; }
     const int index = profileIndex(settings_.activeProfile);
     const bool tunOn = state_.tunObserved || settings_.tunEnabled;
     const bool running = core_.state() == CoreState::Running;
-    if (enabled && index < 0) { refuseOperation("请先导入并激活一个订阅，再开启代理"); return; }
-    if (!enabled && !tunOn && state_.proxy != ProxyState::Owned) { reportOperation(true, "代理已关闭"); return; }
+    if (enabled && index < 0) { refuseOperation(Result::fail("请先导入并激活一个订阅，再开启代理")); return; }
+    if (!enabled && !tunOn && state_.proxy != ProxyState::Owned) { reportOperation(Result::notice("代理已关闭")); return; }
 
     if (!begin(enabled ? "正在开启代理" : "正在关闭代理")) return;
     proxyRestoreAllowed_ = true;

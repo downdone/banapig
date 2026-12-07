@@ -310,3 +310,5 @@ RT事务复用模块：`app/RuntimeStop`拥有代理释放、观测回送及Core
 RT08新增ui/TaskColumns：拥有两个任务内容区的全局列预算断点与横/纵重排，不拥有编辑值或业务状态；Selection任务规格归TaskWindowSpec。备份用例与appearance_prefs_tests守护对象可见性。
 
 NS30新增UI模块：SidebarLayout（独立.h/.cpp）只派生侧栏行高/间距/短屏品牌预算；FrostedMaterial（独立.h/.cpp）拥有至多两份固定分辨率的主题色面缓存，Surface及菜单复用同一绘制入口，高对比纯色。不读取桌面、不持有业务状态、不新增定时器；appearance_tests验证短屏几何、缓存上限和回退，复用既有UI材质/容器架构。
+
+I18N35回执模块：`app/OperationReceipts`（独立h/cpp）拥有只读结果的脱敏/元数据裁剪与有界每轮FIFO通知，构造注入redactor及两个sink；Controller仅装配并发布，不增加命令或头闭包。Result源消息归domain，UI认领归OperationClaim，语言重绘归UiText/既有renderer。

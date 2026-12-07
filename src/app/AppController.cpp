@@ -1,3 +1,6 @@
+#include "domain/LocalizedText.h"
+#include "app/OperationReceipts.h"
+#include <QPointer>
 // CONTRACT owner=app layer=app
 // invariant: Controller serializes mutation and publishes observed application snapshots
 // forbidden: concurrent mutation or treating requested state as readiness
@@ -58,6 +61,10 @@ AppController::AppController(QString root, bool smoke, QObject* parent, std::sha
       wireGuard_(platform_, this),
       proxy_(std::make_shared<ProxyCoordinator>(root_, platform_)),
       diagnostics_(root_, this), api_(this), websiteTests_(&api_,this,std::move(websiteTargets)), core_(&api_, platform_, this,std::move(tun)), officialCore_(this,std::move(officialDownloader)), downloader_(sourceDownloader?std::move(sourceDownloader):std::make_unique<SubscriptionDownloader>(this)) {
+    auto* receipts=new OperationReceipts([this](const QString& text){return diagnostics_.sanitize(text);},
+        [this](const Result& receipt,OperationId id){emit operationReceipt(receipt,id);},
+        [this](bool ok,const QString& text,OperationId id){emit operationFinished(ok,text,id);},this);
+    receiptPublisher_=[receipts](Result receipt,OperationId id){receipts->publish(std::move(receipt),id);};
     nodeDirectory_=std::make_unique<NodeDirectorySession>(readNodeDirectory,this);
     connect(nodeDirectory_.get(),&NodeDirectorySession::changed,this,&AppController::proxiesChanged);
     const auto drainWebsiteRequest=[this] {
@@ -65,13 +72,13 @@ AppController::AppController(QString root, bool smoke, QObject* parent, std::sha
         const auto request=*websiteRequest_; websiteRequest_.reset();
         if (websiteTestsVisible_ && !state_.exiting && request.profileId==state_.activeProfile && websiteNode(request.node)==request.node)
             websiteTests_.start(request.node,request.targetId);
-        else reportOperation(false,"测试节点已变化，请重新选择");
+        else reportOperation(Result::fail("测试节点已变化，请重新选择"));
         publish();
     };
     connect(this,&AppController::proxiesChanged,this,drainWebsiteRequest);
     connect(this,&AppController::stateChanged,this,drainWebsiteRequest);
-    connect(this,&AppController::operationFinished,this,[this](bool ok,const QString&,OperationId id) {
-        if (websiteRequest_ && id==OperationId::CoreStart && !ok) { websiteRequest_.reset(); publish(); }
+    connect(this,&AppController::operationReceipt,this,[this](const Result& receipt,OperationId id) {
+        if (websiteRequest_ && id==OperationId::CoreStart && !receipt.ok) { websiteRequest_.reset(); publish(); }
     });
     coreVersionProbe_ = std::make_unique<CoreVersionProbe>(this);
     downloader_->setParent(this);
@@ -171,7 +178,7 @@ void AppController::runConnectivityProbe(const QString& targetId) {
     // 它是首页自己的只读探测，也不写入任何节点选择（WebsiteTests 的跨页复用另立切片）。
     const auto node=websiteNode(homeNode());
     if (!state_.ready || state_.busy || state_.exiting || state_.readOnly || node.isEmpty()) {
-        emit operationFinished(false, node.isEmpty() ? QString("当前没有可探测的叶子节点，请先在首页选择节点") : QString("内核未就绪，暂时无法测试连通性"));
+        reportOperation(Result::fail(node.isEmpty() ? QString("当前没有可探测的叶子节点，请先在首页选择节点") : QString("内核未就绪，暂时无法测试连通性")),OperationId::Unspecified);
         return;
     }
     connectivity_.setUrl(settings_.testUrl);
@@ -185,7 +192,7 @@ QString AppController::homeNode() const {
 }
 void AppController::updateHomeProbeContext() { connectivity_.setAccessContext(settings_.activeProfile,websiteNode(homeNode()),state_.generation,state_.proxy==ProxyState::Owned||state_.proxy==ProxyState::External||state_.tunObserved,state_.proxy!=ProxyState::Unknown);
     if(state_.exiting){connectivity_.cancel();connectivity_.cancelAccess();} homeProbe_.setContext(state_.ready&&(!state_.busy||preferencesOnly_)&&!state_.exiting&&!state_.readOnly,websiteNode(homeNode()),state_.generation,settings_.testUrl,settings_.homeProbeSeconds); }
-void AppController::updateHomeProbe(int seconds) { if (!QList<int>{0,60,300}.contains(seconds)) { emit operationFinished(false,"首页探测周期无效"); return; } if (settings_.homeProbeSeconds==seconds) return; if (!beginPreferences("正在保存首页探测偏好")) return; auto next=settings_; next.homeProbeSeconds=seconds; saveSnapshot(next,profiles_,[this](Result result) { finish(result); }); }
+void AppController::updateHomeProbe(int seconds) { if (!QList<int>{0,60,300}.contains(seconds)) { reportOperation(Result::fail("首页探测周期无效"),OperationId::Unspecified); return; } if (settings_.homeProbeSeconds==seconds) return; if (!beginPreferences("正在保存首页探测偏好")) return; auto next=settings_; next.homeProbeSeconds=seconds; saveSnapshot(next,profiles_,[this](Result result) { finish(result); }); }
 void AppController::inspectUrlProtocol(Completion done) { if (protocolPreviewPending_||state_.exiting) { done(Result::fail("关联状态正在读取或即将退出")); return; } protocolPreviewPending_=true; const auto platform=platform_; const auto exe=ManagedAppUpdate::entryExecutable(); runTask(this,[platform,exe] { return platform->readUrlProtocol(exe); },[this,done=std::move(done)](Result result) mutable { protocolPreviewPending_=false; done(result); }); }
 void AppController::setUrlProtocol(bool enabled) { const OperationScope operation(this, OperationId::ProtocolSettings); if (!begin("正在更新Banapig链接关联")) return; const auto platform=platform_; const auto exe=ManagedAppUpdate::entryExecutable(); runTask(this,[platform,exe,enabled] { const auto written=platform->setUrlProtocol(enabled,exe); if (!written.ok) return written; const auto observed=platform->readUrlProtocol(exe); if (!observed.ok||observed.data.value("enabled").toBool()!=enabled||observed.data.value("conflict").toBool()) return Result::fail("链接关联回读不一致"); return observed; },[this](Result result) { finish(result); }); }
 void AppController::applyProxyObservation(const Result& r) {
@@ -276,7 +283,7 @@ void AppController::initialize(bool confirmManagedStart) {
 }
 bool AppController::begin(const QString& operation, bool background, bool allowReadOnly) {
     if ((state_.busy && !profileBatchDispatch_) || state_.exiting || (readOnly_ && !allowReadOnly)) {
-        refuseOperation(readOnly_ ? "状态文件不可用，已进入只读保护；请检查数据目录" : "当前操作尚未结束", readOnly_ ? "READ_ONLY" : "BUSY"); return false;
+        refuseOperation(Result::fail(readOnly_ ? "状态文件不可用，已进入只读保护；请检查数据目录" : "当前操作尚未结束"),readOnly_ ? "READ_ONLY" : "BUSY"); return false;
     }
     cancelTrayTests();
     if (operationId_ != OperationId::MemberSelect) { cancelTests(); groupDelayTests_.cancel(); }
@@ -313,14 +320,26 @@ void AppController::finish(Result r) {
     state_.lastError = r.ok ? readOnlyError_ : diagnostics_.sanitize(r.error);
     if (!r.ok) diagnostics_.append("error", r.error);
     const auto operation = std::exchange(transactionOperation_, OperationId::Unspecified);
+    const bool background=std::exchange(backgroundOperation_,false);const QPointer<AppController> alive(this);
     // 失败若带有结构化码值，分类后单独发出，界面据此补充恢复提示；
     // 不改 operationFinished 的签名，避免打碎既有调用点与信号断言。
-    if (!r.ok && !backgroundOperation_) {
+    if (!r.ok && !background) {
         const auto code = r.data.value("code").toString();
         const auto category = categorizeError(code);
         if (category != ErrorCategory::Unspecified) emit operationClassified(category, code);
     }
-    publish(); if (!backgroundOperation_) emit operationFinished(r.ok, r.ok ? r.data.value("notice").toString(r.data.value("cancelled").toBool() ? "测速已取消" : "操作完成") : state_.lastError, operation); backgroundOperation_ = false;
+    if(!alive)return;
+    publish();
+    if(!alive)return;
+    if(!background){
+        auto receipt=r;
+        if(r.ok&&!r.data.value("notice").isString()){
+            receipt=Result::notice(r.data.value("cancelled").toBool()?localized("Operations","Testing cancelled"):localized("Operations","Operation completed"));
+            if(r.data.value("cancelled").isBool())receipt.data.insert("cancelled",r.data.value("cancelled"));
+        }
+        reportOperation(std::move(receipt),operation);
+    }
+    if(!alive)return;
     if (exitPending_) { exitPending_ = false; QTimer::singleShot(0, this, &AppController::requestExit); }
     else if (crashPending_) { crashPending_ = false; const auto error = crashError_; QTimer::singleShot(0, this, [this, error] { handleCrash(error); }); }
     else if (pendingConnectionView_) QTimer::singleShot(0,this,&AppController::drainConnectionView);

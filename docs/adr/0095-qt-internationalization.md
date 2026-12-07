@@ -22,6 +22,20 @@
 
 在途提供者定义窗口的原生审视发现：FormLayout消耗剩余垂直空间，使字段与紧邻选项分离。沿现有任务表单约定，由父VBox在内容与footer间显式持有剩余空间，字段/选项/错误保持连续；新增真实相邻间距断言，不改共享FormLayout的HFW合同。该布局反例进入本批收尾，不扩展为另一轮全页面重做。
 
+## 通用回执源传播（2026-12-07，实施中）
+
+| 阶段 | 本批契约 |
+|---|---|
+| 定义 | 直接拒绝、无写入成功与finish完成共用一个出口，已拥有源的错误/通知不得在QString广播处丢源；既有操作归属、背景操作静默和旧信号观测保持 |
+| 选型 | 复用Result的不可变Message，增加notice工厂与messageText；Qt typed operationReceipt(Result,OperationId)承载进程内快照，operationFinished仍兼容原bool/QString/ID |
+| 架构 | Controller唯一reportOperation出口经OperationReceipts先脱敏/裁剪元数据，再按typed/旧通知发布。UI只消费快照并缓存源；不新增Controller getter/全局最新回执/反向文字查表，也不扩大Controller项目头依赖闭包 |
+| 模块 | Result拥有失败/成功源与被改写后的字面回退；app/OperationReceipts独立文件拥有FIFO与广播，Controller现有report/refuse辅助方法只调用已装配的publisher；OperationClaim的typed入口复用原归属/生命周期检查。DNS/运行参数/提供者维护先验证全链路，其余消费者按类别接入 |
+| 协议 | typed Result仅保留可见消息及已登记code、bool cancelled，清除业务payload；成功源绑定data.notice，失败源绑定error。默认成功/取消提示使用英文源。每条先typed、后旧通知，FIFO阻止同步重入交错；typed先到使旧观察者触发下一命令前界面已处理本次源回执。每轮至多32条后排队继续；任一通知若销毁owner则停止该对及剩余通知，捕获ID与不可变快照不得换成下一操作数据。finish在通知前冻结并释放本次background标记，回调开始下一操作时不被旧finish覆盖；通知后确认owner仍活着。所有旧直接发射显式保持原Unspecified或传入ID，不能顺手改变归属 |
+| 接口 | Result::notice(QString或LocalizedText)、Result::messageText；operationReceipt(const Result&,OperationId)与OperationClaim::onFinished(Result,ID)。private reportOperation接收Result及可选ID，refuseOperation接收Result；仅通过constructor装配的std::function(Result,ID)调用独立dispatcher，局部拷贝publisher守护同步销毁，不引入实现头闭包或新公共命令 |
+| 安全 | 脱敏改写error或notice后源自动失效，切语言不得还原；不把源对象或任意Result.data写进JSON/日志/服务管道。广播剥离业务payload，caption刷新不得重启保存/下载/取消；测试覆盖私密值脱敏、元数据边界、typed/旧通知一次性及匹配、排队值拷贝、FIFO重入/销毁、源往返和实际失败草稿保留 |
+
+本批统一全部Controller结果出口，但不把尚为中文字面值的命令错误标成已翻译，也不宣称AppState/持久历史及所有界面已支持动态重译。旧通知在全部消费者迁移并验证后才可另行退役。
+
 ## 完整迁移的源绑定合同（2026-12-06）
 
 | 阶段 | 决策与可观察结果 |

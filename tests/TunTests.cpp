@@ -319,12 +319,12 @@ private slots:
         QSignalSpy finished(&c,&AppController::operationFinished);
         apply->click();
         // 1) 带别的归属：不认领，仍在等待。
-        emit c.operationFinished(true,"无关归属噪声",OperationId::CoreUpdate);
+        banapig::test::deliverReceiptFixture(c,true,"无关归属噪声",OperationId::CoreUpdate);
         QVERIFY(dialog);
         QVERIFY(!apply->isEnabled());
         QVERIFY2(hint->text().isEmpty(),qUtf8Printable(hint->text()));
         // 2) 无归属回执：同样不认领（本次提交记的是 TunSettings）。
-        emit c.operationFinished(true,"无归属噪声",OperationId::Unspecified);
+        banapig::test::deliverReceiptFixture(c,true,"无归属噪声",OperationId::Unspecified);
         QVERIFY(dialog);
         QVERIFY(!apply->isEnabled());
         QVERIFY2(hint->text().isEmpty(),qUtf8Printable(hint->text()));

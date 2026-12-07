@@ -120,11 +120,11 @@ private slots:
         dialog->findChild<QCheckBox*>("dnsOverrideEnabled")->setChecked(true); editor->setPlainText("ipv6: false"); QTRY_VERIFY(save->isEnabled());
         save->click();
         // 带别的归属：不认领，仍停在"保存中"，提示不染错误色。
-        emit c.operationFinished(false,"无关操作",OperationId::CoreUpdate);
+        banapig::test::deliverReceiptFixture(c,false,"无关操作",OperationId::CoreUpdate);
         QVERIFY(dialog); QVERIFY(!save->isEnabled()); QCOMPARE(finished.size(),1); QVERIFY(!finished[0][0].toBool());
         QVERIFY2(dnsHint->property("tone").toString().isEmpty(),"无关归属的失败不得改写本次提示色");
         // 无归属回执：提交已带 DnsSave，只认同一个 id，同样不得认领（更不能当成保存成功而关闭）。
-        emit c.operationFinished(true,"无归属噪声",OperationId::Unspecified);
+        banapig::test::deliverReceiptFixture(c,true,"无归属噪声",OperationId::Unspecified);
         QCOMPARE(finished.size(),2);
         QVERIFY(dialog); QVERIFY(dialog->isVisible()); QVERIFY(!save->isEnabled());
         QCOMPARE(editor->toPlainText(),QString("ipv6: false"));

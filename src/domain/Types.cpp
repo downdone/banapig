@@ -19,15 +19,28 @@
 #include <QSet>
 
 namespace banapig {
-struct Result::Message { LocalizedText source;QString snapshot; };
+struct Result::Message { LocalizedText source;QString snapshot;bool isNotice=false; };
 Result Result::fail(LocalizedText source) {
     Result result;result.ok=false;result.error=source.render();
     result.message=std::make_shared<const Message>(Message{std::move(source),result.error});return result;
 }
 LocalizedText Result::errorMessage() const {
     // Replacing the rendered error (including sanitization) invalidates its original source.
-    return message&&message->snapshot==error?message->source:LocalizedText::literal(error);
+    return message&&!message->isNotice&&message->snapshot==error?message->source:LocalizedText::literal(error);
 }
+Result Result::notice(const QString& text) {
+    Result result;result.data.insert("notice",text);return result;
+}
+Result Result::notice(LocalizedText source) {
+    auto result=notice(source.render());
+    result.message=std::make_shared<const Message>(Message{std::move(source),result.data.value("notice").toString(),true});return result;
+}
+LocalizedText Result::messageText() const {
+    if(!ok)return errorMessage();
+    const auto text=data.value("notice").toString();
+    return message&&message->isNotice&&message->snapshot==text?message->source:LocalizedText::literal(text);
+}
+
 bool DownloadPolicy::valid() const {
     if (!QStringList{"auto", "direct", "core", "system", "custom"}.contains(route) || timeoutSeconds < 5 || timeoutSeconds > 120 || userAgent.size() > 256) return false;
     for (const auto ch : userAgent) if (ch.unicode() < 32 || ch.unicode() > 126) return false;

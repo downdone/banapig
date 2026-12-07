@@ -459,8 +459,8 @@ MainWindow::MainWindow(AppController* controller, QWidget* parent) : QMainWindow
         case ErrorCategory::Unspecified: statusCategoryHint_.clear(); break;
         }
     });
-    connect(controller_, &AppController::operationFinished, this, [this](bool ok, const QString& text, OperationId id) {
-        routeOperationFeedback(ok,text,id);statusCategoryHint_.clear();
+    connect(controller_, &AppController::operationReceipt, this, [this](const Result& receipt, OperationId id) {
+        routeOperationFeedback(receipt.ok,receipt.messageText().render(),id);statusCategoryHint_.clear();
     });
     // 测速进度只落在状态栏：节点区不再有底部按钮条（H3），单独一行进度会随列表变化跳位。
     connect(controller_, &AppController::delayProgress, this, [this](int done, int total) { if(auto* button=findChild<QToolButton*>("nodeTestButton"))button->setProperty("probeProgress",QString("测速 %1 / %2").arg(done).arg(total)); updateActions(); });

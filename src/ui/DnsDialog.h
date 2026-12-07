@@ -24,7 +24,8 @@ private:
     void setHint(const QString& text, const QString& tone = QString());
     void inspectSource();
     AppController* controller_;
-    QString id_, saved_, sourceError_,saveError_;
+    QString id_, saved_, sourceError_;
+    LocalizedText saveError_;
     std::optional<Result> queryResult_;
     QJsonObject expected_;
     bool savedEnabled_ = false, saving_ = false;

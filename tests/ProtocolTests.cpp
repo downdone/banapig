@@ -1,3 +1,4 @@
+#include "UiTestHelpers.h"
 #include "common/Translation.h"
 #include "app/AppController.h"
 #include "domain/Validation.h"
@@ -91,7 +92,7 @@ private slots:
         QPointer<ProtocolSettingsDialog> dialog=new ProtocolSettingsDialog(&c); dialog->show(); auto* enable=dialog->findChild<QPushButton*>("enableUrlProtocol"); QTRY_VERIFY(enable->isEnabled());
         enable->click();
         QVERIFY(!enable->isEnabled());
-        emit c.operationFinished(true,"无关操作",OperationId::CoreUpdate);
+        banapig::test::deliverReceiptFixture(c,true,"无关操作",OperationId::CoreUpdate);
         QVERIFY(!enable->isEnabled());
         QVERIFY(dialog->isVisible());
         QTRY_VERIFY(dialog->findChild<QPushButton*>("disableUrlProtocol")->isEnabled()); QCOMPARE(platform->associations,1);

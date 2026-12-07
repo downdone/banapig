@@ -49,9 +49,9 @@ RuntimeSettingsDialog::RuntimeSettingsDialog(AppController* controller,QWidget* 
     actions_=new TaskFooter(QDialogButtonBox::Ok|QDialogButtonBox::Cancel);static_cast<TaskFooter*>(actions_)->setActionText(QDialogButtonBox::Ok,QCoreApplication::translate("RuntimeSettings","Confirm and apply"));layout->addWidget(actions_);
     connect(actions_,&QDialogButtonBox::accepted,this,&RuntimeSettingsDialog::submit);connect(actions_,&QDialogButtonBox::rejected,this,&QDialog::reject);
     connect(controller_,&AppController::stateChanged,this,&RuntimeSettingsDialog::refresh);
-    connect(controller_,&AppController::operationFinished,this,[this](bool ok,const QString& reason,OperationId id){
-        if(!claim_.onFinished(ok,reason,id)||!saving_)return;saving_=false;
-        if(ok){initial_=controller_->settings();accept();}else{failureReason_=reason;refresh();}
+    connect(controller_,&AppController::operationReceipt,this,[this](const Result& receipt,OperationId id){
+        if(!claim_.onFinished(receipt,id)||!saving_)return;saving_=false;
+        if(receipt.ok){initial_=controller_->settings();accept();}else{failureReason_=receipt.messageText();refresh();}
     });
     bind(draft_);
     auto* language=new TranslationScope(this);language->bind(this,[this,form,port,path,browse,log,ipv6,delay,impact]{
@@ -75,11 +75,11 @@ void RuntimeSettingsDialog::refresh(){
     const bool stale=!sameRuntime(controller_->settings(),initial_);
     actions_->button(QDialogButtonBox::Ok)->setEnabled(available&&!stale&&draft_&&!sameRuntime(draft_(),initial_));
     if(stale&&!saving_)error_->setText(QCoreApplication::translate("RuntimeSettings","Settings changed elsewhere. Cancel and reopen this window; your input is still here."));
-    else if(!failureReason_.isEmpty())error_->setText(QCoreApplication::translate("RuntimeSettings","Could not save: %1").arg(failureReason_));
+    else if(!failureReason_.render().isEmpty())error_->setText(localized("RuntimeSettings","Could not save: %1").arg(failureReason_).render());
     error_->setVisible(!error_->text().isEmpty());actions_->button(QDialogButtonBox::Cancel)->setEnabled(!saving_);
 }
 void RuntimeSettingsDialog::submit(){
     refresh();if(!actions_->button(QDialogButtonBox::Ok)->isEnabled())return;
-    error_->clear();failureReason_.clear();saving_=true;claim_.arm(OperationId::SettingsApply,this);refresh();controller_->updateSettings(draft_());
+    error_->clear();failureReason_={};saving_=true;claim_.arm(OperationId::SettingsApply,this);refresh();controller_->updateSettings(draft_());
 }
 }

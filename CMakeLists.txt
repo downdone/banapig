@@ -69,6 +69,7 @@ qt_add_resources(banapig_domain banapig_translations PREFIX "/i18n" BASE "${CMAK
 add_custom_target(update_translations COMMAND Qt6::lupdate "${CMAKE_CURRENT_SOURCE_DIR}/src" -tr-function-alias "translate+=localized" -no-obsolete -ts "${CMAKE_CURRENT_SOURCE_DIR}/resources/i18n/banapig_zh_CN.ts" VERBATIM)
 
 add_library(banapig_engine STATIC
+    src/app/OperationReceipts.h src/app/OperationReceipts.cpp
     src/app/StartupHealth.h src/app/StartupHealth.cpp
     src/app/ManagedAppUpdate.h src/app/ManagedAppUpdate.cpp src/app/UpdateArchive.h src/app/UpdateArchive.cpp
     src/common/Async.h src/app/AppUpdateSource.h src/app/AppUpdateSource.cpp src/app/ConnectivityProbe.h src/app/ConnectivityProbe.cpp src/app/AccessCheckSession.h src/app/AccessCheckSession.cpp src/app/AccessCheckBatch.h src/app/AccessCheckBatch.cpp src/app/AppController.h src/app/ListenerObservation.cpp src/app/ListenerObservation.h src/app/AppController.cpp
@@ -480,7 +481,7 @@ add_test(NAME ui_components COMMAND banapig_ui_tests switchKnobKeepsContrastAcro
     # 用 RESOURCE_LOCK 串行化，而不是放宽断言。
     # DPI 用例已拆到独立的 dpi_components（1.5 缩放）（离屏无法真实换屏；档位过渡由 test-only 覆盖点制造）。
     set_tests_properties(ui_components PROPERTIES TIMEOUT 120 ENVIRONMENT "QT_QPA_PLATFORM=offscreen" RESOURCE_LOCK system_clipboard)
-    add_test(NAME operation_claim COMMAND banapig_ui_tests operationClaimOnlyAdmitsItsOwnOperation -o "${CMAKE_BINARY_DIR}/operation-claim.xml,xml")
+    add_test(NAME operation_claim COMMAND banapig_ui_tests operationClaimOnlyAdmitsItsOwnOperation operationReceiptsKeepSourcesPrivateAndReentryOrdered operationReceiptDeliveryYieldsAndStopsAfterDestruction -o "${CMAKE_BINARY_DIR}/operation-claim.xml,xml")
     set_tests_properties(operation_claim PROPERTIES TIMEOUT 30 ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
     add_test(NAME status_bar_tests COMMAND banapig_ui_tests persistentStatusBarDoesNotMovePages readOnlyAlarmKeepsFailureDetails statusCoversEveryFactKind alarmLanguageRetainsReasonAndRecoveryTarget -o "${CMAKE_BINARY_DIR}/status-bar-tests.xml,xml")
     # P4.1 反馈路由：页面级结果不进状态栏、告警与最近操作两段并存、归属表逐条固定。

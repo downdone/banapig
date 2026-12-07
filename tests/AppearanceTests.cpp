@@ -1581,7 +1581,7 @@ private slots:
         sort->clearFocus(); sort->setFocus(Qt::MouseFocusReason); QCoreApplication::processEvents(); QVERIFY(!sort->property("keyboardFocus").toBool());
         auto* submit=window.findChild<QPushButton*>("manageCoreUpdate"); window.setPage(6); window.navigate(Route{ViewIds::Settings,1}); submit->setEnabled(true); const auto released=submit->grab().toImage();
         QTest::mousePress(submit,Qt::LeftButton); QVERIFY(submit->grab().toImage()!=released); QTest::mouseRelease(submit,Qt::LeftButton,Qt::NoModifier,QPoint(-2,-2));
-        const auto area=window.centralWidget()->geometry(); controller.operationFinished(false,"验证错误："+QString(2048,QChar(0x6d4b))); QCoreApplication::processEvents(); QCOMPARE(window.centralWidget()->geometry(),area);
+        const auto area=window.centralWidget()->geometry(); banapig::test::deliverReceiptFixture(controller,false,"验证错误："+QString(2048,QChar(0x6d4b))); QCoreApplication::processEvents(); QCOMPARE(window.centralWidget()->geometry(),area);
         window.hide(); QVERIFY(!controller.connectionsVisible()); QVERIFY(controller.connections().isEmpty());
         state.core=CoreState::Stopped; state.ready=false;
         { GuiHost host(&controller,true); // 2026-11-30：旧入口 2 现落到运行页（节点信息在运行页内），回显编号 0。
@@ -1737,11 +1737,11 @@ private slots:
         port->setValue(port->value()+1); QVERIFY(DialogDraftGuard::hasDrafts(&window));
         const auto geometry=window.centralWidget()->geometry();
         controller.operationStarted("正在导入…"); QVERIFY(details->isVisible());
-        const QString error="配置校验失败 · "+QString(1024,QChar(0x6d4b)); controller.operationFinished(false,error);
+        const QString error="配置校验失败 · "+QString(1024,QChar(0x6d4b)); banapig::test::deliverReceiptFixture(controller,false,error);
         auto* alarm=banapig::test::requireChild<QLabel>(&window,"operationAlarm");
         QCOMPARE(alarm->toolTip(),error); QVERIFY(alarm->isVisible()); QVERIFY(message->text().isEmpty());
         window.setPage(5); QCoreApplication::processEvents(); QCOMPARE(alarm->toolTip(),error); QVERIFY(alarm->isVisible());
-        controller.operationFinished(true,"已完成"); QTRY_VERIFY_WITH_TIMEOUT(message->text().isEmpty(),4500); QVERIFY(!details->isVisible()); QCOMPARE(window.centralWidget()->geometry(),geometry);
+        banapig::test::deliverReceiptFixture(controller,true,"已完成"); QTRY_VERIFY_WITH_TIMEOUT(message->text().isEmpty(),4500); QVERIFY(!details->isVisible()); QCOMPARE(window.centralWidget()->geometry(),geometry);
         window.setPage(6); QVERIFY(DialogDraftGuard::hasDrafts(&window));
         auto* dialog=new ProtocolSettingsDialog(&controller,&window); dialog->show(); QCoreApplication::processEvents();
         // A simple association row explains the action at its control, without a tutorial panel.

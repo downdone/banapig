@@ -430,7 +430,7 @@ void AppController::reportTrafficErrorOnce(const QString& reason) {
     if (trafficLedgerError_.isEmpty()) trafficLedgerError_ = QStringLiteral("流量账本不可用");
     diagnostics_.append("error", trafficLedgerError_);
     // 用户可见错误沿用现有操作反馈通道（状态栏 + 底栏告警），不新增弹窗。
-    emit operationFinished(false, trafficLedgerError_, OperationId::Unspecified);
+    reportOperation(Result::fail(trafficLedgerError_),OperationId::Unspecified);
 }
 
 } // namespace banapig

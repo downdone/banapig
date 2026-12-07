@@ -29,7 +29,7 @@ QString AppController::selectedWireGuardProfile() const {
 void AppController::selectWireGuardProfile(const QString& id) {
     if(id==selectedWireGuardProfile())return;
     bool found=false;for(const auto& profile:wireGuardProfiles_)found|=profile.id==id;
-    if(!found) {refuseOperation("隧道配置不存在");return;}
+    if(!found) {refuseOperation(Result::fail("隧道配置不存在"));return;}
     if(!beginPreferences("正在选择隧道配置"))return;
     auto next=settings_;next.selectedWireGuardProfile=id;
     saveSnapshot(next,profiles_,[this](Result result){emit wireGuardChanged();finish(result);});
@@ -109,13 +109,13 @@ void AppController::connectWireGuard(const QString& id,const QString& expected) 
     auto entry=std::find_if(wireGuardProfiles_.cbegin(),wireGuardProfiles_.cend(),[&](const auto& profile) { return profile.id==id; });
     if (entry==wireGuardProfiles_.cend() ||
         (!expected.isEmpty() && entry->candidate!=expected && entry->active!=expected && entry->lastGood!=expected)) {
-        emit operationFinished(false,"WireGuard 配置已改变，请重新选择");
+        reportOperation(Result::fail("WireGuard 配置已改变，请重新选择"),OperationId::Unspecified);
         return;
     }
     const auto block=wireGuardConnectBlock();
     const auto gate=sessionGate();
     if (gate.blocks(SessionIntent::TunnelConnect)||!block.isEmpty()) {
-        emit operationFinished(false,gate.blocks(SessionIntent::TunnelConnect)?gate.reason(SessionIntent::TunnelConnect):block);
+        reportOperation(Result::fail(gate.blocks(SessionIntent::TunnelConnect)?gate.reason(SessionIntent::TunnelConnect):block),OperationId::Unspecified);
         return;
     }
     if (!begin("正在连接 WireGuard")) return;
@@ -197,9 +197,9 @@ void AppController::disconnectWireGuard(bool verifyIdle) {
     const OperationScope operation(this, OperationId::WireGuardDisconnect);
     const auto gate=sessionGate();
     if (verifyIdle ? gate.tunnelActive||settings_.tunEnabled||state_.tunObserved : !gate.leaseHeld) {
-        refuseOperation("当前没有可断开的分流隧道"); return;
+        refuseOperation(Result::fail("当前没有可断开的分流隧道")); return;
     }
-    if (verifyIdle&&smoke_) { refuseOperation("冒烟模式不执行隧道断开"); return; }
+    if (verifyIdle&&smoke_) { refuseOperation(Result::fail("冒烟模式不执行隧道断开")); return; }
     if (!begin("正在断开 WireGuard",false,true)) return;
     wireGuardPhase_="disconnecting";
     wireGuardError_.clear();wireGuardServiceIssue_=false;

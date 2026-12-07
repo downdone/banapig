@@ -43,7 +43,7 @@ void AppController::startCore(bool allowProxyRestore) {
     const OperationScope operation(this, OperationId::CoreStart);
     if (core_.state() == CoreState::Running) return;
     const int i = profileIndex(settings_.activeProfile);
-    if (i < 0) { refuseOperation("先导入并激活一个订阅"); return; }
+    if (i < 0) { refuseOperation(Result::fail("先导入并激活一个订阅")); return; }
     if (!begin("正在启动内核")) return;
     restartAttempts_ = 0;
     proxyRestoreAllowed_ = allowProxyRestore;
@@ -96,22 +96,22 @@ void AppController::inspectTunService(Completion done) {
 void AppController::inspectNetworkInterfaces(Completion done) { const auto platform=platform_; runTask(this,[platform] { return platform->networkInterfaces(); },[done=std::move(done)](Result result) mutable { done(result); }); }
 void AppController::repairTunService() {
     const OperationScope operation(this, OperationId::TunServiceRepair);
-    if (sessionGate().blocks(SessionIntent::TunServiceMaintenance)) { refuseOperation(sessionGate().reason(SessionIntent::TunServiceMaintenance),"CLEANUP_REQUIRED"); return; }
-    if (smoke_||state_.tunObserved||settings_.tunEnabled||state_.core==CoreState::Failed) { refuseOperation("请先关闭 TUN 并确认清理，再修复服务；冒烟模式不执行安装"); return; }
+    if (sessionGate().blocks(SessionIntent::TunServiceMaintenance)) { refuseOperation(Result::fail(sessionGate().reason(SessionIntent::TunServiceMaintenance)),"CLEANUP_REQUIRED"); return; }
+    if (smoke_||state_.tunObserved||settings_.tunEnabled||state_.core==CoreState::Failed) { refuseOperation(Result::fail("请先关闭 TUN 并确认清理，再修复服务；冒烟模式不执行安装")); return; }
     if (!begin("正在修复 TUN 服务，请确认 Windows 管理员授权")) return;
     const auto platform=platform_; const auto helper=QCoreApplication::applicationDirPath()+"/BanapigTunService.exe";
     runTask(this,[platform,helper] { return platform->repairTunService(helper); },[this](Result result) { finish(result); });
 }
 void AppController::retryTunCleanup() {
     const OperationScope operation(this, OperationId::TunCleanupRetry);
-    if (smoke_||state_.ready||state_.core==CoreState::Starting||state_.core==CoreState::Stopping) { refuseOperation("请先停止内核，再确认 TUN 清理；冒烟模式不操作真实服务"); return; }
+    if (smoke_||state_.ready||state_.core==CoreState::Starting||state_.core==CoreState::Stopping) { refuseOperation(Result::fail("请先停止内核，再确认 TUN 清理；冒烟模式不操作真实服务")); return; }
     if (!begin("正在确认旧 TUN 会话和路由清理")) return;
     core_.confirmTunCleanup([this](Result stopped) { if (!stopped.ok) { finish(stopped); return; } const auto proxy=proxy_; runTask(this,[proxy] { return proxy->release(); },[this](Result released) { applyProxyObservation(released); if (!released.ok) { finish(released); return; } auto next=settings_; next.tunEnabled=false; next.desiredProxy=false; saveSnapshot(next,profiles_,[this](Result saved) { finish(saved); }); }); });
 }
 void AppController::manageTunService(bool install) {
     const OperationScope operation(this, OperationId::TunServiceManage);
-    if (sessionGate().blocks(SessionIntent::TunServiceMaintenance)) { refuseOperation(sessionGate().reason(SessionIntent::TunServiceMaintenance),"CLEANUP_REQUIRED"); return; }
-    if (smoke_||state_.tunObserved||settings_.tunEnabled||state_.core==CoreState::Failed) { refuseOperation("请先关闭 TUN 并确认内核已停止，再安装或移除服务；隔离冒烟不执行系统安装"); return; }
+    if (sessionGate().blocks(SessionIntent::TunServiceMaintenance)) { refuseOperation(Result::fail(sessionGate().reason(SessionIntent::TunServiceMaintenance)),"CLEANUP_REQUIRED"); return; }
+    if (smoke_||state_.tunObserved||settings_.tunEnabled||state_.core==CoreState::Failed) { refuseOperation(Result::fail("请先关闭 TUN 并确认内核已停止，再安装或移除服务；隔离冒烟不执行系统安装")); return; }
     if (!begin(install?"正在安装 TUN 服务，请确认 Windows 管理员授权":"正在移除 TUN 服务，请确认 Windows 管理员授权")) return;
     const auto platform=platform_; const auto helper=QCoreApplication::applicationDirPath()+"/BanapigTunService.exe";
     runTask(this,[platform,install,helper] { return platform->manageTunService(install,helper); },[this](Result r) { finish(r); });
@@ -122,16 +122,16 @@ void AppController::updateTunOptions(bool enabled,const QString& stack,bool stri
 }
 void AppController::updateTunSettings(const Settings& options,const QJsonValue& expected,OperationId id) {
     const OperationScope operation(this, id);
-    if (options.tunEnabled&&sessionGate().blocks(SessionIntent::TunEnable)) { refuseOperation(sessionGate().reason(SessionIntent::TunEnable),"CLEANUP_REQUIRED"); return; }
-    if (!expected.isUndefined()&&(!expected.isObject()||expected.toObject()!=tunOptionsJson(settings_))) { refuseOperation("TUN 设置已在其他窗口修改，请重新打开；当前草稿保留"); return; }
+    if (options.tunEnabled&&sessionGate().blocks(SessionIntent::TunEnable)) { refuseOperation(Result::fail(sessionGate().reason(SessionIntent::TunEnable)),"CLEANUP_REQUIRED"); return; }
+    if (!expected.isUndefined()&&(!expected.isObject()||expected.toObject()!=tunOptionsJson(settings_))) { refuseOperation(Result::fail("TUN 设置已在其他窗口修改，请重新打开；当前草稿保留")); return; }
     auto next=settings_; next.tunEnabled=options.tunEnabled; next.tunStack=options.tunStack; next.tunStrictRoute=options.tunStrictRoute; next.tunExcludeRoutes=options.tunExcludeRoutes; next.tunMtu=options.tunMtu; next.tunDnsHijack=options.tunDnsHijack; const bool enabled=next.tunEnabled;
-    if (!validTunOptions(next)) { refuseOperation("TUN 协议栈选项无效"); return; }
+    if (!validTunOptions(next)) { refuseOperation(Result::fail("TUN 协议栈选项无效")); return; }
     if (!enabled&&!settings_.tunEnabled&&!state_.tunObserved&&core_.state()!=CoreState::Failed) {
         if (!beginPreferences("正在保存 TUN 选项")) return;
         saveSnapshot(next,profiles_,[this](Result saved) { finish(saved); }); return;
     }
     const int i=profileIndex(settings_.activeProfile);
-    if (enabled&&i<0) { refuseOperation("请先激活一个订阅，再开启 TUN"); return; }
+    if (enabled&&i<0) { refuseOperation(Result::fail("请先激活一个订阅，再开启 TUN")); return; }
     if (!begin(enabled?"正在校验并启用 TUN":"正在关闭 TUN 并恢复普通代理")) return;
     const auto platform=platform_; const bool running=core_.state()==CoreState::Running;
     runTask(this,[platform,next] {
@@ -150,8 +150,8 @@ void AppController::updateTunSettings(const Settings& options,const QJsonValue& 
 }
 void AppController::setSystemProxy(bool enabled, bool allowExternal) {
     const OperationScope operation(this, OperationId::SystemProxy);
-    if (enabled&&sessionGate().blocks(SessionIntent::ProxyTakeover)) { refuseOperation(sessionGate().reason(SessionIntent::ProxyTakeover),"CLEANUP_REQUIRED"); return; }
-    if (enabled && (!state_.ready || core_.state() != CoreState::Running)) { refuseOperation("内核尚未就绪，系统代理保持不变"); return; }
+    if (enabled&&sessionGate().blocks(SessionIntent::ProxyTakeover)) { refuseOperation(Result::fail(sessionGate().reason(SessionIntent::ProxyTakeover)),"CLEANUP_REQUIRED"); return; }
+    if (enabled && (!state_.ready || core_.state() != CoreState::Running)) { refuseOperation(Result::fail("内核尚未就绪，系统代理保持不变")); return; }
     if (!begin(enabled ? "正在接管系统代理" : "正在恢复系统代理")) return;
     proxyRestoreAllowed_ = true;
     const auto proxy = proxy_; const int port = settings_.mixedPort; const auto bypass=settings_.proxyBypass;
@@ -165,7 +165,7 @@ void AppController::setSystemProxy(bool enabled, bool allowExternal) {
 void AppController::setMode(const QString& mode) {
     const OperationScope operation(this, OperationId::ModeSwitch);
     // P3 遗留：早退拒绝也带当前操作归属，否则页面级结果会按 Unspecified 落进状态栏。
-    if (!QStringList{"rule","global","direct"}.contains(mode) || !state_.ready) { refuseOperation("内核未就绪或模式不合法"); return; }
+    if (!QStringList{"rule","global","direct"}.contains(mode) || !state_.ready) { refuseOperation(Result::fail("内核未就绪或模式不合法")); return; }
     if (!begin("正在切换模式")) return;
     api_.setMode(mode, [this, mode](Result written) {
         api_.configInfo([this, mode, written](CoreObservation<CoreConfigInfo> observed) {
@@ -177,10 +177,10 @@ void AppController::setMode(const QString& mode) {
 }
 void AppController::selectMember(const QString& group, const QString& member) {
     const OperationScope operation(this, OperationId::MemberSelect);
-    if (!state_.ready) { refuseOperation("内核未就绪"); return; }
+    if (!state_.ready) { refuseOperation(Result::fail("内核未就绪")); return; }
     const auto selected = proxies_.value(group).toObject();
-    if (!QStringList{"Selector","URLTest","Fallback"}.contains(selected.value("type").toString())) { refuseOperation("此策略组不支持手动选择"); return; }
-    if (!selected.value("all").toArray().contains(member)) { refuseOperation("组成员不可用"); return; }
+    if (!QStringList{"Selector","URLTest","Fallback"}.contains(selected.value("type").toString())) { refuseOperation(Result::fail("此策略组不支持手动选择")); return; }
+    if (!selected.value("all").toArray().contains(member)) { refuseOperation(Result::fail("组成员不可用")); return; }
     if (!begin("正在切换策略组成员")) return;
     const auto apply=[this,group,member](QStringList affected,int skipped) {
     const auto complete=[this,affected,skipped](Result stored) { if (!stored.ok) { finish(stored); return; } closeAffectedConnections(affected,skipped,[this](Result result) { finish(result); }); };
@@ -252,7 +252,7 @@ void AppController::restoreSelectionList(Profile profile, QJsonObject proxies, Q
 }
 void AppController::clearAutomaticSelection(const QString& group) {
     const auto type = proxies_.value(group).toObject().value("type").toString();
-    if (!state_.ready || !QStringList{"URLTest","Fallback"}.contains(type)) { emit operationFinished(false, "仅自动策略组可取消手动固定"); return; }
+    if (!state_.ready || !QStringList{"URLTest","Fallback"}.contains(type)) { reportOperation(Result::fail("仅自动策略组可取消手动固定"),OperationId::Unspecified); return; }
     if (!begin("正在恢复自动选择")) return;
     api_.releaseAutomaticGroup(group, [this, group](Result written) {
         api_.proxy(group, [this, group, written](Result observed) {
@@ -277,20 +277,20 @@ void AppController::refresh(bool inspectProxy) {
 }
 void AppController::updateSettings(const Settings& desired) {
     const OperationScope operation(this, OperationId::SettingsApply);
-    if (!Translation::validPreference(desired.language)) { refuseOperation(QCoreApplication::translate("Settings","Invalid language preference")); return; }
+    if (!Translation::validPreference(desired.language)) { refuseOperation(Result::fail(QCoreApplication::translate("Settings","Invalid language preference"))); return; }
     auto withoutLanguage=desired;withoutLanguage.language=settings_.language;
     if(desired.language!=settings_.language&&withoutLanguage.toJson()==settings_.toJson()){
         if(!beginPreferences(QCoreApplication::translate("Settings","Saving language")))return;
         saveSnapshot(desired,profiles_,[this](Result result){finish(result);});return;
     }
-    if (!validAppearance(desired.appearance,desired.textScale) || !QStringList{"native","integrated"}.contains(desired.windowChrome)) { refuseOperation("外观、文字比例或窗口栏选项无效"); return; }
+    if (!validAppearance(desired.appearance,desired.textScale) || !QStringList{"native","integrated"}.contains(desired.windowChrome)) { refuseOperation(Result::fail("外观、文字比例或窗口栏选项无效")); return; }
     auto withoutAppearance=desired; withoutAppearance.appearance=settings_.appearance; withoutAppearance.textScale=settings_.textScale; withoutAppearance.windowChrome=settings_.windowChrome;
     if (withoutAppearance.toJson()==settings_.toJson()&&(desired.appearance!=settings_.appearance||desired.textScale!=settings_.textScale||desired.windowChrome!=settings_.windowChrome)) { updateAppearance(desired.appearance,desired.textScale,desired.windowChrome); return; }
     if (desired.startupPage<0 || desired.startupPage>7 || !QStringList{"show","proxy-page","toggle-proxy"}.contains(desired.trayClick) ||
-        !QStringList{"source","enabled","disabled"}.contains(desired.ipv6Mode) || !QStringList{"source","enabled","disabled"}.contains(desired.unifiedDelayMode)) { refuseOperation("设置选项不合法"); return; }
-    if (!validTestUrl(desired.testUrl)) { refuseOperation("连通测试地址须为不含用户凭据/片段的 HTTP/HTTPS URL"); return; }
+        !QStringList{"source","enabled","disabled"}.contains(desired.ipv6Mode) || !QStringList{"source","enabled","disabled"}.contains(desired.unifiedDelayMode)) { refuseOperation(Result::fail("设置选项不合法")); return; }
+    if (!validTestUrl(desired.testUrl)) { refuseOperation(Result::fail("连通测试地址须为不含用户凭据/片段的 HTTP/HTTPS URL")); return; }
     if (desired.mixedPort < 1024 || desired.mixedPort > 65535 || !QStringList{"debug","info","warning","error","silent"}.contains(desired.logLevel)) {
-        refuseOperation("端口或日志级别不合法"); return;
+        refuseOperation(Result::fail("端口或日志级别不合法")); return;
     }
     if (!begin("正在应用设置")) return;
     protectMajorChange([this,desired] {

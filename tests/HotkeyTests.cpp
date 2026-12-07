@@ -121,7 +121,7 @@ private slots:
         QCOMPARE(input->text(),QString("Ctrl+Alt+N"));QVERIFY(!actions->isVisible());
         input->setText("Ctrl+Alt+J");fake->delay=150;
         save->click();QVERIFY(DialogDraftGuard::hasPending(editor));
-        emit c.operationFinished(true,"unrelated",OperationId::SettingsApply);
+        banapig::test::deliverReceiptFixture(c,true,"unrelated",OperationId::SettingsApply);
         QVERIFY(DialogDraftGuard::hasPending(editor));QCOMPARE(host.revealEditor(),editor);
         QTRY_COMPARE(c.settings().hotkeys.value("show-window").toString(),QString("Ctrl+Alt+J"));
         QTRY_VERIFY(retired.isNull());QVERIFY(host.revealEditor());QCOMPARE(host.findChildren<HotkeysDialog*>().size(),1);

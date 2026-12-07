@@ -169,7 +169,7 @@ private slots:
         auto* save=dialog->findChild<QPushButton*>("saveProviderPolicy"); QTRY_VERIFY(save->isEnabled());
         QSignalSpy finished(&controller,&AppController::operationFinished);
         save->click();
-        emit controller.operationFinished(true,"无归属噪声",OperationId::Unspecified);
+        banapig::test::deliverReceiptFixture(controller,true,"无归属噪声",OperationId::Unspecified);
         QVERIFY(dialog);                                   // 噪声不关闭对话框
         QVERIFY(!save->isEnabled());                       // 仍处于提交等待
         QTRY_COMPARE(finished.size(),2);                   // 噪声 + 本次真实结果
