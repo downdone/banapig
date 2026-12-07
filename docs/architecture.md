@@ -6,6 +6,8 @@ Qt框架中文目录以固定Qt6.10.2原始TS离线编译进资源；Translation
 
 TranslationScope只管理容器内语言刷新回调的顺序、合并与生命周期，不持有业务状态；设置目录在子容器重译后重建搜索元数据，保留查询、字段草稿和控件实例。更新/权限/关联区从已有观测或英文源键重绘，不因语言切换重复发起网络/平台读取。SettingRow的说明布局用显式属性，分类图标与目录搬移用稳定控件ID，禁止依赖翻译后的标题。
 
+国际化按ADR0095的用途边界执行：普通UI和必要业务摘要翻译，内部诊断/技术详情使用英文，用户数据及稳定协议保留。LocalizedText/Result源元数据为可选能力，仅供需要跨异步或缓存重译的显示摘要，不要求所有错误源绑定；既有UiText/TranslationScope不因本次范围收敛重写。
+
 domain/LocalizedText保存英文上下文、源键及按值参数，ui/UiText为显式呈现属性保留最新源值；不扫描已有显示字符串、不绑定输入正文。Result附带可选不可变Message，error被包装/脱敏改写后errorMessage回退改写结果，避免重译还原敏感值；该元数据不持久化。Translation候选实例先加载再替换已安装实例，后台渲染不与load同实例并发。代理成员组类型/延迟失败、隧道服务恢复目标和网站超时分别用稳定角色/布尔值，不依赖本地化错误文字；协议及权限闸门不变。
 
 I18N35回执源传播实施中：Result分别保存失败源与成功notice源；Controller单一reportOperation脱敏并清除业务payload后经独立OperationReceipts按FIFO发布typed operationReceipt和旧快照，归属ID冻结且守护同步销毁/重入。OperationClaim共享归属检查，界面仅缓存源重绘，不因locale调用命令；实施/守护与未验范围归ADR0095及验证报告。
