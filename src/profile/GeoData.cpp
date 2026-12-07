@@ -70,7 +70,7 @@ Result GeoData::commit(ProfileStore& store,const Result& staged) {
         const auto other=info.fileName().toLower(); if (other==name||!QStringList{"country.mmdb","geoip.db","geoip.metadb","geoip.dat","geosite.dat","asn.mmdb"}.contains(other)) continue;
         if (info.isSymLink()) { discard(store.root(),stage); return Result::fail(localized("GeoData","An existing Geo file is a link; it was not merged")); }
         result=readFile(info.absoluteFilePath(),bytes,128*1024*1024);
-        const auto expected=provenance.value(other).toObject().value("sha256").toString(); if (result.ok&&!expected.isEmpty()&&expected!=hash(bytes)) result=Result::fail("既有Geo快照哈希变化，未合并；请重新导入该文件");
+        const auto expected=provenance.value(other).toObject().value("sha256").toString(); if (result.ok&&!expected.isEmpty()&&expected!=hash(bytes)) result=Result::fail(localized("GeoData","An existing Geo snapshot hash changed; it was not merged. Import the file again"));
         if (result.ok) result=writeAtomic(stage+'/'+other,bytes); if (!result.ok) { discard(store.root(),stage); return result; }
     }
     provenance[name]=QJsonObject{{"origin",source(name).toString()},{"updated_utc",QDateTime::currentDateTimeUtc().toString(Qt::ISODate)}};

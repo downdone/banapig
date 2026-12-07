@@ -2,6 +2,14 @@
 
 ## I18N35 规则与国际化基础（2026-12-06，全局迁移进行中）
 
+底层源错误批次（2026-12-07）：CoreDtos/CoreVersionProbe、AtomicFile、YamlFields/ProxyImpact/GeoData共6文件22条自有错误改用各owner的英文源/中文目录，保留校验/大小/深度/预检时限及取消顺序，外部原始原因不反向翻译。首次leaf-build链接失败：新增引擎入口反例错放只链接domain的TranslationTests；移至已链接engine的CoreDtoTests，不放宽目标依赖。leaf-checked-build产品及六测试目标成功。leaf-tests中7项首轮通过（core_dto0.69、translation0.41、proxy_edits20.95、geo3.11、yaml_forms11.68及两目录）；实际错误持有后中英往返、YAML第2行、文件/草稿不变及外部字面量保留通过。Core版本预检取消源往返亦已通过。
+
+core_update整项两次60秒超时，首次及自动重试日志保留在build/i18n35-leaf-tests.log和test-temp失败导出。重试已通过预览宿主9.46秒、真实隔离Core应用/回退33.56秒及停止态应用11.27秒，进入索引失败场景时累计预算耗尽。全部9槽按更新事务/历史版本/界面布局拆成三项，不改60秒、不删槽；leaf-group-tests三项首轮全过74.25秒（55.47/9.47/9.29）。check_test_wiring零未接线/重复，CONTRACT按实际组更新。workflow_depth原90秒混合超时仍保留，23槽另按事务/节点数据/搜索/表面/页面组合分组，结果另结算。
+
+工作流分组结算：group-final-build产品/内核更新/工作流目标成功，i18n35-workflow-group-tests五项首轮全部通过，事务17.05秒、数据14.87秒、搜索0.90秒、表面20.49秒、组合46.85秒。原套件23槽全部保留，各组仍90秒；组合组内taskFirstContentAndAdaptiveCards实际39.98秒，有界完成，未观察到挂死。旧超时反映整套累计时限不能承载这些实跑用例，不能据此推断产品所有性能预算达标。接线检查新增两套显式分组目标的覆盖/重复/未知槽反例并自测通过；此前主UI检查不能覆盖它们，本次已补齐。文档219、合同237、隐私251、功能映射、架构分层和规模零漂移通过，diff无空白错误。
+
+本批中文产品目录1800→1822、英文标准21独立；源码候选1722→1700，118文件/1590种/110重复。代码42464→42469、跨模块边513→518（源类型接入），CTests140→146为两套混合用例分类增加6入口，无新增可执行文件或公共命令；其余债务不增。无布局实现变化、无新预览包，尚未全局迁移完成。
+
 通用回执源传播片（2026-12-07）：Result保留成功提示/失败源；OperationReceipts统一脱敏白名单快照、typed先于兼容通知、FIFO重入顺序、每轮最多32项让出事件循环及销毁停止。Controller的65处拒绝、7处无写入结果与39处直接通知收口，保留原操作ID；运行参数/DNS/提供者首次接入源消费者，主窗口入口改typed但历史QString缓存仍待迁移。替换或脱敏后的文本不能在切换语言时恢复源秘密；已知code、布尔cancelled保留，业务payload清除。
 
 最终构建`build/i18n35-receipts-checked-build.log`成功，覆盖产品及主UI/翻译/外观偏好/DNS/提供者目标。`build/i18n35-receipts-tests.log`十项首轮全过59.65秒：translation、operation_claim、status_bar、feedback_routing、settings_value、appearance_prefs、dns、provider_edits及两目录检查。新增反例验证71项通知分批/重入/销毁、秘密移除和源快照改写；实际异步保存失败后中英切换，前缀/原因均重译、草稿保留且没有再次保存。原生`build/i18n35-receipts-native.txt`为3 passed/1035毫秒，`build/i18n35-receipts-native/runtime-en-failure.png`已直接审视，完整输入/英文失败/footer无裁切。本片未改布局，不追加重复截图。

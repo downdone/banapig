@@ -3112,130 +3112,170 @@ nameserver:
     <context>
         <name>YamlFields</name>
         <message>
-            <location filename="../../src/profile/YamlFields.cpp" line="15" />
             <location filename="../../src/profile/YamlFields.cpp" line="16" />
+            <location filename="../../src/profile/YamlFields.cpp" line="17" />
             <source>Name</source>
             <translation>名称</translation>
         </message>
         <message>
-            <location filename="../../src/profile/YamlFields.cpp" line="15" />
+            <location filename="../../src/profile/YamlFields.cpp" line="16" />
             <source>Protocol</source>
             <translation>协议</translation>
         </message>
         <message>
-            <location filename="../../src/profile/YamlFields.cpp" line="15" />
+            <location filename="../../src/profile/YamlFields.cpp" line="16" />
             <source>Server</source>
             <translation>服务器</translation>
         </message>
         <message>
-            <location filename="../../src/profile/YamlFields.cpp" line="15" />
+            <location filename="../../src/profile/YamlFields.cpp" line="16" />
             <source>Port</source>
             <translation>端口</translation>
         </message>
         <message>
-            <location filename="../../src/profile/YamlFields.cpp" line="15" />
+            <location filename="../../src/profile/YamlFields.cpp" line="16" />
             <source>Username</source>
             <translation>用户名</translation>
         </message>
         <message>
-            <location filename="../../src/profile/YamlFields.cpp" line="15" />
+            <location filename="../../src/profile/YamlFields.cpp" line="16" />
             <source>Password</source>
             <translation>密码</translation>
         </message>
         <message>
-            <location filename="../../src/profile/YamlFields.cpp" line="15" />
+            <location filename="../../src/profile/YamlFields.cpp" line="16" />
             <source>Cipher</source>
             <translation>加密方式</translation>
         </message>
         <message>
-            <location filename="../../src/profile/YamlFields.cpp" line="15" />
+            <location filename="../../src/profile/YamlFields.cpp" line="16" />
             <source>TLS name · servername</source>
             <translation>TLS服务器名 · servername</translation>
         </message>
         <message>
-            <location filename="../../src/profile/YamlFields.cpp" line="15" />
+            <location filename="../../src/profile/YamlFields.cpp" line="16" />
             <source>TLS name · sni</source>
             <translation>TLS服务器名 · sni</translation>
         </message>
         <message>
-            <location filename="../../src/profile/YamlFields.cpp" line="15" />
+            <location filename="../../src/profile/YamlFields.cpp" line="16" />
             <source>Skip certificate check</source>
             <translation>跳过证书验证</translation>
         </message>
         <message>
-            <location filename="../../src/profile/YamlFields.cpp" line="16" />
+            <location filename="../../src/profile/YamlFields.cpp" line="17" />
             <source>Group type</source>
             <translation>组类型</translation>
         </message>
         <message>
-            <location filename="../../src/profile/YamlFields.cpp" line="16" />
+            <location filename="../../src/profile/YamlFields.cpp" line="17" />
             <source>Members</source>
             <translation>成员（每行一个，按顺序）</translation>
         </message>
         <message>
-            <location filename="../../src/profile/YamlFields.cpp" line="16" />
+            <location filename="../../src/profile/YamlFields.cpp" line="17" />
             <source>Providers</source>
             <translation>Provider（每行一个）</translation>
         </message>
         <message>
-            <location filename="../../src/profile/YamlFields.cpp" line="16" />
+            <location filename="../../src/profile/YamlFields.cpp" line="17" />
             <source>Test URL</source>
             <translation>测试地址</translation>
         </message>
         <message>
-            <location filename="../../src/profile/YamlFields.cpp" line="16" />
+            <location filename="../../src/profile/YamlFields.cpp" line="17" />
             <source>Interval (seconds)</source>
             <translation>测试周期（秒）</translation>
         </message>
         <message>
-            <location filename="../../src/profile/YamlFields.cpp" line="16" />
+            <location filename="../../src/profile/YamlFields.cpp" line="17" />
             <source>Tolerance (ms)</source>
             <translation>容差（毫秒）</translation>
         </message>
         <message>
-            <location filename="../../src/profile/YamlFields.cpp" line="16" />
+            <location filename="../../src/profile/YamlFields.cpp" line="17" />
             <source>Test on demand</source>
             <translation>按需测试</translation>
         </message>
         <message>
-            <location filename="../../src/profile/YamlFields.cpp" line="17" />
+            <location filename="../../src/profile/YamlFields.cpp" line="18" />
             <source>DNS servers</source>
             <translation>主上游（每行一个）</translation>
         </message>
         <message>
-            <location filename="../../src/profile/YamlFields.cpp" line="17" />
+            <location filename="../../src/profile/YamlFields.cpp" line="18" />
             <source>DNS mode</source>
             <translation>解析模式</translation>
         </message>
         <message>
-            <location filename="../../src/profile/YamlFields.cpp" line="17" />
+            <location filename="../../src/profile/YamlFields.cpp" line="18" />
             <source>Resolve IPv6</source>
             <translation>IPv6解析</translation>
         </message>
         <message>
-            <location filename="../../src/profile/YamlFields.cpp" line="17" />
+            <location filename="../../src/profile/YamlFields.cpp" line="18" />
             <source>Enable core DNS</source>
             <translation>启用内核DNS</translation>
         </message>
         <message>
-            <location filename="../../src/profile/YamlFields.cpp" line="17" />
+            <location filename="../../src/profile/YamlFields.cpp" line="18" />
             <source>Fallback servers</source>
             <translation>回退上游（每行一个）</translation>
         </message>
         <message>
-            <location filename="../../src/profile/YamlFields.cpp" line="17" />
+            <location filename="../../src/profile/YamlFields.cpp" line="18" />
             <source>Bootstrap servers</source>
             <translation>默认解析上游（每行一个）</translation>
         </message>
         <message>
-            <location filename="../../src/profile/YamlFields.cpp" line="17" />
+            <location filename="../../src/profile/YamlFields.cpp" line="18" />
             <source>Node DNS servers</source>
             <translation>节点域名解析上游</translation>
         </message>
         <message>
-            <location filename="../../src/profile/YamlFields.cpp" line="17" />
+            <location filename="../../src/profile/YamlFields.cpp" line="18" />
             <source>Follow routing rules</source>
             <translation>上游连接遵循规则</translation>
+        </message>
+        <message>
+            <location filename="../../src/profile/YamlFields.cpp" line="28" />
+            <source>YAML syntax or type error at line %1; the original text was kept</source>
+            <translation>YAML语法或类型错误（第%1行），原文保留</translation>
+        </message>
+        <message>
+            <location filename="../../src/profile/YamlFields.cpp" line="30" />
+            <source>This form type is not supported</source>
+            <translation>没有此表单类型</translation>
+        </message>
+        <message>
+            <location filename="../../src/profile/YamlFields.cpp" line="30" />
+            <source>The draft must be one mapping within 64 KiB and 32 levels; duplicate keys, merge keys and custom tags are not supported</source>
+            <translation>草稿须为单个映射，最多64KiB/32层；不支持重复键、merge键或自定义tag</translation>
+        </message>
+        <message>
+            <location filename="../../src/profile/YamlFields.cpp" line="32" />
+            <source>Too many form fields were changed</source>
+            <translation>表单修改字段过多</translation>
+        </message>
+        <message>
+            <location filename="../../src/profile/YamlFields.cpp" line="33" />
+            <source>A form field or value is invalid</source>
+            <translation>表单字段或值无效</translation>
+        </message>
+        <message>
+            <location filename="../../src/profile/YamlFields.cpp" line="33" />
+            <source>A form field exceeds 8192 characters</source>
+            <translation>单个表单字段超过8192字符</translation>
+        </message>
+        <message>
+            <location filename="../../src/profile/YamlFields.cpp" line="34" />
+            <source>The edited draft exceeds 64 KiB; the original text was kept. Shorten the fields or undo unsynchronized changes</source>
+            <translation>修改后草稿超过64KiB；未覆盖原文，请缩短字段或撤销未同步修改</translation>
+        </message>
+        <message>
+            <location filename="../../src/profile/YamlFields.cpp" line="35" />
+            <source>The draft structure is invalid or exceeds the limits; the original text was kept</source>
+            <translation>草稿结构无效或超过预算；未覆盖原文</translation>
         </message>
     </context>
     <context>
@@ -5067,6 +5107,11 @@ SHA-256：%2</translation>
             <location filename="../../src/ui/GeoDataDialog.cpp" line="51" />
             <source>No running configuration</source>
             <translation>没有当前运行配置</translation>
+        </message>
+        <message>
+            <location filename="../../src/profile/GeoData.cpp" line="73" />
+            <source>An existing Geo snapshot hash changed; it was not merged. Import the file again</source>
+            <translation>既有Geo快照哈希变化，未合并；请重新导入该文件</translation>
         </message>
     </context>
     <context>
@@ -9757,14 +9802,91 @@ Next scheduled: %3%4</source>
     <context>
         <name>Operations</name>
         <message>
-            <location filename="../../src/app/AppController.cpp" line="333" />
+            <location filename="../../src/app/AppController.cpp" line="337" />
             <source>Testing cancelled</source>
             <translation>测速已取消</translation>
         </message>
         <message>
-            <location filename="../../src/app/AppController.cpp" line="333" />
+            <location filename="../../src/app/AppController.cpp" line="337" />
             <source>Operation completed</source>
             <translation>操作完成</translation>
+        </message>
+    </context>
+    <context>
+        <name>AtomicFile</name>
+        <message>
+            <location filename="../../src/common/AtomicFile.cpp" line="15" />
+            <source>Could not create the data directory</source>
+            <translation>无法创建数据目录</translation>
+        </message>
+        <message>
+            <location filename="../../src/common/AtomicFile.cpp" line="26" />
+            <source>The file exceeds the size limit</source>
+            <translation>文件超过大小限制</translation>
+        </message>
+        <message>
+            <location filename="../../src/common/AtomicFile.cpp" line="28" />
+            <source>Could not read the file, or it exceeds the size limit</source>
+            <translation>文件读取失败或超过限制</translation>
+        </message>
+    </context>
+    <context>
+        <name>CoreDtos</name>
+        <message>
+            <location filename="../../src/core/CoreDtos.cpp" line="18" />
+            <source>The core response does not contain a valid version</source>
+            <translation>内核版本响应缺少有效版本</translation>
+        </message>
+        <message>
+            <location filename="../../src/core/CoreDtos.cpp" line="36" />
+            <source>The core configuration response contains invalid fields</source>
+            <translation>内核运行配置响应字段无效</translation>
+        </message>
+        <message>
+            <location filename="../../src/core/CoreDtos.cpp" line="50" />
+            <source>The core proxy group response contains invalid fields</source>
+            <translation>内核代理组响应字段无效</translation>
+        </message>
+    </context>
+    <context>
+        <name>CoreVersionProbe</name>
+        <message>
+            <location filename="../../src/core/CoreVersionProbe.cpp" line="17" />
+            <source>A core version check is already running</source>
+            <translation>内核版本预检正在进行</translation>
+        </message>
+        <message>
+            <location filename="../../src/core/CoreVersionProbe.cpp" line="18" />
+            <source>The core version check could not start</source>
+            <translation>内核版本预检程序无法启动</translation>
+        </message>
+        <message>
+            <location filename="../../src/core/CoreVersionProbe.cpp" line="20" />
+            <source>The core check was cancelled</source>
+            <translation>内核预检已取消</translation>
+        </message>
+        <message>
+            <location filename="../../src/core/CoreVersionProbe.cpp" line="20" />
+            <source>The core check did not return a supported Windows x64 Mihomo version (3-second / 8 KiB limit)</source>
+            <translation>内核预检未返回受支持的Windows x64 Mihomo版本（3秒/8KiB限制）</translation>
+        </message>
+    </context>
+    <context>
+        <name>ProxyImpact</name>
+        <message>
+            <location filename="../../src/profile/ProxyImpact.cpp" line="19" />
+            <source>The name of the object to remove is invalid</source>
+            <translation>待移除对象名称无效</translation>
+        </message>
+        <message>
+            <location filename="../../src/profile/ProxyImpact.cpp" line="76" />
+            <source>The object no longer exists; select it again</source>
+            <translation>对象已不存在，请重新选择</translation>
+        </message>
+        <message>
+            <location filename="../../src/profile/ProxyImpact.cpp" line="93" />
+            <source>Could not analyze the current static references; the draft was kept. Check the definitions or reopen the editor</source>
+            <translation>无法分析当前静态引用；原草稿保留，请检查定义或重新打开</translation>
         </message>
     </context>
 </TS>

@@ -2,7 +2,7 @@
 // invariant: core candidates are verified in staging and active versions remain intact
 // forbidden: overwriting the executable used by the current session
 // lifecycle: preflight token binds candidate bytes before promotion or rollback
-// tests: core_update_tests, official_core_tests
+// tests: core_update_tests, core_history_tests, official_core_tests
 // spec: docs/architecture.md
 #include "profile/CoreUpdate.h"
 #include "common/AtomicFile.h"

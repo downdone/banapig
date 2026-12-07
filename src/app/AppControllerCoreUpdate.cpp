@@ -2,7 +2,7 @@
 // invariant: preflight binds a candidate to the selected trusted executable and current operation
 // forbidden: replacing the running executable before a successful controlled activation
 // lifecycle: owned worker results are checked before candidate publication
-// tests: core_update_tests, official_core_tests
+// tests: core_update_tests, core_history_tests, official_core_tests
 // spec: docs/architecture.md
 #include "core/CoreVersionProbe.h"
 #include "AppController.h"

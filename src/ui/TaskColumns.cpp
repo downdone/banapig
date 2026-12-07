@@ -2,7 +2,7 @@
 // invariant: measurement and arrangement use one responsive breakpoint and natural vertical region heights
 // forbidden: spreading spare stacked height between regions or changing editor instances on resize
 // lifecycle: parent-owned regions; width changes update geometry only
-// tests: backup_tests, core_update_tests, appearance_tests
+// tests: backup_tests, core_update_ui, appearance_tests
 // spec: docs/design/ui-component-specification.md
 #include "TaskColumns.h"
 #include "UiTheme.h"

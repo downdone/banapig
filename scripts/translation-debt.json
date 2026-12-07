@@ -515,16 +515,6 @@
     "src/app/WebsiteTests.cpp": [
       "62c83f52ca29fb21"
     ],
-    "src/common/AtomicFile.cpp": [
-      "7db701689d22cf6e",
-      "e68eeacccb8a7287",
-      "ea4b1ae8cdd98ea3"
-    ],
-    "src/core/CoreDtos.cpp": [
-      "21a36d9d663debf4",
-      "a4c559c24925e37d",
-      "b1be56502635bc62"
-    ],
     "src/core/CoreManager.cpp": [
       "087e8eb84cb648aa",
       "0b8f2ec146c2f6ac",
@@ -551,12 +541,6 @@
       "f0bb44d58c555b42",
       "fbe4ed9c78f2edb9",
       "fdced97d4e55e454"
-    ],
-    "src/core/CoreVersionProbe.cpp": [
-      "058057ddfbe074ee",
-      "2d287e9944690444",
-      "6f930a1459467814",
-      "f5d348baa434239b"
     ],
     "src/core/MihomoClient.cpp": [
       "0054ad8690cb1a83",
@@ -846,9 +830,6 @@
       "c82c0424ee4f96bf",
       "ddcb991fcbfee73e"
     ],
-    "src/profile/GeoData.cpp": [
-      "ef10eb2779e26f9d"
-    ],
     "src/profile/GeoDependencies.cpp": [
       "07b3df86d90ccaa6",
       "0848d0688429ada4",
@@ -961,11 +942,6 @@
       "f2f3198ebee917d0",
       "fefb3090e488b3cc"
     ],
-    "src/profile/ProxyImpact.cpp": [
-      "49a125df965fc46e",
-      "6d9f1a7725176ab1",
-      "e6ca479cdd6dd5fb"
-    ],
     "src/profile/SubscriptionDownloader.cpp": [
       "036a7ddc73e8cf75",
       "07574d7fd2bfab9b",
@@ -1047,16 +1023,6 @@
       "d8699397ff9d0b81",
       "f35cb401814e4c91",
       "f7cb251618f5f1be"
-    ],
-    "src/profile/YamlFields.cpp": [
-      "1f29025e6ac732d8",
-      "45edf26093e0991f",
-      "699c5e78fc606d5d",
-      "6ee3b54ffa12e6fc",
-      "724da75025365f5c",
-      "b63dfa73895aeba3",
-      "d1495dfa45c9eb1a",
-      "fc6a87e106495523"
     ],
     "src/qualification/QualificationRun.cpp": [
       "0f8311d4e7888157",

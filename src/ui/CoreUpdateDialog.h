@@ -2,7 +2,7 @@
 // invariant: preview tokens bind explicit candidates; only the claimed core-update receipt settles apply or cleanup
 // forbidden: consuming unrelated receipts, changing active files directly, or bypassing preflight
 // lifecycle: parent guards callbacks; pending apply and cleanup block dismissal; destruction cancels its preview
-// tests: core_update_tests, flat_workspace_tests
+// tests: core_update_tests, core_history_tests, core_update_ui, flat_workspace_tests
 // spec: docs/design/settings-information-architecture.md
 #pragma once
 #include "domain/Types.h"

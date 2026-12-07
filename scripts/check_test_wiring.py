@@ -111,11 +111,11 @@ def load_ratchet(path: Path) -> set[str]:
     return allowed
 
 
-def analyse(root: Path) -> tuple[list[str], list[str], list[str]]:
-    slots = SLOT.findall((root / "tests" / "UiTests.cpp").read_text(encoding="utf-8"))
+def analyse(root: Path, source: str = "UiTests.cpp", executable: str = "banapig_ui_tests") -> tuple[list[str], list[str], list[str]]:
+    slots = SLOT.findall((root / "tests" / source).read_text(encoding="utf-8"))
     slots = [name for name in dict.fromkeys(slots) if name not in QT_METHODS]
     cmake = (root / "CMakeLists.txt").read_text(encoding="utf-8")
-    blocks = add_test_cases(cmake, "banapig_ui_tests")
+    blocks = add_test_cases(cmake, executable)
     referenced: dict[str, list[str]] = {}
     for test_name, cases in blocks:
         for case in cases:
@@ -141,6 +141,12 @@ def run(root: Path, ratchet_path: Path) -> int:
         problems.append(f"被多个 add_test 重复引用：{case}")
     for case in unknown:
         problems.append(f"add_test 引用了不存在的用例：{case}")
+    # Split suites must enumerate every slot once; no debt exemptions apply to their partitions.
+    for source, executable in (("WorkflowDepthTests.cpp", "banapig_workflow_depth_tests"), ("CoreUpdateTests.cpp", "banapig_core_update_tests")):
+        if not (root / "tests" / source).exists():
+            continue
+        missing, repeated, invalid = analyse(root, source, executable)
+        problems.extend(f"{source}: {kind}: {case}" for kind, cases in (("unwired", missing), ("duplicated", repeated), ("unknown", invalid)) for case in cases)
     problems.extend(check_deref(root, root / "tests" / "findchild_deref_baseline.txt"))
     for line in problems:
         print(line, file=sys.stderr)
@@ -235,6 +241,12 @@ def self_test() -> int:
         print("self-test: 缺失 findChild 棘轮文件应当失败", file=sys.stderr)
         return 1
 
+    # The same parser guards explicitly partitioned executables, including duplicate/unknown slots.
+    write('add_test(NAME partition COMMAND fixture_tests wiredCase sharedCase orphanCase -o "x.xml,xml")')
+    assert analyse(root, "UiTests.cpp", "fixture_tests") == ([], [], [])
+    write('add_test(NAME a COMMAND fixture_tests wiredCase sharedCase -o "a.xml,xml")\n'
+          'add_test(NAME b COMMAND fixture_tests sharedCase unknownCase -o "b.xml,xml")')
+    assert analyse(root, "UiTests.cpp", "fixture_tests") == (["orphanCase"], ["sharedCase"], ["unknownCase"])
     print("UI test wiring self-test: OK")
     return 0
 

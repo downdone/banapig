@@ -3,7 +3,7 @@
 // invariant: language refresh retains the help expansion and caller-owned content
 // forbidden: recreating the note or changing its disclosure during retranslation
 // lifecycle: widget-owned TranslationScope skips destroyed help controls
-// tests: yaml_forms_tests, workflow_depth_tests
+// tests: yaml_forms_tests, workflow_composition_tests
 // spec: docs/adr/0095-qt-internationalization.md
 #include <QHBoxLayout>
 #include <QCoreApplication>

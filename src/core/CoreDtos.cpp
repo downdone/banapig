@@ -4,6 +4,7 @@
 // lifecycle: pure per-response conversion; owning session decides freshness
 // tests: core_dto_tests
 // spec: docs/architecture.md
+#include "domain/LocalizedText.h"
 #include "CoreDtos.h"
 #include <cmath>
 
@@ -14,7 +15,7 @@ CoreObservation<CoreVersionInfo> parseMihomoVersion(Result response) {
     if (!observed.ok()) return observed;
     const auto value = observed.result.data.value("version");
     if (!value.isString() || value.toString().trimmed().isEmpty()) {
-        observed.result = Result::fail("内核版本响应缺少有效版本");
+        observed.result = Result::fail(localized("CoreDtos","The core response does not contain a valid version"));
         return observed;
     }
     observed.value.version = value.toString();
@@ -32,7 +33,7 @@ CoreObservation<CoreConfigInfo> parseMihomoConfig(Result response) {
         !mode.isString() || mode.toString().trimmed().isEmpty() ||
         (!tun.isUndefined() && !tun.isObject()) ||
         (tun.isObject() && !tun.toObject().value("enable").isBool())) {
-        observed.result = Result::fail("内核运行配置响应字段无效");
+        observed.result = Result::fail(localized("CoreDtos","The core configuration response contains invalid fields"));
         return observed;
     }
     observed.value.mixedPort = port.toInt();
@@ -46,7 +47,7 @@ CoreObservation<CoreProxyGroups> parseMihomoProxies(Result response) {
     if (!observed.ok()) return observed;
     const auto groups = observed.result.data.value("proxies");
     if (!groups.isObject()) {
-        observed.result = Result::fail("内核代理组响应字段无效");
+        observed.result = Result::fail(localized("CoreDtos","The core proxy group response contains invalid fields"));
         return observed;
     }
     observed.value.groups = groups.toObject();

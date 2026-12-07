@@ -4,6 +4,7 @@
 // lifecycle: pure comparison leaves the running source and candidate untouched
 // tests: proxy_edits_tests
 // spec: docs/architecture.md
+#include "domain/LocalizedText.h"
 #include "ProxyImpact.h"
 #include "domain/ProxyEdits.h"
 #include "domain/RuleDraft.h"
@@ -15,7 +16,7 @@ Result inspectProxyReferences(const YAML::Node& source,const YAML::Node& effecti
                               const QJsonObject& draft,const QString& name) {
     const auto valid=validateProxyEdits(draft);
     if (!valid.ok) return valid;
-    if (name.isEmpty()||name.size()>256) return Result::fail("待移除对象名称无效");
+    if (name.isEmpty()||name.size()>256) return Result::fail(localized("ProxyImpact","The name of the object to remove is invalid"));
     try {
         QJsonArray references; QSet<QString> seen;
         int total=0; bool incomplete=false,found=false; QSet<QString> nodeNames;
@@ -72,7 +73,7 @@ Result inspectProxyReferences(const YAML::Node& source,const YAML::Node& effecti
                 }
             }
         }
-        if (!found) return Result::fail("对象已不存在，请重新选择");
+        if (!found) return Result::fail(localized("ProxyImpact","The object no longer exists; select it again"));
         const auto dialers=draft.value("dialers").toObject(); const auto removedNodes=draft.value("remove_nodes").toArray();
         for (auto entry=dialers.begin();entry!=dialers.end();++entry) if (entry.key()!=name&&!removedNodes.contains(entry.key())&&!nodeNames.contains(entry.key())) {
             incomplete=true; if (entry.value().toString()==name) reference("dialer",entry.key());
@@ -89,7 +90,7 @@ Result inspectProxyReferences(const YAML::Node& source,const YAML::Node& effecti
         incomplete|=(providers&&providers.size()>0)||(subrules&&subrules.size()>0);
         return {true,{},{{"references",references},{"total",total},{"incomplete",incomplete}}};
     } catch (const std::exception&) {
-        return Result::fail("无法分析当前静态引用；原草稿保留，请检查定义或重新打开");
+        return Result::fail(localized("ProxyImpact","Could not analyze the current static references; the draft was kept. Check the definitions or reopen the editor"));
     }
 }
 }
