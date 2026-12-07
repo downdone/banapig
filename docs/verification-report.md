@@ -2,6 +2,12 @@
 
 ## I18N35 规则与国际化基础（2026-12-06，全局迁移进行中）
 
+任务宿主/目录定义片（2026-12-07）：workspace-build前的目录生成助手首次缺import json，未译门禁阻止构建；补助手后成功。宿主源标题原生复验3 passed/4465毫秒，Settings上下文/英文tab/正文实际主窗口图已直接审视。新增languageKeepsTaskContextAndMountedDrafts验证两个原编辑器、查询输入、tab选择、0requested/back/编辑信号和原文对象标题保持。
+
+扩大workspace-tests中诊断/目录通过，flat_workspace_tests首轮25.50秒及诊断重试失败：统一搜索元数据使普通字段覆盖测试误把任务动作归为普通字段（代理运行参数）。catalog-native首次分离时又将renderer一刀切，语言偏好缺行；roles-build另有QVERIFY初始化列表逗号的编译错误，补外层括号。随后roles-native覆盖发现实际可访问名前缀被LanguagePreferenceRow.refresh→ActionRow.setTitle清掉。最终角色由创建者显式inline/task，SettingsCatalog.fields仅普通偏好并补外观/字阶，原任务ID覆盖不删；ActionRow.setTitle保留目录组前缀、同步自有标题元数据。初次失败和错误假设均保留各日志，未删孤儿/全集/可访问性断言。
+
+accessibility-build产品/工作区/诊断成功；accessibility-native4 passed/1630毫秒，最终accessibility-tests三项首轮全部通过20.78秒（flat_workspace_tests20.36及两目录）。诊断沿workspace-tests已通过7.15秒，最终只改行元数据与覆盖测试，未改诊断协议。目录1508→1516，源债务2047→2039；代码行42276→42300、跨模块边498→501，约束债务未增。Qt官方框架翻译仅已取得/核对来源并设计，尚未接入，不计完成；其他页面迁移与完整预览包继续。
+
 出口诊断片（2026-12-07）：outbound-build/rebuild首次暴露ContextNote源重载令旧contextNote({},{})歧义；旧调用显式QString()后重建，final-build产品/诊断目标成功。ContextNote复用原控件并绑定摘要、说明、可访问描述，不复制折叠renderer。OutboundDiagnostics隐藏sidecar保存同轮错误/证据源，JSON协议/Controller包含闭包未扩张；512字符截断改用literal，取消清sidecar，旧token不写回。
 
 outbound-native五检查点全部通过1563毫秒，含真实隔离HTTP服务的cookie_policy启发式源、语言切换0请求/changed、源JSON快照不变、截断后重译不恢复secret-tail、取消/迟到；UI证据往返保留cell/model/document/选中及0reset/回执。完整outbound-tests三项首轮全部通过7.60秒（诊断7.17及目录）。最初仅grab透明嵌入子控件出现黑底，不作为成品效果；重建test后host-native实际主窗口截图已审视，英文证据正文/复制入口完整。宿主仍有一个冻结中文Settings上下文标题，登记下一片共用TaskWorkspace修复，不能声称该图全局双语完整。目录1435→1508，源债务2121→2047；代码行42215→42276、跨模块边494→498，其余债务指标未增。合同/token/分层/隐私/测试映射/功能大纲通过；未打包。

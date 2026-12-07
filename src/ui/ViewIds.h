@@ -1,6 +1,7 @@
 #pragma once
 #include "Route.h"
 #include <QString>
+#include "domain/LocalizedText.h"
 
 namespace banapig::ViewIds {
 // 页面栈里的视图 ID（GPT 原型 K 版：数据页合并为四页签后重新编号）。
@@ -43,6 +44,7 @@ int toLegacy(int view, DataTab tab, int category);
 
 // 顶栏标题与副标题（原型 setPage）。
 QString title(int view);
+LocalizedText titleMessage(int view);
 
 // 稳定标识：home/overview/profiles/rules/data/settings/tunnel；未知返回空。
 QString toKey(int view);

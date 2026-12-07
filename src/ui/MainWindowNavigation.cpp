@@ -356,7 +356,7 @@ TaskWorkspace* MainWindow::taskWorkspaceFor(const QString& family) {
     const auto key=QString::number(domain)+":"+family;
     if (auto* workspace=taskFamilies_.value(key)) { workspaces_[domain]=workspace; return workspace; }
     auto* workspace=new TaskWorkspace; workspaces_[domain]=workspace; taskFamilies_[key]=workspace; contentStack_->addWidget(workspace);
-    workspace->configure(domain==ViewIds::Settings?QString("settings"):QString("section-%1").arg(domain),ViewIds::title(domain),{},[this] { returnFromWorkspace(); });
+    workspace->configure(domain==ViewIds::Settings?QString("settings"):QString("section-%1").arg(domain),ViewIds::titleMessage(domain),{},[this] { returnFromWorkspace(); });
     workspace->requested=[this,workspace] { showWorkspace(workspace); };
     return workspace;
 }

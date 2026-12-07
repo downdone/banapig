@@ -12,7 +12,7 @@ namespace banapig::SettingsCatalog {
 struct SectionSpec {
     QString key;      // 根分区键
     QString title;    // 根分区标题
-    QStringList fields;
+    QStringList fields; // Ordinary preference rows only; task actions have stable directory IDs.
 };
 
 QList<SectionSpec> sections();

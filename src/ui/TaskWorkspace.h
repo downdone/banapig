@@ -10,6 +10,7 @@
 #include <QList>
 #include <functional>
 #include "TaskEmbedding.h"
+#include "domain/LocalizedText.h"
 class QTabBar; class QStackedWidget; class QLabel; class QPushButton; class QDialog; class QHBoxLayout; class QShortcut;
 namespace banapig {
 // 滚动所有权契约（P4.1）：编辑器自管滚动必须在构造时显式声明，任务工作区不再外包
@@ -31,6 +32,7 @@ public:
     ~TaskWorkspace() override;
     bool configure(const QString& context, const QString& title, const QList<Task>& tasks,
                    std::function<void()> back);
+    bool configure(const QString& context,LocalizedText title,const QList<Task>& tasks,std::function<void()> back);
     QWidget* editor(const QString& key) const;
     bool reveal(QWidget* editor);
     void mount(QWidget* editor, const QString& key={}, const QString& title={});
@@ -41,6 +43,7 @@ public:
     bool canClose(QWidget* editor);
     void clear();
     void note(const QString& text);
+    void note(LocalizedText text);
     std::function<void()> requested;
 signals:
     void rootContentMounted(QWidget* editor);
@@ -51,6 +54,7 @@ private:
     void removeEditor(const QString& key);
     int indexOf(const QString& key) const;
     QString context_, contextTitle_, creatingKey_;
+    LocalizedText contextHeading_;
     QList<Entry> entries_;
     QTabBar* tabs_;
     QStackedWidget* panels_;

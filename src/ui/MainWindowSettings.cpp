@@ -56,9 +56,9 @@ QList<SectionSpec> sections() {
     const QList<SectionSpec> value{
         SectionSpec{QStringLiteral("startup"),QCoreApplication::translate("Settings","Startup and tray"),QStringList{QCoreApplication::translate("Settings","Start at login"),QCoreApplication::translate("Settings","Start minimized"),QCoreApplication::translate("Settings","Restore proxy on startup"),QCoreApplication::translate("Settings","Startup page"),QCoreApplication::translate("Settings","Tray click")}},
         SectionSpec{QStringLiteral("network"),QCoreApplication::translate("Settings","Local proxy"),QStringList{QCoreApplication::translate("Settings","Node latency test URL"),QCoreApplication::translate("Settings","Local proxy address"),QCoreApplication::translate("Settings","Proxy environment variables")}},
-        SectionSpec{QStringLiteral("engine"),QCoreApplication::translate("Settings","Core and data"),QStringList{QCoreApplication::translate("Settings","Core version")}},
-        SectionSpec{QStringLiteral("tools"),QCoreApplication::translate("Settings","Diagnostics and files"),QStringList{QCoreApplication::translate("Settings","Data folder"),QCoreApplication::translate("Settings","Log folder"),QCoreApplication::translate("Settings","Core folder"),QCoreApplication::translate("Settings","Active configuration")}},
-        SectionSpec{QStringLiteral("appearance"),QCoreApplication::translate("Settings","Appearance and window"),QStringList{QCoreApplication::translate("Settings","Language"),QCoreApplication::translate("Settings","Release UI when closed")}},
+        SectionSpec{QStringLiteral("engine"),QCoreApplication::translate("Settings","Core and data"),QStringList{}},
+        SectionSpec{QStringLiteral("tools"),QCoreApplication::translate("Settings","Diagnostics and files"),QStringList{}},
+        SectionSpec{QStringLiteral("appearance"),QCoreApplication::translate("Settings","Appearance and window"),QStringList{QCoreApplication::translate("Settings","Language"),QCoreApplication::translate("Settings","Appearance"),QCoreApplication::translate("Settings","Text size"),QCoreApplication::translate("Settings","Release UI when closed")}},
     };
     return value;
 }
@@ -198,7 +198,7 @@ QWidget* MainWindow::settingsPage() {
     auto* languagePreference=LanguagePreferenceRow::create(appearanceRows,[this]{const auto& state=controller_->state();return LanguagePreferenceState{controller_->settings().language,!state.busy&&!state.readOnly&&!state.exiting};},[this](const QString& language){auto next=controller_->settings();next.language=language;controller_->updateSettings(next);});
     connect(controller_,&AppController::stateChanged,languagePreference,&LanguagePreferenceRow::refresh);
     const auto choice=[this](QVBoxLayout* rows,const QString& name,const QString& title,G glyph,QComboBox* combo) {
-        auto* item=row(rows,name,title,glyph,combo->currentText());
+        auto* item=row(rows,name,title,glyph,combo->currentText());item->setProperty("settingsEntry","inline");
         item->setValue(combo->currentText());
         connect(combo,&QComboBox::currentIndexChanged,item,[item,combo] { item->setValue(combo->currentText()); });
         connect(item,&QPushButton::clicked,this,[item,combo] {
@@ -278,7 +278,7 @@ QWidget* MainWindow::settingsPage() {
         action->setProperty("settingsDirectorySection",section);
         action->setProperty("settingsDirectoryTitle",title);
     }
-    for(auto* item:settingsDirectory_->findChildren<QWidget*>())if(!item->property("settingSearchName").toString().isEmpty())item->setProperty("settingsEntry","inline");
+    for(auto* item:settingsDirectory_->findChildren<QWidget*>())if(!item->property("settingSearchName").toString().isEmpty()&&item->property("settingsEntry").toString().isEmpty())item->setProperty("settingsEntry","inline");
     };syncDirectoryContext();
     // Functional identity owns the tone: the same folder/refresh glyph is not a category.
     using Tone=UiIcons::BadgeTone;

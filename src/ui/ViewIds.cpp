@@ -88,23 +88,24 @@ int fromKey(const QString& key) {
     return map.value(key, -1);
 }
 
-QString title(int view) {
+QString title(int view){return titleMessage(view).render();}
+LocalizedText titleMessage(int view) {
     switch (view) {
-    case Home:     return QCoreApplication::translate("Navigation","Home");
-    case Data:     return QCoreApplication::translate("Navigation","Data");
-    case Settings: return QCoreApplication::translate("Navigation","Settings");
-    case Rules:    return QCoreApplication::translate("Navigation","Active rules");
-    case Overview: return QCoreApplication::translate("Navigation","Overview");
-    case Tunnel:   return QCoreApplication::translate("Navigation","Tunnel");
-    case ProxyNodes: return QCoreApplication::translate("Navigation","Nodes");
-    case ProxyProfiles: return QCoreApplication::translate("Navigation","Proxy profiles");
-    case ProxyConnections: return QCoreApplication::translate("Navigation","Connections");
-    case ProxyTests: return QCoreApplication::translate("Navigation","Website tests");
-    case ProxyLogs: return QCoreApplication::translate("Navigation","Logs");
-    case TunnelPeers: return QStringLiteral("Peer");
-    case TunnelProfiles: return QCoreApplication::translate("Navigation","Tunnel profiles");
-    case TunnelLogs: return QCoreApplication::translate("Navigation","Logs");
-    default:       return QStringLiteral("Banapig");
+    case Home:     return localized("Navigation","Home");
+    case Data:     return localized("Navigation","Data");
+    case Settings: return localized("Navigation","Settings");
+    case Rules:    return localized("Navigation","Active rules");
+    case Overview: return localized("Navigation","Overview");
+    case Tunnel:   return localized("Navigation","Tunnel");
+    case ProxyNodes: return localized("Navigation","Nodes");
+    case ProxyProfiles: return localized("Navigation","Proxy profiles");
+    case ProxyConnections: return localized("Navigation","Connections");
+    case ProxyTests: return localized("Navigation","Website tests");
+    case ProxyLogs: return localized("Navigation","Logs");
+    case TunnelPeers: return LocalizedText::literal("Peer");
+    case TunnelProfiles: return localized("Navigation","Tunnel profiles");
+    case TunnelLogs: return localized("Navigation","Logs");
+    default:       return LocalizedText::literal("Banapig");
     }
 }
 

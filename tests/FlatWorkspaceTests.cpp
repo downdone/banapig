@@ -93,6 +93,20 @@ class FlatWorkspaceTests final:public QObject {
     static void answer(QMessageBox::StandardButton button) { QTimer::singleShot(0,[button] { if (auto* box=qobject_cast<QMessageBox*>(QApplication::activeModalWidget())) box->button(button)->click(); }); }
     static void snapshot(QWidget* widget,const QString& name) { const auto out=qEnvironmentVariable("BANAPIG_UI_SCREENSHOTS"); if (!out.isEmpty()) { QDir().mkpath(out); QVERIFY(widget->grab().save(out+"/u12-"+name+".png")); } }
 private slots:
+    void languageKeepsTaskContextAndMountedDrafts() {
+        const auto restore=qScopeGuard([]{Translation::instance().setLanguage("zh_CN");});QVERIFY(Translation::instance().setLanguage("zh_CN"));
+        TaskWorkspace workspace;int requested=0,back=0;workspace.requested=[&]{++requested;};
+        QVERIFY(workspace.configure("settings",ViewIds::titleMessage(ViewIds::Settings),{},[&]{++back;}));
+        auto* first=new QDialog;first->setWindowTitle("First draft");auto* layout=new QVBoxLayout(first);auto* input=new QLineEdit("user-%1 中文",first);layout->addWidget(input);
+        workspace.mount(first,"first");auto* second=new QDialog;second->setWindowTitle("Second task");workspace.mount(second,"second");workspace.resize(900,650);workspace.show();
+        auto* tabs=workspace.findChild<QTabBar*>("taskTabs");QVERIFY(tabs);QCOMPARE(tabs->count(),2);const int active=tabs->currentIndex(),before=requested;
+        QSignalSpy switches(tabs,&QTabBar::currentChanged);QSignalSpy edits(input,&QLineEdit::textChanged);
+        QVERIFY(Translation::instance().setLanguage("en"));QTRY_COMPARE(workspace.findChild<QLabel*>("taskTitle")->text(),QString("Settings"));
+        QCOMPARE(workspace.editor("first"),first);QCOMPARE(workspace.editor("second"),second);QCOMPARE(input->text(),QString::fromUtf8("user-%1 中文"));QCOMPARE(tabs->currentIndex(),active);QCOMPARE(switches.count(),0);QCOMPARE(edits.count(),0);QCOMPARE(requested,before);QCOMPARE(back,0);
+        QVERIFY(Translation::instance().setLanguage("zh_CN"));QTRY_COMPARE(workspace.findChild<QLabel*>("taskTitle")->text(),QString::fromUtf8("设置"));QCOMPARE(requested,before);QCOMPARE(back,0);
+        workspace.clear();QVERIFY(workspace.configure("profile:literal",QString::fromUtf8("用户对象 %1"),{},[]{}));
+        QVERIFY(Translation::instance().setLanguage("en"));QTRY_COMPARE(workspace.findChild<QLabel*>("taskTitle")->text(),QString::fromUtf8("用户对象 %1"));
+    }
     void editorTitleRetranslatesHostWithoutReplacingDraft() {
         const auto restore=qScopeGuard([]{Translation::instance().setLanguage("zh_CN");});
         QVERIFY(Translation::instance().setLanguage("zh_CN"));
@@ -543,6 +557,7 @@ private slots:
             bool ownedByEditor=false;
             for(auto* owner=row->parentWidget();owner;owner=owner->parentWidget())if(qobject_cast<QDialog*>(owner)){ownedByEditor=true;break;}
             if(ownedByEditor)continue;
+            if(row->property("settingsEntry").toString()=="task")continue;
             const auto name=row->property("settingSearchName").toString();if(name.isEmpty())continue;
             seen.insert(name);
             QVERIFY2(fields.contains(name),qUtf8Printable(QStringLiteral("孤儿设置行：%1").arg(name)));
@@ -554,7 +569,7 @@ private slots:
         int directoryRows=0;
         for (auto* action:window.findChildren<QPushButton*>()) {
             if (action->property("settingsDirectorySection").toString().isEmpty()) continue;
-            ++directoryRows;
+            ++directoryRows;QVERIFY((QStringList{"inline","task"}.contains(action->property("settingsEntry").toString())));
             const auto section=action->property("settingsDirectorySection").toString();
             const auto title=action->property("settingsDirectoryTitle").toString();
             QCOMPARE(action->accessibleName(),section==title?title:section+QStringLiteral(" › ")+title);

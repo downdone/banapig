@@ -24,30 +24,30 @@
         <name>Navigation</name>
         <message>
             <location filename="../../src/ui/Route.cpp" line="10" />
-            <location filename="../../src/ui/ViewIds.cpp" line="93" />
+            <location filename="../../src/ui/ViewIds.cpp" line="94" />
             <source>Home</source>
             <translation>首页</translation>
         </message>
         <message>
             <location filename="../../src/ui/Route.cpp" line="13" />
-            <location filename="../../src/ui/ViewIds.cpp" line="94" />
+            <location filename="../../src/ui/ViewIds.cpp" line="95" />
             <source>Data</source>
             <translation>数据</translation>
         </message>
         <message>
             <location filename="../../src/ui/Route.cpp" line="14" />
-            <location filename="../../src/ui/ViewIds.cpp" line="95" />
+            <location filename="../../src/ui/ViewIds.cpp" line="96" />
             <source>Settings</source>
             <translation>设置</translation>
         </message>
         <message>
-            <location filename="../../src/ui/ViewIds.cpp" line="96" />
+            <location filename="../../src/ui/ViewIds.cpp" line="97" />
             <source>Active rules</source>
             <translation>运行规则</translation>
         </message>
         <message>
             <location filename="../../src/ui/Route.cpp" line="15" />
-            <location filename="../../src/ui/ViewIds.cpp" line="97" />
+            <location filename="../../src/ui/ViewIds.cpp" line="98" />
             <source>Overview</source>
             <translation>总览</translation>
         </message>
@@ -55,33 +55,33 @@
             <location filename="../../src/ui/MainWindowWorkspaces.cpp" line="61" />
             <location filename="../../src/ui/Route.cpp" line="16" />
             <location filename="../../src/ui/Route.cpp" line="55" />
-            <location filename="../../src/ui/ViewIds.cpp" line="98" />
+            <location filename="../../src/ui/ViewIds.cpp" line="99" />
             <location filename="../../src/ui/WorkspaceSwitcher.cpp" line="115" />
             <source>Tunnel</source>
             <translation>隧道</translation>
         </message>
         <message>
-            <location filename="../../src/ui/ViewIds.cpp" line="99" />
+            <location filename="../../src/ui/ViewIds.cpp" line="100" />
             <source>Nodes</source>
             <translation>节点</translation>
         </message>
         <message>
-            <location filename="../../src/ui/ViewIds.cpp" line="100" />
+            <location filename="../../src/ui/ViewIds.cpp" line="101" />
             <source>Proxy profiles</source>
             <translation>代理配置</translation>
         </message>
         <message>
             <location filename="../../src/ui/MainWindowWorkspaces.cpp" line="73" />
             <location filename="../../src/ui/Route.cpp" line="59" />
-            <location filename="../../src/ui/ViewIds.cpp" line="101" />
-            <location filename="../../src/ui/ViewIds.cpp" line="132" />
+            <location filename="../../src/ui/ViewIds.cpp" line="102" />
+            <location filename="../../src/ui/ViewIds.cpp" line="133" />
             <source>Connections</source>
             <translation>连接</translation>
         </message>
         <message>
             <location filename="../../src/ui/MainWindowWorkspaces.cpp" line="74" />
             <location filename="../../src/ui/Route.cpp" line="60" />
-            <location filename="../../src/ui/ViewIds.cpp" line="102" />
+            <location filename="../../src/ui/ViewIds.cpp" line="103" />
             <source>Website tests</source>
             <translation>网站测试</translation>
         </message>
@@ -89,84 +89,84 @@
             <location filename="../../src/ui/MainWindowWorkspaces.cpp" line="75" />
             <location filename="../../src/ui/Route.cpp" line="61" />
             <location filename="../../src/ui/Route.cpp" line="64" />
-            <location filename="../../src/ui/ViewIds.cpp" line="103" />
-            <location filename="../../src/ui/ViewIds.cpp" line="106" />
-            <location filename="../../src/ui/ViewIds.cpp" line="134" />
+            <location filename="../../src/ui/ViewIds.cpp" line="104" />
+            <location filename="../../src/ui/ViewIds.cpp" line="107" />
+            <location filename="../../src/ui/ViewIds.cpp" line="135" />
             <source>Logs</source>
             <translation>日志</translation>
         </message>
         <message>
-            <location filename="../../src/ui/ViewIds.cpp" line="105" />
+            <location filename="../../src/ui/ViewIds.cpp" line="106" />
             <source>Tunnel profiles</source>
             <translation>隧道配置</translation>
         </message>
         <message>
-            <location filename="../../src/ui/ViewIds.cpp" line="113" />
+            <location filename="../../src/ui/ViewIds.cpp" line="114" />
             <source>Proxy controls and node selection</source>
             <translation>代理控制与节点选择</translation>
         </message>
         <message>
-            <location filename="../../src/ui/ViewIds.cpp" line="114" />
+            <location filename="../../src/ui/ViewIds.cpp" line="115" />
             <source>Node list and latency tests</source>
             <translation>节点列表与测速</translation>
         </message>
         <message>
-            <location filename="../../src/ui/ViewIds.cpp" line="115" />
+            <location filename="../../src/ui/ViewIds.cpp" line="116" />
             <source>Subscriptions and local profiles</source>
             <translation>订阅与本地配置</translation>
         </message>
         <message>
-            <location filename="../../src/ui/ViewIds.cpp" line="116" />
+            <location filename="../../src/ui/ViewIds.cpp" line="117" />
             <source>Active connections</source>
             <translation>活动连接</translation>
         </message>
         <message>
-            <location filename="../../src/ui/ViewIds.cpp" line="117" />
+            <location filename="../../src/ui/ViewIds.cpp" line="118" />
             <source>Website connectivity tests</source>
             <translation>网站连通性测试</translation>
         </message>
         <message>
-            <location filename="../../src/ui/ViewIds.cpp" line="118" />
+            <location filename="../../src/ui/ViewIds.cpp" line="119" />
             <source>Proxy logs</source>
             <translation>代理日志</translation>
         </message>
         <message>
-            <location filename="../../src/ui/ViewIds.cpp" line="119" />
+            <location filename="../../src/ui/ViewIds.cpp" line="120" />
             <source>Tunnel peers and handshakes</source>
             <translation>隧道 Peer 与握手</translation>
         </message>
         <message>
-            <location filename="../../src/ui/ViewIds.cpp" line="120" />
+            <location filename="../../src/ui/ViewIds.cpp" line="121" />
             <source>WireGuard profiles</source>
             <translation>WireGuard 配置</translation>
         </message>
         <message>
-            <location filename="../../src/ui/ViewIds.cpp" line="121" />
+            <location filename="../../src/ui/ViewIds.cpp" line="122" />
             <source>Tunnel logs</source>
             <translation>隧道日志</translation>
         </message>
         <message>
-            <location filename="../../src/ui/ViewIds.cpp" line="122" />
+            <location filename="../../src/ui/ViewIds.cpp" line="123" />
             <source>Traffic, connections and diagnostics</source>
             <translation>流量、连接与诊断</translation>
         </message>
         <message>
-            <location filename="../../src/ui/ViewIds.cpp" line="123" />
+            <location filename="../../src/ui/ViewIds.cpp" line="124" />
             <source>Application preferences</source>
             <translation>客户端偏好设置</translation>
         </message>
         <message>
-            <location filename="../../src/ui/ViewIds.cpp" line="124" />
+            <location filename="../../src/ui/ViewIds.cpp" line="125" />
             <source>Routing rules and match order</source>
             <translation>分流规则与匹配顺序</translation>
         </message>
         <message>
-            <location filename="../../src/ui/ViewIds.cpp" line="131" />
+            <location filename="../../src/ui/ViewIds.cpp" line="132" />
             <source>Traffic</source>
             <translation>流量</translation>
         </message>
         <message>
-            <location filename="../../src/ui/ViewIds.cpp" line="133" />
+            <location filename="../../src/ui/ViewIds.cpp" line="134" />
             <source>Tests</source>
             <translation>测试</translation>
         </message>
@@ -7768,295 +7768,295 @@ These saved selections are unavailable in the candidate:</source>
             <translation>服务目标无效</translation>
         </message>
         <message>
-            <location filename="../../src/ui/OutboundDialog.cpp" line="35" />
+            <location filename="../../src/ui/OutboundDialog.cpp" line="36" />
             <source>Exit and service diagnostics</source>
             <translation>出口与服务诊断</translation>
         </message>
         <message>
-            <location filename="../../src/ui/OutboundDialog.cpp" line="35" />
+            <location filename="../../src/ui/OutboundDialog.cpp" line="36" />
             <source>Service detection results are indicative only.</source>
             <translation>服务检测结果仅供参考。</translation>
         </message>
         <message>
-            <location filename="../../src/ui/OutboundDialog.cpp" line="35" />
+            <location filename="../../src/ui/OutboundDialog.cpp" line="36" />
             <source>Manually inspect exit and service region signals. The local core follows current mode and rules, rather than a specified leaf node. Service results use page or API heuristics and do not verify accounts, chat or playback.</source>
             <translation>手动查询出口或服务地区特征；经本地内核时按当前模式/规则分流，不代表指定叶子。服务结果仅为页面/API特征的启发式判断，不验证账号、聊天或实际播放。</translation>
         </message>
         <message>
-            <location filename="../../src/ui/OutboundDialog.cpp" line="36" />
-            <location filename="../../src/ui/OutboundDialog.cpp" line="44" />
+            <location filename="../../src/ui/OutboundDialog.cpp" line="37" />
+            <location filename="../../src/ui/OutboundDialog.cpp" line="45" />
             <source>Through local core</source>
             <translation>经本地内核</translation>
         </message>
         <message>
-            <location filename="../../src/ui/OutboundDialog.cpp" line="36" />
-            <location filename="../../src/ui/OutboundDialog.cpp" line="44" />
+            <location filename="../../src/ui/OutboundDialog.cpp" line="37" />
+            <location filename="../../src/ui/OutboundDialog.cpp" line="45" />
             <source>Direct connection</source>
             <translation>直接连接</translation>
         </message>
         <message>
-            <location filename="../../src/ui/OutboundDialog.cpp" line="37" />
-            <location filename="../../src/ui/OutboundDialog.cpp" line="104" />
+            <location filename="../../src/ui/OutboundDialog.cpp" line="38" />
+            <location filename="../../src/ui/OutboundDialog.cpp" line="106" />
             <source>Not checked</source>
             <translation>未检测</translation>
         </message>
         <message>
-            <location filename="../../src/ui/OutboundDialog.cpp" line="38" />
-            <location filename="../../src/ui/OutboundDialog.cpp" line="45" />
+            <location filename="../../src/ui/OutboundDialog.cpp" line="39" />
+            <location filename="../../src/ui/OutboundDialog.cpp" line="46" />
             <source>Exit IP</source>
             <translation>出口 IP</translation>
         </message>
         <message>
-            <location filename="../../src/ui/OutboundDialog.cpp" line="38" />
-            <location filename="../../src/ui/OutboundDialog.cpp" line="46" />
+            <location filename="../../src/ui/OutboundDialog.cpp" line="39" />
+            <location filename="../../src/ui/OutboundDialog.cpp" line="47" />
             <source>Service</source>
             <translation>服务</translation>
         </message>
         <message>
-            <location filename="../../src/ui/OutboundDialog.cpp" line="38" />
-            <location filename="../../src/ui/OutboundDialog.cpp" line="46" />
+            <location filename="../../src/ui/OutboundDialog.cpp" line="39" />
+            <location filename="../../src/ui/OutboundDialog.cpp" line="47" />
             <source>Result</source>
             <translation>结果</translation>
         </message>
         <message>
-            <location filename="../../src/ui/OutboundDialog.cpp" line="38" />
-            <location filename="../../src/ui/OutboundDialog.cpp" line="46" />
+            <location filename="../../src/ui/OutboundDialog.cpp" line="39" />
+            <location filename="../../src/ui/OutboundDialog.cpp" line="47" />
             <source>Region</source>
             <translation>地区</translation>
         </message>
         <message>
-            <location filename="../../src/ui/OutboundDialog.cpp" line="38" />
-            <location filename="../../src/ui/OutboundDialog.cpp" line="46" />
+            <location filename="../../src/ui/OutboundDialog.cpp" line="39" />
+            <location filename="../../src/ui/OutboundDialog.cpp" line="47" />
             <source>Evidence</source>
             <translation>检测依据</translation>
         </message>
         <message>
-            <location filename="../../src/ui/OutboundDialog.cpp" line="38" />
+            <location filename="../../src/ui/OutboundDialog.cpp" line="39" />
             <source>View evidence</source>
             <translation>查看依据</translation>
         </message>
         <message>
-            <location filename="../../src/ui/OutboundDialog.cpp" line="38" />
+            <location filename="../../src/ui/OutboundDialog.cpp" line="39" />
             <source>Retest selected</source>
             <translation>重测所选</translation>
         </message>
         <message>
-            <location filename="../../src/ui/OutboundDialog.cpp" line="38" />
-            <location filename="../../src/ui/OutboundDialog.cpp" line="45" />
+            <location filename="../../src/ui/OutboundDialog.cpp" line="39" />
+            <location filename="../../src/ui/OutboundDialog.cpp" line="46" />
             <source>Service regions</source>
             <translation>服务地区</translation>
         </message>
         <message>
-            <location filename="../../src/ui/OutboundDialog.cpp" line="72" />
-            <location filename="../../src/ui/OutboundDialog.cpp" line="73" />
             <location filename="../../src/ui/OutboundDialog.cpp" line="74" />
-            <location filename="../../src/ui/OutboundDialog.cpp" line="103" />
-            <location filename="../../src/ui/OutboundDialog.cpp" line="108" />
+            <location filename="../../src/ui/OutboundDialog.cpp" line="75" />
+            <location filename="../../src/ui/OutboundDialog.cpp" line="76" />
+            <location filename="../../src/ui/OutboundDialog.cpp" line="105" />
+            <location filename="../../src/ui/OutboundDialog.cpp" line="110" />
             <source>Unknown</source>
             <translation>未知</translation>
         </message>
         <message>
-            <location filename="../../src/ui/OutboundDialog.cpp" line="73" />
+            <location filename="../../src/ui/OutboundDialog.cpp" line="75" />
             <source>Through core · %1 mode</source>
             <translation>经内核 · %1模式</translation>
         </message>
         <message>
-            <location filename="../../src/ui/OutboundDialog.cpp" line="73" />
+            <location filename="../../src/ui/OutboundDialog.cpp" line="75" />
             <source>Direct</source>
             <translation>直连</translation>
         </message>
         <message>
-            <location filename="../../src/ui/OutboundDialog.cpp" line="74" />
+            <location filename="../../src/ui/OutboundDialog.cpp" line="76" />
             <source>Service: </source>
             <translation>服务：</translation>
         </message>
         <message>
-            <location filename="../../src/ui/OutboundDialog.cpp" line="74" />
-            <location filename="../../src/ui/OutboundDialog.cpp" line="107" />
+            <location filename="../../src/ui/OutboundDialog.cpp" line="76" />
+            <location filename="../../src/ui/OutboundDialog.cpp" line="109" />
             <source>Result: </source>
             <translation>结果：</translation>
         </message>
         <message>
-            <location filename="../../src/ui/OutboundDialog.cpp" line="74" />
-            <location filename="../../src/ui/OutboundDialog.cpp" line="103" />
+            <location filename="../../src/ui/OutboundDialog.cpp" line="76" />
+            <location filename="../../src/ui/OutboundDialog.cpp" line="105" />
             <source>Appears supported</source>
             <translation>疑似支持</translation>
         </message>
         <message>
-            <location filename="../../src/ui/OutboundDialog.cpp" line="74" />
-            <location filename="../../src/ui/OutboundDialog.cpp" line="103" />
+            <location filename="../../src/ui/OutboundDialog.cpp" line="76" />
+            <location filename="../../src/ui/OutboundDialog.cpp" line="105" />
             <source>Restricted</source>
             <translation>受限</translation>
         </message>
         <message>
-            <location filename="../../src/ui/OutboundDialog.cpp" line="74" />
-            <location filename="../../src/ui/OutboundDialog.cpp" line="108" />
+            <location filename="../../src/ui/OutboundDialog.cpp" line="76" />
+            <location filename="../../src/ui/OutboundDialog.cpp" line="110" />
             <source>Region: </source>
             <translation>地区：</translation>
         </message>
         <message>
-            <location filename="../../src/ui/OutboundDialog.cpp" line="74" />
+            <location filename="../../src/ui/OutboundDialog.cpp" line="76" />
             <source>Evidence: </source>
             <translation>检测依据：</translation>
         </message>
         <message>
-            <location filename="../../src/ui/OutboundDialog.cpp" line="74" />
+            <location filename="../../src/ui/OutboundDialog.cpp" line="76" />
             <source>Target URL: </source>
             <translation>目标地址：</translation>
         </message>
         <message>
-            <location filename="../../src/ui/OutboundDialog.cpp" line="74" />
+            <location filename="../../src/ui/OutboundDialog.cpp" line="76" />
             <source>HTTP status: </source>
             <translation>HTTP 状态：</translation>
         </message>
         <message>
-            <location filename="../../src/ui/OutboundDialog.cpp" line="74" />
+            <location filename="../../src/ui/OutboundDialog.cpp" line="76" />
             <source>Sampled (UTC): </source>
             <translation>采样时间（UTC）：</translation>
         </message>
         <message>
-            <location filename="../../src/ui/OutboundDialog.cpp" line="74" />
+            <location filename="../../src/ui/OutboundDialog.cpp" line="76" />
             <source>Request IP: </source>
             <translation>实际请求 IP：</translation>
         </message>
         <message>
-            <location filename="../../src/ui/OutboundDialog.cpp" line="74" />
-            <location filename="../../src/ui/OutboundDialog.cpp" line="106" />
+            <location filename="../../src/ui/OutboundDialog.cpp" line="76" />
+            <location filename="../../src/ui/OutboundDialog.cpp" line="108" />
             <source>Transport: </source>
             <translation>传输：</translation>
         </message>
         <message>
-            <location filename="../../src/ui/OutboundDialog.cpp" line="74" />
+            <location filename="../../src/ui/OutboundDialog.cpp" line="76" />
             <source>Chain reported by core: </source>
             <translation>核心返回链：</translation>
         </message>
         <message>
-            <location filename="../../src/ui/OutboundDialog.cpp" line="74" />
+            <location filename="../../src/ui/OutboundDialog.cpp" line="76" />
             <source>Page or API heuristics only; accounts, chat and playback are not verified. HTTP 403, timeouts and human verification do not establish a regional restriction.</source>
             <translation>仅为页面/API特征的启发式结果；不验证账号、聊天或实际播放。HTTP403/超时/人机验证不直接等同地区限制。</translation>
         </message>
         <message>
-            <location filename="../../src/ui/OutboundDialog.cpp" line="76" />
-            <location filename="../../src/ui/OutboundDialog.cpp" line="77" />
+            <location filename="../../src/ui/OutboundDialog.cpp" line="78" />
+            <location filename="../../src/ui/OutboundDialog.cpp" line="79" />
             <source>Service evidence · Snapshot</source>
             <translation>服务检测依据 · 打开时快照</translation>
         </message>
         <message>
-            <location filename="../../src/ui/OutboundDialog.cpp" line="76" />
+            <location filename="../../src/ui/OutboundDialog.cpp" line="78" />
             <source>Done</source>
             <translation>完成</translation>
         </message>
         <message>
-            <location filename="../../src/ui/OutboundDialog.cpp" line="76" />
-            <location filename="../../src/ui/OutboundDialog.cpp" line="77" />
+            <location filename="../../src/ui/OutboundDialog.cpp" line="78" />
+            <location filename="../../src/ui/OutboundDialog.cpp" line="79" />
             <source>Copy evidence</source>
             <translation>复制依据</translation>
         </message>
         <message>
-            <location filename="../../src/ui/OutboundDialog.cpp" line="101" />
+            <location filename="../../src/ui/OutboundDialog.cpp" line="103" />
             <source>Checking · </source>
             <translation>检测进行中 · </translation>
         </message>
         <message>
-            <location filename="../../src/ui/OutboundDialog.cpp" line="101" />
+            <location filename="../../src/ui/OutboundDialog.cpp" line="103" />
             <source>Checking route</source>
             <translation>确认路径</translation>
         </message>
         <message>
-            <location filename="../../src/ui/OutboundDialog.cpp" line="102" />
+            <location filename="../../src/ui/OutboundDialog.cpp" line="104" />
             <source>Check all services</source>
             <translation>检测全部服务</translation>
         </message>
         <message>
-            <location filename="../../src/ui/OutboundDialog.cpp" line="102" />
+            <location filename="../../src/ui/OutboundDialog.cpp" line="104" />
             <source>Check exit</source>
             <translation>检测出口</translation>
         </message>
         <message>
-            <location filename="../../src/ui/OutboundDialog.cpp" line="102" />
+            <location filename="../../src/ui/OutboundDialog.cpp" line="104" />
             <source>Cancel and clear</source>
             <translation>取消并清空</translation>
         </message>
         <message>
-            <location filename="../../src/ui/OutboundDialog.cpp" line="103" />
+            <location filename="../../src/ui/OutboundDialog.cpp" line="105" />
             <source>
 Target: </source>
             <translation>
 目标：</translation>
         </message>
         <message>
-            <location filename="../../src/ui/OutboundDialog.cpp" line="103" />
+            <location filename="../../src/ui/OutboundDialog.cpp" line="105" />
             <source>
 Time: </source>
             <translation>
 时间：</translation>
         </message>
         <message>
-            <location filename="../../src/ui/OutboundDialog.cpp" line="103" />
+            <location filename="../../src/ui/OutboundDialog.cpp" line="105" />
             <source>
 Route: </source>
             <translation>
 路径：</translation>
         </message>
         <message>
-            <location filename="../../src/ui/OutboundDialog.cpp" line="103" />
+            <location filename="../../src/ui/OutboundDialog.cpp" line="105" />
             <source>
 Request IP: </source>
             <translation>
 实际请求地址：</translation>
         </message>
         <message>
-            <location filename="../../src/ui/OutboundDialog.cpp" line="104" />
+            <location filename="../../src/ui/OutboundDialog.cpp" line="106" />
             <source>Checking…</source>
             <translation>检测中…</translation>
         </message>
         <message>
-            <location filename="../../src/ui/OutboundDialog.cpp" line="104" />
+            <location filename="../../src/ui/OutboundDialog.cpp" line="106" />
             <source>No result</source>
             <translation>未获得结果</translation>
         </message>
         <message>
-            <location filename="../../src/ui/OutboundDialog.cpp" line="105" />
+            <location filename="../../src/ui/OutboundDialog.cpp" line="107" />
             <source>Checking the route and sending the request…</source>
             <translation>正在检查路径并发出请求…</translation>
         </message>
         <message>
-            <location filename="../../src/ui/OutboundDialog.cpp" line="106" />
+            <location filename="../../src/ui/OutboundDialog.cpp" line="108" />
             <source>Target: </source>
             <translation>目标：</translation>
         </message>
         <message>
-            <location filename="../../src/ui/OutboundDialog.cpp" line="106" />
+            <location filename="../../src/ui/OutboundDialog.cpp" line="108" />
             <source>Time: </source>
             <translation>时间：</translation>
         </message>
         <message>
-            <location filename="../../src/ui/OutboundDialog.cpp" line="106" />
+            <location filename="../../src/ui/OutboundDialog.cpp" line="108" />
             <source>Through verified managed core 127.0.0.1:%1 · %2 mode</source>
             <translation>经已确认受控内核 127.0.0.1:%1 · %2模式</translation>
         </message>
         <message>
-            <location filename="../../src/ui/OutboundDialog.cpp" line="106" />
+            <location filename="../../src/ui/OutboundDialog.cpp" line="108" />
             <source>Direct, without the system proxy</source>
             <translation>直连，不使用系统代理</translation>
         </message>
         <message>
-            <location filename="../../src/ui/OutboundDialog.cpp" line="108" />
+            <location filename="../../src/ui/OutboundDialog.cpp" line="110" />
             <source>ASN: </source>
             <translation>ASN：</translation>
         </message>
         <message>
-            <location filename="../../src/ui/OutboundDialog.cpp" line="108" />
+            <location filename="../../src/ui/OutboundDialog.cpp" line="110" />
             <source>ISP: </source>
             <translation>ISP：</translation>
         </message>
         <message>
-            <location filename="../../src/ui/OutboundDialog.cpp" line="108" />
+            <location filename="../../src/ui/OutboundDialog.cpp" line="110" />
             <source>Actual destination: </source>
             <translation>实际请求目标：</translation>
         </message>
         <message>
-            <location filename="../../src/ui/OutboundDialog.cpp" line="108" />
+            <location filename="../../src/ui/OutboundDialog.cpp" line="110" />
             <source>Node chain: </source>
             <translation>节点链：</translation>
         </message>
@@ -8142,6 +8142,50 @@ Request IP: </source>
             <location filename="../../src/app/ServiceDiagnostics.cpp" line="35" />
             <source>The Gemini application shell marker was observed</source>
             <translation>观察到Gemini应用外壳标记</translation>
+        </message>
+    </context>
+    <context>
+        <name>TaskWorkspace</name>
+        <message>
+            <location filename="../../src/ui/TaskWorkspace.cpp" line="47" />
+            <location filename="../../src/ui/TaskWorkspace.cpp" line="115" />
+            <source>Back</source>
+            <translation>返回</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/TaskWorkspace.cpp" line="50" />
+            <source>Tasks for the current object</source>
+            <translation>当前对象的任务</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/TaskWorkspace.cpp" line="55" />
+            <source>A submission is still in progress. Wait before going back.</source>
+            <translation>当前提交尚未结束，请稍后再返回。</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/TaskWorkspace.cpp" line="100" />
+            <source>A submission is still in progress. Wait before switching objects.</source>
+            <translation>当前提交尚未结束，请稍后再切换对象。</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/TaskWorkspace.cpp" line="101" />
+            <source>Unsaved changes</source>
+            <translation>未保存的修改</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/TaskWorkspace.cpp" line="101" />
+            <source>Switching objects discards drafts in this workspace. Continue?</source>
+            <translation>切换对象将放弃此工作区的草稿，是否继续？</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/TaskWorkspace.cpp" line="115" />
+            <source>Back to profiles</source>
+            <translation>返回配置</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/TaskWorkspace.cpp" line="166" />
+            <source>Finish or cancel an existing task before opening another.</source>
+            <translation>请先完成或取消已有任务，再打开其他任务。</translation>
         </message>
     </context>
 </TS>

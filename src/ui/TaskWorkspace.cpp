@@ -1,3 +1,5 @@
+#include "UiText.h"
+#include "common/TranslationScope.h"
 #include "UiTheme.h"
 #include "WindowUiFactories.h"
 #include "TaskWorkspace.h"
@@ -42,15 +44,15 @@ TaskWorkspace::TaskWorkspace(QWidget* parent):QWidget(parent) {
     setObjectName("taskWorkspace"); auto* layout=new QVBoxLayout(this);
     WindowParts::dialogInsets(layout);  layout->setSpacing(UiTheme::PanelGap);
     header_=new QHBoxLayout; header_->setSpacing(UiTheme::Spacing2);
-    back_ = WindowParts::quietButton(UiIcons::icon(UiIcons::Glyph::ChevronLeft),"返回"); back_->setObjectName("taskBack"); back_->setProperty("taskBack",true);
+    back_ = WindowParts::quietButton(UiIcons::icon(UiIcons::Glyph::ChevronLeft),QCoreApplication::translate("TaskWorkspace","Back")); back_->setObjectName("taskBack"); back_->setProperty("taskBack",true);
     header_->addWidget(back_); title_=new ElidedLabel; title_->setObjectName("taskTitle");UiTheme::applyTextRole(title_,UiTheme::TextRole::DialogTitle); title_->setTextFormat(Qt::PlainText);
     header_->addWidget(title_,1); layout->addLayout(header_);
-    tabs_=new QTabBar; tabs_->setObjectName("taskTabs"); tabs_->setExpanding(false); tabs_->setUsesScrollButtons(true); tabs_->setDrawBase(false); tabs_->setAccessibleName("当前对象的任务");
+    tabs_=new QTabBar; tabs_->setObjectName("taskTabs"); tabs_->setExpanding(false); tabs_->setUsesScrollButtons(true); tabs_->setDrawBase(false); UiText::set(tabs_,"accessibleName",localized("TaskWorkspace","Tasks for the current object"));
     layout->addWidget(tabs_,0,Qt::AlignLeft); hint_=new QLabel; hint_->setObjectName("taskFeedback"); hint_->setWordWrap(true); hint_->setTextFormat(Qt::PlainText); hint_->hide(); layout->addWidget(hint_);
     panels_=new QStackedWidget; panels_->setObjectName("taskPanels"); layout->addWidget(panels_,1);
     connect(tabs_,&QTabBar::currentChanged,this,[this](int i) { activate(i); });
     connect(back_,&QPushButton::clicked,this,[this] {
-        if (DialogDraftGuard::hasPending(this)) { note("当前提交尚未结束，请稍后再返回。"); return; }
+        if (DialogDraftGuard::hasPending(this)) { note(localized("TaskWorkspace","A submission is still in progress. Wait before going back.")); return; }
         for(const auto& current:entries_)if(current.surface==panels_->currentWidget()&&current.owner) {
             for(const auto& parent:entries_)if(parent.editor==current.owner){select(parent.task.key);return;}
         }
@@ -70,6 +72,11 @@ TaskWorkspace::TaskWorkspace(QWidget* parent):QWidget(parent) {
             if (auto* editor=qobject_cast<QDialog*>(widget)) { if(property("dedicatedWindow").toBool())editor->reject(); return; }
         if (back_ && back_->isEnabled()) back_->click();
     });
+    auto* language=new TranslationScope(this);language->bind(this,[this] {
+        contextTitle_=contextHeading_.render();
+        for(const auto& entry:entries_)if(entry.surface==panels_->currentWidget()){updateHeading(entry.task.title);return;}
+        title_->setText(contextTitle_);
+    });
 }
 TaskWorkspace::~TaskWorkspace() {
     clearing_=true;
@@ -87,10 +94,11 @@ bool TaskWorkspace::reveal(QWidget* editor) {
     for(const auto& entry:entries_) if(entry.editor==editor) {select(entry.task.key);return true;}
     return false;
 }
-void TaskWorkspace::note(const QString& text) { hint_->setText(text); hint_->setVisible(!text.isEmpty()); }
+void TaskWorkspace::note(const QString& text){note(LocalizedText::literal(text));}
+void TaskWorkspace::note(LocalizedText text){UiText::set(hint_,"text",std::move(text));hint_->setVisible(!hint_->text().isEmpty());}
 bool TaskWorkspace::canReplace() {
-    if (DialogDraftGuard::hasPending(this)) { note("当前提交尚未结束，请稍后再切换对象。"); return false; }
-    if (DialogDraftGuard::hasDrafts(this)&&QMessageBox::question(this,"未保存的修改","切换对象将放弃此工作区的草稿，是否继续？",QMessageBox::Yes|QMessageBox::No,QMessageBox::No)!=QMessageBox::Yes) return false;
+    if (DialogDraftGuard::hasPending(this)) { note(localized("TaskWorkspace","A submission is still in progress. Wait before switching objects.")); return false; }
+    if (DialogDraftGuard::hasDrafts(this)&&QMessageBox::question(this,QCoreApplication::translate("TaskWorkspace","Unsaved changes"),QCoreApplication::translate("TaskWorkspace","Switching objects discards drafts in this workspace. Continue?"),QMessageBox::Yes|QMessageBox::No,QMessageBox::No)!=QMessageBox::Yes) return false;
     return true;
 }
 bool TaskWorkspace::canClose(QWidget* editor) {
@@ -101,12 +109,12 @@ bool TaskWorkspace::canClose(QWidget* editor) {
 }
 bool TaskWorkspace::configure(const QString& context,const QString& title,const QList<Task>& tasks,std::function<void()> back) {
     if (context_!=context) { if (!canReplace()) return false; clear(); context_=context; }
-    contextTitle_=title; title_->setText(title); backAction_=std::move(back); note({});
+    contextHeading_=LocalizedText::literal(title);contextTitle_=title; title_->setText(title); backAction_=std::move(back); note(QString());
     const bool profile=context_.startsWith("profile:");
     const bool contentProfile=profile && context_.endsWith(":content");
-    const auto backLabel=profile ? QString("返回配置") : QString("返回");
-    back_->setAccessibleName(backLabel);
-    back_->setToolTip(backLabel);
+    const auto backLabel=profile ? localized("TaskWorkspace","Back to profiles") : localized("TaskWorkspace","Back");
+    UiText::set(back_,"accessibleName",backLabel);
+    UiText::set(back_,"toolTip",backLabel);
     {
         const QSignalBlocker block(tabs_);
         QSet<QString> declared; for (const auto& task:tasks) declared.insert(task.key);
@@ -125,16 +133,20 @@ bool TaskWorkspace::configure(const QString& context,const QString& title,const 
     // Profile source and candidate open as separate single-task views.
     tabs_->setVisible(!property("dedicatedWindow").toBool() && entries_.size()>1 && (contentProfile || !profile)); return true;
 }
+bool TaskWorkspace::configure(const QString& context,LocalizedText title,const QList<Task>& tasks,std::function<void()> back){
+    if(!configure(context,title.render(),tasks,std::move(back)))return false;
+    contextHeading_=std::move(title);return true;
+}
 void TaskWorkspace::clear() {
     clearing_=true; const QSignalBlocker block(tabs_); while (tabs_->count()) tabs_->removeTab(tabs_->count()-1);
     // Drop connections before deleting forms: their destructors may emit state changes.
     auto entries=std::move(entries_); entries_.clear();
     for (auto& entry:entries) if (entry.surface) { if (entry.editor) QObject::disconnect(entry.editor,nullptr,this,nullptr); panels_->removeWidget(entry.surface); entry.surface->hide(); if (entry.editor) entry.editor->setProperty("embeddedTask",false); entry.surface->deleteLater(); }
-    context_.clear(); contextTitle_.clear(); creatingKey_.clear(); clearing_=false;
+    context_.clear(); contextTitle_.clear();contextHeading_={}; creatingKey_.clear(); clearing_=false;
 }
 void TaskWorkspace::activate(int index) {
     if (clearing_||index<0||index>=entries_.size()) return;
-    note({}); const auto task=entries_[index].task;
+    note(QString()); const auto task=entries_[index].task;
     if (entries_[index].editor) { updateHeading(task.title); panels_->setCurrentWidget(entries_[index].surface); entries_[index].editor->show(); if (requested) requested(); }
     else if (task.open) { creatingKey_=task.key; task.open(); creatingKey_.clear(); }
 }
@@ -151,7 +163,7 @@ void TaskWorkspace::mount(QWidget* editor,const QString& requestedKey,const QStr
     const auto key=creatingKey_.isEmpty()?(requestedKey.isEmpty()?editor->objectName():requestedKey):creatingKey_;
     int index=indexOf(key);
     if (index<0) {
-        if (entries_.size()>=24) { editor->deleteLater(); note("请先完成或取消已有任务，再打开其他任务。"); return; }
+        if (entries_.size()>=24) { editor->deleteLater(); note(localized("TaskWorkspace","Finish or cancel an existing task before opening another.")); return; }
         const QSignalBlocker block(tabs_); entries_.append(Entry{Task{key,title.isEmpty()?editor->windowTitle():title,{}},{},{}}); tabs_->addTab(entries_.last().task.title); index=entries_.size()-1;
     }
     if (entries_[index].editor&&entries_[index].editor!=editor) { editor->deleteLater(); select(key); return; }
@@ -184,7 +196,7 @@ void TaskWorkspace::mount(QWidget* editor,const QString& requestedKey,const QStr
         connect(editor,&QWidget::windowTitleChanged,this,[this,key,editor](const QString& title){
             const int i=indexOf(key);if(clearing_||i<0||entries_[i].editor!=editor)return;
             entries_[i].task.title=title;tabs_->setTabText(i,title);
-            if(property("dedicatedWindow").toBool()&&i==0){contextTitle_=title;window()->setWindowTitle(title);}
+            if(property("dedicatedWindow").toBool()&&i==0){contextTitle_=title;contextHeading_=LocalizedText::literal(title);window()->setWindowTitle(title);}
             for(const auto& current:entries_)if(current.surface==panels_->currentWidget()){updateHeading(current.task.title);break;}
         });
         connect(editor,&QObject::destroyed,this,[this,key,identity=QPointer<QWidget>(surface)] { const int i=indexOf(key); if (!clearing_&&i>=0&&entries_[i].surface==identity) removeEditor(key); });

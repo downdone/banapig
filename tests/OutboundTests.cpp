@@ -2,6 +2,7 @@
 #include "domain/LocalizedText.h"
 #include "ui/WidgetStyle.h"
 #include "ui/UiTheme.h"
+#include "ui/TaskWorkspace.h"
 #include "UiTestHelpers.h"
 #include "app/AppController.h"
 #include "domain/Validation.h"
@@ -109,7 +110,7 @@ private slots:
         const auto restoreLanguage=qScopeGuard([]{Translation::instance().setLanguage("zh_CN");});const auto model=table->model();const auto cell=table->item(0,0);const auto document=text->document();
         QSignalSpy resets(model,&QAbstractItemModel::modelReset),operations(&c,&AppController::operationFinished),diagnosticChanges(diagnostics,&OutboundDiagnostics::changed);
         const auto original=result;QVERIFY(Translation::instance().setLanguage("en"));QTRY_VERIFY(text->toPlainText().contains("HTTP status: 403"));
-        QTRY_COMPARE(table->horizontalHeaderItem(0)->text(),QString("Service"));QCOMPARE(table->item(0,0),cell);QCOMPARE(table->currentRow(),0);QCOMPARE(table->model(),model);QCOMPARE(text->document(),document);QCOMPARE(diagnostics->result(),original);QCOMPARE(resets.count(),0);QCOMPARE(operations.count(),0);QCOMPARE(diagnosticChanges.count(),0);
+        QTRY_COMPARE(table->horizontalHeaderItem(0)->text(),QString("Service"));QTRY_COMPARE(window.findChild<TaskWorkspace*>("taskWorkspace")->findChild<QLabel*>("taskTitle")->text(),QString("Settings"));QCOMPARE(table->item(0,0),cell);QCOMPARE(table->currentRow(),0);QCOMPARE(table->model(),model);QCOMPARE(text->document(),document);QCOMPARE(diagnostics->result(),original);QCOMPARE(resets.count(),0);QCOMPARE(operations.count(),0);QCOMPARE(diagnosticChanges.count(),0);
         if(!output.isEmpty()){QDir().mkpath(output);QVERIFY(window.grab().save(output+"/service-evidence-en.png"));}
         QVERIFY(Translation::instance().setLanguage("zh_CN"));QTRY_COMPARE(text->toPlainText(),frozen);QCOMPARE(diagnosticChanges.count(),0);
         auto changed=result.value("services").toArray()[0].toObject(); changed["http_status"]=204; result["services"]=QJsonArray{changed}; diagnostics->changed(); QCOMPARE(text->toPlainText(),frozen); if (!output.isEmpty()) QVERIFY(evidence->grab().save(output+"/service-evidence.png")); diagnostics->cancel(); QTRY_VERIFY(evidence.isNull()); parent->close(); QTRY_VERIFY(parent.isNull());
