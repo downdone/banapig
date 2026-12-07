@@ -4,6 +4,9 @@
 #include "CompactComboBox.h"
 #include "UiTheme.h"
 #include "FormField.h"
+#include "UiText.h"
+#include "common/TranslationScope.h"
+#include <QSignalBlocker>
 #include <QFormLayout>
 #include <QLineEdit>
 #include <QHBoxLayout>
@@ -16,25 +19,23 @@ public:
     explicit DownloadPolicyEditor(const DownloadPolicy& policy = {}, QWidget* parent = nullptr) : QWidget(parent) {
         auto* form = new FormLayout(this); form->setContentsMargins(0, 0, 0, 0);form->setVerticalSpacing(UiTheme::Spacing2);form->setHorizontalSpacing(UiTheme::Spacing2);form->setFieldGrowthPolicy(QFormLayout::AllNonFixedFieldsGrow);
         route_ = new CompactComboBox; route_->setObjectName("downloadRoute");
-        route_->addItem("自动", "auto");
-        route_->addItem("直连", "direct"); route_->addItem("应用代理", "core");
-        route_->addItem("系统代理", "system"); route_->addItem("自定义代理", "custom");
+        for(const auto& code:QStringList{"auto","direct","core","system","custom"})route_->addItem(QString(),code);
         route_->setCurrentIndex(qMax(0, route_->findData(policy.route)));  // 未知 route 回落到第一项
-        route_->setAccessibleName("下载路径");
-        route_->setToolTip("直连会固定已校验的公网地址；代理路径把域名交给代理解析（HTTP 绝对 URI，HTTPS 走 CONNECT）。系统代理读取 Windows 代理设置。");
-        form->addRow("下载路径", route_);
+        UiText::set(route_,"accessibleName",localized("DownloadPolicy","Download route"));
+        UiText::set(route_,"toolTip",localized("DownloadPolicy","Direct downloads pin a validated public address. Proxy routes let the proxy resolve the hostname (absolute HTTP URI or HTTPS CONNECT). System proxy reads Windows proxy settings."));
+        form->addRow(localized("DownloadPolicy","Download route"), route_);
         proxyHost_ = new QLineEdit(policy.proxyHost.isEmpty() ? "127.0.0.1" : policy.proxyHost);
         proxyHost_->setObjectName("downloadProxyHost"); proxyHost_->setMaxLength(255);
-        proxyHost_->setAccessibleName("下载代理主机");
-        proxyHost_->setPlaceholderText("主机名或 IP，例如 127.0.0.1");
+        UiText::set(proxyHost_,"accessibleName",localized("DownloadPolicy","Download proxy host"));
+        UiText::set(proxyHost_,"placeholderText",localized("DownloadPolicy","Hostname or IP, for example 127.0.0.1"));
         proxyPort_ = new QSpinBox; proxyPort_->setObjectName("downloadProxyPort");
-        proxyPort_->setButtonSymbols(QAbstractSpinBox::NoButtons); proxyPort_->setRange(0, 65535);proxyPort_->setSpecialValueText("未设置");
+        proxyPort_->setButtonSymbols(QAbstractSpinBox::NoButtons); proxyPort_->setRange(0, 65535);
         proxyPort_->setValue(policy.proxyPort);
         // 主机与端口各占一行：此前端口挤在「代理主机」行里没有标签，读屏只能报「数值框」。
-        proxyPort_->setAccessibleName("下载代理端口");
-        proxyPort_->setToolTip("1–65535；与上面的代理主机一起构成自定义代理地址");
-        const int proxyHostRow = form->rowCount(); form->addRow("代理主机", proxyHost_);
-        const int proxyPortRow = form->rowCount(); form->addRow("代理端口", proxyPort_);
+        UiText::set(proxyPort_,"accessibleName",localized("DownloadPolicy","Download proxy port"));
+        UiText::set(proxyPort_,"toolTip",localized("DownloadPolicy","1–65535; combines with the proxy host above to form the custom proxy address"));
+        const int proxyHostRow = form->rowCount(); form->addRow(localized("DownloadPolicy","Proxy host"), proxyHost_);
+        const int proxyPortRow = form->rowCount(); form->addRow(localized("DownloadPolicy","Proxy port"), proxyPort_);
         const auto syncProxyRows = [this, form, proxyHostRow, proxyPortRow] {
             const bool custom = route_->currentData().toString() == "custom";
             form->setRowVisible(proxyHostRow, custom);
@@ -42,8 +43,16 @@ public:
         };
         connect(route_, &QComboBox::currentIndexChanged, this, [syncProxyRows](int) { syncProxyRows(); });
         syncProxyRows();
-        agent_ = new QLineEdit(policy.userAgent); agent_->setObjectName("downloadUserAgent"); agent_->setMaxLength(256); agent_->setPlaceholderText("默认应用 User-Agent"); form->addRow("User-Agent", agent_);
-        timeout_ = new QSpinBox; timeout_->setObjectName("downloadTimeout"); timeout_->setButtonSymbols(QAbstractSpinBox::NoButtons); timeout_->setRange(5, 120); timeout_->setSuffix(" 秒"); timeout_->setValue(policy.timeoutSeconds); form->addRow("总超时", timeout_);
+        agent_ = new QLineEdit(policy.userAgent); agent_->setObjectName("downloadUserAgent"); agent_->setMaxLength(256); UiText::set(agent_,"placeholderText",localized("DownloadPolicy","Default application User-Agent")); form->addRow(localized("DownloadPolicy","User-Agent"), agent_);
+        timeout_ = new QSpinBox; timeout_->setObjectName("downloadTimeout"); timeout_->setButtonSymbols(QAbstractSpinBox::NoButtons); timeout_->setRange(5, 120); UiText::set(timeout_,"suffix",localized("DownloadPolicy"," seconds")); timeout_->setValue(policy.timeoutSeconds); form->addRow(localized("DownloadPolicy","Total timeout"), timeout_);
+        // Caption changes must not notify consumers of a policy edit.
+        const auto retranslate=[this]{
+            const QSignalBlocker block(route_);
+            const QStringList names{localized("DownloadPolicy","Automatic").render(),localized("DownloadPolicy","Direct").render(),localized("DownloadPolicy","Application proxy").render(),localized("DownloadPolicy","System proxy").render(),localized("DownloadPolicy","Custom proxy").render()};
+            for(int i=0;i<names.size();++i)route_->setItemText(i,names[i]);
+            proxyPort_->setSpecialValueText(localized("DownloadPolicy","Not set").render());
+        };
+        auto* language=new TranslationScope(this);language->bind(this,retranslate);retranslate();
         applyFieldWidth(route_,FieldWidth::Medium);applyFieldWidth(timeout_,FieldWidth::Short);applyFieldWidth(proxyPort_,FieldWidth::Short);
     }
     void onChanged(QObject* context,std::function<void()> callback) {

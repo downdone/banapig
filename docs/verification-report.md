@@ -2,6 +2,12 @@
 
 ## I18N35 规则与国际化基础（2026-12-06，全局迁移进行中）
 
+导入与下载表单片（2026-12-07）：ImportDialog标题/来源/隐私动作/字段/校验与共用DownloadPolicyEditor迁移英文源，组合框仅阻断信号改caption，语言刷新不改当前来源或policy；TaskFooter源接口保持pending的Close/普通Cancel。首次import-build因头内工厂仅前声明QLabel导致QLabel*不能转QWidget*，改直接复用既有FormLayout源标签重载，fixed-build成功，不新增标签工厂。
+
+原生选区测试两次失败：第一次在show前建选区，第二次仅processEvents一次仍遭首次显示后队列清除。focus与selection/setText/setEchoMode的本地GDB跟踪记录保留在build，观察到清除经Qt queued MetaCall，未证明由语言回调写正文或echoMode；在语言切换前先稳定窗口/来源队列并验证选区稳定后，中英六次往返通过。此处结论仅是夹具隔离首次显示队列，不能声称修复了Qt内部根因。临时日志已移除，选区断言保留；三类来源/自定义下载参数/私有地址遮罩/输入和0changed、0来源切换、0accepted已验。
+
+settled-native截图发现120%窄窗的本地拒绝提示被ElidedLabel截断，不能用text全文断言冒充完整显示；按ADR改PlainText/wordWrap QLabel，补实际heightForWidth和按钮边界断言。wrap-build产品及两个测试目标成功，wrap-native3 passed/1485毫秒，亮色/暗色大字原图已逐张审视，错误解决路径完整换行，输入未被翻译。最终import-tests四项首轮全过35.26秒（node_links12.62、appearance_prefs22.13及两目录），包含真实固定Core导入和共享下载消费者。中文目录1715→1761，另21英文标准；源候选1801→1755，代码行42300→42325、跨模块边504→506，其他结构债务不增。通用QString业务回执仍待统一源传播，无新预览包。
+
 框架翻译唯一owner片（2026-12-07）：WidgetStyle仍安装旧全中文QtStandardText，补齐Qt框架资源后未删除该入口，未安装真实样式的早期菜单测试不能发现此重复生命周期。删除旧模块/CMake条目和安装调用，Translation唯一拥有框架/产品译器。framework-owner-build产品及节点编辑测试成功；真实样式下中英交替四次并重复install，菜单文字、标准Save、原输入和选中状态通过。原生3 passed/995毫秒，styled-edit-menu-en/zh_CN原图已直接审视，菜单/快捷键完整。完整framework-owner-tests三项首轮全过19.10秒（节点编辑18.59及两目录）。源候选1831→1801由删除废弃词库减少，自有目录数量不变，不计为新增翻译。源文件558→556，代码行42340→42300，其余架构债务不增；未打包。
 
 配置/领域错误源片（2026-12-07，缓存回归已验）：首次config-builder-build使用不存在的banapig_engine_tests目标，Ninja未执行该轮编译；改为实际banapig_tests后产品/规则/翻译构建成功。新增配置拒绝、YAML行列、规则透传/元数据、凭据不回显和中英文错误源往返。config-builder-tests六项首轮全过200.50秒：translation_tests0.35、tun_tests41.00、engine145.99、rules_tests12.61及两目录门禁。该完整engine仅结算其当时输入，后续领域变更另验，不沿用为最终候选资格。

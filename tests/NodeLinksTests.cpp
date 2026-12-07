@@ -7,6 +7,10 @@
 #include "common/AtomicFile.h"
 #include "app/AppController.h"
 #include "ui/ImportDialog.h"
+#include "ui/DownloadPolicyEditor.h"
+#include <QToolButton>
+#include <QSpinBox>
+#include <QScopeGuard>
 #include "ui/NodeLinksEditor.h"
 #include "ui/ProxyEditorDialog.h"
 #include "ui/MainWindow.h"
@@ -52,6 +56,36 @@ class NodeLinksTests final : public QObject {
     Q_OBJECT
 private slots:
     void initTestCase() { QVERIFY(Translation::instance().setLanguage("zh_CN"));WidgetStyle::install();UiTheme::install(); }
+    void importLanguageKeepsEverySourceAndDownloadDraft() {
+        const auto restore=qScopeGuard([]{Translation::instance().setLanguage("zh_CN");UiTheme::setPreferences("system",100);});
+        QVERIFY(Translation::instance().setLanguage("en"));UiTheme::setPreferences("light",100);
+        ImportDialog dialog;dialog.setProtocolSource("https://example.com/subscription?token=preview-only","用户配置");
+        auto* mode=banapig::test::requireChild<QComboBox>(&dialog,"importMode");auto* file=banapig::test::requireChild<QLineEdit>(&dialog,"subscriptionFile");auto* url=banapig::test::requireChild<QLineEdit>(&dialog,"subscriptionUrl");auto* privacy=banapig::test::requireChild<QToolButton>(&dialog,"hideSubscriptionAddress");
+        auto* links=dialog.findChild<NodeLinksEditor*>();QVERIFY(mode&&file&&url&&privacy&&links);file->setText("C:/用户配置.yaml");links->setText(ss("原节点"));privacy->setChecked(true);url->selectAll();
+        auto* route=banapig::test::requireChild<QComboBox>(&dialog,"downloadRoute");auto* host=banapig::test::requireChild<QLineEdit>(&dialog,"downloadProxyHost");auto* port=banapig::test::requireChild<QSpinBox>(&dialog,"downloadProxyPort");auto* timeout=banapig::test::requireChild<QSpinBox>(&dialog,"downloadTimeout");auto* agent=banapig::test::requireChild<QLineEdit>(&dialog,"downloadUserAgent");QVERIFY(route&&host&&port&&timeout&&agent);
+        route->setCurrentIndex(route->findData("custom"));host->setText("proxy.example.com");port->setValue(19001);timeout->setValue(37);agent->setText("User-%2-中文");
+        auto* download=dynamic_cast<DownloadPolicyEditor*>(route->parentWidget());QVERIFY(download);const auto policy=dialog.downloadPolicy().toJson();int changed=0;download->onChanged(&dialog,[&]{++changed;});
+        const auto input=url->text(),path=file->text(),link=links->text();QSignalSpy urlEdits(url,&QLineEdit::textChanged),fileEdits(file,&QLineEdit::textChanged),linkEdits(links,&NodeLinksEditor::changed),selection(mode,&QComboBox::currentIndexChanged),accepted(&dialog,&QDialog::accepted);
+        dialog.show();const auto output=qEnvironmentVariable("BANAPIG_UI_SCREENSHOTS");
+        // Establish selection after native show/style events, then isolate language changes.
+        for(int index=0;index<3;++index){mode->setCurrentIndex(index);QCoreApplication::processEvents();QTest::qWait(50);url->selectAll();const auto selected=url->selectedText();QVERIFY(!selected.isEmpty());QTest::qWait(50);QCOMPARE(url->selectedText(),selected);selection.clear();linkEdits.clear();
+            for(const auto& language:QStringList{"zh_CN","en"}){
+                QVERIFY(Translation::instance().setLanguage(language));QTRY_COMPARE(privacy->text(),language=="en"?QString("Show"):QString("显示"));
+                QTRY_COMPARE(route->currentText(),language=="en"?QString("Custom proxy"):QString("自定义代理"));
+                QCOMPARE(mode->currentIndex(),index);QCOMPARE(dialog.downloadPolicy().toJson(),policy);QCOMPARE(url->text(),input);QCOMPARE(file->text(),path);QCOMPARE(links->text(),link);QCOMPARE(dialog.profileName(),QString("用户配置"));QVERIFY(privacy->isChecked());QCOMPARE(url->echoMode(),QLineEdit::Password);QCOMPARE(url->selectedText(),selected);
+                QCOMPARE(changed,0);QCOMPARE(selection.size(),0);QCOMPARE(urlEdits.size(),0);QCOMPARE(fileEdits.size(),0);QCOMPARE(linkEdits.size(),0);QCOMPARE(accepted.size(),0);
+                QVERIFY(dialog.windowTitle().startsWith(language=="en"?QString("Confirm subscription link"):QString("确认链接订阅")));
+            }
+        }
+        mode->setCurrentIndex(0);dialog.resize(600,650);QCoreApplication::processEvents();
+        auto* submit=banapig::test::requireChild<QPushButton>(&dialog,"importSubmit");QVERIFY(submit);QVERIFY(dialog.rect().contains(QRect(submit->mapTo(&dialog,QPoint()),submit->size())));
+        if(!output.isEmpty()){QDir().mkpath(output);QVERIFY(dialog.grab().save(output+"/import-custom-en.png"));}
+        UiTheme::setPreferences("dark",120);QCoreApplication::processEvents();dialog.resize(520,650);QCoreApplication::processEvents();
+        QVERIFY(dialog.rect().contains(QRect(submit->mapTo(&dialog,QPoint()),submit->size())));QCOMPARE(dialog.downloadPolicy().toJson(),policy);
+        auto* hint=banapig::test::requireChild<QLabel>(&dialog,"importHint");QVERIFY(hint&&hint->wordWrap());QVERIFY(hint->height()>=hint->heightForWidth(hint->width()));
+        if(!output.isEmpty())QVERIFY(dialog.grab().save(output+"/import-custom-en-dark.png"));
+    }
+
     void parserErrorsRetranslateWithoutRecheckingDrafts() {
         const auto restore=qScopeGuard([]{Translation::instance().setLanguage("zh_CN");});
         const auto invalid=NodeLinks::parse("vless://PRIVATE_SECRET@127.0.0.1:443");QVERIFY(!invalid.ok);QCOMPARE(invalid.data.value("line").toInt(),1);QVERIFY(!invalid.error.contains("PRIVATE_SECRET"));

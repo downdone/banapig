@@ -31,6 +31,7 @@ protected:
     void closeEvent(QCloseEvent* event) override;
 private:
     void validateInput();
+    void refreshPresentation();
     QStringList initialInputs_;
     QStringList inputs() const;
     void rememberInputs() { initialInputs_=inputs(); }

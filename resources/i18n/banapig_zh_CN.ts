@@ -9317,4 +9317,247 @@ Request IP: </source>
             <translation>DNS 不在隧道分流网段内。请将 [Interface] DNS 改为 AllowedIPs 覆盖的地址，或移除 DNS 项以沿用系统 DNS；配置可保存，暂不能连接。</translation>
         </message>
     </context>
+    <context>
+        <name>DownloadPolicy</name>
+        <message>
+            <location filename="../../src/ui/DownloadPolicyEditor.h" line="25" />
+            <location filename="../../src/ui/DownloadPolicyEditor.h" line="27" />
+            <source>Download route</source>
+            <translation>下载路径</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/DownloadPolicyEditor.h" line="26" />
+            <source>Direct downloads pin a validated public address. Proxy routes let the proxy resolve the hostname (absolute HTTP URI or HTTPS CONNECT). System proxy reads Windows proxy settings.</source>
+            <translation>直连会固定已校验的公网地址；代理路径把域名交给代理解析（HTTP 绝对 URI，HTTPS 走 CONNECT）。系统代理读取 Windows 代理设置。</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/DownloadPolicyEditor.h" line="30" />
+            <source>Download proxy host</source>
+            <translation>下载代理主机</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/DownloadPolicyEditor.h" line="31" />
+            <source>Hostname or IP, for example 127.0.0.1</source>
+            <translation>主机名或 IP，例如 127.0.0.1</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/DownloadPolicyEditor.h" line="36" />
+            <source>Download proxy port</source>
+            <translation>下载代理端口</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/DownloadPolicyEditor.h" line="37" />
+            <source>1–65535; combines with the proxy host above to form the custom proxy address</source>
+            <translation>1–65535；与上面的代理主机一起构成自定义代理地址</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/DownloadPolicyEditor.h" line="38" />
+            <source>Proxy host</source>
+            <translation>代理主机</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/DownloadPolicyEditor.h" line="39" />
+            <source>Proxy port</source>
+            <translation>代理端口</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/DownloadPolicyEditor.h" line="47" />
+            <source>Default application User-Agent</source>
+            <translation>默认应用 User-Agent</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/DownloadPolicyEditor.h" line="47" />
+            <source>User-Agent</source>
+            <translation>User-Agent</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/DownloadPolicyEditor.h" line="48" />
+            <source> seconds</source>
+            <translation> 秒</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/DownloadPolicyEditor.h" line="48" />
+            <source>Total timeout</source>
+            <translation>总超时</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/DownloadPolicyEditor.h" line="51" />
+            <source>Automatic</source>
+            <translation>自动</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/DownloadPolicyEditor.h" line="51" />
+            <source>Direct</source>
+            <translation>直连</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/DownloadPolicyEditor.h" line="51" />
+            <source>Application proxy</source>
+            <translation>应用代理</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/DownloadPolicyEditor.h" line="51" />
+            <source>System proxy</source>
+            <translation>系统代理</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/DownloadPolicyEditor.h" line="51" />
+            <source>Custom proxy</source>
+            <translation>自定义代理</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/DownloadPolicyEditor.h" line="53" />
+            <source>Not set</source>
+            <translation>未设置</translation>
+        </message>
+    </context>
+    <context>
+        <name>Import</name>
+        <message>
+            <location filename="../../src/ui/ImportDialog.cpp" line="42" />
+            <source>Add proxy configuration · Banapig</source>
+            <translation>添加代理配置 · Banapig</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ImportDialog.cpp" line="48" />
+            <source>Source type</source>
+            <translation>输入方式</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ImportDialog.cpp" line="48" />
+            <location filename="../../src/ui/ImportDialog.cpp" line="140" />
+            <source>Subscription URL</source>
+            <translation>订阅链接</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ImportDialog.cpp" line="48" />
+            <location filename="../../src/ui/ImportDialog.cpp" line="57" />
+            <location filename="../../src/ui/ImportDialog.cpp" line="60" />
+            <location filename="../../src/ui/ImportDialog.cpp" line="140" />
+            <source>Configuration file</source>
+            <translation>配置文件</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ImportDialog.cpp" line="48" />
+            <location filename="../../src/ui/ImportDialog.cpp" line="140" />
+            <source>Node links</source>
+            <translation>节点链接</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ImportDialog.cpp" line="51" />
+            <location filename="../../src/ui/ImportDialog.cpp" line="55" />
+            <source>Subscription address</source>
+            <translation>订阅地址</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ImportDialog.cpp" line="53" />
+            <source>Show</source>
+            <translation>显示</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ImportDialog.cpp" line="53" />
+            <source>Hide</source>
+            <translation>隐藏</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ImportDialog.cpp" line="53" />
+            <source>Show subscription address</source>
+            <translation>显示订阅地址</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ImportDialog.cpp" line="53" />
+            <source>Hide subscription address</source>
+            <translation>隐藏订阅地址</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ImportDialog.cpp" line="57" />
+            <source>Choose a YAML configuration</source>
+            <translation>选择 YAML 配置</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ImportDialog.cpp" line="58" />
+            <source>Choose configuration file</source>
+            <translation>选择配置文件</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ImportDialog.cpp" line="59" />
+            <source>Choose configuration</source>
+            <translation>选择配置</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ImportDialog.cpp" line="59" />
+            <source>Proxy configurations (*.yaml *.yml)</source>
+            <translation>代理配置 (*.yaml *.yml)</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ImportDialog.cpp" line="62" />
+            <source>Automatic name</source>
+            <translation>自动命名</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ImportDialog.cpp" line="62" />
+            <source>Name</source>
+            <translation>名称</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ImportDialog.cpp" line="132" />
+            <source>Confirm subscription link · Banapig</source>
+            <translation>确认链接订阅 · Banapig</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ImportDialog.cpp" line="133" />
+            <source>A website requested a subscription from %1. It downloads only when you import; no subscription starts or switches automatically.</source>
+            <translation>网站请求添加来自 %1 的订阅；只有点击导入才会下载，不会自动启动或切换订阅。</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ImportDialog.cpp" line="141" />
+            <source>Import</source>
+            <translation>导入</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ImportDialog.cpp" line="143" />
+            <source>Close</source>
+            <translation>关闭</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ImportDialog.cpp" line="143" />
+            <source>Cancel</source>
+            <translation>取消</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ImportDialog.cpp" line="144" />
+            <source>Import continues after closing this window; results appear in the status bar.</source>
+            <translation>返回页面后，已提交的导入仍继续；结果显示在状态栏。</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ImportDialog.cpp" line="145" />
+            <source>Importing…</source>
+            <translation>正在导入…</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ImportDialog.cpp" line="150" />
+            <source>Checked. Import creates a local subscription snapshot; using it remains a separate action.</source>
+            <translation>检查已完成；导入后创建本地订阅快照，仍需明确使用。</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ImportDialog.cpp" line="150" />
+            <source>Check the links and confirm the node preview first.</source>
+            <translation>请先检查链接并确认节点预览。</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ImportDialog.cpp" line="154" />
+            <source>Invalid address: use HTTP/HTTPS without account information or fragments.</source>
+            <translation>地址无效：需 HTTP/HTTPS，且不含账户信息或片段。</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ImportDialog.cpp" line="158" />
+            <source>Choose a YAML proxy configuration; import WireGuard CONF in tunnel configurations.</source>
+            <translation>请选择 YAML 代理配置；WireGuard CONF 请在隧道配置中导入。</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ImportDialog.cpp" line="160" />
+            <source>Invalid download settings; check the proxy host, port or User-Agent</source>
+            <translation>下载设置无效，请检查代理主机、端口或 User-Agent</translation>
+        </message>
+    </context>
 </TS>
