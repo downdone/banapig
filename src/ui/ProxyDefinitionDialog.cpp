@@ -29,7 +29,7 @@ ProxyDefinitionDialog::ProxyDefinitionDialog(ProxyDefinitionDraft draft,std::fun
     auto* fields=new YamlFormEditor(draft.kind,text,this,name);layout->addWidget(fields,1);if(draft.kind=="groups")fields->setReferenceOptions(draft.members,draft.providers);
     const auto initial=draft.yaml,selected=draft.name;
     DialogDraftGuard::protect(this,[text,name,initial,selected,fields]{return text->toPlainText()!=initial||name->text()!=selected||fields->unapplied();});
-    auto* guidance=contextNote({},{});layout->addWidget(guidance);
+    auto* guidance=contextNote(QString(),QString());layout->addWidget(guidance);
     issueLabel_=new QLabel;issueLabel_->setObjectName("proxyEntryFeedback");issueLabel_->setTextFormat(Qt::PlainText);issueLabel_->setWordWrap(true);layout->addWidget(issueLabel_);
     auto* actions=new TaskFooter(QDialogButtonBox::Ok|QDialogButtonBox::Cancel);auto* keep=actions->button(QDialogButtonBox::Ok);keep->setObjectName("acceptProxyEntry");layout->addWidget(actions);
     connect(actions,&QDialogButtonBox::rejected,this,&QDialog::reject);const auto update=[fields,keep]{keep->setEnabled(fields->readyToStage());};connect(fields,&YamlFormEditor::activityChanged,this,update);update();

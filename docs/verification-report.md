@@ -2,6 +2,10 @@
 
 ## I18N35 规则与国际化基础（2026-12-06，全局迁移进行中）
 
+出口诊断片（2026-12-07）：outbound-build/rebuild首次暴露ContextNote源重载令旧contextNote({},{})歧义；旧调用显式QString()后重建，final-build产品/诊断目标成功。ContextNote复用原控件并绑定摘要、说明、可访问描述，不复制折叠renderer。OutboundDiagnostics隐藏sidecar保存同轮错误/证据源，JSON协议/Controller包含闭包未扩张；512字符截断改用literal，取消清sidecar，旧token不写回。
+
+outbound-native五检查点全部通过1563毫秒，含真实隔离HTTP服务的cookie_policy启发式源、语言切换0请求/changed、源JSON快照不变、截断后重译不恢复secret-tail、取消/迟到；UI证据往返保留cell/model/document/选中及0reset/回执。完整outbound-tests三项首轮全部通过7.60秒（诊断7.17及目录）。最初仅grab透明嵌入子控件出现黑底，不作为成品效果；重建test后host-native实际主窗口截图已审视，英文证据正文/复制入口完整。宿主仍有一个冻结中文Settings上下文标题，登记下一片共用TaskWorkspace修复，不能声称该图全局双语完整。目录1435→1508，源债务2121→2047；代码行42215→42276、跨模块边494→498，其余债务指标未增。合同/token/分层/隐私/测试映射/功能大纲通过；未打包。
+
 候选差异片（2026-12-07）：profile-changes-build产品/工作流目标、tests-build新增语言测试均成功。VersionChanges瞬时报告使用固定英文类别源值，敏感/预算/顺序比较不变；UI只重译现有单元格、当前详情和缓存源回执，不重新inspect或提交。原生versionChangesAreBoundedPrivateAndStaleSafe共3 passed/1229毫秒，英文原图已审视，类别/摘要/详情/元信息与动作完整。往返保留model/document、当前类别、candidate/generation、0reset/提交；打开的确认框中目标版本保持，Yes/Cancel文字重译并维持默认拒绝，取消与过期确认回归通过。profile-changes-tests三项首轮全部通过37.78秒（workflow_depth_tests37.35及两目录）。目录1390→1435，源债务2167→2121；代码行42181→42215，跨模块边491→494，其他债务约束未增。无预览包，仍继续剩余业务与页面迁移。
 
 连接详情片（2026-12-07）：inspector-build及tests-build产品/连接目标成功。原生三用例5 passed/1737毫秒，长路径复制用例出现一次OpenClipboard警告但断言通过；不据此推定系统剪贴板持续可用。语言往返保持19字段和复制控件身份、真实元数据、策略组值、滚动位置、0规则意图/操作回执；复制保持完整原路径。英文原图发现Destination IP / Port标签自然宽度挤压IPv6，按共享DrawerLabelMinWidth固定键轴并换行后重建axis-build；axis-native4 passed/1599毫秒，修正原图已直接审视，IPv6完整、标签换行、保留单一滚动所有者。axis-tests三项首轮全部通过18.57秒（连接18.14及两目录）；修改前完整连接片亦通过18.25秒，未用其替代轴修复后资格。目录1339→1390，源债务2218→2167；代码行42149→42181，跨模块边488→491，债务门禁未增。产品预览仍待完整迁移，候选差异及其他页面继续。

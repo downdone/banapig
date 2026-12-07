@@ -3443,12 +3443,12 @@ nameserver:
     <context>
         <name>ContextNote</name>
         <message>
-            <location filename="../../src/ui/ContextNote.h" line="28" />
+            <location filename="../../src/ui/ContextNote.h" line="29" />
             <source>Usage notes</source>
             <translation>使用说明</translation>
         </message>
         <message>
-            <location filename="../../src/ui/ContextNote.h" line="28" />
+            <location filename="../../src/ui/ContextNote.h" line="29" />
             <source>Show usage notes</source>
             <translation>查看使用说明</translation>
         </message>
@@ -7743,6 +7743,405 @@ These saved selections are unavailable in the candidate:</source>
             <location filename="../../src/ui/ProfileChangesDialog.cpp" line="292" />
             <source>No name changes in this category.</source>
             <translation>此类别没有名称变化。</translation>
+        </message>
+    </context>
+    <context>
+        <name>Outbound</name>
+        <message>
+            <location filename="../../src/app/OutboundDiagnostics.cpp" line="28" />
+            <source>Exit response is empty or exceeds 64 KiB</source>
+            <translation>出口响应为空或超过64KiB</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/OutboundDiagnostics.cpp" line="29" />
+            <source>Exit response is not a JSON object</source>
+            <translation>出口响应不是JSON对象</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/OutboundDiagnostics.cpp" line="30" />
+            <source>No valid public IP was returned</source>
+            <translation>未返回有效公网IP</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/OutboundDiagnostics.cpp" line="50" />
+            <source>Invalid service target</source>
+            <translation>服务目标无效</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/OutboundDialog.cpp" line="35" />
+            <source>Exit and service diagnostics</source>
+            <translation>出口与服务诊断</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/OutboundDialog.cpp" line="35" />
+            <source>Service detection results are indicative only.</source>
+            <translation>服务检测结果仅供参考。</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/OutboundDialog.cpp" line="35" />
+            <source>Manually inspect exit and service region signals. The local core follows current mode and rules, rather than a specified leaf node. Service results use page or API heuristics and do not verify accounts, chat or playback.</source>
+            <translation>手动查询出口或服务地区特征；经本地内核时按当前模式/规则分流，不代表指定叶子。服务结果仅为页面/API特征的启发式判断，不验证账号、聊天或实际播放。</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/OutboundDialog.cpp" line="36" />
+            <location filename="../../src/ui/OutboundDialog.cpp" line="44" />
+            <source>Through local core</source>
+            <translation>经本地内核</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/OutboundDialog.cpp" line="36" />
+            <location filename="../../src/ui/OutboundDialog.cpp" line="44" />
+            <source>Direct connection</source>
+            <translation>直接连接</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/OutboundDialog.cpp" line="37" />
+            <location filename="../../src/ui/OutboundDialog.cpp" line="104" />
+            <source>Not checked</source>
+            <translation>未检测</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/OutboundDialog.cpp" line="38" />
+            <location filename="../../src/ui/OutboundDialog.cpp" line="45" />
+            <source>Exit IP</source>
+            <translation>出口 IP</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/OutboundDialog.cpp" line="38" />
+            <location filename="../../src/ui/OutboundDialog.cpp" line="46" />
+            <source>Service</source>
+            <translation>服务</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/OutboundDialog.cpp" line="38" />
+            <location filename="../../src/ui/OutboundDialog.cpp" line="46" />
+            <source>Result</source>
+            <translation>结果</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/OutboundDialog.cpp" line="38" />
+            <location filename="../../src/ui/OutboundDialog.cpp" line="46" />
+            <source>Region</source>
+            <translation>地区</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/OutboundDialog.cpp" line="38" />
+            <location filename="../../src/ui/OutboundDialog.cpp" line="46" />
+            <source>Evidence</source>
+            <translation>检测依据</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/OutboundDialog.cpp" line="38" />
+            <source>View evidence</source>
+            <translation>查看依据</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/OutboundDialog.cpp" line="38" />
+            <source>Retest selected</source>
+            <translation>重测所选</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/OutboundDialog.cpp" line="38" />
+            <location filename="../../src/ui/OutboundDialog.cpp" line="45" />
+            <source>Service regions</source>
+            <translation>服务地区</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/OutboundDialog.cpp" line="72" />
+            <location filename="../../src/ui/OutboundDialog.cpp" line="73" />
+            <location filename="../../src/ui/OutboundDialog.cpp" line="74" />
+            <location filename="../../src/ui/OutboundDialog.cpp" line="103" />
+            <location filename="../../src/ui/OutboundDialog.cpp" line="108" />
+            <source>Unknown</source>
+            <translation>未知</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/OutboundDialog.cpp" line="73" />
+            <source>Through core · %1 mode</source>
+            <translation>经内核 · %1模式</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/OutboundDialog.cpp" line="73" />
+            <source>Direct</source>
+            <translation>直连</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/OutboundDialog.cpp" line="74" />
+            <source>Service: </source>
+            <translation>服务：</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/OutboundDialog.cpp" line="74" />
+            <location filename="../../src/ui/OutboundDialog.cpp" line="107" />
+            <source>Result: </source>
+            <translation>结果：</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/OutboundDialog.cpp" line="74" />
+            <location filename="../../src/ui/OutboundDialog.cpp" line="103" />
+            <source>Appears supported</source>
+            <translation>疑似支持</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/OutboundDialog.cpp" line="74" />
+            <location filename="../../src/ui/OutboundDialog.cpp" line="103" />
+            <source>Restricted</source>
+            <translation>受限</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/OutboundDialog.cpp" line="74" />
+            <location filename="../../src/ui/OutboundDialog.cpp" line="108" />
+            <source>Region: </source>
+            <translation>地区：</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/OutboundDialog.cpp" line="74" />
+            <source>Evidence: </source>
+            <translation>检测依据：</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/OutboundDialog.cpp" line="74" />
+            <source>Target URL: </source>
+            <translation>目标地址：</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/OutboundDialog.cpp" line="74" />
+            <source>HTTP status: </source>
+            <translation>HTTP 状态：</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/OutboundDialog.cpp" line="74" />
+            <source>Sampled (UTC): </source>
+            <translation>采样时间（UTC）：</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/OutboundDialog.cpp" line="74" />
+            <source>Request IP: </source>
+            <translation>实际请求 IP：</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/OutboundDialog.cpp" line="74" />
+            <location filename="../../src/ui/OutboundDialog.cpp" line="106" />
+            <source>Transport: </source>
+            <translation>传输：</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/OutboundDialog.cpp" line="74" />
+            <source>Chain reported by core: </source>
+            <translation>核心返回链：</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/OutboundDialog.cpp" line="74" />
+            <source>Page or API heuristics only; accounts, chat and playback are not verified. HTTP 403, timeouts and human verification do not establish a regional restriction.</source>
+            <translation>仅为页面/API特征的启发式结果；不验证账号、聊天或实际播放。HTTP403/超时/人机验证不直接等同地区限制。</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/OutboundDialog.cpp" line="76" />
+            <location filename="../../src/ui/OutboundDialog.cpp" line="77" />
+            <source>Service evidence · Snapshot</source>
+            <translation>服务检测依据 · 打开时快照</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/OutboundDialog.cpp" line="76" />
+            <source>Done</source>
+            <translation>完成</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/OutboundDialog.cpp" line="76" />
+            <location filename="../../src/ui/OutboundDialog.cpp" line="77" />
+            <source>Copy evidence</source>
+            <translation>复制依据</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/OutboundDialog.cpp" line="101" />
+            <source>Checking · </source>
+            <translation>检测进行中 · </translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/OutboundDialog.cpp" line="101" />
+            <source>Checking route</source>
+            <translation>确认路径</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/OutboundDialog.cpp" line="102" />
+            <source>Check all services</source>
+            <translation>检测全部服务</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/OutboundDialog.cpp" line="102" />
+            <source>Check exit</source>
+            <translation>检测出口</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/OutboundDialog.cpp" line="102" />
+            <source>Cancel and clear</source>
+            <translation>取消并清空</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/OutboundDialog.cpp" line="103" />
+            <source>
+Target: </source>
+            <translation>
+目标：</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/OutboundDialog.cpp" line="103" />
+            <source>
+Time: </source>
+            <translation>
+时间：</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/OutboundDialog.cpp" line="103" />
+            <source>
+Route: </source>
+            <translation>
+路径：</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/OutboundDialog.cpp" line="103" />
+            <source>
+Request IP: </source>
+            <translation>
+实际请求地址：</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/OutboundDialog.cpp" line="104" />
+            <source>Checking…</source>
+            <translation>检测中…</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/OutboundDialog.cpp" line="104" />
+            <source>No result</source>
+            <translation>未获得结果</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/OutboundDialog.cpp" line="105" />
+            <source>Checking the route and sending the request…</source>
+            <translation>正在检查路径并发出请求…</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/OutboundDialog.cpp" line="106" />
+            <source>Target: </source>
+            <translation>目标：</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/OutboundDialog.cpp" line="106" />
+            <source>Time: </source>
+            <translation>时间：</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/OutboundDialog.cpp" line="106" />
+            <source>Through verified managed core 127.0.0.1:%1 · %2 mode</source>
+            <translation>经已确认受控内核 127.0.0.1:%1 · %2模式</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/OutboundDialog.cpp" line="106" />
+            <source>Direct, without the system proxy</source>
+            <translation>直连，不使用系统代理</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/OutboundDialog.cpp" line="108" />
+            <source>ASN: </source>
+            <translation>ASN：</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/OutboundDialog.cpp" line="108" />
+            <source>ISP: </source>
+            <translation>ISP：</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/OutboundDialog.cpp" line="108" />
+            <source>Actual destination: </source>
+            <translation>实际请求目标：</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/OutboundDialog.cpp" line="108" />
+            <source>Node chain: </source>
+            <translation>节点链：</translation>
+        </message>
+    </context>
+    <context>
+        <name>ServiceDiagnostics</name>
+        <message>
+            <location filename="../../src/app/ServiceDiagnostics.cpp" line="10" />
+            <source>HTTP %1: insufficient service evidence</source>
+            <translation>HTTP %1，未识别到足够的服务特征</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/ServiceDiagnostics.cpp" line="11" />
+            <source>Response exceeds the diagnostic limit</source>
+            <translation>响应超过诊断上限</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/ServiceDiagnostics.cpp" line="13" />
+            <source>Human verification prevents determining service availability</source>
+            <translation>遇到人机验证，无法判断服务可用性</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/ServiceDiagnostics.cpp" line="15" />
+            <source>%1; heuristic only, sign-in, account access and playback were not verified</source>
+            <translation>%1；启发式判断，未验证登录/账号或实际播放</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/ServiceDiagnostics.cpp" line="18" />
+            <source>The OpenAI API explicitly returned an unsupported country or region code</source>
+            <translation>OpenAI接口明确返回不支持的国家/地区错误码</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/ServiceDiagnostics.cpp" line="19" />
+            <source>The regional compliance endpoint returned the expected cookie_policy field</source>
+            <translation>地区合规端点返回预期cookie_policy字段</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/ServiceDiagnostics.cpp" line="22" />
+            <source>The Premium page explicitly reports regional unavailability</source>
+            <translation>Premium页面明确提示地区不可用</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/ServiceDiagnostics.cpp" line="23" />
+            <source>The Premium subscription page contains both SPunlimited and ad-free markers</source>
+            <translation>Premium订阅页同时出现SPunlimited与ad-free标记</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/ServiceDiagnostics.cpp" line="26" />
+            <source>The Netflix page explicitly reports regional unavailability</source>
+            <translation>Netflix页面明确提示地区不可用</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/ServiceDiagnostics.cpp" line="27" />
+            <source>The Netflix page reports a proxy or unblocker restriction</source>
+            <translation>Netflix页面提示代理/解锁工具限制</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/ServiceDiagnostics.cpp" line="28" />
+            <source>The target content returned the isPlayable marker</source>
+            <translation>目标内容返回isPlayable标记</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/ServiceDiagnostics.cpp" line="30" />
+            <source>Claude redirected to an unsupported region page</source>
+            <translation>Claude重定向到不支持地区页面</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/ServiceDiagnostics.cpp" line="31" />
+            <source>The Claude page explicitly reports regional unavailability</source>
+            <translation>Claude页面明确提示地区不可用</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/ServiceDiagnostics.cpp" line="32" />
+            <source>Only the edge location was obtained; this does not establish Claude regional support</source>
+            <translation>仅获得边缘节点地区；未据此推断Claude支持地区</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/ServiceDiagnostics.cpp" line="34" />
+            <source>The Gemini page explicitly reports regional unavailability</source>
+            <translation>Gemini页面明确提示地区不可用</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/ServiceDiagnostics.cpp" line="35" />
+            <source>The Gemini application shell marker was observed</source>
+            <translation>观察到Gemini应用外壳标记</translation>
         </message>
     </context>
 </TS>

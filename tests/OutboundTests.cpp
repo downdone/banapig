@@ -1,3 +1,7 @@
+#include "common/Translation.h"
+#include "domain/LocalizedText.h"
+#include "ui/WidgetStyle.h"
+#include "ui/UiTheme.h"
 #include "UiTestHelpers.h"
 #include "app/AppController.h"
 #include "domain/Validation.h"
@@ -74,6 +78,18 @@ class OutboundTests final : public QObject {
     Q_OBJECT
     const QByteArray payload="{\"ip\":\"8.8.8.8\",\"country\":\"Fixture country\",\"country_code\":\"US\",\"region\":\"Fixture region\",\"asn\":15169,\"asn_organization\":\"Fixture ASN\"}";
 private slots:
+    void initTestCase(){QVERIFY(Translation::instance().setLanguage("zh_CN"));WidgetStyle::install();UiTheme::install();}
+    void diagnosticSourcesSurviveLocaleAndCancellation() {
+        const auto restore=qScopeGuard([]{Translation::instance().setLanguage("zh_CN");});
+        LocalizedText evidence;const auto facts=analyzeService("chatgpt",200,"{\"cookie_policy\":{}}",{},&evidence);
+        QCOMPARE(facts.value("state").toString(),QString("supported"));QVERIFY(evidence.render().contains(QString::fromUtf8("启发式")));
+        OutboundDiagnostics diagnostics;auto token=diagnostics.prepare({{"route","direct"}});
+        diagnostics.fail(token,localized("Outbound","Exit response is empty or exceeds 64 KiB"));const auto snapshot=diagnostics.result();QSignalSpy changes(&diagnostics,&OutboundDiagnostics::changed);
+        QVERIFY(Translation::instance().setLanguage("en"));QVERIFY(evidence.render().contains("heuristic only"));QVERIFY(diagnostics.errorMessage().render().startsWith("Exit response"));QCOMPARE(diagnostics.result(),snapshot);QCOMPARE(changes.count(),0);
+        diagnostics.cancel();QVERIFY(diagnostics.errorMessage().render().isEmpty());diagnostics.fail(token,localized("Outbound","Invalid service target"));QVERIFY(diagnostics.result().isEmpty());
+        token=diagnostics.prepare({{"route","direct"}});diagnostics.fail(token,localized("ProfileChanges","Running: %1 · %2").arg(QString(600,'x')).arg("secret-tail"));
+        QCOMPARE(diagnostics.errorMessage().render().size(),512);const auto cut=diagnostics.errorMessage().render();QVERIFY(Translation::instance().setLanguage("zh_CN"));QCOMPARE(diagnostics.errorMessage().render(),cut);QVERIFY(!cut.contains("secret-tail"));
+    }
     void homeSummaryRetainsOnlyVisibleSnapshotAndServiceEvidenceIsExplicit() {
         // Isolated presentation fixture; real core readiness and first-screen geometry are covered by UiTests.
         // 出口摘要随数据页退役；快照/隐私语义改由测试页的诊断对话框验证。
@@ -89,8 +105,25 @@ private slots:
         const auto output=qEnvironmentVariable("BANAPIG_UI_SCREENSHOTS");
         // 离开/隐藏窗口后快照清空；诊断结果不落盘。
 
-        window.setPage(6);banapig::test::requireChild<QPushButton>(&window,"settingsDiagnosticsRow")->click(); parent=window.findChild<OutboundDialog*>("outboundDialog"); QVERIFY(parent); parent->findChild<QTabWidget*>("outboundTabs")->setCurrentIndex(1); result={{"kind","services"},{"route","direct"},{"services",QJsonArray{QJsonObject{{"id","youtube"},{"name","YouTube"},{"state","unknown"},{"evidence","HTTP 403; no region evidence"},{"http_status",403},{"target","https://example.test/feature"},{"destination_ip","192.0.2.1"},{"measured_utc","2026-10-17T01:02:03.000Z"}}}}}; diagnostics->changed(); auto* table=parent->findChild<QTableWidget*>("serviceDiagnosticsTable"); QCOMPARE(table->rowCount(),1); table->selectRow(0); auto* show=parent->findChild<QPushButton*>("viewServiceEvidence"); QVERIFY(show->isEnabled()); show->click(); QPointer<QDialog> evidence=window.findChild<QDialog*>("serviceEvidenceSnapshot"); QVERIFY(evidence); QVERIFY(!evidence->isWindow()); auto* text=evidence->findChild<QPlainTextEdit*>("serviceEvidenceText"); QVERIFY(text->isReadOnly()); QVERIFY(text->toPlainText().contains("HTTP 状态：403")); QVERIFY(text->toPlainText().contains("结果：未知")); QVERIFY(text->toPlainText().contains("https://example.test/feature")); QVERIFY(text->toPlainText().contains("192.0.2.1")); QVERIFY(text->toPlainText().contains("核心返回链：未知")); QCOMPARE(text->horizontalScrollBarPolicy(),Qt::ScrollBarAlwaysOff); QCOMPARE(text->wordWrapMode(),QTextOption::WrapAnywhere); const auto frozen=text->toPlainText(); auto changed=result.value("services").toArray()[0].toObject(); changed["http_status"]=204; result["services"]=QJsonArray{changed}; diagnostics->changed(); QCOMPARE(text->toPlainText(),frozen); if (!output.isEmpty()) QVERIFY(evidence->grab().save(output+"/service-evidence.png")); diagnostics->cancel(); QTRY_VERIFY(evidence.isNull()); parent->close(); QTRY_VERIFY(parent.isNull());
+        window.setPage(6);banapig::test::requireChild<QPushButton>(&window,"settingsDiagnosticsRow")->click(); parent=window.findChild<OutboundDialog*>("outboundDialog"); QVERIFY(parent); parent->findChild<QTabWidget*>("outboundTabs")->setCurrentIndex(1); result={{"kind","services"},{"route","direct"},{"services",QJsonArray{QJsonObject{{"id","youtube"},{"name","YouTube"},{"state","unknown"},{"evidence","HTTP 403; no region evidence"},{"http_status",403},{"target","https://example.test/feature"},{"destination_ip","192.0.2.1"},{"measured_utc","2026-10-17T01:02:03.000Z"}}}}}; diagnostics->changed(); auto* table=parent->findChild<QTableWidget*>("serviceDiagnosticsTable"); QCOMPARE(table->rowCount(),1); table->selectRow(0); auto* show=parent->findChild<QPushButton*>("viewServiceEvidence"); QVERIFY(show->isEnabled()); show->click(); QPointer<QDialog> evidence=window.findChild<QDialog*>("serviceEvidenceSnapshot"); QVERIFY(evidence); QVERIFY(!evidence->isWindow()); auto* text=evidence->findChild<QPlainTextEdit*>("serviceEvidenceText"); QVERIFY(text->isReadOnly()); QVERIFY(text->toPlainText().contains("HTTP 状态：403")); QVERIFY(text->toPlainText().contains("结果：未知")); QVERIFY(text->toPlainText().contains("https://example.test/feature")); QVERIFY(text->toPlainText().contains("192.0.2.1")); QVERIFY(text->toPlainText().contains("核心返回链：未知")); QCOMPARE(text->horizontalScrollBarPolicy(),Qt::ScrollBarAlwaysOff); QCOMPARE(text->wordWrapMode(),QTextOption::WrapAnywhere); const auto frozen=text->toPlainText();
+        const auto restoreLanguage=qScopeGuard([]{Translation::instance().setLanguage("zh_CN");});const auto model=table->model();const auto cell=table->item(0,0);const auto document=text->document();
+        QSignalSpy resets(model,&QAbstractItemModel::modelReset),operations(&c,&AppController::operationFinished),diagnosticChanges(diagnostics,&OutboundDiagnostics::changed);
+        const auto original=result;QVERIFY(Translation::instance().setLanguage("en"));QTRY_VERIFY(text->toPlainText().contains("HTTP status: 403"));
+        QTRY_COMPARE(table->horizontalHeaderItem(0)->text(),QString("Service"));QCOMPARE(table->item(0,0),cell);QCOMPARE(table->currentRow(),0);QCOMPARE(table->model(),model);QCOMPARE(text->document(),document);QCOMPARE(diagnostics->result(),original);QCOMPARE(resets.count(),0);QCOMPARE(operations.count(),0);QCOMPARE(diagnosticChanges.count(),0);
+        if(!output.isEmpty()){QDir().mkpath(output);QVERIFY(window.grab().save(output+"/service-evidence-en.png"));}
+        QVERIFY(Translation::instance().setLanguage("zh_CN"));QTRY_COMPARE(text->toPlainText(),frozen);QCOMPARE(diagnosticChanges.count(),0);
+        auto changed=result.value("services").toArray()[0].toObject(); changed["http_status"]=204; result["services"]=QJsonArray{changed}; diagnostics->changed(); QCOMPARE(text->toPlainText(),frozen); if (!output.isEmpty()) QVERIFY(evidence->grab().save(output+"/service-evidence.png")); diagnostics->cancel(); QTRY_VERIFY(evidence.isNull()); parent->close(); QTRY_VERIFY(parent.isNull());
         QByteArray persisted; if (QFile::exists(root.path()+"/state.dat")) { QVERIFY(readFile(root.path()+"/state.dat",persisted).ok); QVERIFY(!persisted.contains("8.8.8.8")); QVERIFY(!persisted.contains("Fixture country")); } QVERIFY(!diagnostics->busy());
+    }
+    void serviceSourceIsBoundToItsCompletedRun() {
+        const auto restore=qScopeGuard([]{Translation::instance().setLanguage("zh_CN");});
+        MockHttp server;QVERIFY(listenIsolated(server));server.handler=[](const QByteArray&){return HttpResponse{200,"{\"cookie_policy\":{},\"country\":\"US\"}"};};
+        OutboundDiagnostics diagnostics(nullptr,true,QUrl("https://example.invalid/"),{{"chatgpt",QUrl("http://127.0.0.1:"+QString::number(server.serverPort())+"/compliance")}});
+        const auto token=diagnostics.prepare({{"route","direct"}});diagnostics.runServices(token,0,"chatgpt");QTRY_VERIFY(!diagnostics.busy());QCOMPARE(server.requests.size(),1);
+        const auto snapshot=diagnostics.result();QCOMPARE(snapshot.value("services").toArray().first().toObject().value("state").toString(),QString("supported"));
+        QVERIFY(diagnostics.serviceEvidence("chatgpt").render().contains(QString::fromUtf8("启发式")));QSignalSpy changes(&diagnostics,&OutboundDiagnostics::changed);
+        QVERIFY(Translation::instance().setLanguage("en"));QVERIFY(diagnostics.serviceEvidence("chatgpt").render().contains("cookie_policy"));QVERIFY(diagnostics.serviceEvidence("chatgpt").render().contains("heuristic only"));QCOMPARE(diagnostics.result(),snapshot);QCOMPARE(changes.count(),0);QCOMPARE(server.requests.size(),1);
+        diagnostics.cancel();QVERIFY(diagnostics.serviceEvidence("chatgpt").render().isEmpty());QVERIFY(diagnostics.result().isEmpty());
     }
     void schemaUnknownAndPublicIp() {
         const auto result=OutboundDiagnostics::parseIp(payload); QVERIFY(result.ok); QCOMPARE(result.data.value("asn").toString(),QString("AS15169")); for (const auto& bytes:QList<QByteArray>{"{}","[]","broken","{\"ip\":\"127.0.0.1\"}",QByteArray(65537,'x')}) QVERIFY(!OutboundDiagnostics::parseIp(bytes).ok);

@@ -103,3 +103,5 @@ DNS及共享YAML表单切片：沿用Qt翻译/TranslationScope，不新增控件
 详情原生审视补充：英文Destination IP / Port自然宽度挤占值列并裁切IPv6；共享DetailsDrawer键轴固定为既有DrawerLabelMinWidth并允许标签换行，值列保留伸展。并非仅给连接页缩字号；复验其他抽屉布局及中英窄窗。
 
 候选版本比较切片：VersionChanges瞬时report的label改为固定英文源字符串（Static nodes/Policy groups/Provider snapshots/Rules/Core options），不增加schema字段、持久化或按译文判断；UI仅对该封闭集合投影本地化，不翻译用户名称。ProfileChangesDialog缓存report及Result源错误，locale只更新现有表头/类别/当前详情/回执，不inspect/reload/reset，保留选中和滚动。confirmProfileVersion增加LocalizedText入口，兼容QString原文；确认目标版本和快照不因重译改变，确认/取消不额外提交。七阶段沿ADR0095既有源绑定方案，无新权限或持久协议；验收差异预算/敏感值、异步比较后中英、选中及0额外比较/激活，截图独立审视。
+
+出口诊断切片七阶段：定义为在保持显式测试与原始事实的前提下重译出口/服务/证据窗口；选型沿用LocalizedText，不从已有evidence或错误译文逆向查源；app/OutboundDiagnostics拥有本轮错误及服务evidence的进程内sidecar，JSON只保留现有兼容快照，不增加持久或网络字段；ServiceDiagnostics分类函数增加可选源值输出，分类判断与HTTP预算不变；ui/OutboundDialog缓存每项返回的源值并分离结果合并和纯呈现，locale不merge/clear/retest/cancel；原始地址、地区与返回链不翻译。只读证据保存打开时事实及当时源值，语言仅改变正文，不读后续结果。接口新增errorMessage/serviceEvidence，sidecar实现隐藏在cpp避免扩散Controller包含闭包；取消销毁同轮sidecar，迟到token继续拒绝。安全继续原脱敏/512字符限额，裁切后的文本源失效回退literal，禁止重译还原未裁切秘密。验收保留路线/页签/选中/滚动/请求数、重测保留其他服务、取消/迟到及原生双语截图；无宿主链路写入。

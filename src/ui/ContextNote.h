@@ -9,6 +9,7 @@
 #include <QCoreApplication>
 #include "common/TranslationScope.h"
 #include "UiTheme.h"
+#include "UiText.h"
 #include "UiIcons.h"
 #include <QLabel>
 #include <QVBoxLayout>
@@ -33,5 +34,12 @@ inline void setContextNoteText(QWidget* note,const QString& summary,const QStrin
     if(auto* label=note->findChild<QLabel*>("contextSummary"))label->setText(summary);
     if(auto* detail=note->findChild<QLabel*>("contextExplanation"))detail->setText(explanation);
     if(auto* help=note->findChild<QToolButton*>("contextHelp"))help->setAccessibleDescription(summary);
+}
+inline QWidget* contextNote(LocalizedText summary,LocalizedText explanation){
+    auto* note=contextNote(QString(),QString());
+    UiText::set(note->findChild<QLabel*>("contextSummary"),"text",summary);
+    UiText::set(note->findChild<QLabel*>("contextExplanation"),"text",std::move(explanation));
+    UiText::set(note->findChild<QToolButton*>("contextHelp"),"accessibleDescription",std::move(summary));
+    return note;
 }
 }
