@@ -17,7 +17,7 @@ bool matches(const QByteArray& field,const QString& expected) {
 int bits(const std::array<bool,2>& values){return (values[0]?1:0)|(values[1]?2:0);}
 std::array<bool,2> flags(int value){return {bool(value&1),bool(value&2)};}
 bool mask(const QByteArray& field){return field.size()==1&&field[0]>='0'&&field[0]<='3';}
-Result invalid(){return Result::fail("安装恢复记录无效或属于其他路径；请保留记录并修复安装");}
+Result invalid(){return Result::fail("The installation recovery record is invalid or belongs to another path; keep the record and repair the installation");}
 }
 Result resolveInstallerJournal(const QString& requested,QString& resolved) {
     const auto legacy=requested.endsWith(".dat")?requested.left(requested.size()-4)+".json":QString();

@@ -595,13 +595,6 @@
       "7db701689d22cf6e",
       "fec45e99c9d989e1"
     ],
-    "src/platform/PlatformServices.h": [
-      "3b02df50411a8490",
-      "b9ee0e87a1273815",
-      "bd85ec61fb104561",
-      "d2778b863fe59446",
-      "f4937059182ca937"
-    ],
     "src/platform/ProxyCoordinator.cpp": [
       "033e96972e8234a6",
       "08ec251a34cb4fd6",
@@ -627,68 +620,11 @@
       "f151b84f37b3b39c",
       "ff3f5651499d873a"
     ],
-    "src/platform/TunApiGate.cpp": [
-      "fc5e0b61057cf491"
-    ],
-    "src/platform/UnsupportedCrypto.cpp": [
-      "344f6f4be265ef2c",
-      "9985b7cc9b81eaf8"
-    ],
-    "src/platform/UnsupportedHotkeys.cpp": [
-      "11a574e6e8cabbb4"
-    ],
-    "src/platform/UnsupportedMetrics.cpp": [
-      "7ab9ee47308c8803",
-      "f5df8c23c8224804",
-      "febb221f24c871b1"
-    ],
-    "src/platform/UnsupportedServices.cpp": [
-      "3045ff7bebdfe765",
-      "3e2109d8929b98ee",
-      "4ef4ffe3f0a669a7",
-      "5d12c8e3bd3b24bb",
-      "6d5f48f2cb72f27a",
-      "a6318e9e0de7e9e4"
-    ],
     "src/platform/windows/GlobalHotkeys.cpp": [
       "027d1e5bc6488b5c",
       "04d493eb288b65d6",
       "9bc5af9a5c57cf88",
       "9c41b499e49666d2"
-    ],
-    "src/platform/windows/PortableCrypto.cpp": [
-      "0d35ceb5898c6bb3",
-      "1301008005536ae7",
-      "2798d6fcb40c7635",
-      "5042d1fce20b881d",
-      "b31a431856d81561",
-      "b3f9cb97daefa3a4",
-      "cfdf6bef96fad29a",
-      "efe07743810e69dd"
-    ],
-    "src/platform/windows/ProcessMetrics.cpp": [
-      "2325979d045fb7c3",
-      "3cf6b26f16a7374b",
-      "486c701c4546b087",
-      "75db64ef6e5b3752",
-      "8efa0c2606279adb",
-      "bfdf299b7553afd0",
-      "c694432f3a96d351"
-    ],
-    "src/platform/windows/ProtocolRegistry.cpp": [
-      "0cff3bd31539bb51",
-      "10a6e575a60360ce",
-      "293bda076de3e991",
-      "320908fdb99a743b",
-      "3555a3c6bb11acc6",
-      "3d21138eb05c9883",
-      "40678d82623edac2",
-      "4767dc96a887d73e",
-      "5f96713f89798946",
-      "645d796b98f8db4c",
-      "83a5f9bfe7321ca8",
-      "93d6bcd3504ba8a3",
-      "ab002db9a535aef7"
     ],
     "src/platform/windows/TunNative.cpp": [
       "0cef24efe6b5e220",
@@ -717,104 +653,6 @@
       "e85c0d13ac3be039",
       "ed76998a98ade438",
       "fe38a45b4e5f2f2c"
-    ],
-    "src/platform/windows/TunServiceMain.cpp": [
-      "0cd2128d9f8a6b51",
-      "117d26dd2e56a483",
-      "135b0fc7e9779711",
-      "139c9f4807b736fb",
-      "166f45c0d0addb6a",
-      "179fe2d01dea6457",
-      "1c00c6b0dccb78a5",
-      "1d4da1c650682a0c",
-      "252860b20fd80faf",
-      "26973b8038d86478",
-      "3510529ae5038ffd",
-      "386b4b6adea6de42",
-      "3927468ef8224d53",
-      "540bf272690da13d",
-      "75abcd3d9b777e21",
-      "75ee661523bdf4a8",
-      "7896f77d571a5ac2",
-      "7f60616946677a5c",
-      "849d91cfc0aba24d",
-      "863621d93d7062af",
-      "a366ae60fc70cfd9",
-      "af0a71bb776100df",
-      "b22a03250987ded0",
-      "b8531bb5870f7ab6",
-      "bc666a3a6d0c62e5",
-      "c4f507b5d47dd784",
-      "c91f2e368e1f2ccf",
-      "cc4f0a418942356e",
-      "d1fe707b4d83c070",
-      "d3152c26ad0b09bb",
-      "d8944d0dc8b3e162",
-      "d9546d75b60b768f",
-      "ec535c3ec6255cb4",
-      "fc201d6963d0aa80"
-    ],
-    "src/platform/windows/WindowsReleaseSupport.cpp": [
-      "1f563a4d5474bd40",
-      "40ff76a88c338156",
-      "e8eac1000627c1f8"
-    ],
-    "src/platform/windows/WindowsServices.cpp": [
-      "01eb06f0878761d0",
-      "04f2e392161caef6",
-      "13097e68d1cc717a",
-      "26546214e905e1cd",
-      "27b73d8487adfd3c",
-      "384109c38f6afa92",
-      "3f193aa96464ec8d",
-      "40156de12f560f44",
-      "60c75810f9ffe939",
-      "6894006a7094b4af",
-      "7704915d0a725606",
-      "77325dbc1646d409",
-      "7c8aafa528f4a161",
-      "88c7ee98516b0527",
-      "9c7235b6979ea5d8",
-      "c46b971e3c1f681a",
-      "c744b2ca974d4ceb",
-      "d7f5a7072a005b4d",
-      "d9191cb1088a68ab",
-      "dfe5fb29de40a32c",
-      "e0351bb448eaf38c",
-      "e07a3f17b2730eaa",
-      "e9d68922a0981b58",
-      "f6ea4ac62f8b60e6"
-    ],
-    "src/platform/windows/WireGuardService.cpp": [
-      "0885d706e4c0d87f",
-      "12d0dc01f8562ad4",
-      "15e1ff07225a72e8",
-      "1dc377d47253cdf1",
-      "24d2e080971eb7d6",
-      "2b0aeb18a1c6824d",
-      "30e455494ef85612",
-      "4946bd6aa77941b1",
-      "4a70c95a7fd3afd1",
-      "57d9ccbda5fd3b7a",
-      "57f4d1ecad8c3346",
-      "6259a88d533b9c7c",
-      "661560adc1b19738",
-      "8116e8c5d995624e",
-      "a2a77bb2ab676d31",
-      "accca1c1ed3a2207",
-      "b1205f65970fd41d",
-      "b28fb4d388dd6370",
-      "bc942cf53aabd669",
-      "c0043aeaa166a79a",
-      "c04ae8635d050fb3",
-      "c0aa9246ebcded0b",
-      "c1cb8b360062bdac",
-      "cb4e50f307504f9a",
-      "e7088697878aa99b",
-      "ee8c51ceedf5e720",
-      "f2d95f9ae3f7cd59",
-      "fcf2b0e015974369",
-      "fd70e141a38b832c"
     ],
     "src/profile/GeoDependencies.cpp": [
       "07b3df86d90ccaa6",
@@ -982,30 +820,6 @@
       "d8699397ff9d0b81",
       "f35cb401814e4c91",
       "f7cb251618f5f1be"
-    ],
-    "src/qualification/QualificationRun.cpp": [
-      "0f8311d4e7888157",
-      "13b9a53226520ae7",
-      "14c1353f80f63c32",
-      "1b696b5508a07191",
-      "25cca7a29da5b65d",
-      "3136dae457ef0392",
-      "528a31035d2b089f",
-      "5537cd43cd3fe562",
-      "7017a9dd5c844615",
-      "70a8558212f02140",
-      "87b408286a6edd77",
-      "8d2e4950de4c872f",
-      "9d745fc6f652d75c",
-      "a1b4bdb6f76e207c",
-      "a48c28edf26cf937",
-      "a9c0391c91461461",
-      "d1c8316ed18f8e22",
-      "d50392ad10900fcc",
-      "e9241534cd05fbd6"
-    ],
-    "src/storage/InstallerJournal.cpp": [
-      "5959df8b9896e0d4"
     ],
     "src/ui/BrandSignature.cpp": [
       "6bbd5d2d0d9028fd",

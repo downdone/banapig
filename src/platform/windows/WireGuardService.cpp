@@ -423,26 +423,26 @@ Result parsePlan(QByteArray& payload, Plan& plan) {
     WireGuardConfig config;
     if (input.size()!=2 || !source || !parseWireGuard(source.decoded,config).ok) {
         source.decoded.fill('\0');
-        return Result::fail("WireGuard 启动配置格式无效");
+        return Result::fail("Invalid WireGuard startup configuration");
     }
     source.decoded.fill('\0');
     const auto summary=config.summary();
     if (summary.value("full_v4").toBool() || summary.value("full_v6").toBool())
-        return Result::fail("当前 WireGuard 接管只支持分流网段");
+        return Result::fail("WireGuard takeover currently supports split subnets only");
     const auto resolved=input.value("endpoints").toArray();
-    if (resolved.size()!=config.peers.size()) return Result::fail("WireGuard Endpoint 尚未解析");
+    if (resolved.size()!=config.peers.size()) return Result::fail("The WireGuard endpoint has not been resolved");
     QJsonArray peers;
     QSet<QString> prefixes;
     for (qsizetype index=0;index<config.peers.size();++index) {
         auto& peer=config.peers[index];
         const auto ip=QHostAddress(resolved[index].toString()), literal=QHostAddress(peer.endpointHost);
-        if (!safeIP(ip,true) || (!literal.isNull() && literal!=ip)) return Result::fail("WireGuard Endpoint 地址无效");
+        if (!safeIP(ip,true) || (!literal.isNull() && literal!=ip)) return Result::fail("Invalid WireGuard endpoint address");
         plan.endpoints.append(ip);
         const auto endpoint=(ip.protocol()==QAbstractSocket::IPv6Protocol?"["+ip.toString()+"]":ip.toString())
             +":"+QString::number(peer.endpointPort);
         QJsonArray allowed;
         for (const auto& route:peer.allowed) {
-            if (!safeRoute(route)) return Result::fail("WireGuard 网段覆盖系统保留地址");
+            if (!safeRoute(route)) return Result::fail("A WireGuard subnet covers a system-reserved address");
             allowed.append(route.text());
             if (!prefixes.contains(route.text())) { plan.routes.append(route); prefixes.insert(route.text()); }
         }
@@ -452,23 +452,23 @@ Result parsePlan(QByteArray& payload, Plan& plan) {
         peers.append(entry);
     }
     if (std::any_of(plan.endpoints.begin(),plan.endpoints.end(),[&](const auto& ip) { return covers(plan.routes,ip); }))
-        return Result::fail("WireGuard Endpoint 落入受管网段，会造成路由递归");
+        return Result::fail("The WireGuard endpoint is inside a managed subnet and would create recursive routing");
     for (const auto& address:config.addresses) {
         if (!safeIP(address.address) || plan.addresses.contains(address.address))
-            return Result::fail("WireGuard 接口地址重复或不可用");
+            return Result::fail("A WireGuard interface address is duplicated or unavailable");
         plan.addresses.append(address.address);
     }
     for (const auto& route:plan.routes)
         if (std::none_of(plan.addresses.begin(),plan.addresses.end(),[&](const auto& ip) { return ip.protocol()==route.address.protocol(); }))
-            return Result::fail("WireGuard 受管网段缺少对应地址族的接口地址");
+            return Result::fail("A managed WireGuard subnet has no interface address of the corresponding family");
     const auto dnsPolicy=checkWireGuardSplitDns(config);if(!dnsPolicy.ok)return dnsPolicy;
     for (const auto& ip:config.dns) {
-        if (!safeIP(ip)) return Result::fail("WireGuard 接口 DNS 地址不可用");
+        if (!safeIP(ip)) return Result::fail("A WireGuard interface DNS address is unavailable");
         if (!plan.dns.contains(ip)) plan.dns.append(ip);
     }
     if (config.mtu && config.mtu<1280 &&
         std::any_of(plan.addresses.begin(),plan.addresses.end(),[](const auto& ip) { return ip.protocol()==QAbstractSocket::IPv6Protocol; }))
-        return Result::fail("WireGuard IPv6 接口 MTU 至少为 1280");
+        return Result::fail("The WireGuard IPv6 interface MTU must be at least 1280");
     if (config.mtu) plan.mtu=config.mtu;
     plan.device={{"private_key",QString::fromLatin1(config.privateKey.toBase64())},{"listen_port",config.listenPort},
                  {"mtu",config.mtu},{"peers",peers}};
@@ -545,38 +545,38 @@ Result runWireGuard(const QString& root, QByteArray payload,const std::function<
     NET_LUID named{};
     if (!recoverWireGuard(root)||!adapter(luid)||luid.Value ||
         ConvertInterfaceAliasToLuid(adapterName,&named)==NO_ERROR || existingConflict(plan.routes))
-        return Result::fail("WireGuard 接口待清理或受管网段与 Windows 路由冲突");
+        return Result::fail("WireGuard cleanup is pending, or a managed subnet conflicts with a Windows route");
     QList<NET_LUID> endpoints;
     for (const auto& ip:plan.endpoints) {
         const auto best=bestInterface(ip);
-        if (!best) return Result::fail("WireGuard Endpoint 没有可验证的出口");
+        if (!best) return Result::fail("The WireGuard endpoint has no verifiable exit path");
         endpoints.append(*best);
     }
     const DnsApi dns;
-    if (!plan.dns.isEmpty() && !dns.set) return Result::fail("此 Windows 版本不支持接口 DNS 设置");
+    if (!plan.dns.isEmpty() && !dns.set) return Result::fail("This Windows version does not support interface DNS configuration");
     QJsonObject marker{{"version",1},{"luid",""},{"routes",QJsonArray{}},{"addresses",QJsonArray{}}};
-    if (!connected()||!saveRecovery(root,marker)) return Result::fail("无法登记 WireGuard 恢复意图");
+    if (!connected()||!saveRecovery(root,marker)) return Result::fail("Could not record WireGuard recovery intent");
     Helper helper;
     bool clean=true, replied=false, stop=false;
     const auto prepare=[&]() -> Result {
         if (!helper.launch(root)||helper.command("start",plan.device).isEmpty())
-            return Result::fail("WireGuard helper 或 Wintun 启动失败，请检查服务资产");
+            return Result::fail("WireGuard helper or Wintun startup failed; check the service assets");
         plan.device={};
         const auto device=helper.command("status").value("observation").toObject();
         QElapsedTimer timer; timer.start();
         while (connected() && timer.elapsed()<3500 && adapter(luid) && !luid.Value) Sleep(50);
         if (!connected() || !luid.Value || device.value("adapter_luid").toString()!=QString::number(luid.Value))
-            return Result::fail("WireGuard 网卡身份无法确认");
+            return Result::fail("Could not verify the WireGuard adapter identity");
         marker["luid"]=QString::number(luid.Value);
         QJsonArray addrs,routes;
         for (const auto& ip:plan.addresses) {
             auto row=addressRow(luid,ip);
-            if (!absence(GetUnicastIpAddressEntry(&row))) return Result::fail("WireGuard 接口地址已存在");
+            if (!absence(GetUnicastIpAddressEntry(&row))) return Result::fail("The WireGuard interface address already exists");
             addrs.append(ip.toString());
         }
         for (const auto& prefix:plan.routes) {
             auto row=routeRow(luid,prefix);
-            if (!absence(GetIpForwardEntry2(&row))) return Result::fail("WireGuard 网段路由已存在");
+            if (!absence(GetIpForwardEntry2(&row))) return Result::fail("The WireGuard subnet route already exists");
             routes.append(prefix.text());
         }
         marker["addresses"]=addrs; marker["routes"]=routes;
@@ -586,7 +586,7 @@ Result runWireGuard(const QString& root, QByteArray payload,const std::function<
             if (enabled) {
                 MIB_IPINTERFACE_ROW row{};
                 if (!interfaceMtu(luid,ipv6,row) || !row.NlMtu)
-                    return Result::fail("WireGuard 接口 MTU 无法读回");
+                    return Result::fail("Could not read back the WireGuard interface MTU");
                 marker[ipv6?"mtu6":"mtu4"]=QJsonObject{{"before",double(row.NlMtu)},{"after",double(plan.mtu)}};
             }
             QStringList target;
@@ -594,23 +594,23 @@ Result runWireGuard(const QString& root, QByteArray payload,const std::function<
                 if ((ip.protocol()==QAbstractSocket::IPv6Protocol)==ipv6) target.append(ip.toString());
             if (target.isEmpty()) continue;
             const auto before=dnsServers(ipv6);
-            if (!before) return Result::fail("WireGuard 接口 DNS 无法读回");
+            if (!before) return Result::fail("Could not read back the WireGuard interface DNS");
             marker[ipv6?"dns6":"dns4"]=QJsonObject{{"before",QJsonArray::fromStringList(*before)},
                                                     {"after",QJsonArray::fromStringList(target)}};
         }
-        if (!connected()||!saveRecovery(root,marker)) return Result::fail("无法登记 WireGuard 路由和 DNS 恢复意图");
+        if (!connected()||!saveRecovery(root,marker)) return Result::fail("Could not record WireGuard route and DNS recovery intent");
         for (const bool ipv6:{false,true}) {
             const auto mtu=marker.value(ipv6?"mtu6":"mtu4").toObject();
             if (!mtu.isEmpty() && (!connected()||!writeMtu(luid,ipv6,ULONG(mtu.value("before").toInt()),plan.mtu)))
-                return Result::fail("WireGuard 接口 MTU 写入或读回失败");
+                return Result::fail("WireGuard interface MTU write or readback failed");
         }
         for (const auto& ip:plan.addresses) {
             auto row=addressRow(luid,ip);
-            if (!connected()||CreateUnicastIpAddressEntry(&row)!=NO_ERROR) return Result::fail("WireGuard 接口地址写入失败");
+            if (!connected()||CreateUnicastIpAddressEntry(&row)!=NO_ERROR) return Result::fail("WireGuard interface address write failed");
         }
         for (const auto& prefix:plan.routes) {
             auto row=routeRow(luid,prefix);
-            if (!connected()||CreateIpForwardEntry2(&row)!=NO_ERROR) return Result::fail("WireGuard 路由写入失败");
+            if (!connected()||CreateIpForwardEntry2(&row)!=NO_ERROR) return Result::fail("WireGuard route write failed");
         }
         for (const bool ipv6:{false,true}) {
             const auto target=marker.value(ipv6?"dns6":"dns4").toObject().value("after").toArray();
@@ -618,20 +618,20 @@ Result runWireGuard(const QString& root, QByteArray payload,const std::function<
             QStringList expected;
             for (const auto& ip:target) expected.append(ip.toString());
             if (!connected()||!setDns(dns,ipv6,expected)||!waitForDns(ipv6,expected))
-                return Result::fail("WireGuard 接口 DNS 写入或读回失败");
+                return Result::fail("WireGuard interface DNS write or readback failed");
         }
         timer.restart();
         do {
             if (activeRoutes(plan,luid,endpoints)) return {};
             Sleep(50);
         } while (connected()&&timer.elapsed()<3500);
-        return Result::fail("WireGuard 接口或分流路由未达到预期");
+        return Result::fail("The WireGuard interface or split routes did not reach the expected state");
     };
     result=prepare();
     while (result.ok && connected()) {
         const auto observed=helper.command("status").value("observation").toObject();
         if (observed.value("adapter_luid").toString()!=QString::number(luid.Value)||!activeRoutes(plan,luid,endpoints)) {
-            result=Result::fail("WireGuard 设备或出口路径已改变，正在清理");
+            result=Result::fail("The WireGuard device or exit path changed; cleanup is in progress");
             break;
         }
         for (const bool ipv6:{false,true}) {
@@ -640,7 +640,7 @@ Result runWireGuard(const QString& root, QByteArray payload,const std::function<
             QStringList expected;
             for (const auto& ip:target) expected.append(ip.toString());
             if (dnsServers(ipv6)!=std::optional<QStringList>(expected)) {
-                result=Result::fail("WireGuard 接口 DNS 已改变，正在清理");
+                result=Result::fail("The WireGuard interface DNS changed; cleanup is in progress");
                 break;
             }
         }
@@ -662,7 +662,7 @@ Result runWireGuard(const QString& root, QByteArray payload,const std::function<
     QElapsedTimer finish; finish.start();
     while (finish.elapsed()<2000 && adapter(observed) && observed.Value) Sleep(50);
     if (!stopped || !adapter(observed) || observed.Value || !clean || !noOwnedRows(marker) || !QFile::remove(root+markerName))
-        result=Result::fail("WireGuard 清理尚未确认，已保留恢复标记");
+        result=Result::fail("WireGuard cleanup is unconfirmed; the recovery marker was kept");
     if (stop && result.ok) return {true,{},{{"op","wireguard-stopped"},{"cleanup_confirmed",true}}};
     if (replied && result.ok) return {};
     return result;

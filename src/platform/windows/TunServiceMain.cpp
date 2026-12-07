@@ -87,27 +87,27 @@ QString pipeSid(HANDLE pipe) {
 }
 bool clientPresent(HANDLE pipe) { DWORD available=0; return WaitForSingleObject(stopEvent,0)!=WAIT_OBJECT_0&&PeekNamedPipe(pipe,nullptr,0,nullptr,&available,nullptr); }
 Result copySnapshot(HANDLE pipe,const QString& work,const QString& target,QByteArray& config) {
-    if (work.size()>4096||work.contains(QChar::Null)||!QRegularExpression("^[A-Za-z]:[/\\\\]").match(work).hasMatch()||!QDir::isAbsolutePath(work)||GetDriveTypeW(w(work.left(3)))!=DRIVE_FIXED) return Result::fail("TUN 快照必须位于本机固定磁盘");
+    if (work.size()>4096||work.contains(QChar::Null)||!QRegularExpression("^[A-Za-z]:[/\\\\]").match(work).hasMatch()||!QDir::isAbsolutePath(work)||GetDriveTypeW(w(work.left(3)))!=DRIVE_FIXED) return Result::fail("The TUN snapshot must be on a local fixed drive");
     QByteArray raw; QStringList providers; auto result=Result{};
-    if (!ImpersonateNamedPipeClient(pipe)) return Result::fail("无法模拟安装账户读取快照");
-    if (!safePath(work)||!safePath(work+"/config.yaml")) result=Result::fail("TUN 快照不允许重解析路径");
+    if (!ImpersonateNamedPipeClient(pipe)) return Result::fail("Could not impersonate the installation account to read the snapshot");
+    if (!safePath(work)||!safePath(work+"/config.yaml")) result=Result::fail("TUN snapshot reparse paths are not allowed");
     else result=readFile(work+"/config.yaml",raw,8*1024*1024);
     if (!RevertToSelf()) ExitProcess(40);
     if (!result.ok) return result; result=prepareTunRuntime(raw,config,providers); if (!result.ok) return result;
-    if (!QDir().mkpath(target)||!privateAcl(target)||!writeAtomic(target+"/config.yaml",config).ok) return Result::fail("无法创建受保护 TUN 会话");
+    if (!QDir().mkpath(target)||!privateAcl(target)||!writeAtomic(target+"/config.yaml",config).ok) return Result::fail("Could not create a protected TUN session");
     QStringList paths=providers; paths.append({"country.mmdb","geoip.db","geoip.metadb","geoip.dat","geosite.dat","ASN.mmdb"}); qint64 total=config.size();
     for (const auto& path:paths) {
-        if (!clientPresent(pipe)) return Result::fail("TUN 启动已取消");
+        if (!clientPresent(pipe)) return Result::fail("TUN startup was cancelled");
         QByteArray bytes; bool exists=false;
-        if (!ImpersonateNamedPipeClient(pipe)) return Result::fail("无法读取 TUN 数据快照");
+        if (!ImpersonateNamedPipeClient(pipe)) return Result::fail("Could not read the TUN data snapshot");
         exists=QFileInfo::exists(work+'/'+path);
-        if (exists) { result=safePath(work+'/'+path)?readFile(work+'/'+path,bytes,128*1024*1024):Result::fail("TUN 快照不允许重解析点"); }
+        if (exists) { result=safePath(work+'/'+path)?readFile(work+'/'+path,bytes,128*1024*1024):Result::fail("TUN snapshot reparse points are not allowed"); }
         if (!RevertToSelf()) ExitProcess(40);
-        if (!result.ok) return Result::fail("TUN 快照复制失败");
-        if (!exists) { if (providers.contains(path)) return Result::fail("TUN Provider 快照缺失"); continue; }
-        if (providers.contains(path)&&!checkTunProvider(config,path,bytes).ok) return Result::fail("TUN Provider 快照校验失败，未启动权限内核");
-        total+=bytes.size(); if (total>512*1024*1024) return Result::fail("TUN 快照超过 512 MiB");
-        result=writeAtomic(target+'/'+path,bytes); if (!result.ok) return Result::fail("写入受保护 TUN 快照失败");
+        if (!result.ok) return Result::fail("TUN snapshot copy failed");
+        if (!exists) { if (providers.contains(path)) return Result::fail("The TUN provider snapshot is missing"); continue; }
+        if (providers.contains(path)&&!checkTunProvider(config,path,bytes).ok) return Result::fail("TUN provider snapshot validation failed; the privileged core was not started");
+        total+=bytes.size(); if (total>512*1024*1024) return Result::fail("The TUN snapshot exceeds 512 MiB");
+        result=writeAtomic(target+'/'+path,bytes); if (!result.ok) return Result::fail("Could not write the protected TUN snapshot");
     }
     return {};
 }
@@ -133,7 +133,7 @@ bool cleanStaleSession() {
     removeSession(root+"/sessions/"+record.value("session").toString()); return QFile::remove(marker);
 }
 Result runConnection(HANDLE pipe,const QString& owner) {
-    QByteArray line; if (!readLine(pipe,line,5000)||pipeSid(pipe)!=owner) return Result::fail("TUN 客户端身份不符");
+    QByteArray line; if (!readLine(pipe,line,5000)||pipeSid(pipe)!=owner) return Result::fail("The TUN client identity does not match");
     const auto request=QJsonDocument::fromJson(line).object();
     if (request.value("protocol").toInt()==2) {
         if (request.value("op")=="wireguard-idle"&&request.size()==2) {
@@ -142,7 +142,7 @@ Result runConnection(HANDLE pipe,const QString& owner) {
         }
         const auto size=request.value("size").toInt();
         if (request.value("op")!="wireguard-start"||request.size()!=3||size<1||size>256*1024||!cleanStaleSession()) {
-            respondWireGuard(pipe,Result::fail("WireGuard 请求无效，或 Mihomo TUN 清理未完成"));
+            respondWireGuard(pipe,Result::fail("Invalid WireGuard request, or Mihomo TUN cleanup is incomplete"));
             return {};
         }
         QByteArray payload(size,'\0');
@@ -159,7 +159,7 @@ Result runConnection(HANDLE pipe,const QString& owner) {
         }
         if (offset!=size) {
             payload.fill('\0');
-            respondWireGuard(pipe,Result::fail("WireGuard 配置传输未完成"));
+            respondWireGuard(pipe,Result::fail("WireGuard configuration transfer is incomplete"));
             return {};
         }
         auto result=runWireGuard(installRoot(),std::move(payload),[&] { return clientPresent(pipe); },
@@ -176,35 +176,35 @@ Result runConnection(HANDLE pipe,const QString& owner) {
         return {};
     }
     if (request.value("op")=="idle"&&request.value("protocol").toInt()==1&&request.size()==2) { respond(pipe,{true,{},{{"op","idle"},{"cleanup_confirmed",cleanStaleSession()}}}); return {}; }
-    if (request.value("op")!="start"||request.value("protocol").toInt()!=1||request.size()!=3) return Result::fail("TUN 启动协议无效");
-    if (!cleanStaleSession()||!recoverWireGuard(installRoot())) return Result::fail("上次隧道会话清理尚未确认，保留恢复标记");
-    if (hash(installRoot()+"/mihomo.exe")!=TunCoreSha256) return Result::fail("受保护内核哈希不符");
-    const auto existing=observeAdapter(); if (!existing.ok||existing.data.contains("luid")) return Result::fail("已有 Banapig 接口或待恢复路由；未覆盖现有网络");
+    if (request.value("op")!="start"||request.value("protocol").toInt()!=1||request.size()!=3) return Result::fail("Invalid TUN startup protocol");
+    if (!cleanStaleSession()||!recoverWireGuard(installRoot())) return Result::fail("Previous tunnel session cleanup is unconfirmed; the recovery marker was kept");
+    if (hash(installRoot()+"/mihomo.exe")!=TunCoreSha256) return Result::fail("The protected core hash does not match");
+    const auto existing=observeAdapter(); if (!existing.ok||existing.data.contains("luid")) return Result::fail("A Banapig interface or pending recovery route already exists; the current network was not overwritten");
     const auto target=installRoot()+"/sessions/"+newId(); QByteArray config;
     auto result=copySnapshot(pipe,request.value("work").toString(),target,config); if (!result.ok) { removeSession(target); return result; }
-    if (!clientPresent(pipe)) { removeSession(target); return Result::fail("TUN 启动已取消"); }
+    if (!clientPresent(pipe)) { removeSession(target); return Result::fail("TUN startup was cancelled"); }
     TunApiGate* gate=nullptr; Result gateResult; bool ipv6Required=false;
     QMetaObject::invokeMethod(QCoreApplication::instance(),[&] {
         try {
             auto node=YAML::Load(config.toStdString()); const auto endpoint=QString::fromStdString(node["external-controller"].as<std::string>()); const auto publicSecret=QString::fromStdString(node["secret"].as<std::string>());
             ipv6Required=node["tun"]["inet6-address"].IsSequence()&&node["tun"]["inet6-address"].size()>0;
             QString secret; for (int i=0;i<8;++i) secret+=QString("%1").arg(QRandomGenerator::system()->generate(),8,16,QChar('0'));
-            QTcpServer reservation; if (!reservation.listen(QHostAddress::LocalHost,0)) { gateResult=Result::fail("无法分配私有 TUN 控制端口"); return; }
+            QTcpServer reservation; if (!reservation.listen(QHostAddress::LocalHost,0)) { gateResult=Result::fail("Could not allocate a private TUN control port"); return; }
             const auto port=reservation.serverPort(); reservation.close(); gate=new TunApiGate;
             gateResult=gate->listen(endpoint.section(':',1).toInt(),port,publicSecret,secret);
             if (!gateResult.ok) { delete gate; gate=nullptr; return; }
             node["external-controller"]=QString("127.0.0.1:%1").arg(port).toStdString(); node["secret"]=secret.toStdString(); config=QByteArray::fromStdString(YAML::Dump(node));
             gateResult=writeAtomic(target+"/config.yaml",config);
-        } catch (...) { gateResult=Result::fail("TUN 控制入口配置失败"); }
+        } catch (...) { gateResult=Result::fail("TUN control configuration failed"); }
     },Qt::BlockingQueuedConnection);
     const auto destroyGate=[&] { if (gate) QMetaObject::invokeMethod(QCoreApplication::instance(),[&] { delete gate; gate=nullptr; },Qt::BlockingQueuedConnection); };
     if (!gateResult.ok) { destroyGate(); removeSession(target); return gateResult; }
     // Persist the recovery marker before the elevated process can change networking.
     const auto marker=installRoot()+"/session.json";
     QJsonObject recovery{{"session",QFileInfo(target).fileName()},{"owner",owner}};
-    if (!writeAtomic(marker,QJsonDocument(recovery).toJson()).ok) { destroyGate(); removeSession(target); return Result::fail("TUN 恢复标记写入失败"); }
+    if (!writeAtomic(marker,QJsonDocument(recovery).toJson()).ok) { destroyGate(); removeSession(target); return Result::fail("Could not write the TUN recovery marker"); }
     HANDLE job=CreateJobObjectW(nullptr,nullptr); JOBOBJECT_EXTENDED_LIMIT_INFORMATION limits{}; limits.BasicLimitInformation.LimitFlags=JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE;
-    if (!job||!SetInformationJobObject(job,JobObjectExtendedLimitInformation,&limits,sizeof(limits))) { if (job) CloseHandle(job); destroyGate(); removeSession(target); return Result::fail("TUN 进程容器创建失败"); }
+    if (!job||!SetInformationJobObject(job,JobObjectExtendedLimitInformation,&limits,sizeof(limits))) { if (job) CloseHandle(job); destroyGate(); removeSession(target); return Result::fail("Could not create the TUN process container"); }
     const auto executable=QDir::toNativeSeparators(installRoot()+"/mihomo.exe"),cwd=QDir::toNativeSeparators(target);
     auto command=("\""+executable+"\" -d \""+cwd+"\" -f \""+cwd+"\\config.yaml\"").toStdWString();
     auto env=QProcessEnvironment::systemEnvironment(); for (const auto& key:env.keys()) if (key.startsWith("CLASH_")||key=="SAFE_PATHS"||key=="SKIP_SAFE_PATH_CHECK") env.remove(key); env.insert("SKIP_SAFE_PATH_CHECK","false");
@@ -213,29 +213,29 @@ Result runConnection(HANDLE pipe,const QString& owner) {
     auto entries=env.toStringList(); entries.sort(Qt::CaseInsensitive); std::wstring environment; for (const auto& entry:entries) { environment+=entry.toStdWString(); environment+=L'\0'; } environment+=L'\0';
     STARTUPINFOW startup{}; startup.cb=sizeof(startup); PROCESS_INFORMATION process{};
     PSECURITY_DESCRIPTOR processDescriptor=nullptr; const auto processAcl="D:P(A;;GA;;;SY)(A;;GA;;;BA)(A;;0x00101000;;;"+owner+")";
-    if (!ConvertStringSecurityDescriptorToSecurityDescriptorW(w(processAcl),SDDL_REVISION_1,&processDescriptor,nullptr)) { CloseHandle(job); destroyGate(); removeSession(target); return Result::fail("TUN 内核查询权限创建失败"); }
+    if (!ConvertStringSecurityDescriptorToSecurityDescriptorW(w(processAcl),SDDL_REVISION_1,&processDescriptor,nullptr)) { CloseHandle(job); destroyGate(); removeSession(target); return Result::fail("Could not create the TUN core query access handle"); }
     SECURITY_ATTRIBUTES processSecurity{sizeof(processSecurity),processDescriptor,FALSE};
     const bool created=CreateProcessW(w(executable),command.data(),&processSecurity,nullptr,FALSE,CREATE_SUSPENDED|CREATE_NO_WINDOW|CREATE_UNICODE_ENVIRONMENT,environment.data(),w(cwd),&startup,&process); LocalFree(processDescriptor);
-    if (!created) { CloseHandle(job); destroyGate(); removeSession(target); return Result::fail("TUN 内核无法启动"); }
-    if (!AssignProcessToJobObject(job,process.hProcess)) { TerminateProcess(process.hProcess,1); WaitForSingleObject(process.hProcess,2000); CloseHandle(process.hThread); CloseHandle(process.hProcess); CloseHandle(job); destroyGate(); removeSession(target); return Result::fail("TUN 内核容器关联失败"); }
-    if (!clientPresent(pipe)) { TerminateJobObject(job,0); WaitForSingleObject(process.hProcess,2000); CloseHandle(process.hThread); CloseHandle(process.hProcess); CloseHandle(job); destroyGate(); removeSession(target); return Result::fail("TUN 启动已取消"); }
+    if (!created) { CloseHandle(job); destroyGate(); removeSession(target); return Result::fail("Could not start the TUN core"); }
+    if (!AssignProcessToJobObject(job,process.hProcess)) { TerminateProcess(process.hProcess,1); WaitForSingleObject(process.hProcess,2000); CloseHandle(process.hThread); CloseHandle(process.hProcess); CloseHandle(job); destroyGate(); removeSession(target); return Result::fail("Could not attach the TUN core to its container"); }
+    if (!clientPresent(pipe)) { TerminateJobObject(job,0); WaitForSingleObject(process.hProcess,2000); CloseHandle(process.hThread); CloseHandle(process.hProcess); CloseHandle(job); destroyGate(); removeSession(target); return Result::fail("TUN startup was cancelled"); }
     QMetaObject::invokeMethod(QCoreApplication::instance(),[&] { gate->setBackendVerifier([pid=process.dwProcessId](int clientPort,int serverPort) { return ownsCoreConnection(pid,clientPort,serverPort); }); },Qt::BlockingQueuedConnection);
     ResumeThread(process.hThread); CloseHandle(process.hThread);
     bool replied=false,stop=false;
     do {
-        auto observed=observeAdapter(); observed.data["op"]=replied?"status":"started"; observed.data["ipv6_required"]=ipv6Required; observed.data["pid"]=double(process.dwProcessId); observed.data["api_pid"]=double(GetCurrentProcessId()); if (!observed.ok||WaitForSingleObject(process.hProcess,0)==WAIT_OBJECT_0) { result=Result::fail("TUN 内核已退出或接口无法读取"); break; }
-        if (observed.data.contains("luid")&&recovery.value("luid")!=observed.data.value("luid")) { recovery["luid"]=observed.data.value("luid"); if (!writeAtomic(marker,QJsonDocument(recovery).toJson()).ok) { result=Result::fail("TUN 接口恢复身份写入失败"); break; } }
-        if (!respond(pipe,observed)) { result=Result::fail("TUN 客户端已离开"); break; } replied=true;
-        if (!readLine(pipe,line,6000)) { result=Result::fail("TUN 会话心跳结束"); break; }
-        const auto op=QJsonDocument::fromJson(line).object(); if (op.size()!=1||!op.value("op").isString()) { result=Result::fail("TUN 会话命令无效"); break; }
-        stop=op.value("op")=="stop"; if (!stop&&op.value("op")!="status") { result=Result::fail("TUN 会话不支持此命令"); break; }
+        auto observed=observeAdapter(); observed.data["op"]=replied?"status":"started"; observed.data["ipv6_required"]=ipv6Required; observed.data["pid"]=double(process.dwProcessId); observed.data["api_pid"]=double(GetCurrentProcessId()); if (!observed.ok||WaitForSingleObject(process.hProcess,0)==WAIT_OBJECT_0) { result=Result::fail("The TUN core exited or its interface could not be read"); break; }
+        if (observed.data.contains("luid")&&recovery.value("luid")!=observed.data.value("luid")) { recovery["luid"]=observed.data.value("luid"); if (!writeAtomic(marker,QJsonDocument(recovery).toJson()).ok) { result=Result::fail("Could not write the TUN interface recovery identity"); break; } }
+        if (!respond(pipe,observed)) { result=Result::fail("The TUN client disconnected"); break; } replied=true;
+        if (!readLine(pipe,line,6000)) { result=Result::fail("The TUN session heartbeat expired"); break; }
+        const auto op=QJsonDocument::fromJson(line).object(); if (op.size()!=1||!op.value("op").isString()) { result=Result::fail("Invalid TUN session command"); break; }
+        stop=op.value("op")=="stop"; if (!stop&&op.value("op")!="status") { result=Result::fail("This command is not supported by the TUN session"); break; }
     } while (!stop&&WaitForSingleObject(stopEvent,0)!=WAIT_OBJECT_0);
     disableTun(config,process.dwProcessId); TerminateJobObject(job,0); WaitForSingleObject(process.hProcess,3000); CloseHandle(process.hProcess); CloseHandle(job); destroyGate();
     auto final=observeAdapter(); QElapsedTimer cleanupTimer; cleanupTimer.start();
     while (final.ok&&(final.data.value("any_routes").toBool()||final.data.value("adapter_up").toBool())&&cleanupTimer.elapsed()<2000) { Sleep(50); final=observeAdapter(); }
     const bool clean=final.ok&&!final.data.value("any_routes").toBool()&&!final.data.value("adapter_up").toBool();
     if (clean) { QFile::remove(marker); removeSession(target); }
-    if (stop) respond(pipe,clean?Result{true,{},{{"op","stopped"},{"cleanup_confirmed",true}}}:Result::fail("TUN 已停止，但路由清理未确认；恢复标记已保留"));
+    if (stop) respond(pipe,clean?Result{true,{},{{"op","stopped"},{"cleanup_confirmed",true}}}:Result::fail("TUN stopped, but route cleanup is unconfirmed; the recovery marker was kept"));
     return replied?Result{}:result;
 }
 void WINAPI serviceMain(DWORD,wchar_t**) {
@@ -281,7 +281,7 @@ int install(const QString& owner) {
     }
     if (!acl(root+"/mihomo.exe")||!writeAtomic(root+"/owner.json",QJsonDocument(QJsonObject{{"protocol",1},{"sid",owner},{"version",BANAPIG_VERSION},{"advanced_options",true},{"wireguard",true}}).toJson()).ok||!acl(root+"/owner.json")||!QDir().mkpath(root+"/sessions")||!privateAcl(root+"/sessions")) { CloseServiceHandle(scm); return 18; }
     const auto command="\""+QDir::toNativeSeparators(root+"/BanapigTunService.exe")+"\" --service";
-    auto service=CreateServiceW(scm,L"BanapigTun",L"Banapig TUN 权限服务",SERVICE_ALL_ACCESS,SERVICE_WIN32_OWN_PROCESS,SERVICE_DEMAND_START,SERVICE_ERROR_NORMAL,w(command),nullptr,nullptr,nullptr,nullptr,nullptr);
+    auto service=CreateServiceW(scm,L"BanapigTun",L"Banapig TUN Permission Service",SERVICE_ALL_ACCESS,SERVICE_WIN32_OWN_PROCESS,SERVICE_DEMAND_START,SERVICE_ERROR_NORMAL,w(command),nullptr,nullptr,nullptr,nullptr,nullptr);
     if (!service) { CloseServiceHandle(scm); return 19; }
     const auto descriptor="D:P(A;;GA;;;SY)(A;;GA;;;BA)(A;;CCLCRPWPLOCRRC;;;"+owner+")"; PSECURITY_DESCRIPTOR security=nullptr;
     bool secured=ConvertStringSecurityDescriptorToSecurityDescriptorW(w(descriptor),SDDL_REVISION_1,&security,nullptr)&&SetServiceObjectSecurity(service,DACL_SECURITY_INFORMATION,security); if (security) LocalFree(security);

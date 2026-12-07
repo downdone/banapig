@@ -21,18 +21,18 @@ public:
     virtual bool proxyEnabled(const QJsonObject& snapshot) const = 0;
     virtual Result autoStart(bool enabled, const QString& executable) = 0;
     virtual Result readAutoStart(const QString& executable) = 0;
-    virtual Result readUrlProtocol(const QString&) { return Result::fail("此平台不支持协议关联"); }
-    virtual Result setUrlProtocol(bool,const QString&) { return Result::fail("此平台不支持协议关联"); }
+    virtual Result readUrlProtocol(const QString&) { return Result::fail("Protocol registration is not supported on this platform"); }
+    virtual Result setUrlProtocol(bool,const QString&) { return Result::fail("Protocol registration is not supported on this platform"); }
     virtual Result seal(const QByteArray& plain, QByteArray& encrypted) = 0;
     virtual Result open(const QByteArray& encrypted, QByteArray& plain) = 0;
     virtual Result secureDirectory(const QString& path) = 0;
     virtual Result attachChild(qint64 pid) = 0;
     virtual Result ownsTcpPort(qint64 pid, int port) = 0;
-    virtual Result tunServiceInfo(bool start = false) { Q_UNUSED(start); return Result::fail("此平台不支持网络权限服务"); }
-    virtual Result manageTunService(bool install, const QString& helper) { Q_UNUSED(install); Q_UNUSED(helper); return Result::fail("此平台不支持网络权限服务"); }
-    virtual Result repairTunService(const QString& helper) { Q_UNUSED(helper); return Result::fail("此平台不支持网络权限服务修复"); }
-    virtual Result networkInterfaces() { return Result::fail("此平台不支持网络接口观察"); }
-    virtual Result verifyTunServer(qintptr handle) { Q_UNUSED(handle); return Result::fail("此平台不支持网络权限服务身份核验"); }
+    virtual Result tunServiceInfo(bool start = false) { Q_UNUSED(start); return Result::fail("Network permission services are not supported on this platform"); }
+    virtual Result manageTunService(bool install, const QString& helper) { Q_UNUSED(install); Q_UNUSED(helper); return Result::fail("Network permission services are not supported on this platform"); }
+    virtual Result repairTunService(const QString& helper) { Q_UNUSED(helper); return Result::fail("Network permission service repair is not supported on this platform"); }
+    virtual Result networkInterfaces() { return Result::fail("Network interface observation is not supported on this platform"); }
+    virtual Result verifyTunServer(qintptr handle) { Q_UNUSED(handle); return Result::fail("Network permission service identity verification is not supported on this platform"); }
     virtual TunPipeOpen openTunPipe(const QString& name) { Q_UNUSED(name); return {}; }
 };
 std::shared_ptr<PlatformServices> createPlatformServices();

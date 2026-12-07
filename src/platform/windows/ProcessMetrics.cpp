@@ -6,21 +6,21 @@
 namespace banapig {
 Result processMemory(qint64 pid) {
     HANDLE process=OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION,FALSE,DWORD(pid));
-    if (!process) return Result::fail("无法读取内核内存");
+    if (!process) return Result::fail("Could not access core memory counters");
     PROCESS_MEMORY_COUNTERS_EX memory{}; memory.cb=sizeof(memory);
     const bool ok=GetProcessMemoryInfo(process,reinterpret_cast<PROCESS_MEMORY_COUNTERS*>(&memory),sizeof(memory)); CloseHandle(process);
-    return ok?Result{true,{},{{"working_set",double(memory.WorkingSetSize)},{"private_bytes",double(memory.PrivateUsage)}}}:Result::fail("内核内存读取失败");
+    return ok?Result{true,{},{{"working_set",double(memory.WorkingSetSize)},{"private_bytes",double(memory.PrivateUsage)}}}:Result::fail("Could not read core memory counters");
 }
 Result processCounters(qint64 pid) {
     HANDLE process=OpenProcess(PROCESS_QUERY_INFORMATION,FALSE,DWORD(pid));
-    if (!process) return Result::fail("无法打开进程");
+    if (!process) return Result::fail("Could not open the process");
     PROCESS_MEMORY_COUNTERS_EX memory{}; memory.cb=sizeof(memory); DWORD handles=0;
     FILETIME created{}, exited{}, kernel{}, user{};
     const bool ok=GetProcessMemoryInfo(process,reinterpret_cast<PROCESS_MEMORY_COUNTERS*>(&memory),sizeof(memory))
         && GetProcessHandleCount(process,&handles)
         && GetProcessTimes(process,&created,&exited,&kernel,&user);
     CloseHandle(process);
-    if (!ok) return Result::fail("无法读取进程计数");
+    if (!ok) return Result::fail("Could not read process counters");
     const auto cpuSeconds=double((quint64(user.dwHighDateTime)<<32|user.dwLowDateTime)
         +(quint64(kernel.dwHighDateTime)<<32|kernel.dwLowDateTime))/1e7;
     return Result{true,{},{{"pid",double(pid)},{"private_bytes",double(memory.PrivateUsage)},
@@ -30,13 +30,13 @@ Result processCounters(qint64 pid) {
 
 Result processMetrics(qint64 pid) {
     HANDLE process = OpenProcess(PROCESS_QUERY_INFORMATION | PROCESS_VM_READ, FALSE, DWORD(pid));
-    if (!process) return Result::fail("无法读取测量进程");
+    if (!process) return Result::fail("Could not access the measurement process");
     PROCESS_MEMORY_COUNTERS_EX memory{}; memory.cb = sizeof(memory); DWORD handles = 0;
     FILETIME created{}, exited{}, kernel{}, user{};
     const bool ok = GetProcessMemoryInfo(process, reinterpret_cast<PROCESS_MEMORY_COUNTERS*>(&memory), sizeof(memory)) && GetProcessHandleCount(process,&handles) && GetProcessTimes(process,&created,&exited,&kernel,&user);
-    CloseHandle(process); if (!ok) return Result::fail("进程资源采样失败");
+    CloseHandle(process); if (!ok) return Result::fail("Process resource sampling failed");
     int threads = 0; HANDLE snapshot = CreateToolhelp32Snapshot(TH32CS_SNAPTHREAD,0);
-    if (snapshot == INVALID_HANDLE_VALUE) return Result::fail("线程资源采样失败");
+    if (snapshot == INVALID_HANDLE_VALUE) return Result::fail("Thread resource sampling failed");
     THREADENTRY32 entry{}; entry.dwSize = sizeof(entry);
     if (Thread32First(snapshot,&entry)) do { if (entry.th32OwnerProcessID == DWORD(pid)) ++threads; } while (Thread32Next(snapshot,&entry)); CloseHandle(snapshot);
     const auto ticks = [](FILETIME value) { return (quint64(value.dwHighDateTime)<<32)|value.dwLowDateTime; };

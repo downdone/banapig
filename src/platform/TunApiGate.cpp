@@ -40,7 +40,7 @@ TunApiGate::TunApiGate(QObject* parent):QObject(parent),server_(this) { connect(
 TunApiGate::~TunApiGate() { server_.close(); const auto sockets=sockets_; for (auto* socket:sockets) { QObject::disconnect(socket,nullptr,nullptr,nullptr); socket->abort(); delete socket; } sockets_.clear(); }
 Result TunApiGate::listen(int publicPort,int privatePort,const QString& publicSecret,const QString& privateSecret) {
     privatePort_=privatePort; publicSecret_=publicSecret.toUtf8(); privateSecret_=privateSecret.toUtf8();
-    return server_.listen(QHostAddress::LocalHost,quint16(publicPort))?Result{}:Result::fail("TUN 控制入口端口被占用");
+    return server_.listen(QHostAddress::LocalHost,quint16(publicPort))?Result{}:Result::fail("The TUN control port is already in use");
 }
 void TunApiGate::accept() {
     while (auto* socket=server_.nextPendingConnection()) {
