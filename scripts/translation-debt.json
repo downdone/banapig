@@ -312,12 +312,9 @@
     ],
     "src/profile/ProfileStore.cpp": [
       "0593fac7c5015690",
-      "08fec96cbbdce652",
-      "0ef4798c1a37148d",
       "0f83731ddac8a898",
       "10f1996441a59729",
       "1173d39d42df8cea",
-      "11d896f418c3dfb7",
       "15c671c1df4ccced",
       "216d0aaf8d92d085",
       "2b6c1ab77916161e",
@@ -338,8 +335,6 @@
       "68e5240334f2624b",
       "696600d9af76bd20",
       "7019a3c68450fbf6",
-      "7180e1b891f1b3b5",
-      "7620450f7f4c88de",
       "7d115536805287a1",
       "7e4eae353f2ddf7b",
       "7e611ee935b50c40",
@@ -373,7 +368,6 @@
       "e9804e5824a98acd",
       "ec56c4151d2e6e66",
       "ef55ad7f536981ee",
-      "f162dd342b0c12c4",
       "f2f3198ebee917d0",
       "fefb3090e488b3cc"
     ],
@@ -454,35 +448,8 @@
       "f35cb401814e4c91",
       "f7cb251618f5f1be"
     ],
-    "src/ui/ChainPreview.h": [
-      "06e48c0da8a3f24d",
-      "0ea8cf0a0a6f9a92",
-      "1880396353ea4f06",
-      "2e6c4a301b11cbfd",
-      "45fa962b36029c5a",
-      "4af28c0442ee7677",
-      "5cf4c48258f41f5d",
-      "93e0e7c1d242f09c",
-      "9da696f92953c3f7",
-      "cb5da055d3f58522"
-    ],
     "src/ui/design/ShadowrocketStyleSheet.cpp": [
       "6c68a36321a2a955"
-    ],
-    "src/ui/GuiHost.cpp": [
-      "12b995ae7f87a07a"
-    ],
-    "src/ui/HomeMetricsView.cpp": [
-      "0300eeb733941728",
-      "2f7c25db36ce96a3",
-      "4420b38fc2c791a9",
-      "44e29af44a01fe04",
-      "a7856ee4efe147af",
-      "ae7bb95577d90c3f",
-      "ebc9ea387ead5156",
-      "ec444743b2578ec4",
-      "ee404583822bb858",
-      "f5b682477c0a482d"
     ],
     "src/ui/MainWindow.cpp": [
       "00ade56b1298bcc8",
@@ -1012,199 +979,6 @@
       "fbe8cd930c641090",
       "fdf5a91a6187c5d0",
       "fe7924154ec0333a"
-    ],
-    "src/ui/OverviewAccessCard.cpp": [
-      "0af1be5c5ce30ad1",
-      "b35489ea90e780c9"
-    ],
-    "src/ui/OverviewAccessCheck.cpp": [
-      "011af75a8e294f02",
-      "02fc1f72da58d13f",
-      "08729fca199db9d1",
-      "178a045ac21cd71f",
-      "1a17514142ebc00d",
-      "362883909c70ea61",
-      "91962c6770277412",
-      "ae3e69e1281284c5",
-      "c173ea99213d8dc1",
-      "f82e057d140aa35d"
-    ],
-    "src/ui/OverviewAccessDetails.cpp": [
-      "447f28c1934a4474",
-      "57326ee2cebe4901",
-      "62dc2e16922a9d14",
-      "77da34bbebfc0080",
-      "ae3e69e1281284c5",
-      "c1e6594c490aeca5",
-      "c51442286e0fd7e9",
-      "ca0a28f7094e5fa0",
-      "cbc1a152af936d0e",
-      "f0dbb2e2f7a977c7",
-      "f2a26b723b570a23",
-      "fdda4e7dfaa581f2"
-    ],
-    "src/ui/OverviewBanner.cpp": [
-      "28e69f3b2be7e84a",
-      "30a1420de97cc6a8",
-      "669da3c2b86765cd",
-      "687429fcef5489ab",
-      "81d35f919b9279bc",
-      "9502172834fa6300",
-      "ae7bb95577d90c3f",
-      "f5b682477c0a482d"
-    ],
-    "src/ui/OverviewNodeSummary.cpp": [
-      "291291ebac208742",
-      "36493882e9861b43",
-      "40b7de2f0cb8885e",
-      "4fa6cdbf13079926",
-      "6a05b94131434679",
-      "6b313a91336cc767",
-      "8b0ef19f4a7ba70e",
-      "9a10bb04609cf041",
-      "9e9770f284daa971",
-      "a9bb0e257106cd98",
-      "b3b2c1b125a2842d",
-      "ea381214c39f05ce"
-    ],
-    "src/ui/OverviewTrafficChart.cpp": [
-      "3dfd04cfee0c3f75",
-      "470967f9f3b78759"
-    ],
-    "src/ui/OverviewTrafficPanel.cpp": [
-      "0284446537da7fe5",
-      "1587c77e74f85b2f",
-      "1b8d820eae597208",
-      "24f1eb838febe63f",
-      "2a786e9aeb70d59e",
-      "2a9e9175f08b3b12",
-      "2e66d15b9bb87987",
-      "341f9be47bce1bc4",
-      "3dfd04cfee0c3f75",
-      "8e93676dad0dc40f",
-      "9473ca035909c843",
-      "97ea2c089caaed99",
-      "b71e8f19475a4e71",
-      "cb6849decf7c2546",
-      "e73444a586ece756",
-      "f0739b467a3ad99c"
-    ],
-    "src/ui/ProtocolImportQueue.cpp": [
-      "aa39c9ddf4ac551d",
-      "bfb09f17ebf32636"
-    ],
-    "src/ui/ProvidersDialog.cpp": [
-      "11b9806cab948214",
-      "15bc196c60fdc2f2",
-      "4dc8275e724cf977",
-      "60b472a324fb2691",
-      "69ddd4f68aa126b4",
-      "7dc96b1d8c1f54ed",
-      "87e2ce0db5352a4e",
-      "9808001bc45124dc",
-      "9a4df66fe6f82344",
-      "a3df4de5e9111a4d",
-      "b5feff41d162932c",
-      "b6665d26300defa1",
-      "cad1d24abec78dfe",
-      "d6911b849dea7a52",
-      "edbdcf54cbc59595",
-      "ef26f68852c0b9a9",
-      "f398b9732378fd04",
-      "f552faa457bc5187",
-      "fab74476d769d61d",
-      "fd5f102a4e9b0dcd"
-    ],
-    "src/ui/ProxyChainDialog.cpp": [
-      "1c53bb21a80a800e",
-      "4391d7baeeb0d5c5",
-      "4fa6cdbf13079926",
-      "7f0415fa51ccb3ed",
-      "93e0e7c1d242f09c",
-      "9e6d13a4c589e930",
-      "c1c0f8f118951d61",
-      "d54f7dcfecc0dcf6",
-      "d75b645a8e6ad88c",
-      "e33b27328867369c",
-      "e3509386995730e0",
-      "e5807da61afdce5b",
-      "e92219bdfd5bddd6",
-      "f144e111b4059d73",
-      "f42ce1b70d45f12a"
-    ],
-    "src/ui/ProxyLogsPage.cpp": [
-      "9bb4dcd9dc9abe7c"
-    ],
-    "src/ui/ProxyProfilesPage.cpp": [
-      "092ef78c71fa29c4",
-      "0b9411a73a423f76",
-      "0ccdf72e48933446",
-      "0fb902d0933978c2",
-      "18dc99ad95be347b",
-      "1a07f725c6df1bae",
-      "1b7ef0ef822b8cff",
-      "2ddcf50ac62b2826",
-      "4f88bcac8716b03a",
-      "525ef1eee8d74f5e",
-      "52fd59fbdbdcec19",
-      "57460d4532a3f90d",
-      "5949918c3ca8efc2",
-      "5a73ae60f30b9728",
-      "5a87452286d4f90d",
-      "5f4da3ef8bd6d710",
-      "67ba6ed04938f88b",
-      "83d9100e64118eec",
-      "8886b88248479de8",
-      "88b583adf6500ed4",
-      "9006893e9bcda594",
-      "97580ea80829067b",
-      "97c7126f1549e303",
-      "97cc1ec1164fbcd7",
-      "a3253681315fbf7f",
-      "a5b873621d6246b6",
-      "ade0afea53583e9e",
-      "cdf9f1df5707c03b",
-      "d668d407873c9aa3",
-      "d6c9f233f4b33a09",
-      "ede1f3abd30ff4f8",
-      "ef6a5735a6e5cfa1"
-    ],
-    "src/ui/ProxyTestsPage.cpp": [
-      "2aaef17986965813"
-    ],
-    "src/ui/SkeletonBlock.cpp": [
-      "2fd6c077269f8b5a"
-    ],
-    "src/ui/SmokeRunner.cpp": [
-      "c08f8117dd2de1b8",
-      "c796b1f596b0af89"
-    ],
-    "src/ui/TunnelLogsPage.cpp": [
-      "1551340f1df588a4"
-    ],
-    "src/ui/TunnelPeersPage.cpp": [
-      "199db7e5c60de682",
-      "2a365d77b24854a5",
-      "39ce41ab83c2ede9",
-      "58a9e210417748fb",
-      "bbf085b4c59b7f9f",
-      "c05313fc3bb6eb20",
-      "ee962f48680f5666",
-      "f303f9e47f081ef8"
-    ],
-    "src/ui/TunnelProfilesPage.cpp": [
-      "025241732150f186",
-      "0e17f8876ffeae76",
-      "1b7ef0ef822b8cff",
-      "2f8355ef7bbb1a23",
-      "4f436062f6519424",
-      "5309044d4b56ff73",
-      "5de205de2fb1e46f",
-      "5f0b3fc988b15d4a",
-      "7dca34d66f63bc30",
-      "ade0afea53583e9e",
-      "aedef18948366a5a",
-      "bfc77ec5700435c0"
     ]
   }
 }

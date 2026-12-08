@@ -1,3 +1,5 @@
+#include "UiText.h"
+#include <QCoreApplication>
 #include "SkeletonBlock.h"
 #include "UiTheme.h"
 #include <QPainter>
@@ -9,7 +11,7 @@ SkeletonBlock::SkeletonBlock(int lines, QWidget* parent) : QWidget(parent), line
     setAttribute(Qt::WA_TransparentForMouseEvents);
     setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Fixed);
     setFixedHeight(lines_ * (UiTheme::TableRow / 2) + (lines_ - 1) * 6);
-    setAccessibleName("正在读取");
+    UiText::set(this,"accessibleName",localized("SkeletonBlock","Reading"));
 }
 
 void SkeletonBlock::paintEvent(QPaintEvent*) {

@@ -463,7 +463,7 @@ add_test(NAME ui_components COMMAND banapig_ui_tests switchKnobKeepsContrastAcro
         repeatNavigationShowsTransientNotice navigationAndCloseDuringPendingWriteGiveFeedback
         navigationMovesFocusIntoPage sidebarToolButtonsActivateWithReturn
         taskWorkspaceEscapeReturnsAndRestoresFocus trayShowKeepsOpenTask
-        lightweightReopenShowsRestoreHint overviewRefreshIsQuiet
+        lightweightReopenKeepsStatusQuiet overviewRefreshIsQuiet
         overviewPrimaryActionFollowsConfigurationState overviewFailureRowsShowReasonAndRetry
         overviewIsReadOnly overviewFieldsAlignAndElide
         routeKeysRoundTripAndLegacyStaysStable

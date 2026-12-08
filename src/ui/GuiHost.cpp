@@ -43,7 +43,6 @@ void GuiHost::show(int page) {
     show(route_);
 }
 void GuiHost::show(Route route) {
-    const bool restoring = !window_ && shown_;
     if (isRoutableView(route)) route_ = route;
     routeKnown_ = true;
     if (retiring_) { reopen_ = true; return; }
@@ -78,8 +77,6 @@ void GuiHost::show(Route route) {
         });
     } else window_->navigate(route_);
     window_->show(); window_->raise(); window_->activateWindow();
-    // 忙碌反馈（批 3）：轻量重开的首帧前给一句状态栏短提示，首帧后清除。
-    if (restoring) window_->showTransientNotice(QStringLiteral("界面已恢复"), 1200);
     shown_ = true;
 }
 void GuiHost::dispose() {

@@ -2174,8 +2174,8 @@ private slots:
         host.dispose();
     }
 
-    // 批 3 忙碌反馈：轻量重开（窗口已释放）在首帧前提示「正在恢复界面…」，首帧后清除。
-    void lightweightReopenShowsRestoreHint() {
+    // Restored content is sufficient feedback; reopening must not emit a routine success notice.
+    void lightweightReopenKeepsStatusQuiet() {
         QTemporaryDir data; QVERIFY(seedDashboardFixture(data.path()));
         AppController controller(data.path(),true); QSignalSpy initialized(&controller,&AppController::initialized);
         controller.initialize(); QTRY_COMPARE(initialized.size(),1);
@@ -2184,8 +2184,8 @@ private slots:
         host.dispose(); QVERIFY(!host.window());
         host.show(0); QVERIFY(host.window());
         auto* notice=banapig::test::requireChild<QLabel>(host.window(),"transientNotice");
-        QCOMPARE(notice->text(),QString("界面已恢复"));
-        QTRY_VERIFY_WITH_TIMEOUT(notice->text().isEmpty(),2000);  // 提示保留 1.2s，留足余量
+        QVERIFY(notice->text().isEmpty());
+        QTest::qWait(30);QVERIFY(notice->text().isEmpty());
         host.dispose();
     }
 
@@ -2606,7 +2606,27 @@ private slots:
         banapig::test::requireChild<QPushButton>(&window,"overviewAccessTarget_google")->click();
         QCOMPARE(banapig::test::requireChild<QPushButton>(&window,"overviewAccessRecover")->text(),QString("开启代理"));
         QVERIFY(banapig::test::requireChild<QLabel>(&window,"overviewAccessResult")->text().contains("节点可以访问"));QCOMPARE(commands.size(),0);QVERIFY(!batch->running());
-        auto* detail=window.findChild<QDialog*>("overviewAccessDetails");QVERIFY(detail);QCOMPARE(detail->window()->objectName(),QString("overviewAccessDetailsWindow"));QVERIFY(detail->window()->width()<window.width());detail->reject();
+        auto* detail=window.findChild<QDialog*>("overviewAccessDetails");QVERIFY(detail);QCOMPARE(detail->window()->objectName(),QString("overviewAccessDetailsWindow"));QVERIFY(detail->window()->width()<window.width());
+        {
+            const auto restore=qScopeGuard([]{Translation::instance().setLanguage("zh_CN");});
+            auto* card=banapig::test::requireChild<QWidget>(&window,"overviewAccessCard_google");QVERIFY(card);
+            auto* resultText=banapig::test::requireChild<QLabel>(detail,"overviewAccessResult");QVERIFY(resultText);
+            auto* recover=banapig::test::requireChild<QPushButton>(detail,"overviewAccessRecover");QVERIFY(recover);
+            const auto generation=controller.state().generation;
+            QVERIFY(Translation::instance().setLanguage("en"));QCoreApplication::processEvents();QCoreApplication::processEvents();
+            QCOMPARE(all->text(),QString("Test all"));QCOMPARE(recover->text(),QString("Enable proxy"));QVERIFY(resultText->text().contains("enable the system proxy"));
+            auto* traffic=banapig::test::requireChild<QWidget>(&window,"overviewTrafficPanel");QVERIFY(traffic);
+            auto* heading=banapig::test::requireChild<QLabel>(traffic,"sectionTitle");QVERIFY(heading);
+            auto* today=banapig::test::requireChild<QLabel>(traffic,"trafficProxyToday");QVERIFY(today);
+            QTRY_VERIFY(heading->width()>=heading->fontMetrics().horizontalAdvance(heading->text()));
+            QTRY_VERIFY(today->width()>=today->fontMetrics().horizontalAdvance(today->text()));
+            QTest::qWait(50);
+            QCOMPARE(window.findChild<QWidget*>("overviewAccessCard_google"),card);QCOMPARE(evidence.outcome,AccessCheckOutcome::ProxyOff);QCOMPARE(controller.state().generation,generation);
+            const auto shots=qEnvironmentVariable("BANAPIG_UI_SCREENSHOTS");if(!shots.isEmpty()){QVERIFY(QDir().mkpath(shots));QVERIFY(window.grab().save(shots+"/components-overview-en.png"));QVERIFY(detail->window()->grab().save(shots+"/components-access-en.png"));}
+            QVERIFY(Translation::instance().setLanguage("zh_CN"));QCoreApplication::processEvents();QCoreApplication::processEvents();QCOMPARE(all->text(),QString("全部测试"));QCOMPARE(recover->text(),QString("开启代理"));
+            QCOMPARE(commands.size(),0);QVERIFY(!batch->running());QCOMPARE(platform->writes,0);
+        }
+        detail->reject();
         banapig::test::requireChild<QPushButton>(&window,"overviewAccessEditTargets")->click();
         auto* editor=window.findChild<QDialog*>("websiteTargetsDialog");QVERIFY(editor);QTRY_VERIFY(editor->isVisible());editor->reject();
         QJsonArray custom{QJsonObject{{"id","google"},{"name","Google"},{"url","https://www.google.com/generate_204"}},QJsonObject{{"id","custom-site"},{"name","自定义网站"},{"url","https://example.org/"}}};
@@ -2672,6 +2692,12 @@ private slots:
         QCOMPARE(name->text(),QString("n1"));QCOMPARE(delay->text(),QString("未测速"));QVERIFY(test->isEnabled());
         for(int i=0;i<10;++i)emit window.displayRouteChanged();QTest::qWait(25);QCOMPARE(probeRequests(),0);
         test->click();QTRY_VERIFY_WITH_TIMEOUT(!controller.testingNodes(),8000);QVERIFY2(delay->text()==QString("37 ms"),qPrintable(delay->text()+"\n"+delay->toolTip()));QCOMPARE(probeRequests(),1);
+        {
+            const auto restore=qScopeGuard([]{Translation::instance().setLanguage("zh_CN");});const auto generation=controller.state().generation;
+            QVERIFY(Translation::instance().setLanguage("en"));QCoreApplication::processEvents();QCoreApplication::processEvents();
+            QCOMPARE(name->text(),QString("n1"));QCOMPARE(delay->text(),QString("37 ms"));QCOMPARE(test->text(),QString("Test"));QCOMPARE(probeRequests(),1);QCOMPARE(controller.state().generation,generation);
+            QVERIFY(Translation::instance().setLanguage("zh_CN"));QCoreApplication::processEvents();QCoreApplication::processEvents();QCOMPARE(test->text(),QString("测速"));QCOMPARE(probeRequests(),1);
+        }
         auto group=proxies["GLOBAL"].toObject();group["now"]="n2";proxies["GLOBAL"]=group;emit controller.proxiesChanged();
         QTRY_COMPARE(name->text(),QString("n2"));QCOMPARE(delay->text(),QString("未测速"));
         wait=250;test->click();QCOMPARE(test->text(),QString("取消"));test->click();QTRY_VERIFY(!controller.testingNodes());
@@ -4018,6 +4044,16 @@ private slots:
         QTRY_VERIFY(!visibleProfileWorkspace(window));
         banapig::test::requireChild<QAction>(menu,"profileProvidersAction")->trigger(); QPointer<QDialog> dialog = window.findChild<QDialog*>("providersDialog"); QTRY_VERIFY(dialog); auto* table = dialog->findChild<QTableWidget*>("providersTable"); QTRY_COMPARE(table->rowCount(), 1); QCOMPARE(table->item(0,2)->text(), QString("1")); table->selectRow(0);
         auto* scope=dialog->findChild<QComboBox*>("providerScope");QVERIFY(scope);auto* refresh = dialog->findChild<QPushButton*>("refreshProvider");QTRY_VERIFY(refresh->isEnabled());
+        {
+            const auto restore=qScopeGuard([]{Translation::instance().setLanguage("zh_CN");});
+            const auto identity=QPersistentModelIndex(table->model()->index(0,0));auto* cell=table->item(0,0);const auto version=controller.profiles()[0].candidate;
+            QSignalSpy resets(table->model(),&QAbstractItemModel::modelReset),inserted(table->model(),&QAbstractItemModel::rowsInserted),commands(&controller,&AppController::operationStarted);
+            QVERIFY(Translation::instance().setLanguage("en"));QCoreApplication::processEvents();QCoreApplication::processEvents();
+            QCOMPARE(table->item(0,4)->text(),QString("Frozen"));QTest::qWait(50);QCOMPARE(scope->currentData().toString(),QString());QCOMPARE(table->item(0,0),cell);QVERIFY(identity.isValid());QVERIFY(table->selectionModel()->isSelected(identity));
+            const auto shots=qEnvironmentVariable("BANAPIG_UI_SCREENSHOTS");if(!shots.isEmpty()){QVERIFY(QDir().mkpath(shots));QVERIFY(dialog->window()->grab().save(shots+"/components-providers-en.png"));}
+            QVERIFY(Translation::instance().setLanguage("zh_CN"));QCoreApplication::processEvents();QCoreApplication::processEvents();QCOMPARE(table->item(0,4)->text(),QString("已冻结"));QCOMPARE(table->item(0,0),cell);
+            QCOMPARE(controller.profiles()[0].candidate,version);QCOMPARE(resets.size(),0);QCOMPARE(inserted.size(),0);QCOMPARE(commands.size(),0);QCOMPARE(table->rowCount(),1);
+        }
         scope->setCurrentIndex(scope->findData("rule-providers"));QVERIFY(table->isRowHidden(0));QVERIFY(!refresh->isEnabled());QVERIFY(!banapig::test::requireChild<QPushButton>(dialog,"refreshAllProviders")->isEnabled());
         scope->setCurrentIndex(0);QVERIFY(!table->isRowHidden(0));QTRY_VERIFY(refresh->isEnabled()); refresh->click(); QTRY_COMPARE(finished.size(),1); QVERIFY(!finished[0][0].toBool()); QCOMPARE(controller.profiles()[0].candidate, prepared.version);
         dialog->close(); QTRY_VERIFY(dialog.isNull()); QTRY_VERIFY(!visibleProfileWorkspace(window)); banapig::test::requireChild<QAction>(menu,"profileProvidersAction")->trigger(); dialog = window.findChild<QDialog*>("providersDialog"); QTRY_VERIFY(dialog); dialog->close(); QTRY_VERIFY(dialog.isNull());

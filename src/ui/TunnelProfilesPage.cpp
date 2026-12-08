@@ -1,3 +1,6 @@
+#include "common/TranslationScope.h"
+#include <QCoreApplication>
+#include "UiText.h"
 #include "TunnelProfilesPage.h"
 
 #include "ElidedLabel.h"
@@ -34,35 +37,35 @@ TunnelProfilesPage::TunnelProfilesPage(AppController* controller, QWidget* paren
     row->setContentsMargins(0,0,0,0);
     row->setSpacing(UiTheme::Spacing2);
     browse_ = new QToolButton(importRow);
-    browse_->setAccessibleName(QStringLiteral("选择 WireGuard CONF 文件"));
-    browse_->setAccessibleDescription(QStringLiteral("打开文件选择器，导入 .conf 或粘贴配置"));
+    UiText::set(browse_,"accessibleName",localized("TunnelProfilesPage","Choose WireGuard CONF file"));
+    UiText::set(browse_,"accessibleDescription",localized("TunnelProfilesPage","Open a file picker to import .conf, or paste a configuration"));
     browse_->setObjectName("tunnelProfileBrowse");
     browse_->setProperty("quiet",true);
     browse_->setProperty("importKinds",QStringLiteral("conf"));
-    browse_->setToolTip(QStringLiteral("选择 WireGuard CONF 文件"));
+    UiText::set(browse_,"toolTip",localized("TunnelProfilesPage","Choose WireGuard CONF file"));
     browse_->setFocusPolicy(Qt::StrongFocus);
     browse_->setIcon(UiIcons::icon(UiIcons::Glyph::Folder,UiTheme::Secondary));
     browse_->setIconSize(QSize(design::ShadowrocketStyle::icons.nav,design::ShadowrocketStyle::icons.nav));
-    browse_->setText("选择文件…");
+    UiText::set(browse_,"text",localized("TunnelProfilesPage","Choose file…"));
     browse_->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
     row->addWidget(browse_);
-    paste_ = WindowParts::button(QStringLiteral("粘贴配置…"),WindowParts::ButtonTier::Secondary);
+    paste_ = WindowParts::button(localized("TunnelProfilesPage","Paste configuration…"),WindowParts::ButtonTier::Secondary);
     paste_->setObjectName("tunnelProfilePaste");
-    paste_->setAccessibleName(QStringLiteral("粘贴 WireGuard 配置"));
-    paste_->setAccessibleDescription(QStringLiteral("从剪贴板读取完整的 .conf 文本并预览"));
+    UiText::set(paste_,"accessibleName",localized("TunnelProfilesPage","Paste WireGuard configuration"));
+    UiText::set(paste_,"accessibleDescription",localized("TunnelProfilesPage","Read a complete .conf from the clipboard and preview it"));
     row->addWidget(paste_);
     row->addStretch(1);
     layout->addWidget(importRow);
 
     auto* tools = new QHBoxLayout;
     tools->setSpacing(UiTheme::InlineGap2);
-    auto* heading = new QLabel(QStringLiteral("已保存"),this);
+    auto* heading = UiText::label(localized("TunnelProfilesPage","Saved"),this);
     heading->setObjectName("tunnelProfileCollectionHeading");UiTheme::applyTextRole(heading,UiTheme::TextRole::Section);
     tools->addWidget(heading);
     auto* count = new QLabel(this);
     count->setObjectName("tunnelProfileCollectionCount");UiTheme::applyTextRole(count,UiTheme::TextRole::Caption);
     count->setProperty("secondary",true);
-    count->setAccessibleName(QStringLiteral("隧道配置数量"));
+    UiText::set(count,"accessibleName",localized("TunnelProfilesPage","Tunnel profile count"));
     tools->addWidget(count);
     tools->addStretch();
     layout->addLayout(tools);
@@ -70,8 +73,8 @@ TunnelProfilesPage::TunnelProfilesPage(AppController* controller, QWidget* paren
     cards_ = new ProfileCardList(this);
     cards_->view()->setObjectName("tunnelProfileList");
     ProfileCardList::Capabilities capabilities;
-    capabilities.accessibleName=QStringLiteral("隧道配置卡片");
-    capabilities.emptyText=QStringLiteral("还没有隧道配置");
+    capabilities.accessibleName=QCoreApplication::translate("TunnelProfilesPage","Tunnel profile cards");
+    capabilities.emptyText=QCoreApplication::translate("TunnelProfilesPage","No tunnel profiles yet");
     capabilities.refresh=false;capabilities.selectCurrent=true;
     // 候选对比（更新变化）属于隧道能力：详情第 3 个页签展示新增网段/密钥变更。
     capabilities.reviewUpdate=true;
@@ -85,10 +88,10 @@ TunnelProfilesPage::TunnelProfilesPage(AppController* controller, QWidget* paren
     connect(cards_,&ProfileCardList::reviewUpdateRequested,this,&TunnelProfilesPage::reviewUpdateRequested);
     connect(cards_,&ProfileCardList::rowCountChanged,this,[this](int count) {
         if (auto* label=findChild<QLabel*>("tunnelProfileCollectionCount"))
-            label->setText(QStringLiteral("%1 个").arg(count));
+            label->setText(QCoreApplication::translate("TunnelProfilesPage","%1 items").arg(count));
     });
     connect(browse_,&QToolButton::clicked,this,[this] {
-        const auto path=QFileDialog::getOpenFileName(this,QStringLiteral("选择 WireGuard 配置"),{},
+        const auto path=QFileDialog::getOpenFileName(this,QCoreApplication::translate("TunnelProfilesPage","Choose WireGuard profile"),{},
                                                      QString::fromLatin1(kTunnelFileFilter));
         if (!path.isEmpty()) emit importFileRequested(path);
     });
@@ -102,6 +105,8 @@ TunnelProfilesPage::TunnelProfilesPage(AppController* controller, QWidget* paren
         syncRunningState();
     });
     connect(controller_,&AppController::profilesChanged,this,&TunnelProfilesPage::syncAvailability);
+    // Repaint the current snapshot without restarting work.
+    auto* language=new TranslationScope(this);language->bind(this,[this]{auto capabilities=cards_->capabilities();capabilities.accessibleName=QCoreApplication::translate("TunnelProfilesPage","Tunnel profile cards");capabilities.emptyText=QCoreApplication::translate("TunnelProfilesPage","No tunnel profiles yet");cards_->setCapabilities(capabilities);if(auto* label=findChild<QLabel*>("tunnelProfileCollectionCount"))label->setText(QCoreApplication::translate("TunnelProfilesPage","%1 items").arg(controller_->wireGuardProfiles().size()));});
     refreshProfiles();
     syncAvailability();
 }
@@ -111,7 +116,7 @@ void TunnelProfilesPage::refreshProfiles() {
     cards_->setProfiles({},controller_->wireGuardProfiles());
     syncRunningState();
     if (auto* label=findChild<QLabel*>("tunnelProfileCollectionCount"))
-        label->setText(QStringLiteral("%1 个").arg(controller_->wireGuardProfiles().size()));
+        label->setText(QCoreApplication::translate("TunnelProfilesPage","%1 items").arg(controller_->wireGuardProfiles().size()));
 }
 
 void TunnelProfilesPage::syncRunningState() {
@@ -134,7 +139,7 @@ void TunnelProfilesPage::focusImport() {
 
 void TunnelProfilesPage::select(const QString& id) { cards_->select(id); }
 void TunnelProfilesPage::setFeedback(const QString& text,const QString& tone) {
-    if(!text.isEmpty())emit feedbackRequested(text,tone);
+    if(!text.isEmpty())emit feedbackRequested(tone=="error"?Result::fail(text):Result::notice(text));
 }
 QString TunnelProfilesPage::currentId() const { return cards_->currentId(); }
 int TunnelProfilesPage::scrollPosition() const { return cards_->scrollPosition(); }

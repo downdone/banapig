@@ -12048,4 +12048,995 @@ Click the card to open its contents
             <translation>操作状态</translation>
         </message>
     </context>
+    <context>
+        <name>ChainPreview</name>
+        <message>
+            <location filename="../../src/ui/ChainPreview.h" line="11" />
+            <source>Select a node to preview the draft path</source>
+            <translation>选择节点以预览草稿路径</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ChainPreview.h" line="13" />
+            <source>The draft chain or a proxy group contains a cycle or exceeds 64 levels; adjust its upstream links</source>
+            <translation>草稿链或策略组存在循环或超过64层；请调整上游关系</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ChainPreview.h" line="16" />
+            <source>The chain exceeds 64 levels; adjust its upstream links</source>
+            <translation>链超过64层；请调整上游关系</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ChainPreview.h" line="17" />
+            <source>The draft chain contains a cycle; adjust its upstream links</source>
+            <translation>草稿链存在循环；请调整上游关系</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ChainPreview.h" line="18" />
+            <source>The upstream is not a current node or proxy group; select it again</source>
+            <translation>上游不在当前节点或策略组中；请重新选择</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ChainPreview.h" line="21" />
+            <source>… %1 hops …</source>
+            <translation>… %1 级 …</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ChainPreview.h" line="21" />
+            <source> (proxy group)</source>
+            <translation>（策略组）</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ChainPreview.h" line="22" />
+            <source>App → </source>
+            <translation>应用 → </translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ChainPreview.h" line="22" />
+            <source> → Destination</source>
+            <translation> → 目标</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ChainPreview.h" line="22" />
+            <source>
+Proxy groups select their members at runtime; no specific node is inferred.</source>
+            <translation>
+策略组由运行时选择，不推断具体节点。</translation>
+        </message>
+    </context>
+    <context>
+        <name>HomeMetricsView</name>
+        <message>
+            <location filename="../../src/ui/HomeMetricsView.cpp" line="21" />
+            <source>Traffic over the last 60 seconds, upload and download</source>
+            <translation>最近60秒流量曲线，上传与下载</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/HomeMetricsView.cpp" line="35" />
+            <source>↑ Upload</source>
+            <translation>↑ 上传</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/HomeMetricsView.cpp" line="35" />
+            <source>↓ Download</source>
+            <translation>↓ 下载</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/HomeMetricsView.cpp" line="35" />
+            <source>Active connections</source>
+            <translation>活动连接</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/HomeMetricsView.cpp" line="35" />
+            <source>Core memory</source>
+            <translation>内核内存</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/HomeMetricsView.cpp" line="37" />
+            <source>Website tests ›</source>
+            <translation>网站测试 ›</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/HomeMetricsView.cpp" line="43" />
+            <source>Working set of the managed core process; excludes the Banapig UI and subscription quota</source>
+            <translation>受控内核进程的工作集；不含Banapig界面内存，也不是订阅流量用量</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/HomeMetricsView.cpp" line="44" />
+            <source>Total ↑ </source>
+            <translation>累计 ↑ </translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/HomeMetricsView.cpp" line="44" />
+            <source>Last 60 seconds · refresh every 2 seconds</source>
+            <translation>最近60秒 · 2秒刷新</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/HomeMetricsView.cpp" line="44" />
+            <source>Sampled while the overview is visible and the core is ready</source>
+            <translation>首页可见且内核就绪时采样</translation>
+        </message>
+    </context>
+    <context>
+        <name>OverviewAccessCard</name>
+        <message>
+            <location filename="../../src/ui/OverviewAccessCard.cpp" line="31" />
+            <source>
+Click for recovery options</source>
+            <translation>
+点击查看处理方法</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/OverviewAccessCard.cpp" line="31" />
+            <source>
+Click to test</source>
+            <translation>
+点击测试</translation>
+        </message>
+    </context>
+    <context>
+        <name>OverviewAccessCheck</name>
+        <message>
+            <location filename="../../src/ui/OverviewAccessCheck.cpp" line="33" />
+            <source>Access checks</source>
+            <translation>访问检查</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/OverviewAccessCheck.cpp" line="35" />
+            <source>Previous websites</source>
+            <translation>上一页网站</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/OverviewAccessCheck.cpp" line="35" />
+            <source>Next websites</source>
+            <translation>下一页网站</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/OverviewAccessCheck.cpp" line="37" />
+            <location filename="../../src/ui/OverviewAccessCheck.cpp" line="85" />
+            <source>Test all</source>
+            <translation>全部测试</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/OverviewAccessCheck.cpp" line="38" />
+            <source>Edit targets</source>
+            <translation>编辑目标</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/OverviewAccessCheck.cpp" line="54" />
+            <source> access check</source>
+            <translation> 访问检查</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/OverviewAccessCheck.cpp" line="78" />
+            <source>Queued</source>
+            <translation>排队中</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/OverviewAccessCheck.cpp" line="80" />
+            <source>Cancelled</source>
+            <translation>已取消</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/OverviewAccessCheck.cpp" line="82" />
+            <source>Failed</source>
+            <translation>失败</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/OverviewAccessCheck.cpp" line="85" />
+            <source>Cancel testing</source>
+            <translation>取消测试</translation>
+        </message>
+    </context>
+    <context>
+        <name>OverviewAccessDetails</name>
+        <message>
+            <location filename="../../src/ui/OverviewAccessDetails.cpp" line="11" />
+            <source>%1 access check</source>
+            <translation>%1 访问检查</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/OverviewAccessDetails.cpp" line="14" />
+            <source>%1 is temporarily unavailable</source>
+            <translation>%1 暂时不可用</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/OverviewAccessDetails.cpp" line="14" />
+            <source>%1 rejected this request</source>
+            <translation>%1 拒绝了本次访问</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/OverviewAccessDetails.cpp" line="15" />
+            <source>The node can reach the site; enable the system proxy</source>
+            <translation>节点可以访问，请开启系统代理</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/OverviewAccessDetails.cpp" line="15" />
+            <source>Enable proxy</source>
+            <translation>开启代理</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/OverviewAccessDetails.cpp" line="16" />
+            <source>The node can reach the site, but the current access failed</source>
+            <translation>节点可以访问，当前访问未成功</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/OverviewAccessDetails.cpp" line="16" />
+            <source>Check proxy and rules</source>
+            <translation>检查代理与规则</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/OverviewAccessDetails.cpp" line="17" />
+            <source>Direct access succeeded, but the proxy node did not respond</source>
+            <translation>直接访问成功，代理节点未响应</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/OverviewAccessDetails.cpp" line="17" />
+            <source>Change node</source>
+            <translation>更换节点</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/OverviewAccessDetails.cpp" line="18" />
+            <source>Cannot currently access %1</source>
+            <translation>暂时无法访问 %1</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/OverviewAccessDetails.cpp" line="18" />
+            <source>Check connection</source>
+            <translation>检查连接</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/OverviewAccessDetails.cpp" line="22" />
+            <source>Retry</source>
+            <translation>重试</translation>
+        </message>
+    </context>
+    <context>
+        <name>OverviewBanner</name>
+        <message>
+            <location filename="../../src/ui/OverviewBanner.cpp" line="26" />
+            <source>↑ Upload</source>
+            <translation>↑ 上传</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/OverviewBanner.cpp" line="26" />
+            <source>↓ Download</source>
+            <translation>↓ 下载</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/OverviewBanner.cpp" line="26" />
+            <source>Proxy memory</source>
+            <translation>代理内存</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/OverviewBanner.cpp" line="26" />
+            <source>Active connections</source>
+            <translation>活跃连接</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/OverviewBanner.cpp" line="29" />
+            <source>Local proxy upload rate</source>
+            <translation>本地代理上传速率</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/OverviewBanner.cpp" line="29" />
+            <source>Local proxy download rate</source>
+            <translation>本地代理下载速率</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/OverviewBanner.cpp" line="29" />
+            <source>Managed proxy process working set; excludes the UI and independent tunnel process</source>
+            <translation>受控代理进程工作集；不包含界面及独立隧道进程</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/OverviewBanner.cpp" line="29" />
+            <source>Current active local proxy connections</source>
+            <translation>本地代理当前活跃连接数</translation>
+        </message>
+    </context>
+    <context>
+        <name>OverviewNodeSummary</name>
+        <message>
+            <location filename="../../src/ui/OverviewNodeSummary.cpp" line="33" />
+            <location filename="../../src/ui/OverviewNodeSummary.cpp" line="79" />
+            <source>Test</source>
+            <translation>测速</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/OverviewNodeSummary.cpp" line="67" />
+            <source>Selected by policy</source>
+            <translation>按策略选择</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/OverviewNodeSummary.cpp" line="68" />
+            <source>Testing…</source>
+            <translation>测速中…</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/OverviewNodeSummary.cpp" line="69" />
+            <source>Test failed</source>
+            <translation>测速失败</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/OverviewNodeSummary.cpp" line="69" />
+            <source>Expired</source>
+            <translation>已过期</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/OverviewNodeSummary.cpp" line="69" />
+            <source>Not tested</source>
+            <translation>未测速</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/OverviewNodeSummary.cpp" line="72" />
+            <source>
+Actual member of the current proxy group; different rules may select different nodes</source>
+            <translation>
+当前策略组的实际成员；不同规则可以选择不同节点</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/OverviewNodeSummary.cpp" line="75" />
+            <source>Node latency to the global test URL</source>
+            <translation>全局测试地址的节点延迟</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/OverviewNodeSummary.cpp" line="79" />
+            <source>Cancel</source>
+            <translation>取消</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/OverviewNodeSummary.cpp" line="81" />
+            <source>Another test is running; browsing and node switching remain available</source>
+            <translation>另一项测速正在进行，可继续浏览和切换节点</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/OverviewNodeSummary.cpp" line="81" />
+            <source>Cancel this node test</source>
+            <translation>取消本次节点测速</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/OverviewNodeSummary.cpp" line="81" />
+            <source>Measure the current node latency to the global test URL</source>
+            <translation>测量当前实际节点到全局测试地址的延迟</translation>
+        </message>
+    </context>
+    <context>
+        <name>OverviewTrafficChart</name>
+        <message>
+            <location filename="../../src/ui/OverviewTrafficChart.cpp" line="20" />
+            <source>Traffic over the last two minutes: solid gold for proxy, dash-dot berry for tunnel, on one time axis</source>
+            <translation>最近两分钟流量：代理金黄实线，隧道莓粉点划线，共用时间轴</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/OverviewTrafficChart.cpp" line="45" />
+            <location filename="../../src/ui/OverviewTrafficChart.cpp" line="70" />
+            <source>No traffic yet</source>
+            <translation>暂无流量</translation>
+        </message>
+    </context>
+    <context>
+        <name>OverviewTrafficPanel</name>
+        <message>
+            <location filename="../../src/ui/OverviewTrafficPanel.cpp" line="39" />
+            <source>Today</source>
+            <translation>今日</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/OverviewTrafficPanel.cpp" line="39" />
+            <source>This session</source>
+            <translation>本次</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/OverviewTrafficPanel.cpp" line="50" />
+            <source>Solid line with round markers</source>
+            <translation>实线圆点</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/OverviewTrafficPanel.cpp" line="51" />
+            <source>Dash-dot line with square markers</source>
+            <translation>点划线方点</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/OverviewTrafficPanel.cpp" line="91" />
+            <source>Live traffic (read-only)</source>
+            <translation>实时流量（只读）</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/OverviewTrafficPanel.cpp" line="145" />
+            <source>Local proxy</source>
+            <translation>本地代理</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/OverviewTrafficPanel.cpp" line="146" />
+            <source>Split tunnel</source>
+            <translation>分流隧道</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/OverviewTrafficPanel.cpp" line="151" />
+            <source>Traffic empty state</source>
+            <translation>流量空态说明</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/OverviewTrafficPanel.cpp" line="261" />
+            <source>Not connected</source>
+            <translation>未连接</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/OverviewTrafficPanel.cpp" line="262" />
+            <source>Today ↑ %1 · ↓ %2</source>
+            <translation>今日 ↑ %1 · ↓ %2</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/OverviewTrafficPanel.cpp" line="262" />
+            <source>Upload %1 · Download %2</source>
+            <translation>上传 %1 · 下载 %2</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/OverviewTrafficPanel.cpp" line="273" />
+            <source>Traffic trend</source>
+            <translation>流量趋势</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/OverviewTrafficPanel.cpp" line="273" />
+            <source>Link traffic</source>
+            <translation>链路流量</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/OverviewTrafficPanel.cpp" line="280" />
+            <source>No traffic yet</source>
+            <translation>暂无流量</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/OverviewTrafficPanel.cpp" line="282" />
+            <source>Waiting for samples</source>
+            <translation>等待采样</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/OverviewTrafficPanel.cpp" line="284" />
+            <source>Proxy and tunnel counters are separate and are not added together; Windows direct traffic is excluded</source>
+            <translation>代理与隧道分别计数、不相加；Windows 直连未统计</translation>
+        </message>
+    </context>
+    <context>
+        <name>ProtocolImportQueue</name>
+        <message>
+            <location filename="../../src/ui/ProtocolImportQueue.cpp" line="8" />
+            <source>At most four import links can await confirmation; handle the existing confirmations first</source>
+            <translation>待确认导入链接最多四个，请先处理现有确认框</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ProtocolImportQueue.cpp" line="13" />
+            <source>Confirm import</source>
+            <translation>确认导入</translation>
+        </message>
+    </context>
+    <context>
+        <name>ProvidersDialog</name>
+        <message>
+            <location filename="../../src/ui/ProvidersDialog.cpp" line="31" />
+            <source>Not referenced</source>
+            <translation>未引用</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ProvidersDialog.cpp" line="31" />
+            <source>Nodes</source>
+            <translation>节点</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ProvidersDialog.cpp" line="31" />
+            <source>Rules</source>
+            <translation>规则</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ProvidersDialog.cpp" line="34" />
+            <source>Inline</source>
+            <translation>内联</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ProvidersDialog.cpp" line="35" />
+            <source>Frozen</source>
+            <translation>已冻结</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ProvidersDialog.cpp" line="36" />
+            <source>Missing snapshot</source>
+            <translation>缺少快照</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ProvidersDialog.cpp" line="37" />
+            <source>Invalid snapshot</source>
+            <translation>快照无效</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ProvidersDialog.cpp" line="38" />
+            <source>Declaration mismatch</source>
+            <translation>声明不匹配</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ProvidersDialog.cpp" line="39" />
+            <source>Hash mismatch</source>
+            <translation>哈希不一致</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ProvidersDialog.cpp" line="47" />
+            <source>Rule and node sources</source>
+            <translation>规则源与节点源</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ProvidersDialog.cpp" line="48" />
+            <location filename="../../src/ui/ProvidersDialog.cpp" line="94" />
+            <source>Pending version</source>
+            <translation>待使用版本</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ProvidersDialog.cpp" line="48" />
+            <location filename="../../src/ui/ProvidersDialog.cpp" line="94" />
+            <source>Previous version</source>
+            <translation>上次使用版本</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ProvidersDialog.cpp" line="48" />
+            <source>Source version</source>
+            <translation>来源版本</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ProvidersDialog.cpp" line="49" />
+            <source>Source scope</source>
+            <translation>来源范围</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ProvidersDialog.cpp" line="49" />
+            <location filename="../../src/ui/ProvidersDialog.cpp" line="95" />
+            <source>All sources</source>
+            <translation>全部来源</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ProvidersDialog.cpp" line="49" />
+            <location filename="../../src/ui/ProvidersDialog.cpp" line="95" />
+            <source>Rule sources</source>
+            <translation>规则源</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ProvidersDialog.cpp" line="49" />
+            <location filename="../../src/ui/ProvidersDialog.cpp" line="95" />
+            <source>Node sources</source>
+            <translation>节点源</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ProvidersDialog.cpp" line="50" />
+            <source>Reading…</source>
+            <translation>正在读取…</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ProvidersDialog.cpp" line="51" />
+            <location filename="../../src/ui/ProvidersDialog.cpp" line="96" />
+            <source>Name</source>
+            <translation>名称</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ProvidersDialog.cpp" line="51" />
+            <location filename="../../src/ui/ProvidersDialog.cpp" line="96" />
+            <source>Category</source>
+            <translation>类别</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ProvidersDialog.cpp" line="51" />
+            <location filename="../../src/ui/ProvidersDialog.cpp" line="96" />
+            <source>Entries</source>
+            <translation>条目</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ProvidersDialog.cpp" line="51" />
+            <location filename="../../src/ui/ProvidersDialog.cpp" line="96" />
+            <source>Snapshot time</source>
+            <translation>快照时间</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ProvidersDialog.cpp" line="51" />
+            <location filename="../../src/ui/ProvidersDialog.cpp" line="96" />
+            <source>Status</source>
+            <translation>状态</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ProvidersDialog.cpp" line="72" />
+            <source>This version has no matching sources</source>
+            <translation>此版本没有对应来源</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ProvidersDialog.cpp" line="75" />
+            <source>This scope has no matching sources</source>
+            <translation>此范围没有对应来源</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ProvidersDialog.cpp" line="89" />
+            <source>The update is ready; review the changes and apply it.</source>
+            <translation>更新已就绪，可查看变化并应用。</translation>
+        </message>
+    </context>
+    <context>
+        <name>ProxyChainDialog</name>
+        <message>
+            <location filename="../../src/ui/ProxyChainDialog.cpp" line="24" />
+            <source>Upstream proxy chain · %1</source>
+            <translation>上游代理链 · %1</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ProxyChainDialog.cpp" line="25" />
+            <source>Choose how a node connects to its upstream.</source>
+            <translation>为节点选择连接上游。</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ProxyChainDialog.cpp" line="25" />
+            <source>Choose the upstream node or proxy group used to reach each static node server. Traffic passes through the upstream first; indirect cycles are checked before saving. Dynamic provider nodes keep their source configuration.</source>
+            <translation>为静态节点指定连接其服务器时使用的上游节点或策略组。流量先经过上游，再连接所选节点；保存前检查间接循环。动态Provider节点沿用来源配置。</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ProxyChainDialog.cpp" line="26" />
+            <location filename="../../src/ui/ProxyChainDialog.cpp" line="38" />
+            <source>This profile has no static nodes with editable upstream links</source>
+            <translation>此配置没有可设置上游的静态节点</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ProxyChainDialog.cpp" line="26" />
+            <source>Connection upstream</source>
+            <translation>连接上游</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ProxyChainDialog.cpp" line="26" />
+            <location filename="../../src/ui/ProxyChainDialog.cpp" line="37" />
+            <source>Use subscription or node definition</source>
+            <translation>沿用订阅或节点定义</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ProxyChainDialog.cpp" line="26" />
+            <location filename="../../src/ui/ProxyChainDialog.cpp" line="37" />
+            <source>No upstream (direct dial)</source>
+            <translation>无上游（直接拨号）</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ProxyChainDialog.cpp" line="27" />
+            <source>Proxy chain direction in the draft</source>
+            <translation>草稿中的代理链方向</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ProxyChainDialog.cpp" line="28" />
+            <source>Use source definitions for all</source>
+            <translation>全部沿用来源</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ProxyChainDialog.cpp" line="28" />
+            <source>Reading nodes…</source>
+            <translation>正在读取节点…</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ProxyChainDialog.cpp" line="29" />
+            <source>Save and validate</source>
+            <translation>保存并校验</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ProxyChainDialog.cpp" line="43" />
+            <source>Saved upstream: </source>
+            <translation>已保存上游：</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ProxyChainDialog.cpp" line="43" />
+            <source>None (direct dial)</source>
+            <translation>无（直接拨号）</translation>
+        </message>
+    </context>
+    <context>
+        <name>ProxyLogsPage</name>
+        <message>
+            <location filename="../../src/ui/ProxyLogsPage.cpp" line="16" />
+            <source>Proxy log page</source>
+            <translation>代理日志页</translation>
+        </message>
+    </context>
+    <context>
+        <name>ProxyProfilesPage</name>
+        <message>
+            <location filename="../../src/ui/ProxyProfilesPage.cpp" line="52" />
+            <source>Paste a subscription URL, or drop / choose a YAML file</source>
+            <translation>粘贴订阅 URL，或拖拽 / 选择 YAML 文件</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ProxyProfilesPage.cpp" line="54" />
+            <source>Subscription URL or YAML file</source>
+            <translation>订阅 URL 或 YAML 文件</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ProxyProfilesPage.cpp" line="87" />
+            <source>Subscription URL or YAML file path</source>
+            <translation>订阅地址或 YAML 文件路径</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ProxyProfilesPage.cpp" line="88" />
+            <source>Paste a subscription URL or YAML path and press Enter to import</source>
+            <translation>粘贴订阅 URL 或 YAML 路径后按 Enter 导入</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ProxyProfilesPage.cpp" line="94" />
+            <location filename="../../src/ui/ProxyProfilesPage.cpp" line="99" />
+            <source>Choose YAML file</source>
+            <translation>选择 YAML 文件</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ProxyProfilesPage.cpp" line="95" />
+            <source>Open a file picker and fill the import field with the path</source>
+            <translation>打开文件选择器，路径会预填到导入框</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ProxyProfilesPage.cpp" line="105" />
+            <location filename="../../src/ui/ProxyProfilesPage.cpp" line="258" />
+            <source>Import</source>
+            <translation>导入</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ProxyProfilesPage.cpp" line="107" />
+            <source>Import subscription or YAML</source>
+            <translation>导入订阅或 YAML</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ProxyProfilesPage.cpp" line="110" />
+            <source>New</source>
+            <translation>新建</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ProxyProfilesPage.cpp" line="112" />
+            <source>Advanced profile import</source>
+            <translation>高级新增配置</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ProxyProfilesPage.cpp" line="113" />
+            <source>Open advanced import to set the source, name and download route</source>
+            <translation>打开高级导入窗口，设置来源、名称和下载方式</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ProxyProfilesPage.cpp" line="119" />
+            <location filename="../../src/ui/ProxyProfilesPage.cpp" line="218" />
+            <source>Saved</source>
+            <translation>已保存</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ProxyProfilesPage.cpp" line="125" />
+            <source>Proxy profile count</source>
+            <translation>代理配置数量</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ProxyProfilesPage.cpp" line="129" />
+            <location filename="../../src/ui/ProxyProfilesPage.cpp" line="227" />
+            <source>Update all…</source>
+            <translation>更新全部…</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ProxyProfilesPage.cpp" line="132" />
+            <source>Done</source>
+            <translation>完成</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ProxyProfilesPage.cpp" line="139" />
+            <location filename="../../src/ui/ProxyProfilesPage.cpp" line="201" />
+            <source>Proxy profile cards</source>
+            <translation>代理配置卡片</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ProxyProfilesPage.cpp" line="140" />
+            <location filename="../../src/ui/ProxyProfilesPage.cpp" line="201" />
+            <source>No proxy profiles yet</source>
+            <translation>还没有代理配置</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ProxyProfilesPage.cpp" line="146" />
+            <source>General proxy options</source>
+            <translation>通用代理选项</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ProxyProfilesPage.cpp" line="147" />
+            <source>Ports, test URL and local proxy options</source>
+            <translation>端口、测试地址与本地代理选项</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ProxyProfilesPage.cpp" line="160" />
+            <location filename="../../src/ui/ProxyProfilesPage.cpp" line="212" />
+            <location filename="../../src/ui/ProxyProfilesPage.cpp" line="219" />
+            <source>%1 items</source>
+            <translation>%1 个</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ProxyProfilesPage.cpp" line="167" />
+            <source>Choose YAML profile</source>
+            <translation>选择 YAML 配置</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ProxyProfilesPage.cpp" line="218" />
+            <source>Manage selection</source>
+            <translation>批量管理</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ProxyProfilesPage.cpp" line="219" />
+            <source>%1 selected</source>
+            <translation>已选 %1 项</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ProxyProfilesPage.cpp" line="225" />
+            <source>View update progress…</source>
+            <translation>查看更新进度…</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ProxyProfilesPage.cpp" line="226" />
+            <source>Update selected…</source>
+            <translation>更新所选…</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ProxyProfilesPage.cpp" line="226" />
+            <source>Update %1 selected…</source>
+            <translation>更新所选 %1 项…</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ProxyProfilesPage.cpp" line="228" />
+            <source>View the batch update in progress; remaining items can be stopped.</source>
+            <translation>查看进行中的批量更新，可停止后续项。</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ProxyProfilesPage.cpp" line="229" />
+            <source>The selected profiles have no updatable sources.</source>
+            <translation>所选配置没有可更新的来源。</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ProxyProfilesPage.cpp" line="230" />
+            <source>%1 items can be updated.</source>
+            <translation>可更新 %1 项。</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ProxyProfilesPage.cpp" line="231" />
+            <source>Skip %1 snapshots without sources.</source>
+            <translation>跳过 %1 项无来源快照。</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ProxyProfilesPage.cpp" line="258" />
+            <source>Importing…</source>
+            <translation>导入中…</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/ProxyProfilesPage.cpp" line="310" />
+            <source>Proxy profiles support subscription URLs or YAML files only</source>
+            <translation>代理配置只支持订阅 URL 或 YAML 文件</translation>
+        </message>
+    </context>
+    <context>
+        <name>ProxyTestsPage</name>
+        <message>
+            <location filename="../../src/ui/ProxyTestsPage.cpp" line="16" />
+            <source>Website test page</source>
+            <translation>网站测试页</translation>
+        </message>
+    </context>
+    <context>
+        <name>SkeletonBlock</name>
+        <message>
+            <location filename="../../src/ui/SkeletonBlock.cpp" line="14" />
+            <source>Reading</source>
+            <translation>正在读取</translation>
+        </message>
+    </context>
+    <context>
+        <name>TunnelLogsPage</name>
+        <message>
+            <location filename="../../src/ui/TunnelLogsPage.cpp" line="16" />
+            <source>Tunnel log page</source>
+            <translation>隧道日志页</translation>
+        </message>
+    </context>
+    <context>
+        <name>TunnelPeersPage</name>
+        <message>
+            <location filename="../../src/ui/TunnelPeersPage.cpp" line="24" />
+            <source>Back to runtime</source>
+            <translation>返回运行</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/TunnelPeersPage.cpp" line="48" />
+            <source>Sampled at </source>
+            <translation>采样于 </translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/TunnelPeersPage.cpp" line="48" />
+            <source>No samples yet</source>
+            <translation>尚无采样</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/TunnelPeersPage.cpp" line="49" />
+            <source>Unconfirmed</source>
+            <translation>待确认</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/TunnelPeersPage.cpp" line="50" />
+            <source>Runtime version </source>
+            <translation>运行版本 </translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/TunnelPeersPage.cpp" line="50" />
+            <source>
+Session split subnets: </source>
+            <translation>
+会话分流范围：</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/TunnelPeersPage.cpp" line="51" />
+            <source>No observed subnets yet</source>
+            <translation>尚无回读网段</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/TunnelPeersPage.cpp" line="52" />
+            <source>Session totals; subnets belong to the whole session and do not identify individual peer routes</source>
+            <translation>会话累计量；网段属于整个会话，不表示单个 Peer 的路由归属</translation>
+        </message>
+    </context>
+    <context>
+        <name>TunnelProfilesPage</name>
+        <message>
+            <location filename="../../src/ui/TunnelProfilesPage.cpp" line="40" />
+            <location filename="../../src/ui/TunnelProfilesPage.cpp" line="45" />
+            <source>Choose WireGuard CONF file</source>
+            <translation>选择 WireGuard CONF 文件</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/TunnelProfilesPage.cpp" line="41" />
+            <source>Open a file picker to import .conf, or paste a configuration</source>
+            <translation>打开文件选择器，导入 .conf 或粘贴配置</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/TunnelProfilesPage.cpp" line="49" />
+            <source>Choose file…</source>
+            <translation>选择文件…</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/TunnelProfilesPage.cpp" line="52" />
+            <source>Paste configuration…</source>
+            <translation>粘贴配置…</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/TunnelProfilesPage.cpp" line="54" />
+            <source>Paste WireGuard configuration</source>
+            <translation>粘贴 WireGuard 配置</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/TunnelProfilesPage.cpp" line="55" />
+            <source>Read a complete .conf from the clipboard and preview it</source>
+            <translation>从剪贴板读取完整的 .conf 文本并预览</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/TunnelProfilesPage.cpp" line="62" />
+            <source>Saved</source>
+            <translation>已保存</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/TunnelProfilesPage.cpp" line="68" />
+            <source>Tunnel profile count</source>
+            <translation>隧道配置数量</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/TunnelProfilesPage.cpp" line="76" />
+            <location filename="../../src/ui/TunnelProfilesPage.cpp" line="109" />
+            <source>Tunnel profile cards</source>
+            <translation>隧道配置卡片</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/TunnelProfilesPage.cpp" line="77" />
+            <location filename="../../src/ui/TunnelProfilesPage.cpp" line="109" />
+            <source>No tunnel profiles yet</source>
+            <translation>还没有隧道配置</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/TunnelProfilesPage.cpp" line="91" />
+            <location filename="../../src/ui/TunnelProfilesPage.cpp" line="109" />
+            <location filename="../../src/ui/TunnelProfilesPage.cpp" line="119" />
+            <source>%1 items</source>
+            <translation>%1 个</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/TunnelProfilesPage.cpp" line="94" />
+            <source>Choose WireGuard profile</source>
+            <translation>选择 WireGuard 配置</translation>
+        </message>
+    </context>
 </TS>

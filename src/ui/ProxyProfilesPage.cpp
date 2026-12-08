@@ -4,6 +4,9 @@
 // lifecycle: page observes Controller collections and emits explicit object commands
 // tests: subscription_cards_ui, profile_navigation_ui
 // spec: docs/architecture.md
+#include "common/TranslationScope.h"
+#include <QCoreApplication>
+#include "UiText.h"
 #include "ProxyProfilesPage.h"
 
 #include "ImportSource.h"
@@ -42,13 +45,13 @@ protected:
     }
     void changeEvent(QEvent* event) override {
         QLineEdit::changeEvent(event);
-        if (event->type()==QEvent::FontChange) updatePrompt();
+        if (event->type()==QEvent::FontChange||event->type()==QEvent::LanguageChange) updatePrompt();
     }
 private:
     void updatePrompt() {
-        const auto full=QStringLiteral("粘贴订阅 URL，或拖拽 / 选择 YAML 文件");
+        const auto full=QCoreApplication::translate("ProxyProfilesPage","Paste a subscription URL, or drop / choose a YAML file");
         setPlaceholderText(width()>=fontMetrics().horizontalAdvance(full)+36
-            ? full : QStringLiteral("订阅 URL 或 YAML 文件"));
+            ? full : QCoreApplication::translate("ProxyProfilesPage","Subscription URL or YAML file"));
     }
 };
 }
@@ -81,67 +84,67 @@ ProxyProfilesPage::ProxyProfilesPage(AppController* controller, QWidget* parent)
     fieldRow->addWidget(link);
     importInput_ = new ProxyImportInput(field);
     importInput_->setObjectName("proxyProfileImportInput");
-    importInput_->setAccessibleName("订阅地址或 YAML 文件路径");
-    importInput_->setAccessibleDescription("粘贴订阅 URL 或 YAML 路径后按 Enter 导入");
+    UiText::set(importInput_,"accessibleName",localized("ProxyProfilesPage","Subscription URL or YAML file path"));
+    UiText::set(importInput_,"accessibleDescription",localized("ProxyProfilesPage","Paste a subscription URL or YAML path and press Enter to import"));
     importInput_->setMaxLength(4096);
     importInput_->setClearButtonEnabled(true);
     importInput_->setAcceptDrops(false);
     fieldRow->addWidget(importInput_,1);
     browse_ = new QToolButton(field);
-    browse_->setAccessibleName(QStringLiteral("选择 YAML 文件"));
-    browse_->setAccessibleDescription(QStringLiteral("打开文件选择器，路径会预填到导入框"));
+    UiText::set(browse_,"accessibleName",localized("ProxyProfilesPage","Choose YAML file"));
+    UiText::set(browse_,"accessibleDescription",localized("ProxyProfilesPage","Open a file picker and fill the import field with the path"));
     browse_->setObjectName("proxyProfileBrowse");
     browse_->setProperty("quiet",true);
     browse_->setProperty("importKinds",QStringLiteral("url,yaml"));
-    browse_->setToolTip(QStringLiteral("选择 YAML 文件"));
+    UiText::set(browse_,"toolTip",localized("ProxyProfilesPage","Choose YAML file"));
     browse_->setFocusPolicy(Qt::StrongFocus);
     browse_->setIcon(UiIcons::icon(UiIcons::Glyph::Folder,UiTheme::Secondary));
     browse_->setIconSize(QSize(design::ShadowrocketStyle::icons.nav,design::ShadowrocketStyle::icons.nav));
     fieldRow->addWidget(browse_);
     quickRow->addWidget(field,1);
-    submit_ = WindowParts::button(QStringLiteral("导入"),WindowParts::ButtonTier::Primary);
+    submit_ = WindowParts::button(localized("ProxyProfilesPage","Import"),WindowParts::ButtonTier::Primary);
     submit_->setObjectName("proxyProfileQuickSubmit");
-    submit_->setAccessibleName(QStringLiteral("导入订阅或 YAML"));
+    UiText::set(submit_,"accessibleName",localized("ProxyProfilesPage","Import subscription or YAML"));
     quickRow->addWidget(submit_);
     // 高级来源与下载选项在独立紧凑弹窗中编辑。
-    advanced_ = WindowParts::button(QStringLiteral("新建"),WindowParts::ButtonTier::Quiet);
+    advanced_ = WindowParts::button(localized("ProxyProfilesPage","New"),WindowParts::ButtonTier::Quiet);
     advanced_->setObjectName("importSubscription");
-    advanced_->setAccessibleName(QStringLiteral("高级新增配置"));
-    advanced_->setAccessibleDescription(QStringLiteral("打开高级导入窗口，设置来源、名称和下载方式"));
+    UiText::set(advanced_,"accessibleName",localized("ProxyProfilesPage","Advanced profile import"));
+    UiText::set(advanced_,"accessibleDescription",localized("ProxyProfilesPage","Open advanced import to set the source, name and download route"));
     quickRow->addWidget(advanced_);
     layout->addWidget(quick);
 
     auto* tools = new QHBoxLayout;
     tools->setSpacing(UiTheme::InlineGap2);
-    auto* heading = new QLabel(QStringLiteral("已保存"),this);
+    auto* heading = UiText::label(localized("ProxyProfilesPage","Saved"),this);
     heading->setObjectName("proxyProfileCollectionHeading");UiTheme::applyTextRole(heading,UiTheme::TextRole::Section);
     tools->addWidget(heading);
     auto* count = new QLabel(this);
     count->setObjectName("proxyProfileCollectionCount");UiTheme::applyTextRole(count,UiTheme::TextRole::Caption);
     count->setProperty("secondary",true);
-    count->setAccessibleName(QStringLiteral("代理配置数量"));
+    UiText::set(count,"accessibleName",localized("ProxyProfilesPage","Proxy profile count"));
     tools->addWidget(count);
     tools->addStretch();
     // 批量更新（P2.4 从影子配置页迁移）：会中/多选/多项时可见，逐项结果由宿主对话框呈现。
-    batch_ = WindowParts::button(QStringLiteral("更新全部…"));
+    batch_ = WindowParts::button(localized("ProxyProfilesPage","Update all…"));
     batch_->setObjectName("batchProfiles");
     tools->addWidget(batch_);
-    auto* finishSelection=WindowParts::button("完成",WindowParts::ButtonTier::Quiet);finishSelection->setObjectName("finishProfileSelection");finishSelection->hide();
+    auto* finishSelection=WindowParts::button(localized("ProxyProfilesPage","Done"),WindowParts::ButtonTier::Quiet);finishSelection->setObjectName("finishProfileSelection");finishSelection->hide();
     tools->addWidget(finishSelection);
     layout->addLayout(tools);
 
     cards_ = new ProfileCardList(this);
     cards_->view()->setObjectName("proxyProfileList");
     ProfileCardList::Capabilities capabilities;
-    capabilities.accessibleName=QStringLiteral("代理配置卡片");
-    capabilities.emptyText=QStringLiteral("还没有代理配置");
+    capabilities.accessibleName=QCoreApplication::translate("ProxyProfilesPage","Proxy profile cards");
+    capabilities.emptyText=QCoreApplication::translate("ProxyProfilesPage","No proxy profiles yet");
     capabilities.selectCurrent=true;capabilities.batchSelection=true;capabilities.reorder=true;
     capabilities.refresh=true;
     capabilities.reviewUpdate=true;
     cards_->setCapabilities(capabilities);
     layout->addWidget(cards_,1);
-    auto* common=WindowParts::button("通用代理选项",WindowParts::ButtonTier::Quiet);common->setObjectName("profileCommonOptions");
-    common->setToolTip("端口、测试地址与本地代理选项");common->setIcon(UiIcons::icon(UiIcons::Glyph::Sliders,UiTheme::Secondary));
+    auto* common=WindowParts::button(localized("ProxyProfilesPage","General proxy options"),WindowParts::ButtonTier::Quiet);common->setObjectName("profileCommonOptions");
+    UiText::set(common,"toolTip",localized("ProxyProfilesPage","Ports, test URL and local proxy options"));common->setIcon(UiIcons::icon(UiIcons::Glyph::Sliders,UiTheme::Secondary));
     layout->addWidget(common,0,Qt::AlignLeft);connect(common,&QPushButton::clicked,this,&ProxyProfilesPage::commonOptionsRequested);
 
 
@@ -154,14 +157,14 @@ ProxyProfilesPage::ProxyProfilesPage(AppController* controller, QWidget* parent)
     connect(cards_,&ProfileCardList::refreshRequested,this,&ProxyProfilesPage::refreshRequested);
     connect(cards_,&ProfileCardList::rowCountChanged,this,[this](int count) {
         if (auto* label=findChild<QLabel*>("proxyProfileCollectionCount"))
-            label->setText(QStringLiteral("%1 个").arg(count));
+            label->setText(QCoreApplication::translate("ProxyProfilesPage","%1 items").arg(count));
         syncBatchActions();
     });
     connect(cards_->view()->selectionModel(),&QItemSelectionModel::selectionChanged,
             this,&ProxyProfilesPage::syncBatchActions);
 
     connect(browse_,&QToolButton::clicked,this,[this] {
-        const auto path=QFileDialog::getOpenFileName(this,QStringLiteral("选择 YAML 配置"),{},
+        const auto path=QFileDialog::getOpenFileName(this,QCoreApplication::translate("ProxyProfilesPage","Choose YAML profile"),{},
                                                      QStringLiteral("YAML (*.yaml *.yml)"));
         if (!path.isEmpty()) prefillImport(QDir::toNativeSeparators(path));
     });
@@ -194,6 +197,8 @@ ProxyProfilesPage::ProxyProfilesPage(AppController* controller, QWidget* parent)
 
         syncAvailability();
     });
+    // Repaint the current snapshot without restarting work.
+    auto* language=new TranslationScope(this);language->bind(this,[this]{auto capabilities=cards_->capabilities();capabilities.accessibleName=QCoreApplication::translate("ProxyProfilesPage","Proxy profile cards");capabilities.emptyText=QCoreApplication::translate("ProxyProfilesPage","No proxy profiles yet");cards_->setCapabilities(capabilities);syncBatchActions();});
     refreshProfiles();
     syncAvailability();
 }
@@ -204,26 +209,26 @@ void ProxyProfilesPage::refreshProfiles() {
     cards_->setState(controller_->state().activeProfile,controller_->state().ready);
     const int count=controller_->profiles().size();
     if (auto* label=findChild<QLabel*>("proxyProfileCollectionCount"))
-        label->setText(QStringLiteral("%1 个").arg(count));
+        label->setText(QCoreApplication::translate("ProxyProfilesPage","%1 items").arg(count));
     syncBatchActions();
 }
 
 void ProxyProfilesPage::syncBatchActions() {
     if(auto* finish=findChild<QPushButton*>("finishProfileSelection"))finish->setVisible(cards_->batchMode());
-    if(auto* heading=findChild<QLabel*>("proxyProfileCollectionHeading"))heading->setText(cards_->batchMode()?"批量管理":"已保存");
-    if(auto* count=findChild<QLabel*>("proxyProfileCollectionCount"))count->setText(cards_->batchMode()?QString("已选 %1 项").arg(cards_->selectedIds().size()):QString("%1 个").arg(controller_->profiles().size()));
+    if(auto* heading=findChild<QLabel*>("proxyProfileCollectionHeading"))UiText::set(heading,"text",cards_->batchMode()?localized("ProxyProfilesPage","Manage selection"):localized("ProxyProfilesPage","Saved"));
+    if(auto* count=findChild<QLabel*>("proxyProfileCollectionCount"))count->setText(cards_->batchMode()?QCoreApplication::translate("ProxyProfilesPage","%1 selected").arg(cards_->selectedIds().size()):QCoreApplication::translate("ProxyProfilesPage","%1 items").arg(controller_->profiles().size()));
     const auto& state=controller_->state();
     const bool active=controller_->profileBatch().value("active").toBool();
     const auto scope=batchScope();
     batch_->setVisible(active||cards_->batchMode());
     batch_->setEnabled(!state.exiting&&(active||(!state.busy&&!state.readOnly&&!scope.ids.isEmpty())));
-    batch_->setText(active?QStringLiteral("查看更新进度…"):scope.selected
-        ?(scope.ids.isEmpty()?QStringLiteral("更新所选…"):QStringLiteral("更新所选 %1 项…").arg(scope.ids.size()))
-        :QStringLiteral("更新全部…"));
-    const auto hint=active?QStringLiteral("查看进行中的批量更新，可停止后续项。")
-        :scope.ids.isEmpty()?QStringLiteral("所选配置没有可更新的来源。")
-        :QStringLiteral("可更新 %1 项。").arg(scope.ids.size())
-            +(scope.skipped?QStringLiteral("跳过 %1 项无来源快照。").arg(scope.skipped):QString());
+    UiText::set(batch_,"text",LocalizedText::literal(active?QCoreApplication::translate("ProxyProfilesPage","View update progress…"):scope.selected
+        ?(scope.ids.isEmpty()?QCoreApplication::translate("ProxyProfilesPage","Update selected…"):QCoreApplication::translate("ProxyProfilesPage","Update %1 selected…").arg(scope.ids.size()))
+        :QCoreApplication::translate("ProxyProfilesPage","Update all…")));
+    const auto hint=active?QCoreApplication::translate("ProxyProfilesPage","View the batch update in progress; remaining items can be stopped.")
+        :scope.ids.isEmpty()?QCoreApplication::translate("ProxyProfilesPage","The selected profiles have no updatable sources.")
+        :QCoreApplication::translate("ProxyProfilesPage","%1 items can be updated.").arg(scope.ids.size())
+            +(scope.skipped?QCoreApplication::translate("ProxyProfilesPage","Skip %1 snapshots without sources.").arg(scope.skipped):QString());
     batch_->setToolTip(hint);
     batch_->setAccessibleDescription(hint);
     batch_->setAccessibleName(batch_->text());
@@ -250,7 +255,7 @@ void ProxyProfilesPage::syncAvailability() {
     browse_->setEnabled(enabled);
     submit_->setEnabled(enabled&&!importInput_->text().trimmed().isEmpty());
     advanced_->setEnabled(enabled);
-    submit_->setText(importPending_?QStringLiteral("导入中…"):QStringLiteral("导入"));
+    UiText::set(submit_,"text",importPending_?localized("ProxyProfilesPage","Importing…"):localized("ProxyProfilesPage","Import"));
     cards_->setState(state.activeProfile,state.ready);
     cards_->model()->setUpdatingProfile(controller_->profileUpdateId());
     cards_->setWritable(writable);
@@ -259,7 +264,7 @@ void ProxyProfilesPage::syncAvailability() {
 
 void ProxyProfilesPage::setFeedback(const QString& text, const QString& tone, const QString& details) {
     Q_UNUSED(details);
-    if (!text.isEmpty()) emit feedbackRequested(text,tone);
+    if (!text.isEmpty()) emit feedbackRequested(tone=="error"?Result::fail(text):Result::notice(text));
 }
 
 void ProxyProfilesPage::focusImport() {
@@ -302,7 +307,7 @@ void ProxyProfilesPage::submitImport() {
     const auto suffix=source.remote?QString():QFileInfo(source.value).suffix().toLower();
     const bool yaml=!source.remote&&(suffix==QStringLiteral("yaml")||suffix==QStringLiteral("yml"));
     if (!nodes&&(source.value.isEmpty() || (!source.remote&&!yaml))) {
-        setFeedback(QStringLiteral("代理配置只支持订阅 URL 或 YAML 文件"),QStringLiteral("error"));
+        emit feedbackRequested(Result::fail(localized("ProxyProfilesPage","Proxy profiles support subscription URLs or YAML files only")));
         return;
     }
     importPending_=true;

@@ -4,6 +4,9 @@
 // lifecycle: real sample ticks update buffers; stopping or clock rollback retires the affected history
 // tests: overview_traffic_tests, appearance_tests
 // spec: docs/adr/0093-overview-quick-controls.md
+#include "common/TranslationScope.h"
+#include <QCoreApplication>
+#include "UiText.h"
 #include "OverviewTrafficPanel.h"
 #include "OverviewTrafficChart.h"
 #include "design/OverviewLayout.h"
@@ -33,7 +36,7 @@ QString totalsText(const TrafficLinkTotals& totals, bool today) {
     const auto up = today ? totals.todayUp : totals.runUp;
     const auto down = today ? totals.todayDown : totals.runDown;
     return QStringLiteral("%1 ↑ %2 · ↓ %3")
-        .arg(today ? QStringLiteral("今日") : QStringLiteral("本次"),
+        .arg(today ? QCoreApplication::translate("OverviewTrafficPanel","Today") : QCoreApplication::translate("OverviewTrafficPanel","This session"),
              ActivityTableModel::formatBytes(double(up)), ActivityTableModel::formatBytes(double(down)));
 }
 
@@ -44,8 +47,8 @@ public:
         : QWidget(parent), link_(link) {
         setFixedSize(UiTheme::Spacing5, UiTheme::Spacing2);
         setAccessibleName(OverviewTrafficPanel::seriesStyle(link_).marker == OverviewTrafficPanel::Marker::Circle
-                              ? QStringLiteral("实线圆点")
-                              : QStringLiteral("点划线方点"));
+                              ? QCoreApplication::translate("OverviewTrafficPanel","Solid line with round markers")
+                              : QCoreApplication::translate("OverviewTrafficPanel","Dash-dot line with square markers"));
     }
 
 protected:
@@ -85,7 +88,7 @@ OverviewTrafficPanel::OverviewTrafficPanel(QWidget* parent) : QFrame(parent) {
     setObjectName(QStringLiteral("overviewTrafficPanel"));
     setFrameShape(QFrame::NoFrame);
     setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Preferred);
-    setAccessibleName(QStringLiteral("实时流量（只读）"));
+    UiText::set(this,"accessibleName",localized("OverviewTrafficPanel","Live traffic (read-only)"));
 
     auto* layout = new QVBoxLayout(this);
     layout->setContentsMargins(UiTheme::PanelInset, UiTheme::PanelInset, UiTheme::PanelInset, UiTheme::PanelInset);
@@ -93,7 +96,7 @@ OverviewTrafficPanel::OverviewTrafficPanel(QWidget* parent) : QFrame(parent) {
 
     auto* header = new QHBoxLayout;
     header->setSpacing(UiTheme::Spacing2);
-    auto* title = new QLabel(QStringLiteral("链路流量"));heading_=title;
+    auto* title = new QLabel;heading_=title;
     title->setObjectName(QStringLiteral("sectionTitle"));
     UiTheme::applyTextRole(title,UiTheme::TextRole::Section);
     header->addWidget(title);
@@ -108,7 +111,7 @@ OverviewTrafficPanel::OverviewTrafficPanel(QWidget* parent) : QFrame(parent) {
     linksHost_=new QWidget;
     auto* links = new QHBoxLayout(linksHost_);links->setContentsMargins(0,0,0,0);
     links->setSpacing(UiTheme::Spacing3);
-    const auto addLink = [this, links](TrafficLink link, const QString& name, QLabel*& rate, QLabel*& direction, QLabel*& run, QLabel*& today) {
+    const auto addLink = [this, links](TrafficLink link, LocalizedText name, QLabel*& rate, QLabel*& direction, QLabel*& run, QLabel*& today) {
         auto* column = new QVBoxLayout;columns_.append(column);
         column->setSpacing(UiTheme::Spacing1);
         auto* legend = new QHBoxLayout;legendRows_.append(legend);
@@ -116,7 +119,7 @@ OverviewTrafficPanel::OverviewTrafficPanel(QWidget* parent) : QFrame(parent) {
         auto* swatch = new SeriesSwatch(link);
         swatches_.append(swatch);
         legend->addWidget(swatch);
-        auto* legendText = new QLabel(name);legends_.append(legendText);
+        auto* legendText = UiText::label(name);legends_.append(legendText);
         legendText->setObjectName(link == TrafficLink::Proxy ? QStringLiteral("trafficProxyLegend")
                                                              : QStringLiteral("trafficTunnelLegend"));
         legend->addWidget(legendText);
@@ -139,13 +142,13 @@ OverviewTrafficPanel::OverviewTrafficPanel(QWidget* parent) : QFrame(parent) {
         column->addWidget(today);
         links->addLayout(column, 1);
     };
-    addLink(TrafficLink::Proxy, QStringLiteral("本地代理"), proxyRate_, proxyDirection_, proxyRun_, proxyToday_);
-    addLink(TrafficLink::Tunnel, QStringLiteral("分流隧道"), tunnelRate_, tunnelDirection_, tunnelRun_, tunnelToday_);
+    addLink(TrafficLink::Proxy, localized("OverviewTrafficPanel","Local proxy"), proxyRate_, proxyDirection_, proxyRun_, proxyToday_);
+    addLink(TrafficLink::Tunnel, localized("OverviewTrafficPanel","Split tunnel"), tunnelRate_, tunnelDirection_, tunnelRun_, tunnelToday_);
     layout->addWidget(linksHost_);
 
     empty_ = new QLabel;
     empty_->setObjectName(QStringLiteral("trafficEmptyState"));
-    empty_->setAccessibleName(QStringLiteral("流量空态说明"));
+    UiText::set(empty_,"accessibleName",localized("OverviewTrafficPanel","Traffic empty state"));
     empty_->setProperty("secondary", true);
     empty_->setWordWrap(true);
     empty_->setAlignment(Qt::AlignLeft | Qt::AlignVCenter);
@@ -161,6 +164,8 @@ OverviewTrafficPanel::OverviewTrafficPanel(QWidget* parent) : QFrame(parent) {
         update();
     });
 
+    // Language changes repaint existing observations; they do not start work.
+    auto* language=new TranslationScope(this);language->bind(this,[this]{refreshText();refreshVisibility();chart_->update();});
     refreshText();
     refreshVisibility();
 }
@@ -253,8 +258,8 @@ void OverviewTrafficPanel::refreshText() {
     tunnelToday_->setText(totalsText(data_.totals.tunnel, true));
     if(summary_){
         const auto today=[this](const TrafficLinkTotals& totals,bool running){
-            if(!running&&!totals.todayUp&&!totals.todayDown)return QString("未连接");
-            return QString(shortScreen_?"今日 ↑ %1 · ↓ %2":"上传 %1 · 下载 %2").arg(ActivityTableModel::formatBytes(totals.todayUp),ActivityTableModel::formatBytes(totals.todayDown));
+            if(!running&&!totals.todayUp&&!totals.todayDown)return QCoreApplication::translate("OverviewTrafficPanel","Not connected");
+            return QString(shortScreen_?QCoreApplication::translate("OverviewTrafficPanel","Today ↑ %1 · ↓ %2"):QCoreApplication::translate("OverviewTrafficPanel","Upload %1 · Download %2")).arg(ActivityTableModel::formatBytes(totals.todayUp),ActivityTableModel::formatBytes(totals.todayDown));
         };
         proxyToday_->setText(today(data_.totals.proxy,data_.proxyRunning));tunnelToday_->setText(today(data_.totals.tunnel,data_.tunnelRunning));
     }
@@ -265,18 +270,18 @@ void OverviewTrafficPanel::refreshText() {
 
 void OverviewTrafficPanel::refreshVisibility() {
     const auto state = emptyState();
-    heading_->setText(summary_?QString("流量趋势"):QString("链路流量"));heading_->show();
+    heading_->setText(summary_?QCoreApplication::translate("OverviewTrafficPanel","Traffic trend"):QCoreApplication::translate("OverviewTrafficPanel","Link traffic"));heading_->show();
     for(auto* swatch:swatches_)swatch->show();sampledAt_->setVisible(data_.sampledAt.isValid());
     for(auto* label:{proxyRate_,tunnelRate_,proxyRun_,tunnelRun_})label->setVisible(!summary_);
     proxyDirection_->setVisible(!summary_&&data_.proxyRateKnown);tunnelDirection_->setVisible(!summary_&&data_.tunnelRateKnown);
     empty_->setVisible(!summary_&&state!=EmptyState::Ready);
     chart_->setVisible(summary_||state==EmptyState::Ready);
     if (state == EmptyState::NotStarted) {
-        empty_->setText(QStringLiteral("暂无流量"));
+        UiText::set(empty_,"text",localized("OverviewTrafficPanel","No traffic yet"));
     } else if (state == EmptyState::AwaitingSample) {
-        empty_->setText(QStringLiteral("等待采样"));
+        UiText::set(empty_,"text",localized("OverviewTrafficPanel","Waiting for samples"));
     }
-    empty_->setToolTip(QStringLiteral("代理与隧道分别计数、不相加；Windows 直连未统计"));
+    UiText::set(empty_,"toolTip",localized("OverviewTrafficPanel","Proxy and tunnel counters are separate and are not added together; Windows direct traffic is excluded"));
 }
 
 void OverviewTrafficPanel::appendSample(QVector<TrafficChartSample>& series, qint64 bytesPerSecond) {

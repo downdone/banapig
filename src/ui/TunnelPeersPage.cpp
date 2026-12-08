@@ -1,3 +1,6 @@
+#include "common/TranslationScope.h"
+#include <QCoreApplication>
+#include "UiText.h"
 #include "TunnelPeersPage.h"
 #include "domain/TunnelMetrics.h"
 #include "app/AppController.h"
@@ -18,7 +21,7 @@ TunnelPeersPage::TunnelPeersPage(AppController* controller,QWidget* parent):QWid
     content->setAlignment(Qt::AlignTop);
     auto* header=new QHBoxLayout;
     header->setSpacing(UiTheme::Spacing3);
-    auto* run=WindowParts::button("返回运行",WindowParts::ButtonTier::Quiet);
+    auto* run=WindowParts::button(localized("TunnelPeersPage","Back to runtime"),WindowParts::ButtonTier::Quiet);
     run->setObjectName("tunnelPeerRun");
     header->addWidget(run);
     auto* context=new QLabel;
@@ -42,14 +45,16 @@ TunnelPeersPage::TunnelPeersPage(AppController* controller,QWidget* parent):QWid
         context->setText(name);
         const auto stamp=QDateTime::fromString(detail.sampledAt,Qt::ISODateWithMs).toLocalTime();
         sample->setVisible(detail.active);
-        sample->setText(stamp.isValid()?"采样于 "+stamp.toString("MM-dd HH:mm:ss"):QString("尚无采样"));
-        const auto version=detail.version.isEmpty()?QString("待确认"):detail.version;
-        context->setToolTip("运行版本 "+version+"\n会话分流范围："+
-            (detail.routes.isEmpty()?QString("尚无回读网段"):detail.routes.join("、")));
-        sample->setToolTip("会话累计量；网段属于整个会话，不表示单个 Peer 的路由归属");
+        sample->setText(stamp.isValid()?QCoreApplication::translate("TunnelPeersPage","Sampled at ")+stamp.toString("MM-dd HH:mm:ss"):QCoreApplication::translate("TunnelPeersPage","No samples yet"));
+        const auto version=detail.version.isEmpty()?QCoreApplication::translate("TunnelPeersPage","Unconfirmed"):detail.version;
+        context->setToolTip(QCoreApplication::translate("TunnelPeersPage","Runtime version ")+version+QCoreApplication::translate("TunnelPeersPage","\nSession split subnets: ")+
+            (detail.routes.isEmpty()?QCoreApplication::translate("TunnelPeersPage","No observed subnets yet"):detail.routes.join("、")));
+        UiText::set(sample,"toolTip",localized("TunnelPeersPage","Session totals; subnets belong to the whole session and do not identify individual peer routes"));
     };
     connect(controller,&AppController::wireGuardChanged,this,refresh);
     connect(controller,&AppController::profilesChanged,this,refresh);
+    // Repaint the current snapshot without restarting work.
+    auto* language=new TranslationScope(this);language->bind(this,refresh);
     refresh();
 }
 }

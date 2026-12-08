@@ -310,17 +310,17 @@ Result ProfileStore::inspectProviders(const Profile& profile, const QString& ver
     QHash<QString,QString> signatures; for (const auto& value:built.result.data.value("providers").toArray()) { const auto provider=value.toObject(); signatures[provider.value("path").toString()]=providerSourceSignature(provider); }
     QJsonArray rows;
     for (const auto& value : built.result.data.value("provider_summary").toArray()) {
-        auto row = value.toObject(); row["status"] = "内联";
+        auto row = value.toObject(); row["status"] = "inline";
         if (row.value("type") == "http") {
             const auto path = root + "/work/" + row.value("id").toString(); QByteArray payload; const auto input = readFile(path, payload);
-            row["status"] = input.ok ? "已冻结" : "缺少快照";
+            row["status"] = input.ok ? "frozen" : "missing";
             if (input.ok) {
                 const auto checked = ConfigBuilder::checkProvider(payload, row.value("kind").toString(), row.value("format").toString(), row.value("behavior").toString());
-                if (!checked.result.ok) { row["status"] = "快照无效"; row["error"] = checked.result.error; }
+                if (!checked.result.ok) { row["status"] = "invalid"; row["error"] = checked.result.error; }
                 else {
                     auto record = manifest.value(row.value("id").toString()).toObject(); const auto hash = QString::fromLatin1(QCryptographicHash::hash(payload, QCryptographicHash::Sha256).toHex());
-                    if ((record.contains("source_sha256")&&record.value("source_sha256").toString()!=signatures.value(row.value("id").toString()))||(!record.contains("source_sha256")&&row.value("kind")=="rule-providers"&&frozen.ruleProviderEdits.contains(row.value("name").toString()))) { row["status"]="声明不匹配"; row["error"]="快照来源/格式与该版本的声明不一致，请刷新候选"; }
-                    else if (record.contains("sha256") && record.value("sha256").toString() != hash) { row["status"] = "哈希不一致"; row["error"] = "快照与清单不一致，请刷新候选"; }
+                    if ((record.contains("source_sha256")&&record.value("source_sha256").toString()!=signatures.value(row.value("id").toString()))||(!record.contains("source_sha256")&&row.value("kind")=="rule-providers"&&frozen.ruleProviderEdits.contains(row.value("name").toString()))) { row["status"]="declaration_mismatch"; row["error"]="快照来源/格式与该版本的声明不一致，请刷新候选"; }
+                    else if (record.contains("sha256") && record.value("sha256").toString() != hash) { row["status"] = "hash_mismatch"; row["error"] = "快照与清单不一致，请刷新候选"; }
                     row["sha256"] = hash; row["updated_utc"] = record.value("updated_utc").toString(QFileInfo(path).lastModified().toUTC().toString(Qt::ISODate));
                     if (row.value("format") == "mrs") row["count"]=checked.result.data.value("count");
                     else if (row.value("format") == "yaml") row["count"] = int(YAML::Load(payload.toStdString())[row.value("kind") == "proxy-providers" ? "proxies" : "payload"].size());

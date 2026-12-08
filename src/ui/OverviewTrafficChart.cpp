@@ -4,6 +4,8 @@
 // lifecycle: passive snapshots only; theme changes remeasure the axis without sampling
 // tests: overview_traffic_tests, appearance_tests
 // spec: docs/adr/0093-overview-quick-controls.md
+#include "UiText.h"
+#include <QCoreApplication>
 #include "OverviewTrafficChart.h"
 #include "OverviewTrafficPanel.h"
 #include "ActivityTableModel.h"
@@ -15,7 +17,7 @@ namespace banapig {
 OverviewTrafficChart::OverviewTrafficChart(QWidget* parent):QWidget(parent) {
     setObjectName("overviewTrafficChart");
     setSizePolicy(QSizePolicy::Expanding,QSizePolicy::Preferred);
-    setAccessibleName(QStringLiteral("最近两分钟流量：代理金黄实线，隧道莓粉点划线，共用时间轴"));
+    UiText::set(this,"accessibleName",localized("OverviewTrafficChart","Traffic over the last two minutes: solid gold for proxy, dash-dot berry for tunnel, on one time axis"));
     setCompact(false);
     connect(UiTheme::notifier(),&UiTheme::AppearanceNotifier::changed,this,[this]{setCompact(compact_);});
 }
@@ -40,7 +42,7 @@ void OverviewTrafficChart::paintEvent(QPaintEvent*) {
     p.setPen(Qt::NoPen);p.setBrush(QColor(UiTheme::Window));p.drawRect(plot);
     QDateTime latest=sampledAt_;if(!latest.isValid())for(const auto& series:{proxy_,tunnel_})if(!series.isEmpty()&&(!latest.isValid()||series.last().at>latest))latest=series.last().at;
     if(!latest.isValid()){
-        p.setPen(QColor(UiTheme::Secondary));p.drawText(plot,Qt::AlignCenter,"暂无流量");return;
+        p.setPen(QColor(UiTheme::Secondary));p.drawText(plot,Qt::AlignCenter,QCoreApplication::translate("OverviewTrafficChart","No traffic yet"));return;
     }
     const auto start=latest.addSecs(-120);
     bool known=false;qreal maximum=0;for(const auto& series:{proxy_,tunnel_})for(const auto& sample:series)if(sample.at>=start&&sample.at<=latest){known=true;maximum=std::max(maximum,sample.bytesPerSecond);}
@@ -65,7 +67,7 @@ void OverviewTrafficChart::paintEvent(QPaintEvent*) {
         p.restore();
     };
     paint(proxy_,TrafficLink::Proxy);paint(tunnel_,TrafficLink::Tunnel);
-    if(!known){p.setPen(QColor(UiTheme::Secondary));p.drawText(plot,Qt::AlignCenter,"暂无流量");}
+    if(!known){p.setPen(QColor(UiTheme::Secondary));p.drawText(plot,Qt::AlignCenter,QCoreApplication::translate("OverviewTrafficChart","No traffic yet"));}
     p.setPen(QColor(UiTheme::Secondary));
     const QRectF axis(plot.left(),plot.bottom()+UiTheme::Spacing1,plot.width(),p.fontMetrics().height());
     p.drawText(axis,Qt::AlignLeft|Qt::AlignVCenter,start.toLocalTime().toString("HH:mm:ss"));

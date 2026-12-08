@@ -197,3 +197,5 @@ LG01实现预算：近期模型最多2000行，debug最多1000行并优先被淘
 
 
 I18N35开始通知收敛（已实现并定向验证，ADR0095）：进程内operationStarted的消息参数由QString改为Result.notice，用于保留开始摘要源；OperationId、发射时机、背景静默及operationFinished快照合同不改。不改变公共命令、JSON或服务协议；只有UI重绘读取该源，语言事件不重发通知或命令。实现与验证仍以项目状态和验证报告结算。
+
+I18N35提供者只读检查结果：进程内providers[].status改用inline/frozen/missing/invalid/declaration_mismatch/hash_mismatch，UI统一本地化；原持久manifest不含此显示字段，不变更。配置集合页feedbackRequested携带Result源，旧setFeedback(QString)仍包装字面回执；语言重绘不重发动作。

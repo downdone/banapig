@@ -1,3 +1,4 @@
+#include <QCoreApplication>
 #include "OverviewAccessCard.h"
 #include "DashboardCardButton.h"
 #include "UiTheme.h"
@@ -27,7 +28,7 @@ void OverviewAccessCard::setCompact(bool enabled){
     button_->setFixedHeight(enabled?UiTheme::controlHeight():qMax(UiTheme::controlHeight(),icon+caption.height()+UiTheme::Spacing2*3));
 }
 void OverviewAccessCard::present(const QString& text,const QString& tone,bool enabled){
-    value_->setText(text);button_->setEnabled(enabled);button_->setToolTip(name_+" · "+text+(tone=="error"?"\n点击查看处理方法":"\n点击测试"));button_->setAccessibleName(name_+" · "+text);
+    value_->setText(text);button_->setEnabled(enabled);button_->setToolTip(name_+" · "+text+(tone=="error"?QCoreApplication::translate("OverviewAccessCard","\nClick for recovery options"):QCoreApplication::translate("OverviewAccessCard","\nClick to test")));button_->setAccessibleName(name_+" · "+text);
     if(value_->property("tone").toString()!=tone){value_->setProperty("tone",tone);value_->setProperty("secondary",tone.isEmpty());value_->style()->unpolish(value_);value_->style()->polish(value_);}
 }
 }

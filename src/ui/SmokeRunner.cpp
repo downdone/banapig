@@ -85,7 +85,7 @@ void SmokeRunner::capturePage(int page) {
         }
         const auto bytes = QJsonDocument(pages_).toJson();
         const auto written = options_.write ? options_.write(options_.outputDir + "/page-routes.json", bytes)
-                                            : Result::fail("未注入写文件回调");
+                                            : Result::fail("No file writer callback was provided");
         finish(ok_ && written.ok);
         return;
     }
@@ -169,7 +169,7 @@ bool SmokeRunner::checkSettingsSearch() {
     if (!search || !scroll || !directory || !appearance || !search->isVisible() ||
         window->findChild<QScrollArea*>("settingsDirectoryScroll") != scroll || !directory->isVisible())
         return false;
-    search->setText(QStringLiteral("外观"));
+    search->setText(appearance->property("settingSearchName").toString());
     auto* results = window->findChild<QWidget*>("settingsInlineResults");
     if (!results || !results->isVisible() || directory->isVisible()) return false;
     if (!captureScreenshot("/settings-search.png")) return false;

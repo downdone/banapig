@@ -1,3 +1,5 @@
+#include "UiText.h"
+#include <QCoreApplication>
 #include "ProxyTestsPage.h"
 
 #include "UiTheme.h"
@@ -11,7 +13,7 @@ namespace banapig {
 ProxyTestsPage::ProxyTestsPage(AppController* controller, QWidget* parent)
     : QWidget(parent) {
     setObjectName("proxyTestsPage");
-    setAccessibleName(QStringLiteral("网站测试页"));
+    UiText::set(this,"accessibleName",localized("ProxyTestsPage","Website test page"));
     auto* layout = new QVBoxLayout(this);
     layout->setContentsMargins(0, 0, 0, 0);
     layout->setSpacing(UiTheme::PanelGap);

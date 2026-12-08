@@ -1,4 +1,5 @@
 #pragma once
+#include "domain/Types.h"
 #include <QStringList>
 #include <QWidget>
 
@@ -53,7 +54,7 @@ public:
     void syncBatchActions();
 
 signals:
-    void feedbackRequested(const QString& text, const QString& tone);
+    void feedbackRequested(const banapig::Result& receipt);
     void currentRequested(const QString& id);
     void openRequested(const QString& id);
     void menuRequested(const QString& id, const QPoint& globalPoint);

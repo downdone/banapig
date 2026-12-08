@@ -1,4 +1,5 @@
 #pragma once
+#include "domain/Types.h"
 #include <QWidget>
 
 class QLabel;
@@ -34,7 +35,7 @@ public:
     void restoreScroll(int position);
 
 signals:
-    void feedbackRequested(const QString& text,const QString& tone);
+    void feedbackRequested(const banapig::Result& receipt);
     void openRequested(const QString& id);
     void menuRequested(const QString& id, const QPoint& globalPoint);
     void reviewUpdateRequested(const QString& id);

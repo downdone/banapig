@@ -1,3 +1,5 @@
+#include "common/Translation.h"
+#include <QScopeGuard>
 #include "app/AppController.h"
 #include "app/AppControllerTraffic.h"
 #include "app/TrafficLedgerStore.h"
@@ -114,6 +116,7 @@ class OverviewTrafficTests : public QObject {
 
 private slots:
     void init() {
+        QVERIFY(Translation::instance().setLanguage("zh_CN"));
         dir_ = std::make_unique<QTemporaryDir>();
         QVERIFY(dir_->isValid());
     }
@@ -401,6 +404,17 @@ private slots:
         QCOMPARE(panel.emptyState(), OverviewTrafficPanel::EmptyState::Ready);
         QCOMPARE(panel.sampleCount(TrafficLink::Proxy), 3);
         QCOMPARE(panel.sampleCount(TrafficLink::Tunnel), 3);
+        {
+            const auto restore=qScopeGuard([]{Translation::instance().setLanguage("zh_CN");});
+            auto* legend=banapig::test::requireChild<QLabel>(&panel,"trafficProxyLegend");QVERIFY(legend);
+            auto* totals=banapig::test::requireChild<QLabel>(&panel,"trafficProxyRun");QVERIFY(totals);
+            const auto sampledAt=panel.data().sampledAt;
+            QVERIFY(Translation::instance().setLanguage("en"));QCoreApplication::processEvents();QCoreApplication::processEvents();
+            QCOMPARE(legend->text(),QString("Local proxy"));QVERIFY(totals->text().contains("This session"));
+            QCOMPARE(panel.data().sampledAt,sampledAt);QCOMPARE(panel.sampleCount(TrafficLink::Proxy),3);QCOMPARE(panel.sampleCount(TrafficLink::Tunnel),3);
+            QVERIFY(Translation::instance().setLanguage("zh_CN"));QCoreApplication::processEvents();QCoreApplication::processEvents();QCOMPARE(legend->text(),QString("本地代理"));QVERIFY(totals->text().contains("本次"));
+            QCOMPARE(panel.sampleCount(TrafficLink::Proxy),3);QCOMPARE(panel.sampleCount(TrafficLink::Tunnel),3);
+        }
         QVERIFY(panel.hasSeries(TrafficLink::Proxy));
         QVERIFY(panel.hasSeries(TrafficLink::Tunnel));
 

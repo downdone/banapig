@@ -251,3 +251,16 @@ Qt框架目录补齐七阶段：标准编辑菜单、文件选择器及Qt错误�
 
 
 全局反馈实现约束补充：原错误快照继续拥有相等/ack判断，另保留当前业务错误的显示源供告警详情；清除原错误时同步清显示源。状态栏message的所有写入统一UiText，空值也替换绑定，防止语言切换恢复已清除的提示。pageFeedback及分类恢复提示保存显示源，重译只applyPageFeedback；ProxyConnectionsPage.setFeedback仅refreshPresentation，不重设行模型，观测信号仍唯一负责refresh。标准statusNoticeText增加源值重载，QString旧入口委托该重载；原前缀只留一个owner，不复制翻译字串。
+
+
+### 剩余页面组件集中迁移（2026-12-07，实施前）
+
+本批定义为首页banner/访问/节点/流量、配置集合、提供者列表、代理链及剩余无障碍/入口文字的完整呈现；选型继续UiText/TranslationScope/现有Result，不新增翻译框架。架构上静态属性保留源，动态呈现只重算已有快照；模块仍由原页面/共享renderer拥有，复用原容器/尺寸token。进程内源元数据不持久化，不改变命令/网络/服务协议；提供者表格只重绘已有行的kind/status与表头，不能重新inspect或清行。
+
+接口保持页面公开命令不变；卡片能力空态只更新既有Capabilities文字，不重设数据，输入占位符在LanguageChange重算但保留输入。流量只refreshText/Visibility，不setData/appendSample；访问检查只refresh结果，不rebuildTargets/分页复位或run。代理链只重绘预览、已保存上游及两项内置caption，阻断combo信号并保留draft/current/滚动。失败详情用打开时AccessCheckResult快照生成源标题/摘要/操作名，不重新探测。安全继续plain-text、脱敏与字面用户参数；截图辅助搜索用当前Appearance caption，不假定中文。
+
+验收既有overview/access/traffic、profile/providers/chain/协议入口相关用例；在代表性页面补中英切换，确认草稿/选择/目标widget及测量/样本代次和命令次数保持，原生中英、窄窗/大字实际截图逐张审视。技术文件诊断及主窗口其余编排仍归后续业务批，不将本批称全局完成。
+
+提供者inspect DTO的status从显示中文改为稳定inline/frozen/missing/invalid/declaration_mismatch/hash_mismatch；该字段只存在本次进程内检查结果，不进入清单/持久格式。ProvidersDialog唯一映射为本地化状态，重译只读取各行UserRole快照；kind/status与网络加载分离。未知/外部状态保持字面，不按译文反推码值。已有引擎快照/篡改反例同步断言稳定码。
+
+页面组件首轮截图发现英文提供者版本/范围选择框保留首次显示宽度：这两项内容随语言改变，选择器使用既有AdjustToContents，保持原WrapLayout在窄窗换行，不截断当前范围。流量标题/汇总截图新增实际字体所需宽度断言及布局settle后拍摄，以区分语言事件排队中的过渡帧与真实稳定布局；若断言仍失败，必须修复容器而不能仅延迟截图。轻量重开成功提示按用户统一提示原则移除；原旧夹具改为验证重开静默。

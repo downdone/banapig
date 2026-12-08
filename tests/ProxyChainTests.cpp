@@ -1,3 +1,4 @@
+#include "common/Translation.h"
 #include "TestPorts.h"
 #include "domain/Validation.h"
 #include "ui/UiTheme.h"
@@ -42,7 +43,7 @@ class ProxyChainTests final:public QObject {
     QByteArray source(int a=1080,int b=1081) const { return QString("proxies: [{name: A, type: http, server: 127.0.0.1, port: %1}, {name: B, type: http, server: 127.0.0.1, port: %2}]\nproxy-groups: [{name: Test, type: select, proxies: [A, B]}]\nrules: [\"MATCH,Test\"]\n").arg(a).arg(b).toUtf8(); }
     Settings settings() const { static const int port=isolatedListenerPort(); Settings s; s.mixedPort=port; s.startCore=false; s.corePath=QString(BANAPIG_SOURCE_DIR)+"/cores/mihomo.exe"; return s; }
 private slots:
-    void initTestCase() { WidgetStyle::install(); UiTheme::install(); }
+    void initTestCase() { QVERIFY(Translation::instance().setLanguage("zh_CN"));WidgetStyle::install(); UiTheme::install(); }
     void flowPreviewDirectionAndDraftInheritance() {
         const QSet<QString> nodes{"A","B","C"},targets{"A","B","C","Test","DIRECT"}; const QJsonObject source{{"A","B"},{"B","C"}};
         auto result=chainPreview("A",source,{},nodes,targets); QVERIFY(result.ok); QCOMPARE(result.data.value("full").toString(),QString("应用 → C → B → A → 目标"));

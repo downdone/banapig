@@ -40,9 +40,7 @@ QWidget* MainWindow::proxyProfilesPage() {
     profileContextMenu_=new QMenu(this);
     profileContextMenu_->setObjectName("profileContextMenu");
     connect(page,&ProxyProfilesPage::currentRequested,controller_,&AppController::selectProfile);
-    connect(page,&ProxyProfilesPage::feedbackRequested,this,[this](const QString& text,const QString& tone) {
-        routeOperationFeedback(tone=="error"?Result::fail(text):Result::notice(text),OperationId::ProfileImport);
-    });
+    connect(page,&ProxyProfilesPage::feedbackRequested,this,[this](const Result& receipt) {routeOperationFeedback(receipt,OperationId::ProfileImport);});
     connect(page,&ProxyProfilesPage::openRequested,this,[this](const QString& id) { openProfileTask(id,"nodes"); });
     connect(page,&ProxyProfilesPage::reviewUpdateRequested,this,[this](const QString& id) { openProfileTask(id,"candidate"); });
     connect(page,&ProxyProfilesPage::menuRequested,this,[this](const QString& id,const QPoint& point) {
@@ -62,7 +60,7 @@ QWidget* MainWindow::proxyProfilesPage() {
 QWidget* MainWindow::tunnelProfilesPage() {
     auto* page=new TunnelProfilesPage(controller_);
     tunnelProfilesPage_=page;
-    connect(page,&TunnelProfilesPage::feedbackRequested,this,[this](const QString& text,const QString& tone) {routeOperationFeedback(tone=="error"?Result::fail(text):Result::notice(text),OperationId::ProfileImport);});
+    connect(page,&TunnelProfilesPage::feedbackRequested,this,[this](const Result& receipt) {routeOperationFeedback(receipt,OperationId::ProfileImport);});
     connect(page,&TunnelProfilesPage::openRequested,this,[this](const QString& id) { showWireGuardProfile(id); });
     connect(page,&TunnelProfilesPage::reviewUpdateRequested,this,[this](const QString& id) { showWireGuardProfile(id,2); });
     connect(page,&TunnelProfilesPage::menuRequested,this,[this](const QString& id,const QPoint& point) {

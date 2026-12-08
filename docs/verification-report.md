@@ -650,3 +650,14 @@ CA25修复向导截图`build/ca25-wizard-fixed-repair.png`已逐图审视：摘�
 候选1413→1068（68文件，986唯一字面量，82跨文件重复），目录2249条（2228中文+21英语标准文本）。源行42505→42531、跨模块边522→533，规模据实更新；Controller命令/信号数量与债务上限不变。CONTRACT237、token0、测试接线0、架构0漂移、翻译0findings。无宿主代理/服务/路由写入，不等同全局迁移、视觉集中验收或便携包完成。
 
 原生Qt复验build/i18n35-feedback-owner-native.txt：pageFeedbackKeepsToneAcrossPages及初始化/清理3检查点通过（2569ms），同一连接页中英往返与零重放成立。文档219、隐私251均0findings；纯反馈机制无视觉token/容器变化，集中双语视觉验收仍待后续冻结。
+
+
+### I18N35：页面组件集中迁移与效果复核（2026-12-08）
+
+178个页面/控件候选及6个提供者显示状态已处理；raw QSS中的中文注释明确归非UI，保留。首页banner/访问卡/详情/当前节点/流量及两工作区集合、提供者列表、代理链复用UiText/TranslationScope。locale只刷新原快照；访问不重建卡片、流量不appendSample、提供者不inspect/清行、链预览不改draft或combo数据。配置页本地拒绝携带Result源到原反馈路由。轻量重开成功提示移除，原用例改为静默回显；不靠更改运行状态表达成功。
+
+构建首次误写不存在的banapig_overview_tests目标（page-components-build.log），修正为overview_traffic_tests；checked-build发现局部refresh lambda遮蔽，改显式this->refresh。final-build产品/主UI/引擎/外观/流量/协议/代理链与访问目标通过。10项定向首轮8通过、ui_components和proxy_chain_tests失败且重试仍失败（page-components-tests.log）：前者旧夹具要求已移除的成功提示，后者未固定语言而断言中文；均保留原操作/循环/草稿/取消覆盖。复核构建另发现夹具initTestCase重复，合并原初始化后reviewed-final-build通过。page-components-reviewed-tests.log两项均通过，65.07秒（48.06/17.00）。引擎providerSnapshotsAndProtocolBoundary单槽3检查点53ms通过，冻结/篡改反例改断言稳定码。
+
+原生page-components-native.txt的5检查点3033ms通过，首轮3张原图逐张审视：访问详情文字/动作正常，但提供者下拉框英文截断；流量区截图处于重排过渡帧。提供者两选择器改AdjustToContents，继续原WrapLayout窄窗换行；流量新增标题/汇总真实字体宽度QTRY断言，未改容器或增加截图掩盖。reviewed-native.txt 4检查点4812ms通过，settle后重出的总览/提供者原图均已直接审视：流量标题及两链路汇总完整，下拉选项完整。主窗口卡片残留中文及长状态省略仍归后续503候选编排迁移，不能称整页英文/整体视觉已通过。
+
+提供者kind共用renderer最终接受显式type/kind码而非新增JSON参数，kind-contract-build及provider-kind-contract-tests复验。候选1068→884（47文件、829唯一、55跨文件重复）；目录2428条=2407中文+21英文标准。源行42531→42616，跨模块边533→544；JSON债务与Controller命令/信号数量不增加。token/测试接线/CONTRACT237及翻译门禁通过；原始失败不抹除。所有数据隔离，不改宿主代理/服务/路由，未打预览包、未公开新版本。
