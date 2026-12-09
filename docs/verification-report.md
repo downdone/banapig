@@ -753,3 +753,15 @@ M7 首批：新增“英文模式新建界面无汉字”渲染扫描（遍历 Q
 复核结论：批次 18 类 PASS；第二轮补漏后 `src/` 与目录中 `%1 <复数名词>` 为 0；`check_translations` 3051 条/0 findings、`sync 0/0`；中文侧修正 4 条语义（源规则/跳过快照/更新配置/节点计数）与 peer 行。`ProxyProfilesPage` 的“可更新项/跳过快照”拼接改为仅在 skipped 时加分隔空格，避免尾随空格。
 
 测试侧同步：两处仍绑定旧中文的断言（`WorkflowDepthTests` 的跳过快照/已保存选择、`ProviderEditsTests` 的连续失败）改为从同一目录取期望值，保留原稳定事实断言。未做：Qt numerusform 机制未引入（当前已无需要）；其他语言未加。默认集成在最终代码上重跑：150 项，149 通过、1 受控跳过、0 失败，850.27 秒（`build/i18n-0.1.18-final.log`）。
+
+### 0.1.18 发布与回验（2026-12-10）
+
+公开发布：**GitHub Release `v0.1.18`（预发布）**，https://github.com/downdone/banapig/releases/tag/v0.1.18 。annotated tag `v0.1.18` 指向提交 `3c9ed1f4fcf00414628541e418f088a8aa070bd7`；分支 `fix/memory-daily-updates` 已推送到该提交。
+
+资产：16 项全部上传并与本地逐项比对 **size + SHA-256 一致**（API `assets.digest`）。6 个负载（portable/managed/update/installer/source/source-mihomo）各带 `.sha256`，另有 `source.json`、`package-verification.json`、`Banapig-0.1.18-update.json` 与 `.sig`（DPAPI 本地密钥 `banapig-release-2026-01` 签名，与 `resources/update-trust.json` 匹配）。
+
+发布工作流 `Windows build and release`（run 48352019174，event=release）完成：`release_preflight` 判定资产完整并复用，`build`/`publish` 跳过，conclusion=success；未重编或覆盖冻结字节。
+
+本地验收：默认集成 150 项 149 通过/1 跳过/0 失败（821.26→850.27 秒两次运行，最终 `build/i18n-0.1.18-final.log`）；portable 冒烟 12 目的地/19 单元通过；隔离安装链（测试产品、快捷方式/修复/拒绝/数据保留/0 系统代理写入）通过；门禁全绿（翻译债 1 条 QSS、sync 0/0、源码规则 0、a11y 0、架构 0 drift、文档 220/0）。
+
+**回验边界**：远端字节以 GitHub API digest/size 与本地逐项比对；受当前网络吞吐限制，完整重新下载 4 个样本的尝试超时中止（首文件 0 字节），因此“下载后再哈希”未完成。截图矩阵 681 张未人工审视；真实系统代理/TUN/WireGuard、干净 Win10/11、72 小时与其他平台仍未验。发布为预发布（prerelease=true），不声称 release-qualified 或 Windows Authenticode。
