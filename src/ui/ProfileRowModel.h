@@ -142,7 +142,7 @@ public:
             case UpdatedLabel: return relativeUpdateTime(tunnel.updated);
             case HasCandidate: return !tunnel.active.isEmpty() && tunnel.candidate!=tunnel.active;
             case Detail:
-            case Qt::ToolTipRole: return QString(QCoreApplication::translate("ProfileRowModel","%1 \u00b7 WireGuard tunnel \u00b7 %2 peers")).arg(tunnel.name).arg(tunnel.summary.value("peer_count").toInt());
+            case Qt::ToolTipRole: return QString(QCoreApplication::translate("ProfileRowModel","%1 \u00b7 WireGuard tunnel \u00b7 Peers: %2")).arg(tunnel.name).arg(tunnel.summary.value("peer_count").toInt());
             default: return {};
             }
         }
@@ -179,7 +179,7 @@ public:
         case UpdateError: return profile->updateError;
         case Detail: {
             QString detail = profile->sourceType == "url"
-                ? QString(QCoreApplication::translate("ProfileRowModel","Remote subscription \u00b7 %1 \u00b7 check every %2 hours")).arg(when).arg(profile->updateIntervalHours)
+                ? QString(QCoreApplication::translate("ProfileRowModel","Remote subscription \u00b7 %1 \u00b7 check every %2 h")).arg(when).arg(profile->updateIntervalHours)
                 : QString(QCoreApplication::translate("ProfileRowModel","Local profile \u00b7 %1")).arg(when);
             if (active) detail += ready_ ? QCoreApplication::translate("ProfileRowModel"," \u00b7 Running") : QCoreApplication::translate("ProfileRowModel"," \u00b7 Selected \u00b7 Stopped");
             else detail += QCoreApplication::translate("ProfileRowModel"," \u00b7 Not in use");

@@ -11,6 +11,8 @@
 #include "UiTheme.h"
 #include "ViewIds.h"
 #include "WindowUiFactories.h"
+#include "common/TranslationScope.h"
+#include "domain/LocalizedText.h"
 #include <QCheckBox>
 #include <QComboBox>
 #include <QDir>
@@ -130,10 +132,27 @@ void MainWindow::updateProfiles() {
     appearance_->setCurrentIndex(appearance_->findData(s.appearance));
     textScale_->setCurrentIndex(textScale_->findData(s.textScale));
     settingsSyncing_ = false;
+    // 配置名是用户数据；只有「当前」后缀走源，语言切换只重绘既有条目，不重排或改选中。
+    const auto comboLabel=[](const auto& profile,const QString& activeId) {
+        return profile.id==activeId?localized("Profiles","%1 · Current").arg(profile.name).render():profile.name;
+    };
     const QSignalBlocker comboBlock(profilesCombo_);
     profilesCombo_->clear();
     for (const auto& p : controller_->profiles())
-        profilesCombo_->addItem(p.name + (p.id == controller_->state().activeProfile ? " · 当前" : ""), p.id);
+        profilesCombo_->addItem(comboLabel(p,controller_->state().activeProfile), p.id);
+    if (!profilesCombo_->property("profilesComboLanguage").toBool()) {
+        profilesCombo_->setProperty("profilesComboLanguage",true);
+        auto* language=new TranslationScope(profilesCombo_);
+        language->bind(profilesCombo_,[this,comboLabel] {
+            const QSignalBlocker blocker(profilesCombo_);
+            const auto& activeId=controller_->state().activeProfile;
+            for (int item=0;item<profilesCombo_->count();++item) {
+                const auto id=profilesCombo_->itemData(item).toString();
+                const auto profile=std::find_if(controller_->profiles().cbegin(),controller_->profiles().cend(),[&](const auto& candidate) {return candidate.id==id;});
+                if (profile!=controller_->profiles().cend()) profilesCombo_->setItemText(item,comboLabel(*profile,activeId));
+            }
+        });
+    }
     const int restore = profilesCombo_->findData(controller_->state().activeProfile);
     profilesCombo_->setCurrentIndex(restore >= 0 ? restore : (profilesCombo_->count() ? 0 : -1));
     updateProfileBatchAction();

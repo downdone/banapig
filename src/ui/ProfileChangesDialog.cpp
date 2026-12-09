@@ -232,7 +232,7 @@ void ProfileChangesDialog::updateActions() {
         }
         heading+=QString(QCoreApplication::translate("ProfileChanges","\n%1 added · %2 removed · %3 changed")).arg(added).arg(removed).arg(changed);
         const int lost=report_.value("lost_selections").toArray().size();
-        if (lost) heading+=QString(QCoreApplication::translate("ProfileChanges","\n%1 saved selections are unavailable in the candidate")).arg(lost);
+        if (lost) heading+=QString(QCoreApplication::translate("ProfileChanges","\nSaved selections unavailable in the candidate: %1")).arg(lost);
     }
     versions_->setText(heading);
     metadata_->setText(QString(QCoreApplication::translate("ProfileChanges","In use %1  ·  Candidate %2  ·  Last known good %3"))

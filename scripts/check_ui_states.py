@@ -105,7 +105,16 @@ SHARED_SOURCES = {
 }
 
 # 唯一窗口回执是跨页面宿主渲染器；只登记这个选择器，不把整个窗口文件放入共享源。
-SHARED_SELECTORS = {"operationMessage": {"src/ui/MainWindow.cpp"}}
+# 状态标记随控件落在被抽取的共享 renderer 文件时，同样只登记该选择器并写明 owner：
+#   ruleBuilder / newRuleError —— owner 是 profile:rules 的规则构造面板 RuleBuilderPanel（被 RuleOverlayDialog 组合）；
+#   proxyEntryFeedback        —— owner 是 profile:nodes 的定义子对话框 ProxyDefinitionDialog（被 ProxyEditorDialog 组合）。
+# 组件文件本身不进 SHARED_SOURCES，自检仍保证同文件的其他选择器不能跨页配对。
+SHARED_SELECTORS = {
+    "operationMessage": {"src/ui/MainWindow.cpp"},
+    "ruleBuilder": {"src/ui/RuleBuilderPanel.cpp"},
+    "newRuleError": {"src/ui/RuleBuilderPanel.cpp"},
+    "proxyEntryFeedback": {"src/ui/ProxyDefinitionDialog.cpp"},
+}
 
 
 def ui_files(root: Path) -> list[Path]:

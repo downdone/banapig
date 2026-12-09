@@ -52,7 +52,7 @@ void ConnectivityProbe::run(const QString& node) {
                 {"node", node},
                 {"url", url_},
                 {"delay", ok ? delay : -1},
-                {"error", ok ? QString() : (observed.error.isEmpty() ? QString("本次探测失败") : observed.error.left(256))},
+                {"error", ok ? QString() : (observed.error.isEmpty() ? QString("This check failed") : observed.error.left(256))},
                 {"measured_utc", QDateTime::currentDateTimeUtc().toString(Qt::ISODate)}});
     }, 5000, url_);
 }

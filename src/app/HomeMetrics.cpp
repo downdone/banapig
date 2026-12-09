@@ -25,7 +25,7 @@ void HomeMetrics::refresh() {
         if (token!=token_||!sampling()) { pending_=false; return; }
         const auto valid=[](const QJsonValue& value) { const auto n=value.toDouble(-1); return value.isDouble()&&std::isfinite(n)&&n>=0&&n<=9007199254740991.0&&std::floor(n)==n; };
         const auto connections=result.data.value("connections");
-        if (!result.ok || (!connections.isArray()&&!connections.isNull()) || !valid(result.data.value("uploadTotal")) || !valid(result.data.value("downloadTotal"))) { pending_=false; previousMs_=-1; snapshot_={}; history_={}; error_="运行指标暂不可用"; emit changed(); return; }
+        if (!result.ok || (!connections.isArray()&&!connections.isNull()) || !valid(result.data.value("uploadTotal")) || !valid(result.data.value("downloadTotal"))) { pending_=false; previousMs_=-1; snapshot_={}; history_={}; error_="Runtime metrics are temporarily unavailable"; emit changed(); return; }
         const auto now=clock_.elapsed(); QJsonObject next{{"active_count",connections.toArray().size()},{"measured_utc",QDateTime::currentDateTimeUtc().toString(Qt::ISODateWithMs)},{"elapsed_ms",double(now)}};
         for (const auto* key:{"uploadTotal","downloadTotal"}) { const auto value=result.data.value(key); next[key]=value; const auto gap=now-previousMs_; next[QString(key)+"_rate"]=previousMs_>=0&&gap>0&&gap<=10000&&snapshot_.contains(key)&&value.toDouble()>=snapshot_.value(key).toDouble()?QJsonValue((value.toDouble()-snapshot_.value(key).toDouble())*1000/gap):QJsonValue(); }
         previousMs_=now;
@@ -33,7 +33,7 @@ void HomeMetrics::refresh() {
             pending_=false; if (token!=token_||!sampling()) return;
             const auto used=memory.data.value("working_set"); memory.ok=memory.ok&&used.isDouble()&&std::isfinite(used.toDouble())&&used.toDouble()>=0&&used.toDouble()<=9007199254740991.0;
             if (memory.ok) next["core_working_set"]=used;
-            snapshot_=next; error_=memory.ok?QString():QString("内核内存不可读取"); history_.append(QJsonObject{{"upload",next.value("uploadTotal_rate")},{"download",next.value("downloadTotal_rate")},{"elapsed_ms",next.value("elapsed_ms")}}); while (history_.size()>30 || (!history_.isEmpty()&&next.value("elapsed_ms").toDouble()-history_[0].toObject().value("elapsed_ms").toDouble()>60000)) history_.removeAt(0); emit changed();
+            snapshot_=next; error_=memory.ok?QString():QString("Core memory is unavailable"); history_.append(QJsonObject{{"upload",next.value("uploadTotal_rate")},{"download",next.value("downloadTotal_rate")},{"elapsed_ms",next.value("elapsed_ms")}}); while (history_.size()>30 || (!history_.isEmpty()&&next.value("elapsed_ms").toDouble()-history_[0].toObject().value("elapsed_ms").toDouble()>60000)) history_.removeAt(0); emit changed();
         });
     },1500);
 }

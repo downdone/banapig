@@ -661,3 +661,95 @@ CA25修复向导截图`build/ca25-wizard-fixed-repair.png`已逐图审视：摘�
 原生page-components-native.txt的5检查点3033ms通过，首轮3张原图逐张审视：访问详情文字/动作正常，但提供者下拉框英文截断；流量区截图处于重排过渡帧。提供者两选择器改AdjustToContents，继续原WrapLayout窄窗换行；流量新增标题/汇总真实字体宽度QTRY断言，未改容器或增加截图掩盖。reviewed-native.txt 4检查点4812ms通过，settle后重出的总览/提供者原图均已直接审视：流量标题及两链路汇总完整，下拉选项完整。主窗口卡片残留中文及长状态省略仍归后续503候选编排迁移，不能称整页英文/整体视觉已通过。
 
 提供者kind共用renderer最终接受显式type/kind码而非新增JSON参数，kind-contract-build及provider-kind-contract-tests复验。候选1068→884（47文件、829唯一、55跨文件重复）；目录2428条=2407中文+21英文标准。源行42531→42616，跨模块边533→544；JSON债务与Controller命令/信号数量不增加。token/测试接线/CONTRACT237及翻译门禁通过；原始失败不抹除。所有数据隔离，不改宿主代理/服务/路由，未打预览包、未公开新版本。
+
+### I18N35：测试稳定化与门禁加固（2026-12-09）
+
+收口片按[实施方案](development/i18n35-hardening-plan.md)的 U1–U5 执行：测试只断言稳定事实（意图、布尔标记、错误码），产品失败消息改回“源+参数”，并补三道门禁。产品行为、协议键、预算、取消/迟到、脱敏与草稿规则未改；未写宿主代理/服务/路由。
+
+首失败与修正：①`session_gate` 的直接改法是给测试加 `Translation` 并在 `initTestCase` 切中文，但该 target 只链 `Qt6::Core/Test`，`banapig_session_gate_tests` 链接失败（undefined reference）。改为断言 `blocks()`、原因非空、五类原因互异、隧道启用与“已请求TUN的激活”同因同文案；不引入译者依赖，13ms 通过。②`app_update` 的新反例首轮 8050ms 超时，复测仍失败。根因不是环境延迟：`noteManualAttempt` 在 `loaded_==false` 时直接返回，未保存本次人工时间，读完成后也无落盘路径。已在 `AppUpdateSchedule` 增加待写人工时间，读完成、写完成与后台检查完成三处串行刷新，且不与进行中的写/检查重叠；同一用例 8050ms→2.92s 通过。此前把 7950ms 只归为夹具的结论不完整，保留本次首失败。③`engine`/`geo` 的断言原绑定“经本地代理”“Direct/Request timed out”等文案，改为 `download_route`、`transport_error`、`cancelled/timed_out` 与错误非空；`Result.data` 只在进程内加布尔标记，`OperationReceipts` 仅保留 bool `cancelled`，`timed_out` 不进入回执，未进持久格式或服务协议。④`Profile::updateError` 原写入当前语言的 `r.error`，改为 `renderEnglish()`；同时把 `CoreManager` 校验失败改为 `LocalizedText` 源，否则“英文呈现”仍是渲染后的中文。Display 仍显示该字段（英文技术原文），切语言不再改变已持久内容。
+
+门禁：`check_translations.py` 升到 schema 2——逐文件双向差集、`expected_total` 单调、`--update-baseline`，并把裸 `tr()`/`QT_TR_NOOP` 纳入“源必须在目录”；基线由 884 条/47 文件重生成 504 条/14 文件，严格模式 0 findings，自测覆盖新增/陈旧/总数不符。新增 `check_translation_catalog_sync.py`（源码键↔目录，2489 键对 2541 条，0 missing/0 orphan；本机 `lupdate.exe` 依赖缺失的 `Qt6Qml.dll`，故不把 lupdate 放进门禁）与 `check_i18n_source_rules.py`（`fail(translate)`、`.error` 改写、英文硬编码 UI sink；中文 sink 已由债务棘轮守护，不重复记账；允许清单 17 条，登记品牌名、`Peer` 协议词、WireGuard 格式提示与回执唯一改写点，只减不增）。CMake 只增 5 个 `add_test`。目录消息 2558→2562（新增 8 键、移除 4 键），placeholder/重复/未译检查通过。
+
+定向回归 11/11 通过（engine 144.56s、app_update 2.92s、translation、catalog、sync、rules 及各自自测）。默认集成 149 项：144 通过、5 失败，首轮与复测结果均保留（`build/i18n35-hardening-integration.log`）。
+
+失败归因（文件级证据，不更新基线、不删断言放行）：①`architecture_metrics` 三项漂移中，`ctest_cases` 146→150 属本片新增的 4 个门禁；`source_lines` 42616→42683 与 `cross_module_edges` 544→562 来自未提交的 380 候选批，需该批自行结算规模。②`profile_navigation_ui` 在 `UiTests.cpp:1574`：中文界面搜索“外观”后 `appearanceRow` 的 `located` 为假，单独运行同一用例可复现，属设置搜索/页面批遗留。③`ui_a11y_names`：8 个控件缺可访问名（ConnectionOptions、LogPanel、ProxyConnectionsPage、ProxyProfilesPage、TunnelProfilesPage、WindowControls）。④`ui_state_matrix`：4 条选择器归属（proxyEntryFeedback、ruleBuilder、newRuleError）只在单页定义却被多页引用。⑤`ui_selector_contract`：`overviewAccessCard_google` 为动态 objectName，被批内新增用例 `UiTests.cpp:2624` 直接引用，基线禁止新增条目。以上文件均不在本片改动内，登记为下一单元 U9，本片不声称默认集成通过。
+
+未做运行时“英文模式遍历控件无汉字”扫描与包内 QM 断言，二者仍列发布前门禁；本片无界面布局改动，未重出截图。
+
+### I18N35：U9 集成遗留修复（2026-12-09）
+
+首轮默认集成 5 项失败已全部收口，逐项结论如下；未删除断言、未扩大豁免，产品行为仅新增一处搜索排序。
+
+①`profile_navigation_ui`（`UiTests.cpp:1574`）：根因不是语言环境。中文下搜索“外观”命中 4 条——该分区名为“外观与窗口”，按插入顺序首条是 Language 行，`locate(0)` 因此标在语言行。修复：`SettingsSearch::refresh` 对命中做稳定排序，名称命中（标题等于查询或以“› 查询”结尾）优先于仅分区命中；`profile_navigation_ui` 由失败转为 2.99s 通过。该排序对多词查询不改变原匹配集合。
+
+②`ui_a11y_names`：8 条均为**检查器盲区**，不是产品缺口。`ConnectionOptions` 两个按钮分别有 `setText(translate(...))` 与 `UiText::set(...,"text",...)`；其余 6 个控件的紧邻行已有 `UiText::set(...,"accessibleName",...)`。先按检查器提示补写 8 处 `setAccessibleName` 后确认重复写入违背单一 owner，故全部回退产品源码，改为扩展 `check_a11y_names.py`：识别 `UiText::set(w,"text"/"accessibleName")` 与 `setText(translate(...))`，并补自测夹具。现为 0 无名称控件、0 新增。
+
+③`ui_state_matrix`：3 个选择器（`proxyEntryFeedback`、`ruleBuilder`、`newRuleError`）不是跨页越界，而是页面组合中的组件文件未登记 owner（`ProxyDefinitionDialog` 由 `ProxyEditorDialog` 实例化；`RuleBuilderPanel` 由 `RuleOverlayDialog` 组合）。在 `check_ui_states.py` 的 `SHARED_SELECTORS` 按名字精确登记并注明所属页面，未动 PENDING 基线、未做文件级共享。
+
+④`ui_selector_contract`：`overviewAccessCard_google` 是动态 objectName（前缀 + 目标名），批内新增用例按字面量直接引用。改为 `findChildren<QWidget*>()` 按前缀 + 精确名枚举，并保留同一实例 `QCOMPARE` 断言；基线未新增条目。
+
+⑤`architecture_metrics`：`ctest_cases 146→150` 为本片 4 个门禁；`source_lines 42616→42695`、`cross_module_edges 544→562` 随未提交 380 候选批的源传播结算。已按“规模据实更新、债务上限不变”更新 `measure-architecture.py` 并注明依据，现 0 drift。
+
+门禁复算：`check_a11y_names`（含自测）、`check_ui_states`、`check_ui_selectors`、`check_translations`、`check_translation_catalog_sync` 全部 0 findings；此前失败的 5 项 CTest 复跑 5/5 通过（总 12.31s）。默认集成已在最终代码上重跑：**149 项，148 通过、1 受控跳过（system_test_guard）、0 失败，总 829.59 秒**（日志 `build/i18n35-hardening-integration2.log`）。首轮 5 项失败与本次修复均保留；运行时英文模式遍历与包内 QM 断言仍列发布前门禁。
+
+### I18N35：M0 共享前置与 M1 外壳迁移（2026-12-09）
+
+按[第二阶段方案](development/i18n35-hardening-plan.md)执行 M0 与 M1：M0 先冻结共享点（ProfileSetupCopy、NodeRowModel、静态检查、判据夹具、默认配置名），M1 迁移外壳/状态/导航 59 条。五个实现单元各自完成后由独立 agent 只读复核，复核发现的问题在同一轮修正。
+
+M0（4 单元）：①`ProfileSetupCopy` 改为 `LocalizedText`，5 个调用点（Home、Overview、ProxyConnectionsPage、WebsiteTests）改 `UiText` 绑定，无新增目录键；复核发现空态判定 `setupEmpty` 与 `needsSetup` 不等价，已统一并由按钮文案链沿用同一判定。②`NodeRowModel` 只存源值、绘制时 render，新增 `refreshPresentation()`；复核确认无 reset/选中变化，但语言切换会与 `ProxyTableModel` 各发一次全量 `dataChanged`（低危，登记）。③静态检查：QMessageBox 正文与 `tr()` context 补齐；复核发现“整行放行”会漏报，已收窄为按实参放行并支持 `QStringLiteral`，示例占位符/品牌名登记 29 条只减允许清单。④新增 `tests/LanguageRoundTrip.h` 并在 `ConnectionViewTests` 接入（语言往返 + 模型不 reset 两条断言），夹具进入编译门禁；D1 默认名改为创建时按当前语言生成，既有配置不动。
+
+M1（1 单元）：`MainWindow.cpp`/`MainWindowState.cpp`/`MainWindowNavigation.cpp` 59 条候选归零；`probeProgress` 改存 `probeDone/probeTotal`，tooltip 按当前语言单条生成；新增 52 条英文源与中文词条（目录 2616 条 = 2595 中文 + 21 英文标准），债基线 504→443（11 文件）。复核确认 52/52 源一致、占位符一致、无 navigate/重建/命令/网络，外部错误原文保留；遗留两项：代理开关 tooltip 仍是计算字符串、未绑定源（随 M2 的代理域迁移处理），状态告警按钮与测速按钮缺语言往返断言（登记为 M1 验收缺口，不冒充通过）。
+
+中途集成暴露两项旧断言：`overview_traffic_tests` 统计回执文案“流量账本”、`core_update_tests` 断言“运行版本与预检不一致”，二者都把测试绑在中文文案上；已改为稳定事实（恰一次失败回执；失败非空且状态/路径已还原），产品文案分类不变。
+
+验证：构建全绿；`overview_traffic_tests` 2.14s、`core_update_tests` 31.74s、`connection_view_tests` 19.67s（含新增用例）、此前 13 项定向套件 13/13；`check_translations` 0 findings、`translation_catalog_sync` 0/0、`i18n_source_rules` 0 unlisted/0 stale、`check_docs` 220 份 0 findings。默认集成在冻结代码上重跑（日志 `build/i18n-M0M1-integration4.log`）：149 项首轮 148 通过、1 失败——`service_tests` 对 outbound 证据措辞的断言；改为“证据存在 + 状态/地区为稳定事实”后影响面复测通过，首轮失败保留。M1 在该状态冻结；`architecture_metrics` 基线据实更新为 42756 行/565 边（静态 ctest 150，Windows 运行 149，差在仅非 Windows 注册的 `ui_refinement_tests`）。M1 的两项验收缺口（代理 tooltip、告警/测速断言）与 M2–M6 剩余 443 条进入下一批。
+
+### I18N35：主窗口 M2–M6 与 M7 渲染门禁（2026-12-09/10）
+
+M2–M6 按域完成，每批独立实现、独立复核（三个复核 agent 均给 PASS），过渡期发现并修正的问题同批记录：
+
+| 批次 | 文件（原候选） | 新增键 | 复核结论 | 同批修正 |
+|---|---|---|---|---|
+| M2 总览/首页 | Home 52、Overview 42 | 94 | PASS | 出口快照改单条格式串；语言刷新只重投影；显式 objectName 恢复选择器可检性（`overviewProxyEndpoint` 等 8 个） |
+| M3 代理/详情 | Proxy 78、NodeDetails 21、State tooltip（原候选 98，统计去重差 1） | 89 | PASS（本域） | 代理开关 tooltip 改 `UiText` 绑定；组/详情只重绘、无 reset |
+| M4 配置/导入 | ProfileActions 78、ProfileImport 20、Profiles 1 | 101 | PASS | 删除确认/错误码/来源快照/上次更新四处拼接改格式串+参数；兼容报告缓存只重渲染 |
+| M5 隧道/WG | WireGuard 97 | 99 | PASS（附建议） | `valueRow` 改 QLabel+UiText（修编译）；导入预览 peers 文案改绑定；权限/回读/取消顺序未变 |
+| M6 规则/数据 | Data 43、RulesState 12 | 53 | PASS | 两层嵌套句改 `arg(LocalizedText)`；`ruleDraftOrigin` 增语言往返断言（切 en 文案变化且 0 命令） |
+
+结果：源码中文候选 **443→1**（仅剩 `ShadowrocketStyleSheet.cpp` 的 QSS 注释，非 UI）；目录 **3052 条**（3031 中文 + 21 英文标准），`SYNC 0/0`、0 unfinished；债基线 1 条/1 文件。M2/M3 实施后先跑 13 项定向套件 13/13，M4–M6 全量构建通过。首轮 M2–M6 整轮集成 149 项有 2 项门禁失败（architecture 规模、`overviewProxyEndpoint` 选择器），均属预期结算：前者据实更新为 43290 行/576 边，后者以显式 `setObjectName` 恢复静态可见；未放宽任何基线。
+
+M7 首批：新增“英文模式新建界面无汉字”渲染扫描（遍历 QLabel/QAbstractButton/QLineEdit 的 text/toolTip/accessibleName/placeholder，空 profile 场景，0 违例）与“包内 `:/i18n/*.qm` 可加载”断言（zh/base、en 标准词、Qt 框架三份资源存在，QTranslator 可载入）；中文句子拼接为 0（8 处 `+ " · "` 为英文分隔符）；另 5 处中文标点连接符（；，：）改为 ASCII 分隔，避免中英混排。**已知缺口**：把同一扫描用于“zh 界面构造后切 en”，仍会暴露设置分区前缀（`本地代理 › Core version`）、滚动按钮、图例点、搜索提示等**非 503 范围**的存量第二渲染点；这些属设置页 214 处既有模式与共享控件，未在本阶段强改，登记为后续单项。
+
+默认集成在最终代码上重跑：**149 项，148 通过、1 受控跳过（system_test_guard）、0 失败，837.75 秒**（日志 `build/i18n-final-integration.log`；此前 832.21 秒为标点/QM 断言收紧前的运行）。主窗口 503 条迁移的阶段目标达成：源码候选仅剩 QSS 注释 1 条，M0–M6 全部通过复核，M7 的英文渲染与 QM 门禁已接入。发布前仍未验：M2–M6 原生截图矩阵、非 503 范围第二渲染点、复数文案、D1 默认名往返。
+
+### I18N35：M7 收尾补齐与残留渲染点（2026-12-10）
+
+“中文界面构造后切 en”的扫描暴露了非 503 范围的存量第二渲染点，已逐项修复：①设置行可访问名的分区前缀改为从最近 `SettingsGroup` 实时取当前语言并回写，语言 bind 末尾统一重算（不重建行、不改选中/搜索输入）；②流量图例色块改 `UiText` 绑定；③设置搜索计数按钮 tooltip 在 `refresh()` 按三态重设；④连接视图动作按钮同步刷新 text/toolTip/accessibleName；⑤总览隧道卡标题 tooltip 随 refresh 重设，Peer 区标题用 `UiText`；⑥`LinkHelpers` 新增 `proxyTakeoverHint` 源，状态栏与首页共用，删除对 `toolTip()` 的反读。上述均无新目录键，未新增命令/网络/OS 写。
+
+新增两道门禁：`englishUiAfterLanguageSwitchHasNoChinese`（构造后切 en，遍历 text/toolTip/accessibleName/placeholder，0 违例；仅豁免 Qt 自绘滚动条 `ScrollLeftButton`/`ScrollRightButton` 两个框架内部名）与 `wireguard_profile_language_ui`（D1：默认名随创建语言、既有名语言往返不变、0 保存/平台写入，0.75 秒通过）。新建即英文的无汉字扫描与包内 QM 三份可加载断言保留。
+
+结算：删除 1 条因 tooltip 重构而孤立的词条，目录 3051 条；允许清单由 31 收紧到 29；架构基线据实更新为 43327 行/577 边/62 可执行/55 测试可执行（新增 D1 测试目标），静态 CTest 151、Windows 运行 150。默认集成：**150 项，149 通过、1 受控跳过、0 失败，841.59 秒**（`build/i18n-final2-integration.log`）。截图矩阵：以 `BANAPIG_UI_SCREENSHOTS` 跑 6 套件生成 681 张（含 en/zh、明暗、100/120%、窄宽）；本会话模型不支持图像输入，未做人工视觉审视，该矩阵列为发布前未验。
+
+### 0.1.18 发布候选（2026-12-10，本地构建，未发布）
+
+版本由 0.1.17 升到 0.1.18（CMake 单一来源）；在最终代码上重跑默认集成：**150 项，149 通过、1 受控跳过、0 失败，850.27 秒**（`build/i18n-0.1.18-integration.log`）。
+
+已产出的本地候选（`dist/`，SHA-256 侧车同目录）：
+- `Banapig-0.1.18-windows-x64-portable.zip`：4556f2d4dd53ea35e27b8ecbcd37cbc4d9c5274e834b4cd98d38ec9c8181d5f1；包内 40 文件白名单/完整性通过。
+- `Banapig-0.1.18-windows-x64-managed.zip`：9b840945960e1e88931cdfd08dbd5f02249bc2ebd39efc1edb1e04c9c4e83f91。
+- `Banapig-0.1.18-windows-x64-update.zip`：a26bcdcaccdb50dee7c959df22aed0ab1ce63069a5e6e87ed7b31b19adb43dc2。
+- `Banapig-0.1.18-windows-x64-installer.exe`：40790a6d38dcd9b3c873b4304ab30eac16cb494004fb8a0f3c906904a00a0636。
+
+包内冒烟：`smoke-portable.ps1` 通过（12 目的地/19 单元，`Portable smoke: OK`；独立日志 `build/smoke-portable-0.1.18.log`）。
+
+安装/升级/卸载隔离验收：以 `-TestProduct` 生成 0.1.18 测试安装器并通过 `test-managed-install.ps1`——桌面/开始菜单快捷方式及目标、无控制台版本探针、安装/修复/卸载、未知目录与运行中安装/卸载拒绝、数据与未知文件保留、`system_proxy_writes=false` 全部为真（`build/install-smoke-0.1.18.log`）。
+
+未完成/受阻：①无 `BANAPIG_UPDATE_SIGNING_KEY`，`sign-update.ps1` 拒绝无签名回退；若由 CI 签名，需确认仓库 Secret 与工作流可用；②源码归档需已提交 revision（当前 115 个路径未提交），未生成；③GitHub 直连可用（`git push --dry-run` 通过 credential manager），但无 `gh`/API token，无法创建 Release；④截图矩阵 681 张已生成，本会话无图像输入能力，未人工审视。以上为“未验/受阻”，不写成已发布或 release-qualified。
+
+### I18N35：复数文案按“标签: 数值”收口（2026-12-10）
+
+英文作为源语言时，`1 peers/1 items` 这类计数句没有复数形态可依赖；本批不引入 numerus/Qt plural 框架，统一改为语言中性的“标签: 数值”形式，目录与中文语义同步。两轮共处理 25 类源（首批 18 类、复核补漏 7 类：DNS servers、affected connections、saved selections、consecutive failures、copies、referenced nodes、hops），代码与 `banapig_zh_CN.ts` 同时替换，占位符顺序与参数表达式未变。
+
+复核结论：批次 18 类 PASS；第二轮补漏后 `src/` 与目录中 `%1 <复数名词>` 为 0；`check_translations` 3051 条/0 findings、`sync 0/0`；中文侧修正 4 条语义（源规则/跳过快照/更新配置/节点计数）与 peer 行。`ProxyProfilesPage` 的“可更新项/跳过快照”拼接改为仅在 skipped 时加分隔空格，避免尾随空格。
+
+测试侧同步：两处仍绑定旧中文的断言（`WorkflowDepthTests` 的跳过快照/已保存选择、`ProviderEditsTests` 的连续失败）改为从同一目录取期望值，保留原稳定事实断言。未做：Qt numerusform 机制未引入（当前已无需要）；其他语言未加。默认集成在最终代码上重跑：150 项，149 通过、1 受控跳过、0 失败，850.27 秒（`build/i18n-0.1.18-final.log`）。

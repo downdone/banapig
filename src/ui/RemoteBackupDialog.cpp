@@ -60,7 +60,7 @@ RemoteBackupDialog::RemoteBackupDialog(AppController* controller,QWidget* parent
                 auto* time=new QTableWidgetItem(modified.isValid()?modified.toLocalTime().toString("MM-dd HH:mm"):QString("—"));
                 time->setData(Qt::UserRole,modified.isValid());time->setToolTip(modified.isValid()?modified.toUTC().toString(Qt::ISODate):localized("RemoteBackups","The server did not provide a valid timestamp").render());guard->files_->setItem(i,2,time);
             }
-            UiText::set(guard->hint_,"text",localized("RemoteBackups","%1 copies · %2 KiB").arg(rows.size()).arg(QString::number(total/1024.0,'f',1)));guard->updateActions();
+            UiText::set(guard->hint_,"text",localized("RemoteBackups","Copies: %1 · %2 KiB").arg(rows.size()).arg(QString::number(total/1024.0,'f',1)));guard->updateActions();
         });
     });
     connect(download_,&QPushButton::clicked,this,[this] { const auto row=files_->currentRow(); if (row<0) return; const auto name=files_->item(row,0)->text(); const auto path=QFileDialog::getSaveFileName(this,localized("RemoteBackups","Save encrypted backup").render(),name,localized("RemoteBackups","Banapig backups (*.banapigbackup)").render()); if (!path.isEmpty()) controller_->downloadRemoteBackup(name,path); }); connect(controller,&AppController::remoteBackupDownloaded,this,[this](const QString& path) { if (!isVisible()) return; auto* dialog=new BackupDialog(controller_,true,this); dialog->setBackupPath(path); presentTaskDialog(dialog); });

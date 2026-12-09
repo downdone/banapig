@@ -4,6 +4,7 @@
 // lifecycle: QApplication owns composition; exit waits for Controller cleanup
 // tests: gui_smoke, protocol_tests
 // spec: docs/architecture.md
+#include <QCoreApplication>
 #include "app/AppController.h"
 #include "app/InstallerCommand.h"
 #include "platform/Distribution.h"
@@ -63,7 +64,7 @@ int main(int argc, char** argv) {
     banapig::WidgetStyle::install();
     app.setApplicationName("Banapig"); app.setOrganizationName("Banapig"); app.setApplicationVersion(BANAPIG_VERSION); app.setQuitOnLastWindowClosed(false);
     app.setWindowIcon(banapig::TrayController::icon());
-    QCommandLineParser parser; parser.setApplicationDescription("Banapig — 代理与隧道，一处管理"); parser.addHelpOption(); parser.addVersionOption();
+    QCommandLineParser parser; parser.setApplicationDescription(QCoreApplication::translate("main","Banapig — proxy and tunnel in one place")); parser.addHelpOption(); parser.addVersionOption();
     parser.addOption({"silent", "Start in the tray when a profile is available"});
     parser.addOption({"import-url","Review a banapig:// subscription link without downloading until confirmed","link"});
     parser.addOption({"data-dir", "Explicit isolated data directory", "path"});
@@ -74,17 +75,17 @@ int main(int argc, char** argv) {
     parser.addOption({"qualification-report", "Atomic numeric qualification JSON report", "path"});
     parser.addOption({"qualification-gui", "Retain GUI during qualification instead of lightweight tray idle"}); parser.process(app);
     const bool smoke = parser.isSet("smoke-test");
-    const auto importLink=parser.value("import-url"); if (parser.isSet("import-url")&&(!banapig::parseProtocolLink(importLink).ok||app.arguments().size()!=3||app.arguments()[1]!="--import-url")) { QMessageBox::warning(nullptr,"Banapig","导入链接无效；链接启动不能附带其他命令行选项"); return 4; }
+    const auto importLink=parser.value("import-url"); if (parser.isSet("import-url")&&(!banapig::parseProtocolLink(importLink).ok||app.arguments().size()!=3||app.arguments()[1]!="--import-url")) { QMessageBox::warning(nullptr,"Banapig",QCoreApplication::translate("main","Invalid import link; link activation cannot include other command-line options")); return 4; }
     const bool qualification = parser.isSet("qualification-seconds"); bool validSeconds=false; const int seconds=parser.value("qualification-seconds").toInt(&validSeconds);
     const auto root = QDir::cleanPath(parser.isSet("data-dir") ? QFileInfo(parser.value("data-dir")).absoluteFilePath() : QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation) + "/Banapig");
     const auto installation=banapig::distribution::managedRoot(std::filesystem::path(QCoreApplication::applicationFilePath().toStdWString()));
     if(!installation.empty()&&(QFileInfo::exists(QString::fromStdWString((installation/L"config/data-removal.dat").wstring()))||QFileInfo::exists(QString::fromStdWString((installation/L"config/data-removal.json").wstring())))) {
-        QMessageBox::warning(nullptr,"数据清理未完成","请重新运行卸载程序，继续清理后再安装或启动应用。");return 4;
+        QMessageBox::warning(nullptr,QCoreApplication::translate("main","Data cleanup is incomplete"),QCoreApplication::translate("main","Run the uninstaller again to finish cleanup before installing or starting the application"));return 4;
     }
     if (qualification && (smoke || !parser.isSet("data-dir") || !parser.isSet("qualification-report") || !validSeconds || seconds<1 || seconds>604800 ||
         QFileInfo::exists(parser.value("qualification-report")) || QFileInfo::exists(parser.value("qualification-report")+".samples.jsonl") ||
         !QDir(root).entryList(QDir::AllEntries | QDir::NoDotAndDotDot | QDir::Hidden).isEmpty())) return 4;
-    if (!QDir().mkpath(root)) { QMessageBox::critical(nullptr, "Banapig", "无法创建数据目录"); return 2; }
+    if (!QDir().mkpath(root)) { QMessageBox::critical(nullptr, "Banapig", QCoreApplication::translate("main","Could not create the data directory")); return 2; }
     QLockFile lock(root + "/instance.lock"); lock.setStaleLockTime(0);
     if (!lock.tryLock(0)) { if (!importLink.isEmpty()) { int forwarded=3; banapig::ProtocolInbox::forward(&app,root,importLink,[&](banapig::Result result) { forwarded=result.ok?0:3; if (!result.ok) QMessageBox::warning(nullptr,"Banapig",result.error); app.quit(); }); app.exec(); return forwarded; } if (!smoke && !qualification) { int forwarded=3; banapig::ProtocolInbox::forwardActivation(&app,root,[&](banapig::Result r) { forwarded=r.ok?0:3; app.quit(); }); app.exec(); return forwarded; } return 3; }
     banapig::ProtocolInbox protocolInbox; if (!smoke&&!qualification) { const auto inbox=protocolInbox.listen(root); if (!inbox.ok) { QMessageBox::warning(nullptr,"Banapig",inbox.error); return 3; } }

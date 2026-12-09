@@ -13,8 +13,11 @@ LocalizedText LocalizedText::literal(QString value) { LocalizedText result;resul
 LocalizedText LocalizedText::source(const char* context,const char* value) { LocalizedText result;result.context_=context;result.source_=value;return result; }
 LocalizedText LocalizedText::arg(QString value) const { return arg(literal(std::move(value))); }
 LocalizedText LocalizedText::arg(LocalizedText value) const { auto result=*this;result.arguments_.append(std::move(value));return result; }
-QString LocalizedText::render() const {
-    auto result=context_.isEmpty()?literal_:QCoreApplication::translate(context_.constData(),source_.constData());
+QString LocalizedText::render() const { return format(true); }
+// Diagnostics still sanitize the result; literal user or external arguments are never reverse-translated.
+QString LocalizedText::renderEnglish() const { return format(false); }
+QString LocalizedText::format(bool translated) const {
+    auto result=context_.isEmpty()?literal_:translated?QCoreApplication::translate(context_.constData(),source_.constData()):QString::fromUtf8(source_);
     if(arguments_.isEmpty())return result;
     // Replace source spans in one pass: percent sequences in user data are never reparsed.
     static const QRegularExpression placeholder("%L?([1-9][0-9]?)");
@@ -22,7 +25,7 @@ QString LocalizedText::render() const {
     while(matches.hasNext())replacements.insert(matches.next().captured(1).toInt(),{});
     int argument=0;
     for(auto it=replacements.begin();it!=replacements.end()&&argument<arguments_.size();++it)
-        it.value()=arguments_.at(argument++).render();
+        it.value()=arguments_.at(argument++).format(translated);
     QString output;qsizetype offset=0;matches=placeholder.globalMatch(result);
     while(matches.hasNext()) {
         const auto match=matches.next();const int slot=match.captured(1).toInt();

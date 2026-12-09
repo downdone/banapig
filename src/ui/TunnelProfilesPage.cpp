@@ -88,7 +88,7 @@ TunnelProfilesPage::TunnelProfilesPage(AppController* controller, QWidget* paren
     connect(cards_,&ProfileCardList::reviewUpdateRequested,this,&TunnelProfilesPage::reviewUpdateRequested);
     connect(cards_,&ProfileCardList::rowCountChanged,this,[this](int count) {
         if (auto* label=findChild<QLabel*>("tunnelProfileCollectionCount"))
-            label->setText(QCoreApplication::translate("TunnelProfilesPage","%1 items").arg(count));
+            label->setText(QCoreApplication::translate("TunnelProfilesPage","Items: %1").arg(count));
     });
     connect(browse_,&QToolButton::clicked,this,[this] {
         const auto path=QFileDialog::getOpenFileName(this,QCoreApplication::translate("TunnelProfilesPage","Choose WireGuard profile"),{},
@@ -106,7 +106,7 @@ TunnelProfilesPage::TunnelProfilesPage(AppController* controller, QWidget* paren
     });
     connect(controller_,&AppController::profilesChanged,this,&TunnelProfilesPage::syncAvailability);
     // Repaint the current snapshot without restarting work.
-    auto* language=new TranslationScope(this);language->bind(this,[this]{auto capabilities=cards_->capabilities();capabilities.accessibleName=QCoreApplication::translate("TunnelProfilesPage","Tunnel profile cards");capabilities.emptyText=QCoreApplication::translate("TunnelProfilesPage","No tunnel profiles yet");cards_->setCapabilities(capabilities);if(auto* label=findChild<QLabel*>("tunnelProfileCollectionCount"))label->setText(QCoreApplication::translate("TunnelProfilesPage","%1 items").arg(controller_->wireGuardProfiles().size()));});
+    auto* language=new TranslationScope(this);language->bind(this,[this]{auto capabilities=cards_->capabilities();capabilities.accessibleName=QCoreApplication::translate("TunnelProfilesPage","Tunnel profile cards");capabilities.emptyText=QCoreApplication::translate("TunnelProfilesPage","No tunnel profiles yet");cards_->setCapabilities(capabilities);if(auto* label=findChild<QLabel*>("tunnelProfileCollectionCount"))label->setText(QCoreApplication::translate("TunnelProfilesPage","Items: %1").arg(controller_->wireGuardProfiles().size()));});
     refreshProfiles();
     syncAvailability();
 }
@@ -116,7 +116,7 @@ void TunnelProfilesPage::refreshProfiles() {
     cards_->setProfiles({},controller_->wireGuardProfiles());
     syncRunningState();
     if (auto* label=findChild<QLabel*>("tunnelProfileCollectionCount"))
-        label->setText(QCoreApplication::translate("TunnelProfilesPage","%1 items").arg(controller_->wireGuardProfiles().size()));
+        label->setText(QCoreApplication::translate("TunnelProfilesPage","Items: %1").arg(controller_->wireGuardProfiles().size()));
 }
 
 void TunnelProfilesPage::syncRunningState() {

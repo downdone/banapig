@@ -15,7 +15,9 @@ public:
     LocalizedText arg(LocalizedText value) const;
     template<std::integral T> LocalizedText arg(T value) const { return arg(QString::number(value)); }
     QString render() const;
+    QString renderEnglish() const;
 private:
+    QString format(bool translated) const;
     QByteArray context_,source_;
     QString literal_;
     QVector<LocalizedText> arguments_;

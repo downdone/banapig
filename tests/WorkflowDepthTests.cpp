@@ -751,7 +751,7 @@ private slots:
         auto* selection=list->selectionModel();
         selection->select(list->model()->index(0,0),QItemSelectionModel::Select);
         selection->select(list->model()->index(3,0),QItemSelectionModel::Select);
-        QCOMPARE(batch->text(),QString("更新所选 1 项…"));QVERIFY(batch->toolTip().contains("跳过 1 项"));
+        QCOMPARE(batch->text(),QString("更新所选 1 项…"));QVERIFY(batch->toolTip().contains(QCoreApplication::translate("ProxyProfilesPage","Snapshots skipped (no sources): %1.").arg(1)));
         batch->click();QVERIFY(c.state().busy);batch->click();
         QPointer<QDialog> selected=window.findChild<QDialog*>("profileBatchDialog");QVERIFY(selected);
         QTRY_VERIFY(!c.state().busy);QCOMPARE(c.profileBatch().value("ids").toArray(),QJsonArray{ids[0]});
@@ -809,7 +809,7 @@ private slots:
         auto* hint=dialog->findChild<QLabel*>("versionChangesHint"); QVERIFY(hint);
         auto* summary=dialog->findChild<QLabel*>("versionChangesSummary"); QVERIFY(summary);
         QVERIFY(summary->text().contains(p.name));
-        QVERIFY(summary->text().contains("有 1 项已保存选择在候选中不可用"));
+        QVERIFY(summary->text().contains(QCoreApplication::translate("ProfileChanges","\nSaved selections unavailable in the candidate: %1").arg(1)));
         QVERIFY(!summary->text().contains(p.candidate.left(12)));
         auto* metadata=dialog->findChild<QLabel*>("versionChangesMetadata"); QVERIFY(metadata);
         QVERIFY(metadata->toolTip().contains(p.candidate));
@@ -824,7 +824,7 @@ private slots:
         auto* detail=dialog->findChild<QTextEdit*>("versionChangesDetails");const auto document=detail->document();const auto candidate=c.profiles().first().candidate;const auto generation=c.state().generation;
         QSignalSpy resets(model,&QAbstractItemModel::modelReset);QVERIFY(Translation::instance().setLanguage("en"));
         QTRY_COMPARE(dialog->windowTitle(),QString("Candidate version changes"));QTRY_COMPARE(table->item(2,0)->text(),QString("Provider snapshots"));
-        QVERIFY(summary->text().contains("1 saved selections"));QCOMPARE(table->model(),model);QCOMPARE(table->currentRow(),2);QCOMPARE(detail->document(),document);QCOMPARE(c.profiles().first().candidate,candidate);QCOMPARE(c.state().generation,generation);QCOMPARE(resets.count(),0);QCOMPARE(submitted.count(),0);
+        QVERIFY(summary->text().contains(QCoreApplication::translate("ProfileChanges","\nSaved selections unavailable in the candidate: %1").arg(1)));QCOMPARE(table->model(),model);QCOMPARE(table->currentRow(),2);QCOMPARE(detail->document(),document);QCOMPARE(c.profiles().first().candidate,candidate);QCOMPARE(c.state().generation,generation);QCOMPARE(resets.count(),0);QCOMPARE(submitted.count(),0);
         if(!output.isEmpty())QVERIFY(dialog->grab().save(output+"/version-changes-en.png"));
         QVERIFY(Translation::instance().setLanguage("zh_CN"));QTRY_COMPARE(table->item(2,0)->text(),QString::fromUtf8("提供者快照"));QCOMPARE(table->currentRow(),2);QCOMPARE(resets.count(),0);
         apply->click();

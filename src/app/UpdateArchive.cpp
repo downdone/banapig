@@ -15,7 +15,7 @@
 #include <array>
 namespace banapig {
 Result UpdateArchive::extract(const QByteArray& bytes,const QString& directory,const std::function<bool()>& cancelled){
- auto fail=[] {return Result::fail("更新包格式、路径或完整性无效；当前版本保持不变");};
+ auto fail=[] {return Result::fail("Invalid update package format, path or integrity; the current version is unchanged");};
  const auto n=bytes.size();auto span=[&](quint64 p,quint64 len){return p<=quint64(n)&&len<=quint64(n)-p;};
  auto u16=[&](qsizetype p){return qFromLittleEndian<quint16>(bytes.constData()+p);};auto u32=[&](qsizetype p){return qFromLittleEndian<quint32>(bytes.constData()+p);};
  if(n<22||n>128*1024*1024)return fail();qsizetype end=-1;
@@ -41,7 +41,7 @@ Result UpdateArchive::extract(const QByteArray& bytes,const QString& directory,c
  }
  if(quint64(p)!=cd+cdSize)return fail();
  for(const auto&f:files){
-  if(cancelled&&cancelled())return Result::fail("应用更新已取消");auto name=QString::fromLatin1(f.name);auto target=QDir(directory).filePath(name);
+  if(cancelled&&cancelled())return Result::fail("Application update cancelled");auto name=QString::fromLatin1(f.name);auto target=QDir(directory).filePath(name);
   if(!distribution::safeTree(std::filesystem::path(target.toStdWString())))return fail();
   if(f.dir){if(!QDir().mkpath(target))return fail();continue;}if(!QDir().mkpath(QFileInfo(target).absolutePath()))return fail();
   QSaveFile out(target);if(!out.open(QIODevice::WriteOnly))return fail();quint64 written=0;uLong crc=crc32(0,nullptr,0);

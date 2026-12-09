@@ -213,9 +213,10 @@ void WebsiteTestsPage::updateResults() {
     const auto copy=WindowParts::profileSetupCopy(!controller_->profiles().isEmpty());
     const bool setupVisible=state.activeProfile.isEmpty();
     findChild<QWidget*>("websiteSetup")->setVisible(setupVisible);
-    findChild<QLabel*>("websiteSetupReason")->setText(state.activeProfile.isEmpty()?copy.title:QString(QCoreApplication::translate("WebsiteTests","Preparing tests")));
+    auto* setupReason=findChild<QLabel*>("websiteSetupReason");
+    UiText::set(setupReason,"text",setupVisible?copy.title:LocalizedText::literal(QCoreApplication::translate("WebsiteTests","Preparing tests")));
     auto* next=findChild<QPushButton*>("websiteNextStep");
-    next->setText(copy.action);
+    UiText::set(next,"text",copy.action);
     next->setEnabled(!state.busy&&!state.exiting&&!state.readOnly);
     const QString reason=setupVisible?QString():preparing?QCoreApplication::translate("WebsiteTests","Preparing tests…"):nodes_->currentIndex()<0?QCoreApplication::translate("WebsiteTests","Select a node"):state.readOnly?QCoreApplication::translate("WebsiteTests","Read-only mode"):state.busy?QCoreApplication::translate("WebsiteTests","Wait for the current operation"):QString();
     if (resultDetails_&&!resultDetails_->property("evidenceNode").toString().isEmpty()&&resultDetails_->property("evidenceNode").toString()!=tests->node()) resultDetails_->close();
@@ -245,7 +246,7 @@ void WebsiteTestsPage::updateResults() {
     lastTestIcon_->setPixmap(UiIcons::icon(UiIcons::Glyph::Clock).pixmap(14,14));
     lastTest_->setText(last.isValid()?QCoreApplication::translate("WebsiteTests","Last tested ")+last.toString("MM-dd HH:mm:ss"):QString());
     lastTest_->setVisible(last.isValid()); lastTestIcon_->setVisible(last.isValid());
-    const auto summary=tests->node().isEmpty()?QString(QCoreApplication::translate("WebsiteTests","%1 targets")).arg(cardWidgets_.size()):QString(QCoreApplication::translate("WebsiteTests","%2 / %1 completed · %3 responded")).arg(cardWidgets_.size()).arg(completed).arg(responded)+(cancelled?QString(QCoreApplication::translate("WebsiteTests"," · %1 cancelled")).arg(cancelled):QString());
+    const auto summary=tests->node().isEmpty()?QString(QCoreApplication::translate("WebsiteTests","Targets: %1")).arg(cardWidgets_.size()):QString(QCoreApplication::translate("WebsiteTests","%2 / %1 completed · %3 responded")).arg(cardWidgets_.size()).arg(completed).arg(responded)+(cancelled?QString(QCoreApplication::translate("WebsiteTests"," · %1 cancelled")).arg(cancelled):QString());
     progress_->setText(reason.isEmpty()?summary:reason);
 }
 void WebsiteTestsPage::resizeEvent(QResizeEvent* event) { QWidget::resizeEvent(event); reflow(); }

@@ -13,7 +13,7 @@ namespace banapig {
 StartupHealth::StartupHealth(QObject* parent,Confirm confirm) : QObject(parent),
     confirm_(confirm?std::move(confirm):Confirm{ManagedAppUpdate::confirmStart}) {}
 void StartupHealth::schedule(Completion done,int delayMs) {
-    if (pending_) { done(Result::fail("启动确认正在进行")); return; }
+    if (pending_) { done(Result::fail("Startup confirmation is already running")); return; }
     pending_=true;
     QTimer::singleShot(qMax(0,delayMs),this,[this,done=std::move(done)]() mutable {
         runTask(this,confirm_,[this,done=std::move(done)](Result result) mutable {

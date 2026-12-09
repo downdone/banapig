@@ -144,7 +144,7 @@ MainWindow::MainWindow(AppController* controller, QWidget* parent) : QMainWindow
     auto* brandHeader=new QWidget(sidebar); brandHeader->setObjectName("sidebarBrandHeader");
     auto* brandLayout=new QHBoxLayout(brandHeader); brandLayout->setContentsMargins(0,0,0,0); brandLayout->setSpacing(UiTheme::InlineGap1);
     brandLayout->addWidget(makeBrandSignature(brandHeader,28,"sidebarBrand"),1);
-    auto* toggleSidebar=new QToolButton(brandHeader); toggleSidebar->setAccessibleName(QStringLiteral("折叠或展开侧栏"));
+    auto* toggleSidebar=new QToolButton(brandHeader); toggleSidebar->setAccessibleName(QCoreApplication::translate("Navigation","Expand or collapse sidebar"));
     toggleSidebar->setObjectName("toggleSidebar"); toggleSidebar->setProperty("quiet",true);
     toggleSidebar->setFixedSize(UiTheme::MinimumTarget,UiTheme::MinimumTarget); toggleSidebar->setIconSize(QSize(design::ShadowrocketStyle::icons.body,design::ShadowrocketStyle::icons.body));
     toggleSidebar->setFocusPolicy(Qt::StrongFocus);
@@ -322,7 +322,7 @@ MainWindow::MainWindow(AppController* controller, QWidget* parent) : QMainWindow
     connect(controller_,&AppController::profileBatchChanged,collectionTools,syncCollection);
     connect(proxyProfilesPage_->cards(),&ProfileCardList::batchModeChanged,collectionTools,syncCollection);syncCollection();
     topbarLayout->addWidget(trailingSlot);
-    auto* addButton=new QToolButton; addButton->setObjectName("toolbarAdd"); addButton->setProperty("prototypeIcon",true); addButton->setIcon(UiIcons::icon(UiIcons::Glyph::Plus,UiTheme::Brand)); addButton->setIconSize(QSize(design::ShadowrocketStyle::icons.large,design::ShadowrocketStyle::icons.large)); addButton->setFixedSize(UiTheme::MinimumTarget,UiTheme::MinimumTarget); addButton->setToolTip("添加配置"); trailingLayout->addStretch(); trailingLayout->addWidget(addButton);
+    auto* addButton=new QToolButton; addButton->setObjectName("toolbarAdd"); addButton->setProperty("prototypeIcon",true); addButton->setIcon(UiIcons::icon(UiIcons::Glyph::Plus,UiTheme::Brand)); addButton->setIconSize(QSize(design::ShadowrocketStyle::icons.large,design::ShadowrocketStyle::icons.large)); addButton->setFixedSize(UiTheme::MinimumTarget,UiTheme::MinimumTarget); UiText::set(addButton,"toolTip",localized("MainWindow","Add profile")); trailingLayout->addStretch(); trailingLayout->addWidget(addButton);
     connect(addButton,&QToolButton::clicked,this,&MainWindow::addUrl);
     trailingLayout->addSpacing(UiTheme::Spacing4);
     chromeControls_=new WindowControls(this,trailingSlot); trailingLayout->addWidget(chromeControls_);
@@ -335,16 +335,16 @@ MainWindow::MainWindow(AppController* controller, QWidget* parent) : QMainWindow
     // 两段并存（P4.1）：最近操作 = 跨页结果，当前告警 = 仍然成立的系统问题。两者互不覆盖。
     message_=new ElidedLabel; UiText::set(message_,"text",localized("MainWindow","Initializing…")); message_->setObjectName("operationMessage"); UiText::set(message_,"accessibleName",localized("MainWindow","Operation status")); message_->setSizePolicy(QSizePolicy::Ignored,QSizePolicy::Expanding); operationStatus_->addWidget(message_,1);
     // 瞬时提示与「最近操作」并列：导航/提交/恢复的短句只借这一格，操作结果原样保留。
-    transientNotice_=new ElidedLabel(operationStatus_); transientNotice_->setObjectName("transientNotice"); transientNotice_->setAccessibleName("瞬时提示"); transientNotice_->setSizePolicy(QSizePolicy::Preferred,QSizePolicy::Expanding); transientNotice_->hide();
+    transientNotice_=new ElidedLabel(operationStatus_); transientNotice_->setObjectName("transientNotice"); UiText::set(transientNotice_,"accessibleName",localized("MainWindow","Transient notice")); transientNotice_->setSizePolicy(QSizePolicy::Preferred,QSizePolicy::Expanding); transientNotice_->hide();
     operationStatus_->addPermanentWidget(transientNotice_);
-    auto* details=new QToolButton; details->setObjectName("statusDetails"); details->setText("详情"); details->setToolTip("查看及复制完整状态信息"); operationStatus_->addPermanentWidget(details);
+    auto* details=new QToolButton; details->setObjectName("statusDetails"); UiText::set(details,"text",localized("MainWindow","Details")); UiText::set(details,"toolTip",localized("MainWindow","View and copy the full status information")); operationStatus_->addPermanentWidget(details);
     connect(details,&QToolButton::clicked,this,[this] {
         const auto text=message_->toolTip().isEmpty()?message_->text():message_->toolTip();
         if (auto* previous=qobject_cast<QDialog*>(taskWorkspace()->editor("operation-details"))) previous->reject();
-        auto* task=new TaskDialog(this); task->setObjectName("statusDetailsDialog"); task->setWindowTitle("操作信息");
+        auto* task=new TaskDialog(this); task->setObjectName("statusDetailsDialog"); UiText::set(task,"windowTitle",localized("MainWindow","Operation information"));
         task->setAttribute(Qt::WA_DeleteOnClose);
         auto* box=new QVBoxLayout(task); WindowParts::dialogInsets(box); auto* content=new QPlainTextEdit(text); content->setReadOnly(true); box->addWidget(content,1);
-        auto* copy = WindowParts::button("复制消息"); box->addWidget(copy,0,Qt::AlignRight); connect(copy,&QPushButton::clicked,task,[text] { QApplication::clipboard()->setText(text); }); presentTask(task,"operation-details");
+        auto* copy = WindowParts::button(localized("MainWindow","Copy message")); box->addWidget(copy,0,Qt::AlignRight); connect(copy,&QPushButton::clicked,task,[text] { QApplication::clipboard()->setText(text); }); presentTask(task,"operation-details");
     });
     statusAlarm_=new QFrame(operationStatus_);
     statusAlarm_->setObjectName("statusAlarm");
@@ -360,13 +360,13 @@ MainWindow::MainWindow(AppController* controller, QWidget* parent) : QMainWindow
 
     statusAlarmDetails_=new QToolButton(statusAlarm_);
     statusAlarmDetails_->setObjectName("statusAlarmDetails");
-    statusAlarmDetails_->setText("详情");
-    statusAlarmDetails_->setAccessibleName("查看只读保护详情");
-    statusAlarmDetails_->setToolTip("查看原因与数据目录");
+    UiText::set(statusAlarmDetails_,"text",localized("MainWindow","Details"));
+    UiText::set(statusAlarmDetails_,"accessibleName",localized("MainWindow","View read-only protection details"));
+    UiText::set(statusAlarmDetails_,"toolTip",localized("MainWindow","View the reason and data folder"));
     statusResolve_=new QToolButton(statusAlarm_);
     statusResolve_->setObjectName("statusResolve");
-    statusResolve_->setText("处理");
-    statusResolve_->setAccessibleName("处理告警");
+    UiText::set(statusResolve_,"text",localized("Feedback","Resolve"));
+    UiText::set(statusResolve_,"accessibleName",localized("MainWindow","Resolve alert"));
     statusResolve_->setPopupMode(QToolButton::InstantPopup);
     for (auto* button : {statusAlarmDetails_,statusResolve_}) {
         button->setProperty("statusAction",true);
@@ -383,26 +383,26 @@ MainWindow::MainWindow(AppController* controller, QWidget* parent) : QMainWindow
         resolveMenu->clear();
         const auto issue=currentAlarmPresentation();
         if(!issue.visible())return;
-        resolveMenu->addAction("查看原因与处理建议",this,&MainWindow::showStatusAlarm);
+        resolveMenu->addAction(QCoreApplication::translate("Alerts","View reason and suggested action"),this,&MainWindow::showStatusAlarm);
         const auto& observed=controller_->state();
-        if(!observed.readOnly&&!feedbackError_.isEmpty()&&!observed.lastError.isEmpty()&&observed.lastError!=feedbackError_&&!(observed.lastError==acknowledgedError_&&observed.generation==acknowledgedGeneration_))resolveMenu->addAction("查看运行状态问题",this,[this]{showStatusAlarm(true);});
+        if(!observed.readOnly&&!feedbackError_.isEmpty()&&!observed.lastError.isEmpty()&&observed.lastError!=feedbackError_&&!(observed.lastError==acknowledgedError_&&observed.generation==acknowledgedGeneration_))resolveMenu->addAction(QCoreApplication::translate("Alerts","View runtime status issue"),this,[this]{showStatusAlarm(true);});
         switch(issue.target) {
         case RecoveryTarget::Proxy:
-            if(feedbackCode_=="PROXY_CONSENT_REQUIRED")resolveMenu->addAction("接管系统代理…",this,[this]{requestProxyEnabled(true);});
-            else resolveMenu->addAction("返回代理运行页",this,[this]{navigate(workspaceRoute(WorkspaceArea::Proxy,WorkspacePage::Run));});break;
+            if(feedbackCode_=="PROXY_CONSENT_REQUIRED")resolveMenu->addAction(QCoreApplication::translate("Alerts","Take over system proxy…"),this,[this]{requestProxyEnabled(true);});
+            else resolveMenu->addAction(QCoreApplication::translate("Alerts","Return to proxy run page"),this,[this]{navigate(workspaceRoute(WorkspaceArea::Proxy,WorkspacePage::Run));});break;
         case RecoveryTarget::Updates:
-            resolveMenu->addAction("更新与版本",this,[this]{openSettingsTask("update");});return;
+            resolveMenu->addAction(QCoreApplication::translate("Alerts","Updates and version"),this,[this]{openSettingsTask("update");});return;
         case RecoveryTarget::Profiles:
-            resolveMenu->addAction("打开配置页",this,[this,origin=feedbackOrigin_]{navigate(Route{origin.area==WorkspaceArea::Tunnel?ViewIds::TunnelProfiles:ViewIds::ProxyProfiles,kNoCategory,HomeAnchor::Control,-1,origin.area});});break;
+            resolveMenu->addAction(QCoreApplication::translate("Alerts","Open Profiles"),this,[this,origin=feedbackOrigin_]{navigate(Route{origin.area==WorkspaceArea::Tunnel?ViewIds::TunnelProfiles:ViewIds::ProxyProfiles,kNoCategory,HomeAnchor::Control,-1,origin.area});});break;
         case RecoveryTarget::Network:
-            resolveMenu->addAction("打开网络设置",this,[this]{openSettingsTask("network");});break;
+            resolveMenu->addAction(QCoreApplication::translate("Alerts","Open network settings"),this,[this]{openSettingsTask("network");});break;
         case RecoveryTarget::Component:
-            resolveMenu->addAction("检查运行组件",this,[this]{openSettingsTask("engine");});break;
+            resolveMenu->addAction(QCoreApplication::translate("Alerts","Check runtime component"),this,[this]{openSettingsTask("engine");});break;
         case RecoveryTarget::Data: return;
         case RecoveryTarget::Runtime: break;
         }
-        resolveMenu->addAction("查看相关日志",this,[this]{navigate(workspaceRoute(route_.area,WorkspacePage::Logs));});
-        resolveMenu->addAction("重新检查运行状态",controller_,&AppController::refresh);
+        resolveMenu->addAction(QCoreApplication::translate("Alerts","View related logs"),this,[this]{navigate(workspaceRoute(route_.area,WorkspacePage::Logs));});
+        resolveMenu->addAction(QCoreApplication::translate("Alerts","Check runtime status again"),controller_,&AppController::refresh);
     });
     operationStatus_->addPermanentWidget(statusAlarm_);
     statusAlarm_->hide();
@@ -463,7 +463,7 @@ MainWindow::MainWindow(AppController* controller, QWidget* parent) : QMainWindow
         routeOperationFeedback(receipt,id);statusCategoryHint_={};
     });
     // 测速进度只落在状态栏：节点区不再有底部按钮条（H3），单独一行进度会随列表变化跳位。
-    connect(controller_, &AppController::delayProgress, this, [this](int done, int total) { if(auto* button=findChild<QToolButton*>("nodeTestButton"))button->setProperty("probeProgress",QString("测速 %1 / %2").arg(done).arg(total)); updateActions(); });
+    connect(controller_, &AppController::delayProgress, this, [this](int done, int total) { if(auto* button=findChild<QToolButton*>("nodeTestButton")) { button->setProperty("probeDone",done); button->setProperty("probeTotal",total); } updateActions(); });
     connect(controller_->diagnostics(), &Diagnostics::lineAdded, this, [this](const QString& line) {
         // W3：每一行只进当前可见的日志页；隐藏的页面不维持第二份模型状态。
         if (isVisible()) {

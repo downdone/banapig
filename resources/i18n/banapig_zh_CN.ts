@@ -19,7 +19,11 @@
             <source>Cancel and discard the changes in this window?</source>
             <translation>取消会放弃此窗口的修改，是否继续？</translation>
         </message>
-    </context>
+            <message>
+            <source>Continuing will discard unsaved changes on the main page and in open editors. Continue?</source>
+            <translation>继续会放弃主页面及编辑窗口中未保存的修改，是否继续？</translation>
+        </message>
+</context>
     <context>
         <name>Navigation</name>
         <message>
@@ -354,7 +358,19 @@
             <source>Collapse navigation</source>
             <translation>收起导航</translation>
         </message>
-    </context>
+            <message>
+            <source>Expand or collapse sidebar</source>
+            <translation>折叠或展开侧栏</translation>
+        </message>
+        <message>
+            <source>Import in progress; please wait</source>
+            <translation>正在导入，请稍后</translation>
+        </message>
+        <message>
+            <source>Submission in progress; please wait</source>
+            <translation>正在提交，请稍后</translation>
+        </message>
+</context>
     <context>
         <name>QDialogButtonBox</name>
         <message>
@@ -1490,11 +1506,6 @@
             <translation>查找</translation>
         </message>
         <message>
-            <location filename="../../src/ui/SettingsSearch.cpp" line="49" />
-            <source>Enter: next result; Shift+Enter: previous; Esc: clear</source>
-            <translation>输入关键词；Enter下一项，Shift+Enter上一项，Esc清空</translation>
-        </message>
-        <message>
             <location filename="../../src/ui/SettingsSearch.cpp" line="53" />
             <location filename="../../src/ui/SettingsSearch.cpp" line="75" />
             <source>Settings search results</source>
@@ -1507,7 +1518,7 @@
         </message>
         <message>
             <location filename="../../src/ui/SettingsSearch.cpp" line="101" />
-            <source>Found %1 settings and features</source>
+            <source>Matches: %1</source>
             <translation>找到%1项设置与功能</translation>
         </message>
         <message>
@@ -1522,7 +1533,7 @@
         </message>
         <message>
             <location filename="../../src/ui/SettingsSearch.cpp" line="101" />
-            <source>Found %1 results; Enter: next; Shift+Enter: previous; click the count to choose</source>
+            <source>Matches: %1; Enter: next; Shift+Enter: previous; click the count to choose</source>
             <translation>找到%1项；Enter下一项，Shift+Enter上一项，点击结果数选择</translation>
         </message>
         <message>
@@ -2363,8 +2374,8 @@ Third-party licenses: licenses/README.md</source>
         <message>
             <location filename="../../src/ui/RuleOverlayDialog.cpp" line="84" />
             <location filename="../../src/ui/RuleOverlayDialog.cpp" line="166" />
-            <source>%1 source rules%2</source>
-            <translation>来源 %1 条%2</translation>
+            <source>Source rules: %1%2</source>
+            <translation>源规则：%1%2</translation>
         </message>
         <message>
             <location filename="../../src/ui/RuleOverlayDialog.cpp" line="84" />
@@ -3731,7 +3742,7 @@ nameserver:
         </message>
         <message>
             <location filename="../../src/ui/ProxyEditorDialog.cpp" line="250" />
-            <source> (%1 referenced nodes no longer in the draft)</source>
+            <source> (referenced nodes no longer in the draft: %1)</source>
             <translation>（其中 %1 项指向草稿中已不存在的节点）</translation>
         </message>
         <message>
@@ -3746,7 +3757,7 @@ nameserver:
         </message>
         <message>
             <location filename="../../src/ui/ProxyEditorDialog.cpp" line="260" />
-            <source>Added %1 node drafts. Add group members, then save and validate to apply.</source>
+            <source>Node drafts added: %1. Add group members, then save and validate to apply.</source>
             <translation>已加入 %1 个节点草稿；可在策略组页添加成员，保存并校验后生效。</translation>
         </message>
         <message>
@@ -4197,7 +4208,7 @@ Subscriptions: %2</source>
         </message>
         <message>
             <location filename="../../src/ui/BackupDialog.cpp" line="158" />
-            <source>Restore %1 items</source>
+            <source>Items to restore: %1</source>
             <translation>恢复 %1 项</translation>
         </message>
         <message>
@@ -4895,6 +4906,56 @@ SHA-256：%3
             <source>Status</source>
             <translation>状态</translation>
         </message>
+        <message>
+            <location filename="../../src/core/CoreManager.cpp" line="21" />
+            <source>Stop the core and confirm cleanup of the previous TUN session first</source>
+            <translation>请先停止内核，再确认旧 TUN 会话清理</translation>
+        </message>
+        <message>
+            <location filename="../../src/core/CoreManager.cpp" line="71" />
+            <source>The mihomo core was not found; select its file in Settings</source>
+            <translation>未找到 mihomo 内核，请在设置中指定文件</translation>
+        </message>
+        <message>
+            <location filename="../../src/core/CoreManager.cpp" line="74" />
+            <source>Mixed port %1 is in use or cannot be bound</source>
+            <translation>Mixed 端口 %1 已被占用或无法监听</translation>
+        </message>
+        <message>
+            <location filename="../../src/core/CoreManager.cpp" line="75" />
+            <source>The management port is in use; reactivate to allocate a new port</source>
+            <translation>管理端口已被占用，请重新激活以分配新端口</translation>
+        </message>
+        <message>
+            <location filename="../../src/core/CoreManager.cpp" line="151" />
+            <source>Mihomo was not found; real configuration validation is unavailable</source>
+            <translation>未找到 mihomo，无法完成真实配置校验</translation>
+        </message>
+        <message>
+            <location filename="../../src/core/CoreManager.cpp" line="166" />
+            <source>The core rejected this configuration; inspect the validation details in diagnostics</source>
+            <translation>内核拒绝当前配置，请查看诊断中的校验详情</translation>
+        </message>
+        <message>
+            <location filename="../../src/core/CoreManager.cpp" line="172" />
+            <source>GeoSite validation failed; update or import valid data and retry</source>
+            <translation>GeoSite 数据校验失败，请更新或导入有效数据后重试</translation>
+        </message>
+        <message>
+            <location filename="../../src/core/CoreManager.cpp" line="173" />
+            <source>GeoIP validation failed; update or import valid data and retry</source>
+            <translation>GeoIP 数据校验失败，请更新或导入有效数据后重试</translation>
+        </message>
+        <message>
+            <location filename="../../src/core/CoreManager.cpp" line="176" />
+            <source>Configuration validation timed out; inspect diagnostics and retry</source>
+            <translation>配置校验超时，请查看诊断后重试</translation>
+        </message>
+        <message>
+            <location filename="../../src/core/CoreManager.cpp" line="175" />
+            <source>Configuration validation cancelled</source>
+            <translation>配置校验已取消</translation>
+        </message>
     </context>
     <context>
         <name>CoreVersions</name>
@@ -5251,7 +5312,7 @@ SHA-256：%2</translation>
         </message>
         <message>
             <location filename="../../src/ui/NodeRowModel.h" line="74" />
-            <source>%1 items</source>
+            <source>Items: %1</source>
             <translation>%1 个</translation>
         </message>
         <message>
@@ -5361,7 +5422,79 @@ Measured: </source>
             <source>Not tested</source>
             <translation>未测速</translation>
         </message>
-    </context>
+            <message>
+            <source>%1 · %2</source>
+            <translation>%1 · %2</translation>
+        </message>
+        <message>
+            <source>%1 · Node details</source>
+            <translation>%1 · 节点详情</translation>
+        </message>
+        <message>
+            <source>Actions</source>
+            <translation>操作</translation>
+        </message>
+        <message>
+            <source>Active</source>
+            <translation>当前生效</translation>
+        </message>
+        <message>
+            <source>Favorite node</source>
+            <translation>收藏节点</translation>
+        </message>
+        <message>
+            <source>Kernel selection</source>
+            <translation>内核当前选路</translation>
+        </message>
+        <message>
+            <source>Latency only reflects the most recent speed test; it is not the actual access performance of every website.</source>
+            <translation>延迟只表示最近一次测速结果，不代表所有网站的实际访问性能。</translation>
+        </message>
+        <message>
+            <source>Location</source>
+            <translation>位置</translation>
+        </message>
+        <message>
+            <source>Not identified (inferred from the name; not the actual IP)</source>
+            <translation>未识别（按名称判断，不代表实际 IP）</translation>
+        </message>
+        <message>
+            <source>Not selected</source>
+            <translation>未选中</translation>
+        </message>
+        <message>
+            <source>Not selected by the kernel</source>
+            <translation>未被选中</translation>
+        </message>
+        <message>
+            <source>Policy group</source>
+            <translation>策略组</translation>
+        </message>
+        <message>
+            <source>Remove favorite</source>
+            <translation>取消收藏</translation>
+        </message>
+        <message>
+            <source>Retest</source>
+            <translation>重新测试</translation>
+        </message>
+        <message>
+            <source>Selection</source>
+            <translation>选择状态</translation>
+        </message>
+        <message>
+            <source>Test target</source>
+            <translation>测试目标</translation>
+        </message>
+        <message>
+            <source>Test websites</source>
+            <translation>测试网站</translation>
+        </message>
+        <message>
+            <source>This policy group routes automatically by the core; clicking a member cannot override the current result.</source>
+            <translation>该策略组由内核按规则自动选路，不能通过点击成员强制改写当前结果。</translation>
+        </message>
+</context>
     <context>
         <name>Regions</name>
         <message>
@@ -5660,8 +5793,8 @@ Measured: </source>
         </message>
         <message>
             <location filename="../../src/ui/RemoteBackupDialog.cpp" line="63" />
-            <source>%1 copies · %2 KiB</source>
-            <translation>%1 份 · %2 KiB</translation>
+            <source>Copies: %1 · %2 KiB</source>
+            <translation>副本：%1 · %2 KiB</translation>
         </message>
         <message>
             <location filename="../../src/ui/RemoteBackupDialog.cpp" line="66" />
@@ -5751,7 +5884,27 @@ Measured: </source>
             <source>Check runtime status again</source>
             <translation>重新检查运行状态</translation>
         </message>
-    </context>
+            <message>
+            <source>Return to proxy run page</source>
+            <translation>返回代理运行页</translation>
+        </message>
+        <message>
+            <source>Take over system proxy…</source>
+            <translation>接管系统代理…</translation>
+        </message>
+        <message>
+            <source>View reason and suggested action</source>
+            <translation>查看原因与处理建议</translation>
+        </message>
+        <message>
+            <source>View related logs</source>
+            <translation>查看相关日志</translation>
+        </message>
+        <message>
+            <source>View runtime status issue</source>
+            <translation>查看运行状态问题</translation>
+        </message>
+</context>
     <context>
         <name>Feedback</name>
         <message>
@@ -6441,7 +6594,7 @@ Manual target latency, for this selection only</source>
         </message>
         <message>
             <location filename="../../src/ui/TrayController.cpp" line="330" />
-            <source>View all %1 nodes in the main window…</source>
+            <source>View all nodes (%1) in the main window…</source>
             <translation>在主窗口查看全部 %1 个节点…</translation>
         </message>
         <message>
@@ -6873,7 +7026,7 @@ Test time: </source>
         </message>
         <message>
             <location filename="../../src/ui/WebsiteTestsPage.cpp" line="248" />
-            <source>%1 targets</source>
+            <source>Targets: %1</source>
             <translation>%1 个目标</translation>
         </message>
         <message>
@@ -7851,9 +8004,9 @@ A successful rollback discards unsaved source changes.</source>
         <message>
             <location filename="../../src/ui/ProfileChangesDialog.cpp" line="235" />
             <source>
-%1 saved selections are unavailable in the candidate</source>
+Saved selections unavailable in the candidate: %1</source>
             <translation>
-有 %1 项已保存选择在候选中不可用</translation>
+候选中不可用的已保存选择：%1</translation>
         </message>
         <message>
             <location filename="../../src/ui/ProfileChangesDialog.cpp" line="238" />
@@ -8389,7 +8542,11 @@ Request IP: </source>
             <source>Finish or cancel an existing task before opening another.</source>
             <translation>请先完成或取消已有任务，再打开其他任务。</translation>
         </message>
-    </context>
+            <message>
+            <source>A submission is still in progress. Wait before switching pages.</source>
+            <translation>当前提交尚未结束，请稍后再切换页面。</translation>
+        </message>
+</context>
     <context>
         <name>NodeLinkParser</name>
         <message>
@@ -9814,9 +9971,9 @@ Next scheduled: %3%4</source>
         <message>
             <location filename="../../src/ui/ProviderPolicyDialog.cpp" line="30" />
             <source>
-%1 consecutive failures; retrying with backoff</source>
+Consecutive failures: %1; retrying with backoff</source>
             <translation>
-连续失败 %1 次；按退避时间重试</translation>
+连续失败：%1 次；按退避时间重试</translation>
         </message>
         <message>
             <location filename="../../src/ui/ProviderPolicyDialog.cpp" line="30" />
@@ -10327,8 +10484,8 @@ Next scheduled: %3%4</source>
         </message>
         <message>
             <location filename="../../src/ui/ProfileRowModel.h" line="145" />
-            <source>%1 · WireGuard tunnel · %2 peers</source>
-            <translation>%1 · WireGuard 隧道 · %2 个 Peer</translation>
+            <source>%1 · WireGuard tunnel · Peers: %2</source>
+            <translation>%1 · WireGuard 隧道 · Peer：%2</translation>
         </message>
         <message>
             <location filename="../../src/ui/ProfileRowModel.h" line="152" />
@@ -10353,7 +10510,7 @@ Next scheduled: %3%4</source>
         </message>
         <message>
             <location filename="../../src/ui/ProfileRowModel.h" line="182" />
-            <source>Remote subscription · %1 · check every %2 hours</source>
+            <source>Remote subscription · %1 · check every %2 h</source>
             <translation>远程订阅 · %1 · 每 %2 小时检查</translation>
         </message>
         <message>
@@ -11888,7 +12045,7 @@ Click the card to open its contents
         </message>
         <message>
             <location filename="../../src/app/AppControllerRuntime.cpp" line="222" />
-            <source>Node switched; %1 connections kept</source>
+            <source>Node switched; connections kept: %1</source>
             <translation>节点已切换；%1 条连接保持</translation>
         </message>
         <message>
@@ -11898,13 +12055,8 @@ Click the card to open its contents
         </message>
         <message>
             <location filename="../../src/app/AppControllerRuntime.cpp" line="233" />
-            <source>Node switched; %1 affected connections closed, %2 kept</source>
+            <source>Node switched; affected connections closed: %1, kept: %2</source>
             <translation>节点已切换；已断开 %1 条受影响连接，%2 条保持</translation>
-        </message>
-        <message>
-            <location filename="../../src/app/AppControllerRuntime.cpp" line="244" />
-            <source>The previous member is unavailable in the new profile; using the core default</source>
-            <translation>原选中成员在新配置中不可用，采用内核默认选择</translation>
         </message>
         <message>
             <location filename="../../src/app/AppControllerRuntime.cpp" line="256" />
@@ -12047,7 +12199,43 @@ Click the card to open its contents
             <source>Operation status</source>
             <translation>操作状态</translation>
         </message>
-    </context>
+            <message>
+            <source>Add profile</source>
+            <translation>添加配置</translation>
+        </message>
+        <message>
+            <source>Copy message</source>
+            <translation>复制消息</translation>
+        </message>
+        <message>
+            <source>Details</source>
+            <translation>详情</translation>
+        </message>
+        <message>
+            <source>Operation information</source>
+            <translation>操作信息</translation>
+        </message>
+        <message>
+            <source>Resolve alert</source>
+            <translation>处理告警</translation>
+        </message>
+        <message>
+            <source>Transient notice</source>
+            <translation>瞬时提示</translation>
+        </message>
+        <message>
+            <source>View and copy the full status information</source>
+            <translation>查看及复制完整状态信息</translation>
+        </message>
+        <message>
+            <source>View read-only protection details</source>
+            <translation>查看只读保护详情</translation>
+        </message>
+        <message>
+            <source>View the reason and data folder</source>
+            <translation>查看原因与数据目录</translation>
+        </message>
+</context>
     <context>
         <name>ChainPreview</name>
         <message>
@@ -12077,7 +12265,7 @@ Click the card to open its contents
         </message>
         <message>
             <location filename="../../src/ui/ChainPreview.h" line="21" />
-            <source>… %1 hops …</source>
+            <source>… hops: %1 …</source>
             <translation>… %1 级 …</translation>
         </message>
         <message>
@@ -12838,7 +13026,7 @@ Actual member of the current proxy group; different rules may select different n
             <location filename="../../src/ui/ProxyProfilesPage.cpp" line="160" />
             <location filename="../../src/ui/ProxyProfilesPage.cpp" line="212" />
             <location filename="../../src/ui/ProxyProfilesPage.cpp" line="219" />
-            <source>%1 items</source>
+            <source>Items: %1</source>
             <translation>%1 个</translation>
         </message>
         <message>
@@ -12883,13 +13071,13 @@ Actual member of the current proxy group; different rules may select different n
         </message>
         <message>
             <location filename="../../src/ui/ProxyProfilesPage.cpp" line="230" />
-            <source>%1 items can be updated.</source>
+            <source>Items that can be updated: %1.</source>
             <translation>可更新 %1 项。</translation>
         </message>
         <message>
             <location filename="../../src/ui/ProxyProfilesPage.cpp" line="231" />
-            <source>Skip %1 snapshots without sources.</source>
-            <translation>跳过 %1 项无来源快照。</translation>
+            <source>Snapshots skipped (no sources): %1.</source>
+            <translation>已跳过无来源快照：%1 项。</translation>
         </message>
         <message>
             <location filename="../../src/ui/ProxyProfilesPage.cpp" line="258" />
@@ -13030,13 +13218,2584 @@ Session split subnets: </source>
             <location filename="../../src/ui/TunnelProfilesPage.cpp" line="91" />
             <location filename="../../src/ui/TunnelProfilesPage.cpp" line="109" />
             <location filename="../../src/ui/TunnelProfilesPage.cpp" line="119" />
-            <source>%1 items</source>
+            <source>Items: %1</source>
             <translation>%1 个</translation>
         </message>
         <message>
             <location filename="../../src/ui/TunnelProfilesPage.cpp" line="94" />
             <source>Choose WireGuard profile</source>
             <translation>选择 WireGuard 配置</translation>
+        </message>
+    </context>
+    <context>
+        <name>AppUpdateSource</name>
+        <message>
+            <location filename="../../src/app/AppUpdateSource.cpp" line="75" />
+            <source>The release has no verifiable Windows x64 update asset or SHA-256</source>
+            <translation>新版缺少可验证的 Windows x64 更新资产或 SHA-256</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/AppUpdateSource.cpp" line="84" />
+            <source>Update size or SHA-256 mismatch; the candidate was not saved</source>
+            <translation>应用更新包的大小或 SHA-256 不符，未保存候选</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/AppUpdateSource.cpp" line="100" />
+            <source>Could not save the update; the current application is unchanged</source>
+            <translation>更新包保存失败；当前应用保持不变</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/AppUpdateSource.cpp" line="111" />
+            <source>An application update is already running</source>
+            <translation>应用更新任务正在进行</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/AppUpdateSource.cpp" line="118" />
+            <source>Could not check application releases</source>
+            <translation>检查应用版本失败。</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/AppUpdateSource.cpp" line="135" />
+            <source>Could not read the update signature manifest; retry or open the release page</source>
+            <translation>无法读取更新签名清单；请重试或查看发布页</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/AppUpdateSource.cpp" line="143" />
+            <source>Could not read the update signature; retry or open the release page</source>
+            <translation>无法读取更新签名；请重试或查看发布页</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/AppUpdateSource.cpp" line="150" />
+            <source>Check available application releases first</source>
+            <translation>请先检查可用的应用版本</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/AppUpdateSource.cpp" line="164" />
+            <source>Application update cancelled</source>
+            <translation>应用更新已取消</translation>
+        </message>
+    </context>
+    <context>
+        <name>ApplicationDataCleanup</name>
+        <message>
+            <location filename="../../src/app/ApplicationDataCleanup.cpp" line="35" />
+            <source>Proxy recovery is not confirmed; finish recovery in the app before clearing data</source>
+            <translation>代理恢复尚未确认，请先回到应用完成恢复再清除数据</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/ApplicationDataCleanup.cpp" line="38" />
+            <source>Remove the network permissions service in Settings before clearing data</source>
+            <translation>请先在应用设置中确认并移除网络权限服务，再清除数据</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/ApplicationDataCleanup.cpp" line="39" />
+            <source>Could not confirm that the installation is idle</source>
+            <translation>无法确认安装是否空闲</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/ApplicationDataCleanup.cpp" line="41" />
+            <source>Proxy recovery changed; resolve it in the app and retry</source>
+            <translation>代理恢复状态发生变化，请回到应用处理后重试</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/ApplicationDataCleanup.cpp" line="48" />
+            <source>Safe cleanup is unsupported on this platform or data directory</source>
+            <translation>此平台或数据目录不支持安全清理</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/ApplicationDataCleanup.cpp" line="53" />
+            <source>The cleanup record cannot be verified; retain it and repair the installation</source>
+            <translation>数据清理记录无法确认，请保留记录并修复安装</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/ApplicationDataCleanup.cpp" line="56" />
+            <location filename="../../src/app/ApplicationDataCleanup.cpp" line="81" />
+            <source>Could not finalize the cleanup record; retry</source>
+            <translation>无法完成数据清理记录，请重试</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/ApplicationDataCleanup.cpp" line="61" />
+            <source>Exit the app from the tray before clearing data</source>
+            <translation>请先从托盘完全退出应用，再清除数据</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/ApplicationDataCleanup.cpp" line="67" />
+            <source>Too many data files; organize backups or clear caches in the app first</source>
+            <translation>数据文件过多，请先整理备份或在应用中清理缓存</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/ApplicationDataCleanup.cpp" line="74" />
+            <source>The cleanup batch is too large; clear caches in the app first</source>
+            <translation>数据清理批次过大，请先在应用中清理缓存</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/ApplicationDataCleanup.cpp" line="95" />
+            <source>Data cleanup is incomplete; run the uninstaller again</source>
+            <translation>数据清理未完成，请重新运行卸载程序继续清理</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/ApplicationDataCleanup.cpp" line="95" />
+            <source>A file is in use or changed; exit the app and retry</source>
+            <translation>文件被占用或发生变化，请先退出应用后重试</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/ApplicationDataCleanup.cpp" line="97" />
+            <source>Data was cleared but its completion record could not be removed; retry uninstalling</source>
+            <translation>数据已清除，但完成记录无法清理，请重试卸载</translation>
+        </message>
+    </context>
+    <context>
+        <name>GeoDependencies</name>
+        <message>
+            <location filename="../../src/profile/GeoDependencies.cpp" line="86" />
+            <source>Could not parse Geo dependencies; check the profile or rule source</source>
+            <translation>Geo依赖声明无法解析，请检查配置或规则源</translation>
+        </message>
+        <message>
+            <location filename="../../src/profile/GeoDependencies.cpp" line="87" />
+            <source>Invalid Geo snapshot or download URL; check the profile</source>
+            <translation>Geo快照或下载地址无效，请检查配置</translation>
+        </message>
+    </context>
+    <context>
+        <name>GlobalHotkeys</name>
+        <message>
+            <location filename="../../src/platform/windows/GlobalHotkeys.cpp" line="48" />
+            <source>Shortcut registration is still in progress</source>
+            <translation>快捷键注册尚未结束</translation>
+        </message>
+        <message>
+            <location filename="../../src/platform/windows/GlobalHotkeys.cpp" line="58" />
+            <source>Some original shortcuts could not be unregistered; new bindings were not registered</source>
+            <translation>部分原快捷键未能注销，未注册新配置</translation>
+        </message>
+        <message>
+            <location filename="../../src/platform/windows/GlobalHotkeys.cpp" line="59" />
+            <source>A shortcut conflicts with the system or another program; original shortcuts were restored</source>
+            <translation>快捷键与系统或其他程序冲突；原快捷键已恢复</translation>
+        </message>
+        <message>
+            <location filename="../../src/platform/windows/GlobalHotkeys.cpp" line="59" />
+            <source>New shortcut registration failed and original shortcuts were not fully restored; configure them again</source>
+            <translation>新快捷键注册失败，原快捷键也未全部恢复，请重新设置</translation>
+        </message>
+    </context>
+    <context>
+        <name>InstallerCommand</name>
+        <message>
+            <location filename="../../src/app/InstallerCommand.cpp" line="54" />
+            <source>Exit the application completely first</source>
+            <translation>请先完全退出应用</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/InstallerCommand.cpp" line="57" />
+            <source>Installation entries are incomplete; repair the installation</source>
+            <translation>安装入口未完成，请修复安装</translation>
+        </message>
+    </context>
+    <context>
+        <name>InstallerIntegration</name>
+        <message>
+            <location filename="../../src/app/InstallerIntegration.cpp" line="24" />
+            <source>Invalid installation entry recovery record; retain it and repair the installation</source>
+            <translation>安装入口恢复记录无效，请保留记录并修复安装</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/InstallerIntegration.cpp" line="29" />
+            <source>Installation entries were changed externally; the recovery record was retained</source>
+            <translation>安装入口已被其他设置修改；恢复记录已保留</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/InstallerIntegration.cpp" line="32" />
+            <source>Installation entry recovery is incomplete; retry installing. The recovery record was retained</source>
+            <translation>安装入口恢复未完成；请重试安装，恢复记录已保留</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/InstallerIntegration.cpp" line="35" />
+            <source>Installation entry recovery cannot be confirmed; the recovery record was retained</source>
+            <translation>安装入口恢复无法确认；恢复记录已保留</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/InstallerIntegration.cpp" line="37" />
+            <source>Could not remove the installation entry recovery record; retry</source>
+            <translation>无法完成安装入口恢复记录清理，请重试</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/InstallerIntegration.cpp" line="50" />
+            <source>Could not verify current installation entries; retry</source>
+            <translation>无法确认当前安装入口，请重试</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/InstallerIntegration.cpp" line="53" />
+            <source>Another program or directory owns this entry; resolve its ownership in Settings first</source>
+            <translation>入口由其他程序或目录管理；请先在应用设置中处理归属</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/InstallerIntegration.cpp" line="65" />
+            <source>Installation entries could not be saved; original settings were restored. Retry or deselect the option</source>
+            <translation>安装入口未能保存，已恢复原设置；请重试或取消对应选项</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/InstallerIntegration.cpp" line="68" />
+            <source>Installation entries were written but their completion record could not be removed; retry installing</source>
+            <translation>安装入口已写入，但完成记录未能清理；请重试安装</translation>
+        </message>
+    </context>
+    <context>
+        <name>NodeDirectoryReader</name>
+        <message>
+            <location filename="../../src/profile/NodeDirectoryReader.cpp" line="125" />
+            <source>Some providers or filters have no complete local directory</source>
+            <translation>部分提供者或筛选规则尚无完整本地目录</translation>
+        </message>
+    </context>
+    <context>
+        <name>ProfileStore</name>
+        <message>
+            <location filename="../../src/profile/ProfileStore.cpp" line="118" />
+            <source>The state file is corrupt or cannot be decrypted; retain state.dat and state.last-good.dat. Overwriting is forbidden</source>
+            <translation>状态文件损坏或无法解密；保留 state.dat 和 state.last-good.dat，禁止覆盖</translation>
+        </message>
+        <message>
+            <location filename="../../src/profile/ProfileStore.cpp" line="123" />
+            <source>The subscription count exceeds 256; not loaded</source>
+            <translation>订阅数量超过 256，未加载</translation>
+        </message>
+        <message>
+            <location filename="../../src/profile/ProfileStore.cpp" line="168" />
+            <source>Invalid settings option format</source>
+            <translation>设置选项格式不合法</translation>
+        </message>
+        <message>
+            <location filename="../../src/profile/ProfileStore.cpp" line="169" />
+            <source>Settings are out of range; not saved</source>
+            <translation>设置越界，未保存</translation>
+        </message>
+        <message>
+            <location filename="../../src/profile/ProfileStore.cpp" line="170" />
+            <source>Invalid connectivity test URL</source>
+            <translation>连通测试地址不合法</translation>
+        </message>
+        <message>
+            <location filename="../../src/profile/ProfileStore.cpp" line="171" />
+            <source>The subscription count exceeds 256</source>
+            <translation>订阅数量超过 256</translation>
+        </message>
+        <message>
+            <location filename="../../src/profile/ProfileStore.cpp" line="174" />
+            <source>The member was selected but the 256 remembered group limit was exceeded; no new index was saved</source>
+            <translation>已选择成员，但记忆策略组数量超过 256，未保存新索引</translation>
+        </message>
+        <message>
+            <location filename="../../src/profile/ProfileStore.cpp" line="261" />
+            <source>No frozen provider snapshot matches the current declaration; refresh the candidate. The original version is unchanged</source>
+            <translation>提供者没有与当前声明匹配的冻结快照；请先刷新候选，原版本保持不变</translation>
+        </message>
+        <message>
+            <location filename="../../src/profile/ProfileStore.cpp" line="268" />
+            <source>No remote providers can be refreshed; the running version is unchanged</source>
+            <translation>没有可刷新的远程提供者，运行版本保持不变</translation>
+        </message>
+        <message>
+            <location filename="../../src/profile/ProfileStore.cpp" line="351" />
+            <source>No supported Geo files were found in the directory</source>
+            <translation>目录中没有支持的 Geo 文件</translation>
+        </message>
+    </context>
+    <context>
+        <name>ProtocolInbox</name>
+        <message>
+            <location filename="../../src/app/ProtocolInbox.cpp" line="34" />
+            <source>The running Banapig instance did not accept the link; add it manually in the main window</source>
+            <translation>运行中的Banapig未接收导入链接，请在主窗口手动添加</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/ProtocolInbox.cpp" line="35" />
+            <source>The import link was not accepted</source>
+            <translation>导入链接未被接受</translation>
+        </message>
+    </context>
+    <context>
+        <name>ProtocolLink</name>
+        <message>
+            <location filename="../../src/app/ProtocolLink.cpp" line="15" />
+            <source>The Banapig import link exceeds the size limit</source>
+            <translation>Banapig导入链接超过限制</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/ProtocolLink.cpp" line="16" />
+            <source>Only banapig://import?url=… subscription confirmation links are supported</source>
+            <translation>仅支持 banapig://import?url=… 的订阅确认链接</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/ProtocolLink.cpp" line="18" />
+            <source>The import link contains duplicate or unknown parameters</source>
+            <translation>导入链接含重复或未知参数</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/ProtocolLink.cpp" line="19" />
+            <source>The subscription URL must be a complete HTTPS URL without credentials or a fragment</source>
+            <translation>链接中的订阅地址须为完整HTTPS地址，不含凭据或片段</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/ProtocolLink.cpp" line="20" />
+            <source>Invalid import link name</source>
+            <translation>导入链接名称无效</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/ProtocolLink.cpp" line="20" />
+            <source>The import link contains control characters</source>
+            <translation>导入链接含控制字符</translation>
+        </message>
+    </context>
+    <context>
+        <name>ProxyCoordinator</name>
+        <message>
+            <location filename="../../src/platform/ProxyCoordinator.cpp" line="61" />
+            <source>The proxy changed before update; the recovery journal was retained and no overwrite occurred</source>
+            <translation>更新前代理状态变化，保留恢复日志且未覆盖</translation>
+        </message>
+        <message>
+            <location filename="../../src/platform/ProxyCoordinator.cpp" line="65" />
+            <source>Proxy update failed; the previous target was retained</source>
+            <translation>代理更新失败，旧目标保持</translation>
+        </message>
+        <message>
+            <location filename="../../src/platform/ProxyCoordinator.cpp" line="81" />
+            <source>Could not preserve the previous recovery journal; takeover was not performed</source>
+            <translation>无法保留旧恢复日志，未接管</translation>
+        </message>
+        <message>
+            <location filename="../../src/platform/ProxyCoordinator.cpp" line="86" />
+            <source>The system already has a proxy, PAC or auto-detection; explicit takeover consent is required</source>
+            <translation>系统已有代理/PAC/自动检测，需明确允许接管</translation>
+        </message>
+        <message>
+            <location filename="../../src/platform/ProxyCoordinator.cpp" line="96" />
+            <source>The proxy changed externally before takeover; not overwritten</source>
+            <translation>接管前代理被外部修改，未覆盖</translation>
+        </message>
+        <message>
+            <location filename="../../src/platform/ProxyCoordinator.cpp" line="117" />
+            <source>The proxy changed externally; external settings and the recovery journal were retained</source>
+            <translation>代理已被外部修改，保留外部设置与恢复日志</translation>
+        </message>
+        <message>
+            <location filename="../../src/platform/ProxyCoordinator.cpp" line="120" />
+            <source>The proxy changed externally before recovery</source>
+            <translation>恢复前代理被外部修改</translation>
+        </message>
+        <message>
+            <location filename="../../src/platform/ProxyCoordinator.cpp" line="123" />
+            <source>Proxy recovery readback failed; the recovery journal was retained</source>
+            <translation>代理恢复回读失败，保留恢复日志</translation>
+        </message>
+    </context>
+    <context>
+        <name>SessionGate</name>
+        <message>
+            <location filename="../../src/app/SessionGate.h" line="64" />
+            <source>Wait for tunnel connection or cleanup to finish before enabling the system proxy</source>
+            <translation>请等待隧道连接或清理完成，再开启系统代理</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/SessionGate.h" line="66" />
+            <location filename="../../src/app/SessionGate.h" line="72" />
+            <source>WireGuard owns system routes; disconnect it safely first</source>
+            <translation>WireGuard 持有系统路由，请先安全断开</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/SessionGate.h" line="68" />
+            <source>Disconnect WireGuard and confirm route cleanup first</source>
+            <translation>请先断开 WireGuard 并确认路由清理</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/SessionGate.h" line="70" />
+            <source>Disconnect WireGuard and confirm route cleanup before deleting the profile</source>
+            <translation>先断开 WireGuard 并确认路由清理，再删除配置</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/SessionGate.h" line="74" />
+            <source>Disconnect the current tunnel and confirm cleanup first</source>
+            <translation>请先断开当前隧道并确认清理</translation>
+        </message>
+    </context>
+    <context>
+        <name>SignedUpdateMetadata</name>
+        <message>
+            <location filename="../../src/app/SignedUpdateMetadata.cpp" line="28" />
+            <source>Update signature or release identity verification failed; retry or check the release page. The current application is unchanged</source>
+            <translation>更新发布签名或身份校验失败；请重试或从发布页核对版本，当前应用未改变</translation>
+        </message>
+    </context>
+    <context>
+        <name>SubscriptionDownloader</name>
+        <message>
+            <location filename="../../src/profile/SubscriptionDownloader.cpp" line="45" />
+            <source>Only HTTP/HTTPS URLs without credentials or fragments are accepted</source>
+            <translation>仅接受无用户凭据和片段的 HTTP/HTTPS URL</translation>
+        </message>
+        <message>
+            <location filename="../../src/profile/SubscriptionDownloader.cpp" line="50" />
+            <source>The subscription/provider URL resolves to a loopback, private or reserved address; refused</source>
+            <translation>订阅/Provider URL 指向回环、内网或保留地址，已拒绝</translation>
+        </message>
+        <message>
+            <location filename="../../src/profile/SubscriptionDownloader.cpp" line="76" />
+            <source>Invalid download settings or the local proxy is not ready</source>
+            <translation>下载设置无效，或本地代理尚未就绪</translation>
+        </message>
+        <message>
+            <location filename="../../src/profile/SubscriptionDownloader.cpp" line="84" />
+            <source>No system proxy is configured or this URL bypasses it; use direct access or a custom proxy port</source>
+            <translation>系统未配置代理或该地址被代理绕过；请改用直连或自定义代理端口</translation>
+        </message>
+        <message>
+            <location filename="../../src/profile/SubscriptionDownloader.cpp" line="91" />
+            <source>direct</source>
+            <translation>直连</translation>
+        </message>
+        <message>
+            <location filename="../../src/profile/SubscriptionDownloader.cpp" line="94" />
+            <source>local proxy</source>
+            <translation>本地代理</translation>
+        </message>
+        <message>
+            <location filename="../../src/profile/SubscriptionDownloader.cpp" line="97" />
+            <source>custom proxy %1:%2</source>
+            <translation>自定义代理 %1:%2</translation>
+        </message>
+        <message>
+            <location filename="../../src/profile/SubscriptionDownloader.cpp" line="102" />
+            <source>system proxy</source>
+            <translation>系统代理</translation>
+        </message>
+        <message>
+            <location filename="../../src/profile/SubscriptionDownloader.cpp" line="110" />
+            <source>%1 (%2)</source>
+            <translation>%1（%2）</translation>
+        </message>
+        <message>
+            <location filename="../../src/profile/SubscriptionDownloader.cpp" line="117" />
+            <location filename="../../src/profile/SubscriptionDownloader.cpp" line="149" />
+            <location filename="../../src/profile/SubscriptionDownloader.cpp" line="160" />
+            <source>Download cancelled</source>
+            <translation>下载已取消</translation>
+        </message>
+        <message>
+            <location filename="../../src/profile/SubscriptionDownloader.cpp" line="118" />
+            <location filename="../../src/profile/SubscriptionDownloader.cpp" line="151" />
+            <source>Subscription download timed out</source>
+            <translation>订阅下载超时</translation>
+        </message>
+        <message>
+            <location filename="../../src/profile/SubscriptionDownloader.cpp" line="150" />
+            <source>Download exceeds %1 MiB</source>
+            <translation>下载超过 %1 MiB</translation>
+        </message>
+        <message>
+            <location filename="../../src/profile/SubscriptionDownloader.cpp" line="176" />
+            <source>; if the network requires a proxy, change the download path to System proxy or Custom proxy</source>
+            <translation>；如网络需要代理，请把下载路径改为「系统代理」或「自定义代理」</translation>
+        </message>
+        <message>
+            <location filename="../../src/profile/SubscriptionDownloader.cpp" line="177" />
+            <source>Subscription download failed (HTTP %1); check the network and certificate%2</source>
+            <translation>订阅下载失败 (HTTP %1)，检查网络与证书%2</translation>
+        </message>
+        <message>
+            <location filename="../../src/profile/SubscriptionDownloader.cpp" line="178" />
+            <source>Subscription download failed (no response: %1)%2</source>
+            <translation>订阅下载失败（无响应：%1）%2</translation>
+        </message>
+        <message>
+            <location filename="../../src/profile/SubscriptionDownloader.cpp" line="187" />
+            <source>The subscription is empty</source>
+            <translation>订阅内容为空</translation>
+        </message>
+    </context>
+    <context>
+        <name>TunNative</name>
+        <message>
+            <location filename="../../src/platform/windows/TunNative.cpp" line="75" />
+            <source>The bundled TUN service tool was not found</source>
+            <translation>未找到随包 TUN 服务工具</translation>
+        </message>
+        <message>
+            <location filename="../../src/platform/windows/TunNative.cpp" line="80" />
+            <source>Administrator authorization cancelled; the TUN service is unchanged</source>
+            <translation>已取消管理员授权，TUN 服务未更改</translation>
+        </message>
+        <message>
+            <location filename="../../src/platform/windows/TunNative.cpp" line="82" />
+            <source>The TUN service installer is still running; refresh its state later without installing again</source>
+            <translation>TUN 服务安装工具尚未结束；请稍后刷新状态，不要重复安装</translation>
+        </message>
+        <message>
+            <location filename="../../src/platform/windows/TunNative.cpp" line="83" />
+            <source>TUN service %1 failed (%2); remove any existing installation first and use a complete portable directory</source>
+            <translation>TUN 服务%1失败 (%2)；已有安装请先移除，确认程序来自完整便携目录</translation>
+        </message>
+        <message>
+            <location filename="../../src/platform/windows/TunNative.cpp" line="83" />
+            <source>repair</source>
+            <translation>修复</translation>
+        </message>
+        <message>
+            <location filename="../../src/platform/windows/TunNative.cpp" line="83" />
+            <source>install</source>
+            <translation>安装</translation>
+        </message>
+        <message>
+            <location filename="../../src/platform/windows/TunNative.cpp" line="83" />
+            <source>remove</source>
+            <translation>移除</translation>
+        </message>
+        <message>
+            <location filename="../../src/platform/windows/TunNative.cpp" line="87" />
+            <source>Install a TUN service owned by this account first</source>
+            <translation>请先安装属于当前账户的 TUN 服务</translation>
+        </message>
+    </context>
+    <context>
+        <name>TunSession</name>
+        <message>
+            <location filename="../../src/core/TunSession.cpp" line="42" />
+            <source>Could not connect to the TUN service; check its installation and account ownership</source>
+            <translation>无法连接 TUN 服务，请检查服务安装和所属账户</translation>
+        </message>
+        <message>
+            <location filename="../../src/core/TunSession.cpp" line="56" />
+            <source>The TUN service requires the bundled mihomo version; restore the bundled core first</source>
+            <translation>TUN 服务仅支持随包锁定版本的 mihomo；请先恢复随包内核</translation>
+        </message>
+        <message>
+            <location filename="../../src/core/TunSession.cpp" line="60" />
+            <source>Install the TUN service in Settings first</source>
+            <translation>请先在设置中安装 TUN 服务</translation>
+        </message>
+        <message>
+            <location filename="../../src/core/TunSession.cpp" line="93" />
+            <source>TUN startup cancelled</source>
+            <translation>TUN 启动已取消</translation>
+        </message>
+        <message>
+            <location filename="../../src/core/TunSession.cpp" line="100" />
+            <source>The TUN service is missing; repair it before confirming cleanup</source>
+            <translation>TUN 服务缺失，无法确认清理；请修复服务后重试</translation>
+        </message>
+        <message>
+            <location filename="../../src/core/TunSession.cpp" line="107" />
+            <source>Finish the current TUN session operation first</source>
+            <translation>请先结束当前 TUN 会话操作</translation>
+        </message>
+    </context>
+    <context>
+        <name>WebDavClient</name>
+        <message>
+            <location filename="../../src/profile/WebDavClient.cpp" line="24" />
+            <source>Remote operation cancelled</source>
+            <translation>远端操作已取消</translation>
+        </message>
+        <message>
+            <location filename="../../src/profile/WebDavClient.cpp" line="26" />
+            <source>A WebDAV operation is already running</source>
+            <translation>已有WebDAV操作正在进行</translation>
+        </message>
+        <message>
+            <location filename="../../src/profile/WebDavClient.cpp" line="26" />
+            <source>Configure the WebDAV connection and backup password first</source>
+            <translation>请先配置WebDAV连接和备份密码</translation>
+        </message>
+        <message>
+            <location filename="../../src/profile/WebDavClient.cpp" line="28" />
+            <source>The WebDAV destination is restricted; local network servers require explicit permission</source>
+            <translation>WebDAV目标为受限地址；本地网络服务器需显式允许</translation>
+        </message>
+        <message>
+            <location filename="../../src/profile/WebDavClient.cpp" line="40" />
+            <source>Select a valid Banapig backup file in the directory</source>
+            <translation>请选择目录中的有效Banapig备份文件</translation>
+        </message>
+        <message>
+            <location filename="../../src/profile/WebDavClient.cpp" line="52" />
+            <source>The WebDAV directory exceeds 200 backups; narrow the configured directory</source>
+            <translation>WebDAV目录超过200份备份，请缩小配置目录</translation>
+        </message>
+    </context>
+    <context>
+        <name>WireGuardSession</name>
+        <message>
+            <location filename="../../src/core/WireGuardSession.cpp" line="29" />
+            <source>Could not connect to the WireGuard service</source>
+            <translation>无法连接 WireGuard 服务</translation>
+        </message>
+        <message>
+            <location filename="../../src/core/WireGuardSession.cpp" line="42" />
+            <source>A WireGuard session exists or its cleanup is not confirmed</source>
+            <translation>已有 WireGuard 会话或清理尚未确认</translation>
+        </message>
+        <message>
+            <location filename="../../src/core/WireGuardSession.cpp" line="60" />
+            <source>WireGuard is changing</source>
+            <translation>WireGuard 正在变更</translation>
+        </message>
+        <message>
+            <location filename="../../src/core/WireGuardSession.cpp" line="77" />
+            <source>Install or repair the network permissions service to enable WireGuard tunnels</source>
+            <translation>请安装或修复网络权限服务，以启用 WireGuard 隧道</translation>
+        </message>
+        <message>
+            <location filename="../../src/core/WireGuardSession.cpp" line="141" />
+            <source>WireGuard system route cleanup is not confirmed</source>
+            <translation>WireGuard 系统路由清理未确认</translation>
+        </message>
+    </context>
+    <context>
+        <name>WireGuardStore</name>
+        <message>
+            <location filename="../../src/profile/WireGuardStore.cpp" line="128" />
+            <source>Invalid WireGuard profile name</source>
+            <translation>WireGuard 配置名称无效</translation>
+        </message>
+        <message>
+            <location filename="../../src/profile/WireGuardStore.cpp" line="140" />
+            <source>The WireGuard profile was deleted or its version changed; reload it</source>
+            <translation>WireGuard 配置已被删除或版本已改变，请重新读取</translation>
+        </message>
+        <message>
+            <location filename="../../src/profile/WireGuardStore.cpp" line="142" />
+            <source>The WireGuard profile limit was reached; delete unused profiles first</source>
+            <translation>WireGuard 配置数量已满，请先删除不用的配置</translation>
+        </message>
+        <message>
+            <location filename="../../src/profile/WireGuardStore.cpp" line="210" />
+            <source>The WireGuard profile version changed</source>
+            <translation>WireGuard 配置版本已改变</translation>
+        </message>
+        <message>
+            <location filename="../../src/profile/WireGuardStore.cpp" line="228" />
+            <source>Invalid WireGuard profile or name</source>
+            <translation>WireGuard 配置或名称无效</translation>
+        </message>
+    </context>
+    <context>
+        <name>main</name>
+        <message>
+            <location filename="../../src/main.cpp" line="67" />
+            <source>Banapig — proxy and tunnel in one place</source>
+            <translation>Banapig — 代理与隧道，一处管理</translation>
+        </message>
+        <message>
+            <location filename="../../src/main.cpp" line="78" />
+            <source>Invalid import link; link activation cannot include other command-line options</source>
+            <translation>导入链接无效；链接启动不能附带其他命令行选项</translation>
+        </message>
+        <message>
+            <location filename="../../src/main.cpp" line="83" />
+            <source>Data cleanup is incomplete</source>
+            <translation>数据清理未完成</translation>
+        </message>
+        <message>
+            <location filename="../../src/main.cpp" line="83" />
+            <source>Run the uninstaller again to finish cleanup before installing or starting the application</source>
+            <translation>请重新运行卸载程序，继续清理后再安装或启动应用。</translation>
+        </message>
+        <message>
+            <location filename="../../src/main.cpp" line="88" />
+            <source>Could not create the data directory</source>
+            <translation>无法创建数据目录</translation>
+        </message>
+    </context>
+    <context>
+        <name>PreparedGeo</name>
+        <message>
+            <location filename="../../src/app/PreparedGeo.cpp" line="27" />
+            <source>Geo dependency preparation cancelled</source>
+            <translation>已取消 Geo 依赖准备</translation>
+        </message>
+        <message>
+            <location filename="../../src/app/PreparedGeo.cpp" line="39" />
+            <source>Geo download failed: %1 · %2 · %3; change the download path and retry</source>
+            <translation>Geo 数据下载失败：%1 · %2 · %3。请更换下载通道后重试</translation>
+        </message>
+    </context>
+    <context>
+        <name>ProxyNodes</name>
+        <message>
+            <source>Pending · last observed %1</source>
+            <translation>待确认 · 上次观测 %1</translation>
+        </message>
+            <message>
+            <source>Nodes: %1 / %2</source>
+            <translation>节点：%1 / %2</translation>
+        </message>
+        <message>
+            <source>Nodes: %1</source>
+            <translation>%1 个</translation>
+        </message>
+        <message>
+            <source>%1 · Automatic</source>
+            <translation>%1 · 自动选择中</translation>
+        </message>
+        <message>
+            <source>%1 · Fixed manually</source>
+            <translation>%1 · 已手动固定</translation>
+        </message>
+        <message>
+            <source>%1 · Manual selection</source>
+            <translation>%1 · 手动选择</translation>
+        </message>
+        <message>
+            <source>; currently fixed manually</source>
+            <translation>；当前已手动固定</translation>
+        </message>
+        <message>
+            <source>A task is in progress (core start/stop, speed test, or subscription update); wait for it to finish before switching nodes</source>
+            <translation>当前有任务进行中（内核启停／测速／订阅更新），完成后才能切换节点</translation>
+        </message>
+        <message>
+            <source>Add and use a subscription, then select a policy group to view nodes</source>
+            <translation>添加并使用订阅后，选择策略组查看节点</translation>
+        </message>
+        <message>
+            <source>All protocols</source>
+            <translation>全部协议</translation>
+        </message>
+        <message>
+            <source>All regions</source>
+            <translation>全部地区</translation>
+        </message>
+        <message>
+            <source>All states</source>
+            <translation>全部状态</translation>
+        </message>
+        <message>
+            <source>Applies to every policy group in this subscription. On by default. Only connections routed through the switched group are handled, at most 32 at a time; other connections stay, and the read-back result is authoritative.</source>
+            <translation>此开关用于该订阅的所有策略组。默认保留。只处理切换前经过所切策略组的连接，单次最多32条；其他连接保留，结果以回读为准。</translation>
+        </message>
+        <message>
+            <source>Automatic policy groups are routed by the core; members cannot be switched manually.</source>
+            <translation>自动策略组由内核选路，不能手动切换组内成员。</translation>
+        </message>
+        <message>
+            <source>Automatic policy groups route by core rules; members cannot be switched manually%1</source>
+            <translation>自动策略组由内核按规则选路，不能手动切换组内成员%1</translation>
+        </message>
+        <message>
+            <source>Back to parent group</source>
+            <translation>返回上级组</translation>
+        </message>
+        <message>
+            <source>Cancel</source>
+            <translation>取消</translation>
+        </message>
+        <message>
+            <source>Cards</source>
+            <translation>卡片</translation>
+        </message>
+        <message>
+            <source>Choose node group</source>
+            <translation>选择节点分组</translation>
+        </message>
+        <message>
+            <source>Choose policy group</source>
+            <translation>选择策略组</translation>
+        </message>
+        <message>
+            <source>Click a member to switch; automatic policy groups cannot be switched manually.</source>
+            <translation>单击成员即切换；自动策略组不可手动切换。</translation>
+        </message>
+        <message>
+            <source>Common policy group</source>
+            <translation>常用策略组</translation>
+        </message>
+        <message>
+            <source>Disconnect affected connections after switching members</source>
+            <translation>切换成员后断开受影响连接</translation>
+        </message>
+        <message>
+            <source>Display</source>
+            <translation>显示方式</translation>
+        </message>
+        <message>
+            <source>Enter selected policy group</source>
+            <translation>进入所选策略组</translation>
+        </message>
+        <message>
+            <source>Favorite this member</source>
+            <translation>收藏此成员</translation>
+        </message>
+        <message>
+            <source>Favorites only</source>
+            <translation>仅收藏</translation>
+        </message>
+        <message>
+            <source>Filter…</source>
+            <translation>筛选…</translation>
+        </message>
+        <message>
+            <source>Has latency result</source>
+            <translation>有延迟结果</translation>
+        </message>
+        <message>
+            <source>Latency ascending</source>
+            <translation>按延迟升序</translation>
+        </message>
+        <message>
+            <source>Locate current member</source>
+            <translation>定位当前成员</translation>
+        </message>
+        <message>
+            <source>Location is inferred from the name; not the actual IP</source>
+            <translation>位置依据名称，不代表实际 IP</translation>
+        </message>
+        <message>
+            <source>More</source>
+            <translation>更多</translation>
+        </message>
+        <message>
+            <source>More node actions</source>
+            <translation>更多节点操作</translation>
+        </message>
+        <message>
+            <source>Name ascending</source>
+            <translation>按名称升序</translation>
+        </message>
+        <message>
+            <source>No browsable policy groups</source>
+            <translation>没有可浏览的策略组</translation>
+        </message>
+        <message>
+            <source>No nodes: import and activate a subscription, or check the core state.</source>
+            <translation>无节点：导入并激活订阅，或检查内核状态。</translation>
+        </message>
+        <message>
+            <source>No recent selections</source>
+            <translation>暂无最近选择</translation>
+        </message>
+        <message>
+            <source>Node cards</source>
+            <translation>节点卡片</translation>
+        </message>
+        <message>
+            <source>Node options…</source>
+            <translation>节点选项…</translation>
+        </message>
+        <message>
+            <source>Node row list</source>
+            <translation>节点行列表</translation>
+        </message>
+        <message>
+            <source>Nodes</source>
+            <translation>节点</translation>
+        </message>
+        <message>
+            <source>Not tested yet</source>
+            <translation>尚未测速</translation>
+        </message>
+        <message>
+            <source>Original order</source>
+            <translation>原始顺序</translation>
+        </message>
+        <message>
+            <source>Policy group settings · %1</source>
+            <translation>策略组设置 · %1</translation>
+        </message>
+        <message>
+            <source>Policy groups</source>
+            <translation>策略组</translation>
+        </message>
+        <message>
+            <source>Prefer this group in the group list and the tray</source>
+            <translation>在组列表和托盘中优先显示</translation>
+        </message>
+        <message>
+            <source>Protocol %1</source>
+            <translation>协议 %1</translation>
+        </message>
+        <message>
+            <source>Read-only protection is active; nodes cannot be switched</source>
+            <translation>只读保护中，不能切换节点</translation>
+        </message>
+        <message>
+            <source>Recent selections…</source>
+            <translation>最近选择…</translation>
+        </message>
+        <message>
+            <source>Region %1</source>
+            <translation>地区 %1</translation>
+        </message>
+        <message>
+            <source>Remove this member from favorites</source>
+            <translation>取消收藏此成员</translation>
+        </message>
+        <message>
+            <source>Reset filters</source>
+            <translation>重置筛选</translation>
+        </message>
+        <message>
+            <source>Row list</source>
+            <translation>行列表</translation>
+        </message>
+        <message>
+            <source>Save</source>
+            <translation>保存</translation>
+        </message>
+        <message>
+            <source>Search nodes</source>
+            <translation>搜索节点</translation>
+        </message>
+        <message>
+            <source>Showing current members · Restore filters</source>
+            <translation>已显示当前成员 · 恢复筛选</translation>
+        </message>
+        <message>
+            <source>Sort</source>
+            <translation>排序</translation>
+        </message>
+        <message>
+            <source>Sort order</source>
+            <translation>排序方式</translation>
+        </message>
+        <message>
+            <source>Speed test actions</source>
+            <translation>测速操作</translation>
+        </message>
+        <message>
+            <source>Speed test failed</source>
+            <translation>测速失败</translation>
+        </message>
+        <message>
+            <source>Speed test selected</source>
+            <translation>测速所选</translation>
+        </message>
+        <message>
+            <source>Switching behaviour for this profile</source>
+            <translation>此配置的切换行为</translation>
+        </message>
+        <message>
+            <source>System takeover</source>
+            <translation>系统接管</translation>
+        </message>
+        <message>
+            <source>Test URL</source>
+            <translation>测速地址</translation>
+        </message>
+        <message>
+            <source>The app is exiting; nodes cannot be switched right now</source>
+            <translation>正在退出应用，暂不能切换节点</translation>
+        </message>
+        <message>
+            <source>The policy group reference forms a cycle or is nested too deeply; did not enter</source>
+            <translation>策略组引用形成循环或层级过深，未继续进入</translation>
+        </message>
+        <message>
+            <source>Unlimited latency</source>
+            <translation>不限延迟</translation>
+        </message>
+        <message>
+            <source>Use the browsed profile explicitly and start the core</source>
+            <translation>显式使用所浏览配置并启动内核</translation>
+        </message>
+        <message>
+            <source>Use the default test URL</source>
+            <translation>使用默认测试地址</translation>
+        </message>
+        <message>
+            <source>Use this profile</source>
+            <translation>使用此配置</translation>
+        </message>
+        <message>
+            <source>≤ %1 ms</source>
+            <translation>≤ %1 ms</translation>
+        </message>
+</context>
+    <context>
+        <name>MainWindowState</name>
+        <message>
+            <source>Add a subscription first</source>
+            <translation>先添加订阅</translation>
+        </message>
+        <message>
+            <source>Automatic selection active</source>
+            <translation>自动选择中</translation>
+        </message>
+        <message>
+            <source>Banapig auto-start is currently disabled; changes save immediately</source>
+            <translation>系统当前未启用 Banapig 自启；修改后立即保存</translation>
+        </message>
+        <message>
+            <source>Banapig auto-start is currently enabled; changes save immediately</source>
+            <translation>系统当前已启用 Banapig 自启；修改后立即保存</translation>
+        </message>
+        <message>
+            <source>Cancel speed test</source>
+            <translation>取消测速</translation>
+        </message>
+        <message>
+            <source>Cancel the active node speed test</source>
+            <translation>取消进行中的节点测速</translation>
+        </message>
+        <message>
+            <source>Clear search</source>
+            <translation>清除搜索</translation>
+        </message>
+        <message>
+            <source>Core is not ready; speed test is unavailable</source>
+            <translation>内核未就绪，暂不能测速</translation>
+        </message>
+        <message>
+            <source>Download the current subscription update; review and apply it on the Profiles page</source>
+            <translation>下载当前订阅的更新，在配置页查看和应用</translation>
+        </message>
+        <message>
+            <source>In use: %1</source>
+            <translation>正在使用：%1</translation>
+        </message>
+        <message>
+            <source>In use: %1
+An update is ready to apply; downloading it does not automatically replace the running version</source>
+            <translation>正在使用：%1
+有更新待应用；更新下载不会自动替换当前运行版本</translation>
+        </message>
+        <message>
+            <source>No matching nodes</source>
+            <translation>没有匹配的节点</translation>
+        </message>
+        <message>
+            <source>No nodes in the current policy group</source>
+            <translation>当前策略组暂无节点</translation>
+        </message>
+        <message>
+            <source>Proxy is starting node services</source>
+            <translation>代理正在启动节点服务</translation>
+        </message>
+        <message>
+            <source>Proxy is stopping</source>
+            <translation>代理正在停止</translation>
+        </message>
+        <message>
+            <source>Proxy is temporarily unavailable</source>
+            <translation>代理暂不可用</translation>
+        </message>
+        <message>
+            <source>Reading saved nodes…</source>
+            <translation>正在读取保存的节点…</translation>
+        </message>
+        <message>
+            <source>Refresh nodes</source>
+            <translation>刷新节点</translation>
+        </message>
+        <message>
+            <source>Restore automatic selection</source>
+            <translation>恢复自动选择</translation>
+        </message>
+        <message>
+            <source>Select a node first</source>
+            <translation>先选择一个节点</translation>
+        </message>
+        <message>
+            <source>Selected for use: %1</source>
+            <translation>选中即使用：%1</translation>
+        </message>
+        <message>
+            <source>Selected for use: %1
+An update is ready to apply; downloading it does not automatically replace the running version</source>
+            <translation>选中即使用：%1
+有更新待应用；更新下载不会自动替换当前运行版本</translation>
+        </message>
+        <message>
+            <source>Speed test</source>
+            <translation>测速</translation>
+        </message>
+        <message>
+            <source>Speed test %1 / %2 · click to cancel</source>
+            <translation>测速 %1 / %2 · 点击取消</translation>
+        </message>
+        <message>
+            <source>Switch to the running profile before testing</source>
+            <translation>先切到正在运行的订阅再测速</translation>
+        </message>
+        <message>
+            <source>Sync file</source>
+            <translation>同步文件</translation>
+        </message>
+        <message>
+            <source>Sync the profile from its original file; review the update on the Profiles page</source>
+            <translation>从原文件同步配置，更新后可在配置页查看</translation>
+        </message>
+        <message>
+            <source>System auto-start status could not be confirmed; re-read it before changing</source>
+            <translation>系统自启状态无法确认；修改时重新读取</translation>
+        </message>
+        <message>
+            <source>Test the selected node's latency; this does not switch nodes</source>
+            <translation>测试所选节点的延迟；不会切换节点</translation>
+        </message>
+        <message>
+            <source>The current profile has no updatable source</source>
+            <translation>当前配置没有可更新的来源</translation>
+        </message>
+        <message>
+            <source>The system auto-start entry points to another path; changes will be rejected</source>
+            <translation>系统自启项指向其他路径，修改会被拒绝</translation>
+        </message>
+        <message>
+            <source>Update subscription</source>
+            <translation>更新订阅</translation>
+        </message>
+        <message>
+            <source>View logs</source>
+            <translation>查看日志</translation>
+        </message>
+    </context>
+    <context>
+        <name>TunnelProfiles</name>
+        <message>
+            <source>WireGuard tunnel</source>
+            <translation>WireGuard 隧道</translation>
+        </message>
+    </context>
+    <context>
+        <name>Home</name>
+        <message>
+            <source>%1
+%2</source>
+            <translation>%1
+%2</translation>
+        </message>
+        <message>
+            <source>%1
+Region: %2
+Sampled: %3
+The last check captured while this window was open; a core route shows the mode and rules in effect at that time, not a guaranteed leaf exit.</source>
+            <translation>%1
+地区：%2
+采样：%3
+打开界面期间的上次检测快照；经内核按当时模式/规则分流，不代表指定叶子出口。</translation>
+        </message>
+        <message>
+            <source>%1 · %2</source>
+            <translation>%1 · %2</translation>
+        </message>
+        <message>
+            <source>%1 · %2 · 127.0.0.1:%3</source>
+            <translation>%1 · %2 · 127.0.0.1:%3</translation>
+        </message>
+        <message>
+            <source>Connect</source>
+            <translation>连接</translation>
+        </message>
+        <message>
+            <source>Connect to and browse a profile before testing</source>
+            <translation>连接并浏览当前配置后可测速</translation>
+        </message>
+        <message>
+            <source>Controls how proxy requests are routed</source>
+            <translation>控制代理请求的分流行为</translation>
+        </message>
+        <message>
+            <source>Diagnostics running · no exit snapshot yet</source>
+            <translation>诊断进行中 · 暂无出口快照</translation>
+        </message>
+        <message>
+            <source>Direct connection</source>
+            <translation>直连</translation>
+        </message>
+        <message>
+            <source>Direct mode</source>
+            <translation>直连模式</translation>
+        </message>
+        <message>
+            <source>Direct mode · do not proxy any request</source>
+            <translation>直连模式 · 不经代理转发</translation>
+        </message>
+        <message>
+            <source>Disconnect</source>
+            <translation>断开</translation>
+        </message>
+        <message>
+            <source>Does not query the public internet by itself; choose a transport path in outbound diagnostics and run an explicit check. Hiding the window or a change in the run context clears this summary.</source>
+            <translation>不会自动查询公网；通过右侧出口诊断选择传输路径并显式检测。隐藏界面或运行上下文变化清空摘要。</translation>
+        </message>
+        <message>
+            <source>Empty-state action</source>
+            <translation>空态操作</translation>
+        </message>
+        <message>
+            <source>Failed to start or run</source>
+            <translation>启动或运行失败</translation>
+        </message>
+        <message>
+            <source>Global mode</source>
+            <translation>全局模式</translation>
+        </message>
+        <message>
+            <source>Global mode · send every request through the proxy</source>
+            <translation>全局模式 · 所有请求走代理</translation>
+        </message>
+        <message>
+            <source>Import profile</source>
+            <translation>导入配置</translation>
+        </message>
+        <message>
+            <source>Last exit: %1 · %2 · %3 · %4 · %5</source>
+            <translation>上次出口：%1 · %2 · %3 · %4 · %5</translation>
+        </message>
+        <message>
+            <source>Last observed: %1</source>
+            <translation>上次观测：%1</translation>
+        </message>
+        <message>
+            <source>Local proxy</source>
+            <translation>本地代理</translation>
+        </message>
+        <message>
+            <source>Mode not confirmed yet</source>
+            <translation>当前模式待确认</translation>
+        </message>
+        <message>
+            <source>More node actions</source>
+            <translation>更多节点操作</translation>
+        </message>
+        <message>
+            <source>More proxy actions</source>
+            <translation>更多代理操作</translation>
+        </message>
+        <message>
+            <source>Node connectivity</source>
+            <translation>节点连通性</translation>
+        </message>
+        <message>
+            <source>Not started</source>
+            <translation>未启动</translation>
+        </message>
+        <message>
+            <source>Permission service…</source>
+            <translation>权限服务…</translation>
+        </message>
+        <message>
+            <source>Proxy routing</source>
+            <translation>代理路由</translation>
+        </message>
+        <message>
+            <source>Retry</source>
+            <translation>重试</translation>
+        </message>
+        <message>
+            <source>Retry cleanup</source>
+            <translation>重试清理</translation>
+        </message>
+        <message>
+            <source>Review profile</source>
+            <translation>查看配置</translation>
+        </message>
+        <message>
+            <source>Rule mode</source>
+            <translation>规则模式</translation>
+        </message>
+        <message>
+            <source>Rule mode · route by the configured rules</source>
+            <translation>规则模式 · 按配置规则分流</translation>
+        </message>
+        <message>
+            <source>Running</source>
+            <translation>运行中</translation>
+        </message>
+        <message>
+            <source>Starting</source>
+            <translation>正在启动</translation>
+        </message>
+        <message>
+            <source>Starts through system takeover</source>
+            <translation>通过系统接管启动</translation>
+        </message>
+        <message>
+            <source>Stop testing this group</source>
+            <translation>停止本组测速</translation>
+        </message>
+        <message>
+            <source>Stopping</source>
+            <translation>正在停止</translation>
+        </message>
+        <message>
+            <source>System proxy</source>
+            <translation>系统代理</translation>
+        </message>
+        <message>
+            <source>System proxy takeover</source>
+            <translation>代理系统接管</translation>
+        </message>
+        <message>
+            <source>System takeover</source>
+            <translation>系统接管</translation>
+        </message>
+        <message>
+            <source>TUN is taking over</source>
+            <translation>TUN 正在接管</translation>
+        </message>
+        <message>
+            <source>Test every node in the current policy group</source>
+            <translation>测试当前策略组全部节点</translation>
+        </message>
+        <message>
+            <source>Test every testable member of the current policy group</source>
+            <translation>测试当前策略组所有可测成员</translation>
+        </message>
+        <message>
+            <source>Turn off proxy</source>
+            <translation>关闭代理</translation>
+        </message>
+        <message>
+            <source>Turn on proxy</source>
+            <translation>开启代理</translation>
+        </message>
+        <message>
+            <source>Via core · %1 mode</source>
+            <translation>经内核 · %1模式</translation>
+        </message>
+        <message>
+            <source>WireGuard split tunnel</source>
+            <translation>WireGuard 分流隧道</translation>
+        </message>
+        <message>
+            <source>unknown</source>
+            <translation>未知</translation>
+        </message>
+        <message>
+            <source>unknown ASN</source>
+            <translation>ASN未知</translation>
+        </message>
+        <message>
+            <source>unknown region</source>
+            <translation>地区未知</translation>
+        </message>
+        <message>
+            <source>unknown time</source>
+            <translation>时间未知</translation>
+        </message>
+    </context>
+    <context>
+        <name>Overview</name>
+        <message>
+            <source>Profiles: %1</source>
+            <translation>%1 份配置</translation>
+        </message>
+        <message>
+            <source>%1 · %2</source>
+            <translation>%1 · %2</translation>
+        </message>
+        <message>
+            <source>127.0.0.1:%1 · listener confirmed</source>
+            <translation>127.0.0.1:%1 · 已确认监听</translation>
+        </message>
+        <message>
+            <source>Check connection</source>
+            <translation>检查连接</translation>
+        </message>
+        <message>
+            <source>Configured</source>
+            <translation>已配置</translation>
+        </message>
+        <message>
+            <source>Connection problem</source>
+            <translation>连接遇到问题</translation>
+        </message>
+        <message>
+            <source>Current node</source>
+            <translation>当前节点</translation>
+        </message>
+        <message>
+            <source>Direct</source>
+            <translation>直连</translation>
+        </message>
+        <message>
+            <source>Direct mode</source>
+            <translation>直连模式</translation>
+        </message>
+        <message>
+            <source>Global</source>
+            <translation>全局</translation>
+        </message>
+        <message>
+            <source>Global mode</source>
+            <translation>全局模式</translation>
+        </message>
+        <message>
+            <source>Import proxy profile</source>
+            <translation>导入代理配置</translation>
+        </message>
+        <message>
+            <source>Import tunnel profile</source>
+            <translation>导入隧道配置</translation>
+        </message>
+        <message>
+            <source>Interface DNS</source>
+            <translation>接口 DNS</translation>
+        </message>
+        <message>
+            <source>Last handshake</source>
+            <translation>最近握手</translation>
+        </message>
+        <message>
+            <source>Last sampled %1</source>
+            <translation>最近采样 %1</translation>
+        </message>
+        <message>
+            <source>Link status</source>
+            <translation>链路状态</translation>
+        </message>
+        <message>
+            <source>Local endpoint</source>
+            <translation>本地入口</translation>
+        </message>
+        <message>
+            <source>Local proxy</source>
+            <translation>本地代理</translation>
+        </message>
+        <message>
+            <source>Local proxy switch</source>
+            <translation>本地代理开关</translation>
+        </message>
+        <message>
+            <source>No profiles yet</source>
+            <translation>还没有配置</translation>
+        </message>
+        <message>
+            <source>No tunnel profiles yet</source>
+            <translation>还没有隧道配置</translation>
+        </message>
+        <message>
+            <source>Node</source>
+            <translation>节点</translation>
+        </message>
+        <message>
+            <source>Not configured</source>
+            <translation>未配置</translation>
+        </message>
+        <message>
+            <source>Not in effect</source>
+            <translation>未生效</translation>
+        </message>
+        <message>
+            <source>Only traffic managed by the app is counted; Windows direct traffic is not included</source>
+            <translation>仅统计应用管理的代理与隧道；Windows 直连未统计</translation>
+        </message>
+        <message>
+            <source>Open the import dialog</source>
+            <translation>打开导入对话框</translation>
+        </message>
+        <message>
+            <source>Open the run page for this workspace</source>
+            <translation>进入该工作区的运行页</translation>
+        </message>
+        <message>
+            <source>Previous connection is still open</source>
+            <translation>上次连接尚未关闭</translation>
+        </message>
+        <message>
+            <source>Profile</source>
+            <translation>配置</translation>
+        </message>
+        <message>
+            <source>Route</source>
+            <translation>路由</translation>
+        </message>
+        <message>
+            <source>Rule</source>
+            <translation>规则</translation>
+        </message>
+        <message>
+            <source>Rule mode</source>
+            <translation>规则模式</translation>
+        </message>
+        <message>
+            <source>Run page</source>
+            <translation>运行页</translation>
+        </message>
+        <message>
+            <source>Selected · %1</source>
+            <translation>已选用 · %1</translation>
+        </message>
+        <message>
+            <source>Split subnets</source>
+            <translation>分流网段</translation>
+        </message>
+        <message>
+            <source>Split tunnel</source>
+            <translation>分流隧道</translation>
+        </message>
+        <message>
+            <source>Split tunnel switch</source>
+            <translation>分流隧道开关</translation>
+        </message>
+        <message>
+            <source>Subscription link · YAML file</source>
+            <translation>订阅链接 · YAML 文件</translation>
+        </message>
+        <message>
+            <source>System proxy</source>
+            <translation>系统代理</translation>
+        </message>
+        <message>
+            <source>Takes effect after connecting</source>
+            <translation>连接后生效</translation>
+        </message>
+        <message>
+            <source>Waiting for handshake</source>
+            <translation>等待握手</translation>
+        </message>
+    </context>
+    <context>
+        <name>RulesPage</name>
+        <message>
+            <source> · Last read failed</source>
+            <translation> · 最近一次读取失败</translation>
+        </message>
+        <message>
+            <source>%1 prepend · %2 append · %3 disabled</source>
+            <translation>前置 %1 条 · 追加 %2 条 · 屏蔽 %3 条</translation>
+        </message>
+        <message>
+            <source>%1 · Current</source>
+            <translation>%1 · 当前</translation>
+        </message>
+        <message>
+            <source>%1 · Version %2</source>
+            <translation>%1 · 版本 %2</translation>
+        </message>
+        <message>
+            <source>Active core rules</source>
+            <translation>内核实际规则</translation>
+        </message>
+        <message>
+            <source>All requests</source>
+            <translation>全部请求</translation>
+        </message>
+        <message>
+            <source>An identical entry is already present; </source>
+            <translation>已定位已有同样条目；</translation>
+        </message>
+        <message>
+            <source>Append</source>
+            <translation>追加</translation>
+        </message>
+        <message>
+            <source>Back to Profiles</source>
+            <translation>返回配置</translation>
+        </message>
+        <message>
+            <source>Back to connections</source>
+            <translation>返回连接列表</translation>
+        </message>
+        <message>
+            <source>Core rules not read yet</source>
+            <translation>暂未读取到内核规则</translation>
+        </message>
+        <message>
+            <source>From the connection observation snapshot · sampled %1. %2Review the match scope and target; nothing changes on the network until you save.</source>
+            <translation>来自连接观察快照 · 采样 %1。%2请核对匹配范围和目标，点击保存前不会改变网络。</translation>
+        </message>
+        <message>
+            <source>Go to Profiles</source>
+            <translation>前往配置</translation>
+        </message>
+        <message>
+            <source>Import profile</source>
+            <translation>导入配置</translation>
+        </message>
+        <message>
+            <source>Match</source>
+            <translation>匹配内容</translation>
+        </message>
+        <message>
+            <source>No profile rules to display</source>
+            <translation>没有可显示的配置规则</translation>
+        </message>
+        <message>
+            <source>No profiles yet</source>
+            <translation>还没有配置</translation>
+        </message>
+        <message>
+            <source>Order</source>
+            <translation>顺序</translation>
+        </message>
+        <message>
+            <source>Prepend</source>
+            <translation>前置</translation>
+        </message>
+        <message>
+            <source>Prepend and append rules already total 256; remove some in the overlay first.</source>
+            <translation>前置和追加已达256条；请先在覆盖层里减少条目。</translation>
+        </message>
+        <message>
+            <source>Profile</source>
+            <translation>配置</translation>
+        </message>
+        <message>
+            <source>Profile rules</source>
+            <translation>配置规则</translation>
+        </message>
+        <message>
+            <source>Read at: %1%2</source>
+            <translation>读取时间：%1%2</translation>
+        </message>
+        <message>
+            <source>Read at: core is not ready</source>
+            <translation>读取时间：内核未就绪</translation>
+        </message>
+        <message>
+            <source>Read at: not read yet</source>
+            <translation>读取时间：尚未读取</translation>
+        </message>
+        <message>
+            <source>Read at: read failed</source>
+            <translation>读取时间：读取失败</translation>
+        </message>
+        <message>
+            <source>Read failed: %1</source>
+            <translation>读取失败：%1</translation>
+        </message>
+        <message>
+            <source>Rule sources…</source>
+            <translation>规则源…</translation>
+        </message>
+        <message>
+            <source>Rules</source>
+            <translation>规则</translation>
+        </message>
+        <message>
+            <source>Saved profile rules (read-only)</source>
+            <translation>已保存配置规则（只读）</translation>
+        </message>
+        <message>
+            <source>Search rule type, match value or target policy</source>
+            <translation>检索规则类型 / 匹配内容 / 目标策略</translation>
+        </message>
+        <message>
+            <source>Source connection snapshot · %1 · Running version %2; the core provides no unique rule ID, so the rules below are the current read-only set</source>
+            <translation>来源连接快照 · %1 · 运行版本 %2；核心未提供唯一规则 ID，以下只读当前规则集合</translation>
+        </message>
+        <message>
+            <source>Source: core API</source>
+            <translation>来源：内核 API</translation>
+        </message>
+        <message>
+            <source>Source: core API · No configuration is running</source>
+            <translation>来源：内核 API · 当前没有正在运行的配置</translation>
+        </message>
+        <message>
+            <source>Source: core API · Running profile "%1"</source>
+            <translation>来源：内核 API · 当前运行配置「%1」</translation>
+        </message>
+        <message>
+            <source>Target</source>
+            <translation>目标</translation>
+        </message>
+        <message>
+            <source>The connection source changed or is not editable; the rule draft was not modified.</source>
+            <translation>连接来源已变化或当前不可编辑；没有修改规则草稿。</translation>
+        </message>
+        <message>
+            <source>The new entry is placed first in the prepend list; </source>
+            <translation>新条目置于前置首行；</translation>
+        </message>
+        <message>
+            <source>The running version has changed; the original connection rule cannot be located. Original version: %1</source>
+            <translation>运行版本已变化，无法定位原连接规则；原版本 %1</translation>
+        </message>
+        <message>
+            <source>This connection field cannot safely prefill a rule. Open the overlay from the profile card context menu and edit it manually.</source>
+            <translation>该连接字段无法安全预填规则，请在配置卡右键打开覆盖层后手动编辑。</translation>
+        </message>
+        <message>
+            <source>This profile has no saved priority rules</source>
+            <translation>该配置没有保存的优先规则</translation>
+        </message>
+        <message>
+            <source>Type</source>
+            <translation>类型</translation>
+        </message>
+        <message>
+            <source>unknown</source>
+            <translation>未知</translation>
+        </message>
+        <message>
+            <source>Clear search</source>
+            <translation>清除检索</translation>
+        </message>
+        <message>
+            <source>Core is not ready</source>
+            <translation>内核未就绪</translation>
+        </message>
+        <message>
+            <source>Core is ready; there are no rules</source>
+            <translation>内核已就绪，当前没有规则</translation>
+        </message>
+        <message>
+            <source>Could not read core rules: %1</source>
+            <translation>读取内核规则失败：%1</translation>
+        </message>
+        <message>
+            <source>Go to Run</source>
+            <translation>前往运行</translation>
+        </message>
+        <message>
+            <source>No matching core rules
+Adjust the search filter</source>
+            <translation>没有匹配的内核规则
+请调整检索条件</translation>
+        </message>
+        <message>
+            <source>No running profile</source>
+            <translation>没有正在运行的配置</translation>
+        </message>
+        <message>
+            <source>Reading core rules…</source>
+            <translation>正在读取内核规则…</translation>
+        </message>
+        <message>
+            <source>Retry</source>
+            <translation>重试</translation>
+        </message>
+        <message>
+            <source>Running: %1</source>
+            <translation>当前运行：%1</translation>
+        </message>
+    </context>
+    <context>
+        <name>ProfileActions</name>
+        <message>
+            <source> hours</source>
+            <translation> 小时</translation>
+        </message>
+        <message>
+            <source>%1
+Error code: %2</source>
+            <translation>%1
+错误码：%2</translation>
+        </message>
+        <message>
+            <source>%1
+Last attempt: %2 · %3</source>
+            <translation>%1
+最近尝试：%2 · %3</translation>
+        </message>
+        <message>
+            <source>%1
+Next update: %2</source>
+            <translation>%1
+下次更新：%2</translation>
+        </message>
+        <message>
+            <source>%1
+Source snapshot: %2</source>
+            <translation>%1
+来源快照：%2</translation>
+        </message>
+        <message>
+            <source>%1 · %2 · Banapig</source>
+            <translation>%1 · %2 · Banapig</translation>
+        </message>
+        <message>
+            <source>A local snapshot has no external source; choose a source file to enable monitoring</source>
+            <translation>本地快照没有外部来源；选择源文件后可启用监测</translation>
+        </message>
+        <message>
+            <source>Cancel</source>
+            <translation>取消</translation>
+        </message>
+        <message>
+            <source>Cannot submit a rollback now; try again later.</source>
+            <translation>当前不能提交回滚，请稍后重试。</translation>
+        </message>
+        <message>
+            <source>Change source file…</source>
+            <translation>更换源文件…</translation>
+        </message>
+        <message>
+            <source>Check compatibility…</source>
+            <translation>检查兼容性…</translation>
+        </message>
+        <message>
+            <source>Check for updates</source>
+            <translation>检查更新</translation>
+        </message>
+        <message>
+            <source>Checking…</source>
+            <translation>正在检查…</translation>
+        </message>
+        <message>
+            <source>Choose WireGuard configuration</source>
+            <translation>选择 WireGuard 配置</translation>
+        </message>
+        <message>
+            <source>Choose subscription source</source>
+            <translation>选择订阅来源</translation>
+        </message>
+        <message>
+            <source>Choose the profile to connect; the current session is unchanged</source>
+            <translation>选择待连接配置，不改变现有会话</translation>
+        </message>
+        <message>
+            <source>Close</source>
+            <translation>关闭</translation>
+        </message>
+        <message>
+            <source>Compatibility</source>
+            <translation>兼容性</translation>
+        </message>
+        <message>
+            <source>DNS</source>
+            <translation>DNS</translation>
+        </message>
+        <message>
+            <source>Delete WireGuard configuration</source>
+            <translation>删除 WireGuard 配置</translation>
+        </message>
+        <message>
+            <source>Delete configuration "%1" and its local versions?</source>
+            <translation>删除配置「%1」以及本地版本？</translation>
+        </message>
+        <message>
+            <source>Delete profile</source>
+            <translation>删除配置</translation>
+        </message>
+        <message>
+            <source>Delete profile…</source>
+            <translation>删除配置…</translation>
+        </message>
+        <message>
+            <source>Delete this profile snapshot? The current profile will be stopped safely first.</source>
+            <translation>删除此配置快照？当前配置将先安全停止。</translation>
+        </message>
+        <message>
+            <source>Dialing chain</source>
+            <translation>拨号链</translation>
+        </message>
+        <message>
+            <source>Download settings</source>
+            <translation>下载设置</translation>
+        </message>
+        <message>
+            <source>Edit DNS…</source>
+            <translation>编辑 DNS…</translation>
+        </message>
+        <message>
+            <source>Edit dialing chain…</source>
+            <translation>编辑拨号链…</translation>
+        </message>
+        <message>
+            <source>Edit nodes and groups…</source>
+            <translation>编辑节点与组…</translation>
+        </message>
+        <message>
+            <source>Edit routing rules…</source>
+            <translation>编辑分流规则…</translation>
+        </message>
+        <message>
+            <source>Edit source and updates</source>
+            <translation>编辑来源与更新</translation>
+        </message>
+        <message>
+            <source>Hide</source>
+            <translation>隐藏</translation>
+        </message>
+        <message>
+            <source>Invalid download settings; check the proxy host, port or User-Agent</source>
+            <translation>下载设置无效，请检查代理主机、端口或 User-Agent</translation>
+        </message>
+        <message>
+            <source>Last update: %1</source>
+            <translation>上次更新：%1</translation>
+        </message>
+        <message>
+            <source>Manage local file</source>
+            <translation>管理本地文件</translation>
+        </message>
+        <message>
+            <source>Manage rule and node providers…</source>
+            <translation>管理规则源与节点源…</translation>
+        </message>
+        <message>
+            <source>Move down</source>
+            <translation>下移</translation>
+        </message>
+        <message>
+            <source>Move up</source>
+            <translation>上移</translation>
+        </message>
+        <message>
+            <source>Name</source>
+            <translation>名称</translation>
+        </message>
+        <message>
+            <source>Nodes and groups</source>
+            <translation>节点与组</translation>
+        </message>
+        <message>
+            <source>Not yet</source>
+            <translation>尚无</translation>
+        </message>
+        <message>
+            <source>Profile compatibility</source>
+            <translation>配置兼容性</translation>
+        </message>
+        <message>
+            <source>Rename…</source>
+            <translation>重命名…</translation>
+        </message>
+        <message>
+            <source>Replace configuration file…</source>
+            <translation>替换配置文件…</translation>
+        </message>
+        <message>
+            <source>Review pending update…</source>
+            <translation>查看待应用更新…</translation>
+        </message>
+        <message>
+            <source>Roll back profile</source>
+            <translation>回滚配置</translation>
+        </message>
+        <message>
+            <source>Roll back to last known good…</source>
+            <translation>回滚上次良好版本…</translation>
+        </message>
+        <message>
+            <source>Rollback failed · %1
+%2</source>
+            <translation>回滚失败 · %1
+%2</translation>
+        </message>
+        <message>
+            <source>Rule and node providers</source>
+            <translation>规则源/节点源</translation>
+        </message>
+        <message>
+            <source>Rules</source>
+            <translation>规则</translation>
+        </message>
+        <message>
+            <source>Save</source>
+            <translation>保存</translation>
+        </message>
+        <message>
+            <source>Save failed; changes are kept · %1</source>
+            <translation>保存失败，修改已保留 · %1</translation>
+        </message>
+        <message>
+            <source>Share profile…</source>
+            <translation>分享配置…</translation>
+        </message>
+        <message>
+            <source>Share subscription</source>
+            <translation>分享订阅</translation>
+        </message>
+        <message>
+            <source>Show</source>
+            <translation>显示</translation>
+        </message>
+        <message>
+            <source>Show private QR code</source>
+            <translation>显示私人二维码</translation>
+        </message>
+        <message>
+            <source>Show private address</source>
+            <translation>显示私人地址</translation>
+        </message>
+        <message>
+            <source>Source and updates</source>
+            <translation>来源与更新</translation>
+        </message>
+        <message>
+            <source>Source file</source>
+            <translation>源文件</translation>
+        </message>
+        <message>
+            <source>Static compatibility check passed
+
+%1
+
+This report does not use the network or change the configuration; actual usability still requires core validation.</source>
+            <translation>静态兼容检查通过
+
+%1
+
+本报告不联网、不改配置；实际可用性仍需内核校验。</translation>
+        </message>
+        <message>
+            <source>Subscription address</source>
+            <translation>订阅地址</translation>
+        </message>
+        <message>
+            <source>Subscription source and maintenance</source>
+            <translation>订阅来源与维护</translation>
+        </message>
+        <message>
+            <source>Switch this profile to the last verified version; the running version will pass safety checks and state read-back</source>
+            <translation>切换此配置到上次验证成功的版本；当前运行版会经过安全校验与状态回读</translation>
+        </message>
+        <message>
+            <source>The address could not be encoded as a QR code</source>
+            <translation>地址无法编码为二维码</translation>
+        </message>
+        <message>
+            <source>The address is too long for a scannable QR code</source>
+            <translation>地址过长，无法生成适合扫描的二维码</translation>
+        </message>
+        <message>
+            <source>The following source fields are overridden or removed by Banapig:
+%1</source>
+            <translation>以下源字段由 Banapig 覆盖或移除：
+%1</translation>
+        </message>
+        <message>
+            <source>The source configuration does not set any managed fields.</source>
+            <translation>源配置没有显式设置受控字段。</translation>
+        </message>
+        <message>
+            <source>The subscription address may contain a private token. The QR code equals the full address; show it only to trusted devices.</source>
+            <translation>订阅地址可能含私人令牌。二维码等同于完整地址，请仅向可信设备展示。</translation>
+        </message>
+        <message>
+            <source>Update automatically</source>
+            <translation>自动更新</translation>
+        </message>
+        <message>
+            <source>Update changes</source>
+            <translation>更新变化</translation>
+        </message>
+        <message>
+            <source>Update interval</source>
+            <translation>更新周期</translation>
+        </message>
+        <message>
+            <source>Update the candidate when the local file changes</source>
+            <translation>本地文件变化时更新候选</translation>
+        </message>
+        <message>
+            <source>Updating only creates a candidate; applying an update needs separate confirmation</source>
+            <translation>更新仅创建候选版本，应用更新需另行确认</translation>
+        </message>
+        <message>
+            <source>Use this profile</source>
+            <translation>使用此配置</translation>
+        </message>
+        <message>
+            <source>Validating and rolling back the target version…</source>
+            <translation>正在校验并回滚目标版本…</translation>
+        </message>
+        <message>
+            <source>Version actions</source>
+            <translation>版本操作</translation>
+        </message>
+        <message>
+            <source>View tunnel</source>
+            <translation>查看隧道</translation>
+        </message>
+        <message>
+            <source>WireGuard (*.conf);;All files (*)</source>
+            <translation>WireGuard (*.conf);;所有文件 (*)</translation>
+        </message>
+        <message>
+            <source>YAML (*.yaml *.yml)</source>
+            <translation>YAML (*.yaml *.yml)</translation>
+        </message>
+    </context>
+    <context>
+        <name>ProfileImport</name>
+        <message>
+            <source> · %1 skipped: no source snapshot</source>
+            <translation> · 跳过 %1 项无来源快照</translation>
+        </message>
+        <message>
+            <source> · waiting for the current item to finish</source>
+            <translation> · 等待当前项结束</translation>
+        </message>
+        <message>
+            <source>%1
+%2</source>
+            <translation>%1
+%2</translation>
+        </message>
+        <message>
+            <source>%1 · %2 update-ready%3</source>
+            <translation>%1 · %2 项可更新%3</translation>
+        </message>
+        <message>
+            <source>Add proxy configuration</source>
+            <translation>添加代理配置</translation>
+        </message>
+        <message>
+            <source>All profiles</source>
+            <translation>全部配置</translation>
+        </message>
+        <message>
+            <source>Batch update subscriptions</source>
+            <translation>批量更新订阅</translation>
+        </message>
+        <message>
+            <source>Checked</source>
+            <translation>已检查</translation>
+        </message>
+        <message>
+            <source>Close</source>
+            <translation>关闭</translation>
+        </message>
+        <message>
+            <source>Details</source>
+            <translation>说明</translation>
+        </message>
+        <message>
+            <source>Failed</source>
+            <translation>失败</translation>
+        </message>
+        <message>
+            <source>Finished · %1 processed · %2 not started</source>
+            <translation>已结束 · %1 项处理 · %2 项未开始</translation>
+        </message>
+        <message>
+            <source>Only one HTTP/HTTPS subscription or a local YAML/CONF file is supported</source>
+            <translation>仅支持一个 HTTP/HTTPS 订阅或本地 YAML／CONF 文件</translation>
+        </message>
+        <message>
+            <source>Pending update</source>
+            <translation>待更新</translation>
+        </message>
+        <message>
+            <source>Profile</source>
+            <translation>配置</translation>
+        </message>
+        <message>
+            <source>Selected profiles</source>
+            <translation>所选配置</translation>
+        </message>
+        <message>
+            <source>Status</source>
+            <translation>状态</translation>
+        </message>
+        <message>
+            <source>Stop updating remaining profiles</source>
+            <translation>停止后续更新</translation>
+        </message>
+        <message>
+            <source>Update profiles (%1)</source>
+            <translation>更新配置（%1）</translation>
+        </message>
+        <message>
+            <source>Update results are saved as candidates. Stopping the queue waits for the current item; the queue continues after this workspace closes.</source>
+            <translation>更新结果保存为候选。停止后续更新会等待当前项完成；关闭工作区后队列继续。</translation>
+        </message>
+        <message>
+            <source>Updating · %1 / %2 completed%3</source>
+            <translation>正在更新 · %1 / %2 项完成%3</translation>
+        </message>
+    </context>
+    <context>
+        <name>Profiles</name>
+        <message>
+            <source>%1 · Current</source>
+            <translation>%1 · 当前</translation>
+        </message>
+    </context>
+    <context>
+        <name>MainWindowWireGuard</name>
+        <message>
+            <source>DNS servers: %1</source>
+            <translation>配置了 %1 个 DNS</translation>
+        </message>
+        <message>
+            <source>DNS servers: %1 · interface confirmed</source>
+            <translation>配置了 %1 个 DNS · 接口已回读</translation>
+        </message>
+        <message>
+            <source>%1 does not cover this address</source>
+            <translation>%1未覆盖此地址</translation>
+        </message>
+        <message>
+            <source>%1 includes %2</source>
+            <translation>%1包含 %2</translation>
+        </message>
+        <message>
+            <source>Peers: %1 · DNS: %2</source>
+            <translation>%1 个 Peer · %2 个 DNS</translation>
+        </message>
+        <message>
+            <source>Peers: %1 · awaiting handshake</source>
+            <translation>%1 个 · 等待握手</translation>
+        </message>
+        <message>
+            <source>Peers: %1 · latest handshake %2</source>
+            <translation>%1 个 · 最近握手 %2</translation>
+        </message>
+        <message>
+            <source>Peers: %1 · not connected</source>
+            <translation>%1 个 · 未连接</translation>
+        </message>
+        <message>
+            <source>%1 · MTU %2</source>
+            <translation>%1 · MTU %2</translation>
+        </message>
+        <message>
+            <source>%1 · candidate pending activation</source>
+            <translation>%1 · 候选待启用</translation>
+        </message>
+        <message>
+            <source>%1 · configured value</source>
+            <translation>%1 · 配置值</translation>
+        </message>
+        <message>
+            <source>%1 · received %2 · sent %3</source>
+            <translation>%1 · 本次接收 %2 · 发送 %3</translation>
+        </message>
+        <message>
+            <source>%1. Return and preview again.</source>
+            <translation>%1。请返回并重新预览。</translation>
+        </message>
+        <message>
+            <source>%1: %2 → %3</source>
+            <translation>%1：%2 → %3</translation>
+        </message>
+        <message>
+            <source>Apply candidate and connect</source>
+            <translation>应用候选并连接</translation>
+        </message>
+        <message>
+            <source>Awaiting handshake</source>
+            <translation>等待握手</translation>
+        </message>
+        <message>
+            <source>Candidate pending activation</source>
+            <translation>候选待启用</translation>
+        </message>
+        <message>
+            <source>Changes</source>
+            <translation>变化</translation>
+        </message>
+        <message>
+            <source>Check subnet membership</source>
+            <translation>检查网段归属</translation>
+        </message>
+        <message>
+            <source>Choose CONF…</source>
+            <translation>选择 CONF…</translation>
+        </message>
+        <message>
+            <source>Cleaning up</source>
+            <translation>正在清理</translation>
+        </message>
+        <message>
+            <source>Cleaning up routes…</source>
+            <translation>正在清理路由…</translation>
+        </message>
+        <message>
+            <source>Cleanup pending</source>
+            <translation>待清理</translation>
+        </message>
+        <message>
+            <source>Configuration files (*.conf *.yaml *.yml);;All files (*)</source>
+            <translation>配置文件 (*.conf *.yaml *.yml);;所有文件 (*)</translation>
+        </message>
+        <message>
+            <source>Configured subnets</source>
+            <translation>配置网段</translation>
+        </message>
+        <message>
+            <source>Connect</source>
+            <translation>连接</translation>
+        </message>
+        <message>
+            <source>Connect the tunnel or open its profile to view peers.</source>
+            <translation>连接隧道或打开对应配置查看 Peer。</translation>
+        </message>
+        <message>
+            <source>Connect this version</source>
+            <translation>连接此版本</translation>
+        </message>
+        <message>
+            <source>Connect tunnel</source>
+            <translation>连接隧道</translation>
+        </message>
+        <message>
+            <source>Connecting</source>
+            <translation>正在连接</translation>
+        </message>
+        <message>
+            <source>Connecting tunnel…</source>
+            <translation>正在连接隧道…</translation>
+        </message>
+        <message>
+            <source>Current is the last applied version</source>
+            <translation>当前为上次生效版本</translation>
+        </message>
+        <message>
+            <source>Current observed subnets</source>
+            <translation>当前回读网段</translation>
+        </message>
+        <message>
+            <source>Disconnect the WireGuard profile in use first</source>
+            <translation>请先断开正在使用的 WireGuard 配置</translation>
+        </message>
+        <message>
+            <source>Disconnect tunnel</source>
+            <translation>断开隧道</translation>
+        </message>
+        <message>
+            <source>Enter a target IP to check whether it falls inside the split subnets.</source>
+            <translation>输入目标 IP，检查它是否落在分流网段内。</translation>
+        </message>
+        <message>
+            <source>Enter a valid IPv4 or IPv6 address.</source>
+            <translation>请输入有效的 IPv4 或 IPv6 地址。</translation>
+        </message>
+        <message>
+            <source>First save has no comparison version</source>
+            <translation>首次保存暂无对照版本</translation>
+        </message>
+        <message>
+            <source>Handshake times and session totals appear after connecting</source>
+            <translation>连接后显示握手时间和会话累计量</translation>
+        </message>
+        <message>
+            <source>IPv4 or IPv6 address</source>
+            <translation>IPv4 或 IPv6 地址</translation>
+        </message>
+        <message>
+            <source>Import a tunnel profile to view peers.</source>
+            <translation>导入隧道配置后即可查看 Peer。</translation>
+        </message>
+        <message>
+            <source>Import configuration</source>
+            <translation>导入配置</translation>
+        </message>
+        <message>
+            <source>Interface DNS</source>
+            <translation>接口 DNS</translation>
+        </message>
+        <message>
+            <source>Interface DNS changed</source>
+            <translation>接口 DNS 已变更</translation>
+        </message>
+        <message>
+            <source>Interface addresses</source>
+            <translation>接口地址</translation>
+        </message>
+        <message>
+            <source>Keys changed</source>
+            <translation>密钥已变更</translation>
+        </message>
+        <message>
+            <source>Last applied version</source>
+            <translation>上次生效版本</translation>
+        </message>
+        <message>
+            <source>Latest handshake</source>
+            <translation>最近握手</translation>
+        </message>
+        <message>
+            <source>Latest sample %1 · session totals</source>
+            <translation>最近采样 %1 · 会话累计量</translation>
+        </message>
+        <message>
+            <source>MTU or listen port changed</source>
+            <translation>MTU 或监听端口已变更</translation>
+        </message>
+        <message>
+            <source>Network</source>
+            <translation>网络</translation>
+        </message>
+        <message>
+            <source>No active routes observed</source>
+            <translation>未观察到活动路由</translation>
+        </message>
+        <message>
+            <source>No changes in redacted fields</source>
+            <translation>脱敏字段无变化</translation>
+        </message>
+        <message>
+            <source>No peer data yet.</source>
+            <translation>暂无 Peer 数据。</translation>
+        </message>
+        <message>
+            <source>No tunnel profiles yet</source>
+            <translation>还没有隧道配置</translation>
+        </message>
+        <message>
+            <source>Not configured</source>
+            <translation>未配置</translation>
+        </message>
+        <message>
+            <source>Not connected</source>
+            <translation>未连接</translation>
+        </message>
+        <message>
+            <source>Observed system routes</source>
+            <translation>系统路由回读</translation>
+        </message>
+        <message>
+            <source>Paste WireGuard configuration</source>
+            <translation>粘贴 WireGuard 配置</translation>
+        </message>
+        <message>
+            <source>Paste [Interface] and [Peer] configuration. Review addresses and split subnets before saving.</source>
+            <translation>粘贴 [Interface] 与 [Peer] 配置。保存前可先查看地址和分流范围。</translation>
+        </message>
+        <message>
+            <source>Paste configuration…</source>
+            <translation>粘贴配置…</translation>
+        </message>
+        <message>
+            <source>Peer</source>
+            <translation>Peer</translation>
+        </message>
+        <message>
+            <source>Peer %1</source>
+            <translation>Peer %1</translation>
+        </message>
+        <message>
+            <source>Peers and DNS</source>
+            <translation>Peer 与 DNS</translation>
+        </message>
+        <message>
+            <source>Peers or endpoints changed</source>
+            <translation>Peer 或 Endpoint 已变更</translation>
+        </message>
+        <message>
+            <source>Permission service…</source>
+            <translation>权限服务…</translation>
+        </message>
+        <message>
+            <source>Preview</source>
+            <translation>预览</translation>
+        </message>
+        <message>
+            <source>Profile details ›</source>
+            <translation>配置详情 ›</translation>
+        </message>
+        <message>
+            <source>Profile name</source>
+            <translation>配置名称</translation>
+        </message>
+        <message>
+            <source>Reading versions…</source>
+            <translation>正在读取版本…</translation>
+        </message>
+        <message>
+            <source>Received</source>
+            <translation>接收</translation>
+        </message>
+        <message>
+            <source>Recognized WireGuard · contains a default route; save it to review.</source>
+            <translation>已识别 WireGuard · 包含默认路由，可保存供查看。</translation>
+        </message>
+        <message>
+            <source>Recognized WireGuard · save it, then connect separately</source>
+            <translation>已识别 WireGuard · 保存后可单独连接</translation>
+        </message>
+        <message>
+            <source>Recognizing configuration…</source>
+            <translation>正在识别配置…</translation>
+        </message>
+        <message>
+            <source>Replace WireGuard configuration</source>
+            <translation>替换 WireGuard 配置</translation>
+        </message>
+        <message>
+            <source>Retry cleanup</source>
+            <translation>重试清理</translation>
+        </message>
+        <message>
+            <source>Review configuration</source>
+            <translation>查看配置</translation>
+        </message>
+        <message>
+            <source>Routes active · awaiting handshake</source>
+            <translation>路由已生效 · 等待握手</translation>
+        </message>
+        <message>
+            <source>Routes active · peer handshake confirmed</source>
+            <translation>路由已生效 · Peer 已握手</translation>
+        </message>
+        <message>
+            <source>Save candidate</source>
+            <translation>保存候选</translation>
+        </message>
+        <message>
+            <source>Save profile</source>
+            <translation>保存配置</translation>
+        </message>
+        <message>
+            <source>Saved · never connected</source>
+            <translation>已保存 · 从未连接</translation>
+        </message>
+        <message>
+            <source>Saving…</source>
+            <translation>正在保存…</translation>
+        </message>
+        <message>
+            <source>Sent</source>
+            <translation>发送</translation>
+        </message>
+        <message>
+            <source>Split subnets</source>
+            <translation>分流网段</translation>
+        </message>
+        <message>
+            <source>Split tunnel</source>
+            <translation>分流隧道</translation>
+        </message>
+        <message>
+            <source>Split tunnel active</source>
+            <translation>分流已启用</translation>
+        </message>
+        <message>
+            <source>Target IP</source>
+            <translation>目标 IP</translation>
+        </message>
+        <message>
+            <source>The running version is old; addresses and split subnets show candidate values.</source>
+            <translation>当前运行旧版本，接口地址与分流网段显示候选值。</translation>
+        </message>
+        <message>
+            <source>This candidate contains a default route. Only split-tunnel WireGuard is supported.</source>
+            <translation>此候选包含默认路由。当前仅支持 WireGuard 分流。</translation>
+        </message>
+        <message>
+            <source>This file is a proxy configuration. Choose a WireGuard CONF.</source>
+            <translation>该文件是代理配置。请选择 WireGuard CONF。</translation>
+        </message>
+        <message>
+            <source>Tunnel cleanup pending</source>
+            <translation>隧道待清理</translation>
+        </message>
+        <message>
+            <source>Tunnel connection</source>
+            <translation>隧道连接</translation>
+        </message>
+        <message>
+            <source>Tunnel empty-state action</source>
+            <translation>隧道空态操作</translation>
+        </message>
+        <message>
+            <source>Tunnel not connected</source>
+            <translation>隧道未连接</translation>
+        </message>
+        <message>
+            <source>Version</source>
+            <translation>版本</translation>
+        </message>
+        <message>
+            <source>Version status</source>
+            <translation>版本状态</translation>
+        </message>
+        <message>
+            <source>View peers ›</source>
+            <translation>查看 Peer ›</translation>
+        </message>
+        <message>
+            <source>WireGuard import preview</source>
+            <translation>WireGuard 导入预览</translation>
         </message>
     </context>
 </TS>

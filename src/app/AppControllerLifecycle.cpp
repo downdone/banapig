@@ -135,7 +135,7 @@ void AppController::requestExit() {
             maintenance_.setEnabled(!smoke_ && !readOnly_); configureProviderMaintenance(); updateDiagnosticStream();
             finish(Result::fail("Recovery before exit failed; runtime state was kept: " + r.error)); return;
         }
-        if (!r.ok) diagnostics_.append("error", "Exit recovery: " + r.error);
+        if (!r.ok) diagnostics_.append("error", "Exit recovery: " + r.errorMessage().renderEnglish());
         core_.stop([this](Result r) {
             if (!r.ok) { state_.exiting=false; maintenance_.setEnabled(!smoke_&&!readOnly_); configureProviderMaintenance(); finish(Result::fail("Core/TUN cleanup before exit is unconfirmed; retry. The recovery marker was kept: "+r.error)); return; }
             // 退出前落盘账本（含最后一次采样），完成后再通知界面退出。

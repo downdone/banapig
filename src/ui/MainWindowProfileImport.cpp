@@ -9,8 +9,11 @@
 #include "ProxyProfilesPage.h"
 #include "TunnelProfilesPage.h"
 #include "UiTheme.h"
+#include "UiText.h"
 #include "ViewIds.h"
 #include "WindowUiFactories.h"
+#include "common/TranslationScope.h"
+#include "domain/LocalizedText.h"
 #include <QtWidgets>
 
 #include "ImportSource.h"
@@ -39,13 +42,13 @@ void MainWindow::importPayload(const QString& input) {
         return;
     }
     const auto source=classifyImport(text);
-    const auto refuse=[this](const QString& message) {
+    const auto refuse=[this](LocalizedText message) {
         const Route target{ViewIds::ProxyProfiles,kNoCategory,HomeAnchor::Control,-1,WorkspaceArea::Proxy};
         if (route_!=target) navigate(target);
-        if (proxyProfilesPage_) proxyProfilesPage_->setFeedback(message,QStringLiteral("error"));
+        if (proxyProfilesPage_) proxyProfilesPage_->setFeedback(message.render(),QStringLiteral("error"));
     };
     if (source.value.isEmpty()) {
-        refuse(QStringLiteral("仅支持一个 HTTP/HTTPS 订阅或本地 YAML／CONF 文件"));
+        refuse(localized("ProfileImport","Only one HTTP/HTTPS subscription or a local YAML/CONF file is supported"));
         return;
     }
     if (!source.remote) {
@@ -58,7 +61,7 @@ void MainWindow::importPayload(const QString& input) {
             return;
         }
         if (suffix!=QStringLiteral("yaml")&&suffix!=QStringLiteral("yml")) {
-            refuse(QStringLiteral("仅支持一个 HTTP/HTTPS 订阅或本地 YAML／CONF 文件"));
+            refuse(localized("ProfileImport","Only one HTTP/HTTPS subscription or a local YAML/CONF file is supported"));
             return;
         }
     }
@@ -104,15 +107,18 @@ void MainWindow::showProfileBatch() {
     for (const auto& profile : controller_->profiles()) {
         if (scopedIds.contains(profile.id)) plan.append(QJsonObject{{"name",profile.name}});
     }
-    auto* dialog=new TaskDialog(this); dialog->setAttribute(Qt::WA_DeleteOnClose); dialog->setObjectName("profileBatchDialog");dialog->setTaskWindowKind(TaskWindowKind::ListEditor); dialog->setWindowTitle("批量更新订阅"); auto* box=new QVBoxLayout(dialog); WindowParts::dialogInsets(box);
+    auto* dialog=new TaskDialog(this); dialog->setAttribute(Qt::WA_DeleteOnClose); dialog->setObjectName("profileBatchDialog");dialog->setTaskWindowKind(TaskWindowKind::ListEditor); UiText::set(dialog,"windowTitle",localized("ProfileImport","Batch update subscriptions")); auto* box=new QVBoxLayout(dialog); WindowParts::dialogInsets(box);
     auto* hint=new QLabel; hint->setObjectName("profileBatchStatus"); hint->setWordWrap(true); hint->setTextFormat(Qt::PlainText); box->addWidget(hint);
-    auto* table=WindowParts::table(0,3); table->setVerticalScrollMode(QAbstractItemView::ScrollPerPixel); table->setObjectName("profileBatchResults"); table->setHorizontalHeaderLabels({"配置","状态","说明"}); table->horizontalHeader()->setSectionResizeMode(2,QHeaderView::Stretch); table->verticalHeader()->hide(); table->setEditTriggers(QAbstractItemView::NoEditTriggers); box->addWidget(table);
+    auto* table=WindowParts::table(0,3); table->setVerticalScrollMode(QAbstractItemView::ScrollPerPixel); table->setObjectName("profileBatchResults"); table->horizontalHeader()->setSectionResizeMode(2,QHeaderView::Stretch); table->verticalHeader()->hide(); table->setEditTriggers(QAbstractItemView::NoEditTriggers); box->addWidget(table);
     table->setShowGrid(false);
     table->horizontalHeader()->setDefaultAlignment(Qt::AlignLeft|Qt::AlignVCenter);
-    auto* note=new QLabel("更新结果保存为候选。停止后续更新会等待当前项完成；关闭工作区后队列继续。");
+    auto* note=new QLabel; UiText::set(note,"text",localized("ProfileImport","Update results are saved as candidates. Stopping the queue waits for the current item; the queue continues after this workspace closes."));
     note->setObjectName("profileBatchNote"); note->setWordWrap(true); note->setProperty("secondary",true); box->addWidget(note);
-    auto* actions=new QHBoxLayout; auto* run=button(QString("更新 %1 项").arg(ids.size()),actions,ButtonTier::Primary); run->setObjectName("startProfileBatch"); run->setVisible(!monitoring); auto* cancel=button("停止后续更新",actions); cancel->setObjectName("cancelProfileBatch"); actions->addStretch(); auto* closeBox=new TaskFooter(QDialogButtonBox::Close);auto* close=closeBox->button(QDialogButtonBox::Close);close->setText("关闭");actions->addWidget(closeBox); box->addLayout(actions);
+    auto* actions=new QHBoxLayout; auto* run=WindowParts::button(localized("ProfileImport","Update profiles (%1)").arg(ids.size()),actions,ButtonTier::Primary); run->setObjectName("startProfileBatch"); run->setVisible(!monitoring); auto* cancel=WindowParts::button(localized("ProfileImport","Stop updating remaining profiles"),actions); cancel->setObjectName("cancelProfileBatch"); actions->addStretch(); auto* closeBox=new TaskFooter(QDialogButtonBox::Close);auto* close=closeBox->button(QDialogButtonBox::Close);closeBox->setActionText(QDialogButtonBox::Close,localized("ProfileImport","Close"));actions->addWidget(closeBox); box->addLayout(actions);
     box->addStretch(1);
+    const auto renderHeaders=[table] {
+        table->setHorizontalHeaderLabels({localized("ProfileImport","Profile").render(),localized("ProfileImport","Status").render(),localized("ProfileImport","Details").render()});
+    }; renderHeaders();
     const auto refresh=[this,table,hint,run,cancel,scope,scopeIds,plan,monitoring] {
         const auto status=controller_->profileBatch();
         const auto& state=controller_->state();
@@ -128,8 +134,8 @@ void MainWindow::showProfileBatch() {
         table->setFixedHeight(table->horizontalHeader()->sizeHint().height()+rowHeight*qBound(1,planned,6)+2*table->frameWidth());
         for (int row=0;row<rows.size();++row) {
             const auto entry=rows[row].toObject();
-            const auto stateText=showResults ? (entry.value("ok").toBool()?QString("已检查"):QString("失败")) : QString("待更新");
-            const QStringList cells{entry.value("name").toString(),stateText,entry.value("message").toString()};
+            const auto stateText=showResults ? (entry.value("ok").toBool()?localized("ProfileImport","Checked"):localized("ProfileImport","Failed")) : localized("ProfileImport","Pending update");
+            const QStringList cells{entry.value("name").toString(),stateText.render(),entry.value("message").toString()};
             for (int column=0;column<cells.size();++column) {
                 auto* cell=new QTableWidgetItem(cells[column]);
                 if (column==2 && !cells[column].isEmpty())
@@ -137,22 +143,24 @@ void MainWindow::showProfileBatch() {
                 table->setItem(row,column,cell);
             }
         }
-        const auto selectionText=scope.selected?QString("所选配置"):QString("全部配置");
-        const auto target=QString("%1 · %2 项可更新").arg(selectionText).arg(scope.ids.size())
-            +(scope.skipped?QString(" · 跳过 %1 项无来源快照").arg(scope.skipped):QString());
-        QString progress;
+        const auto selectionText=scope.selected?localized("ProfileImport","Selected profiles"):localized("ProfileImport","All profiles");
+        const auto skipped=scope.skipped?localized("ProfileImport"," · %1 skipped: no source snapshot").arg(scope.skipped):LocalizedText{};
+        const auto target=localized("ProfileImport","%1 · %2 update-ready%3").arg(selectionText).arg(scope.ids.size()).arg(skipped);
+        LocalizedText progress;
         if (active && showResults)
-            progress=QString("正在更新 · %1 / %2 项完成").arg(rows.size()).arg(status.value("total").toInt())
-                +(status.value("cancel_requested").toBool()?" · 等待当前项结束":"");
+            progress=localized("ProfileImport","Updating · %1 / %2 completed%3").arg(rows.size()).arg(status.value("total").toInt())
+                .arg(status.value("cancel_requested").toBool()?localized("ProfileImport"," · waiting for the current item to finish"):LocalizedText{});
         else if (showResults)
-            progress=QString("已结束 · %1 项处理 · %2 项未开始").arg(rows.size()).arg(status.value("skipped").toInt());
-        hint->setText(monitoring?progress:target+(progress.isEmpty()?QString():"\n"+progress));
+            progress=localized("ProfileImport","Finished · %1 processed · %2 not started").arg(rows.size()).arg(status.value("skipped").toInt());
+        UiText::set(hint,"text",monitoring?progress:(progress.render().isEmpty()?target:localized("ProfileImport","%1\n%2").arg(target).arg(progress)));
         run->setEnabled(!monitoring&&!active&&!state.busy&&!state.readOnly&&!state.exiting);
         cancel->setEnabled(active&&showResults&&!status.value("cancel_requested").toBool());
     };
     connect(controller_,&AppController::profileBatchChanged,dialog,refresh);
     connect(controller_,&AppController::stateChanged,dialog,refresh);
     connect(UiTheme::notifier(),&UiTheme::AppearanceNotifier::changed,dialog,refresh);
+    // Locale events re-render the retained queue snapshot; they never restart or clear the queue.
+    auto* language=new TranslationScope(dialog); language->bind(dialog,[renderHeaders,refresh] { renderHeaders(); refresh(); });
     connect(run,&QPushButton::clicked,dialog,[this,ids] { controller_->updateProfilesBatch(ids); });
     connect(cancel,&QPushButton::clicked,controller_,&AppController::cancelProfileBatch);
     connect(close,&QPushButton::clicked,dialog,&QDialog::close);
@@ -187,7 +195,7 @@ void MainWindow::presentImport(ImportDialog* dialog) {
 void MainWindow::openAdvancedImport() {
     if (profileImport_) { navigate(Route{ViewIds::ProxyProfiles,kNoCategory,HomeAnchor::Control,-1,WorkspaceArea::Proxy}); profileImport_->show();profileImport_->raise();profileImport_->activateWindow(); return; }
     auto* dialog=new ImportDialog(this);
-    dialog->setWindowTitle("添加代理配置");
+    UiText::set(dialog,"windowTitle",localized("ProfileImport","Add proxy configuration"));
     const auto text=proxyProfilesPage_?proxyProfilesPage_->importText():QString();
     const auto source=classifyImport(text);
     if (!source.value.isEmpty()) dialog->setPrefill(source.value,source.remote);

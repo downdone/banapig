@@ -327,7 +327,7 @@ void TrayController::rebuildMenu() {
                 connect(action, &QAction::triggered, this, [this, name, value] { controller_->selectMember(name, value); });
             }
             sub->addSeparator();
-            if (members.size()>quick.size()) connect(UiText::action(sub,localized("Tray","View all %1 nodes in the main window…").arg(members.size())),&QAction::triggered,this,[this] { emit showRoute(workspaceRoute(WorkspaceArea::Proxy,WorkspacePage::Members)); });
+            if (members.size()>quick.size()) connect(UiText::action(sub,localized("Tray","View all nodes (%1) in the main window…").arg(members.size())),&QAction::triggered,this,[this] { emit showRoute(workspaceRoute(WorkspaceArea::Proxy,WorkspacePage::Members)); });
             auto* retest=UiText::action(sub,localized("Tray","Retest this group")); retest->setObjectName("trayRetestGroup"); connect(retest,&QAction::triggered,this,[this,sub,name] { groupDwell_.stop(); if (activeGroupMenu_==sub && sub->isVisible()) controller_->testTrayGroup(name,true); });
             updateGroupMenu(); if (autoTestGroups_) groupDwell_.start();
         });

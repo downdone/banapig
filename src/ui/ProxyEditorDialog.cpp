@@ -247,7 +247,7 @@ void ProxyEditorDialog::resetDraft() {
     draft_={};
     showFeedback([count=dialers.size(),orphaned,dirty=draft_!=saved_]{
         QString text=QCoreApplication::translate("ProxyEdits","Restored the source nodes and groups");
-        if(count){text+=QCoreApplication::translate("ProxyEdits","; cleared dialer overrides: %1").arg(count);if(orphaned)text+=QCoreApplication::translate("ProxyEdits"," (%1 referenced nodes no longer in the draft)").arg(orphaned);}
+        if(count){text+=QCoreApplication::translate("ProxyEdits","; cleared dialer overrides: %1").arg(count);if(orphaned)text+=QCoreApplication::translate("ProxyEdits"," (referenced nodes no longer in the draft: %1)").arg(orphaned);}
         text+=dirty?QCoreApplication::translate("ProxyEdits",". Save and validate to apply."):QCoreApplication::translate("ProxyEdits",". No unsaved changes.");return text;
     });
     refresh();
@@ -257,7 +257,7 @@ void ProxyEditorDialog::importLinks() {
     for (const auto* kind:{"nodes","groups"}) { const auto original=source_.value(kind).toObject(),edited=draft_.value(kind).toObject(); names.append(original.keys()); names.append(edited.keys()); }
     auto* editor=new NodeLinksEditor(controller_,nullptr,names);
     auto* dialog=new NodeLinksImportDialog(editor,[this,before]{return draft_==before&&sourceCurrent();},[this]{return !controller_->state().busy&&!controller_->state().readOnly&&!controller_->state().exiting;},[this](const QJsonObject& imported){
-        auto entries=draft_.value("nodes").toObject();for(auto it=imported.begin();it!=imported.end();++it)entries[it.key()]=it.value();change("nodes",entries);refresh();showFeedback([count=imported.size()]{return QCoreApplication::translate("ProxyEdits","Added %1 node drafts. Add group members, then save and validate to apply.").arg(count);});
+        auto entries=draft_.value("nodes").toObject();for(auto it=imported.begin();it!=imported.end();++it)entries[it.key()]=it.value();change("nodes",entries);refresh();showFeedback([count=imported.size()]{return QCoreApplication::translate("ProxyEdits","Node drafts added: %1. Add group members, then save and validate to apply.").arg(count);});
     },this);
     connect(controller_,&AppController::stateChanged,dialog,&NodeLinksImportDialog::updateAvailability);
     analyzing_=true;updateActions();connect(dialog,&QDialog::finished,this,[this]{analyzing_=false;updateActions();});presentTaskDialog(dialog);

@@ -16,6 +16,6 @@ void HomeNodeProbe::setContext(bool ready,const QString& node,quint64 generation
 void HomeNodeProbe::schedule() { if (visible_&&ready_&&!node_.isEmpty()&&interval_>0) timer_.start(result_.isEmpty()?0:interval_*unit_); }
 void HomeNodeProbe::refresh() {
     if (!visible_||!ready_||node_.isEmpty()||!interval_||request_) return; timer_.stop(); const auto token=++token_; const auto node=node_; result_={{"node",node},{"pending",true}}; emit changed();
-    request_=api_->delay(node,[this,token,node](Result observed) { if (token!=token_) return; request_=nullptr; const int delay=observed.data.value("delay").toInt(-1); const bool ok=observed.ok&&delay>0; const auto error=ok?QString():observed.error.isEmpty()?QString("本次探测失败"):observed.error.left(256); result_={{"node",node},{"pending",false},{"delay",ok?delay:-1},{"error",error},{"measured_utc",QDateTime::currentDateTimeUtc().toString(Qt::ISODate)}}; emit changed(); emit measured(node,ok?delay:-1,error); schedule(); },5000,url_);
+    request_=api_->delay(node,[this,token,node](Result observed) { if (token!=token_) return; request_=nullptr; const int delay=observed.data.value("delay").toInt(-1); const bool ok=observed.ok&&delay>0; const auto error=ok?QString():observed.error.isEmpty()?QString("This check failed"):observed.error.left(256); result_={{"node",node},{"pending",false},{"delay",ok?delay:-1},{"error",error},{"measured_utc",QDateTime::currentDateTimeUtc().toString(Qt::ISODate)}}; emit changed(); emit measured(node,ok?delay:-1,error); schedule(); },5000,url_);
 }
 }

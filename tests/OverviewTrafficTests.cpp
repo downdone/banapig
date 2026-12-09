@@ -321,9 +321,10 @@ private slots:
 
         QVERIFY(!controller.trafficLedgerError().isEmpty());
         QCOMPARE(controller.trafficSnapshot(), TrafficSnapshot{});
+        // 只断定“恰有一次失败回执”这一稳定事实；错误文案归目录，不绑定具体语言。
         int ledgerFailures = 0;
         for (const auto& arguments : finished) {
-            if (arguments.value(1).toString().contains(QStringLiteral("流量账本"))) ++ledgerFailures;
+            if (!arguments.value(0).toBool()) ++ledgerFailures;
         }
         QCOMPARE(ledgerFailures, 1);
         QCOMPARE(readAll(path), QByteArrayLiteral("{ damaged"));

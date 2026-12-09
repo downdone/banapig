@@ -132,11 +132,16 @@ void MainWindow::updateState() {
     // 连接是用户意图；Controller 在必要时自行启动内核并处理回滚。
     const bool activeProfileExists=std::any_of(controller_->profiles().cbegin(),controller_->profiles().cend(),
         [&state](const Profile& profile) { return profile.id==state.activeProfile; });
-    const auto proxyControl=proxyControlView(state,activeProfileExists,tunnelBlocksProxyTakeover(*controller_));
+    const bool tunnelBlocksTakeover=tunnelBlocksProxyTakeover(*controller_);
+    const auto proxyControl=proxyControlView(state,activeProfileExists,tunnelBlocksTakeover);
     proxyEnabled_->setEnabled(proxyControl.enabled);
     { const QSignalBlocker block(proxyEnabled_); proxyEnabled_->setChecked(proxyControl.checked); }
-    proxyEnabled_->setToolTip(proxyControl.hint);
-    autoStart_->setToolTip(!state.autoStartKnown ? "系统自启状态无法确认；修改时重新读取" : state.autoStartConflict ? "系统自启项指向其他路径，修改会被拒绝" : state.autoStartEnabled ? "系统当前已启用 Banapig 自启；修改后立即保存" : "系统当前未启用 Banapig 自启；修改后立即保存");
+    UiText::set(proxyEnabled_,"toolTip",proxyTakeoverHint(tunnelBlocksTakeover));
+    const LocalizedText autoStartTip=!state.autoStartKnown?localized("MainWindowState","System auto-start status could not be confirmed; re-read it before changing")
+        :state.autoStartConflict?localized("MainWindowState","The system auto-start entry points to another path; changes will be rejected")
+        :state.autoStartEnabled?localized("MainWindowState","Banapig auto-start is currently enabled; changes save immediately")
+        :localized("MainWindowState","Banapig auto-start is currently disabled; changes save immediately");
+    UiText::set(autoStart_,"toolTip",autoStartTip);
     refreshStatusSegments();
     // 「最近操作」段不再被 lastError 覆盖：告警有自己的段（P4.1 / N10）。
     if (feedbackError_.isEmpty() && !recentFeedback_ && noticeOperation_ == OperationId::Unspecified && !state.busy) { UiText::set(message_,"text",LocalizedText{}); UiText::set(message_,"toolTip",LocalizedText{}); }
@@ -168,37 +173,46 @@ void MainWindow::updateActions() {
         const bool noMatch=model_.rowCount()>0&&empty;
         const bool shutting=state.core==CoreState::Stopping;
         const bool waiting=state.core==CoreState::Starting || (state.core==CoreState::Running&&!state.ready);
-        QString reason,action;
-        if (noMatch) { reason="没有匹配的节点"; action="清除搜索"; }
+        LocalizedText reason,action;
+        if (noMatch) { reason=localized("MainWindowState","No matching nodes"); action=localized("MainWindowState","Clear search"); }
         else if (empty && !state.ready) {
-            reason=shutting?"代理正在停止":waiting?"代理正在启动节点服务":
-                state.core==CoreState::Failed?"代理暂不可用":
-                !controller_->nodeDirectory().error.isEmpty()?controller_->nodeDirectory().error:"正在读取保存的节点…";
-            if (idle && state.core==CoreState::Failed) action="查看日志";
+            const auto& directoryError=controller_->nodeDirectory().error;
+            reason=shutting?localized("MainWindowState","Proxy is stopping"):waiting?localized("MainWindowState","Proxy is starting node services"):
+                state.core==CoreState::Failed?localized("MainWindowState","Proxy is temporarily unavailable"):
+                !directoryError.isEmpty()?LocalizedText::literal(directoryError):localized("MainWindowState","Reading saved nodes…");
+            if (idle && state.core==CoreState::Failed) action=localized("MainWindowState","View logs");
         } else if (empty && state.ready) {
-            reason="当前策略组暂无节点";
-            if (idle) action="刷新节点";
+            reason=localized("MainWindowState","No nodes in the current policy group");
+            if (idle) action=localized("MainWindowState","Refresh nodes");
         }
         const auto run = [this,noMatch] {
             if (noMatch) { search_->clear(); return; }
             if (controller_->state().ready) { controller_->refresh(); return; }
             setPage(5);
         };
-        nodeEmpty_->setText(reason);
-        nodeCardsEmpty_->setText(reason);
-        const int emptyHeight=nodeEmpty_->fontMetrics().lineSpacing()*2+(action.isEmpty()?20:60);
+        UiText::set(nodeEmpty_,"text",reason);
+        UiText::set(nodeCardsEmpty_,"text",reason);
+        const int emptyHeight=nodeEmpty_->fontMetrics().lineSpacing()*2+(action.render().isEmpty()?20:60);
         nodeViews_->setMaximumHeight(empty?emptyHeight:QWIDGETSIZE_MAX);
         nodeSection_->findChild<QWidget*>("homeNodeEmptySpace")->setVisible(empty);
-        nodeEmpty_->setVisible(!reason.isEmpty());
-        nodeCardsEmpty_->setVisible(!reason.isEmpty());
-        setEmptyStateAction(nodeList_,action,run);
-        setEmptyStateAction(nodeCards_,action,run);
+        nodeEmpty_->setVisible(!reason.render().isEmpty());
+        nodeCardsEmpty_->setVisible(!reason.render().isEmpty());
+        setEmptyStateAction(nodeList_,action.render(),run);
+        setEmptyStateAction(nodeCards_,action.render(),run);
+        if (auto* emptyAction=emptyStateAction(nodeList_)) UiText::set(emptyAction,"text",action);
+        if (auto* emptyAction=emptyStateAction(nodeCards_)) UiText::set(emptyAction,"text",action);
     }    const auto findProfile = [this](const QString& id) -> const Profile* { for (const auto& p : controller_->profiles()) if (p.id == id) return &p; return nullptr; };
     const auto* selectedSource = findProfile(profilesCombo_->currentData().toString());
     profilesCombo_->setEnabled(!state.exiting && !state.busy);
     const bool viewingActive = selectedSource && selectedSource->id == state.activeProfile;
     const bool pending=selectedSource && selectedSource->candidate!=selectedSource->active;
-    profilesCombo_->setToolTip(selectedSource ? (viewingActive ? QString("正在使用：") : QString("选中即使用：")) + selectedSource->name + (pending ? QString("\n有更新待应用；更新下载不会自动替换当前运行版本") : QString()) : QString("先添加订阅"));
+    LocalizedText profileTip;
+    if (!selectedSource) profileTip=localized("MainWindowState","Add a subscription first");
+    else if (viewingActive && pending) profileTip=localized("MainWindowState","In use: %1\nAn update is ready to apply; downloading it does not automatically replace the running version").arg(selectedSource->name);
+    else if (viewingActive) profileTip=localized("MainWindowState","In use: %1").arg(selectedSource->name);
+    else if (pending) profileTip=localized("MainWindowState","Selected for use: %1\nAn update is ready to apply; downloading it does not automatically replace the running version").arg(selectedSource->name);
+    else profileTip=localized("MainWindowState","Selected for use: %1").arg(selectedSource->name);
+    UiText::set(profilesCombo_,"toolTip",profileTip);
 if (nodeList_)     nodeList_->setEnabled(!state.exiting); nodeCards_->setEnabled(!state.exiting);
     // 代理总开关（ADR 0048）：文案必须带动词与结果，执行中给出进行时；失败不在开关上虚报成功。
     // 内核启停不再是首页主控件，它只出现在「更多运行信息」与托盘。
@@ -221,30 +235,37 @@ if (nodeList_)     nodeList_->setEnabled(!state.exiting); nodeCards_->setEnabled
     // 取消不再只藏在「更多 › 测速操作」两层菜单里；测速中按钮始终可用（可取消）。
     if (auto* testButton=findChild<QToolButton*>("nodeTestButton")) {
         const bool testing=controller_->testingNodes();
-        const QString label=testing?QString("取消测速"):QString("测速");
-        if (testButton->text()!=label) testButton->setText(label);
-        testButton->setAccessibleName(testing?QString("取消进行中的节点测速"):label);
+        const LocalizedText label=testing?localized("MainWindowState","Cancel speed test"):localized("MainWindowState","Speed test");
+        UiText::set(testButton,"text",label);
+        UiText::set(testButton,"accessibleName",testing?localized("MainWindowState","Cancel the active node speed test"):label);
         testButton->setIcon(UiIcons::icon(testing?UiIcons::Glyph::Close:UiIcons::Glyph::Gauge,
             testing?UiTheme::Error:UiTheme::Secondary));
         testButton->setEnabled(testing||(canTest&&hasNode));
-        testButton->setToolTip(testing?testButton->property("probeProgress").toString()+QString(" · 点击取消")
-            : !state.ready?QString("内核未就绪，暂不能测速")
-            : !viewingActive?QString("先切到正在运行的订阅再测速")
-            : !hasNode?QString("先选择一个节点")
-            : QString("测试所选节点的延迟；不会切换节点"));
+        LocalizedText tooltip;
+        if (testing) tooltip=localized("MainWindowState","Speed test %1 / %2 · click to cancel").arg(testButton->property("probeDone").toInt()).arg(testButton->property("probeTotal").toInt());
+        else if (!state.ready) tooltip=localized("MainWindowState","Core is not ready; speed test is unavailable");
+        else if (!viewingActive) tooltip=localized("MainWindowState","Switch to the running profile before testing");
+        else if (!hasNode) tooltip=localized("MainWindowState","Select a node first");
+        else tooltip=localized("MainWindowState","Test the selected node's latency; this does not switch nodes");
+        UiText::set(testButton,"toolTip",tooltip);
         if (testButton->property("testing").toBool()!=testing) testButton->setProperty("testing",testing);
     }
     if (auto* update=findChild<QToolButton*>("nodeUpdateProfile")) {
         const auto* active=findProfile(state.activeProfile);
         const bool canUpdate=active && !active->source.isEmpty();
         const bool local=canUpdate && active->sourceType=="file";
-        update->setText(local?"同步文件":"更新订阅");
-        update->setAccessibleName(update->text());
+        const LocalizedText label=local?localized("MainWindowState","Sync file"):localized("MainWindowState","Update subscription");
+        UiText::set(update,"text",label);
+        UiText::set(update,"accessibleName",label);
         update->setEnabled(idle && canUpdate);
-        update->setToolTip(!canUpdate?"当前配置没有可更新的来源":
-            local?"从原文件同步配置，更新后可在配置页查看":"下载当前订阅的更新，在配置页查看和应用");
+        LocalizedText tooltip;
+        if (!canUpdate) tooltip=localized("MainWindowState","The current profile has no updatable source");
+        else if (local) tooltip=localized("MainWindowState","Sync the profile from its original file; review the update on the Profiles page");
+        else tooltip=localized("MainWindowState","Download the current subscription update; review and apply it on the Profiles page");
+        UiText::set(update,"toolTip",tooltip);
     }
-    if (automaticAction_) automaticAction_->setEnabled(idle && state.ready && viewingActive && !group.value("fixed").toString().isEmpty() && QStringList{"URLTest", "Fallback"}.contains(type)); automaticAction_->setText(group.value("fixed").toString().isEmpty()?"自动选择中":"恢复自动选择");
+    if (automaticAction_) automaticAction_->setEnabled(idle && state.ready && viewingActive && !group.value("fixed").toString().isEmpty() && QStringList{"URLTest", "Fallback"}.contains(type));
+    if (automaticAction_) UiText::set(automaticAction_,"text",group.value("fixed").toString().isEmpty()?localized("MainWindowState","Automatic selection active"):localized("MainWindowState","Restore automatic selection"));
     if (automaticAction_) automaticAction_->setVisible(QStringList{"URLTest", "Fallback"}.contains(type));
     if (locateAction_) locateAction_->setEnabled(state.ready && viewingActive && !group.value("now").toString().isEmpty());
     const auto* profile = findProfile(selectedProfile()); const bool single=selectedProfileIds().size()<=1; const bool valid = idle && profile && single;

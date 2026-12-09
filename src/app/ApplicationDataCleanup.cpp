@@ -4,6 +4,8 @@
 // lifecycle: bounded installer worker; instance lock spans plan, intent and native batch
 // tests: application_data_cleanup_tests
 // spec: docs/adr/0087-owned-application-data-removal.md
+#include <QCoreApplication>
+#include "domain/LocalizedText.h"
 #include "ApplicationDataCleanup.h"
 #include "platform/PlatformServices.h"
 #include "platform/Distribution.h"
@@ -27,56 +29,56 @@ bool knownFile(const QString& path) {
         ||profile.match(path).hasMatch()||wireguard.match(path).hasMatch()||core.match(path).hasMatch()||geodata.match(path).hasMatch();
 }
 Result ready(const QString& root,const std::shared_ptr<PlatformServices>& platform,const std::function<Result()>& guard) {
-    if(!distribution::safeTree(std::filesystem::path(root.toStdWString())))return Result::fail("数据目录包含链接，未清除任何文件");
+    if(!distribution::safeTree(std::filesystem::path(root.toStdWString())))return Result::fail("The data directory contains links; no files were cleared");
     const QDir recovery(QDir(root).filePath("recovery"));
     if(recovery.exists()&&!recovery.entryList(QDir::AllEntries|QDir::NoDotAndDotDot|QDir::Hidden|QDir::System).isEmpty())
-        return Result::fail("代理恢复尚未确认，请先回到应用完成恢复再清除数据");
+        return Result::fail(localized("ApplicationDataCleanup","Proxy recovery is not confirmed; finish recovery in the app before clearing data"));
     const auto service=platform->tunServiceInfo(false);
     if(!service.ok||!service.data.value("installed").isBool()||service.data.value("installed").toBool())
-        return Result::fail("请先在应用设置中确认并移除网络权限服务，再清除数据");
-    const auto observed=guard?guard():Result::fail("无法确认安装是否空闲");if(!observed.ok)return observed;
+        return Result::fail(localized("ApplicationDataCleanup","Remove the network permissions service in Settings before clearing data"));
+    const auto observed=guard?guard():Result::fail(localized("ApplicationDataCleanup","Could not confirm that the installation is idle"));if(!observed.ok)return observed;
     if(recovery.exists()&&!recovery.entryList(QDir::AllEntries|QDir::NoDotAndDotDot|QDir::Hidden|QDir::System).isEmpty())
-        return Result::fail("代理恢复状态发生变化，请回到应用处理后重试");
+        return Result::fail(localized("ApplicationDataCleanup","Proxy recovery changed; resolve it in the app and retry"));
     return {};
 }
 }
 Result clearApplicationData(const QString& dataRoot,const QString& intentPath,const std::shared_ptr<PlatformServices>& platform,
     bool checkOnly,const std::function<Result()>& installationGuard) {
     const auto root=QDir::cleanPath(QFileInfo(dataRoot).absoluteFilePath());
-    if(!distribution::safeTree(std::filesystem::path(root.toStdWString())))return Result::fail("此平台或数据目录不支持安全清理");
+    if(!distribution::safeTree(std::filesystem::path(root.toStdWString())))return Result::fail(localized("ApplicationDataCleanup","Safe cleanup is unsupported on this platform or data directory"));
     QString journal;const auto resolved=resolveInstallerJournal(intentPath,journal);if(!resolved.ok)return resolved;
     const bool prior=QFile::exists(journal);
     if(prior) {
         const auto read=readCleanupIntent(journal,root);
-        if(!read.ok)return Result::fail("数据清理记录无法确认，请保留记录并修复安装");
+        if(!read.ok)return Result::fail(localized("ApplicationDataCleanup","The cleanup record cannot be verified; retain it and repair the installation"));
     }
     if(!QFileInfo::exists(root)) {
-        if(prior&&!checkOnly&&!QFile::remove(journal))return Result::fail("无法完成数据清理记录，请重试");
+        if(prior&&!checkOnly&&!QFile::remove(journal))return Result::fail(localized("ApplicationDataCleanup","Could not finalize the cleanup record; retry"));
         return {};
     }
-    if(!QFileInfo(root).isDir()||!distribution::safeTree(std::filesystem::path(root.toStdWString())))return Result::fail("数据目录不可确认，未清除文件");
+    if(!QFileInfo(root).isDir()||!distribution::safeTree(std::filesystem::path(root.toStdWString())))return Result::fail("The data directory cannot be verified; no files were cleared");
     QLockFile instance(QDir(root).filePath("instance.lock"));instance.setStaleLockTime(0);
-    if(!instance.tryLock(0))return Result::fail("请先从托盘完全退出应用，再清除数据");
+    if(!instance.tryLock(0))return Result::fail(localized("ApplicationDataCleanup","Exit the app from the tray before clearing data"));
     const auto initial=ready(root,platform,installationGuard);if(!initial.ok)return initial;
     std::vector<distribution::Entry> entries;int visited=0,retained=0;quint64 bytes=0;
     QDirIterator iterator(root,QDir::AllEntries|QDir::NoDotAndDotDot|QDir::Hidden|QDir::System,QDirIterator::Subdirectories);
     while(iterator.hasNext()) {
         iterator.next();const auto info=iterator.fileInfo();
-        if(++visited>20000)return Result::fail("数据文件过多，请先整理备份或在应用中清理缓存");
-        if(info.isSymLink()||!distribution::safeTree(std::filesystem::path(info.absoluteFilePath().toStdWString())))return Result::fail("数据目录包含链接，未清除文件");
+        if(++visited>20000)return Result::fail(localized("ApplicationDataCleanup","Too many data files; organize backups or clear caches in the app first"));
+        if(info.isSymLink()||!distribution::safeTree(std::filesystem::path(info.absoluteFilePath().toStdWString())))return Result::fail("The data directory contains links; no files were cleared");
         if(!info.isFile())continue;
         const auto relative=QDir(root).relativeFilePath(info.absoluteFilePath());
         if(relative=="instance.lock")continue;
         if(!knownFile(relative)){++retained;continue;}
-        if(info.size()<0||info.size()>128*1024*1024)return Result::fail("已知数据文件超出大小限制，未清除文件");
-        bytes+=quint64(info.size());if(bytes>quint64(2)*1024*1024*1024)return Result::fail("数据清理批次过大，请先在应用中清理缓存");
+        if(info.size()<0||info.size()>128*1024*1024)return Result::fail("A known data file exceeds the size limit; no files were cleared");
+        bytes+=quint64(info.size());if(bytes>quint64(2)*1024*1024*1024)return Result::fail(localized("ApplicationDataCleanup","The cleanup batch is too large; clear caches in the app first"));
         const auto digest=distribution::sha256(std::filesystem::path(info.absoluteFilePath().toStdWString()));
-        if(digest.empty())return Result::fail("数据文件被占用或发生变化，未清除文件");
+        if(digest.empty())return Result::fail("A data file is in use or changed; no files were cleared");
         entries.push_back({relative.toStdString(),digest,uint64_t(info.size())});
     }
     if(checkOnly)return {true,{},{{"known_files",int(entries.size())},{"retained_files",retained}}};
     if(entries.empty()) {
-        if(prior&&!QFile::remove(journal))return Result::fail("无法完成数据清理记录，请重试");
+        if(prior&&!QFile::remove(journal))return Result::fail(localized("ApplicationDataCleanup","Could not finalize the cleanup record; retry"));
         return {true,{},{{"removed_files",0},{"retained_files",retained}}};
     }
     // Remove the index last; a failed preflight must never leave an apparently empty configuration.
@@ -90,9 +92,9 @@ Result clearApplicationData(const QString& dataRoot,const QString& intentPath,co
     });
     if(!removed.result) {
         if(!removed.changed&&!prior)QFile::remove(journal);
-        return Result::fail(removed.changed?"数据清理未完成，请重新运行卸载程序继续清理":"文件被占用或发生变化，请先退出应用后重试");
+        return Result::fail(removed.changed?QCoreApplication::translate("ApplicationDataCleanup","Data cleanup is incomplete; run the uninstaller again"):QCoreApplication::translate("ApplicationDataCleanup","A file is in use or changed; exit the app and retry"));
     }
-    if(!QFile::remove(journal))return Result::fail("数据已清除，但完成记录无法清理，请重试卸载");
+    if(!QFile::remove(journal))return Result::fail(localized("ApplicationDataCleanup","Data was cleared but its completion record could not be removed; retry uninstalling"));
     return {true,{},{{"removed_files",int(entries.size())},{"retained_files",retained}}};
 }
 }

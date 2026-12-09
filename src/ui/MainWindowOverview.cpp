@@ -4,6 +4,7 @@
 // lifecycle: Controller snapshots drive controls; cancellation restores observed state
 // tests: overview_readonly_tests, ui_components, appearance_tests
 // spec: docs/adr/0093-overview-quick-controls.md
+#include <QCoreApplication>
 #include "MainWindow.h"
 #include "LinkHelpers.h"
 #include "ProxySwitch.h"
@@ -22,8 +23,10 @@
 #include "ViewIds.h"
 #include "WindowUiFactories.h"
 #include "UiIcons.h"
+#include "UiText.h"
 #include "UiTheme.h"
 #include "app/AppController.h"
+#include "common/TranslationScope.h"
 #include <QBoxLayout>
 #include <QStyle>
 #include <array>
@@ -96,9 +99,9 @@ QWidget* MainWindow::overviewPage() {
         QLabel* emptyHint = nullptr;
         QLabel* nodeCaption = nullptr;
     };
-    const auto addCard=[this,cards](const QString& name,Glyph glyph,WorkspaceArea area,
+    const auto addCard=[this,cards](LocalizedText name,Glyph glyph,WorkspaceArea area,
                                    const char* prefix,const char* statusName,
-                                   const std::array<const char*,4>& fieldLabels,
+                                   const std::array<LocalizedText,4>& fieldLabels,
                                    const std::array<const char*,4>& fieldNames) {
         Card card; card.area=area;
         const auto object=[prefix](const char* suffix) { return QString::fromLatin1(prefix)+QString::fromLatin1(suffix); };
@@ -117,13 +120,15 @@ QWidget* MainWindow::overviewPage() {
         redraw();
         connect(UiTheme::notifier(),&UiTheme::AppearanceNotifier::changed,icon,redraw);
         header->addWidget(icon,0,Qt::AlignVCenter);
-        auto* title=new ElidedLabel(name);card.title=title;title->setToolTip(name);
+        // 标题随后由 refresh 按「紧凑显示配置名」重写，这里只给创建时的当前语言文字。
+        const auto titleText=name.render();
+        auto* title=new ElidedLabel(titleText);card.title=title;title->setToolTip(titleText);
         title->setObjectName("sectionTitle");UiTheme::applyTextRole(title,UiTheme::TextRole::Section);
         header->addWidget(title,0,Qt::AlignVCenter);
         card.dot=new QLabel;
         card.dot->setObjectName(object("StatusDot"));
         card.dot->setFixedSize(design::ShadowrocketStyle::statusMark.badge,design::ShadowrocketStyle::statusMark.badge);
-        card.dot->setAccessibleName("链路状态");
+        card.dot->setAccessibleName(QCoreApplication::translate("Overview","Link status"));
         header->addWidget(card.dot,0,Qt::AlignVCenter);
         // 状态文本是可变的（运行中/未启动/清理待确认…）：用 ElidedLabel 收缩，
         // 长状态只省略自身，不把标题、状态点或主行动挤出卡片。
@@ -157,7 +162,8 @@ QWidget* MainWindow::overviewPage() {
         header->addWidget(card.action,0,Qt::AlignVCenter);
         card.toggle=new WindowParts::ProxySwitch;
         card.toggle->setObjectName(object("Toggle"));
-        card.toggle->setAccessibleName(area==WorkspaceArea::Proxy?"本地代理开关":"分流隧道开关");
+        UiText::set(card.toggle,"accessibleName",area==WorkspaceArea::Proxy?localized("Overview","Local proxy switch")
+            :localized("Overview","Split tunnel switch"));
         connect(card.toggle,&QCheckBox::clicked,this,[this,area,toggle=card.toggle](bool enabled){
             if(area==WorkspaceArea::Proxy)requestProxyEnabled(enabled);
             else invokeTunnelAction(toggle);
@@ -173,7 +179,8 @@ QWidget* MainWindow::overviewPage() {
         grid->setHorizontalSpacing(UiTheme::Spacing3);
         grid->setVerticalSpacing(UiTheme::Spacing1);
         for (int i=0;i<int(fieldLabels.size());++i) {
-            auto* label=new QLabel(QString::fromUtf8(fieldLabels[i]));
+            auto* label=new QLabel;
+            UiText::set(label,"text",fieldLabels[i]);
             label->setProperty("secondary",true);
             UiTheme::applyTextRole(label,UiTheme::TextRole::Caption);
             grid->addWidget(label,i,0,Qt::AlignTop|Qt::AlignLeft);
@@ -187,16 +194,17 @@ QWidget* MainWindow::overviewPage() {
         }
         grid->setColumnStretch(1,1);
         if(area==WorkspaceArea::Proxy){
-            card.nodeCaption=new QLabel("当前节点");card.nodeCaption->setProperty("secondary",true);
+            card.nodeCaption=new QLabel(QCoreApplication::translate("Overview","Current node"));card.nodeCaption->setProperty("secondary",true);
             UiTheme::applyTextRole(card.nodeCaption,UiTheme::TextRole::Caption);
             // 同一个grid拥有所有标签轴，避免独立行用像素补齐造成字体缩放后错列。
             grid->addWidget(card.nodeCaption,4,0,Qt::AlignVCenter|Qt::AlignLeft);
             grid->addWidget(new OverviewNodeSummary(controller_,card.fieldsHost),4,1);
         }
         layout->addWidget(card.fieldsHost);
-        card.emptyHint=new QLabel(area==WorkspaceArea::Proxy
-            ? "订阅链接 · YAML 文件"
-            : "还没有隧道配置");
+        card.emptyHint=new QLabel;
+        UiText::set(card.emptyHint,"text",area==WorkspaceArea::Proxy
+            ?localized("Overview","Subscription link · YAML file")
+            :localized("Overview","No tunnel profiles yet"));
         card.emptyHint->setWordWrap(true);
         UiTheme::applyTextRole(card.emptyHint,UiTheme::TextRole::Caption);
         card.emptyHint->setProperty("secondary",true);
@@ -227,10 +235,21 @@ QWidget* MainWindow::overviewPage() {
         cards->addWidget(panel,1);
         return card;
     };
-    const auto proxy=addCard("本地代理",Glyph::Globe,WorkspaceArea::Proxy,"overviewProxy","overviewProxyStatus",
-        {"配置","路由","本地入口","系统代理"},{"overviewProxyProfile","overviewProxyRoute","overviewProxyEndpoint","overviewProxyOwnership"});
-    const auto tunnel=addCard("分流隧道",Glyph::Link,WorkspaceArea::Tunnel,"overviewTunnel","overviewTunnelStatus",
-        {"配置","分流网段","最近握手","接口 DNS"},{"overviewTunnelProfile","overviewTunnelRoutes","overviewTunnelHandshake","overviewTunnelSampledAt"});
+    const auto proxy=addCard(localized("Overview","Local proxy"),Glyph::Globe,WorkspaceArea::Proxy,"overviewProxy","overviewProxyStatus",
+        {localized("Overview","Profile"),localized("Overview","Route"),localized("Overview","Local endpoint"),localized("Overview","System proxy")},
+        {"overviewProxyProfile","overviewProxyRoute","overviewProxyEndpoint","overviewProxyOwnership"});
+    const auto tunnel=addCard(localized("Overview","Split tunnel"),Glyph::Link,WorkspaceArea::Tunnel,"overviewTunnel","overviewTunnelStatus",
+        {localized("Overview","Profile"),localized("Overview","Split subnets"),localized("Overview","Last handshake"),localized("Overview","Interface DNS")},
+        {"overviewTunnelProfile","overviewTunnelRoutes","overviewTunnelHandshake","overviewTunnelSampledAt"});
+    // 摘要字段的 objectName 必须能被静态选择器检查看到：显式赋值优先于经数组/参数转发。
+    proxy.fields[0]->setObjectName("overviewProxyProfile");
+    proxy.fields[1]->setObjectName("overviewProxyRoute");
+    proxy.fields[2]->setObjectName("overviewProxyEndpoint");
+    proxy.fields[3]->setObjectName("overviewProxyOwnership");
+    tunnel.fields[0]->setObjectName("overviewTunnelProfile");
+    tunnel.fields[1]->setObjectName("overviewTunnelRoutes");
+    tunnel.fields[2]->setObjectName("overviewTunnelHandshake");
+    tunnel.fields[3]->setObjectName("overviewTunnelSampledAt");
     content->addLayout(cards);
     auto* accessPanel=new OverviewAccessCheck(controller_,[this]{requestProxyEnabled(true);},
         [this]{navigate(workspaceRoute(WorkspaceArea::Proxy,WorkspacePage::Run));},
@@ -238,7 +257,7 @@ QWidget* MainWindow::overviewPage() {
     // 流量区：代理与隧道两条独立序列（不求和），直连不计入；面板只读、不自建定时器。
     auto* trafficPanel=new OverviewTrafficPanel;trafficPanel->setSummaryOnly();
     content->addWidget(trafficPanel);
-    trafficPanel->setToolTip("仅统计应用管理的代理与隧道；Windows 直连未统计");
+    UiText::set(trafficPanel,"toolTip",localized("Overview","Only traffic managed by the app is counted; Windows direct traffic is not included"));
     content->addStretch(1);
     // 宽度决定卡片并排/堆叠，高度决定摘要密度；不能只隐藏滚动条掩盖溢出。
     // 单滚动源仍是 overviewScroll；重排只改方向与伸缩，不新增滚动区域。
@@ -312,14 +331,16 @@ QWidget* MainWindow::overviewPage() {
                 text->setToolTip(status.text);
             }
             text->setVisible(!status.text.isEmpty());dot->setVisible(!status.text.isEmpty());
+            const auto key=status.state.isEmpty()?QStringLiteral("idle"):status.state;
             if (text->property("statusState").toString()!=status.state) {
                 text->setProperty("statusState",status.state);
                 text->setProperty("emphasized",status.emphasized);
                 UiTheme::applyTextRole(text,status.emphasized?UiTheme::TextRole::Emphasis:UiTheme::TextRole::Body);
-                const auto key=status.state.isEmpty()?QStringLiteral("idle"):status.state;
                 dot->setPixmap(StatusShape::pixmap(key,dot->devicePixelRatioF()));
-                dot->setAccessibleName(StatusShape::accessibleName(key));
             }
+            // 状态点名称随语言重绘；点的形态仍只由状态缓存键决定。
+            const auto accessible=StatusShape::accessibleName(key);
+            if (dot->accessibleName()!=accessible) dot->setAccessibleName(accessible);
         };
         applyStatus(proxy.dot,proxy.status,overviewProxyStatus(app));
         applyStatus(tunnel.dot,tunnel.status,overviewTunnelStatus(controller_->tunnelDetail()));
@@ -338,7 +359,7 @@ QWidget* MainWindow::overviewPage() {
         };
         const auto applyAlert=[this,micro](const Card& card,const OverviewAlert& alert) {
             // 首页不泄露原始底层错误；完整原因留给运行页的诊断入口。
-            const auto text=alert.reason.isEmpty()?QString():QString("连接遇到问题");
+            const auto text=alert.reason.isEmpty()?QString():QCoreApplication::translate("Overview","Connection problem");
             if (card.error->text()!=text) { card.error->setText(text); card.error->setToolTip(QString()); }
             const bool hasError=!alert.reason.isEmpty();
             card.errorRow->setVisible(hasError&&!micro);
@@ -357,27 +378,34 @@ QWidget* MainWindow::overviewPage() {
             if (card.retry->isHidden()!=!show) card.retry->setVisible(show);
         };
         const auto applyAction=[](QPushButton* button,const OverviewAction& action,const QString& importText) {
-            const auto label=action.opensImport?importText:QString("运行页");
+            const auto label=action.opensImport?importText:QCoreApplication::translate("Overview","Run page");
             if (button->text()!=label) button->setText(label);
             button->setProperty("opensImport",action.opensImport);
             button->setAccessibleName(label);button->setIcon(UiIcons::icon(action.opensImport?Glyph::Folder:Glyph::ChevronRight,UiTheme::Secondary));
-            button->setToolTip(action.opensImport?QStringLiteral("打开导入对话框"):QStringLiteral("进入该工作区的运行页"));
+            button->setToolTip(action.opensImport?QCoreApplication::translate("Overview","Open the import dialog")
+                :QCoreApplication::translate("Overview","Open the run page for this workspace"));
         };
-        applyAction(proxy.action,overviewProxyAction(!controller_->profiles().isEmpty(),app),QStringLiteral("导入代理配置"));
-        applyAction(tunnel.action,overviewTunnelAction(!controller_->wireGuardProfiles().isEmpty(),controller_->tunnelDetail()),QStringLiteral("导入隧道配置"));
-        if(app.proxy==ProxyState::Unknown){proxy.action->setIcon(UiIcons::icon(Glyph::Refresh,UiTheme::Secondary));proxy.action->setText("检查连接");proxy.action->setEnabled(!app.busy&&!app.exiting);proxy.action->setToolTip(QString());}
+        applyAction(proxy.action,overviewProxyAction(!controller_->profiles().isEmpty(),app),QCoreApplication::translate("Overview","Import proxy profile"));
+        applyAction(tunnel.action,overviewTunnelAction(!controller_->wireGuardProfiles().isEmpty(),controller_->tunnelDetail()),QCoreApplication::translate("Overview","Import tunnel profile"));
+        if(app.proxy==ProxyState::Unknown){proxy.action->setIcon(UiIcons::icon(Glyph::Refresh,UiTheme::Secondary));proxy.action->setText(QCoreApplication::translate("Overview","Check connection"));proxy.action->setEnabled(!app.busy&&!app.exiting);proxy.action->setToolTip(QString());}
         proxy.toggle->setVisible(app.proxy!=ProxyState::Unknown||app.tunObserved);
         const auto profileName=activeProfileName();
-        proxy.title->setText(compact&&!profileName.isEmpty()?profileName:QString("本地代理"));proxy.title->setToolTip("本地代理"+(profileName.isEmpty()?QString():" · "+profileName));
-        if(proxy.nodeCaption)proxy.nodeCaption->setText(compact?(app.mode=="global"?"全局":app.mode=="rule"?"规则":app.mode=="direct"?"直连":"节点"):"当前节点");
-        const auto mode=app.mode=="rule"?QString("规则模式"):app.mode=="global"?QString("全局模式"):
-            app.mode=="direct"?QString("直连模式"):QString("—");
-        setField(proxy.fields[0],profileName.isEmpty()?WindowParts::profileSetupCopy(!controller_->profiles().isEmpty()).title:
-            app.ready?profileName:"已选用 · "+profileName);
-        setField(proxy.fields[1],app.ready?mode:QString("未生效"));
+        const auto proxyTitle=QCoreApplication::translate("Overview","Local proxy");
+        proxy.title->setText(compact&&!profileName.isEmpty()?profileName:proxyTitle);
+        proxy.title->setToolTip(profileName.isEmpty()?proxyTitle:QCoreApplication::translate("Overview","%1 · %2").arg(proxyTitle,profileName));
+        if(proxy.nodeCaption)proxy.nodeCaption->setText(compact?(app.mode=="global"?QCoreApplication::translate("Overview","Global"):
+            app.mode=="rule"?QCoreApplication::translate("Overview","Rule"):app.mode=="direct"?QCoreApplication::translate("Overview","Direct"):
+            QCoreApplication::translate("Overview","Node")):QCoreApplication::translate("Overview","Current node"));
+        const auto mode=app.mode=="rule"?QCoreApplication::translate("Overview","Rule mode"):app.mode=="global"?QCoreApplication::translate("Overview","Global mode"):
+            app.mode=="direct"?QCoreApplication::translate("Overview","Direct mode"):QString("—");
+        const auto firstField=profileName.isEmpty()?WindowParts::profileSetupCopy(!controller_->profiles().isEmpty()).title:
+            app.ready?LocalizedText::literal(profileName):localized("Overview","Selected · %1").arg(profileName);
+        UiText::set(proxy.fields[0],"text",firstField);
+        UiText::set(proxy.fields[0],"toolTip",firstField);
+        setField(proxy.fields[1],app.ready?mode:QCoreApplication::translate("Overview","Not in effect"));
         const auto* proxyLink = findLink(links, LinkKind::Proxy);
         setField(proxy.fields[2], proxyLink && proxyLink->owns(OwnsLocalPort)
-            ? QString("127.0.0.1:%1 · 已确认监听").arg(proxyLink->listenerPort)
+            ? QCoreApplication::translate("Overview","127.0.0.1:%1 · listener confirmed").arg(proxyLink->listenerPort)
             : listenerText(proxyLink));
 
         setField(proxy.fields[3],takeoverText(statusFacts(app,controller_->settings(),profileName,links)));
@@ -392,7 +420,11 @@ QWidget* MainWindow::overviewPage() {
         tunnel.fieldsHost->setVisible(!catalog.isEmpty()||seen.active||seen.cleanupPending);
         const auto id=seen.active||seen.cleanupPending||!seen.phase.isEmpty()?seen.profileId:controller_->selectedWireGuardProfile();
         const auto running=std::find_if(catalog.cbegin(),catalog.cend(),[&id](const auto& item) { return item.id==id; });
-        tunnel.title->setText(compact&&active&&running!=catalog.cend()?"分流隧道 · "+running->name:QString("分流隧道"));
+        const auto tunnelTitle=QCoreApplication::translate("Overview","Split tunnel");
+        tunnel.title->setText(compact&&active&&running!=catalog.cend()
+            ?QCoreApplication::translate("Overview","%1 · %2").arg(tunnelTitle,running->name):tunnelTitle);
+        // 标题在 refresh 里重算；tooltip 必须同源刷新，否则切语言后仍显示创建时的语言。
+        tunnel.title->setToolTip(tunnelTitle);
         for(int i:{0,1}){proxy.fields[i]->setVisible(!compact);proxy.labels[i]->setVisible(!compact);tunnel.fields[i]->setVisible(!compact);tunnel.labels[i]->setVisible(!compact);}
         if(compact)tunnel.fieldsHost->hide();
         applyControl(tunnel.toggle,tunnelControlView(app,seen,running!=catalog.cend(),
@@ -403,12 +435,18 @@ QWidget* MainWindow::overviewPage() {
             if (stamp.isValid()&&(!latest.isValid()||stamp>latest)) latest=stamp;
         }
         setField(tunnel.fields[0],active?(running!=catalog.cend()?running->name:QString("—")):
-            catalog.isEmpty()?QString("还没有配置"):running!=catalog.cend()?running->name:QString("%1 份配置").arg(catalog.size()));
+            catalog.isEmpty()?QCoreApplication::translate("Overview","No profiles yet"):running!=catalog.cend()?running->name
+            :QCoreApplication::translate("Overview","Profiles: %1").arg(catalog.size()));
+        // 分流网段是用户/协议数据（CIDR 列表）：只呈现原值，不翻译条目。
         setField(tunnel.fields[1],active?(seen.routes.isEmpty()?QString("—"):seen.routes.join("、")):
-            seen.cleanupPending?QStringLiteral("上次连接尚未关闭"):QString("连接后生效"));
-        setField(tunnel.fields[2],active?(latest.isValid()?latest.toLocalTime().toString("MM-dd HH:mm:ss"):QString("等待握手")):QString("—"));
-        setField(tunnel.fields[3],seen.dnsConfigured?QString("已配置"):QString("未配置"));
-        tunnel.fields[3]->setToolTip(seen.sampledAt.isEmpty()?QString():"最近采样 "+seen.sampledAt);
+            seen.cleanupPending?QCoreApplication::translate("Overview","Previous connection is still open")
+            :QCoreApplication::translate("Overview","Takes effect after connecting"));
+        setField(tunnel.fields[2],active?(latest.isValid()?latest.toLocalTime().toString("MM-dd HH:mm:ss"):
+            QCoreApplication::translate("Overview","Waiting for handshake")):QString("—"));
+        setField(tunnel.fields[3],seen.dnsConfigured?QCoreApplication::translate("Overview","Configured")
+            :QCoreApplication::translate("Overview","Not configured"));
+        tunnel.fields[3]->setToolTip(seen.sampledAt.isEmpty()?QString()
+            :QCoreApplication::translate("Overview","Last sampled %1").arg(seen.sampledAt));
         // 首屏保留任务摘要，完整技术回读仍在运行页；不增加折叠或菜单让用户找字段。
         for(int i:{2,3}){
             tunnel.fields[i]->hide();tunnel.labels[i]->hide();
@@ -453,6 +491,9 @@ QWidget* MainWindow::overviewPage() {
     });
     // 复核③：序列只由真实采样 tick 追加。首帧只同步一次只读快照（此时尚无样本，
     // 不会产生伪样本）；stateChanged / displayRouteChanged 只刷新文字与状态，不碰序列。
+    // 语言事件只按同一投影重绘已显示文字：不重建卡片、不追加采样、不重测、不改请求代次。
+    auto* overviewLanguage=new TranslationScope(page);
+    overviewLanguage->bind(page,refresh);
     refreshTraffic();
     refresh();
     return page;

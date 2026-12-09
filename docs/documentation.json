@@ -2,6 +2,10 @@
   "schema": 1,
   "documents": [
     {
+      "path": "docs/development/i18n35-hardening-plan.md",
+      "kind": "proposal"
+    },
+    {
       "path": "docs/adr/0095-qt-internationalization.md",
       "kind": "decision"
     },

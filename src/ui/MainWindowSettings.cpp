@@ -273,7 +273,7 @@ QWidget* MainWindow::settingsPage() {
         const auto* group=SettingsGroup::owner(holder);
         const auto section=group?group->property("settingSection").toString():QString();
         const auto title=action->findChild<QLabel*>("directoryTitle")->text();
-        if (!section.isEmpty()&&section!=title) action->setAccessibleName(section+" › "+title);
+        action->setAccessibleName(section.isEmpty()||section==title?title:section+" › "+title);
         if (action->accessibleDescription().isEmpty()) action->setAccessibleDescription(section.isEmpty()||section==title?title:section+" › "+title);
         action->setProperty("settingsDirectorySection",section);
         action->setProperty("settingsDirectoryTitle",title);
@@ -374,6 +374,9 @@ QWidget* MainWindow::settingsPage() {
         address->setText(QCoreApplication::translate("Settings","Copy address"));copyEnvironment->setText(QCoreApplication::translate("Settings","Copy"));startupHelp->setText(QCoreApplication::translate("Settings","Open startup apps"));
         geo->setText(QCoreApplication::translate("Settings","Geo data…"));geo->setToolTip(QCoreApplication::translate("Settings","Manage default snapshots and runtime files; download or import when needed"));preview->setText(QCoreApplication::translate("Settings","Active configuration (redacted)…"));coreDirectory->setText(QCoreApplication::translate("Settings","Core folder"));
         runtimeValue();coreValue();refreshKeys();refreshBypassSummary();syncTun();observeLocation();
+        // Recompute the directory prefixes synchronously after every title above;
+        // the queued locator pass below still covers child scopes that refresh later.
+        syncDirectoryContext();
     });
     const auto refreshSearch=[=,this]{
         locator->resetCatalog();

@@ -122,6 +122,14 @@ private slots:
         restarted.start();QTest::qWait(50);restarted.poll();QTest::qWait(30);QCOMPARE(checks,2);
         now=now.addDays(-3);restarted.poll();QTRY_COMPARE(checks,3);QCOMPARE(found,0);
     }
+    void manualAttemptBeforeLoadingPersistsWithoutBackgroundRequest(){
+        QTemporaryDir root;const auto now=QDateTime::fromString("2026-12-04T00:00:00Z",Qt::ISODate);int checks=0;
+        AppUpdateSchedule schedule(root.path(),[]{return true;},[&](Completion){++checks;},[](Result){},nullptr,[now]{return now;});
+        // No event-loop turn occurs between start and the manual attempt, so readback cannot have completed.
+        schedule.start();schedule.noteManualAttempt();
+        QTRY_COMPARE(UpdateCheckStamp::read(root.filePath("update-check.dat")).attempted,now.toMSecsSinceEpoch());
+        for(int i=0;i<5;++i)schedule.poll();QTest::qWait(30);QCOMPARE(checks,0);
+    }
     void dailyCheckSuccessBusyAndManualAttempt(){
         QTemporaryDir root;auto now=QDateTime::fromString("2026-12-04T00:00:00Z",Qt::ISODate);int checks=0,found=0;Completion pending;
         AppUpdateSchedule schedule(root.path(),[]{return true;},[&](Completion done){++checks;pending=std::move(done);},[&](Result result){++found;QCOMPARE(result.data.value("version").toString(),QString("2.0.0"));},nullptr,[&]{return now;});

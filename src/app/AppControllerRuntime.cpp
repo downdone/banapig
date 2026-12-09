@@ -219,7 +219,7 @@ void AppController::reconcileSelections(Profile profile, std::function<void(Resu
     });
 }
 void AppController::closeAffectedConnections(const QStringList& ids,int skipped,Completion done) {
-    if (ids.isEmpty()) { done(skipped?Result::notice(localized("AppControllerRuntime","Node switched; %1 connections kept").arg(skipped)):Result{}); return; }
+    if (ids.isEmpty()) { done(skipped?Result::notice(localized("AppControllerRuntime","Node switched; connections kept: %1").arg(skipped)):Result{}); return; }
     struct Batch { QStringList queue; int inFlight=0; }; auto state=std::make_shared<Batch>(); state->queue=ids; auto pump=std::make_shared<std::function<void()>>();
     const std::weak_ptr<std::function<void()>> weak=pump;
     *pump=[this,state,weak,ids,skipped,done] {
@@ -230,7 +230,7 @@ void AppController::closeAffectedConnections(const QStringList& ids,int skipped,
                 if (!result.ok || (!result.data.value("connections").isArray()&&!result.data.value("connections").isNull())) { done(Result::notice(localized("AppControllerRuntime","Node switched; affected connection closure could not be confirmed"))); return; }
                 int remaining=0; for (const auto& value:result.data.value("connections").toArray()) if (ids.contains(value.toObject().value("id").toString())) ++remaining;
                 if (connectionsVisible_) { acceptConnectionSnapshot(result.data); emit connectionsChanged(); }
-                done(Result::notice(localized("AppControllerRuntime","Node switched; %1 affected connections closed, %2 kept").arg(ids.size()-remaining).arg(remaining+skipped)));
+                done(Result::notice(localized("AppControllerRuntime","Node switched; affected connections closed: %1, kept: %2").arg(ids.size()-remaining).arg(remaining+skipped)));
             },1500); };
             finalize(); return;
         }
@@ -241,7 +241,7 @@ void AppController::restoreSelectionList(Profile profile, QJsonObject proxies, Q
     if (groups.isEmpty()) { done({}, profile); return; }
     const auto group = groups.takeFirst(); const auto member = profile.selections.value(group).toString(); const auto current = proxies.value(group).toObject();
     if (!current.value("all").toArray().contains(member) || !QStringList{"Selector","URLTest","Fallback"}.contains(current.value("type").toString())) {
-        profile.selections.remove(group); diagnostics_.append("app", QCoreApplication::translate("AppControllerRuntime","The previous member is unavailable in the new profile; using the core default"));
+        profile.selections.remove(group); diagnostics_.append("app", QStringLiteral("The previous member is unavailable in the new profile; using the core default"));
         restoreSelectionList(profile, proxies, groups, std::move(done)); return;
     }
     api_.select(group, member, [this, profile, proxies, groups, group, member, done = std::move(done)](Result written) mutable {

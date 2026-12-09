@@ -19,6 +19,7 @@
 ## 正在设计与实际证据
 
 - [DS3组件/窗口系统方案](design/ui-component-specification.md)：**现行组件合同**，本轮窗口/菜单/状态迁移落点见第12节；实际效果与资格以验证报告为准。
+- [I18N35收口实施方案](development/i18n35-hardening-plan.md)：本轮单元划分、逐单元复核与集成复核；实际结果归验证报告。
 - [项目状态](project-status.md)：当前待办与遗留的唯一队列。
 - [验证报告](verification-report.md)：最近交付与当前轮实际检查；失败/未验必须保留。
 - [使用指南](getting-started.md) · [构建与打包](development/build.md) · [发布验收](release-readiness.md) · [支持矩阵](compatibility-matrix.md) · [第三方许可](../licenses/README.md)。

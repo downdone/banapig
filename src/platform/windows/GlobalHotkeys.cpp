@@ -1,3 +1,5 @@
+#include <QCoreApplication>
+#include "domain/LocalizedText.h"
 #include "platform/GlobalHotkeys.h"
 #include "HotkeyNative.h"
 #include <windows.h>
@@ -43,7 +45,7 @@ public:
     }
     void configure(const QJsonObject& bindings,std::function<void(Result)> done) override {
         QList<HotkeyBinding> values; const auto parsed=parseHotkeys(bindings,values); if (!parsed.ok) { done(parsed); return; }
-        if (pending_) { done(Result::fail("快捷键注册尚未结束")); return; }
+        if (pending_) { done(Result::fail(localized("GlobalHotkeys","Shortcut registration is still in progress"))); return; }
         if (!worker_&&values.isEmpty()) { done({true,{},{{"bindings",QJsonObject{}}}}); return; }
         if (!worker_) {
             worker_=new QObject; worker_->moveToThread(&thread_); connect(&thread_,&QThread::finished,worker_,&QObject::deleteLater); thread_.setObjectName("BanapigHotkeys"); thread_.start();
@@ -53,8 +55,8 @@ public:
         pending_=true; const QPointer<WindowsHotkeys> guard(this); const auto native=native_;
         QMetaObject::invokeMethod(worker_,[native,values,guard,done=std::move(done)]() mutable {
             const auto previous=native->registered.values(); Result result;
-            if (!native->release()) result=Result::fail("部分原快捷键未能注销，未注册新配置");
-            else if (!native->add(values)) { const bool released=native->release(); const bool restored=released&&native->add(previous); result=Result::fail(restored?"快捷键与系统或其他程序冲突；原快捷键已恢复":"新快捷键注册失败，原快捷键也未全部恢复，请重新设置"); }
+            if (!native->release()) result=Result::fail(localized("GlobalHotkeys","Some original shortcuts could not be unregistered; new bindings were not registered"));
+            else if (!native->add(values)) { const bool released=native->release(); const bool restored=released&&native->add(previous); result=Result::fail(restored?QCoreApplication::translate("GlobalHotkeys","A shortcut conflicts with the system or another program; original shortcuts were restored"):QCoreApplication::translate("GlobalHotkeys","New shortcut registration failed and original shortcuts were not fully restored; configure them again")); }
             result.data={{"bindings",native->bindings()},{"thread_id",double(GetCurrentThreadId())}};
             if (guard) QMetaObject::invokeMethod(guard,[guard,result,done=std::move(done)]() mutable { if (guard) { guard->pending_=false; done(result); } },Qt::QueuedConnection);
         },Qt::QueuedConnection);

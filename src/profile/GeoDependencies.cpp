@@ -4,6 +4,7 @@
 // lifecycle: worker-only bounded YAML/file work; Controller retains candidate identity and commit ownership
 // tests: geo_dependency_tests
 // spec: docs/design/banapig-ui-ux-program.md
+#include <QCoreApplication>
 #include "GeoDependencies.h"
 #include "common/AtomicFile.h"
 #include <QDir>
@@ -43,21 +44,21 @@ struct Scan {
 }
 GeoDependencyPlan planGeoDependencies(const QString& configPath,const QString& workPath) {
     const auto fail=[](const QString& error){return GeoDependencyPlan{Result::fail(error),{}};};
-    if(!workValid(workPath)||QFileInfo(configPath).isSymLink()||QFileInfo(configPath).canonicalPath()!=QFileInfo(workPath).canonicalFilePath())return fail("Geo候选目录无效");
+    if(!workValid(workPath)||QFileInfo(configPath).isSymLink()||QFileInfo(configPath).canonicalPath()!=QFileInfo(workPath).canonicalFilePath())return fail("Invalid Geo candidate directory");
     QByteArray bytes;auto read=readFile(configPath,bytes,8*1024*1024);if(!read.ok)return {read,{}};
     try {
-        const auto config=YAML::Load(bytes.toStdString());Scan scan;if(!scan.visit(config))return fail("Geo配置解析超出层级或节点预算");
+        const auto config=YAML::Load(bytes.toStdString());Scan scan;if(!scan.visit(config))return fail("Geo configuration parsing exceeds the depth or node budget");
         qint64 parsed=bytes.size();const auto providers=config["rule-providers"];
         if(providers&&providers.IsMap())for(const auto& item:providers) {
             const auto provider=item.second;if(provider["behavior"].as<std::string>("")!="classical")continue;
             const auto path=QString::fromStdString(provider["path"].as<std::string>(""));const QFileInfo file(QDir(workPath).filePath(path));
             const auto root=QFileInfo(workPath).canonicalFilePath()+'/';
-            if(path.isEmpty()||!safePath(file.absoluteFilePath())||!file.canonicalFilePath().startsWith(root,Qt::CaseInsensitive))return fail("Geo规则源路径无效");
+            if(path.isEmpty()||!safePath(file.absoluteFilePath())||!file.canonicalFilePath().startsWith(root,Qt::CaseInsensitive))return fail("Invalid Geo rule source path");
             read=readFile(file.absoluteFilePath(),bytes,8*1024*1024);if(!read.ok)return {read,{}};
-            parsed+=bytes.size();if(parsed>ParseBudget)return fail("Geo规则源解析超出大小预算");
+            parsed+=bytes.size();if(parsed>ParseBudget)return fail("Geo rule source parsing exceeds the size budget");
             if(provider["format"].as<std::string>("yaml")=="text") {
-                for(const auto& line:QString::fromUtf8(bytes).split('\n')){if(++scan.nodes>65536)return fail("Geo规则源超出节点预算");scan.scalar(line);}
-            } else if(!scan.visit(YAML::Load(bytes.toStdString())))return fail("Geo规则源超出解析预算");
+                for(const auto& line:QString::fromUtf8(bytes).split('\n')){if(++scan.nodes>65536)return fail("The Geo rule source exceeds the node budget");scan.scalar(line);}
+            } else if(!scan.visit(YAML::Load(bytes.toStdString())))return fail("The Geo rule source exceeds the parsing budget");
         }
         const auto dns=config["dns"];
         if(dns&&dns.IsMap()&&dns["fallback"]&&dns["fallback"].size()>0) {
@@ -82,13 +83,13 @@ GeoDependencyPlan planGeoDependencies(const QString& configPath,const QString& w
         require(scan.ip,dat?"geoip.dat":"geoip.metadb",dat?"geoip":"mmdb",dat?"geoip.dat":"geoip.metadb");
         require(scan.asn,"asn.mmdb","asn","GeoLite2-ASN.mmdb");
         return {{},needed};
-    } catch(const YAML::Exception&){return fail("Geo依赖声明无法解析，请检查配置或规则源");}
-      catch(const std::exception&){return fail("Geo快照或下载地址无效，请检查配置");}
+    } catch(const YAML::Exception&){return fail(QCoreApplication::translate("GeoDependencies","Could not parse Geo dependencies; check the profile or rule source"));}
+      catch(const std::exception&){return fail(QCoreApplication::translate("GeoDependencies","Invalid Geo snapshot or download URL; check the profile"));}
 }
 Result writeGeoDependency(const QString& workPath,const QString& name,const QByteArray& bytes) {
-    if(!workValid(workPath)||!Leaves.contains(name)||bytes.isEmpty()||bytes.size()>FileBudget)return Result::fail("Geo候选文件无效或超出大小预算");
+    if(!workValid(workPath)||!Leaves.contains(name)||bytes.isEmpty()||bytes.size()>FileBudget)return Result::fail("The Geo candidate is invalid or exceeds the size budget");
     const QFileInfo target(QDir(workPath).filePath(name));
-    if(target.exists()||target.isSymLink())return Result::fail("Geo候选文件已变化，未覆盖");
+    if(target.exists()||target.isSymLink())return Result::fail("The Geo candidate changed; not overwritten");
     return writeAtomic(target.absoluteFilePath(),bytes);
 }
 }

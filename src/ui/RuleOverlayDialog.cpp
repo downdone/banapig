@@ -81,7 +81,7 @@ RuleOverlayDialog::RuleOverlayDialog(AppController* controller, const QString& p
         // Source rows retain their stable status key, never infer it from translated text.
         for(int row=0;row<source_->rowCount();++row) if(auto* status=source_->item(row,2)) status->setText(tr(status->data(Qt::UserRole).toByteArray().constData()));
         if(loaded_) {
-            sourceHint_=tr("%1 source rules%2").arg(sourceRuleCount_).arg(sourceRuleCount_>5000?tr(" · showing the first 5000"):"");
+            sourceHint_=tr("Source rules: %1%2").arg(sourceRuleCount_).arg(sourceRuleCount_>5000?tr(" · showing the first 5000"):"");
             hint_->setToolTip(tr("Up to 256 added rules and 256 disabled rules. Available rule sets:\n%1").arg(providers_.isEmpty()?tr("None"):providers_.join('\n')));
             // Do not rebuild delegates here: an open cell editor may own an uncommitted draft.
             for(int row=0;row<providerDefinitions_->rowCount();++row) {
@@ -163,7 +163,7 @@ void RuleOverlayDialog::changeEvent(QEvent* event) {
 }
 void RuleOverlayDialog::rebuildProviderDefinitions() {
     auto effective=sourceProviderDefinitions_; for (auto it=providerEdits_.begin();it!=providerEdits_.end();++it) { if (it.value().isNull()) effective.remove(it.key()); else effective[it.key()]=it.value(); } providers_=effective.keys();
-    sourceHint_=tr("%1 source rules%2").arg(sourceRuleCount_).arg(sourceRuleCount_>5000?tr(" · showing the first 5000"):""); hint_->setToolTip(tr("Up to 256 added rules and 256 disabled rules. Available rule sets:\n%1").arg(providers_.isEmpty()?tr("None"):providers_.join('\n')));
+    sourceHint_=tr("Source rules: %1%2").arg(sourceRuleCount_).arg(sourceRuleCount_>5000?tr(" · showing the first 5000"):""); hint_->setToolTip(tr("Up to 256 added rules and 256 disabled rules. Available rule sets:\n%1").arg(providers_.isEmpty()?tr("None"):providers_.join('\n')));
     for (auto* table:{prepend_,append_}) for (int column=0;column<4;++column) { auto* previous=table->itemDelegateForColumn(column); table->setItemDelegateForColumn(column,new RuleCellDelegate(column,targets_,providers_,table)); if (previous&&previous->parent()==table&&previous!=table->itemDelegate()) previous->deleteLater(); }
     const auto* selected=providerDefinitions_->item(providerDefinitions_->currentRow(),0); const auto selectedName=selected?selected->data(Qt::UserRole).toString():QString(); QSet<QString> all; for (auto it=sourceProviderDefinitions_.begin();it!=sourceProviderDefinitions_.end();++it) all.insert(it.key()); for (auto it=providerEdits_.begin();it!=providerEdits_.end();++it) all.insert(it.key()); auto names=all.values(); std::sort(names.begin(),names.end());
     QHash<QString,int> uses; const auto count=[&uses](const QString& text) { const auto parts=text.split(','); if (parts.value(0)=="RULE-SET") ++uses[parts.value(1)]; }; for (const auto& text:rules(prepend_)+rules(append_)) count(text); for (int row=0;row<source_->rowCount();++row) if (source_->item(row,0)->checkState()==Qt::Checked) count(source_->item(row,1)->text());

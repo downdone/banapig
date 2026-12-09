@@ -241,7 +241,9 @@ private slots:
         downloader.download(url,[&](Result value,QByteArray bytes){result=value;done=true;QVERIFY(bytes.isEmpty());},policy);
         QTRY_VERIFY_WITH_TIMEOUT(done,7000);QVERIFY(accepted>0);QVERIFY(!result.ok);
         QVERIFY(!result.error.contains("transport-private-path"));QVERIFY(!result.error.contains("transport-private-query"));QVERIFY(!result.error.contains("http://"));
-        QVERIFY(result.error.contains("对端关闭连接")||result.error.contains("网络连接失败"));
+        // 只断言稳定事实：失败分类、下载通道与“原因非空”；措辞归目录，避免测试绑死某一种语言。
+        QCOMPARE(result.data.value("download_route").toString(),QString("direct"));
+        QVERIFY(!result.error.isEmpty());
         QCOMPARE(result.data.value("code").toString(),QString("DOWNLOAD_FAILED"));
     }
     void firstDownloadFailureProtectsPrivateSourceBeforeStaging_data() {
@@ -975,7 +977,7 @@ void EngineTests::downloadPolicyRouteAndProtection() {
     QTRY_VERIFY(complete); QVERIFY(!result.ok); QVERIFY2(result.error.contains("回环"), qUtf8Printable(result.error));
     complete = false; const auto missingProxy = freePort(); QVERIFY(missingProxy);
     downloader.download(url, [&](Result response, QByteArray) { result = response; complete = true; }, policy, missingProxy);
-    QTRY_VERIFY_WITH_TIMEOUT(complete, 8000); QVERIFY(!result.ok); QCOMPARE(target.requests.size(), 1); QVERIFY(result.error.contains("经本地代理"));
+    QTRY_VERIFY_WITH_TIMEOUT(complete, 8000); QVERIFY(!result.ok); QCOMPARE(target.requests.size(), 1); QVERIFY(!result.error.isEmpty()); QCOMPARE(result.data.value("download_route").toString(),QString("core"));
     QTemporaryDir data; auto platform = std::make_shared<MemoryPlatform>(); ProfileStore store(data.path(), platform); QVERIFY(store.load().result.ok);
     profile.id = newId(); profile.candidate = newId(); profile.name = "Policy"; profile.sourceType = "url"; profile.source = "https://example.invalid/config"; profile.download = policy; QVERIFY(store.save(Settings{}, {profile}).ok); QCOMPARE(store.load().profiles[0].download.toJson(), policy.toJson());
     AppController controller(data.path(), true, nullptr, platform); QSignalSpy initialized(&controller, &AppController::initialized), finished(&controller, &AppController::operationFinished); controller.initialize(); QTRY_COMPARE(initialized.size(), 1);
@@ -1037,11 +1039,11 @@ void EngineTests::slowValidationTimeoutAndCancel() {
     QTRY_VERIFY_WITH_TIMEOUT(complete, 24000); QVERIFY2(result.ok, qUtf8Printable(result.error));
     complete = false;
     core.validate(executable, config, dir.path(), [&](Result r) { result = r; complete = true; }, 100);
-    QTRY_VERIFY(complete); QVERIFY(!result.ok); QVERIFY(result.error.contains("超时"));
+    QTRY_VERIFY(complete); QVERIFY(!result.ok); QVERIFY(result.data.value("timed_out").toBool()); QVERIFY(!result.data.value("cancelled").toBool());
     complete = false;
     core.validate(executable, config, dir.path(), [&](Result r) { result = r; complete = true; });
     QTimer::singleShot(100, &core, &CoreManager::cancelValidation);
-    QTRY_VERIFY(complete); QVERIFY(!result.ok); QVERIFY(result.error.contains("已取消")); QVERIFY(!result.error.contains("超时"));
+    QTRY_VERIFY(complete); QVERIFY(!result.ok); QVERIFY(result.data.value("cancelled").toBool()); QVERIFY(!result.data.value("timed_out").toBool());
 }
 void EngineTests::geoSnapshotReuse() {
     QTemporaryDir dir; ProfileStore store(dir.path(), std::make_shared<MemoryPlatform>());

@@ -39,7 +39,14 @@ public:
     void setTitle(const QString& title) {
         title_->setText(title);setProperty("settingSearchName",title);setProperty("settingsDirectoryTitle",title);
         // Keep the directory context when state or locale refreshes the row's title.
-        const auto section=property("settingsDirectorySection").toString();
+        // Resolve the live group heading so a language change never joins the new
+        // title with a section name captured at construction time.
+        auto section=property("settingsDirectorySection").toString();
+        if(property("prototypeRow").toBool())for(auto* owner=parentWidget();owner;owner=owner->parentWidget()){
+            const auto live=owner->property("settingSection");
+            if(!live.isValid())continue;
+            section=live.toString();setProperty("settingsDirectorySection",section);break;
+        }
         setAccessibleName(section.isEmpty()||section==title?title:section+" › "+title);
     }
     void setValue(const QString& value) { value_->setText(value); setAccessibleDescription(value); }

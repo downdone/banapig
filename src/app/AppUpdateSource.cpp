@@ -4,6 +4,8 @@
 // lifecycle: bounded requests terminate once and ignore obsolete reply generations
 // tests: app_update_tests
 // spec: docs/architecture.md
+#include <QCoreApplication>
+#include "domain/LocalizedText.h"
 #include "AppUpdateSource.h"
 #include "SignedUpdateMetadata.h"
 #include "platform/UpdateSignature.h"
@@ -30,11 +32,11 @@ AppUpdateSource::AppUpdateSource(QObject* parent,std::unique_ptr<SubscriptionDow
 AppUpdateSource::~AppUpdateSource()=default;
 
 Result AppUpdateSource::parseReleases(const QByteArray& bytes,const QString& currentVersion,bool managed) {
-    if (bytes.size()>MetadataLimit) return Result::fail("应用版本元数据超过2 MiB");
+    if (bytes.size()>MetadataLimit) return Result::fail("Application release metadata exceeds 2 MiB");
     const auto document=QJsonDocument::fromJson(bytes);
-    if (!document.isArray() || document.array().size()>50) return Result::fail("应用版本列表无效");
+    if (!document.isArray() || document.array().size()>50) return Result::fail("Invalid application release list");
     const auto current=QVersionNumber::fromString(currentVersion);
-    if (current.segmentCount()!=3) return Result::fail("当前应用版本无效");
+    if (current.segmentCount()!=3) return Result::fail("Invalid current application version");
     QVersionNumber highest=current;
     QJsonObject selected;
     bool newerRelease=false;
@@ -70,7 +72,7 @@ Result AppUpdateSource::parseReleases(const QByteArray& bytes,const QString& cur
                   {"sha256",digest.captured(1)},{"bytes",size},{"release_url",releaseUrl.toString()},
                   {"prerelease",release.value("prerelease").toBool()}};
     }
-    if (selected.isEmpty() && newerRelease) return Result::fail("新版缺少可验证的 Windows x64 更新资产或 SHA-256");
+    if (selected.isEmpty() && newerRelease) return Result::fail(localized("AppUpdateSource","The release has no verifiable Windows x64 update asset or SHA-256"));
     if (selected.isEmpty()) return {true,{},{{"up_to_date",true},{"version",currentVersion}}};
     return {true,{},selected};
 }
@@ -79,7 +81,7 @@ Result AppUpdateSource::verifyArchive(const QByteArray& bytes,const QJsonObject&
     const auto expected=release.value("bytes").toDouble();
     if (bytes.isEmpty() || bytes.size()>ArchiveLimit || bytes.size()!=expected ||
         QString::fromLatin1(QCryptographicHash::hash(bytes,QCryptographicHash::Sha256).toHex())!=release.value("sha256").toString())
-        return Result::fail("应用更新包的大小或 SHA-256 不符，未保存候选");
+        return Result::fail(localized("AppUpdateSource","Update size or SHA-256 mismatch; the candidate was not saved"));
     return {};
 }
 
@@ -88,14 +90,14 @@ Result AppUpdateSource::stageArchive(const QByteArray& bytes,const QJsonObject& 
     if (!checked.ok) return checked;
     const auto asset=release.value("asset").toString();
     if (!QRegularExpression("^(?:Banapig|Banapig)-[0-9]{1,4}\\.[0-9]{1,4}\\.[0-9]{1,4}-windows-x64-portable\\.zip$").match(asset).hasMatch())
-        return Result::fail("更新包名称无效");
+        return Result::fail("Invalid update package name");
     const QString directory=QDir(dataRoot).filePath("updates");
-    if (QFileInfo(directory).isSymLink() || !QDir().mkpath(directory)) return Result::fail("无法创建应用更新目录");
+    if (QFileInfo(directory).isSymLink() || !QDir().mkpath(directory)) return Result::fail("Could not create the application update directory");
     const QString target=QDir(directory).filePath(asset);
-    if (QFileInfo(target).isSymLink()) return Result::fail("更新包目标不能是符号链接");
+    if (QFileInfo(target).isSymLink()) return Result::fail("The update destination cannot be a symbolic link");
     QSaveFile output(target);
     if (!output.open(QIODevice::WriteOnly) || output.write(bytes)!=bytes.size() || !output.commit())
-        return Result::fail("更新包保存失败；当前应用保持不变");
+        return Result::fail(localized("AppUpdateSource","Could not save the update; the current application is unchanged"));
     return Result{true,{},{{"version",release.value("version")},{"path",target},
                             {"sha256",release.value("sha256")},{"bytes",release.value("bytes")},
                             {"release_url",release.value("release_url")},{"prerelease",release.value("prerelease")}}};
@@ -104,16 +106,16 @@ Result AppUpdateSource::stageArchive(const QByteArray& bytes,const QJsonObject& 
 void AppUpdateSource::check(const QString& currentVersion,Completion done,bool managed) {
 #ifndef Q_OS_WIN
     Q_UNUSED(currentVersion);Q_UNUSED(managed);
-    done(Result::fail("Unsupported：此平台尚不支持应用更新签名验证"));return;
+    done(Result::fail("Unsupported: application update signature verification is unavailable on this platform"));return;
 #endif
-    if (busy_) { done(Result::fail("应用更新任务正在进行")); return; }
+    if (busy_) { done(Result::fail(localized("AppUpdateSource","An application update is already running"))); return; }
     busy_=true; release_={}; const auto token=++generation_;
     done_=[done=std::move(done)](Result result,QByteArray) mutable { done(result); };
     downloader_->download(QUrl("https://api.github.com/repos/downdone/banapig/releases?per_page=20"),
         [this,token,currentVersion,managed](Result result,QByteArray bytes) {
             if (token!=generation_) return;
             if (result.ok) result=parseReleases(bytes,currentVersion,managed);
-            else result.error="检查应用版本失败。"+result.error;
+            else result.error=QCoreApplication::translate("AppUpdateSource","Could not check application releases")+result.error;
             if(result.ok&&!result.data.value("up_to_date").toBool()){checkMetadata(std::move(result),token);return;}
             finishCheck(std::move(result));
         },{},0,MetadataLimit);
@@ -130,7 +132,7 @@ void AppUpdateSource::checkMetadata(Result selected,quint64 token){
     // 同一downloader串行取两份小元数据；取消在每个阶段撤销整条链，未验签不暴露可下载候选。
     downloader_->download(QUrl(base),[this,token,base,selected](Result result,QByteArray manifest){
         if(token!=generation_)return;
-        if(!result.ok){finishCheck(Result::fail("无法读取更新签名清单；请重试或查看发布页"));return;}
+        if(!result.ok){finishCheck(Result::fail(localized("AppUpdateSource","Could not read the update signature manifest; retry or open the release page")));return;}
         downloader_->download(QUrl(base+".sig"),[this,token,selected,manifest=std::move(manifest)](Result result,QByteArray envelope){
             if(token!=generation_)return;
             if(result.ok){
@@ -138,14 +140,14 @@ void AppUpdateSource::checkMetadata(Result selected,quint64 token){
                 result=verifySignedUpdateMetadata(manifest,envelope,{value.value("version").toString(),value.value("tag").toString(),
                     value.value("asset").toString(),value.value("sha256").toString(),value.value("prerelease").toBool(),
                     qint64(value.value("bytes").toDouble())},signaturePolicy_->keys,signaturePolicy_->verifier);
-            }else result=Result::fail("无法读取更新签名；请重试或查看发布页");
+            }else result=Result::fail(localized("AppUpdateSource","Could not read the update signature; retry or open the release page"));
             finishCheck(result.ok?selected:result);
         },{},0,4096);
     },{},0,65536);
 }
 
 void AppUpdateSource::download(DownloadDone done) {
-    if (busy_ || release_.isEmpty()) { done(Result::fail("请先检查可用的应用版本"),{}); return; }
+    if (busy_ || release_.isEmpty()) { done(Result::fail(localized("AppUpdateSource","Check available application releases first")),{}); return; }
     busy_=true; done_=std::move(done); const auto token=++generation_;
     const auto release=release_;
     DownloadPolicy policy; policy.timeoutSeconds=120;
@@ -159,6 +161,6 @@ void AppUpdateSource::download(DownloadDone done) {
 void AppUpdateSource::cancel() {
     if (!busy_) return;
     ++generation_; downloader_->cancel(); busy_=false;
-    auto done=std::move(done_); if (done) done(Result::fail("应用更新已取消"),{});
+    auto done=std::move(done_); if (done) done(Result::fail(localized("AppUpdateSource","Application update cancelled")),{});
 }
 }

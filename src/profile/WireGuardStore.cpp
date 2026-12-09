@@ -4,6 +4,8 @@
 // lifecycle: prepare and index commit preserve the prior active and last-good versions
 // tests: wireguard_profile_tests
 // spec: docs/architecture.md
+#include <QCoreApplication>
+#include "domain/LocalizedText.h"
 #include "domain/RuntimeFailure.h"
 #include "WireGuardStore.h"
 #include "domain/Validation.h"
@@ -53,29 +55,29 @@ QJsonObject toJson(const WireGuardProfile& profile) {
 
 Result readSealed(PlatformServices& platform, const QString& path, qsizetype limit, QJsonObject& object) {
     const QFileInfo info(path);
-    if (!safeEntry(path) || !info.isFile()) return Result::fail("WireGuard 数据文件不可用");
+    if (!safeEntry(path) || !info.isFile()) return Result::fail("The WireGuard data file is unavailable");
     QByteArray encrypted, plain;
     auto read = readFile(path, encrypted, limit);
     if (read.ok) read = platform.open(encrypted, plain);
-    if (!read.ok || plain.size() > limit) return Result::fail("WireGuard 数据无法读取或解密");
+    if (!read.ok || plain.size() > limit) return Result::fail("WireGuard data cannot be read or decrypted");
     const auto document = QJsonDocument::fromJson(plain);
     plain.fill('\0');
-    if (!document.isObject()) return Result::fail("WireGuard 数据格式损坏");
+    if (!document.isObject()) return Result::fail("WireGuard data is malformed");
     object = document.object();
     return {};
 }
 
 Result writeSealed(PlatformServices& platform, const QString& path, const QJsonObject& object, qsizetype limit) {
-    if (!safeEntry(path)) return Result::fail("WireGuard 数据路径不可用");
+    if (!safeEntry(path)) return Result::fail("The WireGuard data path is unavailable");
     QByteArray encrypted;
     auto plain = QJsonDocument(object).toJson(QJsonDocument::Compact);
-    if (plain.size() > limit) return Result::fail("WireGuard 数据超过大小限制");
+    if (plain.size() > limit) return Result::fail("WireGuard data exceeds the size limit");
     const auto seal = platform.seal(plain, encrypted);
     plain.fill('\0');
     if (!seal.ok || encrypted.isEmpty() || encrypted.size() > limit)
-        return Result::fail("WireGuard 数据加密失败，保留原状态");
+        return Result::fail("Could not encrypt WireGuard data; the original state was retained");
     const auto result = writeAtomic(path, encrypted);
-    return result.ok ? Result{} : Result::fail("WireGuard 数据写入失败，保留原状态");
+    return result.ok ? Result{} : Result::fail("Could not write WireGuard data; the original state was retained");
 }
 }
 
@@ -87,7 +89,7 @@ QString WireGuardStore::versionPath(const QString& id, const QString& version) c
 }
 
 WireGuardCatalog WireGuardStore::load() const {
-    const auto corrupt = Result::fail("WireGuard 索引损坏或无法解密，保留原数据并停止写入");
+    const auto corrupt = Result::fail("The WireGuard index is corrupt or cannot be decrypted; original data was retained and writes were stopped");
     const auto path = root_ + "/catalog.dat";
     if (!safeEntry(root_) || !safeEntry(path)) return {corrupt, {}};
     if (!QFileInfo::exists(path)) return {};
@@ -123,7 +125,7 @@ WireGuardCatalog WireGuardStore::load() const {
 WireGuardCatalog WireGuardStore::saveCandidate(const QString& name, const QByteArray& source,
                                               const QString& id, const QString& expectedCandidate) const {
     const auto normalizedName = name.trimmed();
-    if (!validName(normalizedName)) return {Result::fail("WireGuard 配置名称无效"), {}};
+    if (!validName(normalizedName)) return {Result::fail(localized("WireGuardStore","Invalid WireGuard profile name")), {}};
 
     WireGuardConfig parsed;
     const auto valid = parseWireGuard(source, parsed);
@@ -135,9 +137,9 @@ WireGuardCatalog WireGuardStore::saveCandidate(const QString& name, const QByteA
         [&](const auto& profile) { return profile.id == id; });
     if ((!id.isEmpty() && (row == next.profiles.end() || row->candidate != expectedCandidate)) ||
         (id.isEmpty() && !expectedCandidate.isEmpty()))
-        return {runtimeFailure("VERSION_CONFLICT","WireGuard 配置已被删除或版本已改变，请重新读取"), {}};
+        return {runtimeFailure("VERSION_CONFLICT",QCoreApplication::translate("WireGuardStore","The WireGuard profile was deleted or its version changed; reload it")), {}};
     if (id.isEmpty() && next.profiles.size() >= maxProfiles)
-        return {Result::fail("WireGuard 配置数量已满，请先删除不用的配置"), {}};
+        return {Result::fail(localized("WireGuardStore","The WireGuard profile limit was reached; delete unused profiles first")), {}};
 
     auto updated = row == next.profiles.end() ? WireGuardProfile{} : *row;
     const auto previous = updated.candidate;
@@ -150,9 +152,9 @@ WireGuardCatalog WireGuardStore::saveCandidate(const QString& name, const QByteA
     const auto versions = root_ + "/versions";
     if (!safeEntry(root_) || !safeEntry(versions) ||
         !platform_->secureDirectory(root_).ok || !platform_->secureDirectory(versions).ok)
-        return {Result::fail("无法准备 WireGuard 私有数据目录"), {}};
+        return {Result::fail("Could not prepare the private WireGuard data directory"), {}};
     const auto path = versionPath(updated.id, updated.candidate);
-    if (QFileInfo::exists(path)) return {Result::fail("WireGuard 版本已存在"), {}};
+    if (QFileInfo::exists(path)) return {Result::fail("The WireGuard version already exists"), {}};
     const QJsonObject snapshot{{"schema",1}, {"id",updated.id}, {"version",updated.candidate},
                                {"source",QString::fromLatin1(source.toBase64())}};
     auto result = writeSealed(*platform_, path, snapshot, versionLimit);
@@ -161,7 +163,7 @@ WireGuardCatalog WireGuardStore::saveCandidate(const QString& name, const QByteA
     WireGuardConfig checked;
     result = readVersion(updated.id, updated.candidate, checked);
     if (result.ok && checked.summary() != updated.summary)
-        result = Result::fail("WireGuard 版本读回与候选不一致");
+        result = Result::fail("WireGuard version readback differs from the candidate");
     if (result.ok) {
         if (row == next.profiles.end()) next.profiles.append(updated);
         else *row = updated;
@@ -183,17 +185,17 @@ WireGuardCatalog WireGuardStore::saveCandidate(const QString& name, const QByteA
 Result WireGuardStore::readVersion(const QString& id, const QString& version, WireGuardConfig& config,
                                    QByteArray* original) const {
     if (!isId(id) || !isId(version) || !safeEntry(root_) || !safeEntry(root_+"/versions"))
-        return Result::fail("WireGuard 版本路径无效");
+        return Result::fail("Invalid WireGuard version path");
     QJsonObject snapshot;
     const auto read = readSealed(*platform_, versionPath(id,version), versionLimit, snapshot);
     if (!read.ok) return read;
     if (snapshot.size() != 4 || snapshot.value("schema").toInt() != 1 ||
         snapshot.value("id").toString() != id || snapshot.value("version").toString() != version ||
         !snapshot.value("source").isString())
-        return Result::fail("WireGuard 版本身份或格式损坏");
+        return Result::fail("WireGuard version identity or format is corrupt");
     auto decoded = QByteArray::fromBase64Encoding(snapshot.value("source").toString().toLatin1(),
                                                   QByteArray::AbortOnBase64DecodingErrors);
-    if (!decoded) return Result::fail("WireGuard 版本来源损坏");
+    if (!decoded) return Result::fail("The WireGuard version source is corrupt");
     auto result = parseWireGuard(decoded.decoded, config);
     if (result.ok && original) *original=std::move(decoded.decoded);
     else decoded.decoded.fill('\0');
@@ -205,7 +207,7 @@ WireGuardCatalog WireGuardStore::markStarted(const QString& id,const QString& ve
     if (!catalog.result.ok) return catalog;
     auto row=std::find_if(catalog.profiles.begin(),catalog.profiles.end(),[&](const auto& profile) { return profile.id==id; });
     if (row==catalog.profiles.end() || (row->candidate!=version && row->active!=version && row->lastGood!=version))
-        return {Result::fail("WireGuard 配置版本已改变"),{}};
+        return {Result::fail(localized("WireGuardStore","The WireGuard profile version changed")),{}};
     WireGuardConfig config;
     const auto read=readVersion(id,version,config);
     if (!read.ok) return {read,{}};
@@ -223,7 +225,7 @@ WireGuardCatalog WireGuardStore::updateProfile(const QString& id,const std::opti
     if (!catalog.result.ok) return catalog;
     auto row=std::find_if(catalog.profiles.begin(),catalog.profiles.end(),[&](const auto& profile) { return profile.id==id; });
     if (row==catalog.profiles.end() || (name && !validName(name->trimmed())))
-        return {Result::fail("WireGuard 配置或名称无效"),{}};
+        return {Result::fail(localized("WireGuardStore","Invalid WireGuard profile or name")),{}};
     const auto previous=*row;
     if (name) row->name=name->trimmed();
     else catalog.profiles.erase(row);

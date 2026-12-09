@@ -1,0 +1,179 @@
+{
+  "schema": 1,
+  "entries": [
+    {
+      "path": "src/app/AppControllerLinkState.cpp",
+      "rule": "error-mutation",
+      "snippet": "detail.error = observation.value(\"",
+      "reason": "pre-existing; ratchet down"
+    },
+    {
+      "path": "src/app/AppControllerLiveViews.cpp",
+      "rule": "error-mutation",
+      "snippet": "result.error = diagnostics_.sanitize(re",
+      "reason": "pre-existing; ratchet down"
+    },
+    {
+      "path": "src/app/AppControllerPreferences.cpp",
+      "rule": "error-mutation",
+      "snippet": "observed.error += rollback.ok?\"",
+      "reason": "pre-existing; ratchet down"
+    },
+    {
+      "path": "src/app/AppUpdateSource.cpp",
+      "rule": "error-mutation",
+      "snippet": "result.error = QCoreApplication::transl",
+      "reason": "pre-existing; ratchet down"
+    },
+    {
+      "path": "src/app/OperationReceipts.cpp",
+      "rule": "error-mutation",
+      "snippet": "receipt.error = text",
+      "reason": "sole redaction owner rewrites the snapshot"
+    },
+    {
+      "path": "src/app/WebsiteTests.cpp",
+      "rule": "error-mutation",
+      "snippet": "result.error = valid?QString():Diagnost",
+      "reason": "pre-existing; ratchet down"
+    },
+    {
+      "path": "src/domain/HotkeyBindings.cpp",
+      "rule": "fail-translate",
+      "snippet": "Result::fail(QCoreApplication::translate(",
+      "reason": "pre-existing; ratchet down"
+    },
+    {
+      "path": "src/domain/TunOptions.cpp",
+      "rule": "fail-translate",
+      "snippet": "Result::fail(QCoreApplication::translate(",
+      "reason": "pre-existing; ratchet down"
+    },
+    {
+      "path": "src/main.cpp",
+      "rule": "literal-ui-text",
+      "snippet": "QMessageBox::critical(\"Banapig\")",
+      "reason": "brand name, not translatable"
+    },
+    {
+      "path": "src/main.cpp",
+      "rule": "literal-ui-text",
+      "snippet": "QMessageBox::warning(\"Banapig\")",
+      "reason": "brand name, not translatable"
+    },
+    {
+      "path": "src/platform/windows/TunNative.cpp",
+      "rule": "fail-translate",
+      "snippet": "Result::fail(QCoreApplication::translate(",
+      "reason": "pre-existing; ratchet down"
+    },
+    {
+      "path": "src/profile/NodeDirectoryReader.cpp",
+      "rule": "error-mutation",
+      "snippet": "out.error = \"",
+      "reason": "pre-existing; ratchet down"
+    },
+    {
+      "path": "src/profile/NodeDirectoryReader.cpp",
+      "rule": "error-mutation",
+      "snippet": "out.error = QCoreApplication::transl",
+      "reason": "pre-existing; ratchet down"
+    },
+    {
+      "path": "src/profile/SubscriptionDownloader.cpp",
+      "rule": "fail-translate",
+      "snippet": "Result::fail(QCoreApplication::translate(",
+      "reason": "pre-existing; ratchet down"
+    },
+    {
+      "path": "src/ui/ChainPreview.h",
+      "rule": "fail-translate",
+      "snippet": "Result::fail(QCoreApplication::translate(",
+      "reason": "pre-existing; ratchet down"
+    },
+    {
+      "path": "src/ui/ImportDialog.cpp",
+      "rule": "literal-ui-text",
+      "snippet": "setPlaceholderText(\"https://example.com/subscription\")",
+      "reason": "example value or format hint, not prose"
+    },
+    {
+      "path": "src/ui/MainWindow.cpp",
+      "rule": "literal-ui-text",
+      "snippet": "setWindowTitle(\"Banapig\")",
+      "reason": "brand name, not translatable"
+    },
+    {
+      "path": "src/ui/MainWindowOverview.cpp",
+      "rule": "error-mutation",
+      "snippet": "card.error = new QLabel(errorRow)",
+      "reason": "pre-existing; ratchet down"
+    },
+    {
+      "path": "src/ui/MainWindowWireGuard.cpp",
+      "rule": "literal-ui-text",
+      "snippet": "setPlaceholderText(\"[Interface]\\n…\")",
+      "reason": "example value or format hint, not prose"
+    },
+    {
+      "path": "src/ui/NodeLinksEditor.cpp",
+      "rule": "literal-ui-text",
+      "snippet": "setPlaceholderText(\"ss://…\\nvmess://…\\nvless://…\\ntrojan://…\\nhysteria2://…\")",
+      "reason": "example value or format hint, not prose"
+    },
+    {
+      "path": "src/ui/ProviderDefinitionDialog.cpp",
+      "rule": "literal-ui-text",
+      "snippet": "setPlaceholderText(\"https://example.com/rules.yaml\")",
+      "reason": "example value or format hint, not prose"
+    },
+    {
+      "path": "src/ui/RuleBuilderPanel.cpp",
+      "rule": "literal-ui-text",
+      "snippet": "setPlaceholderText(QStringLiteral(\"(?i).*[/\\\\\\\\]chrome\\\\.exe$\"))",
+      "reason": "example value or format hint, not prose"
+    },
+    {
+      "path": "src/ui/RuleBuilderPanel.cpp",
+      "rule": "literal-ui-text",
+      "snippet": "setPlaceholderText(QStringLiteral(\"(?i)^chrome.*\\\\.exe$\"))",
+      "reason": "example value or format hint, not prose"
+    },
+    {
+      "path": "src/ui/RuleBuilderPanel.cpp",
+      "rule": "literal-ui-text",
+      "snippet": "setPlaceholderText(QStringLiteral(\"*\\\\chrome.exe\"))",
+      "reason": "example value or format hint, not prose"
+    },
+    {
+      "path": "src/ui/RuleBuilderPanel.cpp",
+      "rule": "literal-ui-text",
+      "snippet": "setPlaceholderText(QStringLiteral(\"C:\\\\Apps\\\\chrome.exe\"))",
+      "reason": "example value or format hint, not prose"
+    },
+    {
+      "path": "src/ui/RuleBuilderPanel.cpp",
+      "rule": "literal-ui-text",
+      "snippet": "setPlaceholderText(QStringLiteral(\"CN\"))",
+      "reason": "example value or format hint, not prose"
+    },
+    {
+      "path": "src/ui/RuleBuilderPanel.cpp",
+      "rule": "literal-ui-text",
+      "snippet": "setPlaceholderText(QStringLiteral(\"category-dev\"))",
+      "reason": "example value or format hint, not prose"
+    },
+    {
+      "path": "src/ui/RuleBuilderPanel.cpp",
+      "rule": "literal-ui-text",
+      "snippet": "setPlaceholderText(QStringLiteral(\"chrome*.exe\"))",
+      "reason": "example value or format hint, not prose"
+    },
+    {
+      "path": "src/ui/RuleBuilderPanel.cpp",
+      "rule": "literal-ui-text",
+      "snippet": "setPlaceholderText(QStringLiteral(\"chrome.exe\"))",
+      "reason": "example value or format hint, not prose"
+    }
+  ]
+}

@@ -5,7 +5,8 @@
 否则读屏软件只能报"按钮"。图标按钮是主要风险点。
 
 - 构造函数带文本（`new QPushButton("保存")`）→ 视为有名字；
-- 构造后 3 行内出现 `setText(<字面量>)` 或 `setAccessibleName(...)` → 有名字；
+- 构造后 3 行内出现 `setText(<字面量>)`、`setText(translate(...))`、
+  `setAccessibleName(...)` 或 `UiText::set(w,"text"/"accessibleName",...)` → 有名字；
 - 例外登记在 `tests/a11y_exemptions.txt`（每条写理由）。
 
 历史缺口用 `tests/a11y_baseline.txt` 作棘轮：只许减少。
@@ -29,6 +30,9 @@ CONSTRUCT = re.compile(r"new (" + "|".join(INTERACTIVE) + r")\b")
 NAME_WINDOW = 3
 HAS_TEXT = re.compile(r'setText\(\s*(?:QStringLiteral\(\s*)?"[^"]+"')
 HAS_ACCESSIBLE = re.compile(r"setAccessibleName\(\s*(?:QStringLiteral\(\s*)?(?:\"[^\"]+\"|[A-Za-z_]\w*)")
+# UiText 绑定和目录源文本同样是应用层的名字来源；漏掉它们会把已命名控件误判为缺口。
+UI_BINDING = re.compile(r'UiText::set\(\s*[^,]+,\s*"(?:text|accessibleName)"')
+TRANSLATED_TEXT = re.compile(r'setText\(\s*(?:QCoreApplication::translate|localized)\(')
 
 
 def load_lines(path: Path) -> list[str]:
@@ -54,7 +58,7 @@ def scan(root: Path) -> list[tuple[str, int, str]]:
             if re.search(r'"[^"]+"', line):
                 continue
             window = "\n".join(lines[index : index + NAME_WINDOW + 1])
-            if HAS_ACCESSIBLE.search(window) or HAS_TEXT.search(window):
+            if HAS_ACCESSIBLE.search(window) or HAS_TEXT.search(window) or UI_BINDING.search(window) or TRANSLATED_TEXT.search(window):
                 continue
             findings.append((path.name, index + 1, line.strip()[:100]))
     return findings
@@ -104,6 +108,8 @@ def self_test() -> int:
     sample.write_text(
         'auto* a=new QPushButton("保存");\n'
         "auto* b=new QToolButton; b->setAccessibleName(\"刷新\");\n"
+        "auto* d=new QToolButton; UiText::set(d,\"accessibleName\",localized(\"X\",\"Name\"));\n"
+        "auto* e=new QToolButton; e->setText(QCoreApplication::translate(\"X\",\"Name\"));\n"
         "auto* c=new QToolButton;\n",
         encoding="utf-8",
     )
@@ -111,7 +117,7 @@ def self_test() -> int:
     if len(findings) != 1 or "Sample.cpp" not in findings[0][0]:
         print("self-test: 未正确识别缺少名称的控件", file=sys.stderr)
         return 1
-    (root / "tests" / "a11y_baseline.txt").write_text("Sample.cpp:3\n", encoding="utf-8")
+    (root / "tests" / "a11y_baseline.txt").write_text("Sample.cpp:5\n", encoding="utf-8")
     if run(root) != 0:
         print("self-test: 入基线后仍失败", file=sys.stderr)
         return 1

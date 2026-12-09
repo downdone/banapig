@@ -5,6 +5,7 @@
 // tests: geo_dependency_tests
 // spec: docs/design/banapig-ui-ux-program.md
 #include "PreparedGeo.h"
+#include "domain/LocalizedText.h"
 #include "profile/GeoDependencies.h"
 #include "common/Async.h"
 #include <QObject>
@@ -24,19 +25,21 @@ public:
         });
     }
 private:
-    bool stop() {if(cancelled_&&cancelled_()){finish(Result::fail("Geo依赖准备已取消"));return true;}return false;}
+    bool stop() {if(cancelled_&&cancelled_()){auto failure=Result::fail(localized("PreparedGeo","Geo dependency preparation cancelled"));failure.data.insert("cancelled",true);finish(failure);return true;}return false;}
     void finish(Result result) {auto done=std::move(done_);deleteLater();if(done)done(result);}
     void next() {
         if(stop())return;if(queue_.isEmpty()){finish({});return;}
         const auto dependency=queue_.takeFirst();const QPointer<GeoWork> guard(this);
         fetch_(dependency.url,[guard,dependency](Result result,QByteArray bytes){
             if(!guard)return;if(guard->stop())return;
-            if(!result.ok){static const QHash<int,QString> causes{{QNetworkReply::TimeoutError,"请求超时"},{QNetworkReply::HostNotFoundError,"域名解析失败"},{QNetworkReply::ConnectionRefusedError,"目标拒绝连接"},{QNetworkReply::RemoteHostClosedError,"对端关闭连接"},{QNetworkReply::SslHandshakeFailedError,"TLS或证书校验失败"},{QNetworkReply::ProxyConnectionRefusedError,"代理拒绝连接"},{QNetworkReply::ProxyTimeoutError,"代理连接超时"}};
+            if(!result.ok){static const QHash<int,QString> causes{{QNetworkReply::TimeoutError,"Request timed out"},{QNetworkReply::HostNotFoundError,"DNS resolution failed"},{QNetworkReply::ConnectionRefusedError,"Destination connection refused"},{QNetworkReply::RemoteHostClosedError,"The peer closed the connection"},{QNetworkReply::SslHandshakeFailedError,"TLS or certificate validation failed"},{QNetworkReply::ProxyConnectionRefusedError,"Proxy connection refused"},{QNetworkReply::ProxyTimeoutError,"Proxy connection timed out"}};
                 const auto route=result.data.value("download_route").toString();
-                const auto label=route=="direct"?QString("直连"):route=="system"?QString("系统代理"):route=="custom"?QString("自定义代理"):route=="core"?QString("应用内核"):QString("所选路径");
+                const auto label=route=="direct"?QString("Direct"):route=="system"?QString("System proxy"):route=="custom"?QString("Custom proxy"):route=="core"?QString("Application core"):QString("Selected path");
                 const int status=result.data.value("http_status").toInt();
-                const auto cause=status>=400&&status<=599?QString("HTTP %1").arg(status):causes.value(result.data.value("transport_error").toInt(-1),"网络请求失败");
-                result.error="Geo下载失败："+dependency.name+" · "+label+" · "+cause+"；可在下载路径中更改后重试";guard->finish(result);return;}
+                const auto cause=status>=400&&status<=599?QString("HTTP %1").arg(status):causes.value(result.data.value("transport_error").toInt(-1),"Network request failed");
+                // 组合串以英文技术原文为参数保存源与事实，切语言后可整条重绘，无需为 label/cause 另建翻译键。
+                auto failure=Result::fail(localized("PreparedGeo","Geo download failed: %1 · %2 · %3; change the download path and retry").arg(dependency.name).arg(label).arg(cause));
+                failure.data=result.data;guard->finish(failure);return;}
             runTask(guard.data(),[work=guard->work_,name=dependency.name,bytes=std::move(bytes)]{return writeGeoDependency(work,name,bytes);},[guard](Result written){
                 if(!guard||guard->stop())return;if(!written.ok){guard->finish(written);return;}guard->next();
             });

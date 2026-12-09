@@ -1,13 +1,16 @@
-#include <QCoreApplication>
 #pragma once
+#include "common/Translation.h"
+#include "domain/LocalizedText.h"
 #include "NodePresentation.h"
 #include "ProxyTableModel.h"
 #include <QtWidgets>
+#include <utility>
 
 namespace banapig {
 // 节点行列表（H3 / 原型 01）：一张列表卡片里两段「手动选择 / 自动策略组」。
 // 分组不是独立模型：过滤结果（NodeFilter）提供成员，NodeRowModel 把它们拍平成
 // 「组头行 + 成员行」交给 QListView。折叠、计数与选路说明因此只在一处计算。
+// 会随语言变化的文本只保存 LocalizedText，绘制时 render()；语言切换只发 dataChanged。
 class NodeRowModel final : public QAbstractTableModel {
 public:
     // data() 的自定义角色：委托据此区分行类型并取副标题。
@@ -16,7 +19,10 @@ public:
         IsAutoGroup, IsCurrent, RegionCode, LatencyText, Subtitle, GroupNote, GroupCollapsed, SourceName, SourceStamp,
         IsNestedGroup, DelayFailed
     };
-    explicit NodeRowModel(QObject* parent = nullptr) : QAbstractTableModel(parent) {}
+    explicit NodeRowModel(QObject* parent = nullptr) : QAbstractTableModel(parent) {
+        // 语言切换只刷新呈现：不重置模型，选中与滚动位置保持。
+        connect(&Translation::instance(), &Translation::languageChanged, this, &NodeRowModel::refreshPresentation);
+    }
     // source 为 NodeFilter（任何以 UserRole 0 列给出成员名的模型都可以）。
     void setSource(QAbstractItemModel* source) {
         source_ = source;
@@ -31,8 +37,17 @@ public:
     }
     // 组类型决定整段归入「手动选择」还是「自动策略组」（Selector 手动，URLTest/Fallback 自动）。
     void setGroupAutomatic(bool automatic) { if (groupAutomatic_ == automatic) return; groupAutomatic_ = automatic; rebuild(); }
-    void setGroupContext(const QString& name,const QString& current) { if (groupName_==name&&groupCurrent_==current) return; groupName_=name; groupCurrent_=current; if (!rows_.isEmpty()) emit dataChanged(index(0,0),index(0,0)); }
-    void setSourceContext(const QString& name,const QString& stamp) { sourceName_=name; sourceStamp_=stamp; if (!rows_.isEmpty()) emit dataChanged(index(0,0),index(0,0)); }
+    // 组名、当前项与来源名只保存源/字面值；显示文本在 data()（绘制路径）里才 render()。
+    void setGroupContext(const QString& name, LocalizedText current) {
+        groupName_=LocalizedText::literal(name); groupCurrent_=std::move(current); refreshHeader();
+    }
+    void setSourceContext(const QString& name,const QString& stamp) {
+        sourceName_=LocalizedText::literal(name); sourceStamp_=stamp; refreshHeader();
+    }
+    // 呈现刷新入口：只对当前行范围重发 dataChanged，不 reset/不重建/不改选中。
+    void refreshPresentation() {
+        if (!rows_.isEmpty()) emit dataChanged(index(0,0), index(rows_.size()-1,0));
+    }
     bool groupAutomatic() const { return groupAutomatic_; }
     void setCollapsed(bool automaticGroup, bool collapsed) {
         auto& value = automaticGroup ? autoCollapsed_ : manualCollapsed_;
@@ -68,12 +83,19 @@ public:
         if (row.member < 0) {
             switch (role) {
             case RowKind: return 0;
-            case Qt::DisplayRole: return groupName_.isEmpty()?(automatic?QCoreApplication::translate("Nodes","Automatic group"):QCoreApplication::translate("Nodes","Manual selection")):groupName_;
-            case SourceName: return sourceName_;
+            case Qt::DisplayRole: {
+                const auto name=groupName_.render();
+                return name.isEmpty()?(automatic?localized("Nodes","Automatic group"):localized("Nodes","Manual selection")).render():name;
+            }
+            case SourceName: return sourceName_.render();
             case SourceStamp: return sourceStamp_;
-            case GroupNote: return QCoreApplication::translate("Nodes","%1 items").arg(members_.size());
+            case GroupNote: return localized("Nodes","Items: %1").arg(members_.size()).render();
             case GroupCollapsed: return collapsed(automatic);
-            case Subtitle: return groupCurrent_.isEmpty()?QCoreApplication::translate("Nodes","No member selected"):QCoreApplication::translate("Nodes","Current → ")+groupCurrent_;
+            case Subtitle: {
+                const auto current=groupCurrent_.render();
+                return current.isEmpty()?localized("Nodes","No member selected").render()
+                                       :localized("Nodes","Current → ").render()+current;
+            }
             case IsAutoGroup: return automatic;
             default: return {};
             }
@@ -92,10 +114,10 @@ public:
         case LatencyText: return source_->data(column(2), Qt::DisplayRole);
         case Subtitle: {
             const auto type = source_->data(column(1), Qt::DisplayRole).toString();
-            return data(index,IsNestedGroup).toBool() ? QCoreApplication::translate("Nodes","Nested group") : type;
+            return data(index,IsNestedGroup).toBool() ? localized("Nodes","Nested group").render() : type;
         }
-        case Qt::AccessibleTextRole: return name+" · "+data(index,Subtitle).toString()+" · "+data(index,LatencyText).toString()+(name==current_?QCoreApplication::translate("Nodes"," · current member"):QString());
-        case Qt::AccessibleDescriptionRole: return automatic?QCoreApplication::translate("Nodes","Automatic routing; Enter does not change the member. F5: test; Ctrl+I: details"):QCoreApplication::translate("Nodes","Enter: select member; F5: test; Ctrl+I: details");
+        case Qt::AccessibleTextRole: return name+" · "+data(index,Subtitle).toString()+" · "+data(index,LatencyText).toString()+(name==current_?localized("Nodes"," · current member").render():QString());
+        case Qt::AccessibleDescriptionRole: return automatic?localized("Nodes","Automatic routing; Enter does not change the member. F5: test; Ctrl+I: details").render():localized("Nodes","Enter: select member; F5: test; Ctrl+I: details").render();
         case Qt::DisplayRole: return name;
         case Qt::ToolTipRole: return source_->data(column(0), Qt::ToolTipRole);
         default: return {};
@@ -103,10 +125,13 @@ public:
     }
 private:
     struct Row { int group = 0; int member = -1; };
+    // 组头字段受影响时只刷新组头行；成员行只在语言切换时由 refreshPresentation() 刷新。
+    void refreshHeader() { if (!rows_.isEmpty()) emit dataChanged(index(0,0),index(0,0)); }
     QAbstractItemModel* source_ = nullptr;
     QStringList members_;
     QVector<Row> rows_;
-    QString current_,groupName_,groupCurrent_,sourceName_,sourceStamp_;
+    QString current_,sourceStamp_;
+    LocalizedText groupName_,groupCurrent_,sourceName_;
     bool groupAutomatic_ = false, manualCollapsed_ = false, autoCollapsed_ = false;
 };
 }

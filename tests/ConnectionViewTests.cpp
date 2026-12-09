@@ -15,6 +15,7 @@
 #include <QDialogButtonBox>
 #include <QMessageBox>
 #include <QScopeGuard>
+#include <QPointer>
 #include <type_traits>
 #include "ui/ActivityTableModel.h"
 #include "ui/MainWindow.h"
@@ -23,6 +24,18 @@
 #include "app/ConnectionSession.h"
 #include "profile/ProfileStore.h"
 #include "MockHttp.h"
+#include "LanguageRoundTrip.h"
+#include "domain/LocalizedText.h"
+#include "ui/UiText.h"
+#include "ui/NodeRowModel.h"
+#include <QStandardItemModel>
+#include <QSet>
+#include <QAbstractButton>
+#include <QFile>
+#include <QLabel>
+#include <QTranslator>
+#include <QRegularExpression>
+#include "ui/MainWindow.h"
 #include <QtTest>
 #include <QTemporaryDir>
 #include <QTableView>
@@ -72,6 +85,96 @@ private slots:
         QCOMPARE(model.index(0,ConnectionColumns::Download).data(Qt::UserRole+1).toDouble(),512.0);QCOMPARE(model.index(0,0).data(Qt::UserRole+3),facts);
         QVERIFY(index.isValid());QCOMPARE(index.data(Qt::UserRole).toString(),QString("stable"));QCOMPARE(index.data().toString(),QString("user-%1.example"));QCOMPARE(resets.count(),0);
         QVERIFY(Translation::instance().setLanguage("zh_CN"));QCOMPARE(model.index(0,ConnectionColumns::State).data().toString(),QString::fromUtf8("暂停快照"));QCOMPARE(resets.count(),0);
+    }
+    void nodeRowContextFollowsLanguageWithoutReset() {
+        QStandardItemModel source;
+        for (const auto& name : {QStringLiteral("node-a"), QStringLiteral("node-b")}) {
+            auto* item = new QStandardItem(name);
+            item->setData(name, Qt::UserRole);
+            source.appendRow(item);
+        }
+        NodeRowModel model;
+        model.setSource(&source);
+        model.setGroupAutomatic(false);
+        model.setGroupContext(QStringLiteral("group-a"),
+                              localized("ProxyNodes", "Pending \u00b7 last observed %1").arg(QStringLiteral("12:00")));
+        const auto member = model.memberAt(1);
+        QSignalSpy reset(&model, &QAbstractItemModel::modelReset);
+        QSignalSpy changed(&model, &QAbstractItemModel::dataChanged);
+        QVERIFY(Translation::instance().setLanguage("en"));
+        QCoreApplication::processEvents();
+        QCOMPARE(reset.count(), 0);
+        QVERIFY(changed.count() > 0);
+        QCOMPARE(model.memberAt(1), member);
+        QVERIFY(Translation::instance().setLanguage("zh_CN"));
+        QCoreApplication::processEvents();
+        QCOMPARE(reset.count(), 0);
+    }
+    void englishUiAfterLanguageSwitchHasNoChinese() {
+        QTemporaryDir root; auto platform=std::make_shared<ViewPlatform>();
+        AppController c(root.path(),true,nullptr,platform);
+        QSignalSpy initialized(&c,&AppController::initialized); c.initialize(); QTRY_COMPARE(initialized.size(),1);
+        MainWindow window(&c); window.resize(1200,800); window.show();
+        const auto restore=qScopeGuard([]{Translation::instance().setLanguage("zh_CN");});
+        QVERIFY(Translation::instance().setLanguage("en"));
+        QCoreApplication::processEvents(); QCoreApplication::processEvents(); QCoreApplication::processEvents();
+        QStringList offenders;
+        const QRegularExpression han(QStringLiteral("[\u3400-\u9fff]"));
+        // Qt 自带的滚动条子控件在创建时由框架本地化，应用层无法重绑；仅这两个名字豁免。
+        const QSet<QString> frameworkOwned{QStringLiteral("ScrollLeftButton"),QStringLiteral("ScrollRightButton")};
+        const auto note=[&](const QString& name,const QString& where,const QString& text){
+            if(frameworkOwned.contains(name)||!han.match(text).hasMatch())return;
+            offenders<<where+":"+text.left(48);
+        };
+        for(auto* w:window.findChildren<QWidget*>()){
+            note(w->objectName(),w->objectName()+".tooltip",w->toolTip());
+            note(w->objectName(),w->objectName()+".a11y",w->accessibleName());
+            if(auto* label=qobject_cast<QLabel*>(w)) note(label->objectName(),label->objectName(),label->text());
+            if(auto* button=qobject_cast<QAbstractButton*>(w)) note(button->objectName(),button->objectName(),button->text());
+            if(auto* edit=qobject_cast<QLineEdit*>(w)) note(edit->objectName(),edit->objectName()+".placeholder",edit->placeholderText());
+        }
+        QVERIFY2(offenders.isEmpty(),qUtf8Printable(offenders.join(" | ")));
+    }
+    void bundledTranslationResourcesLoad() {
+        QFile zh(":/i18n/banapig_zh_CN.qm"); QVERIFY(zh.exists()); QVERIFY(zh.size()>4096);
+        QFile en(":/i18n/banapig_en.qm"); QVERIFY(en.exists());
+        QFile qt(":/i18n/qtbase_zh_CN.qm"); QVERIFY(qt.exists());
+        QTranslator translator; QVERIFY(translator.load(":/i18n/banapig_zh_CN.qm"));
+        QTranslator english; QVERIFY(english.load(":/i18n/banapig_en.qm"));
+        QTranslator framework; QVERIFY(framework.load(":/i18n/qtbase_zh_CN.qm"));
+    }
+    void englishUiContainsNoChineseLiterals() {
+        const auto restore=qScopeGuard([]{Translation::instance().setLanguage("zh_CN");});
+        QVERIFY(Translation::instance().setLanguage("en"));
+        QCoreApplication::processEvents();
+        QTemporaryDir root; auto platform=std::make_shared<ViewPlatform>();
+        AppController c(root.path(),true,nullptr,platform);
+        QSignalSpy initialized(&c,&AppController::initialized); c.initialize(); QTRY_COMPARE(initialized.size(),1);
+        MainWindow window(&c); window.resize(1200,800); window.show();
+        QCoreApplication::processEvents(); QCoreApplication::processEvents();
+        QStringList offenders;
+        const QRegularExpression han(QStringLiteral("[\u3400-\u9fff]"));
+        const auto note=[&](const QString& where,const QString& text){ if(han.match(text).hasMatch()) offenders<<where+":"+text.left(48); };
+        for(auto* w:window.findChildren<QWidget*>()){
+            note(w->objectName()+".tooltip",w->toolTip());
+            note(w->objectName()+".a11y",w->accessibleName());
+            if(auto* label=qobject_cast<QLabel*>(w)) note(label->objectName(),label->text());
+            if(auto* button=qobject_cast<QAbstractButton*>(w)) note(button->objectName(),button->text());
+            if(auto* edit=qobject_cast<QLineEdit*>(w)) note(edit->objectName()+".placeholder",edit->placeholderText());
+        }
+        QVERIFY2(offenders.isEmpty(),qUtf8Printable(offenders.join(" | ")));
+    }
+    void languageRoundTripHelperKeepsUiTextBindingInSync() {
+        QWidget root; auto* label=new QLabel(&root); label->setObjectName("roundTripProbe");
+        UiText::set(label,"text",localized("Settings","Appearance"));
+        QSet<QString> seen;
+        QVERIFY(banapig::test::runInBothLanguages(root,[&]{
+            // 期望值取自当前语言的同一目录项，不硬编码某一种译文。
+            const auto expected=QCoreApplication::translate("Settings","Appearance");
+            QCOMPARE(label->text(),expected);
+            seen.insert(label->text());
+        }));
+        QCOMPARE(seen.size(),2);
     }
     void sparseConnectionRefreshPreservesIdentityAndBoundsNotifications() {
         ActivityTableModel model(true);
@@ -547,7 +650,7 @@ private slots:
         MainWindow window(&c); window.show(); window.setPage(4); QTRY_VERIFY(c.connectionsCurrent()); auto* table=window.findChild<QTableView*>("connectionsTable"); table->selectRow(0); banapig::test::requireChild<QAction>(&window,"connectionDetailsAction")->trigger(); auto* details=window.findChild<QFrame*>("nodeDetailsDrawer"); QVERIFY(details&&details->isVisible());
         QCOMPARE(details->findChild<QLabel*>("drawerTitle")->text(),QString("连接详情"));
         const auto screenshot=qEnvironmentVariable("BANAPIG_UI_SCREENSHOTS"); if (!screenshot.isEmpty()) { QDir().mkpath(screenshot); QTest::qWait(40); QVERIFY(window.grab().save(screenshot+"/connection-inspector-page.png")); window.resize(1440,900); QTest::qWait(40); QVERIFY(window.grab().save(screenshot+"/connection-inspector-side.png")); }
-        details->findChild<QAction*>("connectionRule_DOMAIN")->trigger(); QPointer<RuleOverlayDialog> overlay=window.findChild<RuleOverlayDialog*>(); QVERIFY(overlay); auto* rules=overlay->findChild<QTableWidget*>("prependRulesTable"); QCOMPARE(rules->rowCount(),1); QCOMPARE(rules->item(0,1)->text(),QString("example.test")); QCOMPARE(rules->item(0,2)->text(),QString("G")); QVERIFY(overlay->findChild<QLabel*>("ruleDraftOrigin")->text().contains("快照"));
+        details->findChild<QAction*>("connectionRule_DOMAIN")->trigger(); QPointer<RuleOverlayDialog> overlay=window.findChild<RuleOverlayDialog*>(); QVERIFY(overlay); auto* rules=overlay->findChild<QTableWidget*>("prependRulesTable"); QCOMPARE(rules->rowCount(),1); QCOMPARE(rules->item(0,1)->text(),QString("example.test")); QCOMPARE(rules->item(0,2)->text(),QString("G")); auto* origin=overlay->findChild<QLabel*>("ruleDraftOrigin"); QVERIFY(origin); QVERIFY(!origin->text().isEmpty()); const auto zhOrigin=origin->text(); { const auto restoreLanguage=qScopeGuard([]{Translation::instance().setLanguage("zh_CN");}); QSignalSpy commands(&c,&AppController::operationStarted); QVERIFY(Translation::instance().setLanguage("en")); QCoreApplication::processEvents(); QCoreApplication::processEvents(); QVERIFY(!origin->text().isEmpty()); QVERIFY(origin->text()!=zhOrigin); QCOMPARE(commands.size(),0); }
         // Reject dirty child through the real discard guard, never save or mutate the parent draft.
         QTimer::singleShot(0,[] { if (auto* box=qobject_cast<QMessageBox*>(QApplication::activeModalWidget())) box->button(QMessageBox::Yes)->click(); }); overlay->close();
         QTRY_VERIFY(overlay.isNull()); QCOMPARE(c.profiles()[0].customRules,QStringList{}); QCOMPARE(c.profiles()[0].active,prepared.version); QCOMPARE(finished.size(),0); for (const auto& request:server.requests) QVERIFY(request.startsWith("GET ")); QCOMPARE(platform->writes,0);
@@ -737,6 +840,54 @@ private slots:
         auto* emptyLabel=connectionsEmpty->viewport()->findChild<QLabel*>("emptyState"); QVERIFY(emptyLabel);
         QTRY_VERIFY(emptyLabel->isVisible()); QCOMPARE(emptyLabel->text(),QString("还没有配置"));
         QSignalSpy exited(&c,&AppController::exitReady); c.requestExit(); QTRY_COMPARE(exited.size(),1);
+    }
+    // i18n35 共享空态：连接页在没有任何配置时显示 ProfileSetup 的共享文案。
+    // 语言往返只重译既有控件，不重建控件、不重发命令，也不写平台或配置。
+    void profileSetupEmptyStateFollowsLanguageWithoutCommands() {
+        const auto restore=qScopeGuard([]{Translation::instance().setLanguage("zh_CN");});
+        QVERIFY(Translation::instance().setLanguage("zh_CN"));
+        QTemporaryDir root; auto platform=std::make_shared<ViewPlatform>();
+        AppController c(root.path(),true,nullptr,platform);
+        QSignalSpy initialized(&c,&AppController::initialized); c.initialize(); QTRY_COMPARE(initialized.size(),1);
+        MainWindow window(&c); window.resize(940,620); window.show(); window.setPage(4);
+        QCoreApplication::processEvents();
+        auto* table=banapig::test::requireChild<QTableView>(&window,"connectionsTable");
+        auto* empty=table->viewport()->findChild<QLabel*>("emptyState");
+        auto* action=table->viewport()->findChild<QPushButton*>("emptyStateAction");
+        QVERIFY(empty&&action);
+        QTRY_VERIFY(empty->isVisible());
+        QTRY_VERIFY(action->isVisible());
+        // 期望值只取自同一目录项，不写死任何一种译文。
+        QCOMPARE(empty->text(),QCoreApplication::translate("ProfileSetup","No profiles yet"));
+        QCOMPARE(action->text(),QCoreApplication::translate("ProfileSetup","Import profile"));
+        const auto chineseTitle=empty->text(),chineseAction=action->text();
+        QPointer<QLabel> emptyIdentity(empty);
+        QPointer<QPushButton> actionIdentity(action);
+        QSignalSpy finished(&c,&AppController::operationFinished);
+        const auto generation=c.state().generation;
+        const auto profileCount=c.profiles().size();
+        for (const auto& language : {QStringLiteral("zh_CN"),QStringLiteral("en"),QStringLiteral("zh_CN")}) {
+            QVERIFY2(Translation::instance().setLanguage(language),"语言未生效");
+            QCoreApplication::processEvents();
+            QTRY_COMPARE(empty->text(),QCoreApplication::translate("ProfileSetup","No profiles yet"));
+            QTRY_COMPARE(action->text(),QCoreApplication::translate("ProfileSetup","Import profile"));
+            // 控件身份不变：切换语言只重译，不重建空态。
+            QVERIFY(emptyIdentity&&actionIdentity);
+            QCOMPARE(table->viewport()->findChild<QLabel*>("emptyState"),emptyIdentity.data());
+            QCOMPARE(table->viewport()->findChild<QPushButton*>("emptyStateAction"),actionIdentity.data());
+            QVERIFY(empty->isVisible()); QVERIFY(action->isVisible());
+            if (language==QStringLiteral("en")) {
+                // 英文态必须真的换了文案，而不只是期望值跟着翻译器走。
+                QVERIFY2(empty->text()!=chineseTitle,"空态标题没有随语言变化");
+                QVERIFY2(action->text()!=chineseAction,"空态按钮没有随语言变化");
+            }
+            // 只改显示：不重发导入/保存/采样命令，不写平台。
+            QCOMPARE(finished.size(),0);
+            QCOMPARE(c.profiles().size(),profileCount);
+            QVERIFY(c.wireGuardProfiles().isEmpty());
+            QCOMPARE(c.state().generation,generation);
+            QCOMPARE(platform->writes,0);
+        }
     }
 };
 QTEST_MAIN(ConnectionViewTests)

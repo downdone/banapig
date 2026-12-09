@@ -4,6 +4,8 @@
 // lifecycle: bounded pure verification before any downloadable candidate is exposed
 // tests: app_update_tests
 // spec: docs/adr/0092-signed-update-metadata.md
+#include <QCoreApplication>
+#include "domain/LocalizedText.h"
 #include "SignedUpdateMetadata.h"
 #include "UpdateTrust.h"
 #include <QCryptographicHash>
@@ -23,7 +25,7 @@ std::vector<UpdateTrustKey> releaseTrustKeys(){
 }
 Result verifySignedUpdateMetadata(const QByteArray& manifest,const QByteArray& envelope,const SignedUpdateIdentity& expected,
                                   const std::vector<UpdateTrustKey>& keys,UpdateVerifier verifier){
-    const auto fail=[] {return Result::fail("更新发布签名或身份校验失败；请重试或从发布页核对版本，当前应用未改变");};
+    const auto fail=[] {return Result::fail(localized("SignedUpdateMetadata","Update signature or release identity verification failed; retry or check the release page. The current application is unchanged"));};
     if(manifest.isEmpty()||manifest.size()>65536||envelope.isEmpty()||envelope.size()>4096||!verifier)return fail();
     const auto signature=QJsonDocument::fromJson(envelope).object();
     if(signature.size()!=4||signature.value("format").toInt()!=1||signature.value("algorithm").toString()!="ecdsa-p256-sha256-p1363")return fail();

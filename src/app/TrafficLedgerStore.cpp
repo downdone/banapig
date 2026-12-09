@@ -26,7 +26,7 @@ bool isLedgerFileName(const QString& path) {
 }
 
 QString corruptMessage(const QString& reason) {
-    return QStringLiteral("流量账本文件损坏或无法读取，未加载也未覆盖：%1").arg(reason);
+    return QStringLiteral("The traffic ledger is corrupt or unreadable; it was neither loaded nor overwritten: %1").arg(reason);
 }
 
 } // namespace
@@ -43,20 +43,20 @@ QString TrafficLedgerStore::filePath() const {
 // 损坏状态下的写入一律拒绝：既不把空账本写回去掩盖原文件，也不让内存继续累计无法持久化的读数。
 Result TrafficLedgerStore::refuseWhenCorrupt() const {
     if (!corrupt_) return {};
-    return Result::fail(error_.isEmpty() ? QStringLiteral("流量账本文件损坏，需先 reset 才能写入")
+    return Result::fail(error_.isEmpty() ? QStringLiteral("The traffic ledger is corrupt; reset it before writing")
                                         : error_);
 }
 
 // dataRoot 必须是目录（或尚不存在、可创建）：把文件路径误当数据目录时立刻报错，而不是当空账本。
 Result TrafficLedgerStore::validateDataRoot() const {
-    if (dataRoot_.isEmpty()) return Result::fail(QStringLiteral("数据目录无效"));
+    if (dataRoot_.isEmpty()) return Result::fail(QStringLiteral("Invalid data directory"));
     const QFileInfo root(dataRoot_);
-    if (root.exists() && !root.isDir()) return Result::fail(QStringLiteral("数据目录不是目录"));
+    if (root.exists() && !root.isDir()) return Result::fail(QStringLiteral("The data directory is not a directory"));
     return {};
 }
 
 Result TrafficLedgerStore::load(const QDateTime& now) {
-    if (!now.isValid() || !now.date().isValid()) return Result::fail(QStringLiteral("时间无效"));
+    if (!now.isValid() || !now.date().isValid()) return Result::fail(QStringLiteral("Invalid timestamp"));
     if (const auto root = validateDataRoot(); !root.ok) return root;
 
     // 每次 load 都从磁盘重建：先丢掉上一次的内存状态，避免把旧进程数据当已加载。
@@ -66,13 +66,13 @@ Result TrafficLedgerStore::load(const QDateTime& now) {
     error_.clear();
 
     const QString path = filePath();
-    if (!isLedgerFileName(path)) return Result::fail(QStringLiteral("流量账本路径不合法"));
+    if (!isLedgerFileName(path)) return Result::fail(QStringLiteral("Invalid traffic ledger path"));
 
     const QFileInfo info(path);
     // 损坏文件先判，再判是否存在：悬空符号链接的 exists() 是假，但同样不能当空账本。
     if (info.isSymLink() || info.isDir()) {
         corrupt_ = true;
-        error_ = corruptMessage(QStringLiteral("不是普通文件"));
+        error_ = corruptMessage(QStringLiteral("Not a regular file"));
         return Result::fail(error_);
     }
     if (!info.exists()) {
@@ -82,7 +82,7 @@ Result TrafficLedgerStore::load(const QDateTime& now) {
     }
     if (info.size() > kMaxFileBytes) {
         corrupt_ = true;
-        error_ = corruptMessage(QStringLiteral("超过 %1 字节上限").arg(kMaxFileBytes));
+        error_ = corruptMessage(QStringLiteral("Exceeds the %1-byte limit").arg(kMaxFileBytes));
         return Result::fail(error_);
     }
 
@@ -98,7 +98,7 @@ Result TrafficLedgerStore::load(const QDateTime& now) {
     const auto document = QJsonDocument::fromJson(bytes, &parse);
     if (parse.error != QJsonParseError::NoError || !document.isObject()) {
         corrupt_ = true;
-        error_ = corruptMessage(QStringLiteral("不是合法的 JSON 对象"));
+        error_ = corruptMessage(QStringLiteral("Not a valid JSON object"));
         return Result::fail(error_);
     }
 
@@ -134,18 +134,18 @@ Result TrafficLedgerStore::save() {
     if (const auto root = validateDataRoot(); !root.ok) return root;
 
     const auto valid = ledger_.valid();
-    if (!valid.ok) return Result::fail(QStringLiteral("账本无效，未保存：%1").arg(valid.error));
+    if (!valid.ok) return Result::fail(QStringLiteral("Invalid ledger; not saved: %1").arg(valid.error));
 
     const QString path = filePath();
-    if (!isLedgerFileName(path)) return Result::fail(QStringLiteral("流量账本路径不合法"));
+    if (!isLedgerFileName(path)) return Result::fail(QStringLiteral("Invalid traffic ledger path"));
     // 目标是符号链接时拒绝覆盖：否则原子替换可能把写入引到数据目录之外。
-    if (QFileInfo(path).isSymLink()) return Result::fail(QStringLiteral("流量账本文件是符号链接，拒绝覆盖"));
+    if (QFileInfo(path).isSymLink()) return Result::fail(QStringLiteral("The traffic ledger is a symbolic link; refusing to overwrite it"));
 
     const QByteArray bytes = QJsonDocument(ledger_.toJson()).toJson(QJsonDocument::Compact);
-    if (bytes.size() > kMaxFileBytes) return Result::fail(QStringLiteral("流量账本超过大小上限，未保存"));
+    if (bytes.size() > kMaxFileBytes) return Result::fail(QStringLiteral("The traffic ledger exceeds the size limit; not saved"));
 
     const auto written = writeAtomic(path, bytes);
-    if (!written.ok) return Result::fail(QStringLiteral("写入流量账本失败：%1").arg(written.error));
+    if (!written.ok) return Result::fail(QStringLiteral("Could not write the traffic ledger: %1").arg(written.error));
     dirty_ = false;
     error_.clear();
     return {};
@@ -169,7 +169,7 @@ Result TrafficLedgerStore::flush() {
 }
 
 Result TrafficLedgerStore::reset(const QDateTime& now) {
-    if (!now.isValid() || !now.date().isValid()) return Result::fail(QStringLiteral("时间无效"));
+    if (!now.isValid() || !now.date().isValid()) return Result::fail(QStringLiteral("Invalid timestamp"));
     if (const auto root = validateDataRoot(); !root.ok) return root;
 
     ledger_ = TrafficLedger{};

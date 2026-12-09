@@ -232,16 +232,16 @@ void MainWindow::navigate(Route route) {
         // Daymark's safe navigation keeps a draft in its owning task. Only an
         // in-flight write blocks navigation; switching sections never discards.
         if (route_.view==ViewIds::ProxyProfiles && proxyProfilesPage_ && DialogDraftGuard::hasPending(proxyProfilesPage_)) {
-            showTransientNotice("正在导入，请稍后"); syncSectionNavigation(route_); return;
+            showTransientNotice(QCoreApplication::translate("Navigation","Import in progress; please wait")); syncSectionNavigation(route_); return;
         }
         if (route_.view==ViewIds::Settings && settingsDirectory_ && DialogDraftGuard::hasPending(settingsDirectory_)) {
-            showTransientNotice("正在提交，请稍后");syncSectionNavigation(route_);return;
+            showTransientNotice(QCoreApplication::translate("Navigation","Submission in progress; please wait"));syncSectionNavigation(route_);return;
         }
         if (contentStack_ && contentStack_->currentIndex() != 0) {
             if (auto* workspace = qobject_cast<TaskWorkspace*>(contentStack_->currentWidget())) {
                 if (DialogDraftGuard::hasPending(workspace)) {
-                    workspace->note("当前提交尚未结束，请稍后再切换页面。");
-                    showTransientNotice("正在提交，请稍后");
+                    workspace->note(QCoreApplication::translate("TaskWorkspace","A submission is still in progress. Wait before switching pages."));
+                    showTransientNotice(QCoreApplication::translate("Navigation","Submission in progress; please wait"));
                     syncSectionNavigation(route_); return;
                 }
                 if (DialogDraftGuard::hasDrafts(workspace)) suspendedWorkspaces_[route_.view] = workspace;
@@ -249,8 +249,8 @@ void MainWindow::navigate(Route route) {
         }
         if (auto* workspace=workspaces_.value(ViewIds::Profiles); workspace && workspace->isVisible() && workspace->context().startsWith("profile:")) {
             if (DialogDraftGuard::hasPending(workspace)) {
-                workspace->note("当前提交尚未结束，请稍后再切换页面。");
-                showTransientNotice("正在提交，请稍后");
+                workspace->note(QCoreApplication::translate("TaskWorkspace","A submission is still in progress. Wait before switching pages."));
+                showTransientNotice(QCoreApplication::translate("Navigation","Submission in progress; please wait"));
                 syncSectionNavigation(route_); return;
             }
             if (DialogDraftGuard::hasDrafts(workspace)) suspendedWorkspaces_[ViewIds::Profiles]=workspace;
@@ -417,11 +417,11 @@ void MainWindow::presentTask(QDialog* editor,const QString& key,const QString& t
 bool MainWindow::confirmDiscardEdits() {
     if (DialogDraftGuard::hasPending(this)) {
         // I5：窗口关闭与托盘退出共用这里；在途写入不是静默拒绝。
-        showTransientNotice("正在提交，请稍后");
+        showTransientNotice(QCoreApplication::translate("Navigation","Submission in progress; please wait"));
         return false;
     }
     if (!DialogDraftGuard::hasDrafts(this)) return true;
-    return QMessageBox::question(this,"未保存的修改","继续会放弃主页面及编辑窗口中未保存的修改，是否继续？",QMessageBox::Yes|QMessageBox::No,QMessageBox::No)==QMessageBox::Yes;
+    return QMessageBox::question(this,QCoreApplication::translate("DraftGuard","Unsaved changes"),QCoreApplication::translate("DraftGuard","Continuing will discard unsaved changes on the main page and in open editors. Continue?"),QMessageBox::Yes|QMessageBox::No,QMessageBox::No)==QMessageBox::Yes;
 }
 void MainWindow::closeEvent(QCloseEvent* event) {
     if (controller_->state().exiting) { event->accept(); return; }

@@ -46,9 +46,11 @@ public:
     explicit SeriesSwatch(TrafficLink link, QWidget* parent = nullptr)
         : QWidget(parent), link_(link) {
         setFixedSize(UiTheme::Spacing5, UiTheme::Spacing2);
-        setAccessibleName(OverviewTrafficPanel::seriesStyle(link_).marker == OverviewTrafficPanel::Marker::Circle
-                              ? QCoreApplication::translate("OverviewTrafficPanel","Solid line with round markers")
-                              : QCoreApplication::translate("OverviewTrafficPanel","Dash-dot line with square markers"));
+        // The line/marker description is a presentation binding, not a constructor snapshot.
+        UiText::set(this, "accessibleName",
+                    OverviewTrafficPanel::seriesStyle(link_).marker == OverviewTrafficPanel::Marker::Circle
+                        ? localized("OverviewTrafficPanel","Solid line with round markers")
+                        : localized("OverviewTrafficPanel","Dash-dot line with square markers"));
     }
 
 protected:

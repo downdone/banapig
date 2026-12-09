@@ -15,6 +15,9 @@
 #include "ActivityTableModel.h"
 #include "DialogDraftGuard.h"
 #include "ProxySwitch.h"
+#include "common/TranslationScope.h"
+#include "UiText.h"
+#include <QCoreApplication>
 #include <QScrollArea>
 #include "ProxyProfilesPage.h"
 #include "TunnelProfilesPage.h"
@@ -47,9 +50,52 @@
 #include <QTabWidget>
 #include <QTimer>
 #include <QVBoxLayout>
+#include <memory>
+#include <utility>
 
 namespace banapig {
 namespace {
+// Presentation-only snapshots: a language change re-renders these values and never re-reads
+// the controller, restarts a comparison, rebuilds a table or moves the current selection.
+struct TargetCheck {
+    enum class Kind { Hint, Invalid, Covered, NotCovered };
+    Kind kind=Kind::Hint;
+    bool current=false;
+    QString found;
+};
+
+struct VersionComparison {
+    enum class Phase { Idle, Loading, FirstSave, Failed, Ready };
+    Phase phase=Phase::Idle;
+    QString key,failure;
+    QJsonObject before,after;
+    bool dnsChanged=false,keysChanged=false,endpointsChanged=false,interfaceOptionsChanged=false;
+};
+
+struct TunnelPageSnapshot {
+    bool catalogEmpty=true;
+    bool hasProfile=false;
+    WireGuardProfile profile;
+    AppState state;
+    TunnelDetail detail;
+};
+
+struct WireGuardDetailSnapshot {
+    bool exists=false;
+    WireGuardProfile profile;
+    AppState state;
+    TunnelDetail observed;
+    bool pendingVersion=false;
+    QString baseline,comparisonKey,sampledAt;
+    TargetCheck target;
+    VersionComparison comparison;
+};
+
+LocalizedText tunnelFieldLabel(const char* field) {
+    return QString::fromLatin1(field)==QStringLiteral("addresses")?localized("MainWindowWireGuard","Interface addresses")
+                                                                :localized("MainWindowWireGuard","Split subnets");
+}
+
 QStringList rows(const QJsonObject& value,const char* field) {
     QStringList text;
     for (const auto& item:value.value(field).toArray()) text.append(item.toString());
@@ -120,11 +166,14 @@ private:
     }
 };
 
-FieldValue* valueRow(QFormLayout* form,const QString& name,const QString& object = {}) {
+FieldValue* valueRow(QFormLayout* form,LocalizedText name,const QString& object = {}) {
     auto* value=new FieldValue;
     value->setObjectName(object);
     value->setTextInteractionFlags(Qt::TextSelectableByMouse|Qt::TextSelectableByKeyboard);
-    form->addRow(name,value);
+    // 表单标签用可重译的 QLabel 承载，避免把当前语言的渲染结果冻结在布局里。
+    auto* label=new QLabel;
+    UiText::set(label,"text",std::move(name));
+    form->addRow(label,value);
     return value;
 }
 
@@ -144,11 +193,12 @@ QString scope(const QJsonObject& summary,const char* key) {
 
 QString handshakeTime(const QJsonObject& peer) {
     const auto stamp=QDateTime::fromString(peer.value("last_handshake").toString(),Qt::ISODate).toLocalTime();
-    return stamp.isValid()?stamp.toString("MM-dd HH:mm:ss"):QString("等待握手");
+    return stamp.isValid()?stamp.toString("MM-dd HH:mm:ss"):localized("MainWindowWireGuard","Awaiting handshake").render();
 }
 QString handshakeTime(const QString& stamp) {
     const auto parsed = QDateTime::fromString(stamp, Qt::ISODate).toLocalTime();
-    return parsed.isValid() ? parsed.toString(QStringLiteral("MM-dd HH:mm:ss")) : QStringLiteral("等待握手");
+    return parsed.isValid() ? parsed.toString(QStringLiteral("MM-dd HH:mm:ss"))
+                            : localized("MainWindowWireGuard","Awaiting handshake").render();
 }
 
 QString scopeText(const QStringList& values) {
@@ -213,8 +263,9 @@ QWidget* MainWindow::tunnelPage() {
     headerLine->addWidget(icon);
     auto* identity=new QHBoxLayout;
     identity->setSpacing(UiTheme::SpacingHairline);
-    auto* title=new QLabel("分流隧道");
+    auto* title=new QLabel;
     title->setObjectName("homeControlTitle");
+    UiText::set(title,"text",localized("MainWindowWireGuard","Split tunnel"));
     identity->addWidget(title);
     auto* status=new FieldValue;
     status->setProperty("secondary",true);
@@ -224,10 +275,10 @@ QWidget* MainWindow::tunnelPage() {
     headerLine->addLayout(identity,1);
     auto* toggle=new WindowParts::ProxySwitch("");
     toggle->setObjectName("tunnelWorkspaceToggle");
-    toggle->setAccessibleName("隧道连接");
+    UiText::set(toggle,"accessibleName",localized("MainWindowWireGuard","Tunnel connection"));
     headerLine->addWidget(toggle);
-    auto* action = WindowParts::button(QString()); action->setAccessibleName(QStringLiteral("隧道空态操作"));
-    action->setObjectName("tunnelWorkspaceAction");
+    auto* action = WindowParts::button(QString()); action->setObjectName("tunnelWorkspaceAction");
+    UiText::set(action,"accessibleName",localized("MainWindowWireGuard","Tunnel empty-state action"));
     action->setProperty("engineAction",true);
     headerLine->addWidget(action);
     controls->addWidget(header);
@@ -240,7 +291,7 @@ QWidget* MainWindow::tunnelPage() {
     auto* fields=new QVBoxLayout(tunnelControl_);
     fields->setContentsMargins(0,0,0,0);
     fields->setSpacing(0);
-    const auto addField=[fields](const QString& name,UiIcons::Glyph glyph,const char* key) {
+    const auto addField=[fields](LocalizedText name,UiIcons::Glyph glyph,const char* key) {
         auto* separator=new QFrame;
         separator->setObjectName("homeControlSeparator");
         separator->setFixedHeight(UiTheme::SpacingLineTight);
@@ -255,8 +306,9 @@ QWidget* MainWindow::tunnelPage() {
         redraw();
         QObject::connect(UiTheme::notifier(),&UiTheme::AppearanceNotifier::changed,icon,redraw);
         line->addWidget(icon);
-        auto* label=new QLabel(name);
+        auto* label=new QLabel;
         label->setObjectName("homeControlTitle");
+        UiText::set(label,"text",std::move(name));
         line->addWidget(label);
         auto* value=new FieldValue;
         value->setObjectName(key);
@@ -268,7 +320,7 @@ QWidget* MainWindow::tunnelPage() {
         return value;
     };
 
-    auto* routes=addField("分流网段",UiIcons::Glyph::Route,"workspaceTunnelPrefixes");
+    auto* routes=addField(localized("MainWindowWireGuard","Split subnets"),UiIcons::Glyph::Route,"workspaceTunnelPrefixes");
 
 
     controls->addWidget(tunnelControl_);
@@ -280,19 +332,19 @@ QWidget* MainWindow::tunnelPage() {
     layout->addWidget(notice);
 
     auto* heading=new QHBoxLayout;
-    auto* peersTitle=new QLabel("Peer");
-    peersTitle->setObjectName("sectionTitle");UiTheme::applyTextRole(peersTitle,UiTheme::TextRole::Section);
+    auto* peersTitle=new QLabel;
+    peersTitle->setObjectName("sectionTitle");UiText::set(peersTitle,"text",localized("MainWindowWireGuard","Peer"));UiTheme::applyTextRole(peersTitle,UiTheme::TextRole::Section);
     heading->addWidget(peersTitle);
     auto* peerSummary=textLabel({},true);
     peerSummary->setObjectName("workspaceTunnelPeerSummary");
     heading->addWidget(peerSummary,1);
-    auto* inspectPeers=WindowParts::button("查看 Peer ›",WindowParts::ButtonTier::Quiet);
+    auto* inspectPeers=WindowParts::button(localized("MainWindowWireGuard","View peers ›"),WindowParts::ButtonTier::Quiet);
     inspectPeers->setObjectName("workspaceTunnelInspectPeers");
     heading->addWidget(inspectPeers);
     connect(inspectPeers,&QPushButton::clicked,this,[this] {
         navigate(Route{ViewIds::TunnelPeers,kNoCategory,HomeAnchor::Control,-1,WorkspaceArea::Tunnel});
     });
-    auto* detail = WindowParts::button("配置详情 ›", WindowParts::ButtonTier::Quiet);
+    auto* detail = WindowParts::button(localized("MainWindowWireGuard","Profile details ›"), WindowParts::ButtonTier::Quiet);
     detail->setObjectName("workspaceTunnelProfileDetails");
     heading->addWidget(detail);
     connect(detail,&QPushButton::clicked,this,[this,detail] {
@@ -302,7 +354,12 @@ QWidget* MainWindow::tunnelPage() {
     layout->addLayout(heading);
     auto* list=WindowParts::table(0,4,body); list->setVerticalScrollMode(QAbstractItemView::ScrollPerPixel);
     list->setObjectName("workspaceTunnelPeers");
-    list->setHorizontalHeaderLabels({"Peer","最近握手","接收","发送"});
+    const QVector<LocalizedText> peerColumns{localized("MainWindowWireGuard","Peer"),
+        localized("MainWindowWireGuard","Latest handshake"),localized("MainWindowWireGuard","Received"),
+        localized("MainWindowWireGuard","Sent")};
+    QStringList peerHeaders;
+    for (const auto& column:peerColumns) peerHeaders<<column.render();
+    list->setHorizontalHeaderLabels(peerHeaders);
     list->setEditTriggers(QAbstractItemView::NoEditTriggers);
     list->setSelectionBehavior(QAbstractItemView::SelectRows);
     list->setShowGrid(false);
@@ -323,7 +380,8 @@ QWidget* MainWindow::tunnelPage() {
         const auto* peer=row>=0?list->item(row,0):nullptr;
         const bool visible=route_.view==ViewIds::TunnelPeers&&peer;
         if (visible) {
-            peerDetails->setText(QString("%1 · 本次接收 %2 · 发送 %3").arg(peer->text(),list->item(row,2)->text(),list->item(row,3)->text()));
+            peerDetails->setText(localized("MainWindowWireGuard","%1 · received %2 · sent %3")
+                .arg(peer->text()).arg(list->item(row,2)->text()).arg(list->item(row,3)->text()).render());
         }
         peerDetails->setVisible(visible);
     };
@@ -336,7 +394,7 @@ QWidget* MainWindow::tunnelPage() {
         displayPeer();
     });
     connect(this,&MainWindow::displayRouteChanged,body,displayPeer);
-    auto* empty=textLabel("导入隧道配置后即可查看 Peer。",true);
+    auto* empty=textLabel({},true);
     empty->setParent(body);
     empty->setObjectName("workspaceTunnelEmpty");
     empty->hide();
@@ -344,73 +402,94 @@ QWidget* MainWindow::tunnelPage() {
     tunnelScroll_=tabViewport(body);
     tunnelScroll_->setObjectName("workspaceTunnelPage");
 
-    const auto refresh=[this,status,toggle,action,detail,routes,list,empty,displayPeer,peerSummary,inspectPeers,peersTitle,notice] {
-        const auto tunnelDetail=controller_->tunnelDetail();
-        const auto& catalog=controller_->wireGuardProfiles();
-        const auto id=tunnelDetail.profileId;
-        const auto* profile=!id.isEmpty()?tunnelProfile(*controller_,id):tunnelProfile(*controller_,controller_->selectedWireGuardProfile());
-        const auto summary=profile?profile->summary:QJsonObject{};
-        const auto& state=controller_->state();
+    auto snapshot=std::make_shared<TunnelPageSnapshot>();
+
+    const auto project=[status,toggle,action,detail,routes,list,empty,displayPeer,peerSummary,inspectPeers,peersTitle,notice,snapshot,peerColumns] {
+        const auto& s=*snapshot;
+        const auto& profile=s.profile;
+        const auto& tunnelDetail=s.detail;
+        const auto& state=s.state;
         const bool active=tunnelDetail.active;
         const bool cleanup=tunnelDetail.cleanupPending;
         const auto phase=tunnelDetail.phase;
         const auto error=tunnelDetail.error;
         const auto blocked=tunnelDetail.blockedReason;
         const bool serviceIssue=tunnelDetail.serviceIssue;
-        const bool review=profile&&tunnelNeedsReview(*profile);
+        const bool review=s.hasProfile&&tunnelNeedsReview(profile);
         const bool transitional=!phase.isEmpty();
         const bool canUse=!state.busy&&!state.exiting&&!transitional;
         const bool canStart=canUse&&!state.readOnly&&blocked.isEmpty();
-        const QString message=phase=="connecting"?"正在连接":phase=="disconnecting"?"正在清理":cleanup?"待清理":
-            active?"分流已启用":!error.isEmpty()?error:!blocked.isEmpty()?blocked:catalog.isEmpty()?"还没有隧道配置":"未连接";
-        status->setText(profile?profile->name:QString());
-        status->setToolTip(message);
+        LocalizedText message;
+        if (phase=="connecting") message=localized("MainWindowWireGuard","Connecting");
+        else if (phase=="disconnecting") message=localized("MainWindowWireGuard","Cleaning up");
+        else if (cleanup) message=localized("MainWindowWireGuard","Cleanup pending");
+        else if (active) message=localized("MainWindowWireGuard","Split tunnel active");
+        else if (!error.isEmpty()) message=LocalizedText::literal(error);
+        else if (!blocked.isEmpty()) message=LocalizedText::literal(blocked);
+        else if (s.catalogEmpty) message=localized("MainWindowWireGuard","No tunnel profiles yet");
+        else message=localized("MainWindowWireGuard","Not connected");
+        const auto messageText=message.render();
+        status->setText(s.hasProfile?profile.name:QString());
+        status->setToolTip(messageText);
         const bool needsAttention=transitional||cleanup||!error.isEmpty()||!blocked.isEmpty();
-        notice->setText(transitional?(phase=="connecting"?QString("正在连接"):QString("正在清理")):
-            cleanup?QString("待清理"):!error.isEmpty()?error:blocked);
+        LocalizedText noticeText;
+        if (transitional) noticeText=phase=="connecting"?localized("MainWindowWireGuard","Connecting")
+                                                        :localized("MainWindowWireGuard","Cleaning up");
+        else if (cleanup) noticeText=localized("MainWindowWireGuard","Cleanup pending");
+        else if (!error.isEmpty()) noticeText=LocalizedText::literal(error);
+        else noticeText=LocalizedText::literal(blocked);
+        notice->setText(noticeText.render());
         const auto tone=transitional?QString("warning"):QString("error");
         if (notice->property("tone").toString()!=tone) {
             notice->setProperty("tone",tone); notice->style()->unpolish(notice); notice->style()->polish(notice);
         }
         notice->setVisible(needsAttention);
 
-        const auto quick=tunnelControlView(state,tunnelDetail,profile,review);
+        const auto quick=tunnelControlView(state,tunnelDetail,s.hasProfile,review);
         toggle->setChecked(quick.checked);
         const bool standard=quick.visible;
         toggle->setVisible(standard);
         toggle->setEnabled(quick.enabled);
-        toggle->setAccessibleDescription(message);
+        toggle->setAccessibleDescription(messageText);
         action->setVisible(!standard);
-        action->setText(cleanup?"重试清理":serviceIssue?"权限服务…":catalog.isEmpty()?"导入配置":review?"查看配置":"连接");
-        action->setEnabled(canUse&&(cleanup||serviceIssue||canStart||review||!catalog.isEmpty()));
-        detail->setProperty("profileId",profile?profile->id:QString{});
-        detail->setVisible(profile);
+        const LocalizedText actionText=cleanup?localized("MainWindowWireGuard","Retry cleanup")
+            :serviceIssue?localized("MainWindowWireGuard","Permission service…")
+            :s.catalogEmpty?localized("MainWindowWireGuard","Import configuration")
+            :review?localized("MainWindowWireGuard","Review configuration")
+            :localized("MainWindowWireGuard","Connect");
+        action->setText(actionText.render());
+        action->setEnabled(canUse&&(cleanup||serviceIssue||canStart||review||!s.catalogEmpty));
+        detail->setProperty("profileId",s.hasProfile?profile.id:QString{});
+        detail->setVisible(s.hasProfile);
 
-        const bool candidate=profile&&!profile->active.isEmpty()&&profile->candidate!=profile->active;
-        routes->setText(active?scopeText(tunnelDetail.routes):profile?scope(summary,"routes")+" · 配置值":"—");
-        const auto observedCount=tunnelDetail.routes.size();
+        if (active) routes->setText(scopeText(tunnelDetail.routes));
+        else if (s.hasProfile) routes->setText(localized("MainWindowWireGuard","%1 · configured value").arg(scope(profile.summary,"routes")).render());
+        else routes->setText(QStringLiteral("—"));
         const auto& peers=tunnelDetail.peers;
-        const int count=active?int(peers.size()):summary.value("peer_count").toInt();
+        const int count=active?int(peers.size()):profile.summary.value("peer_count").toInt();
         QDateTime latest;
         if (active) for (const auto& peer:peers) {
             const auto stamp=QDateTime::fromString(peer.lastHandshake,Qt::ISODate);
             if (stamp.isValid()&&(!latest.isValid()||stamp>latest)) latest=stamp;
         }
-        peerSummary->setText(QString("%1 个").arg(count)+(active
-            ?latest.isValid()?" · 最近握手 "+latest.toLocalTime().toString("MM-dd HH:mm:ss"):QString(" · 等待握手")
-            :QString(" · 未连接")));
-        peerSummary->setVisible(profile||active);
-        peersTitle->setVisible(profile||active);
-        inspectPeers->setVisible(profile||active);
+        const LocalizedText summaryText=!active?localized("MainWindowWireGuard","Peers: %1 · not connected").arg(count)
+            :latest.isValid()?localized("MainWindowWireGuard","Peers: %1 · latest handshake %2").arg(count).arg(latest.toLocalTime().toString("MM-dd HH:mm:ss"))
+            :localized("MainWindowWireGuard","Peers: %1 · awaiting handshake").arg(count);
+        peerSummary->setText(summaryText.render());
+        peerSummary->setVisible(s.hasProfile||active);
+        peersTitle->setVisible(s.hasProfile||active);
+        inspectPeers->setVisible(s.hasProfile||active);
         inspectPeers->setEnabled(count>0||active);
-        list->setRowCount(count);
+        if (list->rowCount()!=count) list->setRowCount(count);
         list->setVisible(count>0);
+        for (int column=0;column<peerColumns.size();++column)
+            if (auto* item=list->horizontalHeaderItem(column)) item->setText(peerColumns.at(column).render());
         list->setFixedHeight((list->horizontalHeader()->isHidden()?0:list->horizontalHeader()->sizeHint().height())+
             qMin(count,7)*list->verticalHeader()->defaultSectionSize()+2);
         for (int index=0;index<count;++index) {
             const auto& peer=active?peers.at(index):TunnelPeerMetrics{};
-            const QStringList cells{QStringLiteral("Peer %1").arg(peer.peerId>0?peer.peerId:index+1),
-                active?handshakeTime(peer.lastHandshake):QStringLiteral("隧道未连接"),
+            const QStringList cells{localized("MainWindowWireGuard","Peer %1").arg(peer.peerId>0?peer.peerId:index+1).render(),
+                active?handshakeTime(peer.lastHandshake):localized("MainWindowWireGuard","Tunnel not connected").render(),
                 active?ActivityTableModel::formatBytes(peer.rxBytes.toDouble()):QStringLiteral("—"),
                 active?ActivityTableModel::formatBytes(peer.txBytes.toDouble()):QStringLiteral("—")};
             for (int column=0;column<cells.size();++column) {
@@ -424,15 +503,30 @@ QWidget* MainWindow::tunnelPage() {
                 if (item->text()!=cells[column]) { item->setText(cells[column]); item->setToolTip(cells[column]); }
             }
         }
-        empty->setText(catalog.isEmpty()?"导入隧道配置后即可查看 Peer。":
-            profile?"暂无 Peer 数据。":"连接隧道或打开对应配置查看 Peer。");
+        empty->setText(s.catalogEmpty?localized("MainWindowWireGuard","Import a tunnel profile to view peers.").render():
+            s.hasProfile?localized("MainWindowWireGuard","No peer data yet.").render():
+            localized("MainWindowWireGuard","Connect the tunnel or open its profile to view peers.").render());
         empty->hide();
         displayPeer();
+    };
+    const auto refresh=[this,snapshot,project] {
+        auto detailValue=controller_->tunnelDetail();
+        const auto& catalog=controller_->wireGuardProfiles();
+        const auto id=detailValue.profileId;
+        const auto* profile=!id.isEmpty()?tunnelProfile(*controller_,id):tunnelProfile(*controller_,controller_->selectedWireGuardProfile());
+        snapshot->catalogEmpty=catalog.isEmpty();
+        snapshot->hasProfile=profile!=nullptr;
+        snapshot->profile=profile?*profile:WireGuardProfile{};
+        snapshot->state=controller_->state();
+        snapshot->detail=std::move(detailValue);
+        project();
     };
     connect(controller_,&AppController::wireGuardChanged,body,refresh);
     connect(controller_,&AppController::profilesChanged,body,refresh);
     connect(controller_,&AppController::stateChanged,body,refresh);
     connect(UiTheme::notifier(),&UiTheme::AppearanceNotifier::changed,body,refresh);
+    auto* language=new TranslationScope(body);
+    language->bind(body,project);
     refresh();
     return tunnelScroll_;
 }
@@ -444,14 +538,16 @@ void MainWindow::pasteWireGuard(const QString& id) {
     auto* editor=new TaskDialog(this);
     editor->setAttribute(Qt::WA_DeleteOnClose);
     editor->setObjectName("wireGuardPaste");
-    editor->setWindowTitle("粘贴 WireGuard 配置");editor->setTaskWindowKind(TaskWindowKind::TextEditor);
+    UiText::set(editor,"windowTitle",localized("MainWindowWireGuard","Paste WireGuard configuration"));editor->setTaskWindowKind(TaskWindowKind::TextEditor);
     auto* layout=new QVBoxLayout(editor);
-    layout->addWidget(textLabel("粘贴 [Interface] 与 [Peer] 配置。保存前可先查看地址和分流范围。",true));
+    auto* hint=textLabel({},true);
+    UiText::set(hint,"text",localized("MainWindowWireGuard","Paste [Interface] and [Peer] configuration. Review addresses and split subnets before saving."));
+    layout->addWidget(hint);
     auto* text=new QPlainTextEdit(editor);
     text->setPlaceholderText("[Interface]\n…");
     layout->addWidget(text);
     auto* buttons=new TaskFooter(QDialogButtonBox::Ok|QDialogButtonBox::Cancel,editor);
-    buttons->button(QDialogButtonBox::Ok)->setText("预览");
+    buttons->setActionText(QDialogButtonBox::Ok,localized("MainWindowWireGuard","Preview"));
     layout->addWidget(buttons);
     connect(buttons,&QDialogButtonBox::rejected,editor,&QDialog::reject);
     connect(buttons,&QDialogButtonBox::accepted,editor,[this,editor,text,id,expected] {
@@ -482,28 +578,31 @@ void MainWindow::reviewWireGuardImport(const QString& path,QByteArray pasted,QDi
     auto* dialog=new TaskDialog(this);
     dialog->setAttribute(Qt::WA_DeleteOnClose);
     dialog->setObjectName("wireGuardImportPreview");
-    dialog->setWindowTitle("WireGuard 导入预览");
+    UiText::set(dialog,"windowTitle",localized("MainWindowWireGuard","WireGuard import preview"));
     if (sourceEditor) connect(sourceEditor,&QDialog::rejected,dialog,[dialog] { dialog->reject(); });
     auto* layout=new QVBoxLayout(dialog); WindowParts::dialogInsets(layout);
     auto* identity=groupedFields(layout);
     const auto* target=tunnelProfile(*controller_,id);
     if (!id.isEmpty()&&!target) { dialog->deleteLater(); pasted.fill('\0'); return; }
-    auto* name=new QLineEdit(target?target->name:path.isEmpty()?QString("WireGuard 隧道"):QFileInfo(path).completeBaseName(),dialog);
-    name->setAccessibleName("配置名称");
+    // 默认名是创建时写入的用户数据：按当前语言生成一次，既有配置不随语言切换回译。
+    auto* name=new QLineEdit(target?target->name:path.isEmpty()?QCoreApplication::translate("TunnelProfiles","WireGuard tunnel"):QFileInfo(path).completeBaseName(),dialog);
+    UiText::set(name,"accessibleName",localized("MainWindowWireGuard","Profile name"));
     name->setMaxLength(120);
     name->setReadOnly(target!=nullptr);
-    identity->addRow("配置名称",name);
-    auto* preview=textLabel("正在识别配置…",true);
+    identity->addRow(localized("MainWindowWireGuard","Profile name"),name);
+    auto* preview=textLabel({},true);
     preview->setObjectName("wireGuardImportStatus");
+    UiText::set(preview,"text",localized("MainWindowWireGuard","Recognizing configuration…"));
     layout->addWidget(preview);
     auto* fields=groupedFields(layout);
-    auto* addresses=valueRow(fields,"接口地址");
-    auto* routes=valueRow(fields,"分流网段");
-    auto* peers=valueRow(fields,"Peer 与 DNS");
+    auto* addresses=valueRow(fields,localized("MainWindowWireGuard","Interface addresses"));
+    auto* routes=valueRow(fields,localized("MainWindowWireGuard","Split subnets"));
+    auto* peers=valueRow(fields,localized("MainWindowWireGuard","Peers and DNS"));
     fields->parentWidget()->hide();
     auto* buttons=new TaskFooter(QDialogButtonBox::Save|QDialogButtonBox::Cancel,dialog);
     auto* save=buttons->button(QDialogButtonBox::Save);
-    save->setText(id.isEmpty()?"保存配置":"保存候选");
+    buttons->setActionText(QDialogButtonBox::Save,id.isEmpty()?localized("MainWindowWireGuard","Save profile")
+                                                             :localized("MainWindowWireGuard","Save candidate"));
     save->setProperty("primary",true);
     save->setEnabled(false);
     layout->addWidget(buttons);
@@ -524,7 +623,7 @@ void MainWindow::reviewWireGuardImport(const QString& path,QByteArray pasted,QDi
         if (result.ok && result.data.value("kind")=="mihomo") {
             if (!id.isEmpty()) {
                 presentTask(guard);
-                preview->setText("该文件是代理配置。请选择 WireGuard CONF。");
+                UiText::set(preview,"text",localized("MainWindowWireGuard","This file is a proxy configuration. Choose a WireGuard CONF."));
                 return;
             }
             guard->accept();
@@ -533,21 +632,23 @@ void MainWindow::reviewWireGuardImport(const QString& path,QByteArray pasted,QDi
             return;
         }
         presentTask(guard);
-        if (!result.ok) { preview->setText(result.error); return; }
-        preview->setText(result.data.value("full_v4").toBool()||result.data.value("full_v6").toBool()
-            ? "已识别 WireGuard · 包含默认路由，可保存供查看。" : "已识别 WireGuard · 保存后可单独连接");
+        if (!result.ok) { UiText::set(preview,"text",LocalizedText::literal(result.error)); return; }
+        UiText::set(preview,"text",result.data.value("full_v4").toBool()||result.data.value("full_v6").toBool()
+            ?localized("MainWindowWireGuard","Recognized WireGuard · contains a default route; save it to review.")
+            :localized("MainWindowWireGuard","Recognized WireGuard · save it, then connect separately"));
         const auto connectionWarning=result.data.value("connection_warning").toString();
-        if(!connectionWarning.isEmpty())preview->setText(connectionWarning);
+        if(!connectionWarning.isEmpty())UiText::set(preview,"text",LocalizedText::literal(connectionWarning));
         addresses->setText(scope(result.data,"addresses"));
         routes->setText(scope(result.data,"routes"));
-        peers->setText(QString("%1 个 Peer · %2 个 DNS").arg(result.data.value("peer_count").toInt()).arg(result.data.value("dns_count").toInt()));
+        UiText::set(peers,"text",localized("MainWindowWireGuard","Peers: %1 · DNS: %2")
+            .arg(result.data.value("peer_count").toInt()).arg(result.data.value("dns_count").toInt()));
         fields->parentWidget()->show();
         const auto token=result.data.value("preview_token").toString();
         save->setEnabled(!token.isEmpty());
         connect(controller_,&AppController::operationFinished,guard,[this,guard,source,preview,known,id,importArea,receipt](bool ok,const QString& message,OperationId operation) {
             if (!guard||operation!=OperationId::ProfileImport||!guard->property("saving").toBool()) return;
             guard->setProperty("saving",false);
-            if (!ok) { preview->setText(message+"。请返回并重新预览。"); receipt(importArea,message,QStringLiteral("error")); return; }
+            if (!ok) { UiText::set(preview,"text",localized("MainWindowWireGuard","%1. Return and preview again.").arg(message)); receipt(importArea,message,QStringLiteral("error")); return; }
             guard->accept();
             if (source) source->accept();
             if (!id.isEmpty()) return;
@@ -564,7 +665,7 @@ void MainWindow::reviewWireGuardImport(const QString& path,QByteArray pasted,QDi
         connect(save,&QPushButton::clicked,guard,[this,guard,name,preview,save,token,id,expected] {
             if (!guard || controller_->state().busy || name->text().trimmed().isEmpty()) return;
             guard->setProperty("saving",true);
-            preview->setText("正在保存…");
+            UiText::set(preview,"text",localized("MainWindowWireGuard","Saving…"));
             save->setEnabled(false);
             controller_->saveWireGuardPreview(name->text(),token,id,expected);
         });
@@ -611,13 +712,13 @@ void MainWindow::showWireGuardProfile(const QString& id,int tab) {
     headerLayout->setContentsMargins(UiTheme::Spacing3,UiTheme::Spacing3,UiTheme::Spacing3,UiTheme::Spacing3);
     headerLayout->setSpacing(8);
     layout->addWidget(header);
-    auto* status=textLabel("未连接");
+    auto* status=textLabel();
     status->setObjectName("wireGuardProfileStatus");
-    auto* toggle = WindowParts::button("连接隧道", WindowParts::ButtonTier::Primary);
+    auto* toggle = WindowParts::button(QString(), WindowParts::ButtonTier::Primary);
     toggle->setObjectName("wireGuardProfileConnect");
     auto* stateRow=new QHBoxLayout;
     stateRow->addWidget(status,1);
-    auto* service = WindowParts::button("权限服务…", WindowParts::ButtonTier::Quiet);
+    auto* service = WindowParts::button(localized("MainWindowWireGuard","Permission service…"), WindowParts::ButtonTier::Quiet);
     service->setObjectName("wireGuardOpenService");
     connect(service,&QPushButton::clicked,this,&MainWindow::openWireGuardService);
     stateRow->addWidget(service);
@@ -638,22 +739,22 @@ void MainWindow::showWireGuardProfile(const QString& id,int tab) {
     auto* networkLayout=new QVBoxLayout(network);
     networkLayout->setContentsMargins(0,8,0,0);
     auto* networkForm=groupedFields(networkLayout);
-    auto* addresses=valueRow(networkForm,"接口地址","wireGuardAddresses");
-    auto* routes=valueRow(networkForm,"分流网段","wireGuardRoutes");
-    auto* dns=valueRow(networkForm,"接口 DNS","wireGuardDns");
-    auto* observedRoutes=valueRow(networkForm,"系统路由回读","wireGuardObservedRoutes");
+    auto* addresses=valueRow(networkForm,localized("MainWindowWireGuard","Interface addresses"),"wireGuardAddresses");
+    auto* routes=valueRow(networkForm,localized("MainWindowWireGuard","Split subnets"),"wireGuardRoutes");
+    auto* dns=valueRow(networkForm,localized("MainWindowWireGuard","Interface DNS"),"wireGuardDns");
+    auto* observedRoutes=valueRow(networkForm,localized("MainWindowWireGuard","Observed system routes"),"wireGuardObservedRoutes");
     auto* targetForm=groupedFields(networkLayout);
     auto* target=new QLineEdit;
     target->setObjectName("wireGuardTarget");
-    target->setAccessibleName("目标 IP");
-    target->setPlaceholderText("IPv4 或 IPv6 地址");
+    UiText::set(target,"accessibleName",localized("MainWindowWireGuard","Target IP"));
+    UiText::set(target,"placeholderText",localized("MainWindowWireGuard","IPv4 or IPv6 address"));
     target->setMaxLength(64);
-    targetForm->addRow("检查网段归属",target);
-    auto* targetResult=textLabel("输入目标 IP，检查它是否落在分流网段内。",true);
+    targetForm->addRow(localized("MainWindowWireGuard","Check subnet membership"),target);
+    auto* targetResult=textLabel(localized("MainWindowWireGuard","Enter a target IP to check whether it falls inside the split subnets.").render(),true);
     targetResult->setObjectName("wireGuardTargetResult");
     targetForm->addRow(targetResult);
     networkLayout->addStretch();
-    tabs->addTab(tabViewport(network),"网络");
+    tabs->addTab(tabViewport(network),localized("MainWindowWireGuard","Network").render());
 
     auto* peersPage=new QWidget;
     auto* peerLayout=new QVBoxLayout(peersPage);
@@ -663,7 +764,12 @@ void MainWindow::showWireGuardProfile(const QString& id,int tab) {
     peerLayout->addWidget(peerNote);
     auto* peerTable=WindowParts::table(0,4); peerTable->setVerticalScrollMode(QAbstractItemView::ScrollPerPixel);
     peerTable->setObjectName("wireGuardPeerTable");
-    peerTable->setHorizontalHeaderLabels({"Peer","最近握手","接收","发送"});
+    const QVector<LocalizedText> peerColumns{localized("MainWindowWireGuard","Peer"),
+        localized("MainWindowWireGuard","Latest handshake"),localized("MainWindowWireGuard","Received"),
+        localized("MainWindowWireGuard","Sent")};
+    QStringList peerHeaders;
+    for (const auto& column:peerColumns) peerHeaders<<column.render();
+    peerTable->setHorizontalHeaderLabels(peerHeaders);
     const auto peerAlignment=[](int column) { return Qt::AlignVCenter|(column<2?Qt::AlignLeft:Qt::AlignRight); };
     for (int col=0;col<peerTable->columnCount();++col) peerTable->horizontalHeaderItem(col)->setTextAlignment(peerAlignment(col));
     peerTable->horizontalHeader()->setSectionResizeMode(QHeaderView::Stretch);
@@ -675,30 +781,30 @@ void MainWindow::showWireGuardProfile(const QString& id,int tab) {
     peerTable->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
     peerLayout->addWidget(peerTable);
     peerLayout->addStretch();
-    tabs->addTab(peersPage,"Peer");
+    tabs->addTab(peersPage,localized("MainWindowWireGuard","Peer").render());
 
     auto* versions=new QWidget;
     auto* versionsLayout=new QVBoxLayout(versions);
     versionsLayout->setContentsMargins(0,8,0,0);
     auto* versionForm=groupedFields(versionsLayout);
-    auto* versionStatus=valueRow(versionForm,"版本状态","wireGuardVersionStatus");
-    auto* differences=valueRow(versionForm,"变化","wireGuardDifferences");
-    auto* versionConnect = WindowParts::button("应用候选并连接", WindowParts::ButtonTier::Primary);
+    auto* versionStatus=valueRow(versionForm,localized("MainWindowWireGuard","Version status"),"wireGuardVersionStatus");
+    auto* differences=valueRow(versionForm,localized("MainWindowWireGuard","Changes"),"wireGuardDifferences");
+    auto* versionConnect = WindowParts::button(localized("MainWindowWireGuard","Apply candidate and connect"), WindowParts::ButtonTier::Primary);
     versionConnect->setObjectName("wireGuardConnectCandidate");
     auto* candidateActions=new QHBoxLayout;
     candidateActions->addWidget(versionConnect);
     candidateActions->addStretch();
     versionForm->addRow(candidateActions);
     auto* previousForm=groupedFields(versionsLayout);
-    auto* previous = WindowParts::button("连接此版本");
+    auto* previous = WindowParts::button(localized("MainWindowWireGuard","Connect this version"));
     previous->setObjectName("wireGuardPreviousVersion");
     auto* previousActions=new QHBoxLayout;
     previousActions->addStretch();
     previousActions->addWidget(previous);
-    previousForm->addRow("上次生效版本",previousActions);
-    auto* file = WindowParts::button("选择 CONF…");
+    previousForm->addRow(localized("MainWindowWireGuard","Last applied version"),previousActions);
+    auto* file = WindowParts::button(localized("MainWindowWireGuard","Choose CONF…"));
     file->setObjectName("wireGuardReplaceFile");
-    auto* paste = WindowParts::button("粘贴配置…");
+    auto* paste = WindowParts::button(localized("MainWindowWireGuard","Paste configuration…"));
     paste->setObjectName("wireGuardReplacePaste");
     auto* versionActions=new QHBoxLayout;
     versionActions->addWidget(file);
@@ -706,54 +812,122 @@ void MainWindow::showWireGuardProfile(const QString& id,int tab) {
     versionActions->addStretch();
     versionsLayout->addLayout(versionActions);
     versionsLayout->addStretch();
-    tabs->addTab(tabViewport(versions),"版本");
+    tabs->addTab(tabViewport(versions),localized("MainWindowWireGuard","Version").render());
 
-    const auto checkTarget=[this,id,target,targetResult] {
+    auto snapshot=std::make_shared<WireGuardDetailSnapshot>();
+
+    const auto renderTarget=[targetResult,snapshot] {
+        const auto& check=snapshot->target;
+        if (check.kind==TargetCheck::Kind::Hint) {
+            targetResult->setText(localized("MainWindowWireGuard","Enter a target IP to check whether it falls inside the split subnets.").render());
+            return;
+        }
+        if (check.kind==TargetCheck::Kind::Invalid) {
+            targetResult->setText(localized("MainWindowWireGuard","Enter a valid IPv4 or IPv6 address.").render());
+            return;
+        }
+        const LocalizedText source=check.current?localized("MainWindowWireGuard","Current observed subnets")
+                                                :localized("MainWindowWireGuard","Configured subnets");
+        targetResult->setText(check.kind==TargetCheck::Kind::Covered
+            ?localized("MainWindowWireGuard","%1 includes %2").arg(source).arg(check.found).render()
+            :localized("MainWindowWireGuard","%1 does not cover this address").arg(source).render());
+    };
+    const auto readTarget=[this,id,target,snapshot] {
         const auto* entry=tunnelProfile(*controller_,id);
         if (!entry || target->text().trimmed().isEmpty()) {
-            targetResult->setText("输入目标 IP，检查它是否落在分流网段内。");
+            snapshot->target=TargetCheck{};
             return;
         }
         const QHostAddress ip(target->text().trimmed());
-        if (ip.isNull()||!ip.scopeId().isEmpty()) { targetResult->setText("请输入有效的 IPv4 或 IPv6 地址。"); return; }
-    auto link=controller_->tunnelLink();
-    const bool current=link && link->profileId==id && link->session==LinkSession::Running;
-    const auto list=current?controller_->tunnelMetrics().routes:rows(entry->summary,"routes");
+        if (ip.isNull()||!ip.scopeId().isEmpty()) {
+            snapshot->target=TargetCheck{};
+            snapshot->target.kind=TargetCheck::Kind::Invalid;
+            return;
+        }
+        auto link=controller_->tunnelLink();
+        const bool current=link && link->profileId==id && link->session==LinkSession::Running;
+        const auto list=current?controller_->tunnelMetrics().routes:rows(entry->summary,"routes");
         const auto found=std::find_if(list.cbegin(),list.cend(),[&](const auto& prefix) {
             const auto subnet=QHostAddress::parseSubnet(prefix);
             return !subnet.first.isNull()&&ip.isInSubnet(subnet);
         });
-        const QString source=current?"当前回读网段":"配置网段";
-        targetResult->setText(found==list.cend()?source+"未覆盖此地址":source+"包含 "+*found);
+        snapshot->target=TargetCheck{};
+        snapshot->target.kind=found==list.cend()?TargetCheck::Kind::NotCovered:TargetCheck::Kind::Covered;
+        snapshot->target.current=current;
+        if (found!=list.cend()) snapshot->target.found=*found;
     };
-    connect(target,&QLineEdit::textChanged,dialog,checkTarget);
-    const auto redraw=[this,id,dialog,status,notice,tabs,toggle,versionConnect,previous,previousForm,file,paste,
-                       addresses,routes,dns,observedRoutes,peerNote,peerTable,peerAlignment,versionStatus,differences,checkTarget] {
-        const auto* current=tunnelProfile(*controller_,id);
-        if (!current) { dialog->close(); return; }
-    const auto observed=controller_->tunnelDetail();
-    const bool own=observed.active&&observed.profileId==id;
-    const bool pending=observed.cleanupPending;
-    const auto phase=observed.phase;
-        const bool pendingVersion=!current->active.isEmpty()&&current->candidate!=current->active;
-        const bool full=current->summary.value("full_v4").toBool()||current->summary.value("full_v6").toBool();
-    const bool elsewhere=observed.active&&!own;
-    const auto block=observed.blockedReason;
-    const auto& peers=observed.peers;
+    const auto renderComparison=[differences,snapshot] {
+        const auto& c=snapshot->comparison;
+        switch (c.phase) {
+        case VersionComparison::Phase::Idle: differences->setText(QString()); return;
+        case VersionComparison::Phase::FirstSave:
+            differences->setText(localized("MainWindowWireGuard","First save has no comparison version").render()); return;
+        case VersionComparison::Phase::Loading:
+            differences->setText(localized("MainWindowWireGuard","Reading versions…").render()); return;
+        case VersionComparison::Phase::Failed: differences->setText(c.failure); return;
+        case VersionComparison::Phase::Ready: break;
+        }
+        QStringList changes;
+        const char* fields[]={"addresses","routes"};
+        for (const auto* field:fields) {
+            if (c.before.value(field)!=c.after.value(field))
+                changes<<localized("MainWindowWireGuard","%1: %2 → %3").arg(tunnelFieldLabel(field))
+                    .arg(scope(c.before,field)).arg(scope(c.after,field)).render();
+        }
+        if (c.dnsChanged) changes<<localized("MainWindowWireGuard","Interface DNS changed").render();
+        if (c.keysChanged) changes<<localized("MainWindowWireGuard","Keys changed").render();
+        if (c.endpointsChanged) changes<<localized("MainWindowWireGuard","Peers or endpoints changed").render();
+        if (c.interfaceOptionsChanged) changes<<localized("MainWindowWireGuard","MTU or listen port changed").render();
+        differences->setText(changes.isEmpty()?localized("MainWindowWireGuard","No changes in redacted fields").render()
+                                              :changes.join('\n'));
+    };
+    const auto project=[id,status,notice,tabs,toggle,versionConnect,previous,previousForm,file,paste,
+                        addresses,routes,dns,observedRoutes,peerNote,peerTable,peerAlignment,versionStatus,differences,
+                        renderTarget,renderComparison,snapshot,peerColumns] {
+        const auto& s=*snapshot;
+        if (!s.exists) return;
+        tabs->setTabText(0,localized("MainWindowWireGuard","Network").render());
+        tabs->setTabText(1,localized("MainWindowWireGuard","Peer").render());
+        tabs->setTabText(2,localized("MainWindowWireGuard","Version").render());
+        const auto& current=s.profile;
+        const auto& observed=s.observed;
+        const bool own=observed.active&&observed.profileId==id;
+        const bool pending=observed.cleanupPending;
+        const auto phase=observed.phase;
+        const bool pendingVersion=s.pendingVersion;
+        const bool full=current.summary.value("full_v4").toBool()||current.summary.value("full_v6").toBool();
+        const bool elsewhere=observed.active&&!own;
+        const auto block=observed.blockedReason;
+        const auto& peers=observed.peers;
         const bool handshaken=std::any_of(peers.begin(),peers.end(),[](const auto& peer) {
-        return !peer.lastHandshake.isEmpty();
+            return !peer.lastHandshake.isEmpty();
         });
-        const auto& state=controller_->state();
-        const QString connection=phase=="connecting"?"正在连接隧道…":phase=="disconnecting"?"正在清理路由…":
-            own?(handshaken?"路由已生效 · Peer 已握手":"路由已生效 · 等待握手"):pending?"隧道待清理":"未连接";
-        status->setText(pendingVersion&&phase.isEmpty()?connection+" · 候选待启用":connection);
+        const auto& state=s.state;
+        LocalizedText connection;
+        if (phase=="connecting") connection=localized("MainWindowWireGuard","Connecting tunnel…");
+        else if (phase=="disconnecting") connection=localized("MainWindowWireGuard","Cleaning up routes…");
+        else if (own) connection=handshaken?localized("MainWindowWireGuard","Routes active · peer handshake confirmed")
+                                           :localized("MainWindowWireGuard","Routes active · awaiting handshake");
+        else if (pending) connection=localized("MainWindowWireGuard","Tunnel cleanup pending");
+        else connection=localized("MainWindowWireGuard","Not connected");
+        status->setText(pendingVersion&&phase.isEmpty()
+            ?localized("MainWindowWireGuard","%1 · candidate pending activation").arg(connection).render()
+            :connection.render());
         const auto error=observed.error;
-        const QString reason=!error.isEmpty()?error:elsewhere?"请先断开正在使用的 WireGuard 配置":
-            !own&&!block.isEmpty()?block:full?"此候选包含默认路由。当前仅支持 WireGuard 分流。":
-            own&&pendingVersion?"当前运行旧版本，接口地址与分流网段显示候选值。":QString();
-        notice->setText(reason);
-        notice->setVisible(!reason.isEmpty());
-        toggle->setText(own?"断开隧道":pending?"重试清理":pendingVersion?"应用候选并连接":"连接隧道");
+        LocalizedText reason;
+        if (!error.isEmpty()) reason=LocalizedText::literal(error);
+        else if (elsewhere) reason=localized("MainWindowWireGuard","Disconnect the WireGuard profile in use first");
+        else if (!own&&!block.isEmpty()) reason=LocalizedText::literal(block);
+        else if (full) reason=localized("MainWindowWireGuard","This candidate contains a default route. Only split-tunnel WireGuard is supported.");
+        else if (own&&pendingVersion) reason=localized("MainWindowWireGuard","The running version is old; addresses and split subnets show candidate values.");
+        const auto reasonText=reason.render();
+        notice->setText(reasonText);
+        notice->setVisible(!reasonText.isEmpty());
+        const LocalizedText toggleText=own?localized("MainWindowWireGuard","Disconnect tunnel")
+            :pending?localized("MainWindowWireGuard","Retry cleanup")
+            :pendingVersion?localized("MainWindowWireGuard","Apply candidate and connect")
+            :localized("MainWindowWireGuard","Connect tunnel");
+        toggle->setText(toggleText.render());
         const bool writable=!state.busy&&!state.exiting&&!state.readOnly;
         const bool canConnect=writable&&!elsewhere&&block.isEmpty()&&phase.isEmpty();
         toggle->setEnabled(!state.busy&&!state.exiting&&phase.isEmpty()&&(own||pending||(canConnect&&!full)));
@@ -763,35 +937,42 @@ void MainWindow::showWireGuardProfile(const QString& id,int tab) {
         versionConnect->setEnabled(canConnect&&!full);
         file->setEnabled(writable);
         paste->setEnabled(writable);
-        toggle->setProperty("version",current->candidate);
-        versionConnect->setProperty("version",current->candidate);
-        const auto baseline=pendingVersion?current->active:current->lastGood;
+        toggle->setProperty("version",current.candidate);
+        versionConnect->setProperty("version",current.candidate);
+        const auto baseline=pendingVersion?current.active:current.lastGood;
         previous->setProperty("version",baseline);
         previousForm->parentWidget()->setVisible(!baseline.isEmpty());
         previous->setEnabled(canConnect&&!own&&!pending);
 
-        addresses->setText(scope(current->summary,"addresses"));
-        routes->setText(scope(current->summary,"routes"));
-        const int dnsCount=current->summary.value("dns_count").toInt();
-        dns->setText(dnsCount?QString("配置了 %1 个 DNS%2").arg(dnsCount).arg(
-        own&&observed.dnsConfigured?QStringLiteral(" · 接口已回读"):QString()):QStringLiteral("未配置"));
-    observedRoutes->setText(own?scopeText(observed.routes)+QString(" · MTU %1").arg(observed.mtu):QStringLiteral("未观察到活动路由"));
-        checkTarget();
+        addresses->setText(scope(current.summary,"addresses"));
+        routes->setText(scope(current.summary,"routes"));
+        const int dnsCount=current.summary.value("dns_count").toInt();
+        if (!dnsCount) dns->setText(localized("MainWindowWireGuard","Not configured").render());
+        else if (own&&observed.dnsConfigured)
+            dns->setText(localized("MainWindowWireGuard","DNS servers: %1 · interface confirmed").arg(dnsCount).render());
+        else dns->setText(localized("MainWindowWireGuard","DNS servers: %1").arg(dnsCount).render());
+        observedRoutes->setText(own
+            ?localized("MainWindowWireGuard","%1 · MTU %2").arg(scopeText(observed.routes)).arg(observed.mtu).render()
+            :localized("MainWindowWireGuard","No active routes observed").render());
+        renderTarget();
 
-    const auto sample=QDateTime::fromString(controller_->tunnelMetrics().sampledAt,Qt::ISODate).toLocalTime();
-        peerNote->setText(own&&sample.isValid()?QString("最近采样 %1 · 会话累计量").arg(sample.toString("HH:mm:ss")):
-            QString("连接后显示握手时间和会话累计量"));
-        const int count=own?int(peers.size()):current->summary.value("peer_count").toInt();
-        peerTable->setRowCount(count);
+        const auto sample=QDateTime::fromString(s.sampledAt,Qt::ISODate).toLocalTime();
+        peerNote->setText(own&&sample.isValid()
+            ?localized("MainWindowWireGuard","Latest sample %1 · session totals").arg(sample.toString("HH:mm:ss")).render()
+            :localized("MainWindowWireGuard","Handshake times and session totals appear after connecting").render());
+        const int count=own?int(peers.size()):current.summary.value("peer_count").toInt();
+        if (peerTable->rowCount()!=count) peerTable->setRowCount(count);
         peerTable->setVisible(count>0);
+        for (int column=0;column<peerColumns.size();++column)
+            if (auto* item=peerTable->horizontalHeaderItem(column)) item->setText(peerColumns.at(column).render());
         peerTable->setMaximumHeight(peerTable->horizontalHeader()->sizeHint().height()+
             qMin(count,6)*peerTable->verticalHeader()->defaultSectionSize()+2);
         for (int index=0;index<count;++index) {
-        const auto& peer=own?peers.at(index):TunnelPeerMetrics{};
-        const QStringList cells{QStringLiteral("Peer %1").arg(peer.peerId>0?peer.peerId:index+1),
-            own?handshakeTime(peer.lastHandshake):QStringLiteral("未连接"),
-            own?ActivityTableModel::formatBytes(peer.rxBytes.toDouble()):QStringLiteral("—"),
-            own?ActivityTableModel::formatBytes(peer.txBytes.toDouble()):QStringLiteral("—")};
+            const auto& peer=own?peers.at(index):TunnelPeerMetrics{};
+            const QStringList cells{localized("MainWindowWireGuard","Peer %1").arg(peer.peerId>0?peer.peerId:index+1).render(),
+                own?handshakeTime(peer.lastHandshake):localized("MainWindowWireGuard","Not connected").render(),
+                own?ActivityTableModel::formatBytes(peer.rxBytes.toDouble()):QStringLiteral("—"),
+                own?ActivityTableModel::formatBytes(peer.txBytes.toDouble()):QStringLiteral("—")};
             for (int col=0;col<cells.size();++col) {
                 auto* cell=peerTable->item(index,col);
                 if (!cell) {
@@ -802,38 +983,73 @@ void MainWindow::showWireGuardProfile(const QString& id,int tab) {
                 if (cell->text()!=cells[col]) { cell->setText(cells[col]); cell->setToolTip(cells[col]); }
             }
         }
-        versionStatus->setText(pendingVersion?"候选待启用":current->active.isEmpty()?"已保存 · 从未连接":"当前为上次生效版本");
-        if (tabs->currentIndex()!=2) return;
-        const QString comparisonKey=current->candidate+":"+baseline;
-        if (differences->property("comparison").toString()==comparisonKey) return;
-        differences->setProperty("comparison",comparisonKey);
-        differences->setText(baseline.isEmpty()?"首次保存暂无对照版本":"正在读取版本…");
-        if (baseline.isEmpty()) return;
-        controller_->compareWireGuardVersions(id,[guard=QPointer<FieldValue>(differences),comparisonKey](Result result) {
+        if (pendingVersion) versionStatus->setText(localized("MainWindowWireGuard","Candidate pending activation").render());
+        else if (current.active.isEmpty()) versionStatus->setText(localized("MainWindowWireGuard","Saved · never connected").render());
+        else versionStatus->setText(localized("MainWindowWireGuard","Current is the last applied version").render());
+        if (differences->property("comparison").toString()==s.comparisonKey) renderComparison();
+        else differences->setText(QString());
+    };
+    const auto maybeCompare=[this,id,tabs,differences,snapshot,renderComparison] {
+        auto& s=*snapshot;
+        if (!s.exists||s.comparisonKey.isEmpty()||tabs->currentIndex()!=2) return;
+        if (s.comparison.key==s.comparisonKey) return;
+        s.comparison=VersionComparison{};
+        s.comparison.key=s.comparisonKey;
+        differences->setProperty("comparison",s.comparisonKey);
+        if (s.baseline.isEmpty()) {
+            s.comparison.phase=VersionComparison::Phase::FirstSave;
+            renderComparison();
+            return;
+        }
+        s.comparison.phase=VersionComparison::Phase::Loading;
+        renderComparison();
+        const auto comparisonKey=s.comparisonKey;
+        controller_->compareWireGuardVersions(id,[guard=QPointer<FieldValue>(differences),snapshot,comparisonKey,renderComparison](Result result) {
             if (!guard||guard->property("comparison").toString()!=comparisonKey) return;
-            if (!result.ok) { guard->setText(result.error); return; }
-            QStringList changes;
-            const auto before=result.data.value("before").toObject(),after=result.data.value("after").toObject();
-            for (const auto& field:QList<QPair<const char*,QString>>{{"addresses","接口地址"},{"routes","分流网段"}}) {
-                if (before.value(field.first)!=after.value(field.first))
-                    changes<<QString("%1：%2 → %3").arg(field.second,scope(before,field.first),scope(after,field.first));
+            auto& c=snapshot->comparison;
+            if (c.key!=comparisonKey||c.phase!=VersionComparison::Phase::Loading) return;
+            if (!result.ok) {
+                c.phase=VersionComparison::Phase::Failed;
+                c.failure=result.error;
+            } else {
+                c.phase=VersionComparison::Phase::Ready;
+                c.before=result.data.value("before").toObject();
+                c.after=result.data.value("after").toObject();
+                c.dnsChanged=result.data.value("dns_changed").toBool();
+                c.keysChanged=result.data.value("keys_changed").toBool();
+                c.endpointsChanged=result.data.value("endpoints_changed").toBool();
+                c.interfaceOptionsChanged=result.data.value("interface_options_changed").toBool();
             }
-            if (result.data.value("dns_changed").toBool()) changes<<"接口 DNS 已变更";
-            if (result.data.value("keys_changed").toBool()) changes<<"密钥已变更";
-            if (result.data.value("endpoints_changed").toBool()) changes<<"Peer 或 Endpoint 已变更";
-            if (result.data.value("interface_options_changed").toBool()) changes<<"MTU 或监听端口已变更";
-            guard->setText(changes.isEmpty()?"脱敏字段无变化":changes.join('\n'));
+            renderComparison();
         });
     };
-    connect(controller_,&AppController::wireGuardChanged,dialog,redraw);
-    connect(controller_,&AppController::profilesChanged,dialog,redraw);
-    connect(controller_,&AppController::stateChanged,dialog,redraw);
-    connect(tabs,&QTabWidget::currentChanged,dialog,redraw);
+    const auto refresh=[this,id,snapshot,dialog,readTarget,project,maybeCompare] {
+        const auto* current=tunnelProfile(*controller_,id);
+        snapshot->exists=current!=nullptr;
+        if (current) snapshot->profile=*current;
+        snapshot->state=controller_->state();
+        snapshot->observed=controller_->tunnelDetail();
+        snapshot->sampledAt=controller_->tunnelMetrics().sampledAt;
+        snapshot->pendingVersion=current&&!current->active.isEmpty()&&current->candidate!=current->active;
+        snapshot->baseline=current?(snapshot->pendingVersion?current->active:current->lastGood):QString();
+        snapshot->comparisonKey=current?current->candidate+":"+snapshot->baseline:QString();
+        if (!snapshot->exists) { dialog->close(); return; }
+        readTarget();
+        project();
+        maybeCompare();
+    };
+    connect(target,&QLineEdit::textChanged,dialog,[readTarget,renderTarget] { readTarget(); renderTarget(); });
+    connect(controller_,&AppController::wireGuardChanged,dialog,refresh);
+    connect(controller_,&AppController::profilesChanged,dialog,refresh);
+    connect(controller_,&AppController::stateChanged,dialog,refresh);
+    connect(tabs,&QTabWidget::currentChanged,dialog,refresh);
     connect(file,&QPushButton::clicked,dialog,[this,id] {
         const auto* current=tunnelProfile(*controller_,id);
         if (!current) return;
         const auto expected=current->candidate;
-        const auto path=QFileDialog::getOpenFileName(this,"替换 WireGuard 配置",{},"配置文件 (*.conf *.yaml *.yml);;所有文件 (*)");
+        const auto title=localized("MainWindowWireGuard","Replace WireGuard configuration").render();
+        const auto filter=localized("MainWindowWireGuard","Configuration files (*.conf *.yaml *.yml);;All files (*)").render();
+        const auto path=QFileDialog::getOpenFileName(this,title,{},filter);
         if (!path.isEmpty()) reviewWireGuardImport(path,{},nullptr,id,expected);
     });
     connect(paste,&QPushButton::clicked,dialog,[this,id] { pasteWireGuard(id); });
@@ -849,7 +1065,9 @@ void MainWindow::showWireGuardProfile(const QString& id,int tab) {
         controller_->connectWireGuard(id,versionConnect->property("version").toString());
     });
     tabs->setCurrentIndex(tab);
-    redraw();
+    auto* language=new TranslationScope(dialog);
+    language->bind(dialog,project);
+    refresh();
     workspace->mount(dialog);
 }
 
@@ -860,3 +1078,4 @@ void MainWindow::openWireGuardService() {
     if(auto* scroll=findChild<QScrollArea*>("settingsDirectoryScroll");scroll&&section)scroll->ensureWidgetVisible(section);
 }
 }
+

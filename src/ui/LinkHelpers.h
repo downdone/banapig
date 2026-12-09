@@ -10,12 +10,15 @@
 namespace banapig {
 
 class AppController;
+class LocalizedText;
 struct AppState;
 struct TunnelDetail;
 struct WireGuardProfile;
 struct QuickControlView {bool checked=false,enabled=false,visible=true;QString hint;};
 // 总览和运行页共享观测/可用性；此投影不提交意图、不替代Controller最终校验。
 QuickControlView proxyControlView(const AppState& state,bool hasProfile,bool tunnelBlocksProxy);
+// 接管提示的唯一源：代理控件tooltip与首页菜单共用，禁止反读已显示文字。
+LocalizedText proxyTakeoverHint(bool tunnelBlocks);
 QuickControlView tunnelControlView(const AppState& state,const TunnelDetail& detail,bool hasProfile,bool review);
 bool tunnelNeedsReview(const WireGuardProfile& profile);
 

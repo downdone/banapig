@@ -82,7 +82,7 @@ void WebsiteTests::dispatch() {
             const bool valid=response.ok && value.isDouble() && value.toDouble()==value.toInt(-1) && value.toInt()>=0 && value.toInt()<=65535;
             result.status=valid?WebsiteResult::Responded:WebsiteResult::Failed; result.delay=valid?value.toInt():-1;
             result.timedOut=!valid&&response.data.value("timeout").toBool();
-            result.error=valid?QString():Diagnostics::redact(response.error.isEmpty()?QString("目标没有返回有效响应延迟"):response.error).left(512); result.measured=QDateTime::currentDateTime();
+            result.error=valid?QString():Diagnostics::redact(response.error.isEmpty()?QString("The target returned no valid response latency"):response.error).left(512); result.measured=QDateTime::currentDateTime();
             emit changed(); QTimer::singleShot(0,this,[this,token] { if (token==generation_) dispatch(); });
         },5000,target.url);
         if (token==generation_ && requests_.contains(id)) requests_[id]=reply;

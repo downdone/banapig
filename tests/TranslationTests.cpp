@@ -43,13 +43,16 @@ private slots:
         QVERIFY(languages.setLanguage("zh_CN"));QCOMPARE(message.render(),QString::fromUtf8("user-%2：保存。%1"));
         QVERIFY(languages.setLanguage("en"));QCOMPARE(message.render(),QString("user-%2: Save. %1"));
         QCOMPARE(LocalizedText::literal("user-%1").render(),QString("user-%1"));
+        const auto english=message.renderEnglish();QCOMPARE(english,QString("user-%2: Save. %1"));
+        QVERIFY(languages.setLanguage("zh_CN"));QCOMPARE(message.renderEnglish(),english);QVERIFY(message.render().contains(QString::fromUtf8("保存")));
+        QCOMPARE(LocalizedText::literal("[redacted] %1").renderEnglish(),QString("[redacted] %1"));
     }
     void resultSourceSurvivesCopiesButNeverBypassesSanitization() {
         auto& languages=Translation::instance();QVERIFY(languages.setLanguage("en"));
         const auto original=Result::fail(localized("RuntimeSettings","Could not save: %1").arg(QString("private-value")));
         auto copy=original;QVERIFY(languages.setLanguage("zh_CN"));
         QCOMPARE(copy.errorMessage().render(),QString::fromUtf8("未能保存：private-value"));
-        copy.error="[redacted]";QCOMPARE(copy.errorMessage().render(),QString("[redacted]"));
+        copy.error="[redacted]";QCOMPARE(copy.errorMessage().render(),QString("[redacted]"));QCOMPARE(copy.errorMessage().renderEnglish(),QString("[redacted]"));
         QVERIFY(languages.setLanguage("en"));QCOMPARE(copy.errorMessage().render(),QString("[redacted]"));
         QCOMPARE(original.errorMessage().render(),QString("Could not save: private-value"));
     }
@@ -112,7 +115,7 @@ private slots:
         QVERIFY(view.errorMessage().render()!=view.error);QCOMPARE(ledger.toJson(),json);QCOMPARE(preferences.toJson(),columns);
         preferences.parseError="[redacted]";QCOMPARE(preferences.valid().errorMessage().render(),QString("[redacted]"));
         QVERIFY(languages.setLanguage("en"));QCOMPARE(ledger.parseError(),english);
-        QCOMPARE(preferences.valid().errorMessage().render(),QString("[redacted]"));
+        QCOMPARE(preferences.valid().errorMessage().render(),QString("[redacted]"));QCOMPARE(preferences.valid().errorMessage().renderEnglish(),QString("[redacted]"));
         QVERIFY(ledger.rollover(QDateTime(QDate(2026,12,7),QTime(12,0),QTimeZone::UTC)).ok);
         QVERIFY(ledger.valid().ok);QVERIFY(ledger.parseError().isEmpty());
     }

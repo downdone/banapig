@@ -157,7 +157,7 @@ ProxyProfilesPage::ProxyProfilesPage(AppController* controller, QWidget* parent)
     connect(cards_,&ProfileCardList::refreshRequested,this,&ProxyProfilesPage::refreshRequested);
     connect(cards_,&ProfileCardList::rowCountChanged,this,[this](int count) {
         if (auto* label=findChild<QLabel*>("proxyProfileCollectionCount"))
-            label->setText(QCoreApplication::translate("ProxyProfilesPage","%1 items").arg(count));
+            label->setText(QCoreApplication::translate("ProxyProfilesPage","Items: %1").arg(count));
         syncBatchActions();
     });
     connect(cards_->view()->selectionModel(),&QItemSelectionModel::selectionChanged,
@@ -209,14 +209,14 @@ void ProxyProfilesPage::refreshProfiles() {
     cards_->setState(controller_->state().activeProfile,controller_->state().ready);
     const int count=controller_->profiles().size();
     if (auto* label=findChild<QLabel*>("proxyProfileCollectionCount"))
-        label->setText(QCoreApplication::translate("ProxyProfilesPage","%1 items").arg(count));
+        label->setText(QCoreApplication::translate("ProxyProfilesPage","Items: %1").arg(count));
     syncBatchActions();
 }
 
 void ProxyProfilesPage::syncBatchActions() {
     if(auto* finish=findChild<QPushButton*>("finishProfileSelection"))finish->setVisible(cards_->batchMode());
     if(auto* heading=findChild<QLabel*>("proxyProfileCollectionHeading"))UiText::set(heading,"text",cards_->batchMode()?localized("ProxyProfilesPage","Manage selection"):localized("ProxyProfilesPage","Saved"));
-    if(auto* count=findChild<QLabel*>("proxyProfileCollectionCount"))count->setText(cards_->batchMode()?QCoreApplication::translate("ProxyProfilesPage","%1 selected").arg(cards_->selectedIds().size()):QCoreApplication::translate("ProxyProfilesPage","%1 items").arg(controller_->profiles().size()));
+    if(auto* count=findChild<QLabel*>("proxyProfileCollectionCount"))count->setText(cards_->batchMode()?QCoreApplication::translate("ProxyProfilesPage","%1 selected").arg(cards_->selectedIds().size()):QCoreApplication::translate("ProxyProfilesPage","Items: %1").arg(controller_->profiles().size()));
     const auto& state=controller_->state();
     const bool active=controller_->profileBatch().value("active").toBool();
     const auto scope=batchScope();
@@ -227,8 +227,8 @@ void ProxyProfilesPage::syncBatchActions() {
         :QCoreApplication::translate("ProxyProfilesPage","Update all…")));
     const auto hint=active?QCoreApplication::translate("ProxyProfilesPage","View the batch update in progress; remaining items can be stopped.")
         :scope.ids.isEmpty()?QCoreApplication::translate("ProxyProfilesPage","The selected profiles have no updatable sources.")
-        :QCoreApplication::translate("ProxyProfilesPage","%1 items can be updated.").arg(scope.ids.size())
-            +(scope.skipped?QCoreApplication::translate("ProxyProfilesPage","Skip %1 snapshots without sources.").arg(scope.skipped):QString());
+        :QCoreApplication::translate("ProxyProfilesPage","Items that can be updated: %1.").arg(scope.ids.size())
+            +(scope.skipped?" "+QCoreApplication::translate("ProxyProfilesPage","Snapshots skipped (no sources): %1.").arg(scope.skipped):QString());
     batch_->setToolTip(hint);
     batch_->setAccessibleDescription(hint);
     batch_->setAccessibleName(batch_->text());

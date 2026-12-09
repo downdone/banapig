@@ -110,7 +110,15 @@ void ConnectionOptions::addViewAction(QAction* action) {
     if (!action || !columnsPopup_) return;
     auto* button=columnsPopup_->addFooterAction(action->text(),"connectionViewAction");
     button->setEnabled(action->isEnabled());
-    connect(action,&QAction::changed,button,[action,button] { button->setEnabled(action->isEnabled()); button->setText(action->text()); });
+    // The footer button mirrors one action's visible text; refresh the tooltip and
+    // accessible name together so a language change cannot leave them in old locale.
+    const auto syncText=[action,button] {
+        button->setText(action->text());
+        button->setToolTip(action->text());
+        button->setAccessibleName(action->text());
+    };
+    connect(action,&QAction::changed,button,[action,button,syncText] { button->setEnabled(action->isEnabled()); syncText(); });
+    syncText();
     connect(button,&QPushButton::clicked,action,&QAction::trigger);
 }
 void ConnectionOptions::flushPreferences() { debounce_.stop(); if (dirty_&&!controller_->state().exiting) { const auto value=preferences(); dirty_=false; controller_->updateConnectionView(value); } }

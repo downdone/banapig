@@ -155,7 +155,7 @@ void BackupDialog::updateActions() {
     if(auto* box=qobject_cast<QDialogButtonBox*>(submit_->parentWidget()))if(auto* footer=dynamic_cast<TaskFooter*>(box))footer->setPrimaryAction(restore_&&!previewed?preview_:submit_);
     preview_->setEnabled(available && valid);
     submit_->setEnabled(available && valid && !state.readOnly && (restore_ ? !digest_.isEmpty()&&(!chosen.isEmpty()||settings_->isChecked()) : password_->text() == confirm_->text()));
-    UiText::set(submit_,"text",previewed?localized("Backup","Restore %1 items").arg(chosen.size()+(settings_->isChecked()?1:0)):
+    UiText::set(submit_,"text",previewed?localized("Backup","Items to restore: %1").arg(chosen.size()+(settings_->isChecked()?1:0)):
                      restore_?localized("Backup","Restore backup"):localized("Backup","Create backup"));
     UiText::set(submit_,"toolTip",restore_&&!stopped?localized("Backup","Confirm to stop this app's connection safely and restore. Cancel to keep the connection and selection."):LocalizedText{});
     for (auto* field : {path_,password_,confirm_}) field->setEnabled(available);

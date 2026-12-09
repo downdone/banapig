@@ -337,9 +337,10 @@ void ProxyConnectionsPage::syncState() {
     if (!empty_) return;
     empty_->setVisible(filter_.rowCount() == 0);
     const auto setup = profileSetupCopy(!controller_->profiles().isEmpty());
-    empty_->setText(!controller_->connectionError().isEmpty()
+    const bool setupEmpty = controller_->connectionError().isEmpty() && !state.ready && state.activeProfile.isEmpty();
+    const QString emptyText = setupEmpty ? QString() : (!controller_->connectionError().isEmpty()
         ? (controller_->connectionsStale() ? QString(QCoreApplication::translate("Connections","Refresh failed · Previous snapshot retained below")) + QChar(10) + QString(QCoreApplication::translate("Connections","See the status bar or Logs for details")) : QString(QCoreApplication::translate("Connections","Unable to read connections")))
-        : !state.ready ? (state.activeProfile.isEmpty() ? setup.title
+        : !state.ready ? (state.activeProfile.isEmpty() ? QString()
             : state.core == CoreState::Starting ? QString(QCoreApplication::translate("Connections","Preparing connection monitoring…"))
             : state.core == CoreState::Running ? QString(QCoreApplication::translate("Connections","Preparing connection monitoring…"))
             : state.core == CoreState::Stopping ? QString(QCoreApplication::translate("Connections","Stopping connection monitoring…")) : QString(QCoreApplication::translate("Connections","No active connections")))
@@ -348,12 +349,14 @@ void ProxyConnectionsPage::syncState() {
         : controller_->connectionsPaused() ? QString(QCoreApplication::translate("Connections","Paused")) + QChar(10) + QString(QCoreApplication::translate("Connections","Resume refresh to continue sampling"))
         : !controller_->connectionsCurrent() ? QString(QCoreApplication::translate("Connections","Reading connections…"))
         : QString(QCoreApplication::translate("Connections","No active connections")));
+    UiText::set(empty_,"text",setupEmpty ? setup.title : LocalizedText::literal(emptyText));
     // 连接空态：失败给「查看日志」，无匹配给「清除筛选」，暂停给「恢复刷新」，
     // 未就绪说明缺什么（R7）。已就绪且未暂停时不放死按钮：采样本来就是自动的。
     const bool failed = !controller_->connectionError().isEmpty();
     const bool noMatch = model_.rowCount() > 0;
     const bool paused = controller_->connectionsPaused();
-    const bool needsSetup = !failed && !noMatch && !state.ready && state.activeProfile.isEmpty();
+    // 空态标题、按钮与可见性必须来自同一判定：setupEmpty 一旦成立，标题与动作都走 setup 文案。
+    const bool needsSetup = setupEmpty;
     if (auto* action = emptyStateAction(table_)) {
         if (action->property("primary").toBool() != needsSetup) {
             action->setProperty("primary", needsSetup);
@@ -362,9 +365,11 @@ void ProxyConnectionsPage::syncState() {
             action->style()->polish(action);
         }
     }
-    const QString text = filter_.rowCount() > 0 ? QString() : failed ? QString(QCoreApplication::translate("Connections","View logs"))
+    // 空态按钮的共享文案按 LocalizedText 绑定；QString 链只复用刚渲染的文本。
+    auto* emptyAction = emptyStateAction(table_);
+    if (needsSetup && emptyAction) UiText::set(emptyAction,"text",setup.action);
+    const QString text = needsSetup ? (emptyAction ? emptyAction->text() : QString()) : filter_.rowCount() > 0 ? QString() : failed ? QString(QCoreApplication::translate("Connections","View logs"))
         : noMatch ? QString(QCoreApplication::translate("Connections","Clear filters"))
-        : !state.ready ? (needsSetup ? setup.action : QString())
         : paused ? QString(QCoreApplication::translate("Connections","Resume refresh"))
         : QString();
     // 空态按钮随原因改文案：可访问名与文案同源，读屏不能只听到通用"按钮"。

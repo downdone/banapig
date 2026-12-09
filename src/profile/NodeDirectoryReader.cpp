@@ -4,6 +4,7 @@
 // lifecycle: synchronous worker-only read of one immutable version; no snapshot is modified
 // tests: node_directory_tests
 // spec: docs/adr/0082-saved-node-directory.md
+#include <QCoreApplication>
 #include "NodeDirectoryReader.h"
 #include "common/AtomicFile.h"
 #include <QDir>
@@ -38,7 +39,7 @@ QStringList strings(const YAML::Node& list,bool& complete) {
 NodeDirectory readNodeDirectory(const QString& versionRoot,const QString& profileId,const QString& version) {
     NodeDirectory out; out.profileId=profileId; out.version=version;
     const auto work=QDir(versionRoot+"/work").canonicalPath();
-    if (versionRoot.isEmpty() || work.isEmpty()) { out.error="保存的节点目录不可用"; return out; }
+    if (versionRoot.isEmpty() || work.isEmpty()) { out.error="The saved node directory is unavailable"; return out; }
     int consumed=0;
     const auto load=[&](const QString& relative,YAML::Node& node) {
         if (relative.isEmpty() || QDir::isAbsolutePath(relative) || relative.contains(':')
@@ -51,7 +52,7 @@ NodeDirectory readNodeDirectory(const QString& versionRoot,const QString& profil
     };
     try {
         YAML::Node config;
-        if (!load("config.yaml",config)) { out.error="保存的节点目录不可读"; return out; }
+        if (!load("config.yaml",config)) { out.error="The saved node directory is unreadable"; return out; }
         out.available=true; out.complete=true;
         out.entries.insert("DIRECT",{"Direct",{},false}); out.entries.insert("REJECT",{"Reject",{},false});
         const auto collect=[&](const YAML::Node& list) {
@@ -121,8 +122,8 @@ NodeDirectory readNodeDirectory(const QString& versionRoot,const QString& profil
         }
         if (out.entries.size()>=entryLimit || membershipBudget<=0 || (groups && groups.IsSequence() && groups.size()>512)) out.complete=false;
         if (!out.entries.contains("GLOBAL")) out.entries.insert("GLOBAL",{"Selector",out.entries.keys(),true});
-        if (!out.complete) out.error="部分提供者或筛选规则尚无完整本地目录";
-    } catch (const YAML::Exception&) { out.entries.clear(); out.available=false; out.complete=false; out.error="保存的节点目录格式不可读"; }
+        if (!out.complete) out.error=QCoreApplication::translate("NodeDirectoryReader","Some providers or filters have no complete local directory");
+    } catch (const YAML::Exception&) { out.entries.clear(); out.available=false; out.complete=false; out.error="The saved node directory format is unreadable"; }
     return out;
 }
 }

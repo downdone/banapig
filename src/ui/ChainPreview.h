@@ -18,7 +18,7 @@ inline Result chainPreview(const QString& selected,const QJsonObject& source,con
         if (!targets.contains(next)) return Result::fail(QCoreApplication::translate("ChainPreview","The upstream is not a current node or proxy group; select it again"));
         visited.insert(next); path.prepend(next); if (!nodes.contains(next)) { group=next; break; } cursor=next;
     }
-    QStringList display; for (int i=0;i<path.size();++i) { if (path.size()>4&&i==2) { display.append(QCoreApplication::translate("ChainPreview","… %1 hops …").arg(path.size()-4)); i=path.size()-3; continue; } const auto label=path[i]; display.append((label.size()>24?label.left(23)+"…":label)+(label==group?QCoreApplication::translate("ChainPreview"," (proxy group)"):QString())); }
+    QStringList display; for (int i=0;i<path.size();++i) { if (path.size()>4&&i==2) { display.append(QCoreApplication::translate("ChainPreview","… hops: %1 …").arg(path.size()-4)); i=path.size()-3; continue; } const auto label=path[i]; display.append((label.size()>24?label.left(23)+"…":label)+(label==group?QCoreApplication::translate("ChainPreview"," (proxy group)"):QString())); }
     return {true,{},{{"preview",QCoreApplication::translate("ChainPreview","App → ")+display.join(" → ")+QCoreApplication::translate("ChainPreview"," → Destination")},{"full",QCoreApplication::translate("ChainPreview","App → ")+path.join(" → ")+QCoreApplication::translate("ChainPreview"," → Destination")+(group.isEmpty()?QString():QCoreApplication::translate("ChainPreview","\nProxy groups select their members at runtime; no specific node is inferred."))}}};
 }
 }

@@ -5,6 +5,7 @@
 // lifecycle: 纯值对象，由控制器按当前观测构造；不持有连接或定时器
 // tests: session_gate_tests
 // spec: docs/development/feature-contracts.md
+#include <QCoreApplication>
 #include "domain/CleanupState.h"
 #include <QString>
 
@@ -60,17 +61,17 @@ inline QString SessionGate::reason(SessionIntent intent, bool tunRequested) cons
     if (!blocks(intent, tunRequested)) return {};
     switch (intent) {
     case SessionIntent::ProxyTakeover:
-        return QStringLiteral("请等待隧道连接或清理完成，再开启系统代理");
+        return QCoreApplication::translate("SessionGate","Wait for tunnel connection or cleanup to finish before enabling the system proxy");
     case SessionIntent::TunEnable:
-        return QStringLiteral("WireGuard 持有系统路由，请先安全断开");
+        return QCoreApplication::translate("SessionGate","WireGuard owns system routes; disconnect it safely first");
     case SessionIntent::TunServiceMaintenance:
-        return QStringLiteral("请先断开 WireGuard 并确认路由清理");
+        return QCoreApplication::translate("SessionGate","Disconnect WireGuard and confirm route cleanup first");
     case SessionIntent::ProfileDelete:
-        return QStringLiteral("先断开 WireGuard 并确认路由清理，再删除配置");
+        return QCoreApplication::translate("SessionGate","Disconnect WireGuard and confirm route cleanup before deleting the profile");
     case SessionIntent::ProfileActivation:
-        return QStringLiteral("WireGuard 持有系统路由，请先安全断开");
+        return QCoreApplication::translate("SessionGate","WireGuard owns system routes; disconnect it safely first");
     case SessionIntent::TunnelConnect:
-        return QStringLiteral("请先断开当前隧道并确认清理");
+        return QCoreApplication::translate("SessionGate","Disconnect the current tunnel and confirm cleanup first");
     }
     return {};
 }

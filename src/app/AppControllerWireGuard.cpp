@@ -157,7 +157,7 @@ void AppController::connectWireGuard(const QString& id,const QString& expected) 
                 runTask(this,[store,id,version] { return store->markStarted(id,version); },[this,id](WireGuardCatalog saved) {
                     if (!saved.result.ok) {
                         wireGuard_.stop([this,error=saved.result.error](Result stopped) {
-                            finishWireGuard(stopped.ok?Result::fail(error):Result::fail(error+"；"+stopped.error));
+                            finishWireGuard(stopped.ok?Result::fail(error):Result::fail(error+"; "+stopped.error));
                         });
                         return;
                     }

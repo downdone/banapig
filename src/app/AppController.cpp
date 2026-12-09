@@ -242,12 +242,12 @@ void AppController::initialize(bool confirmManagedStart) {
         // 损坏的账本保持空账本并保留原文件；只在这里上报一次，走既有状态栏/操作反馈通道。
         if (!trafficResult.ok) {
             reportTrafficErrorOnce(trafficResult.error);
-            state_.lastError = state_.lastError.isEmpty() ? trafficLedgerError_ : state_.lastError + "；" + trafficLedgerError_;
+            state_.lastError = state_.lastError.isEmpty() ? trafficLedgerError_ : state_.lastError + "; " + trafficLedgerError_;
         }
         maintenance_.setProfiles(profiles_); maintenance_.setEnabled(!smoke_ && !readOnly_&&!startupSuppressed_); configureProviderMaintenance();
         diagnostics_.append("app", "Banapig " BANAPIG_VERSION " initialization completed");
         if (!state_.lastError.isEmpty()) diagnostics_.append("error", state_.lastError);
-        if (!smoke_&&!readOnly_&&!settings_.hotkeys.isEmpty()) { hotkeysLoading_=true; hotkeys_->configure(settings_.hotkeys,[this](Result result) { hotkeysLoading_=false; activeHotkeys_=result.data.value("bindings").toObject(); hotkeyError_=result.ok?QString():result.error; if (!result.ok) diagnostics_.append("error",result.error); publish(); }); }
+        if (!smoke_&&!readOnly_&&!settings_.hotkeys.isEmpty()) { hotkeysLoading_=true; hotkeys_->configure(settings_.hotkeys,[this](Result result) { hotkeysLoading_=false; activeHotkeys_=result.data.value("bindings").toObject(); hotkeyError_=result.ok?QString():result.error; if (!result.ok) diagnostics_.append("error",result.errorMessage().renderEnglish()); publish(); }); }
         remoteInitialized_=true; diagnostics_.setSecrets({settings_.localBackup.value("password").toString()}); if (!smoke_&&!readOnly_&&!startupSuppressed_&&!settings_.localBackup.isEmpty()) localBackupTimer_.start(); if (!smoke_&&!readOnly_&&!startupSuppressed_&&settings_.remoteBackup.value("enabled").toBool()) remoteTimer_.start(); emit profilesChanged(); publish(); emit initialized();
         if (confirmManagedStart && !smoke_ && managedInstallation()) {
             auto* health = new StartupHealth(this);
@@ -305,7 +305,8 @@ void AppController::finish(Result r) {
         const auto id = std::exchange(sourceUpdateId_, {}); maintenance_.completed(id, r.ok);
         const int i = profileIndex(id);
         if (!r.ok && i >= 0) {
-            auto next = profiles_; next[i].updateError = diagnostics_.sanitize(r.error).left(1024);
+            // 持久字段只存英文技术原文，避免把当前语言的渲染结果写进 state.json 后无法随语言切换重绘。
+            auto next = profiles_; next[i].updateError = diagnostics_.sanitize(r.errorMessage().renderEnglish()).left(1024);
             next[i].lastUpdateAttempt = QDateTime::currentDateTimeUtc().toString(Qt::ISODate);
             saveSnapshot(settings_, next, [this, r](Result saved) { finish(saved.ok ? r : Result::fail(r.error + "; could not save the update result")); }); return;
         }
@@ -318,7 +319,7 @@ void AppController::finish(Result r) {
     }
     state_.busy = false; preferencesOnly_=false;
     state_.lastError = r.ok ? readOnlyError_ : diagnostics_.sanitize(r.error);
-    if (!r.ok) diagnostics_.append("error", r.error);
+    if (!r.ok) diagnostics_.append("error", r.errorMessage().renderEnglish());
     const auto operation = std::exchange(transactionOperation_, OperationId::Unspecified);
     const bool background=std::exchange(backgroundOperation_,false);const QPointer<AppController> alive(this);
     // 失败若带有结构化码值，分类后单独发出，界面据此补充恢复提示；

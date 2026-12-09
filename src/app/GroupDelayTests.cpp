@@ -33,7 +33,7 @@ void GroupDelayTests::dispatch() {
             requests_.remove(member); ++completed_;
             const auto value=response.data.value("delay");
             const int delay=response.ok && value.isDouble() && value.toInt(-1)>0 ? value.toInt() : -1;
-            const auto error=delay>0?QString():Diagnostics::redact(response.error.isEmpty()?QString("测速失败"):response.error).left(512);
+            const auto error=delay>0?QString():Diagnostics::redact(response.error.isEmpty()?QString("Latency test failed"):response.error).left(512);
             emit result(member,delay,error,url_); emit changed();
             QTimer::singleShot(0,this,[this,token] { if (token==generation_) dispatch(); });
         },5000,url_);

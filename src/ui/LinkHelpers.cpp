@@ -3,6 +3,7 @@
 
 #include "app/AppController.h"
 #include "domain/LinkState.h"
+#include "domain/LocalizedText.h"
 #include "domain/TunnelMetrics.h"
 
 namespace banapig {
@@ -19,10 +20,14 @@ bool tunnelBlocksProxyTakeover(const AppController& controller){
     return tunnelHoldsResources(controller)&&link&&link->session!=LinkSession::Running;
 }
 
+LocalizedText proxyTakeoverHint(bool tunnelBlocks){
+    return tunnelBlocks?localized("Status","Wait for the tunnel to connect or finish cleanup")
+        :localized("Status","Use the system proxy. The core starts when needed; replacing an external proxy or PAC requires confirmation.");
+}
 QuickControlView proxyControlView(const AppState& state,bool hasProfile,bool tunnelBlocksProxy){
     const bool checked=state.proxy==ProxyState::Owned||state.tunObserved;
     return {checked,!tunnelBlocksProxy&&!state.busy&&!state.exiting&&!state.readOnly&&(hasProfile||checked),true,
-        tunnelBlocksProxy?QCoreApplication::translate("Status","Wait for the tunnel to connect or finish cleanup"):QCoreApplication::translate("Status","Use the system proxy. The core starts when needed; replacing an external proxy or PAC requires confirmation.")};
+        proxyTakeoverHint(tunnelBlocksProxy).render()};
 }
 bool tunnelNeedsReview(const WireGuardProfile& profile){
     return profile.summary.value("full_v4").toBool()||profile.summary.value("full_v6").toBool()||

@@ -9,11 +9,14 @@
 #include "ProxySwitch.h"
 #include "StatusSentence.h"
 #include "UiIcons.h"
+#include "UiText.h"
 #include "UiTheme.h"
 #include "ViewIds.h"
+#include "common/TranslationScope.h"
 #include "WindowUiFactories.h"
 #include "WidgetStyle.h"
 #include <QtWidgets>
+#include <QCoreApplication>
 #include <algorithm>
 #include <tuple>
 
@@ -65,8 +68,9 @@ QWidget* MainWindow::homePage() {
     auto* currentRow = new QWidget; currentRow->setObjectName("homeControlRow"); currentRow->setProperty("first", true); currentRow->setFixedHeight(UiTheme::RowHeight);
     auto* currentLayout = new QHBoxLayout(currentRow); currentLayout->setContentsMargins(0, UiTheme::SpacingHairline, 0, UiTheme::SpacingHairline); currentLayout->setSpacing(UiTheme::Spacing2);
     auto* currentIcon=new QLabel; currentIcon->setPixmap(UiIcons::icon(UiIcons::Glyph::Rocket,UiTheme::Brand).pixmap(design::ShadowrocketStyle::icons.large,design::ShadowrocketStyle::icons.large)); currentIcon->setFixedSize(design::ShadowrocketStyle::icons.large,design::ShadowrocketStyle::icons.large); currentLayout->addWidget(currentIcon,0,Qt::AlignVCenter);
-    auto* proxyTitle = new QLabel("系统接管", currentRow);
+    auto* proxyTitle = new QLabel(currentRow);
     proxyTitle->setObjectName("homeControlTitle");
+    UiText::set(proxyTitle,"text",localized("Home","System takeover"));
     homeCurrentNode_ = new ElidedLabel(currentRow);
     homeCurrentNode_->setObjectName("homeCurrentNode");
     homeCurrentNode_->setProperty("secondary", true);
@@ -81,7 +85,8 @@ QWidget* MainWindow::homePage() {
     currentLayout->addWidget(homeTakeoverStatus_);
     // 行尾开关就是代理总开关（ADR 0048 的 setProxyEnabled）；原来的「开启代理」按钮移入
     // 「更多运行信息」，两处同源同命令，只是首屏只留一个入口（原型 01/02）。
-    proxyEnabled_ = new ProxySwitch(""); proxyEnabled_->setObjectName("systemProxy"); proxyEnabled_->setAccessibleName("代理系统接管");
+    proxyEnabled_ = new ProxySwitch(""); proxyEnabled_->setObjectName("systemProxy");
+    UiText::set(proxyEnabled_,"accessibleName",localized("Home","System proxy takeover"));
     currentLayout->addWidget(proxyEnabled_, 0, Qt::AlignVCenter);
     takeoverFields->addWidget(currentRow);
     startupProbeMark("home_current_row");
@@ -97,9 +102,10 @@ QWidget* MainWindow::homePage() {
     homeRouteRow_ = new DashboardCardButton; homeRouteRow_->setObjectName("homeRouteRow"); homeRouteRow_->setProperty("controlRow", true); homeRouteRow_->setFixedHeight(UiTheme::RowHeight);
     auto* routeLayout = new QHBoxLayout(homeRouteRow_); routeLayout->setContentsMargins(0, UiTheme::SpacingHairline, 0, UiTheme::SpacingHairline); routeLayout->setSpacing(UiTheme::Spacing2);
     auto* routeIcon=new QLabel; routeIcon->setFixedSize(design::ShadowrocketStyle::icons.large,design::ShadowrocketStyle::icons.large); routeIcon->setPixmap(UiIcons::icon(UiIcons::Glyph::Route,UiTheme::Brand).pixmap(design::ShadowrocketStyle::icons.large,design::ShadowrocketStyle::icons.large)); routeLayout->addWidget(routeIcon);
-    auto* routeTitle = new QLabel("代理路由"); routeTitle->setObjectName("homeControlTitle"); routeTitle->setTextFormat(Qt::PlainText);
+    auto* routeTitle = new QLabel; routeTitle->setObjectName("homeControlTitle"); routeTitle->setTextFormat(Qt::PlainText);
+    UiText::set(routeTitle,"text",localized("Home","Proxy routing"));
     connect(UiTheme::notifier(),&UiTheme::AppearanceNotifier::changed,routeIcon,[routeIcon] { routeIcon->setPixmap(UiIcons::icon(UiIcons::Glyph::Route,UiTheme::Brand).pixmap(design::ShadowrocketStyle::icons.large,design::ShadowrocketStyle::icons.large)); });
-    homeRouteRow_->setToolTip("控制代理请求的分流行为");
+    UiText::set(homeRouteRow_,"toolTip",localized("Home","Controls how proxy requests are routed"));
     routeLayout->addWidget(routeTitle, 1, Qt::AlignVCenter);
     homeRouteValue_ = new ElidedLabel; homeRouteValue_->setObjectName("homeControlValue"); homeRouteValue_->setTextFormat(Qt::PlainText); homeRouteValue_->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Preferred); routeLayout->addWidget(homeRouteValue_, 0, Qt::AlignVCenter);
     auto* routeChevron = new QLabel("›"); routeChevron->setObjectName("homeControlChevron"); routeChevron->setTextFormat(Qt::PlainText); routeLayout->addWidget(routeChevron, 0, Qt::AlignVCenter);
@@ -109,7 +115,11 @@ QWidget* MainWindow::homePage() {
         auto* menu=new QMenu(homeRouteRow_);
         menu->setObjectName("routeModeMenu");
         auto* choices=new QActionGroup(menu); choices->setExclusive(true);
-        for (const auto& mode : QList<QPair<QString,QString>>{{"规则模式 · 按配置规则分流","rule"},{"全局模式 · 所有请求走代理","global"},{"直连模式 · 不经代理转发","direct"}}) {
+        // 菜单每次打开重建，直接取当前语言；提交的仍是稳定模式代码。
+        for (const auto& mode : QList<QPair<QString,QString>>{
+                 {QCoreApplication::translate("Home","Rule mode · route by the configured rules"),"rule"},
+                 {QCoreApplication::translate("Home","Global mode · send every request through the proxy"),"global"},
+                 {QCoreApplication::translate("Home","Direct mode · do not proxy any request"),"direct"}}) {
             auto* action = menu->addAction(mode.first);
             action->setCheckable(true);
             action->setChecked(controller_->state().mode == mode.second);
@@ -130,10 +140,12 @@ QWidget* MainWindow::homePage() {
     auto* connectivityLayout = new QHBoxLayout(connectivityRow); connectivityLayout->setContentsMargins(0, UiTheme::SpacingHairline, 0, UiTheme::SpacingHairline); connectivityLayout->setSpacing(UiTheme::Spacing2);
     auto* probeIcon=new QLabel; probeIcon->setFixedSize(design::ShadowrocketStyle::icons.large,design::ShadowrocketStyle::icons.large); probeIcon->setPixmap(UiIcons::icon(UiIcons::Glyph::Gauge,UiTheme::Brand).pixmap(design::ShadowrocketStyle::icons.large,design::ShadowrocketStyle::icons.large)); connectivityLayout->addWidget(probeIcon);
     connect(UiTheme::notifier(),&UiTheme::AppearanceNotifier::changed,probeIcon,[probeIcon] { probeIcon->setPixmap(UiIcons::icon(UiIcons::Glyph::Gauge,UiTheme::Brand).pixmap(design::ShadowrocketStyle::icons.large,design::ShadowrocketStyle::icons.large)); });
-    auto* connectivityLabel = new QLabel("节点连通性"); connectivityLabel->setObjectName("homeControlTitle"); connectivityLabel->setTextFormat(Qt::PlainText);
+    auto* connectivityLabel = new QLabel; connectivityLabel->setObjectName("homeControlTitle"); connectivityLabel->setTextFormat(Qt::PlainText);
+    UiText::set(connectivityLabel,"text",localized("Home","Node connectivity"));
     connectivityLayout->addWidget(connectivityLabel, 1, Qt::AlignVCenter);
     startupProbeMark("home_connectivity");
-    homeConnectivityButton_ = WindowParts::button("开始测试", WindowParts::ButtonTier::Quiet); homeConnectivityButton_->setObjectName("homeConnectivityTest"); homeConnectivityButton_->setAutoDefault(false); connectivityLayout->addWidget(homeConnectivityButton_, 0, Qt::AlignVCenter);
+    // 该按钮只显示图标，updateHome 会清空文字；不绑定 text，免得语言事件把图标按钮变回文字按钮。
+    homeConnectivityButton_ = WindowParts::button(QString(), WindowParts::ButtonTier::Quiet); homeConnectivityButton_->setObjectName("homeConnectivityTest"); homeConnectivityButton_->setAutoDefault(false); connectivityLayout->addWidget(homeConnectivityButton_, 0, Qt::AlignVCenter);
     connect(homeConnectivityButton_, &QPushButton::clicked, this, [this] {
         if (controller_->homeGroupTestStatus().value("running").toBool()) controller_->cancelHomeGroupTests();
         else controller_->startHomeGroupTests(selectedGroup_);
@@ -164,7 +176,7 @@ QWidget* MainWindow::homePage() {
     tunnelLayout->setSpacing(0);
     // 行内只放图标 + 标题 + 动作；状态单独一行管理，开关/启动过程中不改变行高。
     const int linkRowHeight=std::max(UiTheme::RowHeight,UiTheme::MinimumTarget+4);
-    auto addLink=[this,linkRowHeight](const QString& name,UiIcons::Glyph glyph,const QString& key) {
+    auto addLink=[this,linkRowHeight](LocalizedText name,UiIcons::Glyph glyph,const QString& key) {
         auto* row=new QWidget;
         row->setObjectName(key);
         row->setFixedHeight(linkRowHeight);
@@ -177,17 +189,19 @@ QWidget* MainWindow::homePage() {
         updateIcon();
         connect(UiTheme::notifier(),&UiTheme::AppearanceNotifier::changed,icon,updateIcon);
         line->addWidget(icon);
-        auto* title=new QLabel(name);
+        auto* title=new QLabel;
         title->setObjectName("homeControlTitle");
+        UiText::set(title,"text",name);
         line->addWidget(title,1);
-        auto* action = WindowParts::button(QString()); action->setAccessibleName(QStringLiteral("空态操作"));
+        auto* action = WindowParts::button(QString());
+        UiText::set(action,"accessibleName",localized("Home","Empty-state action"));
         action->setProperty("engineAction",true);
         action->setAutoDefault(false);
         line->addWidget(action);
         return std::tuple{row,title,line,action};
     };
-    auto [localRow,localTitle,localLine,localAction]=addLink("本地代理",UiIcons::Glyph::Globe,"mihomoHomeSection");
-    auto [tunnelRow,tunnelTitle,tunnelLine,tunnelAction]=addLink("WireGuard 分流隧道",UiIcons::Glyph::Link,"wireGuardHomeSection");
+    auto [localRow,localTitle,localLine,localAction]=addLink(localized("Home","Local proxy"),UiIcons::Glyph::Globe,"mihomoHomeSection");
+    auto [tunnelRow,tunnelTitle,tunnelLine,tunnelAction]=addLink(localized("Home","WireGuard split tunnel"),UiIcons::Glyph::Link,"wireGuardHomeSection");
     Q_UNUSED(tunnelLine);
     localRow->setSizePolicy(QSizePolicy::Preferred,QSizePolicy::Fixed);
     Q_UNUSED(tunnelTitle); Q_UNUSED(localTitle);
@@ -209,7 +223,7 @@ QWidget* MainWindow::homePage() {
     localAction->setObjectName("mihomoLocalHomeToggle");
     auto* localToggle=new ProxySwitch("");
     localToggle->setObjectName("proxyWorkspaceToggle");
-    localToggle->setAccessibleName("本地代理");
+    UiText::set(localToggle,"accessibleName",localized("Home","Local proxy"));
     localLine->addWidget(localToggle);
     startupProbeMark("home_local_toggle");
     connect(tunnelAction,&QPushButton::clicked,tunnelCard,[this,tunnelAction] { invokeTunnelAction(tunnelAction); });
@@ -236,32 +250,39 @@ QWidget* MainWindow::homePage() {
             return link && profile.id==link->profileId;
         });
         const bool serviceIssue=link&&link->serviceIssue;
-        tunnelAction->setText(on?"断开":cleanup?"重试清理":serviceIssue?"权限服务…":profiles.isEmpty()?"导入配置":active!=profiles.cend()&&tunnelNeedsReview(*active)?"查看配置":"连接");
+        UiText::set(tunnelAction,"text",on?localized("Home","Disconnect"):cleanup?localized("Home","Retry cleanup")
+            :serviceIssue?localized("Home","Permission service…"):profiles.isEmpty()?localized("Home","Import profile")
+            :active!=profiles.cend()&&tunnelNeedsReview(*active)?localized("Home","Review profile"):localized("Home","Connect"));
         tunnelAction->setEnabled(!state.busy&&!state.exiting&&phase.isEmpty()&&
             (on||cleanup||serviceIssue||(!state.readOnly&&block.isEmpty())));
         const bool starting=state.core==CoreState::Starting||(state.core==CoreState::Running&&!state.ready);
         const bool stopping=state.core==CoreState::Stopping;
         const bool failed=state.core==CoreState::Failed;
         const bool requiresTun=controller_->settings().tunEnabled;
-        const QString localStatus=starting?"正在启动":stopping?"正在停止":state.tunObserved?"TUN 正在接管":
-            state.ready?"运行中":failed?"启动或运行失败":requiresTun?"通过系统接管启动":"未启动";
+        const auto localStatus=starting?localized("Home","Starting"):stopping?localized("Home","Stopping"):
+            state.tunObserved?localized("Home","TUN is taking over"):state.ready?localized("Home","Running"):
+            failed?localized("Home","Failed to start or run"):requiresTun?localized("Home","Starts through system takeover")
+            :localized("Home","Not started");
         // 状态单独一行：只显示一行文本，开关/启动/停止过程中行高不变。
         const auto links = controller_->linkStates();
         const auto* proxyLink = findLink(links, LinkKind::Proxy);
-        QString localDetails = localStatus + " · " + listenerText(proxyLink);
-        if (proxyLink && proxyLink->owns(OwnsLocalPort))
-            localDetails+=QString(" · 127.0.0.1:%1").arg(proxyLink->listenerPort);
-        localStatusLabel->setText(localDetails);
-        localStatusLabel->setToolTip(localDetails);
-        localStatusLabel->setAccessibleDescription(localDetails);
+        // 一条格式串承载状态与监听事实；监听文字归 Status，语言事件后按当前语言重建本行。
+        const auto listener=LocalizedText::literal(listenerText(proxyLink));
+        const auto localDetails=proxyLink&&proxyLink->owns(OwnsLocalPort)
+            ?localized("Home","%1 · %2 · 127.0.0.1:%3").arg(localStatus).arg(listener).arg(proxyLink->listenerPort)
+            :localized("Home","%1 · %2").arg(localStatus).arg(listener);
+        UiText::set(localStatusLabel,"text",localDetails);
+        UiText::set(localStatusLabel,"toolTip",localDetails);
+        UiText::set(localStatusLabel,"accessibleDescription",localDetails);
         localStatusLabel->hide();
-        localAction->setText((state.proxy==ProxyState::Owned||state.tunObserved)?"关闭代理":state.activeProfile.isEmpty()?
-            profileSetupCopy(!controller_->profiles().isEmpty()).action:failed?"重试":"开启代理");
+        const auto actionText=(state.proxy==ProxyState::Owned||state.tunObserved)?localized("Home","Turn off proxy"):state.activeProfile.isEmpty()?
+            profileSetupCopy(!controller_->profiles().isEmpty()).action:failed?localized("Home","Retry"):localized("Home","Turn on proxy");
+        UiText::set(localAction,"text",actionText);
         localAction->setEnabled(!state.busy&&!state.exiting&&!state.readOnly&&!starting&&!stopping);
         localToggle->setChecked(state.proxy==ProxyState::Owned || state.tunObserved);
         localToggle->setEnabled(localAction->isEnabled());
-        localToggle->setAccessibleDescription(localDetails);
-        localToggle->setToolTip(localDetails);
+        UiText::set(localToggle,"accessibleDescription",localDetails);
+        UiText::set(localToggle,"toolTip",localDetails);
     };
     connect(controller_,&AppController::stateChanged,tunnelCard,updateLinks);
     connect(controller_,&AppController::profilesChanged,tunnelCard,updateLinks);
@@ -294,7 +315,11 @@ QWidget* MainWindow::homePage() {
     layout->addStretch();
 
     auto* scroll=new QScrollArea; scroll->setObjectName("homeScroll"); homeScroll_=scroll; scroll->setWidgetResizable(true); scroll->setFrameShape(QFrame::NoFrame); scroll->setWidget(page); auto* surface=new QWidget;
-    auto* outer=new QVBoxLayout(surface); outer->setContentsMargins(0,0,0,0); outer->addWidget(scroll); return surface;
+    auto* outer=new QVBoxLayout(surface); outer->setContentsMargins(0,0,0,0); outer->addWidget(scroll);
+    // 语言事件只按同一观测事实重绘既有文字：不重建控件、不重测、不改请求代次或出口快照。
+    auto* homeLanguage=new TranslationScope(surface);
+    homeLanguage->bind(surface,[this,updateLinks]{updateLinks();updateHome();});
+    return surface;
 }
 
 void MainWindow::updateHomeOutbound(bool capture) {
@@ -305,13 +330,38 @@ void MainWindow::updateHomeOutbound(bool capture) {
     if (capture&&isVisible()&&!state.busy&&!state.exiting&&!diagnostics->busy()&&result.value("kind")!="services"&&result.contains("ip")&&(route=="direct"||(route=="core"&&state.ready))) {
         homeOutboundSnapshot_={}; for (const auto* key:{"ip","country","region","asn","route","mode","measured_utc"}) if (result.value(key).isString()&&!result.value(key).toString().isEmpty()) homeOutboundSnapshot_[key]=result.value(key).toString().left(128);
     }
-    QString text,tooltip="不会自动查询公网；通过右侧出口诊断选择传输路径并显式检测。隐藏界面或运行上下文变化清空摘要。";
-    if (!homeOutboundSnapshot_.isEmpty()) { const auto& value=homeOutboundSnapshot_; const auto time=QDateTime::fromString(value.value("measured_utc").toString(),Qt::ISODateWithMs).toLocalTime(); const auto path=value.value("route")=="core"?QString("经内核 · %1模式").arg(value.value("mode").toString("未知")):QString("直连"); text=QString("上次出口：%1 · %2 · %3 · %4 · %5").arg(value.value("ip").toString(),value.value("country").toString("地区未知"),value.value("asn").toString("ASN未知"),path,time.isValid()?time.toString("HH:mm:ss"):QString("时间未知")); tooltip=text+"\n地区："+value.value("region").toString("未知")+"\n采样："+(time.isValid()?time.toString("yyyy-MM-dd HH:mm:ss t"):QString("未知"))+"\n打开界面期间的上次检测快照；经内核按当时模式/规则分流，不代表指定叶子出口。"; }
-    else if (diagnostics->busy()) text="诊断进行中 · 暂无出口快照";
+    // 快照保持结构化：语言事件只重绘这份快照，不重发诊断，也不改请求代次。
+    LocalizedText text;
+    LocalizedText tooltip=localized("Home","Does not query the public internet by itself; choose a transport path in outbound diagnostics and run an explicit check. Hiding the window or a change in the run context clears this summary.");
+    bool hasText=false;
+    if (!homeOutboundSnapshot_.isEmpty()) {
+        const auto& value=homeOutboundSnapshot_;
+        const auto time=QDateTime::fromString(value.value("measured_utc").toString(),Qt::ISODateWithMs).toLocalTime();
+        const auto mode=value.value("mode").toString(),country=value.value("country").toString(),asn=value.value("asn").toString();
+        // 路径/地区/ASN/时间是同一条格式串的参数；缺省值也是可重译源，不在调用点拼中文标点。
+        const auto path=value.value("route")=="core"
+            ?localized("Home","Via core · %1 mode").arg(mode.isEmpty()?localized("Home","unknown"):LocalizedText::literal(mode))
+            :localized("Home","Direct connection");
+        text=localized("Home","Last exit: %1 · %2 · %3 · %4 · %5")
+            .arg(LocalizedText::literal(value.value("ip").toString()))
+            .arg(country.isEmpty()?localized("Home","unknown region"):LocalizedText::literal(country))
+            .arg(asn.isEmpty()?localized("Home","unknown ASN"):LocalizedText::literal(asn))
+            .arg(path)
+            .arg(time.isValid()?LocalizedText::literal(time.toString("HH:mm:ss")):localized("Home","unknown time"));
+        const auto region=value.value("region").toString();
+        tooltip=localized("Home","%1\nRegion: %2\nSampled: %3\nThe last check captured while this window was open; a core route shows the mode and rules in effect at that time, not a guaranteed leaf exit.")
+            .arg(text)
+            .arg(region.isEmpty()?localized("Home","unknown"):LocalizedText::literal(region))
+            .arg(time.isValid()?LocalizedText::literal(time.toString("yyyy-MM-dd HH:mm:ss t")):localized("Home","unknown"));
+        hasText=true;
+    } else if (diagnostics->busy()) {
+        text=localized("Home","Diagnostics running · no exit snapshot yet"); hasText=true;
+    }
     // W3：出口摘要原属数据页流量面板；该页退役后由 Total 总览（W4）接管，这里只保留快照状态，不建控件。
     if (!homeOutboundSummary_) return;
-    homeOutboundSummary_->setText(text); homeOutboundSummary_->setToolTip(tooltip);
-    homeOutboundSummary_->setVisible(!text.isEmpty()&&route_.area!=WorkspaceArea::Tunnel);
+    UiText::set(homeOutboundSummary_,"text",text);
+    UiText::set(homeOutboundSummary_,"toolTip",tooltip);
+    homeOutboundSummary_->setVisible(hasText&&route_.area!=WorkspaceArea::Tunnel);
 }
 
 void MainWindow::updateHome() {
@@ -336,9 +386,9 @@ void MainWindow::updateHome() {
     if (auto* empty=findChild<QWidget*>("prototypeHomeEmpty")) {
         const bool noProfiles=controller_->profiles().isEmpty();
         const auto copy=profileSetupCopy(!noProfiles);
-        empty->findChild<QLabel*>("homeSetupTitle")->setText(copy.title);
+        UiText::set(empty->findChild<QLabel*>("homeSetupTitle"),"text",copy.title);
         auto* action=empty->findChild<QPushButton*>("homeSetupAction");
-        action->setText(copy.action);
+        UiText::set(action,"text",copy.action);
         action->setEnabled(!current.busy && !current.exiting && (!noProfiles || !current.readOnly));
         // I10：无配置时即使处于代理工作区（scoped）也要给出唯一行动「导入配置」。
         empty->setVisible(!hasActive&&!dual);
@@ -352,18 +402,25 @@ void MainWindow::updateHome() {
     proxyEnabled_->setAccessibleDescription(takeover);
     if (auto* action=nodeSection_->findChild<QAction*>("systemTakeoverInMenu")) {
         action->setVisible(scoped);
-        action->setText("系统代理");
+        UiText::set(action,"text",localized("Home","System proxy"));
         action->setChecked(proxyEnabled_->isChecked());
         action->setEnabled(proxyEnabled_->isEnabled());
-        action->setToolTip(takeover+"\n"+proxyEnabled_->toolTip());
+        // Same takeover hint source as the proxy control; never reverse-read its tooltip.
+        UiText::set(action,"toolTip",localized("Home","%1\n%2")
+            .arg(LocalizedText::literal(takeover)).arg(proxyTakeoverHint(tunnelBlocksProxyTakeover(*controller_))));
     }
     if (auto* tool=nodeSection_->findChild<QToolButton*>("nodeToolsButton")) {
-        tool->setAccessibleName(scoped?"更多代理操作":"更多节点操作");
+        UiText::set(tool,"accessibleName",scoped?localized("Home","More proxy actions"):localized("Home","More node actions"));
         tool->setToolTip(tool->accessibleName());
     }
-    // 控制区第 2 行：当前路由方式。
-    if (homeRouteValue_) homeRouteValue_->setText(current.mode.isEmpty()?"当前模式待确认":current.mode=="global"?"全局模式":current.mode=="direct"?"直连模式":"规则模式");
-    homeRouteValue_->setToolTip(current.mode.isEmpty()?"上次观测："+current.lastObservedMode:QString());
+    // 控制区第 2 行：当前路由方式；提交的仍是稳定模式代码，这里只投影显示名。
+    if (homeRouteValue_) {
+        UiText::set(homeRouteValue_,"text",current.mode.isEmpty()?localized("Home","Mode not confirmed yet"):
+            current.mode=="global"?localized("Home","Global mode"):current.mode=="direct"?localized("Home","Direct mode")
+            :localized("Home","Rule mode"));
+        UiText::set(homeRouteValue_,"toolTip",current.mode.isEmpty()
+            ?localized("Home","Last observed: %1").arg(current.lastObservedMode):LocalizedText());
+    }
     homeRouteRow_->setEnabled(hasActive && current.ready && !current.busy && !current.exiting && !current.readOnly);
     // 测试结果和进度留在下方成员列表，控制行只提供启动/停止动作。
     if (homeConnectivityButton_) {
@@ -375,9 +432,12 @@ void MainWindow::updateHome() {
             && current.ready && !current.busy && !current.exiting && !current.readOnly;
         homeConnectivityButton_->setText(QString());
         homeConnectivityButton_->setIcon(UiIcons::icon(running?UiIcons::Glyph::Close:UiIcons::Glyph::Gauge,UiTheme::Brand));
-        homeConnectivityButton_->setAccessibleName(running?"停止本组测速":"测试当前策略组全部节点");
+        UiText::set(homeConnectivityButton_,"accessibleName",running?localized("Home","Stop testing this group")
+            :localized("Home","Test every node in the current policy group"));
         homeConnectivityButton_->setEnabled(running || ready);
-        homeConnectivityButton_->setToolTip(running?"停止本组测速":ready?"测试当前策略组所有可测成员":"连接并浏览当前配置后可测速");
+        UiText::set(homeConnectivityButton_,"toolTip",running?localized("Home","Stop testing this group")
+            :ready?localized("Home","Test every testable member of the current policy group")
+            :localized("Home","Connect to and browse a profile before testing"));
     }
     
 }

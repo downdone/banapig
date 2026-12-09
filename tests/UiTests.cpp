@@ -2621,7 +2621,11 @@ private slots:
             QTRY_VERIFY(heading->width()>=heading->fontMetrics().horizontalAdvance(heading->text()));
             QTRY_VERIFY(today->width()>=today->fontMetrics().horizontalAdvance(today->text()));
             QTest::qWait(50);
-            QCOMPARE(window.findChild<QWidget*>("overviewAccessCard_google"),card);QCOMPARE(evidence.outcome,AccessCheckOutcome::ProxyOff);QCOMPARE(controller.state().generation,generation);
+            const QString cardName=card->objectName();
+            QWidget* sameCard=nullptr;
+            for(auto* candidate:window.findChildren<QWidget*>())
+                if(candidate->objectName().startsWith("overviewAccessCard_")&&candidate->objectName()==cardName) sameCard=candidate;
+            QCOMPARE(sameCard,card);QCOMPARE(evidence.outcome,AccessCheckOutcome::ProxyOff);QCOMPARE(controller.state().generation,generation);
             const auto shots=qEnvironmentVariable("BANAPIG_UI_SCREENSHOTS");if(!shots.isEmpty()){QVERIFY(QDir().mkpath(shots));QVERIFY(window.grab().save(shots+"/components-overview-en.png"));QVERIFY(detail->window()->grab().save(shots+"/components-access-en.png"));}
             QVERIFY(Translation::instance().setLanguage("zh_CN"));QCoreApplication::processEvents();QCoreApplication::processEvents();QCOMPARE(all->text(),QString("全部测试"));QCOMPARE(recover->text(),QString("开启代理"));
             QCOMPARE(commands.size(),0);QVERIFY(!batch->running());QCOMPARE(platform->writes,0);

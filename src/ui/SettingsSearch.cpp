@@ -2,6 +2,7 @@
 #include "WindowUiFactories.h"
 #include "SettingsSearch.h"
 #include "SettingsGroup.h"
+#include "UiText.h"
 #include "common/TranslationScope.h"
 #include "UiIcons.h"
 #include "UiTheme.h"
@@ -15,6 +16,7 @@
 #include <QRegularExpression>
 #include <QStyle>
 #include <QApplication>
+#include <algorithm>
 #include <QStyledItemDelegate>
 namespace banapig {
 namespace {
@@ -46,7 +48,7 @@ SettingsSearch::SettingsSearch(QWidget* catalog,QWidget* parent):QWidget(parent)
     catalog_=catalog;
     setObjectName("settingsLocator"); auto* layout=new QHBoxLayout(this); layout->setContentsMargins(0,0,0,0); layout->setSpacing(UiTheme::InlineGap1);
     search_=new QLineEdit; search_->setObjectName("settingsSearch"); search_->setAccessibleName(QCoreApplication::translate("Settings","Search settings and features")); search_->setPlaceholderText(QCoreApplication::translate("Settings","Search settings or features")); search_->setMaxLength(80); search_->setClearButtonEnabled(true); search_->setMinimumWidth(160); search_->addAction(UiIcons::icon(UiIcons::Glyph::Search),QLineEdit::LeadingPosition); layout->addWidget(search_,1);
-    count_ = WindowParts::button(QCoreApplication::translate("Settings","Find")); count_->setObjectName("settingsSearchResults"); count_->setMinimumWidth(UiTheme::CompactButtonWidth); count_->setToolTip(QCoreApplication::translate("Settings","Enter: next result; Shift+Enter: previous; Esc: clear")); layout->addWidget(count_);
+    count_ = WindowParts::button(QCoreApplication::translate("Settings","Find")); count_->setObjectName("settingsSearchResults"); count_->setMinimumWidth(UiTheme::CompactButtonWidth); layout->addWidget(count_);
     resetCatalog();
     auto* language=new TranslationScope(this);language->bind(this,[this]{
         search_->setAccessibleName(QCoreApplication::translate("Settings","Search settings and features"));search_->setPlaceholderText(QCoreApplication::translate("Settings","Search settings or features"));
@@ -98,7 +100,21 @@ void SettingsSearch::clearMark() { markTimer_.stop(); if (!marked_) return; mark
 void SettingsSearch::refresh() {
     clearMark(); matches_.clear(); current_=-1; const auto words=search_->text().trimmed().split(QRegularExpression("\\s+"),Qt::SkipEmptyParts);
     if (!words.isEmpty()) for (int i=0;i<entries_.size();++i) { bool match=true; for (const auto& word:words) if (!entries_[i].terms.contains(word,Qt::CaseInsensitive)) { match=false; break; } if (match) matches_.append(i); }
-    count_->setText(QCoreApplication::translate("Settings","Items: %1").arg(matches_.size())); count_->setVisible(!words.isEmpty()); count_->setEnabled(!matches_.isEmpty()); count_->setAccessibleName(words.isEmpty()?QCoreApplication::translate("Settings","Enter a keyword to see results"):QCoreApplication::translate("Settings","Found %1 settings and features").arg(matches_.size())); search_->setToolTip(words.isEmpty()?QCoreApplication::translate("Settings","Search setting names and descriptions; Enter to locate"):matches_.isEmpty()?QCoreApplication::translate("Settings","No matches. Try DNS, backup, hotkeys or rules"):QCoreApplication::translate("Settings","Found %1 results; Enter: next; Shift+Enter: previous; click the count to choose").arg(matches_.size()));
+    if (!words.isEmpty()) {
+        // 命中“名称”比只命中“分区”更精确：搜索“外观”应先定位到 Appearance 行本身，而不是同分区任意一行。
+        const auto query=search_->text().trimmed();
+        std::stable_sort(matches_.begin(),matches_.end(),[this,&query](int a,int b){
+            const auto rank=[this,&query](int index){const auto& title=entries_[index].title;
+                if(title.compare(query,Qt::CaseInsensitive)==0)return 0;
+                if(title.endsWith("› "+query,Qt::CaseInsensitive))return 0;
+                if(title.startsWith(query+" ›",Qt::CaseInsensitive))return 1;
+                return 2;};
+            const auto left=rank(a),right=rank(b);return left==right?a<b:left<right;});
+    }
+    count_->setText(QCoreApplication::translate("Settings","Items: %1").arg(matches_.size())); count_->setVisible(!words.isEmpty()); count_->setEnabled(!matches_.isEmpty()); count_->setAccessibleName(words.isEmpty()?QCoreApplication::translate("Settings","Enter a keyword to see results"):QCoreApplication::translate("Settings","Matches: %1").arg(matches_.size()));
+    // The count button owns the count label and the same three states as the search hint.
+    UiText::set(count_,"toolTip",words.isEmpty()?localized("Settings","Search setting names and descriptions; Enter to locate"):matches_.isEmpty()?localized("Settings","No matches. Try DNS, backup, hotkeys or rules"):localized("Settings","Matches: %1; Enter: next; Shift+Enter: previous; click the count to choose").arg(matches_.size()));
+    search_->setToolTip(words.isEmpty()?QCoreApplication::translate("Settings","Search setting names and descriptions; Enter to locate"):matches_.isEmpty()?QCoreApplication::translate("Settings","No matches. Try DNS, backup, hotkeys or rules"):QCoreApplication::translate("Settings","Matches: %1; Enter: next; Shift+Enter: previous; click the count to choose").arg(matches_.size()));
     if (words.isEmpty()) dismissMatches(); else showMatches();
 }
 void SettingsSearch::locate(int match) {

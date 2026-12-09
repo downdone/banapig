@@ -38,9 +38,14 @@ LARGE_FILE_LINES = 600
 # NS30: OV27–NS30 add 14 UI container/layout/material files; measured scale only, debt ceilings unchanged.
 # MU22增加隔离调度/存储模块及两个更新事件，普通规模结算见验证报告；不放宽JSON或命令债务。
 # 债务上限保留原值；规模变化及前后输出见M13验证记录。
+# 2026-12-09 I18N35收口：+4门禁CTest；源行/跨模块边随未提交380候选批的源传播结算，既有债务上限不变。
+# 2026-12-09 M0/M1：ProfileSetupCopy/NodeRowModel 改源与 M1 外壳迁移，源行+61、跨模块边+3。
+# 2026-12-09 M2–M6：主窗口其余 443 条迁移与门禁收紧，源行随迁移增至 43290、跨模块边 576。
+# 2026-12-10 M7：残留渲染点修复 + D1 语言测试新可执行文件，源行 43327、边 577、可执行文件 62。
+# ctest_cases 为 CMakeLists 静态计数（150）；Windows 运行 149，差在仅非 Windows 注册的 ui_refinement_tests。
 BASELINE: dict[str, int] = {
     "source_files": 558,
-    "source_lines": 42616,
+    "source_lines": 43327,
     "controller_header_lines": 531,
     # ADR0080: selectProfile separates stopped selection from candidate activation (+1 reviewed command).
     "controller_public_prototypes": 126,
@@ -53,13 +58,13 @@ BASELINE: dict[str, int] = {
     "qjsonobject_rows": 448,
     "qjsonobject_files": 145,
     "qjsonobject_occurrences": 484,
-    "cross_module_edges": 544,
+    "cross_module_edges": 577,
     "layer_violations": 0,
     "controller_header_dependents": 61,
-    "ctest_cases": 146,
-    "executables": 61,
-    "test_executables": 54,
-    "tests_linking_ui": 29,
+    "ctest_cases": 151,
+    "executables": 62,
+    "test_executables": 55,
+    "tests_linking_ui": 30,
     "lease_pending_calls": 2,
     "controller_header_closure": 36,
     "controller_direct_includes": 23,

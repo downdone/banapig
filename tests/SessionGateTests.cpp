@@ -23,7 +23,8 @@ private slots:
     void leaseBlocksProxyTakeover() {
         const SessionGate gate{.leaseHeld = true};
         QVERIFY(gate.blocks(SessionIntent::ProxyTakeover));
-        QVERIFY(gate.reason(SessionIntent::ProxyTakeover).contains("清理"));
+        // 原因文案归 Translation 所有；此处只断言“拒绝必有可读原因”，措辞由目录守护。
+        QVERIFY(!gate.reason(SessionIntent::ProxyTakeover).isEmpty());
     }
 
     void healthySplitTunnelAllowsOnlyIndependentProxyOwnership() {
@@ -39,7 +40,7 @@ private slots:
     void leaseBlocksTunEnable() {
         const SessionGate gate{.leaseHeld = true};
         QVERIFY(gate.blocks(SessionIntent::TunEnable));
-        QVERIFY(gate.reason(SessionIntent::TunEnable).contains("系统路由"));
+        QVERIFY(!gate.reason(SessionIntent::TunEnable).isEmpty());
     }
 
     void leaseBlocksServiceMaintenance() {
@@ -51,7 +52,7 @@ private slots:
     void leaseBlocksProfileDelete() {
         const SessionGate gate{.leaseHeld = true};
         QVERIFY(gate.blocks(SessionIntent::ProfileDelete));
-        QVERIFY(gate.reason(SessionIntent::ProfileDelete).contains("删除"));
+        QVERIFY(!gate.reason(SessionIntent::ProfileDelete).isEmpty());
     }
 
     void activationBlocksOnlyWhenTunRequested() {
@@ -63,7 +64,7 @@ private slots:
     void leaseBlocksTunnelConnect() {
         const SessionGate gate{.leaseHeld = true};
         QVERIFY(gate.blocks(SessionIntent::TunnelConnect));
-        QVERIFY(gate.reason(SessionIntent::TunnelConnect).contains("清理"));
+        QVERIFY(!gate.reason(SessionIntent::TunnelConnect).isEmpty());
     }
 
     void cleanupIsPendingOnlyForAnIdleLease() {
@@ -91,13 +92,16 @@ private slots:
     void reasonsAreStableAndDistinctPerGroup() {
         const SessionGate gate{.leaseHeld = true};
         const QSet<QString> reasons{
+            gate.reason(SessionIntent::ProxyTakeover),
             gate.reason(SessionIntent::TunEnable),
             gate.reason(SessionIntent::TunServiceMaintenance),
             gate.reason(SessionIntent::ProfileDelete),
             gate.reason(SessionIntent::TunnelConnect),
         };
-        QCOMPARE(reasons.size(), 4);
+        QCOMPARE(reasons.size(), 5);
         for (const auto& reason : reasons) QVERIFY(!reason.isEmpty());
+        // 同一原因给出同一条指令：隧道启用与「已请求TUN时的配置激活」共用系统路由冲突原因。
+        QCOMPARE(gate.reason(SessionIntent::ProfileActivation, true), gate.reason(SessionIntent::TunEnable));
     }
 };
 

@@ -25,7 +25,7 @@ void MihomoClient::cancelAll() {
     for (auto* reply : pending) reply->abort();
 }
 QNetworkReply* MihomoClient::request(const QByteArray& method, const QByteArray& path, const QJsonObject& body, Completion done, int timeoutMs, const QUrlQuery& query) {
-    if (!base_.isValid() || base_.port() <= 0) { done(Result::fail("内核 API 尚未配置")); return nullptr; }
+    if (!base_.isValid() || base_.port() <= 0) { done(Result::fail("The core API is not configured")); return nullptr; }
     QUrl url = QUrl::fromEncoded(base_.toEncoded(QUrl::RemovePath | QUrl::RemoveQuery | QUrl::RemoveFragment) + path);
     url.setQuery(query);
     QNetworkRequest request(url);
@@ -52,18 +52,18 @@ QNetworkReply* MihomoClient::request(const QByteArray& method, const QByteArray&
         const int status = reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
         const auto bytes = reply->isOpen() ? reply->readAll() : QByteArray{};
         Result result;
-        if (generation != generation_) result = Result::fail("操作已取消或内核已切换");
-        else if (reply->property("timedOut").toBool()) result = {false, "内核请求超时", {{"timeout", true}}};
-        else if (reply->property("oversize").toBool()) result = Result::fail("内核响应超过限制");
+        if (generation != generation_) result = Result::fail("The operation was cancelled or the core changed");
+        else if (reply->property("timedOut").toBool()) result = {false, "Core request timed out", {{"timeout", true}}};
+        else if (reply->property("oversize").toBool()) result = Result::fail("The core response exceeds the size limit");
         else if (status < 200 || status >= 300 || reply->error() != QNetworkReply::NoError) {
             QJsonObject error = QJsonDocument::fromJson(bytes).object();
-            result = Result::fail(QString("内核 API %1：%2").arg(status).arg(Diagnostics::redact(error.value("message").toString(reply->errorString()))));
+            result = Result::fail(QString("Core API %1: %2").arg(status).arg(Diagnostics::redact(error.value("message").toString(reply->errorString()))));
             result.data["timeout"]=status==504||reply->error()==QNetworkReply::TimeoutError;
         } else if (status != 204 && !bytes.trimmed().isEmpty()) {
             QJsonParseError error; const auto doc = QJsonDocument::fromJson(bytes, &error);
-            if (error.error != QJsonParseError::NoError || !doc.isObject()) result = Result::fail("内核返回无效 JSON 对象");
+            if (error.error != QJsonParseError::NoError || !doc.isObject()) result = Result::fail("The core returned an invalid JSON object");
             else result.data = doc.object();
-        } else if (status != 204) result = Result::fail("内核返回空响应");
+        } else if (status != 204) result = Result::fail("The core returned an empty response");
         reply->deleteLater(); done(std::move(result));
     });
     return reply;
@@ -89,7 +89,7 @@ void MihomoClient::setLogsVisible(bool visible, const QString& level) {
     connect(reply, &QNetworkReply::readyRead, this, [this, reply] {
         if (logReply_ != reply) return;
         logBuffer_ += reply->readAll();
-        if (logBuffer_.size() > 256 * 1024) { logBuffer_.clear(); reply->abort(); emit logReceived("日志流超出缓冲限制，已停止"); return; }
+        if (logBuffer_.size() > 256 * 1024) { logBuffer_.clear(); reply->abort(); emit logReceived("The log stream exceeded its buffer limit and was stopped"); return; }
         int end;
         while ((end = logBuffer_.indexOf('\n')) >= 0) {
             const auto line = logBuffer_.left(end); logBuffer_.remove(0, end + 1);

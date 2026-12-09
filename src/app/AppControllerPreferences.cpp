@@ -90,7 +90,7 @@ void AppController::updateHotkeys(const QJsonObject& bindings,const QJsonValue& 
         activeHotkeys_=registered.data.value("bindings").toObject(); hotkeyError_=registered.ok?QString():registered.error;
         if (!registered.ok) { finish(registered); return; }
         auto settings=settings_; settings.hotkeys=next;
-        saveSnapshot(settings,profiles_,[this,previous](Result saved) { if (saved.ok) { finish(saved); return; } hotkeys_->configure(previous,[this,saved](Result restored) { activeHotkeys_=restored.data.value("bindings").toObject(); hotkeyError_=restored.ok?QString():restored.error; finish(restored.ok?saved:Result::fail(saved.error+"；"+restored.error)); }); });
+        saveSnapshot(settings,profiles_,[this,previous](Result saved) { if (saved.ok) { finish(saved); return; } hotkeys_->configure(previous,[this,saved](Result restored) { activeHotkeys_=restored.data.value("bindings").toObject(); hotkeyError_=restored.ok?QString():restored.error; finish(restored.ok?saved:Result::fail(saved.error+"; "+restored.error)); }); });
     });
 }
 void AppController::updateConnectionView(const QJsonObject& preferences) {

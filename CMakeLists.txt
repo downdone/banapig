@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.24)
-project(Banapig VERSION 0.1.17 LANGUAGES C CXX)
+project(Banapig VERSION 0.1.18 LANGUAGES C CXX)
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_AUTOMOC ON)
@@ -356,6 +356,10 @@ add_executable(banapig_tests tests/EngineTests.cpp tests/MockHttp.h tests/MockHt
     add_test(NAME wireguard_profile_tests COMMAND banapig_tests wireGuardSelectionPersistsWithoutConnecting wireGuardServiceFailurePreservesOwnedProxy wireGuardConfigurationValidation wireGuardImportAndEncryptedCandidate wireGuardWindowsStorage wireGuardPreviewBindsInput wireGuardClientLeaseAndCleanup
         -o "${CMAKE_BINARY_DIR}/wireguard-profile-tests.xml,xml")
     set_tests_properties(wireguard_profile_tests PROPERTIES TIMEOUT 30 LABELS "integration")
+    add_executable(banapig_wireguard_profile_language_tests tests/WireGuardProfileTests.cpp)
+    target_link_libraries(banapig_wireguard_profile_language_tests PRIVATE banapig_ui Qt6::Test)
+    add_test(NAME wireguard_profile_language_ui COMMAND banapig_wireguard_profile_language_tests -o "${CMAKE_BINARY_DIR}/wireguard-profile-language-ui.xml,xml")
+    set_tests_properties(wireguard_profile_language_ui PROPERTIES TIMEOUT 60 ENVIRONMENT "QT_QPA_PLATFORM=offscreen" LABELS "ui")
     set_tests_properties(engine PROPERTIES TIMEOUT 180 ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
     add_executable(banapig_ui_model_tests tests/UiModelTests.cpp src/ui/ProxyTableModel.h src/ui/ProxyTableModel.cpp)
     target_link_libraries(banapig_ui_model_tests PRIVATE banapig_domain Qt6::Gui Qt6::Test)
@@ -714,6 +718,13 @@ add_test(NAME ui_components COMMAND banapig_ui_tests switchKnobKeepsContrastAcro
     if(Python3_Interpreter_FOUND)
         add_test(NAME translation_catalog COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/scripts/check_translations.py")
         add_test(NAME translation_catalog_self_test COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/scripts/check_translations.py" --self-test)
+        # 源码键集合与已提交目录的同步：纯 Python（本机 Qt 的 lupdate.exe 缺 Qt6Qml.dll，无法在门禁里跑）。
+        add_test(NAME translation_catalog_sync COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/scripts/check_translation_catalog_sync.py")
+        set_tests_properties(translation_catalog_sync PROPERTIES TIMEOUT 30 LABELS "unit")
+        add_test(NAME translation_catalog_sync_self_test COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/scripts/check_translation_catalog_sync.py" --self-test)
+        # 源码侧界面文案规则；允许清单 scripts/i18n-source-rules.json 是只减不增的棘轮。
+        add_test(NAME i18n_source_rules COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/scripts/check_i18n_source_rules.py")
+        add_test(NAME i18n_source_rules_self_test COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/scripts/check_i18n_source_rules.py" --self-test)
         add_test(NAME product_identity COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/scripts/check_product_identity.py")
         set_tests_properties(product_identity PROPERTIES LABELS "unit" TIMEOUT 30)
         add_test(NAME architecture_boundaries COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tests/test_architecture_boundaries.py")

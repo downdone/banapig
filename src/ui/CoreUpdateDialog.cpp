@@ -87,7 +87,7 @@ void CoreUpdateDialog::rebuildHistory() {
     const QSignalBlocker blocker(history_);const auto rows=coreVersionRows(settings,controller_->state());history_->setRowCount(rows.size());
     int selectedRow=-1;
     for(int row=0;row<rows.size();++row){const auto& entry=rows[row];
-        auto* version=new QTableWidgetItem(entry.version);version->setData(Qt::UserRole,entry.path);version->setToolTip(entry.path);version->setData(Qt::AccessibleTextRole,entry.version+"，"+entry.status);
+        auto* version=new QTableWidgetItem(entry.version);version->setData(Qt::UserRole,entry.path);version->setToolTip(entry.path);version->setData(Qt::AccessibleTextRole,entry.version+"; "+entry.status);
         auto* time=new QTableWidgetItem(entry.recordedAt.isEmpty()?QString("—"):QDateTime::fromString(entry.recordedAt,Qt::ISODate).toLocalTime().toString("yyyy-MM-dd HH:mm"));
         auto* origin=new QTableWidgetItem(entry.source);auto* state=new QTableWidgetItem(entry.status);
         for(auto* item:{version,time,origin,state})item->setFlags(item->flags()&~Qt::ItemIsEditable);

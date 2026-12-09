@@ -52,7 +52,7 @@ public:
         if (current) UiIcons::icon(UiIcons::Glyph::Check,UiTheme::Brand).paint(p,
             QRect(left+titleMetrics.horizontalAdvance(visibleName)+8,top+(line-16)/2,16,16));
         p->setFont(small); p->setPen(QColor(UiTheme::Secondary));
-        const auto sub=index.data(NodeRowModel::IsAutoGroup).toBool()?QCoreApplication::translate("Nodes","Automatic routing · manual switching unavailable"):index.data(NodeRowModel::Subtitle).toString();
+        const auto sub=index.data(NodeRowModel::IsAutoGroup).toBool()?localized("Nodes","Automatic routing · manual switching unavailable").render():index.data(NodeRowModel::Subtitle).toString();
         p->drawText(QRect(left,top+line+1,width,QFontMetrics(small).height()),Qt::AlignLeft|Qt::AlignVCenter,QFontMetrics(small).elidedText(sub,Qt::ElideRight,width));
         if (option.state.testFlag(QStyle::State_HasFocus)&&option.widget&&option.widget->property("keyboardFocus").toBool()) { p->setPen(QPen(QColor(UiTheme::Focus),UiTheme::EmphasisStroke)); p->setBrush(Qt::NoBrush); p->drawRoundedRect(rect.adjusted(1,1,-1,-1),UiTheme::nestedRadius(UiTheme::ControlRadius,UiTheme::SpacingLineTight),UiTheme::nestedRadius(UiTheme::ControlRadius,UiTheme::SpacingLineTight)); }
         p->restore();

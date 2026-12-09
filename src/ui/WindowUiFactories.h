@@ -9,12 +9,13 @@
 
 namespace banapig::WindowParts {
 struct ProfileSetupCopy {
-    QString title;
-    QString action;
+    LocalizedText title;
+    LocalizedText action;
 };
+// Bound by callers through UiText::set: rendering here would freeze the language at call time.
 inline ProfileSetupCopy profileSetupCopy(bool hasProfiles) {
-    return hasProfiles ? ProfileSetupCopy{localized("ProfileSetup","No profile selected").render(),localized("ProfileSetup","Select profile").render()}
-                       : ProfileSetupCopy{localized("ProfileSetup","No profiles yet").render(),localized("ProfileSetup","Import profile").render()};
+    return hasProfiles ? ProfileSetupCopy{localized("ProfileSetup","No profile selected"),localized("ProfileSetup","Select profile")}
+                       : ProfileSetupCopy{localized("ProfileSetup","No profiles yet"),localized("ProfileSetup","Import profile")};
 }
 // S2：按钮三档（规范 §5.1）。工厂负责高度/内距/圆角/图标尺寸，调用点只表达档位与文本/图标。
 enum class ButtonTier { Primary, Secondary, Quiet };
