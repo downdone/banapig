@@ -6579,8 +6579,8 @@ Manual target latency, for this selection only</source>
         </message>
         <message>
             <location filename="../../src/ui/TrayController.cpp" line="296" />
-            <source>Groups · quick selection</source>
-            <translation>策略组 · 快速选择</translation>
+            <source>Policy groups</source>
+            <translation>策略组</translation>
         </message>
         <message>
             <location filename="../../src/ui/TrayController.cpp" line="297" />
@@ -6593,14 +6593,14 @@ Manual target latency, for this selection only</source>
             <translation>本次启动有效；复用 60 秒结果</translation>
         </message>
         <message>
-            <location filename="../../src/ui/TrayController.cpp" line="330" />
-            <source>View all nodes (%1) in the main window…</source>
-            <translation>在主窗口查看全部 %1 个节点…</translation>
-        </message>
-        <message>
             <location filename="../../src/ui/TrayController.cpp" line="331" />
             <source>Retest this group</source>
             <translation>重测本组延迟</translation>
+        </message>
+        <message>
+            <location filename="../../src/ui/TrayController.cpp" line="330" />
+            <source>All nodes (%1)</source>
+            <translation>全部节点（%1）</translation>
         </message>
         <message>
             <location filename="../../src/ui/TrayController.cpp" line="336" />

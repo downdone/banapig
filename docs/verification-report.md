@@ -782,4 +782,10 @@ M7 首批：新增“英文模式新建界面无汉字”渲染扫描（遍历 Q
 
 ### 0.1.19 本地候选：导航配色收敛（2026-12-10，未发布）
 
-版本升至 0.1.19；导航采用“中性底 + 唯一选中色”最终方案（见 `docs/design/navigation-icon-variants.md` 第 8 节）。便携包已构建：`dist/Banapig-0.1.19-windows-x64-portable.zip`（SHA-256 `833c3182de6cfa53ecc54c8e5c114fdc816807376c093f0e677d54fd9c6f2264`），包内冒烟通过（12 目的地/19 单元，`build/smoke-portable-0.1.19.log`）。尚未构建受管/更新/安装包，未签名、未发布。
+版本升至 0.1.19；导航采用“中性底 + 唯一选中色”最终方案（见 `docs/design/navigation-icon-variants.md` 第 8 节）。便携包已构建：`dist/Banapig-0.1.19-windows-x64-portable.zip`（SHA-256 `f8e2c1b412f6f9e66dccd38884ab0229c54de6d6b8b12331dcfcda20fb1c9169`），包内冒烟通过（12 目的地/19 单元，`build/smoke-portable-0.1.19.log`）。尚未构建受管/更新/安装包，未签名、未发布。
+
+### 托盘策略组全量展开（2026-12-10，未发布）
+
+用户反馈托盘策略组“每次只展示几个、其余必须回主窗口”，确认是 2026-11-19 subscription-first 工作区引入的 5 组/6 节点上限（`TrayController.cpp` 原 306/307/320/321 行）。修正：策略组不再限 5 组；每组保留 6 个快捷节点（当前、收藏、其余），另加“All nodes (N)”子菜单展开该组全部成员，避免大组撑成整屏菜单（`AppearanceTests` 的 20 项上限保留）；去掉“回到主窗口查看全部”动作。托盘标题改为“Policy groups / 策略组”。
+
+验证：`ui_components` 46.11s 通过（断言全部策略组、快捷 6 项、All nodes 子菜单成员数=组内全部）；`appearance_tests` 76.60s 通过（大组仍不超 20 项、子菜单可展开）；翻译同步 3051 条、0 findings。全量集成 150 项：149 通过、1 受控跳过、0 失败，935.13 秒（`build/i18n-trayfull-integration.log`）；便携包已重出并通过冒烟（`build/smoke-portable-0.1.19-tray.log`）。

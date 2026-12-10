@@ -212,7 +212,10 @@ void TrayController::updateGroupMenu() {
     const auto group=controller_->proxies().value(activeGroupMenu_->property("groupName").toString()).toObject();
     const auto& state=controller_->state(); const bool idle=state.ready && !state.busy && !state.exiting && !state.readOnly;
     const bool selectable=QStringList{"Selector","URLTest","Fallback"}.contains(group.value("type").toString()); bool pending=false; QAction* retest=nullptr;
-    for (auto* action:activeGroupMenu_->actions()) {
+    QList<QMenu*> actionMenus{activeGroupMenu_};
+    for (auto* child:activeGroupMenu_->findChildren<QMenu*>(QString(),Qt::FindDirectChildrenOnly))
+        if (child->objectName()=="trayAllNodes") actionMenus.append(child);
+    for (auto* actionMenu:actionMenus) for (auto* action:actionMenu->actions()) {
         const auto name=action->property("memberName").toString();
         if (name.isEmpty()) { if (action->objectName()=="trayRetestGroup") retest=action; continue; }
         const auto result=controller_->trayNodeDelay(name,activeGroupMenu_->property("groupName").toString());
@@ -293,7 +296,7 @@ void TrayController::rebuildMenu() {
         auto* action=UiText::action(mode,entry.second=="rule"?localized("Tray","Rules"):entry.second=="global"?localized("Tray","Global"):localized("Tray","Direct")); action->setCheckable(true); action->setChecked(entry.second == state.mode);
         connect(action, &QAction::triggered, this, [this, entry] { controller_->setMode(entry.second); });
     }
-    auto* groups = menu_.addMenu(QString());UiText::set(groups,"title",localized("Tray","Groups · quick selection")); groups->setEnabled(enabled && state.ready);
+    auto* groups = menu_.addMenu(QString());UiText::set(groups,"title",localized("Tray","Policy groups")); groups->setEnabled(enabled && state.ready);
     auto* automatic=UiText::action(groups,localized("Tray","Test latency when expanded")); automatic->setObjectName("trayAutoTestGroups"); automatic->setCheckable(true); automatic->setChecked(autoTestGroups_); UiText::set(automatic,"toolTip",localized("Tray","For this app session; reuse results for 60 seconds"));
     connect(automatic,&QAction::toggled,this,[this](bool checked) { autoTestGroups_=checked; if (!checked) { groupDwell_.stop(); controller_->cancelTrayTests(); } }); groups->addSeparator();
     const auto& proxies = controller_->proxies();
@@ -303,8 +306,8 @@ void TrayController::rebuildMenu() {
     QStringList names;
     const auto appendGroup=[&](const QString& name) { if (!name.isEmpty() && !names.contains(name) && proxies.value(name).toObject().value("all").isArray()) names.append(name); };
     appendGroup(preferences.value("last_group").toString());
-    for (const auto& value:common) { if (names.size()>=5) break; appendGroup(value.toString()); }
-    for (const auto& name:allNames) { if (names.size()>=5) break; appendGroup(name); }
+    for (const auto& value:common) appendGroup(value.toString());
+    for (const auto& name:allNames) appendGroup(name);
     for (const auto& name:names) {
         const auto group=proxies.value(name).toObject(); if (!group.value("all").isArray()) continue;
         auto* sub = groups->addMenu((common.contains(name)?QString("★ "):QString())+name); sub->setProperty("groupName",name); sub->setToolTipsVisible(true); sub->installEventFilter(this);
@@ -326,8 +329,28 @@ void TrayController::rebuildMenu() {
                 if (!menuIcons_.contains(iconKey)) menuIcons_.insert(iconKey,NodePresentation::icon(value,nested)); action->setIcon(menuIcons_.value(iconKey));
                 connect(action, &QAction::triggered, this, [this, name, value] { controller_->selectMember(name, value); });
             }
+            if (members.size()>quick.size()) {
+                auto* all=sub->addMenu(localized("Tray","All nodes (%1)").arg(members.size()).render());
+                all->setObjectName("trayAllNodes");
+                connect(all,&QMenu::aboutToShow,all,[this,all,name] {
+                    all->clear();
+                    const auto group=controller_->proxies().value(name).toObject();
+                    const auto members=group.value("all").toArray();
+                    const auto current=controller_->state().unconfirmedGroups.contains(name)?QString():group.value("now").toString();
+                    for (const auto& member:members) {
+                        const auto value=member.toString();
+                        auto* action=all->addAction(value); action->setCheckable(true); action->setChecked(value==current);
+                        action->setProperty("memberName",value);
+                        const bool nested=controller_->proxies().value(value).toObject().value("all").isArray();
+                        const auto iconKey=NodePresentation::iconKey(value,nested);
+                        if (!menuIcons_.contains(iconKey)) menuIcons_.insert(iconKey,NodePresentation::icon(value,nested));
+                        action->setIcon(menuIcons_.value(iconKey));
+                        connect(action,&QAction::triggered,this,[this,name,value]{ controller_->selectMember(name,value); });
+                    }
+                    updateGroupMenu();
+                });
+            }
             sub->addSeparator();
-            if (members.size()>quick.size()) connect(UiText::action(sub,localized("Tray","View all nodes (%1) in the main window…").arg(members.size())),&QAction::triggered,this,[this] { emit showRoute(workspaceRoute(WorkspaceArea::Proxy,WorkspacePage::Members)); });
             auto* retest=UiText::action(sub,localized("Tray","Retest this group")); retest->setObjectName("trayRetestGroup"); connect(retest,&QAction::triggered,this,[this,sub,name] { groupDwell_.stop(); if (activeGroupMenu_==sub && sub->isVisible()) controller_->testTrayGroup(name,true); });
             updateGroupMenu(); if (autoTestGroups_) groupDwell_.start();
         });
