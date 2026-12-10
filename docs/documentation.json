@@ -2,6 +2,10 @@
   "schema": 1,
   "documents": [
     {
+      "path": "docs/design/navigation-icon-variants.md",
+      "kind": "proposal"
+    },
+    {
       "path": "docs/development/i18n35-hardening-plan.md",
       "kind": "proposal"
     },
