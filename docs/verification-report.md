@@ -764,4 +764,4 @@ M7 首批：新增“英文模式新建界面无汉字”渲染扫描（遍历 Q
 
 本地验收：默认集成 150 项 149 通过/1 跳过/0 失败（821.26→850.27 秒两次运行，最终 `build/i18n-0.1.18-final.log`）；portable 冒烟 12 目的地/19 单元通过；隔离安装链（测试产品、快捷方式/修复/拒绝/数据保留/0 系统代理写入）通过；门禁全绿（翻译债 1 条 QSS、sync 0/0、源码规则 0、a11y 0、架构 0 drift、文档 220/0）。
 
-**回验边界**：远端字节以 GitHub API digest/size 与本地逐项比对；受当前网络吞吐限制，完整重新下载 4 个样本的尝试超时中止（首文件 0 字节），因此“下载后再哈希”未完成。截图矩阵 681 张未人工审视；真实系统代理/TUN/WireGuard、干净 Win10/11、72 小时与其他平台仍未验。发布为预发布（prerelease=true），不声称 release-qualified 或 Windows Authenticode。
+**公开资产回验（2026-12-10，经 127.0.0.1:7897 代理）**：16 项资产全部重新下载，逐个 SHA-256 与本地 dist 及 GitHub `assets.digest` 比对一致、字节数一致，**0 失败**（逐项日志 `build/release-redownload-0.1.18.log`）；此前 0 字节停滞的原因是 127.0.0.1:17890 代理不可用，改用 7897 后正常。截图矩阵 681 张未人工审视；真实系统代理/TUN/WireGuard、干净 Win10/11、72 小时与其他平台仍未验。发布为预发布（prerelease=true），不声称 release-qualified 或 Windows Authenticode。
