@@ -24,8 +24,8 @@ inline constexpr int navigationRowHeight=44;
 inline constexpr int sidebarCompactBelow=640,sidebarCompactRowHeight=40,sidebarCollapsedBrandHeight=72;
 inline constexpr int navigationStatusSize=12;
 inline constexpr double navigationStatusHaloOpacity=0.12;
-inline constexpr int navigationIconSlot=28,navigationIconGap=10,navigationInset=12,navigationIconSize=22;
-inline constexpr double navigationIconStroke=1.65;
+inline constexpr int navigationIconSlot=32,navigationIconGap=8,navigationInset=12,navigationIconSize=24;
+inline constexpr double navigationIconStroke=1.5;
 struct NavigationInk {const char* normal;const char* selected;};
 // Palette order follows NavigationTone; functional hue never represents runtime health.
 inline constexpr NavigationInk navigationInkLight[]{
@@ -34,6 +34,8 @@ inline constexpr NavigationInk navigationInkLight[]{
 inline constexpr NavigationInk navigationInkDark[]{
     {"#a69bdf","#c1b4f5"},{"#7faed7","#9bc9f3"},{"#b998d2","#d2b2e8"},
     {"#7cb9a9","#a2d7c7"},{"#d1ad79","#e7c28d"},{"#9baebd","#bfd0df"}};
+// N2: navigation badge fills (white 16px glyph, same recipe as category badges; menus keep their own palette).
+inline constexpr const char* navigationBadge[]{"#5450b8","#0a6cc4","#7a45c0","#0b7a6b","#a3661a","#5a6a79"};
 struct NavigationColors {const char* selection;const char* edge;const char* cool;const char* warm;const char* blush;};
 inline constexpr NavigationColors navigationLight{"#ffffff","#e1e1e6","#c6d8ef","#eee3c7","#ead8de"};
 inline constexpr NavigationColors navigationDark{"#3a3a3e","#4c4c51","#334552","#443f34","#413b49"};

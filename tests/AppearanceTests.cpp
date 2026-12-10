@@ -505,23 +505,21 @@ private slots:
         for(const auto scheme:{Qt::ColorScheme::Light,Qt::ColorScheme::Dark}){
             UiTheme::applyAppearance(scheme,false);
             const auto icon=UiIcons::navigation(Glyph::Globe,Tone::Blue);
-            const auto normal=icon.pixmap(44,44,QIcon::Normal,QIcon::Off).toImage();
-            QVERIFY(normal!=UiIcons::navigation(Glyph::Globe,Tone::Violet).pixmap(44,44,QIcon::Normal,QIcon::Off).toImage());
-            QVERIFY(normal!=icon.pixmap(44,44,QIcon::Normal,QIcon::On).toImage());
-            QCOMPARE(icon.pixmap(44,44,QIcon::Disabled,QIcon::Off).toImage(),UiIcons::navigation(Glyph::Globe,Tone::Violet).pixmap(44,44,QIcon::Disabled,QIcon::Off).toImage());
-            QImage atlas(360,240,QImage::Format_ARGB32_Premultiplied);atlas.fill(QColor(UiTheme::Surface));QPainter painter(&atlas);
-            const auto& palette=scheme==Qt::ColorScheme::Dark?design::ShadowrocketStyle::navigationInkDark:design::ShadowrocketStyle::navigationInkLight;
+            const auto normal=icon.pixmap(24,24,QIcon::Normal,QIcon::Off).toImage();
+            QVERIFY(normal!=UiIcons::navigation(Glyph::Globe,Tone::Violet).pixmap(24,24,QIcon::Normal,QIcon::Off).toImage());
+            QVERIFY(normal!=icon.pixmap(24,24,QIcon::Normal,QIcon::On).toImage());
+            QCOMPARE(icon.pixmap(24,24,QIcon::Disabled,QIcon::Off).toImage(),UiIcons::navigation(Glyph::Globe,Tone::Violet).pixmap(24,24,QIcon::Disabled,QIcon::Off).toImage());
             const auto luminance=[](const QColor& color){const auto linear=[](double x){return x<=0.04045?x/12.92:std::pow((x+0.055)/1.055,2.4);};return .2126*linear(color.redF())+.7152*linear(color.greenF())+.0722*linear(color.blueF());};
-            const double background=luminance(QColor(UiTheme::Sidebar));
+            QImage atlas(360,240,QImage::Format_ARGB32_Premultiplied);atlas.fill(QColor(UiTheme::Surface));QPainter painter(&atlas);
             for(int role=0;role<6;++role){
-                const auto item=UiIcons::navigation(Glyph::Globe,Tone(role));
-                for(const auto ink:{palette[role].normal,palette[role].selected}){const double foreground=luminance(QColor(ink));QVERIFY((qMax(background,foreground)+.05)/(qMin(background,foreground)+.05)>=3.0);}
-                for(int column=0;column<3;++column)item.paint(&painter,QRect(column*120+40,role*40+9,22,22),Qt::AlignCenter,column==2?QIcon::Disabled:QIcon::Normal,column==1?QIcon::On:QIcon::Off);
+                const auto filled=QColor(QString::fromLatin1(design::ShadowrocketStyle::navigationBadge[role]));
+                QVERIFY2(1.05/(luminance(filled)+.05)>=4.5,"navigation badge fill must keep white glyph readable");
+                for(int column=0;column<3;++column)UiIcons::navigation(Glyph::Globe,Tone(role)).paint(&painter,QRect(column*120+40,role*40+6,24,24),Qt::AlignCenter,column==2?QIcon::Disabled:QIcon::Normal,column==1?QIcon::On:QIcon::Off);
             }
             painter.end();const auto output=qEnvironmentVariable("BANAPIG_UI_SCREENSHOTS");if(!output.isEmpty()){QDir().mkpath(output);QVERIFY(atlas.save(output+(scheme==Qt::ColorScheme::Dark?"/ns31-colors-dark.png":"/ns31-colors-light.png")));}
             UiTheme::applyAppearance(scheme,true);
-            QCOMPARE(UiIcons::navigation(Glyph::Globe,Tone::Blue).pixmap(44,44,QIcon::Normal,QIcon::Off).toImage(),UiIcons::navigation(Glyph::Globe,Tone::Violet).pixmap(44,44,QIcon::Normal,QIcon::Off).toImage());
-            UiTheme::applyAppearance(scheme,false);QCOMPARE(UiIcons::navigation(Glyph::Globe,Tone::Blue).pixmap(44,44,QIcon::Normal,QIcon::Off).toImage(),normal);
+            QCOMPARE(UiIcons::navigation(Glyph::Globe,Tone::Blue).pixmap(24,24,QIcon::Normal,QIcon::Off).toImage(),UiIcons::navigation(Glyph::Globe,Tone::Violet).pixmap(24,24,QIcon::Normal,QIcon::Off).toImage());
+            UiTheme::applyAppearance(scheme,false);QCOMPARE(UiIcons::navigation(Glyph::Globe,Tone::Blue).pixmap(24,24,QIcon::Normal,QIcon::Off).toImage(),normal);
         }
     }
 

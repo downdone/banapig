@@ -67,3 +67,7 @@ V1 中性：normal=Secondary，selected=Ink，disabled=Disabled。V2 沿用现�
 **推荐**：如果要的就是“和菜单一样的方框感”，选 **N2**——它与设置徽标同配方（24/6/4/白字 1.5），只是色板独立、六档覆盖全部导航分区；选中态仍用整行 pill + Ink 字重，不做第二层高亮。若觉得侧栏色块过重，选 **N3**（结构呼应、重量低）；只想解决“寡淡”而不加方框，选 **N1**。
 
 **风险与验证**：N2 折叠宽度 60 正好放下 24 tile（左右各 18）；高对比模式建议退化为 N3 的空心或直接 N1 线稿；导航截图（明暗/120%/折叠/Switcher）需重出；`AppearanceTests` 的 tone 差异断言保留（色相不变，只提饱和）；菜单/托盘/下拉零改动。
+
+### 7.1 实施状态（2026-12-10，选择 N2）
+
+已按 N2 落地：`navigationIconSize 22→24`、`navigationIconSlot 28→32`、`navigationIconGap 10→8`；`UiIcons::navigation()` 改为 24px 实色圆角方块（radius 6、inset 4、白色 16px 图形、1.5 笔画），六色填充取 `navigationBadge`；选中态方块加深 10%，整行 pill 与 Ink 字重继续作为主选中语义；高对比回退为中性线稿（不实色填充）；菜单/下拉/设置徽标未改。`AppearanceTests` 的导航断言改为：六色白字对比 ≥4.5、色相/选中/禁用差异保留、高对比下各色相同。

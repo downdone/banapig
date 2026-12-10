@@ -143,17 +143,27 @@ QIcon icon(Glyph glyph,const QString& color) {
 }
 QIcon navigation(Glyph glyph,NavigationTone tone){
     namespace style=design::ShadowrocketStyle;
-    const auto colors=(UiTheme::isDark()?style::navigationInkDark:style::navigationInkLight)[int(tone)];
-    const QString normal=UiTheme::highContrast()?UiTheme::Ink:colors.normal;
-    const QString selected=UiTheme::highContrast()?UiTheme::Focus:colors.selected;
-    const auto key=QString("navigation-%1-%2-%3-%4-%5").arg(int(glyph)).arg(normal).arg(selected).arg(UiTheme::Disabled).arg(qRound(currentDevicePixelRatio()*100));
+    // N2：导航采用与设置分类徽标相同的配方（24 圆角方块/6 半径/4 内缩/白色 16px 图形）。
+    // 高对比保留线稿回退，避免实色块在强制对比模式下压过选中态。
+    const bool hc=UiTheme::highContrast();
+    const auto fill=QString::fromLatin1(style::navigationBadge[int(tone)]);
+    const auto key=QString("navigation-%1-%2-%3-%4-%5").arg(int(glyph)).arg(fill).arg(UiTheme::Disabled).arg(hc).arg(qRound(currentDevicePixelRatio()*100));
     if(const auto it=cache.constFind(key);it!=cache.cend())return *it;
     QIcon result;const int size=style::navigationIconSize;
     for(const auto state:{QIcon::Off,QIcon::On})for(const auto mode:{QIcon::Normal,QIcon::Disabled})for(const auto dpr:screenScales()){
         QPixmap image(qRound(size*dpr),qRound(size*dpr));image.setDevicePixelRatio(dpr);image.fill(Qt::transparent);
-        const auto ink=mode==QIcon::Disabled?QString(UiTheme::Disabled):state==QIcon::On?selected:normal;
-        QPainter painter(&image);paint(painter,glyph,QRectF(0,0,size,size),QColor(ink),style::navigationIconStroke);painter.end();
-        result.addPixmap(image,mode,state);
+        QPainter painter(&image);painter.setRenderHint(QPainter::Antialiasing);
+        if(hc){
+            const auto ink=mode==QIcon::Disabled?QString(UiTheme::Disabled):state==QIcon::On?QString(UiTheme::Focus):QString(UiTheme::Ink);
+            paint(painter,glyph,QRectF(0,0,size,size),QColor(ink),style::navigationIconStroke);
+        }else{
+            auto background=QColor(mode==QIcon::Disabled?QString(UiTheme::Disabled):fill);
+            if(state==QIcon::On&&mode!=QIcon::Disabled)background=background.darker(110);
+            painter.setPen(Qt::NoPen);painter.setBrush(background);
+            painter.drawRoundedRect(QRectF(0,0,size,size),style::categoryBadgeRadius,style::categoryBadgeRadius);
+            paint(painter,glyph,QRectF(style::iconTileInset,style::iconTileInset,size-2*style::iconTileInset,size-2*style::iconTileInset),QColor(style::iconTileInk),style::categoryBadgeStroke);
+        }
+        painter.end();result.addPixmap(image,mode,state);
     }
     cache.insert(key,result);return result;
 }

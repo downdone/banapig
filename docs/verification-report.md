@@ -765,3 +765,11 @@ M7 首批：新增“英文模式新建界面无汉字”渲染扫描（遍历 Q
 本地验收：默认集成 150 项 149 通过/1 跳过/0 失败（821.26→850.27 秒两次运行，最终 `build/i18n-0.1.18-final.log`）；portable 冒烟 12 目的地/19 单元通过；隔离安装链（测试产品、快捷方式/修复/拒绝/数据保留/0 系统代理写入）通过；门禁全绿（翻译债 1 条 QSS、sync 0/0、源码规则 0、a11y 0、架构 0 drift、文档 220/0）。
 
 **公开资产回验（2026-12-10，经 127.0.0.1:7897 代理）**：16 项资产全部重新下载，逐个 SHA-256 与本地 dist 及 GitHub `assets.digest` 比对一致、字节数一致，**0 失败**（逐项日志 `build/release-redownload-0.1.18.log`）；此前 0 字节停滞的原因是 127.0.0.1:17890 代理不可用，改用 7897 后正常。截图矩阵 681 张未人工审视；真实系统代理/TUN/WireGuard、干净 Win10/11、72 小时与其他平台仍未验。发布为预发布（prerelease=true），不声称 release-qualified 或 Windows Authenticode。
+
+### 导航图标 N2：与菜单同配方的方框（2026-12-10，未发布）
+
+用户裁决：菜单不改，导航适配。导航由彩色线稿改为与设置分类徽标同配方的 24px 实色圆角方块：radius 6、inset 4、白色 16px 图形、1.5 笔画；六色填充 `#5450b8/#0a6cc4/#7a45c0/#0b7a6b/#a3661a/#5a6a79`，白字对比均 ≥4.5；槽位 28→32、gap 10→8、icon 22→24。选中态方块加深 10%，整行 pill 与 Ink 字重仍是主选中语义；高对比回退为中性线稿（不实色填充）。**菜单、下拉、设置徽标与卡片菜单未改。**
+
+验证：`AppearanceTests` 的导航断言改为新契约（六色白字对比、色相/选中/禁用差异、高对比各色一致）；导航相关 6 个套件 6/6 通过（flat_workspace 28.32s、workflow_surface 7.79s、navigation_contract 1.99s、profile_navigation 2.81s、node_view_navigation 0.93s、workspace_profiles 2.47s）；全量集成 150 项仅 `architecture_metrics` 因新增 12 行漂移，据实更新基线后定向复测通过。截图：`docs/design/previews/nav-n2-{light,dark}-full.png` 与 `nav-n2-colors-{light,dark}.png`（明暗、100%、1040 宽；120%/折叠图在本地截图目录，未由本会话人工审视）。
+
+未验：截图仍需人工视觉确认；120%/折叠/Switcher 的真实观感未审视；本次为未发布改动，不进入 0.1.18 已发布资产。
