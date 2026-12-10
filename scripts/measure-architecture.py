@@ -46,7 +46,7 @@ LARGE_FILE_LINES = 600
 # ctest_cases 为 CMakeLists 静态计数（150）；Windows 运行 149，差在仅非 Windows 注册的 ui_refinement_tests。
 BASELINE: dict[str, int] = {
     "source_files": 558,
-    "source_lines": 43339,
+    "source_lines": 43340,
     "controller_header_lines": 531,
     # ADR0080: selectProfile separates stopped selection from candidate activation (+1 reviewed command).
     "controller_public_prototypes": 126,

@@ -692,8 +692,9 @@ add_test(NAME ui_components COMMAND banapig_ui_tests switchKnobKeepsContrastAcro
     target_compile_definitions(banapig_appearance_tests PRIVATE BANAPIG_SOURCE_DIR="${CMAKE_SOURCE_DIR}")
     add_test(NAME appearance_tests COMMAND banapig_appearance_tests -o "${CMAKE_BINARY_DIR}/appearance-tests.xml,xml")
     # 2026-11-02：45s 与实际耗时长期不符（基线 57.3s、本轮 49.4~64.4s），整轮里必然撞限被杀，
-    # 而被杀的是用例整体、不是某条断言。放宽到 100s 留出余量；它仍是上限，不是性能断言。
-    set_tests_properties(appearance_tests PROPERTIES TIMEOUT 100 ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+    # 而被杀的是用例整体、不是某条断言。放宽到 140s 留出余量；它仍是上限，不是性能断言。
+    # 2026-12-10：并行整轮下实测 88–95s，100s 会在负载抖动时误杀；只调上限，不改断言。
+    set_tests_properties(appearance_tests PROPERTIES TIMEOUT 140 ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
     if(NOT WIN32)
         add_test(NAME ui_refinement_tests COMMAND banapig_appearance_tests
             semanticContrastAndArtwork themeChangesPreserveDraftAndPopupFirstFrame

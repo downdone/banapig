@@ -506,8 +506,9 @@ private slots:
             UiTheme::applyAppearance(scheme,false);
             const auto icon=UiIcons::navigation(Glyph::Globe,Tone::Blue);
             const auto normal=icon.pixmap(24,24,QIcon::Normal,QIcon::Off).toImage();
-            QVERIFY(normal!=UiIcons::navigation(Glyph::Globe,Tone::Violet).pixmap(24,24,QIcon::Normal,QIcon::Off).toImage());
+            QCOMPARE(normal,UiIcons::navigation(Glyph::Globe,Tone::Violet).pixmap(24,24,QIcon::Normal,QIcon::Off).toImage());
             QVERIFY(normal!=icon.pixmap(24,24,QIcon::Normal,QIcon::On).toImage());
+            QVERIFY(icon.pixmap(24,24,QIcon::Normal,QIcon::On).toImage()!=UiIcons::navigation(Glyph::Globe,Tone::Violet).pixmap(24,24,QIcon::Normal,QIcon::On).toImage());
             QCOMPARE(icon.pixmap(24,24,QIcon::Disabled,QIcon::Off).toImage(),UiIcons::navigation(Glyph::Globe,Tone::Violet).pixmap(24,24,QIcon::Disabled,QIcon::Off).toImage());
             const auto luminance=[](const QColor& color){const auto linear=[](double x){return x<=0.04045?x/12.92:std::pow((x+0.055)/1.055,2.4);};return .2126*linear(color.redF())+.7152*linear(color.greenF())+.0722*linear(color.blueF());};
             QImage atlas(360,240,QImage::Format_ARGB32_Premultiplied);atlas.fill(QColor(UiTheme::Surface));QPainter painter(&atlas);

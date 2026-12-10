@@ -773,3 +773,9 @@ M7 首批：新增“英文模式新建界面无汉字”渲染扫描（遍历 Q
 验证：`AppearanceTests` 的导航断言改为新契约（六色白字对比、色相/选中/禁用差异、高对比各色一致）；导航相关 6 个套件 6/6 通过（flat_workspace 28.32s、workflow_surface 7.79s、navigation_contract 1.99s、profile_navigation 2.81s、node_view_navigation 0.93s、workspace_profiles 2.47s）；全量集成 150 项仅 `architecture_metrics` 因新增 12 行漂移，据实更新基线后定向复测通过。截图：`docs/design/previews/nav-n2-{light,dark}-full.png` 与 `nav-n2-colors-{light,dark}.png`（明暗、100%、1040 宽；120%/折叠图在本地截图目录，未由本会话人工审视）。
 
 未验：截图仍需人工视觉确认；120%/折叠/Switcher 的真实观感未审视；本次为未发布改动，不进入 0.1.18 已发布资产。
+
+### 导航最终配色：中性底 + 单一选中色（2026-12-10，待确认）
+
+经全局色彩分析与两轮独立复核，N2 的六色实底被判定为“静止态 6 个无分工彩块 + 选中 1.04 行面”的主要噪声源。最终实现改为：未选中方块 `Control` 底 + `Secondary` 线稿；选中方块用该分区 `navigationBadge` 实色 + 白字；禁用中性底 + Disabled 线稿；高对比回退线稿；整行 pill（#ffffff）与 700 字重保留为辅助线索。菜单、下拉、设置分类徽标、卡片菜单均未改。
+
+验证：`AppearanceTests` 断言更新为“静止中性跨色相同、选中跨色不同、白字对比按选中填充、高对比各色相同”；`appearance_tests` 定向复测 96.23s 通过。全量集成 150 项中仅两项因环境/规模变化失败：`appearance_tests` 并行负载下 100s 超时（复测 94.49s 通过）、`architecture_metrics` 源行 +1 漂移；已将上限改为 140s（注释说明只调上限）、基线更新为 43340 并定向复测通过，其余 148 项首轮通过。效果图：`docs/design/previews/nav-final-{light,dark}.png`、`nav-final-{light,dark}-rail.png`（1040 宽，展开/折叠）。设计说明见 `docs/design/navigation-icon-variants.md` 第 8 节。
