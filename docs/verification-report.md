@@ -779,3 +779,7 @@ M7 首批：新增“英文模式新建界面无汉字”渲染扫描（遍历 Q
 经全局色彩分析与两轮独立复核，N2 的六色实底被判定为“静止态 6 个无分工彩块 + 选中 1.04 行面”的主要噪声源。最终实现改为：未选中方块 `Control` 底 + `Secondary` 线稿；选中方块用该分区 `navigationBadge` 实色 + 白字；禁用中性底 + Disabled 线稿；高对比回退线稿；整行 pill（#ffffff）与 700 字重保留为辅助线索。菜单、下拉、设置分类徽标、卡片菜单均未改。
 
 验证：`AppearanceTests` 断言更新为“静止中性跨色相同、选中跨色不同、白字对比按选中填充、高对比各色相同”；`appearance_tests` 定向复测 96.23s 通过。全量集成 150 项中仅两项因环境/规模变化失败：`appearance_tests` 并行负载下 100s 超时（复测 94.49s 通过）、`architecture_metrics` 源行 +1 漂移；已将上限改为 140s（注释说明只调上限）、基线更新为 43340 并定向复测通过，其余 148 项首轮通过。效果图：`docs/design/previews/nav-final-{light,dark}.png`、`nav-final-{light,dark}-rail.png`（1040 宽，展开/折叠）。设计说明见 `docs/design/navigation-icon-variants.md` 第 8 节。
+
+### 0.1.19 本地候选：导航配色收敛（2026-12-10，未发布）
+
+版本升至 0.1.19；导航采用“中性底 + 唯一选中色”最终方案（见 `docs/design/navigation-icon-variants.md` 第 8 节）。便携包已构建：`dist/Banapig-0.1.19-windows-x64-portable.zip`（SHA-256 `833c3182de6cfa53ecc54c8e5c114fdc816807376c093f0e677d54fd9c6f2264`），包内冒烟通过（12 目的地/19 单元，`build/smoke-portable-0.1.19.log`）。尚未构建受管/更新/安装包，未签名、未发布。
