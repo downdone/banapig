@@ -784,7 +784,7 @@ M7 首批：新增“英文模式新建界面无汉字”渲染扫描（遍历 Q
 
 ### 0.1.19 本地候选：导航配色收敛（2026-12-10，未发布）
 
-版本升至 0.1.19；导航采用“中性底 + 唯一选中色”最终方案（见 `docs/design/navigation-icon-variants.md` 第 8 节）。便携包已构建：`dist/Banapig-0.1.19-windows-x64-portable.zip`（SHA-256 `664ab4aa0b60d82904dac5911bb9294f73f4768153789b2bd2b12dffe47c5561`），包内冒烟通过（12 目的地/19 单元，`build/smoke-portable-0.1.19.log`）。尚未构建受管/更新/安装包，未签名、未发布。
+版本升至 0.1.19；导航采用“中性底 + 唯一选中色”最终方案（见 `docs/design/navigation-icon-variants.md` 第 8 节）。便携包已构建：`dist/Banapig-0.1.19-windows-x64-portable.zip`（SHA-256 `2e020382753adf7774b5d7ce75c0972bc5a7634febd44ec3f262be1d60b70512`），包内冒烟通过（12 目的地/19 单元，`build/smoke-portable-0.1.19.log`）。尚未构建受管/更新/安装包，未签名、未发布。
 
 ### 托盘策略组全量展开（2026-12-10，未发布）
 
