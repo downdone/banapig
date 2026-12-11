@@ -772,6 +772,10 @@ add_test(NAME documentation_tools COMMAND "${Python3_EXECUTABLE}" -m unittest di
         add_test(NAME distribution_evidence_tests COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tests/test_distribution_evidence.py")
         add_test(NAME release_tools COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tests/test_release_tools.py")
         set_tests_properties(release_tools PROPERTIES TIMEOUT 20)
+        add_test(NAME release_verification_tests COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tests/test_release_verification.py")
+        add_test(NAME release_ledger_tests COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tests/test_release_ledger.py")
+        add_test(NAME visual_manifest_tests COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tests/test_visual_manifest.py")
+        set_tests_properties(release_verification_tests release_ledger_tests visual_manifest_tests PROPERTIES LABELS "integration" TIMEOUT 120)
         add_test(NAME failure_collection_tools COMMAND "${Python3_EXECUTABLE}" -m unittest discover -s "${CMAKE_SOURCE_DIR}/tests" -p test_failure_collection.py)
         set_tests_properties(failure_collection_tools PROPERTIES LABELS "integration" TIMEOUT 20)
         set_tests_properties(architecture_boundaries architecture_boundaries_self_test

@@ -2,19 +2,29 @@ param(
     [string]$Preset = 'windows-mingw',
     [ValidatePattern('^Banapig-[A-Za-z0-9][A-Za-z0-9._-]*$')][string]$OutputName = '',
     [switch]$Release,
-    [string]$EvidenceManifest = ''
+    [string]$EvidenceManifest = '',
+    [switch]$SkipVerification
 )
 $ErrorActionPreference = 'Stop'
 $projectRoot = Split-Path $PSScriptRoot -Parent
-if (!$OutputName) {
-    $versionMatch = [regex]::Match((Get-Content (Join-Path $projectRoot 'CMakeLists.txt') -Raw), 'project\(Banapig VERSION ([0-9]+\.[0-9]+\.[0-9]+)')
-    if (!$versionMatch.Success) { throw 'CMake version missing' }
-    $OutputName = "Banapig-$($versionMatch.Groups[1].Value)-windows-x64-portable"
-}
+$versionMatch = [regex]::Match((Get-Content (Join-Path $projectRoot 'CMakeLists.txt') -Raw), 'project\(Banapig VERSION ([0-9]+\.[0-9]+\.[0-9]+)')
+if (!$versionMatch.Success) { throw 'CMake version missing' }
+$cmakeVersion = $versionMatch.Groups[1].Value
+if (!$OutputName) { $OutputName = "Banapig-$cmakeVersion-windows-x64-portable" }
 if ($Release) {
     if (!$EvidenceManifest) { throw 'Formal release requires verified evidence manifest' }
+    if ($SkipVerification) { throw 'Formal release requires the versioned verification record; -SkipVerification is for local debugging only' }
     python "$PSScriptRoot/release_gate.py" $EvidenceManifest --app "$projectRoot/build/$Preset/bin/Banapig.exe" --core "$projectRoot/cores/mihomo.exe"
     if ($LASTEXITCODE -ne 0) { throw 'Release qualification gate rejected incomplete/failed evidence' }
+}
+# 中间件只服务规范发布包：非规范 -OutputName（如时间戳本地包）没有可绑定的 portable 资产名，默认拒绝。
+$packageRecordPath = $null
+if (!$SkipVerification) {
+    $canonicalOutputName = "Banapig-$cmakeVersion-windows-x64-portable"
+    if ($OutputName -ne $canonicalOutputName) { throw "Package verification record requires the canonical release name '$canonicalOutputName'; use -SkipVerification for local builds" }
+    $packageRecordPath = Join-Path $projectRoot "dist/Banapig-$cmakeVersion-package-verification.json"
+    # 在替换 stage/ZIP 之前检查，避免旧记录与新字节脱节。
+    if (Test-Path -LiteralPath $packageRecordPath) { throw "Package verification record already exists; never overwrite it: $packageRecordPath" }
 }
 $stageDirectory = Join-Path $projectRoot "dist/$OutputName"
 $buildDirectory = Join-Path $projectRoot "build/$Preset"
@@ -76,6 +86,20 @@ $zipPath = Join-Path $projectRoot "dist/$OutputName.zip"
 Compress-Archive -Path "$stageDirectory/*" -DestinationPath $zipPath -Force -CompressionLevel Optimal
 $packageHash = (Get-FileHash -LiteralPath $zipPath -Algorithm SHA256).Hash.ToLowerInvariant()
 Set-Content -LiteralPath ($zipPath + '.sha256') -Value ($packageHash + '  ' + [IO.Path]::GetFileName($zipPath)) -Encoding utf8
+# 两阶段验证记录之一：包记录只绑定本次 package 本身（文件、ZIP、commit），不要求其余发布资产。
+# 它仅写 dist/Banapig-<版本>-package-verification.json；对外资产 dist/package-verification.json 只由 finalize 产出。
+if (!$SkipVerification) {
+    if (!(Get-Command python -ErrorAction SilentlyContinue)) { throw 'Python is required to generate the package verification record; use -SkipVerification only for local debugging' }
+    $commit = (& git -C $projectRoot rev-parse --verify 'HEAD^{commit}' | Out-String).Trim()
+    if ($LASTEXITCODE -ne 0 -or $commit -notmatch '^[0-9a-f]{40}$') { throw 'Package verification requires the packaged git commit' }
+    if ((& git -C $projectRoot status --porcelain --untracked-files=no | Out-String).Trim()) { throw 'Package verification requires a clean tracked working tree; use -SkipVerification for local debugging' }
+    # 资格通道随 -Release：preview 记录不得声明 package-manifest.release_qualified=true。
+    $verificationChannel = if ($Release) { 'qualified' } else { 'preview' }
+    & python "$PSScriptRoot/release_verification.py" generate --version $expectedVersion --tag "v$expectedVersion" --commit $commit --channel $verificationChannel --package-dir $stageDirectory --output $packageRecordPath
+    if ($LASTEXITCODE -ne 0) { throw 'Package verification record generation failed' }
+    if (!(Test-Path -LiteralPath $packageRecordPath -PathType Leaf)) { throw 'Package verification record was not written' }
+    Write-Output "Package verification: $packageRecordPath"
+}
 & "$projectRoot/src/platform/windows/RefreshAppIcon.ps1" -Path "$stageDirectory/Banapig.exe"
 Get-FileHash -LiteralPath $zipPath -Algorithm SHA256 | Format-List
 Write-Output "Portable release candidate: $stageDirectory"

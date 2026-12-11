@@ -44,9 +44,13 @@ def release_event_requires_build(event, version):
     payloads = {base + suffix for suffix in (
         '-windows-x64-portable.zip', '-windows-x64-managed.zip', '-windows-x64-update.zip',
         '-windows-x64-installer.exe', '-source.zip', '-source-mihomo.zip')}
+    version_tuple = tuple(map(int, version.split('.')))
     required = payloads | {name + '.sha256' for name in payloads} | {base + '-source.json', 'package-verification.json'}
-    if tuple(map(int, version.split('.'))) >= (0, 1, 9):
+    if version_tuple >= (0, 1, 9):
         required |= {base + '-update.json', base + '-update.json.sig'}
+    if version_tuple >= (0, 1, 19):
+        # 0.1.19 起对外验证记录必须带分离签名；缺少 .sig 与缺少记录同样视为附件不完整。
+        required.add('package-verification.json.sig')
     indexed = {}
     for asset in assets:
         if not isinstance(asset, dict) or not isinstance(asset.get('name'), str) or asset['name'] in indexed:
