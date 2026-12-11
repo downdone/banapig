@@ -812,51 +812,40 @@ M7 首批：新增“英文模式新建界面无汉字”渲染扫描（遍历 Q
 - 验证：wave 2 targeted（engine、ui_components、backup、flat_workspace、connection_view、profile_navigation）全绿；架构基线更新为 560 文件/43498 行/579 边后 0 drift；翻译 3054/0、docs 226/0、contract 239/0。
 - 未做：确认框语言往返/Esc/空 objectName 的直接断言；D4 真机 SCM、D6 compare 夹具、D7 hover 实现、I6/I7 仍延后。
 
-### 0.1.19 发布链集成与产物记录（2026-12-11，未发布）
+### 0.1.19 发布链集成与产物记录（2026-12-11，本地 E2E 通过，未发布）
 
-本轮只改发布链接线与文档：`scripts/package.ps1` 新增 `-SkipVerification`，默认在 ZIP 与 `.sha256` 侧车之后调用 `release_verification.py generate`（不带 `--assets-dir`）生成只绑定本次包的中间件 `dist/Banapig-<版本>-package-verification.json`，只接受规范 OutputName `Banapig-<版本>-windows-x64-portable`；目标已存在、追踪文件有未提交改动、Python/git 不可用或生成失败都使打包失败，`-SkipVerification` 仅供本地调试并与 `-Release` 互斥。全部负载、侧车、source.json 与已签 update 元数据齐备后，`release_verification.py finalize --base <包记录> --assets-dir dist --output dist/package-verification.json` 合并为对外记录（沿用 CI/客户端既有资产名，内容 schema 2 含 version），再由 `sign-verification.ps1` 签名。`scripts/distribute.ps1` 只在 ReleaseCandidate 且规范 OutputName 时 finalize 并签名，非 RC 时间戳包不生成对外记录；其 `release_qualified` 仍从可选 `-EvidenceManifest` 读取，缺省 false，为 true 时校验 EXE/Core 哈希绑定。未构建、未运行 ctest。上文 2026-12-10 记录的“版本化 verification 未实现”已被本轮接线取代。
+发布链接线已实现并本地端到端跑通；**未创建 tag、未上传、未发布**。
 
-**两阶段接口**：落盘的 `release_verification.py` 已支持 `generate`（`--assets-dir` 可选，省略时写 `finalized=false`、`assets=[]` 的包记录，并从包目录同级读取 portable ZIP）与 `finalize --base --assets-dir --output`（要求 base 未 finalize、`assets` 为空，拒绝已存在输出，合并 15 项资产后置 `finalized=true`）。本轮核对了参数与接线一致，并用临时空目录做参数绑定探测：`generate` 省略 `--assets-dir` 已进入包内容校验（报 `package directory is missing`），`finalize` 报 base 缺失，均未写出记录；真实生成、签名与账本命令仍未运行。
+**两阶段证据**：
+1. `package.ps1` 在 ZIP+侧车后生成中间件 `dist/Banapig-0.1.19-package-verification.json`（schema 2、40 files、`assets=[]`、`finalized=false`）；要求 clean tracked tree、规范 OutputName、已存在即失败。
+2. 全部负载/侧车/source.json/已签 update 元数据齐备后，`release_verification.py finalize --base <中间件> --assets-dir dist --output dist/package-verification.json` 生成对外记录：schema 2、40 files、15 assets、`finalized=true`、commit `d6a8d04`、channel `preview`、`release_qualified=false`。
+3. `sign-verification.ps1` 以 `banapig-release-2026-01` 签名（域 `Banapig.ReleaseVerification.v1\0`），`verify` 通过（verification SHA-256 `96a2b87d…`）。
+4. `release_ledger.py record` 在本地临时目录生成 17 项账本，`verify-public` 对本地 17 资产复算通过；**账本不入库**，发布后从公网资产复算再写 `docs/releases/ledger/0.1.19.json`。
 
-当前 `dist/` 的 0.1.19 产物是 2026-12-10 的本地候选（`source.json` 记录 commit `c767e2b5…`；其后仅文档提交，HEAD 为 `6059130c…`，tag 尚未建立）。本轮文档改动使工作树含未提交改动，发布前必须从最终冻结 commit 重新构建，不得复用下列字节：
+**产物（2026-12-11，commit d6a8d04）**：
 
 | 资产 | 字节 | SHA-256 |
 |---|---|---|
-| `Banapig-0.1.19-windows-x64-portable.zip` | 49143066 | `c4e9a3c1cd12ea34c55f04abf6258f3b1dac9d45442a4f28d3432252a2b898c6` |
-| `Banapig-0.1.19-windows-x64-managed.zip` | 51104332 | `19352068f6ab37799ffde2f1713ee8905ffb2ef3e85b779e0caae7fd15b612a0` |
-| `Banapig-0.1.19-windows-x64-update.zip` | 49145276 | `31fa51dc1d0156634916410e3fb1f5ca6efc31b0cd25b848b47c43ef83d0e6d3` |
-| `Banapig-0.1.19-windows-x64-installer.exe` | 34908749 | `6c19f606e837bfc4de7b8aa97850ea6b127568530e7045d82466b763137144ae` |
-| `Banapig-0.1.19-source.zip` | 8829771 | `178faddd62e5815d76457f39a6b6fa9a1d286f13574f34da1261f832c198e6bf` |
-| `Banapig-0.1.19-source-mihomo.zip` | 1710884 | `06c8332a24dbc9a8daf82c88214ac2640ff4fcf7fe760daebc633a6134d0124e` |
-| `Banapig-0.1.19-source.json` | 744 | `f4a9eef36b4f0e192bcb4a0e6bde3dca468338dd721cdc597834469d9a692686` |
-| `Banapig-0.1.19-update.json` | 422 | `a46ea17b1b692df1b7ff3ad875bdfda7433774e1ddd999d609e71a05f9d29431` |
-| `Banapig-0.1.19-update.json.sig` | 189 | `65c8fdb5cc2fdc532c4c2ffd44d27a45dde3ffe29a5c1db9b8a9cd5ea19fa7b0` |
+| portable.zip | 49143066 | `c4e9a3c1cd12ea34c55f04abf6258f3b1dac9d45442a4f28d3432252a2b898c6` |
+| managed.zip | 51104332 | `19352068f6ab37799ffde2f1713ee8905ffb2ef3e85b779e0caae7fd15b612a0` |
+| update.zip | 49145276 | `31fa51dc1d0156634916410e3fb1f5ca6efc31b0cd25b848b47c43ef83d0e6d3` |
+| installer.exe | 34908749 | `6c19f606e837bfc4de7b8aa97850ea6b127568530e7045d82466b763137144ae` |
+| source.zip | 8829771 | `178faddd62e5815d76457f39a6b6fa9a1d286f13574f34da1261f832c198e6bf` |
+| source-mihomo.zip | 1710884 | `06c8332a24dbc9a8daf82c88214ac2640ff4fcf7fe760daebc633a6134d0124e` |
+| source.json | 744 | `3c21635e5459497bb0450f408dad160685d9e9a60a8f9206cf94672476a62888` |
+| update.json | 422 | `65e409b1efc48f6ee3319f7d4970911c99964d4ecc57a1ba7835704d676a98ba` |
+| update.json.sig | 189 | `5973cd24be37655ce7181d21651517269961ac507a7959ad9df6bbb0f3253e3d` |
+| package-verification.json | — | `96a2b87da02b804252bc1921a85a176cbf803215878d4ef3da43959a4561ce50` |
 
-便携包内部身份（`dist/Banapig-0.1.19-windows-x64-portable/package-manifest.json`）：40 个文件（39 个负载 + 清单本身），`Banapig.exe` `282aad34…`、`cores/mihomo.exe` `951bfd2f…`、runtime fingerprint `25a3d830…`、`release_qualified=false`。`update.json` 只含 portable/update 两项，`channel=preview`。
+包内 40 文件（39 负载 + `package-manifest.json`）：`Banapig.exe` `282aad34…`、`cores/mihomo.exe` `951bfd2f…`、runtime fingerprint `25a3d830…`、`release_qualified=false`。`update.json` 只含 portable/update 两项，`channel=preview`。
 
-**旧记录不得使用**：`dist/package-verification.json` 目前是 0.1.7 错版（`passed=true`、39 文件、zip `10a87d79…`、`Banapig.exe` `48df02a2…`、`mihomo.exe` `951bfd2f…`），0.1.18 发布附件已冻结。0.1.19 的对外记录沿用同一资产名，所以发布前必须把该旧文件及其 `.sig` 移出 `dist`（`finalize` 拒绝覆盖已存在输出），再由 `finalize` 生成真正的 0.1.19 记录；旧内容不得用于资格、升级准入或一致性校验，见[勘误](releases/errata/0.1.18.md)。
+**已验证**：`check_translations` 0 findings、`check_docs` 230/0、`check_document_privacy` 262/0；发布工具 Python 66 项（verification 22、ledger 31、visual 13）与 CTest 4 项通过；portable 冒烟 OK（`build/smoke-portable-0.1.19-e2e.log`）；installer 隔离链此前通过。
 
-**待执行命令（发布时；本机未执行）**：
+**发布时仍需**：
+- 用户以 portable `c4e9a3c1…` 做视觉验收并写 `docs/releases/visual/0.1.19.json`（当前只有模板，agent 不代签）；`check_visual_manifest.py` 在无签收时 exit 3。
+- `windows.yml` 仍只上传旧 verification、不产 `.sig`；0.1.19 起 CI 预检要求 17 项（含 `.sig`），事件路径未接通。
+- `distribute.ps1` 的 qualified 通道未向 `package.ps1` 传 `-Release`，本版只能 preview。
+- 真实系统代理/TUN/WG、干净 Win10/11、72h、Authenticode 未验。
+- 发布后从公网资产重算并提交 `docs/releases/ledger/0.1.19.json`。
 
-```powershell
-# 1. 从冻结 commit 构建；package.ps1 在 ZIP 后生成中间件（本地重复打包才加 -SkipVerification）
-./scripts/package.ps1 -Preset windows-mingw
-# 2. 签 update 元数据（只含 portable/update 两项）
-pwsh scripts/sign-update.ps1 -AssetDirectory dist -Version 0.1.19 -ProtectedKeyFile build/update-signing-key.dpapi
-# 3. 若 dist 仍有旧错版记录，先移出；再把包记录合并为对外 package-verification.json（15 项发布资产）
-#    Move-Item dist/package-verification.json <旧记录归档目录>
-python scripts/release_verification.py finalize --base dist/Banapig-0.1.19-package-verification.json --assets-dir dist --output dist/package-verification.json
-# 4. 签名（域 Banapig.ReleaseVerification.v1；已存在 .sig 即失败）
-pwsh scripts/sign-verification.ps1 -File dist/package-verification.json -ProtectedKeyFile build/update-signing-key.dpapi
-# 5. 校验签名与内容（发布前后都可执行，只读）
-python scripts/release_verification.py verify --file dist/package-verification.json --sig dist/package-verification.json.sig --trust-root resources/update-trust.json
-python scripts/release_verification.py verify-content --file dist/package-verification.json --package-dir dist/Banapig-0.1.19-windows-x64-portable --assets-dir dist
-# 6. 上传后下载全部附件，写账本并用账本复算公开字节（格式见 docs/releases/ledger/README.md）
-python scripts/release_ledger.py record --verification <下载目录>/package-verification.json --sig <下载目录>/package-verification.json.sig --assets-dir <下载目录> --version 0.1.19 --tag v0.1.19 --commit <40位SHA> --output docs/releases/ledger/0.1.19.json --channel preview --immutable true --published-at <带时区时间>
-python scripts/release_ledger.py verify-public --ledger docs/releases/ledger/0.1.19.json --download-root <下载目录>
-```
-
-门禁（本轮结束前实际运行）：`check_docs.py` 230 个 Markdown、0 findings；`check_translation_catalog_sync.py` 0 missing / 0 orphan；`check_document_privacy.py` 262 个文档、0 findings。
-
-未验/依赖：①`release_verification.py`、`sign-verification.ps1`、`release_ledger.py` 本轮只用临时空目录做了参数绑定探测，包记录、finalize、签名与账本未经端到端验证（`generate` 只在 verification 与 `.sig` 同时存在时拒绝覆盖，`package.ps1` 用前置检查保证“已存在即失败”；`verify-content` 要求 `finalized=true`）；②`ci_release_check.py` 已把 `package-verification.json.sig` 列入 0.1.19 起的必需集合（17 项，缺签即判不完整），但 `windows.yml` 仍只产出/上传旧文件、未产出 `.sig`，事件预检会因缺签拒绝，需集成方接通 CI 后才可复用事件路径；③账本 `0.1.19.json` 尚不存在，须发布后复算写入；④真实系统代理/TUN/WireGuard、Win10/11 干净机、72 小时与视觉签收仍未验，本版只能是 preview，不称 qualified；⑤`finalize` 会绑定 `dist` 中现成的同版本资产，重建前必须把旧资产（含旧的 `package-verification.json` 及其 `.sig`）移出，否则形成错版记录；⑥`distribute.ps1` 仍未向 `package.ps1` 传 `-Release`，其 `-EvidenceManifest` 与 `release_gate` 的 schema 未统一，R 级记录仍停在 preview，qualified 通道未接通。
-
+**旧记录**：0.1.18 的错版 `package-verification.json`（39 文件/0.1.7）已不在 `dist`；0.1.18 附件冻结，见 `docs/releases/errata/0.1.18.md`。
