@@ -784,7 +784,7 @@ M7 首批：新增“英文模式新建界面无汉字”渲染扫描（遍历 Q
 
 ### 0.1.19 本地候选：导航配色收敛（2026-12-10，未发布）
 
-版本升至 0.1.19；导航采用“中性底 + 唯一选中色”最终方案（见 `docs/design/navigation-icon-variants.md` 第 8 节）。便携包已构建：`dist/Banapig-0.1.19-windows-x64-portable.zip`（SHA-256 `2e020382753adf7774b5d7ce75c0972bc5a7634febd44ec3f262be1d60b70512`），包内冒烟通过（12 目的地/19 单元，`build/smoke-portable-0.1.19.log`）。尚未构建受管/更新/安装包，未签名、未发布。
+版本升至 0.1.19；导航采用“中性底 + 唯一选中色”最终方案（见 `docs/design/navigation-icon-variants.md` 第 8 节）。便携包已构建：`dist/Banapig-0.1.19-windows-x64-portable.zip`（SHA-256 `f85ef1727a6bd15f035917851a92897f18c295bfae4e2533936cd274f2c287d0`），包内冒烟通过（12 目的地/19 单元，`build/smoke-portable-0.1.19.log`）。本轮 A 侧产物：portable（`f85ef172…`）、managed（`9e0ddef1…`）、update（`e17db934…`）、installer（`1c5b8e20…`）均已构建；`Banapig-0.1.19-update.json` 已用本地 DPAPI 密钥签名（banapig-release-2026-01）；source/source-mihomo 已生成；测试安装器 `test-managed-install` 通过（数据保留/快捷方式/拒绝路径/0 系统代理写入，`build/install-smoke-0.1.19.log`）。仍未发布；`dist/package-verification.json` 仍是旧格式（39 文件/0.1.7 内容），P0 WP2 的版本化 verification 未实现，发布前不得使用该文件。
 
 ### 托盘策略组全量展开（2026-12-10，未发布）
 
