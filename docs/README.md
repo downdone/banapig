@@ -19,6 +19,7 @@
 ## 正在设计与实际证据
 
 - [DS3组件/窗口系统方案](design/ui-component-specification.md)：**现行组件合同**，本轮窗口/菜单/状态迁移落点见第12节；实际效果与资格以验证报告为准。
+- [剩余事项的第一性原理修复方案](design/remaining-first-principles.md)：P1 产物同一性、P3 环境证据、P4 人的验收，以及遗留质量问题汇总。
 - [系统性整改落地实施方案](design/systemic-remediation-implementation.md)：P0 工作包、schema、CI 拓扑、负例与排期。
 - [系统性整改方案](design/systemic-remediation.md)：六个能力体系、根因、机制、效果与实施顺序。
 - [导航图标候选 V1–V4](design/navigation-icon-variants.md)：菜单/导航两套图标管线的差异与四档候选，待选择后实施。

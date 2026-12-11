@@ -2,6 +2,10 @@
   "schema": 1,
   "documents": [
     {
+      "path": "docs/design/remaining-first-principles.md",
+      "kind": "proposal"
+    },
+    {
       "path": "docs/design/systemic-remediation-implementation.md",
       "kind": "proposal"
     },
