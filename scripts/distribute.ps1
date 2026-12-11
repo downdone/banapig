@@ -77,7 +77,15 @@ try {
   & python "$PSScriptRoot/release_verification.py" finalize --base "dist/Banapig-$version-package-verification.json" --assets-dir dist --output 'dist/package-verification.json'
   if($LASTEXITCODE){throw 'Release verification finalize failed'}
   & "$PSScriptRoot/sign-verification.ps1" -File 'dist/package-verification.json' -ProtectedKeyFile $ProtectedSigningKeyFile
-  if(!$?){throw 'Release verification signing failed'}
+  if($LASTEXITCODE){throw 'Release verification signing failed'}
+  & python "$PSScriptRoot/release_verification.py" verify --file 'dist/package-verification.json' --sig 'dist/package-verification.json.sig' --trust-root "$PSScriptRoot/../resources/update-trust.json"
+  if($LASTEXITCODE){throw 'Release verification signature check failed'}
+  & python "$PSScriptRoot/release_verification.py" verify-content --file 'dist/package-verification.json' --package-dir $stage --assets-dir dist
+  if($LASTEXITCODE){throw 'Release verification content check failed'}
+  $portableHash=(Get-FileHash -LiteralPath "$stage.zip" -Algorithm SHA256).Hash.ToLowerInvariant()
+  $exeHash=(Get-FileHash -LiteralPath "$stage/Banapig.exe" -Algorithm SHA256).Hash.ToLowerInvariant()
+  & python "$PSScriptRoot/check_visual_manifest.py" --version $version --tag "v$version" --commit (& git -C $repo rev-parse HEAD) --portable-sha256 $portableHash --exe-sha256 $exeHash
+  if($LASTEXITCODE){throw 'Visual sign-off manifest is missing or invalid'}
  }
  # 资格是证据的事实，不是脚本常量：给出清单才读取，缺省保持 false；不得在已有合格证据时改写为 false。
  $qualified=$false
