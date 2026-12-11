@@ -784,7 +784,7 @@ M7 首批：新增“英文模式新建界面无汉字”渲染扫描（遍历 Q
 
 ### 0.1.19 本地候选：导航配色收敛（2026-12-10，未发布）
 
-版本升至 0.1.19；导航采用“中性底 + 唯一选中色”最终方案（见 `docs/design/navigation-icon-variants.md` 第 8 节）。便携包已构建：`dist/Banapig-0.1.19-windows-x64-portable.zip`（SHA-256 `c4e9a3c1cd12ea34c55f04abf6258f3b1dac9d45442a4f28d3432252a2b898c6`），包内冒烟通过（12 目的地/19 单元，`build/smoke-portable-0.1.19.log`）。本轮 A 侧产物：portable（`c4e9a3c1…`）、managed（`19352068…`）、update（`31fa51dc…`）、installer（`6c19f606…`）均已构建；`Banapig-0.1.19-update.json` 已用本地 DPAPI 密钥签名（banapig-release-2026-01）；source/source-mihomo 已生成；测试安装器 `test-managed-install` 通过（数据保留/快捷方式/拒绝路径/0 系统代理写入，`build/install-smoke-0.1.19.log`）。**证据链已本地跑通（未发布）**：package.ps1 先生成中间件 `Banapig-0.1.19-package-verification.json`（40 files/0 assets）；15 项资产齐备后 `release_verification.py finalize` 生成 `dist/package-verification.json`（schema 2、40 files/15 assets、commit d6a8d04、channel preview、finalized=true），`sign-verification.ps1` 用 `banapig-release-2026-01` 签名（域 `Banapig.ReleaseVerification.v1\0`），`verify` 通过；`release_ledger.py record` 在本地临时目录生成 17 项账本并 `verify-public` 对本地 17 资产复算通过；**账本不入库，发布后从公网资产复算再写入 `docs/releases/ledger/0.1.19.json`**。旧 `dist/package-verification.json`（39 文件/0.1.7）已被正确记录替换；发布时 tag 应指向 commit d6a8d04（source 归档同源）。
+版本升至 0.1.19；导航采用“中性底 + 唯一选中色”最终方案（见 `docs/design/navigation-icon-variants.md` 第 8 节）。便携包已构建：`dist/Banapig-0.1.19-windows-x64-portable.zip`（SHA-256 `034bb94391832d8fa69f6ee6fde7f2b795d6ca07353935ffa8a1880accd55cfa`），包内冒烟通过（12 目的地/19 单元，`build/smoke-portable-0.1.19.log`）。本轮 A 侧产物：portable（`c4e9a3c1…`）、managed（`19352068…`）、update（`31fa51dc…`）、installer（`6c19f606…`）均已构建；`Banapig-0.1.19-update.json` 已用本地 DPAPI 密钥签名（banapig-release-2026-01）；source/source-mihomo 已生成；测试安装器 `test-managed-install` 通过（数据保留/快捷方式/拒绝路径/0 系统代理写入，`build/install-smoke-0.1.19.log`）。**证据链已本地跑通（未发布）**：package.ps1 先生成中间件 `Banapig-0.1.19-package-verification.json`（40 files/0 assets）；15 项资产齐备后 `release_verification.py finalize` 生成 `dist/package-verification.json`（schema 2、40 files/15 assets、commit d6a8d04、channel preview、finalized=true），`sign-verification.ps1` 用 `banapig-release-2026-01` 签名（域 `Banapig.ReleaseVerification.v1\0`），`verify` 通过；`release_ledger.py record` 在本地临时目录生成 17 项账本并 `verify-public` 对本地 17 资产复算通过；**账本不入库，发布后从公网资产复算再写入 `docs/releases/ledger/0.1.19.json`**。旧 `dist/package-verification.json`（39 文件/0.1.7）已被正确记录替换；发布时 tag 应指向 commit 432066c（source 归档同源）。
 
 ### 托盘策略组全量展开（2026-12-10，未发布）
 
@@ -818,7 +818,7 @@ M7 首批：新增“英文模式新建界面无汉字”渲染扫描（遍历 Q
 
 **两阶段证据**：
 1. `package.ps1` 在 ZIP+侧车后生成中间件 `dist/Banapig-0.1.19-package-verification.json`（schema 2、40 files、`assets=[]`、`finalized=false`）；要求 clean tracked tree、规范 OutputName、已存在即失败。
-2. 全部负载/侧车/source.json/已签 update 元数据齐备后，`release_verification.py finalize --base <中间件> --assets-dir dist --output dist/package-verification.json` 生成对外记录：schema 2、40 files、15 assets、`finalized=true`、commit `d6a8d04`、channel `preview`、`release_qualified=false`。
+2. 全部负载/侧车/source.json/已签 update 元数据齐备后，`release_verification.py finalize --base <中间件> --assets-dir dist --output dist/package-verification.json` 生成对外记录：schema 2、40 files、15 assets、`finalized=true`、commit `432066c`、channel `preview`、`release_qualified=false`。
 3. `sign-verification.ps1` 以 `banapig-release-2026-01` 签名（域 `Banapig.ReleaseVerification.v1\0`），`verify` 通过（verification SHA-256 `96a2b87d…`）。
 4. `release_ledger.py record` 在本地临时目录生成 17 项账本，`verify-public` 对本地 17 资产复算通过；**账本不入库**，发布后从公网资产复算再写 `docs/releases/ledger/0.1.19.json`。
 
@@ -826,16 +826,16 @@ M7 首批：新增“英文模式新建界面无汉字”渲染扫描（遍历 Q
 
 | 资产 | 字节 | SHA-256 |
 |---|---|---|
-| portable.zip | 49143066 | `c4e9a3c1cd12ea34c55f04abf6258f3b1dac9d45442a4f28d3432252a2b898c6` |
-| managed.zip | 51104332 | `19352068f6ab37799ffde2f1713ee8905ffb2ef3e85b779e0caae7fd15b612a0` |
-| update.zip | 49145276 | `31fa51dc1d0156634916410e3fb1f5ca6efc31b0cd25b848b47c43ef83d0e6d3` |
-| installer.exe | 34908646 | `6c19f606e837bfc4de7b8aa97850ea6b127568530e7045d82466b763137144ae` |
-| source.zip | 8886618 | `178faddd62e5815d76457f39a6b6fa9a1d286f13574f34da1261f832c198e6bf` |
+| portable.zip | 49143066 | `034bb94391832d8fa69f6ee6fde7f2b795d6ca07353935ffa8a1880accd55cfa` |
+| managed.zip | 51104332 | `8d58a18d425f61130d6aa638baf8d3c202f1a1947d1bb34e43085ea56ee72b27` |
+| update.zip | 49145276 | `75dddbe32f83804f67b52e232bc683dec92510d36105117c45e38361ccb1c216` |
+| installer.exe | 34907905 | `e080d9bce0e058b07d33795a765a052570d20eb8653a1fa084d1104541f8ced5` |
+| source.zip | 8885584 | `03c6b5004b2565ea86c9528264bd34dbd6e418f9083242fc4d3756f176cc3305` |
 | source-mihomo.zip | 1710884 | `06c8332a24dbc9a8daf82c88214ac2640ff4fcf7fe760daebc633a6134d0124e` |
-| source.json | 744 | `3c21635e5459497bb0450f408dad160685d9e9a60a8f9206cf94672476a62888` |
-| update.json | 422 | `65e409b1efc48f6ee3319f7d4970911c99964d4ecc57a1ba7835704d676a98ba` |
-| update.json.sig | 189 | `5973cd24be37655ce7181d21651517269961ac507a7959ad9df6bbb0f3253e3d` |
-| package-verification.json | 9605 | `96a2b87da02b804252bc1921a85a176cbf803215878d4ef3da43959a4561ce50` |
+| source.json | 744 | `7b42677be528fd98e691aed25ad146486b330a539025e9a4b188198334e62ed7` |
+| update.json | 422 | `266ce10af117de2c9387e61dc948282aec0d01177f7f0a5b92b57b6179399acc` |
+| update.json.sig | 189 | `38bf93cf7808cc800317cfa790317355cec3f09752f8d675a1daa7db2ee6e339` |
+| package-verification.json | 9605 | `32fcbb42b879ef8d9a2fceea32a8f0f9772f9ba32733a3f8a288e82df933b25b` |
 
 包内 40 文件（39 负载 + `package-manifest.json`）：`Banapig.exe` `282aad34…`、`cores/mihomo.exe` `951bfd2f…`、runtime fingerprint `25a3d830…`、`release_qualified=false`。`update.json` 只含 portable/update 两项，`channel=preview`。
 
