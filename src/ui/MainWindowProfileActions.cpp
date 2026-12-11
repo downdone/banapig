@@ -212,13 +212,13 @@ QWidget* MainWindow::openProfileTask(const QString& id, const QString& task) {
         else if(task=="providers")showProviders(id);
         else if(task=="compatibility")showProfileCompatibility(id);
         else {
-            QDialog* dialog=nullptr;const char* container=nullptr;
-            if(task=="nodes"){dialog=new ProxyEditorDialog(controller_,id,this);container=ContainerIds::ProfileNodes;}
-            else if(task=="rules"){dialog=new RuleOverlayDialog(controller_,id,this);container=ContainerIds::ProfileRules;}
-            else if(task=="dns"){dialog=new DnsDialog(controller_,id,this);container=ContainerIds::ProfileDns;}
-            else if(task=="chain"){dialog=new ProxyChainDialog(controller_,id,this);container=ContainerIds::ProfileChain;}
-            else {dialog=new ProfileChangesDialog(controller_,id,this);container=ContainerIds::ProfileVersions;}
-            bindContainer(dialog,container);workspace->mount(dialog,task,titles.value(task).render());
+            QDialog* dialog=nullptr;
+            if(task=="nodes"){dialog=new ProxyEditorDialog(controller_,id,this);bindContainer(dialog,ContainerIds::ProfileNodes);}
+            else if(task=="rules"){dialog=new RuleOverlayDialog(controller_,id,this);bindContainer(dialog,ContainerIds::ProfileRules);}
+            else if(task=="dns"){dialog=new DnsDialog(controller_,id,this);bindContainer(dialog,ContainerIds::ProfileDns);}
+            else if(task=="chain"){dialog=new ProxyChainDialog(controller_,id,this);bindContainer(dialog,ContainerIds::ProfileChain);}
+            else if(task=="candidate"){dialog=ProfileChangesDialog::create(controller_,id,this);}
+            workspace->mount(dialog,task,titles.value(task).render());
         }
         return host;
     }));

@@ -265,12 +265,33 @@ void WINAPI serviceMain(DWORD,wchar_t**) {
     }
     CloseHandle(pipe); CloseHandle(stopEvent); report(SERVICE_STOPPED);
 }
+// 只重启权限服务而不是整机：reboot 会打断无关任务，且掩盖本服务可自愈的瞬时崩溃。
+// 5/15/60 秒重试三次后由 NONE 终止，避免 SCM 复用末项无限拉起；24 小时无失败后清零。
+// 空串显式清除旧重启消息/命令；nullptr 表示保持原值。
+bool configureFailureActions(SC_HANDLE service) {
+    SC_ACTION actions[4]{{SC_ACTION_RESTART,5000},{SC_ACTION_RESTART,15000},{SC_ACTION_RESTART,60000},{SC_ACTION_NONE,0}};
+    SERVICE_FAILURE_ACTIONSW failure{}; wchar_t empty[]=L"";
+    failure.dwResetPeriod=86400; failure.lpRebootMsg=empty; failure.lpCommand=empty; failure.cActions=4; failure.lpsaActions=actions;
+    return ChangeServiceConfig2W(service,SERVICE_CONFIG_FAILURE_ACTIONS,&failure)!=FALSE;
+}
 int install(const QString& owner) {
     PSID sid=nullptr; if (!ConvertStringSidToSidW(w(owner),&sid)) return 10; LocalFree(sid);
-    const auto root=installRoot(); if (root.isEmpty()||!QDir(root).entryList(QDir::AllEntries|QDir::NoDotAndDotDot|QDir::Hidden|QDir::System).isEmpty()||!QDir().mkpath(root)||!safePath(root)||!acl(root)) return 11;
-    auto cleanup=qScopeGuard([&] { if (safePath(root)) QDir(root).removeRecursively(); });
+    const auto root=installRoot();
     SC_HANDLE scm=OpenSCManagerW(nullptr,nullptr,SC_MANAGER_CREATE_SERVICE|SC_MANAGER_CONNECT); if (!scm) return 12;
-    SC_HANDLE previous=OpenServiceW(scm,L"BanapigTun",SERVICE_QUERY_STATUS); if (previous) { CloseServiceHandle(previous); CloseServiceHandle(scm); return 13; }
+    // 重复安装不重写已安装资产：只确认既有服务仍指向本账户的受保护目录，并补回失败恢复策略。
+    SC_HANDLE existing=OpenServiceW(scm,L"BanapigTun",SERVICE_QUERY_STATUS|SERVICE_QUERY_CONFIG|SERVICE_CHANGE_CONFIG);
+    if (existing) {
+        DWORD size=0; QueryServiceConfigW(existing,nullptr,0,&size); std::vector<BYTE> config(size); QByteArray record;
+        const bool ours=!root.isEmpty()&&safePath(root)&&size&&QueryServiceConfigW(existing,reinterpret_cast<QUERY_SERVICE_CONFIGW*>(config.data()),size,&size)&&helperIdentity::matchesTunCommand(std::filesystem::path(root.toStdWString()),reinterpret_cast<QUERY_SERVICE_CONFIGW*>(config.data())->lpBinaryPathName)&&readFile(root+"/owner.json",record,4096).ok&&QJsonDocument::fromJson(record).object().value("sid").toString()==owner;
+        const bool configured=ours&&configureFailureActions(existing);
+        CloseServiceHandle(existing); CloseServiceHandle(scm);
+        return configured?0:(ours?33:13);
+    }
+    if (GetLastError()!=ERROR_SERVICE_DOES_NOT_EXIST) { CloseServiceHandle(scm); return 12; }
+    CloseServiceHandle(scm);
+    if (root.isEmpty()||!QDir(root).entryList(QDir::AllEntries|QDir::NoDotAndDotDot|QDir::Hidden|QDir::System).isEmpty()||!QDir().mkpath(root)||!safePath(root)||!acl(root)) return 11;
+    auto cleanup=qScopeGuard([&] { if (safePath(root)) QDir(root).removeRecursively(); });
+    scm=OpenSCManagerW(nullptr,nullptr,SC_MANAGER_CREATE_SERVICE|SC_MANAGER_CONNECT); if (!scm) return 12;
     const auto source=QCoreApplication::applicationDirPath(); if (hash(source+"/cores/mihomo.exe")!=TunCoreSha256) { CloseServiceHandle(scm); return 14; }
     const QStringList dependencies{"BanapigTunService.exe","Qt6Core.dll","Qt6Network.dll","libstdc++-6.dll","libgcc_s_seh-1.dll","libwinpthread-1.dll"};
     for (const auto& name:dependencies) { if (QFileInfo::exists(root+'/'+name)&&!QFile::remove(root+'/'+name)) { CloseServiceHandle(scm); return 15; } if (!safePath(source+'/'+name)||!QFile::copy(source+'/'+name,root+'/'+name)||!acl(root+'/'+name)) { CloseServiceHandle(scm); return 16; } }
@@ -283,9 +304,23 @@ int install(const QString& owner) {
     const auto command="\""+QDir::toNativeSeparators(root+"/BanapigTunService.exe")+"\" --service";
     auto service=CreateServiceW(scm,L"BanapigTun",L"Banapig TUN Permission Service",SERVICE_ALL_ACCESS,SERVICE_WIN32_OWN_PROCESS,SERVICE_DEMAND_START,SERVICE_ERROR_NORMAL,w(command),nullptr,nullptr,nullptr,nullptr,nullptr);
     if (!service) { CloseServiceHandle(scm); return 19; }
+    if (!configureFailureActions(service)) {
+        const bool deleted=DeleteService(service)!=FALSE;
+        CloseServiceHandle(service); CloseServiceHandle(scm);
+        // 删除失败时保留安装目录，避免服务记录指向已清空的目录；返回 32 供上层区分重试。
+        if (!deleted) { cleanup.dismiss(); return 32; }
+        return 29;
+    }
     const auto descriptor="D:P(A;;GA;;;SY)(A;;GA;;;BA)(A;;CCLCRPWPLOCRRC;;;"+owner+")"; PSECURITY_DESCRIPTOR security=nullptr;
     bool secured=ConvertStringSecurityDescriptorToSecurityDescriptorW(w(descriptor),SDDL_REVISION_1,&security,nullptr)&&SetServiceObjectSecurity(service,DACL_SECURITY_INFORMATION,security); if (security) LocalFree(security);
-    if (!secured) DeleteService(service); CloseServiceHandle(service); CloseServiceHandle(scm); if (secured) cleanup.dismiss(); return secured?0:20;
+    // 与失败动作回滚一致：删除成功才清理目录；删除失败保留 root 供重试。
+    if (!secured) {
+        const bool deleted=DeleteService(service)!=FALSE;
+        CloseServiceHandle(service); CloseServiceHandle(scm);
+        if (!deleted) { cleanup.dismiss(); return 32; }
+        return 20;
+    }
+    CloseServiceHandle(service); CloseServiceHandle(scm); cleanup.dismiss(); return 0;
 }
 int remove(const QString& owner) {
     const auto root=installRoot(); QByteArray bytes; if (!safePath(root)||!readFile(root+"/owner.json",bytes,4096).ok||QJsonDocument::fromJson(bytes).object().value("sid").toString()!=owner) return 21;

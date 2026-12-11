@@ -55,6 +55,7 @@
 #include "ui/ProfileRowModel.h"
 #include "profile/SubscriptionInfo.h"
 #include "ui/ProfileCardWidget.h"
+#include "ui/ProfileChangesDialog.h"
 #include "ui/ProfileCardList.h"
 #include "ui/ProxyProfilesPage.h"
 #include "ui/TunnelProfilesPage.h"
@@ -1248,6 +1249,7 @@ private slots:
         QTest::keyClick(reviewControl,Qt::Key_Space);
         QTRY_VERIFY((workspace=visibleProfileWorkspace(window))&&workspace->context().endsWith(":candidate"));
         QVERIFY(workspace->editor("candidate"));
+        QVERIFY(ui::containerWidget(&window,ContainerIds::ProfileVersions)!=nullptr);
         QCOMPARE(controller.state().activeProfile, currentId);
         banapig::test::requireChild<QPushButton>( workspace,"taskBack")->click();
         QTest::mouseClick(reviewControl,Qt::LeftButton);
@@ -3446,9 +3448,16 @@ private slots:
         for(auto* parent=nodes->parentWidget();parent;parent=parent->parentWidget())QVERIFY(parent->objectName()!="taskScroll");
         first->close();QTRY_VERIFY(first.isNull());
         const QStringList actions{"profileRulesAction","profileDnsAction","profileChainAction","profileProvidersAction","profileCompatibilityAction","profileSourceAction"};
+        const QHash<QString,const char*> taskContainers{{"profileRulesAction",ContainerIds::ProfileRules},
+            {"profileDnsAction",ContainerIds::ProfileDns},{"profileChainAction",ContainerIds::ProfileChain},
+            {"profileProvidersAction",ContainerIds::ProfileProviders},
+            {"profileCompatibilityAction",ContainerIds::ProfileCompatibility},
+            {"profileSourceAction",ContainerIds::ProfileSource}};
         for(const auto& action:actions){
             auto* entry=menu->findChild<QAction*>(action);QVERIFY(entry);entry->trigger();
             QPointer<ProfileTaskWindow> host=window.findChild<ProfileTaskWindow*>();QVERIFY(host);QTRY_VERIFY(host->isVisible());
+            const auto* container=taskContainers.value(action);
+            QVERIFY2(container&&ui::containerWidget(&window,container)!=nullptr,qUtf8Printable(action));
             QVERIFY(!banapig::test::requireChild<QTabBar>( host,"taskTabs")->isVisible());
             QVERIFY(host->findChildren<QScrollArea*>("taskScroll").isEmpty());
             auto* close=host->findChild<QToolButton*>("windowClose");QVERIFY(close);
@@ -3468,6 +3477,13 @@ private slots:
             }
             host->close();QTRY_VERIFY(host.isNull());
         }
+        // 规则源比对的「Review changes / Apply」与候选任务共用唯一构造入口：
+        // 工厂产物必须在构造时即登记 profile:versions，不依赖挂载或动态寻址。
+        auto* changes=ProfileChangesDialog::create(&controller,controller.profiles().first().id,&window);
+        QVERIFY(changes);
+        QVERIFY(ui::containerWidget(changes,ContainerIds::ProfileVersions)!=nullptr);
+        QVERIFY(ui::boundContainerIds(changes).contains(QString::fromUtf8(ContainerIds::ProfileVersions)));
+        changes->deleteLater();
     }
 
     void trayMenuContainerIsAddressable() {

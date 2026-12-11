@@ -2,8 +2,8 @@
 // invariant: tunnel state is observed through its scoped authenticated service lease
 // forbidden: marking connect intent as a completed handshake or hiding cleanup debt
 // lifecycle: owned lease retains recovery state until verified cleanup
-// tests: wireguard_profile_tests, service_tests
-// spec: docs/architecture.md
+// tests: wireguard_profile_tests, wireguard_ui
+// spec: docs/adr/0059-wireguard-windows-service-scope.md
 #include <QCoreApplication>
 #include "domain/LocalizedText.h"
 #include "WireGuardSession.h"

@@ -44,6 +44,20 @@ struct OpticalSpacing {
     int separatorInset; // 35：首页控件分隔线对齐文字列的缩进
 };
 
+// QSS 控件自身的尺寸：样式表只引用这些 token，不再写像素字面量。
+// 它们描述控件几何而不是间距节奏，因此不并入 Space1..6；4 的倍数按 4 网格声明，
+// 非 4 网格值保留既有视觉并就地标注（与 OpticalSpacing 同一处理原则）。
+struct ControlMetrics {
+    int menuIndicatorWidth;       // 20：下拉/菜单箭头槽宽度（4 网格）
+    int scrollBarThickness;       // 8：滚动条轨道厚度（4 网格）
+    int scrollBarHandleMinimum;   // 24：滚动条滑块最小长度（4 网格）
+    int tabLabelMinimumHeight;    // 18：页签文字行最小高度（非 4 网格，既有视觉）
+    int dialogActionMinimumWidth; // 64：对话框动作按钮最小宽度（4 网格，2×控件高）
+    int quickSubmitMinimumWidth;  // 44：卡片快速提交按钮最小宽度（4 网格）
+    int importActionMinimumWidth; // 37：订阅导入按钮最小宽度（非 4 网格，既有视觉）
+    int modeButtonMinimumWidth;   // 35：模式选择按钮最小宽度（非 4 网格，既有视觉）
+};
+
 // 图标尺寸：四档语义值，页面不再写死像素。
   struct Icons {
   int small, nav, body, large;

@@ -17,6 +17,9 @@ class ProfileChangesDialog final : public TaskDialog {
     Q_OBJECT
 public:
     ProfileChangesDialog(AppController* controller,const QString& id,QWidget* parent=nullptr);
+    // 唯一静态绑定入口：构造即登记 profile:versions 容器。
+    // 配置任务（candidate）与规则源比对两个入口都必须经由这里创建，避免各自绑定漂移。
+    static ProfileChangesDialog* create(AppController* controller,const QString& id,QWidget* parent=nullptr);
 private:
     void reload();
     void updateActions();

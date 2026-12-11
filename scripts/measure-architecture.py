@@ -42,11 +42,11 @@ LARGE_FILE_LINES = 600
 # 2026-12-09 M0/M1：ProfileSetupCopy/NodeRowModel 改源与 M1 外壳迁移，源行+61、跨模块边+3。
 # 2026-12-09 M2–M6：主窗口其余 443 条迁移与门禁收紧，源行随迁移增至 43290、跨模块边 576。
 # 2026-12-10 M7：残留渲染点修复 + D1 语言测试新可执行文件，源行 43327、边 577、可执行文件 62。
-# 2026-12-10 导航 N2：24px 实色方框与选中加深，源行 43339。\n# 2026-12-10 导航中性化 + 托盘全部策略组/节点子菜单，源行 43363。
+# 2026-12-10 导航 N2：24px 实色方框与选中加深，源行 43339。\n# 2026-12-10 导航中性化 + 托盘全部策略组/节点子菜单，源行 43363。\n# 2026-12-11 D4/D6/I3/I5：TUN failure actions、静态容器绑定、WG 契约、QSS token，源行 43434。
 # ctest_cases 为 CMakeLists 静态计数（150）；Windows 运行 149，差在仅非 Windows 注册的 ui_refinement_tests。
 BASELINE: dict[str, int] = {
     "source_files": 558,
-    "source_lines": 43363,
+    "source_lines": 43451,
     "controller_header_lines": 531,
     # ADR0080: selectProfile separates stopped selection from candidate activation (+1 reviewed command).
     "controller_public_prototypes": 126,

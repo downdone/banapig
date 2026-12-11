@@ -80,7 +80,17 @@ Result runInstaller(const QString& operation,const QString& helper,bool installe
     if (!ShellExecuteExW(&request)) return GetLastError()==ERROR_CANCELLED?Result::fail(localized("TunNative","Administrator authorization cancelled; the TUN service is unchanged")):error("Could not open the TUN service installer");
     const auto wait=WaitForSingleObject(request.hProcess,120000); DWORD code=1; if (wait==WAIT_OBJECT_0) GetExitCodeProcess(request.hProcess,&code); CloseHandle(request.hProcess);
     if (wait!=WAIT_OBJECT_0) return Result::fail(localized("TunNative","The TUN service installer is still running; refresh its state later without installing again"));
-    if (code!=0) return Result::fail(QCoreApplication::translate("TunNative","TUN service %1 failed (%2); remove any existing installation first and use a complete portable directory").arg(operation=="--repair"?QCoreApplication::translate("TunNative","repair"):installed?QCoreApplication::translate("TunNative","install"):QCoreApplication::translate("TunNative","remove")).arg(code));
+    if (code!=0) {
+        const auto operationName=operation=="--repair"?QCoreApplication::translate("TunNative","repair"):installed?QCoreApplication::translate("TunNative","install"):QCoreApplication::translate("TunNative","remove");
+        // 29/32/33 对应安装失败回滚后的不同残留状态，提示必须与安装器的实际结果一致。
+        switch (code) {
+        case 29: return Result::fail(QCoreApplication::translate("TunNative","TUN service %1 failed and was rolled back (%2); retry the installation").arg(operationName).arg(code));
+        case 32: return Result::fail(QCoreApplication::translate("TunNative","TUN service %1 failed while the service is still registered (%2); wait for Windows to finish deleting it, then retry").arg(operationName).arg(code));
+        case 33: return Result::fail(QCoreApplication::translate("TunNative","TUN service %1 exists but its recovery policy was not updated (%2); retry repair or installation").arg(operationName).arg(code));
+        default: break;
+        }
+        return Result::fail(QCoreApplication::translate("TunNative","TUN service %1 failed (%2); remove any existing installation first and use a complete portable directory").arg(operationName).arg(code));
+    }
     const auto observed=info(false); if (!observed.ok||observed.data.value("installed").toBool()!=installed) return Result::fail("TUN service installation readback mismatch"); return observed;
 }
 Result manage(bool install,const QString& helper) { return runInstaller(install?"--install":"--remove",helper,install); }

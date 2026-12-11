@@ -58,6 +58,8 @@ inline constexpr int sidebarTopInset=12, sidebarBrandHeight=40, sidebarBrandGap=
 inline constexpr int sidebarWorkspaceGap=24, sidebarNavigationGap=12;
 // 光学补偿间距：非 4 网格但属于既有设计值，见 UiDesignTokens.h 的说明。
 inline constexpr OpticalSpacing opticalSpacing{1,3,5,6,7,10,35};
+// QSS 控件尺寸：取值顺序与 ControlMetrics 声明一致，样式表只消费这些 token。
+inline constexpr ControlMetrics controlMetrics{20, 8, 24, 18, 64, 44, 37, 35};
 inline constexpr Radius radius{4, 10, 16, 20};
 // VI §11: semantic strokes and view-box optical details are single-source.
 inline constexpr Stroke stroke{1.0,1.7,2.0,0.0};

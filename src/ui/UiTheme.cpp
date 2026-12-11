@@ -229,6 +229,16 @@ QString styleSheet() {
         .replace("@IconButtonWidthMinimum",QString::number(MinimumTarget-2)+"px")
         .replace("@MinimumTarget", QString::number(MinimumTarget))
         .replace("@ControlPaddingX", QString::number(design::ShadowrocketStyle::geometry.panelInset - 2) + QStringLiteral("px"));
+    // QSS 控件尺寸：数值由 design::ShadowrocketStyle::controlMetrics 拥有，样式表只引用 token。
+    const auto& metrics=design::ShadowrocketStyle::controlMetrics;
+    sheet.replace("@MenuIndicatorWidth",QString::number(metrics.menuIndicatorWidth)+"px")
+        .replace("@ScrollBarThickness",QString::number(metrics.scrollBarThickness)+"px")
+        .replace("@ScrollBarHandleMinimum",QString::number(metrics.scrollBarHandleMinimum)+"px")
+        .replace("@TabLabelMinimumHeight",QString::number(metrics.tabLabelMinimumHeight)+"px")
+        .replace("@DialogActionMinimumWidth",QString::number(metrics.dialogActionMinimumWidth)+"px")
+        .replace("@QuickSubmitMinimumWidth",QString::number(metrics.quickSubmitMinimumWidth)+"px")
+        .replace("@ImportActionMinimumWidth",QString::number(metrics.importActionMinimumWidth)+"px")
+        .replace("@ModeButtonMinimumWidth",QString::number(metrics.modeButtonMinimumWidth)+"px");
     sheet.replace("@NavButtonInnerHeight",QString::number(SidebarItemHeight-2)+"px");
     // Qt's QPushButton style adds its vertical padding to min-height.
     sheet.replace("@HomeControlRowMinimum",QString::number(RowHeight)+"px");

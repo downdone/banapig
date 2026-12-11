@@ -13732,27 +13732,42 @@ Session split subnets: </source>
             <translation>TUN 服务安装工具尚未结束；请稍后刷新状态，不要重复安装</translation>
         </message>
         <message>
-            <location filename="../../src/platform/windows/TunNative.cpp" line="83" />
-            <source>TUN service %1 failed (%2); remove any existing installation first and use a complete portable directory</source>
-            <translation>TUN 服务%1失败 (%2)；已有安装请先移除，确认程序来自完整便携目录</translation>
-        </message>
-        <message>
-            <location filename="../../src/platform/windows/TunNative.cpp" line="83" />
+            <location filename="../../src/platform/windows/TunNative.cpp" line="84" />
             <source>repair</source>
             <translation>修复</translation>
         </message>
         <message>
-            <location filename="../../src/platform/windows/TunNative.cpp" line="83" />
+            <location filename="../../src/platform/windows/TunNative.cpp" line="84" />
             <source>install</source>
             <translation>安装</translation>
         </message>
         <message>
-            <location filename="../../src/platform/windows/TunNative.cpp" line="83" />
+            <location filename="../../src/platform/windows/TunNative.cpp" line="84" />
             <source>remove</source>
             <translation>移除</translation>
         </message>
         <message>
             <location filename="../../src/platform/windows/TunNative.cpp" line="87" />
+            <source>TUN service %1 failed and was rolled back (%2); retry the installation</source>
+            <translation>TUN 服务%1失败且已回滚 (%2)；可重试安装</translation>
+        </message>
+        <message>
+            <location filename="../../src/platform/windows/TunNative.cpp" line="88" />
+            <source>TUN service %1 failed while the service is still registered (%2); wait for Windows to finish deleting it, then retry</source>
+            <translation>TUN 服务%1失败，但服务仍处于注册状态 (%2)；请等待 Windows 完成删除后重试</translation>
+        </message>
+        <message>
+            <location filename="../../src/platform/windows/TunNative.cpp" line="89" />
+            <source>TUN service %1 exists but its recovery policy was not updated (%2); retry repair or installation</source>
+            <translation>TUN 服务%1对应的服务仍存在，但恢复策略未更新 (%2)；请重试修复或安装</translation>
+        </message>
+        <message>
+            <location filename="../../src/platform/windows/TunNative.cpp" line="92" />
+            <source>TUN service %1 failed (%2); remove any existing installation first and use a complete portable directory</source>
+            <translation>TUN 服务%1失败 (%2)；已有安装请先移除，确认程序来自完整便携目录</translation>
+        </message>
+        <message>
+            <location filename="../../src/platform/windows/TunNative.cpp" line="97" />
             <source>Install a TUN service owned by this account first</source>
             <translation>请先安装属于当前账户的 TUN 服务</translation>
         </message>

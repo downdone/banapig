@@ -6,6 +6,8 @@
 #include "TaskWorkspace.h"
 #include "app/AppController.h"
 #include "ProfileChangesDialog.h"
+#include "ContainerBinding.h"
+#include "ContainerIds.h"
 #include "DialogDraftGuard.h"
 #include "UiTheme.h"
 #include <QDateTime>
@@ -150,6 +152,12 @@ ProfileChangesDialog::ProfileChangesDialog(AppController* controller, const QStr
     DialogDraftGuard::protect(this,[] { return false; },[this] { return applying_; });
     auto* language=new TranslationScope(this);language->bind(this,[this]{refreshPresentation();});
     reload();
+}
+
+ProfileChangesDialog* ProfileChangesDialog::create(AppController* controller,const QString& id,QWidget* parent) {
+    auto* dialog=new ProfileChangesDialog(controller,id,parent);
+    ui::bindContainer(dialog,ContainerIds::ProfileVersions);
+    return dialog;
 }
 
 const Profile* ProfileChangesDialog::currentProfile() const {

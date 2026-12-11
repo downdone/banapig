@@ -1,4 +1,10 @@
 #pragma once
+// CONTRACT owner=core layer=core
+// invariant: 租约未确认清理前不得开始新隧道；active 只来自服务回读的接口状态
+// forbidden: 不得把启动意图当作握手完成；清理未确认时不得清除租约债务
+// lifecycle: 租约由本会话持有，服务回读 cleanup_confirmed 才解除；失败保留恢复目标
+// tests: wireguard_profile_tests, wireguard_ui
+// spec: docs/adr/0059-wireguard-windows-service-scope.md
 
 #include "domain/Types.h"
 #include "platform/PlatformServices.h"
