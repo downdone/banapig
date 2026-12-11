@@ -803,3 +803,11 @@ M7 首批：新增“英文模式新建界面无汉字”渲染扫描（遍历 Q
 - **D3/D7 文档**：新增 `docs/releases/errata/0.1.18.md`（冻结附件、不得用于资格/升级校验、0.1.19 记录由 CI 生成）；0.1.19 notes 以 `v0.1.19` 绝对链接引用；导航 hover 文档改为“行底色、图标不换色”。
 
 验证：targeted 6 项通过（ui_components、subscription_cards_ui、tun_tests、appearance_tests、ui_tokens、contract_headers，221.35 秒，uild/wave1-targeted.log）；翻译 0 findings、docs 226/0、container binding 0、架构基线更新为 43434 后 0 drift；全量集成见 `build/i18n-wave1-integration.log`。未完成/延后：D5 脱敏策略（需隐私评审）、I4 确认框组件化、I6 性能预算、I7 update.json 6/6（需客户端+ADR0092）、I1 视觉签收仍待人工。
+
+
+### 0.1.19 候选：软件侧 wave 2（D5 + I4，2026-12-11）
+
+- **D5 日志脱敏**：`redact()` 在 4608 字符窗口内先匹配后截断，新增 JWT、`ghp_`/`github_pat_`、`sk-`（20–512，需数字/大写）、`AKIA`+16、独立 `Bearer` 形状；`secretsTruncated()` 改为“最近一次 setSecrets 溢出数”，并进入 `Snapshot`/诊断导出 JSON。测试新增跨 4096 边界的 JWT/ghp/Bearer、164 字符 sk-、误杀样例与重复注册；`engine` 145.95 秒通过。
+- **I4 确认框组件化**：新增 `UiDialogs::confirm`（仍用 QMessageBox Question/Yes|No/默认 No/AutoText，可带 objectName 与 TranslationScope），迁移 12 处 `QMessageBox::question`；`profileVersionConfirmation` 自定义富确认框保持不变。新增 `confirmDialogHelperDefaultsToNo` 并接入 `ui_components`，47.98 秒通过；`check_test_wiring` 0。
+- 验证：wave 2 targeted（engine、ui_components、backup、flat_workspace、connection_view、profile_navigation）全绿；架构基线更新为 560 文件/43498 行/579 边后 0 drift；翻译 3054/0、docs 226/0、contract 239/0。
+- 未做：确认框语言往返/Esc/空 objectName 的直接断言；D4 真机 SCM、D6 compare 夹具、D7 hover 实现、I6/I7 仍延后。
