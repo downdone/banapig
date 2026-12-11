@@ -1,6 +1,6 @@
 # 项目状态与实施队列
 
-当前公开版本：**0.1.18 Windows x64预发布（NSIS）**，2026-12-10 已公开发布并回验 16 项资产字节（0.1.17 为上一公开版本）；0.1.18 的 `package-verification.json` 为 0.1.7 错版，见[勘误](releases/errata/0.1.18.md)，不得用于资格/升级校验。0.1.19 本地候选已构建（导航配色收敛，便携包通过冒烟），尚未发布。NS31/NS32随该版发布；OV27及NS28–NS30沿用0.1.15已验实现。未公开候选及首次失败保留在验证报告。执行、验证深度和P/I/R分级只由[工作流](development/codex-workflow.md)维护。
+当前公开版本：**0.1.19 Windows x64 预览版**，2026-12-11 已发布并入账 17 项资产（release id 478374355，prerelease，immutable=false）；0.1.18 为上一公开版本，其 `package-verification.json` 为 0.1.7 错版，见[勘误](releases/errata/0.1.18.md)，不得用于资格/升级校验。0.1.19 仍为 preview：真实系统/72h/干净机/视觉人工审视未验。
 
 ## I18N35 全局语言与规则匹配（进行中）
 

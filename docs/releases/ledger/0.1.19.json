@@ -1,0 +1,107 @@
+{
+  "schema": 1,
+  "version": "0.1.19",
+  "tag": "v0.1.19",
+  "commit": "432066c856fe1bef78e7c939460c738e7fb831f1",
+  "channel": "preview",
+  "release_id": 478374355,
+  "published_at": "2026-12-11T15:16:45Z",
+  "immutable": false,
+  "assets": [
+    {
+      "name": "Banapig-0.1.19-source-mihomo.zip",
+      "bytes": 1710884,
+      "sha256": "06c8332a24dbc9a8daf82c88214ac2640ff4fcf7fe760daebc633a6134d0124e"
+    },
+    {
+      "name": "Banapig-0.1.19-source-mihomo.zip.sha256",
+      "bytes": 100,
+      "sha256": "ecf26febf115f96221231aa088a8788745f46115f9651796a3925f5dea5d8fbc"
+    },
+    {
+      "name": "Banapig-0.1.19-source.json",
+      "bytes": 744,
+      "sha256": "7b42677be528fd98e691aed25ad146486b330a539025e9a4b188198334e62ed7"
+    },
+    {
+      "name": "Banapig-0.1.19-source.zip",
+      "bytes": 8885584,
+      "sha256": "03c6b5004b2565ea86c9528264bd34dbd6e418f9083242fc4d3756f176cc3305"
+    },
+    {
+      "name": "Banapig-0.1.19-source.zip.sha256",
+      "bytes": 93,
+      "sha256": "7385885322b8cd602a542506f38bc565f860e668c97fa363fd14b22b23a04804"
+    },
+    {
+      "name": "Banapig-0.1.19-update.json",
+      "bytes": 422,
+      "sha256": "266ce10af117de2c9387e61dc948282aec0d01177f7f0a5b92b57b6179399acc"
+    },
+    {
+      "name": "Banapig-0.1.19-update.json.sig",
+      "bytes": 189,
+      "sha256": "38bf93cf7808cc800317cfa790317355cec3f09752f8d675a1daa7db2ee6e339"
+    },
+    {
+      "name": "Banapig-0.1.19-windows-x64-installer.exe",
+      "bytes": 34907905,
+      "sha256": "e080d9bce0e058b07d33795a765a052570d20eb8653a1fa084d1104541f8ced5"
+    },
+    {
+      "name": "Banapig-0.1.19-windows-x64-installer.exe.sha256",
+      "bytes": 107,
+      "sha256": "4bd67860db40cf357d30fef083d13309c4f41ea69dd7a33fb026fcc0fae3494e"
+    },
+    {
+      "name": "Banapig-0.1.19-windows-x64-managed.zip",
+      "bytes": 51104332,
+      "sha256": "8d58a18d425f61130d6aa638baf8d3c202f1a1947d1bb34e43085ea56ee72b27"
+    },
+    {
+      "name": "Banapig-0.1.19-windows-x64-managed.zip.sha256",
+      "bytes": 105,
+      "sha256": "f6ad91bcf4e5a835e759aa95124397b0c0f0d0a4e338ce3eb02e122a7868cd30"
+    },
+    {
+      "name": "Banapig-0.1.19-windows-x64-portable.zip",
+      "bytes": 49143066,
+      "sha256": "034bb94391832d8fa69f6ee6fde7f2b795d6ca07353935ffa8a1880accd55cfa"
+    },
+    {
+      "name": "Banapig-0.1.19-windows-x64-portable.zip.sha256",
+      "bytes": 107,
+      "sha256": "7e7d38a061282a6b9bd5e9159b08f5accd35e5e9c04d2cc7261d5382388bddc8"
+    },
+    {
+      "name": "Banapig-0.1.19-windows-x64-update.zip",
+      "bytes": 49145276,
+      "sha256": "75dddbe32f83804f67b52e232bc683dec92510d36105117c45e38361ccb1c216"
+    },
+    {
+      "name": "Banapig-0.1.19-windows-x64-update.zip.sha256",
+      "bytes": 104,
+      "sha256": "33933009931867d81afcdeeb9a47d12c99f31de3103babf69b995eaf2bb74b9c"
+    },
+    {
+      "name": "package-verification.json",
+      "bytes": 9605,
+      "sha256": "32fcbb42b879ef8d9a2fceea32a8f0f9772f9ba32733a3f8a288e82df933b25b"
+    },
+    {
+      "name": "package-verification.json.sig",
+      "bytes": 189,
+      "sha256": "519b2a11999d68db499a8efcee73a3b015bcb76f8dcb712a7689eef6053d52c0"
+    }
+  ],
+  "verification": {
+    "sha256": "32fcbb42b879ef8d9a2fceea32a8f0f9772f9ba32733a3f8a288e82df933b25b",
+    "key_id": "banapig-release-2026-01"
+  },
+  "qualified": {
+    "state": "preview"
+  },
+  "byte_recheck": {
+    "mismatches": []
+  }
+}

@@ -812,9 +812,11 @@ M7 首批：新增“英文模式新建界面无汉字”渲染扫描（遍历 Q
 - 验证：wave 2 targeted（engine、ui_components、backup、flat_workspace、connection_view、profile_navigation）全绿；架构基线更新为 560 文件/43498 行/579 边后 0 drift；翻译 3054/0、docs 226/0、contract 239/0。
 - 未做：确认框语言往返/Esc/空 objectName 的直接断言；D4 真机 SCM、D6 compare 夹具、D7 hover 实现、I6/I7 仍延后。
 
-### 0.1.19 发布链集成与产物记录（2026-12-11，本地 E2E 通过，未发布）
+### 0.1.19 发布链集成与产物记录（2026-12-11，已发布 preview）
 
 发布链接线已实现并本地端到端跑通；**未创建 tag、未上传、未发布**。
+
+**发布结果**：2026-12-11 已创建 tag `v0.1.19`（annotated 指向 commit `432066c`）并发布 GitHub Release [v0.1.19](https://github.com/downdone/banapig/releases/tag/v0.1.19)（release id 478374355，prerelease=true，immutable=false）。17 项附件上传后逐项 API digest/大小与本地一致；从公网重新下载 17 项后 `verify-public` 17/17 通过，账本写入 `docs/releases/ledger/0.1.19.json`。发布正文明确 preview、真实系统/72h/干净机/视觉人工审视未验。
 
 **两阶段证据**：
 1. `package.ps1` 在 ZIP+侧车后生成中间件 `dist/Banapig-0.1.19-package-verification.json`（schema 2、40 files、`assets=[]`、`finalized=false`）；要求 clean tracked tree、规范 OutputName、已存在即失败。
@@ -841,7 +843,7 @@ M7 首批：新增“英文模式新建界面无汉字”渲染扫描（遍历 Q
 
 **已验证**：`check_translations` 0 findings、`check_docs` 230/0、`check_document_privacy` 262/0；发布工具 Python 66 项（verification 22、ledger 31、visual 13）与 CTest 4 项通过；portable 冒烟 OK（`build/smoke-portable-0.1.19-e2e.log`）；installer 隔离链此前通过。
 
-**发布时仍需**：
+**发布后仍需**：
 - 用户以 portable `c4e9a3c1…` 做视觉验收并写 `docs/releases/visual/0.1.19.json`（当前只有模板，agent 不代签）；`check_visual_manifest.py` 在无签收时 exit 3。
 - `windows.yml` 仍只上传旧 verification、不产 `.sig`；0.1.19 起 CI 预检要求 17 项（含 `.sig`），事件路径未接通。
 - `distribute.ps1` 的 qualified 通道未向 `package.ps1` 传 `-Release`，本版只能 preview。
