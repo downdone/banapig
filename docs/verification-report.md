@@ -784,7 +784,7 @@ M7 首批：新增“英文模式新建界面无汉字”渲染扫描（遍历 Q
 
 ### 0.1.19 本地候选：导航配色收敛（2026-12-10，未发布）
 
-版本升至 0.1.19；导航采用“中性底 + 唯一选中色”最终方案（见 `docs/design/navigation-icon-variants.md` 第 8 节）。便携包已构建：`dist/Banapig-0.1.19-windows-x64-portable.zip`（SHA-256 `c4e9a3c1cd12ea34c55f04abf6258f3b1dac9d45442a4f28d3432252a2b898c6`），包内冒烟通过（12 目的地/19 单元，`build/smoke-portable-0.1.19.log`）。本轮 A 侧产物：portable（`f85ef172…`）、managed（`9e0ddef1…`）、update（`e17db934…`）、installer（`1c5b8e20…`）均已构建；`Banapig-0.1.19-update.json` 已用本地 DPAPI 密钥签名（banapig-release-2026-01）；source/source-mihomo 已生成；测试安装器 `test-managed-install` 通过（数据保留/快捷方式/拒绝路径/0 系统代理写入，`build/install-smoke-0.1.19.log`）。**证据链已本地跑通（未发布）**：package.ps1 先生成中间件 `Banapig-0.1.19-package-verification.json`（40 files/0 assets）；15 项资产齐备后 `release_verification.py finalize` 生成 `dist/package-verification.json`（schema 2、40 files/15 assets、commit d6a8d04、channel preview、finalized=true），`sign-verification.ps1` 用 `banapig-release-2026-01` 签名（域 `Banapig.ReleaseVerification.v1\0`），`verify` 通过；`release_ledger.py record` 生成 17 项账本 `docs/releases/ledger/0.1.19.json`，`verify-public` 对本地 17 资产复算通过。旧 `dist/package-verification.json`（39 文件/0.1.7）已被正确记录替换；发布时 tag 应指向 commit d6a8d04（source 归档同源）。
+版本升至 0.1.19；导航采用“中性底 + 唯一选中色”最终方案（见 `docs/design/navigation-icon-variants.md` 第 8 节）。便携包已构建：`dist/Banapig-0.1.19-windows-x64-portable.zip`（SHA-256 `c4e9a3c1cd12ea34c55f04abf6258f3b1dac9d45442a4f28d3432252a2b898c6`），包内冒烟通过（12 目的地/19 单元，`build/smoke-portable-0.1.19.log`）。本轮 A 侧产物：portable（`f85ef172…`）、managed（`9e0ddef1…`）、update（`e17db934…`）、installer（`1c5b8e20…`）均已构建；`Banapig-0.1.19-update.json` 已用本地 DPAPI 密钥签名（banapig-release-2026-01）；source/source-mihomo 已生成；测试安装器 `test-managed-install` 通过（数据保留/快捷方式/拒绝路径/0 系统代理写入，`build/install-smoke-0.1.19.log`）。**证据链已本地跑通（未发布）**：package.ps1 先生成中间件 `Banapig-0.1.19-package-verification.json`（40 files/0 assets）；15 项资产齐备后 `release_verification.py finalize` 生成 `dist/package-verification.json`（schema 2、40 files/15 assets、commit d6a8d04、channel preview、finalized=true），`sign-verification.ps1` 用 `banapig-release-2026-01` 签名（域 `Banapig.ReleaseVerification.v1\0`），`verify` 通过；`release_ledger.py record` 在本地临时目录生成 17 项账本并 `verify-public` 对本地 17 资产复算通过；**账本不入库，发布后从公网资产复算再写入 `docs/releases/ledger/0.1.19.json`**。旧 `dist/package-verification.json`（39 文件/0.1.7）已被正确记录替换；发布时 tag 应指向 commit d6a8d04（source 归档同源）。
 
 ### 托盘策略组全量展开（2026-12-10，未发布）
 
@@ -826,7 +826,7 @@ M7 首批：新增“英文模式新建界面无汉字”渲染扫描（遍历 Q
 | `Banapig-0.1.19-windows-x64-managed.zip` | 51104332 | `19352068f6ab37799ffde2f1713ee8905ffb2ef3e85b779e0caae7fd15b612a0` |
 | `Banapig-0.1.19-windows-x64-update.zip` | 49145276 | `31fa51dc1d0156634916410e3fb1f5ca6efc31b0cd25b848b47c43ef83d0e6d3` |
 | `Banapig-0.1.19-windows-x64-installer.exe` | 34908749 | `6c19f606e837bfc4de7b8aa97850ea6b127568530e7045d82466b763137144ae` |
-| `Banapig-0.1.19-source.zip` | 8829771 | `1f57c2df0fc5a629c2ec24df396945c771605d3e6f0eed1e1094d29de342b4e1` |
+| `Banapig-0.1.19-source.zip` | 8829771 | `178faddd62e5815d76457f39a6b6fa9a1d286f13574f34da1261f832c198e6bf` |
 | `Banapig-0.1.19-source-mihomo.zip` | 1710884 | `06c8332a24dbc9a8daf82c88214ac2640ff4fcf7fe760daebc633a6134d0124e` |
 | `Banapig-0.1.19-source.json` | 744 | `f4a9eef36b4f0e192bcb4a0e6bde3dca468338dd721cdc597834469d9a692686` |
 | `Banapig-0.1.19-update.json` | 422 | `a46ea17b1b692df1b7ff3ad875bdfda7433774e1ddd999d609e71a05f9d29431` |
