@@ -1,10 +1,13 @@
 # 版本变更
 
-## 0.1.19 · 导航配色收敛（未发布）
+## 0.1.19 · 导航配色收敛（预发布，未发布）
 
-- 导航图标保留与设置分类徽标同配方的 24px 方框，但静止态改为中性块（Control + Secondary 线稿），只有当前项用分区色实底 + 白字反相；槽位 32/gap 8，整行 pill + 700 字重保留为辅助选中线索；菜单、下拉与设置徽标不变。\n- 日志脱敏增加无字段形状识别（JWT、GitHub/OpenAI/AWS token、独立 Bearer），并暴露最近一次秘密表截断计数。
+- 导航图标保留与设置分类徽标同配方的 24px 方框，但静止态改为中性块（Control + Secondary 线稿），只有当前项用分区色实底 + 白字反相；槽位 32/gap 8，整行 pill + 700 字重保留为辅助选中线索；菜单、下拉与设置徽标不变。
+- 日志脱敏增加无字段形状识别（JWT、GitHub/OpenAI/AWS token、独立 Bearer），并暴露最近一次秘密表截断计数。
 - TUN 权限服务异常退出后按 5/15/60 秒自动重启三次，第四次停止；重复安装只修恢复策略，不重写资产。
 - 托盘策略组不再只列前 5 组：列出全部策略组；每组保留 6 个快捷节点，并新增“全部节点（N）”子菜单展开该组所有成员，不需要回主窗口。
+- 发布链：`package.ps1` 在 ZIP 后生成中间件 `Banapig-<版本>-package-verification.json`（已存在即失败、生成失败即打包失败），全部资产齐备后 `finalize` 合并为对外 `package-verification.json`（schema 2 含 version）并由 `sign-verification.ps1` 签名；`-SkipVerification` 仅本地调试。`distribute.ps1` 的 `release_qualified` 改由可选 `-EvidenceManifest` 读取，缺省 false。
+- 本版为 preview，不称 qualified；真实系统、72 小时与干净机未验。对外验证记录沿用 `package-verification.json` 资产名（内容含 version），`update.json` 仍只含 portable/update 两项；0.1.18 附件冻结、错版记录见[勘误](docs/releases/errata/0.1.18.md)。
 
 ## 0.1.18 · 全局语言与主窗口迁移（预发布）
 

@@ -32,7 +32,7 @@ Banapig 源码归档执行文档隐私检查。第三方完整对应源码与声
 
 包内冒烟必须用 `scripts/smoke-portable.ps1`：它解压 ZIP、检查 `platforms/` 存在，并把 PATH 收窄到系统目录后启动包内 EXE，避免从开发环境的 Qt 加载插件造成假绿。脚本断言退出码为 0，按 scripts/smoke-units.json 核对每条输入及实际 view/area，并复算每张截图的 SHA-256。目前为 12 个实际目的地、19 条含兼容入口的记录；额外设置交互截图另计。CI 与本地复用 smoke_coverage.py。
 
-0.1.9起必需预发布附件为16项：便携ZIP、受管ZIP、受管更新ZIP、安装EXE、Banapig源码ZIP及固定内核源码ZIP共6份负载，各带SHA256侧车，再加source.json、package-verification.json及独立签名manifest/signature两份。额外发布说明不计入必需集合。具体命名和事件判定由scripts/ci_release_check.py拥有；测试安装器、旧NSIS迁移夹具与本地预览不上传。
+0.1.9起必需预发布附件为16项：便携ZIP、受管ZIP、受管更新ZIP、安装EXE、Banapig源码ZIP及固定内核源码ZIP共6份负载，各带SHA256侧车，再加source.json、package-verification.json及独立签名manifest/signature两份。0.1.19起增至17项：`package-verification.json` 必须带 `package-verification.json.sig` 分离签名，缺签与缺记录同样判附件不完整。额外发布说明不计入必需集合。具体命名和事件判定由scripts/ci_release_check.py拥有；测试安装器、旧NSIS迁移夹具与本地预览不上传。
 
 发布后重新下载核对字节、侧车SHA、包白名单、源码提交及tag；记录实际运行链接。预发布保持prerelease、latest=false、release_qualified=false。结构齐备、软件验收和正式系统资格是三种事实。
 
@@ -41,6 +41,26 @@ Banapig 源码归档执行文档隐私检查。第三方完整对应源码与声
 `package.ps1 -Release -EvidenceManifest <evidence.json>` 要求完整且通过的证据与 EXE/Core/依赖指纹绑定，缺失或失败即拒绝。资格包括 Windows 10/11 干净部署、真实系统代理/PAC/冲突与异常恢复、登录/Explorer/休眠、TUN 服务/驱动/路由/DNS、72 小时稳定性、资源预算和第三方分发材料。
 
 默认测试不修改宿主代理。真实 OS 写入只在受控 VM 显式启用 --system-proxy-test；写前持久化加密恢复意图，只恢复仍属于测试写入者的状态。短期采样、offscreen、模拟与单次 CI 均不能替代正式系统/长期资格。
+
+## preview 发布链（0.1.19 起）
+
+0.1.19 的发布顺序固定为：阶段 1 验收签收 → 从冻结 commit 构建全部资产（`package.ps1` 生成包记录、`sign-update.ps1` 签更新元数据）→ `finalize` 合并对外 `package-verification.json` → `sign-verification.ps1` 签该记录 → draft Release → 上传并回读 → 发布后账本与公网复算。任何一步失败即停，不跳过、不用旧 dist 字节补位。
+
+1. **验收与冻结**：先完成阶段 1（用户对便携包的人工签收，绑定 commit/EXE/SHA-256）；记录 `git rev-parse HEAD` 并确认追踪文件无未提交改动。签收前不得构建发布候选。
+2. **构建与包记录**：从该 commit 重新构建 portable/managed/update/installer/source，不复用任何既有 dist 文件；同版本旧资产必须先移出 `dist`，否则会被最终记录绑定成错版。同一版本只构建一次发布字节。`package.ps1` 在 ZIP 与 `.sha256` 之后默认调用 `release_verification.py generate`（不带 `--assets-dir`，channel 为 preview；`-Release` 时用 qualified 并与 `package-manifest.release_qualified` 互相校验），输出 `dist/Banapig-<版本>-package-verification.json`，只绑定本次包的每个文件、ZIP 与 commit。它只接受规范 OutputName `Banapig-<版本>-windows-x64-portable`，本地时间戳名必须显式 `-SkipVerification`。目标已存在、追踪文件有未提交改动、Python 或 git 不可用、生成失败均使打包失败。
+3. **update.json**：沿用 `sign-update.ps1`，只写 portable/update 两项（2/6），客户端协议不变；其余资产的来源证明由 verification 与账本承担。
+4. **finalize**：managed/update/installer/source、侧车、`source.json` 与已签 update 元数据齐备后，执行 `python scripts/release_verification.py finalize --base dist/Banapig-<版本>-package-verification.json --assets-dir dist --output dist/package-verification.json`，把包记录与 15 项发布资产合并为**对外验证记录**（资产名沿用 CI/客户端既有名称，内容 schema 2 且含 version；版本化副本可选，不参与发布）。`finalize` 拒绝输出到已存在文件：发布前必须先把旧的 `dist/package-verification.json` 及其 `.sig` 移出。`distribute.ps1` 只在 ReleaseCandidate 且 OutputName 为规范名时执行该步与签名；非 RC 的时间戳包不生成对外记录。
+5. **签名**：`pwsh scripts/sign-verification.ps1 -File dist/package-verification.json -ProtectedKeyFile build/update-signing-key.dpapi`。签名域为 `Banapig.ReleaseVerification.v1`，更新域保持 `Banapig.Update.v1`；公钥仍为 `resources/update-trust.json`（ADR0092）。签名信封已存在即失败。
+6. **上传**：draft Release（prerelease=true、latest=false）先上传 6 个负载及侧车、source.json、`package-verification.json` 及 `.sig`（内容含 version）、update.json 及 `.sig`（共 17 项），回读大小与 SHA-256 后再 publish。
+7. **发布后**：从 Release 重新下载全部 17 项，用 `release_ledger.py record` 写 `docs/releases/ledger/<版本>.json`（拒绝覆盖已有账本），再以 `verify-public` 复算公开字节；失败记录保留，不回填通过。格式与具体命令见[发布账本](releases/ledger/README.md)。
+
+包记录 `Banapig-<版本>-package-verification.json` 是构建中间证据，不签名、不上传，也不得被引用为发布验证记录；对外只有 `finalize` 产出的 `dist/package-verification.json`（schema 2，含 version）及其 `.sig`。版本化副本只可作本地归档，事件预检不要求。
+
+`distribute.ps1` 的 `release_qualified` 不再硬编码：给出 `-EvidenceManifest` 时从其布尔字段 `release_qualified` 读取，缺省为 false；为 true 时清单的 `executable_sha256`/`core_sha256` 必须与本次包一致，否则拒绝。
+
+preview 只表示“用户可获取产物”，不等于 qualified、生产可用或任何环境已验证。真实系统代理/TUN/WireGuard、Windows 10/11 干净机、72 小时稳定性与 Authenticode 仍未验。`update.json` 只覆盖 portable/update 两项；对外验证记录沿用 `package-verification.json` 资产名（schema 2 含 version），旧 16 项集合与错版内容不得再用。事件预检的必需附件集合由 `scripts/ci_release_check.py` 拥有，0.1.19 起要求 `package-verification.json.sig`；CI 工作流尚未产出该签名时会因缺签拒绝，不能由“事件预检通过”推导本地验收或资格。
+
+0.1.18 附件冻结，其 `package-verification.json` 是 0.1.7 错版；0.1.19 不以该文件为依据，见[勘误](releases/errata/0.1.18.md)。
 
 ## 文档与隐私
 

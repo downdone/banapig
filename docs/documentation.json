@@ -734,6 +734,14 @@
       "kind": "evidence"
     },
     {
+      "path": "docs/releases/visual/README.md",
+      "kind": "contract"
+    },
+    {
+      "path": "docs/releases/ledger/README.md",
+      "kind": "contract"
+    },
+    {
       "path": "docs/requirements-traceability.md",
       "kind": "contract"
     },
@@ -818,6 +826,10 @@
     {
       "topic": "release-qualification",
       "path": "docs/release-readiness.md"
+    },
+    {
+      "topic": "release-ledger",
+      "path": "docs/releases/ledger/README.md"
     }
   ],
   "retired": [

@@ -14,6 +14,7 @@
 | 设置分区与编辑归属 | [设置信息架构](design/settings-information-architecture.md) |
 | Core、分版本安装与系统恢复 | [API](api-contracts.md) · [安装更新](design/managed-installation-update.md) |
 | 功能覆盖与机器映射 | [需求映射](requirements-traceability.md) · [功能清单](design/u40-feature-inventory.md) · [状态矩阵](design/ui-state-matrix.md) |
+| 发布账本格式与复算 | [发布账本](releases/ledger/README.md) |
 | 原始要求及后续正式决策 | [冻结产品规格](Banapig_Codex_Design_Spec_v2.0.md) · [ADR索引](adr/README.md) |
 
 ## 正在设计与实际证据
@@ -28,6 +29,8 @@
 - [项目状态](project-status.md)：当前待办与遗留的唯一队列。
 - [验证报告](verification-report.md)：最近交付与当前轮实际检查；失败/未验必须保留。
 - [0.1.18 发布记录勘误](releases/errata/0.1.18.md)：错版验证记录说明；附件冻结，资格/升级校验以 0.1.19 发布时生成的记录为准。
+- [视觉签收清单](releases/visual/README.md)：发布前由人类签收截图、commit 与产物哈希；模板不构成签收，agent 不得代签。
+- [发布账本](releases/ledger/README.md)：发布后复算记录的格式、写入者与复算步骤；0.1.19 账本须在发布后写入。
 - [使用指南](getting-started.md) · [构建与打包](development/build.md) · [发布验收](release-readiness.md) · [支持矩阵](compatibility-matrix.md) · [第三方许可](../licenses/README.md)。
 
 ## 按需查阅
