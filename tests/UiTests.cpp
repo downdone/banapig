@@ -1,6 +1,7 @@
 #include "app/OperationReceipts.h"
 #include "common/Translation.h"
 #include "ui/WindowControls.h"
+#include "ui/UiDialogs.h"
 #include "ui/ProviderActionsToolbar.h"
 #include "ui/AlarmDialog.h"
 #include "ui/LogPanel.h"
@@ -3419,6 +3420,27 @@ private slots:
     // 数据页签的四个容器同样要能按标识找到。
     // 托盘菜单是窗口树之外的容器，也要能按标识找到。
     // 配置任务容器是懒创建的：打开前不存在，打开并选中任务后可按标识找到。
+    void confirmDialogHelperDefaultsToNo() {
+        QWidget parent;
+        bool sawDefaultNo = false;
+        QTimer::singleShot(0, [&sawDefaultNo] {
+            if (auto* box = qobject_cast<QMessageBox*>(QApplication::activeModalWidget())) {
+                sawDefaultNo = box->defaultButton() == box->button(QMessageBox::No);
+                box->button(QMessageBox::No)->click();
+            }
+        });
+        QVERIFY(!UiDialogs::confirm(&parent, localized("Test", "Confirm"), localized("Test", "Continue?"), "testConfirmDialog"));
+        QVERIFY(sawDefaultNo);
+        bool sawObjectName = false;
+        QTimer::singleShot(0, [&sawObjectName] {
+            if (auto* box = qobject_cast<QMessageBox*>(QApplication::activeModalWidget())) {
+                sawObjectName = box->objectName() == "testConfirmDialog";
+                box->button(QMessageBox::Yes)->click();
+            }
+        });
+        QVERIFY(UiDialogs::confirm(&parent, localized("Test", "Confirm"), localized("Test", "Continue?"), "testConfirmDialog"));
+        QVERIFY(sawObjectName);
+    }
     void profileTaskContainersAppearOnlyWhenOpened() {
         QTemporaryDir data; QVERIFY(seedDashboardFixture(data.path()));
         AppController controller(data.path(),true);

@@ -12,6 +12,7 @@
 #include "BackupDialog.h"
 #include "FormLayout.h"
 #include "TaskFooter.h"
+#include "UiDialogs.h"
 #include "TaskSection.h"
 #include "TaskColumns.h"
 #include "profile/BackupArchive.h"
@@ -29,7 +30,6 @@
 #include <QJsonArray>
 #include <QLabel>
 #include <QLineEdit>
-#include <QMessageBox>
 #include <QPushButton>
 #include <QVBoxLayout>
 #include <QTimer>
@@ -103,8 +103,8 @@ BackupDialog::BackupDialog(AppController* controller, bool restore, QWidget* par
         });
     });
     connect(submit_,&QPushButton::clicked,this,[this] {
-        if (!restore_ && QFileInfo::exists(path_->text()) && QMessageBox::question(this,localized("Backup","Overwrite backup").render(),localized("Backup","Replace the existing backup file?").render(),QMessageBox::Yes|QMessageBox::No,QMessageBox::No)!=QMessageBox::Yes) return;
-        if(restore_&&(controller_->state().core!=CoreState::Stopped||controller_->state().proxy==ProxyState::Owned)&&QMessageBox::question(this,localized("Backup","Confirm restore").render(),localized("Backup","Restore will stop this app's proxy connection and add the selected content as new subscriptions. Existing subscriptions will be kept. Continue?").render(),QMessageBox::Yes|QMessageBox::No,QMessageBox::No)!=QMessageBox::Yes)return;
+        if (!restore_ && QFileInfo::exists(path_->text()) && !UiDialogs::confirm(this,localized("Backup","Overwrite backup"),localized("Backup","Replace the existing backup file?"))) return;
+        if(restore_&&(controller_->state().core!=CoreState::Stopped||controller_->state().proxy==ProxyState::Owned)&&!UiDialogs::confirm(this,localized("Backup","Confirm restore"),localized("Backup","Restore will stop this app's proxy connection and add the selected content as new subscriptions. Existing subscriptions will be kept. Continue?")))return;
         submitted_ = true; claim_.arm(restore_?OperationId::Restore:OperationId::BackupExport,this); updateActions();
         if (restore_) { QJsonArray selected; for (int i=0;i<selection_->count();++i) if (selection_->item(i)->checkState()==Qt::Checked) selected.append(i); controller_->restoreBackup(path_->text(),password_->text(),digest_,settings_->isChecked(),selected); } else controller_->exportBackup(path_->text(),password_->text(),profiles_->isChecked());
     });

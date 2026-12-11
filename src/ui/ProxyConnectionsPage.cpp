@@ -4,6 +4,7 @@
 
 #include "ConnectionOptions.h"
 #include "ElidedLabel.h"
+#include "UiDialogs.h"
 #include "UiTheme.h"
 #include "WidgetStyle.h"
 #include "WindowUiFactories.h"
@@ -20,7 +21,6 @@
 #include <QLabel>
 #include <QLineEdit>
 #include <QMenu>
-#include <QMessageBox>
 #include <QPushButton>
 #include <QScrollBar>
 #include <QShortcut>
@@ -83,9 +83,8 @@ void ProxyConnectionsPage::buildUi() {
     connect(detailsAction_, &QAction::triggered, this, [this] { emit detailsRequested(false); });
     connect(orderAction_, &QAction::triggered, this, [this] { if (table_) table_->sortByColumn(-1, Qt::AscendingOrder); });
     connect(closeAll_, &QAction::triggered, this, [this] {
-        if (QMessageBox::question(this, QCoreApplication::translate("Connections","Close all active connections"),
-                QCoreApplication::translate("Connections","Close all active connections in the core? Requests in progress may be interrupted."),
-                QMessageBox::Yes | QMessageBox::No, QMessageBox::No) == QMessageBox::Yes) controller_->closeAllConnections();
+        if (UiDialogs::confirm(this,localized("Connections","Close all active connections"),
+                localized("Connections","Close all active connections in the core? Requests in progress may be interrupted."))) controller_->closeAllConnections();
     });
 
     viewTabs_ = new QTabBar;

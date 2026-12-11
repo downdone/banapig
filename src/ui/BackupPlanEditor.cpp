@@ -19,13 +19,13 @@
 #include "CompactSpinBox.h"
 #include "CompactComboBox.h"
 #include "ProxySwitch.h"
+#include "UiDialogs.h"
 #include <QDialogButtonBox>
 #include <QDateTime>
 #include <QScrollArea>
 #include "TaskWorkspace.h"
 #include <QLabel>
 #include <QLineEdit>
-#include <QMessageBox>
 namespace banapig {
 BackupPlanEditor::BackupPlanEditor(AppController* controller,Kind kind,QWidget* parent)
     :TaskDialog(parent),controller_(controller),kind_(kind) {
@@ -67,7 +67,7 @@ BackupPlanEditor::BackupPlanEditor(AppController* controller,Kind kind,QWidget* 
     actions_=new TaskFooter;save_=actions_->addButton(QString(),QDialogButtonBox::AcceptRole);UiText::set(save_,"text",localized("BackupPlan","Apply plan"));save_->setProperty("primary",true);save_->setObjectName(remote?"saveRemoteBackupSettings":"saveLocalBackupSettings");discard_=actions_->addButton(QString(),QDialogButtonBox::ResetRole);discard_->setObjectName("discardBackupPlan");layout->addWidget(actions_);
     connect(save_,&QPushButton::clicked,this,[this]{submit(draft());});
     connect(discard_,&QPushButton::clicked,this,[this]{if(saving_)return;loadSaved();UiText::set(hint_,"text",LocalizedText{});refresh();});
-    connect(clear_,&QPushButton::clicked,this,[this]{if(QMessageBox::question(this,localized("BackupPlan","Clear backup protection").render(),localized("BackupPlan","Stop this plan and clear its saved credentials? Existing snapshots stay available and still require the original backup password.").render(),QMessageBox::Yes|QMessageBox::No,QMessageBox::No)==QMessageBox::Yes)submit({});});
+    connect(clear_,&QPushButton::clicked,this,[this]{if(UiDialogs::confirm(this,localized("BackupPlan","Clear backup protection"),localized("BackupPlan","Stop this plan and clear its saved credentials? Existing snapshots stay available and still require the original backup password.")))submit({});});
     connect(run_,&QPushButton::clicked,this,[this]{if(kind_==Kind::Local)controller_->startLocalBackup();else controller_->startRemoteBackup();});
     connect(history_,&QPushButton::clicked,this,&BackupPlanEditor::historyRequested);
     connect(enabled_,&QCheckBox::toggled,this,[this]{refresh();});connect(option_,&QCheckBox::toggled,this,[this]{refresh();});connect(hours_,&QSpinBox::valueChanged,this,[this]{refresh();});

@@ -6,6 +6,7 @@
 // tests: tun_tests, wireguard_ui
 // spec: docs/design/banapig-vi.md
 #include "PrivilegeServicePanel.h"
+#include "UiDialogs.h"
 #include "common/TranslationScope.h"
 #include "app/AppController.h"
 #include "WindowUiFactories.h"
@@ -19,7 +20,6 @@
 #include <QAction>
 #include <QToolButton>
 #include <QPointer>
-#include <QMessageBox>
 namespace banapig {
 PrivilegeServicePanel::PrivilegeServicePanel(AppController* controller,Scope scope,QWidget* parent)
     :QWidget(parent),controller_(controller),scope_(scope) {
@@ -45,7 +45,7 @@ PrivilegeServicePanel::PrivilegeServicePanel(AppController* controller,Scope sco
         connect(refresh_,&QPushButton::clicked,this,&PrivilegeServicePanel::inspect);
         connect(install_,&QPushButton::clicked,this,[this]{execute(OperationId::TunServiceManage);});
         connect(repair_,&QPushButton::clicked,this,[this]{execute(OperationId::TunServiceRepair);});connect(repairAction_,&QAction::triggered,this,[this]{execute(OperationId::TunServiceRepair);});
-        connect(removeAction_,&QAction::triggered,this,[this]{if(QMessageBox::question(this,QCoreApplication::translate("Settings","Remove network permission service"),QCoreApplication::translate("Settings","Proxy TUN and tunnels will not be able to use this service after removal. Profiles are kept and you can reinstall later. Continue?"),QMessageBox::Yes|QMessageBox::No,QMessageBox::No)==QMessageBox::Yes)execute(OperationId::TunServiceManage,false);});
+        connect(removeAction_,&QAction::triggered,this,[this]{if(UiDialogs::confirm(this,localized("Settings","Remove network permission service"),localized("Settings","Proxy TUN and tunnels will not be able to use this service after removal. Profiles are kept and you can reinstall later. Continue?")))execute(OperationId::TunServiceManage,false);});
         if(verifyAction_)connect(verifyAction_,&QAction::triggered,this,[this]{execute(OperationId::WireGuardDisconnect);});
     hint_=new QLabel;hint_->setObjectName("networkServiceFeedback");hint_->setTextFormat(Qt::PlainText);hint_->setWordWrap(true);layout->addWidget(hint_);hint_->hide();
     connect(controller_,&AppController::stateChanged,this,&PrivilegeServicePanel::updateActions);connect(controller_,&AppController::wireGuardChanged,this,&PrivilegeServicePanel::updateActions);

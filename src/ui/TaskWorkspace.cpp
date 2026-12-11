@@ -10,6 +10,7 @@
 #include "UiIcons.h"
 #include "MainWindow.h"
 #include "DialogDraftGuard.h"
+#include "UiDialogs.h"
 #include <QDialog>
 #include <QLabel>
 #include <QPushButton>
@@ -19,7 +20,6 @@
 #include <QVBoxLayout>
 #include <QHBoxLayout>
 #include <QSignalBlocker>
-#include <QMessageBox>
 #include <QTimer>
 #include <QSet>
 #include <QStyle>
@@ -98,7 +98,7 @@ void TaskWorkspace::note(const QString& text){note(LocalizedText::literal(text))
 void TaskWorkspace::note(LocalizedText text){UiText::set(hint_,"text",std::move(text));hint_->setVisible(!hint_->text().isEmpty());}
 bool TaskWorkspace::canReplace() {
     if (DialogDraftGuard::hasPending(this)) { note(localized("TaskWorkspace","A submission is still in progress. Wait before switching objects.")); return false; }
-    if (DialogDraftGuard::hasDrafts(this)&&QMessageBox::question(this,QCoreApplication::translate("TaskWorkspace","Unsaved changes"),QCoreApplication::translate("TaskWorkspace","Switching objects discards drafts in this workspace. Continue?"),QMessageBox::Yes|QMessageBox::No,QMessageBox::No)!=QMessageBox::Yes) return false;
+    if (DialogDraftGuard::hasDrafts(this)&&!UiDialogs::confirm(this,localized("TaskWorkspace","Unsaved changes"),localized("TaskWorkspace","Switching objects discards drafts in this workspace. Continue?"))) return false;
     return true;
 }
 bool TaskWorkspace::canClose(QWidget* editor) {

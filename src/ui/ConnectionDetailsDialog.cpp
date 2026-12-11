@@ -6,6 +6,7 @@
 #include "CompactComboBox.h"
 #include "DetailsDrawer.h"
 #include "UiIcons.h"
+#include "UiDialogs.h"
 #include "UiTheme.h"
 #include "WidgetStyle.h"
 #include "WindowUiFactories.h"
@@ -19,7 +20,6 @@
 #include <QHostAddress>
 #include <QLabel>
 #include <QMenu>
-#include <QMessageBox>
 #include <QPushButton>
 #include <QRegularExpression>
 #include <QStyle>
@@ -86,8 +86,7 @@ ConnectionDetailsInspector::ConnectionDetailsInspector(AppController* controller
     });
     connect(disconnect_, &QPushButton::clicked, this, [this] {
         if (!disconnect_->isEnabled()) return;
-        if (QMessageBox::question(drawer_, QCoreApplication::translate("ConnectionDetails","Close this connection"), QCoreApplication::translate("ConnectionDetails","Close the selected connection? The current request may be interrupted."),
-                                  QMessageBox::Yes | QMessageBox::No, QMessageBox::No) != QMessageBox::Yes) return;
+        if (!UiDialogs::confirm(drawer_,localized("ConnectionDetails","Close this connection"),localized("ConnectionDetails","Close the selected connection? The current request may be interrupted."))) return;
         disconnecting_ = true;
         feedback_ = {};
         feedbackTone_.clear();

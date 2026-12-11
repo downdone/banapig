@@ -38,6 +38,7 @@
 #include "RuleOverlayDialog.h"
 #include "UiIcons.h"
 #include "UiText.h"
+#include "UiDialogs.h"
 #include "UiTheme.h"
 #include "common/TranslationScope.h"
 #include "WidgetStyle.h"
@@ -132,9 +133,8 @@ void MainWindow::showProfileMenu(const QString& id, const QPoint& globalPoint, b
     auto* remove = UiText::action(menu,localized("ProfileActions","Delete profile…"));
     remove->setObjectName("deleteProfile");
     connect(remove, &QAction::triggered, this, [this, id] {
-        if (QMessageBox::question(this, localized("ProfileActions","Delete profile").render(),
-                                  localized("ProfileActions","Delete this profile snapshot? The current profile will be stopped safely first.").render(),
-                                  QMessageBox::Yes | QMessageBox::No, QMessageBox::No) == QMessageBox::Yes)
+        if (UiDialogs::confirm(this,localized("ProfileActions","Delete profile"),
+                               localized("ProfileActions","Delete this profile snapshot? The current profile will be stopped safely first.")))
             controller_->deleteProfile(id);
     });
     WidgetStyle::popupMenu(menu, globalPoint);
@@ -167,9 +167,8 @@ void MainWindow::addTunnelProfileMenuActions(QMenu* menu,const QString& id,bool 
     connect(detail,&QAction::triggered,this,[this,id] { showWireGuardProfile(id); });
     connect(rename,&QAction::triggered,this,[this,id] {if(tunnelProfilesPage_)tunnelProfilesPage_->cards()->beginRename(id);});
     connect(remove,&QAction::triggered,this,[this,id,name=configuration->name] {
-        if (QMessageBox::question(this,localized("ProfileActions","Delete WireGuard configuration").render(),
-            localized("ProfileActions","Delete configuration \"%1\" and its local versions?").arg(name).render(),
-            QMessageBox::Yes|QMessageBox::No,QMessageBox::No)==QMessageBox::Yes) controller_->deleteProfile(id);
+        if (UiDialogs::confirm(this,localized("ProfileActions","Delete WireGuard configuration"),
+            localized("ProfileActions","Delete configuration \"%1\" and its local versions?").arg(name))) controller_->deleteProfile(id);
     });
     connect(replace,&QAction::triggered,this,[this,id] {
         const auto& catalog=controller_->wireGuardProfiles();

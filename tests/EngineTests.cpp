@@ -312,6 +312,7 @@ private slots:
     void journalPrecedesOsWrite();
     void proxyFailureAndUnknownRead();
     void redaction();
+    void redactionShapesAndSecretRegistryBounds();
     void api204AndEncodedNames();
     void apiTimeoutInvalidJsonAndCancel();
     void logStreamStopsWhenHidden();
@@ -824,7 +825,7 @@ void EngineTests::readOnlyDiagnosticsPreserveState() {
     AppController controller(root.path(),true,nullptr,platform); QSignalSpy init(&controller,&AppController::initialized), finished(&controller,&AppController::operationFinished); controller.initialize(); QTRY_COMPARE(init.size(),1);
     QSignalSpy classified(&controller,&AppController::operationClassified);
     QVERIFY(controller.state().readOnly); const auto error = controller.state().lastError; QVERIFY(!error.isEmpty()); controller.exportDiagnostics(root.path()+"/report.json"); QTRY_COMPARE(finished.size(),1); QVERIFY(finished.last()[0].toBool());
-    QByteArray bytes; QVERIFY(readFile(root.path()+"/report.json",bytes).ok); const auto report = QJsonDocument::fromJson(bytes).object(); QVERIFY(report.value("read_only").toBool()); QCOMPARE(report.value("last_error").toString(),error); QCOMPARE(controller.state().lastError,error);
+    QByteArray bytes; QVERIFY(readFile(root.path()+"/report.json",bytes).ok); const auto report = QJsonDocument::fromJson(bytes).object(); QVERIFY(report.value("read_only").toBool()); QCOMPARE(report.value("last_error").toString(),error); QCOMPARE(report.value("secrets_truncated").toInt(),0); QCOMPARE(controller.state().lastError,error);
     controller.updateSettings({}); QCOMPARE(classified.last()[1].toString(),QString("READ_ONLY")); QCOMPARE(classified.last()[0].value<ErrorCategory>(),ErrorCategory::UserAction); QCOMPARE(finished.size(),2); QVERIFY(!finished.last()[0].toBool()); QVERIFY(readFile(root.path()+"/state.dat",bytes).ok); QCOMPARE(bytes,QByteArray("damaged-index")); QCOMPARE(platform->writes,0); QCOMPARE(platform->autoWrites,0);
     QSignalSpy exited(&controller,&AppController::exitReady); controller.requestExit(); QTRY_COMPARE(exited.size(),1);
 }
@@ -832,6 +833,73 @@ void EngineTests::redaction() {
     const auto line = Diagnostics::redact("https://user:pass@example.test/sub?token=abcdef secret: abcdef password=hunter2 Authorization: Bearer jwt-private");
     QVERIFY(!line.contains("hunter2")); QVERIFY(!line.contains("abcdef")); QVERIFY(!line.contains("user:pass")); QVERIFY(line.contains("[redacted]"));
     QVERIFY(!line.contains("jwt-private"));
+}
+void EngineTests::redactionShapesAndSecretRegistryBounds() {
+    const QString jwt = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIn0.dozjgNryP4J3jVmNHl0w5N_XgL0n3I9PlFUP0THsR8U";
+    // 700-character JWT: header 200, payload 250, signature 248.
+    const QString longJwt = "eyJ" + QString(197, 'A') + "." + QString(250, 'B') + "." + QString(248, 'C');
+    const QString classicPat = "ghp_" + QString(36, 'a');
+    const QString fineGrainedPat = "github_pat_" + QString(24, 'b') + "_" + QString(40, 'c');
+    const QString openAiKey = "sk-proj-" + QString(40, 'd') + "1234";
+    // This project key is 164 characters, beyond the old 128-character tail bound.
+    const QString longProjectKey = "sk-proj-" + QString(152, 'a') + "1234";
+    const QString awsKey = "AKIA" + QString("ABCDEFGHIJKLMNOP");
+    const QString overlongSk = "sk-" + QString(600, 'a') + "1234";
+    QCOMPARE(longJwt.size(), 700);
+    QCOMPARE(longProjectKey.size(), 164);
+
+    QCOMPARE(Diagnostics::redact(jwt), QString("[redacted]"));
+    QCOMPARE(Diagnostics::redact("before " + classicPat + " after"), QString("before [redacted] after"));
+    QCOMPARE(Diagnostics::redact(fineGrainedPat), QString("[redacted]"));
+    QCOMPARE(Diagnostics::redact(openAiKey), QString("[redacted]"));
+    QCOMPARE(Diagnostics::redact(longProjectKey), QString("[redacted]"));
+    QCOMPARE(Diagnostics::redact(awsKey), QString("[redacted]"));
+    QCOMPARE(Diagnostics::redact("Bearer abc-defgh"), QString("Bearer [redacted]"));
+    QCOMPARE(Diagnostics::redact("Bearer abc_defgh"), QString("Bearer [redacted]"));
+    QCOMPARE(Diagnostics::redact("Bearer abc.defgh"), QString("Bearer [redacted]"));
+    QCOMPARE(Diagnostics::redact("Bearer abc12345"), QString("Bearer [redacted]"));
+    QCOMPARE(Diagnostics::redact("Bearer " + QString(30, 'e')), QString("Bearer [redacted]"));
+
+    const QString ordinary = "sk-learn-machine-learning-pipeline, AKIA label, ghp_short token, github_pat_short, eyJhbGciOiJIUzI1NiJ9.two-parts, Bearer authentication, bearer internationalization, sk-12345 stay readable.";
+    QCOMPARE(Diagnostics::redact(ordinary), ordinary);
+
+    // These tokens start before 4096 and end after it; the wider match window must replace them whole.
+    const QString boundaryPrefix = QString(3999, 'x') + " ";
+    const QString boundarySuffix(200, 'y');
+    const QString longClassicPat = "ghp_" + QString(200, 'a');
+    QCOMPARE(Diagnostics::redact(boundaryPrefix + longJwt + " " + boundarySuffix), boundaryPrefix + QStringLiteral("[redacted] ") + QString(85, 'y'));
+    QCOMPARE(Diagnostics::redact(boundaryPrefix + longClassicPat + " " + boundarySuffix), boundaryPrefix + QStringLiteral("[redacted] ") + QString(85, 'y'));
+    QCOMPARE(Diagnostics::redact(boundaryPrefix + QStringLiteral("Bearer ") + QString(200, 'e') + " " + boundarySuffix), boundaryPrefix + QStringLiteral("Bearer [redacted] ") + QString(78, 'y'));
+
+    // The 2048-character payload starts at 4044 (after the 2048-character header and a dot); signature is 342.
+    const QString payloadPrefix = QString(1994, 'x') + " ";
+    const QString maxPayloadJwt = "eyJ" + QString(2045, 'A') + "." + QString(2048, 'P') + "." + QString(342, 'S');
+    QCOMPARE(maxPayloadJwt.size(), 4440);
+    QCOMPARE(Diagnostics::redact(payloadPrefix + maxPayloadJwt + " " + QString(2500, 'y')), payloadPrefix + QStringLiteral("[redacted] ") + QString(2090, 'y'));
+
+    // sk- tails beyond 512 characters are outside the bounded shape; the input cap still bounds the work.
+    QCOMPARE(Diagnostics::redact(overlongSk), overlongSk);
+    QCOMPARE(Diagnostics::redact(QString(5000, 'x')), QString(4096, 'x'));
+
+    const QString secret = "private-example-credential";
+    QTemporaryDir root; Diagnostics registered(root.path());
+    registered.setSecrets(QStringList{secret});
+    QCOMPARE(registered.sanitize("failure " + secret), QString("failure [redacted]"));
+
+    Diagnostics bounded(root.path()); QStringList manySecrets;
+    for (int i = 0; i < Diagnostics::kMaxSecrets + 7; ++i) manySecrets.append(QString("bounded-secret-%1").arg(i, 5, 10, QChar('0')));
+    bounded.setSecrets(manySecrets);
+    QCOMPARE(bounded.snapshot().secrets.size(), Diagnostics::kMaxSecrets);
+    QCOMPARE(bounded.secretsTruncated(), 7);
+    QCOMPARE(bounded.snapshot().secretsTruncated, 7);
+    bounded.setSecrets(manySecrets);
+    QCOMPARE(bounded.secretsTruncated(), 7);
+    QCOMPARE(bounded.snapshot().secretsTruncated, 7);
+    bounded.setSecrets(QStringList{"another-secret"});
+    QCOMPARE(bounded.snapshot().secrets.size(), Diagnostics::kMaxSecrets);
+    QCOMPARE(bounded.secretsTruncated(), 1);
+    QCOMPARE(bounded.snapshot().secretsTruncated, 1);
+    QCOMPARE(bounded.sanitize("another-secret"), QString("another-secret"));
 }
 void EngineTests::api204AndEncodedNames() {
     MockHttp server; QVERIFY(listenIsolated(server)); server.handler = [](const QByteArray&) { return HttpResponse{204, {}}; };

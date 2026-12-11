@@ -21,17 +21,30 @@ Diagnostics::Diagnostics(QString root, QObject* parent) : QObject(parent), logPa
 }
 Diagnostics::~Diagnostics() { thread_.quit(); thread_.wait(); }
 QString Diagnostics::redact(QString text) {
+    // Match over extra slack so a token crossing the 4096 output cap is replaced whole, then clamp output.
+    text = text.left(4096 + 8192);
     static const QRegularExpression urlCredentials(R"((https?://)[^\s/@]+:[^\s/@]+@)", QRegularExpression::CaseInsensitiveOption);
     static const QRegularExpression query(R"((https?://[^\s?"'<>]+)\?[^\s"'<>]*)", QRegularExpression::CaseInsensitiveOption);
     static const QRegularExpression authorization(R"((\bauthorization\b["']?\s*[:=]\s*["']?(?:Bearer|Basic)\s+)[^\s"'}]+)", QRegularExpression::CaseInsensitiveOption);
     static const QRegularExpression fields(R"((\b(?:password|passwd|secret|token|authorization|uuid|private-key|api-key)\b["']?\s*[:=]\s*)[^\s,;}]+)", QRegularExpression::CaseInsensitiveOption);
+    // Shape rules catch credentials that stand alone, outside a field-name context. Each stays narrow enough that ordinary prose survives:
+    // Bearer needs a token-shaped tail, sk- needs length plus a digit/uppercase, JWT segments are 16-2048, and prefixed formats keep native alphabets.
+    static const QRegularExpression bearerToken(R"((\bBearer\s+)(?=[A-Za-z0-9._~+/=-]{8,})(?=(?:[A-Za-z0-9._~+/=-]{24,}|[A-Za-z0-9._~+/=-]*[0-9._~+/=-]))[A-Za-z0-9._~+/=-]+(?![A-Za-z0-9._~+/=-]))", QRegularExpression::CaseInsensitiveOption);
+    static const QRegularExpression jwt(R"(\beyJ[A-Za-z0-9_-]{13,2045}\.[A-Za-z0-9_-]{16,2048}\.[A-Za-z0-9_-]{16,2048}(?![A-Za-z0-9_-]))");
+    static const QRegularExpression githubToken(R"(\b(?:ghp_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,})(?![A-Za-z0-9_]))");
+    static const QRegularExpression openAiKey(R"(\bsk-(?=[A-Za-z0-9_-]{20,512}(?![A-Za-z0-9_-]))(?=[A-Za-z0-9_-]{0,512}[0-9A-Z])[A-Za-z0-9_-]{20,512}(?![A-Za-z0-9_-]))");
+    static const QRegularExpression awsAccessKey(R"(\bAKIA[0-9A-Z]{16}(?![0-9A-Z]))");
     text.replace(urlCredentials, "\\1[redacted]@"); text.replace(query, "\\1?[redacted]"); text.replace(authorization, "\\1[redacted]"); text.replace(fields, "\\1[redacted]");
+    text.replace(bearerToken, "\\1[redacted]"); text.replace(jwt, "[redacted]"); text.replace(githubToken, "[redacted]"); text.replace(openAiKey, "[redacted]"); text.replace(awsAccessKey, "[redacted]");
     return text.left(4096);
 }
 void Diagnostics::setSecrets(const QStringList& secrets) {
     secrets_.append(secrets); secrets_.removeDuplicates();
     std::sort(secrets_.begin(), secrets_.end(), [](const QString& a, const QString& b) { return a.size() > b.size(); });
-    if (secrets_.size() > 10000) secrets_ = secrets_.mid(0, 10000);
+    // Report this call's overflow, not a running total: re-registering the same set must not inflate it.
+    const auto overflow = std::max<qsizetype>(secrets_.size() - kMaxSecrets, 0);
+    secretsTruncated_ = static_cast<int>(overflow);
+    if (overflow > 0) secrets_ = secrets_.mid(0, kMaxSecrets);
 }
 QString Diagnostics::sanitize(QString text) const {
     return sanitize(std::move(text), secrets_);

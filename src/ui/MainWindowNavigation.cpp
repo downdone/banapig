@@ -16,6 +16,7 @@
 #include "TaskWorkspace.h"
 #include "DetailsDrawer.h"
 #include "DialogDraftGuard.h"
+#include "UiDialogs.h"
 #include "OutboundDialog.h"
 #include "DnsDialog.h"
 #include "ProxyProfilesPage.h"
@@ -47,7 +48,6 @@
 #include <QListWidget>
 #include <QListView>
 #include <QScrollBar>
-#include <QMessageBox>
 #include <QPlainTextEdit>
 #include <QPushButton>
 #include <QSignalBlocker>
@@ -421,7 +421,7 @@ bool MainWindow::confirmDiscardEdits() {
         return false;
     }
     if (!DialogDraftGuard::hasDrafts(this)) return true;
-    return QMessageBox::question(this,QCoreApplication::translate("DraftGuard","Unsaved changes"),QCoreApplication::translate("DraftGuard","Continuing will discard unsaved changes on the main page and in open editors. Continue?"),QMessageBox::Yes|QMessageBox::No,QMessageBox::No)==QMessageBox::Yes;
+    return UiDialogs::confirm(this,localized("DraftGuard","Unsaved changes"),localized("DraftGuard","Continuing will discard unsaved changes on the main page and in open editors. Continue?"));
 }
 void MainWindow::closeEvent(QCloseEvent* event) {
     if (controller_->state().exiting) { event->accept(); return; }

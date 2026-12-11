@@ -1,4 +1,3 @@
-#include <QCoreApplication>
 // CONTRACT owner=ui layer=ui
 // invariant: a finished task is excluded before deferred destruction; retained drafts remain guarded
 // forbidden: treating a hidden retaining task as completed or allowing pending rejection
@@ -6,10 +5,10 @@
 // tests: ui_components, flat_workspace_tests
 // spec: docs/adr/0085-independent-profile-task-windows.md
 #include "DialogDraftGuard.h"
+#include "UiDialogs.h"
 #include <QDialog>
 #include <QEvent>
 #include <QCloseEvent>
-#include <QMessageBox>
 namespace banapig {
 DialogDraftGuard::DialogDraftGuard(QDialog* dialog, std::function<bool()> dirty, std::function<bool()> pending)
     : QObject(dialog), dialog_(dialog), dirty_(std::move(dirty)), pending_(std::move(pending)) { dialog->installEventFilter(this); }
@@ -19,10 +18,10 @@ bool DialogDraftGuard::hasPending(QWidget* root) { for (auto* guard:root->findCh
 bool DialogDraftGuard::allowLeave(QWidget* root) {
     if (hasPending(root)) return false;
     if (!hasDrafts(root)) return true;
-    return QMessageBox::question(root,QCoreApplication::translate("DraftGuard","Unsaved changes"),QCoreApplication::translate("DraftGuard","Discard the unsaved changes in this task?"),QMessageBox::Yes|QMessageBox::No,QMessageBox::No)==QMessageBox::Yes;
+    return UiDialogs::confirm(root,localized("DraftGuard","Unsaved changes"),localized("DraftGuard","Discard the unsaved changes in this task?"));
 }
 bool DialogDraftGuard::confirmDiscard(QDialog* dialog) {
-    return QMessageBox::question(dialog,QCoreApplication::translate("DraftGuard","Unsaved changes"),QCoreApplication::translate("DraftGuard","Cancel and discard the changes in this window?"),QMessageBox::Yes|QMessageBox::No,QMessageBox::No)==QMessageBox::Yes;
+    return UiDialogs::confirm(dialog,localized("DraftGuard","Unsaved changes"),localized("DraftGuard","Cancel and discard the changes in this window?"));
 }
 bool DialogDraftGuard::eventFilter(QObject*,QEvent* event) {
     // TaskDialog handles this small standalone editor's Cancel/Esc uniformly.

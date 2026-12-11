@@ -62,7 +62,7 @@ void AppController::exportDiagnostics(const QString& path) {
         {"core_state",coreStateText(state_.core)},{"core_ready",state_.ready},{"proxy_state",proxyStateText(state_.proxy)},
         {"mode",state_.mode},{"mixed_port",settings_.mixedPort},{"profile_count",profiles_.size()},{"read_only",readOnly_},
         {"auto_start_known",state_.autoStartKnown},{"auto_start_enabled",state_.autoStartEnabled},
-        {"last_error",lastError},{"dropped_disk_log_lines",qint64(snapshot.droppedDiskLines)},
+        {"last_error",lastError},{"dropped_disk_log_lines",qint64(snapshot.droppedDiskLines)},{"secrets_truncated",snapshot.secretsTruncated},
         {"core_log_level",settings_.logLevel},{"log_capture_level",diagnosticsLevel_=="all"?settings_.logLevel:diagnosticsLevel_}};
     runTask(this, [path, report = report, snapshot]() mutable { QStringList logs; for (const auto& line : snapshot.lines) logs.append(Diagnostics::sanitize(line, snapshot.secrets)); report["logs"] = QJsonArray::fromStringList(logs); return writeAtomic(path, QJsonDocument(report).toJson()); }, [this](Result r) { finish(r); });
 }
