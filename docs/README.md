@@ -19,6 +19,7 @@
 ## 正在设计与实际证据
 
 - [DS3组件/窗口系统方案](design/ui-component-specification.md)：**现行组件合同**，本轮窗口/菜单/状态迁移落点见第12节；实际效果与资格以验证报告为准。
+- [系统性整改方案](design/systemic-remediation.md)：六个能力体系、根因、机制、效果与实施顺序。
 - [导航图标候选 V1–V4](design/navigation-icon-variants.md)：菜单/导航两套图标管线的差异与四档候选，待选择后实施。
 - [I18N35收口实施方案](development/i18n35-hardening-plan.md)：本轮单元划分、逐单元复核与集成复核；实际结果归验证报告。
 - [项目状态](project-status.md)：当前待办与遗留的唯一队列。
