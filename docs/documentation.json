@@ -722,6 +722,10 @@
       "kind": "contract"
     },
     {
+      "path": "docs/releases/errata/0.1.18.md",
+      "kind": "evidence"
+    },
+    {
       "path": "docs/requirements-traceability.md",
       "kind": "contract"
     },

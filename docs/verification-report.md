@@ -740,6 +740,8 @@ M7 首批：新增“英文模式新建界面无汉字”渲染扫描（遍历 Q
 - `Banapig-0.1.18-windows-x64-update.zip`：a26bcdcaccdb50dee7c959df22aed0ab1ce63069a5e6e87ed7b31b19adb43dc2。
 - `Banapig-0.1.18-windows-x64-installer.exe`：40790a6d38dcd9b3c873b4304ab30eac16cb494004fb8a0f3c906904a00a0636。
 
+注：上列 `4556f2d4…` 为发布便携包字节；发布后本地 `dist/` 的 0.1.18 便携包已重压为 `d4f83bbd…`，两者不可混用，见[勘误](releases/errata/0.1.18.md)。
+
 包内冒烟：`smoke-portable.ps1` 通过（12 目的地/19 单元，`Portable smoke: OK`；独立日志 `build/smoke-portable-0.1.18.log`）。
 
 安装/升级/卸载隔离验收：以 `-TestProduct` 生成 0.1.18 测试安装器并通过 `test-managed-install.ps1`——桌面/开始菜单快捷方式及目标、无控制台版本探针、安装/修复/卸载、未知目录与运行中安装/卸载拒绝、数据与未知文件保留、`system_proxy_writes=false` 全部为真（`build/install-smoke-0.1.18.log`）。
@@ -758,13 +760,13 @@ M7 首批：新增“英文模式新建界面无汉字”渲染扫描（遍历 Q
 
 公开发布：**GitHub Release `v0.1.18`（预发布）**，https://github.com/downdone/banapig/releases/tag/v0.1.18 。annotated tag `v0.1.18` 指向提交 `3c9ed1f4fcf00414628541e418f088a8aa070bd7`；分支 `fix/memory-daily-updates` 已推送到该提交。
 
-资产：16 项全部上传并与本地逐项比对 **size + SHA-256 一致**（API `assets.digest`）。6 个负载（portable/managed/update/installer/source/source-mihomo）各带 `.sha256`，另有 `source.json`、`package-verification.json`、`Banapig-0.1.18-update.json` 与 `.sig`（DPAPI 本地密钥 `banapig-release-2026-01` 签名，与 `resources/update-trust.json` 匹配）。
+资产：16 项全部上传并与当时本地逐项比对 **size + SHA-256 一致**（API `assets.digest`）。6 个负载（portable/managed/update/installer/source/source-mihomo）各带 `.sha256`，另有 `source.json`、`package-verification.json`、`Banapig-0.1.18-update.json` 与 `.sig`（DPAPI 本地密钥 `banapig-release-2026-01` 签名，与 `resources/update-trust.json` 匹配）。
 
 发布工作流 `Windows build and release`（run 48352019174，event=release）完成：`release_preflight` 判定资产完整并复用，`build`/`publish` 跳过，conclusion=success；未重编或覆盖冻结字节。
 
 本地验收：默认集成 150 项 149 通过/1 跳过/0 失败（821.26→850.27 秒两次运行，最终 `build/i18n-0.1.18-final.log`）；portable 冒烟 12 目的地/19 单元通过；隔离安装链（测试产品、快捷方式/修复/拒绝/数据保留/0 系统代理写入）通过；门禁全绿（翻译债 1 条 QSS、sync 0/0、源码规则 0、a11y 0、架构 0 drift、文档 220/0）。
 
-**公开资产回验（2026-12-10，经 127.0.0.1:7897 代理）**：16 项资产全部重新下载，逐个 SHA-256 与本地 dist 及 GitHub `assets.digest` 比对一致、字节数一致，**0 失败**（逐项日志 `build/release-redownload-0.1.18.log`）；此前 0 字节停滞的原因是 127.0.0.1:17890 代理不可用，改用 7897 后正常。截图矩阵 681 张未人工审视；真实系统代理/TUN/WireGuard、干净 Win10/11、72 小时与其他平台仍未验。发布为预发布（prerelease=true），不声称 release-qualified 或 Windows Authenticode。
+**公开资产回验（2026-12-10，经 127.0.0.1:7897 代理）**：16 项资产全部重新下载，逐个 SHA-256 与当时本地 dist 留证及 GitHub `assets.digest` 比对一致、字节数一致，**0 失败**（逐项日志 `build/release-redownload-0.1.18.log`）；该回验只证明附件字节一致，`package-verification.json` 内容为 0.1.7 错版（39 文件、zip `10a87d79…`），不得用于 0.1.18 资格/升级校验，见[勘误](releases/errata/0.1.18.md)。此前 0 字节停滞的原因是 127.0.0.1:17890 代理不可用，改用 7897 后正常。截图矩阵 681 张未人工审视；真实系统代理/TUN/WireGuard、干净 Win10/11、72 小时与其他平台仍未验。发布为预发布（prerelease=true），不声称 release-qualified 或 Windows Authenticode。
 
 ### 导航图标 N2：与菜单同配方的方框（2026-12-10，未发布）
 
@@ -782,10 +784,22 @@ M7 首批：新增“英文模式新建界面无汉字”渲染扫描（遍历 Q
 
 ### 0.1.19 本地候选：导航配色收敛（2026-12-10，未发布）
 
-版本升至 0.1.19；导航采用“中性底 + 唯一选中色”最终方案（见 `docs/design/navigation-icon-variants.md` 第 8 节）。便携包已构建：`dist/Banapig-0.1.19-windows-x64-portable.zip`（SHA-256 `f8e2c1b412f6f9e66dccd38884ab0229c54de6d6b8b12331dcfcda20fb1c9169`），包内冒烟通过（12 目的地/19 单元，`build/smoke-portable-0.1.19.log`）。尚未构建受管/更新/安装包，未签名、未发布。
+版本升至 0.1.19；导航采用“中性底 + 唯一选中色”最终方案（见 `docs/design/navigation-icon-variants.md` 第 8 节）。便携包已构建：`dist/Banapig-0.1.19-windows-x64-portable.zip`（SHA-256 `664ab4aa0b60d82904dac5911bb9294f73f4768153789b2bd2b12dffe47c5561`），包内冒烟通过（12 目的地/19 单元，`build/smoke-portable-0.1.19.log`）。尚未构建受管/更新/安装包，未签名、未发布。
 
 ### 托盘策略组全量展开（2026-12-10，未发布）
 
 用户反馈托盘策略组“每次只展示几个、其余必须回主窗口”，确认是 2026-11-19 subscription-first 工作区引入的 5 组/6 节点上限（`TrayController.cpp` 原 306/307/320/321 行）。修正：策略组不再限 5 组；每组保留 6 个快捷节点（当前、收藏、其余），另加“All nodes (N)”子菜单展开该组全部成员，避免大组撑成整屏菜单（`AppearanceTests` 的 20 项上限保留）；去掉“回到主窗口查看全部”动作。托盘标题改为“Policy groups / 策略组”。
 
-验证：`ui_components` 46.11s 通过（断言全部策略组、快捷 6 项、All nodes 子菜单成员数=组内全部）；`appearance_tests` 76.60s 通过（大组仍不超 20 项、子菜单可展开）；翻译同步 3051 条、0 findings。全量集成 150 项：149 通过、1 受控跳过、0 失败，935.13 秒（`build/i18n-trayfull-integration.log`）；便携包已重出并通过冒烟（`build/smoke-portable-0.1.19-tray.log`）。
+验证：`ui_components` 46.11s 通过（断言全部策略组、快捷 6 项、All nodes 子菜单成员数=组内全部）；`appearance_tests` 76.60s 通过（大组仍不超 20 项、子菜单可展开）；翻译同步 3051 条、0 findings。全量集成 150 项：149 通过、1 受控跳过、0 失败，935.13 秒（`build/i18n-trayfull-integration.log`）；便携包已重出并通过冒烟（`build/smoke-portable-0.1.19-wave1.log`）。
+
+### 0.1.19 候选：缺陷与改进 wave 1（2026-12-11）
+
+本轮实现并逐项复核（`build/review/{tun,bindings,token-contract,docs}.md`）：
+
+- **D4 TUN 服务自恢复**：安装/修复路径配置 failure actions（RESTART 5/15/60 秒 + `SC_ACTION_NONE`，`cActions=4`，重置 86400 秒）；空串显式清空 reboot/command；新建配置失败时删除服务并区分“删除失败保留 root”（32）与成功（29）；已存在服务校验命令+owner+`safePath` 后只修策略。ADR0036 增补 `sc qfailure`/三次重启/第四次停止/stop 不重启/重装只改策略的真机步骤，标注未验证。
+- **D6 容器静态绑定**：`openProfileTask` 五个分支在 mount 前显式 `bindContainer`；新增 `ProfileChangesDialog::create()` 唯一入口，ProvidersDialog compare 与 candidate 共用；`check_container_binding` 从 5 未绑定降为 0 findings；UiTests 增 rules/dns/chain/providers/versions 断言；compare 入口与工厂共用同一绑定，compare 按钮的专属 UI 夹具仍未补（已知测试缺口）。
+- **I3 WireGuard 会话契约**：`WireGuardSession.h/.cpp` 补/统一 CONTRACT（owner=core，租约与回读清理不变量，tests=wireguard_profile_tests/wireguard_ui，spec=ADR0059）。
+- **I5 QSS token 化**：20 处像素字面量替换为已有/新增语义 token（8 个新 token 集中在 ControlMetrics），逐条求值 0 像素差；translation-debt 的 QSS 哈希随 ASCII 更新。
+- **D3/D7 文档**：新增 `docs/releases/errata/0.1.18.md`（冻结附件、不得用于资格/升级校验、0.1.19 记录由 CI 生成）；0.1.19 notes 以 `v0.1.19` 绝对链接引用；导航 hover 文档改为“行底色、图标不换色”。
+
+验证：targeted 6 项通过（ui_components、subscription_cards_ui、tun_tests、appearance_tests、ui_tokens、contract_headers，221.35 秒，uild/wave1-targeted.log）；翻译 0 findings、docs 226/0、container binding 0、架构基线更新为 43434 后 0 drift；全量集成见 `build/i18n-wave1-integration.log`。未完成/延后：D5 脱敏策略（需隐私评审）、I4 确认框组件化、I6 性能预算、I7 update.json 6/6（需客户端+ADR0092）、I1 视觉签收仍待人工。

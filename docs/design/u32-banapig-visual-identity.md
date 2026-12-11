@@ -32,6 +32,7 @@
 | 菜单列预算 | `ShadowrocketStyle::menuShortcutGap`、`ShadowrocketStyle::menuEdgeInset` | 测量与绘制共用，子菜单箭头另继承图标档位 |
 | 侧栏徽标 | `UiTheme::SidebarBadge`=24（内 glyph 16） | 2026-11-26 新增 |
 | 圆角（四档） | `Radius.small` `Radius.control` `Radius.menu` `Radius.panel` | 现行数值由ShadowrocketStyle和VI拥有；严格递增，卡片引用menu档，不复制历史数值 |
+| QSS 控件尺寸 | `ControlMetrics.menuIndicatorWidth` `ControlMetrics.scrollBarThickness` `ControlMetrics.scrollBarHandleMinimum` `ControlMetrics.tabLabelMinimumHeight` `ControlMetrics.dialogActionMinimumWidth` `ControlMetrics.quickSubmitMinimumWidth` `ControlMetrics.importActionMinimumWidth` `ControlMetrics.modeButtonMinimumWidth` | 样式表只引用 @token，像素由该结构单点拥有；非 4 网格值在字段旁标注既有视觉 |
 | 图标尺寸 | `Icons.small` `Icons.nav` `Icons.body` `Icons.large` | 严格递增 |
 | 摘要卡尺寸 | `SummaryCard.minimumHeight` `SummaryCard.inset` `SummaryCard.rowGap` | 卡片几何 |
 | 字阶 | `Typography.bodyPointsWindows` `Typography.captionPoints` `Typography.sectionPoints` | 最小可读见 caption |

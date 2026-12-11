@@ -20,4 +20,8 @@ Native 管道连接在 worker 使用特定数据权限并显式允许模拟，�
 
 F08授权后的高级控制（2026-10-16）：按ADR0037扩展受控MTU、CIDR排除和DNS接管选择；字段预算/回读与兼容契约由api-contracts维护。服务设备名、固定核心与账户会话边界保持。新增明确UAC修复和idle清理确认，不能清理其他客户端/外部网卡。实际系统验收继续单列。
 
+D4 崩溃恢复（2026-12-11，未验证）：安装/重复安装时设置 4 项失败动作（RESTART 5/15/60 秒，末项 NONE 停止重试；重置期 86400 秒，重启消息/命令为空）。错误码语义：29=新装策略配置失败且服务已删除，可重试安装；32=删除服务失败、服务仍注册且保留安装目录，等 Windows 完成删除后重试；33=已有服务策略配置失败但服务保留，重试修复/安装；DACL 配置失败删除成功按 20 清理目录，删除失败按 32 保留目录。已有服务仅在命令、owner.json 与 root 路径校验通过后重写策略。
+
+真机验收步骤（需 Windows 服务环境，当前未执行）：用 `sc qfailure BanapigTun` 核对 RESET_PERIOD=86400、三次 RESTART 与末项 NONE；终止服务进程，分别观察约 5/15/60 秒后的三次拉起；第四次终止后不再拉起；`sc stop BanapigTun` 正常停止不触发重启；以同账户重复安装仅更新策略并返回成功，不重写已装资产；在受控 VM 用临时测试构建使既有服务的 `ChangeServiceConfig2W` 返回失败，确认返回 33、服务仍存在，恢复为正常构建后重试修复成功。失败动作只覆盖未上报 SERVICE_STOPPED 的异常终止，正常 stop 与显式错误退出不重启。
+
 参考：本地 Verge 2.5.9 的 feat/tun.rs、enhance/tun.rs、core/service.rs；其外部服务 IPC 为 2.7.6，未直接复制外部服务实现。Win32 契约：[命名管道](https://learn.microsoft.com/en-us/windows/win32/ipc/named-pipe-client)、[Job 生命周期](https://learn.microsoft.com/en-us/windows/win32/procthread/job-objects)。

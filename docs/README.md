@@ -25,6 +25,7 @@
 - [I18N35收口实施方案](development/i18n35-hardening-plan.md)：本轮单元划分、逐单元复核与集成复核；实际结果归验证报告。
 - [项目状态](project-status.md)：当前待办与遗留的唯一队列。
 - [验证报告](verification-report.md)：最近交付与当前轮实际检查；失败/未验必须保留。
+- [0.1.18 发布记录勘误](releases/errata/0.1.18.md)：错版验证记录说明；附件冻结，资格/升级校验以 0.1.19 发布时生成的记录为准。
 - [使用指南](getting-started.md) · [构建与打包](development/build.md) · [发布验收](release-readiness.md) · [支持矩阵](compatibility-matrix.md) · [第三方许可](../licenses/README.md)。
 
 ## 按需查阅
