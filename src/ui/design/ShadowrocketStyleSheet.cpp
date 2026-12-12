@@ -45,7 +45,11 @@ QString templateStyleSheet() {
         QToolButton#browseGroup { color: @Ink; background: @Control; border: none; border-radius: @RadiusControl; padding: @Space1 @Space2; text-align: left; }
         QToolButton#browseGroup:hover:enabled { background: @Hover; }
         QToolButton[prototypeIcon="true"]:hover:enabled { background: @Hover; }
-        QWidget#settingsDirectory, QWidget#profileDetailsPage { background: @Window; }
+        QWidget#settingsDirectory, QWidget#profileDetailsPage, QDialog#settingsWindow { background: @Window; }
+        QListWidget#settingsWindowCategories { background: @Sidebar; border: none; border-right: @StrokeOutline solid @Separator; padding: @Space2; }
+        QListWidget#settingsWindowCategories::item { padding: 0 @Space2; border-radius: @RadiusControl; }
+        QListWidget#settingsWindowCategories::item:hover { background: @Hover; }
+        QListWidget#settingsWindowCategories::item:selected { background: @Selection; color: @Primary; font-weight: @EmphasisWeight; }
         QFrame#homeControlSeparator { background: @Separator; border: none; margin-left: @SpaceOpticalSeparatorInset; }
 
 
@@ -110,7 +114,6 @@ QString templateStyleSheet() {
 
 
         QListWidget#proxyGroups { border: none; background: transparent; outline: none; }
-        QFrame#sidebarDivider { background: @Separator; border: none; }
         QListWidget#navigation { border: none; background: transparent; outline: none; }
         QLabel[groupTitle="true"] { padding-left: @Space2; }
         QToolButton#toggleSidebar { min-height: @NavButtonInnerHeight; max-height: @NavButtonInnerHeight; padding: 0; border: @StrokeOutline solid transparent; border-radius: @RadiusControl; }

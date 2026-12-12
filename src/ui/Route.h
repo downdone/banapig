@@ -36,6 +36,9 @@ struct WorkspaceBookmark {
     std::array<Route,2> routes{
         workspaceRoute(WorkspaceArea::Proxy,WorkspacePage::Run),
         workspaceRoute(WorkspaceArea::Tunnel,WorkspacePage::Run)};
+    WorkspaceArea homeArea = WorkspaceArea::Proxy;
+    WorkspaceArea profilesArea = WorkspaceArea::Proxy;
+    WorkspaceArea logsArea = WorkspaceArea::Proxy;
     bool collapsed = false;
     int proxyScroll = 0;
     int tunnelScroll = 0;

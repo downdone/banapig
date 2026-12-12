@@ -90,13 +90,7 @@ QWidget* MainWindow::homePage() {
     currentLayout->addWidget(proxyEnabled_, 0, Qt::AlignVCenter);
     takeoverFields->addWidget(currentRow);
     startupProbeMark("home_current_row");
-    const auto toggleTakeover=[this](bool enabled) {
-        const auto& state = controller_->state();
-        // 这个开关是代理总开关：打开时若内核未运行，setProxyEnabled 内部会先启动内核（ADR 0048）。
-        if (enabled && state.activeProfile.isEmpty()) { proxyEnabled_->setChecked(false); openProfileSetup(); return; }
-        requestProxyEnabled(enabled);
-    };
-    connect(proxyEnabled_,&QCheckBox::clicked,this,toggleTakeover);
+    connect(proxyEnabled_,&QCheckBox::clicked,this,&MainWindow::requestProxyEnabled);
 
     // ② 路由方式：整行可点，行下方弹出浮层菜单（原型 03）；当前项带勾。
     homeRouteRow_ = new DashboardCardButton; homeRouteRow_->setObjectName("homeRouteRow"); homeRouteRow_->setProperty("controlRow", true); homeRouteRow_->setFixedHeight(UiTheme::RowHeight);
@@ -305,7 +299,7 @@ QWidget* MainWindow::homePage() {
     nodeLayout->addWidget(nodeSection_);
     layout->addWidget(homeNodeHost_,1);
     startupProbeMark("home_node_host");
-    connect(nodeSection_->findChild<QAction*>("systemTakeoverInMenu"),&QAction::triggered,this,toggleTakeover);
+    connect(nodeSection_->findChild<QAction*>("systemTakeoverInMenu"),&QAction::triggered,this,&MainWindow::requestProxyEnabled);
     auto* empty=new QWidget; empty->setObjectName("prototypeHomeEmpty");  auto* emptyLayout=new QVBoxLayout(empty); emptyLayout->setContentsMargins(UiTheme::Spacing4,UiTheme::Spacing5,UiTheme::Spacing4,UiTheme::Spacing5); emptyLayout->setSpacing(UiTheme::Spacing2);
     auto* emptyTitle=new QLabel; emptyTitle->setObjectName("homeSetupTitle"); emptyTitle->setAlignment(Qt::AlignCenter); emptyLayout->addWidget(emptyTitle);
     auto* import = WindowParts::button(QString(), WindowParts::ButtonTier::Primary); import->setObjectName("homeSetupAction"); emptyLayout->addWidget(import,0,Qt::AlignHCenter);

@@ -29,6 +29,7 @@ signals:
     void showWindow();
     void showPage(int index);
     void showRoute(Route route);
+    void showSettingsTask(const QString& task);
 protected:
     bool eventFilter(QObject* watched, QEvent* event) override;
 private:

@@ -7,8 +7,16 @@ ReadingFrame::ReadingFrame(QWidget* content,int maximumWidth,QWidget* parent):QW
 }
 // The current child width is not a minimum window width; resizing must remain reversible.
 QSize ReadingFrame::minimumSizeHint()const{auto size=QWidget::minimumSizeHint();size.setWidth(0);return size;}
+void ReadingFrame::setFillAvailableWidth(bool enabled){
+    fillAvailableWidth_=enabled;
+    content_->setMinimumWidth(enabled?0:qMin(width(),maximumWidth_));
+    content_->setMaximumWidth(enabled?QWIDGETSIZE_MAX:maximumWidth_);
+    layout()->setAlignment(content_,enabled?Qt::Alignment{}:Qt::AlignHCenter);
+}
 void ReadingFrame::resizeEvent(QResizeEvent* event){
-    QWidget::resizeEvent(event);const int target=qMin(width(),maximumWidth_);
+    QWidget::resizeEvent(event);
+    if(fillAvailableWidth_)return;
+    const int target=qMin(width(),maximumWidth_);
     if(content_->minimumWidth()!=target)content_->setMinimumWidth(target);
 }
 }

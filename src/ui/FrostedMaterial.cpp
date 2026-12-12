@@ -37,5 +37,10 @@ void paint(QPainter& p,const QRectF& bounds,int radius,bool sidebar){
     p.restore();
 }
 int cachedBytes(){int bytes=0;for(const auto& slot:planes)bytes+=int(slot.image.sizeInBytes());return bytes;}
-void Surface::paintEvent(QPaintEvent*){QPainter p(this);paint(p,rect(),0,true);p.setPen(QColor(UiTheme::Border));p.drawLine(width()-1,0,width()-1,height());}
+void Surface::paintEvent(QPaintEvent*) {
+    QPainter p(this);
+    paint(p,rect(),0,true);
+    p.setPen(QColor(UiTheme::Border));
+    p.drawLine(width()-1,0,width()-1,height());
+}
 }

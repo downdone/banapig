@@ -104,6 +104,7 @@ int main(int argc, char** argv) {
     QObject::connect(&tray, &banapig::TrayController::showWindow, &app, showWindow);
     QObject::connect(&tray, &banapig::TrayController::showPage, &app, [&](int page) { gui.show(page); });
     QObject::connect(&tray, &banapig::TrayController::showRoute, &app, [&](banapig::Route route) { gui.show(route); });
+    QObject::connect(&tray, &banapig::TrayController::showSettingsTask, &gui, &banapig::GuiHost::showSettingsTask);
     QObject::connect(&tray, &banapig::TrayController::exitRequested, &app, [&] { gui.requestExit(); });
     QObject::connect(&controller,&banapig::AppController::openPageRequested,&app,[&](int page) { gui.show(page); });
     QObject::connect(&controller, &banapig::AppController::exitReady, &app, &QApplication::quit);

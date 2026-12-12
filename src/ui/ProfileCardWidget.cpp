@@ -83,7 +83,11 @@ void ProfileCardWidget::arrange() {
     const int baseline=box.top()+g.metadataBaseline+growth, height=source_->fontMetrics().height();
     const int timeWidth=time_->fontMetrics().horizontalAdvance(time_->text())+UiTheme::SpacingHairline;
     time_->setGeometry(box.right()+1-g.rightInset-timeWidth,baseline-time_->fontMetrics().ascent(),timeWidth,time_->fontMetrics().height());
-    source_->setGeometry(left,baseline-source_->fontMetrics().ascent(),qMax(1,time_->x()-UiTheme::Spacing4-left),height);
+    const int metadataWidth=qMax(1,time_->x()-UiTheme::Spacing4-left);
+    source_->setGeometry(left,baseline-source_->fontMetrics().ascent(),metadataWidth,height);
+    // The type icon still identifies the card when the status needs the full line.
+    const bool fits=source_->fontMetrics().horizontalAdvance(metadata_)<=metadataWidth;
+    source_->setText(!fits&&!status_.isEmpty()?status_:metadata_);
 }
 void ProfileCardWidget::setProfile(const QModelIndex& index) {
     const bool wasCurrent=currentProfile_;
@@ -97,8 +101,10 @@ void ProfileCardWidget::setProfile(const QModelIndex& index) {
     auto caption=tunnel_?type:kind=="remote"?QUrl(source).host():source;
     if(caption.isEmpty()||caption==title_->text())caption=type;
     const auto status=updating_?QString(QCoreApplication::translate("ProfileCardWidget","Updating")):failed_?QString(QCoreApplication::translate("ProfileCardWidget","Update failed")):candidate_?QString(QCoreApplication::translate("ProfileCardWidget","Review update")):running_?QString(QCoreApplication::translate("ProfileCardWidget","Running")):QString();
-    // State is the useful new information; repeating the type can hide it on narrow cards.
-    source_->setText(status.isEmpty()?caption:status);
+    const auto detail=status.isEmpty()?caption:status;
+    metadata_=detail==type?type:type+QStringLiteral(" · ")+detail;
+    status_=status;
+    source_->setAccessibleDescription(type);
     source_->setToolTip(source);time_->setText(index.data(ProfileRowModel::UpdatedLabel).toString());
     const auto stamp=QDateTime::fromString(index.data(ProfileRowModel::UpdatedAt).toString(),Qt::ISODate).toLocalTime();
     time_->setToolTip(stamp.isValid()?QString(QCoreApplication::translate("ProfileCardWidget","Last successful update: %1")).arg(stamp.toString("yyyy-MM-dd HH:mm:ss")):QString(QCoreApplication::translate("ProfileCardWidget","Not updated yet")));

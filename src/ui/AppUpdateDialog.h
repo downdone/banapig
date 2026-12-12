@@ -13,6 +13,7 @@
 class QLabel; class QPushButton;class QProgressBar;
 namespace banapig {
 class AppController;
+struct Result;
 class AppUpdateDialog final : public TaskDialog {
     Q_OBJECT
 public:
@@ -26,7 +27,7 @@ private:
     void showCandidate(const QJsonObject& candidate);
     void syncActionVisibility();
     void setStatus(const char* source,const QStringList& arguments={});
-    void setRawStatus(const QString& text);
+    void showFailure(const char* source,const Result& result);
     void renderStatus();
     const char* statusSource_="Not checked yet";
     QStringList statusArguments_;
@@ -37,6 +38,6 @@ private:
     QLabel *status_,*detail_;
     QPushButton *check_,*release_,*cancel_;
     QProgressBar* progress_;
-    bool working_=false,candidateReady_=false;
+    bool working_=false,candidateReady_=false,cancelRequested_=false;
 };
 }

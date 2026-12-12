@@ -1186,7 +1186,7 @@ private slots:
         QCOMPARE(sourceLabel->y()+sourceLabel->fontMetrics().ascent(),timeLabel->y()+timeLabel->fontMetrics().ascent());
         QVERIFY(!titleLabel->geometry().intersects(slotRect(reviewButton)));
         QCOMPARE(titleLabel->text(),remote.name);
-        QCOMPARE(sourceLabel->text(),QString("待审更新"));
+        QCOMPARE(sourceLabel->text(),QString("订阅 · 待审更新"));
         QCOMPARE(sourceLabel->toolTip(),QString("http://127.0.0.1:1"));
         QCOMPARE(timeLabel->text(),localTime);QVERIFY(!timeLabel->toolTip().isEmpty());
         QVERIFY(!card->findChild<QLabel*>("profileCardUsage"));
@@ -1288,11 +1288,11 @@ private slots:
             auto* fullTime=fullCard->findChild<QLabel*>("profileCardTime");
             QVERIFY(fullTitle&&fullSource&&fullTime);
             QCOMPARE(fullTitle->text(),longName);
-            QCOMPARE(fullSource->text(),QString("待审更新"));
+            QVERIFY(fullSource->text().contains(QString("待审更新")));
             QCOMPARE(fullSource->toolTip(),"https://"+host);
             QCOMPARE(fullTime->text(),localTime);
-            QTRY_VERIFY(fullTitle->height()>=fullTitle->heightForWidth(fullTitle->width()));
-            QCOMPARE(fullTitle->height(),fullTitle->fontMetrics().height());
+            QVERIFY(!fullTitle->wordWrap());
+            QTRY_COMPARE(fullTitle->height(),fullTitle->fontMetrics().height());
             QTRY_VERIFY(fullSource->mapTo(fullCard,QPoint()).y()>fullTitle->geometry().bottom());
             const auto* action=fullCard->button(ProfileCardWidget::Action::ReviewUpdate);
             const auto buttonRect=QRect(action->mapTo(fullCard,QPoint()),action->size());
@@ -1408,13 +1408,24 @@ private slots:
         auto* editor=window.findChild<QDialog*>("profilePolicyDialog"); QVERIFY(editor);
         auto* rollback=editor->findChild<QAction*>("rollbackProfile"); QVERIFY(rollback);
         rollback->trigger();
-        auto* prompt=editor->findChild<QMessageBox*>("profileVersionConfirmation"); QVERIFY(prompt);
+        QPointer<QMessageBox> prompt=editor->findChild<QMessageBox*>("profileVersionConfirmation"); QVERIFY(prompt);
         QVERIFY(prompt->text().contains(profile.lastGood));
         QCOMPARE(prompt->defaultButton(),prompt->button(QMessageBox::No));
         prompt->button(QMessageBox::No)->click();
         QCOMPARE(finished.size(),0);
         QCOMPARE(controller.profiles().first().active,active);
         QVERIFY(editor->isVisible());
+
+        // The catalog points at a missing prior payload. Confirmation must fail without losing the editor or active version.
+        QTRY_VERIFY(prompt.isNull());
+        rollback->trigger();
+        QTRY_VERIFY((prompt=editor->findChild<QMessageBox*>("profileVersionConfirmation"))&&prompt->isVisible());
+        prompt->button(QMessageBox::Yes)->click();
+        QTRY_COMPARE(finished.size(),1);
+        QVERIFY(!finished.first().first().toBool());
+        QCOMPARE(controller.profiles().first().active,active);
+        QVERIFY(editor->isVisible());
+        QVERIFY(rollback->isEnabled());
     }
     void groupPickerSearchKeepsStablePopupAndSelection() {
         QWidget anchor; anchor.resize(36, 32); anchor.move(100, 100); anchor.show();
@@ -1803,253 +1814,182 @@ private slots:
     // 一级导航的层级与选中态：字号回到正文档、未选中不画画布、每个路由只点亮一个维度。
     void navigationVisualHierarchyAndSelection() {
         QTemporaryDir data; QVERIFY(seedDashboardFixture(data.path()));
-        AppController controller(data.path(),true); QSignalSpy initialized(&controller,&AppController::initialized);
+        AppController controller(data.path(),true);
+        QSignalSpy initialized(&controller,&AppController::initialized);
         controller.initialize(); QTRY_COMPARE(initialized.size(),1);
-        MainWindow window(&controller); window.resize(1040,720); window.show(); QTest::qWait(30);
-        auto* navigation=banapig::test::requireChild<QListWidget>(&window,"navigation");
+        MainWindow window(&controller); window.resize(840,560); window.show();
         auto* sidebar=banapig::test::requireChild<QWidget>(&window,"sidebar");
-        auto* settingsNav=banapig::test::requireChild<QToolButton>(&window,"sidebarSettings");
-        const auto navRow=[navigation](int view) {
-            for (int row=0;row<navigation->count();++row)
-                if (navigation->item(row)->data(Qt::UserRole).toInt()==view) return row;
-            return -1;
-        };
-        // 一级列表只剩「总览」：配置已拆进工作区，规则从订阅右键进入，设置是左下角齿轮。
-        QCOMPARE(navigation->count(),1);
-        QCOMPARE(navigation->item(navRow(ViewIds::Overview))->text(),QString("总览"));
-        QCOMPARE(navRow(ViewIds::Profiles),-1);
-        QCOMPARE(navRow(ViewIds::Rules),-1);  // 规则从订阅右键进入，不占列表项
-        // 一级文字与正文同档（高于二级 10.5pt 的观感要求由同一 bodyFont 保证），选中 DemiBold。
-        QCOMPARE(UiTheme::navigationFont(false).pointSizeF(),UiTheme::BodyPoints);
-        QCOMPARE(UiTheme::navigationFont(true).pointSizeF(),UiTheme::BodyPoints);
-        QCOMPARE(UiTheme::navigationFont(true).weight(),UiTheme::EmphasisWeight);
-        QCOMPARE(UiTheme::navigationFont(false).weight(),QFont::Normal);
-        QCOMPARE(UiTheme::SidebarBadge,24);
-        const auto activeRows=[navigation] {
-            QList<int> rows;
-            for (int row=0;row<navigation->count();++row)
-                if (navigation->item(row)->data(WindowParts::ActiveNavigationRole).toBool()) rows<<row;
-            return rows;
-        };
-        const auto uniqueHighlight=[&](int view) {
-            window.navigate(Route{view}); QCoreApplication::processEvents();
-            const auto rows=activeRows();
-            QCOMPARE(rows.size(),1);
-            QCOMPARE(rows.first(),navRow(view));
-        };
-        uniqueHighlight(ViewIds::Overview);
-        // 配置影子页没有独立入口：旧键落到影子页时不点亮任何一级项。
-        window.navigate(Route{ViewIds::Profiles}); QCoreApplication::processEvents();
-        QVERIFY(activeRows().isEmpty());
-        // 规则不再是一级入口：导航到规则页时列表无高亮。
-        window.navigate(Route{ViewIds::Rules}); QCoreApplication::processEvents();
-        QVERIFY(activeRows().isEmpty());
-        // 设置不再占用列表项：列表无高亮、齿轮选中。
-        window.navigate(Route{ViewIds::Settings}); QCoreApplication::processEvents();
-        QVERIFY(activeRows().isEmpty());
-        QVERIFY(settingsNav->isChecked());
-        // 设置齿轮是快捷方式：点击后列表里的「设置」同步高亮。
-        window.navigate(Route{ViewIds::Overview}); QCoreApplication::processEvents();
-        QVERIFY(!settingsNav->isChecked());
-        settingsNav->click(); QCoreApplication::processEvents();
-        QCOMPARE(navigation->currentRow(),-1);
-        QVERIFY(settingsNav->isChecked());
-        // Navigation selection has its own neutral surface; table selection stays independent.
-        window.navigate(Route{ViewIds::Overview}); QCoreApplication::processEvents();
-        const auto sampleRow=[&](int view) {
-            const auto rect=navigation->visualItemRect(navigation->item(navRow(view)));
-            const QPoint local=navigation->viewport()->mapTo(sidebar,QPoint(rect.right()-6,rect.center().y()));
-            const auto image=sidebar->grab().toImage();
-            const qreal dpr=image.devicePixelRatio()>0?image.devicePixelRatio():1.0;
-            return image.pixelColor(qRound(local.x()*dpr),qRound(local.y()*dpr));
-        };
-        QCOMPARE(sampleRow(ViewIds::Overview),QColor(UiTheme::isDark()?design::ShadowrocketStyle::navigationDark.selection:design::ShadowrocketStyle::navigationLight.selection));
-        // 工作区路由：一级列表不亮，工作区组内恰有一个分段与一个页面项选中。
-        const std::array<QString,6> pageNames{"workspaceRun","workspaceMembers","workspaceProfiles",
-            "workspaceConnections","workspaceTests","workspaceLogs"};
-        const auto visiblePages=[&] {
-            QStringList names;
-            for (const auto& name:pageNames) if (window.findChild<QToolButton*>(name)->isVisible()) names<<name;
-            return names;
-        };
-        const auto pageLabels=[&] {
-            QStringList labels;
-            for (const auto& name:pageNames) {
-                auto* button=window.findChild<QToolButton*>(name);
-                if (button->isVisible()) labels<<button->text();
+        auto* switcher=banapig::test::requireChild<QWidget>(&window,"workspaceSelector");
+        auto* settings=banapig::test::requireChild<QToolButton>(&window,"sidebarSettings");
+        const std::array names{"workspaceRun","workspaceProfiles","workspaceConnections","workspaceTests","workspaceLogs"};
+        for (const auto area:{WorkspaceArea::Proxy,WorkspaceArea::Tunnel}) {
+            window.navigate(workspaceRoute(area,WorkspacePage::Run));
+            QCoreApplication::processEvents();
+            QVERIFY(switcher->isVisible());
+            QVERIFY(!sidebar->isAncestorOf(switcher));
+            QCOMPARE(switcher->findChildren<QToolButton*>().size(),2);
+            int priorY=-1;
+            for (const auto* name:names) {
+                auto* button=banapig::test::requireChild<QToolButton>(&window,name);
+                QVERIFY(button->isVisible());
+                const int y=button->mapTo(sidebar,QPoint()).y();
+                QVERIFY(y>priorY);
+                priorY=y;
+                QCOMPARE(button->isChecked(),name==names.front());
             }
-            return labels;
-        };
-        window.navigate(workspaceRoute(WorkspaceArea::Proxy,WorkspacePage::Run)); QCoreApplication::processEvents();
-        QVERIFY(activeRows().isEmpty());
-        QVERIFY(banapig::test::requireChild<QToolButton>(&window,"proxyWorkspaceChoice")->isChecked());
-        QVERIFY(!banapig::test::requireChild<QToolButton>(&window,"tunnelWorkspaceChoice")->isChecked());
-        QVERIFY(banapig::test::requireChild<QToolButton>(&window,"workspaceRun")->isChecked());
-        QVERIFY(!banapig::test::requireChild<QToolButton>(&window,"workspaceMembers")->isChecked());
-        QVERIFY(!settingsNav->isChecked());
-        // 代理工作区五项、位置固定（运行/代理配置/连接/网站测试/日志）。
-        // 节点与组入口已删除：节点列表/搜索/筛选/测速/选择都在运行页内。
-        QCOMPARE(visiblePages(),QStringList({"workspaceRun","workspaceProfiles",
-            "workspaceConnections","workspaceTests","workspaceLogs"}));
-        QCOMPARE(pageLabels(),QStringList({"运行","配置","连接","网站测试","日志"}));
-        QVERIFY(!banapig::test::requireChild<QToolButton>(&window,"workspaceMembers")->isVisible());
-        // 分段器使用中性18 DIP轮廓；页面项保留图标接口档位，绘制由导航renderer统一。
-        for (const auto* name:{"proxyWorkspaceChoice","tunnelWorkspaceChoice","workspaceRun","workspaceMembers",
-                               "workspaceProfiles","workspaceConnections","workspaceTests","workspaceLogs"}) {
-            auto* button=banapig::test::requireChild<QToolButton>(&window,name);
-            const int extent=QString::fromLatin1(name).endsWith("WorkspaceChoice")?design::ShadowrocketStyle::icons.body:design::ShadowrocketStyle::navigationIconSize;
-            QCOMPARE(button->iconSize(),QSize(extent,extent));
         }
-        QCOMPARE(settingsNav->iconSize(),QSize(design::ShadowrocketStyle::navigationIconSize,design::ShadowrocketStyle::navigationIconSize));
-        // 组标题：只保留工作区组标题并写区名；单项目的「页面」组标题已删除。
-        QVERIFY(!window.findChild<QLabel*>("navigationGroupTitle"));
-        auto* workspaceGroupTitle=banapig::test::requireChild<QLabel>(&window,"workspaceGroupTitle");
-        QCOMPARE(workspaceGroupTitle->text(),QString("代理工作区"));
-        QVERIFY(workspaceGroupTitle->property("secondary").toBool());
-        QVERIFY(!workspaceGroupTitle->isVisible());
-        // 切到隧道工作区：只渲染四项（连接/网站测试在隧道里没有对应能力），日志仍是末位。
-        banapig::test::requireChild<QToolButton>(&window,"tunnelWorkspaceChoice")->click(); QCoreApplication::processEvents();
-        QCOMPARE(visiblePages(),QStringList({"workspaceRun","workspaceProfiles","workspaceLogs"}));
-        QCOMPARE(pageLabels(),QStringList({"运行","配置","日志"}));
-        QCOMPARE(workspaceGroupTitle->text(),QString("隧道工作区"));
-        for (int slot=0;slot<int(pageNames.size());++slot) {
-            auto* button=window.findChild<QToolButton*>(pageNames[slot]);
-            if (!button->isVisible()) continue;
-            // 固定位置：可见项自上而下按槽位递增。
-            for (int previous=0;previous<slot;++previous) {
-                auto* before=window.findChild<QToolButton*>(pageNames[previous]);
-                if (before->isVisible()) QVERIFY(before->y()<button->y());
-            }
-            QCOMPARE(button->height(),design::ShadowrocketStyle::navigationRowHeight);
-        }
-        // 560 高度预算：工作区页面项 + 组标题 + 分段仍在侧栏内，滚动条不参与。
-        window.resize(840,560); QCoreApplication::processEvents();
-        QCOMPARE(navigation->verticalScrollBarPolicy(),Qt::ScrollBarAlwaysOff);
-        for (int row=0;row<navigation->count();++row)
-            QVERIFY(navigation->viewport()->rect().contains(navigation->visualItemRect(navigation->item(row))));
-        QVERIFY(settingsNav->isVisible());
-        QVERIFY2(settingsNav->geometry().bottom()<=sidebar->height(),
-                 qPrintable(QStringLiteral("settings bottom %1 > sidebar %2").arg(settingsNav->geometry().bottom()).arg(sidebar->height())));
-        // 折叠态同样不得截断（组标题留空保留行高；页面项 tooltip 必须带区名）。
-        auto* toggle=banapig::test::requireChild<QToolButton>(&window,"toggleSidebar");
-        toggle->click(); QCoreApplication::processEvents();
+        banapig::test::requireChild<QToolButton>(&window,"toggleSidebar")->click();
         QCOMPARE(sidebar->width(),design::ShadowrocketStyle::collapsedSidebarWidth);
-        QVERIFY(workspaceGroupTitle->text().isEmpty());
-        QCOMPARE(workspaceGroupTitle->toolTip(),QString("隧道工作区"));
-        for (const auto& name:visiblePages()) {
-            auto* button=window.findChild<QToolButton*>(name);
-            QVERIFY2(button->toolTip().startsWith(QString("隧道工作区 · ")),qPrintable(button->toolTip()));
-        }
-        for (int row=0;row<navigation->count();++row)
-            QVERIFY(navigation->viewport()->rect().contains(navigation->visualItemRect(navigation->item(row))));
-        QVERIFY(settingsNav->isVisible());
-        QVERIFY2(settingsNav->geometry().bottom()<=sidebar->height(),
-                 qPrintable(QStringLiteral("collapsed settings bottom %1 > sidebar %2").arg(settingsNav->geometry().bottom()).arg(sidebar->height())));
-        toggle->click(); QCoreApplication::processEvents();
-        // 回到代理工作区，五项恢复（位置固定，不因切区重排）。
-        banapig::test::requireChild<QToolButton>(&window,"proxyWorkspaceChoice")->click(); QCoreApplication::processEvents();
-        QCOMPARE(visiblePages().size(),5);
-        QCOMPARE(workspaceGroupTitle->text(),QString("代理工作区"));
+        QVERIFY(settings->isVisible());
+        QVERIFY(settings->geometry().bottom()<=sidebar->height());
+        settings->click();
+        QTRY_VERIFY(banapig::test::requireChild<QDialog>(&window,"settingsWindow")->isVisible());
+        QVERIFY(!settings->isChecked());
+        QVERIFY(switcher->isVisible());
     }
 
-    // 入口补齐：七个视图都能从侧栏一次点击到达，旧整数入口与 D1 分段语义落到同一工作区。
     void navigationEntryPointsReachEveryView() {
         QTemporaryDir data; QVERIFY(seedDashboardFixture(data.path()));
-        AppController controller(data.path(),true); QSignalSpy initialized(&controller,&AppController::initialized);
+        auto platform=createPlatformServices();
+        WireGuardStore tunnels(data.path(),platform);
+        const auto source=QByteArray("[Interface]\nAddress=10.42.0.2/32\nPrivateKey=")+QByteArray(32,'a').toBase64()+
+            "\n[Peer]\nPublicKey="+QByteArray(32,'b').toBase64()+"\nEndpoint=192.0.2.1:51820\nAllowedIPs=10.42.0.0/16\n";
+        QVERIFY(tunnels.saveCandidate("Office tunnel",source).result.ok);
+        AppController controller(data.path(),true,nullptr,platform);
+        QSignalSpy initialized(&controller,&AppController::initialized);
         controller.initialize(); QTRY_COMPARE(initialized.size(),1);
-        MainWindow window(&controller); window.resize(1040,720); window.show(); QTest::qWait(30);
-        auto* navigation=banapig::test::requireChild<QListWidget>(&window,"navigation");
-        auto* settingsNav=banapig::test::requireChild<QToolButton>(&window,"sidebarSettings");
-        const auto navRow=[navigation](int view) {
-            for (int row=0;row<navigation->count();++row)
-                if (navigation->item(row)->data(Qt::UserRole).toInt()==view) return row;
-            return -1;
-        };
-        QCOMPARE(navigation->count(),1);  // 一级列表只剩「总览」；配置已拆进工作区页面
-        const auto clickNav=[&](int view) {
-            if (navRow(view)<0) { settingsNav->click(); QCoreApplication::processEvents(); return; }
-            QTest::mouseClick(navigation->viewport(),Qt::LeftButton,{},navigation->visualItemRect(navigation->item(navRow(view))).center());
+        MainWindow window(&controller); window.resize(1040,720); window.show();
+        auto* categories=banapig::test::requireChild<QTabBar>(&window,"workspaceCategories");
+        const auto visit=[&](const char* button,int view) {
+            auto* control=banapig::test::requireChild<QToolButton>(&window,button);
+            QVERIFY(control->isVisible());
+            control->click();
             QCoreApplication::processEvents();
+            QCOMPARE(window.currentRoute().view,view);
         };
-        clickNav(ViewIds::Overview);
-        QCOMPARE(window.currentRoute().view,int(ViewIds::Overview));
-        // 工作区页面项：每一项一次点击直达对应视图（代理五项 / 隧道四项）。
-        // 代理没有独立的节点与组页：节点列表在运行页内，成员槽只服务隧道的 Peer 页。
-        auto* proxyChoice=banapig::test::requireChild<QToolButton>(&window,"proxyWorkspaceChoice");
-        auto* tunnelChoice=banapig::test::requireChild<QToolButton>(&window,"tunnelWorkspaceChoice");
-        const auto clickPage=[&](const char* name,const Route& expected) {
-            banapig::test::requireChild<QToolButton>(&window,name)->click(); QCoreApplication::processEvents();
-            QCOMPARE(window.currentRoute(),expected);
+        const auto capture=[&](const QString& name) {
+            const auto path=qEnvironmentVariable("BANAPIG_UI_SCREENSHOTS");
+            if (!path.isEmpty()) {
+                QDir().mkpath(path);
+                QVERIFY(window.grab().save(path+"/"+name+".png"));
+            }
         };
-        proxyChoice->click(); QCoreApplication::processEvents();
-        clickPage("workspaceRun",workspaceRoute(WorkspaceArea::Proxy,WorkspacePage::Run));
-        clickPage("workspaceProfiles",Route{ViewIds::ProxyProfiles,kNoCategory,HomeAnchor::Control,-1,WorkspaceArea::Proxy});
-        clickPage("workspaceConnections",Route{ViewIds::ProxyConnections,kNoCategory,HomeAnchor::Control,-1,WorkspaceArea::Proxy});
-        clickPage("workspaceTests",Route{ViewIds::ProxyTests,kNoCategory,HomeAnchor::Control,-1,WorkspaceArea::Proxy});
-        clickPage("workspaceLogs",Route{ViewIds::ProxyLogs,kNoCategory,HomeAnchor::Control,-1,WorkspaceArea::Proxy});
-        tunnelChoice->click(); QCoreApplication::processEvents();
-        clickPage("workspaceRun",workspaceRoute(WorkspaceArea::Tunnel,WorkspacePage::Run));
-        QVERIFY(!banapig::test::requireChild<QToolButton>(&window,"workspaceMembers")->isVisible());
-        window.navigate(workspaceRoute(WorkspaceArea::Tunnel,WorkspacePage::Members));
-        QCOMPARE(window.currentRoute().view,int(ViewIds::TunnelPeers));
-        clickPage("workspaceProfiles",Route{ViewIds::TunnelProfiles,kNoCategory,HomeAnchor::Control,-1,WorkspaceArea::Tunnel});
-        clickPage("workspaceLogs",Route{ViewIds::TunnelLogs,kNoCategory,HomeAnchor::Control,-1,WorkspaceArea::Tunnel});
-        window.navigate(Route{ViewIds::Rules}); QCoreApplication::processEvents();
-        QCOMPARE(window.currentRoute().view,int(ViewIds::Rules));
-        QCOMPARE(navigation->currentRow(),-1);  // 规则不占列表项
-        clickNav(ViewIds::Settings);  // 左下角齿轮
-        QCOMPARE(window.currentRoute().view,int(ViewIds::Settings));
-        clickNav(ViewIds::Overview);
-        proxyChoice->click(); QCoreApplication::processEvents();
-        banapig::test::requireChild<QToolButton>(&window,"workspaceRun")->click(); QCoreApplication::processEvents();
-        QCOMPARE(window.currentRoute(),workspaceRoute(WorkspaceArea::Proxy,WorkspacePage::Run));
-        QCOMPARE(window.currentRoute().view,int(ViewIds::Home));
-        banapig::test::requireChild<QToolButton>(&window,"tunnelWorkspaceChoice")->click(); QCoreApplication::processEvents();
-        // 切区恢复的是该区上次页面（这里的隧道区上次停在日志页），不再一律回运行页。
-        QCOMPARE(window.currentRoute(),workspaceRoute(WorkspaceArea::Tunnel,WorkspacePage::Logs));
+        visit("workspaceRun",ViewIds::Home);
+        auto* title=banapig::test::requireChild<QLabel>(&window,"topbarTitle");
+        QVERIFY(title->contentsRect().width()>=title->fontMetrics().horizontalAdvance(title->text()));
+        capture("merged-home-proxy");
+        visit("tunnelWorkspaceChoice",ViewIds::Tunnel);
+        capture("merged-home-tunnel");
+        visit("workspaceProfiles",ViewIds::ProxyProfiles);
+        QVERIFY(categories->isVisible());
+        QCOMPARE(categories->currentIndex(),0);
+        capture("merged-profiles-proxy");
+        categories->setCurrentIndex(1);
+        QCOMPARE(window.currentRoute().view,int(ViewIds::TunnelProfiles));
+        auto* tunnelCards=banapig::test::requireChild<QListView>(&window,"tunnelProfileList");
+        QTRY_COMPARE(tunnelCards->model()->rowCount(),1);
+        auto* tunnelCard=tunnelCards->indexWidget(tunnelCards->model()->index(0,0));
+        QVERIFY(tunnelCard);
+        QVERIFY(banapig::test::requireChild<QLabel>(tunnelCard,"profileCardSource")->text().startsWith("WireGuard"));
+        capture("merged-profiles-tunnel");
+        visit("workspaceLogs",ViewIds::ProxyLogs);
+        QCOMPARE(categories->currentIndex(),0);
+        categories->setCurrentIndex(1);
         QCOMPARE(window.currentRoute().view,int(ViewIds::TunnelLogs));
-        // §10.1：切区恢复该区上次页面（取代 ADR 0062 §3 的「总回运行」）。
-        window.navigate(workspaceRoute(WorkspaceArea::Tunnel,WorkspacePage::Members)); QCoreApplication::processEvents();
-        // 复核③：成员页是独立视图，不再用隧道锚点表达。
-        QCOMPARE(window.currentRoute().view,int(ViewIds::TunnelPeers));
-        QCOMPARE(window.currentRoute().area,WorkspaceArea::Tunnel);
-        window.navigate(workspaceRoute(WorkspaceArea::Proxy,WorkspacePage::Logs)); QCoreApplication::processEvents();
-        QCOMPARE(window.currentRoute().view,int(ViewIds::ProxyLogs));
-        QCOMPARE(window.currentRoute().area,WorkspaceArea::Proxy);
-        tunnelChoice->click(); QCoreApplication::processEvents();
-        QCOMPARE(window.currentRoute(),workspaceRoute(WorkspaceArea::Tunnel,WorkspacePage::Members));
-        proxyChoice->click(); QCoreApplication::processEvents();
-        QCOMPARE(window.currentRoute(),workspaceRoute(WorkspaceArea::Proxy,WorkspacePage::Logs));
-        // 旧整数入口归一化：0/2 都 → Home 代理运行页（节点区在运行页内）；数据保持全局。
-        window.setPage(0);
-        QCOMPARE(window.currentRoute().area,WorkspaceArea::Proxy);
-        QCOMPARE(window.currentRoute().view,int(ViewIds::Home));
-        QCOMPARE(window.currentRoute().anchor,HomeAnchor::Control);
-        window.setPage(2);
-        QCOMPARE(window.currentRoute().area,WorkspaceArea::Proxy);
-        QCOMPARE(window.currentRoute().view,int(ViewIds::Home));
-        QCOMPARE(window.currentRoute().anchor,HomeAnchor::Control);
-        for (const auto& entry:QList<QPair<int,int>>{{4,ViewIds::ProxyConnections},{5,ViewIds::ProxyLogs},{7,ViewIds::ProxyTests}}) {
-            window.setPage(entry.first);
-            QCOMPARE(window.currentRoute().view,entry.second);
-            QCOMPARE(window.currentRoute().area,WorkspaceArea::Proxy);
-        }
-        // 托盘仍用页号算术，落点由 fromLegacyPage 决定，与侧栏一致；P2.4：旧整数 1 → 代理配置页。
-        QCOMPARE(fromLegacyPage(1).view,int(ViewIds::ProxyProfiles));
-        QCOMPARE(fromLegacyPage(1).area,WorkspaceArea::Proxy);
+        visit("workspaceConnections",ViewIds::ProxyConnections);
+        QVERIFY(!categories->isVisible());
+        visit("workspaceTests",ViewIds::ProxyTests);
+        banapig::test::requireChild<QPushButton>(&window,"websiteAccessChecks")->click();
+        auto* access=banapig::test::requireChild<QDialog>(&window,"websiteAccessChecksDialog");
+        QVERIFY(access->isVisible());
+        QVERIFY(access->findChild<QWidget*>("overviewAccessCheck"));
+        access->reject();
+        QTRY_VERIFY(!window.findChild<QDialog*>("websiteAccessChecksDialog"));
+        auto* chart=banapig::test::requireChild<QWidget>(&window,"overviewTrafficPanel");
+        auto* chartOwner=chart->parentWidget();
+        banapig::test::requireChild<QToolButton>(&window,"sidebarTrafficDetails")->click();
+        auto* traffic=banapig::test::requireChild<QDialog>(&window,"trafficDetailsDialog");
+        QVERIFY(traffic->isVisible());
+        QVERIFY(traffic->isAncestorOf(chart));
+        traffic->reject();
+        QCOMPARE(chart->parentWidget(),chartOwner);
+        visit("workspaceRun",ViewIds::Tunnel);
+        visit("proxyWorkspaceChoice",ViewIds::Home);
+        visit("workspaceProfiles",ViewIds::TunnelProfiles);
+        QCOMPARE(categories->currentIndex(),1);
+        categories->setCurrentIndex(0);
+        visit("workspaceLogs",ViewIds::TunnelLogs);
+        QCOMPARE(categories->currentIndex(),1);
+        visit("workspaceProfiles",ViewIds::ProxyProfiles);
+        banapig::test::requireChild<QToolButton>(&window,"sidebarSettings")->click();
+        QTRY_VERIFY(banapig::test::requireChild<QDialog>(&window,"settingsWindow")->isVisible());
+        QCOMPARE(window.currentRoute().view,int(ViewIds::ProxyProfiles));
+        QVERIFY(categories->isVisible());
         QCOMPARE(fromLegacyPage(4).view,int(ViewIds::ProxyConnections));
-        QCOMPARE(fromLegacyPage(6).view,int(ViewIds::Settings));
-        QCOMPARE(fromLegacyPage(4).area,WorkspaceArea::Proxy);
-        // 设置齿轮与列表项选中态一致（点齿轮高亮列表项，点列表项点亮齿轮）。
-        window.setPage(3); QCoreApplication::processEvents();
-        QCOMPARE(navigation->currentRow(),-1);
-        settingsNav->click(); QCoreApplication::processEvents();
-        QCOMPARE(navigation->currentRow(),-1);
-        QVERIFY(settingsNav->isChecked());
-        clickNav(ViewIds::Overview);
-        QVERIFY(!settingsNav->isChecked());
-        clickNav(ViewIds::Settings);
-        QVERIFY(settingsNav->isChecked());
+        QCOMPARE(fromLegacyPage(1).view,int(ViewIds::ProxyProfiles));
+    }
+
+    void settingsWindowRetainsWorkspaceAndDirectory() {
+        QTemporaryDir data; QVERIFY(seedDashboardFixture(data.path()));
+        AppController controller(data.path(),true);
+        QSignalSpy initialized(&controller,&AppController::initialized);
+        controller.initialize(); QTRY_COMPARE(initialized.size(),1);
+        MainWindow window(&controller); window.show();
+        window.navigate(Route{ViewIds::ProxyConnections});
+        const auto before=window.currentRoute();
+        auto* directory=banapig::test::requireChild<QWidget>(&window,"settingsDirectory");
+        auto* gear=banapig::test::requireChild<QToolButton>(&window,"sidebarSettings");
+        gear->click();
+        auto* panel=banapig::test::requireChild<QDialog>(&window,"settingsWindow");
+        QTRY_VERIFY(panel->isVisible());
+        QVERIFY(!panel->isModal());
+        QVERIFY(panel->isAncestorOf(directory));
+        QCOMPARE(window.currentRoute(),before);
+        gear->click();
+        QCOMPARE(window.findChildren<QDialog*>("settingsWindow").size(),1);
+        auto* categories=banapig::test::requireChild<QListWidget>(panel,"settingsWindowCategories");
+        QVERIFY(categories->count()>=10);
+        const auto capture=[&](const QString& name) {
+            const auto output=qEnvironmentVariable("BANAPIG_UI_SCREENSHOTS");
+            if (!output.isEmpty()) { QDir().mkpath(output); QVERIFY(panel->grab().save(output+"/"+name+".png")); }
+        };
+        auto* search=banapig::test::requireChild<QLineEdit>(panel,"settingsSearch");
+        auto* scroll=banapig::test::requireChild<QScrollArea>(panel,"settingsDirectoryScroll");
+        const auto* appearance=banapig::test::requireChild<QPushButton>(panel,"settingsAppearanceRow");
+        QVERIFY(appearance->isVisible());
+        QTRY_VERIFY(panel->rect().contains(search->mapTo(panel,search->rect().bottomRight())));
+        QTRY_COMPARE(scroll->verticalScrollBar()->maximum(),0);
+        QTRY_VERIFY(!scroll->verticalScrollBar()->isVisible());
+        capture("settings-window");
+        auto* diagnostics=banapig::test::requireChild<QWidget>(panel,"settingsFilesSection");
+        categories->setCurrentRow(categories->count()-1);
+        QTRY_VERIFY(diagnostics->isVisible());
+        QVERIFY(!appearance->isVisible());
+        QTRY_VERIFY(panel->rect().contains(diagnostics->mapTo(panel,diagnostics->rect().bottomRight())));
+        QTRY_COMPARE(scroll->verticalScrollBar()->maximum(),0);
+        QTRY_VERIFY(!scroll->verticalScrollBar()->isVisible());
+        capture("settings-window-diagnostics");
+        search->setText(QCoreApplication::translate("Settings","Core version"));
+        QTest::keyClick(search,Qt::Key_Return);
+        QTRY_VERIFY(banapig::test::requireChild<QPushButton>(panel,"manageCoreUpdate")->isVisible());
+        QVERIFY(!diagnostics->isVisible());
+        window.openSettingsTask("network");
+        auto* row=banapig::test::requireChild<QPushButton>(panel,"settingsRuntimeRow");
+        QTRY_VERIFY(row->isVisible());
+        QVERIFY(!diagnostics->isVisible());
+        row->click();
+        auto* editor=banapig::test::requireChild<QDialog>(panel,"settingsTaskWindow");
+        QTRY_VERIFY(editor->isVisible());
+        QCOMPARE(window.currentRoute(),before);
+        editor->close();
+        QTRY_VERIFY(!editor->isVisible());
+        panel->reject();
+        QVERIFY(!panel->isVisible());
+        QCOMPARE(window.currentRoute(),before);
+        gear->click();
+        QTRY_VERIFY(panel->isVisible());
+        QCOMPARE(banapig::test::requireChild<QWidget>(panel,"settingsDirectory"),directory);
+        QCOMPARE(window.currentRoute(),before);
     }
 
     // 批 3 I3：重复点击当前导航项给 2s 短提示；既有操作消息不被覆盖。
@@ -2126,8 +2066,9 @@ private slots:
         auto* gear=banapig::test::requireChild<QToolButton>(&window,"sidebarSettings");
         banapig::test::keyboardFocus(gear); QCoreApplication::processEvents();
         QTest::keyClick(gear,Qt::Key_Return); QCoreApplication::processEvents();
-        QCOMPARE(window.currentRoute().view,int(ViewIds::Settings));
-        QVERIFY(gear->isChecked());
+        QCOMPARE(window.currentRoute().view,int(ViewIds::Overview));
+        QVERIFY(banapig::test::requireChild<QDialog>(&window,"settingsWindow")->isVisible());
+        QVERIFY(!gear->isChecked());
     }
 
     // 批 3 I8：任务页 Esc 返回目录，焦点回到打开它之前的控件。
@@ -2598,7 +2539,7 @@ private slots:
         QCOMPARE(banapig::test::requireChild<QLabel>(&window,"overviewBannerMetric2")->text(),QString("—"));
         auto& metrics=const_cast<QJsonObject&>(controller.homeMetrics()->snapshot());metrics={{"core_working_set",64.0*1024*1024},{"active_count",12}};
         emit const_cast<HomeMetrics*>(controller.homeMetrics())->changed();
-        QCOMPARE(banapig::test::requireChild<QLabel>(&window,"overviewBannerMetric2")->text(),QString("64.0 MiB"));QCOMPARE(banapig::test::requireChild<QLabel>(&window,"overviewBannerMetric3")->text(),QString("12"));
+        QCOMPARE(banapig::test::requireChild<QLabel>(&window,"overviewBannerMetric2")->text(),QString("64.0 MiB"));QVERIFY(!window.findChild<QLabel*>("overviewBannerMetric3"));
         const auto* batch=controller.connectivity()->accessCheck();QCOMPARE(batch->targets(),controller.websiteTests()->targets());
         QCOMPARE(batch->targets().size(),12);QVERIFY(!batch->running());
         for(const auto& item:batch->targets()){QVERIFY(window.findChild<QWidget*>("overviewAccessCard_"+item.id));QCOMPARE(banapig::test::requireChild<QLabel>(&window,("overviewAccessDelay_"+item.id).toUtf8().constData())->text(),QString("—"));}
@@ -2634,6 +2575,22 @@ private slots:
             QCOMPARE(commands.size(),0);QVERIFY(!batch->running());QCOMPARE(platform->writes,0);
         }
         detail->reject();
+        QCoreApplication::sendPostedEvents(nullptr,QEvent::DeferredDelete);
+        auto& runtime=const_cast<AppState&>(controller.state());
+        runtime.ready=true;
+        const_cast<QJsonObject&>(controller.proxies())={{"DIRECT",QJsonObject{{"type","Direct"}}}};
+        evidence.outcome=AccessCheckOutcome::ProxyFailed;
+        emit google->changed();
+        banapig::test::requireChild<QPushButton>(&window,"overviewAccessTarget_google")->click();
+        banapig::test::requireChild<QPushButton>(&window,"overviewAccessRecover")->click();
+        QCOMPARE(window.currentRoute().view,int(ViewIds::ProxyTests));
+        QVERIFY(!controller.websiteTests()->running());
+        auto* testPage=banapig::test::requireChild<QWidget>(&window,"proxyTestsPage");
+        auto* focused=testPage->focusWidget();
+        QVERIFY(focused);
+        QCOMPARE(focused->property("targetId").toString(),QString("google"));
+        QCOMPARE(commands.size(),0);
+        window.navigate(Route{ViewIds::Overview});
         banapig::test::requireChild<QPushButton>(&window,"overviewAccessEditTargets")->click();
         auto* editor=window.findChild<QDialog*>("websiteTargetsDialog");QVERIFY(editor);QTRY_VERIFY(editor->isVisible());editor->reject();
         QJsonArray custom{QJsonObject{{"id","google"},{"name","Google"},{"url","https://www.google.com/generate_204"}},QJsonObject{{"id","custom-site"},{"name","自定义网站"},{"url","https://example.org/"}}};
@@ -2643,6 +2600,23 @@ private slots:
     }
 
     void overviewQuickControlsFollowObservedState(){
+        {
+            QTemporaryDir data;auto platform=std::make_shared<ConsentPlatform>();
+            AppController controller(data.path(),true,nullptr,platform);
+            QSignalSpy initialized(&controller,&AppController::initialized),commands(&controller,&AppController::operationStarted);
+            controller.initialize();QTRY_COMPARE(initialized.size(),1);
+            auto& empty=const_cast<AppState&>(controller.state());
+            empty.proxy=ProxyState::Unknown;
+            MainWindow window(&controller);window.show();window.navigate(Route{ViewIds::Overview});
+            auto* import=banapig::test::requireChild<QPushButton>(&window,"overviewProxyAction");
+            QVERIFY(import->property("opensImport").toBool());
+            QVERIFY(!import->text().isEmpty());
+            QVERIFY(banapig::test::requireChild<QCheckBox>(&window,"overviewProxyToggle")->isHidden());
+            import->click();
+            QCOMPARE(window.currentRoute().view,int(ViewIds::ProxyProfiles));
+            QCOMPARE(commands.size(),0);QCOMPARE(platform->writes,0);
+        }
+
         AppState state;state.busy=false;state.ready=true;state.core=CoreState::Running;state.proxy=ProxyState::Disabled;
         QVERIFY(!proxyControlView(state,true,false).checked);QCOMPARE(overviewProxyStatus(state).text,QString("未开启"));
         state.proxy=ProxyState::External;QVERIFY(!proxyControlView(state,true,false).checked);QVERIFY(proxyControlView(state,true,false).enabled);
@@ -3162,26 +3136,12 @@ private slots:
         for (int i=0;i<40;++i) { const auto name=QString("JP 日本 节点 %1").arg(i); members.append(name); proxies.insert(name,QJsonObject{{"type","Http"}}); }
         proxies.insert("日常选择",QJsonObject{{"type","Selector"},{"all",members},{"now",members.first()}});
         MainWindow window(&controller); window.resize(1040,720); window.show(); QTest::qWait(40);
-        auto* sidebar=window.findChild<QWidget*>("sidebar"); auto* navigation=window.findChild<QListWidget*>("navigation");
-        QVERIFY(sidebar && navigation); QCOMPARE(sidebar->width(),200);
-        const auto firstNav=navigation->visualItemRect(navigation->item(0));
-        QCOMPARE(navigation->count(),1);  // 一级列表只剩总览；设置是左下角齿轮
-        QCOMPARE(firstNav.height(),design::ShadowrocketStyle::navigationRowHeight);
-        QVERIFY(firstNav.width()>=navigation->viewport()->width()-8);
-        QVERIFY(navigation->viewport()->rect().contains(firstNav));
-        auto* brandHeader=window.findChild<QWidget*>("sidebarBrandHeader");
-        auto* settingsNav=window.findChild<QToolButton*>("sidebarSettings");
-        QVERIFY(brandHeader&&settingsNav);
+        auto* sidebar=banapig::test::requireChild<QWidget>(&window,"sidebar");
+        auto* homeNav=banapig::test::requireChild<QToolButton>(&window,"workspaceRun");
+        auto* settingsNav=banapig::test::requireChild<QToolButton>(&window,"sidebarSettings");
+        QCOMPARE(sidebar->width(),UiTheme::SidebarWidth);
+        QVERIFY(homeNav->isVisible());
         QVERIFY(!window.findChild<QLabel*>("sidebarVersion"));
-        QVERIFY(brandHeader->y()<navigation->y());
-        QVERIFY(settingsNav->y()>navigation->y()+firstNav.height()*navigation->count());
-        // 单项目分组不加组标题；工作区组标题写区名。
-        QVERIFY(!window.findChild<QLabel*>("navigationGroupTitle"));
-        auto* workspaceGroupTitle=window.findChild<QLabel*>("workspaceGroupTitle");
-        QVERIFY(workspaceGroupTitle);
-        QCOMPARE(workspaceGroupTitle->text(),QString("代理工作区"));
-        QVERIFY(workspaceGroupTitle->property("secondary").toBool());
-        QVERIFY(!workspaceGroupTitle->isVisible());
         QCOMPARE(settingsNav->height(),design::ShadowrocketStyle::navigationRowHeight);
         QVERIFY(settingsNav->width()>32);
         auto& preferences=const_cast<Settings&>(controller.settings());
@@ -3192,10 +3152,13 @@ private slots:
             preferences.textScale=scale;
             UiTheme::setPreferences(theme,scale);
             window.navigate(Route{ViewIds::Home});
-            QTRY_COMPARE(navigation->visualItemRect(navigation->item(0)).height(),design::ShadowrocketStyle::navigationRowHeight);
+            QTRY_COMPARE(homeNav->height(),design::ShadowrocketStyle::navigationRowHeight);
             QVERIFY(!settingsNav->isChecked());
             QTest::mouseClick(settingsNav,Qt::LeftButton,Qt::NoModifier,QPoint(8,settingsNav->height()-3));
-            QVERIFY(settingsNav->isChecked());
+            auto* settingsDialog=banapig::test::requireChild<QDialog>(&window,"settingsWindow");
+            QVERIFY(settingsDialog->isVisible());
+            settingsDialog->reject();
+            QVERIFY(!settingsNav->isChecked());
             QTRY_COMPARE(settingsNav->height(),design::ShadowrocketStyle::navigationRowHeight);
         }
         preferences.appearance=appearance;
@@ -3203,7 +3166,7 @@ private slots:
         UiTheme::setPreferences(appearance,textScale);
         window.navigate(Route{ViewIds::Home});
         const auto save=[&](const QString& name) { const auto output=qEnvironmentVariable("BANAPIG_UI_SCREENSHOTS"); if (!output.isEmpty()) { QDir().mkpath(output); QVERIFY(window.grab().save(output+"/u11-"+name+".png")); } };
-        auto* title=window.findChild<QLabel*>("topbarTitle"); QCOMPARE(title->text(),QString("代理 / 运行"));
+        auto* title=window.findChild<QLabel*>("topbarTitle"); QCOMPARE(title->text(),QString("首页"));
         QVERIFY(!banapig::test::requireChild<QToolButton>(&window,"toolbarAdd")->isVisible()); QVERIFY(!window.findChild<QToolButton*>("toolbarImport")); QVERIFY(!window.findChild<QToolButton*>("topbarMore"));
         QVERIFY(banapig::test::requireChild<QComboBox>(&window,"nodeProfile")->isHidden()); QVERIFY(banapig::test::requireChild<QToolButton>(&window,"browseGroup")->isVisible());
         auto* nodes=window.findChild<QListView*>("nodeList"); QVERIFY(nodes->model()->rowCount()>1); QCOMPARE(nodes->model()->index(0,0).data().toString(),QString("日常选择"));
@@ -5181,9 +5144,9 @@ private slots:
         QVERIFY(!banapig::test::requireChild<QLabel>(&window,"topbarStatusText")->isVisible());
         QVERIFY(!window.findChild<QLabel*>("sidebarProduct"));
         // 旧入口 0/2 归一化为代理工作区的运行页（节点信息在运行页内），标题沿用工作区口径。
-        window.setPage(0); QCOMPARE(topbarTitle->text(),QString("代理 / 运行")); QCOMPARE(window.windowTitle(),QString("Banapig · 代理 / 运行"));
-        window.setPage(2); QCOMPARE(topbarTitle->text(),QString("代理 / 运行")); QCOMPARE(window.windowTitle(),QString("Banapig · 代理 / 运行"));
-        window.setPage(1); QCOMPARE(topbarTitle->text(),QString("代理 / 配置")); QCOMPARE(window.windowTitle(),QString("Banapig · 代理 / 配置"));
+        window.setPage(0); QCOMPARE(topbarTitle->text(),QString("首页")); QCOMPARE(window.windowTitle(),QString("Banapig · 代理 / 运行"));
+        window.setPage(2); QCOMPARE(topbarTitle->text(),QString("首页")); QCOMPARE(window.windowTitle(),QString("Banapig · 代理 / 运行"));
+        window.setPage(1); QCOMPARE(topbarTitle->text(),QString("配置")); QCOMPARE(window.windowTitle(),QString("Banapig · 代理 / 配置"));
         // 同一顶栏在所有视图里位置一致：不再由各页标题行替换。
         for (const int page:{3,4,5,7}) { window.setPage(page); QCoreApplication::processEvents(); QCOMPARE(topbar->geometry(),host); QVERIFY(topbar->isVisible()); }
         // W3：兼容入口 7 落到独立的网站测试页，标题是工作区口径。

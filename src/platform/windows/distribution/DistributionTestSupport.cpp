@@ -11,6 +11,11 @@ bool inTemp(fs::path path) {
     return value.size()>prefix.size()&&CompareStringOrdinal(value.c_str(),int(prefix.size()),prefix.c_str(),int(prefix.size()),TRUE)==CSTR_EQUAL;
 }
 }
+Outcome withMaintenanceLock(const fs::path& root,const std::function<Outcome()>& work){
+ if(!inTemp(root)||!safeTree(root))return fail("Unsafe maintenance fixture");
+ try{Lock hold(root,L"Maintenance",0);return work();}
+ catch(const std::exception& e){return {false,e.what()};}
+}
 Outcome withReadLease(const fs::path& file,const std::function<Outcome()>& work) {
  if(!inTemp(file)||!safeTree(file))return fail("Unsafe lease fixture");
  HANDLE held=CreateFileW(file.c_str(),GENERIC_READ,FILE_SHARE_READ|FILE_SHARE_WRITE,nullptr,OPEN_EXISTING,FILE_ATTRIBUTE_NORMAL,nullptr);

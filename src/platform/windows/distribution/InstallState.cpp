@@ -38,9 +38,9 @@ static Outcome publish(const fs::path& root,const std::string& version,const std
  state.pending=version;return saveState(root,state);
 }
 Outcome registerVersion(const fs::path& root,const std::string& v,const std::string& digest){try{Lock lock(root);return publish(root,v,digest);}catch(const std::exception&e){return {false,e.what()};}}
-Outcome stage(const fs::path& root,const fs::path& source,const std::string& v,const std::string& digest,const std::function<bool()>& cancelled){
+static Outcome preparePayload(const fs::path& root,const fs::path& source,const std::string& v,const std::string& digest,const std::function<bool()>& cancelled){
  try{
-  Lock lock(root);if(digest.size()!=64||!validVersion(v)||!safeTree(root/L"versions"))return fail("Invalid update transaction");
+  if(digest.size()!=64||!validVersion(v)||!safeTree(root/L"versions"))return fail("Invalid update transaction");
   auto checked=verify(source,v,digest);if(!checked)return checked;
   if(cancelled&&cancelled())return fail("Update cancelled");
   auto target=root/L"versions"/v;
@@ -58,7 +58,35 @@ Outcome stage(const fs::path& root,const fs::path& source,const std::string& v,c
     if(cancelled&&cancelled())throw std::runtime_error("Update cancelled");fs::rename(temp,target);
    }catch(...){if(safeTree(temp))fs::remove_all(temp);throw;}
   }
-  if(cancelled&&cancelled())return fail("Update cancelled");return publish(root,v,digest);
+  if(cancelled&&cancelled())return fail("Update cancelled");return verify(target,v,digest);
+ }catch(const std::exception&e){return {false,e.what()};}
+}
+Outcome stage(const fs::path& root,const fs::path& source,const std::string& v,const std::string& digest,const std::function<bool()>& cancelled){
+ try{
+  Lock maintenance(root,L"Maintenance");
+  Lock update(root);
+  const auto prepared=preparePayload(root,source,v,digest,cancelled);
+  if(!prepared)return prepared;
+  if(cancelled&&cancelled())return fail("Update cancelled");
+  return publish(root,v,digest);
+ }catch(const std::exception&e){return {false,e.what()};}
+}
+Outcome installRoot(const fs::path& root,const fs::path& source,const std::string& v,const std::string& digest){
+ try{
+  // The NSIS Section owns Maintenance while invoking this child and writing installer metadata.
+  if(!installerGateHeld(root))return fail("Installation maintenance lock is not held");
+  Lock update(root);
+  const auto idle=checkIdle(root);
+  if(!idle)return idle;
+  State state;const auto read=readState(root,state);
+  if(!read)return read;
+  if(!state.active.empty()&&state.active!=v&&!versionLess(state.active,v))return fail("Downgrade rejected");
+  if(!state.pending.empty()&&state.pending!=v&&versionLess(v,state.pending))return fail("A newer update is already pending");
+  const auto prepared=preparePayload(root,source,v,digest,{});
+  if(!prepared)return prepared;
+  const auto bootstraps=replaceBootstraps(root,ownExecutable().parent_path());
+  if(!bootstraps)return bootstraps;
+  return publish(root,v,digest);
  }catch(const std::exception&e){return {false,e.what()};}
 }
 Outcome confirm(const fs::path& root,const std::string& v){try{Lock lock(root);State s;auto r=readState(root,s);if(!r)return r;if(s.active!=v)return fail("Another version is active");if(s.trial==v){s.trial.clear();return saveState(root,s);}return {};}catch(const std::exception&e){return {false,e.what()};}}

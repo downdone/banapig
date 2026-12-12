@@ -9,6 +9,7 @@
 #include <QFile>
 #include <QJsonDocument>
 #include <QJsonObject>
+#include <utility>
 
 namespace banapig {
 GuiHost::GuiHost(AppController* controller, bool trayAvailable, QObject* parent) : QObject(parent), controller_(controller), trayAvailable_(trayAvailable) {}
@@ -29,10 +30,10 @@ void GuiHost::show(int page) {
             bool restored=false;
             if (!settings.startupRoute.isEmpty())
                 if (const auto parsed=routeFromKey(settings.startupRoute))
-                    if (isRoutableView(*parsed)) { route_=*parsed; restored=true; }
+                    if (isRoutableView(*parsed)) { route_=parsed->view==ViewIds::Overview?workspaceRoute(WorkspaceArea::Proxy,WorkspacePage::Run):*parsed; restored=true; }
             if (!restored) {
                 const int startup=settings.startupPage;
-                if (startup==0) route_=Route{ViewIds::Overview};
+                if (startup==0) route_=workspaceRoute(WorkspaceArea::Proxy,WorkspacePage::Run);
                 else if (startup==2) route_=workspaceRoute(WorkspaceArea::Proxy,WorkspacePage::Members);
                 else route_=fromLegacyPage(startup);
             }
@@ -42,7 +43,22 @@ void GuiHost::show(int page) {
     routeKnown_ = true;
     show(route_);
 }
+void GuiHost::showSettingsTask(const QString& task) {
+    // A tray command can arrive while a lightweight window is retiring.
+    if (window_&&!retiring_) {
+        window_->openSettingsTask(task);
+        return;
+    }
+    pendingSettingsTask_=task.isEmpty()?QStringLiteral("settings"):task;
+    if (route_.view==ViewIds::Settings) route_=workspaceRoute(WorkspaceArea::Proxy,WorkspacePage::Run);
+    show(route_);
+}
 void GuiHost::show(Route route) {
+    if (route.view==ViewIds::Settings) {
+        const QStringList legacyTasks{"startup","network","engine"};
+        showSettingsTask(legacyTasks.value(route.category));
+        return;
+    }
     if (isRoutableView(route)) route_ = route;
     routeKnown_ = true;
     if (retiring_) { reopen_ = true; return; }
@@ -78,9 +94,14 @@ void GuiHost::show(Route route) {
     } else window_->navigate(route_);
     window_->show(); window_->raise(); window_->activateWindow();
     shown_ = true;
+    if (!pendingSettingsTask_.isEmpty()) {
+        const auto task=std::exchange(pendingSettingsTask_,QString{});
+        window_->openSettingsTask(task=="settings"?QString():task);
+    }
 }
 void GuiHost::dispose() {
     reopen_ = false;
+    pendingSettingsTask_.clear();
     ++scheduleGeneration_;
     if (window_) { disconnect(window_, nullptr, this, nullptr); delete window_; }
     retiring_ = false; UiIcons::invalidate(); QPixmapCache::clear();

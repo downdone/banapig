@@ -19,6 +19,7 @@ public:
     void show(int page = -1);
     // 路由入口：设置分类与首页锚点都随 Route 一起保存/恢复。
     void show(Route route);
+    void showSettingsTask(const QString& task);
     MainWindow* window() const { return window_; }
     void dispose();
     void requestExit();
@@ -32,6 +33,7 @@ private:
     bool routeKnown_ = false;
     int memberView_ = -1;
     QByteArray geometry_;
+    QString pendingSettingsTask_;
     QJsonObject nodeBookmark_;
     WorkspaceBookmark workspaceBookmark_;
     QPointer<MainWindow> window_;

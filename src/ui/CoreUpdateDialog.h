@@ -16,6 +16,7 @@ class CoreUpdateDialog final:public TaskDialog {
 public:
     CoreUpdateDialog(AppController* controller,QWidget* parent=nullptr);
     ~CoreUpdateDialog() override;
+    bool ownsReceipt() const { return claim_.active(); }
 private:
     void inspect(); void updateActions(); void presentPreview(Result result); void rebuildHistory();void renderHistory();
     OperationClaim claim_;

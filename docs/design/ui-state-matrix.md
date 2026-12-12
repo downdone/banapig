@@ -59,7 +59,7 @@
 | `proxy:members` | N/A:运行页空态由首页空态（view:home）承载 | N/A:节点筛选无匹配在节点区就地提示（view:home 行） | N/A:运行页无加载态 | impl:workspaceRun | N/A:失败原因在运行页控制区与节点区就地提示 | N/A:运行页无取消 | N/A:运行页无权限态 | N/A:运行页无过期态 | N/A:运行页无草稿 | impl:workspaceRun |
 | `tunnel:run` | impl:workspaceTunnelEmpty | N/A:隧道无筛选 | impl:workspaceTunnelPage | impl:workspaceTunnelStatus | impl:wireGuardNotice | impl:wireGuardImportStatus | impl:tunnelWorkspaceAction | N/A:隧道无过期态 | N/A:隧道无草稿 | impl:workspaceTunnelPage |
 | `tunnel:members` | N/A:成员页恒有内容 | N/A:隧道无筛选 | N/A:成员页无加载态 | impl:workspaceTunnelPeers | impl:workspaceTunnelStatus | N/A:成员页无取消 | N/A:成员页无权限态 | impl:workspaceTunnelPeerDetails | N/A:成员页无草稿 | impl:workspaceTunnelPeers |
-| `tray:menu` | N/A:托盘菜单恒有内容 | N/A:托盘无筛选 | N/A:托盘无加载态 | impl:trayStatusHeader | N/A:托盘无失败态 | N/A:托盘无取消 | impl:trayTunSwitch | N/A:托盘无过期态 | N/A:托盘无草稿 | impl:trayProxyMaster |
+| `tray:menu` | N/A:托盘菜单恒有内容 | N/A:托盘无筛选 | N/A:托盘无加载态 | impl:trayStatusHeader | N/A:托盘无失败态 | N/A:托盘无取消 | impl:trayProxyMaster | N/A:托盘无过期态 | N/A:托盘无草稿 | impl:trayProxyMaster |
 
 W3 起数据页退役：`view:data` 与 `data:traffic`/`data:connections`/`data:tests`/`data:logs` 四个页签容器不再有独立控件，
 其状态由 `view:overview`（流量）、`view:proxyconnections`、`view:proxytests`、`view:proxylogs`、`view:tunnellogs`

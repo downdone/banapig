@@ -58,6 +58,7 @@ public:
 
     EmptyState emptyState() const;
     int sampleCount(TrafficLink link) const;
+    const QVector<TrafficChartSample>& seriesFor(TrafficLink link) const;
     bool hasSeries(TrafficLink link) const;
     static SeriesStyle seriesStyle(TrafficLink link);
 
@@ -65,7 +66,6 @@ private:
     void refreshText();
     void refreshVisibility();
     void appendSample(QVector<TrafficChartSample>& series, qint64 bytesPerSecond);
-    const QVector<TrafficChartSample>& seriesFor(TrafficLink link) const;
 
     bool summary_=false,shortScreen_=false;
     QLabel* heading_=nullptr;

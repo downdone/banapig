@@ -46,7 +46,7 @@ enum class OperationId : quint8 {
     ProtocolSettings, GeoUpdate, GeoImport, DnsSave,
     ProviderPolicySave, WebsiteTargetsSave,
     LocalBackupConfig, RemoteBackupConfig, BackupExport,
-    WireGuardDisconnect, SystemProxy, ConnectionViewSave, ProxyBypassSettings, HotkeysSettings
+    WireGuardDisconnect, SystemProxy, ConnectionViewSave, ProxyBypassSettings, HotkeysSettings, AppUpdatePreparation
 };
 struct DownloadPolicy {
     // route: auto（系统代理优先，无代理时直连）/ direct（直连）/ core（经应用内核）/ system（系统代理）/ custom（自定义代理端口）

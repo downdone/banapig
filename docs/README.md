@@ -22,7 +22,7 @@
 - [DS3组件/窗口系统方案](design/ui-component-specification.md)：**现行组件合同**，本轮窗口/菜单/状态迁移落点见第12节；实际效果与资格以验证报告为准。
 - [应用运行中安装/覆盖防护设计](design/running-install-protection.md)：进程扫描、根 gate、服务边界与便携锁。
 - [发布方向与剩余事项决策](design/release-direction-2026-12-11.md)：冻结+勘误、阶段 1 后发 preview、签名密钥与 update 清单的第一性原理决策。
-- [剩余事项的第一性原理修复方案](design/remaining-first-principles.md)：P1 产物同一性、P3 环境证据、P4 人的验收，以及遗留质量问题汇总。
+- [剩余事项的第一性原理修复方案](design/remaining-first-principles.md)：P1 产物同一性、P3 环境证据、P4 人的验收，以及遗留质量问题汇总。 其中[收尾精简实施方案](design/remaining-first-principles.md#10-收尾精简实施方案)列出优化事项、取舍依据与验收标准。
 - [系统性整改落地实施方案](design/systemic-remediation-implementation.md)：P0 工作包、schema、CI 拓扑、负例与排期。
 - [系统性整改方案](design/systemic-remediation.md)：六个能力体系、根因、机制、效果与实施顺序。
 - [导航图标候选 V1–V4](design/navigation-icon-variants.md)：菜单/导航两套图标管线的差异与四档候选，待选择后实施。
@@ -31,7 +31,7 @@
 - [验证报告](verification-report.md)：最近交付与当前轮实际检查；失败/未验必须保留。
 - [0.1.18 发布记录勘误](releases/errata/0.1.18.md)：错版验证记录说明；附件冻结，资格/升级校验以 0.1.19 发布时生成的记录为准。
 - [视觉签收清单](releases/visual/README.md)：发布前由人类签收截图、commit 与产物哈希；模板不构成签收，agent 不得代签。
-- [发布账本](releases/ledger/README.md)：发布后复算记录的格式、写入者与复算步骤；0.1.19 账本须在发布后写入。
+- [发布账本](releases/ledger/README.md)：发布后复算记录的格式、写入者与复算步骤；[0.1.19 复算记录](releases/ledger/0.1.19.json)。
 - [使用指南](getting-started.md) · [构建与打包](development/build.md) · [发布验收](release-readiness.md) · [支持矩阵](compatibility-matrix.md) · [第三方许可](../licenses/README.md)。
 
 ## 按需查阅

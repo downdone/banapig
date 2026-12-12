@@ -6,6 +6,8 @@
 // spec: docs/adr/0093-overview-quick-controls.md
 #include <QCoreApplication>
 #include "MainWindow.h"
+#include "WebsiteTestsPage.h"
+#include "app/AccessCheckSession.h"
 #include "LinkHelpers.h"
 #include "ProxySwitch.h"
 #include "domain/TunnelMetrics.h"
@@ -18,6 +20,7 @@
 #include "WebsiteTargetsDialog.h"
 #include "TaskDialog.h"
 #include "OverviewTrafficPanel.h"
+#include "SidebarTraffic.h"
 #include "StatusShape.h"
 #include "StatusSentence.h"
 #include "ViewIds.h"
@@ -55,6 +58,76 @@ protected:
     }
 };
 }
+QWidget* MainWindow::accessCheckPanel(QWidget* parent) {
+    const auto host=qobject_cast<QDialog*>(parent);
+    return new OverviewAccessCheck(controller_,[this,host](const AccessCheckResult& result){
+        if (host) host->accept();
+        switch(result.outcome){
+            case AccessCheckOutcome::ProxyOff:
+                requestProxyEnabled(true);
+                break;
+            case AccessCheckOutcome::CurrentPathFailed:
+                navigate(workspaceRoute(WorkspaceArea::Proxy,WorkspacePage::Run));
+                break;
+            case AccessCheckOutcome::ProxyFailed:
+                navigate(Route{ViewIds::ProxyTests,kNoCategory,HomeAnchor::Control,-1,WorkspaceArea::Proxy});
+                websitePage_->suggestNode(controller_->websiteNode(controller_->homeNode()));
+                websitePage_->focusTarget(result.target.id);
+                break;
+            default:
+                break;
+        }
+    },
+        [this,host] {
+            auto* editor=new WebsiteTargetsDialog(controller_,host?static_cast<QWidget*>(host):this);
+            if (host) {
+                editor->setAttribute(Qt::WA_DeleteOnClose);
+                editor->open();
+            } else {
+                presentTaskDialog(editor);
+            }
+        },parent);
+}
+
+void MainWindow::openWebsiteAccessChecks() {
+    if (auto* existing=findChild<QDialog*>("websiteAccessChecksDialog")) {
+        existing->raise();
+        existing->activateWindow();
+        return;
+    }
+    auto* dialog=new TaskDialog(this);
+    dialog->setAttribute(Qt::WA_DeleteOnClose);
+    dialog->setObjectName("websiteAccessChecksDialog");
+    UiText::set(dialog,"windowTitle",localized("OverviewAccessCheck","Access checks"));
+    auto* body=new QVBoxLayout(dialog);
+    body->setContentsMargins(UiTheme::Spacing3,UiTheme::Spacing3,UiTheme::Spacing3,UiTheme::Spacing3);
+    body->addWidget(accessCheckPanel(dialog));
+    dialog->open();
+}
+
+void MainWindow::openTrafficDetails() {
+    // Reuse the live chart so a new window keeps the samples already gathered.
+    if (auto* existing=findChild<QDialog*>("trafficDetailsDialog")) {
+        existing->raise();
+        existing->activateWindow();
+        return;
+    }
+    auto* chart=findChild<QWidget*>("overviewTrafficPanel");
+    if (!chart) return;
+    auto* original=qobject_cast<QVBoxLayout*>(chart->parentWidget()->layout());
+    if (!original) return;
+    const int index=original->indexOf(chart);
+    auto* dialog=new TaskDialog(this);
+    dialog->setObjectName("trafficDetailsDialog");
+    dialog->setAttribute(Qt::WA_DeleteOnClose);
+    UiText::set(dialog,"windowTitle",localized("OverviewTrafficPanel","Traffic trend"));
+    auto* body=new QVBoxLayout(dialog);
+    body->setContentsMargins(UiTheme::Spacing3,UiTheme::Spacing3,UiTheme::Spacing3,UiTheme::Spacing3);
+    body->addWidget(chart);
+    connect(dialog,&QDialog::finished,original,[original,chart,index] {original->insertWidget(index,chart);});
+    dialog->open();
+}
+
 QWidget* MainWindow::overviewPage() {
     auto* page=new QWidget;
     page->setObjectName("workspaceOverview");
@@ -146,7 +219,10 @@ QWidget* MainWindow::overviewPage() {
         card.action->setIcon(UiIcons::icon(UiIcons::Glyph::ChevronRight,UiTheme::Secondary));
         card.action->setLayoutDirection(Qt::RightToLeft);
         connect(card.action,&QPushButton::clicked,this,[this,area] {
-            if(area==WorkspaceArea::Proxy&&controller_->state().proxy==ProxyState::Unknown){controller_->refresh(true);return;}
+            if(area==WorkspaceArea::Proxy){
+                if(controller_->profiles().isEmpty()){addUrl();return;}
+                if(controller_->state().proxy==ProxyState::Unknown){controller_->refresh(true);return;}
+            }
             const auto action=area==WorkspaceArea::Proxy
                 ? overviewProxyAction(!controller_->profiles().isEmpty(),controller_->state())
                 : overviewTunnelAction(!controller_->wireGuardProfiles().isEmpty(),controller_->tunnelDetail());
@@ -251,9 +327,8 @@ QWidget* MainWindow::overviewPage() {
     tunnel.fields[2]->setObjectName("overviewTunnelHandshake");
     tunnel.fields[3]->setObjectName("overviewTunnelSampledAt");
     content->addLayout(cards);
-    auto* accessPanel=new OverviewAccessCheck(controller_,[this]{requestProxyEnabled(true);},
-        [this]{navigate(workspaceRoute(WorkspaceArea::Proxy,WorkspacePage::Run));},
-        [this]{presentTaskDialog(new WebsiteTargetsDialog(controller_,this));},surface);content->addWidget(accessPanel);
+    auto* accessPanel=static_cast<OverviewAccessCheck*>(accessCheckPanel(surface));
+    content->addWidget(accessPanel);
     // 流量区：代理与隧道两条独立序列（不求和），直连不计入；面板只读、不自建定时器。
     auto* trafficPanel=new OverviewTrafficPanel;trafficPanel->setSummaryOnly();
     content->addWidget(trafficPanel);
@@ -273,6 +348,7 @@ QWidget* MainWindow::overviewPage() {
             content->setSpacing(density.gap);cards->setSpacing(density.gap);
             for(const auto& card:{proxy,tunnel}){card.body->setContentsMargins(density.inset,density.inset,density.inset,density.inset);card.body->setSpacing(compact?UiTheme::Spacing2:UiTheme::Spacing3);}
             banner->setMinimumHeight(density.bannerHeight);
+            banner->setShortScreen(micro);
             accessPanel->setLayoutDensity(density);trafficPanel->setLayoutDensity(density);
             trafficPanel->setChartHeight(density.chartHeight);
             QTimer::singleShot(0,page,[this]{emit displayRouteChanged();});
@@ -318,6 +394,7 @@ QWidget* MainWindow::overviewPage() {
         data.tunnelRunning=link&&link->session==LinkSession::Running;
         data.sampledAt=controller_->trafficSampledAt();
         trafficPanel->setData(data);
+        sidebarTraffic_->setTrends(trafficPanel->seriesFor(TrafficLink::Proxy),trafficPanel->seriesFor(TrafficLink::Tunnel));
     };
     const auto refresh=[this,page,proxy,tunnel] {
         const bool compact=page->property("overviewCompact").toBool(),micro=page->property("overviewMicro").toBool();
@@ -338,12 +415,16 @@ QWidget* MainWindow::overviewPage() {
                 UiTheme::applyTextRole(text,status.emphasized?UiTheme::TextRole::Emphasis:UiTheme::TextRole::Body);
                 dot->setPixmap(StatusShape::pixmap(key,dot->devicePixelRatioF()));
             }
+            text->setMinimumWidth(qMin(text->fontMetrics().horizontalAdvance(status.text),UiTheme::RowControl*3));
             // 状态点名称随语言重绘；点的形态仍只由状态缓存键决定。
             const auto accessible=StatusShape::accessibleName(key);
             if (dot->accessibleName()!=accessible) dot->setAccessibleName(accessible);
         };
         applyStatus(proxy.dot,proxy.status,overviewProxyStatus(app));
-        applyStatus(tunnel.dot,tunnel.status,overviewTunnelStatus(controller_->tunnelDetail()));
+        const auto seen=controller_->tunnelDetail();
+        auto tunnelStatus=overviewTunnelStatus(seen);
+        if(micro&&tunnelStatus.state.isEmpty())tunnelStatus.text=QCoreApplication::translate("Navigation","Off");
+        applyStatus(tunnel.dot,tunnel.status,tunnelStatus);
         const auto applyControl=[](WindowParts::ProxySwitch* toggle,const QuickControlView& view){
             const QSignalBlocker blocked(toggle);
             if(toggle->isChecked()!=view.checked)toggle->setChecked(view.checked);
@@ -351,9 +432,10 @@ QWidget* MainWindow::overviewPage() {
             if(toggle->isHidden()==view.visible)toggle->setVisible(view.visible);
             if(toggle->toolTip()!=view.hint)toggle->setToolTip(view.hint);
         };
-        const bool hasProxy=std::any_of(controller_->profiles().cbegin(),controller_->profiles().cend(),
-            [&app](const auto& profile){return profile.id==app.activeProfile;});
-        applyControl(proxy.toggle,proxyControlView(app,hasProxy,tunnelBlocksProxyTakeover(*controller_)));
+        const bool hasProxyProfiles=!controller_->profiles().isEmpty();
+        auto proxyControl=proxyControlView(*controller_);
+        proxyControl.visible=proxyControl.checked||(hasProxyProfiles&&app.proxy!=ProxyState::Unknown);
+        applyControl(proxy.toggle,proxyControl);
         const auto setField=[](QLabel* value,const QString& text) {
             if (value->text()!=text) { value->setText(text); value->setToolTip(text); }
         };
@@ -377,18 +459,6 @@ QWidget* MainWindow::overviewPage() {
             if (card.retry->isEnabled()!=enabled) card.retry->setEnabled(enabled);
             if (card.retry->isHidden()!=!show) card.retry->setVisible(show);
         };
-        const auto applyAction=[](QPushButton* button,const OverviewAction& action,const QString& importText) {
-            const auto label=action.opensImport?importText:QCoreApplication::translate("Overview","Run page");
-            if (button->text()!=label) button->setText(label);
-            button->setProperty("opensImport",action.opensImport);
-            button->setAccessibleName(label);button->setIcon(UiIcons::icon(action.opensImport?Glyph::Folder:Glyph::ChevronRight,UiTheme::Secondary));
-            button->setToolTip(action.opensImport?QCoreApplication::translate("Overview","Open the import dialog")
-                :QCoreApplication::translate("Overview","Open the run page for this workspace"));
-        };
-        applyAction(proxy.action,overviewProxyAction(!controller_->profiles().isEmpty(),app),QCoreApplication::translate("Overview","Import proxy profile"));
-        applyAction(tunnel.action,overviewTunnelAction(!controller_->wireGuardProfiles().isEmpty(),controller_->tunnelDetail()),QCoreApplication::translate("Overview","Import tunnel profile"));
-        if(app.proxy==ProxyState::Unknown){proxy.action->setIcon(UiIcons::icon(Glyph::Refresh,UiTheme::Secondary));proxy.action->setText(QCoreApplication::translate("Overview","Check connection"));proxy.action->setEnabled(!app.busy&&!app.exiting);proxy.action->setToolTip(QString());}
-        proxy.toggle->setVisible(app.proxy!=ProxyState::Unknown||app.tunObserved);
         const auto profileName=activeProfileName();
         const auto proxyTitle=QCoreApplication::translate("Overview","Local proxy");
         proxy.title->setText(compact&&!profileName.isEmpty()?profileName:proxyTitle);
@@ -413,20 +483,18 @@ QWidget* MainWindow::overviewPage() {
         proxy.emptyHint->setVisible(noProxy&&!compact);
         proxy.fieldsHost->setVisible(!noProxy);
         proxy.nodeCaption->setVisible(app.ready&&app.core==CoreState::Running);
-        const auto seen=controller_->tunnelDetail();
         const auto& catalog=controller_->wireGuardProfiles();
         const bool active=seen.active&&seen.phase.isEmpty();
         tunnel.emptyHint->setVisible(!compact&&catalog.isEmpty()&&!seen.active&&!seen.cleanupPending);
-        tunnel.fieldsHost->setVisible(!catalog.isEmpty()||seen.active||seen.cleanupPending);
+        tunnel.fieldsHost->setVisible(!compact&&(!catalog.isEmpty()||seen.active||seen.cleanupPending));
         const auto id=seen.active||seen.cleanupPending||!seen.phase.isEmpty()?seen.profileId:controller_->selectedWireGuardProfile();
         const auto running=std::find_if(catalog.cbegin(),catalog.cend(),[&id](const auto& item) { return item.id==id; });
         const auto tunnelTitle=QCoreApplication::translate("Overview","Split tunnel");
-        tunnel.title->setText(compact&&active&&running!=catalog.cend()
-            ?QCoreApplication::translate("Overview","%1 · %2").arg(tunnelTitle,running->name):tunnelTitle);
+        const bool showTunnelProfile=compact&&active&&running!=catalog.cend();
+        tunnel.title->setText(showTunnelProfile?running->name:micro?QCoreApplication::translate("Navigation","Tunnel"):tunnelTitle);
         // 标题在 refresh 里重算；tooltip 必须同源刷新，否则切语言后仍显示创建时的语言。
-        tunnel.title->setToolTip(tunnelTitle);
+        tunnel.title->setToolTip(showTunnelProfile?QCoreApplication::translate("Overview","%1 · %2").arg(tunnelTitle,running->name):tunnelTitle);
         for(int i:{0,1}){proxy.fields[i]->setVisible(!compact);proxy.labels[i]->setVisible(!compact);tunnel.fields[i]->setVisible(!compact);tunnel.labels[i]->setVisible(!compact);}
-        if(compact)tunnel.fieldsHost->hide();
         applyControl(tunnel.toggle,tunnelControlView(app,seen,running!=catalog.cend(),
             running!=catalog.cend()&&tunnelNeedsReview(*running)));
         QDateTime latest;
@@ -453,26 +521,27 @@ QWidget* MainWindow::overviewPage() {
             proxy.fields[i]->hide();proxy.labels[i]->hide();
         }
         proxy.status->setToolTip(QString());
-        // 短屏的卡片导航使用标准箭头；读屏/提示保留完整动作名，让名称和开关有独立预算。
-        for(const auto& card:{proxy,tunnel}){
-            // 导航可用图标表达，不能让长动作挤掉中等宽度卡片的名称与状态。
-            const bool iconOnly=micro||card.panel->width()<kOverviewCardsStackBelow;
-            if(card.action->property("iconOnly").toBool()!=iconOnly){card.action->setProperty("iconOnly",iconOnly);card.action->style()->unpolish(card.action);card.action->style()->polish(card.action);card.action->updateGeometry();}
-            if(iconOnly){card.action->setAccessibleName(card.action->text());card.action->setToolTip(card.action->text());card.action->setText(QString());}
-        }
-
-
-
+        const auto applyAction=[&](const Card& card,bool import,bool check,const QString& importText){
+            auto* button=card.action;
+            const auto title=import?importText:check?QCoreApplication::translate("Overview","Check connection")
+                :QCoreApplication::translate("Overview","Run page");
+            const bool iconOnly=!import&&(micro||card.panel->width()<kOverviewCardsStackBelow);
+            const auto label=iconOnly?QString():import&&compact?QCoreApplication::translate("ProxyProfilesPage","Import"):title;
+            const auto glyph=import?Glyph::Folder:check?Glyph::Refresh:Glyph::ChevronRight;
+            if(button->property("iconOnly").toBool()!=iconOnly){button->setProperty("iconOnly",iconOnly);button->style()->unpolish(button);button->style()->polish(button);button->updateGeometry();}
+            // Project the final control once so unchanged refreshes don't invalidate the layout.
+            if(button->text()!=label)button->setText(label);
+            if(button->property("actionGlyph").toInt()!=int(glyph)+1){button->setProperty("actionGlyph",int(glyph)+1);button->setIcon(UiIcons::icon(glyph,UiTheme::Secondary));}
+            button->setProperty("opensImport",import);
+            button->setAccessibleName(title);
+            button->setToolTip(import?QCoreApplication::translate("Overview","Open the import dialog")
+                :check?title:QCoreApplication::translate("Overview","Open the run page for this workspace"));
+            button->setEnabled(!app.exiting&&(!(import||check)||(!app.busy&&!app.readOnly)));
+        };
+        applyAction(proxy,!hasProxyProfiles,hasProxyProfiles&&app.proxy==ProxyState::Unknown,QCoreApplication::translate("Overview","Import proxy profile"));
+        applyAction(tunnel,overviewTunnelAction(!catalog.isEmpty(),seen).opensImport,false,QCoreApplication::translate("Overview","Import tunnel profile"));
         applyAlert(proxy,overviewProxyAlert(findLink(links,LinkKind::Proxy)));
         applyAlert(tunnel,overviewTunnelAlert(findLink(links,LinkKind::Tunnel),seen));
-        // 主行动是纯导航（「导入配置」除外）：导航不因内核忙碌/只读而失效，
-        // 否则总览在操作进行中连「看一眼运行页」都做不到。
-        const bool idle=!app.busy&&!app.exiting&&!app.readOnly;
-        for (auto* button:{proxy.action,tunnel.action}) {
-            const bool navigation=!button->property("opensImport").toBool();
-            const bool enabled=button==proxy.action&&app.proxy==ProxyState::Unknown?idle:navigation||idle;
-            if (button->isEnabled()!=enabled) button->setEnabled(enabled);
-        }
     };
     connect(controller_,&AppController::stateChanged,page,refresh);
     connect(controller_,&AppController::profilesChanged,page,refresh);
@@ -482,18 +551,22 @@ QWidget* MainWindow::overviewPage() {
     connect(controller_,&AppController::trafficChanged,page,refreshTraffic);
     connect(this,&MainWindow::displayRouteChanged,page,refresh);
     // 外观/DPR 变化时状态点需要按新 token 重绘：清掉状态缓存键后整页刷新。
-    connect(UiTheme::notifier(),&UiTheme::AppearanceNotifier::changed,page,[this,proxy,tunnel,refresh] {
+    connect(UiTheme::notifier(),&UiTheme::AppearanceNotifier::changed,page,[proxy,tunnel,refresh] {
         proxy.status->setProperty("statusState",QStringLiteral("unset"));
         tunnel.status->setProperty("statusState",QStringLiteral("unset"));
-        proxy.action->setIcon(UiIcons::icon(UiIcons::Glyph::ChevronRight,UiTheme::Secondary));
-        tunnel.action->setIcon(UiIcons::icon(UiIcons::Glyph::ChevronRight,UiTheme::Secondary));
+        proxy.action->setProperty("actionGlyph",0);
+        tunnel.action->setProperty("actionGlyph",0);
         refresh();
     });
     // 复核③：序列只由真实采样 tick 追加。首帧只同步一次只读快照（此时尚无样本，
     // 不会产生伪样本）；stateChanged / displayRouteChanged 只刷新文字与状态，不碰序列。
     // 语言事件只按同一投影重绘已显示文字：不重建卡片、不追加采样、不重测、不改请求代次。
     auto* overviewLanguage=new TranslationScope(page);
-    overviewLanguage->bind(page,refresh);
+    overviewLanguage->bind(page,[page,refresh] {
+        refresh();
+        // The scroll surface can keep its size across languages, but nested rows still need new text widths.
+        for(auto* layout:page->findChildren<QLayout*>())layout->invalidate();
+    });
     refreshTraffic();
     refresh();
     return page;

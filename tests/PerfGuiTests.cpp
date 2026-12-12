@@ -1,4 +1,10 @@
 #include "app/AppController.h"
+#include "MockHttp.h"
+#include "ui/LogPanel.h"
+#include <QAction>
+#include <QLineEdit>
+#include <QListView>
+#include <QToolButton>
 #include "platform/ProcessMetrics.h"
 #include "platform/GlobalHotkeys.h"
 #include "profile/SubscriptionDownloader.h"
@@ -43,6 +49,8 @@ private slots:
     void measureLifecycleMemory();
     void measureGuiFootprint();
     void measureConnectionHotPaths();
+    void measureNodeViews();
+    void measureLogEntry();
 };
 
 namespace {
@@ -308,6 +316,151 @@ void PerfGuiTests::measureGuiFootprint() {
         file.write(QJsonDocument(report).toJson(QJsonDocument::Compact));
     }
     QVERIFY2(samples.size() >= seconds - 2, "采样点数量不足");
+}
+
+void PerfGuiTests::measureNodeViews() {
+    const int count=qEnvironmentVariableIntValue("BANAPIG_COMPARE_NODES");
+    if(count<=0)QSKIP("Explicit node view comparison only");
+    const int mode=qEnvironmentVariableIntValue("BANAPIG_COMPARE_VIEW");
+    QTemporaryDir root;
+    QVERIFY(root.isValid());
+    QFile yaml(root.filePath("fixture.yaml"));
+    QVERIFY(yaml.open(QIODevice::WriteOnly));
+    yaml.write(syntheticConfig(count));
+    yaml.close();
+    AppController controller(root.path(),true,nullptr,createMeasurementPlatform());
+    QSignalSpy initialized(&controller,&AppController::initialized),finished(&controller,&AppController::operationFinished);
+    controller.initialize();
+    QTRY_COMPARE(initialized.size(),1);
+    controller.importFile("Fixture",yaml.fileName());
+    QTRY_COMPARE_WITH_TIMEOUT(finished.size(),1,60000);
+    QVERIFY(finished.first().first().toBool());
+    QVERIFY(!controller.state().activeProfile.isEmpty());
+
+    QJsonObject proxies;
+    QJsonArray members;
+    for(int i=0;i<count;++i){
+        const auto name=QString("node-%1").arg(i);
+        proxies[name]=QJsonObject{{"type","Shadowsocks"}};
+        members.append(name);
+    }
+    const auto first=members.first().toString(),last=members.last().toString();
+    auto group=QJsonObject{{"type","Selector"},{"all",members},{"now",first}};
+    proxies["G"]=group;
+    MockHttp server;
+    QVERIFY(server.listenIsolated());
+    server.handler=[&](const QByteArray& request){
+        if(request.startsWith("PUT /proxies/G")){
+            group["now"]=last;
+            proxies["G"]=group;
+            return HttpResponse{204,{}};
+        }
+        if(request.startsWith("GET /proxies/G "))return HttpResponse{200,QJsonDocument(group).toJson(QJsonDocument::Compact)};
+        if(request.startsWith("GET /proxies "))return HttpResponse{200,QJsonDocument(QJsonObject{{"proxies",proxies}}).toJson(QJsonDocument::Compact)};
+        if(request.contains("/delay?"))return HttpResponse{200,"{\"delay\":37}"};
+        if(request.startsWith("GET /connections"))return HttpResponse{200,"{\"connections\":[],\"uploadTotal\":0,\"downloadTotal\":0}"};
+        return HttpResponse{200};
+    };
+    controller.configureApiForTests(server.serverPort(),"fixture");
+    auto& state=const_cast<AppState&>(controller.state());
+    state.ready=true;
+    state.core=CoreState::Running;
+    const_cast<QJsonObject&>(controller.proxies())=proxies;
+
+    QElapsedTimer measure;
+    measure.start();
+    MainWindow window(&controller);
+    window.resize(1040,720);
+    window.navigate(workspaceRoute(WorkspaceArea::Proxy,WorkspacePage::Members));
+    window.setMemberView(mode);
+    window.show();
+    auto* view=window.findChild<QListView*>(mode==1?"nodeCards":"nodeList");
+    QVERIFY(view);
+    QCoreApplication::processEvents();
+    QVERIFY(!view->viewport()->grab().isNull());
+    const auto firstPaint=measure.nsecsElapsed()/1000;
+    auto* search=window.findChild<QLineEdit*>("nodeSearch");
+    QVERIFY(search);
+    measure.restart();
+    search->setText(last);
+    QCoreApplication::processEvents();
+    QVERIFY(view->model()->rowCount()<=2);
+    const auto searchTime=measure.nsecsElapsed()/1000;
+    auto* locate=window.findChild<QAction*>("locateCurrent");
+    QVERIFY(locate);
+    measure.restart();
+    locate->trigger();
+    QCoreApplication::processEvents();
+    QCOMPARE(window.nodeBookmark().value("member").toString(),first);
+    const auto locateTime=measure.nsecsElapsed()/1000;
+    search->setText(last);
+    QCoreApplication::processEvents();
+    const auto member=view->model()->index(view->model()->rowCount()-1,0);
+    QVERIFY(member.isValid());
+    view->setCurrentIndex(member);
+    window.activateWindow();
+    QApplication::setActiveWindow(&window);
+    view->setFocus(Qt::ShortcutFocusReason);
+    QCoreApplication::processEvents();
+    QVERIFY(view->hasFocus());
+    QCOMPARE(window.nodeBookmark().value("member").toString(),last);
+
+    measure.restart();
+    auto* test=window.findChild<QToolButton*>("nodeTestButton");
+    QVERIFY(test&&test->isEnabled());
+    test->click();
+    QTRY_VERIFY_WITH_TIMEOUT(std::any_of(server.requests.cbegin(),server.requests.cend(),
+        [](const QByteArray& request){return request.contains("/delay?");}),3000);
+    QTRY_VERIFY_WITH_TIMEOUT(!controller.testingNodes(),3000);
+    const auto latencyTime=measure.nsecsElapsed()/1000;
+    measure.restart();
+    QTest::keyClick(view,Qt::Key_Return);
+    QTRY_VERIFY_WITH_TIMEOUT(std::any_of(server.requests.cbegin(),server.requests.cend(),
+        [](const QByteArray& request){return request.startsWith("PUT /proxies/G");}),3000);
+    QTRY_COMPARE_WITH_TIMEOUT(controller.proxies().value("G").toObject().value("now").toString(),last,3000);
+    const auto selectTime=measure.nsecsElapsed()/1000;
+    QFile out(qEnvironmentVariable("BANAPIG_PERF_GUI_OUT"));
+    QVERIFY(out.open(QIODevice::WriteOnly));
+    out.write(QJsonDocument(QJsonObject{{"nodes",count},{"view",mode},{"first_paint_us",double(firstPaint)},
+        {"search_us",double(searchTime)},{"locate_us",double(locateTime)},{"keyboard_latency_us",double(latencyTime)},
+        {"keyboard_select_us",double(selectTime)},{"selection_readback",true}}).toJson());
+}
+
+void PerfGuiTests::measureLogEntry() {
+    if(!qEnvironmentVariableIntValue("BANAPIG_COMPARE_LOGS"))QSKIP("Explicit startup page comparison only");
+    QTemporaryDir root;
+    AppController controller(root.path(),true,nullptr,createMeasurementPlatform());
+    QSignalSpy initialized(&controller,&AppController::initialized);
+    controller.initialize();
+    QTRY_COMPARE(initialized.size(),1);
+    GuiHost host(&controller,true);
+    QElapsedTimer clock;
+    clock.start();
+    host.show(Route{ViewIds::Overview});
+    QVERIFY(!host.window()->grab().isNull());
+    const auto firstPaint=clock.nsecsElapsed()/1000;
+    const auto widgets=host.window()->findChildren<QWidget*>().size();
+    const auto memory=processCounters(qApp->applicationPid());
+    QVERIFY(memory.ok);
+    clock.restart();
+    host.show(Route{ViewIds::ProxyLogs});
+    QVERIFY(!host.window()->grab().isNull());
+    const auto firstEntry=clock.nsecsElapsed()/1000;
+    auto* panel=host.window()->findChild<LogPanel*>("proxyLogPanel");
+    QVERIFY(panel);
+    host.show(Route{ViewIds::Overview});
+    host.show(Route{ViewIds::ProxyLogs});
+    QCOMPARE(host.window()->findChild<LogPanel*>("proxyLogPanel"),panel);
+    host.dispose();
+    clock.restart();
+    host.show(Route{ViewIds::ProxyLogs});
+    QVERIFY(!host.window()->grab().isNull());
+    QCOMPARE(host.window()->currentRoute().view,int(ViewIds::ProxyLogs));
+    const auto reopen=clock.nsecsElapsed()/1000;
+    QFile out(qEnvironmentVariable("BANAPIG_PERF_GUI_OUT"));
+    QVERIFY(out.open(QIODevice::WriteOnly));
+    out.write(QJsonDocument(QJsonObject{{"first_paint_us",double(firstPaint)},{"first_entry_us",double(firstEntry)},
+      {"reopen_to_logs_us",double(reopen)},{"initial_widgets",widgets},{"private_bytes",memory.data.value("private_bytes")}}).toJson());
 }
 
 void PerfGuiTests::measureConnectionHotPaths(){

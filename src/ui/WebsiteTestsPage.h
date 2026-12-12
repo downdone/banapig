@@ -14,8 +14,10 @@ public:
     void setActive(bool active,const QString& suggestedGroup={});
     void suggestGroup(const QString& group);
     void suggestNode(const QString& node);
+    void focusTarget(const QString& id);
 signals:
     void pageRequested(int page);
+    void accessChecksRequested();
 protected:
     void resizeEvent(QResizeEvent* event) override;
     bool eventFilter(QObject* watched,QEvent* event) override;

@@ -1,4 +1,5 @@
 #include "MainWindow.h"
+#include <QTabBar>
 #include "UiTheme.h"
 #include "app/AppController.h"
 #include "design/ShadowrocketStyle.h"
@@ -47,6 +48,10 @@ void MainWindow::applyWindowChrome() {
 }
 
 bool MainWindow::eventFilter(QObject* watched,QEvent* event) {
+    if (workspaceCategories_&&watched==workspaceCategories_&&event->type()==QEvent::Wheel) {
+        event->ignore();
+        return true;
+    }
     if (profiles_ && watched==profiles_ && event->type()==QEvent::KeyPress) {
         profiles_->setProperty("keyboardFocus",true); profiles_->viewport()->update();
     }

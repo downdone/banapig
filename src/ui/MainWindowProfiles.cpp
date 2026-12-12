@@ -52,7 +52,7 @@ QWidget* MainWindow::proxyProfilesPage() {
         const auto& state=controller_->state();
         if (!state.busy&&!state.readOnly&&!state.exiting) controller_->updateProfile(id);
     });
-    connect(page,&ProxyProfilesPage::commonOptionsRequested,this,[this] {navigate(Route{ViewIds::Settings,1});});
+    connect(page,&ProxyProfilesPage::commonOptionsRequested,this,[this] {openSettingsTask("network");});
     connect(page,&ProxyProfilesPage::advancedImportRequested,this,&MainWindow::openAdvancedImport);
     connect(page,&ProxyProfilesPage::batchRequested,this,&MainWindow::showProfileBatch);
     return page;

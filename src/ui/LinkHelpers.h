@@ -15,7 +15,9 @@ struct AppState;
 struct TunnelDetail;
 struct WireGuardProfile;
 struct QuickControlView {bool checked=false,enabled=false,visible=true;QString hint;};
-// 总览和运行页共享观测/可用性；此投影不提交意图、不替代Controller最终校验。
+// 总览、运行页和托盘共享观测/可用性；此投影不提交意图、不替代Controller最终校验。
+QuickControlView proxyControlView(const AppController& controller);
+QuickControlView systemProxyControlView(const AppController& controller);
 QuickControlView proxyControlView(const AppState& state,bool hasProfile,bool tunnelBlocksProxy);
 // 接管提示的唯一源：代理控件tooltip与首页菜单共用，禁止反读已显示文字。
 LocalizedText proxyTakeoverHint(bool tunnelBlocks);

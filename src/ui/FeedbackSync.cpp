@@ -9,6 +9,7 @@ FeedbackTarget feedbackTarget(OperationId id) {
     switch (id) {
     case OperationId::ProxyBypassSettings:
     case OperationId::HotkeysSettings:
+    case OperationId::AppUpdatePreparation:
     case OperationId::LocalBackupConfig:
     case OperationId::RemoteBackupConfig:
     case OperationId::TunSettings:

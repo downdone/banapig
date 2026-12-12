@@ -14,12 +14,12 @@ class QVBoxLayout;
 namespace banapig {
 namespace design {struct OverviewLayout;}
 class AppController;
+struct AccessCheckResult;
 class OverviewTargetGrid;
 class OverviewAccessCard;
 class OverviewAccessCheck final:public QWidget {
 public:
-    OverviewAccessCheck(AppController* controller,std::function<void()> enableProxy,std::function<void()> chooseNode,std::function<void()> allWebsites,QWidget* parent=nullptr);
-    void setShortScreen(bool enabled);
+    OverviewAccessCheck(AppController* controller,std::function<void(const AccessCheckResult&)> recover,std::function<void()> allWebsites,QWidget* parent=nullptr);
     void setLayoutDensity(const design::OverviewLayout& density);
 private:
     void paginate();
@@ -28,9 +28,9 @@ private:
     AppController* controller_;
     OverviewTargetGrid* targets_;QVBoxLayout* body_;
     QList<QPair<QString,OverviewAccessCard*>> cards_;
-    QString selected_;
     QWidget* pageTools_;QLabel* pageCount_;int pageSize_=24,pageIndex_=0;
     QPushButton* all_;
-    std::function<void()> enableProxy_,chooseNode_;
+    bool compact_=false;
+    std::function<void(const AccessCheckResult&)> recover_;
 };
 }

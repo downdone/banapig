@@ -4,7 +4,7 @@
 
 namespace banapig::design::ShadowrocketStyle {
 
-inline constexpr Geometry geometry{32,28,16,16, 24,24,16,200, 56,32,36,36, 36,36,52,350, 12,2,24,76,4, 64,120, 80,80,300, 360,480,280, 8,6,6};
+inline constexpr Geometry geometry{32,28,16,16, 20,16,16,180, 52,32,36,36, 36,36,52,350, 12,2,20,76,4, 64,120, 80,80,300, 360,480,280, 8,6,6};
 // Visible surfaces are inset inside the accessible target, never by page-specific padding.
 inline constexpr int controlVisualHeight=geometry.controlHeight-4;
 inline constexpr int controlTextPadding=8;
@@ -18,14 +18,15 @@ inline constexpr int taskColumnMinWidth=geometry.controlHeight*10;
 inline constexpr int taskSelectionVisibleRows=6;
 inline constexpr int narrowSidebarWidth=144;
 inline constexpr int minimumSidebarWindowWidth=840;
-inline constexpr int fullSidebarWindowWidth=1040;
+inline constexpr int fullSidebarWindowWidth=960, defaultWindowHeight=660;
 inline constexpr int collapsedSidebarWidth=60;
-inline constexpr int navigationRowHeight=44;
-inline constexpr int sidebarCompactBelow=640,sidebarCompactRowHeight=40,sidebarCollapsedBrandHeight=72;
+inline constexpr int navigationRowHeight=38;
+inline constexpr int sidebarCompactBelow=640,sidebarCompactRowHeight=36,sidebarCollapsedBrandHeight=72;
 inline constexpr int navigationStatusSize=12;
 inline constexpr double navigationStatusHaloOpacity=0.12;
-inline constexpr int navigationIconSlot=32,navigationIconGap=8,navigationInset=12,navigationIconSize=24;
+inline constexpr int navigationIconSlot=26,navigationIconGap=8,navigationInset=8,navigationIconSize=20;
 inline constexpr double navigationIconStroke=1.5;
+inline constexpr int sidebarBrandIcon=24, sidebarSparklineHeight=22;
 struct NavigationInk {const char* normal;const char* selected;};
 // Palette order follows NavigationTone; functional hue never represents runtime health.
 inline constexpr NavigationInk navigationInkLight[]{
@@ -34,11 +35,9 @@ inline constexpr NavigationInk navigationInkLight[]{
 inline constexpr NavigationInk navigationInkDark[]{
     {"#a69bdf","#c1b4f5"},{"#7faed7","#9bc9f3"},{"#b998d2","#d2b2e8"},
     {"#7cb9a9","#a2d7c7"},{"#d1ad79","#e7c28d"},{"#9baebd","#bfd0df"}};
-// N2: navigation badge fills (white 16px glyph, same recipe as category badges; menus keep their own palette).
-inline constexpr const char* navigationBadge[]{"#5450b8","#0a6cc4","#7a45c0","#0b7a6b","#a3661a","#5a6a79"};
 struct NavigationColors {const char* selection;const char* edge;const char* cool;const char* warm;const char* blush;};
-inline constexpr NavigationColors navigationLight{"#ffffff","#e1e1e6","#c6d8ef","#eee3c7","#ead8de"};
-inline constexpr NavigationColors navigationDark{"#3a3a3e","#4c4c51","#334552","#443f34","#413b49"};
+inline constexpr NavigationColors navigationLight{"#e8eef8","#dce5f3","#c6d8ef","#eee3c7","#ead8de"};
+inline constexpr NavigationColors navigationDark{"#303c4e","#3a4c65","#334552","#443f34","#413b49"};
 inline constexpr int materialWidth=128,materialHeight=256;
 inline constexpr double materialLightOpacity=.82,materialDarkOpacity=.9,materialMenuOpacity=.78;
 // Navigation/settings compose global primitives; neither page owns private icon or row scales.
@@ -72,7 +71,7 @@ inline constexpr double profileCardBorder=1.2, profileCardCurrentBorder=stroke.e
 inline constexpr SummaryCard summaryCard{92, 236, 16, 12, 32, 7, 32, 1, 4, 8};
 static_assert(geometry.controlHeight==32 && geometry.tableRow==28 && geometry.rowHeight==36 &&
                   geometry.settingRowHeight==36 && geometry.nodeRowHeight==36 && geometry.profileRowHeight==36 &&
-                  geometry.topbarHeight==56, "The row-height ladder must be 24/28/32/36/56");
+                  geometry.topbarHeight==52, "The row-height ladder must be 24/28/32/36/52");
 static_assert(icons.small < icons.nav && icons.nav < icons.body && icons.body < icons.large,
               "Icon sizes must increase strictly");
 static_assert(radius.small < radius.control && radius.control < radius.menu &&

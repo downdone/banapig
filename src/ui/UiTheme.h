@@ -30,14 +30,14 @@ inline constexpr int ContentInset = design::ShadowrocketStyle::geometry.contentI
 inline constexpr int TopbarHeight = design::ShadowrocketStyle::geometry.topbarHeight, SidebarItemHeight = design::ShadowrocketStyle::geometry.sidebarItemHeight, RowHeight = design::ShadowrocketStyle::geometry.rowHeight, NodeRowHeight = design::ShadowrocketStyle::geometry.nodeRowHeight;
 // 独立图标按钮的最小可点击尺寸（触摸与键盘可达性）。
 inline constexpr int MinimumTarget = ControlHeight;
-// 全局行高阶梯（2026-11-27）：24 分区标题 / 28 密集（菜单、表格）/ 32 控件 / 36 标准行 / 56 顶栏。
+// 全局行高阶梯（2026-11-27）：24 分区标题 / 28 密集（菜单、表格）/ 32 控件 / 36 标准行 / 52 顶栏。
 inline constexpr int RowSection = 24;
 inline constexpr int RowStandard = 36;
 inline constexpr int RowControl = 32;
-inline constexpr int RowBar = 56;
+inline constexpr int RowBar = TopbarHeight;
 inline constexpr int MenuRowHeight = TableRow;
-static_assert(RowSection==24 && MenuRowHeight==28 && RowControl==32 && RowStandard==36 && RowBar==56,
-              "The row-height ladder must be 24/28/32/36/56");
+static_assert(RowSection==24 && MenuRowHeight==28 && RowControl==32 && RowStandard==36 && RowBar==52,
+              "The row-height ladder must be 24/28/32/36/52");
 static_assert(MenuRowHeight==TableRow, "Menus and tables must share the dense row height of 28");
 static_assert(RowSection < MenuRowHeight && MenuRowHeight < RowControl &&
               RowControl < RowStandard && RowStandard < RowBar, "Row heights must increase strictly");

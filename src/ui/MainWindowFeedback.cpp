@@ -10,6 +10,7 @@
 #include "MainWindow.h"
 #include "FeedbackSync.h"
 #include "RuntimeSettingsDialog.h"
+#include "CoreUpdateDialog.h"
 #include "ProxyTakeoverDecision.h"
 #include "StatusSentence.h"
 #include "ViewIds.h"
@@ -85,7 +86,11 @@ void setHintTone(QLabel* label, const QString& tone) {
 void MainWindow::requestProxyEnabled(bool enabled) {
     const auto& state=controller_->state();
     if(state.busy||state.exiting||state.readOnly){updateState();return;}
-    if(enabled&&state.activeProfile.isEmpty()){openProfileSetup();updateState();return;}
+    if(enabled&&state.activeProfile.isEmpty()){
+        if(controller_->profiles().isEmpty())addUrl();
+        else openProfileSetup();
+        updateState();return;
+    }
     bool allowExternal=false;
     if(needsProxyConsent(state,controller_->settings(),enabled)){
         allowExternal=confirmProxyTakeover(this);
@@ -121,6 +126,12 @@ void MainWindow::routeOperationFeedback(const Result& receipt, OperationId id) {
     if (id==OperationId::SettingsApply) {
         for (auto* dialog:findChildren<QDialog*>("runtimeSettingsDialog"))
             if (auto* editor=dynamic_cast<RuntimeSettingsDialog*>(dialog);editor&&editor->ownsReceipt()) {
+                target={FeedbackTarget::PageHint,kSurfaceOwnedPage};break;
+            }
+    }
+    if (id==OperationId::CoreUpdate) {
+        for (auto* editor:findChildren<CoreUpdateDialog*>())
+            if (editor->ownsReceipt()) {
                 target={FeedbackTarget::PageHint,kSurfaceOwnedPage};break;
             }
     }

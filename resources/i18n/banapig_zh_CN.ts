@@ -207,16 +207,6 @@
             <translation>查看运行状态</translation>
         </message>
         <message>
-            <location filename="../../src/ui/MainWindowWorkspaces.cpp" line="263" />
-            <source> workspace</source>
-            <translation>工作区</translation>
-        </message>
-        <message>
-            <location filename="../../src/ui/MainWindowWorkspaces.cpp" line="279" />
-            <source> workspace · </source>
-            <translation>工作区 · </translation>
-        </message>
-        <message>
             <location filename="../../src/ui/MainWindowWorkspaces.cpp" line="319" />
             <source>No tunnel profiles yet</source>
             <translation>还没有隧道配置</translation>
@@ -2062,7 +2052,23 @@ Third-party licenses: licenses/README.md</source>
             <source>Runtime settings</source>
             <translation>运行参数</translation>
         </message>
-    </context>
+    <message>
+            <source>Update cancelled.</source>
+            <translation>已取消更新。</translation>
+        </message>
+        <message>
+            <source>Could not restart for the update. Try restarting again.</source>
+            <translation>无法重启以应用更新，请再次尝试重启。</translation>
+        </message>
+        <message>
+            <source>Could not check for updates. Check your connection and try again.</source>
+            <translation>无法检查更新。请检查网络连接后再试。</translation>
+        </message>
+        <message>
+            <source>Could not prepare the update. Check your connection and disk space, then retry.</source>
+            <translation>无法准备更新。请检查网络连接和磁盘空间后重试。</translation>
+        </message>
+        </context>
     <context>
         <name>Status</name>
         <message>
@@ -6518,8 +6524,8 @@ Manual target latency, for this selection only</source>
         </message>
         <message>
             <location filename="../../src/ui/TrayController.cpp" line="268" />
-            <source>TUN adapter</source>
-            <translation>TUN 虚拟网卡</translation>
+            <source>TUN settings…</source>
+            <translation>TUN 设置…</translation>
         </message>
         <message>
             <location filename="../../src/ui/TrayController.cpp" line="271" />
@@ -12459,18 +12465,13 @@ Click to test</source>
         </message>
         <message>
             <location filename="../../src/ui/OverviewAccessDetails.cpp" line="17" />
-            <source>Change node</source>
-            <translation>更换节点</translation>
+            <source>Test with another node</source>
+            <translation>用其他节点测试</translation>
         </message>
         <message>
             <location filename="../../src/ui/OverviewAccessDetails.cpp" line="18" />
             <source>Cannot currently access %1</source>
             <translation>暂时无法访问 %1</translation>
-        </message>
-        <message>
-            <location filename="../../src/ui/OverviewAccessDetails.cpp" line="18" />
-            <source>Check connection</source>
-            <translation>检查连接</translation>
         </message>
         <message>
             <location filename="../../src/ui/OverviewAccessDetails.cpp" line="22" />
@@ -12496,11 +12497,6 @@ Click to test</source>
             <translation>代理内存</translation>
         </message>
         <message>
-            <location filename="../../src/ui/OverviewBanner.cpp" line="26" />
-            <source>Active connections</source>
-            <translation>活跃连接</translation>
-        </message>
-        <message>
             <location filename="../../src/ui/OverviewBanner.cpp" line="29" />
             <source>Local proxy upload rate</source>
             <translation>本地代理上传速率</translation>
@@ -12514,11 +12510,6 @@ Click to test</source>
             <location filename="../../src/ui/OverviewBanner.cpp" line="29" />
             <source>Managed proxy process working set; excludes the UI and independent tunnel process</source>
             <translation>受控代理进程工作集；不包含界面及独立隧道进程</translation>
-        </message>
-        <message>
-            <location filename="../../src/ui/OverviewBanner.cpp" line="29" />
-            <source>Current active local proxy connections</source>
-            <translation>本地代理当前活跃连接数</translation>
         </message>
     </context>
     <context>
@@ -12602,6 +12593,17 @@ Actual member of the current proxy group; different rules may select different n
         </message>
     </context>
     <context>
+        <name>SidebarTraffic</name>
+        <message>
+            <source>Proxy traffic</source>
+            <translation>代理流量</translation>
+        </message>
+        <message>
+            <source>Tunnel traffic</source>
+            <translation>隧道流量</translation>
+        </message>
+    </context>
+    <context>
         <name>OverviewTrafficPanel</name>
         <message>
             <location filename="../../src/ui/OverviewTrafficPanel.cpp" line="39" />
@@ -12682,6 +12684,10 @@ Actual member of the current proxy group; different rules may select different n
             <location filename="../../src/ui/OverviewTrafficPanel.cpp" line="284" />
             <source>Proxy and tunnel counters are separate and are not added together; Windows direct traffic is excluded</source>
             <translation>代理与隧道分别计数、不相加；Windows 直连未统计</translation>
+        </message>
+        <message>
+            <source>Not started</source>
+            <translation>未启动</translation>
         </message>
     </context>
     <context>

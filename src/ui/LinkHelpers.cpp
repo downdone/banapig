@@ -1,4 +1,5 @@
 #include <QCoreApplication>
+#include <algorithm>
 #include "LinkHelpers.h"
 
 #include "app/AppController.h"
@@ -23,6 +24,21 @@ bool tunnelBlocksProxyTakeover(const AppController& controller){
 LocalizedText proxyTakeoverHint(bool tunnelBlocks){
     return tunnelBlocks?localized("Status","Wait for the tunnel to connect or finish cleanup")
         :localized("Status","Use the system proxy. The core starts when needed; replacing an external proxy or PAC requires confirmation.");
+}
+QuickControlView proxyControlView(const AppController& controller){
+    const auto& state=controller.state();
+    const auto& profiles=controller.profiles();
+    const bool selected=std::any_of(profiles.cbegin(),profiles.cend(),
+        [&state](const Profile& profile){return profile.id==state.activeProfile;});
+    return proxyControlView(state,selected,tunnelBlocksProxyTakeover(controller));
+}
+QuickControlView systemProxyControlView(const AppController& controller) {
+    const auto& state=controller.state();
+    const bool owned=state.proxy==ProxyState::Owned;
+    const bool blocked=tunnelBlocksProxyTakeover(controller);
+    // Releasing our OS proxy does not need another route lease or a ready core.
+    return {owned,!state.busy&&!state.exiting&&!state.readOnly&&(owned||(!blocked&&state.ready)),true,
+        proxyTakeoverHint(blocked&&!owned).render()};
 }
 QuickControlView proxyControlView(const AppState& state,bool hasProfile,bool tunnelBlocksProxy){
     const bool checked=state.proxy==ProxyState::Owned||state.tunObserved;

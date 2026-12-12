@@ -20,13 +20,13 @@ OverviewBanner::OverviewBanner(AppController* controller,QWidget* parent):QWidge
     composition_->setSpacing(UiTheme::Spacing5);
     brand_=new QWidget;auto* identity=new QVBoxLayout(brand_);identity->setContentsMargins(0,0,0,0);identity->setSpacing(UiTheme::Spacing1);
     identity->addWidget(makeBrandSignature(brand_,UiTheme::Spacing5+UiTheme::Spacing4,"overviewWordmark"),0,Qt::AlignLeft);
-    auto* version=new QLabel(QStringLiteral("v%1").arg(QStringLiteral(BANAPIG_VERSION)));version->setProperty("secondary",true);UiTheme::applyTextRole(version,UiTheme::TextRole::Caption);auto* baseline=new QHBoxLayout;baseline->addSpacing(UiTheme::Spacing5+UiTheme::Spacing4+UiTheme::Spacing2);baseline->addWidget(version);baseline->addStretch();identity->addLayout(baseline);
+    version_=new QLabel(QStringLiteral("v%1").arg(QStringLiteral(BANAPIG_VERSION)));version_->setProperty("secondary",true);UiTheme::applyTextRole(version_,UiTheme::TextRole::Caption);auto* baseline=new QHBoxLayout;baseline->addSpacing(UiTheme::Spacing5+UiTheme::Spacing4+UiTheme::Spacing2);baseline->addWidget(version_);baseline->addStretch();identity->addLayout(baseline);
     composition_->addWidget(brand_,1);
     stats_=new QWidget;auto* columns=new QHBoxLayout(stats_);columns->setContentsMargins(0,0,0,0);columns->setSpacing(UiTheme::Spacing4);
-    const QList<LocalizedText> labels{localized("OverviewBanner","↑ Upload"),localized("OverviewBanner","↓ Download"),localized("OverviewBanner","Proxy memory"),localized("OverviewBanner","Active connections")};
+    const QList<LocalizedText> labels{localized("OverviewBanner","↑ Upload"),localized("OverviewBanner","↓ Download"),localized("OverviewBanner","Proxy memory")};
     for(int i=0;i<int(values_.size());++i){auto* column=new QVBoxLayout;column->setSpacing(UiTheme::Spacing1);auto* label=UiText::label(labels[i]);label->setProperty("secondary",true);UiTheme::applyTextRole(label,UiTheme::TextRole::Caption);column->addWidget(label);values_[i]=new QLabel("—");values_[i]->setObjectName("overviewBannerMetric"+QString::number(i));UiTheme::applyTextRole(values_[i],i<2?UiTheme::TextRole::Section:UiTheme::TextRole::Emphasis);column->addWidget(values_[i]);columns->addLayout(column,1);}
     composition_->addWidget(stats_,2);
-    UiText::set(values_[0],"toolTip",localized("OverviewBanner","Local proxy upload rate"));UiText::set(values_[1],"toolTip",localized("OverviewBanner","Local proxy download rate"));UiText::set(values_[2],"toolTip",localized("OverviewBanner","Managed proxy process working set; excludes the UI and independent tunnel process"));UiText::set(values_[3],"toolTip",localized("OverviewBanner","Current active local proxy connections"));
+    UiText::set(values_[0],"toolTip",localized("OverviewBanner","Local proxy upload rate"));UiText::set(values_[1],"toolTip",localized("OverviewBanner","Local proxy download rate"));UiText::set(values_[2],"toolTip",localized("OverviewBanner","Managed proxy process working set; excludes the UI and independent tunnel process"));
     connect(controller_,&AppController::trafficChanged,this,[this]{refresh();});connect(controller_,&AppController::stateChanged,this,[this]{refresh();});connect(controller_->homeMetrics(),&HomeMetrics::changed,this,[this]{refresh();});connect(UiTheme::notifier(),&UiTheme::AppearanceNotifier::changed,this,[this]{update();});refresh();
 }
 void OverviewBanner::paintEvent(QPaintEvent*){
@@ -43,15 +43,19 @@ void OverviewBanner::paintEvent(QPaintEvent*){
     }
     painter.setBrush(Qt::NoBrush);painter.setPen(QPen(QColor(UiTheme::Border),UiTheme::BorderStroke));painter.drawPath(clip);
 }
+void OverviewBanner::setShortScreen(bool enabled){
+    version_->setVisible(!enabled);
+    const auto inset=enabled?UiTheme::Spacing2:UiTheme::Spacing3;
+    composition_->setContentsMargins(UiTheme::Spacing5,inset,UiTheme::Spacing5,inset);
+}
 void OverviewBanner::resizeEvent(QResizeEvent* event){
     QWidget::resizeEvent(event);
     const bool stacked=width()<brand_->minimumSizeHint().width()+stats_->minimumSizeHint().width()+UiTheme::Spacing5*3;
     composition_->setDirection(stacked?QBoxLayout::TopToBottom:QBoxLayout::LeftToRight);
-    composition_->setContentsMargins(UiTheme::Spacing5,stacked?UiTheme::Spacing2:UiTheme::Spacing3,UiTheme::Spacing5,stacked?UiTheme::Spacing2:UiTheme::Spacing3);
 }
 void OverviewBanner::refresh(){
     const auto rates=controller_->trafficRates();const auto& metrics=controller_->homeMetrics()->snapshot();
     values_[0]->setText(rates.proxyKnown?ActivityTableModel::formatBytes(rates.proxyUp)+"/s":"—");values_[1]->setText(rates.proxyKnown?ActivityTableModel::formatBytes(rates.proxyDown)+"/s":"—");
-    values_[2]->setText(metrics.value("core_working_set").isDouble()?ActivityTableModel::formatBytes(metrics.value("core_working_set").toDouble()):"—");values_[3]->setText(metrics.contains("active_count")?QString::number(metrics.value("active_count").toInt()):"—");
+    values_[2]->setText(metrics.value("core_working_set").isDouble()?ActivityTableModel::formatBytes(metrics.value("core_working_set").toDouble()):"—");
 }
 }

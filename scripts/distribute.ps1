@@ -69,19 +69,8 @@ try {
   # IN26: NSIS is the user-selected installer; Inno upgrade compatibility is explicitly excluded.
   & "$PSScriptRoot/package-source.ps1" -CoreRepository $CoreRepository -OutputName "Banapig-$version-source"
   if(!$?){throw 'Source archive failed'}
-  & "$PSScriptRoot/sign-update.ps1" -AssetDirectory dist -Version $version -ProtectedKeyFile $ProtectedSigningKeyFile
-  if(!$?){throw 'Release metadata signing failed'}
-  # 两阶段验证记录之二：全部负载、侧车、source.json 与已签 update 元数据齐备后合并为对外 verification。
-  # 对外资产名沿用 CI/客户端已有的 package-verification.json（schema 2 内含 version）；版本化副本可选。
-  if(Test-Path -LiteralPath 'dist/package-verification.json' -or Test-Path -LiteralPath 'dist/package-verification.json.sig'){throw 'dist already contains a release verification; move it out before rebuilding'}
-  & python "$PSScriptRoot/release_verification.py" finalize --base "dist/Banapig-$version-package-verification.json" --assets-dir dist --output 'dist/package-verification.json'
-  if($LASTEXITCODE){throw 'Release verification finalize failed'}
-  & "$PSScriptRoot/sign-verification.ps1" -File 'dist/package-verification.json' -ProtectedKeyFile $ProtectedSigningKeyFile
-  if($LASTEXITCODE){throw 'Release verification signing failed'}
-  & python "$PSScriptRoot/release_verification.py" verify --file 'dist/package-verification.json' --sig 'dist/package-verification.json.sig' --trust-root "$PSScriptRoot/../resources/update-trust.json"
-  if($LASTEXITCODE){throw 'Release verification signature check failed'}
-  & python "$PSScriptRoot/release_verification.py" verify-content --file 'dist/package-verification.json' --package-dir $stage --assets-dir dist
-  if($LASTEXITCODE){throw 'Release verification content check failed'}
+  & "$PSScriptRoot/stage-release-assets.ps1" -InputDirectory dist -AssetDirectory "$evidence/assets" -PackageDirectory $stage -Version $version -Commit $sourceRef -ProtectedKeyFile $ProtectedSigningKeyFile
+  Write-Output "Verified release assets: $evidence/assets"
   $portableHash=(Get-FileHash -LiteralPath "$stage.zip" -Algorithm SHA256).Hash.ToLowerInvariant()
   $exeHash=(Get-FileHash -LiteralPath "$stage/Banapig.exe" -Algorithm SHA256).Hash.ToLowerInvariant()
   & python "$PSScriptRoot/check_visual_manifest.py" --version $version --tag "v$version" --commit (& git -C $repo rev-parse HEAD) --portable-sha256 $portableHash --exe-sha256 $exeHash

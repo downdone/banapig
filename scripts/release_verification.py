@@ -22,6 +22,8 @@ import zlib
 from datetime import datetime, timezone
 from pathlib import Path, PurePosixPath
 
+from release_ledger import canonical_ledger_assets, canonical_verification_assets
+
 SCHEMA = 2
 DOMAIN = b"Banapig.ReleaseVerification.v1\0"
 SIGNATURE_FORMAT = 1
@@ -184,23 +186,6 @@ def _sample(values):
     return values[:5] + [f"... ({len(values)} total)"]
 
 
-def _expected_assets(version):
-    base = "Banapig-" + version
-    payloads = (
-        base + "-windows-x64-portable.zip",
-        base + "-windows-x64-managed.zip",
-        base + "-windows-x64-update.zip",
-        base + "-windows-x64-installer.exe",
-        base + "-source.zip",
-        base + "-source-mihomo.zip",
-    )
-    return list(payloads) + [name + ".sha256" for name in payloads] + [
-        base + "-source.json",
-        base + "-update.json",
-        base + "-update.json.sig",
-    ]
-
-
 def _staging_files(package_dir):
     package_dir = Path(package_dir)
     if not package_dir.is_dir():
@@ -298,7 +283,7 @@ def _asset_records(assets_dir, version):
     if not assets_dir.is_dir():
         raise ContentMismatch(f"assets directory is missing: {assets_dir}")
     records = []
-    for name in _expected_assets(version):
+    for name in canonical_verification_assets(version):
         path = assets_dir / name
         if path.is_symlink():
             raise ContentMismatch(f"release asset cannot be a symbolic link: {name}")
@@ -584,7 +569,7 @@ def generate(version, tag, commit, channel, package_dir, assets_dir=None, output
     resolved_output = output.resolve(strict=False)
     if resolved_output.is_relative_to(package_dir.resolve(strict=False)):
         raise ArgumentError("output cannot be inside the package directory")
-    for name in _expected_assets(version):
+    for name in canonical_verification_assets(version):
         if resolved_output == (assets_root / name).resolve(strict=False):
             raise ArgumentError(f"output cannot replace a release asset: {name}")
     if output.exists() and output.is_symlink():
@@ -596,7 +581,7 @@ def generate(version, tag, commit, channel, package_dir, assets_dir=None, output
         raise GenerationError(f"refusing to replace a signed verification; remove or rotate {signature.name} first")
 
     finalized = True if assets_dir is not None else False
-    portable_name = _expected_assets(version)[0]
+    portable_name = canonical_verification_assets(version)[0]
     try:
         content = _build_package_content(version, package_dir)
         if channel == "preview" and content["release_qualified"]:
@@ -673,13 +658,13 @@ def finalize(base, assets_dir, output):
     resolved_output = output.resolve(strict=False)
     if resolved_output == base.resolve(strict=False):
         raise ContentMismatch("finalized output must be a new file")
-    for name in _expected_assets(version):
+    for name in canonical_verification_assets(version):
         if resolved_output == (assets_dir / name).resolve(strict=False):
             raise ContentMismatch(f"finalized output cannot replace a release asset: {name}")
     if output.exists() or Path(str(output) + ".sig").exists():
         raise ContentMismatch(f"finalized output already exists: {output}")
 
-    portable_name = _expected_assets(version)[0]
+    portable_name = canonical_verification_assets(version)[0]
     zip_path = assets_dir / portable_name
     zip_sha256, zip_bytes = _digest_file(zip_path, ContentMismatch, "portable zip")
     if package["zip_sha256"] != zip_sha256 or package["bytes"] != zip_bytes:
@@ -743,7 +728,7 @@ def verify_content(file, package_dir, assets_dir):
     package = _record_package(record)
     recorded_files = _record_files(record)
     recorded_assets = _record_assets(record)
-    _check_asset_names(recorded_assets, _expected_assets(version))
+    _check_asset_names(recorded_assets, canonical_verification_assets(version))
     _require_sha(record.get("executable_sha256"), "executable_sha256")
     _require_sha(record.get("core_sha256"), "core_sha256")
     _require_sha(record.get("runtime_fingerprint"), "runtime_fingerprint")
@@ -759,7 +744,7 @@ def verify_content(file, package_dir, assets_dir):
     if record["runtime_fingerprint"] != content["runtime_fingerprint"]:
         raise ContentMismatch("runtime_fingerprint differs from package-manifest.json")
 
-    expected_assets = _expected_assets(version)
+    expected_assets = canonical_verification_assets(version)
     actual_assets = _asset_records(assets_dir, version)
     _compare_assets(recorded_assets, actual_assets)
     portable_name = expected_assets[0]
@@ -849,6 +834,56 @@ def verify_signature(file, sig, trust_root):
     return {"key_id": key_id, "verification_sha256": hashlib.sha256(raw).hexdigest()}
 
 
+def verify_release(file, sig, trust_root, version, commit, assets_dir=None, github_release=None):
+    """Check the entire signed asset set against local bytes or GitHub metadata."""
+    signature = verify_signature(file, sig, trust_root)
+    record = _read_json(file, ContentMismatch, "verification file")
+    record = _require_dict(record, "verification record")
+    actual_version, tag, channel, _ = _record_version_fields(record)
+    if record.get("schema") != SCHEMA or record.get("finalized") is not True:
+        raise ContentMismatch("release verification must be a finalized schema-2 record")
+    if actual_version != version or record["commit"] != commit:
+        raise ContentMismatch("signed release version or commit differs from the frozen input")
+    expected = canonical_ledger_assets(version)
+    records = _record_assets(record)
+    _check_asset_names(records, canonical_verification_assets(version))
+    for name, path in zip(expected[-2:], (file, sig), strict=True):
+        digest, size = _digest_file(path)
+        records.append({"name": name, "sha256": digest, "bytes": size})
+
+    if github_release is None:
+        directory = Path(assets_dir)
+        if not directory.is_dir():
+            raise ContentMismatch("release staging directory is missing")
+        names = [{"name": path.name} for path in directory.iterdir()]
+        _check_asset_names(names, expected)
+        actual = _asset_records(directory, version)
+        for name in expected[-2:]:
+            digest, size = _digest_file(directory / name)
+            actual.append({"name": name, "sha256": digest, "bytes": size})
+    else:
+        release = _require_dict(_read_json(github_release, ContentMismatch, "GitHub release"), "GitHub release")
+        if release.get("tag_name") != tag or release.get("prerelease") is not (channel == "preview"):
+            raise ContentMismatch("GitHub release tag or channel differs from the signed record")
+        actual = []
+        entries = release.get("assets")
+        if not isinstance(entries, list):
+            raise ContentMismatch("GitHub release attachments are missing")
+        for item in entries:
+            asset = _require_dict(item, "GitHub release asset")
+            digest = str(asset.get("digest", ""))
+            if not re.fullmatch(r"sha256:[a-f0-9]{64}", digest):
+                raise ContentMismatch("GitHub release asset lacks a SHA-256 digest")
+            name = _require_str(asset.get("name"), "GitHub release asset name")
+            size = _require_int(asset.get("size"), "GitHub release asset size", positive=True)
+            actual.append({"name": name, "sha256": digest[7:], "bytes": size})
+        if len({item["name"] for item in actual}) != len(actual):
+            raise ContentMismatch("GitHub release contains duplicate attachment names")
+    _check_asset_names(actual, expected)
+    _compare_assets(records, actual)
+    return {"version": version, "commit": commit, "channel": channel, "assets": len(expected), **signature}
+
+
 def _parser():
     parser = argparse.ArgumentParser(description=__doc__)
     subcommands = parser.add_subparsers(dest="command", required=True)
@@ -882,6 +917,16 @@ def _parser():
     content_parser.add_argument("--file", required=True, type=Path)
     content_parser.add_argument("--package-dir", required=True, type=Path)
     content_parser.add_argument("--assets-dir", required=True, type=Path)
+    release_parser = subcommands.add_parser("verify-release", help="verify all signed release attachments")
+    release_parser.add_argument("--file", required=True, type=Path)
+    release_parser.add_argument("--sig", required=True, type=Path)
+    release_parser.add_argument("--trust-root", required=True, type=Path)
+    release_parser.add_argument("--version", required=True)
+    release_parser.add_argument("--commit", required=True)
+    source = release_parser.add_mutually_exclusive_group(required=True)
+    source.add_argument("--assets-dir", type=Path)
+    source.add_argument("--github-release", type=Path)
+    subcommands.add_parser("asset-names", help="list the canonical public asset names").add_argument("version")
     return parser
 
 
@@ -935,6 +980,14 @@ def main(argv=None):
         if args.command == "verify":
             result = verify_signature(args.file, args.sig, args.trust_root)
             print(json.dumps({"valid": True, **result}, sort_keys=True))
+            return 0
+        if args.command == "verify-release":
+            result = verify_release(args.file, args.sig, args.trust_root, args.version, args.commit,
+                                    args.assets_dir, args.github_release)
+            print(json.dumps({"verified": True, **result}, sort_keys=True))
+            return 0
+        if args.command == "asset-names":
+            print("\n".join(canonical_ledger_assets(_argument_version(args.version))))
             return 0
         result = verify_content(args.file, args.package_dir, args.assets_dir)
         print(json.dumps({"verified": True, **result}, sort_keys=True))

@@ -33,8 +33,8 @@ OverviewAction overviewProxyAction(bool hasProfiles, const AppState& state) {
 }
 
 OverviewAction overviewTunnelAction(bool hasTunnelProfiles, const TunnelDetail& detail) {
-    if (!hasTunnelProfiles) return {QCoreApplication::translate("Navigation","Import profile"), true};
     if (detail.active && detail.phase.isEmpty()) return {QCoreApplication::translate("Navigation","View run page"), false};
+    if (!hasTunnelProfiles&&!detail.active&&!detail.cleanupPending&&detail.phase.isEmpty()) return {QCoreApplication::translate("Navigation","Import profile"), true};
     return {QCoreApplication::translate("Navigation","Open run page"), false};
 }
 

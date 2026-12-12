@@ -58,6 +58,10 @@ WebsiteTestsPage::WebsiteTestsPage(AppController* controller,QWidget* parent):QW
     cards_=new QWidget; cards_->setObjectName("websiteSurface"); cards_->setAttribute(Qt::WA_StyledBackground); grid_=new QGridLayout(cards_); grid_->setContentsMargins(0,0,0,0); grid_->setSpacing(design::ShadowrocketStyle::summaryCard.gridGap); scroll->setWidget(cards_);
     auto* summaryHost=new QWidget; summaryHost->setObjectName("websiteResultToolbar"); auto* summary=new WrapLayout(summaryHost); progress_=new ElidedLabel; progress_->setObjectName("websiteProgress"); progress_->setAccessibleName(QCoreApplication::translate("WebsiteTests","Test progress or the reason tests cannot start")); progress_->setProperty("secondary",true); progress_->setSizePolicy(QSizePolicy::Expanding,QSizePolicy::Preferred); summary->addWidget(progress_); auto* sampled=new QWidget; auto* sampledLine=new QHBoxLayout(sampled); sampledLine->setContentsMargins(0,0,0,0); sampledLine->setSpacing(UiTheme::Spacing1); lastTestIcon_=new QLabel; lastTestIcon_->setFixedSize(design::ShadowrocketStyle::icons.nav,design::ShadowrocketStyle::icons.nav); sampledLine->addWidget(lastTestIcon_); lastTest_=new QLabel; lastTest_->setObjectName("lastWebsiteTest"); lastTest_->setProperty("secondary",true); sampledLine->addWidget(lastTest_); summary->addWidget(sampled);
     summary->addWidget(clear_);
+    auto* access=WindowParts::button(localized("OverviewAccessCheck","Access checks"),WindowParts::ButtonTier::Quiet);
+    access->setObjectName("websiteAccessChecks");
+    summary->addWidget(access);
+    connect(access,&QPushButton::clicked,this,&WebsiteTestsPage::accessChecksRequested);
     auto* edit = WindowParts::button(localized("WebsiteTests","Test targets"), WindowParts::ButtonTier::Quiet); edit->setObjectName("editWebsiteTargets"); summary->addWidget(edit); connect(edit,&QPushButton::clicked,this,[this] { presentTaskDialog(new WebsiteTargetsDialog(controller_,this)); });
     layout->addWidget(summaryHost);
     auto* setup=new QWidget; setup->setObjectName("websiteSetup");
@@ -166,11 +170,21 @@ void WebsiteTestsPage::setActive(bool active,const QString& suggestedGroup) {
     updateResults();
 }
 void WebsiteTestsPage::suggestNode(const QString& node) {
-    if (controller_->websiteTests()->running()) return;
+    if (node.isEmpty() || controller_->websiteTests()->running()) return;
     suggestedNode_ = node;
     userPicked_ = false;
     updateNodes();
     controller_->selectWebsiteTestNode(node);
+}
+void WebsiteTestsPage::focusTarget(const QString& id) {
+    for (const auto& card:cardWidgets_) {
+        if (card.id!=id || !card.box->isVisible()) continue;
+        // Preserve the chosen website through navigation without triggering its test.
+        auto* scroll=findChild<QScrollArea*>("websiteScroll");
+        scroll->ensureWidgetVisible(card.box);
+        (card.test->isEnabled()?static_cast<QWidget*>(card.test):nodes_)->setFocus(Qt::OtherFocusReason);
+        return;
+    }
 }
 void WebsiteTestsPage::suggestGroup(const QString& group) { suggestedGroup_=group; if (active_) updateNodes(); }
 void WebsiteTestsPage::updateNodes() {

@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.24)
-project(Banapig VERSION 0.1.19 LANGUAGES C CXX)
+project(Banapig VERSION 0.1.20 LANGUAGES C CXX)
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_AUTOMOC ON)
@@ -127,7 +127,7 @@ target_sources(banapig_engine PRIVATE src/app/SignedUpdateMetadata.h src/app/Sig
 target_link_libraries(banapig_engine PUBLIC banapig_domain Qt6::Core Qt6::Network yaml-cpp::yaml-cpp libzstd_static ${BANAPIG_ZLIB_TARGET})
 target_compile_definitions(banapig_engine PUBLIC BANAPIG_VERSION="${PROJECT_VERSION}")
 if(WIN32)
-    add_library(banapig_distribution STATIC src/platform/windows/distribution/MetadataFile.cpp src/platform/windows/distribution/VersionReferences.cpp src/platform/windows/distribution/VerifiedRemoval.cpp src/platform/windows/distribution/DataRemoval.cpp src/platform/windows/distribution/PayloadRemoval.cpp src/platform/windows/distribution/VersionGc.cpp src/platform/windows/HelperIdentity.cpp src/platform/windows/distribution/UninstallCleanup.cpp src/platform/windows/distribution/Payload.cpp src/platform/windows/distribution/InstallState.cpp src/platform/windows/distribution/BootstrapProcess.cpp)
+    add_library(banapig_distribution STATIC src/platform/windows/distribution/MetadataFile.cpp src/platform/windows/distribution/VersionReferences.cpp src/platform/windows/distribution/VerifiedRemoval.cpp src/platform/windows/distribution/DataRemoval.cpp src/platform/windows/distribution/PayloadRemoval.cpp src/platform/windows/distribution/VersionGc.cpp src/platform/windows/HelperIdentity.cpp src/platform/windows/distribution/UninstallCleanup.cpp src/platform/windows/distribution/Payload.cpp src/platform/windows/distribution/InstallState.cpp src/platform/windows/distribution/InstallProtection.cpp src/platform/windows/distribution/BootstrapProcess.cpp)
     set_target_properties(banapig_distribution PROPERTIES AUTOMOC OFF AUTORCC OFF)
     target_include_directories(banapig_distribution PUBLIC src)
     target_compile_definitions(banapig_distribution PRIVATE UNICODE _UNICODE)
@@ -159,13 +159,13 @@ else()
     target_compile_options(banapig_engine PRIVATE -Wall -Wextra -Wpedantic)
 endif()
 
-add_library(banapig_ui STATIC src/ui/UiText.h src/ui/UiText.cpp src/ui/UiDialogs.h src/ui/UiDialogs.cpp src/ui/ProfileCollectionTools.h src/ui/ProfileCollectionTools.cpp src/ui/NodeDirectoryView.h src/ui/NodeDirectoryView.cpp src/ui/LinkHelpers.h src/ui/LinkHelpers.cpp src/ui/PageServices.h src/ui/PageObjects.cpp src/ui/MainWindowPageServices.cpp src/ui/RouteKey.cpp src/ui/ContainerBinding.h src/ui/ContainerBinding.cpp src/ui/Route.h src/ui/Route.cpp src/ui/ViewIds.h src/ui/ViewIds.cpp src/ui/StatusSentence.h src/ui/StatusSentence.cpp src/ui/FeedbackSync.h src/ui/FeedbackSync.cpp src/ui/PageLifecycle.h src/ui/PageLifecycle.cpp src/ui/ToolWindowRegistry.h src/ui/ToolWindowRegistry.cpp src/ui/StatusShape.h src/ui/StatusShape.cpp src/ui/SkeletonBlock.h src/ui/SkeletonBlock.cpp src/ui/UsageDelegate.h src/ui/UsageDelegate.cpp src/ui/MenuSection.h src/ui/ContextNote.h src/ui/SettingsSearch.h src/ui/SettingsSearch.cpp src/ui/CompactSpinBox.h src/ui/MainWindow.h src/ui/BrandSignature.h src/ui/BrandSignature.cpp src/ui/BrandWordmark.h src/ui/BrandWordmark.cpp src/ui/ReadingFrame.h src/ui/ReadingFrame.cpp src/ui/WorkspaceSwitcher.h src/ui/WorkspaceSwitcher.cpp src/ui/WindowControls.h src/ui/WindowControls.cpp src/ui/SidebarLayout.h src/ui/SidebarLayout.cpp src/ui/FrostedMaterial.h src/ui/FrostedMaterial.cpp src/ui/NavigationItem.cpp src/ui/NavigationItem.h src/ui/NavigationButton.cpp src/ui/NavigationButton.h src/ui/MainWindow.cpp src/ui/MainWindowChrome.cpp src/ui/MainWindowData.cpp src/ui/MainWindowFeedback.cpp src/ui/MainWindowState.cpp src/ui/MainWindowRulesState.cpp src/ui/MainWindowNavigation.cpp src/ui/MainWindowHome.cpp src/ui/TunnelPeersPage.cpp src/ui/MainWindowSettings.cpp src/ui/MainWindowProxy.cpp src/ui/MainWindowNodeDetails.cpp src/ui/MainWindowProfiles.cpp src/ui/MainWindowProfileImport.cpp src/ui/MainWindowProfileActions.cpp src/ui/ProfileCardList.h src/ui/ProfileCardList.cpp src/ui/ProxyProfilesPage.h src/ui/ProxyProfilesPage.cpp
+add_library(banapig_ui STATIC src/ui/UiText.h src/ui/UiText.cpp src/ui/UiDialogs.h src/ui/UiDialogs.cpp src/ui/ProfileCollectionTools.h src/ui/ProfileCollectionTools.cpp src/ui/NodeDirectoryView.h src/ui/NodeDirectoryView.cpp src/ui/LinkHelpers.h src/ui/LinkHelpers.cpp src/ui/PageServices.h src/ui/PageObjects.cpp src/ui/MainWindowPageServices.cpp src/ui/RouteKey.cpp src/ui/ContainerBinding.h src/ui/ContainerBinding.cpp src/ui/Route.h src/ui/Route.cpp src/ui/ViewIds.h src/ui/ViewIds.cpp src/ui/StatusSentence.h src/ui/StatusSentence.cpp src/ui/FeedbackSync.h src/ui/FeedbackSync.cpp src/ui/PageLifecycle.h src/ui/PageLifecycle.cpp src/ui/ToolWindowRegistry.h src/ui/ToolWindowRegistry.cpp src/ui/StatusShape.h src/ui/StatusShape.cpp src/ui/SkeletonBlock.h src/ui/SkeletonBlock.cpp src/ui/UsageDelegate.h src/ui/UsageDelegate.cpp src/ui/MenuSection.h src/ui/ContextNote.h src/ui/SettingsSearch.h src/ui/SettingsSearch.cpp src/ui/CompactSpinBox.h src/ui/MainWindow.h src/ui/BrandSignature.h src/ui/BrandSignature.cpp src/ui/BrandWordmark.h src/ui/BrandWordmark.cpp src/ui/ReadingFrame.h src/ui/ReadingFrame.cpp src/ui/WorkspaceSwitcher.h src/ui/WorkspaceSwitcher.cpp src/ui/WindowControls.h src/ui/WindowControls.cpp src/ui/SidebarLayout.h src/ui/SidebarLayout.cpp src/ui/SidebarTraffic.h src/ui/SidebarTraffic.cpp src/ui/FrostedMaterial.h src/ui/FrostedMaterial.cpp src/ui/NavigationItem.cpp src/ui/NavigationItem.h src/ui/NavigationButton.cpp src/ui/NavigationButton.h src/ui/MainWindow.cpp src/ui/MainWindowChrome.cpp src/ui/MainWindowData.cpp src/ui/MainWindowFeedback.cpp src/ui/MainWindowState.cpp src/ui/MainWindowRulesState.cpp src/ui/MainWindowNavigation.cpp src/ui/MainWindowHome.cpp src/ui/TunnelPeersPage.cpp src/ui/MainWindowSettings.cpp src/ui/MainWindowProxy.cpp src/ui/MainWindowNodeDetails.cpp src/ui/MainWindowProfiles.cpp src/ui/MainWindowProfileImport.cpp src/ui/MainWindowProfileActions.cpp src/ui/ProfileCardList.h src/ui/ProfileCardList.cpp src/ui/ProxyProfilesPage.h src/ui/ProxyProfilesPage.cpp
     src/ui/ProxyConnectionsPage.cpp src/ui/ProxyConnectionsPage.h src/ui/ProxyTestsPage.cpp src/ui/ProxyTestsPage.h src/ui/ProxyLogsPage.cpp src/ui/ProxyLogsPage.h src/ui/TunnelLogsPage.cpp src/ui/TunnelLogsPage.h src/ui/LogPanel.cpp src/ui/LogPanel.h src/ui/WindowOutline.cpp src/ui/WindowOutline.h src/ui/SelectionAccent.cpp src/ui/SelectionAccent.h src/ui/OverviewTrafficPanel.cpp src/ui/OverviewTrafficPanel.h src/ui/OverviewTrafficChart.cpp src/ui/OverviewTrafficChart.h  src/ui/TunnelProfilesPage.h src/ui/TunnelProfilesPage.cpp src/ui/ImportSource.h src/ui/ImportSource.cpp src/ui/SmokeRunner.cpp src/ui/DashboardCardButton.h src/ui/ChevronToolButton.h src/ui/MenuPushButton.h src/ui/WindowUiFactories.h src/ui/SettingRow.h src/ui/ProfileCardWidget.h src/ui/ProfileCardWidget.cpp src/ui/NodeNameDelegate.h src/ui/NodeCardDelegate.h src/ui/NodeCardView.h src/ui/ProxySwitch.h src/ui/DetailsDrawer.h src/ui/DetailsDrawer.cpp src/ui/NodeRowModel.h src/ui/NodeRowDelegate.h src/ui/NodeRowView.h src/ui/WindowChrome.h src/ui/NodeFilter.cpp
     src/ui/ProviderDefinitionDialog.h src/ui/YamlFormEditor.h src/ui/YamlFormEditor.cpp
     src/ui/TunnelPeersPage.h
     src/ui/ConnectionDetailsDialog.h src/ui/ConnectionDetailsDialog.cpp src/ui/ProviderDefinitionDialog.cpp src/ui/ProviderPolicyDialog.cpp
     src/ui/TaskWorkspace.h src/ui/TaskWorkspace.cpp
-    src/ui/SettingsTaskWindow.h src/ui/SettingsTaskWindow.cpp
+    src/ui/SettingsTaskWindow.h src/ui/SettingsTaskWindow.cpp src/ui/SettingsWindow.h src/ui/SettingsWindow.cpp
     src/ui/RuntimeSettingsDialog.h src/ui/RuntimeSettingsDialog.cpp
     src/ui/ValueWheelPolicy.h src/ui/ValueWheelPolicy.cpp
     src/ui/AlarmDialog.h src/ui/AlarmDialog.cpp
@@ -385,7 +385,7 @@ add_executable(banapig_tests tests/EngineTests.cpp tests/MockHttp.h tests/MockHt
     # 性能采样夹具：默认 1 秒内跳过（未设 BANAPIG_PERF_SECONDS 即 QSKIP），不拖慢常规回归。
     add_executable(banapig_perf_tests tests/PerfHarnessTests.cpp)
     target_link_libraries(banapig_perf_tests PRIVATE banapig_ui Qt6::Test)
-    add_executable(banapig_perf_gui_tests tests/PerfGuiTests.cpp)
+    add_executable(banapig_perf_gui_tests tests/PerfGuiTests.cpp tests/MockHttp.cpp)
     target_sources(banapig_perf_gui_tests PRIVATE src/qualification/QualificationRun.cpp)
     target_link_libraries(banapig_perf_gui_tests PRIVATE banapig_ui Qt6::Test)
     add_test(NAME perf_gui COMMAND banapig_perf_gui_tests -o "${CMAKE_BINARY_DIR}/perf-gui.xml,xml")
@@ -413,6 +413,7 @@ add_executable(banapig_tests tests/EngineTests.cpp tests/MockHttp.h tests/MockHt
     set_tests_properties(prototype_ui_tests PROPERTIES TIMEOUT 60 ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
     add_test(NAME navigation_contract_tests COMMAND banapig_ui_tests
         routesCarryHomeAnchorAndSettingsCategory titleSlotIsSingleAndWindowTitleFollowsRoute
+        settingsWindowRetainsWorkspaceAndDirectory
         -o "${CMAKE_BINARY_DIR}/navigation-contract-tests.xml,xml")
     set_tests_properties(navigation_contract_tests PROPERTIES TIMEOUT 30 ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
     add_test(NAME ui_interactions COMMAND banapig_ui_tests currentGroupSelectionAndNativePreview -o "${CMAKE_BINARY_DIR}/ui-tests.xml,xml")
@@ -583,7 +584,7 @@ add_test(NAME ui_components COMMAND banapig_ui_tests switchKnobKeepsContrastAcro
         target_sources(banapig_managed_install_tests PRIVATE src/platform/windows/distribution/DistributionTestSupport.cpp)
         add_test(NAME version_gc_tests COMMAND banapig_managed_install_tests gcRemovesOnlyConfirmedOlderPayloads gcProtectsStateAndConfiguredReferences gcPreservesUnknownModifiedAndLateFiles gcRejectsCorruptLedgerAndIncompleteOrLateReferences gcRejectsRedirectedVersionAndNestedDirectory gcWriteRefusalDoesNotUndoHealth gcObservesRealRunningVersionWithoutSystemWrites -o "${CMAKE_BINARY_DIR}/version-gc-tests.xml,xml")
         set_tests_properties(version_gc_tests PROPERTIES TIMEOUT 90 LABELS "unit")
-        add_test(NAME managed_install_tests COMMAND banapig_managed_install_tests protectedHelperCommandsStayExact launcherPromotesAndRollsBackRealChild obsoletePayloadRejected installerStagesExplicitRoot pathBoundary integrityAndExtras stageAndBootRollback zeroExitDoesNotAcknowledgeAndDiagnosticDoesNotPromote confirmationWriteRefusalRetainsTrial cancellationAndInvalidPending immutableAndDowngrade concurrentPublication cleanupBlockedPayloadRetainsProofAndRetries cleanupRemovesCompleteVersions cleanupRequiresProofAndPreservesUnknown corruptedStateFailsClosed -o "${CMAKE_BINARY_DIR}/managed-install-tests.xml,xml")
+        add_test(NAME managed_install_tests COMMAND banapig_managed_install_tests protectedHelperCommandsStayExact launcherPromotesAndRollsBackRealChild obsoletePayloadRejected installerStagesExplicitRoot installationGateBlocksLaunchAndOccupantWrites pathBoundary integrityAndExtras stageAndBootRollback zeroExitDoesNotAcknowledgeAndDiagnosticDoesNotPromote confirmationWriteRefusalRetainsTrial cancellationAndInvalidPending immutableAndDowngrade concurrentPublication cleanupBlockedPayloadRetainsProofAndRetries cleanupRemovesCompleteVersions cleanupRequiresProofAndPreservesUnknown corruptedStateFailsClosed -o "${CMAKE_BINARY_DIR}/managed-install-tests.xml,xml")
         set_tests_properties(managed_install_tests PROPERTIES TIMEOUT 45 LABELS "unit")
     endif()
     add_executable(banapig_app_update_tests tests/AppUpdateTests.cpp)

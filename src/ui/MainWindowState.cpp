@@ -130,13 +130,10 @@ void MainWindow::updateState() {
     for (auto* widget : mutations_) widget->setEnabled(!state.busy && !state.exiting && !state.readOnly);
     nodeList_->setEnabled(!state.exiting); nodeCards_->setEnabled(!state.exiting);
     // 连接是用户意图；Controller 在必要时自行启动内核并处理回滚。
-    const bool activeProfileExists=std::any_of(controller_->profiles().cbegin(),controller_->profiles().cend(),
-        [&state](const Profile& profile) { return profile.id==state.activeProfile; });
-    const bool tunnelBlocksTakeover=tunnelBlocksProxyTakeover(*controller_);
-    const auto proxyControl=proxyControlView(state,activeProfileExists,tunnelBlocksTakeover);
+    const auto proxyControl=proxyControlView(*controller_);
     proxyEnabled_->setEnabled(proxyControl.enabled);
     { const QSignalBlocker block(proxyEnabled_); proxyEnabled_->setChecked(proxyControl.checked); }
-    UiText::set(proxyEnabled_,"toolTip",proxyTakeoverHint(tunnelBlocksTakeover));
+    UiText::set(proxyEnabled_,"toolTip",proxyTakeoverHint(tunnelBlocksProxyTakeover(*controller_)));
     const LocalizedText autoStartTip=!state.autoStartKnown?localized("MainWindowState","System auto-start status could not be confirmed; re-read it before changing")
         :state.autoStartConflict?localized("MainWindowState","The system auto-start entry points to another path; changes will be rejected")
         :state.autoStartEnabled?localized("MainWindowState","Banapig auto-start is currently enabled; changes save immediately")

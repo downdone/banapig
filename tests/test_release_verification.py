@@ -591,6 +591,38 @@ class ReleaseVerificationTests(unittest.TestCase):
         result = self.verify_signature(self.trust_path)
         self.assert_exit(result, 3, "verification signature missing:")
 
+    def test_reuse_requires_exact_signed_release_identity(self):
+        self.generate()
+        self.set_up_signing()
+        self.sign()
+        signature = self.output.with_suffix(self.output.suffix + ".sig")
+        record = json.loads(self.output.read_bytes())
+        metadata = self.root / "release.json"
+        assets = [
+            {"name": asset["name"], "digest": "sha256:" + asset["sha256"], "size": asset["bytes"]}
+            for asset in record["assets"]
+        ]
+        for path in (self.output, signature):
+            assets.append({"name": path.name, "digest": "sha256:" + hashlib.sha256(path.read_bytes()).hexdigest(),
+                           "size": path.stat().st_size})
+        release = {"tag_name": record["tag"], "prerelease": True, "assets": assets}
+
+        def verify(version=record["version"]):
+            write_json(metadata, release)
+            return self.run_cli("verify-release", "--file", str(self.output), "--sig", str(signature),
+                                "--trust-root", str(self.trust_path), "--version", version,
+                                "--commit", record["commit"], "--github-release", str(metadata))
+
+        self.assert_exit(verify(), 0, "")
+        self.assert_exit(verify("99.0.0"), 3, "verification mismatch: signed release version or commit differs")
+        entry = assets.pop()
+        self.assert_exit(verify(), 3, "verification mismatch: release assets differ")
+        assets.append(entry)
+        entry["digest"] = "sha256:" + "0" * 64
+        self.assert_exit(verify(), 3, "verification mismatch: release asset sha256 differs")
+        self.sign(domain=b"wrong-domain")
+        self.assert_exit(verify(), 3, "verification signature invalid:")
+
     def test_powershell_signer_uses_environment_key_and_refuses_overwrite(self):
         pwsh = shutil.which("pwsh")
         if not pwsh:

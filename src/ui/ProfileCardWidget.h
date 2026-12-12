@@ -37,6 +37,7 @@ private:
     QAbstractButton *refresh_,*menu_,*review_,*open_;
     QStackedWidget* actionSlot_;
     QLineEdit* nameEditor_;
+    QString metadata_, status_;
     bool currentProfile_=false, candidate_=false, failed_=false, tunnel_=false, canRefresh_=false, local_=false, running_=false, updating_=false;
     bool writable_=true, batch_=false, selected_=false;
 };

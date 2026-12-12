@@ -14,7 +14,8 @@ inline OverviewLayout overviewLayout(int height, int textScale=100) {
     const int room=height-extra*4;
     const int step=std::clamp((room-row*14)/(row*2),0,4);
     const int gap=ShadowrocketStyle::geometry.panelGap;
-    return {gap/2+step*gap/4,gap*3/4+step*gap/8,row*2+step*gap/2,
+    const int inset=room<row*14?gap*3/8:gap*3/4+step*gap/8;
+    return {room<row*14?gap/4:gap/2+step*gap/4,inset,row*2+step*gap/2,
             std::clamp(room-row*16,row*2+gap*3/2,row*6+gap*3/2),room<row*20,room<row*14};
 }
 }

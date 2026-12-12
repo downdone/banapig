@@ -129,7 +129,6 @@ OverviewTrafficPanel::OverviewTrafficPanel(QWidget* parent) : QFrame(parent) {
         rate->setObjectName(link == TrafficLink::Proxy ? QStringLiteral("trafficProxyRate")
                                                        : QStringLiteral("trafficTunnelRate"));
         rate->setProperty("metricValue", true);UiTheme::applyTextRole(rate,UiTheme::TextRole::Metric);
-        UiTheme::applyTextRole(rate,UiTheme::TextRole::Metric);
         rate->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Preferred);
         column->addLayout(legend);
         column->addWidget(rate);
@@ -259,11 +258,14 @@ void OverviewTrafficPanel::refreshText() {
     proxyToday_->setText(totalsText(data_.totals.proxy, true));
     tunnelToday_->setText(totalsText(data_.totals.tunnel, true));
     if(summary_){
-        const auto today=[this](const TrafficLinkTotals& totals,bool running){
-            if(!running&&!totals.todayUp&&!totals.todayDown)return QCoreApplication::translate("OverviewTrafficPanel","Not connected");
+        const auto today=[this](const TrafficLinkTotals& totals,bool running,TrafficLink link){
+            if(!totals.todayUp&&!totals.todayDown){
+                if(!running)return link==TrafficLink::Proxy?QCoreApplication::translate("OverviewTrafficPanel","Not started"):QCoreApplication::translate("OverviewTrafficPanel","Not connected");
+                if(!hasSeries(link))return QCoreApplication::translate("OverviewTrafficPanel","Waiting for samples");
+            }
             return QString(shortScreen_?QCoreApplication::translate("OverviewTrafficPanel","Today ↑ %1 · ↓ %2"):QCoreApplication::translate("OverviewTrafficPanel","Upload %1 · Download %2")).arg(ActivityTableModel::formatBytes(totals.todayUp),ActivityTableModel::formatBytes(totals.todayDown));
         };
-        proxyToday_->setText(today(data_.totals.proxy,data_.proxyRunning));tunnelToday_->setText(today(data_.totals.tunnel,data_.tunnelRunning));
+        proxyToday_->setText(today(data_.totals.proxy,data_.proxyRunning,TrafficLink::Proxy));tunnelToday_->setText(today(data_.totals.tunnel,data_.tunnelRunning,TrafficLink::Tunnel));
     }
     sampledAt_->setText(data_.sampledAt.isValid()
                             ? QStringLiteral("%1").arg(data_.sampledAt.toLocalTime().toString(QStringLiteral("HH:mm:ss")))
@@ -273,7 +275,7 @@ void OverviewTrafficPanel::refreshText() {
 void OverviewTrafficPanel::refreshVisibility() {
     const auto state = emptyState();
     heading_->setText(summary_?QCoreApplication::translate("OverviewTrafficPanel","Traffic trend"):QCoreApplication::translate("OverviewTrafficPanel","Link traffic"));heading_->show();
-    for(auto* swatch:swatches_)swatch->show();sampledAt_->setVisible(data_.sampledAt.isValid());
+    for(auto* swatch:swatches_)swatch->show();sampledAt_->setVisible(!summary_&&data_.sampledAt.isValid());
     for(auto* label:{proxyRate_,tunnelRate_,proxyRun_,tunnelRun_})label->setVisible(!summary_);
     proxyDirection_->setVisible(!summary_&&data_.proxyRateKnown);tunnelDirection_->setVisible(!summary_&&data_.tunnelRateKnown);
     empty_->setVisible(!summary_&&state!=EmptyState::Ready);

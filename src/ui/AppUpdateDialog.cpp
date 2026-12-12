@@ -33,7 +33,7 @@ AppUpdateDialog::AppUpdateDialog(AppController* controller,QWidget* parent,UrlOp
         const auto tone=controller->state().appUpdateConfirmationFailed?QString("error"):QString();
         if(startupWarning->property("tone").toString()!=tone){startupWarning->setProperty("tone",tone);startupWarning->style()->unpolish(startupWarning);startupWarning->style()->polish(startupWarning);}
         const auto issue=updateWarningPresentation(controller->state());
-        startupWarning->setText(controller->state().appUpdateConfirmationFailed?issue.title:QCoreApplication::translate("Settings","Storage maintenance: automatic cleanup deferred"));startupWarning->setToolTip(warning); startupWarning->setVisible(!warning.isEmpty()); };
+        startupWarning->setText(controller->state().appUpdateConfirmationFailed?issue.explanation:QCoreApplication::translate("Settings","Storage maintenance: automatic cleanup deferred"));startupWarning->setToolTip(warning); startupWarning->setVisible(!warning.isEmpty()); };
     connect(controller,&AppController::stateChanged,startupWarning,syncWarning); syncWarning();
     status_=new QLabel(QCoreApplication::translate("Settings","Not checked yet"),this);status_->setObjectName("appUpdateStatus");status_->setWordWrap(true);status_->setTextFormat(Qt::PlainText);status_->setAccessibleName(QCoreApplication::translate("Settings","Update status"));layout->addWidget(status_);
     progress_=new QProgressBar(this);progress_->setObjectName("appUpdateProgress");progress_->setRange(0,0);progress_->setTextVisible(false);progress_->setAccessibleName(QCoreApplication::translate("Settings","Preparing update"));progress_->hide();layout->addWidget(progress_);
@@ -47,7 +47,7 @@ AppUpdateDialog::AppUpdateDialog(AppController* controller,QWidget* parent,UrlOp
     for(auto* button:{check_,release_,cancel_})button->setAutoDefault(false);
     connect(check_,&QPushButton::clicked,this,[this]{if(candidateReady_)openCandidate();else if(!available_.isEmpty())download();else check();});
     connect(release_,&QPushButton::clicked,this,[this] { const auto url=available_.value("release_url").toString("https://github.com/downdone/banapig/releases");if(!openUrl_(QUrl(url)))setStatus(QT_TRANSLATE_NOOP("Settings","Could not open release notes. Please try again.")); });
-    connect(cancel_,&QPushButton::clicked,this,[this] { if (working_) controller_->cancelAppUpdate(); });
+    connect(cancel_,&QPushButton::clicked,this,[this] { if (working_) { cancelRequested_=true;controller_->cancelAppUpdate(); } });
     if(const auto version=controller_->availableAppUpdateVersion();!version.isEmpty())available_={{"version",version}};
     if(!available_.isEmpty())setStatus(QT_TRANSLATE_NOOP("Settings","Found v%1"),{available_.value("version").toString()});
     connect(controller_,&AppController::applicationUpdateAvailable,this,[this](const QString& version){if(working_)return;available_={{"version",version}};setStatus(QT_TRANSLATE_NOOP("Settings","Found v%1"),{version});syncActionVisibility();});
@@ -62,8 +62,15 @@ AppUpdateDialog::AppUpdateDialog(AppController* controller,QWidget* parent,UrlOp
         if(detailIsInstructions_)detail_->setText(QCoreApplication::translate("Settings","Portable edition: open the package, exit and replace the program; keep the existing data folder"));
     });
 }
-void AppUpdateDialog::setStatus(const char* source,const QStringList& arguments){statusSource_=source;statusArguments_=arguments;renderStatus();}
-void AppUpdateDialog::setRawStatus(const QString& text){statusSource_=nullptr;statusArguments_.clear();status_->setText(text);}
+void AppUpdateDialog::setStatus(const char* source,const QStringList& arguments){
+    status_->setToolTip({});
+    statusSource_=source;statusArguments_=arguments;renderStatus();
+}
+void AppUpdateDialog::showFailure(const char* source,const Result& result) {
+    setStatus(source);
+    const auto reason=controller_->diagnostics()->sanitize(result.errorMessage().renderEnglish()).left(1024);
+    if(!reason.isEmpty())status_->setToolTip(QString("<span>%1</span>").arg(reason.toHtmlEscaped()));
+}
 void AppUpdateDialog::renderStatus(){
     if(!statusSource_)return;auto text=QCoreApplication::translate("Settings",statusSource_);for(const auto& argument:statusArguments_)text=text.arg(argument);status_->setText(text);
 }
@@ -72,7 +79,7 @@ AppUpdateDialog::~AppUpdateDialog() { if (working_) controller_->cancelAppUpdate
 void AppUpdateDialog::openCandidate(){
     if(controller_->appUpdateCandidate().value("installed").toBool()){
         if(auto* main=qobject_cast<MainWindow*>(window());main&&!main->confirmDiscardEdits())return;
-        QPointer<AppUpdateDialog> self(this);controller_->restartAppUpdate([self](Result result){if(self&&!result.ok)self->setRawStatus(result.error);});
+        QPointer<AppUpdateDialog> self(this);controller_->restartAppUpdate([self](Result result){if(self&&!result.ok)self->showFailure(QT_TRANSLATE_NOOP("Settings","Could not restart for the update. Try restarting again."),result);});
     }else{
         const auto path=controller_->appUpdateCandidate().value("path").toString();
         if(!QFileInfo(path).isFile()){showCandidate(controller_->appUpdateCandidate());return;}
@@ -82,23 +89,30 @@ void AppUpdateDialog::openCandidate(){
     }
 }
 void AppUpdateDialog::check(){
-    working_=true;available_={};candidateReady_=false;detail_->hide();
+    working_=true;cancelRequested_=false;available_={};candidateReady_=false;detail_->hide();
     setStatus(QT_TRANSLATE_NOOP("Settings","Checking releases…"));syncActionVisibility();
     QPointer<AppUpdateDialog> self(this);
     controller_->checkAppUpdate([self](Result result){
         if(!self)return;self->working_=false;
-        if(!result.ok)self->setRawStatus(result.error);
+        if(!result.ok){
+            if(self->cancelRequested_)self->setStatus(QT_TRANSLATE_NOOP("Settings","Update cancelled."));
+            else self->showFailure(QT_TRANSLATE_NOOP("Settings","Could not check for updates. Check your connection and try again."),result);
+        }
         else if(result.data.value("up_to_date").toBool())self->setStatus(QT_TRANSLATE_NOOP("Settings","You are up to date."));
         else{self->available_=result.data;self->setStatus(result.data.value("prerelease").toBool()?QT_TRANSLATE_NOOP("Settings","Found v%1 (preview)"):QT_TRANSLATE_NOOP("Settings","Found v%1"),{result.data.value("version").toString()});}
         self->syncActionVisibility();
     });
 }
 void AppUpdateDialog::download(){
-    working_=true;setStatus(QT_TRANSLATE_NOOP("Settings","Downloading and verifying the update…"));syncActionVisibility();
+    working_=true;cancelRequested_=false;setStatus(QT_TRANSLATE_NOOP("Settings","Downloading and verifying the update…"));syncActionVisibility();
     QPointer<AppUpdateDialog> self(this);
     controller_->downloadAppUpdate([self](Result result){
         if(!self)return;self->working_=false;
-        if(!result.ok){self->setRawStatus(result.error);self->syncActionVisibility();return;}
+        if(!result.ok){
+            if(self->cancelRequested_)self->setStatus(QT_TRANSLATE_NOOP("Settings","Update cancelled."));
+            else self->showFailure(QT_TRANSLATE_NOOP("Settings","Could not prepare the update. Check your connection and disk space, then retry."),result);
+            self->syncActionVisibility();return;
+        }
         self->available_={};self->showCandidate(result.data);
     });
 }

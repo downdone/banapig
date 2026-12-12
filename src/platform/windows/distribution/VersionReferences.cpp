@@ -12,10 +12,10 @@ namespace banapig::distribution {
 namespace {
 struct ProcessHandle { HANDLE value; ~ProcessHandle(){if(value!=INVALID_HANDLE_VALUE&&value)CloseHandle(value);} };
 struct ServiceHandle { SC_HANDLE value; ~ServiceHandle(){if(value)CloseServiceHandle(value);} };
-bool relevant(const wchar_t* name) {
+}
+bool distributionImageName(const wchar_t* name) {
     for(auto expected:{L"Banapig.exe",L"BanapigUpdater.exe",L"BanapigLauncher.exe",L"BanapigTunService.exe",L"BanapigWireGuard.exe",L"mihomo.exe"})if(_wcsicmp(name,expected)==0)return true;
     return false;
-}
 }
 VersionReferences versionReferences() {
     VersionReferences result;
@@ -25,7 +25,7 @@ VersionReferences versionReferences() {
     PROCESSENTRY32W entry{};entry.dwSize=sizeof(entry);
     if(!Process32FirstW(snapshot.value,&entry)&&GetLastError()!=ERROR_NO_MORE_FILES)return failure();
     do {
-        if(!entry.th32ProcessID||!relevant(entry.szExeFile))continue;
+        if(!entry.th32ProcessID||!distributionImageName(entry.szExeFile))continue;
         ProcessHandle process{OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION,FALSE,entry.th32ProcessID)};
         if(!process.value){if(GetLastError()!=ERROR_INVALID_PARAMETER)result.result=fail("Cannot establish complete version references");continue;}
         std::vector<wchar_t> image(32768);DWORD count=DWORD(image.size());

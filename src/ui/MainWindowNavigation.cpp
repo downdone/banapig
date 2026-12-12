@@ -70,6 +70,8 @@
 #include <QTabWidget>
 #include <QToolButton>
 #include <QTabBar>
+#include "SettingsWindow.h"
+#include "SettingsTaskWindow.h"
 #include <QStyledItemDelegate>
 #include <QStyleHints>
 #include <QStyleOptionButton>
@@ -180,9 +182,12 @@ void MainWindow::syncSectionNavigation(const Route& route) {
       navigation_->setCurrentRow(current); }
     // 设置齿轮是列表项的快捷方式：两者的选中态永远同步。
     settingsNav_->setChecked(highlight.listView==ViewIds::Settings);
-    settingsNav_->setIcon(UiIcons::navigation(UiIcons::Glyph::Settings,UiIcons::NavigationTone::Slate));
     if (route.area!=WorkspaceArea::Global) {
         workspace_.area=route.area;
+        // A category selection is local to its task, including after a lightweight window rebuild.
+        if (highlight.page==0) workspace_.homeArea=route.area;
+        if (highlight.page==2) workspace_.profilesArea=route.area;
+        if (highlight.page==5) workspace_.logsArea=route.area;
         workspace_.routes[route.area==WorkspaceArea::Tunnel?1:0]=route;
     }
     updateWorkspaceNavigation();
@@ -204,6 +209,10 @@ void MainWindow::changeEvent(QEvent* event) {
 // 视图 ID 与页面栈下标一一对应。
 int MainWindow::stackIndex(int view) { return view; }
 void MainWindow::navigate(Route route) {
+    if (route.view==ViewIds::Settings&&settingsWindowOpen()) {
+        openSettingsWindow();
+        return;
+    }
     // 旧编号只允许出现在 setPage()/GuiHost 这类整数入口，那里已经过 fromLegacyPage()。
     // 这里不能再按 view==2 猜测「首页节点」：K 版起 2 是规则视图，按数字归一化会把规则页吞掉。
     // 路由归一化：Home@Global 是旧入口/旧 routeKey 的遗留形态，统一按代理工作区解释，
@@ -226,6 +235,8 @@ void MainWindow::navigate(Route route) {
     if (!isRoutableView(route)) return;
     // 当前选中项已经表达位置；重复进入保持静默，不重放页面副作用。
     if (route == route_ && contentStack_ && contentStack_->currentIndex() == 0 && isVisible()) {
+        settingsNav_->setChecked(route_.view==ViewIds::Settings);
+        updateWorkspaceNavigation();
         return;
     }
     if (route.view != route_.view) {
@@ -308,13 +319,13 @@ void MainWindow::navigate(Route route) {
 }
 QWidget* MainWindow::showTool(const QString& tool, const QString& objectKey, const std::function<QWidget*()>& factory) {
     if(objectKey.isEmpty()) for(auto* section:findChildren<InlineTaskSection*>()) if(section->property("inlineTool").toString()==tool) {
-        navigate(Route{ViewIds::Settings});if(route_.view!=ViewIds::Settings)return nullptr;
+        if (route_.view!=ViewIds::Settings) openSettingsWindow();
         auto* editor=section->revealEditor();
         if(auto* scroll=findChild<QScrollArea*>("settingsDirectoryScroll"))scroll->ensureWidgetVisible(section);
         if(editor)editor->setFocus(Qt::OtherFocusReason);return editor;
     }
     if(tool=="tun") if(auto* editor=findChild<QWidget*>("tunDialog");editor&&editor->property("inlineSettings").toBool()) {
-        navigate(Route{ViewIds::Settings});if(route_.view!=ViewIds::Settings)return nullptr;
+        if (route_.view!=ViewIds::Settings) openSettingsWindow();
         if(auto* scroll=findChild<QScrollArea*>("settingsDirectoryScroll"))scroll->ensureWidgetVisible(editor);editor->setFocus(Qt::OtherFocusReason);return editor;
     }
     if(tool=="dns") for(auto* editor:findChildren<DnsDialog*>()) if(editor->property("dnsProfileId").toString()==objectKey) {
@@ -348,7 +359,14 @@ void MainWindow::applyHomeAnchor(HomeAnchor anchor) {
     // Control），运行页是单一屏幕，不再需要按锚点滚动。保留入口以维持 PageServices 契约。
     Q_UNUSED(anchor)
 }
-void MainWindow::showOutboundDiagnostics() { showTool("outbound",{},[this] { outboundDialog_=new OutboundDialog(controller_,this); return outboundDialog_.data(); }); }
+void MainWindow::showOutboundDiagnostics() {
+    const auto makeDialog=[this] { outboundDialog_=new OutboundDialog(controller_,this); return outboundDialog_.data(); };
+    if (settingsWindowOpen()) {
+        openSettingsEditor(settingsEditorOwner(),"outbound",QCoreApplication::translate("Settings","Diagnostics"),makeDialog);
+    } else {
+        showTool("outbound",{},makeDialog);
+    }
+}
 TaskWorkspace* MainWindow::taskWorkspace() {
     const int domain=route_.view==ViewIds::Rules?ViewIds::Profiles:route_.view;
     if (auto* workspace=workspaces_.value(domain)) return workspace;
@@ -426,7 +444,7 @@ bool MainWindow::confirmDiscardEdits() {
 void MainWindow::closeEvent(QCloseEvent* event) {
     if (controller_->state().exiting) { event->accept(); return; }
     if (!trayAvailable_) { event->ignore(); if (confirmDiscardEdits()) controller_->requestExit(); return; }
-    if (!controller_->settings().lightweight) { event->ignore(); hide(); return; }
+    if (!controller_->settings().lightweight) { event->ignore(); if (settingsWindowOpen()) settingsWindow_->reject(); hide(); return; }
     if (!confirmDiscardEdits()) { event->ignore(); return; }
     emit guiReleaseRequested(); event->accept();
 }
@@ -447,7 +465,11 @@ void MainWindow::updateTopbar() {
     if (auto* button=findChild<QToolButton*>("toolbarAdd")) { button->setVisible(configActions); button->setIcon(UiIcons::icon(UiIcons::Glyph::Plus,UiTheme::Brand)); }
     const auto scopedTitle=workspaceTitle(route_);
     // P2.1：规则页是独立只读视图（不再是「配置」的附属页），标题与副标题直接说明其只读性。
-    const auto title=!scopedTitle.isEmpty()?scopedTitle:ViewIds::title(route_.view);
+    const int slot=activeNavigation(route_).page;
+    const auto taskTitle=slot==0&&route_.view!=ViewIds::TunnelPeers?QCoreApplication::translate("Navigation","Home"):
+        slot==2?QCoreApplication::translate("Navigation","Profiles"):
+        slot==5?QCoreApplication::translate("Navigation","Logs"):QString();
+    const auto title=!taskTitle.isEmpty()?taskTitle:!scopedTitle.isEmpty()?scopedTitle:ViewIds::title(route_.view);
     const auto subtitle=route_.view==ViewIds::Rules?QCoreApplication::translate("Navigation","Active core rules (read-only)"):ViewIds::subtitle(route_.view);
     WindowParts::updateTopbar(this,title,subtitle,status,dotState);
     QString tone="blue";

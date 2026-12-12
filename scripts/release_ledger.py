@@ -503,7 +503,7 @@ def resolve_tag_commit(root: Path, tag: str) -> str | None:
         raise ParameterError(f"invalid tag: {tag!r}")
     try:
         inside = subprocess.run(
-            ["git", "-C", str(root), "rev-parse", "--is-inside-work-tree"],
+            ["git", "-C", str(root), "rev-parse", "--show-toplevel"],
             capture_output=True,
             text=True,
             encoding="utf-8",
@@ -514,7 +514,7 @@ def resolve_tag_commit(root: Path, tag: str) -> str | None:
         raise ParameterError(
             "check-name only inspects local git tags (no network); git is unavailable"
         ) from error
-    if inside.returncode != 0 or inside.stdout.strip() != "true":
+    if inside.returncode != 0 or Path(inside.stdout.strip()).resolve() != root.resolve():
         raise ParameterError(
             f"check-name only inspects local git tags (no network); not a git repository: {root}"
         )

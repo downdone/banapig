@@ -53,6 +53,27 @@ if(!$native){
 }
 $code=RunExe $setup @('/S',('/D='+$install))
 if($code -ne 0){throw "Installer failed: $code"}
+if (!$native) {
+ $updater=Join-Path $install 'BanapigUpdater.exe'
+ $launcher=Join-Path $install 'Banapig.exe'
+ if ((RunExe $updater @('--gate-name',('"'+$install+'"'))) -ne 0) { throw 'Cannot determine isolated maintenance lock' }
+ $gateName=(Get-Content -LiteralPath $lastProbeOutput -Raw).Trim()
+ if ($gateName -notmatch '^Local\\Banapig\.Maintenance\.\d+$') { throw 'Unexpected maintenance lock name' }
+ $stateBefore=(Get-FileHash -LiteralPath "$install/config/install-state.ini").Hash
+ $gate=[Threading.Mutex]::new($false,$gateName)
+ $held=$false
+ try {
+  $held=$gate.WaitOne(0)
+  if (!$held) { throw 'Isolated maintenance lock is already occupied' }
+  if ((RunExe $launcher @('--version') 10000) -ne 125) { throw 'Launcher bypassed the installer gate' }
+  if ((RunExe $setup @('/S',('/D='+$install)) 30000) -eq 0) { throw 'Second installer bypassed the gate' }
+  if ((Get-FileHash -LiteralPath "$install/config/install-state.ini").Hash -ne $stateBefore) { throw 'A blocked operation modified version state' }
+ } finally {
+  if ($held) { $gate.ReleaseMutex() }
+  $gate.Dispose()
+ }
+ if ((RunExe $launcher @('--version') 10000) -ne 0) { throw 'Launcher did not recover after releasing the gate' }
+}
 $expected=@('Banapig.exe','BanapigUpdater.exe','config','versions')
 if(!$native){$expected+='Uninstall.exe'}
 $expected=$expected|Sort-Object
@@ -93,6 +114,19 @@ if(!$noConsole.WaitForExit(10000) -or $noConsole.ExitCode -ne 0){throw 'No-conso
 $qualificationData="$testRoot/qualification-data";$report="$testRoot/runtime.json"
 if((RunExe "$install/Banapig.exe" @('--smoke-test','--data-dir',('"'+$qualificationData+'"'),'--runtime-report',('"'+$report+'"'))) -ne 0 -or !(Test-Path $report)){throw 'Installed GUI runtime probe failed'}
 if(!(Get-Content $report -Raw | ConvertFrom-Json).tray_icon_ready){throw 'Installed tray icon missing'}
+if(!$native){
+ # Deny replacement of the uninstaller after version validation to interrupt repair inside the write phase.
+ $statePath=Join-Path $install 'config/install-state.ini'
+ $oldState=(Get-FileHash -LiteralPath $statePath).Hash
+ $oldUninstaller=(Get-FileHash -LiteralPath $uninstaller).Hash
+ $lease=[IO.File]::Open($uninstaller,[IO.FileMode]::Open,[IO.FileAccess]::Read,[IO.FileShare]::Read)
+ try{
+  if((RunExe $setup @('/S',('/D='+$install))) -eq 0){throw 'Blocked repair unexpectedly succeeded'}
+ } finally {$lease.Dispose()}
+ if((Get-FileHash -LiteralPath $statePath).Hash -ne $oldState -or (Get-FileHash -LiteralPath $uninstaller).Hash -ne $oldUninstaller){throw 'Interrupted repair changed the current version or retry entry'}
+ if((Get-Content -LiteralPath "$data/preserved.txt" -Raw) -ne 'preserved'){throw 'Interrupted repair changed isolated data'}
+ if((RunExe "$install/Banapig.exe" @('--version')) -ne 0){throw 'Interrupted repair left the launcher unusable'}
+}
 if((RunExe $setup @('/S',('/D='+$install))) -ne 0){throw 'Same-version installer repair failed'}
 # Explicit choices are persisted; a later repair without flags keeps them.
 if((RunExe $setup @('/S','/DESKTOP=0','/STARTMENU=1',('/D='+$install))) -ne 0){throw 'Shortcut option install failed'}
@@ -128,6 +162,17 @@ try {
  $started=$false
  for($i=0;$i -lt 50;$i++){if(Test-Path "$testRoot/running-data/instance.lock"){$started=$true;break};Start-Sleep -Milliseconds 100}
  if(!$started){throw 'Running GUI did not initialize'}
+ if(!$native){
+  $gate=[Threading.Mutex]::new($false,$gateName)
+  $held=$false
+  try {
+   $held=$gate.WaitOne(0)
+   if(!$held -or (RunExe $launcher @('--version') 5000) -ne 125){throw 'Launcher forwarded into a running GUI during maintenance'}
+  } finally {
+   if($held){$gate.ReleaseMutex()}
+   $gate.Dispose()
+  }
+ }
  if((RunExe $setup @('/S',('/D='+$install))) -eq 0){throw 'Installer modified a running payload'}
  if((RunExe $uninstaller @('/S',('_?='+$install))) -eq 0){throw 'Uninstaller accepted a running GUI'}
  if(!(Test-Path $uninstaller) -or !(Test-Path "$install/config/install-proof.ini")){throw 'Rejected uninstall removed its retry path'}
@@ -187,5 +232,5 @@ if((RunExe $uninstaller @('/S','/DELETE_DATA=1',('_?='+$install))) -ne 0){throw 
 if((Test-Path "$privateData/state.dat") -or (Test-Path "$install/Banapig.exe")){throw 'Explicit cleanup retained known state or launcher'}
 if((Get-Content "$privateData/personal.txt" -Raw) -ne 'unknown-data' -or (Get-Content "$privateData/backups/keep.banapigbackup" -Raw) -ne 'backup-fixture'){throw 'Explicit cleanup changed unknown data or backups'}
 if((Test-Path "$install/config/data-removal.dat") -or (Test-Path "$install/config/data-removal.json")){throw 'Completed data cleanup retained intent'}
-[ordered]@{opt_in_data_cleanup_verified=$true;recovery_blocks_data_cleanup=$true;default_data_preservation_verified=$true;integration_choices_verified=$true;integration_foreign_owner_preserved=$true;desktop_shortcut=$true;start_menu_shortcut=$true;shortcut_targets_verified=$true;shortcut_cleanup=$true;no_console_version_probe=$true;kind=$metadata.kind;installed=$true;stable_launcher=$true;isolated_gui=$true;repair=$true;unknown_directory_rejected=$true;running_install_rejected=$true;running_uninstall_rejected=$true;online_version_installed=$true;uninstalled=$true;unknown_file_preserved=$true;data_preserved=$true;test_root=$testRoot;system_proxy_writes=$false} | ConvertTo-Json | Set-Content "$testRoot/result.json"
+[ordered]@{opt_in_data_cleanup_verified=$true;recovery_blocks_data_cleanup=$true;default_data_preservation_verified=$true;integration_choices_verified=$true;integration_foreign_owner_preserved=$true;desktop_shortcut=$true;start_menu_shortcut=$true;shortcut_targets_verified=$true;shortcut_cleanup=$true;no_console_version_probe=$true;kind=$metadata.kind;installed=$true;stable_launcher=$true;isolated_gui=$true;repair=$true;unknown_directory_rejected=$true;running_install_rejected=$true;running_uninstall_rejected=$true;maintenance_gate_verified=(!$native);online_version_installed=$true;uninstalled=$true;unknown_file_preserved=$true;data_preserved=$true;test_root=$testRoot;system_proxy_writes=$false} | ConvertTo-Json | Set-Content "$testRoot/result.json"
 Get-Content "$testRoot/result.json"

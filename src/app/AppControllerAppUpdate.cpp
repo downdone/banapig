@@ -22,6 +22,7 @@ void AppController::checkAppUpdate(Completion done) {
 }
 
 void AppController::downloadAppUpdate(Completion done) {
+    const OperationScope operation(this,OperationId::AppUpdatePreparation);
     if (state_.exiting || state_.readOnly || appUpdate_.release().isEmpty()) { done(Result::fail(localized("AppControllerAppUpdate","Check the application version first"))); return; }
     if (!begin(localized("AppControllerAppUpdate","Downloading application update"))) { done(Result::fail(localized("AppControllerAppUpdate","The current operation has not finished"))); return; }
     const auto token=++appUpdateGeneration_;
@@ -30,12 +31,22 @@ void AppController::downloadAppUpdate(Completion done) {
     const auto cancellation=appUpdateCancel_;
     const bool managed=managedInstallation();
     appUpdate_.download([this,token,root,cancellation,managed,done=std::move(done)](Result result,QByteArray bytes) mutable {
-        if (token!=appUpdateGeneration_ || state_.exiting) { finish(Result::fail(localized("AppControllerAppUpdate","Application update cancelled"))); done(Result::fail(localized("AppControllerAppUpdate","Application update cancelled"))); return; }
+        if (token!=appUpdateGeneration_ || state_.exiting) {
+            const auto message=localized("AppControllerAppUpdate","Application update cancelled");
+            finish(Result::notice(message));
+            done(Result::fail(message));
+            return;
+        }
         if (!result.ok) { finish(result); done(result); return; }
         runTask(this,[root,cancellation,managed,release=result.data,bytes=std::move(bytes)]() mutable {
             return managed?ManagedAppUpdate::install(bytes,release,cancellation):AppUpdateSource::stageArchive(bytes,release,root);
         },[this,token,done=std::move(done)](Result staged) mutable {
-            if ((token!=appUpdateGeneration_ || state_.exiting) && !staged.data.value("installed").toBool()) staged=Result::fail(localized("AppControllerAppUpdate","Application update cancelled; the current application is unchanged"));
+            if ((token!=appUpdateGeneration_ || state_.exiting) && !staged.data.value("installed").toBool()) {
+                const auto message=localized("AppControllerAppUpdate","Application update cancelled; the current application is unchanged");
+                finish(Result::notice(message));
+                done(Result::fail(message));
+                return;
+            }
             if (staged.ok) appUpdateCandidate_=staged.data;
             finish(staged); if(staged.ok)emit applicationUpdatePrepared(); done(staged);
         });

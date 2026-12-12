@@ -132,7 +132,7 @@ MainWindow::MainWindow(AppController* controller, QWidget* parent) : QMainWindow
     UiTheme::setPreferences(controller_->settings().appearance,controller_->settings().textScale);
     setWindowTitle("Banapig"); setWindowIcon(TrayController::icon());
     startupProbeMark("after_icon");
-    resize(design::ShadowrocketStyle::fullSidebarWindowWidth,720);
+    resize(design::ShadowrocketStyle::fullSidebarWindowWidth,design::ShadowrocketStyle::defaultWindowHeight);
     setMinimumSize(design::ShadowrocketStyle::minimumSidebarWindowWidth,560);
     startupProbeMark("after_geometry");
 
@@ -143,7 +143,7 @@ MainWindow::MainWindow(AppController* controller, QWidget* parent) : QMainWindow
     auto* sidebar = new FrostedMaterial::Surface; sidebar->setObjectName("sidebar"); sidebar->setFixedWidth(UiTheme::SidebarWidth); sidebar->setAttribute(Qt::WA_StyledBackground); auto* sideLayout = new QVBoxLayout(sidebar); sideLayout->setContentsMargins(UiTheme::Spacing2,design::ShadowrocketStyle::sidebarTopInset,UiTheme::Spacing2,UiTheme::Spacing2); sideLayout->setSpacing(0);
     auto* brandHeader=new QWidget(sidebar); brandHeader->setObjectName("sidebarBrandHeader");
     auto* brandLayout=new QHBoxLayout(brandHeader); brandLayout->setContentsMargins(0,0,0,0); brandLayout->setSpacing(UiTheme::InlineGap1);
-    brandLayout->addWidget(makeBrandSignature(brandHeader,28,"sidebarBrand"),1);
+    brandLayout->addWidget(makeBrandSignature(brandHeader,design::ShadowrocketStyle::sidebarBrandIcon,"sidebarBrand"),1);
     auto* toggleSidebar=new QToolButton(brandHeader); toggleSidebar->setAccessibleName(QCoreApplication::translate("Navigation","Expand or collapse sidebar"));
     toggleSidebar->setObjectName("toggleSidebar"); toggleSidebar->setProperty("quiet",true);
     toggleSidebar->setFixedSize(UiTheme::MinimumTarget,UiTheme::MinimumTarget); toggleSidebar->setIconSize(QSize(design::ShadowrocketStyle::icons.body,design::ShadowrocketStyle::icons.body));
@@ -153,10 +153,7 @@ MainWindow::MainWindow(AppController* controller, QWidget* parent) : QMainWindow
     for (auto* label:brandHeader->findChildren<QLabel*>()) { label->setProperty("windowDragRegion",true); label->installEventFilter(this); }
     sideLayout->addWidget(brandHeader); auto* brandGap=new QWidget;brandGap->setObjectName("sidebarBrandGap");brandGap->setFixedHeight(UiTheme::Spacing3);sideLayout->addWidget(brandGap);
     navigation_ = new QListWidget(sidebar); navigation_->setVerticalScrollMode(QAbstractItemView::ScrollPerPixel); navigation_->setObjectName("navigation");
-    // 设置保留左下角齿轮入口（用户 2026-11-27 决定），一级列表只放「总览」。
-    // 规则跟订阅右键进入；配置已在工作区内拆成代理配置 / 隧道配置，不再占一级入口。
-    // 既然一级列表只有一项，就不再加「页面」组标题——单项目分组只是噪声（§10.1）。
-    const QList<int> pageOrder{ViewIds::Overview};
+    const QList<int> pageOrder{};
     for (const int view:pageOrder) navigation_->addItem(ViewIds::title(view));
     navigation_->setItemDelegate(new SidebarNavigationDelegate(navigation_));
     navigation_->setViewMode(QListView::ListMode);
@@ -172,10 +169,11 @@ MainWindow::MainWindow(AppController* controller, QWidget* parent) : QMainWindow
         item->setSizeHint(QSize(0,navigationRowHeight));
     }
     navigation_->setFixedHeight(navigation_->count()*(navigationRowHeight+2*navigation_->spacing()));
-    sideLayout->addWidget(navigation_);
+    navigation_->hide();
     sideLayout->addWidget(workspaceNavigation());
     sideLayout->addStretch(1);
-    auto* divider=new QFrame(sidebar); divider->setObjectName("sidebarDivider"); divider->setFixedHeight(UiTheme::SpacingLineTight); sideLayout->addWidget(divider); divider->hide(); sideLayout->addSpacing(UiTheme::InlineGap1);
+    sideLayout->addWidget(sidebarTraffic(sidebar));
+    sideLayout->addSpacing(UiTheme::Spacing2);
     settingsNav_=new NavigationButton(sidebar); settingsNav_->setObjectName("sidebarSettings"); settingsNav_->setText(ViewIds::title(ViewIds::Settings));
     settingsNav_->setIconSize(QSize(design::ShadowrocketStyle::navigationIconSize,design::ShadowrocketStyle::navigationIconSize)); settingsNav_->setToolButtonStyle(Qt::ToolButtonIconOnly); settingsNav_->setCheckable(true);
     settingsNav_->setFixedSize(UiTheme::RowStandard,UiTheme::RowStandard);
@@ -190,7 +188,7 @@ MainWindow::MainWindow(AppController* controller, QWidget* parent) : QMainWindow
         sidebarCollapsed_=!sidebarCollapsed_;
         updateSidebar();
     });
-    connect(settingsNav_,&QToolButton::clicked,this,[this] { navigate(Route{ViewIds::Settings}); });
+    connect(settingsNav_,&QToolButton::clicked,this,&MainWindow::openSettingsWindow);
     // 视图栈顺序与 ViewIds 一致。工作区流量和日志复用同一数据页。
     pages_ = new QStackedWidget; pages_->setObjectName("mainPages");
     auto pagePolicy=pages_->sizePolicy(); pagePolicy.setRetainSizeWhenHidden(true); pages_->setSizePolicy(pagePolicy);
@@ -214,8 +212,8 @@ MainWindow::MainWindow(AppController* controller, QWidget* parent) : QMainWindow
     // （MainWindowWorkspaces.cpp 不在本批所有权内，仍按该编号书写死分支）；不再登记容器。
     pages_->addWidget(new QWidget);                    // ViewIds::Data（退役）
     startupProbeMark("after_data");
-    auto* settingsPageWidget = settingsPage(); bindContainer(settingsPageWidget, ContainerIds::Settings);
-    pages_->addWidget(settingsPageWidget);             // ViewIds::Settings
+    settingsFrame_ = settingsPage(); bindContainer(settingsFrame_, ContainerIds::Settings);
+    pages_->addWidget(settingsFrame_);             // ViewIds::Settings
     startupProbeMark("after_settings");
     auto* overviewPageWidget = overviewPage(); bindContainer(overviewPageWidget, ContainerIds::Overview);
     pages_->addWidget(overviewPageWidget);             // ViewIds::Overview
@@ -268,6 +266,7 @@ MainWindow::MainWindow(AppController* controller, QWidget* parent) : QMainWindow
     }
     startupProbeMark("after_tunnel");
     websitePage_=proxyTestsPage_->tests();
+    connect(websitePage_,&WebsiteTestsPage::accessChecksRequested,this,&MainWindow::openWebsiteAccessChecks);
     connect(websitePage_,&WebsiteTestsPage::pageRequested,this,[this](int page) {
         if (page==0) navigate(workspaceRoute(WorkspaceArea::Proxy,WorkspacePage::Run));
         else if (page==1) openProfileSetup();
@@ -288,9 +287,12 @@ MainWindow::MainWindow(AppController* controller, QWidget* parent) : QMainWindow
     auto* topbar = new QWidget(content); topbar->setObjectName("topbar"); topbar->setFixedHeight(UiTheme::TopbarHeight);
     chromeDragArea_=topbar; topbar->installEventFilter(this);
     auto* topbarLayout = new QHBoxLayout(topbar); topbarLayout->setContentsMargins(design::ShadowrocketStyle::geometry.topbarHorizontalInset,0,design::ShadowrocketStyle::geometry.topbarHorizontalInset,0); topbarLayout->setSpacing(0);
-    topbarTitle_ = new QLabel; topbarTitle_->setObjectName("topbarTitle");UiTheme::applyTextRole(topbarTitle_,UiTheme::TextRole::PageTitle); UiTheme::applyTextRole(topbarTitle_,UiTheme::TextRole::PageTitle); topbarTitle_->setTextFormat(Qt::PlainText); topbarTitle_->setAlignment(Qt::AlignLeft | Qt::AlignVCenter);
+    topbarTitle_ = new QLabel; topbarTitle_->setObjectName("topbarTitle");UiTheme::applyTextRole(topbarTitle_,UiTheme::TextRole::PageTitle); topbarTitle_->setTextFormat(Qt::PlainText); topbarTitle_->setAlignment(Qt::AlignLeft | Qt::AlignVCenter);
     topbarTitle_->installEventFilter(this);
     topbarLayout->addWidget(topbarTitle_,1);
+    topbarLayout->addSpacing(UiTheme::Spacing4);
+    topbarLayout->addWidget(workspaceViewSelector(topbar));
+    topbarLayout->addWidget(workspaceCategorySelector(topbar));
     // Retain readback labels for diagnostics without duplicating visible status.
     auto* auxiliary = new QWidget(topbar); auxiliary->hide();
     topbarSubtitle_ = new QLabel(auxiliary); topbarSubtitle_->setObjectName("topbarSubtitle");
@@ -300,6 +302,10 @@ MainWindow::MainWindow(AppController* controller, QWidget* parent) : QMainWindow
     chromeTrailing_=trailingSlot;
     auto* trailingLayout = new QHBoxLayout(trailingSlot); trailingLayout->setContentsMargins(0,0,0,0); trailingLayout->setSpacing(design::ShadowrocketStyle::geometry.topbarActionGap);
     auto* collectionTools=new ProfileCollectionTools(topbar);topbarLayout->addWidget(collectionTools);topbarLayout->addSpacing(UiTheme::Spacing4);
+    // Keep the profile source tabs stationary when the proxy-only toolbar disappears.
+    auto collectionPolicy=collectionTools->sizePolicy();
+    collectionPolicy.setRetainSizeWhenHidden(true);
+    collectionTools->setSizePolicy(collectionPolicy);
     connect(collectionTools,&ProfileCollectionTools::batchToggled,proxyProfilesPage_->cards(),&ProfileCardList::setBatchMode);
     connect(collectionTools,&ProfileCollectionTools::updateRequested,this,[this] {
         if(controller_->profileBatch().value("active").toBool()) {showProfileBatch();return;}
@@ -328,7 +334,7 @@ MainWindow::MainWindow(AppController* controller, QWidget* parent) : QMainWindow
     chromeControls_=new WindowControls(this,trailingSlot); trailingLayout->addWidget(chromeControls_);
     contentLayout->addWidget(topbar);
     contentStack_=new QStackedWidget(content); contentStack_->setObjectName("contentHost"); contentStack_->addWidget(pages_); contentLayout->addWidget(contentStack_,1);
-    connect(contentStack_,&QStackedWidget::currentChanged,collectionTools,[this,collectionTools] {collectionTools->setVisible(route_.view==ViewIds::ProxyProfiles && contentStack_->currentIndex()==0);});
+    connect(contentStack_,&QStackedWidget::currentChanged,this,[this] {updateWorkspaceNavigation();updateTopbar();});
     layout->addWidget(content, 1); setCentralWidget(central);
     TopbarInfo topbarInfo; topbarInfo.title=topbarTitle_; topbarInfo.subtitle=topbarSubtitle_; topbarInfo.statusText=topbarStatusText_; topbarInfo.dot=topbarDot_; registerTopbar(this,topbarInfo);
     operationStatus_=new QStatusBar(this); operationStatus_->setObjectName("operationStatusBar"); operationStatus_->setSizeGripEnabled(false); operationStatus_->setContentsMargins(0,0,12,0); contentLayout->addWidget(operationStatus_);
@@ -516,7 +522,6 @@ void MainWindow::applyAppearance() {
     if (auto* toggle=findChild<QToolButton*>("toggleSidebar")) toggle->setIcon(UiIcons::icon(UiIcons::Glyph::Sidebar));
     updateSidebar();
     navigation_->viewport()->update();
-    settingsNav_->setIcon(UiIcons::navigation(UiIcons::Glyph::Settings,UiIcons::NavigationTone::Slate));
     using G=UiIcons::Glyph;
     // QToolButton 保存 QIcon 值副本：DPR 变化后必须重设，否则一直画旧档位。
     if (auto* button=findChild<QToolButton*>("toolbarAdd")) button->setIcon(UiIcons::icon(G::Plus,UiTheme::Brand));

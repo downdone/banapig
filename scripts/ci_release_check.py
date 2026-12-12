@@ -8,6 +8,7 @@ import re
 import subprocess
 import zipfile
 from package_payload import load_plan, verify_payload
+from release_ledger import canonical_ledger_assets
 
 
 def version_tag(source, requested=""):
@@ -49,8 +50,7 @@ def release_event_requires_build(event, version):
     if version_tuple >= (0, 1, 9):
         required |= {base + '-update.json', base + '-update.json.sig'}
     if version_tuple >= (0, 1, 19):
-        # 0.1.19 起对外验证记录必须带分离签名；缺少 .sig 与缺少记录同样视为附件不完整。
-        required.add('package-verification.json.sig')
+        required = set(canonical_ledger_assets(version))
     indexed = {}
     for asset in assets:
         if not isinstance(asset, dict) or not isinstance(asset.get('name'), str) or asset['name'] in indexed:

@@ -44,6 +44,8 @@ UninstPage custom un.DataOptionsCreate un.DataOptionsLeave
 UninstPage custom un.CompleteCreate
 !insertmacro MUI_LANGUAGE "SimpChinese"
 Var MutexHandle
+Var MaintenanceHandle
+Var MaintenanceOwned
 Var Result
 Var Detail
 Var ShortcutDesktop
@@ -100,7 +102,19 @@ FunctionEnd
   Abort
  ${EndIf}
 !macroend
+Function ReleaseMaintenance
+ ${If} $MaintenanceOwned = 1
+  System::Call 'kernel32::ReleaseMutex(p $MaintenanceHandle)'
+  StrCpy $MaintenanceOwned 0
+ ${EndIf}
+ ${If} $MaintenanceHandle != 0
+  System::Call 'kernel32::CloseHandle(p $MaintenanceHandle)'
+  StrCpy $MaintenanceHandle 0
+ ${EndIf}
+FunctionEnd
 Function .onInit
+ StrCpy $MaintenanceHandle 0
+ StrCpy $MaintenanceOwned 0
  SetShellVarContext current
  SetRegView 64
  ${IfNot} ${RunningX64}
@@ -131,7 +145,7 @@ Function DirectoryLeave
   Abort
  ${EndIf}
  directory_check_idle:
- nsExec::ExecToStack '"$PLUGINSDIR\bootstrap\BanapigUpdater.exe" --check-root "$INSTDIR"'
+ nsExec::ExecToStack '"$PLUGINSDIR\bootstrap\BanapigUpdater.exe" --check-app "$INSTDIR"'
  Pop $Result
  Pop $Detail
  Call TraceMaintenanceResult
@@ -157,33 +171,56 @@ Section "Banapig"
  ${EndIf}
  root_ok:
  !insertmacro InstallerStage "正在检查安装条件…"
- nsExec::ExecToStack '"$PLUGINSDIR\bootstrap\BanapigUpdater.exe" --check-root "$INSTDIR"'
+ nsExec::ExecToStack '"$PLUGINSDIR\bootstrap\BanapigUpdater.exe" --gate-name "$INSTDIR"'
+ Pop $Result
+ Pop $Detail
+ ${If} $Result != 0
+ ${OrIf} $Detail == ""
+  Goto maintenance_busy
+ ${EndIf}
+ ; This thread keeps the root locked until all installer work has finished.
+ System::Call 'kernel32::CreateMutexW(p 0, i 0, w "$Detail") p.r0'
+ StrCpy $MaintenanceHandle $0
+ ${If} $MaintenanceHandle = 0
+  Goto maintenance_busy
+ ${EndIf}
+ System::Call 'kernel32::WaitForSingleObject(p $MaintenanceHandle, i 0) i.r1'
+ ${If} $1 != 0
+ ${AndIf} $1 != 128
+  Goto maintenance_busy
+ ${EndIf}
+ StrCpy $MaintenanceOwned 1
+ nsExec::ExecToStack '"$PLUGINSDIR\bootstrap\BanapigUpdater.exe" --check-app "$INSTDIR"'
  Pop $Result
  Pop $Detail
  Call TraceMaintenanceResult
  ${If} $Result != 0
   MessageBox MB_OK|MB_ICONSTOP "请先从托盘完全退出 Banapig，再重试安装。目录也不能是链接。" /SD IDOK
+  Call ReleaseMaintenance
   SetErrorLevel 1
   Abort
  ${EndIf}
+ ; A newly created root remains repairable if extraction or installation is interrupted.
+ ClearErrors
+ CreateDirectory "$INSTDIR\config"
+ WriteINIStr "$INSTDIR\config\install-proof.ini" "Banapig" "Product" "${PRODUCT_ID}"
+ IfErrors install_failed
  !insertmacro InstallerStage "正在提取程序文件…"
  SetOutPath "$PLUGINSDIR\payload"
  File /r "${MANAGED_DIR}\versions\${VERSION}\*.*"
  !insertmacro InstallerStage "正在校验并安装版本…"
- nsExec::ExecToStack '"$PLUGINSDIR\bootstrap\BanapigUpdater.exe" --stage-root "$INSTDIR" "$PLUGINSDIR\payload" ${VERSION} ${PAYLOAD_HASH}'
+ nsExec::ExecToStack '"$PLUGINSDIR\bootstrap\BanapigUpdater.exe" --install-root "$INSTDIR" "$PLUGINSDIR\payload" ${VERSION} ${PAYLOAD_HASH}'
  Pop $Result
  Pop $Detail
  Call TraceMaintenanceResult
  ${If} $Result != 0
   MessageBox MB_OK|MB_ICONSTOP "版本校验或安装失败，现有版本未被覆盖。请检查磁盘空间，或使用更新版本安装器。" /SD IDOK
+  Call ReleaseMaintenance
   SetErrorLevel 1
   Abort
  ${EndIf}
  SetOutPath "$INSTDIR"
  ClearErrors
- CopyFiles /SILENT "$PLUGINSDIR\bootstrap\Banapig.exe" "$INSTDIR\Banapig.exe"
- CopyFiles /SILENT "$PLUGINSDIR\bootstrap\BanapigUpdater.exe" "$INSTDIR\BanapigUpdater.exe"
- WriteINIStr "$INSTDIR\config\install-proof.ini" "Banapig" "Product" "${PRODUCT_ID}"
  WriteUninstaller "$INSTDIR\Uninstall.exe"
  IfErrors install_failed
  WriteRegStr HKCU "Software\Banapig${PRODUCT_SUFFIX}" "InstallLocation" "$INSTDIR"
@@ -216,12 +253,13 @@ Section "Banapig"
   Delete "$ShortcutPrograms\Banapig.lnk"
  ${EndIf}
  IfErrors install_failed
- nsExec::ExecToStack '"$INSTDIR\Banapig.exe" --installer-options $OptionAutoStart $OptionProtocol'
+ nsExec::ExecToStack '"$PLUGINSDIR\bootstrap\BanapigUpdater.exe" --apply-install-options "$INSTDIR" $OptionAutoStart $OptionProtocol'
  Pop $Result
  Pop $Detail
  Call TraceMaintenanceResult
  ${If} $Result != 0
   MessageBox MB_OK|MB_ICONSTOP "启动入口设置未完成。请完全退出 Banapig 后重试；若入口属于其他程序，请取消对应选项。已有配置会保留。" /SD IDOK
+  Call ReleaseMaintenance
   SetErrorLevel 1
   Abort
  ${EndIf}
@@ -231,11 +269,18 @@ Section "Banapig"
  WriteINIStr "$INSTDIR\config\install-proof.ini" "Options" "StartMenu" "$OptionPrograms"
  IfErrors install_failed
  Goto install_done
+ maintenance_busy:
+ MessageBox MB_OK|MB_ICONSTOP "此目录正在安装或更新。请等待现有操作完成后重试。" /SD IDOK
+ Call ReleaseMaintenance
+ SetErrorLevel 1
+ Abort
  install_failed:
  MessageBox MB_OK|MB_ICONSTOP "无法写入启动器或卸载程序，请关闭占用文件的程序后重试。" /SD IDOK
+ Call ReleaseMaintenance
  SetErrorLevel 1
  Abort
  install_done:
+ Call ReleaseMaintenance
  !insertmacro InstallerStageDone
 SectionEnd
 Function un.onInit
@@ -254,7 +299,7 @@ Section "Uninstall"
  !insertmacro InstallerStage "正在检查卸载条件…"
  InitPluginsDir
  CopyFiles /SILENT "$INSTDIR\BanapigUpdater.exe" "$PLUGINSDIR\BanapigUpdater.exe"
- nsExec::ExecToStack '"$PLUGINSDIR\BanapigUpdater.exe" --check-root "$INSTDIR"'
+ nsExec::ExecToStack '"$PLUGINSDIR\BanapigUpdater.exe" --check-uninstall "$INSTDIR"'
  Pop $Result
  Pop $Detail
  Call un.TraceMaintenanceResult

@@ -8,6 +8,7 @@
 #include "FeedbackSync.h"
 #include "ProxyTakeoverDecision.h"
 #include "NodePresentation.h"
+#include "LinkHelpers.h"
 #include "WidgetStyle.h"
 #include "UiTheme.h"
 #include "UiIcons.h"
@@ -16,6 +17,7 @@
 #include <QPixmap>
 #include <QJsonArray>
 #include <QMessageBox>
+#include <QMainWindow>
 #include <QHash>
 #include <QElapsedTimer>
 #include <QApplication>
@@ -132,12 +134,14 @@ TrayController::TrayController(AppController* controller, QObject* parent)
         if (action=="proxy-page") { emit showRoute(workspaceRoute(WorkspaceArea::Proxy,WorkspacePage::Members)); return; }
         if (action!="toggle-proxy") { emit showWindow(); return; }
         // 与首页代理总开关同一命令与同一确认规则（5.9 约束）。
-        const auto& state=controller_->state(); const bool on = state.proxy==ProxyState::Owned || state.tunObserved;
-        if (needsProxyConsent(state,controller_->settings(),!on)) {
+        const auto& state=controller_->state();
+        const auto control=proxyControlView(*controller_);
+        if (!control.enabled) return;
+        if (needsProxyConsent(state,controller_->settings(),!control.checked)) {
             if (!confirmProxyTakeover(nullptr)) return;
             controller_->setProxyEnabled(true,true); return;
         }
-        controller_->setProxyEnabled(!on);
+        controller_->setProxyEnabled(!control.checked);
     });
     connect(&tray_, &QSystemTrayIcon::activated, this, [this](QSystemTrayIcon::ActivationReason reason) {
         if (reason==QSystemTrayIcon::DoubleClick) {
@@ -155,6 +159,10 @@ TrayController::TrayController(AppController* controller, QObject* parent)
         // 窗口可见时再弹一次就是同一句话出现两遍。
         if (ok || !available_ || controller_->state().exiting) return;
         if (feedbackTarget(id).kind != FeedbackTarget::StatusNotice) return;
+        const auto windows=QApplication::topLevelWidgets();
+        if (std::any_of(windows.cbegin(),windows.cend(),[](QWidget* window){
+            return window->isVisible()&&qobject_cast<QMainWindow*>(window);
+        })) return;
         tray_.showMessage("Banapig", text, QSystemTrayIcon::Warning, 5000);
     });
     connect(controller_,&AppController::applicationUpdateAvailable,this,[this](const QString& version){
@@ -164,7 +172,7 @@ TrayController::TrayController(AppController* controller, QObject* parent)
         const auto& candidate=controller_->appUpdateCandidate();
         if(available_&&!updatePanelVisible())tray_.showMessage(localized("Tray","Application update ready").render(),candidate.value("installed").toBool()?localized("Tray","Restart Banapig to use the update. Confirm the restart in Settings.").render():localized("Tray","The portable update is ready. Open the update package in Settings.").render(),QSystemTrayIcon::Information,10000);
     });
-    connect(&tray_,&QSystemTrayIcon::messageClicked,this,[this]{if(!controller_->availableAppUpdateVersion().isEmpty()||!controller_->appUpdateCandidate().isEmpty())emit showPage(6);});
+    connect(&tray_,&QSystemTrayIcon::messageClicked,this,[this]{if(!controller_->availableAppUpdateVersion().isEmpty()||!controller_->appUpdateCandidate().isEmpty())emit showSettingsTask("update");});
     connect(&Translation::instance(),&Translation::languageChanged,this,&TrayController::refreshPresentation);
     updateState(); if (available_) tray_.show();
 }
@@ -248,19 +256,29 @@ void TrayController::rebuildMenu() {
     const auto tunnel=controller_->tunnelLink();
     const bool wireGuardBusy=tunnel && tunnel->session==LinkSession::Starting;
     const bool ownsRoutes=tunnel && (tunnel->owns(OwnsRouteLease)||tunnel->owns(OwnsTun)||wireGuardBusy);
-    const bool takingOver = state.proxy == ProxyState::Owned || state.tunObserved;
-    auto* master = UiText::action(&menu_,takingOver ? localized("Tray","Turn proxy off") : localized("Tray","Turn proxy on")); master->setObjectName("trayProxyMaster");
-    master->setEnabled(enabled && !ownsRoutes && !state.activeProfile.isEmpty());
+    const auto proxyControl=proxyControlView(*controller_);
+    auto* master = UiText::action(&menu_,proxyControl.checked ? localized("Tray","Turn proxy off") : localized("Tray","Turn proxy on")); master->setObjectName("trayProxyMaster");
+    master->setEnabled(proxyControl.enabled);
     connect(master, &QAction::triggered, this, [this] {
-        const auto& s = controller_->state(); const bool on = s.proxy == ProxyState::Owned || s.tunObserved;
-        if (needsProxyConsent(s,controller_->settings(),!on)) {
+        const auto& s = controller_->state();
+        const auto control=proxyControlView(*controller_);
+        if (!control.enabled) return;
+        if (needsProxyConsent(s,controller_->settings(),!control.checked)) {
             if (!confirmProxyTakeover(nullptr)) return;
             controller_->setProxyEnabled(true, true); return;
         }
-        controller_->setProxyEnabled(!on);
+        controller_->setProxyEnabled(!control.checked);
     });
-    auto* proxy = UiText::action(&menu_,localized("Tray","System proxy")); proxy->setCheckable(true); proxy->setChecked(state.proxy == ProxyState::Owned); proxy->setEnabled(enabled && !ownsRoutes && (state.ready || state.proxy == ProxyState::Owned));
-    connect(proxy, &QAction::triggered, this, [this](bool checked) {
+    const auto systemProxy=systemProxyControlView(*controller_);
+    auto* proxy=UiText::action(&menu_,localized("Tray","System proxy"));
+    proxy->setCheckable(true);
+    proxy->setChecked(systemProxy.checked);
+    proxy->setEnabled(systemProxy.enabled);
+    proxy->setToolTip(systemProxy.hint);
+    connect(proxy,&QAction::triggered,this,[this,proxy](bool checked) {
+        const auto current=systemProxyControlView(*controller_);
+        proxy->setChecked(current.checked);
+        if (!current.enabled||checked==current.checked) return;
         bool allow = false;
         if (needsProxyConsent(controller_->state(),controller_->settings(),checked,true)) {
             allow = confirmProxyTakeover(nullptr);
@@ -268,8 +286,10 @@ void TrayController::rebuildMenu() {
         }
         controller_->setSystemProxy(checked, allow);
     });
-    auto* tun=UiText::action(&menu_,localized("Tray","TUN adapter")); tun->setObjectName("trayTunSwitch"); tun->setCheckable(true); tun->setChecked(state.tunObserved); tun->setEnabled(enabled&&!ownsRoutes&&!state.readOnly&&!state.activeProfile.isEmpty());
-    connect(tun,&QAction::triggered,this,[this](bool checked) { controller_->setTunEnabled(checked); });
+    auto* tun=UiText::action(&menu_,localized("Tray","TUN settings…"));
+    tun->setObjectName("trayTunSettings");
+    tun->setEnabled(!state.exiting);
+    connect(tun,&QAction::triggered,this,[this]{emit showSettingsTask("tun");});
     if (wireGuardBusy) {
         UiText::action(&menu_,tunnel && tunnel->detail=="connecting" ? localized("Tray","WireGuard · connecting") : localized("Tray","WireGuard · disconnecting"))->setEnabled(false);
     } else if (ownsRoutes) {
@@ -380,8 +400,8 @@ void TrayController::rebuildMenu() {
     // 页面只保留连接与设置；网站测试、规则、日志只走侧栏，不在托盘重复。
     connect(UiText::action(&menu_,localized("Tray","Connections…")), &QAction::triggered, this, [this] { emit showPage(4); });
     if(!controller_->appUpdateCandidate().isEmpty()||!controller_->availableAppUpdateVersion().isEmpty())
-        connect(UiText::action(&menu_,controller_->appUpdateCandidate().isEmpty()?localized("Tray","Update available…"):localized("Tray","Update ready…")),&QAction::triggered,this,[this]{emit showPage(6);});
-    connect(UiText::action(&menu_,localized("Tray","Settings…")), &QAction::triggered, this, [this] { emit showPage(6); });
+        connect(UiText::action(&menu_,controller_->appUpdateCandidate().isEmpty()?localized("Tray","Update available…"):localized("Tray","Update ready…")),&QAction::triggered,this,[this]{emit showSettingsTask("update");});
+    connect(UiText::action(&menu_,localized("Tray","Settings…")), &QAction::triggered, this, [this] { emit showSettingsTask({}); });
     menu_.addSeparator();
     connect(UiText::action(&menu_,localized("Tray","Quit Banapig")), &QAction::triggered, this, &TrayController::exitRequested);
 }

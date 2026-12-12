@@ -112,6 +112,46 @@ private slots:
  }
  void obsoletePayloadRejected(){QTemporaryDir tmp;auto b=path(tmp.path());payload(b,"1.0.0");QFile f(tmp.filePath("payload.manifest"));QVERIFY(f.open(QIODevice::ReadOnly));auto bytes=f.readAll();f.close();bytes.replace("BANAPIG-PAYLOAD-2","BANAPIG-PAYLOAD-1");QVERIFY(f.open(QIODevice::WriteOnly));f.write(bytes);f.close();QVERIFY(!verify(b,"1.0.0"));}
  void installerStagesExplicitRoot(){QTemporaryDir tmp;auto b=path(tmp.path()),root=b/"installed";auto hash=payload(b/"source","1.0.0");QProcess p;p.start(QCoreApplication::applicationDirPath()+"/BanapigUpdater.exe",{"--stage-root",QString::fromStdWString(root.wstring()),QString::fromStdWString((b/"source").wstring()),"1.0.0",QString::fromStdString(hash)});QVERIFY(p.waitForFinished(10000));QCOMPARE(p.exitCode(),0);State s;QVERIFY(readState(root,s));QCOMPARE(s.pending,std::string("1.0.0"));p.start(QCoreApplication::applicationDirPath()+"/BanapigUpdater.exe",{"--stage-root",QString::fromStdWString((b/"bad").wstring()),QString::fromStdWString((b/"source").wstring()),"1.0.0",QString(64,'0')});QVERIFY(p.waitForFinished(10000));QVERIFY(p.exitCode()!=0);QVERIFY(!fs::exists(b/"bad/versions/1.0.0"));}
+ void installationGateBlocksLaunchAndOccupantWrites(){
+  QTemporaryDir tmp;
+  const auto base=path(tmp.path()),root=base/"installed",source=base/"source";
+  const auto digest=payload(source,"1.0.0");
+  QVERIFY(stage(root,source,"1.0.0",digest));
+  const auto binaries=QCoreApplication::applicationDirPath();
+  const auto launcher=QString::fromStdWString((root/"Banapig.exe").wstring());
+  QVERIFY(QFile::copy(binaries+"/BanapigLauncher.exe",launcher));
+  const auto updater=binaries+"/BanapigUpdater.exe";
+  const auto rootArg=QString::fromStdWString(root.wstring());
+  auto run=[](const QString& exe,const QStringList& arguments){
+   QProcess process;process.start(exe,arguments);
+   return process.waitForFinished(8000)?process.exitCode():-1;
+  };
+  const auto held=testing::withMaintenanceLock(root,[&]()->Outcome{
+   return {run(launcher,{"--version"})==125,"A second process launched through the maintenance gate"};
+  });
+  QVERIFY2(held,held.error.c_str());
+  QCOMPARE(run(launcher,{"--version"}),0);
+  const auto stableDigest=sha256(root/"Banapig.exe");
+  for(const auto& name:{"Banapig.exe","BanapigUpdater.exe","versions/1.0.0/Banapig.exe"}){
+   const auto image=root/name;
+   const bool prepared=std::string_view(name).starts_with("versions/");
+   if(!prepared){
+    if(fs::exists(image))fs::rename(image,root/"stable.saved");
+    QVERIFY(QFile::copy(binaries+"/BanapigBootstrapFixture.exe",QString::fromStdWString(image.wstring())));
+   }
+   QProcess occupant;occupant.start(QString::fromStdWString(image.wstring()),{"--hold-input"});
+   QVERIFY(occupant.waitForStarted(5000));QVERIFY(occupant.bytesAvailable()||occupant.waitForReadyRead(5000));
+   QCOMPARE(run(updater,{"--check-app",rootArg}),1);
+   occupant.closeWriteChannel();QVERIFY(occupant.waitForFinished(5000));
+   if(!prepared){
+    fs::remove(image);
+    if(fs::exists(root/"stable.saved"))fs::rename(root/"stable.saved",image);
+   }
+  }
+  QCOMPARE(run(updater,{"--check-app",rootArg}),0);
+  QCOMPARE(sha256(root/"Banapig.exe"),stableDigest);
+  State state;QVERIFY(readState(root,state));QCOMPARE(state.pending,std::string("1.0.0"));
+ }
  void pathBoundary(){for(auto name:{"../escape","/absolute","x\\y","CON.txt","a/../b","a:stream","x.4/../x","a/","x ","a//b"})QVERIFY(!safePath(name));QVERIFY(safePath("platforms/qwindows.dll"));QVERIFY(!validVersion("01.2.3"));QVERIFY(validVersion("1.24.0"));}
  void integrityAndExtras(){QTemporaryDir tmp;auto dir=path(tmp.path());auto hash=payload(dir,"1.0.0");QVERIFY(verify(dir,"1.0.0",hash));QFile extra(tmp.filePath("extra"));QVERIFY(extra.open(QIODevice::WriteOnly));extra.write("x");extra.close();QVERIFY(!verify(dir,"1.0.0",hash));extra.remove();QFile changed(tmp.filePath("Banapig.exe"));QVERIFY(changed.open(QIODevice::Append));changed.write("x");changed.close();QVERIFY(!verify(dir,"1.0.0",hash));}
  void stageAndBootRollback(){QTemporaryDir tmp;auto base=path(tmp.path()),root=base/"install";auto one=payload(base/"one","1.0.0"),two=payload(base/"two","2.0.0");

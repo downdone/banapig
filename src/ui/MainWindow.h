@@ -21,7 +21,7 @@ class QAction; class QTabWidget; class QMenu; class QDialog;
 class QToolButton; class QStatusBar;
 class QTabBar; class QHBoxLayout; class QBoxLayout; class QScrollArea;
 class QDragEnterEvent; class QDropEvent;
-namespace banapig { class AppController; class WebsiteTestsPage; class ImportDialog; class NodeRowModel; class ProfileRowModel; }
+namespace banapig { class SettingsWindow; class SidebarTraffic; class AppController; class WebsiteTestsPage; class ImportDialog; class NodeRowModel; class ProfileRowModel; }
 namespace banapig { class ConnectionOptions; }
 namespace banapig {
 // 抽屉组件只在使用它的实现文件中包含完整定义。
@@ -44,6 +44,8 @@ public:
     // 唯一切换入口。setPage(int) 是保留的历史入口，等价于 navigate(fromLegacyPage(index))。
     void navigate(Route route);
     Route currentRoute() const;
+    void openSettingsTask(const QString& task);
+    void openSettingsWindow();
     void setPage(int index);
     // 返回「入口 ID」供侧栏/页签回显（首页 Control=0、Nodes=2），由 toLegacyPage(route_) 计算；
     // currentRoute() 才是权威，page() 只是 UI 回显。
@@ -78,6 +80,13 @@ private:
     QWidget* proxyProfilesPage(); QWidget* tunnelProfilesPage();
     QWidget* overviewPage(); QWidget* tunnelPage();
     QWidget* workspaceNavigation();
+    QWidget* workspaceViewSelector(QWidget* parent);
+    QWidget* workspaceCategorySelector(QWidget* parent);
+    QWidget* sidebarTraffic(QWidget* parent);
+    SidebarTraffic* sidebarTraffic_ = nullptr;
+    QWidget* accessCheckPanel(QWidget* parent);
+    void openWebsiteAccessChecks();
+    void openTrafficDetails();
     void updateWorkspaceNavigation();
     void resizeWorkspaceNavigation();
     void updateWorkspacePage();
@@ -192,8 +201,13 @@ private:
     void selectSettingsCategory(int index);
     // 把第 index 组滚进视口（滚到组顶），「视野定位」与窗口标题共用同一处几何计算。
     void ensureSettingsGroupVisible(int index);
-    void openSettingsTask(const QString& task);
     QWidget* settingsDirectory_ = nullptr;
+    QWidget* settingsFrame_ = nullptr;
+    QWidget* settingsSlot_ = nullptr;
+    SettingsWindow* settingsWindow_ = nullptr;
+    bool settingsWindowOpen() const;
+    QWidget* settingsEditorOwner();
+    void revealSettingsTask(const QString& task);
     QString profileDetailId_;
     int profileListReturnScroll_ = 0;
     void selectGroup(QString group, bool nested = false); void enterSelectedGroup();
@@ -202,11 +216,10 @@ private:
     bool trayAvailable_ = false, updating_ = false;
     QListWidget* navigation_;
     QWidget* workspaceSelector_ = nullptr;
-    std::array<QToolButton*,2> workspaceChoices_{};
+    QTabBar* workspaceCategories_ = nullptr;
     // 工作区页面项固定六个槽位：运行 / 成员 / 配置 / 连接 / 测试 / 日志。
     // 代理工作区渲染五项（运行/代理配置/连接/网站测试/日志，成员槽不渲染：节点信息在运行页内）；
     // 隧道工作区渲染三项（运行/隧道配置/日志），Peer为二级任务。槽位固定，切区不重排位置。
-    QLabel* workspaceGroupTitle_ = nullptr;
     std::array<QToolButton*,6> workspacePages_{};
     WorkspaceBookmark workspace_;
     QScrollArea* tunnelScroll_ = nullptr;

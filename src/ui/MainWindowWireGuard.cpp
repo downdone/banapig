@@ -1072,10 +1072,7 @@ void MainWindow::showWireGuardProfile(const QString& id,int tab) {
 }
 
 void MainWindow::openWireGuardService() {
-    navigate(Route{ViewIds::Settings});
-    if(route_.view!=ViewIds::Settings)return;
-    auto* section=findChild<QWidget*>("settingsNetworkServiceSection");
-    if(auto* scroll=findChild<QScrollArea*>("settingsDirectoryScroll");scroll&&section)scroll->ensureWidgetVisible(section);
+    openSettingsTask("service");
 }
 }
 
