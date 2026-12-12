@@ -20,6 +20,7 @@
 ## 正在设计与实际证据
 
 - [DS3组件/窗口系统方案](design/ui-component-specification.md)：**现行组件合同**，本轮窗口/菜单/状态迁移落点见第12节；实际效果与资格以验证报告为准。
+- [应用运行中安装/覆盖防护设计](design/running-install-protection.md)：进程扫描、根 gate、服务边界与便携锁。
 - [发布方向与剩余事项决策](design/release-direction-2026-12-11.md)：冻结+勘误、阶段 1 后发 preview、签名密钥与 update 清单的第一性原理决策。
 - [剩余事项的第一性原理修复方案](design/remaining-first-principles.md)：P1 产物同一性、P3 环境证据、P4 人的验收，以及遗留质量问题汇总。
 - [系统性整改落地实施方案](design/systemic-remediation-implementation.md)：P0 工作包、schema、CI 拓扑、负例与排期。

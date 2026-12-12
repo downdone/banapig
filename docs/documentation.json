@@ -2,6 +2,10 @@
   "schema": 1,
   "documents": [
     {
+      "path": "docs/design/running-install-protection.md",
+      "kind": "proposal"
+    },
+    {
       "path": "docs/design/release-direction-2026-12-11.md",
       "kind": "decision"
     },
