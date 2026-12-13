@@ -1,0 +1,128 @@
+{
+  "version": "0.1.20",
+  "tag": "v0.1.20",
+  "commit": "4bd633dfa00aea12de1c51fdea99c7c44cfa6551",
+  "portable_sha256": "30136236ddd2ca393f71e6ab7a63932edca6d16fa1c4df1830717b1ec83b6dd7",
+  "exe_sha256": "4b2631d252e5dd52e4f2de240cbcbcef1905fe69cda9854695aedc6a77d3e037",
+  "screenshots": [
+    {
+      "path": "docs/releases/visual/screenshots/0.1.20/ns30-navigation-dark-100-840-expanded.png",
+      "sha256": "a03802e0be79c5d01986f30c7b73812ab2d371fc67927952396fe661e41c1041"
+    },
+    {
+      "path": "docs/releases/visual/screenshots/0.1.20/ns30-navigation-dark-100-840-folded.png",
+      "sha256": "769b2119bf120c7dbfb66f0acc3317bb2fc3b4dc597242369508c410bff131f7"
+    },
+    {
+      "path": "docs/releases/visual/screenshots/0.1.20/ns30-navigation-dark-100-960-expanded.png",
+      "sha256": "69e1b847f8179f1041c4ebe19147af43fa2585578b394176196cbd503b0268ae"
+    },
+    {
+      "path": "docs/releases/visual/screenshots/0.1.20/ns30-navigation-dark-100-960-folded.png",
+      "sha256": "544c0a1ddb51d9aea3d611479cc85b8babd88584ba10d466738ed5ab3ab4259b"
+    },
+    {
+      "path": "docs/releases/visual/screenshots/0.1.20/ns30-navigation-dark-120-840-expanded.png",
+      "sha256": "d8426afd41fb475a958e2a6d0d50d5ed36bbbf9c2f5c301f1285693725af5af3"
+    },
+    {
+      "path": "docs/releases/visual/screenshots/0.1.20/ns30-navigation-dark-120-840-folded.png",
+      "sha256": "8f7b4cb5193bb44d03ad75f65f3e5224e4461b9cdd69da6f49ad4e53c7a2bc3a"
+    },
+    {
+      "path": "docs/releases/visual/screenshots/0.1.20/ns30-navigation-dark-120-960-expanded.png",
+      "sha256": "bf9ad340ed848c849088d05db278bd5bd1e4285ef8437c69c84a5a05f221a369"
+    },
+    {
+      "path": "docs/releases/visual/screenshots/0.1.20/ns30-navigation-dark-120-960-folded.png",
+      "sha256": "9d3923ca9539b1fbf333474b266984e1c32e472b698daa709bd6e71e23f93327"
+    },
+    {
+      "path": "docs/releases/visual/screenshots/0.1.20/ns30-navigation-light-100-840-expanded.png",
+      "sha256": "f1029a9141ad43866e9ea53477e1e502c72e75d0637b3907a223a884c716b7dd"
+    },
+    {
+      "path": "docs/releases/visual/screenshots/0.1.20/ns30-navigation-light-100-840-folded.png",
+      "sha256": "6412ebeb9fcfa2e829c44dcb052b1ff2f5b72d93f5f6a563ce600ed7314878ba"
+    },
+    {
+      "path": "docs/releases/visual/screenshots/0.1.20/ns30-navigation-light-100-960-expanded.png",
+      "sha256": "3230890fc7777791341a85cd13f21c8e974558c0b51ea08ec9f16b1d3f77bfcf"
+    },
+    {
+      "path": "docs/releases/visual/screenshots/0.1.20/ns30-navigation-light-100-960-folded.png",
+      "sha256": "d9b17a693ff66d3eaa642b5c0919c9a14824e65dbd87b67a4cc521274ec187cb"
+    },
+    {
+      "path": "docs/releases/visual/screenshots/0.1.20/ns30-navigation-light-120-840-expanded.png",
+      "sha256": "1746f50a4dcfa5d00738d602c9e4dc36651344496635fd656288d357cc654e98"
+    },
+    {
+      "path": "docs/releases/visual/screenshots/0.1.20/ns30-navigation-light-120-840-folded.png",
+      "sha256": "4d9ec625674becaf7b4f552ef67031bcc6595e20b2d3055721b08577db73c9f8"
+    },
+    {
+      "path": "docs/releases/visual/screenshots/0.1.20/ns30-navigation-light-120-960-expanded.png",
+      "sha256": "fe34c368abecde3be4a0670e404e6fe1fc006dd6763a5f95f88d73fcf75e4429"
+    },
+    {
+      "path": "docs/releases/visual/screenshots/0.1.20/ns30-navigation-light-120-960-folded.png",
+      "sha256": "e21460ad282e0e37a05b2f855a6f2c3dc333e640aecab09622a21656f3e1b0ef"
+    },
+    {
+      "path": "docs/releases/visual/screenshots/0.1.20/settings-window-dark-narrow.png",
+      "sha256": "b3ca7001571634449f7b6cf21e9ab154e1824dde442222179352e76e9b1dee5b"
+    },
+    {
+      "path": "docs/releases/visual/screenshots/0.1.20/settings-window-diagnostics.png",
+      "sha256": "4a6cfec335fb5b2104f71e2cb5553d42bdc022e9cd4bb68ea1ee5d0305a29145"
+    },
+    {
+      "path": "docs/releases/visual/screenshots/0.1.20/settings-window-light-narrow.png",
+      "sha256": "b215688a8039fc89702de8b494d6ef28e6549486cf3702836bbdc2b077fc5e4e"
+    },
+    {
+      "path": "docs/releases/visual/screenshots/0.1.20/settings-window.png",
+      "sha256": "15411e0b0cc585d921ac253e86d8870d0380a925bbe4aa8c44095cf3a168c44b"
+    },
+    {
+      "path": "docs/releases/visual/screenshots/0.1.20/vi-dark-about.png",
+      "sha256": "3e25233a341be286233cf42469f484d639e6b18bab0a29b63cda40b20cc67227"
+    },
+    {
+      "path": "docs/releases/visual/screenshots/0.1.20/vi-dark-collapsed.png",
+      "sha256": "8f7b4cb5193bb44d03ad75f65f3e5224e4461b9cdd69da6f49ad4e53c7a2bc3a"
+    },
+    {
+      "path": "docs/releases/visual/screenshots/0.1.20/vi-dark-keyboard-focus.png",
+      "sha256": "fd0c3b4f303b1d3caa9a4e2069f66d9cdfbe4afb41106e232101ff800848a9b8"
+    },
+    {
+      "path": "docs/releases/visual/screenshots/0.1.20/vi-dark-selected.png",
+      "sha256": "d8426afd41fb475a958e2a6d0d50d5ed36bbbf9c2f5c301f1285693725af5af3"
+    },
+    {
+      "path": "docs/releases/visual/screenshots/0.1.20/vi-light-collapsed.png",
+      "sha256": "9921c1e4ba23682c81742967f1ec3973bc3322d897030b89cf08fd2bc4c89666"
+    },
+    {
+      "path": "docs/releases/visual/screenshots/0.1.20/vi-light-keyboard-focus.png",
+      "sha256": "9be09466b4308a48d8b977e2be7fabb4a0d0f22afc303aab7c36548c39228bf4"
+    },
+    {
+      "path": "docs/releases/visual/screenshots/0.1.20/vi-light-selected.png",
+      "sha256": "3f4aaa7764526706976403b4b822177f616f21ffe0d34bda751911ea4857718c"
+    },
+    {
+      "path": "docs/releases/visual/screenshots/0.1.20/vi-sidebar-wide.png",
+      "sha256": "b100c35ebb0e5511c8502fad89d6c31ab01855e15ad40f84015f974d807c0167"
+    }
+  ],
+  "generated_by": "release-0.1.20 native visual run 2026-12-13 (banapig_appearance_tests + banapig_ui_tests, commit 4bd633d)",
+  "signed_by": "downdone",
+  "role": "visual-reviewer",
+  "date": "2026-12-13",
+  "conclusion": "accept",
+  "expires_at": "2027-03-13",
+  "issues": []
+}
