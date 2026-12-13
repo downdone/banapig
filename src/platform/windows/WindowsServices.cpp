@@ -165,10 +165,15 @@ public:
     }
     Result ownsTcpPort(qint64 pid, int port) override {
         DWORD size = 0;
-        GetExtendedTcpTable(nullptr, &size, FALSE, AF_INET, TCP_TABLE_OWNER_PID_LISTENER, 0);
-        std::vector<BYTE> buffer(size);
-        const DWORD status = GetExtendedTcpTable(buffer.data(), &size, FALSE, AF_INET, TCP_TABLE_OWNER_PID_LISTENER, 0);
-        if (status != NO_ERROR) return Result::fail("Could not verify the core listening port identity");
+        DWORD status=GetExtendedTcpTable(nullptr,&size,FALSE,AF_INET,TCP_TABLE_OWNER_PID_LISTENER,0);
+        std::vector<BYTE> buffer;
+        // The listener table can grow between calls. Access denied must still fail closed.
+        for (int attempt=0;status==ERROR_INSUFFICIENT_BUFFER&&size>0&&size<=8*1024*1024&&attempt<3;++attempt) {
+            buffer.resize(size);
+            status=GetExtendedTcpTable(buffer.data(),&size,FALSE,AF_INET,TCP_TABLE_OWNER_PID_LISTENER,0);
+        }
+        if (status!=NO_ERROR||buffer.size()<sizeof(DWORD))
+            return Result::fail(QString("Could not verify the core listening port identity (Windows %1)").arg(status));
         const auto* table = reinterpret_cast<MIB_TCPTABLE_OWNER_PID*>(buffer.data());
         bool owned = false;
         for (DWORD i = 0; i < table->dwNumEntries; ++i) {

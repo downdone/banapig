@@ -4,7 +4,8 @@
 
 namespace banapig::design::ShadowrocketStyle {
 
-inline constexpr Geometry geometry{32,28,16,16, 20,16,16,180, 52,32,36,36, 36,36,52,350, 12,2,20,76,4, 64,120, 80,80,300, 360,480,280, 8,6,6};
+inline constexpr int pageInset=16;
+inline constexpr Geometry geometry{32,28,12,12, pageInset,12,12,168, 44,32,36,36, 36,36,52,350, 12,2,pageInset,76,4, 64,120, 80,80,300, 360,480,280, 8,6,6};
 // Visible surfaces are inset inside the accessible target, never by page-specific padding.
 inline constexpr int controlVisualHeight=geometry.controlHeight-4;
 inline constexpr int controlTextPadding=8;
@@ -16,17 +17,17 @@ inline constexpr int mediumFieldWidth=geometry.controlHeight*8;
 inline constexpr int formLabelEmCount=7;
 inline constexpr int taskColumnMinWidth=geometry.controlHeight*10;
 inline constexpr int taskSelectionVisibleRows=6;
-inline constexpr int narrowSidebarWidth=144;
+inline constexpr int narrowSidebarWidth=136;
 inline constexpr int minimumSidebarWindowWidth=840;
-inline constexpr int fullSidebarWindowWidth=960, defaultWindowHeight=660;
-inline constexpr int collapsedSidebarWidth=60;
-inline constexpr int navigationRowHeight=38;
-inline constexpr int sidebarCompactBelow=640,sidebarCompactRowHeight=36,sidebarCollapsedBrandHeight=72;
+inline constexpr int fullSidebarWindowWidth=920, defaultWindowHeight=620;
+inline constexpr int collapsedSidebarWidth=56;
+inline constexpr int navigationRowHeight=36;
+inline constexpr int sidebarCompactBelow=600,sidebarCompactRowHeight=34,sidebarCollapsedBrandHeight=64;
 inline constexpr int navigationStatusSize=12;
 inline constexpr double navigationStatusHaloOpacity=0.12;
 inline constexpr int navigationIconSlot=26,navigationIconGap=8,navigationInset=8,navigationIconSize=20;
 inline constexpr double navigationIconStroke=1.5;
-inline constexpr int sidebarBrandIcon=24, sidebarSparklineHeight=22;
+inline constexpr int sidebarBrandIcon=24, sidebarSparklineHeight=16;
 struct NavigationInk {const char* normal;const char* selected;};
 // Palette order follows NavigationTone; functional hue never represents runtime health.
 inline constexpr NavigationInk navigationInkLight[]{
@@ -53,30 +54,30 @@ inline constexpr TaskWindowMetrics selectionWindow{800,480,960,440};
 inline constexpr TaskWindowMetrics listEditorWindow{960,720,1120,480};
 inline constexpr TaskWindowMetrics textEditorWindow{960,720,1200,480};
 inline constexpr int taskWindowHeader=geometry.controlHeight;
-inline constexpr int sidebarTopInset=12, sidebarBrandHeight=40, sidebarBrandGap=12;
+inline constexpr int sidebarTopInset=8, sidebarBrandHeight=36, sidebarBrandGap=8;
 inline constexpr int sidebarWorkspaceGap=24, sidebarNavigationGap=12;
 // 光学补偿间距：非 4 网格但属于既有设计值，见 UiDesignTokens.h 的说明。
 inline constexpr OpticalSpacing opticalSpacing{1,3,5,6,7,10,35};
 // QSS 控件尺寸：取值顺序与 ControlMetrics 声明一致，样式表只消费这些 token。
 inline constexpr ControlMetrics controlMetrics{20, 8, 24, 18, 64, 44, 37, 35};
-inline constexpr Radius radius{4, 10, 16, 20};
+inline constexpr Radius radius{4, 8, 12, 16};
 // VI §11: semantic strokes and view-box optical details are single-source.
 inline constexpr Stroke stroke{1.0,1.7,2.0,0.0};
 inline constexpr int iconCorner=2, chartMarkerCorner=1, trayBadgeCorner=6;
 inline constexpr double trayOutlineStroke=3.0, traySymbolStroke=4.0;
 inline constexpr Icons icons{14, 16, 18, 22};
 inline constexpr StatusMark statusMark{8, 12};
-inline constexpr ProfileCard profileCard{300,88,64,16,28,64,32};
+inline constexpr ProfileCard profileCard{280,80,60,12,24,58,32};
 inline constexpr double profileCardBorder=1.2, profileCardCurrentBorder=stroke.emphasis;
-inline constexpr SummaryCard summaryCard{92, 236, 16, 12, 32, 7, 32, 1, 4, 8};
+inline constexpr SummaryCard summaryCard{84, 236, 12, 8, 28, 7, 32, 1, 4, 8};
 static_assert(geometry.controlHeight==32 && geometry.tableRow==28 && geometry.rowHeight==36 &&
                   geometry.settingRowHeight==36 && geometry.nodeRowHeight==36 && geometry.profileRowHeight==36 &&
-                  geometry.topbarHeight==52, "The row-height ladder must be 24/28/32/36/52");
+                  geometry.topbarHeight==44, "The row-height ladder must be 24/28/32/36/44");
 static_assert(icons.small < icons.nav && icons.nav < icons.body && icons.body < icons.large,
               "Icon sizes must increase strictly");
 static_assert(radius.small < radius.control && radius.control < radius.menu &&
               radius.menu < radius.panel, "The four radius tiers must increase strictly");
-inline constexpr Typography typography{10.5,10.5,9, 14,12,20,18, 9};
+inline constexpr Typography typography{10,10,9, 12,11,16,16, 9};
 inline constexpr int emphasisWeightWindows=700, emphasisWeightOther=600;
 inline constexpr int brandPoints=16;
 inline constexpr int brandWordmarkWidth=318, brandWordmarkHeight=92;
@@ -108,7 +109,7 @@ inline constexpr const char* headingColorsDark[]{"#92c2ff","#c4a8ff","#ffc28b","
 inline constexpr Colors light{
     "#f5f5f4","#fafaf9","#ffffff",
     "#282827","#62625e","#969690",
-    "#deded9","#e9e9e5","#005bbb","#dedfdb",
+    "#deded9","#e9e9e5","#005bbb","#e9eae6",
     "#006cde","#ffffff","#e9e9e6","#00489c",
     "#f1f1ef","#d5d6d1","#0058bb",
     "#247746","#965300","#c32c45","#808079","#f4f4f1","#24a450"};

@@ -284,9 +284,9 @@ void AppController::updateSettings(const Settings& desired) {
         if(!beginPreferences(localized("Settings","Saving language")))return;
         saveSnapshot(desired,profiles_,[this](Result result){finish(result);});return;
     }
-    if (!validAppearance(desired.appearance,desired.textScale) || !QStringList{"native","integrated"}.contains(desired.windowChrome)) { refuseOperation(Result::fail(localized("AppControllerRuntime","Invalid appearance, text scale or window bar option"))); return; }
-    auto withoutAppearance=desired; withoutAppearance.appearance=settings_.appearance; withoutAppearance.textScale=settings_.textScale; withoutAppearance.windowChrome=settings_.windowChrome;
-    if (withoutAppearance.toJson()==settings_.toJson()&&(desired.appearance!=settings_.appearance||desired.textScale!=settings_.textScale||desired.windowChrome!=settings_.windowChrome)) { updateAppearance(desired.appearance,desired.textScale,desired.windowChrome); return; }
+    if (desired.uiDensity < -1 || desired.uiDensity > 1 || !validAppearance(desired.appearance,desired.textScale) || !QStringList{"native","integrated"}.contains(desired.windowChrome)) { refuseOperation(Result::fail(localized("AppControllerRuntime","Invalid appearance, text scale or window bar option"))); return; }
+    auto withoutAppearance=desired; withoutAppearance.appearance=settings_.appearance; withoutAppearance.textScale=settings_.textScale; withoutAppearance.windowChrome=settings_.windowChrome; withoutAppearance.uiDensity=settings_.uiDensity;
+    if (withoutAppearance.toJson()==settings_.toJson()&&(desired.appearance!=settings_.appearance||desired.textScale!=settings_.textScale||desired.windowChrome!=settings_.windowChrome||desired.uiDensity!=settings_.uiDensity)) { updateAppearance(desired.appearance,desired.textScale,desired.windowChrome,desired.uiDensity); return; }
     if (desired.startupPage<0 || desired.startupPage>7 || !QStringList{"show","proxy-page","toggle-proxy"}.contains(desired.trayClick) ||
         !QStringList{"source","enabled","disabled"}.contains(desired.ipv6Mode) || !QStringList{"source","enabled","disabled"}.contains(desired.unifiedDelayMode)) { refuseOperation(Result::fail(localized("AppControllerRuntime","Invalid settings option"))); return; }
     if (!validTestUrl(desired.testUrl)) { refuseOperation(Result::fail(localized("AppControllerRuntime","The connectivity test URL must be HTTP/HTTPS without credentials or fragments"))); return; }
@@ -300,7 +300,7 @@ void AppController::updateSettings(const Settings& desired) {
     auto preferences = settings_; preferences.autoStart = desired.autoStart; preferences.silentStart = desired.silentStart;
     preferences.startCore = desired.startCore; preferences.restoreProxy = desired.restoreProxy; preferences.lightweight = desired.lightweight;
     preferences.testUrl = desired.testUrl;
-    preferences.appearance=desired.appearance; preferences.language=desired.language; preferences.textScale=desired.textScale; preferences.windowChrome=desired.windowChrome;
+    preferences.appearance=desired.appearance; preferences.language=desired.language; preferences.textScale=desired.textScale; preferences.windowChrome=desired.windowChrome; preferences.uiDensity=desired.uiDensity;
     preferences.startupPage=desired.startupPage; preferences.trayClick=desired.trayClick;
     const auto platform = platform_; const auto executable = ManagedAppUpdate::entryExecutable();
     const bool autoChanged = preferences.autoStart != settings_.autoStart;

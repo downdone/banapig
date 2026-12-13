@@ -71,8 +71,6 @@ QString templateStyleSheet() {
         QLabel#sectionCount { color: @Secondary; }
         QWidget#sidebar { background: @Sidebar; border: none; border-right: @StrokeOutline solid @Separator; }
 
-        QLabel#homeControlValue { color: @Secondary; }
-        QLabel#homeControlChevron { color: @Secondary; }
         QPushButton[engineAction="true"]:enabled { color: @Primary; background: @Selection; border-color: @Track; font-weight: @EmphasisWeight; }
         QPushButton[engineAction="true"]:hover:enabled { background: @Hover; }
         QPushButton[engineAction="true"][keyboardFocus="true"]:focus:enabled { border-color: @Focus; }
@@ -122,7 +120,6 @@ QString templateStyleSheet() {
 
         QLabel#nodeHeadingCount { color: @Secondary; }
         /* Visible surfaces and outer hit regions derive from the same font-aware metrics. */
-QPushButton#homeConnectivityTest { min-height: @ButtonMinimum; padding: 0 @ControlPaddingX; }
 QPushButton, QToolButton { min-height: @ControlMinimum; margin: @ControlVisualInset 0; padding: 0 @Space3; border: @StrokeOutline solid transparent; border-radius: @RadiusControl; background: @Control; }
         QToolButton { min-height: @IconButtonMinimum; padding: 0 @Space2; }
         /* S2: WindowParts declares the button tiers.
@@ -140,6 +137,7 @@ QPushButton, QToolButton { min-height: @ControlMinimum; margin: @ControlVisualIn
         QToolButton[menuItem="true"], QToolButton[menuItem="true"]:checked, QToolButton[menuItem="true"][keyboardFocus="true"]:focus { min-height: 0; padding: 0; border: none; background: transparent; }
         QToolButton::menu-indicator { image: none; width: 0; }
         QListView#nodeList { background: @Surface; border: none; border-radius: @RadiusRow; outline: none; }
+        QFrame#connectionNodesCard QListView#nodeList { background: transparent; border-radius: 0; }
         QListWidget#groupChoices { background: transparent; border: none; outline: none; }
         QListWidget#groupChoices::item { padding: @SpaceOpticalText @Space2; border-radius: @RadiusSmall; }
         QListWidget#groupChoices::item:hover { background: @Hover; }
@@ -250,7 +248,7 @@ QPushButton, QToolButton { min-height: @ControlMinimum; margin: @ControlVisualIn
         QListView#proxyProfileList, QListView#tunnelProfileList { border: none; background: transparent; outline: none; }
         QListView#proxyProfileList::item, QListView#tunnelProfileList::item { border: none; background: transparent; }
         QWidget#profileDropMarker { background: @Primary; }
-        QFrame#profileToolDivider { background: @Separator; border: none; }
+        QFrame#profileToolDivider, QFrame#runtimeLinkDivider, QFrame#runtimeRouteDivider { background: @Separator; border: none; }
         QFrame#profileCard { margin: @Space2; }
         QListView#proxyProfileList[keyboardFocus="true"]:focus QFrame#profileCard[selected="true"], QListView#tunnelProfileList[keyboardFocus="true"]:focus QFrame#profileCard[selected="true"] { border: @ProfileCurrentBorder solid @Focus; }
 
@@ -288,10 +286,10 @@ QFrame#nodeDetailsDrawer QWidget#drawerBody { background: transparent; }
         QFrame[surfaceRole="card"], QFrame[summaryCard="true"], QFrame#profileCard {
             background: @Surface; border: @StrokeOutline solid @Border; border-radius: @RadiusMenu;
         }
-        QFrame#profileCard { border: @ProfileCardBorder solid @Track; }
-        QFrame#profileCard:hover { border-color: @Secondary; }
-        QFrame#profileCard[selected="true"] { background: @Surface; border-color: @Track; }
-        QFrame#profileCard[currentSubscription="true"] { background: @Surface; border: @ProfileCurrentBorder solid @Primary; }
+        QFrame#profileCard { border: @ProfileCardBorder solid @Border; }
+        QFrame#profileCard:hover { background: @Hover; border-color: @Border; }
+        QFrame#profileCard[selected="true"] { background: @Surface; border-color: @Border; }
+        QFrame#profileCard[currentSubscription="true"] { background: @Surface; border-color: @Brand; }
         QWidget[surfaceRole="inset"] { background: @Control; border: none; border-radius: @RadiusControl; }
 
 

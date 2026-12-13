@@ -1,4 +1,5 @@
 #include "ProfileCardList.h"
+#include <QScrollArea>
 
 #include "ProfileCardWidget.h"
 #include "UiTheme.h"
@@ -241,7 +242,7 @@ QStringList ProfileCardList::selectedIds() const {
 void ProfileCardList::beginRename(const QString& id) {
     if(!writable_||batchMode_)return;
     const auto index=indexOfId(id);if(!index.isValid())return;
-    list_->scrollTo(index);if(auto* card=qobject_cast<ProfileCardWidget*>(list_->indexWidget(index)))card->beginRename();
+    reveal(index);if(auto* card=qobject_cast<ProfileCardWidget*>(list_->indexWidget(index)))card->beginRename();
 }
 void ProfileCardList::select(const QString& id) {
     if (!list_ || id.isEmpty()) return;
@@ -249,21 +250,35 @@ void ProfileCardList::select(const QString& id) {
         const auto index=model_->index(row,0);
         if (idAt(index)!=id) continue;
         list_->setCurrentIndex(index);
-        list_->scrollTo(index,QAbstractItemView::EnsureVisible);
+        reveal(index);
         return;
     }
 }
 
 int ProfileCardList::scrollPosition() const {
-    return list_ && list_->verticalScrollBar() ? list_->verticalScrollBar()->value() : 0;
+    return (pageScroll_?pageScroll_->verticalScrollBar():list_->verticalScrollBar())->value();
 }
 
 void ProfileCardList::restoreScroll(int position) {
-    if (!list_ || !list_->verticalScrollBar()) return;
-    list_->verticalScrollBar()->setValue(position);
-    QTimer::singleShot(0,this,[this,position] {
-        if (list_ && list_->verticalScrollBar()) list_->verticalScrollBar()->setValue(position);
+    auto* bar=pageScroll_?pageScroll_->verticalScrollBar():list_->verticalScrollBar();
+    bar->setValue(position);
+    QTimer::singleShot(0,bar,[bar,position] { bar->setValue(position); });
+}
+
+void ProfileCardList::fitToPage(QScrollArea* page) {
+    pageScroll_=page;
+    list_->setVerticalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+    connect(list_->selectionModel(),&QItemSelectionModel::currentChanged,this,[this](const QModelIndex& index) {
+        if (list_->hasFocus()) reveal(index);
     });
+    refreshLayout();
+}
+
+void ProfileCardList::reveal(const QModelIndex& index) {
+    if (!index.isValid()) return;
+    if (pageScroll_) {
+        if (auto* card=list_->indexWidget(index)) pageScroll_->ensureWidgetVisible(card,0,0);
+    } else list_->scrollTo(index,QAbstractItemView::EnsureVisible);
 }
 
 bool ProfileCardList::eventFilter(QObject* watched, QEvent* event) {
@@ -353,7 +368,14 @@ void ProfileCardList::refreshLayout() {
     const QSize size(width,height);
     if (list_->gridSize()!=size) list_->setGridSize(size);
     static_cast<ProfileCardCell*>(list_->itemDelegate())->setColumnSizes(width,{});
-
+    if (pageScroll_) {
+        // Use the same grid metrics as the view so resize or text scale cannot split the last row.
+        const int count=model_->rowCount();
+        const int rows=count>0?1+(count-1)/columns:0;
+        const auto* empty=list_->findChild<QLabel*>("emptyState");
+        const int content=rows>0?rows*height:empty->sizeHint().height()+2*UiTheme::Spacing3;
+        list_->setFixedHeight(content+2*list_->frameWidth());
+    }
 }
 
 void ProfileCardList::rebuildCards() {

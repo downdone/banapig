@@ -6,6 +6,7 @@
 // spec: docs/architecture.md
 #include "GroupDelayTests.h"
 #include "diagnostics/Diagnostics.h"
+#include <QCoreApplication>
 #include <QNetworkReply>
 #include <QTimer>
 
@@ -33,7 +34,13 @@ void GroupDelayTests::dispatch() {
             requests_.remove(member); ++completed_;
             const auto value=response.data.value("delay");
             const int delay=response.ok && value.isDouble() && value.toInt(-1)>0 ? value.toInt() : -1;
-            const auto error=delay>0?QString():Diagnostics::redact(response.error.isEmpty()?QString("Latency test failed"):response.error).left(512);
+            QString error;
+            if (delay<=0) {
+                const auto source=response.data.value("timeout_source").toString();
+                if (source=="target") error=QCoreApplication::translate("GroupDelayTests","Test target timed out. Try another node or test URL.");
+                else if (source=="local_api") error=QCoreApplication::translate("GroupDelayTests","Core API did not respond in time. Wait and retry.");
+                else error=Diagnostics::redact(response.error.isEmpty()?QString("Latency test failed"):response.error).left(512);
+            }
             emit result(member,delay,error,url_); emit changed();
             QTimer::singleShot(0,this,[this,token] { if (token==generation_) dispatch(); });
         },5000,url_);

@@ -33,7 +33,7 @@ private:
     void arrange();
     void updateAppearance();
     ElidedLabel *title_,*source_;
-    QLabel *time_,*current_,*progress_;
+    QLabel *time_,*current_,*progress_,*typeIcon_;
     QAbstractButton *refresh_,*menu_,*review_,*open_;
     QStackedWidget* actionSlot_;
     QLineEdit* nameEditor_;

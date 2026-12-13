@@ -66,10 +66,10 @@ int workspaceIndex(WorkspaceArea area) { return area==WorkspaceArea::Tunnel?1:0;
 QString workspacePageLabel(WorkspaceArea area,int slot) {
     Q_UNUSED(area)
     switch (slot) {
-    case 0: return QCoreApplication::translate("Navigation","Home");
+    case 0: return QCoreApplication::translate("Navigation","Connections");
     case 1: return QStringLiteral("Peer");
     case 2: return QCoreApplication::translate("Navigation","Profiles");
-    case 3: return QCoreApplication::translate("Navigation","Connections");
+    case 3: return QCoreApplication::translate("Navigation","Active connections");
     case 4: return QCoreApplication::translate("Navigation","Website tests");
     default: return QCoreApplication::translate("Navigation","Logs");
     }
@@ -127,7 +127,8 @@ void MainWindow::updateSidebar() {
     const int horizontalInset=2*UiTheme::Spacing2;
     auto* headerLayout=static_cast<QBoxLayout*>(header->layout());
     headerLayout->setDirection(sidebarCollapsed_?QBoxLayout::TopToBottom:QBoxLayout::LeftToRight);
-    const int headerInset=sidebarCollapsed_?0:UiTheme::Spacing2;
+    // Leave enough width for the approved wordmark at the default sidebar width.
+    const int headerInset=sidebarCollapsed_?0:UiTheme::Spacing1;
     headerLayout->setContentsMargins(headerInset,0,headerInset,0);
     headerLayout->setSpacing(UiTheme::Spacing2);headerLayout->setStretch(0,sidebarCollapsed_?0:1);
     const int brandWidth=desired-horizontalInset-toggle->width()-headerLayout->spacing()-2*headerInset;
@@ -140,6 +141,7 @@ void MainWindow::updateSidebar() {
     toggle->setIcon(metrics.compactBrand?TrayController::icon():UiIcons::icon(UiIcons::Glyph::Sidebar));
     toggle->setIconSize(QSize(metrics.compactBrand?mark->width():style::icons.body,metrics.compactBrand?mark->height():style::icons.body));
     if(auto* gap=findChild<QWidget*>("sidebarBrandGap"))gap->setFixedHeight(metrics.brandGap);
+    if(auto* gap=findChild<QWidget*>("sidebarFooterGap"))gap->setFixedHeight(UiTheme::densitySpacing().footerGap);
     for(int i=0;i<navigation_->count();++i)navigation_->item(i)->setSizeHint(QSize(0,metrics.rowHeight));
     navigation_->setFixedHeight(navigation_->count()*metrics.rowHeight);
     settingsNav_->setFixedHeight(metrics.rowHeight);
@@ -196,7 +198,7 @@ QWidget* MainWindow::workspaceNavigation() {
         button->setFixedHeight(UiTheme::RowStandard);
         pageLayout->addWidget(button);
         connect(button,&QToolButton::clicked,this,[this,slot] {
-            const auto area=slot==0?workspace_.homeArea:slot==2?workspace_.profilesArea:workspace_.logsArea;
+            const auto area=slot==0||slot==2?WorkspaceArea::Proxy:workspace_.logsArea;
             navigate(workspacePageRoute(area,slot));
         });
     }
@@ -271,8 +273,8 @@ void MainWindow::updateWorkspaceNavigation() {
     if (!workspaceSelector_||!workspaceCategories_) return;
     const auto highlight=activeNavigation(route_);
     const bool topLevel=contentStack_&&contentStack_->currentIndex()==0;
-    const bool atHome=highlight.page==0&&topLevel;
-    const bool categorized=(highlight.page==2||highlight.page==5)&&topLevel;
+    const bool atHome=route_.view==ViewIds::Tunnel&&topLevel;
+    const bool categorized=highlight.page==5&&topLevel;
     workspaceSelector_->setVisible(atHome);
     if (atHome) {
         const auto proxy=workspaceActivity(overviewProxyStatus(controller_->state()));
@@ -304,18 +306,23 @@ void MainWindow::updateWorkspaceNavigation() {
 
 void MainWindow::updateWorkspacePage() {
     // 2026-11-30：代理节点信息回到运行页，节点区固定留在首页（由 homePage 构造时挂载）；
-    // Peer 表固定归二级诊断页，运行页只读会话摘要。
+    // 对端表在连接页和旧诊断深链之间移动，保留同一份表及当前行。
     if (nodeSection_ && homeNodeHost_ && nodeSection_->parentWidget()!=homeNodeHost_)
         homeNodeHost_->layout()->addWidget(nodeSection_);
     auto* peers=findChild<QTableWidget*>("workspaceTunnelPeers");
     auto* peersPage=findChild<QWidget*>("tunnelPeersPage");
     if (peers && peersPage && peersPage->layout()) {
-        // 四列明细只属于二级诊断；运行摘要不搬运、也不复制表格。
-        if (peers->parentWidget()!=peersPage) {
+        auto* host=route_.view==ViewIds::TunnelPeers?peersPage:
+            route_.view==ViewIds::Home?findChild<QWidget*>("connectionPeerHost"):nullptr;
+        if (host && peers->parentWidget()!=host) {
+            auto* layout=static_cast<QBoxLayout*>(host->layout());
+            if (host==peersPage) layout->insertWidget(layout->count()-1,peers);
+            else layout->addWidget(peers);
+            peers->setVisible(peers->rowCount()>0);
+        }
+        if (auto* detail=findChild<QWidget*>("workspaceTunnelPeerDetails");detail&&detail->parentWidget()!=peersPage) {
             auto* layout=static_cast<QBoxLayout*>(peersPage->layout());
-            layout->insertWidget(layout->count()-1,peers);
-            if (auto* detail=findChild<QWidget*>("workspaceTunnelPeerDetails"))
-                layout->insertWidget(layout->indexOf(peers)+1,detail);
+            layout->insertWidget(layout->count()-1,detail);
         }
         peers->setColumnHidden(2,false);
         peers->setColumnHidden(3,false);

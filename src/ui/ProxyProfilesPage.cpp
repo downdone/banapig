@@ -125,6 +125,12 @@ ProxyProfilesPage::ProxyProfilesPage(AppController* controller, QWidget* parent)
     UiText::set(count,"accessibleName",localized("ProxyProfilesPage","Proxy profile count"));
     tools->addWidget(count);
     tools->addStretch();
+    auto* common=WindowParts::button(localized("ProxyProfilesPage","General proxy options"),WindowParts::ButtonTier::Quiet);
+    common->setObjectName("profileCommonOptions");
+    UiText::set(common,"toolTip",localized("ProxyProfilesPage","Ports, test URL and local proxy options"));
+    common->setIcon(UiIcons::icon(UiIcons::Glyph::Sliders,UiTheme::Secondary));
+    tools->addWidget(common);
+    connect(common,&QPushButton::clicked,this,&ProxyProfilesPage::commonOptionsRequested);
     // 批量更新（P2.4 从影子配置页迁移）：会中/多选/多项时可见，逐项结果由宿主对话框呈现。
     batch_ = WindowParts::button(localized("ProxyProfilesPage","Update all…"));
     batch_->setObjectName("batchProfiles");
@@ -143,10 +149,6 @@ ProxyProfilesPage::ProxyProfilesPage(AppController* controller, QWidget* parent)
     capabilities.reviewUpdate=true;
     cards_->setCapabilities(capabilities);
     layout->addWidget(cards_,1);
-    auto* common=WindowParts::button(localized("ProxyProfilesPage","General proxy options"),WindowParts::ButtonTier::Quiet);common->setObjectName("profileCommonOptions");
-    UiText::set(common,"toolTip",localized("ProxyProfilesPage","Ports, test URL and local proxy options"));common->setIcon(UiIcons::icon(UiIcons::Glyph::Sliders,UiTheme::Secondary));
-    layout->addWidget(common,0,Qt::AlignLeft);connect(common,&QPushButton::clicked,this,&ProxyProfilesPage::commonOptionsRequested);
-
 
     connect(cards_,&ProfileCardList::reorderRequested,controller_,&AppController::reorderProfiles);
     connect(cards_,&ProfileCardList::renameRequested,controller_,&AppController::renameProfile);
@@ -215,7 +217,7 @@ void ProxyProfilesPage::refreshProfiles() {
 
 void ProxyProfilesPage::syncBatchActions() {
     if(auto* finish=findChild<QPushButton*>("finishProfileSelection"))finish->setVisible(cards_->batchMode());
-    if(auto* heading=findChild<QLabel*>("proxyProfileCollectionHeading"))UiText::set(heading,"text",cards_->batchMode()?localized("ProxyProfilesPage","Manage selection"):localized("ProxyProfilesPage","Saved"));
+    if(auto* heading=findChild<QLabel*>("proxyProfileCollectionHeading"))UiText::set(heading,"text",cards_->batchMode()?localized("ProxyProfilesPage","Manage selection"):localized("Navigation","Proxy"));
     if(auto* count=findChild<QLabel*>("proxyProfileCollectionCount"))count->setText(cards_->batchMode()?QCoreApplication::translate("ProxyProfilesPage","%1 selected").arg(cards_->selectedIds().size()):QCoreApplication::translate("ProxyProfilesPage","Items: %1").arg(controller_->profiles().size()));
     const auto& state=controller_->state();
     const bool active=controller_->profileBatch().value("active").toBool();
@@ -268,13 +270,14 @@ void ProxyProfilesPage::setFeedback(const QString& text, const QString& tone, co
 }
 
 void ProxyProfilesPage::focusImport() {
+    findChild<QWidget*>("proxyProfileQuickImport")->show();
     importInput_->setFocus(Qt::ShortcutFocusReason);
 }
 
 void ProxyProfilesPage::prefillImport(const QString& text) {
     if (text.isEmpty()) return;
     importInput_->setText(text);
-    importInput_->setFocus(Qt::ShortcutFocusReason);
+    focusImport();
 }
 
 QString ProxyProfilesPage::importText() const {

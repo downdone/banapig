@@ -1,8 +1,8 @@
 #pragma once
 // CONTRACT owner=ui layer=ui
-// invariant: 隧道 Peer 页是独立页面容器，只承载 Peer 表与空态，不复制控制区逻辑。
+// invariant: 旧对端深链显示诊断上下文，与连接页共享同一张对端表。
 // forbidden: 在该页内直接发控制命令或复制运行页的会话状态。
-// lifecycle: 由 MainWindow 构造期创建，随应用存续；内容由 WireGuard 信号驱动刷新。
+// lifecycle: 由 MainWindow 创建；表随路由挂载，内容由 WireGuard 信号驱动刷新。
 // tests: container_binding, workspace_pages_ui
 // spec: docs/design/workspace-pages-plan.md
 

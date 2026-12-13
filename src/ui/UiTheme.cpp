@@ -38,6 +38,12 @@ void updatePreferred() { const auto* hints=qApp->styleHints(); const bool high=h
 AppearanceNotifier* notifier() { if (!changes) changes=new AppearanceNotifier(qApp); return changes; }
 bool isDark() { return dark; }
 bool highContrast() { return high; }
+namespace { int densityLevel=0; }
+DensitySpacing densitySpacing() {
+    if (densityLevel<0) return {Spacing1,Spacing1,SpacingLineTight,InlineGap1,Spacing1,Spacing1};
+    if (densityLevel>0) return {Spacing3,InlineGap2,InlineGap1,InlineGap2,Spacing3,Spacing2};
+    return {Spacing2,InlineGap1,Spacing1,Spacing2,InlineGap1,InlineGap1};
+}
 int textScale() { return percent; }
 int controlVisualHeight() { return qMax(design::ShadowrocketStyle::controlVisualHeight,QFontMetrics(bodyFont()).height()+design::ShadowrocketStyle::controlTextPadding); }
 int controlHeight() { return qMax(ControlHeight,controlVisualHeight()+Spacing1); }
@@ -95,7 +101,7 @@ void applySurface(QWidget* widget,SurfaceRole role) {
     widget->style()->unpolish(widget); widget->style()->polish(widget);
 }
 QFont navigationFont(bool active) {
-    // 一级导航与正文同字号：导航是页面层级，不能比二级链接（10.5pt）更小。
+    // 一级导航与正文同字号：导航与页面正文共用字号及缩放。
     auto font=bodyFont();
     font.setWeight(active?EmphasisWeight:QFont::Normal);
     return font;
@@ -116,7 +122,17 @@ QFont badgeFont() {
     font.setWeight(EmphasisWeight);
     return font;
 }
-void setPreferences(const QString& appearance,int scale) { if (!validAppearance(appearance,scale)) return; if (preferred==appearance&&percent==scale) { if (!installed) install(); return; } preferred=appearance; percent=scale; if (!installed) install(); else updatePreferred(); }
+void setPreferences(const QString& appearance,int scale,int density) {
+    if (!validAppearance(appearance,scale)||density < -1||density > 1) return;
+    const bool appearanceChanged=preferred!=appearance||percent!=scale;
+    const bool densityChanged=densityLevel!=density;
+    preferred=appearance;
+    percent=scale;
+    densityLevel=density;
+    if (!installed) install();
+    else if (appearanceChanged) updatePreferred();
+    else if (densityChanged) refreshAppearanceBindings();
+}
 void applyAppearance(Qt::ColorScheme scheme,bool highContrast) {
     dark=scheme==Qt::ColorScheme::Dark;
     high=highContrast;

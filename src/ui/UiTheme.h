@@ -30,14 +30,14 @@ inline constexpr int ContentInset = design::ShadowrocketStyle::geometry.contentI
 inline constexpr int TopbarHeight = design::ShadowrocketStyle::geometry.topbarHeight, SidebarItemHeight = design::ShadowrocketStyle::geometry.sidebarItemHeight, RowHeight = design::ShadowrocketStyle::geometry.rowHeight, NodeRowHeight = design::ShadowrocketStyle::geometry.nodeRowHeight;
 // 独立图标按钮的最小可点击尺寸（触摸与键盘可达性）。
 inline constexpr int MinimumTarget = ControlHeight;
-// 全局行高阶梯（2026-11-27）：24 分区标题 / 28 密集（菜单、表格）/ 32 控件 / 36 标准行 / 52 顶栏。
+// 分区标题 / 密集菜单和表格 / 控件 / 标准行 / 顶栏。
 inline constexpr int RowSection = 24;
 inline constexpr int RowStandard = 36;
 inline constexpr int RowControl = 32;
 inline constexpr int RowBar = TopbarHeight;
 inline constexpr int MenuRowHeight = TableRow;
-static_assert(RowSection==24 && MenuRowHeight==28 && RowControl==32 && RowStandard==36 && RowBar==52,
-              "The row-height ladder must be 24/28/32/36/52");
+static_assert(RowSection==24 && MenuRowHeight==28 && RowControl==32 && RowStandard==36 && RowBar==44,
+              "The row-height ladder must be 24/28/32/36/44");
 static_assert(MenuRowHeight==TableRow, "Menus and tables must share the dense row height of 28");
 static_assert(RowSection < MenuRowHeight && MenuRowHeight < RowControl &&
               RowControl < RowStandard && RowStandard < RowBar, "Row heights must increase strictly");
@@ -138,7 +138,11 @@ void applyAppearance(Qt::ColorScheme scheme,bool highContrast=false);
 // 只重新广播外观绑定（配色/对比度/文字比例/DPR 任一变化），不重建样式表与调色板：
 // DPI 变化复用同一条刷新总线，消费者在 changed 里按当前有效 DPR 重取位图/图标。
 void refreshAppearanceBindings();
-void setPreferences(const QString& appearance,int percent);
+struct DensitySpacing {
+    int sections, cardPadding, rowGap, toolbarGap, brandGap, footerGap;
+};
+DensitySpacing densitySpacing();
+void setPreferences(const QString& appearance,int scale,int density=0);
 int textScale();
 int controlHeight();
 int controlVisualHeight();

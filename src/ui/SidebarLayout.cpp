@@ -6,9 +6,9 @@ SidebarLayout SidebarLayout::forHeight(int height,bool collapsed){
     const bool compact=height<s::sidebarCompactBelow;
     return {compact?s::sidebarCompactRowHeight:s::navigationRowHeight,
         compact?UiTheme::SpacingHairline:UiTheme::Spacing1,
+        UiTheme::densitySpacing().brandGap,
         compact?UiTheme::Spacing2:UiTheme::Spacing3,
-        compact?UiTheme::Spacing2:UiTheme::Spacing4,
-        compact?UiTheme::Spacing2:UiTheme::Spacing3,
+        UiTheme::Spacing2,
         collapsed?(compact?UiTheme::ControlHeight:s::sidebarCollapsedBrandHeight):s::sidebarBrandHeight,
         collapsed&&compact};
 }

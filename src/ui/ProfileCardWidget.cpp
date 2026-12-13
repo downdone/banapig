@@ -27,7 +27,8 @@ ProfileCardWidget::ProfileCardWidget(QWidget* parent):QFrame(parent) {
     setObjectName("profileCard"); UiTheme::applySurface(this,UiTheme::SurfaceRole::Card);
     setProperty("summaryCard",true);setAttribute(Qt::WA_StyledBackground);
     title_=new ElidedLabel(this);title_->setObjectName("profileCardTitle");title_->setProperty("summaryTitle",true);UiTheme::applyTextRole(title_,UiTheme::TextRole::Section);
-    UiTheme::applyTextRole(title_,UiTheme::TextRole::Section);
+    typeIcon_=new QLabel(this);
+    typeIcon_->setAttribute(Qt::WA_TransparentForMouseEvents);
     source_=new ElidedLabel(this);source_->setObjectName("profileCardSource");source_->setProperty("secondary",true);UiTheme::applyTextRole(source_,UiTheme::TextRole::Caption);
     time_=new QLabel(this);time_->setObjectName("profileCardTime");time_->setTextFormat(Qt::PlainText);UiTheme::applyTextRole(time_,UiTheme::TextRole::Caption);
     current_=new QLabel(this);current_->setObjectName("profileCardCurrent");UiText::set(current_,"accessibleName",localized("ProfileCardWidget","Current profile"));
@@ -64,23 +65,29 @@ bool ProfileCardWidget::eventFilter(QObject* watched,QEvent* event) {
     }
     return QFrame::eventFilter(watched,event);
 }
-int ProfileCardWidget::cellHeightForWidth(int) { return CellHeight+textGrowth(); }
+int ProfileCardWidget::cellHeightForWidth(int) {
+    return CellHeight+textGrowth()+2*(UiTheme::densitySpacing().cardPadding-UiTheme::InlineGap1);
+}
 int ProfileCardWidget::minimumWidthForMetadata() const { return design::ShadowrocketStyle::profileCard.minimumWidth; }
 int ProfileCardWidget::fitText(int) { arrange();return cellHeightForWidth(width()); }
 void ProfileCardWidget::resizeEvent(QResizeEvent* event) { QFrame::resizeEvent(event);arrange(); }
 void ProfileCardWidget::arrange() {
     const auto box=surfaceRect(rect());const auto g=design::ShadowrocketStyle::profileCard;const int growth=textGrowth();
-    const int center=box.top()+g.rowCenter, size=g.actionSize;
-    menu_->setGeometry(box.left()+g.rightInset,box.top()+(g.surfaceHeight+growth-size)/2,size,size);
-    actionSlot_->setGeometry(box.right()+1-g.rightInset-size,center-size/2,size,size);
-    current_->setGeometry(box.right()+1-2*size-UiTheme::Spacing2,center-design::ShadowrocketStyle::icons.nav/2,
-        design::ShadowrocketStyle::icons.nav,design::ShadowrocketStyle::icons.nav);
+    const int size=g.actionSize, icon=design::ShadowrocketStyle::icons.large;
+    const int densityOffset=UiTheme::densitySpacing().cardPadding-UiTheme::InlineGap1;
+    const int center=box.top()+g.rowCenter+densityOffset;
+    const int trailing=box.right()+1-g.rightInset;
+    menu_->setGeometry(trailing-size,center-size/2,size,size);
+    actionSlot_->setGeometry(trailing-2*size,center-size/2,size,size);
+    current_->setGeometry(trailing-2*size-design::ShadowrocketStyle::icons.nav-UiTheme::Spacing1,
+        center-design::ShadowrocketStyle::icons.nav/2,design::ShadowrocketStyle::icons.nav,design::ShadowrocketStyle::icons.nav);
+    typeIcon_->setGeometry(box.left()+g.rightInset,center-icon/2,icon,icon);
     title_->ensurePolished();source_->ensurePolished();time_->ensurePolished();
-    const int left=box.left()+g.textLeft, titleHeight=title_->fontMetrics().height();
-    const int reserved=g.rightInset+size+UiTheme::Spacing2+(currentProfile_?design::ShadowrocketStyle::icons.nav+UiTheme::Spacing2:0);
-    title_->setGeometry(left,center-titleHeight/2,qMax(1,box.width()-g.textLeft-reserved),titleHeight);
+    const int left=typeIcon_->geometry().right()+1+UiTheme::Spacing2, titleHeight=title_->fontMetrics().height();
+    const int reserved=g.rightInset+2*size+UiTheme::Spacing2+(currentProfile_?design::ShadowrocketStyle::icons.nav+UiTheme::Spacing2:0);
+    title_->setGeometry(left,center-titleHeight/2,qMax(1,box.right()+1-left-reserved),titleHeight);
     nameEditor_->setGeometry(title_->geometry().adjusted(-UiTheme::Spacing1,-UiTheme::Spacing1,UiTheme::Spacing1,UiTheme::Spacing1));
-    const int baseline=box.top()+g.metadataBaseline+growth, height=source_->fontMetrics().height();
+    const int baseline=box.top()+g.metadataBaseline+growth+densityOffset, height=source_->fontMetrics().height();
     const int timeWidth=time_->fontMetrics().horizontalAdvance(time_->text())+UiTheme::SpacingHairline;
     time_->setGeometry(box.right()+1-g.rightInset-timeWidth,baseline-time_->fontMetrics().ascent(),timeWidth,time_->fontMetrics().height());
     const int metadataWidth=qMax(1,time_->x()-UiTheme::Spacing4-left);
@@ -125,9 +132,11 @@ void ProfileCardWidget::setWritable(bool writable) { if(writable_==writable)retu
 void ProfileCardWidget::updateAppearance() {
     using G=UiIcons::Glyph;
     UiText::set(menu_,"accessibleName",batch_?localized("ProfileCardWidget","Select profile"):localized("ProfileCardWidget","Profile actions"));UiText::set(menu_,"toolTip",batch_?localized("ProfileCardWidget","Select profile"):localized("ProfileCardWidget","Profile actions; drag to reorder"));
-    const int iconSize=batch_?design::ShadowrocketStyle::icons.body:design::ShadowrocketStyle::profileCard.actionSize;
+    const int iconSize=design::ShadowrocketStyle::icons.body;
     menu_->setIconSize(QSize(iconSize,iconSize));
-    menu_->setIcon(batch_?UiIcons::icon(selected_?G::Check:G::Square,selected_?UiTheme::Brand:UiTheme::Secondary):UiIcons::tile(tunnel_?G::Link:local_?G::Folder:G::Globe,iconSize));
+    menu_->setIcon(batch_?UiIcons::icon(selected_?G::Check:G::Square,selected_?UiTheme::Brand:UiTheme::Secondary):UiIcons::icon(G::More,UiTheme::Secondary));
+    const int typeSize=design::ShadowrocketStyle::icons.large;
+    typeIcon_->setPixmap(UiIcons::tile(tunnel_?G::Link:local_?G::Folder:G::Globe,typeSize).pixmap(typeSize,typeSize));
     menu_->setCursor(batch_||!writable_?Qt::PointingHandCursor:Qt::OpenHandCursor);
     refresh_->setIcon(UiIcons::icon(G::Refresh,failed_?UiTheme::Error:UiTheme::Secondary));
     review_->setIcon(UiIcons::icon(G::Import,UiTheme::Brand));open_->setIcon(UiIcons::icon(G::Info,UiTheme::Secondary));

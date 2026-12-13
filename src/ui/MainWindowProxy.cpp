@@ -44,13 +44,17 @@ void setNodeActionHint(QWidget* root,const LocalizedText& text,bool blocked) {
     hint->setVisible(!text.render().isEmpty());
 }
 }
-// 策略组与节点视图服务于运行页和独立节点页，浏览状态随组件保留。
 QWidget* MainWindow::nodeSection() {
     auto* page = new QWidget; page->setObjectName("nodeSection"); auto* layout = new QVBoxLayout(page);
-    layout->setContentsMargins(0, 0, 0, 0); layout->setSpacing(4);
-    // 标题行（原型 01）：左「节点选择 + 计数」，右订阅选择 / 搜索 / 测速 / 更多。
+    layout->setContentsMargins(0, 0, 0, 0);
     auto* heading = new QWidget; heading->setObjectName("nodeHeading"); heading->setMinimumHeight(UiTheme::ControlHeight); heading->setSizePolicy(QSizePolicy::Preferred,QSizePolicy::Minimum);
-    auto* headingLayout = new WrapLayout(heading); headingLayout->setContentsMargins(UiTheme::SpacingHairline, 0, UiTheme::SpacingHairline, 0); headingLayout->setSpacing(UiTheme::Spacing2);
+    auto* headingLayout = new WrapLayout(heading); headingLayout->setContentsMargins(UiTheme::SpacingHairline, 0, UiTheme::SpacingHairline, 0); const auto updateSpacing=[layout,headingLayout] {
+        const auto density=UiTheme::densitySpacing();
+        layout->setSpacing(density.rowGap);
+        headingLayout->setSpacing(density.toolbarGap);
+    };
+    connect(UiTheme::notifier(),&UiTheme::AppearanceNotifier::changed,page,updateSpacing);
+    updateSpacing();
     nodeHeadingTitle_ = new QLabel; nodeHeadingTitle_->setObjectName("nodeHeadingTitle");UiTheme::applyTextRole(nodeHeadingTitle_,UiTheme::TextRole::Section); UiText::set(nodeHeadingTitle_,"text",localized("ProxyNodes","Nodes")); nodeHeadingTitle_->setSizePolicy(QSizePolicy::Preferred,QSizePolicy::Preferred);
     nodeCount_ = new QLabel; nodeCount_->setObjectName("nodeHeadingCount");UiTheme::applyTextRole(nodeCount_,UiTheme::TextRole::Caption); nodeCount_->setProperty("secondary", true);
     profilesCombo_ = new CompactComboBox; profilesCombo_->setObjectName("nodeProfile"); profilesCombo_->setSizeAdjustPolicy(QComboBox::AdjustToMinimumContentsLengthWithIcon); profilesCombo_->setMinimumContentsLength(4); profilesCombo_->setMaximumWidth(150); profilesCombo_->setParent(heading); profilesCombo_->hide();
@@ -65,15 +69,16 @@ QWidget* MainWindow::nodeSection() {
     search_ = new QLineEdit; search_->setObjectName("nodeSearch"); UiText::set(search_,"placeholderText",localized("ProxyNodes","Search nodes")); UiText::set(search_,"accessibleName",localized("ProxyNodes","Search nodes")); search_->setClearButtonEnabled(true); search_->setMinimumWidth(UiTheme::SettingFieldWidth); search_->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed); headingLayout->addWidget(search_);
     testSelectedAction_ = new QAction(this); UiText::set(testSelectedAction_,"text",localized("ProxyNodes","Speed test selected"));
     cancelTestAction_ = new QAction(this); cancelTestAction_->setObjectName("cancelNodeTests"); UiText::set(cancelTestAction_,"text",localized("MainWindowState","Cancel speed test"));
-    // P3-A：测速/取消必须有页内可见入口（原来只在「更多 › 测速操作」两层菜单里，取消不可发现）。
-    // 图标按钮 + tooltip + nodeActionHint 表达「取消测速」，同时给共享工具条腾出最小宽度。
     auto* testButton=new QToolButton; testButton->setObjectName("nodeTestButton"); testButton->setProperty("prototypeIcon",true); UiText::set(testButton,"text",localized("MainWindowState","Speed test"));
     testButton->setIcon(UiIcons::icon(UiIcons::Glyph::Gauge,UiTheme::Secondary)); testButton->setIconSize(QSize(design::ShadowrocketStyle::icons.nav,design::ShadowrocketStyle::icons.nav));
     testButton->setToolButtonStyle(Qt::ToolButtonIconOnly); testButton->setFixedHeight(UiTheme::MinimumTarget);
     UiText::set(testButton,"accessibleName",localized("MainWindowState","Speed test")); UiText::set(testButton,"toolTip",localized("MainWindowState","Test the selected node's latency; this does not switch nodes"));
-    connect(testButton,&QToolButton::clicked,this,[this] { if (controller_->testingNodes()) { controller_->cancelTests(); return; } if (testSelectedAction_->isEnabled()) testSelectedAction_->trigger(); });
-    auto* testMenu = new QMenu(this); testMenu->addAction(testSelectedAction_); testMenu->addAction(cancelTestAction_);
-    connect(cancelTestAction_, &QAction::triggered, controller_, &AppController::cancelTests);
+    connect(testButton,&QToolButton::clicked,this,[this] {
+        if (cancelTestAction_->isEnabled()) cancelTestAction_->trigger();
+        else if (testSelectedAction_->isEnabled()) testSelectedAction_->trigger();
+    });
+    connect(cancelTestAction_,&QAction::triggered,this,&MainWindow::cancelNodeSpeedTest);
+    connect(controller_,&AppController::homeGroupTestsChanged,this,&MainWindow::updateActions);
     auto* update=new QToolButton; update->setObjectName("nodeUpdateProfile"); update->setProperty("prototypeIcon",true);
     UiText::set(update,"text",localized("MainWindowState","Update subscription"));
     connect(update,&QToolButton::clicked,this,[this,update] {
@@ -106,7 +111,7 @@ QWidget* MainWindow::nodeSection() {
 
     // 行列表（原型 01 的 list-card）：组头与成员行都由 NodeRowModel 拍平，
     // 视图只负责画与把点击分流到折叠、详情、切换三条路径。
-    nodeList_ = new NodeRowView; nodeList_->setVerticalScrollMode(QAbstractItemView::ScrollPerPixel); nodeList_->setObjectName("nodeList"); nodeList_->setUniformItemSizes(false);
+    nodeList_ = new NodeRowView; nodeList_->setVerticalScrollMode(QAbstractItemView::ScrollPerPixel); nodeList_->setObjectName("nodeList"); nodeList_->setProperty("flat",true); nodeList_->setUniformItemSizes(false);
     static_cast<NodeRowView*>(nodeList_)->delayClicked=[this](const QModelIndex& index) { if (nodeList_->property("nodeTestEnabled").toBool()) controller_->testNodes({nodeRows_->memberAt(index.row())},selectedGroup_); };
     static_cast<NodeRowView*>(nodeList_)->infoClicked=[this](const QModelIndex& index) { if (nodeRows_->rowIsHeader(index.row())) editNodePreferences(); else showNodeDetails(nodeRows_->memberAt(index.row())); };
     nodeList_->setItemDelegate(new NodeRowDelegate(nodeList_)); nodeList_->setSelectionMode(QAbstractItemView::SingleSelection);
@@ -146,15 +151,16 @@ QWidget* MainWindow::nodeSection() {
         viewport->layout()->setAlignment(action,Qt::AlignLeft);
     }
 
-    // 「更多」溢出菜单（ui-layered-design.md:622）：恢复自动 / 最近选择 / 筛选 / 排序 /
-    // 显示方式 / 节点选项 / 返回上级 / 定位当前。节点区本身不再有按钮条。
     auto* more=new QMenu(tools);
     auto* takeover=UiText::action(more,localized("ProxyNodes","System takeover"));
     takeover->setObjectName("systemTakeoverInMenu");
     takeover->setCheckable(true);
     takeover->setVisible(false);
     more->addSeparator();
-    UiText::set(sortMenu,"title",localized("ProxyNodes","Sort order")); more->addMenu(sortMenu); UiText::set(testMenu,"title",localized("ProxyNodes","Speed test actions")); more->addMenu(testMenu);
+    UiText::set(sortMenu,"title",localized("ProxyNodes","Sort order")); more->addMenu(sortMenu);
+    homeGroupTestAction_=UiText::action(more,localized("Home","Test every node in the current policy group"));
+    homeGroupTestAction_->setObjectName("homeConnectivityTest");
+    connect(homeGroupTestAction_,&QAction::triggered,this,[this] { controller_->startHomeGroupTests(selectedGroup_); });
     automaticAction_ = UiText::action(more,localized("MainWindowState","Restore automatic selection")); automaticAction_->setObjectName("automaticAction"); automaticAction_->setEnabled(false);
     recentNodes_ = UiText::action(more,localized("ProxyNodes","Recent selections…")); recentNodes_->setObjectName("recentNodes"); recentMenu_ = new QMenu(more); recentNodes_->setMenu(recentMenu_);
     connect(recentMenu_, &QMenu::aboutToShow, this, &MainWindow::rebuildRecentMenu);
@@ -201,8 +207,8 @@ QWidget* MainWindow::nodeSection() {
     headingLayout->addWidget(locate);
     { QList<QLayoutItem*> cells; while (auto* item=headingLayout->takeAt(0)) cells.append(item);
       headingLayout->addWidget(nodeHeadingTitle_);
-      headingLayout->addWidget(groupPicker);
       headingLayout->addWidget(nodeCount_);
+      headingLayout->addWidget(groupPicker);
       for (auto* widget:QList<QWidget*>{search_,locate,testButton,update,tools}) headingLayout->addWidget(widget);
       for (auto* cell:cells) delete cell;
     }
@@ -212,8 +218,6 @@ QWidget* MainWindow::nodeSection() {
         control->setFixedHeight(UiTheme::MinimumTarget);
         control->setAccessibleName(control->text());
     }
-    // P3-A 窄窗宽度预算：搜索/定位是纯工具按钮，保持图标形态（图标 + tooltip + 可访问名），
-    // 否则 840 窗口 + 120% 文字比例下节点标题行会超出首页可用宽度而产生横向滚动。
     for (auto* control:QList<QToolButton*>{locate}) { control->setToolButtonStyle(Qt::ToolButtonIconOnly); control->setFixedHeight(UiTheme::MinimumTarget); }
     UiText::set(locate,"accessibleName",localized("ProxyNodes","Locate current member")); UiText::set(locate,"toolTip",localized("ProxyNodes","Locate current member"));
     tools->setMenu(more);
@@ -300,7 +304,7 @@ void MainWindow::applyNodeFilters() {
 // 计数只在标题行显示（原型 01 的 section-count）：过滤后与全部不一致时给出两个数。
 void MainWindow::updateNodeCount() {
     if (!nodeCount_) return;
-    if (nodeViews_) {
+    if (nodeViews_&&filter_.rowCount()>0) {
         const int cardWidth=nodeCards_->gridSize().width();
         const int columns=cardWidth>0?qMax(1,nodeCards_->viewport()->width()/cardWidth):1;
         int rows=nodeRows_->rowCount();
@@ -313,7 +317,9 @@ void MainWindow::updateNodeCount() {
                 rows=qMax(rows,(extent+UiTheme::NodeCardHeight-1)/UiTheme::NodeCardHeight);
             }
         }
-        nodeViews_->setMaximumHeight(rows>0?qMax(64,rows*(memberView()==1?UiTheme::NodeCardHeight:UiTheme::twoLineRowHeight(nodeList_->font()))+4):QWIDGETSIZE_MAX);
+        if (nodeViews_->property("sharesConnectionPage").toBool()) rows=qMin(rows,memberView()==1?2:5);
+        const int rowHeight=memberView()==1?UiTheme::NodeCardHeight:UiTheme::twoLineRowHeight(nodeList_->font());
+        nodeViews_->setMaximumHeight(qMax(UiTheme::ControlHeight*2,rows*rowHeight+UiTheme::Spacing1));
     }
     const auto& directory=controller_->nodeDirectory();
     const bool partial=!controller_->state().ready && directory.available && !directory.complete;

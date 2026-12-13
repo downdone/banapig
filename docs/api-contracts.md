@@ -81,7 +81,7 @@ G01 兼容性检查：`ConfigBuilder::build` 的明确能力拒绝返回 `Result
 
 单节点 delay 源码 timeout 用 signed 16-bit 解析，客户端固定 5000ms，避免超界。
 url 来自已保存的 test_url，默认 https://www.gstatic.com/generate_204；必须是有界 HTTP/HTTPS，无用户凭据或片段，作为 query 项编码，不拼接原始查询字符串。连通性仅限该次 HTTP 测试。
-单节点测速的内核任务使用后台 context，客户端取消不保证立刻停止其内核任务；由 5s 上限约束。
+单节点测速的内核任务使用后台 context，客户端取消不保证立刻停止其内核任务；由 5s 上限约束。测速端点的 HTTP 504 表示内核已回复测试目标超时，客户端 6s 预算到期表示本地 API 未及时回复，两者通过稳定字段传递，取消仍由请求代次处理。
 组 delay 会清除非 Selector 自动组的固定选择。因此客户端批量测试用最多十二并发的节点 delay，
 不调用有此副作用的组测速接口。最多 500 个条目，用户可取消。
 Controller 在队列准备后发布 0/total 的初始进度，testingNodes 仅描述当前测速队列/在途请求，不能代替 ready 或节点健康；测速不持有busy；UI浏览、节点切换保持可用，写命令彼此仍由busy串行化。
@@ -199,3 +199,5 @@ LG01实现预算：近期模型最多2000行，debug最多1000行并优先被淘
 I18N35开始通知收敛（已实现并定向验证，ADR0095）：进程内operationStarted的消息参数由QString改为Result.notice，用于保留开始摘要源；OperationId、发射时机、背景静默及operationFinished快照合同不改。不改变公共命令、JSON或服务协议；只有UI重绘读取该源，语言事件不重发通知或命令。实现与验证仍以项目状态和验证报告结算。
 
 I18N35提供者只读检查结果：进程内providers[].status改用inline/frozen/missing/invalid/declaration_mismatch/hash_mismatch，UI统一本地化；原持久manifest不含此显示字段，不变更。配置集合页feedbackRequested携带Result源，旧setFeedback(QString)仍包装字面回执；语言重绘不重发动作。
+
+界面密度使用可选设置键 `ui_density`，-1 为紧凑、0 为标准、1 为宽松。缺省时读取标准档。仅密度变更沿用外观保存事务。

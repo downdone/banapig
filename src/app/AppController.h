@@ -193,7 +193,7 @@ public:
     bool capturingHotkey() const { return hotkeyCaptureToken_!=0; }
     void reloadActive();
     void updateConnectionView(const QJsonObject& preferences);
-    void updateAppearance(const QString& appearance,int scale,const QString& windowChrome={});
+    void updateAppearance(const QString& appearance,int scale,const QString& windowChrome={},std::optional<int> density={});
     QString hotkeyError() const { return hotkeyError_; }
     const QJsonObject& activeHotkeys() const { return activeHotkeys_; }
     void cancelOutboundDiagnostics() { outboundDiagnostics_.cancel(); }

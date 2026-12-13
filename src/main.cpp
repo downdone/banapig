@@ -92,7 +92,7 @@ int main(int argc, char** argv) {
     QThreadPool::globalInstance()->setMaxThreadCount(2);
     banapig::AppController controller(root, smoke, nullptr, qualification ? banapig::createMeasurementPlatform() : nullptr);
     if (!importLink.isEmpty()) controller.suppressAutomaticStartup();
-    QObject::connect(&controller,&banapig::AppController::stateChanged,&app,[&controller] { banapig::Translation::instance().setLanguage(controller.settings().language);banapig::UiTheme::setPreferences(controller.settings().appearance,controller.settings().textScale); });
+    QObject::connect(&controller,&banapig::AppController::stateChanged,&app,[&controller] { banapig::Translation::instance().setLanguage(controller.settings().language);banapig::UiTheme::setPreferences(controller.settings().appearance,controller.settings().textScale,controller.settings().uiDensity); });
     banapig::TrayController tray(&controller);
     banapig::GuiHost gui(&controller, !smoke && tray.available());
     QObject::connect(&protocolInbox,&banapig::ProtocolInbox::activated,&gui,[&gui] { gui.show(); });

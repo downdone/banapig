@@ -59,7 +59,7 @@ TunnelProfilesPage::TunnelProfilesPage(AppController* controller, QWidget* paren
 
     auto* tools = new QHBoxLayout;
     tools->setSpacing(UiTheme::InlineGap2);
-    auto* heading = UiText::label(localized("TunnelProfilesPage","Saved"),this);
+    auto* heading = UiText::label(localized("Navigation","Tunnel"),this);
     heading->setObjectName("tunnelProfileCollectionHeading");UiTheme::applyTextRole(heading,UiTheme::TextRole::Section);
     tools->addWidget(heading);
     auto* count = new QLabel(this);
@@ -134,6 +134,7 @@ void TunnelProfilesPage::syncAvailability() {
 }
 
 void TunnelProfilesPage::focusImport() {
+    findChild<QWidget*>("tunnelProfileImportRow")->show();
     browse_->setFocus(Qt::ShortcutFocusReason);
 }
 

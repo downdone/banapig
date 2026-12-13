@@ -13,6 +13,7 @@ public:
 protected:
     void paintEvent(QPaintEvent* event) override {
         QListView::paintEvent(event);
+        if (property("flat").toBool()) return;
         const QRectF bounds(0,0,viewport()->width(),viewport()->height());
         QPainterPath outside; outside.addRect(bounds);
         QPainterPath inside; inside.addRoundedRect(bounds,UiTheme::CardRadius,UiTheme::CardRadius);

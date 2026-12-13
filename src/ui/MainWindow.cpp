@@ -129,7 +129,7 @@ MainWindow::MainWindow(AppController* controller, QWidget* parent) : QMainWindow
     // Use the same bundled Widgets style for the window and its dialogs on Windows.
     WidgetStyle::install();
     startupProbeMark("after_widgetstyle");
-    UiTheme::setPreferences(controller_->settings().appearance,controller_->settings().textScale);
+    UiTheme::setPreferences(controller_->settings().appearance,controller_->settings().textScale,controller_->settings().uiDensity);
     setWindowTitle("Banapig"); setWindowIcon(TrayController::icon());
     startupProbeMark("after_icon");
     resize(design::ShadowrocketStyle::fullSidebarWindowWidth,design::ShadowrocketStyle::defaultWindowHeight);
@@ -173,7 +173,9 @@ MainWindow::MainWindow(AppController* controller, QWidget* parent) : QMainWindow
     sideLayout->addWidget(workspaceNavigation());
     sideLayout->addStretch(1);
     sideLayout->addWidget(sidebarTraffic(sidebar));
-    sideLayout->addSpacing(UiTheme::Spacing2);
+    auto* footerGap=new QWidget;
+    footerGap->setObjectName("sidebarFooterGap");
+    sideLayout->addWidget(footerGap);
     settingsNav_=new NavigationButton(sidebar); settingsNav_->setObjectName("sidebarSettings"); settingsNav_->setText(ViewIds::title(ViewIds::Settings));
     settingsNav_->setIconSize(QSize(design::ShadowrocketStyle::navigationIconSize,design::ShadowrocketStyle::navigationIconSize)); settingsNav_->setToolButtonStyle(Qt::ToolButtonIconOnly); settingsNav_->setCheckable(true);
     settingsNav_->setFixedSize(UiTheme::RowStandard,UiTheme::RowStandard);
@@ -239,11 +241,10 @@ MainWindow::MainWindow(AppController* controller, QWidget* parent) : QMainWindow
         case ViewIds::ProxyTests: slot=proxyTestsPage_=new ProxyTestsPage(controller_); break;
         case ViewIds::ProxyLogs: slot=proxyLogsPage_=new ProxyLogsPage(controller_); break;
         case ViewIds::TunnelPeers: {
-            // Peer 为运行页进入的二级诊断；表首次接入后固定留在本页。
+            // 旧对端深链额外展示诊断上下文。
             auto* peers=new TunnelPeersPage(controller_);
             connect(peers,&TunnelPeersPage::runPageRequested,this,[this] {
-                navigate(workspaceRoute(WorkspaceArea::Tunnel,WorkspacePage::Run));
-                if (auto* entry=findChild<QPushButton*>("workspaceTunnelInspectPeers")) entry->setFocus(Qt::OtherFocusReason);
+                navigate(workspaceRoute(WorkspaceArea::Proxy,WorkspacePage::Run));
             });
             slot=peers; break;
         }
@@ -264,6 +265,7 @@ MainWindow::MainWindow(AppController* controller, QWidget* parent) : QMainWindow
         }
         pages_->addWidget(slot);
     }
+    composeProfilesPage();
     startupProbeMark("after_tunnel");
     websitePage_=proxyTestsPage_->tests();
     connect(websitePage_,&WebsiteTestsPage::accessChecksRequested,this,&MainWindow::openWebsiteAccessChecks);
@@ -424,7 +426,7 @@ MainWindow::MainWindow(AppController* controller, QWidget* parent) : QMainWindow
     connect(controller_, &AppController::stateChanged, this, &MainWindow::updateState);
     connect(controller_, &AppController::wireGuardChanged, this, &MainWindow::updateState);
     connect(controller_, &AppController::stateChanged, this, &MainWindow::applyWindowChrome);
-    connect(controller_,&AppController::stateChanged,this,[this] { UiTheme::setPreferences(controller_->settings().appearance,controller_->settings().textScale); });
+    connect(controller_,&AppController::stateChanged,this,[this] { UiTheme::setPreferences(controller_->settings().appearance,controller_->settings().textScale,controller_->settings().uiDensity); });
     startupProbeMark("after_prefs");
     connect(controller_, &AppController::profilesChanged, this, &MainWindow::updateProfiles);
     connect(controller_, &AppController::profilesChanged, this, &MainWindow::updateRulesProfiles);
@@ -515,6 +517,10 @@ MainWindow::MainWindow(AppController* controller, QWidget* parent) : QMainWindow
     dpiWatcher->start();
 }
 void MainWindow::applyAppearance() {
+    const int densityOffset=UiTheme::densitySpacing().sections-UiTheme::Spacing2;
+    const int inset=UiTheme::ContentInset+densityOffset;
+    const int top=qMax(UiTheme::Spacing1,UiTheme::ContentTop+densityOffset);
+    pages_->setContentsMargins(inset,top,inset,top);
     const int statusHeight=qMax(UiTheme::ControlHeight,QFontMetrics(qApp->font()).height()+10); operationStatus_->setFixedHeight(statusHeight); if (auto* details=findChild<QToolButton*>("statusDetails")) details->setFixedHeight(statusHeight-UiTheme::StatusDetailsInset);
     statusAlarm_->setFixedHeight(statusHeight-UiTheme::StatusAlarmInset);
     statusAlarmDetails_->setIcon(UiIcons::icon(UiIcons::Glyph::ChevronRight,UiTheme::Secondary));

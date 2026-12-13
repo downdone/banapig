@@ -53,12 +53,14 @@ QNetworkReply* MihomoClient::request(const QByteArray& method, const QByteArray&
         const auto bytes = reply->isOpen() ? reply->readAll() : QByteArray{};
         Result result;
         if (generation != generation_) result = Result::fail("The operation was cancelled or the core changed");
-        else if (reply->property("timedOut").toBool()) result = {false, "Core request timed out", {{"timeout", true}}};
+        else if (reply->property("timedOut").toBool()) result = {false, "Core request timed out", {{"timeout", true},{"timeout_source","local_api"}}};
         else if (reply->property("oversize").toBool()) result = Result::fail("The core response exceeds the size limit");
         else if (status < 200 || status >= 300 || reply->error() != QNetworkReply::NoError) {
             QJsonObject error = QJsonDocument::fromJson(bytes).object();
             result = Result::fail(QString("Core API %1: %2").arg(status).arg(Diagnostics::redact(error.value("message").toString(reply->errorString()))));
             result.data["timeout"]=status==504||reply->error()==QNetworkReply::TimeoutError;
+            if (status==504) result.data["timeout_source"]="target";
+            else if (reply->error()==QNetworkReply::TimeoutError) result.data["timeout_source"]="local_api";
         } else if (status != 204 && !bytes.trimmed().isEmpty()) {
             QJsonParseError error; const auto doc = QJsonDocument::fromJson(bytes, &error);
             if (error.error != QJsonParseError::NoError || !doc.isObject()) result = Result::fail("The core returned an invalid JSON object");

@@ -145,6 +145,11 @@ void MainWindow::updateState() {
     findChild<QToolButton*>("statusDetails")->setVisible(!message_->text().isEmpty());
     updateActions(); updateCurrentMember(); updateHome(); updateWorkspaceNavigation();
 }
+void MainWindow::cancelNodeSpeedTest() {
+    if (controller_->testingNodes()) controller_->cancelTests();
+    if (controller_->homeGroupTestStatus().value("running").toBool()) controller_->cancelHomeGroupTests();
+}
+
 void MainWindow::updateActions() {
     // 宿主构造期不派发动作刷新；不依赖其他页面的隐藏控件判断阶段。
     if (!uiReady_) return;
@@ -164,7 +169,10 @@ void MainWindow::updateActions() {
     if (auto* order=findChild<QToolButton*>("profileOrder")) order->setVisible(profiles.size()>1);
     refreshRulesActions();
     enable("importGeoData", idle); enable("previewActiveConfig", !state.busy && !state.exiting && !state.activeProfile.isEmpty());
-    if (cancelTestAction_) cancelTestAction_->setEnabled(controller_->testingNodes());
+    const auto groupTest=controller_->homeGroupTestStatus();
+    const bool testingGroup=groupTest.value("running").toBool();
+    const bool testingNodes=controller_->testingNodes();
+    if (cancelTestAction_) cancelTestAction_->setEnabled(testingNodes||testingGroup);
     {
         const bool empty=filter_.rowCount()==0;
         const bool noMatch=model_.rowCount()>0&&empty;
@@ -190,7 +198,8 @@ void MainWindow::updateActions() {
         UiText::set(nodeEmpty_,"text",reason);
         UiText::set(nodeCardsEmpty_,"text",reason);
         const int emptyHeight=nodeEmpty_->fontMetrics().lineSpacing()*2+(action.render().isEmpty()?20:60);
-        nodeViews_->setMaximumHeight(empty?emptyHeight:QWIDGETSIZE_MAX);
+        if (empty) nodeViews_->setMaximumHeight(emptyHeight);
+        else updateNodeCount();
         nodeSection_->findChild<QWidget*>("homeNodeEmptySpace")->setVisible(empty);
         nodeEmpty_->setVisible(!reason.render().isEmpty());
         nodeCardsEmpty_->setVisible(!reason.render().isEmpty());
@@ -224,22 +233,24 @@ if (nodeList_)     nodeList_->setEnabled(!state.exiting); nodeCards_->setEnabled
     // 行列表里选中的是子策略组时才能进入；顶层成员没有下一层。
     if (enterGroup_) { const bool groupSelected=!selectedName.isEmpty() && controller_->proxies().value(selectedName).toObject().value("all").isArray(); enterGroup_->setVisible(groupSelected); enterGroup_->setEnabled(state.ready && viewingActive && groupSelected && !state.exiting); }
     // 提交条已取消（ADR 0048）：手动组单击/Enter 即生效，自动组行内不提供切换。
-    const bool canTest=idle && !controller_->testingNodes() && state.ready && viewingActive && model_.rowCount()>0;
+    const bool canTest=idle && !testingNodes && !testingGroup && state.ready && viewingActive && model_.rowCount()>0;
+    if (homeGroupTestAction_) homeGroupTestAction_->setEnabled(canTest&&controller_->proxies().value(selectedGroup_).toObject().value("all").isArray());
     if (testSelectedAction_) testSelectedAction_->setEnabled(canTest && hasNode);
     static_cast<NodeCardView*>(nodeCards_)->setTestEnabled(canTest);
     static_cast<NodeRowView*>(nodeList_)->setTestEnabled(canTest);
-    // P3-A：节点工具条的可见测速/取消入口与进行中状态。同一个按钮按状态换语义，
-    // 取消不再只藏在「更多 › 测速操作」两层菜单里；测速中按钮始终可用（可取消）。
+    // 组测速和单节点测速共用一个可见取消入口，显示各自的进度。
     if (auto* testButton=findChild<QToolButton*>("nodeTestButton")) {
-        const bool testing=controller_->testingNodes();
+        const bool testing=testingNodes||testingGroup;
         const LocalizedText label=testing?localized("MainWindowState","Cancel speed test"):localized("MainWindowState","Speed test");
         UiText::set(testButton,"text",label);
-        UiText::set(testButton,"accessibleName",testing?localized("MainWindowState","Cancel the active node speed test"):label);
+        UiText::set(testButton,"accessibleName",testingNodes?localized("MainWindowState","Cancel the active node speed test"):label);
         testButton->setIcon(UiIcons::icon(testing?UiIcons::Glyph::Close:UiIcons::Glyph::Gauge,
             testing?UiTheme::Error:UiTheme::Secondary));
         testButton->setEnabled(testing||(canTest&&hasNode));
         LocalizedText tooltip;
-        if (testing) tooltip=localized("MainWindowState","Speed test %1 / %2 · click to cancel").arg(testButton->property("probeDone").toInt()).arg(testButton->property("probeTotal").toInt());
+        if (testing) tooltip=localized("MainWindowState","Speed test %1 / %2 · click to cancel")
+            .arg(testingGroup?groupTest.value("completed").toInt():testButton->property("probeDone").toInt())
+            .arg(testingGroup?groupTest.value("total").toInt():testButton->property("probeTotal").toInt());
         else if (!state.ready) tooltip=localized("MainWindowState","Core is not ready; speed test is unavailable");
         else if (!viewingActive) tooltip=localized("MainWindowState","Switch to the running profile before testing");
         else if (!hasNode) tooltip=localized("MainWindowState","Select a node first");

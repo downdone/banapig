@@ -276,6 +276,6 @@ void WebsiteTestsPage::reflow() {
     for (const auto& card:cardWidgets_) grid_->removeWidget(card.box);
     for (int c=0;c<4;++c) grid_->setColumnStretch(c,c<columns?1:0);
     for (int i=0;i<cardWidgets_.size();++i) grid_->addWidget(cardWidgets_[i].box,i/columns,i%columns,Qt::AlignTop);
-    grid_->setRowStretch(12,1);
+    grid_->setAlignment(Qt::AlignTop);
 }
 }

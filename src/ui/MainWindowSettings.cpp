@@ -103,8 +103,8 @@ void MainWindow::commitInstantSettings() {
             
             if (const auto key=routeKey(startup); !key.isEmpty()) next.startupRoute=key;
         } next.trayClick=trayClick_->currentData().toString();
-    next.appearance=appearance_->currentData().toString(); next.textScale=textScale_->currentData().toInt();
-    const bool unchanged=next.autoStart==current.autoStart&&next.silentStart==current.silentStart&&next.startCore==current.startCore&&next.restoreProxy==current.restoreProxy&&next.lightweight==current.lightweight&&next.startupPage==current.startupPage&&next.trayClick==current.trayClick&&next.appearance==current.appearance&&next.textScale==current.textScale&&next.windowChrome==current.windowChrome&&next.testUrl==current.testUrl;
+    next.appearance=appearance_->currentData().toString(); next.textScale=textScale_->currentData().toInt(); next.uiDensity=density_->currentData().toInt();
+    const bool unchanged=next.autoStart==current.autoStart&&next.silentStart==current.silentStart&&next.startCore==current.startCore&&next.restoreProxy==current.restoreProxy&&next.lightweight==current.lightweight&&next.startupPage==current.startupPage&&next.trayClick==current.trayClick&&next.appearance==current.appearance&&next.textScale==current.textScale&&next.uiDensity==current.uiDensity&&next.windowChrome==current.windowChrome&&next.testUrl==current.testUrl;
     if (unchanged) return;
     controller_->updateSettings(next);
 }
@@ -112,7 +112,11 @@ void MainWindow::commitInstantSettings() {
 QWidget* MainWindow::settingsPage() {
     // 常用设置直接平铺，复杂维护任务复用同一设置草稿。
     auto* page=new QWidget;auto* language=new TranslationScope(page);page->setObjectName("settingsDirectory");page->setAttribute(Qt::WA_StyledBackground,true);settingsDirectory_=page;
-    auto* directory=new QVBoxLayout(page);directory->setContentsMargins(0,0,0,0);directory->setSpacing(UiTheme::Spacing3);
+    auto* directory=new QVBoxLayout(page);
+    directory->setContentsMargins(0,0,0,0);
+    const auto applyDirectorySpacing=[directory] { directory->setSpacing(UiTheme::densitySpacing().sections); };
+    connect(UiTheme::notifier(),&UiTheme::AppearanceNotifier::changed,page,applyDirectorySpacing);
+    applyDirectorySpacing();
     // group() 建一张卡片并把「行容器」交回调用方。
     const auto editorGroup=[page](const SettingsCatalog::SectionSpec& spec, const QString& name, QVBoxLayout*& rows) {
         const auto& title=spec.title;
@@ -131,6 +135,17 @@ QWidget* MainWindow::settingsPage() {
     // 外观三项的交互由目录行的选择菜单直接承载（choice()），控件只保留状态；
     // 不再用一个任务里永远打不开的隐藏 settingRow 重复同一事实。
     appearance_=new CompactComboBox(page); appearance_->hide(); appearance_->setObjectName("appearancePreference"); appearance_->addItem(QCoreApplication::translate("Settings","Follow system"),"system"); appearance_->addItem(QCoreApplication::translate("Settings","Light"),"light"); appearance_->addItem(QCoreApplication::translate("Settings","Dark"),"dark"); appearance_->setMinimumWidth(UiTheme::SettingFieldWidth);
+    density_=new CompactComboBox(page);
+    density_->hide();
+    density_->setObjectName("uiDensityPreference");
+    const auto densityLabels=[] {
+        return QStringList{QCoreApplication::translate("Settings","Compact"),
+                           QCoreApplication::translate("Settings","Standard"),
+                           QCoreApplication::translate("Settings","Spacious")};
+    };
+    const auto initialDensityLabels=densityLabels();
+    for (int i=0;i<initialDensityLabels.size();++i) density_->addItem(initialDensityLabels.at(i),i-1);
+    density_->setCurrentIndex(density_->findData(controller_->settings().uiDensity));
     textScale_=new CompactComboBox(page); textScale_->hide(); textScale_->setObjectName("textScalePreference"); for (const int percent:{90,100,110,120}) textScale_->addItem(QString::number(percent)+"%",percent); textScale_->setMinimumWidth(UiTheme::SettingFieldWidth);
     autoStart_ = new ProxySwitch; autoStart_->setObjectName("autoStart"); silentStart_=new ProxySwitch; silentStart_->setObjectName("silentStart"); startCore_=new ProxySwitch; startCore_->setObjectName("startCore"); restoreProxy_=new ProxySwitch; restoreProxy_->setObjectName("restoreProxy"); lightweight_=new ProxySwitch; lightweight_->setObjectName("lightweightMode");
     for (auto* toggle:{autoStart_,silentStart_,startCore_,restoreProxy_,lightweight_}) toggle->setMinimumWidth(ProxySwitch::TrackWidth + UiTheme::Spacing2);
@@ -192,7 +207,7 @@ QWidget* MainWindow::settingsPage() {
     connect(locator,&SettingsSearch::routeRequested,this,goToResult);
     settingsSections_={generalCard,networkCard,coreCard};
     // Preference rows commit immediately; only core-restart rows wait for the explicit action bar.
-    const QList<QComboBox*> instantCombos{startupPage_,trayClick_,appearance_,textScale_};
+    const QList<QComboBox*> instantCombos{startupPage_,trayClick_,appearance_,textScale_,density_};
     for(auto* combo:instantCombos)combo->setSizeAdjustPolicy(QComboBox::AdjustToContents);
     for (auto* toggle:{autoStart_,silentStart_,startCore_,restoreProxy_,lightweight_}) connect(toggle,&QCheckBox::toggled,this,&MainWindow::commitInstantSettings);
     for (auto* combo:instantCombos) connect(combo,&QComboBox::currentIndexChanged,this,&MainWindow::commitInstantSettings);
@@ -226,6 +241,15 @@ QWidget* MainWindow::settingsPage() {
     };
     auto* appearanceRow=choice(appearanceRows,"settingsAppearanceRow",QCoreApplication::translate("Settings","Appearance"),G::Moon,appearance_);
     auto* textSizeRow=choice(appearanceRows,"settingsTextSizeRow",QCoreApplication::translate("Settings","Text size"),G::Sliders,textScale_);
+    auto* densityRow=choice(appearanceRows,"settingsDensityRow",QCoreApplication::translate("Settings","Interface density"),G::Layers,density_);
+    const auto syncDensity=[this,densityRow] {
+        const QSignalBlocker block(density_);
+        density_->setCurrentIndex(density_->findData(controller_->settings().uiDensity));
+        densityRow->setValue(density_->currentText());
+        const auto& state=controller_->state();
+        densityRow->setEnabled(!state.busy&&!state.exiting&&!state.readOnly);
+    };
+    connect(controller_,&AppController::stateChanged,densityRow,syncDensity);
     auto* hotkeyCard=new SettingsGroup;hotkeyCard->setAccessibleName(QCoreApplication::translate("Settings","Hotkeys"));hotkeyCard->setProperty("settingSection",QCoreApplication::translate("Settings","Hotkeys"));hotkeyCard->setObjectName("settingsHotkeysSection");ui::bindContainer(hotkeyCard,ContainerIds::SettingsHotkeys);
     auto* keys=PrototypeUi::row(hotkeyCard->body(),"settingsHotkeysRow",QCoreApplication::translate("Settings","Hotkeys"),G::Settings);
     connect(keys,&QPushButton::clicked,this,[this]{openSettingsEditor(settingsEditorOwner(),"hotkeys",QCoreApplication::translate("Settings","Hotkeys"),[this]{return new HotkeysDialog(controller_,this);});});
@@ -374,6 +398,9 @@ QWidget* MainWindow::settingsPage() {
         setSettingRowText(testUrl_,QCoreApplication::translate("Settings","Node latency test URL"));setSettingRowText(address,QCoreApplication::translate("Settings","Local proxy address"),QCoreApplication::translate("Settings","Copy the active HTTP proxy address"));setSettingRowText(environmentRow,QCoreApplication::translate("Settings","Proxy environment variables"),QCoreApplication::translate("Settings","Copy only; do not execute"));
         lightweight_->setToolTip(QCoreApplication::translate("Settings","Recreate the UI when opened from the tray; confirm before discarding unsaved changes"));trayClick_->setToolTip(QCoreApplication::translate("Settings","Switching will not replace another application's proxy without confirmation"));testUrl_->setToolTip(QCoreApplication::translate("Settings","Save the test URL when editing finishes"));
         appearanceRow->setTitle(QCoreApplication::translate("Settings","Appearance"));appearanceRow->setValue(appearance_->currentText());textSizeRow->setTitle(QCoreApplication::translate("Settings","Text size"));textSizeRow->setValue(textScale_->currentText());
+        {const QSignalBlocker block(density_);const auto labels=densityLabels();for(int i=0;i<labels.size();++i)density_->setItemText(i,labels.at(i));}
+        densityRow->setTitle(QCoreApplication::translate("Settings","Interface density"));
+        densityRow->setValue(density_->currentText());
         runtimeRow->setTitle(QCoreApplication::translate("Settings","Proxy runtime settings"));keys->setTitle(QCoreApplication::translate("Settings","Hotkeys"));bypassRow->setTitle(QCoreApplication::translate("Settings","System proxy exclusions"));tunEditor->setTitle(QCoreApplication::translate("Settings","Proxy TUN"));
         coreUpdate->setTitle(QCoreApplication::translate("Settings","Core version"));coreUpdate->setProperty("settingSearchName",QCoreApplication::translate("Settings","Core version"));
         data->setTitle(QCoreApplication::translate("Settings","Data folder"));data->setProperty("settingSearchName",QCoreApplication::translate("Settings","Data folder"));data->setValue(QCoreApplication::translate("Settings","Open"));
@@ -401,6 +428,7 @@ QWidget* MainWindow::settingsPage() {
     locator->addRoute(QCoreApplication::translate("Settings","Website tests › Response time"),QCoreApplication::translate("Settings","website latency target YouTube ChatGPT Google"),Route{ViewIds::ProxyTests,kNoCategory,HomeAnchor::Control,-1,WorkspaceArea::Proxy});
     locator->addRoute(QCoreApplication::translate("Settings","Logs › Filtering and diagnostics"),QCoreApplication::translate("Settings","log error diagnostics redacted export"),Route{ViewIds::ProxyLogs,kNoCategory,HomeAnchor::Control,-1,WorkspaceArea::Proxy});
     locator->addAnchor(QCoreApplication::translate("Settings","Appearance"),QCoreApplication::translate("Settings","appearance theme light dark follow system"),appearanceRow);
+    locator->addAnchor(QCoreApplication::translate("Settings","Interface density"),QString(),densityRow);
     locator->addAnchor(QCoreApplication::translate("Settings","Text size"),QCoreApplication::translate("Settings","text font size scale 120%"),textSizeRow);
     locator->addAnchor(QCoreApplication::translate("Settings","Hotkeys"),QCoreApplication::translate("Settings","global hotkeys show window"),keys);
     locator->addAnchor(QCoreApplication::translate("Settings","Local snapshots"),QCoreApplication::translate("Settings","local backup automatic before change snapshot plan retention password"),backupSection->findChild<QWidget*>("settingsLocalBackupPlan"));

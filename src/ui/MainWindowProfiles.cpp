@@ -9,6 +9,7 @@
 #include "ProxyProfilesPage.h"
 #include "TunnelProfilesPage.h"
 #include "UiTheme.h"
+#include "UiText.h"
 #include "ViewIds.h"
 #include "WindowUiFactories.h"
 #include "common/TranslationScope.h"
@@ -24,11 +25,83 @@
 #include <QScrollBar>
 #include <QSignalBlocker>
 #include <QSpinBox>
+#include <QScrollArea>
+#include <QStackedWidget>
+#include <QToolButton>
+#include <QVBoxLayout>
 #include <QTimer>
 #include <algorithm>
 
 namespace banapig {
 using namespace WindowParts;
+
+QMenu* MainWindow::createProfileImportMenu(QWidget* parent,bool quickProxy) {
+    auto* imports=new QMenu(parent);
+    auto* proxy=UiText::action(imports,localized("Navigation","Proxy"));
+    connect(proxy,&QAction::triggered,this,[this,quickProxy] {
+        if (quickProxy) addUrl();
+        else openAdvancedImport();
+    });
+    auto* tunnelFile=UiText::action(imports,localized("TunnelProfilesPage","Choose WireGuard CONF file"));
+    connect(tunnelFile,&QAction::triggered,this,[this] {
+        if (tunnelProfilesPage_) tunnelProfilesPage_->findChild<QToolButton*>("tunnelProfileBrowse")->click();
+    });
+    auto* tunnelPaste=UiText::action(imports,localized("TunnelProfilesPage","Paste WireGuard configuration"));
+    connect(tunnelPaste,&QAction::triggered,this,[this] { pasteWireGuard(); });
+    return imports;
+}
+
+void MainWindow::composeProfilesPage() {
+    auto* directory=new QWidget(pages_);
+    directory->setObjectName("combinedProfilesPage");
+    auto* layout=new QVBoxLayout(directory);
+    layout->setContentsMargins(0,0,0,0);
+    layout->setSpacing(UiTheme::Spacing2);
+    auto* toolbar=new QHBoxLayout;
+    toolbar->addStretch();
+    auto* add=button(localized("Navigation","Import profile"),ButtonTier::Primary);
+    add->setObjectName("combinedProfileImport");
+    add->setMenu(createProfileImportMenu(add));
+    toolbar->addWidget(add);
+    layout->addLayout(toolbar);
+    const auto updateImport=[this,add]{
+        const auto& state=controller_->state();
+        add->setEnabled(!state.busy&&!state.readOnly&&!state.exiting);
+    };
+    connect(controller_,&AppController::stateChanged,add,updateImport);
+    updateImport();
+    proxyProfilesPage_->findChild<QWidget*>("proxyProfileQuickImport")->hide();
+    tunnelProfilesPage_->findChild<QWidget*>("tunnelProfileImportRow")->hide();
+    auto* scroll=new QScrollArea(directory);
+    scroll->setObjectName("combinedProfilesScroll");
+    scroll->setFrameShape(QFrame::NoFrame);
+    scroll->setWidgetResizable(true);
+    scroll->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+    auto* sections=new QWidget;
+    auto* groups=new QVBoxLayout(sections);
+    groups->setContentsMargins(0,0,0,0);
+    const auto setSpacing=[layout,groups] {
+        const auto density=UiTheme::densitySpacing();
+        layout->setSpacing(density.rowGap);
+        groups->setSpacing(density.sections);
+    };
+    connect(UiTheme::notifier(),&UiTheme::AppearanceNotifier::changed,directory,setSpacing);
+    setSpacing();
+    // Keep the original list instances and bindings intact for old route keys and pending edits.
+    pages_->removeWidget(tunnelProfilesPage_);
+    pages_->insertWidget(ViewIds::TunnelProfiles,new QWidget);
+    pages_->removeWidget(proxyProfilesPage_);
+    pages_->insertWidget(ViewIds::ProxyProfiles,directory);
+    groups->addWidget(proxyProfilesPage_);
+    groups->addWidget(tunnelProfilesPage_);
+    groups->addStretch(1);
+    scroll->setWidget(sections);
+    proxyProfilesPage_->cards()->fitToPage(scroll);
+    tunnelProfilesPage_->cards()->fitToPage(scroll);
+    proxyProfilesPage_->show();
+    tunnelProfilesPage_->show();
+    layout->addWidget(scroll,1);
+}
 
 // 代理配置页：唯一装配 mihomo 配置的页面；能力（导入/排序/批量更新/高级新增）都由页面自己持有，
 // 宿主只接线「打开对象任务」「菜单」「刷新」与落点。
@@ -131,6 +204,7 @@ void MainWindow::updateProfiles() {
     trayClick_->setCurrentIndex(trayClick_->findData(s.trayClick));
     appearance_->setCurrentIndex(appearance_->findData(s.appearance));
     textScale_->setCurrentIndex(textScale_->findData(s.textScale));
+    density_->setCurrentIndex(density_->findData(s.uiDensity));
     settingsSyncing_ = false;
     // 配置名是用户数据；只有「当前」后缀走源，语言切换只重绘既有条目，不重排或改选中。
     const auto comboLabel=[](const auto& profile,const QString& activeId) {

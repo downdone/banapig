@@ -806,6 +806,22 @@
     <context>
         <name>Settings</name>
         <message>
+            <source>Compact</source>
+            <translation>紧凑</translation>
+        </message>
+        <message>
+            <source>Interface density</source>
+            <translation>界面密度</translation>
+        </message>
+        <message>
+            <source>Spacious</source>
+            <translation>宽松</translation>
+        </message>
+        <message>
+            <source>Standard</source>
+            <translation>标准</translation>
+        </message>
+        <message>
             <location filename="../../src/ui/LanguagePreferenceRow.cpp" line="11" />
             <source>English</source>
             <translation>English</translation>
@@ -14180,10 +14196,6 @@ Session split subnets: </source>
             <translation>排序方式</translation>
         </message>
         <message>
-            <source>Speed test actions</source>
-            <translation>测速操作</translation>
-        </message>
-        <message>
             <source>Speed test failed</source>
             <translation>测速失败</translation>
         </message>
@@ -14381,6 +14393,50 @@ An update is ready to apply; downloading it does not automatically replace the r
     <context>
         <name>Home</name>
         <message>
+            <source>Peers</source>
+            <translation>对端</translation>
+        </message>
+        <message>
+            <source>Tunnel details</source>
+            <translation>隧道详情</translation>
+        </message>
+        <message>
+            <source>%1 peers</source>
+            <translation>%1 个</translation>
+        </message>
+        <message>
+            <source>%1 split subnets</source>
+            <translation>%1 个分流网段</translation>
+        </message>
+        <message>
+            <source>Turn off proxy</source>
+            <translation>关闭代理</translation>
+        </message>
+        <message>
+            <source>Peer details</source>
+            <translation>对端详情</translation>
+        </message>
+        <message>
+            <source>Proxy routing</source>
+            <translation>代理路由</translation>
+        </message>
+        <message>
+            <source>Waiting for peer data</source>
+            <translation>等待对端数据</translation>
+        </message>
+        <message>
+            <source>Runtime status</source>
+            <translation>运行状态</translation>
+        </message>
+        <message>
+            <source>Import proxy</source>
+            <translation>导入代理</translation>
+        </message>
+        <message>
+            <source>Import tunnel</source>
+            <translation>导入隧道</translation>
+        </message>
+        <message>
             <source>%1
 %2</source>
             <translation>%1
@@ -14409,10 +14465,6 @@ The last check captured while this window was open; a core route shows the mode 
             <translation>连接</translation>
         </message>
         <message>
-            <source>Connect to and browse a profile before testing</source>
-            <translation>连接并浏览当前配置后可测速</translation>
-        </message>
-        <message>
             <source>Controls how proxy requests are routed</source>
             <translation>控制代理请求的分流行为</translation>
         </message>
@@ -14439,10 +14491,6 @@ The last check captured while this window was open; a core route shows the mode 
         <message>
             <source>Does not query the public internet by itself; choose a transport path in outbound diagnostics and run an explicit check. Hiding the window or a change in the run context clears this summary.</source>
             <translation>不会自动查询公网；通过右侧出口诊断选择传输路径并显式检测。隐藏界面或运行上下文变化清空摘要。</translation>
-        </message>
-        <message>
-            <source>Empty-state action</source>
-            <translation>空态操作</translation>
         </message>
         <message>
             <source>Failed to start or run</source>
@@ -14485,20 +14533,12 @@ The last check captured while this window was open; a core route shows the mode 
             <translation>更多代理操作</translation>
         </message>
         <message>
-            <source>Node connectivity</source>
-            <translation>节点连通性</translation>
-        </message>
-        <message>
             <source>Not started</source>
             <translation>未启动</translation>
         </message>
         <message>
             <source>Permission service…</source>
             <translation>权限服务…</translation>
-        </message>
-        <message>
-            <source>Proxy routing</source>
-            <translation>代理路由</translation>
         </message>
         <message>
             <source>Retry</source>
@@ -14533,10 +14573,6 @@ The last check captured while this window was open; a core route shows the mode 
             <translation>通过系统接管启动</translation>
         </message>
         <message>
-            <source>Stop testing this group</source>
-            <translation>停止本组测速</translation>
-        </message>
-        <message>
             <source>Stopping</source>
             <translation>正在停止</translation>
         </message>
@@ -14549,6 +14585,10 @@ The last check captured while this window was open; a core route shows the mode 
             <translation>代理系统接管</translation>
         </message>
         <message>
+            <source>Proxy and tunnel are off</source>
+            <translation>代理和隧道均未开启</translation>
+        </message>
+        <message>
             <source>System takeover</source>
             <translation>系统接管</translation>
         </message>
@@ -14559,14 +14599,6 @@ The last check captured while this window was open; a core route shows the mode 
         <message>
             <source>Test every node in the current policy group</source>
             <translation>测试当前策略组全部节点</translation>
-        </message>
-        <message>
-            <source>Test every testable member of the current policy group</source>
-            <translation>测试当前策略组所有可测成员</translation>
-        </message>
-        <message>
-            <source>Turn off proxy</source>
-            <translation>关闭代理</translation>
         </message>
         <message>
             <source>Turn on proxy</source>
@@ -15817,6 +15849,17 @@ This report does not use the network or change the configuration; actual usabili
         <message>
             <source>WireGuard import preview</source>
             <translation>WireGuard 导入预览</translation>
+        </message>
+    </context>
+    <context>
+        <name>GroupDelayTests</name>
+        <message>
+            <source>Core API did not respond in time. Wait and retry.</source>
+            <translation>代理内核响应超时，请稍后重试。</translation>
+        </message>
+        <message>
+            <source>Test target timed out. Try another node or test URL.</source>
+            <translation>测速目标响应超时，请换一个节点或测速地址后重试。</translation>
         </message>
     </context>
 </TS>

@@ -78,6 +78,7 @@ private:
     QWidget* homePage(); QWidget* nodeSection(); QWidget* settingsPage(); QWidget* rulesPage();
     // 两个工作区配置页。旧键 view:profiles 只是别名，解析后归一化到这两页之一。
     QWidget* proxyProfilesPage(); QWidget* tunnelProfilesPage();
+    void composeProfilesPage();
     QWidget* overviewPage(); QWidget* tunnelPage();
     QWidget* workspaceNavigation();
     QWidget* workspaceViewSelector(QWidget* parent);
@@ -97,6 +98,7 @@ private:
     void updateRulesProfiles(); void refreshRuleMirror() override;
     void rebuildRuleList(); void updateConnections();
     void updateHome() override;
+    void cancelNodeSpeedTest();
     void updateHomeOutbound(bool capture=false);
     void showOutboundDiagnostics();
     QPointer<QDialog> outboundDialog_;
@@ -104,6 +106,7 @@ private:
     QString selectedProfile() const;
     void presentImport(ImportDialog* dialog);
     void addUrl(); void openAdvancedImport();
+    QMenu* createProfileImportMenu(QWidget* parent, bool quickProxy = false);
     void reviewWireGuardImport(const QString& path,QByteArray pasted={},QDialog* sourceEditor=nullptr,
                                const QString& id = {}, const QString& expected = {});
     void pasteWireGuard(const QString& id = {});
@@ -224,10 +227,6 @@ private:
     WorkspaceBookmark workspace_;
     QScrollArea* tunnelScroll_ = nullptr;
     QWidget* tunnelControl_ = nullptr;
-    QWidget* legacyTunnelHome_ = nullptr;
-    QWidget* localProxyHome_ = nullptr;
-    QWidget* localProxyDivider_ = nullptr;
-    QWidget* proxyRunFields_ = nullptr;
     QToolButton* settingsNav_ = nullptr;
     bool sidebarCollapsed_ = false;
     QStackedWidget* pages_;
@@ -291,13 +290,11 @@ private:
         *backGroup_ = nullptr, *enterGroup_ = nullptr, *memberSort_ = nullptr;
     QPushButton *coreButton_ = nullptr, *cancelTestButton_ = nullptr;
     QLabel* nodeGroupHint_ = nullptr;            // 节点区：选中策略组的选路说明
-    // 首页控制区（H1）：三行的标签与动作，文案由 updateHome 统一写入。
-    QLabel* homeRouteValue_ = nullptr;           // 第 2 行：当前路由方式
-    QPushButton* homeRouteRow_ = nullptr;        // 第 2 行：整行点击弹出路由方式浮层
+    QPushButton* homeRouteRow_ = nullptr;        // 节点工具栏的路由模式入口
     QToolButton* homeCoreToggle_ = nullptr;      // 抽屉：内核单独启停
     QLabel* homeRuntimeHead_ = nullptr;          // 抽屉：内核 / 接管 / 运行版本明细
     QPointer<QWidget> rulesSkeleton_;            // 内核实际规则读取中的骨架占位
-    QPushButton* homeConnectivityButton_ = nullptr;
+    QAction* homeGroupTestAction_ = nullptr;
     QLabel *nodeEmpty_ = nullptr;
     QMenu* recentMenu_;
     QCheckBox *proxyEnabled_;   // 首页行尾的代理总开关（ADR 0048）
@@ -347,7 +344,7 @@ private:
     QTabWidget* rulesTabs_;
     QComboBox* rulesProfiles_ = nullptr;
     QComboBox *startupPage_, *trayClick_;
-    QComboBox *appearance_,*textScale_;
+    QComboBox *appearance_,*textScale_,*density_;
     QWidget* chromeDragArea_ = nullptr;
     QWidget* chromeTrailing_ = nullptr;
     QWidget* chromeControls_ = nullptr;

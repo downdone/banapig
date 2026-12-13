@@ -413,7 +413,7 @@ add_executable(banapig_tests tests/EngineTests.cpp tests/MockHttp.h tests/MockHt
     set_tests_properties(prototype_ui_tests PROPERTIES TIMEOUT 60 ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
     add_test(NAME navigation_contract_tests COMMAND banapig_ui_tests
         routesCarryHomeAnchorAndSettingsCategory titleSlotIsSingleAndWindowTitleFollowsRoute
-        settingsWindowRetainsWorkspaceAndDirectory
+        settingsWindowRetainsWorkspaceAndDirectory unifiedConnectionKeepsBothLinksAndProfileCollections
         -o "${CMAKE_BINARY_DIR}/navigation-contract-tests.xml,xml")
     set_tests_properties(navigation_contract_tests PROPERTIES TIMEOUT 30 ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
     add_test(NAME ui_interactions COMMAND banapig_ui_tests currentGroupSelectionAndNativePreview -o "${CMAKE_BINARY_DIR}/ui-tests.xml,xml")

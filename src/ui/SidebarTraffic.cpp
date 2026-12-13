@@ -10,6 +10,9 @@
 namespace banapig {
 namespace {
 QString today() { return QCoreApplication::translate("OverviewTrafficPanel","Today"); }
+int sparklineHeight(const QVector<TrafficChartSample>& trend) {
+    return trend.size()>1&&trend.first().at<trend.last().at?design::ShadowrocketStyle::sidebarSparklineHeight:0;
+}
 }
 SidebarTraffic::SidebarTraffic(QWidget* parent):QToolButton(parent) {
     setObjectName("sidebarTrafficDetails");
@@ -23,11 +26,13 @@ void SidebarTraffic::setCompact(bool compact,int rowHeight) {
     compact_=compact;
     const auto caption=QFontMetrics(UiTheme::textFont(UiTheme::TextRole::Caption));
     const int textHeight=QFontMetrics(UiTheme::navigationFont(true)).height();
-    setFixedHeight(compact?rowHeight:2*UiTheme::Spacing2+textHeight+3*caption.height()+2*UiTheme::Spacing1+design::ShadowrocketStyle::sidebarSparklineHeight);
+    const int gap=UiTheme::densitySpacing().footerGap;
+    setFixedHeight(compact?rowHeight:2*gap+textHeight+3*caption.height()+2*UiTheme::Spacing1+sparklineHeight(tunnel_?tunnelTrend_:proxyTrend_));
     update();
 }
 
 void SidebarTraffic::setReadings(bool tunnel,QString title,QString up,QString down,QString daily,QString dailyDetails) {
+    const bool linkChanged=tunnel_!=tunnel;
     tunnel_=tunnel;
     title_=std::move(title);
     up_=std::move(up);
@@ -37,12 +42,15 @@ void SidebarTraffic::setReadings(bool tunnel,QString title,QString up,QString do
     setAccessibleName(title_);
     setAccessibleDescription(values);
     setToolTip(title_+QStringLiteral("\n")+values);
+    if (linkChanged&&!compact_) setCompact(false,height());
     update();
 }
 
 void SidebarTraffic::setTrends(const QVector<TrafficChartSample>& proxy,const QVector<TrafficChartSample>& tunnel) {
+    const int previousHeight=sparklineHeight(tunnel_?tunnelTrend_:proxyTrend_);
     proxyTrend_=proxy;
     tunnelTrend_=tunnel;
+    if (!compact_&&previousHeight!=sparklineHeight(tunnel_?tunnelTrend_:proxyTrend_)) setCompact(false,height());
     update();
 }
 
@@ -74,7 +82,7 @@ void SidebarTraffic::paintEvent(QPaintEvent*) {
     p.setPen(rule);
     p.drawLine(inset,0,right,0);
     p.drawLine(inset,height()-UiTheme::SpacingHairline,right,height()-UiTheme::SpacingHairline);
-    int y=UiTheme::Spacing2;
+    int y=UiTheme::densitySpacing().footerGap;
     p.setFont(UiTheme::navigationFont(true));
     const int heading=p.fontMetrics().height();
     const int iconY=y+(heading-icon)/2;
@@ -100,19 +108,20 @@ void SidebarTraffic::paintEvent(QPaintEvent*) {
     };
     const auto up=QStringLiteral("↑ %1").arg(up_);
     const auto down=QStringLiteral("↓ %1").arg(down_);
-    const int plotTop=y+2*line;
     if (p.fontMetrics().horizontalAdvance(up)+p.fontMetrics().horizontalAdvance(down)+UiTheme::Spacing2<=right-inset) {
         p.setPen(ink);
         const QRect rateRow(inset,y,right-inset,line);
         p.drawText(rateRow,Qt::AlignLeft|Qt::AlignVCenter,up);
         p.drawText(rateRow,Qt::AlignRight|Qt::AlignVCenter,down);
+        y+=line;
     } else {
         drawReading(QStringLiteral("↑"),up_);
         drawReading(QStringLiteral("↓"),down_);
     }
     const auto& trend=tunnel_?tunnelTrend_:proxyTrend_;
     const auto duration=trend.size()<2?0:trend.first().at.msecsTo(trend.last().at);
-    constexpr int sparkHeight=design::ShadowrocketStyle::sidebarSparklineHeight;
+    const int plotTop=y+UiTheme::Spacing1;
+    const int sparkHeight=sparklineHeight(trend);
     if (duration>0) {
         const auto max=std::max_element(trend.begin(),trend.end(),[](const auto& a,const auto& b) {
             return a.bytesPerSecond<b.bytesPerSecond;

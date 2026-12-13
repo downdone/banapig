@@ -113,12 +113,13 @@ void AppController::updateProxyBypass(const QString& text,const std::optional<QS
         saveSnapshot(next,profiles_,[this,proxy,previous,port,applied](Result saved) { if (saved.ok||!applied.data.value("updated_os").toBool()) { finish(saved); return; } runTask(this,[proxy,previous,port] { return proxy->acquire(port,false,previous); },[this,saved](Result rollback) { applyProxyObservation(rollback); finish(Result::fail(saved.error+(rollback.ok?"; the previous proxy exclusions were restored":"; recovery failed; journal kept: "+rollback.error))); }); });
     });
 }
-void AppController::updateAppearance(const QString& appearance,int scale,const QString& windowChrome) {
+void AppController::updateAppearance(const QString& appearance,int scale,const QString& windowChrome,std::optional<int> density) {
     const OperationScope operation(this, OperationId::SettingsApply);
     const auto chrome=windowChrome.isEmpty()?settings_.windowChrome:windowChrome;
-    if (!validAppearance(appearance,scale) || !QStringList{"native","integrated"}.contains(chrome)) { refuseOperation(Result::fail(localized("AppControllerPreferences","Invalid appearance, text scale or window bar option"))); return; }
+    const int uiDensity=density.value_or(settings_.uiDensity);
+    if (uiDensity < -1 || uiDensity > 1 || !validAppearance(appearance,scale) || !QStringList{"native","integrated"}.contains(chrome)) { refuseOperation(Result::fail(localized("AppControllerPreferences","Invalid appearance, text scale or window bar option"))); return; }
     if (!beginPreferences(localized("AppControllerPreferences","Saving appearance settings"))) return;
-    auto next=settings_; next.appearance=appearance; next.textScale=scale; next.windowChrome=chrome;
+    auto next=settings_; next.appearance=appearance; next.textScale=scale; next.windowChrome=chrome; next.uiDensity=uiDensity;
     saveSnapshot(next,profiles_,[this](Result result) { finish(result); });
 }
 void AppController::drainConnectionView() { if (state_.busy||state_.exiting||state_.readOnly||!pendingConnectionView_) return; const auto preferences=*pendingConnectionView_; pendingConnectionView_.reset(); updateConnectionView(preferences); if (!state_.busy) runMaintenance(); }

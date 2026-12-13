@@ -5,6 +5,7 @@
 #include <QWidget>
 
 class QListView;
+class QScrollArea;
 
 namespace banapig {
 // CONTRACT owner=ui layer=ui
@@ -50,6 +51,7 @@ public:
     void beginRename(const QString& id);
     int scrollPosition() const;
     void restoreScroll(int position);
+    void fitToPage(QScrollArea* page);
     // 视口或外观变化后重算列宽/行高；卡片文字变化也走这里。
     void refreshLayout();
 
@@ -77,10 +79,12 @@ private:
     void restoreState(const QString& current,const QStringList& selected,int scroll);
     QString idAt(const QModelIndex& index) const;
     void emitMenuFor(const QModelIndex& index, const QPoint& globalPoint);
+    void reveal(const QModelIndex& index);
 
     Capabilities capabilities_;
     ProfileRowModel* model_ = nullptr;
     QListView* list_ = nullptr;
+    QScrollArea* pageScroll_ = nullptr;
     bool writable_ = true;
     bool batchMode_ = false;
     QPoint dragOrigin_;

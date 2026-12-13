@@ -105,6 +105,7 @@ struct Settings {
     QString language="system";
     QString windowChrome="native"; // native or integrated; presentation only
     int textScale=100;
+    int uiDensity=0;
     int homeProbeSeconds=0;
     QString proxyBypass="localhost;127.*;[::1];<local>";
     QJsonObject remoteBackup;

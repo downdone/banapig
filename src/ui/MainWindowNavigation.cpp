@@ -207,7 +207,7 @@ void MainWindow::changeEvent(QEvent* event) {
     refreshStatusSegments();
 }
 // 视图 ID 与页面栈下标一一对应。
-int MainWindow::stackIndex(int view) { return view; }
+int MainWindow::stackIndex(int view) { return view==ViewIds::TunnelProfiles?ViewIds::ProxyProfiles:view; }
 void MainWindow::navigate(Route route) {
     if (route.view==ViewIds::Settings&&settingsWindowOpen()) {
         openSettingsWindow();
@@ -242,7 +242,7 @@ void MainWindow::navigate(Route route) {
     if (route.view != route_.view) {
         // Daymark's safe navigation keeps a draft in its owning task. Only an
         // in-flight write blocks navigation; switching sections never discards.
-        if (route_.view==ViewIds::ProxyProfiles && proxyProfilesPage_ && DialogDraftGuard::hasPending(proxyProfilesPage_)) {
+        if ((route_.view==ViewIds::ProxyProfiles||route_.view==ViewIds::TunnelProfiles) && proxyProfilesPage_ && DialogDraftGuard::hasPending(proxyProfilesPage_)) {
             showTransientNotice(QCoreApplication::translate("Navigation","Import in progress; please wait")); syncSectionNavigation(route_); return;
         }
         if (route_.view==ViewIds::Settings && settingsDirectory_ && DialogDraftGuard::hasPending(settingsDirectory_)) {
@@ -460,14 +460,15 @@ void MainWindow::updateTopbar() {
     const QString status = shortStatus(facts);
     // 配置页已经有带来源选择的“导入…”行；顶栏 + 只作首页快捷入口。
     // With no configuration the Home empty state is the sole import action.
-    if(auto* tools=findChild<ProfileCollectionTools*>())tools->setVisible(route_.view==ViewIds::ProxyProfiles && contentStack_->currentIndex()==0);
+    if(auto* tools=findChild<ProfileCollectionTools*>())tools->setVisible((route_.view==ViewIds::ProxyProfiles||route_.view==ViewIds::TunnelProfiles) && contentStack_->currentIndex()==0);
     const bool configActions=false; // 导入只在配置集合页，避免运行页重复入口。
     if (auto* button=findChild<QToolButton*>("toolbarAdd")) { button->setVisible(configActions); button->setIcon(UiIcons::icon(UiIcons::Glyph::Plus,UiTheme::Brand)); }
     const auto scopedTitle=workspaceTitle(route_);
     // P2.1：规则页是独立只读视图（不再是「配置」的附属页），标题与副标题直接说明其只读性。
     const int slot=activeNavigation(route_).page;
-    const auto taskTitle=slot==0&&route_.view!=ViewIds::TunnelPeers?QCoreApplication::translate("Navigation","Home"):
+    const auto taskTitle=slot==0&&route_.view!=ViewIds::TunnelPeers?QCoreApplication::translate("Navigation","Connections"):
         slot==2?QCoreApplication::translate("Navigation","Profiles"):
+        slot==3?QCoreApplication::translate("Navigation","Active connections"):
         slot==5?QCoreApplication::translate("Navigation","Logs"):QString();
     const auto title=!taskTitle.isEmpty()?taskTitle:!scopedTitle.isEmpty()?scopedTitle:ViewIds::title(route_.view);
     const auto subtitle=route_.view==ViewIds::Rules?QCoreApplication::translate("Navigation","Active core rules (read-only)"):ViewIds::subtitle(route_.view);
