@@ -1,6 +1,16 @@
 # 当前验证报告
 
-## 0.1.20 Windows 预览候选
+## 0.1.20 Windows 预览发布与公开回验（2026-12-13）
+
+冻结 commit `4bd633d`（tag `v0.1.20`）。最终默认回归 153 项：152 通过、1 项受控跳过（`system_test_guard`），首轮失败与修复过程见下节；便携包 40 文件，包内冒烟覆盖 12 个目的地、19 条入口；NSIS 测试安装器完成修复、运行中拒绝、维护锁、模拟版本切换、卸载及数据保留，宿主系统代理未写入。原生外观与独立设置定向 7 项通过，从冻结构建生成 28 张截图为 `docs/releases/visual/screenshots/0.1.20`，用户以 downdone 签收（`docs/releases/visual/0.1.20.json`，复审期 2027-03-13）。
+
+以冻结 commit 的构建产物生成 17 项资产：6 个负载及侧车、`source.json`、签名 `update.json`/`.sig`、`finalize` 后的对外 `package-verification.json`（schema 2，含 version，`release_qualified=false`）/`.sig`；签名 key_id `banapig-release-2026-01`，更新域与发布证明域分离。draft Release 480038539 上传后回读 17/17 项大小与 GitHub SHA-256 digest 一致，再发布为 prerelease、latest=false、immutable=false（2026-12-13T02:57:57Z）。Release 事件运行 49059050387 的 `release_preflight` 成功，build/publish 按完整附件跳过。
+
+发布后从 Release API 重新下载全部 17 项：P-256 分离签名有效，`verify-content` 复核 40 文件便携包、EXE `4b2631d…`、Core `951bfd2…`、ZIP `3013623…` 与 15 项资产一致；`release_ledger.py record` 写入 `docs/releases/ledger/0.1.20.json`（17 项，channel preview），`verify-public` 复算通过。公开页：https://github.com/downdone/banapig/releases/tag/v0.1.20
+
+本机下载端点对完整文件多次 `curl` 失败（小文件与 range 请求成功），改用 .NET 流式下载完成 17 项回读。本版仍为 preview：真实系统代理/TUN/WireGuard、Windows 10/11 干净机、72 小时稳定性与 Authenticode 未验。
+
+## 0.1.20 候选首轮回归（2026-12-13）
 
 首轮全量回归 144/153。失败证据保存在本地测试目录。问题集中在旧导航结构、设置页内跳转、紧凑窗默认尺寸等过期断言，以及样式表注释被计入翻译债务。更新断言时保留键盘切换、模态属性、页面保留、滚动和焦点恢复的验证。独立设置和导航的原生补验通过。
 

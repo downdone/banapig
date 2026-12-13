@@ -1,10 +1,10 @@
 # 项目状态与实施队列
 
-当前公开版本：**0.1.19 Windows x64 预览版**，2026-12-11 已发布并入账 17 项资产（release id 478374355，prerelease，immutable=false）；0.1.18 为上一公开版本，其 `package-verification.json` 为 0.1.7 错版，见[勘误](releases/errata/0.1.18.md)，不得用于资格/升级校验。0.1.19 仍为 preview：真实系统/72h/干净机/视觉人工审视未验。
+当前公开版本：**0.1.20 Windows x64 预览版**，2026-12-13 已发布并入账 17 项资产（release id 480038539，prerelease，immutable=false）；0.1.19 为上一公开版本（release id 478374355）。0.1.18 的 `package-verification.json` 为 0.1.7 错版，见[勘误](releases/errata/0.1.18.md)，不得用于资格/升级校验。0.1.20 仍为 preview：真实系统/72h/干净机未验；视觉由用户以 28 张截图签收。
 
-## 0.1.20 Windows x64 预览（验收中）
+## 0.1.20 Windows x64 预览（已发布并回验）
 
-以当前工作台、独立设置及安装保护改动构建候选，运行 Windows 默认回归、包内冒烟、NSIS 隔离安装和资产核对。公开版本在远端回验后更新。
+冻结 4bd633d，默认回归 153 项中 152 通过、1 项受控跳过，包内冒烟覆盖 12 目的地/19 入口，NSIS 隔离安装、修复、运行中拒绝、维护锁、模拟版本切换、卸载及数据保留通过；用户完成原生截图签收。17 项资产上传后逐项回读 GitHub digest 并发布为 prerelease，公开字节重新下载、签名/内容复算与账本均通过。实际命令、失败与未验边界见[验证报告](verification-report.md)。
 
 ## 独立设置窗口（Windows 预览已验证）
 

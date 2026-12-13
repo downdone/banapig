@@ -30,8 +30,8 @@
 - [项目状态](project-status.md)：当前待办与遗留的唯一队列。
 - [验证报告](verification-report.md)：最近交付与当前轮实际检查；失败/未验必须保留。
 - [0.1.18 发布记录勘误](releases/errata/0.1.18.md)：错版验证记录说明；附件冻结，资格/升级校验以 0.1.19 发布时生成的记录为准。
-- [视觉签收清单](releases/visual/README.md)：发布前由人类签收截图、commit 与产物哈希；模板不构成签收，agent 不得代签。
-- [发布账本](releases/ledger/README.md)：发布后复算记录的格式、写入者与复算步骤；[0.1.19 复算记录](releases/ledger/0.1.19.json)。
+- [视觉签收清单](releases/visual/README.md)：发布前由人类签收截图、commit 与产物哈希；模板不构成签收，agent 不得代签；[0.1.20 签收](releases/visual/0.1.20.json)已入仓。
+- [发布账本](releases/ledger/README.md)：发布后复算记录的格式、写入者与复算步骤；[0.1.20 复算记录](releases/ledger/0.1.20.json)。
 - [使用指南](getting-started.md) · [构建与打包](development/build.md) · [发布验收](release-readiness.md) · [支持矩阵](compatibility-matrix.md) · [第三方许可](../licenses/README.md)。
 
 ## 按需查阅
