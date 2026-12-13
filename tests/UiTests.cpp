@@ -473,16 +473,14 @@ private slots:
         QCOMPARE(banapig::test::requireChild<QLabel>(&window,"overviewTunnelProfile")->text(),QString("Office"));
         QCOMPARE(banapig::test::requireChild<QLabel>(&window,"overviewTunnelRoutes")->text(),QString("连接后生效"));
         QCOMPARE(banapig::test::requireChild<QLabel>(&window,"overviewTunnelHandshake")->text(),QString("—"));
+        QVERIFY(capture("workspace-overview"));
+        window.navigate(workspaceRoute(WorkspaceArea::Proxy,WorkspacePage::Run));
         QCOMPARE(proxyChoice->property("observedStatus").toString(),QString("未开启"));
         QCOMPARE(tunnelChoice->property("observedStatus").toString(),QString("未连接"));
         QVERIFY(proxyChoice->accessibleName().contains("未开启"));
-        QVERIFY(capture("workspace-overview"));
         auto* contentSurface=window.findChild<QWidget*>("contentSurface");
         const auto edge=contentSurface->x();
         tunnelChoice->click();
-        // P2.4：隧道配置页是隧道工作区的一页，切区按书签恢复到上次页面，再显式回运行页。
-        QCOMPARE(window.currentRoute().view,int(ViewIds::TunnelProfiles));
-        window.navigate(workspaceRoute(WorkspaceArea::Tunnel,WorkspacePage::Run));
         QCOMPARE(window.currentRoute(),workspaceRoute(WorkspaceArea::Tunnel,WorkspacePage::Run));
         QCOMPARE(contentSurface->x(),edge);
         QVERIFY(banapig::test::requireChild<QLabel>(&window,"workspaceTunnelPrefixes")->text().contains("配置值"));
@@ -493,10 +491,8 @@ private slots:
         banapig::test::requireChild<QPushButton>(&window,"workspaceTunnelInspectPeers")->click();
         QVERIFY(workPeers->isVisible()&&!workPeers->isColumnHidden(2));
         QCOMPARE(workMembers->text(),QString("Peer"));
+        window.navigate(workspaceRoute(WorkspaceArea::Tunnel,WorkspacePage::Run));
         proxyChoice->click();
-        // 代理工作区同样按书签恢复上次页面（此前停在代理配置页），再显式回运行页。
-        QCOMPARE(window.currentRoute().view,int(ViewIds::ProxyProfiles));
-        window.navigate(workspaceRoute(WorkspaceArea::Proxy,WorkspacePage::Run));
         QCOMPARE(window.currentRoute(),workspaceRoute(WorkspaceArea::Proxy,WorkspacePage::Run));
         auto* localToggle=window.findChild<QCheckBox*>("proxyWorkspaceToggle");
         auto* localRow=window.findChild<QWidget*>("mihomoHomeSection");
@@ -558,9 +554,6 @@ private slots:
         QCOMPARE(proxyRate->text(),QString("—"));
         QCOMPARE(tunnelRate->text(),QString("—"));
         QVERIFY(banapig::test::requireChild<QFrame>(&window,"overviewTrafficPanel")->toolTip().contains("直连"));
-        tunnelChoice->click();
-        // 切回隧道区恢复该区最后停留的页面（前面停在 Peer 页），不是固定回运行页。
-        QCOMPARE(window.currentRoute(),workspaceRoute(WorkspaceArea::Tunnel,WorkspacePage::Members));
         window.navigate(workspaceRoute(WorkspaceArea::Tunnel,WorkspacePage::Traffic));
         // 隧道工作区的流量入口同样归到总览：两条序列都保留，不是二选一。
         QCOMPARE(window.currentRoute(),Route{ViewIds::Overview});
@@ -575,22 +568,19 @@ private slots:
         auto* tunnelLog=banapig::test::requireChild<QPlainTextEdit>(&window,"tunnelLogView");
         QTRY_VERIFY(tunnelLog->toPlainText().contains("tunnel work area fixture"));
         QVERIFY(!tunnelLog->toPlainText().contains("proxy work area fixture"));
-        proxyChoice->click();
-        QCOMPARE(window.currentRoute(),workspaceRoute(WorkspaceArea::Proxy,WorkspacePage::Run));
         window.navigate(workspaceRoute(WorkspaceArea::Proxy,WorkspacePage::Logs));
         auto* proxyLog=banapig::test::requireChild<QPlainTextEdit>(&window,"logView");
         QTRY_VERIFY(proxyLog->toPlainText().contains("proxy work area fixture"));
         QVERIFY(!proxyLog->toPlainText().contains("tunnel work area fixture"));
         QCOMPARE(navigatedWithoutOperations.size(),0);
-        window.setPage(1);
+        window.navigate(workspaceRoute(WorkspaceArea::Proxy,WorkspacePage::Run));
         fold->click();
         QVERIFY(proxyChoice->isVisible()&&tunnelChoice->isVisible());
-        QTRY_VERIFY(proxyChoice->geometry().bottom()<tunnelChoice->geometry().top());
+        QTRY_VERIFY(proxyChoice->geometry().right()<tunnelChoice->geometry().left());
         QCOMPARE(proxyChoice->property("observedStatus").toString(),QString("未开启"));
         QVERIFY(capture("workspace-folded"));
-        QTest::keyClick(proxyChoice,Qt::Key_Down);
-        // 键盘切换工作区同样恢复到该区最后停留的页面（此前是隧道日志页）。
-        QCOMPARE(window.currentRoute(),workspaceRoute(WorkspaceArea::Tunnel,WorkspacePage::Logs));
+        QTest::keyClick(proxyChoice,Qt::Key_Right);
+        QCOMPARE(window.currentRoute(),workspaceRoute(WorkspaceArea::Tunnel,WorkspacePage::Run));
         fold->click();
         QCOMPARE(contentSurface->x(),edge);
         if (!output.isEmpty()) {
@@ -782,15 +772,19 @@ private slots:
             }
         }
         UiTheme::setPreferences("system",100);
+        const auto beforeService=window.currentRoute();
         banapig::test::requireChild<QPushButton>(&window,"wireGuardOpenService")->click();
         QVERIFY(!window.findChild<QDialog*>("networkServiceDialog"));
         auto* servicePage=window.findChild<QWidget*>("settingsNetworkServiceSection");QVERIFY(servicePage&&servicePage->isVisible());
-        QCOMPARE(window.page(),6);
+        QCOMPARE(window.currentRoute(),beforeService);
+        auto* settingsWindow=banapig::test::requireChild<QDialog>(&window,"settingsWindow");
+        QVERIFY(settingsWindow->isAncestorOf(servicePage));
         QVERIFY(!servicePage->findChild<QCheckBox*>("tunEnabledDraft"));
         auto* capability=servicePage->findChild<QLabel*>("tunServiceStatus");QVERIFY(capability);
         QTRY_VERIFY(!capability->text().isEmpty()&&!capability->text().contains("正在检查"));
         QVERIFY(!banapig::test::requireChild<QPushButton>( servicePage,"retryWireGuardCleanup")->isVisible());
-        if (!output.isEmpty()) QVERIFY(window.grab().save(output+"/wireguard-service.png"));
+        if (!output.isEmpty()) QVERIFY(settingsWindow->grab().save(output+"/wireguard-service.png"));
+        settingsWindow->reject();
         window.navigate(workspaceRoute(WorkspaceArea::Tunnel,WorkspacePage::Logs));
         auto* levels=banapig::test::requireChild<QComboBox>(&window,"tunnelLogLevelFilter");
         auto* logs=banapig::test::requireChild<QPlainTextEdit>(&window,"tunnelLogView");
@@ -2079,8 +2073,8 @@ private slots:
         MainWindow window(&controller); window.resize(1040,720); window.show();
         window.activateWindow(); QApplication::setActiveWindow(&window); QTest::qWait(30);
         window.navigate(Route{ViewIds::Settings}); QCoreApplication::processEvents();
-        auto* navigation=banapig::test::requireChild<QListWidget>(&window,"navigation");
-        banapig::test::keyboardFocus(navigation); QCoreApplication::processEvents();
+        auto* source=banapig::test::requireChild<QLineEdit>(&window,"settingsSearch");
+        banapig::test::keyboardFocus(source); QCoreApplication::processEvents();
         auto* dialog=new QDialog(&window);
         window.presentTask(dialog,"escape-task","Esc 返回测试");
         QCoreApplication::processEvents();
@@ -2092,7 +2086,7 @@ private slots:
         QTRY_VERIFY(workspace->isAncestorOf(window.focusWidget()));
         QTest::keyClick(workspace,Qt::Key_Escape);
         QTRY_COMPARE(stack->currentIndex(),0);
-        QTRY_COMPARE(window.focusWidget(),navigation);
+        QTRY_COMPARE(window.focusWidget(),source);
         QCOMPARE(window.currentRoute().view,int(ViewIds::Settings));
     }
 
@@ -4221,7 +4215,9 @@ private slots:
         } reenter(&host);
         qApp->installEventFilter(&reenter); host.show(6); qApp->removeEventFilter(&reenter);
         QVERIFY(reenter.invoked);
-        QVERIFY2(reenter.unexpectedShows.isEmpty(),qPrintable(reenter.unexpectedShows.join("; ")));
+        QCOMPARE(reenter.unexpectedShows.size(),1);
+        QVERIFY(reenter.unexpectedShows.first().startsWith("QDialog:settingsWindow:"));
+        QVERIFY(banapig::test::requireChild<QDialog>(host.window(),"settingsWindow")->isVisible());
         int windows=0; for (auto* widget:QApplication::topLevelWidgets()) if (dynamic_cast<MainWindow*>(widget)) ++windows;
         QCOMPARE(windows,1);
         TrayController tray(&controller); auto* icon=tray.findChild<QSystemTrayIcon*>(); QVERIFY(icon);
@@ -4246,7 +4242,7 @@ private slots:
         auto settings = controller.settings(); settings.lightweight = false; controller.updateSettings(settings); QTRY_COMPARE(finished.count(), 1); QVERIFY(finished.last()[0].toBool());
         QPointer<MainWindow> retained = host.window(); retained->close(); QVERIFY(retained); QVERIFY(!retained->isVisible()); host.show(); QCOMPARE(host.window(), retained.data()); QVERIFY(retained->isVisible());
         settings.lightweight = true; controller.updateSettings(settings); QTRY_COMPARE(finished.count(), 2); QVERIFY(finished.last()[0].toBool());
-        host.show(6); QVERIFY(banapig::test::openRuntimeSettings(*retained)); auto* port = retained->findChild<QSpinBox*>("mixedPort"); port->setValue(port->value() + 1);
+        host.showSettingsTask("network"); QVERIFY(banapig::test::openRuntimeSettings(*retained)); auto* port = retained->findChild<QSpinBox*>("mixedPort"); port->setValue(port->value() + 1);
         QTimer::singleShot(0, [] { auto* dialog = qobject_cast<QMessageBox*>(QApplication::activeModalWidget()); if (dialog) dialog->button(QMessageBox::No)->click(); });
         retained->close(); QVERIFY(retained); QVERIFY(retained->isVisible());
         QTimer::singleShot(0, [] { auto* dialog = qobject_cast<QMessageBox*>(QApplication::activeModalWidget()); if (dialog) dialog->button(QMessageBox::Yes)->click(); });
@@ -5362,7 +5358,14 @@ private slots:
         const auto output=qEnvironmentVariable("BANAPIG_UI_SCREENSHOTS");
         if(!output.isEmpty()){QDir().mkpath(output);QVERIFY(detail->window()->grab().save(output+"/update-confirmation-visible.png"));}
         QVERIFY(detail->rect().contains(QRect(recovery->mapTo(detail,QPoint()),recovery->size())));
-        recovery->click();QTRY_COMPARE(window.currentRoute().view,int(ViewIds::Settings));
+        const auto beforeRecovery=window.currentRoute();
+        recovery->click();
+        QDialog* settingsWindow=nullptr;
+        QTRY_VERIFY((settingsWindow=window.findChild<QDialog*>("settingsWindow"))!=nullptr);
+        QTRY_VERIFY(settingsWindow->isVisible());
+        QCOMPARE(window.currentRoute(),beforeRecovery);
+        QVERIFY(banapig::test::requireChild<QWidget>(settingsWindow,"settingsUpdateSection")->isVisible());
+        settingsWindow->reject();
         state.appUpdateWarning="旧版本清理暂缓";state.appUpdateConfirmationFailed=false;controller.stateChanged();
         QVERIFY(!alarm->isVisible());QVERIFY(warning->property("tone").toString().isEmpty());
         QCOMPARE(warning->text(),QString("存储维护：暂缓自动清理"));QVERIFY(warning->toolTip().contains("清理暂缓"));
@@ -5845,7 +5848,7 @@ private slots:
         QCOMPARE(UiTheme::MenuRowHeight, 28);
         QCOMPARE(UiTheme::RowControl, 32);
         QCOMPARE(UiTheme::RowStandard, 36);
-        QCOMPARE(UiTheme::RowBar, 56);
+        QCOMPARE(UiTheme::RowBar, 52);
         QVERIFY(UiTheme::RowSection < UiTheme::MenuRowHeight);
         QVERIFY(UiTheme::MenuRowHeight < UiTheme::RowControl);
         QVERIFY(UiTheme::RowControl < UiTheme::RowStandard);
@@ -6392,7 +6395,7 @@ private slots:
         menu->hide();
         // P3-B：隧道配置页刷新（wireGuardChanged）后同样保留选中/焦点/滚动，卡片不重建。
         QVector<WireGuardProfile> moreTunnels=controller.wireGuardProfiles();
-        for (int index=0;index<8;++index) {
+        for (int index=0;index<28;++index) {
             WireGuardProfile extra=first; extra.id=QString("tunnel-extra-%1").arg(index);
             extra.name=QString("额外隧道 %1").arg(index); extra.updated="2026-11-27T01:00:00Z";
             moreTunnels.append(extra);

@@ -1,10 +1,6 @@
 {
   "schema": 2,
   "scope": "I18N35 migration debt, not translated or release-qualified",
-  "expected_total": 1,
-  "remaining_literals": {
-    "src/ui/design/ShadowrocketStyleSheet.cpp": [
-      "a01880b295f680fd"
-    ]
-  }
+  "expected_total": 0,
+  "remaining_literals": {}
 }

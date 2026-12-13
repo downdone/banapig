@@ -18,7 +18,7 @@ QString templateStyleSheet() {
         QScrollArea#importScroll { background: transparent; border: none; }
 
         QLabel#proxyProfileCollectionCount, QLabel#tunnelProfileCollectionCount { color: @Secondary; padding-left: @Space1; }
-        /* K1：内容区首行固定 72px（原型 topbar）。左标题/副标题，右状态胶囊与图标钮。 */
+        /* K1: The top bar aligns the title and the window actions. */
         QWidget#topbar { background: @Window; border: none; }
         QToolButton[windowChromeButton="true"] { background: transparent; border: none; border-radius: @RadiusSmall; color: @Secondary; font-size: @BodyPoints; padding: 0; }
         QToolButton[windowChromeButton="true"]:hover:enabled { background: @Hover; color: @Ink; }
@@ -77,7 +77,7 @@ QString templateStyleSheet() {
         QPushButton[engineAction="true"]:hover:enabled { background: @Hover; }
         QPushButton[engineAction="true"][keyboardFocus="true"]:focus:enabled { border-color: @Focus; }
         QWidget#homeControlRow[first="true"] { border: none; }
-        /* K2：第 2 行是按钮（点开浮层菜单），其余两行是普通行；同一套行样式用 property 选中。 */
+        /* K2: The menu trigger and passive rows share the row geometry. */
         QPushButton[controlRow="true"] { background: transparent; border: none; border-radius: @RadiusControl; padding: 0; margin: 0; text-align: left; }
         QPushButton[controlRow="true"]:hover:enabled { background: @Hover; }
         QPushButton[controlRow="true"]:pressed:enabled { background: @Pressed; }
@@ -125,8 +125,8 @@ QString templateStyleSheet() {
 QPushButton#homeConnectivityTest { min-height: @ButtonMinimum; padding: 0 @ControlPaddingX; }
 QPushButton, QToolButton { min-height: @ControlMinimum; margin: @ControlVisualInset 0; padding: 0 @Space3; border: @StrokeOutline solid transparent; border-radius: @RadiusControl; background: @Control; }
         QToolButton { min-height: @IconButtonMinimum; padding: 0 @Space2; }
-        /* S2：按钮三档（规范 §5.1）。档位由 WindowParts::button 声明；这里只用 token 给
-           总高度包含内容与描边，统一继承ControlHeight，主动作水平内距继承Spacing。 */
+        /* S2: WindowParts declares the button tiers.
+           Control height includes the border. */
         QPushButton[buttonTier="primary"] { min-height: @ButtonMinimum; padding: 0 @Space4; }
         QPushButton[buttonTier="secondary"] { min-height: @ButtonMinimum; padding: 0 @Space3; border-color: @Border; }
         QPushButton[buttonTier="quiet"] { min-height: @ButtonMinimum; padding: 0 @Space2; }
@@ -197,7 +197,7 @@ QPushButton, QToolButton { min-height: @ControlMinimum; margin: @ControlVisualIn
 
         QTableWidget#wireGuardPeerTable::item { padding: 0 @SpaceOpticalTight; }
         QLineEdit#wireGuardTarget { placeholder-text-color: @Secondary; }
-        /* K8：设置页三组平铺行，52px 高，行间只用分隔线（原型 .setting-row）。 */
+        /* K8: Separators divide settings rows within a group. */
         QWidget#settingRow { min-height: @SettingRowHeight; }
         QLabel#settingIcon { background: transparent; border-radius: @RadiusControl; }
         QLabel#settingChevron { color: @Secondary; }
@@ -213,9 +213,9 @@ QPushButton, QToolButton { min-height: @ControlMinimum; margin: @ControlVisualIn
         QStatusBar { background: @Window; border-top: @StrokeOutline solid @Border; }
         QStatusBar::item { border: none; }
         QStatusBar QLabel#operationMessage { padding-left: @SpaceOpticalInset; color: @Secondary; }
-        /* 控制区的失败原因行（V5）：用告警色，与普通说明文字区分；成功时不显示。 */
+        /* V5: The control area uses error styling for failed actions. */
         QLabel#nodeGroupHint { color: @Secondary; }
-        /* 菜单分组标题（V4）：禁用 action 默认会被画成灰色，这里统一压低对比并缩小上下留白。 */
+        /* V4: Menu section labels use the shared secondary color and spacing. */
         QMenu::item:disabled { color: @Disabled; }
         QFrame#statusAlarm { background: @Window; border: @StrokeOutline solid @Border; border-radius: @RadiusControl; }
         QLabel#operationAlarm { color: @Ink; }
@@ -232,7 +232,7 @@ QPushButton, QToolButton { min-height: @ControlMinimum; margin: @ControlVisualIn
         QToolButton#statusDetails:hover:enabled { background: @Hover; }
         QToolButton#statusDetails[keyboardFocus="true"]:focus { border-color: @Focus; }
         QPushButton[mode] { min-width: @ModeButtonMinimumWidth; }
-        /* 配置卡片内的名称、来源和动作。 */
+        /* Names, sources and actions inside profile cards. */
         QWidget#proxyProfileQuickImport { background: transparent; }
         QWidget#proxyProfileImportField { background: @Surface; border: @StrokeOutline solid @Border; border-radius: @RadiusControl; }
         QWidget#proxyProfileImportField[editing="true"] { border-color: @Focus; }
@@ -265,7 +265,7 @@ QPushButton, QToolButton { min-height: @ControlMinimum; margin: @ControlVisualIn
         QToolButton[profileCardIcon="true"]:pressed:enabled { background: @Pressed; }
         QToolButton[profileCardIcon="true"]:disabled { background: transparent; border-color: @Separator; }
         QLabel#profileRowMark { background: @Control; border-radius: @RadiusMenu; }
-        /* K3：右侧抽屉（410px），原型 .drawer。 */
+        /* K3: Right-side details drawer. */
         QFrame#nodeDetailsDrawer { background: @Surface; border: none; }
 QFrame#nodeDetailsDrawer[inspectorMode="side"] { border-left: @StrokeOutline solid @Border; }
 QFrame#nodeDetailsDrawer QScrollArea#drawerScroll { background: transparent; border: none; }

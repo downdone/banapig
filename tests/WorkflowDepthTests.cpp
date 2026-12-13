@@ -339,48 +339,52 @@ private slots:
         auto* tunnel=banapig::test::requireChild<QToolButton>(&window,"tunnelWorkspaceChoice");
         auto* run=banapig::test::requireChild<QToolButton>(&window,"workspaceRun");
         auto* settings=banapig::test::requireChild<QToolButton>(&window,"sidebarSettings");
+        auto* selector=banapig::test::requireChild<QWidget>(&window,"workspaceSelector");
         for (const auto& theme:QStringList{"light","dark"}) for (const int scale:{100,120}) for (const int width:{840,1040}) {
             UiTheme::setPreferences(theme,scale); window.resize(width,560);
             for (const bool collapsed:{false,true}) {
                 if ((sidebar->width()==design::ShadowrocketStyle::collapsedSidebarWidth)!=collapsed) fold->click();
                 window.navigate(workspaceRoute(WorkspaceArea::Proxy,WorkspacePage::Run));
                 QCoreApplication::processEvents();
-                QVERIFY(!banapig::test::requireChild<QLabel>(&window,"workspaceGroupTitle")->isVisible());
                 QVERIFY(proxy->isVisible()&&tunnel->isVisible());
+                QVERIFY(!sidebar->isAncestorOf(selector));
+                QVERIFY(proxy->geometry().right()<tunnel->geometry().left());
                 QVERIFY(proxy->isChecked()&&run->isChecked());
                 QVERIFY(settings->isVisible());
                 QVERIFY(sidebar->rect().contains(QRect(settings->mapTo(sidebar,QPoint()),settings->size())));
                 if (collapsed) QCOMPARE(sidebar->width(),design::ShadowrocketStyle::collapsedSidebarWidth);
                 banapig::test::keyboardFocus(proxy);
-                QTest::keyClick(proxy,collapsed?Qt::Key_Down:Qt::Key_Right);
+                QTest::keyClick(proxy,Qt::Key_Right);
                 QCoreApplication::processEvents();
                 QCOMPARE(window.currentRoute().area,WorkspaceArea::Tunnel);
                 QVERIFY(tunnel->isChecked()&&run->isChecked());
                 QTRY_VERIFY(tunnel->hasFocus());
-                QTest::keyClick(QApplication::focusWidget(),collapsed?Qt::Key_Up:Qt::Key_Left);
+                QTest::keyClick(tunnel,Qt::Key_Left);
                 QCOMPARE(window.currentRoute().area,WorkspaceArea::Proxy);
                 QTRY_VERIFY(proxy->hasFocus());
-                QTest::keyClick(QApplication::focusWidget(),collapsed?Qt::Key_Down:Qt::Key_Right);
+                QTest::keyClick(proxy,Qt::Key_Right);
                 QCOMPARE(window.currentRoute().area,WorkspaceArea::Tunnel);
                 QTRY_VERIFY(tunnel->hasFocus());
-                auto* selector=banapig::test::requireChild<QWidget>(&window,"workspaceSelector");
                 const auto selectedImage=selector->grab().toImage(); const auto dpr=selectedImage.devicePixelRatio();
                 const QRect chosen=tunnel->geometry();
                 const QPoint marker(chosen.center().x(),chosen.bottom()-UiTheme::Spacing1);
                 QCOMPARE(selectedImage.pixelColor(qRound(marker.x()*dpr),qRound(marker.y()*dpr)),QColor(UiTheme::isDark()?design::ShadowrocketStyle::navigationDark.selection:design::ShadowrocketStyle::navigationLight.selection));
-                QVERIFY(run->toolTip().contains(collapsed?QString("隧道工作区"):QString("运行")));
+                QCOMPARE(run->toolTip(),run->text());
                 if (const auto out=qEnvironmentVariable("BANAPIG_UI_SCREENSHOTS"); !out.isEmpty()) {
                     QVERIFY(QDir().mkpath(out)); QVERIFY(window.grab().save(out+QString("/navigation-%1-%2-%3-%4.png")
                         .arg(theme).arg(scale).arg(width).arg(collapsed?"rail":"full")));
                 }
                 QTest::mouseClick(settings,Qt::LeftButton); QCoreApplication::processEvents();
-                QCOMPARE(window.currentRoute().view,int(ViewIds::Settings));
-                QVERIFY(settings->isChecked()&&!proxy->isChecked()&&!tunnel->isChecked()&&!run->isChecked());
+                auto* settingsWindow=banapig::test::requireChild<QDialog>(&window,"settingsWindow");
+                QVERIFY(settingsWindow->isVisible()&&!settingsWindow->isModal());
+                QCOMPARE(window.currentRoute(),workspaceRoute(WorkspaceArea::Tunnel,WorkspacePage::Run));
+                QVERIFY(!settings->isChecked()&&!proxy->isChecked()&&tunnel->isChecked()&&run->isChecked());
                 const auto settingIcon=settings->icon().pixmap(design::ShadowrocketStyle::iconTileSize,
                     design::ShadowrocketStyle::iconTileSize).toImage();
                 UiTheme::refreshAppearanceBindings(); QCoreApplication::processEvents();
                 QCOMPARE(settings->icon().pixmap(design::ShadowrocketStyle::iconTileSize,
                     design::ShadowrocketStyle::iconTileSize).toImage(),settingIcon);
+                settingsWindow->reject();
             }
         }
         if (sidebar->width()==design::ShadowrocketStyle::collapsedSidebarWidth) fold->click();

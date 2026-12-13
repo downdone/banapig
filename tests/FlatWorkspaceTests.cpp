@@ -436,7 +436,7 @@ private slots:
         QCOMPARE(nav->currentRow(),-1);
         const_cast<AppState&>(controller.state()).autoStartConflict=true;
         emit controller.stateChanged();
-        banapig::test::requireChild<QToolButton>(&window,"sidebarSettings")->click();
+        window.navigate(Route{ViewIds::Settings});
         auto* search=window.findChild<QLineEdit*>("settingsSearch");
         auto* startupHint=window.findChild<QLabel*>("startupLocationHint");
         QVERIFY(search->isVisible());
@@ -728,8 +728,11 @@ private slots:
         QVERIFY2(banapig::test::requireChild<QWidget>(&window,"homeControlCard")->height()<=127,"控制卡高度预算（含 3px 布局取整容差）");
         QVERIFY(first.height()<=40); // 行高阶梯统一后节点区下移 2px：预算同步放宽到 222。
         QVERIFY(!window.findChild<QWidget*>("proxyRunContext"));
-        QVERIFY(densityNodes->viewport()->mapTo(&window,header.topLeft()).y()<=UiTheme::ControlHeight*8); // 常驻搜索按共享控件阶梯计入顶部预算；下方仍须显示至少10行。
-        QVERIFY((densityNodes->viewport()->height()-header.height())/first.height()>=10);
+        QVERIFY(densityNodes->viewport()->mapTo(&window,header.topLeft()).y()<=UiTheme::ControlHeight*8);
+        // The compact default window has 60 fewer vertical pixels than the 720-pixel view.
+        QVERIFY((densityNodes->viewport()->height()-header.height())/first.height()>=9);
+        window.resize(1040,720);
+        QTRY_VERIFY((densityNodes->viewport()->height()-header.height())/first.height()>=10);
         for (int scale:{100,120}) {
             UiTheme::setPreferences("dark",scale);
             for (const auto size:{QSize(840,560),QSize(1040,720),QSize(1440,900)}) {

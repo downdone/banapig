@@ -32,6 +32,7 @@
 #include <QJsonDocument>
 #include <QTemporaryDir>
 #include <QTableWidget>
+#include <QDialog>
 #include <QDialogButtonBox>
 #include "platform/GlobalHotkeys.h"
 #include "profile/WebDavClient.h"
@@ -188,17 +189,17 @@ private slots:
         websitePage->suggestNode("n1"); QCOMPARE(nodes->currentData().toString(),QString("n1"));
  QVERIFY(window->findChild<QPushButton*>("startWebsiteTests")->isEnabled()); QVERIFY(first.requests.isEmpty() && second.requests.isEmpty());
         QCOMPARE(controller.websiteNode("Nested"),QString("n1")); QVERIFY(controller.websiteNode("REJECT").isEmpty()); QVERIFY(controller.websiteNode("missing").isEmpty());
-        auto* navigation=window->findChild<QListWidget*>("navigation"); QCOMPARE(navigation->count(),1);
-        const auto navRow=[navigation](int view) {
-            for (int row=0;row<navigation->count();++row)
-                if (navigation->item(row)->data(Qt::UserRole).toInt()==view) return row;
-            return -1;
-        };
-        window->setPage(3); QCOMPARE(navigation->currentRow(),navRow(ViewIds::Rules)); window->setPage(4); QCOMPARE(navigation->currentRow(),-1); QCOMPARE(window->page(),4); QCOMPARE(window->currentRoute().view,int(ViewIds::ProxyConnections));
-        // 全局入口按视图 ID 导航，工作区数据走有作用域的同一数据视图。
-        for (int row=0;row<navigation->count();++row) { QTest::mouseClick(navigation->viewport(),Qt::LeftButton,{},navigation->visualItemRect(navigation->item(row)).center()); QCOMPARE(window->currentRoute().view,int(navigation->item(row)->data(Qt::UserRole).toInt())); }
+        window->setPage(3); QCOMPARE(window->currentRoute().view,int(ViewIds::Rules));
+        auto* connections=window->findChild<QToolButton*>("workspaceConnections"); QVERIFY(connections);
+        connections->click(); QCOMPARE(window->page(),4); QVERIFY(connections->isChecked());
+        QCOMPARE(window->currentRoute().view,int(ViewIds::ProxyConnections));
         window->navigate(workspaceRoute(WorkspaceArea::Proxy,WorkspacePage::Traffic)); QCOMPARE(window->currentRoute(),workspaceRoute(WorkspaceArea::Proxy,WorkspacePage::Traffic));
-        auto* settingsNav=window->findChild<QToolButton*>("sidebarSettings"); QVERIFY(settingsNav); settingsNav->click(); QCOMPARE(window->currentRoute().view,int(ViewIds::Settings)); QCOMPARE(window->page(),6); QVERIFY(settingsNav->isChecked()); QCOMPARE(navigation->currentRow(),navRow(ViewIds::Settings));
+        const auto beforeSettings=window->currentRoute();
+        auto* settingsNav=window->findChild<QToolButton*>("sidebarSettings"); QVERIFY(settingsNav); settingsNav->click();
+        auto* settingsWindow=window->findChild<QDialog*>("settingsWindow");
+        QVERIFY(settingsWindow&&settingsWindow->isVisible()&&!settingsNav->isChecked());
+        QCOMPARE(window->currentRoute(),beforeSettings);
+        settingsWindow->reject();
         auto* startup=window->findChild<QComboBox*>("startupPage"); QCOMPARE(startup->itemData(2).toInt(),7); QCOMPARE(startup->itemData(3).toInt(),3); QCOMPARE(startup->itemData(6).toInt(),6); QCOMPARE(startup->currentData().toInt(),7);
         controller.startWebsiteTests("n1","github"); QCOMPARE(finished.size(),3); QVERIFY(first.requests.isEmpty());
         controller.selectMember("A","n2"); QTRY_COMPARE(finished.size(),4); QVERIFY(finished.last()[0].toBool()); window->setPage(7); QTRY_COMPARE(nodes->currentData().toString(),QString("n2")); const auto pid=controller.coreProcessId();
