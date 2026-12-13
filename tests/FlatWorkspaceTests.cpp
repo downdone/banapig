@@ -575,7 +575,7 @@ private slots:
             QCOMPARE(action->accessibleName(),section==title?title:section+QStringLiteral(" › ")+title);
             QVERIFY2(!action->accessibleDescription().isEmpty(),qUtf8Printable(action->accessibleName()));
         }
-        const QStringList entries{"settingsLanguageRow","settingsDisclosureToggle","settingsLocalBackupPlan","settingsRemoteBackupPlan","settingsHotkeysRow","settingsTunRow","settingsAppearanceRow","settingsTextSizeRow","settingsGeoRow","settingsDiagnosticsRow","settingsRuntimeRow","settingsBypassSection","manageCoreUpdate","settingsDataDirectory","settingsLogDirectory","settingsCoreDirectory","settingsActiveConfig"};
+        const QStringList entries{"settingsLanguageRow","settingsDisclosureToggle","settingsLocalBackupPlan","settingsRemoteBackupPlan","settingsHotkeysRow","settingsTunRow","settingsAppearanceRow","settingsTextSizeRow","settingsDensityRow","settingsGeoRow","settingsDiagnosticsRow","settingsRuntimeRow","settingsBypassSection","manageCoreUpdate","settingsDataDirectory","settingsLogDirectory","settingsCoreDirectory","settingsActiveConfig"};
         QCOMPARE(directoryRows,entries.size());
         for(const auto& name:entries) QCOMPARE(window.findChildren<QPushButton*>(name).size(),1);
         QVERIFY(window.findChild<QWidget*>("settingsNetworkServiceSection"));
@@ -725,7 +725,7 @@ private slots:
         const auto first=densityNodes->visualRect(densityNodes->model()->index(1,0));
         const auto header=densityNodes->visualRect(densityNodes->model()->index(0,0));
         qInfo()<<"Home density:"<<"control"<<banapig::test::requireChild<QWidget>(&window,"homeControlCard")->height()<<"headerY"<<densityNodes->viewport()->mapTo(&window,header.topLeft()).y()<<"nodeHeight"<<first.height()<<"viewport"<<densityNodes->viewport()->height()<<"visibleMembers"<<qMax(0,(densityNodes->viewport()->height()-header.height())/first.height());
-        QVERIFY2(banapig::test::requireChild<QWidget>(&window,"homeControlCard")->height()<=127,"控制卡高度预算（含 3px 布局取整容差）");
+        QVERIFY2(banapig::test::requireChild<QWidget>(&window,"homeControlCard")->height()<=141,"控制卡高度预算（含 3px 布局取整容差；统一连接卡含两路开关与路由行）");
         QVERIFY(first.height()<=40); // 行高阶梯统一后节点区下移 2px：预算同步放宽到 222。
         QVERIFY(!window.findChild<QWidget*>("proxyRunContext"));
         QVERIFY(densityNodes->viewport()->mapTo(&window,header.topLeft()).y()<=UiTheme::ControlHeight*8);

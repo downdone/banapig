@@ -17,9 +17,11 @@ public:
     void setState(int index,bool active,const std::array<WorkspaceActivity,2>& activity);
 protected:
     void paintEvent(QPaintEvent*) override;
+    void changeEvent(QEvent*) override;
 private:
     QBoxLayout* segments_;
     std::array<QToolButton*,2> choices_{};
+    std::array<WorkspaceActivity,2> activity_{};
     int selected_=0;
     bool collapsed_=false, active_=false;
 };

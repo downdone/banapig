@@ -139,7 +139,7 @@ private slots:
         QCOMPARE(window.currentRoute().view,int(ViewIds::Settings));
         window.navigate(workspaceRoute(WorkspaceArea::Proxy,WorkspacePage::Run));
         QCOMPARE(banapig::test::requireChild<QToolButton>(&window,"proxyWorkspaceChoice")->text(),QString("Proxy"));
-        QCOMPARE(banapig::test::requireChild<QToolButton>(&window,"workspaceRun")->text(),QString("Home"));
+        QCOMPARE(banapig::test::requireChild<QToolButton>(&window,"workspaceRun")->text(),QString("Connections"));
         QCOMPARE(workspaceTitle(Route{ViewIds::Home,kNoCategory,HomeAnchor::Control,-1,WorkspaceArea::Proxy}),QString("Proxy / Run"));
         const auto out=qEnvironmentVariable("BANAPIG_UI_SCREENSHOTS");if(!out.isEmpty())QVERIFY(window.grab().save(out+"/navigation-en.png"));
         window.navigate(Route{ViewIds::Settings});

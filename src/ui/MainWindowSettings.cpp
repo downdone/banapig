@@ -59,7 +59,7 @@ QList<SectionSpec> sections() {
         SectionSpec{QStringLiteral("network"),QCoreApplication::translate("Settings","Local proxy"),QStringList{QCoreApplication::translate("Settings","Node latency test URL"),QCoreApplication::translate("Settings","Local proxy address"),QCoreApplication::translate("Settings","Proxy environment variables")}},
         SectionSpec{QStringLiteral("engine"),QCoreApplication::translate("Settings","Core and data"),QStringList{}},
         SectionSpec{QStringLiteral("tools"),QCoreApplication::translate("Settings","Diagnostics and files"),QStringList{}},
-        SectionSpec{QStringLiteral("appearance"),QCoreApplication::translate("Settings","Appearance and window"),QStringList{QCoreApplication::translate("Settings","Language"),QCoreApplication::translate("Settings","Appearance"),QCoreApplication::translate("Settings","Text size"),QCoreApplication::translate("Settings","Release UI when closed")}},
+        SectionSpec{QStringLiteral("appearance"),QCoreApplication::translate("Settings","Appearance and window"),QStringList{QCoreApplication::translate("Settings","Language"),QCoreApplication::translate("Settings","Appearance"),QCoreApplication::translate("Settings","Text size"),QCoreApplication::translate("Settings","Interface density"),QCoreApplication::translate("Settings","Release UI when closed")}},
     };
     return value;
 }

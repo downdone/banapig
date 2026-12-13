@@ -1532,9 +1532,9 @@ private slots:
                             qUtf8Printable(QString("brand at %1%, window %2: available %3, required %4")
                                 .arg(scale).arg(size.width()).arg(brand->contentsRect().width()).arg(brand->fontMetrics().horizontalAdvance(brand->text()))));
                         auto* control=window.findChild<QWidget*>("homeControlCard"); QVERIFY(control);
-                        const auto rows=control->findChildren<QWidget*>("homeControlRow"); QCOMPARE(rows.size(),2);
+                        const auto rows=control->findChildren<QWidget*>("homeControlRow"); QCOMPARE(rows.size(),1);
                         auto* route=control->findChild<QWidget*>("homeRouteRow"); QVERIFY(route);
-                        QCOMPARE(rows[0]->height(),route->height()); QCOMPARE(rows[1]->height(),route->height());
+                        QCOMPARE(rows[0]->height(),route->height());
                     }
                     save(&window,QString("filled-%1-%2-%3x%4-page-%5").arg(settings.appearance).arg(scale).arg(size.width()).arg(size.height()).arg(page));
                     if (page==2) {

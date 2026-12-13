@@ -6,11 +6,25 @@ import re
 
 
 def installer_tokens(source: str) -> dict[str, int]:
+    # Aggregates may name an earlier int constant (for example the shared page inset)
+    # instead of repeating a literal; resolve those names before shape checks.
+    constants = {match.group(1): int(match.group(2))
+                 for match in re.finditer(r"inline constexpr int (\w+)\s*=\s*(\d+)\s*;", source)}
+
     def aggregate(name):
         match = re.search(r"inline constexpr \w+ " + name + r"\{([^}]+)\}", source)
         if not match:
             raise ValueError("Missing design token aggregate: " + name)
-        return [float(value.strip()) for value in match[1].split(",")]
+        values = []
+        for raw in match[1].split(","):
+            token = raw.strip()
+            if re.fullmatch(r"[A-Za-z_]\w*", token):
+                if token not in constants:
+                    raise ValueError("Unknown design token constant: " + token)
+                values.append(float(constants[token]))
+            else:
+                values.append(float(token))
+        return values
 
     geometry, typography = aggregate("geometry"), aggregate("typography")
     if len(geometry) != 32 or len(typography) != 8:

@@ -7,6 +7,7 @@
 #include <QPainter>
 #include <QToolButton>
 #include <QCoreApplication>
+#include <QEvent>
 namespace banapig {
 namespace {
 using Tone=WorkspaceTone;
@@ -128,12 +129,17 @@ void WorkspaceSwitcher::setCollapsed(bool collapsed) {
 }
 void WorkspaceSwitcher::setState(int index,bool active,const std::array<WorkspaceActivity,2>& activity) {
     setAccessibleName(QCoreApplication::translate("Navigation","Switch workspace"));
-    selected_=index; active_=active;
+    selected_=index; active_=active; activity_=activity;
     for (int i=0;i<2;++i) {
         choices_[i]->setChecked(active&&index==i);
         static_cast<WorkspaceChoice*>(choices_[i])->setPresentation(collapsed_,activity[i]);
     }
     update();
+}
+void WorkspaceSwitcher::changeEvent(QEvent* event) {
+    // Language switches must repaint the same observed activity, not stale translated text.
+    if (event->type()==QEvent::LanguageChange) setState(selected_,active_,activity_);
+    QWidget::changeEvent(event);
 }
 void WorkspaceSwitcher::paintEvent(QPaintEvent*) {
     QPainter painter(this); painter.setRenderHint(QPainter::Antialiasing); painter.setPen(Qt::NoPen);
