@@ -109,7 +109,7 @@ inline constexpr const char* headingColorsDark[]{"#92c2ff","#c4a8ff","#ffc28b","
 inline constexpr Colors light{
     "#f5f5f4","#fafaf9","#ffffff",
     "#282827","#62625e","#969690",
-    "#deded9","#e9e9e5","#005bbb","#e9eae6",
+    "#deded9","#e9e9e5","#005bbb","#e1e2dd",
     "#006cde","#ffffff","#e9e9e6","#00489c",
     "#f1f1ef","#d5d6d1","#0058bb",
     "#247746","#965300","#c32c45","#808079","#f4f4f1","#24a450"};

@@ -319,7 +319,11 @@ void MainWindow::updateNodeCount() {
         }
         if (nodeViews_->property("sharesConnectionPage").toBool()) rows=qMin(rows,memberView()==1?2:5);
         const int rowHeight=memberView()==1?UiTheme::NodeCardHeight:UiTheme::twoLineRowHeight(nodeList_->font());
-        nodeViews_->setMaximumHeight(qMax(UiTheme::ControlHeight*2,rows*rowHeight+UiTheme::Spacing1));
+        const int target=qMax(UiTheme::ControlHeight*2,rows*rowHeight+UiTheme::Spacing1);
+        nodeViews_->setMaximumHeight(target);
+        // 连接页单独展示代理时节点卡随内容收紧，整页滚动；双开时才在卡内限高共享空间。
+        if (nodeViews_->property("sharesConnectionPage").toBool()) nodeViews_->setMinimumHeight(0);
+        else nodeViews_->setFixedHeight(target);
     }
     const auto& directory=controller_->nodeDirectory();
     const bool partial=!controller_->state().ready && directory.available && !directory.complete;

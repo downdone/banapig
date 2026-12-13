@@ -141,7 +141,7 @@ void MainWindow::updateSidebar() {
     toggle->setIcon(metrics.compactBrand?TrayController::icon():UiIcons::icon(UiIcons::Glyph::Sidebar));
     toggle->setIconSize(QSize(metrics.compactBrand?mark->width():style::icons.body,metrics.compactBrand?mark->height():style::icons.body));
     if(auto* gap=findChild<QWidget*>("sidebarBrandGap"))gap->setFixedHeight(metrics.brandGap);
-    if(auto* gap=findChild<QWidget*>("sidebarFooterGap"))gap->setFixedHeight(UiTheme::densitySpacing().footerGap);
+    if(auto* gap=findChild<QWidget*>("sidebarFooterGap"))gap->setFixedHeight(qMax(UiTheme::Spacing2,UiTheme::densitySpacing().footerGap));
     for(int i=0;i<navigation_->count();++i)navigation_->item(i)->setSizeHint(QSize(0,metrics.rowHeight));
     navigation_->setFixedHeight(navigation_->count()*metrics.rowHeight);
     settingsNav_->setFixedHeight(metrics.rowHeight);
@@ -273,7 +273,7 @@ void MainWindow::updateWorkspaceNavigation() {
     if (!workspaceSelector_||!workspaceCategories_) return;
     const auto highlight=activeNavigation(route_);
     const bool topLevel=contentStack_&&contentStack_->currentIndex()==0;
-    const bool atHome=route_.view==ViewIds::Tunnel&&topLevel;
+    const bool atHome=(route_.view==ViewIds::Home||route_.view==ViewIds::Tunnel)&&topLevel;
     const bool categorized=highlight.page==5&&topLevel;
     workspaceSelector_->setVisible(atHome);
     if (atHome) {

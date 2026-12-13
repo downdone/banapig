@@ -1879,18 +1879,19 @@ private slots:
         visit("tunnelWorkspaceChoice",ViewIds::Tunnel);
         capture("merged-home-tunnel");
         visit("workspaceProfiles",ViewIds::ProxyProfiles);
-        QVERIFY(categories->isVisible());
-        QCOMPARE(categories->currentIndex(),0);
+        QVERIFY(!categories->isVisible());
         capture("merged-profiles-proxy");
-        categories->setCurrentIndex(1);
-        QCOMPARE(window.currentRoute().view,int(ViewIds::TunnelProfiles));
+        window.navigate(Route{ViewIds::TunnelProfiles,kNoCategory,HomeAnchor::Control,-1,WorkspaceArea::Tunnel});
+        QCoreApplication::processEvents();
         auto* tunnelCards=banapig::test::requireChild<QListView>(&window,"tunnelProfileList");
         QTRY_COMPARE(tunnelCards->model()->rowCount(),1);
         auto* tunnelCard=tunnelCards->indexWidget(tunnelCards->model()->index(0,0));
         QVERIFY(tunnelCard);
         QVERIFY(banapig::test::requireChild<QLabel>(tunnelCard,"profileCardSource")->text().startsWith("WireGuard"));
         capture("merged-profiles-tunnel");
-        visit("workspaceLogs",ViewIds::ProxyLogs);
+        window.navigate(Route{ViewIds::ProxyLogs,kNoCategory,HomeAnchor::Control,-1,WorkspaceArea::Proxy});
+        QCoreApplication::processEvents();
+        QVERIFY(categories->isVisible());
         QCOMPARE(categories->currentIndex(),0);
         categories->setCurrentIndex(1);
         QCOMPARE(window.currentRoute().view,int(ViewIds::TunnelLogs));
@@ -1911,18 +1912,19 @@ private slots:
         QVERIFY(traffic->isAncestorOf(chart));
         traffic->reject();
         QCOMPARE(chart->parentWidget(),chartOwner);
-        visit("workspaceRun",ViewIds::Tunnel);
+        visit("workspaceRun",ViewIds::Home);
+        visit("tunnelWorkspaceChoice",ViewIds::Tunnel);
         visit("proxyWorkspaceChoice",ViewIds::Home);
-        visit("workspaceProfiles",ViewIds::TunnelProfiles);
-        QCOMPARE(categories->currentIndex(),1);
-        categories->setCurrentIndex(0);
-        visit("workspaceLogs",ViewIds::TunnelLogs);
+        QVERIFY(!categories->isVisible());
+        window.navigate(Route{ViewIds::TunnelLogs,kNoCategory,HomeAnchor::Control,-1,WorkspaceArea::Tunnel});
+        QCoreApplication::processEvents();
+        QVERIFY(categories->isVisible());
         QCOMPARE(categories->currentIndex(),1);
         visit("workspaceProfiles",ViewIds::ProxyProfiles);
+        QVERIFY(!categories->isVisible());
         banapig::test::requireChild<QToolButton>(&window,"sidebarSettings")->click();
         QTRY_VERIFY(banapig::test::requireChild<QDialog>(&window,"settingsWindow")->isVisible());
         QCOMPARE(window.currentRoute().view,int(ViewIds::ProxyProfiles));
-        QVERIFY(categories->isVisible());
         QCOMPARE(fromLegacyPage(4).view,int(ViewIds::ProxyConnections));
         QCOMPARE(fromLegacyPage(1).view,int(ViewIds::ProxyProfiles));
     }
@@ -4788,7 +4790,7 @@ private slots:
         QTemporaryDir data; QVERIFY(seedDashboardFixture(data.path()));
         AppController controller(data.path(),true); QSignalSpy initialized(&controller,&AppController::initialized);
         controller.initialize(); QTRY_COMPARE(initialized.size(),1);
-        auto& state=const_cast<AppState&>(controller.state()); state.ready=true; state.mode="rule";
+        auto& state=const_cast<AppState&>(controller.state()); state.ready=true; state.core=CoreState::Running; state.proxy=ProxyState::Owned; state.mode="rule";
         auto& proxies=const_cast<QJsonObject&>(controller.proxies()); QJsonArray members;
         for (int i=0;i<500;++i) { const auto name=QString("JP 日本节点 %1").arg(i,3,10,QChar('0')); members.append(name); proxies.insert(name,QJsonObject{{"type","Http"}}); }
         proxies.insert("Test",QJsonObject{{"type","Selector"},{"all",members},{"now",members.first()}});
@@ -4829,7 +4831,7 @@ private slots:
         controller.initialize(); QTRY_COMPARE(initialized.size(),1);
         auto settings=controller.settings(); settings.textScale=120; settings.appearance="light"; controller.updateSettings(settings); QTRY_COMPARE(finished.size(),1); QVERIFY(finished.first()[0].toBool());
         const_cast<QVector<Profile>&>(controller.profiles())[0].name=QString(80,QChar(0x8BA2));
-        auto& state=const_cast<AppState&>(controller.state()); state.ready=true;
+        auto& state=const_cast<AppState&>(controller.state()); state.ready=true; state.core=CoreState::Running; state.proxy=ProxyState::Owned;
         auto& proxies=const_cast<QJsonObject&>(controller.proxies()); proxies={{"自动选择组",QJsonObject{{"type","URLTest"},{"all",QJsonArray{"香港节点","日本节点"}},{"now","香港节点"}}},{"香港节点",QJsonObject{{"type","Http"}}},{"日本节点",QJsonObject{{"type","Http"}}}};
         {
             MainWindow window(&controller); window.resize(840,560); window.show(); window.setPage(2); window.setMemberView(1); QCoreApplication::processEvents(); QCoreApplication::sendPostedEvents(nullptr,QEvent::LayoutRequest); QCoreApplication::processEvents();
@@ -5440,6 +5442,7 @@ private slots:
     }
     void homeOwnsNodeSectionInOneScrollView() {
         QTemporaryDir data; QVERIFY(seedDashboardFixture(data.path())); AppController controller(data.path(),true); QSignalSpy initialized(&controller,&AppController::initialized); controller.initialize(); QTRY_COMPARE(initialized.size(),1);
+        auto& homeState=const_cast<AppState&>(controller.state()); homeState.core=CoreState::Running; homeState.ready=true; homeState.proxy=ProxyState::Owned;
         MainWindow window(&controller); window.resize(940,620); window.show(); QCoreApplication::processEvents();
         // ADR 0048 + K1：节点页并入首页、网站测试并入数据页签，页面栈只剩五个视图。
         auto* stack=window.findChild<QStackedWidget*>("mainPages"); QVERIFY(stack); QCOMPARE(stack->count(),ViewIds::Count);
@@ -5485,6 +5488,12 @@ private slots:
         auto* profiles=window.findChild<QListView*>("proxyProfileList"); QVERIFY(profiles);
         auto* profilesAction=profiles->viewport()->findChild<QPushButton*>("emptyStateAction"); QVERIFY(profilesAction);
         QVERIFY(!profilesAction->isVisible());
+        auto* combinedImport=window.findChild<QPushButton*>("combinedProfileImport"); QVERIFY(combinedImport&&combinedImport->isVisible());
+        // The combined page's toolbar import opens the advanced dialog; the inline quick row is the
+        // home empty-state path, so exercise that entry before asserting the quick import geometry.
+        window.navigate(Route{ViewIds::Home});
+        auto* homeImport=window.findChild<QPushButton*>("homeSetupAction"); QVERIFY(homeImport&&homeImport->menu());
+        homeImport->menu()->actions().first()->trigger(); QCoreApplication::processEvents();
         auto* add=window.findChild<QPushButton*>("importSubscription"); QVERIFY(add&&add->isVisible());
         auto* quick=window.findChild<QWidget*>("proxyProfileQuickImport");
         auto* input=window.findChild<QLineEdit*>("proxyProfileImportInput");

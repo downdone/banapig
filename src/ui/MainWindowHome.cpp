@@ -95,7 +95,8 @@ QWidget* MainWindow::homePage() {
     summary->addWidget(legacyTakeover);
 
     // 每行只表达一个任务；固定同一行高，状态变化不推动后续内容。
-    auto* currentRow = new QWidget; currentRow->setObjectName("homeControlRow"); currentRow->setProperty("first", true); currentRow->setFixedHeight(UiTheme::RowHeight);
+    auto* currentRow = new QWidget; currentRow->setObjectName("homeControlRow"); currentRow->setProperty("first", true);
+    currentRow->setFixedHeight(UiTheme::controlHeight()+2*UiTheme::controlInset());
     auto* currentLayout = new QHBoxLayout(currentRow); currentLayout->setContentsMargins(0, UiTheme::SpacingHairline, 0, UiTheme::SpacingHairline); currentLayout->setSpacing(UiTheme::Spacing2);
     auto* currentIcon=new QLabel; currentIcon->setPixmap(UiIcons::icon(UiIcons::Glyph::Rocket,UiTheme::Brand).pixmap(design::ShadowrocketStyle::icons.large,design::ShadowrocketStyle::icons.large)); currentIcon->setFixedSize(design::ShadowrocketStyle::icons.large,design::ShadowrocketStyle::icons.large); currentLayout->addWidget(currentIcon,0,Qt::AlignVCenter);
     auto* proxyTitle = new QLabel(currentRow);

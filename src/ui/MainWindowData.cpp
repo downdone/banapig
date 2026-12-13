@@ -153,7 +153,7 @@ QWidget* MainWindow::rulesPage() {
     auto* noProfile=new QWidget; noProfile->setObjectName("rulesNoProfile"); auto* emptyLayout=new QVBoxLayout(noProfile); emptyLayout->addStretch(1);
     auto* emptyTitle=UiText::label(localized("RulesPage","No profiles yet")); emptyTitle->setAlignment(Qt::AlignCenter); emptyLayout->addWidget(emptyTitle);
     auto* emptyImport = WindowParts::button(localized("RulesPage","Import profile"), WindowParts::ButtonTier::Primary); emptyImport->setObjectName("rulesImportProfile"); emptyLayout->addWidget(emptyImport,0,Qt::AlignHCenter); emptyLayout->addStretch(2);
-    connect(emptyImport,&QPushButton::clicked,this,[this] { navigate(Route{ViewIds::Profiles}); if (route_.view==ViewIds::Profiles) addUrl(); });
+    connect(emptyImport,&QPushButton::clicked,this,[this] { addUrl(); });
     contentStack->addWidget(noProfile);
     // 来源 + 读取时间 + 唯一编辑入口：页面只复述内核事实，不承载第二个写入口。
     auto* sourceCaption=UiText::label(localized("RulesPage","Source: core API")); sourceCaption->setObjectName("rulesSourceCaption"); sourceCaption->setProperty("secondary",true); sourceCaption->setTextFormat(Qt::PlainText); sourceCaption->setWordWrap(true); content->addWidget(sourceCaption);

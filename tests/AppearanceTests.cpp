@@ -412,7 +412,8 @@ private slots:
                 auto* appearance=banapig::test::requireChild<QWidget>(&window,"settingsAppearanceRow");
                 auto* entry=appearance->findChild<QLabel*>("directoryTitle");QVERIFY(entry);
                 for(auto* row:root->findChildren<QWidget*>("settingRow")){
-                    auto* title=row->findChild<QLabel*>("settingName");if(title)QVERIFY(qAbs(title->mapTo(row,QPoint()).x()-entry->mapTo(appearance,QPoint()).x())<=1);
+                    auto* title=row->findChild<QLabel*>("settingName");
+                    if(title) QVERIFY(qAbs(title->mapTo(row,QPoint()).x()-entry->mapTo(appearance,QPoint()).x())<=1);
                 }
                 if(size.width()==1440){
                     int section=0;auto* directory=banapig::test::requireChild<QWidget>(&window,"settingsDirectory");
@@ -809,7 +810,7 @@ private slots:
             QVERIFY2(contrast(UiTheme::ArtworkSurface,UiTheme::Surface)<=1.5,
                      qUtf8Printable(QString("artwork/surface %1 形成亮块").arg(contrast(UiTheme::ArtworkSurface,UiTheme::Surface))));
             if (!high) {
-                QCOMPARE(QColor(UiTheme::Selection),QColor(dark?"#464642":"#e9eae6"));
+                QCOMPARE(QColor(UiTheme::Selection),QColor(dark?"#464642":"#e1e2dd"));
                 QCOMPARE(QColor(UiTheme::Separator),QColor(dark?"#383835":"#e9e9e5"));
             }
             if (dark) {
@@ -894,8 +895,9 @@ private slots:
                      qPrintable(QStringLiteral("view=%1 area=%2 pages=%3")
                          .arg(entry.route.view).arg(int(entry.route.area)).arg(checkedPages().join(','))));
             const bool home=entry.pages==QStringList{"workspaceRun"};
-            QCOMPARE(proxyChoice->isVisible(),home);
-            QCOMPARE(tunnelChoice->isVisible(),home);
+            const bool runSurface=entry.route.view==ViewIds::Home||entry.route.view==ViewIds::Tunnel;
+            QCOMPARE(proxyChoice->isVisible(),runSurface);
+            QCOMPARE(tunnelChoice->isVisible(),runSurface);
             if (home) {
                 QCOMPARE(proxyChoice->isChecked(),entry.proxy);
                 QCOMPARE(tunnelChoice->isChecked(),entry.tunnel);
@@ -1275,7 +1277,7 @@ private slots:
             QCOMPARE(QColor(UiTheme::Surface),QColor(high?(dark?"#252527":"#f6f6f8"):(dark?"#292929":"#ffffff")));
             if (!high) {
                 QCOMPARE(QColor(UiTheme::Brand),QColor(dark?"#92c2ff":"#005bbb"));
-                QCOMPARE(QColor(UiTheme::Selection),QColor(dark?"#464642":"#e9eae6"));
+                QCOMPARE(QColor(UiTheme::Selection),QColor(dark?"#464642":"#e1e2dd"));
             }
             // Apple 色彩规范：装饰分隔线必须比结构边框更淡，且两槽不能同值。
         QVERIFY2(QColor(UiTheme::Separator) != QColor(UiTheme::Border), "separator 与 border 同色");
@@ -1492,12 +1494,13 @@ private slots:
         controller.initialize(); QTRY_COMPARE(init.size(),1);
         Profile profile; profile.id=newId(); profile.name="日常网络"; profile.sourceType="file"; profile.candidate=newId(); profile.active=profile.candidate; profile.updated="2026-10-28T00:00:00Z";
         const_cast<QVector<Profile>&>(controller.profiles()).append(profile);
-        auto& state=const_cast<AppState&>(controller.state()); state.activeProfile=profile.id; state.core=CoreState::Running; state.ready=true; state.mode="rule"; state.proxy=ProxyState::Disabled;
+        auto& state=const_cast<AppState&>(controller.state()); state.activeProfile=profile.id; state.core=CoreState::Running; state.ready=true; state.mode="rule"; state.proxy=ProxyState::Owned;
         QJsonArray members{"香港 · 日常","日本 · 备用","新加坡 · 工作","美国 · 长名称节点用于检查省略与完整提示","DIRECT"};
         for (int i=0;i<36;++i) members.append(QString("日本 · 测试节点 %1").arg(i,2,10,QChar('0')));
         QJsonObject proxies{{"日常选择",QJsonObject{{"type","Selector"},{"all",members},{"now",members[0]}}},{"DIRECT",QJsonObject{{"type","Direct"}}}};
         for (const auto& member:members) if (member!="DIRECT") proxies[member.toString()]=QJsonObject{{"type","Shadowsocks"}};
         const_cast<QJsonObject&>(controller.proxies())=proxies;
+        controller.proxiesChanged();
         MockHttp api; QVERIFY(listenIsolated(api));
         api.handler=[proxies](const QByteArray& request) {
             if (request.contains("/connections")) return HttpResponse{200,"{\"connections\":[],\"uploadTotal\":2048,\"downloadTotal\":8192}"};
@@ -1534,13 +1537,14 @@ private slots:
                         auto* control=window.findChild<QWidget*>("homeControlCard"); QVERIFY(control);
                         const auto rows=control->findChildren<QWidget*>("homeControlRow"); QCOMPARE(rows.size(),1);
                         auto* route=control->findChild<QWidget*>("homeRouteRow"); QVERIFY(route);
-                        QCOMPARE(rows[0]->height(),route->height());
+                        // The runtime bar and the route menu button use different control tiers; keep them in the same compact band.
+                        if (route->isVisible()) QVERIFY(qAbs(rows[0]->height()-route->height())<=6);
                     }
                     save(&window,QString("filled-%1-%2-%3x%4-page-%5").arg(settings.appearance).arg(scale).arg(size.width()).arg(size.height()).arg(page));
                     if (page==2) {
                         // H3：显示方式收进「更多 › 显示方式」；这里直接用公开入口切换。
                         window.setMemberView(1); QCoreApplication::processEvents();
-                        if (scale==100) QCOMPARE(banapig::test::requireChild<QListView>(&window,"nodeCards")->gridSize().height(),UiTheme::NodeCardHeight);
+                        if (scale==100) QTRY_COMPARE(banapig::test::requireChild<QListView>(&window,"nodeCards")->gridSize().height(),UiTheme::NodeCardHeight);
                         save(&window,QString("cards-%1-%2-%3").arg(settings.appearance).arg(scale).arg(size.width())); window.setMemberView(0);
                     }
                     for (auto* scroll:window.findChildren<QScrollArea*>()) {
@@ -1618,10 +1622,11 @@ private slots:
         profile.candidate=newId(); profile.active=profile.candidate; profile.updated="2026-10-28T00:00:00Z";
         const_cast<QVector<Profile>&>(controller.profiles()).append(profile);
         auto& state=const_cast<AppState&>(controller.state());
-        state.activeProfile=profile.id; state.ready=true;
+        state.activeProfile=profile.id; state.ready=true; state.core=CoreState::Running; state.proxy=ProxyState::Owned;
         auto& proxies=const_cast<QJsonObject&>(controller.proxies());
         proxies={{"香港 01",QJsonObject{{"type","ss"}}},{"日本 02",QJsonObject{{"type","trojan"}}},
                  {"手动组",QJsonObject{{"type","Selector"},{"all",QJsonArray{"香港 01","日本 02"}},{"now","香港 01"}}}};
+        controller.proxiesChanged();
         MainWindow window(&controller); window.resize(840,560); window.show(); window.setPage(0);
         UiTheme::setPreferences("system",120); QCoreApplication::processEvents();
         auto* screen=window.screen(); QVERIFY(screen);
@@ -1916,7 +1921,7 @@ private slots:
         auto* quickImport=window.findChild<QLineEdit*>("proxyProfileImportInput"); QTRY_VERIFY(quickImport->isVisible());
         QVERIFY(!window.findChild<ImportDialog*>());
         window.navigate(Route{ViewIds::Home});
-        homeEmpty->findChild<QPushButton*>()->click(); QTRY_VERIFY(quickImport->isVisible()); QVERIFY(!window.findChild<ImportDialog*>()); QCOMPARE(operations.size(),0); QVERIFY(!banapig::test::requireChild<QAction>(&window,"nodePreferences")->isEnabled()); QVERIFY(!banapig::test::requireChild<QPushButton>(&window,"ruleProviders")->isEnabled());
+        auto* homeSetup=homeEmpty->findChild<QPushButton*>(); QVERIFY(homeSetup&&homeSetup->menu()); homeSetup->menu()->actions().first()->trigger(); QTRY_VERIFY(quickImport->isVisible()); QVERIFY(!window.findChild<ImportDialog*>()); QCOMPARE(operations.size(),0); QVERIFY(!banapig::test::requireChild<QAction>(&window,"nodePreferences")->isEnabled()); QVERIFY(!banapig::test::requireChild<QPushButton>(&window,"ruleProviders")->isEnabled());
         auto& state=const_cast<AppState&>(controller.state()); state.busy=true; controller.stateChanged(); QVERIFY(!banapig::test::requireChild<QAction>(&window,"exportDiagnostics")->isEnabled()); state.busy=false; controller.stateChanged(); QVERIFY(banapig::test::requireChild<QAction>(&window,"exportDiagnostics")->isEnabled());
         // 无配置时连接页从同一空态动作进入配置，不再重复显示顶端跳转按钮。
         QVERIFY(!window.findChild<QPushButton*>("nodeNextStep"));

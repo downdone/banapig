@@ -51,7 +51,7 @@ inline void settingRow(QVBoxLayout* section, const QString& name, const QString&
         // 双行控件保留布局自然高度；空间不足由所属滚动面承接，不能裁掉输入框。
         row->setSizePolicy(QSizePolicy::Preferred,QSizePolicy::Fixed);
         auto* layout=new QVBoxLayout(row); layout->setContentsMargins(0,UiTheme::Spacing2,0,UiTheme::Spacing2); layout->setSpacing(UiTheme::InlineGap1);
-        auto* head=new QHBoxLayout; head->setSpacing(UiTheme::OpticalInsetWide); head->addWidget(icon,0,Qt::AlignVCenter); head->addLayout(labels,1);
+        auto* head=new QHBoxLayout; head->setSpacing(design::ShadowrocketStyle::settingsIconGap); head->addWidget(icon,0,Qt::AlignVCenter); head->addLayout(labels,1);
         layout->addLayout(head); layout->addWidget(control);
     }
     else {

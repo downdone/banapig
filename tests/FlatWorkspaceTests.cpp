@@ -715,7 +715,9 @@ private slots:
         auto& proxies=const_cast<QJsonObject&>(controller.proxies());
         proxies={{"示例组",QJsonObject{{"type","Selector"},{"all",members},{"now","JP 日本"}}}};
         for (const auto& member:members) proxies[member.toString()]=QJsonObject{{"type","Shadowsocks"}};
+        controller.proxiesChanged();
         MainWindow window(&controller); window.show();
+        controller.proxiesChanged(); QCoreApplication::processEvents();
         QVERIFY(banapig::test::requireChild<QLineEdit>(&window,"nodeSearch")->isVisible());
         auto* groupPicker=window.findChild<QToolButton*>("browseGroup");
         QCOMPARE(groupPicker->toolButtonStyle(),Qt::ToolButtonTextBesideIcon);
