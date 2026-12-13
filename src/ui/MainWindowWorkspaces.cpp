@@ -313,7 +313,7 @@ void MainWindow::updateWorkspacePage() {
     auto* peersPage=findChild<QWidget*>("tunnelPeersPage");
     if (peers && peersPage && peersPage->layout()) {
         auto* host=route_.view==ViewIds::TunnelPeers?peersPage:
-            route_.view==ViewIds::Home?findChild<QWidget*>("connectionPeerHost"):nullptr;
+            (route_.view==ViewIds::Home||route_.view==ViewIds::Tunnel)?findChild<QWidget*>("connectionPeerHost"):nullptr;
         if (host && peers->parentWidget()!=host) {
             auto* layout=static_cast<QBoxLayout*>(host->layout());
             if (host==peersPage) layout->insertWidget(layout->count()-1,peers);

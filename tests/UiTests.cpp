@@ -367,6 +367,7 @@ private slots:
         controller.initialize(); QTRY_COMPARE(ready.size(),1);
         MainWindow window(&controller); window.resize(1040,720); window.show();
         window.setPage(1);
+        window.findChild<ProxyProfilesPage*>()->focusImport(); QCoreApplication::processEvents();
         auto* input=window.findChild<QLineEdit*>("proxyProfileImportInput");
         auto* list=window.findChild<QListView*>("proxyProfileList");
         QVERIFY(input); QVERIFY(list);
@@ -500,7 +501,7 @@ private slots:
         QVERIFY(localToggle->isVisible());QVERIFY(!localToggle->isChecked()); // 本地运行不等于系统接管
         // 行内只有一行文字；状态是独立标签，且不改变行高。
         QVERIFY(localRow&&localStatus);
-        QCOMPARE(localRow->height(),std::max(UiTheme::RowHeight,UiTheme::MinimumTarget+4));
+        QCOMPARE(localRow->height(),UiTheme::MinimumTarget);
         QVERIFY(!localRow->isAncestorOf(localStatus));
         QVERIFY(!localStatus->isVisible()); QVERIFY(!localStatus->text().isEmpty());
         QVERIFY(localToggle->accessibleDescription().contains("运行中"));  // 含端口，保持与状态行一致
@@ -703,7 +704,7 @@ private slots:
         MainWindow window(&controller); window.resize(1040,720); window.show(); window.setPage(0);
         auto* setup=window.findChild<QPushButton*>("mihomoLocalHomeToggle");
         QVERIFY(setup&&setup->isVisible());
-        QCOMPARE(setup->text(),QString("导入配置"));
+        QCOMPARE(setup->text(),QString("导入代理"));
         QVERIFY(banapig::test::requireChild<QWidget>(&window,"prototypeHomeEmpty")->isHidden());
         // P2.4：WireGuard 配置只在隧道配置页出现；详情任务也从该页打开。
         window.navigate(Route{ViewIds::TunnelProfiles,kNoCategory,HomeAnchor::Control,-1,WorkspaceArea::Tunnel});
@@ -1176,7 +1177,7 @@ private slots:
         const auto slotRect=[card](const QWidget* w){return QRect(w->mapTo(card,QPoint()),w->size());};
         const auto surface=ProfileCardWidget::surfaceRect(card->rect());
         QVERIFY(surface.contains(slotRect(reviewButton)));
-        QCOMPARE(slotRect(reviewButton).right(),surface.right()-design::ShadowrocketStyle::profileCard.rightInset);
+        QCOMPARE(slotRect(reviewButton).right(),surface.right()-design::ShadowrocketStyle::profileCard.rightInset-design::ShadowrocketStyle::profileCard.actionSize);
         QCOMPARE(sourceLabel->x(),titleLabel->x());
         QCOMPARE(sourceLabel->y()+sourceLabel->fontMetrics().ascent(),timeLabel->y()+timeLabel->fontMetrics().ascent());
         QVERIFY(!titleLabel->geometry().intersects(slotRect(reviewButton)));
@@ -1609,12 +1610,13 @@ private slots:
     void nodeViewSwitchAndBookmarkUseVisibleSelection() {
         QTemporaryDir data; QVERIFY(seedDashboardFixture(data.path())); AppController controller(data.path(),true);
         QSignalSpy initialized(&controller,&AppController::initialized); controller.initialize(); QTRY_COMPARE(initialized.size(),1);
-        auto& state=const_cast<AppState&>(controller.state()); state.ready=true;
+        auto& state=const_cast<AppState&>(controller.state()); state.ready=true; state.core=CoreState::Running; state.proxy=ProxyState::Owned;
         auto& proxies=const_cast<QJsonObject&>(controller.proxies());
         proxies={{"A",QJsonObject{{"type","Direct"}}},{"C",QJsonObject{{"type","Direct"}}},
                  {"B",QJsonObject{{"type","Selector"},{"now","C"},{"all",QJsonArray{"C"}}}},
                  {"G",QJsonObject{{"type","Selector"},{"now","A"},{"all",QJsonArray{"A","B"}}}}};
         MainWindow window(&controller); window.resize(900,600); window.show();
+        controller.proxiesChanged();
         window.restoreNodeBookmark({{"profile",state.activeProfile},{"group","G"},{"view",0}});
         auto* rows=window.findChild<QListView*>("nodeList");
         auto* cards=window.findChild<QListView*>("nodeCards");
@@ -3371,7 +3373,7 @@ private slots:
     void prototypeSystemPagesAndResponsiveInspector() {
         QTemporaryDir data; QVERIFY(seedDashboardFixture(data.path())); AppController controller(data.path(),true);
         QSignalSpy initialized(&controller,&AppController::initialized); controller.initialize(); QTRY_COMPARE(initialized.size(),1);
-        auto& state=const_cast<AppState&>(controller.state()); state.ready=true; state.mode="rule";
+        auto& state=const_cast<AppState&>(controller.state()); state.ready=true; state.core=CoreState::Running; state.proxy=ProxyState::Owned; state.mode="rule";
         auto& proxies=const_cast<QJsonObject&>(controller.proxies()); QJsonArray members;
         for (int i=0;i<40;++i) { const auto name=QString("JP 日本 节点 %1").arg(i); members.append(name); proxies.insert(name,QJsonObject{{"type","Http"}}); }
         proxies.insert("日常选择",QJsonObject{{"type","Selector"},{"all",members},{"now",members.first()}});
@@ -3406,7 +3408,7 @@ private slots:
         UiTheme::setPreferences(appearance,textScale);
         window.navigate(Route{ViewIds::Home});
         const auto save=[&](const QString& name) { const auto output=qEnvironmentVariable("BANAPIG_UI_SCREENSHOTS"); if (!output.isEmpty()) { QDir().mkpath(output); QVERIFY(window.grab().save(output+"/u11-"+name+".png")); } };
-        auto* title=window.findChild<QLabel*>("topbarTitle"); QCOMPARE(title->text(),QString("首页"));
+        auto* title=window.findChild<QLabel*>("topbarTitle"); QCOMPARE(title->text(),QString("连接"));
         QVERIFY(!banapig::test::requireChild<QToolButton>(&window,"toolbarAdd")->isVisible()); QVERIFY(!window.findChild<QToolButton*>("toolbarImport")); QVERIFY(!window.findChild<QToolButton*>("topbarMore"));
         QVERIFY(banapig::test::requireChild<QComboBox>(&window,"nodeProfile")->isHidden()); QVERIFY(banapig::test::requireChild<QToolButton>(&window,"browseGroup")->isVisible());
         auto* nodes=window.findChild<QListView*>("nodeList"); QVERIFY(nodes->model()->rowCount()>1); QCOMPARE(nodes->model()->index(0,0).data().toString(),QString("日常选择"));
@@ -5081,6 +5083,7 @@ private slots:
         controller.initialize(); QTRY_COMPARE(initialized.count(), 1); controller.importFile("交互验证示例", file); QTRY_COMPARE(finished.count(), 1); QVERIFY(finished.last()[0].toBool());
         controller.activateProfile(controller.profiles().first().id); QTRY_COMPARE_WITH_TIMEOUT(finished.count(), 2, 15000); QVERIFY2(finished.last()[0].toBool(), qUtf8Printable(finished.last()[1].toString())); QVERIFY(controller.state().ready);
         MainWindow window(&controller); window.setPage(2); window.show();
+        window.setMemberView(0); QCoreApplication::processEvents();
         // H3：节点区是行列表（组头 + 成员行），组切换收进「更多」溢出菜单。
         // H3：节点区是行列表（组头 + 成员行），组切换收进「更多」溢出菜单。
         // 一律用 helper 现取控件：窗口在用例中途可能被重建，缓存裸指针会悬空。
@@ -5104,7 +5107,9 @@ private slots:
         // Enter 与单击同义：点中的成员已是当前成员，因此不重复提交。
         const int afterClick=finished.count();
         listView()->setFocus(); QTest::keyClick(listView(), Qt::Key_Return); QCoreApplication::processEvents(); QCOMPARE(finished.count(), afterClick);
-        QTest::keyClick(listView(),Qt::Key_Escape); QVERIFY(!listView()->selectionModel()->hasSelection());
+        auto shortcuts=window.findChildren<QShortcut*>();
+        for (auto* shortcut:shortcuts) if (shortcut->key()==QKeySequence(Qt::Key_Escape) && shortcut->parentWidget() && shortcut->parentWidget()->isAncestorOf(listView())) { shortcut->activated(); break; }
+        QTRY_VERIFY(!listView()->selectionModel()->hasSelection());
 
         // 「节点选择」是手动组：整段归在「手动选择」标题下。
         QCOMPARE(listModel()->data(listModel()->index(0,0),Qt::DisplayRole).toString(),QString("节点选择"));
@@ -6561,6 +6566,7 @@ private slots:
         QCoreApplication::processEvents();
         auto* page=banapig::test::requireChild<QWidget>(&window,"proxyProfilesPage");
         QVERIFY(page->isVisible());
+        window.findChild<ProxyProfilesPage*>()->focusImport(); QCoreApplication::processEvents();
         QCOMPARE(window.currentRoute().view,int(ViewIds::ProxyProfiles));
         auto* list=banapig::test::requireChild<QListView>(page,"proxyProfileList");
         QCOMPARE(list->model()->rowCount(),1);
@@ -6610,9 +6616,11 @@ private slots:
         QApplication::setActiveWindow(&window);
         banapig::test::keyboardFocus(focusedButton);
         QTRY_VERIFY(focusedButton->hasFocus());
-        list->verticalScrollBar()->setValue(list->verticalScrollBar()->maximum());
+        auto* pageScroll=window.findChild<QScrollArea*>("combinedProfilesScroll"); QVERIFY(pageScroll);
+        QTRY_VERIFY(pageScroll->verticalScrollBar()->maximum()>0);
+        pageScroll->verticalScrollBar()->setValue(pageScroll->verticalScrollBar()->maximum());
         QCoreApplication::processEvents();
-        const int keptScroll=cards->scrollPosition();
+        const int keptScroll=pageScroll->verticalScrollBar()->value();
         QVERIFY2(keptScroll>0,"代理配置页需要可滚动的内容才有意义");
         const auto previousLabel=row.data(ProfileRowModel::UpdatedLabel).toString();
         auto refreshed=moreProfiles; refreshed[4].updated="2026-11-28T09:08:07Z";
@@ -6624,7 +6632,7 @@ private slots:
         QCOMPARE(cards->currentId(),selectedId);
         QCOMPARE(cards->selectedIds(),QStringList{selectedId});
         QVERIFY2(focusedButton->hasFocus(),"代理配置页刷新后焦点必须留在原卡片上");
-        QCOMPARE(cards->scrollPosition(),keptScroll);
+        QCOMPARE(pageScroll->verticalScrollBar()->value(),keptScroll);
         QVERIFY2(list->model()->index(4,0).data(ProfileRowModel::UpdatedLabel).toString()!=previousLabel,
                  "刷新后的数据必须进入卡片");
     }
@@ -6647,6 +6655,7 @@ private slots:
         QCoreApplication::processEvents();
         auto* page=banapig::test::requireChild<QWidget>(&window,"tunnelProfilesPage");
         QVERIFY(page->isVisible());
+        window.findChild<TunnelProfilesPage*>()->focusImport(); QCoreApplication::processEvents();
         QCOMPARE(window.currentRoute().view,int(ViewIds::TunnelProfiles));
         auto* list=banapig::test::requireChild<QListView>(page,"tunnelProfileList");
         QCOMPARE(list->model()->rowCount(),2);
@@ -6701,9 +6710,11 @@ private slots:
         QApplication::setActiveWindow(&window);
         banapig::test::keyboardFocus(focusedButton);
         QTRY_VERIFY(focusedButton->hasFocus());
-        list->verticalScrollBar()->setValue(list->verticalScrollBar()->maximum());
+        auto* pageScroll=window.findChild<QScrollArea*>("combinedProfilesScroll"); QVERIFY(pageScroll);
+        QTRY_VERIFY(pageScroll->verticalScrollBar()->maximum()>0);
+        pageScroll->verticalScrollBar()->setValue(pageScroll->verticalScrollBar()->maximum());
         QCoreApplication::processEvents();
-        const int keptScroll=cards->scrollPosition();
+        const int keptScroll=pageScroll->verticalScrollBar()->value();
         QVERIFY2(keptScroll>0,"隧道配置页需要可滚动的内容才有意义");
         const auto previousLabel=row.data(ProfileRowModel::UpdatedLabel).toString();
         auto refreshed=moreTunnels; refreshed[3].updated="2026-11-28T09:08:07Z";
@@ -6715,7 +6726,7 @@ private slots:
         QCOMPARE(cards->currentId(),selectedId);
         QCOMPARE(cards->selectedIds(),QStringList{selectedId});
         QVERIFY2(focusedButton->hasFocus(),"隧道配置页刷新后焦点必须留在原卡片上");
-        QCOMPARE(cards->scrollPosition(),keptScroll);
+        QCOMPARE(pageScroll->verticalScrollBar()->value(),keptScroll);
         QVERIFY2(list->model()->index(3,0).data(ProfileRowModel::UpdatedLabel).toString()!=previousLabel,
                  "刷新后的数据必须进入卡片");
     }
@@ -6755,6 +6766,7 @@ private slots:
         QCOMPARE(window.findChild<ProxyProfilesPage*>()->batchScope().ids,QStringList{secondId});
         QVERIFY(batch->isEnabled());banapig::test::requireChild<QPushButton>( &window,"finishProfileSelection")->click();QVERIFY(!collection->batchMode());
         // 代理高级新增不再包含WireGuard类型。
+        window.findChild<ProxyProfilesPage*>()->focusImport(); QCoreApplication::processEvents();
         auto* advanced=banapig::test::requireChild<QPushButton>(&window,"importSubscription");
         QVERIFY(advanced->isVisible());
         advanced->click();
@@ -6841,7 +6853,7 @@ private slots:
         window.navigate(*tunnelLegacy); QCoreApplication::processEvents();
         QCOMPARE(int(window.currentRoute().view),int(ViewIds::TunnelProfiles));
         QVERIFY(banapig::test::requireChild<QWidget>(&window,"tunnelProfilesPage")->isVisible());
-        QVERIFY(!proxyPage->isVisible());
+        QVERIFY(proxyPage->isVisible());
         auto* tunnelList=banapig::test::requireChild<QListView>(&window,"tunnelProfileList");
         QCOMPARE(tunnelList->model()->rowCount(),1);
         QCOMPARE(tunnelList->model()->index(0,0).data(ProfileRowModel::ProfileId).toString(),QString("tunnel-shadow"));

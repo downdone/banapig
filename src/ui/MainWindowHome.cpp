@@ -67,28 +67,22 @@ QWidget* MainWindow::homePage() {
         sections->addWidget(card);
         return content;
     };
-    auto* control=panel();
-    control->setObjectName("homeControlCard");
-    control->setSizePolicy(QSizePolicy::Preferred,QSizePolicy::Maximum);
+    auto* control=panel(); control->setObjectName("homeControlCard"); control->setSizePolicy(QSizePolicy::Preferred,QSizePolicy::Maximum);
     auto* summary=sectionLayout(control);
-    auto* statusBar=new QWidget;
-    statusBar->setObjectName("connectionRuntimeBar");
+    auto* statusBar=new QWidget; statusBar->setObjectName("connectionRuntimeBar");
     auto* statusLine=new QHBoxLayout(statusBar);
     statusLine->setContentsMargins(0,0,0,0);
     statusLine->setSpacing(UiTheme::Spacing3);
-    auto* controls=new QWidget;
-    auto* runtime=new WrapLayout(controls);
+    auto* controls=new QWidget; auto* runtime=new WrapLayout(controls);
     runtime->alignRight();
     runtime->setSpacing(UiTheme::Spacing3);
-    auto* statusHeading=UiText::label(localized("Home","Runtime status"));
-    UiTheme::applyTextRole(statusHeading,UiTheme::TextRole::Section);
+    auto* statusHeading=UiText::label(localized("Home","Runtime status")); UiTheme::applyTextRole(statusHeading,UiTheme::TextRole::Section);
     statusHeading->setMinimumHeight(UiTheme::controlHeight());
     statusLine->addWidget(statusHeading,0,Qt::AlignTop);
     statusLine->addWidget(controls,1);
     summary->addWidget(statusBar);
     startupProbeMark("home_summary");
-    auto* legacyTakeover=new QWidget;
-    legacyTakeover->setObjectName("legacyTakeoverControls");
+    auto* legacyTakeover=new QWidget; legacyTakeover->setObjectName("legacyTakeoverControls");
     auto* takeoverFields=new QVBoxLayout(legacyTakeover);
     takeoverFields->setContentsMargins(0,0,0,0);
     takeoverFields->setSpacing(0);
@@ -149,8 +143,7 @@ QWidget* MainWindow::homePage() {
         WidgetStyle::popupMenu(menu,homeRouteRow_->mapToGlobal(QPoint(homeRouteRow_->width(),homeRouteRow_->height())),true);
     });
     auto* firstSeparator=new QFrame; firstSeparator->setObjectName("homeControlSeparator"); firstSeparator->setFixedHeight(UiTheme::SpacingLineTight); takeoverFields->addWidget(firstSeparator);
-    auto* routeLine=new QWidget;
-    auto* routeRows=new QVBoxLayout(routeLine);
+    auto* routeLine=new QWidget; auto* routeRows=new QVBoxLayout(routeLine);
     routeRows->setContentsMargins(0,0,0,0);
     routeRows->setSpacing(UiTheme::Spacing1);
     auto* routeDivider=new QFrame;
@@ -366,8 +359,7 @@ QWidget* MainWindow::homePage() {
     auto* nodeLayout=sectionLayout(homeNodeHost_);
     nodeSection_=nodeSection();
     nodeLayout->addWidget(nodeSection_,1);
-    auto* tunnelPanel=panel();
-    tunnelPanel->setObjectName("connectionTunnelSummary");
+    auto* tunnelPanel=panel(); tunnelPanel->setObjectName("connectionTunnelSummary");
     auto* detailLayout=sectionLayout(tunnelPanel);
     auto* heading=new QHBoxLayout;
     heading->setSpacing(UiTheme::Spacing3);
@@ -441,7 +433,8 @@ QWidget* MainWindow::homePage() {
         routes->setText(QString("%1 · %2").arg(localized("MainWindowWireGuard","Split subnets").render(),detail.routes.join(", ")));
         noPeers->setVisible(detail.peers.isEmpty());
         // Both lists retain their selection and scroll state when runtime changes.
-        homeNodeHost_->setVisible(proxyOn);
+        // A configured profile keeps the node card available for browsing even while both links are off.
+        homeNodeHost_->setVisible(proxyOn||!state.activeProfile.isEmpty());
         tunnelPanel->setVisible(detail.active);
         const bool bothOn=proxyOn&&detail.active;
         nodeViews_->setProperty("sharesConnectionPage",bothOn);

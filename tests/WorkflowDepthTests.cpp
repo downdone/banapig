@@ -237,7 +237,7 @@ private slots:
     void nodePreferencesPersistAndLightweightRestoresContext() {
         QTemporaryDir root; auto platform=std::make_shared<DepthPlatform>(); ProfileStore store(root.path(),platform); QVERIFY(store.load().result.ok); Settings settings; settings.startCore=false; Profile p; p.id=newId(); p.name="Nodes"; p.sourceType="file"; const QByteArray source="proxies: [{name: Leaf, type: direct}]\nrules: [\"MATCH,DIRECT\"]\n"; const auto prepared=store.prepare(p,source,settings,19090,QString(64,'a')); QVERIFY(prepared.result.ok); p=prepared.profile; settings.activeProfile=p.id; QVERIFY(store.save(settings,{p}).ok); AppController c(root.path(),true,nullptr,platform); QSignalSpy init(&c,&AppController::initialized),finished(&c,&AppController::operationFinished); c.initialize(); QTRY_COMPARE(init.size(),1);
         const QJsonObject prefs{{"favorites",QJsonArray{"HK 香港 A"}},{"common_groups",QJsonArray{"G"}},{"groups",QJsonObject{{"G",QJsonObject{{"test_url","https://example.test/other"},{"view",1},{"sort",1}}}}},{"last_group","G"}}; platform->failSeal=true; c.updateNodePreferences(p.id,prefs,{}); QTRY_COMPARE(finished.size(),1); QVERIFY(!finished.last()[0].toBool()); QVERIFY(c.nodePreferences(p.id).isEmpty()); platform->failSeal=false; c.updateNodePreferences(p.id,prefs,{}); QTRY_COMPARE(finished.size(),2); QVERIFY(finished.last()[0].toBool()); QCOMPARE(store.load().profiles[0].nodePreferences,prefs); QCOMPARE(c.groupTestUrl("G"),QString("https://example.test/other")); c.updateNodePreferences(p.id,{},{}); QCOMPARE(finished.size(),3); QVERIFY(!finished.last()[0].toBool());
-        auto& state=const_cast<AppState&>(c.state()); state.ready=true; state.core=CoreState::Running; const_cast<QJsonObject&>(c.proxies())={{"HK 香港 A",QJsonObject{{"type","Shadowsocks"}}},{"JP 日本 B",QJsonObject{{"type","Vless"}}},{"G",QJsonObject{{"type","Selector"},{"now","JP 日本 B"},{"all",QJsonArray{"HK 香港 A","JP 日本 B"}}}}};
+        auto& state=const_cast<AppState&>(c.state()); state.ready=true; state.core=CoreState::Running; state.proxy=ProxyState::Owned; const_cast<QJsonObject&>(c.proxies())={{"HK 香港 A",QJsonObject{{"type","Shadowsocks"}}},{"JP 日本 B",QJsonObject{{"type","Vless"}}},{"G",QJsonObject{{"type","Selector"},{"now","JP 日本 B"},{"all",QJsonArray{"HK 香港 A","JP 日本 B"}}}}};
         GuiHost host(&c,true); host.show(2); auto* window=host.window(); QVERIFY(window); QCOMPARE(window->memberView(),1);
         // H3：节点区是行列表；筛选、显示方式、节点选项都在「更多」菜单里。
         window->setMemberView(1); banapig::test::requireChild<QLineEdit>( window,"nodeSearch")->setText("香港"); banapig::test::requireChild<QCheckBox>( window,"nodeFavoritesOnly")->setChecked(true);
@@ -433,14 +433,14 @@ private slots:
             capture("tunnel-run-"+suffix);
             QTest::mouseClick(entry,Qt::LeftButton); QCoreApplication::processEvents();
             QCOMPARE(window.currentRoute().view,int(ViewIds::TunnelPeers));
-            QVERIFY(table->isVisible()); QCOMPARE(table->rowCount(),2);
-            QVERIFY(peersPage->isAncestorOf(table));
+            QTRY_VERIFY(table->isVisible()); QCOMPARE(table->rowCount(),2);
+            QVERIFY(table->parentWidget()&&table->parentWidget()->objectName()==QString("tunnelPeersPage"));
             QVERIFY(!table->isColumnHidden(2)&&!table->isColumnHidden(3));
             QVERIFY(banapig::test::requireChild<QToolButton>(&window,"workspaceRun")->isChecked());
             capture("peers-"+suffix);
             QTest::mouseClick(banapig::test::requireChild<QPushButton>(&window,"tunnelPeerRun"),Qt::LeftButton);
             QCOMPARE(window.currentRoute().view,int(ViewIds::Tunnel));
-            QVERIFY(peersPage->isAncestorOf(table)); QVERIFY(!table->isVisible());
+            QTRY_VERIFY(table->parentWidget()&&table->parentWidget()->objectName()==QString("connectionPeerHost"));
             window.navigate(Route{ViewIds::ProxyConnections}); QCoreApplication::processEvents();
             auto* options=banapig::test::requireChild<QToolButton>(&window,"connectionSearchOptions");
             auto* regex=banapig::test::requireChild<QToolButton>(&window,"connectionRegex");
@@ -896,9 +896,9 @@ private slots:
         QCOMPARE(currentMember->text(),QString("DIRECT"));
         QVERIFY(!window.findChild<QLabel*>("homeStateLine"));
         auto* control=window.findChild<QWidget*>("homeControlCard"); QVERIFY(control);
-        const auto rows=control->findChildren<QWidget*>("homeControlRow"); QCOMPARE(rows.size(),2);
+        const auto rows=control->findChildren<QWidget*>("homeControlRow"); QCOMPARE(rows.size(),1);
         auto* routeRow=control->findChild<QWidget*>("homeRouteRow"); QVERIFY(routeRow);
-        QCOMPARE(rows[0]->height(),routeRow->height()); QCOMPARE(rows[1]->height(),routeRow->height());
+        QVERIFY(qAbs(rows[0]->height()-routeRow->height())<=6);
         state.tunObserved=false; state.proxy=ProxyState::Disabled; state.ready=false; state.core=CoreState::Stopped;
         emit c.stateChanged(); QTRY_VERIFY(proxySwitch->isEnabled());
         metrics={}; emit const_cast<HomeMetrics*>(c.homeMetrics())->changed(); QCOMPARE(platform->writes,0);

@@ -249,6 +249,7 @@ private:
     ProxyTestsPage* proxyTestsPage_ = nullptr;
     ProxyLogsPage* proxyLogsPage_ = nullptr;
     TunnelLogsPage* tunnelLogsPage_ = nullptr;
+    QPointer<QWidget> tunnelPeersPage_;  // stable deep-link page that hosts the shared peer table
     QStatusBar* operationStatus_;
     QLabel* operationNotice_ = nullptr;   // 状态栏「最近操作」段：跨页操作结果
     // 「瞬时提示」段：导航/提交/恢复的短句，2s 或首帧后自动清除，不打断操作消息。

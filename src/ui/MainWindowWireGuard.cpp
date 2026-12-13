@@ -343,6 +343,7 @@ QWidget* MainWindow::tunnelPage() {
     heading->addWidget(inspectPeers);
     connect(inspectPeers,&QPushButton::clicked,this,[this] {
         navigate(Route{ViewIds::TunnelPeers,kNoCategory,HomeAnchor::Control,-1,WorkspaceArea::Tunnel});
+        updateWorkspaceNavigation();
     });
     auto* detail = WindowParts::button(localized("MainWindowWireGuard","Profile details ›"), WindowParts::ButtonTier::Quiet);
     detail->setObjectName("workspaceTunnelProfileDetails");

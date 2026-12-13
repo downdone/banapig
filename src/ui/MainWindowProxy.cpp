@@ -130,14 +130,11 @@ QWidget* MainWindow::nodeSection() {
     nodeCards_->setResizeMode(QListView::Adjust); nodeCards_->setMovement(QListView::Static); nodeCards_->setUniformItemSizes(true);
     nodeCards_->setWrapping(true); nodeCards_->setSelectionMode(QAbstractItemView::SingleSelection); nodeCards_->setSelectionBehavior(QAbstractItemView::SelectRows);
     nodeCards_->setEditTriggers(QAbstractItemView::NoEditTriggers); nodeCards_->setVerticalScrollMode(QAbstractItemView::ScrollPerPixel);
-    nodeCards_->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff); UiText::set(nodeCards_,"accessibleName",localized("ProxyNodes","Node cards"));
-    static_cast<NodeCardView*>(nodeCards_)->gridChanged=[this] { if (memberView()==1) updateNodeCount(); };
+    nodeCards_->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff); UiText::set(nodeCards_,"accessibleName",localized("ProxyNodes","Node cards"));    static_cast<NodeCardView*>(nodeCards_)->gridChanged=[this] { if (memberView()==1) updateNodeCount(); };
     nodeViews_=new QStackedWidget; nodeViews_->setObjectName("nodeViews"); nodeViews_->addWidget(nodeList_); nodeViews_->addWidget(nodeCards_);
     layout->addWidget(nodeViews_, 1);
-    auto* emptySpace=new QWidget;
-    emptySpace->setObjectName("homeNodeEmptySpace");
-    layout->addWidget(emptySpace,1);
-    emptySpace->hide();
+    auto* emptySpace=new QWidget; emptySpace->setObjectName("homeNodeEmptySpace");
+    layout->addWidget(emptySpace,1); emptySpace->hide();
     const auto emptyReason=localized("ProxyNodes","Add and use a subscription, then select a policy group to view nodes");
     nodeEmpty_ = emptyState(nodeList_, QString(),true); UiText::set(nodeEmpty_,"text",emptyReason);
     nodeCardsEmpty_=emptyState(nodeCards_,QString(),true); UiText::set(nodeCardsEmpty_,"text",emptyReason);
@@ -152,10 +149,8 @@ QWidget* MainWindow::nodeSection() {
     }
 
     auto* more=new QMenu(tools);
-    auto* takeover=UiText::action(more,localized("ProxyNodes","System takeover"));
-    takeover->setObjectName("systemTakeoverInMenu");
-    takeover->setCheckable(true);
-    takeover->setVisible(false);
+    auto* takeover=UiText::action(more,localized("ProxyNodes","System takeover")); takeover->setObjectName("systemTakeoverInMenu");
+    takeover->setCheckable(true); takeover->setVisible(false);
     more->addSeparator();
     UiText::set(sortMenu,"title",localized("ProxyNodes","Sort order")); more->addMenu(sortMenu);
     homeGroupTestAction_=UiText::action(more,localized("Home","Test every node in the current policy group"));
