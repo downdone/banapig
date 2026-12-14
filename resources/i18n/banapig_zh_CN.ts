@@ -290,12 +290,6 @@
             <translation>未连接</translation>
         </message>
         <message>
-            <location filename="../../src/ui/OverviewProjection.cpp" line="32" />
-            <location filename="../../src/ui/OverviewProjection.cpp" line="38" />
-            <source>Open run page</source>
-            <translation>打开运行页</translation>
-        </message>
-        <message>
             <location filename="../../src/ui/OverviewProjection.cpp" line="49" />
             <location filename="../../src/ui/OverviewProjection.cpp" line="61" />
             <source>Go to run page</source>
@@ -12507,39 +12501,6 @@ Click to test</source>
         </message>
     </context>
     <context>
-        <name>OverviewBanner</name>
-        <message>
-            <location filename="../../src/ui/OverviewBanner.cpp" line="26" />
-            <source>↑ Upload</source>
-            <translation>↑ 上传</translation>
-        </message>
-        <message>
-            <location filename="../../src/ui/OverviewBanner.cpp" line="26" />
-            <source>↓ Download</source>
-            <translation>↓ 下载</translation>
-        </message>
-        <message>
-            <location filename="../../src/ui/OverviewBanner.cpp" line="26" />
-            <source>Proxy memory</source>
-            <translation>代理内存</translation>
-        </message>
-        <message>
-            <location filename="../../src/ui/OverviewBanner.cpp" line="29" />
-            <source>Local proxy upload rate</source>
-            <translation>本地代理上传速率</translation>
-        </message>
-        <message>
-            <location filename="../../src/ui/OverviewBanner.cpp" line="29" />
-            <source>Local proxy download rate</source>
-            <translation>本地代理下载速率</translation>
-        </message>
-        <message>
-            <location filename="../../src/ui/OverviewBanner.cpp" line="29" />
-            <source>Managed proxy process working set; excludes the UI and independent tunnel process</source>
-            <translation>受控代理进程工作集；不包含界面及独立隧道进程</translation>
-        </message>
-    </context>
-    <context>
         <name>OverviewNodeSummary</name>
         <message>
             <location filename="../../src/ui/OverviewNodeSummary.cpp" line="33" />
@@ -14651,172 +14612,12 @@ The last check captured while this window was open; a core route shows the mode 
     <context>
         <name>Overview</name>
         <message>
-            <source>Profiles: %1</source>
-            <translation>%1 份配置</translation>
-        </message>
-        <message>
-            <source>%1 · %2</source>
-            <translation>%1 · %2</translation>
-        </message>
-        <message>
-            <source>127.0.0.1:%1 · listener confirmed</source>
-            <translation>127.0.0.1:%1 · 已确认监听</translation>
-        </message>
-        <message>
-            <source>Check connection</source>
-            <translation>检查连接</translation>
-        </message>
-        <message>
-            <source>Configured</source>
-            <translation>已配置</translation>
-        </message>
-        <message>
-            <source>Connection problem</source>
-            <translation>连接遇到问题</translation>
-        </message>
-        <message>
-            <source>Current node</source>
-            <translation>当前节点</translation>
-        </message>
-        <message>
-            <source>Direct</source>
-            <translation>直连</translation>
-        </message>
-        <message>
-            <source>Direct mode</source>
-            <translation>直连模式</translation>
-        </message>
-        <message>
-            <source>Global</source>
-            <translation>全局</translation>
-        </message>
-        <message>
-            <source>Global mode</source>
-            <translation>全局模式</translation>
-        </message>
-        <message>
-            <source>Import proxy profile</source>
-            <translation>导入代理配置</translation>
-        </message>
-        <message>
-            <source>Import tunnel profile</source>
-            <translation>导入隧道配置</translation>
-        </message>
-        <message>
-            <source>Interface DNS</source>
-            <translation>接口 DNS</translation>
-        </message>
-        <message>
-            <source>Last handshake</source>
-            <translation>最近握手</translation>
-        </message>
-        <message>
-            <source>Last sampled %1</source>
-            <translation>最近采样 %1</translation>
-        </message>
-        <message>
-            <source>Link status</source>
-            <translation>链路状态</translation>
-        </message>
-        <message>
-            <source>Local endpoint</source>
-            <translation>本地入口</translation>
-        </message>
-        <message>
-            <source>Local proxy</source>
-            <translation>本地代理</translation>
-        </message>
-        <message>
-            <source>Local proxy switch</source>
-            <translation>本地代理开关</translation>
-        </message>
-        <message>
-            <source>No profiles yet</source>
-            <translation>还没有配置</translation>
-        </message>
-        <message>
-            <source>No tunnel profiles yet</source>
-            <translation>还没有隧道配置</translation>
-        </message>
-        <message>
-            <source>Node</source>
-            <translation>节点</translation>
-        </message>
-        <message>
-            <source>Not configured</source>
-            <translation>未配置</translation>
-        </message>
-        <message>
-            <source>Not in effect</source>
-            <translation>未生效</translation>
-        </message>
-        <message>
             <source>Only traffic managed by the app is counted; Windows direct traffic is not included</source>
             <translation>仅统计应用管理的代理与隧道；Windows 直连未统计</translation>
         </message>
         <message>
-            <source>Open the import dialog</source>
-            <translation>打开导入对话框</translation>
-        </message>
-        <message>
-            <source>Open the run page for this workspace</source>
-            <translation>进入该工作区的运行页</translation>
-        </message>
-        <message>
-            <source>Previous connection is still open</source>
-            <translation>上次连接尚未关闭</translation>
-        </message>
-        <message>
-            <source>Profile</source>
-            <translation>配置</translation>
-        </message>
-        <message>
-            <source>Route</source>
-            <translation>路由</translation>
-        </message>
-        <message>
-            <source>Rule</source>
-            <translation>规则</translation>
-        </message>
-        <message>
-            <source>Rule mode</source>
-            <translation>规则模式</translation>
-        </message>
-        <message>
-            <source>Run page</source>
-            <translation>运行页</translation>
-        </message>
-        <message>
-            <source>Selected · %1</source>
-            <translation>已选用 · %1</translation>
-        </message>
-        <message>
-            <source>Split subnets</source>
-            <translation>分流网段</translation>
-        </message>
-        <message>
             <source>Split tunnel</source>
             <translation>分流隧道</translation>
-        </message>
-        <message>
-            <source>Split tunnel switch</source>
-            <translation>分流隧道开关</translation>
-        </message>
-        <message>
-            <source>Subscription link · YAML file</source>
-            <translation>订阅链接 · YAML 文件</translation>
-        </message>
-        <message>
-            <source>System proxy</source>
-            <translation>系统代理</translation>
-        </message>
-        <message>
-            <source>Takes effect after connecting</source>
-            <translation>连接后生效</translation>
-        </message>
-        <message>
-            <source>Waiting for handshake</source>
-            <translation>等待握手</translation>
         </message>
     </context>
     <context>

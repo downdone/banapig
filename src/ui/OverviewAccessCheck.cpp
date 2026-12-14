@@ -16,7 +16,6 @@
 #include "TaskWorkspace.h"
 #include "UiIcons.h"
 #include "OverviewTargetGrid.h"
-#include "design/OverviewLayout.h"
 #include "UiTheme.h"
 #include "WindowUiFactories.h"
 #include <QHBoxLayout>
@@ -29,7 +28,7 @@ OverviewAccessCheck::OverviewAccessCheck(AppController* controller,std::function
     setObjectName("overviewAccessCheck");
     auto* outer=new QVBoxLayout(this);outer->setContentsMargins(0,0,0,0);
     auto* panel=WindowParts::panel();outer->addWidget(panel);
-    auto* body=new QVBoxLayout(panel);body_=body;body->setContentsMargins(UiTheme::Spacing1,UiTheme::Spacing1,UiTheme::Spacing1,UiTheme::Spacing1);body->setSpacing(UiTheme::Spacing1);
+    auto* body=new QVBoxLayout(panel);body->setContentsMargins(UiTheme::Spacing1,UiTheme::Spacing1,UiTheme::Spacing1,UiTheme::Spacing1);body->setSpacing(UiTheme::Spacing1);
     auto* header=new QHBoxLayout;header->setSpacing(UiTheme::Spacing3);auto* title=UiText::label(localized("OverviewAccessCheck","Access checks"));UiTheme::applyTextRole(title,UiTheme::TextRole::Section);header->addWidget(title);header->addStretch();
     pageTools_=new QWidget;auto* pages=new QHBoxLayout(pageTools_);pages->setContentsMargins(0,0,0,0);pages->setSpacing(UiTheme::Spacing1);
     auto* previous=WindowParts::quietButton(UiIcons::icon(UiIcons::Glyph::ChevronLeft),QCoreApplication::translate("OverviewAccessCheck","Previous websites"));UiText::set(previous,"accessibleName",localized("OverviewAccessCheck","Previous websites"));UiText::set(previous,"toolTip",localized("OverviewAccessCheck","Previous websites"));pages->addWidget(previous);pageCount_=new QLabel;pages->addWidget(pageCount_);auto* next=WindowParts::quietButton(UiIcons::icon(UiIcons::Glyph::ChevronRight),QCoreApplication::translate("OverviewAccessCheck","Next websites"));UiText::set(next,"accessibleName",localized("OverviewAccessCheck","Next websites"));UiText::set(next,"toolTip",localized("OverviewAccessCheck","Next websites"));pages->addWidget(next);header->addWidget(pageTools_);
@@ -60,19 +59,9 @@ void OverviewAccessCheck::rebuildTargets(){
                 },[this,id]{controller_->runConnectivityProbe(id);},host->workspace());
                 connect(controller_->connectivity(),&ConnectivityProbe::changed,detail,[this,detail,id]{if(controller_->connectivity()->accessCheck()->result(id).phase==AccessCheckPhase::Idle)detail->reject();});host->workspace()->mount(detail,"overview-access-result",host->windowTitle());host->show();host->raise();host->activateWindow();
             }else controller_->runConnectivityProbe(id);
-        });card->setCompact(compact_);cards_.append({target.id,card});targets_->addWidget(card);
+        });cards_.append({target.id,card});targets_->addWidget(card);
     }
     pageIndex_=0;paginate();
-}
-void OverviewAccessCheck::setLayoutDensity(const design::OverviewLayout& density){
-    targets_->setSpacing(density.compact?UiTheme::Spacing1:UiTheme::Spacing2);
-    body_->setContentsMargins(density.inset,density.inset,density.inset,density.inset);
-    body_->setSpacing(density.shortScreen?UiTheme::Spacing1:density.compact?UiTheme::Spacing2:UiTheme::Spacing3);
-    compact_=density.compact;
-    for(const auto& [id,card]:cards_)card->setCompact(compact_);
-    // Pagination preserves the chart's minimum plot height on short windows.
-    const int size=density.shortScreen?6:density.compact?12:24;
-    if(pageSize_!=size){pageIndex_=pageIndex_*pageSize_/size;pageSize_=size;paginate();}
 }
 void OverviewAccessCheck::paginate(){
     const int pages=qMax(1,(int(cards_.size())+pageSize_-1)/pageSize_);pageIndex_=qBound(0,pageIndex_,pages-1);

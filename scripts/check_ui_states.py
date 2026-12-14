@@ -56,7 +56,6 @@ VISIBILITY_CALL = re.compile(r"(?:->|\.)(?:show|setVisible|setHidden)\s*\(")
 # 否则门禁报"未声明所属页面"，避免又回到"任意字面量都算"的假绿。
 PAGE_SOURCES: dict[str, list[str]] = {
     "view:home": ["src/ui/MainWindowHome.cpp", "src/ui/MainWindowProxy.cpp", "src/ui/MainWindow.cpp", "src/ui/MainWindowState.cpp"],
-    "view:overview": ["src/ui/MainWindowOverview.cpp", "src/ui/OverviewTrafficPanel.cpp"],
     "view:profiles": ["src/ui/MainWindowProfiles.cpp", "src/ui/MainWindowProfileActions.cpp",
                       "src/ui/MainWindowProfileImport.cpp"],
     "view:rules": ["src/ui/MainWindowData.cpp", "src/ui/MainWindowRulesState.cpp", "src/ui/MainWindowState.cpp",

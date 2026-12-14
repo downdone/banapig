@@ -55,7 +55,7 @@ PAGE_FACTORY = re.compile(r"(?:Page|Dialog|Menu|View|Panel|Popup|Drawer)$")
 # W3 起 Data 视图退役，四个数据页签改为工作区独立页，各自成为视图根。
 # view:profiles 已退役（只作旧键别名），不再是视图根；其别名绑定由 PENDING
 # 基线与退役分支单独校验，不得再要求它必须绑定。
-REQUIRED = {"Home", "Rules", "Settings", "Overview", "Tunnel",
+REQUIRED = {"Home", "Rules", "Settings", "Tunnel",
             "ProxyConnections", "ProxyTests", "ProxyLogs", "TunnelLogs"}
 
 import container_taxonomy as taxonomy
@@ -327,7 +327,7 @@ def self_test() -> int:
     # 旧键别名场景在下面单独构造，不再混进"正常绑定"用例。
     required = {
         "Home": "view:home", "Rules": "view:rules",
-        "Settings": "view:settings", "Overview": "view:overview", "Tunnel": "view:tunnel",
+        "Settings": "view:settings", "Tunnel": "view:tunnel",
         "ProxyConnections": "view:proxyconnections", "ProxyTests": "view:proxytests",
         "ProxyLogs": "view:proxylogs", "TunnelLogs": "view:tunnellogs",
     }

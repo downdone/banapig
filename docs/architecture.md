@@ -30,7 +30,7 @@ NS29：SettingsGroup独立文件拥有设置目录的组外标题和卡内内容
 
 NS30实现：由SidebarLayout统一侧栏行高/间距/窄栏与短屏预算；NavigationItem仍是Delegate/NavigationButton唯一行renderer，UiIcons以显式导航角色消费共享Glyph几何。WorkspaceSwitcher/BrandSignature只消费投影与既有状态，Route和WorkspaceBookmark行为不变。SidebarTraffic 拥有侧栏流量的读数绘制、折叠和无障碍描述，MainWindow 只传入已格式化的链路快照及详情动作。详细规格归 UI 组合，原生效果与自动测试分别在验证报告结算。
 
-首页组合的尺寸投影由design/OverviewLayout从全局几何token派生，MainWindowOverview分配有界内容宽度与图表预算；OverviewBanner拥有品牌/指标构图，OverviewTargetGrid拥有均衡分列，OverviewTrafficPanel通过公开呈现接口复用同一图例/用量标签形成自然宽度摘要组。视口变化只重排UI，不改变字体偏好、采样或Controller命令；舒适/下限策略归[UI组合OV27](design/banapig-ui-ux-program.md)。
+首页由 MainWindowHome 组合。MainWindowDataDetails 负责网站访问检查与侧栏流量详情。流量面板持续接收真实采样，打开详情复用同一实例。旧视图号只保留内部槽位，不再登记页面。
 
 Windows GUI 入口在创建 `QApplication` 前选择 Qt Windows 插件的 FreeType 字体引擎（仅未显式指定 `QT_QPA_PLATFORM` 时）；这是全应用文字栅格策略，不改变系统 DPI、字体族/字阶或 Controller 状态。其他平台及明确指定的平台插件保留原选择，见 [U21 字体栅格设计](design/u21-windows-font-rasterization.md)。
 
@@ -97,9 +97,9 @@ UI 公开头只前向声明 `AppController`，在需要调用命令的实现文�
 
 模式写后回读失败会清空 AppState.mode，仅在 lastObservedMode 保留上次观测供提示。成员回读失败在 unconfirmedGroups 登记组名，UI 不再为旧成员绘制当前勾选；成功回读或完整组快照才撤销登记。这些字段随运行期快照发布，不持久化，不改变命令串行化。
 
-代理运行页只保留操作和节点；链路状态/监听归属集中于 MainWindowOverview 总览，配置版本留在详情。ADR0067 已替代旧运行上下文条并删除对应模块。TunnelPeersPage 作为二级诊断，从隧道运行摘要进入；四列表固定留在该页，运行页不搬运表格。诊断头只显示配置与采样，版本/会话范围在 tooltip；观测仍取同一 Controller 快照（ADR0069）。默认连接列补进程和上下行累计量；用户已有列偏好继续优先。
+首页拥有代理、隧道开关，节点与对端按启用状态展示。默认连接列补进程和上下行累计量；用户已有列偏好继续优先。
 
-UiTheme 的 TextRole/SurfaceRole 是全页字阶与容器的适配入口。字体族、字号和表面取值由设计 token 拥有，QSS 映射既有对象角色；secondary 仅表示颜色，字幕使用绝对 Caption 字阶。代码字体只用于显式代码编辑器。MainWindowOverview 独立拥有总览装配，工作区外壳不再同时装配总览；具体后续决定见 ADR0067/0068。
+UiTheme 的 TextRole/SurfaceRole 是全页字阶与容器的适配入口。字体族、字号和表面取值由设计 token 拥有，QSS 映射既有对象角色；secondary 仅表示颜色，字幕使用绝对 Caption 字阶。代码字体只用于显式代码编辑器。
 
 ## 2. 模块契约
 
@@ -317,6 +317,6 @@ DM24-G：SignedUpdateMetadata拥有独立签名身份协议及编译信任根，
 
 OV23补充：OverviewNodeSummary拥有首页当前叶子、按节点/代次/全局目标隔离的既有延迟缓存呈现及显式单节点测速来源；不新增网络/定时器，不抢占其他入口的测速队列。合同见ADR0093，自动测试overview_readonly_tests。
 
-总览复用HomeMetrics可见采样，以OverviewPageLifecycle管理启停；OverviewBanner纯渲染品牌与性能。AccessCheckBatch拥有最多24目标/3并发、与节点探测分离的取消权，目标配置归原WebsiteTargets设置。短屏布局按ADR0093的高度预算收拢重复指标，保留今日上传/下载与时间戳/独立双链路绘图区及实际时间轴，目标超量明示分页。未知OS观察不投影成默认用户状态或关闭开关，仅给检查入口，技术证据归诊断。
+网站访问检查复用 WebsiteTargets 与 AccessCheckBatch 的并发控制和取消逻辑。首页、侧栏和设置入口以[任务导航](design/banapig-task-navigation.md)为准。
 
 NS30实施：SidebarLayout拥有正常/短屏统一几何值，MainWindow及workspace容器只消费预算；FrostedMaterial拥有UI线程的两槽固定图片缓存，Surface和WidgetStyle菜单共享绘制，高对比回退纯色。导航保持单一NavigationItem renderer和显式功能徽标色，不将UI材质引入平台层或新增后台任务。

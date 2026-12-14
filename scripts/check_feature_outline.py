@@ -97,10 +97,8 @@ def stale_baseline(pending: dict[str, str], hits: list[str]) -> list[str]:
 # P6：data:* 六个旧映射迁到独立页后，view:proxylogs / view:proxyconnections /
 # view:proxytests 已是主容器；view:tunnellogs 已由日志功能的次要入口引用。条目均删除。
 RESERVED: dict[str, str] = {
-    "view:home": "结构性父容器：首页视图由 proxy:run 与 proxy:members 承载，功能引用这两个工作区页",
     "view:data": "结构性父容器：W3 已退役，旧 data:* 键由 RouteKey 归一化到独立页",
     "view:tunnel": "结构性父容器：隧道视图由 tunnel:run 与 tunnel:members 承载",
-    "view:home": "占位视图：内容复用运行页成员锚点，ADR 0063 后续批次迁移后再登记功能映射",
     "view:profiles": "旧键别名：影子配置页已退役，归一化到 view:proxyprofiles / view:tunnelprofiles",
 }
 

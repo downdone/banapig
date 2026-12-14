@@ -118,7 +118,7 @@ MainWindow::NavHighlight MainWindow::activeNavigation(const Route& route) const 
     case ViewIds::Home:   return {-1,int(WorkspaceArea::Proxy),int(WorkspacePage::Run)};
     case ViewIds::Rules:  return {ViewIds::Rules,-1,-1};
     case ViewIds::Settings: return {ViewIds::Settings,-1,-1};
-    default:              return {ViewIds::Overview,-1,-1};
+    default:              return {ViewIds::Home,-1,-1};
     }
 }
 void MainWindow::showTransientNotice(const QString& text, int milliseconds) {
@@ -209,6 +209,7 @@ void MainWindow::changeEvent(QEvent* event) {
 // 视图 ID 与页面栈下标一一对应。
 int MainWindow::stackIndex(int view) { return view==ViewIds::TunnelProfiles?ViewIds::ProxyProfiles:view; }
 void MainWindow::navigate(Route route) {
+    if (route.view==ViewIds::Overview) route=workspaceRoute(WorkspaceArea::Proxy,WorkspacePage::Run);
     if (route.view==ViewIds::Settings) ensureSettingsPage();
     if (route.view==ViewIds::Settings&&settingsWindowOpen()) {
         openSettingsWindow();

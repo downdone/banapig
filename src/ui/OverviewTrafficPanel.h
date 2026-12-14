@@ -1,6 +1,6 @@
 #pragma once
-// 总览流量面板：只读展示代理/隧道两条序列、当前速率、本次与今日累计。
-// 组件不持有控制器、不发起任何命令、不创建定时器；数据由总览装配在采样信号里推送。
+// 流量详情面板：只读展示代理/隧道两条序列、当前速率、本次与今日累计。
+// 组件不持有控制器、不发起任何命令、不创建定时器；数据由主窗口在采样信号里推送。
 // 空态区分「未启动」与「已启动但尚无采样」；没有样本时不画任何曲线（包括 0 线）。
 // 双序列用颜色 + 线型/标记双编码，符合 ADR 0061 的“不得只靠颜色”约束。
 
@@ -14,11 +14,10 @@
 #include <Qt>
 
 class QLabel;
-class QVBoxLayout;
 class QHBoxLayout;
+class QVBoxLayout;
 
 namespace banapig {
-namespace design {struct OverviewLayout;}
 
 class OverviewTrafficPanel final : public QFrame {
 public:
@@ -50,10 +49,6 @@ public:
     void setData(const Data& data);
     void setSummaryOnly();
     void setShortScreen(bool enabled);
-    void setLayoutDensity(const design::OverviewLayout& density);
-    void setChartHeight(int height);
-    int chartHeight() const;
-    int minimumChartHeight() const;
     const Data& data() const { return data_; }
 
     EmptyState emptyState() const;

@@ -482,34 +482,6 @@
       "kind": "reference"
     },
     {
-      "path": "docs/design/banapig-logo-v2/banana-motion/README.md",
-      "kind": "reference"
-    },
-    {
-      "path": "docs/design/banapig-logo-v2/front-study/README.md",
-      "kind": "reference"
-    },
-    {
-      "path": "docs/design/banapig-logo-v2/hug-cute-study/README.md",
-      "kind": "reference"
-    },
-    {
-      "path": "docs/design/banapig-logo-v2/hug-refined/README.md",
-      "kind": "reference"
-    },
-    {
-      "path": "docs/design/banapig-logo-v2/hug-study/README.md",
-      "kind": "reference"
-    },
-    {
-      "path": "docs/design/banapig-logo-v2/README.md",
-      "kind": "reference"
-    },
-    {
-      "path": "docs/design/banapig-logo-v2-design.md",
-      "kind": "reference"
-    },
-    {
       "path": "docs/design/banapig-ui-ux-program.md",
       "kind": "contract"
     },

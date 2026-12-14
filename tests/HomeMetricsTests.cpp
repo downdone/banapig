@@ -16,6 +16,7 @@
 #include <algorithm>
 #include <QLabel>
 #include <QToolButton>
+#include <QDialog>
 #include <QTemporaryDir>
 #include <QScrollArea>
 #include "platform/GlobalHotkeys.h"
@@ -122,16 +123,13 @@ private slots:
         auto* metrics=window.findChild<QWidget*>("overviewTrafficPanel"); QVERIFY(metrics); QVERIFY(!metrics->isVisible());
         QVERIFY(!window.findChild<QToolButton*>("homeDetailsDisclosure"));
         QVERIFY(!window.findChild<QWidget*>("homeOnboarding"));
-        // 流量已并入总览：进入总览后流量面板可见且为空态；离开后隐藏。
-        window.setPage(4); QCoreApplication::processEvents();
-        window.navigate(Route{ViewIds::Overview, kNoCategory, HomeAnchor::Control});
-        QCoreApplication::processEvents();
-        QCOMPARE(window.currentRoute().view,int(ViewIds::Overview));
+        banapig::test::requireChild<QToolButton>(&window,"sidebarTrafficDetails")->click();
         QTRY_VERIFY(metrics->isVisible());
         QVERIFY(window.findChild<QWidget*>("trafficEmptyState"));
         QVERIFY(!window.findChild<QPushButton*>("trafficNextStep"));
 
-        window.setPage(0); QCoreApplication::processEvents();
+        banapig::test::requireChild<QDialog>(&window,"trafficDetailsDialog")->reject();
+        window.setPage(0);
         QCOMPARE(window.currentRoute().view,int(ViewIds::Home));
         QVERIFY(!metrics->isVisible());
         window.hide(); QVERIFY(!window.isVisible());

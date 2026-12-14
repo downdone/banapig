@@ -104,12 +104,6 @@
       "reason": "brand name, not translatable"
     },
     {
-      "path": "src/ui/MainWindowOverview.cpp",
-      "rule": "error-mutation",
-      "snippet": "card.error = new QLabel(errorRow)",
-      "reason": "pre-existing; ratchet down"
-    },
-    {
       "path": "src/ui/MainWindowWireGuard.cpp",
       "rule": "literal-ui-text",
       "snippet": "setPlaceholderText(\"[Interface]\\n…\")",

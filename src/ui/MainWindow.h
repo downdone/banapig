@@ -79,7 +79,7 @@ private:
     // 两个工作区配置页。旧键 view:profiles 只是别名，解析后归一化到这两页之一。
     QWidget* proxyProfilesPage(); QWidget* tunnelProfilesPage();
     void composeProfilesPage();
-    QWidget* overviewPage(); QWidget* tunnelPage();
+    QWidget* trafficHost(); QWidget* tunnelPage();
     QWidget* workspaceNavigation();
     QWidget* sidebarTraffic(QWidget* parent);
     SidebarTraffic* sidebarTraffic_ = nullptr;

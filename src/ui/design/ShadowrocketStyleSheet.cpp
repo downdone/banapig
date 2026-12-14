@@ -275,7 +275,7 @@ QFrame#nodeDetailsDrawer QWidget#drawerBody { background: transparent; }
         QFrame[surfaceRole="panel"], QFrame#panel, QFrame#homeControlCard,
         QFrame#overviewTrafficPanel,
         QFrame#profileImportGroup, QFrame#remoteProfileGroup, QFrame#localProfileGroup,
-        QFrame#homeMetrics, QFrame#overview, QFrame#trafficChart {
+        QFrame#homeMetrics, QFrame#trafficChart {
             background: @Surface; border: @StrokeOutline solid @Border; border-radius: @RadiusMenu;
         }
         /* Content sections share one surface; Control belongs only to controls and explicit inset tools. */

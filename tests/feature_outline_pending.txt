@@ -6,7 +6,7 @@
 #
 # P6：6 行 data:* 旧映射已按当前实现迁到独立页，存量清零：
 #   F-DIAG-01 / F-U40-22 → view:proxylogs（次要入口 view:tunnellogs）
-#   F-U40-17 → view:overview
+#   F-U40-17 → view:home
 #   F-U40-18 → view:proxyconnections
 #   F-U40-19 / F-U40-20 → view:proxytests
 # 现在不允许再登记任何退役容器映射；新映射到 data:* 直接失败。

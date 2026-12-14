@@ -12,8 +12,8 @@
 """
 
 WIDGET_CONTAINERS = [
-    # 视图根（6）。Data 于 W3 退役，流量并入总览，旧 data:* 键映射到工作区独立页。
-    "view:home", "view:overview", "view:rules",
+    # 视图根（4）。旧总览键回到首页，流量详情由侧栏打开。
+    "view:home", "view:rules",
     "view:settings", "view:tunnel",
     # 工作区独立页（7，W2/W3）：每个入口一个视图、一个页面容器。
     # 2026-11-30：view:proxynodes 退役——节点信息回到运行页，旧键归一化到 view:home。
@@ -45,6 +45,7 @@ NON_UI = ["infra"]
 # 回归断言按名字引用），但不再绑定控件，也不得再被功能映射引用。
 # 两个门禁共同从这里取退役集合，避免各自维护一份名单而出现"一边退役一边绿"。
 RETIRED_VALUES = [
+    "view:overview",
     "view:proxynodes",
     "view:profiles",
     "view:data", "data:traffic", "data:connections", "data:tests", "data:logs",
@@ -60,6 +61,6 @@ PENDING_MIGRATION_VALUES = [
 # 二者都不产生独立控件，因此不进入绑定门禁，但仍作为"屏幕"出现在状态矩阵里。
 SCREEN_ROWS = WIDGET_CONTAINERS + SETTINGS_TASKS + WORKSPACE_STATES
 
-assert len(WIDGET_CONTAINERS) == 28, len(WIDGET_CONTAINERS)
+assert len(WIDGET_CONTAINERS) == 27, len(WIDGET_CONTAINERS)
 assert len(ROUTE_STATES) == 7, len(ROUTE_STATES)
-assert len(SCREEN_ROWS) == 35, len(SCREEN_ROWS)
+assert len(SCREEN_ROWS) == 34, len(SCREEN_ROWS)

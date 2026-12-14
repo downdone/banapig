@@ -24,22 +24,13 @@ struct OverviewStatus {
     bool emphasized = false;
 };
 
-struct OverviewAction {
-    QString text;
-    // true = 打开导入对话框；false = 进入该工作区的运行页。
-    bool opensImport = false;
-};
-
 struct OverviewAlert {
     QString reason;      // 空 = 无错误；错误行显示固定占位，避免抖动
     // 错误行只解释并导航；显式开关另复用启停命令，不能把查看错误变成自动重试。
     QString actionText;
 };
 
-OverviewStatus overviewProxyStatus(const AppState& state);
 OverviewStatus overviewTunnelStatus(const TunnelDetail& detail);
-OverviewAction overviewProxyAction(bool hasProfiles, const AppState& state);
-OverviewAction overviewTunnelAction(bool hasTunnelProfiles, const TunnelDetail& detail);
 // proxy 允许为空（投影缺失时按无错误处理）。函数不接收 AppState：
 // 代理卡只能看到代理链路自己的事实，全局 lastError 不是它的输入（否则隧道错误会串卡）。
 OverviewAlert overviewProxyAlert(const LinkState* proxy);

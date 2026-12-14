@@ -30,7 +30,7 @@ void GuiHost::show(int page) {
             bool restored=false;
             if (!settings.startupRoute.isEmpty())
                 if (const auto parsed=routeFromKey(settings.startupRoute))
-                    if (isRoutableView(*parsed)) { route_=parsed->view==ViewIds::Overview?workspaceRoute(WorkspaceArea::Proxy,WorkspacePage::Run):*parsed; restored=true; }
+                    if (isRoutableView(*parsed)) { route_=*parsed; restored=true; }
             if (!restored) {
                 const int startup=settings.startupPage;
                 if (startup==0) route_=workspaceRoute(WorkspaceArea::Proxy,WorkspacePage::Run);

@@ -198,7 +198,7 @@ add_library(banapig_ui STATIC src/ui/UiText.h src/ui/UiText.cpp src/ui/UiDialogs
     src/ui/ProxyBypassDialog.h src/ui/ProxyBypassDialog.cpp
     src/ui/CoreUpdateDialog.h src/ui/CoreUpdateDialog.cpp
     src/ui/MainWindowWireGuard.cpp
-    src/ui/MainWindowWorkspaces.cpp src/ui/MainWindowOverview.cpp
+    src/ui/MainWindowWorkspaces.cpp src/ui/MainWindowDataDetails.cpp
     src/ui/AppUpdateDialog.h src/ui/AppUpdateDialog.cpp
     src/ui/RemoteBackupDialog.h src/ui/RemoteBackupDialog.cpp
     src/ui/GeoDataDialog.h src/ui/GeoDataDialog.cpp
@@ -231,7 +231,7 @@ add_library(banapig_ui STATIC src/ui/UiText.h src/ui/UiText.cpp src/ui/UiDialogs
 target_link_libraries(banapig_ui PUBLIC banapig_engine Qt6::Widgets banapig_qrcode)
 target_sources(banapig_ui PRIVATE src/ui/RuleBuilderPanel.h src/ui/RuleBuilderPanel.cpp)
 target_sources(banapig_ui PRIVATE src/ui/LanguagePreferenceRow.h src/ui/LanguagePreferenceRow.cpp)
-target_sources(banapig_ui PRIVATE src/ui/OverviewNodeSummary.h src/ui/OverviewNodeSummary.cpp src/ui/OverviewAccessCheck.h src/ui/OverviewAccessCheck.cpp src/ui/OverviewAccessCard.h src/ui/OverviewAccessCard.cpp src/ui/OverviewBanner.h src/ui/OverviewBanner.cpp src/ui/design/OverviewLayout.h src/ui/OverviewTargetGrid.h src/ui/OverviewPageLifecycle.cpp src/ui/OverviewAccessDetails.h src/ui/OverviewAccessDetails.cpp)
+target_sources(banapig_ui PRIVATE src/ui/OverviewNodeSummary.h src/ui/OverviewNodeSummary.cpp src/ui/OverviewAccessCheck.h src/ui/OverviewAccessCheck.cpp src/ui/OverviewAccessCard.h src/ui/OverviewAccessCard.cpp src/ui/OverviewTargetGrid.h src/ui/OverviewAccessDetails.h src/ui/OverviewAccessDetails.cpp)
 
 add_executable(Banapig WIN32 src/main.cpp src/qualification/QualificationRun.h src/qualification/QualificationRun.cpp)
 set_target_properties(Banapig PROPERTIES OUTPUT_NAME Banapig)
@@ -461,7 +461,7 @@ add_executable(banapig_tests tests/EngineTests.cpp tests/MockHttp.h tests/MockHt
         logsPagesFilterByWorkspaceAndKeepOwnState
         -o "${CMAKE_BINARY_DIR}/workspace-pages-ui.xml,xml")
     set_tests_properties(workspace_pages_ui PROPERTIES TIMEOUT 100 ENVIRONMENT "QT_QPA_PLATFORM=offscreen" LABELS "ui")
-    add_test(NAME overview_readonly_tests COMMAND banapig_ui_tests overviewIssuesNoCommands overviewFailureRowsExplainWithoutCommands overviewCardsKeepTheirOwnErrorSource overviewAccessCardsShareEditableTargetsWithoutImplicitChecks overviewQuickControlsFollowObservedState overviewCurrentNodeUsesExplicitProbeAndExactResults -o "${CMAKE_BINARY_DIR}/overview-readonly-tests.xml,xml")
+    add_test(NAME overview_readonly_tests COMMAND banapig_ui_tests legacyOverviewRestoresHomeWithoutCommands overviewCardsKeepTheirOwnErrorSource overviewAccessCardsShareEditableTargetsWithoutImplicitChecks overviewCurrentNodeUsesExplicitProbeAndExactResults -o "${CMAKE_BINARY_DIR}/overview-readonly-tests.xml,xml")
 set_tests_properties(overview_readonly_tests PROPERTIES TIMEOUT 60 ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
 
 add_test(NAME ui_components COMMAND banapig_ui_tests switchKnobKeepsContrastAcrossThemes providerToolbarWrapsInsideOneScrollingTask profileUpdateActivityUsesAcceptedObjectAndClearsAfterCompletion profileCardsShareCompactStateAndIdentitySlots importModesKeepCompactRowsAndConditionalPolicy profileTaskWindowRetainsGuardsAndChildDraft emphasisFontProducesHeavierGlyphs toolbarControlsAlignActualBounds trayBaseDoesNotNeedOptionalImagePlugins profileSelectionKeepsWhiteSurface disabledControlsUseDisabledColour interactiveTargetsMeetMinimum fixedHeightsFollowTextScale groupPickerShowsNoMatchHint popupShellSharesDismissalAndFocusContract groupPickerEmptyStateDoesNotReserveBottomSpace rulesReadOnlyPageHasSingleSurface stateFillStepsArePerceptible dialogButtonsMeetControlHeight settingsRowsFitAtNarrowWidthAndLargeText fontTiersAreUnified menuRowsShareOneHeight drawerGeometryUsesNamedTokens
@@ -469,9 +469,7 @@ add_test(NAME ui_components COMMAND banapig_ui_tests switchKnobKeepsContrastAcro
         repeatNavigationShowsTransientNotice navigationAndCloseDuringPendingWriteGiveFeedback
         navigationMovesFocusIntoPage sidebarToolButtonsActivateWithReturn
         taskWorkspaceEscapeReturnsAndRestoresFocus trayShowKeepsOpenTask
-        lightweightReopenKeepsStatusQuiet overviewRefreshIsQuiet
-        overviewPrimaryActionFollowsConfigurationState overviewFailureRowsShowReasonAndRetry
-        overviewIsReadOnly overviewFieldsAlignAndElide
+        lightweightReopenKeepsStatusQuiet
         routeKeysRoundTripAndLegacyStaysStable
         statusWordsAgreeWithEachOther unknownObservationIsNotAUserStatus
         profileTaskContainersAppearOnlyWhenOpened

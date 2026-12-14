@@ -8,7 +8,6 @@
     "view:proxylogs",
     "view:settings",
     "view:proxytests",
-    "view:overview",
     "view:tunnellogs",
     "view:tunnel",
     "proxy:run",
@@ -55,11 +54,6 @@
       "unit": "view:proxytests",
       "view": 10,
       "area": 1
-    },
-    {
-      "unit": "view:overview",
-      "view": 5,
-      "area": 0
     },
     {
       "unit": "view:tunnellogs",

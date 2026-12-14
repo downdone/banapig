@@ -2,7 +2,6 @@
 homeStatDetails
 localProfileGroup
 localProfileHeading
-overview
 profileDetailsPage
 profileImportGroup
 profileRowMark

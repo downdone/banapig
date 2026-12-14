@@ -87,15 +87,15 @@ std::optional<Route> routeFromKey(QStringView key) {
             return Route{ViewIds::ProxyProfiles, kNoCategory, HomeAnchor::Control, -1, WorkspaceArea::Proxy};
         }
         // 2026-11-30：view:proxynodes 退役为旧键别名——节点信息归运行页，不再有独立节点页。
-        if (rest == QStringLiteral("proxynodes"))
+        if (rest == QStringLiteral("proxynodes") || rest == QStringLiteral("overview"))
             return Route{ViewIds::Home, kNoCategory, HomeAnchor::Control, -1, WorkspaceArea::Proxy};
-        // W3：Data 退役，旧键 view:data 按区域映射到新页（traffic→Overview 由 W4 完成图表）：
-        // 无后缀→总览；@proxy→代理日志；@tunnel→隧道日志；@nodes→运行页（节点区在运行页内）。
+        // W3：Data 退役，旧键 view:data 按区域映射到新页（旧流量键回到首页）：
+        // 无后缀→首页；@proxy→代理日志；@tunnel→隧道日志；@nodes→运行页（节点区在运行页内）。
         if (view == ViewIds::Data) {
             if (route.area == WorkspaceArea::Tunnel) return Route{ViewIds::TunnelLogs, kNoCategory, HomeAnchor::Control, -1, WorkspaceArea::Tunnel};
             if (route.area == WorkspaceArea::Proxy) return Route{ViewIds::ProxyLogs, kNoCategory, HomeAnchor::Control, -1, WorkspaceArea::Proxy};
             if (anchor == HomeAnchor::Nodes) return Route{ViewIds::Home, kNoCategory, HomeAnchor::Control, -1, WorkspaceArea::Proxy};
-            return Route{ViewIds::Overview};
+            return workspaceRoute(WorkspaceArea::Proxy,WorkspacePage::Run);
         }
         route.view = view;
         route.anchor = anchor;
@@ -119,10 +119,10 @@ std::optional<Route> routeFromKey(QStringView key) {
         if (mark >= 0) rest.truncate(mark);
         const int tab = dataTabFromKey(rest);
         if (tab < 0) return std::nullopt;
-        // W3 旧键映射（§六）：traffic→Overview（W4 接入图表）；connections→ProxyConnections；
+        // W3 旧键映射（§六）：traffic→Home；connections→ProxyConnections；
         // tests→ProxyTests；logs→ProxyLogs（无 area 或 @proxy）/ TunnelLogs（@tunnel）。
         switch (ViewIds::dataTabFromIndex(tab)) {
-        case ViewIds::DataTab::Traffic: return Route{ViewIds::Overview};
+        case ViewIds::DataTab::Traffic: return workspaceRoute(WorkspaceArea::Proxy,WorkspacePage::Run);
         case ViewIds::DataTab::Connections:
             return Route{ViewIds::ProxyConnections, kNoCategory, HomeAnchor::Control, -1, WorkspaceArea::Proxy};
         case ViewIds::DataTab::Tests:

@@ -277,7 +277,7 @@ private slots:
         c.initialize(); QTRY_COMPARE(init.size(),1);
         MainWindow window(&c); window.show();
         QJsonArray report;
-        const QList<int> views{ViewIds::Overview,ViewIds::Home,ViewIds::ProxyProfiles,ViewIds::ProxyConnections,
+        const QList<int> views{ViewIds::Home,ViewIds::ProxyProfiles,ViewIds::ProxyConnections,
             ViewIds::ProxyTests,ViewIds::ProxyLogs,ViewIds::Tunnel,ViewIds::TunnelPeers,ViewIds::TunnelProfiles,
             ViewIds::TunnelLogs,ViewIds::Settings,ViewIds::Rules};
         for (const auto& theme:QStringList{"light","dark"}) for (const int scale:{100,120}) {
@@ -534,7 +534,7 @@ private slots:
             }
         }
         UiTheme::setPreferences("light",100); window.resize(1040,720);
-        window.navigate(Route{ViewIds::Overview});
+        banapig::test::requireChild<QToolButton>(&window,"sidebarTrafficDetails")->click();
         auto* traffic=dynamic_cast<OverviewTrafficPanel*>(banapig::test::requireChild<QFrame>(&window,"overviewTrafficPanel")); QVERIFY(traffic);
         OverviewTrafficPanel::Data sample; sample.proxyRunning=true; sample.proxyRateKnown=true;
         for (int i=0;i<30;++i) {
@@ -544,7 +544,7 @@ private slots:
             sample.totals.proxy.todayUp=sample.totals.proxy.runUp; sample.totals.proxy.todayDown=sample.totals.proxy.runDown;
             traffic->setData(sample);
         }
-        capture("overview");
+        banapig::test::requireChild<QDialog>(&window,"trafficDetailsDialog")->reject();
         window.navigate(workspaceRoute(WorkspaceArea::Proxy,WorkspacePage::Run));
         QVERIFY(!window.findChild<QWidget*>("proxyRunContext"));
         QVERIFY(!banapig::test::requireChild<QLabel>(&window,"localProxyStatus")->isVisible()); capture("proxy-run");
@@ -603,12 +603,8 @@ private slots:
             const auto output=qEnvironmentVariable("BANAPIG_UI_SCREENSHOTS");
             if (!output.isEmpty()) { QVERIFY(QDir().mkpath(output)); QCoreApplication::processEvents(); QVERIFY(window.grab().save(output+"/baseline-"+name+".png")); }
         };
-        window.navigate(Route{ViewIds::Overview});
-        QTest::mouseClick(banapig::test::requireChild<QPushButton>(&window,"overviewProxyAction"),Qt::LeftButton);
-        QCOMPARE(window.currentRoute().view,int(ViewIds::ProxyProfiles));
-        window.navigate(Route{ViewIds::Overview});
-        QTest::mouseClick(banapig::test::requireChild<QPushButton>(&window,"overviewTunnelAction"),Qt::LeftButton);
-        QCOMPARE(window.currentRoute().view,int(ViewIds::TunnelProfiles));
+        window.navigate(workspaceRoute(WorkspaceArea::Proxy,WorkspacePage::Run));
+        QVERIFY(!window.findChild<QWidget*>("workspaceOverview"));
         Profile p; p.id=newId(); p.name="日常"; p.active=QString(64,'a'); p.candidate=QString(64,'b');
         const_cast<QVector<Profile>&>(c.profiles()).append(p);
         auto& state=const_cast<AppState&>(c.state()); state.activeProfile=p.id; state.core=CoreState::Running; state.ready=true; state.proxy=ProxyState::Owned;

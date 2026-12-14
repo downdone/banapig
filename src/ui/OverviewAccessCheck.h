@@ -9,10 +9,8 @@
 #include <functional>
 class QLabel;
 class QPushButton;
-class QVBoxLayout;
 
 namespace banapig {
-namespace design {struct OverviewLayout;}
 class AppController;
 struct AccessCheckResult;
 class OverviewTargetGrid;
@@ -20,17 +18,15 @@ class OverviewAccessCard;
 class OverviewAccessCheck final:public QWidget {
 public:
     OverviewAccessCheck(AppController* controller,std::function<void(const AccessCheckResult&)> recover,std::function<void()> allWebsites,QWidget* parent=nullptr);
-    void setLayoutDensity(const design::OverviewLayout& density);
 private:
     void paginate();
     void rebuildTargets();
     void refresh();
     AppController* controller_;
-    OverviewTargetGrid* targets_;QVBoxLayout* body_;
+    OverviewTargetGrid* targets_;
     QList<QPair<QString,OverviewAccessCard*>> cards_;
     QWidget* pageTools_;QLabel* pageCount_;int pageSize_=24,pageIndex_=0;
     QPushButton* all_;
-    bool compact_=false;
     std::function<void(const AccessCheckResult&)> recover_;
 };
 }

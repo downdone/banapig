@@ -26,7 +26,6 @@
 | 容器 | empty-none | empty-filter | loading | content | failed | cancelled | unavailable | stale | dirty | disabled |
 |---|---|---|---|---|---|---|---|---|---|---|
 | `view:home` | impl:homeNodeEmptySpace | N/A:首页无筛选 | N/A:首页无异步加载 | impl:homeCurrentNode | impl:operationAlarm | N/A:首页无取消 | impl:homeSetupAction | impl:homeTakeoverStatus | N/A:首页无草稿 | impl:systemProxy |
-| `view:overview` | impl:trafficEmptyState | N/A:总览无筛选 | N/A:总览无加载态 | impl:overviewTrafficPanel | N/A:总览无失败态 | N/A:总览无取消 | N/A:总览无权限态 | impl:overviewTunnelStatus | N/A:总览无草稿 | N/A:总览只读展示 |
 | `view:rules` | impl:rulesRuntimeEmpty | N/A:该容器没有独立的无匹配标记 | impl:rulesSkeleton | impl:rulesProfiles | impl:rulesRuntimeEmpty | N/A:规则无取消 | impl:rulesRuntimeEmpty | N/A:规则无过期态 | N/A:只读页无草稿（编辑走覆盖层） | impl:rulesProfiles |
 | `view:settings` | N/A:设置恒有内容 | N/A:该容器没有独立的无匹配标记 | N/A:设置无加载态 | impl:settingsDirectory | N/A:设置页的失败在状态栏呈现 | N/A:设置无取消 | N/A:该行禁用态由设置页统一处理 | N/A:设置无过期态 | N/A:根设置不持有确认任务草稿 | impl:settingsRuntimeRow |
 | `view:tunnel` | impl:workspaceTunnelEmpty | N/A:隧道无筛选 | impl:tunnelWorkspaceToggle | impl:workspaceTunnelStatus | impl:wireGuardNotice | impl:wireGuardImportStatus | impl:tunnelWorkspaceAction | N/A:隧道无过期态 | impl:wireGuardNotice | impl:tunnelWorkspaceToggle |
@@ -62,11 +61,11 @@
 | `tray:menu` | N/A:托盘菜单恒有内容 | N/A:托盘无筛选 | N/A:托盘无加载态 | impl:trayStatusHeader | N/A:托盘无失败态 | N/A:托盘无取消 | impl:trayProxyMaster | N/A:托盘无过期态 | N/A:托盘无草稿 | impl:trayProxyMaster |
 
 W3 起数据页退役：`view:data` 与 `data:traffic`/`data:connections`/`data:tests`/`data:logs` 四个页签容器不再有独立控件，
-其状态由 `view:overview`（流量）、`view:proxyconnections`、`view:proxytests`、`view:proxylogs`、`view:tunnellogs`
+其状态由 `view:home`（流量）、`view:proxyconnections`、`view:proxytests`、`view:proxylogs`、`view:tunnellogs`
 各自的行承载；旧 `data:*` 路由键映射见 `docs/design/workspace-pages-plan.md` §六。
 日志保留代理/隧道双页（ADR 0063）：主容器是 `view:proxylogs`，`view:tunnellogs` 只作次要入口，两行都要维护。
 `view:proxynodes` 已于 2026-11-30 退役：代理的节点列表/搜索/筛选/测速/选择回到运行页，`view:home@nodes` 与旧整数 2 归一化到 `view:home`，不留可导航空页；`view:tunnelpeers` 仍是占位视图（内容复用运行页成员锚点），待 ADR 0063 后续批次迁移后再补实际标记。
-W4 的总览流量面板不再单列容器行，其空态/内容标记记在 `view:overview` 行（`trafficEmptyState` / `overviewTrafficPanel`）。
+侧栏流量面板复用同一采样序列，详情由侧栏打开。
 
 容器标识与实现名的对应：`settings:about` 是 `ContainerIds.h` 的登记值，但设置目录在 P2.3 已把“关于/更新”合并为
 任务键 `update`（内容落在 `settingsUpdatePage`，只读版本块仍用 `aboutTask` 定位）。改名需要先改 `ContainerIds.h`

@@ -3,20 +3,6 @@
 
 namespace banapig {
 
-OverviewStatus overviewProxyStatus(const AppState& state) {
-    if (state.core == CoreState::Starting)
-        return {QCoreApplication::translate("Navigation","Connecting"), QStringLiteral("warning"), false};
-    if (state.core == CoreState::Running && !state.ready)
-        return {QCoreApplication::translate("Navigation","Connecting"), QStringLiteral("warning"), false};
-    if (state.core == CoreState::Stopping) return {QCoreApplication::translate("Navigation","Turning off"), QStringLiteral("warning"), false};
-    if (state.core == CoreState::Failed) return {QCoreApplication::translate("Navigation","Connection failed"), QStringLiteral("error"), false};
-    if(state.tunObserved)return {QCoreApplication::translate("Navigation","On"),QStringLiteral("success"),true};
-    if(state.proxy==ProxyState::Owned)return {QCoreApplication::translate("Navigation","On"),QStringLiteral("success"),true};
-    if(state.proxy==ProxyState::External)return {QCoreApplication::translate("Navigation","Another proxy is on"),QString(),false};
-    if(state.proxy==ProxyState::Unknown)return {QString(),QString(),false};
-    return {QCoreApplication::translate("Navigation","Off"), QString(), false};
-}
-
 OverviewStatus overviewTunnelStatus(const TunnelDetail& detail) {
     if (detail.phase == QStringLiteral("connecting")) return {QCoreApplication::translate("Navigation","Connecting"), QStringLiteral("warning"), false};
     if (detail.phase == QStringLiteral("disconnecting")) return {QCoreApplication::translate("Navigation","Disconnecting"), QStringLiteral("warning"), false};
@@ -24,18 +10,6 @@ OverviewStatus overviewTunnelStatus(const TunnelDetail& detail) {
     if (detail.active && detail.phase.isEmpty()) return {QCoreApplication::translate("Navigation","Connected"), QStringLiteral("success"), true};
     if (!detail.error.isEmpty()) return {QCoreApplication::translate("Navigation","Connection failed"), QStringLiteral("error"), false};
     return {QCoreApplication::translate("Navigation","Disconnected"), QString(), false};
-}
-
-OverviewAction overviewProxyAction(bool hasProfiles, const AppState& state) {
-    if (!hasProfiles) return {QCoreApplication::translate("Navigation","Import profile"), true};
-    if (state.ready) return {QCoreApplication::translate("Navigation","View run page"), false};
-    return {QCoreApplication::translate("Navigation","Open run page"), false};
-}
-
-OverviewAction overviewTunnelAction(bool hasTunnelProfiles, const TunnelDetail& detail) {
-    if (detail.active && detail.phase.isEmpty()) return {QCoreApplication::translate("Navigation","View run page"), false};
-    if (!hasTunnelProfiles&&!detail.active&&!detail.cleanupPending&&detail.phase.isEmpty()) return {QCoreApplication::translate("Navigation","Import profile"), true};
-    return {QCoreApplication::translate("Navigation","Open run page"), false};
 }
 
 OverviewAlert overviewProxyAlert(const LinkState* proxy) {

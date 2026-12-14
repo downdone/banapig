@@ -20,7 +20,7 @@ QString viewName(int view) {
 } // namespace
 
 Route workspaceRoute(WorkspaceArea area, WorkspacePage page) {
-    if (area==WorkspaceArea::Global) return Route{ViewIds::Overview};
+    if (area==WorkspaceArea::Global) return workspaceRoute(WorkspaceArea::Proxy,WorkspacePage::Run);
     // 2026-11-30：代理的节点列表/搜索/筛选/测速/选择回到运行页内，不再是独立成员页；
     // 成员页只剩隧道侧（Peer 有独立页，Peer 表在运行页与 Peer 页之间共用）。
     if (page==WorkspacePage::Members) {
@@ -31,8 +31,8 @@ Route workspaceRoute(WorkspaceArea area, WorkspacePage page) {
     Route target{area==WorkspaceArea::Proxy?ViewIds::Home:ViewIds::Tunnel};
     target.area=area;
     if (page==WorkspacePage::Traffic) {
-        // W3：数据页退役，流量并入总览（W4 实现图表）；旧入口先落到总览，键本体不丢。
-        return Route{ViewIds::Overview};
+        // Legacy traffic bookmarks restore Home. Live traffic details belong to the sidebar.
+        return workspaceRoute(WorkspaceArea::Proxy,WorkspacePage::Run);
     }
     if (page==WorkspacePage::Logs) {
         target.view=area==WorkspaceArea::Tunnel?ViewIds::TunnelLogs:ViewIds::ProxyLogs;
@@ -102,7 +102,7 @@ bool isRoutableView(const Route& route) {
         return route.anchor == HomeAnchor::Control || route.anchor == HomeAnchor::Nodes;
     // Data 已退役：不再可路由（旧键由 routeFromKey 映射到新页）。
     const bool known = route.view == ViewIds::Rules
-        || route.view == ViewIds::Settings || route.view==ViewIds::Overview
+        || route.view == ViewIds::Settings
         || route.view==ViewIds::ProxyProfiles || route.view==ViewIds::ProxyConnections
         || route.view==ViewIds::ProxyTests || route.view==ViewIds::ProxyLogs || route.view==ViewIds::TunnelPeers
         || route.view==ViewIds::TunnelProfiles || route.view==ViewIds::TunnelLogs;

@@ -466,13 +466,8 @@ private slots:
         emit controller.stateChanged();
         emit controller.proxiesChanged();
         window.navigate(Route{ViewIds::Overview});
-        QVERIFY(banapig::test::requireChild<QWidget>(&window,"workspaceOverview")->isVisible());
-        QCOMPARE(banapig::test::requireChild<QLabel>(&window,"overviewProxyProfile")->text(),QString("Dashboard fixture"));
-        QCOMPARE(banapig::test::requireChild<QLabel>(&window,"overviewProxyEndpoint")->text(),QString("监听状态待确认"));
-        QCOMPARE(banapig::test::requireChild<QLabel>(&window,"overviewTunnelProfile")->text(),QString("Office"));
-        QCOMPARE(banapig::test::requireChild<QLabel>(&window,"overviewTunnelRoutes")->text(),QString("连接后生效"));
-        QCOMPARE(banapig::test::requireChild<QLabel>(&window,"overviewTunnelHandshake")->text(),QString("—"));
-        QVERIFY(capture("workspace-overview"));
+        QCOMPARE(window.currentRoute().view,int(ViewIds::Home));
+        QVERIFY(!window.findChild<QWidget*>("workspaceOverview"));
         window.navigate(workspaceRoute(WorkspaceArea::Proxy,WorkspacePage::Run));
         auto* contentSurface=window.findChild<QWidget*>("contentSurface");
         const auto edge=contentSurface->x();
@@ -542,9 +537,7 @@ private slots:
         nodeSearch->clear();
         observed.proxy=ProxyState::Disabled;
         emit controller.stateChanged();
-        // W4：流量页已并入总览；代理/隧道两个旧入口都落到只读流量面板，旧分栏控件退役。
-        window.navigate(workspaceRoute(WorkspaceArea::Proxy,WorkspacePage::Traffic));
-        QCOMPARE(window.currentRoute(),Route{ViewIds::Overview});
+        banapig::test::requireChild<QToolButton>(&window,"sidebarTrafficDetails")->click();
         auto* trafficPanel=window.findChild<QWidget*>("overviewTrafficPanel");
         QVERIFY(trafficPanel&&trafficPanel->isVisible());
         auto* proxyRate=window.findChild<QLabel*>("trafficProxyRate");
@@ -556,12 +549,11 @@ private slots:
         QCOMPARE(proxyRate->text(),QString("—"));
         QCOMPARE(tunnelRate->text(),QString("—"));
         QVERIFY(banapig::test::requireChild<QFrame>(&window,"overviewTrafficPanel")->toolTip().contains("直连"));
-        window.navigate(workspaceRoute(WorkspaceArea::Tunnel,WorkspacePage::Traffic));
-        // 隧道工作区的流量入口同样归到总览：两条序列都保留，不是二选一。
-        QCOMPARE(window.currentRoute(),Route{ViewIds::Overview});
+        QCOMPARE(window.currentRoute().view,int(ViewIds::Home));
         QVERIFY(trafficPanel->isVisible());
         QVERIFY(banapig::test::requireChild<QLabel>(&window,"trafficProxyLegend")->isVisible());
         QVERIFY(banapig::test::requireChild<QLabel>(&window,"trafficTunnelLegend")->isVisible());
+        banapig::test::requireChild<QDialog>(&window,"trafficDetailsDialog")->reject();
         controller.diagnostics()->append("wireguard","tunnel work area fixture");
         controller.diagnostics()->append("core","proxy work area fixture");
         // W3：两个工作区各有独立日志页：隧道页是 tunnelLogView，代理页才是 logView。
@@ -2322,12 +2314,12 @@ private slots:
         MainWindow window(&controller); window.resize(1040,720); window.show(); QTest::qWait(30);
         auto* notice=banapig::test::requireChild<QLabel>(&window,"transientNotice");
         auto* message=banapig::test::requireChild<QLabel>(&window,"operationMessage");
-        window.navigate(Route{ViewIds::Overview}); QCoreApplication::processEvents();
+        window.navigate(workspaceRoute(WorkspaceArea::Proxy,WorkspacePage::Run)); QCoreApplication::processEvents();
         QVERIFY2(notice->text().isEmpty(),"首次导航不应产生「已在该页」提示");
         const auto operation=message->text();
-        window.navigate(Route{ViewIds::Overview}); QCoreApplication::processEvents();
+        window.navigate(workspaceRoute(WorkspaceArea::Proxy,WorkspacePage::Run)); QCoreApplication::processEvents();
         QVERIFY(notice->text().isEmpty());
-        QCOMPARE(window.currentRoute().view,int(ViewIds::Overview));
+        QCOMPARE(window.currentRoute().view,int(ViewIds::Home));
         // 独立短提示位：最近操作段原样保留。
         QCOMPARE(message->text(),operation);
         QTRY_VERIFY_WITH_TIMEOUT(notice->text().isEmpty(),2600);
@@ -2369,7 +2361,7 @@ private slots:
             auto* focused=window.focusWidget();
             return focused && (focused==page || page->isAncestorOf(focused));
         };
-        for (const int view:{ViewIds::Overview,ViewIds::Profiles,ViewIds::Settings}) {
+        for (const int view:{ViewIds::Profiles,ViewIds::Home,ViewIds::Settings}) {
             window.navigate(Route{view}); QCoreApplication::processEvents();
             auto* page=pages->currentWidget();
             QVERIFY2(page!=nullptr,"页面栈缺少当前页");
@@ -2384,11 +2376,11 @@ private slots:
         controller.initialize(); QTRY_COMPARE(initialized.size(),1);
         MainWindow window(&controller); window.resize(1040,720); window.show();
         window.activateWindow(); QApplication::setActiveWindow(&window); QTest::qWait(30);
-        window.navigate(Route{ViewIds::Overview}); QCoreApplication::processEvents();
+        window.navigate(workspaceRoute(WorkspaceArea::Proxy,WorkspacePage::Run)); QCoreApplication::processEvents();
         auto* gear=banapig::test::requireChild<QToolButton>(&window,"sidebarSettings");
         banapig::test::keyboardFocus(gear); QCoreApplication::processEvents();
         QTest::keyClick(gear,Qt::Key_Return); QCoreApplication::processEvents();
-        QCOMPARE(window.currentRoute().view,int(ViewIds::Overview));
+        QCOMPARE(window.currentRoute().view,int(ViewIds::Home));
         QVERIFY(banapig::test::requireChild<QDialog>(&window,"settingsWindow")->isVisible());
         QVERIFY(!gear->isChecked());
     }
@@ -2455,249 +2447,25 @@ private slots:
         host.dispose();
     }
 
-    // 批 3 刷新性能：1000 次路由刷新信号后总览不重排（字段/状态未变化不写 UI）。
-    void overviewRefreshIsQuiet() {
-        QTemporaryDir data; QVERIFY(seedDashboardFixture(data.path()));
-        AppController controller(data.path(),true); QSignalSpy initialized(&controller,&AppController::initialized);
-        controller.initialize(); QTRY_COMPARE(initialized.size(),1);
-        MainWindow window(&controller); window.resize(1040,720); window.show();
-        window.navigate(Route{ViewIds::Overview}); QCoreApplication::processEvents(); QTest::qWait(30);
-        QCoreApplication::processEvents();
-        auto* page=banapig::test::requireChild<QWidget>(&window,"workspaceOverview");
-        QVERIFY(page->layout());
-        LayoutRequestCounter layoutCounter;
-        page->installEventFilter(&layoutCounter);
-        for (auto* child:page->findChildren<QWidget*>()) child->installEventFilter(&layoutCounter);
-        QStringList before;
-        for (const auto* name:{"overviewProxyStatus","overviewTunnelStatus","overviewProxyProfile","overviewTunnelProfile"})
-            before<<banapig::test::requireChild<QLabel>(&window,name)->text();
-        QElapsedTimer timer; timer.start();
-        for (int i=0;i<1000;++i) window.displayRouteChanged();
-        QCoreApplication::processEvents();
-        QCOMPARE(layoutCounter.count,0);
-        QStringList after;
-        for (const auto* name:{"overviewProxyStatus","overviewTunnelStatus","overviewProxyProfile","overviewTunnelProfile"})
-            after<<banapig::test::requireChild<QLabel>(&window,name)->text();
-        QCOMPARE(after,before);
-        QVERIFY2(timer.elapsed()<3000,qPrintable(QStringLiteral("1000 次刷新耗时 %1ms").arg(timer.elapsed())));
+    void legacyOverviewRestoresHomeWithoutCommands() {
+        QTemporaryDir root;
+        auto platform=std::make_shared<ConsentPlatform>();
+        AppController controller(root.path(),true,nullptr,platform);
+        QSignalSpy init(&controller,&AppController::initialized);
+        controller.initialize();QTRY_COMPARE(init.size(),1);
+        MainWindow window(&controller);window.show();
+        QSignalSpy commands(&controller,&AppController::operationStarted);
+        const auto legacy=routeFromKey(QStringLiteral("view:overview"));
+        QVERIFY(legacy);
+        window.navigate(*legacy);
+        QCOMPARE(window.currentRoute(),workspaceRoute(WorkspaceArea::Proxy,WorkspacePage::Run));
+        QVERIFY(!window.findChild<QWidget*>("overviewBanner"));
+        QVERIFY(!window.findChild<QWidget*>("workspaceOverview"));
+        QVERIFY(!window.findChild<QWidget*>("overviewAccessCheck"));
+        QCOMPARE(commands.size(),0);
+        QCOMPARE(platform->writes,0);
     }
 
-    // 批 4：主行动三态（无配置 / 有配置未运行 / 运行中）文案不同、目标正确。
-    void overviewPrimaryActionFollowsConfigurationState() {
-        // 纯投影层：离屏用例没有真实内核，运行中态的 AppState 直接构造后断言。
-        AppState ready; ready.core=CoreState::Running; ready.ready=true; ready.mode="rule";ready.proxy=ProxyState::Owned;
-        AppState idle; idle.core=CoreState::Stopped; idle.activeProfile="profile-1";idle.proxy=ProxyState::Disabled;
-        AppState empty=idle; empty.activeProfile.clear();
-        QCOMPARE(overviewProxyAction(false,empty).text,QString("导入配置"));
-        QVERIFY(overviewProxyAction(false,empty).opensImport);
-        QCOMPARE(overviewProxyAction(true,idle).text,QString("打开运行页"));
-        QVERIFY(!overviewProxyAction(true,idle).opensImport);
-        QCOMPARE(overviewProxyAction(true,ready).text,QString("查看运行页"));
-        QVERIFY(!overviewProxyAction(true,ready).opensImport);
-        QCOMPARE(overviewProxyStatus(ready).text,QString("已开启"));
-        QCOMPARE(overviewProxyStatus(ready).state,QString("success"));
-        QVERIFY(overviewProxyStatus(ready).emphasized);
-        QCOMPARE(overviewProxyStatus(idle).state,QString());
-        QVERIFY(!overviewProxyStatus(idle).emphasized);
-        QCOMPARE(overviewProxyStatus(ready).state,QString("success"));
-        TunnelDetail tunnelIdle;
-        QCOMPARE(overviewTunnelAction(false,tunnelIdle).text,QString("导入配置"));
-        QVERIFY(overviewTunnelAction(true,tunnelIdle).text==QString("打开运行页"));
-        tunnelIdle.active=true;
-        QCOMPARE(overviewTunnelAction(true,tunnelIdle).text,QString("查看运行页"));
-        QCOMPARE(overviewTunnelStatus(tunnelIdle).state,QString("success"));
-        QVERIFY(overviewTunnelStatus(tunnelIdle).emphasized);
-        TunnelDetail tunnelError; tunnelError.cleanupPending=true;
-        QCOMPARE(overviewTunnelStatus(tunnelError).state,QString("error"));
-        QCOMPARE(overviewTunnelAlert(nullptr,tunnelError).actionText,QString("前往运行页"));
-        QVERIFY(overviewTunnelAlert(nullptr,tunnelError).reason.contains("清理"));
-
-        // UI：无配置 → 导入配置，点击后落在导入对话框。
-        {
-            QTemporaryDir data;auto platform=std::make_shared<ConsentPlatform>();AppController controller(data.path(),true,nullptr,platform);
-            QSignalSpy initialized(&controller,&AppController::initialized);
-            controller.initialize(); QTRY_COMPARE(initialized.size(),1);
-            MainWindow window(&controller); window.resize(1040,720); window.show();
-            window.navigate(Route{ViewIds::Overview}); QCoreApplication::processEvents(); QTest::qWait(20);
-            auto* action=banapig::test::requireChild<QPushButton>(&window,"overviewProxyAction");
-            QCOMPARE(action->accessibleName(),QString("导入代理配置"));QVERIFY(!action->icon().isNull());
-            auto* dot=banapig::test::requireChild<QLabel>(&window,"overviewProxyStatusDot");
-            const auto pixmapHas=[&](const QColor& colour) {
-                const auto image=dot->pixmap().toImage();
-                for (int y=0;y<image.height();++y) for (int x=0;x<image.width();++x) {
-                    const auto pixel=image.pixelColor(x,y);
-                    if (pixel.alpha()>0&&pixel.rgb()==colour.rgb()) return true;
-                }
-                QStringList colours;
-                for (int y=0;y<image.height();++y) for (int x=0;x<image.width();++x) {
-                    const auto pixel=image.pixelColor(x,y);
-                    if (pixel.alpha()>0) colours<<pixel.name(QColor::HexArgb);
-                }
-                colours.removeDuplicates();
-                qWarning("dot pixmap %dx%d secondary=%s colours=%s",image.width(),image.height(),qPrintable(colour.name()),qPrintable(colours.join(',')));
-                return false;
-            };
-            QVERIFY2(pixmapHas(QColor(UiTheme::Secondary)),"未运行时状态点应使用 Secondary 语义色");
-            QCOMPARE(banapig::test::requireChild<QLabel>(&window,"overviewProxyStatus")->text(),QString("其他代理已开启"));
-            action->click(); QCoreApplication::processEvents();
-            QCOMPARE(window.currentRoute().view,int(ViewIds::ProxyProfiles));
-            QVERIFY(banapig::test::requireChild<QWidget>(&window,"proxyProfilesPage")->isVisible());
-            QVERIFY(banapig::test::requireChild<QLineEdit>(&window,"proxyProfileImportInput")->hasFocus());
-            QVERIFY(!window.findChild<ImportDialog*>());
-        }
-        // UI：有配置未运行 → 打开运行页。
-        {
-            QTemporaryDir data; QVERIFY(seedDashboardFixture(data.path()));
-            AppController controller(data.path(),true);
-            QSignalSpy initialized(&controller,&AppController::initialized);
-            controller.initialize(); QTRY_COMPARE(initialized.size(),1);
-            MainWindow window(&controller); window.resize(1040,720); window.show();
-            window.navigate(Route{ViewIds::Overview}); QCoreApplication::processEvents(); QTest::qWait(20);
-            auto* action=banapig::test::requireChild<QPushButton>(&window,"overviewProxyAction");
-            QCOMPARE(action->accessibleName(),QString("运行页"));QVERIFY(!action->icon().isNull());
-            action->click(); QCoreApplication::processEvents();
-            QCOMPARE(window.currentRoute(),workspaceRoute(WorkspaceArea::Proxy,WorkspacePage::Run));
-        }
-        // UI：隧道运行中（注入观测）→ 查看运行页 + Success 状态点 + DemiBold 文本。
-        {
-            QTemporaryDir data; QVERIFY(data.isValid());
-            const QByteArray source =
-                "[Interface]\nPrivateKey = " + QByteArray(32,'a').toBase64() +
-                "\nAddress = 10.42.0.11/16\n\n[Peer]\nPublicKey = " + QByteArray(32,'b').toBase64() +
-                "\nAllowedIPs = 0.0.0.0/0\nEndpoint = 203.0.113.9:51820\n";
-            const auto path = data.filePath("office.conf"); QVERIFY(writeAtomic(path, source).ok);
-            AppController controller(data.path(),true);
-            QSignalSpy initialized(&controller,&AppController::initialized),finished(&controller,&AppController::operationFinished);
-            controller.initialize(); QTRY_COMPARE(initialized.size(),1);
-            controller.importFile("office", path); QTRY_VERIFY(controller.wireGuardProfiles().size()==1);
-            const auto id=controller.wireGuardProfiles().first().id;
-            controller.configureWireGuardObservationForTests(QJsonObject{{"active",true},{"cleanup_pending",false},
-                {"phase",""},{"error",""},{"profile_id",id}});
-            MainWindow window(&controller); window.resize(1040,720); window.show();
-            window.navigate(Route{ViewIds::Overview}); QCoreApplication::processEvents(); QTest::qWait(20);
-            auto* action=banapig::test::requireChild<QPushButton>(&window,"overviewTunnelAction");
-            QCOMPARE(action->accessibleName(),QString("运行页"));QVERIFY(!action->icon().isNull());
-            auto* status=banapig::test::requireChild<QLabel>(&window,"overviewTunnelStatus");
-            QCOMPARE(status->text(),QString("已连接"));
-            QCOMPARE(status->property("statusState").toString(),QString("success"));
-            QCOMPARE(int(status->font().weight()),int(UiTheme::EmphasisWeight));
-            const auto image=banapig::test::requireChild<QLabel>(&window,"overviewTunnelStatusDot")->pixmap().toImage();
-            bool successPixel=false;
-            for (int y=0;y<image.height()&&!successPixel;++y) for (int x=0;x<image.width()&&!successPixel;++x) {
-                const auto pixel=image.pixelColor(x,y);
-                successPixel=pixel.alpha()>0&&pixel.rgb()==QColor(UiTheme::Success).rgb();
-            }
-            QVERIFY2(successPixel,"运行中状态点应使用 Success 语义色");
-            action->click(); QCoreApplication::processEvents();
-            QCOMPARE(window.currentRoute(),workspaceRoute(WorkspaceArea::Tunnel,WorkspacePage::Run));
-        }
-    }
-
-    // 批 4 + P3-A：代理/隧道失败各自显示原因；错误行入口只导航到运行页，不发任何命令。
-    void overviewFailureRowsExplainWithoutCommands() {
-        // 代理：用不存在的内核路径制造真实失败（只写临时数据目录，不启动任何进程）。
-        QTemporaryDir proxyData; QVERIFY(proxyData.isValid());
-        auto platform=createPlatformServices();
-        ProfileStore store(proxyData.path(),platform); QVERIFY(store.load().result.ok);
-        Settings settings; settings.startCore=false; settings.desiredProxy=false;
-        settings.corePath=proxyData.filePath("no-such-core.exe");
-        Profile profile; profile.id=newId(); profile.name="失败注入"; profile.sourceType="file";
-        auto prepared=store.prepare(profile,"proxies: []\nrules: ['MATCH,DIRECT']\n",settings,19090,QString(64,'a'));
-        QVERIFY2(prepared.result.ok,qPrintable(QStringLiteral("prepare 失败：")+prepared.result.error));
-        profile=prepared.profile; profile.active=profile.candidate; settings.activeProfile=profile.id;
-        QVERIFY(store.save(settings,{profile}).ok);
-        AppController controller(proxyData.path(),true);
-        QSignalSpy initialized(&controller,&AppController::initialized),finished(&controller,&AppController::operationFinished),started(&controller,&AppController::operationStarted);
-        controller.initialize(); QTRY_COMPARE(initialized.size(),1);
-        MainWindow window(&controller); window.resize(1040,720); window.show();
-        window.navigate(Route{ViewIds::Overview}); QCoreApplication::processEvents(); QTest::qWait(20);
-        auto* page=banapig::test::requireChild<QWidget>(&window,"workspaceOverview");
-        auto* proxyError=banapig::test::requireChild<QLabel>(&window,"overviewProxyError");
-        auto* proxyRow=banapig::test::requireChild<QWidget>(&window,"overviewProxyErrorRow");
-        auto* proxyRetry=banapig::test::requireChild<QPushButton>(&window,"overviewProxyRetry");
-        QVERIFY(proxyError->text().isEmpty());
-        QVERIFY(proxyRow->isHidden());
-        QVERIFY(proxyRetry->isHidden());
-        const int completed=finished.size();
-        controller.startCore();
-        QTRY_VERIFY_WITH_TIMEOUT(finished.size()>completed,10000);
-        QVERIFY2(!finished.last()[0].toBool(),"注入缺失内核应失败");
-        QCoreApplication::processEvents();
-        const auto reason=controller.state().lastError;
-        QVERIFY(!reason.isEmpty());
-        // 代理链路投影携带代理自己的失败原因：卡片显示原因而不是占位。
-        const auto links=controller.linkStates();
-        QCOMPARE(findLink(links,LinkKind::Proxy)->lastError,reason);
-        QVERIFY(findLink(links,LinkKind::Tunnel)->lastError.isEmpty());
-        QCOMPARE(proxyError->text(),QString("连接遇到问题"));
-        QVERIFY(!proxyError->property("secondary").toBool());
-        QVERIFY(proxyRow->isVisible());
-        QVERIFY(proxyRow->height()>=proxyError->height());
-        QCOMPARE(proxyRetry->text(),QString("前往运行页"));
-        QVERIFY(!proxyRetry->isHidden());
-        // 代理失败不得串到隧道卡：隧道来源为空，隧道卡收起错误行。
-        QVERIFY(banapig::test::requireChild<QLabel>(&window,"overviewTunnelError")->text().isEmpty());
-        QVERIFY(banapig::test::requireChild<QWidget>(&window,"overviewTunnelErrorRow")->isHidden());
-        QVERIFY(banapig::test::requireChild<QPushButton>(&window,"overviewTunnelRetry")->isHidden());
-        auto* alarm=banapig::test::requireChild<QLabel>(&window,"operationAlarm");
-        QVERIFY(alarm->isVisible());
-        QCOMPARE(alarm->text(),QString("代理准备失败"));
-        QVERIFY2(alarm->toolTip().contains(controller.state().lastError),qPrintable(alarm->toolTip()));
-        // 总览零命令：可见且可点的非导入按钮都只导航，不发任何控制命令。
-        const int startedBefore=started.size(), finishedBefore=finished.size();
-        for (auto* button:page->findChildren<QPushButton*>())
-            if ((button->objectName().endsWith("Action")||button->objectName().endsWith("Retry"))&&button->isVisible()&&button->isEnabled()&&!button->property("opensImport").toBool())
-                button->click();
-        QCoreApplication::processEvents();
-        QCOMPARE(started.size(),startedBefore);
-        QCOMPARE(finished.size(),finishedBefore);
-
-        // 隧道：注入清理未确认，卡片显示原因与「前往运行页」导航入口。
-        QTemporaryDir tunnelData; QVERIFY(tunnelData.isValid());
-        const QByteArray source =
-            "[Interface]\nPrivateKey = " + QByteArray(32,'a').toBase64() +
-            "\nAddress = 10.42.0.11/16\n\n[Peer]\nPublicKey = " + QByteArray(32,'b').toBase64() +
-            "\nAllowedIPs = 0.0.0.0/0\nEndpoint = 203.0.113.9:51820\n";
-        const auto tunnelPath=tunnelData.filePath("office.conf"); QVERIFY(writeAtomic(tunnelPath,source).ok);
-        AppController tunnelController(tunnelData.path(),true);
-        QSignalSpy tunnelInit(&tunnelController,&AppController::initialized);
-        QSignalSpy tunnelFinished(&tunnelController,&AppController::operationFinished);
-        tunnelController.initialize(); QTRY_COMPARE(tunnelInit.size(),1);
-        tunnelController.importFile("office",tunnelPath); QTRY_VERIFY(tunnelController.wireGuardProfiles().size()==1);
-        tunnelController.configureWireGuardObservationForTests(QJsonObject{{"active",false},{"cleanup_pending",true},
-            {"phase",""},{"error","上次清理未确认"},{"profile_id",tunnelController.wireGuardProfiles().first().id}});
-        MainWindow tunnelWindow(&tunnelController); tunnelWindow.resize(1040,720); tunnelWindow.show();
-        tunnelWindow.navigate(Route{ViewIds::Overview}); QCoreApplication::processEvents(); QTest::qWait(20);
-        auto* tunnelError=banapig::test::requireChild<QLabel>(&tunnelWindow,"overviewTunnelError");
-        QCOMPARE(tunnelError->text(),QString("连接遇到问题"));
-        QCOMPARE(banapig::test::requireChild<QLabel>(&tunnelWindow,"overviewTunnelStatus")->property("statusState").toString(),QString("error"));
-        auto* tunnelRetry=banapig::test::requireChild<QPushButton>(&tunnelWindow,"overviewTunnelRetry");
-        QVERIFY(!tunnelRetry->isHidden());
-        QCOMPARE(tunnelRetry->text(),QString("前往运行页"));
-        auto* tunnelRow=banapig::test::requireChild<QWidget>(&tunnelWindow,"overviewTunnelErrorRow");
-        QVERIFY(tunnelRow->isVisible());
-        QVERIFY(tunnelRow->height()>=tunnelError->height());
-        const auto errorDot=banapig::test::requireChild<QLabel>(&tunnelWindow,"overviewTunnelStatusDot")->pixmap().toImage();
-        bool errorPixel=false;
-        for (int y=0;y<errorDot.height()&&!errorPixel;++y) for (int x=0;x<errorDot.width()&&!errorPixel;++x) {
-            const auto pixel=errorDot.pixelColor(x,y);
-            errorPixel=pixel.alpha()>0&&pixel.rgb()==QColor(UiTheme::Error).rgb();
-        }
-        QVERIFY2(errorPixel,"异常状态点应使用 Error 语义色");
-        // P3-A：隧道卡的错误入口同样只导航，不在总览里重发 disconnectWireGuard。
-        const int tunnelCommands=tunnelFinished.size();
-        tunnelRetry->click(); QCoreApplication::processEvents();
-        QCOMPARE(tunnelWindow.currentRoute(),workspaceRoute(WorkspaceArea::Tunnel,WorkspacePage::Run));
-        QCoreApplication::processEvents();
-        QCOMPARE(tunnelFinished.size(),tunnelCommands);
-        Q_UNUSED(page);
-    }
-
-    // CMakeLists 的 ui_components 仍以旧槽位名引用这条用例（CMake 不可改），
-    // 这里保留同名薄用例承接重命名后的实现，避免用例名与门禁脱钩。
-    void overviewFailureRowsShowReasonAndRetry() { overviewFailureRowsExplainWithoutCommands(); }
-
-    // P3-A 错误源隔离：代理卡只读代理链路，隧道卡只读隧道来源，全局 lastError 不串卡。
     void overviewCardsKeepTheirOwnErrorSource() {
         // 0. 纯函数层：代理卡不认识 AppState，两卡的错误来源因此在接口上就分开。
         LinkState proxyOk; proxyOk.kind=LinkKind::Proxy; proxyOk.session=LinkSession::Configured;
@@ -2717,151 +2485,15 @@ private slots:
         const auto tunnelOnlyLinks=projectLinks(tunnelOnlyInput);
         QVERIFY(tunnelOnlyLinks.at(0).lastError.isEmpty());
         QCOMPARE(tunnelOnlyLinks.at(1).lastError,QString("隧道握手超时"));
-        // 1. 全局 lastError 就是隧道自己的最近错误、代理链路自身正常 → 代理卡必须保持占位。
-        QTemporaryDir data; QVERIFY(data.isValid());
-        const QByteArray source =
-            "[Interface]\nPrivateKey = " + QByteArray(32,'a').toBase64() +
-            "\nAddress = 10.42.0.11/16\n\n[Peer]\nPublicKey = " + QByteArray(32,'b').toBase64() +
-            "\nAllowedIPs = 0.0.0.0/0\nEndpoint = 203.0.113.9:51820\n";
-        const auto path=data.filePath("office.conf"); QVERIFY(writeAtomic(path,source).ok);
-        AppController controller(data.path(),true);
-        QSignalSpy initialized(&controller,&AppController::initialized);
-        controller.initialize(); QTRY_COMPARE(initialized.size(),1);
-        controller.importFile("office",path); QTRY_VERIFY(controller.wireGuardProfiles().size()==1);
-        // 生产端的隧道失败会同时写 wireGuard 观测的 error 与全局 lastError；
-        // 这里按同一来源构造，验证代理卡不会借用隧道原因。
-        const auto tunnelReason=QString("隧道链路失败：握手超时");
-        controller.configureWireGuardObservationForTests(QJsonObject{{"active",false},{"cleanup_pending",true},
-            {"phase",""},{"error",tunnelReason},{"profile_id",controller.wireGuardProfiles().first().id}});
-        auto& state=const_cast<AppState&>(controller.state());
-        state.lastError=tunnelReason;
-        emit controller.stateChanged(); QCoreApplication::processEvents();
-        MainWindow window(&controller); window.resize(1040,720); window.show();
-        window.navigate(Route{ViewIds::Overview}); QCoreApplication::processEvents(); QTest::qWait(30);
-        const auto links=controller.linkStates();
-        QVERIFY(findLink(links,LinkKind::Proxy)->lastError.isEmpty());
-        QCOMPARE(findLink(links,LinkKind::Tunnel)->lastError,tunnelReason);
-        auto* proxyError=banapig::test::requireChild<QLabel>(&window,"overviewProxyError");
-        auto* tunnelError=banapig::test::requireChild<QLabel>(&window,"overviewTunnelError");
-        QCOMPARE(tunnelError->text(),QString("连接遇到问题"));
-        QVERIFY2(proxyError->text().isEmpty(),qPrintable(QStringLiteral("代理卡串到了隧道错误：")+proxyError->text()));
-        auto* proxyRetry=banapig::test::requireChild<QPushButton>(&window,"overviewProxyRetry");
-        QVERIFY(proxyRetry->isHidden());
-        QVERIFY(!banapig::test::requireChild<QPushButton>(&window,"overviewTunnelRetry")->isHidden());
-
-        // 2. 代理启动失败、隧道没有错误 → 隧道卡收起错误行，代理卡显示自己的失败原因。
-        QTemporaryDir proxyData; QVERIFY(proxyData.isValid());
-        auto platform=createPlatformServices();
-        ProfileStore store(proxyData.path(),platform); QVERIFY(store.load().result.ok);
-        Settings settings; settings.startCore=false; settings.desiredProxy=false;
-        settings.corePath=proxyData.filePath("no-such-core.exe");
-        Profile profile; profile.id=newId(); profile.name="代理失败注入"; profile.sourceType="file";
-        auto prepared=store.prepare(profile,"proxies: []\nrules: ['MATCH,DIRECT']\n",settings,19090,QString(64,'a'));
-        QVERIFY2(prepared.result.ok,qPrintable(QStringLiteral("prepare 失败：")+prepared.result.error));
-        profile=prepared.profile; profile.active=profile.candidate; settings.activeProfile=profile.id;
-        QVERIFY(store.save(settings,{profile}).ok);
-        AppController proxyController(proxyData.path(),true);
-        QSignalSpy proxyInit(&proxyController,&AppController::initialized);
-        QSignalSpy proxyFinished(&proxyController,&AppController::operationFinished);
-        proxyController.initialize(); QTRY_COMPARE(proxyInit.size(),1);
-        MainWindow proxyWindow(&proxyController); proxyWindow.resize(1040,720); proxyWindow.show();
-        proxyWindow.navigate(Route{ViewIds::Overview}); QCoreApplication::processEvents(); QTest::qWait(20);
-        proxyController.startCore();
-        QTRY_VERIFY_WITH_TIMEOUT(proxyFinished.size()>0,10000);
-        QVERIFY(!proxyFinished.last()[0].toBool());
-        QCoreApplication::processEvents();
-        const auto reason=proxyController.state().lastError;
-        QVERIFY(!reason.isEmpty());
-        // 代理链路投影携带代理自己的失败原因，隧道链路不带任何代理原因。
-        const auto proxyLinks=proxyController.linkStates();
-        QCOMPARE(findLink(proxyLinks,LinkKind::Proxy)->lastError,reason);
-        QVERIFY(findLink(proxyLinks,LinkKind::Tunnel)->lastError.isEmpty());
-        auto* proxyCardError=banapig::test::requireChild<QLabel>(&proxyWindow,"overviewProxyError");
-        QCOMPARE(proxyCardError->text(),QString("连接遇到问题"));
-        QVERIFY(!proxyCardError->property("secondary").toBool());
-        auto* proxyCardRetry=banapig::test::requireChild<QPushButton>(&proxyWindow,"overviewProxyRetry");
-        QCOMPARE(proxyCardRetry->text(),QString("前往运行页"));
-        QVERIFY(!proxyCardRetry->isHidden());
-        QVERIFY(banapig::test::requireChild<QLabel>(&proxyWindow,"overviewTunnelError")->text().isEmpty());
-        QVERIFY(banapig::test::requireChild<QWidget>(&proxyWindow,"overviewTunnelErrorRow")->isHidden());
-        QVERIFY(banapig::test::requireChild<QPushButton>(&proxyWindow,"overviewTunnelRetry")->isHidden());
-        auto* proxyAlarm=banapig::test::requireChild<QLabel>(&proxyWindow,"operationAlarm");
-        QVERIFY(proxyAlarm->isVisible());
-        QVERIFY2(proxyAlarm->toolTip().contains(proxyController.state().lastError),qPrintable(proxyAlarm->toolTip()));
-    }
-
-    // ADR0093：显式开关可以发命令；错误入口与导航保持零命令，忙碌中导航仍可用。
-    void overviewIssuesNoCommands() {
-        // 隧道清理未确认：隧道卡有错误行 + 「前往运行页」入口，用它验证入口不发命令。
-        QTemporaryDir data; QVERIFY(data.isValid());
-        const QByteArray source =
-            "[Interface]\nPrivateKey = " + QByteArray(32,'a').toBase64() +
-            "\nAddress = 10.42.0.11/16\n\n[Peer]\nPublicKey = " + QByteArray(32,'b').toBase64() +
-            "\nAllowedIPs = 0.0.0.0/0\nEndpoint = 203.0.113.9:51820\n";
-        const auto path=data.filePath("office.conf"); QVERIFY(writeAtomic(path,source).ok);
-        AppController controller(data.path(),true);
-        QSignalSpy initialized(&controller,&AppController::initialized);
-        QSignalSpy started(&controller,&AppController::operationStarted),finished(&controller,&AppController::operationFinished);
-        controller.initialize(); QTRY_COMPARE(initialized.size(),1);
-        controller.importFile("office",path); QTRY_VERIFY(controller.wireGuardProfiles().size()==1);
-        controller.configureWireGuardObservationForTests(QJsonObject{{"active",false},{"cleanup_pending",true},
-            {"phase",""},{"error","上次清理未确认"},{"profile_id",controller.wireGuardProfiles().first().id}});
-        MainWindow window(&controller); window.resize(1040,720); window.show();
-        window.navigate(Route{ViewIds::Overview}); QCoreApplication::processEvents(); QTest::qWait(30);
-        auto* retry=banapig::test::requireChild<QPushButton>(&window,"overviewTunnelRetry");
-        QVERIFY(!retry->isHidden());
-        QCOMPARE(retry->text(),QString("前往运行页"));
-        const int startedBefore=started.size(), finishedBefore=finished.size();
-        // 1. 错误入口：只导航到隧道运行页，不重发 disconnectWireGuard。
-        retry->click(); QCoreApplication::processEvents();
-        QCOMPARE(window.currentRoute(),workspaceRoute(WorkspaceArea::Tunnel,WorkspacePage::Run));
-        QCOMPARE(started.size(),startedBefore);
-        QCOMPARE(finished.size(),finishedBefore);
-        // 2. 主行动：纯导航不受 idle 门禁；忙碌中依然可点，且仍然零命令。
-        window.navigate(Route{ViewIds::Overview}); QCoreApplication::processEvents(); QTest::qWait(20);
-        auto* action=banapig::test::requireChild<QPushButton>(&window,"overviewTunnelAction");
-        const_cast<AppState&>(controller.state()).busy=true;
-        emit controller.stateChanged(); QCoreApplication::processEvents();
-        QVERIFY2(action->isEnabled(),"纯导航按钮不应因内核忙碌而禁用");
-        QVERIFY2(!retry->isHidden()&&retry->isEnabled(),"错误入口是导航，忙碌中也应可用");
-        action->click(); QCoreApplication::processEvents();
-        QCOMPARE(window.currentRoute(),workspaceRoute(WorkspaceArea::Tunnel,WorkspacePage::Run));
-        const_cast<AppState&>(controller.state()).busy=false;
-        emit controller.stateChanged(); QCoreApplication::processEvents();
-        QCOMPARE(started.size(),startedBefore);
-        QCOMPARE(finished.size(),finishedBefore);
-    }
-
-    // 刷新总览保持只读；只有显式快捷操作可写，页脚不重复流量入口。
-    void overviewIsReadOnly() {
-        QTemporaryDir data; QVERIFY(seedDashboardFixture(data.path()));
-        AppController controller(data.path(),true);
-        QSignalSpy initialized(&controller,&AppController::initialized);
-        controller.initialize(); QTRY_COMPARE(initialized.size(),1);
-        QSignalSpy started(&controller,&AppController::operationStarted),finished(&controller,&AppController::operationFinished);
-        MainWindow window(&controller); window.resize(1040,720); window.show();
-        window.navigate(Route{ViewIds::Overview}); QCoreApplication::processEvents(); QTest::qWait(100);
-        for (int i=0;i<20;++i) emit controller.stateChanged();
-        QCoreApplication::processEvents(); QTest::qWait(100);
-        QCOMPARE(started.size(),0);
-        QCOMPARE(finished.size(),0);
-        auto* page=banapig::test::requireChild<QWidget>(&window,"workspaceOverview");
-        QVERIFY(!window.findChild<QLabel*>("overviewDirectStatus"));
-        QVERIFY(banapig::test::requireChild<QFrame>(&window,"overviewTrafficPanel")->toolTip().contains("直连"));
-        for (auto* button:page->findChildren<QPushButton*>()) QVERIFY2(!button->text().contains("流量总览"),"页脚不再重复侧栏已有的流量入口");
     }
 
     void overviewAccessCardsShareEditableTargetsWithoutImplicitChecks(){
         QTemporaryDir data;QVERIFY(seedDashboardFixture(data.path()));auto platform=std::make_shared<ConsentPlatform>();
         AppController controller(data.path(),true,nullptr,platform);QSignalSpy initialized(&controller,&AppController::initialized);
-        controller.initialize();QTRY_COMPARE(initialized.size(),1);MainWindow window(&controller);window.resize(1040,720);window.show();window.navigate(Route{ViewIds::Overview});
-        QVERIFY(window.findChild<QWidget*>("overviewBanner"));
-        QVERIFY(window.findChild<QWidget*>("trafficProxyRate")->isHidden());QVERIFY(window.findChild<QWidget*>("overviewTrafficChart")->isVisible());
-        QCOMPARE(banapig::test::requireChild<QLabel>(&window,"trafficTunnelToday")->text(),QString("未连接"));
-        QCOMPARE(banapig::test::requireChild<QLabel>(&window,"overviewBannerMetric2")->text(),QString("—"));
-        auto& metrics=const_cast<QJsonObject&>(controller.homeMetrics()->snapshot());metrics={{"core_working_set",64.0*1024*1024},{"active_count",12}};
-        emit const_cast<HomeMetrics*>(controller.homeMetrics())->changed();
-        QCOMPARE(banapig::test::requireChild<QLabel>(&window,"overviewBannerMetric2")->text(),QString("64.0 MiB"));QVERIFY(!window.findChild<QLabel*>("overviewBannerMetric3"));
+        controller.initialize();QTRY_COMPARE(initialized.size(),1);MainWindow window(&controller);window.resize(1040,720);window.show();window.navigate(workspaceRoute(WorkspaceArea::Proxy,WorkspacePage::Run));
+        window.navigate(Route{ViewIds::ProxyTests,kNoCategory,HomeAnchor::Control,-1,WorkspaceArea::Proxy});
+        banapig::test::requireChild<QPushButton>(&window,"websiteAccessChecks")->click();
+        QTRY_VERIFY(window.findChild<QDialog*>("websiteAccessChecksDialog"));
         const auto* batch=controller.connectivity()->accessCheck();QCOMPARE(batch->targets(),controller.websiteTests()->targets());
         QCOMPARE(batch->targets().size(),12);QVERIFY(!batch->running());
         for(const auto& item:batch->targets()){QVERIFY(window.findChild<QWidget*>("overviewAccessCard_"+item.id));QCOMPARE(banapig::test::requireChild<QLabel>(&window,("overviewAccessDelay_"+item.id).toUtf8().constData())->text(),QString("—"));}
@@ -2881,18 +2513,13 @@ private slots:
             const auto generation=controller.state().generation;
             QVERIFY(Translation::instance().setLanguage("en"));QCoreApplication::processEvents();QCoreApplication::processEvents();
             QCOMPARE(all->text(),QString("Test all"));QCOMPARE(recover->text(),QString("Enable proxy"));QVERIFY(resultText->text().contains("enable the system proxy"));
-            auto* traffic=banapig::test::requireChild<QWidget>(&window,"overviewTrafficPanel");QVERIFY(traffic);
-            auto* heading=banapig::test::requireChild<QLabel>(traffic,"sectionTitle");QVERIFY(heading);
-            auto* today=banapig::test::requireChild<QLabel>(traffic,"trafficProxyToday");QVERIFY(today);
-            QTRY_VERIFY(heading->width()>=heading->fontMetrics().horizontalAdvance(heading->text()));
-            QTRY_VERIFY(today->width()>=today->fontMetrics().horizontalAdvance(today->text()));
             QTest::qWait(50);
             const QString cardName=card->objectName();
             QWidget* sameCard=nullptr;
             for(auto* candidate:window.findChildren<QWidget*>())
                 if(candidate->objectName().startsWith("overviewAccessCard_")&&candidate->objectName()==cardName) sameCard=candidate;
             QCOMPARE(sameCard,card);QCOMPARE(evidence.outcome,AccessCheckOutcome::ProxyOff);QCOMPARE(controller.state().generation,generation);
-            const auto shots=qEnvironmentVariable("BANAPIG_UI_SCREENSHOTS");if(!shots.isEmpty()){QVERIFY(QDir().mkpath(shots));QVERIFY(window.grab().save(shots+"/components-overview-en.png"));QVERIFY(detail->window()->grab().save(shots+"/components-access-en.png"));}
+            const auto shots=qEnvironmentVariable("BANAPIG_UI_SCREENSHOTS");if(!shots.isEmpty()){QVERIFY(QDir().mkpath(shots));QVERIFY(window.grab().save(shots+"/components-websites-en.png"));QVERIFY(detail->window()->grab().save(shots+"/components-access-en.png"));}
             QVERIFY(Translation::instance().setLanguage("zh_CN"));QCoreApplication::processEvents();QCoreApplication::processEvents();QCOMPARE(all->text(),QString("全部测试"));QCOMPARE(recover->text(),QString("开启代理"));
             QCOMPARE(commands.size(),0);QVERIFY(!batch->running());QCOMPARE(platform->writes,0);
         }
@@ -2912,7 +2539,10 @@ private slots:
         QVERIFY(focused);
         QCOMPARE(focused->property("targetId").toString(),QString("google"));
         QCOMPARE(commands.size(),0);
-        window.navigate(Route{ViewIds::Overview});
+        QTRY_VERIFY(!window.findChild<QDialog*>("websiteAccessChecksDialog"));
+        window.navigate(Route{ViewIds::ProxyTests,kNoCategory,HomeAnchor::Control,-1,WorkspaceArea::Proxy});
+        banapig::test::requireChild<QPushButton>(&window,"websiteAccessChecks")->click();
+        QTRY_VERIFY(window.findChild<QDialog*>("websiteAccessChecksDialog"));
         banapig::test::requireChild<QPushButton>(&window,"overviewAccessEditTargets")->click();
         auto* editor=window.findChild<QDialog*>("websiteTargetsDialog");QVERIFY(editor);QTRY_VERIFY(editor->isVisible());editor->reject();
         QJsonArray custom{QJsonObject{{"id","google"},{"name","Google"},{"url","https://www.google.com/generate_204"}},QJsonObject{{"id","custom-site"},{"name","自定义网站"},{"url","https://example.org/"}}};
@@ -2920,62 +2550,6 @@ private slots:
         QTRY_VERIFY(banapig::test::requireChild<QWidget>(&window,"overviewAccessCard_custom-site"));QVERIFY(!window.findChild<QWidget*>("overviewAccessCard_youtube"));
         for(int i=0;i<10;++i)emit controller.stateChanged();QCoreApplication::processEvents();QVERIFY(!batch->running());QCOMPARE(platform->writes,0);
     }
-
-    void overviewQuickControlsFollowObservedState(){
-        {
-            QTemporaryDir data;auto platform=std::make_shared<ConsentPlatform>();
-            AppController controller(data.path(),true,nullptr,platform);
-            QSignalSpy initialized(&controller,&AppController::initialized),commands(&controller,&AppController::operationStarted);
-            controller.initialize();QTRY_COMPARE(initialized.size(),1);
-            auto& empty=const_cast<AppState&>(controller.state());
-            empty.proxy=ProxyState::Unknown;
-            MainWindow window(&controller);window.show();window.navigate(Route{ViewIds::Overview});
-            auto* import=banapig::test::requireChild<QPushButton>(&window,"overviewProxyAction");
-            QVERIFY(import->property("opensImport").toBool());
-            QVERIFY(!import->text().isEmpty());
-            QVERIFY(banapig::test::requireChild<QCheckBox>(&window,"overviewProxyToggle")->isHidden());
-            import->click();
-            QCOMPARE(window.currentRoute().view,int(ViewIds::ProxyProfiles));
-            QCOMPARE(commands.size(),0);QCOMPARE(platform->writes,0);
-        }
-
-        AppState state;state.busy=false;state.ready=true;state.core=CoreState::Running;state.proxy=ProxyState::Disabled;
-        QVERIFY(!proxyControlView(state,true,false).checked);QCOMPARE(overviewProxyStatus(state).text,QString("未开启"));
-        state.proxy=ProxyState::External;QVERIFY(!proxyControlView(state,true,false).checked);QVERIFY(proxyControlView(state,true,false).enabled);
-        state.proxy=ProxyState::Unknown;QVERIFY(!proxyControlView(state,true,false).checked);QVERIFY(overviewProxyStatus(state).text.isEmpty());
-        state.proxy=ProxyState::Owned;QVERIFY(proxyControlView(state,false,false).checked);QVERIFY(proxyControlView(state,false,false).enabled);
-        QVERIFY(!proxyControlView(state,true,true).enabled);state.readOnly=true;QVERIFY(!proxyControlView(state,true,false).enabled);
-        state.readOnly=false;state.busy=true;QVERIFY(!proxyControlView(state,true,false).enabled);state.busy=false;
-        state.proxy=ProxyState::Disabled;state.tunObserved=true;QVERIFY(proxyControlView(state,true,false).checked);
-        TunnelDetail detail;QVERIFY(!tunnelControlView(state,detail,false,false).visible);
-        QVERIFY(!tunnelControlView(state,detail,true,true).visible);QVERIFY(tunnelControlView(state,detail,true,false).visible);
-        detail.blockedReason="实际路由冲突";QVERIFY(tunnelControlView(state,detail,true,false).visible);QVERIFY(!tunnelControlView(state,detail,true,false).enabled);detail.blockedReason.clear();
-        detail.active=true;QVERIFY(tunnelControlView(state,detail,false,true).checked);QVERIFY(tunnelControlView(state,detail,false,true).enabled);
-        detail.phase="disconnecting";QVERIFY(!tunnelControlView(state,detail,true,false).enabled);
-        detail.phase.clear();detail.active=false;detail.cleanupPending=true;QVERIFY(!tunnelControlView(state,detail,true,false).visible);
-        QTemporaryDir data;QVERIFY(seedDashboardFixture(data.path()));auto platform=std::make_shared<ConsentPlatform>();
-        AppController controller(data.path(),true,nullptr,platform);QSignalSpy initialized(&controller,&AppController::initialized);
-        controller.initialize();QTRY_COMPARE(initialized.size(),1);MainWindow window(&controller);window.show();window.navigate(Route{ViewIds::Overview});
-        auto* toggle=banapig::test::requireChild<QCheckBox>(&window,"overviewProxyToggle");
-        auto& observed=const_cast<AppState&>(controller.state());observed.proxy=ProxyState::Owned;observed.busy=false;
-        emit controller.stateChanged();QCOMPARE(toggle->isChecked(),true);
-        observed.proxy=ProxyState::External;emit controller.stateChanged();QCOMPARE(toggle->isChecked(),false);
-        observed.busy=true;emit controller.stateChanged();QVERIFY(!toggle->isEnabled());observed.busy=false;
-        emit controller.stateChanged();QCOMPARE(platform->writes,0);
-        QVERIFY(window.findChild<QLabel*>("overviewProxyEndpoint")->isHidden());
-        controller.configureWireGuardObservationForTests({{"active",true},{"phase",""},{"cleanup_pending",false}});
-        emit controller.wireGuardChanged();QVERIFY(!tunnelBlocksProxyTakeover(controller));
-        controller.configureWireGuardObservationForTests({{"active",false},{"phase",""},{"cleanup_pending",true}});
-        emit controller.wireGuardChanged();QVERIFY(tunnelBlocksProxyTakeover(controller));
-        controller.configureWireGuardObservationForTests({{"active",false},{"phase",""},{"cleanup_pending",false}});
-        emit controller.wireGuardChanged();
-        observed.proxy=ProxyState::Unknown;emit controller.stateChanged();
-        auto* recheck=banapig::test::requireChild<QPushButton>(&window,"overviewProxyAction");
-        QCOMPARE(recheck->accessibleName(),QString("检查连接"));QVERIFY(!recheck->icon().isNull());recheck->click();
-        QTRY_COMPARE(controller.state().proxy,ProxyState::External);QTRY_VERIFY(!controller.state().busy);
-        QCOMPARE(platform->writes,0);
-    }
-
     void overviewCurrentNodeUsesExplicitProbeAndExactResults(){
         QTemporaryDir data;QVERIFY(seedDashboardFixture(data.path()));auto platform=std::make_shared<ConsentPlatform>();
         AppController controller(data.path(),true,nullptr,platform);QSignalSpy initialized(&controller,&AppController::initialized);
@@ -2987,7 +2561,7 @@ private slots:
         auto& proxies=const_cast<QJsonObject&>(controller.proxies());
         proxies={{"GLOBAL",QJsonObject{{"type","Selector"},{"all",QJsonArray{"n1","n2","DIRECT"}},{"now","n1"}}},
             {"n1",QJsonObject{{"type","Http"}}},{"n2",QJsonObject{{"type","Http"}}},{"DIRECT",QJsonObject{{"type","Direct"}}}};
-        MainWindow window(&controller);window.resize(1040,720);window.show();window.navigate(Route{ViewIds::Overview});QTest::qWait(30);
+        MainWindow window(&controller);window.resize(1040,720);window.show();window.navigate(workspaceRoute(WorkspaceArea::Proxy,WorkspacePage::Run));QTest::qWait(30);
         auto* name=banapig::test::requireChild<QLabel>(&window,"overviewCurrentNodeName");
         auto* delay=banapig::test::requireChild<QLabel>(&window,"overviewCurrentNodeDelay");
         auto* test=banapig::test::requireChild<QPushButton>(&window,"overviewCurrentNodeTest");
@@ -3014,47 +2588,6 @@ private slots:
         group["now"]="unknown";proxies["GLOBAL"]=group;emit controller.proxiesChanged();QTRY_COMPARE(name->text(),QString("按策略选择"));QVERIFY(!test->isEnabled());
         state.ready=false;state.core=CoreState::Stopped;emit controller.stateChanged();QVERIFY(window.findChild<QWidget*>("overviewCurrentNode")->isHidden());
         QCOMPARE(platform->writes,0);
-    }
-
-    // 批 4：字段左对齐、长值 Elide + tooltip；两卡同名字段顶对齐；错误行固定占位。
-    void overviewFieldsAlignAndElide() {
-        QTemporaryDir data; QVERIFY(seedDashboardFixture(data.path()));
-        AppController controller(data.path(),true);
-        QSignalSpy initialized(&controller,&AppController::initialized);
-        controller.initialize(); QTRY_COMPARE(initialized.size(),1);
-        const auto longName=QString(48,QChar(0x914d))+QStringLiteral("Long Profile Name");
-        const auto expectedProfile="已选用 · "+longName;
-        auto& activeProfile=const_cast<Profile&>(controller.profiles().first());
-        activeProfile.name=longName;
-        emit controller.profilesChanged();
-        MainWindow window(&controller); window.resize(1040,720); window.show();
-        window.navigate(Route{ViewIds::Overview}); QCoreApplication::processEvents(); QTest::qWait(30);
-        auto* page=banapig::test::requireChild<QWidget>(&window,"workspaceOverview");
-        auto* profile=banapig::test::requireChild<QLabel>(&window,"overviewProxyProfile");
-        QCOMPARE(profile->text(),expectedProfile);
-        QCOMPARE(profile->toolTip(),expectedProfile);
-        QVERIFY2(profile->fontMetrics().horizontalAdvance(expectedProfile)>profile->width(),"长值应超出可视宽度，确保真的发生 Elide");
-        const QList<QPair<const char*,const char*>> sameRow{
-            {"overviewProxyProfile","overviewTunnelProfile"},
-            {"overviewProxyRoute","overviewTunnelRoutes"},
-            {"overviewProxyEndpoint","overviewTunnelHandshake"}};
-        for (const auto& pair:sameRow) {
-            auto* left=banapig::test::requireChild<QLabel>(&window,pair.first);
-            auto* right=banapig::test::requireChild<QLabel>(&window,pair.second);
-            QVERIFY(left->alignment().testFlag(Qt::AlignLeft));
-            QVERIFY(right->alignment().testFlag(Qt::AlignLeft));
-            const int leftTop=left->mapTo(page,QPoint(0,0)).y();
-            const int rightTop=right->mapTo(page,QPoint(0,0)).y();
-            if (left->isVisible() && right->isVisible()) QCOMPARE(leftTop,rightTop);
-            else QVERIFY(right->isHidden() || !right->parentWidget()->isVisible());
-        }
-        auto* proxyRow=banapig::test::requireChild<QWidget>(&window,"overviewProxyErrorRow");
-        auto* tunnelRow=banapig::test::requireChild<QWidget>(&window,"overviewTunnelErrorRow");
-        QVERIFY(proxyRow->isHidden());
-        QVERIFY(tunnelRow->isHidden());
-        QVERIFY(banapig::test::requireChild<QLabel>(&window,"overviewProxyError")->text().isEmpty());
-        QVERIFY(banapig::test::requireChild<QLabel>(&window,"overviewTunnelError")->text().isEmpty());
-        QVERIFY(banapig::test::requireChild<QWidget>(&window,"overviewTunnelErrorRow")->isHidden());
     }
 
     void toolbarControlsAlignActualBounds() {
@@ -3834,7 +3367,7 @@ private slots:
         window.navigate(Route{ViewIds::Settings});
         const auto ids=ui::boundContainerIds(&window);
         const QList<const char*> expected{ContainerIds::Home,ContainerIds::Profiles,ContainerIds::Rules,
-                                          ContainerIds::Settings,ContainerIds::Overview,ContainerIds::Tunnel,
+                                          ContainerIds::Settings,ContainerIds::Tunnel,
                                           ContainerIds::ProxyConnections,ContainerIds::ProxyTests,
                                           ContainerIds::ProxyLogs,ContainerIds::TunnelLogs};
         for (const auto* id:expected) {
@@ -3895,11 +3428,6 @@ private slots:
         QVERIFY(fake.calls.contains("timer-stop"));
         QVERIFY(fake.calls.contains("home:false"));
 
-        Fake overview;
-        std::unique_ptr<PageLifecycle> overviewPage(makeOverviewPage(overview));
-        overviewPage->onEnter(Route{ViewIds::Overview});QCOMPARE(overview.calls,QStringList{"home:true"});
-        overviewPage->onLeave();QCOMPARE(overview.calls,QStringList({"home:true","home:false"}));
-        overview.visible=false;overview.calls.clear();overviewPage->onEnter(Route{ViewIds::Overview});QCOMPARE(overview.calls,QStringList{"home:false"});
 
         Fake rules;
         std::unique_ptr<PageLifecycle> rulesPage(makeRulesPage(rules));
@@ -3945,7 +3473,7 @@ private slots:
         const QList<Route> routes{
             Route{ViewIds::Home,kNoCategory,HomeAnchor::Control},
             Route{ViewIds::Home,kNoCategory,HomeAnchor::Nodes},
-            Route{ViewIds::Overview},Route{ViewIds::Profiles},Route{ViewIds::Rules},
+            Route{ViewIds::Profiles},Route{ViewIds::Rules},
             Route{ViewIds::Settings,0},
             Route{ViewIds::Tunnel,kNoCategory,HomeAnchor::Control,-1,WorkspaceArea::Tunnel},
             Route{ViewIds::ProxyConnections,kNoCategory,HomeAnchor::Control,-1,WorkspaceArea::Proxy},
@@ -4018,9 +3546,9 @@ private slots:
             if (!parsed.has_value()) { QTest::qFail(qPrintable(QStringLiteral("旧键无法解析：%1").arg(QString::fromLatin1(key))),__FILE__,__LINE__); return Route{}; }
             return *parsed;
         };
-        QCOMPARE(oldKey("view:data").view,int(ViewIds::Overview));
-        QCOMPARE(oldKey("data:traffic").view,int(ViewIds::Overview));
-        QCOMPARE(oldKey("data:traffic@proxy").view,int(ViewIds::Overview));
+        QCOMPARE(oldKey("view:data").view,int(ViewIds::Home));
+        QCOMPARE(oldKey("data:traffic").view,int(ViewIds::Home));
+        QCOMPARE(oldKey("data:traffic@proxy").view,int(ViewIds::Home));
         QCOMPARE(oldKey("data:connections").view,int(ViewIds::ProxyConnections));
         QCOMPARE(oldKey("data:connections@proxy").view,int(ViewIds::ProxyConnections));
         QCOMPARE(oldKey("data:connections@nodes").view,int(ViewIds::ProxyConnections));
@@ -4139,12 +3667,12 @@ private slots:
 
         QSignalSpy commands(&controller,&AppController::operationFinished);
         int decisions=0;
-        for(const auto* entry:{"proxyWorkspaceToggle","systemProxy","overviewProxyToggle"}) {
+        for(const auto* entry:{"proxyWorkspaceToggle","systemProxy"}) {
             auto* toggle=banapig::test::requireChild<QCheckBox>(&window,entry);QVERIFY(toggle->isEnabled());
             QTimer::singleShot(0,&window,[&]{auto* choice=window.findChild<QMessageBox*>("proxyTakeoverDecision");QVERIFY(choice);++decisions;QCOMPARE(choice->defaultButton()->text(),QString("取消"));choice->defaultButton()->click();});
             toggle->click();QCOMPARE(commands.size(),0);QCOMPARE(platform->writes,0);QCOMPARE(state.proxy,ProxyState::External);QVERIFY(!toggle->isChecked());
         }
-        QCOMPARE(decisions,3);
+        QCOMPARE(decisions,2);
         controller.operationClassified(ErrorCategory::UserAction,"PROXY_CONSENT_REQUIRED");banapig::test::deliverReceiptFixture(controller,false,state.lastError,OperationId::ProxyToggle);
         auto* alarm=window.findChild<QLabel*>("operationAlarm");
         auto* resolve=window.findChild<QToolButton*>("statusResolve");
@@ -7094,7 +6622,7 @@ private slots:
         MainWindow window(&controller); window.show();
         window.navigate(Route{ViewIds::ProxyConnections,kNoCategory,HomeAnchor::Control,-1,WorkspaceArea::Proxy});
         QTRY_VERIFY(controller.connectionsVisible());
-        window.navigate(Route{ViewIds::Overview}); QCoreApplication::processEvents();
+        window.navigate(workspaceRoute(WorkspaceArea::Proxy,WorkspacePage::Run)); QCoreApplication::processEvents();
         QVERIFY(!controller.connectionsVisible());
         QVERIFY(controller.connections().isEmpty());
         // 连接详情仍可用：注入快照 → 选中行 → 详情证据仍能取到。

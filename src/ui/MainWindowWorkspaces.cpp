@@ -9,7 +9,6 @@
 #include "SidebarTraffic.h"
 #include "ImportDialog.h"
 #include "TunnelProfilesPage.h"
-#include "OverviewTrafficPanel.h"
 #include "StatusShape.h"
 #include "StatusSentence.h"
 #include "ViewIds.h"
@@ -43,7 +42,6 @@ using Glyph=UiIcons::Glyph;
 
 // 总览状态卡断点（P4.2）：内容宽度低于该值时两张卡改为上下堆叠，让 840×560 与
 // 120% 字号下的状态/行动仍有完整宽度；这是布局断点，不随主题或 DPI 变化。
-inline constexpr int kOverviewCardsStackBelow = 760;
 
 // 尺寸变化转发器：QBoxLayout 不监听父窗口尺寸，用它把视口 resize 转成重排动作。
 
@@ -95,7 +93,7 @@ void MainWindow::updateSidebar() {
     const int expandedWidth=style::narrowSidebarWidth
         + (UiTheme::SidebarWidth-style::narrowSidebarWidth)*resizeProgress/resizeSpan;
     const QFontMetrics navigationMetrics(UiTheme::navigationFont(true));
-    int longestLabel=navigationMetrics.horizontalAdvance(ViewIds::title(ViewIds::Overview));
+    int longestLabel=navigationMetrics.horizontalAdvance(ViewIds::title(ViewIds::Home));
     for(auto* button:workspacePages_)if(button)longestLabel=qMax(longestLabel,navigationMetrics.horizontalAdvance(button->text()));
     longestLabel=qMax(longestLabel,navigationMetrics.horizontalAdvance(ViewIds::title(ViewIds::Settings)));
     const int labelBudget=longestLabel+style::navigationInset+style::navigationIconSlot+style::navigationIconGap+UiTheme::Spacing3+2*UiTheme::Spacing2;

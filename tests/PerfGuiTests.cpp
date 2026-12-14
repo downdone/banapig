@@ -91,7 +91,7 @@ void PerfGuiTests::topbarRegistryFollowsWindowLifetime() {
 void PerfGuiTests::releasedWindowHandlesDeferredDeletion() {
     QTemporaryDir root;QVERIFY(root.isValid());
     AppController controller(root.path(),true,nullptr,createMeasurementPlatform());
-    GuiHost host(&controller,true);host.show(Route{ViewIds::Overview});
+    GuiHost host(&controller,true);host.show(workspaceRoute(WorkspaceArea::Proxy,WorkspacePage::Run));
     QPointer<MainWindow> window=host.window();QVERIFY(window);
     window->close();
     QCoreApplication::sendPostedEvents(nullptr,QEvent::DeferredDelete);
@@ -109,7 +109,7 @@ void PerfGuiTests::measureLifecycleMemory(){
  auto sample=[&](const QString& name){QCoreApplication::sendPostedEvents(nullptr,QEvent::DeferredDelete);QTest::qWait(500);auto counters=processCounters(QCoreApplication::applicationPid());QVERIFY(counters.ok);auto row=counters.data;row["stage"]=name;row["widgets"]=QApplication::allWidgets().size();row["topbar_entries"]=WindowParts::topbarRegistry().size();row["app_objects"]=qApp->findChildren<QObject*>().size();row["controller_objects"]=controller.findChildren<QObject*>().size();if(name.startsWith("released-")){QCOMPARE(WindowParts::topbarRegistry().size(),0);QCOMPARE(QApplication::allWidgets().size(),0);}stages.append(row);};
  sample("controller");
  for(int cycle=0;cycle<cycles;++cycle){
-  host.show(Route{ViewIds::Overview});QCoreApplication::processEvents();sample("shown-"+QString::number(cycle));
+  host.show(workspaceRoute(WorkspaceArea::Proxy,WorkspacePage::Run));QCoreApplication::processEvents();sample("shown-"+QString::number(cycle));
   host.window()->hide();sample("hidden-"+QString::number(cycle));
   host.dispose();
   if(qEnvironmentVariableIntValue("BANAPIG_MEMORY_CLEAR_ICONS"))UiIcons::invalidate();
@@ -238,8 +238,8 @@ void PerfGuiTests::measureGuiFootprint() {
     if(qEnvironmentVariableIntValue("BANAPIG_PERF_GUI_HIDDEN"))window.hide();
 
     const bool loadMode = qEnvironmentVariableIntValue("BANAPIG_PERF_GUI_LOAD") != 0;
-    const QVector<int> loadViews{ViewIds::Home, ViewIds::Profiles, ViewIds::Rules, ViewIds::Overview,
-                                 ViewIds::Settings, ViewIds::Overview, ViewIds::Tunnel};
+    const QVector<int> loadViews{ViewIds::Home, ViewIds::Profiles, ViewIds::Rules, ViewIds::Data,
+                                 ViewIds::Settings, ViewIds::Tunnel};
     QJsonArray samples;
     QElapsedTimer window_clock;
     window_clock.start();
@@ -275,7 +275,7 @@ void PerfGuiTests::measureGuiFootprint() {
     // 页面切换：同步段耗时（含布局与模型准备），每页 5 次取中位数
     QJsonObject navigation;
     const QVector<int> views{ViewIds::Home, ViewIds::Profiles, ViewIds::Rules, ViewIds::Data,
-                             ViewIds::Settings, ViewIds::Overview, ViewIds::Tunnel};
+                             ViewIds::Settings, ViewIds::Tunnel};
     for (int view : views) {
         QVector<qint64> costs;
         for (int repeat = 0; repeat < 5; ++repeat) {
@@ -436,7 +436,7 @@ void PerfGuiTests::measureLogEntry() {
     GuiHost host(&controller,true);
     QElapsedTimer clock;
     clock.start();
-    host.show(Route{ViewIds::Overview});
+    host.show(workspaceRoute(WorkspaceArea::Proxy,WorkspacePage::Run));
     QVERIFY(!host.window()->grab().isNull());
     const auto firstPaint=clock.nsecsElapsed()/1000;
     const auto widgets=host.window()->findChildren<QWidget*>().size();
@@ -448,7 +448,7 @@ void PerfGuiTests::measureLogEntry() {
     const auto firstEntry=clock.nsecsElapsed()/1000;
     auto* panel=host.window()->findChild<LogPanel*>("proxyLogPanel");
     QVERIFY(panel);
-    host.show(Route{ViewIds::Overview});
+    host.show(workspaceRoute(WorkspaceArea::Proxy,WorkspacePage::Run));
     host.show(Route{ViewIds::ProxyLogs});
     QCOMPARE(host.window()->findChild<LogPanel*>("proxyLogPanel"),panel);
     host.dispose();

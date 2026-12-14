@@ -9,7 +9,6 @@
 #include "UiText.h"
 #include "OverviewTrafficPanel.h"
 #include "OverviewTrafficChart.h"
-#include "design/OverviewLayout.h"
 
 #include "ActivityTableModel.h"
 #include "UiTheme.h"
@@ -197,13 +196,6 @@ void OverviewTrafficPanel::setShortScreen(bool enabled){
     refreshText();refreshVisibility();
 }
 
-void OverviewTrafficPanel::setLayoutDensity(const design::OverviewLayout& density){
-    setShortScreen(density.compact);
-    layout()->setContentsMargins(density.inset,density.inset,density.inset,density.inset);
-}
-void OverviewTrafficPanel::setChartHeight(int height){chart_->setFixedHeight(qMax(height,minimumChartHeight()));}
-int OverviewTrafficPanel::chartHeight()const{return chart_->height();}
-int OverviewTrafficPanel::minimumChartHeight()const{return chart_->minimumSizeHint().height();}
 
 void OverviewTrafficPanel::setData(const Data& data) {
     data_ = data;
