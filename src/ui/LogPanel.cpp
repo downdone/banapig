@@ -36,6 +36,8 @@
 #include <QTextCursor>
 #include <QToolButton>
 #include <QVBoxLayout>
+#include <QRegularExpression>
+#include <QSet>
 
 namespace banapig {
 using namespace WindowParts;
@@ -47,7 +49,7 @@ LogPanel::LogPanel(AppController* controller, WorkspaceArea area, QWidget* paren
     UiText::set(this,"accessibleName",tunnel ? localized("Logs","Tunnel log panel") : localized("Logs","Proxy log panel"));
     auto* layout = new QVBoxLayout(this);
     layout->setContentsMargins(0, 0, 0, 0);
-    layout->setSpacing(UiTheme::PanelGap);
+    UiTheme::bindSpacing(layout,UiTheme::LayoutRhythm::Sections);
 
     auto* toolbar = new QWidget;
     toolbar->setObjectName(tunnel ? "tunnelLogToolbar" : "logToolbar");
@@ -88,6 +90,16 @@ LogPanel::LogPanel(AppController* controller, WorkspaceArea area, QWidget* paren
     levelRow->addWidget(levelLabel);
     levelRow->addWidget(filter_);
     actions->addWidget(levelGroup);
+    if (!tunnel) {
+        proxyType_=new CompactComboBox;
+        proxyType_->setObjectName("logProxyTypeFilter");
+        UiText::set(proxyType_,"accessibleName",localized("Logs","Proxy type"));
+        UiText::set(proxyType_,"toolTip",localized("Logs","Filter by the protocol of the exit node identified in the log and current profile"));
+        actions->addWidget(proxyType_);
+        refreshProxyTypes();
+        connect(proxyType_,&QComboBox::currentIndexChanged,this,&LogPanel::refresh);
+        connect(controller_,&AppController::proxiesChanged,this,[this] { refreshProxyTypes(); refresh(); });
+    }
 
     pause_ = button(localized("Logs","Pause display"));
     pause_->setObjectName(tunnel ? "tunnelPauseLogs" : "pauseLogs");
@@ -179,8 +191,10 @@ LogPanel::LogPanel(AppController* controller, WorkspaceArea area, QWidget* paren
     emptyAction_->setObjectName(tunnel ? "tunnelLogEmptyAction" : "logEmptyAction");
     placeholder->addWidget(emptyAction_, 0, Qt::AlignLeft);
     connect(emptyAction_, &QPushButton::clicked, this, [this] {
-        if (!search_->text().isEmpty() || filter_->currentData().toString() != "all") {
+        if (!search_->text().isEmpty() || filter_->currentData().toString() != "all"
+            || (proxyType_ && proxyType_->currentIndex()>0)) {
             search_->clear(); filter_->setCurrentIndex(filter_->findData("all"));
+            if (proxyType_) proxyType_->setCurrentIndex(0);
         } else emit runPageRequested();
     });
     placeholder->addStretch();
@@ -218,6 +232,7 @@ LogPanel::LogPanel(AppController* controller, WorkspaceArea area, QWidget* paren
         const QSignalBlocker blocker(filter_);
         const QStringList labels{localized("Logs","All").render(),localized("Logs","Debug").render(),localized("Logs","Info").render(),localized("Logs","Warning").render(),localized("Logs","Error").render()};
         for(int index=0;index<labels.size();++index)filter_->setItemText(index,labels[index]);
+        refreshProxyTypes();
         updateEmptyState();positionFollow();
     });
 }
@@ -240,7 +255,38 @@ bool LogPanel::matches(const QString& line) const {
     if (!line.contains(search_->text(), Qt::CaseInsensitive)) return false;
     if (!matchesSource(line)) return false;
     const auto level = filter_->currentData().toString();
-    return level == QStringLiteral("all") || levelOfLine(line) == level;
+    if (level != QStringLiteral("all") && levelOfLine(line) != level) return false;
+    if (!proxyType_ || proxyType_->currentIndex()==0) return true;
+    // Core connection records end with “using group[node]” or “using node”.
+    static const QRegularExpression route(QStringLiteral(R"log(\[(?:TCP|UDP)\].*\busing (.+?)"?\s*$)log"));
+    auto node=route.match(line).captured(1);
+    const auto& proxies=controller_->proxies();
+    if (!proxies.contains(node)&&node.endsWith(']')) {
+        const auto open=node.lastIndexOf('[');
+        if (open>=0) node=node.mid(open+1,node.size()-open-2);
+    }
+    const auto entry=proxies.value(node).toObject();
+    const auto type=entry.value("all").isArray()?QString():entry.value("type").toString();
+    return type==proxyType_->currentData().toString();
+}
+
+void LogPanel::refreshProxyTypes() {
+    if (!proxyType_) return;
+    const auto previous=proxyType_->currentData();
+    QSet<QString> types;
+    const auto& proxies=controller_->proxies();
+    for (const auto& value:proxies) {
+        const auto node=value.toObject();
+        const auto type=node.value("type").toString();
+        if (!type.isEmpty()&&!node.value("all").isArray()) types.insert(type);
+    }
+    auto names=types.values(); names.sort(Qt::CaseInsensitive);
+    const QSignalBlocker blocker(proxyType_);
+    proxyType_->clear();
+    proxyType_->addItem(localized("Logs","All proxy types").render());
+    for (const auto& name:names) proxyType_->addItem(name,name);
+    proxyType_->addItem(localized("Logs","Unidentified type").render(),QStringLiteral(""));
+    proxyType_->setCurrentIndex(previous.isValid()?qMax(0,proxyType_->findData(previous)):0);
 }
 
 bool LogPanel::streamWanted() const {
@@ -330,7 +376,8 @@ void LogPanel::updateEmptyState() {
         anySource = true;
         if (matches(line)) { anyMatch = true; break; }
     }
-    const bool filtered = !search_->text().isEmpty() || filter_->currentData().toString() != QStringLiteral("all");
+    const bool filtered = !search_->text().isEmpty() || filter_->currentData().toString() != QStringLiteral("all")
+        || (proxyType_ && proxyType_->currentIndex()>0);
     QString title, detail;
     if (!anyMatch) {
         if (paused_) {
@@ -339,7 +386,7 @@ void LogPanel::updateEmptyState() {
                               : filtered ? localized("Logs","No logs match the current filter; resume display to receive new logs").render() : localized("Logs","Resume display to receive new logs").render();
         } else if (anySource && filtered) {
             title = localized("Logs","No matching logs").render();
-            detail = localized("Logs","Change the search or level filter").render();
+            detail = localized("Logs","Change the search or filters").render();
         } else if (cleared_) {
             title = localized("Logs","View cleared").render();
             detail = localized("Logs","New logs will continue; disk logs were not deleted").render();

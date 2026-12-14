@@ -1,7 +1,7 @@
 // CONTRACT owner=ui layer=ui
 // invariant: collection and current-object commands occupy separate, fixed icon groups
 // forbidden: inferring the target from a hovered or batch-selected profile, or starting processes here
-// lifecycle: the application header owns this renderer and supplies command availability
+// lifecycle: the proxy profile collection owns this renderer; the host supplies command availability
 // tests: subscription_cards_ui
 // spec: docs/design/banapig-ui-ux-program.md
 #include "UiText.h"

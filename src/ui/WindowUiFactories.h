@@ -56,7 +56,7 @@ inline QPushButton* button(LocalizedText value,QLayout* layout,ButtonTier tier=B
 }
 // 对话框与弹窗内距（规范 §4）：对话框 上12 右16 下12 左16；弹窗/菜单 8 四边。
 inline void dialogInsets(QLayout* layout) {
-    if (layout) layout->setContentsMargins(UiTheme::Spacing3, UiTheme::Spacing4, UiTheme::Spacing3, UiTheme::Spacing4);
+    if (layout) layout->setContentsMargins(UiTheme::Spacing3, UiTheme::Spacing3, UiTheme::Spacing3, UiTheme::Spacing3);
 }
 inline void popupInsets(QLayout* layout) {
     if (layout) layout->setContentsMargins(UiTheme::Spacing2, UiTheme::Spacing2, UiTheme::Spacing2, UiTheme::Spacing2);
@@ -88,10 +88,6 @@ inline void setEmptyStateAction(QAbstractItemView* table, const QString& text, c
     action->setText(text); action->setVisible(!text.isEmpty());
     QObject::disconnect(action, &QPushButton::clicked, nullptr, nullptr);
     if (!text.isEmpty() && run) QObject::connect(action, &QPushButton::clicked, action, run);
-}
-inline QString ruleTargetValue(const QComboBox* box) {
-    const int index = box->currentIndex();
-    return index >= 0 && box->currentText() == box->itemText(index) ? box->itemData(index).toString() : box->currentText().trimmed();
 }
 inline void openDirectory(const QString& directory) { QDesktopServices::openUrl(QUrl::fromLocalFile(directory)); }
 inline void styleTable(QTableView* table) {

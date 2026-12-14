@@ -42,11 +42,11 @@ QString templateStyleSheet() {
         QListWidget#settingsInlineResults::item:selected { background: @Selection; color: @Primary; }
 
         QToolButton[prototypeIcon="true"] { background: transparent; border: none; padding: 0 @Space1; min-height: @IconButtonMinimum; color: @Primary; }
-        QToolButton#browseGroup { color: @Ink; background: @Control; border: none; border-radius: @RadiusControl; padding: @Space1 @Space2; text-align: left; }
+        QToolButton#browseGroup { color: @Ink; background: transparent; border: none; border-radius: @RadiusControl; padding: 0 @Space1; text-align: left; }
         QToolButton#browseGroup:hover:enabled { background: @Hover; }
         QToolButton[prototypeIcon="true"]:hover:enabled { background: @Hover; }
         QWidget#settingsDirectory, QWidget#profileDetailsPage, QDialog#settingsWindow { background: @Window; }
-        QListWidget#settingsWindowCategories { background: @Sidebar; border: none; border-right: @StrokeOutline solid @Separator; padding: @Space2; }
+        QListWidget#settingsWindowCategories { outline: none; background: @Sidebar; border: none; border-right: @StrokeOutline solid @Separator; padding: @Space2; }
         QListWidget#settingsWindowCategories::item { padding: 0 @Space2; border-radius: @RadiusControl; }
         QListWidget#settingsWindowCategories::item:hover { background: @Hover; }
         QListWidget#settingsWindowCategories::item:selected { background: @Selection; color: @Primary; font-weight: @EmphasisWeight; }
@@ -55,11 +55,11 @@ QString templateStyleSheet() {
 
         QDialog[embeddedTask="true"] { background: transparent; }
 
-        QLabel#topbarTitle[headingTone="blue"] { color: @HeadingBlue; }
-        QLabel#topbarTitle[headingTone="purple"] { color: @HeadingPurple; }
-        QLabel#topbarTitle[headingTone="orange"] { color: @HeadingOrange; }
-        QLabel#topbarTitle[headingTone="gray"] { color: @HeadingGray; }
-        QLabel#topbarTitle[headingTone="pink"] { color: @HeadingPink; }
+        QLabel#topbarTitle[headingTone="blue"] { color: @Ink; }
+        QLabel#topbarTitle[headingTone="purple"] { color: @Ink; }
+        QLabel#topbarTitle[headingTone="orange"] { color: @Ink; }
+        QLabel#topbarTitle[headingTone="gray"] { color: @Ink; }
+        QLabel#topbarTitle[headingTone="pink"] { color: @Ink; }
         QLabel#topbarSubtitle { color: @Secondary; }
         QWidget#topbarStatus { border: @StrokeOutline solid @Border; border-radius: @RadiusControl; background: @Surface; }
         QLabel#topbarDot[state="success"] { color: @Success; }
@@ -128,7 +128,7 @@ QPushButton, QToolButton { min-height: @ControlMinimum; margin: @ControlVisualIn
         QPushButton[buttonTier="secondary"] { min-height: @ButtonMinimum; padding: 0 @Space3; border-color: @Border; }
         QPushButton[buttonTier="quiet"] { min-height: @ButtonMinimum; padding: 0 @Space2; }
         QPushButton[buttonTier="quiet"][iconOnly="true"] { min-width: @IconButtonWidthMinimum; max-width: @IconButtonWidthMinimum; min-height: @ButtonMinimum; max-height: @ButtonMinimum; padding: 0; }
-        QPushButton#homeRouteRow { min-height: @HomeControlRowMinimum; padding: 0; }
+        QPushButton#homeRouteRow { padding: 0; }
         QPushButton:hover:enabled, QToolButton:hover:enabled { background: @Hover; }
         QPushButton:pressed:enabled, QToolButton:pressed:enabled { background: @Pressed; }
         QPushButton[keyboardFocus="true"]:focus, QToolButton[keyboardFocus="true"]:focus { border: @StrokeOutline solid @Focus; }
@@ -247,8 +247,8 @@ QPushButton, QToolButton { min-height: @ControlMinimum; margin: @ControlVisualIn
         QListView#proxyProfileList, QListView#tunnelProfileList { border: none; background: transparent; outline: none; }
         QListView#proxyProfileList::item, QListView#tunnelProfileList::item { border: none; background: transparent; }
         QWidget#profileDropMarker { background: @Primary; }
-        QFrame#profileToolDivider, QFrame#runtimeLinkDivider, QFrame#runtimeRouteDivider { background: @Separator; border: none; }
-        QFrame#profileCard { margin: @Space2; }
+        QFrame#profileToolDivider, QFrame#runtimeRouteDivider { background: @Separator; border: none; }
+        QFrame#profileCard { margin: 0; }
         QListView#proxyProfileList[keyboardFocus="true"]:focus QFrame#profileCard[selected="true"], QListView#tunnelProfileList[keyboardFocus="true"]:focus QFrame#profileCard[selected="true"] { border: @ProfileCurrentBorder solid @Focus; }
 
         QLabel#profileCardTime { color: @Secondary; padding: 0; }
@@ -285,10 +285,10 @@ QFrame#nodeDetailsDrawer QWidget#drawerBody { background: transparent; }
         QFrame[surfaceRole="card"], QFrame[summaryCard="true"], QFrame#profileCard {
             background: @Surface; border: @StrokeOutline solid @Border; border-radius: @RadiusMenu;
         }
-        QFrame#profileCard { border: @ProfileCardBorder solid @Border; }
+        QFrame#profileCard { border: none; border-bottom: 1px solid @Separator; border-radius: 0; }
         QFrame#profileCard:hover { background: @Hover; border-color: @Border; }
         QFrame#profileCard[selected="true"] { background: @Surface; border-color: @Border; }
-        QFrame#profileCard[currentSubscription="true"] { background: @Surface; border-color: @Brand; }
+        QFrame#profileCard[currentSubscription="true"] { background: @Surface; border-color: @Separator; }
         QWidget[surfaceRole="inset"] { background: @Control; border: none; border-radius: @RadiusControl; }
 
 

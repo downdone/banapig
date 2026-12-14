@@ -3,8 +3,8 @@
 #include "MainWindow.h"
 #include "LinkHelpers.h"
 #include "ElidedLabel.h"
+#include "OverviewNodeSummary.h"
 #include "HomeMetricsView.h"
-#include "NodePresentation.h"
 #include "OverviewProjection.h"
 #include "ProxySwitch.h"
 #include "StatusSentence.h"
@@ -24,16 +24,6 @@
 namespace banapig {
 using namespace WindowParts;
 namespace {
-void syncHomeChoices(QComboBox* combo, const QJsonArray& choices) {
-    if (combo->property("choiceIdentities").toJsonArray()==choices) return;
-    combo->setProperty("choiceIdentities",choices);
-    combo->clear();
-    for (const auto& entry:choices) {
-        const auto pair=entry.toArray(); const auto name=pair[0].toString(),key=pair[1].toString();
-        if (key.isEmpty()) combo->addItem(name,name);
-        else combo->addItem(NodePresentation::icon(name,key=="group"),name,name);
-    }
-}
 bool hasTunnelSection(const AppController& controller) {
     // 有配置，或隧道正在运行/待清理/正在连接，才显示隧道段。
     // 注意：投影总会给出一个隧道链路（未配置时为 Unconfigured），不能只看指针非空。
@@ -59,8 +49,9 @@ QWidget* MainWindow::homePage() {
         auto* content=new QVBoxLayout(card);
         const auto adjust=[content] {
             const auto density=UiTheme::densitySpacing();
-            content->setContentsMargins(UiTheme::PanelInset,density.cardPadding,UiTheme::PanelInset,density.cardPadding);
-            content->setSpacing(density.rowGap);
+            const int verticalInset=qMax(UiTheme::Spacing1,density.cardPadding-UiTheme::SpacingLineTight);
+            content->setContentsMargins(UiTheme::PanelInset,verticalInset,UiTheme::PanelInset,verticalInset);
+            content->setSpacing(qMax(UiTheme::SpacingHairline,density.rowGap-UiTheme::SpacingLineTight));
         };
         connect(UiTheme::notifier(),&UiTheme::AppearanceNotifier::changed,card,adjust);
         adjust();
@@ -73,12 +64,8 @@ QWidget* MainWindow::homePage() {
     auto* statusLine=new QHBoxLayout(statusBar);
     statusLine->setContentsMargins(0,0,0,0);
     statusLine->setSpacing(UiTheme::Spacing3);
-    auto* controls=new QWidget; auto* runtime=new WrapLayout(controls);
-    runtime->alignRight();
-    runtime->setSpacing(UiTheme::Spacing3);
-    auto* statusHeading=UiText::label(localized("Home","Runtime status")); UiTheme::applyTextRole(statusHeading,UiTheme::TextRole::Section);
-    statusHeading->setMinimumHeight(UiTheme::controlHeight());
-    statusLine->addWidget(statusHeading,0,Qt::AlignTop);
+    auto* controls=new QWidget; auto* runtime=new QVBoxLayout(controls);
+    runtime->setContentsMargins(0,0,0,0);
     statusLine->addWidget(controls,1);
     summary->addWidget(statusBar);
     startupProbeMark("home_summary");
@@ -158,12 +145,16 @@ QWidget* MainWindow::homePage() {
     routeLayout->addStretch();
     routeLayout->addWidget(homeRouteRow_);
     summary->addWidget(routeLine);
-    const auto updateSpacing=[sections,runtime,statusLine,routeRows] {
+    const auto updateSpacing=[sections,runtime,statusLine,routeRows,summary] {
         const auto density=UiTheme::densitySpacing();
         sections->setSpacing(density.sections);
-        runtime->setSpacing(density.toolbarGap);
+        // Separators already occupy a layout cell on both sides of each row.
+        const int gap=qMax(0,density.rowGap/2-UiTheme::SpacingLineTight);
+        summary->setContentsMargins(UiTheme::PanelInset,2*gap,UiTheme::PanelInset,2*gap);
+        summary->setSpacing(gap);
+        runtime->setSpacing(gap);
         statusLine->setSpacing(density.toolbarGap);
-        routeRows->setSpacing(density.rowGap);
+        routeRows->setSpacing(gap);
     };
     connect(UiTheme::notifier(),&UiTheme::AppearanceNotifier::changed,workspace,updateSpacing);
     updateSpacing();
@@ -219,11 +210,23 @@ QWidget* MainWindow::homePage() {
     auto* tunnelToggle=new ProxySwitch("");
     tunnelToggle->setObjectName("connectionTunnelToggle");
     UiText::set(tunnelToggle,"accessibleName",localized("Home","WireGuard split tunnel"));
+    auto* linkTitle=new QLabel;
+    auto* tunnelTitle=new QLabel;
+    auto* tunnelProfileName=new ElidedLabel;
+    tunnelProfileName->setSizePolicy(QSizePolicy::Ignored,QSizePolicy::Preferred);
+    localLine->insertWidget(0,linkTitle);
+    auto* current=new OverviewNodeSummary(controller_,localRow);
+    localLine->insertWidget(1,current,1);
+    auto* nodeName=current->findChild<QLabel*>("overviewCurrentNodeName");
+    nodeName->setProperty("locateMember",true);
+    nodeName->setCursor(Qt::PointingHandCursor);
+    nodeName->installEventFilter(this);
+    tunnelLine->insertWidget(0,tunnelTitle);
+    tunnelLine->insertWidget(1,tunnelProfileName,1);
     auto* linkDivider=new QFrame;
-    linkDivider->setObjectName("runtimeLinkDivider");
-    linkDivider->setFixedWidth(UiTheme::SpacingHairline);
-    linkDivider->setFixedHeight(UiTheme::RowSection);
-    localLine->addWidget(linkDivider,0,Qt::AlignVCenter);
+    linkDivider->setObjectName("runtimeRouteDivider");
+    linkDivider->setFixedHeight(UiTheme::SpacingLineTight);
+    runtime->insertWidget(1,linkDivider);
     tunnelLine->addWidget(tunnelToggle);
     auto* tunSettings=button(localized("Settings","Proxy TUN"),ButtonTier::Quiet);
     tunnelLine->insertWidget(tunnelLine->count()-1,tunSettings);
@@ -251,7 +254,7 @@ QWidget* MainWindow::homePage() {
         if (controller_->state().activeProfile.isEmpty()) { openProfileSetup(); return; }
         requestProxyEnabled(controller_->state().proxy!=ProxyState::Owned && !controller_->state().tunObserved);
     });
-    const auto updateLinks=[this,tunnelAction,localStatusLabel,localAction,localToggle,tunnelToggle,tunSettings,proxyIssue,tunnelIssue,empty,import,localRow,tunnelRow,linkDivider,routeLine] {
+    const auto updateLinks=[this,tunnelAction,localStatusLabel,localAction,localToggle,tunnelToggle,tunSettings,proxyIssue,tunnelIssue,empty,import,localRow,tunnelRow,linkDivider,routeLine,linkTitle,tunnelTitle,tunnelProfileName] {
         // 隧道状态取自投影：语义字段只有一处提取（AppControllerLinkState.cpp）。
         const auto link=controller_->tunnelLink();
         const bool on=link&&link->session==LinkSession::Running;
@@ -291,7 +294,8 @@ QWidget* MainWindow::homePage() {
             UiText::set(tunnelAction,"text",localized("Home","Retry"));
         const bool simpleToggle=!cleanup&&(seen.active||(!serviceIssue&&!tunnelFailed&&selected!=profiles.cend()&&!tunnelNeedsReview(*selected)));
         const auto tunnelName=localized("Overview","Split tunnel");
-        UiText::set(tunnelToggle,"text",phase.isEmpty()?tunnelName:localized("Home","%1 · %2").arg(tunnelName).arg(LocalizedText::literal(tunnelStatus.text)));
+        tunnelProfileName->setText(selected==profiles.cend()?QString():selected->name);
+        UiText::set(tunnelTitle,"text",phase.isEmpty()?tunnelName:localized("Home","%1 · %2").arg(tunnelName).arg(LocalizedText::literal(tunnelStatus.text)));
         UiText::set(tunnelToggle,"accessibleDescription",LocalizedText::literal(tunnelStatus.text));
         tunnelToggle->setVisible(!commonImport&&simpleToggle);
         tunnelToggle->setChecked(seen.active);
@@ -332,11 +336,11 @@ QWidget* MainWindow::homePage() {
         const bool showProxyToggle=!commonImport&&!failed&&(!state.activeProfile.isEmpty()||proxyOn);
         localAction->setVisible(!commonImport&&!showProxyToggle);
         localToggle->setVisible(showProxyToggle);
-        linkDivider->setVisible(showProxyToggle&&simpleToggle);
+        linkDivider->setVisible(!commonImport);
         routeLine->setVisible(proxyOn);
         if (!proxyOn) for (auto* menu:homeRouteRow_->findChildren<QMenu*>("routeModeMenu")) menu->close();
         UiText::set(localToggle,"accessibleName",proxyName);
-        UiText::set(localToggle,"text",starting||stopping?localized("Home","%1 · %2").arg(proxyName).arg(localStatus):proxyName);
+        UiText::set(linkTitle,"text",starting||stopping?localized("Home","%1 · %2").arg(proxyName).arg(localStatus):proxyName);
         localAction->setEnabled(!state.busy&&!state.exiting&&!state.readOnly&&!starting&&!stopping);
         localToggle->setChecked(state.proxy==ProxyState::Owned || state.tunObserved);
         localToggle->setEnabled(localAction->isEnabled());
@@ -433,16 +437,20 @@ QWidget* MainWindow::homePage() {
         routes->setText(QString("%1 · %2").arg(localized("MainWindowWireGuard","Split subnets").render(),detail.routes.join(", ")));
         noPeers->setVisible(detail.peers.isEmpty());
         // Both lists retain their selection and scroll state when runtime changes.
-        homeNodeHost_->setVisible(proxyOn);
+        const bool browse=!detail.active&&!state.activeProfile.isEmpty()&&
+            ((state.ready&&!controller_->proxies().isEmpty())||
+             (controller_->nodeDirectory().available&&controller_->nodeDirectory().profileId==state.activeProfile));
+        homeNodeHost_->setVisible(proxyOn||browse);
         tunnelPanel->setVisible(detail.active);
         const bool bothOn=proxyOn&&detail.active;
         nodeViews_->setProperty("sharesConnectionPage",bothOn);
         updateNodeCount();
         const bool showOff=!proxyOn&&!detail.active&&(!state.activeProfile.isEmpty()||hasTunnelSection(*controller_));
-        disconnected->setVisible(showOff);
+        disconnected->setVisible(showOff&&!browse);
     };
     connect(controller_,&AppController::stateChanged,tunnelPanel,refreshDetails);
     connect(controller_,&AppController::profilesChanged,tunnelPanel,refreshDetails);
+    connect(controller_,&AppController::proxiesChanged,tunnelPanel,refreshDetails);
     connect(controller_,&AppController::wireGuardChanged,tunnelPanel,refreshDetails);
     connect(this,&MainWindow::displayRouteChanged,tunnelPanel,refreshDetails);
     startupProbeMark("home_node_host");

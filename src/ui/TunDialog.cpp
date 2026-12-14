@@ -116,7 +116,7 @@ TunDialog::TunDialog(AppController* c,QWidget* parent,bool inlineMode,PrivilegeS
     connect(servicePanel_,&PrivilegeServicePanel::observed,this,[this](const Result& result) {known_=result.ok;service_=result.data;installed_=service_.value("installed").toBool();updateActions();});
     if(inlineMode_) {
         embedTaskEditor(this,parentWidget());setProperty("inlineSettings",true);setAttribute(Qt::WA_DeleteOnClose,false);setMaximumWidth(QWIDGETSIZE_MAX);setMinimumSize(0,0);setSizePolicy(QSizePolicy::Preferred,QSizePolicy::Maximum);
-        layout->setContentsMargins(0,0,0,0);layout->setSpacing(UiTheme::PanelGap);layout->setAlignment(Qt::AlignTop);body->setSizePolicy(QSizePolicy::Preferred,QSizePolicy::Maximum);outer->setAlignment(Qt::AlignTop);outer->insertWidget(0,body);
+        layout->setContentsMargins(0,0,0,0);UiTheme::bindSpacing(layout,UiTheme::LayoutRhythm::Sections);layout->setAlignment(Qt::AlignTop);body->setSizePolicy(QSizePolicy::Preferred,QSizePolicy::Maximum);outer->setAlignment(Qt::AlignTop);outer->insertWidget(0,body);
         auto* close=buttons->button(QDialogButtonBox::Close);buttons->removeButton(close);close->deleteLater();
         outer->removeWidget(buttons);tunGroup->addWidget(buttons);layout->removeWidget(hint_);tunGroup->addWidget(hint_);
     }

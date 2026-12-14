@@ -16,10 +16,9 @@ public:
     void setBatchMode(bool enabled);
     void beginRename();
     QAbstractButton* button(Action action) const;
-    static constexpr int CellInset=8, HorizontalInset=16, VerticalInset=16;
+    static constexpr int CellInset=0, HorizontalInset=16, VerticalInset=16;
     static constexpr int CellHeight=design::ShadowrocketStyle::profileCard.surfaceHeight+2*CellInset;
     static int cellHeightForWidth(int width);
-    int minimumWidthForMetadata() const;
     int extraTextHeight(int) const { return 0; }
     int fitText(int width);
     static QRect surfaceRect(const QRect& cell) { return cell.adjusted(CellInset,CellInset,-CellInset,-CellInset); }

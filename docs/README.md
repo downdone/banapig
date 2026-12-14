@@ -25,7 +25,7 @@
 - [剩余事项的第一性原理修复方案](design/remaining-first-principles.md)：P1 产物同一性、P3 环境证据、P4 人的验收，以及遗留质量问题汇总。 其中[收尾精简实施方案](design/remaining-first-principles.md#10-收尾精简实施方案)列出优化事项、取舍依据与验收标准。
 - [系统性整改落地实施方案](design/systemic-remediation-implementation.md)：P0 工作包、schema、CI 拓扑、负例与排期。
 - [系统性整改方案](design/systemic-remediation.md)：六个能力体系、根因、机制、效果与实施顺序。
-- [导航图标候选 V1–V4](design/navigation-icon-variants.md)：菜单/导航两套图标管线的差异与四档候选，待选择后实施。
+- [四入口与分组列表](design/banapig-task-navigation.md)规定首页、配置、数据、设置的任务归属及旧入口兼容行为。
 - [I18N35收口实施方案](development/i18n35-hardening-plan.md)：本轮单元划分、逐单元复核与集成复核；实际结果归验证报告。
 - [项目状态](project-status.md)：当前待办与遗留的唯一队列。
 - [验证报告](verification-report.md)：最近交付与当前轮实际检查；失败/未验必须保留。

@@ -9,14 +9,13 @@
 #include "common/Async.h"
 #include "common/AtomicFile.h"
 #include <QApplication>
-#include <QComboBox>
+#include <QMenu>
 #include <QCryptographicHash>
 #include <QDateTime>
 #include <QFile>
 #include <QJsonDocument>
 #include <QTableWidget>
-#include <QListWidget>
-#include <QTableView>
+#include <QListView>
 #include <QThread>
 #include <QTcpServer>
 #include <QRandomGenerator>
@@ -87,11 +86,32 @@ void QualificationRun::warmGui(int remaining) {
     gui_->show(2);
     QTimer::singleShot(120,this,[this,remaining] {
         if (phase_!=3) return; auto* window=gui_->window(); if (!window) { stop("Could not recreate the measurement UI"); return; }
-        auto* groups=window->findChild<QListWidget*>("proxyGroups"); for (int row=0;groups && row<groups->count();++row) if (groups->item(row)->text()=="Release fixture") groups->setCurrentRow(row);
+        window->restoreNodeBookmark({{"profile",controller_->state().activeProfile},{"group","Release fixture"}});
         if (remaining>1) { window->close(); QTimer::singleShot(50,this,[this,remaining] { if (gui_->window()) { stop("The lightweight window was not released"); return; } warmGui(remaining-1); }); return; }
-        auto* nodes=window->findChild<QTableView*>("nodesTable"); auto* sort=window->findChild<QComboBox*>("memberSort");
-        if (!nodes || !sort || nodes->model()->rowCount()!=500) { stop("The 500-node measurement fixture is incomplete"); return; }
-        QVector<double> sorting,menus; for (int i=0;i<60;++i) { QElapsedTimer t; t.start(); sort->setCurrentIndex(i%3); nodes->model()->rowCount(); sorting.append(t.nsecsElapsed()/1e6); menus.append(tray_->measureMenuPreparation()/1e6); }
+        auto* nodes=window->findChild<QListView*>("nodeList");
+        auto* sort=window->findChild<QMenu*>("nodeSortMenu");
+        // Group headers share the list model, so verify the actual fixture names.
+        QSet<QString> members;
+        if (nodes && nodes->model()) {
+            for (int row=0; row<nodes->model()->rowCount(); ++row)
+                members.insert(nodes->model()->index(row,0).data().toString());
+        }
+        for (int i=0; i<500; ++i) {
+            if (!members.contains(QString("node-%1").arg(i,3,10,QChar('0')))) {
+                stop("The 500-node measurement fixture is incomplete"); return;
+            }
+        }
+        if (!sort || sort->actions().size()!=3) { stop("Node sort actions unavailable"); return; }
+        QVector<double> sorting,menus;
+        const auto actions=sort->actions();
+        for (int i=0; i<60; ++i) {
+            QElapsedTimer t;
+            t.start();
+            actions[(i+1)%actions.size()]->trigger();
+            nodes->model()->rowCount();
+            sorting.append(t.nsecsElapsed()/1e6);
+            menus.append(tray_->measureMenuPreparation()/1e6);
+        }
         report_["node_sort_p95_ms"]=p95(sorting); report_["menu_preparation_p95_ms"]=p95(menus); report_["menu_measurement_scope"]="synchronous Qt preparation; excludes OS click/paint latency";
         if (!retainGui_) window->close(); QTimer::singleShot(150,this,&QualificationRun::beginIdle);
     });

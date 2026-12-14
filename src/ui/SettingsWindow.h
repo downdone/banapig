@@ -17,6 +17,7 @@ public:
         LocalizedText title;
         UiIcons::Glyph glyph;
         bool shortSection=false;
+        QList<QPointer<QWidget>> related{};
     };
     SettingsWindow(QWidget* parent, const QList<Section>& sections);
     void mount(ReadingFrame* directory);

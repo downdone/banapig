@@ -21,7 +21,7 @@ QWidget* banapig::makeBrandSignature(QWidget* parent,int iconSize,const QString&
             ? ":/brand/banapig-icon-32.png" : ":/brand/banapig-symbol.png";
         mark->setPixmap(QIcon(markResource).pixmap(iconSize,iconSize));
         wordmark->setFont(UiTheme::brandFont());
-        const int width=iconSize*3;
+        const int width=wordmark->objectName()=="sidebarBrand"?iconSize*5/2:iconSize*3;
         const int height=qRound(width*double(design::ShadowrocketStyle::brandWordmarkHeight)/design::ShadowrocketStyle::brandWordmarkWidth);
         const qreal dpr=UiIcons::currentDevicePixelRatio();
         QPixmap image(qRound(width*dpr),qRound(height*dpr));

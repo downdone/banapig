@@ -60,6 +60,7 @@ protected:
 private:
     bool matchesSource(const QString& line) const;
     bool matches(const QString& line) const;
+    void refreshProxyTypes();
     static QString levelOfLine(const QString& line);
     bool streamWanted() const;
     void applyStream();
@@ -74,6 +75,7 @@ private:
     WorkspaceArea area_;
     QLineEdit* search_ = nullptr;
     QComboBox* filter_ = nullptr;
+    QComboBox* proxyType_ = nullptr;
     QPlainTextEdit* view_ = nullptr;
     QLabel* empty_ = nullptr;
     QPushButton* pause_ = nullptr;

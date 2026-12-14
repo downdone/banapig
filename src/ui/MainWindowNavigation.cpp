@@ -20,7 +20,6 @@
 #include "OutboundDialog.h"
 #include "DnsDialog.h"
 #include "ProxyProfilesPage.h"
-#include "ProfileCollectionTools.h"
 #include "TunnelProfilesPage.h"
 #include "ProfileCardList.h"
 #include "UiTheme.h"
@@ -63,7 +62,6 @@
 #include <QMenu>
 #include <QScrollArea>
 #include <QAction>
-#include <QScrollBar>
 #include <QPainter>
 #include <QPainterPath>
 #include <QGridLayout>
@@ -129,12 +127,14 @@ void MainWindow::showTransientNotice(const QString& text, int milliseconds) {
     transientNotice_->setText(text);
     transientNotice_->setToolTip(text);
     transientNotice_->setAccessibleDescription(text);
+    operationStatus_->show();
     transientNotice_->show();
     // 代次保证「新提示覆盖旧提示」时旧定时器不会把新内容清掉；不新增常驻 QTimer。
     QTimer::singleShot(milliseconds > 0 ? milliseconds : 0, this, [this, generation] {
         if (generation != transientGeneration_ || !transientNotice_) return;
         transientNotice_->clear();
         transientNotice_->hide();
+        refreshStatusSegments();
     });
 }
 QWidget* MainWindow::firstInteractiveIn(QWidget* page) const {
@@ -209,6 +209,7 @@ void MainWindow::changeEvent(QEvent* event) {
 // 视图 ID 与页面栈下标一一对应。
 int MainWindow::stackIndex(int view) { return view==ViewIds::TunnelProfiles?ViewIds::ProxyProfiles:view; }
 void MainWindow::navigate(Route route) {
+    if (route.view==ViewIds::Settings) ensureSettingsPage();
     if (route.view==ViewIds::Settings&&settingsWindowOpen()) {
         openSettingsWindow();
         return;
@@ -458,18 +459,14 @@ void MainWindow::updateTopbar() {
     // 强调色与短状态词都来自状态句的单一推导，不再在此重复判断。
     const auto dotState = sentence.accent;
     const QString status = shortStatus(facts);
-    // 配置页已经有带来源选择的“导入…”行；顶栏 + 只作首页快捷入口。
-    // With no configuration the Home empty state is the sole import action.
-    if(auto* tools=findChild<ProfileCollectionTools*>())tools->setVisible((route_.view==ViewIds::ProxyProfiles||route_.view==ViewIds::TunnelProfiles) && contentStack_->currentIndex()==0);
-    const bool configActions=false; // 导入只在配置集合页，避免运行页重复入口。
-    if (auto* button=findChild<QToolButton*>("toolbarAdd")) { button->setVisible(configActions); button->setIcon(UiIcons::icon(UiIcons::Glyph::Plus,UiTheme::Brand)); }
     const auto scopedTitle=workspaceTitle(route_);
     // P2.1：规则页是独立只读视图（不再是「配置」的附属页），标题与副标题直接说明其只读性。
     const int slot=activeNavigation(route_).page;
-    const auto taskTitle=slot==0&&route_.view!=ViewIds::TunnelPeers?QCoreApplication::translate("Navigation","Connections"):
+    if (auto* add=findChild<QPushButton*>("combinedProfileImport"))
+        add->setVisible(slot==2&&contentStack_->currentIndex()==0);
+    const auto taskTitle=slot==0&&route_.view!=ViewIds::TunnelPeers?QCoreApplication::translate("Navigation","Home"):
         slot==2?QCoreApplication::translate("Navigation","Profiles"):
-        slot==3?QCoreApplication::translate("Navigation","Active connections"):
-        slot==5?QCoreApplication::translate("Navigation","Logs"):QString();
+        slot>=3&&slot<=5?QCoreApplication::translate("Navigation","Data"):QString();
     const auto title=!taskTitle.isEmpty()?taskTitle:!scopedTitle.isEmpty()?scopedTitle:ViewIds::title(route_.view);
     const auto subtitle=route_.view==ViewIds::Rules?QCoreApplication::translate("Navigation","Active core rules (read-only)"):ViewIds::subtitle(route_.view);
     WindowParts::updateTopbar(this,title,subtitle,status,dotState);

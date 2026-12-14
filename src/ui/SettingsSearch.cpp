@@ -35,15 +35,6 @@ public:
     }
 };
 }
-void SettingsSearch::remapAnchor(const QString& name,QWidget* anchor) {
-    for (auto& entry:entries_) if (entry.anchor&&entry.anchor->property("settingSearchName").toString()==name) {
-        entry.anchor=anchor;
-        const auto* group=SettingsGroup::owner(anchor);
-        const auto section=group?group->property("settingSection").toString():QString();
-        entry.title=section.isEmpty()||section==name?name:section+" › "+name;
-        entry.terms+=' '+section;
-    }
-}
 SettingsSearch::SettingsSearch(QWidget* catalog,QWidget* parent):QWidget(parent) {
     catalog_=catalog;
     setObjectName("settingsLocator"); auto* layout=new QHBoxLayout(this); layout->setContentsMargins(0,0,0,0); layout->setSpacing(UiTheme::InlineGap1);

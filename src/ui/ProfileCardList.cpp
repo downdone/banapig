@@ -338,26 +338,16 @@ bool ProfileCardList::eventFilter(QObject* watched, QEvent* event) {
 
 void ProfileCardList::refreshLayout() {
     if (!list_) return;
-    // 两种状态都预留滚动条宽度，增删卡片时列宽不跳。
+    // 嵌入页只有外层滚动条，单独窗口才需要预留内部滚动条。
     const int scrollbar=list_->style()->pixelMetric(QStyle::PM_ScrollBarExtent,nullptr,list_);
-    const int available=qMax(1,list_->maximumViewportSize().width()-scrollbar-2);
+    const int available=qMax(1,list_->maximumViewportSize().width()-(pageScroll_?0:scrollbar+2));
     QList<ProfileCardWidget*> cards;
     for (int row=0;row<model_->rowCount();++row) {
         auto* card=qobject_cast<ProfileCardWidget*>(list_->indexWidget(model_->index(row,0)));
         if (card) cards.append(card);
     }
-    const auto computeExtra=[&cards](int width) {
-        int extra=0;
-        for (auto* card:cards) extra=qMax(extra,card->extraTextHeight(width));
-        return extra;
-    };
-    const int minimumCellWidth=qMax(design::ShadowrocketStyle::profileCard.minimumWidth,UiTheme::textScale()*3);
-    int columns=qMax(1,available/minimumCellWidth);
-    int width=available/columns;
-    while (columns>1 && (computeExtra(width)>72 ||
-        std::any_of(cards.cbegin(),cards.cend(),[width](const auto* card) {
-            return width<card->minimumWidthForMetadata();
-        }))) width=available/--columns;
+    const int columns=1;
+    const int width=available;
     int height=ProfileCardWidget::cellHeightForWidth(width);
     for (auto* card:cards) height=qMax(height,card->fitText(width));
     list_->setProperty("columns",columns);

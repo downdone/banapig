@@ -27,7 +27,7 @@ TunnelProfilesPage::TunnelProfilesPage(AppController* controller, QWidget* paren
     setObjectName("tunnelProfilesPage");
     auto* layout = new QVBoxLayout(this);
     layout->setContentsMargins(0,0,0,0);
-    layout->setSpacing(UiTheme::Spacing2);
+    UiTheme::bindSpacing(layout,UiTheme::LayoutRhythm::Rows);
 
     // 导入入口：只收 .conf 或粘贴，没有订阅 URL 输入。
     auto* importRow = new QWidget(this);

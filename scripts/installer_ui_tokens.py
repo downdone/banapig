@@ -27,7 +27,7 @@ def installer_tokens(source: str) -> dict[str, int]:
         return values
 
     geometry, typography = aggregate("geometry"), aggregate("typography")
-    if len(geometry) != 32 or len(typography) != 8:
+    if len(geometry) != 30 or len(typography) != 8:
         raise ValueError("Design token shape changed; review the native installer adapter")
     # Native dialog resources scale all DLU geometry with their font; round to the nearest whole point.
     return {"UiBodyPoints": round(typography[0]),

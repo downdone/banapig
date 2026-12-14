@@ -68,14 +68,13 @@ bool ProfileCardWidget::eventFilter(QObject* watched,QEvent* event) {
 int ProfileCardWidget::cellHeightForWidth(int) {
     return CellHeight+textGrowth()+2*(UiTheme::densitySpacing().cardPadding-UiTheme::InlineGap1);
 }
-int ProfileCardWidget::minimumWidthForMetadata() const { return design::ShadowrocketStyle::profileCard.minimumWidth; }
 int ProfileCardWidget::fitText(int) { arrange();return cellHeightForWidth(width()); }
 void ProfileCardWidget::resizeEvent(QResizeEvent* event) { QFrame::resizeEvent(event);arrange(); }
 void ProfileCardWidget::arrange() {
-    const auto box=surfaceRect(rect());const auto g=design::ShadowrocketStyle::profileCard;const int growth=textGrowth();
+    const auto box=surfaceRect(rect());const auto g=design::ShadowrocketStyle::profileCard;
     const int size=g.actionSize, icon=design::ShadowrocketStyle::icons.large;
-    const int densityOffset=UiTheme::densitySpacing().cardPadding-UiTheme::InlineGap1;
-    const int center=box.top()+g.rowCenter+densityOffset;
+
+    const int center=box.center().y();
     const int trailing=box.right()+1-g.rightInset;
     menu_->setGeometry(trailing-size,center-size/2,size,size);
     actionSlot_->setGeometry(trailing-2*size,center-size/2,size,size);
@@ -85,11 +84,11 @@ void ProfileCardWidget::arrange() {
     title_->ensurePolished();source_->ensurePolished();time_->ensurePolished();
     const int left=typeIcon_->geometry().right()+1+UiTheme::Spacing2, titleHeight=title_->fontMetrics().height();
     const int reserved=g.rightInset+2*size+UiTheme::Spacing2+(currentProfile_?design::ShadowrocketStyle::icons.nav+UiTheme::Spacing2:0);
-    title_->setGeometry(left,center-titleHeight/2,qMax(1,box.right()+1-left-reserved),titleHeight);
+    title_->setGeometry(left,center-(titleHeight+source_->fontMetrics().height())/2,qMax(1,box.right()+1-left-reserved),titleHeight);
     nameEditor_->setGeometry(title_->geometry().adjusted(-UiTheme::Spacing1,-UiTheme::Spacing1,UiTheme::Spacing1,UiTheme::Spacing1));
-    const int baseline=box.top()+g.metadataBaseline+growth+densityOffset, height=source_->fontMetrics().height();
+    const int baseline=title_->geometry().bottom()+1+source_->fontMetrics().ascent(), height=source_->fontMetrics().height();
     const int timeWidth=time_->fontMetrics().horizontalAdvance(time_->text())+UiTheme::SpacingHairline;
-    time_->setGeometry(box.right()+1-g.rightInset-timeWidth,baseline-time_->fontMetrics().ascent(),timeWidth,time_->fontMetrics().height());
+    time_->setGeometry(box.right()+1-reserved-timeWidth,baseline-time_->fontMetrics().ascent(),timeWidth,time_->fontMetrics().height());
     const int metadataWidth=qMax(1,time_->x()-UiTheme::Spacing4-left);
     source_->setGeometry(left,baseline-source_->fontMetrics().ascent(),metadataWidth,height);
     // The type icon still identifies the card when the status needs the full line.
@@ -114,6 +113,7 @@ void ProfileCardWidget::setProfile(const QModelIndex& index) {
     source_->setAccessibleDescription(type);
     source_->setToolTip(source);time_->setText(index.data(ProfileRowModel::UpdatedLabel).toString());
     const auto stamp=QDateTime::fromString(index.data(ProfileRowModel::UpdatedAt).toString(),Qt::ISODate).toLocalTime();
+    if (!stamp.isValid()) time_->clear();
     time_->setToolTip(stamp.isValid()?QString(QCoreApplication::translate("ProfileCardWidget","Last successful update: %1")).arg(stamp.toString("yyyy-MM-dd HH:mm:ss")):QString(QCoreApplication::translate("ProfileCardWidget","Not updated yet")));
     title_->setProperty("currentSubscription",currentProfile_);setProperty("currentSubscription",currentProfile_);
     setProperty("wireGuardCard",tunnel_);if(wasCurrent!=currentProfile_){style()->unpolish(this);style()->polish(this);}

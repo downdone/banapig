@@ -8,7 +8,6 @@
 #include "WindowUiFactories.h"
 #include "MainWindow.h"
 #include "LinkHelpers.h"
-#include "LinkHelpers.h"
 #include "StatusSentence.h"
 #include "ViewIds.h"
 #include "NodeCardView.h"
@@ -75,7 +74,6 @@
 #include <QToolTip>
 #include <QKeyEvent>
 #include <functional>
-#include <algorithm>
 
 namespace banapig {
 using namespace WindowParts;
@@ -92,6 +90,7 @@ void MainWindow::refreshStatusSegments() {
     statusResolve_->setVisible(!state.readOnly&&persistent);
     UiText::set(statusResolve_,"text",issue.target==RecoveryTarget::Updates?localized("Feedback","View maintenance"):localized("Feedback","Resolve"));
     statusAlarm_->setVisible(persistent);
+    operationStatus_->setVisible(persistent||!message_->text().isEmpty()||!transientNotice_->isHidden());
 }
 
 void MainWindow::showStatusAlarm(bool runtimeOnly) {
@@ -138,7 +137,7 @@ void MainWindow::updateState() {
         :state.autoStartConflict?localized("MainWindowState","The system auto-start entry points to another path; changes will be rejected")
         :state.autoStartEnabled?localized("MainWindowState","Banapig auto-start is currently enabled; changes save immediately")
         :localized("MainWindowState","Banapig auto-start is currently disabled; changes save immediately");
-    UiText::set(autoStart_,"toolTip",autoStartTip);
+    if (settingsFrame_) UiText::set(autoStart_,"toolTip",autoStartTip);
     refreshStatusSegments();
     // 「最近操作」段不再被 lastError 覆盖：告警有自己的段（P4.1 / N10）。
     if (feedbackError_.isEmpty() && !recentFeedback_ && noticeOperation_ == OperationId::Unspecified && !state.busy) { UiText::set(message_,"text",LocalizedText{}); UiText::set(message_,"toolTip",LocalizedText{}); }
@@ -156,6 +155,7 @@ void MainWindow::updateActions() {
     const auto enable=[this](const char* name, bool on) { if (auto* action=findChild<QAction*>(name)) action->setEnabled(on); else if (auto* button=findChild<QPushButton*>(name)) button->setEnabled(on); };
     {
         auto* statusDetails=findChild<QToolButton*>("statusDetails");
+        refreshStatusSegments();
         if (statusDetails) statusDetails->setVisible(!message_->text().isEmpty());
     }
     const auto& state = controller_->state(); const bool idle = !state.busy && !state.exiting && !state.readOnly;
@@ -234,18 +234,27 @@ if (nodeList_)     nodeList_->setEnabled(!state.exiting); nodeCards_->setEnabled
     if (enterGroup_) { const bool groupSelected=!selectedName.isEmpty() && controller_->proxies().value(selectedName).toObject().value("all").isArray(); enterGroup_->setVisible(groupSelected); enterGroup_->setEnabled(state.ready && viewingActive && groupSelected && !state.exiting); }
     // 提交条已取消（ADR 0048）：手动组单击/Enter 即生效，自动组行内不提供切换。
     const bool canTest=idle && !testingNodes && !testingGroup && state.ready && viewingActive && model_.rowCount()>0;
+    const bool testingAll=testingGroup&&groupTest.value("group").toString().isEmpty();
+    if (auto* all=findChild<QToolButton*>("testAllNodes")) {
+        UiText::set(all,"text",testingAll?localized("MainWindowState","Cancel speed test"):localized("ProxyNodes","Test all nodes"));
+        UiText::set(all,"toolTip",testingAll
+            ?localized("MainWindowState","Speed test %1 / %2 · click to cancel").arg(groupTest.value("completed").toInt()).arg(groupTest.value("total").toInt())
+            :localized("ProxyNodes","Test all nodes in the running profile, including filtered-out nodes"));
+        all->setEnabled(testingAll||(idle&&!testingNodes&&!testingGroup&&state.ready&&viewingActive&&!controller_->proxies().isEmpty()));
+    }
     if (homeGroupTestAction_) homeGroupTestAction_->setEnabled(canTest&&controller_->proxies().value(selectedGroup_).toObject().value("all").isArray());
     if (testSelectedAction_) testSelectedAction_->setEnabled(canTest && hasNode);
     static_cast<NodeCardView*>(nodeCards_)->setTestEnabled(canTest);
     static_cast<NodeRowView*>(nodeList_)->setTestEnabled(canTest);
     // 组测速和单节点测速共用一个可见取消入口，显示各自的进度。
     if (auto* testButton=findChild<QToolButton*>("nodeTestButton")) {
-        const bool testing=testingNodes||testingGroup;
+        const bool testing=testingNodes||(testingGroup&&!testingAll);
         const LocalizedText label=testing?localized("MainWindowState","Cancel speed test"):localized("MainWindowState","Speed test");
         UiText::set(testButton,"text",label);
         UiText::set(testButton,"accessibleName",testingNodes?localized("MainWindowState","Cancel the active node speed test"):label);
         testButton->setIcon(UiIcons::icon(testing?UiIcons::Glyph::Close:UiIcons::Glyph::Gauge,
             testing?UiTheme::Error:UiTheme::Secondary));
+        testButton->setVisible(testing);
         testButton->setEnabled(testing||(canTest&&hasNode));
         LocalizedText tooltip;
         if (testing) tooltip=localized("MainWindowState","Speed test %1 / %2 · click to cancel")
@@ -265,6 +274,7 @@ if (nodeList_)     nodeList_->setEnabled(!state.exiting); nodeCards_->setEnabled
         const LocalizedText label=local?localized("MainWindowState","Sync file"):localized("MainWindowState","Update subscription");
         UiText::set(update,"text",label);
         UiText::set(update,"accessibleName",label);
+        update->setVisible(canUpdate);
         update->setEnabled(idle && canUpdate);
         LocalizedText tooltip;
         if (!canUpdate) tooltip=localized("MainWindowState","The current profile has no updatable source");

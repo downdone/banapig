@@ -99,12 +99,6 @@ QHBoxLayout* DetailsDrawer::addKeyValueRow(LocalizedText key,const QString& valu
     auto* row=addKeyValueRow(QString(),value,valueLabel);
     UiText::set(row->itemAt(0)->widget(),"text",std::move(key));return row;
 }
-QLabel* DetailsDrawer::addKeyValue(const QString& key, const QString& value) {
-    QLabel* valueLabel = nullptr;
-    addKeyValueRow(key, value, &valueLabel);
-    return valueLabel;
-}
-
 QHBoxLayout* DetailsDrawer::addKeyValueRow(const QString& key, const QString& value,
                                            QLabel** valueLabel) {
     auto* row = new QWidget;

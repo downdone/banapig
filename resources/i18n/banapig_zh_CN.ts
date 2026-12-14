@@ -202,11 +202,6 @@
             <translation>运行</translation>
         </message>
         <message>
-            <location filename="../../src/ui/MainWindowWorkspaces.cpp" line="56" />
-            <source>View connection status</source>
-            <translation>查看运行状态</translation>
-        </message>
-        <message>
             <location filename="../../src/ui/MainWindowWorkspaces.cpp" line="319" />
             <source>No tunnel profiles yet</source>
             <translation>还没有隧道配置</translation>
@@ -805,6 +800,10 @@
     </context>
     <context>
         <name>Settings</name>
+        <message><source>Advanced</source><translation>高级</translation></message>
+        <message><source>About</source><translation>关于</translation></message>
+        <message><source>Network</source><translation>网络</translation></message>
+        <message><source>General</source><translation>通用</translation></message>
         <message>
             <source>Compact</source>
             <translation>紧凑</translation>
@@ -6098,6 +6097,22 @@ Measured: </source>
     <context>
         <name>Logs</name>
         <message>
+            <source>Proxy type</source>
+            <translation>代理类型</translation>
+        </message>
+        <message>
+            <source>Filter by the protocol of the exit node identified in the log and current profile</source>
+            <translation>按日志与当前配置中可识别的出口节点协议筛选</translation>
+        </message>
+        <message>
+            <source>All proxy types</source>
+            <translation>全部代理类型</translation>
+        </message>
+        <message>
+            <source>Unidentified type</source>
+            <translation>未识别类型</translation>
+        </message>
+        <message>
             <location filename="../../src/ui/LogPanel.cpp" line="47" />
             <source>Tunnel log panel</source>
             <translation>隧道日志面板</translation>
@@ -6333,8 +6348,8 @@ Measured: </source>
         </message>
         <message>
             <location filename="../../src/ui/LogPanel.cpp" line="342" />
-            <source>Change the search or level filter</source>
-            <translation>请调整搜索或级别</translation>
+            <source>Change the search or filters</source>
+            <translation>请调整搜索或筛选条件</translation>
         </message>
         <message>
             <location filename="../../src/ui/LogPanel.cpp" line="344" />
@@ -12221,10 +12236,6 @@ Click the card to open its contents
             <source>Operation status</source>
             <translation>操作状态</translation>
         </message>
-            <message>
-            <source>Add profile</source>
-            <translation>添加配置</translation>
-        </message>
         <message>
             <source>Copy message</source>
             <translation>复制消息</translation>
@@ -13960,6 +13971,18 @@ Session split subnets: </source>
     <context>
         <name>ProxyNodes</name>
         <message>
+            <source>Use %1 on startup</source>
+            <translation>启动后使用 %1</translation>
+        </message>
+        <message>
+            <source>Test all nodes</source>
+            <translation>全部测速</translation>
+        </message>
+        <message>
+            <source>Test all nodes in the running profile, including filtered-out nodes</source>
+            <translation>测试运行配置中的全部节点，包括已筛除的节点</translation>
+        </message>
+        <message>
             <source>Pending · last observed %1</source>
             <translation>待确认 · 上次观测 %1</translation>
         </message>
@@ -14423,10 +14446,6 @@ An update is ready to apply; downloading it does not automatically replace the r
         <message>
             <source>Waiting for peer data</source>
             <translation>等待对端数据</translation>
-        </message>
-        <message>
-            <source>Runtime status</source>
-            <translation>运行状态</translation>
         </message>
         <message>
             <source>Import proxy</source>

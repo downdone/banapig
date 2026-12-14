@@ -3,6 +3,7 @@
 #include "UiIcons.h"
 #include "UiTheme.h"
 #include <QCoreApplication>
+#include <QLayout>
 #include <QPainter>
 #include <QPainterPath>
 #include <algorithm>
@@ -27,7 +28,9 @@ void SidebarTraffic::setCompact(bool compact,int rowHeight) {
     const auto caption=QFontMetrics(UiTheme::textFont(UiTheme::TextRole::Caption));
     const int textHeight=QFontMetrics(UiTheme::navigationFont(true)).height();
     const int gap=UiTheme::densitySpacing().footerGap;
+    const int before=height();
     setFixedHeight(compact?rowHeight:2*gap+textHeight+3*caption.height()+2*UiTheme::Spacing1+sparklineHeight(tunnel_?tunnelTrend_:proxyTrend_));
+    if(height()!=before && parentWidget() && parentWidget()->layout()) parentWidget()->layout()->activate();
     update();
 }
 

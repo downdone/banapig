@@ -178,8 +178,6 @@ public:
     QDateTime trafficSampledAt() const;
     // 只读：账本加载/写入错误；空表示正常。损坏文件只在启动时上报一次。
     QString trafficLedgerError() const { return trafficLedgerError_; }
-    // 只读：账本已加载且未损坏（总览用于区分“账本不可用”与“正常但无样本”）。
-    bool trafficLedgerReady() const;
     // 测试缝：走与生产相同的差分/入账路径，时间由测试注入；不发网络请求。
     void applyTrafficSampleForTests(const TrafficRawSample& raw, const QDateTime& now);
     // 测试缝：同步落盘（生产只在节流或退出路径异步 flush）。
@@ -243,7 +241,7 @@ public:
     void testNodes(const QStringList& names,const QString& group={});
     bool testingNodes() const { return nodeDelayTests_.running(); }
     void cancelTests();
-    void startHomeGroupTests(const QString& group);
+    void startHomeGroupTests(const QString& group={});
     void cancelHomeGroupTests();
     QJsonObject homeGroupTestStatus() const;
     void testTrayGroup(const QString& group, bool force = false);

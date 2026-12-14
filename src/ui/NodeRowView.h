@@ -9,8 +9,22 @@ class NodeRowView final : public QListView {
 public:
     explicit NodeRowView(QWidget* parent=nullptr):QListView(parent) { setMouseTracking(true); }
     std::function<void(const QModelIndex&)> delayClicked,infoClicked;
+    void bindRefresh(QWidget* button) {
+        refresh_=button;
+        button->setParent(viewport());
+        button->setFixedSize(UiTheme::MinimumTarget,UiTheme::MinimumTarget);
+        positionRefresh();
+    }
     void setTestEnabled(bool enabled) { setProperty("nodeTestEnabled",enabled); viewport()->update(); }
 protected:
+    void updateGeometries() override {
+        QListView::updateGeometries();
+        positionRefresh();
+    }
+    void scrollContentsBy(int dx,int dy) override {
+        QListView::scrollContentsBy(dx,dy);
+        positionRefresh();
+    }
     void paintEvent(QPaintEvent* event) override {
         QListView::paintEvent(event);
         if (property("flat").toBool()) return;
@@ -54,6 +68,19 @@ protected:
         return QListView::viewportEvent(event);
     }
 private:
+    QWidget* refresh_=nullptr;
+    void positionRefresh() {
+        if (!refresh_) return;
+        const auto first=model()?model()->index(0,0):QModelIndex{};
+        const auto row=visualRect(first);
+        if (!row.isValid()||first.data(NodeRowModel::RowKind).toInt()!=0) {
+            refresh_->move(-refresh_->width(),0);
+            return;
+        }
+        const auto info=NodeRowDelegate::infoRect(row);
+        refresh_->setFixedHeight(info.height());
+        refresh_->move(info.left()-refresh_->width()-UiTheme::Spacing1,info.top());
+    }
     QPersistentModelIndex pressed_,pressedInfo_;
     QModelIndex infoAt(const QPoint& point) const { const auto index=indexAt(point); return index.isValid()&&NodeRowDelegate::infoRect(visualRect(index)).contains(point)?index:QModelIndex{}; }
     QModelIndex delayAt(const QPoint& point) const {

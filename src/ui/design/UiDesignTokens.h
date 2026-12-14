@@ -19,7 +19,7 @@ struct Geometry {
     int contentInset, contentTop, panelInset, sidebarWidth;
     int topbarHeight, sidebarItemHeight, rowHeight, nodeRowHeight;
     int settingRowHeight, profileRowHeight, nodeCardHeight, drawerWidth;
-    int sidebarInset, sidebarGap, topbarHorizontalInset, topbarActionSlotWidth, topbarActionGap;
+    int sidebarInset, sidebarGap, topbarHorizontalInset;
     // 宽度 token（规范 §3 布局通用规则 4：宽度只由内容或 token 决定）：
     // 设置行右侧控件的最小宽度、行内紧凑按钮的最小宽度。
     int compactButtonWidth, settingFieldWidth;

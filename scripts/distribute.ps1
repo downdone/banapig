@@ -21,6 +21,13 @@ try {
   if($LASTEXITCODE){throw 'Release source inputs are not frozen'}
  }
  if($TestRegex -and !$TestTargets.Count){throw 'TestRegex requires explicit TestTargets to avoid testing stale binaries'}
+ $qualified=$false
+ if($EvidenceManifest){
+  $request=Get-Content -LiteralPath $EvidenceManifest -Raw | ConvertFrom-Json
+  if($request.release_qualified -isnot [bool]){throw 'Evidence manifest lacks a boolean release_qualified'}
+  $qualified=$request.release_qualified
+  if($qualified -and $Tier -ne 'ReleaseCandidate'){throw 'Formal qualification requires ReleaseCandidate'}
+ }
  $targets=@('Banapig','BanapigTunService')
  if($Tier -ne 'Portable'){$targets+=@('BanapigLauncher','BanapigUpdater')}
  if($Tier -eq 'ReleaseCandidate'){& "$PSScriptRoot/build.ps1" -Preset $Preset}
@@ -40,7 +47,7 @@ try {
    if($LASTEXITCODE){throw 'Cannot record test evidence'}
   }else{Write-Output 'Reused matching verification receipt'}
  }
- & "$PSScriptRoot/package.ps1" -Preset $Preset -OutputName $OutputName -SkipVerification:($Tier -ne 'ReleaseCandidate')
+ & "$PSScriptRoot/package.ps1" -Preset $Preset -OutputName $OutputName -Release:$qualified -EvidenceManifest $EvidenceManifest -SkipVerification:($Tier -ne 'ReleaseCandidate')
  if(!$?){throw 'Packaging failed'}
  $evidence=Join-Path $repo "build/distribution-runs/$OutputName"
  & "$PSScriptRoot/ci_smoke.ps1" -PackageDirectory $stage -EvidenceDirectory "$evidence/smoke"
@@ -76,19 +83,8 @@ try {
   & python "$PSScriptRoot/check_visual_manifest.py" --version $version --tag "v$version" --commit (& git -C $repo rev-parse HEAD) --portable-sha256 $portableHash --exe-sha256 $exeHash
   if($LASTEXITCODE){throw 'Visual sign-off manifest is missing or invalid'}
  }
- # 资格是证据的事实，不是脚本常量：给出清单才读取，缺省保持 false；不得在已有合格证据时改写为 false。
- $qualified=$false
- if($EvidenceManifest){
-  if(!(Test-Path -LiteralPath $EvidenceManifest -PathType Leaf)){throw 'Evidence manifest not found'}
-  $evidence=Get-Content -LiteralPath $EvidenceManifest -Raw | ConvertFrom-Json
-  if($evidence.PSObject.Properties.Name -notcontains 'release_qualified' -or $evidence.release_qualified -isnot [bool]){throw 'Evidence manifest lacks a boolean release_qualified'}
-  $qualified=[bool]$evidence.release_qualified
-  if($qualified){
-   $exeHash=(Get-FileHash -LiteralPath "$stage/Banapig.exe" -Algorithm SHA256).Hash.ToLowerInvariant()
-   $coreHash=(Get-FileHash -LiteralPath "$stage/cores/mihomo.exe" -Algorithm SHA256).Hash.ToLowerInvariant()
-   if($evidence.executable_sha256 -ne $exeHash -or $evidence.core_sha256 -ne $coreHash){throw 'Evidence manifest qualifies a different executable or core'}
-  }
- }
+ $manifest=Get-Content -LiteralPath "$stage/package-manifest.json" -Raw | ConvertFrom-Json
+ if($manifest.release_qualified -isnot [bool] -or $manifest.release_qualified -ne $qualified){throw 'Package qualification mismatch'}
  [ordered]@{schema=1;tier=$Tier;version=$version;test_selection=$selection;package="$OutputName.zip";sha256=(Get-FileHash "$stage.zip").Hash.ToLowerInvariant();remote_published=$false;release_qualified=$qualified}|
   ConvertTo-Json | Set-Content -LiteralPath "$stage.verification.json" -Encoding utf8
  Write-Output "$stage.zip"

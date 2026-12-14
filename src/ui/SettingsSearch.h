@@ -16,7 +16,6 @@ public:
     void addRoute(const QString& title,const QString& terms,Route route);
     // Directory-owned controls do not need a duplicate hidden editor row to be searchable.
     void addAnchor(const QString& title,const QString& terms,QWidget* anchor);
-    void remapAnchor(const QString& settingName,QWidget* anchor);
 signals:
     void pageRequested(int page);
     void routeRequested(Route route);

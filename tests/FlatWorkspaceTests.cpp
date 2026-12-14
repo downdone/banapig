@@ -806,7 +806,9 @@ private slots:
             window.resize(size); QTest::qWait(40); const auto item=nodes->model()->index(1,0); nodes->scrollTo(item); QCoreApplication::processEvents();
             QTest::mouseClick(nodes->viewport(),Qt::LeftButton,{},NodeRowDelegate::infoRect(nodes->visualRect(item)).center()); QTest::qWait(60);
             auto* top=window.findChild<QWidget*>("topbar"); auto* status=window.findChild<QWidget*>("operationStatusBar"); auto* host=window.findChild<QWidget*>("contentSurface");
-            QCOMPARE(top->mapTo(host,QPoint()).y(),0); QCOMPARE(status->mapTo(host,QPoint()).y()+status->height(),host->height());
+            QCOMPARE(top->mapTo(host,QPoint()).y(),0); QVERIFY(!status->isVisible());
+            auto* pages=window.findChild<QStackedWidget*>("mainPages");
+            QCOMPARE(pages->mapTo(host,QPoint()).y()+pages->height(),host->height());
             snapshot(&window,QString("inspector-%1").arg(size.width())); banapig::test::requireChild<QToolButton>(&window,"drawerClose")->click();
         }
         auto* search=window.findChild<QLineEdit*>("nodeSearch"); QVERIFY(search->isVisible()); search->setText("no-result"); QCoreApplication::processEvents();

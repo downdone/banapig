@@ -17,7 +17,7 @@ TunnelPeersPage::TunnelPeersPage(AppController* controller,QWidget* parent):QWid
     setObjectName("tunnelPeersPage");
     auto* content=new QVBoxLayout(this);
     content->setContentsMargins(0,0,0,0);
-    content->setSpacing(UiTheme::PanelGap);
+    UiTheme::bindSpacing(content,UiTheme::LayoutRhythm::Sections);
     content->setAlignment(Qt::AlignTop);
     auto* header=new QHBoxLayout;
     header->setSpacing(UiTheme::Spacing3);

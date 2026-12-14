@@ -8,18 +8,7 @@ namespace {
 // routeKey 的语法：`<section>[:<sub>]`。
 // 视图：view:home / view:profiles …；设置分类：settings:<category>；
 // 数据页签：data:<tab>；首页锚点：view:home@nodes。
-constexpr const char* kSeparator = ":";
 constexpr const char* kAnchorMark = "@";
-
-QString dataTabKey(int tab) {
-    switch (tab) {
-    case int(ViewIds::DataTab::Traffic): return QStringLiteral("data:traffic");
-    case int(ViewIds::DataTab::Connections): return QStringLiteral("data:connections");
-    case int(ViewIds::DataTab::Tests): return QStringLiteral("data:tests");
-    case int(ViewIds::DataTab::Logs): return QStringLiteral("data:logs");
-    default: return {};
-    }
-}
 
 int dataTabFromKey(const QString& suffix) {
     if (suffix == QStringLiteral("traffic")) return int(ViewIds::DataTab::Traffic);

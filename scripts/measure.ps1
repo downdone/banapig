@@ -1,9 +1,10 @@
-param([int]$Samples = 5)
+param([ValidateRange(1,[int]::MaxValue)][int]$Samples = 5, [string]$Program = '')
 $ErrorActionPreference = 'Stop'
 $projectRoot = Split-Path $PSScriptRoot -Parent
-$programPath = Join-Path $projectRoot 'dist/Banapig-1.23.0-windows-x64-portable/Banapig.exe'
-if (!(Test-Path $programPath)) { throw 'Package Banapig first' }
-$measurementRoot = Join-Path $projectRoot 'build/measurements'
+if (!$Program) { $Program = & "$PSScriptRoot/portable-program.ps1" }
+$programPath = (Resolve-Path -LiteralPath $Program).Path
+$measurementRoot = Join-Path $projectRoot ('build/measurements/' + [guid]::NewGuid().ToString('N'))
+Write-Output "Measurement directory: $measurementRoot"
 New-Item -ItemType Directory -Force $measurementRoot | Out-Null
 $savedPath = $env:PATH
 $env:PATH = "$env:WINDIR\System32;$env:WINDIR"

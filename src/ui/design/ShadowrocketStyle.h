@@ -5,7 +5,7 @@
 namespace banapig::design::ShadowrocketStyle {
 
 inline constexpr int pageInset=16;
-inline constexpr Geometry geometry{32,28,12,12, pageInset,12,12,168, 44,32,36,36, 36,36,52,350, 12,2,pageInset,76,4, 64,120, 80,80,300, 360,480,280, 8,6,6};
+inline constexpr Geometry geometry{32,28,12,12, pageInset,12,12,160, 44,32,36,36, 36,36,52,350, 12,2,pageInset, 64,120, 80,80,300, 360,480,280, 8,6,6};
 // Visible surfaces are inset inside the accessible target, never by page-specific padding.
 inline constexpr int controlVisualHeight=geometry.controlHeight-4;
 inline constexpr int controlTextPadding=8;
@@ -21,11 +21,11 @@ inline constexpr int narrowSidebarWidth=136;
 inline constexpr int minimumSidebarWindowWidth=840;
 inline constexpr int fullSidebarWindowWidth=920, defaultWindowHeight=620;
 inline constexpr int collapsedSidebarWidth=56;
-inline constexpr int navigationRowHeight=36;
+inline constexpr int navigationRowHeight=34;
 inline constexpr int sidebarCompactBelow=600,sidebarCompactRowHeight=34,sidebarCollapsedBrandHeight=64;
 inline constexpr int navigationStatusSize=12;
 inline constexpr double navigationStatusHaloOpacity=0.12;
-inline constexpr int navigationIconSlot=26,navigationIconGap=8,navigationInset=8,navigationIconSize=20;
+inline constexpr int navigationIconSlot=26,navigationIconGap=8,navigationInset=8,navigationIconSize=18;
 inline constexpr double navigationIconStroke=1.5;
 inline constexpr int sidebarBrandIcon=24, sidebarSparklineHeight=16;
 struct NavigationInk {const char* normal;const char* selected;};
@@ -68,7 +68,7 @@ inline constexpr int iconCorner=2, chartMarkerCorner=1, trayBadgeCorner=6;
 inline constexpr double trayOutlineStroke=3.0, traySymbolStroke=4.0;
 inline constexpr Icons icons{14, 16, 18, 22};
 inline constexpr StatusMark statusMark{8, 12};
-inline constexpr ProfileCard profileCard{280,80,60,12,24,58,32};
+inline constexpr ProfileCard profileCard{280,46,60,12,23,39,32};
 inline constexpr double profileCardBorder=1.2, profileCardCurrentBorder=stroke.emphasis;
 inline constexpr SummaryCard summaryCard{84, 236, 12, 8, 28, 7, 32, 1, 4, 8};
 static_assert(geometry.controlHeight==32 && geometry.tableRow==28 && geometry.rowHeight==36 &&
@@ -78,8 +78,8 @@ static_assert(icons.small < icons.nav && icons.nav < icons.body && icons.body < 
               "Icon sizes must increase strictly");
 static_assert(radius.small < radius.control && radius.control < radius.menu &&
               radius.menu < radius.panel, "The four radius tiers must increase strictly");
-inline constexpr Typography typography{10,10,9, 12,11,16,16, 9};
-inline constexpr int emphasisWeightWindows=700, emphasisWeightOther=600;
+inline constexpr Typography typography{10,10,9, 12,10,16,14, 9};
+inline constexpr int emphasisWeightWindows=600, emphasisWeightOther=600;
 inline constexpr int brandPoints=16;
 inline constexpr int brandWordmarkWidth=318, brandWordmarkHeight=92;
 inline constexpr int brandSymbolCompact=32;

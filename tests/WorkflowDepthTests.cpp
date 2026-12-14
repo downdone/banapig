@@ -342,40 +342,19 @@ private slots:
         MainWindow window(&c); window.show();
         auto* fold=banapig::test::requireChild<QToolButton>(&window,"toggleSidebar");
         auto* sidebar=banapig::test::requireChild<QWidget>(&window,"sidebar");
-        auto* proxy=banapig::test::requireChild<QToolButton>(&window,"proxyWorkspaceChoice");
-        auto* tunnel=banapig::test::requireChild<QToolButton>(&window,"tunnelWorkspaceChoice");
         auto* run=banapig::test::requireChild<QToolButton>(&window,"workspaceRun");
         auto* settings=banapig::test::requireChild<QToolButton>(&window,"sidebarSettings");
-        auto* selector=banapig::test::requireChild<QWidget>(&window,"workspaceSelector");
         for (const auto& theme:QStringList{"light","dark"}) for (const int scale:{100,120}) for (const int width:{840,1040}) {
             UiTheme::setPreferences(theme,scale); window.resize(width,560);
             for (const bool collapsed:{false,true}) {
                 if ((sidebar->width()==design::ShadowrocketStyle::collapsedSidebarWidth)!=collapsed) fold->click();
                 window.navigate(workspaceRoute(WorkspaceArea::Proxy,WorkspacePage::Run));
                 QCoreApplication::processEvents();
-                QVERIFY(proxy->isVisible()&&tunnel->isVisible());
-                QVERIFY(!sidebar->isAncestorOf(selector));
-                QVERIFY(proxy->geometry().right()<tunnel->geometry().left());
-                QVERIFY(proxy->isChecked()&&run->isChecked());
-                QVERIFY(settings->isVisible());
+                QVERIFY(!window.findChild<QWidget*>("workspaceSelector"));
+                QVERIFY(run->isChecked()&&settings->isVisible());
                 QVERIFY(sidebar->rect().contains(QRect(settings->mapTo(sidebar,QPoint()),settings->size())));
                 if (collapsed) QCOMPARE(sidebar->width(),design::ShadowrocketStyle::collapsedSidebarWidth);
-                banapig::test::keyboardFocus(proxy);
-                QTest::keyClick(proxy,Qt::Key_Right);
-                QCoreApplication::processEvents();
-                QCOMPARE(window.currentRoute().area,WorkspaceArea::Tunnel);
-                QVERIFY(tunnel->isChecked()&&run->isChecked());
-                QTRY_VERIFY(tunnel->hasFocus());
-                QTest::keyClick(tunnel,Qt::Key_Left);
-                QCOMPARE(window.currentRoute().area,WorkspaceArea::Proxy);
-                QTRY_VERIFY(proxy->hasFocus());
-                QTest::keyClick(proxy,Qt::Key_Right);
-                QCOMPARE(window.currentRoute().area,WorkspaceArea::Tunnel);
-                QTRY_VERIFY(tunnel->hasFocus());
-                const auto selectedImage=selector->grab().toImage(); const auto dpr=selectedImage.devicePixelRatio();
-                const QRect chosen=tunnel->geometry();
-                const QPoint marker(chosen.center().x(),chosen.bottom()-UiTheme::Spacing1);
-                QCOMPARE(selectedImage.pixelColor(qRound(marker.x()*dpr),qRound(marker.y()*dpr)),QColor(UiTheme::isDark()?design::ShadowrocketStyle::navigationDark.selection:design::ShadowrocketStyle::navigationLight.selection));
+                window.navigate(workspaceRoute(WorkspaceArea::Tunnel,WorkspacePage::Run));
                 QCOMPARE(run->toolTip(),run->text());
                 if (const auto out=qEnvironmentVariable("BANAPIG_UI_SCREENSHOTS"); !out.isEmpty()) {
                     QVERIFY(QDir().mkpath(out)); QVERIFY(window.grab().save(out+QString("/navigation-%1-%2-%3-%4.png")
@@ -385,7 +364,7 @@ private slots:
                 auto* settingsWindow=banapig::test::requireChild<QDialog>(&window,"settingsWindow");
                 QVERIFY(settingsWindow->isVisible()&&!settingsWindow->isModal());
                 QCOMPARE(window.currentRoute(),workspaceRoute(WorkspaceArea::Tunnel,WorkspacePage::Run));
-                QVERIFY(!settings->isChecked()&&!proxy->isChecked()&&tunnel->isChecked()&&run->isChecked());
+                QVERIFY(!settings->isChecked()&&run->isChecked());
                 const auto settingIcon=settings->icon().pixmap(design::ShadowrocketStyle::iconTileSize,
                     design::ShadowrocketStyle::iconTileSize).toImage();
                 UiTheme::refreshAppearanceBindings(); QCoreApplication::processEvents();
@@ -544,7 +523,7 @@ private slots:
                 QTest::qWait(35);
                 auto* list=banapig::test::requireChild<QListView>(&window,"proxyProfileList");
                 QVERIFY(list->gridSize().isValid());
-                if (width==1440) QVERIFY(list->property("columns").toInt()>=3);
+                if (width==1440) QVERIFY(list->property("columns").toInt()==1);
                 QCOMPARE(list->horizontalScrollBar()->maximum(),0);
                 auto* card=list->indexWidget(list->model()->index(0,0)); QVERIFY(card);
                 QVERIFY(card->height()<UiTheme::linesHeight(card->font(),9)+UiTheme::Spacing6);

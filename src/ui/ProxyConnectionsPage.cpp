@@ -50,7 +50,7 @@ void ProxyConnectionsPage::buildUi() {
     layout->setSpacing(UiTheme::PanelGap);
     auto* box = panel();
     auto* content = new QVBoxLayout(box);
-    content->setContentsMargins(UiTheme::Spacing3, UiTheme::Spacing3, UiTheme::Spacing3, UiTheme::Spacing3);
+    UiTheme::bindSpacing(content,UiTheme::LayoutRhythm::Panel);
     layout->addWidget(box, 1);
 
     summary_ = new QWidget(box);

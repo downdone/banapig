@@ -1,9 +1,8 @@
 #include "MainWindow.h"
-#include <QTabBar>
 #include "UiTheme.h"
 #include "app/AppController.h"
-#include "design/ShadowrocketStyle.h"
 #include <QEvent>
+#include <QAction>
 #include <QContextMenuEvent>
 #include <QLabel>
 #include <QListView>
@@ -38,8 +37,6 @@ void MainWindow::applyWindowChrome() {
     const bool desired=false;
 #endif
     integratedChrome_=desired;
-    const int slotWidth=desired?chromeControls_->sizeHint().width()+UiTheme::Spacing4+UiTheme::MinimumTarget:design::ShadowrocketStyle::geometry.topbarActionSlotWidth;
-    chromeTrailing_->setFixedWidth(slotWidth);
     chromeControls_->setVisible(desired);
     if (bool(windowFlags() & Qt::FramelessWindowHint)==desired) return;
     const auto oldGeometry=geometry(); const bool maximized=isMaximized(); const bool visible=isVisible();
@@ -48,8 +45,9 @@ void MainWindow::applyWindowChrome() {
 }
 
 bool MainWindow::eventFilter(QObject* watched,QEvent* event) {
-    if (workspaceCategories_&&watched==workspaceCategories_&&event->type()==QEvent::Wheel) {
-        event->ignore();
+    if (event->type()==QEvent::MouseButtonRelease&&watched->property("locateMember").toBool()
+        &&static_cast<QMouseEvent*>(event)->button()==Qt::LeftButton) {
+        if (locateAction_&&locateAction_->isEnabled()) locateCurrentNode();
         return true;
     }
     if (profiles_ && watched==profiles_ && event->type()==QEvent::KeyPress) {

@@ -2,6 +2,10 @@
   "schema": 1,
   "documents": [
     {
+      "path": "docs/design/banapig-task-navigation.md",
+      "kind": "decision"
+    },
+    {
       "path": "docs/design/running-install-protection.md",
       "kind": "contract"
     },
@@ -23,7 +27,7 @@
     },
     {
       "path": "docs/design/navigation-icon-variants.md",
-      "kind": "proposal"
+      "kind": "history"
     },
     {
       "path": "docs/development/i18n35-hardening-plan.md",

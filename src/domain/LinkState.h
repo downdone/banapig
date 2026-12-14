@@ -75,12 +75,6 @@ inline const LinkState* findLink(const QVector<LinkState>& links, LinkKind kind)
     return nullptr;
 }
 
-// 系统代理是否由本程序接管；无投影时退回传入的兜底值。
-inline bool proxyOwnsSystemProxy(const QVector<LinkState>& links, bool fallback) noexcept {
-    const auto* proxy = findLink(links, LinkKind::Proxy);
-    return proxy ? proxy->owns(OwnsSystemProxy) : fallback;
-}
-
 // TUN 是否处于被接管状态（由本程序或外部）。
 inline bool proxyObservesTun(const QVector<LinkState>& links, bool fallback) noexcept {
     const auto* proxy = findLink(links, LinkKind::Proxy);

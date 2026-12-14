@@ -18,8 +18,7 @@ public:
     // 分区标题（复用 #sectionTitle 既有字号/字重规则，不新增样式）。
     QLabel* addSection(const QString& title);
     QLabel* addSection(LocalizedText title);
-    QLabel* addKeyValue(const QString& key, const QString& value);
-    // 同上，但返回行布局与值标签，供调用方在行尾追加自己的动作（例如复制原值）。
+    // 返回行布局与值标签，供调用方在行尾追加自己的动作（例如复制原值）。
     QHBoxLayout* addKeyValueRow(const QString& key, const QString& value,
                                 QLabel** valueLabel = nullptr);
     QHBoxLayout* addKeyValueRow(LocalizedText key,const QString& value,QLabel** valueLabel=nullptr);

@@ -89,6 +89,8 @@
 
 ## 历史证据与演变（不生效）
 
+- [导航图标候选 V1–V4](../design/navigation-icon-variants.md)记录早期方案比较。
+
 - [0.1.2基线整改与0.1.3候选执行清单](../development/maturity-hardening-plan.md)
 
 - [Clash Verge Rev 与 Banapig 功能差异及跟进清单](clash-feature-gap-analysis.md)

@@ -118,6 +118,18 @@ public:
 };
 }
 
+void MainWindow::ensureSettingsPage() {
+    if (settingsFrame_) return;
+    settingsFrame_ = settingsPage();
+    bindContainer(settingsFrame_, ContainerIds::Settings);
+    // Insert first so all other route indices remain stable after the swap.
+    pages_->insertWidget(ViewIds::Settings,settingsFrame_);
+    pages_->removeWidget(settingsSlot_);
+    syncSettingsControls();
+    updateState();
+    startupProbeMark("after_settings");
+}
+
 void MainWindow::resizeEvent(QResizeEvent* event) {
     QMainWindow::resizeEvent(event);
     updateSidebar();
@@ -171,8 +183,7 @@ MainWindow::MainWindow(AppController* controller, QWidget* parent) : QMainWindow
     navigation_->setFixedHeight(navigation_->count()*(navigationRowHeight+2*navigation_->spacing()));
     navigation_->hide();
     sideLayout->addWidget(workspaceNavigation());
-    sideLayout->addStretch(1);
-    sideLayout->addWidget(sidebarTraffic(sidebar));
+
     auto* footerGap=new QWidget;
     footerGap->setObjectName("sidebarFooterGap");
     sideLayout->addWidget(footerGap);
@@ -186,6 +197,8 @@ MainWindow::MainWindow(AppController* controller, QWidget* parent) : QMainWindow
     settingsLayout->setContentsMargins(0,0,0,0);
     settingsLayout->addWidget(settingsNav_,0,Qt::AlignLeft);
     sideLayout->addLayout(settingsLayout);
+    sideLayout->addStretch(1);
+    sideLayout->addWidget(sidebarTraffic(sidebar));
     connect(toggleSidebar,&QToolButton::clicked,this,[this] {
         sidebarCollapsed_=!sidebarCollapsed_;
         updateSidebar();
@@ -214,9 +227,8 @@ MainWindow::MainWindow(AppController* controller, QWidget* parent) : QMainWindow
     // （MainWindowWorkspaces.cpp 不在本批所有权内，仍按该编号书写死分支）；不再登记容器。
     pages_->addWidget(new QWidget);                    // ViewIds::Data（退役）
     startupProbeMark("after_data");
-    settingsFrame_ = settingsPage(); bindContainer(settingsFrame_, ContainerIds::Settings);
-    pages_->addWidget(settingsFrame_);             // ViewIds::Settings
-    startupProbeMark("after_settings");
+    settingsSlot_ = new QWidget;
+    pages_->addWidget(settingsSlot_);             // ViewIds::Settings
     auto* overviewPageWidget = overviewPage(); bindContainer(overviewPageWidget, ContainerIds::Overview);
     pages_->addWidget(overviewPageWidget);             // ViewIds::Overview
     startupProbeMark("after_overview");
@@ -292,29 +304,21 @@ MainWindow::MainWindow(AppController* controller, QWidget* parent) : QMainWindow
     topbarTitle_ = new QLabel; topbarTitle_->setObjectName("topbarTitle");UiTheme::applyTextRole(topbarTitle_,UiTheme::TextRole::PageTitle); topbarTitle_->setTextFormat(Qt::PlainText); topbarTitle_->setAlignment(Qt::AlignLeft | Qt::AlignVCenter);
     topbarTitle_->installEventFilter(this);
     topbarLayout->addWidget(topbarTitle_,1);
+    topbarLayout->addWidget(pages_->findChild<QPushButton*>("combinedProfileImport"));
     topbarLayout->addSpacing(UiTheme::Spacing4);
-    topbarLayout->addWidget(workspaceViewSelector(topbar));
-    topbarLayout->addWidget(workspaceCategorySelector(topbar));
     // Retain readback labels for diagnostics without duplicating visible status.
     auto* auxiliary = new QWidget(topbar); auxiliary->hide();
     topbarSubtitle_ = new QLabel(auxiliary); topbarSubtitle_->setObjectName("topbarSubtitle");
     topbarDot_ = new QLabel(auxiliary); topbarDot_->setObjectName("topbarDot");
     topbarStatusText_ = new QLabel(auxiliary); topbarStatusText_->setObjectName("topbarStatusText");
-    auto* trailingSlot = new QWidget(topbar); trailingSlot->setFixedWidth(design::ShadowrocketStyle::geometry.topbarActionSlotWidth);
-    chromeTrailing_=trailingSlot;
-    auto* trailingLayout = new QHBoxLayout(trailingSlot); trailingLayout->setContentsMargins(0,0,0,0); trailingLayout->setSpacing(design::ShadowrocketStyle::geometry.topbarActionGap);
-    auto* collectionTools=new ProfileCollectionTools(topbar);topbarLayout->addWidget(collectionTools);topbarLayout->addSpacing(UiTheme::Spacing4);
-    // Keep the profile source tabs stationary when the proxy-only toolbar disappears.
-    auto collectionPolicy=collectionTools->sizePolicy();
-    collectionPolicy.setRetainSizeWhenHidden(true);
-    collectionTools->setSizePolicy(collectionPolicy);
+    auto* collectionTools=proxyProfilesPage_->collectionTools();
     connect(collectionTools,&ProfileCollectionTools::batchToggled,proxyProfilesPage_->cards(),&ProfileCardList::setBatchMode);
     connect(collectionTools,&ProfileCollectionTools::updateRequested,this,[this] {
         if(controller_->profileBatch().value("active").toBool()) {showProfileBatch();return;}
         QStringList ids;for(const auto& profile:controller_->profiles())if(!profile.source.isEmpty())ids.append(profile.id);
         if(!ids.isEmpty())controller_->updateProfilesBatch(ids);
     });
-    connect(collectionTools,&ProfileCollectionTools::previewRequested,this,[this] {if(auto* action=findChild<QAction*>("previewActiveConfig"))action->trigger();});
+    connect(collectionTools,&ProfileCollectionTools::previewRequested,this,[this] {ensureSettingsPage(); if(auto* action=findChild<QAction*>("previewActiveConfig"))action->trigger();});
     connect(collectionTools,&ProfileCollectionTools::reloadRequested,controller_,&AppController::reloadActive);
     const auto syncCollection=[this,collectionTools] {
         const auto& state=controller_->state();
@@ -329,12 +333,22 @@ MainWindow::MainWindow(AppController* controller, QWidget* parent) : QMainWindow
     connect(controller_,&AppController::profilesChanged,collectionTools,syncCollection);
     connect(controller_,&AppController::profileBatchChanged,collectionTools,syncCollection);
     connect(proxyProfilesPage_->cards(),&ProfileCardList::batchModeChanged,collectionTools,syncCollection);syncCollection();
-    topbarLayout->addWidget(trailingSlot);
-    auto* addButton=new QToolButton; addButton->setObjectName("toolbarAdd"); addButton->setProperty("prototypeIcon",true); addButton->setIcon(UiIcons::icon(UiIcons::Glyph::Plus,UiTheme::Brand)); addButton->setIconSize(QSize(design::ShadowrocketStyle::icons.large,design::ShadowrocketStyle::icons.large)); addButton->setFixedSize(UiTheme::MinimumTarget,UiTheme::MinimumTarget); UiText::set(addButton,"toolTip",localized("MainWindow","Add profile")); trailingLayout->addStretch(); trailingLayout->addWidget(addButton);
-    connect(addButton,&QToolButton::clicked,this,&MainWindow::addUrl);
-    trailingLayout->addSpacing(UiTheme::Spacing4);
-    chromeControls_=new WindowControls(this,trailingSlot); trailingLayout->addWidget(chromeControls_);
+    chromeControls_=new WindowControls(this,topbar); topbarLayout->addWidget(chromeControls_);
     contentLayout->addWidget(topbar);
+    auto* dataTabs=new QWidget(content);
+    dataTabs->setObjectName("dataTabs");
+    auto* tabs=new QHBoxLayout(dataTabs);
+    tabs->setContentsMargins(UiTheme::ContentInset,0,UiTheme::ContentInset,0);
+    tabs->setSpacing(UiTheme::Spacing1);
+    for (int slot=3;slot<=5;++slot) tabs->addWidget(workspacePages_[slot]);
+    auto* traffic=new QToolButton(dataTabs);
+    UiText::set(traffic,"text",localized("Navigation","Traffic"));
+    traffic->setProperty("quiet",true);
+    connect(traffic,&QToolButton::clicked,this,&MainWindow::openTrafficDetails);
+    tabs->addWidget(traffic);
+    tabs->addStretch();
+    contentLayout->addWidget(dataTabs);
+    dataTabs->hide();
     contentStack_=new QStackedWidget(content); contentStack_->setObjectName("contentHost"); contentStack_->addWidget(pages_); contentLayout->addWidget(contentStack_,1);
     connect(contentStack_,&QStackedWidget::currentChanged,this,[this] {updateWorkspaceNavigation();updateTopbar();});
     layout->addWidget(content, 1); setCentralWidget(central);
@@ -472,6 +486,11 @@ MainWindow::MainWindow(AppController* controller, QWidget* parent) : QMainWindow
     });
     // 测速进度只落在状态栏：节点区不再有底部按钮条（H3），单独一行进度会随列表变化跳位。
     connect(controller_, &AppController::delayProgress, this, [this](int done, int total) { if(auto* button=findChild<QToolButton*>("nodeTestButton")) { button->setProperty("probeDone",done); button->setProperty("probeTotal",total); } updateActions(); });
+    connect(findChild<QToolButton*>("testAllNodes"),&QToolButton::clicked,this,[this] {
+        const auto status=controller_->homeGroupTestStatus();
+        if (status.value("running").toBool()&&status.value("group").toString().isEmpty()) controller_->cancelHomeGroupTests();
+        else controller_->startHomeGroupTests();
+    });
     connect(controller_->diagnostics(), &Diagnostics::lineAdded, this, [this](const QString& line) {
         // W3：每一行只进当前可见的日志页；隐藏的页面不维持第二份模型状态。
         if (isVisible()) {
@@ -513,13 +532,14 @@ MainWindow::MainWindow(AppController* controller, QWidget* parent) : QMainWindow
     }
     // DPI 生命周期：页面都建好之后才起 watcher；父对象随窗口销毁，
     // 变化时先失效图标缓存再走既有 changed 总线，持久 QIcon/位图消费者按新 DPR 重取。
+    navigate(workspaceRoute(WorkspaceArea::Proxy,WorkspacePage::Run));
     auto* dpiWatcher=new UiDpi::DpiWatcher(&UiDpi::applyDpiRefresh,this);
     dpiWatcher->start();
 }
 void MainWindow::applyAppearance() {
     const int densityOffset=UiTheme::densitySpacing().sections-UiTheme::Spacing2;
     const int inset=UiTheme::ContentInset+densityOffset;
-    const int top=qMax(UiTheme::Spacing1,UiTheme::ContentTop+densityOffset);
+    const int top=UiTheme::densitySpacing().sections;
     pages_->setContentsMargins(inset,top,inset,top);
     const int statusHeight=qMax(UiTheme::ControlHeight,QFontMetrics(qApp->font()).height()+10); operationStatus_->setFixedHeight(statusHeight); if (auto* details=findChild<QToolButton*>("statusDetails")) details->setFixedHeight(statusHeight-UiTheme::StatusDetailsInset);
     statusAlarm_->setFixedHeight(statusHeight-UiTheme::StatusAlarmInset);
@@ -530,7 +550,6 @@ void MainWindow::applyAppearance() {
     navigation_->viewport()->update();
     using G=UiIcons::Glyph;
     // QToolButton 保存 QIcon 值副本：DPR 变化后必须重设，否则一直画旧档位。
-    if (auto* button=findChild<QToolButton*>("toolbarAdd")) button->setIcon(UiIcons::icon(G::Plus,UiTheme::Brand));
     if (locateAction_) locateAction_->setIcon(UiIcons::icon(G::Locate,UiTheme::Secondary));
     for (const auto& entry:QList<QPair<QString,G>>{{"browseGroup",G::Layers},{"nodeToolsButton",G::More},{"nodeSortButton",G::Sliders}}) if (auto* button=findChild<QToolButton*>(entry.first)) button->setIcon(UiIcons::icon(entry.second,UiTheme::Secondary));
     for (const auto& pair:QList<QPair<QString,G>>{{"addSubscription",G::Plus},{"updateProfile",G::Refresh},{"clearLogViewButton",G::Clear},{"followLatestLogs",G::Refresh},{"saveCustomRules",G::Save}}) if (auto* control=findChild<QAbstractButton*>(pair.first)) control->setIcon(UiIcons::icon(pair.second,control->property("primary").toBool()?UiTheme::OnPrimary:UiTheme::Secondary));

@@ -6,7 +6,7 @@ param(
 )
 $ErrorActionPreference='Stop'
 $projectRoot=Split-Path $PSScriptRoot -Parent
-if (!$Program) { $Program=Join-Path $projectRoot 'dist/Banapig-1.23.0-windows-x64-portable/Banapig.exe' }
+if (!$Program) { $Program = & "$PSScriptRoot/portable-program.ps1" }
 $Program=(Resolve-Path -LiteralPath $Program).Path
 $runRoot=Join-Path $projectRoot ('build/qualification/'+[DateTime]::UtcNow.ToString('yyyyMMdd-HHmmss')+'-'+[guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory -Path $runRoot | Out-Null

@@ -74,15 +74,6 @@
 
 namespace banapig {
 using namespace WindowParts;
-namespace {
-// 语义色只在不同档位之间切换时才重新抛光样式，避免每条回执都触发一次 QSS 重算。
-void setHintTone(QLabel* label, const QString& tone) {
-    if (!label || label->property("tone").toString() == tone) return;
-    label->setProperty("tone", tone);
-    label->style()->unpolish(label);
-    label->style()->polish(label);
-}
-} // namespace
 void MainWindow::requestProxyEnabled(bool enabled) {
     const auto& state=controller_->state();
     if(state.busy||state.exiting||state.readOnly){updateState();return;}
@@ -181,7 +172,7 @@ void MainWindow::routeOperationFeedback(const Result& receipt, OperationId id) {
         feedbackTimer_.stop(); recentFeedback_ = ok; feedbackError_ = ok ? QString() : receipt.error;feedbackErrorText_=ok?LocalizedText{}:receipt.messageText(); noticeOperation_ = id;
         if (ok) feedbackTimer_.start();
     }
-    if(id==OperationId::SettingsApply&&!controller_->state().busy){if(ok&&testUrl_->text().trimmed()==controller_->settings().testUrl)testUrl_->setModified(false);updateProfiles();}
+    if(id==OperationId::SettingsApply&&!controller_->state().busy){if(settingsFrame_&&ok&&testUrl_->text().trimmed()==controller_->settings().testUrl)testUrl_->setModified(false);updateProfiles();}
     updateState(); updateActions();
 }
 void MainWindow::setPageFeedback(int page, LocalizedText source, const QString& tone) {

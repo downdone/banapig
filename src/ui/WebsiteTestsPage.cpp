@@ -49,7 +49,7 @@
 namespace banapig {
 WebsiteTestsPage::WebsiteTestsPage(AppController* controller,QWidget* parent):QWidget(parent),controller_(controller) {
     auto* layout=new QVBoxLayout(this); layout->setContentsMargins(0,0,0,0); layout->setSpacing(UiTheme::InlineGap1);
-    auto* controls=new QFrame; controls->setObjectName("panel"); auto* controlLayout=new QVBoxLayout(controls); controlLayout->setContentsMargins(UiTheme::Spacing3,UiTheme::Spacing3,UiTheme::Spacing3,UiTheme::Spacing3); controlLayout->setSpacing(UiTheme::InlineGap1);
+    auto* controls=new QFrame; controls->setObjectName("panel"); auto* controlLayout=new QVBoxLayout(controls); UiTheme::bindSpacing(controlLayout,UiTheme::LayoutRhythm::Panel);
     auto* row=new QHBoxLayout; row->setSpacing(8); row->addWidget(UiText::label(localized("WebsiteTests","Test node"))); nodes_=new CompactComboBox; nodes_->setPlaceholderText(QCoreApplication::translate("WebsiteTests","Select a node")); nodes_->setObjectName("websiteNode"); nodes_->setAccessibleName(QCoreApplication::translate("WebsiteTests","Website test node")); nodes_->setSizePolicy(QSizePolicy::Ignored,QSizePolicy::Fixed); row->addWidget(nodes_,1);
     start_ = WindowParts::button(QString(), WindowParts::ButtonTier::Primary); start_->setObjectName("startWebsiteTests"); row->addWidget(start_);
     clear_ = WindowParts::button(localized("WebsiteTests","Clear results"),WindowParts::ButtonTier::Quiet); clear_->setObjectName("clearWebsiteTests"); controlLayout->addLayout(row);

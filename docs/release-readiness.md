@@ -56,9 +56,9 @@ Banapig 源码归档执行文档隐私检查。第三方完整对应源码与声
 
 包记录 `Banapig-<版本>-package-verification.json` 是构建中间证据，不签名、不上传，也不得被引用为发布验证记录；对外只有 `finalize` 产出的 `dist/package-verification.json`（schema 2，含 version）及其 `.sig`。版本化副本只可作本地归档，事件预检不要求。
 
-`distribute.ps1` 的 `release_qualified` 不再硬编码：给出 `-EvidenceManifest` 时从其布尔字段 `release_qualified` 读取，缺省为 false；为 true 时清单的 `executable_sha256`/`core_sha256` 必须与本次包一致，否则拒绝。
+`distribute.ps1` 默认生成预览包。只有 ReleaseCandidate 可申请正式资格，须提供含布尔字段 `release_qualified=true` 的完整证据清单。打包时由 release_gate 复核各项证据及二进制身份，校验运行指纹，最终记录须与包内资格一致。
 
-preview 只表示“用户可获取产物”，不等于 qualified、生产可用或任何环境已验证。真实系统代理/TUN/WireGuard、Windows 10/11 干净机、72 小时稳定性与 Authenticode 仍未验。`update.json` 只覆盖 portable/update 两项；对外验证记录沿用 `package-verification.json` 资产名（schema 2 含 version），旧 16 项集合与错版内容不得再用。事件预检的必需附件集合由 `scripts/ci_release_check.py` 拥有，0.1.19 起要求 `package-verification.json.sig`；CI 工作流尚未产出该签名时会因缺签拒绝，不能由“事件预检通过”推导本地验收或资格。
+preview 只表示“用户可获取产物”，不等于 qualified、生产可用或任何环境已验证。真实系统代理/TUN/WireGuard、Windows 10/11 干净机、72 小时自动采样与 Authenticode 不能由预发布推定通过。人工验收记录见[验证报告](verification-report.md)。`update.json` 只覆盖 portable/update 两项；对外验证记录沿用 `package-verification.json` 资产名（schema 2 含 version），旧 16 项集合与错版内容不得再用。事件预检的必需附件集合由 `scripts/ci_release_check.py` 拥有，0.1.19 起要求 `package-verification.json.sig`；Windows 工作流调用 `scripts/stage-release-assets.ps1`，先签更新元数据，再生成并签署包证明，核验附件与包内容。缺签拒绝发布。事件预检不代替本地验收或正式资格。
 
 0.1.18 附件冻结，其 `package-verification.json` 是 0.1.7 错版；0.1.19 不以该文件为依据，见[勘误](releases/errata/0.1.18.md)。
 

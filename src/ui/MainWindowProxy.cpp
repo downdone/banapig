@@ -4,6 +4,7 @@
 #include "common/TranslationScope.h"
 #include "domain/LocalizedText.h"
 #include "NodeDirectoryView.h"
+#include "NodeSelectionHint.h"
 #include "TaskDialog.h"
 #include "TaskWorkspace.h"
 #include "MainWindow.h"
@@ -26,7 +27,6 @@
 #include "WebsiteTestsPage.h"
 #include <QtWidgets>
 #include "WrapLayout.h"
-
 namespace banapig {
 using namespace WindowParts;
 namespace {
@@ -79,6 +79,8 @@ QWidget* MainWindow::nodeSection() {
     });
     connect(cancelTestAction_,&QAction::triggered,this,&MainWindow::cancelNodeSpeedTest);
     connect(controller_,&AppController::homeGroupTestsChanged,this,&MainWindow::updateActions);
+    auto* testAll=new QToolButton; testAll->setObjectName("testAllNodes");
+    testAll->setMinimumHeight(UiTheme::MinimumTarget);
     auto* update=new QToolButton; update->setObjectName("nodeUpdateProfile"); update->setProperty("prototypeIcon",true);
     UiText::set(update,"text",localized("MainWindowState","Update subscription"));
     connect(update,&QToolButton::clicked,this,[this,update] {
@@ -100,7 +102,6 @@ QWidget* MainWindow::nodeSection() {
     connect(controller_,&AppController::delayProgress,this,[this](int,int) { updateCurrentMember(); });
     auto* restoreFilters = WindowParts::button(localized("ProxyNodes","Showing current members · Restore filters"), WindowParts::ButtonTier::Quiet); restoreFilters->setObjectName("restoreNodeFilters"); restoreFilters->setProperty("backLink",true); restoreFilters->hide(); layout->addWidget(restoreFilters,0,Qt::AlignLeft);
     connect(restoreFilters,&QPushButton::clicked,this,[this,restoreFilters] { const auto saved=revealedNodeFilters_; revealedNodeFilters_={}; restoreNodeBookmark(saved); restoreFilters->hide(); });
-
     auto* useProfile = WindowParts::button(localized("ProxyNodes","Use this profile")); useProfile->setObjectName("useBrowsedProfile");
     UiText::set(useProfile,"toolTip",localized("ProxyNodes","Use the browsed profile explicitly and start the core")); useProfile->setParent(heading); useProfile->hide();
     connect(useProfile, &QPushButton::clicked, this, [this] {
@@ -108,10 +109,9 @@ QWidget* MainWindow::nodeSection() {
         if (!id.isEmpty() && id != controller_->state().activeProfile) controller_->selectProfile(id);
     });
     connect(profilesCombo_, &QComboBox::currentIndexChanged, this, [this] { groupHistory_.clear(); updateProxies(); });
-
     // 行列表（原型 01 的 list-card）：组头与成员行都由 NodeRowModel 拍平，
     // 视图只负责画与把点击分流到折叠、详情、切换三条路径。
-    nodeList_ = new NodeRowView; nodeList_->setVerticalScrollMode(QAbstractItemView::ScrollPerPixel); nodeList_->setObjectName("nodeList"); nodeList_->setProperty("flat",true); nodeList_->setUniformItemSizes(false);
+    nodeList_ = new NodeRowView; static_cast<NodeRowView*>(nodeList_)->bindRefresh(update); nodeList_->setVerticalScrollMode(QAbstractItemView::ScrollPerPixel); nodeList_->setObjectName("nodeList"); nodeList_->setProperty("flat",true); nodeList_->setUniformItemSizes(false);
     static_cast<NodeRowView*>(nodeList_)->delayClicked=[this](const QModelIndex& index) { if (nodeList_->property("nodeTestEnabled").toBool()) controller_->testNodes({nodeRows_->memberAt(index.row())},selectedGroup_); };
     static_cast<NodeRowView*>(nodeList_)->infoClicked=[this](const QModelIndex& index) { if (nodeRows_->rowIsHeader(index.row())) editNodePreferences(); else showNodeDetails(nodeRows_->memberAt(index.row())); };
     nodeList_->setItemDelegate(new NodeRowDelegate(nodeList_)); nodeList_->setSelectionMode(QAbstractItemView::SingleSelection);
@@ -122,7 +122,6 @@ QWidget* MainWindow::nodeSection() {
     nodeRows_ = new NodeRowModel(this); nodeRows_->setSource(&filter_); nodeList_->setModel(nodeRows_);
     const auto favoriteMenu=[this](QWidget* view,const QPoint& point) { const auto index=qobject_cast<QAbstractItemView*>(view)->indexAt(point); if (!index.isValid()) return; const auto name=memberView()==1?index.data(Qt::UserRole).toString():nodeRows_->memberAt(index.row()); if (name.isEmpty()) return; const auto id=profilesCombo_->currentData().toString(); const auto expected=controller_->nodePreferences(id); auto* menu=new QMenu(view); menu->setObjectName("nodeFavoriteMenu"); menu->setAttribute(Qt::WA_DeleteOnClose); const bool saved=expected.value("favorites").toArray().contains(name); auto* action=UiText::action(menu,saved?localized("ProxyNodes","Remove this member from favorites"):localized("ProxyNodes","Favorite this member")); action->setEnabled(!controller_->state().busy&&!controller_->state().readOnly); connect(action,&QAction::triggered,this,[this,id,name,expected,saved] { auto next=expected; auto values=next.value("favorites").toArray(); if (saved) for (int i=values.size()-1;i>=0;--i) { if (values[i].toString()==name) values.removeAt(i); } else values.append(name); next["favorites"]=values; controller_->updateNodePreferences(id,next,expected); }); connect(menu,&QMenu::aboutToHide,menu,&QObject::deleteLater); WidgetStyle::popupMenu(menu,view->mapToGlobal(point)); };
     connect(nodeList_,&QWidget::customContextMenuRequested,this,[this,favoriteMenu](const QPoint& p) { favoriteMenu(nodeList_,p); });
-
     // 卡片视图保留为工具条里的显示偏好（P0 推论一：不删能力）。
     nodeCards_=new NodeCardView; nodeCards_->setVerticalScrollMode(QAbstractItemView::ScrollPerPixel); nodeCards_->setObjectName("nodeCards"); nodeCards_->setProperty("flat", true); nodeCards_->setModel(&filter_);
     nodeCards_->setContextMenuPolicy(Qt::CustomContextMenu); connect(nodeCards_,&QWidget::customContextMenuRequested,this,[this,favoriteMenu](const QPoint& p) { favoriteMenu(nodeCards_,p); });
@@ -147,8 +146,8 @@ QWidget* MainWindow::nodeSection() {
         action->setProperty("quiet",false);
         viewport->layout()->setAlignment(action,Qt::AlignLeft);
     }
-
     auto* more=new QMenu(tools);
+    connect(UiText::action(more,localized("Navigation","Website tests")),&QAction::triggered,this,[this] { navigate(Route{ViewIds::ProxyTests}); });
     auto* takeover=UiText::action(more,localized("ProxyNodes","System takeover")); takeover->setObjectName("systemTakeoverInMenu");
     takeover->setCheckable(true); takeover->setVisible(false);
     more->addSeparator();
@@ -202,9 +201,9 @@ QWidget* MainWindow::nodeSection() {
     headingLayout->addWidget(locate);
     { QList<QLayoutItem*> cells; while (auto* item=headingLayout->takeAt(0)) cells.append(item);
       headingLayout->addWidget(nodeHeadingTitle_);
-      headingLayout->addWidget(nodeCount_);
+      nodeCount_->setParent(heading); nodeCount_->hide();
       headingLayout->addWidget(groupPicker);
-      for (auto* widget:QList<QWidget*>{search_,locate,testButton,update,tools}) headingLayout->addWidget(widget);
+      for (auto* widget:QList<QWidget*>{search_,testButton,testAll,tools}) headingLayout->addWidget(widget);
       for (auto* cell:cells) delete cell;
     }
     UiText::set(tools,"text",localized("ProxyNodes","More"));
@@ -215,11 +214,21 @@ QWidget* MainWindow::nodeSection() {
     }
     for (auto* control:QList<QToolButton*>{locate}) { control->setToolButtonStyle(Qt::ToolButtonIconOnly); control->setFixedHeight(UiTheme::MinimumTarget); }
     UiText::set(locate,"accessibleName",localized("ProxyNodes","Locate current member")); UiText::set(locate,"toolTip",localized("ProxyNodes","Locate current member"));
+    locate->hide();
+    update->setIcon(UiIcons::icon(UiIcons::Glyph::Refresh,UiTheme::Brand));
+    update->setToolButtonStyle(Qt::ToolButtonIconOnly);
+    tools->setToolButtonStyle(Qt::ToolButtonIconOnly);
+    auto* refreshAction=more->addAction(update->icon(),update->text());
+    connect(refreshAction,&QAction::triggered,update,&QToolButton::click);
+    connect(more,&QMenu::aboutToShow,refreshAction,[refreshAction,update] {
+        refreshAction->setText(update->text());
+        refreshAction->setEnabled(update->isEnabled());
+    });
     tools->setMenu(more);
     nodeGroupHint_ = new QLabel; nodeGroupHint_->setObjectName("nodeGroupHint"); nodeGroupHint_->setProperty("secondary", true); nodeGroupHint_->setSizePolicy(QSizePolicy::Preferred,QSizePolicy::Maximum); nodeGroupHint_->setTextFormat(Qt::PlainText);
     layout->addWidget(nodeGroupHint_);
     // P3-A：节点区唯一的"动作归因"行：测速进行中 / 切换被拒的原因。
-    auto* actionHint=new QLabel; actionHint->setObjectName("nodeActionHint"); actionHint->setProperty("secondary", true); actionHint->setProperty("blocked", false); actionHint->setTextFormat(Qt::PlainText);
+    auto* actionHint=new NodeSelectionHint(controller_); actionHint->setObjectName("nodeActionHint"); actionHint->setProperty("secondary", true); actionHint->setProperty("blocked", false); actionHint->setTextFormat(Qt::PlainText);
     actionHint->setSizePolicy(QSizePolicy::Preferred,QSizePolicy::Maximum); actionHint->setWordWrap(true); actionHint->hide(); layout->addWidget(actionHint);
     // 筛选选项是有限集合：语言切换只按 itemData 重绘显示名并阻断信号，不改选中与筛选值。
     auto* language=new TranslationScope(page);
@@ -247,8 +256,6 @@ QWidget* MainWindow::nodeSection() {
         }
     });
     layout->addStretch(0); // Absorb surplus below short lists, never between the toolbar and group.
-
-    // 测选中：两个视图共用一条路径，名字由当前显示的视图决定。
     connect(testSelectedAction_, &QAction::triggered, this, [this] {
         const auto name = memberView() == 1 ? nodeCards_->currentIndex().data(Qt::UserRole).toString()
                                             : nodeRows_->memberAt(nodeList_->currentIndex().row());
@@ -257,7 +264,6 @@ QWidget* MainWindow::nodeSection() {
     connect(automaticAction_, &QAction::triggered, this, [this] { controller_->clearAutomaticSelection(selectedGroup_); });
     connect(search_, &QLineEdit::textChanged, &filter_, &QSortFilterProxyModel::setFilterFixedString);
     connect(search_, &QLineEdit::textChanged, this, [this] { updateNodeCount(); updateActions(); });
-
     // 行列表的三条点击路径：组头折叠、行尾信息按钮看详情、成员按组类型决定是否提交。
     connect(nodeList_, &QListView::clicked, this, [this](const QModelIndex& index) {
         if (!index.isValid()) return;
@@ -280,14 +286,12 @@ QWidget* MainWindow::nodeSection() {
     auto* cardInfo = new QShortcut(QKeySequence(Qt::CTRL|Qt::Key_I), nodeCards_); cardInfo->setContext(Qt::WidgetWithChildrenShortcut); connect(cardInfo,&QShortcut::activated,this,[this] { const auto index=nodeCards_->currentIndex(); if (index.isValid()) showNodeDetails(index.data(Qt::UserRole).toString()); });
     connect(nodeList_->selectionModel(), &QItemSelectionModel::currentChanged, this, [this] { updateActions(); updateCurrentMember(); });
     connect(nodeList_->selectionModel(), &QItemSelectionModel::selectionChanged, this, [this] { updateActions(); });
-
     auto* escape = new QShortcut(QKeySequence(Qt::Key_Escape), page); escape->setContext(Qt::WidgetWithChildrenShortcut);
     connect(escape, &QShortcut::activated, this, [this] { if (auto* popup = QApplication::activePopupWidget()) { popup->close(); return; } nodeList_->selectionModel()->clear(); updateActions(); });
     auto* searchShortcut = new QShortcut(QKeySequence::Find, page); searchShortcut->setContext(Qt::WidgetWithChildrenShortcut);
     connect(searchShortcut, &QShortcut::activated, search_, [this] { search_->setFocus(Qt::ShortcutFocusReason); search_->selectAll(); });
     return page;
 }
-
 void MainWindow::applyNodeFilters() {
     if (!nodeRegion_) return;
     QSet<QString> favorites; for (const auto& value:controller_->nodePreferences(profilesCombo_->currentData().toString()).value("favorites").toArray()) favorites.insert(value.toString());
@@ -295,7 +299,6 @@ void MainWindow::applyNodeFilters() {
     filter_.setConditions(nodeRegion_->currentData().toString(),nodeProtocol_->currentData().toString(),nodeHealth_->currentIndex(),nodeMaximum_->currentData().toInt(),nodeFavoritesOnly_->isChecked(),favorites);
     updateNodeCount();
 }
-
 // 计数只在标题行显示（原型 01 的 section-count）：过滤后与全部不一致时给出两个数。
 void MainWindow::updateNodeCount() {
     if (!nodeCount_) return;
@@ -312,8 +315,8 @@ void MainWindow::updateNodeCount() {
                 rows=qMax(rows,(extent+UiTheme::NodeCardHeight-1)/UiTheme::NodeCardHeight);
             }
         }
-        if (nodeViews_->property("sharesConnectionPage").toBool()) rows=qMin(rows,memberView()==1?2:5);
-        const int rowHeight=memberView()==1?UiTheme::NodeCardHeight:UiTheme::twoLineRowHeight(nodeList_->font());
+        if (nodeViews_->property("sharesConnectionPage").toBool()) rows=qMin(rows,memberView()==1?2:qMax(1,5*UiTheme::NodeRowHeight/qMax(1,nodeList_->sizeHintForRow(0))));
+        const int rowHeight=memberView()==1?UiTheme::NodeCardHeight:nodeList_->sizeHintForRow(0);
         const int target=qMax(UiTheme::ControlHeight*2,rows*rowHeight+UiTheme::Spacing1);
         nodeViews_->setMaximumHeight(target);
         // 连接页单独展示代理时节点卡随内容收紧，整页滚动；双开时才在卡内限高共享空间。
@@ -327,11 +330,9 @@ void MainWindow::updateNodeCount() {
     UiText::set(nodeCount_,"text",filter_.rowCount() == model_.rowCount() ? localized("ProxyNodes","Nodes: %1").arg(model_.rowCount())
                                                                           : localized("ProxyNodes","Nodes: %1 / %2").arg(filter_.rowCount()).arg(model_.rowCount()));
 }
-
 QJsonObject MainWindow::nodeBookmark() const {
     return {{"profile",profilesCombo_->currentData().toString()},{"group",selectedGroup_},{"view",memberView()},{"sort",0},{"search",search_->text().left(512)},{"region",nodeRegion_->currentData() .toString()},{"protocol",nodeProtocol_->currentData().toString()},{"health",nodeHealth_->currentIndex()},{"maximum",nodeMaximum_->currentData().toInt()},{"favorites",nodeFavoritesOnly_->isChecked()},{"member",selectedVisibleNode()},{"scroll",memberView()==1?nodeCards_->verticalScrollBar()->value():nodeList_->verticalScrollBar()->value()}};
 }
-
 void MainWindow::restoreNodeBookmark(const QJsonObject& value) {
     if (value.value("profile").toString()!=controller_->state().activeProfile || value.value("group").toString().isEmpty()) return;
     selectGroup(value.value("group").toString()); setMemberView(value.value("view").toInt()); search_->setText(value.value("search").toString().left(512));
@@ -352,7 +353,6 @@ void MainWindow::restoreNodeBookmark(const QJsonObject& value) {
     if (restore()) return;
     QTimer::singleShot(0,this,[restore] { restore(); });
 }
-
 void MainWindow::editNodePreferences() {
     const auto id=profilesCombo_->currentData().toString(),group=selectedGroup_; if (id.isEmpty()||group.isEmpty()||controller_->state().busy) return;
     if (groupEditor_) {
@@ -378,7 +378,6 @@ void MainWindow::editNodePreferences() {
     connect(controller_,&AppController::operationFinished,dialog,[this,dialog,pending,buttons,note,view](bool ok,const QString& message) { if (!*pending) return; *pending=false; buttons->setEnabled(true); if (ok) { setMemberView(view->currentIndex()); dialog->accept(); } else note->setText(message); });
     connect(dialog,&QDialog::finished,dialog,&QObject::deleteLater); dialog->show();
 }
-
 void MainWindow::updateProxies() {
     nodeView_=nodeDisplaySnapshot(*controller_);
     const auto lastGroup = selectedGroup_;
@@ -413,7 +412,6 @@ void MainWindow::updateProxies() {
     if (groupChanged) { const auto stored=preferences.value("groups").toObject().value(selectedGroup_).toObject(); if (stored.contains("view")) setMemberView(stored.value("view").toInt()); }
     updateHome();
 }
-
 void MainWindow::updateGroup() {
     if (groupEditor_) groupEditor_->setVisible(route_.view==ViewIds::Home&&groupEditor_->property("profileId").toString()==profilesCombo_->currentData().toString()&&groupEditor_->property("groupName").toString()==selectedGroup_);
     websitePage_->suggestGroup(selectedGroup_);
@@ -483,7 +481,6 @@ void MainWindow::updateGroup() {
     updateNodeCount();
     updateActions(); updateHome();
 }
-
 void MainWindow::selectGroup(QString group, bool nested) {
     if (!nodeView_.value(group).toObject().value("all").isArray()) return;
     if (nested) {
@@ -496,19 +493,16 @@ void MainWindow::selectGroup(QString group, bool nested) {
     updateProxies();
     const auto preferences=controller_->nodePreferences(profilesCombo_->currentData().toString()).value("groups").toObject().value(group).toObject(); if (preferences.contains("view")) setMemberView(preferences.value("view").toInt());
 }
-
 void MainWindow::enterSelectedGroup() {
     const auto name = selectedVisibleNode(); if (name.isEmpty()) return;
     if (!nodeView_.value(name).toObject().value("all").isArray()) return;
     if (!(memberView()==1?nodeCards_:nodeList_)->isEnabled()) return;
     selectGroup(name, true);
 }
-
 QString MainWindow::selectedVisibleNode() const {
     return memberView()==1 ? nodeCards_->currentIndex().data(Qt::UserRole).toString()
                            : nodeRows_->memberAt(nodeList_->currentIndex().row());
 }
-
 void MainWindow::updateCurrentMember() {
     const auto now = nodeView_.value(selectedGroup_).toObject().value("now").toString();
     const bool viewingActive = profilesCombo_->currentData().toString() == controller_->state().activeProfile;
@@ -525,7 +519,6 @@ void MainWindow::updateCurrentMember() {
         const auto blocked=nodeSwitchBlock(controller_->state()); setNodeActionHint(this,blocked,!blocked.render().isEmpty());
     }
 }
-
 void MainWindow::rebuildRecentMenu() {
     recentMenu_->clear(); const auto group = selectedGroup_; const auto members = nodeView_.value(group).toObject().value("all").toArray();
     for (const auto& profile : controller_->profiles()) if (profile.id == controller_->state().activeProfile) for (const auto& value : profile.recentSelections) {
@@ -534,7 +527,6 @@ void MainWindow::rebuildRecentMenu() {
     }
     if (recentMenu_->isEmpty()) UiText::action(recentMenu_,localized("ProxyNodes","No recent selections"))->setEnabled(false);
 }
-
 void MainWindow::selectNodeInHome(const QModelIndex& index) {
     if (!index.isValid()) return;
     const auto name=nodeRows_->memberAt(index.row()); if (nodeRows_->rowAutomatic(index.row())) { showNodeDetails(name); return; } commitMemberSelection(name);
@@ -550,10 +542,13 @@ void MainWindow::commitMemberSelection(const QString& name) {
     if (group.value("type").toString() != "Selector") { updateActions(); return; }
     if (name == group.value("now").toString()) { updateActions(); return; }
     if (const auto blocked=nodeSwitchBlock(state); !blocked.render().isEmpty()) { setNodeActionHint(this,blocked,true); updateActions(); return; }
+    if (!state.ready) {
+        if (auto* hint=dynamic_cast<NodeSelectionHint*>(findChild<QLabel*>("nodeActionHint"))) hint->choose(selectedGroup_,name);
+        return;
+    }
     setNodeActionHint(this,LocalizedText{},false);
     controller_->selectMember(selectedGroup_, name);
 }
-
 void MainWindow::chooseSelectedNode() {
     const bool inCards = memberView() == 1;
     const auto index = inCards ? nodeCards_->currentIndex() : nodeList_->currentIndex();
@@ -564,7 +559,6 @@ void MainWindow::chooseSelectedNode() {
     if (type != "Selector") { showNodeDetails(name); return; }
     commitMemberSelection(name);
 }
-
 void MainWindow::locateCurrentNode() {
     const auto now=nodeView_.value(selectedGroup_).toObject().value("now").toString(); if (now.isEmpty()) return;
     if (nodeRows_->rowOfMember(now)<0) {
@@ -578,8 +572,6 @@ void MainWindow::locateCurrentNode() {
         const auto row=nodeRows_->rowOfMember(now); if (row<0) return; const auto index=nodeRows_->indexForRow(row); nodeList_->setCurrentIndex(index); nodeList_->scrollTo(index,QAbstractItemView::PositionAtCenter); nodeList_->setFocus();
     }
 }
-
-
 void MainWindow::setMemberView(int mode) {
     const int index = mode == 1 ? 1 : 0;
     if (!nodeViews_ || nodeViews_->currentIndex() == index) return;
@@ -595,5 +587,4 @@ void MainWindow::setMemberView(int mode) {
     }
     updateActions();
 }
-
 }

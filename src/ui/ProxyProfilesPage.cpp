@@ -11,6 +11,7 @@
 
 #include "ImportSource.h"
 #include "ProfileCardList.h"
+#include "ProfileCollectionTools.h"
 #include "ProfileRowModel.h"
 #include "UiIcons.h"
 #include "UiTheme.h"
@@ -61,7 +62,7 @@ ProxyProfilesPage::ProxyProfilesPage(AppController* controller, QWidget* parent)
     setObjectName("proxyProfilesPage");
     auto* layout = new QVBoxLayout(this);
     layout->setContentsMargins(0,0,0,0);
-    layout->setSpacing(UiTheme::Spacing2);
+    UiTheme::bindSpacing(layout,UiTheme::LayoutRhythm::Rows);
 
     // 导入入口：URL 或本地 YAML。没有 .conf 选择，也没有粘贴框。
     auto* quick = new QWidget(this);
@@ -125,6 +126,8 @@ ProxyProfilesPage::ProxyProfilesPage(AppController* controller, QWidget* parent)
     UiText::set(count,"accessibleName",localized("ProxyProfilesPage","Proxy profile count"));
     tools->addWidget(count);
     tools->addStretch();
+    collectionTools_ = new ProfileCollectionTools(this);
+    tools->addWidget(collectionTools_);
     auto* common=WindowParts::button(localized("ProxyProfilesPage","General proxy options"),WindowParts::ButtonTier::Quiet);
     common->setObjectName("profileCommonOptions");
     UiText::set(common,"toolTip",localized("ProxyProfilesPage","Ports, test URL and local proxy options"));

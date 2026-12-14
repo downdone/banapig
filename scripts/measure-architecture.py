@@ -45,9 +45,10 @@ LARGE_FILE_LINES = 600
 # 2026-12-10 导航 N2：24px 实色方框与选中加深，源行 43339。\n# 2026-12-10 导航中性化 + 托盘全部策略组/节点子菜单，源行 43363。\n# 2026-12-11 D4/D6/I3/I5：TUN failure actions、静态容器绑定、WG 契约、QSS token，源行 43434。
 # CTest 静态注册含非 Windows 的 ui_refinement_tests，Windows 实际注册少一项。
 BASELINE: dict[str, int] = {
-    "source_files": 565,
-    "source_lines": 44852,
-    "controller_header_lines": 531,
+    # NodeSelectionHint.cpp owns the controller dependency formerly exposed by its header.
+    "source_files": 567,
+    "source_lines": 45000,
+    "controller_header_lines": 529,
     # ADR0080: selectProfile separates stopped selection from candidate activation (+1 reviewed command).
     "controller_public_prototypes": 126,
     "controller_public_inline": 4,
@@ -59,9 +60,9 @@ BASELINE: dict[str, int] = {
     "qjsonobject_rows": 448,
     "qjsonobject_files": 145,
     "qjsonobject_occurrences": 484,
-    "cross_module_edges": 583,
+    "cross_module_edges": 584,
     "layer_violations": 0,
-    "controller_header_dependents": 61,
+    "controller_header_dependents": 62,
     "ctest_cases": 154,
     "executables": 62,
     "test_executables": 55,

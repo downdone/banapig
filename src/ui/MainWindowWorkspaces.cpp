@@ -3,14 +3,12 @@
 #include "ActivityTableModel.h"
 #include "domain/TrafficLedger.h"
 #include "NavigationButton.h"
-#include "WorkspaceSwitcher.h"
 #include "SidebarLayout.h"
 #include "TrayController.h"
 #include "domain/TunnelMetrics.h"
 #include "SidebarTraffic.h"
 #include "ImportDialog.h"
 #include "TunnelProfilesPage.h"
-#include "OverviewProjection.h"
 #include "OverviewTrafficPanel.h"
 #include "StatusShape.h"
 #include "StatusSentence.h"
@@ -32,9 +30,7 @@
 #include <QScrollArea>
 #include <QScrollBar>
 #include <QTableWidget>
-#include <QSignalBlocker>
 #include <QStackedWidget>
-#include <QTabBar>
 #include <QToolButton>
 #include <QVBoxLayout>
 #include <QTimer>
@@ -44,7 +40,6 @@
 namespace banapig {
 namespace {
 using Glyph=UiIcons::Glyph;
-using Tone=WorkspaceTone;
 
 // 总览状态卡断点（P4.2）：内容宽度低于该值时两张卡改为上下堆叠，让 840×560 与
 // 120% 字号下的状态/行动仍有完整宽度；这是布局断点，不随主题或 DPI 变化。
@@ -53,20 +48,11 @@ inline constexpr int kOverviewCardsStackBelow = 760;
 // 尺寸变化转发器：QBoxLayout 不监听父窗口尺寸，用它把视口 resize 转成重排动作。
 
 
-using Activity=WorkspaceActivity;
-
-Activity workspaceActivity(const OverviewStatus& status) {
-    // Navigation and overview describe observed use, never readiness alone.
-    const auto tone=status.state=="success"?Tone::Ready:status.state=="error"?Tone::Error:status.state=="warning"?Tone::Busy:Tone::Idle;
-    return {status.text.isEmpty()?QCoreApplication::translate("Navigation","View connection status"):status.text,tone};
-}
-
-int workspaceIndex(WorkspaceArea area) { return area==WorkspaceArea::Tunnel?1:0; }
 
 QString workspacePageLabel(WorkspaceArea area,int slot) {
     Q_UNUSED(area)
     switch (slot) {
-    case 0: return QCoreApplication::translate("Navigation","Connections");
+    case 0: return QCoreApplication::translate("Navigation","Home");
     case 1: return QStringLiteral("Peer");
     case 2: return QCoreApplication::translate("Navigation","Profiles");
     case 3: return QCoreApplication::translate("Navigation","Active connections");
@@ -128,9 +114,9 @@ void MainWindow::updateSidebar() {
     auto* headerLayout=static_cast<QBoxLayout*>(header->layout());
     headerLayout->setDirection(sidebarCollapsed_?QBoxLayout::TopToBottom:QBoxLayout::LeftToRight);
     // Leave enough width for the approved wordmark at the default sidebar width.
-    const int headerInset=sidebarCollapsed_?0:UiTheme::Spacing1;
+    const int headerInset=0;
     headerLayout->setContentsMargins(headerInset,0,headerInset,0);
-    headerLayout->setSpacing(UiTheme::Spacing2);headerLayout->setStretch(0,sidebarCollapsed_?0:1);
+    headerLayout->setSpacing(UiTheme::Spacing1);headerLayout->setStretch(0,sidebarCollapsed_?0:1);
     const int brandWidth=desired-horizontalInset-toggle->width()-headerLayout->spacing()-2*headerInset;
     wordmark->setVisible(!sidebarCollapsed_&&wordmark->sizeHint().width()+mark->width()+brand->layout()->spacing()<=brandWidth);
     mark->show();brand->setVisible(!metrics.compactBrand);
@@ -183,10 +169,14 @@ QWidget* MainWindow::workspaceNavigation() {
     const std::array names{"workspaceRun","workspaceMembers","workspaceProfiles",
                            "workspaceConnections","workspaceTests","workspaceLogs"};
     for (int slot=0;slot<int(workspacePages_.size());++slot) {
-        auto* button=new NavigationButton(box);
+        QToolButton* button=slot<3?static_cast<QToolButton*>(new NavigationButton(box)):new QToolButton(box);
+        button->setAccessibleName(workspacePageLabel(WorkspaceArea::Proxy,slot));
+        if (slot>=3) {
+            button->setSizePolicy(QSizePolicy::Preferred,QSizePolicy::Fixed);
+            button->setProperty("quiet",true);
+        }
         workspacePages_[slot]=button;
         // 初次构造即可有名字：updateWorkspaceNavigation 会按当前区/槽位覆盖成正式标签。
-        button->setAccessibleName(workspacePageLabel(WorkspaceArea::Proxy,slot));
         button->setObjectName(QString::fromLatin1(names[slot]));
         button->setProperty("workspaceLink",true);
         button->setProperty("workspacePage",slot);
@@ -194,14 +184,24 @@ QWidget* MainWindow::workspaceNavigation() {
         button->setIconSize(QSize(design::ShadowrocketStyle::navigationIconSize,design::ShadowrocketStyle::navigationIconSize));
         button->setFocusPolicy(Qt::StrongFocus);
         button->setCursor(Qt::PointingHandCursor);
-        button->setSizePolicy(QSizePolicy::Ignored,QSizePolicy::Fixed);
+        if (slot<3) button->setSizePolicy(QSizePolicy::Ignored,QSizePolicy::Fixed);
         button->setFixedHeight(UiTheme::RowStandard);
         pageLayout->addWidget(button);
         connect(button,&QToolButton::clicked,this,[this,slot] {
-            const auto area=slot==0||slot==2?WorkspaceArea::Proxy:workspace_.logsArea;
-            navigate(workspacePageRoute(area,slot));
+            navigate(workspacePageRoute(WorkspaceArea::Proxy,slot));
         });
     }
+    auto* data=new NavigationButton(pageRows);
+    data->setObjectName("workspaceData");
+    data->setCheckable(true);
+    data->setProperty("workspaceLink",true);
+    data->setProperty("workspacePage",3);
+    data->setProperty("lastPage",3);
+    data->setSizePolicy(QSizePolicy::Ignored,QSizePolicy::Fixed);
+    pageLayout->addWidget(data);
+    connect(data,&QToolButton::clicked,this,[this,data] {
+        navigate(workspacePageRoute(WorkspaceArea::Proxy,data->property("lastPage").toInt()));
+    });
     return box;
 }
 
@@ -232,75 +232,38 @@ QWidget* MainWindow::sidebarTraffic(QWidget* parent) {
     return panel;
 }
 
-QWidget* MainWindow::workspaceViewSelector(QWidget* parent) {
-    auto* switcher=new WorkspaceSwitcher(parent);
-    switcher->setFixedWidth(UiTheme::SidebarWidth);
-    switcher->setCollapsed(false);
-    workspaceSelector_=switcher;
-    for (const auto area:{WorkspaceArea::Proxy,WorkspaceArea::Tunnel}) {
-        connect(switcher->choice(workspaceIndex(area)),&QToolButton::clicked,this,[this,area] {
-            navigate(workspaceRoute(area,WorkspacePage::Run));
-        });
-    }
-    return switcher;
-}
-
-QWidget* MainWindow::workspaceCategorySelector(QWidget* parent) {
-    workspaceCategories_=new QTabBar(parent);
-    workspaceCategories_->setObjectName("workspaceCategories");
-    workspaceCategories_->setExpanding(false);
-    workspaceCategories_->setDrawBase(false);
-    workspaceCategories_->setUsesScrollButtons(false);
-    workspaceCategories_->installEventFilter(this);
-    workspaceCategories_->addTab(QString());
-    workspaceCategories_->addTab(QString());
-    connect(workspaceCategories_,&QTabBar::currentChanged,this,[this](int index) {
-        const int slot=activeNavigation(route_).page;
-        if (slot!=2&&slot!=5) return;
-        const bool categoryFocused=workspaceCategories_->hasFocus();
-        navigate(workspacePageRoute(index==1?WorkspaceArea::Tunnel:WorkspaceArea::Proxy,slot));
-        if (categoryFocused&&workspaceCategories_->isVisible()) workspaceCategories_->setFocus();
-    });
-    return workspaceCategories_;
-}
-
 void MainWindow::resizeWorkspaceNavigation() {
     for (auto* button:workspacePages_) button->setToolButtonStyle(sidebarCollapsed_?Qt::ToolButtonIconOnly:Qt::ToolButtonTextBesideIcon);
     updateWorkspaceNavigation();
 }
 
 void MainWindow::updateWorkspaceNavigation() {
-    if (!workspaceSelector_||!workspaceCategories_) return;
     const auto highlight=activeNavigation(route_);
-    const bool topLevel=contentStack_&&contentStack_->currentIndex()==0;
-    const bool atHome=(route_.view==ViewIds::Home||route_.view==ViewIds::Tunnel)&&topLevel;
-    const bool categorized=highlight.page==5&&topLevel;
-    workspaceSelector_->setVisible(atHome);
-    if (atHome) {
-        const auto proxy=workspaceActivity(overviewProxyStatus(controller_->state()));
-        const auto tunnel=workspaceActivity(overviewTunnelStatus(controller_->tunnelDetail()));
-        static_cast<WorkspaceSwitcher*>(workspaceSelector_)->setState(workspaceIndex(workspace_.homeArea),true,{proxy,tunnel});
-    }
-    workspaceCategories_->setVisible(categorized);
-    if (categorized) {
-        const QSignalBlocker guard(workspaceCategories_);
-        workspaceCategories_->setTabText(0,QCoreApplication::translate("Navigation","Proxy"));
-        workspaceCategories_->setTabText(1,QCoreApplication::translate("Navigation","Tunnel"));
-        workspaceCategories_->setAccessibleName(ViewIds::title(route_.view));
-        workspaceCategories_->setCurrentIndex(workspaceIndex(route_.area));
-    }
     using Tone=UiIcons::NavigationTone;
-    constexpr std::array tones{Tone::Blue,Tone::Teal,Tone::Violet,Tone::Teal,Tone::Blue,Tone::Orange};
-    settingsNav_->setIcon(UiIcons::navigation(UiIcons::Glyph::Settings,Tone::Slate));
+    const bool inData=highlight.page>=3&&highlight.page<=5;
+    if (auto* tabs=findChild<QWidget*>("dataTabs")) tabs->setVisible(inData&&contentStack_->currentIndex()==0);
+    if (auto* data=findChild<QToolButton*>("workspaceData")) {
+        const auto label=QCoreApplication::translate("Navigation","Data");
+        data->setText(label);
+        data->setAccessibleName(label);
+        data->setToolTip(label);
+        data->setIcon(UiIcons::navigation(Glyph::Network,Tone::Blue));
+        data->setFixedHeight(workspacePages_[0]->height());
+        data->setToolButtonStyle(workspacePages_[0]->toolButtonStyle());
+        data->setChecked(inData);
+        if (inData) data->setProperty("lastPage",highlight.page);
+    }
+    settingsNav_->setIcon(UiIcons::navigation(UiIcons::Glyph::Settings,Tone::Blue));
     for (int slot=0;slot<int(workspacePages_.size());++slot) {
         auto* button=workspacePages_[slot];
         button->setVisible(slot!=1);
+        if (slot>=3) button->setToolButtonStyle(Qt::ToolButtonTextOnly);
         const auto label=workspacePageLabel(WorkspaceArea::Proxy,slot);
         if (button->text()!=label) button->setText(label);
         button->setAccessibleName(label);
         button->setToolTip(label);
         button->setChecked(highlight.page==slot);
-        button->setIcon(UiIcons::navigation(workspacePageGlyph(WorkspaceArea::Proxy,slot),tones[slot]));
+        button->setIcon(UiIcons::navigation(workspacePageGlyph(WorkspaceArea::Proxy,slot),Tone::Blue));
     }
 }
 

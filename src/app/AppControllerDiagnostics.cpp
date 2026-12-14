@@ -104,15 +104,17 @@ void AppController::testNodes(const QStringList& names,const QString& group) {
 }
 void AppController::cancelTests() { nodeDelayTests_.cancel(); }
 void AppController::startHomeGroupTests(const QString& group) {
-    if (!state_.ready || state_.busy || state_.exiting || state_.readOnly) return;
-    const auto object=proxies_.value(group).toObject();
-    if (!object.value("all").isArray()) return;
+    if (!state_.ready || state_.busy || state_.exiting || state_.readOnly || testingNodes() || groupDelayTests_.running()) return;
+    QStringList candidates;
+    if (group.isEmpty()) candidates=proxies_.keys();
+    else for (const auto& value:proxies_.value(group).toObject().value("all").toArray()) candidates.append(value.toString());
+    const QStringList builtins{"Direct","Reject","RejectDrop","Pass","Compatible"};
     QStringList members;
-    for (const auto& value:object.value("all").toArray()) {
-        const auto name=value.toString();
+    for (const auto& name:candidates) {
         const auto proxy=proxies_.value(name).toObject();
-        if (name.isEmpty() || name.size()>512 || proxy.isEmpty()
-            || QStringList{"Direct","Reject","RejectDrop","Pass"}.contains(proxy.value("type").toString())) continue;
+        const auto type=proxy.value("type").toString();
+        if (name.isEmpty() || name.size()>512 || proxy.isEmpty() || builtins.contains(type)) continue;
+        if (group.isEmpty() && (type.isEmpty() || proxy.value("all").isArray())) continue;
         members.append(name);
     }
     if (members.isEmpty()) return;

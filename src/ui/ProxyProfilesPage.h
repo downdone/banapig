@@ -12,6 +12,7 @@ class QToolButton;
 namespace banapig {
 class AppController;
 class ProfileCardList;
+class ProfileCollectionTools;
 
 // CONTRACT owner=ui layer=ui
 // invariant: 本页只装配 mihomo 配置（订阅 / 本地 YAML）；WireGuard 配置不属于本页
@@ -35,6 +36,7 @@ public:
 
     explicit ProxyProfilesPage(AppController* controller, QWidget* parent = nullptr);
     ProfileCardList* cards() const { return cards_; }
+    ProfileCollectionTools* collectionTools() const { return collectionTools_; }
 
     // 宿主的落点入口：聚焦导入框 / 预填拖放内容 / 承接已判定为 mihomo 的文件导入。
     void focusImport();
@@ -71,6 +73,7 @@ private:
 
     AppController* controller_;
     ProfileCardList* cards_ = nullptr;
+    ProfileCollectionTools* collectionTools_ = nullptr;
     QLineEdit* importInput_ = nullptr;
     QToolButton* browse_ = nullptr;
     QPushButton* submit_ = nullptr;

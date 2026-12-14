@@ -4,6 +4,7 @@
 #include "UiTheme.h"
 #include "common/TranslationScope.h"
 #include <QBoxLayout>
+#include <algorithm>
 #include <QListWidget>
 #include <QSignalBlocker>
 
@@ -77,8 +78,9 @@ void SettingsWindow::mount(ReadingFrame* directory) {
 void SettingsWindow::selectSection(QWidget* target) {
     const QSignalBlocker guard(categories_);
     for (int index=0;index<sections_.size();++index) {
-        const auto& section=sections_[index].target;
-        if (section&&(section==target||section->isAncestorOf(target))) {
+        const auto& group=sections_[index];
+        auto matches=[target](const QPointer<QWidget>& item) { return item&&(item==target||item->isAncestorOf(target)); };
+        if (matches(group.target)||std::any_of(group.related.cbegin(),group.related.cend(),matches)) {
             categories_->setCurrentRow(index);
             if (isVisible()) showSection(index);
             return;
@@ -90,14 +92,18 @@ void SettingsWindow::showSection(int index) {
     if (index<0) return;
     namespace style=design::ShadowrocketStyle;
     if (directory_) directory_->setReadingWidth(sections_[index].shortSection?style::settingsShortReadingWidth:style::settingsReadingWidth);
-    for (int row=0;row<sections_.size();++row)
+    for (int row=0;row<sections_.size();++row) {
         if (auto* section=sections_[row].target.data()) section->setVisible(row==index);
+        for (const auto& item:sections_[row].related) if (item) item->setVisible(row==index);
+    }
 }
 
 void SettingsWindow::restoreDirectory() {
     if (directory_) directory_->setReadingWidth(design::ShadowrocketStyle::settingsContentMaximumWidth);
     directory_=nullptr;
-    for (const auto& entry:sections_)
+    for (const auto& entry:sections_) {
         if (entry.target) entry.target->show();
+        for (const auto& item:entry.related) if (item) item->show();
+    }
 }
 }

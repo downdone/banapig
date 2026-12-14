@@ -14,7 +14,8 @@ namespace banapig {
 void GroupDelayTests::start(QString group,QStringList members,QString url) {
     cancel();
     members.removeAll(QString()); members.removeDuplicates();
-    queue_=members.mid(0,500); total_=queue_.size(); completed_=0;
+    // Empty group denotes the full runtime catalog. Concurrency still stays bounded in dispatch().
+    queue_=group.isEmpty()?std::move(members):members.mid(0,500); total_=queue_.size(); completed_=0;
     group_=std::move(group); url_=std::move(url); cancelled_=false;
     emit changed(); dispatch();
 }

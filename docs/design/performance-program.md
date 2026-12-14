@@ -222,3 +222,7 @@ MU22补充观察：首5轮仍有约1–2MiB波动，增加每进程30轮、3个�
 30轮进一步发现WindowChrome旁表以裸窗口地址为键，QPointer值置空不会移除表项；销毁窗口时在注册点移除键，重复注册不增加销毁连接。夹具同时记录旁表项、应用/Controller子对象与widget数量，并对释放点表项/widget为零作断言；此小型保留问题不能未经测量归因为全部private增长。
 
 MU22生命周期崩溃修复设计：本机gdb复现SIGSEGV栈位于MainWindow::event→QWidget::testAttribute_helper；event先调用QMainWindow::event处理DeferredDelete，窗口已销毁后仍访问integratedChrome_/testAttribute，是确定的释放后访问。非Show/WinIdChange直接返回基类结果；仅帧准备事件保留后处理，并用QPointer防重入销毁。保留原生缩放准备，不取消WA_DeleteOnClose、不把异步释放改成常驻隐藏。新增实际GuiHost关闭/DeferredDelete反例，与既有交互完整场景复验。
+
+## 设置页按需创建
+
+首页保留设置路由槽位。首次打开设置窗口或经旧路由进入设置时才创建目录，沿用同一实例和原有窗口挂载逻辑。创建后按控制器最新快照同步，构造及同步不得触发写入。关闭、重开和搜索沿用现有交互。验收包括冷启动、独立窗口和旧路由、未激活配置、500 节点 GUI 与托盘十分钟采样。

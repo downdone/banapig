@@ -1,4 +1,5 @@
 #include "UiTheme.h"
+#include <QLayout>
 #include "domain/Validation.h"
 #include "design/ShadowrocketStyleSheet.h"
 #include <QColor>
@@ -43,6 +44,16 @@ DensitySpacing densitySpacing() {
     if (densityLevel<0) return {Spacing1,Spacing1,SpacingLineTight,InlineGap1,Spacing1,Spacing1};
     if (densityLevel>0) return {Spacing3,InlineGap2,InlineGap1,InlineGap2,Spacing3,Spacing2};
     return {Spacing2,InlineGap1,Spacing1,Spacing2,InlineGap1,InlineGap1};
+}
+void bindSpacing(QLayout* layout,LayoutRhythm rhythm) {
+    const auto apply=[layout,rhythm] {
+        const auto d=densitySpacing();
+        layout->setSpacing(rhythm==LayoutRhythm::Sections?d.sections:d.rowGap);
+        if (rhythm==LayoutRhythm::Panel)
+            layout->setContentsMargins(PanelInset,d.cardPadding,PanelInset,d.cardPadding);
+    };
+    QObject::connect(notifier(),&AppearanceNotifier::changed,layout,apply);
+    apply();
 }
 int textScale() { return percent; }
 int controlVisualHeight() { return qMax(design::ShadowrocketStyle::controlVisualHeight,QFontMetrics(bodyFont()).height()+design::ShadowrocketStyle::controlTextPadding); }
@@ -257,7 +268,6 @@ QString styleSheet() {
         .replace("@ModeButtonMinimumWidth",QString::number(metrics.modeButtonMinimumWidth)+"px");
     sheet.replace("@NavButtonInnerHeight",QString::number(SidebarItemHeight-2)+"px");
     // Qt's QPushButton style adds its vertical padding to min-height.
-    sheet.replace("@HomeControlRowMinimum",QString::number(RowHeight)+"px");
     sheet.replace("@RowStandard",QString::number(RowStandard)+"px")
         .replace("@SettingRowHeight",QString::number(SettingRowHeight)+"px");
     sheet.replace("@PrimaryPressed",PrimaryPressed);

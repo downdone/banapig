@@ -57,13 +57,11 @@ void MainWindow::composeProfilesPage() {
     auto* layout=new QVBoxLayout(directory);
     layout->setContentsMargins(0,0,0,0);
     layout->setSpacing(UiTheme::Spacing2);
-    auto* toolbar=new QHBoxLayout;
-    toolbar->addStretch();
+
     auto* add=button(localized("Navigation","Import profile"),ButtonTier::Primary);
     add->setObjectName("combinedProfileImport");
     add->setMenu(createProfileImportMenu(add));
-    toolbar->addWidget(add);
-    layout->addLayout(toolbar);
+    add->setParent(directory);
     const auto updateImport=[this,add]{
         const auto& state=controller_->state();
         add->setEnabled(!state.busy&&!state.readOnly&&!state.exiting);
@@ -194,18 +192,7 @@ void MainWindow::openProfileSetup() {
 }
 
 void MainWindow::updateProfiles() {
-    const auto& s = controller_->settings();
-    // Programmatic sync must not look like a user edit and resubmit settings.
-    settingsSyncing_ = true;
-    const auto toggle = [](QCheckBox* box,bool actual) { box->setChecked(actual); };
-    toggle(autoStart_,s.autoStart); toggle(silentStart_,s.silentStart); toggle(startCore_,s.startCore); toggle(restoreProxy_,s.restoreProxy); toggle(lightweight_,s.lightweight);
-    if (!testUrl_->isModified()) testUrl_->setText(s.testUrl);
-    startupPage_->setCurrentIndex(startupPage_->findData(s.startupPage));
-    trayClick_->setCurrentIndex(trayClick_->findData(s.trayClick));
-    appearance_->setCurrentIndex(appearance_->findData(s.appearance));
-    textScale_->setCurrentIndex(textScale_->findData(s.textScale));
-    density_->setCurrentIndex(density_->findData(s.uiDensity));
-    settingsSyncing_ = false;
+    syncSettingsControls();
     // 配置名是用户数据；只有「当前」后缀走源，语言切换只重绘既有条目，不重排或改选中。
     const auto comboLabel=[](const auto& profile,const QString& activeId) {
         return profile.id==activeId?localized("Profiles","%1 · Current").arg(profile.name).render():profile.name;

@@ -72,9 +72,19 @@ Outcome VerifiedRemoval::prepare(const fs::path& directory,const std::vector<Ent
 Outcome VerifiedRemoval::erase(bool strict,const std::function<bool()>& cancelled) {
     if(!impl_->ready)return fail("Removal batch is not prepared");
     impl_->ready=false;
+    // A mapped image can briefly outlive its process. Share one retry budget
+    // across the batch and keep the verified handles locked throughout.
+    unsigned retries=0;
     for(const auto& file:impl_->files) {
         if(cancelled&&cancelled())return fail("Removal cancelled");
-        if(!dispose(file))return fail("Verified file removal incomplete");impl_->changed=true;
+        while(!dispose(file)) {
+            const auto error=GetLastError();
+            if((error!=ERROR_SHARING_VIOLATION && error!=ERROR_ACCESS_DENIED && error!=ERROR_USER_MAPPED_FILE) || retries>=5)
+                return {false,"Verified file removal incomplete (Win32 "+std::to_string(error)+")"};
+            Sleep(40u << retries++);
+            if(cancelled&&cancelled())return fail("Removal cancelled");
+        }
+        impl_->changed=true;
     }
     impl_->files.clear();
     for(auto it=impl_->directories.rbegin();it!=impl_->directories.rend();++it) {

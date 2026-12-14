@@ -7,6 +7,7 @@
 #include "design/ShadowrocketStyle.h"
 
 class QWidget;
+class QLayout;
 
 namespace banapig::UiTheme {
 #ifdef Q_OS_WIN
@@ -142,8 +143,11 @@ struct DensitySpacing {
     int sections, cardPadding, rowGap, toolbarGap, brandGap, footerGap;
 };
 DensitySpacing densitySpacing();
-inline int settingsDirectoryRowHeight() { return RowStandard+densitySpacing().rowGap-Spacing1; }
-inline int settingsDirectoryRowPadding() { return densitySpacing().rowGap/2; }
+enum class LayoutRhythm { Rows, Sections, Panel };
+void bindSpacing(QLayout* layout,LayoutRhythm rhythm);
+inline int settingsDirectoryRowPadding() { return qMax(0,densitySpacing().rowGap/2-SpacingLineTight); }
+inline int settingsDirectoryRowHeight() { return RowControl+2*settingsDirectoryRowPadding(); }
+
 void setPreferences(const QString& appearance,int scale,int density=0);
 int textScale();
 int controlHeight();

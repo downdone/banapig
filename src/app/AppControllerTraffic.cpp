@@ -286,10 +286,6 @@ QDateTime AppController::trafficSampledAt() const {
     return traffic_ ? traffic_->lastSampleAt() : QDateTime{};
 }
 
-bool AppController::trafficLedgerReady() const {
-    return traffic_ && traffic_->loaded() && !traffic_->corrupt();
-}
-
 void AppController::applyTrafficSampleForTests(const TrafficRawSample& raw, const QDateTime& now) {
     commitTrafficSample(raw, now);
 }

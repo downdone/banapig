@@ -88,6 +88,22 @@ void MainWindow::ensureSettingsGroupVisible(int index) {
     bar->setValue(target);
 }
 
+void MainWindow::syncSettingsControls() {
+    if (!settingsFrame_) return;
+    const auto& s = controller_->settings();
+    // Programmatic sync must not look like a user edit and resubmit settings.
+    settingsSyncing_ = true;
+    const auto toggle = [](QCheckBox* box,bool actual) { box->setChecked(actual); };
+    toggle(autoStart_,s.autoStart); toggle(silentStart_,s.silentStart); toggle(startCore_,s.startCore); toggle(restoreProxy_,s.restoreProxy); toggle(lightweight_,s.lightweight);
+    if (!testUrl_->isModified()) testUrl_->setText(s.testUrl);
+    startupPage_->setCurrentIndex(startupPage_->findData(s.startupPage));
+    trayClick_->setCurrentIndex(trayClick_->findData(s.trayClick));
+    appearance_->setCurrentIndex(appearance_->findData(s.appearance));
+    textScale_->setCurrentIndex(textScale_->findData(s.textScale));
+    density_->setCurrentIndex(density_->findData(s.uiDensity));
+    settingsSyncing_ = false;
+}
+
 void MainWindow::commitInstantSettings() {
     if (settingsSyncing_) return;
     const auto& current=controller_->settings();
@@ -482,25 +498,20 @@ QWidget* MainWindow::settingsEditorOwner() {
 }
 
 void MainWindow::openSettingsWindow() {
-    if (!settingsFrame_) return;
+    ensureSettingsPage();
     if (!settingsWindow_) {
         using G=UiIcons::Glyph;
         const QList<SettingsWindow::Section> sections{
-            {SettingsGroup::owner(findChild<QWidget*>("settingsAppearanceRow")),localized("Settings","Appearance and window"),G::Moon,true},
-            {settingsSections_.at(0),localized("Settings","Startup and tray"),G::Rocket},
-            {findChild<QWidget*>("settingsHotkeysSection"),localized("Settings","Hotkeys"),G::Keyboard,true},
-            {settingsSections_.at(1),localized("Settings","Local proxy"),G::Globe},
-            {findChild<QWidget*>("settingsTunSection"),localized("Settings","Proxy TUN"),G::Layers},
-            {findChild<QWidget*>("settingsDnsSection"),localized("Settings","Proxy DNS"),G::Network},
-            {findChild<QWidget*>("settingsNetworkServiceSection"),localized("Settings","Network permission service"),G::Link},
+            {SettingsGroup::owner(findChild<QWidget*>("settingsAppearanceRow")),localized("Settings","Appearance"),G::Moon,true},
+            {settingsSections_.at(0),localized("Settings","General"),G::Rocket,false,{findChild<QWidget*>("settingsHotkeysSection")}},
+            {settingsSections_.at(1),localized("Settings","Network"),G::Globe,false,
+                {findChild<QWidget*>("settingsTunSection"),findChild<QWidget*>("settingsDnsSection"),findChild<QWidget*>("settingsNetworkServiceSection")}},
             {findChild<QWidget*>("settingsBackupSection"),localized("Settings","Backup and restore"),G::Archive},
-            {settingsSections_.at(2),localized("Settings","Core and data"),G::Chip},
-            {findChild<QWidget*>("settingsUpdateSection"),localized("Settings","Updates and version"),G::Refresh},
-            {findChild<QWidget*>("settingsFilesSection"),localized("Settings","Diagnostics and files"),G::Folder},
+            {findChild<QWidget*>("settingsUpdateSection"),localized("Settings","About"),G::Refresh},
+            {settingsSections_.at(2),localized("Settings","Advanced"),G::Chip,false,{findChild<QWidget*>("settingsFilesSection")}},
         };
         settingsWindow_=new SettingsWindow(this,sections);
         settingsWindow_->selectSection(sections.first().target);
-        settingsSlot_=new QWidget(pages_);
         settingsWindow_->sectionSelected=[this](QWidget*) {
             if (auto* query=settingsWindow_->findChild<QLineEdit*>("settingsSearch")) query->clear();
             settingsScroll_->verticalScrollBar()->setValue(0);

@@ -19,7 +19,7 @@ class QListView;
 class QTableView; class QTableWidget; class QLineEdit; class QPlainTextEdit; class QSpinBox; class QPushButton;
 class QAction; class QTabWidget; class QMenu; class QDialog;
 class QToolButton; class QStatusBar;
-class QTabBar; class QHBoxLayout; class QBoxLayout; class QScrollArea;
+class QHBoxLayout; class QBoxLayout; class QScrollArea;
 class QDragEnterEvent; class QDropEvent;
 namespace banapig { class SettingsWindow; class SidebarTraffic; class AppController; class WebsiteTestsPage; class ImportDialog; class NodeRowModel; class ProfileRowModel; }
 namespace banapig { class ConnectionOptions; }
@@ -75,14 +75,12 @@ protected:
 private:
     QJsonObject nodeView_; // Read-only presentation snapshot, never an API observation.
 
-    QWidget* homePage(); QWidget* nodeSection(); QWidget* settingsPage(); QWidget* rulesPage();
+    QWidget* homePage(); QWidget* nodeSection(); QWidget* settingsPage(); void ensureSettingsPage(); QWidget* rulesPage();
     // 两个工作区配置页。旧键 view:profiles 只是别名，解析后归一化到这两页之一。
     QWidget* proxyProfilesPage(); QWidget* tunnelProfilesPage();
     void composeProfilesPage();
     QWidget* overviewPage(); QWidget* tunnelPage();
     QWidget* workspaceNavigation();
-    QWidget* workspaceViewSelector(QWidget* parent);
-    QWidget* workspaceCategorySelector(QWidget* parent);
     QWidget* sidebarTraffic(QWidget* parent);
     SidebarTraffic* sidebarTraffic_ = nullptr;
     QWidget* accessCheckPanel(QWidget* parent);
@@ -199,6 +197,7 @@ private:
     void rebuildRecentMenu();
     void connectionDetails(bool copy=false);
     void prefillConnectionRule(const QJsonObject& suggestion);
+    void syncSettingsControls();
     void commitInstantSettings();
     void refreshRulesActions();
     void selectSettingsCategory(int index);
@@ -218,8 +217,6 @@ private:
     AppController* controller_;
     bool trayAvailable_ = false, updating_ = false;
     QListWidget* navigation_;
-    QWidget* workspaceSelector_ = nullptr;
-    QTabBar* workspaceCategories_ = nullptr;
     // 工作区页面项固定六个槽位：运行 / 成员 / 配置 / 连接 / 测试 / 日志。
     // 代理工作区渲染五项（运行/代理配置/连接/网站测试/日志，成员槽不渲染：节点信息在运行页内）；
     // 隧道工作区渲染三项（运行/隧道配置/日志），Peer为二级任务。槽位固定，切区不重排位置。
@@ -346,7 +343,6 @@ private:
     QComboBox *startupPage_, *trayClick_;
     QComboBox *appearance_,*textScale_,*density_;
     QWidget* chromeDragArea_ = nullptr;
-    QWidget* chromeTrailing_ = nullptr;
     QWidget* chromeControls_ = nullptr;
     bool integratedChrome_ = false;
     void applyWindowChrome();
