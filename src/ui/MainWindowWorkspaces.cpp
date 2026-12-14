@@ -312,8 +312,8 @@ void MainWindow::updateWorkspacePage() {
     auto* peers=findChild<QTableWidget*>("workspaceTunnelPeers");
     auto* peersPage=findChild<QWidget*>("tunnelPeersPage");
     if (peers && peersPage && peersPage->layout()) {
-        auto* host=route_.view==ViewIds::TunnelPeers?peersPage:
-            route_.view==ViewIds::Home?findChild<QWidget*>("connectionPeerHost"):nullptr;
+        // Park the shared table on its detail page whenever the connection page is hidden.
+        auto* host=route_.view==ViewIds::Home?findChild<QWidget*>("connectionPeerHost"):peersPage;
         if (host && peers->parentWidget()!=host) {
             auto* layout=static_cast<QBoxLayout*>(host->layout());
             if (host==peersPage) layout->insertWidget(layout->count()-1,peers);
