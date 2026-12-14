@@ -142,6 +142,8 @@ struct DensitySpacing {
     int sections, cardPadding, rowGap, toolbarGap, brandGap, footerGap;
 };
 DensitySpacing densitySpacing();
+inline int settingsDirectoryRowHeight() { return RowStandard+densitySpacing().rowGap-Spacing1; }
+inline int settingsDirectoryRowPadding() { return densitySpacing().rowGap/2; }
 void setPreferences(const QString& appearance,int scale,int density=0);
 int textScale();
 int controlHeight();

@@ -196,7 +196,6 @@ QPushButton, QToolButton { min-height: @ControlMinimum; margin: @ControlVisualIn
         QTableWidget#wireGuardPeerTable::item { padding: 0 @SpaceOpticalTight; }
         QLineEdit#wireGuardTarget { placeholder-text-color: @Secondary; }
         /* K8: Separators divide settings rows within a group. */
-        QWidget#settingRow { min-height: @SettingRowHeight; }
         QLabel#settingIcon { background: transparent; border-radius: @RadiusControl; }
         QLabel#settingChevron { color: @Secondary; }
         QLabel#settingValue { color: @Secondary; }

@@ -395,13 +395,13 @@ private slots:
                     auto* single=banapig::test::requireChild<QWidget>(&window,name);
                     QVERIFY(!single->findChild<QLabel*>("sectionTitle"));QVERIFY(!single->accessibleName().isEmpty());
                     auto* row=single->findChild<QWidget*>(QString::fromLatin1(name)=="settingsHotkeysSection"?"settingsHotkeysRow":"settingsTunRow");QVERIFY(row);
-                    QVERIFY2(single->height()<=row->height()+2*(UiTheme::Spacing2+UiTheme::BorderStroke),qPrintable(QString("single=%1 row=%2").arg(single->height()).arg(row->height())));
+                    QVERIFY2(single->height()<=row->height()+2*(UiTheme::densitySpacing().cardPadding+UiTheme::BorderStroke),qPrintable(QString("single=%1 row=%2").arg(single->height()).arg(row->height())));
                 }
                 auto* root=banapig::test::requireChild<QWidget>(&window,"settingsRoot");
                 for(auto* widget:root->findChildren<QWidget*>())if(auto* group=dynamic_cast<SettingsGroup*>(widget))if(auto* heading=group->heading()){
                     auto* card=group->findChild<QWidget*>("settingsGroupCard");QVERIFY(card);
                     QVERIFY(heading->geometry().bottom()<card->geometry().top());
-                    QCOMPARE(heading->x(),UiTheme::Spacing4);
+                    QCOMPARE(heading->x(),UiTheme::densitySpacing().sections+UiTheme::Spacing1);
                     QCOMPARE(heading->font().weight(),UiTheme::EmphasisWeight);
                 }
                 QVERIFY(banapig::test::requireChild<QWidget>(&window,"settingsAppearanceRow")->findChild<QLabel*>("settingIcon")->property("categoryBadge").toBool());

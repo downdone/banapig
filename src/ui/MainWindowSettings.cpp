@@ -350,7 +350,10 @@ QWidget* MainWindow::settingsPage() {
     settingsScroll_=directoryScroll;
     // The grouped directory owns search. Choosing a result can open its task.
     auto* root=new QWidget; root->setObjectName("settingsRoot"); auto* rootLayout=new QVBoxLayout(root); rootLayout->setContentsMargins(0,0,0,0); rootLayout->setSpacing(0);
-    auto* searchStrip=new QWidget; searchStrip->setObjectName("settingsSearchStrip"); auto* stripLayout=new QHBoxLayout(searchStrip); stripLayout->setContentsMargins(0,0,UiTheme::Spacing2,UiTheme::Spacing1); stripLayout->setSpacing(0);
+    auto* searchStrip=new QWidget; searchStrip->setObjectName("settingsSearchStrip"); auto* stripLayout=new QHBoxLayout(searchStrip); stripLayout->setSpacing(0);
+    const auto applySearchSpacing=[stripLayout] { stripLayout->setContentsMargins(0,0,0,UiTheme::densitySpacing().rowGap); };
+    applySearchSpacing();
+    connect(UiTheme::notifier(),&UiTheme::AppearanceNotifier::changed,searchStrip,applySearchSpacing);
     stripLayout->addWidget(locator,1); rootLayout->addWidget(searchStrip);
     auto* resultsBody=new QWidget(root);
     auto* resultsLayout=new QVBoxLayout(resultsBody);
@@ -483,9 +486,9 @@ void MainWindow::openSettingsWindow() {
     if (!settingsWindow_) {
         using G=UiIcons::Glyph;
         const QList<SettingsWindow::Section> sections{
-            {SettingsGroup::owner(findChild<QWidget*>("settingsAppearanceRow")),localized("Settings","Appearance and window"),G::Moon},
+            {SettingsGroup::owner(findChild<QWidget*>("settingsAppearanceRow")),localized("Settings","Appearance and window"),G::Moon,true},
             {settingsSections_.at(0),localized("Settings","Startup and tray"),G::Rocket},
-            {findChild<QWidget*>("settingsHotkeysSection"),localized("Settings","Hotkeys"),G::Keyboard},
+            {findChild<QWidget*>("settingsHotkeysSection"),localized("Settings","Hotkeys"),G::Keyboard,true},
             {settingsSections_.at(1),localized("Settings","Local proxy"),G::Globe},
             {findChild<QWidget*>("settingsTunSection"),localized("Settings","Proxy TUN"),G::Layers},
             {findChild<QWidget*>("settingsDnsSection"),localized("Settings","Proxy DNS"),G::Network},
@@ -508,7 +511,6 @@ void MainWindow::openSettingsWindow() {
             pages_->insertWidget(ViewIds::Settings,settingsFrame_);
             pages_->removeWidget(settingsSlot_);
             settingsWindow_->restoreDirectory();
-            static_cast<ReadingFrame*>(settingsFrame_)->setFillAvailableWidth(false);
             if (isVisible()) {
                 activateWindow();
                 restoreFocusSource();
@@ -520,8 +522,7 @@ void MainWindow::openSettingsWindow() {
         if (auto* focused=QApplication::focusWidget(); focused&&isAncestorOf(focused)) navigationFocusSource_=focused;
         pages_->insertWidget(ViewIds::Settings,settingsSlot_);
         pages_->removeWidget(settingsFrame_);
-        static_cast<ReadingFrame*>(settingsFrame_)->setFillAvailableWidth(true);
-        settingsWindow_->mount(settingsFrame_);
+        settingsWindow_->mount(static_cast<ReadingFrame*>(settingsFrame_));
         settingsWindow_->show();
         settingsScroll_->verticalScrollBar()->setValue(0);
     }

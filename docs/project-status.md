@@ -2,9 +2,11 @@
 
 当前公开版本：**0.1.20 Windows x64 预览版**，2026-12-13 已发布并入账 17 项资产（release id 480038539，prerelease，immutable=false）；0.1.19 为上一公开版本（release id 478374355）。0.1.18 的 `package-verification.json` 为 0.1.7 错版，见[勘误](releases/errata/0.1.18.md)，不得用于资格/升级校验。0.1.20 仍为 preview：真实系统/72h/干净机未验；视觉由用户以 28 张截图签收。
 
-## 0.1.21 Windows x64 预览（待视觉签收）
+## 0.1.21 Windows x64 预览（设置布局已调整）
 
-发布候选源码为 `37d5259`。Windows 默认回归、便携包隔离冒烟、NSIS 测试安装器及两种包装的主程序一致性已核对。最终便携包待人工视觉签收，尚未创建发布标签。[候选验证](verification-report.md#0121-windows-预览候选)
+独立设置窗口与主窗口的布局密度已统一，完成 Windows 原生截图及定向回归。发布候选需重新冻结和视觉签收。[设置窗口验证](verification-report.md#独立设置窗口密度)
+
+调整前的候选 `37d5259` 已完成 Windows 默认回归、便携包隔离冒烟和 NSIS 测试安装器验证。该记录保留供追溯。尚未创建发布标签。[候选验证](verification-report.md#0121-windows-预览候选)
 
 ## 0.1.20 Windows x64 预览（已发布并回验）
 

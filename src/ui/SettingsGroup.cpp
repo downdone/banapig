@@ -17,9 +17,21 @@ SettingsGroup::SettingsGroup(const QString& title,QWidget* parent):QWidget(paren
         header_->addWidget(heading_,1);layout->addLayout(header_);
     }else{delete header_;header_=nullptr;}
     card_=new TaskSection(QString(),this);card_->setObjectName("settingsGroupCard");
-    card_->body()->setContentsMargins(UiTheme::Spacing4,UiTheme::Spacing2,UiTheme::Spacing4,UiTheme::Spacing2);
     layout->addWidget(card_);
-    connect(UiTheme::notifier(),&UiTheme::AppearanceNotifier::changed,this,[this]{if(heading_){auto font=UiTheme::textFont(UiTheme::TextRole::Caption);font.setWeight(UiTheme::EmphasisWeight);heading_->setFont(font);}});
+    const auto refresh=[this,layout] {
+        const auto density=UiTheme::densitySpacing();
+        const int inset=density.sections+UiTheme::Spacing1;
+        layout->setSpacing(density.sections);
+        card_->body()->setContentsMargins(inset,density.cardPadding,inset,density.cardPadding);
+        if (heading_) {
+            header_->setContentsMargins(inset,0,inset,0);
+            auto font=UiTheme::textFont(UiTheme::TextRole::Caption);
+            font.setWeight(UiTheme::EmphasisWeight);
+            heading_->setFont(font);
+        }
+    };
+    refresh();
+    connect(UiTheme::notifier(),&UiTheme::AppearanceNotifier::changed,this,refresh);
 }
 QVBoxLayout* SettingsGroup::body()const{return card_->body();}
 void SettingsGroup::setTitle(const QString& title){if(heading_)heading_->setText(title);setAccessibleName(title);setProperty("settingSection",title);}

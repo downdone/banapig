@@ -1,5 +1,11 @@
 # 当前验证报告
 
+## 独立设置窗口密度
+
+Windows x64 应用与定向测试构建通过。11 项 CTest、设置外观布局用例及 Windows 原生设置流程均通过。核对 680×480 DIP 默认窗口、三档即时更新、短分组和普通分组的阅读宽度、搜索定位、任务返回、关闭重开及暗色 120% 字号配合 1.25 倍 Qt 缩放的窄窗。初次截图发现切换到较宽分组时正文右边框被裁切，修正后补查正文边界与分类栏间距。截图在 `build/settings-window-final-native` 和 `build/settings-window-final-dpi125`。架构行数 44852，其余指标无漂移。旧发布候选的产物记录供追溯，本轮需重新冻结发布产物。
+
+设置密度便携预览包 `Banapig-0.1.21-settings-density-preview.zip` 通过 40 个文件的白名单及一致性核验，暂存包与独立解压包原生冒烟均覆盖 12 个目的地和 19 个入口。ZIP SHA-256 为 `82b8e5b928f3b2be9bf404838181b30b5e8c634f041c6804c0b8dbf51b5bf755`。
+
 ## 0.1.21 Windows 预览候选
 
 2026-12-14，最终候选源码 `37d5259f3eb71dacfd84304965d5df612a34d7bc`。Windows x64 全目标构建通过。默认回归 153 项，152 通过，`system_test_guard` 受控跳过，0 失败。首轮 4 组失败涉及旧隧道摘要中的对端表、节点工具栏测试夹具、服务刷新时序和旧节点可见性断言。修复后先定向复测，再跑最终默认回归。日志为 `build/release-0.1.21-frozen-regression.txt`、`build/release-0.1.21-r2-targeted.txt`、`build/release-0.1.21-r3-wireguard.txt` 和 `build/release-0.1.21-final-default.txt`。

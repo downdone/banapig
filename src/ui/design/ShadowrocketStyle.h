@@ -43,7 +43,8 @@ inline constexpr int materialWidth=128,materialHeight=256;
 inline constexpr double materialLightOpacity=.82,materialDarkOpacity=.9,materialMenuOpacity=.78;
 // Navigation/settings compose global primitives; neither page owns private icon or row scales.
 inline constexpr int settingsContentMaximumWidth=geometry.controlHeight*30;
-inline constexpr int settingsRowHeight=geometry.rowHeight+geometry.panelGap/4;
+inline constexpr int settingsWindowWidth=680, settingsWindowHeight=480, settingsWindowMinimumHeight=420;
+inline constexpr int settingsReadingWidth=560, settingsShortReadingWidth=480;
 inline constexpr int settingsIconGap=geometry.panelGap*3/4;
 inline constexpr int workspaceInset=geometry.panelGap/4;
 inline constexpr int workspaceSegmentHeight=geometry.rowHeight;

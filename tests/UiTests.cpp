@@ -2159,6 +2159,8 @@ private slots:
         QTRY_VERIFY(panel->isVisible());
         QVERIFY(!panel->isModal());
         QVERIFY(panel->isAncestorOf(directory));
+        namespace style=design::ShadowrocketStyle;
+        QCOMPARE(panel->size(),QSize(style::settingsWindowWidth,style::settingsWindowHeight));
         QCOMPARE(window.currentRoute(),before);
         gear->click();
         QCOMPARE(window.findChildren<QDialog*>("settingsWindow").size(),1);
@@ -2176,6 +2178,8 @@ private slots:
         QTRY_COMPARE(scroll->verticalScrollBar()->maximum(),0);
         QTRY_VERIFY(!scroll->verticalScrollBar()->isVisible());
         const auto originalSettings=controller.settings();
+        const int standardRowHeight=appearance->height();
+        const int standardCategoryHeight=categories->item(0)->sizeHint().height();
         capture("settings-window");
         auto* densityRow=banapig::test::requireChild<QPushButton>(panel,"settingsDensityRow");
         auto* densityChoice=banapig::test::requireChild<QComboBox>(panel,"uiDensityPreference");
@@ -2199,8 +2203,12 @@ private slots:
             QTRY_VERIFY(densityRow->isEnabled());
             QCOMPARE(controller.settings().textScale,originalSettings.textScale);
             const auto spacing=UiTheme::densitySpacing();
+            const int expectedRowHeight=UiTheme::settingsDirectoryRowHeight();
+            QTRY_COMPARE(appearance->height(),expectedRowHeight);
             if (level<0) QVERIFY(spacing.sections<standard.sections);
             if (level>0) QVERIFY(spacing.sections>standard.sections);
+            if (level<0) QVERIFY(appearance->height()<standardRowHeight&&categories->item(0)->sizeHint().height()<standardCategoryHeight);
+            if (level>0) QVERIFY(appearance->height()>standardRowHeight&&categories->item(0)->sizeHint().height()>standardCategoryHeight);
             QCOMPARE(Settings::fromJson(controller.settings().toJson()).uiDensity,level);
             capture(level<0?"settings-density-compact":level>0?"settings-density-spacious":"settings-density-standard");
         }
@@ -2209,6 +2217,8 @@ private slots:
         QTRY_VERIFY(diagnostics->isVisible());
         QVERIFY(!appearance->isVisible());
         QTRY_VERIFY(panel->rect().contains(diagnostics->mapTo(panel,diagnostics->rect().bottomRight())));
+        auto* root=banapig::test::requireChild<QWidget>(panel,"settingsRoot");
+        QTRY_VERIFY(root->parentWidget()->rect().contains(root->geometry()));
         QTRY_COMPARE(scroll->verticalScrollBar()->maximum(),0);
         QTRY_VERIFY(!scroll->verticalScrollBar()->isVisible());
         capture("settings-window-diagnostics");
@@ -2233,12 +2243,21 @@ private slots:
         QTRY_VERIFY(panel->isVisible());
         QCOMPARE(banapig::test::requireChild<QWidget>(panel,"settingsDirectory"),directory);
         QCOMPARE(window.currentRoute(),before);
-        controller.updateAppearance(originalSettings.appearance,120);
+        panel->resize(window.width(),panel->height());
+        categories->setCurrentRow(0);
+        QTRY_COMPARE(root->width(),style::settingsShortReadingWidth);
+        categories->setCurrentRow(categories->count()-1);
+        QTRY_COMPARE(root->width(),style::settingsReadingWidth);
+        panel->resize(panel->minimumSize());
+        controller.updateAppearance("dark",120);
         QTRY_COMPARE(controller.settings().textScale,120);
         QTRY_COMPARE(UiTheme::textScale(),120);
         QTRY_COMPARE(scroll->horizontalScrollBar()->maximum(),0);
         categories->setCurrentRow(0);
         QTRY_VERIFY(appearance->isVisible());
+        QTRY_VERIFY(root->parentWidget()->rect().contains(root->geometry()));
+        QTRY_VERIFY(search->mapTo(panel,QPoint()).x()>=categories->geometry().right()+UiTheme::Spacing2);
+        QVERIFY(panel->rect().contains(appearance->mapTo(panel,appearance->rect().bottomRight())));
         capture("settings-window-large");
         controller.updateAppearance(originalSettings.appearance,originalSettings.textScale);
         QTRY_COMPARE(UiTheme::textScale(),originalSettings.textScale);

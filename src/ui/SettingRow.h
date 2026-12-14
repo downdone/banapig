@@ -50,20 +50,26 @@ inline void settingRow(QVBoxLayout* section, const QString& name, const QString&
     if (stacked) {
         // 双行控件保留布局自然高度；空间不足由所属滚动面承接，不能裁掉输入框。
         row->setSizePolicy(QSizePolicy::Preferred,QSizePolicy::Fixed);
-        auto* layout=new QVBoxLayout(row); layout->setContentsMargins(0,UiTheme::Spacing2,0,UiTheme::Spacing2); layout->setSpacing(UiTheme::InlineGap1);
+        auto* layout=new QVBoxLayout(row); layout->setSpacing(UiTheme::InlineGap1);
         auto* head=new QHBoxLayout; head->setSpacing(design::ShadowrocketStyle::settingsIconGap); head->addWidget(icon,0,Qt::AlignVCenter); head->addLayout(labels,1);
         layout->addLayout(head); layout->addWidget(control);
     }
     else {
-        auto* layout=new QHBoxLayout(row); layout->setContentsMargins(0,UiTheme::Spacing1,0,UiTheme::Spacing1); layout->setSpacing(design::ShadowrocketStyle::settingsIconGap);
+        auto* layout=new QHBoxLayout(row); layout->setSpacing(design::ShadowrocketStyle::settingsIconGap);
         layout->addWidget(icon,0,Qt::AlignVCenter); layout->addLayout(labels,1);
         // 右侧「行尾」：值（若有）+ 控件 + ›。
         auto* trail=new QHBoxLayout; trail->setSpacing(UiTheme::Spacing2); if (current) { labels->removeWidget(current); trail->addWidget(current,0,Qt::AlignVCenter); }
         trail->addWidget(control,0,Qt::AlignVCenter);
         // Form editors use their controls directly; directory chevrons belong to ActionRow only.
         layout->addLayout(trail);
-        row->setMinimumHeight(qMax(design::ShadowrocketStyle::settingsRowHeight,title->fontMetrics().height()+UiTheme::Spacing3));
     }
+    const auto refresh=[row,stacked] {
+        const int padding=UiTheme::settingsDirectoryRowPadding()+(stacked?UiTheme::Spacing1:0);
+        row->layout()->setContentsMargins(0,padding,0,padding);
+        row->setMinimumHeight(UiTheme::settingsDirectoryRowHeight());
+    };
+    refresh();
+    QObject::connect(UiTheme::notifier(),&UiTheme::AppearanceNotifier::changed,row,refresh);
     section->addWidget(row);
 }
 inline void setSettingRowText(QWidget* control,const QString& name,const QString& description={}) {
