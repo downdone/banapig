@@ -287,10 +287,13 @@ private slots:
         auto* refresh=service->findChild<QPushButton*>("refreshTunService");
         QTRY_VERIFY(install->isVisible()&&repair->isHidden()&&remove->isVisible()&&!remove->isEnabled());
         install->click();QCOMPARE(platform->installs,0);
+        // The refused command rechecks the service before enabling the manual refresh again.
+        QTRY_VERIFY(refresh->isEnabled());
         platform->installed=true;refresh->click();
         QTRY_VERIFY(install->isHidden()&&repair->isHidden()&&remove->isVisible());
         QVERIFY(!service->findChild<QPushButton*>("retryWireGuardCleanup"));
-        QCOMPARE(platform->installs,0);platform->installed=false;refresh->click();QTRY_VERIFY(install->isVisible());
+        QCOMPARE(platform->installs,0);QTRY_VERIFY(refresh->isEnabled());
+        platform->installed=false;refresh->click();QTRY_VERIFY(install->isVisible());
         c.repairTunService(); c.retryTunCleanup(); QCOMPARE(platform->installs,0); QSignalSpy saves(&c,&AppController::operationFinished); QVERIFY(!dialog->findChild<QPushButton*>("tunAdvancedToggle")); auto* mtu=dialog->findChild<QSpinBox*>("tunMtu"); auto* routes=dialog->findChild<QPlainTextEdit*>("tunExcludeRoutes");
         // P5 单位/建议值：MTU 带单位后缀、读屏名字里含单位，旁边有建议区间——不再是裸数字。
         QCOMPARE(mtu->suffix(),QString(" 字节"));

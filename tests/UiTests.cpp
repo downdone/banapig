@@ -518,6 +518,9 @@ private slots:
         QVERIFY(!banapig::test::requireChild<QPushButton>(&window,"wireGuardHomeToggle")->isVisible());
         QVERIFY(capture("workspace-proxy"));
         auto* nodeSearch=window.findChild<QLineEdit*>("nodeSearch");
+        QVERIFY(!nodeSearch->isVisible());
+        observed.proxy=ProxyState::Owned;
+        emit controller.stateChanged();
         const int unfilteredCount=nodeList->model()->rowCount();
         QVERIFY(nodeSearch->isVisible());
         nodeSearch->setText("东京");
@@ -541,6 +544,8 @@ private slots:
         QVERIFY(nodeList->isVisible());
         QCOMPARE(nodeSearch->text(),QString("东京"));
         nodeSearch->clear();
+        observed.proxy=ProxyState::Disabled;
+        emit controller.stateChanged();
         // W4：流量页已并入总览；代理/隧道两个旧入口都落到只读流量面板，旧分栏控件退役。
         window.navigate(workspaceRoute(WorkspaceArea::Proxy,WorkspacePage::Traffic));
         QCOMPARE(window.currentRoute(),Route{ViewIds::Overview});
@@ -587,11 +592,15 @@ private slots:
         if (!output.isEmpty()) {
             UiTheme::setPreferences("dark",120);
             window.resize(840,560);
+            observed.proxy=ProxyState::Owned;
+            emit controller.stateChanged();
             window.navigate(workspaceRoute(WorkspaceArea::Proxy,WorkspacePage::Run));
             const auto* runCard=window.findChild<QWidget*>("homeControlCard");
             const auto* groupPicker=window.findChild<QToolButton*>("browseGroup");
             QTRY_VERIFY(groupPicker->mapTo(&window,QPoint()).y() >= runCard->mapTo(&window,QPoint(0,runCard->height())).y());
             QVERIFY(capture("workspace-proxy-compact"));
+            observed.proxy=ProxyState::Disabled;
+            emit controller.stateChanged();
             window.navigate(workspaceRoute(WorkspaceArea::Tunnel,WorkspacePage::Run));
             QVERIFY(capture("workspace-tunnel-compact"));
             UiTheme::setPreferences("system",100);
@@ -5288,6 +5297,11 @@ private slots:
 
         // H3：节点区改为行列表。P3-A：测速/取消是工具条上的可见入口，进行中状态与
         // 「为什么切不动」都由 nodeActionHint 明说。
+        auto& observedState=const_cast<AppState&>(controller.state());
+        const auto previousProxy=observedState.proxy;
+        // Expose the running node tools without taking over the host system proxy.
+        observedState.proxy=ProxyState::Owned;
+        emit controller.stateChanged();
         window.setPage(2);
         auto* nodeRowsView = window.findChild<QListView*>("nodeList"); QVERIFY(nodeRowsView);
         auto* viewsRows = nodeRowsView->model(); QVERIFY(viewsRows);
@@ -5354,6 +5368,7 @@ private slots:
         members->setDelay("香港示例",2000,{}); const int beforeSortPress=finished.size(); QCoreApplication::processEvents(); QCOMPARE(finished.size(),beforeSortPress);
         cards->setFocus(); QApplication::setActiveWindow(&window); QTest::keyClick(cards,Qt::Key_F5); QVERIFY(controller.testingNodes()); controller.cancelTests(); QTRY_VERIFY(!controller.state().busy);
         window.setMemberView(0);
+        observedState.proxy=previousProxy;
         QSignalSpy exited(&controller, &AppController::exitReady); controller.requestExit(); QTRY_COMPARE_WITH_TIMEOUT(exited.count(), 1, 5000);
     }
     void routesCarryHomeAnchorAndSettingsCategory() {
