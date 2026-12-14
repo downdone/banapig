@@ -14,6 +14,7 @@
 #include "ViewIds.h"
 #include "common/TranslationScope.h"
 #include "WindowUiFactories.h"
+#include "ProfileEmptyView.h"
 #include "WidgetStyle.h"
 #include "WrapLayout.h"
 #include <QtWidgets>
@@ -44,7 +45,7 @@ QWidget* MainWindow::homePage() {
     sections->setContentsMargins(0,0,0,0);
     sections->setSpacing(UiTheme::densitySpacing().sections);
     sections->setAlignment(Qt::AlignTop);
-    layout->addWidget(workspace);
+    layout->addWidget(workspace,0,Qt::AlignTop);
     const auto sectionLayout=[this,sections](QWidget* card) {
         auto* content=new QVBoxLayout(card);
         const auto adjust=[content] {
@@ -176,13 +177,9 @@ QWidget* MainWindow::homePage() {
     auto [tunnelRow,tunnelLine,tunnelAction]=addLink("wireGuardHomeSection");
     auto* empty=new QWidget;
     empty->setObjectName("prototypeHomeEmpty");
-    auto* importLine=new QHBoxLayout(empty);
-    importLine->setContentsMargins(0,0,0,0);
-    auto* import=button(localized("Navigation","Import profile"),ButtonTier::Primary);
-    import->setObjectName("homeSetupAction");
+    auto* import=populateProfileEmptyView(empty,"homeSetupAction");
     import->setMenu(createProfileImportMenu(import,true));
-    importLine->addWidget(import);
-    runtime->addWidget(empty);
+    layout->addWidget(empty,1);
     // 状态单独一行：位于行下方，不参与行布局，也不推高行高。
     auto* localStatusLabel=new ElidedLabel;
     localStatusLabel->setObjectName("localProxyStatus");
@@ -254,7 +251,7 @@ QWidget* MainWindow::homePage() {
         if (controller_->state().activeProfile.isEmpty()) { openProfileSetup(); return; }
         requestProxyEnabled(controller_->state().proxy!=ProxyState::Owned && !controller_->state().tunObserved);
     });
-    const auto updateLinks=[this,tunnelAction,localStatusLabel,localAction,localToggle,tunnelToggle,tunSettings,proxyIssue,tunnelIssue,empty,import,localRow,tunnelRow,linkDivider,routeLine,linkTitle,tunnelTitle,tunnelProfileName] {
+    const auto updateLinks=[this,workspace,tunnelAction,localStatusLabel,localAction,localToggle,tunnelToggle,tunSettings,proxyIssue,tunnelIssue,empty,import,localRow,tunnelRow,linkDivider,routeLine,linkTitle,tunnelTitle,tunnelProfileName] {
         // 隧道状态取自投影：语义字段只有一处提取（AppControllerLinkState.cpp）。
         const auto link=controller_->tunnelLink();
         const bool on=link&&link->session==LinkSession::Running;
@@ -276,6 +273,7 @@ QWidget* MainWindow::homePage() {
         const bool proxyOn=state.proxy==ProxyState::Owned||state.tunObserved;
         const bool noProxy=controller_->profiles().isEmpty()&&state.activeProfile.isEmpty()&&!proxyOn;
         const bool commonImport=noProxy&&!hasTunnelSection(*controller_)&&!cleanup&&!serviceIssue&&phase.isEmpty();
+        workspace->setVisible(!commonImport);
         empty->setVisible(commonImport);
         localRow->setVisible(!commonImport);
         tunnelRow->setVisible(!commonImport);
@@ -455,7 +453,6 @@ QWidget* MainWindow::homePage() {
     connect(this,&MainWindow::displayRouteChanged,tunnelPanel,refreshDetails);
     startupProbeMark("home_node_host");
     connect(nodeSection_->findChild<QAction*>("systemTakeoverInMenu"),&QAction::triggered,this,&MainWindow::requestProxyEnabled);
-    layout->addStretch(1);
 
     auto* scroll=new QScrollArea; scroll->setObjectName("homeScroll"); homeScroll_=scroll; scroll->setWidgetResizable(true); scroll->setFrameShape(QFrame::NoFrame); scroll->setWidget(page); auto* surface=new QWidget;
     auto* outer=new QVBoxLayout(surface); outer->setContentsMargins(0,0,0,0); outer->addWidget(scroll);

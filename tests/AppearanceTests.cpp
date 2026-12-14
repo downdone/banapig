@@ -1239,11 +1239,7 @@ private slots:
                     auto* view=window.findChild<QTableView*>("connectionsTable");
                     auto* label=view->viewport()->findChild<QLabel*>("emptyState");
                     auto* action=view->viewport()->findChild<QPushButton*>("emptyStateAction");
-                    QVERIFY(label && action && label->isVisible() && action->isVisible());
-                    QVERIFY2(action->geometry().top()-label->geometry().bottom()<=12,
-                        qPrintable(QString("empty-state gap: %1").arg(action->geometry().top()-label->geometry().bottom())));
-                    QVERIFY(label->y()<=16);
-                    QCOMPARE(label->x(),action->x());
+                    QVERIFY(label && action && !label->isVisible() && !action->isVisible());
                 }
                 save(&window,QString("%1-%2x%3-page-%4").arg(scheme==Qt::ColorScheme::Dark?"dark":"light").arg(size.width()).arg(size.height()).arg(page));
             }
@@ -1254,9 +1250,9 @@ private slots:
                 QVERIFY2(scroll->horizontalScrollBar()->maximum()==0,qUtf8Printable(QString("%1 at %2: %3 px")
                     .arg(scroll->objectName()).arg(size.width()).arg(scroll->horizontalScrollBar()->maximum())));
             }
-            window.setPage(0); QVERIFY(!window.findChild<QWidget*>("homeOnboarding")); QVERIFY(banapig::test::requireChild<QWidget>(&window,"homeControlCard")->isVisible());
-            // 首页六卡已删除（U08 H2）：控制区与节点列表都不应越出窗口。
-            for (auto* widget:QList<QWidget*>{window.findChild<QWidget*>("homeControlCard")}) if (widget && widget->isVisible()) QVERIFY(window.rect().contains(widget->mapTo(&window,widget->rect().bottomRight())));
+            window.setPage(0);
+            auto* setup=banapig::test::requireChild<QWidget>(&window,"homeSetupAction");
+            QVERIFY(setup->isVisible() && window.rect().contains(setup->mapTo(&window,setup->rect().bottomRight())));
         }
         ImportDialog dialog(&window); dialog.show(); for (const auto scheme:{Qt::ColorScheme::Light,Qt::ColorScheme::Dark}) { UiTheme::applyAppearance(scheme); QCoreApplication::processEvents(); QCOMPARE(banapig::test::requireChild<QLineEdit>(&dialog,"subscriptionUrl")->font().pointSizeF(),UiTheme::BodyPoints); save(&dialog,scheme==Qt::ColorScheme::Dark?"import-dark":"import-light"); }
         UiTheme::applyAppearance(Qt::ColorScheme::Light,true); window.setPage(6); save(&window,"contrast-light"); UiTheme::applyAppearance(Qt::ColorScheme::Dark,true); save(&window,"contrast-dark");
@@ -1532,7 +1528,7 @@ private slots:
         auto* message=window.findChild<QLabel*>("operationMessage"); auto* details=window.findChild<QToolButton*>("statusDetails");
         // K5：控制卡不再随订阅出现/消失——没有订阅时三行显示「尚未连接 / 规则模式 / 尚未测试」，
         // 空态由这三行自己承担，不再整卡替换。
-        QVERIFY(message->text().isEmpty()); QVERIFY(!details->isVisible()); QVERIFY(banapig::test::requireChild<QFrame>(&window,"homeControlCard")->isVisible());
+        QVERIFY(message->text().isEmpty()); QVERIFY(!details->isVisible()); QVERIFY(banapig::test::requireChild<QWidget>(&window,"prototypeHomeEmpty")->isVisible());
         QCOMPARE(banapig::test::requireChild<QLabel>(&window,"homeTakeoverStatus")->text(),QString("未开启系统代理"));
         window.setPage(6); QVERIFY(banapig::test::openRuntimeSettings(window)); auto* port=window.findChild<QSpinBox*>("mixedPort"); QVERIFY(!DialogDraftGuard::hasDrafts(&window));
         port->setValue(port->value()+1); QVERIFY(DialogDraftGuard::hasDrafts(&window));
@@ -1592,13 +1588,13 @@ private slots:
         auto* runCard=window.findChild<QWidget*>("homeControlCard");
         QVERIFY(homeScroll&&runCard);
         window.navigate(workspaceRoute(WorkspaceArea::Proxy,WorkspacePage::Run));
-        QTRY_VERIFY(runCard->isVisible());
-        QTRY_COMPARE(runCard->mapTo(homeScroll->viewport(),QPoint()).y(),0);
+        QTRY_VERIFY(!runCard->isVisible());
         auto* local=runCard->findChild<QWidget*>("mihomoHomeSection");
         auto* localStatus=runCard->findChild<QLabel*>("localProxyStatus");
         QVERIFY(localStatus&&!localStatus->isVisible());
-        auto* runtimeBar=banapig::test::requireChild<QWidget>(runCard,"connectionRuntimeBar");
-        auto* emptyImport=banapig::test::requireChild<QPushButton>(runtimeBar,"homeSetupAction");
+        auto* emptyImport=banapig::test::requireChild<QPushButton>(&window,"homeSetupAction");
+        QVERIFY(emptyImport->width()<homeScroll->viewport()->width()/2);
+        QVERIFY(qAbs(emptyImport->mapTo(homeScroll->viewport(),emptyImport->rect().center()).x()-homeScroll->viewport()->rect().center().x())<3);
         QVERIFY(!local->isVisible());
         QVERIFY(emptyImport->isVisible()&&emptyImport->menu());
         QVERIFY(!banapig::test::requireChild<QWidget>(&window,"homeRouteRow")->isVisible());
@@ -1607,7 +1603,7 @@ private slots:
         window.navigate(workspaceRoute(WorkspaceArea::Proxy,WorkspacePage::Members));
         QCoreApplication::processEvents();
         QCOMPARE(window.currentRoute().view,int(ViewIds::Home));
-        QVERIFY(runCard->isVisible());
+        QVERIFY(!runCard->isVisible());
         QVERIFY(!window.findChild<QWidget*>("proxyNodesPage"));
         QVERIFY(!banapig::test::requireChild<QWidget>(&window,"nodeSection")->isVisible());
         auto* runEmpty=window.findChild<QWidget*>("prototypeHomeEmpty");
@@ -1622,7 +1618,7 @@ private slots:
         QTRY_VERIFY(banapig::test::requireChild<QLineEdit>(&window,"proxyProfileImportInput")->isVisible());
         window.navigate(workspaceRoute(WorkspaceArea::Proxy,WorkspacePage::Members));
         QCoreApplication::processEvents();
-        QVERIFY(runCard->isVisible());
+        QVERIFY(!runCard->isVisible());
         QCOMPARE(window.currentRoute().area,WorkspaceArea::Proxy);
         // 旧成员路由归一化到运行页；旧整数 2（节点入口）同样落到运行页。
         QCOMPARE(window.currentRoute().view,int(ViewIds::Home));
@@ -1634,7 +1630,7 @@ private slots:
         window.navigate(Route{ViewIds::ProxyConnections,kNoCategory,HomeAnchor::Control,-1,WorkspaceArea::Proxy});
         auto* table=window.findChild<QTableView*>("connectionsTable");
         auto* connectionReason=table->findChild<QLabel*>("emptyState");
-        QTRY_VERIFY(connectionReason->isVisible()&&connectionReason->y()<=16);
+        QTRY_VERIFY(!connectionReason->isVisible() && connectionReason->text().isEmpty());
         window.navigate(Route{ViewIds::ProxyTests,kNoCategory,HomeAnchor::Control,-1,WorkspaceArea::Proxy});
         auto* testReason=window.findChild<QLabel*>("websiteSetupReason");
         QVERIFY(testReason->isVisible()&&testReason->alignment().testFlag(Qt::AlignLeft));
@@ -1693,13 +1689,11 @@ private slots:
         window.navigate(Route{ViewIds::Home});
         auto* homeSetup=homeEmpty->findChild<QPushButton*>(); QVERIFY(homeSetup&&homeSetup->menu()); homeSetup->menu()->actions().first()->trigger(); QTRY_VERIFY(quickImport->isVisible()); QVERIFY(!window.findChild<ImportDialog*>()); QCOMPARE(operations.size(),0); QVERIFY(!banapig::test::requireChild<QAction>(&window,"nodePreferences")->isEnabled()); QVERIFY(!banapig::test::requireChild<QPushButton>(&window,"ruleProviders")->isEnabled());
         auto& state=const_cast<AppState&>(controller.state()); state.busy=true; controller.stateChanged(); QVERIFY(!banapig::test::requireChild<QAction>(&window,"exportDiagnostics")->isEnabled()); state.busy=false; controller.stateChanged(); QVERIFY(banapig::test::requireChild<QAction>(&window,"exportDiagnostics")->isEnabled());
-        // 无配置时连接页从同一空态动作进入配置，不再重复显示顶端跳转按钮。
+        // Connections contain no profile setup action.
         QVERIFY(!window.findChild<QPushButton*>("nodeNextStep"));
         window.setPage(4); QVERIFY(!window.findChild<QPushButton*>("connectionNextStep"));
         auto* connectionEmpty=banapig::test::requireChild<QTableView>(&window,"connectionsTable")->viewport()->findChild<QPushButton*>("emptyStateAction");
-        QVERIFY(connectionEmpty&&connectionEmpty->isVisible()); QCOMPARE(connectionEmpty->text(),QString("导入配置"));
-        QVERIFY(connectionEmpty->property("primary").toBool());
-        connectionEmpty->click(); QCOMPARE(window.page(),1);
+        QVERIFY(connectionEmpty && !connectionEmpty->isVisible());
         window.setPage(7); auto* websiteNext=window.findChild<QPushButton*>("websiteNextStep"); QVERIFY(websiteNext->isVisible()); QCOMPARE(websiteNext->text(),QString("导入配置")); QVERIFY(websiteNext->property("primary").toBool()); websiteNext->click(); QCOMPARE(window.page(),1);
           // A running core can be unready while its API is being confirmed. Do not offer a second start.
           state.activeProfile="pending-profile"; state.core=CoreState::Running; state.ready=false; controller.stateChanged();

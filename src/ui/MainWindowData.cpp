@@ -7,6 +7,7 @@
 #include <QAbstractItemView>
 #include "app/AppController.h"
 #include "WindowUiFactories.h"
+#include "ProfileEmptyView.h"
 #include "MainWindow.h"
 #include "domain/TunnelMetrics.h"
 #include "ContainerBinding.h"
@@ -150,9 +151,8 @@ QWidget* MainWindow::rulesPage() {
     });
     auto* contentStack=new QStackedWidget; contentStack->setObjectName("rulesContentStack"); layout->addWidget(contentStack,1);
     auto* box = panel(); box->setObjectName("rulesReadOnlySurface"); auto* content = new QVBoxLayout(box); content->setContentsMargins(UiTheme::Spacing3, UiTheme::Spacing3, UiTheme::Spacing3, UiTheme::Spacing3); contentStack->addWidget(box);
-    auto* noProfile=new QWidget; noProfile->setObjectName("rulesNoProfile"); auto* emptyLayout=new QVBoxLayout(noProfile); emptyLayout->addStretch(1);
-    auto* emptyTitle=UiText::label(localized("RulesPage","No profiles yet")); emptyTitle->setAlignment(Qt::AlignCenter); emptyLayout->addWidget(emptyTitle);
-    auto* emptyImport = WindowParts::button(localized("RulesPage","Import profile"), WindowParts::ButtonTier::Primary); emptyImport->setObjectName("rulesImportProfile"); emptyLayout->addWidget(emptyImport,0,Qt::AlignHCenter); emptyLayout->addStretch(2);
+    auto* noProfile=new QWidget; noProfile->setObjectName("rulesNoProfile");
+    auto* emptyImport=populateProfileEmptyView(noProfile,"rulesImportProfile");
     connect(emptyImport,&QPushButton::clicked,this,[this] { addUrl(); });
     contentStack->addWidget(noProfile);
     // 来源 + 读取时间 + 唯一编辑入口：页面只复述内核事实，不承载第二个写入口。

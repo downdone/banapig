@@ -1,5 +1,6 @@
 #include <QCoreApplication>
 #include "MainWindow.h"
+#include "common/TranslationScope.h"
 #include "ActivityTableModel.h"
 #include "domain/TrafficLedger.h"
 #include "NavigationButton.h"
@@ -224,6 +225,7 @@ QWidget* MainWindow::sidebarTraffic(QWidget* parent) {
         panel->setReadings(tunnel,title,up,down,ActivityTableModel::formatBytes(double(daily.todayUp)+double(daily.todayDown)),used);
     };
     connect(controller_,&AppController::trafficChanged,panel,refresh);
+    (new TranslationScope(panel))->bind(panel,refresh);
     connect(this,&MainWindow::displayRouteChanged,panel,refresh);
     connect(UiTheme::notifier(),&UiTheme::AppearanceNotifier::changed,panel,refresh);
     refresh();

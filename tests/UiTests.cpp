@@ -2167,7 +2167,7 @@ private slots:
         QTRY_COMPARE(directory->verticalScrollBar()->maximum(),0);
         capture("connection-profiles-empty-tunnel");
         window.navigate(workspaceRoute(WorkspaceArea::Proxy,WorkspacePage::Run));
-        auto* sharedImport=bar->findChild<QPushButton*>("homeSetupAction");
+        auto* sharedImport=window.findChild<QPushButton*>("homeSetupAction");
         auto* tunnelImport=bar->findChild<QPushButton*>("wireGuardHomeToggle");
         auto* proxyImport=bar->findChild<QPushButton*>("mihomoLocalHomeToggle");
         QVERIFY(sharedImport&&sharedImport->menu()&&tunnelImport&&proxyImport);
@@ -3175,9 +3175,9 @@ private slots:
             window.resize(size);
             for (int page=0;page<8;++page) { window.setPage(page); QCoreApplication::processEvents(); if (page==4) { auto* connections=window.findChild<QTableView*>("connectionsTable"); QVERIFY2(connections->columnWidth(0)>=150,qPrintable(QString("size %1 width %2 viewport %3").arg(size.width()).arg(connections->columnWidth(0)).arg(connections->viewport()->width()))); QCOMPARE(connections->horizontalScrollBar()->maximum(),0); } if (!output.isEmpty()) QVERIFY(window.grab().save(output+QString("/size-%1x%2-page-%3.png").arg(size.width()).arg(size.height()).arg(page))); }
             auto* settings=window.findChild<QScrollArea*>("settingsDirectoryScroll"); QCOMPARE(settings->horizontalScrollBar()->maximum(),0);
-            // K5：首页固定五段（控制卡 → 节点标题 → 节点列表 → inline-stat → 提示），不再有整卡空态。
-            window.setPage(0); auto* controlCard=window.findChild<QWidget*>("homeControlCard"); QVERIFY(controlCard); QVERIFY(controlCard->isVisible());
-            QVERIFY(window.rect().contains(controlCard->mapTo(&window,controlCard->rect().bottomRight())));
+            window.setPage(0); auto* setup=banapig::test::requireChild<QPushButton>(&window,"homeSetupAction");
+            QVERIFY(setup->isVisible());
+            QVERIFY(window.rect().contains(setup->mapTo(&window,setup->rect().bottomRight())));
             QVERIFY(!window.findChild<QWidget*>("homeOnboarding"));
             // W3：数据页退役，四个独立页各自登记容器且仍可寻址。
             QVERIFY(!banapig::test::requireChild<QWidget>(&window,"dataTabs")->isVisible());
@@ -4691,8 +4691,7 @@ private slots:
         const auto groups=rootScroll->widget()->findChildren<QWidget*>("settingsGroup"); QCOMPARE(groups.size(),3);
         for(auto* group:groups) { QVERIFY(group->isVisible()); QVERIFY(group->height()>=group->minimumSizeHint().height()); }
         QCOMPARE(rootScroll->horizontalScrollBar()->maximum(),0);
-        // K5：控制卡在任何状态下都存在；首页不再有整卡空态或抽屉入口。
-        window.setPage(0); QVERIFY(banapig::test::requireChild<QWidget>(&window,"homeControlCard")->isVisible());
+        window.setPage(0); QVERIFY(banapig::test::requireChild<QWidget>(&window,"prototypeHomeEmpty")->isVisible());
         QVERIFY(!window.findChild<QWidget*>("homeOnboarding")); QVERIFY(!window.findChild<QToolButton*>("homeDetailsDisclosure"));
         QSignalSpy exited(&controller,&AppController::exitReady); controller.requestExit(); QTRY_COMPARE(exited.size(),1);
     }
@@ -5187,12 +5186,11 @@ private slots:
         dialog->reject();
         QTRY_VERIFY(dialog.isNull());
         QVERIFY(quick->isVisible());
-        // 连接页：无配置时唯一空态动作直接前往配置。
+        // A blank connections table never navigates to profile setup.
         window.setPage(4); QCoreApplication::processEvents();
         auto* connections=window.findChild<QTableView*>("connectionsTable"); QVERIFY(connections);
         auto* connectionsAction=connections->viewport()->findChild<QPushButton*>("emptyStateAction"); QVERIFY(connectionsAction);
-        QVERIFY(connectionsAction->isVisible()); QVERIFY(!connectionsAction->text().isEmpty()); QCOMPARE(connectionsAction->focusPolicy(),Qt::StrongFocus);
-        QTest::mouseClick(connectionsAction,Qt::LeftButton); QTRY_VERIFY(add->isVisible());
+        QVERIFY(!connectionsAction->isVisible()); QVERIFY(!add->isVisible());
         QSignalSpy exited(&controller,&AppController::exitReady); controller.requestExit(); QTRY_COMPARE(exited.size(),1);
     }
     // P4.1 反馈路由：页面级结果只出现在所属页面，跨页结果进状态栏「最近操作」段，

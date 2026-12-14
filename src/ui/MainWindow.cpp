@@ -290,7 +290,6 @@ MainWindow::MainWindow(AppController* controller, QWidget* parent) : QMainWindow
         });
     connect(proxyConnectionsPage_,&ProxyConnectionsPage::detailsRequested,this,&MainWindow::connectionDetails);
     connect(proxyConnectionsPage_,&ProxyConnectionsPage::logRequested,this,[this] { navigate(Route{ViewIds::ProxyLogs,kNoCategory,HomeAnchor::Control,-1,WorkspaceArea::Proxy}); });
-    connect(proxyConnectionsPage_,&ProxyConnectionsPage::profileSetupRequested,this,&MainWindow::openProfileSetup);
     connect(controller_,&AppController::stateChanged,proxyConnectionsPage_,&ProxyConnectionsPage::syncState);
     for (int page = 0; page < pages_->count(); ++page) { if (pages_->widget(page)->objectName().isEmpty()) pages_->widget(page)->setObjectName("pageSurface"); pages_->widget(page)->setProperty("pageSurface",true); pages_->widget(page)->setAttribute(Qt::WA_StyledBackground, true); pages_->widget(page)->setAutoFillBackground(true); }
     layout->addWidget(sidebar);

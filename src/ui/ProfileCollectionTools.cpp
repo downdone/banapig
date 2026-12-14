@@ -42,6 +42,7 @@ void ProfileCollectionTools::applyIcons() {
     preview_->setIcon(UiIcons::icon(G::List,UiTheme::Secondary));reload_->setIcon(UiIcons::icon(G::Play,UiTheme::Secondary));
 }
 void ProfileCollectionTools::sync(const State& state) {
+    setVisible(state.hasItems || state.updating);
     const QSignalBlocker block(batch_);batch_->setChecked(state.batch);batch_->setEnabled(state.hasItems);
     update_->setEnabled(state.updating||(state.canUpdate&&state.writable));UiText::set(update_,"toolTip",state.updating?localized("ProfileCollectionTools","View update progress"):localized("ProfileCollectionTools","Check all for updates"));
     preview_->setEnabled(state.hasCurrent&&state.writable);reload_->setEnabled(state.hasCurrent&&state.writable);

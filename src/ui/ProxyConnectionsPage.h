@@ -55,7 +55,6 @@ signals:
     // 空态里的「查看日志」：宿主负责导航到当前工作区的日志页。
     void logRequested();
     // 暂无配置时的导入入口。
-    void profileSetupRequested();
 
 private:
     void buildUi();
