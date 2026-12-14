@@ -46,7 +46,7 @@ LARGE_FILE_LINES = 600
 # CTest 静态注册含非 Windows 的 ui_refinement_tests，Windows 实际注册少一项。
 BASELINE: dict[str, int] = {
     "source_files": 565,
-    "source_lines": 44801,
+    "source_lines": 44802,
     "controller_header_lines": 531,
     # ADR0080: selectProfile separates stopped selection from candidate activation (+1 reviewed command).
     "controller_public_prototypes": 126,

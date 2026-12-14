@@ -433,8 +433,7 @@ QWidget* MainWindow::homePage() {
         routes->setText(QString("%1 · %2").arg(localized("MainWindowWireGuard","Split subnets").render(),detail.routes.join(", ")));
         noPeers->setVisible(detail.peers.isEmpty());
         // Both lists retain their selection and scroll state when runtime changes.
-        // A configured profile keeps the node card available for browsing even while both links are off.
-        homeNodeHost_->setVisible(proxyOn||!state.activeProfile.isEmpty());
+        homeNodeHost_->setVisible(proxyOn);
         tunnelPanel->setVisible(detail.active);
         const bool bothOn=proxyOn&&detail.active;
         nodeViews_->setProperty("sharesConnectionPage",bothOn);

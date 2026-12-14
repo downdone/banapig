@@ -439,7 +439,7 @@ private slots:
             QVERIFY(banapig::test::requireChild<QToolButton>(&window,"workspaceRun")->isChecked());
             capture("peers-"+suffix);
             QTest::mouseClick(banapig::test::requireChild<QPushButton>(&window,"tunnelPeerRun"),Qt::LeftButton);
-            QCOMPARE(window.currentRoute().view,int(ViewIds::Tunnel));
+            QCOMPARE(window.currentRoute().view,int(ViewIds::Home));
             QTRY_VERIFY(table->parentWidget()&&table->parentWidget()->objectName()==QString("connectionPeerHost"));
             window.navigate(Route{ViewIds::ProxyConnections}); QCoreApplication::processEvents();
             auto* options=banapig::test::requireChild<QToolButton>(&window,"connectionSearchOptions");

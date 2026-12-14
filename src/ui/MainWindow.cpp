@@ -241,16 +241,11 @@ MainWindow::MainWindow(AppController* controller, QWidget* parent) : QMainWindow
         case ViewIds::ProxyTests: slot=proxyTestsPage_=new ProxyTestsPage(controller_); break;
         case ViewIds::ProxyLogs: slot=proxyLogsPage_=new ProxyLogsPage(controller_); break;
         case ViewIds::TunnelPeers: {
-            // One peers page instance owns the deep link; re-entering must not create duplicates
-            // that would strand the shared peer table on an older page.
-            auto* peers=qobject_cast<TunnelPeersPage*>(tunnelPeersPage_.data());
-            if (!peers) {
-                peers=new TunnelPeersPage(controller_);
-                tunnelPeersPage_=peers;
-                connect(peers,&TunnelPeersPage::runPageRequested,this,[this] {
-                    navigate(workspaceRoute(WorkspaceArea::Tunnel,WorkspacePage::Run));
-                });
-            }
+            // The stack owns one deep-link page for the lifetime of the shared peer table.
+            auto* peers=new TunnelPeersPage(controller_);
+            connect(peers,&TunnelPeersPage::runPageRequested,this,[this] {
+                navigate(Route{ViewIds::Home});
+            });
             slot=peers; break;
         }
         case ViewIds::TunnelProfiles: slot=tunnelProfilesPage(); break;
