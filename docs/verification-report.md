@@ -1,5 +1,13 @@
 # 当前验证报告
 
+## 0.1.21 Windows 预览候选
+
+2026-12-14，最终候选源码 `37d5259f3eb71dacfd84304965d5df612a34d7bc`。Windows x64 全目标构建通过。默认回归 153 项，152 通过，`system_test_guard` 受控跳过，0 失败。首轮 4 组失败涉及旧隧道摘要中的对端表、节点工具栏测试夹具、服务刷新时序和旧节点可见性断言。修复后先定向复测，再跑最终默认回归。日志为 `build/release-0.1.21-frozen-regression.txt`、`build/release-0.1.21-r2-targeted.txt`、`build/release-0.1.21-r3-wireguard.txt` 和 `build/release-0.1.21-final-default.txt`。
+
+便携包 `Banapig-0.1.21-windows-x64-portable.zip` SHA-256 为 `b8345ccae8740243331654fd6a51df483e4ea59a04449c63401586d6dacba35c`。40 个文件逐项通过一致性核验，解压隔离冒烟覆盖 12 个目的地及 19 个入口。NSIS 测试安装器通过快捷方式、安装选项、修复、运行中拒绝、维护锁、模拟版本切换、卸载、默认数据保留及可选数据删除。两种包装的主程序 SHA-256 均为 `103d85f991ac1a81a26e2683b70401b111aa3bf1de242d7e5eeaacc3d54d77f9`。首次测试安装遇到前次遗留的专用测试注册表标记，备份并确认归属后清理，随后通过。宿主系统代理未写入。日志为 `build/release-0.1.21-r2-smoke.txt` 和 `build/release-0.1.21-r2-installer-test.txt`。
+
+原生截图位于 `build/release-0.1.21-final-review`，涵盖连接四态、三档密度、配置卡片、暗色大字与高 DPI 窄窗。最后一次提交仅更新测试断言，沿用同一 EXE 和 ZIP 字节并将包记录绑定最终提交。视觉签收清单缺失，发布门禁未通过，GitHub 最新公开预览仍为 0.1.20。
+
 ## 界面密度与配置卡片
 
 Windows x64 应用与 UI 测试构建通过。原生截图检查设置三档、连接各状态、840×560 DIP 窄窗及额外 1.25 倍 Qt 缩放、配置少量和多条、配置卡明暗色及 100%／120% 字号。核对首次打开直接显示「标准」、菜单显示三档、选择后立即回显并持久化，字号保持独立。首轮截图发现档位标签只在语言切换后初始化，修正后重新截图验证。截图在 `build/ui-density-cards-native` 和 `build/ui-density-cards-dpi125`。
