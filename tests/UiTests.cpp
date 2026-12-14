@@ -642,12 +642,13 @@ private slots:
         workspaceSettings.tunEnabled=originalTun;
         emit controller.stateChanged();
         if (!originalTun) {
-            // 2026-11-30：代理侧栏不再有成员入口；节点列表属于运行页，当前页即可见可操作。
+            // The legacy route still lands on the connection page and follows the observed state.
             QVERIFY(!banapig::test::requireChild<QToolButton>(&window,"workspaceMembers")->isVisible());
             window.navigate(workspaceRoute(WorkspaceArea::Proxy,WorkspacePage::Run));
             QCoreApplication::processEvents();
             QCOMPARE(window.currentRoute().view,int(ViewIds::Home));
-            QVERIFY(banapig::test::requireChild<QListView>(&window,"nodeList")->isVisible());
+            QCOMPARE(banapig::test::requireChild<QListView>(&window,"nodeList")->isVisible(),
+                     originalProxy==ProxyState::Owned||observed.tunObserved);
         }
         window.navigate(Route{ViewIds::TunnelProfiles,kNoCategory,HomeAnchor::Control,-1,WorkspaceArea::Tunnel});
         QCoreApplication::processEvents();
