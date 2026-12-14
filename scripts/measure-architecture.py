@@ -47,7 +47,7 @@ LARGE_FILE_LINES = 600
 BASELINE: dict[str, int] = {
     # NodeSelectionHint.cpp owns the controller dependency formerly exposed by its header.
     "source_files": 564,
-    "source_lines": 44357,
+    "source_lines": 44360,
     "controller_header_lines": 529,
     # ADR0080: selectProfile separates stopped selection from candidate activation (+1 reviewed command).
     "controller_public_prototypes": 126,

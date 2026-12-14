@@ -270,6 +270,8 @@ QString styleSheet() {
     // Qt's QPushButton style adds its vertical padding to min-height.
     sheet.replace("@RowStandard",QString::number(RowStandard)+"px")
         .replace("@SettingRowHeight",QString::number(SettingRowHeight)+"px");
+    const QColor fill(Primary),down(PrimaryPressed);
+    sheet.replace("@PrimaryHover",QColor((fill.red()+down.red())/2,(fill.green()+down.green())/2,(fill.blue()+down.blue())/2).name());
     sheet.replace("@PrimaryPressed",PrimaryPressed);
     sheet.replace("@Control",Control); sheet.replace("@Pressed",Pressed);
     sheet.replace("@ArtworkSurface",ArtworkSurface);

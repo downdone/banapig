@@ -153,7 +153,7 @@ void preparePopup(QWidget* widget,bool menu,QComboBox* combo=nullptr) {
     widget->setProperty("banapigPopup",true); widget->setWindowFlags(widget->windowFlags()|Qt::FramelessWindowHint|Qt::NoDropShadowWindowHint); widget->setAttribute(Qt::WA_TranslucentBackground);
     new PopupSurface(widget,combo);
     if (!menu) {
-        widget->setObjectName("banapigComboPopup"); widget->setStyleSheet(QString("QAbstractItemView {background:transparent;border:none;outline:none;color:palette(text);} QScrollBar:vertical {width:8px;background:transparent;} QScrollBar::handle:vertical {background:palette(mid);border-radius:%1px;min-height:24px;} QScrollBar::add-line:vertical,QScrollBar::sub-line:vertical {height:0;}").arg(design::ShadowrocketStyle::radius.small));
+        widget->setObjectName("banapigComboPopup"); widget->setStyleSheet(QString("QAbstractItemView {background:transparent;border:none;outline:none;color:palette(text);} QScrollBar:vertical {width:%2px;background:transparent;} QScrollBar::handle:vertical {background:palette(mid);border-radius:%1px;min-height:%3px;} QScrollBar::add-line:vertical,QScrollBar::sub-line:vertical {height:0;}").arg(design::ShadowrocketStyle::radius.small).arg(design::ShadowrocketStyle::controlMetrics.scrollBarThickness).arg(design::ShadowrocketStyle::controlMetrics.scrollBarHandleMinimum));
     }
 }
 class ComboItemDelegate final : public QStyledItemDelegate {
@@ -227,7 +227,8 @@ public:
                 if (!header || header->sortIndicator==QStyleOptionHeader::None) return;
                 glyph=header->sortIndicator==QStyleOptionHeader::SortUp?G::ChevronUp:G::ChevronDown;
             }
-            UiIcons::paint(*painter,glyph,option->rect,QColor(option->state.testFlag(State_Enabled)?UiTheme::Secondary:UiTheme::Disabled),UiTheme::IconStroke);
+            const auto arrowInk=widget&&widget->property("primary").toBool()?UiTheme::OnPrimary:UiTheme::Secondary;
+            UiIcons::paint(*painter,glyph,option->rect,QColor(option->state.testFlag(State_Enabled)?arrowInk:UiTheme::Disabled),UiTheme::IconStroke);
             return;
         }
         if (element==PE_FrameFocusRect && (!widget || !widget->property("keyboardFocus").toBool())) return;

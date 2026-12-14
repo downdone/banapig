@@ -37,6 +37,10 @@ PAIRS = [
     ("ink", "window", 4.5, "正文在窗口底"),
     ("ink", "sidebar", 4.5, "正文在侧栏"),
     ("ink", "hover", 4.5, "正文在悬停行"),
+    ("brand", "selection", 4.5, "选中导航文字"),
+    ("secondary", "selection", 4.5, "选中行次级文字"),
+    ("onPrimary", "primaryPressed", 4.5, "按下的主按钮"),
+    ("ink", "pressed", 4.5, "按下的控件文字"),
     ("ink", "selection", 4.5, "正文在选中行"),
     ("secondary", "surface", 4.5, "次级文字"),
     ("secondary", "window", 4.5, "次级文字在窗口底"),
@@ -95,6 +99,16 @@ def parse_palettes(text: str) -> dict[str, dict[str, str]]:
 def audit(palettes: dict[str, dict[str, str]]) -> list[str]:
     problems = []
     for name, palette in palettes.items():
+        if name == "light":
+            def lightness(role: str) -> float:
+                return 116 * luminance(palette[role]) ** (1 / 3) - 16
+            for role, minimum_delta in (("hover", 2), ("pressed", 5)):
+                if lightness("control") - lightness(role) < minimum_delta:
+                    problems.append(f"light: control/{role} 明度差不足 {minimum_delta}")
+            if contrast(palette["selection"], palette["window"]) < 1.18:
+                problems.append("light: selection/window 对比度不足 1.18")
+        if name in ("dark", "highContrastDark") and contrast(palette["selection"], palette["hover"]) < 1.25:
+            problems.append(f"{name}: selection/hover 对比度不足 1.25")
         for foreground, background, minimum, note in PAIRS:
             ratio = contrast(palette[foreground], palette[background])
             if ratio + 1e-9 < minimum:
@@ -125,7 +139,7 @@ def self_test() -> int:
     # 故意用极端配色：文字全黑、背景全白，必然通过；再把 ink 改成白，必然失败。
     good = ["#000000"] * len(FIELDS)
     for index, field in enumerate(FIELDS):
-        if field in {"window", "sidebar", "surface", "hover", "selection", "control"}:
+        if field in {"window", "sidebar", "surface", "hover", "selection", "control", "pressed"}:
             good[index] = "#ffffff"
         if field == "border":
             good[index] = "#cccccc"

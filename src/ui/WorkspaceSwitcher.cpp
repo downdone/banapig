@@ -148,8 +148,7 @@ void WorkspaceSwitcher::paintEvent(QPaintEvent*) {
     if (!active_) return;
     // Use the actual segment geometry: outer padding and collapsed layout must share one contour.
     QRectF selection=choices_[selected_]->geometry();
-    const auto colors=UiTheme::isDark()?design::ShadowrocketStyle::navigationDark:design::ShadowrocketStyle::navigationLight;
-    painter.setBrush(QColor(UiTheme::highContrast()?UiTheme::Surface:colors.selection));
+    painter.setBrush(QColor(UiTheme::Selection));
     painter.setPen(QPen(QColor(UiTheme::Border),UiTheme::BorderStroke));
     painter.drawRoundedRect(selection,UiTheme::nestedRadius(UiTheme::PopupRadius,design::ShadowrocketStyle::workspaceInset),UiTheme::nestedRadius(UiTheme::PopupRadius,design::ShadowrocketStyle::workspaceInset));
 }

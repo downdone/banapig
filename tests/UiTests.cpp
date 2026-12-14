@@ -1754,11 +1754,11 @@ private slots:
         const QColor control(UiTheme::Control), hover(UiTheme::Hover), pressed(UiTheme::Pressed),
                      selection(UiTheme::Selection), window(UiTheme::Window);
         QVERIFY2(lstar25(control)-lstar25(hover) >= 2.0,
-                 qPrintable(QStringLiteral("hover 与 control 明度差过小: %1").arg(lstar25(control)-lstar25(hover))));
+                 qUtf8Printable(QStringLiteral("hover 与 control 明度差过小: %1").arg(lstar25(control)-lstar25(hover))));
         QVERIFY2(lstar25(control)-lstar25(pressed) >= 5.0,
-                 qPrintable(QStringLiteral("pressed 与 control 明度差过小: %1").arg(lstar25(control)-lstar25(pressed))));
+                 qUtf8Printable(QStringLiteral("pressed 与 control 明度差过小: %1").arg(lstar25(control)-lstar25(pressed))));
         QVERIFY2(contrast(selection, window) >= 1.18,
-                 qPrintable(QStringLiteral("selection 与 window 对比不足: %1").arg(contrast(selection, window))));
+                 qUtf8Printable(QStringLiteral("selection 与 window 对比不足: %1").arg(contrast(selection, window))));
     }
 
     void rulesReadOnlyPageHasSingleSurface() {
