@@ -25,7 +25,7 @@ void paintNavigationItem(QPainter& painter,const QRect& bounds,const QString& te
                state.enabled?QIcon::Normal:QIcon::Disabled,state.selected?QIcon::On:QIcon::Off);
     if (!state.collapsed) {
         painter.setFont(UiTheme::navigationFont(state.selected));
-        painter.setPen(QColor(state.enabled?(state.selected?UiTheme::Brand:UiTheme::Ink):UiTheme::Disabled));
+        painter.setPen(QColor(state.enabled?UiTheme::Ink:UiTheme::Disabled));
         const int start=bounds.left()+design::ShadowrocketStyle::navigationInset+design::ShadowrocketStyle::navigationIconSlot+design::ShadowrocketStyle::navigationIconGap;
         const auto textRect=QRect(start,bounds.top(),bounds.right()+1-start-UiTheme::Spacing3,bounds.height());
         painter.drawText(textRect,Qt::AlignLeft|Qt::AlignVCenter,

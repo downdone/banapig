@@ -801,8 +801,8 @@ private slots:
             QVERIFY2(contrast(UiTheme::ArtworkSurface,UiTheme::Surface)<=1.5,
                      qUtf8Printable(QString("artwork/surface %1 形成亮块").arg(contrast(UiTheme::ArtworkSurface,UiTheme::Surface))));
             if (!high) {
-                QCOMPARE(QColor(UiTheme::Selection),QColor(dark?"#304c70":"#d4e4f9"));
-                QCOMPARE(QColor(UiTheme::Separator),QColor(dark?"#373c44":"#e9ecf1"));
+                QCOMPARE(QColor(UiTheme::Selection),QColor(dark?"#544633":"#efe2cd"));
+                QCOMPARE(QColor(UiTheme::Separator),QColor(dark?"#3b3936":"#ece9e3"));
             }
             if (dark) {
                 // Keep dark selection distinct from a pointer passing over adjacent rows.
@@ -1046,12 +1046,12 @@ private slots:
         for (const auto scheme:{Qt::ColorScheme::Light,Qt::ColorScheme::Dark}) for (bool high:{false,true}) {
             UiTheme::applyAppearance(scheme,high);
             const bool dark=scheme==Qt::ColorScheme::Dark;
-            QCOMPARE(QColor(UiTheme::Window),QColor(high?(dark?"#1c1c1e":"#ffffff"):(dark?"#191b1f":"#f5f6f8")));
-            QCOMPARE(QColor(UiTheme::Sidebar),QColor(high?(dark?"#171719":"#f3f4f6"):(dark?"#202329":"#fafbfc")));
-            QCOMPARE(QColor(UiTheme::Surface),QColor(high?(dark?"#252527":"#f6f6f8"):(dark?"#26292f":"#ffffff")));
+            QCOMPARE(QColor(UiTheme::Window),QColor(high?(dark?"#1c1c1e":"#ffffff"):(dark?"#1b1a19":"#f7f6f3")));
+            QCOMPARE(QColor(UiTheme::Sidebar),QColor(high?(dark?"#171719":"#f3f4f6"):(dark?"#22201f":"#fcfaf6")));
+            QCOMPARE(QColor(UiTheme::Surface),QColor(high?(dark?"#252527":"#f6f6f8"):(dark?"#292827":"#ffffff")));
             if (!high) {
                 QCOMPARE(QColor(UiTheme::Brand),QColor(dark?"#92c2ff":"#005bbb"));
-                QCOMPARE(QColor(UiTheme::Selection),QColor(dark?"#304c70":"#d4e4f9"));
+                QCOMPARE(QColor(UiTheme::Selection),QColor(dark?"#544633":"#efe2cd"));
             }
             // Apple 色彩规范：装饰分隔线必须比结构边框更淡，且两槽不能同值。
         QVERIFY2(QColor(UiTheme::Separator) != QColor(UiTheme::Border), "separator 与 border 同色");
@@ -1098,7 +1098,7 @@ private slots:
             const bool dark=scheme==Qt::ColorScheme::Dark;
             const QString sheet=UiTheme::styleSheet();
             const QString border=QString::fromLatin1(UiTheme::Border);
-            if (!high) QCOMPARE(border,QString(dark?"#454b55":"#d9dee6"));
+            if (!high) QCOMPARE(border,QString(dark?"#494641":"#dedbd5"));
             QVERIFY2(!sheet.contains(QStringLiteral("QFrame#panel { border: none; }")),
                      "QFrame#panel 不得再用 border:none 盖掉结构边框");
             for (const auto& selector:{QStringLiteral("QFrame#panel"),QStringLiteral("QFrame[summaryCard=\"true\"]"),

@@ -39,7 +39,7 @@ QString templateStyleSheet() {
         QListWidget#settingsInlineResults { background: @Surface; border: @StrokeOutline solid @Border; border-radius: @RadiusMenu; }
         QListWidget#settingsInlineResults::item { min-height: @SettingRowHeight; padding: 0 @Space3; border-bottom: @StrokeOutline solid @Separator; }
         QListWidget#settingsInlineResults::item:hover { background: @Hover; }
-        QListWidget#settingsInlineResults::item:selected { background: @Selection; color: @Brand; }
+        QListWidget#settingsInlineResults::item:selected { background: @Selection; color: @Ink; }
 
         QToolButton[prototypeIcon="true"] { background: transparent; border: none; padding: 0 @Space1; min-height: @IconButtonMinimum; color: @Brand; }
         QToolButton#browseGroup { color: @Ink; background: transparent; border: none; border-radius: @RadiusControl; padding: 0 @Space1; text-align: left; }
@@ -49,7 +49,7 @@ QString templateStyleSheet() {
         QListWidget#settingsWindowCategories { outline: none; background: @Sidebar; border: none; border-right: @StrokeOutline solid @Separator; padding: @Space2; }
         QListWidget#settingsWindowCategories::item { padding: 0 @Space2; border-radius: @RadiusControl; }
         QListWidget#settingsWindowCategories::item:hover { background: @Hover; }
-        QListWidget#settingsWindowCategories::item:selected { background: @Selection; color: @Brand; font-weight: @EmphasisWeight; }
+        QListWidget#settingsWindowCategories::item:selected { background: @Selection; color: @Ink; font-weight: @EmphasisWeight; }
         QFrame#homeControlSeparator { background: @Separator; border: none; margin-left: @SpaceOpticalSeparatorInset; }
 
 
@@ -154,7 +154,7 @@ QPushButton, QToolButton { min-height: @ControlMinimum; margin: @ControlVisualIn
         QPushButton[primary="true"]:hover:enabled, QToolButton[primary="true"]:hover:enabled { background: @PrimaryHover; border-color: @PrimaryHover; }
         QPushButton[primary="true"]:pressed:enabled, QToolButton[primary="true"]:pressed:enabled { background: @PrimaryPressed; border-color: @Focus; }
         QPushButton[primary="true"][keyboardFocus="true"]:focus:enabled, QToolButton[primary="true"][keyboardFocus="true"]:focus:enabled { border-color: @Focus; }
-        QPushButton:checked, QToolButton:checked { background: @Selection; color: @Brand; border-color: transparent; }
+        QPushButton:checked, QToolButton:checked { background: @Selection; color: @Ink; border-color: transparent; }
         QProgressBar { min-height: @Space2; max-height: @Space2; border: none; border-radius: @RadiusSmall; background: @Control; }
         QProgressBar::chunk { background: @Primary; border-radius: @RadiusSmall; }
         QLineEdit, QComboBox { min-height: @ControlMinimum; margin: @ControlVisualInset 0; padding: 0 @Space2; border: @StrokeOutline solid @Border; border-radius: @RadiusControl; background: @Surface; }
@@ -175,7 +175,7 @@ QPushButton, QToolButton { min-height: @ControlMinimum; margin: @ControlVisualIn
         QTextEdit#versionChangesDetails[keyboardFocus="true"]:focus { border: @StrokeOutline solid @Focus; }
         QPlainTextEdit[formField="true"] { background: @Surface; border: @StrokeOutline solid @Border; border-radius: @RadiusControl; padding: @SpaceOpticalTight; }
         QPlainTextEdit[readingSurface="true"] { background: @Surface; border: @StrokeOutline solid @Separator; border-radius: @RadiusMenu; padding: @Space3; }
-        QToolButton[filterActive="true"] { background: @Selection; color: @Brand; }
+        QToolButton[filterActive="true"] { background: @Selection; color: @Ink; }
         QPlainTextEdit[keyboardFocus="true"]:focus { border: @StrokeOutline solid @Focus; }
         QScrollBar:vertical { background: transparent; width: @ScrollBarThickness; margin: 0; }
         QScrollBar::handle:vertical { background: @Track; border-radius: @RadiusSmall; min-height: @ScrollBarHandleMinimum; }
@@ -185,7 +185,7 @@ QPushButton, QToolButton { min-height: @ControlMinimum; margin: @ControlVisualIn
         QTabBar { background: @Control; border-radius: @RadiusControl; }
         QTabBar::tab { padding: @SpaceOpticalCompact @Space3; margin: @SpaceHairline; min-height: @TabLabelMinimumHeight; background: transparent; color: @Secondary; border: @StrokeOutline solid transparent; border-radius: @RadiusTab; }
         QWidget[controlToolbar="true"] QTabBar::tab { min-height: @ControlInnerHeight; padding: 0 @Space3; margin: 0; }
-        QTabBar::tab:selected { background: @Surface; color: @Brand; border: @StrokeOutline solid @Border; font-weight: @EmphasisWeight; }
+        QTabBar::tab:selected { background: @Surface; color: @Ink; border: @StrokeOutline solid @Border; font-weight: @EmphasisWeight; }
         QTabBar::tab:hover:!selected { background: @Hover; color: @Ink; }
         QTabBar[keyboardFocus="true"]::tab:selected { border-color: @Focus; }
         QTabBar[engineTabs="true"] { background: transparent; }

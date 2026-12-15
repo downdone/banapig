@@ -37,8 +37,8 @@ inline constexpr NavigationInk navigationInkDark[]{
     {"#a69bdf","#c1b4f5"},{"#7faed7","#9bc9f3"},{"#b998d2","#d2b2e8"},
     {"#7cb9a9","#a2d7c7"},{"#d1ad79","#e7c28d"},{"#9baebd","#bfd0df"}};
 struct NavigationColors {const char* cool;const char* warm;const char* blush;};
-inline constexpr NavigationColors navigationLight{"#c6d8ef","#eee3c7","#ead8de"};
-inline constexpr NavigationColors navigationDark{"#334552","#443f34","#413b49"};
+inline constexpr NavigationColors navigationLight{"#f2c4c3","#efc34a","#f1c6bb"};
+inline constexpr NavigationColors navigationDark{"#49313a","#574529","#493a33"};
 inline constexpr int materialWidth=128,materialHeight=256;
 inline constexpr double materialLightOpacity=.82,materialDarkOpacity=.9,materialMenuOpacity=.78;
 // Navigation/settings compose global primitives; neither page owns private icon or row scales.
@@ -108,18 +108,18 @@ inline constexpr const char* headingColorsLight[]{"#005bbb","#7346c8","#9d5700",
 inline constexpr const char* headingColorsDark[]{"#92c2ff","#c4a8ff","#ffc28b","#c5c5cd","#ff9db9"};
 // Banapig VI §15: warm neutral canvas, white content, restrained category accents.
 inline constexpr Colors light{
-    "#f5f6f8","#fafbfc","#ffffff",
-    "#26282c","#5b6270","#9299a4",
-    "#d9dee6","#e9ecf1","#005bbb","#d4e4f9",
-    "#0866cc","#ffffff","#e4eaf2","#00489c",
-    "#eff2f6","#c9d9ed","#004fa9",
+    "#f7f6f3","#fcfaf6","#ffffff",
+    "#26282c","#625f5c","#96928b",
+    "#dedbd5","#ece9e3","#005bbb","#efe2cd",
+    "#0866cc","#ffffff","#ece8e1","#00489c",
+    "#f4f1ec","#e2dbd0","#004fa9",
     "#247746","#965300","#c32c45","#808079","#f4f4f1","#24a450"};
 inline constexpr Colors dark{
-    "#191b1f","#202329","#26292f",
-    "#f3f5f8","#bdc4cf","#838b98",
-    "#454b55","#373c44","#92c2ff","#304c70",
-    "#61aaff","#0c2340","#323942","#c5ddff",
-    "#30353d","#414b59","#88bfff",
+    "#1b1a19","#22201f","#292827",
+    "#f5f2ee","#c8c2bb","#89847f",
+    "#494641","#3b3936","#92c2ff","#544633",
+    "#61aaff","#0c2340","#393633","#c5ddff",
+    "#33312f","#49433d","#88bfff",
     "#91d5ad","#ffc28b","#ff9cae","#989891","#30302d","#30c859"};
 inline constexpr Colors highContrastLight{
     "#ffffff","#f3f4f6","#f6f6f8",
