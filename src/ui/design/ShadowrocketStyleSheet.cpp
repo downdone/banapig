@@ -118,7 +118,7 @@ QString templateStyleSheet() {
 
         QLabel#nodeHeadingCount { color: @Secondary; }
         /* Visible surfaces and outer hit regions derive from the same font-aware metrics. */
-QPushButton, QToolButton { min-height: @ControlMinimum; margin: @ControlVisualInset 0; padding: 0 @Space3; border: @StrokeOutline solid transparent; border-radius: @RadiusControl; background: @Control; }
+QPushButton, QToolButton { font-weight: normal; min-height: @ControlMinimum; margin: @ControlVisualInset 0; padding: 0 @Space3; border: @StrokeOutline solid transparent; border-radius: @RadiusControl; background: @Control; }
         QToolButton { min-height: @IconButtonMinimum; padding: 0 @Space2; }
         /* S2: WindowParts declares the button tiers.
            Control height includes the border. */
@@ -148,7 +148,7 @@ QPushButton, QToolButton { min-height: @ControlMinimum; margin: @ControlVisualIn
         QPushButton[danger="true"]:enabled, QToolButton[danger="true"]:enabled { color: @Error; }
         QLabel#emptyState { color: @Secondary; padding: 0; }
         QPushButton[primary="true"]::menu-indicator { subcontrol-origin: padding; subcontrol-position: center right; right: @Space1; width: @Space3; height: @Space3; }
-        QPushButton[primary="true"]:enabled, QToolButton[primary="true"]:enabled { background: @Primary; color: @OnPrimary; border-color: @Primary; font-weight: @EmphasisWeight; }
+        QPushButton[primary="true"]:enabled, QToolButton[primary="true"]:enabled { background: @Primary; color: @OnPrimary; border-color: @Primary; }
         QPushButton[primary="true"]:hover:enabled, QToolButton[primary="true"]:hover:enabled { background: @PrimaryHover; border-color: @PrimaryHover; }
         QPushButton[primary="true"]:pressed:enabled, QToolButton[primary="true"]:pressed:enabled { background: @PrimaryPressed; border-color: @Focus; }
         QPushButton[primary="true"][keyboardFocus="true"]:focus:enabled, QToolButton[primary="true"][keyboardFocus="true"]:focus:enabled { border-color: @Focus; }

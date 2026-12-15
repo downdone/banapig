@@ -605,20 +605,25 @@ private slots:
             for (auto name : {"wireGuardHomeToggle","mihomoLocalHomeToggle","tunnelWorkspaceAction","startWebsiteTests"}) {
                 control.setObjectName(name);
                 applyButtonTier(&control,ButtonTier::Primary);
+                QCOMPARE(control.font().weight(),QFont::Normal);
                 QVERIFY(pixels(QColor(UiTheme::Primary))>control.width());
                 QVERIFY(pixels(QColor(UiTheme::OnPrimary))>0);
                 control.setDown(true);
+                QCOMPARE(control.font().weight(),QFont::Normal);
                 QVERIFY(pixels(QColor(UiTheme::PrimaryPressed))>control.width());
                 control.setDown(false);
                 control.setDisabled(true);
+                QCOMPARE(control.font().weight(),QFont::Normal);
                 QVERIFY(pixels(QColor(UiTheme::Primary))<control.width());
                 control.setEnabled(true);
                 applyButtonTier(&control,ButtonTier::Secondary);
+                QCOMPARE(control.font().weight(),QFont::Normal);
                 QVERIFY(pixels(QColor(UiTheme::Control))>control.width());
                 QVERIFY(!control.property("primary").toBool());
             }
             control.setObjectName("importSubscription");
             applyButtonTier(&control,ButtonTier::Quiet);
+            QCOMPARE(control.font().weight(),QFont::Normal);
             QVERIFY(pixels(QColor(UiTheme::Control))<control.width());
             control.setProperty("danger",true);
             applyButtonTier(&control,ButtonTier::Primary);
