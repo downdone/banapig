@@ -278,7 +278,6 @@ QWidget* MainWindow::tunnelPage() {
     headerLine->addWidget(toggle);
     auto* action = WindowParts::button(QString()); action->setObjectName("tunnelWorkspaceAction");
     UiText::set(action,"accessibleName",localized("MainWindowWireGuard","Tunnel empty-state action"));
-    action->setProperty("engineAction",true);
     headerLine->addWidget(action);
     controls->addWidget(header);
     connect(toggle,&QCheckBox::clicked,this,[this,toggle] {
@@ -457,6 +456,7 @@ QWidget* MainWindow::tunnelPage() {
             :s.catalogEmpty?localized("MainWindowWireGuard","Import configuration")
             :review?localized("MainWindowWireGuard","Review configuration")
             :localized("MainWindowWireGuard","Connect");
+        WindowParts::applyButtonTier(action, serviceIssue ? WindowParts::ButtonTier::Secondary : WindowParts::ButtonTier::Primary);
         action->setText(actionText.render());
         action->setEnabled(canUse&&(cleanup||serviceIssue||canStart||review||!s.catalogEmpty));
         detail->setProperty("profileId",s.hasProfile?profile.id:QString{});
@@ -603,7 +603,7 @@ void MainWindow::reviewWireGuardImport(const QString& path,QByteArray pasted,QDi
     auto* save=buttons->button(QDialogButtonBox::Save);
     buttons->setActionText(QDialogButtonBox::Save,id.isEmpty()?localized("MainWindowWireGuard","Save profile")
                                                              :localized("MainWindowWireGuard","Save candidate"));
-    save->setProperty("primary",true);
+    buttons->setPrimaryAction(save);
     save->setEnabled(false);
     layout->addWidget(buttons);
     connect(buttons,&QDialogButtonBox::rejected,dialog,&QDialog::reject);

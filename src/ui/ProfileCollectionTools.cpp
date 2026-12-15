@@ -4,6 +4,7 @@
 // lifecycle: the proxy profile collection owns this renderer; the host supplies command availability
 // tests: subscription_cards_ui
 // spec: docs/design/banapig-ui-ux-program.md
+#include "ButtonTier.h"
 #include "UiText.h"
 #include <QCoreApplication>
 #include "ProfileCollectionTools.h"
@@ -18,7 +19,7 @@ ProfileCollectionTools::ProfileCollectionTools(QWidget* parent):QWidget(parent) 
     setObjectName("profileCollectionTools");
     auto* row=new QHBoxLayout(this);row->setContentsMargins(0,0,0,0);row->setSpacing(UiTheme::Spacing2);
     const auto tool=[this,row](const QString& id,const LocalizedText& label) {
-        auto* button=new QToolButton(this);button->setObjectName(id);button->setProperty("quiet",true);
+        auto* button=new QToolButton(this);button->setObjectName(id);WindowParts::applyButtonTier(button,WindowParts::ButtonTier::Quiet);
         button->setFixedSize(UiTheme::MinimumTarget,UiTheme::MinimumTarget);
         button->setIconSize(QSize(design::ShadowrocketStyle::icons.body,design::ShadowrocketStyle::icons.body));
         UiText::set(button,"accessibleName",label);UiText::set(button,"toolTip",label);button->setFocusPolicy(Qt::StrongFocus);

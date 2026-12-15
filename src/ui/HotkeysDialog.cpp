@@ -118,7 +118,7 @@ HotkeysDialog::HotkeysDialog(AppController* controller,QWidget* parent,bool inli
     auto* hint=new QLabel;hint->setObjectName("hotkeyHint");hint->setTextFormat(Qt::PlainText);hint->setWordWrap(true);
     UiTheme::applyTextRole(hint,UiTheme::TextRole::Caption);layout->addWidget(hint);
     auto* actions=new TaskFooter(QDialogButtonBox::Cancel);actions->setObjectName("hotkeyActions");
-    auto* save=actions->addButton(QCoreApplication::translate("Hotkeys","Apply shortcuts"),QDialogButtonBox::AcceptRole);save->setObjectName("saveHotkeys");save->setProperty("primary",true);
+    auto* save=actions->addButton(QCoreApplication::translate("Hotkeys","Apply shortcuts"),QDialogButtonBox::AcceptRole);save->setObjectName("saveHotkeys");actions->setPrimaryAction(save);
     auto* discard=actions->button(QDialogButtonBox::Cancel);discard->setText(inlineMode?QCoreApplication::translate("Hotkeys","Discard changes"):QCoreApplication::translate("Hotkeys","Cancel"));discard->setObjectName("discardHotkeys");
     if(inlineMode){actions->removeButton(discard);actions->addButton(discard,QDialogButtonBox::ResetRole);}
     layout->addWidget(actions);

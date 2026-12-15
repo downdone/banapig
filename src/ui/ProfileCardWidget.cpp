@@ -4,6 +4,7 @@
 // lifecycle: model identity updates repaint one card; tools emit only their own object action
 // tests: subscription_cards_ui, workspace_profiles_ui
 // spec: docs/design/banapig-ui-ux-program.md
+#include "ButtonTier.h"
 #include "UiText.h"
 #include <QCoreApplication>
 #include "ProfileCardWidget.h"
@@ -34,7 +35,7 @@ ProfileCardWidget::ProfileCardWidget(QWidget* parent):QFrame(parent) {
     current_=new QLabel(this);current_->setObjectName("profileCardCurrent");UiText::set(current_,"accessibleName",localized("ProfileCardWidget","Current profile"));
     actionSlot_=new QStackedWidget(this);actionSlot_->setObjectName("profileCardActionSlot");
     const auto tool=[this](Action action,const LocalizedText& name,QWidget* parent) {
-        auto* button=new QToolButton(parent);button->setProperty("profileCardIcon",true);button->setProperty("quiet",true);
+        auto* button=new QToolButton(parent);button->setProperty("profileCardIcon",true);WindowParts::applyButtonTier(button,WindowParts::ButtonTier::Quiet);
         button->setFixedSize(design::ShadowrocketStyle::profileCard.actionSize,design::ShadowrocketStyle::profileCard.actionSize);
         button->setIconSize(QSize(design::ShadowrocketStyle::icons.body,design::ShadowrocketStyle::icons.body));
         button->setFocusPolicy(Qt::StrongFocus);UiText::set(button,"accessibleName",name);UiText::set(button,"toolTip",name);

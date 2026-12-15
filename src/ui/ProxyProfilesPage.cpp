@@ -95,7 +95,7 @@ ProxyProfilesPage::ProxyProfilesPage(AppController* controller, QWidget* parent)
     UiText::set(browse_,"accessibleName",localized("ProxyProfilesPage","Choose YAML file"));
     UiText::set(browse_,"accessibleDescription",localized("ProxyProfilesPage","Open a file picker and fill the import field with the path"));
     browse_->setObjectName("proxyProfileBrowse");
-    browse_->setProperty("quiet",true);
+    WindowParts::applyButtonTier(browse_,WindowParts::ButtonTier::Quiet);
     browse_->setProperty("importKinds",QStringLiteral("url,yaml"));
     UiText::set(browse_,"toolTip",localized("ProxyProfilesPage","Choose YAML file"));
     browse_->setFocusPolicy(Qt::StrongFocus);

@@ -157,7 +157,7 @@ MainWindow::MainWindow(AppController* controller, QWidget* parent) : QMainWindow
     auto* brandLayout=new QHBoxLayout(brandHeader); brandLayout->setContentsMargins(0,0,0,0); brandLayout->setSpacing(UiTheme::InlineGap1);
     brandLayout->addWidget(makeBrandSignature(brandHeader,design::ShadowrocketStyle::sidebarBrandIcon,"sidebarBrand"),1);
     auto* toggleSidebar=new QToolButton(brandHeader); toggleSidebar->setAccessibleName(QCoreApplication::translate("Navigation","Expand or collapse sidebar"));
-    toggleSidebar->setObjectName("toggleSidebar"); toggleSidebar->setProperty("quiet",true);
+    toggleSidebar->setObjectName("toggleSidebar"); WindowParts::applyButtonTier(toggleSidebar,WindowParts::ButtonTier::Quiet);
     toggleSidebar->setFixedSize(UiTheme::MinimumTarget,UiTheme::MinimumTarget); toggleSidebar->setIconSize(QSize(design::ShadowrocketStyle::icons.body,design::ShadowrocketStyle::icons.body));
     toggleSidebar->setFocusPolicy(Qt::StrongFocus);
     brandLayout->addWidget(toggleSidebar,0,Qt::AlignVCenter);
@@ -340,7 +340,7 @@ MainWindow::MainWindow(AppController* controller, QWidget* parent) : QMainWindow
     for (int slot=3;slot<=5;++slot) tabs->addWidget(workspacePages_[slot]);
     auto* traffic=new QToolButton(dataTabs);
     UiText::set(traffic,"text",localized("Navigation","Traffic"));
-    traffic->setProperty("quiet",true);
+    WindowParts::applyButtonTier(traffic,WindowParts::ButtonTier::Quiet);
     connect(traffic,&QToolButton::clicked,this,&MainWindow::openTrafficDetails);
     tabs->addWidget(traffic);
     tabs->addStretch();

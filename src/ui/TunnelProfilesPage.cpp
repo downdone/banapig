@@ -40,7 +40,7 @@ TunnelProfilesPage::TunnelProfilesPage(AppController* controller, QWidget* paren
     UiText::set(browse_,"accessibleName",localized("TunnelProfilesPage","Choose WireGuard CONF file"));
     UiText::set(browse_,"accessibleDescription",localized("TunnelProfilesPage","Open a file picker to import .conf, or paste a configuration"));
     browse_->setObjectName("tunnelProfileBrowse");
-    browse_->setProperty("quiet",true);
+    WindowParts::applyButtonTier(browse_,WindowParts::ButtonTier::Quiet);
     browse_->setProperty("importKinds",QStringLiteral("conf"));
     UiText::set(browse_,"toolTip",localized("TunnelProfilesPage","Choose WireGuard CONF file"));
     browse_->setFocusPolicy(Qt::StrongFocus);

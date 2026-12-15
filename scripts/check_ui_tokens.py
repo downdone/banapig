@@ -143,10 +143,22 @@ def scan_task_geometry(root: Path) -> list[tuple[Path, int, str, str]]:
 
 def scan_shared_ui_roles(root: Path):
     findings=[]
+    sheet=root/"src/ui/design/ShadowrocketStyleSheet.cpp"
+    if sheet.exists():
+        text=sheet.read_text(encoding="utf-8")
+        for rule in re.finditer(r'([^{}]+)\{([^{}]*@Selection[^{}]*)\}',text):
+            for selector in rule[1].split(","):
+                if re.search(r'Q(?:Push|Tool)Button\b',selector) and not re.search(r':checked\b|\[(?:expanded|filterActive)="true"\]',selector):
+                    findings.append((sheet,text.count("\n",0,rule.start(2))+1,"button-role","Selection requires an explicit selected state"))
     owners={"QDialogButtonBox":"TaskFooter.cpp","QTableWidget":"WindowUiFactories.h","QTableView":"WindowUiFactories.h","QFormLayout":"FormLayout.cpp"}
     for path in (root/"src"/"ui").glob("*"):
         if path.suffix not in (".cpp",".h"):continue
         source=re.sub(r'"(?:\\.|[^"\\])*"|//[^\n]*|/\*.*?\*/',lambda m:"".join("\n" if c=="\n" else " " for c in m[0]),path.read_text(encoding="utf-8"),flags=re.S)
+        if path.name != "ButtonTier.h":
+            raw=path.read_text(encoding="utf-8")
+            for match in re.finditer(r'\bsetProperty\s*\(\s*"(?:primary|quiet|buttonTier|visualPrimary|engineAction)"',raw):
+                if source.startswith("setProperty",match.start()):
+                    findings.append((path,raw.count("\n",0,match.start())+1,"button-role","use WindowParts::applyButtonTier or TaskFooter"))
         for kind,owner in owners.items():
             if path.name==owner:continue
             for match in re.finditer(r"\bnew\s+"+kind+r"\b",source):
@@ -156,8 +168,15 @@ def scan_shared_ui_roles(root: Path):
 def self_test_shared_roles():
     with tempfile.TemporaryDirectory() as directory:
         root=Path(directory);ui=root/"src"/"ui";ui.mkdir(parents=True)
+        sheet=ui/"design/ShadowrocketStyleSheet.cpp"
+        sheet.parent.mkdir()
+        sheet.write_text('QPushButton:checked, QToolButton#action { background: @Selection; }',encoding="utf-8")
+        assert len(scan_shared_ui_roles(root))==1
+        sheet.write_text('QPushButton:checked { background: @Selection; }',encoding="utf-8")
         bad=ui/"Example.cpp";bad.write_text("new QFormLayout; new QDialogButtonBox; new QTableWidget(0,2);",encoding="utf-8")
         assert len(scan_shared_ui_roles(root))==3
+        bad.write_text('b->setProperty("primary",true); // b->setProperty("quiet",true);',encoding="utf-8")
+        assert len(scan_shared_ui_roles(root))==1
         bad.write_text('const char* url="https://example.test"; new QTableWidget(0,2); // new QFormLayout',encoding="utf-8")
         assert len(scan_shared_ui_roles(root))==1
         bad.write_text("new FormLayout; new TaskFooter; WindowParts::table(0,2); new QTableWidgetItem;",encoding="utf-8")

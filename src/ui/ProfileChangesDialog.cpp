@@ -130,7 +130,7 @@ ProfileChangesDialog::ProfileChangesDialog(AppController* controller, const QStr
     refresh_->setObjectName("reloadComparedVersion");
     apply_ = buttons->addButton(QCoreApplication::translate("ProfileChanges","Apply update…"), QDialogButtonBox::ActionRole);
     apply_->setObjectName("applyComparedVersion");
-    apply_->setProperty("primary",true);buttons->setPrimaryAction(apply_,false);
+    buttons->setPrimaryAction(apply_,false);
     apply_->setAutoDefault(false);
     layout->addWidget(buttons);
 

@@ -172,7 +172,7 @@ QWidget* MainWindow::workspaceNavigation() {
         button->setAccessibleName(workspacePageLabel(WorkspaceArea::Proxy,slot));
         if (slot>=3) {
             button->setSizePolicy(QSizePolicy::Preferred,QSizePolicy::Fixed);
-            button->setProperty("quiet",true);
+            WindowParts::applyButtonTier(button,WindowParts::ButtonTier::Quiet);
         }
         workspacePages_[slot]=button;
         // 初次构造即可有名字：updateWorkspaceNavigation 会按当前区/槽位覆盖成正式标签。

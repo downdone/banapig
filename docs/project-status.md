@@ -1,6 +1,6 @@
 # 项目状态与实施队列
 
-0.1.21 readiness14 已恢复暖中性 VI，Windows 定向回归与便携包验证通过，替代 readiness13，待人工视觉签收。
+0.1.21 readiness15 已统一按钮角色和选中态，Windows 定向回归及便携包验证通过，替代 readiness14，待人工视觉签收。
 
 已完成旧总览退役、测试迁移及历史标志资产清理。Windows 构建和 42 项针对性检查通过，首页、活动连接和配置工具空态已修正，readiness10 已由 readiness13 替代。
 

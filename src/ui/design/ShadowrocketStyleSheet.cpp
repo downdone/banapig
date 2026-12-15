@@ -71,9 +71,6 @@ QString templateStyleSheet() {
         QLabel#sectionCount { color: @Secondary; }
         QWidget#sidebar { background: @Sidebar; border: none; border-right: @StrokeOutline solid @Separator; }
 
-        QPushButton[engineAction="true"]:enabled { color: @Brand; background: @Selection; border-color: @Track; font-weight: @EmphasisWeight; }
-        QPushButton[engineAction="true"]:hover:enabled { background: @Hover; }
-        QPushButton[engineAction="true"][keyboardFocus="true"]:focus:enabled { border-color: @Focus; }
         QWidget#homeControlRow[first="true"] { border: none; }
         /* K2: The menu trigger and passive rows share the row geometry. */
         QPushButton[controlRow="true"] { background: transparent; border: none; border-radius: @RadiusControl; padding: 0; margin: 0; text-align: left; }
@@ -104,6 +101,7 @@ QString templateStyleSheet() {
         QWidget#settingRow[located="true"] { background: @Selection; border-radius: @RadiusControl; }
 
         QPushButton[quiet="true"], QToolButton[quiet="true"] { background: transparent; border-color: transparent; }
+        QPushButton[buttonTier="quiet"]:enabled { color: @Brand; }
         QPushButton[quiet="true"]:hover:enabled, QToolButton[quiet="true"]:hover:enabled { background: @Hover; }
         QPushButton[quiet="true"]:pressed:enabled, QToolButton[quiet="true"]:pressed:enabled { background: @Pressed; }
         QPushButton[quiet="true"][keyboardFocus="true"]:focus, QToolButton[quiet="true"][keyboardFocus="true"]:focus { border-color: @Focus; }
@@ -240,12 +238,8 @@ QPushButton, QToolButton { min-height: @ControlMinimum; margin: @ControlVisualIn
         }
         QToolButton#proxyProfileBrowse { min-height: @IconButtonMinimum; min-width: @IconButtonWidthMinimum; margin: 0; padding: 0; }
         QPushButton#proxyProfileQuickSubmit, QPushButton#importSubscription { min-height: @ButtonMinimum; padding: 0 @Space3; border-radius: @RadiusControl; }
-        QPushButton#proxyProfileQuickSubmit { min-width: @QuickSubmitMinimumWidth; }
         QPushButton#importSubscription { min-width: @ImportActionMinimumWidth; }
-        QPushButton#importSubscription:enabled { background: @Control; border-color: transparent; }
-        QPushButton#importSubscription:hover:enabled { background: @Hover; }
-        QPushButton#importSubscription:pressed:enabled { background: @Pressed; }
-        QPushButton#importSubscription[keyboardFocus="true"]:focus:enabled { border-color: @Focus; }
+        QPushButton#proxyProfileQuickSubmit { min-width: @QuickSubmitMinimumWidth; }
         QListView#proxyProfileList, QListView#tunnelProfileList { border: none; background: transparent; outline: none; }
         QListView#proxyProfileList::item, QListView#tunnelProfileList::item { border: none; background: transparent; }
         QWidget#profileDropMarker { background: @Primary; }

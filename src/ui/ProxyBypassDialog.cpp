@@ -38,7 +38,7 @@ ProxyBypassDialog::ProxyBypassDialog(AppController* controller,QWidget* parent,b
     auto* buttons=new TaskFooter(QDialogButtonBox::Save|QDialogButtonBox::Cancel);
     buttons->setObjectName("proxyBypassActions");
     save_=buttons->button(QDialogButtonBox::Save);save_->setObjectName("saveProxyBypass");
-    save_->setProperty("primary",true);buttons->setActionText(QDialogButtonBox::Save,QCoreApplication::translate("ProxyBypass","Save exclusions"));
+    buttons->setPrimaryAction(save_);buttons->setActionText(QDialogButtonBox::Save,QCoreApplication::translate("ProxyBypass","Save exclusions"));
     buttons->button(QDialogButtonBox::Cancel)->setText(inlineMode?QCoreApplication::translate("ProxyBypass","Discard changes"):QCoreApplication::translate("ProxyBypass","Cancel"));
     layout->addWidget(buttons);
     if(inlineMode) {

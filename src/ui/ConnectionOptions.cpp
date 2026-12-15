@@ -1,3 +1,4 @@
+#include "ButtonTier.h"
 #include "UiText.h"
 #include "common/TranslationScope.h"
 #include "app/AppController.h"
@@ -38,7 +39,7 @@ ConnectionOptions::ConnectionOptions(AppController* controller,QTableView* table
     searchOptions->setText(QCoreApplication::translate("Connections","Search options"));
     searchOptions->setToolButtonStyle(Qt::ToolButtonTextOnly);
     searchOptions->setSizePolicy(QSizePolicy::Minimum,QSizePolicy::Fixed);
-    searchOptions->setProperty("quiet",true);
+    WindowParts::applyButtonTier(searchOptions,WindowParts::ButtonTier::Quiet);
     UiText::set(searchOptions,"accessibleName",localized("Connections","Search options"));
     layout->addWidget(searchOptions);
     auto* popup=new ConnectionSearchPopup(searchOptions);

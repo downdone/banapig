@@ -106,7 +106,7 @@ TunDialog::TunDialog(AppController* c,QWidget* parent,bool inlineMode,PrivilegeS
         for(auto* section:sections)layout->addWidget(section);
     }
     layout->addWidget(hint_);outer->addWidget(body,1);
-    auto* buttons=new TaskFooter(QDialogButtonBox::Close);buttons->setObjectName("tunOptionsActions"); buttons->setActionText(QDialogButtonBox::Close,QCoreApplication::translate("Tun","Cancel")); apply_=buttons->addButton(QCoreApplication::translate("Tun","Confirm and apply"),QDialogButtonBox::AcceptRole); apply_->setObjectName("applyTunOptions"); apply_->setProperty("primary",true); outer->addWidget(buttons);
+    auto* buttons=new TaskFooter(QDialogButtonBox::Close);buttons->setObjectName("tunOptionsActions"); buttons->setActionText(QDialogButtonBox::Close,QCoreApplication::translate("Tun","Cancel")); apply_=buttons->addButton(QCoreApplication::translate("Tun","Confirm and apply"),QDialogButtonBox::AcceptRole); apply_->setObjectName("applyTunOptions"); buttons->setPrimaryAction(apply_); outer->addWidget(buttons);
     reset_=buttons->addButton(QCoreApplication::translate("Tun","Discard changes"),QDialogButtonBox::ResetRole);reset_->setObjectName("discardTunOptions");connect(reset_,&QPushButton::clicked,this,[this]{if(!waiting_)reloadDraft();});
     connect(buttons,&QDialogButtonBox::rejected,this,&QDialog::reject);
     connect(cleanup_,&QPushButton::clicked,this,[this] { waiting_=true; cleaning_=true; claim_.arm(OperationId::TunCleanupRetry,this); updateActions(); controller_->retryTunCleanup(); });

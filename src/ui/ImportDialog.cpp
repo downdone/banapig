@@ -48,7 +48,7 @@ ImportDialog::ImportDialog(QWidget* parent) : TaskDialog(parent) {
     sources_=new ImportSourceStack;sources_->setObjectName("importSources");
     auto* urlPage=new QWidget;auto* urlForm=formFor(urlPage);auto* urlRow=new QHBoxLayout;urlRow->setContentsMargins(0,0,0,0);urlRow->setSpacing(UiTheme::Spacing2);
     url_=new QLineEdit;url_->setObjectName("subscriptionUrl");UiText::set(url_,"accessibleName",localized("Import","Subscription address"));url_->setPlaceholderText("https://example.com/subscription");url_->setClearButtonEnabled(true);urlRow->addWidget(url_,1);
-    auto* privacy=new QToolButton;privacy->setObjectName("hideSubscriptionAddress");privacy->setCheckable(true);privacy->setProperty("quiet",true);privacy->setMinimumHeight(UiTheme::ControlHeight);urlRow->addWidget(privacy);
+    auto* privacy=new QToolButton;privacy->setObjectName("hideSubscriptionAddress");privacy->setCheckable(true);WindowParts::applyButtonTier(privacy,WindowParts::ButtonTier::Quiet);privacy->setMinimumHeight(UiTheme::ControlHeight);urlRow->addWidget(privacy);
     const auto renderPrivacy=[privacy]{const bool hidden=privacy->isChecked();privacy->setText(hidden?QCoreApplication::translate("Import","Show"):QCoreApplication::translate("Import","Hide"));privacy->setAccessibleName(hidden?QCoreApplication::translate("Import","Show subscription address"):QCoreApplication::translate("Import","Hide subscription address"));};
     connect(privacy,&QToolButton::toggled,this,[this,renderPrivacy](bool hidden){url_->setEchoMode(hidden?QLineEdit::Password:QLineEdit::Normal);renderPrivacy();});
     urlForm->addRow(label(localized("Import","Subscription address")),urlRow);
@@ -66,7 +66,7 @@ ImportDialog::ImportDialog(QWidget* parent) : TaskDialog(parent) {
     hint_ = new QLabel; hint_->setObjectName("importHint"); hint_->setSizePolicy(QSizePolicy::Ignored,QSizePolicy::Preferred); hint_->setTextFormat(Qt::PlainText);hint_->setWordWrap(true); outer->addWidget(hint_);
     bodyLayout->addStretch(1);
     auto* buttons = new TaskFooter(QDialogButtonBox::Cancel);
-    import_ = buttons->addButton(QString(), QDialogButtonBox::AcceptRole); import_->setObjectName("importSubmit"); import_->setProperty("primary", true); import_->setDefault(true); outer->addWidget(buttons);
+    import_ = buttons->addButton(QString(), QDialogButtonBox::AcceptRole); import_->setObjectName("importSubmit"); buttons->setPrimaryAction(import_); import_->setDefault(true); outer->addWidget(buttons);
     connect(buttons, &QDialogButtonBox::accepted, this, &QDialog::accept); connect(buttons, &QDialogButtonBox::rejected, this, &QDialog::reject);
     connect(sources_, &QStackedWidget::currentChanged, this, &ImportDialog::inputChanged);
     connect(links_,&NodeLinksEditor::changed,this,&ImportDialog::inputChanged);

@@ -27,6 +27,7 @@ void TaskFooter::updateRoles(){
             if(primary){primary=nullptr;break;}primary=action;
         }
     }
+    if(primary && primary->property("danger").toBool()) primary=nullptr;
     // Only this transaction's actions are styled; never infer across nested editors.
     for(auto* action:buttons()){
         WindowParts::applyButtonTier(action,action==primary?WindowParts::ButtonTier::Primary:WindowParts::ButtonTier::Quiet);

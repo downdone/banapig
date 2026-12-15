@@ -19,7 +19,7 @@ NodeLinksImportDialog::NodeLinksImportDialog(NodeLinksEditor* editor,std::functi
     :TaskDialog(parent),editor_(editor),current_(std::move(current)),available_(std::move(available)){
     setAttribute(Qt::WA_DeleteOnClose);setObjectName("nodeLinksDialog");setTaskWindowKind(TaskWindowKind::TextEditor);auto* layout=new QVBoxLayout(this);editor_->useTaskPresentation();layout->addWidget(editor_,1);
     feedback_=new ElidedLabel;feedback_->setObjectName("stageNodeLinksHint");feedback_->setSizePolicy(QSizePolicy::Ignored,QSizePolicy::Preferred);layout->addWidget(feedback_);
-    auto* actions=new TaskFooter(QDialogButtonBox::Cancel);stage_=actions->addButton(QString(),QDialogButtonBox::AcceptRole);stage_->setObjectName("stageNodeLinks");stage_->setProperty("primary",true);layout->addWidget(actions);
+    auto* actions=new TaskFooter(QDialogButtonBox::Cancel);stage_=actions->addButton(QString(),QDialogButtonBox::AcceptRole);stage_->setObjectName("stageNodeLinks");actions->setPrimaryAction(stage_);layout->addWidget(actions);
     connect(editor_,&NodeLinksEditor::changed,this,[this]{updateAvailability();});connect(actions,&QDialogButtonBox::rejected,this,&QDialog::reject);
     connect(actions,&QDialogButtonBox::accepted,this,[this,stage=std::move(stage)]{
         updateAvailability();if(!stage_->isEnabled()||!current_()||!available_())return;stage(editor_->definitions());accept();

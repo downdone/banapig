@@ -143,7 +143,7 @@ QWidget* MainWindow::nodeSection() {
         viewport->layout()->setAlignment(label,Qt::AlignTop);
         viewport->layout()->setContentsMargins(UiTheme::Spacing4,UiTheme::Spacing3,UiTheme::Spacing4,0);
         auto* action=viewport->findChild<QPushButton*>("emptyStateAction");
-        action->setProperty("quiet",false);
+        WindowParts::applyButtonTier(action,WindowParts::ButtonTier::Secondary);
         viewport->layout()->setAlignment(action,Qt::AlignLeft);
     }
     auto* more=new QMenu(tools);

@@ -223,7 +223,7 @@ void ConnectionDetailsInspector::addField(const QString& key, LocalizedText labe
     });
     auto* copy = new QToolButton; UiText::set(copy,"accessibleName",localized("ConnectionDetails","Copy field"));
     copy->setObjectName(QStringLiteral("copyConnection_") + key);
-    copy->setProperty("quiet", true);
+    WindowParts::applyButtonTier(copy,WindowParts::ButtonTier::Quiet);
     copy->setIcon(UiIcons::icon(UiIcons::Glyph::Copy));
     UiText::set(copy,"accessibleDescription",label);
     UiText::set(copy,"toolTip",localized("ConnectionDetails","Copy the complete original value"));

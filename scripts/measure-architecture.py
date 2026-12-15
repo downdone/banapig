@@ -46,8 +46,8 @@ LARGE_FILE_LINES = 600
 # CTest 静态注册含非 Windows 的 ui_refinement_tests，Windows 实际注册少一项。
 BASELINE: dict[str, int] = {
     # NodeSelectionHint.cpp owns the controller dependency formerly exposed by its header.
-    "source_files": 564,
-    "source_lines": 44360,
+    "source_files": 565,
+    "source_lines": 44371,
     "controller_header_lines": 529,
     # ADR0080: selectProfile separates stopped selection from candidate activation (+1 reviewed command).
     "controller_public_prototypes": 126,

@@ -588,6 +588,43 @@ private slots:
         QVERIFY(outer>30);QCOMPARE(platform->writes,0);UiTheme::setPreferences("system",100);
     }
 
+    void renderedButtonRolesFollowTheme() {
+        using namespace WindowParts;
+        for (bool dark : {false,true}) for (bool high : {false,true}) {
+            UiTheme::applyAppearance(dark?Qt::ColorScheme::Dark:Qt::ColorScheme::Light,high);
+            QPushButton control("MMMM");
+            control.resize(control.sizeHint().expandedTo(QSize(160,36)));
+            control.ensurePolished();
+            const auto pixels=[&](QColor target) {
+                const auto image=control.grab().toImage();
+                int count=0;
+                for(int y=0;y<image.height();++y) for(int x=0;x<image.width();++x)
+                    if(image.pixelColor(x,y)==target) ++count;
+                return count;
+            };
+            for (auto name : {"wireGuardHomeToggle","mihomoLocalHomeToggle","tunnelWorkspaceAction","startWebsiteTests"}) {
+                control.setObjectName(name);
+                applyButtonTier(&control,ButtonTier::Primary);
+                QVERIFY(pixels(QColor(UiTheme::Primary))>control.width());
+                QVERIFY(pixels(QColor(UiTheme::OnPrimary))>0);
+                control.setDown(true);
+                QVERIFY(pixels(QColor(UiTheme::PrimaryPressed))>control.width());
+                control.setDown(false);
+                control.setDisabled(true);
+                QVERIFY(pixels(QColor(UiTheme::Primary))<control.width());
+                control.setEnabled(true);
+                applyButtonTier(&control,ButtonTier::Secondary);
+                QVERIFY(pixels(QColor(UiTheme::Control))>control.width());
+                QVERIFY(!control.property("primary").toBool());
+            }
+            control.setObjectName("importSubscription");
+            applyButtonTier(&control,ButtonTier::Quiet);
+            QVERIFY(pixels(QColor(UiTheme::Control))<control.width());
+            control.setProperty("danger",true);
+            applyButtonTier(&control,ButtonTier::Primary);
+            QVERIFY(!control.property("primary").toBool());
+        }
+    }
     void brandSignatureAndNavigationFeedbackShareVi() {
         QTemporaryDir dir;
         auto platform=std::make_shared<ReviewPlatform>();
@@ -1301,6 +1338,9 @@ private slots:
                     window.setPage(page); QCoreApplication::processEvents(); QTest::qWait(20);
                     QCOMPARE(window.size(),size);
                     if (page==0) {
+                        auto* tunnel=window.findChild<QPushButton*>("wireGuardHomeToggle");
+                        QVERIFY(tunnel && tunnel->isVisible());
+                        QCOMPARE(tunnel->property("buttonTier").toString(),QStringLiteral("primary"));
                         auto* brand=window.findChild<QLabel*>("sidebarBrand"); QVERIFY(brand);
                         QVERIFY2(brand->contentsRect().width()>=brand->fontMetrics().horizontalAdvance(brand->text()),
                             qUtf8Printable(QString("brand at %1%, window %2: available %3, required %4")

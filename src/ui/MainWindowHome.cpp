@@ -168,7 +168,6 @@ QWidget* MainWindow::homePage() {
         line->setContentsMargins(0,0,0,0);
         line->setSpacing(UiTheme::Spacing2);
         auto* action=button(QString(),ButtonTier::Quiet);
-        action->setProperty("engineAction",true);
         line->addWidget(action);
         runtime->addWidget(row);
         return std::tuple{row,line,action};
@@ -299,6 +298,7 @@ QWidget* MainWindow::homePage() {
         tunnelToggle->setChecked(seen.active);
         tunnelToggle->setEnabled(tunnelAction->isEnabled());
         tunnelToggle->setToolTip(block);
+        applyButtonTier(tunnelAction, on || serviceIssue ? ButtonTier::Secondary : ButtonTier::Primary);
         tunnelAction->setVisible(!commonImport&&!simpleToggle);
         const bool starting=state.core==CoreState::Starting||(state.core==CoreState::Running&&!state.ready);
         const bool stopping=state.core==CoreState::Stopping;
@@ -332,6 +332,7 @@ QWidget* MainWindow::homePage() {
             profileSetupCopy(true).action:failed?localized("Home","Retry"):localized("Home","Turn on proxy");
         UiText::set(localAction,"text",actionText);
         const bool showProxyToggle=!commonImport&&!failed&&(!state.activeProfile.isEmpty()||proxyOn);
+        applyButtonTier(localAction, failed && proxyOn ? ButtonTier::Secondary : ButtonTier::Primary);
         localAction->setVisible(!commonImport&&!showProxyToggle);
         localToggle->setVisible(showProxyToggle);
         linkDivider->setVisible(!commonImport);
